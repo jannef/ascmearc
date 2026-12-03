@@ -1,4 +1,4 @@
-//! A note: a patch played at a pitch, for a length (docs/design/music.md §9.2).
+//! A note: a patch played at a pitch, for a length.
 //!
 //! A [`NoteVoice`] is the streaming [`Voice`](crate::Voice) of a patch (a sound that passed
 //! [`validate_patch`](crate::validate_patch): one channel, dry), with three differences:
@@ -17,11 +17,11 @@
 //!   dynamic, the note's own gain in dB, which only a layer's `bright` reads (`brass.rs`).
 //!
 //! Its life is the note's length and its **tail**: the longest layer's `decay` and the 5 ms of
-//! [`TAIL`] (audio §4.4), rounded up to a whole sample. The tail's fade is the sound's raised
-//! cosine, so the first and the last sample of a note are exactly zero. A note started at an
-//! **age** (a piece resumed, §11.6) begins its life there: what is a formula of the time
-//! (the envelope, the pitch, the ramps) is exact; a phase is set from the opening pitch in one
-//! multiplication; a noise, a filter, and the DC blocker start as at a note's start.
+//! [`TAIL`], rounded up to a whole sample. The tail's fade is the sound's raised cosine, so the
+//! first and the last sample of a note are exactly zero. A note started at an **age** (a piece
+//! resumed) begins its life there: what is a formula of the time (the envelope, the pitch, the
+//! ramps) is exact; a phase is set from the opening pitch in one multiplication; a noise, a filter,
+//! and the DC blocker start as at a note's start.
 //!
 //! Everything inside is `f64`, and a sample under 10⁻²⁰ is written as zero, so a voice puts out
 //! zeros and numbers above 10⁻²⁰ and nothing between. Making one and running it allocate

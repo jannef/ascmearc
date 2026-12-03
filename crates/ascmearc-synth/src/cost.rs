@@ -1,24 +1,20 @@
-//! What a note voice of a patch costs the audio thread, against the planning voice
-//! (docs/design/music.md §9.4; docs/dev/music.md "The budget"): the number the voice budget
-//! weighs each sounding note by, so that `[music].budget` counts work and not voices (#2304: a
-//! voice of two 16-partial banks costs nearly four times a plain one).
+//! What a note voice of a patch costs the audio thread, against the planning voice: the number a
+//! voice budget can weigh each sounding note by, so that it counts work and not voices (a voice of
+//! two 16-partial banks costs nearly four times a plain one).
 //!
 //! **The unit** is [`UNIT`], the planning voice **as measured**: the two-layer patch of
-//! `tests/pool_cost.rs` (a saw with a vibrato through a moving resonant low-pass, and a pulse).
-//! Its measured cost is what `[music].budget` was set from (half a core), so the budget, in
-//! planning voices, means what it meant, and a dearer patch spends more of it.
+//! `tests/pool_cost.rs` (a saw with a vibrato through a moving resonant low-pass, and a pulse). A
+//! budget in planning voices therefore means work, and a dearer patch spends more of it.
 //!
 //! **The model** adds a voice's own work and each layer's stages, every stage at its worst: every
 //! partial of a bank sounding, every unison copy, a moving corner's coefficients worked every
 //! sample (`bright` always, as under a hairpin), a band-limited wave's pitch moving every sample
-//! (its correction worked again). The prices are `tests/pool_cost.rs`'s measurements of each
-//! stage alone (`the_stages_cost`: release, 80 voices at 48 kHz, an Apple M5 Pro, a quiet
-//! machine), in thousandths of the planning voice, rounded up. Measured alone, stages add up to
-//! more than a whole voice costs (the processor overlaps them), so the model is an upper bound:
-//! it prices the planning voice itself above [`UNIT`] (its moving low-pass is a moving corner's
-//! full price, #2423's review), and every shipped patch at or above its measurement
-//! (`the_shipped_patches_cost` prints both; docs/dev/music.md has the table). Integers only: a
-//! fact of the data, the same on every machine.
+//! (its correction worked again). The prices are `tests/pool_cost.rs`'s measurements of each stage
+//! alone (`the_stages_cost`: release, 80 voices at 48 kHz, an Apple M5 Pro, a quiet machine), in
+//! thousandths of the planning voice, rounded up. Measured alone, stages add up to more than a
+//! whole voice costs (the processor overlaps them), so the model is an upper bound: it prices the
+//! planning voice itself above [`UNIT`] (its moving low-pass is a moving corner's full price).
+//! Integers only: a fact of the data, the same on every machine.
 //!
 //! **Lanes** (`lanes.rs`): a patch whose copies are spread is two lanes, and its second lane
 //! is priced on top: its own band's top and DC blocker, the second ear's sum and each copy's

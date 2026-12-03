@@ -1,74 +1,88 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // See LICENSE-MIT, LICENSE-APACHE, and NOTICE in this crate's directory.
-//! Ascmearc's synthesiser: numbers in, samples out (docs/design/audio.md).
+//! A synthesiser for retro sound effects and music: a sound as numbers in, samples out.
 //!
 //! A [`Sound`] is up to a few [`Layer`]s of numbers in real units (seconds, hertz, decibels,
-//! semitones). [`render`] turns one of its slots into samples at a device's rate (one channel,
-//! or two for a stereo sound, and a feed for a subwoofer if it asks for one), as loud as every
-//! other sound: a pure function of the sound, the rate, the slot, and the mix's numbers, with
-//! the same bits on every platform. Under it is the streaming [`Voice`], which fills blocks and
-//! allocates nothing once it is made. A sound with a `root` can be a **patch**, which the
-//! [`Player`] plays as notes: transposed, held for each note's length, and summed into two
-//! channels (docs/design/music.md §9).
+//! semitones). [`render`] turns one of its slots into samples at a device's rate (one channel, or
+//! two for a stereo sound, and a feed for a subwoofer if it asks for one), as loud as every other
+//! sound: a pure function of the sound, the rate, the slot, and the mix's numbers, with the same
+//! bits on every platform. Under it is the streaming [`Voice`], which fills blocks and allocates
+//! nothing once it is made. A sound with a `root` can be a **patch**, which the [`Player`] plays as
+//! notes: transposed, held for each note's length, and summed into two channels.
 //!
-//! The crate knows nothing of the game: no I/O, no clock, no threads, no `unsafe`. How a game
-//! plays its sounds (their buses, priorities, cooldowns, and places in the world) is the game's:
-//! Ascmearc's is `ascmearc-sfx`, with the sound set its host renders from.
+//! The crate has no I/O, no clock, no threads, and no `unsafe`. When and where a sound plays
+//! (buses, priorities, places in a world) is the caller's.
 //!
-//! - [`sound`]: the vocabulary's types; with the `serde` feature, `form` reads them from the
-//!   files' form and writes them to it (`File`: a tool can save the sounds it makes, its
-//!   defaults left out, and they read back equal). How the types grow without breaking a caller (`#[non_exhaustive]`, made with
-//!   `new`) is in its notes.
-//! - [`check`]: its ranges ([`check::range`]); [`validate`] refuses a number outside one with
-//!   an [`Error`] naming the field, and [`validate_patch`] holds a sound with a `root` to what a
-//!   **patch** is (music §9.1).
+//! # Quick start
+//!
+//! A coin: a square wave that jumps up a fourth, rendered at 48 kHz.
+//!
+//! ```
+//! use ascmearc_synth::{Jump, Layer, Limits, Loudness, Move, Sound, Wave, render, validate};
+//!
+//! let mut layer = Layer::new(Wave::Pulse); // a pulse at half duty: a square
+//! layer.freq = Some(Move::fixed(988.0)); // B5, in Hz
+//! layer.jumps = vec![Jump { at: 0.08, semitones: 5.0 }]; // then E6
+//! layer.hold = 0.1; // seconds at full
+//! layer.decay = 0.3; // seconds to silence
+//! let coin = Sound::new("coin", vec![layer]);
+//! validate(&coin, &Limits::CEILING)?;
+//!
+//! let rendering = render(&coin, 48_000, 0, &Loudness::DEFAULT)?;
+//! assert_eq!(rendering.channels, 1);
+//! assert!(rendering.samples.iter().all(|sample| (-1.0..=1.0).contains(sample)));
+//! # Ok::<(), ascmearc_synth::Error>(())
+//! ```
+//!
+//! The crate's README has the same in a file's form (the `serde` feature), and a note played by the
+//! [`Player`] ([`Player::note`]).
+//!
+//! # The modules
+//!
+//! - [`sound`]: the vocabulary's types; with the `serde` feature, `File` reads them from their file
+//!   form and writes them to it (its defaults left out, and they read back equal). How the types
+//!   grow without breaking a caller (`#[non_exhaustive]`, made with `new`) is in its notes.
+//! - [`check`]: its ranges ([`check::range`]); [`validate`] refuses a number outside one with an
+//!   [`Error`] naming the field, and [`validate_patch`] holds a sound with a `root` to what a
+//!   **patch** is.
 //! - [`slot`]: a sound's slots, their seeds, and their jitter.
-//! - `control`: every value that changes, as a closed formula of time.
-//! - `osc`, `noise`: the waves.
-//! - `partials`: a layer's bank of partials at free ratios, each with its own fall: the struck
-//!   metals (docs/design/synth-orchestra/percussion.md).
-//! - `unison`, `pluck`: a layer's oscillator as a section of copies, and the plucked string's
-//!   tuned delay line (docs/design/synth-orchestra/strings.md).
-//! - `filter`: a layer's low-pass and high-pass, and the sound's two: the band's top and the
-//!   DC blocker.
-//! - `rough`: `crush_rate`, `crush_bits`, and `drive`.
-//! - `brass`, `breath`, `formant`, and `winds` (their checks): the orchestra's brass and
-//!   woodwinds, a low-pass that follows a note's dynamic, a scoop onto the pitch, a breath
-//!   noise inside a layer, and formant peaks (docs/design/synth-orchestra/brass-winds.md).
-//! - `space`: the sound's echo and room, music's hall ([`Hall`]), and the LFE feed's low-pass.
-//! - [`voice`]: the streaming voice, a layer's pan, and [`render`], which makes the rendering
-//!   equal and cuts a spaced sound's silent end; [`render_unlevelled`] renders without.
-//! - [`loudness`]: ITU-R BS.1770's measures, and the mix's numbers a rendering is made equal
-//!   by.
-//! - [`finish`]: [`render`]'s end in bounded steps, to the same bits: the measure, the scale,
-//!   and the trim, a block of frames at a time; and [`InSteps`], the whole of `render` in such
-//!   steps, for a maker that renders while it takes messages.
-//! - `note`: a patch played at a pitch for a length: the streaming voice transposed, held,
-//!   and started at an age if asked (docs/design/music.md §9.2).
-//! - [`player`]: a fixed pool of note voices, the [`Tables`] they read their ramps and curves
-//!   from by index, the control grid, and the sum in two channels (music §9.3); and
-//!   [`Player::note`], one note by its key, length, and gain, with no tables ([`NoTables`]).
-//! - [`level`]: a patch's level, measured in bounded steps: what [`Patch::level`] holds, so a
-//!   patch is balanced against the mix's reference by whoever builds a [`Setup`].
-//! - [`crew`]: who renders a player's groups of voices; [`InTurn`], one after another. A
-//!   crew of threads is another crate's: this one has none.
-//! - [`place`]: a stream placed in the world: its balance and its muffle, moving smoothly
-//!   (docs/dev/music.md "A piece placed in the world").
-//! - [`bank`]: a list of sounds as bytes and back, with its own version: what a piece of music
-//!   (its patches) and a game's container of sounds store their sounds with; damaged bytes are
-//!   a [`bank::Error`].
+//! - [`voice`]: the streaming voice, a layer's pan, and [`render`], which makes the rendering equal
+//!   and cuts a spaced sound's silent end; [`render_unlevelled`] renders without.
+//! - [`loudness`]: ITU-R BS.1770's measures, and the mix's numbers a rendering is made equal by.
+//! - [`finish`]: [`render`]'s end in bounded steps, to the same bits: the measure, the scale, and
+//!   the trim, a block of frames at a time; and [`InSteps`], the whole of `render` in such steps,
+//!   for a thread that renders while it takes messages.
+//! - [`player`]: a fixed pool of note voices, the [`Tables`] they read their ramps and curves from
+//!   by index, the control grid, and the sum in two channels; and [`Player::note`], one note by its
+//!   key, length, and gain, with no tables ([`NoTables`]).
+//! - [`section`]: one written note played by a section of players, each a little different.
+//! - [`level`]: a patch's level, measured in bounded steps: what [`Patch::level`] holds, so a patch
+//!   is balanced against a reference by whoever builds a [`Setup`].
+//! - [`cost`](mod@cost): what a patch's note voice costs, for a budget of work rather than of
+//!   voices.
+//! - [`crew`]: who renders a player's groups of voices; [`InTurn`], one after another. A crew of
+//!   threads is the caller's: this crate has none.
+//! - [`place`]: a stream placed in a world: its balance and its muffle, moving smoothly.
+//! - [`bank`]: a list of sounds as bytes and back, with its own version, for a container of sounds;
+//!   damaged bytes are a [`bank::Error`].
 //!
-//! `stats` (a rendering's hash and what its numbers say) is public for the workspace's tests
-//! and reports only, and hidden from the docs: it is not part of the API.
+//! Inside, not public: every value that changes as a closed formula of time; the waves,
+//! band-limited, and the noises; a layer's bank of partials at free ratios, each with its own fall
+//! (the struck metals); unison and the plucked string's tuned delay line; the filters; the crush
+//! and the drive; the brass and woodwinds' dynamic low-pass, scoop, breath noise, and formant
+//! peaks; and the echo, the room, the hall ([`Hall`]), and the subwoofer feed's low-pass.
+//!
+//! `stats` (a rendering's hash and what its numbers say) is public for tests and reports only, and
+//! hidden from the docs: it is not part of the API.
 //!
 //! # Bit-exact everywhere: the float allowlist
 //!
-//! The same sound, rate, and slot give the same bits on macOS, Linux, Windows, and in the
-//! browser (§4.7), so a test can hold a rendering by its hash. What is covered exactly: one
-//! version of this crate, with the `libm` it pins (`=0.2.16`, so a downstream lockfile cannot
-//! pick another), on any target. A new version of either may change a rendering's bits; the
-//! crate's hash tests say whether it did. That rests on two lists, and each is enforced.
+//! The same sound, rate, and slot give the same bits on macOS, Linux, Windows, and in the browser,
+//! so a test can hold a rendering by its hash. What is covered exactly: one version of this crate,
+//! with the `libm` it pins (`=0.2.16`, so a downstream lockfile cannot pick another), on any target
+//! but x86 without SSE2 (below). A new version of either may change a rendering's bits; the crate's
+//! hash tests say whether it did. That rests on two lists, and each is enforced.
 //!
 //! **What the standard library may do with a float here**: only what IEEE 754 defines to the
 //! last bit, which is the arithmetic (`+ − × ÷`), comparisons, `abs`, `min`, `max`, `clamp`,
@@ -98,30 +112,28 @@
 //! function, or on `libm` reached in any way but `libm::name(`. To add a function: add it to
 //! that test's list and to this table, in the same change.
 //!
-//! **`libm`'s per-architecture routines do not change a bit.** With its `arch` feature `libm`
-//! takes a few functions from the processor. This crate asks for `libm` without it, but Cargo
-//! adds up what every crate in a build asks for, and `fontdue` (through `core_maths`) asks
-//! for it: `arch` is on in the game, in xtask, and in `cargo test --workspace`, and off only
-//! when this crate is built alone. Nothing here may depend on which, and nothing does. In
-//! `libm` 0.2.16 (its `src/math/arch/mod.rs`, and the `select_implementation!` of each
-//! function):
+//! **`libm`'s per-architecture routines do not change a bit.** With its `arch` feature `libm` takes
+//! a few functions from the processor. This crate asks for `libm` without it, but Cargo adds up
+//! what every crate in a build asks for, so another crate of the same build can turn it on. Nothing
+//! here may depend on which, and nothing does. In `libm` 0.2.16 (its `src/math/arch/mod.rs`, and
+//! the `select_implementation!` of each function):
 //!
 //! | Target | From the processor with `arch` |
 //! |---|---|
 //! | x86-64 | `sqrt`, `fma` |
 //! | aarch64 | `sqrt`, `fma`, `rint` |
 //! | wasm32 | none (six, `sqrt` among them, with a nightly compiler's intrinsics only) |
-//! | x86 without SSE2 | `ceil`, `floor`, `exp`, `exp2`, `arch` or not: not a target here |
+//! | x86 without SSE2 | `ceil`, `floor`, `exp`, `exp2`, `arch` or not: not covered |
 //!
-//! Every one of those but the last row's `exp` and `exp2` is an operation IEEE 754 defines to
-//! the last bit, so the processor's and the pure-Rust routine give the same bits. Of the
-//! thirteen above they touch `sqrt` (and `pow` with an exponent of exactly one half, which is
-//! `sqrt`), and on no target of the game anything else; `fma` and `rint` are called by none of
-//! the thirteen. `tests/libm_allowlist.rs` holds `sqrt`, `floor`, and `ceil` to their exact
-//! values, so it passes with `arch` on and off, and it fails when the `libm` the workspace pins
-//! (its `Cargo.toml`) is no longer the one named here: read the new one against this
-//! paragraph, then name it.
+//! Every one of those but the last row's `exp` and `exp2` is an operation IEEE 754 defines to the
+//! last bit, so the processor's and the pure-Rust routine give the same bits. Of the thirteen above
+//! they touch `sqrt` (and `pow` with an exponent of exactly one half, which is `sqrt`), and on no
+//! other target anything else; `fma` and `rint` are called by none of the thirteen.
+//! `tests/libm_allowlist.rs` holds `sqrt`, `floor`, and `ceil` to their exact values, so it passes
+//! with `arch` on and off, and it fails when the `libm` the build uses is no longer the one named
+//! here: read the new one against this paragraph, then name it.
 
+#![deny(missing_docs)]
 // The tests' second opinion is the platform's own maths, within tolerances.
 #![cfg_attr(test, allow(clippy::disallowed_methods))]
 
@@ -157,6 +169,11 @@ pub mod stats;
 mod unison;
 pub mod voice;
 mod winds;
+
+/// The README's quick start, compiled and run as a doctest.
+#[cfg(all(doctest, feature = "serde"))]
+#[doc = include_str!("../README.md")]
+struct ReadmeQuickStart;
 
 pub use check::{Error, Problem, validate, validate_patch};
 pub use cost::cost;

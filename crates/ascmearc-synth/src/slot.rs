@@ -1,4 +1,4 @@
-//! Slots: the different renderings one sound keeps (docs/design/audio.md §3.4).
+//! Slots: the different renderings one sound keeps.
 //!
 //! Slot `k` of a sound is rendered with a seed that is a hash of the sound's id (or its `seed`,
 //! when it names one) and `k`. The seed gives the slot's noise and its jitter draws. Slot 0

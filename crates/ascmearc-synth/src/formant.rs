@@ -1,15 +1,14 @@
-//! A layer's formants (docs/design/synth-orchestra/brass-winds.md): up to
-//! [`MAX_FORMANTS`] peaking filters in a row, after the layer's low-pass and high-pass. Each
-//! is the state-variable filter's bell (Simper, "Linear Trapezoidal Integrated State Variable
-//! Filter With Low Noise Optimisation", Cytomic, 2013: the bell's `m` terms):
+//! A layer's formants: up to [`MAX_FORMANTS`] peaking filters in a row, after the layer's low-pass
+//! and high-pass. Each is the state-variable filter's bell (Simper, "Linear Trapezoidal Integrated
+//! State Variable Filter With Low Noise Optimisation", Cytomic, 2013: the bell's `m` terms):
 //!
 //! ```text
 //! A = 10^(gain / 40);  k = 1 / (Q A);  out = x + k (A² − 1) v1
 //! ```
 //!
-//! which is `x` far from `freq` and `A²` (`gain` dB) at it, a dip for a gain below 0. A
-//! formant's frequency is written in hertz and stays there, whatever note plays: it is the
-//! instrument's body, not its pitch (music §9.2). Its coefficients are worked once.
+//! which is `x` far from `freq` and `A²` (`gain` dB) at it, a dip for a gain below 0. A formant's
+//! frequency is written in hertz and stays there, whatever note plays: it is the instrument's body,
+//! not its pitch. Its coefficients are worked once.
 //!
 //! A formant whose frequency is near the top of what the device's rate carries is faded toward
 //! 0 dB, and one past it is flat ([`near_top`]): it is never moved down into the band at its

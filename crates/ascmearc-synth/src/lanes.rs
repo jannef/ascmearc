@@ -1,4 +1,4 @@
-//! Lanes: a voice's frame is `[f64; N]`, one lane or two (#2451).
+//! Lanes: a voice's frame is `[f64; N]`, one lane or two.
 //!
 //! A layer, a note, and their stages are written once over `N` lanes, and made for `N` = 1 or 2
 //! when the voice is made (a patch or a layer is two lanes only when its unison copies are
@@ -10,12 +10,11 @@
 //! lanes of a layer are the same numbers as the two renderings, one for each ear, that a spread
 //! layer used to be.
 //!
-//! **Panning is in one place**: a copy's pan puts it into the two lanes (`unison.rs`, at the
-//! pan law of a sound's layer, `voice::pan_gains`, so a centred copy is 1 in each lane), and
-//! the player places a note's lanes on its two channels by [`place`]: one lane by its
-//! channel's pan, two by the mixer's law for a stereo buffer (docs/design/audio.md §6.2), its
-//! channel's pan a balance on the note's own image. Speaker layouts are not a voice's concern:
-//! the mixer maps the two channels to the device (§6.7).
+//! **Panning is in one place**: a copy's pan puts it into the two lanes (`unison.rs`, at the pan
+//! law of a sound's layer, `voice::pan_gains`, so a centred copy is 1 in each lane), and the player
+//! places a note's lanes on its two channels by [`place`]: one lane by its channel's pan, two by
+//! the mixer's law for a stereo buffer, its channel's pan a balance on the note's own image.
+//! Speaker layouts are not a voice's concern: the mixer maps the two channels to the device.
 
 use std::f64::consts::FRAC_1_SQRT_2;
 

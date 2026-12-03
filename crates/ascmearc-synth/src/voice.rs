@@ -1,5 +1,5 @@
-//! The streaming voice: a sound rendered block by block (docs/design/audio.md §2.5, §4), and
-//! [`render`], which makes a whole rendering and brings it to the mix's loudness.
+//! The streaming voice: a sound rendered block by block, and [`render`], which makes a whole
+//! rendering and brings it to the mix's loudness.
 //!
 //! Sample `n` is the moment `t = n / rate`. A voice is made once and then fills blocks; filling
 //! a block never allocates, and making one allocates only a sound's echo and room and its
@@ -14,12 +14,12 @@
 //! rate: `filter.rs`), and the DC blocker. A filter rings past its layer's end, so a layer
 //! runs on with silence going in until its stages have nothing left in them.
 //!
-//! **Stereo** (§4.9). A layer's `pan`, an echo's `spread`, or a room's `width` that is not 0
-//! makes the sound two channels: each layer is added into each ear at its pan's two gains, in
-//! the layers' order; the space is fed the ears' mean; each ear has its own band's top and DC
-//! blocker. Every other sound is one channel, bit for bit as before stereo. An `lfe` adds a
-//! plane of its own to either kind: the ears' mean after the DC blocker, through the
-//! crossover's low-pass, faded with them.
+//! **Stereo**. A layer's `pan`, an echo's `spread`, or a room's `width` that is not 0 makes the
+//! sound two channels: each layer is added into each ear at its pan's two gains, in the layers'
+//! order; the space is fed the ears' mean; each ear has its own band's top and DC blocker. Every
+//! other sound is one channel, bit for bit as before stereo. An `lfe` adds a plane of its own to
+//! either kind: the ears' mean after the DC blocker, through the crossover's low-pass, faded with
+//! them.
 //!
 //! **A full-band noise on its way into `crush_rate` or `drive`** goes through the band's top
 //! on its own first. It is the one wave whose size follows the device's rate: the same power
@@ -32,18 +32,17 @@
 //! 16 kHz. `crush_bits` needs no band limit first: its error is the same size whatever it
 //! rounds.
 //!
-//! **A muffled voice** ([`Voice::muffled`]; docs/design/audio.md §5.4) has one more filter on
-//! each channel, after the band's top and before the DC blocker: the layers' own state-variable
-//! low-pass, two poles at the muffle's corner with no peak. It is how a sound heard through a
-//! wall or round a corner is rendered: the same sound, duller, a buffer of its own, so the mixer
-//! does arithmetic only. Its loudness is then made equal as any rendering's is; how much
-//! quieter it plays is the play's gain.
+//! **A muffled voice** ([`Voice::muffled`]) has one more filter on each channel, after the band's
+//! top and before the DC blocker: the layers' own state-variable low-pass, two poles at the
+//! muffle's corner with no peak. It is how a sound heard through a wall or round a corner is
+//! rendered: the same sound, duller, a buffer of its own, so the mixer does arithmetic only. Its
+//! loudness is then made equal as any rendering's is; how much quieter it plays is the play's gain.
 //!
-//! **Unison and plucks** (docs/design/synth-orchestra/strings.md; `unison.rs`, `pluck.rs`). A
-//! layer in unison runs its oscillator's copies in place of the one; a spread one is a layer of
-//! two lanes (`lanes.rs`), its copies panned into them, and the sound's left ear takes its left
-//! lane and its right ear its right. A pluck's delay line is the voice's, one vector of every
-//! pluck layer's lines, made with the voice and sized from each one's `lowest`.
+//! **Unison and plucks** (`unison.rs`, `pluck.rs`). A layer in unison runs its oscillator's copies
+//! in place of the one; a spread one is a layer of two lanes (`lanes.rs`), its copies panned into
+//! them, and the sound's left ear takes its left lane and its right ear its right. A pluck's delay
+//! line is the voice's, one vector of every pluck layer's lines, made with the voice and sized from
+//! each one's `lowest`.
 //!
 //! **The end.** A rendering is the sound's length and [`TAIL`] more, and that tail is faded by
 //! a raised cosine: the first and the last sample of every rendering are exactly zero.
@@ -53,10 +52,10 @@
 //! the rate, and it wraps by overflow. The filters keep their states. Everything else is a
 //! formula of the time (`control.rs`), in `f64`; the samples are `f32`.
 //!
-//! What a voice makes is the sound before its loudness is made equal: that takes the whole
-//! buffer (§4.6, over both ears with the feed folded in), and is [`render`]'s, as is the trim
-//! of a spaced sound's silent end (§4.9). `render` does both over the whole buffer at once and
-//! is their definition; [`Finish`](crate::Finish) does them in bounded steps, to the same bits.
+//! What a voice makes is the sound before its loudness is made equal: that takes the whole buffer
+//! (over both ears with the feed folded in), and is [`render`]'s, as is the trim of a spaced
+//! sound's silent end. `render` does both over the whole buffer at once and is their definition;
+//! [`Finish`](crate::Finish) does them in bounded steps, to the same bits.
 
 use std::f64::consts::{FRAC_1_SQRT_2, PI};
 
@@ -153,9 +152,9 @@ impl<const N: usize> LayerVoice<N> {
         LayerVoice::made(layer, written, rate, rng, shift.time, Envelope::new(layer))
     }
 
-    /// A patch's layer for a note `length` seconds long (docs/design/music.md §9.2): its
-    /// envelope holds until the note's end and falls from there, and a move with no `over`
-    /// runs for the note's length (for a layer with `repeat`, one repeat, as in a sound).
+    /// A patch's layer for a note `length` seconds long: its envelope holds until the note's end
+    /// and falls from there, and a move with no `over` runs for the note's length (for a layer with
+    /// `repeat`, one repeat, as in a sound).
     ///
     /// `vary` is a section player's vibrato (`section.rs`); [`Vary::NONE`] plays it as written.
     pub(crate) fn note(
@@ -274,9 +273,9 @@ impl<const N: usize> LayerVoice<N> {
     /// sample. The phase begins where it would be by then, so the wave is the same wave at
     /// every rate.
     ///
-    /// A note started at an age (docs/design/music.md §9.2) begins the same way: its phase is
-    /// the turns its opening pitch (as `ratio` has it now) makes in `time`, one multiplication,
-    /// and never the accumulator run forward.
+    /// A note started at an age begins the same way: its phase is the turns its opening pitch (as
+    /// `ratio` has it now) makes in `time`, one multiplication, and never the accumulator run
+    /// forward.
     fn start(&mut self, time: f64, ratio: f64) {
         self.started = true;
         let Some(pitch) = &self.pitch else { return };
@@ -431,9 +430,9 @@ impl<const N: usize> LayerVoice<N> {
         out
     }
 
-    /// [`LayerVoice::sample`] written into `out`: the layer's work is one call, and its lanes
-    /// come back through memory, not by value, which would carry a small array in integer
-    /// registers and cost a move into and out of them every sample (#2459).
+    /// [`LayerVoice::sample`] written into `out`: the layer's work is one call, and its lanes come
+    /// back through memory, not by value, which would carry a small array in integer registers and
+    /// cost a move into and out of them every sample.
     #[inline(never)]
     fn sample_into(
         &mut self,
@@ -477,6 +476,23 @@ impl<const N: usize> LayerVoice<N> {
 /// A sound being rendered. Made by [`Voice::new`] or [`Voice::slot`] (and given the mix's
 /// crossover by [`Voice::fed`] for an LFE feed), then asked for blocks with [`Voice::render`]
 /// or [`Voice::render_planes`] until [`Voice::finished`].
+///
+/// A voice is not made equal: its samples are as loud as the layers make them. [`render`] makes the
+/// whole rendering and brings it to the mix's loudness.
+///
+/// ```
+/// use ascmearc_synth::{Layer, Move, Sound, Voice, Wave};
+///
+/// let mut layer = Layer::new(Wave::Triangle);
+/// layer.freq = Some(Move::new(220.0, 440.0)); // an octave up over the layer
+/// let sound = Sound::new("rise", vec![layer]);
+/// let mut voice = Voice::new(&sound, 48_000, 1)?; // seed 1
+/// let mut block = [0.0_f32; 256];
+/// while !voice.finished() {
+///     voice.render(&mut block); // allocates nothing
+/// }
+/// # Ok::<(), ascmearc_synth::Error>(())
+/// ```
 #[derive(Clone, Debug)]
 pub struct Voice {
     rate: f64,
@@ -518,7 +534,7 @@ enum Lanes {
     Two(LayerVoice<2>),
 }
 
-/// A muffled voice's low-pass (§5.4): one corner, a state for each channel.
+/// A muffled voice's low-pass: one corner, a state for each channel.
 #[derive(Clone, Copy, Debug)]
 struct Muffle {
     coeffs: Coeffs,
@@ -533,8 +549,8 @@ struct Ear {
     dc: DcBlocker,
 }
 
-/// A layer's gains in the two ears (§4.9): constant power, and both exactly 1 in the middle,
-/// so a centred layer is the same samples in both ears as it is in a mono sound.
+/// A layer's gains in the two ears: constant power, and both exactly 1 in the middle, so a centred
+/// layer is the same samples in both ears as it is in a mono sound.
 pub(crate) fn pan_gains(pan: f64) -> (f64, f64) {
     if pan == 0.0 {
         return (1.0, 1.0);
@@ -570,9 +586,8 @@ impl Voice {
         Voice::shifted(sound, rate, seed, &Shift::NONE)
     }
 
-    /// A voice for `sound`'s slot `slot` (§3.4): the seed is a hash of the sound's id (or its
-    /// `seed`) and the slot, and gives the noise and the slot's jitter draws. Slot 0 is the
-    /// sound as written.
+    /// A voice for `sound`'s slot `slot`: the seed is a hash of the sound's id (or its `seed`) and
+    /// the slot, and gives the noise and the slot's jitter draws. Slot 0 is the sound as written.
     pub fn slot(sound: &Sound, rate: u32, slot: u32) -> Result<Voice, Error> {
         check::validate_slot(sound, slot)?;
         let seed = slot::seed(sound.seed_name(), slot);
@@ -626,9 +641,9 @@ impl Voice {
         })
     }
 
-    /// The voice, muffled (§5.4): every channel through a two-pole low-pass at `corner` Hz,
-    /// with no peak, after the band's top. Made before its first block. A corner outside
-    /// [`check::range::MUFFLE`] is refused.
+    /// The voice, muffled: every channel through a two-pole low-pass at `corner` Hz, with no peak,
+    /// after the band's top. Made before its first block. A corner outside [`check::range::MUFFLE`]
+    /// is refused.
     pub fn muffled(mut self, corner: f64) -> Result<Voice, Error> {
         let range = check::range::MUFFLE;
         if !range.holds(corner) {
@@ -649,8 +664,8 @@ impl Voice {
         Ok(self)
     }
 
-    /// The voice, with its sound's LFE feed made at `crossover` Hz (the mix's `[lfe]`, §4.9).
-    /// A sound with no `lfe` is unchanged. Without this a voice makes no feed.
+    /// The voice, with its sound's LFE feed made at `crossover` Hz ([`Loudness::crossover`]). A
+    /// sound with no `lfe` is unchanged. Without this a voice makes no feed.
     pub fn fed(mut self, crossover: f64) -> Result<Voice, Error> {
         let range = crate::loudness::range::CROSSOVER;
         if !range.holds(crossover) {
@@ -683,7 +698,7 @@ impl Voice {
         self.position >= self.length
     }
 
-    /// How many channels the voice makes: 2 for a stereo sound (§4.9), else 1.
+    /// How many channels the voice makes: 2 for a stereo sound, else 1.
     pub fn channels(&self) -> usize {
         if self.right.is_some() { 2 } else { 1 }
     }
@@ -774,7 +789,7 @@ impl Voice {
                     (self.dc.tick(sum), None)
                 }
             };
-            // A sample under 10⁻²⁰ is written as zero (§4.4), so no plane holds a subnormal.
+            // A sample under 10⁻²⁰ is written as zero, so no plane holds a subnormal.
             left[offset] = filter::flush(l * fade) as f32;
             if let Some(low_pass) = &mut self.feed {
                 // The feed is taken from the ears' mean before the fade, and faded with them.
@@ -887,8 +902,8 @@ impl Span {
     }
 }
 
-/// One rendering of a sound: what the mixer plays. **Planar**: each channel's frames in turn
-/// (one channel, or left then right), then the LFE feed's when it has one (§4.9).
+/// One rendering of a sound: what the mixer plays. **Planar**: each channel's frames in turn (one
+/// channel, or left then right), then the LFE feed's when it has one.
 ///
 /// More fields may be added: it is made by this crate only.
 #[derive(Clone, Debug, PartialEq)]
@@ -907,7 +922,7 @@ pub struct Rendering {
     pub scale: f64,
 }
 
-/// How loud a [`Rendering`]'s layers made it (§4.6): what [`render`] measured.
+/// How loud a [`Rendering`]'s layers made it: what [`render`] measured.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum Measured {
@@ -956,17 +971,17 @@ impl Rendering {
         self.feed.then(|| self.plane(self.channels))
     }
 
-    /// Each channel as a listener with no subwoofer hears it: the feed added (§6.7).
+    /// Each channel as a listener with no subwoofer hears it: the feed added.
     pub fn heard(&self) -> Vec<Vec<f32>> {
         (0..self.channels)
             .map(|channel| loudness::folded(self.plane(channel), self.feed_plane()))
             .collect()
     }
 
-    /// Cuts the silent end of a rendering (§4.9): 5 ms after the last sample, in any plane,
-    /// that is louder than `trim` dB under the rendering's peak, with those 5 ms faded by the
-    /// raised cosine of the tail, so the last sample of each plane is still exactly zero. A
-    /// rendering with no such end to cut is left as it is.
+    /// Cuts the silent end of a rendering: 5 ms after the last sample, in any plane, that is louder
+    /// than `trim` dB under the rendering's peak, with those 5 ms faded by the raised cosine of the
+    /// tail, so the last sample of each plane is still exactly zero. A rendering with no such end
+    /// to cut is left as it is.
     fn trim(&mut self, rate: u32, trim: f64) {
         let frames = self.frames();
         let peak = self
@@ -997,7 +1012,7 @@ impl Rendering {
     }
 }
 
-/// The trim's floor (§4.9): `trim` dB under the rendering's `peak`.
+/// The trim's floor: `trim` dB under the rendering's `peak`.
 pub(crate) fn trim_floor(peak: f64, trim: f64) -> f64 {
     peak * libm::pow(10.0, trim / 20.0)
 }
@@ -1022,16 +1037,16 @@ pub(crate) fn trim_fade(sample: f32, frame: usize, last_loud: usize, kept: usize
     (f64::from(sample) * gain) as f32
 }
 
-/// Renders the whole of `sound`'s slot `slot` at `rate` Hz and brings it to the loudness `mix`
-/// asks for (§4.6, §4.9): a pure function of the sound, the rate, the slot, and the mix's
-/// numbers. A sound with no stereo field, no `lfe`, no echo, and no room renders exactly as it
-/// did before any of them existed.
+/// Renders the whole of `sound`'s slot `slot` at `rate` Hz and brings it to the loudness `mix` asks
+/// for: a pure function of the sound, the rate, the slot, and the mix's numbers. A sound with no
+/// stereo field, no `lfe`, no echo, and no room renders exactly as it did before any of them
+/// existed.
 pub fn render(sound: &Sound, rate: u32, slot: u32, mix: &Loudness) -> Result<Rendering, Error> {
     render_voice(voice_for(sound, rate, slot, mix, None)?, sound, rate, mix)
 }
 
-/// [`render`], muffled at `corner` Hz ([`Voice::muffled`], §5.4): the rendering a heard sound
-/// plays, brought to the mix's loudness as every rendering is.
+/// [`render`], muffled at `corner` Hz ([`Voice::muffled`]): a sound heard through a wall or
+/// round a corner, brought to the mix's loudness as every rendering is.
 pub fn render_muffled(
     sound: &Sound,
     rate: u32,
@@ -1119,8 +1134,8 @@ impl Voice {
     }
 }
 
-/// The end of [`render`], after its voice filled `samples`: the rendering brought to the
-/// mix's loudness (§4.6, §4.9), and a spaced sound's silent end cut.
+/// The end of [`render`], after its voice filled `samples`: the rendering brought to the mix's
+/// loudness, and a spaced sound's silent end cut.
 pub(crate) fn finish(
     voice: &Voice,
     mut samples: Vec<f32>,

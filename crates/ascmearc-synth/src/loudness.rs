@@ -1,5 +1,5 @@
-//! Loudness, as Recommendation ITU-R BS.1770-5 (11/2023) measures it (docs/design/audio.md
-//! §4.6): the K-weighting, the mean square, and the gate.
+//! Loudness, as Recommendation ITU-R BS.1770-5 (11/2023) measures it: the K-weighting, the mean
+//! square, and the gate.
 //!
 //! **The K-weighting** is the standard's two second-order filters, one after the other (its
 //! Annex 1): a shelf that lifts the top by 4 dB, for the head, and a high-pass. The standard
@@ -34,12 +34,11 @@
 //!
 //! Two measures are built on it:
 //!
-//! - [`momentary`]: the loudest window of a sliding one. This is what a sound's rendering is
-//!   made equal by (§4.6).
-//! - [`integrated`]: the standard's gated loudness of a whole programme (400 ms blocks
-//!   overlapping by 75 %, an absolute gate at −70 LKFS, a relative gate 10 below what passes
-//!   the first). The tests hold it to EBU Tech 3341's test signals; music will be made equal
-//!   by it (§15).
+//! - [`momentary`]: the loudest window of a sliding one. This is what a sound's rendering is made
+//!   equal by.
+//! - [`integrated`]: the standard's gated loudness of a whole programme (400 ms blocks overlapping
+//!   by 75 %, an absolute gate at −70 LKFS, a relative gate 10 below what passes the first). The
+//!   tests hold it to EBU Tech 3341's test signals.
 //!
 //! **What is public**: the two measures ([`momentary`], with [`momentary_stereo`] for two
 //! ears, and [`integrated`]), and the mix's numbers a rendering is made equal by
@@ -520,9 +519,8 @@ pub fn integrated(channels: &[&[f32]], rate: u32) -> Option<f64> {
     gated(relative.max(absolute)).map(lkfs)
 }
 
-/// The mix file's numbers a rendering is made with (§3.5): its `[loudness]` table, which says
-/// how a rendering is made equal to the others and where its silent end is cut, and
-/// `[lfe].crossover`, the corner of a sound's feed for the subwoofer.
+/// The mix's numbers a rendering is made with: how a rendering is made equal to the others,
+/// where its silent end is cut, and the corner of a sound's feed for the subwoofer.
 ///
 /// More numbers may be added: a caller starts from [`Loudness::DEFAULT`] and sets the ones it
 /// reads (`let mut mix = Loudness::DEFAULT; mix.reference = -23.0;`).
@@ -536,10 +534,10 @@ pub struct Loudness {
     /// Seconds: the shortest and the longest stretch loudness is measured over. The window is
     /// the sound's length, held between the two.
     pub window: [f64; 2],
-    /// dB under the rendering's peak: a sound with an echo or a room is cut where it stays
-    /// quieter than this (§4.9).
+    /// dB under the rendering's peak: a sound with an echo or a room is cut where it stays quieter
+    /// than this.
     pub trim: f64,
-    /// Hz: what is below it goes to a sound's LFE feed (`[lfe].crossover`, §4.9).
+    /// Hz: what is below it goes to a sound's LFE feed.
     pub crossover: f64,
 }
 
@@ -560,7 +558,7 @@ pub mod range {
 }
 
 impl Loudness {
-    /// The design's numbers (§3.5).
+    /// Starting numbers: a reference of −18 LUFS, a ceiling of −6 dB.
     pub const DEFAULT: Loudness = Loudness {
         reference: -18.0,
         ceiling: -6.0,
@@ -611,10 +609,9 @@ pub(crate) struct Levelled {
     pub(crate) scale: f64,
 }
 
-/// Makes a rendering as loud as every other (§4.6, steps 4 to 6): its loudest window is
-/// brought to the reference, its peak is then held under the ceiling, and the sound's own
-/// `gain` (decibels) is applied. `length` is the sound's length in seconds, which sets the
-/// window.
+/// Makes a rendering as loud as every other: its loudest window is brought to the reference, its
+/// peak is then held under the ceiling, and the sound's own `gain` (decibels) is applied. `length`
+/// is the sound's length in seconds, which sets the window.
 ///
 /// A silent rendering stays silent: its scale is 0, not a division by its loudness.
 pub(crate) fn level(
@@ -642,9 +639,9 @@ pub(crate) fn level(
     }
 }
 
-/// A stereo rendering's loudest window: as [`momentary`], over the mean of the two ears'
-/// K-weighted powers (BS.1770's sum of two channels less 3.01 dB), so the same samples in both
-/// ears read what they read as one channel (§4.9).
+/// A stereo rendering's loudest window: as [`momentary`], over the mean of the two ears' K-weighted
+/// powers (BS.1770's sum of two channels less 3.01 dB), so the same samples in both ears read what
+/// they read as one channel.
 pub fn momentary_stereo(left: &[f32], right: &[f32], rate: u32, window: f64) -> Option<f64> {
     let width = (libm::round(window * f64::from(rate)) as usize).max(1);
     let (a, b) = (weighted_sums(left, rate), weighted_sums(right, rate));
@@ -661,8 +658,7 @@ pub fn momentary_stereo(left: &[f32], right: &[f32], rate: u32, window: f64) -> 
     (mean >= SILENCE).then(|| lkfs(mean))
 }
 
-/// A channel with the LFE feed added: what a listener with no subwoofer hears of it (§4.9,
-/// §6.7).
+/// A channel with the LFE feed added: what a listener with no subwoofer hears of it.
 pub(crate) fn folded(channel: &[f32], feed: Option<&[f32]>) -> Vec<f32> {
     match feed {
         Some(feed) => channel
@@ -679,11 +675,10 @@ pub(crate) fn fold(sample: f32, low: f32) -> f32 {
     (f64::from(sample) + f64::from(low)) as f32
 }
 
-/// [`level`] for a planar rendering of `channels` channels (1 or 2) and, when `feed`, the LFE
-/// feed as a last plane (§4.9): the loudness and the peak are taken over what a listener with
-/// no subwoofer hears, each ear with the feed added; a stereo pair is measured by
-/// [`momentary_stereo`], and its ceiling is the larger ear's peak. One scale is applied to
-/// every plane.
+/// [`level`] for a planar rendering of `channels` channels (1 or 2) and, when `feed`, the LFE feed
+/// as a last plane: the loudness and the peak are taken over what a listener with no subwoofer
+/// hears, each ear with the feed added; a stereo pair is measured by [`momentary_stereo`], and its
+/// ceiling is the larger ear's peak. One scale is applied to every plane.
 pub(crate) fn level_planes(
     samples: &mut [f32],
     channels: usize,
@@ -723,7 +718,7 @@ pub(crate) fn level_planes(
     }
 }
 
-/// What a rendering of `loudness` LUFS and this `peak` is multiplied by (§4.6, steps 4 to 6).
+/// What a rendering of `loudness` LUFS and this `peak` is multiplied by.
 pub(crate) fn scale_for(loudness: f64, peak: f64, gain: f64, mix: &Loudness) -> f64 {
     let mut scale = libm::pow(10.0, (mix.reference - loudness) / 20.0);
     let ceiling = libm::pow(10.0, mix.ceiling / 20.0);

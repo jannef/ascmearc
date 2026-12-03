@@ -1,7 +1,7 @@
-//! A plucked string (docs/design/synth-orchestra/strings.md): Karplus and Strong's delay line
-//! (Karplus and Strong, "Digital Synthesis of Plucked-String and Drum Timbres", Computer Music
-//! Journal 7(2), 1983), with Jaffe and Smith's tuning and loss (Jaffe and Smith, "Extensions of
-//! the Karplus-Strong Plucked-String Algorithm", Computer Music Journal 7(2), 1983).
+//! A plucked string: Karplus and Strong's delay line (Karplus and Strong, "Digital Synthesis of
+//! Plucked-String and Drum Timbres", Computer Music Journal 7(2), 1983), with Jaffe and Smith's
+//! tuning and loss (Jaffe and Smith, "Extensions of the Karplus-Strong Plucked-String Algorithm",
+//! Computer Music Journal 7(2), 1983).
 //!
 //! **The loop.** A delay line holds one period of the string. Each sample the oldest value is
 //! read, goes through a first-order allpass (the fraction of a sample the whole samples miss)
@@ -15,7 +15,8 @@
 //! phase over its frequency, by `libm::atan`). So the pitch is the written one at every rate
 //! (`strings_tests.rs` holds it to a quarter of a cent from 41 Hz to 3.5 kHz).
 //!
-//! **The loss is in seconds and hertz** (the #2357 rule: nothing spans a number of samples):
+//! **The loss is in seconds and hertz** (nothing spans a number of samples, so a pluck sounds the
+//! same at every rate):
 //!
 //! - the gain each time round is `10^(−3 / (ring × f))`: a partial far below `damp` falls
 //!   60 dB in `ring` seconds at any pitch and any rate;

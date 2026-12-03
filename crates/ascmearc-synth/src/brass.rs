@@ -1,14 +1,14 @@
-//! The brass's two (docs/design/synth-orchestra/brass-winds.md): a low-pass whose corner
-//! follows a note's dynamic (`bright`), and a pitch that scoops onto the note (`scoop`).
+//! The brass's two: a low-pass whose corner follows a note's dynamic (`bright`), and a pitch that
+//! scoops onto the note (`scoop`).
 //!
-//! **Bright.** A horn played softly is dark and played loudly is brassy: its spectrum's top
-//! rises with its level. The layer's low-pass corner, as its move has it at `time`, is times
-//! `2^(bright × dynamic)`, where the dynamic is the note's own gain in dB (its dynamic mark,
-//! its accent, its hairpin's ramp: never the patch's level or its channel's lanes, which are
-//! the mix's, `player.rs`). The dynamics' loudest marks are 0 dB (music §6.2), so a patch
-//! writes its low-pass as its loudest note has it and every quieter note is darker. The
-//! corner is held to the vocabulary's corners, 20 Hz to 20 kHz. At 0 dB the filter is the
-//! layer's plain low-pass, to the bit, so a sound (always at 0 dB) is unchanged by it.
+//! **Bright.** A horn played softly is dark and played loudly is brassy: its spectrum's top rises
+//! with its level. The layer's low-pass corner, as its move has it at `time`, is times `2^(bright ×
+//! dynamic)`, where the dynamic is the note's own gain in dB (its dynamic mark, its accent, its
+//! hairpin's ramp: never the patch's level or its channel's lanes, which are the mix's). The
+//! dynamics' loudest marks are 0 dB, so a patch writes its low-pass as its loudest note has it and
+//! every quieter note is darker. The corner is held to the vocabulary's corners, 20 Hz to 20 kHz.
+//! At 0 dB the filter is the layer's plain low-pass, to the bit, so a sound (always at 0 dB) is
+//! unchanged by it.
 //!
 //! The dynamic moves only as the player's control values do, drawn straight between its grid
 //! points, so the corner never steps. The coefficients are worked again only when the corner

@@ -1,7 +1,6 @@
-//! A stream placed in the world (#2457; docs/dev/music.md "A piece placed in the world"): a
-//! stereo signal's **balance** and its **muffle**, both moving smoothly when they are changed.
-//! What a sound effect gets from its play's pan and its muffled rendering (`voice.rs`'s
-//! `Voice::muffled`), a stream that plays on gets here, live.
+//! A stream placed in the world: a stereo signal's **balance** and its **muffle**, both moving
+//! smoothly when they are changed. What a sound effect gets from its play's pan and its muffled
+//! rendering (`voice.rs`'s `Voice::muffled`), a stream that plays on gets here, live.
 //!
 //! - **The balance** is a layer's pan law (`voice::pan_gains`): constant power, exactly 1 in
 //!   both ears in the middle; the left channel times the left gain and the right times the
@@ -165,7 +164,7 @@ impl Placer {
                 if self.corner.is_some() {
                     x = self.ears[ear].tick(&self.coeffs, x).0;
                 }
-                // A filter's or a fade's dying tail is never left subnormal (music §9.3).
+                // A filter's or a fade's dying tail is never left subnormal.
                 frame[ear] = flush(x * *gain) as f32;
             }
         }

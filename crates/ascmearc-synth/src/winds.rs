@@ -1,7 +1,6 @@
-//! The brass and woodwind fields' checks (docs/design/synth-orchestra/brass-winds.md):
-//! `bright`, `scoop`, `breath`, and `formants`, against their ranges in `check::range`.
-//! `check.rs` calls `check` for every layer, as it reads the layer (a slot's numbers, or the
-//! written ones), and adds `scoop_reach` to the pitch's extremes.
+//! The brass and woodwind fields' checks: `bright`, `scoop`, `breath`, and `formants`, against
+//! their ranges in `check::range`. `check.rs` calls `check` for every layer, as it reads the layer
+//! (a slot's numbers, or the written ones), and adds `scoop_reach` to the pitch's extremes.
 
 use crate::check::range::{BREATH_LEVEL, BRIGHT, FORMANT_GAIN, ONSET_LEVEL, Q, SCOOP, SCOOP_OVER};
 use crate::check::{Fault, Problem, Range, in_range};

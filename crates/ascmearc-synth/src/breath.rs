@@ -1,7 +1,7 @@
-//! A layer's breath (docs/design/synth-orchestra/brass-winds.md): white noise through a
-//! band-pass, added to the layer's wave before its envelope and its filters, so the breath
-//! swells and dies with the tone and goes through the same body (its low-pass, its formants).
-//! A flute's air, a reed's hiss, and a brass player's breathy onset are the one stage.
+//! A layer's breath: white noise through a band-pass, added to the layer's wave before its envelope
+//! and its filters, so the breath swells and dies with the tone and goes through the same body (its
+//! low-pass, its formants). A flute's air, a reed's hiss, and a brass player's breathy onset are
+//! the one stage.
 //!
 //! **Level.** The white is the noises' white (`noise.rs`): the same power in every hertz at
 //! every rate. Its band-pass is the state-variable filter's band output times `k`, so its peak
@@ -13,9 +13,9 @@
 //! A centre near the top of what the device's rate carries fades the breath out, and one past
 //! it is silent ([`near_top`]): its hiss is never moved down into the band at full level.
 //!
-//! It costs a draw, one filter tick, and a few multiplications a sample: much less than a
-//! second layer, which would be an oscillator, an envelope, and a filter pair of its own, and
-//! which a patch's two layers (music §9.4's `patch_layers`) cannot spare.
+//! It costs a draw, one filter tick, and a few multiplications a sample: much less than a second
+//! layer, which would be an oscillator, an envelope, and a filter pair of its own, and which a
+//! patch's two layers cannot spare.
 
 use crate::filter::{Coeffs, Svf, near_top};
 use crate::noise::{Rng, white_scale};

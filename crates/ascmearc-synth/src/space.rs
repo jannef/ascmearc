@@ -1,12 +1,11 @@
-//! A sound's space (docs/design/audio.md §4.9): what comes after its layers are added and
-//! before the band's top and the DC blocker. An echo, and a small Schroeder/Moorer room:
-//! parallel damped feedback combs, then all-passes in series. And the LFE feed's low-pass,
-//! which comes after the DC blocker.
+//! A sound's space: what comes after its layers are added and before the band's top and the DC
+//! blocker. An echo, and a small Schroeder/Moorer room: parallel damped feedback combs, then
+//! all-passes in series. And the LFE feed's low-pass, which comes after the DC blocker.
 //!
-//! Every length is written in seconds and turned into whole samples for the device's rate; a
-//! comb's feedback is then worked out from the delay it really got, so the room's decay time
-//! is the same at every rate. The delay lines are made once, with the voice, and never grow.
-//! Every state, a line's samples included, is flushed as the filters' are (§4.4).
+//! Every length is written in seconds and turned into whole samples for the device's rate; a comb's
+//! feedback is then worked out from the delay it really got, so the room's decay time is the same
+//! at every rate. The delay lines are made once, with the voice, and never grow. Every state, a
+//! line's samples included, is flushed as the filters' are.
 //!
 //! The room's delays below are the room's structure, as the band's top's sections and the DC
 //! blocker's corner are theirs: what a sound may change of it (`size`, `decay`, `damp`,
@@ -81,7 +80,7 @@ struct AllPass {
     at: usize,
 }
 
-/// The all-passes' gain (§4.9).
+/// The all-passes' gain.
 const ALLPASS_GAIN: f64 = 0.5;
 
 impl AllPass {
@@ -170,9 +169,8 @@ impl Room {
     }
 }
 
-/// The constant-power pair for a share `spread` of the way to one side (§4.9):
-/// `√2 cos φ` and `√2 sin φ` with `φ = (1 − spread) π / 4`. Both exactly 1 at 0 (the same in
-/// both ears), √2 and 0 at 1.
+/// The constant-power pair for a share `spread` of the way to one side: `√2 cos φ` and `√2 sin φ`
+/// with `φ = (1 − spread) π / 4`. Both exactly 1 at 0 (the same in both ears), √2 and 0 at 1.
 fn pair(spread: f64) -> (f64, f64) {
     if spread == 0.0 {
         return (1.0, 1.0);
@@ -311,11 +309,11 @@ impl Space {
     }
 }
 
-/// Music's hall (#2452; docs/dev/music.md "The hall"): the late answer of the sound's room,
-/// for the rear speakers, while the orchestra stays dry in front. Two rooms of the room's two
-/// sets of lengths (the wide room's), fed the same signal, each rear taking `own` of its room
-/// and `other` of the other's by the reverb's `width` (1: each its own, so the rears never
-/// agree), as the wide room's ears do. Its answer alone: nothing of what went in.
+/// A hall for music: the late answer of the sound's room, for the rear speakers, while the
+/// orchestra stays dry in front. Two rooms of the room's two sets of lengths (the wide room's), fed
+/// the same signal, each rear taking `own` of its room and `other` of the other's by the reverb's
+/// `width` (1: each its own, so the rears never agree), as the wide room's ears do. Its answer
+/// alone: nothing of what went in.
 ///
 /// Made once (its lines are allocated with it); [`Hall::tick`] allocates nothing.
 #[derive(Clone, Debug)]
@@ -382,8 +380,8 @@ impl Hall {
     }
 }
 
-/// Seconds an echo rings on to 60 dB under the sound (§4.9): `delay` times the repeats it
-/// takes, `1 + ⌈log10(0.001 / mix) / log10(feedback)⌉`, or one repeat when `feedback` is 0.
+/// Seconds an echo rings on to 60 dB under the sound: `delay` times the repeats it takes, `1 +
+/// ⌈log10(0.001 / mix) / log10(feedback)⌉`, or one repeat when `feedback` is 0.
 pub(crate) fn echo_tail(echo: &Echo) -> f64 {
     let mut repeats = 1.0;
     if echo.feedback > 0.0 && echo.mix > 0.001 {
@@ -392,8 +390,8 @@ pub(crate) fn echo_tail(echo: &Echo) -> f64 {
     repeats * echo.delay
 }
 
-/// The LFE feed's low-pass (§4.9): two second-order Butterworth sections at one corner (a
-/// Linkwitz-Riley slope, 24 dB an octave), and the sound's `lfe` as a gain.
+/// The LFE feed's low-pass: two second-order Butterworth sections at one corner (a Linkwitz-Riley
+/// slope, 24 dB an octave), and the sound's `lfe` as a gain.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct LowFeed {
     b: f64,

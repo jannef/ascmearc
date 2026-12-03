@@ -1,10 +1,9 @@
-//! Validation: every number has a range, and one outside it is an error that names its field
-//! (docs/design/audio.md §3, "Nothing is clamped"). Where numbers combine (a pitch with its
-//! jumps, its vibrato, and the sound's jitter), the extremes they can reach are checked, not
-//! samples of them.
+//! Validation: every number has a range, and one outside it is an error that names its field:
+//! nothing is clamped. Where numbers combine (a pitch with its jumps, its vibrato, and the sound's
+//! jitter), the extremes they can reach are checked, not samples of them.
 //!
-//! The renderer relies on this: a sound that passes has no stage of zero length to divide by and
-//! no pitch outside what the oscillators are defined for (§4.8).
+//! The renderer relies on this: a sound that passes has no stage of zero length to divide by and no
+//! pitch outside what the oscillators are defined for.
 //!
 //! **Jitter.** A slot multiplies the written numbers by three factors (`slot.rs`). Each layer is
 //! checked as written and again at both ends of each factor, through the very function the
@@ -39,8 +38,7 @@ impl Range {
     }
 }
 
-/// The vocabulary's ranges (§3.1, §3.2, §3.4), and the device rates the renderer is defined
-/// for (§4.8).
+/// The vocabulary's ranges, and the device rates the renderer is defined for.
 ///
 /// Every one is API: it is what [`validate`] holds a field to, so an editor may show it (a
 /// slider's ends) and a caller may check a number before it builds a sound. A range that
@@ -198,35 +196,54 @@ impl Error {
 #[non_exhaustive]
 pub enum Problem {
     /// The number is outside its range.
-    OutOfRange { value: f64, range: Range },
+    OutOfRange {
+        /// The number as written.
+        value: f64,
+        /// The range it must be in.
+        range: Range,
+    },
     /// The layer's wave needs the field and it is not there.
     Missing,
     /// The text is empty.
     Empty,
     /// The field is there, and means nothing without `needs` (another field, or a wave).
-    Needs { needs: &'static str },
+    Needs {
+        /// The field or the wave it needs.
+        needs: &'static str,
+    },
     /// There are too few or too many of them.
     Count {
+        /// How many there are.
         count: usize,
+        /// The fewest allowed.
         min: usize,
+        /// The most allowed.
         max: usize,
     },
     /// The jumps' `at` do not rise.
     NotRising,
     /// The pitch, with its jumps and its vibrato, reaches a frequency outside the range.
-    Reaches { value: f64, range: Range },
+    Reaches {
+        /// The frequency reached, in hertz.
+        value: f64,
+        /// The range it must stay in.
+        range: Range,
+    },
     /// The number is in its range as written, and a slot's draw of `jitter` takes it out.
     Jittered {
+        /// The value at an end of the jitter's range.
         value: f64,
+        /// The range it must stay in.
         range: Range,
+        /// The `jitter` field that moves it.
         jitter: &'static str,
     },
     /// The sound keeps several slots and nothing differs between them.
     Same,
     /// The text is not a pitch name from `C-1` to `G9`.
     NotAPitch,
-    /// A patch may not have the field, or not this value of it: a patch is one rendering of
-    /// one channel, dry (docs/design/music.md §9.1).
+    /// A patch may not have the field, or not this value of it: a patch is one rendering of one
+    /// channel, dry.
     NotInPatch,
 }
 
@@ -295,6 +312,15 @@ fn of_sound((field, problem): Fault) -> Error {
 
 /// Checks a sound against the vocabulary's ranges and `limits`. A sound that passes renders, in
 /// every one of its slots, at every rate in [`range::RATE`].
+///
+/// ```
+/// use ascmearc_synth::{Layer, Limits, Sound, Wave, validate};
+///
+/// let mut layer = Layer::new(Wave::Sine); // a sine needs a pitch, and has none
+/// let sound = Sound::new("hum", vec![layer]);
+/// let error = validate(&sound, &Limits::CEILING).unwrap_err();
+/// assert_eq!(error.to_string(), "layer 1: `freq` is missing, and this wave needs it");
+/// ```
 pub fn validate(sound: &Sound, limits: &Limits) -> Result<(), Error> {
     check_sound(sound, limits).map_err(of_sound)?;
     let count = sound.layers.len();
@@ -311,13 +337,12 @@ pub fn validate(sound: &Sound, limits: &Limits) -> Result<(), Error> {
     check_jitter(sound, length)
 }
 
-/// Checks a sound as a **patch**, which notes play (docs/design/music.md §9.1, §9.2): every
-/// field [`validate`] checks but the layers' `hold` and the sound's whole length, which a
-/// note's own length replaces; and the patch's own rules: a `root`, one variation and no
-/// `jitter`, at most `limits.layers` layers, and dry and unplaced (no layer `pan`, no `echo`, no
-/// `reverb`, no `lfe`: the player places a note). A layer's `unison.spread` is a patch's own
-/// stereo image (`lanes.rs`). A layer's jumps may fall anywhere the longest `hold` would reach
-/// ([`range::HOLD`]).
+/// Checks a sound as a **patch**, which notes play: every field [`validate`] checks but the layers'
+/// `hold` and the sound's whole length, which a note's own length replaces; and the patch's own
+/// rules: a `root`, one variation and no `jitter`, at most `limits.layers` layers, and dry and
+/// unplaced (no layer `pan`, no `echo`, no `reverb`, no `lfe`: the player places a note). A layer's
+/// `unison.spread` is a patch's own stereo image (`lanes.rs`). A layer's jumps may fall anywhere
+/// the longest `hold` would reach ([`range::HOLD`]).
 pub fn validate_patch(sound: &Sound, limits: &PatchLimits) -> Result<(), Error> {
     let one = Limits {
         layers: limits.layers,
@@ -389,7 +414,7 @@ pub(crate) fn in_range(field: &'static str, value: f64, range: Range) -> Result<
     }
 }
 
-/// A sound's own fields (§3.1).
+/// A sound's own fields.
 fn check_sound(sound: &Sound, limits: &Limits) -> Result<(), Fault> {
     if sound.id.is_empty() {
         return Err(("id", Problem::Empty));
@@ -692,7 +717,7 @@ fn check_layer(layer: &Layer, jumps: &[Jump], time: f64) -> Result<(), Fault> {
     Ok(())
 }
 
-/// A layer's unison and its pluck (docs/design/synth-orchestra/strings.md).
+/// A layer's unison and its pluck.
 fn check_strings(layer: &Layer) -> Result<(), Fault> {
     if let Some(unison) = &layer.unison {
         if !layer.wave.pitched() || layer.wave == Wave::Pluck {
@@ -721,7 +746,7 @@ fn check_strings(layer: &Layer) -> Result<(), Fault> {
     Ok(())
 }
 
-/// A layer's filter and its rough stage (§3.2).
+/// A layer's filter and its rough stage.
 fn check_stages(layer: &Layer) -> Result<(), Fault> {
     match (&layer.lowpass, layer.resonance) {
         (None, Some(_)) => {
@@ -752,9 +777,8 @@ fn check_stages(layer: &Layer) -> Result<(), Fault> {
     Ok(())
 }
 
-/// A layer's bank of partials (docs/design/synth-orchestra/percussion.md): a pitched wave's, at
-/// most [`MAX_PARTIALS`], each number in its range with its times stretched by `time` (a
-/// slot's `jitter.time`). `layer` is the written one.
+/// A layer's bank of partials: a pitched wave's, at most [`MAX_PARTIALS`], each number in its range
+/// with its times stretched by `time` (a slot's `jitter.time`). `layer` is the written one.
 fn check_partials(layer: &Layer, time: f64) -> Result<(), Fault> {
     if layer.partials.is_empty() {
         return Ok(());

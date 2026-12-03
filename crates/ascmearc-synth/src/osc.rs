@@ -1,4 +1,4 @@
-//! The pitched waves, band-limited (docs/design/audio.md §4.2).
+//! The pitched waves, band-limited.
 //!
 //! A naive saw or pulse has steps, and a step holds every frequency: those above half the rate
 //! fold back as tones that were never written. Each wave here is the naive one plus a
@@ -12,19 +12,18 @@
 //! phase's `step` (`freq / rate`, under one half). All start at zero, rising, but the pulse,
 //! whose first edge is its start.
 //!
-//! **The correction spans a fixed time, not a sample** (§4.2): one sample of a 48 kHz device,
-//! [`SMOOTHING_RATE`], either side of a step, on every device that fast or faster, so a step
-//! is smoothed by the same triangle at every such rate and a stepped wave is the same wave,
-//! sampled more or less finely. (Spanning a sample, a faster device smoothed each step less:
-//! a stepped wave was brighter on it, a clocked noise under a high-pass 9 % so at 96 kHz.) A
-//! slower device keeps one sample, the least the correction band-limits with; and no
-//! correction reaches past half a cycle, so a high pitch on a fast device is smoothed as at
-//! that limit.
+//! **The correction spans a fixed time, not a sample**: one sample of a 48 kHz device,
+//! [`SMOOTHING_RATE`], either side of a step, on every device that fast or faster, so a step is
+//! smoothed by the same triangle at every such rate and a stepped wave is the same wave, sampled
+//! more or less finely. (Spanning a sample, a faster device smoothed each step less: a stepped wave
+//! was brighter on it, a clocked noise under a high-pass 9 % so at 96 kHz.) A slower device keeps
+//! one sample, the least the correction band-limits with; and no correction reaches past half a
+//! cycle, so a high pitch on a fast device is smoothed as at that limit.
 
 use std::f64::consts::{FRAC_1_SQRT_2, TAU};
 
-/// The rate whose one sample a step's correction and the drive's mean (`rough.rs`) span, at
-/// every rate: the rate the owner judges sounds at.
+/// The rate whose one sample a step's correction and the drive's mean (`rough.rs`) span, at every
+/// rate: the rate sounds are judged at.
 pub(crate) const SMOOTHING_RATE: f64 = 48000.0;
 
 /// How many samples a step's correction reaches either side of it on a device at `rate`, for

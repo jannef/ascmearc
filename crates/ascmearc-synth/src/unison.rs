@@ -1,5 +1,5 @@
-//! A layer's oscillator in unison (docs/design/synth-orchestra/strings.md): `voices` copies
-//! of the same band-limited wave (`osc.rs`), a little apart in pitch, added.
+//! A layer's oscillator in unison: `voices` copies of the same band-limited wave (`osc.rs`), a
+//! little apart in pitch, added.
 //!
 //! - **The pitches** are spread evenly over `detune` cents around the written one, the
 //!   lowest copy `detune / 2` under it and the highest as far over: `2^(c / 1200)` times the
