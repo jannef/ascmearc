@@ -331,3 +331,46 @@ One PR at a time (`docs/dev/merging.md` "The integrator's merge"):
   alive for hours, and `pgrep -f <text>` also matches the waiting loop's own command line, so it
   never ends (2026-12-03: one agent left 25 such loops). Wait on a PID or an output file. Before the final report, stop every background shell and monitor you started
   (TaskStop) so none outlives you.
+
+## The Linux build box (caccy; local agents)
+
+`caccy` is a Linux machine (Arch, 24 threads, 31 GB RAM, an NVIDIA GPU and Mesa lavapipe) that
+takes the heavy work off the Mac: `cargo build --workspace`, `cargo test --workspace`, clippy,
+`cargo xtask golden` (Linux with lavapipe, as CI: authoritative), `cargo xtask smoke`, the window
+smoke test under its own Xvfb, the web smoke test, and performance measurements on a real GPU
+(`--capture`, `cargo xtask clip`, timings), so no game window opens on the owner's Mac. Checks
+that need macOS stay on the Mac, and CLAUDE.md "Workflow" still asks for the full local check
+on macOS before a PR (a cloud agent's PR runs it on Linux instead).
+
+- **It is optional**: the owner may shut it down or stop its SSH at any time. Before using it,
+  check `ssh -o ConnectTimeout=5 caccy true`; if that fails, do the work on the Mac (or in the
+  cloud) as before, and don't wait for the box. If it drops in the middle of a job, rerun the
+  work elsewhere, and on your next use of the box remove what is left of your `/build/<SLUG>/`.
+  Never depend on it for a merge.
+- **Reach it** with `ssh caccy '<command>'`. Its login shell is **fish**: no heredocs, `; and`
+  or `&&` to chain, `set -x NAME value` to export. A longer sequence goes in a bash script,
+  copied into your directory (below) and run there: `rsync <SCRATCHPAD>/<SLUG>-run.sh
+  caccy:/build/<SLUG>/run.sh`, then `ssh caccy 'bash /build/<SLUG>/run.sh'` (piped into `bash
+  -s`, its output was lost).
+- **Your own directory, `/build/<SLUG>/`**, on the box's build disk (never under `~`: `/home` is
+  nearly full). The shared clone is `/build/ascmearc`: work never happens in its checkout, only
+  in a worktree of it. Put your worktree in your directory (`git -C /build/ascmearc fetch
+  origin && git -C /build/ascmearc worktree add /build/<SLUG>/wt <REF>`) and your target dir
+  beside it (`CARGO_TARGET_DIR=/build/<SLUG>/target`); never share a target dir or touch another
+  agent's.
+- **Get your code there through GitHub**: push your branch from the Mac, then fetch it on the box
+  (`git -C /build/ascmearc fetch origin <BRANCH>`). The box can push too (`gh` and an SSH key
+  are set up), so a fix made there can be pushed from there.
+- **Jobs**: `CARGO_BUILD_JOBS=12` per agent, at most two agents building at once.
+- **Disk**: a target dir after `cargo build --workspace`, `cargo test --workspace`, goldens, and
+  smoke takes about 30 GB; `/build` holds about 1.7 TB. Check `df -h /build` before starting a
+  build and don't start below 100 GB free.
+- **Pick the GPU explicitly**: the box has two Vulkan devices and wgpu's default may take either.
+  For `cargo xtask golden`, the smoke tests, and any capture meant to match CI, use lavapipe:
+  `WGPU_BACKEND=vulkan VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json`. For a measurement
+  on the real GPU, `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/nvidia_icd.json`.
+- **Clean up before the final report**: `git -C /build/ascmearc worktree remove --force
+  /build/<SLUG>/wt && rm -rf /build/<SLUG>`. Leave nothing running: wait on your own commands,
+  never on a `pgrep -f` loop, and never `pkill -f` a pattern your own ssh command line contains
+  (it kills your session).
+- **Never `sudo`**. A missing package or tool is reported to the integrator, who asks the owner.
