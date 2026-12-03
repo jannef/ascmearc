@@ -127,7 +127,7 @@ mechanically (`hopöööääalla`): the module judges shape, not meaning.
 kind, partitive, illative, and plural endings) and one arm of `stems` (the strong and weak vowel
 stems, the consonant stem, the plural `i`-stem). Not implemented: 31 (`kaksi`), 36 (`sisin`), 37
 (`vasen`), 45 (ordinals), 46 (`tuhat`), 50–51 (compounds that inflect in front): a word of those
-is refused with "not implemented: spell its forms out with `forms`". Where Kotus gives several
+is refused with "not implemented" (`Fi::parse_word` adds "spell its forms out with `forms`"). Where Kotus gives several
 plurals (2, 4, 6, 11, 13, 14) the module gives one of them; the oracle accepts any listed.
 Kotus's own class assignments are followed where Wiktionary's differ (`hapan` is 33*B in Kotus,
 35*B on Wiktionary; both inflect right here).

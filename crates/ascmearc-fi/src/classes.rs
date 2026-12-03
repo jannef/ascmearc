@@ -11,7 +11,7 @@ use crate::inflect::{
 
 /// The classes this module inflects. Not here: 31 (`kaksi`), 36 (`sisin`), 37 (`vasen`), 45
 /// (`kahdeksas`), 46 (`tuhat`), and the compound types 50 and 51; a word of those is refused with
-/// "not implemented", and `forms` can spell it out.
+/// "not implemented".
 pub(crate) static SPECS: &[Spec] = &[
     spec(
         1,
@@ -601,7 +601,7 @@ pub(crate) fn stems(
 ) -> Result<Stems, String> {
     let Some(spec) = spec_of(class) else {
         return Err(if is_kotus_class(class) {
-            format!("class {class} not implemented: spell its forms out with `forms`")
+            format!("class {class} not implemented")
         } else {
             format!("class {class} is not a Kotus class (1–49)")
         });

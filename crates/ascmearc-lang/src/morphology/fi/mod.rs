@@ -739,11 +739,16 @@ impl Morphology for Fi {
     }
 
     fn parse_word(&self, entry: &str) -> Result<(), ParseError> {
-        Entry::parse(entry)
-            .map(|_| ())
-            .map_err(|reason| ParseError {
+        Entry::parse(entry).map(|_| ()).map_err(|reason| {
+            let mut reason = reason.to_string();
+            // A class the crate leaves out is spelled out in the lexicon instead.
+            if reason.ends_with("not implemented") {
+                reason.push_str(": spell its forms out with `forms`");
+            }
+            ParseError {
                 entry: entry.to_string(),
-                reason: reason.to_string(),
-            })
+                reason,
+            }
+        })
     }
 }

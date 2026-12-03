@@ -256,7 +256,7 @@ fn parse_token(word: &str, harmony: Option<Harmony>) -> Result<Token, String> {
     }
     let Some(spec) = spec_of(class) else {
         return Err(if is_kotus_class(class) {
-            format!("class {class} not implemented: spell its forms out with `forms`")
+            format!("class {class} not implemented")
         } else {
             format!("class {class} is not a Kotus class")
         });

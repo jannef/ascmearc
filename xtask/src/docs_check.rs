@@ -40,6 +40,7 @@ const CRATES: &[(&str, &str)] = &[
     ("ascmearc_cli", "crates/ascmearc-cli/"),
     ("ascmearc_core", "crates/ascmearc-core/"),
     ("ascmearc_engine", "crates/ascmearc-engine/"),
+    ("ascmearc_fi", "crates/ascmearc-fi/"),
     ("ascmearc_lang", "crates/ascmearc-lang/"),
     ("ascmearc_music", "crates/ascmearc-music/"),
     ("ascmearc_score", "crates/ascmearc-score/"),

@@ -792,7 +792,10 @@ fn refused_entries_render_as_written_and_say_why() {
         ("karhu/1*A", "gradation A (kk~k) needs kk"),
         ("miekka/9*Z", "one of A–M"),
         ("miekka/9*AB", "one of A–M"),
-        ("kaksi/31", "class 31 not implemented"),
+        (
+            "kaksi/31",
+            "class 31 not implemented: spell its forms out with `forms`",
+        ),
         ("valo/60", "not a Kotus class"),
         ("valo/x", "not a class number"),
         ("valo/", "nothing after the slash"),
