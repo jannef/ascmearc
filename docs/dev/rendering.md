@@ -476,11 +476,13 @@ plays out finer than a cell, a little behind the game, by the burn mask's map mo
 perception only: core's fire is unchanged and no rule reads any of it.
 - **The field** (`ui/fire_burn.rs`, `Fire::update`, made again whenever a turn has been
   applied): each burning cell in sight (`PerceptionView::blazes`) catches at core's `lit` and
-  burns out at `lit` plus its terrain's `burns`; a burnable cell in sight beside a fire that
-  has not spread is its next, caught at the spread (so its scorching shows ahead of the
-  front); a cell in sight beside a burning one that does not burn and has no char yet is soot
-  (a wall's face lighter: `soot`, `soot_wall`, about the soot a burn-out leaves, which takes
-  over); a cell whose fire went out in sight stays while its embers cool, or while a cell
+  burns out at `lit` plus its terrain's `burns`; a cell in sight waiting beside it to catch
+  (`PerceptionView::catches`, core's own moment, by the weather: docs/dev/fire.md) is its
+  next, caught at that moment when a burning neighbour in the field lasts until then (so its
+  scorching shows ahead of the front; one the fire will not reach stays out); a cell in sight
+  beside a burning one that does not burn and has no char yet is soot from the burning
+  terrain's clear-weather `catch` after it caught (a wall's face lighter: `soot`, `soot_wall`,
+  about the soot a burn-out leaves, which takes over); a cell whose fire went out in sight stays while its embers cool, or while a cell
   around it still burns or cools (#2499: the mask reads its burn-out between it and them, so
   it would otherwise leave mid-burn). The cells beside the
   field hold moments `fill` later than their latest neighbour's. Each cell's span is worked out

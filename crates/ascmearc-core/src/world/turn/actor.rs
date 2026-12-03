@@ -998,7 +998,7 @@ impl Actor {
             .resist
             .into_iter())
         .filter_map(|(element, r)| Some((content.damage_type_id(&element)?, r)));
-        // And so do its status effects' (a potion's Warmed).
+        // And so do its status effects' (a potion's Fire-proof).
         let lent = (self.effects.iter()).flat_map(|e| content.status(e.status).resist.iter());
         // And a unique's own (Demonsoul's, #2095), with its immunities.
         let uniques: Vec<&crate::content::UniqueDef> = self.worn_uniques(content).collect();

@@ -1,8 +1,8 @@
-# Barkskin: the druid's and the ranger's boon, skin hard as bark a while.
+# Willow's sway (id `barkskin`, #2588): the druid's and the ranger's boon, a body that sways out of a blow's way a while.
 [[spell]]
 id = "barkskin"
-name = "Barkskin"
-description = "Your skin hardens like bark a while: blows land on you less often."
+name = "Willow's sway"
+description = "You sway like a willow in the wind a while: blows land on you less often."
 level = 3
 school = "transmutation"
 kind = "buff"

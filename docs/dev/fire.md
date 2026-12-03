@@ -1,6 +1,7 @@
 # Fire on the ground
 
-Burnable terrain catches fire, burns a while, spreads to its neighbours, and burns out (#1756).
+Burnable terrain catches fire, burns a while, spreads to its neighbours, and burns out (#1756);
+a neighbour catches only after standing beside fire for its catch time, by the weather (#2603).
 The rule is `world/levels/fire.rs`; the numbers each terrain burns by are its own `burn` table
 (`assets/data/terrain/*.toml`, `content/terrain.rs::Burn`, documented in
 `assets/data/terrain/README.toml`), and what every burning cell shares is
@@ -13,9 +14,11 @@ others (docs/dev/webs.md). The spec's bullet: `spec/11-magic.md` "Spells". Wiki:
 
 ## The data
 
-A terrain that burns has `burn = { burns, spreads, leaves, burning }`: it burns `burns` seconds
-of game time, `spreads` seconds after it caught it sets the burnable terrain on its eight
-neighbours alight, and burnt out it is `leaves`; a feature without `leaves` (webs and
+A terrain that burns has `burn = { burns, catch, leaves, burning }`: it burns `burns` seconds
+of game time; it catches from fire beside it once it has stood there without a break for its
+`catch` time under the weather over its cell (`catch = { clear, overcast, rain, heavy_rain }`,
+`content/terrain.rs::Catch`; the kinds of `data/weather.toml`, `crate::weather::Weather`); and
+burnt out it is `leaves`; a feature without `leaves` (webs and
 furniture, #2196; doors and gates, #2205) burns away to the ground its cell keeps (`LevelState::ground_at`,
 docs/dev/rendering.md "Features and their ground"), else to its own default
 (`Content::default_ground`: its `ground`, a closed door its open door's), so a bed on planks
@@ -24,7 +27,8 @@ shows Blaze's flames (`flames = "blaze"`, `crates/ascmearc/src/ui/flames.rs`). T
 burning terrains are `burning_grass`, `burning_bush`, `burning_tree`, `burning_wood` (closed doors
 and gates, fences, furniture), `burning_doorway` (open doors and gates), and `burning_web`; the
 remains are `scorched_earth`, `burnt_tree`, and the ground.
-`content/load_world.rs::check_burning` holds the data to: `spreads` above 0 and below `burns`; the
+`content/load_world.rs::check_burning` holds the data to: `burns` and every `catch` above 0, and
+no `catch` shorter in wetter weather (clear, overcast, rain, heavy rain in that order); the
 burning terrain sheds a light, has no `burn` of its own, and is walkable just when the terrain is
 (no one is stranded or let through as a cell catches); what it leaves is walkable if the terrain
 was, and one without `leaves` has a `ground` or is a door (`check_door_ground` holds a closed
@@ -36,16 +40,34 @@ refuses the overworld besides.
 - **Lit**: `World::ignite(kind, cells)`, from `sear.rs::sear`, the hook every fire area passes
   through (a burst, a cone, a breath, a fire zone as it is laid), for the rules' `damage_type`;
   and `World::catch_fire(cells)` from `spell_type.rs::lay_fire` (a fire burst's fire on its
-  centre, a burning missile's, Blaze's). `set_alight` turns the cell its `burning` terrain and
-  keeps a `Blaze` (the terrain it was, `lit`, whether it has `spread`) in `LevelState::burning`.
-- **The schedule**: each burning cell has exactly one event due at a time in
-  `LevelState::burn_due`, a `BTreeSet<(GameTime, Pos)>`: its spread at `lit + spreads`, then its
-  burn-out at `lit + burns` (`Blaze::due`). `World::fires_burn`, at the end of every turn
-  (`schedule.rs`, after `zones_fade`), on the current level, pops the events due by now earliest
-  first: a spread marks the cell spread, schedules its burn-out, and sets its neighbours alight at
-  the spread's own moment (`Dir::ALL` order); a burn-out (`fire_out`) removes the cell, turns it
-  `leaves` or its ground (or, for a laid web, the ground it covered, `World::web_burnt`, which may then catch in
-  turn) and frees whoever a web held.
+  centre, a burning missile's, Blaze's): at once, whatever the weather. `set_alight` turns the
+  cell its `burning` terrain and keeps a `Blaze` (the terrain it was, `lit`) in
+  `LevelState::burning`.
+- **Exposure** (#2603): as a cell catches, `World::wait_to_catch` gives each burnable neighbour that
+  neither burns nor waits already its catch moment, `lit` plus its terrain's `catch` under the
+  weather at `lit` (`weather::weather_at`, the dev override included), kept in
+  `LevelState::catching` (`BTreeMap<Pos, GameTime>`). A cell under a roof (its terrain's
+  `roofed`, or the ground a feature on it stands on) or on a level not under the sky
+  (`World::sheltered`) takes `clear`. As a fire goes out (`fire_out`) or is doused,
+  `World::spare_around` drops the catch of each neighbour due later that has no burning
+  neighbour left, so a catch needs fire beside it without a break; a catch due at the very
+  moment its last neighbour burns out still comes, and a neighbour that catches at the very
+  moment another goes out counts as fire beside it (`fire_beside_at`), whichever of the events
+  of that moment is taken first; a laid web's ground that catches as the web burns out is no
+  break either.
+  A doused cell beside a fire still burning starts its wait again. Rain puts nothing out. The
+  wait runs from when the fire beside it started, so the weather of that moment rules it; wet
+  ground does not stay wet once the rain stops (not decided by the owner; the issue's default).
+  A cell that becomes burnable beside a fire already burning (a web spun there) waits for the
+  next neighbour to catch: nothing scans for it.
+- **The schedule**: each burning cell has exactly one event due in `LevelState::burn_due`, a
+  `BTreeSet<(GameTime, Pos)>`: its burn-out at `lit + burns` (`Blaze::due`); each catching cell
+  has its catch there. `World::fires_burn`, at the end of every turn (`schedule.rs`, after
+  `zones_fade`), on the current level, pops the events due by now earliest first: a catch sets
+  the cell alight at its own moment (and so exposes its neighbours); a burn-out (`fire_out`)
+  removes the cell, spares its neighbours as above, turns it `leaves` or its ground (or, for a
+  laid web, the ground it covered, `World::web_burnt`, which may then catch in turn) and frees
+  whoever a web held.
 - **Soot**: a burn-out chars what it stood beside (`World::sear_burn_out` in
   `world/combat/sear.rs`, the pattern `scorch::burn_out`; docs/dev/blood.md "Char"): the open
   cells beside it that neither burn nor carry char yet, and the faces of the walls toward it
@@ -69,8 +91,10 @@ refuses the overworld besides.
 
 A burning cell in sight is its burning terrain (`PerceptionView::cell`), and
 `PerceptionView::blaze(p)` adds its `SeenBlaze` (`perception/seen.rs`): the terrain that caught
-(`from`, whose `burn` gives its spread and burn-out times) and when it caught (`lit`, exact);
-`PerceptionView::blazes()` lists every one in sight in position order. Nothing for a cell out of
+(`from`, whose `burn` gives its burn-out time) and when it caught (`lit`, exact);
+`PerceptionView::blazes()` lists every one in sight in position order, and
+`PerceptionView::catches()` every cell in sight waiting to catch, with its moment (the front's
+next cells). Nothing for a cell out of
 sight, and a remembered burning cell is only its burning terrain in memory. Derived each turn,
 never saved. Presentation plays the fire's front by it, finer than a cell and a little behind
 the game (docs/dev/rendering.md "Fire transitions"); the
@@ -88,9 +112,9 @@ that blocks steps, Webbed) does not flee.
 
 ## State, determinism, tests
 
-`LevelState::burning` (`BTreeMap<Pos, Blaze>`) and `LevelState::burn_due` are saved and hashed,
-left out while empty. The burning is game time only; one roll per burn, keyed as above; nothing
-else draws. Tests: `world/levels/fire_tests.rs` (what burns, the spread per terrain, the remains,
+`LevelState::burning` (`BTreeMap<Pos, Blaze>`), `LevelState::catching`, and
+`LevelState::burn_due` are saved and hashed, left out while empty. The burning is game time only; one roll per burn, keyed as above; nothing
+else draws. Tests: `world/levels/fire_tests.rs` (what burns, the catch per terrain, the remains,
 a chain across mixed terrain, wet ground, the harm, a douse, creatures, the overworld, saves, the soot, a
 rest), `world/levels/web_tests.rs` (a web's fire).
 

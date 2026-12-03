@@ -81,49 +81,27 @@ pub(super) struct TrapFile {
     pub trap: Vec<TrapSpec>,
 }
 
-/// The chance of stepping onto a known trap without setting it off (`[avoid]` in
-/// `data/traps.toml`): `base` percent plus `per_point` for each point of the stepper's dodge (the
-/// Dexterity and Dodge parts of their Defence), kept within `min` and `max`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+/// Stepping onto a known trap without setting it off (`[avoid]` in `data/traps.toml`): a check
+/// ([`crate::check`]) of the stepper's dodge (the Dexterity and Dodge parts of their Defence)
+/// plus `bonus` against the trap's `difficulty`, as Sure step's is (#2582: one check, no chance
+/// of its own).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TrapAvoid {
-    /// The chance, in percent, at a dodge of 0.
-    pub base: i32,
-    /// Percent more for each point of dodge (less for each point below 0).
-    pub per_point: i32,
-    /// The least chance, in percent: never hopeless.
-    pub min: u8,
-    /// The most chance, in percent: never certain.
-    pub max: u8,
-}
-
-impl Default for TrapAvoid {
-    fn default() -> Self {
-        Self {
-            base: 55,
-            per_point: 10,
-            min: 15,
-            max: 90,
-        }
-    }
+    /// What the check adds to the stepper's dodge (0 when the file gives none).
+    #[serde(default)]
+    pub bonus: i32,
 }
 
 impl TrapAvoid {
-    /// The chance, in percent, of avoiding a known trap with `dodge`.
-    pub fn chance(&self, dodge: i32) -> u32 {
-        let percent = self.base + self.per_point * dodge;
-        percent.clamp(i32::from(self.min), i32::from(self.max)) as u32
+    /// The check's modifier for a stepper with `dodge`.
+    pub fn modifier(&self, dodge: i32) -> i32 {
+        dodge.saturating_add(self.bonus)
     }
 
-    /// `min` no more than `max`: [`Self::chance`] clamps between them.
-    fn check(&self) -> Result<(), String> {
-        if self.min > self.max {
-            return Err(format!(
-                "[avoid]: min ({}) must be no more than max ({})",
-                self.min, self.max
-            ));
-        }
-        Ok(())
+    /// How many of the 144 natural rolls avoid a trap of `difficulty` with `dodge`.
+    pub fn ways(&self, dodge: i32, difficulty: u8) -> u32 {
+        crate::check::ways(self.modifier(dodge), i32::from(difficulty))
     }
 }
 
@@ -607,7 +585,6 @@ pub(super) fn parse(
 ) -> Result<ParsedTraps, ContentError> {
     let err = |m: String| ContentError::new(path, m);
     let parsed: TrapFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-    parsed.avoid.check().map_err(err)?;
     if parsed.disarm.springs_short_by < 1 {
         return Err(err("[disarm]: springs_short_by must be at least 1".into()));
     }

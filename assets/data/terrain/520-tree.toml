@@ -11,6 +11,6 @@ bounce = "#98c878"
 
 [terrain.burn]
 burns = 120
-spreads = 24
+catch = { clear = 18, overcast = 24, rain = 90, heavy_rain = 240 }
 leaves = "burnt_tree"
 burning = "burning_tree"

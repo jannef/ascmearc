@@ -51,7 +51,8 @@ Common to all:
 - **Out of every draw**: `stray = false` and in no population, so only a miscast makes one;
   `rarity = "very_rare"` besides. `grades = false`.
 - **Body**: glyph `0` in a colour each, darkvision, sight 8, no footsteps, a ton's weight, a
-  "warded rim" of Defence 0 and the table's Protection, resist fire 100, poison 100, cold 50,
+  "warded rim" of Defence 0 and the table's Protection (`body = "armoured"`, which three of the nine
+  meet; the rest are the wiki's generated exceptions, #2635), resist fire 100, poison 100, cold 50,
   immune to asleep, bleeding, diseased, frightened, held, poisoned, stunned, and transfixed;
   St 10, Dx 3 (an easy target), In 3, To and Wp `12 + L/2` (at most 40), Pr `10 + L/3`; `base_hp` the
   design's hit points less that Toughness. No corpse, no blood, no loot; its death line "The rift

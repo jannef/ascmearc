@@ -28,7 +28,8 @@ Some [spells](magic.md#the-spells) do something no other spell does. None of the
   step, though it may still strike. A pin eases a degree with each action it takes. Bind never
   misses. A [wand of bind](wands-and-rods.md#wands) casts it. (**Shatter**'s
   [wand](wands-and-rods.md#wands) is a [force](spell-types.md) burst, like the spell.)
-- **Blink** takes you to a free cell within 5, each equally likely, through walls or not. It works
+- **Blink** takes you to a free cell within 5, each equally likely, through walls or not, but
+  never one [walled in](traps.md#what-traps-do) where you could not walk out. It works
   while you are [held](status-list.md#status-held), [webbed](status-list.md#status-webbed), or
   [pinned](status-list.md#status-pinned), and ends all three.
 - **Sense the quick** lets you feel every living creature within 8 cells that you cannot see, as a

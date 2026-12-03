@@ -317,7 +317,7 @@ fn identifying_a_rod_tells_its_effect_and_cost() {
     .map(|l| l.english(w.content()))
     .collect();
     let text = unknown.join(" ");
-    assert!(!text.contains("Sleep") && !text.contains("mana"), "{text}");
+    assert!(!text.contains("Drowse") && !text.contains("mana"), "{text}");
     assert!(text.contains("what it does is unknown"), "{text}");
     let out = run(&mut w, "read:e:b").remove(0);
     assert!(out.took_turn);

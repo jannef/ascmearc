@@ -263,7 +263,7 @@
 #             protection follows its body by level (#563; rules/tuning.toml [body]): none 0,
 #             hide (L − 10) ÷ 8, bony L ÷ 6, armoured L ÷ 4 + 1; a companion's grade gives it its
 #             body's. The peoples and types that may roll armour have none; the hand-tuned
-#             exceptions are in docs/dev/creatures.md.
+#             exceptions are the wiki's generated table (docs/dev/creatures.md).
 #   throw     a natural ranged attack that needs no ammunition (the giants' boulders): [creature.throw] with object (what
 #             flies, for its look: "boulder"; it never lands), damage, damage_type, range (cells,
 #             2 to 20), verb (what it does as it throws: "hurls"), and optionally name (what flies
@@ -332,9 +332,12 @@
 #             cells, default 1), of its faction, each paying a tenth
 #             and counting for no quest; look mode calls it "writhing"
 #   steals    a thief (docs/design/monster-dread.md §5.6; enemy-only; a type with hands):
-#             { what = "small" | "any", chance = 30, cooldown = 60 }. A melee hit on the player
-#             that leaves them alive, while the `theft` status of status/ is off, takes one
-#             stack from their pack by its chance (1 to 100; never what they wear or wield;
+#             { what = "small" | "any", hand = -7, cooldown = 60 }. A melee hit on the player
+#             that leaves them alive, while the `theft` status of status/ is off, takes one stack
+#             from their pack if the thief wins the player's own Steal contest: its Dexterity
+#             modifier, the Steal benefit of its `skills`, and `hand` (what a snatch in the middle
+#             of a fight adds; -7 keeps it near three hits in ten against Willpower 10) against
+#             the player's Willpower modifier (never what they wear or wield;
 #             "small": coins, gems, potions, rings, scrolls), and the thief takes the status for
 #             cooldown seconds (6 to 600, a degree per 6 s). It fights on; what it took is in its
 #             pack and falls where it dies. It never steals from a creature

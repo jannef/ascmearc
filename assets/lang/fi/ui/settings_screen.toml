@@ -125,6 +125,10 @@ text = "Takaisin"
 of = "cdbfbe"
 text = "Asetukset tallentuvat heti, kun muutat niitä."
 
+[back_page_help]
+of = "dc1854"
+text = "Takaisin luetteloon; muutokset on jo tallennettu."
+
 [clock]
 of = "0803e7"
 text = "Kello"
@@ -249,6 +253,10 @@ text = "Merkkien koko loogisina pikseleinä."
 of = "40f49f"
 text = "{up_down:bare} valitse   {left_right:bare} muuta   Esc takaisin"
 
+[footer_list]
+of = "c527a7"
+text = "{up_down:bare} valitse   {confirm:bare} avaa   1–{last:bare} sivu   Esc takaisin"
+
 [graphics_quality]
 of = "dd9932"
 text = "Grafiikan laatu"
@@ -309,6 +317,54 @@ text = "Pois (esiasetus)"
 of = "4dfc30"
 text = "Päällä"
 
+[page_controls]
+of = "985795"
+text = "Näppäimet"
+
+[page_controls_help]
+of = "ad74f3"
+text = "Pelin näppäimet ja niiden vaihtaminen."
+
+[page_effects]
+of = "4dc1fc"
+text = "Tehosteet"
+
+[page_effects_help]
+of = "bedd9b"
+text = "Kevyet tehosteet, kukin tehoste, valaistus, liike."
+
+[page_graphics]
+of = "a560f8"
+text = "Grafiikka"
+
+[page_graphics_help]
+of = "d17244"
+text = "Kirjasinkoko, grafiikan laatu ja väripaletti."
+
+[page_language]
+of = "b934cb"
+text = "Kieli ja yksiköt"
+
+[page_language_help]
+of = "fec2fd"
+text = "Kieli, kello ja lämpötilan yksikkö."
+
+[page_row]
+of = "9f2438"
+text = "{digit:bare}  {page:bare}"
+
+[page_sound]
+of = "a36712"
+text = "Ääni"
+
+[page_sound_help]
+of = "b749e3"
+text = "Ääni, äänenvoimakkuudet, musiikki ja kaiuttimet."
+
+[page_title]
+of = "57d699"
+text = "Asetukset: {page:bare}"
+
 [palette_help]
 of = "7f7883"
 text = "Värittää koko näytön; pelin tiedot eivät muutu."
@@ -336,10 +392,6 @@ text = "Palauta oletukset"
 [reset_help]
 of = "fda5e5"
 text = "Palauttaa nämä asetukset (ei näppäimiä)."
-
-[sound_heading]
-of = "a36712"
-text = "Ääni"
 
 [temperature]
 of = "334bb9"

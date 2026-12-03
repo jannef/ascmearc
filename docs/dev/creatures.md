@@ -265,14 +265,16 @@ in `fallen`. **Wiki**: `creature_bursts` (`creature-bursts.md`, "Bursts" in
 attacks table's vortex row. **Tests**: `world/creatures/creature_burst_tests.rs`; the elementals' roster
 test pins every line's burst and the earth line's throw.
 Theft and the blink (docs/design/monster-dread.md §5.6, #1130). **Data**: `steals = { what,
-chance, cooldown }` and `blinks = { range, cooldown }` on a type (`content/theft.rs`:
+hand, cooldown }` and `blinks = { range, cooldown }` on a type (`content/theft.rs`:
 `StealsSpec` and `BlinksSpec`, resolved in the creature loop into `CreatureDef::steals:
 Option<Steals>` and `CreatureDef::blinks: Option<Blinks>` with their cooldown statuses' degrees,
 `theft` and `blink` in `data/status/`, a degree per 6 s; `what` is `small`, the classes of
 `theft::SMALL`, or `any`). **Rules**: `world/creatures/snatch.rs` (`World::snatches_at`, a guard in `ai.rs::fight` before a cast: a thief
 beside the player, its cooldown off, strikes in melee; `World::snatch`, one line in `fight.rs`
 after `barbed`, so a thief cut down by barbs takes nothing): a melee hit on the
-player that leaves them alive, the cooldown off, one `chance` draw, then one stack of the loose
+player that leaves them alive, the cooldown off, the player's own Steal contest
+(`steal.rs::World::steal_contest_of`, #2582: the thief's Dexterity modifier, its `skills`'
+Steal benefit, and its `steals.hand` against the player's Willpower modifier, four draws), then one stack of the loose
 ones its `what` allows, `index(n)` with two or more (the Steal ability's pick); the stack into
 the thief's pack, the cooldown on it; it fights on, and its pack falls where it dies
 (`fight.rs::dies`). With nothing to take, no cooldown. `world/creatures/blink.rs` (`World::blinks_at`, a
@@ -336,12 +338,13 @@ only. Every type's `natural.protection` is the body's at its level, the hide's `
 `hide`, the default, `bony`, `armoured`; `content::BodyKind`) picking the rule, whose numbers are
 `data/rules/tuning.toml` `[body]` (`content::BodyRules`): none 0, hide (L − 10) ÷ 8, bony L ÷ 6,
 armoured L ÷ 4 + 1. A companion's grade reads the same rule (`docs/dev/companion.md`); the hide's
-`name` is words only. The shipped types were written to the rule, but for the hand-tuned
-(beetle, ember beetle, bone devil, crystal guardian, quicksilver hound, stone troll, mud golem,
-balor, pit fiend), the peoples (who wear their
-Protection: 0), armed types (gear that may roll a piece with Protection or armour: 0), the hags
-who cast (half a hide's), and the living trolls (a floor of 2); no test holds them to it (#1205:
-the data author decides). Animated objects (tag `animated`) keep their own table, which their generator
+`name` is words only. The shipped types were written to the rule, but for the hand-tuned, the
+peoples (who wear their Protection: 0), armed types (gear that may roll a piece with Protection
+or armour: 0), the hags who cast (half a hide's), and the living trolls (a floor of 2); no test
+holds them to it (#1205: the data author decides). The hand-tuned are not listed here: the wiki's
+`creature-body-exceptions.md` is generated from the data (`xtask/src/wiki/bodies.rs`, #2635),
+every type off its rule but the animated objects and, at 0, the armed types and the people
+(`grades = false`: the keepers wear `data/shops.toml`'s kit), so it cannot drift. Animated objects (tag `animated`) keep their own table, which their generator
 computes. A new creature type: give it the hide its body asks at its level, and its `body`.
 
 Incorporeal creatures (#381): the data is a creature type's

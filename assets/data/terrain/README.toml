@@ -63,9 +63,10 @@
 # water, which it thaws back into, so levels lay it with `ice = MM` on a water cell, never by
 # itself. Both are walkable and transparent, without a light, and neither doors nor stairs.
 # Fire (gameplay; rules/fire.toml, docs/dev/fire.md): terrain that burns has a `burn` table:
-# `burns` (how long it burns, in seconds of game time), `spreads` (how long after it caught it
-# sets the burnable terrain on its eight neighbours alight, in seconds; above 0 and below
-# `burns`), `burning` (the terrain it is while it burns: one that sheds a light, has no `burn`,
+# `burns` (how long it burns, in seconds of game time, above 0), `catch` (how long it must stand
+# beside fire, without a break, before it catches, in seconds, by the weather over its cell:
+# `{ clear, overcast, rain, heavy_rain }`, each above 0 and none shorter than a drier one's;
+# under a roof and below ground `clear`; rain puts no fire out), `burning` (the terrain it is while it burns: one that sheds a light, has no `burn`,
 # and is walkable just when this one is), and `leaves` (what it is once burnt out; walkable if
 # this one is; none: a feature, one with `ground`, burns away to the ground its cell stands on,
 # docs/dev/rendering.md "Features and their ground"). Terrain without one never burns; the

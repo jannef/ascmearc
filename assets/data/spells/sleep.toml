@@ -1,8 +1,8 @@
-# Sleep (the first spell list): a burst of drowsiness; everyone it reaches but
+# Drowse (id `sleep`; the first spell list): a burst of drowsiness; everyone it reaches but
 # the caster, friend or foe, does everything three times as slowly a while.
 [[spell]]
 id = "sleep"
-name = "Sleep"
+name = "Drowse"
 description = "A breath of slumber where you aim it: everyone it reaches grows drowsy, slow in all they do, a while."
 level = 6
 school = "enchantment"

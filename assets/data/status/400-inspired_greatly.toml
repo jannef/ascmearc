@@ -1,8 +1,8 @@
 # Inspire as a Virtuoso sings it: ten minutes a degree, and more of it.
 [[status]]
 id = "inspired_greatly"
-name = "Inspired"
-seen = "inspired"
+name = "Greatly inspired"
+seen = "greatly inspired"
 max = 3
 stacking = "refresh"
 eases = 600

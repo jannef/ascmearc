@@ -536,7 +536,10 @@ impl World {
     }
 
     /// The nearest walkable unoccupied cell around `p` that `allowed` lets in, from one cell
-    /// away out to `reach` (ring search, in row order); `None` if there is none.
+    /// away out to `reach` (ring search, in row order), and one could walk to from `p` (through
+    /// walkable cells and doors, `fixtures/landing.rs`, #2644: never behind a wall, as inside a
+    /// sealed room beside the stairs); `None` if there is none. A neighbour is a step away, so
+    /// the walk is flooded only once the search goes past the first ring.
     pub(in crate::world) fn free_cell_within(
         &self,
         level_id: &str,
@@ -550,11 +553,18 @@ impl World {
                 && self.state.actor_at(level_id, q).is_none()
                 && allowed(q)
         };
+        let mut flood = None;
         for r in 1..=reach {
+            let walk = (r > 1).then(|| {
+                &*flood.get_or_insert_with(|| {
+                    crate::world::fixtures::landing::walk_from(level, &self.content, p)
+                })
+            });
             for dy in -r..=r {
                 for dx in -r..=r {
                     let q = Pos::new(p.x + dx, p.y + dy);
-                    if q.chebyshev(p) == r && free(q) {
+                    let walked = walk.is_none_or(|w| w.get(q) == Some(&true));
+                    if q.chebyshev(p) == r && walked && free(q) {
                         return Some(q);
                     }
                 }

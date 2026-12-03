@@ -9,5 +9,5 @@ walkable = false
 
 [terrain.burn]
 burns = 90
-spreads = 30
+catch = { clear = 30, overcast = 40, rain = 90, heavy_rain = 240 }
 burning = "burning_wood"

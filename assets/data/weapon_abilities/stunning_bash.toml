@@ -1,6 +1,6 @@
 [[weapon_ability]]
 id = "stunning_bash"
-name = "Stunning bash"
+name = "Staggering bash"
 description = "A shield bash that lands leaves the foe staggered, slow to act next."
 skills = ["shield_bash"]
 rank = 5

@@ -122,7 +122,7 @@ above.
 | Deep water, swimming | `terrain.md#deep-water` |
 | Webs, getting caught | `terrain.md#webs` |
 | Breaking free of a web or a pin, the struggle | `held.md#webs-and-pins` |
-| Fire, burning grass and trees, burning webs, what burns | `fire.md`, `fire.md#how-it-spreads` |
+| Fire, burning grass and trees, burning webs, what burns, catch time, fire in the rain | `fire.md`, `fire.md#how-it-spreads` |
 | Spiders spinning webs | `creature-tricks.md#spinners` |
 | A creature knocking your weapon away | `creature-tricks.md#disarmers` |
 | Digging, wall hardness | `digging.md#digging`, `digging.md#what-breaks-and-what-does-not` |

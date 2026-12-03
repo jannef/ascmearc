@@ -21,7 +21,7 @@ use crate::world::{ActorId, World};
 impl World {
     /// Status `status` at `severity` landed on `id`: with Hunter's bond, a buff crosses to the
     /// other of the player and their companion ([`World::afflict_one`]), said when it begins on
-    /// the companion ("Snel is bark-skinned too.").
+    /// the companion ("Snel is swaying too.").
     pub(in crate::world) fn share_buff(
         &mut self,
         id: ActorId,

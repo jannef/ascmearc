@@ -3,31 +3,26 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
-                    ┌─ Settings ───────────────────────────────────────────────┐
-                    │     Glyph animation         On                         ↑ │
-                    │     Light flicker           On                           │
-                    │     Slides, camera          On                           │
-                    │     Bloom and glow          On                           │
-                    │     Heat haze               On                           │
-                    │     Particles               On                           │
-                    │     Lighting                Basic                        │
-                    │     Screen fades            On                           │
-                    │     Screen shake            On                           │
-                    │     Weather                 On                           │
-                    │   Reduce motion sickness    Off                          │
-                    │   Spell glow                On                           │
-                    │   Blood                     On                           │
-                    │   Color palette             Default                      │
-                    │   Clock                     24-hour                      │
-                    │   Temperature               °C (Celsius)                 │
-                    │   Language                  English                      │
-                    │ Sound                                                    │
+
+
+
+
+
+                    ┌─ Settings: Sound ────────────────────────────────────────┐
+                    │                                                          │
                     │   Sound                     On                           │
                     │   Volume                    60 %                         │
                     │   Interface                 100 %                        │
                     │   Game                      100 %                        │
                     │   Alerts                    100 %                        │
-                    │ > Music                   < 90 % >                     ↓ │
+                    │ > Music                   < 90 % >                       │
+                    │   Music quality             Auto                         │
+                    │   Mute in background        On                           │
+                    │   Speakers                  Auto                         │
+                    │   Reduced audio             Off                          │
+                    │                                                          │
+                    │   Back                                                   │
+                    │                                                          │
                     │ Music played by the game's own synthesiser.              │
                     │ ↑↓ select   ←→ change   Esc back                         │
                     └──────────────────────────────────────────────────────────┘

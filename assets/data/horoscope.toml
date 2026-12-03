@@ -160,16 +160,16 @@ alignment = -50
 [[animal]]
 id = "barghest"
 name = "Barghest"
-description = "The black hound who ran last on purpose, to see every racer through, and was given the last year for it: loyal and steadfast, and grim company."
+description = "The black hound who ran last on purpose, to see every racer through, and was given the last year for it: loyal and steadfast, and little loved."
 stats = { toughness = 1, willpower = 1, presence = -1 }
-grants = ["hounds_nose", "gatekeeper", "grim_company"]
+grants = ["hounds_nose", "gatekeeper", "little_loved"]
 
 # The elements, in the order the years go through them.
 
 [[element]]
 id = "wood"
 name = "Wood"
-description = "Growing things that bend and do not break: supple."
+description = "Growing things that bend and do not break: lithe."
 stats = { dexterity = 1 }
 grants = ["supple", "evergreen"]
 

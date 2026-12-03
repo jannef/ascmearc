@@ -7,6 +7,17 @@ key cannot be bound, and what a keymap's export and import report are UI text
 (`assets/lang/en/ui/settings_screen.toml`, `controls_screen.toml`, `settings.toml`;
 `docs/dev/localization.md` "UI text"); the settings file's ids and key names are not words.
 
+The settings screen (`ui/settings_screen.rs`) is a list of pages (#2474): Controls (the
+controls screen, `ScreenName::Controls`, opened over the list; the main and pause menus keep
+their own Controls row), Graphics (font size, graphics quality, color palette), Effects (reduced
+effects and its switches, the lighting, reduce motion sickness, spell glow, blood), Sound (the
+`[audio]` rows), and Language and units (language, clock, temperature), then Where are my
+files?, Reset to defaults (every setting, not the keys), and Back. Enter or the page's top-row
+digit opens a page (fixed keys, `settings::fixed::page`; no `KeyCommand`), Esc or the page's
+Back row returns to the list on that page's row; a page's rows are its own slice
+(`GRAPHICS`, `EFFECTS`, `SOUND`, `LANGUAGE`; the list is `LIST`), and a new row goes into its
+page's slice next to its group. The pages organise the rows only: the file's keys are the same.
+
 Settings (`crates/ascmearc/src/settings/`): `settings.toml` in the config dir, schema in the `settings/mod.rs` module docs (the config dir also keeps `graveyard.toml`, the dead, append-only and unpinned: `docs/dev/saves.md` "The graveyard"). Changes
 apply live and are written at once; a bad file means defaults plus a warning, per value. A file
 that does not read at all (not TOML, not UTF-8) is renamed `settings.toml.bad`, as an unusable
@@ -29,7 +40,7 @@ them and the client's start logs them (`Client::new`; to the log file too), or, 
 file command, content that does not load), `logging::print_early_warnings` prints them (#1591). `lighting`
 (`"basic"`/`"dynamic"`, `settings::Lighting`; basic by default) is how the map is lit, an
 effect the preset forces to basic (`Settings::effective_lighting`, `Rendering::lighting`; its row
-sits under the preset, indented, among the switches; `docs/dev/rendering.md` "Dynamic light").
+sits on the Effects page under the preset, indented, among the switches; `docs/dev/rendering.md` "Dynamic light").
 The
 temperature unit (`temperature = "celsius"`/`"fahrenheit"`, `settings::TemperatureUnit`) is
 applied only where the pause menu tells the temperature (`TemperatureUnit::show`, `ui/almanac.rs`). Effects:
@@ -44,10 +55,10 @@ while the preset is on, the rows under it, lighting's too, are locked (`Row::loc
 `ui/settings_screen.rs`, #2565): drawn greyed in `TEXT_DIM` with no `<` `>`
 (`Panel::row_dimmed`), passed by the cursor, deaf to Left, Right, and Enter, their own values
 kept for when it goes off;
-the gap before the settings screen's actions goes first when the window is short). Each consumer reads
+the gap before a page's Back row goes first when the window is short). Each consumer reads
 its own switch from `render::Effects` (`Rendering::effects`: the effective values, made every frame from
 `Settings` + `--reduced-effects`), never the preset; a new effect needs a switch in
-`EffectSwitches`, the file, and a row in `ui/settings_screen.rs`. `reduce_motion_sickness` (off
+`EffectSwitches`, the file, and a row in `ui/settings_screen.rs` (the Effects page's `EFFECTS`). `reduce_motion_sickness` (off
 by default; its row, not indented, after Weather) turns off the effects that can cause motion
 sickness, those that move the whole view: `EffectSwitches::view_motion`, a switch of no file key
 that `Settings::effective_effects` turns off with it and with the preset. An effect declares
@@ -74,7 +85,7 @@ still turn particles off whatever it says. The title scene reads it for how ofte
 painted (`title.toml`'s `[pace.dabs]`; docs/dev/rendering.md "The title scene"), and a window
 for how often it draws the title scene and a run while anything moves (`pace.toml`'s
 `[frames]`; docs/dev/client.md, `wait`). Its row in the settings screen, Graphics quality, sits
-under Font size, outside the preset: Left and Right step Low, Medium, Max, wrapping, and Enter
+on the Graphics page under Font size, outside the preset: Left and Right step Low, Medium, Max, wrapping, and Enter
 steps on (`settings_screen.rs::step_quality`, `graphics_quality::next`), a fixed row like the
 others (no `KeyCommand`); the Particles row is a switch like the other effects.
 `Settings::quality_source` says where it came from: `Unchosen` (the file has no
@@ -109,16 +120,16 @@ which its help line says), `mute_unfocused`,
 `frontend::Speakers`; `"mono"` is also the one mono setting, `AudioSettings::mono`: every pan and
 width 0 and the music told mono, besides the mixer's fold; the separate `mono` switch is cut, and
 an old file's `mono` is an unknown setting, warned and dropped), and `reduced`; each read on its own, as the rest. The settings screen
-shows them under a Sound heading after Language: a volume steps by 10 with Left and Right
+shows them on its Sound page: a volume steps by 10 with Left and Right
 (Enter does nothing to it), a switch flips, the music quality and the speakers cycle; fixed
 keys, no command. What
 the client makes of them is docs/dev/audio.md "In the game". The Sound row is the one switch
 for all of it, the music too (the master gain is 0 while it is off); while it is off the rows
 under it are locked exactly as the reduced-effects preset's are (`Row::locked`, #2589): greyed,
-passed by the cursor, deaf to Left, Right, and Enter, their values kept. With the Sound rows the options
-are taller than a 24-row window: the screen's options scroll (`settings_screen.rs::scrolled`),
-the selected row on the last line shown and an arrow at the right edge for more above or below;
-the gap before the actions goes first, then the blank line above the help.
+passed by the cursor, deaf to Left, Right, and Enter, their values kept. A page taller than the window
+scrolls (`settings_screen.rs::scrolled`; at the default font size every page fits a 24-row
+window), the selected row on the last line shown and an arrow at the right edge for more above
+or below; the gap before Back goes first, then the blank line above the help.
 
 ## Key bindings
 

@@ -267,7 +267,7 @@ and then `share_buff`. With the talent, a **buff** (`bond::is_buff`: a status a 
 or one a potion lends, `Draught::lends`) on the player lands on
 `World::companion()` (on the level or in the retinue) and one on the companion on the player, by
 `afflict_one`, so at the same severity, with no echo; each is its own `Effect`, easing by its own
-clock. A hex, a harm, a cooldown, Winded, Raging never cross. "Snel is bark-skinned too." when it
+clock. A hex, a harm, a cooldown, Winded, Raging never cross. "Snel is swaying too." when it
 begins on the companion (the status's `seen` word). Nothing drawn.
 
 Tests: `world/allies/bond_tests.rs` (the sight is exactly the eyes plus the nose; a hostile behind a

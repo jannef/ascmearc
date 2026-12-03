@@ -212,7 +212,8 @@ impl World {
     }
 
     /// Blink: the caster lands on a free cell within its `cells` (walkable, no trap, no ice, no
-    /// one there, not their own; through a wall or not), one drawn evenly in cell order, and what
+    /// one there, not their own; through a wall or not, but one could walk to from where the
+    /// level is entered: `fixtures/landing.rs`), one drawn evenly in cell order, and what
     /// it `ends` ends. Refused (said, `false`) with nowhere to go.
     pub(super) fn cast_blink(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) -> bool {
         let Some(blink) = &cast.def.effect.blink else {
@@ -252,11 +253,14 @@ impl World {
             .filter(|a| a.level == level.id)
             .map(|a| a.pos)
             .collect();
+        // Never walled in (`fixtures/landing.rs`, #2644).
+        let foot = self.foot_reach(here);
         let mut cells = Vec::new();
         for y in here.y - reach..=here.y + reach {
             for x in here.x - reach..=here.x + reach {
                 let p = Pos::new(x, y);
                 if p.dist2(here) <= radius2(reach)
+                    && foot.get(p) == Some(&true)
                     && level.is_walkable(&self.content, p)
                     && !level.traps.contains_key(&p)
                     && level.ice_at(p).is_none()

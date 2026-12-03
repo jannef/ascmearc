@@ -9,7 +9,10 @@
 //!
 //! **When** ([`World::snatch`], hooked in `fight.rs` after a blow's riders): a melee hit of the
 //! thief's lands on the player and leaves them alive, and the thief does not carry its cooldown
-//! status (`theft`). Then the chance, one gameplay draw; made, one stack of what the player
+//! status (`theft`). Then the contest the player's Steal makes (#2582; [`World::
+//! steal_contest_of`]: its Dexterity modifier, its skills' Steal benefit, and its `hand` (a
+//! snatch mid-fight, -7 for every thief so far) against the player's Willpower modifier, four
+//! gameplay draws); won, one stack of what the player
 //! carries and neither wears nor wields, of the classes its `what` allows (`small`: coins, gems,
 //! potions, rings, scrolls; `any`: anything), picked uniformly (one more draw with two or more to
 //! pick from, the Steal ability's way). With nothing to take, nothing happens and no cooldown is
@@ -75,7 +78,7 @@ impl World {
             return;
         }
         let mut rng = draw!(self, "snatch/{}/{}", me.key, self.state.actors.key(victim));
-        if !rng.chance(u32::from(steals.chance)) {
+        if !self.steal_contest_of(thief, victim, steals.hand, &mut rng) {
             return;
         }
         let small: Vec<_> = (SMALL_LOOT.iter())

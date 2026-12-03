@@ -18,7 +18,7 @@ The passive skills help you more the higher they are:
   also makes them harder for those they are sung against to shake off: +4 to their difficulty at
   100, +8 at 200. Its two rows in the table below are its ladders. Every song trains it.
 - **[Athletics](skills.md#skill-athletics)** makes you quicker in everything you do: a twentieth at 100 and a tenth at 200. It
-  adds to the quickness of [talents](talents.md) such as [Fleet-footed](horoscope.md#talent-fleet-footed) and [Quick](talents-body.md#talent-quick). Your load slows you on top of it.
+  adds to the quickness of [talents](talents.md) such as [Brisk](horoscope.md#talent-fleet-footed) and [Quick](talents-body.md#talent-quick). Your load slows you on top of it.
   It also helps you kick doors in. Besides kicks, it trains now and
   then when you act under a load that slows you, on journeys on the [overworld](overworld.md#travel), and when you
   climb out of a [pit](traps.md#trap-pit).

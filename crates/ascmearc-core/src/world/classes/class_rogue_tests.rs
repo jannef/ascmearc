@@ -137,7 +137,7 @@ fn the_three_tables_come_with_the_levels() {
             "Favoured prey",
             "Stalker's eye",
             "Tracker",
-            "Barkskin",
+            "Willow's sway",
             "Nightsight",
             "Rapid shot",
             "Water walking",

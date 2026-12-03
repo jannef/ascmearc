@@ -32,4 +32,4 @@ Pack mule, Porter, Beast of burden, each needing the one before. Their effects a
 place each: `carry_percent` and `weightless_coins` (Deep pockets) in `burden::load`,
 `ignore_burdened` and `stout` into `Load` (so `Load::penalty` maps Burdened to Unburdened and
 Strained to Burdened), `burden_ease` beside Balance's ease in `World::burdened`, and `burden_dex`
-(and the sign gift Supple's) on the burden's cap in `Actor::defence`.
+(and the sign gift Lithe's, `supple`) on the burden's cap in `Actor::defence`.

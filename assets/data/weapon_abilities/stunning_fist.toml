@@ -1,6 +1,6 @@
 [[weapon_ability]]
 id = "stunning_fist"
-name = "Stunning fist"
+name = "Staggering fist"
 description = "Your best blows with bare hands leave the foe staggered, slow to act next."
 skills = ["brawler"]
 rank = 4

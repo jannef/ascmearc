@@ -117,7 +117,7 @@ impl Content {
                     None => None,
                     Some(b) => Some(Burn {
                         burns: b.burns,
-                        spreads: b.spreads,
+                        catch: b.catch,
                         leaves: resolve(file, &b.leaves)?,
                         burning: resolve(file, &Some(b.burning.clone()))?.expect("given"),
                     }),
@@ -585,8 +585,11 @@ fn check_burning(defs: &[TerrainDef]) -> Result<(), String> {
         };
         let burning = &defs[usize::from(burn.burning.0)];
         let leaves = burn.leaves.map(|l| &defs[usize::from(l.0)]);
-        let wrong = if burn.spreads == 0 || burn.spreads >= burn.burns {
-            Some("`spreads` is above 0 and below `burns`".to_string())
+        let c = burn.catch;
+        let wrong = if burn.burns == 0 || c.clear == 0 {
+            Some("`burns` and every `catch` time are above 0".to_string())
+        } else if !(c.clear <= c.overcast && c.overcast <= c.rain && c.rain <= c.heavy_rain) {
+            Some("`catch` grows no shorter as the weather gets wetter".to_string())
         } else if burning.light.is_none() {
             Some(format!("`{}` must shed a light", burning.id))
         } else if burning.burn.is_some() {
