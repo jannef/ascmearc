@@ -307,7 +307,6 @@ dependencies = [
 name = "ascmearc-music"
 version = "0.26.0"
 dependencies = [
- "ascmearc-engine",
  "ascmearc-score",
  "ascmearc-synth",
  "assert_no_alloc",
@@ -357,8 +356,10 @@ dependencies = [
  "ascmearc-assets",
  "ascmearc-engine",
  "ascmearc-music",
+ "ascmearc-score",
  "ascmearc-sfx",
  "ascmearc-synth",
+ "toml",
 ]
 
 [[package]]

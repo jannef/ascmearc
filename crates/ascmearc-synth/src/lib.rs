@@ -17,7 +17,8 @@
 //! Ascmearc's is `ascmearc-sfx`, with the sound set its host renders from.
 //!
 //! - [`sound`]: the vocabulary's types; with the `serde` feature, `form` reads them from the
-//!   files' form. How the types grow without breaking a caller (`#[non_exhaustive]`, made with
+//!   files' form and writes them to it (`File`: a tool can save the sounds it makes, its
+//!   defaults left out, and they read back equal). How the types grow without breaking a caller (`#[non_exhaustive]`, made with
 //!   `new`) is in its notes.
 //! - [`check`]: its ranges ([`check::range`]); [`validate`] refuses a number outside one with
 //!   an [`Error`] naming the field, and [`validate_patch`] holds a sound with a `root` to what a

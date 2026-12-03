@@ -1,0 +1,27 @@
+---
+source: crates/ascmearc-synth/tests/form.rs
+expression: written
+---
+[[sound]]
+id = "written"
+root = "F#4"
+variations = 2
+
+[[sound.layer]]
+wave = "square"
+decay = 0.3
+
+[sound.layer.freq]
+from = 220.0
+to = 110.0
+
+[sound.layer.lowpass]
+from = 4000.0
+to = 800.0
+over = 0.2
+
+[[sound.layer]]
+wave = "pulse"
+freq = 440.0
+duty = 0.125
+curve = "linear"

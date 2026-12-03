@@ -28,6 +28,10 @@ ascmearc-music.workspace = true
 [dev-dependencies]
 # The shipped pieces, packed as the game packs them: the web's music against the desktop's.
 ascmearc-assets.workspace = true
+# src/mixed_tests.rs: a piece compiled from ABC and a performance file, as the loader compiles
+# it, for the mixer's stream against `render` (docs/design/music.md §15.4's mixed reference).
+ascmearc-score = { workspace = true, features = ["serde"] }
+toml.workspace = true
 
 # The workspace lints (`[workspace.lints]` in the root Cargo.toml) restated, since
 # `workspace = true` can't be combined with an override; keep the two in step. The one

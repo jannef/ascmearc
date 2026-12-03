@@ -51,8 +51,6 @@ mod band_tests;
 #[cfg(test)]
 mod hall_tests;
 #[cfg(test)]
-mod mixed_tests;
-#[cfg(test)]
 mod placed_tests;
 #[cfg(test)]
 mod proptests;

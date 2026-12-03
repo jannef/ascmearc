@@ -232,3 +232,34 @@ fn a_mixs_numbers_have_ranges() {
     };
     assert_eq!(validate(&sound, &LIMITS).map_err(|e| e.field), Err("layer"));
 }
+
+/// Every shipped sound's synthesiser part writes in the synthesiser's form and reads back the
+/// same: a tool that edits the game's sounds can save them.
+#[test]
+fn every_shipped_sound_reads_back_as_it_is_written() {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/data/sounds");
+    let mut files = std::fs::read_dir(&folder)
+        .expect("the shipped sounds")
+        .map(|entry| entry.expect("an entry").path())
+        .collect::<Vec<_>>();
+    files.sort();
+    let (mut count, mut expected) = (0, 0);
+    for path in files {
+        let text = std::fs::read_to_string(&path).expect("it reads");
+        if !text.lines().any(|line| line.starts_with("[[sound]]")) {
+            continue;
+        }
+        let entries = text.lines().filter(|line| line.starts_with("[[sound]]"));
+        expected += entries.count();
+        let file = ascmearc_synth::File {
+            sounds: read(&text).into_iter().map(|sound| sound.sound).collect(),
+        };
+        let written = toml::to_string(&file).expect("it writes");
+        let again: ascmearc_synth::File = toml::from_str(&written).expect("it reads back");
+        assert_eq!(again, file, "{}", path.display());
+        count += file.sounds.len();
+    }
+    // Every entry was read, and there are some.
+    assert_eq!(count, expected);
+    assert!(count > 0);
+}
