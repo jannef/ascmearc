@@ -586,6 +586,61 @@ fn prices_follow_presence_and_negotiation() {
     assert_eq!(w.perception().price_tag(DAGGER, &dagger), Some(haggling));
 }
 
+/// Prices read Presence as every rule does (#2583): a ring of the Lion worn raises it, stat
+/// damage lowers it, and the keeper's price follows both.
+#[test]
+fn prices_follow_presence_from_items_and_damage() {
+    use crate::magic::{Affix, Magic, Rarity};
+    let mut w = in_shop();
+    let dagger = object(&w, "dagger");
+    let player = w.player_id();
+    let content = w.content().clone();
+    let set_presence = |w: &mut World, score: u8| {
+        let me = w.state.actors.get_mut(&player).expect("the player");
+        let mut scores = me.stats.scores();
+        scores[Stat::Presence] = score;
+        me.stats = Stats::new(scores, scores);
+    };
+    set_presence(&mut w, 10);
+    let plain = price(&w, &dagger);
+    set_presence(&mut w, 14);
+    let charming = price(&w, &dagger);
+    assert!(charming < plain, "{charming} {plain}");
+    // Back to 10, a ring of the Lion (+4 Presence) on a finger: as charming as a 14.
+    set_presence(&mut w, 10);
+    let ring = content.object_id("iron_ring").expect("iron ring");
+    let magic = Magic {
+        rarity: Rarity::Magic,
+        level: 30,
+        affixes: vec![Affix {
+            id: "of_the_lion".into(),
+            tier: 6,
+            value: 4,
+        }],
+        name: None,
+        identified: false,
+        carried: 0,
+        curse_known: false,
+        unique: None,
+    };
+    (magic.check(content.object(ring), &content)).expect("a valid ring");
+    let me = w.state.actors.get_mut(&player).expect("the player");
+    me.inventory.push(Stack::with_magic(ring, 1, magic));
+    let slot = content.slot_id("left_ring").expect("left ring");
+    me.equipment.put(&[slot], me.inventory.len() - 1);
+    assert_eq!(price(&w, &dagger), charming);
+    // The ring off, 4 points of Presence damage: as off-putting as a 6.
+    let me = w.state.actors.get_mut(&player).expect("the player");
+    me.equipment = Default::default();
+    assert!(!me.damage.take(Stat::Presence, 4, 10));
+    let drained = price(&w, &dagger);
+    set_presence(&mut w, 6);
+    let me = w.state.actors.get_mut(&player).expect("the player");
+    me.damage = Default::default();
+    assert_eq!(drained, price(&w, &dagger));
+    assert!(plain < drained, "{plain} {drained}");
+}
+
 #[test]
 fn shops_save_replay_and_hash() {
     // Into the shop for the dagger, a scroll sold; out of the door unpaid, turned back; then
