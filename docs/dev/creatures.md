@@ -338,12 +338,13 @@ only. Every type's `natural.protection` is the body's at its level, the hide's `
 `hide`, the default, `bony`, `armoured`; `content::BodyKind`) picking the rule, whose numbers are
 `data/rules/tuning.toml` `[body]` (`content::BodyRules`): none 0, hide (L − 10) ÷ 8, bony L ÷ 6,
 armoured L ÷ 4 + 1. A companion's grade reads the same rule (`docs/dev/companion.md`); the hide's
-`name` is words only. The shipped types were written to the rule, but for the hand-tuned
-(beetle, ember beetle, bone devil, crystal guardian, quicksilver hound, stone troll, mud golem,
-balor, pit fiend), the peoples (who wear their
-Protection: 0), armed types (gear that may roll a piece with Protection or armour: 0), the hags
-who cast (half a hide's), and the living trolls (a floor of 2); no test holds them to it (#1205:
-the data author decides). Animated objects (tag `animated`) keep their own table, which their generator
+`name` is words only. The shipped types were written to the rule, but for the hand-tuned, the
+peoples (who wear their Protection: 0), armed types (gear that may roll a piece with Protection
+or armour: 0), the hags who cast (half a hide's), and the living trolls (a floor of 2); no test
+holds them to it (#1205: the data author decides). The hand-tuned are not listed here: the wiki's
+`creature-body-exceptions.md` is generated from the data (`xtask/src/wiki/bodies.rs`, #2635),
+every type off its rule but the animated objects and, at 0, the armed types and the people
+(`grades = false`: the keepers wear `data/shops.toml`'s kit), so it cannot drift. Animated objects (tag `animated`) keep their own table, which their generator
 computes. A new creature type: give it the hide its body asks at its level, and its `body`.
 
 Incorporeal creatures (#381): the data is a creature type's

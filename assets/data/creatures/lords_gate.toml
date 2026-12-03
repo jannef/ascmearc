@@ -24,7 +24,7 @@ footsteps = 0
 weight = 1000000
 stats = { strength = 10, dexterity = 3, toughness = 40, intelligence = 3, willpower = 40, presence = 31 }
 base_hp = 160
-natural = { defence = 0, protection = 14, name = "warded rim" }
+natural = { defence = 0, protection = 14, name = "warded rim", body = "armoured" }
 resist = { cold = 50 }
 immune = ["asleep", "bleeding", "diseased", "fire", "frightened", "held", "poison", "poisoned", "stunned", "transfixed"]
 cry = { kind = "scream", loudness = 100, every = 90 }
