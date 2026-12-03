@@ -142,7 +142,7 @@ impl BodyRules {
             BodyKind::Bony => self.bony,
             BodyKind::Armoured => self.armoured,
         };
-        ((i32::from(level) - rule.from) / rule.every + rule.plus).max(0)
+        ((i32::from(level) - rule.from).div_euclid(rule.every) + rule.plus).max(0)
     }
 }
 

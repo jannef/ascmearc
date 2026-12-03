@@ -534,6 +534,15 @@ fn the_body_rule_at_a_grade() {
     ] {
         assert_eq!(rule.protection(kind, grade), protection, "{kind:?} {grade}");
     }
+    // Below `from` the count rounds down, not toward 0: a `plus` is not given for free.
+    let mut plus = rule;
+    plus.hide = crate::content::BodyRule {
+        from: 10,
+        every: 8,
+        plus: 1,
+    };
+    assert_eq!(plus.protection(BodyKind::Hide, 5), 0);
+    assert_eq!(plus.protection(BodyKind::Hide, 10), 1);
 }
 
 /// Every beast that may be kept (a tameable type, a companion's or a familiar's start, a

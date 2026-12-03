@@ -1185,8 +1185,10 @@ impl Content {
             .resolve_gear(|name| ids.get(name).copied())
             .map_err(|m| ContentError::new("data/factions.toml", m))?;
         content.animated = Animated::parse(files, &content)?;
-        // Chests before creatures: a mimic's band is its chest's, and its hold the band's.
+        // Chests before creatures: a mimic's band is its chest's, and its hold the band's; the
+        // tuning too, a mimic's hide being the body rule's.
         content.chests = content.load_or_default(files)?;
+        content.tuning = content.load_or_default(files)?;
         content.mimics = mimic::Mimics::parse(files, &content)?;
         content.load_creatures(files)?;
         spell_type::lay_immunities(&mut content);
@@ -1316,7 +1318,6 @@ impl Content {
         content.piety = content.load_optional(files)?;
         content.allies = content.load_optional(files)?;
         content.stat_training = content.load_or_default(files)?;
-        content.tuning = content.load_or_default(files)?;
         let (dialogues, lines) = dialogue::parse(files.table("dialogue"), &content)?;
         content.dialogues = dialogues;
         // English says every line of dialogue by its key.
