@@ -25,6 +25,7 @@ pub enum Origin {
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Severity {
+    /// The input is refused.
     Error,
     /// The input is read and played: a deprecated form (ABC 2.1 §10), or a rule a loosely read
     /// file relaxes.
@@ -54,6 +55,7 @@ impl Diagnostic {
         self.origin
     }
 
+    /// Whether it refuses its input or only warns.
     pub fn severity(&self) -> Severity {
         self.severity
     }
@@ -155,6 +157,7 @@ impl Diagnostics {
         self.truncated
     }
 
+    /// The errors themselves, in the order found.
     pub fn into_errors(self) -> Vec<Diagnostic> {
         self.errors
     }

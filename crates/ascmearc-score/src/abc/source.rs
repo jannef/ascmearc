@@ -342,8 +342,7 @@ impl<'a> Sink<'a> {
         }
     }
 
-    /// Line and column of a byte offset, both from 1; the column counts characters (design
-    /// §4.5).
+    /// Line and column of a byte offset, both from 1; the column counts characters.
     pub fn line_column(&self, offset: u32) -> (u32, u32) {
         let index = self
             .line_starts

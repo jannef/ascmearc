@@ -1,4 +1,4 @@
-//! Lanes to channel ramps (design §6.1, §7.1). A lane is a curve over the **whole** piece:
+//! Lanes to channel ramps. A lane is a curve over the **whole** piece:
 //! before its first point its first value, between points a straight line against the
 //! position, after its last point its last value. Two points at one position are a step. A
 //! channel's lanes of one param are added, exactly, and the sum is written as ramps that cover

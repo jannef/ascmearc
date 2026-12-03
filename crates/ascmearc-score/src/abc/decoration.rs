@@ -1,6 +1,7 @@
-//! The decorations the standard names (§4.14) and the answer each gets (design §4.4).
+//! The decorations the standard names (§4.14) and the answer each gets: played, ignored, or
+//! refused.
 
-/// What becomes of a decoration (design §4.2: three answers and never a fourth).
+/// What becomes of a decoration: one of three answers, and never a fourth.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Support {
     /// It changes what sounds, and the performance reads it.

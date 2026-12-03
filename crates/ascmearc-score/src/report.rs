@@ -2,7 +2,7 @@
 //! the performance's expressions and replaced tempos, what was read and not played, and the
 //! parser's warnings. None of it is played: a [`Score`] made another way (a MIDI importer, a
 //! generator) has no report, and nothing that plays a score reads one. The dump
-//! ([`crate::dump::score`]) and the game's log do.
+//! ([`crate::dump::score`]) and a caller's log do.
 
 use crate::Diagnostic;
 use crate::abc::ast::Span;
@@ -15,7 +15,9 @@ use crate::time::Time;
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Compiled {
+    /// The events.
     pub score: Score,
+    /// What the compile found out on the way.
     pub report: Report,
 }
 
@@ -40,11 +42,11 @@ pub struct Report {
     pub spans: Vec<Span>,
     /// The performance's expressions, for the dump: each word beside what it was turned into.
     pub expressions: Vec<Expression>,
-    /// The score's `Q:` marks a performance's `[tempo]` replaced (design §6.3), for the dump.
+    /// The score's `Q:` marks a performance's `[tempo]` replaced, for the dump.
     pub replaced: Vec<TempoMark>,
     /// The Timeline's summary of what was read and not played.
     pub ignored: Vec<(String, u32)>,
-    /// The parser's warnings (design §4.1: deprecated forms, read and played), for the log and
+    /// The parser's warnings (deprecated forms, read and played), for a log and
     /// the dump. [`crate::perform::compile_piece`] fills it; [`crate::perform::perform`], which starts
     /// from a Timeline, has none to give.
     pub warnings: Vec<Diagnostic>,
@@ -57,14 +59,17 @@ impl Report {
     }
 }
 
-/// A performance's expression (design §6.1), as applied.
+/// A performance's expression (`[[expression]]`), as applied.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Expression {
+    /// The word, as printed.
     pub word: String,
     /// The position as the performance wrote it.
     pub at: String,
+    /// The voices it applies to, by id.
     pub voices: Vec<String>,
+    /// dB on those voices' notes, until each voice's next dynamic.
     pub gain: Option<Fixed>,
     /// A share of each note's written length, exact.
     pub gate: Option<Time>,

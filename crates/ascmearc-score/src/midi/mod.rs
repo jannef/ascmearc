@@ -1,6 +1,7 @@
-//! Export (design §13): a [`Score`] to the bytes of a Standard MIDI File ([`smf`]) and of a
-//! MIDI 2.0 Clip File ([`clip`]). Pure functions, no I/O: `cargo xtask music --midi` writes
-//! them. A dev tool and a test oracle, never read by the game.
+//! Export: a [`Score`] to the bytes of a Standard MIDI File ([`smf`]) and of a MIDI 2.0 Clip
+//! File ([`clip`]). Pure functions, no I/O: the caller writes the bytes where it likes. Any
+//! sequencer or notation program can then play or show the piece, which makes the export a
+//! way to hear a score without a synthesiser, and an oracle to test a player against.
 //!
 //! Each takes the score's bar map besides the score ([`crate::report::Report::bars`] for a
 //! compiled one): the time signatures are written from it, and an error names its place by it
@@ -15,7 +16,7 @@
 //! **Ticks are exact.** The division is the least common multiple of the denominator of every
 //! time the file holds, counted in quarter notes. A piece whose division passes what the
 //! format's header can hold is refused, naming the note (or the place) that forced it: a
-//! rounded time would make the export no oracle (design §13.1).
+//! rounded time would make the export no oracle.
 
 mod clip;
 pub mod level;
@@ -49,18 +50,39 @@ pub use smf::smf;
 pub enum Error {
     /// The ticks a quarter note the times need pass what the format's header holds.
     Division {
+        /// Where, as the dump names a position.
         place: String,
+        /// The note whose time forced it, if a note did.
         note: Option<NoteId>,
+        /// The most ticks a quarter note the format holds.
         limit: u64,
     },
     /// A tick past what the format can count.
-    Length { place: String, limit: u64 },
+    Length {
+        /// Where, as the dump names a position.
+        place: String,
+        /// The most ticks the format counts.
+        limit: u64,
+    },
     /// A note the format cannot hold: in a `.mid`, a pitch off the twelve-tone grid.
-    Pitch { note: NoteId, place: String },
+    Pitch {
+        /// The note.
+        note: NoteId,
+        /// Where, as the dump names a position.
+        place: String,
+    },
     /// More channels than the format has.
-    Channels { needed: usize, limit: usize },
+    Channels {
+        /// The channels the score needs.
+        needed: usize,
+        /// The most the format has.
+        limit: usize,
+    },
     /// A tempo past what the format's tempo message holds.
-    Tempo { place: String },
+    Tempo {
+        /// Where, as the dump names a position.
+        place: String,
+    },
 }
 
 impl fmt::Display for Error {
@@ -166,7 +188,7 @@ impl<'a> Clock<'a> {
 }
 
 /// The positions a ramp from `from` to `to` is stepped at: `from`, every 1/32 note after it,
-/// and `to` (design §13.1: "a step each 1/32 note").
+/// and `to`.
 fn steps(from: Time, to: Time) -> Vec<Time> {
     let step = Time::new(1, 32).expect("1/32");
     let mut out = vec![from];
@@ -193,8 +215,7 @@ fn ramp_value(from: Time, to: Time, start: Fixed, end: Fixed, t: Time) -> Fixed 
     start.lerp(end, share).unwrap_or(end)
 }
 
-/// A channel's lane of `param` at `t` (design §7.1: a curve over the whole piece; 0 with no
-/// lane).
+/// A channel's lane of `param` at `t` (a curve over the whole piece; 0 with no lane).
 fn lane(score: &Score, channel: u16, param: ChanParam, t: Time) -> Fixed {
     let ramps: Vec<&ChannelRamp> = score
         .channel_ramps

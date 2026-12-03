@@ -413,7 +413,7 @@ pub(super) fn played(d: &Decoration) -> bool {
     }
 }
 
-/// The canonical name of a played decoration (design §4.4).
+/// The canonical name of a played decoration.
 pub(super) fn canonical(name: &str) -> &str {
     match name {
         "<(" => "crescendo(",

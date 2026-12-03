@@ -1,6 +1,6 @@
 [package]
 name = "ascmearc-score"
-description = "Ascmearc's scores: ABC 2.1 text to the events a synthesiser plays. Plain Rust, no dependency, no I/O, no floating point (docs/design/music.md)."
+description = "ABC 2.1 music notation compiled to the notes a synthesiser plays, and exported as MIDI files. Plain Rust, no dependency, no I/O, no floating point."
 version.workspace = true
 edition.workspace = true
 # Measured, not the workspace's pinned toolchain: `let` chains (docs/dev/releases.md "Minimum

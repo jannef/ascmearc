@@ -1,12 +1,12 @@
-//! Timeline + performance → [`Score`] and its [`Report`] (design §5.1's third stage, §6, §7):
-//! what is ours to decide. Channels, dynamics to gains, marks to gates, hairpins to
+//! Timeline + performance → [`Score`] and its [`Report`]: the third stage, and what the ABC
+//! standard leaves to the player. Channels, dynamics to gains, marks to gates, hairpins to
 //! ramps, expressions, lanes, the tempo map, and the loop.
 //!
-//! The performance file's types are in [`file`](mod@file); the caller reads the toml (core, with the
-//! content; the tests, with `toml`) and hands them here with the texts, so that every error
-//! names its file's line. The score is checked against the performance (design §6.1's list),
-//! and the performance against the score; the first error stops the compile, as the
-//! expander's does.
+//! The performance file's types are in [`file`](mod@file); the caller reads the toml (with the
+//! `serde` feature) and hands them here with the texts, so that every error names its file's
+//! line. The score is checked against the performance (every voice has its `[[voice]]`, every
+//! position is in the piece), and the performance against the score; the first error stops
+//! the compile, as the expander's does.
 //!
 //! Or the caller builds them in code, with no toml: [`file::Defaults::standard`] and
 //! [`file::Performance::voice`], with [`Sources::code`]:
@@ -27,9 +27,8 @@
 //! assert!(mid.starts_with(b"MThd"));
 //! ```
 //!
-//! Grace notes and ornaments become notes in `ornaments.rs`. What a player makes of the score
-//! (how many voices it needs, whether its pool holds them) is the player's: the game counts
-//! them in `ascmearc-music`'s `voices`.
+//! Grace notes and ornaments become notes here too. What a player makes of the score (how
+//! many voices it needs, whether its pool holds them) is the player's.
 
 pub mod file;
 mod lanes;
@@ -70,12 +69,16 @@ pub(crate) use position::name as position_name;
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug)]
 pub struct Sources<'a> {
+    /// The score's ABC text.
     pub score: &'a str,
+    /// The performance file's text; empty for a performance built in code.
     pub performance: &'a str,
+    /// The defaults' text; empty for defaults built in code.
     pub defaults: &'a str,
 }
 
 impl<'a> Sources<'a> {
+    /// The three texts.
     pub fn new(score: &'a str, performance: &'a str, defaults: &'a str) -> Sources<'a> {
         Sources {
             score,
@@ -231,7 +234,7 @@ pub fn compile_piece(
 }
 
 /// Performs a Timeline (tune `tune` of its file). The performed notes, graces and ornament
-/// steps included, are held to `limits.notes` (design §5.4). The first error stops it.
+/// steps included, are held to `limits.notes`. The first error stops it.
 pub fn perform(
     timeline: &Timeline,
     tune: u32,

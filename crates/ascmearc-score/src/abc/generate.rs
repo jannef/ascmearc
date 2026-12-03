@@ -1,5 +1,5 @@
-//! Generated ABC, for the property tests (design §15.5): a grammar that writes valid files
-//! with every construct of design §4.2 in them.
+//! Generated ABC, for the property tests: a grammar that writes valid files with every
+//! construct the parser reads in them.
 //!
 //! The grammar makes text, not trees, so that what is tested is the parser reading what a
 //! transcriber could type. Every file it makes must parse; where it would not, either the

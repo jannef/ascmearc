@@ -1,4 +1,4 @@
-//! Grace notes and ornaments to notes (design §6.2): every one is expanded here into notes of
+//! Grace notes and ornaments to notes: every one is expanded here into notes of
 //! the event list, with the span of the note it decorates; nothing after the compiler knows what
 //! a trill is.
 //!

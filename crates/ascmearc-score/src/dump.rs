@@ -1,5 +1,5 @@
-//! The text forms of a piece, for snapshots and for reading (design §7.5): stable, one thing
-//! a line, diffable. `docs/dev/music.md` "The timeline's dump" explains the notation.
+//! The text forms of a piece, for snapshots and for reading: stable, one thing a line,
+//! diffable.
 
 use std::fmt::Write;
 
@@ -10,7 +10,20 @@ use crate::score::{ChanParam, NoteParam};
 use crate::time::Time;
 
 /// The whole Timeline: its bars, tempos, every item of every voice with its marks and
-/// graces, and what was ignored.
+/// graces, and what was ignored. Read as below (the notes on the right are not printed):
+///
+/// ```text
+/// timeline  1 voices  2 bars  length 2  notes 5   the counts
+/// bar     1    pass 1   at 0          meter 1     each bar as played: number, pass, start, meter (or free)
+/// tempo   0          1/4=100                     a tempo mark: time, beat = beats a minute
+/// voice 1 "Name"                                 a voice: its id and name
+///   0          +1/4      C4 !p! (                an item: time, +advance, notes, marks
+///   1/4        +1/4      [C4+1/2 E4]             a chord; a note's own length after + when it is not the advance
+///   1/2        +1/4 &1   grace{G4*1/2} D4        a layer (overlay); grace notes with their written lengths
+///   3/4        +1/4      held )                  every note tied into the item before
+///   1          +1        rest                    a rest
+/// ignored !upbow! 1, chord symbol 1              what was read and not played, or `none`
+/// ```
 pub fn timeline(t: &Timeline) -> String {
     let mut out = String::new();
     let _ = writeln!(
@@ -139,8 +152,9 @@ fn grace(g: &Grace) -> String {
     format!("{kind}{{{}}}", notes.join(" "))
 }
 
-/// The notes alone, the corpus's `.expect` notation (design §15.2): for each voice, one line
-/// a sounding note, `onset length pitch`, in the voice's order.
+/// The notes alone: for each voice, `voice ID`, then one line a sounding note, `onset length
+/// pitch`, in the voice's order. The crate's conformance tests hold their expected notes in
+/// this form.
 pub fn notes(t: &Timeline) -> String {
     let mut out = String::new();
     for v in &t.voices {
@@ -154,7 +168,7 @@ pub fn notes(t: &Timeline) -> String {
     out
 }
 
-/// The event list (design §7.5): the piece's summary, the tempo map's segments, the channels,
+/// The event list: the piece's summary, the tempo map's segments, the channels,
 /// every note, every ramp, the expressions, the replaced tempos, what was ignored, and the
 /// parser's warnings, one a line (`warning none` without): the score's events and the compile's
 /// report together. `abc` is the score's text, for each note's line and column; `name` the

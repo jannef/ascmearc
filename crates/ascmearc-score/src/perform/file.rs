@@ -7,8 +7,9 @@
 //! ABC says what is played; a **performance** says how, for one piece: where each voice sits
 //! and how loud, how loud a dynamic is, how much of a note sounds, the tempo, the automation,
 //! and the loop. Which sound plays a voice is not the score's: the program that plays the
-//! score names it (the game: `ascmearc-music`'s `Playback`, beside this in one file). It is
-//! a TOML file (read with the `serde` feature), or a [`Performance`] built in code.
+//! score names it, by the voice's id; its own tables may share the file with these, since
+//! [`Performance`] reads only its own. It is a TOML file (read with the `serde` feature), or a
+//! [`Performance`] built in code.
 //! The **defaults** ([`Defaults`]) hold the mark tables for every piece and must give each of
 //! their fields; a piece's performance may restate any field, an ornament's one by one. The
 //! crate's own defaults are [`Defaults::standard`].
@@ -97,6 +98,7 @@ pub struct Spanned<T> {
 }
 
 impl<T> Spanned<T> {
+    /// `value`, written at `span` of its text (`0..0` for a value made in code).
     pub fn new(span: Range<usize>, value: T) -> Spanned<T> {
         Spanned { span, value }
     }
@@ -106,14 +108,17 @@ impl<T> Spanned<T> {
         self.span.clone()
     }
 
+    /// The value.
     pub fn get_ref(&self) -> &T {
         &self.value
     }
 
+    /// The value, to change.
     pub fn get_mut(&mut self) -> &mut T {
         &mut self.value
     }
 
+    /// The value, without its place.
     pub fn into_inner(self) -> T {
         self.value
     }
@@ -149,35 +154,51 @@ use crate::time::Time;
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 #[non_exhaustive]
 pub struct Performance {
+    /// `[piece]`: which tune, and the piece's trim.
     pub piece: Option<Spanned<PieceTable>>,
+    /// `[tempo]`: a tempo in place of the score's, and its ramps.
     pub tempo: Option<Spanned<TempoTable>>,
+    /// `[[voice]]`: one for each voice of the score.
     #[cfg_attr(feature = "serde", serde(default))]
     pub voice: Vec<Spanned<VoiceEntry>>,
+    /// `[[lane]]`: the automation of voices' gain and pan.
     #[cfg_attr(feature = "serde", serde(default))]
     pub lane: Vec<Spanned<LaneEntry>>,
+    /// `[[expression]]`: printed words as a gain and a gate.
     #[cfg_attr(feature = "serde", serde(default))]
     pub expression: Vec<Spanned<ExpressionEntry>>,
+    /// `[loop]`: where the piece loops back to.
     #[cfg_attr(feature = "serde", serde(rename = "loop"))]
     pub looped: Option<Spanned<LoopTable>>,
+    /// `[dynamics]`, over the defaults'.
     pub dynamics: Option<Spanned<DynamicsTable>>,
+    /// `[gate]`, over the defaults'.
     pub gate: Option<Spanned<GateTable>>,
+    /// `[time]`, over the defaults'.
     pub time: Option<Spanned<TimeTable>>,
+    /// `[grace]`, over the defaults'.
     pub grace: Option<Spanned<GraceTable>>,
+    /// `[ornament]`, over the defaults', an ornament at a time.
     pub ornament: Option<Spanned<OrnamentTable>>,
 }
 
 /// The performance every piece starts from: each mark table's every field, which a
 /// piece's performance may restate. [`Defaults::standard`] is the crate's own; a program may
-/// read its own file instead (the game's is `defaults.toml`).
+/// read its own file instead.
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 #[non_exhaustive]
 pub struct Defaults {
+    /// `[dynamics]`, every field given.
     pub dynamics: Option<Spanned<DynamicsTable>>,
+    /// `[gate]`, every field given.
     pub gate: Option<Spanned<GateTable>>,
+    /// `[time]`, every field given.
     pub time: Option<Spanned<TimeTable>>,
+    /// `[grace]`, every field given.
     pub grace: Option<Spanned<GraceTable>>,
+    /// `[ornament]`, every ornament given.
     pub ornament: Option<Spanned<OrnamentTable>>,
 }
 
@@ -189,7 +210,7 @@ pub struct Defaults {
 pub struct PieceTable {
     /// The `X:` number in the `.abc`; may be left out when there is one tune.
     pub tune: Option<Spanned<u32>>,
-    /// dB, a trim after the loudness reference.
+    /// dB, the piece's trim, −24 to 12: on top of whatever level the player brings it to.
     pub gain: Option<Spanned<Fixed>>,
 }
 
@@ -200,8 +221,11 @@ pub struct PieceTable {
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 #[non_exhaustive]
 pub struct TempoTable {
+    /// The beat `bpm` counts, in whole notes (`"1/4"`).
     pub beat: Option<Spanned<Exact>>,
+    /// Beats a minute.
     pub bpm: Option<Spanned<Exact>>,
+    /// The ritardandos and accelerandos.
     #[cfg_attr(feature = "serde", serde(default))]
     pub ramp: Vec<Spanned<RampEntry>>,
 }
@@ -307,6 +331,7 @@ pub struct LoopTable {
 pub enum VoiceList {
     /// Must say `"all"`.
     All(String),
+    /// The voices' `V:` ids.
     Some(Vec<String>),
 }
 
@@ -316,16 +341,25 @@ pub enum VoiceList {
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 #[non_exhaustive]
 pub struct DynamicsTable {
-    /// dB of each dynamic mark, softest first.
+    /// dB of `!pppp!`, the softest.
     pub pppp: Option<Spanned<Fixed>>,
+    /// dB of `!ppp!`.
     pub ppp: Option<Spanned<Fixed>>,
+    /// dB of `!pp!`.
     pub pp: Option<Spanned<Fixed>>,
+    /// dB of `!p!`.
     pub p: Option<Spanned<Fixed>>,
+    /// dB of `!mp!`.
     pub mp: Option<Spanned<Fixed>>,
+    /// dB of `!mf!`.
     pub mf: Option<Spanned<Fixed>>,
+    /// dB of `!f!`.
     pub f: Option<Spanned<Fixed>>,
+    /// dB of `!ff!`.
     pub ff: Option<Spanned<Fixed>>,
+    /// dB of `!fff!`.
     pub fff: Option<Spanned<Fixed>>,
+    /// dB of `!ffff!`, the loudest.
     pub ffff: Option<Spanned<Fixed>>,
     /// The dynamic before any mark, by its name.
     pub start: Option<Spanned<String>>,
@@ -348,9 +382,11 @@ pub struct GateTable {
     pub default: Option<Spanned<Exact>>,
     /// A note that a slur goes on past.
     pub slur: Option<Spanned<Exact>>,
-    /// The notes under these marks.
+    /// A note under `!tenuto!`.
     pub tenuto: Option<Spanned<Exact>>,
+    /// A note under `!staccato!` (`.`).
     pub staccato: Option<Spanned<Exact>>,
+    /// A note under `!wedge!`.
     pub wedge: Option<Spanned<Exact>>,
     /// Whole notes cut from the end of the note before a breath mark.
     pub breath: Option<Spanned<Exact>>,
@@ -388,6 +424,7 @@ pub struct GraceTable {
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 #[non_exhaustive]
 pub struct OrnamentTable {
+    /// `!trill!`, `T`: main and upper, or upper and main, alternating.
     pub trill: Option<Spanned<TrillTable>>,
     /// `!mordent!`, `!lowermordent!`, `M`: main, lower, main.
     pub mordent: Option<Spanned<StepTable>>,
@@ -452,7 +489,10 @@ pub struct SlideTable {
 /// A number that reaches time: an integer, or a fraction in a string (`"121/2"`); never a
 /// decimal ("write 121/2, not 60.5"): a decimal would bring rounding into time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Exact(pub Time);
+pub struct Exact(
+    /// The number, exact.
+    pub Time,
+);
 
 impl Exact {
     /// `"7/2"`, `"3"`, `"-1/2"`; `None` for anything else.

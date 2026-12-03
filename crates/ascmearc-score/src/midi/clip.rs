@@ -1,4 +1,4 @@
-//! The MIDI 2.0 Clip File (design §13.1): *MIDI Clip File Specification*, M2-116-U v1.0
+//! The MIDI 2.0 Clip File: *MIDI Clip File Specification*, M2-116-U v1.0
 //! (the MIDI Association, 2023), of Universal MIDI Packets as *UMP Format and MIDI 2.0
 //! Protocol*, M2-104-UM v1.1.2 (2023) defines them. Big-endian throughout (M2-116-U §3).
 //!
@@ -56,8 +56,15 @@ const CHANNELS: usize = 256;
 const PITCH_7_25: u8 = 3;
 const VOLUME: u8 = 7;
 
-/// The `.midi2` of a score. `bars` is its bar map, for the time signatures and the errors'
+/// The `.midi2` of a score: a MIDI 2.0 Clip File (*MIDI Clip File Specification*, M2-116-U),
+/// of Universal MIDI Packets. `bars` is its bar map, for the time signatures and the errors'
 /// places (the [module](super)'s note).
+///
+/// A note off the twelve-tone grid carries its absolute pitch to 1/512 of a semitone (the
+/// Note On's Pitch 7.9 attribute), and a note's own ramps are per-note controllers, its pitch
+/// exact (Pitch 7.25). Velocity,
+/// volume, and pan are MIDI 2.0's wider numbers ([`level`](super::level)). Each channel of
+/// the score is a group and a channel of MIDI 2.0's, up to 256.
 pub fn clip(score: &Score, bars: &[Bar]) -> Result<Vec<u8>, Error> {
     if score.channels.len() > CHANNELS {
         return Err(Error::Channels {

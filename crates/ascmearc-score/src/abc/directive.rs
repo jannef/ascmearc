@@ -489,7 +489,7 @@ fn score(text: &str) -> Result<Vec<ScoreToken>, String> {
 }
 
 /// `%%MIDI` (§11.2). The standard defines `voice` and `chordprog`; any other line could only
-/// mean "sound different" in a way it does not define, so it is refused (design §4.2).
+/// mean "sound different" in a way it does not define, so it is refused.
 fn midi(text: &str) -> Result<DirectiveArgs, String> {
     let mut words = text.split_whitespace();
     let number = |word: &str| {

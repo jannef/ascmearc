@@ -1,13 +1,13 @@
-//! A parsed ABC tune to its [`Timeline`] (design §5): the second stage of text → syntax tree →
-//! timeline → score.
+//! A parsed ABC tune to its [`Timeline`]: the second stage of text → syntax tree → timeline →
+//! score.
 //!
-//! In design §5.1's order: (1) each voice's written music, with unit lengths, broken rhythm,
-//! tuplets, chords, bar rests, and overlays (`written/`); (2) repeats, endings, and parts
-//! unrolled into the played order (`unroll.rs`); (3) the bars laid end to end and ties joined
-//! on the played order, with every bar checked to add up (`place.rs`). Keys and accidentals
-//! are read in (1), which comes to the same as reading them on the played order (`written/mod.rs`
-//! says why). The expander stops at its first error, which names its written place and, for
-//! what only the played order shows, the bar and the pass.
+//! In three steps: (1) each voice's written music, with unit lengths, broken rhythm, tuplets,
+//! chords, bar rests, and overlays; (2) repeats, endings, and parts unrolled into the played
+//! order; (3) the bars laid end to end and ties joined on the played order, with every bar
+//! checked to add up. Keys and accidentals are read in (1), which comes to the same as reading
+//! them on the played order: an accidental lasts to the end of its bar, and a bar is unrolled
+//! whole. The expander stops at its first error, which names its written place and, for what
+//! only the played order shows, the bar and the pass.
 
 mod key;
 mod place;
@@ -32,8 +32,8 @@ use crate::abc::{MAX_ERRORS, diagnostic};
 use crate::diagnostic::{Diagnostics, Severity};
 use crate::time::{Time, lcm};
 
-/// What a piece may hold once unrolled (design §5.4). `limits.toml` sets them for the game's
-/// pieces (design §9.4, M4a); these are the defaults until it does.
+/// What a piece may hold once unrolled, so that a hostile file cannot ask for unbounded
+/// memory or time: a few repeats can multiply a short text many times over.
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
@@ -44,6 +44,7 @@ pub struct Limits {
 }
 
 impl Limits {
+    /// 4096 bars and 262 144 notes.
     pub const DEFAULT: Limits = Limits {
         bars: 4096,
         notes: 262_144,
@@ -57,7 +58,8 @@ impl Default for Limits {
 }
 
 /// The finest grid a piece's times may need: every time is a multiple of one over a number no
-/// larger than this (design §5.4, §7.3).
+/// larger than this, which keeps the tempo map's arithmetic in bounds
+/// ([`crate::time::tempo`]).
 pub const GRID: u64 = 1 << 32;
 
 /// An error found by the expander, before it is given its line and column.
@@ -88,6 +90,26 @@ fn problem(span: Span, section: &'static str, construct: &'static str, message: 
 /// Expands tune `tune` (by its `X:` number; `None`: the file's only tune) of a parsed file.
 /// `text` is the file's text, for the lines and columns of an error. The expander stops at its
 /// first error: the [`Diagnostics`] hold one.
+///
+/// ```
+/// use ascmearc_score::expand::{Limits, Pitch, expand};
+///
+/// let abc = "X:1\nM:3/4\nL:1/4\nK:G\n|: GAF :|\n";
+/// let parsed = ascmearc_score::abc::parse(abc)?;
+/// let timeline = expand(abc, &parsed.file, None, &Limits::DEFAULT)?;
+///
+/// // The repeat is played twice: two bars of three quarter notes.
+/// assert_eq!(timeline.bars.len(), 2);
+/// assert_eq!(timeline.bars[1].pass, 2);
+/// let voice = &timeline.voices[0];
+/// assert_eq!(voice.items.len(), 6);
+/// // The third note starts half a whole note in, and in G major its F sounds F sharp.
+/// let f = &voice.items[2];
+/// assert_eq!(f.at.to_string(), "1/2");
+/// assert_eq!(f.notes[0].pitch, Pitch(66));
+/// assert_eq!(timeline.length.to_string(), "3/2");
+/// # Ok::<(), ascmearc_score::Diagnostics>(())
+/// ```
 pub fn expand(
     text: &str,
     file: &AbcFile,
@@ -135,7 +157,7 @@ pub fn parse_and_expand(
     expand(text, &parsed.file, tune, limits)
 }
 
-/// The `X:` numbers of a file's tunes, in order (a tune without one is 1, §10.5.1).
+/// The `X:` numbers of a file's tunes, in order (a tune without one is 1, ABC 2.1 §10.5.1).
 pub fn tunes(file: &AbcFile) -> Vec<u32> {
     file.sections
         .iter()
@@ -303,7 +325,7 @@ fn expand_tune(
     Ok((timeline, warnings))
 }
 
-/// The notes are within the limits, and every time is on one grid (design §5.4).
+/// The notes are within the limits, and every time is on one grid.
 fn bounds(timeline: &Timeline, limits: &Limits) -> Result<(), Problem> {
     let mut notes = 0_u64;
     let mut grid = 1_u64;

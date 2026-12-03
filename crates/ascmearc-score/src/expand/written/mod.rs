@@ -1,9 +1,9 @@
-//! Stage 1 of the expansion (design §5.1): each voice's written music, in the order written.
+//! Stage 1 of the expansion: each voice's written music, in the order written.
 //! Unit lengths, broken rhythm, tuplets, chords, bar rests, and overlays become items with
 //! lengths; the bars they stand in are kept with their repeat signs, endings, and parts, for
 //! stage 2 to unroll. Keys and accidentals are read here too: they follow the text (a key
 //! signature is in force where it is written, and an accidental only to its bar's end, and a
-//! bar is unrolled whole), so they come out as stage 3 of design §5.1 would have them; only a
+//! bar is unrolled whole), so they come out as stage 3 would have them; only a
 //! tie's second note waits for the played order (`place.rs`).
 //!
 //! This module holds the state and reads the header and the fields; `notes.rs` reads the
@@ -154,7 +154,7 @@ struct VoiceWalk {
     shift: Shift,
     unit: Time,
     meter: Option<Time>,
-    /// The meter's beat (design §6.1's positions count in it).
+    /// The meter's beat (a performance's positions count in it).
     beat: Option<Time>,
     /// 6/8, 9/8, 12/8: the meters §4.13 calls compound.
     compound: bool,
