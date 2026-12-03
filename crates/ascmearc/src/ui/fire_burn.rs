@@ -5,10 +5,12 @@
 //!
 //! - **The field** is made from the perception whenever a turn has been applied
 //!   ([`Fire::update`]): each burning cell in sight (`PerceptionView::blazes`: what caught and
-//!   exactly when) catches and burns out at the game's own moments; a burnable cell in sight
-//!   beside a fire that has not spread yet is the fire's next, caught when it will spread (only
-//!   its scorching can show: the shown clock never passes the game's); a cell in sight beside a
-//!   burning one that does not burn and carries no char yet is soot; a cell whose fire went out
+//!   exactly when) catches and burns out at the game's own moments; a cell in sight waiting
+//!   beside it to catch (`PerceptionView::catches`) is the fire's next, caught at its moment
+//!   when a burning neighbour in the field lasts until then (only its scorching can show: the
+//!   shown clock never passes the game's); a cell in sight beside a burning one that does not
+//!   burn and carries no char yet is soot, from its neighbour's `catch` time in clear weather
+//!   after that one caught; a cell whose fire went out
 //!   in sight stays while its embers cool, or while a cell around it still burns or cools (the
 //!   mask reads its burn-out between them). Remembered and unseen cells are never in it.
 //! - **The display clock** chases game time: each turn it runs from where it stood to the game's
@@ -57,7 +59,7 @@ enum Kind {
         burning: TerrainId,
         leaves: TerrainId,
     },
-    /// Burnable, beside a fire that will spread to it: only its scorching shows.
+    /// Burnable, beside a fire it will catch from: only its scorching shows.
     Next,
     /// It does not burn: soot at most.
     Soot,
@@ -238,8 +240,8 @@ impl Fire {
             |burning: TerrainId| (looks.iter().position(|&t| t == burning)).map_or(0, |i| i as u8);
         let old = std::mem::take(&mut self.cells);
         let mut cells = BTreeMap::new();
-        // The fires that will still spread, and when.
-        let mut spreading = Vec::new();
+        // The burning cells, and when soot comes beside each.
+        let mut sooting = Vec::new();
         for (p, blaze) in view.blazes() {
             let def = content.terrain(blaze.from);
             let Some(burn) = &def.burn else {
@@ -265,7 +267,7 @@ impl Fire {
                 before_out: 0.0,
             };
             cells.insert(p, entry);
-            spreading.push((p, catch + f64::from(burn.spreads)));
+            sooting.push((p, catch + f64::from(burn.catch.clear)));
         }
         // Burnt out in sight: kept, as what it left, while its embers may still glow, or while
         // a cell around it still does (#2499): a neighbour still burning meets it as fire, its
@@ -297,41 +299,53 @@ impl Fire {
             .map(|(&p, &e)| (p, e))
             .collect();
         cells.extend(kept);
-        // Beside a fire: its next cells, and soot.
+        // Beside a fire: its next cells, caught where a burning neighbour lasts until then.
         let mut next: BTreeMap<Pos, Entry> = BTreeMap::new();
-        for &(p, spreads) in &spreading {
+        for (q, at) in view.catches() {
+            let CellView::Visible(t) = view.cell(q) else {
+                continue;
+            };
+            let (Some(burn), false) = (&content.terrain(t).burn, cells.contains_key(&q)) else {
+                continue;
+            };
+            let catch = at.seconds() as f64;
+            let lasts = (Dir::ALL.iter())
+                .filter_map(|&d| cells.get(&q.step(d)))
+                .any(|e| matches!(e.kind, Kind::Burning { .. }) && e.out >= catch);
+            if catch > g && lasts {
+                let entry = Entry {
+                    kind: Kind::Next,
+                    look: look_of(burn.burning),
+                    catch,
+                    out: catch + f64::from(burn.burns),
+                    until_hold: 0.0,
+                    before_out: 0.0,
+                };
+                next.insert(q, entry);
+            }
+        }
+        // And soot on what never burns.
+        for &(p, at) in &sooting {
             for dir in Dir::ALL {
                 let q = p.step(dir);
                 let CellView::Visible(t) = view.cell(q) else {
                     continue;
                 };
-                if cells.contains_key(&q) {
+                let def = content.terrain(t);
+                if cells.contains_key(&q) || def.burn.is_some() || view.scorch(q).is_some() {
                     continue;
                 }
-                let def = content.terrain(t);
-                let entry = match &def.burn {
-                    Some(burn) if spreads > g => Entry {
-                        kind: Kind::Next,
-                        look: look_of(burn.burning),
-                        catch: spreads,
-                        out: spreads + f64::from(burn.burns),
-                        until_hold: 0.0,
-                        before_out: 0.0,
-                    },
-                    Some(_) => continue,
-                    None if view.scorch(q).is_none() => Entry {
-                        kind: Kind::Soot,
-                        look: if def.transparent { SOOT } else { SOOT_WALL },
-                        catch: spreads,
-                        out: spreads,
-                        until_hold: 0.0,
-                        before_out: 0.0,
-                    },
-                    None => continue,
+                let entry = Entry {
+                    kind: Kind::Soot,
+                    look: if def.transparent { SOOT } else { SOOT_WALL },
+                    catch: at,
+                    out: at,
+                    until_hold: 0.0,
+                    before_out: 0.0,
                 };
-                let at = next.entry(q).or_insert(entry);
-                if entry.catch < at.catch {
-                    *at = entry;
+                let soot = next.entry(q).or_insert(entry);
+                if entry.catch < soot.catch {
+                    *soot = entry;
                 }
             }
         }

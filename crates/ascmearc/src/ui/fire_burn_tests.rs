@@ -26,11 +26,12 @@ fn effects() -> Effects {
 /// (14, 5): grass in sight of the player, by itself.
 const LIT: Pos = Pos::new(14, 5);
 
-/// The courtyard with the grass at [`LIT`] set alight, the field following each turn at
-/// visual times 0, 10, 20, ...: the game, the fire, and the next turn's visual time.
+/// The courtyard under a clear sky with the grass at [`LIT`] set alight, the field following
+/// each turn at visual times 0, 10, 20, ...: the game, the fire, and the next turn's visual time.
 fn alight() -> (Tracked<Game>, Fire, f32) {
     let mut game = courtyard();
     let mut fire = Fire::default();
+    game.apply(&"weather:clear".parse().expect("an action"));
     fire.update(&game, &at(0.0), &effects());
     game.apply(&"zone:fire@14,5,0".parse().expect("an action"));
     fire.update(&game, &at(10.0), &effects());
@@ -63,7 +64,7 @@ fn grid_over(_game: &Game) -> MapGrid {
 }
 
 /// A cell caught in sight is in the field at the game's moment; its burnable neighbours are
-/// its next, caught when it will spread; and until it has caught all over, by the clock, the
+/// its next, caught at the game's catch moment; and until it has caught all over, by the clock, the
 /// console draws it as the grass it was.
 #[test]
 fn a_blaze_in_sight_is_drawn_as_it_was_until_it_holds() {
@@ -82,7 +83,16 @@ fn a_blaze_in_sight_is_drawn_as_it_was_until_it_holds() {
     assert!(e.until_hold > 0.0 && e.hold() <= e.release(), "{e:?}");
     let next = fire.cells[&Pos::new(15, 5)];
     assert_eq!(next.kind, Kind::Next);
-    assert_eq!(next.catch, e.catch + f64::from(burn.spreads));
+    let catch = (game.world.catching())
+        .find(|&(p, _)| p == Pos::new(15, 5))
+        .map(|(_, at)| at.seconds() as f64);
+    assert_eq!(Some(next.catch), catch, "the game's own moment");
+    let grass_catch = burn.catch.clear;
+    assert_eq!(
+        next.catch,
+        e.catch + f64::from(grass_catch),
+        "clear weather"
+    );
     // The turn has only begun to play: the cell is the grass it was.
     assert_eq!(fire.shown(), [(LIT, grass(&game))]);
     // Played (half a second on) it has caught, but not yet all over.

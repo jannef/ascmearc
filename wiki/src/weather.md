@@ -48,7 +48,13 @@ On the [overworld](overworld.md), rain shortens how far you [see](sight.md) by t
 column above, but never below the 2 cells you see on the darkest night. Overcast skies take no
 cells away. At night, though, any cloud cover dims the moon, and with it how far you see by
 moonlight: on an overcast night a full [moon](sun.md#moonlight) shows you less than on a clear one.
-On foot, in outdoor areas, the weather only changes the light.
+On foot, in outdoor areas, the weather changes the light, and how fast fire spreads.
+
+## Rain and fire
+
+Rain does not put out a fire, but wet grass and wood take much longer to catch from the
+[fire](fire.md#how-it-spreads) beside them. In rain a grass fire dies out where it started, unless
+something that burns long, such as a tree, keeps it going.
 
 ## Messages and resting
 

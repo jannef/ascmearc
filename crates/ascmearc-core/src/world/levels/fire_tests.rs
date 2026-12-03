@@ -1,5 +1,5 @@
 //! Fire on the ground (`world/levels/fire.rs`, `data/rules/fire.toml`, each terrain's `burn`):
-//! what burns and what never does, the spread's timing per terrain, the burn-out's remains, the
+//! what burns and what never does, the catch's timing per terrain, the burn-out's remains, the
 //! harm, a douse, a chain across mixed terrain, creatures keeping out of it, the overworld, saves,
 //! and (ignored, timed) a whole field burning.
 
@@ -57,14 +57,14 @@ fn what_burns_and_what_never_does() {
             let leaves = b
                 .leaves
                 .map_or("its ground".into(), |l| content.terrain(l).id.clone());
-            (b.burns, b.spreads, leaves)
+            (b.burns, b.catch.clear, leaves)
         })
     };
     assert_eq!(burn("dry_grass"), Some((12, 6, "scorched_earth".into())));
     assert_eq!(burn("tall_grass"), Some((18, 6, "scorched_earth".into())));
     assert_eq!(burn("grass"), Some((24, 12, "scorched_earth".into())));
     assert_eq!(burn("bush"), Some((36, 12, "scorched_earth".into())));
-    assert_eq!(burn("tree"), Some((120, 24, "burnt_tree".into())));
+    assert_eq!(burn("tree"), Some((120, 18, "burnt_tree".into())));
     assert_eq!(burn("door_closed"), Some((90, 30, "its ground".into())));
     assert_eq!(burn("table"), Some((72, 24, "its ground".into())));
     assert_eq!(burn("web"), Some((12, 6, "its ground".into())));
@@ -88,7 +88,7 @@ fn what_burns_and_what_never_does() {
 }
 
 #[test]
-fn each_terrain_spreads_after_its_own_time() {
+fn each_terrain_catches_after_its_own_time() {
     for (id, spreads) in [("dry_grass", 6), ("grass", 12), ("bush", 12)] {
         let mut w = hall();
         for x in 10..=12 {
@@ -101,8 +101,8 @@ fn each_terrain_spreads_after_its_own_time() {
         assert_eq!(terrain(&w, cell(11, 1)), id, "{id}: not yet");
         at(&mut w, start, spreads);
         let then = start + Duration::seconds(spreads);
-        assert_eq!(lit(&w, cell(11, 1)), Some(then), "{id}: at its spread");
-        assert_eq!(terrain(&w, cell(12, 1)), id, "{id}: one cell a spread");
+        assert_eq!(lit(&w, cell(11, 1)), Some(then), "{id}: at its catch");
+        assert_eq!(terrain(&w, cell(12, 1)), id, "{id}: one cell a catch");
     }
 }
 
@@ -210,18 +210,20 @@ fn a_chain_runs_across_mixed_terrain_in_its_own_time_and_stops_at_what_never_bur
     ] {
         assert_eq!(terrain(&w, cell(x, 5)), leaves, "at {x}");
     }
-    // The moments: dry grass spreads at 6, grass at 6 + 12, the bush at 18 + 12.
+    // The moments, each the catching terrain's own: the grass at 12 (the very moment the dry
+    // grass beside it burns out, which still counts), the bush at 12 + 12, the tree at 24 + 18.
     let mut w = hall();
     for (i, id) in row.iter().enumerate() {
         lay(&mut w, cell(10 + i as i32, 5), id);
     }
     w.ignite(fire(&w), &[cell(10, 5)]);
-    at(&mut w, start, 29);
-    assert_eq!(lit(&w, cell(11, 5)), Some(start + Duration::seconds(6)));
-    assert_eq!(lit(&w, cell(12, 5)), Some(start + Duration::seconds(18)));
+    at(&mut w, start, 24);
+    assert_eq!(lit(&w, cell(11, 5)), Some(start + Duration::seconds(12)));
+    assert_eq!(lit(&w, cell(12, 5)), Some(start + Duration::seconds(24)));
+    at(&mut w, start, 41);
     assert_eq!(terrain(&w, cell(13, 5)), "tree", "not yet");
-    at(&mut w, start, 30);
-    assert_eq!(lit(&w, cell(13, 5)), Some(start + Duration::seconds(30)));
+    at(&mut w, start, 42);
+    assert_eq!(lit(&w, cell(13, 5)), Some(start + Duration::seconds(42)));
 }
 
 #[test]
@@ -354,6 +356,7 @@ fn a_fire_saves_and_hashes_and_burns_on_after_a_load() {
     let state: WorldState = serde_json::from_str(&saved).expect("loads");
     let mut again = World::from_state(w.content.clone(), state).expect("restores");
     assert_eq!(again.state.current().burning, w.state.current().burning);
+    assert_eq!(again.state.current().catching, w.state.current().catching);
     assert_eq!(again.state.current().burn_due, w.state.current().burn_due);
     at(&mut again, start, 6);
     assert_eq!(terrain(&again, cell(13, 3)), "burning_grass");
@@ -446,7 +449,7 @@ fn a_burn_out_soots_what_it_stood_beside() {
     let start = w.time();
     w.ignite(fire(&w), &[a]);
     at(&mut w, start, 12);
-    assert_eq!(terrain(&w, b), "burning_grass", "caught at the spread");
+    assert_eq!(terrain(&w, b), "burning_grass", "caught at its catch");
     assert!(w.state.current().scorch.is_empty(), "nothing yet");
     at(&mut w, start, 24);
     let char_at = |w: &World, p: Pos| w.state.current().scorch.get(&p).copied();
