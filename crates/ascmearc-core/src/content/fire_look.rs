@@ -8,13 +8,15 @@
 //! only: no rule reads it, so it is not in the content fingerprint.
 //!
 //! Load-time checks: every number finite and at least 0; `catch_up`, `grain`, `settle`, and
-//! `cooling` above 0; `edge` and `body` at most 1; `replay` at most `jump`; each soot share above 0 and at most 1.
+//! `cooling` above 0; `edge`, `body`, and `flame` at most 1; `replay` at most `jump`; each soot
+//! share above 0 and at most 1; `dabs` at most 32 and `dab_size` at most 2; `dab_glyphs` 1 to 16
+//! glyphs, none of them a blank.
 
 use super::ContentError;
 use serde::Deserialize;
 
 /// The numbers of `data/fire_look.toml`; times in game seconds unless named otherwise.
-#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FireLook {
     /// Real seconds the shown fire takes to catch up with a turn's.
@@ -45,12 +47,18 @@ pub struct FireLook {
     pub settle: f32,
     /// How long the front's heat lasts behind it.
     pub flare: f32,
-    /// How much of its flames' colour (the burning terrain's `flames` effect) a caught place
-    /// gives off before its cell's flames show, and as it burns out.
+    /// How strongly the flames' dabs show where a place has caught (#2604: the flames are
+    /// glyphs, not painted): their opacity at the full (0 to 1).
     pub flame: f32,
-    /// How much of that paint and its flame stays over a cell while it burns all over, its
+    /// How much of the paint and the flames stays over a cell while it burns all over, its
     /// burning look showing through the rest (0 to 1).
     pub body: f32,
+    /// The flames' dabs (#2604): how many to a burning cell (on average), their size against a
+    /// cell, their glyphs, and how many times a second each changes its glyph.
+    pub dabs: f32,
+    pub dab_size: f32,
+    pub dab_glyphs: String,
+    pub dab_flicker: f32,
     /// How long a burnt-out cell's embers glow.
     pub cooling: f32,
     /// How much of the burning terrain's colour the front, and then the embers, give off.
@@ -85,6 +93,9 @@ pub(super) fn parse(path: &str, text: &str) -> Result<FireLook, ContentError> {
         ("embers", f.embers),
         ("soot", f.soot),
         ("soot_wall", f.soot_wall),
+        ("dabs", f.dabs),
+        ("dab_size", f.dab_size),
+        ("dab_flicker", f.dab_flicker),
     ];
     for (key, v) in numbers {
         if !(v.is_finite() && v >= 0.0) {
@@ -104,8 +115,19 @@ pub(super) fn parse(path: &str, text: &str) -> Result<FireLook, ContentError> {
     if f.edge > 1.0 {
         return Err(err("`edge` is at most 1 (a cell)".into()));
     }
-    if f.body > 1.0 {
-        return Err(err("`body` is a share, at most 1".into()));
+    for (key, v) in [("body", f.body), ("flame", f.flame)] {
+        if v > 1.0 {
+            return Err(err(format!("`{key}` is a share, at most 1")));
+        }
+    }
+    if f.dabs > 32.0 || f.dab_size > 2.0 {
+        return Err(err("`dabs` is at most 32 and `dab_size` at most 2".into()));
+    }
+    let n = f.dab_glyphs.chars().count();
+    if n == 0 || n > 16 || f.dab_glyphs.chars().any(char::is_whitespace) {
+        return Err(err(
+            "`dab_glyphs` is 1 to 16 glyphs, none of them a blank".into()
+        ));
     }
     if f.replay > f.jump {
         return Err(err("`replay` is at most `jump`".into()));
@@ -125,7 +147,7 @@ mod tests {
 
     const LOOK: &str = "catch_up = 0.5\njump = 30\nreplay = 6\nscorch = 6\nfray = 1.5\n\
         grain = 0.3\nedge = 0.3\nfill = 3\napart = 10\nsettle = 2\nflare = 2\nflame = 0.5\nbody = 0.5\ncooling = 6\nwarmth = 1\nembers = 0.5\n\
-        soot = 0.3\nsoot_wall = 0.2\n";
+        soot = 0.3\nsoot_wall = 0.2\ndabs = 4\ndab_size = 0.5\ndab_glyphs = \"^*\"\ndab_flicker = 9\n";
 
     #[test]
     fn reads_every_number() {
@@ -145,6 +167,10 @@ mod tests {
             LOOK.replace("fray = 1.5", "fray = nan"),
             LOOK.replace("edge = 0.3", "edge = 1.5"),
             LOOK.replace("body = 0.5", "body = 2"),
+            LOOK.replace("flame = 0.5", "flame = 1.5"),
+            LOOK.replace("dabs = 4", "dabs = 40"),
+            LOOK.replace("dab_glyphs = \"^*\"", "dab_glyphs = \"\""),
+            LOOK.replace("dab_glyphs = \"^*\"", "dab_glyphs = \"^ *\""),
             LOOK.replace("flare = 2\n", ""),
             format!("{LOOK}sparks = 1\n"),
         ] {
@@ -155,7 +181,7 @@ mod tests {
     /// The shipped file loads with the built-in content.
     #[test]
     fn the_shipped_file_loads() {
-        let look = content().fire_look().copied().expect("the shipped file");
+        let look = content().fire_look().cloned().expect("the shipped file");
         assert!(look.replay <= look.jump && look.catch_up > 0.0, "{look:?}");
     }
 }
