@@ -5,8 +5,8 @@
 //!
 //! Every hostile that **hears** it (the howl's hearers, asked before it is made, as Hound's bay
 //! does), **sees** the player now ([`World::sees_now`]: fear needs the sight of the roaring
-//! berserker), and **has vitals** (`Content::has_vitals`: the bones, the spirits, the animated
-//! have no heart to quail) rolls a check, in actor-id order, two gameplay draws apiece: its
+//! berserker), and **has a mind** (`Content::has_mind`: the undead, constructs, vermin, and the
+//! animated have no heart to quail) rolls a check, in actor-id order, two gameplay draws apiece: its
 //! Willpower modifier (and its talents' Willpower checks) against the talent's `difficulty` +
 //! the player's Strength modifier + their Intimidate ([`Effect::Intimidate`], read here and
 //! nowhere else). Failed, it suffers the talent's status (Frightened, one that `flees`) at its
@@ -52,7 +52,7 @@ impl World {
         }
         for id in heard {
             if self.stance(player, id) != Stance::Hostile
-                || !self.has_vitals(id)
+                || !self.has_mind(id)
                 || !self.sees_now(id, player)
             {
                 continue;

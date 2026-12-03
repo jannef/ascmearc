@@ -4,7 +4,7 @@
 //!
 //! **When** ([`World::gazes_at`], asked in `ai.rs::fight` after a summoning and before a
 //! throw): the hostile it sees (the look's target, so in its line of sight: never through a
-//! wall) stands within the gaze's `range`, has eyes to meet (vitals, `Content::has_vitals`), and
+//! wall) stands within the gaze's `range`, has eyes to meet (`Content::has_eyes`), and
 //! its cooldown status is off. Deciding draws nothing.
 //!
 //! **What** ([`World::creature_gazes`]): it takes the cooldown status and spends a `cast`. Then
@@ -41,11 +41,9 @@ impl World {
         me.pos.chebyshev(at) <= gaze.range && !me.effects.has(gaze.status) && self.has_eyes(target)
     }
 
-    /// Whether `target` has eyes to meet a gaze: vitals, by its type's `vitals` and the
-    /// surprise rules' reading of them (`Content::has_vitals`).
+    /// Whether `target` has eyes to meet a gaze (`Content::has_eyes`).
     fn has_eyes(&self, target: ActorId) -> bool {
-        (self.state.actors.get(&target))
-            .is_some_and(|t| self.content.creature(t.creature).vitals && self.has_vitals(target))
+        (self.state.actors.get(&target)).is_some_and(|t| self.content.has_eyes(t.creature))
     }
 
     /// Creature `id` gazes at `target` (its AI saw to it that it can). Returns the price: a

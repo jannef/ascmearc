@@ -1,8 +1,8 @@
 # How creatures fight
 
 This page covers how creatures attack and what you are told about it, who fights whom, and how
-much of a blow each kind of body shrugs off. It ends with two odd kinds: the incorporeal, who pass
-through walls, and the elementals. The exact numbers for every creature are on
+much of a blow each kind of body shrugs off. Then come two odd kinds: the incorporeal, who pass
+through walls, and the elementals. It ends with what has no mind and what has no eyes. The exact numbers for every creature are on
 [Creatures in numbers](creature-numbers.md), and their special powers on
 [Creature powers](creature-powers.md).
 
@@ -215,3 +215,24 @@ The exact numbers are on [Creatures in numbers](creature-numbers.md).
 
 See also: [Creature powers](creature-powers.md), [Creature tricks](creature-tricks.md), and
 [Held](held.md).
+
+## Minds and eyes
+
+Some creatures have **no mind**. Fear does not touch them, so you cannot
+[intimidate](skill-uses.md#intimidating) them, and a [war cry](abilities.md#ability-war-cry) or a
+roar does not frighten them. You cannot [feint](skill-uses.md#feinting) at them, and no
+[charm](allies.md#the-charmed) takes them. The undead, constructs, vermin (rats, worms, and the
+like), the black pudding, and every [animated object](animated.md) have no mind. Elementals and
+beasts do have one.
+
+Some creatures have **no eyes**. A [gaze](creature-powers.md#gazes) never finds them, a
+[flare](spell-rules.md) does not stun them, and they are not fooled
+when you are [invisible](status-list.md#status-invisible). The worms, the black pudding, and the
+canoloth have no eyes.
+
+Neither has anything to do with [vitals](combat.md#criticals). A skeleton has no vitals, but it
+meets a gaze like anyone. A rat has vitals, but no mind to frighten.
+
+This table lists every creature that lacks a mind or eyes. Every creature not in it has both.
+
+{{#include generated/creature-minds.md}}

@@ -36,8 +36,6 @@ pub const MAX_REACH: u8 = 20;
 pub const MAX_CONE: u8 = 5;
 /// How far (Chebyshev) a jump of a spell with `arcs` reaches; any other arc, one cell.
 pub const ARC_REACH: i32 = 2;
-/// The creature tag of those with no eyes: a hex with `only_sighted` (Flare) passes them by.
-pub const EYELESS: &str = "eyeless";
 
 /// Index of a spell in [`Content::spells`], in path order (in the content fingerprint).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -544,13 +542,11 @@ struct RiseSpec {
     berserk_message: String,
 }
 
-/// A hex's `charm = { minutes, mindless, message, ends }` as written.
+/// A hex's `charm = { minutes, message, ends }` as written.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct CharmSpec {
     minutes: u16,
-    #[serde(default)]
-    mindless: Vec<String>,
     message: String,
     ends: String,
 }
@@ -686,8 +682,8 @@ pub struct SpellEffect {
     pub only_tags: Vec<String>,
     /// An area hex's targets: only those standing on this ground (Bramble).
     pub only_terrain: Option<OnlyTerrain>,
-    /// An area hex's targets: only those with eyes, never a creature tagged
-    /// [`EYELESS`](crate::content::EYELESS) (Flare: a flash is light).
+    /// An area hex's targets: only those with eyes ([`super::Content::has_eyes`]; Flare: a flash is
+    /// light).
     pub only_sighted: bool,
     /// A line hex's push: everyone on it is driven this many cells on (Gale).
     pub push: Option<u8>,
@@ -744,8 +740,6 @@ pub struct SpellRise {
 pub struct SpellCharm {
     /// How long the charm holds at its base, in minutes (its `degrees` ladder grows it).
     pub minutes: u16,
-    /// The tags of the creatures with no mind to charm (undead, constructs, vermin).
-    pub mindless: Vec<String>,
     /// Said after the creature's name when it takes: "takes you for a friend".
     pub message: String,
     /// Said after its name when the charm ends where the player sees it: "shakes off the charm".
@@ -1484,7 +1478,6 @@ fn effect(
     let rise = e.rise.map(spell_rise);
     let charm = e.charm.map(|c| SpellCharm {
         minutes: c.minutes,
-        mindless: c.mindless,
         message: c.message,
         ends: c.ends,
     });

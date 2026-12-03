@@ -342,6 +342,14 @@ pub(super) struct CreatureSpec {
     /// `surprise.toml`'s `no_vitals` tags name are by rule.
     #[serde(default = "yes")]
     pub vitals: bool,
+    /// Whether it has a mind (fear, feints, charms), whatever its tags say; left out, the rules
+    /// decide (`data/rules/mind_and_eyes.toml`, [`super::Content::has_mind`]).
+    #[serde(default)]
+    pub mind: Option<bool>,
+    /// Whether it has eyes (gazes, flashes, invisibility), whatever its tags say; left out, the
+    /// rules decide ([`super::Content::has_eyes`]).
+    #[serde(default)]
+    pub eyes: Option<bool>,
     /// What it resists, in percent per damage type: `resist = { acid
     /// = 50 }`, negative a vulnerability; any amount, of which at most 75 counts (an immunity is
     /// `immune`, #1620). Never its number; Knowledge tells it in words (#1030).
@@ -486,6 +494,8 @@ impl Default for CreatureSpec {
             natural: None,
             incorporeal: None,
             vitals: true,
+            mind: None,
+            eyes: None,
             resist: BTreeMap::new(),
             corrodes: None,
             disarms: None,
@@ -888,6 +898,8 @@ impl CreatureSpec {
             natural: self.natural,
             incorporeal: self.incorporeal,
             vitals: self.vitals,
+            mind: self.mind,
+            eyes: self.eyes,
             resist: r.resist,
             immune_kinds: r.immune_kinds,
             corrodes: self.corrodes,
@@ -1148,6 +1160,13 @@ pub struct CreatureDef {
     /// has them is [`super::Content::has_vitals`], which adds the rules' kinds. Rules only (the
     /// wiki states it).
     pub vitals: bool,
+    /// Gameplay: whether its type says it has a mind (`mind`), else `None`; whether it has one
+    /// is [`super::Content::has_mind`], which adds the rules' tags. Rules only (the wiki states
+    /// it).
+    pub mind: Option<bool>,
+    /// Gameplay: whether its type says it has eyes (`eyes`), else `None`; whether it has them is
+    /// [`super::Content::has_eyes`]. Rules only (the wiki states it).
+    pub eyes: Option<bool>,
     /// Gameplay: what it resists, in percent per damage type, negative
     /// a vulnerability; added to every other source, of which at most 75 counts
     /// (`damage::effective`). The player learns it by play, or in words by Knowledge

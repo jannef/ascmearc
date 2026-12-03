@@ -146,6 +146,18 @@ fn refusals_take_no_time_and_no_draw() {
     let bones = foe_at(&mut w, "skeleton_warrior", at, 3);
     refused(&mut w, at, "The skeleton warrior has no heart to quail.");
     w.state.actors.remove(&bones);
+    // A mind, not vitals (#2580): vermin have none; an elemental, without vitals, has one.
+    let rat = foe_at(&mut w, "rat", at, 3);
+    refused(&mut w, at, "The giant rat has no heart to quail.");
+    w.state.actors.remove(&rat);
+    let elemental = foe_at(&mut w, "fire_elemental", at, 3);
+    assert!(!w.content().has_vitals(w.state.actors[&elemental].creature));
+    assert!(
+        threaten(&mut w, at).took_turn,
+        "an elemental can be threatened"
+    );
+    assert!(said(&w, "You threaten the fire elemental."));
+    w.state.actors.remove(&elemental);
     let kobold = foe_at(&mut w, "kobold", at, 3);
     let peaceful = w.content().factions().id("peaceful").expect("peaceful");
     w.state

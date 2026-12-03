@@ -45,6 +45,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("creature-spinners.md", creature_spinners),
     ("creature-disarmers.md", creature_disarmers),
     ("creature-unseen.md", creature_unseen),
+    ("creature-minds.md", creature_minds),
     ("creature-signs.md", creature_signs),
     ("creature-spells.md", creature_spells),
     ("creature-auras.md", creature_auras),
@@ -1375,6 +1376,42 @@ pub(super) fn creature_senses(content: &Content) -> String {
         );
     }
     by_family(content, &out)
+}
+
+/// Every creature with no mind or no eyes (`Content::has_mind`, `Content::has_eyes`), by name;
+/// the animated objects, all mindless, in one line at the end.
+pub(super) fn creature_minds(content: &Content) -> String {
+    let mut out = String::from("| Creature | Mind | Eyes |\n|---|:---:|:---:|\n");
+    for (id, c) in listed(content)
+        .into_iter()
+        .filter(|(_, c)| c.animated.is_none())
+    {
+        let (mind, eyes) = (content.has_mind(id), content.has_eyes(id));
+        if mind && eyes {
+            continue;
+        }
+        let _ = writeln!(
+            out,
+            "| {} | {} | {} |",
+            link(Term::Creature, &c.id, &capital(&c.name)),
+            if mind { "yes" } else { "none" },
+            if eyes { "yes" } else { "none" },
+        );
+    }
+    let animated: Vec<CreatureId> = (listed(content).into_iter())
+        .filter(|(_, c)| c.animated.is_some())
+        .map(|(id, _)| id)
+        .collect();
+    let eyes = match animated.iter().filter(|&&id| content.has_eyes(id)).count() {
+        0 => "none",
+        n if n == animated.len() => "yes",
+        _ => "some",
+    };
+    let _ = writeln!(
+        out,
+        "| every [animated object](animated.md) | none | {eyes} |"
+    );
+    out
 }
 
 /// Each creature's weight, its size, its carrying limit, and whether it may

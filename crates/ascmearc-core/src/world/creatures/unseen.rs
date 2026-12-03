@@ -70,14 +70,14 @@ impl Actor {
 }
 
 /// Whether creature `viewer`'s eyes miss `target` for its being invisible (the module docs'
-/// creature sight): never the player's (theirs is [`unseen_by_player`]), nor a Seeing or eyeless
-/// creature's.
+/// creature sight): never the player's (theirs is [`unseen_by_player`]), nor a Seeing creature's or
+/// one with no eyes (`Content::has_eyes`).
 pub(crate) fn invisible_to(content: &Content, viewer: &Actor, target: &Actor) -> bool {
     viewer.kind == ActorKind::Creature
         && viewer.id != target.id
         && target.invisible(content)
         && !viewer.effects.sees_unseen(content)
-        && !content.has_tag(viewer.creature, crate::content::EYELESS)
+        && content.has_eyes(viewer.creature)
 }
 
 /// Why `me` may not fade from sight now (`fading`), the status that keeps it: Invisible already,

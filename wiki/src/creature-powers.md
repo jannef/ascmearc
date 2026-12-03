@@ -79,7 +79,7 @@ When the eyes meet, the gaze catches your eye at the chance in the table. It the
 row says, each effect by its own chance. A drain is still resisted by its check. Hit or miss, the
 gazer must wait before it looks again.
 
-A creature with no [vitals](combat.md#criticals) has no eyes to meet and is never gazed at.
+A creature with no [eyes](creature-bodies.md#minds-and-eyes) is never gazed at.
 Gazers look at your allies as they look at you.
 
 ### Forced gazes

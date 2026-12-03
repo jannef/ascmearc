@@ -134,6 +134,7 @@ mod material;
 pub mod mimic;
 #[cfg(test)]
 mod mimic_roster_tests;
+mod mind_and_eyes;
 mod mining;
 mod miscast;
 mod mods;
@@ -396,6 +397,7 @@ pub use magic_worth::{AffixWorth, MagicWorth, RarityWorth};
 pub use material::{
     ANY, Fit, Fits, Found, ItemHarm, MaterialDef, MaterialId, ODD, POOR, Resists, VERY_RARE,
 };
+pub use mind_and_eyes::MindEyesRules;
 pub use mining::{Mined, MiningBand, MiningFind, MiningRules, Vein, Veins};
 pub use miscast::{Miscast, MiscastRules, WHO as MISCAST_WHO};
 pub use mods::{ModStamp, describe as describe_mods, is_text_path, merges_by_id};
@@ -479,7 +481,7 @@ pub use smite::SmiteRules;
 pub use sound::{SoundLimits, SoundMap, SoundMix, Sounds, UiAct};
 pub use spell::{Bolt, Burst, BurstIce};
 pub use spell_def::{
-    ARC_REACH, CorpseUse, EYELESS, Grows, MAX_CONE, MAX_REACH, MAX_SPELL_LEVEL, OnlyTerrain, Ratio,
+    ARC_REACH, CorpseUse, Grows, MAX_CONE, MAX_REACH, MAX_SPELL_LEVEL, OnlyTerrain, Ratio,
     Resolution, School, Shape, SpellBlink, SpellCharm, SpellData, SpellEffect, SpellId, SpellLook,
     SpellPurpose, SpellRise, SpellRules, SpellSummon, SpellWeather, SpellZone, ZoneKind,
 };
@@ -702,6 +704,8 @@ pub struct Content {
     trap_disarm: TrapDisarm,
     /// What a trap's damage may be cut by (`[harm]` in `data/traps.toml`).
     trap_harm: TrapHarm,
+    /// The tags that take a mind or eyes away (`data/rules/mind_and_eyes.toml`).
+    mind_and_eyes: MindEyesRules,
     /// The numbers of searching for hidden features (`data/rules/search.toml`).
     search: SearchRules,
     /// The numbers of working an item at an anvil (`data/rules/temper.toml`).
@@ -1282,6 +1286,7 @@ impl Content {
         }
         content.decipher = content.load_optional(files)?;
         content.encounters = content.load_or_default(files)?;
+        content.mind_and_eyes = content.load_or_default(files)?;
         content.search = content.load_or_default(files)?;
         content.temper = content.load_or_default(files)?;
         content.gear_condition = content.load_or_default(files)?;

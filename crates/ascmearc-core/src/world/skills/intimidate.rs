@@ -19,8 +19,8 @@
 //!
 //! Refused, taking no time and no draw: untrained ("You do not know how to intimidate."), at
 //! their own cell, out of range, at no creature they see, at one not hostile to them, or at one
-//! without vitals (`Content::has_vitals`: the bones, the spirits, the animated). Nothing limits
-//! trying again.
+//! without a mind (`Content::has_mind`: the undead, constructs, vermin, the animated). Nothing
+//! limits trying again.
 
 use crate::action::Event;
 use crate::content::{ActionKind, Stance};
@@ -62,7 +62,7 @@ impl World {
             self.say(about(msg::skills::NO_FOE));
             return Spent::Nothing;
         }
-        if !self.has_vitals(foe) {
+        if !self.has_mind(foe) {
             self.say(about(msg::skills::NO_HEART));
             return Spent::Nothing;
         }

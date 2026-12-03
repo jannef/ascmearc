@@ -214,8 +214,10 @@ pub(super) fn charm_spells(content: &Content) -> String {
         let Some(charm) = &spell.effect.charm else {
             continue;
         };
-        let mut never = vec!["uniques".to_string(), "animated things".to_string()];
-        never.extend(charm.mindless.iter().map(|t| format!("`{t}`")));
+        let never = [
+            "uniques",
+            "[the mindless](creature-bodies.md#minds-and-eyes)",
+        ];
         let _ = writeln!(
             out,
             "| {} | {} | {} | {} | {} | {} | {} | {} |",

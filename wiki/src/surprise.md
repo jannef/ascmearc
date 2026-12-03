@@ -17,8 +17,8 @@ numbers are below.
   have forgotten it again. A creature struck from the dark, on the other hand, stays unaware of
   whoever struck it, so each shot from the dark catches it unawares again.
 - **Invisible**: a creature's eyes do not see you while you are
-  [Invisible](status-list.md#status-invisible), unless it is Seeing or eyeless
-  ([When you are invisible](creature-tricks.md#when-you-are-invisible)).
+  [Invisible](status-list.md#status-invisible), unless it is Seeing or has no
+  [eyes](creature-bodies.md#minds-and-eyes) ([When you are invisible](creature-tricks.md#when-you-are-invisible)).
 - **Slipping past**: in the dark, a creature that would see you only by its darkvision may miss
   you altogether. Your [Dexterity](stats.md#stat-dexterity) and [Stealth](skills.md#skill-stealth)
   are tested against its [Willpower](stats.md#stat-willpower) and [Spot](skills.md#skill-spot).

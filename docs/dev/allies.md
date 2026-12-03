@@ -363,7 +363,7 @@ level (`waits`, `world/people/escort_waits.rs`) is an ordinary creature of its t
 ## Charmed
 
 Beguile (#1003; the spell types design §7 entry 34; `world/allies/charm.rs`): a `hex` ray or bolt with
-`[spell.effect] charm = { minutes, mindless, message, ends }` (`SpellEffect::charm:
+`[spell.effect] charm = { minutes, message, ends }` (`SpellEffect::charm:
 Option<SpellCharm>`; no `status`, `push`, or `zone` beside it; `minutes`,
 the base its `degrees` ladder grows, `SpellData::base_degrees`).
 `cast.rs::cast_hex` hands it to `World::cast_charm` (one arm):
@@ -371,8 +371,8 @@ the base its `degrees` ladder grows, `SpellData::base_degrees`).
 1. Refused, no time and no mana: without `allies.toml`; at one already an ally of anyone's
    ("The kobold is already at someone's side."); `hex_target`'s refusals (no one seen there, out
    of reach, not hostile); a `unique` type or an actor with an `npc` ("... is no one's fool.");
-   an animated thing, a type with one of `mindless`'s tags (the shipped `undead`, `construct`,
-   `vermin`), or a risen berserk ("... has no mind to charm."); the player's allies on the level
+   a type with no mind (`Content::has_mind`: an animated thing, a `mindless` tag of
+   `data/rules/mind_and_eyes.toml`, or the type's own `mind = false`), or a risen berserk ("... has no mind to charm."); the player's allies on the level
    at `[allies] most`. No check and no level limit.
 2. Paid; `Actor::ally = Ally { master: player, source: AllySource::Charmed { spell, faction },
    order: Follow, retinue: false, until: now + degrees minutes }`, `faction` the actor's

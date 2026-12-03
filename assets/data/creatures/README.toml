@@ -234,7 +234,7 @@
 #             eyes by reflex while they see it, fighting at -4 to hit with Dodge halved and no
 #             free blows; default false) and glance (with averted: the share of chance it takes
 #             at against averted eyes, percent; default 25). It gazes before it throws, whenever
-#             the cooldown is off, at a target with vitals; the eyes must meet both ways (the
+#             the cooldown is off, at a target with eyes; the eyes must meet both ways (the
 #             player sees it, or a creature by its own eyes), else the stare is only felt
 #   burst     a burst of its element (the dread design §5.3; world/creatures/creature_burst.rs):
 #             [creature.burst] with damage (dice, rolled once for everyone it reaches, each in
@@ -272,6 +272,12 @@
 #             default true. The incorporeal, animated
 #             objects, and the types carrying a tag of surprise.toml's `no_vitals` have none
 #             whatever this says.
+#   mind      true or false: whether it has a mind (what fear, a feint, and a charm work on),
+#             whatever its tags say; left out, it has one unless it carries a tag of
+#             ../rules/mind_and_eyes.toml's `mindless` or is an animated object
+#   eyes      true or false: whether it has eyes (what a gaze meets, a flash dazzles, and
+#             invisibility fools), whatever its tags say; left out, it has them unless it carries
+#             a tag of ../rules/mind_and_eyes.toml's `eyeless`
 #   summon    it calls forth creatures of its side (enemy-only):
 #             [creature.summon] with its pool, either creatures (ids, each as likely; one named twice is twice as
 #             likely: ["goblin", "goblin", "warg"]) or tag and levels (every type carrying the tag

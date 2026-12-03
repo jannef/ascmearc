@@ -725,7 +725,7 @@
 #                                 on hallowed ground
 #   war_cry { status, severity, difficulty }   the active War cry (`use:war_cry`): a roar as loud as
 #                                 a howl; every hostile that hears it, sees the player, and has
-#                                 vitals rolls Willpower against `difficulty` plus the player's
+#                                 a mind rolls Willpower against `difficulty` plus the player's
 #                                 Strength modifier and Intimidate; failed, it suffers `severity`
 #                                 degrees of `status` (one that flees)
 #   cackle { degrees, noise }     the active Cackle (`use:cackle`, the time of a cast): a voice

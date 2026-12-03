@@ -73,14 +73,15 @@
 #                 percent of its hit points, `most` and `minutes` as a summon's; `berserk`
 #                 percent rise in `berserk_faction` instead, saying `berserk_message` (a
 #                 line of data, `spell:<id>.effect.rise.berserk_message`)
-#     charm       a `hex` ray's or bolt's, with no `status`: `{ minutes = 5, mindless = ["undead"],
+#     charm       a `hex` ray's or bolt's, with no `status`: `{ minutes = 5,
 #                 message = "takes you for a friend", ends = "shakes off the charm" }`
 #                 (`message` and `ends` lines of data, `spell:<id>.effect.charm.message`, said
 #                 after the creature's name, no role; docs/dev/localization.md): the
 #                 creature it falls on is the caster's ally for `minutes` (its
 #                 `degrees` ladder grows it), then itself again where it stands; refused on a
-#                 unique, an animated thing, and a creature with a `mindless` tag; `message` and
-#                 `ends` follow its name as it takes and as it ends
+#                 unique, an animated thing, and a creature with no mind
+#                 (../rules/mind_and_eyes.toml); `message` and `ends` follow its name as it
+#                 takes and as it ends
 #     mana        a `heal` spell's mana back to the caster: a roll
 #     crystal     true: a `damage` spell whose kill of a creature that leaves a corpse, is no
 #                 animated thing, and has a colour (../crystals.toml) leaves that colour's

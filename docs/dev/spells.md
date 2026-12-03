@@ -1175,8 +1175,8 @@ the shape too and refuses each field off its kind and shape).
   own all the same (Rebuke's fire on its centre). An undead ally is struck.
 - **`only_sighted = true`** (Flare; an area hex's, the potions wave 2 design §9.2): `World::sees_flash`
   in `cast_area_hex`, `flask.rs::splash_hex`, and `creature_cast.rs::creature_hexes`: a creature
-  tagged `eyeless` (`content::EYELESS`: the grave worm, the nightworm, the black pudding, the
-  canoloth) is passed by. Nothing is drawn for it.
+  with no eyes (`Content::has_eyes`: the `eyeless` tag of `data/rules/mind_and_eyes.toml`, the
+  grave worm, the nightworm, the black pudding, the canoloth) is passed by. Nothing is drawn for it.
 - **`only_terrain = "plants"`** (Bramble; an area hex's): `World::stands_on`, the `plants` flag in
   `data/terrain/` (grass, tall and dry grass, marsh, reeds, flowers, buttercups, bluebells,
   bush, forest floor, fungus).

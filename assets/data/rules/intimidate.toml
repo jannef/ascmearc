@@ -2,8 +2,8 @@
 # use, chosen from the abilities menu (`a`, then a place you see).
 #
 # Whoever is trained in Intimidate (skills/: the skill with the `intimidate` benefit) can
-# threaten a hostile creature they see within `range`, one with a heart to quail (not the bones,
-# the spirits, or the animated). It takes a turn (actions.toml `intimidate`) and is spoken aloud
+# threaten a hostile creature they see within `range`, one with a heart to quail (a mind:
+# rules/mind_and_eyes.toml). It takes a turn (actions.toml `intimidate`) and is spoken aloud
 # (a voice, heard about you), and trains Intimidate, whatever comes of it. War cry's check
 # (talents/war_cry.toml): the foe rolls 2d12 + its Willpower modifier against `difficulty` + your
 # Strength modifier + what your Intimidate adds (skills/: +8 at 100). A foe that does not
