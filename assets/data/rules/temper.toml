@@ -1,9 +1,11 @@
 # Working an item at an anvil (the Temper ability, world/crafting/temper.rs, the
 # item's state magic/worked.rs). An attempt takes `seconds` of the `temper` action (actions.toml).
-# Done, a 2d12 check, plus the Strength modifier, Metalcraft's `temper` points, and the talents'
-# Strength checks, against
+# Done, a 2d12 check, plus what every crafting check adds (the stat modifier of the recipe's
+# profession, Strength for Metalcraft and Dexterity for Woodcraft's Whittle; the skill's `craft`
+# points; the talents' checks of that stat), against
 #
 #   difficulty + per_attempt × (every attempt ever made on the item, made or failed)
+#     + the `work` of the item's main material (materials/)
 #
 # Made, an item takes one improvement, up to `most` (Fine, Marvellous, Masterwork), and a damaged
 # one is repaired. Failed, an item is damaged and loses them all, and a damaged one is destroyed.

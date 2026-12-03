@@ -14,8 +14,8 @@
 #   stat                the stat of every enchanting check (the recipes' and salvage's affix checks)
 #   salvage_difficulty  what an affix's check must reach, before its tier
 #   salvage_tier_step   the tiers that add one to the check's difficulty (at least 1)
-#   level_step          the item levels of an enchanting roll that add one to its difficulty
-#                       (the recipes; at least 1)
+#   level_step          the item levels of the strongest tier an enchanting work rolled that add
+#                       one to its difficulty (the recipes; at least 1)
 #   warps_by            how far below its difficulty an enchanting recipe's check warps the item
 #                       (at least 1)
 #   seal_seconds        the time a seal adds to a recipe, in seconds
