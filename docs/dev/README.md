@@ -26,6 +26,7 @@ here, in its group.
 - [client.md](client.md): the client, the engine that hosts it (renderer, window, web, the sound mixer), the `Frame`/`InputEvent` seam (#2227)
 - [screens.md](screens.md): the screen stack, prompts, dialogs, the abilities menu
 - [rendering.md](rendering.md): the console shader, lighting, particles, glow, post effects
+- [optimizations.md](optimizations.md): performance changes tried and rejected, with their numbers and why
 - [sky.md](sky.md): the sun, the moons, weather and clouds
 
 ## Time and senses

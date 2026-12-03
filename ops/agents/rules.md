@@ -280,6 +280,9 @@ must show what it claims (owner, 2026-12-03, after a table that showed savings n
   lines, the new state, what goes stale if an input is forgotten, and the test that guards it). A
   perf PR stays a draft until its numbers are in; a reviewer judges them, and the integrator merges
   only when they show the claim. If they don't, the PR is closed or cut down, not merged on hope.
+- **Look before building, log after closing.** `docs/dev/optimizations.md` lists what was tried and
+  rejected, with the numbers: check it before proposing a performance change. A performance PR or
+  issue closed as not worth it gets an entry there.
 
 ## Merging (the integrator, and a finisher told to merge)
 
