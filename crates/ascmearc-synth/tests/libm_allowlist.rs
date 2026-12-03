@@ -223,29 +223,42 @@ fn the_functions_a_processor_may_supply_are_exact() {
 }
 
 #[test]
-fn the_notes_on_libm_were_read_from_the_version_in_use() {
+fn the_notes_on_libm_were_read_from_the_version_pinned() {
     // Which functions a processor's routine may replace is `libm`'s business, and the crate's
-    // notes say what it is for one version of it. When `libm` is updated this fails, until
-    // someone has read the new version (its `src/math/arch/mod.rs`, and the
+    // notes say what it is for one version of it. The workspace pins that version exactly (`=`,
+    // its `Cargo.toml`), so a user's build takes the same one. When the pin is moved this fails,
+    // until someone has read the new version (its `src/math/arch/mod.rs`, and the
     // `select_implementation!` of each allowed function) against those notes, checked the
     // hashes with the `arch` feature on and off, and named the new version there.
-    let lock = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Cargo.lock");
-    let lock = std::fs::read_to_string(lock).expect("the workspace's Cargo.lock");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let manifest =
+        std::fs::read_to_string(root.join("Cargo.toml")).expect("the workspace's Cargo.toml");
+    let pinned = manifest
+        .lines()
+        .find_map(|line| line.strip_prefix("libm = { version = \"="))
+        .and_then(|rest| rest.split('"').next())
+        .expect("the workspace pins libm exactly: `libm = { version = \"=X.Y.Z\", ... }`");
+    let lock =
+        std::fs::read_to_string(root.join("Cargo.lock")).expect("the workspace's Cargo.lock");
     let mut lines = lock.lines();
     lines
         .find(|&line| line == "name = \"libm\"")
         .expect("libm is in the lockfile");
-    let version = lines
+    let locked = lines
         .next()
         .and_then(|line| line.strip_prefix("version = "))
         .expect("libm's version")
         .trim_matches('"');
+    assert_eq!(
+        locked, pinned,
+        "the lockfile holds the libm the workspace pins"
+    );
     let (_, lib) = sources()
         .into_iter()
         .find(|(name, _)| name == "lib.rs")
         .expect("src/lib.rs");
     assert!(
-        lib.contains(&format!("`libm` {version}")),
-        "libm is now {version}: read it against the crate's notes (\"Bit-exact everywhere\")"
+        lib.contains(&format!("`libm` {pinned}")) && lib.contains(&format!("`={pinned}`")),
+        "libm is now pinned at {pinned}: read it against the crate's notes (\"Bit-exact everywhere\")"
     );
 }
