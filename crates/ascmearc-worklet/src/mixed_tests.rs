@@ -1,12 +1,14 @@
-//! The mixed reference tied to `render` (design §15.4): the engine's mixer, driven on one thread
-//! with the stated numbers (the mix file's, every gain at 1 before the first block, no fade), a
-//! stream of a piece in a slot. From the limiter's look-ahead on, its output is `render`'s
-//! samples as numbers (not as bits: the limiter delays by its look-ahead, and a sum into an
-//! empty bus turns a −0 into +0); and the stream, which ends, leaves its slot as ended. The
-//! seam's `Stream` is wrapped here as `crates/ascmearc`'s maker will wrap it (M5): this crate
-//! does not know the seam.
+//! The mixed reference tied to `render` (docs/design/music.md §15.4): the engine's mixer,
+//! driven on one thread with the stated numbers (the mix file's, every gain at 1 before the
+//! first block, no fade), a stream of a piece in a slot. From the limiter's look-ahead on, its
+//! output is `render`'s samples as numbers (not as bits: the limiter delays by its look-ahead,
+//! and a sum into an empty bus turns a −0 into +0); and the stream, which ends, leaves its slot
+//! as ended. The seam's `Stream` is wrapped here as the client's maker wraps it.
+//!
+//! It lives here, in the crate that puts the engine's mixer and the music together, and not in
+//! `ascmearc-music`, whose own tests link no GPL crate (#2432). The piece is compiled from ABC
+//! and a performance file on a sine patch, as `ascmearc-music`'s tests compile theirs.
 
-use crate::Quality;
 use std::sync::Arc;
 
 use ascmearc_engine::audio::{Command, Garbage, Left, Mixer, Supply};
@@ -14,11 +16,49 @@ use ascmearc_engine::frontend::{
     BUS_ALERTS, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC, BUS_WORLD, BUSES, Mark, MixParams,
     Stream,
 };
+use ascmearc_music::{MusicStream, Quality, Timed, pack, render};
+use ascmearc_score::expand::Limits;
+use ascmearc_score::perform::file::{Defaults, Performance};
+use ascmearc_score::perform::{Texts, compile};
+use ascmearc_synth::sound::{Layer, Move, Sound, Wave};
 
-use crate::render::render;
-use crate::stream::MusicStream;
-use crate::test_support::{ONE, THREE, packed};
-use crate::timed::Timed;
+/// `assets/music/defaults.toml`, as the loader reads it.
+const DEFAULTS: &str = include_str!("../../../assets/music/defaults.toml");
+
+/// The three rates golden hashes are held at (docs/design/music.md §11.5).
+const THREE: [u32; 3] = [44_100, 48_000, 96_000];
+
+/// One voice on `sine`.
+const ONE: &str = "[[voice]]\nid = \"1\"\npatch = \"sine\"\n";
+
+/// A sine patch at A4 named `id`, with a short tail: `decay` seconds and the 5 ms.
+fn sine(id: &str, decay: f64) -> Sound {
+    let mut layer = Layer::new(Wave::Sine);
+    layer.freq = Some(Move::fixed(440.0));
+    layer.attack = 0.002;
+    layer.decay = decay;
+    let mut sound = Sound::new(id, vec![layer]);
+    sound.root = Some(69);
+    sound
+}
+
+/// `abc` with the performance `perf`, compiled as the loader compiles it and packed with the
+/// starting numbers on the patches `ascmearc-music`'s fixtures may name.
+fn packed(abc: &str, perf: &str) -> Vec<u8> {
+    let p: Performance = toml::from_str(perf).expect("the performance is toml");
+    let d: Defaults = toml::from_str(DEFAULTS).expect("the defaults are toml");
+    let texts = Texts {
+        score: abc,
+        performance: perf,
+        defaults: DEFAULTS,
+    };
+    let compiled = match compile(&texts, &p, &d, &Limits::DEFAULT) {
+        Ok(c) => c,
+        Err(e) => panic!("{}", e[0]),
+    };
+    let patches = [sine("sine", 0.02), sine("short", 0.002), sine("long", 0.4)];
+    pack(&compiled.score, &patches, &ascmearc_music::Music::DEFAULT).expect("the piece packs")
+}
 
 /// A piece of two seconds with no loop: it ends.
 const ABC: &str = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=120\nK:C\nC E|G c|\n";

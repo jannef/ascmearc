@@ -974,8 +974,8 @@ game's thread (the host)     set-up thread (audio/setup.rs)       audio thread (
   at most), onto their bus's left and right and, with rears, its rear plane (a stream has no
   feed); a start before the mixer's numbers is kept and
   sounds once they come (they may come in the same block). Tests: `audio/stream_tests.rs`, the
-  no-allocation test's stream script, and `ascmearc-music`'s `mixed_tests.rs`, which ties the
-  mixer with a piece's stream to `render` (design §15.4's mixed reference).
+  no-allocation test's stream script, and `crates/ascmearc-worklet/src/mixed_tests.rs`, which
+  ties the mixer with a piece's stream to `render` (design §15.4's mixed reference).
 
 **What an output must do** (the desktop's does it, "The desktop's output"; the web's worklet
 does it with no rings, "The web's output"): own a `Mixer` in its callback and one `Feed` on the host's thread for the output's
