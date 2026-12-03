@@ -13,6 +13,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("door-pieces.md", door_pieces),
     ("keys.md", keys),
     ("lock-picking.md", lock_picking),
+    ("seal-marks.md", seal_marks),
 ];
 
 /// The Strength scores the door table shows, and the last column's "and up".
@@ -133,6 +134,21 @@ pub(super) fn keys(content: &Content) -> String {
             capital(&o.name),
             glyph(o.glyph)
         );
+    }
+    out
+}
+
+/// The signs a seal gate and its seal-stone bear (`data/seals.toml`), in the order a floor hands
+/// them out, and where each one's stone and gates are.
+pub(super) fn seal_marks(content: &Content) -> String {
+    use ascmearc_core::content::SealScope;
+    let mut out = String::from("| Sign | Its stone and its gates |\n|---|---|\n");
+    for mark in content.seals().map_or(&[][..], |s| &s.marks) {
+        let place = match mark.scope {
+            SealScope::Level => "on the same level",
+            SealScope::Run => "anywhere: a stone in one place opens gates in others",
+        };
+        let _ = writeln!(out, "| The {} | {place} |", mark.name);
     }
     out
 }

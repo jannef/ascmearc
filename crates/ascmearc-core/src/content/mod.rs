@@ -212,6 +212,9 @@ mod scenario;
 mod scorch;
 mod scroll;
 mod scroll_label;
+mod seal;
+#[cfg(test)]
+mod seal_tests;
 mod search;
 #[cfg(test)]
 mod second_wave_roster_tests;
@@ -472,6 +475,7 @@ pub use scenario::ScenarioDef;
 pub use scorch::CharRules;
 pub use scroll::{Cleansing, Reading, SpellScroll};
 pub use scroll_label::ScrollLabelDef;
+pub use seal::{SealGate, SealMark, SealRules, SealScope, SealStone, Seals};
 pub use search::{PassiveSearch, SEARCH_TURNS, SearchRules, Secret, secret_look};
 pub use shape_light::ShapeLight;
 pub use shop::{Keeper, MAX_FAVOUR, MAX_SHOPS, MOST_FAVOUR, ShopDef, ShopId, ShopPlan, Shops};
@@ -745,6 +749,9 @@ pub struct Content {
     /// The traps the craftsperson's Trapwright rigs (`data/rigs.toml`); none
     /// without the file, when Trapwright is not usable yet.
     rigs: Option<RigRules>,
+    /// The seals' marks and terrains (`data/seals.toml`); none without the file, when no level
+    /// has a seal.
+    seals: Option<SealRules>,
     /// What foraging in the wild gives (`data/forage.toml`); none without
     /// the file.
     forage: Option<ForageRules>,
@@ -1482,6 +1489,7 @@ impl Content {
             content.vaults.push(vault);
         }
         content.load_dungeons(files)?;
+        content.seals = content.load_optional(files)?;
         // After the branches: their `ores` are checked against the table.
         let path = "data/mining.toml";
         if let Some(text) = files.get_optional(path) {

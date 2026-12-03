@@ -216,7 +216,9 @@ impl World {
             return;
         }
         let (player, here) = (self.state.player, self.player_pos());
-        self.teleport(player, here, events);
+        if !self.teleport(player, here, events) {
+            return;
+        }
         self.say(if self.player_pos() == here {
             msg::health::LURCH_STAY
         } else {

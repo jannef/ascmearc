@@ -219,7 +219,9 @@ impl World {
                     me.mana = (me.mana - lost).max(0);
                 }
             }
-            MishapEffect::Teleport => self.teleport(caster, here, events),
+            MishapEffect::Teleport => {
+                self.teleport(caster, here, events);
+            }
             MishapEffect::LoseMark => {
                 let Some(me) = self.state.actors.get(&caster) else {
                     return;
@@ -298,7 +300,7 @@ impl World {
                 // and a rooted one never swaps (`rooted.rs`).
                 let mut near = self.near_caster(caster);
                 near.retain(|&(id, _)| (caster == player || id != player) && !self.is_rooted(id));
-                if !near.is_empty() && !self.is_rooted(caster) {
+                if !near.is_empty() && !self.is_rooted(caster) && !self.teleport_barred(caster) {
                     let i = draw!(self, "miscast/swap/{}", self.state.actors.key(caster))
                         .below(near.len() as u32) as usize;
                     let (other, there) = near[i];
