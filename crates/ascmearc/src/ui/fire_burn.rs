@@ -9,7 +9,8 @@
 //!   beside a fire that has not spread yet is the fire's next, caught when it will spread (only
 //!   its scorching can show: the shown clock never passes the game's); a cell in sight beside a
 //!   burning one that does not burn and carries no char yet is soot; a cell whose fire went out
-//!   in sight stays while its embers cool. Remembered and unseen cells are never in it.
+//!   in sight stays while its embers cool, or while a cell around it still burns or cools (the
+//!   mask reads its burn-out between them). Remembered and unseen cells are never in it.
 //! - **The display clock** chases game time: each turn it runs from where it stood to the game's
 //!   time over `catch_up` real seconds, then stands; a turn longer than `jump` plays only its
 //!   last `replay` seconds (`data/fire_look.toml`).
@@ -266,25 +267,36 @@ impl Fire {
             cells.insert(p, entry);
             spreading.push((p, catch + f64::from(burn.spreads)));
         }
-        // Burnt out in sight: kept, as what it left, while its embers may still glow.
+        // Burnt out in sight: kept, as what it left, while its embers may still glow, or while
+        // a cell around it still does (#2499): a neighbour still burning meets it as fire, its
+        // edge read between their moments, never against a cell outside the field along the
+        // cells' line.
         let start = self.clock.from;
         let fray = f64::from(look.fray);
+        let gone =
+            |e: &Entry| e.out.max(e.release()) + fray + f64::from(look.settle + look.cooling);
+        let mut cooled = BTreeMap::new();
         for (p, mut e) in old {
-            let gone = e.out.max(e.release()) + fray + f64::from(look.settle + look.cooling);
             if let (Kind::Burning { from, burning, .. }, CellView::Visible(now)) =
                 (e.kind, view.cell(p))
                 && !cells.contains_key(&p)
                 && e.out <= g
-                && gone > start
             {
                 e.kind = Kind::Burning {
                     from,
                     burning,
                     leaves: now,
                 };
-                cells.insert(p, e);
+                cooled.insert(p, e);
             }
         }
+        let warm =
+            |p: Pos| (cells.get(&p).or_else(|| cooled.get(&p))).is_some_and(|e| gone(e) > start);
+        let kept: Vec<(Pos, Entry)> = (cooled.iter())
+            .filter(|&(&p, _)| warm(p) || Dir::ALL.iter().any(|&d| warm(p.step(d))))
+            .map(|(&p, &e)| (p, e))
+            .collect();
+        cells.extend(kept);
         // Beside a fire: its next cells, and soot.
         let mut next: BTreeMap<Pos, Entry> = BTreeMap::new();
         for &(p, spreads) in &spreading {

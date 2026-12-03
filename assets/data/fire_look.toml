@@ -21,10 +21,12 @@
 # grain       the noise's pieces, in cells
 # edge        how far, in cells, the fire's edge wanders either side of the line between a
 #             burning cell and one beside it that does not burn, a noise deciding where, so the
-#             edge never follows the cells (at most 1)
-# fill        a cell beside the fire outside it counts as catching (and burning out) this long
-#             after its neighbour, so a lone burning cell catches all over within it and the fire
-#             never creeps into what does not burn
+#             edge never follows the cells (at most 1); up to half of it, also how far a burning
+#             cell's paint reaches into a neighbour less painted, and how far the burn-out
+#             wanders between two cells that burn out far apart
+# fill        a cell beside the fire outside it counts as catching this long after its
+#             neighbour, so a lone burning cell catches all over within it and the fire never
+#             creeps into what does not burn (the fire burns out by its own cells)
 # settle      how long the flames' paint takes to thin once a cell has caught all over (its
 #             burning look shows through), and to come back as it burns out
 # flare       how long the front's heat lasts behind it
