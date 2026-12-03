@@ -2,8 +2,9 @@
 
 Design document (2026-12-03) for #2645, **pending the owner's approval** (merging this PR
 approves it). Written against `origin/main` at 7b7eefeaf, rewritten after the owner's decisions
-of 2026-12-03 on the PR (which replaced the open questions). Nothing here is built; §10 cuts it
-into slices. The castle's floors are the level-generators design's (#2640, draft #2642, §3.1
+of 2026-12-03 on the PR (which replaced the open questions) and the owner's answers to them
+(2026-12-03; none is left open, §12). Nothing here is built; §11 cuts it into slices. The
+castle's floors are the level-generators design's (#2640, draft #2642, §3.1
 "The castle"); this file gives the place its story, its lord, and its ring, and none of its
 floors.
 
@@ -50,6 +51,12 @@ From #2645 and the PR (both 2026-12-03), not re-decided here:
   rule covers forgotten floors (everything lost there appears in a pile in Sister Hild's temple).
 - Better victories come later and set right what the duke broke (the seals, #2640). The victory
   needs no NPC (2026-11-29); numbers in data; player text in `assets/lang/` (en and fi).
+- **The exile ranks lower** than the duke slain, though it is the rarer (answer to the former §12).
+- **The castle on the island** near (113, 56) with the causeway (§8.2): settled.
+- **Who left without the ring** stands in Līctūn's **mausoleum as a statue, not a grave**; the
+  epitaphs may mock their cowardice (§5.6). **Winners** are shown elsewhere, a gallery of their
+  own: a separate design, #2678, out of scope here; the `[[departed]]` record (§5.5) keeps what it
+  needs.
 - Deferred (#196): access to the castle barred by evil mists. This design leaves the gate open
   and does not build toward them.
 
@@ -63,6 +70,7 @@ From #2645 and the PR (both 2026-12-03), not re-decided here:
 | Endings | rows of `data/endings/`, ranked: leave without the ring (a loss), with the ring while the duke lives (exile), with the ring and the duke slain (the new duke). Later victories are new rows | §6 |
 | The epilogue | the opening story's machinery, told again at the end: chapters of lines chosen by the ending and by who the character is and what they did | §7 |
 | The end | one end screen for every ending (the death screen's frame); the save deleted; a `[[departed]]` record in the graveyard file, never buried | §5.3 to §5.5 |
+| The departed | who left without the ring: a statue in Līctūn's mausoleum, its epitaph mocking; winners: #2678's gallery | §5.6 |
 | The duke | a unique campaign creature, sapient, undead, immune to Stiffening, carrying the ring, keeping to his hall (`budge = "never"`) | §8 |
 | The snow | every line that says the pass is shut is rewritten so it can be crossed | §9.1 |
 
@@ -248,10 +256,57 @@ Enter or Esc leaves for the main menu. A text snapshot case (`ending-screen`).
 apply (name, race, gender, class, level, xp, place, turn, age, when, version) and `ending` (the
 row's id). `graveyard::parse` splits on both headers; an older reader folds the `[[departed]]`
 lines into the `[[fallen]]` chunk before them and ignores them (checked in the design review), so
-a newer file still reads there. The Graveyard screen lists the departed with the fallen
-(experience first), each with the row's `record` line ("Left the Ascmearc over Beorggeat with
-the ducal ring."). `World::set_graveyard` and the statues take the fallen only: **no departed
-character is laid in Līctūn**.
+a newer file still reads there. The record is written for every ending, victory or loss: a loss
+is read by the mausoleum (§5.6), a victory by #2678's gallery. The Graveyard screen lists the
+departed **with a loss's `outcome`** among the fallen (experience first), each with the row's
+`record` line ("Left the Ascmearc over Beorggeat without the ring."); winners are not listed
+there (#2678 decides where). **No departed character is buried**, and none is a petrified
+statue of `name_statues` (`docs/dev/mapgen.md`).
+
+### 5.6 The mausoleum: the statues of those who went home
+
+The owner: those who left without the ring stand in the graveyard's mausoleum **as statues, not
+graves**, and their epitaphs may mock their cowardice. Līctūn has no mausoleum yet; the content
+slice draws one on the churchyard level (`assets/campaigns/ascmearc/levels/lictun.toml`): a
+roofed stone house by the chapel, its door open, about 20 plinths, its legend's `note` saying
+whose it is ("Those who came for the ring and went home without it. The town keeps them here,
+where it can look at them.").
+
+**The mechanism is the burial's** (`docs/dev/graves.md`), one kind of place more:
+
+- A new burial terrain pair in `assets/data/terrain/`: **`empty_plinth`** (`burial =
+  "departed_statue"`), with a new field **`holds = "departed"`** on the pair (the existing pairs'
+  default is `fallen`). The two are the same in every rule, as every pair is (not walkable,
+  transparent, stone; not the petrified `statue` fixture: no `Statue`, nothing held, not kicked
+  to rubble). A filled plinth is drawn as a statue.
+- `World::set_graveyard` takes the departed beside the fallen (`world::Departed`: name, race,
+  class, the ending's id); the app gives it the `[[departed]]` entries whose row's `outcome` is
+  `loss`, most recent first, as it gives the fallen. Kept in `WorldState::graveyard`, out of the
+  state hash as the fallen are.
+- `bury` fills the `departed` places as it fills the graves: in row order, **oldest first**, down
+  the chain; those past the last plinth are not shown (as the dead past the deepest crypt). A
+  departed place never opens a way down: only the fallen do that. No draw.
+- The level's `[burial]` gains **`departed_epitaphs`**, a list of lines with `{name}` (and
+  `{ending}`, the row's `record` with a lower-case first letter, optional); the n-th departed
+  (oldest first, counted over the chain) takes line n modulo the list's length. Each a line of
+  data, `level:<id>.burial.departed_epitaphs.<n>`, so a save's statues read in any language.
+  `perception/truth.rs::epitaph` reads a filled plinth as it reads a grave. Load checks: a
+  `departed` place needs `departed_epitaphs`; each line has `{name}`.
+
+Example lines, in Līctūn's register (the town's dry Middle English plainness; the Finnish as the
+crypts' epitaphs, `{name:bare}`):
+
+| en | fi |
+|---|---|
+| Here stands {name}, firm as stone at last, which they were not on Beorggeat. | Tässä seisoo {name:bare}, vihdoin luja kuin kivi, mitä hän ei Beorggeatilla ollut. |
+| {name}, who came for the duke's ring and went home without it. The road was long; the heart was short. | {name:bare}, joka tuli herttuan sormuksen perään ja palasi kotiin ilman sitä. Tie oli pitkä, rohkeus lyhyt. |
+| Raised by the town: {name} feared the dead duke more than the living shame. Now they have both. | Kaupungin pystyttämä: {name:bare} pelkäsi kuollutta herttuaa enemmän kuin elävää häpeää. Nyt hänellä on molemmat. |
+
+The lines themselves are the content PR's, reviewed under #378.
+
+**Tests** (`world/campaigns/lictun_tests.rs`): the departed stand oldest first on the plinths, the
+fallen and the petrified never there and the departed never in a grave; a victory's record is
+never a statue; the epitaphs cycle; the hash under any departed; a save.
 
 ## 6. Endings as data
 
@@ -302,7 +357,8 @@ record = "Left the Ascmearc over Beorggeat with the ducal ring."
 The conditions are three kinds, all read from what the run already keeps: `carries` (the
 player's pack and equipment), `slain` and `lives` (`Quests::slain`, the unique creature types
 that have died at any hand). A row with none is always met. The two ring rows exclude each
-other, so their ranks only order them for the wiki.
+other, so their ranks only order them for the wiki: the exile below the duke slain, as the owner
+decided, though it is the rarer.
 
 The errand's log entry (§3.3) is the campaign's one `[errand]` table, in
 `data/endings/errand.toml`: `carries`, `objective`, `where`, `seeking`, `bearing`.
@@ -450,7 +506,7 @@ castle's cell is a location under #2642 §7.5 with a road port toward it, a new 
 `K` (`terrain` a new `castle` overworld terrain, or `dungeon_entrance` until one is drawn, `to`
 the castle's first floor, a `name`, a `note`: "The seat of the dukes of Ascmearc. No banner has
 flown on it in living memory."). The alternative, Micelfenn's south shore at about (89, 58), is
-south rather than south-east (open question 2).
+south rather than south-east; the owner settled on the island.
 
 The castle's name is the content PR's, in the place-name register (spec 02 "Names and
 language"), reviewed under #378; a working name: **Heretogaburg**.
@@ -518,8 +574,9 @@ The game stays vague; the wiki states it exactly.
   tables (§7.4).
 - **`first-run.md`**, **`introduction.md`**: one sentence each that the run has a goal and an
   end; `wiki/TERMS.md` gains "the ducal ring", "ending", "victory", "epilogue". Where the wiki
-  describes the Graveyard screen and Līctūn, it adds that the departed are listed and never
-  buried.
+  describes the Graveyard screen and Līctūn, it adds that those who left without the ring are
+  listed there and stand in the mausoleum as statues (never buried), and that winners are not
+  (#2678).
 
 ## 11. Homes of the facts, and the slices
 
@@ -527,9 +584,10 @@ Spec lines (rules only, no code names): **01** (a run ends by death or by leavin
 victory; no softlock because leaving is always open), **02** "The Ascmearc" (line 24, "The way
 back is closed", becomes: Beorggeat can be crossed, and crossing ends the run; the castle),
 **06** "Saves, permadeath, the graveyard" (an ending ends the run as death does; the departed are
-recorded, never buried), **09** "Quests" (the errand is no quest). Topics:
+recorded, never buried; who left without the ring stands in the mausoleum), **09** "Quests" (the errand is no quest). Topics:
 `docs/dev/campaign.md` (the ending rows, the castle, Beorggeat), `background.md` (the epilogue),
-`quests.md` (the errand's log entry), `saves.md` (`World::ending`, `[[departed]]`),
+`quests.md` (the errand's log entry), `saves.md` (`World::ending`, `[[departed]]`), `graves.md`
+(the `departed` places, `departed_epitaphs`),
 `screens.md` (the dialog, the end screen), `cli.md` (`depart`, the dump's `errand` kind and the
 epilogue in the `story` layer).
 
@@ -542,6 +600,9 @@ so a player in the Ascmearc sees nothing until V5:
    `PerceptionView::departure`, the dump, a showcase row and a replay that ends on it.
 2. **V2 The end in the client**: the dialog, `screens::on_ending`, the end screen, the save
    deleted, `[[departed]]` and the Graveyard screen, the snapshots.
+   **V2b The mausoleum** (after V2): the `departed` burial places, `departed_epitaphs`,
+   `World::set_graveyard` taking the losses, the tests of §5.6, a showcase plinth; Līctūn's
+   mausoleum and its epitaphs (en and fi) come with V5.
 3. **V3 The epilogue**: the epilogue chapters on the background's parser and `tell`, the four
    `when` keys and `Witness::deeds`, the opening story's words and tags carried in,
    `Rng::epilogue`, told on `Depart` and shown on the end screen, the wiki table functions, a
@@ -549,22 +610,16 @@ so a player in the Ascmearc sees nothing until V5:
 4. **V4 The errand's log entry**: `QuestKind::Errand` from the `[errand]` table, the `quests`
    layer's kind, a showcase errand. After V1.
 5. **V5 The duke and his ring** (content; **needs #2642** merged: its castle kind and branch,
-   §7.5's locations and causeway; and V1, V2, V4): the castle and causeway, the duke, the ring
+   §7.5's locations and causeway; and V1, V2, V2b, V4): the castle and causeway, the duke, the ring
    and its tests (§4.4), the three Beorggeat rows and the errand table, the arrival's sentence,
    **the snow lines of §9.1** (the pass opens in the same release that lets it be crossed), en
-   and fi, the wiki of §10 but the epilogue's, and a replay that takes the ring off a placed duke
-   (`wish` and `travel`) and departs. This makes the victories playable.
+   and fi, Līctūn's mausoleum and its epitaphs (§5.6), the wiki of §10 but the epilogue's, and
+   a replay that takes the ring off a placed duke (`wish` and `travel`) and departs. This makes the victories playable.
 6. **V6 The march talks** (content, after V3 and V5): the `errand` story chapter (§3.1), the
    Ascmearc's epilogue chapters (§7.3), the topics and lines of §9.2, en and fi.
 
 ## 12. Open questions
 
-Each has the default this design takes if the owner says nothing.
-
-1. **The two ring victories' order.** They exclude each other, so the rank only orders the wiki's
-   table. Default: the exile (duke alive) ranks below the duke slain; tell me if the exile should
-   count as the greater feat.
-2. **Where in the south-east.** Default: an island near (113, 56) with a causeway from (99, 51)
-   (§8.2); the alternative is Micelfenn's south shore at about (89, 58).
-3. **The departed in the Graveyard screen.** Default: listed with the fallen, losses and
-   victories alike, each with its ending's line; the alternative is a page of their own.
+None. The owner answered the last three on 2026-12-03 (§1): the exile ranks below the duke slain;
+the castle stands on the island near (113, 56) with the causeway; who left without the ring stands
+in the mausoleum as a statue (§5.6), and winners are #2678's.
