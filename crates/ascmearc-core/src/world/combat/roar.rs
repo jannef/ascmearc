@@ -8,10 +8,10 @@
 //! - **Who quails**: every foe of the wielder (hostile to them) within the power's radius (the
 //!   fov's round radius) that sees the wielder now ([`World::sees_now`]) and has not heard a
 //!   roar this fight, in actor-id order, takes it by the fear rule ([`World::frighten`]: the
-//!   fearless pay no heed, the rest check Willpower) against the Intimidate rules' `difficulty`
-//!   + the wielder's Strength modifier + their Intimidate (`war_cry.rs::threat`). Failed, it
-//!   suffers the power's status (Frightened, which flees) for its rolled `turns` in degrees, at
-//!   most the status's `max`, caused by the wielder, and has heard the roar
+//!   fearless pay no heed, the rest check Willpower) against the Intimidate rules'
+//!   `difficulty` plus the wielder's Strength modifier and Intimidate (`war_cry.rs::threat`).
+//!   Failed, it suffers the power's status (Frightened, which flees) for its rolled `turns` in
+//!   degrees, at most the status's `max`, caused by the wielder, and has heard the roar
 //!   ([`crate::world::Mind::heard_roar`]): it is not checked again until the fight is over for
 //!   it (it goes back to its routine).
 //!
