@@ -18,7 +18,7 @@ struct Probed {
 
 @vertex
 fn probe(@builtin(vertex_index) vertex: u32, @builtin(instance_index) instance: u32) -> Probe {
-    let p = mote(instance);
+    let p = mote(vertex / 4u, instance);
     let width = u32(frame.screen.x);
     let texel = vec2(f32(instance % width), f32(instance / width));
     var out: Probe;

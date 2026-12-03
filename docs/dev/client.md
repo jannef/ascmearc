@@ -146,7 +146,8 @@ a follow-up its path down the `then` chain), and the frame's visual time; nothin
 frame to frame, and an idle frame carries the parameters alone. The same file has that
 function in plain Rust, **the reference**: `evaluate` (one particle), `draws` (the instanced
 draws a list of emitters makes: one for each run of one kind and layer, at each level of the
-kind's chain), `instance` (the instance a draw's index names), and `alive` (every particle of a
+kind's chain; fields form runs too, each field given the cells of the run's first and none
+larger joining it, so the title's tiles are one draw), `instance` (the instance a draw's index names), and `alive` (every particle of a
 moment). The engine's shader computes the same, and a test on a real device holds the two
 together ("Tests"). The random numbers are one 32-bit integer hash both sides compute exactly
 (`mix`, `draw`; each draw of a particle has a number of its own, `DRAW_*`, fixed for good).
@@ -534,8 +535,11 @@ host").
   and no instance buffer**. A particle is an instance of one quad (a strip of four vertices):
   `renderer/particles.rs` makes the frame's draws from the rows when they change (the seam's
   `draws`), and each is one instanced draw whose own numbers (`Draw`: the run's first row, the
-  slots, the level, the counts) are a part of one uniform buffer, named by the draw's dynamic
-  offset. The vertex shader's `mote` is the reference's `evaluate`, line for line (change both
+  cells of each of its emitters, the slots, the level, the counts) are a row of a third
+  storage buffer; draw `d` is vertices `4d` to `4d + 3`, and the shader reads its row by the
+  vertex number, so the bind group is set once for each of the two layers, not once a draw
+  (#2541: the title's 1383 particle draws, each re-setting the group, were most of its
+  encoding). The vertex shader's `mote` is the reference's `evaluate`, line for line (change both
   together; the test holds them): it finds its emitter and slot from the instance number,
   walks the `then` chain, and computes the particle; one that is not alive is a quad of no
   size off the screen. Then the vertex stage alone reads the mask at the particle's middle and

@@ -22,10 +22,12 @@ struct ParticleParams {
     chain_depth: u32,
 }
 
-// One instanced draw: a run of emitters of one kind at one level of its chain.
+// One instanced draw: a run of emitters of one kind at one level of its chain. A draw finds
+// its own row by its first vertex: draw `d` is vertices `4d` to `4d + 3`.
 struct Draw {
-    // The run's first emitter row.
+    // The run's first emitter row, and the cells of each of its emitters (1 but for fields).
     first: u32,
+    cells: u32,
     // Time slots of one emitter (of one cell of a field), and the product of the counts along
     // the chain to this level.
     slots: u32,
@@ -64,7 +66,7 @@ struct Emitter {
 }
 
 @group(1) @binding(0) var<uniform> params: ParticleParams;
-@group(1) @binding(1) var<uniform> batch: Draw;
+@group(1) @binding(1) var<storage, read> draws: array<Draw>;
 @group(1) @binding(2) var<storage, read> kinds: array<Kind>;
 @group(1) @binding(3) var<storage, read> emitters: array<Emitter>;
 // Two bytes a cell: the bits a particle may spawn and show over.
@@ -315,21 +317,17 @@ fn field_spawns(e: Emitter, cell: vec2<i32>) -> bool {
     return true;
 }
 
-fn mote(index: u32) -> Mote {
+fn mote(draw: u32, index: u32) -> Mote {
     var out: Mote;
     out.alive = false;
+    let batch = draws[draw];
     let per = batch.slots * batch.counts;
-    if per == 0u || batch.first >= batch.emitter_rows {
+    let whole = per * batch.cells;
+    if whole == 0u {
         return out;
     }
-    let is_field = (emitters[batch.first].flags & E_FIELD) != 0u;
-    var row = batch.first;
-    var cell_index = 0u;
-    if is_field {
-        cell_index = index / per;
-    } else {
-        row += index / per;
-    }
+    let row = batch.first + index / whole;
+    let cell_index = (index % whole) / per;
     if row >= batch.emitter_rows {
         return out;
     }
@@ -337,10 +335,15 @@ fn mote(index: u32) -> Mote {
     if e.kind >= batch.kind_rows {
         return out;
     }
+    let is_field = (e.flags & E_FIELD) != 0u;
     var kind = kinds[e.kind];
     var key = e.key;
     var cell = vec2(0);
     if is_field {
+        // A smaller field of a run leaves the cells past its own empty.
+        if cell_index >= u32(e.field.x) * u32(e.field.y) {
+            return out;
+        }
         let columns = max(u32(e.field.x), 1u);
         cell = vec2<i32>(e.origin) + vec2(i32(cell_index % columns), i32(cell_index / columns));
         if !field_spawns(e, cell) {
@@ -532,8 +535,9 @@ struct VertexOutput {
 }
 
 // A quad's corners as a strip of four vertices: the top two, then the bottom two (y down).
+// The corner of vertex `vertex` of a strip of four (a draw's first vertex is a multiple of 4).
 fn corner_of(vertex: u32) -> vec2<f32> {
-    return vec2(f32(vertex & 1u), f32(vertex >> 1u));
+    return vec2(f32(vertex & 1u), f32((vertex >> 1u) & 1u));
 }
 
 @vertex
@@ -541,7 +545,7 @@ fn vertex(@builtin(vertex_index) vertex: u32, @builtin(instance_index) instance:
     var out: VertexOutput;
     // A particle that is not drawn: a quad of no size, off the screen.
     out.position = vec4(2.0, 2.0, 0.0, 1.0);
-    let p = mote(instance);
+    let p = mote(vertex / 4u, instance);
     if !p.alive {
         return out;
     }

@@ -98,18 +98,6 @@ fn uniform(binding: u32) -> BindGroupLayoutEntry {
     )
 }
 
-/// A uniform one draw of several reads its own part of: the draw gives the offset.
-fn uniform_part(binding: u32) -> BindGroupLayoutEntry {
-    entry(
-        binding,
-        BindingType::Buffer {
-            ty: wgpu::BufferBindingType::Uniform,
-            has_dynamic_offset: true,
-            min_binding_size: None,
-        },
-    )
-}
-
 /// A table of rows the shaders read.
 fn rows(binding: u32) -> BindGroupLayoutEntry {
     entry(
@@ -206,14 +194,14 @@ impl Pipelines {
         );
         // `glow.wgsl`: the parameters, the map's light flags, the glowing glyphs' atlas.
         let glow_layout = layout("glow", &[uniform(0), uints(1), filtered(2), sampler(3)]);
-        // `particles.wgsl` and `lighting.wgsl`: the parameters, the draw's own, the kinds, the
+        // `particles.wgsl` and `lighting.wgsl`: the parameters, the draws, the kinds, the
         // emitters, the cell mask, the smooth atlas and its sampler, the light, its flags, the
         // point sources, and their reach.
         let particles_layout = layout(
             "particles",
             &[
                 uniform(0),
-                uniform_part(1),
+                rows(1),
                 rows(2),
                 rows(3),
                 uints(4),

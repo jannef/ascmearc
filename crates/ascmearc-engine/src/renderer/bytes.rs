@@ -360,6 +360,7 @@ pub(super) fn particles(p: &ParticleParams) -> Packed {
 pub(super) fn particle_draw(d: &ParticleDraw, kind_rows: u32, emitter_rows: u32) -> Packed {
     Block::default()
         .u32("first", d.first)
+        .u32("cells", d.cells)
         .u32("slots", d.slots)
         .u32("level", d.level)
         .u32("counts", d.counts)
@@ -405,10 +406,19 @@ pub(super) fn emitter(e: &EmitterRow) -> Packed {
 /// Bytes of one [`KindRow`] and of one [`EmitterRow`] in their tables.
 pub(super) const KIND_ROW: usize = 240;
 pub(super) const EMITTER_ROW: usize = 80;
+/// Bytes of one [`ParticleDraw`] in the draws' table.
+pub(super) const DRAW_ROW: usize = 28;
 
 /// The kinds table.
 pub(super) fn kinds(rows: &[KindRow]) -> Vec<u8> {
     rows.iter().flat_map(|k| kind(k).bytes).collect()
+}
+
+/// The draws' table: each [`ParticleDraw`] with the rows in the two tables.
+pub(super) fn particle_draws(list: &[ParticleDraw], kind_rows: u32, emitter_rows: u32) -> Vec<u8> {
+    (list.iter())
+        .flat_map(|d| particle_draw(d, kind_rows, emitter_rows).bytes)
+        .collect()
 }
 
 /// The emitter list.
@@ -510,6 +520,8 @@ mod tests {
     fn particle_rows_are_as_long_as_the_design_says() {
         assert_eq!(kinds(&[KindRow::default(); 3]).len(), 3 * KIND_ROW);
         assert_eq!(emitters(&[EmitterRow::default(); 3]).len(), 3 * EMITTER_ROW);
+        let draws = particle_draws(&[ParticleDraw::default(); 3], 0, 0);
+        assert_eq!(draws.len(), 3 * DRAW_ROW);
     }
 
     #[test]
