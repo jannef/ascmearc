@@ -269,16 +269,16 @@ impl World {
         }
     }
 
-    /// The player won a check against a disease made with `stat`: Willpower's trains it, any
-    /// other's Toughness.
+    /// Actor `id` won a check of `stat` against what someone or something put on it (a
+    /// disease, a creature's rider, aura, or drain, fear): for the player, the `resisted` use's
+    /// rule of that stat, if it has one.
     pub(in crate::world) fn train_resisting(&mut self, id: ActorId, stat: Stat) {
         if id != self.state.player {
             return;
         }
-        match stat {
-            Stat::Willpower => self.train_stat(StatUse::ResistedWill),
-            _ => self.train_stat(StatUse::Resisted),
-        }
+        let mut only = PerStat::splat(false);
+        only[stat] = true;
+        self.train_stats_of(StatUse::Resisted, None, 1, only);
     }
 
     /// A level came: each stat in display order gets its check (module docs). Draws six times

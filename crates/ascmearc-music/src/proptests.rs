@@ -153,7 +153,7 @@ fn placed<B: AsRef<[u8]>>(timed: &TimedScore<B>, frames: u64) -> (Vec<(u64, u64)
     let o = timed.origins();
     let mut out = Vec::new();
     let mut lengths = [false; 2];
-    let mut put = |origin: u64, notes: std::ops::Range<u32>| {
+    let mut put = |origin: u64, notes: core::ops::Range<u32>| {
         for k in notes {
             let t = origin as i64 + timed.at(k);
             if t >= 0 && (t as u64) < frames {

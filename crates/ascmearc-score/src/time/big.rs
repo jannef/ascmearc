@@ -2,7 +2,7 @@
 //! schoolbook numbers of any size, sharing no code with `tempo.rs`, so a sample number they
 //! agree on is not the `i128` arithmetic agreeing with itself.
 
-use std::cmp::Ordering;
+use core::cmp::Ordering;
 
 /// A non-negative integer: little-endian base-2^32 digits, no trailing zeros.
 #[derive(Clone, Debug, PartialEq, Eq)]

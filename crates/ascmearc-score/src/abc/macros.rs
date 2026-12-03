@@ -13,6 +13,8 @@
 
 use super::ast::MacroDef;
 use super::source::{Ch, chars_of};
+use alloc::string::String;
+use alloc::vec::Vec;
 
 /// The longest line of music code a macro expansion may make, in characters. A target of one
 /// character and a replacement of two hundred turn a long line into a very long one; past

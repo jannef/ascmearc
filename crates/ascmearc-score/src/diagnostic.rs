@@ -4,10 +4,12 @@
 //! ([`crate::expand::expand`]), and the compile ([`crate::perform::compile_piece`]) all speak in
 //! them, so a caller handles one error type whichever stage stopped.
 
-use std::fmt;
+use core::fmt;
 
 use crate::abc::MAX_ERRORS;
 use crate::abc::ast::Span;
+use alloc::string::String;
+use alloc::vec::Vec;
 
 /// Which text a [`Diagnostic`] is about.
 #[non_exhaustive]
@@ -114,7 +116,7 @@ impl fmt::Display for Diagnostic {
     }
 }
 
-impl std::error::Error for Diagnostic {}
+impl core::error::Error for Diagnostic {}
 
 /// Input a stage refused: its errors in the order found, at least one and (from the parser) at
 /// most [`MAX_ERRORS`], and the warnings found before it stopped.
@@ -182,4 +184,4 @@ impl fmt::Display for Diagnostics {
     }
 }
 
-impl std::error::Error for Diagnostics {}
+impl core::error::Error for Diagnostics {}

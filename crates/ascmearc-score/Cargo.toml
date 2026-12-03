@@ -19,12 +19,14 @@ repository.workspace = true
 # The performance file's types (src/perform/file.rs) read from toml, behind `serde`: whoever
 # reads the toml turns it on. `serde_spanned` gives each value its place as the toml reader
 # sees it, so that an error names its line.
-serde = { workspace = true, optional = true }
+serde = { version = "1", default-features = false, features = ["alloc", "derive"], optional = true }
 serde_spanned = { workspace = true, optional = true }
 
 [features]
-default = []
-serde = ["dep:serde", "dep:serde_spanned", "serde_spanned/serde"]
+default = ["std"]
+# The standard library; without it the crate is `#![no_std]` and needs only `alloc`.
+std = ["serde?/std", "serde_spanned?/std"]
+serde = ["dep:serde", "dep:serde_spanned", "serde_spanned/alloc", "serde_spanned/serde"]
 
 [dev-dependencies]
 # The `.mid` export read back by a reader that is not ours (design §15.3, `src/midi/read.rs`).

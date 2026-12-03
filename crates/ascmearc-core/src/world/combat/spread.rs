@@ -12,15 +12,18 @@
 //!   its giver. One already carrying that hex keeps the longer of the two: nothing is laid where
 //!   it has as many degrees already, and a hex that stacks by adding is raised to the degrees
 //!   spread, no more.
+//! - **Fear** (a hex that flees: Frightened) spreads by the fear rule (`fear.rs`, #2633), at the
+//!   difficulty of the hex spell that lays it (Fear's): the mindless pay it no heed, and the
+//!   rest make a Willpower check.
 //! - Once per cut, in actor id order; the player wielding it is told when it spread to anyone.
 //!
-//! No draw and no saved state.
+//! No draw but a spread fear's check, and no saved state.
 //!
 //! [`Profile::spreads`]: crate::combat::Profile::spreads
 //! [`Content::hex_statuses`]: crate::content::Content::hex_statuses
 
 use crate::action::{AttackKind, Event};
-use crate::content::{Power, Stacking, StatusId};
+use crate::content::{Power, SpellPurpose, Stacking, StatusId};
 use crate::lang::Msg;
 use crate::msg;
 use crate::world::{Actor, ActorId, World};
@@ -66,7 +69,12 @@ impl World {
                 let Some(dose) = self.dose_to_spread(id, status, degrees) else {
                     continue;
                 };
-                self.afflict(id, status, dose, Some(wielder), events);
+                let difficulty = (self.content.spells().iter())
+                    .filter(|s| s.kind == SpellPurpose::Hex)
+                    .find(|s| s.effect.status.is_some_and(|(laid, _)| laid == status))
+                    .and_then(|s| s.effect.difficulty);
+                let fear = self.fear_of("spread", (status, dose), difficulty, false);
+                self.lay_status(Some(wielder), id, (status, dose), fear, events);
                 spread = true;
             }
         }

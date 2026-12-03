@@ -422,7 +422,7 @@ the player's view if any; none on a level without a danger), `disease`, `wither`
 `Actor::drained`; found only when a point was taken, else the `otherwise` line; the gambles'),
 `xp` (a share
 of the span to the next level, `grant_xp`), `tithe` (the most valuable stack, worn and wielded
-too), `teleport` (the trap's move), `explode` (`sound_at`, then `cast_burst` with
+too, never a quest's object: `World::untakeable`, `world/items/untakeable.rs`), `teleport` (the trap's move), `explode` (`sound_at`, then `cast_burst` with
 `Caster::Place`, whose harm is `World::place_hurts`: resisted, "The altar's fire burns you.", a
 seen creature's line, `Harm::Place`), and `becomes` (the placed light removed, `set_terrain`).
 

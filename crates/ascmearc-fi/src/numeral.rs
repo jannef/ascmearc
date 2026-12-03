@@ -3,6 +3,8 @@
 
 use crate::case::{Case, Number};
 use crate::word::Word;
+use alloc::string::String;
+use alloc::string::ToString;
 
 /// `yksi` and `kaksi` (Kotus 31, not generated) in the twelve singular cases.
 const YKSI: [&str; 12] = [

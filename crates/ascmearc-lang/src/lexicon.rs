@@ -5,8 +5,11 @@
 
 #[cfg(feature = "toml")]
 use crate::lang::LangError;
+use alloc::collections::BTreeMap;
+use alloc::string::String;
+#[cfg(feature = "toml")]
+use alloc::string::ToString;
 use ascmearc_fi::Harmony;
-use std::collections::BTreeMap;
 
 /// What the lexicon says of one word. Its fields are public to read and to change; it is built
 /// with [`LexWord::new`] and the builders, since it grows a field when a language needs one.
@@ -187,8 +190,8 @@ pub struct Layered<'a> {
     pub base: &'a dyn Lexicon,
 }
 
-impl std::fmt::Debug for Layered<'_> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Debug for Layered<'_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.debug_struct("Layered")
             .field("own", &self.own.len())
             .finish_non_exhaustive()

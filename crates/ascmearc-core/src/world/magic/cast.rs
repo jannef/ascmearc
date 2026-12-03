@@ -82,6 +82,7 @@ use crate::msg;
 use crate::rng::draw;
 use crate::world::combat::fight;
 use crate::world::combat::reflect::{Shot, Turned};
+use crate::world::health::fear::Fright;
 use crate::world::{Actor, ActorId, AttackSkills, Cause, Spent, World};
 use std::cell::Cell;
 
@@ -650,9 +651,12 @@ impl World {
         if !self.pay_cast(cast) {
             return true;
         }
-        self.afflict(target, status, severity, Some(player), events);
+        let fear = self.spell_fear(cast.def, (status, severity));
+        let fright = self.lay_status(Some(player), target, (status, severity), fear, events);
         let who = self.called_phrase(&self.state.actors[&target]);
-        self.say(self.hexed(who, status));
+        if let Some(line) = self.hex_words(who, status, fright) {
+            self.say(line);
+        }
         self.spell_landed(cast, target, self.suffers(target, status));
         true
     }
@@ -705,29 +709,59 @@ impl World {
             .filter(|a| self.sees_flash(a, cast.def.effect.only_sighted))
             .map(|a| a.id)
             .collect();
+        let fear = |w: &World| w.spell_fear(cast.def, (status, severity));
         for id in caught {
-            self.afflict(id, status, severity, Some(player), events);
+            let fright = self.lay_status(Some(player), id, (status, severity), fear(self), events);
             let pos = self.state.actors[&id].pos;
             if self.perception.sees_actors_at(pos) {
                 let who = self.called_phrase(&self.state.actors[&id]);
-                self.say(self.hexed(who, status));
+                if let Some(line) = self.hex_words(who, status, fright) {
+                    self.say(line);
+                }
             }
             self.spell_landed(cast, id, self.suffers(id, status));
         }
         true
     }
 
-    /// `who` is now under hex `status`, as the player is told it: "The kobold is asleep." (its
-    /// `seen` word, else "hexed").
-    fn hexed(&self, who: crate::lang::Phrase, status: StatusId) -> Msg {
-        let word = (self.content.seen_phrase(status)).unwrap_or_else(|| fight::word("hexed"));
-        Msg::new(msg::magic::IS_STATUS)
-            .role("who", who)
-            .role("status", word)
+    /// The fear spell `def` lays as `status` at `degrees`, by the fear rule (`fear.rs`): its
+    /// `difficulty` and `takes_mindless`, whoever casts it (a caster, a scroll, a flask). `None`:
+    /// no fear.
+    pub(in crate::world) fn spell_fear(
+        &self,
+        def: &SpellData,
+        laid: (StatusId, u16),
+    ) -> Option<crate::world::health::fear::Fear> {
+        let e = &def.effect;
+        self.fear_of("spell", laid, e.difficulty, e.takes_mindless)
+    }
+
+    /// What the player is told of hex `status` laid on `who` (`fright`: how its fear took):
+    /// "The kobold is asleep." (its `seen` word, else "hexed"); a fear its will held off, "The
+    /// kobold's will holds."; nothing of one paid no heed.
+    pub(in crate::world) fn hex_words(
+        &self,
+        who: crate::lang::Phrase,
+        status: StatusId,
+        fright: Option<Fright>,
+    ) -> Option<Msg> {
+        match fright {
+            Some(Fright::NoHeed) => None,
+            Some(Fright::Stands) => Some(Msg::new(msg::classes::WILL_HOLDS).role("who", who)),
+            None | Some(Fright::Quails) => {
+                let word =
+                    (self.content.seen_phrase(status)).unwrap_or_else(|| fight::word("hexed"));
+                Some(
+                    Msg::new(msg::magic::IS_STATUS)
+                        .role("who", who)
+                        .role("status", word),
+                )
+            }
+        }
     }
 
     /// Whether actor `id` suffers status `status` now (a hex that took on it).
-    fn suffers(&self, id: ActorId, status: StatusId) -> bool {
+    pub(in crate::world) fn suffers(&self, id: ActorId, status: StatusId) -> bool {
         (self.state.actors.get(&id)).is_some_and(|a| a.effects.get(status).is_some())
     }
 
@@ -937,7 +971,9 @@ impl World {
         for id in reached {
             for &(status, severity) in &laid {
                 if self.state.actors.contains_key(&id) && self.state.death.is_none() {
-                    self.afflict(id, status, severity, Some(by), events);
+                    // Fear by the fear rule (Rebuke's): its own difficulty, a rider's too.
+                    let fear = self.spell_fear(def, (status, severity));
+                    self.lay_status(Some(by), id, (status, severity), fear, events);
                 }
             }
         }

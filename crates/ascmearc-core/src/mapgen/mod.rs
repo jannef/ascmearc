@@ -50,6 +50,7 @@ pub mod local;
 pub(crate) mod loot_cell;
 mod mines;
 mod minster;
+mod place;
 mod population;
 mod room_loot;
 mod rooms;
@@ -1210,6 +1211,8 @@ mod mines_tests;
 mod minster_tests;
 #[cfg(test)]
 mod neutral_share_tests;
+#[cfg(test)]
+mod place_tests;
 #[cfg(test)]
 mod scriptorium_tests;
 #[cfg(test)]

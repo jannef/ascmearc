@@ -8,6 +8,8 @@
 
 use crate::fixed::Fixed;
 use crate::time::{Seconds, TempoMap, Time};
+use alloc::string::String;
+use alloc::vec::Vec;
 
 /// A compiled piece: its events.
 #[derive(Clone, Debug, PartialEq, Eq)]

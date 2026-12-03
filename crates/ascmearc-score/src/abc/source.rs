@@ -4,6 +4,8 @@
 use super::MAX_ERRORS;
 use super::ast::Span;
 use crate::diagnostic::{Diagnostic, Origin, Severity};
+use alloc::string::String;
+use alloc::vec::Vec;
 
 /// A character of a logical line and the source text it stands for.
 ///

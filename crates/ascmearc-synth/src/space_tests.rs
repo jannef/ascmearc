@@ -139,7 +139,7 @@ fn a_spread_echo_folds_down_to_the_mono_echo() {
             let planes = planes(&wide, rate, 4096);
             let (left, right) = (&planes[0], &planes[1]);
             assert_ne!(left, right);
-            let angle = (1.0 - f64::abs(spread)) * std::f64::consts::PI / 4.0;
+            let angle = (1.0 - f64::abs(spread)) * core::f64::consts::PI / 4.0;
             let fold = libm::sqrt(0.5) * (libm::cos(angle) + libm::sin(angle));
             let peak = plain
                 .iter()
@@ -199,7 +199,7 @@ fn the_spread_names_the_side_of_the_first_repeat() {
 /// 35 dB under the whole (ISO 3382's T30). Measured below 1 kHz, where the combs' damping
 /// takes nothing: above it a room falls faster, as `damp` asks.
 fn decay_time(answer: &[f64], rate: f64) -> f64 {
-    let share = 1.0 - libm::exp(-2.0 * std::f64::consts::PI * 1000.0 / rate);
+    let share = 1.0 - libm::exp(-2.0 * core::f64::consts::PI * 1000.0 / rate);
     let mut low = 0.0;
     let answer: Vec<f64> = answer
         .iter()
@@ -276,7 +276,7 @@ fn the_feed_falls_twenty_four_decibels_an_octave_above_its_crossover() {
                 let count = (2.0 * rate) as usize;
                 let mut power = 0.0;
                 for n in 0..count {
-                    let x = libm::sin(2.0 * std::f64::consts::PI * freq * n as f64 / rate);
+                    let x = libm::sin(2.0 * core::f64::consts::PI * freq * n as f64 / rate);
                     let y = feed.tick(x);
                     // The second half: past the filter's start.
                     if n >= count / 2 {
@@ -423,7 +423,7 @@ fn the_trim_cuts_only_the_silent_end() {
             for step in 0..fade {
                 let index = kept - fade + step;
                 let share = (step + 1) as f64 / fade as f64;
-                let gain = 0.5 * (1.0 + libm::cos(std::f64::consts::PI * share));
+                let gain = 0.5 * (1.0 + libm::cos(core::f64::consts::PI * share));
                 let wanted = if step + 1 == fade {
                     0.0
                 } else {

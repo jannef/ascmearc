@@ -25,6 +25,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       # The generation times (#2682, docs/dev/mapgen.md): a report into the summary, never a failure on a time.
       - name: Generation times
+        continue-on-error: true
         run: cargo run --release --locked -p ascmearc-cli --features showcase -- sweep --time --seeds 5 --areas 300 >> "$GITHUB_STEP_SUMMARY"
       - name: Ignored tests
         run: cargo test --package ascmearc-core --locked -- --ignored

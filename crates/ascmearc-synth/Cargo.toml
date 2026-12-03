@@ -16,9 +16,12 @@ repository.workspace = true
 # differ: that is what makes a rendering bit-exact everywhere (docs/design/audio.md §4.7).
 libm.workspace = true
 # The types' toml form (src/form.rs): for whoever loads the sound files, or writes them.
-serde = { workspace = true, optional = true }
+serde = { version = "1", default-features = false, features = ["alloc", "derive"], optional = true }
 
 [features]
+default = ["std"]
+# The standard library; without it the crate is `#![no_std]` and needs only `alloc`.
+std = ["serde?/std"]
 serde = ["dep:serde"]
 
 [dev-dependencies]

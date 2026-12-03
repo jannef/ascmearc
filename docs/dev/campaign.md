@@ -22,7 +22,10 @@ builds' New run lists only its start, and the player wiki describes only it.
 
 `campaign.toml` (`content/campaign.rs::CampaignDef`): `id` (the directory's name, else a
 content error), `name` (New run's heading), `description`, `start` (the scenario a new run
-starts, one of the campaign's own), and `kind`, `campaign` (default) or `test`.
+starts, one of the campaign's own), `kind`, `campaign` (default) or `test`, and
+`lost_and_found` (optional, `{ level, at }`: the named place `at` of hand-made level `level` where
+what a quest still needs turns up once a forgotten floor drops it, `world/levels/forgotten.rs`,
+#2667; the Ascmearc's is the altar step in Cēaptūn's Mynster; without one, at the player's feet).
 
 ## Loading (`content/campaign.rs`, `content/files.rs`, `content/mod.rs`)
 
@@ -72,6 +75,7 @@ starts, one of the campaign's own), and `kind`, `campaign` (default) or `test`.
   reads no top-level `levels/` or `scenarios/`). A scenario there plays in its start level's campaign.
 - At most one level of kind `overworld` a campaign (and one outside every campaign).
 - `start` is a scenario of the campaign's own.
+- `lost_and_found` names a place of a level of the campaign's own.
 
 ## A run's campaign
 

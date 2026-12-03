@@ -120,9 +120,12 @@ use super::{Conj, FormError, Morphology, ParseError, missing, spaced};
 use crate::lexicon::{LexWord, Lexicon};
 use crate::phrase::{Modifier, Note, Person, Phrase, Word};
 use crate::register::Register;
+use alloc::collections::BTreeMap;
 use ascmearc_fi::{Case, Possessive, numeral, ordinal, plural_numeral};
-use std::collections::BTreeMap;
 
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 /// The vowel series a lexicon word may fix ([`crate::FiWord::harmony`]), from `ascmearc-fi`.
 pub use ascmearc_fi::Harmony;
 
@@ -318,12 +321,12 @@ impl Form {
         let names = Case::ALL
             .iter()
             .map(|c| (case_name(*c), c.plural_only(), *c == Case::Instructive))
-            .chain(std::iter::once((ACC, false, false)));
+            .chain(core::iter::once((ACC, false, false)));
         for (name, plural_only, no_poss) in names {
             let poss: Vec<&str> = if no_poss {
                 vec![""]
             } else {
-                std::iter::once("")
+                core::iter::once("")
                     .chain(POSSESSIVES.iter().copied())
                     .collect()
             };
@@ -612,7 +615,7 @@ impl Fi {
         let mut out = spaced(
             (front.iter().chain(&adjectives).chain(&made))
                 .map(String::as_str)
-                .chain(std::iter::once(head.as_str())),
+                .chain(core::iter::once(head.as_str())),
         );
         for part in after {
             if part.starts_with(',') {

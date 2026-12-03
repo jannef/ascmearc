@@ -54,6 +54,8 @@ pub use dump::dump;
 pub use print::print;
 
 use crate::diagnostic::{Diagnostic, Diagnostics, Severity};
+use alloc::string::String;
+use alloc::vec::Vec;
 use ast::Span;
 use source::{RawLine, Sink, split_lines};
 
@@ -164,11 +166,11 @@ pub fn parse(text: &str) -> Result<Parsed, Diagnostics> {
 /// Parses the bytes of an `.abc` file, which must be UTF-8 (§3.1.17: the default charset, and
 /// the only one read here).
 pub fn parse_bytes(bytes: &[u8]) -> Result<Parsed, Diagnostics> {
-    match std::str::from_utf8(bytes) {
+    match core::str::from_utf8(bytes) {
         Ok(text) => parse(text),
         Err(error) => {
             // The valid part says which line and column the first bad byte is at.
-            let valid = std::str::from_utf8(&bytes[..error.valid_up_to()]).unwrap_or("");
+            let valid = core::str::from_utf8(&bytes[..error.valid_up_to()]).unwrap_or("");
             let lines = lines_of(valid);
             let mut sink = Sink::new(valid, &lines);
             let at = valid.len().min(u32::MAX as usize) as u32;

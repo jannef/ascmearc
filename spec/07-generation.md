@@ -6,7 +6,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 - A dungeon branch is a stack of generated levels. A level is made on its first visit and then kept, except on the endless branch and in the Pits, which forget floors.
 - Each level is made from its own random stream. Traps, secret doors, loot, population, dens, and treasure each have a stream of their own, so a level's map is the same whatever is laid on it.
-- Every walkable cell, stair, and door can be reached from the arrival. No level needs a key it does not give. A secret door only hides a way the player can do without. A level that fails these checks is made again.
+- Every walkable cell, stair, and door can be reached from the arrival. No level needs a key it does not give. A secret door only hides a way the player can do without. Nothing a generator stands in the way (a chest, a statue, a room's dressing or feature) cuts a way: one that would is moved to the nearest place where it cuts none, or left out. A level that fails these checks is made again.
 - A branch may climb out to the overworld from another branch's floor, or end in a hand-made level.
 - A tower is a branch whose floors go up: from a hand-made clearing, its ground floor, to a hand-made top. Every floor stands on the clearing's footprint, the same stair running through it, divided into rooms and halls between its stairs, and kept by the tower's own folk, who stray nowhere else; danger rises floor by floor (docs/design/wizard-tower.md §8).
 
@@ -21,6 +21,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## The endless branch
 
 - The endless branch has no last floor. Every staircase leads to a new floor, and a floor left is gone with its memory.
+- A forgotten floor never takes what a quest still needs: a quest's own objects turn up at the campaign's lost and found (the Mynster's altar step in the Ascmearc), an escort catches up with the player, and a unique a kill quest names counts as slain.
 - A floor's danger rises with depth without end. Its draws stop rising at the top of the branch's roster.
 - Every tenth floor may have a layer boss whose lair hides the only way down until the boss is slain. A slain boss's depth is ordinary from then on.
 

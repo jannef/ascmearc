@@ -116,6 +116,10 @@ fn every_new_use_has_its_rules_by_stat_in_the_data() {
             vec![Strength, Dexterity, Intelligence, Willpower],
         ),
         (StatUse::Struggled, vec![Strength, Willpower]),
+        (
+            StatUse::Resisted,
+            vec![Strength, Dexterity, Toughness, Willpower],
+        ),
         (StatUse::Waded, vec![Strength]),
         (StatUse::Hauled, vec![Strength]),
         (StatUse::Picked, vec![Dexterity]),
@@ -402,6 +406,43 @@ fn a_drain_held_out_trains_willpower_and_a_creatures_trains_nothing_of_the_playe
         .expect("the kobold");
     let got = earned(&mut w, |w| w.drain(kobold, drain, None, &mut Vec::new()));
     assert_eq!(got, only(&[], 0));
+}
+
+#[test]
+fn a_check_resisted_trains_the_stat_checked_and_never_holding_out() {
+    // A rider's, a grab's, a disease's, fear's: one stat's `resisted` rule each (#2654), and no
+    // Willpower for holding out (a drain's alone).
+    for (stat, want) in [
+        (Stat::Strength, only(&[Stat::Strength], 1)),
+        (Stat::Dexterity, only(&[Stat::Dexterity], 1)),
+        (Stat::Toughness, only(&[Stat::Toughness], 1)),
+        (Stat::Willpower, only(&[Stat::Willpower], 1)),
+        (Stat::Intelligence, only(&[], 0)),
+        (Stat::Presence, only(&[], 0)),
+    ] {
+        let mut w = yard();
+        let player = w.state.player;
+        let got = earned(&mut w, |w| assert!(w.resists(player, None, stat, -1000, 0)));
+        assert_eq!(got, want, "{stat:?}");
+        // A check lost trains nothing.
+        let got = earned(&mut w, |w| assert!(!w.resists(player, None, stat, 1000, 0)));
+        assert_eq!(got, only(&[], 0), "{stat:?}");
+    }
+}
+
+#[test]
+fn a_willpower_drain_held_out_trains_willpower_twice() {
+    // The check's `resisted` mark and the drain's own `held_out` one.
+    let mut w = yard();
+    let drain = crate::content::Drain {
+        stat: Some(Stat::Strength),
+        points: 1,
+        check: Stat::Willpower,
+        difficulty: -1000,
+    };
+    let player = w.state.player;
+    let got = earned(&mut w, |w| w.drain(player, drain, None, &mut Vec::new()));
+    assert_eq!(got, only(&[Stat::Willpower], 2));
 }
 
 #[test]

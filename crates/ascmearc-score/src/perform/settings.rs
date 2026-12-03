@@ -9,6 +9,7 @@ use super::file::{
 use super::{Fault, Origin};
 use crate::fixed::Fixed;
 use crate::time::{Share, Time};
+use alloc::string::String;
 
 /// What a range is of, for its message.
 #[derive(Clone, Copy, Debug)]

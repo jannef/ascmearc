@@ -4,7 +4,7 @@
 //! ring on past a piece's end by the hall's tail; the hall travels packed and timed, and a
 //! damaged one is refused; and golden hashes of the rears.
 
-use std::fmt::Write;
+use core::fmt::Write;
 
 use ascmearc_synth::stats::hash;
 use ascmearc_synth::{Hall, Reverb};

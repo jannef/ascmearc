@@ -67,5 +67,8 @@ Your [allies](allies.md) come with you as anywhere else. Those too far away stay
 is the last of them. Your [companion](companions.md#companions) or
 [familiar](familiars.md#familiars) is never left behind.
 
+A Pit never takes what a [quest](quests.md) still needs either: see
+[what a quest still needs](dungeon-guide.md#what-a-quest-still-needs).
+
 See also: [Miscasts](miscasts.md#gates), [Dungeons and danger](dungeons.md), and
 [The dungeons one by one](dungeon-guide.md).

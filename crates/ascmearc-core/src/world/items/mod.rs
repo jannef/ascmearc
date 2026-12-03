@@ -10,6 +10,7 @@ mod material_drops;
 mod quiver;
 mod siphon;
 mod stock;
+mod untakeable;
 pub(in crate::world) mod wish_dev;
 
 use crate::lang::{Arg, Msg, Phrase};

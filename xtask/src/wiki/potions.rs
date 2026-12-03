@@ -59,13 +59,20 @@ pub(super) fn potions(content: &Content) -> String {
                 stat_name(stat),
                 potential.to_string().trim_start_matches('+')
             ),
-            Draught::Harm { dice, status } => {
+            Draught::Harm {
+                dice,
+                status,
+                difficulty,
+            } => {
                 let def = content.status(*status);
                 let dice = dice.to_string();
                 let dice = dice.trim_start_matches('+');
                 let degrees = if dice == "1" { "degree" } else { "degrees" };
                 let name = link(Term::Status, &def.id, &def.name);
-                format!("{dice} {degrees} of {name}")
+                let check = difficulty.map_or_else(String::new, |d| {
+                    format!(", unless you pass a Willpower check against {d}")
+                });
+                format!("{dice} {degrees} of {name}{check}")
             }
             Draught::Boost { status, severity } => {
                 let def = content.status(*status);

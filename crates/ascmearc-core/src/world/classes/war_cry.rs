@@ -101,6 +101,7 @@ impl World {
             status,
             difficulty,
             degrees: Degrees::Fixed(degrees),
+            mindless: false,
         };
         let player = self.state.player;
         let fright = self.frighten(Some(player), id, fear, events);
