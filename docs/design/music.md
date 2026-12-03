@@ -988,13 +988,13 @@ a performance changes.
 score rheingold_vorspiel  tune 1  136 bars  length 102  loop from 0 rest 4 s  pass 10837/39 s
 tempo   0        3/8 = 60        period 8/3
 tempo   93       ramp 72 × 1/8   period 8/3 → 40/13
-channel 0 CB1    contrabass  pan -0.20  gain -3.00  voices 2
+channel 0 CB1    contrabass  pan -0.20  gain -3.00
 note    #0       0        +102     ch0  Eb1   27.0000  -21.00 dB   bar 1:1    @14:3
 note    #1       3        +99      ch1  Bb1   34.0000  -18.00 dB   bar 5:1    @21:3
 ramp    ch4 gain 93       ..99     0.00 → -60.00                   bar 125:1
 expr    "sehr zart"  bar 113  Tr1 Tr2 Tr3 BTr  gain -4.00  gate 1.00
 voices  peak 62 at bar 115:1 (limit 80)  most Vl1 4
-voices  ch0   CB1    peak 1 at bar 1:1 (voices 2)
+voices  ch0   CB1    peak 1 at bar 1:1
 ignored none
 warning none
 ```
@@ -1220,7 +1220,7 @@ at every rate:
   `g` is 1/4000 s: two samples at the lowest rate there is (§11.5). The loader gives each
   channel's tail in whole microseconds, rounded up (a decay is a float in the sounds' toml,
   and a longer tail only makes the count more generous), so every point is an integer over
-  `D × B × 10^6` and the count is comparisons, exact (`perform/voices.rs`);
+  `D × B × 10^6` and the count is comparisons, exact (`ascmearc-music`'s `voices.rs`, #2430);
 - **the player's interval is half-open in samples**: a voice occupies
   `[a, a + length + tail_samples)`, where `a` and `length` are §10.1's and `tail_samples` is
   `ceil(tail × rate)`, the tail **rounded up**. Its place is free for a note that starts on
@@ -1307,7 +1307,7 @@ leaves less than that headroom, so the number follows the music.
 its patches and the rule gives the real one. M2c-3 counted the transcription (#2311: the
 **full score**, 37 voices of one line each) with a stand-in performance (every voice on one
 patch, the default gates, looped from bar 1 with 4 s of rest) and one tail for every voice
-(`perform/voices_tests.rs`):
+(`ascmearc-music`'s `voices_tests.rs`):
 
 | Every patch's `decay` | Its tail | The peak | Where | The rule gives |
 |---|---|---|---|---|

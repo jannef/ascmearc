@@ -12,10 +12,11 @@
 
 use proptest::prelude::*;
 
-use super::tests::try_piece;
-use super::voices::{CountError, GUARD_US, count};
-use crate::score::Score;
-use crate::time::{Seconds, samples};
+use ascmearc_score::score::Score;
+use ascmearc_score::time::{Seconds, Time, samples};
+
+use crate::test_support::try_compiled;
+use crate::voices::{CountError, GUARD_US, count};
 
 /// Ways to fill a 4/4 bar in eighths.
 const BARS: &[&[u32]] = &[
@@ -212,7 +213,7 @@ fn brute(s: &Score, tails: &[u32], channel: Option<u16>) -> u32 {
 /// body on five passes.
 pub(super) fn player(s: &Score, tails: &[u32], rate: u32) -> u32 {
     let (_, body) = passes(s);
-    let from = s.looped.map_or(crate::time::Time::ZERO, |l| l.from);
+    let from = s.looped.map_or(Time::ZERO, |l| l.from);
     let s_from = s.tempo.seconds_at(from).expect("on the grid");
     let pass = s.pass_seconds();
     let at = |t| {
@@ -260,8 +261,8 @@ proptest! {
     fn the_count_is_exact_generous_and_monotone(p in piece()) {
         let abc = p.abc();
         let perf = p.perf();
-        let s = match try_piece(&abc, &perf) {
-            Ok(s) => s,
+        let s = match try_compiled(&abc, &perf) {
+            Ok(c) => c.score,
             // Every generated piece is valid.
             Err(e) => panic!("{}\n{abc}\n{perf}", e[0]),
         };

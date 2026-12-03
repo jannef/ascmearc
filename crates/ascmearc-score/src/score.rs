@@ -43,9 +43,6 @@ pub struct Channel {
     pub pan: Fixed,
     /// dB.
     pub gain: Fixed,
-    /// The most of its notes sounding at once that the performance allows, tails included
-    /// (design §9.4); `None`: only the piece's limit.
-    pub voices: Option<u32>,
     /// The section's players (#2451): each note played by this many voices, 1 to 32; 1 is the
     /// patch as written.
     pub players: u16,

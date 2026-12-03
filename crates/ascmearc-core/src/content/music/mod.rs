@@ -8,12 +8,17 @@
 //!   naming its file and line.
 //! - `limits.rs`: `limits.toml`, every number under a ceiling in the code.
 //! - `cues.rs`: `cues.toml`, which piece plays where, and which a performer plays (#2457).
+//! - `voices.rs`: the voice check, a piece's peak against `limits.toml`'s `voices` and each
+//!   voice's `[[voice]].voices`, placed at the note (the count is `ascmearc_music::voices`).
 
 pub mod cues;
 mod limits;
 mod load;
 #[cfg(test)]
 mod tests;
+mod voices;
+#[cfg(test)]
+mod voices_tests;
 
 use std::sync::Arc;
 

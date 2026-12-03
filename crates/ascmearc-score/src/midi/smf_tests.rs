@@ -486,7 +486,6 @@ fn made_in_code() -> crate::score::Score {
             patch: "sine".into(),
             pan: Fixed::ZERO,
             gain: Fixed::ZERO,
-            voices: None,
             players: 1,
             gm: None,
         }],
@@ -515,7 +514,4 @@ fn a_score_made_in_code_exports_with_no_bars() {
     assert!(r.meters.is_empty());
     assert_eq!(r.tempos.len(), 1);
     assert!(super::clip(&s, &[]).is_ok());
-    let counted = crate::perform::voices::count(&s, &[1]).expect("counted");
-    // Legato: each note's tail and guard reach the next one's start.
-    assert_eq!(counted.piece.voices, 2);
 }

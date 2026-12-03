@@ -23,6 +23,8 @@
 //! - [`band`]: a crew of threads for a stream rendered ahead of the audio thread (the
 //!   desktop's), each a fixed group of the player's voices.
 //! - [`render()`]: the whole chain to a buffer on one thread, the reference every golden holds.
+//! - [`voices`]: the voice count, the most notes of a score that sound at once with their
+//!   tails, at every rate; what the pool is held to.
 //!
 //! **The same bits everywhere**: the arithmetic of time is integers (`i128`, by the score
 //! crate's proof), the values are fixed point turned into `f64` exactly, and the only float
@@ -42,6 +44,7 @@ mod reading;
 pub mod render;
 pub mod stream;
 pub mod timed;
+pub mod voices;
 
 #[cfg(test)]
 mod band_tests;
@@ -57,6 +60,10 @@ mod proptests;
 mod quality_tests;
 #[cfg(test)]
 mod test_support;
+#[cfg(test)]
+mod voices_proptests;
+#[cfg(test)]
+mod voices_tests;
 
 pub use band::Band;
 pub use clock::Origins;

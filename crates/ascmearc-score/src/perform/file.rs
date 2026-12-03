@@ -1,13 +1,88 @@
-//! The performance file's types (design §6.1) and the defaults' (§6.2): what the toml says,
-//! before anything is checked against the score. Every value keeps its place in its file, so
-//! that an error names the line; a value built in code has the place `0..0`.
+//! The performance file's types and the defaults': what the toml says, before anything is
+//! checked against the score. Every value keeps its place in its file, so that an error names
+//! the line; a value built in code has the place `0..0`.
 //!
-//! A piece's file and the defaults share the mark tables (`[dynamics]`, `[gate]`, `[time]`,
-//! `[grace]`, `[ornament]`): the defaults give every field, and a piece may restate any of them,
-//! an ornament's fields one by one. Unknown fields are errors. Numbers that reach time (tempos,
-//! the rest, the fermata, the breath, every gate, and every length of `[grace]` and
-//! `[ornament]`) are [`Exact`]: an integer or a fraction in a string, never a decimal. Every
-//! other number is a [`Fixed`].
+//! # The format
+//!
+//! ABC says what is played; a **performance** says how, for one piece: which patch plays each
+//! voice, how loud a dynamic is, how much of a note sounds, the tempo, the automation, and the
+//! loop. It is a TOML file (read with the `serde` feature), or a [`Performance`] built in code.
+//! The **defaults** ([`Defaults`]) hold the mark tables for every piece and must give each of
+//! their fields; a piece's performance may restate any field, an ornament's one by one. The
+//! crate's own defaults are [`Defaults::standard`].
+//!
+//! Rules every table keeps:
+//!
+//! - **Unknown fields are errors**, and every number is checked against its range below:
+//!   nothing is clamped. Every error names its file's line and column.
+//! - **Numbers that reach time are [`Exact`]**: an integer, or a fraction in a string
+//!   (`"121/2"`, `"23/25"`), never a decimal. They are the tempos, the steps, the rest, the
+//!   fermata, the breath, every gate, and every length of `[grace]` and `[ornament]`. Every
+//!   other number (a gain, a pan) is a TOML number, read into [`Fixed`].
+//! - **Gains are in dB**, added to one another; **pans** run from −1 (left) to 1 (right).
+//! - **A gate** is the share of a note's written length that sounds: above 0, at most 1.
+//! - **Lengths are in whole notes** (`"1/8"` is an eighth).
+//! - **Positions** are strings: `"bar"`, `"bar:beat"`, or `"bar:beat+fraction"` (`"17"`,
+//!   `"17:4"`, `"17:2+1/2"`, the fraction in whole notes), and `"end"`. Bars are numbered as
+//!   the score is written: the first whole bar is 1, a pickup is 0. A bar played more than once
+//!   takes `@pass` (`"12@2"`); without it a position in a repeated bar means every pass. A beat
+//!   is the meter's denominator (in 6/8, 1 to 6), and must be inside its bar.
+//! - **Voices** are named by the score's `V:` ids (`"1"` in a tune with no `V:`); a list of
+//!   voices ([`VoiceList`]) is a TOML array of ids, or `"all"`.
+//!
+//! The piece's own tables:
+//!
+//! | Table | Key | Value |
+//! |---|---|---|
+//! | `[piece]` | `tune` | the `X:` number of the tune to play; may be left out when the file has one tune |
+//! | | `gain` | dB, the piece's trim, −24 to 12 |
+//! | | `hall` | a boolean the compile carries and does not read (the game's loader reads it) |
+//! | `[tempo]` | `beat`, `bpm` | both or neither: `bpm` beats of `beat` whole notes a minute ([`Exact`], above 0). It replaces **every** `Q:` of the score |
+//! | `[[tempo.ramp]]` | `from`, `to` | positions, `from` before `to`; no two ramps overlap |
+//! | | `bpm` | the tempo the ramp ends on and holds after, in beats of `[tempo].beat` (or of the `Q:` in force at `from`) |
+//! | | `step` | whole notes, which must divide the ramp's span: the ramp is played in steps this long |
+//! | `[[voice]]` | `id` | a voice of the score: every voice of the score needs a `[[voice]]`, and every `[[voice]]` names one |
+//! | | `patch` | the name of the sound that plays it, given to the player as it is |
+//! | | `pan` | −1 to 1, default 0 |
+//! | | `gain` | dB, −60 to 12, default 0 |
+//! | | `gate` | this voice's gate, over `[gate].default` |
+//! | | `players` | 1 to 32, default 1: each written note is played by this many players (a section) |
+//! | | `gm` | 0 to 127: a General MIDI program, for the MIDI export only |
+//! | | `voices` | a number the compile carries and does not read (the game's loader reads it as the most notes of the voice sounding at once) |
+//! | `[[lane]]` | `voices` | the voices it moves |
+//! | | `param` | `"gain"` (dB, −60 to 12) or `"pan"` (−1 to 1, and the voice's pan with it stays inside −1 to 1) |
+//! | | `points` | an array of `{ at = position, value = number }`, rising in time: the value moves in a line from each point to the next, and is added on top of everything else |
+//! | `[[expression]]` | `word` | the word as printed (for the reader and the dump) |
+//! | | `at` | the position it starts at |
+//! | | `voices` | the voices it applies to |
+//! | | `gain` | dB, −60 to 12: added to each voice's dynamic for its notes from `at` until that voice's next dynamic mark |
+//! | | `gate` | the gate of the same notes. An expression gives a `gain`, a `gate`, or both |
+//! | `[loop]` | `from` | a position on a bar line: after the end, the piece plays again from here |
+//! | | `rest` | seconds of silence before it does, 0 to 60 ([`Exact`]) |
+//!
+//! The mark tables, which the defaults give whole and a piece may restate:
+//!
+//! | Table | Key | Value |
+//! |---|---|---|
+//! | `[dynamics]` | `pppp` … `ffff` | dB of each dynamic mark, −60 to 12 |
+//! | | `start` | the dynamic before any mark, by its name (`"mf"`) |
+//! | | `sfz`, `accent` | dB added to the one note, 0 to 24 |
+//! | | `hairpin` | dB a hairpin with no mark at its far end moves, above 0 to 24 (one between two marks joins them) |
+//! | `[gate]` | `default` | the gate of a plain note |
+//! | | `slur`, `tenuto`, `staccato`, `wedge` | the gate of a note under that mark (a note that a slur goes on past takes `slur`) |
+//! | | `breath` | whole notes cut from the end of the note before a breath mark, 0 to 1 |
+//! | `[time]` | `fermata` | how many times its length a note or rest under a fermata lasts, 1 to 8 |
+//! | `[grace]` | `length` | whole notes each grace note of `{...}` lasts, above 0 to 1 |
+//! | | `acciaccatura` | the same, for `{/...}` |
+//! | | `takes` | `"before"` (the time comes off the note before) or `"on"` (off the graced note) |
+//! | | `most` | the largest share of a note that graces may take from it, above 0 and below 1 |
+//! | `[ornament]` | `trill` | `{ step, from }`: whole notes each note of the trill lasts, and `"main"` or `"upper"`, the note it starts on |
+//! | | `mordent`, `pralltriller`, `turn`, `invertedturn`, `roll` | `{ step }`: whole notes each of its notes lasts |
+//! | | `arpeggio` | `{ spread }`: how far apart a chord's notes enter, low to high |
+//! | | `slide` | `{ from, over }`: semitones from the note where a pitch ramp into it starts (−24 to 24), and whole notes it lasts |
+//!
+//! Every length of `[ornament]` is 1/256 to 1 whole note. The tempo a whole note gets, after
+//! the ramps and the fermatas, must last between 2^-14 and 2^15 seconds.
 
 use std::fmt;
 
@@ -16,7 +91,7 @@ pub use serde_spanned::Spanned;
 use crate::fixed::Fixed;
 use crate::time::{Ratio, Time};
 
-/// A piece's performance (design §6.1): read from its file (`toml`, behind the `serde` feature),
+/// A piece's performance (the module's "The format"): read from its file (`toml`, behind the `serde` feature),
 /// or built in code ([`Performance::voice`]). It needs a `[[voice]]` for each voice of the score.
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
@@ -39,7 +114,7 @@ pub struct Performance {
     pub ornament: Option<Spanned<OrnamentTable>>,
 }
 
-/// The performance every piece starts from (design §6.2): each mark table's every field, which a
+/// The performance every piece starts from: each mark table's every field, which a
 /// piece's performance may restate. [`Defaults::standard`] is the crate's own; a program may
 /// read its own file instead (the game's is `defaults.toml`).
 #[derive(Clone, Debug, Default)]
@@ -53,6 +128,7 @@ pub struct Defaults {
     pub ornament: Option<Spanned<OrnamentTable>>,
 }
 
+/// `[piece]`: which tune, and the piece's trim.
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
@@ -61,8 +137,8 @@ pub struct PieceTable {
     pub tune: Option<Spanned<u32>>,
     /// dB, a trim after the loudness reference.
     pub gain: Option<Spanned<Fixed>>,
-    /// Whether the piece plays with the hall in the rear speakers, the mix's `[music.hall]`
-    /// (#2452). Read by the loader, not by the performance.
+    /// Carried for the program that plays the piece; the compile does not read it (the game:
+    /// whether the piece plays with the hall in the rear speakers).
     pub hall: Option<Spanned<bool>>,
 }
 
@@ -78,12 +154,14 @@ pub struct TempoTable {
     pub ramp: Vec<Spanned<RampEntry>>,
 }
 
-/// `[[tempo.ramp]]`: a ritardando or an accelerando, compiled into steps (design §7.3).
+/// `[[tempo.ramp]]`: a ritardando or an accelerando, compiled into steps.
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct RampEntry {
+    /// A position, before `to`.
     pub from: Spanned<String>,
+    /// A position.
     pub to: Spanned<String>,
     /// The tempo it ends on, and holds after, in beats of `[tempo].beat` (or of the score's
     /// `Q:` in force at `from`) a minute.
@@ -97,15 +175,22 @@ pub struct RampEntry {
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct VoiceEntry {
+    /// The score's `V:` id.
     pub id: Spanned<String>,
+    /// The sound that plays it, given to the player as written.
     pub patch: Spanned<String>,
+    /// −1 left to 1 right.
     pub pan: Option<Spanned<Fixed>>,
+    /// dB.
     pub gain: Option<Spanned<Fixed>>,
     /// This voice's gate, over `[gate].default`.
     pub gate: Option<Spanned<Exact>>,
+    /// Carried for the program that plays the piece; the compile does not read it (the game:
+    /// the most of this voice's notes sounding at once, tails included).
     pub voices: Option<Spanned<u32>>,
-    /// The section's players: each written note played by this many voices (#2451).
+    /// The section's players: each written note played by this many voices.
     pub players: Option<Spanned<u32>>,
+    /// A General MIDI program, for the export only.
     pub gm: Option<Spanned<u32>>,
 }
 
@@ -114,28 +199,35 @@ pub struct VoiceEntry {
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct LaneEntry {
+    /// The voices it moves.
     pub voices: Spanned<VoiceList>,
     /// `"gain"` (dB) or `"pan"`.
     pub param: Spanned<String>,
+    /// Rising in time.
     pub points: Vec<Spanned<Point>>,
 }
 
+/// A lane's value at a position; it moves in a line to the next point's.
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Point {
+    /// A position.
     pub at: Spanned<String>,
+    /// dB for a gain lane, −1 to 1 for a pan lane.
     pub value: Spanned<Fixed>,
 }
 
-/// `[[expression]]`: a printed word ABC has no decoration for (design §3.4).
+/// `[[expression]]`: a printed word ABC has no decoration for, as a gain and a gate.
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct ExpressionEntry {
     /// As printed: for the reader and the dump.
     pub word: Spanned<String>,
+    /// The position it starts at.
     pub at: Spanned<String>,
+    /// The voices it applies to.
     pub voices: Spanned<VoiceList>,
     /// dB on these voices' notes from `at`, until each voice's next dynamic.
     pub gain: Option<Spanned<Fixed>>,
@@ -143,7 +235,7 @@ pub struct ExpressionEntry {
     pub gate: Option<Spanned<Exact>>,
 }
 
-/// `[loop]` (design §7.4).
+/// `[loop]`: after its end, the piece plays again from `from`, after `rest` seconds.
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
@@ -169,6 +261,7 @@ pub enum VoiceList {
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct DynamicsTable {
+    /// dB of each dynamic mark, softest first.
     pub pppp: Option<Spanned<Fixed>>,
     pub ppp: Option<Spanned<Fixed>>,
     pub pp: Option<Spanned<Fixed>>,
@@ -195,8 +288,11 @@ pub struct DynamicsTable {
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct GateTable {
+    /// A plain note's.
     pub default: Option<Spanned<Exact>>,
+    /// A note that a slur goes on past.
     pub slur: Option<Spanned<Exact>>,
+    /// The notes under these marks.
     pub tenuto: Option<Spanned<Exact>>,
     pub staccato: Option<Spanned<Exact>>,
     pub wedge: Option<Spanned<Exact>>,
@@ -213,7 +309,7 @@ pub struct TimeTable {
     pub fermata: Option<Spanned<Exact>>,
 }
 
-/// `[grace]`: how grace notes take their time (design §6.2).
+/// `[grace]`: how grace notes take their time.
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
@@ -228,7 +324,7 @@ pub struct GraceTable {
     pub most: Option<Spanned<Exact>>,
 }
 
-/// `[ornament]`: what each ornament plays (design §6.2).
+/// `[ornament]`: what each ornament plays.
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
@@ -244,7 +340,9 @@ pub struct OrnamentTable {
     pub invertedturn: Option<Spanned<StepTable>>,
     /// `!roll!`, `~`: main, upper, main, lower, main.
     pub roll: Option<Spanned<StepTable>>,
+    /// `!arpeggio!`.
     pub arpeggio: Option<Spanned<ArpeggioTable>>,
+    /// `!slide!`.
     pub slide: Option<Spanned<SlideTable>>,
 }
 
@@ -264,6 +362,7 @@ pub struct TrillTable {
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct StepTable {
+    /// Whole notes.
     pub step: Option<Spanned<Exact>>,
 }
 
@@ -272,6 +371,7 @@ pub struct StepTable {
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct ArpeggioTable {
+    /// Whole notes.
     pub spread: Option<Spanned<Exact>>,
 }
 
@@ -287,7 +387,7 @@ pub struct SlideTable {
 }
 
 /// A number that reaches time: an integer, or a fraction in a string (`"121/2"`); never a
-/// decimal (design §6.1: "write 121/2, not 60.5").
+/// decimal ("write 121/2, not 60.5"): a decimal would bring rounding into time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Exact(pub Ratio);
 

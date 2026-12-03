@@ -1,6 +1,7 @@
 //! The voice count (design §9.4): the most notes of a [`Score`] that ever sound at once, their
-//! tails included, for the piece and for each channel; and the check that refuses a piece past
-//! its limit, or a channel past its `[[voice]].voices`, with the note where it happens.
+//! tails included, for the piece and for each channel, with the note where each peak is first
+//! reached; and the most work they ask at once ([`cost`]). [`pack`](crate::pack()) holds a piece
+//! to its pool with it, and the game's loader refuses a piece past its limits with it.
 //!
 //! A note counts over the closed interval `[S(onset) − g, S(end) + tail + g]` in exact seconds,
 //! where `tail` is its channel's patch's longest `decay` plus the 5 ms, and `g` is
@@ -9,19 +10,17 @@
 //! lead once, then the body pass after pass, so the tails of one pass are counted under the
 //! first notes of the next.
 //!
-//! The tails come from the patches, which this crate does not know: the caller gives each
-//! channel's in whole **microseconds**, rounded up (a decay is a float in the sounds' toml; a
+//! The tails come from the patches: the caller gives each channel's in whole **microseconds**,
+//! rounded up ([`tail_us`](crate::tail_us)) (a decay is a float in the sounds' toml; a
 //! tail a little long only makes the count more generous). Everything else is the Score's exact
 //! seconds: every point is an integer over one denominator, `D × B × 10^6`, so the count is
 //! comparisons of `i128`s and never rounds.
 
 use std::fmt;
 
-use super::file::Performance;
-use super::{Fault, PieceError, Texts, position_name};
-use crate::report::Compiled;
-use crate::score::{NoteId, Score};
-use crate::time::Time;
+use ascmearc_score::report::Compiled;
+use ascmearc_score::score::{NoteId, Score};
+use ascmearc_score::time::Time;
 
 /// The guard `g`, in microseconds: 1/4000 s, two samples at 8 000 Hz, the lowest rate there is
 /// (design §9.4).
@@ -354,83 +353,10 @@ fn sweep(intervals: &[Interval], channels: usize) -> Voices {
     out
 }
 
-/// Counts the voices and refuses a piece past `limit` (`limits.toml`'s `voices`), or a channel
-/// past its `[[voice]].voices`, at the note where its peak is first reached: "bar 97:4: 55
-/// notes sound at once, the limit is 52 (Vl1 holds 6)". A looped piece whose pass is too short
-/// for its tails is refused at its `[loop]`.
-///
-/// # Panics
-///
-/// When `tails_us` is not one a channel: the caller's mistake, not the piece's.
-pub fn check(
-    compiled: &Compiled,
-    tails_us: &[u32],
-    limit: u32,
-    perf: &Performance,
-    texts: &Texts<'_>,
-) -> Result<Voices, PieceError> {
-    let (score, report) = (&compiled.score, &compiled.report);
-    let voices = match count(score, tails_us) {
-        Ok(v) => v,
-        Err(e @ CountError::Tails { .. }) => panic!("{e}"),
-        Err(e) => {
-            let span = perf.looped.as_ref().map_or(0..0, |l| l.span());
-            return Err(Fault::perf(span, e.to_string()).place(texts));
-        }
-    };
-    let note = |m: Moment| &score.notes[m.note as usize];
-    let place = |m: Moment| {
-        let at = position_name(note(m).onset, &report.bars, score.length);
-        if m.pass == 0 {
-            format!("bar {at}")
-        } else {
-            format!("bar {at}, pass {}", m.pass + 1)
-        }
-    };
-    if voices.piece.voices > limit
-        && let Some(m) = voices.piece.at
-    {
-        let most = voices
-            .most
-            .map(|(c, n)| format!(" ({} holds {n})", score.channels[usize::from(c)].id))
-            .unwrap_or_default();
-        return Err(Fault::score(
-            report.spans[m.note as usize],
-            "4.1",
-            "note",
-            format!(
-                "{}: {} notes sound at once, the limit is {limit}{most}",
-                place(m),
-                voices.piece.voices
-            ),
-        )
-        .place(texts));
-    }
-    for (ch, peak) in score.channels.iter().zip(&voices.channels) {
-        if let (Some(own), Some(m)) = (ch.voices, peak.at)
-            && peak.voices > own
-        {
-            return Err(Fault::score(
-                report.spans[m.note as usize],
-                "4.1",
-                "note",
-                format!(
-                    "{}: voice {} sounds {} notes at once, its [[voice]].voices is {own}",
-                    place(m),
-                    ch.id,
-                    peak.voices
-                ),
-            )
-            .place(texts));
-        }
-    }
-    Ok(voices)
-}
-
-/// The count as the score's dump writes it (design §7.5): the piece's peak against the limit,
-/// then each channel's.
+/// The count as text, in the score's dump's notation (design §7.5): the piece's peak against
+/// the limit, then each channel's.
 pub fn dump(compiled: &Compiled, voices: &Voices, limit: u32) -> String {
-    let (score, report) = (&compiled.score, &compiled.report);
+    let score = &compiled.score;
     let at = |p: &Peak| match p.at {
         None => String::new(),
         Some(m) => {
@@ -440,10 +366,7 @@ pub fn dump(compiled: &Compiled, voices: &Voices, limit: u32) -> String {
             } else {
                 format!(" pass {}", m.pass + 1)
             };
-            format!(
-                " at bar {}{pass}",
-                position_name(n.onset, &report.bars, score.length)
-            )
+            format!(" at bar {}{pass}", compiled.position(n.onset))
         }
     };
     let mut out = format!(
@@ -456,12 +379,8 @@ pub fn dump(compiled: &Compiled, voices: &Voices, limit: u32) -> String {
     }
     out.push('\n');
     for (k, (ch, p)) in score.channels.iter().zip(&voices.channels).enumerate() {
-        let own = ch
-            .voices
-            .map(|n| format!(" (voices {n})"))
-            .unwrap_or_default();
         out.push_str(&format!(
-            "voices  ch{k:<3} {:<6} peak {}{}{own}\n",
+            "voices  ch{k:<3} {:<6} peak {}{}\n",
             ch.id,
             p.voices,
             at(p)
