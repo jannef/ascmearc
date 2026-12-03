@@ -1110,7 +1110,8 @@ impl Job for Crafting {
     fn stat(&self, w: &World) -> Option<Stat> {
         let def = w.content.recipe(self.recipe);
         let (level, me) = (w.state.current(), w.state.player());
-        let resolved = resolve(&w.content, w.lore(), level, me, def, self.picks()).ok()?;
+        // Only work whose picks still hold has a stat.
+        resolve(&w.content, w.lore(), level, me, def, self.picks()).ok()?;
         Some(profession_stat(&w.content, def))
     }
 
@@ -1197,10 +1198,7 @@ impl World {
         let work: i32 = (resolved.main.into_iter().chain(resolved.ornament))
             .map(|m| self.content.material(m).work)
             .sum();
-        (
-            self.craft_modifier(def),
-            def.difficulty + work,
-        )
+        (self.craft_modifier(def), def.difficulty + work)
     }
 
     /// The work of `work` is done: the plan again, the check, what comes of it, the mark.

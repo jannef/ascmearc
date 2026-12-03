@@ -277,11 +277,7 @@ fn the_bound_guardian_steadies_jewelcraft_in_the_town_only() {
     assert_eq!(stage(&w), Some(Stage::Done));
     assert_eq!(w.binding_boon(jewelcraft), 2);
     assert_eq!(w.binding_boon(metalcraft), 0, "Jewelcraft's alone");
-    assert_eq!(
-        w.craft_modifier(ring),
-        unbound + 2,
-        "a ring's check too"
-    );
+    assert_eq!(w.craft_modifier(ring), unbound + 2, "a ring's check too");
     assert_eq!(w.craft_check(dex, jewelcraft), gem_unbound + 2, "any gem's");
     assert_eq!(
         w.craft_check(will, enchanting),

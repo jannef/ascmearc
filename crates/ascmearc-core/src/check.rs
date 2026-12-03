@@ -158,7 +158,10 @@ mod tests {
         assert_eq!([-1, 0, 11, 40].map(|m| band(m, &[0, 6, 12])), [0, 1, 2, 3]);
         assert_eq!(band(5, &[]), 0);
         // A craft's worst failure: failed by `by` or more, by less, made.
-        assert_eq!([-11, -10, -9, -1, 0].map(|m| band(m, &worst(10))), [0, 0, 1, 1, 2]);
+        assert_eq!(
+            [-11, -10, -9, -1, 0].map(|m| band(m, &worst(10))),
+            [0, 0, 1, 1, 2]
+        );
         // Steps past the difficulty: none for a failure, one every `every`.
         assert_eq!([-3, 0, 4, 5, 14].map(|m| steps(m, 5)), [0, 0, 0, 1, 2]);
         // One check is two draws: the same as an attack roll.

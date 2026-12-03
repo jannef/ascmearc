@@ -190,7 +190,8 @@ impl World {
     /// The stat of a check on gem `gem`: its profession's (`data/stock.toml`'s `gems`, which the
     /// loader requires with Cut and Set).
     pub(super) fn gem_stat(&self, gem: MaterialId) -> Stat {
-        let (_, stat) = (self.profession_of(gem)).expect("the loader requires the gems' profession");
+        let (_, stat) =
+            (self.profession_of(gem)).expect("the loader requires the gems' profession");
         stat
     }
 

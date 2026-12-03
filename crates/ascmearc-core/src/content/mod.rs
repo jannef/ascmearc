@@ -1429,8 +1429,8 @@ impl Content {
         content.crystals = content.load_optional(files)?;
         content.enchanting = content.load_optional(files)?;
         // Enchanting's recipes read its rules (their stat, steps, and warp): required with one.
-        let enchants = (content.recipes.list.iter())
-            .any(|r| matches!(r.uses, Some(RecipeUse::Enchant(_))));
+        let enchants =
+            (content.recipes.list.iter()).any(|r| matches!(r.uses, Some(RecipeUse::Enchant(_))));
         if enchants && content.enchanting.is_none() {
             return Err(ContentError::new(
                 "data/rules/enchanting.toml",

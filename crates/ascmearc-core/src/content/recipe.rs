@@ -668,7 +668,7 @@ pub(super) fn parse<'a>(
 /// (`content/mod.rs`).
 fn check_data(recipes: &Recipes, content: &Content) -> Result<(), ContentError> {
     if !recipes.list.is_empty() && recipes.settings.is_none() {
-        return Err(ContentError::new(SETTINGS, "the recipes need this file".into()));
+        return Err(ContentError::new(SETTINGS, "the recipes need this file"));
     }
     for r in &recipes.list {
         let skill = &content.skill(r.skill).id;
