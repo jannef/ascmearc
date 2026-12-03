@@ -513,8 +513,8 @@ perception only: core's fire is unchanged and no rule reads any of it.
   `flicker` leaves it alone.
 - **Cost**: the field is made once a turn and laid on the grid's cells when it or the view
   changes (a texel a console cell); the mask is off with no fire in the field, and a pixel far
-  from it costs one texture load. A caught pixel loads the nine texels about its cell once;
-  it skips the burn-out's warp while none of them can burn out within `settle` and `fray`
+  from it costs one texture load. A caught pixel skips the burn-out's warp and noises while
+  none of the nine texels about its cell can burn out within `settle` and `fray`
   (`burn_out_at`), and the overhang's noise while no neighbour is more painted
   (`burn_painted`): `BURN_SKIP`, which changes no pixel (#2507; `burn_tests.rs` draws a burn
   with it and without).
