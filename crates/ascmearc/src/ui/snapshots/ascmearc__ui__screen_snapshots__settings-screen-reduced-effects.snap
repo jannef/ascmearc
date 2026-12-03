@@ -1,0 +1,33 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Welcome to Showcase. Press ? for controls.
+                    ┌─ Settings ───────────────────────────────────────────────┐
+                    │   Font size                 18 px                        │
+                    │   Graphics quality          Max                          │
+                    │   Reduced effects           On                           │
+                    │     Glyph animation         Off (preset)                 │
+                    │     Light flicker           Off (preset)                 │
+                    │     Slides, camera          Off (preset)                 │
+                    │     Bloom and glow          Off (preset)                 │
+                    │     Heat haze               Off (preset)                 │
+                    │     Particles               Off (preset)                 │
+                    │     Lighting                Basic (preset)               │
+                    │     Screen fades            Off (preset)                 │
+                    │     Screen shake            Off (preset)                 │
+                    │     Weather                 Off (preset)                 │
+                    │ > Reduce motion sickness  < Off >                        │
+                    │   Spell glow                On                           │
+                    │   Blood                     On                           │
+                    │   Color palette             Default                      │
+                    │   Clock                     24-hour                      │
+                    │   Temperature               °C (Celsius)                 │
+                    │   Language                  English                      │
+                    │ Sound                                                    │
+                    │   Sound effects             On                           │
+                    │   Volume                    60 %                         │
+                    │   Interface                 100 %                      ↓ │
+                    │ The whole view stays still: no shake, no sway.           │
+                    │ ↑↓ select   ←→ change   Esc back                         │
+                    └──────────────────────────────────────────────────────────┘

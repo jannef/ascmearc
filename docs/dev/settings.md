@@ -40,6 +40,10 @@ flicker, motion, glow, distortion, particles, screen_fades, screen_shake, weathe
 glow of the buffed and hexed, on by default: information the preset only stills, as `motion` off
 does)
 (`EffectSwitches::effective`; their settings rows are not indented and never say "(preset)";
+while the preset is on, the rows under it, lighting's too, are locked (`Row::locked` in
+`ui/settings_screen.rs`, #2565): drawn greyed in `TEXT_DIM` with no `<` `>`
+(`Panel::row_dimmed`), passed by the cursor, deaf to Left, Right, and Enter, their own values
+kept for when it goes off;
 the gap before the settings screen's actions goes first when the window is short). Each consumer reads
 its own switch from `render::Effects` (`Rendering::effects`: the effective values, made every frame from
 `Settings` + `--reduced-effects`), never the preset; a new effect needs a switch in
@@ -110,7 +114,7 @@ keys, no command. What
 the client makes of them is docs/dev/audio.md "In the game". With the Sound rows the options
 are taller than a 24-row window: the screen's options scroll (`settings_screen.rs::scrolled`),
 the selected row on the last line shown and an arrow at the right edge for more above or below;
-the gap before the actions goes first, then the blank line above the help, then the samples.
+the gap before the actions goes first, then the blank line above the help.
 
 ## Key bindings
 

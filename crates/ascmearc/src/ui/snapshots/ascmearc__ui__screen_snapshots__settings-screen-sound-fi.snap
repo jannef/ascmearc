@@ -4,6 +4,7 @@ expression: shown
 ---
  Tervetuloa Showcaseen! Paina ? nähdäksesi ohjaimet.
 
+
                     ┌─ Asetukset ──────────────────────────────────────────────┐
                     │                                                          │
                     │   Kirjasinkoko              18 px                        │
@@ -43,7 +44,5 @@ expression: shown
                     │   Takaisin                                               │
                     │                                                          │
                     │ Automaattinen kysyy koneelta. Mono sopii yhteen korvaan. │
-                    │ Näyte: tekstiä,  [ merkitty ]  ja  * korostettu *        │
-                    │ Korostusvärin näyte                                      │
                     │ ↑↓ valitse   ←→ muuta   Esc takaisin                     │
                     └──────────────────────────────────────────────────────────┘

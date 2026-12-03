@@ -1,7 +1,8 @@
 // The glow layer (`glow.rs`): one quad per glowing glyph, all in one vertex buffer and one draw. A spell
 // glow's glyph glows and glints in its colour; an own halo (an altar's) glows about its ink
 // alone. Every vertex of a quad carries the glow (flat): its map cell, the darkening, its glyph,
-// its colour. `frame.wgsl` is joined before it.
+// its colour; the time is the parameters', so a quad stays as it was sent while its glow does.
+// `frame.wgsl` is joined before it.
 //
 // The glyph's halo is drawn here, under the free-glyph layer, and its glints in a second pass
 // over it (`params.top`), from the glyph atlas (`glyph_glow.rs::GlyphGlow`).
@@ -28,6 +29,9 @@ struct GlowParams {
     bloom: f32,
     // 1: the pass over the free-glyph layer, the glyphs' glints alone.
     top: u32,
+    // The visual time, and 1 with motion on (else 0): the glints' clock.
+    time: f32,
+    motion: f32,
 }
 
 @group(1) @binding(0) var<uniform> params: GlowParams;
@@ -70,8 +74,8 @@ struct Vertex {
     @location(2) cell: vec4<f32>,
     // The glow's colour (linear rgb) and strength.
     @location(3) color: vec4<f32>,
-    // The glyph's slot and seed (`glow.rs::pack_glyph`), the visual time, and motion (0 or 1).
-    @location(4) glyph: vec3<f32>,
+    // The glyph's slot and seed (`glow.rs::pack_glyph`).
+    @location(4) glyph: f32,
 };
 
 struct VertexOutput {
@@ -79,7 +83,7 @@ struct VertexOutput {
     @location(0) local: vec2<f32>,
     @location(1) @interpolate(flat) cell: vec4<f32>,
     @location(2) @interpolate(flat) color: vec4<f32>,
-    @location(3) @interpolate(flat) glyph: vec3<f32>,
+    @location(3) @interpolate(flat) glyph: f32,
 };
 
 @vertex
@@ -140,8 +144,8 @@ fn show_at(frag: vec2<f32>, own: vec2<i32>) -> f32 {
 }
 
 // `glow.rs::glint_phase` and `glint`: glint `g` of a glyph's (`seed`), and how bright it is at
-// the frame's time (`clock`: the visual time, and 1 with motion on): a moment's sparkle, then
-// gone. None without motion or with reduced effects.
+// the frame's time (`clock`: the visual time, and 1 with motion on, from `params`): a moment's
+// sparkle, then gone. None without motion or with reduced effects.
 fn glint_phase(seed: u32, g: u32) -> f32 {
     return fract(f32(seed) * 0.137036 + f32(g) * 0.5);
 }
@@ -168,8 +172,8 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     if any(frag < params.clip_min) || any(frag >= params.clip_max) {
         return vec4(0.0);
     }
-    let clock = in.glyph.yz;
-    let packed = u32(in.glyph.x);
+    let clock = vec2(params.time, params.motion);
+    let packed = u32(in.glyph);
     let glyph = packed >> 16u;
     let seed = packed & 0xffffu;
     let own_halo = in.cell.w > 0.0;

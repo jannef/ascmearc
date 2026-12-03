@@ -761,7 +761,8 @@ mod tests {
 
     // The map's presentation is the client's own (step 5c): a run is drawn, lit, and its
     // glyphs pushed by the client's own steps, and a frame in which nothing
-    // moved carries none of it again (every skip is where it was).
+    // moved carries none of it again (every skip is where it was) but the free glyphs, pushed
+    // anew every frame of a run, so sent again whole (#2536).
     #[test]
     fn a_run_is_shown_on_the_map_and_a_still_frame_carries_none_of_it_again() {
         let mut client = client();
@@ -779,7 +780,7 @@ mod tests {
 
         let still = client.frame(&[], 0.0);
         assert!(still.map.cells.is_none() && still.light.is_none());
-        assert_eq!(still.glyphs.instances, None);
+        assert_eq!(still.glyphs.instances, Some(quads));
         assert_eq!(still.map.params, first.map.params);
     }
 

@@ -188,6 +188,16 @@ cases! {
         keys: Some("Down Down Down Down Down Down Down Down Down Down Down Down Down Enter"),
         ..BASE
     },
+    // Reduced effects turned on (#2565): the rows under it are locked, so the next Down lands on
+    // Reduce motion sickness, and they show their preset values without arrows (greyed, which
+    // the text leaves out; `settings_screen.rs` tests the color). Off, it is `settings-screen`.
+    settings_screen_reduced_effects: Case {
+        name: "settings-screen-reduced-effects",
+        actions: "wait",
+        screen: Some("settings"),
+        keys: Some("Down Down Enter Down"),
+        ..BASE
+    },
     // The Sound rows (docs/design/audio.md §7): the options down to the Interface volume,
     // turned down a step, its help below.
     settings_screen_sound: Case {
