@@ -1,6 +1,7 @@
 # Brewed by an alchemist (docs/design/recipes.md §6 "Potions (Alchemy)", §9; docs/dev/crafting.md
 # "Brewing"): an elemental's essence and what binds it, no station, the flask free. A failed brew
-# leaves a murky draught, a natural 2 a brewer's blunder; the inputs are spent either way.
+# leaves a murky draught, a failure by `fumble_by` a brewer's blunder; the inputs are spent
+# either way.
 [[recipe]]
 id = "potion_of_earthing"
 result = { object = "potion_of_earthing" }
