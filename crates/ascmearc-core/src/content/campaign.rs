@@ -628,6 +628,40 @@ mod tests {
     }
 
     #[test]
+    fn a_lost_and_found_names_a_place_on_a_level_of_the_campaigns_own() {
+        let campaign = |level: &str, at: &str| {
+            format!(
+                "id = \"ashland\"\nname = \"A\"\nstart = \"ashland\"\n\
+                 lost_and_found = {{ level = \"{level}\", at = \"{at}\" }}\n"
+            )
+        };
+        let mut files = with_ashland();
+        // The villager's cell named instead: the step.
+        let town = town("").replace("creature = \"villager\"", "name = \"the step\"");
+        files.insert(&format!("{ASH}/levels/town.toml"), &town);
+        files.insert(
+            &format!("{ASH}/campaign.toml"),
+            &campaign("town", "the step"),
+        );
+        load(&files).expect("a place of the campaign's own");
+        files.insert(
+            &format!("{ASH}/campaign.toml"),
+            &campaign("town", "the well"),
+        );
+        let err = load(&files).expect_err("no such place");
+        assert!(err.contains("no place `the well` on level `town`"), "{err}");
+        // The showcase's yard has a place of that name too: another campaign's level.
+        let yard = town.replace("name = \"Town\"", "name = \"Yard\"");
+        files.insert("campaigns/showcase/levels/yard.toml", &yard);
+        files.insert(
+            &format!("{ASH}/campaign.toml"),
+            &campaign("yard", "the step"),
+        );
+        let err = load(&files).expect_err("another campaign's level");
+        assert!(err.contains("`yard`"), "{err}");
+    }
+
+    #[test]
     fn each_campaign_has_one_overworld_of_its_own() {
         let overworld = |name: &str| {
             format!(
