@@ -43,6 +43,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## The overworld
 
 - One overworld per campaign. Every cell with local ground is a local area, made on its first visit and kept. Walking off its edge returns to the overworld cell.
+- How a land's local areas grow, and its numbers (woods, ponds, brooks, ruins, deer, its wild beast, the glade), are data, one table per land: plains, grassland, forest, dense forest, hills, swamp. A road cell is the land of most of its neighbours with the road through it; rivers and lakes have no local area.
 - Leaving an outdoor area by its edge, or by the stairs, is refused while hostiles are near. The refusal names no creature and takes no time.
 
 ## Encounters
