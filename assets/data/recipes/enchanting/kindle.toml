@@ -1,7 +1,7 @@
 # Kindle (docs/design/enchanting.md §8; docs/dev/enchanting.md "The recipes"): a plain item
 # carried made magic with one affix of the crystal's families, by Willpower and Enchanting against
 # `difficulty` + one per `level_step` item levels of the roll (rules/enchanting.toml). Failed, the
-# crystal is spent and the item is as it was; a natural 2 warps it. The rules are
+# crystal is spent and the item is as it was; failed by `warps_by` (rules/enchanting.toml), it warps. The rules are
 # `world/crafting/enchant.rs`.
 [[recipe]]
 id = "kindle"

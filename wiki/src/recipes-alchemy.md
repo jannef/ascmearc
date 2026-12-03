@@ -40,9 +40,8 @@ recipe's difficulty.
   before: you know your own work. Potions have no grades: a brew either works or it does not.
 - **Failed:** everything the brew took is spent and the brew goes murky. You are left with a
   [murky draught](potions.md#potion-murky-draught).
-- **A natural 2** always fails, and worse: you are left with a
+- **Failed by 10 or more:** worse still, you are left with a
   [brewer's blunder](potions.md#potion-brewers-blunder), a gamble to drink.
-- **A natural 24** always brews the potion.
 
 Every finished brew may earn Alchemy a [training mark](skills.md#improving-a-skill), whatever came
 of it.

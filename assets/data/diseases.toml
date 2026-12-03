@@ -4,8 +4,8 @@
 # symptoms, and the character screen names it once it has progressed once.
 #
 # A check is 2d12 (the attack roll's dice) plus the modifier of the disease's `check` stat; it
-# succeeds at the disease's `difficulty` or more (a natural 2 always fails, a natural 24 always
-# succeeds). Never shown in the game: no difficulty, modifier, or roll.
+# succeeds at the disease's `difficulty` or more (no sure ends: a natural 2 or 24 decides nothing
+# alone). Never shown in the game: no difficulty, modifier, or roll.
 #
 #   status      the status every disease shows as (status/)
 #

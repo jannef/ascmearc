@@ -113,8 +113,8 @@ fn the_numbers_are_the_designs() {
     let w = world("", UNTRAINED, 0);
     let rules = w.content.decipher().expect("the file ships");
     let table = [
-        (0, 10, [75, 93, 99]),
-        (4, 10, [75, 93, 99]),
+        (0, 10, [75, 93, 100]),
+        (4, 10, [75, 93, 100]),
         (11, 12, [62, 85, 98]),
         (35, 17, [25, 54, 81]),
         (56, 21, [7, 25, 54]),

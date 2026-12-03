@@ -173,11 +173,12 @@ fn category(w: &World, affix: &Affix) -> String {
 }
 
 #[test]
-fn the_band_is_made_from_a_margin_of_0_and_a_natural_2_warps() {
-    assert_eq!(enchant_band(12, -1), EnchantBand::Failed);
-    assert_eq!(enchant_band(12, 0), EnchantBand::Made);
-    assert_eq!(enchant_band(2, 40), EnchantBand::Warped);
-    assert_eq!(enchant_band(24, -10), EnchantBand::Made);
+fn the_band_is_made_from_a_margin_of_0_and_a_bad_failure_warps() {
+    assert_eq!(enchant_band(-1, 10), EnchantBand::Failed);
+    assert_eq!(enchant_band(-9, 10), EnchantBand::Failed);
+    assert_eq!(enchant_band(-10, 10), EnchantBand::Warped);
+    assert_eq!(enchant_band(0, 10), EnchantBand::Made);
+    assert_eq!(enchant_band(40, 10), EnchantBand::Made);
 }
 
 #[test]
@@ -871,7 +872,7 @@ fn a_failed_imbue_spends_all_three_crystals() {
     enchant_out_for_test(&mut w, "imbue", &picks, EnchantBand::Failed);
     assert!(said(&w, "The crystals go dark in your hands."));
     assert_eq!(pack(&w), ["a Masterwork long sword"]);
-    // A natural 2: it warps, and the crystals around it are spent all the same.
+    // Failed by `warps_by`: it warps, and the crystals around it are spent all the same.
     let red = crystal_object(&w.content, "red");
     w.player_mut().inventory.insert(0, Stack::one(red));
     w.player_mut().inventory.push(Stack::new(red, 2));

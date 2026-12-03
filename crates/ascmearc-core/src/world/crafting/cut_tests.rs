@@ -1,5 +1,5 @@
 //! Cutting a gem (docs/design/recipes.md §5; `world/crafting/cut.rs`): the bands at their margin edges,
-//! the natural 2 and 24, the size lost on a failure and a crude cut, a re-cut never worse and
+//! a failure by enough shattering it, the size lost on a failure and a crude cut, a re-cut never worse and
 //! always a size smaller, the refusals with no time, an interruption, the marks, the odds the
 //! design gives, and a replay.
 
@@ -9,7 +9,7 @@ use crate::item_parts::ItemPart;
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
-use crate::stats::{PerStat, Stats};
+use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::plain_marks;
 use crate::test_support::{said_text as said, texts};
 use crate::world::*;
@@ -138,7 +138,9 @@ fn step(w: &World) -> i32 {
 #[test]
 fn each_band_starts_at_its_margin_edge() {
     let w = world(false, 1);
-    let band = |margin| cut_band(gems(&w), step(&w), 12, margin);
+    let shatters_by = (w.content.recipes().settings.as_ref()).map_or(10, |s| s.cut_shatters_by);
+    assert_eq!(shatters_by, 10);
+    let band = |margin| cut_band(gems(&w), step(&w), shatters_by, margin);
     assert_eq!(band(-1), CutBand::Failed);
     for (margin, id) in [
         (0, "crude"),
@@ -154,17 +156,10 @@ fn each_band_starts_at_its_margin_edge() {
     ] {
         assert_eq!(band(margin), CutBand::Cut(cut(&w, id)), "margin {margin}");
     }
-    // A natural 2 shatters whatever the margin; a natural 24 is at least fair.
-    assert_eq!(cut_band(gems(&w), 5, 2, 30), CutBand::Shattered);
-    assert_eq!(
-        cut_band(gems(&w), 5, 24, -10),
-        CutBand::Cut(cut(&w, "fair"))
-    );
-    assert_eq!(cut_band(gems(&w), 5, 24, 1), CutBand::Cut(cut(&w, "fair")));
-    assert_eq!(
-        cut_band(gems(&w), 5, 24, 16),
-        CutBand::Cut(cut(&w, "exquisite"))
-    );
+    // Failing by `cut_shatters_by` or more shatters it; less is a plain failure (#2578).
+    assert_eq!(band(-9), CutBand::Failed);
+    assert_eq!(band(-10), CutBand::Shattered);
+    assert_eq!(band(-30), CutBand::Shattered);
 }
 
 #[test]
@@ -280,11 +275,15 @@ fn a_cut_trains_dexterity() {
 
 #[test]
 fn every_outcome_comes_up_and_says_itself() {
-    // Over many fates an uncut large ruby (against 16) at Jewelcraft 100 (+8) is shattered,
-    // failed, roughed out, and well cut; each says so, and the size follows the words.
+    // Over many fates an uncut large ruby (against 16) at Jewelcraft 100 and Dexterity 1 (+3)
+    // is shattered (failed by 10 or more: a natural 3 or less), failed, roughed out, and well
+    // cut; each says so, and the size follows the words.
     let mut seen = [false; 4];
-    for seed in 0..200 {
+    for seed in 0..400 {
         let mut w = world(false, seed);
+        let mut scores = PerStat::splat(10);
+        scores[Stat::Dexterity] = 1;
+        w.player_mut().stats = Stats::new(scores, PerStat::splat(10));
         give(&mut w, |w| loose(w, "ruby", "large", "uncut", 1));
         w.apply(&cut_action(0));
         let p = pack(&w);
@@ -409,7 +408,8 @@ fn odds(w: &World, work: i32, bonus: i32) -> Vec<f64> {
     for a in 1..=12 {
         for b in 1..=12 {
             let natural = a + b;
-            let i = match cut_band(g, step(w), natural, natural + bonus - (12 + work)) {
+            let margin = crate::check::margin(natural, bonus, 12 + work);
+            let i = match cut_band(g, step(w), 10, margin) {
                 CutBand::Shattered => 0,
                 CutBand::Failed => 1,
                 CutBand::Cut(c) => 2 + usize::from(c.0),
@@ -426,14 +426,14 @@ fn odds(w: &World, work: i32, bonus: i32) -> Vec<f64> {
 #[test]
 fn the_odds_are_the_designs() {
     let w = world(false, 1);
-    // Shattered, failed, crude, fair, fine, exquisite, flawless (recipes.md §5): an uncut ruby
-    // (+4) by bonus, then a smokestone (0) at +16.
+    // Shattered (failed by 10 or more), failed, crude, fair, fine, exquisite, flawless
+    // (recipes.md §5, #2578): an uncut ruby (+4) by bonus, then a smokestone (0) at +16.
     for (work, bonus, want) in [
-        (4, 4, [1.0, 38.0, 37.0, 21.0, 4.0, 0.0, 0.0]),
-        (4, 8, [1.0, 14.0, 31.0, 35.0, 17.0, 2.0, 0.0]),
-        (4, 12, [1.0, 1.0, 17.0, 35.0, 31.0, 14.0, 1.0]),
-        (4, 16, [1.0, 0.0, 3.0, 21.0, 37.0, 28.0, 10.0]),
-        (0, 16, [1.0, 0.0, 0.0, 6.0, 24.0, 38.0, 31.0]),
+        (4, 4, [0.7, 37.5, 36.8, 20.8, 4.2, 0.0, 0.0]),
+        (4, 8, [0.0, 14.6, 31.2, 34.7, 17.4, 2.1, 0.0]),
+        (4, 12, [0.0, 2.1, 17.4, 34.7, 31.2, 13.9, 0.7]),
+        (4, 16, [0.0, 0.0, 4.2, 20.8, 36.8, 27.8, 10.4]),
+        (0, 16, [0.0, 0.0, 0.0, 6.9, 24.3, 37.5, 31.2]),
     ] {
         let got = odds(&w, work, bonus);
         // The uncut band (index 2) never comes of a check.

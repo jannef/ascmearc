@@ -142,7 +142,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - A recipe's profession is its directory's, not its material's: a flint knife is Woodcraft's, a steel one Metalcraft's.
 - A recipe that cannot be made now is greyed with the first reason, in words.
 - Making something takes the recipe's time (interrupted, only the time is lost), then one check: the profession's stat, its craft points, and talents, against the difficulty plus the material's work.
-- The margin grades the work (plain, Fine, Marvellous, Masterwork). A natural 24 makes at least Fine; a natural 2 fails. A failure gives back part of the stock. Things without an aspect come out plain.
+- The margin grades the work (plain, Fine, Marvellous, Masterwork). Only the margin counts (no sure ends). A failure gives back part of the stock. Things without an aspect come out plain.
 - The forging wizard asks each choice in turn, then the one dialog confirms.
 - Fletching: arrows and bolts are Woodcraft recipes. The owner: "Do not require small blade in hand, just in inventory is fine." The count made scales with the margin.
 - Temper (Metalcraft) and Whittle (Woodcraft) improve an existing weapon or armour up to three times, harder each try.

@@ -12,10 +12,11 @@
 //! - **The check**: Cut's: two gameplay draws (the natural roll), plus the gem's profession's stat
 //!   modifier (`data/stock.toml`: Dexterity), its talents' checks of that stat, and the recipe
 //!   skill's own [`Effect::Craft`], against the recipe's `difficulty` + the gem's `work`
-//!   ([`set_band`]). Made (or a natural 24): the gem becomes the item's ornament part with its size
+//!   ([`set_band`]). Made: the gem becomes the item's ornament part with its size
 //!   and cut, the gem spent. Failed: the item untouched, the gem chipped as salvage chips it
 //!   ([`super::salvage::chipped`]: a cut rougher while above crude, else a size smaller), lost
-//!   with neither to lose. A natural 2 shatters the gem.
+//!   with neither to lose. Failed by `set_shatters_by` or more, the gem shatters
+//!   ([`crate::check::fumbled`]).
 //! - **What a set gem does**: nothing but its worth, as a found one.
 //! - **Marks**: [`Use::Craft`] on the recipe's skill alone ([`World::train_skill`]), whatever came
 //!   of it. No noise, no alignment.
@@ -50,16 +51,16 @@ pub enum SetBand {
     Set,
     /// The gem slips and chips; the item is untouched.
     Chipped,
-    /// A natural 2: the gem is lost.
+    /// Failed by `set_shatters_by` or more ([`crate::check::fumbled`]): the gem is lost.
     Shattered,
 }
 
-/// The band of a check of natural roll `natural` made by `margin` (the module docs).
-pub fn set_band(natural: i32, margin: i32) -> SetBand {
-    match natural {
-        combat::FUMBLE => SetBand::Shattered,
-        combat::HIGHEST => SetBand::Set,
-        _ if margin >= 0 => SetBand::Set,
+/// The band of a check made by `margin`, the gem shattering when it failed by `shatters_by` or
+/// more (the module docs).
+pub fn set_band(margin: i32, shatters_by: i32) -> SetBand {
+    match margin {
+        m if m >= 0 => SetBand::Set,
+        m if crate::check::fumbled(m, shatters_by) => SetBand::Shattered,
         _ => SetBand::Chipped,
     }
 }
@@ -289,7 +290,12 @@ impl World {
         };
         let (modifier, against) = self.gem_check(def, gem);
         let natural = combat::roll_natural(&mut draw!(self, "set/player"));
-        let band = set_band(natural, natural + modifier - against);
+        let shatters_by = (content.recipes().settings.as_ref())
+            .map_or(super::craft_make::FUMBLE_BY, |s| s.set_shatters_by);
+        let band = set_band(
+            crate::check::margin(natural, modifier, against),
+            shatters_by,
+        );
         self.set_out(work, gem, cutting, made, band);
         if self.trains(Use::Craft) {
             self.train_skill(Use::Craft, def.skill);

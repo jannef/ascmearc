@@ -33,11 +33,7 @@ pub(super) fn swim_rules(content: &Content) -> String {
     let rows = [
         (
             "The check".to_string(),
-            format!(
-                "2d12 + Toughness + Swim, against {} (a natural 2 always fails, a natural 24 \
-                 always succeeds)",
-                rules.difficulty
-            ),
+            format!("2d12 + Toughness + Swim, against {}", rules.difficulty),
         ),
         (
             "Not trained in Swim".into(),

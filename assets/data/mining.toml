@@ -6,8 +6,8 @@
 # When a miner breaks through a wall by digging, its hardness (terrain/) picks a band: the
 # hardest band not harder than the wall. The band's `chance` is the percent chance that the rock
 # held anything; if it did, the miner makes a check: 2d12 + the `stat`'s modifier + the skill's
-# `craft` benefit (skills/) against the band's `difficulty` (a natural 2 fails, a natural 24
-# succeeds). Failed, nothing, and nothing is said. Made, one draw by weight from the `[[find]]`
+# `craft` benefit (skills/) against the band's `difficulty` (no sure ends: a natural 2 or 24
+# decides nothing alone). Failed, nothing, and nothing is said. Made, one draw by weight from the `[[find]]`
 # rows at the floor's danger (an endless branch's keeps rising floor by
 # floor): an ore or stone row gives one lump (or block), one more for every `more_every` the check
 # was made by, at most `most`; the gem row one uncut loose gem, its gem by rarity and its size by

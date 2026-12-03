@@ -289,8 +289,8 @@ top; `docs/design/item-level-40.md` §8), and a `craft` mark at 100 %.
   spends nothing but the time): `combat::roll_natural` (two keyed draws) + `stat`'s modifier
   (`data/rules/enchanting.toml`, Willpower) + `VigourMods::check(stat)` + `skill_effect_of(recipe's
   skill, Craft)` against
-  `difficulty` + level ÷ `level_step`; `enchant_band`: a natural 2 `Warped`, a natural 24 or a
-  margin of 0 or more `Made`, else `Failed`.
+  `difficulty` + level ÷ `level_step`; `enchant_band(margin, warps_by)`: a margin of 0 or more
+  `Made`, failed by `warps_by` or more (`check::fumbled`) `Warped`, else `Failed`.
 - **Made** (`World::enchant_out`, `worked`): Kindle draws the kind by `[magic]`'s prefix and suffix
   weights among the kinds with a candidate (`magic::loot::pick_weighted`, one draw), then
   `roll_affix_within` (affix, tier, value: three draws) with the crystal's `families`; the item
@@ -314,7 +314,7 @@ top; `docs/design/item-level-40.md` §8), and a `craft` mark at 100 %.
 - **Failed**: the crystals are spent ("The crystal goes dark in your hands.", "The crystals go
   dark in your hands."; `World::spend_crystals`: one from each pick, a stack picked twice gives
   two), the item as it was;
-  Unbind's "The Sharp long sword clings to its magic." **Warped** (a natural 2): the crystal is
+  Unbind's "The Sharp long sword clings to its magic." **Warped** (failed by `warps_by`): the crystal is
   spent and `World::harm_item(item, ItemHarm::Enchant)` on one of the item set apart
   (`set_apart`: of a stack of arrows, one alone warps, #1487; "warped", withstood by no material;
   an item of Proof is spared as protected: "The work goes wrong, but no harm is done."): "The

@@ -292,7 +292,7 @@ pub struct RecipeDef {
     pub verb: Option<String>,
     /// What a failed check makes instead of nothing (stackable; the inputs are spent).
     pub failure: Option<ObjectId>,
-    /// What a natural 2 makes instead of nothing (stackable).
+    /// What a check failed by `fumble_by` or more makes instead of nothing (stackable).
     pub fumble: Option<ObjectId>,
     /// The result when an `optional` part is None.
     pub brittle: Option<ObjectId>,
@@ -332,7 +332,7 @@ pub struct ProfessionText {
     pub verb: Option<String>,
     /// What is said when a recipe with a `failure` object fails ("The brew clouds over.").
     pub failed: Option<String>,
-    /// What is said when a recipe with a `fumble` object meets a natural 2.
+    /// What is said when a recipe with a `fumble` object fails by `fumble_by` or more.
     pub fumbled: Option<String>,
 }
 
@@ -353,6 +353,12 @@ pub struct RecipeSettings {
     pub one_within: i32,
     /// The percent of the stock and object inputs a failure gives back.
     pub yield_percent: u32,
+    /// How far a recipe's check fails for its `fumble` object (an alchemist's blunder).
+    pub fumble_by: i32,
+    /// How far a Cut check fails for the gem to shatter.
+    pub cut_shatters_by: i32,
+    /// How far a Set check fails for the gem to shatter.
+    pub set_shatters_by: i32,
     /// The landscapes where wood is free (an arrow's shaft takes no billet).
     pub free_wood: Vec<Landscape>,
 }
@@ -420,6 +426,9 @@ struct RecipesFile {
     one_within: i32,
     #[serde(rename = "yield")]
     yield_percent: u32,
+    fumble_by: i32,
+    cut_shatters_by: i32,
+    set_shatters_by: i32,
     free_wood: Vec<Landscape>,
 }
 
@@ -629,7 +638,8 @@ pub(super) fn parse<'a>(
 
 /// The settings of the file, checked: each band above the last (Fine above 0, Marvellous above
 /// Fine, Masterwork above Marvellous; a cut's step above 0; `half_within` 0 or more and
-/// `one_within` above it), a yield of at most 100, and each free-wood landscape once.
+/// `one_within` above it; each fumble's margin above 0), a yield of at most 100, and each
+/// free-wood landscape once.
 fn settings_of(file: RecipesFile) -> Result<RecipeSettings, String> {
     // Each band and the one below it (`None`: a floor, the value it must be above).
     let bands = [
@@ -649,6 +659,9 @@ fn settings_of(file: RecipesFile) -> Result<RecipeSettings, String> {
             Some("half_within"),
             file.half_within,
         ),
+        ("fumble_by", file.fumble_by, None, 0),
+        ("cut_shatters_by", file.cut_shatters_by, None, 0),
+        ("set_shatters_by", file.set_shatters_by, None, 0),
     ];
     for (name, value, below, floor) in bands {
         if value <= floor {
@@ -675,6 +688,9 @@ fn settings_of(file: RecipesFile) -> Result<RecipeSettings, String> {
         half_within: file.half_within,
         one_within: file.one_within,
         yield_percent: file.yield_percent,
+        fumble_by: file.fumble_by,
+        cut_shatters_by: file.cut_shatters_by,
+        set_shatters_by: file.set_shatters_by,
         free_wood: file.free_wood,
     })
 }

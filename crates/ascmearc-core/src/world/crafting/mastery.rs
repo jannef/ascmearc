@@ -11,7 +11,7 @@
 //!   At least a second, as ever.
 //! - **Master's hand** (`grade_ease`, [`graded_margin`]): added to a check's margin as its grade
 //!   or its cut is read (`craft_make::make_out`, `cut.rs`'s check), only when the check is made:
-//!   whether it is made never changes, and a natural 2 or 24 is what it was. So Fine comes 4
+//!   whether it is made never changes, nor whether it fumbles. So Fine comes 4
 //!   sooner, and so do Marvellous, Masterwork, and every cut. Set has no grade; a counted batch
 //!   and a brew have none either.
 

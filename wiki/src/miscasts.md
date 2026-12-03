@@ -33,8 +33,8 @@ The difficulty is 8, and then:
 - **+1 for every 10 %** that the [armour](objects.md#class-body-armour) you wear adds to a spell's
   [cost](magic.md#what-a-spell-costs), counted as the cost counts it.
 
-A roll of **1 and 1** always fails, whatever your bonus. Even a master miscasts now and then, one
-cast in 144.
+The check has no sure ends (see [Checks and contests](stats.md#checks-and-contests)): once a roll
+of **1 and 1** plus your bonus reaches the difficulty, you never miscast that spell.
 
 The chance of a miscast, by spell level and your bonus, out of armour, at rank 1. The second table
 gives what Spellcraft adds to your bonus, and what it takes off a miscast's total (see

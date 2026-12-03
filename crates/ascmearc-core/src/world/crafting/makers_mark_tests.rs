@@ -110,14 +110,13 @@ fn the_craftsperson_takes_makers_mark_at_level_sixty() {
 
 #[test]
 fn a_masters_sword_bears_the_mark_and_is_worth_half_again() {
-    for natural in [12, 24] {
+    for margin in [0, 30] {
         let mut w = world(true);
         ingots(&mut w, "steel", 2);
-        // A plain sword (margin 0) and a Masterwork (a natural 24, margin 30) alike.
-        let margin = if natural == 24 { 30 } else { 0 };
-        make_out_for_test(&mut w, "short_sword", &[Some(0), None], natural, margin);
+        // A plain sword (margin 0) and a Masterwork (margin 30) alike.
+        make_out_for_test(&mut w, "short_sword", &[Some(0), None], margin);
         let sword = made(&w).clone();
-        assert!(marked(&sword), "marked at natural {natural}");
+        assert!(marked(&sword), "marked at margin {margin}");
         let mut plain = sword.clone();
         let mut unmarked = sword.worked().cloned().expect("worked");
         unmarked.marked = false;
@@ -154,11 +153,11 @@ fn a_masters_sword_bears_the_mark_and_is_worth_half_again() {
 fn a_ring_is_marked_and_a_lantern_never() {
     let mut w = world(true);
     ingots(&mut w, "iron", 2);
-    make_out_for_test(&mut w, "iron_ring", &[Some(0), None], 12, 0);
+    make_out_for_test(&mut w, "iron_ring", &[Some(0), None], 0);
     assert!(marked(made(&w)), "jewellery bears the mark");
     let mut w = world(true);
     ingots(&mut w, "iron", 4);
-    make_out_for_test(&mut w, "lantern", &[Some(0)], 12, 0);
+    make_out_for_test(&mut w, "lantern", &[Some(0)], 0);
     assert_eq!(w.content.object(made(&w).object).id, "lantern");
     assert!(!marked(made(&w)), "a kindless thing never");
 }
@@ -167,7 +166,7 @@ fn a_ring_is_marked_and_a_lantern_never() {
 fn without_the_talent_nothing_is_marked() {
     let mut w = world(false);
     ingots(&mut w, "steel", 2);
-    make_out_for_test(&mut w, "short_sword", &[Some(0), None], 12, 0);
+    make_out_for_test(&mut w, "short_sword", &[Some(0), None], 0);
     assert!(!marked(made(&w)));
     assert!(made(&w).worked().is_none(), "a plain sword carries nothing");
 }
@@ -176,7 +175,7 @@ fn without_the_talent_nothing_is_marked() {
 fn the_mark_is_saved_and_survives_damage_and_repair() {
     let mut w = world(true);
     ingots(&mut w, "steel", 2);
-    make_out_for_test(&mut w, "short_sword", &[Some(0), None], 12, 0);
+    make_out_for_test(&mut w, "short_sword", &[Some(0), None], 0);
     let sword = made(&w).clone();
     let text = serde_json::to_string(&sword).expect("saved");
     assert!(text.contains("\"marked\":true"), "{text}");

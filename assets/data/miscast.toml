@@ -12,7 +12,8 @@
 #                − rank_ease × the caster's rank in the spell above the first (a creature's
 #                  spells are rank 1)
 #
-# A natural 2 (1 and 1) always fails, whatever the bonus. A failure is a miscast: the spell has
+# No sure ends: a bonus that reaches the difficulty on a 1 and 1 never miscasts. A failure is a
+# miscast: the spell has
 # already gone off in full, and then the caster rolls on the miscast table (miscasts/):
 #
 #   total = `die` + per_margin × how far the check fell short

@@ -504,10 +504,8 @@ fn the_margin_scales_the_count_by_the_bands() {
     let settings = BUILTIN.recipes().settings.clone();
     let settings = settings.as_ref();
     for (margin, made) in [(5, 5), (0, 5), (-1, 3), (-3, 3), (-4, 1), (-6, 1), (-7, 0)] {
-        assert_eq!(batch_made(settings, 12, margin, 5), made, "margin {margin}");
+        assert_eq!(batch_made(settings, margin, 5), made, "margin {margin}");
     }
-    assert_eq!(batch_made(settings, 2, 20, 5), 0, "a natural 2 makes none");
-    assert_eq!(batch_made(settings, 24, -20, 5), 5, "a natural 24 all");
     // So low a score no batch is made: the spoiled batch says so, and the billet is kept.
     let mut spoiled = None;
     for seed in 0..100 {

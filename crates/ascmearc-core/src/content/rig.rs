@@ -18,6 +18,8 @@ pub struct RigId(pub u8);
 pub struct RigRules {
     /// What the check must reach.
     pub difficulty: i32,
+    /// How far the check fails for the rig to spring on its rigger (at least 1).
+    pub snaps_by: i32,
     /// The skill whose `craft` points add to the check (Woodcraft): a trained wright rigs
     /// better, but anyone with the talent rigs.
     pub skill: SkillId,
@@ -44,7 +46,7 @@ pub struct RigDef {
     pub wall: Option<u8>,
     /// Said when it is rigged.
     pub made: String,
-    /// Said when a natural 2 springs it on the rigger.
+    /// Said when a check failed by `snaps_by` springs it on the rigger.
     pub snaps: String,
 }
 
@@ -81,6 +83,7 @@ impl RigRules {
 #[serde(deny_unknown_fields)]
 struct RigsFile {
     difficulty: i32,
+    snaps_by: i32,
     skill: String,
     rig: Vec<RigSpec>,
 }
@@ -131,8 +134,12 @@ impl RigRules {
         }
         let skill = (content.skill_id(&parsed.skill))
             .ok_or_else(|| err(format!("no skill `{}`", parsed.skill)))?;
+        if parsed.snaps_by < 1 {
+            return Err(err("`snaps_by` must be at least 1".into()));
+        }
         Ok(Self {
             difficulty: parsed.difficulty,
+            snaps_by: parsed.snaps_by,
             skill,
             rigs,
         })
@@ -246,6 +253,7 @@ mod tests {
         let pitfall = rules.rig(rules.id("pitfall").expect("pitfall"));
         assert_eq!(pitfall.takes, RigTakes::DigTool { charges: 3 });
         assert_eq!(rules.difficulty, 10);
+        assert_eq!(rules.snaps_by, 10);
     }
 
     #[test]
@@ -253,7 +261,7 @@ mod tests {
         let refused = |rig: &str, words: &str| {
             let mut files = ContentFiles::builtin();
             let text = format!(
-                "difficulty = 10\nskill = \"woodcraft\"\n[[rig]]\nid = \"odd\"\nname = \"Odd\"\nmade = \"m\"\n\
+                "difficulty = 10\nsnaps_by = 10\nskill = \"woodcraft\"\n[[rig]]\nid = \"odd\"\nname = \"Odd\"\nmade = \"m\"\n\
                  snaps = \"s\"\n{rig}"
             );
             files.insert("data/rigs.toml", &text);

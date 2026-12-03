@@ -133,9 +133,9 @@ cell as the player knows it, the wall in a straight line within `wall` cells, th
 `rig::lack`) → `Spent::Rig(Rigging)` → `World::rig` (`keep_at` in `craft` turns, the last cut
 to the rig's time) → `World::rigged` (a hidden trap there is found, someone there blocks, the
 inputs found again, `combat::roll_natural` + Dexterity + `skill_effect_of(skill, Craft)` +
-`VigourMods::check(Dexterity)` against `difficulty` by `check::makes`; made or a natural 2: the
-inputs spent, `Trap { known, charges, rigged: true }` placed and in `trap_memory`; a natural 2
-then `spring_trap(at, player)`, a pit's climb as a `run_turn`; then `perceive`). **The kill**:
+`VigourMods::check(Dexterity)` against `difficulty` by `check::margin`; made or failed by
+`snaps_by` (`check::fumbled`): the inputs spent, `Trap { known, charges, rigged: true }` placed and
+in `trap_memory`; failed by `snaps_by` then `spring_trap(at, player)`, a pit's climb as a `run_turn`; then `perceive`). **The kill**:
 `Trap::rigged` (saved, skipped while false) makes `spring_trap` set `World::rigger` (not saved)
 around `set_off`; `trap_deals` then hurts with `Harm::Actor(player)` and wounds `by` them, so
 `dies` credits the player as for their own blow, unless the victim is the player (then

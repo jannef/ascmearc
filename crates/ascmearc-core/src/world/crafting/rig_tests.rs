@@ -1,6 +1,6 @@
 //! Rigging traps (#1423, the craftsperson design §7.6): the
 //! craftsperson's Trapwright rigs a tripwire, stakes, or a pitfall beside them; the refusals,
-//! the wall rule, the check and its natural 2, the kill credited, the sidestep of one's own
+//! the wall rule, the check and its failure by `snaps_by`, the kill credited, the sidestep of one's own
 //! trap, the menu, saves and replays.
 
 use crate::ability::{Ability, Unavailable};
@@ -219,8 +219,12 @@ fn a_failed_check_rigs_nothing_and_keeps_the_arrows() {
 }
 
 #[test]
-fn a_natural_two_springs_it_on_the_rigger_and_leaves_it_a_charge_less() {
+fn a_check_failed_by_snaps_by_springs_it_on_the_rigger_and_leaves_it_a_charge_less() {
     let mut w = world(HALL);
+    // Dexterity 1 (−5): only so clumsy a rigger can fail by `snaps_by` (10) against 10.
+    let mut scores = crate::stats::PerStat::splat(10);
+    scores[crate::stats::Stat::Dexterity] = 1;
+    w.player_mut().stats = crate::stats::Stats::new(scores, crate::stats::PerStat::splat(40));
     billet(&mut w);
     let max = w.state.player().max_hp(&w.content);
     w.player_mut().hp = max;

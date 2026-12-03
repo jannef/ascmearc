@@ -19,8 +19,8 @@ what it holds is harder to break out:
 {{#include generated/mining-walls.md}}
 
 If it did, you make a check: two twelve-sided dice, plus your [Strength](stats.md) modifier,
-plus what Mining gives (+8 at 100, +12 at 200), against the difficulty. Snake eyes (a natural 2)
-always fails, two twelves always succeed. Fail, and you find nothing, and the game says nothing:
+plus what Mining gives (+8 at 100, +12 at 200), against the difficulty. Only the total counts
+(see [Checks and contests](stats.md#checks-and-contests)). Fail, and you find nothing, and the game says nothing:
 you never knew it was there.
 
 Succeed, and what you find lies on the rubble: "You break out a lump of iron ore." Ore and stone

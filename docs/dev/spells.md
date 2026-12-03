@@ -283,7 +283,8 @@ cast path shares.
     modifier + `VigourMods::check(stat)` + `skill_effect(Effect::Cast)`, against
     `MiscastRules::difficulty(level, armour_spell_cost, rank)`, `rank` the caster's
     `Actor::spell_rank` (1 for a spell it does not hold: a creature's), less `rank_ease` a rank
-    above the first. A natural 2 always fails (`check::makes`), by `difficulty − 2 − bonus` or 0.
+    above the first. No sure ends (`check::makes`, #2578): a bonus that reaches the difficulty on a natural 2
+    never miscasts.
   - **The total** (`World::miscast_total`): `die.roll`, + `per_margin × by` −
     `Actor::miscast_ward` (`ward` + the stance's `miscast`), at least 1; `miscast_entry`
     (`world::magic::miscast::entry_for`) finds the entry covering it.

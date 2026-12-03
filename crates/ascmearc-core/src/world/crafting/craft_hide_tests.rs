@@ -192,19 +192,19 @@ fn a_fur_cloak_is_of_pelts_and_a_travelling_cloak_of_a_hide() {
 fn gear_with_an_aspect_is_graded_and_clothing_comes_out_plain() {
     let mut w = world();
     stock(&mut w, "leather", 3);
-    make_out_for_test(&mut w, "leather_jerkin", &[Some(0)], 12, 20);
+    make_out_for_test(&mut w, "leather_jerkin", &[Some(0)], 20);
     let worked = last(&w).worked().expect("a Masterwork");
     assert_eq!(worked.improved.len(), 3);
     for id in ["shoes", "hide_tunic"] {
         let mut w = world();
         stock(&mut w, "leather", 1);
-        make_out_for_test(&mut w, id, &[Some(0)], 24, 30);
+        make_out_for_test(&mut w, id, &[Some(0)], 30);
         assert!(said(&w).starts_with("You have made a"), "{}", said(&w));
         assert_eq!(last(&w).worked(), None, "{id}");
     }
     let mut w = world();
     stock(&mut w, "wood", 5);
-    make_out_for_test(&mut w, "clogs", &[Some(0)], 24, 30);
+    make_out_for_test(&mut w, "clogs", &[Some(0)], 30);
     assert_eq!(said(&w), "You have made a pair of clogs.");
     assert_eq!(last(&w).worked(), None);
 }

@@ -106,16 +106,17 @@ weakest. Recast is how you try again for a better one.
 
 When the work is done you make one check: 2d12 plus your Willpower
 [modifier](stats.md#modifiers) plus Enchanting's craft bonus, against the recipe's difficulty
-plus one for every three item levels of the roll (Unbind: of the item's own item level). A
-natural 2 always fails and a natural 24 always succeeds. If you are interrupted, you put down
-your work and nothing is spent.
+plus one for every three item levels of the roll (Unbind: of the item's own item level). Like
+every [check](stats.md#checks-and-contests), it has no sure ends: if even a roll of 24 falls
+short, the work cannot succeed until you are stronger. If you are interrupted, you put down your
+work and nothing is spent.
 
 - **Made**: the item is enchanted and you know its magic. "The long sword takes the red
   crystal's glow. It is now a Sharp long sword." An imbued or ennobled item wakes with its
   name: "The long sword drinks the three crystals and wakes as the Grim Bite."
 - **Failed**: the crystals go dark and are spent, with any heart-crystal or soul-fetter. The
   item is as it was. A failed Unbind leaves the magic where it was.
-- **A natural 2**: the crystals are spent and the item **warps**: it is
+- **Failed by 10 or more**: the crystals are spent and the item **warps**: it is
   [damaged](materials.md#item-damage), as a failed temper damages it, and an item already damaged
   falls apart. An item of Proof is spared. Of a stack of arrows or bolts, only one warps; the
   rest are as they were.
@@ -130,7 +131,7 @@ Every finished work, made or not, can [train](skills.md#improving-a-skill) Encha
 > - **The difficulty:** Kindle's 11, plus 5 ÷ 3 = 1: **12**.
 > - **What she adds:** +2 for Willpower 14 (modifiers), +1 craft bonus
 >   from Enchanting 20: **+3**. The dice must reach 9: **80.6%**.
-> - **A natural 2** (1 roll in 144, 0.7%) warps the sword.
+> - **Warping:** only a check that fails by 10 or more warps the item. Her worst roll, a 2, fails by 7, so she never warps this sword.
 >
 > Quicken works on a magic sword, at the higher of its item level and her reach. A
 > sword of item level 6, above her reach, rolls at its own 6: Quicken's 13 plus 2,

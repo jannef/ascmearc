@@ -1,6 +1,6 @@
 //! Setting a gem and making jewellery (docs/design/recipes.md §5, §6; `world/crafting/set.rs`): a cut gem
 //! set and the name following, the wizard's steps (no uncut gem, no item set already), a failure
-//! chipping the gem and leaving the item, a natural 2 shattering it, the refusals with no time,
+//! chipping the gem and leaving the item, a failure by `set_shatters_by` shattering it, the refusals with no time,
 //! the twenty minutes and the mark, each ring and amulet made of its own material and never
 //! graded, the gold amulet's required gem, the bone amulet by Woodcraft, and a replay.
 
@@ -146,11 +146,12 @@ fn recipe(w: &World, id: &str) -> RecipeId {
 }
 
 #[test]
-fn the_band_is_set_from_a_margin_of_0_and_a_natural_2_shatters() {
-    assert_eq!(set_band(12, -1), SetBand::Chipped);
-    assert_eq!(set_band(12, 0), SetBand::Set);
-    assert_eq!(set_band(2, 40), SetBand::Shattered);
-    assert_eq!(set_band(24, -10), SetBand::Set);
+fn the_band_is_set_from_a_margin_of_0_and_a_bad_failure_shatters() {
+    assert_eq!(set_band(-1, 10), SetBand::Chipped);
+    assert_eq!(set_band(-9, 10), SetBand::Chipped);
+    assert_eq!(set_band(-10, 10), SetBand::Shattered);
+    assert_eq!(set_band(0, 10), SetBand::Set);
+    assert_eq!(set_band(40, 10), SetBand::Set);
 }
 
 #[test]
@@ -207,7 +208,7 @@ fn a_failure_chips_the_gem_and_leaves_the_item() {
             None => assert!(said(&w, "The ruby shatters.")),
         }
     }
-    // A natural 2 shatters whatever the gem.
+    // Failed by `set_shatters_by`: it shatters whatever the gem.
     let mut w = world(false, 1);
     item(&mut w, "long_sword");
     gem(&mut w, "ruby", "huge", "flawless");
@@ -360,7 +361,7 @@ fn each_ring_and_amulet_is_made_of_its_own_material_and_never_graded() {
         stock(&mut w, material, 1);
         item(&mut w, "knife");
         // A margin of 20 would be a Masterwork weapon; jewellery has no aspect.
-        make_out_for_test(&mut w, id, &[Some(0)], 12, 20);
+        make_out_for_test(&mut w, id, &[Some(0)], 20);
         assert_eq!(last(&w), format!("You have made {made}."), "{id}");
         let p = pack(&w);
         assert_eq!(p, ["a knife", made], "{id}: one piece is spent");
@@ -411,7 +412,7 @@ fn the_gold_amulet_must_have_a_cut_gem() {
         (steps[1].options.iter()).map(|o| o.at).collect::<Vec<_>>(),
         [2]
     );
-    make_out_for_test(&mut w, "gold_amulet", &[Some(0), Some(2)], 12, 0);
+    make_out_for_test(&mut w, "gold_amulet", &[Some(0), Some(2)], 0);
     assert_eq!(last(&w), "You have made a gold and sapphire amulet.");
     assert_eq!(
         pack(&w),

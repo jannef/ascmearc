@@ -47,7 +47,9 @@ fn made_percent(bonus: i32, against: i32) -> f64 {
     for a in 1..=sides {
         for b in 1..=sides {
             let natural = a + b;
-            if enchant_band(natural, natural + bonus - against) == EnchantBand::Made {
+            if enchant_band(ascmearc_core::check::margin(natural, bonus, against), 1)
+                == EnchantBand::Made
+            {
                 made += 1;
             }
         }

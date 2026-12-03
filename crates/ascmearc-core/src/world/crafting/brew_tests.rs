@@ -1,7 +1,7 @@
 //! Brewing (docs/dev/crafting.md "Brewing"; #1357): Alchemy's herb recipes as the design's table
 //! gives them, a brew choosing nothing (its herbs taken from the pack, the dialog's plan naming
 //! the potion truly), twenty minutes' work, the potion made known for what it is, no grade at any
-//! margin, a failure spending the herbs for a murky draught and a natural 2 for a brewer's
+//! margin, a failure spending the herbs for a murky draught and a failure by `fumble_by` for a brewer's
 //! blunder, the refusals with no time, Intelligence the check's stat, the mark, and a replay.
 
 use super::craft_make::make_out_for_test;
@@ -283,8 +283,8 @@ fn a_brewed_potion_is_known_for_what_it_is_and_alchemy_is_marked() {
     give(&mut w, "moonwort", 2);
     let healing = w.content.object_id("potion_of_healing").expect("healing");
     assert!(w.lore().label(healing).is_some(), "unknown at first");
-    // A natural 24 always brews it, whatever the margin.
-    make_out_for_test(&mut w, "potion_of_healing", &[], 24, -10);
+    // A margin of 0 brews it.
+    make_out_for_test(&mut w, "potion_of_healing", &[], 0);
     assert!(w.lore().label(healing).is_none(), "the type is known");
     assert_eq!(pack(&w), ["a potion of healing"]);
     assert!(w.state.player().inventory[0].is_identified());
@@ -311,7 +311,7 @@ fn a_brewed_potion_is_known_for_what_it_is_and_alchemy_is_marked() {
 fn a_potion_has_no_grade_at_any_margin() {
     let mut w = world(20);
     give(&mut w, "moonwort", 2);
-    make_out_for_test(&mut w, "potion_of_healing", &[], 12, 20);
+    make_out_for_test(&mut w, "potion_of_healing", &[], 20);
     assert_eq!(pack(&w), ["a potion of healing"]);
     assert_eq!(said(&w, 0), "You have made a potion of healing.");
     let stack = &w.state.player().inventory[0];
@@ -323,11 +323,11 @@ fn a_potion_has_no_grade_at_any_margin() {
 }
 
 #[test]
-fn a_failed_brew_spends_the_herbs_for_a_murky_draught_and_a_natural_2_for_a_blunder() {
+fn a_failed_brew_spends_the_herbs_for_a_murky_draught_and_a_bad_failure_for_a_blunder() {
     let mut w = world(20);
-    give(&mut w, "moonwort", 5);
-    make_out_for_test(&mut w, "potion_of_healing", &[], 12, -1);
-    assert_eq!(pack(&w), ["3 sprigs of moonwort", "a murky draught"]);
+    give(&mut w, "moonwort", 7);
+    make_out_for_test(&mut w, "potion_of_healing", &[], -1);
+    assert_eq!(pack(&w), ["5 sprigs of moonwort", "a murky draught"]);
     assert_eq!(
         said(&w, 1),
         "The brew clouds over and settles murky. That was not what you meant to make."
@@ -335,13 +335,17 @@ fn a_failed_brew_spends_the_herbs_for_a_murky_draught_and_a_natural_2_for_a_blun
     assert_eq!(said(&w, 0), "You are left with a murky draught.");
     let murky = w.content.object_id("murky_draught").expect("murky");
     assert!(w.lore().label(murky).is_none(), "the brewer knows it");
-    // A natural 2, however good the brewer: a brewer's blunder.
-    make_out_for_test(&mut w, "potion_of_healing", &[], 2, 30);
+    // One short of `fumble_by` is still a murky draught; failed by it, a brewer's blunder.
+    let fumble_by = (w.content.recipes().settings.as_ref()).map_or(10, |s| s.fumble_by);
+    assert_eq!(fumble_by, 10);
+    make_out_for_test(&mut w, "potion_of_healing", &[], 1 - fumble_by);
+    assert_eq!(said(&w, 0), "You are left with a murky draught.");
+    make_out_for_test(&mut w, "potion_of_healing", &[], -fumble_by);
     assert_eq!(
         pack(&w),
         [
             "a sprig of moonwort",
-            "a murky draught",
+            "2 murky draughts",
             "a brewer's blunder"
         ]
     );
@@ -499,7 +503,7 @@ fn each_essence_recipe_makes_its_potion_or_flask_from_its_inputs() {
         let mut w = world(100);
         give_all(&mut w, inputs);
         know_all(&mut w, inputs);
-        make_out_for_test(&mut w, id, &[], 12, 5);
+        make_out_for_test(&mut w, id, &[], 5);
         let made = w.content.object_id(id).expect(id);
         let pack = &w.state.player().inventory;
         assert_eq!(pack.len(), 1, "{id}: the inputs spent, {pack:?}");
@@ -592,7 +596,7 @@ fn a_failed_essence_brew_spends_its_essences_for_a_murky_draught_or_a_blunder() 
     let mut w = world(100);
     give(&mut w, "essence_of_fire", 2);
     give(&mut w, "essence_of_lightning", 2);
-    make_out_for_test(&mut w, "blasting_flask", &[], 12, -1);
+    make_out_for_test(&mut w, "blasting_flask", &[], -1);
     assert_eq!(
         pack(&w),
         [
@@ -601,7 +605,7 @@ fn a_failed_essence_brew_spends_its_essences_for_a_murky_draught_or_a_blunder() 
             "a murky draught"
         ]
     );
-    make_out_for_test(&mut w, "blasting_flask", &[], 2, 30);
+    make_out_for_test(&mut w, "blasting_flask", &[], -10);
     assert_eq!(pack(&w), ["a murky draught", "a brewer's blunder"]);
     assert_eq!(said(&w, 0), "You are left with a brewer's blunder.");
 }

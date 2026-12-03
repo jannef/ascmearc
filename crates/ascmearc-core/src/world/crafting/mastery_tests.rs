@@ -184,7 +184,7 @@ fn every_grade_comes_four_sooner() {
             let steel = w.content.material_id("steel").expect("steel");
             let ingots = crate::piece::make(&w.content, steel, 2).expect("ingots");
             w.player_mut().inventory.push(ingots);
-            make_out_for_test(&mut w, "short_sword", &[Some(0), None], 12, margin);
+            make_out_for_test(&mut w, "short_sword", &[Some(0), None], margin);
             assert!(
                 said(&w).starts_with(line),
                 "{margin} {talents:?}: {}",

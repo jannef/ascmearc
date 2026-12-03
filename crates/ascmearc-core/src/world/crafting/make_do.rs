@@ -16,8 +16,7 @@
 //!   roll plus the modifier of the stat of the profession that works its main material, the
 //!   talents' checks of that stat, and that profession's [`Effect::Craft`]
 //!   ([`crate::world::Actor::skill_effect_of`]; untrained, the stat alone, as Salvage's), against
-//!   `difficulty` + the material's `work`. A natural 2 always fails, a natural 24 always
-//!   succeeds.
+//!   `difficulty` + the material's `work` ([`crate::check::makes`]: no sure ends).
 //! - **Made**: the damage is gone ([`Worked::repair`](crate::magic::Worked)); the improvements it
 //!   lost stay lost, the attempts made on it are untouched (a Temper later is as hard as it was
 //!   before), and what is known of it is unchanged. A stack of several mends one, set apart.

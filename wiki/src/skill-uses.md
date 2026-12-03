@@ -15,8 +15,7 @@ its eyes: no [lantern](lantern.md), no fire, no sky lighting you. You get one tr
 
 It is a contest with the same dice on both sides. You roll 2d12 plus your [Dexterity](stats.md#stat-dexterity) [modifier](stats.md#modifiers) plus
 what your [Stealth](skills.md#skill-stealth) gives (the benefits table). The creature rolls 2d12 plus its [Willpower](stats.md#stat-willpower) modifier
-plus its [Spot](skills.md#skill-spot), if it has any. A tie is yours. A roll of 2 always fails and a roll of 24 always
-succeeds. Your **edge** is the difference between the two sides:
+plus its [Spot](skills.md#skill-spot), if it has any. A tie is yours. Your **edge** is the difference between the two sides:
 
 {{#include generated/slipping-past.md}}
 
@@ -39,7 +38,7 @@ alone. It takes a turn whatever happens.
 
 Whether you go unnoticed is a contest with the same dice on both sides. You roll 2d12 plus your
 [Dexterity](stats.md#stat-dexterity) [modifier](stats.md#modifiers) plus what your [Steal](skills.md#skill-steal) skill gives (the benefits table). Your victim rolls 2d12 plus
-their [Willpower](stats.md#stat-willpower) modifier. A tie is yours. A roll of 2 always fails and a roll of 24 always succeeds.
+their [Willpower](stats.md#stat-willpower) modifier. A tie is yours.
 Only the difference between the two sides matters, your **edge**:
 
 {{#include generated/stealing.md}}
@@ -119,8 +118,7 @@ The try uses your [Intelligence](stats.md#stat-intelligence) and your skill. The
 Every try takes about a quarter of a minute, whatever comes of it, and makes no noise.
 
 A try is a check (see [Diseases](diseases.md#checks)): 2d12 plus your [Intelligence](stats.md#stat-intelligence) [modifier](stats.md#modifiers) plus what your [Heal](skills.md#skill-heal) skill
-gives (the benefits table), against the difficulty below. A roll of 2 always fails and a roll of 24
-always succeeds.
+gives (the benefits table), against the difficulty below.
 
 - **[Bleeding](status-effects.md#bleeding)**: the difficulty is 6 plus 2 for each degree of [bleeding](status-effects.md#bleeding). If you make it, you bind the
   wound and the bleeding stops ("You bind the wound."). If you fail: "The blood still runs." You

@@ -212,7 +212,7 @@ fn full_plate_is_beyond_skill_below_75() {
 fn a_suit_is_graded_and_a_lantern_comes_out_plain() {
     let mut w = world();
     stock(&mut w, "steel", 22);
-    make_out_for_test(&mut w, "chain_mail", &[Some(0)], 12, 20);
+    make_out_for_test(&mut w, "chain_mail", &[Some(0)], 20);
     assert_eq!(
         said(&w),
         "You have made a Masterwork steel chain mail shirt!"
@@ -226,13 +226,13 @@ fn a_suit_is_graded_and_a_lantern_comes_out_plain() {
     )));
     stock(&mut w, "iron", 1);
     let at = w.state.player().inventory.len() - 1;
-    make_out_for_test(&mut w, "lantern", &[Some(at)], 24, 30);
+    make_out_for_test(&mut w, "lantern", &[Some(at)], 30);
     assert_eq!(said(&w), "You have made a lantern.");
     assert_eq!(last(&w).worked(), None);
     // A pick-axe has no attack: plain too.
     stock(&mut w, "iron", 6);
     let at = w.state.player().inventory.len() - 1;
-    make_out_for_test(&mut w, "pick_axe", &[Some(at)], 24, 30);
+    make_out_for_test(&mut w, "pick_axe", &[Some(at)], 30);
     assert_eq!(last(&w).worked(), None);
 }
 

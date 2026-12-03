@@ -41,8 +41,8 @@ hostile = ["player"]
 "##;
 
 // The drinker's touch drains a point of Strength against Willpower; the leech's five points of a
-// random stat against Toughness; both all but surely (a difficulty of 40: only a natural 24
-// holds against it).
+// random stat against Toughness. The drinker's 19 against the victim's Willpower 1 (−5) holds
+// only on a natural 24; the leech's 40 is out of anyone's reach (no sure ends, #2578).
 const CREATURES: &str = r##"
 [[creature]]
 id = "player"
@@ -59,7 +59,7 @@ fg = "#8c8fa8"
 weight = 1000
 faction = "undead"
 stats = { dexterity = 30 }
-attack = { damage = "1", name = "touch", verb = "touches", to_hit = 20, on_hit = [{ drain = "strength", chance = 100, difficulty = 40 }] }
+attack = { damage = "1", name = "touch", verb = "touches", to_hit = 20, on_hit = [{ drain = "strength", chance = 100, difficulty = 19 }] }
 
 [[creature]]
 id = "leech"
@@ -143,7 +143,7 @@ fn a_failed_check_takes_points_for_good_and_a_made_one_nothing() {
         let mut w = world_on(BESIDE, VICTIM, seed);
         let (player, drinker) = (w.player_id(), ActorId(1));
         let mut expected = peek(&w, "drain/resist/player");
-        let resisted = check(&mut expected, crate::stats::modifier(1), 40);
+        let resisted = check(&mut expected, crate::stats::modifier(1), 19);
         let expected = draws(&w) + 1;
         let mut events = Vec::new();
         w.after_blow(

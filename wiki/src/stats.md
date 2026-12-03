@@ -71,6 +71,21 @@ Exactly which rules use the modifier and which use the score:
 >   [carrying limit](burden.md#how-much-you-can-carry): 1.5 kg × (2 × 15 + 17) = 70.5 kg.
 > - Presence −2: [shop](shops.md) prices are 6% against her.
 
+### Checks and contests
+
+Picking a lock, stealing, taming a beast, fighting off a disease, crafting: whenever the game puts
+you to the test outside a fight, it rolls a **check**. You roll two twelve-sided dice, as for an
+[attack](combat.md#hitting), and add a modifier, usually a stat's modifier plus what a skill gives.
+The check is made if the total reaches the **difficulty**. A **contest** is a check against
+someone else's roll: they roll the same dice plus their own modifier, and their total is your
+difficulty. A tie is yours.
+
+**A check has no sure ends.** Unlike an attack, a roll of 2 does not always fail and a roll of 24
+does not always succeed. Only the total counts. If even 24 plus your modifier falls short of the
+difficulty, you cannot make it until your modifier grows. If 2 plus your modifier reaches it, you
+cannot fail. Some crafts have a worst failure (a gem that shatters, an item that warps). That
+comes from failing by a wide margin, never from the roll alone.
+
 ### Potentials
 
 Every stat also has a **potential**: how far it can grow for good. The game never shows it.

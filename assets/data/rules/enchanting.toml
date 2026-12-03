@@ -4,8 +4,8 @@
 # Salvaging a magic or rare item, identified or not (rules/salvage.toml), first makes one check for each
 # of its affixes, in the item's order: 2d12 + `stat`'s modifier + the talents' checks of `stat` +
 # `skill`'s `craft` points (skills/) against `salvage_difficulty` + the affix's tier
-# divided by `salvage_tier_step` (rounded down: tier 3 is +1, tier 11 +3). A natural 2 always
-# fails, a natural 24 always succeeds. Each check made catches one crystal of the affix's colour.
+# divided by `salvage_tier_step` (rounded down: tier 3 is +1, tier 11 +3), with no sure ends (a
+# natural 2 or 24 is read like any other roll). Each check made catches one crystal of the affix's colour.
 #
 # Fields:
 #   skill               the skill that enchants (skills/): its `craft` points add to every
@@ -16,6 +16,8 @@
 #   salvage_tier_step   the tiers that add one to the check's difficulty (at least 1)
 #   level_step          the item levels of an enchanting roll that add one to its difficulty
 #                       (the recipes; at least 1)
+#   warps_by            how far below its difficulty an enchanting recipe's check warps the item
+#                       (at least 1)
 #   seal_seconds        the time a seal adds to a recipe, in seconds
 
 skill = "enchanting"
@@ -23,4 +25,5 @@ stat = "willpower"
 salvage_difficulty = 12
 salvage_tier_step = 3
 level_step = 3
+warps_by = 10
 seal_seconds = 1800

@@ -500,8 +500,8 @@ craft of yours will change it.", `no_craft` of `assets/lang/en/messages/uniques.
 `Spent::Temper(Tempering)`,
 `World::temper` (`keep_at` for `seconds`, as a prayer), then `tempered`: the natural roll
 (`combat::roll_natural`) plus the Strength modifier, `skill_effect(Effect::Temper)`, and
-`VigourMods::check(Strength)` against `TemperRules::against(attempts)` (`check_made`: a natural 2
-fails, a natural 24 succeeds); the attempt counted; `set_apart` (one of a stack of several moved to
+`VigourMods::check(Strength)` against `TemperRules::against(attempts)` (`check::makes`: no sure
+ends); the attempt counted; `set_apart` (one of a stack of several moved to
 the pack's end; being worked it joins nothing again); `work_out`, the table (one `index` draw among
 `worked::aspects` for an improvement; `remove_stacks` and `keep_hp_within_max` for the end of it);
 `identify`, and "This is ...!" with its new name if that did not already say it; last the

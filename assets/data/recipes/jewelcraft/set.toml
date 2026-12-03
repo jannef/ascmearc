@@ -1,6 +1,6 @@
 # Set (docs/design/recipes.md §5; docs/dev/crafting.md "Setting a gem"): a cut loose gem carried
 # set into an item carried whose ornament part is unset, by Dexterity and Jewelcraft against
-# `difficulty` + the gem's `work`. Failed, the gem chips; a natural 2 shatters it. The rules are
+# `difficulty` + the gem's `work`. Failed, the gem chips; failed by `set_shatters_by` (recipes.toml), it shatters. The rules are
 # `world/crafting/set.rs`.
 [[recipe]]
 id = "set"

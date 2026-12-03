@@ -98,10 +98,10 @@ fn clear_round(w: &mut World, keep: &[ActorId]) {
 }
 
 #[test]
-fn the_one_and_one_always_fails_and_rolls_at_least_the_die() {
-    // Whatever the bonus, a natural 2 fails, by nothing.
-    assert_eq!(check::ways(1000, 0), 143);
-    assert!(!check::makes(2, 1000, 0));
+fn a_bonus_in_reach_never_miscasts_and_a_miscast_rolls_at_least_the_die() {
+    // No sure ends (#2578): a bonus that reaches the difficulty on a natural 2 never miscasts.
+    assert_eq!(check::ways(1000, 0), 144);
+    assert!(check::makes(2, 1000, 0));
     let (mut w, _) = wizard(content(-1000, None));
     let die: Dice = "2d12".parse().expect("dice");
     for _ in 0..200 {
@@ -149,12 +149,12 @@ fn each_rank_above_the_first_eases_the_check() {
 }
 
 #[test]
-fn a_master_miscasts_only_on_the_one_and_one() {
+fn a_master_far_above_the_difficulty_never_miscasts() {
     let (mut w, k) = wizard(content(-1000, None));
-    let casts = 1500;
+    let casts = 300;
     let miscasts = (0..casts).filter(|_| miscast(&spark(&mut w, k))).count();
-    // One in 144 on average: about ten.
-    assert!((2..=30).contains(&miscasts), "{miscasts} of {casts}");
+    // No sure ends (#2578): a bonus that reaches the difficulty on a 1 and 1 never fails.
+    assert_eq!(miscasts, 0, "{miscasts} of {casts}");
 }
 
 #[test]

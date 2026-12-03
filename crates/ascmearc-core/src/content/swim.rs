@@ -25,7 +25,7 @@ pub struct SwimRules {
 }
 
 /// A failed check's harm, in percent of maximum hit points: `least` when it failed by 1 (or by
-/// nothing, a natural 2), `per_miss` more for each point more it failed by, `most` at most.
+/// nothing), `per_miss` more for each point more it failed by, `most` at most.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SwimHarm {
