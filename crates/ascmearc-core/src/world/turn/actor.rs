@@ -272,8 +272,8 @@ pub struct Actor {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alignment_override: Option<Alignment>,
     /// The faith it professes (`content/faith.rs`): the player's, their people's from creation
-    /// (changed only by heresy); `None` professes nothing (every creature, and a character of content without faiths). Left out
-    /// of saves and hashes while `None`.
+    /// (changed only by heresy); `None` professes nothing (every creature, and a character of
+    /// content without faiths). Left out of saves and hashes while `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub faith: Option<crate::content::FaithId>,
     /// How fed it is: the player's, when the content has hunger; creatures

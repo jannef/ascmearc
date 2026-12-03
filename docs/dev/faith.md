@@ -279,22 +279,21 @@ the in-world reason stays what each people believes. A reviewer refuses text tha
 
 ## Shown
 
-Character creation's Faith step after the class (`ui/chargen_screen.rs`, `Step::Faith`, `--screen
-faith`; the default preselected with the line "The faith of your people."; skipped for content
-without faiths), the summary's Faith row (a way back to the step), the character screen's
+No creation step (#2566): the summary's Faith line after Alignment (`ui/chargen_screen.rs`;
+left out for content without faiths), the character screen's
 `Faith` row after Alignment (`ui/character_screen.rs`), the `stats` dump's `Faith the Mynster`,
 JSON `faith: "mynster"`, and the `progress` dev layer's prayer row (`faith mynster`). Text
-snapshots: `faith-screen`, `faith-screen-goblin-priest`, `character-summary`,
-`character-screen`.
+snapshots: `class-screen-goblin` (no priest), `character-summary`, `character-screen`.
 
 ## Tests
 
 `content/faith_tests.rs` (the faiths in order with their faces, sides, and glows; a `side` of
 its own; the loader's
-refusals of faiths, races, and a class's narrowing; no faiths, no race may name one),
-`character.rs` (`the_faith_is_the_races_unless_chosen_and_the_class_narrows_it`: the defaults,
-the offered lists, the fallback, `check_open`, the start's faith moving no roll, the spec's JSON;
-`specs_parse_and_print_as_race_gender_class`: the fourth word), `ui/chargen_screen.rs`, the dump
+refusals of faiths and races; a class closed by the race's own faith; no faiths, no race may
+name one), `character.rs` (`the_faith_is_the_races_and_a_class_its_faith_fails_is_closed_to_them`:
+the race's faith, the closed classes, `check_open`, the spec's JSON without a faith;
+`specs_parse_and_print_as_race_gender_class`: a fourth word refused), `ui/chargen_screen.rs`
+(`a_class_their_peoples_faith_fails_is_not_offered`), the dump
 test `stats_show_the_players_scores_and_actors_show_everyones`. Altars: `content/altar_tests.rs`
 (the kinds and weights load, the legend's and the rooms' records and their refusals, a bare
 altar refused in a campaign), `mapgen/altar_tests.rs` (generated records by the weights, a
