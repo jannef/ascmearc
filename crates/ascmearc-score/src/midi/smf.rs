@@ -22,6 +22,7 @@
 //! next. A file of one port has no MIDI Port event. A voice of more than 15 lanes, or more than
 //! 128 ports, is refused.
 
+use crate::expand::Bar;
 use crate::fixed::Fixed;
 use crate::score::{NoteId, NoteParam, Score};
 use crate::time::Time;
@@ -45,10 +46,11 @@ const PORTS: usize = 128;
 /// Channel 10, counted from 0.
 const DRUMS: u8 = 9;
 
-/// The `.mid` of a score: format 1, a conductor's track and a track a voice.
-pub fn smf(score: &Score) -> Result<Vec<u8>, Error> {
-    let plan = Plan::new(score)?;
-    let mut times = conductor_times(score);
+/// The `.mid` of a score: format 1, a conductor's track and a track a voice. `bars` is its
+/// bar map, for the time signatures and the errors' places (the [module](super)'s note).
+pub fn smf(score: &Score, bars: &[Bar]) -> Result<Vec<u8>, Error> {
+    let plan = Plan::new(score, bars)?;
+    let mut times = conductor_times(score, bars);
     for v in &plan.voices {
         for lane in &v.lanes {
             times.extend(lane.times(score).into_iter().map(|t| (t, None)));
@@ -58,7 +60,7 @@ pub fn smf(score: &Score) -> Result<Vec<u8>, Error> {
         times.push((n.onset, Some(n.id)));
         times.push((n.end(), Some(n.id)));
     }
-    let clock = Clock::new(score, times, DIVISION_MAX)?;
+    let clock = Clock::new(score, bars, times, DIVISION_MAX)?;
     let mut tracks = vec![conductor(score, &clock)?];
     for (k, v) in plan.voices.iter().enumerate() {
         tracks.push(voice(score, &clock, k, v, plan.ports > 1)?);
@@ -123,9 +125,9 @@ struct Lane {
 type Sounding = (Time, Fixed, bool);
 
 impl Plan {
-    fn new(score: &Score) -> Result<Plan, Error> {
+    fn new(score: &Score, bars: &[Bar]) -> Result<Plan, Error> {
         for n in &score.notes {
-            key(score, n.id)?;
+            key(score, bars, n.id)?;
         }
         let mut voices = Vec::new();
         for (c, _) in score.channels.iter().enumerate() {
@@ -300,11 +302,11 @@ impl Lane {
 }
 
 /// A note's key: its pitch, which must be a whole semitone inside MIDI's 128.
-fn key(score: &Score, note: NoteId) -> Result<u8, Error> {
+fn key(score: &Score, bars: &[Bar], note: NoteId) -> Result<u8, Error> {
     let n = &score.notes[note as usize];
     let err = || Error::Pitch {
         note,
-        place: place(score, n.onset),
+        place: place(score, bars, n.onset),
     };
     if n.pitch.0 & 0xFFFF != 0 {
         return Err(err());
@@ -333,24 +335,24 @@ fn conductor(score: &Score, clock: &Clock) -> Result<Vec<u8>, Error> {
             numerator,
             exponent,
         },
-    ) in meters(score)
+    ) in meters(score, clock.bars)
     {
-        let tick = clock.at(score, t, TICK_MAX)?;
+        let tick = clock.at(t, TICK_MAX)?;
         // nn dd cc bb: the numerator, the denominator as a power of two, MIDI clocks a
         // metronome click (one a quarter note: 24), and 32nd notes a quarter note (8).
         events.push((tick, SETUP, vec![0xFF, 0x58, 4, numerator, exponent, 24, 8]));
     }
     for (t, period) in tempos(score) {
-        let tick = clock.at(score, t, TICK_MAX)?;
+        let tick = clock.at(t, TICK_MAX)?;
         let us = per_quarter(period, 1_000_000)
             .filter(|&us| (1..=0xFF_FFFF).contains(&us))
             .ok_or_else(|| Error::Tempo {
-                place: place(score, t),
+                place: clock.place(t),
             })?;
         let b = u32::try_from(us).expect("24 bits").to_be_bytes();
         events.push((tick, SETUP, vec![0xFF, 0x51, 3, b[1], b[2], b[3]]));
     }
-    let end = clock.at(score, score.length, TICK_MAX)?;
+    let end = clock.at(score.length, TICK_MAX)?;
     Ok(track(events, end))
 }
 
@@ -368,7 +370,7 @@ fn voice(
         // MIDI Port (RP-019): the track's channels are this port's.
         events.push((0, SETUP, meta(0x21, &[v.port])));
     }
-    let mut end = clock.at(score, score.length, TICK_MAX)?;
+    let mut end = clock.at(score.length, TICK_MAX)?;
     for lane in &v.lanes {
         let ch = lane.channel;
         if let Some(program) = c.gm {
@@ -390,7 +392,7 @@ fn voice(
         }
         let (mut volume, mut pan, mut bend) = (None, None, None);
         for t in lane.times(score) {
-            let tick = clock.at(score, t, TICK_MAX)?;
+            let tick = clock.at(t, TICK_MAX)?;
             let v7 = lane.volume(score, t);
             if volume != Some(v7) {
                 events.push((tick, CONTROL, vec![0xB0 | ch, 7, v7]));
@@ -413,16 +415,16 @@ fn voice(
         }
         for &id in &lane.notes {
             let n = &score.notes[id as usize];
-            let on = clock.at(score, n.onset, TICK_MAX)?;
-            let off = clock.at(score, n.end(), TICK_MAX)?;
+            let on = clock.at(n.onset, TICK_MAX)?;
+            let off = clock.at(n.end(), TICK_MAX)?;
             end = end.max(off);
-            let k = key(score, id)?;
+            let k = key(score, clock.bars, id)?;
             events.push((on, ON, vec![0x90 | ch, k, velocity7(onset_gain(score, id))]));
             events.push((off, OFF, vec![0x80 | ch, k, 64]));
         }
         for &(id, why) in &lane.moved {
             let n = &score.notes[id as usize];
-            let on = clock.at(score, n.onset, TICK_MAX)?;
+            let on = clock.at(n.onset, TICK_MAX)?;
             // lang: dev (a dev tool's file, read in a sequencer beside the score)
             let text = format!("note #{id} on channel {}: {why}", ch + 1);
             events.push((on, TEXT, meta(0x01, text.as_bytes())));

@@ -8,6 +8,7 @@ use super::{PieceError, Texts, compile};
 use crate::expand::Limits;
 use crate::fixed::Fixed;
 use crate::pattern::Pattern;
+use crate::report::Compiled;
 use crate::score::{ChanParam, ChannelRamp, Loop, Note, NoteParam, NoteRamp, Score, Wire};
 use crate::time::{Segment, Time};
 
@@ -28,6 +29,16 @@ pub(super) fn try_limited(
     defaults: &str,
     limits: &Limits,
 ) -> Result<Score, Vec<PieceError>> {
+    try_compiled(abc, perf, defaults, limits).map(|c| c.score)
+}
+
+/// The score with the compile's report.
+pub(super) fn try_compiled(
+    abc: &str,
+    perf: &str,
+    defaults: &str,
+    limits: &Limits,
+) -> Result<Compiled, Vec<PieceError>> {
     let p: Performance = toml::from_str(perf).expect("the performance is toml");
     let d: Defaults = toml::from_str(defaults).expect("the defaults are toml");
     let texts = Texts {
@@ -39,8 +50,12 @@ pub(super) fn try_limited(
 }
 
 pub(super) fn piece(abc: &str, perf: &str) -> Score {
-    match try_piece(abc, perf) {
-        Ok(s) => s,
+    compiled(abc, perf).score
+}
+
+pub(super) fn compiled(abc: &str, perf: &str) -> Compiled {
+    match try_compiled(abc, perf, DEFAULTS, &Limits::DEFAULT) {
+        Ok(c) => c,
         Err(e) => panic!("{}", e[0]),
     }
 }
@@ -339,7 +354,8 @@ fn an_expression_holds_until_its_voice_marks_a_dynamic() {
     let perf = "[[voice]]\nid = \"A\"\npatch = \"x\"\n[[voice]]\nid = \"B\"\npatch = \"x\"\n\
                 [[expression]]\nword = \"sehr zart\"\nat = \"2\"\nvoices = [\"A\", \"B\"]\n\
                 gain = -4.0\ngate = 1\n";
-    let s = piece(abc, perf);
+    let c = compiled(abc, perf);
+    let s = &c.score;
     let by_voice = |c: u16| -> Vec<(Time, Fixed)> {
         s.notes
             .iter()
@@ -371,9 +387,9 @@ fn an_expression_holds_until_its_voice_marks_a_dynamic() {
             (q, db(-100)),
         ]
     );
-    assert_eq!(s.expressions.len(), 1);
-    assert_eq!(s.expressions[0].notes, 6);
-    assert_eq!(s.expressions[0].voices, vec!["A", "B"]);
+    assert_eq!(c.report.expressions.len(), 1);
+    assert_eq!(c.report.expressions[0].notes, 6);
+    assert_eq!(c.report.expressions[0].voices, vec!["A", "B"]);
 }
 
 #[test]
@@ -419,20 +435,22 @@ fn lanes_add_up_into_ramps_over_the_whole_piece() {
 
 #[test]
 fn a_tempo_table_replaces_every_q_of_the_score() {
-    let s = piece(
+    let c = compiled(
         "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nC D|[Q:1/4=120] E F|\n",
         &format!("{ONE_VOICE}[tempo]\nbeat = \"1/4\"\nbpm = 90\n"),
     );
+    let s = &c.score;
     // 60 / (1/4 × 90) = 8/3 seconds a whole note, over the whole piece.
     assert_eq!(s.tempo.base, 3);
     assert_eq!(s.tempo.segments, vec![Segment { from: 0, period: 8 }]);
-    assert_eq!(s.replaced.len(), 2);
-    assert_eq!(s.replaced[1].at, t(1, 2));
+    assert_eq!(c.report.replaced.len(), 2);
+    assert_eq!(c.report.replaced[1].at, t(1, 2));
     // Without it, the score's two.
-    let s = piece(
+    let c = compiled(
         "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nC D|[Q:1/4=120] E F|\n",
         ONE_VOICE,
     );
+    let s = &c.score;
     let half = s.tempo.ticks(t(1, 2)).expect("on the grid");
     assert_eq!(
         s.tempo.segments,
@@ -444,7 +462,7 @@ fn a_tempo_table_replaces_every_q_of_the_score() {
             }
         ]
     );
-    assert!(s.replaced.is_empty());
+    assert!(c.report.replaced.is_empty());
 }
 
 #[test]
@@ -592,14 +610,15 @@ fn a_piece_restates_a_default() {
 fn channels_carry_their_voice_entries() {
     let perf = "[piece]\ngain = -1.5\n[[voice]]\nid = \"1\"\npatch = \"horn\"\npan = -0.2\n\
                 gain = -3.0\nvoices = 2\nplayers = 6\ngm = 60\n";
-    let s = piece("%abc-2.1\nX:1\nT:t\nL:1/4\nQ:1/4=60\nK:C\nC|\n", perf);
+    let all = compiled("%abc-2.1\nX:1\nT:t\nL:1/4\nQ:1/4=60\nK:C\nC|\n", perf);
+    let s = &all.score;
     let c = &s.channels[0];
     assert_eq!(
         (c.patch.as_str(), c.pan, c.gain, c.voices, c.players, c.gm),
         ("horn", Fixed(-13107), db(-30), Some(2), 6, Some(60))
     );
     assert_eq!(s.gain, db(-15));
-    assert_eq!(s.tune, 1);
+    assert_eq!(all.report.tune, 1);
 }
 
 #[test]
@@ -627,7 +646,7 @@ fn the_dump_reads_as_the_list() {
                 [[lane]]\nvoices = [\"B\"]\nparam = \"gain\"\npoints = [{ at = \"2\", value = 0.0 }, { at = \"end\", value = -60.0 }]\n\
                 [[expression]]\nword = \"sehr zart\"\nat = \"2\"\nvoices = [\"B\"]\ngain = -4.0\n\
                 [loop]\nfrom = \"1\"\nrest = 4\n";
-    let s = piece(abc, perf);
+    let s = compiled(abc, perf);
     insta::assert_snapshot!(crate::dump::score(&s, "fixture", abc));
 }
 
@@ -635,8 +654,8 @@ fn the_dump_reads_as_the_list() {
 fn the_dump_names_the_parsers_warnings() {
     // Q:120 is deprecated (the standard's §3.1.8): read and played, with a warning.
     let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:120\nK:C\nC D|\n";
-    let s = piece(abc, ONE_VOICE);
-    assert_eq!(s.warnings.len(), 1);
+    let s = compiled(abc, ONE_VOICE);
+    assert_eq!(s.report.warnings.len(), 1);
     let dump = crate::dump::score(&s, "fixture", abc);
     let warnings: Vec<&str> = dump.lines().filter(|l| l.starts_with("warning")).collect();
     assert_eq!(warnings.len(), 1, "{dump}");
@@ -746,7 +765,8 @@ fn the_vorspiels_sehr_zart_softens_and_joins_the_trumpets_from_bar_113() {
         "[[expression]]\nword = \"sehr zart\"\nat = \"113\"\n\
          voices = [\"Tr1\", \"Tr2\", \"Tr3\", \"BTr\"]\ngain = -4.0\ngate = 1\n",
     );
-    let zart = piece(abc, &perf);
+    let zart_compiled = compiled(abc, &perf);
+    let zart = &zart_compiled.score;
     let trumpets = ["Tr1", "Tr2", "Tr3", "BTr"];
     // Bar 113 of 6/8 starts after 112 bars of 3/4.
     let from = Time::whole(84);
@@ -769,6 +789,6 @@ fn the_vorspiels_sehr_zart_softens_and_joins_the_trumpets_from_bar_113() {
             joined += 1;
         }
     }
-    assert_eq!(zart.expressions[0].notes, reached);
+    assert_eq!(zart_compiled.report.expressions[0].notes, reached);
     assert!(reached > 0 && joined > 0);
 }

@@ -205,8 +205,9 @@ impl Piece<'_> {
             bars: limits.bars,
             notes: limits.notes,
         };
-        let score = compile(&texts, &perf, defaults, &bounds)
+        let compiled = compile(&texts, &perf, defaults, &bounds)
             .map_err(|errors| self.placed(errors.into_iter().next()))?;
+        let score = &compiled.score;
         if score.channels.len() > limits.channels as usize {
             return Err(ContentError::new(
                 score_path,
@@ -245,7 +246,7 @@ impl Piece<'_> {
                 patches.push(patch.clone());
             }
         }
-        let count = voices::check(&score, &tails, limits.voices, &perf, &texts)
+        let count = voices::check(&compiled, &tails, limits.voices, &perf, &texts)
             .map_err(|e| self.placed(Some(e)))?;
         let mix = sounds.mix();
         let asks_hall = (perf.piece.as_ref()).and_then(|piece| piece.get_ref().hall.as_ref());
@@ -277,7 +278,7 @@ impl Piece<'_> {
             players: mix.music.players.players(),
             hall,
         };
-        let packed = pack(&score, &patches, &music)
+        let packed = pack(score, &patches, &music)
             .map_err(|e| ContentError::new(score_path, format!("cannot be packed: {e}")))?;
         let size = timed_size(&packed)
             .map_err(|e| ContentError::new(score_path, format!("cannot be timed: {e}")))?;
@@ -291,7 +292,7 @@ impl Piece<'_> {
                 ),
             ));
         }
-        let warnings = (score.warnings.iter())
+        let warnings = (compiled.report.warnings.iter())
             .map(|w| format!("{score_path}:{w}"))
             .collect();
         let piece = MusicPiece {

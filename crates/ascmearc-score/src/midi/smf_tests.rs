@@ -2,24 +2,34 @@
 //! ours, it gives the event list's onsets, lengths, and pitches exactly, and the tempo map to
 //! the microsecond the format keeps.
 
+use super::Error;
 use super::read::{self, Read, ReadNote};
-use super::{Error, smf};
 use crate::expand::Limits;
 use crate::fixed::Fixed;
 use crate::perform::file::{Defaults, Performance};
 use crate::perform::{Texts, compile};
-use crate::score::Score;
+use crate::report::Compiled;
 use crate::time::Time;
 
 pub(super) const DEFAULTS: &str = include_str!("../../../../assets/music/defaults.toml");
 
+/// The `.mid` of a compiled piece, with its bar map.
+pub(super) fn smf(c: &Compiled) -> Result<Vec<u8>, Error> {
+    super::smf(&c.score, &c.report.bars)
+}
+
+/// The `.midi2` of a compiled piece, with its bar map.
+pub(super) fn clip(c: &Compiled) -> Result<Vec<u8>, Error> {
+    super::clip(&c.score, &c.report.bars)
+}
+
 /// A piece compiled with `perf`, or with every voice on the patch `sine` (and `extra` after
 /// each `[[voice]]` entry) when `perf` is `None`.
-pub(super) fn compile_with(abc: &str, perf: Option<&str>, extra: &str) -> Score {
+pub(super) fn compile_with(abc: &str, perf: Option<&str>, extra: &str) -> Compiled {
     try_compile(abc, perf, extra).unwrap_or_else(|e| panic!("{e}"))
 }
 
-pub(super) fn try_compile(abc: &str, perf: Option<&str>, extra: &str) -> Result<Score, String> {
+pub(super) fn try_compile(abc: &str, perf: Option<&str>, extra: &str) -> Result<Compiled, String> {
     let generated;
     let perf = match perf {
         Some(p) => p,
@@ -69,11 +79,12 @@ pub(super) fn ticks(t: Time, q: u64) -> u64 {
 
 /// The score's notes as a reader should find them, with `voice` from the channel.
 pub(super) fn expected(
-    s: &Score,
+    s: &Compiled,
     q: u64,
     voice: impl Fn(u16) -> usize,
 ) -> Vec<(usize, u64, u64, u32)> {
     let mut out: Vec<_> = s
+        .score
         .notes
         .iter()
         .map(|n| {
@@ -102,7 +113,7 @@ pub(super) fn found(r: &Read) -> Vec<(usize, u64, u64, u32)> {
 /// The round trip (design §15.3): every note at its exact tick, of its length and pitch, on
 /// its voice's track; each tempo segment at its tick, its microseconds within half of one of
 /// the exact period's.
-pub(super) fn round_trip(s: &Score) -> Read {
+pub(super) fn round_trip(s: &Compiled) -> Read {
     let bytes = smf(s).unwrap_or_else(|e| panic!("{e}"));
     let r = read::smf(&bytes);
     let q = r.per_quarter;
@@ -111,15 +122,15 @@ pub(super) fn round_trip(s: &Score) -> Read {
         expected(s, q, |c| usize::from(c) + 1),
         "the notes"
     );
-    let d = i64::try_from(s.tempo.grid).expect("fits");
-    let b = i128::from(s.tempo.base);
+    let d = i64::try_from(s.score.tempo.grid).expect("fits");
+    let b = i128::from(s.score.tempo.base);
     let tempos: Vec<(u64, u64)> = r.tempos.clone();
     assert_eq!(
         tempos.len(),
-        s.tempo.segments.len(),
+        s.score.tempo.segments.len(),
         "a Set Tempo a segment"
     );
-    for (seg, (tick, us)) in s.tempo.segments.iter().zip(&tempos) {
+    for (seg, (tick, us)) in s.score.tempo.segments.iter().zip(&tempos) {
         let at = Time::new(i64::try_from(seg.from).expect("fits"), d).expect("D");
         assert_eq!(*tick, ticks(at, q));
         // |us − period × 250 000| ≤ 1/2, period = seg.period / B: in integers, ×2B.
@@ -132,7 +143,7 @@ pub(super) fn round_trip(s: &Score) -> Read {
         );
     }
     // The tracks are named after the voices.
-    let names: Vec<&str> = s.channels.iter().map(|c| c.name.as_str()).collect();
+    let names: Vec<&str> = s.score.channels.iter().map(|c| c.name.as_str()).collect();
     assert_eq!(r.names, names);
     r
 }
@@ -225,7 +236,7 @@ fn a_note_with_its_own_ramp_takes_a_channel_while_others_sound() {
         None,
         "",
     );
-    assert_eq!(s.note_ramps.len(), 1);
+    assert_eq!(s.score.note_ramps.len(), 1);
     let r = round_trip(&s);
     assert!(
         r.texts.is_empty(),
@@ -259,7 +270,7 @@ fn a_note_with_its_own_ramp_takes_a_channel_while_others_sound() {
         None,
         "",
     );
-    assert!(!s.note_ramps.is_empty());
+    assert!(!s.score.note_ramps.is_empty());
     let r = round_trip(&s);
     assert!(
         r.texts.iter().all(|t| t.ends_with("its own ramps")) && !r.texts.is_empty(),
@@ -273,7 +284,7 @@ fn what_the_format_cannot_hold_is_refused_with_its_place() {
     let base = compile_with(TWO_BARS, None, "");
     // A pitch off the grid.
     let mut s = base.clone();
-    s.notes[2].pitch = Fixed(s.notes[2].pitch.0 + 0x8000);
+    s.score.notes[2].pitch = Fixed(s.score.notes[2].pitch.0 + 0x8000);
     assert_eq!(
         smf(&s),
         Err(Error::Pitch {
@@ -284,7 +295,7 @@ fn what_the_format_cannot_hold_is_refused_with_its_place() {
     // A time no 15-bit division holds: 1/32771 of a whole note (prime).
     let mut s = base.clone();
     let odd = t(1, 32771);
-    s.notes[3].length = odd;
+    s.score.notes[3].length = odd;
     match smf(&s) {
         Err(Error::Division { note, limit, .. }) => {
             assert_eq!((note, limit), (Some(3), 0x7FFF));
@@ -300,7 +311,7 @@ fn what_the_format_cannot_hold_is_refused_with_its_place() {
             .collect::<String>()
     );
     let mut s = compile_with(&abc, None, "");
-    for n in &mut s.notes {
+    for n in &mut s.score.notes {
         n.channel = 0;
     }
     assert_eq!(
@@ -437,7 +448,7 @@ fn notes_read_back_are_the_notes() {
     // A reader's pairing is the score's own: a check of the helpers on a known file.
     let s = compile_with(TWO_BARS, None, "");
     let r = round_trip(&s);
-    assert_eq!(r.notes.len(), s.notes.len());
+    assert_eq!(r.notes.len(), s.score.notes.len());
     assert!(r.notes.iter().all(|n: &ReadNote| n.voice == 1));
 }
 
@@ -448,6 +459,63 @@ fn the_vorspiel_exports_over_ports() {
     let s = compile_with(abc, None, "");
     let r = round_trip(&s);
     let ports = r.notes.iter().map(|n| n.channel / 16).max().expect("notes") + 1;
-    assert_eq!((s.channels.len(), ports), (37, 3));
-    assert!(super::clip(&s).is_ok());
+    assert_eq!((s.score.channels.len(), ports), (37, 3));
+    assert!(clip(&s).is_ok());
+}
+
+/// A score made in code, with no ABC and no report (as a MIDI importer or a generator would
+/// make one): four quarter notes at 120 a minute (#2429).
+fn made_in_code() -> crate::score::Score {
+    use crate::score::{Channel, Note, Score};
+    use crate::time::{Segment, TempoMap};
+    let quarter = Time::new(1, 4).expect("a time");
+    let notes = (0..4_i32)
+        .map(|k| Note {
+            id: u32::try_from(k).expect("small"),
+            channel: 0,
+            onset: Time::new(i64::from(k), 4).expect("a time"),
+            length: quarter,
+            pitch: Fixed::int(60 + 2 * k).expect("fits"),
+            gain: Fixed::ZERO,
+        })
+        .collect();
+    Score {
+        channels: vec![Channel {
+            id: "1".into(),
+            name: "1".into(),
+            patch: "sine".into(),
+            pan: Fixed::ZERO,
+            gain: Fixed::ZERO,
+            voices: None,
+            players: 1,
+            gm: None,
+        }],
+        notes,
+        note_ramps: Vec::new(),
+        channel_ramps: Vec::new(),
+        // Two seconds a whole note, over the four quarters.
+        tempo: TempoMap {
+            grid: 4,
+            base: 1,
+            segments: vec![Segment { from: 0, period: 2 }],
+            end: 4,
+        },
+        length: Time::WHOLE,
+        looped: None,
+        gain: Fixed::ZERO,
+    }
+}
+
+/// It exports with no bar map, so with no time signature, and reads back note for note.
+#[test]
+fn a_score_made_in_code_exports_with_no_bars() {
+    let s = made_in_code();
+    let r = read::smf(&super::smf(&s, &[]).expect("a .mid"));
+    assert_eq!(r.notes.len(), 4);
+    assert!(r.meters.is_empty());
+    assert_eq!(r.tempos.len(), 1);
+    assert!(super::clip(&s, &[]).is_ok());
+    let counted = crate::perform::voices::count(&s, &[1]).expect("counted");
+    // Legato: each note's tail and guard reach the next one's start.
+    assert_eq!(counted.piece.voices, 2);
 }

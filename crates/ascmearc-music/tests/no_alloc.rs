@@ -56,7 +56,9 @@ fn packed(music: &Music) -> Vec<u8> {
         performance: PERF,
         defaults: DEFAULTS,
     };
-    let score = compile(&texts, &p, &d, &Limits::DEFAULT).expect("it compiles");
+    let score = compile(&texts, &p, &d, &Limits::DEFAULT)
+        .expect("it compiles")
+        .score;
     pack(&score, &[sine("sine", 0.02), sine("long", 0.6)], music).expect("it packs")
 }
 

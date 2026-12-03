@@ -1,6 +1,6 @@
-//! Timeline + performance → [`Score`] (design §5.1's third stage, §6, §7): what is ours to
-//! decide. Channels and patches, dynamics to gains, marks to gates, hairpins to ramps,
-//! expressions, lanes, the tempo map, and the loop.
+//! Timeline + performance → [`Score`] and its [`Report`] (design §5.1's third stage, §6, §7):
+//! what is ours to decide. Channels and patches, dynamics to gains, marks to gates, hairpins to
+//! ramps, expressions, lanes, the tempo map, and the loop.
 //!
 //! The performance file's types are in [`file`]; the caller reads the toml (core, with the
 //! content; the tests, with `toml`) and hands them here with the texts, so that every error
@@ -18,10 +18,11 @@
 //!
 //! let abc = "X:1\nT:Scale\nM:4/4\nL:1/8\nQ:1/4=120\nK:C\nCDEF GABc|\n";
 //! let perf = Performance::default().voice("1", "piano");
-//! let score = compile(&Texts::code(abc), &perf, &Defaults::standard(), &Limits::DEFAULT)
+//! let compiled = compile(&Texts::code(abc), &perf, &Defaults::standard(), &Limits::DEFAULT)
 //!     .expect("a score");
-//! assert_eq!(score.notes.len(), 8);
-//! let mid: Vec<u8> = ascmearc_score::midi::smf(&score).expect("a .mid");
+//! assert_eq!(compiled.score.notes.len(), 8);
+//! let bars = &compiled.report.bars;
+//! let mid: Vec<u8> = ascmearc_score::midi::smf(&compiled.score, bars).expect("a .mid");
 //! assert!(mid.starts_with(b"MThd"));
 //! ```
 //!
@@ -62,7 +63,8 @@ use crate::abc::ast::Span;
 use crate::abc::{Diagnostic, diagnostic};
 use crate::expand::{Limits, Timeline};
 use crate::fixed::Fixed;
-use crate::score::{Channel, Expression, Score};
+use crate::report::{Compiled, Expression, Report};
+use crate::score::{Channel, Score};
 
 pub(crate) use position::name as position_name;
 
@@ -212,13 +214,13 @@ pub fn tune(perf: &Performance) -> Option<u32> {
 }
 
 /// Parses, expands, and performs a piece: the score's text, its performance, and the defaults,
-/// each already read from its toml.
+/// each already read from its toml. The result is the score and the compile's report.
 pub fn compile(
     texts: &Texts<'_>,
     perf: &Performance,
     defaults: &Defaults,
     limits: &Limits,
-) -> Result<Score, Vec<PieceError>> {
+) -> Result<Compiled, Vec<PieceError>> {
     let parsed = crate::abc::parse(texts.score).map_err(|e| {
         e.errors
             .into_iter()
@@ -242,10 +244,10 @@ pub fn compile(
     let timeline = crate::expand::expand(texts.score, &parsed.file, wanted, limits)
         .map_err(|d| vec![PieceError::Score(d)])?;
     let number = wanted.unwrap_or_else(|| tunes.first().copied().unwrap_or(1));
-    let mut score =
+    let mut compiled =
         perform(&timeline, number, perf, defaults, texts, limits).map_err(|e| vec![e])?;
-    score.warnings = parsed.warnings;
-    Ok(score)
+    compiled.report.warnings = parsed.warnings;
+    Ok(compiled)
 }
 
 /// Performs a Timeline (tune `tune` of its file). The performed notes, graces and ornament
@@ -257,7 +259,7 @@ pub fn perform(
     defaults: &Defaults,
     texts: &Texts<'_>,
     limits: &Limits,
-) -> Result<Score, PieceError> {
+) -> Result<Compiled, PieceError> {
     perform_faults(timeline, tune, perf, defaults, limits).map_err(|f| f.place(texts))
 }
 
@@ -267,7 +269,7 @@ fn perform_faults(
     perf: &Performance,
     defaults: &Defaults,
     limits: &Limits,
-) -> Result<Score, Fault> {
+) -> Result<Compiled, Fault> {
     let settings = Settings::merge(perf, defaults)?;
     let channels = channels(timeline, perf)?;
     let gain = match perf.piece.as_ref().and_then(|p| p.get_ref().gain.as_ref()) {
@@ -299,7 +301,7 @@ fn perform_faults(
     let mut expressions = notes::expressions(timeline, perf)?;
     let built = notes::build(timeline, &settings, &voice_gates, &mut expressions, limits)?;
     let lanes = lanes::build(timeline, perf, &channels)?;
-    let looped = tempo::looped(timeline, perf, &built.notes)?;
+    let looped = tempo::looped(timeline, perf, &built)?;
     let tempo = tempo::map(
         timeline,
         perf,
@@ -308,18 +310,21 @@ fn perform_faults(
         &lanes.points,
         looped.as_ref(),
     )?;
-    let (notes, note_ramps) = notes::order(built);
-    Ok(Score {
+    let (notes, note_ramps, spans) = notes::order(built);
+    let score = Score {
         channels,
         notes,
         note_ramps,
         channel_ramps: lanes.ramps,
         tempo: tempo.map,
-        bars: timeline.bars.clone(),
         length: timeline.length,
         looped,
         gain,
+    };
+    let report = Report {
         tune,
+        bars: timeline.bars.clone(),
+        spans,
         expressions: expressions
             .iter()
             .map(|e| Expression {
@@ -334,7 +339,8 @@ fn perform_faults(
         replaced: tempo.replaced,
         ignored: timeline.ignored.clone(),
         warnings: Vec::new(),
-    })
+    };
+    Ok(Compiled { score, report })
 }
 
 /// One channel a voice of the score, from its `[[voice]]`; each voice must have exactly one.

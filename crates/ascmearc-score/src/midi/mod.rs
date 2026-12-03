@@ -2,6 +2,11 @@
 //! MIDI 2.0 Clip File ([`clip`]). Pure functions, no I/O: `cargo xtask music --midi` writes
 //! them. A dev tool and a test oracle, never read by the game.
 //!
+//! Each takes the score's bar map besides the score ([`crate::report::Report::bars`] for a
+//! compiled one): the time signatures are written from it, and an error names its place by it
+//! (`bar 3:2`). A score made without bars passes `&[]`: no time signatures, and places as
+//! whole notes from the start.
+//!
 //! What the two share is here: the clock (ticks a quarter note, exact), the conductor's tempo
 //! and meters, a channel's controls stepped each 1/32 note, and the level curves
 //! ([`level`]). What each format holds is in its own module, with the sections of its
@@ -29,6 +34,7 @@ mod smf_tests;
 
 use std::fmt;
 
+use crate::expand::Bar;
 use crate::fixed::Fixed;
 use crate::score::{ChanParam, ChannelRamp, NoteId, NoteParam, NoteRamp, Score};
 use crate::time::{Ratio, Time, lcm};
@@ -84,44 +90,52 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-/// A position in the score as the dump names it.
-fn place(score: &Score, t: Time) -> String {
+/// A position in the score as the dump names it, by the bar map `bars`.
+fn place(score: &Score, bars: &[Bar], t: Time) -> String {
     format!(
         "bar {}",
-        crate::perform::position_name(t, &score.bars, score.length)
+        crate::perform::position_name(t, bars, score.length)
     )
 }
 
-/// Ticks a quarter note, and the times to ticks.
+/// Ticks a quarter note, and the times to ticks; with the bar map and the piece's length, to
+/// name an error's place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Clock {
+struct Clock<'a> {
     per_quarter: u64,
+    bars: &'a [Bar],
+    length: Time,
 }
 
-impl Clock {
+impl<'a> Clock<'a> {
     /// The least common multiple of every time's denominator in quarter notes, at most
     /// `limit`. `times` are each with the note it belongs to, if any, for the error.
     fn new(
         score: &Score,
+        bars: &'a [Bar],
         times: impl IntoIterator<Item = (Time, Option<NoteId>)>,
         limit: u64,
-    ) -> Result<Clock, Error> {
+    ) -> Result<Clock<'a>, Error> {
         let mut q: u64 = 1;
         for (t, note) in times {
             let quarters = t.checked_scale(4, 1).ok_or_else(|| Error::Length {
-                place: place(score, t),
+                place: place(score, bars, t),
                 limit: u64::MAX,
             })?;
             let den = quarters.den().unsigned_abs();
             q = lcm(q, den)
                 .filter(|&q| q <= limit)
                 .ok_or_else(|| Error::Division {
-                    place: place(score, t),
+                    place: place(score, bars, t),
                     note,
                     limit,
                 })?;
         }
-        Ok(Clock { per_quarter: q })
+        Ok(Clock {
+            per_quarter: q,
+            bars,
+            length: score.length,
+        })
     }
 
     /// `t` in ticks: exact, as `t` was among the times the clock was made from. `None` below
@@ -134,11 +148,19 @@ impl Clock {
     }
 
     /// Like [`Clock::ticks`], with the error.
-    fn at(&self, score: &Score, t: Time, limit: u64) -> Result<u64, Error> {
+    fn at(&self, t: Time, limit: u64) -> Result<u64, Error> {
         self.ticks(t, limit).ok_or_else(|| Error::Length {
-            place: place(score, t),
+            place: self.place(t),
             limit,
         })
+    }
+
+    /// `t` as the dump names it.
+    fn place(&self, t: Time) -> String {
+        format!(
+            "bar {}",
+            crate::perform::position_name(t, self.bars, self.length)
+        )
     }
 }
 
@@ -313,10 +335,10 @@ struct Meter {
 /// played (so a pickup is a short bar) over the meter's denominator, or the smallest power of
 /// two above it that makes the count whole; a bar whose length no signature of at most 255
 /// over 2^7 holds, and a bar of free meter, get none.
-fn meters(score: &Score) -> Vec<(Time, Meter)> {
+fn meters(score: &Score, bars: &[Bar]) -> Vec<(Time, Meter)> {
     let mut out: Vec<(Time, Meter)> = Vec::new();
-    for (k, b) in score.bars.iter().enumerate() {
-        let end = score.bars.get(k + 1).map_or(score.length, |n| n.start);
+    for (k, b) in bars.iter().enumerate() {
+        let end = bars.get(k + 1).map_or(score.length, |n| n.start);
         let Some(length) = end.checked_sub(b.start).filter(|l| l.is_positive()) else {
             continue;
         };
@@ -351,10 +373,10 @@ fn beat_is_power(d: i64) -> bool {
 }
 
 /// Every time of the conductor's: tempo segments, meters, the end.
-fn conductor_times(score: &Score) -> Vec<(Time, Option<NoteId>)> {
+fn conductor_times(score: &Score, bars: &[Bar]) -> Vec<(Time, Option<NoteId>)> {
     let mut out: Vec<(Time, Option<NoteId>)> =
         tempos(score).into_iter().map(|(t, _)| (t, None)).collect();
-    out.extend(meters(score).into_iter().map(|(t, _)| (t, None)));
+    out.extend(meters(score, bars).into_iter().map(|(t, _)| (t, None)));
     out.push((score.length, None));
     out
 }

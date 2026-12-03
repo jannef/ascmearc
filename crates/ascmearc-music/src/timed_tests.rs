@@ -514,3 +514,57 @@ fn the_longest_step_of_a_build_at_the_notes_limit() {
         println!("{rate} Hz: {steps} steps, {total:?} in all, the longest {longest:?}");
     }
 }
+
+/// `pack` reads only a score's events: one made in code, with no ABC and no compile report,
+/// packs, times, and plays its notes (#2429). Two notes of a second each, a second apart.
+#[test]
+fn a_score_made_in_code_packs_and_plays() {
+    use ascmearc_score::fixed::Fixed;
+    use ascmearc_score::score::{Channel as ScoreChannel, Note as ScoreNote, Score};
+    use ascmearc_score::time::Time;
+    let half = Time::new(1, 2).expect("a time");
+    let notes = (0..2_u32)
+        .map(|k| ScoreNote {
+            id: k,
+            channel: 0,
+            onset: Time::new(i64::from(k), 2).expect("a time"),
+            length: half,
+            pitch: Fixed::int(69).expect("fits"),
+            gain: Fixed::ZERO,
+        })
+        .collect();
+    let score = Score {
+        channels: vec![ScoreChannel {
+            id: "1".into(),
+            name: "1".into(),
+            patch: "sine".into(),
+            pan: Fixed::ZERO,
+            gain: Fixed::ZERO,
+            voices: None,
+            players: 1,
+            gm: None,
+        }],
+        notes,
+        note_ramps: Vec::new(),
+        channel_ramps: Vec::new(),
+        // Two seconds a whole note: each half note a second.
+        tempo: TempoMap {
+            grid: 2,
+            base: 1,
+            segments: vec![Segment { from: 0, period: 2 }],
+            end: 2,
+        },
+        length: Time::WHOLE,
+        looped: None,
+        gain: Fixed::ZERO,
+    };
+    let packed = crate::pack(&score, &patches(), &Music::DEFAULT).expect("it packs");
+    let rate = 48_000;
+    let timed = Timed::build(&packed, rate, Quality::Auto).expect("it times");
+    let ats: Vec<i64> = (0..timed.notes()).map(|k| timed.at(k)).collect();
+    assert_eq!(ats, vec![0, i64::from(rate)]);
+    let out =
+        render(&packed, (rate, Quality::Auto), &[4096], 2 * u64::from(rate)).expect("it renders");
+    clean(&out);
+    assert!(left(&out).iter().any(|x| x.abs() > 0.01), "it sounds");
+}

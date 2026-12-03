@@ -5,12 +5,14 @@
 
 use proptest::prelude::*;
 
-use super::tests::try_piece;
+use super::tests::{DEFAULTS, try_compiled};
 use crate::abc::ast::Span;
 use crate::abc::{parse, print};
+use crate::expand::Limits;
 use crate::fixed::Fixed;
 use crate::pattern::Pattern;
-use crate::score::{ChanParam, Score, Wire};
+use crate::report::Compiled;
+use crate::score::{ChanParam, Wire};
 use crate::time::Time;
 
 /// The ways to fill a 4/4 bar in eighths.
@@ -304,23 +306,26 @@ fn f_share(h: u32) -> String {
     format!("\"{h}/100\"")
 }
 
-pub(crate) fn perform(text: &str, perf: &str) -> Result<Score, TestCaseError> {
-    try_piece(text, perf).map_err(|e| TestCaseError::fail(format!("{}\n{text}\n{perf}", e[0])))
+pub(crate) fn perform(text: &str, perf: &str) -> Result<Compiled, TestCaseError> {
+    try_compiled(text, perf, DEFAULTS, &Limits::DEFAULT)
+        .map_err(|e| TestCaseError::fail(format!("{}\n{text}\n{perf}", e[0])))
 }
 
 /// The score with every place in the text forgotten: what must not depend on how it was
 /// written.
-fn placeless(mut s: Score) -> Score {
-    for n in &mut s.notes {
-        n.span = Span::default();
+fn placeless(mut c: Compiled) -> Compiled {
+    for span in &mut c.report.spans {
+        *span = Span::default();
     }
-    for q in &mut s.replaced {
+    for q in &mut c.report.replaced {
         q.span = Span::default();
     }
-    s
+    c
 }
 
-fn check(s: &Score) -> Result<(), TestCaseError> {
+fn check(c: &Compiled) -> Result<(), TestCaseError> {
+    let s = &c.score;
+    prop_assert_eq!(c.report.spans.len(), s.notes.len());
     // Every NoteOn has exactly one NoteOff, later, with its id.
     let wire = s.wire();
     for n in &s.notes {
@@ -352,7 +357,14 @@ fn check(s: &Score) -> Result<(), TestCaseError> {
         prop_assert_eq!(n.id as usize, k);
     }
     for pair in s.notes.windows(2) {
-        let key = |n: &crate::score::Note| (n.onset, n.channel, n.pitch, n.span.start);
+        let key = |n: &crate::score::Note| {
+            (
+                n.onset,
+                n.channel,
+                n.pitch,
+                c.report.spans[n.id as usize].start,
+            )
+        };
         prop_assert!(key(&pair[0]) <= key(&pair[1]));
     }
     for pair in s.note_ramps.windows(2) {
@@ -435,7 +447,7 @@ proptest! {
         let perf = p.performance();
         let mut base = placeless(perform(&p.abc(8, 0), &perf)?);
         let moved = placeless(perform(&p.abc(8, n), &perf)?);
-        for note in &mut base.notes {
+        for note in &mut base.score.notes {
             note.pitch = Fixed(note.pitch.0 + (n << 16));
         }
         prop_assert_eq!(base, moved);

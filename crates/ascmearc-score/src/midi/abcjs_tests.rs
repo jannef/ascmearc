@@ -20,8 +20,7 @@ use crate::expand::{Limits, Timeline, expand, tunes};
 use crate::time::Time;
 
 use super::read::{Read, smf as read_smf};
-use super::smf;
-use super::smf_tests::try_compile;
+use super::smf_tests::{smf, try_compile};
 
 /// A voice's notes, sorted: (onset, length, MIDI key).
 type Notes = Vec<(Time, Time, u32)>;

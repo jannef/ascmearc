@@ -1,0 +1,61 @@
+//! What compiling ABC reports about the score it made: the bars, each note's place in the text,
+//! the performance's expressions and replaced tempos, what was read and not played, and the
+//! parser's warnings. None of it is played: a [`Score`] made another way (a MIDI importer, a
+//! generator) has no report, and nothing that plays a score reads one. The dump
+//! ([`crate::dump::score`]) and the game's log do.
+
+use crate::abc::Diagnostic;
+use crate::abc::ast::Span;
+use crate::expand::{Bar, TempoMark};
+use crate::fixed::Fixed;
+use crate::score::{NoteId, Score};
+use crate::time::Ratio;
+
+/// A score and what its compile reported: [`crate::perform::compile`]'s result.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Compiled {
+    pub score: Score,
+    pub report: Report,
+}
+
+/// What compiling ABC found out besides the events.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Report {
+    /// The `X:` number it was compiled from.
+    pub tune: u32,
+    /// The bar map, as played.
+    pub bars: Vec<Bar>,
+    /// The written note each note of [`Score::notes`] came from, indexed by its [`NoteId`].
+    pub spans: Vec<Span>,
+    /// The performance's expressions, for the dump: each word beside what it was turned into.
+    pub expressions: Vec<Expression>,
+    /// The score's `Q:` marks a performance's `[tempo]` replaced (design §6.3), for the dump.
+    pub replaced: Vec<TempoMark>,
+    /// The Timeline's summary of what was read and not played.
+    pub ignored: Vec<(String, u32)>,
+    /// The parser's warnings (design §4.1: deprecated forms, read and played), for the log and
+    /// the dump. [`crate::perform::compile`] fills it; [`crate::perform::perform`], which starts
+    /// from a Timeline, has none to give.
+    pub warnings: Vec<Diagnostic>,
+}
+
+impl Report {
+    /// The written note `note` came from.
+    pub fn span(&self, note: NoteId) -> Option<Span> {
+        self.spans.get(note as usize).copied()
+    }
+}
+
+/// A performance's expression (design §6.1), as applied.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Expression {
+    pub word: String,
+    /// The position as the performance wrote it.
+    pub at: String,
+    pub voices: Vec<String>,
+    pub gain: Option<Fixed>,
+    /// A share of each note's written length, exact.
+    pub gate: Option<Ratio>,
+    /// How many notes it reached.
+    pub notes: u32,
+}

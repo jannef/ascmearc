@@ -153,8 +153,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
             performance: &perf_text,
             defaults: &defaults_text,
         };
-        let score = match compile(&texts, &perf, &defaults, &Limits::DEFAULT) {
-            Ok(s) => s,
+        let compiled = match compile(&texts, &perf, &defaults, &Limits::DEFAULT) {
+            Ok(c) => c,
             Err(errors) => {
                 for e in &errors {
                     eprintln!("{}: {e}", piece.display());
@@ -163,14 +163,15 @@ pub fn run(args: &[String]) -> Result<(), String> {
                 continue;
             }
         };
+        let (score, bars) = (&compiled.score, &compiled.report.bars);
         if dump_out {
-            print!("{}", dump::score(&score, &stem, &abc));
+            print!("{}", dump::score(&compiled, &stem, &abc));
         } else {
             println!(
                 "{stem}: {} notes, {} channels, {} bars",
                 score.notes.len(),
                 score.channels.len(),
-                score.bars.len()
+                bars.len()
             );
         }
         if let Some(patches) = &wav {
@@ -179,7 +180,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
                 other => format!("{stem}-{}.wav", other.id()),
             };
             let path = out_dir.join(name);
-            match render_wav(&score, patches, (rate, quality), seconds, &path, &sheets) {
+            match render_wav(score, patches, (rate, quality), seconds, &path, &sheets) {
                 Ok(line) => println!("{stem}: {line}; wrote {}", path.display()),
                 Err(e) => {
                     eprintln!("{stem}.wav: {e}");
@@ -189,7 +190,11 @@ pub fn run(args: &[String]) -> Result<(), String> {
         }
         if midi_out {
             fs::create_dir_all(&out_dir).map_err(|e| format!("{}: {e}", out_dir.display()))?;
-            for (ext, bytes) in [("mid", midi::smf(&score)), ("midi2", midi::clip(&score))] {
+            let exports = [
+                ("mid", midi::smf(score, bars)),
+                ("midi2", midi::clip(score, bars)),
+            ];
+            for (ext, bytes) in exports {
                 let path = out_dir.join(format!("{stem}.{ext}"));
                 match bytes {
                     Ok(b) => {
@@ -369,8 +374,9 @@ pub(crate) fn seed_pieces() -> Result<Vec<Vec<u8>>, String> {
             performance: &perf_text,
             defaults: &defaults_text,
         };
-        let score =
-            compile(&texts, &perf, &defaults, &Limits::DEFAULT).map_err(|e| e[0].to_string())?;
+        let score = compile(&texts, &perf, &defaults, &Limits::DEFAULT)
+            .map_err(|e| e[0].to_string())?
+            .score;
         out.push(ascmearc_music::pack(&score, &patches, &Music::DEFAULT).map_err(|e| e.0)?);
     }
     Ok(out)

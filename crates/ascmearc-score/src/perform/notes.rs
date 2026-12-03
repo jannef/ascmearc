@@ -109,6 +109,8 @@ pub(crate) fn expressions(timeline: &Timeline, perf: &Performance) -> Result<Vec
 #[derive(Clone, Debug)]
 pub(crate) struct Built {
     pub notes: Vec<Note>,
+    /// The written note each of `notes` came from, by index.
+    pub spans: Vec<Span>,
     /// The most notes the piece may perform, graces and ornament steps included
     /// ([`Limits::notes`]).
     pub limit: u32,
@@ -211,6 +213,7 @@ pub(crate) fn build(
 ) -> Result<Built, Fault> {
     let mut built = Built {
         notes: Vec::new(),
+        spans: Vec::new(),
         limit: limits.notes,
         ramps: Vec::new(),
         fermatas: Vec::new(),
@@ -444,10 +447,10 @@ fn sound(
         length,
         pitch: Fixed::int(pitch.0).ok_or_else(|| overflow(span))?,
         gain,
-        span,
     };
     held_across(&note, base, level, &mut built.ramps);
     built.notes.push(note);
+    built.spans.push(span);
     Ok(note)
 }
 
@@ -695,10 +698,12 @@ fn held_across(note: &Note, base: Fixed, level: &Level, out: &mut Vec<NoteRamp>)
 }
 
 /// Sorts the notes by (onset, channel, pitch, the place written, length) and gives each its
-/// index as its id; the ramps follow their notes and are sorted by (note, from).
-pub(crate) fn order(built: Built) -> (Vec<Note>, Vec<NoteRamp>) {
-    let mut notes = built.notes;
-    notes.sort_by_key(|n| (n.onset, n.channel, n.pitch, n.span.start, n.length));
+/// index as its id; the ramps follow their notes and are sorted by (note, from). The spans come
+/// back in the notes' new order.
+pub(crate) fn order(built: Built) -> (Vec<Note>, Vec<NoteRamp>, Vec<Span>) {
+    let mut placed: Vec<(Note, Span)> = built.notes.into_iter().zip(built.spans).collect();
+    placed.sort_by_key(|(n, span)| (n.onset, n.channel, n.pitch, span.start, n.length));
+    let (mut notes, spans): (Vec<Note>, Vec<Span>) = placed.into_iter().unzip();
     let mut new_id = vec![0; notes.len()];
     for (k, n) in notes.iter_mut().enumerate() {
         let k = u32::try_from(k).expect("ids fit: checked when made");
@@ -710,5 +715,5 @@ pub(crate) fn order(built: Built) -> (Vec<Note>, Vec<NoteRamp>) {
         r.note = new_id[r.note as usize];
     }
     ramps.sort_by_key(|r| (r.note, r.from, r.param));
-    (notes, ramps)
+    (notes, ramps, spans)
 }
