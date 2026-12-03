@@ -87,7 +87,6 @@ pub(super) fn gated_effect(effect: Effect) -> bool {
             | Effect::Steal
             | Effect::Feint
             | Effect::TalkPast
-            | Effect::TalkPast
             | Effect::Heal
             | Effect::Tame
             | Effect::Forage
@@ -279,6 +278,7 @@ fn benefit_cell(b: &ascmearc_core::skills::Benefit, value: u16) -> String {
         | Effect::Evade
         | Effect::Steal
         | Effect::Feint
+        | Effect::TalkPast
         | Effect::Heal
         | Effect::Tame
         | Effect::Disarm
