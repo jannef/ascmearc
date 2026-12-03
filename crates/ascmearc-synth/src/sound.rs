@@ -1,4 +1,4 @@
-//! The vocabulary: what a sound is made of (docs/design/audio.md §3).
+//! The vocabulary: what a sound is made of.
 //!
 //! Units are seconds, hertz, decibels, and semitones; nothing is in samples, so nothing depends
 //! on the device's rate. The ranges are in [`crate::check`]: a number outside its range fails
@@ -33,20 +33,19 @@ pub struct Sound {
     pub jitter: Option<Jitter>,
     /// What is heard, added together.
     pub layers: Vec<Layer>,
-    /// The name its slots' seeds are hashed from, in place of `id`: a sound renamed, or tuned
-    /// from a prototype, keeps the noise the owner picked (§3.4). `None`: the `id`.
+    /// The name its slots' seeds are hashed from, in place of `id`: a sound renamed, or tuned from
+    /// a prototype, keeps the noise it had. `None`: the `id`.
     pub seed: Option<String>,
-    /// The sum repeats, each repeat duller (§4.9).
+    /// The sum repeats, each repeat duller.
     pub echo: Option<Echo>,
-    /// The sum, and its echo, in a small room (§4.9).
+    /// The sum, and its echo, in a small room.
     pub reverb: Option<Reverb>,
     /// A feed for the subwoofer, in decibels against the sound: its low end, below the mix's
-    /// crossover, as a plane of its own (§4.9). The sound's own channels keep their lows.
+    /// crossover, as a plane of its own. The sound's own channels keep their lows.
     pub lfe: Option<f64>,
-    /// The note the sound is written at, as a key number (60 is middle C, 69 the A above it;
-    /// 0 to 127, the files' `"C-1"` to `"G9"`): a sound with one can be a **patch**, which a
-    /// note plays transposed (docs/design/music.md §9.1, [`crate::validate_patch`]). `None`:
-    /// an effect only.
+    /// The note the sound is written at, as a key number (60 is middle C, 69 the A above it; 0 to
+    /// 127, the files' `"C-1"` to `"G9"`): a sound with one can be a **patch**, which a note plays
+    /// transposed ([`crate::validate_patch`]). `None`: an effect only.
     pub root: Option<u8>,
 }
 
@@ -87,7 +86,7 @@ pub fn key(name: &str) -> Option<u8> {
 }
 
 /// The sound repeats `delay` seconds later at the share `mix`, and each repeat after that is
-/// `feedback` of the one before, through a one-pole low-pass at `lowpass` Hz (§4.9).
+/// `feedback` of the one before, through a one-pole low-pass at `lowpass` Hz.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
@@ -110,9 +109,9 @@ pub struct Echo {
     pub spread: f64,
 }
 
-/// A small room (§4.9): its answer is 60 dB down after `decay` seconds, loses what is above
-/// `damp` Hz faster, and carries the share `mix` of a click's energy. `size` scales the room's
-/// delays (1: combs of 25 to 37 ms).
+/// A small room: its answer is 60 dB down after `decay` seconds, loses what is above `damp` Hz
+/// faster, and carries the share `mix` of a click's energy. `size` scales the room's delays (1:
+/// combs of 25 to 37 ms).
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
@@ -152,15 +151,15 @@ impl Sound {
         }
     }
 
-    /// The sound's length in seconds, as written: its longest layer's end, and the tails of
-    /// its echo and its room. (A slot's rendering is longer or shorter by its draw of
-    /// `jitter.time`, and one with an echo or a room is trimmed once it is made equal: §4.9.)
+    /// The sound's length in seconds, as written: its longest layer's end, and the tails of its
+    /// echo and its room. (A slot's rendering is longer or shorter by its draw of `jitter.time`,
+    /// and one with an echo or a room is trimmed once it is made equal.)
     pub fn length(&self) -> f64 {
         self.layers.iter().map(Layer::end).fold(0.0, f64::max) + self.tail()
     }
 
-    /// Whether the sound renders two channels: a layer is panned, the echo is spread, or the
-    /// room is wide (§4.9). Every other sound renders one, bit for bit as before stereo.
+    /// Whether the sound renders two channels: a layer is panned, the echo is spread, or the room
+    /// is wide. Every other sound renders one, bit for bit as before stereo.
     pub fn stereo(&self) -> bool {
         self.layers.iter().any(|layer| {
             layer.pan != 0.0 || layer.unison.is_some_and(|unison| unison.spread != 0.0)
@@ -168,7 +167,7 @@ impl Sound {
             || self.reverb.is_some_and(|reverb| reverb.width != 0.0)
     }
 
-    /// Whether the sound has an echo or a room: its rendering's silent end is cut (§4.9).
+    /// Whether the sound has an echo or a room: its rendering's silent end is cut.
     pub fn spaced(&self) -> bool {
         self.echo.is_some() || self.reverb.is_some()
     }
@@ -185,8 +184,8 @@ impl Sound {
     }
 }
 
-/// How a sound's slots differ (§3.4). Slot 0 is the sound as written; every other slot draws
-/// one number for each of `pitch`, `time`, and `filter` from its seed.
+/// How a sound's slots differ. Slot 0 is the sound as written; every other slot draws one number
+/// for each of `pitch`, `time`, and `filter` from its seed.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Jitter {
     /// Semitones: every layer's `freq`, together, up or down by up to this.
@@ -198,8 +197,8 @@ pub struct Jitter {
     pub filter: f64,
 }
 
-/// One oscillator, shaped by one envelope, through one filter pair, then made rough on purpose
-/// if asked: in that order (§3.2). Made with [`Layer::new`] (see the module's notes).
+/// One oscillator, shaped by one envelope, through one filter pair, then made rough on purpose if
+/// asked: in that order. Made with [`Layer::new`] (see the module's notes).
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct Layer {
@@ -211,7 +210,10 @@ pub struct Layer {
     pub freq: Option<Move>,
     /// `Pulse` only: the share of each cycle spent high. `None` is one half, a square.
     pub duty: Option<Move>,
-    /// The pitch is a PC speaker's: 1 193 182 Hz over a whole divisor, the nearest one.
+    /// The pitch is a PC speaker's. The old IBM PC's speaker was driven by an Intel 8253 timer (the
+    /// PIT) counting down from 1 193 182 Hz, so it could only sound that clock over a whole
+    /// divisor: high notes come out audibly out of tune. With `pit` the pitch, after every move,
+    /// jump, and vibrato, is rounded to the nearest such frequency.
     pub pit: bool,
     /// From `at` seconds on, the pitch is `semitones` away from `freq` (not from the jump before).
     pub jumps: Vec<Jump>,
@@ -246,13 +248,12 @@ pub struct Layer {
     pub crush_bits: Option<u32>,
     /// Pushed this hard, in decibels, into a soft curve.
     pub drive: Option<f64>,
-    /// Where the layer sits in the sound's two ears, −1 left to 1 right, at constant power
-    /// (§4.9). Not 0: the sound is stereo.
+    /// Where the layer sits in the sound's two ears, −1 left to 1 right, at constant power. Not 0:
+    /// the sound is stereo.
     pub pan: f64,
-    /// Octaves the low-pass's corner falls for each decibel a note is quieter than 0 dB (and
-    /// rises for each above): a brass tone darker when soft and brighter when loud
-    /// (docs/design/synth-orchestra/brass-winds.md). Needs `lowpass`. A sound's layer is
-    /// always at 0 dB, so this changes only a patch's notes.
+    /// Octaves the low-pass's corner falls for each decibel a note is quieter than 0 dB (and rises
+    /// for each above): a brass tone darker when soft and brighter when loud. Needs `lowpass`. A
+    /// sound's layer is always at 0 dB, so this changes only a patch's notes.
     pub bright: Option<f64>,
     /// The pitch starts away from the note and slides onto it: a player's lip finding it.
     pub scoop: Option<Scoop>,
@@ -263,13 +264,13 @@ pub struct Layer {
     /// a body's formants, the nasal colour of a double reed. Held inline, so a voice made
     /// of the layer allocates nothing; the files write a list of up to [`MAX_FORMANTS`].
     pub formants: [Option<Formant>; MAX_FORMANTS],
-    /// A pitched wave's bank of partials (docs/design/synth-orchestra/percussion.md): when not
-    /// empty, the oscillator is these, each the layer's `wave` at its own `ratio` of the pitch,
-    /// with its own level and fall, in place of the one wave. The struck metals: bells,
-    /// cymbals, gongs, anvils. Empty: the one wave, as before. At most [`MAX_PARTIALS`].
+    /// A pitched wave's bank of partials: when not empty, the oscillator is these, each the layer's
+    /// `wave` at its own `ratio` of the pitch, with its own level and fall, in place of the one
+    /// wave. The struck metals: bells, cymbals, gongs, anvils. Empty: the one wave, as before. At
+    /// most [`MAX_PARTIALS`].
     pub partials: Vec<Partial>,
-    /// A pitched wave's oscillator as several copies a little apart in pitch: a section, not
-    /// a player (docs/design/synth-orchestra/strings.md). `None`: one.
+    /// A pitched wave's oscillator as several copies a little apart in pitch: a section, not a
+    /// player. `None`: one.
     pub unison: Option<Unison>,
     /// A `Pluck` layer's string. `None` on a pluck: [`Pluck::DEFAULT`].
     pub pluck: Option<Pluck>,
@@ -340,9 +341,8 @@ pub struct Formant {
     pub q: f64,
 }
 
-/// A layer's oscillator as `voices` copies (docs/design/synth-orchestra/strings.md): their
-/// pitches spread evenly over `detune` cents around the written one, their starts drawn from
-/// the seed, their sum as loud as one copy.
+/// A layer's oscillator as `voices` copies: their pitches spread evenly over `detune` cents around
+/// the written one, their starts drawn from the seed, their sum as loud as one copy.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
@@ -385,8 +385,8 @@ impl Unison {
     }
 }
 
-/// A plucked string (docs/design/synth-orchestra/strings.md): a burst of noise, one period
-/// long, going round a delay line tuned to the pitch, losing a little each time round.
+/// A plucked string: a burst of noise, one period long, going round a delay line tuned to the
+/// pitch, losing a little each time round.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
@@ -549,9 +549,11 @@ pub enum Wave {
     Pink,
     /// Noise falling 6 dB an octave.
     Brown,
-    /// The NES's 15-bit shift register, 32 767 steps long: a hiss with grain.
+    /// The Nintendo Entertainment System's noise: a 15-bit linear-feedback shift register, which
+    /// steps `freq` times a second and plays its lowest bit as full up or full down. It repeats
+    /// after 32 767 steps: a hiss with grain, the console's drums and explosions.
     Lfsr,
-    /// The same register in short mode, 93 steps long: a metallic, pitched buzz.
+    /// The same register in its short mode, which repeats after 93 steps: a metallic, pitched buzz.
     LfsrShort,
     /// A plucked string: a burst of noise round a tuned delay line ([`Pluck`]). Pitched, and
     /// drawn from the seed as a noise is.
@@ -585,7 +587,9 @@ impl Wave {
 /// straight line.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Move {
+    /// The value at the start.
     pub from: f64,
+    /// The value it ends at and holds.
     pub to: f64,
     /// `None` is the layer's whole length (one repeat, for a layer with `repeat`).
     pub over: Option<f64>,
@@ -625,22 +629,27 @@ impl Move {
 pub struct Jump {
     /// Seconds into the layer (into the repeat, for a layer with `repeat`).
     pub at: f64,
+    /// Semitones added to the pitch from `at` on: up if positive, down if negative.
     pub semitones: f64,
 }
 
-/// The pitch swings ±`depth` semitones, `rate` times a second, starting level `after` seconds
-/// in.
+/// The pitch swings ±`depth` semitones, `rate` times a second, starting `after` seconds in.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Vibrato {
+    /// Semitones the pitch swings up and down.
     pub depth: f64,
+    /// Swings a second, in hertz.
     pub rate: f64,
+    /// Seconds before the swing starts.
     pub after: f64,
 }
 
 /// The gain dips by the share `depth`, `rate` times a second, starting at full.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Tremolo {
+    /// The share of the gain a dip takes away at its deepest: 0 to 1.
     pub depth: f64,
+    /// Dips a second, in hertz.
     pub rate: f64,
 }
 
@@ -657,7 +666,7 @@ pub enum Curve {
 }
 
 /// What a sound may ask for: [`crate::validate`]'s bounds. Whoever loads sounds sets its own
-/// numbers (a game reads them from its data), each at most [`Limits::CEILING`].
+/// numbers, each at most [`Limits::CEILING`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Limits {
     /// Layers of one sound.
@@ -678,8 +687,8 @@ impl Limits {
     };
 }
 
-/// What a patch may ask for (docs/design/music.md §9.4): [`crate::validate_patch`]'s bound.
-/// Whoever loads patches sets its own number, at most [`PatchLimits::CEILING`].
+/// What a patch may ask for: [`crate::validate_patch`]'s bound. Whoever loads patches sets its own
+/// number, at most [`PatchLimits::CEILING`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PatchLimits {
     /// Layers of one patch.
@@ -696,10 +705,9 @@ impl PatchLimits {
 /// allocates.
 pub const MAX_PARTIALS: usize = 16;
 
-/// One partial of a layer's bank (docs/design/synth-orchestra/percussion.md): the layer's
-/// wave at `ratio` times its pitch, `level` dB against the bank's other partials, rising
-/// straight over `attack` seconds and falling 60 dB in every `decay` seconds from the layer's
-/// start. All of it under the layer's own envelope.
+/// One partial of a layer's bank: the layer's wave at `ratio` times its pitch, `level` dB against
+/// the bank's other partials, rising straight over `attack` seconds and falling 60 dB in every
+/// `decay` seconds from the layer's start. All of it under the layer's own envelope.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]

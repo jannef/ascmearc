@@ -1,6 +1,5 @@
-//! The filters (docs/design/audio.md §4.3, §4.6): a layer's low-pass and high-pass, and the
-//! sound's two: the band's top (a full-band noise's too, before a rough stage) and the DC
-//! blocker.
+//! The filters: a layer's low-pass and high-pass, and the sound's two: the band's top (a full-band
+//! noise's too, before a rough stage) and the DC blocker.
 //!
 //! **The state-variable filter** is Andrew Simper's linear trapezoidal one ("Linear Trapezoidal
 //! Integrated State Variable Filter With Low Noise Optimisation", Cytomic, 2013,
@@ -49,11 +48,11 @@ pub(crate) const FADE_FROM: f64 = 0.35;
 /// **Why.** [`warp`] holds a corner to `TOP` of the rate, which is right for a low-pass or a
 /// high-pass (a corner past what the rate carries passes, or stops, all of it), and wrong for a
 /// peak or a band: a formant written at 12 kHz would be clamped to 3.6 kHz on an 8 kHz device at
-/// its full strength, a loud bell in the middle of what the device does carry, and a breath's
-/// hiss would land there too. A centre a device cannot carry is the part of the sound the device
-/// cannot play, so it fades out instead (#2404's review). Every rate from 44.1 kHz on carries
-/// 15.4 kHz whole, so the patches, whose centres are under that, sound the same at every common
-/// rate; at 8 to 32 kHz the top centres fade.
+/// its full strength, a loud bell in the middle of what the device does carry, and a breath's hiss
+/// would land there too. A centre a device cannot carry is the part of the sound the device cannot
+/// play, so it fades out instead. Every rate from 44.1 kHz on carries 15.4 kHz whole, so the
+/// patches, whose centres are under that, sound the same at every common rate; at 8 to 32 kHz the
+/// top centres fade.
 pub(crate) fn near_top(centre: f64, rate: f64) -> f64 {
     let share = centre / rate;
     if share <= FADE_FROM {
@@ -186,8 +185,8 @@ impl<const N: usize> Filter<N> {
         }
     }
 
-    /// Each lane filtered in place, `time` seconds into the layer. In place, not by value: a
-    /// small array crosses a call in integer registers (#2459).
+    /// Each lane filtered in place, `time` seconds into the layer. In place, not by value: a small
+    /// array crosses a call in integer registers.
     pub(crate) fn lanes(&mut self, x: &mut [f64; N], time: f64, rate: f64) {
         let coeffs = match self.fixed {
             Some(coeffs) => coeffs,

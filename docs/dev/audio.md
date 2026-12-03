@@ -2,9 +2,11 @@
 
 Developer notes on the game's sound effects. The design, and the plan of the PRs that build it,
 is `docs/design/audio.md`; this file describes what is built. The synthesiser
-(`crates/ascmearc-synth`: the vocabulary's types, their checks, the renderer) documents itself
-in its crate docs, and `cargo xtask sfx` is in docs/dev/cli.md "`cargo xtask` commands in
-detail".
+(`crates/ascmearc-synth`) documents itself: its README is the quick start, and its rustdoc
+(`cargo doc -p ascmearc-synth --features serde --open`) is the reference for the vocabulary's
+types, their ranges and checks, rendering, loudness, the player, and the bit-exact rules. This
+file keeps only how the game uses it. `cargo xtask sfx` is in docs/dev/cli.md "`cargo xtask`
+commands in detail".
 
 **Two crates.** The synthesiser is a library that knows no game: a sound's layers and what is
 done to their sum, its checks, its renderings, and `bank`, a list of sounds as bytes.
@@ -17,17 +19,12 @@ the sound set (`ascmearc_sfx::set`: the bytes and the `Maker`), the seam between
 its host's set-up thread on the desktop and in the web's worker. Core, the client, the worklet,
 and xtask depend on it; the synthesiser and the music crate do not.
 
-**The synthesiser's API is built to grow** (#2437; its crate docs, `sound.rs` "How the
-vocabulary grows", are the rule's home): `Sound`, `Layer`, `Loudness`, `Rendering`, and
+**The workspace builds the synthesiser's types by their constructors** (#2437; the rule is in
+the crate's `sound` module docs): `Sound`, `Layer`, `Loudness`, `Rendering`, and
 `check::Error` are `#[non_exhaustive]`, so the workspace makes them with `Sound::new`,
-`Layer::new`, `Loudness::DEFAULT`, and `Error::new` and sets fields after, never by a literal;
-its enumerations (`Wave`, `Curve`, `Problem`, the player's `Param`) are too, so a match on one
-outside the crate has a `_` arm. Errors are types, never text: `check::Error` names the field,
-`bank::Error` the damage in a list's bytes, and the sound set's `set::Error` and
-`set::Failure` (its maker's) wrap them; a caller that logs one calls `to_string()`. The
-BS.1770 weighting and the levelling are the synthesiser's own: it shows the measures
-(`loudness::momentary`, `momentary_stereo`, `integrated`), `render` (made equal), and
-`render_unlevelled` (not: its `Rendering::loudness` is `Measured::Unmeasured`, never confused with silence).
+`Layer::new`, `Loudness::DEFAULT`, and `Error::new` and sets fields after, never by a literal,
+and a match on one of its enumerations has a `_` arm. A caller that logs one of its errors
+calls `to_string()`; the sound set's `set::Error` and `set::Failure` wrap them.
 
 ## The sound files: `data/sounds/`
 

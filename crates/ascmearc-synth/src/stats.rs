@@ -1,4 +1,4 @@
-//! A rendering's hash, and what its numbers say (docs/design/audio.md §8.1).
+//! A rendering's hash, and what its numbers say.
 //!
 //! The hash holds a rendering to the bit. When it changes, the statistics say how the sound
 //! changed ("the centroid fell 400 Hz: it got duller"), so a reviewer reads a change instead of

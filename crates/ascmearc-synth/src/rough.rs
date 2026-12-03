@@ -1,6 +1,5 @@
-//! Rough on purpose (docs/design/audio.md §4.5): the stages after a layer's filter, each asked
-//! for by a field. The clean signal is made first, so the only dirt in a rendering is the dirt
-//! a sound asked for.
+//! Rough on purpose: the stages after a layer's filter, each asked for by a field. The clean signal
+//! is made first, so the only dirt in a rendering is the dirt a sound asked for.
 //!
 //! - [`Crush`] (`crush_rate`): the layer's value is taken at each tick of a clock and held.
 //!   Deliberately naive: the fold-over of an old sound chip is the sound.
@@ -61,9 +60,9 @@
 //! at every rate. A layer driven after a low-pass has nothing up there to lose; a driven
 //! full-band noise shows it most.
 //!
-//! **Planned** (§4.5): this stage at twice the rate, the mean kept, for less loss at the top
-//! and less folded back; designed together with the band limit a full-band noise is given
-//! before it, when a bright driven layer needs it.
+//! **Planned**: this stage at twice the rate, the mean kept, for less loss at the top and less
+//! folded back; designed together with the band limit a full-band noise is given before it, when a
+//! bright driven layer needs it.
 
 use crate::control::Sweep;
 use crate::noise::TURN;

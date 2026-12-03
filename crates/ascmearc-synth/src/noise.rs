@@ -1,5 +1,5 @@
-//! The noises (docs/design/audio.md §4.2): white, pink, brown, and the NES's shift register,
-//! each drawn from a generator seeded for the layer, never the system's.
+//! The noises: white, pink, brown, and the NES's shift register, each drawn from a generator seeded
+//! for the layer, never the system's.
 //!
 //! **Levels.** A full-band `white` has the same power *per hertz* at every device rate: a sine's
 //! power (one half) spread over the 24 kHz a 48 kHz device carries. A higher rate would

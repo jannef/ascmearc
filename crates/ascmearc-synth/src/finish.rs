@@ -1,11 +1,10 @@
-//! The end of [`render`](crate::render) in steps (docs/design/audio.md §2.3, §2.4): a filled
-//! buffer measured, brought to the mix's loudness, and a spaced sound's silent end cut (§4.6,
-//! §4.9), a block of frames a step, so that the set-up thread can take a message between two.
+//! The end of [`render`](crate::render) in steps: a filled buffer measured, brought to the mix's
+//! loudness, and a spaced sound's silent end cut, a block of frames a step, so that a thread that
+//! renders can take a message between two.
 //!
-//! **The same bits as `render`**, which does each stage over the whole buffer at once and stays
-//! the definition: [`Finish`] is held to it for every built-in sound at every rate
-//! (`crates/ascmearc-core/src/content/sound/finish_tests.rs`) and for generated sounds
-//! (`proptests.rs`). The stages, each [`BLOCK`] frames a step:
+//! **The same bits as `render`**, which does each stage over the whole buffer at once and stays the
+//! definition: [`Finish`] is held to it, to the bit, at every rate. The stages, each [`BLOCK`]
+//! frames a step:
 //!
 //! 1. **Measure**: the loudest window (a running measure, which keeps no running sums but runs a
 //!    second weighting a window behind) and the peak, over what a listener with no subwoofer
@@ -23,14 +22,15 @@
 //!
 //! [`InSteps`] is the whole of [`render`](crate::render) (or
 //! [`render_muffled`](crate::render_muffled)) in such steps: the voice made, its frames filled a
-//! block a step, and then its finish's steps. It is what a set-up thread's maker runs.
+//! block a step, and then its finish's steps: for a thread that renders sounds while it takes
+//! messages.
 
 use crate::check::Error;
 use crate::loudness::{self, Loudness, Momentary};
 use crate::sound::Sound;
 use crate::voice::{self, Rendering, Voice};
 
-/// The most frames one step works on, in every plane: the maker's block (§2.4).
+/// The most frames one step works on, in every plane.
 pub const BLOCK: usize = 4096;
 
 /// A filled buffer being finished: see the module's notes.

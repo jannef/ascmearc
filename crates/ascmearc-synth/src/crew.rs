@@ -1,16 +1,14 @@
-//! Who renders a player's voices (docs/dev/music.md "Rendered ahead"): the player keeps its
-//! places in **groups**, a fixed share of them each, and between two notes' samples hands a
-//! [`Crew`] the span to render in every group. The player itself lets notes in, lets voices
-//! go, and sums: it adds each place's samples of the span **in the order the voices started**,
-//! the very additions one group makes, so a piece is the same bits whatever the number of
-//! groups and whoever renders them.
+//! Who renders a player's voices: the player keeps its places in **groups**, a fixed share of them
+//! each, and between two notes' samples hands a [`Crew`] the span to render in every group. The
+//! player itself lets notes in, lets voices go, and sums: it adds each place's samples of the span
+//! **in the order the voices started**, the very additions one group makes, so a piece is the same
+//! bits whatever the number of groups and whoever renders them.
 //!
-//! - [`InTurn`] renders the groups one after another on the caller's thread: what every
-//!   player does unless it is given another crew (the offline rendering, the web's worklet,
-//!   and a stream rendered on the audio thread).
-//! - A crew of threads (`ascmearc-music`'s `Band`) sends each group to a thread of its own and
-//!   waits for them all. The synthesiser has no thread: a crew is anyone's who can render a
-//!   group.
+//! - [`InTurn`] renders the groups one after another on the caller's thread: what every player does
+//!   unless it is given another crew.
+//! - A crew of threads, which a caller writes by implementing [`Crew`], sends each group to a
+//!   thread of its own and waits for them all. The synthesiser has no thread: a crew is anyone's
+//!   who can render a group.
 
 use std::ops::Range as Span;
 

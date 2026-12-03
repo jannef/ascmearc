@@ -1,40 +1,39 @@
-//! The player: a fixed pool of note voices, started on their samples and summed into two
-//! channels (docs/design/music.md §9.3).
+//! The player: a fixed pool of note voices, started on their samples and summed into two channels.
 //!
-//! The player has no queue and no clock of events. Whoever walks a score (the cursor, in
-//! `ascmearc-music`) calls [`Player::start`] for the notes that begin in the next block, at
-//! their offsets in it, then [`Player::render`] for that block. To play a note without a
-//! score, [`Player::note`] takes a patch, a key, a length in seconds, and a gain, and the block
-//! is rendered with [`NoTables`]: the same samples as the [`Start`] it stands for.
+//! The player has no queue and no clock of events. Whoever walks a score calls [`Player::start`]
+//! for the notes that begin in the next block, at their offsets in it, then [`Player::render`] for
+//! that block. To play a note without a score, [`Player::note`] takes a patch, a key, a length in
+//! seconds, and a gain, and the block is rendered with [`NoTables`]: the same samples as the
+//! [`Start`] it stands for.
 //!
-//! - **A voice keeps indices, not borrows.** A note's ramps and its channel's curves are
-//!   records it reads by index from the [`Tables`] it is given at each block, a few integers
-//!   that only move forward. So a voice is the same size whatever its note holds, and holds no
-//!   reference into the score.
+//! - **A voice keeps indices, not borrows.** A note's ramps and its channel's curves are records it
+//!   reads by index from the [`Tables`] it is given at each block, a few integers that only move
+//!   forward. So a voice is the same size whatever its note holds, and holds no reference into the
+//!   score.
 //! - **Control values on a fixed grid.** The gain (dB, then `libm::exp`), the pitch's ratio
-//!   (semitones, then `libm::exp2`), and the pan's two gains are computed at every
-//!   [`GRID`]th sample **counted from the note's pass origin**, and drawn straight between.
-//!   The grid is anchored to a sample number, not to a block, so any cut into blocks gives the
-//!   same samples; and to the pass, so every pass of a loop computes the very same numbers.
-//! - **A note reads its channel as a function of the time since its pass began**, to the end
-//!   of its life: a tail that rings past the turn keeps the value its pass ended with.
+//!   (semitones, then `libm::exp2`), and the pan's two gains are computed at every [`GRID`]th
+//!   sample **counted from the note's pass origin**, and drawn straight between. The grid is
+//!   anchored to a sample number, not to a block, so any cut into blocks gives the same samples;
+//!   and to the pass, so every pass of a loop computes the very same numbers.
+//! - **A note reads its channel as a function of the time since its pass began**, to the end of its
+//!   life: a tail that rings past the turn keeps the value its pass ended with.
 //! - **Voices are summed in the order they started**, the score's order, never the pool's.
-//! - **Pan** is constant-power, and at pan 0 both gains are `√½`, one number, so a centred
-//!   channel is the same in both ears to the bit. `set_mono` reads every pan as 0.
-//! - **The pool** is `voices` places that sound and as many again for voices giving way. A
-//!   note that finds `voices` sounding makes the quietest of them (the oldest of the
-//!   quietest) give way over `steal_fade`, a straight fall to zero; a note that finds no
-//!   place at all (more than `voices` gave way within one fade) is not played. A compiled
-//!   piece never steals (§9.4): the rule is for generative patterns, and is tested alone.
-//! - **Section players** (`section.rs`): a note of `players` above 1 is that many voices,
-//!   each its patch as one instrument (`section::soloist`) at its own seat, tuning, vibrato,
-//!   level, brightness, and entry, each `1 / √players` in power. A note of one player is the
-//!   patch as written, its unison copies and all, to the bit.
-//! - **Groups** (`crew.rs`): the places are kept in a fixed number of groups, place `p` in
-//!   group `p % groups`, and a [`Crew`] renders each span's groups (one after another, or each
-//!   on a thread of its own). One group is rendered straight into the sums; more write each
-//!   place's samples apart, which the player then adds in the voices' order: the same
-//!   additions, so the same bits, for any number of groups.
+//! - **Pan** is constant-power, and at pan 0 both gains are `√½`, one number, so a centred channel
+//!   is the same in both ears to the bit. `set_mono` reads every pan as 0.
+//! - **The pool** is `voices` places that sound and as many again for voices giving way. A note
+//!   that finds `voices` sounding makes the quietest of them (the oldest of the quietest) give way
+//!   over `steal_fade`, a straight fall to zero; a note that finds no place at all (more than
+//!   `voices` gave way within one fade) is not played. A compiled piece never steals: the rule is
+//!   for generative patterns, and is tested alone.
+//! - **Section players** (`section.rs`): a note of `players` above 1 is that many voices, each its
+//!   patch as one instrument (`section::soloist`) at its own seat, tuning, vibrato, level,
+//!   brightness, and entry, each `1 / √players` in power. A note of one player is the patch as
+//!   written, its unison copies and all, to the bit.
+//! - **Groups** (`crew.rs`): the places are kept in a fixed number of groups, place `p` in group `p
+//!   % groups`, and a [`Crew`] renders each span's groups (one after another, or each on a thread
+//!   of its own). One group is rendered straight into the sums; more write each place's samples
+//!   apart, which the player then adds in the voices' order: the same additions, so the same bits,
+//!   for any number of groups.
 //! - **Nothing is allocated, freed, or locked** after [`Player::new`]; the work in a block is
 //!   bounded by the pool. The internals are `f64`, and each sample of the sum under 10⁻²⁰ is
 //!   written as zero, so the output holds zeros and numbers above 10⁻²⁰ and nothing between.
@@ -54,13 +53,14 @@ use crate::sound::{PatchLimits, Sound};
 /// Samples between two control values, counted from a note's pass origin.
 pub const GRID: u64 = 32;
 
-/// The most notes a piece may sound at once (docs/design/music.md §9.4: `voices`' ceiling).
+/// The most notes a piece may sound at once, each before its section's players: [`VOICES`] is this
+/// times [`section::MOST`].
 pub const NOTES: usize = 128;
 
 /// The most note voices a player may have: every note at once played by a full section.
 pub const VOICES: usize = NOTES * section::MOST as usize;
 
-/// Seconds a voice that gives way takes to go: audio's `steal_fade` range.
+/// The range of [`Setup::steal_fade`].
 pub const STEAL_FADE: Range = Range {
     min: 0.001,
     max: 0.1,
@@ -87,10 +87,15 @@ pub const PENDING: usize = 4;
 /// `to` it is `end`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Ramp {
+    /// The sample the line starts at.
     pub from: i64,
+    /// The sample the line ends at.
     pub to: i64,
+    /// The value at `from` and before.
     pub start: f64,
+    /// The value at `to` and after.
     pub end: f64,
+    /// What it moves.
     pub param: Param,
 }
 
@@ -188,20 +193,22 @@ pub struct Start {
 /// A patch: a sound that passes [`crate::validate_patch`], and its level.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Patch {
+    /// The sound the notes play.
     pub sound: Sound,
-    /// dB: what brings it to the music's reference, measured once when the piece is built.
+    /// dB: what brings it to the reference loudness ([`Level`](crate::Level) measures it).
     pub level: f64,
 }
 
 /// What a player is made from.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Setup {
+    /// The patches, which a note names by its index.
     pub patches: Vec<Patch>,
-    /// Note voices sounding at once: `limits.toml`'s `voices`, 1 to [`VOICES`].
+    /// Note voices sounding at once: 1 to [`VOICES`].
     pub voices: usize,
-    /// Seconds a voice that gives way takes to go: the mix's `steal_fade`.
+    /// Seconds a voice that gives way takes to go.
     pub steal_fade: f64,
-    /// How a section's players differ: the mix's `[music.players]`.
+    /// How a section's players differ.
     pub players: Players,
 }
 
@@ -368,7 +375,7 @@ impl Control {
     }
 }
 
-/// A pan's two gains (audio §6.2): constant power, and at 0 both exactly `√½`.
+/// A pan's two gains: constant power, and at 0 both exactly `√½`.
 fn pan_gains(pan: f64) -> (f64, f64) {
     if pan == 0.0 {
         return (FRAC_1_SQRT_2, FRAC_1_SQRT_2);
@@ -970,8 +977,8 @@ impl Player {
     }
 
     /// Every voice free, and the next sample's number `position`: a stream that begins in the
-    /// middle of its piece (a resume, music §11.6) counts its samples as the piece does, so its
-    /// notes' origins are the piece's. No allocation; the work is bounded by the pool.
+    /// middle of its piece (a resume) counts its samples as the piece does, so its notes' origins
+    /// are the piece's. No allocation; the work is bounded by the pool.
     pub fn reset_at(&mut self, position: u64) {
         for group in self.groups.iter_mut().flatten() {
             group.places.fill(None);

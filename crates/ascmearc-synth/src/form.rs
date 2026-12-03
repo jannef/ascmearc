@@ -1,6 +1,5 @@
-//! The files' form of the vocabulary (docs/design/audio.md §3.3), behind the crate's `serde`
-//! feature: a [`Sound`] reads straight from a `[[sound]]` entry, so there is no second copy of
-//! the vocabulary to drift.
+//! The files' form of the vocabulary, behind the crate's `serde` feature: a [`Sound`] reads
+//! straight from a `[[sound]]` entry, so there is no second copy of the vocabulary to drift.
 //!
 //! What the form adds to the types:
 //!
@@ -41,6 +40,7 @@ use crate::sound::{
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct File {
+    /// The sounds, each a `[[sound]]` entry.
     #[serde(rename = "sound", default, skip_serializing_if = "Vec::is_empty")]
     pub sounds: Vec<Sound>,
 }

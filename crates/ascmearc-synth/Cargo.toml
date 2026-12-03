@@ -1,6 +1,6 @@
 [package]
 name = "ascmearc-synth"
-description = "Ascmearc's synthesiser: a sound as numbers in, samples out. Plain Rust, no I/O, no clock, no threads; the same bits on every platform (docs/design/audio.md)."
+description = "A synthesiser for retro sound effects and music: a sound as numbers in, samples out. Plain Rust, no I/O, no clock, no threads; the same bits on every platform."
 version.workspace = true
 edition.workspace = true
 # Measured, not the workspace's pinned toolchain: `let` chains and `as_chunks` on slices

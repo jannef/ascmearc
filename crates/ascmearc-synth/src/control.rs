@@ -1,7 +1,7 @@
-//! Every value that changes, as a closed formula of the time since the layer began
-//! (docs/design/audio.md §4.1): a move, a jump, the vibrato's swing, the envelope's gain, the
-//! tremolo's dip. Nothing here is stepped from the sample before, so the device's rate changes
-//! how finely a sound is drawn and nothing else, and nothing drifts.
+//! Every value that changes, as a closed formula of the time since the layer began: a move, a jump,
+//! the vibrato's swing, the envelope's gain, the tremolo's dip. Nothing here is stepped from the
+//! sample before, so the device's rate changes how finely a sound is drawn and nothing else, and
+//! nothing drifts.
 //!
 //! All of it is `f64`, and all of it assumes a layer that passed [`crate::validate`]: that is
 //! what makes the two divisions by a stage's length (`attack`, `decay`) and the one by `over`
@@ -106,8 +106,8 @@ impl Pitch {
     }
 
     /// The pitch in Hz, `time` seconds into the layer, times `ratio` before the speaker's steps
-    /// snap it: a note's transposition and its pitch ramps (docs/design/music.md §9.2). At a
-    /// `ratio` of 1 it is [`Pitch::at`], to the bit.
+    /// snap it: a note's transposition and its pitch ramps. At a `ratio` of 1 it is `Pitch::at`, to
+    /// the bit.
     pub(crate) fn scaled(&self, time: f64, ratio: f64) -> f64 {
         if let Some(fixed) = self.fixed {
             if ratio == 1.0 {
@@ -202,7 +202,6 @@ impl Duty {
 }
 
 /// How far the exponential fall goes before it is brought to exactly zero: 60 dB, `ln(1000)`.
-/// (The design writes it rounded, 6.9.)
 const FALL: f64 = 6.907_755_278_982_137;
 
 /// A layer's gain at a moment (the envelope and the tremolo), and the layer's level.
@@ -220,9 +219,8 @@ pub(crate) struct Envelope {
     tremolo: Option<Tremolo>,
     /// The layer's level as a linear gain.
     level: f64,
-    /// A note's envelope (docs/design/music.md §9.2): the fall starts here, when the note's
-    /// length has passed, from wherever the rise had got to. `None`: a sound's, whose fall
-    /// starts after its `hold`.
+    /// A note's envelope: the fall starts here, when the note's length has passed, from wherever
+    /// the rise had got to. `None`: a sound's, whose fall starts after its `hold`.
     release: Option<f64>,
 }
 

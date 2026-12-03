@@ -1,12 +1,9 @@
-//! A list of [`Sound`]s as bytes, and back: the one codec of a sound's numbers, for whoever
-//! carries sounds to another thread or another program. A packed piece of music and a timed
-//! score (`ascmearc-music`, their patches) store their sounds with it, and so does the game's
-//! sound set (its effects, in `ascmearc-sfx`).
+//! A list of [`Sound`]s as bytes, and back: the one codec of a sound's numbers, for whoever carries
+//! sounds to another thread or another program, or stores them inside a container of its own.
 //!
-//! **Its own version** ([`KIND`]): the bytes begin with it, and [`read()`] refuses another, so
-//! a container that holds a list does not need to bump its own format when a sound's fields
-//! change, and a container's own change (the sound set's loudness, say) leaves every other
-//! container's bytes alone.
+//! **Its own version** ([`KIND`]): the bytes begin with it, and [`read()`] refuses another, so a
+//! container that holds a list does not need to bump its own format when a sound's fields change,
+//! and a container's own change leaves every other container's bytes alone.
 //!
 //! **The format**: little-endian; [`KIND`] as a `u16`, a `u32` count of sounds, then each
 //! sound's fields in the order of its type's declaration (a string as a `u32` byte length and
@@ -21,10 +18,7 @@ use crate::sound::{
     Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
 };
 
-/// The format's number, which the bytes begin with. 1: the fields of the sound set's `KIND` 5
-/// (a layer's `unison` and `pluck` the last added). 2: the game's mixer fields left out (a
-/// sound's `category`, `priority`, `instances`, `cooldown`, `spatial`, `duck`, and
-/// `jitter.gain`). Bump it when a sound's fields change.
+/// The format's number, which the bytes begin with. Bump it when a sound's fields change.
 pub const KIND: u16 = 2;
 
 /// The bytes of `sounds`, in their order.

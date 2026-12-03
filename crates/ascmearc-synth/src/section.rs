@@ -1,5 +1,5 @@
-//! Section players (#2451; docs/dev/music.md "Section players"): a written note of a section
-//! played by `players` voices, each a player of its own.
+//! Section players: a written note of a section played by `players` voices, each a player of its
+//! own.
 //!
 //! - **A player** is the patch as one instrument: every layer's unison copies folded into one
 //!   ([`soloist`]), one lane. Its own filters and envelope, as any note voice.
@@ -15,10 +15,9 @@
 //! - **The section is as loud as one voice**: each player is `1 / √n` in power, as unison copies
 //!   are, so every quality tier plays at one level.
 //!
-//! The numbers are data ([`Players`], the mix's `[music.players]`). Every draw is a pure function
-//! of the seeds, so a section plays the same bits wherever the blocks are cut and on every
-//! machine, and a pass of a loop is the pass before it (the drift is a function of the time since
-//! the pass's origin).
+//! The numbers are the caller's ([`Players`]). Every draw is a pure function of the seeds, so a
+//! section plays the same bits wherever the blocks are cut and on every machine, and a pass of a
+//! loop is the pass before it (the drift is a function of the time since the pass's origin).
 
 use std::f64::consts::TAU;
 
@@ -29,8 +28,7 @@ use crate::sound::Sound;
 /// The most players a section may have.
 pub const MOST: u16 = 32;
 
-/// How far a section's players differ (the mix's `[music.players]`), each a range drawn
-/// uniformly on both sides of nothing.
+/// How far a section's players differ, each a range drawn uniformly on both sides of nothing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Players {
     /// Cents: each player's own tuning, up to this sharp or flat.
@@ -52,7 +50,7 @@ pub struct Players {
 }
 
 impl Players {
-    /// The starting numbers (`assets/data/sounds/mix.toml` holds the shipped ones).
+    /// Starting numbers: a section that differs a little.
     pub const DEFAULT: Players = Players {
         tuning: 4.0,
         drift: 3.0,

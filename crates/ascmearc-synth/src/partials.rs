@@ -1,4 +1,4 @@
-//! A layer's bank of partials: the struck metals (docs/design/synth-orchestra/percussion.md).
+//! A layer's bank of partials: the struck metals.
 //!
 //! A bell, a gong, a cymbal, an anvil rings at frequencies that are no whole multiples of one
 //! another, and each dies at its own pace: the high ones first, so the strike is bright and the

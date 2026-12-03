@@ -1,15 +1,15 @@
-//! A patch's level (docs/design/music.md §9.3), measured in steps: what [`Patch::level`] holds,
-//! so that whoever builds a [`Setup`] can balance its patches against a reference.
+//! A patch's level, measured in steps: what [`Patch::level`] holds, so that whoever builds a
+//! [`Setup`] can balance its patches against a reference.
 //!
-//! The patch's root note, one second long, is rendered by a one-voice [`Player`] at
-//! [`LEVEL_RATE`] whatever the device's rate, measured as audio §4.6 measures a sound (the
-//! loudest window of the two ears, measured as it goes), and its level is `reference − loudness`,
-//! held to [`LEVEL`] (0 for silence). So patches are balanced before a performance mixes them,
-//! and the balance is the same at every rate.
+//! The patch's root note, one second long, is rendered by a one-voice [`Player`] at [`LEVEL_RATE`]
+//! whatever the device's rate, measured as [`render`](crate::render) measures a sound (the loudest
+//! window of the two ears, measured as it goes), and its level is `reference − loudness`, held to
+//! [`LEVEL`] (0 for silence). So patches are balanced before a performance mixes them, and the
+//! balance is the same at every rate.
 //!
-//! [`Level::new`] makes the player and the buffer; each [`Level::step`] renders or measures at
-//! most [`STEP`] frames, so the set-up thread can take a message between two. It runs on the
-//! set-up thread only: nothing here is for the audio thread.
+//! [`Level::new`] makes the player and the buffer; each [`Level::step`] renders or measures at most
+//! [`STEP`] frames, so the thread that runs it can take a message between two. It allocates, so it
+//! is not for an audio thread.
 
 use crate::check::{Error, Problem};
 use crate::loudness::{Momentary, range};
@@ -18,7 +18,7 @@ use crate::player::{LEVEL, NoTables, Patch, Player, STEAL_FADE, Setup};
 use crate::section::Players;
 use crate::sound::Sound;
 
-/// The rate a patch's level is measured at, whatever the device's (design §9.3).
+/// The rate a patch's level is measured at, whatever the device's.
 pub const LEVEL_RATE: u32 = 48_000;
 
 /// Frames a step renders or measures at most.
