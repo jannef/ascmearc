@@ -83,8 +83,8 @@ class can begin with different skills. The game shows only the skills you have, 
 
 Your race's skill and the human's extra class skill add to one of these as to any other. But a
 level-up roll on one of them is an ordinary roll: the class's +1 is only for the skills in its Trains
-column, and the same goes for the commoner's trade. A race may have such a skill too: a [drow](races.md#race-drow) may start with [Sneak attack](skills.md#skill-sneak-attack), whatever their class
-(rolled after the class's own).
+column, and the same goes for the commoner's trade. A race may have such a skill too, whatever
+the class (rolled after the class's own).
 
 {{#include generated/skill-grants.md}}
 

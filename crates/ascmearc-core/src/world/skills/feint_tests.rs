@@ -197,7 +197,6 @@ fn the_next_blow_finds_it_flat_footed_though_it_acted_between() {
     // A foe at the player's pace, ready to act in the feint's own turn.
     let mut w = liar("thief", 30, Some(200));
     let player = w.state.player;
-    train(&mut w, "sneak_attack", Some(100));
     let kobold = kobold_beside(&mut w, 3);
     w.state.seed = 1;
     w.perceive(&mut Vec::new());
@@ -208,7 +207,10 @@ fn the_next_blow_finds_it_flat_footed_though_it_acted_between() {
         .expect("there")
         .mind
         .last_seen = Some(w.player_pos());
-    assert!(!w.sneaking(player, kobold, false), "no dice before the lie");
+    assert!(
+        !w.sneaking(player, kobold, false),
+        "no sneak attack before the lie"
+    );
     let (hp, energy) = (w.state.player().hp, w.state.actors[&kobold].energy);
     assert!(feint(&mut w).took_turn);
     assert_eq!(last_of_feint(&w), "The kobold falls for it.");
@@ -216,7 +218,7 @@ fn the_next_blow_finds_it_flat_footed_though_it_acted_between() {
     assert!(w.state.player().hp < hp || dear, "it acted");
     assert!(fooled(&w, kobold), "its action did not ease it");
     assert!(w.off_guard(kobold), "flat-footed for the blow");
-    assert!(w.sneaking(player, kobold, false), "Sneak attack's dice");
+    assert!(w.sneaking(player, kobold, false), "a sneak attack");
     // Its Defence as a blow finds it has no Dexterity or Dodge in it, as anyone's surprise.
     let target = w.target_of(kobold);
     assert_eq!(
@@ -229,7 +231,10 @@ fn the_next_blow_finds_it_flat_footed_though_it_acted_between() {
     // The foe's next action is the one that ends it: one blow's worth.
     run_until_it_acts(&mut w, kobold);
     assert!(!fooled(&w, kobold), "its wits recovered");
-    assert!(!w.sneaking(player, kobold, false), "no dice any more");
+    assert!(
+        !w.sneaking(player, kobold, false),
+        "no sneak attack any more"
+    );
 }
 
 /// The line that said what came of the feint (the foe's own turn may have said more after it).

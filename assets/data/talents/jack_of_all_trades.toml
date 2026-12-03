@@ -1,10 +1,9 @@
-# Every skill you lack, taken up a little (the levels stream), whatever skills the game has;
-# never Sneak attack, the thief's (the bard design §7).
+# Every skill you lack, taken up a little (the levels stream), whatever skills the game has.
 [[talent]]
 id = "jack_of_all_trades"
 name = "Jack of all trades"
 tree = "class"
 granted = true
 description = "You have picked up a little of everything on the road."
-effects = [{ kind = "take_up_skills", dice = "1d4+1", except = ["sneak_attack"], news = "You find you know a little of everything." }]
+effects = [{ kind = "take_up_skills", dice = "1d4+1", news = "You find you know a little of everything." }]
 systems = ["skills"]

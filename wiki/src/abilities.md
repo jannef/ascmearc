@@ -56,11 +56,11 @@ you never choose them, they work by themselves as you fight. They have their own
 - **Lurk**: the [thief](class-thief.md)'s, from level 6. You wait in ambush, in the time of a wait, and are
   [Lurking](status-list.md#status-lurking) until your next action. A hostile that steps up beside you meanwhile takes
   your blow at once, as a [free blow](stances.md#free-blows). Unless it was already hunting you, it is caught unawares:
-  the blow is a [sneak attack](skills.md#skill-sneak-attack), it may be [Surprised](status-list.md#status-surprised), and it is struck without its Dexterity
+  the blow is a [sneak attack](sneak-attacks.md), it may be [Surprised](status-list.md#status-surprised), and it is struck without its Dexterity
   and Dodge. You cannot lurk with a hostile you see already beside you ("Too late to lurk.", no
   time). It costs nothing and has no cooldown.
 - **Exploit**: the [thief](class-thief.md)'s, from level 1. It spends every [opening](resources.md#resource-openings) you hold on a melee blow, in the time of
-  one, at the hostile in the direction you choose. It is a [sneak attack](skills.md#skill-sneak-attack) whatever the foe knows: the
+  one, at the hostile in the direction you choose. It is a [sneak attack](sneak-attacks.md) whatever the foe knows: the
   dice land if it hits, and 1d6 more for each opening spent. The foe is not [Surprised](status-list.md#status-surprised) by it and keeps its whole Defence.
   [Low blow](class-thief.md#talent-low-blow) (level 12) adds +1 to hit per opening and stuns the foe it hits. It is refused, costing nothing, with no
   opening, nobody hostile there, a creature other than your [mark](openings.md#the-mark), or one you see without vitals (see [Exploit](openings.md#exploit)).
@@ -68,7 +68,7 @@ you never choose them, they work by themselves as you fight. They have their own
   made by throwing a weapon at a hostile you see, in the time of a throw. Pick what to throw
   (a dagger, say; never a flask), then the target. It spends every opening you hold, and the
   weapon lands by the foe. It reaches as far as you can throw the weapon, but never more than 6
-  cells, the farthest a [sneak attack](surprise.md#sneak-attacks) lands from a throw
+  cells, the farthest a [sneak attack](sneak-attacks.md) lands from a throw
   ([Long reach](talents-fighting.md#talent-long-reach) adds to that). It is refused, costing nothing, for
   Exploit's reasons, a target out of reach, or a wall or creature you see in the way (see
   [Thrown exploit](openings.md#thrown-exploit)).

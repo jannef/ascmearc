@@ -532,6 +532,7 @@ mod tests {
             reroll: 0,
             threat: 24,
             crit: 2,
+            sneak: 1,
             confirm: 0,
             sure_critical: false,
             extra: None,

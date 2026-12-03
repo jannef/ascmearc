@@ -1152,7 +1152,7 @@ All in docs/dev/crafting.md unless named.
   do and mend").
 - `use:thrown_exploit:c:12,5` one that throws one of inventory stack `c` at a cell (the thief's
   Thrown exploit, from 18: Exploit's blow as a throw at the creature there, within the throw's
-  range and the sneak dice's reach, `docs/dev/openings.md`).
+  range and a missile sneak attack's reach, `docs/dev/openings.md`).
 - A birth sign's active the same way, `use:horns_grace`, `use:blaze`, `use:hounds_bay`, or aimed
   at a cell, `use:transfixing_stare:12,5`, `use:fire_breath:12,5`; a profane gift's breath likewise,
   `use:frost_breath:12,5`, `use:bile_spit:12,5`, `use:rot_breath:12,5`, `use:thunder_breath:12,5`.

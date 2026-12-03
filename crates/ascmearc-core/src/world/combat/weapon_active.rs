@@ -54,7 +54,7 @@ pub(in crate::world) struct Technique {
     /// thief's Exploit, `openings.rs`): taken by that blow.
     pub(in crate::world) sneak: bool,
     /// The openings the next blow the player strikes spends (Exploit, `openings.rs`; 0 none):
-    /// taken by that blow, whose sneak dice they add to.
+    /// taken by that blow, whose sneak multiplier they add to.
     pub(in crate::world) exploit: u16,
     /// The creature a thrown exploit is aimed at (`openings.rs`): `sneak` and `exploit` are
     /// taken by the attack on it only, and one on anyone else the missile meets first is a
@@ -254,10 +254,11 @@ impl World {
             _ => {}
         }
         self.pay_active(id, events);
-        let vitalless = !self.has_vitals(target);
+        // A sure critical on a thing without vitals is one less, and may come to ×1 (`ambush.rs`).
+        let plain = self.no_vital_spot_for(target, profile.crit);
         let blow = self.player_blow_with(target, seen, profile, events);
         if effect == WeaponDoes::SureCritical {
-            self.no_vital_spot(vitalless, blow);
+            self.no_vital_spot(plain, blow);
         }
         self.technique = Technique::default();
         // A blow over a pace between brings no free blows of the end of an attack: the foe

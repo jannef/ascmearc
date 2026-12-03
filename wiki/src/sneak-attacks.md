@@ -1,10 +1,75 @@
-# Surprise and sneak attacks
+# Sneak attacks
 
-A blow from the dark lands harder than one in plain sight, and whoever takes it is caught off
-guard. The rule works both ways: a creature can catch you unawares exactly as you can catch it.
+Anyone can make a sneak attack: you, whatever your class, and every creature. Strike a foe that
+has not noticed you, or one that is reeling, and the blow does far more harm. The
+[thief](class-thief.md) is not the only one who can do it, only the one who finds the most
+chances to.
 
-The game never shows the check, the dice, or the odds. It only tells you what came of them. The
-numbers are below.
+The game never shows the multiplier, the dice, or the odds. It only tells you what came of them.
+The numbers are below.
+
+## What makes a sneak attack
+
+An attack that rolls to hit is a **sneak attack** when its target is [unaware](#unaware) of the
+attacker, or [Stunned](#stunned). It counts for:
+
+- a blow, at any reach;
+- a shot or a throw, only within a few cells (the table below;
+  [Long reach](talents-fighting.md#talent-long-reach) adds to it);
+- an attack [spell](magic.md) that rolls to hit, by exactly the rules of a shot.
+
+What it does:
+
+- **Its damage is rolled twice and added.** Everything the blow's damage is made of rolls again:
+  the dice, [Strength](stats.md#stat-strength), your rank, magic, and the fire or frost a weapon
+  adds. [Protection](combat.md#protection) comes off **once**, after, so a sneak attack punches
+  through armour.
+- **A critical stacks on it.** A confirmed [critical](combat.md#criticals) on a sneak attack
+  rolls the damage the critical's multiplier times the sneak multiplier: a ×2 critical on a ×2
+  sneak attack is four rolls.
+- **The target is flat-footed**: its [Dexterity](stats.md#stat-dexterity) and Dodge count for
+  nothing in its [Defence](combat.md#defence) against it.
+- **Every blow of a multi-attack counts.** Both hands of a
+  [two-weapon](fighting-styles.md#two-weapons) attack, every blow of the ascetic's
+  [flurry](class-ascetic.md#talent-flurry), and a creature's several claws and bites in one go:
+  if the first blow was a sneak attack, so is each of the others, each rolled and soaked on its
+  own.
+- **Nothing caps it.** The multiplier is the sum of what you have, and the critical's is the
+  weapon's.
+
+{{#include generated/surprise-rules.md}}
+
+> **Example: a dagger sneak critical.** A thief's dagger blow does 1d4+2. She falls on a
+> sleeping goblin that wears Protection 4, and the blow is a confirmed critical.
+>
+> - **The rolls:** the dagger's ×2 critical times the ×2 sneak attack: the damage is rolled four
+>   times and added, 4d4+8, **12 to 24**.
+> - **Protection:** the goblin's armour takes 2 to 4 off, once: **8 to 22**.
+> - The same critical on a goblin that saw her coming is 2d4+4, 6 to 12, less 2 to 4: 2 to 10.
+
+## Growing the multiplier
+
+Everyone starts at ×2. Each of these adds one more roll, for good:
+
+{{#include generated/sneak-sources.md}}
+
+[Ambusher](talents-exploring.md#talent-ambusher) is open to any class, once your
+[Stealth](skills.md#skill-stealth) reaches 50. The thief's
+[Improved sneak attack](class-thief.md#talent-improved-sneak-attack) comes at level 32.
+[Master thief](class-thief.md#talent-master-thief) makes a sneak attack threaten a critical 2
+sooner.
+
+## No vitals
+
+Some things have no vitals to find. Against them the sneak multiplier is one less, and so is the
+[critical](combat.md#criticals)'s, each never below ×1. So a ×2 sneak attack and a ×2 critical do
+nothing extra to a skeleton, but a ×3 critical is ×2 there. A threat on them is still confirmed.
+[Vital strike](weapon-skills.md#weapon-ability-vital-strike), or a master thief's sure critical,
+that comes to ×1 there is a plain blow ("It has no vital spot."). They can still be surprised
+like anyone, and still be struck flat-footed. The fleshy undead (draugr, ghouls, the drowned,
+vampires, mummies) do have vitals.
+
+{{#include generated/surprise-vitals.md}}
 
 ## Unaware
 
@@ -12,7 +77,7 @@ numbers are below.
   has seen. A sleeper is always unaware, and so is a [mimic](mimics.md) still in disguise. A
   creature still searching for someone it lost sight of is not unaware.
 - **You are unaware of a creature** you do not see now and have not seen for a while. The table
-  below says how long you stay aware of one. An attack that catches you unawares counts as seeing
+  above says how long you stay aware of one. An attack that catches you unawares counts as seeing
   its attacker. So a creature you cannot see surprises you with its first blow only, until you
   have forgotten it again. A creature struck from the dark, on the other hand, stays unaware of
   whoever struck it, so each shot from the dark catches it unawares again.
@@ -43,9 +108,8 @@ trap springing beside you does not.
   and its Dodge count for nothing in its [Defence](combat.md#defence).
 - Then comes the **initiative check**. The target rolls 2d12 plus its Dexterity modifier, plus
   what [Wary](talents-exploring.md#talent-wary) and the [Initiative](skills.md#skill-initiative) skill add.
-  It must reach 13 plus the attacker's **craft**. Craft is what the attacker's
-  [Sneak attack](skills.md#skill-sneak-attack) skill adds, plus 2 for the thief's
-  [Sneak attack](class-thief.md#talent-sneak-attack) talent. A trap has no craft. A sleeper or a mimic
+  It must reach 13 plus the attacker's **craft**: 2 for the thief's
+  [Sneak attack](class-thief.md#talent-sneak-attack) talent, else none. A trap has no craft. A sleeper or a mimic
   in disguise makes no check: it is always surprised.
 - **Made**: "You keep your wits about you." (or "The kobold whirls to face you."). Nothing more
   happens. With [Hair trigger](talents-body.md#talent-hair-trigger), if the attacker is a hostile beside
@@ -70,8 +134,8 @@ attacker's craft and the difficulty it makes.
 
 The ascetic's [Stunning strike](class-ascetic.md#talent-stunning-strike) leaves a foe it wounds
 [Stunned](status-list.md#status-stunned) until it next acts. Stunned is flat-footed just like
-Surprised: no Dexterity and no Dodge in Defence, no free blow, and
-[sneak dice](#sneak-attacks) land on it. Its next action also takes half as long again, but
+Surprised: no Dexterity and no Dodge in Defence, no free blow, and every attack on it is a
+[sneak attack](#what-makes-a-sneak-attack). Staggered is not. Its next action also takes half as long again, but
 neither [Initiative](skills.md#skill-initiative) nor [Cool head](talents-body.md#talent-cool-head)
 saves any of that time. They help against surprise, not against a blow to the head.
 
@@ -87,63 +151,44 @@ target by how it caught it, in the attack's own line, hit or miss:
 | already [Surprised](status-list.md#status-surprised) | "You hit the surprised kobold." |
 | [Stunned](status-list.md#status-stunned) | "You miss the stunned kobold." |
 
-These are exactly the times your [sneak dice](#sneak-attacks) can land, except one: an unaware
+These are exactly the times your attack can be a [sneak attack](#what-makes-a-sneak-attack),
+except one: an unaware
 target that makes its check whirls to face you ("The kobold whirls to face you."), and that line
 is all you are told, though the attack was still struck flat-footed. Nothing is said of a target
 you do not see, and never a number. A creature's attack on you says nothing of the kind: "You
 are taken by surprise!" already tells it.
 
-## Sneak attacks
+## Ambushes and the thief
 
-If you have **sneak dice**, you add them to a hit on a target that is unaware of you, Surprised, or
-[Stunned](#stunned). The dice come from the [Sneak attack](skills.md#skill-sneak-attack) skill (1d6
-once you are trained at all) and from talents: [Ambusher](talents-exploring.md#talent-ambusher) and the
-thief's [Improved sneak attack](class-thief.md#talent-improved-sneak-attack). They are added after
-[Protection](combat.md#protection), and a [critical](combat.md#criticals) never doubles them.
-[Master thief](class-thief.md#talent-master-thief) makes such a hit a critical threat 2 sooner.
-
-- A blow counts at any reach. A shot, a throw, or an attack spell counts only within a few cells
-  (see the table below; [Long reach](talents-fighting.md#talent-long-reach) adds to it).
-- Usually only the first blow of a fight finds the foe unaware. A foe that failed its check is
-  still Surprised for your next blow. One that made it is not.
-- The thief's [Lurk](class-thief.md#talent-lurk) waits in ambush: a hostile that steps up beside you
-  takes your blow at once, caught unawares unless it was already hunting you.
+- Usually only the first attack of a fight finds the foe unaware. A foe that failed its
+  [initiative check](#caught-unawares) is still Surprised, and so flat-footed, for your next
+  blow. One that made it is not.
+- The thief's [Lurk](class-thief.md#talent-lurk) waits in ambush: a hostile that steps up beside
+  you takes your blow at once, caught unawares unless it was already hunting you.
 - [Exploit](openings.md#exploit) is a sneak attack whatever the foe knows, but it does not
   surprise the foe.
 - [Vanishing act](class-thief.md#talent-vanishing-act) leaves you light on your feet after a sneak
   attack that kills.
-- Every sneak attack that hits gives the thief an [opening](resources.md#resource-openings),
-  if it is on their [mark](openings.md#the-mark) or they have none.
-- Two weapon abilities trigger on a sneak attack that hits:
+- Every sneak attack that hits gives the thief an [opening](resources.md#resource-openings), if
+  it is on their [mark](openings.md#the-mark) or they have none.
+- Two weapon abilities trigger on a sneak attack that hits, anyone's:
   [Knife in the dark](weapon-skills.md#weapon-ability-knife-in-the-dark) and
   [Hunter's shot](fighting-styles.md#style-ability-hunters-shot).
 
-{{#include generated/surprise-rules.md}}
-
 ## The skills
 
-This table shows what [Sneak attack](skills.md#skill-sneak-attack), [Initiative](skills.md#skill-initiative), and
-[Stealth](skills.md#skill-stealth)'s slipping past give at each value. A thief starts with Sneak
-attack (`2d6+10`), and a [drow](races.md#race-drow) may too, whatever their class. Warriors,
-rangers, ascetics, berserkers, bards, and thieves train Initiative (see
+This table shows what [Initiative](skills.md#skill-initiative) and
+[Stealth](skills.md#skill-stealth)'s slipping past give at each value. Warriors, rangers,
+ascetics, berserkers, bards, and thieves train Initiative (see
 [Which skills you start with](skills.md#which-skills-you-start-with)).
 
 {{#include generated/surprise-ladders.md}}
 
-## No vitals
-
-Some things have no vitals to find. Sneak attack dice never land on them, and a
-[critical](combat.md#criticals) is never confirmed on them. [Vital strike](weapon-skills.md#weapon-ability-vital-strike)
-and a master thief's sure critical are a plain blow against them ("It has no vital spot."). They can
-still be surprised like anyone, and still be struck flat-footed. The fleshy undead (draugr, ghouls,
-the drowned, vampires, mummies) do have vitals.
-
-{{#include generated/surprise-vitals.md}}
-
 ## Creatures
 
-Some creatures are good at surprise too. They may have sneak dice, a craft that makes your check
-harder, an Initiative of their own, or a sharp eye against your slipping past.
+Creatures make sneak attacks by the same rules: a barrow spider biting you before you have
+noticed it does twice the harm. Some are good at surprise besides: they may have an Initiative of
+their own, or a sharp eye against your slipping past.
 
 A few creatures **lurk**. One that sees you waits where it stands instead of coming at you, and
 attacks once you come beside it. If it can shoot or cast, it does that from where it stands. Once

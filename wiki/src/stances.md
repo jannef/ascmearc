@@ -102,5 +102,5 @@ cheaper:
 - [Armour-breaker](talents-body.md#talent-armour-breaker) takes 2 off [Sunder's](weapon-skills.md#weapon-ability-sunder) and [Gap shot's](fighting-styles.md#style-ability-gap-shot) cost (never below 1).
 - [Practised technique](talents-fighting.md#talent-practised-technique) takes a quarter off their time (never below half the action's).
 
-See also: [Surprise and sneak attacks](surprise.md), [Abilities](abilities.md), and
+See also: [Sneak attacks](sneak-attacks.md), [Abilities](abilities.md), and
 [Ranged combat](ranged.md).

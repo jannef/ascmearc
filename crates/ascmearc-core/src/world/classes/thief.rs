@@ -5,7 +5,7 @@
 //!   on the player. While it lasts a hostile that steps up beside them takes their blow at once
 //!   (the gatekeeper's free blow, switched on in [`World::free_blows_of`]), and is caught
 //!   unawares by it unless it was already hunting them (`Mind::last_seen` set): the blow is
-//!   resolved as on an unaware target (`startle`, the sneak dice, flat-footed). Refused, no
+//!   resolved as on an unaware target (`startle`, a sneak attack, flat-footed). Refused, no
 //!   time, with a hostile they see already beside them.
 //! - **Vanishing act** (a class passive, `sneak_kill_status`): a sneak attack of theirs that
 //!   kills leaves them a degree of its status (Light-footed), read in `fight.rs::resolve` where
