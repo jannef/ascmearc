@@ -29,7 +29,7 @@ stats = { strength = 9, dexterity = 15, toughness = 8, intelligence = 12, willpo
 base_hp = 4
 skills = { concentration = 22, spellcraft = 27 }
 cry = { kind = "giggle", loudness = 40, every = 60 }
-steals = { what = "small", chance = 30, cooldown = 60 }
+steals = { what = "small", hand = -7, cooldown = 60 }
 [creature.attack]
 damage = "1d6"
 damage_type = "piercing"

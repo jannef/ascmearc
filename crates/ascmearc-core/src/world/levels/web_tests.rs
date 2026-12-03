@@ -161,6 +161,8 @@ fn the_web_spell_lays_webs_that_catch_who_stands_there_and_keep_the_ground() {
     let at = w.state.actors[&id].pos;
     let key = w.state.actors[&id].key.clone();
     rig_catch(&mut w, &key, true);
+    // It does not act before it is looked at: a webbed creature struggles free (#2582).
+    w.state.actors.get_mut(&id).expect("there").energy = -1_000_000;
     cast(&mut w, "web", at, Some(id));
     assert_eq!(terrain(&w, at), "web");
     assert_eq!(terrain(&w, Pos::new(at.x + 1, at.y)), "web", "its burst");
