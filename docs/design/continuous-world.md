@@ -17,6 +17,17 @@ Nothing here is built. §8 cuts it into PR-sized steps, §9 says whether and how
 **The owner's starting model for loading** (2026-12-03): "simulate the current 'chunk' and all
 neighbouring chunks, then dynamically load and unload stuff." §4.3 to §4.7 work it out.
 
+**The owner's answers to the first draft** (2026-12-03), worked in below:
+
+1. **Walking and world-map travel take roughly the same time**; fast travel may be a little
+   slower than walking (§4.8).
+2. **Passages are spatial.** No way is declared non-spatial: the levels the player walks on have
+   a depth, and a staircase may span several depths (§5.2, §5.3).
+3. **Tunnelling into a hidden dungeon marks it on the map**: "if they sequence break they
+   sequence break" (§5.8).
+4. **Ore in open rock is unlimited**, with no limit or balance machinery for tunnelling: "nobody
+   is going to tunnel thousands and thousands of squares to do that. If they do, nice" (§5.8).
+
 It builds on: the overworld and local areas (`docs/dev/overworld.md`, `mapgen/local/`,
 `content/overworld.rs`), dungeon branches and level plans (`data/dungeons.toml`,
 `content/dungeon.rs`, `docs/dev/mapgen.md`), levels and travel (`world/turn/level.rs`,
@@ -52,23 +63,23 @@ seams are in storage, not in the rules.
 The hard parts are not the chunks. They are:
 
 - **Time.** Walking a square takes a fraction of what the map charges for it: a plains square is
-  80 steps across (8 minutes) on foot and 45 minutes on the map. A correct world needs one of
-  them to change, and changing the map's clock moves hunger, encounters, and travel balance (§4.8).
+  80 steps across (8 minutes) on foot and 45 minutes on the map. The map's clock becomes the
+  walk's, a quarter slower (§4.8), which moves encounters, hunger, and the travel tables.
 - **The content's geography is not consistent in three dimensions.** Ūtgang climbs from Fyrdelf
   12 to the surface in three floors and six squares; the Skeul Hir joins Lytelscræf 2 to Gimmwīc,
-  thirty squares apart, with one floor 120 cells wide. Some ways must be declared not spatial, or
-  rebuilt (§5.3).
+  thirty squares apart, with one floor 120 cells wide. Stairs that span several depths fix
+  Ūtgang; the Skeul Hir is relaid as a passage thirty squares long (§5.3).
 - **Squares that have no local area today** (rivers, lakes, mountains, the volcano, towns) need
   land to walk on, and hand-made outdoor levels (Cēaptūn is 90×33, a square is 80×40) must meet
   their neighbours at their borders (§4.2).
 - **Saves on the web**, which live in `localStorage` and must stay small however far the player
   walks (§6).
 
-**Size, honestly:** question 1 is about 12 PRs (three of them large), question 2 about 9 more
+**Size, honestly:** question 1 is about 12 PRs (three of them large), question 2 about 10 more
 on top of it; together roughly the size of the engine replacement. **Recommendation:** do the
-chunked level and a two-square walking proof first (§9); decide the clock question (§11) before
-anything the player sees; treat the underground as a second project that starts only once the
-surface walk has been played.
+chunked level and a two-square walking proof first (§9); land the clock (§4.8) with the walk,
+before anything else the player sees; treat the underground as a second project that starts only
+once the surface walk has been played.
 
 ## 2. What exists today
 
@@ -287,27 +298,49 @@ ground of move cost 100, **8 minutes** east-west and 4 north-south. Road 20 minu
 hours on the map, under fifty minutes on foot. A correct world cannot have both, or the player
 walks everywhere to save time.
 
-The options:
+**The owner's answer** (2026-12-03): the two take roughly the same time, and travel on the map
+may be a little slower than walking. Bigger squares (a square 450 cells across to match the
+plains' 45 minutes, and every landscape has its own number) and a slower turn outdoors (fights,
+fire, and statuses are timed in seconds) were rejected in the first draft (§10).
 
-- **(a) The map charges what the walk takes.** An overworld step's price becomes the walk's: the
-  square's cells along the axis of the step (80, 40, or 80 diagonally) × 6 s × the landscape's
-  average step price (`walk_percent` per overworld terrain in data, replacing `travel_minutes`).
-  A test generates squares of each landscape and checks that the cheapest crossing is within a
-  band of the stated number. The map becomes about five times faster in game time: crossing the
-  whole Ascmearc east-west is about 16 hours, not 90.
-- **(b) Bigger squares.** A square 450 cells across would match the plains' 45 minutes, but every
-  landscape has its own number and a square has one size; and the walk from the pass to the town
-  would be 2,700 steps. Rejected.
-- **(c) A slower turn outdoors.** Rejected: fights, fire, and statuses are timed in seconds.
-- **(d) Accept the gap**, and call the map's time "the long way" (resting, finding the way). Not
-  correct, which is what the owner asked for.
+**The rule.** An overworld step costs what walking the square costs, times a **map factor**:
 
-**Recommendation: (a).** It is the only one that is correct by construction, and nothing is frozen
-before 1.0. What it moves, all in data and all to retune in the same step: encounter chances are
-per hour of travel (`data/encounters.toml`), so they become per square or are scaled; hunger and
-fatigue per hour make the map cheaper in food; quest timers and the calendar's pace of a journey
-shorten; the wiki's travel tables change. The north-south crossing being half the east-west one
-is a visible quirk on the map; it is the same stretch the light has.
+    map step = cells along the step's axis (80 east-west, 40 north-south, 80 diagonally)
+             × 6 s × the landscape's walk_percent / 100
+             × map_percent / 100
+
+- `walk_percent` per overworld terrain (data, replacing `travel_minutes`) is the average step
+  price of crossing that landscape on foot: 100 for open grass and road, more where trees, scrub,
+  or bog force detours and slower ground. A test generates squares of each landscape and checks
+  that the cheapest crossing on foot lies within a band of the stated number, so the data cannot
+  drift from the generators.
+- **`map_percent = 125`** (data, `data/world.toml` `[walk]`): the map is a quarter slower than the
+  best walk. It stands for what the map does not model (taking the usual way rather than the
+  straight line, stopping to get one's bearings), and it is small enough that nobody walks to
+  save time: the pass to Cēaptūn by road is about 48 minutes on foot and an hour on the map.
+  Plains: 10 minutes a square on the map east-west (was 45); forest at perhaps `walk_percent`
+  150, 15 (was 90). Crossing the whole Ascmearc east-west is about 20 hours on open land, not 90.
+- The road's lead over open land shrinks to what it is on foot (a road and grass both cost 100 a
+  step; the road is only straighter). If roads should matter more, a road cell can cost less
+  than 100 to walk; that is a tuning choice, not part of this design.
+- The north-south crossing being half the east-west one is a visible quirk on the map; it is the
+  same stretch the light has.
+
+**What retunes, in the same step, all in data:**
+
+- **Encounters.** Chances are per hour of travel (`data/encounters.toml` `[rate]`, × the step's
+  time). With steps four to five times shorter, each landscape's rate is multiplied by its old
+  minutes over its new ones, so the encounters per square crossed stay as today (plains 300 → about
+  1,350 basis points an hour). On the walk the roll is per square entered (§4.9), the same number.
+- **Hunger** burns by time (`data/hunger.toml`, a point a game minute), and stays so: a journey
+  costs about a quarter of today's food. That is the correct consequence; the food prices and
+  the starting rations are checked against a journey's new length, not the burn rate.
+- **The travel tables**: the wiki's terrain table (minutes per square) is regenerated from
+  `walk_percent` and `map_percent`; the travel and map pages give the walk's and the map's times
+  side by side.
+- **Time on the road elsewhere**: quest timers and anything waiting on "days of travel" are read
+  against the shorter journeys and loosened or tightened where a quest's pace no longer makes
+  sense.
 
 ### 4.9 The world while walking
 
@@ -356,48 +389,104 @@ one depth at a time; changing depth is changing level, as stairs are today.
 
 ### 5.2 Placing the dungeon floors
 
-Each spatial branch floor gets a **footprint**: the rectangle its generated level covers in
-world cells, and a **world depth**.
+**Every level the player walks on has a depth** (the owner, 2026-12-03): a dungeon floor, a
+hand-made level under the ground (Gimmwīc), and the walk (depth 0). A level occupies exactly one
+depth. Each floor gets a **footprint**, the rectangle its generated level covers in world cells,
+and a **world depth** `z`.
 
-- **Default**: floor n of a branch is at world depth n, its footprint centred under the branch's
-  entrance square. A level plan row may give `at = [dx, dy]` (cells, from that centre) and `z`
-  (its world depth) instead, as data.
-- **Checked when content loads**: no two footprints at one depth overlap (including a margin of
-  rock, data), and every footprint lies under squares of the map. Today's content passes on
-  distance alone for the main branches: Lytelscræf (14, 27) and Līctūn's crypts (19, 32) are five
-  squares apart; Fyrdelf (97, 21) and Ūtgang (103, 17) six.
+- **Default**: floor n of a branch is at depth n, its footprint centred under the branch's
+  entrance square, so the ordinary branches (Lytelscræf, Cealdhlāw, Fyrdelf, Fennmynster,
+  Dēopgang) need no data: each stair crosses one depth. A level plan row may give `z` (its world
+  depth) and `at = [dx, dy]` (cells, from that centre) instead. A branch's floors keep their order
+  (`z` strictly increasing down the branch), and a branch's first floor lies below its way in.
+- **Checked when content loads**: no two footprints at one depth overlap (with a margin of rock,
+  data), and every footprint lies under squares of the map. The main branches pass on distance
+  alone: Lytelscræf (14, 27) and Līctūn's crypts (19, 32) are five squares apart; Fyrdelf (97, 21)
+  and Ūtgang (103, 17) six.
 - **The floor is stamped into its depth's rock** as the chunks over its footprint are made: the
   floor is generated whole (as today, from its own id's stream, so it is the same floor whether
-  reached by stairs or by tunnel) and its cells replace the rock's; its `void` is the rock's. Its
-  own edge stops being unbreakable: the level's edge is now rock like any other. The floor keeps
-  its level id for everything that names it (quests, arrivals, the danger by floor); the world
-  depth's level holds it as a region.
-- **Stairs stay links.** A floor's `<` and the `>` above it are not required to be one above the
-  other: a stair is a sloping way whose path is not modelled. Pinning `<` under `>` would need the
-  generators to place a feature at a given cell (the same kind of request #2640's edge contracts
-  make at a border); worth doing later, not needed to dig. What the player could notice: digging
-  straight down beside a `>` does not come out by the `<` below. Nobody will, in practice.
+  reached by stairs or by tunnel; a cache keeps it while its chunks are live) and its cells
+  replace the rock's; its `void` is the rock's. Its own edge stops being unbreakable: the level's
+  edge is now rock like any other. The floor keeps its level id for everything that names it
+  (quests, arrivals, the danger by floor); the depth's level holds it as a region.
 
-### 5.3 What does not fit, and the escape hatch
+**Stairs span depths.** A stair joins a cell of one level to a cell of another, and the two may be
+several depths apart. Its two ends are places in the world: (x, y, z) at the top and (x′, y′, z′)
+at the bottom, z′ > z. A stair's **run** (how far its bottom lies from its top across the map) is
+bounded by its **drop**: |x′ − x| and |y′ − y| at most `stair_run` cells per depth crossed (data,
+`data/underground.toml`; proposed 40, a long flight cut into the rock). The content check reads
+each link's two ends from the plans (a generated floor's stairs are placed by its generator, so
+the check runs on the generated floors in a test, and the generator is asked to put a stair
+within its allowed area: the same kind of request #2640's edge contracts make at a border).
 
-Some ways in the content are not geometry:
+- **What lies in the skipped depths: rock.** A stair from depth 3 to depth 6 passes depths 4 and 5
+  without a level of its own: they are ordinary rock chunks there, with their veins and caves, and
+  a player can dig into them. The stair's own way through them is not modelled (no shaft cells):
+  it is a narrow cut a digger does not meet. Modelling the shaft was considered and rejected (§10).
+- **Digging down from a floor meets the next floor at the right depth.** From a floor at depth 3,
+  `dig:>` opens depth 4 (rock), again depth 5, and the third dig down opens depth 6 at the same
+  (x, y): if that cell lies in the next floor's footprint, the digger comes out in that floor (on
+  open ground, or in its rock, to dig on sideways), and arrives as by its stairs (§5.5). The three
+  depths take three digs; the stair takes one walk down. Under no footprint, the digger is in the
+  rock of depth 6, and the floor is somewhere beside them.
+- **A long stair takes its time.** Taking a stair costs the walk along it: its run in cells plus
+  `stair_depth_cells` per depth crossed (data, proposed 10), at the walk's step time. A stair of
+  one depth and no run costs as today's step; Ūtgang's are a few minutes each. Followers come
+  along as today (`stair_followers.rs`); the level left freezes as any level left does.
 
-- **Ūtgang** climbs from Fyrdelf 12 (world depth 12, under (97, 21)) to the surface at (103, 17)
-  in three floors 80 wide: twelve depths and about 480 cells east in three steps. It fits only
-  with long sloping stairs (allowed by §5.2) and world depths given per floor (`z = 9, 5, 1`, or
-  as the author likes).
-- **The Skeul Hir** joins Lytelscræf 2 (under (14, 27)) to Gimmwīc (the bottom of Dēopgang,
-  under (18, 57), about depth 12) with one floor 120 cells wide: the real distance is thirty
-  squares north-south, 1,200 cells. It cannot be placed honestly as it is.
-- **Endless branches and Pits** (Grundlēas, a Pit) are never the same twice and keep only the
-  current floor.
-- **Towers** go up, not down; **Hellegeat** is a portal branch shared by campaigns.
+### 5.3 The ways that span many depths
 
-**The escape hatch: `spatial = false`** on a branch (data; the default for endless branches,
-Pits, towers, and Hellegeat). A non-spatial branch's floors are levels as today: no footprint, no
-rock around them, digging out of them stops at their edge as now. Whether the Skeul Hir becomes
-non-spatial (a magic way, which suits the gnomes) or is rebuilt as a long passage is a content
-choice (§11).
+There is no non-spatial escape hatch (the owner, 2026-12-03: "passages are spatial"). The cases
+the first draft put behind one:
+
+- **Ūtgang** climbs from Fyrdelf 12 (depth 12, under (97, 21)) to the surface at (103, 17) in
+  three floors 80 wide. Its floors go at **depths 3, 6, and 9**, and its four stairs (the surface
+  to floor 1, 1 to 2, 2 to 3, floor 3 down to Fyrdelf 12) each cross three depths. The 480 cells
+  east are covered by the floors' own width (three times 80) and the stairs' runs (about 60 cells
+  each, inside the 120 that three depths allow). The data is `z = 3`, `z = 6`, `z = 9` and an
+  `at` per floor stepping west and south from the cave mouth.
+- **The Skeul Hir** joins Lytelscræf 2 (depth 2, under (14, 27)) to Gimmwīc (depth 12, under
+  (18, 57)), thirty squares south and four east. **It is relaid as a passage thirty squares long
+  at depth 7**: one floor, about 1,240 by 30 cells, running under the land from below Lytelscræf
+  to a square short of Dēopgang's shaft; its stair up crosses five depths to Lytelscræf 2's hidden
+  way down, its stair down five more to Gimmwīc. Scaling its one floor (each of its cells standing
+  for several of the world's) was the other choice and is rejected: a scaled floor breaks the one
+  coordinate system the owner asked for, so a tunnel dug beside it, a dig down out of it, and the
+  squares counted on the way would all disagree with where it is. What relaying costs:
+  - **the generator**: the `passage` generator learns a route (a line of world cells, here south
+    with a drift of four squares east, taken on diagonal steps) and lays its width along it; generated whole on first visit, about 37,000
+    cells, less than the window, and stamped into the forty or so chunks under it;
+  - **the content**: its numbers are per floor today, made for 120 cells. Population is already
+    per 1,000 cells (`per_1000 = 25`), so it scales with length once `most` is lifted; vaults,
+    loot, and chests become per length (data) so the walk is not empty;
+  - **the trip**: about 1,240 steps, two hours underground, which is what thirty squares cost; the
+    gnomes' way is a long road, as it should be;
+  - **its south end** stops a square north of Dēopgang's footprints, which fill depths 1 to 11
+    under (18, 57); the overlap check is what tells the author so, and the stair down runs the
+    last 40 cells.
+- **Gimmwīc** is a hand-made level at depth 12 under its square, stamped into the rock like a
+  floor; it takes a `shell` (§5.5) if the gnome town is to be entered only by its ways (§11).
+
+**Endless branches, Pits, towers, and Hellegeat.** Placing them is no harder; keeping rock around
+them is, because some are remade:
+
+- **Endless branches** (Grundlēas): floor n is at depth (its entrance's) + n, under its entrance,
+  without end; the content check reserves the column under the entrance at every depth for it, so
+  nothing else is placed there. But every staircase makes a new floor ("no stair goes twice to one
+  place"): a tunnel dug to a floor would find a different floor next time. So each endless floor
+  is sealed in a **shell** of unbreakable rock (data, `shell` on the branch; §5.5): it has a depth
+  and a place, but it is reached only by its stairs, and nothing is dug into or out of it. Still
+  special, then, in one way: its rock is closed.
+- **The world has a deepest depth** (`deepest` in `data/underground.toml`, proposed 24: the
+  deepest bounded floor is Gimmwīc at 12, with room under it). Digging below it is refused. An
+  endless branch goes on below it in its shells; that is fine, because nobody digs there.
+- **Towers** go up. Their floors have heights (negative depths) over their clearing's square, and
+  there is no rock up there to make: a tower floor stays a level of its own, placed at its height,
+  with `tower_wall` its unbreakable shell as today. The clearing, a hand-made level, is stamped into
+  the walk like Cēaptūn (§4.2). Digging up from depth 0 into the air is not an action.
+- **Pits of a portal branch** (Hellegeat) are the one exception, and not a passage: a Pit is
+  opened by a miscast into another place, not dug to. It stays outside the world's coordinates,
+  as today.
 
 ### 5.4 Rock chunks
 
@@ -434,7 +523,10 @@ mining table's danger) reads that danger. Depth places the bands; it decides not
   mirrored. A hole is a stair pair, so followers follow and creatures may use it as they use
   stairs. Refused where the other end is not plain rock or open ground: under a lake or river
   (water would have to come down), into a building (a town's, a tower's floor), into a hand-made
-  level, or out of the world's depth range.
+  level, or out of the world's depth range (below `deepest`, §5.3).
+- **Through the depths a stair skips**: each dig down crosses one depth, whatever the stairs do
+  (§5.2). Between a floor at depth 3 and the next at 6 lie two depths of rock; the third dig down
+  comes out at depth 6, in that floor if its footprint is under the digger.
 - **To the surface**: digging up from depth 1 opens onto the walk at (x, y). The walk is depth 0.
 
 **Footprints that must not be dug into** (a lock-and-key dungeon of #2640 with unbreakable walls,
@@ -466,15 +558,20 @@ about 87 chunks × 400 B for the bits; well under a megabyte.
   (§5.5), so a player who tunnels in is not stranded in a story that waits for the stairs.
 - **Hidden places and quests.** Fyrdelf is hidden until a quest; a digger can reach it without the
   quest. That is a bypass, not a softlock; it costs weeks of game time (§5.9). If a quest reveals a
-  place on reaching it, reaching it by tunnel reveals it too (the same call). Whether a tunnel into
-  a hidden dungeon should mark its entrance on the map is a choice (§11).
+  place on reaching it, reaching it by tunnel reveals it too (the same call). **Tunnelling into a
+  hidden dungeon marks it on the map** (the owner, 2026-12-03: "if they sequence break they
+  sequence break"): arriving on any floor of a hidden branch by any way reveals the branch's
+  hidden location, as finding its entrance does, through the same reveal call the arrival makes.
 - **Vaults and treasure rooms.** Digging into a vault from behind is already possible inside a
   floor today (greater treasure rooms are designed for it); rock around floors only makes it
   possible from outside. Vaults that must be entered by their door take a `shell`.
-- **Mining.** Rock outside floors is not a branch floor, so mining gives finds there. That makes
-  ore unbounded in principle, bounded by game time and food; the bands' chances can be set lower
-  in rock than in floors (data). Nothing else in the game is unbounded the same way (§11).
-- **Endless and Pit floors** are non-spatial (§5.3), so no tunnel reaches their current floor.
+- **Mining.** Rock outside floors is not a branch floor, so mining gives finds there, by the
+  mining table at the rock's danger, without limit (the owner, 2026-12-03: "nobody is going to
+  tunnel thousands and thousands of squares to do that. If they do, nice"). There is no cap, no
+  diminishing chance, and no separate rock table: game time and food are the only bound, and that
+  is enough.
+- **Endless floors** are sealed in their shells and **Pits** are outside the world (§5.3), so no
+  tunnel reaches either.
 - **Danger** of rock is by band and region (§5.4), never by the player.
 
 ### 5.9 The owner's example, counted
@@ -517,8 +614,9 @@ top. It is a feat, which is what the owner described.
 
 ## 7. Hard problems and risks
 
-1. **The clock (§4.8).** The biggest decision and the one with the widest reach: encounters,
-   hunger, journeys, quest timing, and the wiki all move. Everything else is engineering.
+1. **The clock (§4.8).** Decided, but the widest-reaching change: encounters, hunger, journeys,
+   quest timing, and the wiki all move at once, and `walk_percent` must be measured from the
+   generators, not guessed.
 2. **The chunked grid refactor.** About 280 places in core read a level's width, height, or
    grid directly. Most are "for every cell of the level" loops that must become "for every cell
    of the window" or "of this region". The perception snapshot, the dump, the client's camera, and
@@ -528,8 +626,10 @@ top. It is a feat, which is what the owner described.
 3. **Edge contracts (#2640)** must cover every surface square kind and corners, and be
    independent of generation order and attempts. Without them the walk shows seams: a stream that
    stops at a border.
-4. **The content's geography (§5.3).** Ūtgang, the Skeul Hir, and the hand-made towns need
-   content work or the non-spatial flag; each such case is a small owner decision.
+4. **The content's geography (§5.3).** Ūtgang needs depths per floor and stairs placed within
+   their run; the Skeul Hir needs the passage generator to follow a route and its content
+   retuned for a floor ten times longer; the hand-made towns need open borders. Generators must
+   place stairs within an area they are given, which none does today.
 5. **Creatures at the window's edge** look odd if the player turns to watch: a fleeing deer stops
    at an invisible line 60 cells away. It is out of sight by construction, but a long-sighted
    talent or a scrying spell that shows far cells must be bounded by the window too (the content
@@ -581,26 +681,32 @@ L (over a thousand lines or many files), XL (should be split further when planne
 
 **Question 2: the underground** (after the walk is played)
 
-13. **Footprints and world depths** (M): data fields, `spatial`, the overlap check, the content
-    decisions of §5.3.
-14. **Rock chunks** (M): the generator by band and region, `data/underground.toml`.
-15. **Floors in the rock** (L): stamping floors into their depth's chunks, unbreakable edges
-    lifted, arrival by any way.
-16. **Caves in the rock** (M): hidden pockets and their populations by danger.
-17. **Digging down and up** (M): `dig:>` and `dig:<`, holes as stair pairs, the refusal list.
-18. **Shells** (S): `shell` in data and the closed-shell test.
-19. **Mining in rock** (S): the bands' chances for rock, the wiki's table.
-20. **Saves and budgets for rock** (S): differences only, a long-tunnel save size test.
-21. **Docs and wiki** (S): `docs/dev/digging.md`, `docs/dev/mapgen.md`, the wiki's digging page.
+13. **Footprints and world depths** (M): `z` and `at` in the level plans, every level's depth,
+    the overlap check, the deepest depth, towers' heights, Pits left outside.
+14. **Stairs that span depths** (M): stairs' two ends in the world, generators placing a stair
+    within a given area, the run check (`stair_run`), a stair's time by its run and drop, Ūtgang
+    at depths 3, 6, 9.
+15. **The Skeul Hir relaid** (M): the `passage` generator along a route, the Skeul Hir at depth 7
+    from under Lytelscræf to above Gimmwīc, its population, vaults, and loot per length.
+16. **Rock chunks** (M): the generator by band and region, `data/underground.toml`.
+17. **Floors in the rock** (L): stamping floors into their depth's chunks, unbreakable edges
+    lifted, arrival by any way (with the hidden branch's reveal).
+18. **Caves in the rock** (M): hidden pockets and their populations by danger.
+19. **Digging down and up** (M): `dig:>` and `dig:<`, holes as stair pairs, the refusal list.
+20. **Shells** (S): `shell` in data, endless floors sealed, the closed-shell test.
+21. **Saves and budgets for rock** (S): differences only, a long-tunnel save size test; mining in
+    rock is today's table at the rock's danger, so it needs no step of its own.
+22. **Docs and wiki** (S): `docs/dev/digging.md`, `docs/dev/mapgen.md`, the wiki's digging and
+    dungeon pages (the depths of the floors, the mining table for open rock).
 
-**In total**: about 12 PRs for the walk (one XL split into several, three L), about 9 for the
+**In total**: about 12 PRs for the walk (one XL split into several, three L), about 10 for the
 underground; on the order of the engine replacement epic. The underground without the walk is not
 much smaller: steps 2 to 4 and 9 are its foundation too.
 
 ## 9. Recommendation and the first step
 
 **Do it, in this order, and stop to play after each stage:** the chunked level and window first,
-proven on two squares; then the walk across the Ascmearc with the clock decided; the underground
+proven on two squares; then the walk across the Ascmearc with its clock (§4.8); the underground
 last, as its own project.
 
 **The first step that proves the idea** (after step 1's measurements; steps 2 and 3, small):
@@ -633,19 +739,31 @@ not recommended, but it is a cheap thing to have if the full version stalls.
   gained; frozen-then-settled is today's rule for other levels.
 - **The levels above and below in the window**: nothing the player perceives crosses depths.
 - **Bigger squares or slower outdoor turns** to make the clock agree (§4.8).
+- **Keeping the map's times and letting walking be faster**, and **a map five times faster than
+  today at exactly the walk's time** (the first draft's recommendation): the owner chose roughly
+  equal times with the map a little slower (§4.8).
+- **Non-spatial branches** (`spatial = false`, the first draft's escape hatch for the Skeul Hir
+  and Ūtgang): the owner ruled passages spatial; stairs that span depths do the work (§5.2).
+- **Scaling the Skeul Hir's one floor** to cover thirty squares: a cell standing for several
+  breaks the one coordinate system (§5.3).
+- **Modelling a long stair's shaft** through the depths it skips (stair cells at each depth, so a
+  digger could break into it): every stair would touch several depths' chunks, generators would
+  route around shafts, and the gain is a digger finding a stairwell by chance.
 - **Generating rock as a fixed whole** (a world-sized grid): 9,600 × 2,400 cells per depth is
   23 million cells; generating on demand and storing only differences is the point.
 - **Flowing water, collapses, digging creatures**: their own designs; not needed here.
 
 ## 11. Open questions
 
-1. **The clock.** Make world-map travel charge what the walk takes (recommended; the map becomes
-   about five times faster and encounters, hunger, and journeys are retuned), or keep the map's
-   times and let walking be faster?
-2. **Ways that are not geometry.** Is the Skeul Hir non-spatial (a magic way, recommended) or
-   rebuilt as a passage thirty squares long; and may Ūtgang have long sloping stairs?
-3. **Tunnels into hidden places.** Does digging into a hidden dungeon's floor mark its entrance on
-   the map (recommended: no; the player does not know where they are until they climb out, which
-   already reveals it)?
-4. **Ore in rock.** Unbounded but slow (recommended, at lower chances than floors), or only in
-   veins placed per chunk?
+The owner answered the first draft's four (2026-12-03; worked in above). What is left is a
+confirmation of three numbers and choices this draft proposes:
+
+1. **The map factor.** The map at 125 % of the walk's time (§4.8): about an hour on the map for
+   the 48-minute walk from the pass to Cēaptūn. Is a quarter "a little slower"?
+2. **The Skeul Hir's length.** Relaid at its true length it is a two-hour trek underground with
+   its loot and population scaled to match (§5.3). Is that the gnomes' road the owner wants, or
+   should it be shorter by moving its ends (Lytelscræf's hidden way down, or where it meets
+   Gimmwīc's depth) rather than by scaling?
+3. **Gimmwīc's shell.** May players tunnel into the gnome town, or is it sealed so only the
+   Dēopgang and the Skeul Hir lead in (recommended: open; a tunnel adds a way, and the town's
+   people react to it as to any arrival)?
