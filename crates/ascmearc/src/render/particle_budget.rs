@@ -252,7 +252,7 @@ mod tests {
         let roomy = Budget::of(kinds.limits(), GraphicsQuality::Max, 4000);
         let mut all = list.clone();
         assert_eq!(fit(&mut all, kinds, roomy, none), Dropped::default());
-        assert_eq!(all, list);
+        assert!(all.same(&list));
 
         // Room for four rows: the two farthest ambient ones go.
         let mut four = list.clone();

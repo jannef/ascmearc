@@ -188,7 +188,8 @@ enum Layers {
 impl MapPresentation {
     /// Gives the map's layers to `owner`. When they change hands, what the other drew is
     /// forgotten, so each draws its own in full again: the map grid's key, the title's key, the
-    /// particles' cell mask, the light's last composite, and the title's sky mask.
+    /// particles' cell mask and the terrain's emitters, the light's last composite, and the title's
+    /// sky mask.
     fn take(&mut self, owner: Layers) {
         let m = &mut self.memory;
         if m.owner.replace(owner) != Some(owner) {
@@ -196,6 +197,7 @@ impl MapPresentation {
             m.title.forget();
             m.death.forget();
             m.mask = particle_mask::Mask::default();
+            m.sources = effects::Sources::default();
             self.light.invalidate();
             self.free.sky = Default::default();
         }
@@ -205,7 +207,7 @@ impl MapPresentation {
     pub(crate) fn begin(&mut self) {
         self.free.clear();
         self.glows.clear();
-        self.particles.emitters.clear();
+        self.particles.begin();
         self.memory.marks.clear();
     }
 
@@ -666,7 +668,7 @@ impl MapPresentation {
         };
         let fit = particles::Fit { kinds, budget };
         let sent = &mut self.particles_sent;
-        particles::compose(resend, &self.particles, params, rows, Some(fit), sent)
+        particles::compose(resend, &mut self.particles, params, rows, Some(fit), sent)
     }
 
     /// How long, in seconds from `time`, the map's layers may go without a frame if nothing

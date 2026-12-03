@@ -18,14 +18,13 @@
 
 use super::particle_mask;
 use crate::client::watch::{Revision, Tracked};
-use crate::frontend::particles::EmitterRow;
 use crate::game::GameContent;
 use crate::render::console::{Cell, CellFx};
 use crate::render::death::{Look, Moment, Sheet};
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
 use crate::render::lighting::MARGIN;
-use crate::render::particles::{Layer, Placer, key};
+use crate::render::particles::{Emitters, Layer, Placer, key};
 use crate::render::title::noise::{hash, unit};
 use crate::render::{ConsoleLayout, Effects, VisualTime};
 use crate::settings::Settings;
@@ -80,7 +79,7 @@ pub(super) struct Memory {
     /// What the layers were last written for.
     drawn: Option<(u32, Effects, Revision, u32)>,
     pub cover: Cover,
-    embers: Vec<EmitterRow>,
+    embers: Emitters,
     glyphs: Vec<FreeGlyph>,
     /// The last cover was worked out at the scene's last moment, or with `motion` off: the
     /// scene stands still from then on, the burn mask with it.
@@ -268,14 +267,14 @@ pub(super) fn draw(
             }
         }
     }
-    // Between two moments the glyphs are the last ones, kept (they do not cross again).
+    // Between two moments the glyphs and the embers are the last ones, kept (they do not cross
+    // again).
     if fresh {
         m.glyphs.iter().for_each(|&glyph| free.push(glyph));
+        particles.emitters.extend(&m.embers);
     } else {
         free.keep(&m.glyphs);
-    }
-    for &row in &m.embers {
-        particles.emitters.push(row);
+        particles.emitters.keep(&m.embers);
     }
 }
 

@@ -289,8 +289,11 @@ pub(super) fn emit(
         sources.terrain.clear();
         terrain_rows(&view, placer, grid.level_origin, size, &mut sources.terrain);
         sources.objects = ambient_objects(&view, grid.level_origin, size);
+        out.extend(&sources.terrain);
+    } else {
+        // Not placed again: the rows of the last frame.
+        out.keep(&sources.terrain);
     }
-    out.extend(&sources.terrain);
 
     let ambient = |(_, e): &(usize, &Placement)| e.on == ParticleTrigger::Ambient;
     // What lies in sight and gives off particles, once it has landed.

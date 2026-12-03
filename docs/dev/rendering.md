@@ -829,13 +829,21 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     negative infinity: the sconce round the corner is already burning). A placement's `tint`
     goes through the palette by itself and multiplies the kind's colours in the engine.
     `compose` sends the list when it differs from the last one placed, sorted by layer, then
-    kind: on an idle frame only the shader's parameters cross.
+    kind: on an idle frame only the shader's parameters cross. A source not placed again since
+    the frame before keeps its rows (`Emitters::keep`: the terrain's between two looks, the
+    title scene's between two washes, the death scene's embers between its moments), and a
+    list of kept rows only is not compared; one with rows placed anew is compared with the last
+    frame's (the two lists are swapped as a frame begins, so nothing is cloned to remember it),
+    since play's other steps place theirs anew every frame (#2585). Debug builds check that kept
+    rows are the last frame's.
   - **The cell mask** (`ui/particle_mask.rs`): 16 bits a cell over the map grid and the limits
     file's `margin` round it, from a closure that says what is known of a cell (so a scene that
     is no run can feed it): `seen`, `sky` (the rain rule), `ground`, `still_water`, `roofed`,
     the content's `[[mask]]`s by terrain, and `marked` on the cells out of sight a running
     spell effect or a burning missile was seen over (their particles show there). A kind shows
-    only `over` cells with its masks, so nothing shows where the player does not see.
+    only `over` cells with its masks, so nothing shows where the player does not see. Its
+    writers write it only when it changed (`Layer::set_mask`), and it crosses then, not
+    compared.
   - **The budget** (`render/particle_budget.rs`, the design's §4.4): the limits file's frame
     numbers scaled by the player's graphics quality (`settings.graphics_quality`;
     `docs/dev/settings.md` "The graphics quality") and `then` chains cut at its depth, a row's

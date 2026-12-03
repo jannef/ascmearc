@@ -14,7 +14,6 @@
 //! - the content's own (`[[mask]]`): the cell has one of the mask's terrains.
 
 use crate::client::watch::{Seen, Tracked};
-use crate::frontend::particles::CellMask;
 use crate::game::Game;
 use crate::render::grid::MapGrid;
 use crate::render::particles::Layer;
@@ -121,6 +120,7 @@ pub(super) fn sight(bits: &[u16], origin: IVec2, size: UVec2) -> Option<(IVec2, 
 
 /// Writes the layer's mask over the `size` cells from `origin`: the bits `seen` ([`fill`]'s),
 /// and the `marked` bit on the cells of `marked` that are not in sight.
+/// The mask crosses with the next frame (`Layer::set_mask`).
 pub(super) fn write(seen: &[u16], marked: &[Pos], origin: IVec2, size: UVec2, layer: &mut Layer) {
     let mut bits = seen.to_vec();
     for p in marked {
@@ -133,11 +133,7 @@ pub(super) fn write(seen: &[u16], marked: &[Pos], origin: IVec2, size: UVec2, la
             *at |= MaskSet::MARKED.bits();
         }
     }
-    layer.mask_origin = origin;
-    layer.mask = CellMask {
-        size: size.to_array(),
-        bits: bits.iter().flat_map(|cell| cell.to_le_bytes()).collect(),
-    };
+    layer.set_mask(origin, size.to_array(), bits.into_iter());
 }
 
 /// Looks at what the player sees of the map grid and `margin` cells round it, when the view or
@@ -282,8 +278,8 @@ mod tests {
             &mut layer,
         );
         assert_eq!(layer.mask_origin, IVec2::new(4, 7));
-        assert_eq!(layer.mask.size, [3, 1]);
+        assert_eq!(layer.mask().size, [3, 1]);
         let marked = MaskSet::MARKED.bits() as u8;
-        assert_eq!(layer.mask.bits, [1, 0, marked, 0, 0, 0]);
+        assert_eq!(layer.mask().bits, [1, 0, marked, 0, 0, 0]);
     }
 }

@@ -250,19 +250,28 @@ impl Row for EmitterRow {
 }
 
 /// The emitters of a frame, as the map's presentation placed them, in the order it did.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default)]
 pub struct Emitters {
     pub(super) rows: Vec<EmitterRow>,
     /// For each row: `None` if it is always drawn; for one that gives way when the frame is
     /// over its budget (an ambient terrain emitter), how far its source is from the player, in
     /// cells, squared.
     pub(super) far: Vec<Option<u32>>,
+    /// Whether a row was placed this frame, not kept ([`Emitters::keep`]): the frame's list may
+    /// differ from the last frame's.
+    fresh: bool,
 }
 
 impl Emitters {
     pub fn clear(&mut self) {
         self.rows.clear();
         self.far.clear();
+        self.fresh = false;
+    }
+
+    /// Whether `other` has the same rows, in the same order.
+    pub(super) fn same(&self, other: &Emitters) -> bool {
+        self.rows == other.rows && self.far == other.far
     }
 
     #[cfg(test)]
@@ -274,6 +283,7 @@ impl Emitters {
     pub fn push(&mut self, row: EmitterRow) {
         self.rows.push(row);
         self.far.push(None);
+        self.fresh = true;
     }
 
     /// An ambient terrain emitter, `far` cells (squared) from the player: the farthest give
@@ -281,10 +291,20 @@ impl Emitters {
     pub fn push_ambient(&mut self, row: EmitterRow, far: u32) {
         self.rows.push(row);
         self.far.push(Some(far));
+        self.fresh = true;
     }
 
-    /// Every row of `other` after these.
+    /// Every row of `other` after these, placed anew.
     pub fn extend(&mut self, other: &Emitters) {
+        self.keep(other);
+        self.fresh = true;
+    }
+
+    /// Every row of `other` after these: the rows the caller placed the frame before (its
+    /// source not placed again since). If every producer keeps its rows, none is placed anew,
+    /// and the frame's list is the last frame's, which does not cross again and is not compared
+    /// ([`compose`]; #2585). Debug builds check that it is.
+    pub fn keep(&mut self, other: &Emitters) {
         self.rows.extend_from_slice(&other.rows);
         self.far.extend_from_slice(&other.far);
     }
@@ -305,17 +325,45 @@ impl Emitters {
 #[derive(Debug, Default)]
 pub struct Layer {
     pub emitters: Emitters,
-    /// The cell mask, and the level position of its first cell.
-    pub mask: CellMask,
+    /// The last frame's emitters (the two lists are swapped as a frame begins), which a list
+    /// placed anew is compared with.
+    last: Emitters,
+    /// The cell mask, and the level position of its first cell, as its writer last left them
+    /// ([`Layer::set_mask`]).
+    mask: CellMask,
     pub mask_origin: IVec2,
+    /// Whether the mask was written since it last crossed.
+    mask_fresh: bool,
+}
+
+impl Layer {
+    /// Empties the emitter list for a new frame's rows; the mask stays.
+    pub fn begin(&mut self) {
+        std::mem::swap(&mut self.emitters, &mut self.last);
+        self.emitters.clear();
+    }
+
+    /// The cell mask, its first cell at `origin` (in level cells): it crosses with the next
+    /// frame. Its writer calls this only when the mask changed.
+    pub fn set_mask(&mut self, origin: IVec2, size: [u32; 2], bits: impl Iterator<Item = u16>) {
+        self.mask_origin = origin;
+        self.mask.size = size;
+        self.mask.bits.clear();
+        self.mask.bits.extend(bits.flat_map(u16::to_le_bytes));
+        self.mask_fresh = true;
+    }
+
+    #[cfg(test)]
+    pub fn mask(&self) -> &CellMask {
+        &self.mask
+    }
 }
 
 /// What [`compose`] last put in a frame, so the next carries only what differs.
 #[derive(Debug, Default)]
 pub(crate) struct Sent {
-    /// The emitters as they were placed when the list last crossed, before the budget.
-    placed: Option<Emitters>,
-    mask: Option<CellMask>,
+    /// How many emitters were placed when the list last crossed, before the budget.
+    placed: Option<usize>,
     /// A field was left out for not fitting the budget alone, and the log has said so.
     logged: bool,
 }
@@ -328,35 +376,46 @@ pub(crate) struct Fit<'a> {
 }
 
 /// Packs the layer for the frame (`Frame::particles`): the parameters, the `kinds` table if
-/// the caller made one, and the emitter list and the mask when they changed or the host asked
-/// again (`resend`). The list is sorted by layer, then kind (each run of one kind is one
-/// draw), and fitted to the frame's budget, when it is made, never on an idle frame.
+/// the caller made one, the mask when its writer wrote it, and the emitter list when it
+/// changed, or all of it when the host asked again (`resend`). A list of kept rows only
+/// ([`Emitters::keep`]) as long as the last one sent is that one, and is not compared; one
+/// with rows placed anew is compared with the last frame's, since play's steps place theirs
+/// anew every frame. The list is sorted by layer, then kind (each run of one kind is one
+/// draw), and fitted to the frame's budget, when it is made, never on an idle frame. A step of
+/// `Client::frame`, once a frame, after the map's presentation placed the frame's rows.
 pub(crate) fn compose(
     resend: bool,
-    layer: &Layer,
+    layer: &mut Layer,
     params: ParticleParams,
     kinds: Option<Vec<KindRow>>,
     fit: Option<Fit>,
     sent: &mut Sent,
 ) -> seam::Particles {
-    let mask = (resend || sent.mask.as_ref() != Some(&layer.mask)).then(|| {
-        let mut mask = layer.mask.clone();
-        sent.mask = Some(mask.clone());
+    let written = std::mem::take(&mut layer.mask_fresh);
+    let mask = (resend || written).then(|| {
         // The engine's texture has at least one cell.
-        if mask.bits.is_empty() {
-            mask = CellMask {
+        if layer.mask.bits.is_empty() {
+            CellMask {
                 size: [1, 1],
                 bits: vec![0, 0],
-            };
+            }
+        } else {
+            layer.mask.clone()
         }
-        mask
     });
-    let same = sent.placed.as_ref() == Some(&layer.emitters);
+    let placed = &layer.emitters;
+    let count = sent.placed == Some(placed.rows.len());
+    let kept = count && !placed.fresh;
+    debug_assert!(
+        !kept || placed.same(&layer.last),
+        "kept emitters that were not there the frame before"
+    );
+    let same = kept || count && placed.same(&layer.last);
     // A field's fill is its cells that have its masks: a new mask is a new fit.
-    let refit = mask.is_some() && layer.emitters.rows.iter().any(is_field);
+    let refit = mask.is_some() && placed.rows.iter().any(is_field);
     let emitters = (resend || !same || refit).then(|| {
-        sent.placed = Some(layer.emitters.clone());
-        let mut list = layer.emitters.clone();
+        sent.placed = Some(placed.rows.len());
+        let mut list = placed.clone();
         if let Some(fit) = fit {
             let cells = |spawn: u16| cells_with(&layer.mask, spawn);
             let dropped = particle_budget::fit(&mut list, fit.kinds, fit.budget, cells);
@@ -523,51 +582,99 @@ mod tests {
         assert_ne!(key(1, 0), key(1, 1));
     }
 
-    // The list crosses when it changed, and only then; so does the mask.
-    #[test]
-    fn the_lists_cross_only_when_they_change() {
+    /// A frame of the layer: `rows` placed anew, or kept.
+    fn frame(layer: &mut Layer, rows: &Emitters, fresh: bool, sent: &mut Sent) -> seam::Particles {
+        layer.begin();
+        if fresh {
+            layer.emitters.extend(rows);
+        } else {
+            layer.emitters.keep(rows);
+        }
+        let params = ParticleParams::default();
+        compose(false, layer, params, None, None, sent)
+    }
+
+    fn three() -> Emitters {
         let content = content();
-        let kinds = content.particles();
         let placer = Placer {
-            kinds,
+            kinds: content.particles(),
             palette: Palette::Default,
         };
-        let mut layer = Layer::default();
-        let mut sent = Sent::default();
-        let params = ParticleParams::default();
-        let first = compose(false, &layer, params, None, None, &mut sent);
+        let (under, over) = (ParticleKindId(3), ParticleKindId(1));
+        let mut rows = Emitters::default();
+        rows.push(placer.of_kind(under, true, [0, 0], Vec2::ZERO));
+        rows.push(placer.of_kind(under, false, [1, 0], Vec2::ZERO));
+        rows.push(placer.of_kind(over, false, [2, 0], Vec2::ZERO));
+        rows
+    }
+
+    // The list crosses when it changed, and only then: rows placed anew are compared with the
+    // last frame's, kept ones are not. The mask crosses when its writer wrote it.
+    #[test]
+    fn the_lists_cross_only_when_they_change() {
+        let (mut layer, mut sent) = (Layer::default(), Sent::default());
+        let none = Emitters::default();
+        let first = frame(&mut layer, &none, true, &mut sent);
         assert_eq!(first.emitters, Some(Vec::new()));
         assert_eq!(first.mask.expect("a mask").size, [1, 1]);
-        let idle = compose(false, &layer, params, None, None, &mut sent);
+        let idle = frame(&mut layer, &none, false, &mut sent);
         assert!(idle.emitters.is_none() && idle.mask.is_none() && idle.kinds.is_none());
 
-        let (under, over) = (ParticleKindId(3), ParticleKindId(1));
-        let at = Vec2::ZERO;
-        layer.emitters.push(placer.of_kind(under, true, [0, 0], at));
-        layer
-            .emitters
-            .push(placer.of_kind(under, false, [1, 0], at));
-        layer.emitters.push(placer.of_kind(over, false, [2, 0], at));
-        let next = compose(false, &layer, params, None, None, &mut sent);
-        let rows = next.emitters.expect("the new list");
+        let rows = three();
+        let next = frame(&mut layer, &rows, true, &mut sent);
+        let list = next.emitters.expect("the new list");
         // Sorted by layer, then kind.
-        assert_eq!(rows.iter().map(|r| r.key[0]).collect::<Vec<_>>(), [2, 1, 0]);
+        assert_eq!(list.iter().map(|r| r.key[0]).collect::<Vec<_>>(), [2, 1, 0]);
         assert!(next.mask.is_none());
-        let idle = compose(false, &layer, params, None, None, &mut sent);
-        assert!(idle.emitters.is_none());
+        let again = frame(&mut layer, &rows, true, &mut sent);
+        assert!(again.emitters.is_none(), "placed anew, the same");
+        let kept = frame(&mut layer, &rows, false, &mut sent);
+        assert!(kept.emitters.is_none(), "kept");
 
-        layer.mask = CellMask {
-            size: [2, 1],
-            bits: vec![1, 0, 0, 0],
-        };
-        let masked = compose(false, &layer, params, None, None, &mut sent);
-        assert_eq!(masked.mask.as_ref(), Some(&layer.mask));
+        // A producer that stops placing its rows while another keeps: the count changed.
+        let mut fewer = rows.clone();
+        fewer.rows.pop();
+        fewer.far.pop();
+        let cut = frame(&mut layer, &fewer, false, &mut sent);
+        assert_eq!(cut.emitters.map(|list| list.len()), Some(2));
+        // As many rows as before, one of them moved.
+        let mut moved = fewer.clone();
+        moved.rows[0].origin = [5.0, 5.0];
+        assert!(
+            frame(&mut layer, &moved, true, &mut sent)
+                .emitters
+                .is_some()
+        );
+
+        layer.set_mask(IVec2::ZERO, [2, 1], [1, 0].into_iter());
+        layer.begin();
+        layer.emitters.keep(&moved);
+        let params = ParticleParams::default();
+        let masked = compose(false, &mut layer, params, None, None, &mut sent);
+        assert_eq!(masked.mask.as_ref(), Some(layer.mask()));
+        assert_eq!(layer.mask().bits, [1, 0, 0, 0]);
         assert!(
             masked.emitters.is_none(),
             "no field, nothing that gives way"
         );
+        assert!(frame(&mut layer, &moved, false, &mut sent).mask.is_none());
 
-        let again = compose(true, &layer, params, None, None, &mut sent);
+        layer.begin();
+        layer.emitters.keep(&moved);
+        let again = compose(true, &mut layer, params, None, None, &mut sent);
         assert!(again.emitters.is_some() && again.mask.is_some());
+    }
+
+    // Kept rows must be the last frame's: debug builds check it.
+    #[cfg(debug_assertions)]
+    #[test]
+    #[should_panic(expected = "kept emitters that were not there the frame before")]
+    fn kept_rows_that_changed_are_caught() {
+        let (mut layer, mut sent) = (Layer::default(), Sent::default());
+        let rows = three();
+        frame(&mut layer, &rows, true, &mut sent);
+        let mut moved = rows.clone();
+        moved.rows[0].origin = [5.0, 5.0];
+        frame(&mut layer, &moved, false, &mut sent);
     }
 }

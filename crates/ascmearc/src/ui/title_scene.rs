@@ -21,14 +21,14 @@ use super::death_scene::Cover;
 use super::particle_mask;
 use super::presentation::Shared;
 use crate::client::watch::{Revision, Tracked};
-use crate::frontend::particles::{EMITTER_OVER, EmitterRow, KIND_LIT, KindRow, emitter_flags};
+use crate::frontend::particles::{EMITTER_OVER, KIND_LIT, KindRow, emitter_flags};
 use crate::game::GameContent;
 use crate::render::color::LinearRgba;
 use crate::render::console::Cell;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
 use crate::render::lighting::{CellLight, MARGIN, VisualLight};
-use crate::render::particles::{Layer, Placer, Row, key};
+use crate::render::particles::{Emitters, Layer, Placer, Row, key};
 use crate::render::title::{Moves, Painting};
 use crate::render::{Effects, Rect};
 use crate::settings::Settings;
@@ -58,7 +58,7 @@ pub(super) struct Memory {
     washed: Option<f32>,
     wash: Vec<Vec3>,
     cells: Vec<CellLight>,
-    emitters: Vec<EmitterRow>,
+    emitters: Emitters,
     /// The moment the dabs were last painted for, and they.
     painted: Option<f32>,
     dabs: Vec<FreeGlyph>,
@@ -306,8 +306,11 @@ pub(super) fn present(
     } else {
         free.keep(dabs);
     }
-    for &row in emitters.iter() {
-        particles.emitters.push(row);
+    // Between two washes the emitters are the last ones, kept (they do not cross again).
+    if washing {
+        particles.emitters.extend(emitters);
+    } else {
+        particles.emitters.keep(emitters);
     }
     true
 }
@@ -330,7 +333,7 @@ fn emit(
     placer: Placer,
     at: Place,
     (time, moves): (f32, Moves),
-    out: &mut Vec<EmitterRow>,
+    out: &mut Emitters,
 ) {
     let easel = &painting.easel;
     // The emitter's frame: `down`'s length is the emitter's unit (`EmitterRow::down`), so a
