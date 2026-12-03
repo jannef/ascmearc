@@ -194,7 +194,8 @@
 #              and only its fields: `heal` (`dice` hit points back, optional `cures`), `cure`
 #              (`cures`, means of the statuses' and diseases' `cured_by`, and/or
 #              `diseases = true`: every disease), `mana` (`dice` mana back), `harm` (`dice`
-#              degrees of `status`), `boost` (`severity` degrees of `status`, one that raises a
+#              degrees of `status`; fear, a status that flees, takes the drinker by the fear rule,
+#              a Willpower check against `difficulty`, required with fear only), `boost` (`severity` degrees of `status`, one that raises a
 #              stat), `vision` (`status`, one that lends a `vision`), `haste` (`severity`
 #              degrees of Hasted), `resistance` (`status`, one with a `resist`). Every potion has `colour` (the name an unknown one is called
 #              by, "a fizzy red potion"; its hue is its family's, the object's `fg` its shade,

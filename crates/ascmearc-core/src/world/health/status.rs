@@ -294,6 +294,7 @@ impl World {
                     status,
                     difficulty,
                     degrees: Degrees::Fixed(severity),
+                    mindless: false,
                 };
                 self.frighten(Some(attacker), target, fear, events);
             }

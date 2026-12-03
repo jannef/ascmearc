@@ -49,6 +49,7 @@ fn world(seed: u64, level: &str) -> World {
         "sense_the_quick",
         "benison",
         "rebuke",
+        "fear",
     ] {
         w.player_mut().spells.insert(sp(spell), 1);
     }
@@ -331,6 +332,48 @@ fn a_rebuke_burns_an_undead_ally_and_foe_and_the_living_not_at_all() {
         w.state.current().fires.contains_key(&cell(9, 3)),
         "fire's rule: a fire on its centre"
     );
+}
+
+#[test]
+fn rebuke_takes_a_mindless_dead_whatever_its_will() {
+    let mut w = hall(5);
+    let bones = stander(&mut w, cell(9, 3), "skeleton");
+    w.state.actors.get_mut(&bones).expect("there").stats =
+        Stats::new(PerStat::splat(40), PerStat::splat(40));
+    see(&mut w);
+    w.apply(&Action::Cast("rebuke".into(), Some(cell(9, 3))));
+    let frightened = status(&w, "frightened");
+    assert!(w.state.actors[&bones].effects.get(frightened).is_some());
+}
+
+/// Fear by the fear rule (#2633): the mindless pay it no heed, and a will of 40 (+15, and 2 at
+/// least on the dice) always holds against its 17; a feeble one (-5) mostly breaks.
+#[test]
+fn a_fear_spell_passes_the_mindless_by_and_a_firm_will_holds() {
+    let mut w = hall(7);
+    let bones = stander(&mut w, cell(9, 3), "skeleton");
+    let steady = stander(&mut w, cell(9, 4), "kobold");
+    let set_will = |w: &mut World, score: u8| {
+        w.state.actors.get_mut(&steady).expect("there").stats =
+            Stats::new(PerStat::splat(score), PerStat::splat(score));
+    };
+    set_will(&mut w, 40);
+    see(&mut w);
+    w.apply(&Action::Cast("fear".into(), Some(cell(9, 3))));
+    let frightened = status(&w, "frightened");
+    assert!(w.state.actors[&bones].effects.get(frightened).is_none());
+    assert!(w.state.actors[&steady].effects.get(frightened).is_none());
+    let lines = said(&w);
+    assert!(
+        lines.contains(&"The kobold's will holds.".to_string()),
+        "{lines:?}"
+    );
+    set_will(&mut w, 1);
+    w.player_mut().mana = 400;
+    see(&mut w);
+    w.apply(&Action::Cast("fear".into(), Some(cell(9, 3))));
+    assert!(w.state.actors[&steady].effects.get(frightened).is_some());
+    assert!(w.state.actors[&bones].effects.get(frightened).is_none());
 }
 
 #[test]

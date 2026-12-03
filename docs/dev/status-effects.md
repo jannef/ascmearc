@@ -182,18 +182,31 @@ refused). Draws: the turns' dice as a hold begins or is renewed, two for a strug
 away from its `by` instead while a step takes it farther (`World::frightened`,
 `world/character/sign_picks.rs`, before `held_back`). **The fear rule** (#2579,
 `world/health/fear.rs`): `World::frighten(by, target, Fear { source, status, difficulty,
-degrees })` is the one way the sources below put fear on anyone (the Fear spell, Rebuke, a rod of terror, a vial of nightmares, a miscast's flinch, and Hound's bay still `afflict` directly, with no check): `World::fearless` (no mind, `Content::has_mind`;
+degrees, mindless })` is the one way every source puts fear on anyone: `World::fearless` (no mind, `Content::has_mind`;
 the status in its type's or talents' `immune`; a Ward, told to the player) gives `Fright::NoHeed`
-with no draw; else `World::resists_on` (`drain.rs`, the shape `World::resists` has: the
+with no draw, but a `mindless` fear (Rebuke's, its spell's `takes_mindless`) takes a mindless
+target that is not immune with no check (`afflict`, which keeps a ward out); else `World::resists_on` (`drain.rs`, the shape `World::resists` has: the
 Willpower check modifier, Knowledge for the player, training) on the stream
 `fear/<source>/<target key>` gives `Stands`, or `Quails` and the status at its degrees
 (`Degrees::Fixed`, or `Rolled` from the same stream and clamped to 1 and the status's `max`).
-Callers: `roar.rs` (`roar`), `war_cry.rs::cow` (`war_cry`, also Intimidate's), `smite.rs`
-(`smite`), and `status.rs::rider` (`rider`: a creature's blow, gaze, or breath whose status
-flees, its difficulty the rider's `check`); `aura.rs` asks `fearless` before an aura of fear's
-own Willpower check. The loader refuses fear without a Willpower check on an `on_hit` rider
-(`content/status.rs::fear_riders`, creatures and a unique's `inflict`) and on an aura
-(`content/aura.rs`). Tests: `world/health/fear_tests.rs` and each source's. A status that blocks `cast` also refuses spending
+Callers: `roar.rs` (`roar`), `war_cry.rs::cow` (`war_cry`, also Intimidate's), `sign_picks.rs`
+(`hounds_bay`: `World::threat_difficulty` of its talent's `difficulty`, as War cry's), `smite.rs`
+(`smite`), `status.rs::rider` (`rider`: a creature's blow, gaze, or breath whose status
+flees, its difficulty the rider's `check`), and through `World::lay_status` (`World::fear_of`: a
+status that flees with its source's data `difficulty`, else `afflict`) a spell's status
+(`spell`: `World::spell_fear`, the effect's `difficulty` and `takes_mindless`; `cast.rs`'s hexes
+and `spell_lands`, `creature_cast.rs::creature_hexes`, `flask.rs::splash_hex`), a rod's
+(`rod`, `rod.rs`), a harmful drink's (`drink`, `potion.rs`), a miscast's (`miscast`) and a study
+mishap's (`mishap`) `status` effect. A hex's fear that did not take is told as "The kobold's will
+holds." (`World::hex_words`), or not at all when paid no heed; Hound's bay says "does not
+flinch". `aura.rs` asks `World::heedless` (no mind, immune; the ward left to `afflict`, which
+tells the player of it when the aura's check fails) before an aura of fear's own Willpower
+check. The loaders refuse fear without its Willpower check, and a `difficulty` on anything but
+fear: an `on_hit` rider (`content/status.rs::fear_riders`, creatures and a unique's `inflict`),
+an aura (`content/aura.rs`), a spell's effect (`content/spell_def.rs`), a rod effect
+(`content/rod.rs`), a drink (`content/potion.rs`), and a miscast's or mishap's `status`
+(`content/learning.rs`). A unique's Spread (`spread.rs`, `spread`) passes a hex of fear on by
+the rule too, at the difficulty of the hex spell that lays it (Fear's). Tests: `world/health/fear_tests.rs`, `world/health/fear_sources_tests.rs`, and each source's. A status that blocks `cast` also refuses spending
 mana (`World::spend_mana`) and greys out a class active that costs mana (`Ability::unavailable`).
 Silenced also blocks `song` (the bard's songs, `world/classes/song.rs`, #870). A song's statuses
 (`inspired`, `inspired_greatly`) are `max = 3`, `stacking = "refresh"`: Music adds degrees, and

@@ -17,6 +17,7 @@ fn fear(w: &World, difficulty: i32) -> Fear {
         status: w.content().status_id("frightened").expect("frightened"),
         difficulty,
         degrees: Degrees::Fixed(2),
+        mindless: false,
     }
 }
 

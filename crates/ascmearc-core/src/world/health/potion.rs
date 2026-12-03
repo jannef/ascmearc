@@ -139,12 +139,18 @@ impl World {
                 points,
                 potential,
             } => self.drink_elixir(stat, points, potential),
-            Draught::Harm { dice, status } => {
+            Draught::Harm {
+                dice,
+                status,
+                difficulty,
+            } => {
                 let degrees = dice.roll(&mut draw!(self, "potion/harm/player"));
                 self.say(msg::health::TASTES_FOUL);
                 if let Ok(degrees @ 1..) = u16::try_from(degrees) {
                     let player = self.state.player;
-                    self.afflict(player, *status, degrees, None, events);
+                    // Fear (nightmares) by the fear rule (`fear.rs`).
+                    let fear = self.fear_of("drink", (*status, degrees), *difficulty, false);
+                    self.lay_status(None, player, (*status, degrees), fear, events);
                 }
             }
             Draught::Boost { .. }

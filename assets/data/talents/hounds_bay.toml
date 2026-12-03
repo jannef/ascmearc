@@ -6,5 +6,8 @@ name = "Hound's bay"
 tree = "stars"
 description = "The barghest's howl: lesser foes who hear it flee from you a few moments; then your throat is raw an hour."
 needs = { animal = "barghest", level = 12 }
-effects = [{ kind = "hounds_bay", status = "frightened", severity = 3, cooldown = "hoarse" }]
+# A threat by the fear rule, as War cry's (#2633): the foe's Willpower against `difficulty` +
+# your Strength modifier + what your Intimidate adds; a birth sign's gift, so well above War
+# cry's 10.
+effects = [{ kind = "hounds_bay", status = "frightened", severity = 3, difficulty = 16, cooldown = "hoarse" }]
 systems = ["status", "hearing"]

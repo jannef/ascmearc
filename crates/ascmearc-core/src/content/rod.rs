@@ -56,11 +56,13 @@ pub enum RodDoes {
     /// The creature its bolt hits is moved to a free cell of the level, as by a teleport trap.
     Teleport,
     /// Everyone in its burst but the user suffers `status` at `severity`; with `up_to_level`,
-    /// only creatures whose level is at most it do (the others shrug it off).
+    /// only creatures whose level is at most it do (the others shrug it off). Fear (a status
+    /// that flees) takes them by the fear rule, its Willpower check against `difficulty`.
     Status {
         status: StatusId,
         severity: u16,
         up_to_level: Option<u8>,
+        difficulty: Option<i32>,
     },
 }
 
@@ -161,6 +163,7 @@ struct RodEffectSpec {
     status: Option<String>,
     severity: Option<u16>,
     up_to_level: Option<u8>,
+    difficulty: Option<i32>,
 }
 
 /// `[rod_effect.grows]` as written: the reach's ladder.
@@ -221,11 +224,15 @@ fn resolve(spec: RodEffectSpec, content: &Content) -> Result<RodEffect, String> 
         ("status", spec.status.is_some()),
         ("severity", spec.severity.is_some()),
         ("up_to_level", spec.up_to_level.is_some()),
+        ("difficulty", spec.difficulty.is_some()),
     ];
     let (reads, wants): (&[&str], RodShape) = match spec.kind.as_str() {
         "dig" => (&["power"], RodShape::Line),
         "teleport" => (&[], RodShape::Bolt),
-        "status" => (&["status", "severity", "up_to_level"], RodShape::Burst),
+        "status" => (
+            &["status", "severity", "up_to_level", "difficulty"],
+            RodShape::Burst,
+        ),
         other => return Err(format!("unknown kind `{other}` (dig, teleport, status)")),
     };
     if let Some((name, _)) = fields.iter().find(|(n, set)| *set && !reads.contains(n)) {
@@ -245,10 +252,17 @@ fn resolve(spec: RodEffectSpec, content: &Content) -> Result<RodEffect, String> 
             let status = (content.status_id(&name)).ok_or(format!("unknown status `{name}`"))?;
             // `Effects::add` clamps it to 1 to the status's max.
             let severity = spec.severity.unwrap_or(1);
+            // Fear is the fear rule's: a Willpower difficulty, and only fear has one.
+            match (content.status(status).flees, spec.difficulty) {
+                (true, None) => return Err(format!("`{name}` is fear: it takes a `difficulty`")),
+                (false, Some(_)) => return Err("only fear has a `difficulty`".into()),
+                _ => {}
+            }
             RodDoes::Status {
                 status,
                 severity,
                 up_to_level: spec.up_to_level,
+                difficulty: spec.difficulty,
             }
         }
     };

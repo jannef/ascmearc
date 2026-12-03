@@ -110,6 +110,7 @@ pub(super) fn text(content: &Content, effect: &SignEffect) -> String {
         SignEffect::HoundsBay {
             status: id,
             severity,
+            difficulty,
             cooldown,
         } => {
             let eases = (content.status_id(&id))
@@ -117,9 +118,11 @@ pub(super) fn text(content: &Content, effect: &SignEffect) -> String {
                 .map_or_else(String::new, |e| format!(", a degree easing every {e} s"));
             format!(
                 "active (the time of a wait; not on the overworld): a howl of loudness {}; \
-                 every hostile that hears it and whose level is below yours suffers {} at \
+                 every hostile that hears it and whose level is below yours, unless it has no \
+                 mind or passes a Willpower check against {difficulty} + your Strength \
+                 modifier + what your Intimidate adds (as War cry's), suffers {} at \
                  {severity} degrees (it runs from you while a step takes it farther{eases}); \
-                 no check; then {}",
+                 then {}",
                 ascmearc_core::noise::HOWL_NOISE,
                 status(&id),
                 cooldown_for(content, &cooldown, 1)

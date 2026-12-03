@@ -432,10 +432,12 @@ fn hounds_bay_sends_lesser_foes_fleeing_then_leaves_you_hoarse() {
         own(&w, SignActive::HoundsBay),
         Some(Some(Unavailable::While(status("hoarse"))))
     );
-    // Rested and grown past it: it cowers, and runs from the player.
+    // Rested and grown past it: it cowers, and runs from the player. A howl is a threat by the
+    // fear rule (#2633): Strength 40 (+15) puts it past anything a kobold's will reaches.
     let mut w = with("barghest", "fire", "hounds_bay");
     run(&mut w, "xp:20000 levelup:auto");
     assert!(w.player_level() > 2);
+    w.player_mut().stats = Stats::new(PerStat::splat(40), PerStat::splat(40));
     let kobold = foe_at(&mut w, at, 50);
     w.perceive(&mut Vec::new());
     let before = w.state.actors[&kobold].pos.chebyshev(me);
@@ -463,6 +465,28 @@ fn hounds_bay_sends_lesser_foes_fleeing_then_leaves_you_hoarse() {
         "a howl",
         "the player hears others' howls by this name"
     );
+}
+
+#[test]
+fn hounds_bay_is_a_threat_a_firm_will_holds_against_and_the_mindless_ignore() {
+    let mut w = with("barghest", "fire", "hounds_bay");
+    run(&mut w, "xp:20000 levelup:auto");
+    // Strength 10 (+0) and no Intimidate: the threat is its difficulty, 16, which a will of 40
+    // (+15, and 2 at least on the dice) always holds against.
+    w.player_mut().stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    let me = w.player_pos();
+    let steady = foe_at(&mut w, Pos::new(me.x + 2, me.y), 50);
+    w.state.actors.get_mut(&steady).expect("there").stats =
+        Stats::new(PerStat::splat(40), PerStat::splat(40));
+    let bones = foe_at(&mut w, Pos::new(me.x + 2, me.y + 1), 50);
+    let skeleton = w.content().creature_id("skeleton").expect("skeletons");
+    w.state.actors.get_mut(&bones).expect("there").creature = skeleton;
+    w.perceive(&mut Vec::new());
+    let out = w.apply(&Action::Gift(SignActive::HoundsBay, None));
+    assert!(out.took_turn, "{}", last(&w));
+    assert_eq!(severity(&w, steady, "frightened"), 0);
+    assert!(said(&w, "The kobold does not flinch."), "{}", last(&w));
+    assert_eq!(severity(&w, bones, "frightened"), 0, "no mind to frighten");
 }
 
 #[test]

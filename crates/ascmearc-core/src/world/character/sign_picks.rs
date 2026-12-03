@@ -21,9 +21,12 @@
 //!
 //! **Hound's bay** is a howl ([`Act::Howl`], [`crate::noise::HOWL_NOISE`]): every hostile that
 //! hears it (the hearing rules of every noise, its threshold and the walls between) and whose
-//! creature level is below the player's suffers its status (Frightened, one that `flees`),
-//! caused by the player; then its cooldown. No draw: no check (the owner's "unfair"). Refused,
-//! taking no time, on the overworld, which is silent.
+//! creature level is below the player's is threatened by the fear rule as War cry threatens
+//! (`fear.rs`, `World::threat_difficulty`: the mindless, the immune, and the warded pay no
+//! heed; else a Willpower check against the talent's `difficulty` + the player's Strength
+//! modifier + their Intimidate), and failing it suffers its status (Frightened, one that
+//! `flees`), caused by the player; then its cooldown. Its difficulty is high, a birth sign's
+//! gift (#2633). Refused, taking no time, on the overworld, which is silent.
 //!
 //! **Frightened**: a creature suffering a status that `flees` steps away from the one who gave
 //! it, to the free cell beside it farthest from them (Chebyshev, then straight-line distance;
@@ -39,6 +42,7 @@ use crate::msg;
 use crate::noise::{self, Act};
 use crate::world::combat::fight::Words;
 use crate::world::creatures::ai::Plan;
+use crate::world::health::fear::{Degrees, Fear, Fright};
 use crate::world::magic::spell::Caster;
 use crate::world::{ActorId, Spent, World};
 
@@ -123,13 +127,27 @@ impl World {
             {
                 continue;
             }
-            if self.perception.sees_actors_at(them.pos) {
-                fled.push(self.called_phrase(them));
+            let seen = self.perception.sees_actors_at(them.pos);
+            let who = self.called_phrase(them);
+            // A threat by the fear rule, as War cry's (`fear.rs`, `war_cry.rs::threat`).
+            let fear = Fear {
+                source: "hounds_bay",
+                status: bay.status,
+                difficulty: self.threat_difficulty(bay.difficulty),
+                degrees: Degrees::Fixed(bay.severity),
+                mindless: false,
+            };
+            let line = match self.frighten(Some(player), id, fear, events) {
+                Fright::NoHeed => None,
+                Fright::Stands => Some(msg::classes::DOES_NOT_FLINCH),
+                Fright::Quails => Some(msg::character::FLEES_FROM_YOU),
+            };
+            if let Some(line) = line.filter(|_| seen) {
+                fled.push(Msg::new(line).role("who", who));
             }
-            self.afflict(id, bay.status, bay.severity, Some(player), events);
         }
-        for who in fled {
-            self.say(Msg::new(msg::character::FLEES_FROM_YOU).role("who", who));
+        for line in fled {
+            self.say(line);
         }
         self.gift_cooldown(bay.cooldown, 1, events);
         Spent::Turn(price)

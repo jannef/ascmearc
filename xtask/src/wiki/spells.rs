@@ -565,6 +565,17 @@ pub(super) fn does(content: &Content, spell: &SpellData) -> String {
     {
         let _ = write!(text, "; everyone it harms suffers {} ({n})", status(s));
     }
+    if let Some(d) = spell.effect.difficulty {
+        let _ = write!(
+            text,
+            ", unless they pass a Willpower check against {d}; the mindless {}",
+            if spell.effect.takes_mindless {
+                "are frightened with no check"
+            } else {
+                "are never frightened"
+            }
+        );
+    }
     if let Some(n) = spell.effect.arcs {
         let reach = ascmearc_core::content::ARC_REACH;
         let _ = write!(
@@ -733,12 +744,16 @@ pub(super) fn rods(content: &Content) -> String {
                 status,
                 severity,
                 up_to_level,
+                difficulty,
             } => {
                 let name = &content.status(status).name;
+                let check = difficulty.map_or_else(String::new, |d| {
+                    format!(" who fails a Willpower check against {d}")
+                });
                 let takes = up_to_level.map_or_else(String::new, |l| {
                     format!(". Takes creatures to level {l}; one above it shrugs it off")
                 });
-                format!("{name} {severity} on everyone in it{takes}")
+                format!("{name} {severity} on everyone in it{check}{takes}")
             }
         };
         let _ = writeln!(

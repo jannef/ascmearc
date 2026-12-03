@@ -224,9 +224,10 @@ See also: [Creature powers](creature-powers.md), [Creature tricks](creature-tric
 ## Minds and eyes
 
 Some creatures have **no mind**. [Fear](status-effects.md#stunned-frightened-drowsy-surprised)
-from a threat or a blow does not touch them, so you cannot
-[intimidate](skill-uses.md#intimidating) them, and a [war cry](abilities.md#ability-war-cry), a
-roar, or a frightening blow does not frighten them. You cannot [feint](skill-uses.md#feinting) at them, and no
+does not touch them, so you cannot [intimidate](skill-uses.md#intimidating) them, and a
+[war cry](abilities.md#ability-war-cry), a roar, a frightening blow, or the
+[Fear](magic.md#spell-fear) spell does not frighten them. Only
+[Rebuke](magic.md#spell-rebuke) frightens the mindless undead. You cannot [feint](skill-uses.md#feinting) at them, and no
 [charm](allies.md#the-charmed) takes them. Most of the undead (skeletons, zombies, ghouls,
 shadows, and the like), constructs, vermin (rats, worms, and the like), the black pudding, and
 every [animated object](animated.md) have no mind. The undead that think do have one: vampires,
