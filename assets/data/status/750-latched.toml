@@ -15,3 +15,5 @@ start = "Something latches onto you."
 end = "You tear it off."
 dies = "is drained dry"
 death = "Drained dry"
+# A creature's rider of it is resisted by Dexterity (#2581): a quick body tears free before it bites in.
+rider_check = { check = "dexterity", difficulty = 15, levels = 6 }

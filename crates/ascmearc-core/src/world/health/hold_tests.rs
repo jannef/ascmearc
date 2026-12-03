@@ -139,7 +139,9 @@ fn a_bite_holds_with_its_grip_for_a_few_turns_tied_to_the_biter() {
         Affliction::Hold {
             status,
             difficulty: Some(40),
-            damage: None
+            damage: None,
+            // Slipped as its status's `rider_check` says, at a level-1 creature's.
+            check: Some((crate::stats::Stat::Dexterity, 15)),
         }
     );
     assert_eq!(
@@ -147,7 +149,8 @@ fn a_bite_holds_with_its_grip_for_a_few_turns_tied_to_the_biter() {
         Affliction::Hold {
             status,
             difficulty: None,
-            damage: None
+            damage: None,
+            check: Some((crate::stats::Stat::Dexterity, 15)),
         }
     );
     // A hold's degrees are the turns it lasts, drawn.

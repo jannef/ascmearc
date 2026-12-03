@@ -13,3 +13,5 @@ cost = 150
 cured_by = ["clear_head"]
 start = "You stagger."
 end = "You find your feet again."
+# A creature's rider of it is resisted by Strength (#2581): a strong body keeps its footing.
+rider_check = { check = "strength", difficulty = 15, levels = 6 }

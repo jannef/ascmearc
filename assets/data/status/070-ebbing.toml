@@ -13,3 +13,5 @@ mana_regen = 0
 eases = 30
 start = "Your power ebbs away."
 end = "Your power stops ebbing."
+# A creature's rider of it is resisted by Willpower (#2581): a firm mind holds its power.
+rider_check = { check = "willpower", difficulty = 15, levels = 6 }

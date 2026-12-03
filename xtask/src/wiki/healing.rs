@@ -21,6 +21,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("healing.md", healing),
     ("status-effects.md", status_effects),
     ("status-causes.md", status_causes),
+    ("rider-checks.md", rider_checks),
     ("diseases.md", diseases),
     ("disease-checks.md", disease_checks),
 ];
@@ -185,10 +186,17 @@ fn status_detail(def: &StatusDef, status: usize, what: &Affliction) -> Option<St
         Affliction::Hold {
             status: s,
             difficulty,
+            check,
             ..
         } if usize::from(s.0) == status => {
             let grip = difficulty.or(def.hold.map(|h| h.difficulty)).unwrap_or(0);
-            Some(format!(", grip {grip}"))
+            let slipped = match check {
+                Some((stat, d)) => {
+                    format!(", unless a {} check against {d} is made", stat_name(stat))
+                }
+                None => String::new(),
+            };
+            Some(format!(", grip {grip}{slipped}"))
         }
         _ => None,
     }
@@ -813,6 +821,38 @@ pub(super) fn status_causes(content: &Content) -> String {
                 c.detail.trim_start_matches(", "),
             );
         }
+    }
+    out
+}
+
+/// The creature levels [`rider_checks`] gives the difficulty at.
+const RIDER_LEVELS: [u8; 3] = [10, 30, 60];
+
+/// How a creature's attack that carries a status is resisted (#2581): each status's
+/// `rider_check`, its stat, and its difficulty at a few creature levels. A creature whose rider
+/// names its own check is in the Who causes it table.
+pub(super) fn rider_checks(content: &Content) -> String {
+    let levels: String = RIDER_LEVELS
+        .iter()
+        .map(|l| format!(" Level {l} |"))
+        .collect();
+    let mut out = format!(
+        "| Status | Resisted by |{levels}\n|---|---|{}\n",
+        ":---:|".repeat(RIDER_LEVELS.len())
+    );
+    for def in content.status_defs() {
+        let Some(r) = def.rider_check else {
+            continue;
+        };
+        let at: String = (RIDER_LEVELS.iter())
+            .map(|&l| format!(" {} |", r.at(l).1))
+            .collect();
+        let _ = writeln!(
+            out,
+            "| {} | {} |{at}",
+            link(Term::Status, &def.id, &def.name),
+            stat_link(r.check),
+        );
     }
     out
 }

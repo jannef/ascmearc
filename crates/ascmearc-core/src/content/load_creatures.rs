@@ -137,13 +137,13 @@ impl Content {
                 attacks.push(attack);
             }
             let mut attacks = attacks.into_iter();
-            let attack = attacks.next();
-            let more_attacks: Vec<_> = attacks.collect();
-            let breath = (spec.breath.as_ref())
+            let mut attack = attacks.next();
+            let mut more_attacks: Vec<_> = attacks.collect();
+            let mut breath = (spec.breath.as_ref())
                 .map(|b| b.resolve(self, status, |id| self.disease_id(id)))
                 .transpose()
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
-            let gaze = (spec.gaze.as_ref())
+            let mut gaze = (spec.gaze.as_ref())
                 .map(|g| g.resolve(self, status, |id| self.disease_id(id)))
                 .transpose()
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
@@ -167,7 +167,7 @@ impl Content {
                 .transpose()
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?
                 .flatten();
-            let throw = (spec.throw.clone())
+            let mut throw = (spec.throw.clone())
                 .map(|t| {
                     let kinds = self.resolve_kinds(t.damage_type.as_ref())?;
                     t.resolve(self, status, |id| self.disease_id(id), kinds)
@@ -200,6 +200,13 @@ impl Content {
             if let Some(mimic) = &mut spec.mimic {
                 mimic.family = CreatureId(id.0 - u16::from(mimic.member));
             }
+            // A rider with no check of its own takes its status's at this level (#2581).
+            let riders = (attack.iter_mut().chain(&mut more_attacks))
+                .flat_map(|a| &mut a.on_hit)
+                .chain(gaze.iter_mut().flat_map(|g| &mut g.riders))
+                .chain(breath.iter_mut().flat_map(|b| &mut b.riders))
+                .chain(throw.iter_mut().flat_map(|t| &mut t.attack.on_hit));
+            super::status::rider_checks(self, spec.level, riders);
             let riders = (attack.iter().chain(&more_attacks))
                 .flat_map(|a| &a.on_hit)
                 .chain(gaze.iter().flat_map(|g| &g.riders))

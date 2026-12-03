@@ -133,6 +133,15 @@ tick; the class abilities (I1–I4) give theirs with `afflict(player, status, 1,
 `Unavailable::While(cooldown)` in `Ability::unavailable` while it lasts; a creature's gaze
 (`world/creatures/gaze.rs`) takes the `gaze` status as a summoning takes `summoning`, and its riders fall
 through `World::rider`, the one place an `on_hit` entry is drawn and applied (a blow's too).
+**Rider checks** (#2581): a creature's rider's `chance` is whether the blow carries it; then the
+target resists it with the shared check (`World::resists`, `drain.rs`: the stat's modifier, Iron
+will's, Knowledge for the player, training; no sure ends). A rider that names no `check` and
+`difficulty` takes its status's `rider_check` (`content::RiderCheck`: stat, difficulty, and a
+point every `levels` creature levels) at the creature's level, filled in at load
+(`content/status.rs::rider_checks`, from `load_creatures.rs`; unchecked when the status has none, which `world/health/rider_check_tests.rs` keeps from the built-in data),
+so `Affliction::Status`'s and `Affliction::Hold`'s `check` is always set on a creature's rider
+(a hold's is slipping the grab, before `afflict`). A unique's `inflict` and a gift's
+`unarmed_on_hit` (the player's riders) take none. Fear riders go through `frighten` as below.
 Averted (`world/creatures/avert.rs`) is no status: it is derived from the perception. Creature AI reads `blocks`
 for steps only: a creature a status of its blocks `step` (Held, Drowning grip's, #269) never
 steps or opens a door (`creature_steps`) and attacks its holder instead (`World::held_back`,
@@ -191,8 +200,9 @@ Willpower check modifier, Knowledge for the player, training) on the stream
 Callers: `roar.rs` (`roar`), `war_cry.rs::cow` (`war_cry`, also Intimidate's), `smite.rs`
 (`smite`), and `status.rs::rider` (`rider`: a creature's blow, gaze, or breath whose status
 flees, its difficulty the rider's `check`); `aura.rs` asks `fearless` before an aura of fear's
-own Willpower check. The loader refuses fear without a Willpower check on an `on_hit` rider
-(`content/status.rs::fear_riders`, creatures and a unique's `inflict`) and on an aura
+own Willpower check. The loader refuses fear whose check is not Willpower on an `on_hit` rider
+(`content/status.rs::fear_riders`; a creature's rider that names none has Frightened's
+`rider_check` by then, Willpower; a unique's `inflict` takes none, so its fear is refused) and on an aura
 (`content/aura.rs`). Tests: `world/health/fear_tests.rs` and each source's. A status that blocks `cast` also refuses spending
 mana (`World::spend_mana`) and greys out a class active that costs mana (`Ability::unavailable`).
 Silenced also blocks `song` (the bard's songs, `world/classes/song.rs`, #870). A song's statuses

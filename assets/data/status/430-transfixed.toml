@@ -11,3 +11,5 @@ cost = 200
 cured_by = ["clear_head"]
 start = "You are transfixed."
 end = "You shake off the stare."
+# A creature's rider of it is resisted by Willpower (#2581): a firm mind looks away.
+rider_check = { check = "willpower", difficulty = 15, levels = 6 }

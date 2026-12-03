@@ -9,3 +9,5 @@ blocks = ["step"]
 escape = 13
 start = "Sticky strands hold you fast."
 end = "You tear free of the web."
+# A creature's rider of it is resisted by Dexterity (#2581): a quick body slips the strands.
+rider_check = { check = "dexterity", difficulty = 15, levels = 6 }
