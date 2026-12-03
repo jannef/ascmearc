@@ -428,7 +428,7 @@ potion_of_restoration = { word = "palautuksen juoma/10", forms = { material = "l
 potion_of_sea_legs = { word = "vedenkävijän juoma/10", forms = { material = "lasinen" } }
 potion_of_seeing = { word = "näkijän juoma/10", forms = { material = "lasinen" } }
 potion_of_sustenance = { word = "ravinto|juoma/10", forms = { material = "lasinen" } }
-potion_of_the_quick = { word = "elävien tunnon juoma/10", forms = { material = "lasinen" } }
+potion_of_the_quick = { word = "elävien juoma/10", forms = { material = "lasinen" } }
 potion_of_the_unseen = { word = "näkymättömien juoma/10", forms = { material = "lasinen" } }
 potion_of_vigour = { word = "sitkeys|juoma/10", forms = { material = "lasinen" } }
 potion_of_warmth = { word = "salamanterin juoma/10", forms = { material = "lasinen" } }
