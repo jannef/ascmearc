@@ -260,8 +260,8 @@ fn the_clip_files_regression() {
         "%abc-2.1\nX:1\nT:t\nM:3/4\nL:1/8\nQ:1/4=90\nV:1\nV:2\nK:G\n\
          [V:1] !p!G2 (3ABc !<(!d2|!f!g3 f/e/ [dd]2!<)!|\n[V:2] G,6|D,6|\n",
         Some(
-            "[[voice]]\nid = \"1\"\npatch = \"sine\"\ngm = 73\npan = 0.25\n\
-             [[voice]]\nid = \"2\"\npatch = \"sine\"\ngm = 42\n\
+            "[[voice]]\nid = \"1\"\ngm = 73\npan = 0.25\n\
+             [[voice]]\nid = \"2\"\ngm = 42\n\
              [[lane]]\nvoices = [\"2\"]\nparam = \"gain\"\npoints = [{ at = \"1\", value = 0.0 }, { at = \"end\", value = -6.0 }]\n",
         ),
         "",

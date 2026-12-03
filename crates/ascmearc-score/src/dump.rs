@@ -198,10 +198,7 @@ pub fn score(compiled: &Compiled, name: &str, abc: &str) -> String {
         );
     }
     for (k, c) in s.channels.iter().enumerate() {
-        let mut line = format!(
-            "channel {k:<3} {:<6} {:<12} pan {}  gain {}",
-            c.id, c.patch, c.pan, c.gain
-        );
+        let mut line = format!("channel {k:<3} {:<6} pan {}  gain {}", c.id, c.pan, c.gain);
         if c.players > 1 {
             let _ = write!(line, "  players {}", c.players);
         }

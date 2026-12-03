@@ -19,7 +19,7 @@ fn t(n: i64, d: i64) -> Time {
 /// toml, no file, no text but the score's.
 #[test]
 fn a_score_and_its_midi_with_no_file() {
-    let perf = Performance::default().voice("1", "piano");
+    let perf = Performance::default().voice("1");
     let compiled = compile_piece(
         &Sources::code(SCALE),
         &perf,
@@ -29,7 +29,6 @@ fn a_score_and_its_midi_with_no_file() {
     .unwrap_or_else(|e| panic!("{}", e.first()));
     let score = &compiled.score;
     assert_eq!(score.channels.len(), 1);
-    assert_eq!(score.channels[0].patch, "piano");
     let pitches: Vec<i32> = score.notes.iter().map(|n| n.pitch.0 >> 16).collect();
     assert_eq!(pitches, [60, 62, 64, 65, 67, 69, 71, 72]);
     for (k, n) in score.notes.iter().enumerate() {
@@ -59,7 +58,7 @@ fn a_performance_in_code_restates_a_field() {
         0..0,
         VoiceEntry {
             gate: Some(Spanned::new(0..0, super::file::Exact(Time::WHOLE))),
-            ..VoiceEntry::new("1", "organ")
+            ..VoiceEntry::new("1")
         },
     ));
     let score = compile_piece(
@@ -79,13 +78,13 @@ fn a_performance_in_code_restates_a_field() {
 fn a_performance_in_code_is_checked_against_the_score() {
     let two = "X:1\nM:4/4\nL:1/4\nK:C\nV:a\nCDEF|\nV:b\nCDEF|\n";
     let defaults = Defaults::standard();
-    let only_a = Performance::default().voice("a", "piano");
+    let only_a = Performance::default().voice("a");
     let e = compile_piece(&Sources::code(two), &only_a, &defaults, &Limits::DEFAULT)
         .expect_err("voice b has no entry");
     let d = e.first();
     assert_eq!(d.origin, Origin::Score, "{e:?}");
     assert!(d.message.contains("voice \"b\""), "{}", d.message);
-    let extra = only_a.voice("b", "piano").voice("c", "piano");
+    let extra = only_a.voice("b").voice("c");
     let e = compile_piece(&Sources::code(two), &extra, &defaults, &Limits::DEFAULT)
         .expect_err("the score has no voice c");
     let p = e.first();

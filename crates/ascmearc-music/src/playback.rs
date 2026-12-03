@@ -1,0 +1,220 @@
+//! A piece's playback: what the player needs besides the [`Score`] (docs/dev/music.md "The
+//! performance file"). Which patch plays each voice of the score, how many of a voice's notes
+//! may sound at once, and whether the piece plays with the hall. The score's own settings (its
+//! pans, gains, tempo, loop) are the score crate's `Performance`; a program that keeps both in
+//! one file (the game's loader) joins the two by the voices' ids.
+//!
+//! [`pack`](crate::pack()) holds the piece to it: each voice of the score has an entry, each
+//! entry's patch is among the patches, each voice's notes sounding at once (tails included)
+//! are within its `voices`, and a hall it asks for is given. [`fit`] is the voice count's part
+//! of that, which a caller may run on its own. Every refusal is a [`Refusal`] that says which
+//! entry or note it is about, so that the caller can place it in its own files.
+//!
+//! Each value keeps its place in its file ([`Spanned`], the score crate's), read with the
+//! `serde` feature; built in code ([`Playback::voice`]) its place is `0..0`.
+//!
+//! | Key | Value |
+//! |---|---|
+//! | `hall` | a boolean, default false: the piece plays with the hall in the rear speakers ([`Music::hall`](crate::Music::hall)) |
+//! | `[[voice]]` `id` | a voice of the score, by its `V:` id |
+//! | `patch` | the sound that plays it: a sound's `id` among the patches [`pack`](crate::pack()) is given |
+//! | `voices` | 1 to 128 ([`VOICES`]), optional: the most of this voice's notes that may sound at once, tails included |
+
+use std::fmt;
+use std::ops::RangeInclusive;
+
+use ascmearc_score::perform::file::Spanned;
+use ascmearc_score::score::Score;
+
+use crate::Error;
+use crate::voices::{CountError, Voices, count};
+
+/// `[[voice]].voices`: the most a voice may declare, the player's ceiling (design §9.4).
+pub const VOICES: RangeInclusive<u32> = 1..=128;
+
+/// A piece's playback (the module's table): read from a file (`serde`), or built in code.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
+pub struct Playback {
+    /// Whether the piece plays with the hall in the rear speakers.
+    pub hall: Option<Spanned<bool>>,
+    /// One for each voice of the score.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub voice: Vec<Spanned<PlayVoice>>,
+}
+
+/// `[[voice]]`: how one voice of the score is played.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
+pub struct PlayVoice {
+    /// The score's `V:` id.
+    pub id: Spanned<String>,
+    /// The sound that plays it: a patch's `id`.
+    pub patch: Spanned<String>,
+    /// The most of its notes sounding at once, tails included.
+    pub voices: Option<Spanned<u32>>,
+}
+
+impl PlayVoice {
+    /// Voice `id` on `patch`, its notes held only by the pool.
+    pub fn new(id: &str, patch: &str) -> PlayVoice {
+        PlayVoice {
+            id: Spanned::new(0..0, id.to_owned()),
+            patch: Spanned::new(0..0, patch.to_owned()),
+            voices: None,
+        }
+    }
+}
+
+impl Playback {
+    /// This playback with one more voice: `Playback::default().voice("1", "sine")`.
+    #[must_use]
+    pub fn voice(mut self, id: &str, patch: &str) -> Playback {
+        self.voice
+            .push(Spanned::new(0..0, PlayVoice::new(id, patch)));
+        self
+    }
+
+    /// The index in [`Playback::voice`] of the entry for the voice `id`: its first.
+    pub fn find(&self, id: &str) -> Option<usize> {
+        (self.voice.iter()).position(|v| v.get_ref().id.get_ref() == id)
+    }
+
+    /// Whether it asks for the hall.
+    pub fn hall(&self) -> bool {
+        self.hall.as_ref().is_some_and(|h| *h.get_ref())
+    }
+}
+
+/// Why [`pack`](crate::pack()) or [`fit`] refuses a piece. A `voice` is an index into
+/// [`Playback::voice`], a `channel` one into the score's channels.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Refusal {
+    /// A voice of the score that has no entry in the playback.
+    Unplayed { channel: u16, id: String },
+    /// An entry whose patch is not among the patches.
+    NoPatch { voice: usize },
+    /// An entry whose patch is among them but is not a patch: why.
+    NotAPatch { voice: usize, why: String },
+    /// An entry whose `voices` is outside [`VOICES`].
+    Voices { voice: usize },
+    /// The playback asks for the hall, and [`Music::hall`](crate::Music::hall) has none.
+    NoHall,
+    /// The notes could not be counted: a looped piece whose pass is too short for its tails.
+    Count(CountError),
+    /// More notes sound at once than the pool (`limit`, [`Music::voices`](crate::Music::voices)).
+    Pool { voices: Box<Voices>, limit: u32 },
+    /// More of a voice's notes sound at once than its entry's `voices`.
+    Polyphony {
+        voice: usize,
+        channel: u16,
+        voices: Box<Voices>,
+    },
+    /// A value out of its range, or a piece the timing's arithmetic does not hold.
+    Pack(Error),
+}
+
+impl From<Error> for Refusal {
+    fn from(e: Error) -> Refusal {
+        Refusal::Pack(e)
+    }
+}
+
+impl fmt::Display for Refusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Refusal::Unplayed { id, .. } => write!(f, "voice {id} has no entry in the playback"),
+            Refusal::NoPatch { voice } => write!(f, "the playback's voice {voice}: no such patch"),
+            Refusal::NotAPatch { voice, why } => {
+                write!(f, "the playback's voice {voice}: not a patch: {why}")
+            }
+            Refusal::Voices { voice } => write!(
+                f,
+                "the playback's voice {voice}: its voices is outside {} to {}",
+                VOICES.start(),
+                VOICES.end()
+            ),
+            Refusal::NoHall => f.write_str("the playback asks for the hall, and there is none"),
+            Refusal::Count(e) => e.fmt(f),
+            Refusal::Pool { voices, limit } => write!(
+                f,
+                "{} notes sound at once, the limit is {limit}",
+                voices.piece.voices
+            ),
+            Refusal::Polyphony {
+                channel, voices, ..
+            } => write!(
+                f,
+                "channel {channel} sounds {} notes at once, more than its voices",
+                voices.channels[usize::from(*channel)].voices
+            ),
+            Refusal::Pack(e) => e.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for Refusal {}
+
+/// Counts `score`'s notes sounding at once with `tails_us[c]` the tail of channel `c` in
+/// microseconds (`crate::voices::count`), and holds the piece to the pool `limit` and each voice
+/// to its entry's `voices`; with the count. Refused, in this order: a voice of the score with no
+/// entry, a `voices` outside [`VOICES`], a pass too short for its tails, the pool, then the
+/// first voice past its own. A refusal at the pool or a voice names its peak's moment.
+///
+/// # Panics
+///
+/// When `tails_us` is not one a channel: the caller's mistake, not the piece's.
+pub fn fit(
+    score: &Score,
+    playback: &Playback,
+    tails_us: &[u32],
+    limit: u32,
+) -> Result<Voices, Refusal> {
+    // Each channel's entry.
+    let mut entries = Vec::with_capacity(score.channels.len());
+    for (c, channel) in score.channels.iter().enumerate() {
+        let Some(k) = playback.find(&channel.id) else {
+            return Err(Refusal::Unplayed {
+                channel: u16::try_from(c).unwrap_or(u16::MAX),
+                id: channel.id.clone(),
+            });
+        };
+        entries.push(k);
+    }
+    for (k, entry) in playback.voice.iter().enumerate() {
+        if let Some(n) = &entry.get_ref().voices
+            && !VOICES.contains(n.get_ref())
+        {
+            return Err(Refusal::Voices { voice: k });
+        }
+    }
+    let voices = match count(score, tails_us) {
+        Ok(v) => v,
+        Err(e @ CountError::Tails { .. }) => panic!("{e}"),
+        Err(e) => return Err(Refusal::Count(e)),
+    };
+    if voices.piece.voices > limit {
+        return Err(Refusal::Pool {
+            voices: Box::new(voices),
+            limit,
+        });
+    }
+    for (c, (peak, &k)) in voices.channels.iter().zip(&entries).enumerate() {
+        let own = playback.voice[k].get_ref().voices.as_ref();
+        if let Some(own) = own
+            && peak.voices > *own.get_ref()
+        {
+            return Err(Refusal::Polyphony {
+                voice: k,
+                channel: u16::try_from(c).unwrap_or(u16::MAX),
+                voices: Box::new(voices),
+            });
+        }
+    }
+    Ok(voices)
+}

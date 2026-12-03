@@ -45,6 +45,28 @@ pub(super) fn try_compiled(
     compile_piece(&Sources::new(abc, perf, defaults), &p, &d, limits)
 }
 
+/// A piece of the game's (`assets/music/`): its file's `[score]` half, the score's performance
+/// (the game's loader reads the file whole, with its `[play]`).
+fn game_piece(abc: &str, file: &str) -> Score {
+    #[derive(serde::Deserialize)]
+    struct GameFile {
+        score: Performance,
+        #[serde(rename = "play")]
+        _play: toml::Table,
+    }
+    let f: GameFile = toml::from_str(file).expect("the game's file is toml");
+    let d: Defaults = toml::from_str(DEFAULTS).expect("the defaults are toml");
+    match compile_piece(
+        &Sources::new(abc, file, DEFAULTS),
+        &f.score,
+        &d,
+        &Limits::DEFAULT,
+    ) {
+        Ok(c) => c.score,
+        Err(e) => panic!("{}", e.first()),
+    }
+}
+
 pub(super) fn piece(abc: &str, perf: &str) -> Score {
     compiled(abc, perf).score
 }
@@ -70,7 +92,7 @@ fn gated(written: Time) -> Time {
     written.checked_scale(23, 25).expect("fits")
 }
 
-const ONE_VOICE: &str = "[[voice]]\nid = \"1\"\npatch = \"sine\"\n";
+const ONE_VOICE: &str = "[[voice]]\nid = \"1\"\n";
 
 /// (onset, length, MIDI pitch, gain) of each note, in order.
 fn events(s: &Score) -> Vec<(Time, Time, i32, Fixed)> {
@@ -109,7 +131,6 @@ fn plain_notes_take_the_default_gate_and_the_start_dynamic() {
     assert_eq!(s.tempo.base, 1);
     assert_eq!(s.tempo.segments, vec![Segment { from: 0, period: 4 }]);
     assert_eq!(s.length, Time::WHOLE);
-    assert_eq!(s.channels[0].patch, "sine");
     assert_eq!(s.channels[0].gain, Fixed::ZERO);
     assert_eq!(s.looped, None);
     assert!(s.note_ramps.is_empty() && s.channel_ramps.is_empty());
@@ -190,7 +211,7 @@ fn articulations_and_slurs_set_the_gates() {
 
 #[test]
 fn a_voice_gate_is_over_the_default_and_under_the_marks() {
-    let perf = "[[voice]]\nid = \"1\"\npatch = \"sine\"\ngate = \"1/2\"\n";
+    let perf = "[[voice]]\nid = \"1\"\ngate = \"1/2\"\n";
     let s = piece(
         "%abc-2.1\nX:1\nT:t\nM:3/4\nL:1/4\nQ:1/4=60\nK:C\nC (D E)|\n",
         perf,
@@ -347,7 +368,7 @@ fn a_note_held_across_a_hairpin_swells() {
 #[test]
 fn an_expression_holds_until_its_voice_marks_a_dynamic() {
     let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nV:A\n!p!C D|E F|!f!G A|\nV:B\nC, D,|E, F,|G, A,|\n";
-    let perf = "[[voice]]\nid = \"A\"\npatch = \"x\"\n[[voice]]\nid = \"B\"\npatch = \"x\"\n\
+    let perf = "[[voice]]\nid = \"A\"\n[[voice]]\nid = \"B\"\n\
                 [[expression]]\nword = \"sehr zart\"\nat = \"2\"\nvoices = [\"A\", \"B\"]\n\
                 gain = -4.0\ngate = 1\n";
     let c = compiled(abc, perf);
@@ -464,7 +485,7 @@ fn a_tempo_table_replaces_every_q_of_the_score() {
 #[test]
 fn a_fermata_slows_its_stretch_for_every_voice() {
     let abc = "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\nV:1\nC !fermata!D E F|\nV:2\nC, !fermata!z E, F,|\n";
-    let perf = "[[voice]]\nid = \"1\"\npatch = \"x\"\n[[voice]]\nid = \"2\"\npatch = \"x\"\n";
+    let perf = "[[voice]]\nid = \"1\"\n[[voice]]\nid = \"2\"\n";
     let s = piece(abc, perf);
     let at = |x: Time| s.tempo.ticks(x).expect("on the grid");
     // The two marks hold one stretch: one fermata, twice as slow.
@@ -562,7 +583,7 @@ fn a_chord_of_unequal_notes_gates_each_note() {
 #[test]
 fn notes_are_ordered_by_onset_channel_and_pitch() {
     let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nV:A\nE G|\nV:B\n[CE] D|\n";
-    let perf = "[[voice]]\nid = \"A\"\npatch = \"x\"\n[[voice]]\nid = \"B\"\npatch = \"x\"\n";
+    let perf = "[[voice]]\nid = \"A\"\n[[voice]]\nid = \"B\"\n";
     let s = piece(abc, perf);
     let order: Vec<(u32, u16, i32)> = s
         .notes
@@ -604,14 +625,14 @@ fn a_piece_restates_a_default() {
 
 #[test]
 fn channels_carry_their_voice_entries() {
-    let perf = "[piece]\ngain = -1.5\n[[voice]]\nid = \"1\"\npatch = \"horn\"\npan = -0.2\n\
-                gain = -3.0\nvoices = 2\nplayers = 6\ngm = 60\n";
+    let perf = "[piece]\ngain = -1.5\n[[voice]]\nid = \"1\"\npan = -0.2\n\
+                gain = -3.0\nplayers = 6\ngm = 60\n";
     let all = compiled("%abc-2.1\nX:1\nT:t\nL:1/4\nQ:1/4=60\nK:C\nC|\n", perf);
     let s = &all.score;
     let c = &s.channels[0];
     assert_eq!(
-        (c.patch.as_str(), c.pan, c.gain, c.players, c.gm),
-        ("horn", Fixed(-13107), db(-30), 6, Some(60))
+        (c.pan, c.gain, c.players, c.gm),
+        (Fixed(-13107), db(-30), 6, Some(60))
     );
     assert_eq!(s.gain, db(-15));
     assert_eq!(all.report.tune, 1);
@@ -637,8 +658,8 @@ fn the_query_answers_by_onset_half_open() {
 #[test]
 fn the_dump_reads_as_the_list() {
     let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nV:A\nG|!p!C !<(!D!<)!|!f!E F|\nV:B\nz|C, D,|E, F,|\n";
-    let perf = "[[voice]]\nid = \"A\"\npatch = \"horn\"\npan = 0.15\n[[voice]]\nid = \"B\"\n\
-                patch = \"bass\"\ngain = -3.0\nvoices = 2\nplayers = 4\ngm = 44\n\
+    let perf = "[[voice]]\nid = \"A\"\npan = 0.15\n[[voice]]\nid = \"B\"\n\
+                gain = -3.0\nplayers = 4\ngm = 44\n\
                 [[lane]]\nvoices = [\"B\"]\nparam = \"gain\"\npoints = [{ at = \"2\", value = 0.0 }, { at = \"end\", value = -60.0 }]\n\
                 [[expression]]\nword = \"sehr zart\"\nat = \"2\"\nvoices = [\"B\"]\ngain = -4.0\n\
                 [loop]\nfrom = \"1\"\nrest = 4\n";
@@ -660,7 +681,7 @@ fn the_dump_names_the_parsers_warnings() {
 
 #[test]
 fn the_vorspiel_performs() {
-    // The transcription with a stand-in performance: every voice on one patch, the loop from
+    // The transcription with a stand-in performance: an entry for every voice, the loop from
     // the start (M4b writes the real one). Its compile time is measured in the PR (design §17).
     let abc = include_str!("../../../../assets/music/rheingold_vorspiel.abc");
     let parsed = crate::abc::parse(abc).expect("the Vorspiel parses");
@@ -668,7 +689,7 @@ fn the_vorspiel_performs() {
         .expect("the Vorspiel expands");
     let mut perf = String::new();
     for v in &timeline.voices {
-        perf.push_str(&format!("[[voice]]\nid = \"{}\"\npatch = \"x\"\n", v.id));
+        perf.push_str(&format!("[[voice]]\nid = \"{}\"\n", v.id));
     }
     perf.push_str("[loop]\nfrom = \"1\"\nrest = 4\n");
     let s = piece(abc, &perf);
@@ -689,11 +710,11 @@ fn the_death_music_performs_with_its_performance() {
     // The death scene's score (#2392) with the performance that sits beside it (M4b): looped
     // from bar 16 after the held close.
     let abc = include_str!("../../../../assets/music/wagner_death.abc");
-    let perf = include_str!("../../../../assets/music/wagner_death.toml");
+    let file = include_str!("../../../../assets/music/wagner_death.toml");
     let parsed = crate::abc::parse(abc).expect("the death music parses");
     let timeline = crate::expand::expand(abc, &parsed.file, None, &Limits::DEFAULT)
         .expect("the death music expands");
-    let s = piece(abc, perf);
+    let s = game_piece(abc, file);
     assert_eq!(s.channels.len(), timeline.voices.len());
     // The timpani's rolls (`!trill!`, the only trills) are each one held note: the performance
     // sets the trill's step to a whole note, and a trill's last step is the main note.
@@ -709,11 +730,11 @@ fn the_tavern_set_plays_its_three_tunes_in_turn_and_loops_to_the_first() {
     // ending, and our bar of rest: 118 bars of 4/4), the saltarello's four partes each
     // repeated (82 bars of 6/8), and the rota's 48 bars of 3/2; then round to bar 1.
     let abc = include_str!("../../../../assets/music/tavern_set.abc");
-    let perf = include_str!("../../../../assets/music/tavern_set.toml");
+    let file = include_str!("../../../../assets/music/tavern_set.toml");
     let parsed = crate::abc::parse(abc).expect("the set parses");
     let timeline =
         crate::expand::expand(abc, &parsed.file, None, &Limits::DEFAULT).expect("the set expands");
-    let s = piece(abc, perf);
+    let s = game_piece(abc, file);
     assert_eq!(s.channels.len(), 3);
     // The estampie's ornament signs (!pralltriller!) are three notes each.
     let ornaments: usize = abc
@@ -754,7 +775,7 @@ fn the_vorspiels_sehr_zart_softens_and_joins_the_trumpets_from_bar_113() {
         .expect("the Vorspiel expands");
     let mut perf = String::new();
     for v in &timeline.voices {
-        perf.push_str(&format!("[[voice]]\nid = \"{}\"\npatch = \"x\"\n", v.id));
+        perf.push_str(&format!("[[voice]]\nid = \"{}\"\n", v.id));
     }
     let plain = piece(abc, &perf);
     perf.push_str(

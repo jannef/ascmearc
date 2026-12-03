@@ -1,5 +1,5 @@
 //! Timeline + performance → [`Score`] and its [`Report`] (design §5.1's third stage, §6, §7):
-//! what is ours to decide. Channels and patches, dynamics to gains, marks to gates, hairpins to
+//! what is ours to decide. Channels, dynamics to gains, marks to gates, hairpins to
 //! ramps, expressions, lanes, the tempo map, and the loop.
 //!
 //! The performance file's types are in [`file`](mod@file); the caller reads the toml (core, with the
@@ -17,7 +17,7 @@
 //! use ascmearc_score::perform::{Sources, compile_piece};
 //!
 //! let abc = "X:1\nT:Scale\nM:4/4\nL:1/8\nQ:1/4=120\nK:C\nCDEF GABc|\n";
-//! let perf = Performance::default().voice("1", "piano");
+//! let perf = Performance::default().voice("1");
 //! let defaults = Defaults::standard();
 //! let compiled = compile_piece(&Sources::code(abc), &perf, &defaults, &Limits::DEFAULT)
 //!     .expect("a score");
@@ -382,7 +382,6 @@ fn channels(timeline: &Timeline, perf: &Performance) -> Result<Vec<Channel>, Fau
         out.push(Channel {
             id: v.id.clone(),
             name: v.name.clone(),
-            patch: e.patch.get_ref().clone(),
             pan: check(e.pan.as_ref(), settings::PAN, "[[voice]].pan")?,
             gain: check(e.gain.as_ref(), settings::GAIN, "[[voice]].gain")?,
             players: e

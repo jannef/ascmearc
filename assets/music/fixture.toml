@@ -1,17 +1,27 @@
 # The fixture's performance (docs/design/music.md §6.1; the fields: README.toml): both voices on
 # the plain sine, looped from its first bar with a second of rest.
 
-[[voice]]
+[[score.voice]]
 id = "Hi"
-patch = "sine"
 pan = 0.25
 
-[[voice]]
+[[score.voice]]
 id = "Lo"
-patch = "sine"
 pan = -0.25
 gain = -3.0
 
-[loop]
+[score.loop]
 from = "1"
 rest = 1
+
+# Which patch plays each voice of the score (a sound of category "music", data/sounds/), by
+# its id.
+[play]
+
+[[play.voice]]
+id = "Hi"
+patch = "sine"
+
+[[play.voice]]
+id = "Lo"
+patch = "sine"

@@ -12,8 +12,8 @@ fn piece(players: u32, music: &Music) -> Vec<u8> {
     let abc =
         "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=120\nK:C\nV:S\n[CEG]2 [DFA]2|\nV:L\nc d e f|\n";
     let perf = format!(
-        "[[voice]]\nid = \"S\"\npatch = \"sine\"\nplayers = {players}\n\
-         [[voice]]\nid = \"L\"\npatch = \"sine\"\n"
+        "[[voice]]\nid = \"S\"\nplayers = {players}\n\
+         [[voice]]\nid = \"L\"\n"
     );
     packed_with(abc, &perf, music)
 }

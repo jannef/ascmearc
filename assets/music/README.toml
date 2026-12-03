@@ -27,43 +27,54 @@
 # Nothing is clamped: every number has a range (in parentheses), and one outside it fails the
 # load with its line. Unknown fields are errors.
 #
-# A piece's file:
-#   [piece]          optional
-#     tune           the X: number in the .abc; may be left out when there is one tune
-#     gain           dB, a trim of the whole piece (-24 to 12; default 0)
-#   [tempo]          optional: with `beat` and `bpm`, replaces every Q: of the score
-#     beat           the beat's length in whole notes, exact ("3/8")
-#     bpm            beats a minute, exact
-#   [[tempo.ramp]]   a ritardando or accelerando, compiled into steps
-#     from, to       positions; `from` before `to`, no two ramps overlap
-#     bpm            the tempo it ends on, and holds after, exact
-#     step           whole notes, exact; must divide the ramp's span
-#   [[voice]]        one for each voice (V:) of the score, by its id, and every voice has one
-#     id             the score's voice id
-#     patch          a sound of category "music" (data/sounds/), with a root
-#     pan            -1 left to 1 right (default 0)
-#     gain           dB (-60 to 12; default 0)
-#     gate           this voice's gate over [gate].default, exact (above 0, to 1)
-#     voices         the most of its notes sounding at once, tails included (1 to 128)
-#     players        a section's players: each note played by this many voices, each its own
-#                    player, as the Music quality setting allows (1 to 32; docs/dev/music.md
-#                    "Section players")
-#     gm             a General MIDI program, for the export only (0 to 127)
-#   [[lane]]         automation of the voices' channels, summed with the rest
-#     voices         a list of voice ids, or "all"
-#     param          "gain" (dB, -60 to 12) or "pan" (-1 to 1, with the voice's pan)
-#     points         [{ at = position, value }, ...], rising in time
-#   [[expression]]   a printed word ABC has no decoration for: a dynamic and a gate beside it
-#     word           as printed: for the reader and the dump, never shown to the player
-#     at             a position; it holds until each voice's next dynamic mark or expression
-#     voices         a list of voice ids
-#     gain           dB added to those voices' notes (-60 to 12); optional
-#     gate           their gate, exact (above 0, to 1); optional, but one of the two is given
-#   [loop]           optional: without it the piece plays once
-#     from           a bar line: the loop runs from here to the end of the piece
-#     rest           seconds of silence before the turn, exact (0 to 60)
+# A piece's file has two halves, each a table of its own: [score], how the score is played,
+# and [play], what plays it. The two name the score's voices by their ids, and the loader joins
+# them: every voice of the score has a [[score.voice]] and a [[play.voice]], and every entry
+# names a voice of the score.
+#   [score.piece]          optional
+#     tune                 the X: number in the .abc; may be left out when there is one tune
+#     gain                 dB, a trim of the whole piece (-24 to 12; default 0)
+#   [score.tempo]          optional: with `beat` and `bpm`, replaces every Q: of the score
+#     beat                 the beat's length in whole notes, exact ("3/8")
+#     bpm                  beats a minute, exact
+#   [[score.tempo.ramp]]   a ritardando or accelerando, compiled into steps
+#     from, to             positions; `from` before `to`, no two ramps overlap
+#     bpm                  the tempo it ends on, and holds after, exact
+#     step                 whole notes, exact; must divide the ramp's span
+#   [[score.voice]]        one for each voice (V:) of the score, by its id, and every voice has one
+#     id                   the score's voice id
+#     pan                  -1 left to 1 right (default 0)
+#     gain                 dB (-60 to 12; default 0)
+#     gate                 this voice's gate over [score.gate].default, exact (above 0, to 1)
+#     players              a section's players: each note played by this many voices, each its
+#                          own player, as the Music quality setting allows (1 to 32;
+#                          docs/dev/music.md "Section players")
+#     gm                   a General MIDI program, for the export only (0 to 127)
+#   [[score.lane]]         automation of the voices' channels, summed with the rest
+#     voices               a list of voice ids, or "all"
+#     param                "gain" (dB, -60 to 12) or "pan" (-1 to 1, with the voice's pan)
+#     points               [{ at = position, value }, ...], rising in time
+#   [[score.expression]]   a printed word ABC has no decoration for: a dynamic and a gate beside it
+#     word                 as printed: for the reader and the dump, never shown to the player
+#     at                   a position; it holds until each voice's next dynamic mark or expression
+#     voices               a list of voice ids
+#     gain                 dB added to those voices' notes (-60 to 12); optional
+#     gate                 their gate, exact (above 0, to 1); optional, but one of the two is given
+#   [score.loop]           optional: without it the piece plays once
+#     from                 a bar line: the loop runs from here to the end of the piece
+#     rest                 seconds of silence before the turn, exact (0 to 60)
+#   [score.dynamics], [score.gate], [score.time], [score.grace], [score.ornament]
+#                          optional: the mark tables below, any field restated for this piece
+#   [play]
+#     hall                 true: the piece plays with the hall in the rear speakers
+#                          (data/sounds/mix.toml [music.hall]); default false
+#   [[play.voice]]         one for each voice (V:) of the score, by its id, and every voice has one
+#     id                   the score's voice id
+#     patch                a sound of category "music" (data/sounds/), with a root
+#     voices               the most of its notes sounding at once, tails included (1 to 128)
 #
-# The mark tables (defaults.toml gives every field; a piece may restate any):
+# The mark tables (defaults.toml gives every field, at its top level; a piece may restate any
+# in its [score]):
 #   [dynamics]       dB of each mark, pppp to ffff (-60 to 12); `start`, the level before any
 #                    mark (a mark's name); `sfz` and `accent`, dB on their note (0 to 24);
 #                    `hairpin`, dB a hairpin with no mark at its far end moves (above 0, to 24)
@@ -77,6 +88,7 @@
 #                    `turn`, `invertedturn`, `roll` ({ step }), `arpeggio` ({ spread }), `slide`
 #                    ({ from, over }: semitones -24 to 24, whole notes); every length 1/256 to 1
 #
-# The loader compiles each piece, finds its patches, counts its voices against limits.toml's
-# `voices` (tails and the loop's turn included: a piece that loads never steals a voice), and
-# packs it; each refusal names its file and line.
+# The loader compiles each piece from its [score], joins its [play] to the score, finds its
+# patches, counts its voices against limits.toml's `voices` and each voice's own (tails and the
+# loop's turn included: a piece that loads never steals a voice), and packs it; each refusal
+# names its file and line.

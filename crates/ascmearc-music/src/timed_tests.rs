@@ -10,7 +10,9 @@ use ascmearc_score::time::{Segment, TempoMap};
 use super::*;
 use crate::pack::{Channel, GAIN, Looped, Music, Note, Piece};
 use crate::render::render;
-use crate::test_support::{EVERY, ONE, THREE, clean, left, packed, packed_with, patches, score};
+use crate::test_support::{
+    EVERY, ONE, THREE, clean, left, on, packed, packed_on, packed_with, patches, score,
+};
 
 /// The pickup's fixture: a quarter at 60 a minute is a second; `G` is the lead, the loop is
 /// from bar 1 (1 s in) with half a second of rest, so a pass is 4.5 s.
@@ -92,9 +94,9 @@ fn sample_by_hand(tempo: &TempoMap, t: u64, from: u64, rate: u32) -> i64 {
 fn tempo_changes_tuplets_and_a_fermata_place_every_note_as_by_hand() {
     let abc = "%abc-2.1\nX:1\nT:t\nM:3/4\nL:1/8\nQ:1/4=90\nK:C\n\
                (3CDE F2 !fermata!G2|[Q:3/8=50] (3ABc d2 e2|(5cdecd z4|\n";
-    let perf = "[[voice]]\nid = \"1\"\npatch = \"short\"\n";
+    let perf = "[[voice]]\nid = \"1\"\n";
     let s = score(abc, perf);
-    let packed = packed(abc, perf);
+    let packed = packed_on(abc, perf, "short");
     for rate in EVERY {
         let timed = Timed::build(&packed, rate, Quality::Auto).expect("it times");
         for (k, note) in s.notes.iter().enumerate() {
@@ -557,9 +559,10 @@ fn a_score_made_in_code_packs_and_plays() {
     // Two seconds a whole note: each half note a second.
     let tempo = TempoMap::from_parts(2, 1, vec![Segment::new(0, 2)], 2);
     let mut score = Score::new(tempo, Time::WHOLE);
-    score.channels.push(ScoreChannel::new("1", "sine"));
+    score.channels.push(ScoreChannel::new("1"));
     score.notes = notes;
-    let packed = crate::pack(&score, &patches(), &Music::DEFAULT).expect("it packs");
+    let packed =
+        crate::pack(&score, &on(&score, "sine"), &patches(), &Music::DEFAULT).expect("it packs");
     let rate = 48_000;
     let timed = Timed::build(&packed, rate, Quality::Auto).expect("it times");
     let ats: Vec<i64> = (0..timed.notes()).map(|k| timed.at(k)).collect();

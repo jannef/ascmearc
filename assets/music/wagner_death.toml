@@ -35,24 +35,23 @@
 # the main note (design §6.2), and no trilled note here is three whole notes long, so each is one
 # step: the main note, held. The patch `timpani_roll` is a stroke with the roll held up under it.
 
-[piece]
+[score.piece]
 gain = -6.0           # the close is fortissimo and the whole orchestra: brought to the Vorspiel's level
-hall = true           # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
 
-[ornament]
+[score.ornament]
 trill = { step = 1, from = "main" }
 
-[loop]
+[score.loop]
 from = "16"
 rest = 3
 
-[[expression]]
+[[score.expression]]
 word = "(lange)"
 at = "12"
 voices = ["Pk2"]
 gate = 1
 
-[[lane]]                # the Walkuere bars are printed p and pp against the close's ff: lifted 6 dB, as a
+[[score.lane]]          # the Walkuere bars are printed p and pp against the close's ff: lifted 6 dB, as a
 voices = "all"          # recording would, so they are heard; the bridge brings them to the close's level
 param = "gain"
 points = [
@@ -61,7 +60,7 @@ points = [
   { at = "16", value = 0.0 },
 ]
 
-[[lane]]
+[[score.lane]]
 voices = ["Pic", "Fl1", "Fl23", "Ob", "EH", "Cl", "BCl", "Fag", "HrA", "HrB", "TrA", "TrB", "BTr", "TTb1", "TTb2", "BTb", "CBT", "Pos1", "Pos2", "Pos3", "CBP", "Pk1", "Pk2"]
 param = "gain"
 points = [
@@ -69,213 +68,308 @@ points = [
   { at = "23", value = -10.0 },
 ]
 
-[[voice]]
+[[score.voice]]
 id = "Pic"
-patch = "piccolo"
 pan = -0.02
 gain = -6.0
 gm = 72
 
-[[voice]]
+[[score.voice]]
 id = "Fl1"
-patch = "flute"
 pan = -0.08
 gain = -3.0
 gm = 73
 
-[[voice]]
+[[score.voice]]
 id = "Fl23"
-patch = "flute"
 pan = -0.14
 gain = -4.0
 gm = 73
 
-[[voice]]
+[[score.voice]]
 id = "Ob"
-patch = "oboe"
 pan = 0.08
 gain = -5.0
 gm = 68
 
-[[voice]]
+[[score.voice]]
 id = "EH"
-patch = "cor_anglais"
 pan = 0.16
 gain = -5.0
 gm = 69
 
-[[voice]]
+[[score.voice]]
 id = "Cl"
-patch = "clarinet"
 pan = -0.1
 gain = -4.0
 gm = 71
 
-[[voice]]
+[[score.voice]]
 id = "BCl"
-patch = "bass_clarinet"
 pan = -0.2
 gain = -3.0
 gm = 71
 
-[[voice]]
+[[score.voice]]
 id = "Fag"
-patch = "bassoon"
 pan = 0.14
 gain = -2.0
 gm = 70
 
-[[voice]]
+[[score.voice]]
 id = "HrA"
-patch = "horn"
 pan = -0.55
 gain = -1.0
 gm = 60
 
-[[voice]]
+[[score.voice]]
 id = "HrB"
-patch = "horn"
 pan = -0.4
 gain = -1.0
 gm = 60
 
-[[voice]]
+[[score.voice]]
 id = "TrA"
-patch = "trumpet"
 pan = 0.18
 gain = -3.0
 gm = 56
 
-[[voice]]
+[[score.voice]]
 id = "TrB"
-patch = "trumpet"
 pan = 0.26
 gain = -3.0
 gm = 56
 
-[[voice]]
+[[score.voice]]
 id = "BTr"
-patch = "bass_trumpet"
 pan = 0.34
 gain = -3.0
 gm = 56
 
-[[voice]]
+[[score.voice]]
 id = "TTb1"
-patch = "wagner_tuba"
 pan = -0.3
 gain = -2.0
 gm = 60
 
-[[voice]]
+[[score.voice]]
 id = "TTb2"
-patch = "wagner_tuba"
 pan = -0.24
 gain = -2.0
 gm = 60
 
-[[voice]]
+[[score.voice]]
 id = "BTb"
-patch = "bass_wagner_tuba"
 pan = -0.18
 gain = -2.0
 gm = 58
 
-[[voice]]
+[[score.voice]]
 id = "CBT"
-patch = "tuba"
 pan = 0.66
 gain = -3.0
 gm = 58
 
-[[voice]]
+[[score.voice]]
 id = "Pos1"
-patch = "trombone"
 pan = 0.42
 gain = -3.0
 gm = 57
 
-[[voice]]
+[[score.voice]]
 id = "Pos2"
-patch = "trombone"
 pan = 0.48
 gain = -3.0
 gm = 57
 
-[[voice]]
+[[score.voice]]
 id = "Pos3"
-patch = "trombone"
 pan = 0.54
 gain = -3.0
 gm = 57
 
-[[voice]]
+[[score.voice]]
 id = "CBP"
-patch = "contrabass_trombone"
 pan = 0.6
 gain = -3.0
 gm = 57
 
-[[voice]]
+[[score.voice]]
 id = "Pk1"
-patch = "timpani_roll"
 pan = -0.04
 gain = -4.0
 gm = 47
 
-[[voice]]
+[[score.voice]]
 id = "Pk2"
-patch = "timpani_roll"
 pan = 0.04
 gain = -4.0
 gm = 47
 
-[[voice]]
+[[score.voice]]
 id = "Hf1"
-patch = "harp"
 pan = -0.72
 gain = -2.0
 gm = 46
 
-[[voice]]
+[[score.voice]]
 id = "Hf2"
-patch = "harp"
 pan = -0.66
 gain = -2.0
 gm = 46
 
-[[voice]]
+[[score.voice]]
 id = "Vl1"
-patch = "violins"
 players = 16
 pan = -0.65
 gain = 1.0
 gm = 40
 
-[[voice]]
+[[score.voice]]
 id = "Vl2"
-patch = "violins"
 players = 8
 pan = -0.35
 gm = 40
 
-[[voice]]
+[[score.voice]]
 id = "Br"
-patch = "violas"
 players = 3
 pan = 0.2
 gm = 41
 
-[[voice]]
+[[score.voice]]
 id = "Vc"
-patch = "cellos"
 players = 3
 pan = 0.42
 gm = 42
 
-[[voice]]
+[[score.voice]]
 id = "CB"
-patch = "basses"
 players = 8
 pan = 0.65
 gm = 43
+
+# Which patch plays each voice of the score (a sound of category "music", data/sounds/), by
+# its id.
+[play]
+hall = true           # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
+
+[[play.voice]]
+id = "Pic"
+patch = "piccolo"
+
+[[play.voice]]
+id = "Fl1"
+patch = "flute"
+
+[[play.voice]]
+id = "Fl23"
+patch = "flute"
+
+[[play.voice]]
+id = "Ob"
+patch = "oboe"
+
+[[play.voice]]
+id = "EH"
+patch = "cor_anglais"
+
+[[play.voice]]
+id = "Cl"
+patch = "clarinet"
+
+[[play.voice]]
+id = "BCl"
+patch = "bass_clarinet"
+
+[[play.voice]]
+id = "Fag"
+patch = "bassoon"
+
+[[play.voice]]
+id = "HrA"
+patch = "horn"
+
+[[play.voice]]
+id = "HrB"
+patch = "horn"
+
+[[play.voice]]
+id = "TrA"
+patch = "trumpet"
+
+[[play.voice]]
+id = "TrB"
+patch = "trumpet"
+
+[[play.voice]]
+id = "BTr"
+patch = "bass_trumpet"
+
+[[play.voice]]
+id = "TTb1"
+patch = "wagner_tuba"
+
+[[play.voice]]
+id = "TTb2"
+patch = "wagner_tuba"
+
+[[play.voice]]
+id = "BTb"
+patch = "bass_wagner_tuba"
+
+[[play.voice]]
+id = "CBT"
+patch = "tuba"
+
+[[play.voice]]
+id = "Pos1"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pos2"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pos3"
+patch = "trombone"
+
+[[play.voice]]
+id = "CBP"
+patch = "contrabass_trombone"
+
+[[play.voice]]
+id = "Pk1"
+patch = "timpani_roll"
+
+[[play.voice]]
+id = "Pk2"
+patch = "timpani_roll"
+
+[[play.voice]]
+id = "Hf1"
+patch = "harp"
+
+[[play.voice]]
+id = "Hf2"
+patch = "harp"
+
+[[play.voice]]
+id = "Vl1"
+patch = "violins"
+
+[[play.voice]]
+id = "Vl2"
+patch = "violins"
+
+[[play.voice]]
+id = "Br"
+patch = "violas"
+
+[[play.voice]]
+id = "Vc"
+patch = "cellos"
+
+[[play.voice]]
+id = "CB"
+patch = "basses"

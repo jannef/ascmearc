@@ -5,7 +5,7 @@ expression: "crate::dump::score(&s, \"ornaments\", &abc)"
 score ornaments  tune 1  1 bars  length 1  4 s  no loop  gain 0.00
 grid 32  base 1
 tempo   0          period 4          bar 1:1
-channel 0   1      sine         pan 0.00  gain 0.00
+channel 0   1      pan 0.00  gain 0.00
 note    #0      0          +7/32       ch0   C4     60.0000   -13.00 dB  bar 1:1        @8:4
 note    #1      7/32       +1/32       ch0   D5     74.0000   -13.00 dB  bar 1:1+7/8    @8:10
 note    #2      1/4        +1/32       ch0   D4     62.0000   -13.00 dB  bar 1:2        @8:10

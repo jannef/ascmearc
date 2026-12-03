@@ -312,6 +312,7 @@ dependencies = [
  "assert_no_alloc",
  "insta",
  "proptest",
+ "serde",
  "toml",
 ]
 

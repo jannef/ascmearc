@@ -4,9 +4,10 @@
 //!
 //! # The format
 //!
-//! ABC says what is played; a **performance** says how, for one piece: which patch plays each
-//! voice, how loud a dynamic is, how much of a note sounds, the tempo, the automation, and the
-//! loop. It is a TOML file (read with the `serde` feature), or a [`Performance`] built in code.
+//! ABC says what is played; a **performance** says how, for one piece: where each voice sits
+//! and how loud, how loud a dynamic is, how much of a note sounds, the tempo, the automation,
+//! and the loop. Which sound plays a voice is not the score's: the program that plays the
+//! score names it (the game: `ascmearc-music`'s `Playback`, beside this in one file). It is a TOML file (read with the `serde` feature), or a [`Performance`] built in code.
 //! The **defaults** ([`Defaults`]) hold the mark tables for every piece and must give each of
 //! their fields; a piece's performance may restate any field, an ornament's one by one. The
 //! crate's own defaults are [`Defaults::standard`].
@@ -36,19 +37,16 @@
 //! |---|---|---|
 //! | `[piece]` | `tune` | the `X:` number of the tune to play; may be left out when the file has one tune |
 //! | | `gain` | dB, the piece's trim, −24 to 12 |
-//! | | `hall` | a boolean the compile carries and does not read (the game's loader reads it) |
 //! | `[tempo]` | `beat`, `bpm` | both or neither: `bpm` beats of `beat` whole notes a minute ([`Exact`], above 0). It replaces **every** `Q:` of the score |
 //! | `[[tempo.ramp]]` | `from`, `to` | positions, `from` before `to`; no two ramps overlap |
 //! | | `bpm` | the tempo the ramp ends on and holds after, in beats of `[tempo].beat` (or of the `Q:` in force at `from`) |
 //! | | `step` | whole notes, which must divide the ramp's span: the ramp is played in steps this long |
 //! | `[[voice]]` | `id` | a voice of the score: every voice of the score needs a `[[voice]]`, and every `[[voice]]` names one |
-//! | | `patch` | the name of the sound that plays it, given to the player as it is |
 //! | | `pan` | −1 to 1, default 0 |
 //! | | `gain` | dB, −60 to 12, default 0 |
 //! | | `gate` | this voice's gate, over `[gate].default` |
 //! | | `players` | 1 to 32, default 1: each written note is played by this many players (a section) |
 //! | | `gm` | 0 to 127: a General MIDI program, for the MIDI export only |
-//! | | `voices` | a number the compile carries and does not read (the game's loader reads it as the most notes of the voice sounding at once) |
 //! | `[[lane]]` | `voices` | the voices it moves |
 //! | | `param` | `"gain"` (dB, −60 to 12) or `"pan"` (−1 to 1, and the voice's pan with it stays inside −1 to 1) |
 //! | | `points` | an array of `{ at = position, value = number }`, rising in time: the value moves in a line from each point to the next, and is added on top of everything else |
@@ -192,9 +190,6 @@ pub struct PieceTable {
     pub tune: Option<Spanned<u32>>,
     /// dB, a trim after the loudness reference.
     pub gain: Option<Spanned<Fixed>>,
-    /// Carried for the program that plays the piece; the compile does not read it (the game:
-    /// whether the piece plays with the hall in the rear speakers).
-    pub hall: Option<Spanned<bool>>,
 }
 
 /// `[tempo]`: replaces every `Q:` of the score when it has a `beat` and a `bpm`. Its ramps
@@ -235,17 +230,12 @@ pub struct RampEntry {
 pub struct VoiceEntry {
     /// The score's `V:` id.
     pub id: Spanned<String>,
-    /// The sound that plays it, given to the player as written.
-    pub patch: Spanned<String>,
     /// −1 left to 1 right.
     pub pan: Option<Spanned<Fixed>>,
     /// dB.
     pub gain: Option<Spanned<Fixed>>,
     /// This voice's gate, over `[gate].default`.
     pub gate: Option<Spanned<Exact>>,
-    /// Carried for the program that plays the piece; the compile does not read it (the game:
-    /// the most of this voice's notes sounding at once, tails included).
-    pub voices: Option<Spanned<u32>>,
     /// The section's players: each written note played by this many voices.
     pub players: Option<Spanned<u32>>,
     /// A General MIDI program, for the export only.

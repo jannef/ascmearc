@@ -9,7 +9,7 @@ use crate::score::{NoteParam, NoteRamp, Score};
 use crate::time::Time;
 
 /// One voice, every gate whole.
-const WHOLE: &str = "[[voice]]\nid = \"1\"\npatch = \"sine\"\n[gate]\ndefault = 1\n";
+const WHOLE: &str = "[[voice]]\nid = \"1\"\n[gate]\ndefault = 1\n";
 
 fn abc(meter: &str, unit: &str, key: &str, music: &str) -> String {
     format!("%abc-2.1\nX:1\nT:t\nM:{meter}\nL:{unit}\nQ:1/4=60\nK:{key}\n{music}\n")
@@ -161,7 +161,7 @@ fn grace_lengths_and_chords_are_multiples_of_the_grace_unit() {
 #[test]
 fn the_note_before_takes_its_gate_on_what_the_graces_left() {
     // The default gate, 23/25: the C's 7/32 is gated; the grace sounds whole.
-    let perf = "[[voice]]\nid = \"1\"\npatch = \"sine\"\n";
+    let perf = "[[voice]]\nid = \"1\"\n";
     let s = piece(&abc("2/4", "1/4", "C", "C {d}E|"), perf);
     assert_eq!(
         events(&s),
@@ -275,7 +275,7 @@ fn a_trill_that_does_not_fill_its_note_gives_the_rest_to_its_last() {
 fn a_trill_fills_the_gated_length() {
     // The default gate: 23/100 sounds, seven whole steps fit (7.36), and the last holds
     // 23/100 − 6/32 = 17/400.
-    let perf = "[[voice]]\nid = \"1\"\npatch = \"sine\"\n";
+    let perf = "[[voice]]\nid = \"1\"\n";
     let s = piece(&abc("1/4", "1/4", "C", "TC|"), perf);
     let mut want: Vec<_> = (0..6)
         .map(|k| e((k, 32), (1, 32), if k % 2 == 0 { 60 } else { 62 }))

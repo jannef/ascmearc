@@ -7,10 +7,13 @@
 //!
 //! | Step | Function | Runs on | How often |
 //! |---|---|---|---|
-//! | pack | a [`Score`](ascmearc_score::score::Score), its patches, the numbers → bytes ([`pack()`]) | where the content loads | once a piece |
+//! | pack | a [`Score`](ascmearc_score::score::Score), its [`Playback`] and patches, the numbers → bytes ([`pack()`]) | where the content loads | once a piece |
 //! | time | bytes + a rate → the timed score ([`Timed::build`], in steps by [`Build`]) | the set-up thread (web: the worker) | once a piece for each rate a device has |
 //! | walk | the [`Cursor`] over the timed score, driving the player ([`MusicStream`]) | the engine's render-ahead thread and the [`Band`]'s (web: the worklet) | every block |
 //!
+//! - [`playback`]: what the player needs besides the score (each voice's patch and its most
+//!   notes at once, the hall; with the `serde` feature, read from a file), and what [`pack()`]
+//!   refuses ([`Refusal`]).
 //! - [`pack`]: a piece ⇄ bytes, and the one reader that checks what a piece may hold.
 //! - `clock`: a piece's exact time at a rate, the only rounding being the score crate's
 //!   `samples`; the loop's origins ([`Origins`]).
@@ -40,6 +43,7 @@ mod bytes;
 mod clock;
 pub mod cursor;
 pub mod pack;
+pub mod playback;
 mod reading;
 pub mod render;
 pub mod stream;
@@ -52,6 +56,8 @@ mod band_tests;
 mod hall_tests;
 #[cfg(test)]
 mod placed_tests;
+#[cfg(test)]
+mod playback_tests;
 #[cfg(test)]
 mod proptests;
 #[cfg(test)]
@@ -67,6 +73,7 @@ pub use band::Band;
 pub use clock::Origins;
 pub use cursor::{Cursor, Mark, Part};
 pub use pack::{Music, Piece, pack, tail_us};
+pub use playback::{PlayVoice, Playback, Refusal, fit};
 pub use render::{render, render_rears};
 pub use stream::MusicStream;
 pub use timed::{Build, Progress, Quality, Timed, request, requested, timed_size};

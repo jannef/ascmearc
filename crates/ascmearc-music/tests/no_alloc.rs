@@ -9,9 +9,9 @@ use ascmearc_music::Quality;
 use ascmearc_music::pack::{Music, Piece, pack};
 use ascmearc_music::stream::{MONO, MUFFLE, PAN};
 use ascmearc_music::{Mark, Part};
-use ascmearc_music::{MusicStream, Timed};
+use ascmearc_music::{MusicStream, Playback, Timed};
 use ascmearc_score::expand::Limits;
-use ascmearc_score::perform::file::{Defaults, Performance};
+use ascmearc_score::perform::file::{Defaults, Performance, Spanned};
 use ascmearc_score::perform::{Sources, compile_piece};
 use ascmearc_synth::sound::{Layer, Move, Sound, Wave};
 use assert_no_alloc::{AllocDisabler, assert_no_alloc};
@@ -25,7 +25,7 @@ const DEFAULTS: &str = include_str!("../../../assets/music/defaults.toml");
 /// that cuts both lanes, a fermata, and a loop whose last note rings over the turn.
 const ABC: &str = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/8\nQ:1/4=120\nK:C\n\
                    V:A\nG2|!p!C !<(!D E F|!fermata!G2 c2!<)!|\nV:B\nz2|C,2 E,2|G,4|\n";
-const PERF: &str = "[[voice]]\nid = \"A\"\npatch = \"sine\"\n[[voice]]\nid = \"B\"\npatch = \"long\"\n\
+const PERF: &str = "[[voice]]\nid = \"A\"\n[[voice]]\nid = \"B\"\n\
      [[lane]]\nvoices = [\"B\"]\nparam = \"gain\"\npoints = [{ at = \"1\", value = 0.0 }, { at = \"end\", value = -20.0 }]\n\
      [[lane]]\nvoices = [\"A\"]\nparam = \"pan\"\npoints = [{ at = \"1\", value = -0.5 }, { at = \"end\", value = 0.5 }]\n\
      [[tempo.ramp]]\nfrom = \"2\"\nto = \"end\"\nbpm = 90\nstep = \"1/8\"\n\
@@ -48,7 +48,13 @@ fn packed(music: &Music) -> Vec<u8> {
     let score = compile_piece(&Sources::new(ABC, PERF, DEFAULTS), &p, &d, &Limits::DEFAULT)
         .expect("it compiles")
         .score;
-    pack(&score, &[sine("sine", 0.02), sine("long", 0.6)], music).expect("it packs")
+    // A on `sine`, B on `long`; with the hall when there is one to give.
+    let mut playback = Playback::default().voice("A", "sine").voice("B", "long");
+    if music.hall.is_some() {
+        playback.hall = Some(Spanned::new(0..0, true));
+    }
+    let patches = [sine("sine", 0.02), sine("long", 0.6)];
+    pack(&score, &playback, &patches, music).expect("it packs")
 }
 
 /// Renders `seconds` of `stream` in blocks of awkward sizes, then mono, placed (a balance and a

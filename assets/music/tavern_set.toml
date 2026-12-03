@@ -17,30 +17,43 @@
 #
 # NO PERFORMANCE NOTES: the score's header lists no printed word for this file to read.
 
-[piece]
+[score.piece]
 gain = 1.5            # a small organ, a little under the orchestra's pieces (about -24 LUFS against their -22)
 
-[loop]
+[score.loop]
 from = "1@1"
 rest = 2
 
-[[voice]]
+[[score.voice]]
 id = "Hi"
-patch = "portative"
 pan = -0.08
 gain = 0.0
 gm = 20
 
-[[voice]]
+[[score.voice]]
 id = "Lo"
-patch = "portative"
 pan = 0.06
 gain = -4.0
 gm = 20
 
-[[voice]]
+[[score.voice]]
 id = "Pes"
-patch = "portative"
 pan = 0.1
 gain = -4.0
 gm = 20
+
+# Which patch plays each voice of the score (a sound of category "music", data/sounds/), by
+# its id.
+[play]
+
+[[play.voice]]
+id = "Hi"
+patch = "portative"
+
+[[play.voice]]
+id = "Lo"
+patch = "portative"
+
+[[play.voice]]
+id = "Pes"
+patch = "portative"

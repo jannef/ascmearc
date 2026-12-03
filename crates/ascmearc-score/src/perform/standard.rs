@@ -102,16 +102,14 @@ impl Defaults {
 }
 
 impl VoiceEntry {
-    /// A voice of the score, `id` (its `V:` id; `"1"` in a tune with no `V:`), played on
-    /// `patch`, with nothing else said: centred, at 0 dB, the default gate, one player.
-    pub fn new(id: &str, patch: &str) -> VoiceEntry {
+    /// A voice of the score, `id` (its `V:` id; `"1"` in a tune with no `V:`), with nothing
+    /// else said: centred, at 0 dB, the default gate, one player.
+    pub fn new(id: &str) -> VoiceEntry {
         VoiceEntry {
             id: here(id.to_owned()),
-            patch: here(patch.to_owned()),
             pan: None,
             gain: None,
             gate: None,
-            voices: None,
             players: None,
             gm: None,
         }
@@ -175,11 +173,11 @@ impl LoopTable {
 }
 
 impl Performance {
-    /// This performance with one more voice: `Performance::default().voice("1", "piano")`. A
+    /// This performance with one more voice: `Performance::default().voice("1")`. A
     /// performance needs one for each voice of the score.
     #[must_use]
-    pub fn voice(mut self, id: &str, patch: &str) -> Performance {
-        self.voice.push(here(VoiceEntry::new(id, patch)));
+    pub fn voice(mut self, id: &str) -> Performance {
+        self.voice.push(here(VoiceEntry::new(id)));
         self
     }
 }

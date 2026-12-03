@@ -1,5 +1,5 @@
 //! The tests' shared fixtures: pieces compiled from ABC and a performance file, as the loader
-//! will compile them, on a sine patch.
+//! will compile them, and played on a sine patch unless a test names its patches.
 
 use ascmearc_score::Diagnostics;
 use ascmearc_score::expand::Limits;
@@ -10,6 +10,7 @@ use ascmearc_score::score::Score;
 use ascmearc_synth::sound::{Layer, Move, Sound, Wave};
 
 use crate::pack::{Music, pack};
+use crate::playback::Playback;
 
 /// `assets/music/defaults.toml`, as the loader will read it.
 pub(crate) const DEFAULTS: &str = include_str!("../../../assets/music/defaults.toml");
@@ -39,6 +40,14 @@ pub(crate) fn patches() -> Vec<Sound> {
     vec![sine("sine", 0.02), sine("short", 0.002), sine("long", 0.4)]
 }
 
+/// The `[score]` half of a game's performance file (`assets/music/`), as a text of its own:
+/// the score's performance (the game's loader reads the file whole, with its `[play]`).
+pub(crate) fn score_half(file: &str) -> String {
+    let mut table: toml::Table = toml::from_str(file).expect("the game's file is toml");
+    let score = table.remove("score").expect("the file has a [score]");
+    toml::to_string(&score).expect("the table writes")
+}
+
 /// `abc` compiled with the performance `perf`, or the compile's errors.
 pub(crate) fn try_compiled(abc: &str, perf: &str) -> Result<Compiled, Diagnostics> {
     let p: Performance = toml::from_str(perf).expect("the performance is toml");
@@ -59,18 +68,40 @@ pub(crate) fn score(abc: &str, perf: &str) -> Score {
     compiled(abc, perf).score
 }
 
-/// `abc` with `perf`, packed with [`patches`] and `music`.
-pub(crate) fn packed_with(abc: &str, perf: &str, music: &Music) -> Vec<u8> {
-    pack(&score(abc, perf), &patches(), music).expect("the piece packs")
+/// A playback of each `(voice, patch)`.
+pub(crate) fn play(voices: &[(&str, &str)]) -> Playback {
+    (voices.iter()).fold(Playback::default(), |p, (id, patch)| p.voice(id, patch))
 }
 
-/// `abc` with `perf`, packed with the starting numbers.
+/// Every voice of `score` on `patch`.
+pub(crate) fn on(score: &Score, patch: &str) -> Playback {
+    (score.channels.iter()).fold(Playback::default(), |p, c| p.voice(&c.id, patch))
+}
+
+/// `abc` with `perf`, played as `playback` says, packed with [`patches`] and `music`.
+pub(crate) fn packed_by(abc: &str, perf: &str, playback: &Playback, music: &Music) -> Vec<u8> {
+    pack(&score(abc, perf), playback, &patches(), music).expect("the piece packs")
+}
+
+/// `abc` with `perf`, every voice on `patch`, packed with [`patches`] and the starting numbers.
+pub(crate) fn packed_on(abc: &str, perf: &str, patch: &str) -> Vec<u8> {
+    let score = score(abc, perf);
+    pack(&score, &on(&score, patch), &patches(), &Music::DEFAULT).expect("the piece packs")
+}
+
+/// `abc` with `perf`, every voice on `sine`, packed with [`patches`] and `music`.
+pub(crate) fn packed_with(abc: &str, perf: &str, music: &Music) -> Vec<u8> {
+    let score = score(abc, perf);
+    pack(&score, &on(&score, "sine"), &patches(), music).expect("the piece packs")
+}
+
+/// `abc` with `perf`, every voice on `sine`, packed with the starting numbers.
 pub(crate) fn packed(abc: &str, perf: &str) -> Vec<u8> {
     packed_with(abc, perf, &Music::DEFAULT)
 }
 
-/// One voice on `sine`.
-pub(crate) const ONE: &str = "[[voice]]\nid = \"1\"\npatch = \"sine\"\n";
+/// The one voice of a score with no `V:`.
+pub(crate) const ONE: &str = "[[voice]]\nid = \"1\"\n";
 
 /// The left channel of an interleaved buffer.
 pub(crate) fn left(out: &[f32]) -> Vec<f32> {
