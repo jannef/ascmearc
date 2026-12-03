@@ -523,6 +523,72 @@ fn the_fire_gives_way_to_the_cells_beside_it() {
     );
 }
 
+/// Two burning cells side by side at different stages meet off the cells' line (#2499): the
+/// left has caught all over and thinned (to no body here: the console's cell shows), the right
+/// is still painted. Without an edge the paint stops exactly on the line; with one, the more
+/// painted cell's paint reaches into the other in places, by a noise, and keeps all its own.
+#[test]
+fn burning_cells_at_different_stages_meet_off_the_cells_line() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let (thinned, painted) = (fire(0, 0.0, 40.0, 1.0), fire(0, 0.0, 40.0, 20.0));
+    let at = |edge: f32| {
+        let mut frame = on_fire([thinned, painted, thinned, painted], 5.0);
+        frame.burn.params.edge = edge;
+        picture(&gpu, &[frame])
+    };
+    let column = |p: &[[u8; 4]], x: usize| (0..4).map(|y| p[y * 4 + x]).collect::<Vec<_>>();
+    let plain = at(0.0);
+    for x in 0..2 {
+        assert_eq!(column(&plain, x), column(&WHOLE, x), "{plain:?}");
+        assert_eq!(column(&plain, x + 2), [BLUE; 4], "{plain:?}");
+    }
+    let edged = at(1.0);
+    assert_eq!(column(&edged, 2), [BLUE; 4], "{edged:?}");
+    assert_eq!(column(&edged, 3), [BLUE; 4], "{edged:?}");
+    // The left cell's pixels by the line: painted in places, never all of them.
+    let reached = column(&edged, 1);
+    let whole = column(&WHOLE, 1);
+    assert!(reached != whole, "{edged:?}");
+    assert_eq!(column(&edged, 0), column(&WHOLE, 0), "{edged:?}");
+}
+
+/// A thinned burning cell meets a cell outside the fire painted (#2499), so its console's cell
+/// does not show up to the cells' line: thinned to no body here, nothing of the paint is left
+/// without an edge, and some of it by the line with one.
+#[test]
+fn a_thinned_cell_meets_the_cells_outside_the_fire_painted() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let late = beside(10.0, 30.0);
+    let thinned = fire(0, 0.0, 40.0, 1.0);
+    let at = |edge: f32| {
+        let mut frame = on_fire([late, thinned, late, thinned], 5.0);
+        frame.burn.params.edge = edge;
+        picture(&gpu, &[frame])
+    };
+    assert_eq!(at(0.0), WHOLE);
+    let edged = at(1.0);
+    assert!(edged.contains(&BLUE), "{edged:?}");
+}
+
+/// A burning cell burns out all over at its moment, by soot too (#2499): the soot's own
+/// moment, later than every fire beside it (here the 100 another fire gave it), is no part of
+/// the cell's, so none of its pixels by the soot burn on after the rest.
+#[test]
+fn a_cell_by_soot_burns_out_with_itself() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let (burnt, soot) = (fire(0, 0.0, 10.0, 2.0), fire(1, 0.0, 100.0, 0.0));
+    let p = picture(&gpu, &[on_fire([burnt, soot, burnt, soot], 12.0)]);
+    for y in 0..4 {
+        assert_eq!(p[y * 4..y * 4 + 2], WHOLE[y * 4..y * 4 + 2], "{p:?}");
+    }
+}
+
 /// What a burning cell gave to the cell beside it lasts only as long as the cell's own paint:
 /// once that has gone, what the fire left shows there as on the rest of the cell, and nothing
 /// of the fire is left on either side.

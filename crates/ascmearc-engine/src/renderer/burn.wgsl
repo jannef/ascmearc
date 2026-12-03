@@ -207,6 +207,38 @@ fn burn_moments(p: vec2<f32>) -> vec2<f32> {
     return mix(top, bottom, f.y);
 }
 
+// When a pixel of the fire at `p` (noise piece `piece`) burns out, its cell burning out at
+// `out` (#2499): read between the texels' centres as `burn_moments` does, with two changes so
+// that no burn-out front lies straight along the cells. A texel outside the fire (soot, or a
+// cell beside it) burns out with the cell: its own moment, later than every fire beside it, is
+// none of the cell's, and would keep the pixels by it burning long after the rest. And the
+// place read is moved by a noise, up to `edge` texels (at most half) either way: between two
+// cells whose burn-outs lie far apart (grass beside a slow burner) the moment changes slowly
+// across them, and the front, frayed by `fray` seconds only, would creep straight along the
+// cells. Moved, it wanders as far as the fire's edge does. A pixel burning out before its
+// cell's release lies painted, dark, until it, so no moment here is too early.
+fn burn_out_at(p: vec2<f32>, piece: vec2<f32>, out: f32) -> f32 {
+    let warp = vec2(
+        burn_spread(burn_noise(piece + vec2(37.1, 5.9))),
+        burn_spread(burn_noise(piece + vec2(9.7, 61.3))),
+    ) * min(burn.edge, 0.5);
+    let c = p + warp - vec2(0.5);
+    let base = vec2<i32>(floor(c));
+    let f = c - floor(c);
+    let top = mix(burn_fired(base, out), burn_fired(base + vec2(1, 0), out), f.x);
+    let bottom = mix(burn_fired(base + vec2(0, 1), out), burn_fired(base + vec2(1, 1), out), f.x);
+    return mix(top, bottom, f.y);
+}
+
+// Texel `t`'s burn-out to a pixel of the fire whose cell burns out at `out`.
+fn burn_fired(t: vec2<i32>, out: f32) -> f32 {
+    let v = burn_texel(t);
+    if v.b > 0.5 && burn.looks[burn_look(v)].w <= 0.0 {
+        return v.g;
+    }
+    return out;
+}
+
 // How hot the front is `since` seconds after a pixel caught, 0 to 1: rising over the
 // scorching's last quarter, then dying away over `flare`.
 fn burn_heat(since: f32) -> f32 {
@@ -273,12 +305,10 @@ fn burn_given(
         return none;
     }
     var k = smoothstep(0.0, 1.0, min(1.0 + since / burn.scorch, 1.0));
-    let out = m.y + burn.fray * burn_spread(burn_noise(piece + vec2(83.1, 12.7)));
+    let out = burn_out_at(p, piece, own.g)
+        + burn.fray * burn_spread(burn_noise(piece + vec2(83.1, 12.7)));
     if burn.time >= out {
-        let spans = u32(own.a);
-        let hold = own.r + f32(spans % 2048u) * 0.125;
-        let release = max(own.g - f32(spans / 2048u) * 0.125, hold);
-        k *= 1.0 - burn_fade(burn.time, release, burn_noise(piece + vec2(23.9, 7.1)));
+        k *= 1.0 - burn_fade(burn.time, burn_release(own), burn_noise(piece + vec2(23.9, 7.1)));
         if k <= 0.0 {
             return none;
         }
@@ -380,39 +410,106 @@ fn burn_map(frag: vec2<f32>) -> BurnStage {
         let k = 1.0 + since / burn.scorch;
         return BurnStage(BURN_PAINT, mix(light.rgb, heavy, k), 1.0 - BURN_SINK * k, k, hot * warm);
     }
-    // Caught. The cell holds once every pixel of it has; its release comes no sooner.
-    let spans = u32(own.a);
-    let hold = own.r + f32(spans % 2048u) * 0.125;
-    let release = max(own.g - f32(spans / 2048u) * 0.125, hold);
-    // When this pixel's paint fades and comes back, within `settle`.
+    // Caught. When this pixel's paint fades and comes back, within `settle`.
     let n = burn_noise(piece + vec2(23.9, 7.1));
     // Its own burn-out, which may come before its cell's release (a front wider than a cell
     // burns): it lies painted, dark, its embers cooling, until the release shows what the
     // fire left, each pixel within `settle` of it.
-    let out = m.y + burn.fray * burn_spread(burn_noise(piece + vec2(83.1, 12.7)));
+    let out = burn_out_at(place, piece, own.g)
+        + burn.fray * burn_spread(burn_noise(piece + vec2(83.1, 12.7)));
     let cooled = burn.time - out;
+    let k = burn_painted(place, piece, own, n, cooled >= 0.0);
     if cooled >= 0.0 {
         let f = max(1.0 - cooled / max(burn.cooling, 1e-3), 0.0);
-        let cover = 1.0 - burn_fade(burn.time, release, n);
-        if (f <= 0.0 || burn.embers <= 0.0) && cover <= 0.0 {
+        if (f <= 0.0 || burn.embers <= 0.0) && k <= 0.0 {
             return none;
         }
-        return BurnStage(BURN_PAINT, paint.rgb, 1.0 - cover, cover, hot * burn.embers * f * f);
+        return BurnStage(BURN_PAINT, paint.rgb, 1.0 - k, k, hot * burn.embers * f * f);
     }
     // Its flame dying down to the embers over the `settle` before its burn-out.
     let t = clamp(1.0 - (out - burn.time) / max(burn.settle, 1e-3), 0.0, 1.0);
     let burning = mix(flame, hot * burn.embers, t);
-    if burn.time >= release {
+    if burn.time >= burn_release(own) {
         // Released (the console shows what the fire left): painted until its burn-out.
         return BurnStage(BURN_PAINT, paint.rgb, 0.0, 1.0, burning);
     }
-    // Painted and aflame until the cell holds, then thinning to `body` as the console's
-    // burning cell shows through, and back before the release, over it.
-    let gone = burn_fade(burn.time, hold, n);
-    let back = burn_fade(burn.time, release - burn.settle, n);
-    let k = max(mix(1.0, burn.body, gone), back);
     if k <= 0.0 && warm <= 0.0 {
         return none;
     }
     return BurnStage(BURN_PAINT, paint.rgb, 1.0 - k, k, burning * k + hot * warm);
+}
+
+// Burning texel `t`'s hold (once every pixel of its cell has caught) and its release (once the
+// first has burnt out, never before the hold), kept in its alpha in eighths of a second.
+fn burn_hold(t: vec4<f32>) -> f32 {
+    return t.r + f32(u32(t.a) % 2048u) * 0.125;
+}
+
+fn burn_release(t: vec4<f32>) -> f32 {
+    return max(t.g - f32(u32(t.a) / 2048u) * 0.125, burn_hold(t));
+}
+
+// How much of a caught pixel the paint of burning texel `t` covers (`n`: the pixel's fade
+// noise; `cooled`: past its own burn-out). The cell holds once every pixel of it has; its
+// release comes no sooner. Painted and aflame until the hold, then thinning to `body` as the
+// console's burning cell shows through, and back before the release, over it; once released
+// (the console shows what the fire left), painted until the pixel's burn-out; burnt out, it
+// lies painted, dark, until the release, then gives way within `settle` of it.
+fn burn_cover(t: vec4<f32>, n: f32, cooled: bool) -> f32 {
+    let hold = burn_hold(t);
+    let release = burn_release(t);
+    if cooled {
+        return 1.0 - burn_fade(burn.time, release, n);
+    }
+    if burn.time >= release {
+        return 1.0;
+    }
+    let gone = burn_fade(burn.time, hold, n);
+    let back = burn_fade(burn.time, release - burn.settle, n);
+    return max(mix(1.0, burn.body, gone), back);
+}
+
+// The paint's cover at a caught pixel at `place` of burning texel `own` (#2499). Each cell
+// thins and gives way at its own hold and release, as the console swaps it whole; alone that
+// would step on the cells' line between two burning cells at different stages, and the
+// console's burning cell would show through up to the line beside a cell outside the fire
+// (straight edges). So the more painted of two burning cells overhangs the other by a noise's
+// depth, up to `edge` texels (at most half): on the line itself both sides take the more
+// painted one's cover, and no edge follows the cells. A cell outside the fire (soot, or beside
+// it) counts as painted all over while this one is thinned: the fire meets it painted, as the
+// edge's noise lays it, and the console's cell shows only further in. Once released or burnt
+// out, it counts for nothing, so nothing is left at the end.
+fn burn_painted(place: vec2<f32>, piece: vec2<f32>, own: vec4<f32>, n: f32, cooled: bool) -> f32 {
+    var k = burn_cover(own, n, cooled);
+    if k >= 1.0 || burn.edge <= 0.0 {
+        return k;
+    }
+    let cell = vec2<i32>(floor(place));
+    let f = place - floor(place);
+    let side = select(vec2(-1), vec2(1), f >= vec2(0.5));
+    // How far from the line each axis is, and how deep the overhang reaches here (bitten as
+    // the fire's edge is): never flat (eased, as in `burn_shift`), and never past a cell's
+    // middle, so no cell further off would count.
+    let d = min(f, vec2(1.0) - f);
+    let w = (2.0 * burn_noise(piece + vec2(11.9, 77.3)) - 1.0) * BURN_STRETCH;
+    let reach = min(burn.edge, 0.5) * (0.6 + 0.4 * w / sqrt(1.0 + w * w));
+    let soft = 0.2 * reach;
+    var offsets = array<vec2<i32>, 3>(vec2(side.x, 0), vec2(0, side.y), side);
+    var dists = array<f32, 3>(d.x, d.y, length(d));
+    for (var i = 0u; i < 3u; i++) {
+        if dists[i] >= reach {
+            continue;
+        }
+        let t = burn_texel(cell + offsets[i]);
+        var cover = 1.0;
+        if t.b > 0.5 && burn.looks[burn_look(t)].w <= 0.0 {
+            cover = burn_cover(t, n, cooled);
+        } else if cooled {
+            continue;
+        }
+        // Its cover, less a whole cover past the overhang: on the line, exactly its own.
+        let within = clamp((reach - dists[i]) / max(soft, 1e-3), 0.0, 1.0);
+        k = max(k, cover - (1.0 - within));
+    }
+    return k;
 }
