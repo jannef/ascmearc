@@ -252,7 +252,7 @@ fn a_lute_comes_out_plain_whatever_the_margin() {
     carry(&mut w, "knife");
     stock(&mut w, "wood", 8);
     stock(&mut w, "sinew", 1);
-    super::craft_make::make_out_for_test(&mut w, "lute", &[Some(1), Some(2)], 12, 20);
+    super::craft_make::make_out_for_test(&mut w, "lute", &[Some(1), Some(2)], 20);
     assert_eq!(said(&w), "You have made a lute.");
     let lute = w.content.object_id("lute").expect("lute");
     let made = (w.state.player().inventory.iter())
@@ -264,7 +264,7 @@ fn a_lute_comes_out_plain_whatever_the_margin() {
     carry(&mut w, "knife");
     stock(&mut w, "wood", 4);
     stock(&mut w, "sinew", 1);
-    super::craft_make::make_out_for_test(&mut w, "short_bow", &[Some(1), Some(2)], 12, 20);
+    super::craft_make::make_out_for_test(&mut w, "short_bow", &[Some(1), Some(2)], 20);
     assert!(
         said(&w).starts_with("You have made a Masterwork"),
         "{}",

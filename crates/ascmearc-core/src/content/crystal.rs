@@ -95,6 +95,8 @@ pub struct EnchantingRules {
     pub salvage_tier_step: u8,
     /// The item levels of an enchanting roll that add one to its difficulty (the recipes).
     pub level_step: u8,
+    /// How far an enchanting recipe's check fails for the item to warp (at least 1).
+    pub warps_by: i32,
     /// The time a seal adds to a recipe, in seconds.
     pub seal_seconds: u32,
 }
@@ -108,6 +110,7 @@ struct RulesFile {
     salvage_difficulty: i32,
     salvage_tier_step: u8,
     level_step: u8,
+    warps_by: i32,
     seal_seconds: u32,
 }
 
@@ -124,12 +127,16 @@ impl EnchantingRules {
                 "`salvage_tier_step` and `level_step` must be at least 1".into(),
             ));
         }
+        if spec.warps_by < 1 {
+            return Err(err("`warps_by` must be at least 1".into()));
+        }
         Ok(EnchantingRules {
             skill,
             stat: spec.stat,
             salvage_difficulty: spec.salvage_difficulty,
             salvage_tier_step: spec.salvage_tier_step,
             level_step: spec.level_step,
+            warps_by: spec.warps_by,
             seal_seconds: spec.seal_seconds,
         })
     }

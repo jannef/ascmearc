@@ -68,7 +68,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Checks
 
-- A check is 2d12 plus the stat's modifier against a difficulty; a natural 2 always fails, a natural 24 always succeeds. A contest pits two rolls; ties go to the side making the check.
+- A check is 2d12 plus the stat's modifier against a difficulty; unlike an attack it has no sure ends: a natural 2 or 24 decides nothing alone (#2578). A craft's worst failure (a gem shattered, an item warped, a rig sprung, a fumble object) is failing by a margin in data. A contest pits two rolls; ties go to the side making the check.
 - The player never sees a difficulty, a modifier, or a roll.
 - Nothing limits retrying.
 

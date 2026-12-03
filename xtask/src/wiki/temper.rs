@@ -3,7 +3,6 @@
 //! from `magic/worked.rs`.
 
 use super::util::capital;
-use ascmearc_core::combat::{FUMBLE, HIGHEST};
 use ascmearc_core::content::Content;
 use ascmearc_core::magic::worked::{DAMAGED, GRADES, SIDES_PER_DIE};
 use std::fmt::Write as _;
@@ -19,15 +18,9 @@ const MODIFIERS: [i32; 4] = [0, 4, 8, 12];
 /// The attempts already made the odds table has a column for.
 const ATTEMPTS: std::ops::Range<u8> = 0..6;
 
-/// The chance of a check of `modifier` against `against`, in percent: a natural 2 always fails, a
-/// natural 24 always succeeds.
+/// The chance of a check of `modifier` against `against`, in percent (`check::ways`).
 fn chance(modifier: i32, against: i32) -> f64 {
-    let made: i32 = (1..=HIGHEST / 2)
-        .flat_map(|a| (1..=HIGHEST / 2).map(move |b| a + b))
-        .filter(|&n| n == HIGHEST || (n != FUMBLE && n + modifier >= against))
-        .map(|_| 1)
-        .sum();
-    f64::from(made) * 100.0 / f64::from((HIGHEST / 2) * (HIGHEST / 2))
+    f64::from(ascmearc_core::check::ways(modifier, against)) * 100.0 / 144.0
 }
 
 /// An attempt's odds by the check's modifier and the attempts already made on the item, then the
@@ -52,8 +45,8 @@ pub(super) fn temper_odds(content: &Content) -> String {
         out,
         "\nAn attempt takes {} seconds ({} minutes). Its check is 2d12 plus your Strength \
          modifier, what Metalcraft gives, and what talents add to Strength checks, against {} \
-         plus {} for every attempt ever made on the item. A natural {FUMBLE} always fails, a \
-         natural {HIGHEST} always succeeds.\n",
+         plus {} for every attempt ever made on the item, with no sure ends (see \
+         [checks](stats.md#checks-and-contests)): a 0% is out of reach until the modifier grows.\n",
         rules.seconds,
         rules.seconds / 60,
         rules.difficulty,

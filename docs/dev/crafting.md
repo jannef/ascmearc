@@ -63,6 +63,7 @@ when empty) on `ProfessionText` (`Recipes::profession`), and the bands (`RecipeS
 | `fine`, `marvellous`, `masterwork` | 6, 12, 20 | the check's margin from which a made item is Fine, Marvellous, a Masterwork (recipes.md §4) |
 | `cut_step` | 5 | a gem's cut rises a grade every step of margin (§5) |
 | `half_within`, `one_within` | 3, 6 | how far below the difficulty a counted recipe still makes half its count, one ("Counted recipes" below) |
+| `fumble_by`, `cut_shatters_by`, `set_shatters_by` | 10, 10, 10 | how far below the difficulty a check fails for a recipe's `fumble` object, a cut gem to shatter, a set gem to shatter (`check::fumbled`; checks have no sure ends, #2578; `rigs.toml`'s `snaps_by`, `rules/salvage.toml`'s `shatters_by`, and `rules/enchanting.toml`'s `warps_by` are the other crafts' worst failures) |
 | `yield` | 50 | the percent of the stock and object inputs a failure gives back (`yield_percent`) |
 | `free_wood` | forest, dense forest, swamp | `Landscape`s where wood is free (an arrow's shaft takes no billet) |
 
@@ -75,7 +76,7 @@ when empty) on `ProfessionText` (`Recipes::profession`), and the bands (`RecipeS
 | `result` | `{ object, count }`: a **generic** recipe's result; `count` dice (`RecipeCount::Dice`) or `"fletch"` (`RecipeCount::Fletch`, the arrows' count: "Arrows and bolts" below); above 1 or `"fletch"` makes it **counted** |
 | `[recipe.parts]` | `main` is the first part; sorted into the result's part order. `blade = "stock"` (`PartSource::Stock`: the profession's stock), a **table of sources** `head = { input = "arrowhead", stock = ["bone", "stone"], optional = true }` (`PartSource::Sources`: the wizard's one step offers the input's stacks, then stock of the listed groups or materials of any profession, then None if `optional`; `stock` holds the materials of the part's `made_of` the list names, in `made_of` order; a name both a group and a material, `stone`, is the group), or `setting = { gem = true }` (`PartSource::Gem`: a cut loose gem, required) |
 | `inputs` | `[{ object, count, per_made }]`, or fixed stock: `{ material = "sinew", count }`, `{ group = "metal", count }` (`InputKind`; `RecipeInput::object()` for an object input) |
-| `failure`, `fumble` | `{ object }`: what a failed check, a natural 2, makes instead of nothing |
+| `failure`, `fumble` | `{ object }`: what a failed check, one failed by `fumble_by`, makes instead of nothing |
 | `brittle` | the result when an `optional` part is None |
 | `ornament` | an optional gem for the result's ornament part |
 | `difficulty`, `seconds` | a generic recipe's (and Cut's and Set's) check base and time |
@@ -109,7 +110,7 @@ refusal test:
 | `failure`, `fumble` | an unknown object, or one that does not stack |
 | `brittle` | an unknown object; a recipe with no `optional` part. An `optional` part with no `brittle` is refused too: no object part can be absent today, so "a part the result can lack" has no case yet |
 | `use` | not one of the five; with a result, parts, inputs, ornament, difficulty, seconds, failure, fumble, or brittle |
-| settings | `fine` not above 0, `marvellous` not above `fine`, `masterwork` not above `marvellous`, `cut_step` not above 0, `half_within` below 0, `one_within` not above `half_within`, `yield` above 100, a `free_wood` landscape twice or unknown, a band missing |
+| settings | `fine` not above 0, `marvellous` not above `fine`, `masterwork` not above `marvellous`, `cut_step` not above 0, `half_within` below 0, `one_within` not above `half_within`, a fumble margin not above 0, `yield` above 100, a `free_wood` landscape twice or unknown, a band missing |
 
 A table of `stock` alone (no `input`, not `optional`) is used from P5b (#1351: the spears'
 hafts, the hand recipes' narrowed lists; `craft::stock_only`, "Routes and the recipe's
@@ -549,9 +550,9 @@ below). Its turns are `ActionKind::Craft` (`data/actions.toml` `craft = 1000`;
   #1490), against
   `difficulty` + the main material's `work`. A graded recipe (a count of 1) goes on to its grade;
   a counted one to "Counted recipes" below.
-- **The grade** (`grade(settings, natural, margin)`, `Grade`): below 0 `Failed`, from `fine`
-  `Fine`, from `marvellous` `Marvellous`, from `masterwork` `Masterwork`, else `Plain`; a natural
-  24 at least `Fine`, a natural 2 `Failed`. `make_out` spends the picks, highest position first.
+- **The grade** (`grade(settings, margin)`, `Grade`; the margin is `check::margin`, no sure
+  ends): below 0 `Failed`, from `fine` `Fine`, from `marvellous` `Marvellous`, from `masterwork`
+  `Masterwork`, else `Plain`. `make_out` spends the picks, highest position first.
   Failed: each stock pick gives back `piece::count_for` of `yield` % of its grams (at most what
   it took), an input `count × yield / 100`, the gem all of it; "The blade comes out brittle and
   you break it up for the metal." Made: the gem is set, and an item whose base has an `Aspect`
@@ -653,14 +654,14 @@ from some creature and every flask input is stocked by a generated shop. Alchemy
   potion of healing.". The check's stat and the verb are the profession row's
   (`profession_stat`, `profession_verb`): a row's `stat` or `verb` overrides the stock's
   profession ("Routes and the recipe's profession"), which decides where the row names none.
-- **The outcome** (`make_out`): failed with a `failure` object (or a natural 2 with a `fumble`,
-  else the failure's), the inputs are spent whole (`Spend::back` 0 for a recipe with a
+- **The outcome** (`make_out`): failed with a `failure` object (or failed by `fumble_by` with a
+  `fumble`, `check::fumbled`, else the failure's), the inputs are spent whole (`Spend::back` 0 for a recipe with a
   `failure`), the profession's `failed` or `fumbled` line is said, and `brew_spoilt` puts the
   object, identified and its type learned, in the pack ("You are left with a murky draught.").
   Made: `learn_scroll` learns the result's type with `identify` (the maker knows their work: a
   brewed potion of a type never met is known from then on; the decision for #1357: the recipe
   names it, so making it teaches it), and a potion, with no `Aspect`, is plain at any margin
-  ("You have made a potion of healing."). A natural 24 always makes it.
+  ("You have made a potion of healing.").
 - **The screen**: a brew's row (`Entry::confirm`: generic, no steps, a plan that holds) opens
   `ScreenName::CraftConfirm` straight from the profession screen; `ScreenStack::craft_chosen`
   reads `ProfessionScreen::chosen` (the `>` row, no picks) when no wizard is open, so the one
@@ -699,9 +700,9 @@ mark on a batch.
   made's worth.
 - **The count** (`make_batch`, after the check): the dice rolled (a keyed draw a die), or
   `fletch::fletch_count` (`fletch.toml`'s dice, at least 1, plus the recipe skill's trained
-  value over `value_per_count`); then `batch_made(settings, natural, margin, count)`: all of it
-  from a margin of 0, half rounded up within `half_within`, one within `one_within`, else none; a
-  natural 2 none, a natural 24 all. Then Fletcher's `count_times` (a `count = "fletch"` recipe),
+  value over `value_per_count`); then `batch_made(settings, margin, count)`: all of it
+  from a margin of 0, half rounded up within `half_within`, one within `one_within`, else none.
+  Then Fletcher's `count_times` (a `count = "fletch"` recipe),
   then at most the batch.
 - **What is spent** (`Spend::gone`): a stock pick the pieces of what was made (at least one), a
   `per_made` input its `count` for each made, another input all of it. None made is a failure:
@@ -808,9 +809,9 @@ gem), dispatched from `World::start_craft` by one arm to `World::start_cut`; its
 - **The check**: two keyed draws (`combat::roll_natural`), plus the gem's profession's stat
   modifier (`stock.toml`: Dexterity), `VigourMods::check(stat)`, and
   `skill_effect_of(recipe skill, Effect::Craft)`, against `difficulty` + the gem's `work`.
-  `cut_band(gems, cut_step, natural, margin)` (`CutBand`): a natural 2 `Shattered`; below 0
-  `Failed`; else the roughest true cut (crude) plus `margin / cut_step`, capped at the finest; a
-  natural 24 at least the plain cut (fair, `Gems::plain`). With `cut_step = 5`: 0-4 crude, 5-9
+  `cut_band(gems, cut_step, cut_shatters_by, margin)` (`CutBand`): failed by `cut_shatters_by`
+  or more `Shattered`; below 0 `Failed`; else the roughest true cut (crude) plus
+  `margin / cut_step`, capped at the finest. With `cut_step = 5`: 0-4 crude, 5-9
   fair, 10-14 fine, 15-19 exquisite, 20+ flawless. Data-driven: the bands follow `gems.toml`'s
   cut list.
 - **The outcome** (`cut_outcome(gems, from, band)`): an uncut gem failed stays uncut a size
@@ -819,7 +820,7 @@ gem), dispatched from `World::start_craft` by one arm to `World::start_cut`; its
   stone."); a re-cut takes the better of the old cut and the band's and always a size ("You cut
   the stone again." when better, else "You take off more stone and make it no finer."). A size
   lost below tiny loses the gem ("The stone crumbles under your tools; nothing worth keeping is
-  left.", in place of the failure's or crude cut's line); a natural 2 "The ruby
+  left.", in place of the failure's or crude cut's line); `Shattered` "The ruby
   shatters.". One gem is set apart (`set_apart`), removed, and the new one (`ItemPart::gem`, no
   other state: no third ladder) joins the pack, said as names do: "It is now a medium crude
   ruby." Never the margin; Fine, Marvellous, and Masterwork are never said of a gem.
@@ -856,8 +857,8 @@ dispatched from `World::start_craft` by one arm to `World::start_set`; its turns
   protected ("You dare not work on it."), unpaid shop goods (`may_loose`).
 - **Time**: the recipe's `seconds` (20 minutes) by `keep_at`; stopped early, "...; you put down
   your work." and nothing changes.
-- **The check**: Cut's, against `difficulty` + the gem's `work`; `set_band(natural, margin)`
-  (`SetBand`): a natural 2 `Shattered`, a natural 24 or a margin of 0 or more `Set`, else
+- **The check**: Cut's, against `difficulty` + the gem's `work`; `set_band(margin, set_shatters_by)`
+  (`SetBand`): a margin of 0 or more `Set`, failed by `set_shatters_by` or more `Shattered`, else
   `Chipped`.
 - **The outcome** (`World::set_out`): set, one item is set apart and replaced by itself with the
   gem as its ornament part (`ItemPart::gem` with the part's id, replacing an own part of that
@@ -865,7 +866,7 @@ dispatched from `World::start_craft` by one arm to `World::start_set`; its turns
   The item's identification is not changed. Either way one gem is set apart and removed; chipped,
   `salvage::chipped` gives it back a cut rougher or a size smaller ("The ruby slips and chips."
   then "It is now a medium ruby."), or, with neither to lose, it is gone ("The ruby
-  shatters."), as on a natural 2.
+  shatters."), as on a `Shattered` band.
 - **Marks**: `Use::Craft` on the recipe's skill, whatever came of it.
 - **The wiki**: `gem-cutting.md#setting-a-gem` (generated `recipes::gem_setting`: the odds by
   bonus on a ruby and a smokestone, through `set_band`).
@@ -938,7 +939,7 @@ is not listed): `seconds = 600`, `difficulty = 12`, `yield = 50`.
   material among the batch's falls (`piece::salvage`, gems and scrap included) that
   `profession_of` maps, in part order; each two keyed draws (`combat::roll_natural`), all drawn before anything changes:
   natural + the stat's modifier + `VigourMods::check(stat)` + `skill_effect_of(skill, Craft)`
-  against `difficulty + work`, `check::makes` (a natural 2 fails, a 24 succeeds). Untrained, the
+  against `difficulty + work`, `check::margin` (no sure ends). Untrained, the
   check is made the same.
 - **The outcome**: the batch is taken from the stack (the stack removed with
   `outcome::remove_stacks` when it is all of it); `piece::salvage(batch, yield)` gives its
@@ -949,8 +950,8 @@ is not listed): `seconds = 600`, `difficulty = 12`, `yield = 50`.
   loose gem with its size and cut. A failed material is lost ("The blade cracks and is good for
   nothing.": the part's name, else the material's); a failed gem is `salvage::chipped` (the
   integrator's answer 4 on #1337): one cut rougher while the cut below is a true cut (above
-  crude), else one size smaller while above tiny ("The ruby chips."); with neither to lose, or on
-  a natural 2, it shatters ("The ruby shatters."). A material no profession works gives nothing
+  crude), else one size smaller while above tiny ("The ruby chips."); with neither to lose, or failed
+  by `shatters_by` (`check::fumbled`), it shatters ("The ruby shatters."). A material no profession works gives nothing
   and is not mentioned (a long sword's leather grip is Woodcraft's now: 180 leather scraps). Affixes,
   improvements, rung, and charges go with the item; its name is the lore's title, so an
   unidentified item is never named. What is saved joins the pack ("You save X and Y.", or
@@ -986,7 +987,7 @@ where the rule already reads its number:
   gem's fate (chipped, shattered) is unchanged. `failed`: `craft_make.rs::failed_percent`, the
   settings' `yield` or the holder's, at most 100, read by `resolve` and `taken` as they set each
   `Spend::back` (stock by `piece::count_for`, never more than was taken; object inputs `count ×
-  percent / 100`). 100: a failed recipe, a natural 2 too, gives back all its stock and object
+  percent / 100`). 100: a failed recipe, a fumble too, gives back all its stock and object
   inputs, and a counted recipe that made none its stock and whole inputs (`per_made` ones were
   never spent). A brew with a `failure` object still spends its inputs (`back` 0 before the
   percent is asked). The metal-arms line ends ", every ounce."; another failure says "The work
@@ -994,7 +995,7 @@ where the rule already reads its number:
 - **`temper_safe`** (`CraftMods::temper_safe`): `temper.rs::work_out`'s failure arm, before item
   damage is asked: the item keeps its `Worked` as it was, the attempt counted (`attempts` + 1, so
   the next is harder), and nothing is drawn; a damaged item is never destroyed. Temper and Whittle
-  alike, a natural 2 too ("The work goes wrong, but you know when to stop before the steel
+  alike, however badly it fails ("The work goes wrong, but you know when to stop before the steel
   spoils." / "... the wood spoils.").
 
 Tests: `world/character/waste_not_tests.rs` (level 6, each read with and without the talent).
@@ -1057,8 +1058,7 @@ levels 40 and 50, each one read.
   actor, margin)` adds it to a made check's margin (0 or more), never a failure's, so whether the
   work is made never changes. Two reads: `craft_make.rs::make_out` before `grade` (Fine from 2,
   Marvellous from 8, Masterwork from 16) and `cut.rs`'s check before `cut_band` (each cut a step
-  of 4 sooner). A natural 2 still fails or shatters; a natural 24 still makes Fine or the plain
-  cut at least. Set, a counted batch, and a brew have no grade and are unchanged.
+  of 4 sooner). A fumble (`check::fumbled`) is read from the uneased margin. Set, a counted batch, and a brew have no grade and are unchanged.
 - **Wiki**: `xtask/src/wiki/recipes.rs` reads the talent's `grade_ease` (`grade_ease`): the
   grades' and the cuts' margin tables gain a "With Master's hand" column, and the odds tables a
   column of the graded outcomes with it.

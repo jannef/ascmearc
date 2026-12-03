@@ -119,11 +119,12 @@ pub(super) fn rigs(content: &Content) -> String {
     let _ = writeln!(
         out,
         "\nThe check: 2d12 + your [Dexterity](stats.md) modifier + the crafting bonus of \
-         [{}](skills.md#skill-{}) + your talents' Dexterity checks, against **{}**. A \
-         natural 2 always fails, and springs the trap on you; a natural 24 always succeeds.",
+         [{}](skills.md#skill-{}) + your talents' Dexterity checks, against **{}**. \
+         Failed by **{}** or more, the trap springs on you.",
         content.skill(rules.skill).name,
         content.skill(rules.skill).id.replace('_', "-"),
-        rules.difficulty
+        rules.difficulty,
+        rules.snaps_by
     );
     out
 }

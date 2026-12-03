@@ -4,7 +4,6 @@
 
 use super::util::capital;
 use super::util::stat_name;
-use ascmearc_core::combat::{FUMBLE, HIGHEST};
 use ascmearc_core::content::{Content, ObjectId};
 use ascmearc_core::object::Stack;
 use ascmearc_core::piece;
@@ -23,15 +22,9 @@ const MODIFIERS: [i32; 5] = [0, 4, 8, 12, 16];
 /// The materials' `work` the salvage odds table has a column for.
 const WORKS: [i32; 6] = [-3, 0, 2, 4, 6, 8];
 
-/// The chance of a check of `modifier` against `against`, in percent: a natural 2 always fails, a
-/// natural 24 always succeeds.
+/// The chance of a check of `modifier` against `against`, in percent (`check::ways`).
 fn chance(modifier: i32, against: i32) -> f64 {
-    let made: i32 = (1..=HIGHEST / 2)
-        .flat_map(|a| (1..=HIGHEST / 2).map(move |b| a + b))
-        .filter(|&n| n == HIGHEST || (n != FUMBLE && n + modifier >= against))
-        .map(|_| 1)
-        .sum();
-    f64::from(made) * 100.0 / f64::from((HIGHEST / 2) * (HIGHEST / 2))
+    f64::from(ascmearc_core::check::ways(modifier, against)) * 100.0 / 144.0
 }
 
 /// Each material group's stock word and the skill and stat that work it, then the gems, by
@@ -110,8 +103,8 @@ pub(super) fn salvage(content: &Content) -> String {
         out,
         "\nSalvaging takes {} seconds ({} minutes). Each material's check is 2d12 plus the \
          modifier of the stat its skill works with, what talents add to checks of that stat, and \
-         what that one skill gives to its craft, against {} plus the material's work. A natural \
-         {FUMBLE} always fails, a natural {HIGHEST} always succeeds. A material salvaged gives back \
+         what that one skill gives to its craft, against {} plus the material's work. A material \
+         salvaged gives back \
          {}% of its weight as stock, rounded to whole pieces, but never more pieces than its \
          weight holds whole. A material with less than one piece's weight comes back whole as scrap \
          instead, one scrap a gram.\n",

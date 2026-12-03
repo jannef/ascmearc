@@ -1130,7 +1130,7 @@ mod tests {
         );
         // Disarming: an arrow trap (14) at Dexterity 10 is 66 of 144 rolls, set off by 36 (a
         // natural 9 or less); at Dexterity 14 (+2) 89 and 21; with Disable device 100 (+8 more)
-        // all but a natural 2 or 3, and never set off.
+        // all but a natural 2 or 3 (short of 14), and never set off.
         let disarm = text("trap-disarm.md");
         assert!(
             disarm.contains(
@@ -1249,7 +1249,7 @@ mod tests {
         // Treating oneself: the difficulty and odds of each ailment.
         let heal = text("heal-targets.md");
         assert!(
-            heal.contains("| Bleeding (1 degree) | 8 | 85.4% | 99.3% | it stops |"),
+            heal.contains("| Bleeding (1 degree) | 8 | 85.4% | 100% | it stops |"),
             "{heal}"
         );
         assert!(heal.contains("| Grave rot | 15 |"), "{heal}");
@@ -1259,10 +1259,7 @@ mod tests {
         assert!(slipping.contains("| +0 | 52.8% | 47.2% |"), "{slipping}");
         let stealing = text("stealing.md");
         assert!(stealing.contains("| +0 | 52.8% | 47.2% |"), "{stealing}");
-        assert!(
-            stealing.contains("| \u{2212}6 | 22.1% | 77.9% |"),
-            "{stealing}"
-        );
+        assert!(stealing.contains("| \u{2212}6 | 22% | 78% |"), "{stealing}");
         // Intimidating: the ladder of degrees, from a little skill to War cry's three.
         let intimidating = text("intimidating.md");
         assert!(
@@ -1293,7 +1290,7 @@ mod tests {
             "{depths}"
         );
         assert!(
-            depths.contains("| the Depths 8 (danger 8) | 1 to 2 | 6.9% | 51% | 0.69% |"),
+            depths.contains("| the Depths 8 (danger 8) | 1 to 2 | 6.9% | 51% | 0% |"),
             "{depths}"
         );
         let races = text("search-races.md");

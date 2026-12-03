@@ -27,7 +27,7 @@ writing depends on one of three things:
   [talents](talents.md) add to its checks, and your points of [Decipher
   script](skills.md#skill-decipher-script). You need 10 + the spell level ÷ 5, rounded down.
   Nobody is refused outright: without the skill it is your Intelligence and talents alone, and
-  nothing that raises the skill helps. A natural 24 always succeeds and a natural 2 always fails.
+  nothing that raises the skill helps.
 
 If you make it, the scroll works as described below. If you fail, you are told "The writing
 swims before your eyes.". The [turn](time.md#what-takes-time) is spent, you keep the scroll, a

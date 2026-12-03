@@ -1051,23 +1051,23 @@ All in docs/dev/crafting.md unless named.
     `data/recipes/alchemy/`; `craft:flask_of_fire` takes an essence of fire and a flask of oil),
     takes no picks: its herbs and essences come from the pack, twenty minutes, then an
     Intelligence check plus Alchemy; made, the potion, its type learned; failed, the herbs spent
-    for a murky draught, a natural 2 a brewer's blunder; refused, with no time, beyond the
+    for a murky draught, failed by `fumble_by` a brewer's blunder; refused, with no time, beyond the
     player's Alchemy or short of an input ("Brewing").
   - `craft:cut:k` cuts loose gem `k` (Jewelcraft's Cut, the trained's: half an hour, then a
     Dexterity check plus Jewelcraft against 12 plus the gem's `work`; the margin by `cut_step`
     sets crude to flawless, an uncut gem losing a size on a failure or a crude cut, a re-cut
-    never worse and always a size smaller, a natural 2 shattering it; refused, with no time, for
+    never worse and always a size smaller, a failure by `cut_shatters_by` shattering it; refused, with no time, for
     a tiny cut gem, a flawless one, or no gem; "Cutting a gem").
   - `craft:set:a,k` sets cut loose gem `k` in item `a` (Jewelcraft's Set, from 10: twenty
     minutes, then Cut's check; made, the gem is the item's ornament part ("a ruby-pommelled long
-    sword"); failed, the item untouched and the gem a cut rougher or a size smaller; a natural 2
-    shatters it; refused, with no time, for an item with no ornament part, one set already, one
+    sword"); failed, the item untouched and the gem a cut rougher or a size smaller; failed by
+    `set_shatters_by`, it shatters; refused, with no time, for an item with no ornament part, one set already, one
     worn or wielded, or an uncut gem; "Setting a gem").
   - Enchanting's (anywhere; docs/dev/enchanting.md "The recipes"): `craft:kindle:a,k` kindles
     plain item `a` with magic crystal `k` (an hour, then a Willpower check plus Enchanting against
     11 plus the roll's item level ÷ 3; made, one affix of the crystal's colour at the greater of
-    the item's level and the enchanter's reach, identified; failed, the crystal spent; a natural 2
-    warps the item); `craft:quicken:a,k` adds the affix magic item `a` of one affix lacks (from
+    the item's level and the enchanter's reach, identified; failed, the crystal spent; failed by
+    `warps_by`, the item warps); `craft:quicken:a,k` adds the affix magic item `a` of one affix lacks (from
     Enchanting 10, against 13; a rare with room takes a heart-crystal carried too and gains an
     affix of a kind with room); `craft:recast:a,k` rolls magic item `a`'s affixes anew, as many
     and of the same kinds (from 20, against 12; a rare refused;
@@ -1099,14 +1099,14 @@ All in docs/dev/crafting.md unless named.
   (the Salvage ability, every profession's, in the Skills group: ten minutes, then a check per
   material a profession works, by its skill's stat plus that skill's `craft` points against
   `data/rules/salvage.toml`'s difficulty plus the material's `work`; made, half its weight back as
-  stock, never more than it weighs, a material too little for a piece as scrap, a gem whole; failed, lost, a gem a cut or a size less and shattered only on a natural 2;
+  stock, never more than it weighs, a material too little for a piece as scrap, a gem whole; failed, lost, a gem a cut or a size less and shattered only when failed by `shatters_by`;
   the item gone either way; refused, with no time, for a stack worn or wielded, protected,
   unpaid, with nothing a profession works, or too few of a stackable thing).
 - `rig:tripwire:E` rigs a trap on the cell east of the player (the craftsperson's Trapwright,
   from level 25: a rig of `data/rigs.toml`, its `seconds` of `craft` turns, then a Dexterity
   check plus Woodcraft's `craft` points; made, the trap placed, known, and rigged, its kills the
   player's, the inputs spent (a tripwire up to 3 arrows, stakes a wood billet with a knife
-  carried, a pitfall a digging tool ready, kept); a natural 2 springs it on them; refused, with
+  carried, a pitfall a digging tool ready, kept); failed by `snaps_by`, it springs on them; refused, with
   no time, without the ability, a direction, a cell that may hold it, a wall within 2 for a
   tripwire, or what it takes; docs/dev/traps.md "Rigging").
 

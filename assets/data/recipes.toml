@@ -14,7 +14,7 @@
 #                  stock; herbs are no stock, so Alchemy names Intelligence here)
 #     verb         the confirming dialog's verb when no chosen stock names one ("Brew")
 #     failed       said when a recipe with a `failure` object fails
-#     fumbled      said when a recipe with a `fumble` object meets a natural 2
+#     fumbled      said when a recipe with a `fumble` object fails by `fumble_by`
 #                  (both lines of data, said by their keys, naming no role;
 #                  docs/dev/localization.md "Lines of data")
 #
@@ -26,6 +26,11 @@
 #   half_within  how far below the difficulty a counted recipe (arrows) still makes half its count
 #   one_within   ... still makes one
 #   yield        the percent of the stock and object inputs a failure gives back
+#   fumble_by    how far below the difficulty a recipe with a `fumble` object makes it (failed by
+#                this much or more; at least 1)
+#   cut_shatters_by  how far below the difficulty a Cut shatters the gem (at least 1)
+#   set_shatters_by  how far below the difficulty a Set shatters the gem (at least 1)
+#                A check has no sure ends: a natural 2 or 24 is read like any other roll.
 #   free_wood    the landscapes where wood is free: a `count = "fletch"` recipe's `"stock"` part
 #                of wood (the arrows' and bolts' shaft) has no step and takes no billet there
 #
@@ -76,7 +81,8 @@
 #   from        the trained value the recipe is listed from (default 0)
 #   failure     { object = "murky_draught" }: what a failed check makes instead of nothing (a
 #               stackable object; the inputs are then spent whole)
-#   fumble      { object = "brewers_blunder" }: what a natural 2 makes (a stackable object)
+#   fumble      { object = "brewers_blunder" }: what a check failed by `fumble_by` or more makes
+#               (a stackable object)
 #   brittle     the object made when an `optional` part is None; a recipe with an `optional`
 #               part names one, and only such a recipe
 #
@@ -90,6 +96,9 @@ cut_step = 5
 half_within = 3
 one_within = 6
 yield = 50
+fumble_by = 10
+cut_shatters_by = 10
+set_shatters_by = 10
 free_wood = ["forest", "dense_forest", "swamp"]
 
 [[profession]]

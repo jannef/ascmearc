@@ -14,7 +14,8 @@
 //!   skill's own [`Effect::Craft`] ([`Actor::skill_effect_of`]), against the recipe's
 //!   `difficulty` + the gem's `work`. The margin sets the cut ([`cut_band`]): below 0 failed,
 //!   then a cut higher every `cut_step` (`data/recipes.toml`) from the roughest true cut, up to
-//!   the finest. A natural 2 shatters the gem; a natural 24 cuts it at least to the plain cut.
+//!   the finest. A check failed by `cut_shatters_by` or more shatters the gem
+//!   ([`crate::check::fumbled`]).
 //! - **The outcome** ([`cut_outcome`]): on an uncut gem, a failure leaves it uncut and a size
 //!   smaller, the roughest cut a size smaller too, a better cut keeps the size. A re-cut (a gem
 //!   already cut) takes the better of the old cut and the check's, and always a size. A gem that
@@ -42,7 +43,7 @@ use crate::world::{Spent, World};
 /// What the check comes to, before the gem's own state is weighed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CutBand {
-    /// A natural 2: the gem is lost.
+    /// Failed by `cut_shatters_by` or more ([`crate::check::fumbled`]): the gem is lost.
     Shattered,
     /// The margin fell below 0.
     Failed,
@@ -50,20 +51,16 @@ pub enum CutBand {
     Cut(CutId),
 }
 
-/// The cut a check of natural roll `natural` made by `margin` reaches, with bands of `step`
-/// (the module docs).
-pub fn cut_band(gems: &Gems, step: i32, natural: i32, margin: i32) -> CutBand {
-    if natural == combat::FUMBLE {
+/// The cut a check made by `margin` reaches, with bands of `step`, shattering the gem when it
+/// failed by `shatters_by` or more (the module docs).
+pub fn cut_band(gems: &Gems, step: i32, shatters_by: i32, margin: i32) -> CutBand {
+    if crate::check::fumbled(margin, shatters_by) {
         return CutBand::Shattered;
     }
     let cuts = gems.cuts();
     let first = roughest_true(gems);
     let top = cuts.len().saturating_sub(1);
-    let by_margin = (margin >= 0).then(|| (first + (margin / step.max(1)) as usize).min(top));
-    let reached = match natural == combat::HIGHEST {
-        true => Some(by_margin.unwrap_or(0).max(usize::from(gems.plain().cut.0))),
-        false => by_margin,
-    };
+    let reached = (margin >= 0).then(|| (first + (margin / step.max(1)) as usize).min(top));
     match reached {
         Some(i) => CutBand::Cut(CutId(i as u8)),
         None => CutBand::Failed,
@@ -227,11 +224,13 @@ impl World {
         };
         let (modifier, against) = self.gem_check(def, gem);
         let natural = combat::roll_natural(&mut draw!(self, "cut/player"));
-        let step = (content.recipes().settings.as_ref()).map_or(5, |s| s.cut_step);
+        let settings = content.recipes().settings.as_ref();
+        let step = settings.map_or(5, |s| s.cut_step);
+        let shatters_by = settings.map_or(super::craft_make::FUMBLE_BY, |s| s.cut_shatters_by);
         // Master's hand: the cut comes sooner, never the making (`mastery.rs`).
-        let margin = natural + modifier - against;
+        let margin = crate::check::margin(natural, modifier, against);
         let margin = super::mastery::graded_margin(&content, self.state.player(), margin);
-        let band = cut_band(gems, step, natural, margin);
+        let band = cut_band(gems, step, shatters_by, margin);
         let left = cut_outcome(gems, cutting, band);
 
         let at = self.set_apart(work.item);

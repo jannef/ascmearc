@@ -1,9 +1,13 @@
 //! Checks: a stat put to the test, rolled like an attack.
 //!
 //! A check succeeds when 2d12 (its natural roll, the same dice as an attack's: [`combat::
-//! roll_natural`]) plus the modifier of the stat it tests reaches its **difficulty**. A natural 2
-//! always fails and a natural 24 always succeeds ([`makes`]: narrower than an attack's sure hit,
-//! a natural 22 or better, [`combat::hits`]). Diseases are resisted and fought off with
+//! roll_natural`]) plus the modifier of the stat it tests reaches its **difficulty**: its
+//! [`margin`], the natural roll plus the modifier less the difficulty, is 0 or more ([`makes`]).
+//! Unlike an attack ([`combat::hits`]: a natural 2 misses, a natural 22 or better hits), a check
+//! has no sure ends: a difficulty out of the modifier's reach is never made, and one within it
+//! always is (the owner, #2578). Where a craft has a worst failure (a gem shattered, an item
+//! warped), it comes of failing by enough ([`fumbled`], by a margin each craft keeps in data),
+//! never of the natural roll alone. Diseases are resisted and fought off with
 //! checks, mostly of Toughness, a few of Willpower; disarming a trap is a
 //! Dexterity check whose failure counts by how much it fell short ([`roll`]). Rolls come from the
 //! gameplay random stream, so they replay exactly; the player never sees a difficulty, a
@@ -16,14 +20,24 @@
 use crate::combat;
 use crate::rng::Rng;
 
-/// Whether a check's natural roll makes it: never a natural 2, always a natural 24, else when
-/// the natural roll plus the modifier reaches the difficulty.
+/// By how much a check of natural roll `natural` with `modifier` beats `difficulty`: the natural
+/// roll plus the modifier less the difficulty, 0 or more when it is made, and the margin a craft
+/// grades by. The one reading of a check's dice: every check, contest, and craft reads it.
+pub const fn margin(natural: i32, modifier: i32, difficulty: i32) -> i32 {
+    natural.saturating_add(modifier).saturating_sub(difficulty)
+}
+
+/// Whether a check's natural roll makes it: the natural roll plus the modifier reaches the
+/// difficulty ([`margin`] 0 or more), whatever the natural roll.
 pub const fn makes(natural: i32, modifier: i32, difficulty: i32) -> bool {
-    match natural {
-        combat::FUMBLE => false,
-        combat::HIGHEST => true,
-        _ => natural + modifier >= difficulty,
-    }
+    margin(natural, modifier, difficulty) >= 0
+}
+
+/// Whether a check that came to `margin` ([`margin`]) failed by `by` or more: a craft's worst
+/// failure (a gem shattered, an item warped, a rig sprung on its rigger), with `by` from the
+/// craft's data (at least 1, so a made check never fumbles).
+pub const fn fumbled(margin: i32, by: i32) -> bool {
+    margin < 0 && margin <= -by
 }
 
 /// Rolls a check with `modifier` against `difficulty`: two draws from `rng` (the natural roll).
@@ -37,7 +51,7 @@ pub fn check(rng: &mut Rng, modifier: i32, difficulty: i32) -> bool {
 pub enum Checked {
     Made,
     /// It failed, short of the difficulty by this much: the difficulty less the natural roll and
-    /// the modifier, never below 0 (a natural 2 fails however high the modifier).
+    /// the modifier, at least 1.
     Failed {
         by: i32,
     },
@@ -46,12 +60,9 @@ pub enum Checked {
 /// Rolls a check with `modifier` against `difficulty` and says by how much it failed: two draws
 /// from `rng`, as [`check`].
 pub fn roll(rng: &mut Rng, modifier: i32, difficulty: i32) -> Checked {
-    let natural = combat::roll_natural(rng);
-    if makes(natural, modifier, difficulty) {
-        Checked::Made
-    } else {
-        let by = difficulty.saturating_sub(natural.saturating_add(modifier));
-        Checked::Failed { by: by.max(0) }
+    match margin(combat::roll_natural(rng), modifier, difficulty) {
+        m if m >= 0 => Checked::Made,
+        m => Checked::Failed { by: -m },
     }
 }
 
@@ -60,7 +71,7 @@ pub fn roll(rng: &mut Rng, modifier: i32, difficulty: i32) -> Checked {
 pub fn ways_short_by(modifier: i32, difficulty: i32, by: i32) -> u32 {
     (combat::FUMBLE..=combat::HIGHEST)
         .filter(|&n| !makes(n, modifier, difficulty))
-        .filter(|&n| difficulty.saturating_sub(n.saturating_add(modifier)).max(0) >= by)
+        .filter(|&n| -margin(n, modifier, difficulty) >= by)
         .map(combat::ways)
         .sum()
 }
@@ -75,8 +86,8 @@ pub fn ways(modifier: i32, difficulty: i32) -> u32 {
 
 /// Rolls a contest: a check with `modifier` against the other side's check with `against`,
 /// whose total (its natural roll plus `against`) is the difficulty. Four draws from `rng`: the
-/// other side's natural roll, then the check's. A tie goes to the check; its natural 2 still
-/// fails and its natural 24 still succeeds.
+/// other side's natural roll, then the check's. A tie goes to the check; neither side's natural
+/// 2 or 24 decides it alone.
 pub fn contest(rng: &mut Rng, modifier: i32, against: i32) -> bool {
     let difficulty = combat::roll_natural(rng) + against;
     check(rng, modifier, difficulty)
@@ -98,13 +109,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn checks_follow_the_attack_roll_and_its_sure_ends() {
+    fn checks_follow_the_attack_roll_without_its_sure_ends() {
         // 2d12 + 0 against 13: 78 of 144; every point of modifier is a point of difficulty.
         assert_eq!(ways(0, 13), 78);
         assert_eq!(ways(2, 15), 78);
-        // A natural 24 always makes it, a natural 2 never does.
-        assert_eq!(ways(-50, 40), 1);
-        assert_eq!(ways(50, 1), 143);
+        // No sure ends (#2578): a difficulty out of reach is never made, not even on a natural
+        // 24, and one within reach always is, even on a natural 2.
+        assert_eq!(ways(-50, 40), 0);
+        assert_eq!(ways(0, 25), 0);
+        assert_eq!(ways(50, 1), 144);
+        assert_eq!(ways(0, 2), 144);
+        assert!(makes(combat::FUMBLE, 11, 13));
+        assert!(!makes(combat::HIGHEST, -2, 23));
+        // The margin is the roll and the modifier less the difficulty, the one reading of both.
+        assert_eq!(margin(10, 3, 15), -2);
+        assert_eq!(margin(combat::HIGHEST, 0, 20), 4);
+        assert_eq!(margin(i32::MAX, 1, 0), i32::MAX);
+        // A fumble is failing by enough, never a success taken away.
+        assert!(fumbled(-10, 10));
+        assert!(fumbled(-11, 10));
+        assert!(!fumbled(-9, 10));
+        assert!(!fumbled(0, 0));
         // One check is two draws: the same as an attack roll.
         let mut a = Rng::stream(7, "check-test");
         let mut b = a.clone();
@@ -129,9 +154,11 @@ mod tests {
         // A modifier is worth as much on either side, and better odds never fall.
         assert_eq!(contest_ways(3, 1), contest_ways(2, 0));
         assert!((-10..10).all(|m| contest_ways(m, 0) <= contest_ways(m + 1, 0)));
-        // The sure ends hold however lopsided it is.
-        assert_eq!(contest_ways(-50, 50), CONTEST_WAYS / 144);
-        assert_eq!(contest_ways(50, -50), CONTEST_WAYS - CONTEST_WAYS / 144);
+        // No sure ends: a lopsided contest is never won, or always (#2578).
+        assert_eq!(contest_ways(-50, 50), 0);
+        assert_eq!(contest_ways(50, -50), CONTEST_WAYS);
+        // Out of reach by one: only both ends together win it (a natural 24 against a 2).
+        assert_eq!(contest_ways(0, 22), 1);
         // Four draws: the other side's natural roll, then the check's.
         let mut a = Rng::stream(3, "check-test");
         let mut b = a.clone();
@@ -158,12 +185,13 @@ mod tests {
             assert_eq!(a, b);
             assert_eq!(checked == Checked::Made, made);
             if let Checked::Failed { by } = checked {
-                assert_eq!(by, (15 - natural - 2).max(0), "natural {natural}");
+                assert_eq!(by, 15 - natural - 2, "natural {natural}");
+                assert!(by >= 1);
             }
         }
-        // A natural 2 fails by nothing when the modifier alone reaches the difficulty.
-        assert_eq!(ways_short_by(20, 15, 0), 1);
-        assert_eq!(ways_short_by(20, 15, 1), 0);
+        // A modifier that reaches the difficulty alone fails nothing, a natural 2 included.
+        assert_eq!(ways_short_by(20, 15, 0), 0);
+        assert_eq!(ways_short_by(-20, 15, 11), 144);
         // 2d12 + 0 against 14: short by 5 or more is a natural roll of 9 or less (36 of 144),
         // and every failure is short by at least 1.
         assert_eq!(ways_short_by(0, 14, 5), 36);

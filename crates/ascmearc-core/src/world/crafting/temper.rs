@@ -20,15 +20,15 @@
 //!   interrupted attempt does nothing to the item and counts for nothing, but the time is spent.
 //! - **The check**: done, one Strength check (two gameplay draws, the natural roll): the natural
 //!   roll plus the Strength modifier, what Metalcraft gives ([`Effect::Temper`]), and the talents'
-//!   Strength checks, against [`TemperRules::against`] the attempts made on the item so far. A
-//!   natural 2 always fails, a natural 24 always succeeds. Every attempt counts, made or failed.
+//!   Strength checks, against [`TemperRules::against`] the attempts made on the item so far
+//!   ([`crate::check::makes`]: no sure ends). Every attempt counts, made or failed.
 //! - **The outcome**: made, an improvement in an [`Aspect`] drawn evenly (one gameplay draw) among
 //!   those the base item has, or a damaged item repaired, whatever damaged it (acid, rust, heat,
 //!   or a failure); failed, item damage of the kind [`ItemHarm::Work`] (`item_damage.rs`): the
 //!   item damaged, or a damaged one destroyed. No material's `resists` withstands a failure: it
 //!   is the craft's own blunder, not the world's; but a `proof` one (adamantium) is never
 //!   damaged by anything, so it only fails to improve ("no harm is done"). In hands that spoil
-//!   nothing (Waste not's `temper_safe`, `CraftMods::temper_safe`) a failure, a natural 2 too,
+//!   nothing (Waste not's `temper_safe`, `CraftMods::temper_safe`) any failure
 //!   leaves the item as it was, the attempt counted; on a `proof` item proof comes first and its
 //!   line is said. Neither draws from the rng. A stack of several is worked one at a time: the one
 //!   worked is set apart at the end of the pack, and being worked it joins nothing again. Then the item, if it survived,
@@ -212,12 +212,6 @@ fn finished(content: &Content, stack: &Stack) -> bool {
     (stack.worked()).is_some_and(|w| w.finished(content.temper().most))
 }
 
-/// Whether a check of natural roll `natural` plus `modifier` reaches `against`: a natural 2
-/// always fails, a natural 24 always succeeds.
-pub(super) fn check_made(natural: i32, modifier: i32, against: i32) -> bool {
-    crate::check::makes(natural, modifier, against)
-}
-
 /// An attempt under way: what it is made with and the stack worked.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::world) struct Tempering {
@@ -397,7 +391,7 @@ impl World {
             me.check_modifier(&content, craft.stat()) + me.skill_effect(&content, craft.effect());
         let natural = combat::roll_natural(&mut draw!(self, "temper/check/player"));
         let against = content.temper().against(worked.attempts);
-        let made = check_made(natural, modifier, against);
+        let made = crate::check::makes(natural, modifier, against);
         worked.attempted();
         let at = self.set_apart(work.item);
         if self.work_out(craft, at, worked, made) {
@@ -430,7 +424,7 @@ impl World {
                 .craft
                 .temper_safe
         {
-            // Waste not: the item as it was, the attempt counted (a natural 2 the same); a proof
+            // Waste not: the item as it was, the attempt counted; a proof
             // item withstands below instead, with its own line.
             self.player_mut().inventory[at].set_worked(worked);
             self.say(spared);

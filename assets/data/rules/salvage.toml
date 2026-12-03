@@ -7,20 +7,22 @@
 # (the time is spent). One that runs its time rolls one check for each material of the item that
 # a profession works (stock.toml), in part order: 2d12 + the profession's stat modifier + the
 # talents' checks of that stat + the profession's `craft` points (skills/) against
-# `difficulty` + the material's `work` (materials/). A natural 2 always fails, a natural 24
-# always succeeds. A made check gives `yield` % of the material's grams back as stock, never
+# `difficulty` + the material's `work` (materials/) (no sure ends: a natural 2 or 24 is read like
+# any other roll). A made check gives `yield` % of the material's grams back as stock, never
 # more pieces than the grams hold whole; a material with less than one piece's worth gives its
 # grams as scrap instead (objects/scrap.toml, a gram each); a gem comes out whole. A stackable
 # thing gives up as many as make a piece (72 copper coins for a copper ingot, 500 steel scraps
 # for a steel ingot; #1777), and is refused with fewer. A failed check loses the material; a
 # failed gem loses a cut (down to crude) or else a size (down to tiny) instead, and is lost only when it has neither to
-# lose or on a natural 2, which shatters it.
+# lose or when the check failed by `shatters_by` or more, which shatters it.
 #
 # Fields:
 #   seconds     how long an attempt takes, in seconds (at least 1)
 #   difficulty  what each check must reach, before the material's `work`
 #   yield       the percent of a material's grams given back (1 to 100)
+#   shatters_by how far below the difficulty a gem's check shatters it (at least 1)
 
 seconds = 600
 difficulty = 12
 yield = 50
+shatters_by = 10

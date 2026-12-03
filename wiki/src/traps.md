@@ -139,8 +139,6 @@ it takes. On a more [dangerous](dungeons.md) dungeon floor, both are harder.
   the [pit](traps.md#trap-pit) and lose your next action climbing back out, the
   [alarm](traps.md#trap-alarm) rings, or you are wrenched elsewhere. A trap with charges spends one.
 
-A natural 2 always fails and a natural 24 always succeeds.
-
 Every try takes **12 seconds** at a normal pace, whatever comes of it, and may train
 [Disable device](skills.md#skill-disable-device). You can try as often as you like. Nothing
 remembers a failed try; time, and the risk, are the only price. Disarming earns no

@@ -8,7 +8,7 @@
 //!   percent chance (one draw) that a check is made at all.
 //! - **The check**: two draws (2d12, [`combat::roll_natural`]) plus the file's stat modifier
 //!   (Strength), the skill's `craft` benefit ([`crate::world::Actor::skill_effect_of`]), and the
-//!   talents' checks of that stat, against the band's difficulty: a natural 2 fails, a natural 24 makes it.
+//!   talents' checks of that stat, against the band's difficulty: made when its margin ([`crate::check::margin`]) is 0 or more.
 //!   Failed, nothing, and nothing is said: the player never knew there was a chance.
 //! - **The find**: one draw by weight from the table at the floor's danger
 //!   ([`crate::content::Content::floor_danger`]: an endless branch's keeps rising), the branch's
@@ -76,8 +76,8 @@ impl World {
             return;
         }
         let natural = combat::roll_natural(&mut rng);
-        let margin = natural + modifier - band.difficulty;
-        let made = natural == combat::HIGHEST || (natural != combat::FUMBLE && margin >= 0);
+        let margin = crate::check::margin(natural, modifier, band.difficulty);
+        let made = margin >= 0;
         let count = (1 + margin.max(0) / rules.more_every).clamp(1, rules.most as i32) as u32;
         if let Some(metal) = vein {
             let found = ore(&content, rules, metal, if made { count } else { 1 });

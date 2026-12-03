@@ -39,8 +39,8 @@ of them shows.
 
 A check is rolled like an attack (see [Combat](combat.md#hitting)). You roll two twelve-sided dice
 and add the modifier of your score in the disease's stat (see [Stats](stats.md#modifiers)). You win
-if the sum reaches the disease's **difficulty**. A roll of 2 always loses, and a roll of 24 always
-wins.
+if the sum reaches the disease's **difficulty**. Unlike an attack, a roll of 2 or 24 decides
+nothing by itself (see [Checks and contests](stats.md#checks-and-contests)).
 
 Most diseases are fought with **[Toughness](stats.md#stat-toughness)**;
 [brain fever](#disease-brain-fever) is fought with **[Willpower](stats.md#stat-willpower)**.

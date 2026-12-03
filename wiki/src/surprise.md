@@ -64,8 +64,7 @@ trap springing beside you does not.
 {{#include generated/surprise-check.md}}
 
 Your **edge** is your Dexterity modifier plus what Wary and Initiative add. The columns are the
-attacker's craft and the difficulty it makes. A roll of 2 always fails, and a roll of 24 always
-succeeds.
+attacker's craft and the difficulty it makes.
 
 ### Stunned
 

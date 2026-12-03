@@ -78,8 +78,6 @@ and soaked in a flask of oil. Your check sets how many you get:
 - fall up to 6 short, one;
 - fall further, none: "You spoil the whole batch."
 
-A natural 2 always spoils the batch; a natural 24 always makes the whole count.
-
 A batch of arrows, bolts, or sling stones also takes a grade from the same check, as a forged
 weapon does (see [How well it comes out](crafting.md#how-well-it-comes-out)): the whole batch is
 plain, **Fine**, **Marvellous**, or **Masterwork**, and the grade makes every shot with it better

@@ -18,10 +18,10 @@
 //! - **The end** ([`World::rigged`]): the cell and the inputs asked again (someone unseen in the
 //!   way, a hidden trap there, found now, or the inputs gone: nothing rigged); then one check, two
 //!   gameplay draws: the natural roll + the Dexterity modifier + the rigs' skill's `craft` points
-//!   (Woodcraft) + the talents' Dexterity checks, against `difficulty`. A natural 2 always
-//!   fails, a natural 24 always succeeds. Made: the trap is placed, known, `rigged`, with the
+//!   (Woodcraft) + the talents' Dexterity checks, against `difficulty` ([`crate::check::margin`]: no
+//!   sure ends). Made: the trap is placed, known, `rigged`, with the
 //!   rig's charges (a tripwire's: the arrows spent), and the inputs spent. Failed: nothing, the
-//!   inputs kept ("The rig will not hold."). A natural 2: placed and spent as made, then sprung
+//!   inputs kept ("The rig will not hold."). Failed by `snaps_by` or more ([`crate::check::fumbled`]): placed and spent as made, then sprung
 //!   at once at the rigger ([`World::spring_trap`]; a pit's climb is paid as another turn), so
 //!   it stands with a charge less.
 //! - **The kill**: a rigged trap's blows are the player's ([`World::spring_trap`] sets
@@ -396,8 +396,9 @@ impl World {
         let me = self.state.player();
         let modifier = me.craft_modifier(&content, Stat::Dexterity, rules.skill);
         let natural = combat::roll_natural(&mut draw!(self, "rig/player"));
-        let snaps = natural == 2;
-        if !snaps && !crate::check::makes(natural, modifier, rules.difficulty) {
+        let margin = crate::check::margin(natural, modifier, rules.difficulty);
+        let snaps = crate::check::fumbled(margin, rules.snaps_by);
+        if !snaps && margin < 0 {
             self.say(msg::crafting::RIG_WILL_NOT_HOLD);
             return;
         }

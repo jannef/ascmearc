@@ -2,7 +2,7 @@
 # capacity 3 or more made rare, with as many affixes as a found rare (`[rare] affixes`) but never
 # more than its capacity, split as a rare's; the first affix of the first crystal's families, the
 # second of the second's, the third of the third's, any more of all three; and a name. Failed,
-# the three crystals are spent and the item is as it was; a natural 2 warps it. The rules are
+# the three crystals are spent and the item is as it was; failed by `warps_by` (rules/enchanting.toml), it warps. The rules are
 # `world/crafting/enchant.rs`.
 [[recipe]]
 id = "imbue"

@@ -36,8 +36,8 @@
 //! - **Graded** (a count of 1): the margin's [`Grade`] by `data/recipes.toml`'s bands: a
 //!   Masterwork, Marvellous, Fine (three, two, one improvements, each an
 //!   [`crate::magic::Aspect`] of the item drawn as Temper draws it, one gameplay draw each, and
-//!   `attempts` equal to them, so the anvil goes on from there), plain, or failed; a natural 24
-//!   makes at least Fine, a natural 2 fails. An item with no aspect is plain whatever the margin.
+//!   `attempts` equal to them, so the anvil goes on from there), plain, or failed (the margin alone:
+//!   no sure ends, [`crate::check`]). An item with no aspect is plain whatever the margin.
 //!   Made, the stock and inputs are spent, the gem set, and the item goes into the pack
 //!   identified; failed, nothing is made, the gem is kept, and the stock and object inputs come
 //!   back at the settings' `yield`, or the holder's Waste not's where more ([`failed_percent`]) (pieces by [`crate::piece::count_for`], at least one of each;
@@ -49,8 +49,7 @@
 //!   "ammo"`: arrows, bolts, sling stones), whose whole batch takes the grade the same check
 //!   and bands give a graded item, with no draw (`magic/worked.rs::ammunition_make`). The count is rolled (its dice, or
 //!   `world/crafting/fletch.rs`'s), then the margin keeps all of it, half rounded up within
-//!   `half_within`, one within `one_within`, else none ([`batch_made`]; a natural 2 none, a
-//!   natural 24 all), then Fletcher's multiple, at most the batch: what each `per_made` input's
+//!   `half_within`, one within `one_within`, else none ([`batch_made`]), then Fletcher's multiple, at most the batch: what each `per_made` input's
 //!   stack covers. A stock part is priced by the batch's weight at its most for the plan, and
 //!   spent by the weight of what was made (at least one piece); a `per_made` input is spent for
 //!   each made; another input whole. Nothing made is a failure: the stock and the whole inputs
@@ -61,8 +60,9 @@
 //! count above 1 chooses nothing ([`chooses_nothing`], Alchemy's): it has no steps, its object inputs are taken from
 //! the pack (the first stacks of each), and the dialog only confirms them. Its check's stat and
 //! the dialog's verb are its profession row's (`data/recipes.toml`: Intelligence, "Brew"). A
-//! recipe with a `failure` object spends its inputs whole when it fails and makes that object; a
-//! natural 2 makes its `fumble` object (else the failure's). What is made of a labelled type (a
+//! recipe with a `failure` object spends its inputs whole when it fails and makes that object; one
+//! failed by `fumble_by` or more makes its `fumble` object (else the failure's;
+//! [`crate::check::fumbled`]). What is made of a labelled type (a
 //! potion) is named truly beforehand and its type learned when made: the maker knows their work.
 //!
 //! [`PerceptionView::craft_steps`]: crate::perception::PerceptionView::craft_steps
@@ -282,6 +282,10 @@ const BANDS: (i32, i32, i32, u32) = (6, 12, 20, 50);
 /// `one_within`.
 const COUNTED: (i32, i32) = (3, 6);
 
+/// How far a check fails for a craft's worst failure without the file (fixture content):
+/// `data/recipes.toml`'s `fumble_by` and its kin.
+pub(super) const FUMBLE_BY: i32 = 10;
+
 /// The bands and the yield: `data/recipes.toml`'s, else [`BANDS`].
 fn bands(settings: Option<&RecipeSettings>) -> (i32, i32, i32, u32) {
     settings.map_or(BANDS, |s| {
@@ -300,38 +304,23 @@ fn failed_percent(content: &Content, player: &Actor) -> u32 {
         .min(100)
 }
 
-/// The grade of a check of natural roll `natural` made by `margin` (the roll and the modifier
-/// less the difficulty; below 0 a failure): a natural 2 fails, a natural 24 makes at least Fine.
-pub fn grade(settings: Option<&RecipeSettings>, natural: i32, margin: i32) -> Grade {
+/// The grade of a check made by `margin` ([`crate::check::margin`]; below 0 a failure).
+pub fn grade(settings: Option<&RecipeSettings>, margin: i32) -> Grade {
     let (fine, marvellous, masterwork, _) = bands(settings);
-    if natural == combat::FUMBLE {
-        return Grade::Failed;
-    }
-    let by_margin = match margin {
+    match margin {
         m if m >= masterwork => Grade::Masterwork,
         m if m >= marvellous => Grade::Marvellous,
         m if m >= fine => Grade::Fine,
         m if m >= 0 => Grade::Plain,
         _ => Grade::Failed,
-    };
-    match natural == combat::HIGHEST {
-        true => by_margin.max(Grade::Fine),
-        false => by_margin,
     }
 }
 
-/// How many of `count` a counted recipe's check of natural roll `natural` made by `margin`
+/// How many of `count` a counted recipe's check made by `margin` ([`crate::check::margin`])
 /// makes: all of it from 0, half rounded up within `half_within`, one within `one_within`, else
-/// none; a natural 2 none, a natural 24 all.
-pub fn batch_made(settings: Option<&RecipeSettings>, natural: i32, margin: i32, count: i32) -> i32 {
+/// none.
+pub fn batch_made(settings: Option<&RecipeSettings>, margin: i32, count: i32) -> i32 {
     let (half, one) = settings.map_or(COUNTED, |s| (s.half_within, s.one_within));
-    if natural == combat::FUMBLE {
-        return 0;
-    }
-    let margin = match natural == combat::HIGHEST {
-        true => margin.max(0),
-        false => margin,
-    };
     match margin {
         m if m >= 0 => count,
         m if m >= -half => (count + 1) / 2,
@@ -757,7 +746,7 @@ struct Resolved {
     main: Option<MaterialId>,
     /// A counted recipe's batch at its most (capped by its `per_made` stacks); `None` graded.
     batch: Option<u32>,
-    /// What a failure makes, and a natural 2 (the recipe's `failure`, `fumble`).
+    /// What a failure makes, and a failure by `fumble_by` (the recipe's `failure`, `fumble`).
     failure: Option<ObjectId>,
     fumble: Option<ObjectId>,
     /// The profession.
@@ -1229,10 +1218,10 @@ impl World {
         let modifier = self.craft_modifier(def, resolved.main);
         let natural = combat::roll_natural(&mut draw!(self, "craft/check/player"));
         let work_of = resolved.main.map_or(0, |m| content.material(m).work);
-        let margin = natural + modifier - (def.difficulty + work_of);
+        let margin = crate::check::margin(natural, modifier, def.difficulty + work_of);
         match resolved.batch {
-            Some(_) => self.make_batch(def, resolved, natural, margin),
-            None => self.make_out(resolved, natural, margin),
+            Some(_) => self.make_batch(def, resolved, margin),
+            None => self.make_out(resolved, margin),
         }
         if self.trains(Use::Craft) {
             self.train_skill(Use::Craft, def.skill);
@@ -1257,9 +1246,9 @@ impl World {
         }
     }
 
-    /// What came of a counted recipe's check of natural roll `natural` made by `margin` on
+    /// What came of a counted recipe's check made by `margin` on
     /// `resolved` (the module docs): the count rolled and scaled, at most the batch.
-    fn make_batch(&mut self, def: &RecipeDef, resolved: Resolved, natural: i32, margin: i32) {
+    fn make_batch(&mut self, def: &RecipeDef, resolved: Resolved, margin: i32) {
         let content = self.content.clone();
         let me = self.state.player();
         let share = fletch::share(&content, me, def);
@@ -1272,7 +1261,7 @@ impl World {
             None => 1,
         };
         let settings = content.recipes().settings.as_ref();
-        let made = batch_made(settings, natural, margin, count.max(1)) * times;
+        let made = batch_made(settings, margin, count.max(1)) * times;
         let made = made.max(0).unsigned_abs().min(resolved.batch.unwrap_or(1));
         let Resolved {
             made: mut stack,
@@ -1289,7 +1278,7 @@ impl World {
         // Ammunition takes the grade of the check, as a graded recipe's item does, the whole
         // batch alike (`magic/worked.rs::ammunition`); anything else counted is plain.
         let eased = super::mastery::graded_margin(&content, self.state.player(), margin);
-        let grade = grade(settings, natural, eased).raised(finer);
+        let grade = grade(settings, eased).raised(finer);
         let def = content.object(stack.object);
         let most = content.temper().most;
         if let Some(worked) = ammunition_make(def, grade.improvements(), most) {
@@ -1300,16 +1289,18 @@ impl World {
         crate::object::add_to_inventory(&mut self.player_mut().inventory, stack, &content);
     }
 
-    /// What came of a check of natural roll `natural` made by `margin` on `resolved`: the item
+    /// What came of a check made by `margin` on `resolved`: the item
     /// made at its grade and the stock spent, or the stock given back in part.
-    fn make_out(&mut self, resolved: Resolved, natural: i32, margin: i32) {
+    fn make_out(&mut self, resolved: Resolved, margin: i32) {
         let content = self.content.clone();
         let settings = content.recipes().settings.as_ref();
         // Master's hand: the grade comes sooner, never the making (`mastery.rs`).
         let eased = super::mastery::graded_margin(&content, self.state.player(), margin);
-        let grade = grade(settings, natural, eased);
+        let grade = grade(settings, eased);
+        let fumble_by = settings.map_or(FUMBLE_BY, |s| s.fumble_by);
+        let fumbled = crate::check::fumbled(margin, fumble_by);
         let spoilt = match grade {
-            Grade::Failed if natural == combat::FUMBLE => resolved.fumble.or(resolved.failure),
+            Grade::Failed if fumbled => resolved.fumble.or(resolved.failure),
             Grade::Failed => resolved.failure,
             _ => None,
         };
@@ -1326,7 +1317,7 @@ impl World {
         let failed = grade == Grade::Failed;
         self.spend_out(spends, u32::from(!failed));
         if let Some(object) = spoilt {
-            self.brew_spoilt(skill, object, natural == combat::FUMBLE);
+            self.brew_spoilt(skill, object, fumbled);
             return;
         }
         if failed {
@@ -1394,11 +1385,11 @@ impl World {
 
 impl World {
     /// A recipe of profession `skill` failed and made `object` instead (a brew's murky draught,
-    /// or on a natural 2 (`fumbled`) its brewer's blunder): the profession's line, then the
+    /// or failed by `fumble_by` (`fumbled`) its brewer's blunder): the profession's line, then the
     /// object, known for what it is, into the pack.
     fn brew_spoilt(&mut self, skill: crate::skills::SkillId, object: ObjectId, fumbled: bool) {
         let content = self.content.clone();
-        // The profession's own line (a line of data), its `fumbled` on a natural 2 where it has
+        // The profession's own line (a line of data), its `fumbled` on a fumble where it has
         // one, else its `failed`.
         let field = (content.recipes().profession(skill)).and_then(|p| {
             match (fumbled && p.fumbled.is_some(), p.failed.is_some()) {
@@ -1422,14 +1413,13 @@ impl World {
     }
 }
 
-/// Makes `recipe` with `picks` as a check of natural roll `natural` by `margin` would: the
+/// Makes `recipe` with `picks` as a check made by `margin` would: the
 /// outcome without the time or the draws of the check (a counted recipe still rolls its count).
 #[cfg(test)]
 pub(in crate::world) fn make_out_for_test(
     w: &mut World,
     recipe: &str,
     picks: &[Option<usize>],
-    natural: i32,
     margin: i32,
 ) {
     let content = w.content.clone();
@@ -1439,7 +1429,7 @@ pub(in crate::world) fn make_out_for_test(
     let resolved =
         resolve(&content, w.lore(), level, w.state.player(), def, picks).expect("the picks hold");
     match resolved.batch {
-        Some(_) => w.make_batch(def, resolved, natural, margin),
-        None => w.make_out(resolved, natural, margin),
+        Some(_) => w.make_batch(def, resolved, margin),
+        None => w.make_out(resolved, margin),
     }
 }

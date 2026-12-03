@@ -5,7 +5,6 @@
 
 use super::util::stat_name;
 use super::util::{Term, anchored, capital};
-use ascmearc_core::combat::{FUMBLE, HIGHEST};
 use ascmearc_core::content::Content;
 use std::fmt::Write as _;
 
@@ -76,8 +75,7 @@ pub(super) fn crystal_rules(content: &Content) -> String {
         out,
         "- **Salvage** checks each affix of a magic item, identified or not: 2d12 plus your {stat} \
          modifier, what talents add to {stat} checks, and what {skill} gives to its craft, \
-         against {} plus one for every {} tiers of the affix (a tier-{top} affix, the highest, is +{}). A \
-         natural {FUMBLE} always fails, a natural {HIGHEST} always succeeds.",
+         against {} plus one for every {} tiers of the affix (a tier-{top} affix, the highest, is +{}).",
         rules.salvage_difficulty,
         rules.salvage_tier_step,
         top / rules.salvage_tier_step,

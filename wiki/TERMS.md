@@ -256,6 +256,7 @@ above.
 | Hallowed ground, dreaded ground (Sanctuary) | `cursed-and-hallowed.md#hallowed-ground` |
 | Stats (Strength, Dexterity, …), score | `stats.md` (a stat: its row) |
 | Modifier | `stats.md#modifiers` |
+| Check, difficulty, contest (no sure ends) | `stats.md#checks-and-contests` |
 | Potential | `stats.md#potentials` |
 | Stat training, training marks of a stat | `stats.md#raising-your-stats` |
 | The daily check | `stats.md#the-checks` |
@@ -283,7 +284,7 @@ above.
 | Heart-crystal, soul-fetter (rare materials) | `crystals.md#rare-materials`; what they do: `enchanting.md#the-rare-materials` |
 | Seal (in enchanting) | `enchanting.md#keeping-magic-out-with-seals` |
 | Enchanting, Kindle, Quicken, Unbind, an enchanting recipe | `enchanting.md`, `enchanting.md#enchanting-an-item` |
-| Reach (an enchanter's item level), warped (a natural 2 in enchanting) | `enchanting.md#how-strong-the-magic-is`, `enchanting.md#the-check` |
+| Reach (an enchanter's item level), warped (an enchanting check failed badly) | `enchanting.md#how-strong-the-magic-is`, `enchanting.md#the-check` |
 | Cut, gem cutting, a re-cut, a gem's cut grade | `gem-cutting.md`, `gem-cutting.md#how-well-it-comes-out` |
 | Set, setting a gem in an item, a gem chipped in the setting | `gem-cutting.md#setting-a-gem` |
 | Jewellery, making rings and amulets, a bone amulet | `jewellery.md` |

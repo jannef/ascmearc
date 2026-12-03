@@ -576,9 +576,18 @@ fn enchanting_kindling_a_long_sword() {
             pct(made)
         ),
     );
+    // Warping is failing by `warps_by` or more: her worst roll, a 2, falls short of that.
+    let worst = -check::margin(2, modifier, difficulty);
+    assert!(
+        worst < rules.warps_by,
+        "her worst roll would warp the sword"
+    );
     says(
         &block,
-        &format!("A natural 2** (1 roll in 144, {}) warps the sword", pct(1)),
+        &format!(
+            "fails by {} or more warps the item. Her worst roll, a 2, fails by {worst}, so she never warps this sword",
+            rules.warps_by
+        ),
     );
 
     // Quicken on a magic sword of a higher item level rolls at the sword's.

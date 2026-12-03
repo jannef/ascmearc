@@ -173,7 +173,7 @@ fn the_owners_staff_gives_hardwood_and_its_ruby_by_their_checks() {
                 "{all:?}"
             ),
             // A failed gem drops a cut (fine to fair, the plain cut names leave unsaid), or shatters
-            // on a natural 2.
+            // when its check fails by `shatters_by` or more.
             Came::WoodOnly if said(&w, "The ruby shatters.") => {
                 assert_eq!(stock, ["5 hardwood billets"])
             }
@@ -195,12 +195,12 @@ fn the_owners_staff_gives_hardwood_and_its_ruby_by_their_checks() {
 }
 
 #[test]
-fn a_natural_two_shatters_the_gem() {
+fn a_check_failed_by_shatters_by_shatters_the_gem() {
     let shattered = (0..600).any(|seed| {
         let (_, w) = salvage_staff(seed);
         said(&w, "The ruby shatters.")
     });
-    assert!(shattered, "some fate rolls a natural 2 on the ruby");
+    assert!(shattered, "some fate fails the ruby by `shatters_by`");
 }
 
 #[test]

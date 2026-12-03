@@ -160,18 +160,18 @@ fn a_failed_recipe_gives_back_all_its_stock_and_the_gem() {
     let ruby = content.material_id("ruby").expect("ruby");
     let part = crate::item_parts::ItemPart::gem(&content, None, ruby, cutting);
     (w.player_mut().inventory).push(Stack::one(gems.object).with_parts(vec![part]));
-    make_out_for_test(&mut w, "great_sword", &[Some(0), Some(1)], 12, -1);
+    make_out_for_test(&mut w, "great_sword", &[Some(0), Some(1)], -1);
     assert!(said(
         &w,
         "The blade comes out brittle and you break it up for the metal, every ounce."
     ));
     // Without it, four of the seven (a_failure_makes_nothing_and_gives_half_the_stock_back...).
     assert_eq!(pack(&w), ["7 steel ingots", "a ruby"]);
-    // A natural 2 the same.
+    // A failure by far the same.
     let mut w = world(true);
     let ingots = crate::piece::make(&w.content, steel, 2).expect("ingots");
     w.player_mut().inventory.push(ingots);
-    make_out_for_test(&mut w, "short_sword", &[Some(0), None], 2, 30);
+    make_out_for_test(&mut w, "short_sword", &[Some(0), None], -30);
     assert_eq!(pack(&w), ["2 steel ingots"]);
 }
 

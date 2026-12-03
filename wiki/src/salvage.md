@@ -17,8 +17,8 @@ skill. Your stat's [modifier](stats.md#modifiers) is then all you add.
   back as [scrap](#scrap) instead. A [gem](gems.md) comes back whole, keeping its
   [size and cut](gems.md#size-and-cut).
 - **Failed:** the material is lost. A gem only loses a step: its cut drops one (down to crude),
-  and if it cannot, its size drops one (down to tiny). A natural 2 shatters it. So does a failed
-  check on a tiny gem with no cut left to lose.
+  and if it cannot, its size drops one (down to tiny). A check that fails by 10 or more shatters
+  it. So does a failed check on a tiny gem with no cut left to lose.
 
 The item itself is gone either way, with any improvements from a
 [forge](altars-forges-springs.md#forges). Materials that no craft works, like a cloth wrapping,

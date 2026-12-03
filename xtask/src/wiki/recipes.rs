@@ -6,6 +6,7 @@
 
 use super::util::time_words;
 use super::util::{Term, anchored, capital, link};
+use ascmearc_core::check;
 use ascmearc_core::combat::HIGHEST;
 use ascmearc_core::content::{
     Content, CutId, Cutting, InputKind, MaterialId, PartSource, RecipeCount, RecipeInput,
@@ -411,8 +412,8 @@ pub(super) fn brews(content: &Content) -> String {
             for a in 1..=sides {
                 for b in 1..=sides {
                     let natural = a + b;
-                    let margin = natural + bonus(value) - r.difficulty;
-                    if grade(settings, natural, margin) != Grade::Failed {
+                    let margin = check::margin(natural, bonus(value), r.difficulty);
+                    if grade(settings, margin) != Grade::Failed {
                         made += 1;
                     }
                 }
@@ -498,7 +499,7 @@ fn of_words(
 }
 
 /// The chance in percent that a check of 2d12 plus `edge` (the bonus less the difficulty) comes
-/// out made: a natural 2 always fails, a natural 24 always makes.
+/// out made (no sure ends).
 fn made_chance(content: &Content, edge: i32) -> f64 {
     let settings = content.recipes().settings.as_ref();
     let sides = HIGHEST / 2;
@@ -506,7 +507,7 @@ fn made_chance(content: &Content, edge: i32) -> f64 {
     for a in 1..=sides {
         for b in 1..=sides {
             let natural = a + b;
-            made += i32::from(grade(settings, natural, natural + edge) != Grade::Failed);
+            made += i32::from(grade(settings, natural + edge) != Grade::Failed);
         }
     }
     f64::from(made) * 100.0 / f64::from(sides * sides)
@@ -516,7 +517,7 @@ fn made_chance(content: &Content, edge: i32) -> f64 {
 /// at bonuses a smith can reach, then the materials whose `work` moves the difficulty.
 pub(super) fn crafting_grades(content: &Content) -> String {
     let settings = content.recipes().settings.as_ref();
-    let at = |g: Grade| (0..=40).find(|&m| grade(settings, 12, m) == g).unwrap_or(0);
+    let at = |g: Grade| (0..=40).find(|&m| grade(settings, m) == g).unwrap_or(0);
     let (fine, marvellous, masterwork) = (
         at(Grade::Fine),
         at(Grade::Marvellous),
@@ -581,8 +582,8 @@ pub(super) fn crafting_grades(content: &Content) -> String {
         .map_or(50, |s| s.yield_percent);
     let _ = writeln!(
         out,
-        "\nA natural 24 makes at least Fine; a natural 2 always fails. A failure gives back \
-         {yield_percent}% of the stock (at least one piece of each) and keeps the gem whole.\n"
+        "\nOnly the margin counts: a roll of 24 makes nothing finer, and a roll of 2 fails only \
+         when it falls short. A failure gives back {yield_percent}% of the stock (at least one piece of each) and keeps the gem whole.\n"
     );
     let recipe = (content.recipes().id(ODDS_FOR)).map(|id| content.recipe(id));
     let Some(recipe) = recipe else {
@@ -606,9 +607,9 @@ pub(super) fn crafting_grades(content: &Content) -> String {
         for a in 1..=sides {
             for b in 1..=sides {
                 let natural = a + b;
-                let margin = natural + bonus - difficulty;
-                counts[grade(settings, natural, margin) as usize] += 1;
-                mastered[grade(settings, natural, eased(margin, ease)) as usize] += 1;
+                let margin = check::margin(natural, bonus, difficulty);
+                counts[grade(settings, margin) as usize] += 1;
+                mastered[grade(settings, eased(margin, ease)) as usize] += 1;
             }
         }
         let _ = write!(out, "| {bonus:+} | {who} |");
@@ -656,7 +657,9 @@ pub(super) fn gem_cutting(content: &Content) -> String {
     else {
         return String::new();
     };
-    let step = (content.recipes().settings.as_ref()).map_or(5, |s| s.cut_step);
+    let settings = content.recipes().settings.as_ref();
+    let step = settings.map_or(5, |s| s.cut_step);
+    let shatters_by = settings.map_or(10, |s| s.cut_shatters_by);
     let cuts = gems.cuts();
     let first = cuts.iter().position(|c| !c.rough).unwrap_or(0);
     let name = |i: usize| capital(&cuts[i].name);
@@ -693,12 +696,10 @@ pub(super) fn gem_cutting(content: &Content) -> String {
             name(i)
         );
     }
-    let plain = capital(&gems.cut(gems.plain().cut).name);
     let _ = writeln!(
         out,
-        "\nA natural 2 shatters the gem, whatever the margin. A natural 24 cuts it at least \
-         {}. Cutting takes {} against a difficulty of {} plus the gem's work.\n",
-        plain.to_lowercase(),
+        "\nA check that fails by {shatters_by} or more shatters the gem. Cutting takes {} against \
+         a difficulty of {} plus the gem's work.\n",
         time_words(Duration::seconds(u64::from(recipe.seconds))),
         recipe.difficulty,
     );
@@ -796,9 +797,9 @@ pub(super) fn gem_cutting(content: &Content) -> String {
         for a in 1..=sides {
             for b in 1..=sides {
                 let natural = a + b;
-                let margin = natural + bonus - (recipe.difficulty + work);
-                counts[index(cut_band(gems, step, natural, margin))] += 1;
-                mastered[index(cut_band(gems, step, natural, eased(margin, ease)))] += 1;
+                let margin = check::margin(natural, bonus, recipe.difficulty + work);
+                counts[index(cut_band(gems, step, shatters_by, margin))] += 1;
+                mastered[index(cut_band(gems, step, shatters_by, eased(margin, ease)))] += 1;
             }
         }
         let _ = write!(
@@ -839,13 +840,14 @@ pub(super) fn gem_setting(content: &Content) -> String {
         rows.push((soft.name.as_str(), soft.work, bonus, who));
     }
     let sides = HIGHEST / 2;
+    let shatters_by = (content.recipes().settings.as_ref()).map_or(10, |s| s.set_shatters_by);
     for (gem_name, work, bonus, who) in rows {
         let mut counts = [0u32; 3];
         for a in 1..=sides {
             for b in 1..=sides {
                 let natural = a + b;
-                let margin = natural + bonus - (recipe.difficulty + work);
-                let i = match set_band(natural, margin) {
+                let margin = check::margin(natural, bonus, recipe.difficulty + work);
+                let i = match set_band(margin, shatters_by) {
                     SetBand::Set => 0,
                     SetBand::Chipped => 1,
                     SetBand::Shattered => 2,

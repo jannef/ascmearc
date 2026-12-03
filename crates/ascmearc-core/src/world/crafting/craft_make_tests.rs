@@ -114,25 +114,21 @@ fn last(w: &World) -> &Stack {
 }
 
 #[test]
-fn the_margin_and_the_extremes_set_the_grade() {
+fn the_margin_alone_sets_the_grade() {
     let settings = Content::builtin()
         .expect("content")
         .recipes()
         .settings
         .clone();
-    let grade = |natural, margin| grade(settings.as_ref(), natural, margin);
-    assert_eq!(grade(12, -1), Grade::Failed);
-    assert_eq!(grade(12, 0), Grade::Plain);
-    assert_eq!(grade(12, 5), Grade::Plain);
-    assert_eq!(grade(12, 6), Grade::Fine);
-    assert_eq!(grade(12, 11), Grade::Fine);
-    assert_eq!(grade(12, 12), Grade::Marvellous);
-    assert_eq!(grade(12, 19), Grade::Marvellous);
-    assert_eq!(grade(12, 20), Grade::Masterwork);
-    // A natural 24 makes at least Fine; a natural 2 fails however good the smith.
-    assert_eq!(grade(24, -5), Grade::Fine);
-    assert_eq!(grade(24, 14), Grade::Marvellous);
-    assert_eq!(grade(2, 30), Grade::Failed);
+    let grade = |margin| grade(settings.as_ref(), margin);
+    assert_eq!(grade(-1), Grade::Failed);
+    assert_eq!(grade(0), Grade::Plain);
+    assert_eq!(grade(5), Grade::Plain);
+    assert_eq!(grade(6), Grade::Fine);
+    assert_eq!(grade(11), Grade::Fine);
+    assert_eq!(grade(12), Grade::Marvellous);
+    assert_eq!(grade(19), Grade::Marvellous);
+    assert_eq!(grade(20), Grade::Masterwork);
 }
 
 #[test]
@@ -147,14 +143,14 @@ fn the_odds_are_those_the_design_and_the_wiki_state() {
     for (bonus, odds) in [
         (4, [19, 42, 31, 7, 0]),
         (8, [4, 27, 44, 25, 0]),
-        (12, [1, 10, 35, 47, 7]),
-        (16, [1, 0, 19, 56, 25]),
+        (12, [0, 10, 35, 47, 7]),
+        (16, [0, 1, 19, 56, 25]),
     ] {
         let mut counts = [0u32; 5];
         for a in 1..=12 {
             for b in 1..=12 {
                 let natural = a + b;
-                let g = grade(settings.as_ref(), natural, natural + bonus - 13);
+                let g = grade(settings.as_ref(), crate::check::margin(natural, bonus, 13));
                 counts[g as usize] += 1;
             }
         }
@@ -188,7 +184,7 @@ fn each_grade_is_a_worked_item_with_attempts_equal_to_its_improvements() {
     ] {
         let mut w = world(false);
         ingots(&mut w, "steel", 2);
-        make_out_for_test(&mut w, "short_sword", &[Some(0), None], 12, margin);
+        make_out_for_test(&mut w, "short_sword", &[Some(0), None], margin);
         assert_eq!(said(&w), words);
         assert_eq!(pack(&w), [name], "the ingots spent");
         let made = last(&w);
@@ -208,10 +204,10 @@ fn each_grade_is_a_worked_item_with_attempts_equal_to_its_improvements() {
 fn a_crafted_fine_item_is_a_once_tempered_one_and_a_masterwork_cannot_be_tempered() {
     let mut w = world(false);
     ingots(&mut w, "steel", 4);
-    make_out_for_test(&mut w, "short_sword", &[Some(0), None], 12, 6);
+    make_out_for_test(&mut w, "short_sword", &[Some(0), None], 6);
     let fine = last(&w).worked().expect("worked").attempts;
     assert_eq!(w.content.temper().against(fine), 13 + 2);
-    make_out_for_test(&mut w, "short_sword", &[Some(0), None], 12, 25);
+    make_out_for_test(&mut w, "short_sword", &[Some(0), None], 25);
     let at = w.state.player().inventory.len() - 1;
     assert!(!super::temper::workable(&w.content, last(&w)));
     let start = w.state.time;
@@ -226,17 +222,17 @@ fn a_failure_makes_nothing_and_gives_half_the_stock_back_and_the_gem_whole() {
     train(&mut w, 60);
     ingots(&mut w, "steel", 7);
     gem(&mut w, "ruby", "fair");
-    make_out_for_test(&mut w, "great_sword", &[Some(0), Some(1)], 12, -1);
+    make_out_for_test(&mut w, "great_sword", &[Some(0), Some(1)], -1);
     assert_eq!(
         said(&w),
         "The blade comes out brittle and you break it up for the metal."
     );
     // Seven ingots' worth: half is three and a half, four by the piece's rounding.
     assert_eq!(pack(&w), ["4 steel ingots", "a ruby"]);
-    // A natural 2 fails as well.
+    // A failure by far fails the same (a recipe with no `fumble` object has no worse).
     let mut w = world(false);
     ingots(&mut w, "steel", 2);
-    make_out_for_test(&mut w, "short_sword", &[Some(0), None], 2, 30);
+    make_out_for_test(&mut w, "short_sword", &[Some(0), None], -30);
     assert_eq!(pack(&w), ["a steel ingot"]);
 }
 
@@ -244,7 +240,7 @@ fn a_failure_makes_nothing_and_gives_half_the_stock_back_and_the_gem_whole() {
 fn an_item_with_no_aspect_comes_out_plain_whatever_the_margin() {
     let mut w = world(false);
     ingots(&mut w, "steel", 1);
-    make_out_for_test(&mut w, "ring", &[Some(0)], 24, 30);
+    make_out_for_test(&mut w, "ring", &[Some(0)], 30);
     assert_eq!(said(&w), "You have made a steel ring.");
     assert_eq!(last(&w).worked(), None);
 }

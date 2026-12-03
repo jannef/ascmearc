@@ -54,7 +54,7 @@ A re-cut always costs a size, and it never makes the cut worse: if your check do
 the cut the gem has, it keeps that cut. So a re-cut pays on a large crude stone, and seldom
 otherwise. Compare the worth in the table above.
 
-A natural 2 shatters the gem, whatever its size.
+A check that fails by 10 or more shatters the gem, whatever its size.
 
 ## Setting a gem
 
@@ -76,7 +76,7 @@ Gimmwīc, against 12 plus the gem's work.
   ruby-pommelled long sword."). A set gem adds its worth to the item and does nothing else.
 - **Failed:** the item is untouched, and the gem chips: its cut drops one (down to crude), and if
   it cannot, its size drops one. A tiny crude gem has nothing left to lose and is gone.
-- **A natural 2** shatters the gem.
+- **Failed by 10 or more:** the gem shatters.
 
 {{#include generated/gem-setting.md}}
 

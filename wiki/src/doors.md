@@ -47,8 +47,7 @@ key.
 - **A try** is a check: two twelve-sided dice, plus your [Dexterity](stats.md#stat-dexterity)
   [modifier](stats.md#modifiers), plus what [Open lock](skills.md#skill-open-lock) gives (+8 at 100,
   see [Skills](skills.md)), against the lock's **difficulty**. The modifier is half of what your
-  Dexterity is over 10, rounded down: 14 gives +2, 18 gives +4, 8 gives −1. Two ones always fail
-  and two twelves always work.
+  Dexterity is over 10, rounded down: 14 gives +2, 18 gives +4, 8 gives −1.
 - **Locks** are of difficulty 14 unless the place says otherwise; a vault's or a level's lock may
   be harder or easier. In a [generated dungeon](dungeons.md), a lock is harder the more
   dangerous the floor: each branch adds its own share of the floor's danger,

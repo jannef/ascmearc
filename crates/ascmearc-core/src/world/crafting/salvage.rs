@@ -18,8 +18,8 @@
 //!   ([`crate::piece::salvage`] of the items taken, gems and scrap included) that a profession
 //!   works, in part order: two gameplay draws each, the natural roll plus the profession's stat
 //!   modifier, the talents' checks of that stat, and the profession's own [`Effect::Craft`]
-//!   ([`Actor::skill_effect_of`]), against `difficulty` + the material's `work`. A natural 2
-//!   always fails, a natural 24 always succeeds. Untrained, the check is made all the same.
+//!   ([`Actor::skill_effect_of`]), against `difficulty` + the material's `work` (no sure ends,
+//!   [`crate::check`]). Untrained, the check is made all the same.
 //! - **How many** (#1777, [`crate::piece::salvage_batch`]): one of anything not stackable; of a
 //!   stackable thing as many as make a piece of stock (72 copper coins for a copper ingot, 100
 //!   arrowheads for an iron ingot, 500 steel scraps for a steel ingot), taken from the stack at the end;
@@ -33,8 +33,8 @@
 //!   a gram each ([`crate::scrap`]). So nothing saved outweighs what was taken apart. A gem comes
 //!   out whole, its size and cut kept. A failed
 //!   material is lost, but a failed gem only drops a cut (while above the roughest true cut) or
-//!   else a size (while above the smallest) ([`chipped`]); a natural 2, or a gem with nothing to
-//!   lose, shatters it. A material no profession works gives nothing and is not mentioned.
+//!   else a size (while above the smallest) ([`chipped`]); a check failed by `shatters_by` or more
+//!   ([`crate::check::fumbled`]), or a gem with nothing to lose, shatters it. A material no profession works gives nothing and is not mentioned.
 //! - **Magic** (docs/design/enchanting.md §10; `world/crafting/crystal.rs`, [`World::catch_magic`]):
 //!   before the material checks, a magic or rare item, identified or not, makes one Enchanting
 //!   check per affix, each made a crystal of the affix's colour among what is saved, and a rare
@@ -132,13 +132,12 @@ impl Job for Salvaging {
     }
 }
 
-/// One material's check: the material, the profession, whether it was made, and the natural
-/// roll.
+/// One material's check: the material, the profession, and its margin
+/// ([`crate::check::margin`]).
 struct Check {
     material: MaterialId,
     skill: SkillId,
-    made: bool,
-    natural: i32,
+    margin: i32,
 }
 
 impl World {
@@ -266,12 +265,10 @@ impl World {
             let modifier = me.craft_modifier(&content, stat, skill);
             let against = rules.difficulty + content.material(material).work;
             let natural = combat::roll_natural(&mut draw!(self, "salvage/player"));
-            let made = crate::check::makes(natural, modifier, against);
             checks.push(Check {
                 material,
                 skill,
-                made,
-                natural,
+                margin: crate::check::margin(natural, modifier, against),
             });
         }
         let name = self.salvage_name(&batch, taken);
@@ -295,7 +292,7 @@ impl World {
             let Some(check) = checks.iter().find(|c| c.material == material) else {
                 continue;
             };
-            if check.made {
+            if check.margin >= 0 {
                 saved.push(fall);
                 continue;
             }
@@ -303,7 +300,7 @@ impl World {
             match fall.gem(&content) {
                 Some((gem, cutting)) => {
                     let gems = content.gems().expect("a loose gem has gems");
-                    let left = (check.natural != combat::FUMBLE)
+                    let left = (!crate::check::fumbled(check.margin, rules.shatters_by))
                         .then(|| chipped(gems, cutting))
                         .flatten();
                     match left {

@@ -51,11 +51,11 @@ From level 6 a craftsperson has **Waste not**: nothing is lost in their hands bu
 
 - **Salvage** gives back three quarters of each material's weight instead of half (still at least
   one piece). The hardwood quarterstaff on [Salvage](salvage.md) gives 8 billets instead of 5. A gem's fate is
-  unchanged: a failed check still chips it, and a natural 2 still shatters it.
+  unchanged: a failed check still chips it, and one failed badly still shatters it.
 - **A failed recipe** gives back all of its stock and inputs instead of half. A failed batch gives
   back all its wood and metal. A failed [brew](recipes-alchemy.md#how-a-brew-goes) is still spent on its murky draught.
 - **A failed temper** at [the anvil](altars-forges-springs.md#forges), or a failed
-  [whittle](skill-uses.md#whittling), damages nothing, even on a natural 2: the item stays as it
+  [whittle](skill-uses.md#whittling), damages nothing, however badly it fails: the item stays as it
   was, and a damaged item is never destroyed. The attempt still counts, so the next one is as hard
   as it would have been.
 
@@ -116,8 +116,8 @@ ones.
 ### Master's hand
 
 From level 50 a craftsperson has **Master's hand**: when a check is made, **4** is added to its
-margin before the grade or the cut is read. A failed check still fails, and a natural 2 still
-fails or shatters the gem. So a [Fine](crafting.md#how-well-it-comes-out) piece comes from a margin of 2,
+margin before the grade or the cut is read. A failed check still fails, and one failed badly
+still shatters the gem. So a [Fine](crafting.md#how-well-it-comes-out) piece comes from a margin of 2,
 Marvellous from 8, and a Masterwork from 16, and every [cut](gem-cutting.md#how-well-it-comes-out)
 comes 4 sooner. The grade tables above and the cut tables under
 [Gem cutting](gem-cutting.md#how-well-it-comes-out) have a "With Master's hand" column. Setting

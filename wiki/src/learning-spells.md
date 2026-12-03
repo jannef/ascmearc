@@ -54,7 +54,8 @@ level too high (the **overreach**) makes it harder:
 - Your bonus is your [Intelligence](stats.md#stat-intelligence) [modifier](stats.md#modifiers), a
   tenth of your *[Decipher script](skills.md#skill-decipher-script)* (at most +20), your class's affinity with
   the spell's school, and *[Quick study](talents-mind.md#talent-quick-study)*'s +2.
-- A natural 24 always succeeds, and a natural 2 always fails.
+- Only the total counts (see [Checks and contests](stats.md#checks-and-contests)): a spell whose
+  difficulty is more than 24 above your bonus cannot be learnt yet.
 
 A few spells are harder to learn than their level says. Their own difficulty is added to the check,
 and such a spell is never learned for certain, however high your learning (its overreach then

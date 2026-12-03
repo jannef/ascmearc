@@ -41,8 +41,8 @@
 //!   count (`[rare] affixes`, held to the capacity), the split (`loot::rare_split`), each affix
 //!   (a prefix while the split has one and the crystal can roll it, else a suffix), and the name
 //!   (`loot::rare_name`); Ennoble draws the kind evenly among those with room that can roll,
-//!   the affix, and the name; Unbind draws nothing and takes the magic off. Failed: the crystals are spent, the item as it was. A
-//!   natural 2: the crystals spent and the item warped ([`ItemHarm::Enchant`], as a failed
+//!   the affix, and the name; Unbind draws nothing and takes the magic off. Failed: the crystals are spent, the item as it was. Failed
+//!   by `warps_by` or more ([`crate::check::fumbled`]): the crystals spent and the item warped ([`ItemHarm::Enchant`], as a failed
 //!   Temper damages; of Proof, spared, and said so), one of a stack alone, set apart (#1487).
 //! - **Found again**: the picks in the pack are kept as the work begins and found again when it
 //!   ends (`work_on.rs`), so a stack gone meanwhile never turns the work on another (#1564).
@@ -85,16 +85,17 @@ pub enum EnchantBand {
     Made,
     /// The crystals go dark; the item is as it was.
     Failed,
-    /// A natural 2: the crystals go dark and the item warps.
+    /// Failed by `warps_by` or more ([`crate::check::fumbled`]): the crystals go dark and the
+    /// item warps.
     Warped,
 }
 
-/// The band of a check of natural roll `natural` made by `margin` (the module docs).
-pub fn enchant_band(natural: i32, margin: i32) -> EnchantBand {
-    match natural {
-        combat::FUMBLE => EnchantBand::Warped,
-        combat::HIGHEST => EnchantBand::Made,
-        _ if margin >= 0 => EnchantBand::Made,
+/// The band of a check made by `margin`, the item warping when it failed by `warps_by` or more
+/// (the module docs).
+pub fn enchant_band(margin: i32, warps_by: i32) -> EnchantBand {
+    match margin {
+        m if m >= 0 => EnchantBand::Made,
+        m if crate::check::fumbled(m, warps_by) => EnchantBand::Warped,
         _ => EnchantBand::Failed,
     }
 }
@@ -757,7 +758,10 @@ impl World {
         let step = content.enchanting().map_or(3, |r| r.level_step.max(1));
         let against = def.difficulty + i32::from(resolved.level / step);
         let natural = combat::roll_natural(&mut draw!(self, "enchant/check/player"));
-        let band = enchant_band(natural, natural + modifier - against);
+        let warps_by = content
+            .enchanting()
+            .map_or(super::craft_make::FUMBLE_BY, |r| r.warps_by);
+        let band = enchant_band(crate::check::margin(natural, modifier, against), warps_by);
         self.enchant_out(def, &resolved, band);
         if self.trains(Use::Craft) {
             self.train_skill(Use::Craft, def.skill);

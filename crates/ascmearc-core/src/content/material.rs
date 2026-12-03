@@ -124,7 +124,7 @@ pub enum ItemHarm {
     /// A failed attempt at the anvil or with the knife (`world/crafting/temper.rs`): no material
     /// withstands it, being the craft's own blunder.
     Work,
-    /// An enchanting recipe's natural 2 (`world/crafting/enchant.rs`): magic bound wrong warps the thing;
+    /// An enchanting recipe failed by `warps_by` (`world/crafting/enchant.rs`): magic bound wrong warps the thing;
     /// no material withstands it.
     Enchant,
 }

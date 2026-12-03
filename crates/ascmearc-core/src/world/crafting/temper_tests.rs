@@ -3,7 +3,6 @@
 //! spoils, every row of the one action's table, the rising difficulty, the numbers, the names and
 //! the worth of a worked item, identification, the mark, and an anvil that is never spent.
 
-use super::temper::check_made;
 use crate::ability::Ability;
 use crate::content::ContentFiles;
 use crate::magic::{Affix, Aspect, Effect, Magic, Mods, Numbers, Rarity, Worked, may_roll};
@@ -395,9 +394,11 @@ fn the_check_is_harder_for_every_attempt_and_the_extremes_stand() {
     let rules = crate::content::TemperRules::default();
     assert_eq!(rules.against(0), 13);
     assert_eq!(rules.against(5), 23);
-    assert!(check_made(13, 0, 13) && !check_made(12, 0, 13));
-    assert!(check_made(24, -50, 500), "a natural 24 always succeeds");
-    assert!(!check_made(2, 50, 13), "a natural 2 always fails");
+    let made = crate::check::makes;
+    assert!(made(13, 0, 13) && !made(12, 0, 13));
+    // No sure ends (#2578): a natural 24 out of reach fails, a natural 2 within it is made.
+    assert!(!made(24, -50, 500));
+    assert!(made(2, 50, 13));
 }
 
 #[test]

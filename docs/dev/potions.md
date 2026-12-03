@@ -200,7 +200,7 @@ every later flask (smoke, fire, frost, acid, the bombers) builds on.
   and flasks, and its essence recipes nine more (the potions of frost, earthing, and sea legs; the
   flasks of fire, frost, thunder, and smoke, pitch fire, and the blasting flask; the flask of fire
   and pitch fire spend a bought flask of oil or tar); a brewed one is identified and its type learned (`learn_scroll`), and a failed brew
-  makes a murky draught, a natural 2 a brewer's blunder, both known too.
+  makes a murky draught, one failed by `fumble_by` a brewer's blunder, both known too.
 - Shops (`assets/data/shops.toml`): general stores and provisioners stock and buy the potions
   class (by loot frequency, so healing and antidote are the common ones); the `alchemist` kind
   stocks and buys potions only, a stack of potions of healing always first. Hand-made shops

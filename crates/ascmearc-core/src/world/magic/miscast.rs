@@ -7,8 +7,8 @@
 //!   points, [`Effect::Cast`]) against [`Actor::cast_difficulty`] (the rules' `base` +
 //!   `per_level` × the spell's level + a point for each `armour_percent` of
 //!   [`Actor::armour_spell_cost`] − `rank_ease` × the caster's rank in the spell above the first,
-//!   [`Actor::spell_rank`]; a creature's spells are rank 1). A natural 2 always fails, so a cast
-//!   always may miscast.
+//!   [`Actor::spell_rank`]; a creature's spells are rank 1). No sure ends (#2578): a caster whose
+//!   bonus reaches the difficulty on a natural 2 never miscasts that spell.
 //! - **The table**: a failure rolls the table's die (`die`, a dice expression: 2d12), adds
 //!   `per_margin` × how far the check fell short, and takes off [`Actor::miscast_ward`]
 //!   (Spellcraft's `ward` points, [`Effect::Ward`], and the stance's `miscast`); the total, at

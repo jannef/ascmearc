@@ -209,7 +209,8 @@ as one umbrella status, Diseased (`data/diseases.toml`'s `status`, `Content::dis
 may have no `tick`/`eases`/`wound`/`cured_by`, no `on_hit` names it, and `afflict:diseased` is
 refused), present exactly while a disease shows (`from_state` checks it). **Checks** are
 `crate::check` (`check(rng, modifier, difficulty)`: `combat::roll_natural` + the effective
-stat's modifier, natural 2 fails, 24 succeeds; `ways` for the odds): use it for any future
+stat's modifier against the difficulty, no sure ends (#2578); `margin` the one reading of
+the dice, `fumbled` a craft's worst failure; `ways` for the odds): use it for any future
 stat check. A disease check's modifier is `World::disease_modifier` (the stat's, plus the
 talents' `disease_checks`, the worn `disease_check` affix effect, and the player's race's
 `disease_check`), for exposure and progression alike. Data: `content/disease.rs` (`DiseaseDef`: `difficulty`, `check` stat, `incubation`

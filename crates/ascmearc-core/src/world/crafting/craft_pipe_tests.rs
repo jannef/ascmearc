@@ -67,7 +67,7 @@ fn listed(w: &World) -> bool {
 /// The pipe made from the picks at a check of natural 12 by `margin`: its grade's word, its
 /// parts' materials, and what it can hold.
 fn made(w: &mut World, picks: &[Option<usize>], margin: i32) -> (Option<&'static str>, Stack) {
-    super::craft_make::make_out_for_test(w, "pipe", picks, 12, margin);
+    super::craft_make::make_out_for_test(w, "pipe", picks, margin);
     let pipe = w.content.object_id("pipe").expect("pipe");
     let stack = (w.state.player().inventory.iter())
         .find(|s| s.object == pipe)
@@ -138,7 +138,7 @@ fn the_wood_and_the_trim_raise_the_grade_to_a_masterwork_at_most() {
     let mut w = world("halfling");
     stock(&mut w, "ironwood", 4);
     stock(&mut w, "dragonbone", 4);
-    super::craft_make::make_out_for_test(&mut w, "pipe", &[Some(1), Some(2)], 12, -1);
+    super::craft_make::make_out_for_test(&mut w, "pipe", &[Some(1), Some(2)], -1);
     assert_eq!(
         said(&w),
         "The work goes wrong, and you save what you can of it."

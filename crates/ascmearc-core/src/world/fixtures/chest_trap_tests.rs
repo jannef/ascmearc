@@ -330,7 +330,7 @@ fn chest_wise_sees_a_chests_trap() {
     crate::test_support::rig(
         &mut w,
         &format!("search/passive/{},{}", ARROW.x, ARROW.y),
-        |rng| check::roll(rng, 0, 0) == Checked::Failed { by: 0 },
+        |rng| crate::combat::roll_natural(rng) == crate::combat::FUMBLE,
     );
     w.apply(&Action::Wait);
     assert!(
