@@ -11,7 +11,7 @@
 //! causes it (big hits and criticals, [`Wound`]; a creature's attack, [`OnHit`]), what cures it
 //! (`cured_by`), the light its bearer sheds while it lasts (`light`: Lit), the eyes it lends
 //! (`vision`: a potion's Owl-eyed) and what it makes its sufferer resist (`resist`: a potion's
-//! Warmed), and its messages. A
+//! Fire-proof), and its messages. A
 //! status with a `hold` table ([`Hold`]) is a hold: one actor
 //! holding another fast (Held). So a status may be a harm (bleeding), a buff (raging), a hex
 //! on a creature, or a cooldown (a status with `eases` and no tick, during which an ability
@@ -663,7 +663,7 @@ pub struct StatusDef {
     /// unique item's Vision power does (`Actor::eyes`).
     pub vision: Option<usize>,
     /// What it makes its sufferer resist while it lasts, in percent per damage type (a potion's
-    /// Warmed: `{ fire = 50 }`), counted with what it wears (`Actor::resistances`): gear-like,
+    /// Fire-proof: `{ fire = 50 }`), counted with what it wears (`Actor::resistances`): gear-like,
     /// never immunity.
     pub resist: Vec<(DamageTypeId, i32)>,
 }

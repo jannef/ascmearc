@@ -1,8 +1,8 @@
-# A potion of the quick (the potions wave 2 design §4.1): Quick-sensed for three minutes, every living thing near felt as a heartbeat. The unseen and the unplaced are opal.
+# A potion of heartbeats (id `potion_of_the_quick`, kept; #2588) (the potions wave 2 design §4.1): Quick-sensed for three minutes, every living thing near felt as a heartbeat. The unseen and the unplaced are opal.
 [[object]]
 id = "potion_of_the_quick"
-name = "potion of the quick"
-plural = "potions of the quick"
+name = "potion of heartbeats"
+plural = "potions of heartbeats"
 glyph = "!"
 fg = "#b8d0e0"
 class = "potions"

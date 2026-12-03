@@ -1005,7 +1005,7 @@ mod tests {
             "| `k`, an aristocrat's `n` | Missile weapon | Short bow (shoots arrows), long war bow (shoots arrows), \
              composite bow (shoots arrows), crossbow (shoots crossbow bolts), heavy crossbow \
              (shoots crossbow bolts), sling (shoots sling stones), wand of burning hands, wand of \
-             magic missile, wand of scorching ray, wand of sleep, wand of web, wand of shatter, wand of bind, wand of fireball, \
+             magic missile, wand of scorching ray, wand of drowse, wand of web, wand of shatter, wand of bind, wand of fireball, \
              wand of lightning bolt, rod of terror, rod of digging, rod of sleep, rod of teleport \
              other, any other weapon, and anything made for throwing |"
         ));
@@ -1654,7 +1654,7 @@ mod tests {
         // The signs' gifts with their exact rules, and the lucky days with their odds by race.
         let animals = text("horoscope-animals.md");
         assert!(
-            animals.contains("| 1 | Salamander | **Fleet-footed**: speed +5 %<br>**Slip away**"),
+            animals.contains("| 1 | Salamander | **Brisk**: speed +5 %<br>**Slip away**"),
             "{animals}"
         );
         assert!(animals.contains("**Slight** (flaw)"), "{animals}");

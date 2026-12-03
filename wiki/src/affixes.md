@@ -71,7 +71,7 @@ The skill suffixes raise one [skill](skills.md) each:
 | of Seeking | [Search](skills.md#skill-search) |
 | of the Eagle | [Spot](skills.md#skill-spot) |
 | of the Stag | [Athletics](skills.md#skill-athletics) |
-| of the Leech | [Heal](skills.md#skill-heal) |
+| of the Healer | [Heal](skills.md#skill-heal) |
 | of the Picklock | [Open lock](skills.md#skill-open-lock) |
 | of Disarming | [Disable device](skills.md#skill-disable-device) |
 | of Appraisal | [Appraise](skills.md#skill-appraise) |

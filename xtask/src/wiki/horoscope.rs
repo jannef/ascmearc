@@ -6,7 +6,7 @@ use super::util::{Term, anchored, signed, table_text};
 use ascmearc_core::character::BirthDate;
 use ascmearc_core::content::{Content, Horoscope, Need, TalentDef};
 use ascmearc_core::time::{DAYS_PER_MONTH, MONTHS_PER_YEAR};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -46,24 +46,36 @@ fn home(content: &Content, id: &str) -> Option<Home> {
     }
 }
 
-/// A gift's name: anchored where it is defined, else a link to it.
-fn gift_name(content: &Content, def: &TalentDef, table: Home) -> String {
-    if home(content, &def.id) == Some(table) {
+/// A gift's name: anchored where it is defined, in the first row of that table that holds it
+/// (two animals may share a gift: the Manticore's and the Barghest's Little loved, #2588), else
+/// a link to it. `anchored_ids` keeps the ids the table has anchored so far.
+fn gift_name(
+    content: &Content,
+    def: &TalentDef,
+    table: Home,
+    anchored_ids: &mut BTreeSet<String>,
+) -> String {
+    if home(content, &def.id) == Some(table) && anchored_ids.insert(def.id.clone()) {
         anchored(Term::Talent, &def.id, &def.name)
     } else {
         talent_link(content, &def.id, &def.name)
     }
 }
 
-/// The gifts of `grants` (talent ids), one a line in a cell: "**Fleet-footed**: speed +5 %", a flaw
+/// The gifts of `grants` (talent ids), one a line in a cell: "**Brisk**: speed +5 %", a flaw
 /// marked; "—" for none.
-fn gifts(content: &Content, grants: &[String], table: Home) -> String {
+fn gifts(
+    content: &Content,
+    grants: &[String],
+    table: Home,
+    anchored_ids: &mut BTreeSet<String>,
+) -> String {
     let book = content.talents();
     let parts: Vec<String> = (grants.iter())
         .filter_map(|id| book.id(id).map(|t| book.get(t)))
         .map(|def| {
             let flaw = if def.flaw { " (flaw)" } else { "" };
-            let name = gift_name(content, def, table);
+            let name = gift_name(content, def, table, anchored_ids);
             format!("**{name}**{flaw}: {}", effects_text(content, def))
         })
         .collect();
@@ -81,6 +93,7 @@ pub(super) fn animals(content: &Content) -> String {
         return "There is no horoscope.\n".into();
     };
     let mut out = String::from("| | Animal | Gifts and flaw | Alignment |\n|---:|---|---|---:|\n");
+    let mut anchored_ids = BTreeSet::new();
     for (i, a) in h.animals.iter().enumerate() {
         let nudge = if a.alignment == 0 {
             "0".into()
@@ -92,7 +105,7 @@ pub(super) fn animals(content: &Content) -> String {
             "| {} | {} | {} | {nudge} |",
             i + 1,
             a.name,
-            gifts(content, &a.grants, Home::Animal)
+            gifts(content, &a.grants, Home::Animal, &mut anchored_ids)
         );
     }
     out
@@ -104,12 +117,13 @@ pub(super) fn elements(content: &Content) -> String {
         return "There is no horoscope.\n".into();
     };
     let mut out = String::from("| Element | Gifts |\n|---|---|\n");
+    let mut anchored_ids = BTreeSet::new();
     for e in &h.elements {
         let _ = writeln!(
             out,
             "| {} | {} |",
             e.name,
-            gifts(content, &e.grants, Home::Element)
+            gifts(content, &e.grants, Home::Element, &mut anchored_ids)
         );
     }
     out
@@ -332,6 +346,7 @@ pub(super) fn lucky(content: &Content) -> String {
         "| Sign | Day of the month | Title | Extra gift | Years (this great cycle and the last) \
          |\n|---|---:|---|---|---|\n",
     );
+    let mut anchored_ids = BTreeSet::new();
     for l in &h.lucky {
         let sign = ascmearc_core::content::Sign {
             animal: l.animal.clone(),
@@ -347,7 +362,7 @@ pub(super) fn lucky(content: &Content) -> String {
             h.name(&sign),
             l.day,
             table_text(&l.title),
-            gifts(content, &l.grants, Home::Lucky),
+            gifts(content, &l.grants, Home::Lucky, &mut anchored_ids),
             years.join(", ")
         );
     }

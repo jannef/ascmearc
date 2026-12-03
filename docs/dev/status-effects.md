@@ -73,7 +73,7 @@ the rest loop keeps them from the turns it does not perceive). Presentation read
 carries `seen`, whatever its source** (owner, 2026-11-01): a
 status that lends something (a positive `penalty`, a `combat` bonus, a `cost` under 100, a
 `vision`, a `resist`, or a `light`) shows on creatures: `hasted` "quickened", `barkskin`
-"bark-skinned", the potions' boosts, visions, and resistances by their names, `spell_ward`
+"swaying", the potions' boosts, visions, and resistances by their names, `spell_ward`
 "warded", `light_footed` "light-footed". Not buffs, never shown: `disguised` (a mimic's disguise),
 `lurking`, the cooldowns, and harms. **Glowing statuses**: `data/spell_glow.toml` (`content/spell_glow.rs`, `SpellGlow`,
 `Content::spell_glow()`; presentation only, not fingerprinted) gives each buff and hex spell's
@@ -110,7 +110,7 @@ checked in `Content::load_diseases`), and `light` (`Option<LightId>`, a light of
 spell's, #589, and Branded, Branding smite's on the foe it wounds, #911; read by `LightCache` sources in `light/cache.rs`), `vision` (`Option<usize>`, a
 profile of `data/vision.toml` lent while it lasts, read in `Actor::eyes` beside `worn_vision`,
 bettering part by part; a potion's Owl-eyed, #567), and `resist` (`Vec<(DamageTypeId, i32)>`,
-−100 to 75 and not 0, counted as gear in `Actor::resistances`; a potion's Warmed, #567).
+−100 to 75 and not 0, counted as gear in `Actor::resistances`; a potion's Fire-proof, `warmed`, #567).
 `penalty` takes positive numbers too (a raise), and `per_degree = true` counts it once a degree
 (`StatusDef::penalty_times`, read in `Effects::penalty_for`; a potion's boost; its value times
 `max` stays in −10 to 10). A talent's `status_lasts` lengthens a status's easing per degree

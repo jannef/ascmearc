@@ -28,7 +28,7 @@ description = { text = "Vahvoja, sitkeitä ja pimeässä tarkkasilmäisiä, mutt
 description = { text = "Pieniä, nopeita ja hätkähtämättömiä, sormet näppärät ja askeleet hiljaiset; mitään isoa vastaan heistä ei ole.", of = "095cb9" }
 
 [human]
-description = { text = "Lyhytikäisiä, kunnianhimoisia ja joka paikassa: ei erityistä lahjaa, ei erityistä vikaa.", of = "292a76" }
+description = { text = "Lyhytikäisiä, kunnianhimoisia ja joka paikassa: nopeita oppimaan, ja heillä on eniten kasvunvaraa.", of = "292a76" }
 
 [kobold]
 description = { text = "Pieniä, suomuisia ja kaikista heikoimpia, mutta taitavia ansoissa ja nopeita huomaamaan ne; kärmäläiset elävät kiivaasti ja kuolevat nuorina.", of = "07e4fc" }

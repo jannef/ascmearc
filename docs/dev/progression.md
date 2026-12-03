@@ -328,7 +328,7 @@ is used and does nothing, `docs/dev/alignment.md`). No talent deepens the Faith 
 what it mends is the standing's (`docs/dev/prayer.md`, #2204), the same for every class. Communion with the dark (`communion`, #884) is a band-gated passive beside Consecrate: its
 `alignment` (`max = "callous"`) is read where it acts (`World::communes`), as a holy gift's is.
 A shared entry is one talent the tables
-name alike (`purity_of_body`, the paladin's and the ascetic's, #790); Deflect missiles is the
+name alike (`purity_of_body`, the paladin's and the ascetic's, #790); Dodge missiles (`deflect_missiles`) is the
 ordinary Finesse talent, not on the ascetic's table (Stunning strike is its 12, #848). A talent cut,
 renamed, or merged into another needs nothing for saves: saves are pinned to the version that
 wrote them (#840, docs/dev/saves.md), and `World::from_state` refuses a state holding a talent
@@ -515,7 +515,7 @@ before and adding to it (talents sum, `TalentMods::add`), so a rank is a talent 
 No other talent eases burden: the Roc's sign has no pick of that kind (its born take the line),
 the dwarf no racial one; the commoner's 1 is Pack mule, the thief's 25 Pack mule and Porter, and
 the merchant's 6 Deep pockets (coins weightless, no kilograms) and Pack mule. There are no
-`carry_kg` or `step_slowdown_percent` effects. Roc's strength and Supple stay birth-sign gifts
+`carry_kg` or `step_slowdown_percent` effects. Roc's strength and Lithe (`supple`) stay birth-sign gifts
 (a sign grants only `granted` talents of the `stars` tree, `horoscope::check_talents`, so they cannot
 name the line). A table
 that gives a step the character already took gives a pick in its place (`class::held_already`).
@@ -612,7 +612,7 @@ Shadow and Wayfarer (#239) ship whole but for Hooded light (it waited for the la
 `lantern_bright`; `data/factions/` marks the vermin and the wildlife `animal`. Blood scent's
 radius is 9 (the design's "4 cells" read as four beyond darkvision's five, which it needs: at 4 it
 would see nothing darkvision does not). The design's B5 (Defence by attack kind) is
-`World::target_against`, which came with Deflect missiles (#237).
+`World::target_against`, which came with Dodge missiles (#237).
 
 ## Later waves
 

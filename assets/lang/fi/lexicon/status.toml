@@ -13,7 +13,7 @@ ashen = "tuhkan|harmaa/17"
 asleep = { word = "uni/24", forms = { nom = "unessa", ill = "unessa", tra = "uneen", label = "Unessa" } }
 aura = { word = "aurasta uupunut/47", forms = { label = "Aura käytetty" } }
 barbed_hide = { word = "okanahkainen/38", forms = { label = "Okainen nahka" } }
-barkskin = { word = "kaarna|ihoinen/38", forms = { label = "Kaarnaiho" } }
+barkskin = { word = "huojuva/10", forms = { label = "Pajun huojunta" } }
 bleeding = { word = "haava/10", forms = { nom = "haavoilla", ill = "verenhukkaan", tra = "haavoille", label = "Verenvuoto" } }
 blessed = "siunattu/1*C"
 blink = { word = "loikasta uupunut/47", forms = { label = "Loikka käytetty" } }
@@ -47,7 +47,7 @@ hoarse = "käheä/15"
 ill_wished = "noiduttu/1*C"
 imposing = "vaikuttava/10"
 inspired = "innoittunut/47"
-inspired_greatly = "innoittunut/47"
+inspired_greatly = "haltioitunut/47"
 invisibility = { word = "näkymättömyydestä uupunut/47", forms = { label = "Näkymättömyys käytetty" } }
 invisible = "näkymätön/34*C"
 keen = "terävä/10"
@@ -84,7 +84,7 @@ thrown = { word = "heitosta uupunut/47", forms = { label = "Heitto käytetty" } 
 transfixed = "lamaantunut/47"
 unwelcome = "ei-toivottu/1*C"
 walled = { word = "kilpeen suojautunut/47", forms = { label = "Kilven takana" } }
-warmed = "lämmennyt/47"
+warmed = "tulen|kestävä/10"
 water_borne = "veden kantama/10"
 weakened = "heikentynyt/47"
 webbed = "seittiin takertunut/47"

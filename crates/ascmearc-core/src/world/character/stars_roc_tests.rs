@@ -88,7 +88,7 @@ fn the_animals_from_the_roc_to_the_barghest_grant_their_gifts_and_flaws() {
     );
     assert_eq!(
         animal("barghest"),
-        ["hounds_nose", "gatekeeper", "grim_company"]
+        ["hounds_nose", "gatekeeper", "little_loved"]
     );
     // The flaws are flaws.
     let book = BUILTIN.talents();

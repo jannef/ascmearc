@@ -25,7 +25,7 @@ Sleep is the one hex that does not glow. A creature [asleep](status-list.md#stat
 [Slumber](magic.md#spell-slumber) or in a den, shows nothing.
 
 Every buff shows on a creature, whatever gave it. Look mode calls a hasted creature "quickened", a
-bark-skinned one "bark-skinned", and one that drank a [potion of might](potions.md#potion-of-might)
+swaying one "swaying", and one that drank a [potion of might](potions.md#potion-of-might)
 "fortified" (see [Status effects](status-effects.md)).
 
 **The glow is only for show.** It sheds no [light](light.md): a buffed or hexed creature in the dark
