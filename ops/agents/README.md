@@ -60,6 +60,23 @@ a local one.
 - **Stay local** when the job needs macOS (a platform bug, the app bundle), the owner's machine,
   or an agent's existing worktree (the cloud starts from what is pushed).
 
+## Watching running agents (the integrator)
+
+The owner should never be the one to notice a stuck agent (owner, 2026-12-03). At every PR sweep,
+and whenever an agent runs unusually long (past about 45 minutes for a feature, 20 for a review),
+the integrator:
+
+- lists the agents: one whose work is done (its PR merged, its report delivered) but that still
+  shows as running or waiting on shells is stopped;
+- looks at the background loops (`ps -eo pid,ppid,etime,command`, the parents of `sleep`): a loop
+  that can never end (a `pgrep -f` that matches itself, a wait on a file nothing writes or a PID
+  long gone) is killed, only that one, and its agent is told how to wait (`rules.md`, "Background
+  shells") and to wrap up;
+- asks an agent stuck on one step for long to report what it has, and stops and restarts the job
+  fresh if it doesn't answer.
+
+What was unstuck goes in the sweep's report.
+
 ## Jobs
 
     ops/agents/finish.sh 224 wp-218-names "" "merge main now; #260 and #258 landed"
