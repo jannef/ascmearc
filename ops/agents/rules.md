@@ -261,6 +261,26 @@ the source itself and say whether it is compatible with GPL-3.0-only and public-
 where they apply (#2304: public domain only, never grabbed MIDI files). Say what you could not
 confirm. Change no files in the repository.
 
+## Performance PRs (anyone who builds, reviews, or merges one)
+
+A change made to be faster or cheaper is not merged before it is measured, and the measurement
+must show what it claims (owner, 2026-12-03, after a table that showed savings nobody measured).
+
+- **Measure the real thing.** The headline is measured: process CPU (or GPU time) per second, on
+  a release build of `main` and of the branch, the same machine, window size, scene, and settings,
+  several runs each, with the spread. Performance measurements may run the game **in a window on
+  the owner's desktop** and attach profilers (`top -pid`, `ps -o %cpu`, `sample <pid>`): one window
+  at a time, sound off, closed when done. Offscreen timings are supporting evidence, not the result.
+- **Measured or computed, said for every number.** A per-frame cost times an assumed frame rate is
+  a computation, not a saving; label it so, and never put it in the headline. No column whose
+  meaning needs explaining: a table is `case | main | branch | how measured`, in plain units.
+- **Say plainly what it does**, including "no saving" and "worse" cases: a cheaper frame drawn as
+  often, a saving only on some displays or settings, a per-frame cost that rose.
+- **No merge without a real saving** that is worth the added complexity (the PR body counts the
+  lines, the new state, what goes stale if an input is forgotten, and the test that guards it). A
+  perf PR stays a draft until its numbers are in; a reviewer judges them, and the integrator merges
+  only when they show the claim. If they don't, the PR is closed or cut down, not merged on hope.
+
 ## Merging (the integrator, and a finisher told to merge)
 
 One PR at a time (`docs/dev/merging.md` "The integrator's merge"):
