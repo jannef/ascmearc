@@ -25,7 +25,7 @@ weight = 40000
 stray = false
 stats = { strength = 13, dexterity = 18, toughness = 14, intelligence = 3, willpower = 16, presence = 2 }
 base_hp = 18
-natural = { defence = 3, protection = 1, name = "quicksilver skin" }
+natural = { defence = 3, protection = 1, name = "quicksilver skin", body = "none" }
 resist = { slashing = 25, piercing = 25 }
 immune = ["poisoned", "diseased", "bleeding"]
 corpse = false

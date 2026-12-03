@@ -129,6 +129,10 @@ The exceptions:
 
 - the [cave beetle](creatures.md#creature-beetle)'s and the
   [ember beetle](creatures.md#creature-ember-beetle)'s shells: 3;
+- the [bone devil](creatures.md#creature-bone-devil)'s bony hide: 2;
+- the [crystal guardian](creatures.md#creature-crystal-guardian): 8;
+- the [quicksilver hound](creatures.md#creature-quicksilver-hound): 1 (a body of liquid
+  metal, counted as none);
 - the [stone troll](creatures.md#creature-stone-troll)'s stony hide: 5;
 - the [mud golem](creatures.md#creature-mud-golem): 5 (a blow sinks into it);
 - the [balor](creatures.md#creature-balor) and the [pit fiend](creatures.md#creature-pit-fiend):
