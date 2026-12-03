@@ -318,22 +318,46 @@ One PR at a time (`docs/dev/merging.md` "The integrator's merge"):
   - write a commit message or PR body with the file tool and pass it with `git commit -F <file>`
     or `--body-file <file>` (compound commands that mix git with heredocs are refused);
   - put a long sequence of commands in a script and run it with `bash <file>` (shell functions
-    are refused in some worktrees);
-  - give every cargo command `CARGO_TARGET_DIR=/Users/janne/projects/warlock/target/<SLUG>` (your
-    own: worktrees never share a target dir, its stale artifacts break builds) and
-    `CARGO_BUILD_JOBS=6` (other agents build at the same time).
-- You are in an isolated worktree; never work in `/Users/janne/projects/warlock` itself (the main
-  checkout). The integrator's scratchpad (SCRATCHPAD) is shared: prefix your files with `<SLUG>-`,
-  and never touch another agent's.
+    are refused in some worktrees).
+- **Build in a slot** ("Build slots" below): anything that runs cargo takes one first. Never work
+  in `/Users/janne/projects/warlock` itself (the main checkout). The integrator's scratchpad
+  (SCRATCHPAD) is shared: prefix your files with `<SLUG>-`, and never touch another agent's.
 - On macOS `cargo xtask golden` is advisory: use `--local` to look at captures.
-- **Purge before the final report**: `rm -rf /Users/janne/projects/warlock/target/<SLUG>` and
-  your `<SLUG>-` scratch files. The integrator deletes your worktree and branches.
+- **Purge before the final report**: release your slot and delete your `<SLUG>-` scratch files.
 - **Background shells.** Wait on your own work, never on the machine's: start a long command
   with `run_in_background` and wait for its own completion, or poll its own output file. Never
   loop on `pgrep -f "cargo test --workspace"` or similar: other agents' builds keep such a loop
   alive for hours, and `pgrep -f <text>` also matches the waiting loop's own command line, so it
   never ends (2026-12-03: one agent left 25 such loops). Wait on a PID or an output file. Before the final report, stop every background shell and monitor you started
   (TaskStop) so none outlives you.
+
+## Build slots (local agents)
+
+Each machine has a fixed set of **build slots**: a permanent git worktree with its own Cargo target
+dir, reused by agent after agent (the owner, 2026-12-03; per-agent worktrees and target dirs had
+left 41 GB of forgotten builds). Disk is bounded by the slot count, and a build reuses whatever
+the previous agent built. `ops/agents/slot.sh` runs them; the slots live in
+`~/projects/warlock-slots/slot-<n>` on the Mac (worktrees of `/Users/janne/projects/warlock`) and
+`/build/slots/slot-<n>` on the Linux build box (worktrees of `/build/ascmearc`), 4 on each.
+
+- **At most 4 agents build Rust per machine** (the owner, 2026-12-03): anything that runs cargo
+  holds a slot, one slot per agent. An agent that only reads (an auditor, a reviewer that runs
+  nothing) needs none. Never build outside a slot.
+- **Acquire first**: `ops/agents/slot.sh acquire <SLUG> [BRANCH]`. With a BRANCH it checks out
+  `origin/<BRANCH>` if that exists (a PR's branch), else a new BRANCH from `origin/main`; without
+  one, a detached `origin/main`. It prints `WORKTREE` (work there), and `CARGO_TARGET_DIR` and
+  `CARGO_BUILD_JOBS` (4 on the Mac, 6 on the box): give every cargo command both. Don't clean the
+  target or refresh it: just build. If every slot is busy it exits non-zero: wait a few minutes
+  and retry, or report; never fall back to a worktree of your own.
+- **Release before the final report**: `ops/agents/slot.sh release <SLUG>`. It refuses while
+  anything is uncommitted or a commit is not on origin; push first, or pass `--discard` when the
+  work is meant to be thrown away. It resets and cleans the worktree (never the target), deletes
+  the branch it checked out, and frees the slot.
+- **The integrator, at least once a day**, runs `slot.sh status` on each machine (lock owner and
+  age, branch, target and incremental sizes) and `slot.sh trim` (deletes the free slots'
+  `incremental/` data and names a target still over 40 GB, `--max-gb N`). A lock whose agent is
+  gone is cleared with `slot.sh release <its SLUG>`, `--discard` once what it holds is judged
+  worthless. `slot.sh init 4` creates a machine's slots (it skips those that exist).
 
 ## The Linux build box (caccy; local agents)
 
@@ -346,28 +370,28 @@ that need macOS stay on the Mac, and CLAUDE.md "Workflow" still asks for the ful
 on macOS before a PR (a cloud agent's PR runs it on Linux instead).
 
 - **It is optional**: the owner may shut it down or stop its SSH at any time. Before using it,
-  check `ssh -o ConnectTimeout=5 caccy true`; if that fails, do the work on the Mac (or in the
-  cloud) as before, and don't wait for the box. If it drops in the middle of a job, rerun the
-  work elsewhere, and on your next use of the box remove what is left of your `/build/<SLUG>/`.
-  Never depend on it for a merge.
+  check `ssh -o ConnectTimeout=5 caccy true`; if that fails, do the work in a Mac slot (or in
+  the cloud), and don't wait for the box. If it drops in the middle of a job, rerun the
+  work elsewhere, and on your next use of the box release your slot there. Never depend on it for
+  a merge.
 - **Reach it** with `ssh caccy '<command>'`. Its login shell is **fish**: no heredocs, `; and`
   or `&&` to chain, `set -x NAME value` to export. A longer sequence goes in a bash script,
-  copied into your directory (below) and run there: `rsync <SCRATCHPAD>/<SLUG>-run.sh
-  caccy:/build/<SLUG>/run.sh`, then `ssh caccy 'bash /build/<SLUG>/run.sh'` (piped into `bash
-  -s`, its output was lost).
-- **Your own directory, `/build/<SLUG>/`**, on the box's build disk (never under `~`: `/home` is
-  nearly full). The shared clone is `/build/ascmearc`: work never happens in its checkout, only
-  in a worktree of it. Put your worktree in your directory (`git -C /build/ascmearc fetch
-  origin && git -C /build/ascmearc worktree add /build/<SLUG>/wt <REF>`) and your target dir
-  beside it (`CARGO_TARGET_DIR=/build/<SLUG>/target`); never share a target dir or touch another
-  agent's.
-- **Get your code there through GitHub**: push your branch from the Mac, then fetch it on the box
-  (`git -C /build/ascmearc fetch origin <BRANCH>`). The box can push too (`gh` and an SSH key
-  are set up), so a fix made there can be pushed from there.
-- **Jobs**: `CARGO_BUILD_JOBS=6` per agent (several agents share the box); if `uptime` shows a
-  load over about 24, run only what you need there and keep the rest light.
-- **Long runs under `nohup`**, writing to a log in your directory, and check the log: an SSH
-  connection can drop in the middle of a run and take a foreground job with it.
+  copied next to your slot and run there: `rsync <SCRATCHPAD>/<SLUG>-run.sh
+  caccy:/build/slots/<SLUG>-run.sh`, then `ssh caccy 'bash /build/slots/<SLUG>-run.sh'` (piped
+  into `bash -s`, its output was lost); delete it when done.
+- **Build in a slot there** ("Build slots"): `ssh caccy 'bash
+  /build/ascmearc/ops/agents/slot.sh acquire <SLUG> <BRANCH>'` (the script from the shared clone
+  `/build/ascmearc`, whose checkout stays on `main` and nobody works in), and release it the same
+  way. Everything
+  stays on the box's build disk, never under `~` (`/home` is nearly full).
+- **Get your code there through GitHub**: push your branch from the Mac; `acquire` fetches it.
+  The box can push too (`gh` and an SSH key are set up), so a fix made there can be pushed from
+  there. A Mac slot and a box slot are separate: release each one you took.
+- **Load**: if `uptime` shows a load over about 24, run only what you need there and keep the
+  rest light.
+- **Long runs under `nohup`**, writing to a log beside your slot (`/build/slots/<SLUG>-*.log`),
+  and check the log: an SSH connection can drop in the middle of a run and take a foreground job
+  with it.
 - **In a PR, name the platform, not the machine**: "On Linux" and "On Mac" (owner,
   2026-12-03: "we don't need specifics in the prs"), never the box's name or its hardware.
 - **Disk**: a target dir after `cargo build --workspace`, `cargo test --workspace`, goldens, and
@@ -377,8 +401,8 @@ on macOS before a PR (a cloud agent's PR runs it on Linux instead).
   For `cargo xtask golden`, the smoke tests, and any capture meant to match CI, use lavapipe:
   `WGPU_BACKEND=vulkan VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json`. For a measurement
   on the real GPU, `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/nvidia_icd.json`.
-- **Clean up before the final report**: `git -C /build/ascmearc worktree remove --force
-  /build/<SLUG>/wt && rm -rf /build/<SLUG>`. Leave nothing running: wait on your own commands,
+- **Clean up before the final report**: release your slot and delete your
+  `/build/slots/<SLUG>-*` files. Leave nothing running: wait on your own commands,
   never on a `pgrep -f` loop, and never `pkill -f` a pattern your own ssh command line contains
   (it kills your session).
 - **Never `sudo`**. A missing package or tool is reported to the integrator, who asks the owner.

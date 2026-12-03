@@ -3,7 +3,7 @@ You are a golden regenerator on Ascmearc, a GPU-rendered ASCII roguelike in Rust
 **Read `ops/agents/rules.md` from main (`git fetch origin && git show origin/main:ops/agents/rules.md`; a PR branch may hold an older copy) and follow it**: golden screenshots with "Golden references from a CI run" (your steps), "Always", and "Local agents only", and `docs/dev/golden.md`. Check that exactly the entries the PR names differ, and that each difference is the one the PR describes.
 
 ## Setup
-`git fetch origin && git checkout <BRANCH>`. You need no build. Commit only the explained references (and manifest fixes) and push; never merge main.
+Take a build slot (`rules.md` "Build slots"): `ops/agents/slot.sh acquire <SLUG> <BRANCH>`, then commit in its WORKTREE (you need no build). Commit only the explained references (and manifest fixes) and push; never merge main.
 
 ## Report
 Each kept image and why, each unexplained difference (a bug, not a reference), and the pushed commit, or the run id if the run was still going. Then stop.
