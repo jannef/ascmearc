@@ -62,7 +62,7 @@ You may try as often as you like. Someone who caught you stays angry, and that i
 
 If you are trained in **[Bluff](skills.md#skill-bluff)**, **[Feint](abilities.md#ability-feint)** is in your [abilities menu](abilities.md). Choose it, then a direction, and
 you make a false move at whoever stands there. It must be a [creature](creatures.md) you see, hostile to you, with a
-mind to fool. Skeletons, spirits, and animated things (those without [vitals](combat.md#criticals)) do not count.
+[mind](creature-bodies.md#minds-and-eyes) to fool. The mindless undead, constructs, vermin, and animated things do not count.
 Otherwise the feint is refused and takes no time. A feint takes a turn.
 
 The foe rolls 2d12 plus its [Willpower](stats.md#stat-willpower) [modifier](stats.md#modifiers) against the difficulty below, plus your [Presence](stats.md#stat-presence)
@@ -88,8 +88,8 @@ party on the road before it comes to a fight ([Talk your way past](encounters.md
 
 If you are trained in **[Intimidate](skills.md#skill-intimidate)**, **[Intimidate](abilities.md#ability-intimidate)** is in your [abilities menu](abilities.md). Choose it, then a place
 you see (with the [aiming](controls-prompts.md#aiming) cursor), and you threaten whoever stands there. It must be a [creature](creatures.md)
-hostile to you, within reach, with a heart that can quail. Skeletons, spirits, and animated things
-(those without [vitals](combat.md#criticals)) do not count. Otherwise the threat is refused and takes no time. A threat
+hostile to you, within reach, with a heart that can quail. Creatures with no [mind](creature-bodies.md#minds-and-eyes) (the
+mindless undead, constructs, vermin, and animated things) do not count. Otherwise the threat is refused and takes no time. A threat
 takes a turn and is spoken aloud: those around you [hear](hearing.md) a voice.
 
 It is the [War cry](abilities.md#ability-war-cry)'s check, at one foe. If the foe hears you and sees you, it rolls 2d12 plus its

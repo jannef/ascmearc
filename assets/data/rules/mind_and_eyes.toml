@@ -1,0 +1,19 @@
+# Minds and eyes (#2580). Optional: without it, the tags below take nothing away.
+#
+# A mind is what fear, a feint, and a charm work on. A creature with no mind cannot be
+# intimidated, frightened by a war cry or a roar, feinted at, or charmed. An animated object never
+# has a mind.
+#
+# Eyes are what a gaze meets and a flash dazzles. A creature with no eyes is never gazed at, is
+# never stunned by a flare, and is not fooled by invisibility.
+#
+# A creature type loses its mind (or its eyes) when it carries one of these tags. Its own
+# `mind = true|false` or `eyes = true|false` (creatures/README.toml) wins over the tags either
+# way: the undead that think (vampires, liches, ghosts, wraiths, the dead lords and knights) carry
+# `mind = true`. Neither has anything to do with vitals (criticals and sneak attacks:
+# surprise.toml).
+
+# The tags of the creatures with no mind.
+mindless = ["undead", "construct", "vermin"]
+# The tags of the creatures with no eyes.
+eyeless = ["eyeless"]

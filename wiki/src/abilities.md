@@ -127,8 +127,8 @@ you never choose them, they work by themselves as you fight. They have their own
 - **[War cry](abilities.md#ability-war-cry)**, the [berserker](class-berserker.md)'s at level 25, is paid in [rage](resources.md): 4 of it, plus the time of a wait.
   So it is greyed out with "you have not the rage for it" until you [rage](abilities.md#ability-rage). You roar as loud as a
   [howl](hearing.md), heard across the floor; it wakes sleepers and draws the curious.
-  - Every hostile that hears you, sees you, and has [vitals](combat.md#criticals) (no skeletons, spirits, or animated
-    things) rolls 2d12 plus its Willpower modifier against 10 + your Strength modifier + your
+  - Every hostile that hears you, sees you, and has a [mind](creature-bodies.md#minds-and-eyes) (not the mindless undead, constructs,
+    vermin, or animated things) rolls 2d12 plus its Willpower modifier against 10 + your Strength modifier + your
     [Intimidate](skills.md#skill-intimidate) bonus (+8 at 100, +12 at 200). If it falls short, it is [frightened](status-list.md#status-frightened) three degrees and
     runs from you for about three turns.
   - There is no level cut: a troll checks as a kobold does, only with more nerve. For example, a

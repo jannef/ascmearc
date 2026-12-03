@@ -282,7 +282,7 @@ impl PerceptionView<'_> {
                     && !self.content.is_mimic(a.creature)
             }),
             Target::Fool => self.seen_creature(p).is_some_and(|a| {
-                self.stance(a) == Stance::Hostile && self.content.has_vitals(a.creature)
+                self.stance(a) == Stance::Hostile && self.content.has_mind(a.creature)
             }),
             Target::Beast => self.seen_creature(p).is_some_and(|a| {
                 !a.ally && !a.companion && self.content.creature(a.creature).tameable

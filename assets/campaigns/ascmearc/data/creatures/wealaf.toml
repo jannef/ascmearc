@@ -21,6 +21,7 @@ fg = "#c8b0ff"
 speed = 1050
 faction = "layer_keepers"
 tags = ["undead", "summoner"]
+mind = true
 alignment = "evil"
 vision = "darkvision"
 sight = 12

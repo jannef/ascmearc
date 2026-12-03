@@ -743,7 +743,7 @@ id on another rarity than unique, and a unique without its id.
   attack skills the weapon's: a kick's are unarmed fighting's). A Roar noise of `noise` (the
   room scaling it) through `spread_noise`; then each actor on the level within `radius` (the
   fov's round radius), hostile to the wielder, in actor-id order, unless it pays no heed
-  (`Mind::heard_roar`, undead, no vitals, the status in its type's or talents' `immune`, or a
+  (`Mind::heard_roar`, no mind (`Content::has_mind`), the status in its type's or talents' `immune`, or a
   Ward) or does not see the wielder now (`sees_now`), checks Willpower against the Intimidate
   rules' `difficulty` + the wielder's Strength modifier + Intimidate (`war_cry.rs::threat`,
   shared with War cry and Intimidate) on `unique/roar/<key>`; failed, `turns` degrees (clamped

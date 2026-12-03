@@ -130,7 +130,7 @@ fg = "#a08040"
 weight = 50000
 faction = "wild"
 base_hp = 1000
-vitals = false
+eyes = false
 "##;
 
 const ACTIONS: &str = "melee = 1000\ncast = 1000\nwait = 1000\nstep = 1000\n";
@@ -301,7 +301,7 @@ fn a_gaze_at_a_creature_needs_its_eyes_too() {
         "{:?}",
         said(&w)
     );
-    // No eyes to meet: a golem (no vitals) is never gazed at.
+    // No eyes to meet: a golem (`eyes = false`) is never gazed at.
     let map = "##############\n#@.......Vg..#\n##############\n";
     let mut w = world_with(STARE, map);
     run(&mut w, "wait");

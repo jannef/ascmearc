@@ -12,8 +12,8 @@
 //!   (`war_cry.rs::threat`). Failed, it suffers the power's status (Frightened, which flees) for
 //!   its rolled `turns` in degrees, at most the status's `max`, caused by the wielder, and has
 //!   heard the roar ([`crate::world::Mind::heard_roar`]): it is not checked again until the
-//!   fight is over for it (it goes back to its routine). Pay no heed, with no draw: the undead,
-//!   the mindless (no vitals: the bones, the spirits, the animated), and the fearless (immune to
+//!   fight is over for it (it goes back to its routine). Pay no heed, with no draw: the
+//!   mindless (`Content::has_mind`: the mindless undead, constructs, vermin, the animated), and the fearless (immune to
 //!   the status by type or talent, or warded by a unique).
 //!
 //! Determinism: one draw on `unique/roar/<foe>` for each foe checked (its check, then its
@@ -100,7 +100,7 @@ impl World {
     }
 
     /// Whether `id` pays a roar that would cause `status` no heed (module docs): it heard one
-    /// already this fight, it is undead, it has no vitals, or it is fearless.
+    /// already this fight, it has no mind, or it is fearless.
     fn pays_no_heed(&self, id: ActorId, status: StatusId) -> bool {
         let Some(them) = self.state.actors.get(&id) else {
             return true;
@@ -109,11 +109,7 @@ impl World {
         let immune = content.creature(them.creature).immune.contains(&status)
             || (!them.talents.is_empty()
                 && (them.talent_mods(content).vigour.immune_statuses).contains(&status));
-        them.mind.heard_roar
-            || self.is_undead(them)
-            || !self.has_vitals(id)
-            || immune
-            || them.ward(content, status).is_some()
+        them.mind.heard_roar || !self.has_mind(id) || immune || them.ward(content, status).is_some()
     }
 
     /// `id` checks its nerve against `wielder`'s roar of `power` at `difficulty`: failed, it

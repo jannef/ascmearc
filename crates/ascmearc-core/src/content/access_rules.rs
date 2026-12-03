@@ -3,10 +3,10 @@
 use super::{
     AllyRules, BloodRules, CharRules, CompanionRules, Content, CravingRules, EncounterRules,
     FamiliarRules, FeintRules, FireRules, FletchRules, ForageRules, GearConditions, HerbRules,
-    HungerDef, IntimidateRules, InvestRules, LawRules, MagicWorth, MiningRules, OathRules,
-    OutcomeTable, PatronRules, PrayerRules, RangedRules, RequiredIds, RestockRules, RigRules,
-    RuinRules, SalvageRules, SearchRules, SmiteRules, StatTraining, StealRules, StipendRules,
-    SurpriseRules, SwimRules, TagDrops, TemperRules, Tuning, WebRules,
+    HungerDef, IntimidateRules, InvestRules, LawRules, MagicWorth, MindEyesRules, MiningRules,
+    OathRules, OutcomeTable, PatronRules, PrayerRules, RangedRules, RequiredIds, RestockRules,
+    RigRules, RuinRules, SalvageRules, SearchRules, SmiteRules, StatTraining, StealRules,
+    StipendRules, SurpriseRules, SwimRules, TagDrops, TemperRules, Tuning, WebRules,
 };
 
 impl Content {
@@ -24,6 +24,12 @@ impl Content {
     /// else [`EncounterRules::default`]).
     pub fn encounters(&self) -> &EncounterRules {
         &self.encounters
+    }
+
+    /// The tags that take a mind or eyes away (`data/rules/mind_and_eyes.toml`, else none:
+    /// [`Content::has_mind`], [`Content::has_eyes`]).
+    pub fn mind_and_eyes(&self) -> &MindEyesRules {
+        &self.mind_and_eyes
     }
 
     /// The numbers of searching for hidden features (`data/rules/search.toml`,

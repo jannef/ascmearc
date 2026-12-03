@@ -100,7 +100,7 @@ player's blow at a concealed creature, `World::glimpse` marks a hit, and `travel
 says "You strike at something." first. **Creature sight** (#1699): `unseen::invisible_to` is
 the one test: a creature does not see an invisible actor (the player under the potion of the
 unseen, an invisible duergar to the player's allies) unless it is Seeing (`sees_unseen`) or
-tagged `eyeless`; the shadowy hide from the player only. It is read by
+has no eyes (`Content::has_eyes`); the shadowy hide from the player only. It is read by
 `ai.rs::nearest_in_sight` (no one to look at), `surprise.rs::sees_now` (so unaware: surprised by
 the blow, not frightened by a war cry or intimidation), and `ai.rs::noise_to_look_into` (a noise
 from such an actor's cell is looked into though the cell is in sight). `ai.rs::go_look` asks
@@ -228,8 +228,8 @@ Gazes and averted eyes (#1125, design
 `ceil(cooldown / eases)` degrees), `averted`, `glance` (only with `averted`, default 25), and
 `riders`, `on_hit` entries resolved by `OnHitSpec::resolve`, a status or a drain only).
 **Rules**: `world/creatures/gaze.rs` (`World::gazes_at`, one branch in `ai.rs::fight` after the summoning
-and before the throw, `Plan::Gaze(target)`: in range, the cooldown off, the target with vitals
-(its type's `vitals` and `Content::has_vitals`); `World::creature_gazes`: the cooldown status,
+and before the throw, `Plan::Gaze(target)`: in range, the cooldown off, the target with eyes
+(`Content::has_eyes`, `data/rules/mind_and_eyes.toml`); `World::creature_gazes`: the cooldown status,
 a `cast`'s price, then the eyes must meet: the player's by `Perception::sees_actors_at` on the
 gazer's cell (the snapshot's sight, no disguise), a creature's by `World::sees_now`; unmet, the
 player is told "You feel a cold stare on you."; met, one draw at `Gaze::chance_against` (below
@@ -553,6 +553,22 @@ condition. What a body leaves of crafting stock is the drops by tag (`data/drops
 8–10 % damaged, Fine 10–15 %), kobold, goblin, orc, troll (scavengers: 45–55 % damaged); the
 rest the default (30 %, Fine 4 %, Marvellous 0.8 %, Masterwork 0.2 %). Tests:
 `gear/condition_tests.rs`.
+
+## Minds and eyes
+
+`content/mind_and_eyes.rs` (#2580), data `assets/data/rules/mind_and_eyes.toml` (`mindless`,
+`eyeless`: tag lists; optional, a default of none). `Content::has_mind` and `Content::has_eyes`
+are the one readers: the type's own `mind`/`eyes` (`CreatureDef::mind`, `eyes`: `Option<bool>`)
+wins either way; else a listed tag takes it away; an animated object never has a mind. The
+undead that think (casters, vampires, the spirits that are persons, the dead lords and knights)
+carry `mind = true` over their `undead` tag; the bestial and the animated corpses do not. Readers of
+the mind: `intimidate.rs`, `war_cry.rs`, `roar.rs` (`World::has_mind`, `ambush.rs`), `feint.rs`
+and its target filter (`beside.rs` `Target::Fool`), `charm.rs::uncharmable` (beside a risen
+berserk). Readers of the eyes: `gaze.rs::has_eyes`, `spell_rule.rs::sees_flash` (Flare's
+`only_sighted`), `unseen.rs::invisible_to`. Vitals (`Content::has_vitals`, `docs/dev/surprise.md`)
+are criticals and sneak attacks only. Wiki: `creature_minds` (`creature-minds.md`, "Minds and
+eyes" in `creature-bodies.md`). Tests: `content/mind_and_eyes.rs`, `intimidate_tests.rs`,
+`gaze_tests.rs`.
 
 ## Variance by role
 

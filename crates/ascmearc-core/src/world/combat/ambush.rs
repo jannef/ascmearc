@@ -90,6 +90,12 @@ impl World {
         self.content.has_vitals(t.creature)
     }
 
+    /// Whether actor `target` has a mind to fear, fool, or charm (`Content::has_mind`); gone:
+    /// yes.
+    pub(in crate::world) fn has_mind(&self, target: ActorId) -> bool {
+        (self.state.actors.get(&target)).is_none_or(|t| self.content.has_mind(t.creature))
+    }
+
     /// A blow of the player's that would be a critical whenever it hits (Vital strike, an
     /// exploit) hit a target that had no vitals (`vitalless`, asked before the blow):
     /// it was a plain blow, and the player is told so after its line.

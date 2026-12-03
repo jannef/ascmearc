@@ -21,6 +21,7 @@ alignment = "neutral"
 vision = "darkvision"
 sight = 4
 vitals = false
+mind = false
 footsteps = 10
 hearing = 6
 weight = 400000

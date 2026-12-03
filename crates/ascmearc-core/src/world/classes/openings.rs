@@ -41,8 +41,8 @@ use crate::world::{ActorId, Spent, World};
 impl World {
     /// Exploit's refusals aimed `dir`, before anything is spent (no time; said): no hostile
     /// there, the openings in another creature's guard ([`World::off_mark`]), a foe the player
-    /// sees without vitals (Feint refuses the mindless the same way; an unseen one is struck and
-    /// told "It has no vital spot." as any blow).
+    /// sees without vitals (an unseen one is struck and told "It has no vital spot." as any
+    /// blow).
     pub(super) fn exploit_may(&mut self, dir: Dir) -> bool {
         let player = self.state.player;
         let to = self.player_pos().step(dir);

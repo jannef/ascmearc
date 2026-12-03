@@ -103,7 +103,7 @@ minutes, and so does a [duergar](races.md#race-duergar)'s own
 [Invisibility](abilities.md#ability-fade) (see [Racial magic](races.md#racial-magic)). Deep
 Night, a [unique](magic-items.md#unique-items) cloak, makes you invisible for as long as you wear
 it. No creature sees you then, however near and however bright the light, unless it is
-[Seeing](status-list.md#status-seeing) or has no eyes at all (oozes, worms, and the like). The
+[Seeing](status-list.md#status-seeing) or has no [eyes](creature-bodies.md#minds-and-eyes) at all (oozes, worms, and the like). The
 same goes for an invisible creature and your allies: they do not see it either.
 
 A creature that does not see you:

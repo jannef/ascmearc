@@ -983,12 +983,12 @@ thaw:X,Y,R web:X,Y,R`
   for those trained in it: a turn, the foe's Willpower check against `data/rules/feint.toml`'s
   difficulty + their Presence modifier + Bluff; failed, it is Surprised, and the player's next
   blow finds it flat-footed; refused, with no time, without the skill, a foe there, or one with
-  no mind (`Content::has_vitals`); `use:false_lead:E` is the Duelist's weapon active, False lead;
+  no mind (`Content::has_mind`); `use:false_lead:E` is the Duelist's weapon active, False lead;
   docs/dev/skills.md).
 - `intimidate:X,Y` threatens the hostile creature on level cell (X, Y), one the player sees
   within 6 (the Intimidate ability, for those trained in it: War cry's check at one foe,
   Frightened for more degrees the better their Intimidate; refused, with no time, without the
-  skill or a hostile with vitals there; `data/rules/intimidate.toml`, docs/dev/skills.md).
+  skill or a hostile with a mind there; `data/rules/intimidate.toml`, docs/dev/skills.md).
 
 ### Skills and places
 

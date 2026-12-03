@@ -5,7 +5,7 @@
 //! - **The cast** ([`World::cast_charm`], the `charm` arm of `cast.rs::cast_hex`): the target is
 //!   a hex's (`hex_target`: one the player sees within the spell's range, hostile to them). No
 //!   check and no level limit. Refused, with no time and no mana, on a unique or an npc, an
-//!   animated thing, a creature with no mind (one of the charm's `mindless` tags, or a risen
+//!   animated thing, a creature with no mind (`Content::has_mind`, or a risen
 //!   berserk), one already an ally, without `allies.toml`, and at the cap of `[allies] most`.
 //! - **The ally**: [`Ally`] with [`AllySource::Charmed`]`{ spell, faction }`: the spell, for its
 //!   words, and the `faction_override` it had (saved: the variant is the save change), `until` now + the cast's degrees in minutes,
@@ -58,7 +58,7 @@ impl World {
         let Some(target) = self.hex_target(at, cast.reach.range.unwrap_or(1)) else {
             return false;
         };
-        if let Some(line) = self.uncharmable(target, charm) {
+        if let Some(line) = self.uncharmable(target) {
             self.say(line);
             return false;
         }
@@ -102,16 +102,14 @@ impl World {
     }
 
     /// Why creature `id` cannot be charmed, as the player is told; `None` when it can.
-    fn uncharmable(&self, id: ActorId, charm: &SpellCharm) -> Option<Msg> {
+    fn uncharmable(&self, id: ActorId) -> Option<Msg> {
         let actor = &self.state.actors[&id];
         let def = self.content.creature(actor.creature);
         let who = self.called_phrase(actor);
         if def.unique || actor.npc.is_some() {
             return Some(Msg::new(msg::allies::NO_ONES_FOOL).role("who", who));
         }
-        let mindless = actor.risen.is_some()
-            || def.animated.is_some()
-            || (charm.mindless.iter()).any(|t| self.content.has_tag(actor.creature, t));
+        let mindless = actor.risen.is_some() || !self.content.has_mind(actor.creature);
         mindless.then(|| Msg::new(msg::allies::NO_MIND_TO_CHARM).role("who", who))
     }
 

@@ -10,8 +10,9 @@ use crate::world::*;
 
 const AXE: &str = "gorthak";
 
-// A lit hall: the player, a kobold beside them (the one to kill), a rat three cells off and a
-// skeleton two (within the radius), and a rat twelve cells off (beyond it).
+// A lit hall: the player, a kobold beside them (the one to kill), another (`r`, the "rat" below)
+// three cells off and a skeleton two (within the radius), and a third twelve cells off (beyond it).
+// A real rat would pay no heed: vermin have no mind (#2580).
 const HALL: &str = r##"
 name = "Hall"
 ambient = [255, 255, 255, 0]
@@ -26,14 +27,14 @@ map = '''
 "." = "floor"
 "@" = { terrain = "floor", spawn = "player" }
 "k" = { terrain = "floor", creature = "kobold" }
-"r" = { terrain = "floor", creature = "rat" }
+"r" = { terrain = "floor", creature = "kobold" }
 "s" = { terrain = "floor", creature = "skeleton" }
 "##;
 
 fn world() -> World {
     let mut files = ContentFiles::builtin();
     files.insert("levels/hall.toml", HALL);
-    // A threat no rat stands: Strength 40.
+    // A threat no kobold stands: Strength 40.
     files.insert(
         "scenarios/hall.toml",
         "name = \"Hall\"\nstart_level = \"hall\"\nvision = \"normal\"\n\
@@ -110,7 +111,7 @@ fn a_kill_with_it_roars_and_frightens_the_foes_who_see_it() {
     assert!(frightened(&w, rat), "the rat quails");
     assert!(w.state.actors[&rat].mind.heard_roar);
     assert!(
-        said.iter().any(|t| t == "The giant rat quails and flees."),
+        said.iter().any(|t| t == "The kobold quails and flees."),
         "{said:?}"
     );
     assert!(!frightened(&w, skeleton), "the undead pay no heed");
@@ -127,6 +128,8 @@ fn a_foe_that_quailed_is_not_checked_again_this_fight() {
     w.state.actors.retain(|_, a| a.pos.x < 10 || a.id == player);
     let skeleton = at(&w, 3, 2);
     w.state.actors.remove(&skeleton);
+    // Beside the player, where a kobold's duller ears hear the roar.
+    w.state.actors.get_mut(&rat).expect("rat").pos = Pos::new(2, 1);
     let skills = axe_skills(&w);
     w.roar(player, (AttackKind::Melee, None, skills), &mut Vec::new());
     assert!(frightened(&w, rat));

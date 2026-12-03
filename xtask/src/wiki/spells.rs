@@ -483,10 +483,9 @@ pub(super) fn does(content: &Content, spell: &SpellData) -> String {
                 let charm = spell.effect.charm.as_ref().expect("checked");
                 format!(
                     "a hostile you see is your ally for {} minutes, then hostile again where it \
-                     stands; ends at once when you leave its level; never a unique, an animated \
-                     thing, or a mindless creature ({})",
+                     stands; ends at once when you leave its level; never a unique or a \
+                     creature with no mind",
                     charm.minutes,
-                    charm.mindless.join(", ")
                 )
             }
             None => match spell.effect.push {

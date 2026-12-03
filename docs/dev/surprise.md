@@ -15,6 +15,8 @@ Keep it current with the code, as CLAUDE.md says.
   one reader of what has no vitals: incorporeal, `vitals = false` (`CreatureDef::vitals`,
   default true), an animated object, or a `no_vitals` tag (Anatomist, which found vitals in
   some, was cut in #787); everything has vitals without the file.
+  Vitals gate criticals and sneak attacks only: a mind (fear, feints, charms) and eyes (gazes,
+  flashes, invisibility) are their own facts (#2580; `docs/dev/creatures.md` "Minds and eyes").
 - `assets/data/skills/`: `sneak_attack` (after Search; `sneak_dice`, `surprise`; marks on
   `sneak_attack`) and `initiative` (after Heal; `initiative`, `surprise_ease`; marks on
   `surprise`). The classes' lines and the drow's `optional_skills` (#682).
