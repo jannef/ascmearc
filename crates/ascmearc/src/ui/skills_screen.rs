@@ -172,24 +172,23 @@ mod tests {
         let world = showcase();
         let screen = SkillsScreen::new(Some(&world.perception()));
         let text = drawn(&screen, 80, 30).join("\n");
-        // The showcase's human thief: the class's skills, one of them raised by being human, and
-        // Listen, one the class may start with.
+        // The showcase's human thief: the class's skills, one of them raised by being human.
         for expected in [
             " Skills ",
             "> Appraise           11  ────",
+            "  Bluff               7  ────",
             "  Detect traps       14  ────",
-            "  Disable device     14  ────",
-            "  Escape artist      10  ────",
-            "  Initiative          9  ────",
-            "  Listen              6  ────",
-            "  Negotiation        10  ────",
-            "  Open lock          17  ────",
+            "  Disable device     18  ────",
+            "  Escape artist       9  ────",
+            "  Initiative         10  ────",
+            "  Negotiation         9  ────",
+            "  Open lock          16  ────",
             "  Search             10  ────",
-            "  Sneak attack       25  ────",
-            "  Spot                9  ────",
-            "  Steal              12  ────",
-            "  Stealth            16  ────",
-            "  Tumble             15  ────",
+            "  Sneak attack       17  ────",
+            "  Spot               13  ────",
+            "  Steal              16  ────",
+            "  Stealth            15  ────",
+            "  Tumble             17  ────",
             "Judging what a thing is worth and what it is",
             "made of.",
             "↑↓ choose   A or Esc close",
@@ -197,7 +196,7 @@ mod tests {
             assert!(text.contains(expected), "{expected:?} in\n{text}");
         }
         // Untrained skills are not there; neither is a number but the values.
-        for hidden in ["Bluff", "Athletics", "Swim", "marks", "%", "+"] {
+        for hidden in ["Listen", "Athletics", "Swim", "marks", "%", "+"] {
             assert!(!text.contains(hidden), "{hidden:?} in\n{text}");
         }
     }

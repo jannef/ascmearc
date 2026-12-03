@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
 
@@ -9,19 +9,19 @@ expression: "render(case, content.clone())"
 ┌─ Skills ─────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                  │
 │ > Appraise           11  ────                                                                    │
+│   Bluff               7  ────                                                                    │
 │   Detect traps       14  ────                                                                    │
-│   Disable device     14  ────                                                                    │
-│   Escape artist      10  ────                                                                    │
-│   Initiative          9  ────                                                                    │
-│   Listen              6  ────                                                                    │
-│   Negotiation        10  ────                                                                    │
-│   Open lock          17  ────                                                                    │
+│   Disable device     18  ────                                                                    │
+│   Escape artist       9  ────                                                                    │
+│   Initiative         10  ────                                                                    │
+│   Negotiation         9  ────                                                                    │
+│   Open lock          16  ────                                                                    │
 │   Search             10  ────                                                                    │
-│   Sneak attack       25  ────                                                                    │
-│   Spot                9  ────                                                                    │
-│   Steal              12  ────                                                                    │
-│   Stealth            16  ────                                                                    │
-│   Tumble             15  ────                                                                    │
+│   Sneak attack       17  ────                                                                    │
+│   Spot               13  ────                                                                    │
+│   Steal              16  ────                                                                    │
+│   Stealth            15  ────                                                                    │
+│   Tumble             17  ────                                                                    │
 │                                                                                                  │
 │ Judging what a thing is worth and what it is made of.                                            │
 │                                                                                                  │

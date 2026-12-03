@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
- Two dire wargs come┌─ Abilities ──────────────────────────────────────────────┐
+ Two dire wargs come┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Transfixing stare  at a place you see               │
@@ -12,16 +12,16 @@ expression: shown
                     │ Faith                                                    │
                     │   c  Bede                                                │
                     │ Skills                                                   │
-                    │   d  Disarm a trap      no known trap beside you         │
-                    │   e  Pick lock          no lock beside you               │
-                    │   f  Steal              in a direction                   │
-                    │   g  Salvage            on something you carry           │
+                    │   d  Feint              no foe beside you to fool        │
+                    │   e  Disarm a trap      no known trap beside you         │
+                    │   f  Pick lock          no lock beside you               │
+                    │   g  Steal              in a direction                   │
+                    │   h  Salvage            on something you carry           │
                     │ Weapon skills                                            │
-                    │   h  Shield bash        you hold no shield               │
+                    │   i  Shield bash        you hold no shield               │
                     │ Allies                                                   │
-                    │   i  Come to heel                                        │
-                    │   j  Hold here                                           │
-                    │   k  Set on             at a place you see               │
+                    │   j  Come to heel                                        │
+                    │   k  Hold here                                           │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
@@ -29,5 +29,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-k or Enter use   Esc close                             │
+                    │ a-k or Enter use   > < page   Esc close                  │
                     └──────────────────────────────────────────────────────────┘

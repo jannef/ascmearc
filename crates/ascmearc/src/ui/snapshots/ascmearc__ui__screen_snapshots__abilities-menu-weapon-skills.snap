@@ -3,30 +3,30 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You feel more skilled at fighting with weapon and shield. You have learned the staggering block.
- You feel more skilled at bashing with a shield. You have learned the staggering bash.
-                ┌─ Abilities ──────────────────────────────────────────────────────┐
-                │                                                                  │
-                │ Birth sign                                                       │
-                │ > a  Transfixing stare                  at a place you see       │
-                │ Class                                                            │
-                │   b  Exploit                            you have no opening      │
-                │ Faith                                                            │
-                │   c  Bede                                                        │
-                │ Skills                                                           │
-                │   d  Disarm a trap                      no known trap beside you │
-                │   e  Pick lock                          no lock beside you       │
-                │   f  Steal                              no one beside you to rob │
-                │   g  Salvage                            on something you carry   │
-                │ Weapon skills                                                    │
-                │   h  Shield bash                        you hold no shield       │
-                │   i  Long blades: Deep cut              fires by itself          │
-                │   j  Shield bashing: Staggering bash    fires by itself          │
-                │   k  Sword and Board: Staggering block  fires by itself          │
-                │                                                                  │
-                │ The basilisk's stare: a foe nearby that sees you slows to a      │
-                │ crawl a moment; your eyes then rest two hours.                   │
-                │                                                                  │
-                │                                                                  │
-                │                                                                  │
-                │ a-k or Enter use   Esc close                                     │
-                └──────────────────────────────────────────────────────────────────┘
+ You feel more ┌─ Abilities ───────────────────────────────────────────────────────┐h.
+               │                                                                   │
+               │ Birth sign                                                        │
+               │ > a  Transfixing stare                  at a place you see        │
+               │ Class                                                             │
+               │   b  Exploit                            you have no opening       │
+               │ Faith                                                             │
+               │   c  Bede                                                         │
+               │ Skills                                                            │
+               │   d  Feint                              no foe beside you to fool │
+               │   e  Disarm a trap                      no known trap beside you  │
+               │   f  Pick lock                          no lock beside you        │
+               │   g  Steal                              no one beside you to rob  │
+               │   h  Salvage                            on something you carry    │
+               │ Weapon skills                                                     │
+               │   i  Shield bash                        you hold no shield        │
+               │   j  Long blades: Deep cut              fires by itself           │
+               │   k  Shield bashing: Staggering bash    fires by itself           │
+               │   l  Sword and Board: Staggering block  fires by itself           │
+               │                                                                   │
+               │ The basilisk's stare: a foe nearby that sees you slows to a crawl │
+               │ a moment; your eyes then rest two hours.                          │
+               │                                                                   │
+               │                                                                   │
+               │                                                                   │
+               │ a-l or Enter use   Esc close                                      │
+               └───────────────────────────────────────────────────────────────────┘

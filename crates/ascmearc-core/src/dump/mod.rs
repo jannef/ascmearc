@@ -273,7 +273,7 @@ mod tests {
         // Their own trained skills by skill id, with their values: no marks, nothing untrained.
         assert_eq!(
             value["skills"],
-            json!({ "appraise": 11, "detect_traps": 14, "disable_device": 14, "escape_artist": 10, "initiative": 9, "listen": 6, "negotiation": 10, "open_lock": 17, "search": 10, "sneak_attack": 25, "spot": 9, "steal": 12, "stealth": 16, "tumble": 15 })
+            json!({ "appraise": 11, "bluff": 7, "detect_traps": 14, "disable_device": 18, "escape_artist": 9, "initiative": 10, "negotiation": 9, "open_lock": 16, "search": 10, "sneak_attack": 17, "spot": 13, "steal": 16, "stealth": 15, "tumble": 17 })
         );
         assert!(json(&world, &[], false).get("state").is_none());
     }
@@ -285,19 +285,19 @@ mod tests {
             layer_rows(&world, Layer::Skills),
             [
                 "Appraise 11",
+                "Bluff 7",
                 "Detect traps 14",
-                "Disable device 14",
-                "Escape artist 10",
-                "Initiative 9",
-                "Listen 6",
-                "Negotiation 10",
-                "Open lock 17",
+                "Disable device 18",
+                "Escape artist 9",
+                "Initiative 10",
+                "Negotiation 9",
+                "Open lock 16",
                 "Search 10",
-                "Sneak attack 25",
-                "Spot 9",
-                "Steal 12",
-                "Stealth 16",
-                "Tumble 15"
+                "Sneak attack 17",
+                "Spot 13",
+                "Steal 16",
+                "Stealth 15",
+                "Tumble 17",
             ]
         );
         assert_eq!(
@@ -378,7 +378,7 @@ mod tests {
         // Every actor's stats, then its trained skills with their marks and the ladder's die.
         assert!(
             actors[0].contains(
-                "stats St 10/24 Dx 13/24 To 10/24 In 12/24 Wi 12/24 Pr 9/24; skills appraise 11 (0 1d2), detect_traps 14 (0 1d2), disable_device 14 (0 1d2), escape_artist 10 (0 1d2), initiative 9 (0 1d2), listen 6 (0 1d2), negotiation 10 (0 1d2), open_lock 17 (0 1d2), search 10 (0 1d2), sneak_attack 25 (0 1d2), spot 9 (0 1d2), steal 12 (0 1d2), stealth 16 (0 1d2), tumble 15 (0 1d2); \
+                "stats St 10/24 Dx 13/24 To 10/24 In 12/24 Wi 12/24 Pr 9/24; skills appraise 11 (0 1d2), bluff 7 (0 1d2), detect_traps 14 (0 1d2), disable_device 18 (0 1d2), escape_artist 9 (0 1d2), initiative 10 (0 1d2), negotiation 9 (0 1d2), open_lock 16 (0 1d2), search 10 (0 1d2), sneak_attack 17 (0 1d2), spot 13 (0 1d2), steal 16 (0 1d2), stealth 15 (0 1d2), tumble 17 (0 1d2); \
                  nutrition 3600 (not_hungry)"
             ),
             "{}",
@@ -446,7 +446,7 @@ mod tests {
         // trap, Open lock's, picking a lock, and Steal's, stealing, each in a direction, greyed
         // with nothing beside the player to use them on, #1327; Listen's left out away from a
         // closed door), the shield bash, which needs a shield in hand;
-        // first their birth sign's stare (a Basilisk).
+        // first their birth sign's stare (a Basilisk); and Bluff's Feint, with no foe beside.
         let mut world = showcase();
         assert_eq!(
             layer_rows(&world, Layer::Abilities),
@@ -454,6 +454,7 @@ mod tests {
                 "Transfixing stare (sign): a cell",
                 "Exploit (class): you have no opening",
                 "Bede (faith): nothing",
+                "Feint (skill): no foe beside you to fool",
                 "Disarm a trap (skill): no known trap beside you",
                 "Pick lock (skill): no lock beside you",
                 "Steal (skill): no one beside you to rob",
@@ -463,22 +464,22 @@ mod tests {
         );
         let value = json(&world, &[], false);
         assert_eq!(
-            value["abilities"][6],
+            value["abilities"][7],
             json!({"id": "salvage", "source": "skill", "aim": "an item you carry",
                    "unavailable": null})
         );
         assert_eq!(
-            value["abilities"][7],
+            value["abilities"][8],
             json!({"id": "shield_bash", "source": "weapon_skill", "aim": "a direction",
                    "unavailable": "no_shield"})
         );
         assert_eq!(
-            value["abilities"][3],
+            value["abilities"][4],
             json!({"id": "disarm", "source": "skill", "aim": "a direction",
                    "unavailable": "no_target:trap"})
         );
         assert_eq!(
-            value["abilities"][4],
+            value["abilities"][5],
             json!({"id": "pick_lock", "source": "skill", "aim": "a direction",
                    "unavailable": "no_target:lock"})
         );
@@ -489,17 +490,18 @@ mod tests {
                    "unavailable": "short:openings"})
         );
         assert_eq!(
-            value["abilities"][5],
+            value["abilities"][6],
             json!({"id": "steal", "source": "skill", "aim": "a direction",
                    "unavailable": "no_target:mark"})
         );
-        // Below the hall's door: Listen is listed, and Pick lock may be used, in a direction.
+        // Below the hall's door: Pick lock may be used, in a direction (Listen too, for one
+        // trained in it: not this thief).
         for action in crate::action::parse_actions("move:N*3").expect("actions") {
             world.apply(&action);
         }
         let rows = layer_rows(&world, Layer::Abilities);
-        assert_eq!(rows[4], "Listen at a door (skill): a direction");
         assert_eq!(rows[5], "Pick lock (skill): a direction");
+        assert!(!rows.iter().any(|r| r.starts_with("Listen")), "{rows:?}");
         // The storeroom's small shield in hand: with no foe beside, there is nobody to bash.
         let walk = "open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*2 move:N \
                     pickup:a equip:off_hand:b";
@@ -507,9 +509,9 @@ mod tests {
             world.apply(&action);
         }
         let rows = layer_rows(&world, Layer::Abilities);
-        assert_eq!(rows[7], "Shield bash (weapon skill): no foe within reach");
+        assert_eq!(rows[8], "Shield bash (weapon skill): no foe within reach");
         assert_eq!(
-            json(&world, &[], false)["abilities"][7]["unavailable"],
+            json(&world, &[], false)["abilities"][8]["unavailable"],
             "no_target:foe"
         );
         assert!(!Layer::Abilities.is_dev_only());
