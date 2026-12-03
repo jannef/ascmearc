@@ -24,6 +24,7 @@
 # ahjo (forge), upottaa (set a gem), hioa (cut a gem), vuolla (whittle), karkaista (temper).
 
 ammunition_set_when_fletched = { text = "Ammuksia ei voi työstää hienommiksi: niiden laatu ratkeaa sulitettaessa.", of = "a7961f" }
+anvil_would_block_the_way = { text = "Alasin siinä tukkisi kulkutien.", of = "38dee4" }
 # `gem`, `item`: the gem and the item, by their titles.
 begin_to_set = { text = "Alat upottaa {gem:par} {item:ill}.", of = "1c4ef2" }
 beyond_your_skill = { text = "Se ylittää taitosi.", of = "850280" }
