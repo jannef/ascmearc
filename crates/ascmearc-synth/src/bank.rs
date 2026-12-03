@@ -1,7 +1,7 @@
 //! A list of [`Sound`]s as bytes, and back: the one codec of a sound's numbers, for whoever
-//! carries sounds to another thread or another program. The sound set ([`crate::set`], the
-//! game's effects with their mix's loudness and muffled renderings) writes its sounds with it,
-//! and so does a packed piece of music and a timed score (`ascmearc-music`, its patches).
+//! carries sounds to another thread or another program. A packed piece of music and a timed
+//! score (`ascmearc-music`, their patches) store their sounds with it, and so does the game's
+//! sound set (its effects, in `ascmearc-sfx`).
 //!
 //! **Its own version** ([`KIND`]): the bytes begin with it, and [`read`] refuses another, so
 //! a container that holds a list does not need to bump its own format when a sound's fields
@@ -17,13 +17,15 @@
 //! [`validate_patch`](crate::validate_patch) do.
 
 use crate::sound::{
-    Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Onset,
-    Partial, Pluck, Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
+    Breath, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Onset, Partial, Pluck,
+    Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
 };
 
 /// The format's number, which the bytes begin with. 1: the fields of the sound set's `KIND` 5
-/// (a layer's `unison` and `pluck` the last added). Bump it when a sound's fields change.
-pub const KIND: u16 = 1;
+/// (a layer's `unison` and `pluck` the last added). 2: the game's mixer fields left out (a
+/// sound's `category`, `priority`, `instances`, `cooldown`, `spatial`, `duck`, and
+/// `jitter.gain`). Bump it when a sound's fields change.
+pub const KIND: u16 = 2;
 
 /// The bytes of `sounds`, in their order.
 pub fn write(sounds: &[Sound]) -> Vec<u8> {
@@ -47,7 +49,7 @@ pub fn read(bytes: &[u8]) -> Result<Vec<Sound>, String> {
 
 impl Out {
     /// The list: its kind, its count, and each sound.
-    pub(crate) fn sounds(&mut self, sounds: &[Sound]) {
+    fn sounds(&mut self, sounds: &[Sound]) {
         self.0.extend_from_slice(&KIND.to_le_bytes());
         self.len(sounds.len());
         for sound in sounds {
@@ -58,7 +60,7 @@ impl Out {
 
 impl In<'_> {
     /// A list [`Out::sounds`] wrote, refused if it is of another kind.
-    pub(crate) fn sounds(&mut self) -> Result<Vec<Sound>, String> {
+    fn sounds(&mut self) -> Result<Vec<Sound>, String> {
         let kind = u16::from_le_bytes(self.take()?);
         if kind != KIND {
             return Err(format!("a list of sounds of kind {kind}, not {KIND}"));
@@ -72,23 +74,23 @@ impl In<'_> {
     }
 }
 
-/// The writer, which the sound set's writer shares.
-pub(crate) struct Out(pub(crate) Vec<u8>);
+/// The writer.
+struct Out(Vec<u8>);
 
 impl Out {
-    pub(crate) fn u8(&mut self, value: u8) {
+    fn u8(&mut self, value: u8) {
         self.0.push(value);
     }
 
-    pub(crate) fn u32(&mut self, value: u32) {
+    fn u32(&mut self, value: u32) {
         self.0.extend_from_slice(&value.to_le_bytes());
     }
 
-    pub(crate) fn len(&mut self, len: usize) {
+    fn len(&mut self, len: usize) {
         self.u32(u32::try_from(len).unwrap_or(u32::MAX));
     }
 
-    pub(crate) fn f64(&mut self, value: f64) {
+    fn f64(&mut self, value: f64) {
         self.0.extend_from_slice(&value.to_bits().to_le_bytes());
     }
 
@@ -119,16 +121,10 @@ impl Out {
 
     fn sound(&mut self, sound: &Sound) {
         self.str(&sound.id);
-        self.u8(sound.category as u8);
-        self.u32(sound.priority);
-        self.u32(sound.instances);
-        self.f64(sound.cooldown);
-        self.bool(sound.spatial);
         self.f64(sound.gain);
-        self.f64(sound.duck);
         self.u32(sound.variations);
         self.option(sound.jitter, |out, jitter| {
-            for value in [jitter.pitch, jitter.time, jitter.filter, jitter.gain] {
+            for value in [jitter.pitch, jitter.time, jitter.filter] {
                 out.f64(value);
             }
         });
@@ -237,10 +233,10 @@ impl Out {
     }
 }
 
-/// The reader, which the sound set's reader shares.
-pub(crate) struct In<'a> {
-    pub(crate) bytes: &'a [u8],
-    pub(crate) at: usize,
+/// The reader.
+struct In<'a> {
+    bytes: &'a [u8],
+    at: usize,
 }
 
 impl In<'_> {
@@ -258,16 +254,16 @@ impl In<'_> {
         Ok(out)
     }
 
-    pub(crate) fn u8(&mut self) -> Result<u8, String> {
+    fn u8(&mut self) -> Result<u8, String> {
         Ok(self.take::<1>()?[0])
     }
 
-    pub(crate) fn u32(&mut self) -> Result<u32, String> {
+    fn u32(&mut self) -> Result<u32, String> {
         Ok(u32::from_le_bytes(self.take()?))
     }
 
     /// A count, no larger than the bytes left could hold: a damaged count asks for no memory.
-    pub(crate) fn len(&mut self) -> Result<usize, String> {
+    fn len(&mut self) -> Result<usize, String> {
         let len = usize::try_from(self.u32()?).unwrap_or(usize::MAX);
         if len > self.bytes.len() - self.at {
             return Err(format!("a count of {len} is past the bytes' end"));
@@ -275,7 +271,7 @@ impl In<'_> {
         Ok(len)
     }
 
-    pub(crate) fn f64(&mut self) -> Result<f64, String> {
+    fn f64(&mut self) -> Result<f64, String> {
         Ok(f64::from_bits(u64::from_le_bytes(self.take()?)))
     }
 
@@ -315,24 +311,13 @@ impl In<'_> {
 
     fn sound(&mut self) -> Result<Sound, String> {
         let id = self.str()?;
-        let category = match self.u8()? {
-            0 => Category::Interface,
-            1 => Category::World,
-            2 => Category::Combat,
-            3 => Category::Magic,
-            4 => Category::Alerts,
-            5 => Category::Music,
-            other => return Err(format!("sound `{id}`: no category {other}")),
-        };
-        let (priority, instances) = (self.u32()?, self.u32()?);
-        let (cooldown, spatial, gain, duck) = (self.f64()?, self.bool()?, self.f64()?, self.f64()?);
+        let gain = self.f64()?;
         let variations = self.u32()?;
         let jitter = self.option(|input| {
             Ok(Jitter {
                 pitch: input.f64()?,
                 time: input.f64()?,
                 filter: input.f64()?,
-                gain: input.f64()?,
             })
         })?;
         let mut layers = Vec::new();
@@ -362,13 +347,7 @@ impl In<'_> {
         let root = self.option(Self::u8)?;
         Ok(Sound {
             id,
-            category,
-            priority,
-            instances,
-            cooldown,
-            spatial,
             gain,
-            duck,
             variations,
             jitter,
             layers,

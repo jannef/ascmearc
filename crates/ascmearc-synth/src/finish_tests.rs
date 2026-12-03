@@ -2,11 +2,11 @@
 //! same bits, for every kind of rendering, at every rate (docs/design/audio.md §2.4). The
 //! game's own sounds are held the same way in core (`content/sound/finish_tests.rs`).
 
-use crate::finish::{BLOCK, Finish};
+use crate::finish::{BLOCK, Finish, InSteps};
 use crate::loudness::{Loudness, Momentary, momentary, momentary_stereo};
-use crate::sound::{Category, Echo, Layer, Reverb, Sound, Wave};
-use crate::test_support::{bits, patches, stepped};
-use crate::voice::{Voice, render};
+use crate::sound::{Echo, Layer, Reverb, Sound, Wave};
+use crate::test_support::{bits, everything, patches, stepped};
+use crate::voice::{Rendering, Voice, render, render_muffled};
 
 /// The slowest and the fastest rates a device opens at, and the usual ones between.
 const RATES: [u32; 7] = [8000, 11025, 44100, 48000, 96000, 192_000, 768_000];
@@ -20,7 +20,7 @@ fn spaced() -> Sound {
     boom.at = 0.03;
     boom.hold = 0.15;
     boom.decay = 0.4;
-    let mut sound = Sound::new("spaced", Category::Magic, vec![crack, boom]);
+    let mut sound = Sound::new("spaced", vec![crack, boom]);
     sound.echo = Some(Echo {
         delay: 0.29,
         feedback: 0.33,
@@ -178,4 +178,69 @@ fn the_measure_in_steps_is_the_whole_measure_in_any_cut() {
             }
         }
     }
+}
+
+/// A slot rendered by [`InSteps`], and how many steps it took.
+fn in_steps(
+    sound: &Sound,
+    rate: u32,
+    slot: u32,
+    mix: &Loudness,
+    muffle: Option<f64>,
+) -> (Rendering, usize) {
+    let mut steps = InSteps::new(sound, rate, slot, mix, muffle).expect("the sound is accepted");
+    let mut count = 0;
+    loop {
+        count += 1;
+        if let Some(rendering) = steps.step() {
+            return (rendering, count);
+        }
+    }
+}
+
+#[test]
+fn a_slot_in_steps_is_the_rendering_bit_for_bit() {
+    let mix = Loudness::DEFAULT;
+    let mut sounds = sounds();
+    sounds.push(("everything".into(), everything()));
+    for rate in [8000, 44100, 48000, 96000, 768_000] {
+        for (name, sound) in &sounds {
+            for slot in 0..sound.variations {
+                let (made, steps) = in_steps(sound, rate, slot, &mix, None);
+                let whole = render(sound, rate, slot, &mix).expect("renders");
+                assert_eq!(made, whole, "{name} slot {slot} at {rate} Hz");
+                // A step is a block at the most: the fill's steps, then the finish's, which
+                // measures and scales a block a step (and a spaced sound's trim after).
+                let blocks =
+                    (Voice::slot(sound, rate, slot).expect("a voice").samples()).div_ceil(BLOCK);
+                let (_, finish) = stepped(sound, rate, slot, &mix);
+                assert_eq!(steps, blocks + finish, "{name} at {rate} Hz");
+                assert!(steps >= 3 * blocks, "{name} at {rate} Hz: {steps}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_muffled_slot_in_steps_is_the_muffled_rendering_bit_for_bit() {
+    let (sound, mix) = (everything(), Loudness::DEFAULT);
+    for rate in [8000, 48000, 96000] {
+        let (made, _) = in_steps(&sound, rate, 0, &mix, Some(1200.0));
+        let whole = render_muffled(&sound, rate, 0, &mix, 1200.0).expect("renders");
+        assert_eq!(made, whole, "at {rate} Hz");
+        assert_ne!(made, render(&sound, rate, 0, &mix).expect("renders"));
+    }
+}
+
+#[test]
+fn what_the_renderer_refuses_is_refused_before_a_step() {
+    let mix = Loudness::DEFAULT;
+    let mut sound = everything();
+    sound.layers[0].attack = -1.0;
+    let refused = InSteps::new(&sound, 48000, 0, &mix, None).expect_err("refused");
+    assert_eq!(Err(refused), render(&sound, 48000, 0, &mix).map(|_| ()));
+    // A rate the renderer is not defined for, a slot the sound has not, a muffle out of range.
+    assert!(InSteps::new(&everything(), 1000, 0, &mix, None).is_err());
+    assert!(InSteps::new(&everything(), 48000, 3, &mix, None).is_err());
+    assert!(InSteps::new(&everything(), 48000, 0, &mix, Some(-1.0)).is_err());
 }

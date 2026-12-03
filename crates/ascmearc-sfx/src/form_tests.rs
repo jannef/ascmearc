@@ -1,0 +1,177 @@
+//! The sound files' form: one flat `[[sound]]` entry is the mix's fields and the synthesiser's
+//! sound, each field where it belongs; and a mix's numbers have ranges.
+
+use crate::{Category, File, GameSound, Mix, range, validate, validate_mix};
+use ascmearc_synth::check::{Problem, Range};
+use ascmearc_synth::{Jitter, Layer, Limits, Move, Sound, Wave};
+
+/// The design's numbers (docs/design/audio.md §3.5), which the game's data holds too.
+const LIMITS: Limits = Limits {
+    layers: 5,
+    length: 8.0,
+    variations: 8,
+};
+
+fn read(text: &str) -> Vec<GameSound> {
+    toml::from_str::<File>(text).expect("it reads").sounds
+}
+
+fn refusal(text: &str) -> String {
+    toml::from_str::<File>(text)
+        .expect_err("the file is refused")
+        .to_string()
+}
+
+#[test]
+fn an_entry_is_the_mix_and_the_sound() {
+    let sounds = read(
+        r#"
+        [[sound]]
+        id = "all"
+        category = "alerts"
+        priority = 9
+        instances = 3
+        cooldown = 1
+        spatial = false
+        gain = -3.5
+        duck = 2
+        variations = 2
+        jitter = { pitch = 1, time = 0.1, filter = 2, gain = 3 }
+
+        [[sound.layer]]
+        wave = "sine"
+        freq = 440
+        lowpass = 2000
+        "#,
+    );
+    let GameSound { sound, mix } = &sounds[0];
+    assert_eq!(
+        mix,
+        &Mix {
+            category: Category::Alerts,
+            priority: 9,
+            instances: 3,
+            cooldown: 1.0,
+            spatial: false,
+            duck: 2.0,
+            jitter_gain: 3.0,
+        }
+    );
+    let layer = Layer {
+        freq: Some(Move::fixed(440.0)),
+        lowpass: Some(Move::fixed(2000.0)),
+        ..Layer::new(Wave::Sine)
+    };
+    let wanted = Sound {
+        gain: -3.5,
+        variations: 2,
+        jitter: Some(Jitter {
+            pitch: 1.0,
+            time: 0.1,
+            filter: 2.0,
+        }),
+        ..Sound::new("all", vec![layer])
+    };
+    assert_eq!(sound, &wanted);
+    assert_eq!(validate(&sounds[0], &LIMITS), Ok(()));
+}
+
+#[test]
+fn what_is_left_out_is_the_default() {
+    let sounds = read(
+        "[[sound]]\nid = \"x\"\ncategory = \"world\"\njitter = { gain = 2 }\n\
+         [[sound.layer]]\nwave = \"white\"\n",
+    );
+    let GameSound { sound, mix } = &sounds[0];
+    assert_eq!(
+        mix,
+        &Mix {
+            jitter_gain: 2.0,
+            ..Mix::new(Category::World)
+        }
+    );
+    // A jitter of loudness alone is the mix's: the sound's moves nothing.
+    let none = Jitter {
+        pitch: 0.0,
+        time: 0.0,
+        filter: 0.0,
+    };
+    assert_eq!(sound.jitter, Some(none));
+    // A patch is a sound of category `music`, its mix's fields passed over by the music.
+    let patch = read(
+        "[[sound]]\nid = \"p\"\ncategory = \"music\"\nroot = \"A4\"\nspatial = false\n\
+         [[sound.layer]]\nwave = \"sine\"\nfreq = 440\n",
+    );
+    assert_eq!(patch[0].mix.category, Category::Music);
+    assert_eq!(patch[0].sound.root, Some(69));
+}
+
+#[test]
+fn what_is_not_the_form_is_refused() {
+    // Every sound says its category, one of the buses.
+    let message = refusal("[[sound]]\nid = \"x\"\n");
+    assert!(message.contains("missing field `category`"), "{message}");
+    let message = refusal("[[sound]]\nid = \"x\"\ncategory = \"ambience\"\n");
+    assert!(message.contains("unknown variant"), "{message}");
+    // A mix's field of the wrong kind; a field neither the mix nor the sound knows.
+    let message = refusal("[[sound]]\nid = \"x\"\ncategory = \"world\"\npriority = \"high\"\n");
+    assert!(
+        message.contains("priority") || message.contains("invalid type"),
+        "{message}"
+    );
+    let message = refusal("[[sound]]\nid = \"x\"\ncategory = \"world\"\nvolume = 3\n");
+    assert!(message.contains("unknown field `volume`"), "{message}");
+    let message = refusal("[[sound]]\nid = \"x\"\ncategory = \"world\"\njitter = { wobble = 1 }\n");
+    assert!(message.contains("unknown field `wobble`"), "{message}");
+    // The synthesiser's own refusals come through, the line of the entry named.
+    let message = refusal("[[sound]]\nid = \"x\"\ncategory = \"world\"\nroot = \"H4\"\n");
+    assert!(message.contains("`root` is not a pitch name"), "{message}");
+    assert!(message.contains("line 1"), "{message}");
+    // Something else beside the sounds.
+    assert!(refusal("[limits]\nlayers = 4\n").contains("unknown field"));
+}
+
+#[test]
+fn a_mixs_numbers_have_ranges() {
+    type Set = fn(&mut Mix, f64);
+    let fields: [(&str, Range, Set); 5] = [
+        ("priority", range::PRIORITY, |m, v| m.priority = v as u32),
+        ("instances", range::INSTANCES, |m, v| m.instances = v as u32),
+        ("cooldown", range::COOLDOWN, |m, v| m.cooldown = v),
+        ("duck", range::DUCK, |m, v| m.duck = v),
+        ("jitter.gain", range::JITTER_GAIN, |m, v| m.jitter_gain = v),
+    ];
+    for (field, range, set) in fields {
+        // Both ends are in, and a step past either is out, with the field named.
+        for inside in [range.min, range.max] {
+            let mut mix = Mix::new(Category::World);
+            set(&mut mix, inside);
+            assert_eq!(validate_mix(&mix), Ok(()), "{field} {inside}");
+        }
+        for outside in [range.min - 1.0, range.max + 1.0, f64::NAN] {
+            // (A count cannot be under zero or not a number.)
+            if (outside.is_nan() || outside < 0.0) && matches!(field, "priority" | "instances") {
+                continue;
+            }
+            let mut mix = Mix::new(Category::World);
+            set(&mut mix, outside);
+            let error = validate_mix(&mix).expect_err("out of its range");
+            assert_eq!((error.layer, error.field), (None, field));
+            assert!(matches!(error.problem, Problem::OutOfRange { .. }));
+        }
+    }
+    // The mix is checked first, then the sound.
+    let sound = GameSound {
+        sound: Sound::new("x", Vec::new()),
+        mix: Mix {
+            duck: 13.0,
+            ..Mix::new(Category::World)
+        },
+    };
+    assert_eq!(validate(&sound, &LIMITS).map_err(|e| e.field), Err("duck"));
+    let sound = GameSound {
+        mix: Mix::new(Category::World),
+        ..sound
+    };
+    assert_eq!(validate(&sound, &LIMITS).map_err(|e| e.field), Err("layer"));
+}

@@ -49,8 +49,8 @@ fn ids(content: &Content, plays: &[Play]) -> Vec<String> {
         .map(|play| {
             let id = sounds
                 .iter()
-                .find(|s| packed.index(&s.id) == Some(play.group));
-            id.expect("a sound").id.clone()
+                .find(|s| packed.index(&s.sound.id) == Some(play.group));
+            id.expect("a sound").sound.id.clone()
         })
         .collect()
 }
@@ -69,9 +69,9 @@ fn a_refused_key_plays_the_beep_in_the_middle_on_the_interfaces_bus() {
         pan: 0.0,
         width: 1.0,
         bus: BUS_INTERFACE,
-        priority: beep.priority as u8,
+        priority: beep.mix.priority as u8,
         group: packed.index("beep").expect("in the set"),
-        instances: beep.instances as u8,
+        instances: beep.mix.instances as u8,
         duck: 1.0,
     };
     assert_eq!(audio.plays, vec![expected]);
@@ -142,7 +142,7 @@ fn a_capture_and_frozen_time_are_quiet() {
 #[test]
 fn a_sound_in_its_cooldown_does_not_start_again() {
     let (content, settings) = (content(), AudioSettings::default());
-    let cooldown = content.sounds().get("beep").expect("the beep").cooldown;
+    let cooldown = content.sounds().get("beep").expect("the beep").mix.cooldown;
     let mut sound = ready(&content, &settings);
     let first = sound.frame(&settings, &content, &[refused()], FRAME, false);
     assert_eq!(first.plays.len(), 1);
@@ -207,8 +207,8 @@ fn mono_sends_no_width_and_reduced_audio_only_the_important() {
         ..AudioSettings::default()
     };
     let floor = content.sounds().mix().reduced.priority;
-    assert!(content.sounds().get("beep").expect("beep").priority >= floor);
-    assert!(content.sounds().get("tick").expect("tick").priority < floor);
+    assert!(content.sounds().get("beep").expect("beep").mix.priority >= floor);
+    assert!(content.sounds().get("tick").expect("tick").mix.priority < floor);
     let mut sound = ready(&content, &reduced);
     let both = [refused(), Ui::act(UiAct::Move)];
     let audio = sound.frame(&reduced, &content, &both, FRAME, false);
@@ -246,7 +246,12 @@ sound = "beep"
     let (tick, back, beep) = (Ui::act(UiAct::Move), Ui::act(UiAct::Back), refused());
     // The beep (8) and the descent (alerts, 9) over the tick (3): the descent.
     let audio = sound.frame(&settings, &content, &[tick, beep, back], FRAME, false);
-    let descend = content.sounds().get("descend").expect("descend").priority;
+    let descend = content
+        .sounds()
+        .get("descend")
+        .expect("descend")
+        .mix
+        .priority;
     assert!(descend > 8, "{descend}");
     assert_eq!(ids(&content, &audio.plays), ["descend"]);
 }

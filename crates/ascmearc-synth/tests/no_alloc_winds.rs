@@ -4,9 +4,7 @@
 //! `assert_no_alloc`. A test of its own binary, since the allocator is the whole program's.
 
 use ascmearc_synth::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
-use ascmearc_synth::{
-    Breath, Category, Formant, Layer, Move, Onset, Scoop, Sound, Vibrato, Voice, Wave,
-};
+use ascmearc_synth::{Breath, Formant, Layer, Move, Onset, Scoop, Sound, Vibrato, Voice, Wave};
 use assert_no_alloc::{AllocDisabler, assert_no_alloc};
 
 #[global_allocator]
@@ -67,7 +65,7 @@ fn layers() -> Vec<Layer> {
 
 #[test]
 fn a_voice_with_the_brass_and_woodwind_fields_allocates_nothing() {
-    let sound = Sound::new("winds", Category::World, layers());
+    let sound = Sound::new("winds", layers());
     let mut block = [0.0_f32; 256];
     let mut heard = 0.0_f32;
     for rate in [8000, 48000, 768_000] {
@@ -96,7 +94,7 @@ impl Tables for Lists {
 
 #[test]
 fn the_note_player_allocates_nothing_with_them() {
-    let mut patch = Sound::new("winds", Category::Music, layers());
+    let mut patch = Sound::new("winds", layers());
     patch.root = Some(57);
     let setup = Setup {
         patches: vec![Patch {

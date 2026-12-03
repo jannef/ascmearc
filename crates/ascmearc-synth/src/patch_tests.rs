@@ -21,7 +21,8 @@ pub(crate) fn sine() -> Sound {
 }
 
 fn refused(patch: &Sound) -> (Option<usize>, &'static str, Problem) {
-    let error = check::validate_patch(patch, &PatchLimits::DEFAULT).expect_err("refused");
+    let error =
+        check::validate_patch(patch, &crate::test_support::PATCH_LIMITS).expect_err("refused");
     (error.layer, error.field, error.problem)
 }
 
@@ -53,7 +54,7 @@ fn pitch_names_are_key_numbers() {
 #[test]
 fn a_sound_with_a_root_is_a_patch() {
     assert_eq!(
-        check::validate_patch(&sine(), &PatchLimits::DEFAULT),
+        check::validate_patch(&sine(), &crate::test_support::PATCH_LIMITS),
         Ok(())
     );
     // Two layers, one a noise, both at the patch limit's default.
@@ -64,7 +65,7 @@ fn a_sound_with_a_root_is_a_patch() {
         ..Layer::new(Wave::Pink)
     });
     assert_eq!(
-        check::validate_patch(&breath, &PatchLimits::DEFAULT),
+        check::validate_patch(&breath, &crate::test_support::PATCH_LIMITS),
         Ok(())
     );
 }
@@ -81,13 +82,19 @@ fn a_patchs_hold_and_length_are_its_notes() {
             .field,
         "hold"
     );
-    assert_eq!(check::validate_patch(&drone, &PatchLimits::DEFAULT), Ok(()));
+    assert_eq!(
+        check::validate_patch(&drone, &crate::test_support::PATCH_LIMITS),
+        Ok(())
+    );
     // A jump may fall as late as the longest hold would reach, and no later.
     drone.layers[0].jumps = vec![Jump {
         at: 0.002 + range::HOLD.max + 4.0,
         semitones: 2.0,
     }];
-    assert_eq!(check::validate_patch(&drone, &PatchLimits::DEFAULT), Ok(()));
+    assert_eq!(
+        check::validate_patch(&drone, &crate::test_support::PATCH_LIMITS),
+        Ok(())
+    );
     drone.layers[0].jumps[0].at += 0.01;
     assert_eq!(refused(&drone).1, "jumps.at");
 }
@@ -130,7 +137,6 @@ fn what_a_patch_may_not_have_is_refused_by_name() {
         pitch: 0.0,
         time: 0.0,
         filter: 0.0,
-        gain: 1.0,
     });
     assert_eq!(refused(&patch), (None, "jitter", Problem::NotInPatch));
     let mut patch = sine();

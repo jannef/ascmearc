@@ -6,26 +6,14 @@
 //!
 //! With the crate's `serde` feature a [`Sound`] reads from the files' form (`form.rs`).
 
-/// A sound: how it behaves in the mix, and its layers, added together.
+/// A sound: its layers, added together, and what is done to their sum.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sound {
     /// Its name in rules and reports. With a slot's number it gives the slot's seed, unless
     /// `seed` names another.
     pub id: String,
-    /// Its bus, and through it the volume row that governs it.
-    pub category: Category,
-    /// Who gives way when voices or a turn's room run out.
-    pub priority: u32,
-    /// The most of it sounding at once.
-    pub instances: u32,
-    /// The least time between two starts of it, in seconds.
-    pub cooldown: f64,
-    /// Whether its place pans and quietens it.
-    pub spatial: bool,
     /// A trim after the loudness is made equal, in decibels: judgement, by ear.
     pub gain: f64,
-    /// How far the other categories are turned down while it starts, in decibels.
-    pub duck: f64,
     /// How many different renderings of it are kept: its slots.
     pub variations: u32,
     /// How the slots differ.
@@ -130,16 +118,10 @@ pub struct Reverb {
 
 impl Sound {
     /// A sound of these layers with every other field at its default.
-    pub fn new(id: &str, category: Category, layers: Vec<Layer>) -> Sound {
+    pub fn new(id: &str, layers: Vec<Layer>) -> Sound {
         Sound {
             id: id.to_owned(),
-            category,
-            priority: 5,
-            instances: 2,
-            cooldown: 0.05,
-            spatial: true,
             gain: 0.0,
-            duck: 0.0,
             variations: 1,
             jitter: None,
             layers,
@@ -184,21 +166,6 @@ impl Sound {
     }
 }
 
-/// A sound's bus in the mix.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
-pub enum Category {
-    Interface,
-    World,
-    Combat,
-    Magic,
-    Alerts,
-    /// A patch: an instrument a piece's notes play (docs/design/music.md §9.1), never a sound
-    /// of its own. It sounds on the music's bus, in a stream.
-    Music,
-}
-
 /// How a sound's slots differ (§3.4). Slot 0 is the sound as written; every other slot draws
 /// one number for each of `pitch`, `time`, and `filter` from its seed.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -210,9 +177,6 @@ pub struct Jitter {
     pub time: f64,
     /// Semitones: every `lowpass` and `highpass`, together.
     pub filter: f64,
-    /// Decibels: each play is up to this much quieter. Applied in the mix, so it costs no slot
-    /// and the renderer does not read it.
-    pub gain: f64,
 }
 
 /// One oscillator, shaped by one envelope, through one filter pair, then made rough on purpose
@@ -604,8 +568,8 @@ pub enum Curve {
     Linear,
 }
 
-/// What a sound may ask for. The game's numbers are data (`limits.toml` beside the sounds, when
-/// the loader lands); each is held under a ceiling in the code.
+/// What a sound may ask for: [`crate::validate`]'s bounds. Whoever loads sounds sets its own
+/// numbers (a game reads them from its data), each at most [`Limits::CEILING`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Limits {
     /// Layers of one sound.
@@ -617,13 +581,7 @@ pub struct Limits {
 }
 
 impl Limits {
-    /// The design's numbers (§3.5).
-    pub const DEFAULT: Limits = Limits {
-        layers: 5,
-        length: 8.0,
-        variations: 8,
-    };
-    /// The most the code renders, whatever the data says: a voice's state is this many layers,
+    /// The most the code renders, whatever a caller asks: a voice's state is this many layers,
     /// so it never allocates.
     pub const CEILING: Limits = Limits {
         layers: 8,
@@ -632,9 +590,8 @@ impl Limits {
     };
 }
 
-/// What a patch may ask for (docs/design/music.md §9.4): the game's number is data
-/// (`limits.toml`'s `patch_layers` beside the music, when its loader lands), held under a
-/// ceiling in the code.
+/// What a patch may ask for (docs/design/music.md §9.4): [`crate::validate_patch`]'s bound.
+/// Whoever loads patches sets its own number, at most [`PatchLimits::CEILING`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PatchLimits {
     /// Layers of one patch.
@@ -642,9 +599,7 @@ pub struct PatchLimits {
 }
 
 impl PatchLimits {
-    /// The design's number.
-    pub const DEFAULT: PatchLimits = PatchLimits { layers: 2 };
-    /// The most the code plays, whatever the data says: a note voice holds this many layers
+    /// The most the code plays, whatever a caller asks: a note voice holds this many layers
     /// inline, so it never allocates.
     pub const CEILING: PatchLimits = PatchLimits { layers: 4 };
 }

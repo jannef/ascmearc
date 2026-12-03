@@ -9,8 +9,8 @@
 use ascmearc_synth::InTurn;
 use ascmearc_synth::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 use ascmearc_synth::{
-    Category, Echo, Finish, Jitter, Jump, Layer, Level, Loudness, MAX_PARTIALS, Move, Partial,
-    Pluck, Reverb, Sound, Tremolo, Unison, Vibrato, Voice, Wave,
+    Echo, Finish, Jitter, Jump, Layer, Level, Loudness, MAX_PARTIALS, Move, Partial, Pluck, Reverb,
+    Sound, Tremolo, Unison, Vibrato, Voice, Wave,
 };
 use assert_no_alloc::{AllocDisabler, assert_no_alloc};
 
@@ -76,9 +76,8 @@ fn sound() -> Sound {
             pitch: 1.0,
             time: 0.1,
             filter: 2.0,
-            gain: 0.0,
         }),
-        ..Sound::new("every_wave", Category::World, layers.collect())
+        ..Sound::new("every_wave", layers.collect())
     }
 }
 
@@ -165,7 +164,6 @@ fn a_voice_with_a_space_allocates_nothing_after_it_is_made() {
 fn a_voice_with_strings_allocates_nothing_after_it_is_made() {
     let sound = Sound::new(
         "strings",
-        Category::World,
         vec![
             Layer {
                 freq: Some(Move::new(220.0, 330.0)),
@@ -307,7 +305,6 @@ fn the_finish_allocates_nothing() {
 fn a_patch_levels_steps_allocate_nothing() {
     let mut patch = Sound::new(
         "sine",
-        Category::Interface,
         vec![Layer {
             freq: Some(Move::fixed(440.0)),
             attack: 0.002,
@@ -315,7 +312,6 @@ fn a_patch_levels_steps_allocate_nothing() {
             ..Layer::new(Wave::Sine)
         }],
     );
-    patch.spatial = false;
     patch.root = Some(69);
     let mut level = Level::new(&patch, -23.0, 0.4).expect("the patch is accepted");
     let db = assert_no_alloc(|| {
@@ -362,7 +358,6 @@ fn ramp(param: Param, from: i64, to: i64, start: f64, end: f64) -> Ramp {
 fn the_note_player_allocates_nothing() {
     let mut breath = Sound::new(
         "breath",
-        Category::World,
         vec![
             Layer {
                 freq: Some(Move::new(220.0, 330.0)),
@@ -392,7 +387,6 @@ fn the_note_player_allocates_nothing() {
     // player's, made with it.
     let mut lute = Sound::new(
         "lute",
-        Category::World,
         vec![
             Layer {
                 freq: Some(Move::fixed(196.0)),
@@ -533,9 +527,8 @@ fn a_bank_of_partials_allocates_nothing() {
             pitch: 1.0,
             time: 0.2,
             filter: 0.0,
-            gain: 0.0,
         }),
-        ..Sound::new("metal", Category::World, layers)
+        ..Sound::new("metal", layers)
     };
     let mut block = [0.0_f32; 256];
     let mut heard = 0.0_f32;

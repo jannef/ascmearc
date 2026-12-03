@@ -61,7 +61,11 @@ impl Default for SoundLimits {
     fn default() -> Self {
         SoundLimits {
             sounds: 256,
-            sound: Limits::DEFAULT,
+            sound: Limits {
+                layers: 5,
+                length: 8.0,
+                variations: 8,
+            },
             buffers: 2048,
             cache_mb: 32,
         }

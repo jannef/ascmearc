@@ -9,7 +9,7 @@ use std::fmt::Write;
 use crate::check::{self, Problem};
 use crate::loudness::Loudness;
 use crate::noise::Rng;
-use crate::sound::{Category, Layer, Move, PatchLimits, Pluck, Sound, Unison, Wave};
+use crate::sound::{Layer, Move, Pluck, Sound, Unison, Wave};
 use crate::stats::{HEARD, Stats, band_power, hash};
 use crate::test_support::{decibels, dry, power_at, rms, sound, steady};
 use crate::voice::{LayerVoice, render};
@@ -423,12 +423,14 @@ fn the_vocabulary_holds_unison_and_pluck_to_their_waves() {
     // player's.
     let mut patch = sound([section(Wave::Saw, 220.0, 0.1, unison(3, 10.0, 0.5))]);
     patch.root = Some(57);
-    patch.category = Category::Music;
-    check::validate_patch(&patch, &PatchLimits::DEFAULT).expect("a wide section is a patch");
+    check::validate_patch(&patch, &crate::test_support::PATCH_LIMITS)
+        .expect("a wide section is a patch");
     patch.layers[0].unison = Some(unison(3, 10.0, 0.0));
-    check::validate_patch(&patch, &PatchLimits::DEFAULT).expect("a narrow section is a patch");
+    check::validate_patch(&patch, &crate::test_support::PATCH_LIMITS)
+        .expect("a narrow section is a patch");
     patch.layers[0].pan = 0.5;
-    let error = check::validate_patch(&patch, &PatchLimits::DEFAULT).expect_err("refused");
+    let error =
+        check::validate_patch(&patch, &crate::test_support::PATCH_LIMITS).expect_err("refused");
     assert_eq!((error.field, error.problem), ("pan", Problem::NotInPatch));
 }
 
@@ -544,7 +546,6 @@ fn a_plucked_patch_plays_in_tune_and_a_place_used_again_starts_clean() {
         },
     )]);
     harp.root = Some(69);
-    harp.category = Category::Music;
     let setup = Setup {
         patches: vec![Patch {
             sound: harp,

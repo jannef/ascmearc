@@ -13,8 +13,6 @@
 # over a hiss that dies a little sooner, and the stick's tick.
 [[sound]]
 id = "cymbal_crash"
-category = "world"
-spatial = false
 
 [[sound.layer]]
 wave = "square"
@@ -53,8 +51,6 @@ level = -6
 # (the bloom), over a late wash of noise and the soft beater's thud.
 [[sound]]
 id = "tam_tam"
-category = "world"
-spatial = false
 
 [[sound.layer]]
 wave = "sine"
@@ -117,8 +113,6 @@ level = -6
 # beater's quick strokes, then left to ring.
 [[sound]]
 id = "triangle_roll"
-category = "world"
-spatial = false
 
 [[sound.layer]]
 wave = "sine"
@@ -144,8 +138,6 @@ partials = [
 # ones between, and a ping that is gone in a few hundredths of a second.
 [[sound]]
 id = "anvil"
-category = "world"
-spatial = false
 
 [[sound.layer]]
 wave = "sine"
@@ -175,8 +167,6 @@ level = -8
 # sizes in F (F4, F5, F6). Each layer is one stroke.
 [[sound]]
 id = "nibelheim_anvils"
-category = "world"
-spatial = false
 
 [[sound.layer]]
 wave = "sine"
@@ -317,8 +307,6 @@ partials = [
 # mallet's thump; under them the quickly damped (0,1) mode.
 [[sound]]
 id = "timpani"
-category = "world"
-spatial = false
 
 [[sound.layer]]
 wave = "sine"
@@ -346,8 +334,6 @@ level = -4
 # A bass drum, from the vocabulary as it was: a sine falling in pitch and a low noise's thump.
 [[sound]]
 id = "bass_drum"
-category = "world"
-spatial = false
 
 [[sound.layer]]
 wave = "sine"
@@ -374,8 +360,6 @@ level = -12
 # two short.
 [[sound]]
 id = "glockenspiel"
-category = "world"
-spatial = false
 
 [[sound.layer]]
 wave = "sine"
@@ -394,8 +378,6 @@ partials = [
 # the upper partials, the prime doubled a little apart so the ring beats slowly.
 [[sound]]
 id = "church_bell"
-category = "world"
-spatial = false
 
 [[sound.layer]]
 wave = "sine"

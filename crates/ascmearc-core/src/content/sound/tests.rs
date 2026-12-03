@@ -5,7 +5,7 @@
 use super::*;
 use crate::World;
 use crate::content::{Content, ContentError, ContentFiles};
-use ascmearc_synth::Category;
+use ascmearc_sfx::Category;
 use std::sync::Arc;
 
 const SHIPPED_LIMITS: &str = include_str!("../../../../../assets/data/sounds/limits.toml");
@@ -56,7 +56,11 @@ fn the_shipped_files_hold_the_defaults_and_the_first_sounds() {
     assert_eq!(sounds.limits(), &SoundLimits::default(), "limits.toml");
     assert_eq!(sounds.mix(), &SoundMix::default(), "mix.toml");
     // The design's first twelve (docs/design/audio.md §9.2), by family.
-    let ids: Vec<&str> = sounds.all().iter().map(|sound| sound.id.as_str()).collect();
+    let ids: Vec<&str> = sounds
+        .all()
+        .iter()
+        .map(|sound| sound.sound.id.as_str())
+        .collect();
     assert_eq!(
         ids,
         [
@@ -105,10 +109,10 @@ fn sounds_load_in_the_tables_order_with_their_files() {
         (campaign, &other),
     ]))
     .expect("loads");
-    let ids: Vec<&str> = sounds.all().iter().map(|s| s.id.as_str()).collect();
+    let ids: Vec<&str> = sounds.all().iter().map(|s| s.sound.id.as_str()).collect();
     assert_eq!(ids, ["beep", "chirp"]);
     assert_eq!(
-        sounds.get("chirp").map(|s| s.category),
+        sounds.get("chirp").map(|s| s.mix.category),
         Some(Category::Interface)
     );
     assert_eq!(sounds.file_of("beep"), Some("data/sounds/interface.toml"));

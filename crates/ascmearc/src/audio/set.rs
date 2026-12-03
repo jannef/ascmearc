@@ -4,14 +4,15 @@
 //! **The order** is the set's and its rendering's: the interface's sounds first (so the menu
 //! has its beeps before a key can be pressed), then the rest in the content's order. A buffer is
 //! a sound's variation slot; buffer numbers count each sound's slots in turn
-//! (`ascmearc_synth::set`). After them come the **muffled renderings** (§5.4): each sound a
+//! (`ascmearc_sfx::set`). After them come the **muffled renderings** (§5.4): each sound a
 //! `heard` rule plays, in the set's order, at each of the mix's muffle classes (`[heard.*]`'s
 //! low-passes, from `loud` to `faint`), every slot of it.
 
 use crate::frontend::SoundSet;
 use ascmearc_core::content::Content;
-use ascmearc_synth::set::{self, Muffled};
-use ascmearc_synth::{Category, Sound};
+use ascmearc_sfx::Category;
+use ascmearc_sfx::set::{self, Muffled};
+use ascmearc_synth::Sound;
 use std::sync::Arc;
 
 /// The content's sounds in the set's order, and their bytes.
@@ -30,9 +31,12 @@ impl Packed {
     /// rules play.
     pub fn of(content: &Content) -> Packed {
         let sounds = content.sounds();
-        let (interface, rest): (Vec<&Sound>, Vec<&Sound>) =
-            (sounds.all().iter()).partition(|sound| sound.category == Category::Interface);
-        let ordered: Vec<Sound> = interface.into_iter().chain(rest).cloned().collect();
+        let (interface, rest): (Vec<_>, Vec<_>) =
+            (sounds.all().iter()).partition(|sound| sound.mix.category == Category::Interface);
+        // The set carries the synthesiser's sounds: the mixer's fields stay here.
+        let ordered: Vec<Sound> = (interface.into_iter().chain(rest))
+            .map(|sound| sound.sound.clone())
+            .collect();
         let heard = sounds.map().heard_sounds();
         let corners = sounds.mix().heard.muffles();
         let mut muffled = Vec::new();

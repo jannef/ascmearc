@@ -185,6 +185,7 @@ dependencies = [
  "ascmearc-engine",
  "ascmearc-icon",
  "ascmearc-music",
+ "ascmearc-sfx",
  "ascmearc-synth",
  "clap",
  "directories",
@@ -230,6 +231,7 @@ dependencies = [
  "ascmearc-lang",
  "ascmearc-music",
  "ascmearc-score",
+ "ascmearc-sfx",
  "ascmearc-synth",
  "flate2",
  "insta",
@@ -328,6 +330,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ascmearc-sfx"
+version = "0.26.0"
+dependencies = [
+ "ascmearc-synth",
+ "serde",
+ "toml",
+]
+
+[[package]]
 name = "ascmearc-synth"
 version = "0.26.0"
 dependencies = [
@@ -346,6 +357,7 @@ dependencies = [
  "ascmearc-assets",
  "ascmearc-engine",
  "ascmearc-music",
+ "ascmearc-sfx",
  "ascmearc-synth",
 ]
 
@@ -3722,6 +3734,7 @@ dependencies = [
  "ascmearc-lang",
  "ascmearc-music",
  "ascmearc-score",
+ "ascmearc-sfx",
  "ascmearc-synth",
  "gif",
  "image",

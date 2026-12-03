@@ -1267,7 +1267,7 @@ page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet
   `suspended` or `interrupted` while the page is shown. A hidden page suspends the context (the
   web's "mute when unfocused": the hush is never sent) and a shown one resumes it. The context's
   state is on `document.documentElement.dataset.audio`, for the smoke test.
-- **The worker** (`src/worker.rs`, `Worker`) renders with `ascmearc_synth::set::Maker`, the
+- **The worker** (`src/worker.rs`, `Worker`) renders with `ascmearc_sfx::set::Maker`, the
   code the desktop's set-up thread runs through the game's maker, in runs of steps of at most
   4 ms between which it takes its messages, and keeps nothing: each buffer is copied out in
   pieces of 64 KiB, transferred, and dropped. Its cache follows the desktop's rules ("The

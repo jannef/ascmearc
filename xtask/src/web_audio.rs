@@ -9,8 +9,8 @@ use ascmearc_engine::frontend::{
     BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC, BUSES, Mark, MixParams, Play, Stream, StreamCommand,
 };
 use ascmearc_music::{MusicStream, Quality, Timed};
+use ascmearc_sfx::set::{self, Maker, Step};
 use ascmearc_synth::Sound;
-use ascmearc_synth::set::{self, Maker, Step};
 use serde_json::json;
 use std::path::Path;
 use std::process::Command;
@@ -151,7 +151,9 @@ fn words(commands: &[Mix]) -> Vec<u32> {
 fn spec() -> Result<serde_json::Value, String> {
     let from = workspace_root().join("assets/data/sounds");
     let (limits, loudness) = crate::sfx::numbers(&from)?;
-    let sounds = crate::sfx::load(&from, &limits)?;
+    let sounds: Vec<_> = (crate::sfx::load(&from, &limits)?.into_iter())
+        .map(|sound| sound.sound)
+        .collect();
     let bytes = set::pack(&sounds, &loudness, &[]);
     let number = |id: &str| -> Result<u32, String> {
         let index = (sounds.iter().position(|sound| sound.id == id))

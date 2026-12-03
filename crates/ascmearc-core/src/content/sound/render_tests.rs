@@ -33,7 +33,10 @@ const DRAWS: u32 = 12;
 fn sounds() -> (Vec<Sound>, Loudness) {
     let content = builtin();
     let sounds = content.sounds();
-    (sounds.all().to_vec(), sounds.mix().loudness)
+    (
+        sounds.all().iter().map(|s| s.sound.clone()).collect(),
+        sounds.mix().loudness,
+    )
 }
 
 /// A rendering's planes, named: one channel, or two ears, then the feed.

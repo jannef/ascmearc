@@ -10,8 +10,8 @@ use crate::worklet::{Heard, PIECE, QUANTUM, Worklet};
 use crate::{BASE_PAGES, SPARE_BYTES, counting, pages, tunes};
 use ascmearc_engine::audio::{Command, Mixer, Supply, TABLE, wire};
 use ascmearc_engine::frontend::{BUS_INTERFACE, BUS_MAGIC, BUSES, MixParams, Play, Speakers};
-use ascmearc_synth::set::{self, Maker, Step};
-use ascmearc_synth::{Category, Curve, Layer, Loudness, Move, Reverb, Sound, Wave};
+use ascmearc_sfx::set::{self, Maker, Step};
+use ascmearc_synth::{Curve, Layer, Loudness, Move, Reverb, Sound, Wave};
 use std::sync::Arc;
 
 fn loudness() -> Loudness {
@@ -32,7 +32,7 @@ fn beep() -> Sound {
     layer.hold = 0.07;
     layer.decay = 0.03;
     layer.curve = Curve::Linear;
-    Sound::new("beep", Category::Interface, vec![layer])
+    Sound::new("beep", vec![layer])
 }
 
 /// A rumble with a room of two ears and a feed: stereo, and an LFE plane.
@@ -42,7 +42,7 @@ fn rumble() -> Sound {
     layer.attack = 0.005;
     layer.hold = 0.05;
     layer.decay = 0.25;
-    let mut sound = Sound::new("rumble", Category::Magic, vec![layer]);
+    let mut sound = Sound::new("rumble", vec![layer]);
     sound.reverb = Some(Reverb {
         size: 1.0,
         decay: 0.3,
@@ -362,7 +362,7 @@ fn tone(name: &str, units: f64) -> Sound {
     layer.hold = 0.1 * units - 0.032;
     layer.decay = 0.03;
     layer.curve = Curve::Linear;
-    Sound::new(name, Category::Interface, vec![layer])
+    Sound::new(name, vec![layer])
 }
 
 /// What the scripts do until neither side has anything left to do: the worker's steps, and

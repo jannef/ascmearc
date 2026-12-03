@@ -2,10 +2,10 @@
 //! model is an upper bound, and prices the planning voice (the unit as measured) above the unit.
 
 use crate::cost::{UNIT, cost};
-use crate::sound::{Category, Formant, Layer, Move, Partial, Sound, Unison, Vibrato, Wave};
+use crate::sound::{Formant, Layer, Move, Partial, Sound, Unison, Vibrato, Wave};
 
 fn sound(layers: Vec<Layer>) -> Sound {
-    let mut sound = Sound::new("p", Category::Music, layers);
+    let mut sound = Sound::new("p", layers);
     sound.root = Some(69);
     sound
 }

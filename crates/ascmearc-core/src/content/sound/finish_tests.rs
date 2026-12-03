@@ -13,7 +13,10 @@ const RATES: [u32; 5] = [8000, 44100, 48000, 96000, 768_000];
 fn sounds() -> (Vec<Sound>, Loudness) {
     let content = builtin();
     let sounds = content.sounds();
-    (sounds.all().to_vec(), sounds.mix().loudness)
+    (
+        sounds.all().iter().map(|s| s.sound.clone()).collect(),
+        sounds.mix().loudness,
+    )
 }
 
 /// `sound`'s slot `slot` at `rate`, the voice filled in blocks of [`BLOCK`] frames, then

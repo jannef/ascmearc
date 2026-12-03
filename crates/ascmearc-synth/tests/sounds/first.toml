@@ -1,15 +1,11 @@
 # The design's first two sounds (docs/design/audio.md §3.3 and §9.2), as it wrote them:
 # starting numbers, not yet tuned by ear. They are here as the synthesiser's own test data
 # (tests/form.rs reads them, and holds their renderings); the game's sounds will live in
-# assets/data/sounds/.
+# assets/data/sounds/. The mix's fields the design gave them (`category`, `priority`, `instances`,
+# `cooldown`, `spatial`, `duck`) are the game's (`ascmearc-sfx`), not the synthesiser's: left out.
 
 [[sound]]
 id = "beep"
-category = "interface"
-spatial = false
-priority = 8
-instances = 1
-cooldown = 0.12
 
 [[sound.layer]]
 wave = "square"
@@ -23,10 +19,6 @@ lowpass = 6000
 
 [[sound]]
 id = "lightning_crack"
-category = "magic"
-priority = 8
-instances = 2
-duck = 4
 variations = 3
 jitter = { pitch = 2, time = 0.1 }
 

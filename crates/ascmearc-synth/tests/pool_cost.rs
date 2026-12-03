@@ -24,8 +24,8 @@ use std::time::Instant;
 use ascmearc_synth::cost::UNIT;
 use ascmearc_synth::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 use ascmearc_synth::{
-    Breath, Category, File, Formant, Layer, Move, Onset, Partial, Pluck, Scoop, Sound, Tremolo,
-    Unison, Vibrato, Wave, cost,
+    Breath, File, Formant, Layer, Move, Onset, Partial, Pluck, Scoop, Sound, Tremolo, Unison,
+    Vibrato, Wave, cost,
 };
 
 struct Lists {
@@ -47,7 +47,6 @@ impl Tables for Lists {
 fn patch() -> Sound {
     let mut sound = Sound::new(
         "strings",
-        Category::World,
         vec![
             Layer {
                 freq: Some(Move::fixed(440.0)),
@@ -127,7 +126,6 @@ fn section() -> Sound {
 fn harp() -> Sound {
     let mut sound = Sound::new(
         "harp",
-        Category::World,
         vec![Layer {
             freq: Some(Move::fixed(440.0)),
             pluck: Some(Pluck {
@@ -181,7 +179,7 @@ fn alone(wave: Wave, edit: impl Fn(&mut Layer)) -> Sound {
         ..Layer::new(wave)
     };
     edit(&mut layer);
-    let mut sound = Sound::new("stage", Category::World, vec![layer]);
+    let mut sound = Sound::new("stage", vec![layer]);
     sound.root = Some(69);
     sound
 }

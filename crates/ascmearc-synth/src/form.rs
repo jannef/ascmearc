@@ -22,8 +22,8 @@ use serde::de::{self, Deserializer, MapAccess, Visitor};
 
 use crate::check::{Error, Problem};
 use crate::sound::{
-    Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Partial,
-    Pluck, Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
+    Breath, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Partial, Pluck, Reverb,
+    Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
 };
 
 /// A sound file: its `[[sound]]` entries, in the file's order.
@@ -38,13 +38,7 @@ pub struct File {
 #[serde(deny_unknown_fields)]
 struct SoundForm {
     id: String,
-    category: Category,
-    priority: Option<u32>,
-    instances: Option<u32>,
-    cooldown: Option<f64>,
-    spatial: Option<bool>,
     gain: Option<f64>,
-    duck: Option<f64>,
     variations: Option<u32>,
     jitter: Option<JitterForm>,
     seed: Option<String>,
@@ -65,8 +59,6 @@ struct JitterForm {
     time: f64,
     #[serde(default)]
     filter: f64,
-    #[serde(default)]
-    gain: f64,
 }
 
 #[derive(Clone, Copy, PartialEq, Deserialize)]
@@ -237,7 +229,7 @@ impl SoundForm {
             .enumerate()
             .map(|(index, layer)| layer.into_layer(index + 1))
             .collect::<Result<Vec<Layer>, Error>>()?;
-        let default = Sound::new("", self.category, Vec::new());
+        let default = Sound::new("", Vec::new());
         let root = match self.root.as_deref() {
             None => None,
             Some(name) => Some(crate::sound::key(name).ok_or(Error {
@@ -248,19 +240,12 @@ impl SoundForm {
         };
         Ok(Sound {
             id: self.id,
-            category: self.category,
-            priority: self.priority.unwrap_or(default.priority),
-            instances: self.instances.unwrap_or(default.instances),
-            cooldown: self.cooldown.unwrap_or(default.cooldown),
-            spatial: self.spatial.unwrap_or(default.spatial),
             gain: self.gain.unwrap_or(default.gain),
-            duck: self.duck.unwrap_or(default.duck),
             variations: self.variations.unwrap_or(default.variations),
             jitter: self.jitter.map(|jitter| Jitter {
                 pitch: jitter.pitch,
                 time: jitter.time,
                 filter: jitter.filter,
-                gain: jitter.gain,
             }),
             layers,
             seed: self.seed,

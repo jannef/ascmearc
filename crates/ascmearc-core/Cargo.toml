@@ -17,6 +17,7 @@ ascmearc-music.workspace = true
 # The scores (content/music/): compiled at load, so a wrong note fails it with its line; the
 # performance files read with the score crate's own types (its `serde`, on by default).
 ascmearc-score.workspace = true
+ascmearc-sfx = { workspace = true, features = ["serde"] }
 # The sound files read straight into the synthesiser's types (content/sound/).
 ascmearc-synth = { workspace = true, features = ["serde"] }
 flate2.workspace = true

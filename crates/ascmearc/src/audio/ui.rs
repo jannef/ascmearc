@@ -79,10 +79,10 @@ pub fn requests(
             else {
                 continue;
             };
-            if settings.reduced && sound.priority < mix.reduced.priority {
+            if settings.reduced && sound.mix.priority < mix.reduced.priority {
                 continue;
             }
-            let slot = *count % sound.variations.max(1);
+            let slot = *count % sound.sound.variations.max(1);
             let Some(buffer) = packed.number(&entry.sound, slot, None) else {
                 continue;
             };
@@ -93,16 +93,16 @@ pub fn requests(
                 // The interface's sounds have no place (§5.4): in the middle, as wide as made.
                 pan: 0.0,
                 width: if settings.mono() { 0.0 } else { 1.0 },
-                bus: ui.bus.unwrap_or(bus(sound.category)),
-                priority: sound.priority.min(u32::from(u8::MAX)) as u8,
+                bus: ui.bus.unwrap_or(bus(sound.mix.category)),
+                priority: sound.mix.priority.min(u32::from(u8::MAX)) as u8,
                 group,
-                instances: sound.instances.min(u32::from(u8::MAX)) as u8,
-                duck: duck(sound, settings),
+                instances: sound.mix.instances.min(u32::from(u8::MAX)) as u8,
+                duck: duck(&sound.mix, settings),
             };
             let request = Request {
                 play,
                 delay: entry.delay,
-                cooldown: sound.cooldown,
+                cooldown: sound.mix.cooldown,
                 turn: false,
             };
             // One sound at one moment is one play, the louder.

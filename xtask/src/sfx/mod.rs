@@ -22,7 +22,10 @@
 //!
 //! The sounds are the `[[sound]]` entries of the toml files under `--from` (a folder, or one
 //! file): `assets/data/sounds` unless said. A file with no `[[sound]]` in it is another kind
-//! of file and is passed over. The sounds are checked against `limits.toml` and rendered with
+//! of file and is passed over. A file whose sounds say a `category` is in the game's form
+//! (`ascmearc_sfx::File`: the mix's fields beside the synthesiser's); one whose sounds say none
+//! is in the synthesiser's own (`ascmearc_synth::File`, its test sounds), and its sounds play on
+//! the world's bus. The sounds are checked against `limits.toml` and rendered with
 //! `mix.toml`'s loudness numbers: the folder's own when `--from` names a folder that has them,
 //! and the game's (`assets/data/sounds/`) otherwise, read as the game reads them
 //! (`ascmearc_core::SoundLimits::from_toml`, `SoundMix::from_toml`).
@@ -38,12 +41,12 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use ascmearc_core::content::{SoundLimits, SoundMix};
+use ascmearc_sfx::{Category, GameSound, Mix, validate};
 use ascmearc_synth::sound::PatchLimits;
 use ascmearc_synth::stats::{Stats, hash};
 use ascmearc_synth::voice::TAIL;
 use ascmearc_synth::{
-    Category, File, Limits, Loudness, Rendering, Sound, Voice, render, render_muffled, validate,
-    validate_patch,
+    Limits, Loudness, Rendering, Sound, Voice, render, render_muffled, validate_patch,
 };
 
 /// The rate a rendering is made at unless `--rate` says: the golden renders' (§8.1).
@@ -160,7 +163,7 @@ fn parse(args: &[String]) -> Result<Options, String> {
 
 /// The sounds of the toml files at `from` (a folder's files in name order, or one file), each
 /// accepted by the loader's checks: a patch (category `music`) by a patch's. An error names the file and the sound.
-pub(crate) fn load(from: &Path, limits: &Limits) -> Result<Vec<Sound>, String> {
+pub(crate) fn load(from: &Path, limits: &Limits) -> Result<Vec<GameSound>, String> {
     let mut files = Vec::new();
     if from.is_dir() {
         let entries =
@@ -183,7 +186,7 @@ pub(crate) fn load(from: &Path, limits: &Limits) -> Result<Vec<Sound>, String> {
             from.display()
         ));
     }
-    let mut sounds: Vec<Sound> = Vec::new();
+    let mut sounds: Vec<GameSound> = Vec::new();
     for path in files {
         let name = path.display();
         let text =
@@ -192,17 +195,29 @@ pub(crate) fn load(from: &Path, limits: &Limits) -> Result<Vec<Sound>, String> {
         if !table.contains_key("sound") {
             continue;
         }
-        let file: File = toml::from_str(&text).map_err(|e| format!("{name}: {e}"))?;
-        for sound in file.sounds {
+        let read = |e: toml::de::Error| format!("{name}: {e}");
+        let file = if game_form(&table) {
+            toml::from_str::<ascmearc_sfx::File>(&text)
+                .map_err(read)?
+                .sounds
+        } else {
+            let file: ascmearc_synth::File = toml::from_str(&text).map_err(read)?;
+            let world = Mix::new(Category::World);
+            (file.sounds.into_iter())
+                .map(|sound| GameSound { sound, mix: world })
+                .collect()
+        };
+        for sound in file {
+            let id = &sound.sound.id;
             // A patch (category `music`) is checked as one, and is `cargo xtask music`'s.
-            if sound.category == Category::Music {
-                validate_patch(&sound, &PatchLimits::CEILING)
+            if sound.mix.category == Category::Music {
+                validate_patch(&sound.sound, &PatchLimits::CEILING)
             } else {
                 validate(&sound, limits)
             }
-            .map_err(|e| format!("{name}: sound `{}`: {e}", sound.id))?;
-            if sounds.iter().any(|other| other.id == sound.id) {
-                return Err(format!("{name}: a second sound `{}`", sound.id));
+            .map_err(|e| format!("{name}: sound `{id}`: {e}"))?;
+            if sounds.iter().any(|other| other.sound.id == *id) {
+                return Err(format!("{name}: a second sound `{id}`"));
             }
             sounds.push(sound);
         }
@@ -211,6 +226,12 @@ pub(crate) fn load(from: &Path, limits: &Limits) -> Result<Vec<Sound>, String> {
         return Err(format!("no `[[sound]]` in {}", from.display()));
     }
     Ok(sounds)
+}
+
+/// Whether a file's sounds are in the game's form: one of them says its `category`.
+fn game_form(table: &toml::Table) -> bool {
+    let sounds = table.get("sound").and_then(toml::Value::as_array);
+    (sounds.into_iter().flatten()).any(|sound| sound.get("category").is_some())
 }
 
 /// The limits the sounds at `from` are checked against and the loudness they are rendered at:
@@ -461,10 +482,10 @@ fn promises(sound: &Sound, rendered: &Rendered, mix: &Loudness) -> Result<(), St
 }
 
 /// `--check`: every sound renders in every slot at both rates and keeps its promises.
-fn check(sounds: &[Sound], mix: &Loudness) -> Result<(), String> {
+fn check(sounds: &[GameSound], mix: &Loudness) -> Result<(), String> {
     let mut renderings = 0;
     let mut failures = Vec::new();
-    for sound in sounds {
+    for GameSound { sound, .. } in sounds {
         for rate in CHECK_RATES {
             for slot in 0..sound.variations {
                 let rendered = render_slot(sound, slot, rate, mix)?;
@@ -497,14 +518,14 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let (limits, mix) = numbers(&from)?;
     let mut sounds = load(&from, &limits)?;
     // The patches are the music's: no sound of their own (`cargo xtask music` plays them).
-    sounds.retain(|sound| sound.category != Category::Music);
+    sounds.retain(|sound| sound.mix.category != Category::Music);
     for id in &options.ids {
-        if !sounds.iter().any(|sound| &sound.id == id) {
+        if !sounds.iter().any(|sound| &sound.sound.id == id) {
             return Err(format!("no sound `{id}` in {}", from.display()));
         }
     }
     if !options.ids.is_empty() {
-        sounds.retain(|sound| options.ids.contains(&sound.id));
+        sounds.retain(|sound| options.ids.contains(&sound.sound.id));
     }
     if options.check {
         return check(&sounds, &mix);
@@ -522,12 +543,12 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let rate = options.rate;
     let mut entries = Vec::new();
     let (mut count, mut seconds, mut millis) = (0, 0.0, 0.0);
-    for sound in &sounds {
+    for GameSound { sound, mix: placed } in &sounds {
         let mut entry = board::Entry {
             id: sound.id.clone(),
             about: format!(
                 "{:?}, priority {}, {} at once, {} slot(s), gain {:+} dB",
-                sound.category, sound.priority, sound.instances, sound.variations, sound.gain
+                placed.category, placed.priority, placed.instances, sound.variations, sound.gain
             )
             .to_lowercase(),
             sheet: Vec::new(),
@@ -594,16 +615,22 @@ mod tests {
     }
 
     /// The game's sounds, checked against its limits, and the loudness they are made at.
-    fn builtin() -> (Vec<Sound>, Loudness) {
+    fn builtin() -> (Vec<GameSound>, Loudness) {
         let from = crate::workspace_root().join("assets/data/sounds");
         let (limits, mix) = numbers(&from).expect("the game's numbers read");
         let mut sounds = load(&from, &limits).expect("the game's sounds load");
-        sounds.retain(|sound| sound.category != Category::Music);
+        sounds.retain(|sound| sound.mix.category != Category::Music);
         (sounds, mix)
     }
 
-    fn named<'a>(sounds: &'a [Sound], id: &str) -> &'a Sound {
-        sounds.iter().find(|sound| sound.id == id).expect(id)
+    fn named<'a>(sounds: &'a [GameSound], id: &str) -> &'a Sound {
+        let sound = sounds.iter().find(|sound| sound.sound.id == id);
+        &sound.expect(id).sound
+    }
+
+    /// The limits of the shipped files.
+    fn limits() -> Limits {
+        SoundLimits::default().sound
     }
 
     #[test]
@@ -681,12 +708,14 @@ mod tests {
 
     #[test]
     fn the_designs_first_sounds_load_and_pass_the_check() {
-        let sounds = load(&first_sounds(), &Limits::DEFAULT).expect("the folder loads");
-        let ids: Vec<&str> = sounds.iter().map(|sound| sound.id.as_str()).collect();
+        let sounds = load(&first_sounds(), &limits()).expect("the folder loads");
+        let ids: Vec<&str> = sounds.iter().map(|sound| sound.sound.id.as_str()).collect();
         assert_eq!(ids, ["beep", "lightning_crack"]);
+        // The synthesiser's own form: the world's bus.
+        assert!(sounds.iter().all(|s| s.mix == Mix::new(Category::World)));
         assert_eq!(check(&sounds, &Loudness::DEFAULT), Ok(()));
         // One file is as good as its folder.
-        let one = load(&first_sounds().join("first.toml"), &Limits::DEFAULT);
+        let one = load(&first_sounds().join("first.toml"), &limits());
         assert_eq!(one.expect("the file loads").len(), 2);
     }
 
@@ -745,15 +774,15 @@ mod tests {
         // A file that is not sounds is passed over; a folder with no sound at all is an error.
         std::fs::write(dir.join("limits.toml"), "[limits]\nlayers = 4\n").unwrap();
         assert!(
-            load(&dir, &Limits::DEFAULT)
+            load(&dir, &limits())
                 .unwrap_err()
                 .contains("no `[[sound]]`")
         );
         std::fs::write(dir.join("a.toml"), sound("a", "0.1")).unwrap();
-        assert_eq!(load(&dir, &Limits::DEFAULT).unwrap().len(), 1);
+        assert_eq!(load(&dir, &limits()).unwrap().len(), 1);
         // A number out of its range: the file, the sound, the layer, the field.
         std::fs::write(dir.join("b.toml"), sound("b", "0.001")).unwrap();
-        let error = load(&dir, &Limits::DEFAULT).unwrap_err();
+        let error = load(&dir, &limits()).unwrap_err();
         assert!(
             error.contains("b.toml: sound `b`: layer 1: `decay` is 0.001"),
             "{error}"
@@ -761,19 +790,19 @@ mod tests {
         // The same id twice.
         std::fs::write(dir.join("b.toml"), sound("a", "0.1")).unwrap();
         assert!(
-            load(&dir, &Limits::DEFAULT)
+            load(&dir, &limits())
                 .unwrap_err()
                 .contains("a second sound `a`")
         );
         // Not the vocabulary.
         std::fs::write(dir.join("b.toml"), sound("b", "0.1") + "wobble = 1\n").unwrap();
-        let error = load(&dir, &Limits::DEFAULT).unwrap_err();
+        let error = load(&dir, &limits()).unwrap_err();
         assert!(
             error.contains("b.toml") && error.contains("wobble"),
             "{error}"
         );
         std::fs::remove_dir_all(&dir).unwrap();
-        assert!(load(&dir, &Limits::DEFAULT).unwrap_err().contains("--from"));
+        assert!(load(&dir, &limits()).unwrap_err().contains("--from"));
     }
 
     #[test]
@@ -781,8 +810,8 @@ mod tests {
         // A full-scale tone under a high-pass far above it, rounded to one bit: nothing left.
         let text = "[[sound]]\nid = \"hush\"\ncategory = \"world\"\n[[sound.layer]]\nwave = \
                     \"sine\"\nfreq = 20\nhighpass = 20000\ncrush_bits = 1\n";
-        let sounds = toml::from_str::<File>(text).unwrap().sounds;
-        assert_eq!(validate(&sounds[0], &Limits::DEFAULT), Ok(()));
+        let sounds = toml::from_str::<ascmearc_sfx::File>(text).unwrap().sounds;
+        assert_eq!(validate(&sounds[0], &limits()), Ok(()));
         let error = check(&sounds, &Loudness::DEFAULT).unwrap_err();
         assert!(
             error.contains("`hush` slot 0 at 44100 Hz is silent"),
@@ -792,10 +821,10 @@ mod tests {
 
     #[test]
     fn a_sheets_numbers_are_the_renderings() {
-        let sounds = load(&first_sounds(), &Limits::DEFAULT).unwrap();
+        let sounds = load(&first_sounds(), &limits()).unwrap();
         let mix = Loudness::DEFAULT;
-        let rendered = render_slot(&sounds[0], 0, RATE, &mix).unwrap();
-        assert_eq!(promises(&sounds[0], &rendered, &mix), Ok(()));
+        let rendered = render_slot(&sounds[0].sound, 0, RATE, &mix).unwrap();
+        assert_eq!(promises(&sounds[0].sound, &rendered, &mix), Ok(()));
         let lines = sheet_lines(&rendered, RATE);
         assert!(lines[0].starts_with("5137 SAMPLES   0.1070 S   48000 HZ   HASH "));
         assert!(

@@ -74,13 +74,13 @@ fn the_percussion_reads_and_is_accepted() {
 
 #[test]
 fn a_partial_that_is_not_the_vocabulary_is_refused() {
-    let text = "[[sound]]\nid = \"x\"\ncategory = \"world\"\n[[sound.layer]]\nwave = \
+    let text = "[[sound]]\nid = \"x\"\n[[sound.layer]]\nwave = \
                 \"sine\"\nfreq = 440\npartials = [{ ratio = 2, ring = 3 }]\n";
     let message = toml::from_str::<File>(text)
         .expect_err("refused")
         .to_string();
     assert!(message.contains("unknown field `ring`"), "{message}");
-    let text = "[[sound]]\nid = \"x\"\ncategory = \"world\"\n[[sound.layer]]\nwave = \
+    let text = "[[sound]]\nid = \"x\"\n[[sound.layer]]\nwave = \
                 \"sine\"\nfreq = 440\npartials = [{ level = -3 }]\n";
     let message = toml::from_str::<File>(text)
         .expect_err("refused")

@@ -12,7 +12,9 @@
 //! [`Player`] plays as notes: transposed, held for each note's length, and summed into two
 //! channels (docs/design/music.md §9).
 //!
-//! The crate knows nothing of the game: no I/O, no clock, no threads, no `unsafe`.
+//! The crate knows nothing of the game: no I/O, no clock, no threads, no `unsafe`. How a game
+//! plays its sounds (their buses, priorities, cooldowns, and places in the world) is the game's:
+//! Ascmearc's is `ascmearc-sfx`, with the sound set its host renders from.
 //!
 //! - [`sound`]: the vocabulary's types; with the `serde` feature, `form` reads them from the
 //!   files' form.
@@ -36,8 +38,8 @@
 //!   equal and cuts a spaced sound's silent end.
 //! - [`loudness`]: ITU-R BS.1770's measure, and how a rendering is made equal by it.
 //! - [`finish`]: [`render`]'s end in bounded steps, to the same bits: the measure, the scale,
-//!   and the trim, a block of frames at a time, for the maker that renders while it takes
-//!   messages.
+//!   and the trim, a block of frames at a time; and [`InSteps`], the whole of `render` in such
+//!   steps, for a maker that renders while it takes messages.
 //! - `note`: a patch played at a pitch for a length: the streaming voice transposed, held,
 //!   and started at an age if asked (docs/design/music.md §9.2).
 //! - [`player`]: a fixed pool of note voices, the [`Tables`] they read their ramps and curves
@@ -48,10 +50,11 @@
 //!   crew of threads is another crate's: this one has none.
 //! - [`place`]: a stream placed in the world: its balance and its muffle, moving smoothly
 //!   (docs/dev/music.md "A piece placed in the world").
-//! - [`bank`]: a list of sounds as bytes and back, with its own version: what the sound set and
-//!   a piece of music (its patches) store their sounds with.
-//! - [`set`]: the sound set as bytes, and a [`set::Maker`] that renders its buffers in steps.
-//! - [`stats`]: a rendering's hash and what its numbers say, for the tests and the reports.
+//! - [`bank`]: a list of sounds as bytes and back, with its own version: what a piece of music
+//!   (its patches) and a game's container of sounds store their sounds with.
+//!
+//! `stats` (a rendering's hash and what its numbers say) is public for the workspace's tests
+//! and reports only, and hidden from the docs: it is not part of the API.
 //!
 //! # Bit-exact everywhere: the float allowlist
 //!
@@ -137,10 +140,10 @@ pub mod player;
 mod pluck;
 mod rough;
 pub mod section;
-pub mod set;
 pub mod slot;
 pub mod sound;
 mod space;
+#[doc(hidden)]
 pub mod stats;
 mod unison;
 pub mod voice;
@@ -149,7 +152,7 @@ pub mod winds;
 pub use check::{Error, Problem, validate, validate_patch};
 pub use cost::cost;
 pub use crew::{Crew, InTurn, Job};
-pub use finish::Finish;
+pub use finish::{Finish, InSteps};
 #[cfg(feature = "serde")]
 pub use form::File;
 pub use level::Level;
@@ -157,8 +160,8 @@ pub use loudness::Loudness;
 pub use note::{tail_samples, tail_seconds};
 pub use player::{Group, Param, Patch, Player, Ramp, Setup, Start, Tables};
 pub use sound::{
-    Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, Limits, MAX_PARTIALS, Move, Onset,
-    Partial, PatchLimits, Pluck, Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
+    Breath, Curve, Echo, Formant, Jitter, Jump, Layer, Limits, MAX_PARTIALS, Move, Onset, Partial,
+    PatchLimits, Pluck, Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
 };
 pub use space::Hall;
 pub use voice::{Rendering, Voice, render, render_muffled};
@@ -199,8 +202,6 @@ mod proptests;
 mod rate_tests;
 #[cfg(test)]
 mod rough_tests;
-#[cfg(test)]
-mod set_tests;
 #[cfg(test)]
 mod slot_tests;
 #[cfg(test)]

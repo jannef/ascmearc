@@ -28,7 +28,7 @@ use ascmearc_score::score::Score;
 use ascmearc_score::time::Time;
 use ascmearc_score::{dump, midi};
 use ascmearc_synth::loudness::integrated;
-use ascmearc_synth::sound::{Category, Layer, Move, PatchLimits, Wave};
+use ascmearc_synth::sound::{Layer, Move, PatchLimits, Wave};
 use ascmearc_synth::{Sound, validate_patch};
 
 use crate::{target_dir, workspace_root};
@@ -222,12 +222,12 @@ fn patches() -> Result<Vec<Sound>, String> {
     let (limits, _) = crate::sfx::numbers(&dir)?;
     let mut patches: Vec<Sound> = crate::sfx::load(&dir, &limits)?
         .into_iter()
+        .map(|s| s.sound)
         .filter(|s| validate_patch(s, &PatchLimits::CEILING).is_ok())
         .collect();
     if !patches.iter().any(|s| s.id == "sine") {
         let mut sine = Sound::new(
             "sine",
-            Category::Music,
             vec![Layer {
                 freq: Some(Move::fixed(440.0)),
                 attack: 0.01,
@@ -235,7 +235,6 @@ fn patches() -> Result<Vec<Sound>, String> {
                 ..Layer::new(Wave::Sine)
             }],
         );
-        sine.spatial = false;
         sine.root = Some(69);
         patches.push(sine);
     }

@@ -55,9 +55,9 @@ fn played(frame: &Frame) -> Vec<String> {
     let packed = Packed::of(&content);
     let ids = (frame.audio.plays.iter()).map(|play: &Play| {
         let sound = (content.sounds().all().iter())
-            .find(|sound| packed.index(&sound.id) == Some(play.group))
+            .find(|sound| packed.index(&sound.sound.id) == Some(play.group))
             .expect("a sound of the set");
-        sound.id.clone()
+        sound.sound.id.clone()
     });
     ids.collect()
 }

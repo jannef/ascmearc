@@ -5,7 +5,7 @@ use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::{Defaults, Performance};
 use ascmearc_score::perform::{Texts, compile};
 use ascmearc_score::score::Score;
-use ascmearc_synth::sound::{Category, Layer, Move, Sound, Wave};
+use ascmearc_synth::sound::{Layer, Move, Sound, Wave};
 
 use crate::pack::{Music, pack};
 
@@ -24,7 +24,6 @@ pub(crate) const EVERY: [u32; 11] = [
 pub(crate) fn sine(id: &str, decay: f64) -> Sound {
     let mut sound = Sound::new(
         id,
-        Category::Interface,
         vec![Layer {
             freq: Some(Move::fixed(440.0)),
             attack: 0.002,
@@ -32,7 +31,6 @@ pub(crate) fn sine(id: &str, decay: f64) -> Sound {
             ..Layer::new(Wave::Sine)
         }],
     );
-    sound.spatial = false;
     sound.root = Some(69);
     sound
 }

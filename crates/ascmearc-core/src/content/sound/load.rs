@@ -6,7 +6,7 @@
 
 use super::{SoundLimits, SoundMap, SoundMix, Sounds};
 use crate::content::{ContentError, ContentFiles, duplicate_id};
-use ascmearc_synth::{Category, File, validate};
+use ascmearc_sfx::{Category, File, validate};
 use std::collections::BTreeMap;
 
 /// The name of the table: `data/sounds/**/*.toml`, then each campaign's `data/sounds/`.
@@ -57,19 +57,20 @@ pub(in crate::content) fn load(files: &ContentFiles) -> Result<Sounds, ContentEr
     let mut seen: BTreeMap<String, &str> = BTreeMap::new();
     for (path, family) in families {
         for sound in family.sounds {
-            if let Some(first) = seen.insert(sound.id.clone(), path) {
-                return Err(duplicate_id("sound", &sound.id, path, first));
+            let id = &sound.sound.id;
+            if let Some(first) = seen.insert(id.clone(), path) {
+                return Err(duplicate_id("sound", id, path, first));
             }
-            if sound.category == Category::Music {
+            if sound.mix.category == Category::Music {
                 // A patch: checked as one (`validate_patch`) by the music's loader, against its
-                // limits.
-                table.patches.push(sound);
+                // limits. The music plays it on its own bus: its mix's fields are passed over.
+                table.patches.push(sound.sound);
                 table.patch_files.push(path.to_string());
                 continue;
             }
             validate(&sound, &table.limits.sound)
-                .map_err(|e| ContentError::new(path, format!("sound `{}`: {e}", sound.id)))?;
-            table.ids.insert(sound.id.clone(), table.sounds.len());
+                .map_err(|e| ContentError::new(path, format!("sound `{id}`: {e}")))?;
+            table.ids.insert(id.clone(), table.sounds.len());
             table.sounds.push(sound);
             table.files.push(path.to_string());
         }
