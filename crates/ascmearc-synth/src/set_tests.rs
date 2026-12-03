@@ -13,7 +13,7 @@ use crate::voice::{Rendering, render, render_muffled};
 
 /// A stereo sound with every optional field of a sound and of a layer given, an echo, a room,
 /// and a feed: what the codec must carry whole.
-fn everything() -> Sound {
+pub(crate) fn everything() -> Sound {
     let mut tone = Layer::new(Wave::Pulse);
     tone.freq = Some(Move::over(440.0, 220.0, 0.05));
     tone.duty = Some(Move::new(0.25, 0.5));
@@ -162,7 +162,7 @@ fn every_field_round_trips() {
     assert_eq!(set.sounds, sounds);
     assert_eq!(set.loudness, mix);
     assert_eq!(set.muffled, muffled);
-    assert_eq!(KIND, 5);
+    assert_eq!(KIND, 6);
 }
 
 #[test]
@@ -204,8 +204,12 @@ fn damaged_bytes_are_refused_not_read() {
     assert!(Set::read(&longer).unwrap_err().contains("runs on"));
     // A count of four billion sounds asks for no memory: it is past the end.
     let mut huge = bytes.clone();
-    huge[..4].copy_from_slice(&u32::MAX.to_le_bytes());
-    assert!(Set::read(&huge).unwrap_err().contains("past its end"));
+    huge[2..6].copy_from_slice(&u32::MAX.to_le_bytes());
+    assert!(
+        Set::read(&huge)
+            .unwrap_err()
+            .contains("past the bytes' end")
+    );
     // Four billion variations of a sound ask for no memory either: the buffers are counted.
     let mut many = sounds();
     many[0].variations = u32::MAX;
@@ -220,7 +224,7 @@ fn damaged_bytes_are_refused_not_read() {
     );
     // The first sound's category, after its id.
     let mut category = bytes;
-    let at = 4 + 4 + sounds()[0].id.len();
+    let at = 2 + 4 + 4 + sounds()[0].id.len();
     category[at] = 9;
     assert!(Set::read(&category).unwrap_err().contains("no category 9"));
 }

@@ -4,11 +4,14 @@
 
 use proptest::prelude::*;
 
+use crate::bank;
 use crate::check::{range, validate};
 use crate::filter::DC_HZ;
 use crate::loudness::{self, Loudness, momentary, momentary_stereo};
+use crate::set;
 use crate::sound::{
-    Category, Curve, Echo, Jitter, Jump, Layer, Limits, Move, Reverb, Sound, Tremolo, Vibrato, Wave,
+    Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, Limits, Move, Onset, Partial,
+    Pluck, Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
 };
 use crate::stats::hash;
 use crate::test_support::{bits, stepped};
@@ -582,4 +585,99 @@ fn space_bound(sound: &Sound) -> f64 {
         1.0 + 2.0 * reverb.mix / 6.0_f64.sqrt() * 6.0 / (1.0 - feedback) * 8.0
     });
     echo * room
+}
+
+/// What [`sound`] leaves out, drawn freely onto a sound's first layer: a section's copies, a
+/// pluck, a brightness, a scoop, a breath with its q and onset, a formant, and a partial. The
+/// list codec carries numbers; it does not check them.
+fn extras() -> impl Strategy<Value = (u32, [bool; 7], [f64; 18])> {
+    (
+        any::<u32>(),
+        prop::array::uniform7(any::<bool>()),
+        prop::array::uniform18(-1.0e6_f64..1.0e6),
+    )
+}
+
+fn with_extras(mut sound: Sound, (voices, on, x): (u32, [bool; 7], [f64; 18])) -> Sound {
+    let layer = &mut sound.layers[0];
+    layer.bright = on[0].then_some(x[0]);
+    layer.scoop = on[1].then_some(Scoop {
+        semitones: x[1],
+        over: x[2],
+    });
+    layer.breath = on[2].then_some(Breath {
+        level: x[3],
+        centre: x[4],
+        q: on[3].then_some(x[5]),
+        onset: on[3].then_some(Onset {
+            level: x[6],
+            fall: x[7],
+        }),
+    });
+    layer.formants[0] = on[4].then_some(Formant {
+        freq: x[8],
+        gain: x[9],
+        q: x[10],
+    });
+    if on[5] {
+        layer.partials.push(Partial {
+            ratio: x[11],
+            level: x[12],
+            attack: x[13],
+            decay: on[6].then_some(x[14]),
+        });
+        layer.pluck = Some(Pluck {
+            ring: x[0],
+            damp: x[1],
+            bright: x[2],
+            lowest: x[3],
+        });
+    }
+    layer.unison = on[6].then_some(Unison {
+        voices,
+        detune: x[15],
+        spread: x[16],
+        phase: x[17],
+    });
+    sound
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(256))]
+
+    /// The list codec ([`bank`]) gives back every sound it was given, field for field, and the
+    /// sound set's bytes begin with the list's.
+    #[test]
+    fn a_list_of_sounds_round_trips(
+        sounds in prop::collection::vec((sound(), extras()), 0..4),
+        mix in mix(),
+    ) {
+        let sounds: Vec<Sound> = sounds.into_iter().map(|(s, e)| with_extras(s, e)).collect();
+        let bytes = bank::write(&sounds);
+        prop_assert_eq!(bank::read(&bytes), Ok(sounds.clone()));
+        let set = set::pack(&sounds, &mix, &[]);
+        prop_assert_eq!(&set[..bytes.len()], &bytes[..]);
+        prop_assert_eq!(set::Set::read(&set).map(|set| set.sounds), Ok(sounds));
+    }
+
+    /// Every cut of a list's bytes is refused, and any bytes at all, damaged or drawn, are
+    /// read or refused without a panic.
+    #[test]
+    fn damaged_lists_are_refused(
+        sounds in prop::collection::vec(sound(), 1..3),
+        cut in any::<prop::sample::Index>(),
+        noise in prop::collection::vec(any::<u8>(), 0..256),
+        at in any::<prop::sample::Index>(),
+    ) {
+        let bytes = bank::write(&sounds);
+        let cut = cut.index(bytes.len());
+        prop_assert!(bank::read(&bytes[..cut]).is_err(), "cut at {}", cut);
+        let _ = bank::read(&noise);
+        let mut damaged = bytes;
+        let at = at.index(damaged.len());
+        for (byte, n) in damaged[at..].iter_mut().zip(&noise) {
+            *byte ^= n;
+        }
+        let _ = bank::read(&damaged);
+    }
 }
