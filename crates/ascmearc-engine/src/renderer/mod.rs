@@ -455,7 +455,7 @@ impl Renderer {
         }
 
         let glow = &mut frame.glow;
-        for (top, params) in (0..).zip(&self.glow_params) {
+        for (top, params) in (0..).zip(&mut self.glow_params) {
             params.write(gpu, &bytes::glow(&glow.params, top));
         }
         if let Some(atlas) = glow.atlas.take()
@@ -490,7 +490,7 @@ impl Renderer {
         self.post = std::mem::take(&mut frame.post);
         for (i, tint) in self.post.tints.iter().enumerate() {
             let packed = bytes::tint(tint);
-            if let Some((params, _)) = self.tints.get(i) {
+            if let Some((params, _)) = self.tints.get_mut(i) {
                 params.write(gpu, &packed);
             } else {
                 let params = Uniform::new(&gpu.device, "tint", &packed);
@@ -629,15 +629,24 @@ impl Renderer {
         // once, not a step from a dip a flash left before bloom was turned off.
         self.drawn = bloom.then_some(self.time);
         let rates = exposure::rates(dt);
+        let warp = self.post.warp.as_ref();
+        if let Some(bloom) = self.bloom.as_mut().filter(|_| bloom) {
+            bloom.write(&self.gpu, self.cell_height, rates, warp);
+        }
         let bloom = self.bloom.as_ref().filter(|_| bloom);
         let frosted = !self.post.frosts.is_empty();
-        let warp = self.post.warp.as_ref();
         // A warp without bloom: a screen pass of its own.
         if bloom.is_none()
-            && warp.is_some()
-            && self.warped.as_ref().is_none_or(|w| w.size() != size)
+            && let Some(warp) = warp
         {
-            self.warped = Some(Warped::new(&self.gpu, &self.pipelines, &self.sampler, size));
+            let warped = match &mut self.warped {
+                Some(warped) if warped.size() == size => warped,
+                warped => {
+                    let (gpu, pipelines) = (&self.gpu, &self.pipelines);
+                    warped.insert(Warped::new(gpu, pipelines, &self.sampler, size))
+                }
+            };
+            warped.write(&self.gpu, warp);
         }
         let warped = self.warped.as_ref().filter(|_| bloom.is_none()).zip(warp);
         let screened = bloom.is_some() || frosted || warped.is_some();
@@ -718,27 +727,11 @@ impl Renderer {
             }
         }
         if let Some(screen) = screen {
+            let (pipelines, frame) = (&self.pipelines, &self.frame_group);
             if let Some(bloom) = bloom {
-                bloom.run(
-                    &self.gpu,
-                    &self.pipelines,
-                    &mut encoder,
-                    &self.frame_group,
-                    self.cell_height,
-                    rates,
-                    warp,
-                    &screen.view,
-                );
-            } else if let Some((warped, warp)) = warped {
-                let (gpu, pipelines) = (&self.gpu, &self.pipelines);
-                warped.run(
-                    gpu,
-                    pipelines,
-                    &mut encoder,
-                    &self.frame_group,
-                    warp,
-                    &screen.view,
-                );
+                bloom.run(pipelines, &mut encoder, frame, &screen.view);
+            } else if let Some((warped, _)) = warped {
+                warped.run(pipelines, &mut encoder, frame, &screen.view);
             }
             if let Some(frosts) = self.frosts.as_mut().filter(|_| frosted) {
                 frosts.run(

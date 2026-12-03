@@ -501,7 +501,9 @@ host").
   size)` draws what was last taken. What a frame carries only when it changed is kept
   (`renderer/store.rs`): a texture is written in place, or made anew when its size changed
   (and the bind groups that name it with it); the free glyphs' instance buffer and the glow's
-  vertex buffer grow; the glow alone has an index buffer.
+  vertex buffer grow; the glow alone has an index buffer. A uniform keeps the bytes it was last
+  given and skips a write of the same bytes (`store.rs::Uniform`): most parameters are the same
+  from frame to frame.
 - **The shaders are plain WGSL** (`renderer/console.wgsl` and the files beside it), embedded
   with `include_str!` and joined in Rust (`renderer/shaders.rs`): there is no import, a module
   is its parts one after another (`frame.wgsl`, `fullscreen.wgsl`, `lighting.wgsl`,
@@ -512,7 +514,10 @@ host").
   puts framebuffer pixels into clip space with `clip_from_pixels` and the screen's size.
 - **The bind group layouts are fixed** (`renderer/pipelines.rs`): group 0 is the frame's
   (`FrameParams`: the screen's size and the visual time), group 1 the layer's, its parameters at
-  binding 0 and its textures after them. The uniforms are packed by
+  binding 0 and its textures after them. Each entry is visible only to the shader stages that
+  read it (on Metal every stage an entry is visible to is one more binding call at every bind
+  group set), and `shaders.rs`'s tests hold each layout to its shaders' uses, read by naga.
+  The uniforms are packed by
   hand as WGSL lays them out (`renderer/bytes.rs`: the seam's types are plain `std`, and
   the crate has no `unsafe` but the Dock icon's one AppKit call, `host/dock.rs`, so nothing is
   cast), and a test holds each one's size against its

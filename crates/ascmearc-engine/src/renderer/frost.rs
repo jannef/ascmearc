@@ -105,10 +105,10 @@ impl Frosts {
         // it is the screen's pixel (half a texel when a side is even, a little more when odd).
         let pixel = self.size.map(|side| 1.0 / side as f32);
         let none = [0.0; 2];
-        for (frost, passes) in frosts.iter().zip(&self.passes) {
+        for (frost, passes) in frosts.iter().zip(&mut self.passes) {
             let blur = blur_size(frost.sigma, cell_height, TIGHT_SCALE);
             let steps = [(none, (1.0, 0)), ([u, 0.0], blur), ([0.0, v], blur)];
-            for (pass, (step, (sigma, reach))) in passes.blurs.iter().zip(steps) {
+            for (pass, (step, (sigma, reach))) in passes.blurs.iter_mut().zip(steps) {
                 let params = bytes::bloom([u, v], step, sigma, reach, none, none);
                 pass.params.write(gpu, &params);
             }

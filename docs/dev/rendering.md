@@ -227,8 +227,8 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    `glow::compose` packs the frame's quads (`Frame::glow`), which the host draws as
    one quad per instance, the glyph's square (`⌈h⌉ + 1` either way of its centre), the
    instance packed into flat vertex values (`frontend::GlowVertex`: the map cell, the darkening,
-   whether the halo is an own one; the colour and strength; the glyph's slot and seed, the
-   time, motion). One draw under the free glyphs
+   whether the halo is an own one; the colour and strength; the glyph's slot and seed). One
+   draw under the free glyphs
    for the halos, one over them for the glints (below): the glints lie on the glyph the free
    glyphs draw, the halo under it.
 
@@ -259,9 +259,9 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    `glint_phase(seed, g)` (the actor's id, so two actors are never in step), in the glow's colour
    most of the way to white (`GLINT_WHITE` 0.75) and, with `glow` on, overbright × 2.5 so it
    blooms (`Glows::bloom`); only with `motion` on. The glints are drawn by a **second pass**
-   over the free-glyph layer: the same quads with `params.top` 1. The glyph's slot and the seed ride in the first of
-   `GlowVertex::glyph` (`pack_glyph`), with the time and the motion switch, not in the uniform,
-   so the layer's uniform need not change every frame. The halo shows with reduced effects too
+   over the free-glyph layer: the same quads with `params.top` 1. The glyph's slot and the seed ride in
+   `GlowVertex::glyph` (`pack_glyph`); the time and the motion switch are the uniform's
+   (`GlowParams::time`, `motion`), so the quads cross only when the glows change (#2542). The halo shows with reduced effects too
    (information: reduced effects stills it, the glints gone, as `motion` off does); the
    `spell_glow` switch turns it off. With `glow` on the school colours are
    `post::emissive` by `ui/spell_glow.rs::GLOW_EMISSIVE` (0.1). Check with `--scenario glow`

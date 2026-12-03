@@ -82,9 +82,14 @@ impl Texels {
     }
 }
 
-/// A uniform buffer of a fixed size.
+/// A uniform buffer of a fixed size, with the bytes last written to it: a write of the same
+/// bytes again is skipped (most parameters are the same from frame to frame, and each write is
+/// a staging copy at the next submit).
 #[derive(Debug)]
-pub(super) struct Uniform(wgpu::Buffer);
+pub(super) struct Uniform {
+    buffer: wgpu::Buffer,
+    bytes: Vec<u8>,
+}
 
 impl Uniform {
     /// A buffer for values packed as `like` is (`bytes.rs`), holding them.
@@ -99,15 +104,25 @@ impl Uniform {
             view.copy_from_slice(like);
         }
         buffer.unmap();
-        Self(buffer)
+        Self {
+            buffer,
+            bytes: like.to_vec(),
+        }
     }
 
-    pub(super) fn write(&self, gpu: &Gpu, bytes: &[u8]) {
-        gpu.queue.write_buffer(&self.0, 0, bytes);
+    /// Writes `bytes` unless they are the ones the buffer holds. True when written.
+    pub(super) fn write(&mut self, gpu: &Gpu, bytes: &[u8]) -> bool {
+        if self.bytes == bytes {
+            return false;
+        }
+        gpu.queue.write_buffer(&self.buffer, 0, bytes);
+        self.bytes.clear();
+        self.bytes.extend_from_slice(bytes);
+        true
     }
 
     pub(super) fn binding(&self) -> wgpu::BindingResource<'_> {
-        self.0.as_entire_binding()
+        self.buffer.as_entire_binding()
     }
 }
 

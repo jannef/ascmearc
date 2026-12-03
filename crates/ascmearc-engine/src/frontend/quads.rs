@@ -154,7 +154,7 @@ pub struct Glow {
     pub atlas: Option<GlowAtlas>,
 }
 
-/// The glyph slot that means none ([`GlowVertex::glyph`]`[0]`).
+/// The glyph slot that means none (in [`GlowVertex::glyph`]).
 pub const NO_GLYPH: u32 = 255;
 
 /// One corner of a glow's quad: a glyph's square. Every corner of a quad carries the same
@@ -172,9 +172,9 @@ pub struct GlowVertex {
     /// The glow's colour, linear RGB, and its strength.
     pub color: [f32; 4],
     /// The glyph's slot in [`Glow::atlas`] ([`NO_GLYPH`]: none) and a seed for its glints'
-    /// beats as one number, `slot << 16 | seed`; the visual time; and whether things move (0
-    /// or 1).
-    pub glyph: [f32; 3],
+    /// beats as one number, `slot << 16 | seed`. Nothing in a vertex changes with the time
+    /// ([`GlowParams::time`]), so unchanged glows are not sent again.
+    pub glyph: f32,
 }
 
 /// The glow shader's parameters (its uniform).
@@ -196,6 +196,10 @@ pub struct GlowParams {
     pub glyph_square: f32,
     /// 1: the glints are overbright, so they bloom.
     pub bloom: f32,
+    /// The visual time in seconds, for the glints' beats, and whether the glints move (0 or 1:
+    /// none without motion).
+    pub time: f32,
+    pub motion: f32,
 }
 
 /// The glowing glyphs' atlas: a grid of square slots of four bytes a texel (`Rgba8Unorm`), read
