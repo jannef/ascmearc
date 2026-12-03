@@ -500,8 +500,8 @@ content tests hold its dynamics to the standard's. The crate ships its own, whic
 use (a text of the same numbers where a test needs a text), `Defaults::standard()` (`perform/standard.rs`), so that a
 program with no file goes from ABC to a `Score` and a `.mid` in a few lines (the example in
 `perform/mod.rs`'s documentation; `perform/standard_tests.rs` does it with no file): ABC 2.1
-§4.14's velocities read as dB from `mf`, which `standard_tests.rs` holds equal to the game's
-file, and for the fields the standard leaves open the game's numbers as they stand today (gate
+§4.14's velocities read as dB from `mf`, to which core's `content/music/pieces_tests.rs` holds
+the game's file, and for the fields the standard leaves open the game's numbers as they stand today (gate
 23/25, the articulations', graces', and ornaments' shares). The game keeps reading its own file
 and may tune those freely; only the dynamics and `start` are held to the standard.
 

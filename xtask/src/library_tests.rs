@@ -65,8 +65,9 @@ fn normal(path: &Path) -> PathBuf {
     out
 }
 
-/// The string literals of `text` that hold `../`, with their line and whether an
-/// `include_str!`, `include_bytes!`, or `include!` takes them (relative to the file).
+/// The string literals of `text` that hold a `..` step (`../`, or `..` alone where a path is
+/// built), with their line and whether an `include_str!`, `include_bytes!`, or `include!`
+/// takes them (relative to the file).
 fn upward_literals(text: &str) -> Vec<(usize, String, bool)> {
     let mut out = Vec::new();
     for (n, line) in text.lines().enumerate() {
@@ -78,7 +79,14 @@ fn upward_literals(text: &str) -> Vec<(usize, String, bool)> {
                 break;
             };
             let literal = &after[..close];
-            if literal.contains("../") {
+            // A `..` step in a path (`../x`, `x/..`), or `..` alone where a path is built
+            // (`Path::new("..")`, `.join("..")`; elsewhere `".."` is as likely a word of text).
+            let path_call = ["new(", "from(", "join(", "push("]
+                .iter()
+                .any(|m| before.trim_end().ends_with(m));
+            let stepped = literal.contains(['/', '\\'])
+                && literal.split(['/', '\\']).any(|step| step == "..");
+            if stepped || (literal == ".." && path_call) {
                 let included = ["include_str!(", "include_bytes!(", "include!("]
                     .iter()
                     .any(|m| before.trim_end().ends_with(m));
@@ -143,11 +151,14 @@ fn the_guard_sees_a_path_out_and_lets_one_in_pass() {
     let found = upward_literals(
         "const A: &str = include_str!(\"../../../assets/x.abc\");\n\
          let b = Path::new(env!(\"CARGO_MANIFEST_DIR\")).join(\"../../assets\");\n\
-         let c = include_bytes!(\"../regressions/x.bin\");\n",
+         let c = include_bytes!(\"../regressions/x.bin\");\n\
+         let d = Path::new(\"..\").join(\"..\");\n\
+         let e = 1..2; let f = [\"a..b\", \"..\"];\n",
     );
-    assert_eq!(found.len(), 3);
-    assert!(found[0].2 && !found[1].2 && found[2].2);
-    // Against a crate at `/w/crates/c`, from `/w/crates/c/src/a.rs`: the first two leave it.
+    assert_eq!(found.len(), 5);
+    assert!(found[0].2 && !found[1].2 && found[2].2 && !found[3].2);
+    // Against a crate at `/w/crates/c`, from `/w/crates/c/src/a.rs`: the first two leave it,
+    // and so does each `..` alone (resolved against the crate's root).
     let root = Path::new("/w/crates/c");
     let file = Path::new("/w/crates/c/src/a.rs");
     let inside = |(_, literal, included): &(usize, String, bool)| {
@@ -160,7 +171,7 @@ fn the_guard_sees_a_path_out_and_lets_one_in_pass() {
     };
     assert_eq!(
         found.iter().map(inside).collect::<Vec<_>>(),
-        [false, false, true]
+        [false, false, true, false, false]
     );
 }
 
