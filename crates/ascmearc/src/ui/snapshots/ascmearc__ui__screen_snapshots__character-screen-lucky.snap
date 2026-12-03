@@ -3,6 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
+
 ┌─ Character ──────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                  │
 │ Tamsin, the Deep One                                                                             │
@@ -29,6 +30,8 @@ expression: shown
 │     Openings      0/5                                                                            │
 │     Alignment     Callous                                                                        │
 │     Faith         the Mynster                                                                    │
+│                   The humans' church of the Light: mercy, burial, and the sick, and penance      │
+│                   before healing.                                                                │
 │     Standing      Heard                                                                          │
 │     Resistant to  cold                                                                           │
 │                                                                                                  │

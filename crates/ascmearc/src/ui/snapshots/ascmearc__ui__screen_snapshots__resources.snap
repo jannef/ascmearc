@@ -2,6 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
+ You fly into a rage!
 ┌─ Character ──────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                  │
 │ Tamsin                                                                                           │
@@ -30,6 +31,8 @@ expression: shown
 │     Openings      0/5                                                                            │
 │     Alignment     Callous                                                                        │
 │     Faith         the Mynster                                                                    │
+│                   The humans' church of the Light: mercy, burial, and the sick, and penance      │
+│                   before healing.                                                                │
 │     Standing      Heard                                                                          │
 │     Status        Raging                                                                         │
 │                                                                                                  │
@@ -38,3 +41,4 @@ expression: shown
 │                                                                                                  │
 │ @ or Esc close   A skills                                                                        │
 └─ 1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Weap · 6 Mag · 7 Qst · 8 Tal · 9 Story ──────────────────────┘
+ The Hub  HP 18/20  MP 2/2  Rage 11  Focus 10/10  Openings 0/5  Raging  Lv 1  08:00      ? controls

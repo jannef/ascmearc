@@ -3,7 +3,6 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
-
 ┌─ Character ──────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                  │
 │ Dorvak                                                                                           │
@@ -30,6 +29,8 @@ expression: shown
 │     Stamina       13/13                                                                          │
 │     Alignment     Neutral                                                                        │
 │     Faith         the Spark                                                                      │
+│                   The dwarves' Light, struck from stone in the dark: work, oath, and memory.     │
+│                   Every forge is its altar.                                                      │
 │     Standing      Heard                                                                          │
 │     Oath kills    0                                                                              │
 │     Resistant to  cold, acid                                                                     │
