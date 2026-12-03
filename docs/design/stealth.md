@@ -1,8 +1,10 @@
 # Ascmearc — Stealth and invisibility: noticing and hearing by one check
 
 Design document for the owner's review (#2552, 2026-12-03), written against `origin/main` at
-f4c8bea71 and revised to the owner's three rounds of decisions on the issue and the direction that
-hearing works like noticing (all 2026-12-03). Nothing here is built; §10 cuts it into slices. It
+f4c8bea71 and revised to the owner's rounds of decisions on the issue and the direction that
+hearing works like noticing (all 2026-12-03), and checked against the approved thief design
+(`thief.md`, #2562, #2564), which builds on this one and sets the sneak attack's size (§9.8).
+Nothing here is built; §10 cuts it into slices. It
 replaces the slipping-past contest of `surprise-and-sneak-attacks.md` §3.4 (built:
 `spec/10-combat.md` "Surprise and sneak attacks", `docs/dev/surprise.md`), the hearing threshold
 (`docs/dev/hearing.md`), and amends "The unseen" (`docs/dev/creatures.md`,
@@ -34,7 +36,7 @@ the owner's direction on hearing):
   more, clear (the cell and its 4); by more still, loud (the exact cell). Universal.
 - `Mind::last_seen` keeps its own job (chasing) and is not used for stealth. The AI swings at
   the guessed square and may hit air (noisily) or bump into you. **Invisibility quiets nothing**
-  and makes you **emit no light**. **Unseen blows carry sneak dice.** Creatures get Stealth,
+  and makes you **emit no light**. **Unseen blows carry sneak dice** (a sneak attack: ×2 under the thief design, §9.8). Creatures get Stealth,
   Spot, and Listen values in data where they should be sneaky or sharp (0 by default). Keep it
   simple.
 - **The talents consolidated** (third round): four stats, each a flat bonus to its roll: **Hide**
@@ -50,7 +52,13 @@ the owner's direction on hearing):
   anyone gets **+2 Hide**. **Lurk becomes passive** (thief; no ability, no key): on a wait turn
   the thief gets +4 Hide more (+6 in all), and a hostile that steps beside the thief during a
   wait turn without having noticed them takes the thief's free blow at once (a sneak attack,
-  flat-footed, with the initiative check), at most one such blow a turn (§9.4).
+  flat-footed), at most one such blow a turn (§9.4). The owner's "with the initiative check" is
+  superseded by the thief design, which retires the check (§9.8).
+- **The leftovers** (last rounds): **the kobold's own torch** counts against the hider as
+  designed (emergent play: strike the busy kobold, or the torchless); **no cue** for an unnoticed
+  creature in view; **Silent tread keeps its quieter attacks**; **Blood-nosed is renamed
+  Predator's senses** (fi *Pedon aistit*: a name of no one sense, since it covers smell and
+  hearing), its effects unchanged: the scent of bleeding creatures within 8 cells and +2 Listen.
 
 ## Contents
 
@@ -75,14 +83,14 @@ the owner's direction on hearing):
 | Hearing | Heard when the loudness at the listener reaches its threshold; the exact cell | **The same check**: 2d12 + Willpower + Listen ≥ 4 + the mover's passive (Dexterity + Quiet + distance + the noise's loudness + busy); the margin gives the square: 3×3, plus-shape, or exact (§5) |
 | The AI on the square | Goes to the exact cell; strikes only if you stand there | Beside the square it **swings at it**, even empty, with an attack's noise; on the way it may **bump into you** (§6) |
 | Invisible | No creature sees you; your lantern still lights you | No creature sees you, and **every light of yours goes out** (§7.1) |
-| Striking unseen | Sneak dice only on a target hunting no one | A blow from an attacker the target **does not see now** carries the sneak dice (§7.2) |
+| Striking unseen | Sneak dice only on a target hunting no one | A blow from an attacker the target **does not see now** is a sneak attack (§7.2; ×2 under the thief design) |
 | Stealth's curves | `slip` +8 at 100, +12 at 200; `quiet` 60 % off at 100 | `hide` and `quiet`, both **+12 at 15, +16 at 100, +20 at 200** (§4.2, §5) |
 | Creatures' Stealth, Spot, Listen | Spot on three types, Listen on one | Values on the sneaky and the sharp, 0 by default (§4.6) |
-| The talents | Footsteps percent quieter or louder, hearing points, exact sounds, silent doors | **Four stats, flat**: Hide, Quiet, Notice, Listen, each the skill's benefit plus talents; seven talents moved onto them, two new, Watchful cut, three renamed (§9) |
+| The talents | Footsteps percent quieter or louder, hearing points, exact sounds, silent doors | **Four stats, flat**: Hide, Quiet, Notice, Listen, each the skill's benefit plus talents; seven talents moved onto them, two new (and the thief design's Skulk), Watchful cut, three renamed, and the profane Blood-nosed renamed Predator's senses (§9) |
 | Waiting, and Lurk | Lurk an ability with a status; its blow at anyone stepping beside, unaware unless hunting you | **Stillness**: +2 Hide on a wait turn, for anyone; **Lurk passive**: +4 more, and a free sneak blow at a hostile stepping beside unnoticed, one a turn (§9.4) |
 
-What does not change: the initiative check and Surprised, the sneak dice and their sources,
-noise loudness and how sound travels, `Mind::last_seen`'s chase, the shadowy rule of "The
+What does not change here: the initiative check and Surprised, the sneak dice and their sources
+(the thief design replaces those: §9.8), noise loudness and how sound travels, `Mind::last_seen`'s chase, the shadowy rule of "The
 unseen", and the overworld's party lookout (`encounters.toml`).
 
 ## 2. Today, measured
@@ -190,11 +198,14 @@ Surprised (it failed the initiative check: lasts to its next action, so a fast t
 second blow too), or Stunned; Bluff's feint makes a foe Surprised; Exploit is a sneak attack
 whatever the foe knows (it spends openings); Lurk catches what steps up to you. Flanking was
 rejected in the surprise design (decision 6) and stays out: allies are few and this would be a
-new subsystem.
+new subsystem. The approved thief design changes this list (§9.8): a sneak attack is ×2 damage
+(the sneak dice retired), the initiative check, Surprised, openings, Exploit, and the Feint
+ability are retired, and the feint becomes a rider that Staggers, which does not count as
+unaware; Stunned still does.
 
 So our thief is a **3.5-style rogue without flanking**: the opener when it is unaware, more
-when it is flat-footed (Surprised, Stunned, feinted, or striking unseen, §7.2), and Exploit as
-the cashing-in blow. What players coming from 5e expect, sneak damage every round, we do not
+when the foe is Stunned or the thief strikes unseen (§7.2), and, once the opener is spent,
+getting back to unseen (the thief design's loop: Skulk, Lurk, Vanishing act). What players coming from 5e expect, sneak damage every round, we do not
 give; what they coming from DCSS, Brogue, Baldur's Gate, and WoW expect, a reliable opener on an
 unaware target, is exactly what §2 shows is missing. §8 sets the target rates.
 
@@ -231,7 +242,7 @@ again. Entries for actors that died or are on another level go then too.
 
 **Unnoticed** is today's "unaware" for everyone, both ways: the watcher does not see the hider
 for anything (the AI does not hunt it; the player is not shown it), and the hider's blow on it is
-a sneak attack with the initiative check (§7.2). It may still hear the hider (§5), come to look,
+a sneak attack (§7.2). It may still hear the hider (§5), come to look,
 and it checks again at every look.
 
 **Training** (the player only, as today): each creature's look or listen the player stays
@@ -249,7 +260,7 @@ when the modifiers say so. One keyed draw pair, `notice/<watcher>/<hider>` at th
 | **Base** | 4: at even sides (all terms 0) the watcher notices on 4 or more, 141 ways in 144, **97.9 %** |
 | The watcher's Willpower modifier and **Notice** (§9) | Notice: its Spot's `spot` benefit (unchanged: +8 at 100, +12 at 200) + its Notice talents (Sharp-eyed +2, Tracker +2) |
 | The hider's Dexterity modifier | as ever |
-| Its **Hide** (§9): Stealth's **`hide`** (today's `slip`, renamed and steepened) + its Hide talents (Shadow-wise +2) | `hide`: **+12 at Stealth 15, +16 at 100, +20 at 200**, straight between, from 0 at 0 (so +4 at 5, +9 at 12, +12 at 17 and 22, +14 at 60) |
+| Its **Hide** (§9): Stealth's **`hide`** (today's `slip`, renamed and steepened) + its Hide talents (Shadow-wise +2, the thief's Skulk +2) | `hide`: **+12 at Stealth 15, +16 at 100, +20 at 200**, straight between, from 0 at 0 (so +4 at 5, +9 at 12, +12 at 17 and 22, +14 at 60) |
 | **Distance**: Chebyshev cells between them | (distance − 3) × 2: **−4 beside, −2 at 2, 0 at 3, +2 at 4, at most +6** (6 cells and more) (`neutral`, `per_cell`, `least`, `most`); **no bonus while the hider gives off light** (the penalty stays) |
 | **Light on the hider's square**, to the watcher's eyes (§4.3) | +2 below the eye's threshold (not while the hider gives off light); above it −1 per 20 of light over the threshold, at most −10 (`dark`, `light_step`, `light_most`) |
 | **The light the hider gives off** (§4.4) | less its strongest light's `beacon` (candle 2, hooded lantern 2, lantern 6, torch 8) |
@@ -302,7 +313,9 @@ other masks), against the eye's `threshold` (`vision.toml`):
 
 Low-light eyes (threshold 12) find everything brighter: a lit room is −4 to a rat. The watcher's
 own light counts like anyone's (the owner's rule is the light on the square): a kobold's torch
-lights the thief it is looking at.
+lights the thief it is looking at. The owner kept this (2026-12-03, "emergent gameplay"): the
+torch-bearer is the hard one to creep up on, so the thief strikes it while it is busy, or picks
+the torchless.
 
 ### 4.4 The light the hider gives off: a beacon
 
@@ -352,7 +365,9 @@ For the player, an unnoticed creature is exactly an unseen one (`docs/dev/creatu
 unseen"): not shown, its deeds told as "something" ("Something hits you."), its sounds heard as
 any sound (§5), and a move into its cell a blow at the unseen ("You strike at something.", at
 the `[unseen] to_hit`); the blow, hit or miss, makes the player notice it. Being struck by it
-makes the player notice it too.
+makes the player notice it too. There is **no cue** for an unnoticed creature in view (the
+owner, 2026-12-03): no glyph, no mark, no message; only what is heard of it, and Stalker's eye's
+view the other way round (§9.2).
 
 **Creatures' values** (their `skills`, `creatures/README.toml`; 0 when not given). Stealth gives
 a creature `hide` and `quiet` (its Hide and Quiet); Spot its Notice; Listen, with its type's
@@ -495,9 +510,9 @@ creatures.
 | Term | Value |
 |---|---|
 | **Base** | the same 4 |
-| The listener's Willpower modifier and **Listen** (§9) | Listen: its Listen skill's `listen` benefit (Spot's curve: +8 at 100, +12 at 200; replaces today's 1 per 10 points off the threshold) + its type's `ears` + its Listen talents (Keen ears +2, Tracker +2) |
+| The listener's Willpower modifier and **Listen** (§9) | Listen: its Listen skill's `listen` benefit (Spot's curve: +8 at 100, +12 at 200; replaces today's 1 per 10 points off the threshold) + its type's `ears` + its Listen talents (Keen ears +2, Tracker +2, the profane Predator's senses +2) |
 | The mover's Dexterity modifier | as in noticing (none for a noise no actor made: a trap) |
-| Its **Quiet** (§9): Stealth's **`quiet`** + its Quiet talents (Light step +2, Silent tread +4, Heavy-footed −2) | `quiet`: the same curve as `hide`: +12 at 15, +16 at 100, +20 at 200; Quiet counts on its steps and doors only, as today (not its blows or its voice) |
+| Its **Quiet** (§9): Stealth's **`quiet`** + its Quiet talents (Light step +2, the thief's Skulk +2, Silent tread +4, Heavy-footed −2) | `quiet`: the same curve as `hide`: +12 at 15, +16 at 100, +20 at 200; Quiet counts on its steps and doors only, as today (not its blows or its voice) |
 | **Distance** | the same scale as noticing (−4 beside, 0 at 3, +2 a cell beyond, at most +6), counted in the cells the sound travelled: (loudness at the source − loudness at the listener) / 10, so a closed door's muffle of 30 counts as 3 cells |
 | **Loudness**: the noise's own, at its source | (60 − loudness) / 10, rounded down: a step of 60 is 0, a goblin's 120 is −6, a darkling's 15 is +4; a blow (60) 0, a kick at a door (100) −4 |
 | **Busy** | +4 when the listener is busy (§4.2) |
@@ -505,7 +520,7 @@ creatures.
 The loudness at the source is today's, with every loudness factor but Stealth: the walker's
 `footsteps`, the terrain's `step_noise`, burden (×1.25 Burdened, ×1.5 Strained), the stealth
 affix (of Stealth) and the profane gifts' footsteps (Soft-footed, Tailed, Lead-footed, Hoofed),
-a special room's echo or hush; Silent tread's unburdened step makes none at all. Stealth's
+a special room's echo or hush, and Silent tread's attacks (half their noise, `attack_noise_percent`, kept by the owner); Silent tread's unburdened step makes none at all. Stealth's
 percent off steps goes, and so do the talents' (Light step, Heavy-footed): they are Quiet now
 (§9), so nothing is counted twice. Mail itself makes no noise today and
 still does not; its weight does, as burden. A sound is heard only where it **arrives** (loudness
@@ -623,13 +638,18 @@ lanterns", the owner). With no light, the invisible are never beacons (§4.4).
 
 A blow (or a shot, a throw, an attack spell within `missile_reach`) from an attacker the target
 **does not see now** (§4.1: it has not noticed the attacker, or it cannot see it: invisible, or
-in the dark beyond its darkvision) finds it **unaware**: the sneak dice land on a hit, and the
-blow is rolled without the target's Dexterity and Dodge (`World::unaware` becomes "does not see
-the attacker now", whatever it hunts). The **initiative check** (and Surprised, with the free
-second blow) is made only when the target **had not noticed** the attacker; an invisible thief
-striking the creature that has been chasing them gets the dice, not the check. Rules the same
-for creatures striking the player: a barrow spider the player has not noticed bites with its
-sneak dice and an initiative check.
+in the dark beyond its darkvision) finds it **unaware**: it is a **sneak attack**, rolled without
+the target's Dexterity and Dodge (`World::unaware` becomes "does not see the attacker now",
+whatever it hunts). Rules the same for creatures striking the player: a barrow spider the player
+has not noticed bites with a sneak attack.
+
+What a sneak attack does is the thief design's (§9.8): **×2 damage** (the attacker's sneak
+multiplier), Protection once, criticals stacking, and **no initiative check and no Surprised**
+(both retired); the target is aware after it. So an invisible thief striking the creature that
+has been chasing them and one striking a creature that never noticed them strike alike. If this
+design's slice lands before the thief design's slices 1 and 2, the unseen blow carries today's
+sneak dice, and the initiative check is made only when the target **had not noticed** the
+attacker, until those slices retire them.
 
 That is 3.5's "denied Dexterity against the unseen", 5e's advantage against the unseen, and
 Baldur's Gate's backstab from invisibility, and it is what today's rule already does for a
@@ -651,9 +671,9 @@ untrained hider walking up to a watcher arrives unnoticed under 1 time in 500, i
 | A kobold, its torch lit (dark room) | never | about 1 in 150 (busy: 1 in 9) | about 1 in 9 | about 1 in 2 |
 | A skeleton (Willpower +5), dark | about 1 in 3 | about 1 in 30 | about 1 in 4 | about 2 in 3 |
 | A step heard by a goblin beside them | always, to the cell | about 1 in 2, almost never to the cell | about 1 in 5 | about 1 in 25 |
-| Waiting for a goblin to step beside: the free blow with its sneak dice (Lurk, §9.4) | the blow always; the dice about 1 in 2 in the dark, never in light | with Lurk (level 6) at Stealth 17: 99 % dark, 78 % lit | 100 % dark, 98 % lit | 100 % |
-| Each blow while invisible (§7.2) | 0 once it hunts you | the dice on every blow; the initiative check only on one that had not noticed you | as level 1 | as level 1 |
-| After the opener | Surprised (failed initiative) gives the next blow; feint, Stunned, Exploit | unchanged | unchanged | unchanged |
+| Waiting for a goblin to step beside: the free blow as a sneak attack (Lurk, §9.4) | the blow always; the dice about 1 in 2 in the dark, never in light | with Lurk (level 6) at Stealth 17: 99 % dark, 78 % lit | 100 % dark, 98 % lit | 100 % |
+| Each blow while invisible (§7.2) | 0 once it hunts you | a sneak attack on every blow (no initiative check: §9.8) | as level 1 | as level 1 |
+| After the opener | Surprised (failed initiative) gives the next blow; feint, Stunned, Exploit | the thief design (§9.8): Stunned, striking unseen, and getting back to unseen (Skulk, Lurk, Vanishing act); Surprised, Exploit, and the Feint ability retired, the feint rider's Stagger not unaware | as level 1 | as level 1 |
 
 Creeping up on the player (level 1, Willpower and Spot 0): a goblin or kobold, never; a barrow
 spider across a lit room about 1 in 6, a cat about 1 in 3, a darkling about 1 in 2; with the
@@ -662,15 +682,23 @@ player's lantern open, 1 in 1000 to 1 in 50 for those three (a lit room).
 So: **the untrained never sneak; the level-1 thief's opener is a real chance in the dark, a good
 one against a creature busy with someone else, and a long shot in light or with any light of
 their own; Stealth 100 makes the dark reliable and the light a gamble; Stealth 200 makes light a
-fair chance and even an open lantern possible.** Repeated sneak dice come, as now, from
-Surprised, feints, Stunning, Exploit, and from striking unseen. No flanking.
+fair chance and even an open lantern possible.** Repeated sneak attacks come from Stunning,
+from striking unseen, and from getting back to unseen (the thief design, §9.8). No flanking.
+
+The level-1 thief's figures here and in §4.7, §5.2, and §9 are **without Skulk** (the thief
+design's level-1 talent, +2 Hide and +2 Quiet, §9.8): with it each moves as Shadow-wise's and
+Light step's rows in §9.3 do (arriving beside a goblin unnoticed in the dark 47 % → 69 %, in a lit
+room 5 % → 17 %; a step heard beside 46 % → 31 %). The §2 harness rerun after S3 and S4 (§10.4)
+counts it once the thief design's slice 5 has landed.
 
 ## 9. The talents: Hide, Quiet, Notice, Listen
 
 The owner's third round (#2552, 2026-12-03: "the stealth and perception talents consolidated")
-and fourth (stillness and Lurk, which supersedes "Lurk out of scope"), final: the talents' table
+and fourth (stillness and Lurk, which supersedes "Lurk out of scope"), and the leftovers (Silent
+tread's quieter attacks kept; Blood-nosed renamed Predator's senses), final: the talents' table
 in §9.2 is the owner's, and so are the rule that **a talent named for one sense affects only that
-sense**, stillness, and the passive Lurk (§9.4). The hidden-object talents (Alert, Unblinking,
+sense**, stillness, and the passive Lurk (§9.4). The thief design adds Skulk and sets the sneak
+attack the Lurk blow is (§9.8). The hidden-object talents (Alert, Unblinking,
 Second sight, Always a way, Stone sense) are a separate cleanup. The rolls themselves are §4.2
 and §5.1, unchanged; this section only names their sides and says what the talents add.
 
@@ -693,7 +721,10 @@ creature's four stats are its skills' benefits and its ears (§4.6), so the rule
 everyone and a creature without those values has 0.
 
 The owner's rule, applied: a sight talent touches only Hide or Notice, a sound talent only Quiet
-or Listen, a smell talent only smell. Tracker, named for neither sense alone, gives both. Talents
+or Listen, a smell talent only smell. Tracker, named for neither sense alone, gives both; so do
+the thief's Skulk (+2 Hide, +2 Quiet: "moving stealthily in general", the owner, thief design)
+and Predator's senses (smell and +2 Listen: renamed by the owner so the name names no one
+sense). Talents
 add **flat** points, never a percent of a noise: the footsteps percent (`footsteps_percent`) stays
 only on the noise itself (the of Stealth affix, the profane gifts' feet, §5.1), which every
 listener hears alike.
@@ -714,20 +745,24 @@ Who has each today (talents/*.toml, classes/*.toml, horoscope.toml) and what it 
 | **Keen ears** | Shadow pick; **and the Griffin's birth gift** (Watchful's place) | hearing +2 | **+2 Listen** |
 | Watchful | the Griffin's birth gift | hearing +3; footsteps placed exactly | **cut**, into Keen ears |
 | **Heavy-footed** (a flaw) | the Wyvern's birth flaw | footsteps 25 % louder | **−2 Quiet** |
-| **Silent tread** (renamed from Hide in plain sight) | thief, level 50 | unburdened, steps make no sound; attacks 50 % quieter | **+4 Quiet**; unburdened, your steps make no sound (as now) |
+| **Skulk** (new; the thief design's) | thief, level 1 | — | **+2 Hide, +2 Quiet** (§9.8) |
+| **Silent tread** (renamed from Hide in plain sight) | thief, level 50 | unburdened, steps make no sound; attacks 50 % quieter | **+4 Quiet**; unburdened, your steps make no sound, and your attacks are 50 % quieter (both as now; the attacks kept by the owner) |
 | **Tracker** | ranger, level 6 | hearing +3; every sound placed exactly | **+2 Listen, +2 Notice** (the exact placing is cut: the staged hearing of §5.1 covers it) |
 | **Stalker's eye** | ranger, level 2 | sees which creatures in view have not noticed you | unchanged: it reads the per-pair noticed sets (§4.1): a creature "has not noticed you" when its set lacks you |
 | **Quiet delver** → **Off the beaten track** (§9.5) | Delver pick | arrivals on the level twice as far apart | the effect unchanged; leaves the stealth family |
 | **Blood scent** | Shadow pick (darkvision) | senses bleeding creatures within 9 cells "as if you saw them" | the effect unchanged, **worded as smell** |
+| **Blood-nosed** → **Predator's senses** | a profane gift (greater boon) | scent of bleeding creatures within 8 cells; hearing +2 ("and hear more keenly") | the effects unchanged, renamed (the owner: the name must not name one sense); `hearing` +2 becomes **+2 Listen** |
 | **Familiar's sight** → **Familiar's senses** | witch, level 25 | the familiar's eyes and nose are hers | the effect unchanged, renamed (sight and smell) |
 | **Inner light** | the Phoenix's birth gift | always sheds the `ember` light | unchanged; under §4.4 a carried light, so **a beacon** |
-| **Lurk** | thief, level 6 | an ability (`use:lurk`, the abilities menu): a wait in ambush with the Lurking status; a hostile stepping beside takes a blow at once, unaware unless it was hunting the thief | **passive** (no ability, no key): on a wait turn **+4 Hide more** (+6 with stillness), and the free blow on a hostile stepping beside unnoticed (§9.4) |
+| **Lurk** | thief, level 6 | an ability (`use:lurk`, the abilities menu): a wait in ambush with the Lurking status; a hostile stepping beside takes a blow at once, unaware unless it was hunting the thief | **passive** (no ability, no key): on a wait turn **+4 Hide more** (+6 with stillness), and the free blow, a sneak attack, on a hostile stepping beside unnoticed, one a turn (§9.4) |
 
 How the moves weigh against today, on an ordinary step of 60 (§5.1's loudness term, (60 −
 loudness) / 10, rounded down): Light step's 40 % off was a step of 36, +2; Heavy-footed's 25 %
 on was 75, −2. So both keep their weight for the commonest step and stop scaling with a loud one.
 Silent tread's +4 counts only when the thief is burdened; unburdened their steps make no noise at
-all, so there is nothing to hear.
+all, so there is nothing to hear. Its quieter attacks act on the noise itself (a loudness factor,
+§5.1), not on Quiet, which counts on steps and doors only: a blow half as loud is heard as any
+half-as-loud noise.
 
 **Familiar's senses and Blood scent under noticing.** Smell is not sight: what the nose finds is
 shown whether noticed or not (§4.5: senses beyond sight show what they show), as today. The
@@ -766,13 +801,16 @@ it while it waits, as anyone does.
 
 - on a wait turn the thief gets **+4 Hide more** (+6 in all);
 - a hostile that **steps beside the thief during a wait turn without having noticed them** takes
-  the thief's **free blow at once**: a sneak attack (the sneak dice on a hit), flat-footed (rolled
-  without the target's Dexterity and Dodge), with the initiative check (§7.2: it had not noticed
-  the thief). **At most one such free blow per turn.** A hostile that had noticed the thief gets
+  the thief's **free blow at once**: a sneak attack (×2 under the thief design, §9.8), flat-footed
+  (rolled without the target's Dexterity and Dodge), with **no initiative check** (the owner's
+  fourth round named one; the thief design, approved after it, retires the check and says so of
+  this blow). **At most one such free blow per turn** (the owner: "can't murder multiple
+  enemies"; no talent lifts it, Master thief included). A hostile that had noticed the thief gets
   none;
 - the blow makes its target notice the thief (§4.1, being struck), and it ends a search or a rest
-  of several turns as a hostile in view does (decided here). It sets the mark as today's lurk
-  blow does (`mark.rs`), and the gatekeeper rule that reads lurking (`free_blow.rs`) reads "waits
+  of several turns as a hostile in view does (decided here). It sets no mark: the thief design
+  retires the mark with the openings (its slice 3; until then it sets it as today's lurk blow
+  does, `mark.rs`). The gatekeeper rule that reads lurking (`free_blow.rs`) reads "waits
   with Lurk" instead.
 
 The creature's step beside comes before its next look, so the blow lands on what its looks on the
@@ -818,9 +856,8 @@ never was in "stealth").
 
 1. **Light step's silent doors go.** The owner's table gives it its trap effects and +2 Quiet,
    and Quiet already counts on doors (§5.1); `silent_doors` has no other holder and goes.
-2. **Silent tread's quieter attacks go.** Today's Hide in plain sight also halves its attacks'
-   noise (`attack_noise_percent`, its only holder); the owner's table lists +4 Quiet and the
-   silent unburdened steps, and the name is the steps'. To keep it, one effect line.
+2. **Silent tread keeps its quieter attacks** (the owner, 2026-12-03): `attack_noise_percent`
+   (50, its only holder) stays on it beside +4 Quiet and the silent unburdened steps.
 3. **The Griffin is born with Keen ears** in Watchful's place (`horoscope.toml`'s `grants`; a
    birth gift may be of any tree, the loader checks only that it exists). Keen ears stays a
    Shadow pick; the pick list already leaves out talents held.
@@ -836,10 +873,14 @@ never was in "stealth").
 7. **The `lurking` status goes** with the ability: nothing else uses it (the creatures' `lurks`
    is a type field of its own, `lurk.rs`, unchanged).
 8. **Effect kinds that go**: `hearing` (becomes `listen`), `exact_sounds`, `exact_footsteps`,
-   `silent_doors`, `attack_noise_percent`; `lurk { status }` becomes `lurk { hide }`;
-   `familiar_sight` becomes `familiar_senses` with the talent. `footsteps_percent` stays, for the
-   profane gifts' feet; `sees_unaware`, `silent_unburdened`, `scent`, `spawn_every_percent`,
-   `inner_light` stay.
+   `silent_doors`; `lurk { status }` becomes `lurk { hide }`; `familiar_sight` becomes
+   `familiar_senses` with the talent. `footsteps_percent` stays, for the profane gifts' feet;
+   `attack_noise_percent` (Silent tread's), `sees_unaware`, `silent_unburdened`, `scent`,
+   `spawn_every_percent`, `inner_light` stay.
+9. **Predator's senses** (the owner's rename of Blood-nosed; the build may refine the name
+   within the owner's rule, a name of no one sense): id `predators_senses`, a renamed file, the
+   gift's weight, tier, line, relations, and description unchanged ("You smell blood from far
+   off, wherever it runs, and hear more keenly." already names both).
 
 ### 9.7 The data changes
 
@@ -855,7 +896,7 @@ Every id renamed is a renamed file, with no alias: saves are pinned to the game 
 | `talents/watchful.toml` | deleted |
 | `horoscope.toml` | the Griffin: `grants = ["hoard_sense", "keen_ears", "set_in_ways"]` |
 | `talents/heavy_footed.toml` | `{ kind = "quiet", value = -2 }` for `footsteps_percent` |
-| `talents/hide_in_plain_sight.toml` → `talents/silent_tread.toml` | `id = "silent_tread"`, effects `silent_unburdened`, `{ kind = "quiet", value = 4 }`; `attack_noise_percent` out; new description |
+| `talents/hide_in_plain_sight.toml` → `talents/silent_tread.toml` | `id = "silent_tread"`, effects `silent_unburdened`, `{ kind = "quiet", value = 4 }`, `attack_noise_percent` kept; new description |
 | `classes/08-thief.toml` | level 50: `talent = "silent_tread"` |
 | `talents/tracker.toml` | effects `{ kind = "listen", value = 2 }`, `{ kind = "notice", value = 2 }`; `exact_sounds` out; `systems = ["hearing", "awareness"]`; new description |
 | `talents/quiet_delver.toml` → `talents/off_the_beaten_track.toml` | `id = "off_the_beaten_track"`, effect unchanged; new name and description |
@@ -866,8 +907,8 @@ Every id renamed is a renamed file, with no alias: saves are pinned to the game 
 | `talents/lurk.toml` | `effects = [{ kind = "lurk", hide = 4 }]` (the passive: +4 Hide on a wait turn and the free blow); no class active; new description |
 | `status/790-lurking.toml` | deleted (only Lurk used it) |
 | `surprise.toml` | `[notice] still = 2` (§9.4) |
-| `profane/blood_nosed.toml` | `hearing` → `listen` (or cut: §11, still open) |
-| `talents/README.toml` | the effect kinds of §9.6 (`hide`, `quiet`, `notice`, `listen` in; the five out; `familiar_senses`; `lurk { hide }` for `lurk { status }`) |
+| `profane/blood_nosed.toml` → `profane/predators_senses.toml` | `id = "predators_senses"`, `name = "Predator's senses"`; `{ kind = "hearing", value = 2 }` → `{ kind = "listen", value = 2 }`; the scent, weight, tier, line, and description unchanged. The gift moves in the files' order, so the profane draws snapshot (`gift_table_tests__profane_ten_meals.snap`, which names it) changes: read its diff |
+| `talents/README.toml` | the effect kinds of §9.6 (`hide`, `quiet`, `notice`, `listen` in; the four out; `familiar_senses`; `lurk { hide }` for `lurk { status }`) |
 
 Code that names them (for the build, not this PR): the effect enums and sums
 (`talent/stealth.rs`, `talent/senses.rs`, `talent.rs`, `noise.rs`, `perception/mod.rs`), the
@@ -895,7 +936,7 @@ fi`; the classes to check with `cargo xtask lang --forms fi`). The game stays va
 | `sharp_eyed` | Sharp-eyed | Little escapes your eye: you notice those who would stay out of sight sooner. | `Tarkka\|silmäinen/38` | Harva asia jää silmältäsi huomaamatta: huomaat näkyvistä pysyttelevät aiemmin. |
 | `keen_ears` | Keen ears | unchanged ("You hear fainter sounds.") | unchanged | unchanged |
 | `heavy_footed` | Heavy-footed | unchanged ("You are clumsy on the ground: your footsteps are louder.") | unchanged | unchanged |
-| `silent_tread` | Silent tread | Your steps are hard to hear, and unburdened they make no sound at all. | `Äänetön/34*C askel/49` | Askeliasi on vaikea kuulla, ja kuormattomana ne eivät päästä ääntäkään. |
+| `silent_tread` | Silent tread | Your steps are hard to hear, and unburdened they make no sound at all; your attacks are quieter too. | `Äänetön/34*C askel/49` | Askeliasi on vaikea kuulla, ja kuormattomana ne eivät päästä ääntäkään; hyökkäyksesikin ovat hiljaisempia. |
 | `tracker` | Tracker | Your senses are a hunter's: you hear and see what others miss. | unchanged (`Jäljittäjä/10`) | Aistisi ovat metsästäjän: kuulet ja näet sen, minkä muut ohittavat. |
 | `off_the_beaten_track` | Off the beaten track | You keep to the dungeon's byways, so what lives there finds its way to you only half as often. | `Syrjäpolkujen kulkija/12` | Kuljet luolaston syrjäpolkuja, joten siellä asuvat löytävät tiensä luoksesi vain puolet niin usein. |
 | `blood_scent` | Blood scent | You smell bleeding creatures in the dark from well beyond your darkvision, and know where each one is. | unchanged (`Veren vainu/1`) | Haistat verta vuotavat olennot pimeässä paljon kauempaa kuin pimeänäkösi ulottuu, ja tiedät, missä kukin on. |
@@ -903,7 +944,26 @@ fi`; the classes to check with `cargo xtask lang --forms fi`). The game stays va
 | `watchful` | — | deleted | deleted | deleted |
 | `lurk` | Lurk | You lie in wait: while you wait, you are harder to see, and a foe that steps up beside you without having noticed you takes your blow at once, caught off guard. | unchanged (`Väijyntä/9*J`) | Väijyt: odottaessasi sinua on vaikeampi nähdä, ja vihollinen, joka astuu viereesi sinua huomaamatta, saa heti iskusi yllätettynä. |
 | the ability `lurk`, the status `lurking`, the message `too_late_to_lurk` | — | `too_late_to_lurk` deleted (`en/messages/classes.toml`); the status's `name`/`start` go with its file | — | deleted: `fi/lexicon/ability.toml` `lurk`, `fi/lexicon/status.toml` and `fi/data/status.toml` `lurking`, `fi/messages/classes.toml` `too_late_to_lurk` |
-| `blood_nosed` (profane) | unchanged | if its hearing is cut: "You smell blood from far off, wherever it runs." | unchanged | the matching line, without the hearing |
+| `predators_senses` (profane; was `blood_nosed`) | Predator's senses | unchanged ("You smell blood from far off, wherever it runs, and hear more keenly."), and its `line` unchanged | `{ word = "Pedon aisti/5", plural_only = true }` in `fi/lexicon/talent.toml` for `blood_nosed`'s `Veri\|nenäinen/38` (as Familiar's senses: genitive + plural *aistit*) | unchanged, moved to the new key in `fi/data/talent.toml` (description) and `fi/data/profane.toml` (line), restamped |
+
+### 9.8 With the thief design
+
+The thief design (`docs/design/thief.md`, approved in #2564) builds on this one and owns the
+sneak attack and the thief's level table; this design owns noticing, hearing, the four stats,
+stillness, and Lurk's passive rule. Where they meet:
+
+| Piece | The thief design | Here |
+|---|---|---|
+| **The sneak attack** | ×2 damage (the sneak multiplier), before Protection, criticals stacking, flat-footed; no initiative check, no Surprised (both retired); the sneak dice retired | the unseen blow and Lurk's free blow are sneak attacks (§7.2, §9.4); today's dice and check only if this lands first |
+| **Lurk** (thief 6) | the passive of §9.4; its free blow a sneak attack, ×M, flat-footed, **no initiative check**; at most one a turn, Master thief does not lift it | the same (§9.4); no mark once openings are retired |
+| **Skulk** (thief 1, new) | +2 Hide and +2 Quiet, always (the owner: both senses fit the name) | in the Hide and Quiet sums (§4.2, §5.1) and the talents' table (§9.2); the thief design's data and language (its §9.1), not this design's §9.7 |
+| **The feint** | the Feint ability retired for everyone; a rider on weapon attacks for anyone trained in Bluff that seldom Staggers; **Staggered is not unaware**; Practised feint +4 (thief and bard 12) | no part of noticing; a feint never makes a sneak attack (§3.2, §8) |
+| **Silent tread** (thief 50) | "+4 Quiet; unburdened, silent steps" (the stealth design's rename) | the same, and its quieter attacks kept (the owner, after the thief design was written: §9.6) |
+| **Ambusher** (Shadow pick) | needs **Stealth 50** (the owner; 30 today) and level 9; +1 to the sneak multiplier | unchanged here: not a stealth stat, so not in §9.2; Stealth 50 is +13 Hide and +13 Quiet on this design's curve (§4.2) |
+
+The level-1 thief's numbers in this design leave Skulk out (§8's note). Build order: this
+design's S6 before the thief design's slice 5 (which names Lurk, Hide, Quiet, and Silent tread);
+the thief design's slices 1–4 need not wait for this one.
 
 ## 10. The data, the wiki, the docs; build slices
 
@@ -1001,9 +1061,10 @@ per-look tables and the light and distance terms, from data and `check::ways`; `
 `memory_turns` moved); a beacon table from `lights.toml` (`sight.rs`); a hearing table
 (`hearing.rs`: the §5.2 chances and stages); the creature numbers pages show Stealth, Spot,
 Listen, and ears (`creatures.rs`). The talents' tables (`talents.rs`, its text arms in
-`talents/stealth.rs` and `talents/senses.rs`: the four stats in, exact placing, silent doors, and
-attack noise out, Lurk's passive), so `talents-*.md`, the class pages' level tables (thief 6 and
-50, witch 25), `horoscope.md` (the Griffin's Keen ears), and `status-list.md` (Lurking gone) follow
+`talents/stealth.rs` and `talents/senses.rs`: the four stats in, exact placing and silent doors
+out, Silent tread's quieter attacks kept, Lurk's passive), so `talents-*.md`, the class pages' level tables (thief 6 and
+50, witch 25), `horoscope.md` (the Griffin's Keen ears), the profane gifts' tables (Predator's
+senses, its anchor from its new id), and `status-list.md` (Lurking gone) follow
 from data; the §9.4 ambush table (`surprise.rs`). Worked example boxes: one noticing check, one
 hearing check, one ambush from waiting.
 
@@ -1026,11 +1087,11 @@ stillness, its table rows), `docs/dev/progression.md` (the `lurk` row), `docs/de
 | Slice | What | Size |
 |---|---|---|
 | S1 | **Invisible sheds no light** (§7.1): `light/cache.rs`, a test per source kind, wiki `creature-tricks.md`, `lantern.md` | small |
-| S2 | **Noticing by creatures** (§4.1–4.4, §7.2): `Actor::noticed`, `notice.rs` replacing `slip.rs`, the watcher's roll at the creature's look for any hider (player, ally, creature), busy, beacons in `lights.toml`, `hide` on its curve, `World::unaware` and the initiative check on the noticed set, `Mind::missed` and `[slip]` out; the wiki and its tables | medium |
+| S2 | **Noticing by creatures** (§4.1–4.4, §7.2): `Actor::noticed`, `notice.rs` replacing `slip.rs`, the watcher's roll at the creature's look for any hider (player, ally, creature), busy, beacons in `lights.toml`, `hide` on its curve, `World::unaware` on the noticed set (the initiative check too, unless the thief design's slice 2 has retired it: §7.2), `Mind::missed` and `[slip]` out; the wiki and its tables | medium |
 | S3 | **Noticing by the player** (§4.5, §4.6): the player's look in `perceive.rs`, the snapshot leaving out the unnoticed (`unseen_by_player`), `Mind::noticed` out and `memory_turns` moved, Spot training; a screen snapshot case for a creature unnoticed in view (shown nothing); the wiki (`sight.md`, `surprise.md`) | medium |
 | S4 | **Hearing by the check** (§5, §6): the hearing check for creatures and the player, `[heard]`, `quiet` and `listen` as terms, `hearing` → `ears` across the types, dens on the stage, the stage's pick, swing at air with its noise, bump, paths ignoring the unseen, messages (en, fi), wiki | medium to large |
 | S5 | **Creatures' Stealth, Spot, Listen** (§4.6): the values, the README, the creature tables | small |
-| S6 | **The talents and Lurk** (§9): the four stats' effect kinds (`hide`, `quiet`, `notice`, `listen`), every talent change of §9.2 and file of §9.7, Watchful cut and the Griffin's grant, the three renames, Lurk passive (its free blow, one a turn) with the ability and `lurking` out, `ember` beacons; English and Finnish; the talents' tables and pages; "saves change" | medium |
+| S6 | **The talents and Lurk** (§9): the four stats' effect kinds (`hide`, `quiet`, `notice`, `listen`), every talent change of §9.2 and file of §9.7, Watchful cut and the Griffin's grant, the four renames (Silent tread, Off the beaten track, Familiar's senses, Predator's senses), Lurk passive (its free blow, one a turn) with the ability and `lurking` out, `ember` beacons; English and Finnish; the talents' tables and pages; "saves change" | medium |
 
 S1 and S2 are independent; S3 after S2; S4 after S1 and S2 (the tests of the invisible chase want
 the light out, and "does not see" is S2's); S5 after S3; S6 after S3 and S4 (Notice is the player's
@@ -1083,24 +1144,25 @@ and its numbers put in the PRs.
    it counts for hearing too.
 8. **Being hurt** no longer reveals a hider (today it ends a slip); only being struck by the hider
    does, or seeing it attack.
-9. **The talents** (§9.6): Light step's silent doors and Silent tread's quieter attacks go by
-   the owner's table; the Griffin is born with Keen ears; Shadow-wise and Sharp-eyed are Shadow
-   picks without needs; Quiet delver is kept as Off the beaten track; `ember` beacon 1; a wait
-   turn is the last action a wait; the `lurking` status goes.
+9. **The talents** (§9.6): Light step's silent doors go by the owner's table; the Griffin is
+   born with Keen ears; Shadow-wise and Sharp-eyed are Shadow picks without needs; Quiet delver
+   is kept as Off the beaten track; `ember` beacon 1; a wait turn is the last action a wait; the
+   `lurking` status goes.
+10. **With the thief design** (§9.8): its sneak attack (×2, no initiative check, no Surprised)
+    is the unseen blow's and Lurk's; Lurk's blow sets no mark once openings are retired; the
+    level-1 thief's figures here leave its Skulk out.
 
-**Still open** (for the owner):
+**Decided by the owner, the leftovers** (#2552, 2026-12-03; written in above):
 
-1. **A cue for an unnoticed creature in view**: not decided. As designed there is none (the
-   snapshot omits it; its sounds are heard as any). Left out unless the owner asks.
-2. **The kobold's torch.** By the owner's rule (light on the square, the watcher's own light
-   included) a kobold's torch lights the thief −7 beside it, so a level-1 thief creeps up on the
-   commonest early foe about 1 time in 150 (1 in 9 if it is busy; Stealth 200: 1 in 2). Keep it
-   (strike the busy kobold, or the torchless), or leave the watcher's own carried light out of
-   the square's light (a torch-bearer is night-blind beyond its flame): then the kobold is as a
-   goblin, about 1 in 2 at level 1.
-3. **Blood-nosed** (a profane gift, a talent of the profane tree): "You smell blood from far off
-   … and hear more keenly", hearing +2. By the owner's rule a nose gift should touch smell only.
-   Recommended: cut its hearing (it keeps the scent); or keep it as `listen` +2 and rename it so
-   the name covers both. Until decided, the build moves it to `listen` +2 unchanged.
-4. **Silent tread's quieter attacks** (decided here to go, by the table's letter): the owner may
-   want the level-50 thief to keep them; one line.
+1. **The kobold's own torch** counts against the hider, as designed: "emergent gameplay" (§4.3).
+   A level-1 thief creeps up on a torch-bearing kobold about 1 time in 150 (1 in 9 if it is
+   busy; Stealth 200: 1 in 2); the busy and the torchless are the thief's marks.
+2. **No cue** for an unnoticed creature in view (§4.6): the snapshot omits it; its sounds are
+   heard as any.
+3. **Silent tread keeps its quieter attacks** (§9.2, §9.6): `attack_noise_percent` stays.
+4. **Blood-nosed is renamed Predator's senses** (fi *Pedon aistit*), its effects kept: the
+   scent of bleeding creatures within 8 cells and +2 Listen (§9.2, §9.6, §9.7). The build may
+   refine the name within the owner's rule (a name of no one sense).
+
+**Still open** (for the owner): nothing. The numbers are data, to be tuned; the owner judges
+§8's targets as the build's reruns of the §2 harness give them.
