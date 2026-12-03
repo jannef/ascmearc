@@ -586,6 +586,23 @@ impl Panel {
         }
     }
 
+    /// A row that cannot be chosen now, greyed out (the UI's disabled color, [`TEXT_DIM`]):
+    /// never selected, so no cursor and no `<` `>`.
+    pub fn row_dimmed(
+        &self,
+        console: &mut Console,
+        y: i32,
+        label: &str,
+        value: &str,
+        label_w: i32,
+    ) {
+        let x = self.inner_x();
+        console.print(x + 2, y, label, TEXT_DIM);
+        if !value.is_empty() {
+            console.print(x + 2 + label_w + 2, y, &format!("  {value}  "), TEXT_DIM);
+        }
+    }
+
     /// The hint line at the bottom, in the panel's inner width.
     pub fn footer(&self, console: &mut Console, text: &str) {
         let y = self.y + self.h - 2;

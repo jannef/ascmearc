@@ -266,13 +266,6 @@ text = "Reset to defaults"
 [reset_help]
 text = "Restores these settings (not the key bindings)."
 
-# The two sample lines under the help: how text and the marks read at this size and palette.
-[sample]
-text = "Sample: legible text, then  [ marked ]  and  * flagged *"
-
-[sample_accent]
-text = "Sample accent text"
-
 # The heading above the Sound rows.
 [sound_heading]
 text = "Sound"
