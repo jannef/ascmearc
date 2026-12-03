@@ -253,9 +253,17 @@ impl Row {
         }
     }
 
-    /// Whether the row cannot be chosen now: one of the preset's, with the preset on.
+    /// Whether the row is one of the Sound group's under the Sound switch: while sound is off
+    /// nothing plays, so it is locked as the preset's rows are, its value kept (#2589).
+    fn under_sound(self) -> bool {
+        matches!(self, Row::Audio(a) if a != Audio::Sound)
+    }
+
+    /// Whether the row cannot be chosen now: one of the preset's with the preset on, or one
+    /// under the Sound switch with sound off.
     fn locked(self, settings: &Settings) -> bool {
-        settings.reduced_effects && self.under_preset()
+        (settings.reduced_effects && self.under_preset())
+            || (!settings.audio.sound && self.under_sound())
     }
 }
 
@@ -746,7 +754,7 @@ mod tests {
     fn the_sound_rows_change_their_own_setting() {
         let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
         to_sound(&mut screen, &mut s);
-        // Sound effects: on and off.
+        // Sound: on and off.
         press(&mut screen, &mut s, Nav::Enter);
         assert!(!s.audio.sound);
         press(&mut screen, &mut s, Nav::Right);
@@ -855,10 +863,10 @@ mod tests {
         let all = lines.join("\n");
         let at = |s: &str| lines.iter().position(|l| l.contains(s));
         let heading = at(" Sound ").expect(&all);
-        assert_eq!(at("> Sound effects"), Some(heading + 1), "{all}");
+        assert_eq!(at("> Sound"), Some(heading + 1), "{all}");
         assert_eq!(arrows(&lines), "↑↓", "{all}");
         assert!(
-            at("Synthesised sounds for what you see and hear.").is_some(),
+            at("All the game's sound, the music too.").is_some(),
             "{all}"
         );
         // Further down the options scroll, the selected row on the last line.
@@ -931,6 +939,61 @@ mod tests {
         assert_eq!(s, before);
         press(&mut screen, &mut s, Nav::Down);
         assert_eq!(ROWS[screen.selected], Row::Effect(Effect::GlyphAnimation));
+    }
+
+    /// With Sound off, the rows under it are locked as the preset's are (#2589): the cursor
+    /// passes them by both ways, a press can't change them, they are drawn greyed with no
+    /// arrows, and their own values are as they were when sound comes back.
+    #[test]
+    fn the_sound_rows_are_locked_while_sound_is_off() {
+        let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
+        s.audio.master = 30;
+        to_sound(&mut screen, &mut s);
+        let sound = screen.selected;
+        press(&mut screen, &mut s, Nav::Enter);
+        assert!(!s.audio.sound);
+        let before = s.clone();
+        // Down from Sound jumps past the group to the first row after it, Up back.
+        press(&mut screen, &mut s, Nav::Down);
+        assert_eq!(ROWS[screen.selected], Row::Files);
+        press(&mut screen, &mut s, Nav::Up);
+        assert_eq!(screen.selected, sound);
+        // Every locked row ignores Left, Right, and Enter, were the cursor on it.
+        for (i, row) in ROWS.iter().enumerate() {
+            if !row.under_sound() {
+                continue;
+            }
+            screen.selected = i;
+            for nav in [Nav::Left, Nav::Right, Nav::Enter] {
+                press(&mut screen, &mut s, nav);
+            }
+        }
+        assert_eq!(s, before);
+        // Greyed, with no arrows; the Sound row itself not.
+        screen.selected = sound;
+        let mut console = Console::default();
+        console.resize(100, 48);
+        screen.draw(&mut console, &s);
+        let lines = text(&console);
+        let at = |t: &str| lines.iter().position(|l| l.contains(t)).expect(t);
+        let fg = |label: &str| {
+            let y = at(label);
+            let x = lines[y].find(label).unwrap();
+            let x = lines[y][..x].chars().count() as i32;
+            (console.get(x, y as i32).unwrap().fg, lines[y].clone())
+        };
+        for label in ["Volume", "Music quality", "Speakers", "Reduced audio"] {
+            let (color, line) = fg(label);
+            assert_eq!(color, TEXT_DIM, "{label}");
+            assert!(!line.contains('<'), "{line}");
+        }
+        assert_eq!(fg("Where are my files?").0, TEXT);
+        // On again: the rows are the cursor's once more, their own values unchanged.
+        press(&mut screen, &mut s, Nav::Enter);
+        assert!(s.audio.sound);
+        assert_eq!(s.audio.master, 30);
+        press(&mut screen, &mut s, Nav::Down);
+        assert_eq!(ROWS[screen.selected], Row::Audio(Audio::Master));
     }
 
     #[test]

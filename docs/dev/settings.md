@@ -111,7 +111,10 @@ an old file's `mono` is an unknown setting, warned and dropped), and `reduced`; 
 shows them under a Sound heading after Language: a volume steps by 10 with Left and Right
 (Enter does nothing to it), a switch flips, the music quality and the speakers cycle; fixed
 keys, no command. What
-the client makes of them is docs/dev/audio.md "In the game". With the Sound rows the options
+the client makes of them is docs/dev/audio.md "In the game". The Sound row is the one switch
+for all of it, the music too (the master gain is 0 while it is off); while it is off the rows
+under it are locked exactly as the reduced-effects preset's are (`Row::locked`, #2589): greyed,
+passed by the cursor, deaf to Left, Right, and Enter, their values kept. With the Sound rows the options
 are taller than a 24-row window: the screen's options scroll (`settings_screen.rs::scrolled`),
 the selected row on the last line shown and an arrow at the right edge for more above or below;
 the gap before the actions goes first, then the blank line above the help.

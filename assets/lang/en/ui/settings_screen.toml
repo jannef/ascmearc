@@ -75,10 +75,10 @@ text = "Reduced audio"
 text = "Only the most important sounds, and no bursts of them."
 
 [audio_sound]
-text = "Sound effects"
+text = "Sound"
 
 [audio_sound_help]
-text = "Synthesised sounds for what you see and hear."
+text = "All the game's sound, the music too."
 
 [audio_speakers]
 text = "Speakers"

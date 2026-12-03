@@ -1,0 +1,48 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Welcome to Showcase. Press ? for controls.
+
+
+                    ┌─ Settings ───────────────────────────────────────────────┐
+                    │                                                          │
+                    │   Font size                 18 px                        │
+                    │   Graphics quality          Max                          │
+                    │   Reduced effects           Off                          │
+                    │     Glyph animation         On                           │
+                    │     Light flicker           On                           │
+                    │     Slides, camera          On                           │
+                    │     Bloom and glow          On                           │
+                    │     Heat haze               On                           │
+                    │     Particles               On                           │
+                    │     Lighting                Basic                        │
+                    │     Screen fades            On                           │
+                    │     Screen shake            On                           │
+                    │     Weather                 On                           │
+                    │   Reduce motion sickness    Off                          │
+                    │   Spell glow                On                           │
+                    │   Blood                     On                           │
+                    │   Color palette             Default                      │
+                    │   Clock                     24-hour                      │
+                    │   Temperature               °C (Celsius)                 │
+                    │   Language                  English                      │
+                    │ Sound                                                    │
+                    │   Sound                     Off                          │
+                    │   Volume                    60 %                         │
+                    │   Interface                 100 %                        │
+                    │   Game                      100 %                        │
+                    │   Alerts                    100 %                        │
+                    │   Music                     100 %                        │
+                    │   Music quality             Auto                         │
+                    │   Mute in background        On                           │
+                    │   Speakers                  Auto                         │
+                    │   Reduced audio             Off                          │
+                    │                                                          │
+                    │ > Where are my files?                                    │
+                    │   Reset to defaults                                      │
+                    │   Back                                                   │
+                    │                                                          │
+                    │ Where settings and saves are, and open the folder.       │
+                    │ ↑↓ select   ←→ change   Esc back                         │
+                    └──────────────────────────────────────────────────────────┘
