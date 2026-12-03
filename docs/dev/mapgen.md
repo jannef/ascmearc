@@ -98,6 +98,23 @@ Wyrtholm and Wulfeshol caves 100×40, Bānfeld and Brocenburg rooms 80×21, four
 name their criminal's vault on floor 4 (`mapgen/lairs_tests.rs`, with a snapshot of each bottom
 floor and a check over four seeds that the criminal is there once and on no floor above).
 
+**Generation time** (#2682; docs/design/level-generators.md §8.3): `ascmearc-cli sweep --time`
+times every generation (`mapgen::generate_measured`, which returns the level with its
+`mapgen::Effort`: the generator kind, none for a local area, the size asked for, and the attempts
+used; core counts, only the CLI reads the clock) and prints a Markdown table per kind and size:
+the median and worst time of the whole call (every attempt, the loot, the population) and the
+attempts, mean and most (docs/dev/cli.md "Probes"). The weekly `Ignored tests` workflow runs it on
+a release build (`--seeds 5 --areas 300`) into its job summary. **It is a report, not a test**:
+nothing passes or fails on a time (shared runners vary for reasons not ours). A change to a
+generator quotes the table before and after, and is held to these targets (release build, all
+attempts included):
+
+| Level | Target |
+|---|---|
+| a local area (80×40), drainage included | 10 ms |
+| a dungeon floor up to 120×60 | 30 ms |
+| the largest a kind allows (400×300) | 250 ms |
+
 **Branches and level plans** (#1834; `content/dungeon.rs`, the field reference
 `data/dungeons.toml`): a `[[dungeon]]` table holds only the branch fields (id, name, arrival,
 depth, kind with floors/clearing/top, below, bottom, `[dungeon.endless]`, `[dungeon.portal]`); its
