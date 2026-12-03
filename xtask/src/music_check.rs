@@ -303,8 +303,9 @@ fn refusals(abc: &str) -> Vec<String> {
             match l {
                 HeaderLine::Field(f) => field(f, &line, out),
                 HeaderLine::Directive(d) => directive(&d.value, line(d.span.start), out),
-                // A line this check does not know yet holds nothing it looks for.
-                _ => {}
+                other => {
+                    unreachable!("the check does not know this kind of header line: {other:?}")
+                }
             }
         }
     };
@@ -324,7 +325,11 @@ fn refusals(abc: &str) -> Vec<String> {
                                 element(e, &line, &mut out);
                             }
                         }
-                        _ => {}
+                        other => {
+                            unreachable!(
+                                "the check does not know this kind of body line: {other:?}"
+                            )
+                        }
                     }
                 }
             }
@@ -337,7 +342,7 @@ fn refusals(abc: &str) -> Vec<String> {
                 "{}: fields between tunes: write them in the tune's header",
                 line(span.start)
             )),
-            _ => {}
+            other => unreachable!("the check does not know this kind of section: {other:?}"),
         }
     }
     out
