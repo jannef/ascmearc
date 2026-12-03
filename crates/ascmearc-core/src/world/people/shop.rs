@@ -237,11 +237,13 @@ pub fn favour(content: &Content, shops: &Shops, actor: &crate::world::Actor) -> 
     (haggling(content, shops, actor) + alignment).clamp(-MAX_FAVOUR, MAX_FAVOUR)
 }
 
-/// What `actor`'s own gifts for haggling give, in percent, before the cap: their Presence,
-/// their skills, and their talents, without a keeper's view of their alignment. A service's
+/// What `actor`'s own gifts for haggling give, in percent, before the cap: their Presence (as
+/// the rules read it: raised by what they wear, lowered by drains, #2583), their skills, and
+/// their talents, without a keeper's view of their alignment. A service's
 /// price moves by it (`service.rs`: a healer's and a sage's, #1031).
 pub fn haggling(content: &Content, shops: &Shops, actor: &crate::world::Actor) -> i32 {
-    let presence = actor.stats.modifier(Stat::Presence) * i32::from(shops.presence);
+    let presence = actor.effective_stats(content).modifier(Stat::Presence);
+    let presence = presence * i32::from(shops.presence);
     let bargain = actor.skill_effect(content, Effect::Bargain);
     presence + bargain + actor.talent_mods(content).fortune.favour_percent
 }

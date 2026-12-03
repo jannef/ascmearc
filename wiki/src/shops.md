@@ -96,7 +96,7 @@ Each kind of shop asks a share above an object's worth, and pays a share of the 
 it buys. Several things move prices:
 
 - Your [Presence](stats.md#stat-presence) moves prices in your favour, or against you if it is
-  low.
+  low. What you wear that raises it counts, and so does what lowers it.
 - The [Negotiation](skills.md#skill-negotiation) skill, if you are trained in it, makes you pay
   less and get offered more.
 - Shopkeepers are good folk, so your [alignment](alignment.md) moves their prices too. A saint
