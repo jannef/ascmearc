@@ -10,11 +10,12 @@
 //!   aura's radius (the fov's round radius) that it reaches, by line of sight from the bearer (no
 //!   light needed) or, a heard aura, by the hearing rules as a voice of its `loudness` made where
 //!   the bearer stands (`noise::hearers`: through walls and doors, Listen's keener threshold at a
-//!   door included), in actor id order, unless an aura of fear finds it fearless (the fear rule,
-//!   `World::fearless`: no mind, immune, warded; its check is then Willpower), makes the aura's check (its stat's effective modifier,
+//!   door included), in actor id order, unless an aura of fear finds it heedless (the fear rule,
+//!   `World::heedless`: no mind, immune; its check is then Willpower), makes the aura's check (its stat's effective modifier,
 //!   the talents' checks of the stat, and the player's Knowledge of the bearer; two draws) or
 //!   takes its `severity` degrees, the aura's `damage_type` resistance taking its share, caused by
-//!   the bearer (`World::afflict`: immunity, wards, and the status's own `damage_type` apply). A
+//!   the bearer (`World::afflict`: immunity, wards, and the status's own `damage_type` apply; a
+//!   warded player is told of the ward then, #2633). A
 //!   check made trains the stat as a drain resisted does. If anyone was in reach, the bearer takes
 //!   `ceil(every / 6)` degrees of `aura`. No time is spent, and no noise is made (a wail is its
 //!   cry). An ally of the player's has none (the auras are the dread's).
@@ -117,9 +118,10 @@ impl World {
         let Some(aura) = def.aura.as_ref() else {
             return;
         };
-        // Fear (a status that flees) passes the fearless by (`fear.rs`) before its Willpower
-        // check (the loader's rule).
-        if content.status(aura.status).flees && self.fearless(target, aura.status) {
+        // Fear (a status that flees) passes the mindless and the immune by (`fear.rs`) before
+        // its Willpower check (the loader's rule); a ward is `afflict`'s, which tells the
+        // player of it when the check fails.
+        if content.status(aura.status).flees && self.heedless(target, aura.status) {
             return;
         }
         if let Some((stat, difficulty)) = aura.check {

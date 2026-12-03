@@ -89,7 +89,9 @@ pub enum StatUse {
     BigHit,
     /// A kill of the player's in melee of a creature of their level or above.
     Killed,
-    /// A check against a disease won, catching it or as it progresses (not a Willpower one).
+    /// A check won against what someone or something put on the player: a disease (catching
+    /// it or as it progresses), a creature's rider, aura, or drain, fear. Trains only the rule
+    /// of the stat the check was made with (`World::train_resisting`).
     Resisted,
     /// Falling through the ice.
     Plunge,
@@ -136,8 +138,6 @@ pub enum StatUse {
     /// A long action of more than one turn done to its end: a rest, a wall dug through, a
     /// search for a while, a meal.
     Endured,
-    /// A Willpower check against a disease won (brain fever).
-    ResistedWill,
     /// A blow of the player's that lands while they are Hungry or worse.
     HungryFight,
     /// Mana spent on an ability (`World::spend_mana`).
@@ -233,7 +233,10 @@ impl StatUse {
             StatUse::Hurt => "a blow that costs you hit points",
             StatUse::BigHit => "a big hit or a critical on you",
             StatUse::Killed => "a kill of yours up close, of a foe of your level or above",
-            StatUse::Resisted => "fighting off a disease (a check won, other than a Willpower one)",
+            StatUse::Resisted => {
+                "a check of this stat won against a disease, a poison, a grab, fear, or another \
+                 creature's attack"
+            }
             StatUse::Plunge => "falling through the ice",
             StatUse::Marched => "a step on the overworld",
             StatUse::HungryStep => "acting (not waiting) while Hungry, not yet Weak",
@@ -265,7 +268,6 @@ impl StatUse {
                 "a long action of more than one turn done to its end (a rest, a wall dug \
                  through, a search for a while, a meal)"
             }
-            StatUse::ResistedWill => "fighting off a disease with Willpower (brain fever)",
             StatUse::HungryFight => "a blow of yours that lands while you are Hungry or worse",
             StatUse::Cast => "spending mana on an ability",
             StatUse::Prayed => "praying at an old altar",

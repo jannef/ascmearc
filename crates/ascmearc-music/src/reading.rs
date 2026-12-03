@@ -14,6 +14,7 @@ use crate::packed::{
     SEGMENT, TIERS, check_limits, check_segment, check_tempo_end, check_tempo_head, hall_of,
 };
 use crate::timed::STEP;
+use alloc::vec::Vec;
 use ascmearc_synth::section::Players;
 
 /// A table of records the reader takes a chunk at a time.
@@ -177,7 +178,7 @@ impl Reading {
                 match (left - n, table) {
                     (0, Table::Segments) => {
                         let t = &p.tempo;
-                        let segments = std::mem::take(&mut self.segments);
+                        let segments = core::mem::take(&mut self.segments);
                         p.tempo = TempoMap::from_parts(t.grid(), t.base(), segments, t.end());
                         Phase::Loop
                     }
@@ -251,7 +252,7 @@ impl Reading {
                 }
                 if last == p.lanes.len() {
                     self.phase = Phase::Done;
-                    return Ok(Some(std::mem::replace(
+                    return Ok(Some(core::mem::replace(
                         &mut self.piece,
                         Reading::new().piece,
                     )));

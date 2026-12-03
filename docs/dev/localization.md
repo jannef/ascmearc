@@ -51,7 +51,9 @@ embedded like the rest of the content). Dependencies: `ascmearc-fi` (Finnish wor
 module"), and behind two default features `serde` (the derives: `Phrase`, `Arg`, `MessageId`,
 `Role` serialize; `LangFile`, `GenericSpec`, `PluralRules`, `Template` deserialize from any format) and `toml`
 (with `serde`: `lang::parse`, `Templates::parse`, `MapLexicon::parse`, `Plurals::add`,
-`Language::from_toml`, `add_templates`, `add_lexicon`); `proptest` for tests. Without them the
+`Language::from_toml`, `add_templates`, `add_lexicon`); `proptest` for tests. A third default
+feature, `std`, is the standard library: without it the crate is `#![no_std]` with `alloc`
+(`docs/dev/releases.md` "Without the standard library"). Without them the
 crate builds and tests its core (`cargo test -p ascmearc-lang --no-default-features`: the tests
 that read TOML are left out), and a program builds its languages in code (`LangFile::new`,
 `Language::from_file`, `define`, `MapLexicon::insert`). Cargo unifies features, so no other build

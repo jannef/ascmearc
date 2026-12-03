@@ -10,6 +10,8 @@ use crate::expand::{Bar, TempoMark};
 use crate::fixed::Fixed;
 use crate::score::{NoteId, Score};
 use crate::time::{Share, Time};
+use alloc::string::String;
+use alloc::vec::Vec;
 
 /// A score and what its compile reported: [`crate::perform::compile_piece`]'s result.
 #[derive(Clone, Debug, PartialEq, Eq)]

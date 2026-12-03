@@ -13,15 +13,18 @@ repository.workspace = true
 
 [dependencies]
 # The `fi` morphology's word-level inflection.
+# Without `std` (the workspace's entry), which this crate's own `std` turns on.
 ascmearc-fi.workspace = true
-serde = { workspace = true, optional = true }
-toml = { workspace = true, optional = true }
+serde = { version = "1", default-features = false, features = ["alloc", "derive"], optional = true }
+toml = { version = "1.1", default-features = false, features = ["parse", "serde"], optional = true }
 
-# Both on by default; without them the crate is the message model, the morphologies, and the
+# All three on by default; without `serde` and `toml` the crate is the message model, the morphologies, and the
 # renderer alone, and a program builds its languages in code or reads its own format (crate docs,
 # "Features").
 [features]
-default = ["serde", "toml"]
+default = ["std", "serde", "toml"]
+# The standard library; without it the crate is `#![no_std]` and needs only `alloc`.
+std = ["ascmearc-fi/std", "serde?/std", "toml?/std"]
 # The serde derives: `Phrase`, `Arg`, `MessageId`, `Role` serialize (a program's saves), and
 # `LangFile`, `GenericSpec`, and `Template` deserialize from any format.
 serde = ["dep:serde"]

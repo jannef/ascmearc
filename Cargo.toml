@@ -47,7 +47,8 @@ repository = "https://github.com/jannef/ascmearc"
 ascmearc-assets = { path = "crates/ascmearc-assets", default-features = false }
 ascmearc-core = { path = "crates/ascmearc-core" }
 ascmearc-engine = { path = "crates/ascmearc-engine" }
-ascmearc-fi = { path = "crates/ascmearc-fi" }
+# Its one user, ascmearc-lang, turns `std` on through its own `std` (`no_std` builds, #2445).
+ascmearc-fi = { path = "crates/ascmearc-fi", default-features = false }
 ascmearc-icon = { path = "crates/ascmearc-icon" }
 ascmearc-lang = { path = "crates/ascmearc-lang" }
 ascmearc-music = { path = "crates/ascmearc-music" }

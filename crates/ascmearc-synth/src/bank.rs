@@ -17,6 +17,8 @@ use crate::sound::{
     Breath, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Onset, Partial, Pluck,
     Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
 };
+use alloc::string::String;
+use alloc::vec::Vec;
 
 /// The format's number, which the bytes begin with. Bump it when a sound's fields change.
 pub const KIND: u16 = 2;
@@ -107,8 +109,8 @@ impl From<Damage> for Error {
     }
 }
 
-impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         if let Some(id) = &self.sound {
             write!(f, "sound `{id}`: ")?;
         }
@@ -130,7 +132,7 @@ impl std::fmt::Display for Error {
     }
 }
 
-impl std::error::Error for Error {}
+impl core::error::Error for Error {}
 
 impl Out {
     /// The list: its kind, its count, and each sound.

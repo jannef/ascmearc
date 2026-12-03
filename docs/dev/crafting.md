@@ -437,7 +437,12 @@ lying there). The rules: the overworld refused (the menu: `Unavailable::NotHere`
 stack of ingots carried (a `piece` of a `metal`-group material, not unpaid goods) else "You
 have no ingot to set."; the cell open ground (`open_ground`: walkable, no door, chest, stairs,
 grave, freezing water, ice, swim water, glowing fungus, or shop floor), nobody on it (ground
-truth), no known trap, nothing lying there; each refused with its line and no time. Then
+truth), no known trap, nothing lying there, and no cell whose blocking would cut the level's ways
+apart (`cuts_the_way`, #2671: a breadth-first walk from the player over walkable and door cells,
+eight steps, the cell left out, must still reach every such cell beside it; ground truth, so a
+1-wide corridor, a doorway, or the one cell before a door is refused, and the anvil never walls
+anyone in or the stairs off); each refused with its line and no time. The abilities menu still
+offers such a cell (it reads knowledge only); the action refuses it. Then
 the work driver's `Task::FieldForge(Forging { at })`: `seconds` in `craft` turns, as a
 gather; interrupted, nothing ("...; you leave the anvil unfinished."); done, the ingot and the
 cell are asked again, one ingot is spent, and `set_terrain(at, makeshift_anvil)`. No check, no

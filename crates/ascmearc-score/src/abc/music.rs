@@ -13,6 +13,9 @@ use super::decoration::{Support, answer, is_standard};
 use super::field;
 use super::source::{Ch, Cursor, Sink, text_of};
 use super::state::{Place, State};
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 /// An error was reported to the sink; the caller recovers.
 pub(crate) struct Reported;
@@ -713,7 +716,7 @@ impl Parser<'_, '_, '_> {
                     return Err(self.error(at, "4.17", WHAT, "no spaces within a chord: `[CEG]`"));
                 }
                 Some(c) if is_note_start(c) => notes.push(ChordNote {
-                    decorations: std::mem::take(&mut decorations),
+                    decorations: core::mem::take(&mut decorations),
                     note: self.note()?,
                 }),
                 Some('.') => {

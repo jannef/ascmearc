@@ -463,7 +463,7 @@ proptest! {
             .iter()
             .chain(right.iter().flatten())
             .fold(0.0_f64, |peak, &s| peak.max(f64::from(s).abs()));
-        let gain = (std::f64::consts::PI * DC_HZ / f64::from(rate)).tan();
+        let gain = (core::f64::consts::PI * DC_HZ / f64::from(rate)).tan();
         let tail = (TAIL * f64::from(rate)).ceil() + 1.0;
         // (The band's top can make up to 3.5 times a peak of what it is given.)
         let share = 3.5 * (1.0 / (2.0 * gain * count as f64) + 2.0 * tail / count as f64);
@@ -512,7 +512,7 @@ proptest! {
         }
         // And up to nine layers: a voice holds eight.
         let first = sound.layers[0].clone();
-        sound.layers.extend(std::iter::repeat_n(first, extra));
+        sound.layers.extend(core::iter::repeat_n(first, extra));
         let verdict = validate(&sound, &Limits::CEILING);
         let rendered = render(&sound, 48000, 0, &Loudness::DEFAULT);
         // (As text: a NaN in an error is not equal to itself.)
@@ -562,7 +562,7 @@ fn planes(sound: &Sound, rate: u32, slot: u32, cuts: &[usize]) -> Vec<Vec<f32>> 
 /// two shares to twice.
 fn space_bound(sound: &Sound) -> f64 {
     let echo = sound.echo.map_or(1.0, |echo| {
-        1.0 + std::f64::consts::SQRT_2 * echo.mix / (1.0 - echo.feedback)
+        1.0 + core::f64::consts::SQRT_2 * echo.mix / (1.0 - echo.feedback)
     });
     let room = sound.reverb.map_or(1.0, |reverb| {
         let shortest = 0.025 * reverb.size;

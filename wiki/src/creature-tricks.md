@@ -19,8 +19,9 @@ pack safer: against a pixie (hand −5), a Willpower of 10 loses about 26 hits i
 Willpower of 18 about 11. The odds for each edge are in the
 [stealing table](skill-uses.md#stealing).
 
-The stack is picked at random among those it may take. A thief never takes what you wear or wield, and never robs
-anyone but you. After a theft it steals nothing more until the time below has passed. A thief that
+The stack is picked at random among those it may take. A thief never takes what you wear or wield,
+never takes anything a [quest](quests.md) asks for, and never robs anyone but you. A thief raised
+from a corpse or summoned by a spell steals nothing at all. After a theft it steals nothing more until the time below has passed. A thief that
 casts spells strikes you instead of casting when it is beside you with its theft ready, to rob
 you.
 

@@ -16,7 +16,7 @@
 //! the mixer's law for a stereo buffer, its channel's pan a balance on the note's own image.
 //! Speaker layouts are not a voice's concern: the mixer maps the two channels to the device.
 
-use std::f64::consts::FRAC_1_SQRT_2;
+use core::f64::consts::FRAC_1_SQRT_2;
 
 /// What a note's lanes, `lanes` times `gain`, add to the player's left and right, for a
 /// channel's pan gains `(left, right)` (constant power, `√½` each in the middle). With `mono`

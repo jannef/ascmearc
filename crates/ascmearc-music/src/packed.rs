@@ -34,6 +34,9 @@ use crate::bytes::Out;
 use crate::playback::{Playback, Refusal, fit};
 use crate::reading::Reading;
 use crate::voices;
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 /// The format's number. 6: a ramp's param in the one encoding of the timed score's records
 /// ([`RampParam::byte`]: 1 the pitch, 2 the pan, for a note ramp and a lane alike).

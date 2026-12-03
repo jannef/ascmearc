@@ -22,7 +22,8 @@ use super::settings::{Grace, Ornaments};
 use crate::abc::ast::Span;
 use crate::expand::{ChordNote, Item, Mark, Pitch};
 use crate::time::Time;
-use std::collections::{BTreeMap, BTreeSet};
+use alloc::collections::{BTreeMap, BTreeSet};
+use alloc::vec::Vec;
 
 fn names(marks: &[Mark]) -> impl Iterator<Item = &str> {
     marks.iter().filter_map(|m| match m {

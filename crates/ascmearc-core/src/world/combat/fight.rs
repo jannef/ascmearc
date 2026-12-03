@@ -387,6 +387,15 @@ fn object_phrase(def: &ObjectDef) -> Phrase {
     Phrase::id(format!("object:{}", def.id))
 }
 
+/// Whether `actor` leaves nothing where it dies, no corpse and no pile (`World::creature_dies`):
+/// a summoned ally, or one risen from a corpse, berserk too (`corpse_spell.rs`). Such a thief
+/// never steals (`snatch.rs`), or what it took would go with it.
+pub(in crate::world) fn leaves_nothing(actor: &Actor) -> bool {
+    actor.risen.is_some()
+        || (actor.ally.as_ref())
+            .is_some_and(|a| matches!(a.source, crate::world::AllySource::Summoned { .. }))
+}
+
 /// A creature type as the player sees one, as a phrase: `creature:<id>` ("the kobold").
 pub(in crate::world) fn creature(def: &CreatureDef) -> Phrase {
     Phrase::id(format!("creature:{}", def.id))
@@ -1540,12 +1549,7 @@ impl World {
         }
         // A Pit's warden's death seals its own Pit, never the slain list (`pit.rs`).
         self.seal_pit(&actor.level, actor.creature);
-        // A summoned ally leaves nothing: no corpse, no pile. Nor
-        // does one risen berserk (`corpse_spell.rs`).
-        if actor.risen.is_some()
-            || (actor.ally.as_ref())
-                .is_some_and(|a| matches!(a.source, crate::world::AllySource::Summoned { .. }))
-        {
+        if leaves_nothing(&actor) {
             self.fallen.push(actor);
             return Vec::new();
         }

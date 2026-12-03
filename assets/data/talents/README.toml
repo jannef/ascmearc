@@ -747,7 +747,8 @@
 #                                 `use:field_forge:E`): an ingot of any metal carried is set on
 #                                 the open ground there over `seconds` (1 or more), a
 #                                 `makeshift_anvil` for good; refused, no time, on the overworld,
-#                                 without an ingot, or where the ground is not open
+#                                 without an ingot, where the ground is not open, or where
+#                                 the anvil would cut the level's ways apart (#2671)
 #   rigs                          the active Trapwright: a trap rigged on a cell beside the player
 #                                 from what ../rigs.toml asks (`rig:tripwire:E`)
 #   make_do { seconds, difficulty }   the active Make do and mend (on a damaged stack carried,

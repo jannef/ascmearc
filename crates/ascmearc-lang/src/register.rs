@@ -4,7 +4,8 @@
 //! noun or adjective form. A speaker speaks their own register, else their group's (a map the
 //! program gives, [`Registers::map_groups`]), else `standard`.
 
-use std::collections::BTreeMap;
+use alloc::collections::BTreeMap;
+use alloc::string::String;
 
 /// The register everyone speaks unless mapped to another: no overrides.
 pub const STANDARD: &str = "standard";
@@ -91,7 +92,7 @@ impl Registers {
 
     /// The register names, `standard` first.
     pub fn names(&self) -> impl Iterator<Item = &str> {
-        std::iter::once(STANDARD).chain(self.registers.keys().map(String::as_str))
+        core::iter::once(STANDARD).chain(self.registers.keys().map(String::as_str))
     }
 
     /// The groups mapped and the register each speaks, by group: a name the language does not

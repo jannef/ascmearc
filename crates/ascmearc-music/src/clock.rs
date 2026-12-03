@@ -10,6 +10,7 @@ use ascmearc_score::time::{Seconds, TempoMap, samples};
 
 use crate::Error;
 use crate::packed::PackedPiece;
+use alloc::vec::Vec;
 
 /// `N` and `samples` for one piece at one rate.
 #[derive(Clone, Debug)]

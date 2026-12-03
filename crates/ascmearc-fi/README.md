@@ -80,6 +80,12 @@ Unless you explicitly state otherwise, any contribution intentionally submitted 
 this crate by you, as defined in the Apache License, Version 2.0, shall be dual licensed as above,
 without any additional terms or conditions.
 
+## Without the standard library
+
+The default `std` feature is the standard library. Without it (`default-features = false`) the
+crate is `#![no_std]` and needs only `alloc`, for an embedded target or WebAssembly without
+`std`.
+
 ## Rust version
 
 The oldest Rust this crate builds on is the `rust-version` in its `Cargo.toml` (1.85, edition

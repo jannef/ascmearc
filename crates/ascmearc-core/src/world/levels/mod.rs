@@ -9,6 +9,7 @@ pub(in crate::world) mod enter;
 pub(in crate::world) mod fire;
 mod firewalk;
 mod footing;
+pub(in crate::world) mod forgotten;
 pub(in crate::world) mod ice;
 mod layer_boss;
 pub(in crate::world) mod pit;
@@ -32,6 +33,7 @@ cfg_if! {
         mod everlasting_tests;
         mod fire_exposure_tests;
         mod fire_tests;
+        mod forgotten_tests;
         mod firewalk_tests;
         mod footing_tests;
         mod gate_tests;

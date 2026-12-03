@@ -15,6 +15,8 @@
 //! with the old one. Its level state goes (terrain, piles, chests, traps, the player's memory),
 //! its actors, its cached lights ([`crate::light::LightCache::forget`]), and what a trader on it
 //! offered. A unique creature on it may come again: it never met its end (`progress.uniques`).
+//! First, what a quest still needs comes off it to the player (`forgotten.rs`): its objects, its
+//! escorts, and the wanted uniques counted slain.
 //!
 //! **Kept beasts** never stay behind: a companion or familiar crosses wherever it stands, held fast
 //! or not (`follow_along`, [`crate::world::Actor::kept`]), so none is lost here. Any other ally left is
@@ -113,6 +115,8 @@ impl World {
     }
 
     fn forget_floor(&mut self, id: &str) {
+        // What a quest still needs comes off it first (`forgotten.rs`).
+        self.save_from_floor(id);
         let player = self.state.player;
         let on_it: Vec<ActorId> = (self.state.actors.values())
             .filter(|a| a.level == id && !a.in_retinue())
@@ -131,7 +135,11 @@ impl World {
             };
             self.state.wares.remove(&actor.id);
             let def = self.content.creature(actor.creature);
-            if def.unique {
+            // A wanted one counts as slain and stays met; any other may come again
+            // (`forgotten.rs`).
+            if def.unique && super::forgotten::wanted(&self.content, actor.creature) {
+                self.state.quests.slay(&def.id);
+            } else if def.unique {
                 self.state.progress.uniques.remove(&def.id);
             }
         }

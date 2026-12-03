@@ -125,8 +125,15 @@ fn effect_text(content: &Content, effect: MishapEffect, protected: bool) -> Stri
     let near = content.miscast_rules().map_or(0, |r| r.near);
     match effect {
         MishapEffect::Nothing | MishapEffect::Learn => "nothing more: a harmless glamour".into(),
-        MishapEffect::Status { status, severity } => {
-            format!("you are {} ×{severity}", content.status(status).name)
+        MishapEffect::Status {
+            status,
+            severity,
+            difficulty,
+        } => {
+            let check = difficulty.map_or_else(String::new, |d| {
+                format!(", unless you pass a Willpower check against {d}")
+            });
+            format!("you are {} ×{severity}{check}", content.status(status).name)
         }
         MishapEffect::Backfire { full: false } => {
             format!(

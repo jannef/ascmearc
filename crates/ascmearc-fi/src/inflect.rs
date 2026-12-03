@@ -4,7 +4,10 @@
 //! the entry first), and every lookup has a default.
 
 use crate::case::{Case, Possessive};
-use std::fmt;
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
+use core::fmt;
 
 /// The suffix vowel series a word takes: `a`/`o`/`u` after a back vowel, `ä`/`ö`/`y` otherwise.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

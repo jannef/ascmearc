@@ -182,7 +182,9 @@ fn does(content: &Content, effect: &OutcomeEffect) -> String {
         ));
     }
     if effect.tithe {
-        out.push("the most valuable stack carried (worn and wielded too) gone".into());
+        out.push(
+            "the most valuable stack carried (worn and wielded too, never a quest's) gone".into(),
+        );
     }
     if effect.teleport {
         out.push("moved to a random free spot of the level".into());

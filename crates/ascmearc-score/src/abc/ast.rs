@@ -5,6 +5,9 @@
 //! a bar is, what a repeat plays) belongs to the stage after this one. Section numbers are those
 //! of *The abc music standard 2.1*.
 
+use alloc::string::String;
+use alloc::vec::Vec;
+
 /// A place in the source: byte offsets, `start <= end`, both on character boundaries.
 ///
 /// A node that came out of a macro's replacement (§9) carries the span of the macro's **use**:

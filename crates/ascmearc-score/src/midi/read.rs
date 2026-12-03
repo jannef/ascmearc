@@ -3,7 +3,7 @@
 //! the writer: our code reading our code, which design §13.2 does not count as an oracle, and
 //! which ties the Clip File's content to the `.mid`'s.
 
-use std::collections::BTreeMap;
+use alloc::collections::BTreeMap;
 
 use midi_msg::{ChannelVoiceMsg, ControlChange, Meta, MidiFile, MidiMsg, Track};
 

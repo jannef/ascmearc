@@ -14,7 +14,7 @@
 //! The expander's stage adds each case's notes (`.expect`, `expand/corpus_tests.rs`) beside
 //! these files, and abcjs's (`.abcjs.json`); a refused case may be refused by either stage.
 
-use std::collections::BTreeSet;
+use alloc::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 

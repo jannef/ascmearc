@@ -27,7 +27,7 @@ fn naive_saw(phase: f64, _step: f64) -> f64 {
 }
 
 fn naive_square(phase: f64, _step: f64) -> f64 {
-    std::f64::consts::FRAC_1_SQRT_2 * if phase < 0.5 { 1.0 } else { -1.0 }
+    core::f64::consts::FRAC_1_SQRT_2 * if phase < 0.5 { 1.0 } else { -1.0 }
 }
 
 fn naive_triangle(phase: f64, _step: f64) -> f64 {
@@ -142,7 +142,7 @@ fn mean(samples: &[f64]) -> f64 {
 
 #[test]
 fn every_pitched_wave_has_a_sines_rms() {
-    let sine = std::f64::consts::FRAC_1_SQRT_2;
+    let sine = core::f64::consts::FRAC_1_SQRT_2;
     for freq in [55.0, 440.0, 3100.0] {
         let waves: [(&str, Vec<f64>); 4] = [
             ("sine", second(freq, |phase, _| osc::sine(phase))),
@@ -177,7 +177,7 @@ fn a_pulse_keeps_its_height_and_loses_its_mean() {
     for duty in [0.05, 0.12, 0.25, 0.5, 0.8, 0.95] {
         let samples = second(220.0, |phase, step| osc::pulse(phase, step, duty));
         // Height 1/√2 either side of its mean: the RMS is 2 A √(d (1 − d)).
-        let expected = 2.0 * std::f64::consts::FRAC_1_SQRT_2 * (duty * (1.0 - duty)).sqrt();
+        let expected = 2.0 * core::f64::consts::FRAC_1_SQRT_2 * (duty * (1.0 - duty)).sqrt();
         // Less what the band limit takes, most from the thinnest.
         assert!(
             (rms(&samples) / expected - 1.0).abs() < 0.04,

@@ -18,7 +18,7 @@
 //! It allocates nothing, and its arithmetic is the crate's: `libm` for the tangent and the
 //! pan's cosine and sine, made when a number changes and once a block while the corner moves.
 
-use std::f64::consts::FRAC_1_SQRT_2;
+use core::f64::consts::FRAC_1_SQRT_2;
 
 use crate::filter::{Coeffs, Svf, TOP, flush};
 use crate::voice::pan_gains;

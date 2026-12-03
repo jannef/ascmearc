@@ -19,14 +19,18 @@
 //! | `patch` | the sound that plays it: a sound's `id` among the patches [`pack`](crate::pack()) is given |
 //! | `voices` | 1 to 128 ([`VOICES`]), optional: the most of this voice's notes that may sound at once, tails included |
 
-use std::fmt;
-use std::ops::RangeInclusive;
+use core::fmt;
+use core::ops::RangeInclusive;
 
 use ascmearc_score::perform::file::Spanned;
 use ascmearc_score::score::Score;
 
 use crate::Error;
 use crate::voices::{CountError, Voices, count};
+use alloc::borrow::ToOwned;
+use alloc::boxed::Box;
+use alloc::string::String;
+use alloc::vec::Vec;
 
 /// `[[voice]].voices`: the most a voice may declare, the player's ceiling.
 pub const VOICES: RangeInclusive<u32> = 1..=128;
@@ -181,7 +185,7 @@ impl fmt::Display for Refusal {
     }
 }
 
-impl std::error::Error for Refusal {}
+impl core::error::Error for Refusal {}
 
 /// Counts `score`'s notes sounding at once with `tails_us[c]` the tail of channel `c` in
 /// microseconds (`crate::voices::count`), and holds the piece to the pool `limit` and each voice

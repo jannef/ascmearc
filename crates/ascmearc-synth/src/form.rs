@@ -23,7 +23,7 @@
 //! when written, and a layer's formants are written in order without the gaps between them
 //! (a voice skips a gap, so it sounds the same).
 
-use std::fmt;
+use core::fmt;
 
 use serde::de::{self, Deserializer, MapAccess, Visitor};
 use serde::ser::{self, SerializeStruct, Serializer};
@@ -34,6 +34,8 @@ use crate::sound::{
     Breath, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Partial, Pluck, Reverb,
     Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
 };
+use alloc::string::String;
+use alloc::vec::Vec;
 
 /// A sound file: its `[[sound]]` entries, in the file's order. It reads from a file and
 /// writes one (see the module's notes).

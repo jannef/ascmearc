@@ -37,7 +37,7 @@
 //! of it (where a pitched wave starts to fade, `osc.rs`). Every state and every value written
 //! back under 10⁻²⁰ is written as zero.
 
-use std::f64::consts::{FRAC_1_SQRT_2, TAU};
+use core::f64::consts::{FRAC_1_SQRT_2, TAU};
 
 use crate::filter::flush;
 use crate::noise::Rng;

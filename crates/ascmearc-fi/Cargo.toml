@@ -14,6 +14,12 @@ exclude = ["tests/oracle.rs", "tests/oracle.toml"]
 authors.workspace = true
 repository.workspace = true
 
+# On by default; without it the crate is `#![no_std]` and needs only `alloc` (crate docs,
+# "Features").
+[features]
+default = ["std"]
+std = []
+
 [dev-dependencies]
 proptest.workspace = true
 # The oracle test reads its tables (tests/oracle.toml).

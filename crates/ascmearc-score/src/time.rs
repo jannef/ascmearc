@@ -4,8 +4,8 @@
 //!
 //! The tempo map, seconds, and samples are in [`tempo`].
 
-use std::cmp::Ordering;
-use std::fmt;
+use core::cmp::Ordering;
+use core::fmt;
 
 #[cfg(test)]
 mod big;
