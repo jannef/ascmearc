@@ -15,10 +15,11 @@ repository.workspace = true
 # through this crate, so they stay one build below core (docs/dev/merging.md).
 ascmearc-lang = { workspace = true, features = ["serde", "toml"] }
 # The pieces (content/music/): packed for the stream, and their timed size, by the music
-# crate's one maker and one formula (docs/design/music.md §3.1).
-ascmearc-music.workspace = true
-# The scores (content/music/): compiled at load, so a wrong note fails it with its line; the
-# performance files read with the score crate's own types (its `serde`).
+# crate's one maker and one formula (docs/design/music.md §3.1); a performance file's `[play]`
+# read with its own types (its `serde`).
+ascmearc-music = { workspace = true, features = ["serde"] }
+# The scores (content/music/): compiled at load, so a wrong note fails it with its line; a
+# performance file's `[score]` read with the score crate's own types (its `serde`).
 ascmearc-score = { workspace = true, features = ["serde"] }
 ascmearc-sfx = { workspace = true, features = ["serde"] }
 # The sound files read straight into the synthesiser's types (content/sound/).

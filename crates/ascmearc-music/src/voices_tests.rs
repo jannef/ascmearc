@@ -5,10 +5,10 @@ use ascmearc_score::abc::parse;
 use ascmearc_score::expand::{Limits, expand};
 use ascmearc_score::score::Score;
 
-use crate::test_support::{compiled, score as piece};
+use crate::test_support::{compiled, score as piece, score_half};
 use crate::voices::{CountError, Moment, Peak, cost, count, dump};
 
-const ONE: &str = "[[voice]]\nid = \"1\"\npatch = \"x\"\n";
+const ONE: &str = "[[voice]]\nid = \"1\"\n";
 
 /// The note ids' moment on the first time through.
 fn first(note: u32) -> Option<Moment> {
@@ -69,8 +69,8 @@ const TWO: &str = "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\n\
                    V:A\nC2 E2|\n\
                    V:B\nz C3|\n";
 
-const TWO_PERF: &str = "[[voice]]\nid = \"A\"\npatch = \"x\"\n\
-                        [[voice]]\nid = \"B\"\npatch = \"x\"\n";
+const TWO_PERF: &str = "[[voice]]\nid = \"A\"\n\
+                        [[voice]]\nid = \"B\"\n";
 
 #[test]
 fn each_channel_is_counted_alone_with_its_own_tail() {
@@ -119,7 +119,7 @@ fn the_cost_weighs_each_note_by_its_channel() {
 
 #[test]
 fn the_cost_with_every_weight_one_is_the_peak_of_both_pieces() {
-    for (abc, perf) in [
+    for (abc, file) in [
         (
             include_str!("../../../assets/music/rheingold_vorspiel.abc"),
             include_str!("../../../assets/music/rheingold_vorspiel.toml"),
@@ -129,7 +129,7 @@ fn the_cost_with_every_weight_one_is_the_peak_of_both_pieces() {
             include_str!("../../../assets/music/wagner_death.toml"),
         ),
     ] {
-        let s = piece(abc, perf);
+        let s = piece(abc, &score_half(file));
         for tail in [7_000, 105_000, 405_000] {
             let tails = vec![tail; s.channels.len()];
             let ones = vec![1; s.channels.len()];
@@ -229,7 +229,7 @@ fn the_vorspiels_peak_by_tail() {
     let timeline = expand(abc, &parsed.file, None, &Limits::DEFAULT).expect("the Vorspiel expands");
     let mut perf = String::new();
     for v in &timeline.voices {
-        perf.push_str(&format!("[[voice]]\nid = \"{}\"\npatch = \"x\"\n", v.id));
+        perf.push_str(&format!("[[voice]]\nid = \"{}\"\n", v.id));
     }
     perf.push_str("[loop]\nfrom = \"1\"\nrest = 4\n");
     let all = compiled(abc, &perf);
@@ -276,7 +276,7 @@ fn the_death_musics_peak_by_tail() {
         expand(abc, &parsed.file, None, &Limits::DEFAULT).expect("the death music expands");
     let mut perf = String::new();
     for v in &timeline.voices {
-        perf.push_str(&format!("[[voice]]\nid = \"{}\"\npatch = \"x\"\n", v.id));
+        perf.push_str(&format!("[[voice]]\nid = \"{}\"\n", v.id));
     }
     perf.push_str("[loop]\nfrom = \"16\"\nrest = 3\n");
     let all = compiled(abc, &perf);

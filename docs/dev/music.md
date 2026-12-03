@@ -463,8 +463,8 @@ question, `ascmearc-music`'s ("The voice count").
 | Module | What |
 |---|---|
 | `perform/mod.rs` | `compile_piece(sources, performance, defaults, limits)`: parse, expand, perform, to a `Compiled`; every error a `Diagnostic` placed in its text (its `origin()`: the `.abc`, the performance, or the defaults, with a line and column); `perform(timeline, tune, performance, defaults, sources, limits)` for a Timeline already made; `tune`; `Sources::new(score, performance, defaults)`, the texts, and `Sources::code(score)`, when the performance and the defaults were built in code; `Sources::score_error` and `Sources::performance_error`, an error of the caller's own placed as the compile's are (core's voice check) |
-| `perform/file.rs` | the performance file's types and `defaults.toml`'s, `Deserialize` behind the crate's `serde` feature: every value a `Spanned` (the crate's own, read through `serde_spanned`), so an error names its line; unknown fields are errors. `Exact`: an integer or a fraction string, for every number that reaches time (tempos, the rest, the fermata, the breath, every gate, and every length of `[grace]` and `[ornament]`). The module's documentation is the format's reference, every table and key with its unit and range. Two keys are carried and not read by the compile: `[piece].hall` and `[[voice]].voices`, which the game's loader reads |
-| `perform/standard.rs` | the crate's own defaults and a performance in code (#2428): `Defaults::standard()`, every field of the mark tables (ABC 2.1 §4.14's dynamics; the rest the plain values below); `VoiceEntry::new(id, patch)` and `Performance::voice(id, patch)`, and a `new` for each entry with keys it needs (`RampEntry`, `LaneEntry`, `Point`, `ExpressionEntry`, `LoopTable`). A value made in code has the place `0..0`, so its error is at line 1, column 1 |
+| `perform/file.rs` | the performance file's types and `defaults.toml`'s, `Deserialize` behind the crate's `serde` feature: every value a `Spanned` (the crate's own, read through `serde_spanned`), so an error names its line; unknown fields are errors. `Exact`: an integer or a fraction string, for every number that reaches time (tempos, the rest, the fermata, the breath, every gate, and every length of `[grace]` and `[ornament]`). The module's documentation is the format's reference, every table and key with its unit and range. It holds the score's settings only: which patch plays a voice, how many of its notes may sound at once, and the hall are the player's (`ascmearc-music`'s `Playback`; "The performance file") |
+| `perform/standard.rs` | the crate's own defaults and a performance in code (#2428): `Defaults::standard()`, every field of the mark tables (ABC 2.1 §4.14's dynamics; the rest the plain values below); `VoiceEntry::new(id)` and `Performance::voice(id)`, and a `new` for each entry with keys it needs (`RampEntry`, `LaneEntry`, `Point`, `ExpressionEntry`, `LoopTable`). A value made in code has the place `0..0`, so its error is at line 1, column 1 |
 | `perform/settings.rs` | the mark tables merged, each field from the piece's performance or else the defaults, which must give every one (an ornament's fields one by one); every number's range |
 | `perform/position.rs` | positions: `"17"`, `"17:4"`, `"17:2+1/2"`, `"12@2"`, `"end"` |
 | `perform/notes.rs` | each voice's notes: gains, gates, hairpins, expressions, fermata stretches; the order and the ids |
@@ -515,7 +515,7 @@ and may tune those freely; only the dynamics and `start` are held to the standar
 | An expression's note count | the written notes it reached: not the graces or an ornament's extra steps |
 | Note order | by onset, channel, pitch, then the place written and the length; the id is the index |
 | Where a refusal is placed | in the file and line that caused it: a voice with no `[[voice]]` at the score's `V:` field that first names it (its first bar when the score has none); a lane point that takes the grid past 2^32 at the point; the piece's length, grid, or rest at the `[loop]`, or with no loop at the tempo it starts in (the `[tempo]`'s `bpm`, else the score's first `Q:`) |
-| Ranges | gains −60 to 12 dB (the piece's trim −24 to 12); an accent's and an sfz's 0 to 24; a hairpin's above 0 to 24; pans −1 to 1, a pan with its lanes too; gates above 0 to 1, exact (`"23/25"`, never `0.92`: a gate reaches time, and 16.16 fixed point would add 2^16 to the grid); `breath` 0 to 1 whole note; `fermata` 1 to 8; `[grace]`'s lengths above 0 to 1 whole note and its `most` above 0 and below 1; `[ornament]`'s steps, spread, and slide length 1/256 to 1 whole note, exact (the floor bounds the notes one ornament makes); `slide.from` −24 to 24 semitones; the loop's rest 0 to 60 s; `voices` 1 to 128; `players` 1 to 32 ("Section players"); `gm` 0 to 127. Nothing is clamped |
+| Ranges | gains −60 to 12 dB (the piece's trim −24 to 12); an accent's and an sfz's 0 to 24; a hairpin's above 0 to 24; pans −1 to 1, a pan with its lanes too; gates above 0 to 1, exact (`"23/25"`, never `0.92`: a gate reaches time, and 16.16 fixed point would add 2^16 to the grid); `breath` 0 to 1 whole note; `fermata` 1 to 8; `[grace]`'s lengths above 0 to 1 whole note and its `most` above 0 and below 1; `[ornament]`'s steps, spread, and slide length 1/256 to 1 whole note, exact (the floor bounds the notes one ornament makes); `slide.from` −24 to 24 semitones; the loop's rest 0 to 60 s; `players` 1 to 32 ("Section players"); `gm` 0 to 127. Nothing is clamped |
 
 ### The score's dump
 
@@ -526,7 +526,7 @@ compile's report, as one text:
 score fixture  tune 1  3 bars  length 5/4  5 s  loop from 1:1 rest 4 s  pass 8 s  gain 0.00
 grid 100  base 1                                             D and B
 tempo   0          period 4          bar 0:1                 each segment of the map
-channel 1   B      bass         pan 0.00  gain -3.00  players 4  gm 44
+channel 1   B      pan 0.00  gain -3.00  players 4  gm 44
 note    #1      1/4        +23/100     ch0   C4     60.0000   -13.00 dB  bar 1:1        @9:6
 ramp    #3      gain  1/2        ..73/100     0.00 → 8.92     a note ramp, added to its note
 lane    ch1     gain  3/4        ..5/4        0.00 → -60.00  bar 2:1   a channel's lanes, summed
@@ -743,7 +743,7 @@ narrow enough that a section does not reach into the seats beside it.
 ### Section players
 
 A section of the orchestra (#2451) is written in the performance file as `players = N` on its
-`[[voice]]` (1 to 32; the score's `Channel::players`, packed with the channel): each of its
+`[[score.voice]]` (1 to 32; the score's `Channel::players`, packed with the channel): each of its
 notes is played by `N` voices, each a player of its own (`section.rs`), rather than one voice of
 unison copies.
 
@@ -883,11 +883,12 @@ Music on surround speakers as a multichannel classical recording has it (#2452):
 orchestra stays in front, the stereo stream it always was, and the rear speakers carry the
 hall. Music only; the effects never write the rears.
 
-- **Opt-in through data**: a piece's performance says `hall = true` in its `[piece]`, and the
-  mix's `[music.hall]` (`data/sounds/mix.toml`) gives the room, in a sound's room's numbers and
-  ranges (`size`, `decay`, `damp`, `mix`, `width`; `Hall::check`, and the sound loader holds
-  the mix to them). A piece that asks for a hall the mix has not is a load error at its `hall`
-  line. The hall travels with the piece (`Music::hall`: packed after the players' numbers, a
+- **Opt-in through data**: a piece's performance says `hall = true` in its `[play]`
+  (`Playback::hall`), and the mix's `[music.hall]` (`data/sounds/mix.toml`) gives the room, in a
+  sound's room's numbers and ranges (`size`, `decay`, `damp`, `mix`, `width`; `Hall::check`,
+  and the sound loader holds the mix to them). The loader gives `pack` the mix's hall
+  (`Music::hall`), and `pack` plays it in a piece that asks; a piece that asks for a hall the
+  mix has not is refused (`Refusal::NoHall`), a load error at its `hall` line. The hall travels with the piece (`Music::hall`: packed after the players' numbers, a
   byte and five `f64`) and in the timed score's header. The *Vorspiel* and the death music have
   it; the tavern set has none (its organ is placed in the world, #2457).
 - **The hall** (`ascmearc_synth::Hall`, `space.rs`) is a sound's wide room: two
@@ -1079,8 +1080,8 @@ themselves are the engine's (`docs/dev/client.md`, "The engine's mixer").
 ### The voice count
 
 `ascmearc-music`'s `src/voices.rs` is design §9.4's count: a function of a `Score` and its
-channels' tails, which `pack` holds a piece to its pool with and core's loader refuses a piece
-with ("The loader"). It is the player's question (how many note voices the piece needs at any
+channels' tails, which `pack` holds a piece to its pool and each voice to its own with
+(`fit`, "The performance file"). It is the player's question (how many note voices the piece needs at any
 rate), so it lives with the player's crate, not with the score's (#2430). A tail is given in
 whole microseconds, rounded up from the patch's longest `decay` plus the 5 ms (`tail_us`; a
 longer tail only makes the count more generous), so every point is an integer over
@@ -1097,14 +1098,17 @@ longer tail only makes the count more generous), so every point is an integer ov
   voices").
 - `dump` writes `voices  peak N at bar B (limit L)  most ID n` and a line a channel.
 
-The refusal is the game's (`crates/ascmearc-core/src/content/music/voices.rs`, `check`):
-the piece's peak against `limits.toml`'s `voices`, and each voice's against its own
-`[[voice]].voices` (1 to 128), a key of the performance file the compile carries and does
-not read. It is placed as the compile's own errors are (the score crate's
-`Sources::score_error` and `Sources::performance_error`, and `Compiled::position` for the bar), at
-the note whose onset first reaches the peak: "bar 1:3: 3 notes sound at once, the limit is 2
-(A holds 2)", with ", pass 2" when that is under the first pass's tails; a channel's: "bar 1:3:
-voice A sounds 2 notes at once, its [[voice]].voices is 1"; the short pass at the `[loop]`.
+The check is `fit` (`src/playback.rs`), which `pack` runs: a voice's own `voices` in its
+range (1 to 128, `playback::VOICES`), the count, the piece's peak against the pool
+(`Music::voices`, the game's `limits.toml` `voices`), then each voice's against its own
+`voices`; each refusal a `Refusal` naming the entry, the channel, and the count with its
+moments. The game places it (`crates/ascmearc-core/src/content/music/voices.rs`, `place`) as
+the compile's own errors are (the score crate's `Sources::score_error` and
+`Sources::performance_error`, and `Compiled::position` for the bar), at the note whose onset
+first reaches the peak: "bar 1:3: 3 notes sound at once, the limit is 2 (A holds 2)", with ",
+pass 2" when that is under the first pass's tails; a channel's: "bar 1:3: voice A sounds 2
+notes at once, its [[play.voice]].voices is 1"; the short pass at the `[score.loop]`; a
+`voices` out of its range at its value.
 
 Tests: music's `src/voices_tests.rs` by hand (closed intervals and the guard to the
 microsecond, a chord, a tail under the next note and across the turn, a lead, the short pass,
@@ -1114,8 +1118,9 @@ and without a lead, tails from nothing to longer than a bar): the count equals a
 over six passes, is at least the player's peak at seven rates from 8 000 to 768 000 Hz (the
 notes placed on samples as design §10.1 places them, half-open, the tail rounded up), never
 falls when a tail grows, and bounds each channel's. Its regression file holds a case that a
-zero guard fails at 8 000 Hz. Core's `content/music/voices_tests.rs` holds each refusal with
-its line and column.
+zero guard fails at 8 000 Hz. Music's `src/playback_tests.rs` holds `fit`'s and `pack`'s
+refusals; core's `content/music/voices_tests.rs` each voice refusal placed, with its line and
+column.
 
 ## The loader
 
@@ -1128,7 +1133,9 @@ no sample. `Content::music()` is `Pieces`: each `MusicPiece` (its id, its `packe
 
 | Module | What |
 |---|---|
-| `load.rs` | the folder: the files paired by stem, each piece compiled, its patches found and checked, its voices counted, packed, and its size held; every error naming its file, and its line where it has one |
+| `load.rs` | the folder: the files paired by stem, each piece compiled, its halves joined, packed (its patches found and its voices counted by `pack`), and its size held; every error naming its file, and its line where it has one |
+| `file.rs` | `PerformanceFile`, a piece's `.toml`: its `[score]` and `[play]` halves, and `PerformanceFile::join` ("The performance file"); `cargo xtask music` reads a piece with it too |
+| `voices.rs` | `place`: `pack`'s voice refusals placed in the piece's texts ("The voice count") |
 | `cues.rs` | `music/cues.toml` (design §12.1): `[[cue]]`s of a `place` (`Place`: `"title"`, there is no run; `"death"`, the death screen is open) and a `piece`; a place at most once, and unknown fields and places refused; or of a `performer` (a creature type), its `instrument` (a terrain), its `loudness` (a noise's, 1 to 300), and a `piece` (`Performer`, #2457: "A piece placed in the world"), a creature type once, its creature and terrain found once they are loaded (`Pieces::resolve`, from `Content::load`); a content without them (the campaign left out, or a typo) loads, and the performer plays nowhere, with a warning (`Pieces::warnings`). Optional: with no cue nothing plays |
 | `limits.rs` | `music/limits.toml`, `MusicLimits`: `voices`, `channels`, `patch_layers`, `notes`, `bars`, `piece_kib`, `music_kib`, each 1 or more and under its ceiling in the code (128, `pack::CHANNELS`, `PatchLimits::CEILING`, `pack::NOTES`, 20 000, 65 536, 131 072) |
 
@@ -1144,24 +1151,25 @@ piece; `README.toml` is for authors; `cues.toml` says which piece plays where; a
 1. Every patch (`Sounds::patches`: the sounds of category `music`, which the sound loader keeps
    apart; docs/dev/audio.md) is checked by `validate_patch` with `patch_layers`, whether a piece
    names it or not: the error names its sound file.
-2. The performance file is read with the score crate's own types (`toml` errors with their
-   line), then `compile_piece(sources, performance, defaults, limits)` (`Limits` with `bars` and
-   `notes` from `limits.toml`): its first error
+2. The performance file is read as a `PerformanceFile` (`toml` errors with their line, an
+   unknown field in either half among them), then `compile_piece(sources, score half,
+   defaults, limits)` (`Limits` with `bars` and `notes` from `limits.toml`): its first error
    is placed in the file it names (`.abc`, `.toml`, or `defaults.toml`) with its line and column.
-3. The score's voices against `channels`, at the `.abc`.
-4. Each channel's patch: a voice whose `patch` is no patch is refused at that `patch = ` (line
-   and column), saying whether it names a sound that is not of category `music` or nothing.
-5. The voice check (`content/music/voices.rs`, on the `Compiled`: its messages name the bar and the note's place) with each channel's tail from `ascmearc_music::tail_us` (the rounding's one
-   home, which `pack` takes too): "bar 1:2: 3 notes sound at once, the limit is 2", or a voice
-   past its own `[[voice]].voices`, at the note in the `.abc`.
-6. `ascmearc_music::pack` with `Music`: `voices` from the limits; `budget`, `least_rate`, and
-   `reference` from the mix file's `[music]` (`data/sounds/mix.toml`, held to their ranges by
-   the sound loader, `content/sound/mix.rs`); `quality` and `players` from `[music]` and
-   `[music.players]` ("Section players"); `steal_fade` from its `[voices]`; `window`, the
-   longest of its `[loudness].window`. (`Music::DEFAULT` holds the same numbers for the music
-   crate's own tests and `cargo xtask music`.)
-7. `timed_size` against `piece_kib` (at the `.abc`).
-8. The cues: each names a piece of the folder (refused at `cues.toml`, naming the place and
+3. The join ("The performance file"), at the reference's line in the `.toml`.
+4. The score's voices against `channels`, at the `.abc`.
+5. `ascmearc_music::pack` with the `[play]` half, every patch (`Sounds::patches`), and `Music`:
+   `voices` from the limits; `budget`, `least_rate`, and `reference` from the mix file's
+   `[music]` (`data/sounds/mix.toml`, held to their ranges by the sound loader,
+   `content/sound/mix.rs`); `quality` and `players` from `[music]` and `[music.players]`
+   ("Section players"); `steal_fade` from its `[voices]`; `window`, the longest of its
+   `[loudness].window`; `hall`, its `[music.hall]` ("The hall"). (`Music::DEFAULT` holds the
+   same numbers, with no hall, for the music crate's own tests and `cargo xtask music`.) Its
+   refusals, placed: a voice whose `patch` is no patch at that `patch = ` (line and column),
+   saying whether it names a sound that is not of category `music` or nothing; the voice check
+   at the note in the `.abc` ("bar 1:2: 3 notes sound at once, the limit is 2", or a voice past
+   its own `[[play.voice]].voices`; "The voice count"); a hall the mix has not at its `hall`.
+6. `timed_size` against `piece_kib` (at the `.abc`).
+7. The cues: each names a piece of the folder (refused at `cues.toml`, naming the place and
    the piece), and the pieces they name, each once, together against `music_kib` (at
    `limits.toml`): those are what the audio side may hold at once (design §10.1). A piece no
    cue names loads and is checked, and is never sent.
@@ -1185,6 +1193,29 @@ looped from bar 1 on `data/sounds/organ.toml`'s `portative`, a patch in a file o
 patch may stand in any sounds file): peak 6, 11.28 planning voices. The organist plays it
 ("A piece placed in the world").
 
+### The performance file
+
+A piece's `.toml` has two halves, each a top-level table read by its own crate's types (#2529),
+as an application composes its libraries' settings at its root: `[score]`, the score crate's
+`Performance` ("The performance"), and `[play]`, the music crate's `Playback`
+(`src/playback.rs`: `hall`, and a `[[play.voice]]` of `id`, `patch`, and `voices` for each voice
+of the score). The schema is core's, `PerformanceFile` (`content/music/file.rs`): both halves
+`Spanned`, unknown fields refused in each, no flattening and no second pass. The layout, the
+names `[score]` and `[play]`, the join, and TOML itself are the game's to change; the crates'
+contract is their types and their own checks. `assets/music/README.toml` is the authors'
+reference to every key.
+
+| Check | Where |
+|---|---|
+| Score's own fields (ranges, dynamics, tempo, the loop inside the piece), and a `[[score.voice]]` for each voice of the score | `ascmearc-score`, `compile_piece` |
+| The join: every `[[play.voice]]` names a voice of the score, once, and every voice of the score has one; each refusal at the reference (an entry at its `id`, a voice with none at its `[[score.voice]]`'s `id`) | core, `PerformanceFile::join` |
+| Playback's own fields (`voices` in range), and the piece fits its playback: each voice's patch among the patches given and a patch, its counted notes (with the patch's tail) within its `voices`, a hall asked for given | `ascmearc-music`, `pack` (`fit` for the count), each refusal a `Refusal` |
+| Game policy: the score's voices within `channels`, the pool within `limits.toml`'s `voices` (given to `pack` as `Music::voices`), the size within `piece_kib` and `music_kib` | core, the loader |
+
+Core places each refusal in its file (`load.rs`, and `voices.rs` for the count's); the score
+crate's messages name its own keys (`[[voice]].gain`, `[loop]`), the line saying where in the
+file they are.
+
 ### The check
 
 `cargo xtask music --check` (`xtask/src/music_check.rs`, design §15.6) loads the built-in
@@ -1207,8 +1238,8 @@ push: the hashes made on macOS must come out the same there.
 
 **What it costs.** Loading the built-in content with the two pieces took 7 to 40 ms more than
 without them (a test build, `opt-level` as the workspace's dev profile, on an Apple M-series
-core under other builds; 98 ms without): almost all of it the Vorspiel's compile and its two
-voice counts (the loader's check, and `pack`'s own). Design §17's fallback (compile on first use in
+core under other builds; 98 ms without): almost all of it the Vorspiel's compile and its
+voice count (`pack`'s). Design §17's fallback (compile on first use in
 test builds) is not needed at that.
 
 ## The title's music

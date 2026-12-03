@@ -29,11 +29,17 @@ C,4 | G,,4 |]
 ";
 
 const PERFORMANCE: &str = "\
-[[voice]]
+[[score.voice]]
+id = \"A\"
+
+[[score.voice]]
+id = \"B\"
+
+[[play.voice]]
 id = \"A\"
 patch = \"sine\"
 
-[[voice]]
+[[play.voice]]
 id = \"B\"
 patch = \"sine\"
 ";
@@ -375,7 +381,7 @@ fn the_mix_numbers_are_packed_with_the_piece() {
     assert_eq!(read.music.reference, -23.0);
 }
 
-/// #2452: a piece whose `[piece]` asks for the hall is packed with the mix's `[music.hall]`;
+/// #2452: a piece whose `[play]` asks for the hall is packed with the mix's `[music.hall]`;
 /// one that does not, or says `false`, has none; one that asks when the mix has none is refused
 /// at its `hall`; and a hall number out of its range is refused in the mix.
 #[test]
@@ -387,7 +393,7 @@ fn a_piece_asks_for_the_hall_and_gets_the_mixs() {
             .music
             .hall
     };
-    let asking = format!("[piece]\nhall = true\n\n{PERFORMANCE}");
+    let asking = format!("[play]\nhall = true\n\n{PERFORMANCE}");
     let shipped = sound::SoundMix::from_toml(SOUND_MIX).expect("the mix reads");
     let want = shipped
         .music
@@ -396,7 +402,7 @@ fn a_piece_asks_for_the_hall_and_gets_the_mixs() {
         .reverb();
     assert_eq!(hall(&files(SCORE, &asking)), Some(want));
     assert_eq!(hall(&files(SCORE, PERFORMANCE)), None);
-    let not = format!("[piece]\nhall = false\n\n{PERFORMANCE}");
+    let not = format!("[play]\nhall = false\n\n{PERFORMANCE}");
     assert_eq!(hall(&files(SCORE, &not)), None);
     // A mix without a hall: the piece that asks is refused at its line.
     let start = SOUND_MIX
@@ -492,11 +498,24 @@ fn a_compile_error_names_its_file_and_line() {
     // In the performance: a voice the score does not have, at its line.
     let (file, message) = refused_with("music/t.toml", "id = \"B\"", "id = \"Q\"");
     assert_eq!(file, "music/t.toml");
-    assert!(message.starts_with("6:"), "{message}");
+    assert!(message.starts_with("5:"), "{message}");
     // A performance that is not toml.
     let (file, message) = refused_with("music/t.toml", "id = \"B\"", "id = ");
     assert_eq!(file, "music/t.toml");
-    assert!(message.contains("line 6"), "{message}");
+    assert!(message.contains("line 5"), "{message}");
+    // A field neither half has, in either.
+    for (from, to) in [
+        (
+            "[[score.voice]]\nid = \"A\"\n",
+            "[[score.voice]]\nid = \"A\"\npatch = \"sine\"\n",
+        ),
+        ("patch = \"sine\"\n", "patch = \"sine\"\npan = 0.5\n"),
+        ("[[score.voice]]", "[piece]\ngain = 1.0\n\n[[score.voice]]"),
+    ] {
+        let (file, message) = refused_with("music/t.toml", from, to);
+        assert_eq!(file, "music/t.toml");
+        assert!(message.contains("unknown field"), "{message}");
+    }
     // In the defaults: a gate written as a decimal, refused as the toml is read.
     let (file, message) = refused_with(
         "music/defaults.toml",
@@ -512,6 +531,37 @@ fn a_compile_error_names_its_file_and_line() {
     assert!(message.contains(&format!("line {line}")), "{message}");
 }
 
+/// The two halves are joined by the voices' ids: every `[[play.voice]]` names a voice of the
+/// score, once, and every voice of the score has one, each refusal at the reference's line.
+#[test]
+fn the_play_half_is_joined_to_the_score_by_the_voices_ids() {
+    // An entry for a voice the score does not have: at its `id`, line 12.
+    let (file, message) = refused_with("music/t.toml", "id = \"B\"\npatch", "id = \"Q\"\npatch");
+    assert_eq!(file, "music/t.toml");
+    assert!(
+        message.starts_with("12:6: the score has no voice \"Q\" (its voices: A, B)"),
+        "{message}"
+    );
+    // A second entry for a voice: at the second's `id`.
+    let (file, message) = refused_with("music/t.toml", "id = \"B\"\npatch", "id = \"A\"\npatch");
+    assert_eq!(file, "music/t.toml");
+    assert!(
+        message.starts_with("12:6: voice \"A\" has a second [[play.voice]]"),
+        "{message}"
+    );
+    // A voice of the score with no entry: at its `[[score.voice]]`'s `id`, line 5.
+    let (file, message) = refused_with(
+        "music/t.toml",
+        "\n[[play.voice]]\nid = \"B\"\npatch = \"sine\"\n",
+        "",
+    );
+    assert_eq!(file, "music/t.toml");
+    assert!(
+        message.starts_with("5:6: voice \"B\" has no [[play.voice]]"),
+        "{message}"
+    );
+}
+
 #[test]
 fn a_voice_names_a_patch() {
     // No sound of that name: placed at the voice's `patch`.
@@ -519,7 +569,7 @@ fn a_voice_names_a_patch() {
         refused_with("music/t.toml", "patch = \"sine\"", "patch = \"ophicleide\"");
     assert_eq!(file, "music/t.toml");
     assert!(
-        message.starts_with("3:9: voice A: no patch is named `ophicleide`"),
+        message.starts_with("9:9: voice A: no patch is named `ophicleide`"),
         "{message}"
     );
     // A sound, but not a patch.
@@ -561,7 +611,7 @@ fn the_voices_are_counted_against_the_limit() {
         "{message}"
     );
     assert!(message.starts_with("9:"), "{message}");
-    // A voice's own limit, from its `[[voice]].voices`.
+    // A voice's own limit, from its `[[play.voice]].voices`.
     let (file, message) = refused_with(
         "music/t.toml",
         "patch = \"sine\"\n",

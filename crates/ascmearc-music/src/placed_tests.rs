@@ -6,7 +6,7 @@
 use crate::Quality;
 use crate::cursor::{Mark, Part};
 use crate::stream::{MUFFLE, MusicStream, PAN};
-use crate::test_support::{ONE, THREE, clean, packed};
+use crate::test_support::{ONE, THREE, clean, packed, packed_on};
 use crate::timed::Timed;
 
 /// The pickup's fixture (as `stream_tests.rs`'s): the lead is a second, a pass 4.5 s.
@@ -15,7 +15,7 @@ const LEAD: &str = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nG|C D|E F|\
 /// Two voices, one panned, looped: as `stream_tests.rs`'s fade, without its lanes.
 const TWO: &str =
     "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=120\nK:C\nV:A\nC D|E F|\nV:B\nC, D,|E, F,|\n";
-const TWO_PERF: &str = "[[voice]]\nid = \"A\"\npatch = \"sine\"\n[[voice]]\nid = \"B\"\npatch = \"sine\"\npan = 0.3\n\
+const TWO_PERF: &str = "[[voice]]\nid = \"A\"\n[[voice]]\nid = \"B\"\npan = 0.3\n\
      [loop]\nfrom = \"1\"\nrest = \"1/2\"\n";
 
 fn lead_perf() -> String {
@@ -72,8 +72,8 @@ fn a_mark_past_the_first_part_is_the_pass_that_time_falls_in() {
 fn pass_of_is_the_cursors_turns() {
     // A pass of 1 + 1/7 s, so the carry comes round now and then.
     let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/8\nQ:1/4=120\nK:C\nG|C D E F|\n";
-    let perf = "[[voice]]\nid = \"1\"\npatch = \"short\"\n[loop]\nfrom = \"1\"\nrest = \"1/7\"\n";
-    let packed = packed(abc, perf);
+    let perf = "[[voice]]\nid = \"1\"\n[loop]\nfrom = \"1\"\nrest = \"1/7\"\n";
+    let packed = packed_on(abc, perf, "short");
     for rate in [8_000, 44_100] {
         let o = Timed::build(&packed, rate, Quality::Auto)
             .expect("it times")

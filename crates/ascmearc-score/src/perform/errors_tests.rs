@@ -8,7 +8,7 @@ use crate::expand::Limits;
 
 const ABC: &str = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nG|C D|E F|]\n";
 
-const VOICE: &str = "[[voice]]\nid = \"1\"\npatch = \"x\"\n";
+const VOICE: &str = "[[voice]]\nid = \"1\"\n";
 
 fn error(abc: &str, perf: &str) -> Diagnostic {
     match try_piece(abc, perf) {
@@ -49,13 +49,13 @@ fn in_score(abc: &str, perf: &str, line: u32, words: &str) {
 #[test]
 fn every_voice_has_one_entry_and_every_entry_a_voice() {
     in_performance(
-        "[[voice]]\nid = \"1\"\npatch = \"x\"\n[[voice]]\nid = \"Vl\"\npatch = \"x\"\n",
-        5,
+        "[[voice]]\nid = \"1\"\n[[voice]]\nid = \"Vl\"\n",
+        4,
         "no voice \"Vl\"",
     );
     in_performance(
-        "[[voice]]\nid = \"1\"\npatch = \"x\"\n[[voice]]\nid = \"1\"\npatch = \"y\"\n",
-        5,
+        "[[voice]]\nid = \"1\"\n[[voice]]\nid = \"1\"\n",
+        4,
         "second [[voice]]",
     );
     // A voice with no entry is placed in the score: at its first bar when the score has no
@@ -66,7 +66,7 @@ fn every_voice_has_one_entry_and_every_entry_a_voice() {
         8,
         "voice \"1\" has no [[voice]]",
     );
-    let only_a = "[[voice]]\nid = \"A\"\npatch = \"x\"\n";
+    let only_a = "[[voice]]\nid = \"A\"\n";
     in_score(
         "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nV:A\nV:B\nK:C\nV:A\nC D|\nV:B\nE F|\n",
         only_a,
@@ -83,21 +83,21 @@ fn every_voice_has_one_entry_and_every_entry_a_voice() {
 
 #[test]
 fn voice_numbers_have_ranges() {
-    in_performance(&format!("{VOICE}pan = 1.5\n"), 4, "outside -1.00 to 1.00");
+    in_performance(&format!("{VOICE}pan = 1.5\n"), 3, "outside -1.00 to 1.00");
     in_performance(
         &format!("{VOICE}gain = 13.0\n"),
-        4,
+        3,
         "[[voice]].gain is 13.00",
     );
-    in_performance(&format!("{VOICE}gate = 0\n"), 4, "outside above 0 to 1");
+    in_performance(&format!("{VOICE}gate = 0\n"), 3, "outside above 0 to 1");
     in_performance(
         &format!("{VOICE}gate = \"5/4\"\n"),
-        4,
+        3,
         "outside above 0 to 1",
     );
-    in_performance(&format!("{VOICE}players = 33\n"), 4, "outside 1 to 32");
-    in_performance(&format!("{VOICE}players = 0\n"), 4, "outside 1 to 32");
-    in_performance(&format!("{VOICE}gm = 128\n"), 4, "outside 0 to 127");
+    in_performance(&format!("{VOICE}players = 33\n"), 3, "outside 1 to 32");
+    in_performance(&format!("{VOICE}players = 0\n"), 3, "outside 1 to 32");
+    in_performance(&format!("{VOICE}gm = 128\n"), 3, "outside 0 to 127");
     in_performance(
         &format!("[piece]\ngain = -30.0\n{VOICE}"),
         2,
@@ -112,11 +112,11 @@ fn positions_must_be_in_the_score() {
             "{VOICE}[[lane]]\nvoices = \"all\"\nparam = \"gain\"\npoints = [\n  {{ at = \"1\", value = 0.0 }},\n  {{ at = \"{at}\", value = -6.0 }},\n]\n"
         )
     };
-    in_performance(&lane("3"), 9, "the score has no bar 3");
-    in_performance(&lane("1:3"), 9, "beat 3 is past it");
-    in_performance(&lane("1:2+1/2+"), 9, "is not a position");
-    in_performance(&lane("2@2"), 9, "no pass 2");
-    in_performance(&lane("1:1+3/2"), 9, "below 1");
+    in_performance(&lane("3"), 8, "the score has no bar 3");
+    in_performance(&lane("1:3"), 8, "beat 3 is past it");
+    in_performance(&lane("1:2+1/2+"), 8, "is not a position");
+    in_performance(&lane("2@2"), 8, "no pass 2");
+    in_performance(&lane("1:1+3/2"), 8, "below 1");
 }
 
 #[test]
@@ -125,7 +125,7 @@ fn a_repeated_bar_names_its_pass_where_one_time_is_meant() {
     in_performance_of(
         abc,
         &format!("{VOICE}[loop]\nfrom = \"1\"\nrest = 0\n"),
-        5,
+        4,
         "name the pass, as \"1@1\"",
     );
     // A lane may mean every pass: each pass of the repeat falls from 0 to -6 dB.
@@ -155,27 +155,27 @@ fn lanes_rise_and_name_a_param() {
         &format!(
             "{VOICE}[[lane]]\nvoices = \"all\"\nparam = \"gain\"\npoints = [\n  {{ at = \"2\", value = 0.0 }},\n  {{ at = \"1\", value = -6.0 }},\n]\n"
         ),
-        9,
+        8,
         "must rise in time",
     );
     in_performance(
         &format!("{VOICE}[[lane]]\nvoices = \"all\"\nparam = \"cutoff\"\npoints = []\n"),
-        6,
+        5,
         "\"gain\" or \"pan\"",
     );
     in_performance(
         &format!("{VOICE}[[lane]]\nvoices = \"all\"\nparam = \"gain\"\npoints = []\n"),
-        4,
+        3,
         "no points",
     );
     in_performance(
         &format!("{VOICE}[[lane]]\nvoices = [\"Hr1\"]\nparam = \"gain\"\npoints = []\n"),
-        5,
+        4,
         "no voice \"Hr1\"",
     );
     in_performance(
         &format!("{VOICE}[[lane]]\nvoices = \"every\"\nparam = \"gain\"\npoints = []\n"),
-        5,
+        4,
         "write \"all\"",
     );
     // A pan lane may not take its voice past the side.
@@ -183,7 +183,7 @@ fn lanes_rise_and_name_a_param() {
         &format!(
             "{VOICE}pan = 0.5\n[[lane]]\nvoices = \"all\"\nparam = \"pan\"\npoints = [{{ at = \"end\", value = 0.75 }}]\n"
         ),
-        5,
+        4,
         "add up past -1 to 1",
     );
 }
@@ -198,7 +198,7 @@ fn a_lane_point_off_the_grid_is_refused_at_the_point() {
              {{ at = \"1:1+1/65521\", value = 0.0 }},\n\
              {{ at = \"1:1+1/65519\", value = -1.0 }},\n]\n"
         ),
-        9,
+        8,
         "this lane point takes the piece's times past",
     );
 }
@@ -212,7 +212,7 @@ fn a_piece_too_long_without_a_loop_is_refused_at_its_tempo() {
     in_performance_of(
         abc,
         &format!("{VOICE}[tempo]\nbeat = \"1/512\"\nbpm = 1\n"),
-        6,
+        5,
         "past 2^17 seconds",
     );
     let abc = "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/1\nQ:1/512=1\nK:C\nC|C|C|C|C|]\n";
@@ -221,7 +221,7 @@ fn a_piece_too_long_without_a_loop_is_refused_at_its_tempo() {
     in_performance_of(
         abc,
         &format!("{VOICE}[loop]\nfrom = \"1\"\nrest = 0\n"),
-        4,
+        3,
         "past 2^17 seconds",
     );
 }
@@ -233,15 +233,15 @@ fn ramps_lie_after_their_start_and_divide_their_span() {
             "{VOICE}[[tempo.ramp]]\nfrom = \"{from}\"\nto = \"{to}\"\nbpm = 50\nstep = \"{step}\"\n"
         )
     };
-    in_performance(&ramp("2", "1", "1/4"), 6, "not after its start");
-    in_performance(&ramp("1", "end", "3/8"), 4, "does not divide its span");
-    in_performance(&ramp("1", "end", "0"), 8, "step must be above 0");
+    in_performance(&ramp("2", "1", "1/4"), 5, "not after its start");
+    in_performance(&ramp("1", "end", "3/8"), 3, "does not divide its span");
+    in_performance(&ramp("1", "end", "0"), 7, "step must be above 0");
     in_performance(
         &format!(
             "{}[[tempo.ramp]]\nfrom = \"1:2\"\nto = \"2:2\"\nbpm = 40\nstep = \"1/4\"\n",
             ramp("1", "2", "1/4")
         ),
-        9,
+        8,
         "overlaps ramp 1",
     );
 }
@@ -251,7 +251,7 @@ fn tempo_numbers_are_exact() {
     let perf = format!("{VOICE}[tempo]\nbeat = \"1/4\"\nbpm = 60.5\n");
     let err = toml::from_str::<Performance>(&perf).expect_err("a decimal reaches time");
     let text = err.to_string();
-    assert!(text.contains("line 6"), "{text}");
+    assert!(text.contains("line 5"), "{text}");
     assert!(text.contains("never a decimal"), "{text}");
     // So are a grace's and an ornament's lengths.
     for perf in [
@@ -263,12 +263,12 @@ fn tempo_numbers_are_exact() {
     }
     in_performance(
         &format!("{VOICE}[tempo]\nbeat = \"1/4\"\n"),
-        4,
+        3,
         "a beat and a bpm",
     );
     in_performance(
         &format!("{VOICE}[tempo]\nbeat = \"1/4\"\nbpm = 0\n"),
-        6,
+        5,
         "above 0",
     );
 }
@@ -293,17 +293,17 @@ fn unknown_fields_are_errors() {
 fn the_loop_starts_on_a_bar_line_before_the_end() {
     in_performance(
         &format!("{VOICE}[loop]\nfrom = \"1:2\"\nrest = 0\n"),
-        5,
+        4,
         "must be a bar line",
     );
     in_performance(
         &format!("{VOICE}[loop]\nfrom = \"end\"\nrest = 0\n"),
-        5,
+        4,
         "nothing to loop",
     );
     in_performance(
         &format!("{VOICE}[loop]\nfrom = \"1\"\nrest = 61\n"),
-        6,
+        5,
         "outside 0 to 60",
     );
 }
@@ -324,14 +324,14 @@ fn nothing_sounds_across_the_loops_start_after_a_lead() {
 fn an_expression_says_something_to_voices_that_exist() {
     in_performance(
         &format!("{VOICE}[[expression]]\nword = \"dolce\"\nat = \"1\"\nvoices = [\"1\"]\n"),
-        4,
+        3,
         "says nothing",
     );
     in_performance(
         &format!(
             "{VOICE}[[expression]]\nword = \"dolce\"\nat = \"1\"\nvoices = [\"Tr1\"]\ngain = -2.0\n"
         ),
-        7,
+        6,
         "no voice \"Tr1\"",
     );
     in_performance(
@@ -339,7 +339,7 @@ fn an_expression_says_something_to_voices_that_exist() {
             "{VOICE}[[expression]]\nword = \"dolce\"\nat = \"1\"\nvoices = \"all\"\ngain = -2.0\n\
              [[expression]]\nword = \"zart\"\nat = \"1\"\nvoices = \"all\"\ngate = 1\n"
         ),
-        11,
+        10,
         "both start on voice 1",
     );
 }
@@ -369,22 +369,22 @@ fn defaults_give_every_field() {
     );
     in_performance(
         &format!("{VOICE}[dynamics]\nstart = \"loud\"\n"),
-        5,
+        4,
         "must name a dynamic",
     );
     in_performance(
         &format!("{VOICE}[dynamics]\nhairpin = 0.0\n"),
-        5,
+        4,
         "above 0.00",
     );
     in_performance(
         &format!("{VOICE}[time]\nfermata = 9\n"),
-        5,
+        4,
         "outside 1 to 8",
     );
     in_performance(
         &format!("{VOICE}[gate]\nbreath = \"2\"\n"),
-        5,
+        4,
         "outside 0 to 1",
     );
 }
@@ -451,37 +451,37 @@ fn ornaments_are_one_to_a_note_inside_midis_range() {
 fn the_grace_and_ornament_tables_are_checked_where_they_are_written() {
     in_performance(
         &format!("{VOICE}[grace]\ntakes = \"after\"\n"),
-        5,
+        4,
         "[grace].takes is \"after\"",
     );
     in_performance(
         &format!("{VOICE}[grace]\nmost = 1\n"),
-        5,
+        4,
         "[grace].most is 1, outside above 0 to below 1",
     );
     in_performance(
         &format!("{VOICE}[grace]\nlength = \"0\"\n"),
-        5,
+        4,
         "[grace].length is 0",
     );
     in_performance(
         &format!("{VOICE}[ornament]\ntrill = {{ from = \"lower\" }}\n"),
-        5,
+        4,
         "[ornament].trill.from is \"lower\"",
     );
     in_performance(
         &format!("{VOICE}[ornament]\nturn = {{ step = \"1/512\" }}\n"),
-        5,
+        4,
         "[ornament].turn.step is 1/512, outside 1/256 to 1",
     );
     in_performance(
         &format!("{VOICE}[ornament]\nturn = {{ step = \"2\" }}\n"),
-        5,
+        4,
         "[ornament].turn.step is 2",
     );
     in_performance(
         &format!("{VOICE}[ornament]\nslide = {{ from = -25.0 }}\n"),
-        5,
+        4,
         "[ornament].slide.from is -25",
     );
     // A defaults file missing a field is refused in its own file.
@@ -506,7 +506,7 @@ fn a_breath_must_leave_its_note_some_length() {
 #[test]
 fn fermatas_over_different_stretches_at_once_are_refused() {
     let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nV:1\n!fermata!C2|]\nV:2\nC !fermata!D|]\n";
-    let perf = "[[voice]]\nid = \"1\"\npatch = \"x\"\n[[voice]]\nid = \"2\"\npatch = \"x\"\n";
+    let perf = "[[voice]]\nid = \"1\"\n[[voice]]\nid = \"2\"\n";
     in_score(abc, perf, 11, "line 9, column 1");
 }
 
@@ -520,7 +520,7 @@ fn a_piece_needs_a_tempo() {
     in_performance_of(
         abc,
         &format!("{VOICE}[[tempo.ramp]]\nfrom = \"1\"\nto = \"end\"\nbpm = 50\nstep = \"1/4\"\n"),
-        4,
+        3,
         "no tempo yet",
     );
 }

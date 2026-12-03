@@ -13,13 +13,13 @@ use crate::clock::Origins;
 use crate::cursor::Part;
 use crate::pack::{Music, Piece};
 use crate::render::render;
-use crate::test_support::{ONE, THREE, clean, left, packed, packed_with, score};
+use crate::test_support::{ONE, THREE, clean, left, packed, packed_on, packed_with, score};
 
 /// Two voices over two bars of 2/4 at 120 (two seconds), looped from the start with half a
 /// second of rest: voice B fades to −60 dB by the end on a lane, voice A pans across on another
 /// and swells on a hairpin held to the end. Nothing rings across the turn.
 const FADE: &str = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=120\nK:C\nV:A\n!p!C !<(!D|E F!<)!|\nV:B\nC, D,|E, F,|\n";
-const FADE_PERF: &str = "[[voice]]\nid = \"A\"\npatch = \"sine\"\n[[voice]]\nid = \"B\"\npatch = \"sine\"\npan = 0.3\n\
+const FADE_PERF: &str = "[[voice]]\nid = \"A\"\n[[voice]]\nid = \"B\"\npan = 0.3\n\
      [[lane]]\nvoices = [\"B\"]\nparam = \"gain\"\npoints = [{ at = \"1\", value = 0.0 }, { at = \"end\", value = -60.0 }]\n\
      [[lane]]\nvoices = [\"A\"]\nparam = \"pan\"\npoints = [{ at = \"1\", value = -0.5 }, { at = \"end\", value = 0.5 }]\n\
      [loop]\nfrom = \"1\"\nrest = \"1/2\"\n";
@@ -87,8 +87,7 @@ fn the_lead_is_played_once() {
 /// Four quarters at 60, the last on a patch whose 0.4 s decay rings past the turn.
 fn tails(rest: &str, notes: &str) -> (String, String) {
     let abc = format!("%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\n{notes}\n");
-    let perf =
-        format!("[[voice]]\nid = \"1\"\npatch = \"long\"\n[loop]\nfrom = \"1\"\nrest = {rest}\n");
+    let perf = format!("[[voice]]\nid = \"1\"\n[loop]\nfrom = \"1\"\nrest = {rest}\n");
     (abc, perf)
 }
 
@@ -96,7 +95,10 @@ fn tails(rest: &str, notes: &str) -> (String, String) {
 fn a_tail_across_a_whole_turn_is_the_only_difference() {
     let (abc, perf) = tails("0", "C D|E F|");
     let (lone, lone_perf) = tails("0", "z2|z F|");
-    let (packed, alone) = (packed(&abc, &perf), packed(&lone, &lone_perf));
+    let (packed, alone) = (
+        packed_on(&abc, &perf, "long"),
+        packed_on(&lone, &lone_perf, "long"),
+    );
     for rate in THREE {
         let q = 4 * rate as usize;
         let out = render(&packed, (rate, Quality::Auto), &[640], 3 * q as u64).expect("it renders");
@@ -127,7 +129,7 @@ fn a_tail_across_a_turn_that_is_not_whole_leaves_each_voice_the_same() {
     // A rest of 1/11 s: no pass is a whole number of samples at these rates.
     for notes in ["C z|z z|", "z2|z F|"] {
         let (abc, perf) = tails("\"1/11\"", notes);
-        let packed = packed(&abc, &perf);
+        let packed = packed_on(&abc, &perf, "long");
         for rate in THREE {
             let timed = Timed::build(&packed, rate, Quality::Auto).expect("it times");
             let o = timed.origins();
@@ -274,9 +276,9 @@ fn every_pass_begins_on_its_exact_origin() {
     // A pass of 1 + 1/7 s, with a lead of a quarter (0.25 s): its origins are by the score's
     // own seconds, `samples(S(from) + k × L)`.
     let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/8\nQ:1/4=120\nK:C\nG|C D E F|\n";
-    let perf = "[[voice]]\nid = \"1\"\npatch = \"short\"\n[loop]\nfrom = \"1\"\nrest = \"1/7\"\n";
+    let perf = "[[voice]]\nid = \"1\"\n[loop]\nfrom = \"1\"\nrest = \"1/7\"\n";
     let s = score(abc, perf);
-    let packed = packed(abc, perf);
+    let packed = packed_on(abc, perf, "short");
     let from = s
         .tempo
         .seconds_at(s.looped.expect("loops").from)

@@ -23,7 +23,7 @@ pub(super) fn clip(c: &Compiled) -> Result<Vec<u8>, Error> {
     super::clip(&c.score, &c.report.bars)
 }
 
-/// A piece compiled with `perf`, or with every voice on the patch `sine` (and `extra` after
+/// A piece compiled with `perf`, or with an entry for every voice (and `extra` after
 /// each `[[voice]]` entry) when `perf` is `None`.
 pub(super) fn compile_with(abc: &str, perf: Option<&str>, extra: &str) -> Compiled {
     try_compile(abc, perf, extra).unwrap_or_else(|e| panic!("{e}"))
@@ -54,7 +54,7 @@ pub(super) fn plain(abc: &str, extra: &str) -> Result<String, String> {
     let mut out: String = t
         .voices
         .iter()
-        .map(|v| format!("[[voice]]\nid = {:?}\npatch = \"sine\"\n{extra}", v.id))
+        .map(|v| format!("[[voice]]\nid = {:?}\n{extra}", v.id))
         .collect();
     if let Some(n) = first {
         out.push_str(&format!("[piece]\ntune = {n}\n"));
@@ -404,7 +404,7 @@ fn a_pickup_and_a_meter_change_are_bars_of_their_own() {
 
 #[test]
 fn a_tempo_change_and_a_lane_read_back() {
-    let perf = "[[voice]]\nid = \"1\"\npatch = \"sine\"\npan = -0.5\n\
+    let perf = "[[voice]]\nid = \"1\"\npan = -0.5\n\
         [[lane]]\nvoices = \"all\"\nparam = \"gain\"\npoints = [{ at = \"1\", value = 0.0 }, { at = \"2\", value = -12.0 }]\n";
     let s = compile_with(
         "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nC D|[Q:1/4=80] E F|\n",
@@ -479,7 +479,6 @@ fn made_in_code() -> crate::score::Score {
         channels: vec![Channel {
             id: "1".into(),
             name: "1".into(),
-            patch: "sine".into(),
             pan: Fixed::ZERO,
             gain: Fixed::ZERO,
             players: 1,

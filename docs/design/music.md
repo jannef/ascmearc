@@ -565,6 +565,9 @@ those, and nothing the score already says.
 
 ### 6.1 The file
 
+The game's file has since been split into two halves, `[score]` and `[play]`, each its own crate's types
+(#2529; docs/dev/music.md "The performance file"); the sketch below is the design's one table.
+
 ```toml
 # assets/music/rheingold_vorspiel.toml
 [piece]

@@ -12,9 +12,17 @@ authors.workspace = true
 repository.workspace = true
 
 [dependencies]
-# The Score and its tempo map; without the performance file's `serde`.
+# The Score and its tempo map; without the performance file's `serde`, unless ours is on.
 ascmearc-score.workspace = true
 ascmearc-synth.workspace = true
+# The playback's types (src/playback.rs) read from toml, behind `serde`: whoever reads the toml
+# turns it on. Its values keep their places through the score crate's `Spanned`, whose own
+# `serde` reads them.
+serde = { workspace = true, optional = true }
+
+[features]
+default = []
+serde = ["dep:serde", "ascmearc-score/serde"]
 
 [dev-dependencies]
 # tests/no_alloc.rs: the stream's render and reset allocate nothing (design §15.4).

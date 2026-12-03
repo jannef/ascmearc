@@ -5,10 +5,11 @@
 //! (`--midi`), and render it to a WAV file (`--wav`) into `target/music/` (docs/design/music.md
 //! §10.6, §13; docs/dev/music.md "The export", "The timed score").
 //!
-//! A piece's performance is the `.toml` of its stem beside it. Without one, each voice is
-//! played on the patch `sine`, and a score with no `Q:` at its start at a quarter to 120 a
-//! minute: enough to proofread a transcription in a sequencer. `defaults.toml` is
-//! `assets/music/`'s. Nothing here is read by the game or committed.
+//! A piece's performance is the `.toml` of its stem beside it, read as the game reads it
+//! (`ascmearc_core`'s `PerformanceFile`: its `[score]` compiled, its `[play]` joined to the
+//! score). Without one, each voice is played on the patch `sine`, and a score with no `Q:` at
+//! its start at a quarter to 120 a minute: enough to proofread a transcription in a sequencer.
+//! `defaults.toml` is `assets/music/`'s. Nothing here is read by the game or committed.
 //!
 //! `--wav` renders with `ascmearc_music::render`, the reference every golden holds, at `--rate`
 //! (48 000 Hz unless given) and `--quality` (`auto` unless given: `low`, `medium`, `high`, `max`,
@@ -20,9 +21,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use ascmearc_music::{Music, Quality, Timed};
+use ascmearc_core::content::music::PerformanceFile;
+use ascmearc_music::{Music, Playback, Quality, Timed};
 use ascmearc_score::expand::{Limits, expand, tunes};
-use ascmearc_score::perform::file::{Defaults, Performance};
+use ascmearc_score::perform::file::Defaults;
 use ascmearc_score::perform::{Sources, compile_piece};
 use ascmearc_score::score::Score;
 use ascmearc_score::time::Time;
@@ -146,19 +148,25 @@ pub fn run(args: &[String]) -> Result<(), String> {
         } else {
             plain(&abc).map_err(|e| format!("{}: {e}", piece.display()))?
         };
-        let perf: Performance =
+        let file: PerformanceFile =
             toml::from_str(&perf_text).map_err(|e| format!("{}: {e}", perf_path.display()))?;
         let sources = Sources::new(&abc, &perf_text, &defaults_text);
-        let compiled = match compile_piece(&sources, &perf, &defaults, &Limits::DEFAULT) {
-            Ok(c) => c,
-            Err(errors) => {
-                for e in errors.errors() {
-                    eprintln!("{}: {e}", piece.display());
+        let compiled =
+            match compile_piece(&sources, file.score.get_ref(), &defaults, &Limits::DEFAULT) {
+                Ok(c) => c,
+                Err(errors) => {
+                    for e in errors.errors() {
+                        eprintln!("{}: {e}", piece.display());
+                    }
+                    failed.push(stem);
+                    continue;
                 }
-                failed.push(stem);
-                continue;
-            }
-        };
+            };
+        if let Err(e) = file.join(&compiled.score, &sources) {
+            eprintln!("{}: {e}", piece.display());
+            failed.push(stem);
+            continue;
+        }
         let (score, bars) = (&compiled.score, &compiled.report.bars);
         if dump_out {
             print!("{}", dump::score(&compiled, &stem, &abc));
@@ -176,7 +184,16 @@ pub fn run(args: &[String]) -> Result<(), String> {
                 other => format!("{stem}-{}.wav", other.id()),
             };
             let path = out_dir.join(name);
-            match render_wav(score, patches, (rate, quality), seconds, &path, &sheets) {
+            let play = file.play.get_ref();
+            match render_wav(
+                score,
+                play,
+                patches,
+                (rate, quality),
+                seconds,
+                &path,
+                &sheets,
+            ) {
                 Ok(line) => println!("{stem}: {line}; wrote {}", path.display()),
                 Err(e) => {
                     eprintln!("{stem}.wav: {e}");
@@ -238,9 +255,6 @@ fn patches() -> Result<Vec<Sound>, String> {
     Ok(patches)
 }
 
-/// `score` packed with `patches` and the starting numbers, rendered at `rate` for `seconds`
-/// (or its natural length), and written to `path` as a two-channel float WAV. A line of what
-/// was made.
 /// The sheets `--wav` draws beside its WAV (the sound effects' sheet: the waveform, the
 /// spectrogram, the numbers): the whole rendering's, and one of [`ZOOM`] seconds from each
 /// `--zoom` second.
@@ -250,15 +264,23 @@ struct Sheets {
     zoom: Vec<u32>,
 }
 
+/// `score` played as `play` says, packed with `patches` and the starting numbers, rendered at
+/// `rate` for `seconds` (or its natural length), and written to `path` as a two-channel float
+/// WAV. A line of what was made. The WAV is the front: a hall the piece asks for is not played
+/// (its rears are `--surround`'s).
 fn render_wav(
     score: &Score,
+    play: &Playback,
     patches: &[Sound],
     (rate, quality): (u32, Quality),
     seconds: Option<u32>,
     path: &Path,
     sheets: &Sheets,
 ) -> Result<String, String> {
-    let packed = ascmearc_music::pack(score, patches, &Music::DEFAULT).map_err(|e| e.0)?;
+    let mut front = play.clone();
+    front.hall = None;
+    let packed =
+        ascmearc_music::pack(score, &front, patches, &Music::DEFAULT).map_err(|e| e.to_string())?;
     let timed = Timed::build(&packed, rate, quality).map_err(|e| e.0)?;
     let frames = match seconds {
         Some(s) => u64::from(s) * u64::from(rate),
@@ -332,39 +354,46 @@ pub(crate) fn seed_pieces() -> Result<Vec<Vec<u8>>, String> {
     let defaults_text = read(&workspace_root().join("assets/music/defaults.toml"))?;
     let defaults: Defaults =
         toml::from_str(&defaults_text).map_err(|e| format!("defaults.toml: {e}"))?;
-    let one = "[[voice]]\nid = \"1\"\npatch = \"sine\"\n";
+    let one = "[[score.voice]]\nid = \"1\"\n[[play.voice]]\nid = \"1\"\npatch = \"sine\"\n";
     let pieces = [
         (
             "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nG|C D|E F|\n".to_string(),
-            format!("{one}[loop]\nfrom = \"1\"\nrest = \"1/2\"\n"),
+            format!("{one}[score.loop]\nfrom = \"1\"\nrest = \"1/2\"\n"),
         ),
         (
             "%abc-2.1\nX:1\nT:t\nM:6/8\nL:1/8\nQ:3/8=60\nK:C\n!p!C3 !<(!D3|E6!<)!|C6|\n"
                 .to_string(),
-            format!(
-                "{one}pan = -0.25\n[[tempo.ramp]]\nfrom = \"2\"\nto = \"end\"\nbpm = 52\n\
-                 step = \"1/8\"\n[[lane]]\nvoices = \"all\"\nparam = \"gain\"\npoints = \
-                 [{{ at = \"1\", value = 0.0 }}, {{ at = \"end\", value = -30.0 }}]\n"
-            ),
+            "[[score.voice]]\nid = \"1\"\npan = -0.25\n\
+             [[play.voice]]\nid = \"1\"\npatch = \"sine\"\n\
+             [[score.tempo.ramp]]\nfrom = \"2\"\nto = \"end\"\nbpm = 52\n\
+             step = \"1/8\"\n[[score.lane]]\nvoices = \"all\"\nparam = \"gain\"\npoints = \
+             [{ at = \"1\", value = 0.0 }, { at = \"end\", value = -30.0 }]\n"
+                .to_string(),
         ),
         (
             "%abc-2.1\nX:1\nT:t\nM:3/4\nL:1/8\nQ:1/4=90\nK:C\nV:A\n(CDEF) !fermata!G2|\n\
              V:B\nC,4 E,2|\n"
                 .to_string(),
-            "[[voice]]\nid = \"A\"\npatch = \"sine\"\n[[voice]]\nid = \"B\"\npatch = \"sine\"\n\
-             [loop]\nfrom = \"1\"\nrest = 0\n"
+            "[[score.voice]]\nid = \"A\"\n[[score.voice]]\nid = \"B\"\n\
+             [[play.voice]]\nid = \"A\"\npatch = \"sine\"\n\
+             [[play.voice]]\nid = \"B\"\npatch = \"sine\"\n\
+             [score.loop]\nfrom = \"1\"\nrest = 0\n"
                 .to_string(),
         ),
     ];
     let patches = patches()?;
     let mut out = Vec::new();
     for (abc, perf_text) in pieces {
-        let perf: Performance = toml::from_str(&perf_text).map_err(|e| e.to_string())?;
+        let file: PerformanceFile = toml::from_str(&perf_text).map_err(|e| e.to_string())?;
         let sources = Sources::new(&abc, &perf_text, &defaults_text);
-        let score = compile_piece(&sources, &perf, &defaults, &Limits::DEFAULT)
+        let score = compile_piece(&sources, file.score.get_ref(), &defaults, &Limits::DEFAULT)
             .map_err(|e| e.first().to_string())?
             .score;
-        out.push(ascmearc_music::pack(&score, &patches, &Music::DEFAULT).map_err(|e| e.0)?);
+        let play = file.play.get_ref();
+        out.push(
+            ascmearc_music::pack(&score, play, &patches, &Music::DEFAULT)
+                .map_err(|e| e.to_string())?,
+        );
     }
     Ok(out)
 }
@@ -378,16 +407,20 @@ fn plain(abc: &str) -> Result<String, String> {
     let parsed = ascmearc_score::abc::parse(abc).map_err(|e| e.first().to_string())?;
     let first = tunes(&parsed.file).first().copied();
     let t = expand(abc, &parsed.file, first, &Limits::DEFAULT).map_err(|e| e.to_string())?;
-    let mut out: String = t
-        .voices
-        .iter()
-        .map(|v| format!("[[voice]]\nid = {:?}\npatch = \"sine\"\n", v.id))
+    let mut out: String = (t.voices.iter())
+        .map(|v| format!("[[score.voice]]\nid = {:?}\n", v.id))
         .collect();
     if let Some(n) = first {
-        out.push_str(&format!("[piece]\ntune = {n}\n"));
+        out.push_str(&format!("[score.piece]\ntune = {n}\n"));
     }
     if t.tempo.first().is_none_or(|m| m.at != Time::ZERO) {
-        out.push_str("[tempo]\nbeat = \"1/4\"\nbpm = 120\n");
+        out.push_str("[score.tempo]\nbeat = \"1/4\"\nbpm = 120\n");
+    }
+    for v in &t.voices {
+        out.push_str(&format!(
+            "[[play.voice]]\nid = {:?}\npatch = \"sine\"\n",
+            v.id
+        ));
     }
     Ok(out)
 }

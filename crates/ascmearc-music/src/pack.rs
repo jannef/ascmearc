@@ -1,7 +1,7 @@
-//! A piece ⇄ bytes (design §10, the step "pack"): the [`Score`], its patches, and the numbers
-//! its timing needs, as the plain integers they are, for whoever holds no score type. Core
-//! packs a piece once when the content loads; the set-up thread (on the web, the worker)
-//! times the bytes for its device ([`crate::Timed::build`]).
+//! A piece ⇄ bytes (design §10, the step "pack"): the [`Score`], its [`Playback`] and
+//! patches, and the numbers its timing needs, as the plain integers they are, for whoever
+//! holds no score type. Core packs a piece once when the content loads; the set-up thread (on
+//! the web, the worker) times the bytes for its device ([`crate::Timed::build`]).
 //!
 //! **One home for what a piece may hold.** [`Piece::read`] is the only reader, and it checks
 //! everything the timing's arithmetic and the player rely on: the tempo map's five limits
@@ -29,6 +29,7 @@ use ascmearc_synth::{Hall, Reverb, Sound, bank, cost, slot, tail_seconds, valida
 
 use crate::Error;
 use crate::bytes::Out;
+use crate::playback::{Playback, Refusal, fit};
 use crate::reading::Reading;
 use crate::voices;
 
@@ -110,8 +111,9 @@ pub struct Music {
     pub quality: [u16; TIERS],
     /// How a section's players differ: the mix's `[music.players]`.
     pub players: Players,
-    /// The hall in the rear speakers (#2452): the mix's `[music.hall]`, for a piece whose
-    /// performance asks for it (`[piece].hall`); `None`, a stereo stream as ever.
+    /// The hall in the rear speakers (#2452): given to [`pack`], the mix's `[music.hall]`, for a
+    /// piece whose playback asks for it ([`Playback::hall`]); read back from a packed piece, the
+    /// hall it plays with. `None`, a stereo stream as ever.
     pub hall: Option<Reverb>,
 }
 
@@ -212,8 +214,8 @@ pub(crate) const SEGMENT: usize = 8 + 8;
 
 /// A patch's tail as the voice count takes it (design §9.4): its longest `decay` and the 5 ms,
 /// in whole microseconds, rounded up (a longer tail only makes the count more generous). A
-/// patch's tail is under a few seconds. The one home of the rounding: [`pack`] and the
-/// loader's check (core's `content/music/voices.rs`) both take it from here.
+/// patch's tail is under a few seconds. The one home of the rounding: [`pack`] counts with
+/// it.
 pub fn tail_us(patch: &Sound) -> u32 {
     let us = tail_seconds(patch) * 1.0e6;
     let whole = us as u32;
@@ -224,27 +226,35 @@ pub fn tail_us(patch: &Sound) -> u32 {
     }
 }
 
-/// Packs `score` with its patches (each channel's `patch` is a sound's `id` among `patches`)
-/// and the numbers it is played with. Refused, naming why: a patch that is missing or is not
-/// one, a voice count past `music.voices`, a value out of its range, or a piece the timing's
-/// arithmetic does not hold.
-pub fn pack(score: &Score, patches: &[Sound], music: &Music) -> Result<Vec<u8>, Error> {
-    // The patches the channels name, each once, in the order of first use.
+/// Packs `score` as `playback` says, each channel on its entry's patch (a sound's `id` among
+/// `patches`), with the numbers it is played with. Refused ([`Refusal`]): a voice of the score
+/// with no entry, a patch that is missing or is not one, a voice count past `music.voices` or
+/// past a voice's own `voices` ([`fit`]), a hall asked for and not given, a value out of its
+/// range, or a piece the timing's arithmetic does not hold.
+pub fn pack(
+    score: &Score,
+    playback: &Playback,
+    patches: &[Sound],
+    music: &Music,
+) -> Result<Vec<u8>, Refusal> {
+    // The patches the channels' entries name, each once, in the order of first use.
     let mut used: Vec<&Sound> = Vec::new();
     let mut channels = Vec::with_capacity(score.channels.len());
     let mut tails = Vec::with_capacity(score.channels.len());
-    for channel in &score.channels {
-        let Some(sound) = patches.iter().find(|s| s.id == channel.patch) else {
-            return Err(Error::new(format!(
-                "voice {}: no sound named \"{}\"",
-                channel.id, channel.patch
-            )));
+    for (c, channel) in score.channels.iter().enumerate() {
+        let Some(k) = playback.find(&channel.id) else {
+            return Err(Refusal::Unplayed {
+                channel: u16::try_from(c).unwrap_or(u16::MAX),
+                id: channel.id.clone(),
+            });
         };
-        validate_patch(sound, &PatchLimits::CEILING).map_err(|e| {
-            Error::new(format!(
-                "voice {}: \"{}\" is not a patch: {e}",
-                channel.id, sound.id
-            ))
+        let patch = playback.voice[k].get_ref().patch.get_ref();
+        let Some(sound) = patches.iter().find(|s| s.id == *patch) else {
+            return Err(Refusal::NoPatch { voice: k });
+        };
+        validate_patch(sound, &PatchLimits::CEILING).map_err(|e| Refusal::NotAPatch {
+            voice: k,
+            why: e.to_string(),
         })?;
         let index = match used.iter().position(|u| u.id == sound.id) {
             Some(index) => index,
@@ -260,14 +270,12 @@ pub fn pack(score: &Score, patches: &[Sound], music: &Music) -> Result<Vec<u8>, 
         });
         tails.push(tail_us(sound));
     }
-    let count = voices::count(score, &tails).map_err(|e| Error::new(e.to_string()))?;
-    let peak = count.piece.voices;
-    if peak > music.voices {
-        return Err(Error::new(format!(
-            "{peak} notes sound at once, the limit is {}",
-            music.voices
-        )));
-    }
+    let peak = fit(score, playback, &tails, music.voices)?.piece.voices;
+    let hall = match (playback.hall(), music.hall) {
+        (false, _) => None,
+        (true, Some(hall)) => Some(hall),
+        (true, None) => return Err(Refusal::NoHall),
+    };
     let mut costs = [0; TIERS];
     for (cost, share) in costs.iter_mut().zip(music.quality) {
         let weights: Vec<u32> = (channels.iter())
@@ -310,7 +318,8 @@ pub fn pack(score: &Score, patches: &[Sound], music: &Music) -> Result<Vec<u8>, 
                 other => {
                     return Err(Error::new(format!(
                         "a note ramp of {other:?}, which no packed piece holds"
-                    )));
+                    ))
+                    .into());
                 }
             },
             from: ticks(ramp.from)?,
@@ -329,7 +338,8 @@ pub fn pack(score: &Score, patches: &[Sound], music: &Music) -> Result<Vec<u8>, 
                 other => {
                     return Err(Error::new(format!(
                         "a lane of {other:?}, which no packed piece holds"
-                    )));
+                    ))
+                    .into());
                 }
             },
             from: ticks(ramp.from)?,
@@ -346,7 +356,7 @@ pub fn pack(score: &Score, patches: &[Sound], music: &Music) -> Result<Vec<u8>, 
         None => None,
     };
     let piece = Piece {
-        music: *music,
+        music: Music { hall, ..*music },
         peak,
         costs,
         tempo: tempo.clone(),

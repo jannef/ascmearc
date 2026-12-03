@@ -250,7 +250,7 @@ impl Piece {
         };
         let mut s = String::new();
         for v in 0..self.voices.len() {
-            s.push_str(&format!("[[voice]]\nid = \"{}\"\npatch = \"x\"\n", v + 1));
+            s.push_str(&format!("[[voice]]\nid = \"{}\"\n", v + 1));
             if let Some(p) = self.pans[v] {
                 s.push_str(&format!("pan = {}\n", tenths(p)));
             }

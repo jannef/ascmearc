@@ -1,21 +1,24 @@
 //! Loading `music/` (docs/design/music.md §3.2, §9.4): the scores and their performance files,
 //! paired by stem, with `limits.toml` and `defaults.toml` beside them. Each piece is compiled
-//! (the score crate's `compile`), its patches found among the sounds and checked, its voices
-//! counted (`voices.rs`), packed (`ascmearc_music::pack`) with the mix's `[music]` numbers,
+//! from its file's `[score]` (the score crate's `compile_piece`), its `[play]` joined to the
+//! score by the voices' ids (`file.rs`), packed (`ascmearc_music::pack`, which finds each
+//! voice's patch among the sounds and counts its voices) with the mix's `[music]` numbers and
+//! `limits.toml`'s `voices`, each refusal placed in its file (`voices.rs` for the count's),
 //! and its timed score's size held to the limits (`ascmearc_music::timed_size`); then the cues
 //! (`cues.toml`) are read and each piece they name found, and the pieces they name held to
 //! `music_kib` together. Every error names its file, and its line where it has one. A mod
 //! replaces a file whole.
 
+use super::file::PerformanceFile;
 use super::{MusicLimits, MusicPiece, Pieces, cues, voices};
 use crate::content::sound::Sounds;
 use crate::content::{ContentError, ContentFiles};
-use ascmearc_music::{Music, pack, tail_us, timed_size};
+use ascmearc_music::{Music, Refusal, pack, timed_size};
 use ascmearc_score::diagnostic::{Diagnostic, Origin};
 use ascmearc_score::expand::Limits;
-use ascmearc_score::perform::file::{Defaults, Performance};
+use ascmearc_score::perform::file::Defaults;
 use ascmearc_score::perform::{Sources, compile_piece};
-use ascmearc_synth::{Sound, validate_patch};
+use ascmearc_synth::validate_patch;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -196,14 +199,15 @@ impl Piece<'_> {
     ) -> Result<(MusicPiece, Vec<String>), ContentError> {
         let (score_path, score_text) = self.score;
         let (perf_path, perf_text) = self.performance;
-        let perf: Performance = toml::from_str(perf_text).map_err(toml_error(perf_path))?;
+        let file: PerformanceFile = toml::from_str(perf_text).map_err(toml_error(perf_path))?;
         let sources = Sources::new(score_text, perf_text, self.defaults.1);
         let mut bounds = Limits::DEFAULT;
         bounds.bars = limits.bars;
         bounds.notes = limits.notes;
-        let compiled = compile_piece(&sources, &perf, defaults, &bounds)
+        let compiled = compile_piece(&sources, file.score.get_ref(), defaults, &bounds)
             .map_err(|e| self.placed(e.first()))?;
         let score = &compiled.score;
+        file.join(score, &sources).map_err(|e| self.placed(&e))?;
         if score.channels.len() > limits.channels as usize {
             return Err(ContentError::new(
                 score_path,
@@ -214,54 +218,7 @@ impl Piece<'_> {
                 ),
             ));
         }
-        // Each channel's patch, found among the patches and placed at its `patch = ` when not.
-        let mut patches: Vec<Sound> = Vec::new();
-        let mut tails = Vec::with_capacity(score.channels.len());
-        for channel in &score.channels {
-            let Some(patch) = sounds.patches().iter().find(|p| p.id == channel.patch) else {
-                let why = if sounds.get(&channel.patch).is_some() {
-                    format!(
-                        "voice {}: the sound `{}` is not a patch: a patch is a sound of \
-                         category \"music\"",
-                        channel.id, channel.patch
-                    )
-                } else {
-                    format!(
-                        "voice {}: no patch is named `{}` (a sound of category \"music\" in \
-                         data/sounds/)",
-                        channel.id, channel.patch
-                    )
-                };
-                let at = (perf.voice.iter())
-                    .find(|v| v.get_ref().id.get_ref() == &channel.id)
-                    .map_or(0, |v| v.get_ref().patch.span().start);
-                return Err(at_offset(perf_path, perf_text, at, why));
-            };
-            tails.push(tail_us(patch));
-            if !patches.iter().any(|p| p.id == patch.id) {
-                patches.push(patch.clone());
-            }
-        }
-        let count = voices::check(&compiled, &tails, limits.voices, &perf, &sources)
-            .map_err(|e| self.placed(&e))?;
         let mix = sounds.mix();
-        let asks_hall = (perf.piece.as_ref()).and_then(|piece| piece.get_ref().hall.as_ref());
-        let hall = match asks_hall {
-            Some(asks) if *asks.get_ref() => match mix.music.hall {
-                Some(hall) => Some(hall.reverb()),
-                None => {
-                    let why = "`hall = true`, and the mix (data/sounds/mix.toml) has no \
-                               `[music.hall]`";
-                    return Err(at_offset(
-                        perf_path,
-                        perf_text,
-                        asks.span().start,
-                        why.into(),
-                    ));
-                }
-            },
-            _ => None,
-        };
         let music = Music {
             voices: limits.voices,
             budget: mix.music.budget,
@@ -272,10 +229,14 @@ impl Piece<'_> {
             window: mix.loudness.window[1],
             quality: mix.music.quality,
             players: mix.music.players.players(),
-            hall,
+            // Given to a piece whose `[play]` asks for it.
+            hall: mix.music.hall.map(|hall| hall.reverb()),
         };
-        let packed = pack(score, &patches, &music)
-            .map_err(|e| ContentError::new(score_path, format!("cannot be packed: {e}")))?;
+        let packed = pack(score, file.play.get_ref(), sounds.patches(), &music)
+            .map_err(|r| self.refused(&r, &compiled, &file, &sources, sounds))?;
+        let peak = ascmearc_music::Piece::read(&packed)
+            .map_err(|e| ContentError::new(score_path, format!("cannot be read back: {e}")))?
+            .peak;
         let size = timed_size(&packed)
             .map_err(|e| ContentError::new(score_path, format!("cannot be timed: {e}")))?;
         if size as u64 > u64::from(limits.piece_kib) * 1024 {
@@ -295,9 +256,53 @@ impl Piece<'_> {
             id: self.id.to_string(),
             packed: Arc::from(packed),
             timed_size: size,
-            peak: count.piece.voices,
+            peak,
         };
         Ok((piece, warnings))
+    }
+
+    /// The pack's refusal, placed: the voice count's at its note, loop, or `voices`
+    /// (`voices.rs`), a patch at its `patch`, the hall at its `hall`.
+    fn refused(
+        &self,
+        refusal: &Refusal,
+        compiled: &ascmearc_score::report::Compiled,
+        file: &PerformanceFile,
+        sources: &Sources<'_>,
+        sounds: &Sounds,
+    ) -> ContentError {
+        if let Some(d) = voices::place(refusal, compiled, file, sources) {
+            return self.placed(&d);
+        }
+        let (perf_path, perf_text) = self.performance;
+        let play = file.play.get_ref();
+        match refusal {
+            Refusal::NoPatch { voice } | Refusal::NotAPatch { voice, .. } => {
+                let entry = play.voice[*voice].get_ref();
+                let (id, patch) = (entry.id.get_ref(), entry.patch.get_ref());
+                let why = match refusal {
+                    Refusal::NotAPatch { why, .. } => {
+                        format!("voice {id}: `{patch}` is not a patch: {why}")
+                    }
+                    _ if sounds.get(patch).is_some() => format!(
+                        "voice {id}: the sound `{patch}` is not a patch: a patch is a sound of \
+                         category \"music\""
+                    ),
+                    _ => format!(
+                        "voice {id}: no patch is named `{patch}` (a sound of category \"music\" \
+                         in data/sounds/)"
+                    ),
+                };
+                at_offset(perf_path, perf_text, entry.patch.span().start, why)
+            }
+            Refusal::NoHall => {
+                let at = play.hall.as_ref().map_or(0, |h| h.span().start);
+                let why = "`hall = true`, and the mix (data/sounds/mix.toml) has no \
+                           `[music.hall]`";
+                at_offset(perf_path, perf_text, at, why.into())
+            }
+            other => ContentError::new(self.score.0, format!("cannot be packed: {other}")),
+        }
     }
 
     /// The compile's first error, in the file it names.

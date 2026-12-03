@@ -8,7 +8,7 @@ use crate::band::Band;
 use crate::cursor::{Mark, Part};
 use crate::pack::Music;
 use crate::stream::MusicStream;
-use crate::test_support::{THREE, clean, packed_with};
+use crate::test_support::{THREE, clean, packed_by, play};
 use crate::timed::{Quality, Timed};
 
 /// A section of eight over a chord, a lone voice, and a long patch's tails, looped with a rest
@@ -174,9 +174,10 @@ fn each_helper_calls_start_first() {
 fn packed_with_music(music: &Music) -> Vec<u8> {
     let abc = "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/8\nQ:1/4=150\nK:C\nV:S\n[CEG]2 [DFA]2 [EGB]2 [CEG]2|\
                [FAc]4 [GBd]4|\nV:L\nc d e f g a b c'|C,8|\nV:T\nE,4 G,4|A,8|\n";
-    let perf = "[[voice]]\nid = \"S\"\npatch = \"sine\"\nplayers = 8\npan = -0.4\n\
-                [[voice]]\nid = \"L\"\npatch = \"short\"\npan = 0.5\n\
-                [[voice]]\nid = \"T\"\npatch = \"long\"\n\
+    let perf = "[[voice]]\nid = \"S\"\nplayers = 8\npan = -0.4\n\
+                [[voice]]\nid = \"L\"\npan = 0.5\n\
+                [[voice]]\nid = \"T\"\n\
                 [loop]\nfrom = \"1\"\nrest = \"1/8\"\n";
-    packed_with(abc, perf, music)
+    let playback = play(&[("S", "sine"), ("L", "short"), ("T", "long")]);
+    packed_by(abc, perf, &playback, music)
 }

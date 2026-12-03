@@ -9,10 +9,13 @@ use std::fmt::Write;
 use ascmearc_synth::stats::hash;
 use ascmearc_synth::{Hall, Reverb};
 
-use crate::pack::{Music, Piece};
+use ascmearc_score::perform::file::Spanned;
+
+use crate::pack::{Music, Piece, pack};
+use crate::playback::{Playback, Refusal};
 use crate::render::{render, render_rears};
 use crate::stream::MusicStream;
-use crate::test_support::{ONE, THREE, clean, packed_with};
+use crate::test_support::{ONE, THREE, clean, packed_by, patches, play, score};
 use crate::timed::{HEADER, Quality, Timed};
 
 /// The shipped hall's shape (`data/sounds/mix.toml` holds the shipped numbers).
@@ -27,8 +30,20 @@ const HALL: Reverb = Reverb {
 /// Two voices over two bars at 120, one panned, looped with half a second of rest.
 const TWO: &str =
     "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=120\nK:C\nV:A\nC D|E F|\nV:B\nC, D,|E, F,|\n";
-const TWO_PERF: &str = "[[voice]]\nid = \"A\"\npatch = \"long\"\npan = -0.4\n[[voice]]\nid = \"B\"\npatch = \"sine\"\npan = 0.3\n\
+const TWO_PERF: &str = "[[voice]]\nid = \"A\"\npan = -0.4\n[[voice]]\nid = \"B\"\npan = 0.3\n\
      [loop]\nfrom = \"1\"\nrest = \"1/2\"\n";
+
+/// `playback` asking for the hall.
+fn asking(mut playback: Playback) -> Playback {
+    playback.hall = Some(Spanned::new(0..0, true));
+    playback
+}
+
+/// [`TWO`]'s playback: A on `long`, B on `sine`; asking for the hall when `hall` is.
+fn two(hall: bool) -> Playback {
+    let playback = play(&[("A", "long"), ("B", "sine")]);
+    if hall { asking(playback) } else { playback }
+}
 
 fn with_hall(music: Music) -> Music {
     Music {
@@ -48,8 +63,8 @@ fn apart(out: &[f32]) -> (Vec<f32>, Vec<f32>) {
 
 #[test]
 fn the_front_is_the_piece_without_a_hall_to_the_bit() {
-    let dry = packed_with(TWO, TWO_PERF, &Music::DEFAULT);
-    let wet = packed_with(TWO, TWO_PERF, &with_hall(Music::DEFAULT));
+    let dry = packed_by(TWO, TWO_PERF, &two(false), &Music::DEFAULT);
+    let wet = packed_by(TWO, TWO_PERF, &two(true), &with_hall(Music::DEFAULT));
     for rate in THREE {
         let quality = (rate, Quality::Auto);
         let frames = 3 * u64::from(rate);
@@ -70,7 +85,7 @@ fn the_front_is_the_piece_without_a_hall_to_the_bit() {
 
 #[test]
 fn the_rears_are_the_same_in_any_cut_and_under_a_hold() {
-    let wet = packed_with(TWO, TWO_PERF, &with_hall(Music::DEFAULT));
+    let wet = packed_by(TWO, TWO_PERF, &two(true), &with_hall(Music::DEFAULT));
     let frames = 2 * 48_000;
     let whole = render_rears(&wet, (48_000, Quality::Auto), &[frames as usize], frames)
         .expect("it renders")
@@ -81,9 +96,10 @@ fn the_rears_are_the_same_in_any_cut_and_under_a_hold() {
     }
     // Under a hold, each frame (the rears too) is the lower rate's, repeated.
     let piece = Piece::read(&wet).expect("it reads");
-    let held = packed_with(
+    let held = packed_by(
         TWO,
         TWO_PERF,
+        &two(true),
         &with_hall(Music {
             budget: piece.costs[0] * 48,
             least_rate: 8_000,
@@ -114,7 +130,7 @@ fn the_rears_are_the_same_in_any_cut_and_under_a_hold() {
 
 #[test]
 fn a_reset_plays_the_hall_again_from_silence() {
-    let wet = packed_with(TWO, TWO_PERF, &with_hall(Music::DEFAULT));
+    let wet = packed_by(TWO, TWO_PERF, &two(true), &with_hall(Music::DEFAULT));
     let timed = Timed::build(&wet, 48_000, Quality::Auto).expect("it times");
     let mut stream = MusicStream::new(timed).expect("it plays");
     assert!(stream.rears());
@@ -129,7 +145,12 @@ fn a_reset_plays_the_hall_again_from_silence() {
 #[test]
 fn a_piece_with_no_loop_ends_after_its_halls_tail() {
     let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nC D|\n";
-    let wet = packed_with(abc, ONE, &with_hall(Music::DEFAULT));
+    let wet = packed_by(
+        abc,
+        ONE,
+        &asking(play(&[("1", "sine")])),
+        &with_hall(Music::DEFAULT),
+    );
     let timed = Timed::build(&wet, 48_000, Quality::Auto).expect("it times");
     let end = timed.end() + Hall::tail(&HALL, 48_000.0);
     let out = render_rears(&wet, (48_000, Quality::Auto), &[1000], 10 * 48_000)
@@ -144,12 +165,25 @@ fn a_piece_with_no_loop_ends_after_its_halls_tail() {
 
 #[test]
 fn the_hall_travels_packed_and_timed_and_a_damaged_one_is_refused() {
-    let wet = packed_with(TWO, TWO_PERF, &with_hall(Music::DEFAULT));
+    let wet = packed_by(TWO, TWO_PERF, &two(true), &with_hall(Music::DEFAULT));
     assert_eq!(Piece::read(&wet).expect("it reads").music.hall, Some(HALL));
     let timed = Timed::build(&wet, 48_000, Quality::Auto).expect("it times");
     assert_eq!(timed.hall(), Some(HALL));
-    let dry = packed_with(TWO, TWO_PERF, &Music::DEFAULT);
+    let dry = packed_by(TWO, TWO_PERF, &two(false), &Music::DEFAULT);
     assert_eq!(Piece::read(&dry).expect("it reads").music.hall, None);
+    // The hall is the playback's to ask for: the mix's, given and not asked for, is not played;
+    // asked for and not given, the piece is refused.
+    let unasked = packed_by(TWO, TWO_PERF, &two(false), &with_hall(Music::DEFAULT));
+    assert_eq!(Piece::read(&unasked).expect("it reads").music.hall, None);
+    assert_eq!(
+        pack(
+            &score(TWO, TWO_PERF),
+            &two(true),
+            &patches(),
+            &Music::DEFAULT
+        ),
+        Err(Refusal::NoHall)
+    );
     assert_eq!(
         Timed::build(&dry, 48_000, Quality::Auto)
             .expect("it times")
@@ -182,7 +216,7 @@ fn the_hall_travels_packed_and_timed_and_a_damaged_one_is_refused() {
 
 #[test]
 fn the_rears_render_to_the_same_bits() {
-    let wet = packed_with(TWO, TWO_PERF, &with_hall(Music::DEFAULT));
+    let wet = packed_by(TWO, TWO_PERF, &two(true), &with_hall(Music::DEFAULT));
     let mut text = String::new();
     for rate in THREE {
         let out = render_rears(&wet, (rate, Quality::Auto), &[512], 2 * u64::from(rate))

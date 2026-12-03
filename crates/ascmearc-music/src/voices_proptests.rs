@@ -81,7 +81,7 @@ impl Piece {
     fn perf(&self) -> String {
         let mut s = String::new();
         for (v, gate) in self.gates.iter().enumerate() {
-            s.push_str(&format!("[[voice]]\nid = \"{}\"\npatch = \"x\"\n", v + 1));
+            s.push_str(&format!("[[voice]]\nid = \"{}\"\n", v + 1));
             if let Some(g) = gate {
                 s.push_str(&format!("gate = \"{g}\"\n"));
             }

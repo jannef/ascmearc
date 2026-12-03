@@ -19,6 +19,7 @@ use proptest::prelude::*;
 use crate::clock::Origins;
 use crate::cursor::Cursor;
 use crate::pack::{Music, Piece, pack};
+use crate::playback::Playback;
 use crate::render::render;
 use crate::stream::MusicStream;
 use crate::test_support::{EVERY, clean, patches, score};
@@ -83,8 +84,9 @@ fn split(rng: &mut Rng, n: u64, out: &mut Vec<(bool, u64)>) {
 }
 
 /// A piece of 2/4 in sixteenths: a pickup of `pickup` sixteenths (0: none), `bars` bars, and
-/// one to three voices, each maybe slurred from its first note to its last, on a patch each.
-fn generated(seed: u64) -> (String, String) {
+/// one to three voices, each maybe slurred from its first note to its last, on a patch each:
+/// the score, its performance, and its playback.
+fn generated(seed: u64) -> (String, String, Playback) {
     let mut rng = Rng(seed | 1);
     let bpm = 120 + 10 * rng.below(13);
     let pickup = rng.below(4) * 2;
@@ -92,6 +94,7 @@ fn generated(seed: u64) -> (String, String) {
     let voices = 1 + rng.below(3);
     let mut abc = format!("%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/16\nQ:1/4={bpm}\nK:C\n");
     let mut perf = String::new();
+    let mut playback = Playback::default();
     for v in 0..voices {
         let mut parts = Vec::new();
         if pickup > 0 {
@@ -131,14 +134,15 @@ fn generated(seed: u64) -> (String, String) {
         }
         abc.push_str(&format!("V:{v}\n{line}|\n"));
         let patch = ["sine", "short", "long"][rng.below(3) as usize];
-        perf.push_str(&format!("[[voice]]\nid = \"{v}\"\npatch = \"{patch}\"\n"));
+        perf.push_str(&format!("[[voice]]\nid = \"{v}\"\n"));
+        playback = playback.voice(&v.to_string(), patch);
     }
     match rng.below(3) {
         0 => {}
         1 => perf.push_str("[loop]\nfrom = \"1\"\nrest = 0\n"),
         _ => perf.push_str("[loop]\nfrom = \"1\"\nrest = \"1/8\"\n"),
     }
-    (abc, perf)
+    (abc, perf, playback)
 }
 
 /// Every note of `timed` that begins before `frames`, as the cursor places it: its sample and
@@ -209,8 +213,8 @@ proptest! {
         seed in any::<u64>(),
         rate in prop::sample::select(EVERY.to_vec()),
     ) {
-        let (abc, perf) = generated(seed);
-        let packed = pack(&score(&abc, &perf), &patches(), &Music::DEFAULT)
+        let (abc, perf, playback) = generated(seed);
+        let packed = pack(&score(&abc, &perf), &playback, &patches(), &Music::DEFAULT)
             .expect("the piece packs");
         let piece = Piece::read(&packed).expect("it reads");
         let timed = Timed::build(&packed, rate, Quality::Auto).expect("it times");
@@ -285,8 +289,8 @@ proptest! {
         changes in prop::collection::vec((any::<prop::sample::Index>(), any::<u8>()), 1..6),
         rate in prop::sample::select(EVERY.to_vec()),
     ) {
-        let (abc, perf) = generated(seed);
-        let mut packed = pack(&score(&abc, &perf), &patches(), &Music::DEFAULT)
+        let (abc, perf, playback) = generated(seed);
+        let mut packed = pack(&score(&abc, &perf), &playback, &patches(), &Music::DEFAULT)
             .expect("the piece packs");
         for (at, value) in &changes {
             let at = at.index(packed.len());
@@ -332,8 +336,8 @@ proptest! {
         seed in any::<u64>(),
         changes in prop::collection::vec((any::<prop::sample::Index>(), any::<u8>()), 1..6),
     ) {
-        let (abc, perf) = generated(seed);
-        let packed = pack(&score(&abc, &perf), &patches(), &Music::DEFAULT)
+        let (abc, perf, playback) = generated(seed);
+        let packed = pack(&score(&abc, &perf), &playback, &patches(), &Music::DEFAULT)
             .expect("the piece packs");
         let mut bytes = Timed::build(&packed, 44_100, Quality::Auto).expect("it times").bytes().to_vec();
         for (at, value) in &changes {

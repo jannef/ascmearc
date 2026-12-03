@@ -38,9 +38,6 @@ pub struct Channel {
     pub id: String,
     /// Its `name=`, or its id.
     pub name: String,
-    /// The `[[voice]]`'s patch: whatever names a sound to the synthesiser that plays the score
-    /// (the game checks it against its sounds).
-    pub patch: String,
     /// −1 left to 1 right.
     pub pan: Fixed,
     /// dB.
@@ -53,14 +50,13 @@ pub struct Channel {
 }
 
 impl Channel {
-    /// Voice `id`, played by `patch`, named by its id, centred, at 0 dB, by one player, with no
-    /// General MIDI program.
-    pub fn new(id: impl Into<String>, patch: impl Into<String>) -> Channel {
+    /// Voice `id`, named by its id, centred, at 0 dB, by one player, with no General MIDI
+    /// program. Which sound plays it is the player's to say, by the id.
+    pub fn new(id: impl Into<String>) -> Channel {
         let id = id.into();
         Channel {
             name: id.clone(),
             id,
-            patch: patch.into(),
             pan: Fixed::ZERO,
             gain: Fixed::ZERO,
             players: 1,
