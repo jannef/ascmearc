@@ -107,7 +107,8 @@ pub(super) struct TerrainSpec {
     /// terrain it becomes when one is laid there.
     pub burial: Option<String>,
     pub stairs: Option<StairsDir>,
-    /// Light preset the terrain emits (torch sconce, glowing fungus, rune). Must be transparent.
+    /// Light preset the terrain emits (torch sconce, glowing fungus, rune). Opaque terrain (a wall
+    /// torch set in its wall) sheds it from its cell into the open cells beside it.
     pub light: Option<String>,
     /// Tint of the light the surface bounces; white (neutral) by default.
     #[serde(default = "neutral")]
@@ -141,7 +142,7 @@ pub(super) struct TerrainSpec {
     /// Loudness a sound loses entering the cell; none: 0, or for solid terrain (neither walkable
     /// nor transparent) blocking sound.
     pub muffle: Option<u16>,
-    /// Whether it blocks sound though light passes it: a fitting in a wall (a wall torch).
+    /// Whether it blocks sound though light passes it (no built-in terrain does; there for mods).
     /// Never with `muffle`.
     #[serde(default)]
     pub blocks_sound: bool,
@@ -300,6 +301,8 @@ pub struct TerrainDef {
     /// (`LevelState::ground`) nor its level (`LevelState::floor`) says: plain ground itself.
     pub ground: Option<TerrainId>,
     pub walkable: bool,
+    /// Sight and light pass it: the one fact behind line of sight, light masks, and wall faces
+    /// (`LevelState::is_opaque`).
     pub transparent: bool,
     /// What a step onto this terrain costs, in percent of a normal step (the `step` action's
     /// cost): 100 is a normal step, 200 (shallow water) takes twice as long. Always at least 1.
@@ -338,7 +341,8 @@ pub struct TerrainDef {
     /// becomes when one is laid there: the same in every rule (checked at load).
     pub burial: Option<TerrainId>,
     pub stairs: Option<StairsDir>,
-    /// Light this terrain emits, if any.
+    /// Light this terrain emits, if any. From an opaque cell (a wall torch) it shines into the
+    /// open cells beside it, never through the cell itself (`light::cache::Mask::compute`).
     pub light: Option<LightId>,
     /// Gameplay: the tint of the light this surface bounces, per channel (white = neutral, the
     /// full [`crate::light::BOUNCE`] fraction).
@@ -375,7 +379,7 @@ pub struct TerrainDef {
     pub toggle_noise: u16,
     /// Gameplay: the loudness a sound loses entering the cell ([`crate::noise::propagate`]);
     /// `None` blocks sound (solid terrain without a `muffle`: walls, rock, trees; and what has
-    /// `blocks_sound`, a fitting in a wall: a wall torch). A closed door muffles.
+    /// `blocks_sound`). A closed door muffles.
     pub muffle: Option<u16>,
     /// Gameplay: whether it breaks (dug through with a tool, blasted open by an explosion), how
     /// hard it is, and what it becomes; `None`: it never breaks (doors, trees, mountains). Cells

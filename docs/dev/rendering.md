@@ -460,7 +460,9 @@ perception only: core's fire is unchanged and no rule reads any of it.
   has not spread is its next, caught at the spread (so its scorching shows ahead of the
   front); a cell in sight beside a burning one that does not burn and has no char yet is soot
   (a wall's face lighter: `soot`, `soot_wall`, about the soot a burn-out leaves, which takes
-  over); a cell whose fire went out in sight stays while its embers cool. The cells beside the
+  over); a cell whose fire went out in sight stays while its embers cool, or while a cell
+  around it still burns or cools (#2499: the mask reads its burn-out between it and them, so
+  it would otherwise leave mid-burn). The cells beside the
   field hold moments `fill` later than their latest neighbour's. Each cell's span is worked out
   as the mask reads the moments (between the centres, frayed): its hold, when every pixel of it
   has caught, and its release, when the first burns out, never before the hold.
@@ -493,7 +495,15 @@ perception only: core's fire is unchanged and no rule reads any of it.
   there, and elsewhere the burning cell's own pixels show that cell (its background, its ink as
   at its nearest pixel, its soot) from their scorching until their paint has gone, so the fire
   stays in its cells on average, no edge follows the cells, and nothing is left at the end.
-  Soot and the cells beside the fire meet the same way.
+  Soot and the cells beside the fire meet the same way. No line between cells shows as a
+  straight edge late in a burn either (#2499): a pixel's burn-out never reads a cell outside
+  the fire (soot's and the cells beside's moments are later than every fire around them: they
+  count as burning out with the pixel's cell), and is read at a place moved by a noise up to
+  `edge` cells (at most half), so where two neighbours burn out far apart (grass beside a slow
+  bush) the burn-out wanders instead of creeping straight across; and as each cell thins and
+  gives way at its own hold and release, the more painted of two burning cells overhangs the
+  other by a noise's depth up to `edge` (a cell outside the fire counting as painted while
+  the cell is thinned), so on the line both sides are painted alike (`burn_painted`).
   The looks (`Fire::table`, through the palette): a table of eight, one per burning terrain
   (six shipped) and soot's two.
 - **Switches**: `motion` off, or no file: no field and no clock, cells change whole at the
@@ -506,7 +516,8 @@ perception only: core's fire is unchanged and no rule reads any of it.
   --keys "s s s s s s s s" --keys-after-frames 15 --keys-every-frames 15` (a wait every half
   second; no rebuild for a data edit with `--content-dir assets`). Tests: `ui/fire_burn_tests.rs`
   (the field from a blaze, the hand-off, the clock and its jump, the texels, off without
-  motion, a burnt-out cell cooling, no standing flames in the field), `content/fire_look.rs`, and the mask on
+  motion, a burnt-out cell cooling and staying while a neighbour burns, no standing flames in
+  the field), `content/fire_look.rs`, and the mask on
   a GPU in the engine's `renderer/burn_tests.rs`.
 
 **The font** (`render/atlas.rs`): JuliaMono Medium (`assets/fonts/JuliaMono-Medium.ttf`, 3.3 MB,

@@ -15,6 +15,7 @@ These are gameplay rules in the core: deterministic, integer math, independent o
 - A cell's light is ambient, plus sky light, plus every source that reaches it, plus one weak bounce.
 - Light never passes through walls. A wall is lit only on a face the viewer sees, and never brighter than the floor beside it.
 - Light sources: lit terrain, placed lights, fires, carried lights, and glowing magic items.
+- A light set into a wall (a wall torch in the wall itself) is part of the wall: it blocks sight like the wall, and lights only the open cells beside it, never through the wall. Any other light in a cell that blocks sight gives none.
 - A lantern gives light only while ready in the Tool slot and lit. It cycles unlit, lit, hooded (half the light). Every race without darkvision starts with one.
 - Special rooms may change the light and noise inside them, never outside.
 

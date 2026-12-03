@@ -5,7 +5,7 @@
 //! table parsed in the bytes' order, then the checks in [`Piece::check_head`]'s order.
 
 use ascmearc_score::time::{Segment, TempoMap};
-use ascmearc_synth::set;
+use ascmearc_synth::bank;
 
 use crate::Error;
 use crate::bytes::In;
@@ -211,7 +211,7 @@ impl Reading {
             }
             Phase::Set => {
                 let size = input.u32()? as usize;
-                p.patches = set::Set::read(input.slice(size)?)?.sounds;
+                p.patches = bank::read(input.slice(size)?)?;
                 input.done()?;
                 Phase::Check
             }

@@ -167,7 +167,7 @@ impl Palette {
             ),
             (
                 def(pal.sconce).transparent && def(pal.sconce).light.is_some(),
-                "`sconce` must be transparent and emit light",
+                "`sconce` must be transparent (it stands in a room's corner) and emit light",
             ),
         ];
         match checks.iter().find(|(ok, _)| !ok) {

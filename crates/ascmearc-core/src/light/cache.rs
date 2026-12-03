@@ -62,7 +62,9 @@ pub(crate) struct Mask {
 }
 
 impl Mask {
-    /// Shadowcasts `preset` from `origin`.
+    /// Shadowcasts `preset` from `origin`. An opaque origin (a wall torch set in its wall) lights
+    /// only what its open neighbors open onto, and is itself left out, as every opaque cell is:
+    /// its faces take its light by the wall-face rule.
     pub fn compute(
         origin: Pos,
         id: LightId,
@@ -228,8 +230,9 @@ impl LevelLights {
 
     /// Every source currently shining on the player's level: static lights by position, then
     /// fires (burning objects on the floor that have not burned out yet) by position, fire
-    /// zones' cells, spells' flashes by position, then carried lights by actor id. A source in an opaque cell (e.g. a light placed on a door
-    /// that was then closed) gives no light.
+    /// zones' cells, spells' flashes by position, then carried lights by actor id. A source in an
+    /// opaque cell (e.g. a light placed on a door that was then closed) gives no light, unless
+    /// it is the cell's terrain's own: a wall torch set in its wall shines out of it.
     fn sources(&self, state: &WorldState, content: &Content) -> Vec<Source> {
         let level = state.current();
         let mut sources: Vec<Source> = self
@@ -346,8 +349,17 @@ impl LevelLights {
             })
             .collect();
         let doused = |p: Pos| dousers.iter().any(|&(at, r)| at.chebyshev(p) <= r);
+        // Nor does one on an opaque cell (a ghost's in a wall, a lamp on a shut door), unless it
+        // is the cell's terrain's own: a wall torch set in its wall shines out of it.
+        let set_in_wall = |s: &Source| {
+            s.key == static_key(&level.id, s.pos)
+                && (level.terrain.get(s.pos)).and_then(|t| content.terrain(*t).light)
+                    == Some(s.preset)
+        };
         sources.retain(|s| {
-            !level.is_opaque(content, s.pos) && !level.darkened(s.pos, state.time) && !doused(s.pos)
+            (!level.is_opaque(content, s.pos) || set_in_wall(s))
+                && !level.darkened(s.pos, state.time)
+                && !doused(s.pos)
         });
         sources
     }

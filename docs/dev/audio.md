@@ -141,8 +141,10 @@ and its audio thread mixes (docs/dev/client.md "The engine's mixer", "The deskto
   `host::App::sound`), unless `--no-audio`; the host calls it on its set-up thread only. The
   game's desktop build turns the engine's `audio-device` feature on (`crates/ascmearc/Cargo.toml`).
 - **The set** (`audio/set.rs`, `Packed`): the content's sounds packed once a content
-  (`ascmearc_synth::set::pack`: every field of every sound, and the mix's `[loudness]` and
-  `[lfe]`), the interface's sounds first so that they are rendered first, then the rest in the
+  (`ascmearc_synth::set::pack`: every field of every sound, written by the synth's list codec
+  `ascmearc_synth::bank` with its own version, and the mix's `[loudness]` and `[lfe]`; music
+  stores its patches with the same codec, not in a set, so the set's format is the effects'
+  alone), the interface's sounds first so that they are rendered first, then the rest in the
   content's order. A buffer is a sound's variation slot, numbered by each sound's slots in turn
   (`Packed::number`). After them come the **muffled renderings**: each sound a `heard` rule plays,
   in the set's order, at each muffle class, every slot (`ascmearc_synth::set::Muffled`, the set's

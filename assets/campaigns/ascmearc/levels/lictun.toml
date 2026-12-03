@@ -33,9 +33,9 @@ map = '''
 .,..#..............WWWWWWWWWWWWW..................#.
 .,..#.......*......WpppppppppppW...........*......#.
 .,..#..............WpsspsspsplpW...*.*............#.
-.,..#..............tpppppppppppW.......9..........#.
+.,..#..............ŧpppppppppppW.......9..........#.
 .,@:'::::::::::::::+ppppppppp_p+::::v.............#.
-.,..#..............tpppppppppppW.......0..........#.
+.,..#..............ŧpppppppppppW.......0..........#.
 .,..#..............WpsspsspsplpW...*.*............#.
 .,..#.......*......WpppppppppppW...........*......#.
 .,..#..............WWWWWWWWWWWWW..................#.
@@ -70,6 +70,7 @@ epitaph = "Here lies {name}, {death}."
 "s" = "stool"
 # The chapel's sconces, altar, and doors stand on its planks.
 "t" = { terrain = "sconce", ground = "plank_floor" }
+"ŧ" = { terrain = "wall_sconce", ground = "plank_floor" }
 "_" = { terrain = "altar", faith = "mynster", ground = "plank_floor" }
 "+" = { terrain = "door_closed", ground = "plank_floor" }
 "@" = { terrain = "dirt_road", spawn = "player" }

@@ -426,9 +426,10 @@ the second plays those, and the third counts the voices (design §9.4).
 
 | Module | What |
 |---|---|
-| `perform/mod.rs` | `compile(texts, performance, defaults, limits)`: parse, expand, perform, every error a `PieceError` placed in its file (`Score` with the `.abc`'s `Diagnostic`, `Performance` or `Defaults` with a line and column); `perform(timeline, tune, performance, defaults, texts, limits)` for a Timeline already made; `tune` |
+| `perform/mod.rs` | `compile(texts, performance, defaults, limits)`: parse, expand, perform, every error a `PieceError` placed in its file (`Score` with the `.abc`'s `Diagnostic`, `Performance` or `Defaults` with a line and column); `perform(timeline, tune, performance, defaults, texts, limits)` for a Timeline already made; `tune`; `Texts::code(score)`, the texts when the performance and the defaults were built in code |
 | `perform/file.rs` | the performance file's types and `defaults.toml`'s, `Deserialize` behind the crate's `serde` feature (on by default): every value a `Spanned` (re-exported from the `serde_spanned` crate), so an error names its line; unknown fields are errors. `Exact`: an integer or a fraction string, for every number that reaches time (tempos, the rest, the fermata, the breath, every gate, and every length of `[grace]` and `[ornament]`) |
-| `perform/settings.rs` | the mark tables merged, each field from the piece's file or else `defaults.toml`, which must give every one (an ornament's fields one by one); every number's range |
+| `perform/standard.rs` | the crate's own defaults and a performance in code (#2428): `Defaults::standard()`, every field of the mark tables (ABC 2.1 §4.14's dynamics; the rest the plain values below); `VoiceEntry::new(id, patch)` and `Performance::voice(id, patch)`. A value made in code has the place `0..0`, so its error is at line 1, column 1 |
+| `perform/settings.rs` | the mark tables merged, each field from the piece's performance or else the defaults, which must give every one (an ornament's fields one by one); every number's range |
 | `perform/position.rs` | positions: `"17"`, `"17:4"`, `"17:2+1/2"`, `"12@2"`, `"end"` |
 | `perform/notes.rs` | each voice's notes: gains, gates, hairpins, expressions, fermata stretches; the order and the ids |
 | `perform/ornaments.rs` | grace notes placed (design §6.2's table), ornaments to steps, the arpeggio's delays, the extended trill's reach: what `notes.rs` turns into notes |
@@ -439,8 +440,15 @@ the second plays those, and the third counts the voices (design §9.4).
 | `pattern.rs` | the query, `Pattern::query(from, to, out)`: events whose onset is in `[from, to)` (design §8); a `Score` answers it by two binary searches |
 | `fixed.rs` | `Fixed`, 16.16: gains in dB, pitches in semitones, pans (never a number that reaches time); `Fixed::from_toml`, the crate's one float, and `float_tests`'s one allowed file |
 
-`assets/music/defaults.toml` holds the starting numbers of design §6.2 (`[dynamics]`, `[gate]`,
-`[time]`, `[grace]`, `[ornament]`); the tests read it, and the content loads it ("The loader").
+`assets/music/defaults.toml` holds the game's starting numbers of design §6.2 (`[dynamics]`,
+`[gate]`, `[time]`, `[grace]`, `[ornament]`); the tests read it, and the content loads it ("The
+loader"). The crate ships its own, `Defaults::standard()` (`perform/standard.rs`), so that a
+program with no file goes from ABC to a `Score` and a `.mid` in a few lines (the example in
+`perform/mod.rs`'s documentation; `perform/standard_tests.rs` does it with no file): ABC 2.1
+§4.14's velocities read as dB from `mf`, which `standard_tests.rs` holds equal to the game's
+file, and for the fields the standard leaves open the game's numbers as they stand today (gate
+23/25, the articulations', graces', and ornaments' shares). The game keeps reading its own file
+and may tune those freely; only the dynamics and `start` are held to the standard.
 
 ### Decisions the design leaves open
 
@@ -1004,7 +1012,8 @@ own).
 
 | What | As built |
 |---|---|
-| What the packed bytes hold | everything the build needs: the Score's tempo map, loop, channels, notes, ramps, and lanes; the patches (as a sound set's bytes); the loader's voice count; and `Music`, the numbers of `limits.toml` and the mix's `[music]` that timing and playing take. So `Timed::build(packed, rate)` takes nothing else |
+| What the packed bytes hold | everything the build needs: the Score's tempo map, loop, channels, notes, ramps, and lanes; the patches (as a list of sounds, `ascmearc_synth::bank`); the loader's voice count; and `Music`, the numbers of `limits.toml` and the mix's `[music]` that timing and playing take. So `Timed::build(packed, rate)` takes nothing else |
+| How the patches are stored (#2426) | the packed piece and the timed score hold them as the synth's list of sounds (`ascmearc_synth::bank`: `write` and `read`), which begins with its own version, `bank::KIND`; not as the effects' sound set (`ascmearc_synth::set`), whose mix loudness and muffled renderings are the game's. So a bump of the sound set's `KIND` leaves `pack::KIND` and `timed::KIND` alone (`bank_tests.rs` holds that the set holds the list as it is); a change to a sound's fields bumps `bank::KIND`, which both formats carry inside them. The bytes are made at load and never saved |
 | The voice check at pack | `pack` counts the voices (`perform::voices::count`, each channel's tail in whole microseconds, rounded up) and refuses a piece past `voices`; the loader still calls `voices::check` first for its message with the bar. Both take each tail from `tail_us`, the rounding's one home |
 | A note's gain | its own, its channel's, and the piece's trim, added in fixed point. A channel's pan is in its pan curve (its value plus the lane's; a channel with no pan lane gets one flat record) |
 | **The bounds of a value** (M3a's review) | `Piece::read` refuses a note whose gain, a note ramp's gain, or a gain lane's value is outside −240 to 60 dB (`pack::GAIN`); a pitch outside 0 to 127, a pitch ramp's outside ±48 semitones, a pan outside ±1. At the floor the gains a voice multiplies are 10⁻⁴¹, so no product is near a subnormal (an `f64` is normal to 10⁻³⁰⁸). `Timed::new` holds a timed score's records to the same ranges |

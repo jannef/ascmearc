@@ -48,6 +48,8 @@
 //!   crew of threads is another crate's: this one has none.
 //! - [`place`]: a stream placed in the world: its balance and its muffle, moving smoothly
 //!   (docs/dev/music.md "A piece placed in the world").
+//! - [`bank`]: a list of sounds as bytes and back, with its own version: what the sound set and
+//!   a piece of music (its patches) store their sounds with.
 //! - [`set`]: the sound set as bytes, and a [`set::Maker`] that renders its buffers in steps.
 //! - [`stats`]: a rendering's hash and what its numbers say, for the tests and the reports.
 //!
@@ -111,6 +113,7 @@
 // The tests' second opinion is the platform's own maths, within tolerances.
 #![cfg_attr(test, allow(clippy::disallowed_methods))]
 
+pub mod bank;
 mod brass;
 mod breath;
 pub mod check;
@@ -160,6 +163,8 @@ pub use sound::{
 pub use space::Hall;
 pub use voice::{Rendering, Voice, render, render_muffled};
 
+#[cfg(test)]
+mod bank_tests;
 #[cfg(test)]
 mod check_tests;
 #[cfg(test)]

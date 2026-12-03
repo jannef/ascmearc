@@ -126,8 +126,8 @@ fn outside_it_is_heard_unseen_as_the_noise_rules_carry_it() {
 
 #[test]
 fn a_shut_door_muffles_it() {
-    // The wall torches either side of the inn's door block sound as the wall they hang in
-    // (#2480): the door is the only way out of the inn.
+    // The wall torches set in the wall either side of the inn's door block sound as it does
+    // (#2480, #2492): the door is the only way out of the inn.
     let mut world = town();
     put_player(&mut world, OUTSIDE);
     let shut = played(&world);
@@ -147,7 +147,7 @@ fn the_torches_by_the_door_shine_both_ways_but_carry_no_sound() {
     let world = town();
     let content = world.content();
     let level = world.state.current();
-    let sconce = content.terrain_id("sconce").expect("a wall torch");
+    let sconce = content.terrain_id("wall_sconce").expect("a wall torch");
     let id = content.terrain(sconce).light.expect("a torch sheds light");
     let opaque = |p: Pos| (level.terrain.get(p)).is_none_or(|t| !content.terrain(*t).transparent);
     for x in [44, 46] {

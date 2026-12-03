@@ -217,3 +217,57 @@ fn only_cells_in_sight_are_in_the_field() {
         }
     }
 }
+
+/// A burnt-out cell stays in the field, a burning cell, while a cell around it still burns or
+/// cools, however long ago it cooled itself (#2499): the mask reads its burn-out between it and
+/// its neighbours, so its pixels by a slower fire burn on with it and would vanish at once if it
+/// left the field. Once the whole fire has cooled, the field is empty. The courtyard's fire
+/// reaches a bush, which burns long after the grass around it.
+#[test]
+fn a_cooled_cell_stays_while_a_neighbour_burns() {
+    let mut game = courtyard();
+    let mut fire = Fire::default();
+    fire.update(&game, &at(0.0), &effects());
+    game.apply(&"zone:fire@14,7,1".parse().expect("an action"));
+    let mut now = 10.0;
+    fire.update(&game, &at(now), &effects());
+    let look = *game.world.content().fire_look().expect("the fire's look");
+    let linger = f64::from(look.fray + look.settle + look.cooling);
+    let mut held = 0;
+    for _ in 0..200 {
+        game.apply(&"wait".parse().expect("an action"));
+        now += 10.0;
+        let before = fire.cells.clone();
+        fire.update(&game, &at(now), &effects());
+        let view = game.world.perception();
+        let start = fire.clock.from;
+        for (&p, e) in &before {
+            let burnt = matches!(e.kind, Kind::Burning { .. })
+                && view.blaze(p).is_none()
+                && matches!(view.cell(p), CellView::Visible(_));
+            if burnt && Dir::ALL.iter().any(|&d| view.blaze(p.step(d)).is_some()) {
+                let kept = fire.cells.get(&p).map(|e| e.kind);
+                assert!(
+                    matches!(kept, Some(Kind::Burning { .. })),
+                    "{p:?} left beside a fire: {kept:?}"
+                );
+                held += usize::from(e.out.max(e.release()) + linger <= start);
+            }
+        }
+        if view.blazes().is_empty() && fire.cells.is_empty() {
+            break;
+        }
+    }
+    assert!(
+        held > 0,
+        "no cell cooled beside a fire: the test shows nothing"
+    );
+    assert!(
+        game.world.perception().blazes().is_empty(),
+        "the fire is out"
+    );
+    assert!(
+        fire.cells.is_empty(),
+        "nothing left once the fire has cooled"
+    );
+}

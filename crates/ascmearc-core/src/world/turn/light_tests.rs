@@ -49,6 +49,15 @@ fg = "#a06030"
 closes_to = "door_closed"
 
 [[terrain]]
+id = "sconce"
+name = "wall torch"
+glyph = "t"
+fg = "#ffb860"
+walkable = false
+transparent = false
+light = "torch"
+
+[[terrain]]
 id = "rune"
 name = "rune"
 glyph = "R"
@@ -151,6 +160,7 @@ const LEGEND: &str = r##"
 "+" = "door_closed"
 "'" = "door_open"
 "R" = "rune"
+"t" = "sconce"
 "@" = { terrain = "floor", spawn = "player" }
 "T" = { terrain = "floor", light = "torch" }
 "D" = { terrain = "floor", light = "dim" }
@@ -647,6 +657,47 @@ fn opening_a_door_lets_light_in_and_closing_it_shuts_it_out() {
     assert!(!visible(&view, Pos::new(6, 1)));
     assert!(view.light_sources().is_empty());
     check_invariants(&w).expect("invariants after closing");
+}
+
+#[test]
+fn a_wall_torch_stops_sight_and_lights_the_open_cells_beside_it() {
+    // A wall torch at (4, 2), set in the wall between two dark rooms, open onto both.
+    let map = "#########\n#...#...#\n#.@.t...#\n#...#...#\n#########\n";
+    let w = dark_world(map, "normal");
+    let torch = Pos::new(4, 2);
+    let own = |d2| falloff(Light::new(255, 255, 255, 0), 4, d2);
+    for (from, near, far) in [(2, 3, 5..=7), (6, 5, 1..=3)] {
+        let w = teleport(&w, Pos::new(from, 2));
+        let view = w.perception();
+        assert!(visible(&view, torch), "the torch from ({from}, 2)");
+        for x in far.clone() {
+            for y in 1..=3 {
+                assert!(
+                    !visible(&view, Pos::new(x, y)),
+                    "({x}, {y}) behind the torch, from ({from}, 2)"
+                );
+            }
+        }
+        let sources = view.light_sources();
+        assert_eq!(sources.len(), 1);
+        let light = |p: Pos| (sources[0].contributions.iter()).find(|(q, _)| *q == p);
+        assert_eq!(light(Pos::new(near, 2)).map(|c| c.1), Some(own(1)));
+        assert_eq!(light(torch).map(|c| c.1), Some(own(0)), "its face");
+        check_invariants(&w).expect("invariants");
+    }
+}
+
+#[test]
+fn a_wall_torch_stops_other_light_as_its_wall_does() {
+    // A torch on the floor at (6, 2), east of a wall torch at (4, 2): none of its light gets
+    // through to the west room.
+    let map = "#########\n#...#...#\n#.@.t.T.#\n#...#...#\n#########\n";
+    let w = dark_world(map, "normal");
+    let view = w.perception();
+    let sources = view.light_sources();
+    assert_eq!(sources.len(), 1, "only the wall torch lights the west room");
+    assert_eq!(sources[0].pos(), Some(Pos::new(4, 2)));
+    assert!(!visible(&view, Pos::new(6, 2)));
 }
 
 #[test]
