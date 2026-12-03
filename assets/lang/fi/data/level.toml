@@ -4,6 +4,9 @@
 [ceaptun]
 arrival = { text = "Cēaptūnissa on markkinapäivä, ja torilla käy kova häly.", of = "c1bfe8" }
 
+[ceaptun.legend.f]
+note = { text = "Sisar Hild sanoo, että kadonneet tavarat löytävät tiensä tänne, eikä kukaan kysy, miten.", of = "c92d6f" }
+
 [ceaptun.legend.N]
 note = { text = "Ilmoituksia on naulattu kolmeen kerrokseen, ja useimmat niistä ovat vuosia vanhoja.", of = "cd27a7" }
 

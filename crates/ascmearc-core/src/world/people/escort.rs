@@ -68,7 +68,7 @@ impl Actor {
 
 impl World {
     /// The active escort quest whose escort speaks dialogue `dialogue`.
-    fn escort_quest(&self, dialogue: DialogueId) -> Option<QuestId> {
+    pub(in crate::world) fn escort_quest(&self, dialogue: DialogueId) -> Option<QuestId> {
         (self.content.quests().iter().enumerate())
             .find(|(_, def)| def.escort() == Some(dialogue) && self.state.quests.is_active(def))
             .map(|(i, _)| QuestId(i as u16))

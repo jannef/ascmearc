@@ -38,6 +38,7 @@ cfg_if! {
         mod disease_tests;
         mod drain_tests;
         mod eat_tests;
+        mod fear_sources_tests;
         mod fear_tests;
         mod elixir_tests;
         mod flask_content_tests;

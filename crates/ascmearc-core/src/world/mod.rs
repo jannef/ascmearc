@@ -439,6 +439,10 @@ pub struct WorldState {
     /// began (`world/fixtures/graveyard.rs`): statues' names, decoration out of the state hash.
     #[serde(default, skip_serializing_if = "turn::hash::unhashed_vec")]
     pub(crate) graveyard: Vec<Fallen>,
+    /// What a quest still needs, come off a forgotten floor, waiting for the campaign's lost and
+    /// found level to be made (`world/levels/forgotten.rs`), top first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) lost: Vec<Stack>,
 }
 
 fn is_zero(n: &u32) -> bool {
@@ -930,6 +934,7 @@ impl World {
             revealed: BTreeSet::new(),
             known_scrolls,
             graveyard: Vec::new(),
+            lost: Vec::new(),
         };
         let mut player = Actor {
             id: ActorId(0),

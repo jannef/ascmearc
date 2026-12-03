@@ -1583,7 +1583,7 @@ mod tests {
         // Each rider status's check (#2581): its stat and its difficulty by level.
         let checks = text("rider-checks.md");
         assert!(
-            checks.contains("| Staggered | Strength | 16 | 20 | 25 |"),
+            checks.contains("| Staggered | Strength (+1 every 6 levels) | 16 | 20 | 25 |"),
             "{checks}"
         );
         let diseases = text("diseases.md");

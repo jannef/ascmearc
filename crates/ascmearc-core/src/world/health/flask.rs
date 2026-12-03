@@ -42,6 +42,7 @@ use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::noise::{Act, SHATTER_NOISE, SoundKind};
 use crate::world::combat::fight;
+use crate::world::health::fear::Fright;
 use crate::world::magic::cast::Cast;
 use crate::world::magic::spell::{Caster, burst_cells};
 use crate::world::{ActorId, AttackSkills, Cause, Spent, World};
@@ -240,15 +241,23 @@ impl World {
             if !self.state.actors.contains_key(&id) || self.state.death.is_some() {
                 continue;
             }
-            self.afflict(id, status, degrees, Some(cast.by), events);
+            // A vial of nightmares' dread is the Fear spell's, by the fear rule (`fear.rs`).
+            let fear = self.spell_fear(cast.def, (status, degrees));
+            let fright = self.lay_status(Some(cast.by), id, (status, degrees), fear, events);
             let them = &self.state.actors[&id];
             if id != self.state.player && self.perception.sees_actors_at(them.pos) {
                 let who = self.called_phrase(them);
-                self.say(
-                    Msg::new(msg::health::IS_STATUS)
-                        .role("who", who)
-                        .role("status", word.clone()),
-                );
+                let line = match fright {
+                    None | Some(Fright::Quails) => Some(
+                        Msg::new(msg::health::IS_STATUS)
+                            .role("who", who)
+                            .role("status", word.clone()),
+                    ),
+                    Some(_) => self.hex_words(who, status, fright),
+                };
+                if let Some(line) = line {
+                    self.say(line);
+                }
             }
             self.spell_landed(cast, id, true);
         }

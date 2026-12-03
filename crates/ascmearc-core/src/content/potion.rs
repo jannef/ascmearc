@@ -84,8 +84,14 @@ pub enum Draught {
         points: u8,
         potential: Dice,
     },
-    /// Sickness: degrees of `status` (poisoned), as rotten food gives.
-    Harm { dice: Dice, status: StatusId },
+    /// Sickness: degrees of `status` (poisoned), as rotten food gives. Fear (a status that
+    /// flees: a vial of nightmares' dread) takes the drinker by the fear rule, its Willpower
+    /// check against `difficulty`.
+    Harm {
+        dice: Dice,
+        status: StatusId,
+        difficulty: Option<i32>,
+    },
     /// A stat raised for a while: `severity` degrees of `status` (Fortified), a raise.
     Boost { status: StatusId, severity: u16 },
     /// Eyes for the dark for a while: `status` (Owl-eyed), which lends a vision profile.
@@ -191,6 +197,8 @@ pub struct DrinkSpec {
     potential: Option<Dice>,
     satiation: Option<i32>,
     outcomes: Option<String>,
+    /// A harm's fear's Willpower difficulty.
+    difficulty: Option<i32>,
     colour: String,
     #[serde(default)]
     marks: BTreeMap<String, u16>,
@@ -248,6 +256,9 @@ impl DrinkSpec {
             ],
         ]
         .concat();
+        if self.difficulty.is_some() && self.kind != "harm" {
+            return Err(format!("`drink`: a {} has no `difficulty`", self.kind));
+        }
         let does = match self.kind.as_str() {
             "heal" => {
                 only(&[
@@ -313,9 +324,22 @@ impl DrinkSpec {
                     .ok_or_else(|| "`drink`: a harm names its `status`".to_string())?;
                 let status = (content.status_id(&name))
                     .ok_or_else(|| format!("`drink`: no status `{name}` in data/status/"))?;
+                // Fear is the fear rule's: a Willpower difficulty, and only fear has one.
+                match (content.status(status).flees, self.difficulty) {
+                    (true, None) => {
+                        return Err(format!(
+                            "`drink`: `{name}` is fear: it takes a `difficulty`"
+                        ));
+                    }
+                    (false, Some(_)) => {
+                        return Err("`drink`: only fear has a `difficulty`".into());
+                    }
+                    _ => {}
+                }
                 Draught::Harm {
                     dice: dice(self.dice)?,
                     status,
+                    difficulty: self.difficulty,
                 }
             }
             "boost" => {
