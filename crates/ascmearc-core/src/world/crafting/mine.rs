@@ -77,8 +77,9 @@ impl World {
         }
         let natural = combat::roll_natural(&mut rng);
         let margin = crate::check::margin(natural, modifier, band.difficulty);
-        let made = margin >= 0;
-        let count = (1 + margin.max(0) / rules.more_every).clamp(1, rules.most as i32) as u32;
+        let made = crate::check::band(margin, &[0]) == 1;
+        let more = crate::check::steps(margin, rules.more_every);
+        let count = (1 + more).clamp(1, rules.most as i32) as u32;
         if let Some(metal) = vein {
             let found = ore(&content, rules, metal, if made { count } else { 1 });
             self.lay_mined(at, found);

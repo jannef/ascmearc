@@ -62,8 +62,20 @@ without a row shows its skill's description), with the optional `stat` and `verb
 stat and the dialog's verb when no chosen stock names them: Alchemy's Intelligence and "Brew")
 and `failed` and `fumbled` (the lines said when a `failure` or `fumble` object is made; refused
 when empty) on `ProfessionText` (`Recipes::profession`), and the bands (`RecipeSettings`,
-`Recipes::settings`, `None` only for content without the file), all required, struct
-`deny_unknown_fields`:
+`Recipes::settings`), all required, struct `deny_unknown_fields`. No code stands in for this
+data (#2593): the loader requires the file with any recipe, a stat for every recipe's profession
+but Cut's, Set's, and Enchanting's (the row's `stat`, else `data/stock.toml`'s for the skill),
+`data/stock.toml`'s `gems` with Cut or Set, and `rules/enchanting.toml` with an Enchanting
+recipe (`recipe.rs::check_data`, `content/mod.rs`); Temper and Whittle need their recipe, as
+any craft does (without it, "You know no such recipe.").
+
+Every craft reads its check's outcome by one helper, `check::band(margin, floors)`: how many of
+rising floors the margin reaches, each band's floors from data. A made item's grade reads
+`RecipeSettings::grade_floors` (`[0, fine, marvellous, masterwork]`), a counted batch
+`counted_floors` (`[-one_within, -half_within, 0]`), and every craft with a worst failure
+(a fumbled brew, Cut, Set, enchanting, a rig) `check::worst(by)` (`[1 - by, 0]`: failed by `by`
+or more, failed, made; `check::fumbled` is its lowest band); a gem's cut and a miner's lumps
+climb `check::steps(margin, every)` past the difficulty.
 
 | Setting | Value | Meaning (read from P5 on) |
 |---|---|---|
@@ -605,7 +617,7 @@ check's (`craft_make.rs` `profession_stat`: the profession row's in `data/recipe
 recipe's skill's in `data/stock.toml`: Strength for Metalcraft, Dexterity for Woodcraft and
 Jewelcraft; Intelligence for a brew; Willpower for an enchanting, `rules/enchanting.toml`'s),
 Cut and Set the gem's (`World::gem_stat`), Temper and Whittle their recipe's
-(`temper::check_stat`, through `profession_stat`: Strength, Dexterity), Make do and mend its
+(`profession_stat` of Temper's and Whittle's recipes: Strength, Dexterity), Make do and mend its
 material's profession's, a rig `rigs.toml`'s `stat` (Dexterity), a field forge Strength (no check: an
 hour at the block of metal), Decipher Intelligence. Salvage trains no stat yet (its default
 `None`). The tests: one per profession beside its own (`work::stat_of`, the stat a `Spent::Work`

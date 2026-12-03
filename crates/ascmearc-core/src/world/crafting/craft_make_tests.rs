@@ -115,12 +115,9 @@ fn last(w: &World) -> &Stack {
 
 #[test]
 fn the_margin_alone_sets_the_grade() {
-    let settings = Content::builtin()
-        .expect("content")
-        .recipes()
-        .settings
-        .clone();
-    let grade = |margin| grade(settings.as_ref(), margin);
+    let content = Content::builtin().expect("content");
+    let settings = content.recipes().settings();
+    let grade = |margin| grade(settings, margin);
     assert_eq!(grade(-1), Grade::Failed);
     assert_eq!(grade(0), Grade::Plain);
     assert_eq!(grade(5), Grade::Plain);
@@ -135,11 +132,8 @@ fn the_margin_alone_sets_the_grade() {
 fn the_odds_are_those_the_design_and_the_wiki_state() {
     // The long sword, 13, steel: at a bonus of 4, 8, 12, 16, failed / plain / Fine / Marvellous
     // / Masterwork in percent (docs/design/recipes.md §4).
-    let settings = Content::builtin()
-        .expect("content")
-        .recipes()
-        .settings
-        .clone();
+    let content = Content::builtin().expect("content");
+    let settings = content.recipes().settings();
     for (bonus, odds) in [
         (4, [19, 42, 31, 7, 0]),
         (8, [4, 27, 44, 25, 0]),
@@ -150,7 +144,7 @@ fn the_odds_are_those_the_design_and_the_wiki_state() {
         for a in 1..=12 {
             for b in 1..=12 {
                 let natural = a + b;
-                let g = grade(settings.as_ref(), crate::check::margin(natural, bonus, 13));
+                let g = grade(settings, crate::check::margin(natural, bonus, 13));
                 counts[g as usize] += 1;
             }
         }

@@ -54,16 +54,14 @@ pub enum CutBand {
 /// The cut a check made by `margin` reaches, with bands of `step`, shattering the gem when it
 /// failed by `shatters_by` or more (the module docs).
 pub fn cut_band(gems: &Gems, step: i32, shatters_by: i32, margin: i32) -> CutBand {
-    if crate::check::fumbled(margin, shatters_by) {
-        return CutBand::Shattered;
-    }
-    let cuts = gems.cuts();
-    let first = roughest_true(gems);
-    let top = cuts.len().saturating_sub(1);
-    let reached = (margin >= 0).then(|| (first + (margin / step.max(1)) as usize).min(top));
-    match reached {
-        Some(i) => CutBand::Cut(CutId(i as u8)),
-        None => CutBand::Failed,
+    match crate::check::band(margin, &crate::check::worst(shatters_by)) {
+        0 => CutBand::Shattered,
+        1 => CutBand::Failed,
+        _ => {
+            let top = gems.cuts().len().saturating_sub(1);
+            let up = crate::check::steps(margin, step) as usize;
+            CutBand::Cut(CutId((roughest_true(gems) + up).min(top) as u8))
+        }
     }
 }
 
@@ -189,13 +187,16 @@ impl World {
         self.craft_work(Task::Cut(GemWork { recipe: id, item }), def.seconds)
     }
 
-    /// The stat of a check on gem `gem`: its profession's, Dexterity without one.
+    /// The stat of a check on gem `gem`: its profession's (`data/stock.toml`'s `gems`, which the
+    /// loader requires with Cut and Set).
     pub(super) fn gem_stat(&self, gem: MaterialId) -> Stat {
-        (self.profession_of(gem)).map_or(Stat::Dexterity, |(_, stat)| stat)
+        let (_, stat) =
+            (self.profession_of(gem)).expect("the loader requires the gems' profession");
+        stat
     }
 
     /// The modifier and the target of the player's check on gem `gem` by recipe `def`, Cut's
-    /// and Set's alike (the module docs): the gem's profession's stat (Dexterity without one)
+    /// and Set's alike (the module docs): the gem's profession's stat
     /// in [`Actor::craft_modifier`] with the recipe's skill, plus the binding's boon, against
     /// the recipe's `difficulty` + the gem's `work`.
     ///
@@ -223,13 +224,11 @@ impl World {
         };
         let (modifier, against) = self.gem_check(def, gem);
         let natural = combat::roll_natural(&mut draw!(self, "cut/player"));
-        let settings = content.recipes().settings.as_ref();
-        let step = settings.map_or(5, |s| s.cut_step);
-        let shatters_by = settings.map_or(super::craft_make::FUMBLE_BY, |s| s.cut_shatters_by);
+        let settings = content.recipes().settings();
         // Master's hand: the cut comes sooner, never the making (`mastery.rs`).
         let margin = crate::check::margin(natural, modifier, against);
         let margin = super::mastery::graded_margin(&content, self.state.player(), margin);
-        let band = cut_band(gems, step, shatters_by, margin);
+        let band = cut_band(gems, settings.cut_step, settings.cut_shatters_by, margin);
         let left = cut_outcome(gems, cutting, band);
 
         let at = self.set_apart(work.item);

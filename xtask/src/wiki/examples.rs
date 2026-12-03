@@ -541,7 +541,7 @@ fn enchanting_kindling_a_long_sword() {
     let craft = skill_gives(&content, &skill, Effect::Craft, value);
     let modifier = stats::modifier(willpower) + craft;
     let recipe = |id: &str| content.recipe(content.recipes().id(id).expect("recipe"));
-    let step = i32::from(rules.level_step.max(1));
+    let step = i32::from(rules.level_step);
 
     // Kindle rolls at the reach: a plain item has no item level of its own. The difficulty is
     // the strongest tier rolled's item level, here one found from 4, at most the reach.
