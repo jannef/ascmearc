@@ -7,7 +7,8 @@
 //! ABC says what is played; a **performance** says how, for one piece: where each voice sits
 //! and how loud, how loud a dynamic is, how much of a note sounds, the tempo, the automation,
 //! and the loop. Which sound plays a voice is not the score's: the program that plays the
-//! score names it (the game: `ascmearc-music`'s `Playback`, beside this in one file). It is a TOML file (read with the `serde` feature), or a [`Performance`] built in code.
+//! score names it (the game: `ascmearc-music`'s `Playback`, beside this in one file). It is
+//! a TOML file (read with the `serde` feature), or a [`Performance`] built in code.
 //! The **defaults** ([`Defaults`]) hold the mark tables for every piece and must give each of
 //! their fields; a piece's performance may restate any field, an ornament's one by one. The
 //! crate's own defaults are [`Defaults::standard`].

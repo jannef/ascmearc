@@ -1,7 +1,7 @@
 //! A piece ⇄ bytes (design §10, the step "pack"): the [`Score`], its [`Playback`] and
-//! patches, and the numbers its timing needs, as the plain integers they are, for whoever holds no score type. Core
-//! packs a piece once when the content loads; the set-up thread (on the web, the worker)
-//! times the bytes for its device ([`crate::Timed::build`]).
+//! patches, and the numbers its timing needs, as the plain integers they are, for whoever
+//! holds no score type. Core packs a piece once when the content loads; the set-up thread (on
+//! the web, the worker) times the bytes for its device ([`crate::Timed::build`]).
 //!
 //! **One home for what a piece may hold.** [`Piece::read`] is the only reader, and it checks
 //! everything the timing's arithmetic and the player rely on: the tempo map's five limits
