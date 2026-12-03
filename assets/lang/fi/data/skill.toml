@@ -89,7 +89,7 @@ description = { text = "Piilossa olevan tai paikaltaan poikkeavan huomaaminen yh
 description = { text = "Kukkaron tai korun nappaaminen kenenkään huomaamatta.", of = "db368b" }
 
 [stealth]
-description = { text = "Liikkuminen kuulumatta ja näkymättä: pehmeät askeleet, hiljaiset ovet ja livahtaminen pimeässä näkevien silmien ohi.", of = "5336d2" }
+description = { text = "Liikkuminen kuulumatta ja näkymättä: pehmeät askeleet, hiljaiset ovet ja pysyminen tarkkailevien silmien huomaamatta.", of = "4f4fe4" }
 
 [survival]
 description = { text = "Eläminen maan antimilla ja helpoimman tien löytäminen erämaan halki.", of = "d93209" }

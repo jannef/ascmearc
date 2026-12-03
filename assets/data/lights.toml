@@ -11,6 +11,9 @@
 #             light id here, itself without a hood. Optional: without it the light has no hood.
 #   hollow  = true: its own cell gets none of its light (a hooded lantern lights the cells around
 #             its bearer but not them). Default false.
+#   beacon  = what a hider giving off this light takes off its passive against a watcher's
+#             noticing check (data/surprise.toml `[notice]`); a light without one takes `[notice]
+#             beacon`. Only the strongest of the lights it gives off counts.
 #   stability.* — how the drawn light varies over time. Visual only (renderer);
 #             gameplay never reads it, and the `flicker` effect switch turns it off. Every part is
 #             optional; a light without any is perfectly stable (constant hue and intensity), as
@@ -38,6 +41,7 @@
 id = "torch"
 color = [300, 180, 90, 0]
 radius = 6
+beacon = 8
 stability.intensity = { amount = 0.1, speed = 1.0 }
 stability.hue = { degrees = 8, speed = 0.4 }
 stability.dips = { depth = 0.12, every = 7, length = 0.8 }
@@ -72,6 +76,7 @@ stability.hue = { degrees = 2, speed = 0.2 }
 id = "candle"
 color = [250, 195, 120, 0]
 radius = 4
+beacon = 2
 stability.intensity = { amount = 0.05, speed = 0.6 }
 stability.hue = { degrees = 3, speed = 0.25 }
 
@@ -120,6 +125,7 @@ stability.dips = { depth = 0.1, every = 5, length = 0.6 }
 id = "lantern"
 color = [250, 215, 160, 0]
 radius = 5
+beacon = 6
 hooded = "lantern_hooded"
 stability.intensity = { amount = 0.05, speed = 0.6 }
 stability.hue = { degrees = 4, speed = 0.3 }
@@ -130,6 +136,7 @@ stability.dips = { depth = 0.06, every = 14, length = 0.8 }
 id = "lantern_bright"
 color = [265, 228, 170, 0]
 radius = 6
+beacon = 7
 stability.intensity = { amount = 0.05, speed = 0.6 }
 stability.hue = { degrees = 4, speed = 0.3 }
 stability.dips = { depth = 0.06, every = 14, length = 0.8 }
@@ -141,6 +148,7 @@ stability.dips = { depth = 0.06, every = 14, length = 0.8 }
 id = "lantern_hooded"
 color = [125, 108, 80, 0]
 radius = 2
+beacon = 2
 hollow = true
 stability.intensity = { amount = 0.04, speed = 0.6 }
 stability.hue = { degrees = 3, speed = 0.3 }

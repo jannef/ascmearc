@@ -1,6 +1,6 @@
 //! Surprise and sneak attacks (`data/surprise.toml`): the
 //! rules' numbers and the two statuses, the skill ladders, the initiative check's odds, and what
-//! has no vitals. The slip contest's odds are `skills::slipping_past`, the creatures' craft
+//! has no vitals. The noticing check's odds are `skills::noticing`, the creatures' craft
 //! `creatures::creature_surprise`.
 
 use super::util::{Term, link, percent_of};
@@ -47,7 +47,7 @@ fn talents_with(content: &Content, pick: impl Fn(&TalentEffect) -> Option<i32>) 
 }
 
 /// The rules' numbers: the check's difficulty, how far a missile still sneak-attacks, how long
-/// the player stays aware of a creature, how long a slip lasts, and the two statuses.
+/// the player stays aware of a creature and a creature keeps them noticed, and the two statuses.
 pub(super) fn surprise_rules(content: &Content) -> String {
     let Some(rules) = content.surprise() else {
         return "Nobody is ever surprised.\n".into();
@@ -76,14 +76,13 @@ pub(super) fn surprise_rules(content: &Content) -> String {
         "| How long you stay aware of a creature you have seen | {} turns |",
         rules.memory_turns
     );
-    let stalk = match rules.slip_turns {
-        Some(turns) => format!("{turns} turns at most"),
-        None => "nobody slips past anyone".into(),
-    };
-    let _ = writeln!(
-        out,
-        "| How long a creature you slipped past stays blind to you | {stalk} |"
-    );
+    if let Some(notice) = rules.notice {
+        let _ = writeln!(
+            out,
+            "| How long a creature keeps you in mind once it no longer sees you | {} turns |",
+            notice.memory_turns
+        );
+    }
     let _ = writeln!(
         out,
         "| {}: the next action costs | {}% of its time, then it ends |",
@@ -103,16 +102,16 @@ pub(super) fn surprise_rules(content: &Content) -> String {
 /// The skill values the ladders show.
 const LADDER_VALUES: [u16; 13] = [1, 10, 25, 50, 75, 100, 125, 150, 175, 200, 250, 300, 400];
 
-/// What Sneak attack, Initiative, and Stealth's slip give by value: the dice, the harder check
+/// What Sneak attack, Initiative, and Stealth's hide give by value: the dice, the harder check
 /// those caught unawares make, the check's bonus, the extra time spared and what the Surprised
-/// action then costs, and the slip contest's bonus.
+/// action then costs, and Hide on the noticing check.
 pub(super) fn surprise_ladders(content: &Content) -> String {
     let columns = [
         (Effect::SneakDice, "sneak attack dice"),
         (Effect::Surprise, "their check's difficulty"),
         (Effect::Initiative, "your check"),
         (Effect::SurpriseEase, "extra time spared"),
-        (Effect::Slip, "slipping past"),
+        (Effect::Hide, "Hide"),
     ];
     let found: Vec<_> = (columns.iter())
         .filter_map(|&(e, what)| benefit(content, e).map(|b| (e, what, b)))
@@ -224,7 +223,7 @@ mod tests {
         let content = ascmearc_assets::content().expect("content");
         let ladders = surprise_ladders(&content);
         assert!(
-            ladders.contains("| 100 | 5d6 | +8 | +8 | 50% | 125% | +8 |"),
+            ladders.contains("| 100 | 5d6 | +8 | +8 | 50% | 125% | +16 |"),
             "{ladders}"
         );
         let odds = initiative_odds(&content);

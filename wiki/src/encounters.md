@@ -72,9 +72,8 @@ do nothing else, except pick what a new level brings or change your
 [stance](stances.md#stance-neutral).
 
 - **Lie in wait** (when you have the drop). You take cover for ten minutes and let them walk into
-  you. They come on unaware of you, like a creature you
-  [slipped past](skill-uses.md#slipping-past), and a step behind, so your first blows are
-  [sneak attacks](surprise.md#sneak-attacks).
+  you. They come on unaware of you, not having [noticed](skill-uses.md#being-noticed) you yet,
+  and a step behind, so your first blows are [sneak attacks](surprise.md#sneak-attacks).
 - **Slip past** (when you have the drop) or **Give them the slip** (when you met). This is a check
   of your [Dexterity](stats.md#stat-dexterity) [modifier](stats.md#modifiers) plus what
   [Survival](skills.md#skill-survival) gives slipping away, plus your stalk if they have not seen

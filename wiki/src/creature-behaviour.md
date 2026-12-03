@@ -38,7 +38,7 @@ a hostile faction), it goes for the nearest one:
 - If it is beside you when you take the [stairs](terrain.md#stairs), it comes along.
 
 Creatures always behave the same way in the same situation. There is no chance in it, except
-whether you [slip past](skill-uses.md#slipping-past) one in the dark.
+whether one [notices](skill-uses.md#being-noticed) you (or another foe) when it could see you.
 
 They see by the same rules you do (see [Sight and memory](sight.md)). Each has its own eyes and
 sees by the same [light](light.md#what-light-is), clouds included. A creature without

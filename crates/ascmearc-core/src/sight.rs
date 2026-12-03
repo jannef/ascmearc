@@ -21,7 +21,7 @@ use crate::daylight;
 use crate::fov::compute_fov;
 use crate::geom::Pos;
 use crate::light::{Area, BOUNCE_STEPS, Bounce, Light, LightCache, Sunlight};
-use crate::world::WorldState;
+use crate::world::{ActorId, WorldState};
 
 /// The cells in line of sight from one cell within a radius (symmetric shadowcasting).
 #[derive(Clone, Debug)]
@@ -129,7 +129,7 @@ pub(crate) enum By {
 }
 
 /// [`sees`], and what settled it: darkvision is asked first, and within it the light is not
-/// computed (slipping past, `world/combat/slip.rs`, asks [`lit_for`] when it matters).
+/// computed.
 pub(crate) fn sees_by(
     state: &WorldState,
     content: &Content,
@@ -190,6 +190,21 @@ pub(crate) fn light(
     eye: &VisionProfile,
     bounce: bool,
 ) -> Light {
+    light_but(state, content, lights, p, eye, bounce, None)
+}
+
+/// [`light`], leaving out every light actor `but` gives off ([`crate::light::carried_by`]):
+/// the light on a hider's cell as a watcher takes it, its own light counted apart
+/// (`world/combat/notice.rs`).
+pub(crate) fn light_but(
+    state: &WorldState,
+    content: &Content,
+    lights: &mut LightCache,
+    p: Pos,
+    eye: &VisionProfile,
+    bounce: bool,
+    but: Option<ActorId>,
+) -> Light {
     let level = state.current();
     let margin = if bounce { BOUNCE_STEPS } else { 0 };
     let Some(area) = Area::around([p], margin, level.width(), level.height()) else {
@@ -201,7 +216,10 @@ pub(crate) fn light(
 
     // The sources that light any cell of the area (a source lights cells within its radius, and
     // the area's cells lie within 2 · margin of `p`).
-    let near = lights.near(state, content, p, 2 * margin);
+    let mut near = lights.near(state, content, p, 2 * margin);
+    if let Some(but) = but {
+        near.retain(|(source, _)| !crate::light::carried_by(source.key, but));
+    }
     // Under the open sky: the sun and every moon that shines through the weather's clouds, where
     // nothing taller shades the area's cells (as the player's perception has them), and the
     // sky's glow.

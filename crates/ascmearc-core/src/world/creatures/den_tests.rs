@@ -42,6 +42,7 @@ fn world(header: &str) -> World {
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content, "test_den", None).expect("world");
+    crate::test_support::noticed(&mut w);
     let asleep = asleep(&w);
     let ids: Vec<ActorId> = (w.state.actors.values())
         .filter(|a| a.kind == ActorKind::Creature)

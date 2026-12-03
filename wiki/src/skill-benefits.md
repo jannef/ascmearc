@@ -5,8 +5,8 @@ The passive skills help you more the higher they are:
 - **[Tumble](skills.md#skill-tumble)** adds to the **[Dodge](combat.md#defence)** part of your Defence, the one kind whose
   bonuses add up.
 - **[Stealth](skills.md#skill-stealth)** makes your [footsteps](hearing.md#what-makes-noise), and the [doors](doors.md) you open and close, quieter (see [Hearing](hearing.md)).
-  Your attacks are as loud as ever. It also helps you [slip past](skill-uses.md#slipping-past) a [creature](creatures.md) that sees in the dark:
-  +8 at 100, +12 at 200.
+  Your attacks are as loud as ever. It also gives your Hide, which helps you stay [unnoticed](skill-uses.md#being-noticed) by a [creature](creatures.md):
+  +12 at 15, +16 at 100, +20 at 200.
 - **[Listen](skills.md#skill-listen)** lets you hear fainter sounds. Your hearing threshold drops by the number shown,
   but never below 1.
 - **[Balance](skills.md#skill-balance)** takes away some of the slowdown of a heavy load (see [Burden](burden.md)). A [burdened](burden.md#burden-levels) master

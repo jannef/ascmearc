@@ -27,6 +27,11 @@ lantern shows you to every creature that has a clear line to you and is near eno
 eyes need light. With the lantern out, standing in the dark hides you from such eyes, and you can
 watch creatures that carry their own light without being seen. See [Creatures](creatures.md).
 
+A lit lantern also makes you a **beacon**: a creature that could see you is much more likely to
+[notice](skill-uses.md#being-noticed) you, and being far off or in the dark no longer helps you
+(see [Your light gives you away](light.md#your-light-gives-you-away)). Open, it counts against
+you nearly as much as a torch; hooded, only as much as a candle.
+
 ## The hood
 
 Your lantern has a hood. `u` on a lit lantern lowers it, and `u` again puts the lantern out. Lit
@@ -45,6 +50,7 @@ around you, but not the cell you stand on.
   creatures whose eyes need light do not see you by it, even right next to you, while you see them
   in its ring. Creatures with [darkvision](vision.md#the-four-types) still see you within their
   darkvision, and any other light that falls on you (a torch, daylight) shows you as usual.
+  Hooded, the lantern is the least bad light to [be noticed](skill-uses.md#being-noticed) by.
 
 There is no fuel yet: the lantern burns as long as you leave it lit. The
 **[Lamplighter](talents-exploring.md#talent-lamplighter)** [talent](talents.md) makes it burn brighter and

@@ -222,7 +222,10 @@ impl StatUse {
             }
             StatUse::Parry => "a blow on you that your Parry turned",
             StatUse::Shot => "a shot or a throw of yours that hits",
-            StatUse::Sneak => "a step within earshot of a creature that could hear it",
+            StatUse::Sneak => {
+                "a step within earshot of a creature that could hear it, or a creature's look you \
+                 stay unnoticed by"
+            }
             StatUse::SneakAttack => "a sneak attack of yours that hits",
             StatUse::Climb => "climbing out of the water onto ice, or out of a pit",
             StatUse::Picked => "a try at picking a lock",

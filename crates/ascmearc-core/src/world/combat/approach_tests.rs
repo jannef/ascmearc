@@ -76,6 +76,8 @@ fn steps_unseen_count_to_the_power_s_three_and_a_step_seen_starts_again() {
     let foe = kobold(&w);
     let to = w.player_pos().step(Dir::E).step(Dir::E);
     w.state.actors.get_mut(&foe).expect("kobold").pos = to;
+    // It has looked and noticed the player (`notice.rs`).
+    crate::test_support::noticed(&mut w);
     run(&mut w, "move:W");
     assert_eq!(w.state.unseen_steps, 0);
 }
@@ -95,6 +97,7 @@ fn the_blow_of_an_approach_is_a_sneak_attack_whatever_it_knows_with_two_openings
     kobold.hp = 10_000;
     // It hunts the player and sees them: no sneak attack of itself.
     kobold.mind.last_seen = Some(beside);
+    kobold.noticed.insert(PLAYER_KEY.to_string(), 0);
     let them = w.state.actors[&foe].clone();
     let me = w.state.player().clone();
     let strike = |w: &mut World, steps: u8| {

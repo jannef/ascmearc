@@ -160,6 +160,25 @@ pub(crate) fn peek(world: &World, label: &str) -> Rng {
     state.draws.peek(state.seed, state.time.seconds(), label)
 }
 
+/// `world`, every other actor in it having noticed the player ([`noticed`]).
+pub(crate) fn noticing(mut world: World) -> World {
+    noticed(&mut world);
+    world
+}
+
+/// Every other actor in `world` has noticed the player now (`world/combat/notice.rs`): a test
+/// whose creatures should know the player is there from the start, as if each had looked.
+pub(crate) fn noticed(world: &mut World) {
+    let state = world.state_mut();
+    let (player, turn) = (state.player, state.turn);
+    let key = state.actors[&player].key.clone();
+    for actor in state.actors.values_mut() {
+        if actor.id != player {
+            actor.noticed.insert(key.clone(), turn);
+        }
+    }
+}
+
 /// Makes every creature of `world` neither greater nor lesser (`grade` 0, at full hit points): a
 /// test that reads a creature's hit points or speed is the same under any key.
 pub(crate) fn ungrade(world: &mut World) {

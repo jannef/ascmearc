@@ -147,6 +147,8 @@ pub(in crate::world) fn kobold_at(world: &mut World, (dx, dy): (i32, i32), hp: i
         ..template
     };
     world.state.actors.insert(id, actor);
+    // It has looked and noticed the player (`notice.rs`).
+    crate::test_support::noticed(world);
     *world.perception =
         crate::perception::Perception::compute(&world.state, &world.content, &mut world.lights);
     id

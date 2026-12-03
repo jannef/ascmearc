@@ -58,6 +58,7 @@ pub(super) fn world(rules: bool) -> World {
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content, "test_vitals", None).expect("world");
+    crate::test_support::noticed(&mut w);
     let player = w.state.player;
     for actor in w.state.actors.values_mut() {
         if actor.id != player {

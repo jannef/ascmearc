@@ -24,10 +24,70 @@ pub struct SurpriseRules {
     /// The tags of what has no vitals to find: immune to criticals and sneak attacks
     /// ([`Content::has_vitals`]).
     pub no_vitals: Vec<String>,
-    /// Slipping past (`[slip]`, `world/combat/slip.rs`): how many turns a creature the player slipped
-    /// past stays blind to them; `None` when nobody slips past anyone (no table, or `enabled =
-    /// false`).
-    pub slip_turns: Option<u64>,
+    /// Noticing (`[notice]`, `world/combat/notice.rs`): the check a watcher makes for a hostile
+    /// its sight reaches; `None` when nobody hides from anyone (no table, or `enabled = false`):
+    /// whoever sight reaches is seen.
+    pub notice: Option<NoticeRules>,
+}
+
+/// The numbers of the noticing check (`[notice]`; `docs/dev/surprise.md` "Noticing"): the
+/// watcher rolls 2d12 + its Willpower modifier + its Notice and notices the hider on `base` + the
+/// hider's passive or more.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NoticeRules {
+    #[serde(default = "yes")]
+    enabled: bool,
+    /// What the watcher needs at even sides (every term 0).
+    pub base: i32,
+    /// The distance, in cells (Chebyshev), at which distance adds nothing.
+    pub neutral: i32,
+    /// What each cell farther adds to the hider's passive (and each nearer takes off).
+    pub per_cell: i32,
+    /// The least the distance gives (beside the watcher).
+    pub least: i32,
+    /// The most the distance gives (no bonus while the hider gives off light).
+    pub most: i32,
+    /// What a cell under the watcher's eye's threshold gives (not while the hider gives off light).
+    pub dark: i32,
+    /// Light over the eye's threshold takes 1 off per this much.
+    pub light_step: i32,
+    /// The most light over the threshold takes off.
+    pub light_most: i32,
+    /// What a light the hider gives off takes off when its preset names no `beacon`.
+    pub beacon: i32,
+    /// What a busy watcher (one that saw another hostile it noticed within `busy_turns` turns)
+    /// gives the hider.
+    pub busy: i32,
+    /// How recently the watcher must have seen another noticed hostile to be busy.
+    pub busy_turns: u64,
+    /// What a hider whose last action was a wait gets (stillness).
+    pub still: i32,
+    /// How many turns a watcher keeps an actor it noticed but has not seen since.
+    pub memory_turns: u64,
+}
+
+fn yes() -> bool {
+    true
+}
+
+impl NoticeRules {
+    /// The distance term for a hider `cells` away (Chebyshev): `(cells − neutral) × per_cell`
+    /// between `least` and `most`, and never above 0 for a `beacon`.
+    pub fn distance(&self, cells: i32, beacon: bool) -> i32 {
+        let term = ((cells - self.neutral) * self.per_cell).clamp(self.least, self.most);
+        if beacon { term.min(0) } else { term }
+    }
+
+    /// The light term for a hider whose cell holds `brightness` (as the watcher's eye takes it,
+    /// leaving out the hider's own light) against the eye's `threshold`: `dark` under it (0 for
+    /// a `beacon`), else −1 per `light_step` over it, at most −`light_most`.
+    pub fn light(&self, brightness: i32, threshold: i32, beacon: bool) -> i32 {
+        if brightness < threshold {
+            return if beacon { 0 } else { self.dark };
+        }
+        -((brightness - threshold) / self.light_step.max(1)).min(self.light_most)
+    }
 }
 
 #[derive(Deserialize)]
@@ -35,14 +95,7 @@ pub struct SurpriseRules {
 struct SurpriseFile {
     surprise: SurpriseTable,
     #[serde(default)]
-    slip: Option<SlipTable>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct SlipTable {
-    enabled: bool,
-    lasts_turns: u64,
+    notice: Option<NoticeRules>,
 }
 
 #[derive(Deserialize)]
@@ -73,7 +126,7 @@ impl SurpriseRules {
             missile_reach: table.missile_reach,
             memory_turns: table.memory_turns,
             no_vitals: table.no_vitals.clone(),
-            slip_turns: (parsed.slip).filter(|s| s.enabled).map(|s| s.lasts_turns),
+            notice: (parsed.notice).filter(|n| n.enabled),
         })
     }
 }
@@ -118,7 +171,8 @@ mod tests {
         assert_eq!(rules.missile_reach, 6);
         assert_eq!(rules.memory_turns, 20);
         assert!(rules.no_vitals.iter().any(|t| t == "skeleton"));
-        assert_eq!(rules.slip_turns, Some(60));
+        let notice = rules.notice.expect("noticing is in the game");
+        assert_eq!((notice.base, notice.memory_turns, notice.still), (4, 20, 2));
     }
 
     #[test]
@@ -139,11 +193,37 @@ mod tests {
         }
         let mut files = ContentFiles::builtin();
         files.insert(PATH, &good.replacen("enabled = true", "enabled = false", 1));
-        let content = Content::load(&files).expect("slipping past switched off");
-        assert_eq!(content.surprise().expect("rules").slip_turns, None);
+        let content = Content::load(&files).expect("noticing switched off");
+        assert_eq!(content.surprise().expect("rules").notice, None);
         let mut files = ContentFiles::builtin();
         files.remove(PATH);
         let content = Content::load(&files).expect("surprise is optional");
         assert!(content.surprise().is_none());
+    }
+
+    #[test]
+    fn the_distance_and_light_terms_are_the_designs() {
+        let content = crate::test_support::builtin();
+        let n = content.surprise().and_then(|r| r.notice).expect("noticing");
+        let by_cells: Vec<i32> = [1, 2, 3, 4, 6, 9].map(|c| n.distance(c, false)).to_vec();
+        assert_eq!(by_cells, [-4, -2, 0, 2, 6, 6]);
+        let beacon: Vec<i32> = [1, 2, 3, 4, 6, 9].map(|c| n.distance(c, true)).to_vec();
+        assert_eq!(
+            beacon,
+            [-4, -2, 0, 0, 0, 0],
+            "a beacon gets no distance bonus"
+        );
+        let normal: Vec<i32> = [30, 50, 79, 100, 193, 240]
+            .map(|b| n.light(b, 40, false))
+            .to_vec();
+        assert_eq!(normal, [2, 0, -1, -3, -7, -10]);
+        assert_eq!(n.light(30, 40, true), 0, "a beacon gets no dark bonus");
+        assert_eq!(n.light(400, 40, true), -10, "at most −10");
+        let low: Vec<i32> = [10, 30, 50, 100].map(|b| n.light(b, 12, false)).to_vec();
+        assert_eq!(
+            low,
+            [2, 0, -1, -4],
+            "low-light eyes find everything brighter"
+        );
     }
 }

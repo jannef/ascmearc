@@ -78,12 +78,6 @@ pub struct Mind {
     /// the turn pipeline, and by an attack that caught the player unawares (never on load). Not part of its routine: [`Mind::is_calm`] ignores it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub noticed: Option<u64>,
-    /// The turn the player slipped past it (`world/combat/slip.rs`): won the contest when it would
-    /// first have seen them by darkvision alone. While set (and within `[slip] lasts_turns`) it
-    /// does not see them by darkvision, and is unaware of them. Not part of its routine:
-    /// [`Mind::is_calm`] ignores it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub missed: Option<u64>,
     /// The turn a blow of the player's found it while it was unseen (`world/creatures/unseen.rs`): the
     /// player sees it for that turn. Not part of its routine: [`Mind::is_calm`] ignores it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -158,6 +152,17 @@ pub struct Actor {
     /// What a creature has in mind (`world/creatures/ai.rs`).
     #[serde(default, skip_serializing_if = "Mind::is_empty")]
     pub mind: Mind,
+    /// The actors it has noticed (`world/combat/notice.rs`), by [`Actor::key`], each with the
+    /// turn it last saw it (`WorldState::turn`): it sees a hostile only once noticed. Forgotten
+    /// `[notice] memory_turns` after it last saw it, at its next look. Left out of saves while
+    /// empty; a `BTreeMap`, so no hash order.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub noticed: BTreeMap<String, u64>,
+    /// Whether its last action was a wait (the player's `s`, each turn of `S` and `b`; a
+    /// creature's AI wait): it is still, and harder to notice (`[notice] still`). Set by each
+    /// action it takes.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub waited: bool,
     /// What it carries, lettered `a` on (see [`crate::object`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub inventory: Vec<Stack>,

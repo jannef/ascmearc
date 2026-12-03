@@ -21,7 +21,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("skill-grants.md", skill_grants),
     ("skill-ladder.md", skill_ladder),
     ("skill-rolls.md", skill_rolls),
-    ("slipping-past.md", slipping_past),
+    ("noticing.md", noticing),
     ("stealing.md", stealing),
     ("feinting.md", feinting),
     ("intimidating.md", intimidating),
@@ -128,7 +128,7 @@ fn effect_name(effect: Effect) -> &'static str {
         Effect::Herbs => "now and then a herb besides on a forage that finds something",
         Effect::Dig => "digging: more work a turn",
         Effect::Kick => "more Strength for kicking doors in",
-        Effect::Slip => "slipping past eyes that see in the dark",
+        Effect::Hide => "staying unnoticed by watching eyes (Hide)",
         Effect::Lookout => "seeing those you meet on the overworld before they see you",
         Effect::Stalk => "going unseen by those you meet on the overworld",
         Effect::Evade => "slipping away from those you meet on the overworld",
@@ -225,7 +225,7 @@ fn benefit_words(effect: Effect) -> &'static str {
         Effect::Herbs => "a herb besides",
         Effect::Dig => "digging",
         Effect::Kick => "kicking doors in",
-        Effect::Slip => "slipping past",
+        Effect::Hide => "hide",
         Effect::Lookout => "lookout",
         Effect::Stalk => "their lookout",
         Effect::Evade => "slipping away",
@@ -269,7 +269,7 @@ fn benefit_cell(b: &ascmearc_core::skills::Benefit, value: u16) -> String {
         | Effect::Study
         | Effect::Cast
         | Effect::Decipher
-        | Effect::Slip
+        | Effect::Hide
         | Effect::Lookout
         | Effect::Stalk
         | Effect::Evade
@@ -495,28 +495,128 @@ pub(super) fn intimidating(content: &Content) -> String {
     out
 }
 
-/// How often the player slips past a creature that would see them by darkvision alone
-/// (`data/surprise.toml` `[slip]`), by their edge: their Dexterity modifier plus Stealth's `slip`,
-/// less the creature's Willpower modifier and Spot. The same contest as a theft's: only the
-/// difference counts.
-pub(super) fn slipping_past(content: &Content) -> String {
-    let Some(turns) = content.surprise().and_then(|r| r.slip_turns) else {
-        return "Nobody slips past anyone.\n".into();
+/// The noticing check (`data/surprise.toml` `[notice]`, `world/combat/notice.rs`): its terms, the
+/// distance and the light by number, what each light given off takes, and the chance to be
+/// noticed at one look, for an untrained hider and a level-1 thief, by distance and light, from
+/// the dice exactly (`check::ways`).
+pub(super) fn noticing(content: &Content) -> String {
+    let Some(n) = content.surprise().and_then(|r| r.notice) else {
+        return "Nobody hides from anyone: whoever a creature's sight reaches, it sees.\n".into();
+    };
+    let minus = |v: i32| {
+        if v < 0 {
+            format!("\u{2212}{}", -v)
+        } else {
+            format!("+{v}")
+        }
     };
     let mut out = format!(
-        "A creature you slipped past stays blind to you for {turns} turns at most.\n\n\
-         | Your edge | Unseen | Seen |\n|:---:|:---:|:---:|\n"
+        "The watcher rolls 2d12 + its Willpower modifier + its Spot, and notices you on {} + \
+         your passive or more. Your passive is the sum of these:\n\n\
+         | Term | What it adds |\n|---|---|\n\
+         | Dexterity | your Dexterity modifier |\n\
+         | Hide | what your Stealth gives |\n\
+         | Distance | {} a cell beyond {} cells, {} a cell nearer; from {} to {} |\n\
+         | Light on your cell | {} under the watcher's eye's threshold; else {} per {} of light over it, at most {} |\n\
+         | Your own light | its beacon number off (below), and no distance or dark bonus |\n\
+         | A busy watcher | {} if it saw another foe it noticed within {} turns |\n\
+         | Stillness | {} if your last action was a wait |\n\n\
+         A watcher forgets you {} turns after it last saw you.\n\n",
+        n.base,
+        minus(n.per_cell),
+        n.neutral,
+        minus(-n.per_cell),
+        minus(n.least),
+        minus(n.most),
+        minus(n.dark),
+        minus(-1),
+        n.light_step,
+        minus(-n.light_most),
+        minus(n.busy),
+        n.busy_turns,
+        minus(n.still),
+        n.memory_turns,
     );
-    for edge in -6..=10 {
-        let won = contest_ways(edge, 0);
-        let sign = if edge < 0 { "\u{2212}" } else { "+" };
-        let _ = writeln!(
+    out.push_str(
+        "The distance (cells, counting diagonals as one):\n\n\
+         | Cells | 1 | 2 | 3 | 4 | 5 | 6+ |\n|---|:---:|:---:|:---:|:---:|:---:|:---:|\n",
+    );
+    for (name, beacon) in [("Unlit", false), ("Giving off light", true)] {
+        let cells: Vec<String> = (1..=6).map(|c| minus(n.distance(c, beacon))).collect();
+        let _ = writeln!(out, "| {name} | {} |", cells.join(" | "));
+    }
+    out.push_str(
+        "\nThe light on your cell, for normal eyes (threshold 40) and low-light eyes (12):\n\n\
+         | Light | 0 | 30 | 50 | 80 | 100 | 150 | 200 | 250 |\n\
+         |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|\n",
+    );
+    for (name, threshold) in [("Normal eyes", 40), ("Low-light eyes", 12)] {
+        let cells: Vec<String> = [0, 30, 50, 80, 100, 150, 200, 250]
+            .map(|b| minus(n.light(b, threshold, false)))
+            .to_vec();
+        let _ = writeln!(out, "| {name} | {} |", cells.join(" | "));
+    }
+    // The chance to be noticed at one look: an untrained hider against an untrained watcher, and
+    // a level-1 thief (Dexterity +1, Stealth 17) against a goblin's Willpower −1, as §4.7 shows.
+    let hide = |value: u16| -> i32 {
+        (content.skills().iter())
+            .flat_map(|s| s.benefits.iter())
+            .filter(|b| b.effect == Effect::Hide)
+            .map(|b| b.at(value))
+            .sum()
+    };
+    // Each row: its name, the light on the cell, the busy term, a beacon, seen only within
+    // darkvision, and the hider's own lantern.
+    type Row<'a> = (&'a str, i32, i32, bool, bool, bool);
+    let rows: [Row; 5] = [
+        ("dark", 0, 0, false, true, false),
+        ("dark, the watcher busy", 0, n.busy, false, true, false),
+        ("dim (50)", 50, 0, false, false, false),
+        ("lit (100)", 100, 0, false, false, false),
+        ("dark, a lantern open", 0, 0, true, false, true),
+    ];
+    for (who, passive, watcher) in [
+        (
+            "An untrained hider against an untrained watcher with darkvision",
+            0,
+            0,
+        ),
+        (
+            "A level-1 thief (Dexterity +1, Stealth 17) against a goblin (Willpower \u{2212}1)",
+            1 + hide(17),
+            -1,
+        ),
+    ] {
+        let _ = write!(
             out,
-            "| {sign}{} | {} | {} |",
-            edge.abs(),
-            percent_of(won, CONTEST_WAYS),
-            percent_of(CONTEST_WAYS - won, CONTEST_WAYS)
+            "\n{who}: the chance to be noticed at one look.\n\n\
+             | Your cell | 1 cell | 3 cells | 6 cells |\n|---|:---:|:---:|:---:|\n"
         );
+        for (name, light, busy, beacon, dark_only, own) in rows {
+            let lantern = if own {
+                (content.light_id("lantern"))
+                    .and_then(|l| content.light(l).beacon)
+                    .unwrap_or(n.beacon)
+            } else {
+                0
+            };
+            let cells: Vec<String> = [1, 3, 6]
+                .map(|c| {
+                    // In the dark and unlit, darkvision's 5 cells are all it sees.
+                    if dark_only && c > 5 {
+                        return "not seen".to_string();
+                    }
+                    let needed = n.base
+                        + passive
+                        + busy
+                        + n.distance(c, beacon)
+                        + n.light(light, 40, beacon)
+                        - lantern;
+                    percent_of(ways(watcher, needed), 144)
+                })
+                .to_vec();
+            let _ = writeln!(out, "| {name} | {} |", cells.join(" | "));
+        }
     }
     out
 }

@@ -129,6 +129,8 @@ fn actor(content: &Content, creature: &str) -> Actor {
         inventory: Vec::new(),
         equipment: Default::default(),
         mind: Default::default(),
+        noticed: Default::default(),
+        waited: false,
         stats: Default::default(),
         hp: 10,
         hp_base: 0,

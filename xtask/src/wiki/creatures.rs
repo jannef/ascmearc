@@ -1451,12 +1451,12 @@ pub(super) fn creature_size(content: &Content) -> String {
 /// The creatures with a craft for surprise, by name:
 /// their Sneak attack (its dice and the points it adds to the initiative check's difficulty),
 /// their Initiative (the points it adds to their own check and the share of the dear action's
-/// extra time it spares), their Spot against slipping past, and whether they lurk; each read
+/// extra time it spares), their Spot on their noticing check, and whether they lurk; each read
 /// through the rules' own `Actor::skill_effect`.
 pub(super) fn creature_surprise(content: &Content) -> String {
     let mut out = String::from(
         "| Creature | Sneak attack | Dice | Harder to keep wits | Initiative | To keep wits | Extra \
-         time spared | Spot | Against slipping past | Lurks |\n\
+         time spared | Spot | To notice | Lurks |\n\
          |---|---:|---:|---:|---:|---:|---:|---:|---:|:---:|\n",
     );
     let value = |c: &CreatureDef, skill: &str| {

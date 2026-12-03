@@ -184,6 +184,8 @@ fn protection_adds_up_across_what_is_worn_and_the_hide() {
 fn a_hit_soaked_to_nothing_does_nothing_else_but_still_trains() {
     let mut w = world();
     let tortoise = actor_of(&w, "tortoise");
+    // It has noticed the player: no surprise (`notice.rs`).
+    crate::test_support::noticed(&mut w);
     let unarmed = (CONTENT.weapon_skills().of_role(Role::Unarmed)).expect("unarmed fighting");
     let (mut soaked, mut marks) = (0, 0);
     for _ in 0..40 {

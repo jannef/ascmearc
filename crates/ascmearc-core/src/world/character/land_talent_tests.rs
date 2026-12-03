@@ -278,21 +278,16 @@ fn ambusher_hurts_a_creature_that_has_not_seen_you() {
     }
     .damage;
     assert!((3..=8).contains(&ambushed), "{ambushed}");
-    // A creature hunting someone it has seen is no longer unaware.
+    // A creature hunting someone it has lost sight of is unaware of them all the same (#2656).
     w.state.actors.get_mut(&rat).expect("rat").mind.last_seen = Some(Pos::new(1, 1));
-    assert!(!w.unaware(rat, player));
-    assert_eq!(
-        {
-            let unseen = w.sneaking(player, rat, false);
-            w.ambushed((player, player), unseen, hit)
-        },
-        hit
-    );
+    assert!(w.unaware(rat, player));
     // Nor is one that sees the player, in the light.
     let mut lit = world("den");
     give(&mut lit, "ambusher");
     let rat = creature(&lit);
     lit.state.current_mut().ambient = Light::new(255, 255, 255, 0);
+    // It has looked and noticed the player (`notice.rs`).
+    crate::test_support::noticed(&mut lit);
     assert!(!lit.unaware(rat, player));
     assert_eq!(
         {

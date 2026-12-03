@@ -13,6 +13,11 @@ all: they do not see it, and it does not light anything for them.
 
 {{#include generated/vision.md}}
 
+The threshold also decides how light counts against someone hiding from those eyes: a cell under
+it helps the hider, and each bit of light over it makes them easier to
+[notice](skill-uses.md#being-noticed). So low-light eyes find everything brighter: a lit room
+that counts a little against you to a goblin counts more to a rat.
+
 ## The four types
 
 - **Normal** eyes need real light. Where there is none, you see nothing but yourself. A full [moon](sun.md#moonlight)

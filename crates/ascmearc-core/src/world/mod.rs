@@ -942,6 +942,8 @@ impl World {
             energy: 0,
             heard: Vec::new(),
             mind: Mind::default(),
+            noticed: Default::default(),
+            waited: false,
             inventory: pack.items,
             equipment: pack.equipment,
             stats,
@@ -1395,6 +1397,12 @@ impl World {
         // A spell's flash lasts until the player's next action (`world/magic/flash.rs`).
         let flashes = self.take_flashes();
         let spent = self.player_acts(action, &mut events);
+        // A wait, a search, or a rest is still (`notice.rs`): every turn of it, until the next
+        // action that takes time.
+        if !matches!(spent, Spent::Nothing | Spent::NoTime) {
+            let still = matches!(spent, Spent::Search(_) | Spent::Rest(..));
+            self.set_waited(self.state.player, still);
+        }
         let mut flashes = Some(flashes);
         if matches!(spent, Spent::Nothing | Spent::NoTime) {
             self.give_back_flashes(flashes.take().unwrap_or_default());

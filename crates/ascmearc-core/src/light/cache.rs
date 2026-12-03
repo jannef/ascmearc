@@ -9,7 +9,7 @@ use super::{Light, falloff};
 use crate::content::{Content, LightId, LightPreset};
 use crate::fov::compute_fov;
 use crate::geom::Pos;
-use crate::world::{LevelState, WorldState};
+use crate::world::{ActorId, LevelState, WorldState};
 use std::collections::BTreeMap;
 
 /// Key tag for lights carried by actors (creature lights).
@@ -40,6 +40,12 @@ pub(crate) fn moon_key(index: u8) -> u64 {
 /// Whether `key` is a spell's flash ([`FLASH`]).
 pub(crate) fn is_flash(key: u64) -> bool {
     key & (CARRIED | FLASH) == CARRIED | FLASH
+}
+
+/// Whether the source of `key` is a light actor `id` carries or sheds (its type's, its ready
+/// lantern, glowing gear, a status's, a talent's): never a flash, which shares the carried tag.
+pub(crate) fn carried_by(key: u64, id: ActorId) -> bool {
+    key & CARRIED != 0 && key & FLASH == 0 && key as u32 == id.0
 }
 
 /// A light source active on a level.
@@ -184,6 +190,20 @@ impl LightCache {
         sources
             .into_iter()
             .map(|s| (s, &lights.masks[&s.key]))
+            .collect()
+    }
+
+    /// The presets of the lights actor `id` gives off on the player's level now ([`carried_by`]),
+    /// in source order: none while it sheds none (an invisible creature's own, a doused one).
+    pub fn carried(&mut self, state: &WorldState, content: &Content, id: ActorId) -> Vec<LightId> {
+        let level = state.current();
+        let lights = self
+            .levels
+            .entry(level.id.clone())
+            .or_insert_with(|| LevelLights::new(level, content));
+        (lights.sources(state, content).into_iter())
+            .filter(|s| carried_by(s.key, id))
+            .map(|s| s.preset)
             .collect()
     }
 
@@ -423,6 +443,7 @@ mod tests {
             radius,
             hooded: None,
             hollow: false,
+            beacon: None,
             stability: Default::default(),
             fade: 0.0,
         }
