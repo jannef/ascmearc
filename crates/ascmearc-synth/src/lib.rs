@@ -59,8 +59,10 @@
 //! # Bit-exact everywhere: the float allowlist
 //!
 //! The same sound, rate, and slot give the same bits on macOS, Linux, Windows, and in the
-//! browser (§4.7), so a test can hold a rendering by its hash. That rests on two lists, and
-//! each is enforced.
+//! browser (§4.7), so a test can hold a rendering by its hash. What is covered exactly: one
+//! version of this crate, with the `libm` it pins (`=0.2.16`, so a downstream lockfile cannot
+//! pick another), on any target. A new version of either may change a rendering's bits; the
+//! crate's hash tests say whether it did. That rests on two lists, and each is enforced.
 //!
 //! **What the standard library may do with a float here**: only what IEEE 754 defines to the
 //! last bit, which is the arithmetic (`+ − × ÷`), comparisons, `abs`, `min`, `max`, `clamp`,
@@ -110,8 +112,9 @@
 //! thirteen above they touch `sqrt` (and `pow` with an exponent of exactly one half, which is
 //! `sqrt`), and on no target of the game anything else; `fma` and `rint` are called by none of
 //! the thirteen. `tests/libm_allowlist.rs` holds `sqrt`, `floor`, and `ceil` to their exact
-//! values, so it passes with `arch` on and off, and it fails when `libm`'s version is no
-//! longer the one named here: read the new one against this paragraph, then name it.
+//! values, so it passes with `arch` on and off, and it fails when the `libm` the workspace pins
+//! (its `Cargo.toml`) is no longer the one named here: read the new one against this
+//! paragraph, then name it.
 
 // The tests' second opinion is the platform's own maths, within tolerances.
 #![cfg_attr(test, allow(clippy::disallowed_methods))]
