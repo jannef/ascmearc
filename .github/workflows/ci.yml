@@ -32,7 +32,7 @@ jobs:
   # its files touch and every workspace crate that depends on them (`affected-crates.sh`; `none`
   # when no crate reads what changed), on a push or a manual run, or if this job fails, the whole
   # workspace (docs/dev/merging.md "CI on a pull request").
-  # `build`, `deny`, `smoke`, `wiki`, and `abc` say whether the other jobs and steps have
+  # `build`, `wasm`, `deny`, `smoke`, `wiki`, and `abc` say whether the other jobs and steps have
   # anything to check on a pull request, from the files it touches: `true` on a push, a manual
   # run, a PR that touches `.github/`, or one too big to list, and empty (the job runs) if this
   # job fails. Each pattern names what its job reads: widen it when the job reads more.
@@ -45,6 +45,7 @@ jobs:
       packages: ${{ steps.diff.outputs.packages }}
       crate_dirs: ${{ steps.diff.outputs.crate_dirs }}
       build: ${{ steps.diff.outputs.build }}
+      wasm: ${{ steps.diff.outputs.wasm }}
       deny: ${{ steps.diff.outputs.deny }}
       smoke: ${{ steps.diff.outputs.smoke }}
       wiki: ${{ steps.diff.outputs.wiki }}
@@ -108,8 +109,10 @@ jobs:
             echo "web=$web"
             echo "packages=$packages"
             echo "crate_dirs=$crate_dirs"
-            # `wasm32 check` and `Release configuration`.
+            # `Release configuration`.
             echo "build=$(hits "$build")"
+            # `wasm32 check`: what a build reads, and clippy's configuration (it lints for wasm32).
+            echo "wasm=$(hits "$build|^clippy\.toml$")"
             # `cargo-deny`: the dependency graph, and the licences' configuration and output.
             echo "deny=$(hits '(^|/)Cargo\.(toml|lock)$|^(deny\.toml|about\.toml|about\.hbs|THIRD_PARTY_LICENSES\.html|rust-toolchain\.toml)$|^\.cargo/')"
             # The smoke tests and the goldens: the game (every crate but the CLI and the web's
@@ -248,16 +251,24 @@ jobs:
   wasm:
     name: wasm32 check
     needs: changes
-    if: ${{ !cancelled() && !inputs.update_golden && needs.changes.outputs.code != 'false' && needs.changes.outputs.build != 'false' }}
+    if: ${{ !cancelled() && !inputs.update_golden && needs.changes.outputs.code != 'false' && needs.changes.outputs.wasm != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
-      - run: cargo check --package ascmearc --package ascmearc-core --target wasm32-unknown-unknown --locked
+      # Clippy, not only a check: the web-only code (`cfg(target_arch = "wasm32")`) is linted
+      # nowhere else (#2591).
+      - name: Clippy (the client and core)
+        run: cargo clippy --package ascmearc --package ascmearc-core --target wasm32-unknown-unknown --locked -- -D warnings
+      # The web's audio module, `audio.wasm`, alone: built with the client and core, cargo would
+      # merge their features into synth, sfx, and music (serde), and not check them as shipped.
+      - name: Clippy (the web's audio module)
+        run: cargo clippy --package ascmearc-worklet --target wasm32-unknown-unknown --locked -- -D warnings
       # The engine's web-host example builds only for wasm32, so nothing else compiles it (#2547).
-      - run: cargo check --package ascmearc-engine --features host --example web-host --target wasm32-unknown-unknown --locked
+      - name: Clippy (the engine's web host)
+        run: cargo clippy --package ascmearc-engine --features host --example web-host --target wasm32-unknown-unknown --locked -- -D warnings
 
   # The abcjs oracle's committed notes are current (docs/design/music.md §15.2; docs/dev/music.md
   # "The abcjs oracle"): `npm ci` fetches the pinned abcjs over the network, so this job is
@@ -311,6 +322,10 @@ jobs:
             echo "the release CLI started the showcase"; exit 1
           fi
           grep -q "unknown scenario" <<< "$out" || { echo "$out"; exit 1; }
+      # The web build cuts the font down in the assets crate's build script; nothing else builds
+      # that feature before `cargo xtask web` on main (#2591).
+      - name: The font subset
+        run: cargo check --locked --package ascmearc-assets --features font-subset
 
   # Builds the browser version on main only, and not for a push of prose alone (`changes`); PRs
   # get the quicker wasm32 check above.
