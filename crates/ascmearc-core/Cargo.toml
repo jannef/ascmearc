@@ -10,7 +10,10 @@ authors.workspace = true
 repository.workspace = true
 
 [dependencies]
-ascmearc-lang.workspace = true
+# Named, though they are its defaults: the game's saves serialize its messages (`serde`), and the
+# content reads every language file through its TOML readers (`toml`). Every tree takes them
+# through this crate, so they stay one build below core (docs/dev/merging.md).
+ascmearc-lang = { workspace = true, features = ["serde", "toml"] }
 # The pieces (content/music/): packed for the stream, and their timed size, by the music
 # crate's one maker and one formula (docs/design/music.md §3.1).
 ascmearc-music.workspace = true

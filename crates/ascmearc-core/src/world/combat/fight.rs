@@ -433,7 +433,7 @@ impl Verb {
 fn plural(noun: &Phrase, content: &Content) -> bool {
     match &noun.head {
         Word::Id(id) => content.lexicon().word(id).is_some_and(|w| w.many),
-        Word::Literal(_) => false,
+        _ => false,
     }
 }
 

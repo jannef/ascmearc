@@ -15,7 +15,7 @@ mod data_lines;
 mod entry;
 mod layer;
 
-pub use data_lines::{add_data_file, parse_data};
+pub use data_lines::{add_data_file, parse_data, value_template};
 pub use entry::{Entry, render_entry};
 pub use layer::{
     DATA_LINE, DATA_LINE_ROLE, LITERAL, data_line, english, from_toml, literal, literal_text,

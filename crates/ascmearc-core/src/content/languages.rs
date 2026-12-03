@@ -23,7 +23,7 @@ impl Content {
             let path = format!("lang/{code}/lang.toml");
             let text = files.get_optional(&path).unwrap_or_default();
             let mut language = crate::lang::from_toml(text, self.plurals.clone())
-                .map_err(|e| ContentError::new(&path, e.message))?;
+                .map_err(|e| ContentError::new(&path, e.message()))?;
             if language.code() != code {
                 let why = format!(
                     "its code is `{}`, but its folder is `lang/{code}/`",
@@ -33,23 +33,23 @@ impl Content {
             }
             for (path, stem, text) in files.in_dir(&format!("lang/{code}/messages")) {
                 (language.add_templates(stem, text))
-                    .map_err(|e| ContentError::new(path, e.message))?;
+                    .map_err(|e| ContentError::new(path, e.message()))?;
             }
             for (path, stem, text) in files.in_dir(&format!("lang/{code}/ui")) {
                 (language.add_templates(&format!("ui.{stem}"), text))
-                    .map_err(|e| ContentError::new(path, e.message))?;
+                    .map_err(|e| ContentError::new(path, e.message()))?;
             }
             for (path, kind, text) in files.in_dir(&format!("lang/{code}/lexicon")) {
                 (language.add_lexicon(kind, text))
-                    .map_err(|e| ContentError::new(path, e.message))?;
+                    .map_err(|e| ContentError::new(path, e.message()))?;
             }
             for (path, kind, text) in files.in_dir(&format!("lang/{code}/data")) {
                 (crate::lang::add_data_file(&mut language, path, kind, text))
-                    .map_err(|e| ContentError::new(path, e.message))?;
+                    .map_err(|e| ContentError::new(path, e.message()))?;
             }
             for (path, _, text) in files.in_dir(&format!("lang/{code}/dialogue")) {
                 (crate::lang::add_data_file(&mut language, path, "dialogue", text))
-                    .map_err(|e| ContentError::new(path, e.message))?;
+                    .map_err(|e| ContentError::new(path, e.message()))?;
             }
             self.languages.push(language);
         }

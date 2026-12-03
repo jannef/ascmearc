@@ -39,24 +39,51 @@ game's layer over it lives in core (#2435, "Which layer owns what").
 ## The crate
 
 `crates/ascmearc-lang`: plain Rust below `ascmearc-core`, no I/O (every file arrives as `&str`,
-embedded like the rest of the content), no features (so `crates/workspace-hack` pins
-nothing for it, `docs/dev/merging.md` "One build of ascmearc-core"). Dependencies:
-`ascmearc-fi` (Finnish words, "The `fi` module"), `serde`, `toml`; `proptest` for tests. Core
-re-exports it whole in its own module `ascmearc_core::lang` (`crates/ascmearc-core/src/lang/`),
-beside the game's layer ("Which layer owns what"), so every caller names both by one path.
+embedded like the rest of the content). Dependencies: `ascmearc-fi` (Finnish words, "The `fi`
+module"), and behind two default features `serde` (the derives: `Phrase`, `Arg`, `MessageId`,
+`Role` serialize; `LangFile`, `GenericSpec`, `Template` deserialize from any format) and `toml`
+(with `serde`: `lang::parse`, `Templates::parse`, `MapLexicon::parse`, `Plurals::add`,
+`Language::from_toml`, `add_templates`, `add_lexicon`); `proptest` for tests. Without them the
+crate builds and tests its core (`cargo test -p ascmearc-lang --no-default-features`: the tests
+that read TOML are left out), and a program builds its languages in code (`LangFile::new`,
+`Language::from_file`, `define`, `MapLexicon::insert`). Cargo unifies features, so no other build
+sees those two; `tests/features.rs` checks them with a `cargo check` of its own (none, and
+`serde` alone; warnings denied) in a target directory of its own, seconds once built, where a
+line in CI would mean editing `.github/` and a check only the CI runs. Core names both features
+in its `Cargo.toml` and every tree takes them through core, so `crates/workspace-hack` pins
+nothing for it (`docs/dev/merging.md` "One build of ascmearc-core"). Core re-exports it whole in
+its own module `ascmearc_core::lang` (`crates/ascmearc-core/src/lang/`), beside the game's layer
+("Which layer owns what"), so every caller names both by one path.
+
+**Semver** (#2442): the structs a program reads but builds through constructors (`Phrase`,
+`LexWord`, `LangFile`, `GenericSpec`) and the enums that may gain a kind (`Arg`, `Word`,
+`Modifier`, `Note`, `Person`, `Gender`, `Segment`, `Template`, and every error: `LangError`,
+`RenderError`, `FormError`, `PluralsError`) are `#[non_exhaustive]`, so a match outside the
+crate has a wildcard arm (the checker's skips a template kind it does not know). `Line`'s
+segments are read with `Line::segments`, `ParseError`'s with `entry()` and `reason()` (its
+reason stays text: each module, the crate's or a program's, refuses by its own grammar).
+`Conj`, `Position`, and `Agree` stay exhaustive: a module matches every conjunction, and the
+two others are what `lang.toml` can say. `Morphology` and `Lexicon` are meant to be implemented
+by a program, so nothing is sealed. `ascmearc-fi` needed nothing: `Word` and its `ParseError`
+are opaque already (a typed reason can be added without a break), and `Case`, `Number`,
+`Possessive`, and `Harmony` are the grammar's closed sets (`Case::ALL` and `Possessive::ALL`
+are arrays of their exact size, so a new case would break them anyway). `LexWord::gender` (a
+word's grammatical gender, an open set each language declares: `generic`'s `m`, `f`) stays apart
+from `Phrase::gender` (the referent's natural gender, a closed set the program knows), of which
+a language with no grammatical gender for a word takes the name.
 
 | Module | What |
 |---|---|
 | `message.rs` | `MessageId` (a newtype over `Cow<'static, str>`: a generated constant borrows, a loaded save owns; serialized as the plain string), `Role` (the same, and `Borrow<str>` so `args.get("actor")` works), `Arg` (`Phrase`, `Number`, `Text`, `List`, `Said`, `Key`, `Msg`: a message inside a message, "Nested messages"; `Arg::said(key).with(role, arg)`, `.spoken_by(register, group)`: the speaker's group, serialized as `race`), `Msg` (id and args; `Msg::new(id).role("who", phrase)`). `Arg::feature` gives the value a template's variants select on |
 | `phrase.rs` | `Phrase` (head `Word`, `mods`, `count`, `proper`, `definite`, `person`, `gender`, `notes`, `owner`), `Word::{Id, Literal}`, `Modifier::{Adjective, Of, Label, Material, Part, Made}`, `Person`, `Gender`, `Note::{Tags, Charges, Base}`. Builders: `Phrase::id`, `Phrase::literal` (proper), `Phrase::definite` (a proper name said with "the" in a sentence, #1974), `.count`, `.with(modifier)`, `.note(tag)`, `.with_note`, `.owned_by`, `.without_notes` |
-| `lexicon.rs` | `Lexicon` (`word(id) -> Option<LexWord>`; core implements it over `Content`, "Phrases"), `LexWord` (`base`, explicit `forms`, `proper`, `gender`, `many`, `harmony`, `plural_only`), `MapLexicon` (a map; `MapLexicon::parse` reads a lexicon file: `id = "lemma"` or `{ word, forms, proper, gender, many, harmony, plural_only }`, `of` skipped), `NoLexicon` |
-| `template.rs` | `Line::parse` (total: a `{` that opens no `{role:form}` or `{role}` is text; `{{` and `}}` are literal braces), `Template::{Line, Alternatives, Variants}` (`from_value`, `slots`, `written`), `Templates::parse(prefix, text)` for one template file whose ids start `<prefix>.` (`[hit] text = …` or a plain `hit = "…"`; `text = [...]` alternatives; `by = "<role>.<feature>"` with one key per value and an optional `else`, nesting allowed; `of`, a translation tool's stamp, no variant). Errors name the prefix (the loader the path) and the entry |
-| `lang.rs` | `LangFile` and `parse`: `name`, `code`, `morphology`, `fallback`, `number_words` (default 12), `[registers.<name>]`, `[generic]`; a key it does not know (`repeat`, `[race_registers]`, the game's) is left to the program. A key with a letter outside ASCII is quoted in TOML (`"minä" = "mie"`) |
+| `lexicon.rs` | `Lexicon` (`word(id) -> Option<LexWord>`; core implements it over `Content`, "Phrases"), `LexWord` (`base`, explicit `forms`, `proper`, `gender`, `many`, and `fi`, a `FiWord` of what only Finnish reads: `harmony`, an `ascmearc_fi::Harmony`, and `plural_only`), `MapLexicon` (a map; `MapLexicon::parse` reads a lexicon file: `id = "lemma"` or `{ word, forms, proper, gender, many, harmony, plural_only }`, `of` skipped), `NoLexicon` |
+| `template.rs` | `Line::parse` (total: a `{` that opens no `{role:form}` or `{role}` is text; `{{` and `}}` are literal braces), `Template::{Line, Alternatives, Variants}` (`Deserialize` from any format: a string, an array, or a table, as in a template file; `slots`, `written`), `Templates::parse(prefix, text)` for one template file whose ids start `<prefix>.` (`[hit] text = …` or a plain `hit = "…"`; `text = [...]` alternatives; `by = "<role>.<feature>"` with one key per value and an optional `else`, nesting allowed; `of`, a translation tool's stamp, no variant). Errors name the prefix (the loader the path) and the entry |
+| `lang.rs` | `LangError` (`Parse { file, message }`, `UnknownMorphology`, `NoGenericTable`; `file()`, `message()`), `LangFile` (`LangFile::new(name, code, morphology)`) and `parse`: `name`, `code`, `morphology`, `fallback`, `number_words` (default 12), `[registers.<name>]`, `[generic]`; a key it does not know (`repeat`, `[race_registers]`, the game's) is left to the program. A key with a letter outside ASCII is quoted in TOML (`"minä" = "mie"`) |
 | `register.rs` | `Register::word("the")` returns the override or the word; `Registers` (`standard` always present; `get`; `map_groups(group → register)`, which the program gives; `for_speaker(own, group)`: the speaker's own, else the group's, else standard; `groups()` for a checker) |
-| `morphology/mod.rs` | the `Morphology` trait: `forms() -> Vec<String>`, `phrase(&Phrase, form, &dyn Lexicon, &Register) -> Result<String, FormError>`, `number`, `list(items, Conj)`, `parse_word(entry) -> Result<(), ParseError>`. `FormError::UnknownForm` is the one failure; the renderer falls back from it |
+| `morphology/mod.rs` | the `Morphology` trait: `forms() -> Vec<String>`, `phrase(&Phrase, form, &dyn Lexicon, &Register) -> Result<String, FormError>`, `number`, `list(items, Conj)`, `parse_word(entry) -> Result<(), ParseError>`. `FormError::UnknownForm` is the one failure; the renderer falls back from it. `Morphologies` (`morphology/registry.rs`): the modules by the name `lang.toml` gives, `default()` the crate's three (`en` with no plural dictionary), `with(name, make)` a program's own or a replacement, `make(&LangFile)` |
 | `morphology/en.rs` | the helpers (below) and `En`, English as a `Morphology`: forms `bare`/`name`, `plural`, `a`, `the`, `counted`, `your`/`poss`, `they`/`them`/`their`, `s`, `es`, `is`, `has`, `does`, `num`, `ord` (`en::FORMS`). Phrase order: [adjectives and materials] head [of-qualifier] [labelled X] [notes], and what L3 added ("Phrases"); `person: You` renders as "you"/"your" and the plural verb; proper names take no article, a `definite` one (a rare item's "Grim Bite") takes "the" for both `the` and `a` ("the Grim Bite": there is only one) and none for `bare` and `counted` (a list's "Grim Bite, a long sword"), so `a` is a sentence's form and `counted` a list row's; a name written with its own ("the shakes", `en::own_article`) takes no second one in any form (an owner's possessive takes its place: "your wolf's shakes"); a lexicon `plural` form wins over the dictionary. The article, `the`, the pronouns, and the number words go through the register |
 | `morphology/generic.rs` | `GenericSpec` (the `[generic]` table: `forms` with the first the lemma, `plural`, `genders`, `adjectives = "before"/"after"`, `agree` (`true`, `false`, or the forms), `[articles.<form>]` and `[pronouns.<form>]` by `<gender>.pl`/`pl`/`<gender>`/`""` (else the table's first word), `number_words`, `counted = "{num} {pl}"`, `and`, `or`, `label`) and `Generic`. Every language has `bare`, `counted`, `num`; a form a word does not list is its lemma |
-| `render.rs` | `Language` (a `LangFile`, its `Morphology`, its `Templates`, its lines, its `Registers`): `from_toml(text, plurals)` picks `en`, `fi`, or `generic`; `add_templates(prefix, text)`; `define(id, template)`, a template the program gives the language itself (found first, not among `templates()`); `add_data_line(key, template)` / `add_data_lines(templates)`, the lines `Arg::Said` names; `map_groups`; `phrase(phrase, form, lex) -> String`; `render(msg, lex, keys) -> String`; `try_render(id, args, …)` / `try_render_as(register, id, args, …) -> Result<String, RenderError>`. `render_chain(&[&lang, &fallback, …], msg, …)`: the first language that renders wins, else `[id]`. `Keys` is `&dyn Fn(&str) -> String`; `written_key` is the identity for dumps (`{key:help}` stays written) |
+| `render.rs` | `Language` (a `LangFile`, its `Morphology`, its `Templates`, its lines, its `Registers`): `from_file(&file, &modules)` and `from_toml(text, &modules)` make the module the file names among `Morphologies`; `english(plurals)`; `add_templates(prefix, text)`; `define(id, template)`, a template the program gives the language itself (found first, not among `templates()`); `add_data_line(key, template)` / `add_data_lines(templates)`, the lines `Arg::Said` names; `map_groups`; `phrase(phrase, form, lex) -> String`; `render(msg, lex, keys) -> String`; `try_render(id, args, …)` / `try_render_as(register, id, args, …) -> Result<String, RenderError>`. `render_chain(&[&lang, &fallback, …], msg, …)`: the first language that renders wins, else `[id]`. `Keys` is `&dyn Fn(&str) -> String`; `written_key` is the identity for dumps (`{key:help}` stays written). `KEY_ROLE` (`key`) and `FLAVOUR_ROLE` (`flavour`) are the reserved roles, public |
 | `proptests.rs` | rendering is total: arbitrary Unicode through `Line::parse`, `Templates::parse`, `lang::parse`, `MapLexicon::parse`, `Plurals::add`, `Language::render`, `En::phrase`, `Generic::phrase`, and `Fi::phrase` (phrases with every modifier and note kind and an owner) gives a string or an `Err`, never a panic; a module renders a form iff it lists it |
 
 **Rendering a line.** `{role:form}` (`{role}` alone is `{role:bare}`; `{{` and `}}` are a literal `{` and `}`, so `{{gold}}` reads "{gold}"): the form's first letter upper-case capitalizes the result
@@ -83,8 +110,8 @@ crate whole and adds:
 | Game layer (`ascmearc_core::lang`) | What |
 |---|---|
 | `entry.rs` | `Entry`: a `Msg` with the log's `turn`, `count` (repeats folded on equal id and args, `repeats`), and the unserialized `passing` (#1789); serialized exactly as before the move. `render_entry(chain, entry, lex, keys)`: the entry in the first language that renders it, with that language's repeat mark, else `[id]` with the first's |
-| `layer.rs` | `literal(text)` (`LITERAL`, "Literal lines") and `data_line(said)` (`DATA_LINE`, `DATA_LINE_ROLE`, "Lines of data"), and `literal_text`. `from_toml(text, plurals)` and `english(plurals)`: a `Language` as the game loads it: the core's, its `[race_registers]` mapped as the registers' groups (a race is a speaker's group, to the core), and three templates `Language::define` gives every language: `literal` (`{text}`), `data_line` (`{line}`), and `repeat` (`lang.toml`'s `repeat`, default `" (×{n})"`) |
-| `data_lines.rs` | `parse_data(what, kind, text)` and `add_data_file`: the layout of a translation's files of lines of data and dialogue (keyed by the data's path, arrays numbered, an `address` table by the player's gender, `of` skipped; "Lines of data") |
+| `layer.rs` | `literal(text)` (`LITERAL`, "Literal lines") and `data_line(said)` (`DATA_LINE`, `DATA_LINE_ROLE`, "Lines of data"), and `literal_text`. `from_toml(text, plurals)` and `english(plurals)`: a `Language` as the game loads it: the core's (`en` registered with the content's plural dictionary), its `[race_registers]` mapped as the registers' groups (a race is a speaker's group, to the core), and three templates `Language::define` gives every language: `literal` (`{text}`), `data_line` (`{line}`), and `repeat` (`lang.toml`'s `repeat`, default `" (×{n})"`) |
+| `data_lines.rs` | `value_template(&toml::Value)` (one line's template, through `Template`'s `Deserialize`: the data's lines, `DialogueLine`, and the checker read alike), `parse_data(what, kind, text)` and `add_data_file`: the layout of a translation's files of lines of data and dialogue (keyed by the data's path, arrays numbered, an `address` table by the player's gender, `of` skipped; "Lines of data") |
 
 Core's `text::is_plural` and `content::the_start` (once in the crate's `en`) are
 the game's own, as is everything that builds a `Phrase` from the content.
@@ -108,7 +135,7 @@ replays read as before.
 no caller changed: `capitalized`, `article`, `and_list`, `or_list`, `joined`, `number_word`
 (`ascmearc_core::text`); `is_proper`, `the`, `possessive` (`ascmearc_core::content`,
 from `content/creature.rs`, with the game's own `the_start` beside them); `counted` (`content/object.rs`); `Plurals` (`content/plural.rs`:
-`Plurals::add(text) -> Result<(), String>` now takes no path, `Content::load_plurals` names the
+`Plurals::add(text) -> Result<(), PluralsError>` (and `Plurals::insert(word, plural)`) takes no path, `Content::load_plurals` names the
 file in the `ContentError`). Their tests moved with them; `the_builtin_dictionary` stays in core.
 `en::ordinal` is new ("1st", "22nd"). L3 moved three more: `en::made_names` (which
 `content/part.rs::names` wraps), `en::charges` (which `object::charges_text` wraps), and
@@ -1307,7 +1334,7 @@ convert), is said by **its key in the data, never its text**: `<kind>:<id>.<fiel
 so a saved log re-renders in any language and a later identification cannot reach back into it.
 
 - **English is the data itself.** As the content loads, each line's text is parsed
-  (`Template::from_value`: a string, or `{ by = "<role>.<feature>", <value> = "…", else = "…" }`)
+  (`lang::value_template`, `Template`'s `Deserialize`: a string, or `{ by = "<role>.<feature>", <value> = "…", else = "…" }`)
   and added to English by its key (`Language::add_data_line`); `content.english().data_lines()`
   enumerates every key (what the checker reads).
 - **A translation overlays it** with `assets/lang/<code>/data/<kind>.toml` (`[dazed] start = {
@@ -1666,8 +1693,9 @@ staleness (a word has no `of`).
 - **Classes**: all of 1–49 but 31, 36, 37, 45, 46 (numerals, superlatives, `vasen`), not only
   the design's examples: a class is one table row, and a translator is never blocked on a Rust
   PR. 50–51 (compounds inflecting in front) are written as two classed words instead.
-- **`harmony` is a `LexWord` field** (`lexicon.rs`), since the design puts it beside `word` in
-  the file; `MapLexicon::parse` accepts only `front` and `back`.
+- **`harmony` is a lexicon word's** (`lexicon.rs`, `LexWord::fi`, since #2442 with `plural_only`
+  in Finnish's own `FiWord`), since the design puts it beside `word` in the file;
+  `MapLexicon::parse` accepts only `front` and `back`.
 - **Form names**: `pl_<case>` for the plural and `_<suffix>` for a possessive, so the checker's
   list is finite (156) and a template reads `{weapon:ade_si}`; `com`/`ins` are plural only.
 - **A counted phrase in a case declines its numeral** ("kolmeen nuoleen"), since the design's

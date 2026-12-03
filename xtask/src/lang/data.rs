@@ -67,7 +67,7 @@ pub fn check_data(
                         en.written()
                     ));
                 }
-                match Template::from_value(&by_gender(&key, value)) {
+                match ascmearc_core::lang::value_template(&by_gender(&key, value)) {
                     Ok(t) => {
                         check_slots(&at, kind, &t, en, language.morphology(), &mut report);
                         check_shape(&at, kind, &t, en, language.morphology(), &mut report);
