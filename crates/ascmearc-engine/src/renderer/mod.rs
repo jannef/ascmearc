@@ -63,7 +63,7 @@ use frost::Frosts;
 use particles::ParticleLayer;
 use pipelines::Pipelines;
 use screen::Screen;
-use store::{Growing, Records, Texels, Uniform};
+use store::{Growing, Texels, Uniform};
 use warp::Warped;
 use wgpu::{BindGroup, TextureFormat};
 
@@ -134,7 +134,7 @@ pub struct Renderer {
     dynamic: bool,
     glyph_params: Uniform,
     /// The free glyphs, one instance each ([`bytes::GLYPH_INSTANCE`] bytes).
-    glyph_instances: Records,
+    glyph_instances: Growing,
     sky: Texels,
     glyph_group: Option<BindGroup>,
     /// The free glyphs of the first part: the particles of the layer `over` are drawn after
@@ -357,11 +357,7 @@ impl Renderer {
             ui: ConsoleLayer::new(device),
             dynamic: false,
             glyph_params: Uniform::new(device, "glyphs", &bytes::glyphs(&Default::default())),
-            glyph_instances: Records::new(
-                "glyph instances",
-                wgpu::BufferUsages::VERTEX,
-                bytes::GLYPH_INSTANCE,
-            ),
+            glyph_instances: Growing::new("glyph instances", wgpu::BufferUsages::VERTEX),
             sky: Texels::new(device, "sky", TextureFormat::R8Unorm),
             glyph_group: None,
             glyph_split: 0,
@@ -483,7 +479,7 @@ impl Renderer {
             self.glyph_group = None;
         }
         if let Some(instances) = glyphs.instances.take() {
-            (self.glyph_instances).set(gpu, |b| bytes::glyph_instances(&instances, b));
+            (self.glyph_instances).set(gpu, &bytes::glyph_instances(&instances));
         }
 
         let quads = self.glow_quads.count();
@@ -708,7 +704,7 @@ impl Renderer {
             // The particles about the free glyphs' first part: the layer `under` beneath it
             // (and so beneath the creatures), the layer `over` above it and under the rest.
             let (glyph, particle) = (pipelines.glyphs.get(hdr), particles.get(hdr));
-            let (instances, split) = (self.glyph_instances.buffer(), self.glyph_split);
+            let (instances, split) = (&self.glyph_instances, self.glyph_split);
             self.particles.draw(&mut pass, particle, false);
             some_glyphs(&mut pass, glyph, glyphs, instances, 0..split);
             self.particles.draw(&mut pass, particle, true);

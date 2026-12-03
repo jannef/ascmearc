@@ -147,13 +147,11 @@ list draws nothing. The client's producers
 keep what they last sent (`free_glyph::Sent`, the glow's instances) and send the glows again
 only when they differ, and the free glyphs whenever any was pushed anew: a scene that was not
 painted again keeps its glyphs (`FreeGlyphs::keep`; the title's dabs and the death scene's
-between their moments), and a frame of kept glyphs only sends none. The renderer compares the
-instances it is given with the ones its buffer holds, record by record, and writes only the
-span from the first that differs to the last (`renderer/store.rs::Records`, #2536): nothing
-for a run's frame in which nothing moved, one instance for one glyph changed. One span, not
-each run of changed records: a title or death scene repaint changes most of its dabs here and
-there (on a 1920x1080 title some 80 % of its 14,500, in about 200 runs), and writing each
-run took three times the one write. The particles are no quads: the client sends rows
+between their moments), and a frame of kept glyphs only sends none. Nothing compares the
+glyphs (#2536): glyphs pushed anew cross, and the renderer writes them whole. A diff of the
+bytes was tried and dropped: a title or death scene repaint changes 80 to 98 % of its dabs,
+scattered over the list, so the one span from the first changed to the last is about the whole
+buffer, and a play frame's glyphs are tens. The particles are no quads: the client sends rows
 (`render/particles.rs`, "Particles" below), and the engine draws each particle from them.
 
 **Particles** (`crates/ascmearc-engine/src/frontend/particles.rs`; the design is
@@ -503,7 +501,7 @@ host").
   size)` draws what was last taken. What a frame carries only when it changed is kept
   (`renderer/store.rs`): a texture is written in place, or made anew when its size changed
   (and the bind groups that name it with it); the free glyphs' instance buffer and the glow's
-  vertex buffer grow, and the free glyphs' is written only where it differs (`Records`); the glow alone has an index buffer.
+  vertex buffer grow; the glow alone has an index buffer.
 - **The shaders are plain WGSL** (`renderer/console.wgsl` and the files beside it), embedded
   with `include_str!` and joined in Rust (`renderer/shaders.rs`): there is no import, a module
   is its parts one after another (`frame.wgsl`, `fullscreen.wgsl`, `lighting.wgsl`,

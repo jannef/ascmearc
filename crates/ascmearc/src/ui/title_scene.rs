@@ -377,7 +377,7 @@ mod tests {
     /// Shape light is read by the host from the map's light (#2554): the title's dabs, shaped,
     /// are the same whatever light lies under them. The scene is presented, then painted again
     /// at the same moment over a different light (the wash laid again brighter, unevenly); the
-    /// dabs pushed are the same, so the host would write none of them again.
+    /// dabs pushed are the same.
     #[test]
     fn the_shaped_dabs_are_the_same_under_another_light() {
         let content = Tracked::new(GameContent(std::sync::Arc::new(

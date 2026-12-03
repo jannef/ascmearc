@@ -441,15 +441,14 @@ fn floats(bytes: &mut Vec<u8>, values: &[f32]) {
         .for_each(|v| bytes.extend_from_slice(&v.to_ne_bytes()));
 }
 
-/// The free glyphs into `bytes` (emptied first), one instance each: the corners, the turn, the
-/// colour, the glyph, the three bands, the morph, the shape light's tilt, and the curve
-/// (`pipelines.rs::GLYPH_ATTRIBUTES`).
-pub(super) fn glyph_instances(glyphs: &[GlyphInstance], bytes: &mut Vec<u8>) {
-    bytes.clear();
-    bytes.reserve(glyphs.len() * GLYPH_INSTANCE);
+/// The free glyphs, one instance each: the corners, the turn, the colour, the glyph, the three
+/// bands, the morph, the shape light's tilt, and the curve (`pipelines.rs::GLYPH_ATTRIBUTES`).
+pub(super) fn glyph_instances(glyphs: &[GlyphInstance]) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(glyphs.len() * GLYPH_INSTANCE);
     for g in glyphs {
         bytes.extend_from_slice(&glyph_instance(g));
     }
+    bytes
 }
 
 /// One free glyph's bytes, gathered as words and written in one go (a title has some 15,000).
@@ -522,16 +521,10 @@ pub(super) fn quad_indices(quads: u32) -> Vec<u8> {
 mod tests {
     use super::*;
 
-    fn instances(glyphs: &[GlyphInstance]) -> Vec<u8> {
-        let mut bytes = vec![7; 3];
-        glyph_instances(glyphs, &mut bytes);
-        bytes
-    }
-
     #[test]
     fn vertices_are_as_long_as_their_layouts_say() {
         assert_eq!(
-            instances(&[GlyphInstance::default(); 3]).len(),
+            glyph_instances(&[GlyphInstance::default(); 3]).len(),
             3 * GLYPH_INSTANCE
         );
         assert_eq!(
@@ -557,7 +550,7 @@ mod tests {
             tilt: [26.0, 27.0],
             curve: [28, 29, 30, 31],
         };
-        let bytes = instances(&[instance]);
+        let bytes = glyph_instances(&[instance]);
         let word = |at: usize| u32::from_ne_bytes(bytes[at..at + 4].try_into().unwrap());
         let mut words = 0;
         for (location, attribute) in super::super::pipelines::GLYPH_ATTRIBUTES.iter().enumerate() {

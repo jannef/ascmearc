@@ -226,9 +226,9 @@ pub(crate) struct Sent {
 /// Packs the layer for the frame (`Frame::glyphs`): the shader parameters, the glyphs unless
 /// every one was kept in its place ([`FreeGlyphs::keep`]), the sky mask when it changed, or all
 /// of it when the host asked again (`resend`). Glyphs pushed anew cross whether or not they
-/// differ: the host compares them with what it holds, instance by instance, and writes only
-/// those that differ (#2536). The glyphs cross again when the atlas was rebuilt too, whatever
-/// its cell size: they name its slots (#2237). `grid` is where the map's light lies (its console's cells, the light's
+/// differ, and the host writes them whole: nothing compares them (#2536). The glyphs cross
+/// again when the atlas was rebuilt too, whatever its cell size: they name its slots (#2237).
+/// `grid` is where the map's light lies (its console's cells, the light's
 /// margin about them) and `lean` shape light's lean, for the shaped glyphs. A step of
 /// `Client::frame`, after the map's presentation has pushed its glyphs.
 pub(crate) fn compose(
@@ -542,8 +542,8 @@ mod tests {
         assert_eq!(glyph(at, 1.5).held(3.0, cell), glyph(at, 1.5));
     }
 
-    // #2543: a glyph that only animates is the same glyph frame after frame, so the host finds
-    // nothing of it to write again.
+    // #2543: a glyph that only animates is the same glyph frame after frame: its instance is
+    // the same (the host animates it).
     #[test]
     fn a_glyph_on_a_curve_is_the_same_instance_frame_after_frame() {
         let mut layer = Layer::default();
@@ -662,7 +662,7 @@ mod tests {
         assert_eq!(first.sky, None);
         let idle = kept(&mut world);
         assert_eq!((idle.instances, idle.sky), (None, None));
-        // Pushed anew, the glyphs cross, though they are the same: the host compares them.
+        // Pushed anew, the glyphs cross, though they are the same: nothing compares them.
         let glyphs = world.free.glyphs().to_vec();
         world.free.clear();
         glyphs.iter().for_each(|&g| world.free.push(g));
