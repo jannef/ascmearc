@@ -156,6 +156,7 @@ pub struct CharacterScreen {
 }
 
 /// The faith the player professes, as the sheet shows it.
+#[derive(Debug)]
 struct FaithRows {
     /// By name (`the Mynster`).
     name: String,
