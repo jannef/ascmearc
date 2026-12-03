@@ -57,7 +57,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - A shop is a room of goods with a named keeper by its door, ADOM-like. Everything traded that lies on its floor is for sale.
 - Picking goods up adds them to a debt. Paying takes no time.
 - What the player uses up, they have bought. Only paying, putting goods back, theft, and the keeper's death clear a debt.
-- Walking out of the door can never be theft. The keeper turns the player back, at a step's cost, and the game asks first: pay and leave, or go back.
+- Walking out of the door is never theft by accident. The keeper turns the player back, at a step's cost, and the game asks first: pay and leave, or go back. A player who owes more gold than they carry (goods used up cannot be put back) is turned back once more with the keeper's warning; after it, still short, a step out of the door goes through and is theft, asked first as any other way out. A debt never locks the player in a shop (#2669).
 - Leaving any other way while owing is theft, and the game always asks first, so theft is always the player's choice.
 - A keeper who is robbed, attacked, or catches the player stealing joins `outraged` and comes after them. That shop never trades again.
 - A dead keeper's shop is abandoned: its goods and purse are free.
