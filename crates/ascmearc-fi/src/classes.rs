@@ -1,10 +1,10 @@
 //! The Kotus inflection classes of nominals (Kotus, "Nykysuomen sanalista", types 1–49): the word
 //! shape each accepts and how its stems come from the lemma (`docs/dev/localization.md` "The
 //! `fi` module"). A class is one row of [`SPECS`] and one arm of [`stems`]; the forms themselves
-//! are built from the stems in [`super::inflect`]. Verified against the Wiktionary oracle in
-//! `oracle.toml`, class by class.
+//! are built from the stems in [`crate::inflect`]. Verified against the Wiktionary oracle in
+//! `tests/oracle.toml`, class by class.
 
-use super::inflect::{
+use crate::inflect::{
     Grad, Grade, Harmony, Ill, Par, PlGen, PlIll, Spec, Stems, cut, ends_in_long_vowel, ends_with,
     is_vowel, strengthen, text, vowel_runs, weaken, with,
 };
@@ -12,7 +12,7 @@ use super::inflect::{
 /// The classes this module inflects. Not here: 31 (`kaksi`), 36 (`sisin`), 37 (`vasen`), 45
 /// (`kahdeksas`), 46 (`tuhat`), and the compound types 50 and 51; a word of those is refused with
 /// "not implemented", and `forms` can spell it out.
-pub(super) static SPECS: &[Spec] = &[
+pub(crate) static SPECS: &[Spec] = &[
     spec(
         1,
         "valo",
@@ -524,12 +524,12 @@ const fn spec(
     }
 }
 
-pub(super) fn spec_of(class: u8) -> Option<&'static Spec> {
+pub(crate) fn spec_of(class: u8) -> Option<&'static Spec> {
     SPECS.iter().find(|s| s.class == class)
 }
 
 /// The Kotus classes this module leaves out, for the error message.
-pub(super) fn is_kotus_class(class: u8) -> bool {
+pub(crate) fn is_kotus_class(class: u8) -> bool {
     (1..=51).contains(&class)
 }
 
@@ -550,7 +550,7 @@ fn is_consonant(c: char) -> bool {
 }
 
 /// Whether `w` (the inflecting part of the lemma) has the shape class `class` accepts.
-pub(super) fn fits(class: u8, w: &[char]) -> bool {
+pub(crate) fn fits(class: u8, w: &[char]) -> bool {
     let l = last(w);
     let l2 = nth_last(w, 2);
     let lower = l.to_lowercase().next().unwrap_or(l);
@@ -593,7 +593,7 @@ pub(super) fn fits(class: u8, w: &[char]) -> bool {
 
 /// The stems of `w`, a word of `class` with the gradation `grad`, or why the entry is refused.
 /// `w` has passed [`fits`].
-pub(super) fn stems(
+pub(crate) fn stems(
     class: u8,
     w: &[char],
     grad: Option<Grad>,

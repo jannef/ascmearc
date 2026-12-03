@@ -5,6 +5,7 @@ members = [
   "crates/ascmearc-core",
   "crates/ascmearc-cli",
   "crates/ascmearc-engine",
+  "crates/ascmearc-fi",
   "crates/ascmearc-icon",
   "crates/ascmearc-lang",
   "crates/ascmearc-music",
@@ -20,6 +21,7 @@ default-members = [
   "crates/ascmearc-core",
   "crates/ascmearc-cli",
   "crates/ascmearc-engine",
+  "crates/ascmearc-fi",
   "crates/ascmearc-icon",
   "crates/ascmearc-lang",
   "crates/ascmearc-music",
@@ -43,6 +45,7 @@ repository = "https://github.com/jannef/ascmearc"
 ascmearc-assets = { path = "crates/ascmearc-assets", default-features = false }
 ascmearc-core = { path = "crates/ascmearc-core" }
 ascmearc-engine = { path = "crates/ascmearc-engine" }
+ascmearc-fi = { path = "crates/ascmearc-fi" }
 ascmearc-icon = { path = "crates/ascmearc-icon" }
 ascmearc-lang = { path = "crates/ascmearc-lang" }
 ascmearc-music = { path = "crates/ascmearc-music" }

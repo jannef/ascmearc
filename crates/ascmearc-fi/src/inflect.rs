@@ -1,22 +1,24 @@
-//! The stems of a Finnish nominal and the case forms built on them (`docs/dev/localization.md`
-//! "The `fi` module"). Everything here works on `Vec<char>`: ä and ö are two bytes, so a byte
+//! The stems of a Finnish nominal and the case forms built on them. Everything here works on `Vec<char>`: ä and ö are two bytes, so a byte
 //! slice could split one and panic, and a char vector cannot. Nothing here fails: a stem the
-//! class rules could not derive never reaches these functions ([`super::classes::stems`] refuses
+//! class rules could not derive never reaches these functions ([`crate::classes::stems`] refuses
 //! the entry first), and every lookup has a default.
 
+use crate::case::{Case, Possessive};
 use std::fmt;
 
 /// The suffix vowel series a word takes: `a`/`o`/`u` after a back vowel, `ä`/`ö`/`y` otherwise.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Harmony {
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Harmony {
+    /// `a`, `o`, `u` (`miekassa`).
     Back,
+    /// `ä`, `ö`, `y` (`kädessä`).
     Front,
 }
 
 impl Harmony {
     /// The harmony of a word by its last back or front vowel; a word with neither (only `e`
     /// and `i`, or no vowel at all: "Hild") takes the front series, as Finnish does.
-    pub(super) fn of(word: &[char]) -> Harmony {
+    pub(crate) fn of(word: &[char]) -> Harmony {
         for &c in word.iter().rev() {
             if is_back(c) {
                 return Harmony::Back;
@@ -42,15 +44,15 @@ impl Harmony {
     }
 
     /// An ending written with `A`/`O`/`U` for its harmony vowels, resolved.
-    pub(super) fn ending(self, pattern: &str) -> String {
+    pub(crate) fn ending(self, pattern: &str) -> String {
         pattern.chars().map(|c| self.vowel(c)).collect()
     }
 }
 
 /// The vowels, with the accented ones a foreign name carries and the Old English letters (the
-/// long `ā ē ī ō ū ȳ ǣ` and `æ`: `Līgetdrȳ`, `Lytelscræf`; owner review 3). Non-ASCII capitals
+/// long `ā ē ī ō ū ȳ ǣ` and `æ`: `Līgetdrȳ`, `Lytelscræf`). Non-ASCII capitals
 /// are listed, as `to_ascii_lowercase` leaves them.
-pub(super) fn is_vowel(c: char) -> bool {
+pub(crate) fn is_vowel(c: char) -> bool {
     matches!(
         c.to_ascii_lowercase(),
         'a' | 'e'
@@ -74,7 +76,7 @@ pub(super) fn is_vowel(c: char) -> bool {
 }
 
 /// A long vowel written as one letter: the Old English macron vowels and `ǣ`.
-pub(super) fn is_long_vowel(c: char) -> bool {
+pub(crate) fn is_long_vowel(c: char) -> bool {
     matches!(
         c,
         'ā' | 'ē' | 'ī' | 'ō' | 'ū' | 'ȳ' | 'ǣ' | 'Ā' | 'Ē' | 'Ī' | 'Ō' | 'Ū' | 'Ȳ' | 'Ǣ'
@@ -112,7 +114,7 @@ fn is_front(c: char) -> bool {
 }
 
 /// Whether `word` ends in a long vowel: two equal vowels, or one letter with a macron (`ȳ`).
-pub(super) fn ends_in_long_vowel(word: &[char]) -> bool {
+pub(crate) fn ends_in_long_vowel(word: &[char]) -> bool {
     match word {
         [.., c] if is_long_vowel(*c) => true,
         [.., a, b] => is_vowel(*a) && a.eq_ignore_ascii_case(b),
@@ -121,7 +123,7 @@ pub(super) fn ends_in_long_vowel(word: &[char]) -> bool {
 }
 
 /// The number of vowel runs: a rough syllable count ("maa" 1, "vapaa" 2).
-pub(super) fn vowel_runs(word: &[char]) -> usize {
+pub(crate) fn vowel_runs(word: &[char]) -> usize {
     let mut runs = 0;
     let mut in_run = false;
     for &c in word {
@@ -135,7 +137,7 @@ pub(super) fn vowel_runs(word: &[char]) -> usize {
 }
 
 /// Whether `word` ends with `suffix` (ASCII case-insensitive, so a name in capitals still fits).
-pub(super) fn ends_with(word: &[char], suffix: &str) -> bool {
+pub(crate) fn ends_with(word: &[char], suffix: &str) -> bool {
     let suffix: Vec<char> = suffix.chars().collect();
     word.len() >= suffix.len()
         && word[word.len() - suffix.len()..]
@@ -145,23 +147,23 @@ pub(super) fn ends_with(word: &[char], suffix: &str) -> bool {
 }
 
 /// `word` without its last `n` chars (all of it gone when it is shorter).
-pub(super) fn cut(word: &[char], n: usize) -> Vec<char> {
+pub(crate) fn cut(word: &[char], n: usize) -> Vec<char> {
     word[..word.len().saturating_sub(n)].to_vec()
 }
 
-pub(super) fn with(mut word: Vec<char>, tail: &str) -> Vec<char> {
+pub(crate) fn with(mut word: Vec<char>, tail: &str) -> Vec<char> {
     word.extend(tail.chars());
     word
 }
 
-pub(super) fn text(word: &[char]) -> String {
+pub(crate) fn text(word: &[char]) -> String {
     word.iter().collect()
 }
 
 /// The vowel an illative `-hVn` or a lengthening `-Vn` copies: the stem's last vowel, with an
 /// accented or long letter read as its plain one (`rosé` → `roséhen`, `Līgetdrȳ` →
 /// `Līgetdrȳhyn`); `i` when the stem has none.
-pub(super) fn last_vowel(word: &[char]) -> char {
+pub(crate) fn last_vowel(word: &[char]) -> char {
     word.iter()
         .rev()
         .find(|c| is_vowel(**c))
@@ -182,7 +184,7 @@ pub(super) fn last_vowel(word: &[char]) -> char {
 /// The Kotus gradation letters: the strong and weak grade of the consonant(s) before the last
 /// vowel of the stem (`kk`~`k` for `miekka` : `miekan`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Grad {
+pub(crate) enum Grad {
     A,
     B,
     C,
@@ -199,7 +201,7 @@ pub(super) enum Grad {
 }
 
 impl Grad {
-    pub(super) fn parse(letter: char) -> Option<Grad> {
+    pub(crate) fn parse(letter: char) -> Option<Grad> {
         Some(match letter {
             'A' => Grad::A,
             'B' => Grad::B,
@@ -218,7 +220,7 @@ impl Grad {
         })
     }
 
-    pub(super) fn letter(self) -> char {
+    pub(crate) fn letter(self) -> char {
         match self {
             Grad::A => 'A',
             Grad::B => 'B',
@@ -304,7 +306,7 @@ fn cluster(stem: &[char]) -> (usize, usize) {
 }
 
 /// `stem` in the weak grade (`miekka` → `mieka`), or why the letter does not fit the word.
-pub(super) fn weaken(stem: &[char], grad: Grad) -> Result<Vec<char>, String> {
+pub(crate) fn weaken(stem: &[char], grad: Grad) -> Result<Vec<char>, String> {
     let (start, end) = cluster(stem);
     let cluster: Vec<char> = stem[start..end].to_vec();
     let (strong, weak) = grad.grades();
@@ -323,7 +325,7 @@ pub(super) fn weaken(stem: &[char], grad: Grad) -> Result<Vec<char>, String> {
 }
 
 /// `stem` in the strong grade (`lääke` → `lääkke`, `varas` → `varkas`), or why not.
-pub(super) fn strengthen(stem: &[char], grad: Grad) -> Result<Vec<char>, String> {
+pub(crate) fn strengthen(stem: &[char], grad: Grad) -> Result<Vec<char>, String> {
     let (start, end) = cluster(stem);
     let cluster: Vec<char> = stem[start..end].to_vec();
     let (strong, weak) = grad.grades();
@@ -349,7 +351,7 @@ pub(super) fn strengthen(stem: &[char], grad: Grad) -> Result<Vec<char>, String>
 
 /// How the singular partitive is built.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Par {
+pub(crate) enum Par {
     /// The vowel stem and `A` (`miekkaa`).
     A,
     /// The vowel stem and `tA` (`maata`, `vapaata`).
@@ -360,7 +362,7 @@ pub(super) enum Par {
 
 /// How the singular illative is built.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Ill {
+pub(crate) enum Ill {
     /// The last vowel lengthened and `n` (`miekkaan`).
     Vn,
     /// `h`, the last vowel, `n` (`maahan`, `tiehen`).
@@ -371,7 +373,7 @@ pub(super) enum Ill {
 
 /// How the plural genitive is built.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum PlGen {
+pub(crate) enum PlGen {
     /// The plural stem's `i` as `j` and `en` (`valojen`).
     Jen,
     /// The plural stem and `en` (`koirien`).
@@ -386,7 +388,7 @@ pub(super) enum PlGen {
 
 /// How the plural illative is built.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum PlIll {
+pub(crate) enum PlIll {
     Hin,
     In,
     Siin,
@@ -394,7 +396,7 @@ pub(super) enum PlIll {
 
 /// Which forms take the weak grade.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Grade {
+pub(crate) enum Grade {
     /// No gradation in this class.
     None,
     /// The lemma is strong; the genitive and the like are weak (`miekka` : `miekan`).
@@ -405,7 +407,7 @@ pub(super) enum Grade {
 
 /// A class's rules beyond its stems.
 #[derive(Debug, PartialEq, Eq)]
-pub(super) struct Spec {
+pub(crate) struct Spec {
     pub class: u8,
     pub example: &'static str,
     pub shape: &'static str,
@@ -419,7 +421,7 @@ pub(super) struct Spec {
 
 /// The stems a word inflects from, with its rules.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct Stems {
+pub(crate) struct Stems {
     /// The written singular nominative (`parfait`, `kuningas`).
     pub nom: Vec<char>,
     /// The singular vowel stem, strong grade (`miekka`, `käte`, `kuninkaa`, `parfait'`).
@@ -436,122 +438,6 @@ pub(super) struct Stems {
     pub spec: &'static Spec,
 }
 
-/// The fourteen cases.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Case {
-    Nom,
-    Gen,
-    Par,
-    Ine,
-    Ela,
-    Ill,
-    Ade,
-    Abl,
-    All,
-    Ess,
-    Tra,
-    Abe,
-    /// Plural only (`miekkoine-`, said with a possessive suffix: `miekkoineen`).
-    Com,
-    /// Plural only (`miekoin`), no possessive.
-    Ins,
-}
-
-impl Case {
-    pub(super) const ALL: [Case; 14] = [
-        Case::Nom,
-        Case::Gen,
-        Case::Par,
-        Case::Ine,
-        Case::Ela,
-        Case::Ill,
-        Case::Ade,
-        Case::Abl,
-        Case::All,
-        Case::Ess,
-        Case::Tra,
-        Case::Abe,
-        Case::Com,
-        Case::Ins,
-    ];
-
-    /// The twelve cases with a singular.
-    pub(super) const SINGULAR: [Case; 12] = [
-        Case::Nom,
-        Case::Gen,
-        Case::Par,
-        Case::Ine,
-        Case::Ela,
-        Case::Ill,
-        Case::Ade,
-        Case::Abl,
-        Case::All,
-        Case::Ess,
-        Case::Tra,
-        Case::Abe,
-    ];
-
-    pub(super) fn name(self) -> &'static str {
-        match self {
-            Case::Nom => "nom",
-            Case::Gen => "gen",
-            Case::Par => "par",
-            Case::Ine => "ine",
-            Case::Ela => "ela",
-            Case::Ill => "ill",
-            Case::Ade => "ade",
-            Case::Abl => "abl",
-            Case::All => "all",
-            Case::Ess => "ess",
-            Case::Tra => "tra",
-            Case::Abe => "abe",
-            Case::Com => "com",
-            Case::Ins => "ins",
-        }
-    }
-
-    pub(super) fn parse(name: &str) -> Option<Case> {
-        Case::ALL.into_iter().find(|c| c.name() == name)
-    }
-
-    pub(super) fn plural_only(self) -> bool {
-        matches!(self, Case::Com | Case::Ins)
-    }
-}
-
-/// The possessive suffixes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Poss {
-    /// -ni, mine.
-    Ni,
-    /// -si, yours.
-    Si,
-    /// -nsa/-nsä or -Vn, his, hers, its, theirs.
-    Nsa,
-    /// -mme, ours.
-    Mme,
-    /// -nne, yours (plural).
-    Nne,
-}
-
-impl Poss {
-    pub(super) const ALL: [Poss; 5] = [Poss::Ni, Poss::Si, Poss::Nsa, Poss::Mme, Poss::Nne];
-
-    pub(super) fn name(self) -> &'static str {
-        match self {
-            Poss::Ni => "ni",
-            Poss::Si => "si",
-            Poss::Nsa => "nsa",
-            Poss::Mme => "mme",
-            Poss::Nne => "nne",
-        }
-    }
-
-    pub(super) fn parse(name: &str) -> Option<Poss> {
-        Poss::ALL.into_iter().find(|p| p.name() == name)
-    }
-}
-
 impl Stems {
     fn e(&self, pattern: &str) -> String {
         self.harmony.ending(pattern)
@@ -562,7 +448,7 @@ impl Stems {
     }
 
     /// A case form, singular or plural (`com` and `ins` are plural whatever is asked).
-    pub(super) fn form(&self, plural: bool, case: Case) -> String {
+    pub(crate) fn form(&self, plural: bool, case: Case) -> String {
         if plural || case.plural_only() {
             self.plural(case)
         } else {
@@ -572,16 +458,16 @@ impl Stems {
 
     fn singular(&self, case: Case) -> String {
         let (stem, ending): (&[char], String) = match case {
-            Case::Nom => (&self.nom, String::new()),
-            Case::Gen => (&self.weak, "n".into()),
-            Case::Par => match self.spec.par {
+            Case::Nominative => (&self.nom, String::new()),
+            Case::Genitive => (&self.weak, "n".into()),
+            Case::Partitive => match self.spec.par {
                 Par::A => (&self.strong, self.e("A")),
                 Par::Ta => (&self.strong, self.e("tA")),
                 Par::Cons => (self.cons(), self.e("tA")),
             },
-            Case::Ine => (&self.weak, self.e("ssA")),
-            Case::Ela => (&self.weak, self.e("stA")),
-            Case::Ill => {
+            Case::Inessive => (&self.weak, self.e("ssA")),
+            Case::Elative => (&self.weak, self.e("stA")),
+            Case::Illative => {
                 let v = last_vowel(&self.strong);
                 match self.spec.ill {
                     Ill::Vn if self.strong.last().is_some_and(|c| is_vowel(*c)) => {
@@ -592,13 +478,13 @@ impl Stems {
                     Ill::Seen => (&self.strong, "seen".into()),
                 }
             }
-            Case::Ade => (&self.weak, self.e("llA")),
-            Case::Abl => (&self.weak, self.e("ltA")),
-            Case::All => (&self.weak, "lle".into()),
-            Case::Ess => (&self.strong, self.e("nA")),
-            Case::Tra => (&self.weak, "ksi".into()),
-            Case::Abe => (&self.weak, self.e("ttA")),
-            Case::Com | Case::Ins => return self.plural(case),
+            Case::Adessive => (&self.weak, self.e("llA")),
+            Case::Ablative => (&self.weak, self.e("ltA")),
+            Case::Allative => (&self.weak, "lle".into()),
+            Case::Essive => (&self.strong, self.e("nA")),
+            Case::Translative => (&self.weak, "ksi".into()),
+            Case::Abessive => (&self.weak, self.e("ttA")),
+            Case::Comitative | Case::Instructive => return self.plural(case),
         };
         let mut out = text(stem);
         out.push_str(&ending);
@@ -619,15 +505,15 @@ impl Stems {
 
     fn plural(&self, case: Case) -> String {
         let (stem, ending): (Vec<char>, String) = match case {
-            Case::Nom => (self.weak.clone(), "t".into()),
-            Case::Gen => match self.spec.pl_gen {
+            Case::Nominative => (self.weak.clone(), "t".into()),
+            Case::Genitive => match self.spec.pl_gen {
                 PlGen::Jen => (self.pl_j(), "en".into()),
                 PlGen::PlEn => (self.pl_strong.clone(), "en".into()),
                 PlGen::SgEn => (self.strong.clone(), "en".into()),
                 PlGen::Den => (self.pl_strong.clone(), "den".into()),
                 PlGen::Ten => (self.cons().to_vec(), "ten".into()),
             },
-            Case::Par => {
+            Case::Partitive => {
                 if self.spec.pl_par_t {
                     (self.pl_strong.clone(), self.e("tA"))
                 } else if self.pl_stem_vi() {
@@ -636,21 +522,21 @@ impl Stems {
                     (self.pl_strong.clone(), self.e("A"))
                 }
             }
-            Case::Ine => (self.pl_weak.clone(), self.e("ssA")),
-            Case::Ela => (self.pl_weak.clone(), self.e("stA")),
-            Case::Ill => match self.spec.pl_ill {
+            Case::Inessive => (self.pl_weak.clone(), self.e("ssA")),
+            Case::Elative => (self.pl_weak.clone(), self.e("stA")),
+            Case::Illative => match self.spec.pl_ill {
                 PlIll::Hin => (self.pl_strong.clone(), "hin".into()),
                 PlIll::In => (self.pl_strong.clone(), "in".into()),
                 PlIll::Siin => (self.pl_strong.clone(), "siin".into()),
             },
-            Case::Ade => (self.pl_weak.clone(), self.e("llA")),
-            Case::Abl => (self.pl_weak.clone(), self.e("ltA")),
-            Case::All => (self.pl_weak.clone(), "lle".into()),
-            Case::Ess => (self.pl_strong.clone(), self.e("nA")),
-            Case::Tra => (self.pl_weak.clone(), "ksi".into()),
-            Case::Abe => (self.pl_weak.clone(), self.e("ttA")),
-            Case::Com => (self.pl_strong.clone(), "ne".into()),
-            Case::Ins => (self.pl_weak.clone(), "n".into()),
+            Case::Adessive => (self.pl_weak.clone(), self.e("llA")),
+            Case::Ablative => (self.pl_weak.clone(), self.e("ltA")),
+            Case::Allative => (self.pl_weak.clone(), "lle".into()),
+            Case::Essive => (self.pl_strong.clone(), self.e("nA")),
+            Case::Translative => (self.pl_weak.clone(), "ksi".into()),
+            Case::Abessive => (self.pl_weak.clone(), self.e("ttA")),
+            Case::Comitative => (self.pl_strong.clone(), "ne".into()),
+            Case::Instructive => (self.pl_weak.clone(), "n".into()),
         };
         let mut out = text(&stem);
         out.push_str(&ending);
@@ -659,8 +545,8 @@ impl Stems {
 
     /// A case form with a possessive suffix (`miekassani`, `miekkansa`, `miekoillaan`), or None
     /// for the instructive, which takes none.
-    pub(super) fn possessive(&self, plural: bool, case: Case, poss: Poss) -> Option<String> {
-        if case == Case::Ins {
+    pub(crate) fn possessive(&self, plural: bool, case: Case, poss: Possessive) -> Option<String> {
+        if case == Case::Instructive {
             return None;
         }
         let plural = plural || case.plural_only();
@@ -669,23 +555,25 @@ impl Stems {
         // `-n` drop it (`miekkaa-ni`, `miekkoje-nsa`, `miekkoihi-ni`); the translative's `-ksi`
         // becomes `-kse-`; the rest take the suffix as they are.
         let (base, keeps_n): (Vec<char>, bool) = match (plural, case) {
-            (false, Case::Nom | Case::Gen) | (true, Case::Nom) => (self.strong.clone(), true),
-            (_, Case::Gen | Case::Ill) => {
+            (false, Case::Nominative | Case::Genitive) | (true, Case::Nominative) => {
+                (self.strong.clone(), true)
+            }
+            (_, Case::Genitive | Case::Illative) => {
                 let form: Vec<char> = self.form(plural, case).chars().collect();
                 (cut(&form, 1), true)
             }
-            (_, Case::Tra) => {
+            (_, Case::Translative) => {
                 let stem = if plural { &self.pl_weak } else { &self.weak };
                 (with(stem.clone(), "kse"), false)
             }
             _ => (self.form(plural, case).chars().collect(), false),
         };
         let suffix = match poss {
-            Poss::Ni => "ni".to_string(),
-            Poss::Si => "si".to_string(),
-            Poss::Mme => "mme".to_string(),
-            Poss::Nne => "nne".to_string(),
-            Poss::Nsa => {
+            Possessive::FirstSingular => "ni".to_string(),
+            Possessive::SecondSingular => "si".to_string(),
+            Possessive::FirstPlural => "mme".to_string(),
+            Possessive::SecondPlural => "nne".to_string(),
+            Possessive::Third => {
                 // `-nsA` after the nominatives, the `-n` cases, and a long vowel; else the
                 // final vowel lengthened and `n` (`miekassaan`, `miekalleen`).
                 match base.last() {

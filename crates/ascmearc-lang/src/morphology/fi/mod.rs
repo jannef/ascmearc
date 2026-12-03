@@ -1,9 +1,10 @@
 //! `fi`: Finnish as a [`Morphology`] (`docs/design/localization.md` §7.3; the developer notes
 //! are `docs/dev/localization.md` "The `fi` module"). Nouns and adjectives inflect by their Kotus
 //! class (`miekka/9*A`), with consonant gradation, vowel harmony, and the plural stems, into the
-//! fourteen cases, singular and plural, with or without a possessive suffix; the forms are
-//! generated when a template asks, from small tables (`classes.rs`, `inflect.rs`), never
-//! expanded ahead. A phrase's adjectives agree with its head, a genitive qualifier comes first,
+//! fourteen cases, singular and plural, with or without a possessive suffix; the words are
+//! inflected by the `ascmearc-fi` crate when a template asks, never expanded ahead. This module
+//! puts a [`Phrase`] together from them, and is the one place a form name (`pl_ill_nsa`) maps to
+//! the crate's typed values (`CASES`, [`POSSESSIVES`]). A phrase's adjectives agree with its head, a genitive qualifier comes first,
 //! and the player is a pronoun in the case asked. A count shows only where the template asks
 //! for it (owner review 2, #2073): a plain case says several in the plural with no numeral, as
 //! English's `the` does ("nuoliin", "etiäisille"), and the `counted_` forms put the numeral
@@ -19,10 +20,6 @@
 //! numeral ("kolmet sakset").
 //! Total: a word the rules refuse renders as written; nothing here panics on file data.
 
-mod classes;
-mod inflect;
-mod word;
-
 #[cfg(test)]
 mod tests;
 
@@ -30,9 +27,11 @@ use super::{Conj, FormError, Morphology, ParseError, missing, spaced};
 use crate::lexicon::{LexWord, Lexicon};
 use crate::phrase::{Modifier, Note, Person, Phrase, Word};
 use crate::register::Register;
-use inflect::{Case, Harmony, Poss};
+use ascmearc_fi::{Case, Harmony, Possessive, numeral, ordinal, plural_numeral};
 use std::collections::BTreeMap;
-use word::Entry;
+
+/// A word as the `ascmearc-fi` crate inflects it.
+type Entry = ascmearc_fi::Word;
 
 /// The forms besides the cases: `bare` and `name` (the nominative, plural for a count over one),
 /// `counted` (the numeral and the partitive, [`COUNTED`] alone), `loc` (a place's local case,
@@ -56,14 +55,81 @@ pub const ACC: &str = "acc";
 /// English's `the` does ("nuoliin"), so a count appears only where English shows one.
 pub const COUNTED: &str = "counted";
 
-/// The case names, in the order the tables use.
-pub const CASES: &[&str] = &[
-    "nom", "gen", "par", "ine", "ela", "ill", "ade", "abl", "all", "ess", "tra", "abe", "com",
-    "ins",
+/// The cases by their form names, in the order of [`Case::ALL`].
+const CASE_NAMES: [(Case, &str); 14] = [
+    (Case::Nominative, "nom"),
+    (Case::Genitive, "gen"),
+    (Case::Partitive, "par"),
+    (Case::Inessive, "ine"),
+    (Case::Elative, "ela"),
+    (Case::Illative, "ill"),
+    (Case::Adessive, "ade"),
+    (Case::Ablative, "abl"),
+    (Case::Allative, "all"),
+    (Case::Essive, "ess"),
+    (Case::Translative, "tra"),
+    (Case::Abessive, "abe"),
+    (Case::Comitative, "com"),
+    (Case::Instructive, "ins"),
 ];
 
+/// The possessive suffixes by their form names (`ade_si`: "with your …").
+const POSSESSIVE_NAMES: [(Possessive, &str); 5] = [
+    (Possessive::FirstSingular, "ni"),
+    (Possessive::SecondSingular, "si"),
+    (Possessive::Third, "nsa"),
+    (Possessive::FirstPlural, "mme"),
+    (Possessive::SecondPlural, "nne"),
+];
+
+/// The case names, in the order the tables use.
+pub const CASES: &[&str] = &names(CASE_NAMES);
+
 /// The possessive suffixes a case form takes (`ade_si`: "with your …").
-pub const POSSESSIVES: &[&str] = &["ni", "si", "nsa", "mme", "nne"];
+pub const POSSESSIVES: &[&str] = &names(POSSESSIVE_NAMES);
+
+/// The names of a table above, in its order.
+const fn names<T: Copy, const N: usize>(table: [(T, &'static str); N]) -> [&'static str; N] {
+    let mut out = [""; N];
+    let mut i = 0;
+    while i < N {
+        out[i] = table[i].1;
+        i += 1;
+    }
+    out
+}
+
+fn case_name(case: Case) -> &'static str {
+    (CASE_NAMES.iter())
+        .find(|(c, _)| *c == case)
+        .map_or("", |(_, name)| name)
+}
+
+fn parse_case(name: &str) -> Option<Case> {
+    (CASE_NAMES.iter())
+        .find(|(_, n)| *n == name)
+        .map(|(case, _)| *case)
+}
+
+fn possessive_name(poss: Possessive) -> &'static str {
+    (POSSESSIVE_NAMES.iter())
+        .find(|(p, _)| *p == poss)
+        .map_or("", |(_, name)| name)
+}
+
+fn parse_possessive(name: &str) -> Option<Possessive> {
+    (POSSESSIVE_NAMES.iter())
+        .find(|(_, n)| *n == name)
+        .map(|(poss, _)| *poss)
+}
+
+/// Parses a lexicon entry, in `harmony` where its `harmony` says one.
+fn parse(entry: &str, harmony: Option<Harmony>) -> Option<Entry> {
+    match harmony {
+        Some(harmony) => Entry::parse_with_harmony(entry, harmony).ok(),
+        None => Entry::parse(entry).ok(),
+    }
+}
 
 /// Finnish as a [`Morphology`]: `number_words` from `lang.toml`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -89,14 +155,14 @@ enum Form {
         plural: bool,
         counted: bool,
         case: Case,
-        poss: Option<Poss>,
+        poss: Option<Possessive>,
     },
     /// The total object ([`ACC`]): what a verb takes whole ("lyö tikarin kädestäsi", "nappaat
     /// nuolet"; `counted` "pudotat kolme nuolta").
     Acc {
         plural: bool,
         counted: bool,
-        poss: Option<Poss>,
+        poss: Option<Possessive>,
     },
 }
 
@@ -123,7 +189,7 @@ impl Form {
             return None;
         }
         let (case, poss) = match rest.split_once('_') {
-            Some((case, poss)) => (case, Some(Poss::parse(poss)?)),
+            Some((case, poss)) => (case, Some(parse_possessive(poss)?)),
             None => (rest, None),
         };
         if case == ACC {
@@ -133,8 +199,8 @@ impl Form {
                 poss,
             });
         }
-        let case = Case::parse(case)?;
-        if (poss.is_some() && case == Case::Ins)
+        let case = parse_case(case)?;
+        if (poss.is_some() && case == Case::Instructive)
             || (plural && case.plural_only())
             || (counted && case.plural_only())
         {
@@ -154,7 +220,7 @@ impl Form {
         let mut out: Vec<String> = OTHER_FORMS.iter().map(|f| (*f).to_string()).collect();
         let names = Case::ALL
             .iter()
-            .map(|c| (c.name(), c.plural_only(), *c == Case::Ins))
+            .map(|c| (case_name(*c), c.plural_only(), *c == Case::Instructive))
             .chain(std::iter::once((ACC, false, false)));
         for (name, plural_only, no_poss) in names {
             let poss: Vec<&str> = if no_poss {
@@ -206,7 +272,7 @@ struct Inflectable {
 impl Inflectable {
     fn literal(text: &str) -> Self {
         Self {
-            entry: Some(word::name(text)),
+            entry: Some(Entry::name(text)),
             fallback: text.to_string(),
             forms: BTreeMap::new(),
         }
@@ -219,13 +285,13 @@ impl Inflectable {
             _ => None,
         };
         let entry = if word.proper && !word.base.contains('/') {
-            Some(word::name(&word.base))
+            Some(Entry::name(&word.base))
         } else {
-            word::parse(&word.base, harmony).ok()
+            parse(&word.base, harmony)
         };
         Self {
             entry,
-            fallback: Entry::base_text(&word.base),
+            fallback: Entry::written(&word.base),
             forms: word.forms.clone(),
         }
     }
@@ -239,7 +305,7 @@ impl Inflectable {
             Word::Literal(text) => text.clone(),
             Word::Id(id) => match lex.word(id) {
                 Some(w) => {
-                    (w.forms.get("compound").cloned()).unwrap_or_else(|| Entry::base_text(&w.base))
+                    (w.forms.get("compound").cloned()).unwrap_or_else(|| Entry::written(&w.base))
                 }
                 None => return Self::unknown(id),
             },
@@ -253,8 +319,8 @@ impl Inflectable {
         };
         let entry = format!("{material}|{adjective}");
         Self {
-            entry: word::parse(&entry, None).ok(),
-            fallback: format!("{material}-{}", Entry::base_text(&adjective)),
+            entry: Entry::parse(&entry).ok(),
+            fallback: format!("{material}-{}", Entry::written(&adjective)),
             forms: BTreeMap::new(),
         }
     }
@@ -268,14 +334,14 @@ impl Inflectable {
     }
 
     /// The word in a case: an explicit form first, else generated, else as written.
-    fn form(&self, plural: bool, case: Case, poss: Option<Poss>) -> String {
+    fn form(&self, plural: bool, case: Case, poss: Option<Possessive>) -> String {
         let name = form_name(plural, case, poss);
         if let Some(explicit) = self.forms.get(&name) {
             return explicit.clone();
         }
         self.entry
             .as_ref()
-            .and_then(|e| e.form(plural, case, poss))
+            .and_then(|e| e.inflect(case, ascmearc_fi::Number::of(plural), poss))
             .unwrap_or_else(|| self.fallback.clone())
     }
 }
@@ -288,15 +354,15 @@ fn local_case(head: &Word, lex: &dyn Lexicon) -> &'static str {
     if interior { "ine" } else { "ade" }
 }
 
-fn form_name(plural: bool, case: Case, poss: Option<Poss>) -> String {
+fn form_name(plural: bool, case: Case, poss: Option<Possessive>) -> String {
     let mut name = String::new();
     if plural && !case.plural_only() {
         name.push_str("pl_");
     }
-    name.push_str(case.name());
+    name.push_str(case_name(case));
     if let Some(poss) = poss {
         name.push('_');
-        name.push_str(poss.name());
+        name.push_str(possessive_name(poss));
     }
     name
 }
@@ -304,139 +370,23 @@ fn form_name(plural: bool, case: Case, poss: Option<Poss>) -> String {
 /// The second-person pronoun by case: what a phrase of the player renders as.
 fn you(case: Case) -> &'static str {
     match case {
-        Case::Nom | Case::Com | Case::Ins => "sinä",
-        Case::Gen => "sinun",
-        Case::Par => "sinua",
-        Case::Ine => "sinussa",
-        Case::Ela => "sinusta",
-        Case::Ill => "sinuun",
-        Case::Ade => "sinulla",
-        Case::Abl => "sinulta",
-        Case::All => "sinulle",
-        Case::Ess => "sinuna",
-        Case::Tra => "sinuksi",
-        Case::Abe => "sinutta",
+        Case::Nominative | Case::Comitative | Case::Instructive => "sinä",
+        Case::Genitive => "sinun",
+        Case::Partitive => "sinua",
+        Case::Inessive => "sinussa",
+        Case::Elative => "sinusta",
+        Case::Illative => "sinuun",
+        Case::Adessive => "sinulla",
+        Case::Ablative => "sinulta",
+        Case::Allative => "sinulle",
+        Case::Essive => "sinuna",
+        Case::Translative => "sinuksi",
+        Case::Abessive => "sinutta",
     }
 }
 
 /// The second-person pronoun as a total object ("lyö sinut").
 const YOU_ACC: &str = "sinut";
-
-/// The numerals said in words, nominative: 0 to 19.
-const NUMBER_WORDS: [&str; 20] = [
-    "nolla",
-    "yksi",
-    "kaksi",
-    "kolme",
-    "neljä",
-    "viisi",
-    "kuusi",
-    "seitsemän",
-    "kahdeksan",
-    "yhdeksän",
-    "kymmenen",
-    "yksitoista",
-    "kaksitoista",
-    "kolmetoista",
-    "neljätoista",
-    "viisitoista",
-    "kuusitoista",
-    "seitsemäntoista",
-    "kahdeksantoista",
-    "yhdeksäntoista",
-];
-
-const ORDINALS: [&str; 13] = [
-    "nollas",
-    "ensimmäinen",
-    "toinen",
-    "kolmas",
-    "neljäs",
-    "viides",
-    "kuudes",
-    "seitsemäs",
-    "kahdeksas",
-    "yhdeksäs",
-    "kymmenes",
-    "yhdestoista",
-    "kahdestoista",
-];
-
-/// `yksi` and `kaksi` (Kotus 31, not generated) in the twelve singular cases.
-const YKSI: [&str; 12] = [
-    "yksi", "yhden", "yhtä", "yhdessä", "yhdestä", "yhteen", "yhdellä", "yhdeltä", "yhdelle",
-    "yhtenä", "yhdeksi", "yhdettä",
-];
-const KAKSI: [&str; 12] = [
-    "kaksi", "kahden", "kahta", "kahdessa", "kahdesta", "kahteen", "kahdella", "kahdelta",
-    "kahdelle", "kahtena", "kahdeksi", "kahdetta",
-];
-
-/// `yksi` and `kaksi` in the plural (`yhdet sakset`), the twelve cases.
-const YKSI_PL: [&str; 12] = [
-    "yhdet", "yksien", "yksiä", "yksissä", "yksistä", "yksiin", "yksillä", "yksiltä", "yksille",
-    "yksinä", "yksiksi", "yksittä",
-];
-const KAKSI_PL: [&str; 12] = [
-    "kahdet", "kaksien", "kaksia", "kaksissa", "kaksista", "kaksiin", "kaksilla", "kaksilta",
-    "kaksille", "kaksina", "kaksiksi", "kaksitta",
-];
-
-/// A plural numeral 1–19 in a case, as a word: what counts a word with no singular ("kolmet
-/// sakset", "kolmissa housuissa", "yhdettoista sakset"). Zero and the tens are left to the
-/// caller.
-fn plural_numeral(n: u32, case: Case) -> Option<String> {
-    let index = Case::SINGULAR.iter().position(|c| *c == case)?;
-    if n == 0 || n >= 20 {
-        return None;
-    }
-    if n >= 11 {
-        return plural_numeral(n - 10, case).map(|w| format!("{w}toista"));
-    }
-    let stem = match n {
-        1 => return YKSI_PL.get(index).map(|s| (*s).to_string()),
-        2 => return KAKSI_PL.get(index).map(|s| (*s).to_string()),
-        // The plural of `kolme` is class 7's (`kolmet`, `kolmien`, `kolmia`), as `ovi`'s.
-        3 => "kolmi/7",
-        4 => "neljä/10",
-        5 => "viisi/27",
-        6 => "kuusi/27",
-        7 => "seitsemä/10",
-        8 => "kahdeksa/10",
-        9 => "yhdeksä/10",
-        _ => "kymmen/32",
-    };
-    word::parse(stem, None).ok()?.form(true, case, None)
-}
-
-/// A numeral 0–19 in a case, as a word: the cardinal's own declension (`kolmeen`,
-/// `yhdentoista`). The tens and hundreds are left to digits.
-fn numeral(n: u32, case: Case) -> Option<String> {
-    let index = Case::SINGULAR.iter().position(|c| *c == case)?;
-    if n >= 20 {
-        return None;
-    }
-    if n >= 11 {
-        return numeral(n - 10, case).map(|w| format!("{w}toista"));
-    }
-    let (stem, nom): (&str, &str) = match n {
-        0 => ("nolla/10", "nolla"),
-        1 => return YKSI.get(index).map(|s| (*s).to_string()),
-        2 => return KAKSI.get(index).map(|s| (*s).to_string()),
-        3 => ("kolme/8", "kolme"),
-        4 => ("neljä/10", "neljä"),
-        5 => ("viisi/27", "viisi"),
-        6 => ("kuusi/27", "kuusi"),
-        7 => ("seitsemä/10", "seitsemän"),
-        8 => ("kahdeksa/10", "kahdeksan"),
-        9 => ("yhdeksä/10", "yhdeksän"),
-        _ => ("kymmen/32", "kymmenen"),
-    };
-    if case == Case::Nom {
-        return Some(nom.to_string());
-    }
-    word::parse(stem, None).ok()?.form(false, case, None)
-}
 
 impl Fi {
     pub fn new(number_words: u32) -> Self {
@@ -465,7 +415,7 @@ impl Fi {
             (Word::Id(id), Some(material)) => match lex.word(id) {
                 Some(mut w) if w.forms.get("made").map(String::as_str) == Some("compound") => {
                     let front = (material.forms.get("compound").cloned())
-                        .unwrap_or_else(|| Entry::base_text(&material.base));
+                        .unwrap_or_else(|| Entry::written(&material.base));
                     w.base = format!("{front}|{}", w.base);
                     Inflectable::lex(&w)
                 }
@@ -502,7 +452,7 @@ impl Fi {
         head: &Inflectable,
         number: Number,
         case: Case,
-        poss: Option<Poss>,
+        poss: Option<Possessive>,
         lex: &dyn Lexicon,
         reg: &Register,
     ) -> String {
@@ -534,7 +484,7 @@ impl Fi {
                         made.push(material.form(plural, case, None));
                     }
                 }
-                Modifier::Of(w) => front.push(self.word(w, lex).form(false, Case::Gen, None)),
+                Modifier::Of(w) => front.push(self.word(w, lex).form(false, Case::Genitive, None)),
                 // A wand's, rod's, or potion's label is a word ("tamminen", "kuohuva"): an
                 // agreeing adjective, as a colour is.
                 Modifier::Label(w @ Word::Id(_)) => {
@@ -550,7 +500,7 @@ impl Fi {
             after.push(match note {
                 Note::Tags(tags) => {
                     let tags: Vec<String> = (tags.iter())
-                        .map(|w| self.word(w, lex).form(false, Case::Nom, None))
+                        .map(|w| self.word(w, lex).form(false, Case::Nominative, None))
                         .collect();
                     format!("({})", tags.join(", "))
                 }
@@ -594,10 +544,17 @@ impl Fi {
 
     /// Whose it is: the owner's genitive before the phrase ("peikon "), or, for the player, no
     /// word and the possessive suffix `-si` on the head ("pitkämiekkasi").
-    fn owner(&self, phrase: &Phrase, lex: &dyn Lexicon, reg: &Register) -> (String, Option<Poss>) {
+    fn owner(
+        &self,
+        phrase: &Phrase,
+        lex: &dyn Lexicon,
+        reg: &Register,
+    ) -> (String, Option<Possessive>) {
         match phrase.owner.as_deref() {
             None => (String::new(), None),
-            Some(owner) if owner.person == Person::You => (String::new(), Some(Poss::Si)),
+            Some(owner) if owner.person == Person::You => {
+                (String::new(), Some(Possessive::SecondSingular))
+            }
             Some(owner) => {
                 let genitive = self.phrase(owner, "gen", lex, reg).unwrap_or_default();
                 (format!("{genitive} "), None)
@@ -615,13 +572,13 @@ impl Fi {
         phrase: &Phrase,
         head: &Inflectable,
         case: Case,
-        poss: Option<Poss>,
+        poss: Option<Possessive>,
         lex: &dyn Lexicon,
         reg: &Register,
     ) -> String {
         let plural = phrase.count != 0 && self.plurality(phrase, lex).1;
-        let noun_case = if case == Case::Nom && !plural {
-            Case::Par
+        let noun_case = if case == Case::Nominative && !plural {
+            Case::Partitive
         } else {
             case
         };
@@ -659,7 +616,7 @@ impl Morphology for Fi {
                 Form::Ord => self.number(i64::from(phrase.count), "ord", reg),
                 Form::Case { case, .. } => reg.word(you(case)).to_string(),
                 Form::Acc { .. } => reg.word(YOU_ACC).to_string(),
-                Form::Bare => reg.word(you(Case::Nom)).to_string(),
+                Form::Bare => reg.word(you(Case::Nominative)).to_string(),
             });
         }
         let (owner, owned) = self.owner(phrase, lex, reg);
@@ -672,7 +629,7 @@ impl Morphology for Fi {
         let words = match form {
             Form::Num => return Ok(self.number(i64::from(phrase.count), "num", reg)),
             Form::Ord => return Ok(self.number(i64::from(phrase.count), "ord", reg)),
-            Form::Bare => self.assemble(phrase, &head, number, Case::Nom, owned, lex, reg),
+            Form::Bare => self.assemble(phrase, &head, number, Case::Nominative, owned, lex, reg),
             // A counted case: the numeral and the words after it ("kolme nuolta", "kolmeen
             // nuoleen"); one thing as the plain case.
             Form::Case {
@@ -695,12 +652,12 @@ impl Morphology for Fi {
                 counted: true,
                 poss,
                 ..
-            } if several => self.counted(phrase, &head, Case::Nom, poss.or(owned), lex, reg),
+            } if several => self.counted(phrase, &head, Case::Nominative, poss.or(owned), lex, reg),
             Form::Acc { poss, .. } if several => self.assemble(
                 phrase,
                 &head,
                 Number::Plural,
-                Case::Nom,
+                Case::Nominative,
                 poss.or(owned),
                 lex,
                 reg,
@@ -711,7 +668,7 @@ impl Morphology for Fi {
                 phrase,
                 &head,
                 Number::Plural,
-                Case::Nom,
+                Case::Nominative,
                 poss.or(owned),
                 lex,
                 reg,
@@ -719,9 +676,9 @@ impl Morphology for Fi {
             Form::Acc { poss, .. } => {
                 let (many, plural_only) = self.plurality(phrase, lex);
                 let case = if many || plural_only {
-                    Case::Nom
+                    Case::Nominative
                 } else {
-                    Case::Gen
+                    Case::Genitive
                 };
                 self.assemble(
                     phrase,
@@ -752,14 +709,14 @@ impl Morphology for Fi {
     fn number(&self, n: i64, form: &str, reg: &Register) -> String {
         match form {
             "num" => match u32::try_from(n) {
-                Ok(small) if small <= self.number_words => match NUMBER_WORDS.get(small as usize) {
-                    Some(word) => reg.word(word).to_string(),
+                Ok(small) if small <= self.number_words => match numeral(small, Case::Nominative) {
+                    Some(word) => reg.word(&word).to_string(),
                     None => n.to_string(),
                 },
                 _ => n.to_string(),
             },
-            "ord" => match usize::try_from(n) {
-                Ok(small) if small <= self.number_words as usize => match ORDINALS.get(small) {
+            "ord" => match u32::try_from(n) {
+                Ok(small) if small <= self.number_words => match ordinal(small) {
                     Some(word) => reg.word(word).to_string(),
                     None => format!("{n}."),
                 },
@@ -782,11 +739,11 @@ impl Morphology for Fi {
     }
 
     fn parse_word(&self, entry: &str) -> Result<(), ParseError> {
-        word::parse(entry, None)
+        Entry::parse(entry)
             .map(|_| ())
             .map_err(|reason| ParseError {
                 entry: entry.to_string(),
-                reason,
+                reason: reason.to_string(),
             })
     }
 }

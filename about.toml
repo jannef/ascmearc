@@ -31,6 +31,6 @@ targets = [
 ignore-dev-dependencies = true
 ignore-build-dependencies = false
 
-# Our own crates (unpublished; GPL-3.0-only, but for the four MIT OR Apache-2.0 libraries that
+# Our own crates (unpublished; GPL-3.0-only, but for the five MIT OR Apache-2.0 libraries that
 # NOTICE-LIBRARIES names) are not third-party.
 private = { ignore = true }

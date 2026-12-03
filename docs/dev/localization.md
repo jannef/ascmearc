@@ -39,8 +39,8 @@ paths.
 
 `crates/ascmearc-lang`: plain Rust below `ascmearc-core`, no I/O (every file arrives as `&str`,
 embedded like the rest of the content), no features (so `crates/workspace-hack` pins
-nothing for it, `docs/dev/merging.md` "One build of ascmearc-core"). Dependencies: `serde`,
-`toml`; `proptest` for tests. Core depends on it and re-exports it as `ascmearc_core::lang`.
+nothing for it, `docs/dev/merging.md` "One build of ascmearc-core"). Dependencies:
+`ascmearc-fi` (Finnish words, "The `fi` module"), `serde`, `toml`; `proptest` for tests. Core depends on it and re-exports it as `ascmearc_core::lang`.
 
 | Module | What |
 |---|---|
@@ -89,7 +89,21 @@ every Finnish dictionary uses, so a translator looks a class up rather than inve
 module keeps no word tables: a form is computed when a template asks for it, from the lemma, the
 class, and the gradation letter, in microseconds.
 
-**A lexicon `word`** (`word.rs::parse`) is one or more space-separated words, each
+**Two crates** (#2434, the first part of splitting `ascmearc-lang`, epic #2424): the words are
+inflected by **`crates/ascmearc-fi`**, a standalone crate (MIT OR Apache-2.0, no dependency, no
+TOML, no serde, nothing of the game) with a typed API: `Word::parse("pitkä|miekka/9*A")` (or
+`parse_with_harmony`), `Word::name` for a foreign name, `Word::written` for a refused entry's
+text, `word.inflect(Case, Number, Option<Possessive>) -> Option<String>` (`None` only for the
+instructive with a suffix), `numeral`/`plural_numeral(n, case)` and `ordinal(n)`, and a
+`ParseError` that says why. Its modules: `word.rs` (the entry and names), `classes.rs`,
+`inflect.rs` (gradation, harmony, the stems and endings), `case.rs` (`Case`, `Number`,
+`Possessive`), `numeral.rs`. `fi/mod.rs` in `ascmearc-lang` is the `Morphology`: it puts a
+`Phrase` together from those words (counts, owners, parts, the player, the total object) and is
+the one place a form name maps to the typed values (`CASE_NAMES`, `POSSESSIVE_NAMES`; `CASES`
+and `POSSESSIVES` are their names, which `cargo xtask lang` lists). The form-name strings exist
+only at that template boundary.
+
+**A lexicon `word`** (`crates/ascmearc-fi/src/word.rs`, `Word::parse`) is one or more space-separated words, each
 `<base>/<class>[*<letter>]`: `"miekka/9*A"`, `"pitkä/10 miekka/9*A"` (every classed word
 inflects and agrees; a word with no slash stays as written). A `|` joins the parts of a compound,
 of which the last part inflects, is tested for shape, and sets the harmony:
@@ -109,7 +123,7 @@ is that check for the loader and the xtask; a refused entry
 costs one word's grammar. A word that fits its class but means nothing (`hopöööääa/10`) inflects
 mechanically (`hopöööääalla`): the module judges shape, not meaning.
 
-**Classes** (`classes.rs`): 1–30, 32–35, 38–44, 47–49, each one row of `SPECS` (shape, gradation
+**Classes** (`crates/ascmearc-fi/src/classes.rs`): 1–30, 32–35, 38–44, 47–49, each one row of `SPECS` (shape, gradation
 kind, partitive, illative, and plural endings) and one arm of `stems` (the strong and weak vowel
 stems, the consonant stem, the plural `i`-stem). Not implemented: 31 (`kaksi`), 36 (`sisin`), 37
 (`vasen`), 45 (ordinals), 46 (`tuhat`), 50–51 (compounds that inflect in front): a word of those
@@ -118,7 +132,7 @@ plurals (2, 4, 6, 11, 13, 14) the module gives one of them; the oracle accepts a
 Kotus's own class assignments are followed where Wiktionary's differ (`hapan` is 33*B in Kotus,
 35*B on Wiktionary; both inflect right here).
 
-**Consonant gradation** (`inflect.rs::{weaken, strengthen}`): the Kotus letters A–M
+**Consonant gradation** (`crates/ascmearc-fi/src/inflect.rs`, `weaken` and `strengthen`): the Kotus letters A–M
 (kk~k, pp~p, tt~t, k~∅, p~v, t~d, nk~ng, mp~mm, lt~ll, nt~nn, rt~rr, k~j, k~v) on the consonant
 cluster before the stem's last vowel. Classes 1–16 gradate forward (the lemma strong; weak in
 the genitive, the local cases, the translative and abessive, the plural nominative and the
@@ -127,7 +141,7 @@ everything else strong). 27, 28, and 40 gradate by themselves (`käsi` : `käden
 `kynnen`, `kalleus` : `kalleuden`): a letter is optional and must agree ("class 27 gradates F
 (t~d) by itself, not A"). A letter on a class that does not gradate is refused.
 
-**Vowel harmony** (`inflect.rs::Harmony`): by the last back (a, o, u) or front (ä, ö, y) vowel of
+**Vowel harmony** (`crates/ascmearc-fi/src/inflect.rs`, `Harmony`): by the last back (a, o, u) or front (ä, ö, y) vowel of
 the inflecting part; a part with neither (`Hild`, `tie`) takes the front series, as Finnish does.
 The Old English letters count with their plain vowels (`ā ō ū` back, `ȳ æ ǣ` front, `ē ī`
 neutral: "Līctūnia", "Lytelscræfiä"; owner review 3). Endings are written with `A`/`O`/`U` and
@@ -210,11 +224,11 @@ label, a scroll's; `joissa` in the plural; a label that is a lexicon word is an 
   saksia", `gen` "kolmien saksien", `ine` "kolmissa housuissa", "yhdettoista sakset"; beyond the
   words, digits and the agreeing noun ("13 sakset", "13 housuihin"); zero is the plain numeral
   and the plural partitive ("nolla saksia"). A count of one says no numeral, as for any noun
-  ("sakset"; the table has `yhdet`). The plural numerals (`fi/mod.rs::plural_numeral`): `yksi`
+  ("sakset"; the table has `yhdet`). The plural numerals (`crates/ascmearc-fi/src/numeral.rs`, `plural_numeral`): `yksi`
   and `kaksi` from a table, 3–10 generated (`kolme` as class 7, `kolmet`, `kolmien`), the teens
   the unit's plural + `toista` (`yhdettoista`, `kolmientoista`).
 
-**Names** (`word.rs::name`): every `Word::Literal`, and a `proper = true` entry without a class,
+**Names** (`crates/ascmearc-fi/src/word.rs`, `Word::name`): every `Word::Literal`, and a `proper = true` entry without a class,
 inflects as Finnish inflects a foreign name: the last word takes the endings, no gradation, no
 stem change, by a class its last letter picks (`-a` 9 `Hilda` : `Hildaa`, `Hildoja`; `-i` 5;
 `-e` 8 `Grim Bite` : `Grim Biteen`; `-o/-u/-y/-ö` 1; a long vowel 18 whatever the length, doubled
@@ -233,12 +247,15 @@ beyond; `ord` 1–12 (`ensimmäinen` … `kahdestoista`), else "13."; lists join
 `tai`, no comma before the conjunction. Number words go through the register.
 
 **Totality**: every stem edit works on `Vec<char>` (ä and ö are two bytes); every table lookup
-has a default; the module's only `Err` is `FormError::UnknownForm`. `tests.rs` drives arbitrary
+has a default; the module's only `Err` is `FormError::UnknownForm`. `fi/tests.rs` drives arbitrary
 Unicode through every class 0–60, every letter (and a wrong one), every form, with and without a
 `harmony` override, and asserts a string back, non-empty for a non-empty word, the base text for
-a refused entry; and arbitrary literals, as the player and not.
+a refused entry; and arbitrary literals, as the player and not. `ascmearc-fi`'s own property test
+(`src/tests.rs`) does the same through the typed API: every case, number, and suffix of an
+accepted word is a form (but the instructive with a suffix), and every name inflects.
 
-**The oracle** (`tests.rs`, `oracle.toml`): the declension tables of the English Wiktionary
+**The oracle** (`crates/ascmearc-fi/tests/oracle.rs`, `oracle.toml` beside it, both left out of the
+crate's package by its `exclude`): the declension tables of the English Wiktionary
 (en.wiktionary.org, **CC BY-SA 4.0**; each entry names its page and revision), 179 words: one to
 eleven per class and gradation letter (every implemented class, every letter A–M in use), the
 cardinals 1–10, 11, and 13, and two names (`Hilda` 9, `Jenni` 5). Every case × number of every word is

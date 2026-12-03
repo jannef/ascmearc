@@ -1,296 +1,41 @@
-//! The `fi` module against its oracle and the design's examples (`docs/design/localization.md`
-//! §7.3, §8, §15). `oracle.toml` holds the declension tables of the English Wiktionary
-//! (en.wiktionary.org, CC BY-SA 4.0; each entry names its page and revision), one or more words
-//! per Kotus class, with the possessive forms of a few; every case × number of every word is
-//! checked, and a word may match any alternative the table lists.
+//! The `fi` module against the design's examples (`docs/design/localization.md` §7.3, §8, §15):
+//! phrases, counts, owners, and the form names. The words' own forms are checked against
+//! Wiktionary in the `ascmearc-fi` crate (its `tests/oracle.rs`); where a phrase's words are
+//! compared here, they are compared with that crate's forms.
 
-use super::inflect::{Case, Poss};
-use super::word::{self, Entry};
-use super::{Fi, NUMBER_WORDS, numeral, plural_numeral};
+use super::{CASES, Fi, POSSESSIVES, case_name};
 use crate::lexicon::{LexWord, MapLexicon, NoLexicon};
 use crate::morphology::{Conj, FormError, Morphology};
 use crate::phrase::{Gender, Modifier, Note, Person, Phrase, Word};
 use crate::register::Register;
+use ascmearc_fi::{Case, Number, numeral, plural_numeral};
 use proptest::prelude::*;
-use serde::Deserialize;
 use std::collections::BTreeMap;
 
-#[derive(Deserialize)]
-struct Oracle {
-    cases: Vec<String>,
-    word: Vec<OracleWord>,
+type Entry = ascmearc_fi::Word;
+
+/// `entry` in a case and number, by the `ascmearc-fi` crate.
+fn word_form(entry: &str, case: Case, number: Number) -> String {
+    (Entry::parse(entry).ok())
+        .and_then(|w| w.inflect(case, number, None))
+        .unwrap_or_else(|| panic!("{entry} in {case:?} {number:?}"))
 }
 
-#[derive(Deserialize)]
-struct OracleWord {
-    lemma: String,
-    kotus: String,
-    #[allow(dead_code)]
-    source: String,
-    sg: Vec<String>,
-    pl: Vec<String>,
-    #[serde(flatten)]
-    poss: BTreeMap<String, Vec<String>>,
-}
-
-fn oracle() -> Oracle {
-    let oracle: Oracle = toml::from_str(include_str!("oracle.toml")).expect("oracle.toml parses");
+/// The form names map to the crate's cases and suffixes one to one, in its order.
+#[test]
+fn the_form_names_are_the_crates_cases() {
+    let names: Vec<&str> = Case::ALL.into_iter().map(case_name).collect();
+    assert_eq!(names, CASES);
+    assert_eq!(POSSESSIVES, ["ni", "si", "nsa", "mme", "nne"]);
     for case in Case::ALL {
-        assert!(
-            oracle.cases.iter().any(|c| c == case.name()),
-            "{} in the oracle",
-            case.name()
+        assert_eq!(super::parse_case(case_name(case)), Some(case));
+    }
+    for poss in ascmearc_fi::Possessive::ALL {
+        assert_eq!(
+            super::parse_possessive(super::possessive_name(poss)),
+            Some(poss)
         );
     }
-    oracle
-}
-
-/// The column of `case` in the oracle's arrays.
-fn index(oracle: &Oracle, case: Case) -> usize {
-    oracle
-        .cases
-        .iter()
-        .position(|c| c == case.name())
-        .expect("every case has a column")
-}
-
-/// Wiktionary writes the apostrophe of class 22 as ’; the module writes '.
-fn plain(form: &str) -> String {
-    form.replace('’', "'")
-}
-
-/// Whether `got` is one of the alternatives in an oracle cell (`a/b`); an empty cell (`-`)
-/// accepts anything, since the table has no form there.
-fn accepts(cell: &str, got: &str) -> bool {
-    cell == "-" || cell.split('/').any(|alt| plain(alt.trim()) == got)
-}
-
-fn entry(lemma: &str, kotus: &str) -> Entry {
-    word::parse(&format!("{lemma}/{kotus}"), None)
-        .unwrap_or_else(|why| panic!("{lemma}/{kotus} is refused: {why}"))
-}
-
-#[test]
-fn every_oracle_word_in_every_case_and_number() {
-    let mut wrong: Vec<String> = Vec::new();
-    let mut classes: Vec<String> = Vec::new();
-    let oracle = oracle();
-    for w in &oracle.word {
-        if w.kotus == "num" || NUMBER_WORDS.contains(&w.lemma.as_str()) {
-            continue;
-        }
-        if !classes.contains(&w.kotus) {
-            classes.push(w.kotus.clone());
-        }
-        let entry = entry(&w.lemma, &w.kotus);
-        for case in &Case::ALL {
-            let i = index(&oracle, *case);
-            for (plural, table) in [(false, &w.sg), (true, &w.pl)] {
-                if case.plural_only() && !plural {
-                    continue;
-                }
-                // Class 22's illative copies the pronounced vowel of a foreign word
-                // (parfait'hen); the module copies the written one: `forms` spells it out.
-                if w.kotus == "22" && *case == Case::Ill && !plural {
-                    continue;
-                }
-                let got = entry
-                    .form(plural, *case, None)
-                    .expect("a plain form always exists");
-                let want = &table[i];
-                if !accepts(want, &got) {
-                    wrong.push(format!(
-                        "{}/{} {}{}: got {got}, want {want}",
-                        w.lemma,
-                        w.kotus,
-                        if plural { "pl_" } else { "" },
-                        case.name()
-                    ));
-                }
-            }
-        }
-    }
-    assert!(
-        wrong.is_empty(),
-        "{} wrong forms:\n{}",
-        wrong.len(),
-        wrong.join("\n")
-    );
-    assert!(
-        classes.len() >= 60,
-        "the oracle covers {} class/gradation pairs",
-        classes.len()
-    );
-}
-
-#[test]
-fn every_oracle_possessive_form() {
-    let mut wrong: Vec<String> = Vec::new();
-    let mut checked = 0;
-    let oracle = oracle();
-    for w in &oracle.word {
-        if w.poss.is_empty() {
-            continue;
-        }
-        let entry = entry(&w.lemma, &w.kotus);
-        for poss in Poss::ALL {
-            for (plural, number) in [(false, "sg"), (true, "pl")] {
-                let Some(table) = w.poss.get(&format!("poss_{}_{number}", poss.name())) else {
-                    continue;
-                };
-                for case in &Case::ALL {
-                    let i = index(&oracle, *case);
-                    if table[i] == "-" || (w.kotus == "22" && *case == Case::Ill && !plural) {
-                        continue;
-                    }
-                    checked += 1;
-                    let got = entry.form(plural, *case, Some(poss)).unwrap_or_default();
-                    if !accepts(&table[i], &got) {
-                        wrong.push(format!(
-                            "{} {}{}_{}: got {got}, want {}",
-                            w.lemma,
-                            if plural { "pl_" } else { "" },
-                            case.name(),
-                            poss.name(),
-                            table[i]
-                        ));
-                    }
-                }
-            }
-        }
-    }
-    assert!(
-        wrong.is_empty(),
-        "{} wrong forms:\n{}",
-        wrong.len(),
-        wrong.join("\n")
-    );
-    assert!(checked > 1000, "{checked} possessive forms checked");
-}
-
-#[test]
-fn the_numerals_decline_as_the_oracle_says() {
-    let mut wrong: Vec<String> = Vec::new();
-    let mut seen = 0;
-    let oracle = oracle();
-    for w in &oracle.word {
-        let Some(n) = NUMBER_WORDS.iter().position(|word| *word == w.lemma) else {
-            continue;
-        };
-        seen += 1;
-        for case in &Case::SINGULAR {
-            let i = index(&oracle, *case);
-            let got = numeral(n as u32, *case).expect("a numeral in a singular case");
-            if !accepts(&w.sg[i], &got) {
-                wrong.push(format!(
-                    "{} {}: got {got}, want {}",
-                    w.lemma,
-                    case.name(),
-                    w.sg[i]
-                ));
-            }
-        }
-    }
-    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-    assert_eq!(seen, 12, "yksi to kymmenen, yksitoista, kolmetoista");
-    assert_eq!(numeral(11, Case::Gen).as_deref(), Some("yhdentoista"));
-    assert_eq!(numeral(19, Case::Ill).as_deref(), Some("yhdeksääntoista"));
-    assert_eq!(numeral(20, Case::Nom), None);
-    assert_eq!(numeral(3, Case::Com), None);
-}
-
-/// The plural numerals, which count a word with no singular ("kolmet sakset"), against the
-/// plural columns of the same tables: every one of 1–10, 11, and 13 in the twelve cases.
-#[test]
-fn the_plural_numerals_decline_as_the_oracle_says() {
-    let mut wrong: Vec<String> = Vec::new();
-    let mut seen = 0;
-    let oracle = oracle();
-    for w in &oracle.word {
-        let Some(n) = NUMBER_WORDS.iter().position(|word| *word == w.lemma) else {
-            continue;
-        };
-        seen += 1;
-        for case in &Case::SINGULAR {
-            let i = index(&oracle, *case);
-            let got = plural_numeral(n as u32, *case).expect("a plural numeral in a case");
-            if !accepts(&w.pl[i], &got) {
-                wrong.push(format!(
-                    "{} pl_{}: got {got}, want {}",
-                    w.lemma,
-                    case.name(),
-                    w.pl[i]
-                ));
-            }
-        }
-    }
-    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-    assert_eq!(seen, 12);
-    assert_eq!(
-        plural_numeral(19, Case::Nom).as_deref(),
-        Some("yhdeksättoista")
-    );
-    assert_eq!(plural_numeral(0, Case::Nom), None, "zero has no plural");
-    assert_eq!(plural_numeral(20, Case::Nom), None);
-    assert_eq!(plural_numeral(3, Case::Com), None);
-}
-
-#[test]
-fn names_inflect_like_the_oracle_and_the_design() {
-    let oracle = oracle();
-    for lemma in ["Hilda", "Jenni"] {
-        let w = oracle.word.iter().find(|w| w.lemma == lemma).expect(lemma);
-        let name = word::name(lemma);
-        for case in &Case::SINGULAR {
-            let i = index(&oracle, *case);
-            let got = name.form(false, *case, None).expect("form");
-            assert!(accepts(&w.sg[i], &got), "{lemma} {}: {got}", case.name());
-        }
-        let pl_par = name.form(true, Case::Par, None).expect("pl par");
-        assert!(
-            accepts(&w.pl[index(&oracle, Case::Par)], &pl_par),
-            "{lemma}: {pl_par}"
-        );
-    }
-    let form = |name: &str, case: Case| word::name(name).form(false, case, None).expect("form");
-    assert_eq!(form("Hild", Case::Gen), "Hildin");
-    assert_eq!(form("Hild", Case::Ill), "Hildiin");
-    assert_eq!(
-        form("Hild", Case::Par),
-        "Hildiä",
-        "no back vowel: the front series"
-    );
-    assert_eq!(form("Bran", Case::Gen), "Branin");
-    assert_eq!(form("Bran", Case::Ill), "Braniin");
-    assert_eq!(form("Bran", Case::Par), "Brania");
-    assert_eq!(form("Wystan", Case::Ela), "Wystanista");
-    assert_eq!(form("Grim Bite", Case::Ill), "Grim Biteen");
-    assert_eq!(form("Grim Bite", Case::Gen), "Grim Biten");
-    assert_eq!(form("Lee", Case::Ill), "Leehen");
-    assert_eq!(
-        form("Tennessee", Case::Ill),
-        "Tennesseehen",
-        "a long vowel takes -hVn whatever the length"
-    );
-    // The Old English letters (owner review 3): a macron vowel is a long vowel and sets the
-    // harmony; `æ` is a front vowel; `ð` a consonant.
-    assert_eq!(form("Līgetdrȳ", Case::Gen), "Līgetdrȳn");
-    assert_eq!(form("Līgetdrȳ", Case::Par), "Līgetdrȳtä");
-    assert_eq!(form("Līgetdrȳ", Case::Ill), "Līgetdrȳhyn");
-    assert_eq!(form("Līctūn", Case::Par), "Līctūnia", "ū is a back vowel");
-    assert_eq!(form("Ælfhām", Case::Par), "Ælfhāmia", "ā is a back vowel");
-    assert_eq!(form("Bānfeld", Case::Ine), "Bānfeldissa");
-    assert_eq!(form("Lytelscræf", Case::Par), "Lytelscræfiä", "æ is front");
-    assert_eq!(form("Ælfswīð", Case::Gen), "Ælfswīðin");
-    assert_eq!(form("Āttorcoppe", Case::Par), "Āttorcoppea");
-    assert_eq!(form("Tero", Case::Par), "Teroa");
-    assert_eq!(form("ZUNBAR", Case::Gen), "ZUNBARin");
-    assert_eq!(form("", Case::Gen), "");
-    assert_eq!(
-        form("Hild3", Case::Gen),
-        "Hild3",
-        "a name ending in a digit stays"
-    );
 }
 
 fn lexicon() -> MapLexicon {
@@ -842,27 +587,18 @@ fn a_word_plural_in_meaning_is_counted_as_any_noun() {
     let three = flames.clone().count(3);
     assert_eq!(form(&three, "counted"), "kolme liekkiä");
     assert_eq!(form(&three, "bare"), "liekit", "bare: no numeral");
-    // Every singular case against the oracle's own table of `liekki`.
-    let oracle = oracle();
-    let liekki = oracle.word.iter().find(|w| w.lemma == "liekki");
-    let kolme = oracle.word.iter().find(|w| w.lemma == "kolme");
-    let (Some(liekki), Some(kolme)) = (liekki, kolme) else {
-        panic!("liekki and kolme in the oracle");
-    };
+    // Every singular case: the numeral and the singular of `liekki` in it, the partitive after
+    // the nominative.
     for case in Case::SINGULAR {
-        let i = index(&oracle, case);
-        let (numeral, noun) = if case == Case::Nom {
-            (&kolme.sg[i], &liekki.sg[index(&oracle, Case::Par)])
+        let noun_case = if case == Case::Nominative {
+            Case::Partitive
         } else {
-            (&kolme.sg[i], &liekki.sg[i])
+            case
         };
-        let got = form(&three, &format!("counted_{}", case.name()));
-        let (got_numeral, got_noun) = got.split_once(' ').expect("numeral and noun");
-        assert!(
-            accepts(numeral, got_numeral) && accepts(noun, got_noun),
-            "{}: got {got}, want {numeral} {noun}",
-            case.name()
-        );
+        let numeral = numeral(3, case).expect("a numeral");
+        let noun = word_form("liekki/5*A", noun_case, Number::Singular);
+        let got = form(&three, &format!("counted_{}", case_name(case)));
+        assert_eq!(got, format!("{numeral} {noun}"), "{}", case_name(case));
     }
     assert_eq!(form(&three, "counted_ill"), "kolmeen liekkiin");
     assert_eq!(form(&three, "counted_ade"), "kolmella liekillä");
@@ -933,48 +669,38 @@ fn a_word_with_no_singular_takes_the_plural_numeral() {
         form(&owned, "counted_nom")
     };
     assert_eq!(mine(3), "kolmet housusi");
-    // Every case of every numeral 1–10, 11, and 13 against the oracle: the plural numeral and
-    // the plural of `karhu` (class 1, as `housu`) in the same case.
-    let oracle = oracle();
-    let karhu = oracle
-        .word
-        .iter()
-        .find(|w| w.lemma == "karhu")
-        .expect("karhu");
+    // Every case of every numeral 1–19: the plural numeral and the plural of `karhu` (class 1,
+    // as `housu`) in the same case.
     let fi = Fi::new(19);
     let lex = MapLexicon::default().with("x", LexWord::new("karhu/1").plural_only(true));
     let mut checked = 0;
-    for w in &oracle.word {
-        let Some(n) = NUMBER_WORDS.iter().position(|word| *word == w.lemma) else {
-            continue;
-        };
-        let phrase = Phrase::id("x").count(n as u32);
+    for n in 1..20 {
+        let phrase = Phrase::id("x").count(n);
         for case in Case::SINGULAR {
-            let i = index(&oracle, case);
             let got = fi
                 .phrase(
                     &phrase,
-                    &format!("counted_{}", case.name()),
+                    &format!("counted_{}", case_name(case)),
                     &lex,
                     &Register::default(),
                 )
                 .expect("a case");
+            let karhut = word_form("karhu/1", case, Number::Plural);
             if n == 1 {
-                assert_eq!(got, karhu.pl[i], "one: no numeral");
+                assert_eq!(got, karhut, "one: no numeral");
                 continue;
             }
-            let (got_numeral, got_noun) = got.rsplit_once(' ').expect("numeral and noun");
-            assert!(
-                accepts(&w.pl[i], got_numeral) && accepts(&karhu.pl[i], got_noun),
-                "{n} {}: got {got}, want {} {}",
-                case.name(),
-                w.pl[i],
-                karhu.pl[i]
+            let numeral = plural_numeral(n, case).expect("a plural numeral");
+            assert_eq!(
+                got,
+                format!("{numeral} {karhut}"),
+                "{n} {}",
+                case_name(case)
             );
             checked += 1;
         }
     }
-    assert_eq!(checked, 11 * 12);
+    assert_eq!(checked, 18 * 12);
 }
 
 #[test]
@@ -1110,10 +836,10 @@ fn refused_entries_render_as_written_and_say_why() {
         "kahdella [no:such]"
     );
     assert_eq!(form(&Phrase::id("no:such").count(2), "ade"), "[no:such]");
-    assert_eq!(Entry::base_text("pitkä|miekka/9*A"), "pitkämiekka");
-    assert_eq!(Entry::base_text("pitkä/10 miekka/9*A"), "pitkä miekka");
+    assert_eq!(Entry::written("pitkä|miekka/9*A"), "pitkämiekka");
+    assert_eq!(Entry::written("pitkä/10 miekka/9*A"), "pitkä miekka");
     assert_eq!(
-        Entry::base_text("a/b"),
+        Entry::written("a/b"),
         "a/b",
         "a slash before letters is text"
     );
@@ -1148,7 +874,7 @@ fn an_empty_compound_part_is_refused_and_written_as_is() {
             error.contains("empty compound part") || error.contains("no class"),
             "{entry}: {error}"
         );
-        assert_eq!(Entry::base_text(entry), written, "{entry}");
+        assert_eq!(Entry::written(entry), written, "{entry}");
         let lexicon = MapLexicon::default().with("x", LexWord::new(entry));
         for form in fi.forms() {
             if form.starts_with("num") || form.starts_with("ord") {
@@ -1309,7 +1035,7 @@ proptest! {
             prop_assert!(!out.is_empty(), "{entry} {form}");
         }
         if parsed.is_err() && !form.starts_with("num") && !form.starts_with("ord") {
-            let base_text = Entry::base_text(&entry);
+            let base_text = Entry::written(&entry);
             prop_assert!(out.contains(&base_text) || out.ends_with(&base_text), "{entry} {form}: {out}");
         }
     }
