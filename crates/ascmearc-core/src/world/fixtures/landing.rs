@@ -71,8 +71,8 @@ pub(in crate::world) fn walk_from(level: &LevelState, content: &Content, from: P
 
 impl World {
     /// The cells of the current level a teleport or a blink may land on for how they lie (module
-    /// docs): reached on foot from the level's [`arrival`]. A level with none (a local area, the
-    /// overworld) floods from `fallback`, where the one moved stands.
+    /// docs): reached on foot from the level's [`arrival`] (a local area's and the overworld's is
+    /// their `start`). A level with none floods from `fallback`, where the one moved stands.
     pub(in crate::world) fn foot_reach(&self, fallback: Pos) -> Grid<bool> {
         let level = self.state.current();
         let from = arrival(level).unwrap_or(fallback);
