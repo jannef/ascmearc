@@ -59,6 +59,13 @@ pub struct Frame {
     /// host that lost its graphics meanwhile never answers (it sends
     /// [`InputEvent::Gpu`](super::InputEvent::Gpu) again).
     pub measure_fill: bool,
+    /// How long the host may let pass before the next frame if nothing happens meanwhile:
+    /// nothing this frame shows changes sooner (a still screen, whose scene moves in steps).
+    /// Input, a new size, or the system asking for a redraw brings the next frame at once.
+    /// Zero (the default): the next as soon as the display takes one. A host waits at most
+    /// `host::pump::MAX_WAIT`; one with no window waits for nothing. While a fill measure is out
+    /// ([`Frame::measure_fill`]) a client asks for none: the host steps it once a tick.
+    pub wait: std::time::Duration,
 }
 
 /// Post-processing settings for a frame.

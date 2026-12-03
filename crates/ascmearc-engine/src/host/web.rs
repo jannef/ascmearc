@@ -12,7 +12,10 @@
 //! **A tick is an animation frame.** Each tick asks winit for a redraw, which is the
 //! browser's `requestAnimationFrame`: the display's pace, and none at all while the page is
 //! hidden (a hidden page's client does not run; what it must save, it saves on its own
-//! page-hide hook). Nothing here blocks: [`run`] returns once the loop is set going, and the
+//! page-hide hook). After a frame that asks the host to wait
+//! ([`Frame::wait`](crate::frontend::Frame::wait), a still screen) the animation frames make
+//! none until its wait is over or something comes for the client ([`Pump::rest`]): the canvas
+//! keeps the last picture. Nothing here blocks: [`run`] returns once the loop is set going, and the
 //! adapter and the device, which a browser hands over as promises, are awaited by a task of
 //! the page's ([`Host::start_graphics`]) while the loop waits, asking for no frame.
 //!
@@ -120,11 +123,18 @@ impl Host {
             return self.start_graphics();
         }
         let now = Instant::now();
-        let elapsed = (self.last.replace(now)).map_or(Duration::ZERO, |last| now - last);
         let size = window.inner_size();
         let size = [size.width, size.height];
         self.pump.resized(size, window.scale_factor() as f32);
         self.sound.news(&mut self.pump);
+        // A still frame's wait not yet over, and nothing for the client: this animation frame
+        // makes none.
+        if let Some(last) = self.last
+            && self.pump.rest(now - last).is_some()
+        {
+            return window.request_redraw();
+        }
+        let elapsed = (self.last.replace(now)).map_or(Duration::ZERO, |last| now - last);
         let Some(mut frame) = self.pump.frame(self.app.as_mut(), elapsed) else {
             return;
         };

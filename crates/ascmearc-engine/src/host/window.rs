@@ -7,7 +7,11 @@
 //! the client has not been told the surface yet, the window is hidden, or it has no area.
 //! Drawing waits for the display, which paces the loop; a tick that drew nothing waits
 //! [`IDLE`] instead, so a hidden window's client still runs (it animates, it autosaves) and
-//! burns no CPU.
+//! burns no CPU. A frame that asks the host to wait ([`Frame::wait`], a still screen) is
+//! followed by the next when its wait is over, or at once on input, a resize, or the
+//! system's redraw ([`Pump::rest`]): the ticks between make no frame.
+//!
+//! [`Frame::wait`]: crate::frontend::Frame::wait
 //!
 //! **Losing the graphics.** A lost device ([`Gpu::lost`]) or a lost surface takes the renderer
 //! and all it was given with it: the device, the surface, and the renderer are made anew and
@@ -23,7 +27,7 @@
 
 use super::events::translate;
 use super::interrupt::Interrupt;
-use super::pump::Pump;
+use super::pump::{MAX_WAIT, Pump};
 use super::sound::Sound;
 use super::surface::{Drawn, Graphics};
 use super::{App, Exit};
@@ -145,6 +149,12 @@ impl Host<'_> {
             return;
         }
         let now = Instant::now();
+        // A still frame's wait not yet over, and nothing for the client: no frame yet.
+        if let Some(last) = self.last
+            && let Some(rest) = self.pump.rest(now - last)
+        {
+            return event_loop.set_control_flow(ControlFlow::WaitUntil(now + rest));
+        }
         let elapsed = (self.last.replace(now)).map_or(Duration::ZERO, |last| now - last);
         if self.interrupt.take() {
             self.pump.close_requested();
@@ -189,7 +199,8 @@ impl Host<'_> {
             self.restart_graphics(event_loop);
         }
         event_loop.set_control_flow(match drawn {
-            Drawn::Frame => ControlFlow::Poll,
+            Drawn::Frame if frame.wait.is_zero() => ControlFlow::Poll,
+            Drawn::Frame => ControlFlow::WaitUntil(now + frame.wait.min(MAX_WAIT)),
             Drawn::Nothing | Drawn::Lost => ControlFlow::WaitUntil(now + IDLE),
         });
     }
@@ -285,11 +296,19 @@ impl ApplicationHandler for Host<'_> {
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
         translate(&mut self.pump, &event);
         match event {
-            WindowEvent::Occluded(hidden) => self.hidden = hidden,
+            WindowEvent::Occluded(hidden) => {
+                self.hidden = hidden;
+                self.pump.wake();
+            }
             WindowEvent::Focused(focused) => self.sound.focus(focused),
+            // Read by the next tick, which is not to wait for a still frame's time.
+            WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => self.pump.wake(),
             // The system wants the window drawn now (it was uncovered; it is being resized,
             // which on some systems holds the loop's own ticks back).
-            WindowEvent::RedrawRequested => self.tick(event_loop),
+            WindowEvent::RedrawRequested => {
+                self.pump.wake();
+                self.tick(event_loop);
+            }
             _ => {}
         }
     }

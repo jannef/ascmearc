@@ -38,7 +38,7 @@ use crate::save::{SaveCommand, SaveStore, Saving};
 use crate::settings::{Persisted, Settings, SettingsStore};
 use crate::ui::presentation::{MapPresentation, Shared};
 use crate::ui::{DevOverlays, LastTarget, MenuChoice, ScreenStack};
-use ascmearc_core::content::Content;
+use ascmearc_core::content::{Content, TitleScene};
 use capture::Capture;
 use queue::Queue;
 use std::sync::Arc;
@@ -320,6 +320,7 @@ impl Client {
         let warp = (self.map).pack_warp(self.run.as_ref(), &effects, time, scale);
         // Before the capture is asked for: the last capture's frame is quiet too.
         let audio = self.audio(dt);
+        let wait = self.wait(!tints.is_empty() || warp.is_some());
         Frame {
             atlas: layers.atlas,
             anims: layers.anims,
@@ -340,6 +341,21 @@ impl Client {
             capture: self.capture_due(),
             audio,
             measure_fill: std::mem::take(&mut self.machine.ask),
+            wait,
+        }
+    }
+
+    /// How long the host may wait for the next frame if nothing happens (`Frame::wait`): on a
+    /// still screen (the title scene behind the menus, the death scene once its burn is over),
+    /// until the scene's next frame, so that the window draws it `TitleScene::frames` times a
+    /// second (rounded up to a whole number a dab moment), not at the display's rate. None while anything moves every frame: a run, the burn, a tint or
+    /// a warp (`post_moves`), a sound that waits to start, the GPU's fill measure.
+    fn wait(&self, post_moves: bool) -> std::time::Duration {
+        let busy = post_moves || self.sound.waiting() || self.machine.measuring();
+        let frames = (self.content.0.title()).map_or(TitleScene::FRAMES, |t| t.frames);
+        match self.map.still_for(self.rendering.visual.seconds, frames) {
+            Some(still) if !busy => std::time::Duration::from_secs_f32(still.max(0.0)),
+            _ => std::time::Duration::ZERO,
         }
     }
 
@@ -1067,6 +1083,59 @@ mod tests {
         let back = client.frame(&[], 0.0);
         assert_eq!(back.map.cells.expect("the land again").glyphs, land.glyphs);
         assert!(back.light.is_some());
+    }
+
+    // A still screen lets the host wait for the scene's next frame (the shipped `frames`, 30,
+    // rounded up to 40 a second, two a dab moment): the title scene behind the menus, and the death scene once its burn is over; a run and the burn
+    // want every frame the display takes.
+    #[test]
+    fn a_still_screen_asks_the_host_to_wait_for_its_next_moment() {
+        use std::time::Duration;
+        let resized = InputEvent::Resized {
+            size: [800, 600],
+            scale: 1.0,
+        };
+        let near = |wait: Duration, seconds: f32| (wait.as_secs_f32() - seconds).abs() < 1e-3;
+        let mut client = client();
+        client.open_startup_screens();
+        client.rendering.visual.seconds = 1.21;
+        let title = client.frame(std::slice::from_ref(&resized), 0.0);
+        assert!(near(title.wait, 0.015), "{:?}", title.wait);
+        let later = client.frame(&[], 0.01);
+        assert!(near(later.wait, 0.005), "{:?}", later.wait);
+        client.run = Some(run());
+        assert_eq!(client.frame(&[], 0.016).wait, Duration::ZERO);
+
+        // The archer shoots the lit player down: the death screen opens over the world.
+        let content = content();
+        let mut world = ascmearc_core::World::new(content.clone(), "arena", None).expect("a run");
+        world.apply(&ascmearc_core::Action::UseTool);
+        while world.death().is_none() {
+            world.apply(&ascmearc_core::Action::Wait);
+        }
+        let mut client = Client::for_test(
+            &args(&[]),
+            content,
+            Some(Game::from_world(world, "pip-1".into())),
+        );
+        let mut waits = vec![client.frame(&[resized], 0.0).wait];
+        for _ in 0..240 {
+            waits.push(client.frame(&[], 0.25).wait);
+        }
+        assert!(client.screens.shows_death());
+        // Every frame while the world settles, drains, and burns; then the scene's moments.
+        let still = waits
+            .iter()
+            .position(|w| !w.is_zero())
+            .expect("the burn ends");
+        assert!(still > 20, "{still}");
+        assert!(
+            waits[still..]
+                .iter()
+                .all(|&w| w > Duration::ZERO && w <= Duration::from_millis(26)),
+            "{:?}",
+            &waits[still..]
+        );
     }
 
     // The map's layers changing hands forgets what the other side drew, so each draws its own in

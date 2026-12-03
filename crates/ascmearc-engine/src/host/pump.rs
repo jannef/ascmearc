@@ -1,6 +1,7 @@
 //! The host's rules with no window and no GPU in them: what has happened since the last frame,
-//! the frame's time, when the client may be drawn, and when it is over. Every loop (the
-//! window's, the one with no window, and the page's, `super::web`) is this and its platform.
+//! the frame's time, when the next frame is due, when the client may be drawn, and when it is
+//! over. Every loop (the window's, the one with no window, and the page's, `super::web`) is
+//! this and its platform.
 
 use super::App;
 use crate::frontend::{Frame, GpuInfo, InputEvent, KeyInput};
@@ -16,6 +17,10 @@ pub fn frame_dt(elapsed: Duration) -> f32 {
     elapsed.as_secs_f32().min(MAX_DT)
 }
 
+/// The longest a frame may have the host wait for the next ([`Frame::wait`]): a signal's
+/// flag, which wakes no loop, is read within it.
+pub const MAX_WAIT: Duration = Duration::from_millis(100);
+
 /// The input waiting for the next frame, and what the frames so far have settled.
 #[derive(Debug, Default)]
 pub struct Pump {
@@ -25,6 +30,8 @@ pub struct Pump {
     /// A frame has been given a `Resized`: from then on there is something laid out to draw.
     laid_out: bool,
     quit: bool,
+    /// The last frame's [`Frame::wait`] (at most [`MAX_WAIT`]), zero once something woke it.
+    wait: Duration,
 }
 
 impl Pump {
@@ -93,10 +100,27 @@ impl Pump {
             .iter()
             .any(|event| matches!(event, InputEvent::Resized { .. }));
         self.quit = frame.quit;
+        self.wait = frame.wait.min(MAX_WAIT);
         // The list's allocation is kept for the next frame's input.
         self.pending = input;
         self.pending.clear();
         Some(frame)
+    }
+
+    /// How much longer the host may wait for the next frame, `since` the last was asked for:
+    /// the rest of the last frame's [`Frame::wait`]. None once it has passed, or when anything
+    /// waits for the client (input, a new size, an event, a request to close).
+    pub fn rest(&self, since: Duration) -> Option<Duration> {
+        if !self.pending.is_empty() || self.quit {
+            return None;
+        }
+        self.wait.checked_sub(since).filter(|rest| !rest.is_zero())
+    }
+
+    /// Something the client should show at once reaches it by no event of the pump's (the
+    /// window was resized, uncovered, or asked to be drawn): the next tick makes a frame.
+    pub fn wake(&mut self) {
+        self.wait = Duration::ZERO;
     }
 
     /// For an exit that waits for no frame (macOS's Quit menu item ends the loop at once): the
@@ -266,6 +290,46 @@ mod tests {
         assert!(pump.frame(&mut app, TICK).is_some_and(|frame| frame.quit));
         assert!(pump.quit());
         assert!(!pump.may_draw(), "the frame that quits is not drawn");
+    }
+
+    #[test]
+    fn a_frame_that_asks_to_wait_is_followed_by_none_until_its_time_or_input() {
+        /// A client that asks to wait the same every frame.
+        struct Still(Duration);
+        impl App for Still {
+            fn frame(&mut self, _: &[InputEvent], _: f32) -> Frame {
+                Frame {
+                    wait: self.0,
+                    ..Frame::default()
+                }
+            }
+        }
+        let ms = Duration::from_millis;
+        let mut pump = Pump::default();
+        assert_eq!(pump.rest(Duration::ZERO), None, "no frame yet");
+        pump.frame(&mut Still(ms(50)), TICK);
+        assert_eq!(pump.rest(ms(0)), Some(ms(50)));
+        assert_eq!(pump.rest(ms(20)), Some(ms(30)));
+        assert_eq!(pump.rest(ms(50)), None);
+        assert_eq!(pump.rest(ms(80)), None);
+        // A key, a new size, a request to close: at once.
+        pump.key(press(KeyCode::KeyA));
+        assert_eq!(pump.rest(ms(20)), None);
+        pump.frame(&mut Still(ms(50)), TICK);
+        pump.resized([640, 480], 1.0);
+        assert_eq!(pump.rest(ms(20)), None);
+        pump.frame(&mut Still(ms(50)), TICK);
+        pump.close_requested();
+        assert_eq!(pump.rest(ms(20)), None);
+        // Woken by the host (a resize it saw, the system's redraw).
+        pump.frame(&mut Still(ms(50)), TICK);
+        pump.wake();
+        assert_eq!(pump.rest(ms(20)), None);
+        // At most `MAX_WAIT`; after a frame that asks none, the next at once.
+        pump.frame(&mut Still(Duration::from_secs(5)), TICK);
+        assert_eq!(pump.rest(Duration::ZERO), Some(MAX_WAIT));
+        pump.frame(&mut Still(Duration::ZERO), TICK);
+        assert_eq!(pump.rest(Duration::ZERO), None);
     }
 
     #[test]
