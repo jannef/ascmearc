@@ -269,7 +269,8 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    particle effect. it's not worth"). Frame cost: `cargo xtask bench-frames`' `glow` row
    (`xtask/src/bench_glow.rs`: fifty glowing actors, `docs/perf.md`).
 3. **UI console**: the same console material over the whole window; unwritten cells are
-   transparent.
+   transparent, and the engine draws it only over the cells written (`renderer/ui_rects.rs`,
+   `docs/dev/client.md` "The engine's renderer").
 
 **The title scene** (`docs/design/title-scene.md`; `assets/data/title.toml`, whose header has
 every field): while there is no run, the map's layers are free, and the painting behind the

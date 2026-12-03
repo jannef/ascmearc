@@ -509,9 +509,19 @@ host").
   is its parts one after another (`frame.wgsl`, `fullscreen.wgsl`, `lighting.wgsl`,
   `shape.wgsl`, `burn.wgsl`, `anim.wgsl`, then `console.wgsl`). The constants a shader shares with the client's Rust are held to it by the
   client's tests (`render::shader_source`, `docs/dev/rendering.md`).
-- **Two vertex shaders of our own**: `fullscreen` (one triangle over the screen, from the
-  vertex index: the consoles, the tint, bloom's passes) and each quad layer's `vertex`, which
-  puts framebuffer pixels into clip space with `clip_from_pixels` and the screen's size.
+- **Vertex shaders of our own**: `fullscreen` (one triangle over the screen, from the
+  vertex index: the map's console, the tint, bloom's passes), each quad layer's `vertex`, and
+  the UI console's `rect` (below), which put framebuffer pixels into clip space with
+  `clip_from_pixels` and the screen's size.
+- **The UI console is drawn only where it has cells** (#2597): over the rectangles of its cells
+  that something was drawn into (`renderer/ui_rects.rs`: each row's runs of cells with an alpha
+  above 0, a run the row below repeats grown down over it; found when the cells change, put in
+  pixels every frame from the parameters, cut to the clip, whole pixels by the pixel's centre as
+  the shader assigns them), an instance of `console.wgsl`'s `rect` each; and with the shader's
+  pipeline constant `UI` set, which compiles the map's terms out (the light, the burn mask, and
+  with them shape light, wall light, and glints: the UI has none). Every pixel left out was
+  transparent, so the picture is the same to the bit; the bulk of a play screen is the map, and
+  the UI pass costs its rows and panels alone.
 - **The bind group layouts are fixed** (`renderer/pipelines.rs`): group 0 is the frame's
   (`FrameParams`: the screen's size and the visual time), group 1 the layer's, its parameters at
   binding 0 and its textures after them. Each entry is visible only to the shader stages that
@@ -522,7 +532,7 @@ host").
   the crate has no `unsafe` but the Dock icon's one AppKit call, `host/dock.rs`, so nothing is
   cast), and a test holds each one's size against its
   struct in the shader.
-- **The pipelines are built once**, twenty-two of them: the five layers' (console, glow,
+- **The pipelines are built once**, twenty-three of them: the five layers' (console, glow,
   particles, free glyphs, tint), each for the output's format and for the HDR one, and the lit
   two (the map's console, the particles) again with `lighting.wgsl`'s pipeline constant
   `REAL_LIGHTS` set, for dynamic light (`Pipelines::console_dynamic`,
@@ -531,8 +541,8 @@ host").
   `blur`, run five times: across and down for each halo, and once of no reach to take the
   overbright part to a quarter of the size; the exposure's `reduce` and `adapt`, this one
   into a full-float texel (`pipelines::EXPOSURE_FORMAT`); the screen
-  pass, `composite`; and `present`); the frost's (`frost.wgsl`); and the UI console at one
-  sample into the HDR screen. No
+  pass, `composite`; and `present`); the frost's (`frost.wgsl`); and the UI console's two (its
+  rectangles in the scene's pass into the output, and at one sample into the HDR screen). No
   shader cache of our own.
 - **The draw order**: the map console, the glow's halos, the particles of the layer `under`,
   the free glyphs' first part (`FreeGlyphs::split`: the creatures, the marks, the missiles),
@@ -548,7 +558,7 @@ host").
   the screen of it alone, with no halos (one black texel) and an exposure of exactly 1, so the
   pass runs whether or not bloom is on, and only while a warp is set: with none, no pass and
   no texture is added and every path is as before. The frosts are drawn over the
-  screen, the UI console over them (one sample a pixel: a triangle over the screen gains
+  screen, the UI console over them (one sample a pixel: rectangles on the pixel grid gain
   nothing from more), and `present` copies it to the output. The UI is out of the scene so that nothing that reads the scene (the exposure, the
   halos) dims or lights it (#2257; the engine review on #2258); it is blended into a half-float
   screen as it was into the scene, so a frame with nothing glowing is the same to the byte
