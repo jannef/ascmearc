@@ -364,7 +364,12 @@ on macOS before a PR (a cloud agent's PR runs it on Linux instead).
 - **Get your code there through GitHub**: push your branch from the Mac, then fetch it on the box
   (`git -C /build/ascmearc fetch origin <BRANCH>`). The box can push too (`gh` and an SSH key
   are set up), so a fix made there can be pushed from there.
-- **Jobs**: `CARGO_BUILD_JOBS=12` per agent, at most two agents building at once.
+- **Jobs**: `CARGO_BUILD_JOBS=6` per agent (several agents share the box); if `uptime` shows a
+  load over about 24, run only what you need there and keep the rest light.
+- **Long runs under `nohup`**, writing to a log in your directory, and check the log: an SSH
+  connection can drop in the middle of a run and take a foreground job with it.
+- **In a PR, name the platform, not the machine**: "On Linux" and "On Mac" (owner,
+  2026-12-03: "we don't need specifics in the prs"), never the box's name or its hardware.
 - **Disk**: a target dir after `cargo build --workspace`, `cargo test --workspace`, goldens, and
   smoke takes about 30 GB; `/build` holds about 1.7 TB. Check `df -h /build` before starting a
   build and don't start below 100 GB free.
