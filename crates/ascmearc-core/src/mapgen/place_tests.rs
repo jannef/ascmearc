@@ -234,3 +234,47 @@ fn every_kind_reaches_all_on_the_first_seeds() {
         every_floor_reaches_all(seed).expect("reaches all");
     }
 }
+
+/// Whether blocking `p` on `plan` cuts a way, by floods alone (no shortcut round the cell).
+fn cuts_by_floods(plan: &Plan, p: Pos) -> bool {
+    let from = plan.find('<');
+    if p == from || plan.kept(p) {
+        return true;
+    }
+    if !plan.passable(p) {
+        return false;
+    }
+    let (w, h) = plan.size();
+    let lost = |way: &dyn Fn(Pos) -> bool| {
+        let before = connect::flood(w, h, from, way);
+        let after = connect::flood(w, h, from, |q| q != p && way(q));
+        plan.cells().any(|q| q != p && before[q] && !after[q])
+    };
+    lost(&|q| plan.passable(q)) || (plan.has_locks() && lost(&|q| plan.unlocked(q)))
+}
+
+proptest! {
+    /// The shortcut round a cell (its walkable neighbours joined through the eight cells about
+    /// it) never calls a cut no cut, on any small plan, walls and the map's edge included.
+    #[test]
+    fn the_shortcut_agrees_with_the_floods(cells in proptest::collection::vec(0u8..10, 48)) {
+        let mut rows: Vec<String> = (cells.chunks(8))
+            .map(|row| {
+                (row.iter())
+                    .map(|&c| match c {
+                        0..=4 => '.',
+                        5..=7 => '#',
+                        8 => 'L',
+                        _ => '+',
+                    })
+                    .collect()
+            })
+            .collect();
+        rows[2].replace_range(3..4, "<");
+        let rows: Vec<&str> = rows.iter().map(String::as_str).collect();
+        let plan = Plan::new(&rows);
+        for p in plan.cells() {
+            prop_assert_eq!(cuts(&plan, p), cuts_by_floods(&plan, p), "{} in {:?}", p, rows);
+        }
+    }
+}
