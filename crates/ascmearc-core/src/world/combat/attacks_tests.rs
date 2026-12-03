@@ -167,7 +167,7 @@ fn damage_reads_dice_bonus_kinds_and_riders() {
     let mut attack = OwnAttack {
         source: AttackSource::MainHand,
         kind: AttackKind::Melee,
-        name: "long sword".into(),
+        name: crate::lang::Phrase::id("object:long_sword"),
         to_hit: 4,
         damage: crate::dice::Dice::of(1, 8).plus(2).into(),
         extra: None,
