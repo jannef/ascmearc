@@ -494,7 +494,7 @@ On the main menu:
   repository's).
 - Character creation over New run and the steps before them, each on its preselection (the
   first scenario's character, the Ascmearc's, an empty name): `race`, `sign` (the birth sign's
-  reveal), `gender`, `class`, `faith`, `chargen-talents` (the creation picks), `name`, and
+  reveal), `gender`, `class`, `chargen-talents` (the creation picks), `name`, and
   `summary`.
 
 Over a run (e.g. after a `--replay` that walks onto a pile):
