@@ -34,7 +34,11 @@ fn becomes(w: &mut World, p: Pos, name: &str) {
 #[test]
 fn a_level_names_the_ground_its_features_stand_on() {
     let w = world("ceaptun");
-    for (p, terrain) in [(ALTAR, "altar"), (DOOR, "door_closed"), (SCONCE, "sconce")] {
+    for (p, terrain) in [
+        (ALTAR, "altar"),
+        (DOOR, "door_closed"),
+        (SCONCE, "wall_sconce"),
+    ] {
         assert_eq!(w.state.current().terrain_at(p), Some(id(&w, terrain)));
         assert_eq!(ground(&w, p).as_deref(), Some("plank_floor"), "{terrain}");
     }

@@ -51,6 +51,7 @@ vein_iron = "rauta|malmi|suoni/26"
 vein_tin = "tina|malmi|suoni/26"
 void = "kallio/3"
 wall = "kivi|seinä/10"
+wall_sconce = "seinä|soihtu/1*F"
 water = { word = "seisova/10 vesi/27", forms = { loc = "ine" } }
 # The rest of the game: the overworld, the dungeons' fixtures, and the towers.
 acid_pit = "hapon syövyttämä/10 lattia/12"

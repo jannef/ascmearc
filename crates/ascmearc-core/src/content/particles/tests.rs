@@ -740,7 +740,7 @@ fn every_builtin_kind_and_placement_loads() {
         .collect();
     assert_eq!(
         placed.len(),
-        56,
+        57,
         "one for each inline emitter there was, and Fyrbeorg's glow and sparks"
     );
     for p in &placed {

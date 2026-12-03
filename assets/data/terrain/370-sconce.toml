@@ -1,4 +1,5 @@
-# Light sources. Emitting terrain must be transparent so light cannot leak through it.
+# Light sources. A wall torch on its bracket, in the cell before its wall (a room's corner, along a
+# wall): sight and light pass it. One set in the wall itself is `wall_sconce`.
 
 [[terrain]]
 id = "sconce"
@@ -7,7 +8,7 @@ glyph = "¡"
 fg = "#ffb860"
 ground = "floor"
 walkable = false
-# Set in a wall: its light shines out of it, but sound stops at it as at the wall (#2480).
+# Sound stops at it as at the wall behind it (#2480).
 blocks_sound = true
 light = "sconce"
 glow = 0.4

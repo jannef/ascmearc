@@ -9,7 +9,7 @@
 # stairs, furniture. It has no `bg`; `ground` names the plain ground terrain it stands on where
 # neither its cell nor its level says otherwise, a level file's `ground`; plain ground is
 # walkable and transparent, and no feature, door, stairs, or light itself; docs/dev/rendering.md
-# "Features and their ground"), walkable (default true), transparent (default true), move_cost (what a step onto it costs, in percent of a normal step,
+# "Features and their ground"), walkable (default true), transparent (sight and light pass it; default true), move_cost (what a step onto it costs, in percent of a normal step,
 # the `step` cost in actions.toml; default 100; local levels only), opens_to / closes_to (doors),
 # sturdiness (closed doors: a kick breaks the door with a chance of the kicker's Strength
 # score in it, and the broken door is gone: its cell is the ground it stood on, docs/dev/doors.md),
@@ -24,7 +24,8 @@
 # grave (true: a grave whose inscription look mode reads), burial (a place for
 # one of the run's dead: the grave terrain it becomes when one is laid there, the same in every
 # rule, checked at load; docs/dev/graves.md), stairs ("up"/"down"),
-# light (a preset in lights.toml the terrain emits), bounce (gameplay: the tint of the
+# light (a preset in lights.toml the terrain emits; terrain that is not transparent, a wall torch
+# set in its wall, sheds it from its cell into the open cells beside it and never through itself), bounce (gameplay: the tint of the
 # light the surface bounces, "#rrggbb", default white = neutral), height (gameplay: how many cells tall it stands for sun shadows; default 1 if opaque, else 0),
 # roofed (gameplay: under a roof, never lit by the sun or the sky; default false),
 # stains (presentation-only: whether blood stains it; default true; water, lava,
@@ -43,8 +44,8 @@
 # muffle (the
 # loudness a sound loses entering the cell, at most 300; default 0, but solid terrain, neither
 # walkable nor transparent, blocks sound unless it has a muffle), and blocks_sound (true: it
-# blocks sound as solid terrain does though light and sight pass it, a fitting set in a wall that
-# shines out of it, the wall torch; default false; never with a muffle).
+# blocks sound as solid terrain does though light and sight pass it, the wall torch on its bracket
+# before its wall; default false; never with a muffle).
 # Breaking walls (gameplay): hardness (the work it takes to dig
 # through; a pick-axe at Strength 10 does 10 a turn of digging, so hardness 600 takes it 60 turns,
 # 6 minutes; an explosion breaks it if its blast is greater) and becomes (what it turns into once

@@ -1,0 +1,19 @@
+# A wall torch set in the wall itself: it stops sight, light, and sound as its wall does, and its own
+# light shines out into the open cells beside it (a torch between two rooms lights both). One that
+# stands in a cell before its wall is `sconce`.
+
+[[terrain]]
+id = "wall_sconce"
+name = "wall torch"
+glyph = "¡"
+fg = "#ffb860"
+ground = "floor"
+walkable = false
+transparent = false
+light = "sconce"
+glow = 0.4
+stains = false
+
+# An occasional spark.
+[[terrain.particles]]
+kind = "sconce_sparks"

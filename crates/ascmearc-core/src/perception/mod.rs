@@ -75,6 +75,10 @@
 //!   would be, but only if the viewer sees a face the source lights (an adjacent visible
 //!   transparent cell receives the same source), so light never leaks through a wall to a viewer
 //!   on its dark side. Its bounce light is the brightest of its visible transparent neighbors'.
+//! - **A light in a wall**: a source on an opaque cell (a wall torch set in its wall) shines from
+//!   its cell into the open cells beside it, as its shadowcast starts there, and never through
+//!   the cell: the cell stops sight and other lights as its wall does, and shows its own light
+//!   by the wall-face rule.
 //! - **Wall completion**: an opaque cell within view range that bounds a transparent cell seen by
 //!   light or darkvision is visible even outside line of sight (symmetric shadowcasting can show
 //!   floor through a narrow gap without the walls around it). Such a cell shows only its terrain

@@ -68,10 +68,12 @@ pub(super) fn lights(content: &Content) -> String {
 fn light_name(content: &Content, id: LightId) -> String {
     let preset = &content.light_presets()[usize::from(id.0)];
     let words = |id: &str| id.replace('_', " ").replace("uv", "UV");
-    let terrain: Vec<&str> = (content.terrain_defs().iter())
+    // A name once: both wall torches, the one before its wall and the one set in it, are one.
+    let mut terrain: Vec<&str> = (content.terrain_defs().iter())
         .filter(|t| t.light == Some(id))
         .map(|t| t.name.as_str())
         .collect();
+    terrain.dedup();
     if !terrain.is_empty() {
         return capital(&terrain.join(", "));
     }

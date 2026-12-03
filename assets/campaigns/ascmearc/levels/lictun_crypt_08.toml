@@ -25,11 +25,11 @@ map = '''
 #####.........r....::::::rEEEEEEEEEEE:::r.............S..#####
 #####............:::::rrrrrrrEEEEErrrrrr::...............#####
 #####....P....P.:::P:rrrrrEEEEEEErrrrrrP:::.P....P.......#####
-###t#..........:::::rrrEEEEEEEEEEEEErrr:::::.............S.i##
+###ŧ#..........:::::rrrEEEEEEEEEEEEErrr:::::.............S.i##
 ##.............::::rrrEEEEEEEEEEEEEEErrr::::................##
 ##<....O...O..::O::rrrEEEEEEEEEEEEEEErrr::O::.O....O.....F.v##
 ##.............::::rrEEEEEEEEEEEEEEEEErr::::................##
-###t#..........::::rrrEEEEEEEEEEEEEEErrr::::.............S.i##
+###ŧ#..........::::rrrEEEEEEEEEEEEEEErrr::::.............S.i##
 #####....P....P.:::PrrEEEEEEEEEEEEEEErrP:::.P....P.......#####
 #####............::::rrEEEEEEEEEEEEErr::::...............#####
 #####..............r::rrrrEEEEEEErrrr:::....r.........S..#####
@@ -56,6 +56,7 @@ epitaph = "Here lies {name}, {death}. Laid where the roof still holds."
 "O" = "open_sarcophagus"
 "i" = "candles"
 "t" = "sconce"
+"ŧ" = "wall_sconce"
 "<" = { terrain = "stairs_up", to = "lictun_crypt_07" }
 "S" = { terrain = "floor", statue_place = true }
 "v" = { terrain = "floor", burial_stairs = "stairs_down" }
