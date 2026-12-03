@@ -5,14 +5,13 @@
 use crate::check::Problem;
 use crate::level::{LEVEL_RATE, Level, STEP};
 use crate::player::LEVEL;
-use crate::sound::{Category, Layer, Move, Sound, Wave};
+use crate::sound::{Layer, Move, Sound, Wave};
 use crate::tail_samples;
 
 /// A sine patch at A4 with a 20 ms decay: what music's tests play.
 fn sine() -> Sound {
     let mut sound = Sound::new(
         "sine",
-        Category::Interface,
         vec![Layer {
             freq: Some(Move::fixed(440.0)),
             attack: 0.002,
@@ -20,7 +19,6 @@ fn sine() -> Sound {
             ..Layer::new(Wave::Sine)
         }],
     );
-    sound.spatial = false;
     sound.root = Some(69);
     sound
 }

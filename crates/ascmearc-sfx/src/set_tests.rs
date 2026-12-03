@@ -1,109 +1,48 @@
-//! The sound set as bytes (docs/design/audio.md §2.4): every field round-trips, damaged bytes
-//! are refused, the numbering is the sounds' slots in turn, and a buffer made in steps is
-//! [`render`]'s, bit for bit, at every rate.
+//! The sound set as bytes (docs/design/audio.md §2.4): the sounds, the loudness, and the
+//! muffled renderings round-trip, damaged bytes are refused, the numbering is the sounds' slots
+//! in turn, and a buffer made by the maker in steps is the synthesiser's rendering, bit for
+//! bit. (That a rendering in steps is `render`'s at every rate is the synthesiser's own test.)
 
-use crate::loudness::Loudness;
 use crate::set::{BLOCK, KIND, Maker, Muffled, Set, Step, muffled_number, number, pack};
-use crate::sound::{
-    Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, Move, Onset, Pluck, Reverb, Scoop,
-    Sound, Tremolo, Unison, Vibrato, Wave,
+use ascmearc_synth::{
+    Curve, Echo, Jitter, Layer, Limits, Loudness, Move, Rendering, Reverb, Sound, Wave, bank,
+    render, render_muffled,
 };
-use crate::test_support::patches;
-use crate::voice::{Rendering, render, render_muffled};
 
-/// A stereo sound with every optional field of a sound and of a layer given, an echo, a room,
-/// and a feed: what the codec must carry whole.
-pub(crate) fn everything() -> Sound {
-    let mut tone = Layer::new(Wave::Pulse);
-    tone.freq = Some(Move::over(440.0, 220.0, 0.05));
-    tone.duty = Some(Move::new(0.25, 0.5));
-    tone.pit = true;
-    tone.jumps = vec![Jump {
-        at: 0.05,
-        semitones: 7.0,
-    }];
-    tone.vibrato = Some(Vibrato {
-        depth: 0.3,
-        rate: 6.0,
-        after: 0.02,
-    });
-    tone.repeat = Some(12.0);
-    tone.attack = 0.004;
-    tone.hold = 0.05;
-    tone.decay = 0.2;
-    tone.curve = Curve::Linear;
-    tone.tremolo = Some(Tremolo {
-        depth: 0.2,
-        rate: 9.0,
-    });
-    tone.level = -3.0;
-    tone.lowpass = Some(Move::fixed(4000.0));
-    tone.resonance = Some(1.2);
-    tone.highpass = Some(Move::fixed(80.0));
-    tone.pan = -0.4;
-    tone.bright = Some(0.05);
-    tone.scoop = Some(Scoop {
-        semitones: -1.0,
-        over: 0.03,
-    });
-    tone.breath = Some(Breath {
-        level: -30.0,
-        centre: 2500.0,
-        q: Some(0.8),
-        onset: Some(Onset {
-            level: -6.0,
-            fall: 0.02,
-        }),
-    });
-    tone.formants = [
-        Some(Formant {
-            freq: 1100.0,
-            gain: 9.0,
-            q: 4.0,
-        }),
-        Some(Formant {
-            freq: 2800.0,
-            gain: -4.0,
-            q: 2.0,
-        }),
-        None,
-    ];
-    tone.unison = Some(Unison {
-        voices: 3,
-        detune: 12.0,
-        spread: 0.7,
-        phase: 0.5,
-    });
-    let mut grit = Layer::new(Wave::LfsrShort);
-    grit.freq = Some(Move::fixed(2000.0));
-    grit.at = 0.01;
-    grit.crush_rate = Some(Move::new(8000.0, 3000.0));
-    grit.crush_bits = Some(6);
-    grit.drive = Some(4.0);
-    grit.pan = 0.5;
-    let mut string = Layer::new(Wave::Pluck);
-    string.freq = Some(Move::fixed(330.0));
-    string.pluck = Some(Pluck {
-        ring: 0.8,
-        damp: 2500.0,
-        bright: 0.3,
-        lowest: 110.0,
-    });
-    let mut sound = Sound::new("everything", Category::Alerts, vec![tone, grit, string]);
-    sound.priority = 9;
-    sound.instances = 3;
-    sound.cooldown = 0.2;
-    sound.spatial = false;
-    sound.gain = -2.0;
-    sound.duck = 6.0;
+/// A beep: one square, mono, one slot.
+fn beep() -> Sound {
+    let mut layer = Layer::new(Wave::Pulse);
+    layer.freq = Some(Move::fixed(880.0));
+    layer.hold = 0.07;
+    layer.decay = 0.03;
+    layer.curve = Curve::Linear;
+    Sound::new("beep", vec![layer])
+}
+
+/// A crack of three slots, each a little other.
+fn crack() -> Sound {
+    let mut layer = Layer::new(Wave::White);
+    layer.highpass = Some(Move::fixed(2000.0));
+    layer.decay = 0.06;
+    let mut sound = Sound::new("crack", vec![layer]);
     sound.variations = 3;
     sound.jitter = Some(Jitter {
-        pitch: 0.5,
-        time: 0.05,
-        filter: 0.1,
-        gain: 1.0,
+        pitch: 0.0,
+        time: 0.1,
+        filter: 2.0,
     });
-    sound.seed = Some("named".into());
+    sound
+}
+
+/// A rumble in two ears, with an echo, a room, and a feed: a spaced stereo sound.
+fn rumble() -> Sound {
+    let mut layer = Layer::new(Wave::Brown);
+    layer.lowpass = Some(Move::fixed(900.0));
+    layer.pan = -0.3;
+    layer.hold = 0.05;
+    layer.decay = 0.25;
+    let mut sound = Sound::new("rumble", vec![layer]);
+    sound.gain = -2.0;
     sound.echo = Some(Echo {
         delay: 0.12,
         feedback: 0.3,
@@ -113,20 +52,17 @@ pub(crate) fn everything() -> Sound {
     });
     sound.reverb = Some(Reverb {
         size: 1.0,
-        decay: 0.4,
-        damp: 2000.0,
+        decay: 0.3,
+        damp: 3000.0,
         mix: 0.3,
-        width: 0.6,
+        width: 0.8,
     });
     sound.lfe = Some(-6.0);
     sound
 }
 
-/// The patches and the full sound: one set.
 fn sounds() -> Vec<Sound> {
-    let mut sounds: Vec<Sound> = patches().into_iter().map(|(_, sound)| sound).collect();
-    sounds.push(everything());
-    sounds
+    vec![beep(), crack(), rumble()]
 }
 
 /// A buffer made by a maker in steps, and how many steps it took.
@@ -146,7 +82,9 @@ fn made(maker: &mut Maker, buffer: u32, rate: u32) -> (Rendering, usize) {
 #[test]
 fn every_field_round_trips() {
     let sounds = sounds();
-    crate::validate(&everything(), &crate::Limits::CEILING).expect("the full sound is valid");
+    for sound in &sounds {
+        ascmearc_synth::validate(sound, &Limits::CEILING).expect("the sound is valid");
+    }
     let mix = Loudness {
         reference: -20.0,
         ceiling: -3.0,
@@ -162,7 +100,20 @@ fn every_field_round_trips() {
     assert_eq!(set.sounds, sounds);
     assert_eq!(set.loudness, mix);
     assert_eq!(set.muffled, muffled);
-    assert_eq!(KIND, 6);
+    assert_eq!(KIND, 7);
+}
+
+#[test]
+fn the_set_holds_the_synthesisers_list_after_its_length() {
+    let sounds = sounds();
+    let list = bank::write(&sounds);
+    let set = pack(&sounds, &Loudness::DEFAULT, &[]);
+    assert_eq!(set[..4], (list.len() as u32).to_le_bytes());
+    assert_eq!(&set[4..4 + list.len()], &list[..]);
+    // A list of another kind is refused through the set.
+    let mut other = set;
+    other[4..6].copy_from_slice(&(bank::KIND + 1).to_le_bytes());
+    assert!(Set::read(&other).unwrap_err().contains("of kind"));
 }
 
 #[test]
@@ -177,9 +128,7 @@ fn a_set_with_no_sound_is_a_set_of_no_buffers() {
 fn the_buffers_are_each_sounds_slots_in_turn() {
     let sounds = sounds();
     let set = Set::read(&pack(&sounds, &Loudness::DEFAULT, &[])).expect("reads");
-    let patches = sounds.len() as u32 - 1;
-    // Every patch has one slot; the last sound three.
-    assert_eq!(set.buffers(), patches + 3);
+    assert_eq!(set.buffers(), 1 + 3 + 1);
     for (index, sound) in sounds.iter().enumerate() {
         for slot in 0..sound.variations {
             let n = number(&sounds, index, slot).expect("a buffer");
@@ -196,15 +145,15 @@ fn the_buffers_are_each_sounds_slots_in_turn() {
 #[test]
 fn damaged_bytes_are_refused_not_read() {
     let bytes = pack(&sounds(), &Loudness::DEFAULT, &[]);
-    for cut in [0, 3, 4, bytes.len() / 2, bytes.len() - 1] {
+    for cut in [0, 3, 4, 7, bytes.len() / 2, bytes.len() - 1] {
         assert!(Set::read(&bytes[..cut]).is_err(), "cut at {cut}");
     }
     let mut longer = bytes.clone();
     longer.push(0);
     assert!(Set::read(&longer).unwrap_err().contains("runs on"));
-    // A count of four billion sounds asks for no memory: it is past the end.
+    // A list's length of four billion bytes asks for no memory: it is past the end.
     let mut huge = bytes.clone();
-    huge[2..6].copy_from_slice(&u32::MAX.to_le_bytes());
+    huge[..4].copy_from_slice(&u32::MAX.to_le_bytes());
     assert!(
         Set::read(&huge)
             .unwrap_err()
@@ -222,11 +171,6 @@ fn damaged_bytes_are_refused_not_read() {
         (last.id.as_str(), slot),
         (many[0].id.as_str(), u32::MAX - 1)
     );
-    // The first sound's category, after its id.
-    let mut category = bytes;
-    let at = 2 + 4 + 4 + sounds()[0].id.len();
-    category[at] = 9;
-    assert!(Set::read(&category).unwrap_err().contains("no category 9"));
 }
 
 #[test]
@@ -235,7 +179,7 @@ fn a_buffer_made_in_steps_is_the_rendering_bit_for_bit() {
     let mix = Loudness::DEFAULT;
     let mut maker = Maker::default();
     let buffers = maker.load(&pack(&sounds, &mix, &[])).expect("loads");
-    for rate in [8000, 44100, 48000, 96000, 768_000] {
+    for rate in [8000, 48000, 96000] {
         for (index, sound) in sounds.iter().enumerate() {
             for slot in 0..sound.variations {
                 let n = number(&sounds, index, slot).expect("a buffer");
@@ -243,33 +187,19 @@ fn a_buffer_made_in_steps_is_the_rendering_bit_for_bit() {
                 let (made, steps) = made(&mut maker, n, rate);
                 let whole = render(sound, rate, slot, &mix).expect("renders");
                 assert_eq!(made, whole, "{} slot {slot} at {rate} Hz", sound.id);
-                // A step is a block at the most: the fill's steps, then the finish's, which
-                // measures and scales a block a step (and a spaced sound's trim after).
-                let voice = crate::Voice::slot(sound, rate, slot).expect("a voice");
-                let blocks = voice.samples().div_ceil(BLOCK);
-                assert_eq!(steps, blocks + finish_steps(sound, rate, slot, &mix));
-                assert!(steps >= 3 * blocks, "{} at {rate} Hz: {steps}", sound.id);
+                // Really in steps: at least the fill's blocks and a step of the finish.
+                let frames = ascmearc_synth::Voice::slot(sound, rate, slot)
+                    .expect("a voice")
+                    .samples();
+                assert!(steps > frames.div_ceil(BLOCK), "{} at {rate} Hz", sound.id);
             }
         }
     }
 }
 
-/// How many steps a [`Finish`](crate::Finish) of slot `slot` alone takes.
-fn finish_steps(sound: &Sound, rate: u32, slot: u32, mix: &Loudness) -> usize {
-    let mut voice = crate::voice::voice_for(sound, rate, slot, mix, None).expect("a voice");
-    let mut samples = vec![0.0; crate::voice::planar_len(&voice)];
-    voice.fill(&mut samples, 0, voice.samples());
-    let mut finish = crate::Finish::new(&voice, samples, sound, rate, mix);
-    let mut steps = 1;
-    while finish.step().is_none() {
-        steps += 1;
-    }
-    steps
-}
-
 #[test]
 fn a_buffer_the_renderer_refuses_fails_in_its_first_step() {
-    let mut sound = everything();
+    let mut sound = rumble();
     sound.layers[0].attack = -1.0;
     let mut maker = Maker::default();
     maker
@@ -277,13 +207,13 @@ fn a_buffer_the_renderer_refuses_fails_in_its_first_step() {
         .expect("the bytes read: the maker checks the sound itself");
     assert!(maker.begin(0, 48000));
     match maker.step() {
-        Step::Failed(why) => assert!(why.contains("everything"), "{why}"),
+        Step::Failed(why) => assert!(why.contains("rumble"), "{why}"),
         other => panic!("{other:?}"),
     }
     // A rate the renderer is not defined for: the same.
     let mut maker = Maker::default();
     maker
-        .load(&pack(&[everything()], &Loudness::DEFAULT, &[]))
+        .load(&pack(&[rumble()], &Loudness::DEFAULT, &[]))
         .expect("loads");
     assert!(maker.begin(0, 1000));
     assert!(matches!(maker.step(), Step::Failed(_)));
@@ -301,7 +231,7 @@ fn the_muffled_renderings_follow_the_sounds_own() {
             corner: 3000.0,
         },
         Muffled {
-            sound: 0,
+            sound: 1,
             corner: 1200.0,
         },
         Muffled {
@@ -338,7 +268,7 @@ fn the_muffled_renderings_follow_the_sounds_own() {
 
 #[test]
 fn a_muffled_buffer_made_in_steps_is_the_muffled_rendering_bit_for_bit() {
-    let sounds = vec![everything()];
+    let sounds = vec![rumble()];
     let mix = Loudness::DEFAULT;
     let muffled = [Muffled {
         sound: 0,

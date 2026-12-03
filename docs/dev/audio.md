@@ -6,6 +6,17 @@ is `docs/design/audio.md`; this file describes what is built. The synthesiser
 in its crate docs, and `cargo xtask sfx` is in docs/dev/cli.md "`cargo xtask` commands in
 detail".
 
+**Two crates.** The synthesiser is a library that knows no game: a sound's layers and what is
+done to their sum, its checks, its renderings, and `bank`, a list of sounds as bytes.
+**`crates/ascmearc-sfx`** is the game's side of a sound (#2427): its `Mix` (the `category`, its
+bus and volume row; `priority`, `instances`, `cooldown`, `spatial`, `duck`, and the play's
+`jitter.gain`), which the mixer reads and the renderer never does, beside the synthesiser's
+`Sound` in a `GameSound`; the `Category` enum; `validate`, the mix's ranges and then the
+synthesiser's checks; the sound files' form (`ascmearc_sfx::File`, its `serde` feature); and
+the sound set (`ascmearc_sfx::set`: the bytes and the `Maker`), the seam between the game and
+its host's set-up thread on the desktop and in the web's worker. Core, the client, the worklet,
+and xtask depend on it; the synthesiser and the music crate do not.
+
 ## The sound files: `data/sounds/`
 
 **Presentation only.** No rule reads the folder and it is not in the content fingerprint, as
@@ -19,7 +30,7 @@ same run with sounds added and the mix changed and compares the state hash after
 | `limits.toml` | `[limits]`: what the content may ask for (sounds, a sound's layers, length, and variations, the set's buffers, the cache's megabytes), each under a ceiling in the code |
 | `mix.toml` | how the sounds are put together: `[loudness]` and `[lfe]` (the synthesiser's `Loudness`), `[voices]`, `[turn]`, `[place]`, `[heard.loud]`, `[heard.clear]`, `[heard.faint]`, `[levels]`, `[duck]`, `[limiter]`, `[reduced]`, `[setup]`, `[music]` (the music's level, budget, and fades: docs/dev/music.md "The loader", "The title's music"). Every table and number required, each number in a range in the code |
 | `map.toml` | the event map (docs/design/audio.md §5.1): `[[on]]` rules, each a trigger (`event`), its selectors, and `sound` or `play`. Optional: content with no map plays nothing |
-| any other `.toml` | a family of `[[sound]]` entries (`interface.toml`, `world.toml`, ...), in the synthesiser's form |
+| any other `.toml` | a family of `[[sound]]` entries (`interface.toml`, `world.toml`, ...): each entry one flat table, the mix's fields beside the synthesiser's (`ascmearc_sfx::File`) |
 
 A campaign's `data/sounds/` may add families; `limits.toml`, `mix.toml`, and `map.toml` are the
 base folder's alone (a campaign's is refused, naming its path). A mod replaces any file whole
@@ -28,15 +39,18 @@ base folder's alone (a campaign's is refused, naming its path). A mod replaces a
 **The loader** is `crates/ascmearc-core/src/content/sound/`:
 
 - `load.rs` reads the table (`ContentFiles::table("sounds")`, so every file counts as read),
-  sorts the files into the limits, the mix, and the families, and checks each sound with the
-  synthesiser's own `validate` against the limits file's numbers. A family file reads straight
-  into `ascmearc_synth::File` (the synthesiser's `serde` feature): there is one copy of the
-  vocabulary. Then the whole set: no id twice (across files and campaigns), at most `sounds`
+  sorts the files into the limits, the mix, and the families, and checks each sound with
+  `ascmearc_sfx::validate` (the mix's ranges, then the synthesiser's own `validate`) against the
+  limits file's numbers. A family file reads into `ascmearc_sfx::File`: each `[[sound]]` entry
+  is read as a table, the mix's fields (and `jitter.gain`) taken out into a `Mix`, and the rest
+  read by the synthesiser's own form (its `serde` feature), so there is one copy of each
+  vocabulary and the files keep the one flat shape their authors write. Then the whole set: no id twice (across files and campaigns), at most `sounds`
   sounds, and at most `buffers` renderings (each sound's `variations`, and each slot of a sound
   a `heard` rule plays again at each muffle class: `Sounds::buffers`).
 - `limits.rs`: `SoundLimits`. The three a single sound is checked against are the
-  synthesiser's `Limits`, and their ceilings its `Limits::CEILING`, what its voice is made to
-  hold; `sounds`, `buffers`, and `cache_mb` have ceilings of their own, written beside each in `limits.toml`.
+  synthesiser's `Limits` (the game's numbers, and the defaults for content with no file, are
+  here: the synthesiser keeps only the ceilings), and their ceilings its `Limits::CEILING`, what
+  its voice is made to hold; `sounds`, `buffers`, and `cache_mb` have ceilings of their own, written beside each in `limits.toml`.
 - `mix.rs`: `SoundMix` and its tables. `[loudness]` and `[lfe].crossover` are checked by
   `Loudness::validate`; the rest by the ranges in `mix.rs`'s `range` module, written beside each
   number in `mix.toml`. `[reduced].plays` is at most `[turn].plays`, and the `[heard]` gains fall
@@ -70,7 +84,7 @@ base folder's alone (a campaign's is refused, naming its path). A mod replaces a
   (the seen triggers, the ids, their refusals). `cargo xtask sfx --map` lists the rules and what
   no rule answers (docs/dev/cli.md).
 - `mod.rs`: `Sounds`, what `Content::sounds()` gives: the sounds in the table's order
-  (`all`, `get`), the file each came from (`file_of`, for errors of the rules that will name
+  (`all`, `get`, each a `GameSound`: the synthesiser's `sound` and the mixer's `mix`), the file each came from (`file_of`, for errors of the rules that will name
   sounds), `limits`, `mix`, `map`, and `buffers` (the set's renderings, muffled ones counted).
 
 **Every error names its file**: a sound the synthesiser refuses gives the family's file and
@@ -80,8 +94,8 @@ numbers file missing names the first family that holds a sound. Each refusal has
 `content/sound/tests.rs`.
 
 **A patch is not a sound.** A sound of category `music` is an instrument a piece's notes play
-(docs/design/music.md §9.1): the loader keeps it apart (`Sounds::patches`, not among
-`Sounds::all`), checks it as a patch with the music's limits (`validate_patch`, docs/dev/music.md
+(docs/design/music.md §9.1): the loader keeps it apart (`Sounds::patches`, the synthesiser's
+`Sound` alone, its mix's fields passed over: not among `Sounds::all`), checks it as a patch with the music's limits (`validate_patch`, docs/dev/music.md
 "The loader"), and counts it in neither `sounds` nor `buffers`. The map cannot name one, the
 sound set holds none, and `cargo xtask sfx` leaves them to `cargo xtask music`. Its bus is the
 music's (`BUS_MUSIC`). The patches are `data/sounds/music.toml` (the orchestra) and `organ.toml` (the portative).
@@ -136,26 +150,29 @@ thread does for a sound, which is to **say what should be heard and nothing more
 nothing, holds no buffer, and frees none (the owner's rule); the engine's set-up thread renders
 and its audio thread mixes (docs/dev/client.md "The engine's mixer", "The desktop's output").
 
-- **The maker** (`audio/makers.rs`, `SetMaker`): `ascmearc_synth::set::Maker` behind the seam's
+- **The maker** (`audio/makers.rs`, `SetMaker`): `ascmearc_sfx::set::Maker` behind the seam's
   `BufferMaker`. `Client::sound` gives one to the host when it starts (`main.rs`'s
   `host::App::sound`), unless `--no-audio`; the host calls it on its set-up thread only. The
   game's desktop build turns the engine's `audio-device` feature on (`crates/ascmearc/Cargo.toml`).
 - **The set** (`audio/set.rs`, `Packed`): the content's sounds packed once a content
-  (`ascmearc_synth::set::pack`: every field of every sound, written by the synth's list codec
-  `ascmearc_synth::bank` with its own version, and the mix's `[loudness]` and `[lfe]`; music
-  stores its patches with the same codec, not in a set, so the set's format is the effects'
-  alone), the interface's sounds first so that they are rendered first, then the rest in the
+  (`ascmearc_sfx::set::pack`: every synthesiser's field of every sound, written by the synth's
+  list codec `ascmearc_synth::bank` with its own version, and the mix's `[loudness]` and
+  `[lfe]`; the mixer's fields of a sound stay on the game's thread, which plays a buffer by its
+  number; music stores its patches with the same codec, not in a set, so the set's format is
+  the effects' alone), the interface's sounds first so that they are rendered first, then the rest in the
   content's order. A buffer is a sound's variation slot, numbered by each sound's slots in turn
   (`Packed::number`). After them come the **muffled renderings**: each sound a `heard` rule plays,
-  in the set's order, at each muffle class, every slot (`ascmearc_synth::set::Muffled`, the set's
+  in the set's order, at each muffle class, every slot (`ascmearc_sfx::set::Muffled`, the set's
   format 2; `Packed::number` with the class's corner). A muffled rendering is the synthesiser's
   `Voice::muffled`: the same sound through a two-pole low-pass at the corner after the band's
   top, then made as loud as every rendering is, so how much quieter it plays is the play's gain
   alone (`render_muffled`; `filter_tests.rs` holds the response). The
-  synthesiser's `set` module documents the bytes; its `Maker` renders a buffer in steps of
-  4096 frames at most, then steps its `Finish`, which brings it to the loudness and trims a
-  spaced sound's end in steps of the same size: the same bits as `render` (`set_tests.rs`;
-  the client's `audio/tests.rs` holds the built-in set to it, and to a step a block).
+  `set` module (`crates/ascmearc-sfx/src/set.rs`) documents the bytes; its `Maker` renders a
+  buffer with the synthesiser's `InSteps`, which fills it in steps of 4096 frames at most, then
+  steps its `Finish`, which brings it to the loudness and trims a spaced sound's end in steps
+  of the same size: the same bits as `render` (the synthesiser's `finish_tests.rs` and
+  `ascmearc-sfx`'s `set_tests.rs`; the client's `audio/tests.rs` holds the built-in set to it,
+  and to a step a block).
 - **A frame** (`audio/mod.rs`, `Sound::frame`): the levels every frame, from the `[audio]`
   settings (`settings/audio.rs`): the master and the four rows as `(percent / 100)²`, the Game
   row on the world, combat, and magic buses, the Music row on the music bus (ambience has no row

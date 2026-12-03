@@ -12,10 +12,10 @@ use crate::loudness::Loudness;
 use crate::noise::Rng;
 use crate::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 use crate::sound::{
-    Breath, Category, Formant, Layer, Limits, MAX_FORMANTS, Move, Onset, PatchLimits, Scoop, Sound,
-    Vibrato, Wave,
+    Breath, Formant, Layer, Limits, MAX_FORMANTS, Move, Onset, Scoop, Sound, Vibrato, Wave,
 };
 use crate::stats::{Stats, band_power, hash};
+use crate::test_support::PATCH_LIMITS;
 use crate::test_support::{decibels, power_at, sound};
 use crate::voice::render;
 
@@ -36,9 +36,8 @@ impl Tables for Lists {
 }
 
 fn patch(id: &str, root: u8, layers: Vec<Layer>) -> Sound {
-    let mut sound = Sound::new(id, Category::Music, layers);
+    let mut sound = Sound::new(id, layers);
     sound.root = Some(root);
-    sound.spatial = false;
     sound
 }
 
@@ -226,7 +225,6 @@ fn bright_at_zero_db_is_the_plain_low_pass_to_the_bit() {
     assert_eq!(hash(&a), hash(&b));
     // And a sound, always at 0 dB, renders as without it.
     let mut sound = bright.clone();
-    sound.category = Category::World;
     sound.root = None;
     sound.layers[0].hold = 0.2;
     let mut without = sound.clone();
@@ -597,7 +595,7 @@ fn the_brass_and_woodwind_fields_are_checked() {
     assert!(matches!(field(low).1, Problem::Reaches { .. }));
     // Every demonstration patch is a patch.
     for patch in [horn(), oboe(), flute()] {
-        validate_patch(&patch, &PatchLimits::DEFAULT).expect("a patch of two layers or fewer");
+        validate_patch(&patch, &PATCH_LIMITS).expect("a patch of two layers or fewer");
     }
 }
 
@@ -677,7 +675,6 @@ fn the_files_write_the_brass_and_woodwind_fields() {
     let text = r#"
         [[sound]]
         id = "oboe"
-        category = "music"
         root = "A4"
 
         [[sound.layer]]

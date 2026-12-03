@@ -7,7 +7,8 @@
 //! The music loader takes `[music]`'s numbers that a piece is timed and played with into its
 //! packed bytes (docs/design/music.md §10.5).
 
-use ascmearc_synth::{Category, Loudness};
+use ascmearc_sfx::Category;
+use ascmearc_synth::Loudness;
 use serde::Deserialize;
 
 /// The mix file's numbers. Seconds, decibels, hertz, and cells.

@@ -44,6 +44,7 @@ const CRATES: &[(&str, &str)] = &[
     ("ascmearc_lang", "crates/ascmearc-lang/"),
     ("ascmearc_music", "crates/ascmearc-music/"),
     ("ascmearc_score", "crates/ascmearc-score/"),
+    ("ascmearc_sfx", "crates/ascmearc-sfx/"),
     ("ascmearc_synth", "crates/ascmearc-synth/"),
     ("xtask", "xtask/"),
 ];

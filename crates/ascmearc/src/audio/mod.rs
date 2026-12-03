@@ -44,7 +44,7 @@ use crate::game::Game;
 use crate::settings::AudioSettings;
 use ascmearc_core::content::Content;
 use ascmearc_core::content::music::Place;
-use ascmearc_synth::Category;
+use ascmearc_sfx::{Category, Mix};
 pub use makers::{MUSIC, MusicMaker, SetMaker};
 pub use set::Packed;
 use std::collections::BTreeMap;
@@ -339,12 +339,12 @@ fn params(settings: &AudioSettings) -> AudioParams {
     }
 }
 
-/// The gain a play of `sound` holds the other buses at (§6.3): none with reduced audio.
-fn duck(sound: &ascmearc_synth::Sound, settings: &AudioSettings) -> f32 {
+/// The gain a play of a sound of `mix` holds the other buses at (§6.3): none with reduced audio.
+fn duck(mix: &Mix, settings: &AudioSettings) -> f32 {
     if settings.reduced {
         1.0
     } else {
-        linear(-sound.duck)
+        linear(-mix.duck)
     }
 }
 

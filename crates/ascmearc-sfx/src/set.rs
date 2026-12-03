@@ -10,37 +10,36 @@
 //! they are rendered first.
 //!
 //! **Muffled renderings** (docs/design/audio.md §5.4) come after every sound's own: each
-//! [`Muffled`] is a sound of the set at a muffle's corner ([`Voice::muffled`]), all its slots in
-//! turn, in the order packed ([`muffled_number`]). The client packs one for each sound a `heard`
-//! rule plays and each of the mix's muffle classes.
+//! [`Muffled`] is a sound of the set at a muffle's corner
+//! ([`ascmearc_synth::Voice::muffled`]), all its slots in turn, in the order packed
+//! ([`muffled_number`]). The client packs one for each sound a `heard` rule plays and each of
+//! the mix's muffle classes.
 //!
-//! **The same bits as [`render`](crate::render)**: a buffer is made by the voice `render` runs,
-//! filled in blocks of at most [`BLOCK`] frames (any cut into blocks gives the same samples),
-//! and finished as `render` finishes it. The finish (the loudness measured over the whole
-//! buffer, the scale, a spaced sound's trim) is a [`Finish`] stepped in blocks of the same
-//! size, so that no step of the maker, the fill's or the finish's, works on more than a block.
+//! **The same bits as [`render`](ascmearc_synth::render)**: a buffer is the synthesiser's
+//! [`InSteps`], which fills the voice `render` runs in blocks of at most [`BLOCK`] frames and
+//! then finishes it as `render` does, a block a step, so that no step of the maker works on
+//! more than a block.
 //!
-//! **The format** ([`KIND`]): little-endian; the sounds as a list of [`crate::bank`]'s, which
-//! carries its own version (a sound's fields are [`crate::bank::KIND`]'s, not this one's),
-//! then the loudness (six `f64`s, its fields in order), then a `u32` count of muffled
-//! renderings, each a sound's `u32` place and its corner's `f64`. The reader refuses bytes that
-//! end early, run on, or name a value no field has; the maker checks every sound again when it
-//! makes its voice.
+//! The set carries the synthesiser's sounds only: the mixer's fields of a sound ([`crate::Mix`])
+//! stay on the game's side, which plays a buffer by its number.
+//!
+//! **The format** ([`KIND`]): little-endian; the sounds as a `u32` byte length and a list of
+//! [`ascmearc_synth::bank`]'s, which carries its own version (a sound's fields are
+//! [`bank::KIND`]'s, not this one's), then the loudness (six `f64`s, its fields in order), then
+//! a `u32` count of muffled renderings, each a sound's `u32` place and its corner's `f64`. The
+//! reader refuses bytes that end early, run on, or name a value no field has; the maker checks
+//! every sound again when it makes its voice.
 
-use crate::bank::{In, Out};
-use crate::finish::Finish;
-use crate::loudness::Loudness;
-use crate::sound::Sound;
-use crate::voice::{self, Rendering, Voice};
+use ascmearc_synth::{InSteps, Loudness, Rendering, Sound, bank};
+
+pub use ascmearc_synth::finish::BLOCK;
 
 /// The format's number, which the seam's sound set carries for the maker to check. 2: the
 /// muffled renderings. 3: a layer's `bright`, `scoop`, `breath`, and `formants`. 4: a layer's
-/// partials. 5: a layer's `unison` and `pluck`. 6: the sounds as a [`crate::bank`] list, with
-/// its own version: a sound's fields change [`crate::bank::KIND`] from here on, not this.
-pub const KIND: u16 = 6;
-
-/// The most frames one step renders.
-pub const BLOCK: usize = 4096;
+/// partials. 5: a layer's `unison` and `pluck`. 6: the sounds as a [`bank`] list, with its own
+/// version: a sound's fields change [`bank::KIND`] from here on, not this. 7: the list after
+/// its byte length (the set moved out of the synthesiser, which keeps the list's codec only).
+pub const KIND: u16 = 7;
 
 /// A muffled rendering of the set (§5.4): the sound at `sound` among the set's, every slot of
 /// it, through a low-pass at `corner` Hz.
@@ -54,7 +53,9 @@ pub struct Muffled {
 /// renderings.
 pub fn pack(sounds: &[Sound], loudness: &Loudness, muffled: &[Muffled]) -> Vec<u8> {
     let mut out = Out(Vec::new());
-    out.sounds(sounds);
+    let list = bank::write(sounds);
+    out.len(list.len());
+    out.0.extend_from_slice(&list);
     write_loudness(&mut out, loudness);
     out.len(muffled.len());
     for muffled in muffled {
@@ -117,7 +118,9 @@ impl Set {
     /// Reads a set's bytes ([`pack`]'s).
     pub fn read(bytes: &[u8]) -> Result<Set, String> {
         let mut input = In { bytes, at: 0 };
-        let sounds = input.sounds()?;
+        let size = input.len()?;
+        let sounds = bank::read(&bytes[input.at..input.at + size])?;
+        input.at += size;
         let loudness = read_loudness(&mut input)?;
         let count = input.len()?;
         let mut muffled = Vec::new();
@@ -191,21 +194,9 @@ pub enum Step {
 #[derive(Debug, Default)]
 pub struct Maker {
     set: Option<Set>,
-    job: Option<Job>,
+    job: Option<InSteps>,
     /// Why the buffer begun cannot be made, for its first step to say.
     failed: Option<String>,
-}
-
-/// The buffer begun: its voice, its samples, and how far they are made; once every frame is
-/// filled, the samples move into its finish.
-#[derive(Debug)]
-struct Job {
-    buffer: u32,
-    rate: u32,
-    voice: Voice,
-    samples: Vec<f32>,
-    made: usize,
-    finish: Option<Finish>,
 }
 
 impl Maker {
@@ -227,59 +218,24 @@ impl Maker {
         let Some((sound, slot, muffle)) = set.buffer(buffer) else {
             return false;
         };
-        self.job = Some(
-            match voice::voice_for(sound, rate, slot, &set.loudness, muffle) {
-                Ok(voice) => Job {
-                    buffer,
-                    rate,
-                    samples: vec![0.0; voice::planar_len(&voice)],
-                    voice,
-                    made: 0,
-                    finish: None,
-                },
-                Err(error) => {
-                    self.failed = Some(format!("sound `{}`: {error}", sound.id));
-                    return true;
-                }
-            },
-        );
+        match InSteps::new(sound, rate, slot, &set.loudness, muffle) {
+            Ok(steps) => self.job = Some(steps),
+            Err(error) => self.failed = Some(format!("sound `{}`: {error}", sound.id)),
+        }
         true
     }
 
     /// The next step of the buffer begun: [`BLOCK`] frames filled, then the finish's steps of
-    /// [`BLOCK`] frames each ([`Finish::step`]), the last of which gives the buffer. With
+    /// [`BLOCK`] frames each ([`InSteps::step`]), the last of which gives the buffer. With
     /// nothing begun, it fails.
     pub fn step(&mut self) -> Step {
         if let Some(why) = self.failed.take() {
             return Step::Failed(why);
         }
-        let (Some(set), Some(job)) = (&self.set, &mut self.job) else {
+        let Some(steps) = &mut self.job else {
             return Step::Failed("no buffer begun".into());
         };
-        let frames = job.voice.samples();
-        if job.made < frames {
-            let count = BLOCK.min(frames - job.made);
-            job.voice.fill(&mut job.samples, job.made, count);
-            job.made += count;
-            return Step::More;
-        }
-        let finish = match &mut job.finish {
-            Some(finish) => finish,
-            None => {
-                let Some((sound, ..)) = set.buffer(job.buffer) else {
-                    return Step::Failed(format!("no buffer {}", job.buffer));
-                };
-                let samples = std::mem::take(&mut job.samples);
-                job.finish.insert(Finish::new(
-                    &job.voice,
-                    samples,
-                    sound,
-                    job.rate,
-                    &set.loudness,
-                ))
-            }
-        };
-        match finish.step() {
+        match steps.step() {
             None => Step::More,
             Some(rendering) => {
                 self.job = None;
@@ -310,4 +266,58 @@ fn read_loudness(input: &mut In) -> Result<Loudness, String> {
         trim: input.f64()?,
         crossover: input.f64()?,
     })
+}
+
+/// The writer.
+struct Out(Vec<u8>);
+
+impl Out {
+    fn u32(&mut self, value: u32) {
+        self.0.extend_from_slice(&value.to_le_bytes());
+    }
+
+    fn len(&mut self, len: usize) {
+        self.u32(u32::try_from(len).unwrap_or(u32::MAX));
+    }
+
+    fn f64(&mut self, value: f64) {
+        self.0.extend_from_slice(&value.to_bits().to_le_bytes());
+    }
+}
+
+/// The reader.
+struct In<'a> {
+    bytes: &'a [u8],
+    at: usize,
+}
+
+impl In<'_> {
+    fn take<const N: usize>(&mut self) -> Result<[u8; N], String> {
+        let end = (self.at.checked_add(N)).filter(|&end| end <= self.bytes.len());
+        let Some(end) = end else {
+            return Err(format!("the bytes end early, at byte {}", self.at));
+        };
+        let mut out = [0; N];
+        out.copy_from_slice(&self.bytes[self.at..end]);
+        self.at = end;
+        Ok(out)
+    }
+
+    fn u32(&mut self) -> Result<u32, String> {
+        Ok(u32::from_le_bytes(self.take()?))
+    }
+
+    /// A count or a length, no larger than the bytes left could hold: a damaged one asks for
+    /// no memory.
+    fn len(&mut self) -> Result<usize, String> {
+        let len = usize::try_from(self.u32()?).unwrap_or(usize::MAX);
+        if len > self.bytes.len() - self.at {
+            return Err(format!("a count of {len} is past the bytes' end"));
+        }
+        Ok(len)
+    }
+
+    fn f64(&mut self) -> Result<f64, String> {
+        Ok(f64::from_bits(u64::from_le_bytes(self.take()?)))
+    }
 }

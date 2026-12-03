@@ -118,9 +118,13 @@ no audio device, a capture, a replay, and `cargo dev-cli` behave exactly as toda
 crates/ascmearc-synth   NEW. Plain Rust below core, as ascmearc-lang is. Depends on `libm`
                         (and `serde` behind a feature, for the types' toml form). The
                         vocabulary's types and their validation, the renderer, the loudness
-                        measure, the statistics the tests read; `set.rs`: the sound set as
-                        bytes, and "buffer n of this set at this rate". No I/O, no clock, no
+                        measure, the statistics the tests read. No I/O, no clock, no
                         threads, `#![forbid(unsafe_code)]`.
+crates/ascmearc-sfx     (since #2427) the game's side of a sound: its place in the mix
+                        (category, priority, instances, cooldown, spatial, duck, the play's
+                        jitter of gain) beside the synth's `Sound`, the files' form, and
+                        `set.rs`: the sound set as bytes, and "buffer n of this set at this
+                        rate". The synth's vocabulary keeps none of the mixer's fields.
 crates/ascmearc-core    content/sound.rs: loads `assets/data/sounds/` with the rest of the
                         content, validates it (the synth's checks, the cross-references),
                         blames the file. Presentation only: no rule reads it and it is not in
@@ -301,7 +305,8 @@ AudioClosed                  // there is none (now)
   sounds first, then the sounds the rules name.
 - **The maker is given to the host when it starts**, with the stream makers of `music.md`
   §11.1: `host::window::run` takes them from the game's binary. `crates/ascmearc`'s
-  `audio/makers.rs` wraps `ascmearc_synth::set` in the trait: a dozen lines. On the web the
+  `audio/makers.rs` wraps `ascmearc_sfx::set` (in the synth until #2427) in the trait: a
+  dozen lines. On the web the
   host is given the audio module's address instead (§6.6), and the same `set` code is inside
   it.
 - **A maker works in steps**, so that the set-up thread can take a message between two

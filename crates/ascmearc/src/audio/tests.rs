@@ -37,7 +37,7 @@ fn the_mix_goes_first_and_the_set_once_a_device_is_open() {
         .frame(&settings, &content, &[], FRAME, false)
         .sounds
         .expect("the set");
-    assert_eq!(set.kind, ascmearc_synth::set::KIND);
+    assert_eq!(set.kind, ascmearc_sfx::set::KIND);
     assert!(
         sound
             .frame(&settings, &content, &[], FRAME, false)
@@ -159,8 +159,8 @@ fn the_set_puts_the_interface_first_and_numbers_each_slot() {
     let packed = Packed::of(&content);
     let sounds = content.sounds();
     let interface: Vec<&str> = (sounds.all().iter())
-        .filter(|sound| sound.category == Category::Interface)
-        .map(|sound| sound.id.as_str())
+        .filter(|sound| sound.mix.category == Category::Interface)
+        .map(|sound| sound.sound.id.as_str())
         .collect();
     assert!(!interface.is_empty());
     // The interface's sounds are the first buffers, in the content's order.
@@ -169,15 +169,15 @@ fn the_set_puts_the_interface_first_and_numbers_each_slot() {
     }
     assert_eq!(u64::from(packed.buffers()), sounds.buffers());
     assert_eq!(packed.number("no such sound", 0, None), None);
-    let set = ascmearc_synth::set::Set::read(&packed.set.bytes).expect("reads");
+    let set = ascmearc_sfx::set::Set::read(&packed.set.bytes).expect("reads");
     assert_eq!(set.buffers(), packed.buffers());
     assert_eq!(set.loudness, sounds.mix().loudness);
     // The muffled renderings follow every sound's own: each sound a heard rule plays, at each
     // muffle class, every slot, in the set's order; a sound no heard rule plays has none.
-    let own: u32 = sounds.all().iter().map(|s| s.variations).sum();
+    let own: u32 = sounds.all().iter().map(|s| s.sound.variations).sum();
     let corners = sounds.mix().heard.muffles();
     let mut muffled = Vec::new();
-    for sound in sounds.all() {
+    for sound in sounds.all().iter().map(|s| &s.sound) {
         for &corner in &corners {
             for slot in 0..sound.variations {
                 let n = packed.number(&sound.id, slot, Some(corner));
@@ -213,7 +213,7 @@ fn the_maker_renders_the_built_in_set() {
     let buffers = maker.load(&packed.set.bytes).expect("loads");
     assert_eq!(buffers, packed.buffers());
     let mix = content.sounds().mix().loudness;
-    for sound in content.sounds().all() {
+    for sound in content.sounds().all().iter().map(|s| &s.sound) {
         for slot in 0..sound.variations {
             let n = packed.number(&sound.id, slot, None).expect("a buffer");
             assert!(maker.begin(n, 48000));
@@ -247,7 +247,7 @@ fn the_maker_renders_the_built_in_set() {
     }
     // The muffled renderings: the synthesiser's own, muffled.
     for id in content.sounds().map().heard_sounds() {
-        let sound = content.sounds().get(id).expect("a sound");
+        let sound = &content.sounds().get(id).expect("a sound").sound;
         for corner in content.sounds().mix().heard.muffles() {
             let n = packed.number(id, 0, Some(corner)).expect("a buffer");
             assert!(maker.begin(n, 48000));

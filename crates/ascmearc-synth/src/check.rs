@@ -41,22 +41,12 @@ impl Range {
 pub mod range {
     use super::Range;
 
-    /// A sound's `priority`.
-    pub const PRIORITY: Range = Range::new(0.0, 9.0);
-    /// A sound's `instances`.
-    pub const INSTANCES: Range = Range::new(1.0, 8.0);
-    /// Seconds.
-    pub const COOLDOWN: Range = Range::new(0.0, 10.0);
     /// dB: a sound's trim.
     pub const GAIN: Range = Range::new(-24.0, 6.0);
-    /// dB.
-    pub const DUCK: Range = Range::new(0.0, 12.0);
     /// Semitones: `jitter.pitch` and `jitter.filter`.
     pub const JITTER_SEMITONES: Range = Range::new(0.0, 12.0);
     /// A share: `jitter.time`.
     pub const JITTER_TIME: Range = Range::new(0.0, 0.5);
-    /// dB: `jitter.gain`.
-    pub const JITTER_GAIN: Range = Range::new(0.0, 6.0);
     /// Seconds: `echo.delay`.
     pub const ECHO_DELAY: Range = Range::new(0.02, 0.5);
     /// A share: `echo.feedback`.
@@ -358,18 +348,13 @@ fn check_sound(sound: &Sound, limits: &Limits) -> Result<(), Fault> {
     if sound.id.is_empty() {
         return Err(("id", Problem::Empty));
     }
-    in_range("priority", f64::from(sound.priority), range::PRIORITY)?;
-    in_range("instances", f64::from(sound.instances), range::INSTANCES)?;
-    in_range("cooldown", sound.cooldown, range::COOLDOWN)?;
     in_range("gain", sound.gain, range::GAIN)?;
-    in_range("duck", sound.duck, range::DUCK)?;
     let slots = Range::new(1.0, f64::from(limits.variations));
     in_range("variations", f64::from(sound.variations), slots)?;
     if let Some(jitter) = &sound.jitter {
         in_range("jitter.pitch", jitter.pitch, range::JITTER_SEMITONES)?;
         in_range("jitter.time", jitter.time, range::JITTER_TIME)?;
         in_range("jitter.filter", jitter.filter, range::JITTER_SEMITONES)?;
-        in_range("jitter.gain", jitter.gain, range::JITTER_GAIN)?;
     }
     if sound.seed.as_deref() == Some("") {
         return Err(("seed", Problem::Empty));
@@ -415,7 +400,6 @@ fn check_jitter(sound: &Sound, length: Range) -> Result<(), Error> {
         pitch: 0.0,
         time: 0.0,
         filter: 0.0,
-        gain: 0.0,
     };
     let jitter = sound.jitter.unwrap_or(none);
     let pitched = sound.layers.iter().any(|layer| layer.freq.is_some());

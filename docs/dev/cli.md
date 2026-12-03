@@ -272,7 +272,9 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   three channels: left, right, and the feed. `--muffle HZ` renders each muffled at HZ, as a
   sound heard out of sight plays (`mix.toml`'s `[heard.*].lowpass`, docs/dev/audio.md), under
   the same names: give it an `--out` of its own. The sounds are the `[[sound]]` entries of the toml files under `--from` (a folder,
-  or one file; `assets/data/sounds` unless said; a file with no `[[sound]]` is passed over),
+  or one file; `assets/data/sounds` unless said; a file with no `[[sound]]` is passed over; a file
+  whose sounds say a `category` is in the game's form, `ascmearc_sfx::File`, and one whose
+  sounds say none in the synthesiser's own, its test sounds', played on the world's bus),
   and each is checked as the loader checks it, against `limits.toml`, and made equal by
   `mix.toml`'s loudness numbers (the `--from` folder's own pair when it has both, the game's
   otherwise): an error names the file, the sound, the layer, and the field. `--sheet` adds `<id>.0.png` for each sound's slot 0: its waveform against

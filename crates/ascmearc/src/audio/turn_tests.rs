@@ -205,8 +205,8 @@ fn heard(content: &Content, requests: &[ui::Request]) -> Vec<(String, f64)> {
         .map(|r| {
             let sound = sounds
                 .iter()
-                .find(|s| packed.index(&s.id) == Some(r.play.group));
-            (sound.expect("a sound").id.clone(), r.delay)
+                .find(|s| packed.index(&s.sound.id) == Some(r.play.group));
+            (sound.expect("a sound").sound.id.clone(), r.delay)
         })
         .collect()
 }
@@ -621,7 +621,7 @@ fn delay_per_cell_waits_for_each_cell_away_and_reduced_audio_ducks_nothing() {
         let expected = 0.5 + 0.08 + 0.02 * f64::from(cells);
         assert!((got[1].1 - expected).abs() < 1e-9, "{cells}: {:?}", got[1]);
         // The lightning ducks the rest; with reduced audio nothing ducks.
-        let duck = content.sounds().get("lightning").expect("a sound").duck;
+        let duck = content.sounds().get("lightning").expect("a sound").mix.duck;
         assert_eq!(requests[0].play.duck, linear(-duck));
         assert!(requests[0].play.duck < 1.0);
     }

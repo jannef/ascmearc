@@ -15,7 +15,8 @@ use ascmearc_engine::frontend::{
     Audio, AudioParams, BUS_ALERTS, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC, BUS_WORLD,
     BUSES, Buffer, BufferMaker, InputEvent, MixParams, Play, SoundSet, Speakers, Step,
 };
-use ascmearc_synth::{Category, Sound, set};
+use ascmearc_sfx::{Category, GameSound, set};
+use ascmearc_synth::Sound;
 
 /// The game's default volume: 60 % (docs/design/audio.md §7), as `(percent / 100)²`.
 const MASTER: f32 = 0.36;
@@ -97,7 +98,9 @@ fn levels() -> AudioParams {
 }
 
 /// Plays every slot of `sounds`, one after another, on the default output device.
-pub fn play(sounds: &[Sound], mix: &SoundMix, limits: &SoundLimits) -> Result<(), String> {
+pub fn play(sounds: &[GameSound], mix: &SoundMix, limits: &SoundLimits) -> Result<(), String> {
+    let placed = sounds;
+    let sounds: Vec<Sound> = placed.iter().map(|sound| sound.sound.clone()).collect();
     let mut output = Output::start(Cpal::new(), Box::new(Maker::default()), Vec::new())?;
     let mut news = Vec::new();
     let mut log = |line: String| println!("audio: {line}");
@@ -125,7 +128,7 @@ pub fn play(sounds: &[Sound], mix: &SoundMix, limits: &SoundLimits) -> Result<()
     };
     let set = SoundSet {
         kind: set::KIND,
-        bytes: Arc::from(set::pack(sounds, &mix.loudness, &[])),
+        bytes: Arc::from(set::pack(&sounds, &mix.loudness, &[])),
     };
     let audio = |plays: Vec<Play>, sounds: Option<SoundSet>| Audio {
         params: levels(),
@@ -140,9 +143,9 @@ pub fn play(sounds: &[Sound], mix: &SoundMix, limits: &SoundLimits) -> Result<()
         .map(|sound| sound.length() * f64::from(sound.variations.max(1)))
         .sum();
     std::thread::sleep(GAP + Duration::from_secs_f64(seconds * f64::from(rate) / 4.8e6));
-    for (index, sound) in sounds.iter().enumerate() {
+    for (index, (sound, placed)) in sounds.iter().zip(placed).enumerate() {
         for slot in 0..sound.variations.max(1) {
-            let buffer = set::number(sounds, index, slot).ok_or("no buffer")?;
+            let buffer = set::number(&sounds, index, slot).ok_or("no buffer")?;
             println!("playing {}.{slot} at {rate} Hz", sound.id);
             let play = Play {
                 buffer,
@@ -150,10 +153,10 @@ pub fn play(sounds: &[Sound], mix: &SoundMix, limits: &SoundLimits) -> Result<()
                 gain: 1.0,
                 pan: 0.0,
                 width: 1.0,
-                bus: bus(sound.category),
-                priority: u8::try_from(sound.priority).unwrap_or(u8::MAX),
+                bus: bus(placed.mix.category),
+                priority: u8::try_from(placed.mix.priority).unwrap_or(u8::MAX),
                 group: u32::try_from(index).unwrap_or(u32::MAX),
-                instances: u8::try_from(sound.instances).unwrap_or(u8::MAX),
+                instances: u8::try_from(placed.mix.instances).unwrap_or(u8::MAX),
                 duck: 1.0,
             };
             output.frame(&audio(vec![play], None), true);

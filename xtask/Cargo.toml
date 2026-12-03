@@ -27,7 +27,9 @@ ascmearc-lang.workspace = true
 ascmearc-music.workspace = true
 # `cargo xtask music`: pieces compiled, dumped, and exported to MIDI.
 ascmearc-score.workspace = true
-# `cargo xtask sfx` renders the sounds, read from their toml form.
+# `cargo xtask sfx` renders the sounds, read from their toml form: the game's (`ascmearc-sfx`), or
+# the synthesiser's own for its test sounds.
+ascmearc-sfx = { workspace = true, features = ["serde"] }
 ascmearc-synth = { workspace = true, features = ["serde"] }
 workspace-hack.workspace = true
 

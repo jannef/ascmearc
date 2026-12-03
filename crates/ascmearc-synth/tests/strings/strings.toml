@@ -6,8 +6,6 @@
 # across the ears, swelling in and given a slow vibrato.
 [[sound]]
 id = "string_section_chord"
-category = "world"
-spatial = false
 reverb = { size = 2.5, decay = 2.0, damp = 4000, mix = 0.5, width = 0.8 }
 
 [[sound.layer]]
@@ -57,8 +55,6 @@ level = -5
 # A harp's arpeggio: C3, G3, C4, E4, G4, plucked one after another.
 [[sound]]
 id = "harp_arpeggio"
-category = "world"
-spatial = false
 reverb = { size = 2.0, decay = 1.6, damp = 5000, mix = 0.35, width = 0.6 }
 
 [[sound.layer]]
@@ -111,8 +107,6 @@ level = -2
 # A section's pizzicato: a G major chord, short and dull, the strings stopped by the fingers.
 [[sound]]
 id = "pizzicato_chord"
-category = "world"
-spatial = false
 reverb = { size = 1.5, decay = 1.0, damp = 4000, mix = 0.3 }
 
 [[sound.layer]]
