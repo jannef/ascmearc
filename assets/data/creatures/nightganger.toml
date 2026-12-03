@@ -35,5 +35,5 @@ threat = 24
 crit = 3
 on_hit = [
     { drain = "toughness", points = 2, chance = 10, check = "toughness", difficulty = 21 },
-    { status = "frightened", chance = 15, severity = 1 },
+    { status = "frightened", chance = 15, severity = 1, check = "willpower", difficulty = 18 },
 ]

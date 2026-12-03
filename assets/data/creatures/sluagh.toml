@@ -36,5 +36,5 @@ name = "claws"
 verb = "claws"
 to_hit = 10
 on_hit = [
-    { status = "frightened", chance = 25, severity = 2 },
+    { status = "frightened", chance = 25, severity = 2, check = "willpower", difficulty = 18 },
 ]

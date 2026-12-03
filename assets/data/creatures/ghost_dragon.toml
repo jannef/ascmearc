@@ -35,5 +35,5 @@ verb = "bites"
 to_hit = 17
 on_hit = [
     { drain = "toughness", points = 2, chance = 15, check = "toughness", difficulty = 25 },
-    { status = "frightened", chance = 30, severity = 3 },
+    { status = "frightened", chance = 30, severity = 3, check = "willpower", difficulty = 22 },
 ]

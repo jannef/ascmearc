@@ -48,6 +48,6 @@ name = "touch"
 verb = "touches"
 to_hit = 5
 on_hit = [
-    { status = "frightened", chance = 25, severity = 2 },
+    { status = "frightened", chance = 25, severity = 2, check = "willpower", difficulty = 15 },
     { drain = "presence", points = 1, chance = 10, difficulty = 16 },
 ]

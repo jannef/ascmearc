@@ -182,6 +182,13 @@ fn aura(content: &Content, spec: &AuraSpec) -> Result<Aura, String> {
         (None, None) => None,
         _ => return Err("`check` and `difficulty` go together".into()),
     };
+    // Fear is resisted by Willpower (the fear rule, `world/health/fear.rs`).
+    if def.flees && !matches!(check, Some((Stat::Willpower, _))) {
+        return Err(format!(
+            "`{}` is fear: it takes `check = \"willpower\"` and a `difficulty`",
+            spec.status
+        ));
+    }
     let every = spec.every.unwrap_or(DEFAULT_EVERY);
     let cooldown = (content.status_id(STATUS))
         .ok_or_else(|| format!("needs the `{STATUS}` status in status/"))?;

@@ -56,6 +56,7 @@ use crate::stats::Stat;
 use crate::status::{Added, Effect};
 use crate::time::{Duration, GameTime};
 use crate::world::combat::fight::Harm;
+use crate::world::health::fear::{Degrees, Fear};
 use crate::world::{
     ActorId, Spent, World, character::resource, health::disease, health::rot, magic::mana,
 };
@@ -260,7 +261,8 @@ impl World {
     }
 
     /// An `on_hit` entry `hit` of `attacker`'s falls on `target` by its chance (one draw of the
-    /// gameplay stream, below 100 only): a blow's riders, and a gaze's (`gaze.rs`).
+    /// gameplay stream, below 100 only): a blow's riders, and a gaze's (`gaze.rs`). Fear takes
+    /// it by the fear rule ([`World::frighten`]).
     pub(in crate::world) fn rider(
         &mut self,
         attacker: ActorId,
@@ -280,6 +282,21 @@ impl World {
             return;
         }
         match hit.what {
+            // Fear (a status that flees) is the fear rule's (`fear.rs`), its Willpower
+            // difficulty the rider's (the loader asks for one).
+            Affliction::Status {
+                status,
+                severity,
+                check: Some((_, difficulty)),
+            } if self.content.status(status).flees => {
+                let fear = Fear {
+                    source: "rider",
+                    status,
+                    difficulty,
+                    degrees: Degrees::Fixed(severity),
+                };
+                self.frighten(Some(attacker), target, fear, events);
+            }
             Affliction::Status {
                 status,
                 severity,

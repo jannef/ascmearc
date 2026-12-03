@@ -253,6 +253,27 @@ pub struct Drain {
     pub difficulty: i32,
 }
 
+/// Fear on a blow, a gaze, or a breath (a rider of a status that flees) takes the fear rule's
+/// Willpower check (`world/health/fear.rs`): refused unless it names `check = "willpower"` and a
+/// `difficulty`.
+pub(super) fn fear_riders<'a>(
+    content: &super::Content,
+    riders: impl IntoIterator<Item = &'a OnHit>,
+) -> Result<(), String> {
+    for hit in riders {
+        if let Affliction::Status { status, check, .. } = hit.what {
+            let def = content.status(status);
+            if def.flees && !matches!(check, Some((Stat::Willpower, _))) {
+                return Err(format!(
+                    "on_hit `{}` is fear: it takes `check = \"willpower\"` and a `difficulty`",
+                    def.id
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// An `on_hit` entry as written in content files, before its status or disease is resolved.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]

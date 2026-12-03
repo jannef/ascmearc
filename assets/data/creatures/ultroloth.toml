@@ -42,5 +42,5 @@ range = 5
 chance = 40
 riders = [
     { status = "transfixed", chance = 100, severity = 2 },
-    { status = "frightened", chance = 100, severity = 1 },
+    { status = "frightened", chance = 100, severity = 1, check = "willpower", difficulty = 20 },
 ]

@@ -34,7 +34,7 @@ damage_type = "bludgeoning"
 name = "slam"
 verb = "slams"
 to_hit = 7
-on_hit = [{ status = "frightened", chance = 20, severity = 2 }]
+on_hit = [{ status = "frightened", chance = 20, severity = 2, check = "willpower", difficulty = 15 }]
 # Its gear: the blade it rides with.
 [[creature.gear]]
 chance = 90

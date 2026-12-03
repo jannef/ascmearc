@@ -45,5 +45,5 @@ verb = "touches"
 to_hit = 15
 on_hit = [
     { drain = "strength", points = 2, chance = 15, difficulty = 24 },
-    { status = "frightened", chance = 25, severity = 3 },
+    { status = "frightened", chance = 25, severity = 3, check = "willpower", difficulty = 21 },
 ]
