@@ -7,6 +7,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - A dungeon branch is a stack of generated levels. A level is made on its first visit and then kept, except on the endless branch and in the Pits, which forget floors.
 - Each level is made from its own random stream. Traps, secret doors, loot, population, dens, and treasure each have a stream of their own, so a level's map is the same whatever is laid on it.
 - Every walkable cell, stair, and door can be reached from the arrival. No level needs a key it does not give. A secret door only hides a way the player can do without. A level that fails these checks is made again.
+- Far means far to walk: what a level places far from something (a rooms level's `>` from its `<`, a locked room's key from its door, the first creatures from the stairs) is measured in steps on foot round walls, never in a straight line (docs/design/level-generators.md §2.4).
 - A branch may climb out to the overworld from another branch's floor, or end in a hand-made level.
 - A tower is a branch whose floors go up: from a hand-made clearing, its ground floor, to a hand-made top. Every floor stands on the clearing's footprint, the same stair running through it, divided into rooms and halls between its stairs, and kept by the tower's own folk, who stray nowhere else; danger rises floor by floor (docs/design/wizard-tower.md §8).
 

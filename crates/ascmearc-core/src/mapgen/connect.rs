@@ -62,6 +62,48 @@ pub(super) fn distances(
     dist
 }
 
+/// The longest walk in `dist` (from [`distances`]), or `None` when nothing is reached.
+pub(super) fn longest(dist: &Grid<u32>) -> Option<u32> {
+    (dist.cells().iter())
+        .filter(|d| **d != u32::MAX)
+        .max()
+        .copied()
+}
+
+/// The cells `from` to `to` steps away in `dist` (from [`distances`]), inclusive, in row order,
+/// so a draw among them is deterministic. Unreached cells are never in it.
+pub(super) fn band(dist: &Grid<u32>, from: u32, to: u32) -> Vec<Pos> {
+    (dist.iter())
+        .filter(|(_, d)| **d != u32::MAX && (from..=to).contains(*d))
+        .map(|(p, _)| p)
+        .collect()
+}
+
+/// The cells in the farthest `share` (a fraction, `(numerator, denominator)`) of the longest walk
+/// in `dist`, in row order: with `(1, 3)`, those at least two thirds of it away. `(0, 1)` gives
+/// the cells the longest walk ends on. Empty when nothing is reached.
+pub(super) fn farthest(dist: &Grid<u32>, (num, den): (u32, u32)) -> Vec<Pos> {
+    let Some(most) = longest(dist) else {
+        return Vec::new();
+    };
+    band(dist, most - most * num / den, most)
+}
+
+/// The floor's longest walk, as two walks find it: from the cell farthest from `from` (the first
+/// in row order), the farthest it reaches. Exact where the ways form no loop, never more than the
+/// true longest; 0 when `from` is not passable.
+pub(super) fn longest_walk(
+    width: i32,
+    height: i32,
+    from: Pos,
+    passable: impl Fn(Pos) -> bool,
+) -> u32 {
+    let Some(&end) = farthest(&distances(width, height, from, &passable), (0, 1)).first() else {
+        return 0;
+    };
+    longest(&distances(width, height, end, &passable)).unwrap_or(0)
+}
+
 /// The cheapest 4-connected path from one of `starts` (each with an initial cost) to a cell where
 /// `is_goal` holds, as cells from start to goal inclusive. `cost(p)` is the price of entering `p`
 /// (`None` where digging is forbidden; starts must be enterable too) and every change of direction
@@ -285,5 +327,31 @@ mod tests {
         }
         assert_eq!(dist[Pos::new(3, 1)], 4);
         assert!(!seen[Pos::new(0, 3)]);
+    }
+
+    #[test]
+    fn band_and_farthest_take_cells_in_row_order() {
+        // A corridor 4 cells long, a wall at its end.
+        let dist = distances(5, 1, Pos::new(0, 0), |p| p.x != 4);
+        assert_eq!(longest(&dist), Some(3));
+        assert_eq!(band(&dist, 1, 2), vec![Pos::new(1, 0), Pos::new(2, 0)]);
+        // The farthest third of a walk of 3 steps: 2 steps and more.
+        assert_eq!(
+            farthest(&dist, (1, 3)),
+            vec![Pos::new(2, 0), Pos::new(3, 0)]
+        );
+        assert_eq!(farthest(&dist, (0, 1)), vec![Pos::new(3, 0)]);
+        let none = distances(2, 1, Pos::new(0, 0), |_| false);
+        assert_eq!(longest(&none), None);
+        assert!(farthest(&none, (1, 3)).is_empty());
+    }
+
+    #[test]
+    fn the_longest_walk_is_found_from_anywhere() {
+        // An L: 5 cells along the top, 4 down the right; from its corner the longest walk is
+        // still end to end.
+        let l = |p: Pos| p.y == 0 || p.x == 4;
+        assert_eq!(longest_walk(5, 4, Pos::new(4, 0), l), 7);
+        assert_eq!(longest_walk(5, 4, Pos::new(1, 1), l), 0);
     }
 }

@@ -457,6 +457,32 @@ fn without_population() -> Arc<Content> {
     Arc::new(Content::load(&files).expect("content"))
 }
 
+/// Straight steps from `from` over `level`'s walkable cells, doors, and secret doors; `u32::MAX`
+/// where none lead.
+fn steps(level: &LevelTemplate, content: &Content, from: Pos) -> crate::grid::Grid<u32> {
+    let terrain = &level.terrain;
+    let passable = |p: Pos| {
+        level.secrets.contains_key(&p)
+            || terrain.get(p).is_some_and(|t| {
+                let def = content.terrain(*t);
+                def.walkable || def.is_closed_door()
+            })
+    };
+    let mut dist = crate::grid::Grid::new(terrain.width(), terrain.height(), u32::MAX);
+    dist[from] = 0;
+    let mut queue = std::collections::VecDeque::from([from]);
+    while let Some(p) = queue.pop_front() {
+        for dir in [Dir::N, Dir::E, Dir::S, Dir::W] {
+            let q = p.step(dir);
+            if passable(q) && dist.get(q) == Some(&u32::MAX) {
+                dist[q] = dist[p] + 1;
+                queue.push_back(q);
+            }
+        }
+    }
+    dist
+}
+
 /// The design's §9.3 and §9.6: a generated floor of a branch with a danger is laid down full,
 /// by its walkable cells, away from the stairs, near the danger, from its own stream after the
 /// loot (the map, traps, secrets, and loot are the same with any population), and its creatures
@@ -495,7 +521,22 @@ fn a_generated_floor_is_laid_down_full_and_nothing_else_moves() {
             continue;
         }
         compared += 1;
-        assert_eq!(with.terrain, without.terrain, "seed {seed}");
+        // The population's leavings (`mapgen/leavings.rs`, its own stream) lay terrain of their
+        // own, a web on plain floor: nothing else differs.
+        let left: Vec<_> = (with.creatures.iter())
+            .flat_map(|c| content.creature(c.creature).leavings.iter())
+            .filter_map(|l| match content.leaving(*l) {
+                Some(crate::content::Laid::Terrain(t)) => Some(t),
+                _ => None,
+            })
+            .collect();
+        for (p, t) in with.terrain.iter() {
+            let bare = without.terrain[p];
+            assert!(
+                *t == bare || (bare == floor && left.contains(t)),
+                "seed {seed}: {p}"
+            );
+        }
         assert_eq!(with.traps, without.traps, "seed {seed}");
         assert_eq!(with.secrets, without.secrets, "seed {seed}");
         // A tempting hoard's items and a den's hoard come with a danger (`mapgen/hoard.rs`,
@@ -533,14 +574,18 @@ fn a_generated_floor_is_laid_down_full_and_nothing_else_moves() {
             .for_cells(u32::try_from(walkable).expect("cells"));
         assert_eq!(population.len(), count as usize, "seed {seed}");
         let mut cells: BTreeSet<_> = own.iter().map(|s| s.pos).collect();
+        let walks: Vec<_> = (with.stairs.iter())
+            .map(|s| steps(&with, &content, s.pos))
+            .collect();
         for spawn in population {
             let kinds = [&spawning.population, &spawning.generic];
             assert!(kinds.iter().any(|k| k.contains(&spawn.creature)));
             // A vault's crowd stands where its map says, by the stairs or in water as may be.
             if !with.outside_cap.contains(&spawn.pos) {
                 assert_eq!(with.terrain.get(spawn.pos), Some(&floor), "seed {seed}");
+                // 8 steps on foot, round walls (`mapgen/population.rs`, #2683).
                 assert!(
-                    (with.stairs.iter()).all(|s| s.pos.chebyshev(spawn.pos) >= 8),
+                    walks.iter().all(|walk| walk[spawn.pos] >= 8),
                     "seed {seed}: {} by the stairs",
                     spawn.pos
                 );
