@@ -272,37 +272,12 @@ fn a_cooled_cell_stays_while_a_neighbour_burns() {
     );
 }
 
-/// The latest any pixel of field cell `p` burns out, as the mask reads its burn-out between
-/// the texels' centres (`burn_out_at` in `burn.wgsl`, without its noises): a texel outside the
-/// fire or soot as the cell's own moment, and none more than `apart` later than the cell's.
-fn latest_pixel_out(fire: &Fire, p: Pos, apart: f64) -> f64 {
-    let own = fire.cells[&p].out;
-    let fired = |q: Pos| match fire.cells.get(&q) {
-        Some(e) if e.kind != Kind::Soot => e.out.min(own + apart),
-        _ => own,
-    };
-    let mut latest = own;
-    for sy in 0..8 {
-        for sx in 0..8 {
-            let x = f64::from(p.x) + (f64::from(sx) + 0.5) / 8.0 - 0.5;
-            let y = f64::from(p.y) + (f64::from(sy) + 0.5) / 8.0 - 0.5;
-            let (fx, fy) = (x - x.floor(), y - y.floor());
-            let at =
-                |dx: i32, dy: i32| fired(Pos::new(x.floor() as i32 + dx, y.floor() as i32 + dy));
-            let top = at(0, 0) * (1.0 - fx) + at(1, 0) * fx;
-            let bottom = at(0, 1) * (1.0 - fx) + at(1, 1) * fx;
-            latest = latest.max(top * (1.0 - fy) + bottom * fy);
-        }
-    }
-    latest
-}
-
-/// A fire through the forest's grass and trees, which burn five times as long (#2602): no
-/// front is left behind in the burnt ground. Each cell's pixels burn out within `apart` of the
-/// cell, however long a tree beside it burns on, so the grass by a tree burns out with the
-/// grass; and a cell still burning is released (drawn as what the fire leaves, painted whole)
-/// no sooner than `apart` (and the noise's `fray`) before its own burn-out, so a tree burns on
-/// as a burning tree, not as what it leaves under a flat front. Once out, nothing is left.
+/// A fire through the forest's grass and trees, which burn five times as long (#2602): a cell
+/// still burning is released (drawn as what the fire leaves, painted whole) no sooner than
+/// `apart` (and the noise's `fray`) before its own burn-out, so a tree burns on as a burning
+/// tree, not as what it leaves under a flat front; and once out, nothing is left. That the
+/// grass by a tree burns out with the grass is the mask's read, checked on the GPU
+/// (`a_cell_beside_a_slower_one_burns_out_with_itself` in the engine's `burn_tests.rs`).
 #[test]
 fn a_fire_through_trees_leaves_no_front_behind() {
     let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
@@ -332,12 +307,6 @@ fn a_fire_through_trees_leaves_no_front_behind() {
                 );
                 trees += usize::from(from == tree);
             } else {
-                let latest = latest_pixel_out(&fire, p, apart);
-                assert!(
-                    latest <= e.out + apart,
-                    "{p:?} burns on {}s after its fire is out: {e:?}",
-                    latest - e.out
-                );
                 let slow = |d: &Dir| {
                     fire.cells
                         .get(&p.step(*d))
