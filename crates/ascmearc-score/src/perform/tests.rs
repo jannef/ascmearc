@@ -8,7 +8,6 @@ use super::{Sources, compile_piece};
 use crate::diagnostic::Diagnostics;
 use crate::expand::Limits;
 use crate::fixed::Fixed;
-use crate::pattern::Pattern;
 use crate::report::Compiled;
 use crate::score::{ChanParam, ChannelRamp, Loop, Note, NoteParam, NoteRamp, Score, WireEvent};
 use crate::time::{Segment, Time};

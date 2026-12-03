@@ -10,7 +10,6 @@ use crate::abc::ast::Span;
 use crate::abc::{parse, print};
 use crate::expand::Limits;
 use crate::fixed::Fixed;
-use crate::pattern::Pattern;
 use crate::report::Compiled;
 use crate::score::{ChanParam, WireEvent};
 use crate::time::Time;
