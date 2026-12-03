@@ -230,6 +230,9 @@ pub(super) fn glyphs(p: &FreeGlyphParams) -> Packed {
         .vec2("sky_cell", p.sky_cell)
         .vec2("sdf_cell", p.sdf_cell)
         .f32("sdf_scale", p.sdf_scale)
+        .vec2("grid_origin", p.grid_origin)
+        .vec2("grid_cell", p.grid_cell)
+        .f32("shape_lean", p.shape_lean)
         .end(8)
 }
 
@@ -427,7 +430,7 @@ pub(super) fn emitters(rows: &[EmitterRow]) -> Vec<u8> {
 }
 
 /// Bytes of one [`GlyphInstance`] in the free glyphs' instance buffer.
-pub(super) const GLYPH_INSTANCE: usize = 140;
+pub(super) const GLYPH_INSTANCE: usize = 124;
 
 /// Bytes of one [`GlowVertex`] in the glow's vertex buffer.
 pub(super) const GLOW_VERTEX: usize = 60;
@@ -439,7 +442,7 @@ fn floats(bytes: &mut Vec<u8>, values: &[f32]) {
 }
 
 /// The free glyphs, one instance each: the corners, the turn, the colour, the glyph, the three
-/// bands, the morph, the shape, and the curve (`pipelines.rs::GLYPH_ATTRIBUTES`).
+/// bands, the morph, the shape light's tilt, and the curve (`pipelines.rs::GLYPH_ATTRIBUTES`).
 pub(super) fn glyph_instances(glyphs: &[GlyphInstance]) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(glyphs.len() * GLYPH_INSTANCE);
     for g in glyphs {
@@ -478,10 +481,6 @@ fn glyph_instance(g: &GlyphInstance) -> [u8; GLYPH_INSTANCE] {
         f(band3[2]),
         g.morph[0],
         g.morph[1],
-        f(g.sides[0]),
-        f(g.sides[1]),
-        f(g.sides[2]),
-        f(g.sides[3]),
         f(g.tilt[0]),
         f(g.tilt[1]),
         g.curve[0],
@@ -548,9 +547,8 @@ mod tests {
             glyph: [11, 12, 13, 14],
             bands: [[15.0, 16.0, 17.0], [18.0, 19.0, 20.0], [21.0, 22.0, 23.0]],
             morph: [24, 25],
-            sides: [26.0, 27.0, 28.0, 29.0],
-            tilt: [30.0, 31.0],
-            curve: [32, 33, 34, 35],
+            tilt: [26.0, 27.0],
+            curve: [28, 29, 30, 31],
         };
         let bytes = glyph_instances(&[instance]);
         let word = |at: usize| u32::from_ne_bytes(bytes[at..at + 4].try_into().unwrap());

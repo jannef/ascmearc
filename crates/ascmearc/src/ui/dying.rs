@@ -321,7 +321,6 @@ pub(super) fn emit(
         let c = settings.palette.apply(c, Role::Fg);
         LinearRgba::from_srgb_u8(c.r, c.g, c.b)
     };
-    let leans = light.leans(shape.lean);
     for fade in &dying.fades {
         if fade.is_done(visual.seconds) {
             continue;
@@ -342,7 +341,7 @@ pub(super) fn emit(
             morph: fade.into.map(|(into, _)| Morph { into, t: look.t }),
             ..FreeGlyph::upright(grid.to_screen(at + look.offset), fade.glyph, color)
         };
-        free.push(glyph.shaped(&leans, grid, shape.map));
+        free.push(glyph.shaped(shape.map));
     }
 }
 

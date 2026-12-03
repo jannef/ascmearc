@@ -205,8 +205,7 @@ fn shadowed(start: vec2<f32>, stop: vec2<f32>) -> bool {
 // `wall_light` instead), a side whose neighbour is solid (`BLOCKS`: a wall the player knows)
 // counts as the cell itself too: a wall is lit only on its faces to open space, so along a wall
 // row nothing changes from tile to tile. One value a cell, so a glyph is
-// lit by one set whole; `frontend::light_sides` mirrors it for the free glyphs (objects), which
-// take it between cells.
+// lit by one set whole; the free glyphs (objects) take it between cells (`light_sides_at`).
 fn light_sides(cell: vec2<i32>, full: f32, open_only: bool) -> vec4<f32> {
     let t = cell + vec2(MARGIN);
     if (flags_at(t).r & LIT) == 0u {
@@ -221,6 +220,28 @@ fn light_sides(cell: vec2<i32>, full: f32, open_only: bool) -> vec4<f32> {
     );
     let scale = 0.5 / max(own, 1e-4) / max(full, 1e-6);
     return min(max(around - own, vec4(0.0)) * scale, vec4(1.0));
+}
+
+// The sides (`light_sides`, an object's) at `at`, a point in console cells (fractional: cell
+// `c` spans `c` to `c + 1`), weighed bilinearly between the four cells whose centres are
+// nearest: at a cell's centre exactly that cell's, as the console lights a glyph standing
+// there, and between cells a smooth passage from one cell's to the next. For the free glyphs:
+// a creature on the move is lit as it is standing in its cell.
+fn light_sides_at(at: vec2<f32>, full: f32) -> vec4<f32> {
+    let p = at - vec2(0.5);
+    let base = floor(p);
+    let f = p - base;
+    let first = vec2<i32>(base);
+    var sum = vec4(0.0);
+    for (var k = 0; k < 4; k++) {
+        let d = vec2(k & 1, k >> 1u);
+        let w = select(1.0 - f, f, d == vec2(1));
+        let weight = w.x * w.y;
+        if weight > 0.0 {
+            sum += light_sides(first + d, full, false) * weight;
+        }
+    }
+    return sum;
 }
 
 // Whether console cell `cell` is a wall in sight: lit, and solid terrain the player knows

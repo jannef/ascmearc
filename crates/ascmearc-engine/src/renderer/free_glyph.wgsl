@@ -1,7 +1,7 @@
 // Free-glyph layer: one instance per glyph, all in one instance buffer, drawn in one or two
 // draws of six vertices an instance (the triangles `0 1 2` and `0 2 3` of its quad's corners,
-// clockwise from the top left). `frame.wgsl`, `sdf.wgsl`, `shape.wgsl`, and `anim.wgsl` are
-// joined before it.
+// clockwise from the top left). `frame.wgsl`, `lighting.wgsl` (the map's light, for shape
+// light), `sdf.wgsl`, `shape.wgsl`, and `anim.wgsl` are joined before it.
 //
 // The vertex shader makes a corner from the instance's unturned rectangle and its turn, in
 // framebuffer pixels, and maps it straight to clip space (`clip_from_pixels`), so glyphs line
@@ -16,9 +16,10 @@
 // is drawn, as without the flag.
 //
 // A glyph flagged `SHAPED` takes shape light (`shape.wgsl`) over its colour, as the map's
-// glyphs take it in the console: its sides, tilt, and turn come with it (the client works the
-// sides out of the light where the glyph is; the shader turns the pixel's place into the
-// screen's directions, where the sides are).
+// glyphs take it in the console: the vertex shader reads its sides from the map's light at the
+// centre of its rectangle at rest, before its curve moves it (`light_sides_at`, between cells
+// bilinear), and its tilt and turn come with it; the fragment shader turns the pixel's place
+// into the screen's directions, where the sides are.
 //
 // A glyph on a curve (`CURVE_WAVE`, `CURVE_PULSE`: a creature's bob, an altar's heartbeat) is
 // animated here from the frame's visual time, so its instance stays the same frame after frame
@@ -43,6 +44,12 @@ struct FreeGlyphParams {
     // A slot of the distance field in texels, and its texels a pixel of a cell.
     sdf_cell: vec2<f32>,
     sdf_scale: f32,
+    // The map console's cell (0, 0) top-left corner and cell size, in framebuffer pixels:
+    // where a shaped glyph is in the map's light (`light_sides_at`).
+    grid_origin: vec2<f32>,
+    grid_cell: vec2<f32>,
+    // Shape light's share at which a side lights its half fully (`light_sides`).
+    shape_lean: f32,
 }
 
 // Glyph flag: whole-pixel position at scale 1, so read the 1:1 atlas.
@@ -96,12 +103,10 @@ struct Instance {
     @location(7) band3: vec3<f32>,
     // A morph's second atlas slot and its blend (f32 bits).
     @location(8) morph: vec2<u32>,
-    // Shape light: the sides (left, right, up, down, the screen's) and the tilt and the turn
-    // (`shape_gain`).
-    @location(9) sides: vec4<f32>,
-    @location(10) tilt: vec2<f32>,
+    // Shape light: the tilt and the turn (`shape_gain`).
+    @location(9) tilt: vec2<f32>,
     // The curve: its kind, and its rate, amount, and phase (f32 bits).
-    @location(11) curve: vec4<u32>,
+    @location(10) curve: vec4<u32>,
 };
 
 struct VertexOutput {
@@ -167,7 +172,14 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
     out.band2 = glyph.band2;
     out.band3 = glyph.band3;
     out.morph = glyph.morph;
-    out.sides = glyph.sides;
+    // Shape light's sides (left, right, up, down, the screen's) at the glyph's centre at
+    // rest: read once a corner, the same for all six.
+    out.sides = vec4(0.0);
+    if (flags & SHAPED) != 0u {
+        let rest = (glyph.min + glyph.max) * 0.5;
+        let place = (rest - params.grid_origin) / max(params.grid_cell, vec2(1e-6));
+        out.sides = light_sides_at(place, params.shape_lean);
+    }
     out.tilt = glyph.tilt;
     return out;
 }

@@ -439,8 +439,9 @@ impl Renderer {
             };
             self.dynamic = matches!(light, Light::Sources(_));
             if values || flags || reach {
-                // The glow reads the map's flags too, and the particles its light.
-                (self.map.group, self.glow_groups) = (None, None);
+                // The glow reads the map's flags too, the particles its light, and the free
+                // glyphs both (shape light).
+                (self.map.group, self.glow_groups, self.glyph_group) = (None, None, None);
                 self.particles.group = None;
             }
         }
@@ -569,16 +570,18 @@ impl Renderer {
             });
         }
         self.glyph_group.get_or_insert_with(|| {
-            group(
+            group_at(
                 device,
                 &self.pipelines.glyphs_layout,
                 &[
-                    self.glyph_params.binding(),
-                    view(crisp),
-                    view(smooth),
-                    sampler(),
-                    view(&self.sky),
-                    view(&self.sdf),
+                    (0, self.glyph_params.binding()),
+                    (1, view(crisp)),
+                    (2, view(smooth)),
+                    (3, sampler()),
+                    (4, view(&self.sky)),
+                    (5, view(&self.sdf)),
+                    (9, view(&self.map.light)),
+                    (10, view(&self.map.light_flags)),
                 ],
             )
         });

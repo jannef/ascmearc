@@ -288,8 +288,8 @@ impl Client {
         let light = self.map.pack_light(resend);
         let burn = self.map.pack_burn(resend);
         let glow = self.map.pack_glow(resend, shared);
-        let glyphs = self.map.pack_glyphs(resend, shared);
         let shape = (self.map).shape_light(&self.content.0, self.run.as_ref());
+        let glyphs = self.map.pack_glyphs(resend, shared, shape.1.lean);
         let dim = self.map.dim();
         let (settings, content, run) = (&self.settings, &self.content, self.run.as_ref());
         let particles = (self.map).pack_particles(resend, shared, settings, content, run, dim);

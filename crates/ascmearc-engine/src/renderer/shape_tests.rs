@@ -6,7 +6,6 @@ use super::tests::{frame, linear};
 use super::*;
 use crate::frontend::{
     Atlas, Bitmap, Cells, GLYPH_CRISP, GLYPH_SHAPED, GlyphInstance, Light, LightGrid, TILTED_ALPHA,
-    light_sides, light_sides_at,
 };
 
 const SIZE: [u32; 2] = [16, 4];
@@ -79,6 +78,8 @@ fn map(inked: bool, object: bool, tilt: f32) -> Frame {
     g.cell_size = [4.0; 2];
     g.sdf_cell = [4.0; 2];
     g.sdf_scale = 1.0;
+    g.grid_cell = [4.0; 2];
+    g.shape_lean = LEAN;
     frame
 }
 
@@ -223,10 +224,28 @@ fn in_even_light_shape_light_changes_nothing() {
     assert_eq!(even(TILT), even(0.0));
 }
 
+/// The bar as a free glyph (over empty cells) with its cell's top-left corner `x` pixels from
+/// the left, in the colour `color` (linear), shaped at `TILT`.
+fn free_bar(gpu: &Gpu, x: f32, color: [f32; 3]) -> Vec<[u8; 4]> {
+    let mut free = map(false, true, TILT);
+    let glyph = GlyphInstance {
+        min: [x, 0.0],
+        max: [x + 4.0, 4.0],
+        turn: [1.0, 0.0],
+        color: [color[0], color[1], color[2], 1.0],
+        glyph: [1, GLYPH_CRISP | GLYPH_SHAPED, 0, 0],
+        tilt: [TILT, 0.0],
+        ..GlyphInstance::default()
+    };
+    free.glyphs.instances = Some(vec![glyph]);
+    free.glyphs.split = u32::MAX;
+    drawn(gpu, &free)
+}
+
 /// A glyph is lit by its shape the same as a free glyph (a creature on the move) as in its
 /// cell: the bar drawn by the console, and drawn as a free glyph over an empty cell in the
-/// colour the console gives it without shape light, with the sides `light_sides_at` gives at the
-/// cell's centre, match within a step.
+/// colour the console gives it without shape light, the sides read by the free glyph's shader
+/// from the same light at its centre, match within a step.
 #[test]
 fn a_free_glyph_is_lit_by_its_shape_as_its_cell_would_be() {
     let Some(gpu) = super::test_gpu::shared() else {
@@ -234,30 +253,8 @@ fn a_free_glyph_is_lit_by_its_shape_as_its_cell_would_be() {
     };
     let in_cell = drawn(&gpu, &map(true, true, TILT));
     let unshaped = drawn(&gpu, &map(true, true, 0.0))[16 + 5];
-    let grid = grid(FROM_LEFT);
-    let own = |t| light_sides(|t| grid.luma(t), t, LEAN);
-    let sides = light_sides_at(own, [2.5, 1.5]);
-    assert!(sides[0] > 0.0 && sides[1..] == [0.0; 3], "{sides:?}");
-    let mut free = map(false, true, TILT);
-    let color = [
-        linear(unshaped[0]),
-        linear(unshaped[1]),
-        linear(unshaped[2]),
-        1.0,
-    ];
-    let glyph = GlyphInstance {
-        min: [4.0, 0.0],
-        max: [8.0, 4.0],
-        turn: [1.0, 0.0],
-        color,
-        glyph: [1, GLYPH_CRISP | GLYPH_SHAPED, 0, 0],
-        sides,
-        tilt: [TILT, 0.0],
-        ..GlyphInstance::default()
-    };
-    free.glyphs.instances = Some(vec![glyph]);
-    free.glyphs.split = u32::MAX;
-    let as_free = drawn(&gpu, &free);
+    let color = [0, 1, 2].map(|c| linear(unshaped[c]));
+    let as_free = free_bar(&gpu, 4.0, color);
     for x in 4..8 {
         for y in 0..4 {
             let (a, b) = (in_cell[y * 16 + x], as_free[y * 16 + x]);
@@ -271,26 +268,31 @@ fn a_free_glyph_is_lit_by_its_shape_as_its_cell_would_be() {
     assert!(near > far, "{near} {far}");
 }
 
-/// Between cells the sides pass smoothly from one cell's to the next; at a cell's centre they
-/// are the cell's own, and a cell not lit has none.
+/// Between cells the sides pass smoothly from one cell's to the next: the bar halfway between
+/// the second cell and the third is lit halfway between how it is lit in each (the light leans
+/// more steeply over the third: 0.8 to 0.4 against 1.0 to 0.8). The gain is linear in the
+/// sides here (one side lit), so halfway is the mean, in linear colour.
 #[test]
-fn the_sides_between_cells_are_their_sides_weighed() {
-    let grid = grid(FROM_LEFT);
-    let luma = |t| grid.luma(t);
-    let own = |t| light_sides(luma, t, LEAN);
-    assert_eq!(light_sides_at(own, [2.5, 1.5]), own([2, 1]));
-    let half = light_sides_at(own, [3.0, 1.5]);
-    let [a, b] = [own([2, 1]), own([3, 1])];
-    for i in 0..4 {
+fn between_cells_a_free_glyph_takes_the_sides_weighed() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let grey = [0.5; 3];
+    // The bar's two columns, the glyph's cell at `x`, in linear red.
+    let columns = |x: f32| {
+        let picture = free_bar(&gpu, x, grey);
+        let at = x as usize + 1;
+        [at, at + 1].map(|x| linear(picture[16 + x][0]))
+    };
+    let [second, third, between] = [columns(4.0), columns(8.0), columns(6.0)];
+    for half in 0..2 {
+        let mean = 0.5 * (second[half] + third[half]);
         assert!(
-            (half[i] - 0.5 * (a[i] + b[i])).abs() < 1e-6,
-            "{half:?} {a:?} {b:?}"
+            (between[half] - mean).abs() < 0.01,
+            "{second:?} {third:?} {between:?}"
         );
     }
-    assert_eq!(own([9, 9]), [0.0; 4]);
-    // The bar's cell (texel 2, 0.8) has its brighter neighbour (1.0) on the left only: half the
-    // difference over its own light over the share.
-    let [left, right, up, down] = own([2, 1]);
-    assert!((left - 0.5 * 0.2 / 0.8 / LEAN).abs() < 1e-6, "{left}");
-    assert_eq!([right, up, down], [0.0; 3]);
+    // The near half brighter, the far half darker, the steeper the lean.
+    assert!(second[0] < between[0] && between[0] < third[0]);
+    assert!(second[1] > between[1] && between[1] > third[1]);
 }

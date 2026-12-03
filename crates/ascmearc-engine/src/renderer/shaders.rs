@@ -59,7 +59,7 @@ thread_local! {
 
 /// The free glyphs: `vertex` and `fragment`.
 pub(super) fn free_glyph() -> String {
-    join(&[FRAME, SDF, SHAPE, ANIM, FREE_GLYPH])
+    join(&[FRAME, LIGHTING, SDF, SHAPE, ANIM, FREE_GLYPH])
 }
 
 /// The glow: `vertex` and `fragment`.
