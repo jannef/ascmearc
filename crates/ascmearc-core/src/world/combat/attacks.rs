@@ -16,7 +16,7 @@ use crate::combat::Profile;
 use crate::content::Content;
 use crate::damage::{Kinds, Rider};
 use crate::dice::Dice;
-use crate::lang::{Arg, MessageId, Msg};
+use crate::lang::{Arg, MessageId, Msg, Phrase};
 use crate::msg;
 use crate::world::Actor;
 
@@ -66,8 +66,9 @@ pub struct OwnAttack {
     pub source: AttackSource,
     /// Melee, a shot (ranged), or a throw.
     pub kind: AttackKind,
-    /// What it is made with, as the player knows it: "long sword", "bare hands".
-    pub name: String,
+    /// What it is made with, as the player knows it, for each language to say: "long sword",
+    /// "bare hands" (`word:bare hands`), a natural attack's "bite".
+    pub name: Phrase,
     /// Added to the 2d12 attack roll.
     pub to_hit: i32,
     /// The damage dice with every flat bonus folded in.
@@ -86,7 +87,7 @@ impl OwnAttack {
     fn of(
         source: AttackSource,
         kind: AttackKind,
-        name: String,
+        name: Phrase,
         profile: Profile,
         range: Option<i32>,
     ) -> Self {
@@ -101,6 +102,11 @@ impl OwnAttack {
             riders: profile.riders,
             range,
         }
+    }
+
+    /// Its name in English, as a dump or the wiki says it: "long sword", "bare hands".
+    pub fn english_name(&self, content: &Content) -> String {
+        content.english_of(&self.name, "bare")
     }
 
     /// The to-hit as written: `+4`, `-1`, `+0`.
@@ -178,11 +184,14 @@ impl Actor {
         let me = self.as_known();
         let mut attacks = Vec::new();
         let main = match me.blow_item(content) {
-            Some(item) => self.inventory[item].title(content),
-            None => match &content.creature(me.creature).attack {
-                Some(natural) => natural.name.clone(),
-                None => "bare hands".into(),
-            },
+            Some(item) => self.inventory[item].title_phrase(content),
+            None => {
+                let def = content.creature(me.creature);
+                match def.attack {
+                    Some(_) => content.attack_name_phrase(def, 0),
+                    None => Phrase::id("word:bare hands"),
+                }
+            }
         };
         // With a shield in each hand a blow is the first shield's bash (`two_shields.rs`).
         let blow = (me.opening_bash(content)).map_or_else(|| me.melee(content), |(_, p)| p);
@@ -196,7 +205,7 @@ impl Actor {
         if let (Some((item, _)), Some((_, profile))) =
             (me.off_hand(content), me.off_hand_blow(content))
         {
-            let name = self.inventory[item].title(content);
+            let name = self.inventory[item].title_phrase(content);
             attacks.push(OwnAttack::of(
                 AttackSource::OffHand,
                 AttackKind::Melee,
@@ -218,7 +227,7 @@ impl Actor {
             } else {
                 AttackSource::ThirdHand
             };
-            let name = self.inventory[item].title(content);
+            let name = self.inventory[item].title_phrase(content);
             attacks.push(OwnAttack::of(
                 source,
                 AttackKind::Melee,
@@ -228,7 +237,7 @@ impl Actor {
             ));
         }
         if let (Some(item), Some(profile)) = (me.launcher_item(content), me.ranged(content)) {
-            let name = self.inventory[item].title(content);
+            let name = self.inventory[item].title_phrase(content);
             let range = me.launcher_range(content);
             attacks.push(OwnAttack::of(
                 AttackSource::Missile,
@@ -240,7 +249,7 @@ impl Actor {
         } else if let Some(item) = me.ready_to_throw(content)
             && let Some(profile) = me.thrown(item, content)
         {
-            let name = self.inventory[item].title(content);
+            let name = self.inventory[item].title_phrase(content);
             let range = me.throw_range(item, content);
             attacks.push(OwnAttack::of(
                 AttackSource::Missile,

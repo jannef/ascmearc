@@ -324,7 +324,11 @@ impl CharacterScreen {
             attacks: (view.own_attacks().iter())
                 .map(|a| {
                     let label = word(a.source.label(), "Bare");
-                    (label, a.name.clone(), ui_msg(a.summary(content)))
+                    (
+                        label,
+                        word(a.name.clone(), "bare"),
+                        ui_msg(a.summary(content)),
+                    )
                 })
                 .collect(),
         }

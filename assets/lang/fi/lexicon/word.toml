@@ -9,6 +9,7 @@ Masterwork = "mestarillinen/38"
 agate = "akaattinen/38"
 alder = "leppä|puinen/38"
 ash = "saarni|puinen/38"
+"bare hands" = { word = "paljas/41 käsi/27", many = true }
 basalt = "basalttinen/38"
 birch = "koivu|puinen/38"
 bite = "puraisu/2"

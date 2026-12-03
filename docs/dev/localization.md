@@ -895,7 +895,9 @@ phrase, an input an `object:` said `plural`), shown by the rig list and the prof
 a `health.treat_*` message: the ailment's phrase (`Ailment::name`: `status:`, `disease:`, or
 "sickness"), an ally's owned by the ally ("Your wolf's shakes", the article given up to the
 owner by `en`), the way to it a compass word (`Dir::compass_word`). **An attack's** source label is a
-`combat.attack_source_*` word (said `Bare`) and its summary a `combat.attack_*` list
+`combat.attack_source_*` word (said `Bare`), its name a phrase (`OwnAttack::name`: the item's
+`Stack::title_phrase`, the natural attack's `attack_name:`, else `word:bare hands`), and its
+summary a `combat.attack_*` list
 (`attack_listed`, as `reach_listed`), its damage (`OwnAttack::damage`, "1d8+2 slashing")
 `combat.attack_damage` with each kind a `damage_type:` phrase (`attack_kind_or` between two)
 and each rider the item lists' `items.numbers_with_rider`. **A spell's roll** (`roll_words`,

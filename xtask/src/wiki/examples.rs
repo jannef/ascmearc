@@ -127,7 +127,7 @@ fn combat_a_dwarf_warrior_against_a_kobold() {
     // Her bonus, as the character screen shows it.
     let attacks = view.own_attacks();
     let blow = (attacks.iter())
-        .find(|a| a.name == "long sword")
+        .find(|a| a.english_name(view.content()) == "long sword")
         .expect("a long sword in hand");
     assert_eq!(
         blow.to_hit,

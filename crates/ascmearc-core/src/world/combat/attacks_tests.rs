@@ -39,7 +39,7 @@ fn a_sword_and_shield_shows_the_blow_a_strike_rolls() {
     let profile = me.melee(content);
     assert_eq!(main.source, AttackSource::MainHand);
     assert_eq!(main.kind, AttackKind::Melee);
-    assert_eq!(main.name, "long sword");
+    assert_eq!(main.english_name(content), "long sword");
     assert_eq!(main.to_hit, profile.to_hit);
     assert_eq!(main.damage, profile.damage.plus(profile.bonus));
     assert_eq!(main.range, None);
@@ -61,12 +61,12 @@ fn two_weapons_show_both_hands_at_their_penalties_and_the_bow_its_range() {
         ]
     );
     let (_, off) = me.off_hand_blow(content).expect("an off hand");
-    assert_eq!(attacks[1].name, "dagger");
+    assert_eq!(attacks[1].english_name(content), "dagger");
     assert_eq!(attacks[1].to_hit, off.to_hit);
     assert!(attacks[1].to_hit < attacks[0].to_hit, "{attacks:#?}");
     let shot = me.ranged(content).expect("a bow");
     assert_eq!(attacks[2].kind, AttackKind::Ranged);
-    assert_eq!(attacks[2].name, "short bow");
+    assert_eq!(attacks[2].english_name(content), "short bow");
     assert_eq!(attacks[2].to_hit, shot.to_hit);
     assert_eq!(attacks[2].range, me.launcher_range(content));
     // The off hand's weapon put away: the main hand fights alone, without its penalty.
@@ -90,7 +90,7 @@ fn a_ready_throwing_weapon_shows_its_throw() {
     let item = me.ready_to_throw(content).expect("a dagger ready");
     assert_eq!(throw.source, AttackSource::Missile);
     assert_eq!(throw.kind, AttackKind::Thrown);
-    assert_eq!(throw.name, "dagger");
+    assert_eq!(throw.english_name(content), "dagger");
     assert_eq!(
         throw.to_hit,
         me.thrown(item, content).expect("throws").to_hit
@@ -103,7 +103,7 @@ fn bare_hands_show_when_nothing_is_wielded() {
     let w = start("human,male,warrior", "remove:main_hand remove:off_hand");
     let attacks = w.perception().own_attacks();
     assert_eq!(attacks.len(), 1);
-    assert_eq!(attacks[0].name, "bare hands");
+    assert_eq!(attacks[0].english_name(w.content()), "bare hands");
     assert_eq!(
         attacks[0].damage_text(w.content()).split(' ').nth(1),
         Some("bludgeoning")
@@ -167,7 +167,7 @@ fn damage_reads_dice_bonus_kinds_and_riders() {
     let mut attack = OwnAttack {
         source: AttackSource::MainHand,
         kind: AttackKind::Melee,
-        name: "long sword".into(),
+        name: crate::lang::Phrase::id("object:long_sword"),
         to_hit: 4,
         damage: crate::dice::Dice::of(1, 8).plus(2).into(),
         extra: None,

@@ -213,7 +213,7 @@ fn three_weapons_strike_three_blows_in_twin_blades() {
     let off = (attacks.iter())
         .find(|a| a.source == AttackSource::OffHand)
         .expect("an off hand row");
-    assert_eq!(third.name, "knife");
+    assert_eq!(third.english_name(&w.content), "knife");
     assert_eq!(
         third.to_hit, off.to_hit,
         "dagger and knife alike at the off penalty"
