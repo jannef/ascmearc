@@ -11,7 +11,7 @@ use crate::client::watch::Tracked;
 use crate::frontend::StreamCommand;
 use ascmearc_core::noise::Volume;
 use ascmearc_core::{Action, Dir};
-use ascmearc_music::seam::{MONO, MUFFLE, PAN};
+use ascmearc_sfx::music::{MONO, MUFFLE, PAN};
 use std::sync::LazyLock;
 
 fn content() -> Arc<Content> {
@@ -110,7 +110,7 @@ fn a_heard_performance_plays_in_slot_1_where_it_has_got_to_and_follows_the_playe
     assert_eq!((*played_gain, *played_pan), (gain, pan));
     assert_eq!(*fade, placed.fade as f32);
     // Where the performance has got to: the seconds since the level began, in microseconds.
-    let mark = ascmearc_music::seam::mark(at.0).expect("a mark");
+    let mark = ascmearc_sfx::music::mark(at.0).expect("a mark");
     assert_eq!(mark.part, ascmearc_music::Part::First);
     assert_eq!((mark.frames, mark.rate), ((clock * 1e6) as u64, 1_000_000));
     // The same place: nothing more.
@@ -288,7 +288,7 @@ fn in_ceaptun_the_organ_plays_while_perception_hears_it() {
         panic!("{streams:?}");
     };
     assert_eq!(*piece, tavern(&content));
-    let mark = ascmearc_music::seam::mark(at.0).expect("a mark");
+    let mark = ascmearc_sfx::music::mark(at.0).expect("a mark");
     assert!(mark.frames > 0, "joined in the middle: {mark:?}");
     let muffle = streams.iter().find_map(|c| match c {
         StreamCommand::Set {

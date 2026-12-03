@@ -720,7 +720,7 @@ pub enum Progress {
 /// The rate a piece is timed for on a device at `rate`, and its hold (design §11.5): the
 /// device's own when `cost × rate` is within `budget`; else `rate / k` for the smallest whole
 /// `k` that divides `rate` and brings it within, never under `least_rate`; `None` when no `k`
-/// does. `cost` is the piece's ([`PackedPiece::cost`]), in thousandths of a planning voice
+/// does. `cost` is the piece's at its tier ([`PackedPiece::costs`]), in thousandths of a planning voice
 /// ([`UNIT`]); `budget` is in planning voices a second.
 pub(crate) fn choose(rate: u32, cost: u64, budget: u64, least_rate: u32) -> Option<(u32, u32)> {
     let cost = u128::from(cost) * u128::from(rate);
@@ -1296,7 +1296,8 @@ struct Pass {
     origin: i64,
 }
 
-/// [`most`] a bounded number of voices at a time: each sweep merges two passes' starts (each
+/// The most voices sounding at once, counted a bounded number of voices at a time (`most`, the
+/// tests' whole count, is its steps run to the end): each sweep merges two passes' starts (each
 /// already in order, since the notes are sorted by onset and a sample is a rising function of
 /// the position) and keeps the ends of the voices sounding in a heap, the soonest on top. An
 /// end frees its place before a start on the same sample takes one. A note is as many voices

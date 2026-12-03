@@ -134,7 +134,7 @@ impl StreamMaker for MusicMaker {
         let threads = (held.budgets as usize).min(self.threads);
         let mark = match resume {
             None => None,
-            Some(mark) => Some(ascmearc_music::seam::mark(mark.0)?),
+            Some(mark) => Some(ascmearc_sfx::music::mark(mark.0)?),
         };
         if threads <= 1 {
             let stream = MusicStream::with_crew(timed, mark, InTurn(1)).ok()?;
@@ -177,10 +177,10 @@ impl<C: Crew<TimedScore<Arc<[u8]>>> + Send> Stream for Playing<C> {
     }
 
     fn set(&mut self, control: u16, value: f32) {
-        ascmearc_music::seam::set(&mut self.0, control, value);
+        ascmearc_sfx::music::set(&mut self.0, control, value);
     }
 
     fn mark(&self) -> Mark {
-        Mark(ascmearc_music::seam::words(self.0.mark()))
+        Mark(ascmearc_sfx::music::words(self.0.mark()))
     }
 }

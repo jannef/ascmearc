@@ -1015,7 +1015,6 @@ own).
 | `timed.rs` | `TimedScore<B: AsRef<[u8]>>`, the timed score's bytes (the layout is in the module's documentation), its reader `TimedScore::new` and the player's `Tables` over it; `TimedBuilder`, which makes it in steps (`Progress`), and `TimedScore::build`; `timed_size`, the one home of its size; `choose`, the rate and the hold (`TimedScore::rate_divisor`; `loop_start` and `loop_length`, where the loop begins and a pass's samples); `Quality` and `tier`, the tier, rate, and hold a quality asks; `request` and `requested`, a `Load`'s bytes ("Section players") |
 | `cursor.rs` | `Cursor` (the crate's own), the walk and the turn; `Mark` (`Part`, frames, rate) |
 | `stream.rs` | `MusicStream`: the cursor and a `Player`; `new`, `at` (a mark), `reset`, `render` (with the hold), `set_mono`, `set_pan`, `set_muffle`, `mark` |
-| `seam.rs` | hidden from the crate's documentation: the engine seam's side, which the client's maker and the worklet share: the controls as numbers (`MONO`, `PAN`, `MUFFLE`) and `set`, and a `Mark` as two words (`words`, `mark`) |
 | `render.rs` | `render(packed, (rate, quality), blocks, frames)`: the whole chain on one thread, what `cargo xtask music --wav` writes and every golden hash holds |
 | `voices.rs` | the voice count (design §9.4, "The voice count"): `count(score, tails_us)`, the most notes that sound at once, for the piece and each channel, and where each is first reached; `cost`, the same weighed; `dump`, its text |
 
@@ -1343,7 +1342,7 @@ the effects' own law, the Music row still scaling it. Presentation only: no rule
   seen, its volume's `[heard.*].gain` and `lowpass`. The gain moves as the slot's `Gain` over
   `[music.placed].glide` (0.25 s); the pan and the muffle are the stream's own controls (the
   mixer is untouched: a stream on a bus has no pan there, and #2452 changes the mixer's
-  stream path): `ascmearc_music::seam::PAN` and `MUFFLE`, applied by
+  stream path): `ascmearc_sfx::music::PAN` and `MUFFLE`, applied by
   `ascmearc_synth::place::Placer` after the piece's frames, to their front only (the rears of a
   piece with a hall, #2452, are left as they are: `Placer::process_frames`). The balance is a
   layer's pan law

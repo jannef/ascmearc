@@ -141,7 +141,9 @@ impl Cursor {
         self.block_with(timed, player, &mut ascmearc_synth::InTurn(1), out);
     }
 
-    /// [`Cursor::block`], the player's groups rendered by `crew` (`ascmearc_synth::crew`).
+    /// The next `out.len() / 2` frames of `timed` from `player`, the player's groups rendered
+    /// by `crew` (`ascmearc_synth::crew`): the notes that begin in them started, the passes
+    /// turned, the frames rendered.
     pub fn block_with<B: AsRef<[u8]>, C: Crew<TimedScore<B>>>(
         &mut self,
         timed: &TimedScore<B>,

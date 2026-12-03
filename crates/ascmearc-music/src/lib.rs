@@ -47,8 +47,6 @@ pub mod packed;
 pub mod playback;
 mod reading;
 mod render;
-#[doc(hidden)]
-pub mod seam;
 mod stream;
 pub mod timed;
 pub mod voices;

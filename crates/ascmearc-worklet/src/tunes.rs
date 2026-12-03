@@ -67,11 +67,11 @@ impl Stream for Tune {
     }
 
     fn set(&mut self, control: u16, value: f32) {
-        ascmearc_music::seam::set(&mut self.stream, control, value);
+        ascmearc_sfx::music::set(&mut self.stream, control, value);
     }
 
     fn mark(&self) -> Mark {
-        Mark(ascmearc_music::seam::words(self.stream.mark()))
+        Mark(ascmearc_sfx::music::words(self.stream.mark()))
     }
 }
 
@@ -215,7 +215,7 @@ impl Tunes {
     /// the middle; words no mark has are the start): an idle one of it started again in place,
     /// or a new one. `None`: no such piece, no room, or as many streams as are held.
     pub fn tune(&mut self, piece: u32, at: Option<Mark>) -> Option<Tune> {
-        let at = at.and_then(|mark| ascmearc_music::seam::mark(mark.0));
+        let at = at.and_then(|mark| ascmearc_sfx::music::mark(mark.0));
         let (bytes, need) = {
             let held = self.pieces.get(&piece)?;
             (held.bytes.as_ptr(), held.need)
