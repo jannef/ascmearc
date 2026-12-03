@@ -182,7 +182,7 @@ refused). Draws: the turns' dice as a hold begins or is renewed, two for a strug
 away from its `by` instead while a step takes it farther (`World::frightened`,
 `world/character/sign_picks.rs`, before `held_back`). **The fear rule** (#2579,
 `world/health/fear.rs`): `World::frighten(by, target, Fear { source, status, difficulty,
-degrees })` is the one way fear is put on anyone: `World::fearless` (no mind, `Content::has_mind`;
+degrees })` is the one way the sources below put fear on anyone (the Fear spell, Rebuke, a rod of terror, a vial of nightmares, a miscast's flinch, and Hound's bay still `afflict` directly, with no check): `World::fearless` (no mind, `Content::has_mind`;
 the status in its type's or talents' `immune`; a Ward, told to the player) gives `Fright::NoHeed`
 with no draw; else `World::resists_on` (`drain.rs`, the shape `World::resists` has: the
 Willpower check modifier, Knowledge for the player, training) on the stream

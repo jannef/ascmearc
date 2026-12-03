@@ -11,7 +11,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - A blocked action is refused before it is tried and takes no time; the abilities menu greys out what a status blocks. A status that blocks casting blocks every spending of mana.
 - Holds and bonds (Held, Webbed, Pinned) are broken by struggling, a check. A hold ends when its holder dies, leaves, or stops being beside the held one.
 - A death by a status tick is credited to whoever caused it.
-- Fear has one rule, whatever its source (a war cry, Intimidate, a roar, Wrathful smite, a creature's blow, gaze, or aura) and whoever it falls on, the player included: the mindless, those immune to it, and the warded pay it no heed; anyone else makes a Willpower check against the source's difficulty and, failing, is Frightened. The sources keep their own reach, difficulty, and degrees.
+- Fear has one rule for a war cry, Intimidate, a roar, Wrathful smite, and a creature's blow, gaze, or aura, whoever it falls on, the player included: the mindless, those immune to it, and the warded pay it no heed; anyone else makes a Willpower check against the source's difficulty and, failing, is Frightened. The sources keep their own reach, difficulty, and degrees. The Fear spell, Rebuke, a rod of terror, a vial of nightmares, a miscast's flinch, and Hound's bay frighten without it (no check; Rebuke frightens the mindless undead).
 - A status that kills at its maximum by turning to stone leaves a statue.
 - Cooldowns are statuses that only time lifts: a visible limit; nothing counts uses.
 - Every buff shows, whatever its source; every hex shows on creatures. The player sees statuses by name, never a severity or a timer. A mimic's disguise and the thief's lurking are not buffs and never show.

@@ -220,7 +220,7 @@ See also: [Creature powers](creature-powers.md), [Creature tricks](creature-tric
 ## Minds and eyes
 
 Some creatures have **no mind**. [Fear](status-effects.md#stunned-frightened-drowsy-surprised)
-does not touch them, whatever its source, so you cannot
+from a threat or a blow does not touch them, so you cannot
 [intimidate](skill-uses.md#intimidating) them, and a [war cry](abilities.md#ability-war-cry), a
 roar, or a frightening blow does not frighten them. You cannot [feint](skill-uses.md#feinting) at them, and no
 [charm](allies.md#the-charmed) takes them. Most of the undead (skeletons, zombies, ghouls,
