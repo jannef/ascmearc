@@ -322,8 +322,8 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   the particles' cell mask (every cell `seen`) when the layout, the effect switches, or the
   content changed; the wash and the particles' emitters then and at `[pace] wash`; the dabs
   then and at the graphics quality's `dabs` (`title.toml`'s `[pace.low]`, `[pace.medium]`,
-  `[pace.max]`: 20, 40, 60 a second; between two the same dabs are pushed again, and the
-  free-glyph layer does not cross). So a window draws the scene at the quality's `frames`
+  `[pace.max]`: 20, 40, 60 a second; between two the same dabs are kept, `FreeGlyphs::keep`, and the
+  free-glyph layer does not cross, as the death scene's own glyphs between its moments). So a window draws the scene at the quality's `frames`
   (40, 40, 60 a second), not at the display's rate (`title_scene::frame_rate`, `still_for`,
   `Frame::wait`: `docs/dev/client.md` "The frame"), behind the menus and behind the death
   screen once its burn is over: rounded up to a whole number of frames a dab moment (30 with

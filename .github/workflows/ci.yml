@@ -255,6 +255,8 @@ jobs:
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - run: cargo check --package ascmearc --package ascmearc-core --target wasm32-unknown-unknown --locked
+      # The engine's web-host example builds only for wasm32, so nothing else compiles it (#2547).
+      - run: cargo check --package ascmearc-engine --features host --example web-host --target wasm32-unknown-unknown --locked
 
   # The abcjs oracle's committed notes are current (docs/design/music.md §15.2; docs/dev/music.md
   # "The abcjs oracle"): `npm ci` fetches the pinned abcjs over the network, so this job is

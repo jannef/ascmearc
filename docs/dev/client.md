@@ -144,8 +144,14 @@ the glyph placed by hand).
 The glow crosses as a list of vertices, four a quad (corners clockwise from the top left; the
 host makes the indices), as one interleaved buffer the renderer uploads as it is. An empty
 list draws nothing. The client's producers
-keep what they last sent (`free_glyph::Sent`, the glow's instances) and send the glyphs or
-quads again only when the glyphs or glows differ. The particles are no quads: the client sends rows
+keep what they last sent (`free_glyph::Sent`, the glow's instances) and send the glows again
+only when they differ, and the free glyphs whenever any was pushed anew: a scene that was not
+painted again keeps its glyphs (`FreeGlyphs::keep`; the title's dabs and the death scene's
+between their moments), and a frame of kept glyphs only sends none. Nothing compares the
+glyphs (#2536): glyphs pushed anew cross, and the renderer writes them whole. A diff of the
+bytes was tried and dropped: a title or death scene repaint changes 80 to 98 % of its dabs,
+scattered over the list, so the one span from the first changed to the last is about the whole
+buffer, and a play frame's glyphs are tens. The particles are no quads: the client sends rows
 (`render/particles.rs`, "Particles" below), and the engine draws each particle from them.
 
 **Particles** (`crates/ascmearc-engine/src/frontend/particles.rs`; the design is
@@ -1453,7 +1459,7 @@ for the host's side of it (20.26 MB, 6.58 MB gzipped).
   plays it (`xtask/web-smoke.mjs`: creation, five turns, the save in localStorage, a reload
   and Quit both resumed, the sound running after the first keys; `--lang fi` too) in headless
   Chromium, muted, and then tests the sound on a page of its own (`xtask/web-audio-smoke.mjs`). CI's `wasm32 check` job checks
-  the page's start (`page.rs`) on a PR that touches the build; its `web` and `web-smoke` jobs build and play it
+  the page's start (`page.rs`) and builds the engine's web-host example (`examples/web-host.rs`, wasm32 only) on a PR that touches the build; its `web` and `web-smoke` jobs build and play it
   on pushes to `main`, and the `Release` workflow publishes it.
 
 **What it weighs and costs** (2026-12-01, macOS, an M5 Pro; the method of #2227's step 0, whose

@@ -216,7 +216,8 @@ pub(super) fn draw(
         content.revision(),
         moment.t.to_bits(),
     );
-    if m.drawn.replace(drawn) != Some(drawn) {
+    let fresh = m.drawn.replace(drawn) != Some(drawn);
+    if fresh {
         let Memory {
             start,
             sheet,
@@ -267,8 +268,11 @@ pub(super) fn draw(
             }
         }
     }
-    for &glyph in &m.glyphs {
-        free.push(glyph);
+    // Between two moments the glyphs are the last ones, kept (they do not cross again).
+    if fresh {
+        m.glyphs.iter().for_each(|&glyph| free.push(glyph));
+    } else {
+        free.keep(&m.glyphs);
     }
     for &row in &m.embers {
         particles.emitters.push(row);
