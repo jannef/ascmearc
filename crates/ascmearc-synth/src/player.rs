@@ -613,8 +613,10 @@ impl Player {
     /// way to play a note, with no [`Tables`] to write. Render it with [`NoTables`].
     ///
     /// It is [`Player::start`] with the [`Start`] that [`Player::note_start`] makes, so it
-    /// gives the very same samples, and it is let in, or not, by the same rules. Like `start`
-    /// it allocates nothing: call it on the audio thread, between two [`Player::render`]s.
+    /// gives the very same samples, and it is let in, or not, by the same rules. Every such note
+    /// of a patch has the patch's own noise seed, so it sounds the same each time it is played;
+    /// for other noise, change the `seed` of `note_start`'s [`Start`] and call `start`. Like
+    /// `start` it allocates nothing: call it on the audio thread, between two [`Player::render`]s.
     ///
     /// ```
     /// use ascmearc_synth::player::{NoTables, Patch, Player, Setup};
