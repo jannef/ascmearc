@@ -273,6 +273,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ascmearc-fi"
+version = "0.26.0"
+dependencies = [
+ "proptest",
+ "serde",
+ "toml",
+]
+
+[[package]]
 name = "ascmearc-icon"
 version = "0.26.0"
 dependencies = [
@@ -286,6 +295,7 @@ dependencies = [
 name = "ascmearc-lang"
 version = "0.26.0"
 dependencies = [
+ "ascmearc-fi",
  "proptest",
  "serde",
  "toml",

@@ -21,10 +21,10 @@ General Public License may also be used, modified, and conveyed on its own,
 alone or combined with others of them, under the same license and the same
 additional terms, and carries its own copy of this file and of LICENSE.
 
-The crates ascmearc-lang, ascmearc-music, ascmearc-score, and ascmearc-synth
-are not covered by this file: they are licensed under either of the Apache
-License, Version 2.0, or the MIT License, at your option, as stated in each
-crate's own NOTICE, LICENSE-APACHE, and LICENSE-MIT files.
+The crates ascmearc-fi, ascmearc-lang, ascmearc-music, ascmearc-score, and
+ascmearc-synth are not covered by this file: they are licensed under either of
+the Apache License, Version 2.0, or the MIT License, at your option, as stated
+in each crate's own NOTICE, LICENSE-APACHE, and LICENSE-MIT files.
 
 
 Additional terms under section 7 of the GNU General Public License, version 3
