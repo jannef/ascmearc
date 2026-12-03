@@ -3,7 +3,7 @@
 
 /// What becomes of a decoration: one of three answers, and never a fourth.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Support {
+pub(crate) enum Support {
     /// It changes what sounds, and the performance reads it.
     Played,
     /// It only typesets, or the standard does not know it (and asks that it be ignored).
@@ -80,14 +80,14 @@ const NAMES: &[(&str, Support)] = &[
     ("wedge", Support::Played),
 ];
 
-/// Whether §4.14 lists the name.
+/// Whether §4.14 lists the decoration `name` (written without its `!`s).
 pub fn is_standard(name: &str) -> bool {
     NAMES.binary_search_by(|(n, _)| (*n).cmp(name)).is_ok()
 }
 
 /// The answer a decoration gets. A name the standard does not list is ignored (§4.14: an
 /// unknown or unsupported symbol is passed over).
-pub fn answer(name: &str) -> Support {
+pub(crate) fn answer(name: &str) -> Support {
     NAMES
         .binary_search_by(|(n, _)| (*n).cmp(name))
         .map_or(Support::Ignored, |i| NAMES[i].1)

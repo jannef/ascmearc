@@ -26,7 +26,7 @@
 //!   effects' law (`world.rs`'s `placing`: the pan, the gain by distance when the instrument
 //!   is seen, the heard volume's gain and muffle when it is not), its gain gliding over
 //!   `[music.placed].glide` and its balance and muffle the stream's own controls
-//!   (`ascmearc_music::seam::{PAN, MUFFLE}`); and stopped over `fade` when the player no
+//!   (`ascmearc_sfx::music::{PAN, MUFFLE}`); and stopped over `fade` when the player no
 //!   longer hears it (the performer gone or not playing, the player out of earshot), over
 //!   `mute_fade` when the row reaches 0. **Priority**: the title's cue never plays in a run;
 //!   the placed piece and a place's cue play side by side in their two slots (a run has no
@@ -44,8 +44,8 @@ use crate::settings::AudioSettings;
 use ascmearc_core::content::Content;
 use ascmearc_core::content::music::Place;
 use ascmearc_core::noise::Volume;
-use ascmearc_music::seam::{MONO, MUFFLE, PAN};
 use ascmearc_music::{Part, Quality};
+use ascmearc_sfx::music::{MONO, MUFFLE, PAN};
 use std::sync::Arc;
 
 /// The slot a place's piece plays in.
@@ -305,7 +305,7 @@ impl Music {
                     bus: BUS_MUSIC,
                     gain: next.gain,
                     fade: placed.fade as f32,
-                    at: Some(Mark(ascmearc_music::seam::words(at))),
+                    at: Some(Mark(ascmearc_sfx::music::words(at))),
                 });
                 out.push(set(MONO, f32::from(u8::from(next.mono))));
                 out.push(set(PAN, next.pan));

@@ -48,7 +48,7 @@ Timeline, `Score` and its records, `Report` and `Compiled`, the performance file
 tempo plan's records, `Limits`, and the error enums (`midi::Error`, `TempoError`). A user builds
 them with constructors: `Score::new(tempo, length)` then the lists filled in, `Note::new`,
 `Channel::new(id, patch)`, `NoteRamp::new`, `ChannelRamp::new`, `Loop::new`;
-`TempoPlan::new(length, tempos)` with its `with_` methods, `Tempo::new`, `Ramp::new`,
+`TempoPlan::new(length, grid, tempos)` (the grid required: no default holds every time a score can, #2550) with its `with_` methods, `Tempo::new`, `Ramp::new`,
 `Fermata::new`; `Sources::new` and `Sources::code`; `Limits::DEFAULT` with its fields set;
 the performance file's `Defaults::standard`, `Performance::voice`, and a `new` for each entry
 with keys it cannot do without (`VoiceEntry`, `RampEntry`, `LaneEntry`, `Point`,
@@ -85,7 +85,7 @@ enums of their own: they have no line to name.
 | `directive.rs` | stylesheet directives (§11) and `I:` instructions (§3.1.17), one syntax; the dialect switches |
 | `music.rs` | a line of music code (§4) to its elements; `s:` lines |
 | `macros.rs` | macro expansion (§9) on a line's characters, before it is parsed |
-| `decoration.rs` | §4.14's names, each with its answer (played, ignored, refused), and the standard `U:` letters |
+| `decoration.rs` | §4.14's names, each with its answer (played, ignored, refused), and the standard `U:` letters; crate-private, but for `abc::is_standard_decoration` (the xtask music check asks it) |
 | `state.rs` | what is in force from line to line: `U:` and `m:` definitions, which character delimits decorations, which typeset a line-break |
 | `print.rs` | the tree as canonical ABC 2.1 text |
 | `dump.rs` | the tree in the corpus's notation ("The dump", below) |
@@ -470,7 +470,6 @@ question, `ascmearc-music`'s ("The voice count").
 | `perform/tempo.rs` | the tempo map's plan (M2b builds it) and the loop |
 | `score.rs` | the events, nothing of ABC: `Score` (`channels`, `notes`, `note_ramps`, `channel_ramps`, `tempo`, `length`, `looped`, `gain`), `Channel`, `Note`, `NoteRamp`, `ChannelRamp`, `Loop`, each with its `new`; `Score::wire`, the NoteOn/NoteOff view (`WireEvent`s); `Score::pass_seconds`. A MIDI importer or a generator makes a `Score` and nothing else, and everything that plays one (`ascmearc-music`'s `pack` and its voice `count`, the export) reads only it (#2429) |
 | `report.rs` | what the ABC compile reports beside the events: `Report` (`tune`, `bars`, `spans`, each note's written place indexed by its id, `expressions`, `replaced`, `ignored`, `warnings`), and `Compiled { score, report }`, `compile_piece`'s result, with `Compiled::position(at)`, a time named as the errors name it (`"97:4"`). Read by the dump, the voice check's messages, the export's time signatures, and the loader's warnings |
-| `pattern.rs` | the query, `Pattern::query(from, to, out)`: events whose onset is in `[from, to)` (design §8); a `Score` answers it by two binary searches |
 | `fixed.rs` | `Fixed`, 16.16: gains in dB, pitches in semitones, pans (never a number that reaches time); `Fixed::from_toml`, the crate's one float, and `float_tests`'s one allowed file |
 
 `assets/music/defaults.toml` holds the game's starting numbers of design §6.2 (`[dynamics]`,
@@ -1007,6 +1006,17 @@ nothing else, forbids `unsafe`, and holds to the synthesiser's float rule (its `
 is the synth's list; it calls no `libm` function: the only float operations are IEEE 754's
 own).
 
+**The crate documents itself** (#2449): its README is the quick start (ABC to samples through
+`pack`, `TimedScore::build`, and `MusicStream::render`; the whole piece with `render`), compiled
+as doctests through `src/lib.rs`; the crate-level docs have the same quick start, the words it
+uses (voice, lead, pass, turn, hold, mark, tier, budget, hall), and the modules; and
+`examples/wav.rs` writes a tune in two voices to a WAV file with `std` alone (`[[example]]` with
+`test = true`, so `cargo test` runs its test, which writes the file to the temporary
+directory). Its rustdoc (`cargo doc -p ascmearc-music --features serde --open`, `missing_docs`
+denied) cites no design section, issue, or game path, and says nothing of the game's threads
+and seams: the engine seam's side (the controls as numbers, a `Mark` as two words) is
+`ascmearc_sfx::music` (`docs/dev/audio.md`). The design's section numbers stay here.
+
 | Module | What |
 |---|---|
 | `lib.rs` | `Error`, what went wrong by kind: `Damaged` bytes, an `UnsupportedRate`, a piece `OverBudget` at every rate it may be timed at, or an `Invalid` value or call (#2441) |
@@ -1015,7 +1025,6 @@ own).
 | `timed.rs` | `TimedScore<B: AsRef<[u8]>>`, the timed score's bytes (the layout is in the module's documentation), its reader `TimedScore::new` and the player's `Tables` over it; `TimedBuilder`, which makes it in steps (`Progress`), and `TimedScore::build`; `timed_size`, the one home of its size; `choose`, the rate and the hold (`TimedScore::rate_divisor`; `loop_start` and `loop_length`, where the loop begins and a pass's samples); `Quality` and `tier`, the tier, rate, and hold a quality asks; `request` and `requested`, a `Load`'s bytes ("Section players") |
 | `cursor.rs` | `Cursor` (the crate's own), the walk and the turn; `Mark` (`Part`, frames, rate) |
 | `stream.rs` | `MusicStream`: the cursor and a `Player`; `new`, `at` (a mark), `reset`, `render` (with the hold), `set_mono`, `set_pan`, `set_muffle`, `mark` |
-| `seam.rs` | hidden from the crate's documentation: the engine seam's side, which the client's maker and the worklet share: the controls as numbers (`MONO`, `PAN`, `MUFFLE`) and `set`, and a `Mark` as two words (`words`, `mark`) |
 | `render.rs` | `render(packed, (rate, quality), blocks, frames)`: the whole chain on one thread, what `cargo xtask music --wav` writes and every golden hash holds |
 | `voices.rs` | the voice count (design §9.4, "The voice count"): `count(score, tails_us)`, the most notes that sound at once, for the piece and each channel, and where each is first reached; `cost`, the same weighed; `dump`, its text |
 
@@ -1343,7 +1352,7 @@ the effects' own law, the Music row still scaling it. Presentation only: no rule
   seen, its volume's `[heard.*].gain` and `lowpass`. The gain moves as the slot's `Gain` over
   `[music.placed].glide` (0.25 s); the pan and the muffle are the stream's own controls (the
   mixer is untouched: a stream on a bus has no pan there, and #2452 changes the mixer's
-  stream path): `ascmearc_music::seam::PAN` and `MUFFLE`, applied by
+  stream path): `ascmearc_sfx::music::PAN` and `MUFFLE`, applied by
   `ascmearc_synth::place::Placer` after the piece's frames, to their front only (the rears of a
   piece with a hall, #2452, are left as they are: `Placer::process_frames`). The balance is a
   layer's pan law

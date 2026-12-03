@@ -263,9 +263,9 @@ pub(super) fn present(
         // Without bloom nothing is brighter than white.
         let most = if effects.glow { f32::MAX } else { 1.0 };
         dabs.clear();
-        // Shape light (#2293): the painted glyphs lit by their shapes, by the wash's light.
-        let shape = content.0.shape_light();
-        let (grid, leans) = (&*grid, light.leans(shape.lean));
+        // Shape light (#2293): the painted glyphs lit by their shapes, by the wash's light (the
+        // host reads it where each glyph is).
+        let tilt = content.0.shape_light().title;
         painting.draw(scene, now, moves, |mark| {
             let rgb = mark.rgb.min(Vec3::splat(most));
             let color = LinearRgba::new(rgb.x, rgb.y, rgb.z, mark.alpha);
@@ -275,7 +275,7 @@ pub(super) fn present(
                 under_sky: mark.behind,
                 ..FreeGlyph::upright(mark.at - cell / 2.0, mark.ch, color)
             };
-            dabs.push(dab.shaped(&leans, grid, shape.title));
+            dabs.push(dab.shaped(tilt));
         });
     }
     match cover {
@@ -353,9 +353,74 @@ fn emit(
 
 #[cfg(test)]
 mod tests {
-    use super::{frame_rate, still_for};
-    use crate::settings::{GraphicsQuality, Settings};
-    use ascmearc_core::content::TitleScene;
+    use super::*;
+    use crate::render::anim::AnimTable;
+    use crate::render::atlas::{Font, GlyphAtlas};
+    use crate::render::console::Console;
+    use crate::render::{ConsoleLayout, VisualTime};
+
+    /// Shape light is read by the host from the map's light (#2554): the title's dabs, shaped,
+    /// are the same whatever light lies under them. The scene is presented, then painted again
+    /// at the same moment over a different light (the wash laid again brighter, unevenly); the
+    /// dabs pushed are the same, so the layer would not cross again.
+    #[test]
+    fn the_shaped_dabs_are_the_same_under_another_light() {
+        let content = Tracked::new(GameContent(std::sync::Arc::new(
+            ascmearc_assets::content().expect("the content"),
+        )));
+        assert!(content.0.shape_light().title > 0.0, "the title is shaped");
+        let settings = Settings::default();
+        let mut console = Console::default();
+        console.resize(40, 12);
+        let layout = ConsoleLayout {
+            window: UVec2::new(320, 192),
+            scale: 1.0,
+            origin: Vec2::ZERO,
+            cell: UVec2::new(8, 16),
+            generation: 1,
+        };
+        let (atlas, anims) = (GlyphAtlas::default(), AnimTable::default());
+        let font = Font::load().expect("the font");
+        let visual = VisualTime {
+            seconds: 1.0,
+            frozen: true,
+        };
+        let effects = settings.effective_effects(false);
+        let shared = Shared {
+            console: &console,
+            layout: &layout,
+            atlas: &atlas,
+            anims: &anims,
+            font: &font,
+            visual: &visual,
+            effects: &effects,
+            lighting: Default::default(),
+        };
+        let (mut grid, mut light) = (MapGrid::default(), VisualLight::default());
+        let (mut free, mut particles) = (FreeGlyphs::default(), Layer::default());
+        let mut m = Memory::default();
+        let mut dabs = |light: &mut VisualLight, m: &mut Memory| {
+            free.clear();
+            let layers = (&mut free, &mut particles);
+            assert!(present(
+                &content, &settings, shared, &mut grid, light, layers, m, None
+            ));
+            free.glyphs().to_vec()
+        };
+        let first = dabs(&mut light, &mut m);
+        assert!(first.iter().any(|g| g.shape_tilt > 0.0), "shaped dabs");
+        let lit = UVec2::new(40, 12) + 2 + 2 * MARGIN as u32;
+        assert_eq!(m.cells.len(), (lit.x * lit.y) as usize);
+        let other: Vec<CellLight> = (m.cells.iter().enumerate())
+            .map(|(i, c)| CellLight {
+                rgb: c.rgb * (1.0 + (i % 3) as f32),
+                ..*c
+            })
+            .collect();
+        light.show(IVec2::splat(-MARGIN), lit, &other, &[]);
+        m.painted = None;
+        assert_eq!(dabs(&mut light, &mut m), first);
+    }
 
     fn shipped() -> TitleScene {
         let content = ascmearc_assets::content().expect("the content");

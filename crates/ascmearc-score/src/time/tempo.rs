@@ -50,7 +50,7 @@ pub struct TempoPlan {
     /// Where the piece ends.
     pub(crate) length: Time,
     /// Every other time that will be asked of the map (onsets, ends, lane points) is a multiple
-    /// of `1 / grid`; the map's `D` is a multiple of it. 1 when there are none.
+    /// of `1 / grid`; the map's `D` is a multiple of it. 1 when there are none (0 reads as 1).
     pub(crate) grid: u64,
     /// The base: each holds from its place to the next. Sorted by place; the first must be at
     /// 0, since nothing gives a default tempo. One at or past the end is ignored, and of two at
@@ -67,25 +67,24 @@ pub struct TempoPlan {
 }
 
 impl TempoPlan {
-    /// A piece of `length` with its base `tempos` (the first at 0), on a grid of 1, with no
-    /// ramp, no fermata (slowed by 1 if one is added), and no rest. The `with_` methods add the
-    /// rest.
-    pub fn new(length: Time, tempos: Vec<Tempo>) -> TempoPlan {
+    /// A piece of `length` with its base `tempos` (the first at 0), with no ramp, no fermata
+    /// (slowed by 1 if one is added), and no rest. The `with_` methods add the rest.
+    ///
+    /// Every time that will be asked of the map ([`TempoMap::seconds_at`]: onsets, ends, lane
+    /// points) is a multiple of `1 / grid`, at most [`GRID`]: the lcm of their denominators,
+    /// 1 when there are none. The plan's own times join it by themselves. It is the caller's
+    /// to give, since no one grid holds every time a score can: `1/3` and `1/2^32` are each
+    /// allowed, but together they need a grid past `GRID`.
+    pub fn new(length: Time, grid: u64, tempos: Vec<Tempo>) -> TempoPlan {
         TempoPlan {
             length,
-            grid: 1,
+            grid,
             tempos,
             ramps: Vec::new(),
             fermatas: Vec::new(),
             fermata: Time::WHOLE,
             rest: Time::ZERO,
         }
-    }
-
-    /// Every other time that will be asked of the map is a multiple of `1 / grid`.
-    pub fn with_grid(mut self, grid: u64) -> TempoPlan {
-        self.grid = grid;
-        self
     }
 
     /// The ritardandos and accelerandos; they may not overlap.
@@ -230,9 +229,9 @@ pub fn period(beat: Time, bpm: Time) -> Option<Time> {
 /// let slow = period(quarter, Time::whole(60)).unwrap(); // 4
 /// let plan = TempoPlan::new(
 ///     Time::whole(3),
+///     4, // every time asked is a multiple of a quarter note
 ///     vec![Tempo::new(Time::ZERO, fast), Tempo::new(Time::whole(2), slow)],
-/// )
-/// .with_grid(4); // every time asked is a multiple of a quarter note
+/// );
 /// let map = TempoMap::build(&plan)?;
 ///
 /// let at = Time::new(5, 2).unwrap(); // half-way through the third bar
@@ -807,7 +806,7 @@ impl TempoMap {
     }
 
     /// `S(t)` of a time in whole notes. `None`, as [`TempoMap::ticks`], when `t` is not on the
-    /// map's grid (a multiple of `1/D`, [`TempoPlan::with_grid`]) or is outside the piece.
+    /// map's grid (a multiple of `1/D`, [`TempoPlan::new`]'s `grid`) or is outside the piece.
     pub fn seconds_at(&self, t: Time) -> Option<Seconds> {
         self.seconds(self.ticks(t)?)
     }

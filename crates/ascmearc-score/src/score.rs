@@ -274,6 +274,21 @@ impl WireEvent {
     }
 }
 
+#[cfg(test)]
+impl Score {
+    /// Every note whose onset is in `[from, to)`, in order, added to `out`: two binary searches
+    /// and a copy, for the property that the answers over any cut of a stretch, joined, are the
+    /// answer over the whole of it.
+    pub(crate) fn query(&self, from: Time, to: Time, out: &mut Vec<Note>) {
+        if from >= to {
+            return;
+        }
+        let a = self.notes.partition_point(|n| n.onset < from);
+        let b = self.notes.partition_point(|n| n.onset < to);
+        out.extend_from_slice(&self.notes[a..b]);
+    }
+}
+
 impl Score {
     /// A score of `length` with its tempo map, and nothing in it yet: no channel, no note, no
     /// ramp, no loop, no trim. Whoever makes one fills the lists in their order (above).

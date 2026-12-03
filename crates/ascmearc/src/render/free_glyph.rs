@@ -11,15 +11,19 @@
 //! a shape between the two from the atlas's distance field (`render/sdf.rs`,
 //! `free_glyph.wgsl`), so one glyph's strokes flow into the other's.
 //!
-//! A glyph may be **lit by its shape** ([`FreeGlyph::shape`], [`FreeGlyph::shaped`]; #2293,
-//! docs/dev/rendering.md "Shape light"): the host tilts its light as the console tilts a map
-//! glyph's, with the way the light falls across it read from the map's light at its centre, so
-//! a creature on the move is lit as it is standing in its cell.
+//! A glyph may be **lit by its shape** ([`FreeGlyph::shape_tilt`], [`FreeGlyph::shaped`];
+//! #2293, docs/dev/rendering.md "Shape light"): the host tilts its light as the console tilts a
+//! map glyph's, reading the way the light falls across it from the map's light at its centre
+//! (`free_glyph.wgsl`), so a creature on the move is lit as it is standing in its cell. The
+//! instance carries the tilt alone, so it stays the same while the light under it changes.
 
+use super::anim::Curve;
 use super::atlas::{self, GlyphAtlas};
 use super::grid::MapGrid;
-use super::lighting::Leans;
-use crate::frontend::{self, GLYPH_CRISP, GLYPH_MORPH, GLYPH_SHAPED, GLYPH_SKY, GlyphInstance};
+use crate::frontend::{
+    self, CURVE_PULSE, CURVE_STILL, CURVE_WAVE, GLYPH_CRISP, GLYPH_MORPH, GLYPH_SHAPED, GLYPH_SKY,
+    GlyphInstance,
+};
 use crate::render::Rect;
 use crate::render::color::LinearRgba;
 use glam::{UVec2, Vec2};
@@ -45,8 +49,14 @@ pub struct FreeGlyph {
     pub under_sky: bool,
     /// The glyph it is on its way to becoming, if any.
     pub morph: Option<Morph>,
-    /// Its shape light, if it is lit by its shape.
-    pub shape: Option<GlyphShape>,
+    /// Its shape light's tilt, its scene's (`data/shape_light.toml`): above 0, lit by its
+    /// shape, the host reading the sides from the map's light at its centre; 0, not.
+    pub shape_tilt: f32,
+    /// How it moves or grows in place, if it does (a creature's `wave`, an altar's `pulse`):
+    /// the shader animates it from the frame's visual time, so the glyph stays the same from
+    /// frame to frame while it only animates. On a curve the glyph is cell-sized at `pos`:
+    /// `scale` is not read.
+    pub curve: Option<Curve>,
 }
 
 impl FreeGlyph {
@@ -62,31 +72,42 @@ impl FreeGlyph {
             bands: Bands::NONE,
             under_sky: false,
             morph: None,
-            shape: None,
+            shape_tilt: 0.0,
+            curve: None,
         }
     }
 
-    /// The glyph lit by its shape at its scene's tilt `tilt`, the way the light falls across it
-    /// read from `leans` at its centre on `grid` ([`Leans::at`]); as it is when the tilt is 0.
-    pub fn shaped(self, leans: &Leans, grid: &MapGrid, tilt: f32) -> Self {
-        if tilt <= 0.0 {
-            return self;
-        }
-        let centre = grid.to_level(self.pos + grid.cell * 0.5);
-        let shape = GlyphShape {
-            sides: leans.at(centre),
-            tilt,
-        };
+    /// The glyph lit by its shape at its scene's tilt `tilt` (the host reads the way the light
+    /// falls across it at its centre); as it is when the tilt is 0.
+    pub fn shaped(self, tilt: f32) -> Self {
         Self {
-            shape: Some(shape),
+            shape_tilt: tilt.max(0.0),
+            ..self
+        }
+    }
+
+    /// The glyph as its curve has it at `time` (cells of `cell` pixels), on no curve: moved and
+    /// scaled as the shader would draw it then. For a picture that holds the glyph still.
+    pub fn held(self, time: f32, cell: Vec2) -> Self {
+        let Some(curve) = self.curve else {
+            return self;
+        };
+        let (offset, scale) = curve.at(time);
+        Self {
+            pos: self.pos + offset * cell.x,
+            scale,
+            curve: None,
             ..self
         }
     }
 
     /// Whether the glyph sits exactly on the pixel grid, unscaled and upright, so it can be drawn
-    /// 1:1.
+    /// 1:1. A glyph on a curve is at its rest (the shader draws it smooth when the curve moves
+    /// or scales it).
     pub fn is_crisp(&self) -> bool {
-        self.scale == 1.0 && self.turn == 0.0 && self.pos == self.pos.round()
+        (self.scale == 1.0 || self.curve.is_some())
+            && self.turn == 0.0
+            && self.pos == self.pos.round()
     }
 }
 
@@ -109,15 +130,6 @@ impl Bands {
         count: 0,
         drift: 0.0,
     };
-}
-
-/// A free glyph's shape light: how much brighter the light is on its left, right, top, and
-/// bottom than on it (the screen's directions, each 0 to 1) and its scene's tilt
-/// (`data/shape_light.toml`).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct GlyphShape {
-    pub sides: [f32; 4],
-    pub tilt: f32,
 }
 
 /// A glyph on its way to being another: the shape between [`FreeGlyph::ch`] and `into`.
@@ -195,10 +207,13 @@ pub(crate) struct Sent {
 /// Packs the layer for the frame (`Frame::glyphs`): the shader parameters, and the glyphs and
 /// the sky mask when they changed, or all of it when the host asked again (`resend`). The
 /// glyphs cross again when the atlas was rebuilt too, whatever its cell size: they name its
-/// slots (#2237). A step of `Client::frame`, after the map's presentation has pushed its glyphs.
+/// slots (#2237). `grid` is where the map's light lies (its console's cells, the light's
+/// margin about them) and `lean` shape light's lean, for the shaped glyphs. A step of
+/// `Client::frame`, after the map's presentation has pushed its glyphs.
 pub(crate) fn compose(
     resend: bool,
     free: &FreeGlyphs,
+    (grid, lean): (&MapGrid, f32),
     atlas: &GlyphAtlas,
     sent: &mut Sent,
 ) -> frontend::FreeGlyphs {
@@ -213,6 +228,9 @@ pub(crate) fn compose(
         sky_cell: free.sky.cell.max(Vec2::ONE).to_array(),
         sdf_cell: atlas.sdf_cell.as_vec2().to_array(),
         sdf_scale: atlas.sdf_scale,
+        grid_origin: grid.origin.to_array(),
+        grid_cell: grid.cell.max(Vec2::ONE).to_array(),
+        shape_lean: lean,
     };
     let sky = (resend || sent.sky.0 != free.sky.size || sent.sky.1 != free.sky.open).then(|| {
         sent.sky.0 = free.sky.size;
@@ -252,7 +270,9 @@ fn glyph_instances(
         .iter()
         .map(|g| {
             let b = &g.bands;
-            let size = cell * g.scale;
+            // On a curve the shader moves and scales the cell itself.
+            let scale = if g.curve.is_some() { 1.0 } else { g.scale };
+            let size = cell * scale;
             let min = g.pos + (cell - size) * 0.5;
             let max = min + size;
             // `from_angle(0)` is exactly upright; most glyphs are, so skip its sine and cosine.
@@ -270,11 +290,13 @@ fn glyph_instances(
             let flags = if g.is_crisp() { GLYPH_CRISP } else { 0 }
                 | if g.under_sky { GLYPH_SKY } else { 0 }
                 | if morph.is_some() { GLYPH_MORPH } else { 0 }
-                | if g.shape.is_some() { GLYPH_SHAPED } else { 0 };
-            // The sides stay the screen's; the turn lets the shader find them in the glyph.
-            let (sides, tilt) = g
-                .shape
-                .map_or(([0.0; 4], [0.0; 2]), |s| (s.sides, [s.tilt, g.turn]));
+                | if g.shape_tilt > 0.0 { GLYPH_SHAPED } else { 0 };
+            // The sides are the screen's; the turn lets the shader find them in the glyph.
+            let tilt = if g.shape_tilt > 0.0 {
+                [g.shape_tilt, g.turn]
+            } else {
+                [0.0; 2]
+            };
             let count = u32::from(b.count.min(4));
             GlyphInstance {
                 min: min.to_array(),
@@ -284,11 +306,24 @@ fn glyph_instances(
                 glyph: [u32::from(slot(ch)), flags, count, b.drift.to_bits()],
                 bands: b.more.map(|c| [c.red, c.green, c.blue]),
                 morph: morph.map_or([0; 2], |m| [u32::from(slot(m.into)), m.t.to_bits()]),
-                sides,
                 tilt,
+                curve: g.curve.map_or([CURVE_STILL, 0, 0, 0], curve),
             }
         })
         .collect()
+}
+
+/// A curve as the shader takes it: its kind, and its rate, amount, and phase as bits.
+fn curve(c: Curve) -> [u32; 4] {
+    let (kind, rate, amount, phase) = match c {
+        Curve::Wave {
+            speed,
+            amount,
+            phase,
+        } => (CURVE_WAVE, speed, amount, phase),
+        Curve::Pulse { bpm, amount, phase } => (CURVE_PULSE, bpm, amount, phase),
+    };
+    [kind, rate.to_bits(), amount.to_bits(), phase.to_bits()]
 }
 
 #[cfg(test)]
@@ -401,6 +436,109 @@ mod tests {
         assert_eq!(corner(&upright[0], 2).to_array(), upright[0].max);
     }
 
+    /// The rectangle and the flags of a glyph on a curve at `time`, as `free_glyph.wgsl`'s
+    /// vertex shader makes them (the curves are `anim.rs`'s, which `anim.wgsl` mirrors).
+    fn shader_rect(g: &GlyphInstance, cell: Vec2, time: f32) -> ([f32; 2], [f32; 2], u32) {
+        let [kind, rate, amount, phase] = g.curve;
+        let (rate, amount, phase) = (
+            f32::from_bits(rate),
+            f32::from_bits(amount),
+            f32::from_bits(phase),
+        );
+        let (offset, scale) = match kind {
+            CURVE_WAVE => (
+                super::super::anim::wave_offset(time, rate, amount, phase),
+                1.0,
+            ),
+            CURVE_PULSE => (
+                Vec2::ZERO,
+                super::super::anim::pulse_scale(time, rate, amount, phase),
+            ),
+            _ => return (g.min, g.max, g.glyph[1]),
+        };
+        let size = cell * scale;
+        let lo = Vec2::from(g.min) + offset * cell.x + (cell - size) * 0.5;
+        let hi = lo + size;
+        let moved = scale != 1.0 || offset != Vec2::ZERO;
+        let flags = if moved {
+            g.glyph[1] & !GLYPH_CRISP
+        } else {
+            g.glyph[1]
+        };
+        (lo.to_array(), hi.to_array(), flags)
+    }
+
+    // #2543: a glyph on a curve crosses as its cell at rest and its curve, and the shader draws
+    // it where the client drew it before: the glyph moved and scaled by the curve on the CPU
+    // (`FreeGlyph::held`), to the bit, crisp only where that one was.
+    #[test]
+    fn a_glyph_on_a_curve_is_drawn_where_the_curve_has_it() {
+        let cell = Vec2::new(11.0, 22.0);
+        let at = Vec2::new(143.0, 66.0);
+        let curves = [
+            Curve::Pulse {
+                bpm: 54.0,
+                amount: 0.18,
+                phase: 0.37,
+            },
+            Curve::Wave {
+                speed: 0.6,
+                amount: 0.2,
+                phase: 0.81,
+            },
+        ];
+        for curve in curves {
+            let g = FreeGlyph {
+                curve: Some(curve),
+                ..glyph(at, 1.0)
+            };
+            let sent = glyph_instances(&[g], cell, |_| 3)[0];
+            assert_eq!(
+                (sent.min, sent.max),
+                (at.to_array(), (at + cell).to_array())
+            );
+            assert_eq!(sent.glyph[1], GLYPH_CRISP, "at rest it is crisp");
+            let mut rested = false;
+            for i in 0..400 {
+                let time = i as f32 * 0.0173;
+                let before = glyph_instances(&[g.held(time, cell)], cell, |_| 3)[0];
+                let drawn = shader_rect(&sent, cell, time);
+                assert_eq!(drawn, (before.min, before.max, before.glyph[1]), "{time}");
+                rested |= drawn.2 == GLYPH_CRISP;
+            }
+            assert_eq!(
+                rested,
+                matches!(curve, Curve::Pulse { .. }),
+                "a pulse rests"
+            );
+        }
+        // Without a curve the glyph is as it was.
+        let plain = glyph_instances(&[glyph(at, 1.5)], cell, |_| 3)[0];
+        assert_eq!(plain.curve, [CURVE_STILL, 0, 0, 0]);
+        assert_eq!(glyph(at, 1.5).held(3.0, cell), glyph(at, 1.5));
+    }
+
+    // #2543: a glyph that only animates is the same glyph frame after frame, so nothing of the
+    // layer crosses again.
+    #[test]
+    fn a_glyph_on_a_curve_crosses_once() {
+        let mut layer = Layer::default();
+        let pulsing = FreeGlyph {
+            curve: Some(Curve::Pulse {
+                bpm: 54.0,
+                amount: 0.18,
+                phase: 0.5,
+            }),
+            ..glyph(Vec2::ZERO, 1.0)
+        };
+        layer.free.push(pulsing);
+        let first = packed(&mut layer, false).instances.expect("the glyph");
+        assert_eq!(first[0].curve[0], CURVE_PULSE);
+        layer.free.clear();
+        layer.free.push(pulsing);
+        assert_eq!(packed(&mut layer, false).instances, None);
+    }
+
     #[test]
     fn scaled_quads_grow_about_the_cell_center() {
         let cell = Vec2::new(10.0, 20.0);
@@ -454,7 +592,33 @@ mod tests {
     }
 
     fn packed(layer: &mut Layer, resend: bool) -> frontend::FreeGlyphs {
-        compose(resend, &layer.free, &layer.atlas, &mut layer.sent)
+        let grid = MapGrid::default();
+        compose(
+            resend,
+            &layer.free,
+            (&grid, 0.5),
+            &layer.atlas,
+            &mut layer.sent,
+        )
+    }
+
+    /// A shaped glyph carries its tilt and its turn and is flagged; the sides are the host's,
+    /// read from the map's light, so nothing of the light is in the instance. With the tilt 0
+    /// it is a plain glyph.
+    #[test]
+    fn a_shaped_glyph_carries_its_tilt_and_turn_only() {
+        let plain = glyph(Vec2::ZERO, 1.0);
+        let shaped = FreeGlyph {
+            turn: 0.5,
+            ..plain.shaped(0.3)
+        };
+        let v = glyph_instances(&[shaped, plain.shaped(0.0)], Vec2::new(10.0, 20.0), |_| 3);
+        assert_eq!(v[0].glyph[1] & GLYPH_SHAPED, GLYPH_SHAPED);
+        assert_eq!(v[0].tilt, [0.3, 0.5]);
+        assert_eq!(
+            v[1],
+            glyph_instances(&[plain], Vec2::new(10.0, 20.0), |_| 3)[0]
+        );
     }
 
     #[test]

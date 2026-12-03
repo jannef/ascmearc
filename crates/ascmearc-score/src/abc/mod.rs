@@ -25,7 +25,7 @@
 //! goes on from the next bar line, up to [`MAX_ERRORS`] errors.
 
 pub mod ast;
-pub mod decoration;
+pub(crate) mod decoration;
 mod directive;
 mod dump;
 mod field;
@@ -51,6 +51,7 @@ mod proptests;
 mod tests;
 
 pub use ast::AbcFile;
+pub use decoration::is_standard as is_standard_decoration;
 pub use dump::dump;
 pub use print::print;
 

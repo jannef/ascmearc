@@ -11,6 +11,8 @@
 //! - [`validate`]: the mix's ranges, then the synthesiser's checks of the sound.
 //! - `form` (with the `serde` feature): the sound files' `[[sound]]` entries, one flat table a
 //!   sound, split into the mix's fields and the synthesiser's form (`File`).
+//! - [`music`]: a piece of music's stream as the engine's seam carries it: its controls as
+//!   numbers and its place as two words, which the desktop's maker and the web's worklet share.
 //! - [`set`]: the sound set as bytes, and the [`set::Maker`] that renders its buffers in steps:
 //!   the seam between the game and its host's set-up thread (the desktop's and the web
 //!   worker's).
@@ -19,6 +21,7 @@
 
 #[cfg(feature = "serde")]
 mod form;
+pub mod music;
 pub mod set;
 
 #[cfg(all(test, feature = "serde"))]

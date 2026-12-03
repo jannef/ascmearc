@@ -1,20 +1,22 @@
-//! A piece ⇄ bytes (design §10, the step "pack"): the [`Score`], its [`Playback`] and
-//! patches, and the numbers its timing needs, as the plain integers they are, for whoever
-//! holds no score type. Core packs a piece once when the content loads; the set-up thread (on
-//! the web, the worker) times the bytes for its device ([`crate::TimedScore::build`]).
+//! A piece ⇄ bytes, the first step: the [`Score`], its [`Playback`] and patches, and the numbers
+//! its timing needs, as the plain integers they are, for whoever holds no score type. A program
+//! packs a piece once, where it loads its music; whoever plays it times the bytes for its device
+//! ([`crate::TimedScore::build`]), on another thread or in another module if it likes.
 //!
-//! **One home for what a piece may hold.** [`PackedPiece::read`] is the only reader, and it checks
-//! everything the timing's arithmetic and the player rely on: the tempo map's five limits
-//! (design §7.3), the tables' order and their indices, every patch against
-//! [`validate_patch`], and the values' ranges, the gains among them ([`GAIN`]). [`pack`] writes
-//! a piece and reads it back through it, so a piece that packs is one that times, and damaged
-//! bytes are refused with a reason before a sample is made.
+//! **One home for what a piece may hold.** [`PackedPiece::read`] is the only reader, and it
+//! checks everything the timing's arithmetic and the player rely on: the tempo map's five
+//! limits, the tables' order and their indices, every patch against [`validate_patch`], and the
+//! values' ranges, the gains among them ([`GAIN`]). [`pack`] writes a piece and reads it back
+//! through it, so a piece that packs is one that times, and damaged bytes are refused with a
+//! reason before a sample is made.
 //!
-//! **The format** (its version, `KIND`, first): little-endian; the numbers ([`PlaybackLimits`], the hall last: a byte and
-//! five `f64`), the loader's voice count, the cost at each quality tier ([`TIERS`]), the tempo map, the loop, then the channels, the notes, the note ramps, and the lanes, each
-//! a `u32` count and fixed-size records, then the patches as a `u32` length and a list of
-//! sounds' bytes (`ascmearc_synth::bank`, which carries its own version). Times are in the tempo map's `1/D` whole notes, values in 16.16
-//! fixed point, as the score has them: nothing is rounded here.
+//! **The format** (its version, `KIND`, first): little-endian; the numbers ([`PlaybackLimits`],
+//! the hall last: a byte and five `f64`), the voice count, the cost at each quality tier
+//! ([`TIERS`]), the tempo map, the loop, then the channels, the notes, the note ramps, and the
+//! lanes, each a `u32` count and fixed-size records, then the patches as a `u32` length and a
+//! list of sounds' bytes (`ascmearc_synth::bank`, which carries its own version). Times are in
+//! the tempo map's `1/D` whole notes, values in 16.16 fixed point, as the score has them:
+//! nothing is rounded here.
 
 use ascmearc_score::expand::GRID;
 use ascmearc_score::score::{ChanParam, NoteParam, Score};
@@ -37,8 +39,9 @@ use crate::voices;
 /// of a sound set, so the effects set's format is no longer this one's.
 pub(crate) const KIND: u16 = 5;
 
-/// The music quality tiers (#2451): each plays a section's written players at a share of
-/// [`PlaybackLimits::quality`]. The last is Max, which plays them all and is never held to the budget.
+/// The music quality tiers: each plays a section's written players at a share of
+/// [`PlaybackLimits::quality`]. The last is Max, which plays them all and is never held to the
+/// budget.
 pub const TIERS: usize = 4;
 
 /// The players a section of `written` plays at a tier's `share` (thousandths of them): one, its
@@ -68,9 +71,9 @@ const ONE: i64 = 1 << 16;
 /// dB, in 16.16: the range of a note's gain (its own, its channel's, and the piece's trim
 /// together), of each end of a note's gain ramp, and of each value of a gain lane. Far wider
 /// than a score's dynamics (`[[voice]].gain` and a lane are −60 to 12 dB), and narrow enough
-/// that no product of the gains a voice multiplies can come near a subnormal number: the
-/// three at the floor and a patch's level at its own (−96 dB) are −816 dB, 10⁻⁴¹, where an
-/// `f64` is normal down to 10⁻³⁰⁸ (design §9.3: no number lingers near zero).
+/// that no product of the gains a voice multiplies can come near a subnormal number: the three
+/// at the floor and a patch's level at its own (−96 dB) are −816 dB, 10⁻⁴¹, where an `f64` is
+/// normal down to 10⁻³⁰⁸: no number lingers near zero.
 pub const GAIN: (i64, i64) = (-240 * ONE, 60 * ONE);
 
 /// Semitones, in 16.16: a note's pitch, a key number (60 is middle C).
@@ -83,16 +86,15 @@ pub const BEND: (i64, i64) = (-48 * ONE, 48 * ONE);
 /// same range by the player).
 pub const PAN: (i64, i64) = (-ONE, ONE);
 
-/// The most channels a piece has: `limits.toml`'s `channels` ceiling (design §9.4).
+/// The most channels a piece has.
 pub const CHANNELS: usize = 64;
 
-/// The most notes of one piece: `limits.toml`'s `notes` ceiling.
+/// The most notes of one piece.
 pub const NOTES: usize = 1_000_000;
 
-/// The numbers a piece is timed and played with, given to [`pack`]: the most voices and the
-/// work a stream may cost, the quality tiers, and the mix it is measured and played with. In
-/// the game, `limits.toml`'s `voices` and the mix's `[music]` and `steal_fade` (design §9.4,
-/// §10.5, §11.5).
+/// The numbers a piece is timed and played with, given to [`pack`]: the most voices and the work
+/// a stream may cost, the quality tiers, and the mix it is measured and played with.
+/// [`PlaybackLimits::DEFAULT`] is a set that suits most pieces.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PlaybackLimits {
     /// Note voices sounding at once: the player's pool, 1 to 128.
@@ -116,16 +118,19 @@ pub struct PlaybackLimits {
     /// Each quality tier's share of a section's written players, in thousandths, rising; 0 is
     /// the unison form, and the last, Max, is all of them (1000).
     pub quality: [u16; TIERS],
-    /// How a section's players differ: the mix's `[music.players]`.
+    /// How a section's players differ from one another.
     pub players: Players,
-    /// The hall in the rear speakers (#2452): given to [`pack`], the mix's `[music.hall]`, for a
-    /// piece whose playback asks for it ([`Playback::hall`]); read back from a packed piece, the
-    /// hall it plays with. `None`, a stereo stream as ever.
+    /// The hall in the rear speakers: given to [`pack`] for a piece whose playback asks for it
+    /// ([`Playback::hall`]); read back from a packed piece, the hall it plays with. `None`, a
+    /// stereo stream as ever.
     pub hall: Option<Reverb>,
 }
 
 impl PlaybackLimits {
-    /// The design's starting numbers.
+    /// The starting numbers: a pool of 120 voices, a budget of 12 000 000 voice-samples a second
+    /// (250 planning voices at 48 kHz), never under 44.1 kHz, an 8 ms steal, patches levelled to
+    /// −23 LUFS over 0.4 s, tiers at the unison form, a quarter, half, and all of a section's
+    /// players, the synthesiser's players' differences, and no hall.
     pub const DEFAULT: PlaybackLimits = PlaybackLimits {
         voices: 120,
         budget: 12_000_000,
@@ -139,8 +144,7 @@ impl PlaybackLimits {
     };
 }
 
-/// The loop: the lead before `from` once, then the body and `rest` seconds again and again
-/// (design §7.4).
+/// The loop: the lead before `from` once, then the body and `rest` seconds again and again.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Looped {
     /// In `1/D`.
@@ -156,7 +160,7 @@ pub struct Channel {
     pub patch: u16,
     /// 16.16.
     pub pan: i32,
-    /// The players its notes are written for, 1 to `section::MOST` (#2451).
+    /// The players its notes are written for, 1 to `section::MOST`.
     pub players: u16,
 }
 
@@ -167,6 +171,7 @@ pub struct Note {
     pub onset: u64,
     /// In `1/D`; after `onset`.
     pub end: u64,
+    /// An index into [`PackedPiece::channels`].
     pub channel: u16,
     /// Semitones, 16.16.
     pub pitch: i32,
@@ -184,11 +189,13 @@ pub struct Ramp {
     pub owner: u32,
     /// What it moves: a note ramp the gain or the pitch, a lane the gain or the pan.
     pub param: RampParam,
-    /// In `1/D`.
+    /// Where it starts, in `1/D`.
     pub from: u64,
+    /// Where it ends, in `1/D`; after `from`.
     pub to: u64,
-    /// 16.16.
+    /// Its value at `from`, in 16.16, in the unit of its [`RampParam`].
     pub start: i32,
+    /// Its value at `to`, in 16.16.
     pub end: i32,
 }
 
@@ -204,8 +211,8 @@ pub enum RampParam {
 }
 
 impl RampParam {
-    /// Its byte in a packed piece: 0 the gain, 1 the pitch (a note ramp) or the pan (a lane);
-    /// 2 what the record cannot hold, which the reader refuses. One encoding for both is #2431's.
+    /// Its byte in a packed piece: 0 the gain, 1 the pitch (a note ramp) or the pan (a lane); 2
+    /// what the record cannot hold, which the reader refuses.
     pub(crate) fn byte(self, lane: bool) -> u8 {
         match (self, lane) {
             (RampParam::Gain, _) => 0,
@@ -238,16 +245,20 @@ impl RampParam {
 /// A piece unpacked: what [`crate::TimedScore::build`] times.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PackedPiece {
+    /// The numbers it was packed with.
     pub limits: PlaybackLimits,
-    /// The loader's voice count (design §9.4): at most `limits.voices`.
+    /// The voice count ([`voices::count`]): at most `limits.voices`.
     pub peak: u32,
     /// The most work its voices ask at once at each quality tier, each note weighed by its
     /// patch's cost and its players ([`weight`]), in thousandths of the planning voice
     /// ([`ascmearc_synth::cost::UNIT`]): the voice count's sweep with weights
     /// ([`voices::cost`]). What the budget holds.
     pub costs: [u64; TIERS],
+    /// The score's tempo map: its positions to exact seconds.
     pub tempo: TempoMap,
+    /// Its loop; `None` for a piece played once.
     pub looped: Option<Looped>,
+    /// One for each voice of the score, in the score's order.
     pub channels: Vec<Channel>,
     /// Sorted by onset.
     pub notes: Vec<Note>,
@@ -255,6 +266,7 @@ pub struct PackedPiece {
     pub ramps: Vec<Ramp>,
     /// Sorted by (channel, param, from).
     pub lanes: Vec<Ramp>,
+    /// The patches its channels play, each once, in the order of their first use.
     pub patches: Vec<Sound>,
 }
 
@@ -263,10 +275,9 @@ pub(crate) const NOTE: usize = 8 + 8 + 2 + 4 + 4 + 8;
 pub(crate) const LINE: usize = 4 + 1 + 8 + 8 + 4 + 4;
 pub(crate) const SEGMENT: usize = 8 + 8;
 
-/// A patch's tail as the voice count takes it (design §9.4): its longest `decay` and the 5 ms,
-/// in whole microseconds, rounded up (a longer tail only makes the count more generous). A
-/// patch's tail is under a few seconds. The one home of the rounding: [`pack`] counts with
-/// it.
+/// A patch's tail as the voice count takes it: its longest `decay` and the 5 ms, in whole
+/// microseconds, rounded up (a longer tail only makes the count more generous). A patch's tail
+/// is under a few seconds. The one home of the rounding: [`pack`] counts with it.
 pub fn tail_us(patch: &Sound) -> u32 {
     let us = tail_seconds(patch) * 1.0e6;
     let whole = us as u32;
@@ -728,12 +739,11 @@ pub(crate) fn check_limits(m: &PlaybackLimits) -> Result<(), Error> {
     Ok(())
 }
 
-/// The tempo map and the loop against design §7.3's limits, so that the timing's arithmetic
-/// is bounded as the design proves it: `D` ≤ 2^32, `B` ≤ 2^48, every period from 2^-14 to
-/// 2^15 s a whole note, the piece with its rest at most 2^17 s; and the rest's denominator
-/// divides `B`, so a pass's seconds are over `D × B` too. In three parts, so that the reader
-/// checks the segments a step at a time: this one, each [`check_segment`] in order, then
-/// [`check_tempo_end`].
+/// The tempo map and the loop against the timing's limits, so that its arithmetic is bounded in
+/// `i128`: `D` ≤ 2^32, `B` ≤ 2^48, every period from 2^-14 to 2^15 s a whole note, the piece
+/// with its rest at most 2^17 s; and the rest's denominator divides `B`, so a pass's seconds are
+/// over `D × B` too. In three parts, so that the reader checks the segments a step at a time:
+/// this one, each [`check_segment`] in order, then [`check_tempo_end`].
 pub(crate) fn check_tempo_head(t: &TempoMap) -> Result<(), Error> {
     let fail = |what: String| Err(Error::damaged(what));
     if t.grid() == 0 || t.grid() > GRID {

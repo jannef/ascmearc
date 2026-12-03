@@ -1,8 +1,7 @@
-//! A piece's playback: what the player needs besides the [`Score`] (docs/dev/music.md "The
-//! performance file"). Which patch plays each voice of the score, how many of a voice's notes
-//! may sound at once, and whether the piece plays with the hall. The score's own settings (its
-//! pans, gains, tempo, loop) are the score crate's `Performance`; a program that keeps both in
-//! one file (the game's loader) joins the two by the voices' ids.
+//! A piece's playback: what the player needs besides the [`Score`]. Which patch plays each voice
+//! of the score, how many of a voice's notes may sound at once, and whether the piece plays with
+//! the hall. The score's own settings (its pans, gains, tempo, loop) are the score crate's
+//! `Performance`; a program that keeps both in one file joins the two by the voices' ids.
 //!
 //! [`pack`](crate::pack()) holds the piece to it: each voice of the score has an entry, each
 //! entry's patch is among the patches, each voice's notes sounding at once (tails included)
@@ -29,7 +28,7 @@ use ascmearc_score::score::Score;
 use crate::Error;
 use crate::voices::{CountError, Voices, count};
 
-/// `[[voice]].voices`: the most a voice may declare, the player's ceiling (design §9.4).
+/// `[[voice]].voices`: the most a voice may declare, the player's ceiling.
 pub const VOICES: RangeInclusive<u32> = 1..=128;
 
 /// A piece's playback (the module's table): read from a file (`serde`), or built in code.
@@ -96,23 +95,47 @@ impl Playback {
 #[non_exhaustive]
 pub enum Refusal {
     /// A voice of the score that has no entry in the playback.
-    Unplayed { channel: u16, id: String },
+    Unplayed {
+        /// The score's channel.
+        channel: u16,
+        /// Its `V:` id.
+        id: String,
+    },
     /// An entry whose patch is not among the patches.
-    NoPatch { voice: usize },
-    /// An entry whose patch is among them but is not a patch: why.
-    NotAPatch { voice: usize, why: String },
+    NoPatch {
+        /// The entry.
+        voice: usize,
+    },
+    /// An entry whose patch is among them but is not a patch.
+    NotAPatch {
+        /// The entry.
+        voice: usize,
+        /// Why it is not a patch: the synthesiser's refusal.
+        why: String,
+    },
     /// An entry whose `voices` is outside [`VOICES`].
-    Voices { voice: usize },
+    Voices {
+        /// The entry.
+        voice: usize,
+    },
     /// The playback asks for the hall, and [`PlaybackLimits::hall`](crate::PlaybackLimits::hall) has none.
     NoHall,
     /// The notes could not be counted: a looped piece whose pass is too short for its tails.
     Count(CountError),
-    /// More notes sound at once than the pool (`limit`, [`PlaybackLimits::voices`](crate::PlaybackLimits::voices)).
-    Pool { voices: Box<Voices>, limit: u32 },
+    /// More notes sound at once than the pool.
+    Pool {
+        /// The count, with where its peak is first reached.
+        voices: Box<Voices>,
+        /// The pool: [`PlaybackLimits::voices`](crate::PlaybackLimits::voices).
+        limit: u32,
+    },
     /// More of a voice's notes sound at once than its entry's `voices`.
     Polyphony {
+        /// The entry.
         voice: usize,
+        /// The score's channel it plays.
         channel: u16,
+        /// The count, with where the channel's peak is first reached.
         voices: Box<Voices>,
     },
     /// A value out of its range, or a piece the timing's arithmetic does not hold.

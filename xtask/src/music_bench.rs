@@ -40,11 +40,11 @@ impl<C: Crew<TimedScore<Arc<[u8]>>> + Send> Stream for Playing<C> {
     }
 
     fn set(&mut self, control: u16, value: f32) {
-        ascmearc_music::seam::set(&mut self.0, control, value);
+        ascmearc_sfx::music::set(&mut self.0, control, value);
     }
 
     fn mark(&self) -> Mark {
-        Mark(ascmearc_music::seam::words(self.0.mark()))
+        Mark(ascmearc_sfx::music::words(self.0.mark()))
     }
 }
 

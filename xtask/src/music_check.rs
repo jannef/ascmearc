@@ -37,7 +37,7 @@ use ascmearc_score::abc::ast::{
     BodyLine, Decoration, DirectiveArgs, DirectiveValue, Element, Field, FieldValue, HeaderLine,
     Mark, Section,
 };
-use ascmearc_score::abc::{decoration, parse};
+use ascmearc_score::abc::{is_standard_decoration, parse};
 use ascmearc_synth::cost::UNIT;
 use ascmearc_synth::loudness::integrated;
 use ascmearc_synth::stats::hash;
@@ -420,7 +420,7 @@ fn decorated(d: &Decoration, line: &dyn Fn(u32) -> usize, out: &mut Vec<String>)
             "{}: !{name}! is for the hand, not the ear: leave it out",
             line(d.span.start)
         ));
-    } else if !decoration::is_standard(name) {
+    } else if !is_standard_decoration(name) {
         out.push(format!(
             "{}: !{name}! is not a decoration of the standard: our synth would ignore it",
             line(d.span.start)

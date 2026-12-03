@@ -83,6 +83,15 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    Glyphs at rest read the 1:1 atlas; moving, scaled, or turned ones sample a
    supersampled (2×, linear) atlas whose slots are exactly 2× the 1:1 slots. Creatures,
    particles, missiles, the aiming line's dots, and `pulse` terrain live here.
+   **Curves** (#2543): a glyph that moves or grows in place by its animation (a creature's
+   `wave`, a `pulse`: the water-garden altar's heartbeat) carries it as `curve:
+   Some(anim::Curve)` (made by `Curve::of` with the glyph's phase), and the engine's vertex
+   shader moves and scales its cell from the frame's visual time (`anim.wgsl`, the curves the
+   console shares), drawing it crisp at rest and smooth off it, exactly as the CPU placed it
+   before. So the glyph is the same `FreeGlyph` every frame while it only animates, and
+   `compose` sends nothing for it. `shimmer` and `cycle` change the glyph's colour or glyph, so
+   they stay on the CPU (`anim::evaluate`). A picture that keeps the glyphs (the death scene's
+   sheet) holds each where its curve had it (`FreeGlyph::held`).
    **Morphs** (#2280): a glyph with `morph: Some(Morph { into, t })` draws the shape
    between the glyph and another, `t` of the way (0 the glyph exactly, 1 the other), from the
    atlas's signed distance field: strokes flow from one glyph into the other where a blend of
@@ -735,12 +744,14 @@ console reads the sides on an object's or a wall's ink only. Remembered (unlit) 
 none. In dynamic light the sides are the grid's alone: the point lights are not in it (a wall's
 own light has them, the floor beside it not), so by a point light dynamic light tilts little or
 nothing. **The same on the free glyphs**: `shape_gain` is joined into
-`free_glyph.wgsl` too, and a free glyph made with `FreeGlyph::shaped` carries the sides (in the
-screen's directions), the tilt, and its turn in its vertex; the shader turns the pixel's place
-into the screen's directions. The client works the sides out from the visual light at the
-glyph's centre (`VisualLight::leans`, a frame's `Leans` that works each cell's out once, and
-`frontend::light_sides_at`: the cells' sides weighed bilinearly between their centres, so at a
-cell's centre exactly what the console gives that cell, and between cells a smooth passage).
+`free_glyph.wgsl` too, and a free glyph made with `FreeGlyph::shaped` carries its tilt and its
+turn in its instance; the shader turns the pixel's place into the screen's directions. The
+sides are the host's (#2554): the free-glyph vertex shader reads them from the map's light
+textures at the centre of the glyph at rest (`lighting.wgsl::light_sides_at`: the cells'
+`light_sides` weighed bilinearly between their centres, so at a cell's centre exactly what the
+console gives that cell, and between cells a smooth passage), so a glyph's instance stays the
+same while the light under it changes (the title's wash, a flicker under a creature), and the
+client works out no sides.
 The creatures and the player, the features among the terrain that outgrows its cell
 (`ui/glyphs.rs`), the dying glyphs and their morphs (`ui/dying.rs`) take the `[tilt]` table's
 `map`, so a creature's shading never switches as it moves; the title scene's painted glyphs
@@ -750,7 +761,7 @@ draws on the map's layers; the death scene's paper map marks no cell). Particles
 missiles, and the spell effects' glyphs take none. With a scene's tilt 0, nothing of it is
 computed: the console and the free glyphs draw exactly as without it. Tests:
 `renderer/shape_tests.rs` (the half toward the light, a surface untouched, a wall lit on its
-faces to open space only, a wall showing each side its own light, two lights, even light, a free glyph lit as its cell, the sides between cells).
+faces to open space only, a wall showing each side its own light, two lights, even light, a free glyph lit as its cell, a free glyph between cells), `ui/title_scene.rs` (the shaped dabs the same under another light).
 
 Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 `screen_fades`, `screen_shake`, `weather`) and all off with reduced effects (but `blood` and
@@ -1009,7 +1020,9 @@ missile reaches the target, `missiles::reaches`; anything else at once; what an 
 a blow starts from), `ui/rain.rs` (the weather's particle fields), `ui/particle_mask.rs` (the particles' cell mask), `ui/spells.rs` (spell effects), `ui/settle.rs` (text that settles: the last step of the UI's draw, every frame; a new message line, or the status bar's hit points or mana when they change, start 15 percent brighter and settle to their colour over 0.3 s; `motion`), `ui/sounds.rs` (heard-sound markers), `ui/look.rs` (look mode), `ui/dev.rs` (dev overlays: reveal map, the one reader of
 ground truth, and light values).
 Animation curves live in `render/anim.rs` (water: `render/water.rs`, test-only mirrors of the
-shader) and are mirrored in `console.wgsl` — change both together. Everything animated is a function of `VisualTime`. Effects are deliberately subtle (the
+shader) and are mirrored in `console.wgsl` and, for the curves the console and the free glyphs
+share (`wave_offset`, `pulse_scale`), the engine's `anim.wgsl` — change both together
+(`anim.rs`'s `shader_constants_match` and `the_shaders_curves_are_these`). Everything animated is a function of `VisualTime`. Effects are deliberately subtle (the
 bar: sparse, short-lived particles, gentle bloom, barely perceptible distortion, short fades;
 the one exception is spell effects, dramatic but short); judge
 changes by capturing several `--freeze-time` values, at `--scale 1` and `--window 2560x1440

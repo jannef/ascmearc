@@ -1,5 +1,5 @@
-//! The cursor (design §10.2): the index that walks a timed score, starting each note on its
-//! sample, and the loop's turn.
+//! The cursor: the index that walks a timed score, starting each note on its sample, and the
+//! loop's turn.
 //!
 //! Each block: every note whose sample `origin + at` falls in the block is started at its
 //! offset; when the pass's last sample is inside the block the cursor **turns** there, and
@@ -21,7 +21,7 @@ use crate::timed::TimedScore;
 /// rate), well within what the player holds of notes not yet begun.
 const SUB: usize = 64;
 
-/// Which part of the piece a place is in (design §11.6).
+/// Which part of the piece a place is in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Part {
     /// The lead and the first pass, counted from the stream's first frame.
@@ -74,9 +74,9 @@ impl Cursor {
     /// of `timed`'s rate into the mark's part, and every note of the part that spans it is
     /// started at its true age. A later pass is counted from its own start, as a piece with no
     /// lead: the lead is not played again. A mark in the first part past its end, on a looped
-    /// piece, is the time since the stream's first frame (a performance joined in the middle,
-    /// #2457): it names the pass that time falls in ([`Origins::pass_of`]), counted as a later
-    /// pass's mark is.
+    /// piece, is the time since the stream's first frame (a performance joined in the middle):
+    /// it names the pass that time falls in ([`Origins::pass_of`]), counted as a later pass's
+    /// mark is.
     ///
     /// [`Origins::pass_of`]: crate::clock::Origins::pass_of
     pub fn at<B: AsRef<[u8]>>(
@@ -141,7 +141,9 @@ impl Cursor {
         self.block_with(timed, player, &mut ascmearc_synth::InTurn(1), out);
     }
 
-    /// [`Cursor::block`], the player's groups rendered by `crew` (`ascmearc_synth::crew`).
+    /// The next `out.len() / 2` frames of `timed` from `player`, the player's groups rendered
+    /// by `crew` (`ascmearc_synth::crew`): the notes that begin in them started, the passes
+    /// turned, the frames rendered.
     pub fn block_with<B: AsRef<[u8]>, C: Crew<TimedScore<B>>>(
         &mut self,
         timed: &TimedScore<B>,
