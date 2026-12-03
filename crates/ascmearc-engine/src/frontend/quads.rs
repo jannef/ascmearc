@@ -49,11 +49,33 @@ pub const GLYPH_MORPH: u32 = 4;
 /// Without it the glyph is drawn in its colour alone.
 pub const GLYPH_SHAPED: u32 = 8;
 
+/// A glyph's curve ([`GlyphInstance::curve`]`[0]`): none, the glyph stays where its rectangle is.
+pub const CURVE_STILL: u32 = 0;
+
+/// A glyph's curve: `wave`, a bob of `amount` cell widths with a smaller sideways sway (an
+/// ellipse), `rate` times a second, behind by `phase` cycles. The glyph moves by
+/// `(WAVE_SWAY cos a, sin a) × amount × cell.x` with `a = TAU (time × rate − phase)`
+/// (`anim.wgsl::wave_offset`).
+pub const CURVE_WAVE: u32 = 1;
+
+/// A glyph's curve: `pulse`, a heartbeat at `rate` beats a minute, ahead by `phase` beats: the
+/// glyph grows about its centre to `1 + amount × heartbeat(time × rate / 60 + phase)`, 1 at
+/// rest (`anim.wgsl::pulse_scale`).
+pub const CURVE_PULSE: u32 = 2;
+
 /// One free glyph, drawn as a quad whose four corners the host makes. Corner `k`, clockwise
 /// from the top left (y down), is the unturned rectangle's corner `c` (from [`min`] and
 /// [`max`]) turned about its centre: `centre + turn.rotate(c - centre)` with `centre = (min +
 /// max) * 0.5`, in that order of operations; its place in the glyph's cell is `[0, 0]`,
 /// `[cell.x, 0]`, the cell, or `[0, cell.y]` ([`FreeGlyphParams::cell_size`]).
+///
+/// A glyph on a curve ([`GlyphInstance::curve`]) is animated by the host from the frame's
+/// visual time, so its instance stays the same while it only animates: it is a cell-sized glyph
+/// whose cell's top-left corner is `min` (`max` is `min` plus [`FreeGlyphParams::cell_size`]);
+/// at each frame the curve moves that corner by `offset` and scales the cell about its centre
+/// by `scale`, and the rectangle is `min' = min + offset + (cell − cell × scale) × 0.5`,
+/// `max' = min' + cell × scale`, in that order of operations, before the turn. A curve that
+/// moves or scales the glyph draws it from the smooth atlas, whatever [`GLYPH_CRISP`] says.
 ///
 /// [`min`]: GlyphInstance::min
 /// [`max`]: GlyphInstance::max
@@ -83,6 +105,9 @@ pub struct GlyphInstance {
     /// With [`GLYPH_SHAPED`]: shape light's tilt, and the glyph's turn in radians (the angle
     /// of [`GlyphInstance::turn`]), so the shader finds the screen's directions in the glyph.
     pub tilt: [f32; 2],
+    /// The curve the host animates the glyph by: its kind ([`CURVE_STILL`], [`CURVE_WAVE`],
+    /// [`CURVE_PULSE`]), and its rate, amount, and phase (each an `f32`'s bits).
+    pub curve: [u32; 4],
 }
 
 /// The free-glyph shader's parameters (its uniform).

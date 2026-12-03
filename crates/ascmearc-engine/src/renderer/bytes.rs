@@ -427,7 +427,7 @@ pub(super) fn emitters(rows: &[EmitterRow]) -> Vec<u8> {
 }
 
 /// Bytes of one [`GlyphInstance`] in the free glyphs' instance buffer.
-pub(super) const GLYPH_INSTANCE: usize = 124;
+pub(super) const GLYPH_INSTANCE: usize = 140;
 
 /// Bytes of one [`GlowVertex`] in the glow's vertex buffer.
 pub(super) const GLOW_VERTEX: usize = 60;
@@ -439,7 +439,7 @@ fn floats(bytes: &mut Vec<u8>, values: &[f32]) {
 }
 
 /// The free glyphs, one instance each: the corners, the turn, the colour, the glyph, the three
-/// bands, the morph, and the shape (`pipelines.rs::GLYPH_ATTRIBUTES`).
+/// bands, the morph, the shape, and the curve (`pipelines.rs::GLYPH_ATTRIBUTES`).
 pub(super) fn glyph_instances(glyphs: &[GlyphInstance]) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(glyphs.len() * GLYPH_INSTANCE);
     for g in glyphs {
@@ -484,6 +484,10 @@ fn glyph_instance(g: &GlyphInstance) -> [u8; GLYPH_INSTANCE] {
         f(g.sides[3]),
         f(g.tilt[0]),
         f(g.tilt[1]),
+        g.curve[0],
+        g.curve[1],
+        g.curve[2],
+        g.curve[3],
     ];
     let mut bytes = [0; GLYPH_INSTANCE];
     for (at, word) in bytes.as_chunks_mut::<4>().0.iter_mut().zip(words) {
@@ -546,6 +550,7 @@ mod tests {
             morph: [24, 25],
             sides: [26.0, 27.0, 28.0, 29.0],
             tilt: [30.0, 31.0],
+            curve: [32, 33, 34, 35],
         };
         let bytes = glyph_instances(&[instance]);
         let word = |at: usize| u32::from_ne_bytes(bytes[at..at + 4].try_into().unwrap());

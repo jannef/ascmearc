@@ -1,6 +1,7 @@
 // Console grid renderer (the grid layer and the UI layer). `frame.wgsl`, `fullscreen.wgsl`,
-// `lighting.wgsl`, `shape.wgsl`, and `burn.wgsl` (the map's burn mask: the death scene's, and
-// fire on the ground's) are joined before it.
+// `lighting.wgsl`, `shape.wgsl`, `burn.wgsl` (the map's burn mask: the death scene's, and
+// fire on the ground's), and `anim.wgsl` (the curves it shares with the free glyphs: `PI`,
+// `TAU`, `wave_offset`) are joined before it.
 //
 // A console is one triangle that covers the screen. Each fragment finds its cell from its framebuffer position, looks up the
 // cell's glyph, colors, and animation in small per-cell textures, and reads glyph coverage from the
@@ -94,9 +95,6 @@ const KIND_WAVE: u32 = 1u;
 const KIND_SHIMMER: u32 = 2u;
 const KIND_CYCLE: u32 = 3u;
 const KIND_FLOW: u32 = 4u;
-const PI: f32 = 3.14159265;
-const TAU: f32 = 6.2831853;
-const WAVE_SWAY: f32 = 0.35;
 // Constants of `glint` and `flow_byte` in water.rs.
 const GLINT_PERIOD: f32 = 9.0;
 const GLINT_CHANCE: f32 = 0.4;
@@ -142,12 +140,6 @@ fn coverage_smooth(index: u32, local: vec2<f32>) -> f32 {
     let p = clamp(local * ss, vec2(0.5), params.cell_size * ss - vec2(0.5));
     let size = vec2<f32>(textureDimensions(smooth_atlas));
     return textureSampleLevel(smooth_atlas, smooth_sampler, (slot + p) / size, 0.0).r;
-}
-
-// `wave_offset` in anim.rs: a bob with a smaller sideways sway, in cell widths.
-fn wave_offset(t: f32, speed: f32, amount: f32, phase: f32) -> vec2<f32> {
-    let a = TAU * (t * speed - phase);
-    return vec2(WAVE_SWAY * cos(a), sin(a)) * amount;
 }
 
 // `shimmer_mix` in anim.rs.
