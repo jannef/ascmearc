@@ -3,20 +3,22 @@
 
 #![no_main]
 
-use ascmearc_score::abc::{Diagnostic, dump, parse, parse_bytes, print};
+use ascmearc_score::Diagnostic;
+use ascmearc_score::abc::{dump, parse, parse_bytes, print};
 use libfuzzer_sys::fuzz_target;
 
 fn placed(bytes: &[u8], diagnostic: &Diagnostic) {
-    let (start, end) = (diagnostic.span.start as usize, diagnostic.span.end as usize);
+    let span = diagnostic.span();
+    let (start, end) = (span.start as usize, span.end as usize);
     assert!(start <= end && end <= bytes.len(), "a span outside the input");
-    assert!(diagnostic.line >= 1 && diagnostic.column >= 1);
+    assert!(diagnostic.line() >= 1 && diagnostic.column() >= 1);
 }
 
 fuzz_target!(|bytes: &[u8]| {
     match parse_bytes(bytes) {
         Err(errors) => {
-            assert!(!errors.errors.is_empty());
-            for diagnostic in errors.errors.iter().chain(&errors.warnings) {
+            assert!(!errors.errors().is_empty());
+            for diagnostic in errors.errors().iter().chain(errors.warnings()) {
                 placed(bytes, diagnostic);
             }
         }

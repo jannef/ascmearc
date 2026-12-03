@@ -2,8 +2,9 @@
 //! and the standard's numbers held against the game's `defaults.toml`.
 
 use super::file::{Defaults, Performance, Spanned, VoiceEntry};
-use super::settings::{DYNAMICS, Settings};
-use super::{PieceError, Texts, compile};
+use super::settings::Settings;
+use super::{Sources, compile_piece};
+use crate::diagnostic::Origin;
 use crate::expand::Limits;
 use crate::fixed::Fixed;
 use crate::time::Time;
@@ -19,13 +20,13 @@ fn t(n: i64, d: i64) -> Time {
 #[test]
 fn a_score_and_its_midi_with_no_file() {
     let perf = Performance::default().voice("1", "piano");
-    let compiled = compile(
-        &Texts::code(SCALE),
+    let compiled = compile_piece(
+        &Sources::code(SCALE),
         &perf,
         &Defaults::standard(),
         &Limits::DEFAULT,
     )
-    .unwrap_or_else(|e| panic!("{}", e[0]));
+    .unwrap_or_else(|e| panic!("{}", e.first()));
     let score = &compiled.score;
     assert_eq!(score.channels.len(), 1);
     assert_eq!(score.channels[0].patch, "piano");
@@ -61,13 +62,13 @@ fn a_performance_in_code_restates_a_field() {
             ..VoiceEntry::new("1", "organ")
         },
     ));
-    let score = compile(
-        &Texts::code(SCALE),
+    let score = compile_piece(
+        &Sources::code(SCALE),
         &perf,
         &Defaults::standard(),
         &Limits::DEFAULT,
     )
-    .unwrap_or_else(|e| panic!("{}", e[0]))
+    .unwrap_or_else(|e| panic!("{}", e.first()))
     .score;
     assert!(score.notes.iter().all(|n| n.length == t(1, 8)));
 }
@@ -79,18 +80,16 @@ fn a_performance_in_code_is_checked_against_the_score() {
     let two = "X:1\nM:4/4\nL:1/4\nK:C\nV:a\nCDEF|\nV:b\nCDEF|\n";
     let defaults = Defaults::standard();
     let only_a = Performance::default().voice("a", "piano");
-    let e = compile(&Texts::code(two), &only_a, &defaults, &Limits::DEFAULT)
+    let e = compile_piece(&Sources::code(two), &only_a, &defaults, &Limits::DEFAULT)
         .expect_err("voice b has no entry");
-    let PieceError::Score(d) = &e[0] else {
-        panic!("{e:?}")
-    };
+    let d = e.first();
+    assert_eq!(d.origin, Origin::Score, "{e:?}");
     assert!(d.message.contains("voice \"b\""), "{}", d.message);
     let extra = only_a.voice("b", "piano").voice("c", "piano");
-    let e = compile(&Texts::code(two), &extra, &defaults, &Limits::DEFAULT)
+    let e = compile_piece(&Sources::code(two), &extra, &defaults, &Limits::DEFAULT)
         .expect_err("the score has no voice c");
-    let PieceError::Performance(p) = &e[0] else {
-        panic!("{e:?}")
-    };
+    let p = e.first();
+    assert_eq!(p.origin, Origin::Performance, "{e:?}");
     assert_eq!((p.line, p.column), (1, 1));
     assert!(p.message.contains("no voice \"c\""), "{}", p.message);
 }
@@ -100,6 +99,7 @@ fn a_performance_in_code_is_checked_against_the_score() {
 #[cfg(feature = "serde")]
 #[test]
 fn the_standard_dynamics_agree_with_the_games_defaults() {
+    use super::settings::DYNAMICS;
     let text = include_str!("../../../../assets/music/defaults.toml");
     let game: Defaults = toml::from_str(text).expect("the game's defaults are toml");
     let game = Settings::merge(&Performance::default(), &game).expect("complete");

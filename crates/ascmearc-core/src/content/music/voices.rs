@@ -6,8 +6,9 @@
 //! compile's own errors are.
 
 use ascmearc_music::voices::{CountError, Moment, Voices, count};
+use ascmearc_score::Diagnostic;
+use ascmearc_score::perform::Sources;
 use ascmearc_score::perform::file::Performance;
-use ascmearc_score::perform::{PieceError, Texts};
 use ascmearc_score::report::Compiled;
 
 /// `[[voice]].voices`: the code's ceiling (design §9.4).
@@ -27,8 +28,8 @@ pub(super) fn check(
     tails_us: &[u32],
     limit: u32,
     perf: &Performance,
-    texts: &Texts<'_>,
-) -> Result<Voices, PieceError> {
+    sources: &Sources<'_>,
+) -> Result<Voices, Diagnostic> {
     let (score, report) = (&compiled.score, &compiled.report);
     // Each channel's own limit, from its `[[voice]]` (the compile has matched one to each).
     let mut own = vec![None; score.channels.len()];
@@ -40,7 +41,7 @@ pub(super) fn check(
         let x = *n.get_ref();
         let (min, max) = VOICES;
         if !(min..=max).contains(&x) {
-            return Err(texts.performance_error(
+            return Err(sources.performance_error(
                 n.span(),
                 format!("[[voice]].voices is {x}, outside {min} to {max}"),
             ));
@@ -54,7 +55,7 @@ pub(super) fn check(
         Err(e @ CountError::Tails { .. }) => panic!("{e}"),
         Err(e) => {
             let span = perf.looped.as_ref().map_or(0..0, |l| l.span());
-            return Err(texts.performance_error(span, e.to_string()));
+            return Err(sources.performance_error(span, e.to_string()));
         }
     };
     let note = |m: Moment| &score.notes[m.note as usize];
@@ -73,7 +74,7 @@ pub(super) fn check(
             .most
             .map(|(c, n)| format!(" ({} holds {n})", score.channels[usize::from(c)].id))
             .unwrap_or_default();
-        return Err(texts.score_error(
+        return Err(sources.score_error(
             report.spans[m.note as usize],
             "4.1",
             "note",
@@ -88,7 +89,7 @@ pub(super) fn check(
         if let (Some(own), Some(m)) = (own, peak.at)
             && peak.voices > *own
         {
-            return Err(texts.score_error(
+            return Err(sources.score_error(
                 report.spans[m.note as usize],
                 "4.1",
                 "note",

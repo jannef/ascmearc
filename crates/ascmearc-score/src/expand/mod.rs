@@ -28,11 +28,13 @@ pub use timeline::{
 
 use crate::abc::ast::Reading;
 use crate::abc::ast::{AbcFile, FieldValue, HeaderLine, Section, Span, Tune};
-use crate::abc::{Diagnostic, MAX_ERRORS, diagnostic};
+use crate::abc::{MAX_ERRORS, diagnostic};
+use crate::diagnostic::{Diagnostics, Severity};
 use crate::time::{Time, lcm};
 
 /// What a piece may hold once unrolled (design §5.4). `limits.toml` sets them for the game's
 /// pieces (design §9.4, M4a); these are the defaults until it does.
+#[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
     /// Bars, as played.
@@ -84,22 +86,24 @@ fn problem(span: Span, section: &'static str, construct: &'static str, message: 
 }
 
 /// Expands tune `tune` (by its `X:` number; `None`: the file's only tune) of a parsed file.
-/// `text` is the file's text, for the lines and columns of an error.
+/// `text` is the file's text, for the lines and columns of an error. The expander stops at its
+/// first error: the [`Diagnostics`] hold one.
 pub fn expand(
     text: &str,
     file: &AbcFile,
     tune: Option<u32>,
     limits: &Limits,
-) -> Result<Timeline, Diagnostic> {
-    let to_diagnostic = |p: Problem| {
+) -> Result<Timeline, Diagnostics> {
+    let to_diagnostic = |severity, p: Problem| {
         let message = resolve_markers(text, &p.message);
-        diagnostic(text, p.span, p.section, p.construct, message)
+        diagnostic(text, severity, p.span, p.section, p.construct, message)
     };
-    let (mut timeline, warnings) = expand_tune(file, tune, limits).map_err(to_diagnostic)?;
+    let (mut timeline, warnings) = expand_tune(file, tune, limits)
+        .map_err(|p| Diagnostics::one(to_diagnostic(Severity::Error, p)))?;
     timeline.warnings = warnings
         .into_iter()
         .take(MAX_ERRORS)
-        .map(to_diagnostic)
+        .map(|p| to_diagnostic(Severity::Warning, p))
         .collect();
     Ok(timeline)
 }
@@ -114,7 +118,7 @@ pub(crate) fn resolve_markers(text: &str, message: &str) -> String {
             start: offset.parse().unwrap_or(0),
             end: offset.parse().unwrap_or(0),
         };
-        let d = diagnostic(text, span, "", "", String::new());
+        let d = diagnostic(text, Severity::Error, span, "", "", String::new());
         out.push_str(&format!("line {}, column {}", d.line, d.column));
         out.push_str(rest);
     }
@@ -122,13 +126,13 @@ pub(crate) fn resolve_markers(text: &str, message: &str) -> String {
 }
 
 /// Parses and expands in one: the parser's errors, or the expander's one.
-pub fn compile(
+pub fn parse_and_expand(
     text: &str,
     tune: Option<u32>,
     limits: &Limits,
-) -> Result<Timeline, Vec<Diagnostic>> {
-    let parsed = crate::abc::parse(text).map_err(|e| e.errors)?;
-    expand(text, &parsed.file, tune, limits).map_err(|d| vec![d])
+) -> Result<Timeline, Diagnostics> {
+    let parsed = crate::abc::parse(text)?;
+    expand(text, &parsed.file, tune, limits)
 }
 
 /// The `X:` numbers of a file's tunes, in order (a tune without one is 1, §10.5.1).

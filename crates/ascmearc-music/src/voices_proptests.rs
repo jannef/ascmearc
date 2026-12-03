@@ -142,7 +142,7 @@ fn piece() -> impl Strategy<Value = Piece> {
 
 /// A point in seconds as a fraction, from a map's seconds and microseconds.
 fn point(s: Seconds, us: i128) -> (i128, i128) {
-    (s.num * 1_000_000 + us * s.den, s.den * 1_000_000)
+    (s.num() * 1_000_000 + us * s.den(), s.den() * 1_000_000)
 }
 
 fn le(a: (i128, i128), b: (i128, i128)) -> bool {
@@ -163,7 +163,7 @@ fn reduce((n, d): (i128, i128)) -> (i128, i128) {
 
 /// The pass in seconds and whether each note is of the body.
 fn passes(s: &Score) -> (Option<(i128, i128)>, Vec<bool>) {
-    let pass = s.pass_seconds().map(|p| reduce((p.num, p.den)));
+    let pass = s.pass_seconds().map(|p| reduce((p.num(), p.den())));
     let body = s
         .notes
         .iter()
@@ -223,11 +223,8 @@ pub(super) fn player(s: &Score, tails: &[u32], rate: u32) -> u32 {
     let origin = |k: i128| match pass {
         None => samples(s_from, rate).expect("a sample"),
         Some(p) => {
-            let f = p.den / s_from.den;
-            let u = Seconds {
-                num: s_from.num * f + p.num * k,
-                den: p.den,
-            };
+            let f = p.den() / s_from.den();
+            let u = Seconds::new(s_from.num() * f + p.num() * k, p.den());
             samples(u, rate).expect("a sample")
         }
     };
@@ -264,7 +261,7 @@ proptest! {
         let s = match try_compiled(&abc, &perf) {
             Ok(c) => c.score,
             // Every generated piece is valid.
-            Err(e) => panic!("{}\n{abc}\n{perf}", e[0]),
+            Err(e) => panic!("{}\n{abc}\n{perf}", e.first()),
         };
         let v = match count(&s, &p.tails) {
             Ok(v) => v,

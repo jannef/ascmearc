@@ -1,7 +1,7 @@
 //! The expander's own cases, each with its notes or its error written out by hand: what the
 //! corpus's cases (which quote the standard) leave out, and the game's score.
 
-use super::{Limits, compile};
+use super::{Limits, parse_and_expand};
 use crate::dump;
 use crate::time::Time;
 
@@ -16,9 +16,9 @@ fn notes(body: &str) -> String {
 
 fn notes_within(body: &str, limits: &Limits) -> String {
     let text = format!("%abc-2.1\nX:1\nT:t\n{body}");
-    match compile(&text, None, limits) {
+    match parse_and_expand(&text, None, limits) {
         Ok(t) => dump::notes(&t),
-        Err(e) => format!("error: {}\n", e[0]),
+        Err(e) => format!("error: {}\n", e.first()),
     }
 }
 
@@ -31,13 +31,14 @@ fn error(body: &str) -> String {
 
 fn timeline(body: &str) -> super::Timeline {
     let text = format!("%abc-2.1\nX:1\nT:t\n{body}");
-    compile(&text, None, &Limits::DEFAULT).unwrap_or_else(|e| panic!("{}", e[0]))
+    parse_and_expand(&text, None, &Limits::DEFAULT).unwrap_or_else(|e| panic!("{}", e.first()))
 }
 
 #[test]
 fn the_vorspiel_expands() {
     let text = include_str!("../../../../assets/music/rheingold_vorspiel.abc");
-    let t = compile(text, None, &Limits::DEFAULT).unwrap_or_else(|e| panic!("{}", e[0]));
+    let t =
+        parse_and_expand(text, None, &Limits::DEFAULT).unwrap_or_else(|e| panic!("{}", e.first()));
     assert_eq!(t.voices.len(), 37);
     assert_eq!(t.voices[0].id, "Fl1");
     assert_eq!(t.voices[0].name, "Flute 1");
@@ -351,11 +352,11 @@ fn the_bounds() {
 #[test]
 fn which_tune_plays() {
     let text = "%abc-2.1\n\nX:1\nT:a\nK:C\nC|\n\nX:2\nT:b\nK:C\nD|\n";
-    let e = compile(text, None, &Limits::DEFAULT).expect_err("two tunes");
-    assert!(e[0].message.contains("2 tunes"));
-    let two = compile(text, Some(2), &Limits::DEFAULT).expect("tune 2");
+    let e = parse_and_expand(text, None, &Limits::DEFAULT).expect_err("two tunes");
+    assert!(e.first().message.contains("2 tunes"));
+    let two = parse_and_expand(text, Some(2), &Limits::DEFAULT).expect("tune 2");
     assert_eq!(two.voices[0].items[0].notes[0].pitch.0, 62);
-    assert!(compile(text, Some(3), &Limits::DEFAULT).is_err());
+    assert!(parse_and_expand(text, Some(3), &Limits::DEFAULT).is_err());
 }
 
 #[test]

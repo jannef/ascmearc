@@ -24,6 +24,7 @@ pub struct Fraction {
 
 /// A whole file (§2.2): an optional file header, then tunes, text, and (deprecated) defaults.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct AbcFile {
     /// How the file's first line says it is read (§2.1): [`Reading::Strict`] under
     /// `%abc-2.1`, [`Reading::Loose`] with no version, or one of 2.0 or less. A tune may say
@@ -39,6 +40,7 @@ pub struct AbcFile {
 /// or 2.0 or less, loosely: as well as a reader can. What the loose reading relaxes here is
 /// listed in `docs/dev/music.md` "The loose reading"; everything else is read as strictly.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Reading {
     #[default]
     Strict,
@@ -46,6 +48,7 @@ pub enum Reading {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Section {
     Tune(Tune),
     /// Free text and typeset text between tunes (§2.2.3): prose, and the stylesheet
@@ -64,6 +67,7 @@ pub enum Section {
 
 /// A line of free text (§2.2.3).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TextLine {
     /// Prose, without its comment and the white-space at its end.
     Text(String),
@@ -73,6 +77,7 @@ pub enum TextLine {
 /// A line of a header: an information field or a stylesheet directive. Comments are not kept
 /// (§2.2.5: code is processed as if they were removed).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum HeaderLine {
     Field(Field),
     Directive(Directive),
@@ -80,6 +85,7 @@ pub enum HeaderLine {
 
 /// One tune (§2.2.1).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Tune {
     pub span: Span,
     /// From `X:` to the first `K:`, inclusive. Stylesheet directives written directly above
@@ -92,6 +98,7 @@ pub struct Tune {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum BodyLine {
     Music(MusicLine),
     Field(Field),
@@ -100,6 +107,7 @@ pub enum BodyLine {
 
 /// One line of music code (§2.2.1).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct MusicLine {
     pub span: Span,
     pub elements: Vec<Element>,
@@ -109,6 +117,7 @@ pub struct MusicLine {
 
 /// An information field (§3): a line `K:...`, or inline `[K:...]` (§3.2).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Field {
     pub span: Span,
     pub letter: char,
@@ -117,6 +126,7 @@ pub struct Field {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum FieldValue {
     /// A string-type field (`A B C D F G H N O R S T W Z`, the deprecated `E`), a remark `r:`,
     /// and any letter the standard does not define (§3: ignored). The text as written.
@@ -150,6 +160,7 @@ pub enum FieldValue {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Meter {
     /// `M:none`: free meter.
     None,
@@ -166,6 +177,7 @@ pub enum Meter {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Tempo {
     /// A text before the definition: `Q:"Allegro" 1/4=120`.
     pub before: Option<String>,
@@ -175,6 +187,7 @@ pub struct Tempo {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TempoRate {
     /// Text only: `Q:"Andante"`.
     #[default]
@@ -192,6 +205,7 @@ pub enum TempoRate {
 
 /// A term of a header `P:` (§3.1.9). Dots are legibility only and are not kept.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum PartItem {
     Part {
         name: char,
@@ -204,6 +218,7 @@ pub enum PartItem {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Key {
     pub signature: KeySignature,
     /// Clef and transposition (§4.6), in the order written.
@@ -211,6 +226,7 @@ pub struct Key {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum KeySignature {
     /// Nothing written before the properties: `K:`, `K:clef=bass`.
     #[default]
@@ -234,6 +250,7 @@ pub enum KeySignature {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum KeyAccidental {
     Sharp,
     Flat,
@@ -241,6 +258,7 @@ pub enum KeyAccidental {
 
 /// A mode word (§3.1.14): only its first three letters are read, in any case; `m` is minor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Mode {
     Major,
     Minor,
@@ -255,6 +273,7 @@ pub enum Mode {
 
 /// An accidental of a key signature and the letter it is on, in the case written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct KeyNote {
     pub accidental: Accidental,
     pub letter: char,
@@ -262,6 +281,7 @@ pub struct KeyNote {
 
 /// A clef or voice property of `K:` and `V:` (§4.6, §7.1).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Property {
     Clef(Clef),
     /// `middle=` (`m=`): typesetting only.
@@ -286,6 +306,7 @@ pub enum Property {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Clef {
     pub name: ClefName,
     /// The staff line, `bass3`.
@@ -295,6 +316,7 @@ pub struct Clef {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ClefName {
     Treble,
     Alto,
@@ -308,6 +330,7 @@ pub enum ClefName {
 
 /// `m:` (§9): a target and its replacement, both as written (trimmed).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct MacroDef {
     pub target: String,
     pub replacement: String,
@@ -317,6 +340,7 @@ pub struct MacroDef {
 
 /// `U:` (§4.16).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct UserSymbol {
     /// `H` to `W`, `h` to `w`, or `~`.
     pub symbol: char,
@@ -324,6 +348,7 @@ pub struct UserSymbol {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum UserDefinition {
     /// `!trill!`: the decoration's name.
     Decoration(String),
@@ -335,6 +360,7 @@ pub enum UserDefinition {
 
 /// `V:` (§7).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Voice {
     pub id: String,
     pub properties: Vec<Property>,
@@ -342,6 +368,7 @@ pub struct Voice {
 
 /// A token of a `w:` line (§5.1).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum LyricToken {
     /// A syllable as written (`~` and `\-` stay in it); `hyphen` when a `-` ends it. An empty
     /// text with a hyphen is the lone `-` that is a syllable of its own.
@@ -356,6 +383,7 @@ pub enum LyricToken {
 
 /// A token of an `s:` line (§4.15).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SymbolToken {
     Decoration(Decoration),
     Text(TextMark),
@@ -367,6 +395,7 @@ pub enum SymbolToken {
 
 /// A stylesheet directive (§11): a `%%name ...` line.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Directive {
     pub span: Span,
     pub value: DirectiveValue,
@@ -374,12 +403,14 @@ pub struct Directive {
 
 /// A directive's name and what it says. `I:name ...` carries the same (§3.1.17).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct DirectiveValue {
     pub name: String,
     pub args: DirectiveArgs,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum DirectiveArgs {
     /// `abc-charset`, `abc-version`, `abc-creator`, the text directives, and others whose
     /// value is a text.
@@ -428,6 +459,7 @@ pub enum DirectiveArgs {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum LinebreakSymbol {
     /// `<EOL>`
     Eol,
@@ -438,6 +470,7 @@ pub enum LinebreakSymbol {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ScoreToken {
     Voice(String),
     /// One of `( ) { } [ ]`.
@@ -449,6 +482,7 @@ pub enum ScoreToken {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Propagate {
     Not,
     Octave,
@@ -456,6 +490,7 @@ pub enum Propagate {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Writeout {
     None,
     Added,
@@ -464,6 +499,7 @@ pub enum Writeout {
 
 /// One thing in a line of music code (§4).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Element {
     Note(Note),
     Rest(Rest),
@@ -522,6 +558,7 @@ pub enum Element {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Accidental {
     DoubleFlat,
     Flat,
@@ -532,6 +569,7 @@ pub enum Accidental {
 
 /// A length as written after a note (§4.3): `2`, `/`, `//`, `/4`, `3/2`, or nothing.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Length {
     pub numerator: Option<u32>,
     /// How many `/` were written.
@@ -542,11 +580,13 @@ pub struct Length {
 
 /// `-` after a note or chord (§4.11); `.-` is dotted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Tie {
     pub dotted: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Note {
     pub span: Span,
     pub accidental: Option<Accidental>,
@@ -559,6 +599,7 @@ pub struct Note {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Rest {
     pub span: Span,
     /// `z` is printed, `x` is not.
@@ -567,6 +608,7 @@ pub struct Rest {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct BarRest {
     pub span: Span,
     /// `Z` is printed, `X` is not.
@@ -577,6 +619,7 @@ pub struct BarRest {
 /// `[CEG]2-` (§4.17): each note has its own marks, length, and tie; the chord has its own
 /// length (the two multiply) and tie.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Chord {
     pub span: Span,
     pub notes: Vec<ChordNote>,
@@ -585,6 +628,7 @@ pub struct Chord {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ChordNote {
     /// Decorations written inside the chord before this note: `[!1!C!3!E]`.
     pub decorations: Vec<Decoration>,
@@ -593,6 +637,7 @@ pub struct ChordNote {
 
 /// A bar line (§4.8): its characters as written, of `| [ ] :`.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct BarLine {
     pub span: Span,
     pub shape: String,
@@ -624,6 +669,7 @@ impl BarLine {
 
 /// A variant ending's numbers (§4.10).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Ending {
     pub span: Span,
     /// `[1` is true; `|1` (the number against the bar line) is false.
@@ -634,6 +680,7 @@ pub struct Ending {
 
 /// `(p:q:r` (§4.13).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Tuplet {
     pub span: Span,
     /// 2 to 9 when `q` is not written (its default is known only up to `(9`); any from 2
@@ -645,6 +692,7 @@ pub struct Tuplet {
 
 /// `{...}` (§4.12).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Grace {
     pub span: Span,
     /// `{/...}`
@@ -653,6 +701,7 @@ pub struct Grace {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum GraceItem {
     Note(Note),
     Chord(Chord),
@@ -660,6 +709,7 @@ pub enum GraceItem {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct BrokenRhythm {
     pub span: Span,
     /// `>`: the note before is dotted. `<`: the note after is.
@@ -670,6 +720,7 @@ pub struct BrokenRhythm {
 
 /// A decoration (§4.14).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Decoration {
     pub span: Span,
     pub mark: Mark,
@@ -678,6 +729,7 @@ pub struct Decoration {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Mark {
     /// `.`
     Staccato,
@@ -687,6 +739,7 @@ pub enum Mark {
 
 /// A quoted text before a note: a chord symbol, or an annotation with its placement.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct TextMark {
     pub span: Span,
     /// One of `^ _ < > @` for an annotation (§4.19); `None` for a chord symbol (§4.18).

@@ -6,7 +6,7 @@ use super::{Broken, R, WItem, WNote, Walker, overflow, problem};
 use crate::abc::ast::{
     BrokenRhythm, Chord, Decoration, GraceItem, Length, Mark as AstMark, Note, Span, Tuplet,
 };
-use crate::abc::decoration::{self, Answer};
+use crate::abc::decoration::{self, Support};
 use crate::expand::Problem;
 use crate::expand::key::{self, Shift};
 use crate::expand::timeline::{Grace, GraceNote, Mark, Pitch};
@@ -409,7 +409,7 @@ pub(super) fn factor(length: &Length) -> Option<Time> {
 pub(super) fn played(d: &Decoration) -> bool {
     match &d.mark {
         AstMark::Staccato => true,
-        AstMark::Named(name) => decoration::answer(name) == Answer::Played,
+        AstMark::Named(name) => decoration::answer(name) == Support::Played,
     }
 }
 

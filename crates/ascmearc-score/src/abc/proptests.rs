@@ -9,7 +9,8 @@ use proptest::prelude::*;
 use super::ast::{AbcFile, BodyLine, Element, Section, Span};
 use super::corpus_tests::{cases, parsing_cases};
 use super::generate;
-use super::{Diagnostic, MAX_ERRORS, ParseErrors, Parsed, dump, parse, parse_bytes, print};
+use super::{MAX_ERRORS, Parsed, dump, parse, parse_bytes, print};
+use crate::diagnostic::{Diagnostic, Diagnostics};
 
 /// Line and column of a byte offset, counted the slow and obvious way: the second opinion on
 /// the parser's own arithmetic.
@@ -72,7 +73,7 @@ fn check_diagnostic(bytes: &[u8], d: &Diagnostic) -> Result<(), TestCaseError> {
     Ok(())
 }
 
-fn check_result(bytes: &[u8], result: &Result<Parsed, ParseErrors>) -> Result<(), TestCaseError> {
+fn check_result(bytes: &[u8], result: &Result<Parsed, Diagnostics>) -> Result<(), TestCaseError> {
     match result {
         Ok(parsed) => {
             prop_assert!(parsed.warnings.len() <= MAX_ERRORS);

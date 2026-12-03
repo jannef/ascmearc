@@ -2,28 +2,25 @@
 //! what it says. The count's own fixtures are `ascmearc-music`'s (`src/voices_tests.rs`).
 
 use ascmearc_music::voices::Voices;
+use ascmearc_score::diagnostic::{Diagnostic, Origin};
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::{Defaults, Performance};
-use ascmearc_score::perform::{PieceError, Texts, compile};
+use ascmearc_score::perform::{Sources, compile_piece};
 
 use super::voices::check;
 
 const DEFAULTS: &str = include_str!("../../../../../assets/music/defaults.toml");
 
 /// `check` on a piece, with its texts.
-fn checked(abc: &str, perf: &str, tails: &[u32], limit: u32) -> Result<Voices, PieceError> {
+fn checked(abc: &str, perf: &str, tails: &[u32], limit: u32) -> Result<Voices, Diagnostic> {
     let p: Performance = toml::from_str(perf).expect("toml");
     let d: Defaults = toml::from_str(DEFAULTS).expect("toml");
-    let texts = Texts {
-        score: abc,
-        performance: perf,
-        defaults: DEFAULTS,
-    };
-    let compiled = match compile(&texts, &p, &d, &Limits::DEFAULT) {
+    let sources = Sources::new(abc, perf, DEFAULTS);
+    let compiled = match compile_piece(&sources, &p, &d, &Limits::DEFAULT) {
         Ok(c) => c,
-        Err(e) => panic!("{}", e[0]),
+        Err(e) => panic!("{}", e.first()),
     };
-    check(&compiled, tails, limit, &p, &texts)
+    check(&compiled, tails, limit, &p, &sources)
 }
 
 const ONE: &str = "[[voice]]\nid = \"1\"\npatch = \"x\"\n";
@@ -44,14 +41,14 @@ fn a_pass_no_longer_than_its_tail_and_two_guards_is_refused_at_the_loop() {
     let perf = format!("{ONE}[loop]\nfrom = \"1\"\nrest = 0\n");
     assert!(checked(TURN, &perf, &[3_999_499], 52).is_ok());
     match checked(TURN, &perf, &[3_999_500], 52) {
-        Err(PieceError::Performance(p)) => {
-            assert_eq!((p.line, p.column), (4, 1), "{}", p.message);
+        Err(p) if p.origin() == Origin::Performance => {
+            assert_eq!((p.line(), p.column()), (4, 1), "{}", p.message());
             assert!(
-                p.message.contains(
+                p.message().contains(
                     "a pass of the loop lasts 4 s, no longer than its longest tail (3.9995 s)"
                 ),
                 "{}",
-                p.message
+                p.message()
             );
         }
         other => panic!("{other:?}"),
@@ -64,10 +61,10 @@ fn a_piece_past_the_limit_is_refused_at_its_peak() {
     // A's C rings under its E (0.2 s): three sound at E, line 9 column 4.
     let tails = [200_000, 1];
     match checked(TWO, perf, &tails, 2) {
-        Err(PieceError::Score(d)) => {
-            assert_eq!((d.line, d.column), (9, 4), "{}", d.message);
+        Err(d) if d.origin() == Origin::Score => {
+            assert_eq!((d.line(), d.column()), (9, 4), "{}", d.message());
             assert_eq!(
-                d.message,
+                d.message(),
                 "bar 1:3: 3 notes sound at once, the limit is 2 (A holds 2)"
             );
         }
@@ -81,10 +78,10 @@ fn a_channel_past_its_own_voices_is_refused_at_its_note() {
     let perf = "[[voice]]\nid = \"A\"\npatch = \"x\"\nvoices = 1\n\
                 [[voice]]\nid = \"B\"\npatch = \"x\"\n";
     match checked(TWO, perf, &[200_000, 1], 52) {
-        Err(PieceError::Score(d)) => {
-            assert_eq!((d.line, d.column), (9, 4), "{}", d.message);
+        Err(d) if d.origin() == Origin::Score => {
+            assert_eq!((d.line(), d.column()), (9, 4), "{}", d.message());
             assert_eq!(
-                d.message,
+                d.message(),
                 "bar 1:3: voice A sounds 2 notes at once, its [[voice]].voices is 1"
             );
         }
@@ -102,10 +99,10 @@ fn a_voices_own_limit_has_a_range() {
     for n in [0, 129] {
         let perf = format!("{TWO_PERF}voices = {n}\n");
         match checked(TWO, &perf, &[1, 1], 52) {
-            Err(PieceError::Performance(p)) => {
-                assert_eq!((p.line, p.column), (7, 10), "{}", p.message);
+            Err(p) if p.origin() == Origin::Performance => {
+                assert_eq!((p.line(), p.column()), (7, 10), "{}", p.message());
                 assert_eq!(
-                    p.message,
+                    p.message(),
                     format!("[[voice]].voices is {n}, outside 1 to 128")
                 );
             }
@@ -119,10 +116,10 @@ fn a_voices_own_limit_has_a_range() {
 fn a_refusal_on_a_later_pass_names_the_pass() {
     let perf = format!("{ONE}[loop]\nfrom = \"1\"\nrest = 0\n");
     match checked(TURN, &perf, &[1_500_000], 1) {
-        Err(PieceError::Score(d)) => {
-            assert_eq!((d.line, d.column), (8, 1), "{}", d.message);
+        Err(d) if d.origin() == Origin::Score => {
+            assert_eq!((d.line(), d.column()), (8, 1), "{}", d.message());
             assert_eq!(
-                d.message,
+                d.message(),
                 "bar 1:1, pass 2: 2 notes sound at once, the limit is 1 (1 holds 2)"
             );
         }
@@ -141,10 +138,10 @@ fn a_refusal_names_the_peak_not_the_first_note_past_the_limit() {
     // A limit of 1 is first passed where B starts (bar 1:2, 2 sound), but the refusal names
     // the peak, 3 at A's E.
     match checked(TWO, TWO_PERF, &[200_000, 1], 1) {
-        Err(PieceError::Score(d)) => {
-            assert_eq!((d.line, d.column), (9, 4), "{}", d.message);
+        Err(d) if d.origin() == Origin::Score => {
+            assert_eq!((d.line(), d.column()), (9, 4), "{}", d.message());
             assert_eq!(
-                d.message,
+                d.message(),
                 "bar 1:3: 3 notes sound at once, the limit is 1 (A holds 2)"
             );
         }

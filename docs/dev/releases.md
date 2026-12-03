@@ -44,14 +44,12 @@ five libraries declare their own `rust-version`, the oldest Rust they were measu
 | `ascmearc-fi` | 1.85 | edition 2024 |
 | `ascmearc-lang`, `-score` | 1.88 | `let` chains |
 | `ascmearc-synth` | 1.88 | `let` chains, `as_chunks` on slices (and 1.87's `is_multiple_of`) |
-| `ascmearc-music` | 1.99 | its manifest: the code builds on 1.88 |
+| `ascmearc-music` | 1.88 | `let` chains |
 
-`ascmearc-music`'s `ascmearc-score = { workspace = true, default-features = false }` is refused
-by Cargo before 1.99, because the workspace's entry for `ascmearc-score` leaves its default
-features on. Putting `default-features = false` in the workspace's entry instead (with `features
-= ["serde"]` where `ascmearc-core` and xtask use it) would bring the crate to 1.88. The same line
-is why nothing builds inside this repository before 1.99: Cargo loads every member's manifest for
-any command in the workspace.
+`ascmearc-music` was at 1.99 while it named `ascmearc-score` with `default-features = false`,
+which Cargo before 1.99 refuses when the workspace's entry leaves default features on.
+`ascmearc-score` has no default features since #2440 (`ascmearc-core` and xtask ask for its
+`serde`), so music names it plainly and is back at 1.88.
 
 How it was measured (2026-12): each library as a path dependency of a package outside the
 workspace, with the workspace's `Cargo.lock`: 1.87 fails (`let` chains, `as_chunks`), 1.88

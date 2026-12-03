@@ -4,15 +4,16 @@
 //! generator) has no report, and nothing that plays a score reads one. The dump
 //! ([`crate::dump::score`]) and the game's log do.
 
-use crate::abc::Diagnostic;
+use crate::Diagnostic;
 use crate::abc::ast::Span;
 use crate::expand::{Bar, TempoMark};
 use crate::fixed::Fixed;
 use crate::score::{NoteId, Score};
-use crate::time::{Ratio, Time};
+use crate::time::Time;
 
-/// A score and what its compile reported: [`crate::perform::compile`]'s result.
+/// A score and what its compile reported: [`crate::perform::compile_piece`]'s result.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Compiled {
     pub score: Score,
     pub report: Report,
@@ -29,6 +30,7 @@ impl Compiled {
 
 /// What compiling ABC found out besides the events.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Report {
     /// The `X:` number it was compiled from.
     pub tune: u32,
@@ -43,7 +45,7 @@ pub struct Report {
     /// The Timeline's summary of what was read and not played.
     pub ignored: Vec<(String, u32)>,
     /// The parser's warnings (design §4.1: deprecated forms, read and played), for the log and
-    /// the dump. [`crate::perform::compile`] fills it; [`crate::perform::perform`], which starts
+    /// the dump. [`crate::perform::compile_piece`] fills it; [`crate::perform::perform`], which starts
     /// from a Timeline, has none to give.
     pub warnings: Vec<Diagnostic>,
 }
@@ -57,6 +59,7 @@ impl Report {
 
 /// A performance's expression (design §6.1), as applied.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Expression {
     pub word: String,
     /// The position as the performance wrote it.
@@ -64,7 +67,7 @@ pub struct Expression {
     pub voices: Vec<String>,
     pub gain: Option<Fixed>,
     /// A share of each note's written length, exact.
-    pub gate: Option<Ratio>,
+    pub gate: Option<Time>,
     /// How many notes it reached.
     pub notes: u32,
 }

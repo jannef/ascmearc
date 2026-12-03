@@ -4,22 +4,23 @@
 //! Python's `fractions` and the rounding the design names (half up), and are written here.
 
 use super::file::{Defaults, Performance};
-use super::{PieceError, Texts, compile};
+use super::{Sources, compile_piece};
+use crate::diagnostic::Diagnostics;
 use crate::expand::Limits;
 use crate::fixed::Fixed;
 use crate::pattern::Pattern;
 use crate::report::Compiled;
-use crate::score::{ChanParam, ChannelRamp, Loop, Note, NoteParam, NoteRamp, Score, Wire};
+use crate::score::{ChanParam, ChannelRamp, Loop, Note, NoteParam, NoteRamp, Score, WireEvent};
 use crate::time::{Segment, Time};
 
 /// `assets/music/defaults.toml`, as the loader will read it.
 pub(super) const DEFAULTS: &str = include_str!("../../../../assets/music/defaults.toml");
 
-pub(super) fn try_piece(abc: &str, perf: &str) -> Result<Score, Vec<PieceError>> {
+pub(super) fn try_piece(abc: &str, perf: &str) -> Result<Score, Diagnostics> {
     try_with(abc, perf, DEFAULTS)
 }
 
-pub(super) fn try_with(abc: &str, perf: &str, defaults: &str) -> Result<Score, Vec<PieceError>> {
+pub(super) fn try_with(abc: &str, perf: &str, defaults: &str) -> Result<Score, Diagnostics> {
     try_limited(abc, perf, defaults, &Limits::DEFAULT)
 }
 
@@ -28,7 +29,7 @@ pub(super) fn try_limited(
     perf: &str,
     defaults: &str,
     limits: &Limits,
-) -> Result<Score, Vec<PieceError>> {
+) -> Result<Score, Diagnostics> {
     try_compiled(abc, perf, defaults, limits).map(|c| c.score)
 }
 
@@ -38,15 +39,10 @@ pub(super) fn try_compiled(
     perf: &str,
     defaults: &str,
     limits: &Limits,
-) -> Result<Compiled, Vec<PieceError>> {
+) -> Result<Compiled, Diagnostics> {
     let p: Performance = toml::from_str(perf).expect("the performance is toml");
     let d: Defaults = toml::from_str(defaults).expect("the defaults are toml");
-    let texts = Texts {
-        score: abc,
-        performance: perf,
-        defaults,
-    };
-    compile(&texts, &p, &d, limits)
+    compile_piece(&Sources::new(abc, perf, defaults), &p, &d, limits)
 }
 
 pub(super) fn piece(abc: &str, perf: &str) -> Score {
@@ -56,7 +52,7 @@ pub(super) fn piece(abc: &str, perf: &str) -> Score {
 pub(super) fn compiled(abc: &str, perf: &str) -> Compiled {
     match try_compiled(abc, perf, DEFAULTS, &Limits::DEFAULT) {
         Ok(c) => c,
-        Err(e) => panic!("{}", e[0]),
+        Err(e) => panic!("{}", e.first()),
     }
 }
 
@@ -129,18 +125,18 @@ fn the_wire_view_pairs_every_note_on_with_its_off() {
     assert_eq!(
         s.wire(),
         vec![
-            (Time::ZERO, Wire::Tempo { period: t(4, 1) }),
-            (Time::ZERO, Wire::NoteOn { note: 0 }),
-            (gated(q), Wire::NoteOff { note: 0 }),
-            (q, Wire::NoteOn { note: 1 }),
+            (Time::ZERO, WireEvent::Tempo { period: t(4, 1) }),
+            (Time::ZERO, WireEvent::NoteOn { note: 0 }),
+            (gated(q), WireEvent::NoteOff { note: 0 }),
+            (q, WireEvent::NoteOn { note: 1 }),
             (
                 q.checked_add(gated(q)).expect("fits"),
-                Wire::NoteOff { note: 1 }
+                WireEvent::NoteOff { note: 1 }
             ),
-            (t(1, 2), Wire::NoteOn { note: 2 }),
+            (t(1, 2), WireEvent::NoteOn { note: 2 }),
             (
                 t(1, 2).checked_add(gated(q)).expect("fits"),
-                Wire::NoteOff { note: 2 }
+                WireEvent::NoteOff { note: 2 }
             ),
         ]
     );

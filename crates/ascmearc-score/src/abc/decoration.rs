@@ -2,7 +2,7 @@
 
 /// What becomes of a decoration (design §4.2: three answers and never a fourth).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Answer {
+pub enum Support {
     /// It changes what sounds, and the performance reads it.
     Played,
     /// It only typesets, or the standard does not know it (and asks that it be ignored).
@@ -12,71 +12,71 @@ pub enum Answer {
 }
 
 /// Every name of §4.14's list, with its answer. Sorted, for the binary search.
-const NAMES: &[(&str, Answer)] = &[
-    ("+", Answer::Ignored),
-    ("0", Answer::Ignored),
-    ("1", Answer::Ignored),
-    ("2", Answer::Ignored),
-    ("3", Answer::Ignored),
-    ("4", Answer::Ignored),
-    ("5", Answer::Ignored),
-    ("<(", Answer::Played),
-    ("<)", Answer::Played),
-    (">", Answer::Played),
-    (">(", Answer::Played),
-    (">)", Answer::Played),
-    ("D.C.", Answer::Refused),
-    ("D.S.", Answer::Refused),
-    ("accent", Answer::Played),
-    ("arpeggio", Answer::Played),
-    ("breath", Answer::Played),
-    ("coda", Answer::Refused),
-    ("crescendo(", Answer::Played),
-    ("crescendo)", Answer::Played),
-    ("dacapo", Answer::Refused),
-    ("dacoda", Answer::Refused),
-    ("diminuendo(", Answer::Played),
-    ("diminuendo)", Answer::Played),
-    ("downbow", Answer::Ignored),
-    ("emphasis", Answer::Played),
-    ("f", Answer::Played),
-    ("fermata", Answer::Played),
-    ("ff", Answer::Played),
-    ("fff", Answer::Played),
-    ("ffff", Answer::Played),
-    ("fine", Answer::Refused),
-    ("invertedfermata", Answer::Played),
-    ("invertedturn", Answer::Played),
-    ("invertedturnx", Answer::Played),
-    ("longphrase", Answer::Played),
-    ("lowermordent", Answer::Played),
-    ("mediumphrase", Answer::Played),
-    ("mf", Answer::Played),
-    ("mordent", Answer::Played),
-    ("mp", Answer::Played),
-    ("open", Answer::Ignored),
-    ("p", Answer::Played),
-    ("plus", Answer::Ignored),
-    ("pp", Answer::Played),
-    ("ppp", Answer::Played),
-    ("pppp", Answer::Played),
-    ("pralltriller", Answer::Played),
-    ("roll", Answer::Played),
-    ("segno", Answer::Refused),
-    ("sfz", Answer::Played),
-    ("shortphrase", Answer::Played),
-    ("slide", Answer::Played),
-    ("snap", Answer::Ignored),
-    ("tenuto", Answer::Played),
-    ("thumb", Answer::Ignored),
-    ("trill", Answer::Played),
-    ("trill(", Answer::Played),
-    ("trill)", Answer::Played),
-    ("turn", Answer::Played),
-    ("turnx", Answer::Played),
-    ("upbow", Answer::Ignored),
-    ("uppermordent", Answer::Played),
-    ("wedge", Answer::Played),
+const NAMES: &[(&str, Support)] = &[
+    ("+", Support::Ignored),
+    ("0", Support::Ignored),
+    ("1", Support::Ignored),
+    ("2", Support::Ignored),
+    ("3", Support::Ignored),
+    ("4", Support::Ignored),
+    ("5", Support::Ignored),
+    ("<(", Support::Played),
+    ("<)", Support::Played),
+    (">", Support::Played),
+    (">(", Support::Played),
+    (">)", Support::Played),
+    ("D.C.", Support::Refused),
+    ("D.S.", Support::Refused),
+    ("accent", Support::Played),
+    ("arpeggio", Support::Played),
+    ("breath", Support::Played),
+    ("coda", Support::Refused),
+    ("crescendo(", Support::Played),
+    ("crescendo)", Support::Played),
+    ("dacapo", Support::Refused),
+    ("dacoda", Support::Refused),
+    ("diminuendo(", Support::Played),
+    ("diminuendo)", Support::Played),
+    ("downbow", Support::Ignored),
+    ("emphasis", Support::Played),
+    ("f", Support::Played),
+    ("fermata", Support::Played),
+    ("ff", Support::Played),
+    ("fff", Support::Played),
+    ("ffff", Support::Played),
+    ("fine", Support::Refused),
+    ("invertedfermata", Support::Played),
+    ("invertedturn", Support::Played),
+    ("invertedturnx", Support::Played),
+    ("longphrase", Support::Played),
+    ("lowermordent", Support::Played),
+    ("mediumphrase", Support::Played),
+    ("mf", Support::Played),
+    ("mordent", Support::Played),
+    ("mp", Support::Played),
+    ("open", Support::Ignored),
+    ("p", Support::Played),
+    ("plus", Support::Ignored),
+    ("pp", Support::Played),
+    ("ppp", Support::Played),
+    ("pppp", Support::Played),
+    ("pralltriller", Support::Played),
+    ("roll", Support::Played),
+    ("segno", Support::Refused),
+    ("sfz", Support::Played),
+    ("shortphrase", Support::Played),
+    ("slide", Support::Played),
+    ("snap", Support::Ignored),
+    ("tenuto", Support::Played),
+    ("thumb", Support::Ignored),
+    ("trill", Support::Played),
+    ("trill(", Support::Played),
+    ("trill)", Support::Played),
+    ("turn", Support::Played),
+    ("turnx", Support::Played),
+    ("upbow", Support::Ignored),
+    ("uppermordent", Support::Played),
+    ("wedge", Support::Played),
 ];
 
 /// Whether §4.14 lists the name.
@@ -86,10 +86,10 @@ pub fn is_standard(name: &str) -> bool {
 
 /// The answer a decoration gets. A name the standard does not list is ignored (§4.14: an
 /// unknown or unsupported symbol is passed over).
-pub fn answer(name: &str) -> Answer {
+pub fn answer(name: &str) -> Support {
     NAMES
         .binary_search_by(|(n, _)| (*n).cmp(name))
-        .map_or(Answer::Ignored, |i| NAMES[i].1)
+        .map_or(Support::Ignored, |i| NAMES[i].1)
 }
 
 /// The standard's own `U:` definitions (§4.16), for the letters nobody redefined.
@@ -132,8 +132,8 @@ mod tests {
             count += 1;
         }
         assert_eq!(count, NAMES.len());
-        assert_eq!(answer("nosuchthing"), Answer::Ignored);
-        assert_eq!(answer("D.C."), Answer::Refused);
+        assert_eq!(answer("nosuchthing"), Support::Ignored);
+        assert_eq!(answer("D.C."), Support::Refused);
     }
 
     #[test]

@@ -16,15 +16,15 @@ authors.workspace = true
 repository.workspace = true
 
 [dependencies]
-# The performance file's types (src/perform/file.rs), behind `serde`: whoever reads the toml.
+# The performance file's types (src/perform/file.rs) read from toml, behind `serde`: whoever
+# reads the toml turns it on. `serde_spanned` gives each value its place as the toml reader
+# sees it, so that an error names its line.
 serde = { workspace = true, optional = true }
-# Each value of a performance file keeps its place, so that an error names its line. No
-# dependency of its own without its `serde` feature.
-serde_spanned = { workspace = true }
+serde_spanned = { workspace = true, optional = true }
 
 [features]
-default = ["serde"]
-serde = ["dep:serde", "serde_spanned/serde"]
+default = []
+serde = ["dep:serde", "dep:serde_spanned", "serde_spanned/serde"]
 
 [dev-dependencies]
 # The `.mid` export read back by a reader that is not ours (design §15.3, `src/midi/read.rs`).

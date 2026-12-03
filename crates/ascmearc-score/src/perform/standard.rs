@@ -9,12 +9,13 @@
 //! a thirty-second (a turn and a roll at a sixteenth).
 //!
 //! A value made here has no place in a text, so its span is `0..0`: an error in it is placed
-//! at line 1, column 1 of the text given in its place in [`super::Texts`] (empty, with
-//! [`super::Texts::code`]).
+//! at line 1, column 1 of the text given in its place in [`super::Sources`] (empty, with
+//! [`super::Sources::code`]).
 
 use super::file::{
-    ArpeggioTable, Defaults, DynamicsTable, Exact, GateTable, GraceTable, OrnamentTable,
-    Performance, SlideTable, Spanned, StepTable, TimeTable, TrillTable, VoiceEntry,
+    ArpeggioTable, Defaults, DynamicsTable, Exact, ExpressionEntry, GateTable, GraceTable,
+    LaneEntry, LoopTable, OrnamentTable, Performance, Point, RampEntry, SlideTable, Spanned,
+    StepTable, TimeTable, TrillTable, VoiceEntry, VoiceList,
 };
 use crate::fixed::Fixed;
 use crate::time::Time;
@@ -113,6 +114,62 @@ impl VoiceEntry {
             voices: None,
             players: None,
             gm: None,
+        }
+    }
+}
+
+impl RampEntry {
+    /// From position `from` to `to`, ending on `bpm`, in steps of `step` whole notes.
+    pub fn new(from: &str, to: &str, bpm: Time, step: Time) -> RampEntry {
+        RampEntry {
+            from: here(from.to_owned()),
+            to: here(to.to_owned()),
+            bpm: here(Exact(bpm)),
+            step: here(Exact(step)),
+        }
+    }
+}
+
+impl LaneEntry {
+    /// `param` (`"gain"` or `"pan"`) of `voices`, through `points`.
+    pub fn new(voices: VoiceList, param: &str, points: Vec<Point>) -> LaneEntry {
+        LaneEntry {
+            voices: here(voices),
+            param: here(param.to_owned()),
+            points: points.into_iter().map(here).collect(),
+        }
+    }
+}
+
+impl Point {
+    /// `value` at position `at`.
+    pub fn new(at: &str, value: Fixed) -> Point {
+        Point {
+            at: here(at.to_owned()),
+            value: here(value),
+        }
+    }
+}
+
+impl ExpressionEntry {
+    /// `word` at position `at` on `voices`, with no gain and no gate yet.
+    pub fn new(word: &str, at: &str, voices: VoiceList) -> ExpressionEntry {
+        ExpressionEntry {
+            word: here(word.to_owned()),
+            at: here(at.to_owned()),
+            voices: here(voices),
+            gain: None,
+            gate: None,
+        }
+    }
+}
+
+impl LoopTable {
+    /// Again from the bar line at `from`, after `rest` seconds.
+    pub fn new(from: &str, rest: Time) -> LoopTable {
+        LoopTable {
+            from: here(from.to_owned()),
+            rest: here(Exact(rest)),
         }
     }
 }

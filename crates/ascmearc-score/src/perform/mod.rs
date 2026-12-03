@@ -9,16 +9,17 @@
 //! expander's does.
 //!
 //! Or the caller builds them in code, with no toml: [`file::Defaults::standard`] and
-//! [`file::Performance::voice`], with [`Texts::code`]:
+//! [`file::Performance::voice`], with [`Sources::code`]:
 //!
 //! ```
 //! use ascmearc_score::expand::Limits;
 //! use ascmearc_score::perform::file::{Defaults, Performance};
-//! use ascmearc_score::perform::{Texts, compile};
+//! use ascmearc_score::perform::{Sources, compile_piece};
 //!
 //! let abc = "X:1\nT:Scale\nM:4/4\nL:1/8\nQ:1/4=120\nK:C\nCDEF GABc|\n";
 //! let perf = Performance::default().voice("1", "piano");
-//! let compiled = compile(&Texts::code(abc), &perf, &Defaults::standard(), &Limits::DEFAULT)
+//! let defaults = Defaults::standard();
+//! let compiled = compile_piece(&Sources::code(abc), &perf, &defaults, &Limits::DEFAULT)
 //!     .expect("a score");
 //! assert_eq!(compiled.score.notes.len(), 8);
 //! let bars = &compiled.report.bars;
@@ -41,22 +42,22 @@ mod standard;
 mod standard_tests;
 mod tempo;
 
-#[cfg(test)]
+#[cfg(all(test, feature = "serde"))]
 mod errors_tests;
-#[cfg(test)]
+#[cfg(all(test, feature = "serde"))]
 mod ornament_tests;
-#[cfg(test)]
+#[cfg(all(test, feature = "serde"))]
 pub(crate) mod proptests;
-#[cfg(test)]
+#[cfg(all(test, feature = "serde"))]
 mod tests;
 
-use std::fmt;
 use std::ops::Range;
 
 use self::file::{Defaults, Performance, VoiceList};
 use self::settings::Settings;
 use crate::abc::ast::Span;
-use crate::abc::{Diagnostic, diagnostic};
+use crate::abc::diagnostic;
+use crate::diagnostic::{Diagnostic, Diagnostics, Origin, Severity};
 use crate::expand::{Limits, Timeline};
 use crate::fixed::Fixed;
 use crate::report::{Compiled, Expression, Report};
@@ -64,15 +65,31 @@ use crate::score::{Channel, Score};
 
 pub(crate) use position::name as position_name;
 
-/// The texts the errors' places are counted in.
+/// The texts of a piece, which the diagnostics' places are counted in: the score's ABC, its
+/// performance file's, and the defaults'.
+#[non_exhaustive]
 #[derive(Clone, Copy, Debug)]
-pub struct Texts<'a> {
+pub struct Sources<'a> {
     pub score: &'a str,
     pub performance: &'a str,
     pub defaults: &'a str,
 }
 
-impl<'a> Texts<'a> {
+impl<'a> Sources<'a> {
+    pub fn new(score: &'a str, performance: &'a str, defaults: &'a str) -> Sources<'a> {
+        Sources {
+            score,
+            performance,
+            defaults,
+        }
+    }
+
+    /// The score's text alone, for a performance and defaults built in code
+    /// ([`file::Defaults::standard`], [`file::Performance::voice`]), which have no text.
+    pub fn code(score: &'a str) -> Sources<'a> {
+        Sources::new(score, "", "")
+    }
+
     /// An error about the written note or mark at `span` of the score, placed as the
     /// compile's own are: with its line and column, the standard's `section` (`"4.1"`), and
     /// the `construct` (`"note"`). For a caller that checks a compiled score further (a
@@ -83,72 +100,22 @@ impl<'a> Texts<'a> {
         section: &'static str,
         construct: &'static str,
         message: String,
-    ) -> PieceError {
+    ) -> Diagnostic {
         Fault::score(span, section, construct, message).place(self)
     }
 
     /// An error at the byte range `span` of the performance's text (a value's
     /// [`Spanned::span`](file::Spanned::span)), with its line and column.
-    pub fn performance_error(&self, span: Range<usize>, message: String) -> PieceError {
+    pub fn performance_error(&self, span: Range<usize>, message: String) -> Diagnostic {
         Fault::perf(span, message).place(self)
     }
-
-    /// The score's text alone, for a performance and defaults built in code
-    /// ([`file::Defaults::standard`], [`file::Performance::voice`]), which have no text.
-    pub fn code(score: &'a str) -> Texts<'a> {
-        Texts {
-            score,
-            performance: "",
-            defaults: "",
-        }
-    }
 }
 
-/// An error in one of a piece's three files, with its line and column. The caller writes the
-/// file's name before it.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum PieceError {
-    /// In the `.abc`: the parser's, the expander's, or the performance's about a written note.
-    Score(Diagnostic),
-    /// In the piece's `.toml`.
-    Performance(Place),
-    /// In the defaults.
-    Defaults(Place),
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Place {
-    pub line: u32,
-    pub column: u32,
-    pub message: String,
-}
-
-impl fmt::Display for PieceError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            PieceError::Score(d) => d.fmt(f),
-            PieceError::Performance(p) | PieceError::Defaults(p) => {
-                write!(f, "{}:{}: {}", p.line, p.column, p.message)
-            }
-        }
-    }
-}
-
-impl std::error::Error for PieceError {}
-
-/// Which file a fault is in.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum From {
-    Score,
-    Performance,
-    Defaults,
-}
-
-/// An error before it is given its line: a file, a byte offset into it, and the message. A
+/// An error before it is given its line: a text, a byte offset into it, and the message. A
 /// fault in the score has the ABC standard's section and construct too.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Fault {
-    pub from: From,
+    pub from: Origin,
     pub offset: usize,
     pub section: &'static str,
     pub construct: &'static str,
@@ -156,7 +123,7 @@ pub(crate) struct Fault {
 }
 
 impl Fault {
-    pub(crate) fn at(from: From, span: Range<usize>, message: String) -> Fault {
+    pub(crate) fn at(from: Origin, span: Range<usize>, message: String) -> Fault {
         Fault {
             from,
             offset: span.start,
@@ -167,7 +134,7 @@ impl Fault {
     }
 
     pub(crate) fn perf(span: Range<usize>, message: String) -> Fault {
-        Fault::at(From::Performance, span, message)
+        Fault::at(Origin::Performance, span, message)
     }
 
     /// About a written note or mark of the score.
@@ -178,7 +145,7 @@ impl Fault {
         message: String,
     ) -> Fault {
         Fault {
-            from: From::Score,
+            from: Origin::Score,
             offset: span.start as usize,
             section,
             construct,
@@ -186,37 +153,40 @@ impl Fault {
         }
     }
 
-    fn place(self, texts: &Texts<'_>) -> PieceError {
+    fn place(self, sources: &Sources<'_>) -> Diagnostic {
+        let offset = u32::try_from(self.offset).unwrap_or(u32::MAX);
+        let span = Span {
+            start: offset,
+            end: offset,
+        };
         let text = match self.from {
-            From::Score => {
-                let offset = u32::try_from(self.offset).unwrap_or(u32::MAX);
-                let span = Span {
-                    start: offset,
-                    end: offset,
-                };
-                let message = crate::expand::resolve_markers(texts.score, &self.message);
-                return PieceError::Score(diagnostic(
-                    texts.score,
+            Origin::Score => {
+                let message = crate::expand::resolve_markers(sources.score, &self.message);
+                return diagnostic(
+                    sources.score,
+                    Severity::Error,
                     span,
                     self.section,
                     self.construct,
                     message,
-                ));
+                );
             }
-            From::Performance => texts.performance,
-            From::Defaults => texts.defaults,
+            Origin::Performance => sources.performance,
+            Origin::Defaults => sources.defaults,
         };
         let before = text.get(..self.offset).unwrap_or(text);
         let line = before.matches('\n').count() + 1;
         let column = before.rsplit('\n').next().unwrap_or("").chars().count() + 1;
-        let place = Place {
+        Diagnostic {
+            origin: self.from,
+            severity: Severity::Error,
+            span,
             line: u32::try_from(line).unwrap_or(u32::MAX),
             column: u32::try_from(column).unwrap_or(u32::MAX),
+            section: "",
+            construct: "",
             message: self.message,
-        };
-        match self.from {
-            From::Defaults => PieceError::Defaults(place),
-            _ => PieceError::Performance(place),
+            in_macro: None,
         }
     }
 }
@@ -230,19 +200,15 @@ pub fn tune(perf: &Performance) -> Option<u32> {
 }
 
 /// Parses, expands, and performs a piece: the score's text, its performance, and the defaults,
-/// each already read from its toml. The result is the score and the compile's report.
-pub fn compile(
-    texts: &Texts<'_>,
+/// each already read from its toml. The result is the score and the compile's report; the
+/// refusal, the parser's errors or the first of a later stage, each placed in its text.
+pub fn compile_piece(
+    sources: &Sources<'_>,
     perf: &Performance,
     defaults: &Defaults,
     limits: &Limits,
-) -> Result<Compiled, Vec<PieceError>> {
-    let parsed = crate::abc::parse(texts.score).map_err(|e| {
-        e.errors
-            .into_iter()
-            .map(PieceError::Score)
-            .collect::<Vec<_>>()
-    })?;
+) -> Result<Compiled, Diagnostics> {
+    let parsed = crate::abc::parse(sources.score)?;
     let wanted = tune(perf);
     let tunes = crate::expand::tunes(&parsed.file);
     if let Some(n) = wanted
@@ -253,30 +219,29 @@ pub fn compile(
             .as_ref()
             .and_then(|p| p.get_ref().tune.as_ref())
             .map_or(0..0, |t| t.span());
-        return Err(vec![
-            Fault::perf(span, format!("the score has no tune X:{n}")).place(texts),
-        ]);
+        return Err(Diagnostics::one(
+            Fault::perf(span, format!("the score has no tune X:{n}")).place(sources),
+        ));
     }
-    let timeline = crate::expand::expand(texts.score, &parsed.file, wanted, limits)
-        .map_err(|d| vec![PieceError::Score(d)])?;
+    let timeline = crate::expand::expand(sources.score, &parsed.file, wanted, limits)?;
     let number = wanted.unwrap_or_else(|| tunes.first().copied().unwrap_or(1));
-    let mut compiled =
-        perform(&timeline, number, perf, defaults, texts, limits).map_err(|e| vec![e])?;
+    let mut compiled = perform(&timeline, number, perf, defaults, sources, limits)?;
     compiled.report.warnings = parsed.warnings;
     Ok(compiled)
 }
 
 /// Performs a Timeline (tune `tune` of its file). The performed notes, graces and ornament
-/// steps included, are held to `limits.notes` (design §5.4).
+/// steps included, are held to `limits.notes` (design §5.4). The first error stops it.
 pub fn perform(
     timeline: &Timeline,
     tune: u32,
     perf: &Performance,
     defaults: &Defaults,
-    texts: &Texts<'_>,
+    sources: &Sources<'_>,
     limits: &Limits,
-) -> Result<Compiled, PieceError> {
-    perform_faults(timeline, tune, perf, defaults, limits).map_err(|f| f.place(texts))
+) -> Result<Compiled, Diagnostics> {
+    perform_faults(timeline, tune, perf, defaults, limits)
+        .map_err(|f| Diagnostics::one(f.place(sources)))
 }
 
 fn perform_faults(
@@ -289,20 +254,20 @@ fn perform_faults(
     let settings = Settings::merge(perf, defaults)?;
     let channels = channels(timeline, perf)?;
     let gain = match perf.piece.as_ref().and_then(|p| p.get_ref().gain.as_ref()) {
-        Some(g) => settings::PIECE_GAIN.check(g, From::Performance, "[piece].gain")?,
+        Some(g) => settings::PIECE_GAIN.check(g, Origin::Performance, "[piece].gain")?,
         None => Fixed::ZERO,
     };
-    let gates: Vec<Option<crate::time::Ratio>> = perf
+    let gates: Vec<Option<crate::time::Time>> = perf
         .voice
         .iter()
         .map(|v| v.get_ref().gate.as_ref())
         .map(|g| {
-            g.map(|g| settings::check_gate(g, From::Performance, "[[voice]].gate"))
+            g.map(|g| settings::check_gate(g, Origin::Performance, "[[voice]].gate"))
                 .transpose()
         })
         .collect::<Result<_, _>>()?;
     // The voice entries in the score's order.
-    let voice_gates: Vec<Option<crate::time::Ratio>> = timeline
+    let voice_gates: Vec<Option<crate::time::Time>> = timeline
         .voices
         .iter()
         .map(|v| {
@@ -410,7 +375,7 @@ fn channels(timeline: &Timeline, perf: &Performance) -> Result<Vec<Channel>, Fau
         };
         let e = entry.get_ref();
         let check = |x: Option<&file::Spanned<Fixed>>, range: settings::Range, what: &str| {
-            x.map(|x| range.check(x, From::Performance, what))
+            x.map(|x| range.check(x, Origin::Performance, what))
                 .transpose()
                 .map(Option::unwrap_or_default)
         };
@@ -427,7 +392,7 @@ fn channels(timeline: &Timeline, perf: &Performance) -> Result<Vec<Channel>, Fau
                     settings::check_count(
                         n,
                         settings::PLAYERS,
-                        From::Performance,
+                        Origin::Performance,
                         "[[voice]].players",
                     )
                 })
@@ -436,7 +401,9 @@ fn channels(timeline: &Timeline, perf: &Performance) -> Result<Vec<Channel>, Fau
             gm: e
                 .gm
                 .as_ref()
-                .map(|n| settings::check_count(n, settings::GM, From::Performance, "[[voice]].gm"))
+                .map(|n| {
+                    settings::check_count(n, settings::GM, Origin::Performance, "[[voice]].gm")
+                })
                 .transpose()?
                 .map(|n| u8::try_from(n).expect("at most 127")),
         });

@@ -12,7 +12,7 @@ use crate::expand::Limits;
 use crate::fixed::Fixed;
 use crate::pattern::Pattern;
 use crate::report::Compiled;
-use crate::score::{ChanParam, Wire};
+use crate::score::{ChanParam, WireEvent};
 use crate::time::Time;
 
 /// The ways to fill a 4/4 bar in eighths.
@@ -308,7 +308,7 @@ fn f_share(h: u32) -> String {
 
 pub(crate) fn perform(text: &str, perf: &str) -> Result<Compiled, TestCaseError> {
     try_compiled(text, perf, DEFAULTS, &Limits::DEFAULT)
-        .map_err(|e| TestCaseError::fail(format!("{}\n{text}\n{perf}", e[0])))
+        .map_err(|e| TestCaseError::fail(format!("{}\n{text}\n{perf}", e.first())))
 }
 
 /// The score with every place in the text forgotten: what must not depend on how it was
@@ -331,12 +331,12 @@ fn check(c: &Compiled) -> Result<(), TestCaseError> {
     for n in &s.notes {
         let on: Vec<Time> = wire
             .iter()
-            .filter(|w| w.1 == Wire::NoteOn { note: n.id })
+            .filter(|w| w.1 == WireEvent::NoteOn { note: n.id })
             .map(|w| w.0)
             .collect();
         let off: Vec<Time> = wire
             .iter()
-            .filter(|w| w.1 == Wire::NoteOff { note: n.id })
+            .filter(|w| w.1 == WireEvent::NoteOff { note: n.id })
             .map(|w| w.0)
             .collect();
         prop_assert_eq!(on.len(), 1);

@@ -4,7 +4,7 @@
 
 use proptest::prelude::*;
 
-use super::{Limits, Timeline, compile};
+use super::{Limits, Timeline, parse_and_expand};
 use crate::abc::{parse, print};
 use crate::dump;
 use crate::time::Time;
@@ -180,8 +180,8 @@ pub(crate) fn tune() -> impl Strategy<Value = Tune> {
 }
 
 fn expand(text: &str) -> Result<Timeline, TestCaseError> {
-    compile(text, None, &Limits::DEFAULT)
-        .map_err(|e| TestCaseError::fail(format!("{}\n{text}", e[0])))
+    parse_and_expand(text, None, &Limits::DEFAULT)
+        .map_err(|e| TestCaseError::fail(format!("{}\n{text}", e.first())))
 }
 
 /// The Timeline's own invariants: items sorted and inside the piece, every length above zero,
@@ -266,7 +266,7 @@ proptest! {
         prop_assert_eq!(dump::timeline(&sixteenths), dump::timeline(&eighths));
     }
 
-    /// compile(print(ast)) = compile(ast): the printer and the expander agree.
+    /// parse_and_expand(print(ast)) = parse_and_expand(ast): the printer and the expander agree.
     #[test]
     fn the_printed_tree_expands_the_same(tune in tune()) {
         let text = tune.text(16, 0);
@@ -285,7 +285,8 @@ proptest! {
             for number in super::tunes(&parsed.file) {
                 match super::expand(&text, &parsed.file, Some(number), &Limits::DEFAULT) {
                     Ok(t) => check_sorted(&t)?,
-                    Err(d) => {
+                    Err(e) => {
+                        let d = e.first();
                         prop_assert!(d.span.end as usize <= text.len());
                         prop_assert!(d.line >= 1 && d.column >= 1);
                     }
@@ -318,8 +319,8 @@ fn the_corpus_expands_the_same_after_the_printer() {
             t.warnings.clear();
             (dump::timeline(&t), warnings)
         };
-        let a = compile(&text, None, &Limits::DEFAULT).map(played);
-        let b = compile(&printed, None, &Limits::DEFAULT).map(played);
+        let a = parse_and_expand(&text, None, &Limits::DEFAULT).map(played);
+        let b = parse_and_expand(&printed, None, &Limits::DEFAULT).map(played);
         assert_eq!(a.is_ok(), b.is_ok(), "{}", case.display());
         if let (Ok(a), Ok(b)) = (a, b) {
             assert_eq!(a, b, "{}", case.display());

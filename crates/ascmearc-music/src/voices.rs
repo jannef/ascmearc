@@ -146,8 +146,8 @@ pub fn count(score: &Score, tails_us: &[u32]) -> Result<Voices, CountError> {
 /// the most the piece ever reaches.
 fn intervals(score: &Score, tails_us: &[u32]) -> Result<Vec<Interval>, CountError> {
     let map = &score.tempo;
-    let db = i128::from(map.grid)
-        .checked_mul(i128::from(map.base))
+    let db = i128::from(map.grid())
+        .checked_mul(i128::from(map.base()))
         .ok_or(CountError::Arithmetic)?;
     let rest = score.looped.map_or(Time::ZERO, |l| l.rest);
     // A compiled Score's rest is a whole number of `1/B` (design §7.4), so `r` is 1; a Score made
@@ -159,8 +159,8 @@ fn intervals(score: &Score, tails_us: &[u32]) -> Result<Vec<Interval>, CountErro
     let scale = r.checked_mul(US).ok_or(CountError::Arithmetic)?;
     let at = |t: Time| -> Result<i128, CountError> {
         let s = map.seconds_at(t).ok_or(CountError::Arithmetic)?;
-        debug_assert_eq!(s.den, db);
-        s.num.checked_mul(scale).ok_or(CountError::Arithmetic)
+        debug_assert_eq!(s.den(), db);
+        s.num().checked_mul(scale).ok_or(CountError::Arithmetic)
     };
     let guard = per_us
         .checked_mul(i128::from(GUARD_US))
@@ -195,9 +195,9 @@ fn intervals(score: &Score, tails_us: &[u32]) -> Result<Vec<Interval>, CountErro
     };
     // The pass: `S(end) − S(from) + rest`, over the same denominator.
     let end = map
-        .seconds(map.end)
+        .seconds(map.end())
         .ok_or(CountError::Arithmetic)?
-        .num
+        .num()
         .checked_mul(scale)
         .ok_or(CountError::Arithmetic)?;
     let rest_units = i128::from(rest.num())

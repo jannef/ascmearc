@@ -1,7 +1,8 @@
 //! What the corpus does not hold: places, line ends, recovery, and the limits.
 
 use super::ast::{BodyLine, Element, Section, Span};
-use super::{MAX_ERRORS, ParseErrors, Parsed, dump, parse, parse_bytes, print};
+use super::{MAX_ERRORS, Parsed, dump, parse, parse_bytes, print};
+use crate::diagnostic::Diagnostics;
 
 const HEAD: &str = "%abc-2.1\nX:1\nT:t\nK:C\n";
 
@@ -9,7 +10,7 @@ fn ok(text: &str) -> Parsed {
     parse(text).unwrap_or_else(|e| panic!("refused:\n{e}"))
 }
 
-fn refused(text: &str) -> ParseErrors {
+fn refused(text: &str) -> Diagnostics {
     match parse(text) {
         Ok(parsed) => panic!("parsed:\n{}", dump(&parsed.file)),
         Err(errors) => errors,

@@ -8,6 +8,7 @@ use crate::time::Time;
 
 /// A whole piece, unrolled.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Timeline {
     /// In the order the score names them.
     pub voices: Vec<TimelineVoice>,
@@ -28,11 +29,12 @@ pub struct Timeline {
     /// What a tune read loosely (§2.1, §12.2) plays otherwise than written: each bar that does
     /// not add up to its meter, played as written, and each tie that cannot be joined, left
     /// out. A strict tune refuses those instead, and has none. The parser's own warnings are [`crate::abc::Parsed::warnings`].
-    pub warnings: Vec<crate::abc::Diagnostic>,
+    pub warnings: Vec<crate::Diagnostic>,
 }
 
 /// One bar as played.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Bar {
     /// Its number as written, from 1; a pickup is bar 0.
     pub number: u32,
@@ -49,6 +51,7 @@ pub struct Bar {
 /// A tempo the score writes (§3.1.8): `beat` (the sum of the beats written) `bpm` times a
 /// minute.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct TempoMark {
     pub at: Time,
     pub beat: Time,
@@ -58,12 +61,13 @@ pub struct TempoMark {
 
 impl TempoMark {
     /// Seconds a whole note (design §7.3): `Q:3/8=60` is 8/3.
-    pub fn period(&self) -> Option<crate::time::Ratio> {
+    pub fn period(&self) -> Option<crate::time::Time> {
         crate::time::period(self.beat, Time::whole(i64::from(self.bpm)))
     }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct TimelineVoice {
     pub id: String,
     /// Its `name=`, or its id when it has none.
@@ -78,6 +82,7 @@ pub struct TimelineVoice {
 
 /// A note, a chord, or a rest, as played.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Item {
     pub at: Time,
     /// The advance: how far the voice moves on. A chord's is its first note's (§4.17).
@@ -98,6 +103,7 @@ pub struct Item {
 
 /// One note of an item.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ChordNote {
     pub pitch: Pitch,
     /// This note's own length; ties already joined into it (design §5.6).
@@ -116,6 +122,7 @@ pub struct ChordNote {
 /// A group of grace notes. Their length is the performance's (design §6.2): each keeps only
 /// its written length, as a multiple of a grace unit the performance chooses.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Grace {
     /// `{/...}`
     pub acciaccatura: bool,
@@ -125,6 +132,7 @@ pub struct Grace {
 
 /// A grace note, or a chord of them.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct GraceNote {
     pub pitches: Vec<Pitch>,
     /// As written, broken rhythm applied: `{a3/2b/}` is 3/2 and 1/2.
@@ -133,6 +141,7 @@ pub struct GraceNote {
 
 /// A mark the performance reads (design §4.4).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Mark {
     /// A played decoration, by its canonical name: `staccato`, `accent` (for `>`, `L`, and
     /// `emphasis`), `crescendo(` (for `<(`), `p`, `fermata`, `trill`.

@@ -9,9 +9,9 @@ use std::fmt;
 
 use crate::time::Time;
 
-/// `raw / 65536`.
+/// `raw / 65536`: [`Fixed::from_raw`] and [`Fixed::raw`] are the count itself.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Fixed(pub i32);
+pub struct Fixed(pub(crate) i32);
 
 /// One, in raw units.
 pub const ONE: i32 = 1 << 16;
@@ -19,6 +19,16 @@ pub const ONE: i32 = 1 << 16;
 impl Fixed {
     pub const ZERO: Fixed = Fixed(0);
     pub const ONE: Fixed = Fixed(ONE);
+
+    /// `raw` units of 1/65536.
+    pub const fn from_raw(raw: i32) -> Fixed {
+        Fixed(raw)
+    }
+
+    /// The count of 1/65536.
+    pub const fn raw(self) -> i32 {
+        self.0
+    }
 
     /// A whole number, or `None` past the 16 integer bits.
     pub const fn int(n: i32) -> Option<Fixed> {

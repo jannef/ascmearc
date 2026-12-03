@@ -85,17 +85,70 @@
 //! the ramps and the fermatas, must last between 2^-14 and 2^15 seconds.
 
 use std::fmt;
+use std::ops::Range;
 
-pub use serde_spanned::Spanned;
+/// A value of a performance file with its place: the byte range of its text, which a
+/// diagnostic about it is placed at. Read from a toml file (behind the `serde` feature) it is
+/// where the value was written; made in code it is `0..0`. Two are equal when their values
+/// are, wherever they were written.
+#[derive(Clone, Debug)]
+pub struct Spanned<T> {
+    span: Range<usize>,
+    value: T,
+}
+
+impl<T> Spanned<T> {
+    pub fn new(span: Range<usize>, value: T) -> Spanned<T> {
+        Spanned { span, value }
+    }
+
+    /// The byte range of the value in its text.
+    pub fn span(&self) -> Range<usize> {
+        self.span.clone()
+    }
+
+    pub fn get_ref(&self) -> &T {
+        &self.value
+    }
+
+    pub fn get_mut(&mut self) -> &mut T {
+        &mut self.value
+    }
+
+    pub fn into_inner(self) -> T {
+        self.value
+    }
+}
+
+impl<T: PartialEq> PartialEq for Spanned<T> {
+    fn eq(&self, other: &Spanned<T>) -> bool {
+        self.value == other.value
+    }
+}
+
+impl<T: Eq> Eq for Spanned<T> {}
+
+/// Through `serde_spanned`, whose place the toml reader fills.
+#[cfg(feature = "serde")]
+impl<'de, T: serde::Deserialize<'de>> serde::Deserialize<'de> for Spanned<T> {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Spanned<T>, D::Error> {
+        let spanned = serde_spanned::Spanned::<T>::deserialize(d)?;
+        Ok(Spanned {
+            span: spanned.span(),
+            value: spanned.into_inner(),
+        })
+    }
+}
 
 use crate::fixed::Fixed;
-use crate::time::{Ratio, Time};
+use crate::time::Time;
 
 /// A piece's performance (the module's "The format"): read from its file (`toml`, behind the `serde` feature),
 /// or built in code ([`Performance::voice`]). It needs a `[[voice]]` for each voice of the score.
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
 pub struct Performance {
     pub piece: Option<Spanned<PieceTable>>,
     pub tempo: Option<Spanned<TempoTable>>,
@@ -120,6 +173,7 @@ pub struct Performance {
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
 pub struct Defaults {
     pub dynamics: Option<Spanned<DynamicsTable>>,
     pub gate: Option<Spanned<GateTable>>,
@@ -132,6 +186,7 @@ pub struct Defaults {
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
 pub struct PieceTable {
     /// The `X:` number in the `.abc`; may be left out when there is one tune.
     pub tune: Option<Spanned<u32>>,
@@ -147,6 +202,7 @@ pub struct PieceTable {
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
 pub struct TempoTable {
     pub beat: Option<Spanned<Exact>>,
     pub bpm: Option<Spanned<Exact>>,
@@ -158,6 +214,7 @@ pub struct TempoTable {
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
 pub struct RampEntry {
     /// A position, before `to`.
     pub from: Spanned<String>,
@@ -174,6 +231,7 @@ pub struct RampEntry {
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
 pub struct VoiceEntry {
     /// The score's `V:` id.
     pub id: Spanned<String>,
@@ -198,6 +256,7 @@ pub struct VoiceEntry {
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
 pub struct LaneEntry {
     /// The voices it moves.
     pub voices: Spanned<VoiceList>,
@@ -211,6 +270,7 @@ pub struct LaneEntry {
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
 pub struct Point {
     /// A position.
     pub at: Spanned<String>,
@@ -222,6 +282,7 @@ pub struct Point {
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
 pub struct ExpressionEntry {
     /// As printed: for the reader and the dump.
     pub word: Spanned<String>,
@@ -239,6 +300,7 @@ pub struct ExpressionEntry {
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
 pub struct LoopTable {
     /// A bar line.
     pub from: Spanned<String>,
@@ -250,6 +312,7 @@ pub struct LoopTable {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(untagged))]
+#[non_exhaustive]
 pub enum VoiceList {
     /// Must say `"all"`.
     All(String),
@@ -260,6 +323,7 @@ pub enum VoiceList {
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
 pub struct DynamicsTable {
     /// dB of each dynamic mark, softest first.
     pub pppp: Option<Spanned<Fixed>>,
@@ -287,6 +351,7 @@ pub struct DynamicsTable {
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
 pub struct GateTable {
     /// A plain note's.
     pub default: Option<Spanned<Exact>>,
@@ -304,6 +369,7 @@ pub struct GateTable {
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
 pub struct TimeTable {
     /// How many times its length a note or rest under a fermata lasts.
     pub fermata: Option<Spanned<Exact>>,
@@ -313,6 +379,7 @@ pub struct TimeTable {
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
 pub struct GraceTable {
     /// Whole notes each grace note of `{...}` lasts, a written `{g}` once; `{g2}` twice that.
     pub length: Option<Spanned<Exact>>,
@@ -328,6 +395,7 @@ pub struct GraceTable {
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
 pub struct OrnamentTable {
     pub trill: Option<Spanned<TrillTable>>,
     /// `!mordent!`, `!lowermordent!`, `M`: main, lower, main.
@@ -350,6 +418,7 @@ pub struct OrnamentTable {
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
 pub struct TrillTable {
     /// Whole notes each note of the trill lasts.
     pub step: Option<Spanned<Exact>>,
@@ -361,6 +430,7 @@ pub struct TrillTable {
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
 pub struct StepTable {
     /// Whole notes.
     pub step: Option<Spanned<Exact>>,
@@ -370,6 +440,7 @@ pub struct StepTable {
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
 pub struct ArpeggioTable {
     /// Whole notes.
     pub spread: Option<Spanned<Exact>>,
@@ -379,6 +450,7 @@ pub struct ArpeggioTable {
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+#[non_exhaustive]
 pub struct SlideTable {
     /// Semitones from the note's pitch where the ramp starts.
     pub from: Option<Spanned<Fixed>>,
@@ -389,7 +461,7 @@ pub struct SlideTable {
 /// A number that reaches time: an integer, or a fraction in a string (`"121/2"`); never a
 /// decimal ("write 121/2, not 60.5"): a decimal would bring rounding into time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Exact(pub Ratio);
+pub struct Exact(pub Time);
 
 impl Exact {
     /// `"7/2"`, `"3"`, `"-1/2"`; `None` for anything else.

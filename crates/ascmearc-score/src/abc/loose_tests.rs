@@ -4,6 +4,7 @@
 
 use super::ast::{Reading, Section};
 use super::{MAX_ERRORS, Parsed, dump, parse, print};
+use crate::diagnostic::{Origin, Severity};
 use crate::expand::{Limits, Timeline, expand};
 
 fn ok(text: &str) -> Parsed {
@@ -237,6 +238,22 @@ fn the_title_may_stand_later_loosely() {
     assert_eq!(parsed.warnings[0].section, "3.1.2");
     let errors = parse("%abc-2.1\nX:1\nR:reel\nT:t\nK:C\nC\n").unwrap_err();
     assert_eq!(errors.errors[0].section, "3.1.2");
+    // The one diagnostic type: a warning and an error of the score, read through the API.
+    let (w, e) = (&parsed.warnings[0], errors.first());
+    assert_eq!(
+        (w.severity(), e.severity()),
+        (Severity::Warning, Severity::Error)
+    );
+    assert_eq!((w.origin(), e.origin()), (Origin::Score, Origin::Score));
+    assert_eq!(
+        (w.section(), w.construct()),
+        (Some("3.1.2"), Some(w.construct))
+    );
+    assert_eq!(
+        (e.line(), e.column(), e.in_macro()),
+        (e.line, e.column, None)
+    );
+    assert!(errors.warnings().is_empty() && !errors.truncated());
 }
 
 #[test]

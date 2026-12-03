@@ -771,7 +771,7 @@ pub enum ChanParam { Gain, Pan }        // dB; −1 to 1
 The `Score` is the events alone, nothing of ABC, so a MIDI importer or a generator makes one
 without inventing places (#2429). What the ABC compile reports beside it is a `Report` (the
 tune's `X:`, the bar map as played, each note's written span indexed by its id, the
-expressions, the replaced `Q:`s, what was ignored, the parser's warnings); `compile` gives
+expressions, the replaced `Q:`s, what was ignored, the parser's warnings); `compile_piece` gives
 both, `Compiled { score, report }`. The dump, the voice check's messages, and the export's
 time signatures read the report; nothing that plays a score does.
 
@@ -933,7 +933,7 @@ rate 17, and one).
 ### 7.4 The loop
 
 ```rust
-pub struct Loop { pub from: Time, pub rest: Ratio }   // rest: seconds
+pub struct Loop { pub from: Time, pub rest: Time }   // rest: seconds
 ```
 
 A looped piece is played as **the lead, then the body again and again**:

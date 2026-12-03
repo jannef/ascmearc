@@ -103,10 +103,7 @@ impl Cursor {
         mark: Mark,
         player: &mut Player,
     ) -> Result<Cursor, Error> {
-        let since = Seconds {
-            num: i128::from(mark.frames),
-            den: i128::from(mark.rate),
-        };
+        let since = Seconds::new(i128::from(mark.frames), i128::from(mark.rate));
         let mut place = samples(since, timed.rate())
             .and_then(|s| u64::try_from(s).ok())
             .ok_or_else(|| Error::new("a mark past the arithmetic"))?;
