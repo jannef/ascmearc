@@ -6,11 +6,11 @@
 //! - **Its seat**: player `k` of `n` sits at `width × (2k / (n − 1) − 1)` from its channel's pan,
 //!   the lowest to the left, `width` the section's own (its patch's widest `unison.spread`, the
 //!   width its copies would have had).
-//! - **Who the player is** (a [`Musician`]) is drawn from its section's seed and its seat, so
+//! - **Who the player is** (a `Musician`) is drawn from its section's seed and its seat, so
 //!   the same player plays every note of the piece the same way: its tuning, a slow drift of it,
 //!   its vibrato's rate and depth, its level, and its brightness (a dynamic offset, which a
 //!   layer's `bright` follows).
-//! - **How it enters a note** (an [`Entry`]) is drawn from the note's seed and the seat: a few
+//! - **How it enters a note** (an `Entry`) is drawn from the note's seed and the seat: a few
 //!   milliseconds late, and its vibrato's phase.
 //! - **The section is as loud as one voice**: each player is `1 / √n` in power, as unison copies
 //!   are, so every quality tier plays at one level.

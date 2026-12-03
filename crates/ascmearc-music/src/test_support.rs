@@ -22,15 +22,11 @@ pub(crate) const EVERY: [u32; 11] = [
 
 /// A sine patch at A4 named `id`, with a short tail: `decay` seconds and the 5 ms.
 pub(crate) fn sine(id: &str, decay: f64) -> Sound {
-    let mut sound = Sound::new(
-        id,
-        vec![Layer {
-            freq: Some(Move::fixed(440.0)),
-            attack: 0.002,
-            decay,
-            ..Layer::new(Wave::Sine)
-        }],
-    );
+    let mut layer = Layer::new(Wave::Sine);
+    layer.freq = Some(Move::fixed(440.0));
+    layer.attack = 0.002;
+    layer.decay = decay;
+    let mut sound = Sound::new(id, vec![layer]);
     sound.root = Some(69);
     sound
 }

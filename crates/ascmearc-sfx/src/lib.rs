@@ -95,21 +95,15 @@ pub mod range {
     use ascmearc_synth::check::Range;
 
     /// A sound's `priority`.
-    pub const PRIORITY: Range = Range { min: 0.0, max: 9.0 };
+    pub const PRIORITY: Range = Range::new(0.0, 9.0);
     /// A sound's `instances`.
-    pub const INSTANCES: Range = Range { min: 1.0, max: 8.0 };
+    pub const INSTANCES: Range = Range::new(1.0, 8.0);
     /// Seconds.
-    pub const COOLDOWN: Range = Range {
-        min: 0.0,
-        max: 10.0,
-    };
+    pub const COOLDOWN: Range = Range::new(0.0, 10.0);
     /// dB.
-    pub const DUCK: Range = Range {
-        min: 0.0,
-        max: 12.0,
-    };
+    pub const DUCK: Range = Range::new(0.0, 12.0);
     /// dB: `jitter.gain`.
-    pub const JITTER_GAIN: Range = Range { min: 0.0, max: 6.0 };
+    pub const JITTER_GAIN: Range = Range::new(0.0, 6.0);
 }
 
 /// Checks a sound's mix against its ranges, then the sound against the synthesiser's ranges and
@@ -125,11 +119,11 @@ pub fn validate_mix(mix: &Mix) -> Result<(), Error> {
         if range.holds(value) {
             Ok(())
         } else {
-            Err(Error {
-                layer: None,
+            Err(Error::new(
+                None,
                 field,
-                problem: Problem::OutOfRange { value, range },
-            })
+                Problem::OutOfRange { value, range },
+            ))
         }
     };
     in_range("priority", f64::from(mix.priority), range::PRIORITY)?;

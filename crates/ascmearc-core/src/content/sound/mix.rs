@@ -371,13 +371,12 @@ fn within(name: &str, value: f64, (min, max): (f64, f64)) -> Result<(), String> 
 impl MixFile {
     /// The mix's numbers, if each is in its range.
     fn check(self) -> Result<SoundMix, String> {
-        let loudness = Loudness {
-            reference: self.loudness.reference,
-            ceiling: self.loudness.ceiling,
-            window: self.loudness.window,
-            trim: self.loudness.trim,
-            crossover: self.lfe.crossover,
-        };
+        let mut loudness = Loudness::DEFAULT;
+        loudness.reference = self.loudness.reference;
+        loudness.ceiling = self.loudness.ceiling;
+        loudness.window = self.loudness.window;
+        loudness.trim = self.loudness.trim;
+        loudness.crossover = self.lfe.crossover;
         loudness.validate().map_err(|e| e.to_string())?;
         let (voices, turn, place) = (self.voices, self.turn, self.place);
         within("voices.count", f64::from(voices.count), range::COUNT)?;

@@ -15,19 +15,20 @@ static ALLOCATOR: AllocDisabler = AllocDisabler;
 fn layers() -> Vec<Layer> {
     let formant = |freq, gain, q| Some(Formant { freq, gain, q });
     vec![
-        Layer {
-            freq: Some(Move::fixed(220.0)),
-            attack: 0.02,
-            hold: 0.1,
-            decay: 0.1,
-            lowpass: Some(Move::new(3000.0, 1500.0)),
-            resonance: Some(1.2),
-            bright: Some(0.08),
-            scoop: Some(Scoop {
+        {
+            let mut layer = Layer::new(Wave::Saw);
+            layer.freq = Some(Move::fixed(220.0));
+            layer.attack = 0.02;
+            layer.hold = 0.1;
+            layer.decay = 0.1;
+            layer.lowpass = Some(Move::new(3000.0, 1500.0));
+            layer.resonance = Some(1.2);
+            layer.bright = Some(0.08);
+            layer.scoop = Some(Scoop {
                 semitones: -1.0,
                 over: 0.04,
-            }),
-            breath: Some(Breath {
+            });
+            layer.breath = Some(Breath {
                 level: -30.0,
                 centre: 1500.0,
                 q: Some(0.8),
@@ -35,30 +36,31 @@ fn layers() -> Vec<Layer> {
                     level: -8.0,
                     fall: 0.03,
                 }),
-            }),
-            formants: [
+            });
+            layer.formants = [
                 formant(450.0, 5.0, 2.0),
                 formant(1100.0, 9.0, 5.0),
                 formant(2900.0, -4.0, 3.0),
-            ],
-            vibrato: Some(Vibrato {
+            ];
+            layer.vibrato = Some(Vibrato {
                 depth: 0.1,
                 rate: 5.0,
                 after: 0.05,
-            }),
-            ..Layer::new(Wave::Saw)
+            });
+            layer
         },
-        Layer {
-            freq: Some(Move::fixed(440.0)),
-            hold: 0.1,
-            level: -10.0,
-            breath: Some(Breath {
+        {
+            let mut layer = Layer::new(Wave::Sine);
+            layer.freq = Some(Move::fixed(440.0));
+            layer.hold = 0.1;
+            layer.level = -10.0;
+            layer.breath = Some(Breath {
                 level: -20.0,
                 centre: 2500.0,
                 q: None,
                 onset: None,
-            }),
-            ..Layer::new(Wave::Sine)
+            });
+            layer
         },
     ]
 }

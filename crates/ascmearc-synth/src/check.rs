@@ -21,12 +21,15 @@ use crate::sound::{
 /// An inclusive range of a field.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Range {
+    /// The least value the field may have.
     pub min: f64,
+    /// The greatest value the field may have.
     pub max: f64,
 }
 
 impl Range {
-    pub(crate) const fn new(min: f64, max: f64) -> Range {
+    /// The range from `min` to `max`, both included.
+    pub const fn new(min: f64, max: f64) -> Range {
         Range { min, max }
     }
 
@@ -38,6 +41,10 @@ impl Range {
 
 /// The vocabulary's ranges (§3.1, §3.2, §3.4), and the device rates the renderer is defined
 /// for (§4.8).
+///
+/// Every one is API: it is what [`validate`] holds a field to, so an editor may show it (a
+/// slider's ends) and a caller may check a number before it builds a sound. A range that
+/// changes is a change of what [`validate`] accepts. (The mix's are [`crate::loudness::range`].)
 pub mod range {
     use super::Range;
 
@@ -133,23 +140,62 @@ pub mod range {
     pub const SHARE: Range = Range::new(0.0, 1.0);
     /// Seconds the fundamental takes to fall 60 dB: `pluck.ring`.
     pub const PLUCK_RING: Range = Range::new(0.05, 20.0);
+    /// Octaves a decibel: `bright`. At 0.5 a note 25 dB down (`pppp`) is 12.5 octaves darker,
+    /// which the corner's range stops at 20 Hz.
+    pub const BRIGHT: Range = Range::new(0.0, 0.5);
+    /// Semitones: `scoop.semitones`.
+    pub const SCOOP: Range = Range::new(-12.0, 12.0);
+    /// Seconds: `scoop.over` and `breath.onset.fall`. The least is the least attack.
+    pub const SCOOP_OVER: Range = Range::new(0.0005, 1.0);
+    /// dB: `breath.level`, against the tone's full scale.
+    pub const BREATH_LEVEL: Range = Range::new(-60.0, 0.0);
+    /// dB: `breath.onset.level`. A burst may stand above the tone.
+    pub const ONSET_LEVEL: Range = Range::new(-60.0, 12.0);
+    /// A Q: `breath.q` and a formant's `q`.
+    pub const Q: Range = Range::new(0.5, 16.0);
+    /// dB: a formant's `gain`, a peak above 0 and a dip below.
+    pub const FORMANT_GAIN: Range = Range::new(-24.0, 24.0);
 }
 
 /// The most jumps a layer may have.
 pub const MAX_JUMPS: usize = 4;
 
-/// Why a sound was refused. It holds no text of its own making, so making one allocates nothing.
+/// Why a number was refused: a field of a sound (of one of its layers, or of the sound itself),
+/// a device's `rate`, a `slot`, a `muffle`'s corner, or one of the mix's numbers
+/// ([`Loudness`](crate::Loudness)'s, named `loudness.*` and `lfe.crossover`). The field's name
+/// says which. It holds no text of its own making, so making one allocates nothing.
+///
+/// One type serves all of them: each is a named field with a [`Problem`], and
+/// [`render`](crate::render) checks the sound, the rate, the slot, and the mix's numbers in one
+/// call: a type for each would only be joined again there. More fields may be added; a caller
+/// outside the crate makes one with [`Error::new`].
 #[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct Error {
-    /// The layer at fault, counted from 1 as the files' readers count; `None` for the sound.
+    /// The layer at fault, counted from 1 as the files' readers count; `None` for anything
+    /// that is not a layer's.
     pub layer: Option<usize>,
     /// The field at fault, as the files name it (`"decay"`, `"vibrato.rate"`, `"freq.to"`).
     pub field: &'static str,
+    /// What is wrong with it.
     pub problem: Problem,
 }
 
-/// What is wrong with a field.
+impl Error {
+    /// The error of `field` (of layer `layer`, counted from 1, or of no layer): for a caller
+    /// that checks numbers of its own beside the synthesiser's and reports them alike.
+    pub const fn new(layer: Option<usize>, field: &'static str, problem: Problem) -> Error {
+        Error {
+            layer,
+            field,
+            problem,
+        }
+    }
+}
+
+/// What is wrong with a field. More problems may be added.
 #[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum Problem {
     /// The number is outside its range.
     OutOfRange { value: f64, range: Range },

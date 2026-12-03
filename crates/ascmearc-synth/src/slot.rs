@@ -5,7 +5,7 @@
 //! draws no jitter: it is the sound as written, and the one the golden tests hold.
 //!
 //! A slot's draws do not make another sound to be checked again: they are three factors (a
-//! [`Shift`]) that the voice multiplies the written numbers by as it reads them. The loader
+//! `Shift`) that the voice multiplies the written numbers by as it reads them. The loader
 //! checks the sound at the factors' extremes (`check.rs`), and every draw lies between them.
 
 use crate::noise::Rng;

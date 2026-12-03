@@ -3,7 +3,7 @@
 //! score (`ascmearc-music`, their patches) store their sounds with it, and so does the game's
 //! sound set (its effects, in `ascmearc-sfx`).
 //!
-//! **Its own version** ([`KIND`]): the bytes begin with it, and [`read`] refuses another, so
+//! **Its own version** ([`KIND`]): the bytes begin with it, and [`read()`] refuses another, so
 //! a container that holds a list does not need to bump its own format when a sound's fields
 //! change, and a container's own change (the sound set's loudness, say) leaves every other
 //! container's bytes alone.
@@ -34,18 +34,109 @@ pub fn write(sounds: &[Sound]) -> Vec<u8> {
     out.0
 }
 
-/// The sounds of [`write`]'s bytes, all of them: bytes that run on past the list are refused.
-pub fn read(bytes: &[u8]) -> Result<Vec<Sound>, String> {
+/// The sounds of [`write()`]'s bytes, all of them: bytes that run on past the list are refused.
+pub fn read(bytes: &[u8]) -> Result<Vec<Sound>, Error> {
     let mut input = In { bytes, at: 0 };
     let sounds = input.sounds()?;
     if input.at != bytes.len() {
-        return Err(format!(
-            "the list of sounds runs on: {} bytes after its end",
-            bytes.len() - input.at
-        ));
+        return Err(Error::from(Damage::RunsOn {
+            bytes: bytes.len() - input.at,
+        }));
     }
     Ok(sounds)
 }
+
+/// Why [`read()`] refused its bytes. Its `Display` says it in words.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Error {
+    /// The id of the sound the damage was found in, when it was in one of its layers.
+    pub sound: Option<String>,
+    /// What is wrong with the bytes.
+    pub damage: Damage,
+}
+
+/// What is wrong with a list's bytes. More may be added.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Damage {
+    /// The list is of another version of the format than [`KIND`].
+    Kind {
+        /// The version the bytes begin with.
+        found: u16,
+    },
+    /// The bytes end before the list does.
+    EndsEarly {
+        /// Where the field that is cut short begins.
+        at: usize,
+    },
+    /// Bytes follow the list's end.
+    RunsOn {
+        /// How many.
+        bytes: usize,
+    },
+    /// A count or a length is larger than the bytes left could hold.
+    Count {
+        /// The count.
+        count: usize,
+    },
+    /// A byte that should be a yes (1) or a no (0) is neither.
+    NotYesOrNo {
+        /// The byte.
+        value: u8,
+    },
+    /// A name is not UTF-8.
+    NotUtf8,
+    /// A layer's wave is a number no [`Wave`] has.
+    NoWave {
+        /// The number.
+        value: u8,
+    },
+    /// A layer's curve is a number no [`Curve`] has.
+    NoCurve {
+        /// The number.
+        value: u8,
+    },
+    /// A layer has more formants than [`MAX_FORMANTS`].
+    Formants {
+        /// How many.
+        count: usize,
+    },
+}
+
+impl From<Damage> for Error {
+    fn from(damage: Damage) -> Error {
+        Error {
+            sound: None,
+            damage,
+        }
+    }
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if let Some(id) = &self.sound {
+            write!(f, "sound `{id}`: ")?;
+        }
+        match self.damage {
+            Damage::Kind { found } => write!(f, "a list of sounds of kind {found}, not {KIND}"),
+            Damage::EndsEarly { at } => write!(f, "the bytes end early, at byte {at}"),
+            Damage::RunsOn { bytes } => {
+                write!(f, "the list of sounds runs on: {bytes} bytes after its end")
+            }
+            Damage::Count { count } => write!(f, "a count of {count} is past the bytes' end"),
+            Damage::NotYesOrNo { value } => write!(f, "{value} is not a yes or a no"),
+            Damage::NotUtf8 => write!(f, "a name is not UTF-8"),
+            Damage::NoWave { value } => write!(f, "no wave {value}"),
+            Damage::NoCurve { value } => write!(f, "no curve {value}"),
+            Damage::Formants { count } => {
+                write!(f, "{count} formants, more than {MAX_FORMANTS}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for Error {}
 
 impl Out {
     /// The list: its kind, its count, and each sound.
@@ -60,10 +151,10 @@ impl Out {
 
 impl In<'_> {
     /// A list [`Out::sounds`] wrote, refused if it is of another kind.
-    fn sounds(&mut self) -> Result<Vec<Sound>, String> {
+    fn sounds(&mut self) -> Result<Vec<Sound>, Error> {
         let kind = u16::from_le_bytes(self.take()?);
         if kind != KIND {
-            return Err(format!("a list of sounds of kind {kind}, not {KIND}"));
+            return Err(Damage::Kind { found: kind }.into());
         }
         let count = self.len()?;
         let mut sounds = Vec::new();
@@ -240,13 +331,13 @@ struct In<'a> {
 }
 
 impl In<'_> {
-    fn take<const N: usize>(&mut self) -> Result<[u8; N], String> {
+    fn take<const N: usize>(&mut self) -> Result<[u8; N], Damage> {
         let end = self
             .at
             .checked_add(N)
             .filter(|&end| end <= self.bytes.len());
         let Some(end) = end else {
-            return Err(format!("the bytes end early, at byte {}", self.at));
+            return Err(Damage::EndsEarly { at: self.at });
         };
         let mut out = [0; N];
         out.copy_from_slice(&self.bytes[self.at..end]);
@@ -254,46 +345,46 @@ impl In<'_> {
         Ok(out)
     }
 
-    fn u8(&mut self) -> Result<u8, String> {
+    fn u8(&mut self) -> Result<u8, Damage> {
         Ok(self.take::<1>()?[0])
     }
 
-    fn u32(&mut self) -> Result<u32, String> {
+    fn u32(&mut self) -> Result<u32, Damage> {
         Ok(u32::from_le_bytes(self.take()?))
     }
 
     /// A count, no larger than the bytes left could hold: a damaged count asks for no memory.
-    fn len(&mut self) -> Result<usize, String> {
+    fn len(&mut self) -> Result<usize, Damage> {
         let len = usize::try_from(self.u32()?).unwrap_or(usize::MAX);
         if len > self.bytes.len() - self.at {
-            return Err(format!("a count of {len} is past the bytes' end"));
+            return Err(Damage::Count { count: len });
         }
         Ok(len)
     }
 
-    fn f64(&mut self) -> Result<f64, String> {
+    fn f64(&mut self) -> Result<f64, Damage> {
         Ok(f64::from_bits(u64::from_le_bytes(self.take()?)))
     }
 
-    fn bool(&mut self) -> Result<bool, String> {
+    fn bool(&mut self) -> Result<bool, Damage> {
         match self.u8()? {
             0 => Ok(false),
             1 => Ok(true),
-            other => Err(format!("{other} is not a yes or a no")),
+            value => Err(Damage::NotYesOrNo { value }),
         }
     }
 
-    fn str(&mut self) -> Result<String, String> {
+    fn str(&mut self) -> Result<String, Damage> {
         let len = self.len()?;
         let bytes = &self.bytes[self.at..self.at + len];
         self.at += len;
-        String::from_utf8(bytes.to_vec()).map_err(|_| "a name is not UTF-8".into())
+        String::from_utf8(bytes.to_vec()).map_err(|_| Damage::NotUtf8)
     }
 
     fn option<T>(
         &mut self,
-        read: impl FnOnce(&mut Self) -> Result<T, String>,
-    ) -> Result<Option<T>, String> {
+        read: impl FnOnce(&mut Self) -> Result<T, Damage>,
+    ) -> Result<Option<T>, Damage> {
         Ok(if self.bool()? {
             Some(read(self)?)
         } else {
@@ -301,7 +392,7 @@ impl In<'_> {
         })
     }
 
-    fn moving(&mut self) -> Result<Move, String> {
+    fn moving(&mut self) -> Result<Move, Damage> {
         Ok(Move {
             from: self.f64()?,
             to: self.f64()?,
@@ -309,7 +400,7 @@ impl In<'_> {
         })
     }
 
-    fn sound(&mut self) -> Result<Sound, String> {
+    fn sound(&mut self) -> Result<Sound, Error> {
         let id = self.str()?;
         let gain = self.f64()?;
         let variations = self.u32()?;
@@ -322,7 +413,11 @@ impl In<'_> {
         })?;
         let mut layers = Vec::new();
         for _ in 0..self.len()? {
-            layers.push(self.layer().map_err(|why| format!("sound `{id}`: {why}"))?);
+            let layer = self.layer().map_err(|damage| Error {
+                sound: Some(id.clone()),
+                damage,
+            })?;
+            layers.push(layer);
         }
         let seed = self.option(Self::str)?;
         let echo = self.option(|input| {
@@ -359,7 +454,7 @@ impl In<'_> {
         })
     }
 
-    fn layer(&mut self) -> Result<Layer, String> {
+    fn layer(&mut self) -> Result<Layer, Damage> {
         let wave = match self.u8()? {
             0 => Wave::Sine,
             1 => Wave::Triangle,
@@ -371,7 +466,7 @@ impl In<'_> {
             7 => Wave::Lfsr,
             8 => Wave::LfsrShort,
             9 => Wave::Pluck,
-            other => return Err(format!("no wave {other}")),
+            value => return Err(Damage::NoWave { value }),
         };
         let freq = self.option(Self::moving)?;
         let duty = self.option(Self::moving)?;
@@ -395,7 +490,7 @@ impl In<'_> {
         let curve = match self.u8()? {
             0 => Curve::Exp,
             1 => Curve::Linear,
-            other => return Err(format!("no curve {other}")),
+            value => return Err(Damage::NoCurve { value }),
         };
         let tremolo = self.option(|input| {
             Ok(Tremolo {
@@ -466,10 +561,10 @@ impl In<'_> {
         })
     }
 
-    fn formants(&mut self) -> Result<[Option<Formant>; MAX_FORMANTS], String> {
+    fn formants(&mut self) -> Result<[Option<Formant>; MAX_FORMANTS], Damage> {
         let count = self.len()?;
         if count > MAX_FORMANTS {
-            return Err(format!("{count} formants, more than {MAX_FORMANTS}"));
+            return Err(Damage::Formants { count });
         }
         let mut formants = [None; MAX_FORMANTS];
         for place in &mut formants[..count] {
@@ -482,7 +577,7 @@ impl In<'_> {
         Ok(formants)
     }
 
-    fn partials(&mut self) -> Result<Vec<Partial>, String> {
+    fn partials(&mut self) -> Result<Vec<Partial>, Damage> {
         let mut partials = Vec::new();
         for _ in 0..self.len()? {
             partials.push(Partial {

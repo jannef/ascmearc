@@ -23,7 +23,7 @@ pub struct SetMaker(set::Maker);
 
 impl BufferMaker for SetMaker {
     fn load(&mut self, bytes: &[u8]) -> Result<u32, String> {
-        self.0.load(bytes)
+        self.0.load(bytes).map_err(|error| error.to_string())
     }
 
     fn begin(&mut self, buffer: u32, rate: u32) -> bool {
@@ -33,7 +33,7 @@ impl BufferMaker for SetMaker {
     fn step(&mut self) -> Step<Buffer> {
         match self.0.step() {
             set::Step::More => Step::More,
-            set::Step::Failed(why) => Step::Failed(why),
+            set::Step::Failed(why) => Step::Failed(why.to_string()),
             set::Step::Done(rendering) => Step::Done(Buffer {
                 channels: rendering.channels as u8,
                 lfe: rendering.feed,

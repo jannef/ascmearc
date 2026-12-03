@@ -3,7 +3,7 @@
 //!
 //! The patch's root note, one second long, is rendered by a one-voice [`Player`] at
 //! [`LEVEL_RATE`] whatever the device's rate, measured as audio §4.6 measures a sound (the
-//! loudest window of the two ears, [`Momentary`]), and its level is `reference − loudness`,
+//! loudest window of the two ears, measured as it goes), and its level is `reference − loudness`,
 //! held to [`LEVEL`] (0 for silence). So patches are balanced before a performance mixes them,
 //! and the balance is the same at every rate.
 //!

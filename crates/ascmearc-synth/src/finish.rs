@@ -7,7 +7,7 @@
 //! (`crates/ascmearc-core/src/content/sound/finish_tests.rs`) and for generated sounds
 //! (`proptests.rs`). The stages, each [`BLOCK`] frames a step:
 //!
-//! 1. **Measure**: the loudest window ([`Momentary`], which keeps no running sums but runs a
+//! 1. **Measure**: the loudest window (a running measure, which keeps no running sums but runs a
 //!    second weighting a window behind) and the peak, over what a listener with no subwoofer
 //!    hears (each ear with the feed added).
 //! 2. **Scale**: every plane multiplied by the scale (or zeroed, for silence); for a spaced

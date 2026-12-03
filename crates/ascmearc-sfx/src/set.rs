@@ -116,10 +116,10 @@ pub struct Set {
 
 impl Set {
     /// Reads a set's bytes ([`pack`]'s).
-    pub fn read(bytes: &[u8]) -> Result<Set, String> {
+    pub fn read(bytes: &[u8]) -> Result<Set, Error> {
         let mut input = In { bytes, at: 0 };
         let size = input.len()?;
-        let sounds = bank::read(&bytes[input.at..input.at + size])?;
+        let sounds = bank::read(&bytes[input.at..input.at + size]).map_err(Error::Sounds)?;
         input.at += size;
         let loudness = read_loudness(&mut input)?;
         let count = input.len()?;
@@ -127,19 +127,18 @@ impl Set {
         for _ in 0..count {
             let sound = input.u32()?;
             if sound as usize >= sounds.len() {
-                return Err(format!(
-                    "a muffled rendering names sound {sound}: the set has {}",
-                    sounds.len()
-                ));
+                return Err(Error::NoSound {
+                    sound,
+                    sounds: sounds.len(),
+                });
             }
             let corner = input.f64()?;
             muffled.push(Muffled { sound, corner });
         }
         if input.at != bytes.len() {
-            return Err(format!(
-                "the sound set runs on: {} bytes after its end",
-                bytes.len() - input.at
-            ));
+            return Err(Error::RunsOn {
+                bytes: bytes.len() - input.at,
+            });
         }
         Ok(Set {
             sounds,
@@ -186,8 +185,91 @@ pub enum Step {
     /// The buffer, whole.
     Done(Rendering),
     /// It cannot be made: why.
-    Failed(String),
+    Failed(Failure),
 }
+
+/// Why [`Set::read`] (and [`Maker::load`]) refused a set's bytes. Its `Display` says it in
+/// words.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Error {
+    /// The list of sounds is damaged ([`bank::read`]'s error).
+    Sounds(bank::Error),
+    /// The bytes end before the set does.
+    EndsEarly {
+        /// Where the field that is cut short begins.
+        at: usize,
+    },
+    /// Bytes follow the set's end.
+    RunsOn {
+        /// How many.
+        bytes: usize,
+    },
+    /// A count or a length is larger than the bytes left could hold.
+    Count {
+        /// The count.
+        count: usize,
+    },
+    /// A muffled rendering names a sound the set does not have.
+    NoSound {
+        /// The sound's place it names.
+        sound: u32,
+        /// How many sounds the set has.
+        sounds: usize,
+    },
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Error::Sounds(error) => write!(f, "the sound set's sounds: {error}"),
+            Error::EndsEarly { at } => write!(f, "the bytes end early, at byte {at}"),
+            Error::RunsOn { bytes } => {
+                write!(f, "the sound set runs on: {bytes} bytes after its end")
+            }
+            Error::Count { count } => write!(f, "a count of {count} is past the bytes' end"),
+            Error::NoSound { sound, sounds } => write!(
+                f,
+                "a muffled rendering names sound {sound}: the set has {sounds}"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for Error {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Error::Sounds(error) => Some(error),
+            _ => None,
+        }
+    }
+}
+
+/// Why a [`Maker`]'s buffer cannot be made. Its `Display` says it in words.
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub enum Failure {
+    /// The renderer refuses the buffer's sound, or the rate.
+    Refused {
+        /// The sound's id.
+        sound: String,
+        /// The renderer's reason.
+        error: ascmearc_synth::Error,
+    },
+    /// No buffer was begun ([`Maker::begin`]).
+    NotBegun,
+}
+
+impl std::fmt::Display for Failure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Failure::Refused { sound, error } => write!(f, "sound `{sound}`: {error}"),
+            Failure::NotBegun => write!(f, "no buffer begun"),
+        }
+    }
+}
+
+impl std::error::Error for Failure {}
 
 /// Renders a set's buffers, one at a time and in steps (§2.4): the seam's buffer maker, without
 /// the seam.
@@ -196,12 +278,12 @@ pub struct Maker {
     set: Option<Set>,
     job: Option<InSteps>,
     /// Why the buffer begun cannot be made, for its first step to say.
-    failed: Option<String>,
+    failed: Option<Failure>,
 }
 
 impl Maker {
     /// Takes a set's bytes in place of the one it had; how many buffers it has.
-    pub fn load(&mut self, bytes: &[u8]) -> Result<u32, String> {
+    pub fn load(&mut self, bytes: &[u8]) -> Result<u32, Error> {
         (self.job, self.failed) = (None, None);
         let set = Set::read(bytes)?;
         let buffers = set.buffers();
@@ -220,7 +302,12 @@ impl Maker {
         };
         match InSteps::new(sound, rate, slot, &set.loudness, muffle) {
             Ok(steps) => self.job = Some(steps),
-            Err(error) => self.failed = Some(format!("sound `{}`: {error}", sound.id)),
+            Err(error) => {
+                self.failed = Some(Failure::Refused {
+                    sound: sound.id.clone(),
+                    error,
+                });
+            }
         }
         true
     }
@@ -233,7 +320,7 @@ impl Maker {
             return Step::Failed(why);
         }
         let Some(steps) = &mut self.job else {
-            return Step::Failed("no buffer begun".into());
+            return Step::Failed(Failure::NotBegun);
         };
         match steps.step() {
             None => Step::More,
@@ -258,14 +345,14 @@ fn write_loudness(out: &mut Out, loudness: &Loudness) {
     }
 }
 
-fn read_loudness(input: &mut In) -> Result<Loudness, String> {
-    Ok(Loudness {
-        reference: input.f64()?,
-        ceiling: input.f64()?,
-        window: [input.f64()?, input.f64()?],
-        trim: input.f64()?,
-        crossover: input.f64()?,
-    })
+fn read_loudness(input: &mut In) -> Result<Loudness, Error> {
+    let mut loudness = Loudness::DEFAULT;
+    loudness.reference = input.f64()?;
+    loudness.ceiling = input.f64()?;
+    loudness.window = [input.f64()?, input.f64()?];
+    loudness.trim = input.f64()?;
+    loudness.crossover = input.f64()?;
+    Ok(loudness)
 }
 
 /// The writer.
@@ -292,10 +379,10 @@ struct In<'a> {
 }
 
 impl In<'_> {
-    fn take<const N: usize>(&mut self) -> Result<[u8; N], String> {
+    fn take<const N: usize>(&mut self) -> Result<[u8; N], Error> {
         let end = (self.at.checked_add(N)).filter(|&end| end <= self.bytes.len());
         let Some(end) = end else {
-            return Err(format!("the bytes end early, at byte {}", self.at));
+            return Err(Error::EndsEarly { at: self.at });
         };
         let mut out = [0; N];
         out.copy_from_slice(&self.bytes[self.at..end]);
@@ -303,21 +390,21 @@ impl In<'_> {
         Ok(out)
     }
 
-    fn u32(&mut self) -> Result<u32, String> {
+    fn u32(&mut self) -> Result<u32, Error> {
         Ok(u32::from_le_bytes(self.take()?))
     }
 
     /// A count or a length, no larger than the bytes left could hold: a damaged one asks for
     /// no memory.
-    fn len(&mut self) -> Result<usize, String> {
+    fn len(&mut self) -> Result<usize, Error> {
         let len = usize::try_from(self.u32()?).unwrap_or(usize::MAX);
         if len > self.bytes.len() - self.at {
-            return Err(format!("a count of {len} is past the bytes' end"));
+            return Err(Error::Count { count: len });
         }
         Ok(len)
     }
 
-    fn f64(&mut self) -> Result<f64, String> {
+    fn f64(&mut self) -> Result<f64, Error> {
         Ok(f64::from_bits(u64::from_le_bytes(self.take()?)))
     }
 }

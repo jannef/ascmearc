@@ -412,3 +412,50 @@ fn the_mix_numbers_have_ranges() {
         .is_err()
     );
 }
+
+/// Rendering without making equal: the voice's planes as its layers made them, times the
+/// sound's `gain` and nothing else, in a mono sound and in a stereo one with an `lfe` (whose
+/// feed it leaves out: the feed's corner is the mix's).
+#[test]
+fn a_rendering_not_made_equal_is_the_voice_times_its_gain() {
+    let saw = Layer {
+        freq: Some(Move::fixed(440.0)),
+        decay: 0.2,
+        ..Layer::new(Wave::Saw)
+    };
+    let mut mono = sound([saw.clone()]);
+    mono.gain = -6.0;
+    let mut stereo = sound([Layer { pan: 0.5, ..saw }]);
+    stereo.gain = 3.0;
+    stereo.lfe = Some(-6.0);
+    for (sound, ears) in [(mono, 1), (stereo, 2)] {
+        let rate = 48000;
+        let mut voice = crate::Voice::slot(&sound, rate, 0).expect("the sound is valid");
+        assert_eq!(voice.channels(), ears);
+        let frames = voice.samples();
+        let (mut left, mut right) = (vec![0.0; frames], vec![0.0; frames]);
+        voice.render_planes(&mut left, (ears == 2).then_some(&mut right[..]), None);
+        let scale = 10_f64.powf(sound.gain / 20.0);
+        let wanted: Vec<f32> = left
+            .iter()
+            .chain(if ears == 2 { &right[..] } else { &[] })
+            .map(|&sample| (f64::from(sample) * scale) as f32)
+            .map(|sample| {
+                if sample.abs() < f32::MIN_POSITIVE {
+                    0.0
+                } else {
+                    sample
+                }
+            })
+            .collect();
+        let rendering = crate::render_unlevelled(&sound, rate, 0).expect("renders");
+        assert_eq!((rendering.channels, rendering.feed), (ears, false));
+        assert_eq!(rendering.loudness, None);
+        assert!((rendering.scale - scale).abs() < 1e-12 * scale);
+        assert_eq!(rendering.samples, wanted);
+        // Made equal, the same sound is measured, scaled otherwise, and given its feed.
+        let equal = render(&sound, rate, 0, &Loudness::DEFAULT).expect("renders");
+        assert!(equal.loudness.is_some());
+        assert_eq!(equal.feed, ears == 2);
+    }
+}

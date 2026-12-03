@@ -182,7 +182,7 @@ impl Worker {
         (self.count, self.next, self.full) = (count, 0, false);
         self.missed.clear();
         (self.work, self.ready, self.after) = (None, None, None);
-        loaded.map(|_| count)
+        loaded.map(|_| count).map_err(|error| error.to_string())
     }
 
     /// What the worklet said ([`Heard`]) of a number.
@@ -266,7 +266,7 @@ impl Worker {
             set::Step::Failed(why) => {
                 self.slots[work.number as usize].absent = true;
                 self.work = None;
-                Action::Failed(work.number, why)
+                Action::Failed(work.number, why.to_string())
             }
             set::Step::Done(rendering) => {
                 self.work = None;

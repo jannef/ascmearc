@@ -3,7 +3,9 @@
 //! in turn, and a buffer made by the maker in steps is the synthesiser's rendering, bit for
 //! bit. (That a rendering in steps is `render`'s at every rate is the synthesiser's own test.)
 
-use crate::set::{BLOCK, KIND, Maker, Muffled, Set, Step, muffled_number, number, pack};
+use crate::set::{
+    BLOCK, Error, Failure, KIND, Maker, Muffled, Set, Step, muffled_number, number, pack,
+};
 use ascmearc_synth::{
     Curve, Echo, Jitter, Layer, Limits, Loudness, Move, Rendering, Reverb, Sound, Wave, bank,
     render, render_muffled,
@@ -85,13 +87,12 @@ fn every_field_round_trips() {
     for sound in &sounds {
         ascmearc_synth::validate(sound, &Limits::CEILING).expect("the sound is valid");
     }
-    let mix = Loudness {
-        reference: -20.0,
-        ceiling: -3.0,
-        window: [0.2, 0.3],
-        trim: -70.0,
-        crossover: 90.0,
-    };
+    let mut mix = Loudness::DEFAULT;
+    mix.reference = -20.0;
+    mix.ceiling = -3.0;
+    mix.window = [0.2, 0.3];
+    mix.trim = -70.0;
+    mix.crossover = 90.0;
     let muffled = [Muffled {
         sound: 1,
         corner: 1200.0,
@@ -113,7 +114,17 @@ fn the_set_holds_the_synthesisers_list_after_its_length() {
     // A list of another kind is refused through the set.
     let mut other = set;
     other[4..6].copy_from_slice(&(bank::KIND + 1).to_le_bytes());
-    assert!(Set::read(&other).unwrap_err().contains("of kind"));
+    let refused = Set::read(&other).unwrap_err();
+    let Error::Sounds(list) = &refused else {
+        panic!("{refused:?}")
+    };
+    assert_eq!(
+        list.damage,
+        bank::Damage::Kind {
+            found: bank::KIND + 1
+        }
+    );
+    assert!(refused.to_string().contains("of kind"), "{refused}");
 }
 
 #[test]
@@ -150,15 +161,12 @@ fn damaged_bytes_are_refused_not_read() {
     }
     let mut longer = bytes.clone();
     longer.push(0);
-    assert!(Set::read(&longer).unwrap_err().contains("runs on"));
+    assert_eq!(Set::read(&longer), Err(Error::RunsOn { bytes: 1 }));
     // A list's length of four billion bytes asks for no memory: it is past the end.
     let mut huge = bytes.clone();
     huge[..4].copy_from_slice(&u32::MAX.to_le_bytes());
-    assert!(
-        Set::read(&huge)
-            .unwrap_err()
-            .contains("past the bytes' end")
-    );
+    let count = usize::try_from(u32::MAX).unwrap();
+    assert_eq!(Set::read(&huge), Err(Error::Count { count }));
     // Four billion variations of a sound ask for no memory either: the buffers are counted.
     let mut many = sounds();
     many[0].variations = u32::MAX;
@@ -207,7 +215,9 @@ fn a_buffer_the_renderer_refuses_fails_in_its_first_step() {
         .expect("the bytes read: the maker checks the sound itself");
     assert!(maker.begin(0, 48000));
     match maker.step() {
-        Step::Failed(why) => assert!(why.contains("rumble"), "{why}"),
+        Step::Failed(Failure::Refused { sound, error }) => {
+            assert_eq!((sound.as_str(), error.field), ("rumble", "attack"));
+        }
         other => panic!("{other:?}"),
     }
     // A rate the renderer is not defined for: the same.
@@ -216,9 +226,15 @@ fn a_buffer_the_renderer_refuses_fails_in_its_first_step() {
         .load(&pack(&[rumble()], &Loudness::DEFAULT, &[]))
         .expect("loads");
     assert!(maker.begin(0, 1000));
-    assert!(matches!(maker.step(), Step::Failed(_)));
+    match maker.step() {
+        Step::Failed(Failure::Refused { error, .. }) => assert_eq!(error.field, "rate"),
+        other => panic!("{other:?}"),
+    }
     // Nothing begun.
-    assert!(matches!(Maker::default().step(), Step::Failed(_)));
+    assert!(matches!(
+        Maker::default().step(),
+        Step::Failed(Failure::NotBegun)
+    ));
 }
 
 #[test]
@@ -263,7 +279,11 @@ fn the_muffled_renderings_follow_the_sounds_own() {
         corner: 1200.0,
     }];
     let refused = Set::read(&pack(&sounds, &Loudness::DEFAULT, &wrong)).unwrap_err();
-    assert!(refused.contains("names sound"), "{refused}");
+    let wanted = Error::NoSound {
+        sound: sounds.len() as u32,
+        sounds: sounds.len(),
+    };
+    assert_eq!(refused, wanted);
 }
 
 #[test]
