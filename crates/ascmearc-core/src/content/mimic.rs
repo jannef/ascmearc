@@ -8,7 +8,7 @@
 //! order, and the fingerprint are the same on every load.
 
 use super::animated::Numbers;
-use super::creature::{CreatureSpec, Hide};
+use super::creature::{BodyKind, CreatureSpec, Hide};
 use super::status::OnHitSpec;
 use super::{Content, ContentError, ContentFiles, CreatureId};
 use crate::stats::Stat;
@@ -221,6 +221,7 @@ impl Mimics {
                 defence: 0,
                 protection,
                 name: self.hide.clone(),
+                body: BodyKind::Hide,
             });
         }
         // The slam: the level's dice, sticky with the band's chance.

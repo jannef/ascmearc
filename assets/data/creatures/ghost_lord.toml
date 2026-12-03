@@ -28,7 +28,7 @@ weight = 100
 stats = { strength = 29, dexterity = 23, toughness = 33, intelligence = 35, willpower = 39, presence = 35 }
 base_hp = 66
 skills = { concentration = 169, spellcraft = 174 }
-natural = { defence = 7, protection = 0, name = "insubstantial form" }
+natural = { defence = 7, protection = 0, name = "insubstantial form", body = "none" }
 incorporeal = { wall_defence = 7 }
 resist = { slashing = 50, piercing = 50, bludgeoning = 50, cold = 50 }
 immune = ["poison"]

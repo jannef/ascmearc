@@ -25,7 +25,7 @@ hearing = 12
 weight = 1000000
 stats = { strength = 30, dexterity = 10, toughness = 28, intelligence = 3, willpower = 18, presence = 10 }
 base_hp = 112
-natural = { defence = 3, protection = 4, name = "scales" }
+natural = { defence = 3, protection = 4, name = "scales", body = "bony" }
 resist = { fire = 25 }
 immune = ["poison"]
 on_eat = { message = "Gritty, like meat rolled in sand.", vomit = 40 }

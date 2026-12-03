@@ -20,7 +20,7 @@ weight = 15000
 size = "small"
 stats = { strength = 12, dexterity = 12, toughness = 7, intelligence = 2, willpower = 10, presence = 4 }
 base_hp = 2
-natural = { defence = 1, protection = 0, name = "scales" }
+natural = { defence = 1, protection = 0, name = "scales", body = "bony" }
 tameable = true
 depart = "slides back into a crack in the rock"
 on_eat = { message = "Lizard. Like chicken, nearly." }

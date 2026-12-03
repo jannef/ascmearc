@@ -20,7 +20,7 @@ hearing = 10
 weight = 350000
 stats = { strength = 38, dexterity = 22, toughness = 39, intelligence = 32, willpower = 35, presence = 32 }
 base_hp = 354
-natural = { defence = 4, protection = 9, name = "chitin" }
+natural = { defence = 4, protection = 9, name = "chitin", body = "bony" }
 resist = { poison = 50 }
 immune = ["cold", "fire"]
 corpse = false

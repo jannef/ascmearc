@@ -29,7 +29,7 @@ stats = { strength = 34, dexterity = 26, toughness = 38, intelligence = 40, will
 weapon_skills = { long_blades = 8, duelist = 7 }
 base_hp = 83
 skills = { concentration = 208, spellcraft = 213 }
-natural = { defence = 5, protection = 0, name = "dry bones" }
+natural = { defence = 5, protection = 0, name = "dry bones", body = "bony" }
 immune = ["poison"]
 corpse = false
 blood = "none"

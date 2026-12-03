@@ -20,7 +20,7 @@ weight = 20000
 size = "small"
 stats = { strength = 7, dexterity = 14, toughness = 3, intelligence = 2, willpower = 16, presence = 2 }
 base_hp = 0
-natural = { protection = 1, name = "stone body" }
+natural = { protection = 1, name = "stone body", body = "armoured" }
 resist = { slashing = 25, piercing = 50 }
 immune = ["electricity", "poison"]
 corpse = false

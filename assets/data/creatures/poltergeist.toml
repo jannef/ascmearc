@@ -19,7 +19,7 @@ hearing = 15
 weight = 1000
 stats = { strength = 11, dexterity = 15, toughness = 11, intelligence = 12, willpower = 18, presence = 12 }
 base_hp = 9
-natural = { defence = 2, protection = 0, name = "insubstantial form" }
+natural = { defence = 2, protection = 0, name = "insubstantial form", body = "none" }
 attack = { damage = "1d8", damage_type = "bludgeoning", name = "blow", verb = "buffets", to_hit = 1 }
 incorporeal = { wall_defence = 2 }
 resist = { slashing = 50, piercing = 50, bludgeoning = 50, cold = 50 }

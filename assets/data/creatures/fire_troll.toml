@@ -22,7 +22,7 @@ hearing = 10
 weight = 450000
 stats = { strength = 26, dexterity = 16, toughness = 29, intelligence = 10, willpower = 17, presence = 7 }
 base_hp = 82
-natural = { defence = 2, protection = 9, name = "cinder hide" }
+natural = { defence = 2, protection = 9, name = "cinder hide", body = "armoured" }
 resist = { fire = 75, cold = -50 }
 on_eat = { message = "Still warm, and it tastes of ash.", vomit = 50 }
 blood = "#6a2a10"

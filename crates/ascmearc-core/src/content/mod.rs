@@ -312,9 +312,9 @@ pub use craving::{
     Threshold as CravingThreshold, UNSCALED as CRAVING_UNSCALED,
 };
 pub use creature::{
-    Budge, Combat, CorpseGifts, Corrodes, CorrodesWhat, CreatureDef, CreatureId, DEFAULT_SIGHT,
-    Disarms, Hide, Incorporeal, NORMAL_SPEED, NaturalAttack, OnEat, SkillGift, is_proper,
-    possessive, the, the_start,
+    BodyKind, Budge, Combat, CorpseGifts, Corrodes, CorrodesWhat, CreatureDef, CreatureId,
+    DEFAULT_SIGHT, Disarms, Hide, Incorporeal, NORMAL_SPEED, NaturalAttack, OnEat, SkillGift,
+    is_proper, possessive, the, the_start,
 };
 pub use creature_rarity::{COMMON, CreatureRarity};
 pub use creature_spells::{DEFAULT_AREA_COOLDOWN, harms_an_area};
@@ -525,7 +525,7 @@ pub use title::{
 pub use tower::Tower;
 pub use town::{InvestShare, TownDef, TownRestock, TownServant};
 pub use trap::{Trap, TrapAvoid, TrapDef, TrapDisarm, TrapEffect, TrapHarm, TrapId, TrapNoise};
-pub use tuning::Tuning;
+pub use tuning::{BodyRule, BodyRules, Tuning};
 pub use unique::{
     Barefoot, CastPower, Firewalk, Keeps, Pilfer, Power, RoarPower, Shrive, UNIQUE, UniqueDef,
     Uniques, WeaponGrowth,

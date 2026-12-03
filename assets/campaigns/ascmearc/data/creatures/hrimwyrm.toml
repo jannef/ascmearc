@@ -30,7 +30,7 @@ hearing = 14
 weight = 2500000
 stats = { strength = 30, dexterity = 14, toughness = 32, intelligence = 16, willpower = 22, presence = 20 }
 base_hp = 160
-natural = { defence = 3, protection = 5, name = "scales" }
+natural = { defence = 3, protection = 5, name = "scales", body = "bony" }
 resist = { fire = -25 }
 immune = ["cold"]
 everlasting = true

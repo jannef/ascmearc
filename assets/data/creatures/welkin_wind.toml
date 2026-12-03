@@ -20,7 +20,7 @@ hearing = 10
 weight = 400000
 stats = { strength = 34, dexterity = 30, toughness = 34, intelligence = 33, willpower = 36, presence = 33 }
 base_hp = 73
-natural = { defence = 7, protection = 0, name = "rushing wind" }
+natural = { defence = 7, protection = 0, name = "rushing wind", body = "none" }
 resist = { piercing = 50, electricity = 50 }
 immune = ["poison"]
 corpse = false

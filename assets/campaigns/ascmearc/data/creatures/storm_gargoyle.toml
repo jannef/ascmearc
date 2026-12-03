@@ -26,7 +26,7 @@ weight = 300000
 stray = false
 stats = { strength = 18, dexterity = 8, toughness = 19, intelligence = 3, willpower = 14, presence = 2 }
 base_hp = 18
-natural = { defence = 1, protection = 5, name = "carved stone" }
+natural = { defence = 1, protection = 5, name = "carved stone", body = "armoured" }
 attack = { damage = "1d10", damage_type = "electricity", name = "claws", verb = "rakes", to_hit = 2 }
 resist = { electricity = 75, piercing = 25 }
 immune = ["poisoned", "diseased", "bleeding"]

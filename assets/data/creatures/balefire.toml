@@ -22,7 +22,7 @@ hearing = 10
 weight = 1000000
 stats = { strength = 37, dexterity = 26, toughness = 38, intelligence = 36, willpower = 38, presence = 36 }
 base_hp = 160
-natural = { defence = 5, protection = 0, name = "flickering flame" }
+natural = { defence = 5, protection = 0, name = "flickering flame", body = "none" }
 resist = { cold = -50 }
 immune = ["fire", "poison"]
 corpse = false

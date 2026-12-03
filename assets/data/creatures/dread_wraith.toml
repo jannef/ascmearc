@@ -22,7 +22,7 @@ hearing = 15
 weight = 100
 stats = { strength = 20, dexterity = 20, toughness = 20, intelligence = 21, willpower = 26, presence = 21 }
 base_hp = 42
-natural = { defence = 4, protection = 0, name = "insubstantial form" }
+natural = { defence = 4, protection = 0, name = "insubstantial form", body = "none" }
 incorporeal = { wall_defence = 4 }
 resist = { slashing = 50, piercing = 50, bludgeoning = 50, cold = 50 }
 immune = ["poison"]

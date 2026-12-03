@@ -20,7 +20,7 @@ weight = 10000
 size = "small"
 stats = { strength = 9, dexterity = 15, toughness = 9, intelligence = 2, willpower = 18, presence = 2 }
 base_hp = 5
-natural = { protection = 2, name = "ice" }
+natural = { protection = 2, name = "ice", body = "armoured" }
 resist = { piercing = 25, fire = -50 }
 immune = ["cold", "poison"]
 corpse = false

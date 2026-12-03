@@ -20,7 +20,7 @@ hearing = 10
 weight = 600000
 stats = { strength = 26, dexterity = 16, toughness = 27, intelligence = 12, willpower = 13, presence = 9 }
 base_hp = 156
-natural = { defence = 1, protection = 7, name = "stony hide" }
+natural = { defence = 1, protection = 7, name = "stony hide", body = "armoured" }
 weapon_skills = { thrown = 3 }
 on_eat = { message = "It is like chewing gravel.", vomit = 30 }
 [creature.attack]

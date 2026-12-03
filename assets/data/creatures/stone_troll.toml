@@ -21,7 +21,7 @@ hearing = 10
 weight = 600000
 stats = { strength = 24, dexterity = 15, toughness = 27, intelligence = 9, willpower = 15, presence = 7 }
 base_hp = 68
-natural = { defence = 1, protection = 5, name = "stony hide" }
+natural = { defence = 1, protection = 5, name = "stony hide", body = "armoured" }
 resist = { slashing = 25, piercing = 25, bludgeoning = -25, fire = -25 }
 on_eat = { message = "Gritty, like chewing gravel.", vomit = 50 }
 blood = "#3a3a3a"

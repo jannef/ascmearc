@@ -19,7 +19,7 @@ hearing = 10
 weight = 400000
 stats = { strength = 27, dexterity = 15, toughness = 28, intelligence = 2, willpower = 25, presence = 2 }
 base_hp = 176
-natural = { defence = 1, protection = 4, name = "bones" }
+natural = { defence = 1, protection = 4, name = "bones", body = "bony" }
 attack = { damage = "3d10", damage_type = "slashing", name = "claws", verb = "claws", to_hit = 3, threat = 24, crit = 3 }
 resist = { piercing = 50, bludgeoning = -50 }
 immune = ["poison"]

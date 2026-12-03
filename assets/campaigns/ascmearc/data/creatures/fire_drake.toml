@@ -30,7 +30,7 @@ hearing = 15
 weight = 2000000
 stats = { strength = 26, dexterity = 12, toughness = 26, intelligence = 16, willpower = 20, presence = 20 }
 base_hp = 90
-natural = { defence = 3, protection = 3, name = "scales" }
+natural = { defence = 3, protection = 3, name = "scales", body = "bony" }
 resist = { cold = -25 }
 immune = ["fire"]
 on_eat = { message = "The drake's flesh burns going down, and leaves you stronger.", vomit = 20, train = { strength = 150, toughness = 150 } }

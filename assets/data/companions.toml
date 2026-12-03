@@ -48,8 +48,8 @@ food = 2
 # above, +1 damage per `damage_bonus_every`, and one more die of its attack's kind per
 # `damage_dice_every`; its Defence +1 per `defence_every` (natural armour); its Strength,
 # Dexterity, and Toughness +1 per `stat_every`; its natural Protection is its body's at the
-# grade (the creatures' body rule), never below its type's own. Speed, senses, size,
-# and resistances stay the type's. Summons have no grade.
+# grade (its hide's `body`, by rules/tuning.toml's [body]), never below its type's own. Speed,
+# senses, size, and resistances stay the type's. Summons have no grade.
 [growth]
 grade_percent = 100
 hp_per_level = 2

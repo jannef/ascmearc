@@ -703,6 +703,26 @@ pub struct Hide {
     pub protection: i32,
     /// What it is called: "shell" ("Your sword glances off the cave beetle's shell.").
     pub name: String,
+    /// The body under it, which sets the Protection a companion's grade gives it
+    /// (`data/rules/tuning.toml` `[body]`); a hide when the file says none.
+    #[serde(default)]
+    pub body: BodyKind,
+}
+
+/// The body a creature's natural armour belongs to (#563, #2584): `body = "bony"` in its
+/// `natural` table. Its Protection by level is [`super::BodyRules`]'s.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BodyKind {
+    /// No body to armour: wind, flame, a spirit's form. No Protection.
+    None,
+    /// Skin or hide, the default.
+    #[default]
+    Hide,
+    /// Bones, scales, chitin, a shell.
+    Bony,
+    /// Stone, ice, slag, iron-hard skin.
+    Armoured,
 }
 
 /// An incorporeal creature's nature: `incorporeal = {

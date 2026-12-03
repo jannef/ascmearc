@@ -19,7 +19,7 @@ weight = 200000
 swims = true
 stats = { strength = 18, dexterity = 9, toughness = 16, intelligence = 2, willpower = 10, presence = 3 }
 base_hp = 12
-natural = { defence = 2, protection = 1, name = "scales" }
+natural = { defence = 2, protection = 1, name = "scales", body = "bony" }
 on_eat = { message = "Tough, but there is a lot of it.", satiation = 1000 }
 cry = { kind = "hiss", loudness = 40, every = 90 }
 [creature.attack]

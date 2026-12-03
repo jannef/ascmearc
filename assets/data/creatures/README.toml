@@ -246,14 +246,16 @@
 #             death throes), rider ([{ status, severity, chance }], laid on those it harmed),
 #             douses (a wave: Burning and fires put out), gust (piles blown a cell outward). Its
 #             own type is spared
-#   natural   its natural armour: { defence = 1, protection = 3, name = "shell" }: defence in
-#             the Natural category of Defence, protection the damage it soaks off every hit
-#             (adding up with what it wears); "Your sword glances off
-#             the cave beetle's shell." Its protection follows the body its name names, by
-#             level (#563): none 0, hide
-#             (L − 10) ÷ 8, bony (bones, scales, chitin, shell) L ÷ 6, armoured (stone, ice,
-#             iron-hard skin) L ÷ 4 + 1; the peoples and types that may roll armour have none;
-#             content::creature_body_tests checks it, and lists the exceptions.
+#   natural   its natural armour: { defence = 1, protection = 3, name = "shell", body = "bony" }:
+#             defence in the Natural category of Defence, protection the damage it soaks off
+#             every hit (adding up with what it wears); name its words only ("Your sword glances
+#             off the cave beetle's shell."); body the body under it: "none" (wind, flame, a
+#             spirit's form), "hide" (the default: skin, fur, feathers, dead flesh), "bony"
+#             (bones, scales, chitin, shell), or "armoured" (stone, ice, iron-hard skin). Its
+#             protection follows its body by level (#563; rules/tuning.toml [body]): none 0,
+#             hide (L − 10) ÷ 8, bony L ÷ 6, armoured L ÷ 4 + 1; a companion's grade gives it its
+#             body's. The peoples and types that may roll armour have none; the hand-tuned
+#             exceptions are in docs/dev/creatures.md.
 #   throw     a natural ranged attack that needs no ammunition (the giants' boulders): [creature.throw] with object (what
 #             flies, for its look: "boulder"; it never lands), damage, damage_type, range (cells,
 #             2 to 20), verb (what it does as it throws: "hurls"), and optionally name (what flies

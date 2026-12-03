@@ -21,7 +21,7 @@ weight = 1000000
 stats = { strength = 33, dexterity = 19, toughness = 34, intelligence = 27, willpower = 31, presence = 27 }
 base_hp = 284
 loot = 13
-natural = { defence = 3, protection = 7, name = "carapace" }
+natural = { defence = 3, protection = 7, name = "carapace", body = "bony" }
 resist = { fire = 50, cold = 25, electricity = 25 }
 immune = ["poison"]
 corpse = false

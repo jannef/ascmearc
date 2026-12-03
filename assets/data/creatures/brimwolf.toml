@@ -22,7 +22,7 @@ hearing = 10
 weight = 5000000
 stats = { strength = 33, dexterity = 24, toughness = 34, intelligence = 32, willpower = 35, presence = 32 }
 base_hp = 138
-natural = { defence = 4, protection = 0, name = "flowing body" }
+natural = { defence = 4, protection = 0, name = "flowing body", body = "none" }
 resist = { fire = 50, piercing = 50, electricity = -50 }
 immune = ["poison"]
 corpse = false

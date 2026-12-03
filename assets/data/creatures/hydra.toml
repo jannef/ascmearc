@@ -25,7 +25,7 @@ swims = true
 stats = { strength = 26, dexterity = 14, toughness = 27, intelligence = 3, willpower = 16, presence = 8 }
 base_hp = 96
 regen = 400
-natural = { defence = 2, protection = 4, name = "scales" }
+natural = { defence = 2, protection = 4, name = "scales", body = "bony" }
 resist = { fire = -25, poison = 50 }
 dies_into = { creatures = ["hydra_head"], count = "1d4", spread = 1 }
 on_eat = { message = "Tough and bitter, and it twitches.", vomit = 40 }
