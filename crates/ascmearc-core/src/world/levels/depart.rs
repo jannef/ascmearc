@@ -65,12 +65,15 @@ impl World {
 
     /// `Action::Depart`: the run ends with the best ending met at the player's cell, there and
     /// then (no time passes, no creature acts after it). Refused, taking no time, where no row's
-    /// place is the player's cell.
+    /// place is the player's cell, or while their load keeps them from moving (as stairs are).
     pub(in crate::world) fn depart(&mut self) -> Spent {
         let Some(id) = self.ending_here().first().map(|e| e.id.clone()) else {
             self.say(msg::levels::NO_WAY_UP);
             return Spent::Nothing;
         };
+        if !self.can_move() {
+            return Spent::Nothing;
+        }
         self.state.ending = Some(Ending {
             turn: self.state.turn,
             time: self.state.time,

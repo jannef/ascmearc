@@ -330,7 +330,8 @@ no condition, so leaving there always ends the run. No Rust names an ending.
   hold, the highest `rank` first. `PerceptionView::departure` is its first while the run goes
   on: the row the client offers (the client names no ending).
 - `Action::Depart` (`depart`; blocked as stairs are, `ActionKind::Stairs`): where
-  `ending_here()` is empty, refused with no time ("You see no way up here."); otherwise sets
+  `ending_here()` is empty, refused with no time ("You see no way up here."), as it is while
+  the player is too loaded to move (`can_move`, as stairs); otherwise sets
   `WorldState::ending` (`world::Ending { turn, time, place, id }`, shaped like `Death`) and the
   run is over there, no time passing and no creature acting.
 - `World::run_over()` (death or ending) is the one test of "is the run still going": `apply`'s
