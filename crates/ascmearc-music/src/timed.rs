@@ -16,7 +16,7 @@
 //! | channels | its gain curve's range and its pan curve's (four `u32`), its notes' tail in samples (`u64`), its section's players at the tier (`u16`) | 26 |
 //! | curves | as a note ramp, from and to in samples from the pass's origin | 33 |
 //! | levels | each patch's, dB (`f64`) | 8 |
-//! | patches | a sound set's bytes (`ascmearc_synth::set`) | |
+//! | patches | a list of sounds' bytes (`ascmearc_synth::bank`, with its own version) | |
 //!
 //! The header ends with the quality tier the piece was timed at (`u8`) and the numbers its
 //! section players differ by (eight `f64`, `section::Players`' fields in order), and the hall
@@ -33,7 +33,7 @@ use ascmearc_synth::cost::UNIT;
 use ascmearc_synth::level::Level;
 use ascmearc_synth::player::{Param, Patch, Ramp, Setup, Start, Tables};
 use ascmearc_synth::section::{self, Players};
-use ascmearc_synth::{Hall, Loudness, Reverb, check::range, set, tail_samples};
+use ascmearc_synth::{Hall, Reverb, bank, check::range, tail_samples};
 
 use crate::Error;
 use crate::bytes::{Out, f64_at, i64_at, u16_at, u32_at, u64_at, u128_at};
@@ -41,8 +41,9 @@ use crate::clock::{Clock, Origins, cut_count};
 use crate::pack::{BEND, GAIN, Line, PAN, PITCH, Piece, TIERS, hall_of, players_at, write_hall};
 use crate::reading::Reading;
 
-/// The format's number.
-pub const KIND: u16 = 3;
+/// The format's number. 4: the patches as a list of sounds (`ascmearc_synth::bank`) in place
+/// of a sound set, so the effects set's format is no longer this one's.
+pub const KIND: u16 = 4;
 
 /// Where the tier and the players' numbers are in the header.
 const TIER_AT: usize = 127;
@@ -181,7 +182,7 @@ struct Sizes {
     /// Channels with no pan lane: each has one flat pan curve.
     unpanned: usize,
     patches: usize,
-    set: usize,
+    bank: usize,
 }
 
 impl Sizes {
@@ -203,7 +204,7 @@ impl Sizes {
             curves: 0,
             unpanned: piece.channels.len(),
             patches: piece.patches.len(),
-            set: set::pack(&piece.patches, &Loudness::DEFAULT, &[]).len(),
+            bank: bank::write(&piece.patches).len(),
         }
     }
 
@@ -217,7 +218,7 @@ impl Sizes {
             self.channels * CHANNEL,
             (self.curves + self.unpanned) * RAMP,
             self.patches * LEVEL_SIZE,
-            self.set,
+            self.bank,
         ];
         for (k, size) in sizes.into_iter().enumerate() {
             starts[k + 1] = starts[k] + size;
@@ -244,13 +245,13 @@ struct Layout {
     channels: usize,
     curves: usize,
     patches: usize,
-    set: usize,
+    bank: usize,
     notes_at: usize,
     ramps_at: usize,
     channels_at: usize,
     curves_at: usize,
     levels_at: usize,
-    set_at: usize,
+    bank_at: usize,
 }
 
 /// A piece at one sample rate. Immutable, and generic over what holds its bytes:
@@ -299,7 +300,7 @@ fn layout(b: &[u8]) -> Result<Layout, Error> {
         channels: count(111),
         curves: count(115),
         patches: count(119),
-        set: count(123),
+        bank: count(123),
         ..Layout::default()
     };
     let sizes = [
@@ -308,7 +309,7 @@ fn layout(b: &[u8]) -> Result<Layout, Error> {
         (layout.channels, CHANNEL),
         (layout.curves, RAMP),
         (layout.patches, LEVEL_SIZE),
-        (layout.set, 1),
+        (layout.bank, 1),
     ];
     let mut at = HEADER;
     let mut starts = [0; 6];
@@ -328,7 +329,7 @@ fn layout(b: &[u8]) -> Result<Layout, Error> {
         layout.channels_at,
         layout.curves_at,
         layout.levels_at,
-        layout.set_at,
+        layout.bank_at,
     ] = starts;
     Ok(layout)
 }
@@ -602,13 +603,12 @@ impl<B: AsRef<[u8]>> Timed<B> {
     /// What a player of this piece is made from: its patches with their levels, its pool.
     pub fn setup(&self) -> Result<Setup, Error> {
         let l = &self.layout;
-        let set = set::Set::read(&self.bytes()[l.set_at..l.set_at + l.set])?;
-        if set.sounds.len() != l.patches {
+        let sounds = bank::read(&self.bytes()[l.bank_at..l.bank_at + l.bank])?;
+        if sounds.len() != l.patches {
             return Err(Error::new("a timed score's patches and levels disagree"));
         }
         Ok(Setup {
-            patches: set
-                .sounds
+            patches: sounds
                 .into_iter()
                 .zip(self.levels())
                 .map(|(sound, level)| Patch { sound, level })
@@ -1195,7 +1195,7 @@ impl Work {
         out.len(self.piece.channels.len());
         out.len(self.curve_count as usize);
         out.len(self.piece.patches.len());
-        out.len(self.sizes.set);
+        out.len(self.sizes.bank);
         out.u8(u8::try_from(self.tier).unwrap_or(u8::MAX));
         for (_, value, _) in self.piece.music.players.fields() {
             out.f64(value);
@@ -1205,14 +1205,14 @@ impl Work {
         for &level in &self.levels {
             out.f64(level);
         }
-        let set = set::pack(&self.piece.patches, &Loudness::DEFAULT, &[]);
+        let bank = bank::write(&self.piece.patches);
         let levels = starts[4];
-        if out.0.len() - HEADER != starts[5] - levels || set.len() != self.sizes.set {
+        if out.0.len() - HEADER != starts[5] - levels || bank.len() != self.sizes.bank {
             return Err(Error::new("a timed score of another size than its count"));
         }
         self.bytes[..HEADER].copy_from_slice(&out.0[..HEADER]);
         self.bytes[levels..starts[5]].copy_from_slice(&out.0[HEADER..]);
-        self.bytes[starts[5]..].copy_from_slice(&set);
+        self.bytes[starts[5]..].copy_from_slice(&bank);
         let layout = layout(&self.bytes)?;
         Ok(Timed {
             bytes: self.bytes,

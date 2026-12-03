@@ -12,8 +12,8 @@
 //!
 //! **The format** ([`KIND`]): little-endian; the numbers ([`Music`], the hall last: a byte and
 //! five `f64`), the loader's voice count, the cost at each quality tier ([`TIERS`]), the tempo map, the loop, then the channels, the notes, the note ramps, and the lanes, each
-//! a `u32` count and fixed-size records, then the patches as a sound set's bytes
-//! (`ascmearc_synth::set`). Times are in the tempo map's `1/D` whole notes, values in 16.16
+//! a `u32` count and fixed-size records, then the patches as a `u32` length and a list of
+//! sounds' bytes (`ascmearc_synth::bank`, which carries its own version). Times are in the tempo map's `1/D` whole notes, values in 16.16
 //! fixed point, as the score has them: nothing is rounded here.
 
 use ascmearc_score::expand::GRID;
@@ -26,16 +26,15 @@ use ascmearc_synth::loudness;
 use ascmearc_synth::player::{NOTES as NOTE_VOICES, STEAL_FADE};
 use ascmearc_synth::section::{self, Players};
 use ascmearc_synth::sound::PatchLimits;
-use ascmearc_synth::{
-    Hall, Loudness, Reverb, Sound, cost, set, slot, tail_seconds, validate_patch,
-};
+use ascmearc_synth::{Hall, Reverb, Sound, bank, cost, slot, tail_seconds, validate_patch};
 
 use crate::Error;
 use crate::bytes::Out;
 use crate::reading::Reading;
 
-/// The format's number.
-pub const KIND: u16 = 4;
+/// The format's number. 5: the patches as a list of sounds (`ascmearc_synth::bank`) in place
+/// of a sound set, so the effects set's format is no longer this one's.
+pub const KIND: u16 = 5;
 
 /// The music quality tiers (#2451): each plays a section's written players at a share of
 /// [`Music::quality`]. The last is Max, which plays them all and is never held to the budget.
@@ -421,9 +420,9 @@ impl Piece {
                 out.i32(l.end);
             }
         }
-        let set = set::pack(&self.patches, &Loudness::DEFAULT, &[]);
-        out.len(set.len());
-        out.0.extend_from_slice(&set);
+        let bank = bank::write(&self.patches);
+        out.len(bank.len());
+        out.0.extend_from_slice(&bank);
         out.0
     }
 
