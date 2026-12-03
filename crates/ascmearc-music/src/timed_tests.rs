@@ -287,6 +287,22 @@ fn a_ramp_of_what_its_record_cannot_hold_is_refused() {
 }
 
 #[test]
+fn what_pack_writes_and_its_reader_refuses_is_an_invalid_value() {
+    use crate::packed::{PlaybackLimits, pack};
+    use crate::{Error, Refusal};
+    let score = score(LEAD, &lead_perf());
+    let limits = PlaybackLimits {
+        budget: 0,
+        ..PlaybackLimits::DEFAULT
+    };
+    let refused = pack(&score, &on(&score, "sine"), &patches(), &limits);
+    assert!(
+        matches!(refused, Err(Refusal::Pack(Error::Invalid(_)))),
+        "{refused:?}"
+    );
+}
+
+#[test]
 fn damaged_bytes_are_refused_and_never_read_outside() {
     let packed = packed(LEAD, &lead_perf());
     for cut in [0, 1, 10, packed.len() / 2, packed.len() - 1] {

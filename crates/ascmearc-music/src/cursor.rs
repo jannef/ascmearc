@@ -78,7 +78,7 @@ impl Cursor {
     /// #2457): it names the pass that time falls in ([`Origins::pass_of`]), counted as a later
     /// pass's mark is.
     ///
-    /// [`Origins::pass_of`]: crate::Origins::pass_of
+    /// [`Origins::pass_of`]: crate::clock::Origins::pass_of
     pub fn at<B: AsRef<[u8]>>(
         timed: &TimedScore<B>,
         mark: Mark,
