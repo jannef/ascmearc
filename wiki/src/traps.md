@@ -116,6 +116,13 @@ makes way for you onto a trap you stood on sets it off too.
 No trap lies on water that can [freeze](temperature.md#water-freezes), and a
 [teleport](traps.md#trap-teleport) never sets you down on [ice](temperature.md#walking-on-ice).
 
+A teleport never walls you in either. It sets you down only where you could walk to from the
+level's way in (its up staircase, or where you arrive), counting every door, locked or
+[secret](doors.md#secret-doors), as a way through. So it never drops you inside a
+[greater treasure room](special-rooms.md#the-rooms) that is still walled up. The same holds for the
+potion of blinking, the Blink spell, a spell or lesson gone wrong, an unstable room, and the rod
+of teleport other.
+
 ## Disarming traps
 
 If you are trained in [Disable device](skills.md#skill-disable-device) ([thieves](class-thief.md)
