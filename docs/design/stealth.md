@@ -801,7 +801,7 @@ it while it waits, as anyone does.
 
 - on a wait turn the thief gets **+4 Hide more** (+6 in all);
 - a hostile that **steps beside the thief during a wait turn without having noticed them** takes
-  the thief's **free blow at once**: a sneak attack (×2 under the thief design, §9.8), flat-footed
+  the thief's **free blow at once**: a sneak attack at the thief's own sneak multiplier, whatever it has reached (×2 at base, more with daggers, Ambusher, and the thief's steps; thief design, §9.8), flat-footed
   (rolled without the target's Dexterity and Dodge), with **no initiative check** (the owner's
   fourth round named one; the thief design, approved after it, retires the check and says so of
   this blow). **At most one such free blow per turn** (the owner: "can't murder multiple
@@ -955,7 +955,7 @@ stillness, and Lurk's passive rule. Where they meet:
 | Piece | The thief design | Here |
 |---|---|---|
 | **The sneak attack** | ×2 damage (the sneak multiplier), before Protection, criticals stacking, flat-footed; no initiative check, no Surprised (both retired); the sneak dice retired | the unseen blow and Lurk's free blow are sneak attacks (§7.2, §9.4); today's dice and check only if this lands first |
-| **Lurk** (thief 6) | the passive of §9.4; its free blow a sneak attack, ×M, flat-footed, **no initiative check**; at most one a turn, Master thief does not lift it | the same (§9.4); no mark once openings are retired |
+| **Lurk** (thief 6) | the passive of §9.4; its free blow a sneak attack at the character's own multiplier (not a fixed ×2), flat-footed, **no initiative check**; at most one a turn, Master thief does not lift it | the same (§9.4); no mark once openings are retired |
 | **Skulk** (thief 1, new) | +2 Hide and +2 Quiet, always (the owner: both senses fit the name) | in the Hide and Quiet sums (§4.2, §5.1) and the talents' table (§9.2); the thief design's data and language (its §9.1), not this design's §9.7 |
 | **The feint** | the Feint ability retired for everyone; a rider on weapon attacks for anyone trained in Bluff that seldom Staggers; **Staggered is not unaware**; Practised feint +4 (thief and bard 12) | no part of noticing; a feint never makes a sneak attack (§3.2, §8) |
 | **Silent tread** (thief 50) | "+4 Quiet; unburdened, silent steps" (the stealth design's rename) | the same, and its quieter attacks kept (the owner, after the thief design was written: §9.6) |
