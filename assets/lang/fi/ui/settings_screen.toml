@@ -22,8 +22,8 @@ of = "e6c0a9"
 text = "Käyttöliittymä"
 
 [audio_interface_help]
-of = "ebc38c"
-text = "Valikoiden ja turhien näppäinten piippaukset."
+of = "86955d"
+text = "Valikoiden ja äänenvoimakkuusrivien äänet."
 
 [audio_master]
 of = "9f7945"

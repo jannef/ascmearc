@@ -37,8 +37,9 @@ fn ready(content: &Arc<Content>, settings: &AudioSettings) -> Sound {
     sound
 }
 
-fn refused() -> Ui {
-    Ui::act(UiAct::Refused)
+/// The beep: a volume row changed (on its sound's own bus, the interface's).
+fn beep() -> Ui {
+    Ui::act(UiAct::Volume)
 }
 
 /// The sound each play is of, by the set's numbers.
@@ -56,10 +57,10 @@ fn ids(content: &Content, plays: &[Play]) -> Vec<String> {
 }
 
 #[test]
-fn a_refused_key_plays_the_beep_in_the_middle_on_the_interfaces_bus() {
+fn a_volume_plays_the_beep_in_the_middle_on_the_interfaces_bus() {
     let (content, settings) = (content(), AudioSettings::default());
     let mut sound = ready(&content, &settings);
-    let audio = sound.frame(&settings, &content, &[refused()], FRAME, false);
+    let audio = sound.frame(&settings, &content, &[beep()], FRAME, false);
     let packed = Packed::of(&content);
     let beep = content.sounds().get("beep").expect("the beep");
     let expected = Play {
@@ -92,7 +93,7 @@ fn no_play_is_sent_before_the_set_and_none_waits_for_it() {
     let (content, settings) = (content(), AudioSettings::default());
     let mut sound = Sound::new(false);
     for _ in 0..3 {
-        let audio = sound.frame(&settings, &content, &[refused()], FRAME, false);
+        let audio = sound.frame(&settings, &content, &[beep()], FRAME, false);
         assert!(audio.plays.is_empty());
     }
     sound.event(&OPENED);
@@ -103,7 +104,7 @@ fn no_play_is_sent_before_the_set_and_none_waits_for_it() {
     );
     // The device closes: nothing plays until one opens again.
     sound.event(&InputEvent::AudioClosed);
-    let closed = sound.frame(&settings, &content, &[refused()], FRAME, false);
+    let closed = sound.frame(&settings, &content, &[beep()], FRAME, false);
     assert!(closed.plays.is_empty());
     sound.event(&OPENED);
     let back = sound.frame(&settings, &content, &[], FRAME, false);
@@ -115,14 +116,14 @@ fn no_play_is_sent_before_the_set_and_none_waits_for_it() {
     };
     assert!(
         sound
-            .frame(&off, &content, &[refused()], FRAME, false)
+            .frame(&off, &content, &[beep()], FRAME, false)
             .plays
             .is_empty()
     );
     let mut none = Sound::new(true);
     none.event(&OPENED);
     assert!(
-        none.frame(&settings, &content, &[refused()], FRAME, false)
+        none.frame(&settings, &content, &[beep()], FRAME, false)
             .plays
             .is_empty()
     );
@@ -132,7 +133,7 @@ fn no_play_is_sent_before_the_set_and_none_waits_for_it() {
 fn a_capture_and_frozen_time_are_quiet() {
     let (content, settings) = (content(), AudioSettings::default());
     let mut sound = ready(&content, &settings);
-    let quiet = sound.frame(&settings, &content, &[refused()], FRAME, true);
+    let quiet = sound.frame(&settings, &content, &[beep()], FRAME, true);
     assert!(quiet.plays.is_empty());
     // And nothing of it waits.
     let after = sound.frame(&settings, &content, &[], FRAME, false);
@@ -144,17 +145,17 @@ fn a_sound_in_its_cooldown_does_not_start_again() {
     let (content, settings) = (content(), AudioSettings::default());
     let cooldown = content.sounds().get("beep").expect("the beep").mix.cooldown;
     let mut sound = ready(&content, &settings);
-    let first = sound.frame(&settings, &content, &[refused()], FRAME, false);
+    let first = sound.frame(&settings, &content, &[beep()], FRAME, false);
     assert_eq!(first.plays.len(), 1);
     // A frame later: still cooling down.
-    let soon = sound.frame(&settings, &content, &[refused()], FRAME, false);
+    let soon = sound.frame(&settings, &content, &[beep()], FRAME, false);
     assert!(soon.plays.is_empty());
     // Its cooldown on: again.
-    let later = sound.frame(&settings, &content, &[refused()], cooldown as f32, false);
+    let later = sound.frame(&settings, &content, &[beep()], cooldown as f32, false);
     assert_eq!(later.plays.len(), 1);
     // Two of one sound in a frame are one play.
     let mut fresh = ready(&content, &settings);
-    let twice = fresh.frame(&settings, &content, &[refused(), refused()], FRAME, false);
+    let twice = fresh.frame(&settings, &content, &[beep(), beep()], FRAME, false);
     assert_eq!(twice.plays.len(), 1);
 }
 
@@ -199,7 +200,7 @@ fn mono_sends_no_width_and_reduced_audio_only_the_important() {
         ..AudioSettings::default()
     };
     let mut sound = ready(&content, &mono);
-    let audio = sound.frame(&mono, &content, &[refused()], FRAME, false);
+    let audio = sound.frame(&mono, &content, &[beep()], FRAME, false);
     assert_eq!((audio.plays[0].pan, audio.plays[0].width), (0.0, 0.0));
     // Reduced: the beep (priority 8) passes `[reduced].priority`, the tick (3) does not.
     let reduced = AudioSettings {
@@ -210,7 +211,7 @@ fn mono_sends_no_width_and_reduced_audio_only_the_important() {
     assert!(content.sounds().get("beep").expect("beep").mix.priority >= floor);
     assert!(content.sounds().get("tick").expect("tick").mix.priority < floor);
     let mut sound = ready(&content, &reduced);
-    let both = [refused(), Ui::act(UiAct::Move)];
+    let both = [beep(), Ui::act(UiAct::Move)];
     let audio = sound.frame(&reduced, &content, &both, FRAME, false);
     assert_eq!(ids(&content, &audio.plays), ["beep"]);
 }
@@ -233,7 +234,7 @@ sound = "descend"
 
 [[on]]
 event = "ui"
-act = "refused"
+act = "volume"
 sound = "beep"
 "#;
     let content = content_with(&[
@@ -243,7 +244,7 @@ sound = "beep"
     assert_eq!(content.sounds().mix().turn.plays, 1);
     let settings = AudioSettings::default();
     let mut sound = ready(&content, &settings);
-    let (tick, back, beep) = (Ui::act(UiAct::Move), Ui::act(UiAct::Back), refused());
+    let (tick, back, beep) = (Ui::act(UiAct::Move), Ui::act(UiAct::Back), beep());
     // The beep (8) and the descent (alerts, 9) over the tick (3): the descent.
     let audio = sound.frame(&settings, &content, &[tick, beep, back], FRAME, false);
     let descend = content
@@ -261,13 +262,13 @@ fn a_delayed_play_waits_for_the_frame_its_moment_falls_in() {
     let map = r#"
 [[on]]
 event = "ui"
-act = "refused"
+act = "volume"
 play = [{ sound = "beep" }, { sound = "tick", delay = 0.05, gain = -6 }]
 "#;
     let content = content_with(&[("data/sounds/map.toml", map)]);
     let settings = AudioSettings::default();
     let mut sound = ready(&content, &settings);
-    let now = sound.frame(&settings, &content, &[refused()], 0.02, false);
+    let now = sound.frame(&settings, &content, &[beep()], 0.02, false);
     assert_eq!(ids(&content, &now.plays), ["beep"]);
     // 0.02 s on: 0.03 to go, more than a frame of 0.02.
     let next = sound.frame(&settings, &content, &[], 0.02, false);
@@ -288,13 +289,13 @@ fn a_new_content_drops_the_plays_that_wait_in_the_old_set() {
     let map = r#"
 [[on]]
 event = "ui"
-act = "refused"
+act = "volume"
 play = [{ sound = "beep", delay = 0.05 }]
 "#;
     let (old, new) = (content_with(&[("data/sounds/map.toml", map)]), content());
     let settings = AudioSettings::default();
     let mut sound = ready(&old, &settings);
-    let asked = sound.frame(&settings, &old, &[refused()], 0.02, false);
+    let asked = sound.frame(&settings, &old, &[beep()], 0.02, false);
     assert!(asked.plays.is_empty(), "the beep waits");
     // The Mods screen's Apply: a new set, whose numbers the waiting play is not in.
     let swapped = sound.frame(&settings, &new, &[], 0.1, false);

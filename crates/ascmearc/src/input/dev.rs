@@ -16,16 +16,16 @@ use ascmearc_core::{Action, Positions};
 
 impl Gameplay<'_> {
     /// Applies a press no command of the input mode took, if it is a developer key where they
-    /// are on, in plain play (not held). Says whether it was one.
-    pub(super) fn dev_key(&mut self, key: &KeyInput, mods: Mods) -> bool {
+    /// are on, in plain play (not held).
+    pub(super) fn dev_key(&mut self, key: &KeyInput, mods: Mods) {
         if key.repeat || **self.mode != InputMode::Normal || !dev_keys(self.args) {
-            return false;
+            return;
         }
         let Some(dev) = fixed::read(key, mods, |_| None, fixed::dev) else {
-            return false;
+            return;
         };
         let Some(game) = self.game.as_ref() else {
-            return false;
+            return;
         };
         match dev {
             DevKey::RevealMap => self.overlays.reveal = !self.overlays.reveal,
@@ -55,7 +55,6 @@ impl Gameplay<'_> {
                 self.saves.write(SaveCommand::LoadSnapshot);
             }
         }
-        true
     }
 }
 

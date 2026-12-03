@@ -10,9 +10,9 @@
 #
 # The triggers built so far, each with its selectors (docs/design/audio.md §5.2). Each is
 # something the player sees happen or is told: nothing unseen can sound.
-#   ui       the interface. `act`: "refused" (a key that did nothing), "move" (a list's cursor),
-#            "choose", "back", "open" (a screen), "more" (the message line's --more--), "volume"
-#            (a volume row changed: it plays at the new level, on that row's own bus)
+#   ui       the interface. `act`: "move" (a list's cursor), "choose", "back", "open" (a screen),
+#            "more" (the message line's --more--), "volume" (a volume row changed: it plays at
+#            the new level, on that row's own bus)
 #   step     an actor seen to step. `who` ("player", "other"), `terrain` (the cell stepped onto:
 #            a terrain id), `creature` (a tag of the mover)
 #   door     `act` ("open", "close", "kick", "break"), `terrain` (the door's)
@@ -41,7 +41,7 @@
 
 [[on]]
 event = "ui"
-act = ["refused", "volume"]
+act = "volume"
 sound = "beep"
 
 [[on]]

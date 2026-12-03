@@ -21,7 +21,7 @@ text = "Steps, doors, blows, spells, and what you hear from out of sight."
 text = "Interface"
 
 [audio_interface_help]
-text = "Beeps of menus and of keys that do nothing."
+text = "Sounds of menus and of the volume rows."
 
 [audio_master]
 text = "Volume"
