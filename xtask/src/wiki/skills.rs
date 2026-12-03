@@ -577,9 +577,10 @@ pub(super) fn fletching(content: &Content) -> String {
     let recipes = content.recipes();
     let fletch =
         (recipes.list.iter()).find(|r| r.result.is_some_and(|x| x.count == RecipeCount::Fletch));
-    let (Some(arrows), Some(settings)) = (fletch, recipes.settings.as_ref()) else {
+    let Some(arrows) = fletch else {
         return "Nobody fletches.\n".into();
     };
+    let settings = recipes.settings();
     let fletcher = (content.talents().iter())
         .flat_map(|(_, def)| &def.effects)
         .find_map(|e| match e {

@@ -258,57 +258,39 @@ impl Grade {
     }
 }
 
-/// The bands when content has no `data/recipes.toml` (fixtures): the shipped ones.
-const BANDS: (i32, i32, i32, u32) = (6, 12, 20, 50);
-
-/// The counted bands when content has no `data/recipes.toml`: the shipped `half_within` and
-/// `one_within`.
-const COUNTED: (i32, i32) = (3, 6);
-
-/// How far a check fails for a craft's worst failure without the file (fixture content):
-/// `data/recipes.toml`'s `fumble_by` and its kin.
-pub(super) const FUMBLE_BY: i32 = 10;
-
-/// The bands and the yield: `data/recipes.toml`'s, else [`BANDS`].
-fn bands(settings: Option<&RecipeSettings>) -> (i32, i32, i32, u32) {
-    settings.map_or(BANDS, |s| {
-        (s.fine, s.marvellous, s.masterwork, s.yield_percent)
-    })
-}
-
 /// What a failed recipe gives back to `player`, in percent of its stock and object inputs:
 /// `data/recipes.toml`'s `yield`, or the holder's Waste not where that is more
 /// (`CraftMods::failed_percent`; the craftsperson design §7.3), at most all of it. The one read,
 /// by [`resolve`] and [`taken`] as they set each [`Spend::back`].
 fn failed_percent(content: &Content, player: &Actor) -> u32 {
-    let percent = bands(content.recipes().settings.as_ref()).3;
+    let percent = content.recipes().settings().yield_percent;
     percent
         .max(player.talent_mods(content).craft.failed_percent)
         .min(100)
 }
 
-/// The grade of a check made by `margin` ([`crate::check::margin`]; below 0 a failure).
-pub fn grade(settings: Option<&RecipeSettings>, margin: i32) -> Grade {
-    let (fine, marvellous, masterwork, _) = bands(settings);
-    match margin {
-        m if m >= masterwork => Grade::Masterwork,
-        m if m >= marvellous => Grade::Marvellous,
-        m if m >= fine => Grade::Fine,
-        m if m >= 0 => Grade::Plain,
-        _ => Grade::Failed,
-    }
+/// The grade of a check made by `margin` ([`crate::check::margin`]; below 0 a failure): its
+/// band ([`crate::check::band`]) of `settings`' grade floors.
+pub fn grade(settings: &RecipeSettings, margin: i32) -> Grade {
+    const GRADES: [Grade; 5] = [
+        Grade::Failed,
+        Grade::Plain,
+        Grade::Fine,
+        Grade::Marvellous,
+        Grade::Masterwork,
+    ];
+    GRADES[crate::check::band(margin, &settings.grade_floors())]
 }
 
 /// How many of `count` a counted recipe's check made by `margin` ([`crate::check::margin`])
-/// makes: all of it from 0, half rounded up within `half_within`, one within `one_within`, else
-/// none.
-pub fn batch_made(settings: Option<&RecipeSettings>, margin: i32, count: i32) -> i32 {
-    let (half, one) = settings.map_or(COUNTED, |s| (s.half_within, s.one_within));
-    match margin {
-        m if m >= 0 => count,
-        m if m >= -half => (count + 1) / 2,
-        m if m >= -one => count.min(1),
-        _ => 0,
+/// makes, by its band ([`crate::check::band`]) of `settings`' counted floors: all of it from 0,
+/// half rounded up within `half_within`, one within `one_within`, else none.
+pub fn batch_made(settings: &RecipeSettings, margin: i32, count: i32) -> i32 {
+    match crate::check::band(margin, &settings.counted_floors()) {
+        0 => 0,
+        1 => count.min(1),
+        2 => (count + 1) / 2,
+        _ => count,
     }
 }
 
@@ -353,19 +335,15 @@ fn profession<'c>(
 }
 
 /// The check's stat for `recipe`: its profession row's in `data/recipes.toml` where it names one
-/// (Alchemy's Intelligence: herbs are no stock), else [`profession`]'s (the recipe's skill's
-/// `data/stock.toml` row: a steel-headed arrow and a gold ring are Woodcraft's and Jewelcraft's,
-/// by Dexterity), else Strength. Temper and Whittle read it too, with the item's main material
-/// (`temper.rs`).
-pub(super) fn profession_stat(
-    content: &Content,
-    recipe: &RecipeDef,
-    main: Option<MaterialId>,
-) -> Stat {
+/// (Alchemy's Intelligence: herbs are no stock), else its skill's `data/stock.toml` profession's
+/// (a steel-headed arrow and a gold ring are Woodcraft's and Jewelcraft's, by Dexterity),
+/// whatever stock is chosen; the loader requires one of the two (`content/recipe.rs`). Temper
+/// and Whittle read it too (`temper.rs`).
+pub(super) fn profession_stat(content: &Content, recipe: &RecipeDef) -> Stat {
     (content.recipes().profession(recipe.skill))
         .and_then(|row| row.stat)
-        .or_else(|| profession(content, recipe, main).map(|p| p.stat))
-        .unwrap_or(Stat::Strength)
+        .or_else(|| content.stock().profession(recipe.skill).map(|p| p.stat))
+        .expect("the loader requires a stat for every recipe's profession")
 }
 
 /// The dialog's verb for `recipe`: its own (`verb`: a ring is made, not cut), else its
@@ -1133,7 +1111,7 @@ impl Job for Crafting {
         let def = w.content.recipe(self.recipe);
         let (level, me) = (w.state.current(), w.state.player());
         let resolved = resolve(&w.content, w.lore(), level, me, def, self.picks()).ok()?;
-        Some(profession_stat(&w.content, def, resolved.main))
+        Some(profession_stat(&w.content, def))
     }
 
     fn deed(&self) -> Option<crate::world::Deed> {
@@ -1205,9 +1183,9 @@ impl World {
     }
 
     /// The modifier of the player's check for recipe `def` (the module docs).
-    pub(crate) fn craft_modifier(&self, def: &RecipeDef, main: Option<MaterialId>) -> i32 {
+    pub(crate) fn craft_modifier(&self, def: &RecipeDef) -> i32 {
         let content = &self.content;
-        let stat = profession_stat(content, def, main);
+        let stat = profession_stat(content, def);
         self.craft_check(stat, def.skill)
             + fletch::fletcher_check(content, self.state.player(), def)
     }
@@ -1220,7 +1198,7 @@ impl World {
             .map(|m| self.content.material(m).work)
             .sum();
         (
-            self.craft_modifier(def, resolved.main),
+            self.craft_modifier(def),
             def.difficulty + work,
         )
     }
@@ -1279,7 +1257,7 @@ impl World {
             Some(RecipeCount::Dice(dice)) => dice.roll(&mut draw!(self, "craft/count/player")),
             None => 1,
         };
-        let settings = content.recipes().settings.as_ref();
+        let settings = content.recipes().settings();
         let made = batch_made(settings, margin, count.max(1)) * times;
         let made = made.max(0).unsigned_abs().min(resolved.batch.unwrap_or(1));
         let Resolved {
@@ -1312,12 +1290,11 @@ impl World {
     /// made at its grade and the stock spent, or the stock given back in part.
     fn make_out(&mut self, resolved: Resolved, margin: i32) {
         let content = self.content.clone();
-        let settings = content.recipes().settings.as_ref();
+        let settings = content.recipes().settings();
         // Master's hand: the grade comes sooner, never the making (`mastery.rs`).
         let eased = super::mastery::graded_margin(&content, self.state.player(), margin);
         let grade = grade(settings, finer_margin(eased, resolved.finer));
-        let fumble_by = settings.map_or(FUMBLE_BY, |s| s.fumble_by);
-        let fumbled = crate::check::fumbled(margin, fumble_by);
+        let fumbled = crate::check::fumbled(margin, settings.fumble_by);
         let spoilt = match grade {
             Grade::Failed if fumbled => resolved.fumble.or(resolved.failure),
             Grade::Failed => resolved.failure,

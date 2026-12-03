@@ -56,7 +56,9 @@ use super::work::{Job, Task};
 use crate::ability::Unavailable;
 use crate::action::Event;
 use crate::combat;
-use crate::content::{ActionKind, Content, ItemHarm, MaterialId, Offer, RecipeUse, TerrainId};
+use crate::content::{
+    ActionKind, Content, ItemHarm, MaterialId, Offer, RecipeDef, RecipeUse, TerrainId,
+};
 use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg};
 use crate::magic::Worked;
@@ -200,16 +202,9 @@ fn main_material(content: &Content, stack: &Stack) -> Option<MaterialId> {
     stack.parts(content).first().map(|p| p.material)
 }
 
-/// The stat of an attempt by `craft` on `stack`: its recipe's profession's, as a recipe reads it
-/// (`craft_make::profession_stat`: Metalcraft's Strength, Woodcraft's Dexterity, from
-/// `data/stock.toml`), else the item's main material's profession's.
-fn check_stat(content: &Content, craft: Craft, stack: &Stack) -> Stat {
-    let main = main_material(content, stack);
-    match content.recipes().of_use(craft.uses()) {
-        Some(def) => super::craft_make::profession_stat(content, def, main),
-        None => (main.and_then(|m| content.stock().profession_of(content, m)))
-            .map_or(Stat::Strength, |p| p.stat),
-    }
+/// The recipe of `craft`, which an attempt begins only with ([`World::untrained_for`]).
+fn recipe_of(content: &Content, craft: Craft) -> &RecipeDef {
+    (content.recipes().of_use(craft.uses())).expect("an attempt begins only with its recipe")
 }
 
 /// Whether `stack` has all the improvements it can take.
@@ -242,8 +237,8 @@ impl Job for Tempering {
     }
 
     fn stat(&self, w: &World) -> Option<Stat> {
-        let stack = w.state.player().inventory.get(self.item)?;
-        Some(check_stat(&w.content, self.craft, stack))
+        let def = w.content.recipes().of_use(self.craft.uses())?;
+        Some(super::craft_make::profession_stat(&w.content, def))
     }
 
     fn done(&self, w: &mut World, _: &mut Vec<Event>) {
@@ -265,9 +260,16 @@ impl World {
     }
 
     /// Whether the player is untrained in the skill of `craft`'s recipe, saying so
-    /// ([`World::untrained`]).
+    /// ([`World::untrained`]); content without the recipe has no such craft ("You know no such
+    /// recipe."), as a recipe it does not list.
     fn untrained_for(&mut self, craft: Craft) -> bool {
-        (self.skill_of_use(craft.uses())).is_some_and(|skill| self.untrained(skill))
+        match self.skill_of_use(craft.uses()) {
+            Some(skill) => self.untrained(skill),
+            None => {
+                self.say(msg::crafting::NO_SUCH_RECIPE);
+                true
+            }
+        }
     }
 
     /// What the player walking into terrain `terrain` is told, if it offers Temper and they are
@@ -419,12 +421,10 @@ impl World {
     /// made on it so far plus that material's `work`.
     pub(super) fn temper_check(&self, craft: Craft, stack: &Stack) -> (i32, i32) {
         let content = &self.content;
-        let stat = check_stat(content, craft, stack);
+        let def = recipe_of(content, craft);
+        let stat = super::craft_make::profession_stat(content, def);
         let work = main_material(content, stack).map_or(0, |m| content.material(m).work);
-        let modifier = match self.skill_of_use(craft.uses()) {
-            Some(skill) => self.craft_check(stat, skill),
-            None => self.state.player().check_modifier(content, stat),
-        };
+        let modifier = self.craft_check(stat, def.skill);
         let attempts = stack.worked().map_or(0, |w| w.attempts);
         (modifier, content.temper().against(attempts) + work)
     }

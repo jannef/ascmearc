@@ -223,16 +223,15 @@ fn a_recipes_profession_is_its_directorys_for_the_stat_the_skill_and_the_mark() 
     let stats = me.effective_stats(&content);
     let woodcraft = content.recipe(recipe(&w, "knife_by_hand"));
     let metalcraft = content.recipe(recipe(&w, "knife"));
-    let flint = content.material_id("flint");
     // A flint knife by Woodcraft's Dexterity, a steel one by Metalcraft's Strength; both at 50
     // give the same craft points.
     let craft = me.skill_effect_of(&content, woodcraft.skill, crate::skills::Effect::Craft);
     assert_eq!(
-        w.craft_modifier(woodcraft, flint),
+        w.craft_modifier(woodcraft),
         stats.modifier(crate::stats::Stat::Dexterity) + craft
     );
     assert_eq!(
-        w.craft_modifier(metalcraft, content.material_id("steel")),
+        w.craft_modifier(metalcraft),
         stats.modifier(crate::stats::Stat::Strength) + craft
     );
     // Made: the flint knife marks Woodcraft alone, the verb the woodworker's.

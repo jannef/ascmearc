@@ -757,7 +757,7 @@ fn settings(from: &str, to: &str) -> String {
 #[test]
 fn the_settings_file_holds_the_bands() {
     let content = builtin();
-    let bands = content.recipes().settings.as_ref().expect("settings");
+    let bands = content.recipes().settings();
     assert_eq!(
         (
             bands.fine,

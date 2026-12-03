@@ -369,7 +369,7 @@ pub(super) fn brews(content: &Content) -> String {
     let craft = (content.skill(alchemy).benefits.iter())
         .find(|b| b.effect == ascmearc_core::skills::Effect::Craft);
     let bonus = |value: u16| craft.map_or(0, |b| b.at(value));
-    let settings = content.recipes().settings.as_ref();
+    let settings = content.recipes().settings();
     let mut out = String::from("| Potion | Takes | Listed from | Time | Difficulty |");
     for value in BREWERS {
         let _ = write!(out, " Alchemy {value} |");
@@ -503,7 +503,7 @@ fn of_words(
 /// The chance in percent that a check of 2d12 plus `edge` (the bonus less the difficulty) comes
 /// out made (no sure ends).
 fn made_chance(content: &Content, edge: i32) -> f64 {
-    let settings = content.recipes().settings.as_ref();
+    let settings = content.recipes().settings();
     let sides = HIGHEST / 2;
     let mut made = 0;
     for a in 1..=sides {
@@ -518,7 +518,7 @@ fn made_chance(content: &Content, edge: i32) -> f64 {
 /// The grades by the check's margin with their words, then the odds of each for the long sword
 /// at bonuses a smith can reach, then the materials whose `work` moves the difficulty.
 pub(super) fn crafting_grades(content: &Content) -> String {
-    let settings = content.recipes().settings.as_ref();
+    let settings = content.recipes().settings();
     let at = |g: Grade| (0..=40).find(|&m| grade(settings, m) == g).unwrap_or(0);
     let (fine, marvellous, masterwork) = (
         at(Grade::Fine),
@@ -577,11 +577,7 @@ pub(super) fn crafting_grades(content: &Content) -> String {
     for (margin, with, name, n, words) in rows {
         let _ = writeln!(out, "| {margin} | {with} | {name} | {n} | \"{words}\" |");
     }
-    let yield_percent = content
-        .recipes()
-        .settings
-        .as_ref()
-        .map_or(50, |s| s.yield_percent);
+    let yield_percent = content.recipes().settings().yield_percent;
     let _ = writeln!(
         out,
         "\nOnly the margin counts: a roll of 24 makes nothing finer, and a roll of 2 fails only \
@@ -659,9 +655,8 @@ pub(super) fn gem_cutting(content: &Content) -> String {
     else {
         return String::new();
     };
-    let settings = content.recipes().settings.as_ref();
-    let step = settings.map_or(5, |s| s.cut_step);
-    let shatters_by = settings.map_or(10, |s| s.cut_shatters_by);
+    let settings = content.recipes().settings();
+    let (step, shatters_by) = (settings.cut_step, settings.cut_shatters_by);
     let cuts = gems.cuts();
     let first = cuts.iter().position(|c| !c.rough).unwrap_or(0);
     let name = |i: usize| capital(&cuts[i].name);
@@ -842,7 +837,7 @@ pub(super) fn gem_setting(content: &Content) -> String {
         rows.push((soft.name.as_str(), soft.work, bonus, who));
     }
     let sides = HIGHEST / 2;
-    let shatters_by = (content.recipes().settings.as_ref()).map_or(10, |s| s.set_shatters_by);
+    let shatters_by = content.recipes().settings().set_shatters_by;
     for (gem_name, work, bonus, who) in rows {
         let mut counts = [0u32; 3];
         for a in 1..=sides {

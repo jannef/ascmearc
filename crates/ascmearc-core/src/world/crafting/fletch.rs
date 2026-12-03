@@ -95,11 +95,8 @@ pub(super) fn fletcher_seconds(content: &Content, actor: &Actor, recipe: &Recipe
 /// Whether wood is free at `at` on `level` (module docs): its landscape on `data/recipes.toml`'s
 /// `free_wood`.
 pub(super) fn wood_free(content: &Content, level: &LevelState, at: Pos) -> bool {
-    let Some(settings) = content.recipes().settings.as_ref() else {
-        return false;
-    };
-    crate::world::skills::forage::landscape_at(content, level, at)
-        .is_some_and(|l| settings.free_wood.contains(&l))
+    let free = &content.recipes().settings().free_wood;
+    crate::world::skills::forage::landscape_at(content, level, at).is_some_and(|l| free.contains(&l))
 }
 
 /// Whether part `part` of `recipe`'s result is free here for `actor` (module docs): a

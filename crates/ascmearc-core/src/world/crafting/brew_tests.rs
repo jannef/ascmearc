@@ -336,7 +336,7 @@ fn a_failed_brew_spends_the_herbs_for_a_murky_draught_and_a_bad_failure_for_a_bl
     let murky = w.content.object_id("murky_draught").expect("murky");
     assert!(w.lore().label(murky).is_none(), "the brewer knows it");
     // One short of `fumble_by` is still a murky draught; failed by it, a brewer's blunder.
-    let fumble_by = (w.content.recipes().settings.as_ref()).map_or(10, |s| s.fumble_by);
+    let fumble_by = w.content.recipes().settings().fumble_by;
     assert_eq!(fumble_by, 10);
     make_out_for_test(&mut w, "potion_of_healing", &[], 1 - fumble_by);
     assert_eq!(said(&w, 0), "You are left with a murky draught.");
@@ -405,7 +405,7 @@ fn intelligence_is_the_brews_stat() {
     let want = me.effective_stats(&w.content).modifier(Stat::Intelligence)
         + me.skill_effect_of(&w.content, alchemy(&w), crate::skills::Effect::Craft)
         + me.talent_mods(&w.content).vigour.check(Stat::Intelligence);
-    assert_eq!(w.craft_modifier(def, None), want);
+    assert_eq!(w.craft_modifier(def), want);
     assert_eq!(
         me.skill_effect_of(&w.content, alchemy(&w), crate::skills::Effect::Craft),
         8,
