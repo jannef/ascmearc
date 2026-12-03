@@ -19,6 +19,7 @@ mod allies;
 mod altars;
 mod animated;
 mod background;
+mod bodies;
 mod burden;
 mod calendar;
 mod character;
@@ -178,6 +179,7 @@ const TOPICS: &[&[(&str, Table)]] = &[
     altars::TABLES,
     animated::TABLES,
     background::TABLES,
+    bodies::TABLES,
     burden::TABLES,
     calendar::TABLES,
     character::TABLES,

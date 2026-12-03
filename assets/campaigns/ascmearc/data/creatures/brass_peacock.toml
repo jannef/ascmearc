@@ -26,7 +26,7 @@ weight = 20000
 stray = false
 stats = { strength = 12, dexterity = 15, toughness = 15, intelligence = 3, willpower = 16, presence = 14 }
 base_hp = 16
-natural = { defence = 2, protection = 3, name = "brass feathers" }
+natural = { defence = 2, protection = 3, name = "brass feathers", body = "armoured" }
 resist = { piercing = 25, electricity = -25 }
 immune = ["poisoned", "diseased", "bleeding"]
 corpse = false
