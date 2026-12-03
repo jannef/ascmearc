@@ -1016,6 +1016,10 @@ fn skill_reader(effect: crate::skills::Effect) -> (&'static str, &'static str) {
             "world/skills/feint.rs",
             include_str!("../world/skills/feint.rs"),
         ),
+        S::TalkPast => (
+            "world/levels/talk_past.rs",
+            include_str!("../world/levels/talk_past.rs"),
+        ),
         S::Heal => (
             "world/health/heal.rs",
             include_str!("../world/health/heal.rs"),

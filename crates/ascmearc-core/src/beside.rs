@@ -53,8 +53,6 @@ pub enum Target {
     /// A hostile creature in view within reach (a shield bash, the aimed class blows, the weapon
     /// actives aimed in a direction).
     Foe,
-    /// A hostile creature in view with a mind to fool (Feint).
-    Fool,
     /// A beast in view that may be tamed, no ally already (Tame).
     Beast,
     /// A wall that breaks (Dig).
@@ -78,7 +76,6 @@ impl Target {
             Target::Someone => msg::ability::NO_TARGET_SOMEONE,
             Target::Mark => msg::ability::NO_TARGET_MARK,
             Target::Foe => msg::ability::NO_TARGET_FOE,
-            Target::Fool => msg::ability::NO_TARGET_FOOL,
             Target::Beast => msg::ability::NO_TARGET_BEAST,
             Target::Wall => msg::ability::NO_TARGET_WALL,
             Target::Fungus => msg::ability::NO_TARGET_FUNGUS,
@@ -98,7 +95,6 @@ impl Target {
             Target::Someone => "someone",
             Target::Mark => "mark",
             Target::Foe => "foe",
-            Target::Fool => "fool",
             Target::Beast => "beast",
             Target::Wall => "wall",
             Target::Fungus => "fungus",
@@ -134,7 +130,6 @@ impl Beside {
                 Ability::PickLock | Ability::Class(ClassActive::Knock) => Target::Lock,
                 Ability::Class(ClassActive::FieldForge) => Target::Ground,
                 Ability::Steal => Target::Mark,
-                Ability::Feint => Target::Fool,
                 Ability::Tame => Target::Beast,
                 Ability::Gather => Target::Fungus,
                 Ability::ShieldBash => Target::Foe,
@@ -280,9 +275,6 @@ impl PerceptionView<'_> {
                 self.stance(a) != Stance::Hostile
                     && def.animated.is_none()
                     && !self.content.is_mimic(a.creature)
-            }),
-            Target::Fool => self.seen_creature(p).is_some_and(|a| {
-                self.stance(a) == Stance::Hostile && self.content.has_mind(a.creature)
             }),
             Target::Beast => self.seen_creature(p).is_some_and(|a| {
                 !a.ally && !a.companion && self.content.creature(a.creature).tameable

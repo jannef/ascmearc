@@ -65,7 +65,7 @@ player's every attack in `resolve` beside the glare, their positive Dodge halved
 enumeration for hit chances, criticals, miss attribution), `world/combat/fight_tests.rs`.
 Surprise (`docs/dev/surprise.md`): `resolve` asks `World::unaware` of every attack, `startle`s an
 unaware target before the strike's draws, and rolls against `World::flat_footed` (Dexterity and
-Dodge stripped by `Target::without`, Feint's strip) for an unaware or Surprised target.
+Dodge stripped by `Target::without`) for an unaware or Surprised target.
 Critical immunity (#682): `combat::Target::no_criticals`, set by `World::target_of` (and
 `Actor::target`) from `Content::has_vitals` and in `resolve` and `cast.rs::spell_attack` by
 `ambush.rs::vitals`; `combat::strike_with` then treats a

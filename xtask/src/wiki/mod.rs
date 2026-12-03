@@ -1222,7 +1222,8 @@ mod tests {
             benefit("100", "Balance: rough ground's extra cost"),
             "\u{2212}60%"
         );
-        assert_eq!(benefit("100", "Bluff: feint's difficulty"), "+8");
+        assert_eq!(benefit("100", "Bluff: your feint roll"), "+3");
+        assert_eq!(benefit("100", "Bluff: talking past's difficulty"), "+8");
         assert_eq!(benefit("100", "Concentration: mana pool"), "+5 mana");
         assert_eq!(benefit("100", "Decipher script: reading scrolls"), "+8");
         assert_eq!(benefit("100", "Sneak attack: sneak attack dice"), "5d6");
@@ -1235,7 +1236,8 @@ mod tests {
             benefit("200", "Balance: rough ground's extra cost"),
             "\u{2212}100%"
         );
-        assert_eq!(benefit("200", "Bluff: feint's difficulty"), "+12");
+        assert_eq!(benefit("200", "Bluff: your feint roll"), "+5");
+        assert_eq!(benefit("200", "Bluff: talking past's difficulty"), "+12");
         assert_eq!(benefit("200", "Decipher script: reading scrolls"), "+12");
         assert_eq!(benefit("200", "Sneak attack: sneak attack dice"), "7d6");
         assert_eq!(benefit("200", "Tumble: Dodge"), "+9");

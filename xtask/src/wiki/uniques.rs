@@ -623,8 +623,9 @@ fn own_power(content: &Content, u: &UniqueDef) -> String {
             format!(
                 "a hostile {} creature (never one tagged {unless}) that first notices its \
                  wearer makes a Willpower check against {} + the wearer's {} modifier + what \
-                 their Bluff adds to a feint. Failing, it holds back: it is neutral to the \
-                 wearer and their allies until one of them attacks it, casts at it, or tries \
+                 their Bluff adds to talking past a party. Failing, it holds back: it is \
+                 neutral to the wearer and their allies until one of them attacks it, casts at \
+                 it, or tries \
                  to steal from it, and then never checks again. Making peace this way moves \
                  alignment toward good. Creatures already hunting the wearer when it is put \
                  on never check",

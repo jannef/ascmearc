@@ -908,6 +908,9 @@ description = { text = "Olet hieman hidas.", of = "95a398" }
 [porter]
 description = { text = "Vielä kymmenesosa lisää, väistelysi haittaantuu vielä vähemmän, eikä kuormittuneisuus maksa sinulle mitään.", of = "143ebc" }
 
+[practised_feint]
+description = { text = "Harhautuksesi ovat hyvin harjoiteltuja valheita: viholliset lankeavat niihin useammin.", of = "" }
+
 [practised_technique]
 description = { text = "Asetemppusi ovat käyneet sinulle toiseksi luonnoksi: ne vievät sinulta vähemmän aikaa.", of = "df3010" }
 

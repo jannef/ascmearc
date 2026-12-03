@@ -954,7 +954,7 @@ id on another rarity than unique, and a unique without its id.
   `parley_turn` as a creature's turn begins (`ai.rs::creature_turn`, before `decide`) checks a
   hostile creature of the tag and none of the exceptions that is aware of the player wearing it
   (`World::unaware`): Willpower against `difficulty` + the player's stat modifier + Bluff's
-  `Effect::Feint` (`unique/parley/<creature>`); failed, it holds (`uniques.holds_back` if seen,
+  `Effect::TalkPast` (`unique/parley/<creature>`); failed, it holds (`uniques.holds_back` if seen,
   `Deed::MadePeace`, `[shift] make_peace`). `holds_hand` makes it neutral to the player and their
   allies in `world::stance_between` and `ai.rs::nearest_hostile_in_sight`. `break_truce`
   (`resolve`, for the player or an ally striking; `shop.rs::provoke`, the player's spells and

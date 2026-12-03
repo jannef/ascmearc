@@ -88,9 +88,9 @@ do nothing else, except pick what a new level brings or change your
   cultists on the fen road. The tables below mark them "talked past".
 
   Their leader rolls 2d12 plus its [Willpower](stats.md#stat-willpower)
-  [modifier](stats.md#modifiers). It must reach the difficulty a [feint](skill-uses.md#feinting)
-  asks, plus your [Presence](stats.md#stat-presence) modifier, plus what your talents add to
-  Presence checks, plus what your Bluff adds to a feint. If it falls short, "You talk your way
+  [modifier](stats.md#modifiers). It must reach 10, plus your [Presence](stats.md#stat-presence)
+  modifier, plus what your talents add to Presence checks, plus what your Bluff adds to talking
+  past (the [benefits table](skill-benefits.md)). If it falls short, "You talk your way
   past.": they let you go, and it took as long as a word with someone. Otherwise "They are not
   fooled.", and the fight starts as if you had stood to fight. Every try trains Bluff.
 - **Stand and fight.** You go to meet them in the cell's [local area](overworld.md#local-areas).

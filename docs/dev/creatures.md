@@ -567,8 +567,7 @@ are the one readers: the type's own `mind`/`eyes` (`CreatureDef::mind`, `eyes`: 
 wins either way; else a listed tag takes it away; an animated object never has a mind. The
 undead that think (casters, vampires, the spirits that are persons, the dead lords and knights)
 carry `mind = true` over their `undead` tag; the bestial and the animated corpses do not. Readers of
-the mind: the fear rule (`World::fearless`, `world/health/fear.rs`: every source of fear), `intimidate.rs`'s refusal (`World::has_mind`, `ambush.rs`), `feint.rs`
-and its target filter (`beside.rs` `Target::Fool`), `charm.rs::uncharmable` (beside a risen
+the mind: the fear rule (`World::fearless`, `world/health/fear.rs`: every source of fear), `intimidate.rs`'s refusal (`World::has_mind`, `ambush.rs`), `feint.rs::feint_rider`, `charm.rs::uncharmable` (beside a risen
 berserk). Readers of the eyes: `gaze.rs::has_eyes`, `spell_rule.rs::sees_flash` (Flare's
 `only_sighted`), `unseen.rs::invisible_to`. Vitals (`Content::has_vitals`, `docs/dev/surprise.md`)
 are criticals and sneak attacks only. Wiki: `creature_minds` (`creature-minds.md`, "Minds and

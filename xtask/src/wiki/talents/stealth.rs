@@ -61,6 +61,9 @@ pub(super) fn text(content: &Content, effect: &StealthEffect) -> String {
         StealthEffect::PickLock => "the Pick lock ability without Open lock".to_string(),
         StealthEffect::Steal => "the Steal ability without the Steal skill".to_string(),
         StealthEffect::ThrowVoice => "the Throw your voice ability".to_string(),
+        StealthEffect::Feint { value } => {
+            format!("+{value} to your feint roll as you attack (Bluff)")
+        }
         StealthEffect::AmbushThreat { value } => format!(
             "attacks on a creature that has not seen you threaten a critical {value} lower \
              (never below 3)"

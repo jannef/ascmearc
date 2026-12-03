@@ -612,6 +612,8 @@
 #   trap_ease { value }           hidden traps that much easier for it to find (not to disarm)
 #   pick_lock, steal, throw_voice the Pick lock ability without Open lock, the Steal ability
 #                                 without the Steal skill, the Throw your voice ability
+#   feint { value }               that much added to its feint rider's roll (../rules/feint.toml;
+#                                 Practised feint)
 #   ambush_threat { value }       its attacks on a creature that has not seen it threaten a
 #                                 critical that many points lower (1 to 5; ambush dice of the
 #                                 same sides add up: 1d6 and 2d6 are 3d6)

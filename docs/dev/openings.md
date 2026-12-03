@@ -17,7 +17,7 @@ off the thief's table), O4 (#1464: the ladder's top, the finisher folded into Ex
 | Build | Where | The mark rule |
 |---|---|---|
 | `sneak_attack` | `ambush.rs`, when the sneak dice land | the attack ran `choose_mark` or `free_blow_at` first; `builds_on` skips a free blow's at a stranger |
-| `feint` | `feint.rs::feint`, on "falls for it" | `choose_mark(foe)` after the refusals, before the check: a feint at a new foe empties the pool first, then builds; a failed feint builds nothing and still moves the mark |
+| `feint` | `pilfer.rs`, a take with `opening` (the Fambles'); the feint rider (#2648) builds nothing | the take's blow already chose the mark |
 | `mark_kill` | `mark.rs::mark_dies`, from `fight.rs::dies` | the mark is cleared after the build |
 - Patient blade (`talents/patient_blade.toml`): `resource_build` +1 on `mark_kill` (the mark's
   kill gives two) beside its `resource_rate` −50.
@@ -58,8 +58,7 @@ Before the attack, so its sneak attack builds in the new mark's pool:
   direction; the rest are struck through `strike_with` and swept up, an area);
 - `shoot.rs::fire` and `throw`, `weapon_active.rs::active_shot`, `volley.rs` (`choose_at_cell`);
 - `cast.rs::cast_single`, the player's own single-target spell that rolls to hit (a wand's and a
-  scroll's bolt too). Bursts, cones, and other area spells touch nothing;
-- `feint.rs::feint` (O2), after its refusals and before its check: a refused feint moves nothing.
+  scroll's bolt too). Bursts, cones, and other area spells touch nothing.
 
 `free_blow_at`: `free_blow.rs::strike_free` (riposte, opportunist, a lurk's gatekeeper blow,
 hair trigger, retribution, a cleave) and `weapon_ability.rs`'s free shot (Point-blank shot).
@@ -147,8 +146,6 @@ attack. Saves are pinned to the version (no shim).
 free blow sets and never moves or builds on a stranger; a throw counts and a burst does not;
 the mark's death by the thief carries and adds one, by another carries; a departure, a level
 change, and the decay to 0 clear; Exploit's refusal off the mark; the dumps, a save, and a replay);
-`world/skills/feint_tests.rs` (a feint made builds one, at the mark too; a failed one builds none and
-moves the mark; one at a new foe empties first, then builds; a refused one moves nothing);
 `world/classes/openings_tests.rs` (Exploit at level 1, each refusal with no time and nothing spent, the
 spend of all with the words by n and no build, the ladder's dice by n, Low blow's stun and
 to-hit, Improved sneak attack's 2d6 at 32, Master thief's threat by n and the sure critical from

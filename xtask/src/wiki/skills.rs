@@ -8,7 +8,7 @@ use ascmearc_core::check::{CONTEST_WAYS, contest_ways, ways};
 use ascmearc_core::content::{Content, OptionalSkill, RecipeCount, TalentEffect};
 use ascmearc_core::dice::Dice;
 use ascmearc_core::skills::{Effect, SkillId};
-use ascmearc_core::talent::CraftEffect;
+use ascmearc_core::talent::{CraftEffect, StealthEffect};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -86,6 +86,8 @@ pub(super) fn gated_effect(effect: Effect) -> bool {
             | Effect::Wedge
             | Effect::Steal
             | Effect::Feint
+            | Effect::TalkPast
+            | Effect::TalkPast
             | Effect::Heal
             | Effect::Tame
             | Effect::Forage
@@ -133,7 +135,8 @@ fn effect_name(effect: Effect) -> &'static str {
         Effect::Stalk => "going unseen by those you meet on the overworld",
         Effect::Evade => "slipping away from those you meet on the overworld",
         Effect::Steal => "stealing at all, and better",
-        Effect::Feint => "feinting at all, and your feints are harder to see through",
+        Effect::Feint => "feinting as you attack at all, and your feints fool foes more often",
+        Effect::TalkPast => "talking your way past a party you meet on the overworld",
         Effect::SneakDice => "more damage on a foe that has not seen you or is surprised",
         Effect::Surprise => "those you catch unawares recover less often",
         Effect::Initiative => "keeping your wits when caught unawares",
@@ -230,7 +233,8 @@ fn benefit_words(effect: Effect) -> &'static str {
         Effect::Stalk => "their lookout",
         Effect::Evade => "slipping away",
         Effect::Steal => "stealing",
-        Effect::Feint => "feint's difficulty",
+        Effect::Feint => "your feint roll",
+        Effect::TalkPast => "talking past's difficulty",
         Effect::SneakDice => "sneak attack dice",
         Effect::Surprise => "their check's difficulty",
         Effect::Initiative => "initiative check",
@@ -441,30 +445,53 @@ pub(super) fn stealing(_content: &Content) -> String {
     out
 }
 
-/// How often a foe is fooled by the player's feint (Bluff;
-/// `data/rules/feint.toml`), by the edge of their Presence modifier and what Bluff adds over its
-/// Willpower modifier.
+/// How often a feint staggers its foe (Bluff; `data/rules/feint.toml`, the thief design §4.2):
+/// the rule's numbers from data, then the chance per attack by what Bluff and Practised feint add
+/// and the foe's Willpower modifier. A check has no sure ends, so a foe out of reach is never
+/// fooled.
 pub(super) fn feinting(content: &Content) -> String {
     let Some(rules) = content.feint() else {
         return "Nobody feints.\n".into();
     };
     let status = &content.status(rules.status).name;
+    let benefit = (content.skills().iter())
+        .flat_map(|s| s.benefits.iter())
+        .find(|b| b.effect == Effect::Feint);
+    let bluff = |value: u16| benefit.map_or(0, |b| b.at(value));
+    let book = content.talents();
+    let practised = (book.id("practised_feint").map(|id| book.get(id))).map_or(0, |t| {
+        (t.effects.iter())
+            .map(|e| match e {
+                TalentEffect::Stealth(StealthEffect::Feint { value }) => *value,
+                _ => 0,
+            })
+            .sum()
+    });
     let mut out = format!(
-        "The foe rolls 2d12 + its Willpower modifier against {} + your Presence modifier + what \
-         Bluff adds; short of it, it is {status}.\n\n\
-         | Your Presence and Bluff, less its Willpower | Fooled | Not fooled |\n|---:|---:|---:|\n",
+        "You roll 2d12 + what Bluff adds (+{} at 100, +{} at 200) + Practised feint's +{practised} \
+         against {} + the foe's Willpower modifier. Made, it is {status}.\n\n\
+         The chance per attack, by your Bluff and the foe's Willpower modifier (+0 is a score of \
+         10, +4 of 18, +10 of 30):\n\n\
+         | You | Willpower +0 | +4 | +10 |\n|---|---:|---:|---:|\n",
+        bluff(100),
+        bluff(200),
         rules.difficulty
     );
-    for edge in [-6, -3, 0, 3, 6, 9, 12] {
-        let made = ways(0, rules.difficulty + edge);
-        let sign = if edge < 0 { "\u{2212}" } else { "+" };
-        let _ = writeln!(
-            out,
-            "| {sign}{} | {} | {} |",
-            edge.abs(),
-            percent_of(144 - made, 144),
-            percent_of(made, 144)
-        );
+    let rows = [
+        ("A new character's Bluff", 1, false),
+        ("Bluff 60", 60, false),
+        ("Bluff 150", 150, false),
+        ("Practised feint, a new character's Bluff", 1, true),
+        ("Practised feint, Bluff 60", 60, true),
+        ("Practised feint, Bluff 150", 150, true),
+    ];
+    for (who, value, talent) in rows {
+        let bonus = bluff(value) + if talent { practised } else { 0 };
+        let cells: Vec<String> = [0, 4, 10]
+            .iter()
+            .map(|will| percent_of(ways(bonus, rules.difficulty + will), 144))
+            .collect();
+        let _ = writeln!(out, "| {who} (+{bonus}) | {} |", cells.join(" | "));
     }
     out
 }
