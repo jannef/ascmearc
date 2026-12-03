@@ -312,7 +312,7 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   clouds' veil, the land's dark) is the visual light on white map cells (`Painting::wash`,
   `VisualLight::show`), which the shader eases from cell to cell: smooth where a cell's own
   background would step. `MapPresentation::dim` is 1 under the scene, so the light has no
-  readability floor. It is made again `WASH_RATE` (10) times a second of visual time while
+  readability floor. It is made again `[pace] wash` (10) times a second of visual time while
   anything moves.
 - **The land hides the clouds pixel by pixel**: a cloud's dab is drawn under the sky
   (`FreeGlyph::under_sky`), and the free-glyph layer's sky mask (`Painting::sky`, a cell
@@ -320,13 +320,16 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   no dab pops as its middle crosses the land's edge.
 - **The layers are written** by `ui/title_scene.rs::present`: the painting, the sky mask, and
   the particles' cell mask (every cell `seen`) when the layout, the effect switches, or the
-  content changed; the wash and the particles' emitters then and at `WASH_RATE`; the dabs then
-  and at `DAB_RATE` (20 a second: between two the same dabs are pushed again, and the
-  free-glyph layer does not cross). So a window draws the scene `frames` times a second
-  (`title.toml`, 30 by default), not at the display's rate (`title_scene::still_for`,
+  content changed; the wash and the particles' emitters then and at `[pace] wash`; the dabs
+  then and at the graphics quality's `dabs` (`title.toml`'s `[pace.low]`, `[pace.medium]`,
+  `[pace.max]`: 20, 40, 60 a second; between two the same dabs are pushed again, and the
+  free-glyph layer does not cross). So a window draws the scene at the quality's `frames`
+  (40, 40, 60 a second), not at the display's rate (`title_scene::frame_rate`, `still_for`,
   `Frame::wait`: `docs/dev/client.md` "The frame"), behind the menus and behind the death
-  screen once its burn is over: rounded up to a whole number of frames a dab moment (30 draws
-  40), so the frames are evenly spaced and every dab moment is one of them. Only the
+  screen once its burn is over: rounded up to a whole number of frames a dab moment (30 with
+  dabs 20 draws 40), so the frames are evenly spaced and every dab moment is one of them;
+  with nothing in the scene moving (reduced effects) at the pace's `still` (20). The levels
+  were set by measuring the title's main-thread cost at each pace (#2538). Only the
   particles move between two (the sparks, the quickest, cross about 2 of their cells a second,
   a cell a 120th of the scene's span). **Particles** are the engine's, as a run's: the
   `[[field]]`s are field rows over the grid and the mask's margin, in tiles of `TILE` cells
