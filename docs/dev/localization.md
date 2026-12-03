@@ -107,15 +107,19 @@ A `by = "<role>.number"` variant is keyed by CLDR's plural categories (`zero`, `
 which category a count takes: a condition per category but `other`, in CLDR's own rule syntax
 (Unicode TR35 "Language Plural Rules"), tried in that order, `other` for a count none matches.
 English and Finnish write none and take the default, `one` for 1 and `other` for every other
-count (CLDR's `one = "i = 1 and v = 0"`), so their variants are `one` and `other`. A language
-with more forms copies its rules from CLDR's table, samples and all (`@integer …` is ignored):
+count (`one = "n = 1"`), so their variants are `one` and `other`. A language with more forms
+writes a condition for each in that syntax (samples after `@`, as CLDR's chart shows them, are
+ignored). Polish, for whole counts:
 
 ```toml
-[plurals]                  # Polish
-one = "i = 1 and v = 0"
-few = "v = 0 and i % 10 = 2..4 and i % 100 != 12..14"
-many = "v = 0 and i != 1 and i % 10 = 0..1 or v = 0 and i % 10 = 5..9 or v = 0 and i % 100 = 12..14"
+[plurals]
+one = "n = 1"
+few = "n mod 10 in 2..4 and n mod 100 not in 12..14"   # 2–4 after the tens, not 12–14
+many = "n != 1"                                         # tried after few: every other count
 ```
+
+The rule text in this repository (tests, docs, `lang.toml` files) is our own, written from the
+language's grammar, not copied from CLDR's data (Unicode-3.0).
 
 The counts are whole numbers (a phrase's count, an `Arg::Number`, a list's length), so `n` and
 `i` are the count's absolute value and the fraction and exponent operands (`v`, `w`, `f`, `t`,
@@ -134,8 +138,8 @@ English or Finnish file is an error.
 The rules are each language's data, read by the crate's own parser, not `icu_plurals` (the
 issue's other option): ICU4X is Unicode-3.0, outside the MIT-or-Apache set the library keeps,
 and brings a data provider and every locale's data for what is a parser of a few hundred lines
-here; a translator pastes the same rule text from CLDR's chart, and a language CLDR lacks (a
-constructed one) writes its own. The keys were `one` and `many` before, `many` meaning "not one"; they are `other`
+here; a translator writes the language's rules in the same syntax, and so can a language CLDR
+lacks (a constructed one). The keys were `one` and `many` before, `many` meaning "not one"; they are `other`
 now in every file (`many` is a different category in Polish or Arabic), and the Finnish `of`
 hashes of those entries were restamped with the renaming, their text unchanged.
 

@@ -562,20 +562,9 @@ wystan = { word = "Wystan el Negro", proper = true, gender = "m" }
     /// genitive for `many`.
     fn polish() -> Generic {
         let plurals = PluralRules::empty()
-            .with(Category::One, "i = 1 and v = 0")
-            .and_then(|p| {
-                p.with(
-                    Category::Few,
-                    "v = 0 and i % 10 = 2..4 and i % 100 != 12..14",
-                )
-            })
-            .and_then(|p| {
-                p.with(
-                    Category::Many,
-                    "v = 0 and i != 1 and i % 10 = 0..1 or v = 0 and i % 10 = 5..9 \
-                     or v = 0 and i % 100 = 12..14",
-                )
-            })
+            .with(Category::One, "n = 1")
+            .and_then(|p| p.with(Category::Few, "n % 10 = 2..4 and n % 100 != 12..14"))
+            .and_then(|p| p.with(Category::Many, "n != 1"))
             .expect("parses");
         let mut spec = GenericSpec::new(vec!["nom".into(), "nom_pl".into(), "gen_pl".into()]);
         spec.plural = Some("nom_pl".into());

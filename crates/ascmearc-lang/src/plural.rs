@@ -11,15 +11,11 @@
 //! ```
 //! use ascmearc_lang::plural::{Category, PluralRules};
 //!
+//! // Polish for whole counts: 1; then 2–4 after the tens but not 12–14; then every other.
 //! let polish = PluralRules::empty()
-//!     .with(Category::One, "i = 1 and v = 0").unwrap()
-//!     .with(Category::Few, "v = 0 and i % 10 = 2..4 and i % 100 != 12..14").unwrap()
-//!     .with(
-//!         Category::Many,
-//!         "v = 0 and i != 1 and i % 10 = 0..1 or v = 0 and i % 10 = 5..9 \
-//!          or v = 0 and i % 100 = 12..14",
-//!     )
-//!     .unwrap();
+//!     .with(Category::One, "n = 1").unwrap()
+//!     .with(Category::Few, "n mod 10 in 2..4 and n mod 100 not in 12..14").unwrap()
+//!     .with(Category::Many, "n != 1").unwrap();
 //! assert_eq!(polish.category(1), Category::One);
 //! assert_eq!(polish.category(22), Category::Few);
 //! assert_eq!(polish.category(12), Category::Many);
@@ -27,8 +23,8 @@
 //!
 //! The counts the crate says are whole numbers (a phrase's count, an [`crate::Arg::Number`], a
 //! list's length), so of CLDR's operands `n` and `i` are the count's absolute value and the
-//! fraction and exponent operands (`v`, `w`, `f`, `t`, `c`, `e`) are 0. A rule copied from CLDR
-//! with its samples (`@integer 2~4, 22~24, …`) reads: everything from the `@` on is ignored.
+//! fraction and exponent operands (`v`, `w`, `f`, `t`, `c`, `e`) are 0. A rule written with
+//! samples (`@integer 3, 4, 5`) reads: everything from the `@` on is ignored.
 //! Without rules of its own a language has [`PluralRules::default`]: `one` for 1, `other` for
 //! every other count, as English and Finnish say it.
 
@@ -128,12 +124,11 @@ pub struct PluralRules {
     rules: Vec<(Category, Condition)>,
 }
 
-/// `one` for 1, `other` for every other count: English's and Finnish's rule (CLDR's `i = 1 and
-/// v = 0`, for whole numbers).
+/// `one` for 1, `other` for every other count: English's and Finnish's rule for whole numbers.
 impl Default for PluralRules {
     fn default() -> Self {
         Self::empty()
-            .with(Category::One, "i = 1 and v = 0")
+            .with(Category::One, "n = 1")
             .expect("the built-in rule parses")
     }
 }
@@ -472,27 +467,25 @@ mod tests {
             .join(" ")
     }
 
+    /// Polish's three forms for whole counts, written for this test: `few` is 2 to 4 after the
+    /// tens but not 12 to 14, `many` every other count but 1 (tried after `few`).
     fn polish() -> PluralRules {
         rules(&[
-            (One, "i = 1 and v = 0 @integer 1"),
-            (
-                Few,
-                "v = 0 and i % 10 = 2..4 and i % 100 != 12..14 @integer 2~4, 22~24, 32~34, …",
-            ),
-            (
-                Many,
-                "v = 0 and i != 1 and i % 10 = 0..1 or v = 0 and i % 10 = 5..9 or v = 0 and i % 100 = 12..14",
-            ),
+            (One, "n = 1 @integer 1"),
+            (Few, "i % 10 = 2..4 and i % 100 != 12..14 @integer 3, 4, 23"),
+            (Many, "n != 1"),
         ])
     }
 
+    /// Arabic's six for whole counts, written for this test: 0, 1, 2; 3 to 10 after the
+    /// hundreds; 11 to 99 after them (tried after `few`, so "not 0 to 10"); the rest `other`.
     fn arabic() -> PluralRules {
         rules(&[
             (Zero, "n = 0"),
             (One, "n = 1"),
             (Two, "n = 2"),
-            (Few, "n % 100 = 3..10"),
-            (Many, "n % 100 = 11..99"),
+            (Few, "n % 100 within 3..10"),
+            (Many, "n % 100 != 0..10"),
         ])
     }
 
@@ -532,31 +525,28 @@ mod tests {
     }
 
     #[test]
-    fn the_word_forms_and_the_exponent_read() {
+    fn the_word_forms_and_the_fraction_and_exponent_operands_read() {
+        // Russian's forms for whole counts, written for this test in the word forms.
         let russian = rules(&[
-            (One, "v = 0 and i mod 10 is 1 and i mod 100 is not 11"),
-            (
-                Few,
-                "v = 0 and i mod 10 in 2..4 and i mod 100 not in 12..14",
-            ),
-            (
-                Many,
-                "v = 0 and i % 10 = 0 or v = 0 and i % 10 within 5..9 or v = 0 and i % 100 = 11..14",
-            ),
+            (One, "n mod 100 is not 11 and n mod 10 is 1"),
+            (Few, "n mod 100 not in 12..14 and n mod 10 in 2..4"),
+            (Many, "n mod 100 in 11..14 or n mod 10 within 0, 5..9"),
         ]);
         assert_eq!(
             say(&russian, [1, 2, 5, 11, 21, 22, 111, 112]),
             "1:one 2:few 5:many 11:many 21:one 22:few 111:many 112:many"
         );
-        let french = rules(&[
-            (One, "i = 0,1"),
+        // A made-up rule over the fraction and exponent operands, which are 0 for a whole count:
+        // `w = 0` always holds, `t != 0` and `e = 1..9` never.
+        let millions = rules(&[
+            (One, "n = 0, 1"),
             (
                 Many,
-                "e = 0 and i != 0 and i % 1000000 = 0 and v = 0 or e != 0..5",
+                "w = 0 and n % 1000000 = 0 and n is not 0 or t != 0 or e = 1..9",
             ),
         ]);
         assert_eq!(
-            say(&french, [0, 1, 2, 1_000_000, 2_000_000, 1_000_001]),
+            say(&millions, [0, 1, 2, 1_000_000, 2_000_000, 1_000_001]),
             "0:one 1:one 2:other 1000000:many 2000000:many 1000001:other"
         );
     }
@@ -566,7 +556,7 @@ mod tests {
         let table: BTreeMap<String, String> = [
             ("one", "n = 1"),
             ("two", "n = 2"),
-            ("other", " @integer 0, 3~17, 100, …"),
+            ("other", " @integer 0, 3, 4"),
         ]
         .into_iter()
         .map(|(k, v)| (k.to_string(), v.to_string()))

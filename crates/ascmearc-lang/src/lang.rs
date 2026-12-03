@@ -85,7 +85,7 @@ pub struct LangFile {
     #[cfg_attr(feature = "serde", serde(default = "default_number_words"))]
     pub number_words: u32,
     /// `[plurals]`: the condition of each plural category but `other`, in CLDR's syntax
-    /// (`few = "i % 10 = 2..4 and i % 100 != 12..14"`; [`crate::plural`]); without the table,
+    /// (`two = "n = 2"`; [`crate::plural`]); without the table,
     /// `one` for 1 and `other` for every other count.
     #[cfg_attr(feature = "serde", serde(default))]
     pub plurals: PluralRules,

@@ -1203,9 +1203,9 @@ morphology = "generic"
 zero = "n = 0"
 one = "n = 1"
 two = "n = 2"
-few = "n % 100 = 3..10"
-many = "n % 100 = 11..99"
-other = " @integer 100~102, 200~202, …"
+few = "n % 100 within 3..10"
+many = "n % 100 != 0..10"
+other = " @integer 100, 101, 102"
 [generic]
 forms = ["sg", "du", "pl"]
 plural = "pl"

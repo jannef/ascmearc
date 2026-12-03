@@ -43,8 +43,8 @@
 //! [`LangFile`], [`GenericSpec`]) and the enums that will gain a kind ([`Arg`], [`Word`],
 //! [`Modifier`], [`Note`], [`Person`], [`Gender`], [`Segment`], [`Template`], and every error)
 //! are `#[non_exhaustive]`: a program builds them with their constructors and matches them with
-//! a wildcard arm. [`Category`] is CLDR's closed set of six and stays exhaustive. [`Morphology`] and [`Lexicon`] are traits a program implements; nothing is
-//! sealed.
+//! a wildcard arm. [`Category`] is CLDR's closed set of six and stays exhaustive. [`Morphology`]
+//! and [`Lexicon`] are traits a program implements; nothing is sealed.
 
 pub mod lang;
 pub mod lexicon;
