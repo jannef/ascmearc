@@ -415,10 +415,10 @@ pub use outcome::{
 pub use overworld::{Landscape, LocalArea, local_area_id, parse_local_area};
 pub use part::{MAX_OBJECT_PARTS, MAX_PARTS, Part, PartDef, PartId, PartRole};
 pub use particles::{
-    ALPHA_POINTS, AlphaPoint, AmountLimits, COLORS as PARTICLE_COLORS, CONTENT_MASKS, ContentMask,
-    GLYPHS as PARTICLE_GLYPHS, GlyphPick, Lean, MaskSet, ParticleAmount, ParticleKind,
+    ALPHA_POINTS, AlphaPoint, COLORS as PARTICLE_COLORS, CONTENT_MASKS, ContentMask,
+    GLYPHS as PARTICLE_GLYPHS, GlyphPick, GraphicsQuality, Lean, MaskSet, ParticleKind,
     ParticleKindId, ParticleLayer, ParticleLimits, ParticleTrigger, Particles, Placement,
-    PlacementWhen, Span, Sun, THEN_COUNT,
+    PlacementWhen, QualityLimits, Span, Sun, THEN_COUNT,
 };
 pub use patron::PatronRules;
 pub use piety::{

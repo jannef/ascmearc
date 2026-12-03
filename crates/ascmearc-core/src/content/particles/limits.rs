@@ -1,6 +1,6 @@
 //! The particle limits (`[limits]`, `assets/data/particles/limits.toml`; docs/design/particles.md
 //! §4.4): what the content may ask for, what one frame may hold, and what each choice of the
-//! player's particle amount does to those. Every number is data; what is fixed here is only the
+//! player's graphics quality does to those. Every number is data; what is fixed here is only the
 //! ceilings a limits file may not pass, so a typing mistake cannot ask the GPU for gigabytes.
 
 use serde::Deserialize;
@@ -18,64 +18,65 @@ const CUSTOM: u32 = 4096;
 const SCALE: (f32, f32) = (0.01, 16.0);
 const FRAME_MS: f32 = 1000.0;
 
-/// The player's particle amount (the settings' `particle_amount`).
+/// The player's graphics quality (the settings' `graphics_quality`): what the graphics may cost.
+/// The particles read it here for their budgets; the client's other costs may read it too.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ParticleAmount {
+pub enum GraphicsQuality {
     Low,
     Medium,
     Max,
 }
 
-impl ParticleAmount {
-    pub const ALL: [ParticleAmount; 3] = [
-        ParticleAmount::Low,
-        ParticleAmount::Medium,
-        ParticleAmount::Max,
+impl GraphicsQuality {
+    pub const ALL: [GraphicsQuality; 3] = [
+        GraphicsQuality::Low,
+        GraphicsQuality::Medium,
+        GraphicsQuality::Max,
     ];
 
-    /// The amount as the limits file and the settings file write it.
+    /// The quality as the limits file and the settings file write it.
     pub const fn name(self) -> &'static str {
         match self {
-            ParticleAmount::Low => "low",
-            ParticleAmount::Medium => "medium",
-            ParticleAmount::Max => "max",
+            GraphicsQuality::Low => "low",
+            GraphicsQuality::Medium => "medium",
+            GraphicsQuality::Max => "max",
         }
     }
 
-    /// The amount the limits file and the settings file name `name`.
+    /// The quality the limits file and the settings file name `name`.
     pub fn from_name(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|a| a.name() == name)
     }
 }
 
-/// What one choice of the particle amount does.
+/// What one choice of the graphics quality does to the particles.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AmountLimits {
+pub struct QualityLimits {
     /// Multiplies the frame's four budgets.
     pub scale: f32,
-    /// The deepest level of a `then` chain drawn at this amount; `None` is the content's.
+    /// The deepest level of a `then` chain drawn at this quality; `None` is the content's.
     #[serde(default)]
     pub chain_depth: Option<u32>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Amounts {
-    low: AmountLimits,
-    medium: AmountLimits,
-    max: AmountLimits,
+struct Qualities {
+    low: QualityLimits,
+    medium: QualityLimits,
+    max: QualityLimits,
 }
 
-/// How the first launch picks the particle amount from the GPU's measured fill
-/// (`[limits.detect]`): the highest amount whose fill budget the GPU blends within `frame_ms ×
-/// margin` ([`ParticleLimits::amount_for`]).
+/// How the first launch picks the graphics quality from the GPU's measured fill
+/// (`[limits.detect]`): the highest quality whose fill budget the GPU blends within `frame_ms ×
+/// margin` ([`ParticleLimits::quality_for`]).
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DetectLimits {
     /// Milliseconds of a frame the particles' whole fill budget may take.
     pub frame_ms: f32,
-    /// The share of `frame_ms` an amount may plan for: room for what the measure misses.
+    /// The share of `frame_ms` a quality may plan for: room for what the measure misses.
     pub margin: f32,
 }
 
@@ -104,8 +105,8 @@ pub struct ParticleLimits {
     pub fill: f32,
     /// A frame's particles of the CPU path.
     pub custom: u32,
-    amount: Amounts,
-    /// The first launch's choice of the amount.
+    quality: Qualities,
+    /// The first launch's choice of the quality.
     pub detect: DetectLimits,
 }
 
@@ -114,7 +115,7 @@ impl Default for ParticleLimits {
     /// (docs/dev/content.md). Kinds are never checked against these: content that has a kind
     /// must have the file.
     fn default() -> Self {
-        let amount = |scale, chain_depth| AmountLimits { scale, chain_depth };
+        let quality = |scale, chain_depth| QualityLimits { scale, chain_depth };
         Self {
             kinds: 1024,
             emitter: 1024,
@@ -125,10 +126,10 @@ impl Default for ParticleLimits {
             instances: 2_000_000,
             fill: 4.0,
             custom: 256,
-            amount: Amounts {
-                low: amount(0.25, Some(1)),
-                medium: amount(1.0, Some(2)),
-                max: amount(4.0, None),
+            quality: Qualities {
+                low: quality(0.25, Some(1)),
+                medium: quality(1.0, Some(2)),
+                max: quality(4.0, None),
             },
             detect: DetectLimits {
                 frame_ms: 4.0,
@@ -139,37 +140,37 @@ impl Default for ParticleLimits {
 }
 
 impl ParticleLimits {
-    /// What the particle amount `amount` does.
-    pub fn amount(&self, amount: ParticleAmount) -> AmountLimits {
-        match amount {
-            ParticleAmount::Low => self.amount.low,
-            ParticleAmount::Medium => self.amount.medium,
-            ParticleAmount::Max => self.amount.max,
+    /// What the graphics quality `quality` does to the particles.
+    pub fn quality(&self, quality: GraphicsQuality) -> QualityLimits {
+        match quality {
+            GraphicsQuality::Low => self.quality.low,
+            GraphicsQuality::Medium => self.quality.medium,
+            GraphicsQuality::Max => self.quality.max,
         }
     }
 
-    /// The deepest chain level drawn at `amount`: the smaller of the content's `chain_depth` and
-    /// the amount's (one that gives none, or more, takes the content's).
-    pub fn chain_depth_at(&self, amount: ParticleAmount) -> u32 {
-        let own = self.amount(amount).chain_depth;
+    /// The deepest chain level drawn at `quality`: the smaller of the content's `chain_depth` and
+    /// the quality's (one that gives none, or more, takes the content's).
+    pub fn chain_depth_at(&self, quality: GraphicsQuality) -> u32 {
+        let own = self.quality(quality).chain_depth;
         own.map_or(self.chain_depth, |depth| depth.min(self.chain_depth))
     }
 
-    /// The amount for a GPU that blends a pixel of particle in `ns_per_px` nanoseconds, over a
+    /// The quality for a GPU that blends a pixel of particle in `ns_per_px` nanoseconds, over a
     /// view of `view_px` pixels: the highest whose fill budget (`fill × scale` areas of the
     /// view) it draws within `detect.frame_ms × detect.margin`; Low when none fits.
-    pub fn amount_for(&self, ns_per_px: f32, view_px: f32) -> ParticleAmount {
+    pub fn quality_for(&self, ns_per_px: f32, view_px: f32) -> GraphicsQuality {
         let most = f64::from(self.detect.frame_ms) * 1e6 * f64::from(self.detect.margin);
         let layer = f64::from(ns_per_px) * f64::from(view_px);
         let cost =
-            |a: ParticleAmount| f64::from(self.fill) * f64::from(self.amount(a).scale) * layer;
-        (ParticleAmount::ALL.into_iter().rev())
+            |a: GraphicsQuality| f64::from(self.fill) * f64::from(self.quality(a).scale) * layer;
+        (GraphicsQuality::ALL.into_iter().rev())
             .find(|&a| cost(a) <= most)
-            .unwrap_or(ParticleAmount::Low)
+            .unwrap_or(GraphicsQuality::Low)
     }
 
     /// What is wrong with the file, if anything: every number positive and under its ceiling
-    /// (an amount's `chain_depth` may be 0).
+    /// (a quality's `chain_depth` may be 0).
     pub(super) fn check(&self) -> Result<(), String> {
         for (name, value, ceiling) in [
             ("kinds", self.kinds, KINDS),
@@ -200,17 +201,17 @@ impl ParticleLimits {
         if !(margin.is_finite() && margin > 0.0 && margin <= 1.0) {
             return Err(format!("`detect.margin` is {margin}: it goes above 0 to 1"));
         }
-        for which in ParticleAmount::ALL {
-            let amount = self.amount(which);
-            let err = |m: String| Err(format!("amount `{}`: {m}", which.name()));
-            let scale = amount.scale;
+        for which in GraphicsQuality::ALL {
+            let quality = self.quality(which);
+            let err = |m: String| Err(format!("quality `{}`: {m}", which.name()));
+            let scale = quality.scale;
             if !(scale.is_finite() && (SCALE.0..=SCALE.1).contains(&scale)) {
                 return err(format!(
                     "`scale` is {scale}: it goes from {} to {}",
                     SCALE.0, SCALE.1
                 ));
             }
-            if let Some(depth) = amount.chain_depth.filter(|d| *d > CHAIN_DEPTH) {
+            if let Some(depth) = quality.chain_depth.filter(|d| *d > CHAIN_DEPTH) {
                 return err(format!(
                     "`chain_depth` is {depth}: its ceiling is {CHAIN_DEPTH}"
                 ));
@@ -245,13 +246,13 @@ emitters = 16384
 instances = 2000000
 fill = 4.0
 custom = 256
-[amount.low]
+[quality.low]
 scale = 0.25
 chain_depth = 1
-[amount.medium]
+[quality.medium]
 scale = 1.0
 chain_depth = 2
-[amount.max]
+[quality.max]
 scale = 4.0
 [detect]
 frame_ms = 4.0
@@ -269,7 +270,7 @@ margin = 0.85
     }
 
     #[test]
-    fn the_shipped_limits_load_and_each_amount_cuts_chains_at_its_depth() {
+    fn the_shipped_limits_load_and_each_quality_cuts_chains_at_its_depth() {
         let limits = parse(SHIPPED).expect("valid");
         assert_eq!(
             limits,
@@ -281,17 +282,17 @@ margin = 0.85
             (1024, 1024, 4)
         );
         assert_eq!((limits.margin, limits.chain_depth), (4, 3));
-        assert_eq!(limits.amount(ParticleAmount::Low).scale, 0.25);
-        assert_eq!(limits.amount(ParticleAmount::Max).chain_depth, None);
-        let depths = ParticleAmount::ALL.map(|a| limits.chain_depth_at(a));
+        assert_eq!(limits.quality(GraphicsQuality::Low).scale, 0.25);
+        assert_eq!(limits.quality(GraphicsQuality::Max).chain_depth, None);
+        let depths = GraphicsQuality::ALL.map(|a| limits.chain_depth_at(a));
         assert_eq!(depths, [1, 2, 3], "max takes the content's");
-        // An amount's depth above the content's means the content's; 0 draws no follow-up.
+        // A quality's depth above the content's means the content's; 0 draws no follow-up.
         let deep = SHIPPED.replacen("chain_depth = 2", "chain_depth = 4", 1);
         let limits = parse(&deep).expect("one above the content's is allowed");
-        assert_eq!(limits.chain_depth_at(ParticleAmount::Medium), 3);
+        assert_eq!(limits.chain_depth_at(GraphicsQuality::Medium), 3);
         let none = SHIPPED.replacen("chain_depth = 1", "chain_depth = 0", 1);
-        let limits = parse(&none).expect("0 is allowed on an amount");
-        assert_eq!(limits.chain_depth_at(ParticleAmount::Low), 0);
+        let limits = parse(&none).expect("0 is allowed on a quality");
+        assert_eq!(limits.chain_depth_at(GraphicsQuality::Low), 0);
     }
 
     #[test]
@@ -311,7 +312,7 @@ margin = 0.85
             assert_eq!(with(line, ""), format!("missing field `{name}`"));
         }
         assert_eq!(with("scale = 1.0\n", ""), "missing field `scale`");
-        let no_medium = with("[amount.medium]\nscale = 1.0\nchain_depth = 2\n", "");
+        let no_medium = with("[quality.medium]\nscale = 1.0\nchain_depth = 2\n", "");
         assert_eq!(no_medium, "missing field `medium`");
         assert!(with("custom = 256", "custom = 256\nrows = 3").contains("unknown field `rows`"));
     }
@@ -382,27 +383,27 @@ margin = 0.85
             (
                 "scale = 0.25",
                 "scale = 0.001",
-                "amount `low`: `scale` is 0.001: it goes from 0.01 to 16",
+                "quality `low`: `scale` is 0.001: it goes from 0.01 to 16",
             ),
             (
                 "scale = 4.0",
                 "scale = 17",
-                "amount `max`: `scale` is 17: it goes from 0.01 to 16",
+                "quality `max`: `scale` is 17: it goes from 0.01 to 16",
             ),
             (
                 "chain_depth = 2",
                 "chain_depth = 7",
-                "amount `medium`: `chain_depth` is 7: its ceiling is 6",
+                "quality `medium`: `chain_depth` is 7: its ceiling is 6",
             ),
             (
                 "instances = 2000000",
                 "instances = 5000000",
-                "amount `max`: `instances` × `scale` is 20000000: its ceiling is 16777216",
+                "quality `max`: `instances` × `scale` is 20000000: its ceiling is 16777216",
             ),
             (
                 "fill = 4.0",
                 "fill = 20.0",
-                "amount `max`: `fill` × `scale` is 80: its ceiling is 64",
+                "quality `max`: `fill` × `scale` is 80: its ceiling is 64",
             ),
         ] {
             assert_eq!(with(from, to), why);
@@ -430,26 +431,29 @@ margin = 0.85
     }
 
     #[test]
-    fn the_amount_for_a_measured_gpu_is_the_highest_whose_fill_fits() {
+    fn the_quality_for_a_measured_gpu_is_the_highest_whose_fill_fits() {
         let limits = parse(SHIPPED).expect("valid");
         let view = 1920.0 * 1080.0;
         // 4 ms × 0.85 = 3.4 ms. Max's fill is 16 views, Medium's 4, Low's 1.
         let fits = |ns: f32, layers: f32| f64::from(ns * view * layers) <= 3.4e6;
         let ns = 0.05;
         assert!(fits(ns, 16.0));
-        assert_eq!(limits.amount_for(ns, view), ParticleAmount::Max);
+        assert_eq!(limits.quality_for(ns, view), GraphicsQuality::Max);
         let ns = 0.2;
         assert!(!fits(ns, 16.0) && fits(ns, 4.0));
-        assert_eq!(limits.amount_for(ns, view), ParticleAmount::Medium);
+        assert_eq!(limits.quality_for(ns, view), GraphicsQuality::Medium);
         let ns = 1.0;
         assert!(!fits(ns, 4.0) && fits(ns, 1.0));
-        assert_eq!(limits.amount_for(ns, view), ParticleAmount::Low);
+        assert_eq!(limits.quality_for(ns, view), GraphicsQuality::Low);
         // Too slow for any: Low, the least there is.
-        assert_eq!(limits.amount_for(100.0, view), ParticleAmount::Low);
+        assert_eq!(limits.quality_for(100.0, view), GraphicsQuality::Low);
         // A larger view costs more of the same GPU.
-        assert_eq!(limits.amount_for(0.05, 4.0 * view), ParticleAmount::Medium);
-        let names = ParticleAmount::ALL.map(|a| ParticleAmount::from_name(a.name()));
-        assert_eq!(names, ParticleAmount::ALL.map(Some));
-        assert_eq!(ParticleAmount::from_name("high"), None);
+        assert_eq!(
+            limits.quality_for(0.05, 4.0 * view),
+            GraphicsQuality::Medium
+        );
+        let names = GraphicsQuality::ALL.map(|a| GraphicsQuality::from_name(a.name()));
+        assert_eq!(names, GraphicsQuality::ALL.map(Some));
+        assert_eq!(GraphicsQuality::from_name("high"), None);
     }
 }

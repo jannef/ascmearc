@@ -19,7 +19,7 @@ four particles (§3.1), and `density` on a placement (§3.2). They fit the rows 
 (§4.3), and §7 records them as the owner's exception to its rule 1. The same day the owner
 allowed `then` **chains**: a follow-up may have its own, as deep as the limits file's
 `chain_depth` (3 shipped), and a cycle is refused at load (§3.1, §4.3, §9.7, §11); the
-player's particle amount cuts chains shorter, each choice's depth in the limits file too
+player's graphics quality cuts chains shorter, each choice's depth in the limits file too
 (§4.4).
 
 **The owner's request** (2026-12-01, binding): particle systems described as **pure data** and
@@ -250,7 +250,7 @@ and so on. A particle of level `n` exists only if every ancestor does: a root sl
 one child `j₁` of the level-1 count, then `j₂` of the level-2 count, … The path `j₁ … jₙ`
 names it.
 
-The player's particle amount may draw fewer levels than the content writes: the depth drawn
+The player's graphics quality may draw fewer levels than the content writes: the depth drawn
 is the smaller of the content's `chain_depth` and the setting's (§4.4). A level cut off is
 not drawn; the levels above it are drawn exactly as they would be.
 
@@ -550,22 +550,22 @@ field_slots = 4         # time slots of one cell of a field: `rate × life` + 1
 margin = 4              # cells of mask round the map, and a field kind's reach (§9.7)
 chain_depth = 3         # `then` steps below the emitted kind (§3.1): the deepest the content may write
 
-# What one frame may hold. Scaled by the player's particle amount.
+# What one frame may hold. Scaled by the player's graphics quality.
 emitters = 16384        # emitter rows
 instances = 2000000     # instances, live or not
 fill = 4.0              # particle area, in areas of the view
 custom = 256            # particles of the CPU path (§8)
 
 # The player's setting: each choice scales the frame's four, and cuts chains at its depth.
-[limits.amount.low]
+[limits.quality.low]
 scale = 0.25
 chain_depth = 1         # the first follow-up only: a drop keeps its ring
 
-[limits.amount.medium]
+[limits.quality.medium]
 scale = 1.0
 chain_depth = 2
 
-[limits.amount.max]
+[limits.quality.max]
 scale = 4.0             # no `chain_depth`: the content's own, above
 ```
 
@@ -574,7 +574,7 @@ These numbers are provisional. PR 3's measurement (§10) sets the ones that ship
 | Limit | What it bounds | Over it |
 |---|---|---|
 | `kinds`, `emitter`, `field_slots`, `margin`, `chain_depth` | the content | the content fails to load, naming the file (§9.7) |
-| an amount's `chain_depth` | how deep a chain is drawn at that setting | the levels below it are not drawn (below) |
+| a quality's `chain_depth` | how deep a chain is drawn at that setting | the levels below it are not drawn (below) |
 | `emitters`, `instances` | a frame's rows, and its vertex work | the drop order below |
 | `fill` | a frame's pixels | the drop order below |
 | `custom` | the CPU path | `custom::push` stops there |
@@ -600,14 +600,14 @@ fill would pass its budget, the client leaves out ambient terrain emitters, fart
 the player first, until it fits. Bursts, trails, creatures, and fields are never left out
 that way. A field that alone does not fit is not drawn, and the log says so once.
 
-**The player's setting.** A row in the settings screen, with the other effects:
+**The player's setting.** The graphics quality, a row of its own in the settings screen (#2539: one setting that any cost may read, the particles first):
 
 | | English | Finnish |
 |---|---|---|
-| the row | Particle amount | Hiukkasten määrä |
-| its choices | Low, Medium, Max | Pieni, Keskitaso, Maksimi |
+| the row | Graphics quality | Grafiikan laatu |
+| its choices | Low, Medium, Max | Matala, Keskitaso, Maksimi |
 
-It is `particle_amount` in the settings file's `[effects]`, `"low"`, `"medium"`, or `"max"`; the default is `"max"`. It does two things and
+It is `graphics_quality` at the top of the settings file, `"low"`, `"medium"`, or `"max"`; the default is `"max"`. It does two things and
 nothing else: it multiplies the four frame budgets by its `scale`, and it cuts `then` chains
 at its `chain_depth`. The content's limits are not scaled, so the same content loads on every
 setting, and what thins first is the drop order above.
@@ -630,7 +630,7 @@ why:
 | Max | the content's (3 shipped) | nothing is cut |
 
 The `particles` switch and reduced effects still turn particles off whatever
-the amount is. It is a fixed row of a menu, not a command: no `KeyCommand`, nothing
+the quality is. It is a fixed row of a menu, not a command: no `KeyCommand`, nothing
 rebindable. Its text is in `assets/lang/` in English and Finnish, in the PR that adds it.
 
 **The engine holds no limit of its own.** It sizes the kinds table and the emitter buffer to
@@ -651,11 +651,11 @@ browser a hung GPU is a lost device):
 | `margin` | 16 | the mask grows with it on every side |
 | `chain_depth` | 6 | a level-6 particle does the work of seven, and its level's instances are up to 4⁶ = 4096 times its root slots'; past that a chain is a cost, not a look |
 | `emitters` | 65 536 | a buffer of 5 MB, well inside the 128 MB a WebGPU device must allow |
-| `instances`, after the amount's `scale` | 16 777 216 | a hundred million vertex runs a frame: past what any target draws at 60 frames a second |
-| `fill`, after the amount's `scale` | 64 | sixty-four blended layers over the whole view, at four samples a pixel |
+| `instances`, after a quality's `scale` | 16 777 216 | a hundred million vertex runs a frame: past what any target draws at 60 frames a second |
+| `fill`, after a quality's `scale` | 64 | sixty-four blended layers over the whole view, at four samples a pixel |
 | `custom` | 4096 | these are built and lit on the CPU each frame, 384 bytes each |
-| an amount's `scale` | 0.01 to 16 | |
-| an amount's `chain_depth` | 0 to the `chain_depth` ceiling | 0 draws no follow-up; one above the content's is allowed and means the content's |
+| a quality's `scale` | 0.01 to 16 | |
+| a quality's `chain_depth` | 0 to the `chain_depth` ceiling | 0 draws no follow-up; one above the content's is allowed and means the content's |
 
 **Capacity, not a target.** The art rule is unchanged: effects are subtle. The built-in
 content uses about a hundredth of these budgets (§11) and should go on doing so; the room is
@@ -1427,7 +1427,7 @@ whole seconds and a fraction, in the shader's parameters only.
 - **Edges**: the pass has four samples a pixel; a leaning or turned particle gets its edge
   pixels in part, as free glyphs do.
 - **`particles` off, or reduced effects**: the client sends an empty emitter list, once. The
-  engine has no setting. **The particle amount** (low, medium, max; §4.4) scales the
+  engine has no setting. **The graphics quality** (low, medium, max; §4.4) scales the
   frame's budgets in the client and cuts `then` chains at its depth; reduced effects still turns particles off whatever it
   says. **`weather` off**: no weather placements. **`motion` off**: no
   trails, bursts at a fixed age, as today.
@@ -1452,7 +1452,7 @@ that names the mod's file (`ContentFiles::blame`), never a wrong picture or a cr
   limits checked at its full rate whatever the density;
 - no value is ever clamped at draw time: one that would have to be is a load error;
 - the limits file itself (§4.4): every number present, positive, and under its ceiling,
-  except an amount's `chain_depth`, which may be 0 or left out; the three amounts `low`,
+  except a quality's `chain_depth`, which may be 0 or left out; the three qualities `low`,
   `medium`, and `max` all present, each with a `scale`;
 - the kind against the limits **as that file gives them**, never against numbers in the
   code: `rate × life.max` and `count` against `emitter`, a field kind against `field_slots`,
@@ -1502,7 +1502,7 @@ Each PR is one step with its own check. "Captures" are `--capture` pictures at s
 | 4 | **Point emitters cross**: ambient, obstacle, step, toggle, break, attack. `ui/effects.rs::emit` becomes placement only. The frame's budgets and the drop order (§4.4) | captures of the hub, the sconces, the stream, a door, a splash, before and after: the same particles in the same places (PR 2 made them comparable). A capture on the first frame of a level and one just after the view scrolls: the sconces are already burning (the warm start). A unit test of the drop order under a tiny budget. The golden compare within its tolerance |
 | 5 | **Trails and spell bursts**: flight, impact, linger, the puff, the `marked` mask | captures of `effect:fireball@30,14`, a frost ray, a burning arrow in flight, across freeze times |
 | 6 | **Rain**: fields, masks, `clip`, `lean`, the reach check; `ui/rain.rs` becomes the mask | captures of the garden in rain at an eave and at a wall, at `--scale 1` and `--window 2560x1440 --scale 2`; `bench-frames` in heavy rain before and after |
-| 7 | **The particle amount setting** (§4.4): the settings row, its text in English and Finnish, the budgets scaled, chains cut at each amount's depth | a text snapshot of the settings screen (`ui/screen_snapshots.rs`); `cargo xtask lang --check --strict fi`; a unit test that each amount scales the budgets, that the depth drawn is the smaller of the two `chain_depth`s (no draw and no budget for the levels below; the levels above unchanged), and that reduced effects still sends no emitters |
+| 7 | **The graphics quality setting** (§4.4): the settings row, its text in English and Finnish, the budgets scaled, chains cut at each quality's depth | a text snapshot of the settings screen (`ui/screen_snapshots.rs`); `cargo xtask lang --check --strict fi`; a unit test that each quality scales the budgets, that the depth drawn is the smaller of the two `chain_depth`s (no draw and no budget for the levels below; the levels above unchanged), and that reduced effects still sends no emitters |
 | 8 | **The deletion** (below) and the docs | `cargo xtask docs-check`; the workspace builds with nothing left unused |
 | 9… | **Additions, each with its effect**: `when` and `creatures` with breath (#2258's first batch); `when.light` with motes; content masks with fireflies; `then`, with its count of up to four and its chains, with drips; `ring`, `radial`, and `cast` with gathering mana; `follow = false` with the kobold's torch smoke; `lean = "turn"` with the first kind that arcs. Changes of look to existing kinds, each its own step if wanted: `shade` on the fires' sparks, `stagger` on the bursts, light and heavy rain as one set of kinds at two densities (§5) | each idea's own captures, and the reference test, which covers every field. `then`'s PR adds a CPU-reference test of the count (below) |
 
@@ -1568,7 +1568,7 @@ texture read and one hash. For a view of 100 by 50 cells:
 | The hub: a dozen sconces, some braziers, 200 cells of dusty floor | about 500 | about 60 |
 | A fireball as it lands | about 400 more for a second | about 250 |
 | Heavy rain over the whole view (three fields, two slots a cell, the margin) | about 38 000 | about 700 |
-| The frame's budget (medium amount, provisional) | 2 000 000 | |
+| The frame's budget (medium quality, provisional) | 2 000 000 | |
 
 The pixels drawn are the same as today's. The vertex work in rain is new: about 230 000
 short runs a frame, which a GPU that draws the frame in 0.76 ms does not notice. If PR 6
@@ -1588,7 +1588,7 @@ is left. Taken from what this pipeline does:
   a hundred thousand particles at `scale = 0.25` cover what six thousand cell-sized ones do.
 - **A row** costs its bytes once: 80 for an emitter, 240 for a kind.
 
-What today's scenes use of the provisional budgets, at the medium amount:
+What today's scenes use of the provisional budgets, at the medium quality:
 
 | Scene | Instances, of 2 000 000 | Fill, of 4 view areas |
 |---|---|---|
@@ -1598,7 +1598,7 @@ What today's scenes use of the provisional budgets, at the medium amount:
 
 So the built-in content sits near a hundredth of the capacity, which is as it should be:
 effects stay subtle, and the room is for mods, for rare dense moments, and for slow machines
-running at the low amount. The shipped numbers are **set by measurement**, not by this
+running at the low quality. The shipped numbers are **set by measurement**, not by this
 table: PR 3's stress kind at 100 000 and 1 000 000 live particles, small (`scale` 0.25) and
 cell-sized, on the development machine, on lavapipe, and in the browser. The fill number in
 particular is a guess until then.
@@ -1622,7 +1622,7 @@ The firework of §6 is 1 + 4 + 8 + 8 = 21 instances a shell, about 65 particles'
 shipped `chain_depth` of 3 and every count 4, a burst of one is 1 + 4 + 16 + 64 = 85
 instances, about 310 particles' work. The emitter limit counts the whole tree, so a deep,
 wide chain under a fast continuous root is refused at load, not thinned at draw. The
-player's particle amount cuts chains at its own depth (§4.4: 1 at Low, 2 at Medium, the
+player's graphics quality cuts chains at its own depth (§4.4: 1 at Low, 2 at Medium, the
 content's at Max), and the frame's budgets count only the levels drawn, so a lower setting
 gives up the widest, faintest levels before the drop order has to leave out any emitter. For a view of 100 by 50 cells (6264 field cells with the margin):
 

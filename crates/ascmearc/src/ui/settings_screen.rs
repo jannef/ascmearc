@@ -1,5 +1,5 @@
-//! The settings screen: font size, reduced effects and its per-effect switches (the particles'
-//! with their amount), the lighting, blood, color palette, the clock, the temperature unit (°C or
+//! The settings screen: font size, the graphics quality, reduced effects and its per-effect
+//! switches, the lighting, blood, color palette, the clock, the temperature unit (°C or
 //! °F), the language, and under a Sound heading the `[audio]` rows (docs/design/audio.md §7).
 //! Changes apply live, because the screen edits the [`Settings`] resource that rendering reads.
 //!
@@ -14,10 +14,9 @@ use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::frontend::Speakers;
 use crate::render::console::Console;
 use crate::settings::audio::{self, AudioSettings};
-use crate::settings::particle_amount;
+use crate::settings::graphics_quality;
 use crate::settings::{
-    AmountSource, DEFAULT_LANGUAGE, EffectSwitches, MAX_FONT_PX, MIN_FONT_PX, ParticleAmount,
-    Settings,
+    DEFAULT_LANGUAGE, EffectSwitches, MAX_FONT_PX, MIN_FONT_PX, QualitySource, Settings,
 };
 use ascmearc_core::lang::Arg;
 use ascmearc_music::Quality;
@@ -223,6 +222,8 @@ fn speakers_label(speakers: Speakers) -> String {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Row {
     FontSize,
+    /// Low, Medium, Max (`settings/graphics_quality.rs`): not under the preset.
+    GraphicsQuality,
     ReducedEffects,
     Effect(Effect),
     /// Reduce motion sickness: the effects that move the whole view off
@@ -243,6 +244,7 @@ enum Row {
 /// The rows in screen order (a slice: a new row goes next to its group, never at the end).
 const ROWS: &[Row] = &[
     Row::FontSize,
+    Row::GraphicsQuality,
     Row::ReducedEffects,
     Row::Effect(Effect::GlyphAnimation),
     Row::Effect(Effect::Flicker),
@@ -310,30 +312,12 @@ fn scrolled(lines: &[Line], selected: usize, count: usize) -> usize {
     (at + 1).saturating_sub(count.max(1))
 }
 
-/// The particles' row steps through the particle amounts (`settings/particle_amount.rs`), the
-/// next or, `back`, the one before, and past either end to Off; Enter turns them off and on like
-/// the other effect rows. Off keeps the amount and whoever chose it, and the step from Off comes
-/// back to it; an amount stepped to is the player's, which the game never changes.
-fn step_particles(settings: &mut Settings, back: bool) {
-    if !settings.effects.particles {
-        settings.effects.particles = true;
-        return;
-    }
-    let all = ParticleAmount::ALL;
-    let at = all.iter().position(|a| *a == settings.particle_amount);
-    let at = at.unwrap_or_default();
-    let next = if back {
-        at.checked_sub(1)
-    } else {
-        Some(at + 1)
-    };
-    match next.and_then(|i| all.get(i)) {
-        None => settings.effects.particles = false,
-        Some(&amount) => {
-            settings.particle_amount = amount;
-            settings.particle_source = AmountSource::Player;
-        }
-    }
+/// The graphics quality row steps to the next quality or, `back`, the one before, wrapping
+/// (`settings/graphics_quality.rs`). A quality stepped to is the player's, which the game never
+/// changes.
+fn step_quality(settings: &mut Settings, back: bool) {
+    settings.graphics_quality = graphics_quality::next(settings.graphics_quality, back);
+    settings.quality_source = QualitySource::Player;
 }
 
 fn toggle_motion_sickness(settings: &mut Settings) {
@@ -364,9 +348,9 @@ impl SettingsScreen {
                     let px = settings.font_px as i32 + step;
                     settings.font_px = px.clamp(MIN_FONT_PX as i32, MAX_FONT_PX as i32) as u32;
                 }
+                Row::GraphicsQuality => step_quality(settings, step < 0),
                 Row::ReducedEffects => settings.reduced_effects = !settings.reduced_effects,
                 Row::MotionSickness => toggle_motion_sickness(settings),
-                Row::Effect(Effect::Particles) => step_particles(settings, step < 0),
                 Row::Effect(e) => {
                     let on = e.switch(&mut settings.effects);
                     *on = !*on;
@@ -381,6 +365,7 @@ impl SettingsScreen {
             },
             Nav::Enter if !press.repeat => match row {
                 Row::FontSize => {}
+                Row::GraphicsQuality => step_quality(settings, false),
                 Row::ReducedEffects => settings.reduced_effects = !settings.reduced_effects,
                 Row::MotionSickness => toggle_motion_sickness(settings),
                 Row::Effect(e) => {
@@ -443,6 +428,10 @@ impl SettingsScreen {
                     ui(T::FONT_SIZE),
                     ui_with(T::FONT_PX, &[("px", Arg::Number(settings.font_px as i64))]),
                 ),
+                Row::GraphicsQuality => (
+                    ui(T::GRAPHICS_QUALITY),
+                    ui(graphics_quality::label(settings.graphics_quality)),
+                ),
                 Row::ReducedEffects => (ui(T::REDUCED_EFFECTS), on_off(settings.reduced_effects)),
                 Row::MotionSickness => (
                     ui(T::REDUCE_MOTION_SICKNESS),
@@ -453,9 +442,6 @@ impl SettingsScreen {
                     // The preset overrides every switch; say so rather than show a lie.
                     let value = if own && settings.reduced_effects && e.in_preset() {
                         ui(T::OFF_PRESET)
-                    } else if own && *e == Effect::Particles {
-                        // On, the particles show their amount.
-                        ui(particle_amount::label(settings.particle_amount))
                     } else {
                         on_off(own)
                     };
@@ -502,6 +488,7 @@ impl SettingsScreen {
         let rows_end = panel.y + top + count as i32;
         let help = match ROWS[self.selected] {
             Row::FontSize => ui(T::FONT_SIZE_HELP),
+            Row::GraphicsQuality => ui(T::GRAPHICS_QUALITY_HELP),
             Row::ReducedEffects => ui(T::REDUCED_EFFECTS_HELP),
             Row::MotionSickness => ui(T::REDUCE_MOTION_SICKNESS_HELP),
             Row::Effect(e) => ui(e.help()),
@@ -647,6 +634,7 @@ mod tests {
     #[test]
     fn toggles_cycle_and_reset() {
         let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
+        press(&mut screen, &mut s, Nav::Down);
         press(&mut screen, &mut s, Nav::Down);
         press(&mut screen, &mut s, Nav::Enter);
         assert!(s.reduced_effects);
@@ -869,8 +857,9 @@ mod tests {
     #[test]
     fn effect_rows_flip_their_own_switch() {
         let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
-        // Down past the font size and the preset: the first effect is glyph animation.
-        for _ in 0..2 {
+        // Down past the font size, the graphics quality, and the preset: the first effect is
+        // glyph animation.
+        for _ in 0..3 {
             press(&mut screen, &mut s, Nav::Down);
         }
         press(&mut screen, &mut s, Nav::Enter);
@@ -878,25 +867,18 @@ mod tests {
         for _ in 0..5 {
             press(&mut screen, &mut s, Nav::Down);
         }
-        // The particles step down through their amounts, the player's choice, to off, and
-        // Enter turns them on again at Low.
-        assert_eq!(s.particle_source, AmountSource::Unchosen);
-        press(&mut screen, &mut s, Nav::Left);
-        assert!(s.effects.particles && s.particle_amount == ParticleAmount::Medium);
-        assert_eq!(s.particle_source, AmountSource::Player);
-        press(&mut screen, &mut s, Nav::Left);
-        assert_eq!(s.particle_amount, ParticleAmount::Low);
+        // The particles: a switch like the others, whatever the graphics quality.
         press(&mut screen, &mut s, Nav::Left);
         assert!(!s.effects.particles && s.effects.glow);
-        assert_eq!(
-            s.particle_amount,
-            ParticleAmount::Low,
-            "off keeps the amount"
-        );
         press(&mut screen, &mut s, Nav::Enter);
-        assert!(s.effects.particles && s.particle_amount == ParticleAmount::Low);
-        press(&mut screen, &mut s, Nav::Left);
+        assert!(s.effects.particles);
+        press(&mut screen, &mut s, Nav::Right);
         assert!(!s.effects.particles);
+        assert_eq!(
+            s.quality_source,
+            QualitySource::Unchosen,
+            "the quality untouched"
+        );
         // Past the lighting and the screen fades: the screen shake, then the weather.
         for _ in 0..3 {
             press(&mut screen, &mut s, Nav::Down);
@@ -919,43 +901,31 @@ mod tests {
     }
 
     #[test]
-    fn particles_off_and_on_again_keep_the_amount_and_who_chose_it() {
-        let picked = AmountSource::Detected(particle_amount::Detected {
+    fn the_graphics_quality_row_steps_both_ways_and_makes_it_the_players() {
+        use crate::settings::GraphicsQuality::{Low, Max, Medium};
+        let picked = QualitySource::Detected(graphics_quality::Detected {
             adapter: "Apple M5".into(),
             probe: 1,
             ns_per_px: Some(0.04),
         });
-        let starts = [
-            (ParticleAmount::Max, AmountSource::Unchosen),
-            (ParticleAmount::Max, picked.clone()),
-            (ParticleAmount::Medium, picked),
-        ];
-        for (amount, source) in starts {
-            for (off, on) in [(Nav::Enter, Nav::Enter), (Nav::Enter, Nav::Left)] {
-                let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
-                (s.particle_amount, s.particle_source) = (amount, source.clone());
-                for _ in 0..7 {
-                    press(&mut screen, &mut s, Nav::Down);
-                }
-                press(&mut screen, &mut s, off);
-                assert!(!s.effects.particles, "{amount:?} {source:?}");
-                press(&mut screen, &mut s, on);
-                assert!(s.effects.particles, "{amount:?} {source:?}");
-                assert_eq!((s.particle_amount, &s.particle_source), (amount, &source));
-            }
-        }
-        // Max steps up to Off and back to Max, still the game's; a step to another amount is
-        // the player's.
-        let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
-        for _ in 0..7 {
+        for source in [QualitySource::Unchosen, picked] {
+            let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
+            s.quality_source = source;
             press(&mut screen, &mut s, Nav::Down);
+            // Max steps down to Medium, the player's choice the game never changes.
+            press(&mut screen, &mut s, Nav::Left);
+            assert_eq!(s.graphics_quality, Medium);
+            assert_eq!(s.quality_source, QualitySource::Player);
+            press(&mut screen, &mut s, Nav::Left);
+            assert_eq!(s.graphics_quality, Low);
+            // Past either end it wraps; Enter steps on.
+            press(&mut screen, &mut s, Nav::Left);
+            assert_eq!(s.graphics_quality, Max);
+            press(&mut screen, &mut s, Nav::Right);
+            assert_eq!(s.graphics_quality, Low);
+            press(&mut screen, &mut s, Nav::Enter);
+            assert_eq!(s.graphics_quality, Medium);
+            assert!(s.effects.particles, "the particles' switch is its own");
         }
-        press(&mut screen, &mut s, Nav::Right);
-        assert!(!s.effects.particles);
-        press(&mut screen, &mut s, Nav::Right);
-        assert_eq!(s.particle_source, AmountSource::Unchosen);
-        press(&mut screen, &mut s, Nav::Left);
-        assert_eq!(s.particle_amount, ParticleAmount::Medium);
-        assert_eq!(s.particle_source, AmountSource::Player);
     }
 }

@@ -634,7 +634,7 @@ impl MapPresentation {
         });
         let grid = &self.grid;
         let cells = grid.console.cols() * grid.console.rows();
-        let budget = Budget::of(kinds.limits(), settings.particle_amount, cells);
+        let budget = Budget::of(kinds.limits(), settings.graphics_quality, cells);
         let params = frontend::particles::ParticleParams {
             clip_min: grid.clip.min.to_array(),
             clip_max: grid.clip.max.to_array(),

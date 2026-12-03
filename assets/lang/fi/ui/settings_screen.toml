@@ -198,8 +198,8 @@ of = "07e72d"
 text = "Hiukkaset"
 
 [effect_particles_help]
-of = "ffc2f2"
-text = "Kipinät, roiskeet ja pöly; määrä näytönohjaimen mukaan."
+of = "87f51c"
+text = "Kipinät, roiskeet ja pöly."
 
 [effect_screen_fades]
 of = "562603"
@@ -249,6 +249,26 @@ text = "Merkkien koko loogisina pikseleinä."
 of = "40f49f"
 text = "{up_down:bare} valitse   {left_right:bare} muuta   Esc takaisin"
 
+[graphics_quality]
+of = "dd9932"
+text = "Grafiikan laatu"
+
+[graphics_quality_help]
+of = "984cc2"
+text = "Matalampi säästää näytönohjainta; peli valitsee aluksi."
+
+[graphics_quality_low]
+of = "3e0348"
+text = "Matala"
+
+[graphics_quality_max]
+of = "1d922d"
+text = "Maksimi"
+
+[graphics_quality_medium]
+of = "027bb3"
+text = "Keskitaso"
+
 [language]
 of = "5aa06c"
 text = "Kieli"
@@ -292,18 +312,6 @@ text = "Päällä"
 [palette_help]
 of = "7f7883"
 text = "Värittää koko näytön; pelin tiedot eivät muutu."
-
-[particle_amount_low]
-of = "3e0348"
-text = "Pieni"
-
-[particle_amount_max]
-of = "1d922d"
-text = "Maksimi"
-
-[particle_amount_medium]
-of = "027bb3"
-text = "Keskitaso"
 
 [reduce_motion_sickness]
 of = "1aa831"

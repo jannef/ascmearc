@@ -14,29 +14,29 @@ field_slots = 4         # time slots of one cell of a field: `rate × life` + 1 
 margin = 4              # cells of mask round the map, and the farthest a field kind's particle may be from its cell (16)
 chain_depth = 3         # `then` steps below the emitted kind: the deepest chain the content may write (6)
 
-# What one frame may hold. Scaled by the player's particle amount.
+# What one frame may hold. Scaled by the player's graphics quality.
 emitters = 16384        # emitter rows (65536)
-instances = 2000000     # instances, live or not (16777216 after an amount's `scale`)
-fill = 4.0              # particle area, in areas of the view (64 after an amount's `scale`)
+instances = 2000000     # instances, live or not (16777216 after a quality's `scale`)
+fill = 4.0              # particle area, in areas of the view (64 after a quality's `scale`)
 custom = 256            # particles of the CPU path (4096)
 
-# The player's particle amount: each choice scales the frame's four (`scale`, 0.01 to 16) and
+# The player's graphics quality: each choice scales the frame's four (`scale`, 0.01 to 16) and
 # cuts `then` chains at its depth (`chain_depth`, 0 to 6; left out, or more than the content's
 # above: the content's).
-[limits.amount.low]
+[limits.quality.low]
 scale = 0.25
 chain_depth = 1         # the first follow-up only
 
-[limits.amount.medium]
+[limits.quality.medium]
 scale = 1.0
 chain_depth = 2
 
-[limits.amount.max]
+[limits.quality.max]
 scale = 4.0
 
-# The first launch's choice of the amount (docs/dev/settings.md): a GPU whose blending was
-# measured gets the highest amount whose `fill × scale` views it draws within `frame_ms ×
+# The first launch's choice of the quality (docs/dev/settings.md): a GPU whose blending was
+# measured gets the highest quality whose `fill × scale` views it draws within `frame_ms ×
 # margin` at the window's size (`frame_ms` above 0 to 1000, `margin` above 0 to 1).
 [limits.detect]
 frame_ms = 4.0          # milliseconds of a frame the particles' whole fill may take
-margin = 0.85           # the share of it an amount plans for
+margin = 0.85           # the share of it a quality plans for

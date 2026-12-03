@@ -1,6 +1,6 @@
 //! A frame's particle budget (docs/design/particles.md §4.4): how many emitter rows,
 //! instances, and how much particle area a frame may hold, from the content's limits file
-//! and the player's particle amount, and what gives way when a list is over it.
+//! and the player's graphics quality, and what gives way when a list is over it.
 //!
 //! The cost of an emitter is estimated when the list is made, never each frame; what many
 //! rows share (a kind's, a `where`'s cells) once a list.
@@ -9,7 +9,7 @@ use super::particles::Emitters;
 use crate::frontend::particles::{
     EMITTER_DENSITY_SHIFT, EMITTER_FIELD, EMITTER_WHERE_SHIFT, EmitterRow,
 };
-use ascmearc_core::content::{ParticleAmount, ParticleKindId, ParticleLimits, Particles};
+use ascmearc_core::content::{GraphicsQuality, ParticleKindId, ParticleLimits, Particles};
 
 /// What one frame may hold.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -25,15 +25,15 @@ pub struct Budget {
 }
 
 impl Budget {
-    /// The budget of a view of `view_cells` cells at the particle amount `amount`: the limits
-    /// file's frame numbers scaled by the amount, its `fill` (areas of the view) in cells.
-    pub fn of(limits: &ParticleLimits, amount: ParticleAmount, view_cells: u32) -> Self {
-        let scale = f64::from(limits.amount(amount).scale);
+    /// The budget of a view of `view_cells` cells at the graphics quality `quality`: the limits
+    /// file's frame numbers scaled by the quality, its `fill` (areas of the view) in cells.
+    pub fn of(limits: &ParticleLimits, quality: GraphicsQuality, view_cells: u32) -> Self {
+        let scale = f64::from(limits.quality(quality).scale);
         Self {
             emitters: (f64::from(limits.emitters) * scale) as usize,
             instances: (f64::from(limits.instances) * scale) as u64,
             fill: limits.fill * scale as f32 * view_cells as f32,
-            chain_depth: limits.chain_depth_at(amount),
+            chain_depth: limits.chain_depth_at(quality),
         }
     }
 }
@@ -219,13 +219,13 @@ mod tests {
     #[test]
     fn the_amount_scales_the_frames_numbers() {
         let limits = ParticleLimits::default();
-        let medium = Budget::of(&limits, ParticleAmount::Medium, 1000);
+        let medium = Budget::of(&limits, GraphicsQuality::Medium, 1000);
         assert_eq!((medium.emitters, medium.instances), (16_384, 2_000_000));
         assert_eq!((medium.fill, medium.chain_depth), (4000.0, 2));
-        let low = Budget::of(&limits, ParticleAmount::Low, 1000);
+        let low = Budget::of(&limits, GraphicsQuality::Low, 1000);
         assert_eq!((low.emitters, low.instances), (4096, 500_000));
         assert_eq!((low.fill, low.chain_depth), (1000.0, 1));
-        let max = Budget::of(&limits, ParticleAmount::Max, 1000);
+        let max = Budget::of(&limits, GraphicsQuality::Max, 1000);
         assert_eq!((max.instances, max.chain_depth), (8_000_000, 3));
     }
 
@@ -249,7 +249,7 @@ mod tests {
         list.push(placer.of_kind(splash, false, [4, 0], Vec2::ZERO).burst(1.0));
         list.push(row(5));
         let none = |_| 0;
-        let roomy = Budget::of(kinds.limits(), ParticleAmount::Max, 4000);
+        let roomy = Budget::of(kinds.limits(), GraphicsQuality::Max, 4000);
         let mut all = list.clone();
         assert_eq!(fit(&mut all, kinds, roomy, none), Dropped::default());
         assert_eq!(all, list);
@@ -306,7 +306,7 @@ mod tests {
             2,
             [0.0, f32::MAX],
         );
-        let roomy = Budget::of(kinds.limits(), ParticleAmount::Max, 4000);
+        let roomy = Budget::of(kinds.limits(), GraphicsQuality::Max, 4000);
         let wet = |spawn: u16| if spawn == 2 { 3000 } else { 0 };
         let one = cost(kinds, &field, roomy.chain_depth, wet);
         let slots = kinds.chain_instances(drop)[0];
@@ -351,7 +351,7 @@ mod tests {
             asked.set(asked.get() + 1);
             u64::from(spawn) * 100
         };
-        let depth = Budget::of(kinds.limits(), ParticleAmount::Max, 4000).chain_depth;
+        let depth = Budget::of(kinds.limits(), GraphicsQuality::Max, 4000).chain_depth;
         let mut each = Costs::new(kinds, depth, cells);
         for n in 0..1000 {
             let row = tile(n, 1 + (n % 2) as u16);
