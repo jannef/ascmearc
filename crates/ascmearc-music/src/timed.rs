@@ -171,10 +171,17 @@ pub(crate) const STEP: usize = 4096;
 const ZERO: usize = 1 << 20;
 
 /// The size of the timed score of `packed`, in bytes: the one home of that number, for a program
-/// that places it in memory of its own. It is the same at every rate.
+/// that places it in memory of its own. It is the same at every rate. A program that holds the
+/// piece read already asks it instead ([`PackedPiece::timed_size`]), and reads the bytes once.
 pub fn timed_size(packed: &[u8]) -> Result<usize, Error> {
-    let piece = PackedPiece::read(packed)?;
-    Ok(Sizes::of(&piece).total())
+    Ok(PackedPiece::read(packed)?.timed_size())
+}
+
+impl PackedPiece {
+    /// The size of its timed score, in bytes ([`timed_size`]).
+    pub fn timed_size(&self) -> usize {
+        Sizes::of(self).total()
+    }
 }
 
 /// A piece's table sizes, in records.
@@ -653,11 +660,9 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
             to: i64_at(b, at + 8),
             start: f64_at(b, at + 16),
             end: f64_at(b, at + 24),
-            param: match b.get(at + 32) {
-                Some(1) => Param::Pitch,
-                Some(2) => Param::Pan,
-                _ => Param::Gain,
-            },
+            param: (b.get(at + 32).copied())
+                .and_then(RampParam::of_byte)
+                .map_or(Param::Gain, RampParam::player),
         }
     }
 }
@@ -1446,7 +1451,7 @@ fn write_ramp(out: &mut Out, from: i64, to: i64, start: f64, end: f64, param: Ra
     out.i64(to);
     out.f64(start);
     out.f64(end);
-    out.u8(param.timed_byte());
+    out.u8(param.byte());
 }
 
 #[cfg(test)]

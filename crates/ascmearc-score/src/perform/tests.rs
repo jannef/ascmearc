@@ -179,8 +179,9 @@ fn dynamics_accents_and_sfz_set_the_gains() {
             Fixed(-216_269 + 393_216),
             // An accent: 3 dB over f.
             Fixed(-216_269 + 196_608),
-            // A dynamic on a rest is the voice's from there.
-            db(-90),
+            // A dynamic on a rest is the voice's from there: mp, 40 log10(75 / 127) =
+            // -9.1497..., rounded to a tenth (#2431).
+            db(-91),
         ]
     );
 }

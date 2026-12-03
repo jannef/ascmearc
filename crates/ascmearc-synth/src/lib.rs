@@ -183,7 +183,7 @@ pub use finish::{Finish, InSteps};
 pub use form::File;
 pub use level::Level;
 pub use loudness::Loudness;
-pub use note::{tail_samples, tail_seconds};
+pub use note::{tail_samples, tail_seconds, tail_us};
 pub use player::{Group, NoTables, Param, Patch, Player, Ramp, Setup, Start, Tables};
 pub use sound::{
     Breath, Curve, Echo, Formant, Jitter, Jump, Layer, Limits, MAX_PARTIALS, Move, Onset, Partial,

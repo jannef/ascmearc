@@ -1,15 +1,21 @@
 //! The music's limits (`music/limits.toml`; docs/design/music.md §9.4): what a piece may ask
-//! for. Every number is data; what is fixed here is only the ceiling each may not pass, the
-//! most the code holds.
+//! for. Every number is data; what is fixed is only the ceiling each may not pass, the most the
+//! code holds, and each ceiling's home is the crate that enforces the limit: the voices the
+//! synthesiser's player (`player::NOTES`), the channels the packed piece (`packed::CHANNELS`),
+//! a patch's layers the synthesiser (`PatchLimits::CEILING`), the bars and the notes the score's
+//! unrolling (`expand::Limits::CEILING`), and the two sizes this loader, which holds the timed
+//! scores to them.
 
-use ascmearc_music::packed::{CHANNELS, NOTES};
+use ascmearc_music::packed::CHANNELS;
+use ascmearc_score::expand::Limits;
 use ascmearc_synth::player::NOTES as VOICES;
 use ascmearc_synth::sound::PatchLimits;
 use serde::Deserialize;
 
-/// The ceilings of the limits file that no other crate's constant gives.
-const BARS: u32 = 20_000;
+/// KiB of one piece's timed score at most: 64 MiB.
 const PIECE_KIB: u32 = 65_536;
+/// KiB of every piece's timed score together at most: 128 MiB, what the web module's music
+/// region is ever made for.
 const MUSIC_KIB: u32 = 131_072;
 
 /// The limits file's numbers. Every one is required.
@@ -64,8 +70,8 @@ impl MusicLimits {
                 self.patch_layers,
                 most(PatchLimits::CEILING.layers),
             ),
-            ("notes", self.notes, most(NOTES)),
-            ("bars", self.bars, BARS),
+            ("notes", self.notes, Limits::CEILING.notes),
+            ("bars", self.bars, Limits::CEILING.bars),
             ("piece_kib", self.piece_kib, PIECE_KIB),
             ("music_kib", self.music_kib, MUSIC_KIB),
         ] {

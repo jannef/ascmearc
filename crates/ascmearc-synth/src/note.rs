@@ -64,6 +64,19 @@ pub fn tail_samples(patch: &Sound, rate: f64) -> u64 {
     libm::ceil(tail_seconds(patch) * rate) as u64
 }
 
+/// The tail of a note of `patch` in whole microseconds, [`tail_seconds`] rounded up: what a
+/// count of voices in integers takes (`ascmearc_music`'s; a tail a little long only makes the
+/// count more generous). A patch's tail is under a few seconds, far inside a `u32`.
+pub fn tail_us(patch: &Sound) -> u32 {
+    let us = tail_seconds(patch) * 1.0e6;
+    let whole = us as u32;
+    if f64::from(whole) < us {
+        whole + 1
+    } else {
+        whole
+    }
+}
+
 /// The samples of line a note of `patch` needs at `rate`: its pluck layers', one after
 /// another, each sized from its `lowest` (0 for a patch with no pluck).
 pub(crate) fn lines(patch: &Sound, rate: f64) -> usize {

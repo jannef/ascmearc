@@ -8,7 +8,7 @@ use super::file::{
 };
 use super::{Fault, Origin};
 use crate::fixed::Fixed;
-use crate::time::Time;
+use crate::time::{Share, Time};
 
 /// What a range is of, for its message.
 #[derive(Clone, Copy, Debug)]
@@ -60,19 +60,16 @@ const SLIDE: Range = Range {
 fn ornament_step() -> (Time, Time) {
     (Time::new(1, 256).expect("a fraction"), Time::WHOLE)
 }
-/// A gate: a share above 0, at most 1, exact (it reaches time). So is a grace's length (whole
-/// notes above 0, to 1).
-pub(crate) fn check_gate(v: &Spanned<Exact>, from: Origin, what: &str) -> Result<Time, Fault> {
+/// A gate: a share above 0, at most 1, exact (it reaches time).
+pub(crate) fn check_gate(v: &Spanned<Exact>, from: Origin, what: &str) -> Result<Share, Fault> {
     let x = v.get_ref().0;
-    if x.is_positive() && x <= Time::WHOLE {
-        Ok(x)
-    } else {
-        Err(Fault::at(
+    Share::new(x).ok_or_else(|| {
+        Fault::at(
             from,
             v.span(),
             format!("{what} is {x}, outside above 0 to 1"),
-        ))
-    }
+        )
+    })
 }
 /// `[gate].breath`: whole notes, 0 to 1.
 const BREATH: (Time, Time) = (Time::ZERO, Time::WHOLE);
@@ -171,11 +168,11 @@ pub(crate) struct Settings {
     pub sfz: Fixed,
     pub accent: Fixed,
     pub hairpin: Fixed,
-    pub gate: Time,
-    pub slur: Time,
-    pub tenuto: Time,
-    pub staccato: Time,
-    pub wedge: Time,
+    pub gate: Share,
+    pub slur: Share,
+    pub tenuto: Share,
+    pub staccato: Share,
+    pub wedge: Share,
     pub breath: Time,
     pub fermata: Time,
     pub grace: Grace,
@@ -340,7 +337,8 @@ fn grace(perf: &Performance, defaults: &Defaults) -> Result<Grace, Fault> {
     let (p, d) = (perf.grace.as_ref(), defaults.grace.as_ref());
     let exact = |f: fn(&GraceTable) -> Option<&Spanned<Exact>>, name: &str| {
         let (v, from) = pick(p, d, f, "grace", name)?;
-        check_gate(v, from, &format!("[grace].{name}"))
+        // A grace's length is whole notes in the same range, above 0 to 1.
+        check_gate(v, from, &format!("[grace].{name}")).map(Share::get)
     };
     let (takes, from) = pick(p, d, |t| t.takes.as_ref(), "grace", "takes")?;
     // Below a whole share: graces never leave a note with no length.

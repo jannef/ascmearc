@@ -159,7 +159,8 @@ crates/ascmearc-score   NEW. Plain Rust below core, as ascmearc-lang and ascmear
     score.rs    the event list: Score, Note, Ramp, Channel, the fixed-point values
     time.rs     Time (a rational of a whole note), the bar map, the tempo map, and seconds to
                 samples: all of §7.3, in integers
-    pattern.rs  the query trait, for generative patterns later (§8)
+    pattern.rs  the query trait, for generative patterns later (§8; not built: removed with
+                no user, #2557)
     dump.rs     the text form of a Timeline and of a Score, for snapshots and for reading
     midi/       the Clip File writer and the `.mid` writer: Score → bytes
 
@@ -207,7 +208,12 @@ the parser's other users (the abcjs comparison, the fuzzer) want no synth. So it
 crate, small, that names both sides. It is plain data and plain functions: the threads and
 the rings are the engine's. **Core depends on all three**: it has the synth already, for the
 sounds (audio §2.1), and from `ascmearc-music` it calls two functions of integers, `pack` and
-`timed_size`, so that a piece's bytes and their size have one maker and one formula.
+`timed_size`, so that a piece's bytes and their size have one maker and one formula. (As built,
+#2431: core also reads the packed piece back once, `PackedPiece::read` for its `peak` and
+`PackedPiece::timed_size`, places `pack`'s refusals with `Refusal` and `voices::Moment`, and
+reads the ceilings of its limits file from the crates that enforce them: music's
+`packed::CHANNELS`, the score's `expand::Limits::CEILING`, the synthesiser's `player::NOTES` and
+`PatchLimits::CEILING`. A tail's microseconds are the synthesiser's `tail_us`.)
 
 **Why the player is in the synth.** It is what the synth is to music: a multitimbral
 instrument that takes timed notes, and it needs the voice's internals.
