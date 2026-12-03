@@ -9,7 +9,7 @@
 // Ctrl-C or SIGTERM. Nothing starts while something answers on the debugging port (9333): a
 // browser left over would be driven.
 import { spawn } from 'node:child_process';
-import { readFile, writeFileSync } from 'node:fs';
+import { existsSync, readFile, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
 
@@ -35,8 +35,13 @@ export async function open({ chrome, dir, out, profile, ok, expected = [], flags
       + 'stop it first (`lsof -i :9333` names it)');
     process.exit(1);
   } catch {}
-  // The build, served as a static site.
+  // The build, served as a static site. No page there is a build that failed or never ran:
+  // said as that, not as a page that never answered (#2547).
   const root = resolve(dir);
+  if (!existsSync(join(root, 'index.html'))) {
+    console.error(`${root} has no index.html: the build failed or was not run`);
+    process.exit(1);
+  }
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     const file = join(root, path.endsWith('/') ? path + 'index.html' : path);
