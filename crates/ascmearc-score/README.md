@@ -10,7 +10,7 @@ read, and a field may come before the title, each with a warning instead of an e
 
 - Plain Rust with no dependency by default: no I/O, no clock, no threads, no `unsafe`.
 - **No floating point.** Time is exact fractions of a whole note and values are fixed point,
-  so a piece compiles to the same events on every machine; the one rounding is seconds to a
+  so a piece compiles to the same events on every machine; the one rounding of time is seconds to a
   sample.
 - Repeats, variant endings, parts, overlays, tuplets, grace notes, ornaments, dynamics, and
   hairpins are played, and ties are joined across them.

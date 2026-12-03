@@ -60,8 +60,9 @@ const VOLUME: u8 = 7;
 /// of Universal MIDI Packets. `bars` is its bar map, for the time signatures and the errors'
 /// places (the [module](super)'s note).
 ///
-/// Every pitch is exact: a note off the twelve-tone grid carries its absolute pitch (the Note
-/// On's Pitch 7.9 attribute), and a note's own ramps are per-note controllers. Velocity,
+/// A note off the twelve-tone grid carries its absolute pitch to 1/512 of a semitone (the
+/// Note On's Pitch 7.9 attribute), and a note's own ramps are per-note controllers, its pitch
+/// exact (Pitch 7.25). Velocity,
 /// volume, and pan are MIDI 2.0's wider numbers ([`level`](super::level)). Each channel of
 /// the score is a group and a channel of MIDI 2.0's, up to 256.
 pub fn clip(score: &Score, bars: &[Bar]) -> Result<Vec<u8>, Error> {

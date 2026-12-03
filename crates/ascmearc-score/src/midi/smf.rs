@@ -55,7 +55,7 @@ const DRUMS: u8 = 9;
 /// pitch twice at once, or bends one note while others sound, takes spare channels for those
 /// notes, and a piece of more than 15 channels spreads its voices over ports (RP-019's MIDI
 /// Port event). A pitch off the twelve-tone grid is refused ([`Error::Pitch`]): the
-/// [`clip`](super::clip) holds it exactly.
+/// [`clip`](super::clip) holds it, to 1/512 of a semitone.
 ///
 /// ```
 /// use ascmearc_score::expand::Limits;

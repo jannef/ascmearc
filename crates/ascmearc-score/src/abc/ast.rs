@@ -322,7 +322,8 @@ pub enum KeyAccidental {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Mode {
-    /// `maj`, or no mode word.
+    /// `maj`. A key with no mode word is major too, but has no mode here
+    /// ([`KeySignature::Tonal`]'s `mode` is `None`).
     Major,
     /// `min`, or `m` alone.
     Minor,
@@ -613,13 +614,17 @@ pub enum Propagate {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
-/// Which accidentals are typeset, `%%writeout-accidentals` (§11.3).
+/// Where the key's accidentals are typeset, `%%writeout-accidentals` (§11.3): in the key
+/// signature or before the notes. Typesetting only: it changes no pitch.
 pub enum Writeout {
-    /// `none`.
+    /// `none`, the standard's default: the key signature shows every accidental of the `K:`
+    /// field, its mode's and those it adds or states explicitly.
     None,
-    /// `added`.
+    /// `added`: the key signature shows only the mode's accidentals; those the `K:` field adds
+    /// or states explicitly are written before each note they apply to.
     Added,
-    /// `all`.
+    /// `all`: no key signature; every accidental, the mode's and the added ones, is written
+    /// before each note it applies to.
     All,
 }
 
