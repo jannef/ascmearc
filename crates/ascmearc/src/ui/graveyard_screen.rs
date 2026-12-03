@@ -259,6 +259,7 @@ impl GraveyardScreen {
         self.pages.store(pages.len(), Ordering::Relaxed);
         let page = self.page.min(pages.len() - 1);
         let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), WIDTH, rows);
+        panel.glaze(console);
         let x = panel.inner_x();
         let right = x + panel.inner_w();
         if pages.len() > 1 {

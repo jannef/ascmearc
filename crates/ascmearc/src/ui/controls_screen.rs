@@ -475,6 +475,7 @@ impl ControlsScreen {
             width,
             count as i32 + spare,
         );
+        panel.glaze(console);
         let value_w = (panel.w - label_w - 11).max(1) as usize;
         let message_rows = if read_only { 0 } else { 6 };
         let visible = (panel.body_rows() - message_rows).max(1) as usize;

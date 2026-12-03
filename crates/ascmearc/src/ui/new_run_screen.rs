@@ -194,6 +194,7 @@ impl NewRunScreen {
         let first = (at + 1).saturating_sub(room);
         let shown = self.rows.len().min(room);
         let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), 60, h);
+        panel.glaze(console);
         let x = panel.inner_x();
         let mut y = panel.y + 2;
         if self.scenarios.is_empty() {
