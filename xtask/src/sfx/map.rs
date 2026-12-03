@@ -120,7 +120,7 @@ mod tests {
         let content = ascmearc_assets::content().expect("the game's content loads");
         let report = report(&content);
         assert!(
-            report.contains("    act = refused|volume -> beep\n"),
+            report.contains("    act = volume -> beep\n"),
             "{report}"
         );
         assert!(
@@ -128,7 +128,7 @@ mod tests {
             "{report}"
         );
         assert!(
-            report.contains("    no rule for act of 7: choose, back, open, more\n"),
+            report.contains("    no rule for act of 6: choose, back, open, more\n"),
             "{report}"
         );
         assert!(
