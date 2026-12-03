@@ -3,7 +3,7 @@
 //!
 //! - **A piece arrives as a buffer does**: begun with its length and what a stream of it takes
 //!   ([`Tunes::begin`]), its bytes in pieces of 64 KiB, then checked whole and kept
-//!   ([`Tunes::end`]: `Timed::new`, which reads every record once). Its bytes are an
+//!   ([`Tunes::end`]: `TimedScore::new`, which reads every record once). Its bytes are an
 //!   `Arc<[u8]>`, so a stream holds them for as long as it lives, and a piece forgotten (or
 //!   built again) while it sounds is freed only when its last stream is.
 //! - **A stream is made in the message handler, never in `process()`** ([`Tunes::tune`], for a
@@ -20,8 +20,7 @@
 
 use ascmearc_engine::audio::STREAMS;
 use ascmearc_engine::frontend::{Mark, Stream};
-use ascmearc_music::stream::MONO;
-use ascmearc_music::{MusicStream, Timed};
+use ascmearc_music::{MusicStream, TimedScore};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -68,18 +67,18 @@ impl Stream for Tune {
     }
 
     fn set(&mut self, control: u16, value: f32) {
-        self.stream.set(control, value);
+        ascmearc_music::seam::set(&mut self.stream, control, value);
     }
 
     fn mark(&self) -> Mark {
-        Mark(self.stream.mark().words())
+        Mark(ascmearc_music::seam::words(self.stream.mark()))
     }
 }
 
 /// A piece the worklet holds.
 #[derive(Debug)]
 struct Piece {
-    timed: Timed<Arc<[u8]>>,
+    timed: TimedScore<Arc<[u8]>>,
     /// The timed score's bytes, which its streams share.
     bytes: Arc<[u8]>,
     /// What a stream of it takes, measured by the worker, with the slack.
@@ -192,7 +191,8 @@ impl Tunes {
         if arriving.written != arriving.bytes.len() {
             return Err(Some(arriving.piece));
         }
-        let timed = Timed::new(Arc::clone(&arriving.bytes)).map_err(|_| Some(arriving.piece))?;
+        let timed =
+            TimedScore::new(Arc::clone(&arriving.bytes)).map_err(|_| Some(arriving.piece))?;
         let piece = Piece {
             timed,
             bytes: arriving.bytes,
@@ -215,7 +215,7 @@ impl Tunes {
     /// the middle; words no mark has are the start): an idle one of it started again in place,
     /// or a new one. `None`: no such piece, no room, or as many streams as are held.
     pub fn tune(&mut self, piece: u32, at: Option<Mark>) -> Option<Tune> {
-        let at = at.and_then(|mark| ascmearc_music::Mark::from_words(mark.0));
+        let at = at.and_then(|mark| ascmearc_music::seam::mark(mark.0));
         let (bytes, need) = {
             let held = self.pieces.get(&piece)?;
             (held.bytes.as_ptr(), held.need)
@@ -227,7 +227,7 @@ impl Tunes {
                 Some(mark) if tune.stream.reset_at(mark).is_ok() => {}
                 _ => tune.stream.reset(),
             }
-            tune.stream.set(MONO, 0.0);
+            tune.stream.set_mono(false);
             return Some(tune);
         }
         if !self.make_room(need) {

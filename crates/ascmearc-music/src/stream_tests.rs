@@ -11,7 +11,7 @@ use proptest::prelude::*;
 use super::*;
 use crate::clock::Origins;
 use crate::cursor::Part;
-use crate::pack::{Music, Piece};
+use crate::packed::{PackedPiece, PlaybackLimits};
 use crate::render::render;
 use crate::test_support::{ONE, THREE, clean, left, packed, packed_on, packed_with, score};
 
@@ -131,7 +131,7 @@ fn a_tail_across_a_turn_that_is_not_whole_leaves_each_voice_the_same() {
         let (abc, perf) = tails("\"1/11\"", notes);
         let packed = packed_on(&abc, &perf, "long");
         for rate in THREE {
-            let timed = Timed::build(&packed, rate, Quality::Auto).expect("it times");
+            let timed = TimedScore::build(&packed, rate, Quality::Auto).expect("it times");
             let o = timed.origins();
             assert_ne!(o.r, 0, "{rate}");
             let (o1, c1) = o.turn(o.origin, o.carry);
@@ -164,9 +164,9 @@ proptest! {
         sizes in prop::collection::vec(1_usize..4096, 1..12),
         held in any::<bool>(),
     ) {
-        let piece = Piece::read(&packed(FADE, FADE_PERF)).expect("it reads");
+        let piece = PackedPiece::read(&packed(FADE, FADE_PERF)).expect("it reads");
         // A device at 144 kHz with a budget of 48 kHz's: a hold of 3.
-        let music = Music { budget: piece.costs[0] * 48, ..Music::DEFAULT };
+        let music = PlaybackLimits { budget: piece.costs[0] * 48, ..PlaybackLimits::DEFAULT };
         let (packed, rate) = if held {
             (packed_with(FADE, FADE_PERF, &music), 144_000)
         } else {
@@ -193,11 +193,11 @@ fn a_cut_on_the_turn_changes_nothing() {
 
 #[test]
 fn a_hold_is_repetition() {
-    let piece = Piece::read(&packed(FADE, FADE_PERF)).expect("it reads");
-    let music = Music {
+    let piece = PackedPiece::read(&packed(FADE, FADE_PERF)).expect("it reads");
+    let music = PlaybackLimits {
         budget: piece.costs[0] * 48,
         least_rate: 8_000,
-        ..Music::DEFAULT
+        ..PlaybackLimits::DEFAULT
     };
     let low = render(
         &packed(FADE, FADE_PERF),
@@ -209,8 +209,8 @@ fn a_hold_is_repetition() {
     let held = packed_with(FADE, FADE_PERF, &music);
     for k in [2_u32, 3, 4, 10] {
         let rate = 48_000 * k;
-        let timed = Timed::build(&held, rate, Quality::Auto).expect("it times");
-        assert_eq!((timed.rate(), timed.hold()), (48_000, k));
+        let timed = TimedScore::build(&held, rate, Quality::Auto).expect("it times");
+        assert_eq!((timed.rate(), timed.rate_divisor()), (48_000, k));
         let out = render(
             &held,
             (rate, Quality::Auto),
@@ -285,7 +285,7 @@ fn every_pass_begins_on_its_exact_origin() {
         .expect("fits");
     let pass = s.pass_seconds().expect("a pass");
     for rate in [8_000, 44_100] {
-        let timed = Timed::build(&packed, rate, Quality::Auto).expect("it times");
+        let timed = TimedScore::build(&packed, rate, Quality::Auto).expect("it times");
         let mut stream = MusicStream::new(timed).expect("it plays");
         let mut seen = vec![stream.cursor().origin()];
         let mut out = vec![0.0; 2 * 97];
@@ -313,7 +313,7 @@ fn every_pass_begins_on_its_exact_origin() {
 fn a_piece_with_no_loop_ends_after_its_last_tail() {
     let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nC D|\n";
     let packed = packed(abc, ONE);
-    let timed = Timed::build(&packed, 48_000, Quality::Auto).expect("it times");
+    let timed = TimedScore::build(&packed, 48_000, Quality::Auto).expect("it times");
     // D from 1 s, 0.92 s long, and a 25 ms tail.
     assert_eq!(timed.end(), 48_000 + 44_160 + 1_200);
     let out = render(&packed, (48_000, Quality::Auto), &[1000], 10 * 48_000).expect("it renders");
@@ -335,7 +335,7 @@ fn a_stream_resumed_at_another_rate_keeps_the_beat() {
     let (old, new) = (48_000_u64, 44_100_u64);
     let o1 = old + 9 * old / 2;
     let mut stream =
-        MusicStream::new(Timed::build(&packed, old as u32, Quality::Auto).expect("it times"))
+        MusicStream::new(TimedScore::build(&packed, old as u32, Quality::Auto).expect("it times"))
             .expect("it plays");
     let mut out = vec![0.0; 2 * 100];
     while stream.cursor().position() < o1 + old + old * 3 / 10 {
@@ -343,9 +343,9 @@ fn a_stream_resumed_at_another_rate_keeps_the_beat() {
     }
     let mark = stream.mark();
     assert_eq!(mark.part, Part::Later);
-    assert_eq!(mark.words().len(), 2);
-    assert_eq!(Mark::from_words(mark.words()), Some(mark));
-    let timed = Timed::build(&packed, new as u32, Quality::Auto).expect("it times");
+    assert_eq!(crate::seam::words(mark).len(), 2);
+    assert_eq!(crate::seam::mark(crate::seam::words(mark)), Some(mark));
+    let timed = TimedScore::build(&packed, new as u32, Quality::Auto).expect("it times");
     let mut resumed = MusicStream::at(timed, mark).expect("it resumes");
     // The held note sounds from the first sample, at its true age.
     let place = (2 * mark.frames * new + old) / (2 * old);
@@ -377,7 +377,7 @@ fn a_stream_resumed_in_the_lead_starts_there() {
         frames: 24_000,
         rate: 48_000,
     };
-    let timed = Timed::build(&packed, 96_000, Quality::Auto).expect("it times");
+    let timed = TimedScore::build(&packed, 96_000, Quality::Auto).expect("it times");
     let mut stream = MusicStream::at(timed, mark).expect("it resumes");
     assert_eq!(stream.cursor().position(), 48_000);
     let mut out = vec![0.0; 2 * 96_000];
@@ -394,14 +394,14 @@ fn a_stream_resumed_in_the_lead_starts_there() {
 fn mono_reads_every_pan_as_centred() {
     let packed = packed(FADE, FADE_PERF);
     let mut stream =
-        MusicStream::new(Timed::build(&packed, 48_000, Quality::Auto).expect("it times"))
+        MusicStream::new(TimedScore::build(&packed, 48_000, Quality::Auto).expect("it times"))
             .expect("it plays");
-    stream.set(crate::stream::MONO, 1.0);
+    stream.set_mono(true);
     let mut out = vec![0.0; 2 * 48_000];
     stream.render(&mut out);
     assert!(out.as_chunks::<2>().0.iter().all(|p| p[0] == p[1]));
     assert!(out.iter().any(|&x| x != 0.0));
-    stream.set(crate::stream::MONO, 0.0);
+    stream.set_mono(false);
     stream.render(&mut out);
     assert!(out.as_chunks::<2>().0.iter().any(|p| p[0] != p[1]));
 }
@@ -409,7 +409,7 @@ fn mono_reads_every_pan_as_centred() {
 #[test]
 fn a_reset_plays_the_piece_again_from_its_start() {
     let packed = packed(LEAD, &lead_perf());
-    let timed = Timed::build(&packed, 48_000, Quality::Auto).expect("it times");
+    let timed = TimedScore::build(&packed, 48_000, Quality::Auto).expect("it times");
     let mut stream = MusicStream::new(timed).expect("it plays");
     let mut first = vec![0.0; 2 * 100_000];
     stream.render(&mut first);

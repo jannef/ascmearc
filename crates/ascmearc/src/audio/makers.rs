@@ -4,11 +4,11 @@
 //! on its set-up thread and nowhere else; the game's thread never does. When the host renders
 //! its streams ahead of the audio thread it gives the music more than one thread
 //! ([`StreamMaker::threads`]), and each stream's voices are rendered by a shared [`Band`] of
-//! them, on as many as its piece costs budgets ([`Build::budgets`]; docs/dev/music.md
+//! them, on as many as its piece costs budgets ([`TimedBuilder::budgets`]; docs/dev/music.md
 //! "Rendered ahead").
 
 use crate::frontend::{Buffer, BufferMaker, Mark, Step, Stream, StreamMaker};
-use ascmearc_music::{Band, Build, MusicStream, Progress, Quality, Timed};
+use ascmearc_music::{Band, MusicStream, Progress, Quality, TimedBuilder, TimedScore};
 use ascmearc_sfx::set;
 use ascmearc_synth::{Crew, InTurn};
 use std::collections::BTreeMap;
@@ -49,13 +49,13 @@ impl BufferMaker for SetMaker {
 struct Piece {
     packed: Arc<[u8]>,
     quality: Quality,
-    build: Option<Build<Arc<[u8]>>>,
-    timed: Option<Timed<Arc<[u8]>>>,
+    build: Option<TimedBuilder<Arc<[u8]>>>,
+    timed: Option<TimedScore<Arc<[u8]>>>,
     /// The budgets the built piece costs: the threads its streams need.
     budgets: u32,
 }
 
-/// The music's pieces: each timed for the device's rate in [`Build`]'s steps, and played as a
+/// The music's pieces: each timed for the device's rate in [`TimedBuilder`]'s steps, and played as a
 /// [`MusicStream`] over the timed score's shared bytes. The maker keeps a reference to each
 /// timed score for as long as its piece is loaded, so a stream that leaves never frees one.
 #[derive(Debug, Default)]
@@ -74,7 +74,7 @@ impl StreamMaker for MusicMaker {
     /// `bytes` is the client's request (`ascmearc_music::request`): the quality, then the
     /// packed piece.
     fn load(&mut self, piece: u32, bytes: &[u8]) -> Result<(), String> {
-        let (quality, packed) = ascmearc_music::requested(bytes).map_err(|e| e.0)?;
+        let (quality, packed) = ascmearc_music::requested(bytes).map_err(|e| e.to_string())?;
         let packed: Arc<[u8]> = Arc::from(packed);
         self.pieces.insert(
             piece,
@@ -107,9 +107,9 @@ impl StreamMaker for MusicMaker {
         }
         let build = match &mut held.build {
             Some(build) => build,
-            None => match Build::new(Arc::clone(&held.packed), rate, held.quality) {
+            None => match TimedBuilder::new(Arc::clone(&held.packed), rate, held.quality) {
                 Ok(build) => held.build.insert(build),
-                Err(e) => return Step::Failed(e.0),
+                Err(e) => return Step::Failed(e.to_string()),
             },
         };
         match build.step() {
@@ -121,7 +121,7 @@ impl StreamMaker for MusicMaker {
             }
             Progress::Failed(e) => {
                 held.build = None;
-                Step::Failed(e.0)
+                Step::Failed(e.to_string())
             }
         }
     }
@@ -134,7 +134,7 @@ impl StreamMaker for MusicMaker {
         let threads = (held.budgets as usize).min(self.threads);
         let mark = match resume {
             None => None,
-            Some(mark) => Some(ascmearc_music::Mark::from_words(mark.0)?),
+            Some(mark) => Some(ascmearc_music::seam::mark(mark.0)?),
         };
         if threads <= 1 {
             let stream = MusicStream::with_crew(timed, mark, InTurn(1)).ok()?;
@@ -167,7 +167,7 @@ impl StreamMaker for MusicMaker {
 /// A piece sounding, as the seam's stream.
 struct Playing<C>(MusicStream<Arc<[u8]>, C>);
 
-impl<C: Crew<Timed<Arc<[u8]>>> + Send> Stream for Playing<C> {
+impl<C: Crew<TimedScore<Arc<[u8]>>> + Send> Stream for Playing<C> {
     fn rears(&self) -> bool {
         self.0.rears()
     }
@@ -177,10 +177,10 @@ impl<C: Crew<Timed<Arc<[u8]>>> + Send> Stream for Playing<C> {
     }
 
     fn set(&mut self, control: u16, value: f32) {
-        self.0.set(control, value);
+        ascmearc_music::seam::set(&mut self.0, control, value);
     }
 
     fn mark(&self) -> Mark {
-        Mark(self.0.mark().words())
+        Mark(ascmearc_music::seam::words(self.0.mark()))
     }
 }

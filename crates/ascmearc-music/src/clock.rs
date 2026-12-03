@@ -10,7 +10,7 @@
 use ascmearc_score::time::{Seconds, TempoMap, samples};
 
 use crate::Error;
-use crate::pack::Piece;
+use crate::packed::PackedPiece;
 
 /// `N` and `samples` for one piece at one rate.
 #[derive(Clone, Debug)]
@@ -30,10 +30,10 @@ pub(crate) struct Clock {
 }
 
 impl Clock {
-    /// The clock of `piece` (checked by [`Piece::read`], so every sum fits) at `rate`, begun:
+    /// The clock of `piece` (checked by [`PackedPiece::read`], so every sum fits) at `rate`, begun:
     /// [`Clock::extend`] sums its segments a bounded number at a time (a tempo map may have a
     /// million), and [`Clock::finish`] places the loop.
-    pub(crate) fn begin(piece: &Piece, rate: u32) -> Clock {
+    pub(crate) fn begin(piece: &PackedPiece, rate: u32) -> Clock {
         let tempo = &piece.tempo;
         let count = tempo.segments().len();
         Clock {
@@ -66,7 +66,7 @@ impl Clock {
     }
 
     /// `N(from)` once every segment is summed.
-    pub(crate) fn finish(&mut self, piece: &Piece) {
+    pub(crate) fn finish(&mut self, piece: &PackedPiece) {
         if let Some(l) = piece.looped {
             self.from = self.n(l.from);
         }
@@ -83,7 +83,7 @@ impl Clock {
     /// `samples(S(t) − S(from))`.
     pub(crate) fn at(&self, t: u64) -> Result<i64, Error> {
         let u = Seconds::new(self.n(t) - self.from, self.db);
-        samples(u, self.rate).ok_or_else(|| Error::new("a sample past the arithmetic"))
+        samples(u, self.rate).ok_or_else(|| Error::invalid("a sample past the arithmetic"))
     }
 
     /// The tempo segments' starts strictly between `from` and `to`: where a straight line of the
@@ -109,7 +109,7 @@ pub(crate) fn cut_count(tempo: &TempoMap, from: u64, to: u64) -> usize {
 /// The loop's arithmetic (design §10.2): with `Q` the common denominator, the lead is `A / Q`
 /// samples and a pass `P / Q`; a pass is `q = P div Q` samples and `r = P mod Q` over.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Origins {
+pub(crate) struct Origins {
     /// `O_0`: `(2A + Q) div 2Q`.
     pub origin: u64,
     /// `(2A + Q) mod 2Q`.
@@ -131,9 +131,9 @@ impl Origins {
     };
 
     /// The origins of `piece` at `rate`. `Q` is `D × B` (the rest's denominator divides `B`,
-    /// [`Piece::read`]), `A = N(from) × rate`, and `P = (N(end) − N(from) + rest × D × B) ×
+    /// [`PackedPiece::read`]), `A = N(from) × rate`, and `P = (N(end) − N(from) + rest × D × B) ×
     /// rate`: under 2^119 by design §7.3's bound.
-    pub(crate) fn new(piece: &Piece, clock: &Clock) -> Result<Origins, Error> {
+    pub(crate) fn new(piece: &PackedPiece, clock: &Clock) -> Result<Origins, Error> {
         let Some(l) = piece.looped else {
             return Ok(Origins::ONCE);
         };
@@ -148,16 +148,16 @@ impl Origins {
         let body = clock.n(tempo.end()) as u128 - clock.from as u128;
         let p = (body + rest)
             .checked_mul(rate)
-            .ok_or_else(|| Error::new("a pass past the arithmetic"))?;
+            .ok_or_else(|| Error::invalid("a pass past the arithmetic"))?;
         Origins::of(a, p, den)
     }
 
     /// The origins of a lead of `a / den` samples and a pass of `p / den`.
     pub fn of(a: u128, p: u128, den: u128) -> Result<Origins, Error> {
-        let fault = || Error::new("a loop past the arithmetic");
+        let fault = || Error::invalid("a loop past the arithmetic");
         let q = u64::try_from(p / den).map_err(|_| fault())?;
         if q == 0 {
-            return Err(Error::new("a pass shorter than a sample"));
+            return Err(Error::invalid("a pass shorter than a sample"));
         }
         let first = a
             .checked_mul(2)

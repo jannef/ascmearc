@@ -368,14 +368,11 @@ fn the_maker_builds_the_vorspiel_and_plays_it_from_its_start_and_from_a_mark() {
     let mark = stream.mark();
     assert_eq!(
         mark,
-        Mark(
-            ascmearc_music::Mark {
-                part: ascmearc_music::Part::First,
-                frames: 4800,
-                rate: 48000,
-            }
-            .words()
-        )
+        Mark(ascmearc_music::seam::words(ascmearc_music::Mark {
+            part: ascmearc_music::Part::First,
+            frames: 4800,
+            rate: 48000,
+        }))
     );
     // Another rate: built again, and resumed from the mark.
     maker.open(96000);

@@ -1,16 +1,16 @@
 //! A piece ⇄ bytes (design §10, the step "pack"): the [`Score`], its [`Playback`] and
 //! patches, and the numbers its timing needs, as the plain integers they are, for whoever
 //! holds no score type. Core packs a piece once when the content loads; the set-up thread (on
-//! the web, the worker) times the bytes for its device ([`crate::Timed::build`]).
+//! the web, the worker) times the bytes for its device ([`crate::TimedScore::build`]).
 //!
-//! **One home for what a piece may hold.** [`Piece::read`] is the only reader, and it checks
+//! **One home for what a piece may hold.** [`PackedPiece::read`] is the only reader, and it checks
 //! everything the timing's arithmetic and the player rely on: the tempo map's five limits
 //! (design §7.3), the tables' order and their indices, every patch against
 //! [`validate_patch`], and the values' ranges, the gains among them ([`GAIN`]). [`pack`] writes
 //! a piece and reads it back through it, so a piece that packs is one that times, and damaged
 //! bytes are refused with a reason before a sample is made.
 //!
-//! **The format** ([`KIND`]): little-endian; the numbers ([`Music`], the hall last: a byte and
+//! **The format** (its version, `KIND`, first): little-endian; the numbers ([`PlaybackLimits`], the hall last: a byte and
 //! five `f64`), the loader's voice count, the cost at each quality tier ([`TIERS`]), the tempo map, the loop, then the channels, the notes, the note ramps, and the lanes, each
 //! a `u32` count and fixed-size records, then the patches as a `u32` length and a list of
 //! sounds' bytes (`ascmearc_synth::bank`, which carries its own version). Times are in the tempo map's `1/D` whole notes, values in 16.16
@@ -35,10 +35,10 @@ use crate::voices;
 
 /// The format's number. 5: the patches as a list of sounds (`ascmearc_synth::bank`) in place
 /// of a sound set, so the effects set's format is no longer this one's.
-pub const KIND: u16 = 5;
+pub(crate) const KIND: u16 = 5;
 
 /// The music quality tiers (#2451): each plays a section's written players at a share of
-/// [`Music::quality`]. The last is Max, which plays them all and is never held to the budget.
+/// [`PlaybackLimits::quality`]. The last is Max, which plays them all and is never held to the budget.
 pub const TIERS: usize = 4;
 
 /// The players a section of `written` plays at a tier's `share` (thousandths of them): one, its
@@ -53,7 +53,7 @@ pub fn players_at(written: u16, share: u16) -> u16 {
 }
 
 /// What a note of `patch` played by `players` weighs against the budget, in thousandths of the
-/// planning voice: its one voice's [`cost`], or each player's (`cost::player`).
+/// planning voice: its one voice's [`cost()`], or each player's (`cost::player`).
 pub fn weight(patch: &Sound, players: u16) -> u64 {
     if players <= 1 {
         u64::from(cost(patch))
@@ -89,14 +89,21 @@ pub const CHANNELS: usize = 64;
 /// The most notes of one piece: `limits.toml`'s `notes` ceiling.
 pub const NOTES: usize = 1_000_000;
 
-/// The numbers a piece is timed and played with: `limits.toml`'s `voices` and the mix's
-/// `[music]` and `steal_fade` (design §9.4, §10.5, §11.5).
+/// The numbers a piece is timed and played with, given to [`pack`]: the most voices and the
+/// work a stream may cost, the quality tiers, and the mix it is measured and played with. In
+/// the game, `limits.toml`'s `voices` and the mix's `[music]` and `steal_fade` (design §9.4,
+/// §10.5, §11.5).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Music {
+pub struct PlaybackLimits {
     /// Note voices sounding at once: the player's pool, 1 to 128.
     pub voices: u32,
     /// Voice-samples a second one stream may cost, in planning voices
-    /// (`ascmearc_synth::cost`): its cost times its rate.
+    /// (`ascmearc_synth::cost`): its cost times its rate. A piece past it is timed at a lower
+    /// rate, the device's divided by a whole number ([`TimedScore::rate_divisor`]). `u64::MAX`
+    /// turns that off: no piece that packs costs so much, so every piece plays at the device's
+    /// rate.
+    ///
+    /// [`TimedScore::rate_divisor`]: crate::TimedScore::rate_divisor
     pub budget: u64,
     /// Hz: a piece is never timed under this rate to fit the budget.
     pub least_rate: u32,
@@ -117,9 +124,9 @@ pub struct Music {
     pub hall: Option<Reverb>,
 }
 
-impl Music {
+impl PlaybackLimits {
     /// The design's starting numbers.
-    pub const DEFAULT: Music = Music {
+    pub const DEFAULT: PlaybackLimits = PlaybackLimits {
         voices: 120,
         budget: 12_000_000,
         least_rate: 44_100,
@@ -145,7 +152,7 @@ pub struct Looped {
 /// A channel: its patch, its pan, and its section's players.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Channel {
-    /// An index into [`Piece::patches`].
+    /// An index into [`PackedPiece::patches`].
     pub patch: u16,
     /// 16.16.
     pub pan: i32,
@@ -169,13 +176,14 @@ pub struct Note {
     pub seed: u64,
 }
 
-/// A note ramp or a lane's segment: a straight line against the position.
+/// A note ramp or a lane's segment (the score's `note_ramps` and `channel_ramps`): a straight
+/// line against the position.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Line {
+pub struct Ramp {
     /// A note's index (a note ramp) or a channel's (a lane).
     pub owner: u32,
-    /// A note ramp's: 0 gain, 1 pitch. A lane's: 0 gain, 1 pan.
-    pub param: u8,
+    /// What it moves: a note ramp the gain or the pitch, a lane the gain or the pan.
+    pub param: RampParam,
     /// In `1/D`.
     pub from: u64,
     pub to: u64,
@@ -184,11 +192,54 @@ pub struct Line {
     pub end: i32,
 }
 
-/// A piece unpacked: what [`crate::Timed::build`] times.
+/// What a [`Ramp`] moves. A lane's are in this order: its gain's, then its pan's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum RampParam {
+    /// dB, added to the note's or the channel's.
+    Gain,
+    /// Semitones, added to the note's pitch: a note ramp's only.
+    Pitch,
+    /// −1 to 1, added to the channel's pan: a lane's only.
+    Pan,
+}
+
+impl RampParam {
+    /// Its byte in a packed piece: 0 the gain, 1 the pitch (a note ramp) or the pan (a lane);
+    /// 2 what the record cannot hold, which the reader refuses. One encoding for both is #2431's.
+    pub(crate) fn byte(self, lane: bool) -> u8 {
+        match (self, lane) {
+            (RampParam::Gain, _) => 0,
+            (RampParam::Pitch, false) | (RampParam::Pan, true) => 1,
+            (RampParam::Pitch, true) | (RampParam::Pan, false) => 2,
+        }
+    }
+
+    /// [`RampParam::byte`] read back; `None` for a byte the record cannot hold.
+    pub(crate) fn of_byte(byte: u8, lane: bool) -> Option<RampParam> {
+        match (byte, lane) {
+            (0, _) => Some(RampParam::Gain),
+            (1, false) => Some(RampParam::Pitch),
+            (1, true) => Some(RampParam::Pan),
+            _ => None,
+        }
+    }
+
+    /// Its byte in a timed score's ramp record: 0 the gain, 1 the pitch, 2 the pan, as the
+    /// player's [`Param`](ascmearc_synth::player::Param) reads it.
+    pub(crate) fn timed_byte(self) -> u8 {
+        match self {
+            RampParam::Gain => 0,
+            RampParam::Pitch => 1,
+            RampParam::Pan => 2,
+        }
+    }
+}
+
+/// A piece unpacked: what [`crate::TimedScore::build`] times.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Piece {
-    pub music: Music,
-    /// The loader's voice count (design §9.4): at most `music.voices`.
+pub struct PackedPiece {
+    pub limits: PlaybackLimits,
+    /// The loader's voice count (design §9.4): at most `limits.voices`.
     pub peak: u32,
     /// The most work its voices ask at once at each quality tier, each note weighed by its
     /// patch's cost and its players ([`weight`]), in thousandths of the planning voice
@@ -201,9 +252,9 @@ pub struct Piece {
     /// Sorted by onset.
     pub notes: Vec<Note>,
     /// Sorted by (note, from).
-    pub ramps: Vec<Line>,
+    pub ramps: Vec<Ramp>,
     /// Sorted by (channel, param, from).
-    pub lanes: Vec<Line>,
+    pub lanes: Vec<Ramp>,
     pub patches: Vec<Sound>,
 }
 
@@ -228,14 +279,14 @@ pub fn tail_us(patch: &Sound) -> u32 {
 
 /// Packs `score` as `playback` says, each channel on its entry's patch (a sound's `id` among
 /// `patches`), with the numbers it is played with. Refused ([`Refusal`]): a voice of the score
-/// with no entry, a patch that is missing or is not one, a voice count past `music.voices` or
+/// with no entry, a patch that is missing or is not one, a voice count past `limits.voices` or
 /// past a voice's own `voices` ([`fit`]), a hall asked for and not given, a value out of its
 /// range, or a piece the timing's arithmetic does not hold.
 pub fn pack(
     score: &Score,
     playback: &Playback,
     patches: &[Sound],
-    music: &Music,
+    limits: &PlaybackLimits,
 ) -> Result<Vec<u8>, Refusal> {
     // The patches the channels' entries name, each once, in the order of first use.
     let mut used: Vec<&Sound> = Vec::new();
@@ -264,33 +315,33 @@ pub fn pack(
             }
         };
         channels.push(Channel {
-            patch: u16::try_from(index).map_err(|_| Error::new("too many patches"))?,
+            patch: u16::try_from(index).map_err(|_| Error::invalid("too many patches"))?,
             pan: channel.pan.raw(),
             players: channel.players,
         });
         tails.push(tail_us(sound));
     }
-    let peak = fit(score, playback, &tails, music.voices)?.piece.voices;
-    let hall = match (playback.hall(), music.hall) {
+    let peak = fit(score, playback, &tails, limits.voices)?.piece.voices;
+    let hall = match (playback.hall(), limits.hall) {
         (false, _) => None,
         (true, Some(hall)) => Some(hall),
         (true, None) => return Err(Refusal::NoHall),
     };
     let mut costs = [0; TIERS];
-    for (cost, share) in costs.iter_mut().zip(music.quality) {
+    for (cost, share) in costs.iter_mut().zip(limits.quality) {
         let weights: Vec<u32> = (channels.iter())
             .map(|c| {
                 let w = weight(used[usize::from(c.patch)], players_at(c.players, share));
                 u32::try_from(w).unwrap_or(u32::MAX)
             })
             .collect();
-        *cost = voices::cost(score, &tails, &weights).map_err(|e| Error::new(e.to_string()))?;
+        *cost = voices::cost(score, &tails, &weights).map_err(|e| Error::invalid(e.to_string()))?;
     }
     let tempo = &score.tempo;
     let ticks = |t| {
         tempo
             .ticks(t)
-            .ok_or_else(|| Error::new(format!("{t} is off the tempo map's grid")))
+            .ok_or_else(|| Error::invalid(format!("{t} is off the tempo map's grid")))
     };
     let piece_gain = i64::from(score.gain.raw());
     let mut notes = Vec::with_capacity(score.notes.len());
@@ -304,19 +355,19 @@ pub fn pack(
             channel: note.channel,
             pitch: note.pitch.raw(),
             gain: i32::try_from(gain)
-                .map_err(|_| Error::new(format!("note {}: its gain does not fit", note.id)))?,
+                .map_err(|_| Error::invalid(format!("note {}: its gain does not fit", note.id)))?,
             seed: slot::seed(sound.seed.as_deref().unwrap_or(&sound.id), note.id),
         });
     }
     let mut ramps = Vec::with_capacity(score.note_ramps.len());
     for ramp in &score.note_ramps {
-        ramps.push(Line {
+        ramps.push(Ramp {
             owner: ramp.note,
             param: match ramp.param {
-                NoteParam::Gain => 0,
-                NoteParam::Pitch => 1,
+                NoteParam::Gain => RampParam::Gain,
+                NoteParam::Pitch => RampParam::Pitch,
                 other => {
-                    return Err(Error::new(format!(
+                    return Err(Error::invalid(format!(
                         "a note ramp of {other:?}, which no packed piece holds"
                     ))
                     .into());
@@ -330,13 +381,13 @@ pub fn pack(
     }
     let mut lanes = Vec::with_capacity(score.channel_ramps.len());
     for ramp in &score.channel_ramps {
-        lanes.push(Line {
+        lanes.push(Ramp {
             owner: u32::from(ramp.channel),
             param: match ramp.param {
-                ChanParam::Gain => 0,
-                ChanParam::Pan => 1,
+                ChanParam::Gain => RampParam::Gain,
+                ChanParam::Pan => RampParam::Pan,
                 other => {
-                    return Err(Error::new(format!(
+                    return Err(Error::invalid(format!(
                         "a lane of {other:?}, which no packed piece holds"
                     ))
                     .into());
@@ -355,8 +406,8 @@ pub fn pack(
         }),
         None => None,
     };
-    let piece = Piece {
-        music: Music { hall, ..*music },
+    let piece = PackedPiece {
+        limits: PlaybackLimits { hall, ..*limits },
         peak,
         costs,
         tempo: tempo.clone(),
@@ -368,17 +419,20 @@ pub fn pack(
         patches: used.into_iter().cloned().collect(),
     };
     let bytes = piece.write();
-    // The one reader checks what was written.
-    Piece::read(&bytes)?;
+    // The one reader checks what was written: what it refuses is a value of the piece's.
+    PackedPiece::read(&bytes).map_err(|e| match e {
+        Error::Damaged(what) => Error::Invalid(what),
+        e => e,
+    })?;
     Ok(bytes)
 }
 
-impl Piece {
-    /// The piece's bytes. Unchecked: [`Piece::read`] checks.
+impl PackedPiece {
+    /// The piece's bytes. Unchecked: [`PackedPiece::read`] checks.
     pub fn write(&self) -> Vec<u8> {
         let mut out = Out::default();
         out.u16(KIND);
-        let m = &self.music;
+        let m = &self.limits;
         out.u32(m.voices);
         out.u64(m.budget);
         out.u32(m.least_rate);
@@ -429,11 +483,11 @@ impl Piece {
             out.i32(n.gain);
             out.u64(n.seed);
         }
-        for lines in [&self.ramps, &self.lanes] {
+        for (lines, lane) in [(&self.ramps, false), (&self.lanes, true)] {
             out.len(lines.len());
             for l in lines {
                 out.u32(l.owner);
-                out.u8(l.param);
+                out.u8(l.param.byte(lane));
                 out.u64(l.from);
                 out.u64(l.to);
                 out.i32(l.start);
@@ -447,8 +501,8 @@ impl Piece {
     }
 
     /// A piece from its bytes, checked: see the module's documentation. The one reader is
-    /// [`Reading`], a bounded step at a time; this runs its steps to the end.
-    pub fn read(bytes: &[u8]) -> Result<Piece, Error> {
+    /// `Reading`, a bounded step at a time; this runs its steps to the end.
+    pub fn read(bytes: &[u8]) -> Result<PackedPiece, Error> {
         let mut reading = Reading::new();
         loop {
             if let Some(piece) = reading.step(bytes)? {
@@ -459,7 +513,7 @@ impl Piece {
 
     /// The tables' counts and the patches: the checks before the records'.
     pub(crate) fn check_head(&self) -> Result<(), Error> {
-        let fail = |what: String| Err(Error::new(what));
+        let fail = |what: String| Err(Error::damaged(what));
         if self.channels.is_empty() || self.channels.len() > CHANNELS {
             return fail(format!("{} channels: 1 to {CHANNELS}", self.channels.len()));
         }
@@ -472,7 +526,7 @@ impl Piece {
         }
         for patch in &self.patches {
             validate_patch(patch, &PatchLimits::CEILING)
-                .map_err(|e| Error::new(format!("\"{}\" is not a patch: {e}", patch.id)))?;
+                .map_err(|e| Error::damaged(format!("\"{}\" is not a patch: {e}", patch.id)))?;
         }
         for (k, c) in self.channels.iter().enumerate() {
             if usize::from(c.patch) >= self.patches.len() {
@@ -487,7 +541,7 @@ impl Piece {
         // between the peak at the lightest channel's weight and at the heaviest's. Bytes that
         // claim less are refused, so a damaged piece cannot slip past the budget by more than
         // its channels differ.
-        for (cost, share) in self.costs.into_iter().zip(self.music.quality) {
+        for (cost, share) in self.costs.into_iter().zip(self.limits.quality) {
             let weights = (self.channels.iter()).map(|c| {
                 weight(
                     &self.patches[usize::from(c.patch)],
@@ -513,14 +567,14 @@ impl Piece {
     pub(crate) fn check_note(&self, k: usize, last: &mut u64) -> Result<(), Error> {
         let n = &self.notes[k];
         if n.onset < *last || n.onset >= n.end || n.end > self.tempo.end() {
-            return Err(Error::new(format!(
+            return Err(Error::damaged(format!(
                 "note {k}: from {} to {} is out of order or of the piece",
                 n.onset, n.end
             )));
         }
         *last = n.onset;
         if usize::from(n.channel) >= self.channels.len() {
-            return Err(Error::new(format!(
+            return Err(Error::damaged(format!(
                 "note {k}: channel {} of none",
                 n.channel
             )));
@@ -531,7 +585,7 @@ impl Piece {
 
     /// Note ramp `k` against its note, its range, and the ramp before it, `last`.
     pub(crate) fn check_ramp(&self, k: usize, last: &mut (u32, u64)) -> Result<(), Error> {
-        let fail = |what: String| Err(Error::new(what));
+        let fail = |what: String| Err(Error::damaged(what));
         let r = &self.ramps[k];
         let Some(note) = self.notes.get(r.owner as usize) else {
             return fail(format!("note ramp {k}: note {} of none", r.owner));
@@ -541,9 +595,9 @@ impl Piece {
         }
         *last = (r.owner, r.from);
         let range = match r.param {
-            0 => GAIN,
-            1 => BEND,
-            other => return fail(format!("note ramp {k}: a param of {other}")),
+            RampParam::Gain => GAIN,
+            RampParam::Pitch => BEND,
+            RampParam::Pan => return fail(format!("note ramp {k}: a ramp of the pan")),
         };
         for value in [r.start, r.end] {
             within(i64::from(value), range, || {
@@ -554,8 +608,12 @@ impl Piece {
     }
 
     /// Lane `k` against its channel, its range, and the lane before it, `last`.
-    pub(crate) fn check_lane(&self, k: usize, last: &mut (u32, u8, u64)) -> Result<(), Error> {
-        let fail = |what: String| Err(Error::new(what));
+    pub(crate) fn check_lane(
+        &self,
+        k: usize,
+        last: &mut (u32, RampParam, u64),
+    ) -> Result<(), Error> {
+        let fail = |what: String| Err(Error::damaged(what));
         let l = &self.lanes[k];
         if l.owner as usize >= self.channels.len() {
             return fail(format!("lane {k}: channel {} of none", l.owner));
@@ -565,9 +623,9 @@ impl Piece {
         }
         *last = (l.owner, l.param, l.from);
         let range = match l.param {
-            0 => GAIN,
-            1 => PAN,
-            other => return fail(format!("lane {k}: a param of {other}")),
+            RampParam::Gain => GAIN,
+            RampParam::Pan => PAN,
+            RampParam::Pitch => return fail(format!("lane {k}: a lane of the pitch")),
         };
         for value in [l.start, l.end] {
             within(i64::from(value), range, || format!("lane {k}: a value"))?;
@@ -588,7 +646,7 @@ impl Piece {
 /// `value` in `[range.0, range.1]`, or an error that says what.
 fn within(value: i64, range: (i64, i64), what: impl Fn() -> String) -> Result<(), Error> {
     if value < range.0 || value > range.1 {
-        return Err(Error::new(format!(
+        return Err(Error::damaged(format!(
             "{}: {} is outside {} to {}",
             what(),
             value as f64 / ONE as f64,
@@ -630,12 +688,13 @@ pub(crate) fn hall_of(
             mix,
             width,
         })),
-        _ => Err(Error::new(format!("a hall's byte of {flag}"))),
+        _ => Err(Error::damaged(format!("a hall's byte of {flag}"))),
     }
 }
 
-pub(crate) fn check_music(m: &Music) -> Result<(), Error> {
-    let fail = |what: &str, value: f64| Err(Error::new(format!("{what}: {value} is out of range")));
+pub(crate) fn check_limits(m: &PlaybackLimits) -> Result<(), Error> {
+    let fail =
+        |what: &str, value: f64| Err(Error::damaged(format!("{what}: {value} is out of range")));
     if let Some(hall) = &m.hall
         && let Err((field, value, _)) = Hall::check(hall)
     {
@@ -676,7 +735,7 @@ pub(crate) fn check_music(m: &Music) -> Result<(), Error> {
 /// checks the segments a step at a time: this one, each [`check_segment`] in order, then
 /// [`check_tempo_end`].
 pub(crate) fn check_tempo_head(t: &TempoMap) -> Result<(), Error> {
-    let fail = |what: String| Err(Error::new(what));
+    let fail = |what: String| Err(Error::damaged(what));
     if t.grid() == 0 || t.grid() > GRID {
         return fail(format!("a grid of {}", t.grid()));
     }
@@ -694,7 +753,7 @@ pub(crate) fn check_tempo_head(t: &TempoMap) -> Result<(), Error> {
 
 /// Segment `k`: its order, its period, and its length added to `seconds` (over `D × B`).
 pub(crate) fn check_segment(t: &TempoMap, k: usize, seconds: &mut u128) -> Result<(), Error> {
-    let fail = |what: String| Err(Error::new(what));
+    let fail = |what: String| Err(Error::damaged(what));
     let base = u128::from(t.base());
     let s = t.segments()[k];
     let first = k == 0;
@@ -726,7 +785,7 @@ pub(crate) fn check_tempo_end(
     looped: Option<Looped>,
     mut seconds: u128,
 ) -> Result<(), Error> {
-    let fail = |what: String| Err(Error::new(what));
+    let fail = |what: String| Err(Error::damaged(what));
     let base = u128::from(t.base());
     // Seconds over D × B, then with the rest's.
     let db = u128::from(t.grid()) * base;

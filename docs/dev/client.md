@@ -1291,7 +1291,7 @@ page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet
 - **The worker's music** (`src/builds.rs`, `Builds`; docs/design/music.md §11.4) comes before
   the buffers: the desktop's set-up thread's part for streams (`audio/streaming.rs`) without the
   shadow, since a page has no reopening. A `Load` of kind 1 (the client's `MUSIC`) is a request (`ascmearc_music::requested`: the Music quality, then the
-  packed piece; docs/dev/music.md "Section players"), and keeps both; each piece is timed at that quality for the context's rate in `ascmearc_music::Build`'s steps
+  packed piece; docs/dev/music.md "Section players"), and keeps both; each piece is timed at that quality for the context's rate in `ascmearc_music::TimedBuilder`'s steps
   (the piece a slot's `Play` waits for first), what a stream of it takes is measured by making
   one with the counted allocator, and its timed score is sent in pieces of 64 KiB and dropped.
   **A stream past a third of `STREAM_ROOM`** has its piece built again a tier lower, down to
@@ -1321,7 +1321,7 @@ page's thread (the host)          worker (audio.wasm, 1)            AudioWorklet
   handlers below, and nothing in `process()`.
 - **The worklet's music** (`src/tunes.rs`, `Tunes`): a piece's timed score arrives as a buffer
   does (begun with its length and a stream's measured need, its bytes, then checked whole by
-  `Timed::new` and kept as an `Arc<[u8]>`, in place of one under its number). A `Play` is made
+  `TimedScore::new` and kept as an `Arc<[u8]>`, in place of one under its number). A `Play` is made
   into a stream **in the message handler**: an idle stream of the same piece is started again
   in place (`MusicStream::reset`, or `reset_at` for a `Play` with a mark: no allocation, a scan
   of the notes of the part the mark is in), else a new one is made (its player allocated

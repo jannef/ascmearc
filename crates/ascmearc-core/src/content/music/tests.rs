@@ -103,24 +103,24 @@ fn the_shipped_pieces_load_and_pack() {
     let mut total = 0;
     for piece in music.all() {
         // The bytes read back, and their size is the one formula's.
-        let read = ascmearc_music::Piece::read(&piece.packed).expect("packed bytes read");
+        let read = ascmearc_music::PackedPiece::read(&piece.packed).expect("packed bytes read");
         assert_eq!(read.peak, piece.peak, "{}", piece.id);
-        assert_eq!(read.music.voices, music.limits().voices, "{}", piece.id);
-        // `Music::DEFAULT` is what `cargo xtask music` and the music crate's tests pack with: the
+        assert_eq!(read.limits.voices, music.limits().voices, "{}", piece.id);
+        // `PlaybackLimits::DEFAULT` is what `cargo xtask music` and the music crate's tests pack with: the
         // shipped numbers, so a piece the game loads renders there too (#2419's seam audit); but
         // for the hall, which the orchestral pieces ask for (#2452).
-        let music_numbers = ascmearc_music::Music {
+        let music_numbers = ascmearc_music::PlaybackLimits {
             hall: None,
-            ..read.music
+            ..read.limits
         };
         assert_eq!(
             music_numbers,
-            ascmearc_music::Music::DEFAULT,
+            ascmearc_music::PlaybackLimits::DEFAULT,
             "{}",
             piece.id
         );
         let orchestral = matches!(piece.id.as_str(), "rheingold_vorspiel" | "wagner_death");
-        assert_eq!(read.music.hall.is_some(), orchestral, "{}", piece.id);
+        assert_eq!(read.limits.hall.is_some(), orchestral, "{}", piece.id);
         assert_eq!(
             ascmearc_music::timed_size(&piece.packed),
             Ok(piece.timed_size)
@@ -349,7 +349,7 @@ fn each_tier_of_the_shipped_pieces_costs_its_players() {
     let music = content.music();
     let read = |id: &str| {
         let piece = music.get(id).expect("loaded");
-        ascmearc_music::Piece::read(&piece.packed).expect("packed bytes read")
+        ascmearc_music::PackedPiece::read(&piece.packed).expect("packed bytes read")
     };
     let vorspiel = read("rheingold_vorspiel");
     assert_eq!(vorspiel.costs, [77_735, 106_185, 148_045, 239_105]);
@@ -363,7 +363,7 @@ fn each_tier_of_the_shipped_pieces_costs_its_players() {
         assert_eq!(tier(piece, 192_000, Quality::Auto), Some((0, 96_000, 2)));
         assert_eq!(tier(piece, 192_000, Quality::MAX), Some((3, 192_000, 1)));
         // Within the budget, each tier where Auto plays it.
-        let budget = u128::from(piece.music.budget) * 1000;
+        let budget = u128::from(piece.limits.budget) * 1000;
         assert!(u128::from(piece.costs[3]) * 48_000 <= budget);
         assert!(u128::from(piece.costs[1]) * 96_000 <= budget);
     }
@@ -375,10 +375,10 @@ fn the_mix_numbers_are_packed_with_the_piece() {
     let mut files = files(SCORE, PERFORMANCE);
     files.insert("data/sounds/mix.toml", &mix);
     let piece = loaded(&files).expect("loads").all()[0].clone();
-    let read = ascmearc_music::Piece::read(&piece.packed).expect("reads");
-    assert_eq!(read.music.least_rate, 48_000);
-    assert_eq!(read.music.budget, 12_000_000);
-    assert_eq!(read.music.reference, -23.0);
+    let read = ascmearc_music::PackedPiece::read(&piece.packed).expect("reads");
+    assert_eq!(read.limits.least_rate, 48_000);
+    assert_eq!(read.limits.budget, 12_000_000);
+    assert_eq!(read.limits.reference, -23.0);
 }
 
 /// #2452: a piece whose `[play]` asks for the hall is packed with the mix's `[music.hall]`;
@@ -388,9 +388,9 @@ fn the_mix_numbers_are_packed_with_the_piece() {
 fn a_piece_asks_for_the_hall_and_gets_the_mixs() {
     let hall = |files: &ContentFiles| {
         let piece = loaded(files).expect("loads").all()[0].clone();
-        ascmearc_music::Piece::read(&piece.packed)
+        ascmearc_music::PackedPiece::read(&piece.packed)
             .expect("reads")
-            .music
+            .limits
             .hall
     };
     let asking = format!("[play]\nhall = true\n\n{PERFORMANCE}");

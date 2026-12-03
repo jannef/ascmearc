@@ -1,7 +1,7 @@
 //! The worker's music (docs/design/music.md §11.2, §11.4): the web's part of the desktop's
 //! set-up thread for streams (`audio/streaming.rs` in the engine). The page posts it each
 //! piece's packed bytes and the frame's other stream commands, in order; it builds each piece's
-//! timed score for the context's rate in `ascmearc_music::Build`'s steps, and hands its script
+//! timed score for the context's rate in `ascmearc_music::TimedBuilder`'s steps, and hands its script
 //! what to send the worklet, **in one order**: a piece's timed score, then the commands that
 //! name it. Nothing is played here, and nothing built is kept once it is sent.
 //!
@@ -29,7 +29,7 @@ use crate::counting;
 use crate::tunes::{SLACK, STREAM_ROOM};
 use ascmearc_engine::audio::{STREAMS, wire};
 use ascmearc_engine::frontend::StreamCommand;
-use ascmearc_music::{Build, MusicStream, Progress, Quality, Timed};
+use ascmearc_music::{MusicStream, Progress, Quality, TimedBuilder, TimedScore};
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;
 
@@ -75,7 +75,7 @@ pub struct Builds {
     pieces: BTreeMap<u32, Piece>,
     /// The commands that wait for each slot, in order.
     slots: [VecDeque<StreamCommand>; STREAMS],
-    building: Option<(u32, Build<Arc<[u8]>>)>,
+    building: Option<(u32, TimedBuilder<Arc<[u8]>>)>,
     out: VecDeque<Out>,
     /// Lines for the log.
     lines: VecDeque<String>,
@@ -105,7 +105,7 @@ impl Builds {
         let (quality, packed) = match ascmearc_music::requested(bytes) {
             Ok(request) => request,
             Err(error) => {
-                self.lines.push_back(format!("piece {piece}: {}", error.0));
+                self.lines.push_back(format!("piece {piece}: {error}"));
                 return;
             }
         };
@@ -222,9 +222,9 @@ impl Builds {
                 return false;
             };
             let held = &self.pieces[&piece];
-            match Build::new(Arc::clone(&held.packed), self.rate, held.quality) {
+            match TimedBuilder::new(Arc::clone(&held.packed), self.rate, held.quality) {
                 Ok(build) => self.building = Some((piece, build)),
-                Err(error) => self.failed(piece, &error.0),
+                Err(error) => self.failed(piece, &error.to_string()),
             }
             return true;
         }
@@ -240,7 +240,7 @@ impl Builds {
             }
             Progress::Failed(error) => {
                 self.building = None;
-                self.failed(piece, &error.0);
+                self.failed(piece, &error.to_string());
             }
         }
         self.pump();
@@ -263,12 +263,12 @@ impl Builds {
     }
 
     /// A piece built: what a stream of it takes measured, and its timed score to send.
-    fn built(&mut self, piece: u32, timed: Timed<Vec<u8>>) {
+    fn built(&mut self, piece: u32, timed: TimedScore<Vec<u8>>) {
         let (made, need) = counting::measure(|| {
-            Timed::new(timed.bytes()).and_then(|timed| MusicStream::new(timed).map(drop))
+            TimedScore::new(timed.bytes()).and_then(|timed| MusicStream::new(timed).map(drop))
         });
         if let Err(error) = made {
-            self.failed(piece, &error.0);
+            self.failed(piece, &error.to_string());
             return;
         }
         let Some(known) = self.pieces.get_mut(&piece) else {

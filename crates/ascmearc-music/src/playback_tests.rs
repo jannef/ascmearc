@@ -5,7 +5,7 @@
 
 use ascmearc_score::perform::file::Spanned;
 
-use crate::pack::{Music, pack};
+use crate::packed::{PlaybackLimits, pack};
 use crate::playback::{Playback, Refusal, VOICES, fit};
 use crate::test_support::{packed_by, patches, play, score, sine};
 use crate::voices::Moment;
@@ -30,13 +30,13 @@ fn every_voice_of_the_score_is_played() {
     };
     assert_eq!(fit(&s, &only_a, &[1, 1], 52), Err(unplayed.clone()));
     assert_eq!(
-        pack(&s, &only_a, &patches(), &Music::DEFAULT),
+        pack(&s, &only_a, &patches(), &PlaybackLimits::DEFAULT),
         Err(unplayed)
     );
     // An entry for a voice the score does not have is the caller's to refuse: here it is
     // never read.
     let extra = play(&[("A", "sine"), ("B", "sine"), ("Q", "sine")]);
-    assert!(pack(&s, &extra, &patches(), &Music::DEFAULT).is_ok());
+    assert!(pack(&s, &extra, &patches(), &PlaybackLimits::DEFAULT).is_ok());
 }
 
 #[test]
@@ -44,14 +44,19 @@ fn each_patch_is_among_the_patches_and_is_a_patch() {
     let s = score(TWO, TWO_PERF);
     let missing = play(&[("A", "sine"), ("B", "ophicleide")]);
     assert_eq!(
-        pack(&s, &missing, &patches(), &Music::DEFAULT),
+        pack(&s, &missing, &patches(), &PlaybackLimits::DEFAULT),
         Err(Refusal::NoPatch { voice: 1 })
     );
     // A sound with no root is no patch.
     let mut rootless = sine("rootless", 0.02);
     rootless.root = None;
     let not = play(&[("A", "rootless"), ("B", "sine")]);
-    match pack(&s, &not, &[rootless, sine("sine", 0.02)], &Music::DEFAULT) {
+    match pack(
+        &s,
+        &not,
+        &[rootless, sine("sine", 0.02)],
+        &PlaybackLimits::DEFAULT,
+    ) {
         Err(Refusal::NotAPatch { voice: 0, why }) => assert!(why.contains("root"), "{why}"),
         other => panic!("{other:?}"),
     }
@@ -102,9 +107,9 @@ fn a_voice_past_its_own_limit_is_refused_at_its_peak() {
 #[test]
 fn pack_holds_the_piece_to_the_pool_and_each_voice() {
     let both = play(&[("A", "long"), ("B", "sine")]);
-    let pool = Music {
+    let pool = PlaybackLimits {
         voices: 2,
-        ..Music::DEFAULT
+        ..PlaybackLimits::DEFAULT
     };
     let s = score(TWO, TWO_PERF);
     assert!(matches!(
@@ -116,9 +121,14 @@ fn pack_holds_the_piece_to_the_pool_and_each_voice() {
             &s,
             &holding(both.clone(), 0, 1),
             &patches(),
-            &Music::DEFAULT
+            &PlaybackLimits::DEFAULT
         ),
         Err(Refusal::Polyphony { voice: 0, .. })
     ));
-    packed_by(TWO, TWO_PERF, &holding(both, 0, 2), &Music::DEFAULT);
+    packed_by(
+        TWO,
+        TWO_PERF,
+        &holding(both, 0, 2),
+        &PlaybackLimits::DEFAULT,
+    );
 }

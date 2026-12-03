@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use ascmearc_engine::audio::{Command, Mixer, Supply};
 use ascmearc_engine::frontend::{BUS_MUSIC, BUSES, MixParams, RenderAhead, Stream};
-use ascmearc_music::{MusicStream, Quality, Timed};
+use ascmearc_music::{MusicStream, Quality, TimedScore};
 use ascmearc_synth::loudness::integrated;
 
 use crate::target_dir;
@@ -35,8 +35,8 @@ pub(crate) fn surround(
     let frames = seconds.unwrap_or(SECONDS) as usize * rate as usize;
     let mut any = false;
     for piece in content.music().all() {
-        let timed = Timed::build(&piece.packed, rate, quality)
-            .map_err(|e| e.0)?
+        let timed = TimedScore::build(&piece.packed, rate, quality)
+            .map_err(|e| e.to_string())?
             .shared();
         if timed.hall().is_none() {
             continue;
@@ -135,14 +135,14 @@ fn params(content: &ascmearc_core::content::Content) -> MixParams {
 /// `frames` of a stream of `timed` on the music's bus of a mixer on a device of `channels`
 /// channels in the count's own layout, every level at 1: the device's frames, interleaved.
 fn mixed(
-    timed: &Timed<Arc<[u8]>>,
+    timed: &TimedScore<Arc<[u8]>>,
     params: &MixParams,
     channels: usize,
     frames: usize,
 ) -> Result<Vec<f32>, String> {
-    let stream = MusicStream::new(timed.clone()).map_err(|e| e.0)?;
+    let stream = MusicStream::new(timed.clone()).map_err(|e| e.to_string())?;
     let mut mixer: Mixer<Arc<[f32]>> =
-        Mixer::new(timed.rate() * timed.hold(), channels).ok_or("no mixer at that rate")?;
+        Mixer::new(timed.rate() * timed.rate_divisor(), channels).ok_or("no mixer at that rate")?;
     mixer.command(Command::Levels {
         master: 1.0,
         buses: [1.0; BUSES],

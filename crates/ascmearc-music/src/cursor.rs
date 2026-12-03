@@ -11,10 +11,10 @@
 //! moves forward, and a comparison for each note that begins.
 
 use ascmearc_score::time::{Seconds, samples};
-use ascmearc_synth::{Crew, InTurn, Player};
+use ascmearc_synth::{Crew, Player};
 
 use crate::Error;
-use crate::timed::Timed;
+use crate::timed::TimedScore;
 
 /// Frames the cursor hands the player at once: within so few, a compiled piece starts at most
 /// twice its pool of notes (a voice's life is at least its 7 ms tail, 56 samples at the lowest
@@ -34,36 +34,17 @@ pub enum Part {
 /// for). It names the same beat at any rate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Mark {
+    /// The part of the piece it is in.
     pub part: Part,
+    /// Frames into the part.
     pub frames: u64,
+    /// The rate the frames are counted at, in Hz.
     pub rate: u32,
-}
-
-impl Mark {
-    /// As the seam's two words (design §11.1): the frames, then the rate with the part above it.
-    pub fn words(self) -> [u64; 2] {
-        let later = u64::from(self.part == Part::Later);
-        [self.frames, u64::from(self.rate) | later << 32]
-    }
-
-    /// From [`Mark::words`]; `None` for words no mark has.
-    pub fn from_words(words: [u64; 2]) -> Option<Mark> {
-        let part = match words[1] >> 32 {
-            0 => Part::First,
-            1 => Part::Later,
-            _ => return None,
-        };
-        Some(Mark {
-            part,
-            frames: words[0],
-            rate: u32::try_from(words[1] & u64::from(u32::MAX)).ok()?,
-        })
-    }
 }
 
 /// The walk: see the module's documentation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Cursor {
+pub(crate) struct Cursor {
     /// Samples rendered since the stream began (the player's count too).
     position: u64,
     /// The current pass's first sample, `O_k`.
@@ -78,7 +59,7 @@ pub struct Cursor {
 
 impl Cursor {
     /// At the start of `timed`: its first origin and carry, from the header.
-    pub fn new<B: AsRef<[u8]>>(timed: &Timed<B>) -> Cursor {
+    pub fn new<B: AsRef<[u8]>>(timed: &TimedScore<B>) -> Cursor {
         let o = timed.origins();
         Cursor {
             position: 0,
@@ -97,16 +78,16 @@ impl Cursor {
     /// #2457): it names the pass that time falls in ([`Origins::pass_of`]), counted as a later
     /// pass's mark is.
     ///
-    /// [`Origins::pass_of`]: crate::Origins::pass_of
+    /// [`Origins::pass_of`]: crate::clock::Origins::pass_of
     pub fn at<B: AsRef<[u8]>>(
-        timed: &Timed<B>,
+        timed: &TimedScore<B>,
         mark: Mark,
         player: &mut Player,
     ) -> Result<Cursor, Error> {
         let since = Seconds::new(i128::from(mark.frames), i128::from(mark.rate));
         let mut place = samples(since, timed.rate())
             .and_then(|s| u64::try_from(s).ok())
-            .ok_or_else(|| Error::new("a mark past the arithmetic"))?;
+            .ok_or_else(|| Error::invalid("a mark past the arithmetic"))?;
         let o = timed.origins();
         let mut part = mark.part;
         if part == Part::First && timed.looped() {
@@ -124,7 +105,7 @@ impl Cursor {
                 note: timed.body(),
                 pass: 1,
             },
-            Part::Later => return Err(Error::new("a later pass of a piece with no loop")),
+            Part::Later => return Err(Error::invalid("a later pass of a piece with no loop")),
         };
         cursor.position = place;
         player.reset_at(place);
@@ -144,25 +125,26 @@ impl Cursor {
     }
 
     /// The sample of the next note.
-    fn sample<B: AsRef<[u8]>>(&self, timed: &Timed<B>) -> i128 {
+    fn sample<B: AsRef<[u8]>>(&self, timed: &TimedScore<B>) -> i128 {
         i128::from(self.origin) + i128::from(timed.at(self.note))
     }
 
     /// The next `out.len() / 2` frames of `timed` from `player`: the notes that begin in them
     /// started, the passes turned, the frames rendered.
+    #[cfg(test)]
     pub fn block<B: AsRef<[u8]>>(
         &mut self,
-        timed: &Timed<B>,
+        timed: &TimedScore<B>,
         player: &mut Player,
         out: &mut [f32],
     ) {
-        self.block_with(timed, player, &mut InTurn(1), out);
+        self.block_with(timed, player, &mut ascmearc_synth::InTurn(1), out);
     }
 
     /// [`Cursor::block`], the player's groups rendered by `crew` (`ascmearc_synth::crew`).
-    pub fn block_with<B: AsRef<[u8]>, C: Crew<Timed<B>>>(
+    pub fn block_with<B: AsRef<[u8]>, C: Crew<TimedScore<B>>>(
         &mut self,
-        timed: &Timed<B>,
+        timed: &TimedScore<B>,
         player: &mut Player,
         crew: &mut C,
         out: &mut [f32],
@@ -176,7 +158,7 @@ impl Cursor {
     }
 
     /// Starts the notes of the next `frames` samples, turning where a pass ends.
-    fn start<B: AsRef<[u8]>>(&mut self, timed: &Timed<B>, player: &mut Player, frames: u64) {
+    fn start<B: AsRef<[u8]>>(&mut self, timed: &TimedScore<B>, player: &mut Player, frames: u64) {
         let end = i128::from(self.position + frames);
         loop {
             if self.note < timed.notes() {
@@ -209,11 +191,13 @@ impl Cursor {
     }
 
     /// The current pass's origin.
+    #[cfg(test)]
     pub fn origin(&self) -> u64 {
         self.origin
     }
 
     /// The current pass: 0 for the first part.
+    #[cfg(test)]
     pub fn pass(&self) -> u64 {
         self.pass
     }

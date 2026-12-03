@@ -9,7 +9,7 @@ use ascmearc_score::report::Compiled;
 use ascmearc_score::score::Score;
 use ascmearc_synth::sound::{Layer, Move, Sound, Wave};
 
-use crate::pack::{Music, pack};
+use crate::packed::{PlaybackLimits, pack};
 use crate::playback::Playback;
 
 /// `assets/music/defaults.toml`, as the loader will read it.
@@ -79,25 +79,36 @@ pub(crate) fn on(score: &Score, patch: &str) -> Playback {
 }
 
 /// `abc` with `perf`, played as `playback` says, packed with [`patches`] and `music`.
-pub(crate) fn packed_by(abc: &str, perf: &str, playback: &Playback, music: &Music) -> Vec<u8> {
+pub(crate) fn packed_by(
+    abc: &str,
+    perf: &str,
+    playback: &Playback,
+    music: &PlaybackLimits,
+) -> Vec<u8> {
     pack(&score(abc, perf), playback, &patches(), music).expect("the piece packs")
 }
 
 /// `abc` with `perf`, every voice on `patch`, packed with [`patches`] and the starting numbers.
 pub(crate) fn packed_on(abc: &str, perf: &str, patch: &str) -> Vec<u8> {
     let score = score(abc, perf);
-    pack(&score, &on(&score, patch), &patches(), &Music::DEFAULT).expect("the piece packs")
+    pack(
+        &score,
+        &on(&score, patch),
+        &patches(),
+        &PlaybackLimits::DEFAULT,
+    )
+    .expect("the piece packs")
 }
 
 /// `abc` with `perf`, every voice on `sine`, packed with [`patches`] and `music`.
-pub(crate) fn packed_with(abc: &str, perf: &str, music: &Music) -> Vec<u8> {
+pub(crate) fn packed_with(abc: &str, perf: &str, music: &PlaybackLimits) -> Vec<u8> {
     let score = score(abc, perf);
     pack(&score, &on(&score, "sine"), &patches(), music).expect("the piece packs")
 }
 
 /// `abc` with `perf`, every voice on `sine`, packed with the starting numbers.
 pub(crate) fn packed(abc: &str, perf: &str) -> Vec<u8> {
-    packed_with(abc, perf, &Music::DEFAULT)
+    packed_with(abc, perf, &PlaybackLimits::DEFAULT)
 }
 
 /// The one voice of a score with no `V:`.

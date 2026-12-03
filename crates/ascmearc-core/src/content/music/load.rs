@@ -13,7 +13,7 @@ use super::file::PerformanceFile;
 use super::{MusicLimits, MusicPiece, Pieces, cues, voices};
 use crate::content::sound::Sounds;
 use crate::content::{ContentError, ContentFiles};
-use ascmearc_music::{Music, Refusal, pack, timed_size};
+use ascmearc_music::{PlaybackLimits, Refusal, pack, timed_size};
 use ascmearc_score::diagnostic::{Diagnostic, Origin};
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::Defaults;
@@ -219,7 +219,7 @@ impl Piece<'_> {
             ));
         }
         let mix = sounds.mix();
-        let music = Music {
+        let playback = PlaybackLimits {
             voices: limits.voices,
             budget: mix.music.budget,
             least_rate: mix.music.least_rate,
@@ -232,9 +232,9 @@ impl Piece<'_> {
             // Given to a piece whose `[play]` asks for it.
             hall: mix.music.hall.map(|hall| hall.reverb()),
         };
-        let packed = pack(score, file.play.get_ref(), sounds.patches(), &music)
+        let packed = pack(score, file.play.get_ref(), sounds.patches(), &playback)
             .map_err(|r| self.refused(&r, &compiled, &file, &sources, sounds))?;
-        let peak = ascmearc_music::Piece::read(&packed)
+        let peak = ascmearc_music::PackedPiece::read(&packed)
             .map_err(|e| ContentError::new(score_path, format!("cannot be read back: {e}")))?
             .peak;
         let size = timed_size(&packed)
