@@ -343,6 +343,7 @@ dependencies = [
 name = "ascmearc-synth"
 version = "0.26.0"
 dependencies = [
+ "ascmearc-synth",
  "assert_no_alloc",
  "insta",
  "libm",
