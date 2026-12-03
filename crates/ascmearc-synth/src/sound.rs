@@ -5,9 +5,21 @@
 //! [`crate::validate`], nothing is clamped.
 //!
 //! With the crate's `serde` feature a [`Sound`] reads from the files' form (`form.rs`).
+//!
+//! **How the vocabulary grows.** Each stage a sound gained (an echo, a room, a breath, a
+//! bank of partials, a pluck) arrived as a new optional field of [`Sound`] or [`Layer`], off
+//! when it is `None`. So those two are `#[non_exhaustive]`: a caller makes one with
+//! [`Sound::new`] or [`Layer::new`], which leave every stage off, and sets the fields it wants
+//! (`let mut layer = Layer::new(Wave::Sine); layer.decay = 0.3;`); a new stage is then no
+//! breaking change. The stages' own structs ([`Echo`], [`Move`], [`Breath`], ...) are plain
+//! numbers, every one of them needed, built by their fields: a stage that needs another number
+//! is a new version of the crate. The enumerations ([`Wave`], [`Curve`]) are
+//! `#[non_exhaustive]` too: a match on one needs an arm for the waves still to come.
 
-/// A sound: its layers, added together, and what is done to their sum.
+/// A sound: its layers, added together, and what is done to their sum. Made with
+/// [`Sound::new`] (see the module's notes).
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct Sound {
     /// Its name in rules and reports. With a slot's number it gives the slot's seed, unless
     /// `seed` names another.
@@ -180,8 +192,9 @@ pub struct Jitter {
 }
 
 /// One oscillator, shaped by one envelope, through one filter pair, then made rough on purpose
-/// if asked: in that order (§3.2).
+/// if asked: in that order (§3.2). Made with [`Layer::new`] (see the module's notes).
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct Layer {
     /// The waveform.
     pub wave: Wave,
@@ -448,8 +461,11 @@ impl Layer {
 /// The files' `"square"` is not here: it is a `Pulse` at half duty, and the loader makes it one
 /// before anything else sees it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Wave {
+    /// A sine.
     Sine,
+    /// A triangle.
     Triangle,
     /// A rising sawtooth.
     Saw,
@@ -561,6 +577,7 @@ pub struct Tremolo {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[non_exhaustive]
 pub enum Curve {
     /// Drops fast and trails off: 60 dB down, then exactly zero at the end.
     Exp,

@@ -154,6 +154,45 @@ fn the_mixer_numbers_are_the_mix_files() {
 }
 
 #[test]
+fn a_plays_loudness_jitter_is_its_own_and_within_the_sounds() {
+    // A sound with no `jitter.gain` plays at its gain every time.
+    let mut mix = Mix::new(Category::Combat);
+    assert!((0..100).all(|count| jitter(&mix, 3, count) == 0.0));
+    // With 2 dB, each play is 0 to 2 dB quieter, spread over the whole of it, and the same
+    // play numbered the same is as loud again: a replay sounds the same.
+    mix.jitter_gain = 2.0;
+    let draws: Vec<f64> = (0..1000).map(|count| jitter(&mix, 3, count)).collect();
+    assert!(
+        draws.iter().all(|db| (-2.0..=0.0).contains(db)),
+        "{draws:?}"
+    );
+    let mean = draws.iter().sum::<f64>() / draws.len() as f64;
+    assert!((mean + 1.0).abs() < 0.1, "evenly drawn: mean {mean}");
+    for quarter in 0..4 {
+        let (low, high) = (-0.5 * f64::from(quarter + 1), -0.5 * f64::from(quarter));
+        let n = draws.iter().filter(|&&db| low < db && db <= high).count();
+        assert!((200..300).contains(&n), "{n} in ({low}, {high}]");
+    }
+    assert_eq!(
+        draws,
+        (0..1000).map(|c| jitter(&mix, 3, c)).collect::<Vec<_>>()
+    );
+    // Two sounds of one count are drawn apart.
+    assert_ne!(jitter(&mix, 3, 7), jitter(&mix, 4, 7));
+}
+
+#[test]
+fn the_shipped_jittered_sounds_play_up_to_their_jitter_quieter() {
+    // `hit` and `step` (2 dB each) are the shipped sounds that set a `jitter.gain`.
+    let content = content();
+    let jittered: Vec<(&str, f64)> = (content.sounds().all().iter())
+        .filter(|s| s.mix.jitter_gain > 0.0)
+        .map(|s| (s.sound.id.as_str(), s.mix.jitter_gain))
+        .collect();
+    assert_eq!(jittered, [("hit", 2.0), ("step", 2.0)]);
+}
+
+#[test]
 fn the_set_puts_the_interface_first_and_numbers_each_slot() {
     let content = content();
     let packed = Packed::of(&content);

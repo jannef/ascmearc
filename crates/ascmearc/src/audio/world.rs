@@ -29,7 +29,7 @@
 use super::set::Packed;
 use super::turn::Perceived;
 use super::ui::Request;
-use super::{bus, duck, linear};
+use super::{bus, duck, jitter, linear};
 use crate::frontend::Play;
 use crate::settings::AudioSettings;
 use ascmearc_core::content::Content;
@@ -100,7 +100,8 @@ pub(super) fn placing(
 }
 
 /// The plays of a shown turn's happenings `seen` under `settings`, by `content`'s map, numbered
-/// in `packed`'s set. `count` picks each play's variation slot and moves on with every play.
+/// in `packed`'s set. `count` picks each play's variation slot and its loudness jitter, and
+/// moves on with every play.
 pub fn requests(
     seen: &[Perceived],
     content: &Content,
@@ -173,12 +174,13 @@ pub fn requests(
         let Some(buffer) = packed.number(&play.sound.sound.id, slot, play.muffle) else {
             continue;
         };
+        let gain = play.gain + jitter(&play.sound.mix, play.group, *count);
         *count = count.wrapping_add(1);
         requests.push(Request {
             play: Play {
                 buffer,
                 delay: 0.0,
-                gain: linear(play.gain),
+                gain: linear(gain),
                 pan: play.pan,
                 width: if settings.mono() { 0.0 } else { 1.0 },
                 bus: bus(play.sound.mix.category),

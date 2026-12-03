@@ -197,9 +197,7 @@ pub(crate) fn load(from: &Path, limits: &Limits) -> Result<Vec<GameSound>, Strin
         }
         let read = |e: toml::de::Error| format!("{name}: {e}");
         let file = if game_form(&table) {
-            toml::from_str::<ascmearc_sfx::File>(&text)
-                .map_err(read)?
-                .sounds
+            ascmearc_sfx::File::parse(&text).map_err(read)?.sounds
         } else {
             let file: ascmearc_synth::File = toml::from_str(&text).map_err(read)?;
             let world = Mix::new(Category::World);
@@ -405,7 +403,7 @@ fn decibels(gain: f64) -> f64 {
 
 /// How the layers made it, and what it took to bring it to the mix's loudness.
 fn made(rendering: &Rendering) -> String {
-    match rendering.loudness {
+    match rendering.loudness.lufs() {
         Some(loudness) => format!(
             "made at {loudness:.1} LUFS, brought by {:+.1} dB",
             decibels(rendering.scale)
@@ -459,7 +457,7 @@ fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
 
 /// What a rendering promises (§4.8), checked on one: an error says which it broke.
 fn promises(sound: &Sound, rendered: &Rendered, mix: &Loudness) -> Result<(), String> {
-    if rendered.rendering.loudness.is_none() {
+    if rendered.rendering.loudness.lufs().is_none() {
         return Err("is silent".into());
     }
     let rendering = &rendered.rendering;
@@ -811,7 +809,7 @@ mod tests {
         // A full-scale tone under a high-pass far above it, rounded to one bit: nothing left.
         let text = "[[sound]]\nid = \"hush\"\ncategory = \"world\"\n[[sound.layer]]\nwave = \
                     \"sine\"\nfreq = 20\nhighpass = 20000\ncrush_bits = 1\n";
-        let sounds = toml::from_str::<ascmearc_sfx::File>(text).unwrap().sounds;
+        let sounds = ascmearc_sfx::File::parse(text).unwrap().sounds;
         assert_eq!(validate(&sounds[0], &limits()), Ok(()));
         let error = check(&sounds, &Loudness::DEFAULT).unwrap_err();
         assert!(

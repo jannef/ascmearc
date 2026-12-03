@@ -48,26 +48,28 @@ fn patch() -> Sound {
     let mut sound = Sound::new(
         "strings",
         vec![
-            Layer {
-                freq: Some(Move::fixed(440.0)),
-                vibrato: Some(Vibrato {
+            {
+                let mut layer = Layer::new(Wave::Saw);
+                layer.freq = Some(Move::fixed(440.0));
+                layer.vibrato = Some(Vibrato {
                     depth: 0.15,
                     rate: 5.5,
                     after: 0.2,
-                }),
-                attack: 0.05,
-                decay: 0.3,
-                lowpass: Some(Move::over(5000.0, 2000.0, 2.0)),
-                resonance: Some(1.5),
-                ..Layer::new(Wave::Saw)
+                });
+                layer.attack = 0.05;
+                layer.decay = 0.3;
+                layer.lowpass = Some(Move::over(5000.0, 2000.0, 2.0));
+                layer.resonance = Some(1.5);
+                layer
             },
-            Layer {
-                freq: Some(Move::fixed(880.0)),
-                duty: Some(Move::fixed(0.3)),
-                level: -12.0,
-                attack: 0.05,
-                decay: 0.3,
-                ..Layer::new(Wave::Pulse)
+            {
+                let mut layer = Layer::new(Wave::Pulse);
+                layer.freq = Some(Move::fixed(880.0));
+                layer.duty = Some(Move::fixed(0.3));
+                layer.level = -12.0;
+                layer.attack = 0.05;
+                layer.decay = 0.3;
+                layer
             },
         ],
     );
@@ -126,17 +128,18 @@ fn section() -> Sound {
 fn harp() -> Sound {
     let mut sound = Sound::new(
         "harp",
-        vec![Layer {
-            freq: Some(Move::fixed(440.0)),
-            pluck: Some(Pluck {
+        vec![{
+            let mut layer = Layer::new(Wave::Pluck);
+            layer.freq = Some(Move::fixed(440.0));
+            layer.pluck = Some(Pluck {
                 ring: 3.0,
                 damp: 4000.0,
                 bright: 0.6,
                 lowest: 30.0,
-            }),
-            attack: 0.001,
-            decay: 0.3,
-            ..Layer::new(Wave::Pluck)
+            });
+            layer.attack = 0.001;
+            layer.decay = 0.3;
+            layer
         }],
     );
     sound.root = Some(69);
@@ -172,11 +175,12 @@ fn spread(voices: u32) -> Unison {
 
 /// One layer of `wave` at A4 on its own, with `edit` made to it: a stage alone.
 fn alone(wave: Wave, edit: impl Fn(&mut Layer)) -> Sound {
-    let mut layer = Layer {
-        freq: Some(Move::fixed(440.0)),
-        attack: 0.05,
-        decay: 0.3,
-        ..Layer::new(wave)
+    let mut layer = {
+        let mut layer = Layer::new(wave);
+        layer.freq = Some(Move::fixed(440.0));
+        layer.attack = 0.05;
+        layer.decay = 0.3;
+        layer
     };
     edit(&mut layer);
     let mut sound = Sound::new("stage", vec![layer]);

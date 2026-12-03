@@ -30,54 +30,53 @@ fn sound() -> Sound {
         (Wave::LfsrShort, Some(700.0)),
         (Wave::Brown, None),
     ];
-    let layers = waves
-        .iter()
-        .enumerate()
-        .map(|(index, &(wave, freq))| Layer {
-            freq: freq.map(|freq| Move::new(freq, freq * 0.5)),
-            pit: freq.is_some() && index % 2 == 0,
-            jumps: match freq {
-                Some(_) => vec![
-                    Jump {
-                        at: 0.01,
-                        semitones: 3.0,
-                    },
-                    Jump {
-                        at: 0.02,
-                        semitones: -4.0,
-                    },
-                ],
-                None => Vec::new(),
-            },
-            vibrato: freq.map(|_| Vibrato {
-                depth: 0.5,
-                rate: 9.0,
-                after: 0.01,
-            }),
-            repeat: (index % 3 == 0).then_some(20.0),
-            duty: (wave == Wave::Pulse).then_some(Move::new(0.2, 0.4)),
-            tremolo: Some(Tremolo {
-                depth: 0.5,
-                rate: 12.0,
-            }),
-            at: 0.004 * index as f64,
-            // Every stage after the envelope, some moving, on one layer or another.
-            lowpass: (index % 2 == 0).then_some(Move::new(4000.0, 400.0)),
-            resonance: (index % 4 == 0).then_some(4.0),
-            highpass: (index % 3 == 1).then_some(Move::fixed(200.0)),
-            crush_rate: (index % 4 == 1).then_some(Move::new(8000.0, 2000.0)),
-            crush_bits: (index % 4 == 2).then_some(5),
-            drive: (index % 4 == 3).then_some(9.0),
-            ..Layer::new(wave)
+    let layers = waves.iter().enumerate().map(|(index, &(wave, freq))| {
+        let mut layer = Layer::new(wave);
+        layer.freq = freq.map(|freq| Move::new(freq, freq * 0.5));
+        layer.pit = freq.is_some() && index % 2 == 0;
+        layer.jumps = match freq {
+            Some(_) => vec![
+                Jump {
+                    at: 0.01,
+                    semitones: 3.0,
+                },
+                Jump {
+                    at: 0.02,
+                    semitones: -4.0,
+                },
+            ],
+            None => Vec::new(),
+        };
+        layer.vibrato = freq.map(|_| Vibrato {
+            depth: 0.5,
+            rate: 9.0,
+            after: 0.01,
         });
-    Sound {
-        variations: 4,
-        jitter: Some(Jitter {
+        layer.repeat = (index % 3 == 0).then_some(20.0);
+        layer.duty = (wave == Wave::Pulse).then_some(Move::new(0.2, 0.4));
+        layer.tremolo = Some(Tremolo {
+            depth: 0.5,
+            rate: 12.0,
+        });
+        layer.at = 0.004 * index as f64;
+        // Every stage after the envelope, some moving, on one layer or another.
+        layer.lowpass = (index % 2 == 0).then_some(Move::new(4000.0, 400.0));
+        layer.resonance = (index % 4 == 0).then_some(4.0);
+        layer.highpass = (index % 3 == 1).then_some(Move::fixed(200.0));
+        layer.crush_rate = (index % 4 == 1).then_some(Move::new(8000.0, 2000.0));
+        layer.crush_bits = (index % 4 == 2).then_some(5);
+        layer.drive = (index % 4 == 3).then_some(9.0);
+        layer
+    });
+    {
+        let mut sound = Sound::new("every_wave", layers.collect());
+        sound.variations = 4;
+        sound.jitter = Some(Jitter {
             pitch: 1.0,
             time: 0.1,
             filter: 2.0,
-        }),
-        ..Sound::new("every_wave", layers.collect())
+        });
+        sound
     }
 }
 
@@ -165,53 +164,57 @@ fn a_voice_with_strings_allocates_nothing_after_it_is_made() {
     let sound = Sound::new(
         "strings",
         vec![
-            Layer {
-                freq: Some(Move::new(220.0, 330.0)),
-                vibrato: Some(Vibrato {
+            {
+                let mut layer = Layer::new(Wave::Saw);
+                layer.freq = Some(Move::new(220.0, 330.0));
+                layer.vibrato = Some(Vibrato {
                     depth: 0.2,
                     rate: 5.0,
                     after: 0.02,
-                }),
-                unison: Some(Unison {
+                });
+                layer.unison = Some(Unison {
                     voices: 8,
                     detune: 30.0,
                     spread: 0.8,
                     phase: 1.0,
-                }),
-                lowpass: Some(Move::new(5000.0, 800.0)),
-                hold: 0.1,
-                ..Layer::new(Wave::Saw)
+                });
+                layer.lowpass = Some(Move::new(5000.0, 800.0));
+                layer.hold = 0.1;
+                layer
             },
-            Layer {
-                freq: Some(Move::fixed(440.0)),
-                duty: Some(Move::new(0.2, 0.4)),
-                unison: Some(Unison {
+            {
+                let mut layer = Layer::new(Wave::Pulse);
+                layer.freq = Some(Move::fixed(440.0));
+                layer.duty = Some(Move::new(0.2, 0.4));
+                layer.unison = Some(Unison {
                     voices: 3,
                     detune: 12.0,
                     spread: 0.0,
                     phase: 0.5,
-                }),
-                ..Layer::new(Wave::Pulse)
+                });
+                layer
             },
-            Layer {
-                freq: Some(Move::new(110.0, 55.0)),
-                jumps: vec![Jump {
+            {
+                let mut layer = Layer::new(Wave::Pluck);
+                layer.freq = Some(Move::new(110.0, 55.0));
+                layer.jumps = vec![Jump {
                     at: 0.05,
                     semitones: 7.0,
-                }],
-                pluck: Some(Pluck {
+                }];
+                layer.pluck = Some(Pluck {
                     ring: 1.0,
                     damp: 2000.0,
                     bright: 0.8,
                     lowest: 40.0,
-                }),
-                hold: 0.1,
-                ..Layer::new(Wave::Pluck)
+                });
+                layer.hold = 0.1;
+                layer
             },
-            Layer {
-                freq: Some(Move::fixed(1500.0)),
-                drive: Some(6.0),
-                ..Layer::new(Wave::Pluck)
+            {
+                let mut layer = Layer::new(Wave::Pluck);
+                layer.freq = Some(Move::fixed(1500.0));
+                layer.drive = Some(6.0);
+                layer
             },
         ],
     );
@@ -287,7 +290,11 @@ fn the_finish_allocates_nothing() {
                     }
                 }
             });
-            assert!(rendering.loudness.is_some(), "{} at {rate} Hz", sound.id);
+            assert!(
+                rendering.loudness.lufs().is_some(),
+                "{} at {rate} Hz",
+                sound.id
+            );
             if sound.spaced() {
                 assert!(
                     rendering.frames() < frames,
@@ -305,11 +312,12 @@ fn the_finish_allocates_nothing() {
 fn a_patch_levels_steps_allocate_nothing() {
     let mut patch = Sound::new(
         "sine",
-        vec![Layer {
-            freq: Some(Move::fixed(440.0)),
-            attack: 0.002,
-            decay: 0.02,
-            ..Layer::new(Wave::Sine)
+        vec![{
+            let mut layer = Layer::new(Wave::Sine);
+            layer.freq = Some(Move::fixed(440.0));
+            layer.attack = 0.002;
+            layer.decay = 0.02;
+            layer
         }],
     );
     patch.root = Some(69);
@@ -359,26 +367,28 @@ fn the_note_player_allocates_nothing() {
     let mut breath = Sound::new(
         "breath",
         vec![
-            Layer {
-                freq: Some(Move::new(220.0, 330.0)),
-                duty: Some(Move::new(0.2, 0.4)),
-                vibrato: Some(Vibrato {
+            {
+                let mut layer = Layer::new(Wave::Pulse);
+                layer.freq = Some(Move::new(220.0, 330.0));
+                layer.duty = Some(Move::new(0.2, 0.4));
+                layer.vibrato = Some(Vibrato {
                     depth: 0.3,
                     rate: 5.0,
                     after: 0.02,
-                }),
-                jumps: vec![Jump {
+                });
+                layer.jumps = vec![Jump {
                     at: 0.03,
                     semitones: 2.0,
-                }],
-                lowpass: Some(Move::new(6000.0, 700.0)),
-                resonance: Some(2.0),
-                ..Layer::new(Wave::Pulse)
+                }];
+                layer.lowpass = Some(Move::new(6000.0, 700.0));
+                layer.resonance = Some(2.0);
+                layer
             },
-            Layer {
-                level: -18.0,
-                crush_rate: Some(Move::fixed(4000.0)),
-                ..Layer::new(Wave::White)
+            {
+                let mut layer = Layer::new(Wave::White);
+                layer.level = -18.0;
+                layer.crush_rate = Some(Move::fixed(4000.0));
+                layer
             },
         ],
     );
@@ -388,26 +398,28 @@ fn the_note_player_allocates_nothing() {
     let mut lute = Sound::new(
         "lute",
         vec![
-            Layer {
-                freq: Some(Move::fixed(196.0)),
-                pluck: Some(Pluck {
+            {
+                let mut layer = Layer::new(Wave::Pluck);
+                layer.freq = Some(Move::fixed(196.0));
+                layer.pluck = Some(Pluck {
                     ring: 1.5,
                     damp: 1500.0,
                     bright: 0.5,
                     lowest: 30.0,
-                }),
-                ..Layer::new(Wave::Pluck)
+                });
+                layer
             },
-            Layer {
-                freq: Some(Move::fixed(196.0)),
-                unison: Some(Unison {
+            {
+                let mut layer = Layer::new(Wave::Saw);
+                layer.freq = Some(Move::fixed(196.0));
+                layer.unison = Some(Unison {
                     voices: 5,
                     detune: 15.0,
                     spread: 0.6,
                     phase: 1.0,
-                }),
-                level: -12.0,
-                ..Layer::new(Wave::Saw)
+                });
+                layer.level = -12.0;
+                layer
             },
         ],
     );
@@ -509,26 +521,28 @@ fn a_bank_of_partials_allocates_nothing() {
         .collect();
     let layers = [Wave::Sine, Wave::Triangle, Wave::Saw, Wave::Pulse]
         .into_iter()
-        .map(|wave| Layer {
-            freq: Some(Move::new(900.0, 300.0)),
-            vibrato: Some(Vibrato {
+        .map(|wave| {
+            let mut layer = Layer::new(wave);
+            layer.freq = Some(Move::new(900.0, 300.0));
+            layer.vibrato = Some(Vibrato {
                 depth: 0.5,
                 rate: 6.0,
                 after: 0.01,
-            }),
-            hold: 0.05,
-            partials: partials.clone(),
-            ..Layer::new(wave)
+            });
+            layer.hold = 0.05;
+            layer.partials = partials.clone();
+            layer
         })
         .collect();
-    let mut sound = Sound {
-        variations: 3,
-        jitter: Some(Jitter {
+    let mut sound = {
+        let mut sound = Sound::new("metal", layers);
+        sound.variations = 3;
+        sound.jitter = Some(Jitter {
             pitch: 1.0,
             time: 0.2,
             filter: 0.0,
-        }),
-        ..Sound::new("metal", layers)
+        });
+        sound
     };
     let mut block = [0.0_f32; 256];
     let mut heard = 0.0_f32;

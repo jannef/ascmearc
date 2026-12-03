@@ -524,6 +524,7 @@ fn a_full_band_noise_is_as_loud_at_every_rate_that_carries_the_band() {
         render(&noise, rate, 0, &mix)
             .expect("it renders")
             .loudness
+            .lufs()
             .expect("it is heard")
     };
     let at_48 = made(48000);

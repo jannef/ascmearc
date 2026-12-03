@@ -6,23 +6,33 @@
 //! a [`Mix`], and reads what is left as the synthesiser's [`Sound`] (its own form,
 //! `ascmearc_synth::File`'s), so neither vocabulary has a second copy here. A field neither
 //! knows is the synthesiser's error, as everywhere in the content; a mix's field left out takes
-//! [`Mix::new`]'s default, and `category` is required. An error comes back through the file's
-//! reader and names the sound by its `id`; the place the reader shows is where the file's
-//! `[[sound]]` list begins, not the entry's own line (the split reads the entry's values, which
-//! carry no place).
+//! [`Mix::new`]'s default, and `category` is required.
+//!
+//! [`File::parse`] reads the text into toml's spanned tables (`toml::de::DeTable`) and splits
+//! those, so every value keeps its place in the file: an error in an entry shows the line of
+//! the field at fault, and its message names the sound by its `id`.
 
 use serde::Deserialize;
-use serde::de::{self, Deserializer};
+use serde::de::{self, Deserializer, Visitor};
+use std::ops::Range;
+use toml::Spanned;
+use toml::de::{DeString, DeTable, DeValue, Error, ValueDeserializer};
 
 use crate::{Category, GameSound, Mix};
 use ascmearc_synth::Sound;
 
 /// A sound file: its `[[sound]]` entries, in the file's order.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct File {
-    #[serde(rename = "sound", default)]
     pub sounds: Vec<GameSound>,
+}
+
+/// A file's shape: nothing beside its `[[sound]]` list.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Shape {
+    #[serde(rename = "sound", default)]
+    _sounds: Vec<toml::Table>,
 }
 
 /// The mix's fields of an entry.
@@ -48,44 +58,115 @@ const MIX: [&str; 6] = [
     "duck",
 ];
 
-impl<'de> Deserialize<'de> for GameSound {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<GameSound, D::Error> {
-        let mut table = toml::Table::deserialize(deserializer)?;
-        let table_id = table
-            .get("id")
-            .and_then(toml::Value::as_str)
-            .map(str::to_owned);
-        let mut mix = toml::Table::new();
-        for field in MIX {
-            if let Some(value) = table.remove(field) {
-                mix.insert(field.into(), value);
+impl File {
+    /// Reads a sound file's `text`. An error shows the place in `text` of what is wrong, and
+    /// an error in an entry names its sound.
+    pub fn parse(text: &str) -> Result<File, Error> {
+        let shown = |mut error: Error| {
+            error.set_input(Some(text));
+            error
+        };
+        let root = DeTable::parse(text)?;
+        Shape::deserialize(ValueDeserializer::from(table(root.clone()))).map_err(shown)?;
+        let mut sounds = Vec::new();
+        for (key, value) in root.into_inner() {
+            if let ("sound", DeValue::Array(entries)) = (key.get_ref().as_ref(), value.into_inner())
+            {
+                for entry in entries {
+                    sounds.push(game_sound(entry).map_err(shown)?);
+                }
             }
         }
-        if let Some(toml::Value::Table(jitter)) = table.get_mut("jitter")
-            && let Some(gain) = jitter.remove("gain")
-        {
-            mix.insert("jitter_gain".into(), gain);
+        Ok(File { sounds })
+    }
+}
+
+/// A spanned table as a spanned value.
+fn table(table: Spanned<DeTable<'_>>) -> Spanned<DeValue<'_>> {
+    let span = table.span();
+    Spanned::new(span, DeValue::Table(table.into_inner()))
+}
+
+/// One `[[sound]]` entry, split into its mix and its sound.
+fn game_sound(entry: Spanned<DeValue<'_>>) -> Result<GameSound, Error> {
+    let span = entry.span();
+    let DeValue::Table(mut sound) = entry.into_inner() else {
+        // `Shape` has held every entry to a table.
+        return Err(placed("a sound is a table".into(), span));
+    };
+    let id = match sound.get("id").map(Spanned::get_ref) {
+        Some(DeValue::String(id)) => Some(id.to_string()),
+        _ => None,
+    };
+    let mut mix = DeTable::new();
+    for field in MIX {
+        if let Some((key, value)) = sound.remove_entry(field) {
+            mix.insert(key, value);
         }
-        // The entry is read from its values, which carry no place in the file: an error names
-        // the sound, so that an author can find it.
-        let named = |error: toml::de::Error| match table_id.as_deref() {
-            Some(id) => de::Error::custom(format!("sound `{id}`: {error}")),
-            None => de::Error::custom(error),
-        };
-        let mix = MixForm::deserialize(toml::Value::Table(mix)).map_err(named)?;
-        let sound = Sound::deserialize(toml::Value::Table(table)).map_err(named)?;
-        let default = Mix::new(mix.category);
-        Ok(GameSound {
-            sound,
-            mix: Mix {
-                category: mix.category,
-                priority: mix.priority.unwrap_or(default.priority),
-                instances: mix.instances.unwrap_or(default.instances),
-                cooldown: mix.cooldown.unwrap_or(default.cooldown),
-                spatial: mix.spatial.unwrap_or(default.spatial),
-                duck: mix.duck.unwrap_or(default.duck),
-                jitter_gain: mix.jitter_gain.unwrap_or(default.jitter_gain),
-            },
-        })
+    }
+    if let Some(DeValue::Table(jitter)) = sound.get_mut("jitter").map(Spanned::get_mut)
+        && let Some((key, gain)) = jitter.remove_entry("gain")
+    {
+        let key = Spanned::new(key.span(), DeString::Borrowed("jitter_gain"));
+        mix.insert(key, gain);
+    }
+    // The error at its own place, the sound named. One of the whole sound (the synthesiser's
+    // checks as it is made: a `root` that is no pitch) is at the entry's.
+    let named = |error: Error| {
+        let at = error.span().unwrap_or(span.clone());
+        match id.as_deref() {
+            Some(id) => placed(format!("sound `{id}`: {}", error.message()), at),
+            None => placed(error.message().to_owned(), at),
+        }
+    };
+    let at = |fields| ValueDeserializer::from(Spanned::new(span.clone(), DeValue::Table(fields)));
+    let mix = MixForm::deserialize(at(mix)).map_err(named)?;
+    let sound = Sound::deserialize(at(sound)).map_err(named)?;
+    let default = Mix::new(mix.category);
+    Ok(GameSound {
+        sound,
+        mix: Mix {
+            category: mix.category,
+            priority: mix.priority.unwrap_or(default.priority),
+            instances: mix.instances.unwrap_or(default.instances),
+            cooldown: mix.cooldown.unwrap_or(default.cooldown),
+            spatial: mix.spatial.unwrap_or(default.spatial),
+            duck: mix.duck.unwrap_or(default.duck),
+            jitter_gain: mix.jitter_gain.unwrap_or(default.jitter_gain),
+        },
+    })
+}
+
+/// An error of `message` at `span`. toml makes its errors' places itself: a value read at
+/// `span` that refuses itself gets that place.
+fn placed(message: String, span: Range<usize>) -> Error {
+    let value = Spanned::new(span, DeValue::Boolean(true));
+    match Refuse(message).deserialize(ValueDeserializer::from(value)) {
+        Err(error) => error,
+        Ok(never) => match never {},
+    }
+}
+
+/// A value that refuses whatever it is given, with its message.
+struct Refuse(String);
+
+/// What a [`Refuse`] gives: nothing.
+enum Never {}
+
+impl Refuse {
+    fn deserialize<'de, D: Deserializer<'de>>(self, deserializer: D) -> Result<Never, D::Error> {
+        deserializer.deserialize_bool(self)
+    }
+}
+
+impl Visitor<'_> for Refuse {
+    type Value = Never;
+
+    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+
+    fn visit_bool<E: de::Error>(self, _: bool) -> Result<Never, E> {
+        Err(E::custom(self.0))
     }
 }

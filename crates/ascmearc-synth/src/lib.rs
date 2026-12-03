@@ -17,9 +17,11 @@
 //! Ascmearc's is `ascmearc-sfx`, with the sound set its host renders from.
 //!
 //! - [`sound`]: the vocabulary's types; with the `serde` feature, `form` reads them from the
-//!   files' form.
-//! - [`check`]: its ranges; [`validate`] refuses a number outside one, naming the field, and
-//!   [`validate_patch`] holds a sound with a `root` to what a **patch** is (music §9.1).
+//!   files' form. How the types grow without breaking a caller (`#[non_exhaustive]`, made with
+//!   `new`) is in its notes.
+//! - [`check`]: its ranges ([`check::range`]); [`validate`] refuses a number outside one with
+//!   an [`Error`] naming the field, and [`validate_patch`] holds a sound with a `root` to what a
+//!   **patch** is (music §9.1).
 //! - [`slot`]: a sound's slots, their seeds, and their jitter.
 //! - `control`: every value that changes, as a closed formula of time.
 //! - `osc`, `noise`: the waves.
@@ -30,13 +32,14 @@
 //! - `filter`: a layer's low-pass and high-pass, and the sound's two: the band's top and the
 //!   DC blocker.
 //! - `rough`: `crush_rate`, `crush_bits`, and `drive`.
-//! - `brass`, `breath`, `formant`, and [`winds`] (their ranges and checks): the orchestra's
-//!   brass and woodwinds, a low-pass that follows a note's dynamic, a scoop onto the pitch, a
-//!   breath noise inside a layer, and formant peaks (docs/design/synth-orchestra/brass-winds.md).
+//! - `brass`, `breath`, `formant`, and `winds` (their checks): the orchestra's brass and
+//!   woodwinds, a low-pass that follows a note's dynamic, a scoop onto the pitch, a breath
+//!   noise inside a layer, and formant peaks (docs/design/synth-orchestra/brass-winds.md).
 //! - `space`: the sound's echo and room, music's hall ([`Hall`]), and the LFE feed's low-pass.
 //! - [`voice`]: the streaming voice, a layer's pan, and [`render`], which makes the rendering
-//!   equal and cuts a spaced sound's silent end.
-//! - [`loudness`]: ITU-R BS.1770's measure, and how a rendering is made equal by it.
+//!   equal and cuts a spaced sound's silent end; [`render_unlevelled`] renders without.
+//! - [`loudness`]: ITU-R BS.1770's measures, and the mix's numbers a rendering is made equal
+//!   by.
 //! - [`finish`]: [`render`]'s end in bounded steps, to the same bits: the measure, the scale,
 //!   and the trim, a block of frames at a time; and [`InSteps`], the whole of `render` in such
 //!   steps, for a maker that renders while it takes messages.
@@ -51,7 +54,8 @@
 //! - [`place`]: a stream placed in the world: its balance and its muffle, moving smoothly
 //!   (docs/dev/music.md "A piece placed in the world").
 //! - [`bank`]: a list of sounds as bytes and back, with its own version: what a piece of music
-//!   (its patches) and a game's container of sounds store their sounds with.
+//!   (its patches) and a game's container of sounds store their sounds with; damaged bytes are
+//!   a [`bank::Error`].
 //!
 //! `stats` (a rendering's hash and what its numbers say) is public for the workspace's tests
 //! and reports only, and hidden from the docs: it is not part of the API.
@@ -150,7 +154,7 @@ mod space;
 pub mod stats;
 mod unison;
 pub mod voice;
-pub mod winds;
+mod winds;
 
 pub use check::{Error, Problem, validate, validate_patch};
 pub use cost::cost;
@@ -167,7 +171,7 @@ pub use sound::{
     PatchLimits, Pluck, Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
 };
 pub use space::Hall;
-pub use voice::{Rendering, Voice, render, render_muffled};
+pub use voice::{Measured, Rendering, Voice, render, render_muffled, render_unlevelled};
 
 #[cfg(test)]
 mod bank_tests;

@@ -1,5 +1,6 @@
 //! Visual randomness for what the client draws itself on the CPU: a spell effect's shapes
-//! (`render/spells.rs`) and the standing flames (`ui/flames.rs`). Never gameplay randomness,
+//! (`render/spells.rs`) and the standing flames (`ui/flames.rs`); and how much quieter a play
+//! of a sound is (`audio/mod.rs`, `jitter`). Never gameplay randomness,
 //! and not the particles' (theirs is the engine's 32-bit hash, `frontend::particles`).
 
 /// SplitMix64: a tiny, well-mixed generator for visual randomness only.

@@ -426,6 +426,8 @@ impl<B: AsRef<[u8]>> Timed<B> {
                 Param::Pitch => BEND,
                 // A channel's pan and its lane's, added.
                 Param::Pan => (2 * PAN.0, 2 * PAN.1),
+                // A parameter this build does not time.
+                _ => return fail("a ramp"),
             };
             let place = |x: i64| x.unsigned_abs() <= 2 * SAMPLES;
             if !holds(db(r.start), range)

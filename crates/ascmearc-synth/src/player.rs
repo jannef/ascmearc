@@ -93,6 +93,7 @@ pub struct Ramp {
 
 /// What a ramp moves: added to the note's or the channel's own value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Param {
     /// dB.
     Gain,
