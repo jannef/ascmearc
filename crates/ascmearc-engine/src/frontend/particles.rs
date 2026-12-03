@@ -207,7 +207,9 @@ pub struct ParticleDraw {
 /// The draws of a list of emitters, in order: for each run of one kind and layer, one for
 /// each level of the kind's chain down to `chain_depth`. Fields form runs too, of fields of no
 /// more cells than the run's first (the title's tiles, whose edge ones are smaller): their
-/// particles are drawn in the same order as one draw a field would draw them.
+/// particles are drawn in the same order as one draw a field would draw them, at each level.
+/// A run is drawn level by level, so with a `then` chain the fields' levels interleave (all
+/// first particles, then all followers), as a run of point emitters' always have.
 pub fn draws(kinds: &[KindRow], emitters: &[EmitterRow], chain_depth: u32) -> Vec<ParticleDraw> {
     let mut out = Vec::new();
     let mut first = 0;

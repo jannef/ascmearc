@@ -875,7 +875,8 @@ fn a_run_of_emitters_is_one_draw() {
 
 // The title's tiles: fields of one kind and layer are one draw, as long as none has more cells
 // than the run's first, and that draw makes the particles the fields would one draw each, in
-// the same order (so the picture is the same).
+// the same order (so the picture is the same; at one level: a chained kind's levels are drawn
+// one after the other over the whole run).
 #[test]
 fn a_run_of_fields_is_one_draw_of_the_same_particles() {
     let kinds = [kind()];
