@@ -18,7 +18,7 @@
 //! From level 18 **Thrown exploit** (`use:thrown_exploit:c:12,5`, #1465) is the same blow
 //! delivered by a throw of one of stack `c` at the creature the player sees on that cell:
 //! Exploit's refusals, plus what cannot be thrown so (a flask), a cell beyond the throw's range
-//! capped at the sneak dice's reach ([`crate::world::Actor::exploit_throw_range`]), and a wall or
+//! capped at a missile sneak attack's reach ([`crate::world::Actor::exploit_throw_range`]), and a wall or
 //! creature the player sees in the line. The ladder rides `Technique::at`, so a creature the
 //! player did not see in the way takes a plain throw.
 //!
@@ -78,13 +78,13 @@ impl World {
         let ladder = me.talent_mods(&content).stealth.exploit;
         let profile = self.exploit_profile(n, me.melee(&content));
         self.say_exploit(n);
-        let vitalless = !self.has_vitals(target);
+        let plain = profile.sure_critical && self.no_vital_spot_for(target, profile.crit);
         self.technique.sneak = true;
         self.technique.exploit = n;
         let blow = self.player_blow_with(target, seen, profile, events);
         self.technique.sneak = false;
         self.technique.exploit = 0;
-        self.no_vital_spot(vitalless, blow);
+        self.no_vital_spot(plain, blow);
         // The pool is spent: the mark goes with it, unless the blow killed it (`mark.rs`).
         self.unmark(target);
         let hit = blow.is_some_and(|b| b.strike.is_hit());
@@ -275,7 +275,7 @@ impl World {
         attacker == self.state.player && self.technique.exploit > 0
     }
 
-    /// `blow`, `attacker`'s attack, `unseen` (its sneak dice landed on a hit), with the ladder's
+    /// `blow`, `attacker`'s attack, `unseen` (a sneak attack), with the ladder's
     /// dice when it is an exploit ([`World::land_exploit`]). The one place
     /// [`crate::world::combat::weapon_active::Technique::exploit`] is taken.
     pub(in crate::world) fn exploited(
@@ -299,9 +299,9 @@ impl World {
         }
     }
 
-    /// The ladder's dice on an exploit of `n` openings whose sneak dice landed (`blow` hit):
-    /// n × the player's exploit dice, drawn from the gameplay stream after the sneak dice and
-    /// added after Protection, never multiplied by a critical, as sneak dice are
+    /// The ladder's dice on an exploit of `n` openings that hit as a sneak attack (`blow` hit):
+    /// n × the player's exploit dice, drawn from the gameplay stream after the strike and
+    /// added after Protection, never multiplied by a critical or the sneak multiplier
     /// (`ambush.rs::ambushed`). The one place the ladder's damage is rolled.
     pub(super) fn land_exploit(&mut self, n: u16, blow: Blow) -> Blow {
         if n == 0 || !blow.strike.is_hit() {

@@ -230,7 +230,7 @@ impl Aim {
         match self.kind {
             AimKind::Fire => view.ready_to_fire().map(|(_, _, range)| range),
             AimKind::Throw(item) => view.throw_range(item),
-            // No farther than the sneak dice land (`Actor::exploit_throw_range`).
+            // No farther than a missile sneak-attacks (`Actor::exploit_throw_range`).
             AimKind::ThrownExploit(item) => view.exploit_throw_range(item),
             // A scroll of a spell reaches as far as the player casts it.
             AimKind::Read(_) => view

@@ -1012,14 +1012,14 @@ impl Actor {
     }
 
     /// The side of it an attack strikes: its Defence (its `burden` capping
-    /// its Dexterity), its Protection, its resistances, and whether it has no vitals (immune to
-    /// criticals, `Content::has_vitals`).
+    /// its Dexterity), its Protection, its resistances, and how much less the critical and sneak
+    /// multipliers are against it for having no vitals (`Content::vitals_less`).
     pub fn target(&self, content: &Content, burden: Burden, race: Option<&RaceDef>) -> Target {
         Target {
             defence: self.defence(content, burden, race),
             protection: self.protection(content, race),
             resistances: self.resistances(content, race),
-            no_criticals: !content.has_vitals(self.creature),
+            vitals_less: content.vitals_less(self.creature),
         }
     }
 
@@ -1438,7 +1438,7 @@ impl Actor {
     }
 
     /// How far it throws inventory stack `item` in a thrown exploit (`openings.rs`): its throw
-    /// range, no farther than its sneak dice land on a missile (the rules' `missile_reach` plus
+    /// range, no farther than a missile sneak-attacks (the rules' `missile_reach` plus
     /// Long reach's `sneak_reach`); `None` for what cannot be thrown so, a flask among them
     /// (it shatters, with no point to put into a gap).
     pub fn exploit_throw_range(&self, item: usize, content: &Content) -> Option<i32> {

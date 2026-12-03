@@ -653,6 +653,8 @@ impl World {
             AttackKind::Ranged => me.ranged(&self.content),
             AttackKind::Thrown | AttackKind::Spell => None,
         };
+        // Every blow of a melee attack is one sequence: unaware is asked once (`ambush.rs`).
+        self.open_sequence(attacker, target, kind == AttackKind::Melee);
         let blow = match opening {
             Some((shield, profile)) => {
                 let skills = self.skills_of(attacker, kind, Some(shield));
@@ -678,6 +680,7 @@ impl World {
             // Its natural attacks after the first: a dragon's claws and bite (`natural.rs`).
             let more = self.more_natural_blows(attacker, target, events);
             (parried, hit) = (parried | more.0, hit | more.1);
+            self.close_sequence();
             // A blow that hit the player is answered by their Retribution (`smite.rs`).
             self.after_melee(attacker, target, (parried, hit), events);
         }
@@ -811,15 +814,16 @@ impl World {
         })
     }
 
-    /// The side of actor `id` a blow strikes: its Defence, Protection, and resistances, and
-    /// whether it is immune to criticals, having no vitals (`Content::has_vitals`).
+    /// The side of actor `id` a blow strikes: its Defence, Protection, and resistances, and how
+    /// much less the critical and sneak multipliers are against it for having no vitals
+    /// (`Content::vitals_less`).
     pub(crate) fn target_of(&self, id: ActorId) -> Target {
         let creature = self.state.actors.get(&id).map(|a| a.creature);
         Target {
             defence: self.defence_of(id),
             protection: self.protection_of(id),
             resistances: self.resistances_of(id),
-            no_criticals: creature.is_some_and(|c| !self.content.has_vitals(c)),
+            vitals_less: creature.map_or(0, |c| self.content.vitals_less(c)),
         }
     }
 
@@ -971,8 +975,19 @@ impl World {
         // Caught unawares (`surprise.rs`): the initiative check, before the strike's draws.
         let missile = matches!(kind, AttackKind::Ranged | AttackKind::Thrown);
         // A lurk's blow finds a creature not hunting the player unawares (`thief.rs`); an
-        // exploit is a sneak attack whatever the target knows (`openings.rs`).
-        let unaware = fair && (self.unaware(target, attacker) || self.lurked(attacker, target));
+        // exploit is a sneak attack whatever the target knows (`openings.rs`). A blow after the
+        // first of a multi-attack keeps what its first found (`ambush.rs`), and catches no one
+        // again.
+        let held = self.sequence_unaware(attacker, target);
+        let unaware = match held {
+            Some(unaware) => fair && unaware,
+            None => {
+                let unaware =
+                    fair && (self.unaware(target, attacker) || self.lurked(attacker, target));
+                self.hold_sequence(attacker, target, unaware);
+                unaware
+            }
+        };
         let low = profile.is_some() && self.sneak_taken(attacker, target) && !dummy;
         // An approach unseen in a unique's boots is one too (`approach.rs`).
         let approach = profile.is_some() && self.approach_struck(attacker, kind) && !dummy;
@@ -990,7 +1005,7 @@ impl World {
         // Hair trigger's blow may cut the attacker down before it strikes (`free_blow.rs`); how
         // the blow found its target is told in its words (`surprise.rs`).
         let caught = match profile {
-            Some(_) => self.caught_by(attacker, target, unaware, events)?,
+            Some(_) => self.caught_by(attacker, target, unaware && held.is_none(), events)?,
             None => None,
         };
         if !dummy {
@@ -1011,12 +1026,12 @@ impl World {
                 events,
             );
         }
-        let profile = profile.map(|p| self.sneak_threat(attacker, unseen, p));
+        // A sneak attack's multiplier, and Master thief's threat (`ambush.rs`).
+        let profile = profile.map(|p| self.sneak_profile(attacker, unseen, p));
         // A blow at the unseen (`unseen.rs`).
         let profile = profile.map(|p| self.at_the_unseen(attacker, target, p));
         let close = kind == AttackKind::Ranged && from.chebyshev(to) <= 1;
         let struck = self.target_shot(target, missile, close);
-        let struck = self.vitals(target, struck);
         let struck = self.flat_footed(target, unaware, struck);
         let struck = World::caught_in_light(dark, struck);
         let struck = self.small_target(attacker, target, struck);
@@ -1043,7 +1058,7 @@ impl World {
             );
             combat::strike_with(&profile, &struck, &mut rng, lucky)
         });
-        let blow = blow.map(|b| self.ambushed((attacker, target), unseen, b));
+        self.ambushed((attacker, target), unseen, blow);
         self.approach_opening((attacker, target), (approach, unseen), blow);
         let blow = blow.map(|b| self.exploited((attacker, target), unseen, b));
         let blow = blow.map(|b| self.lore_blow(attacker, target, b));
@@ -1592,6 +1607,8 @@ impl World {
     ) -> bool {
         let player = self.state.player;
         self.choose_mark(target);
+        // Every blow of the attack is one sequence: unaware is asked once (`ambush.rs`).
+        self.open_sequence(player, target, true);
         let first = self.player_blow(target, seen, None, events);
         let mut parried = free_blow::parried(first);
         if let Some(second) = self.second_blow(player, target, Cue::First(first), events) {
@@ -1603,6 +1620,7 @@ impl World {
         // What the player's grown hands hold (`extra_limbs.rs`).
         let first_hit = first.is_some_and(|b| b.strike.is_hit());
         parried |= self.extra_limbs(player, target, first_hit, events).0;
+        self.close_sequence();
         self.after_attack(player, target, parried, events);
         first_hit
     }

@@ -1068,7 +1068,7 @@ impl World {
         made: &mut Vec<Event>,
     ) -> (Strike, i32) {
         let def = shot.def;
-        let (amount, strike, sneak, caught) = match def.resolution {
+        let (amount, strike, caught) = match def.resolution {
             Resolution::Attack | Resolution::Touch => {
                 // From the dark at the lit (a Nightside unique, `nightside.rs`).
                 let dark = self.out_of_the_dark(by, target);
@@ -1105,7 +1105,7 @@ impl World {
                     .unwrap_or_default()
                     .at_distance(here.chebyshev(to), spells);
                 // Caught unawares (`surprise.rs`): the initiative check, before the roll; a
-                // sneak attack within reach (`ambush.rs`), its dice after it.
+                // sneak attack within reach exactly as a shot's (`ambush.rs`): its multiplier.
                 let unaware = self.unaware(target, by);
                 let unseen = self.sneaks(by, target, unaware || dark.is_some(), missile);
                 // Hair trigger's blow may cut the caster down before the spell lands; how the
@@ -1115,18 +1115,17 @@ impl World {
                 };
                 self.attacked_near(by, target);
                 let struck = self.target_against(target, missile);
-                let struck = self.vitals(target, struck);
                 let struck = self.flat_footed(target, unaware, struck);
                 let struck = World::caught_in_light(dark, struck);
                 let against = combat::Target {
-                    no_criticals: struck.no_criticals,
+                    vitals_less: struck.vitals_less,
                     ..combat::Target::bare(struck.defence)
                 };
                 let profile = Profile {
                     reroll: shot.reroll,
                     ..Profile::bare(&attack).with(&benefit)
                 };
-                let profile = self.sneak_threat(by, unseen, profile);
+                let profile = self.sneak_profile(by, unseen, profile);
                 let mut rng = draw!(
                     self,
                     "cast/strike/{}/{}",
@@ -1134,12 +1133,11 @@ impl World {
                     self.state.actors.key(target)
                 );
                 let blow = combat::strike(&profile, &against, &mut rng);
-                // The sneak dice come on top, as after Protection.
-                let sneak = self.ambushed((by, target), unseen, blow).damage - blow.damage;
+                self.ambushed((by, target), unseen, Some(blow));
                 self.spell_practised(target, skills, blow, made);
                 let spell = (AttackKind::Spell, skills);
                 self.sneak_trigger((by, target), spell, (unseen, Some(blow)), made);
-                (blow.damage, blow.strike, sneak, caught)
+                (blow.damage, blow.strike, caught)
             }
             Resolution::Auto | Resolution::Area => (
                 shot.dice
@@ -1154,13 +1152,12 @@ impl World {
                     )
                     .max(0),
                 Strike::Hit { critical: false },
-                0,
                 None,
             ),
         };
-        // A fork's share of the harm (`fork.rs`): the dice's, the sneak dice whole.
+        // A fork's share of the harm (`fork.rs`).
         let amount = amount * i32::from(shot.share) / 100;
-        let damage = Damage::new(amount + sneak, def.damage_type);
+        let damage = Damage::new(amount, def.damage_type);
         let start = made.len();
         // Soulglass: a kill of this blow leaves crystals (`crystal.rs`).
         self.glassing = def.effect.crystal.then_some(target);
@@ -1168,7 +1165,7 @@ impl World {
         self.glassing = None;
         crate::world::combat::surprise::mark_caught(&mut made[start..], (by, target), caught);
         self.leech(by, def, harm, made);
-        (strike, amount + sneak)
+        (strike, amount)
     }
 }
 

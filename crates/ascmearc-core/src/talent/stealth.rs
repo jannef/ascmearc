@@ -1,5 +1,5 @@
 //! The stealth talents (#1495): what a talent does to the holder's stealth and surprise: noise,
-//! ambushes, initiative, sneak attacks, the thief's exploits, and the rogue's skill abilities.
+//! initiative, sneak attacks, the thief's exploits, and the rogue's skill abilities.
 //! [`StealthEffect`] is the data (a talent's `[[effect]]` of one of [`StealthEffect::KINDS`]),
 //! [`StealthMods`] the sum every rule reads (`TalentMods::stealth`). A new effect of the area is a
 //! variant here, its field and its arm in [`StealthMods::add`] here, its wiki text in
@@ -17,9 +17,9 @@ pub enum StealthEffect {
     FootstepsPercent { value: i32 },
     /// The doors the actor opens and closes make no noise.
     SilentDoors,
-    /// Its blows and shots at a creature that has not seen it do `dice` more damage, after
-    /// Protection (Ambusher).
-    Ambush { dice: Dice },
+    /// This much added to its sneak multiplier (Ambusher, Improved sneak attack;
+    /// `World::sneak_multiplier`, `world/combat/ambush.rs`).
+    SneakStep { value: u32 },
     /// This much added to its initiative check when it is caught unawares (Wary;
     /// `World::startle`, `world/combat/surprise.rs`).
     InitiativeBonus { value: i32 },
@@ -82,7 +82,6 @@ impl StealthEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`StealthEffect`]).
     pub const KINDS: [&'static str; 23] = [
-        "ambush",
         "ambush_threat",
         "attack_noise_percent",
         "exploit",
@@ -100,6 +99,7 @@ impl StealthEffect {
         "silent_unburdened",
         "sneak_kill_status",
         "sneak_reach",
+        "sneak_step",
         "steal",
         "surprise_difficulty",
         "surprise_ease",
@@ -116,8 +116,8 @@ pub struct StealthMods {
     pub footsteps_percent: i32,
     /// The doors it opens and closes make no noise.
     pub silent_doors: bool,
-    /// Damage its attacks do a creature that has not seen it, after Protection.
-    pub ambush: Option<Dice>,
+    /// Added to its sneak multiplier (Ambusher, Improved sneak attack).
+    pub sneak_step: u32,
     /// Added to its initiative check when it is caught unawares (Wary).
     pub initiative_bonus: i32,
     /// Percent of the extra cost of its action taken Surprised that is spared (Cool head).
@@ -162,9 +162,7 @@ impl StealthMods {
         match effect {
             StealthEffect::FootstepsPercent { value } => self.footsteps_percent += value,
             StealthEffect::SilentDoors => self.silent_doors = true,
-            StealthEffect::Ambush { dice } => {
-                self.ambush = Some(self.ambush.map_or(dice, |had| had.and(dice)));
-            }
+            StealthEffect::SneakStep { value } => self.sneak_step += value,
             StealthEffect::InitiativeBonus { value } => self.initiative_bonus += value,
             StealthEffect::SurpriseEase { value } => self.surprise_ease += value,
             StealthEffect::SurpriseDifficulty { value } => self.surprise_difficulty += value,

@@ -21,7 +21,7 @@ plus its [Spot](skills.md#skill-spot), if it has any. A tie is yours. Your **edg
 
 - **Unseen**: it does not see you while you stay in the dark. It goes about its business, walks
   past, or comes to look into the [footsteps](hearing.md#what-makes-noise) it heard and arrives beside you none the wiser. It has
-  not seen you, so your first blow at it is a [sneak attack](skills.md#skill-sneak-attack). It notices you when you step into
+  not seen you, so your first blow at it is a [sneak attack](sneak-attacks.md). It notices you when you step into
   light it can see by (or light your [lantern](lantern.md)), when you attack it or anything else while it can see
   you, when it is hurt, or when the time in the table has passed.
 - **Seen**: it hunts you as any creature would. You get no second try until it gives up the hunt.
@@ -69,7 +69,8 @@ The foe rolls 2d12 plus its [Willpower](stats.md#stat-willpower) [modifier](stat
 modifier, plus what your Bluff adds (the benefits table).
 
 - If it falls short: "The kobold falls for it." It is [surprised](status-list.md#status-surprised), and its next action does not end
-  that. So your next blow finds it [flat-footed](surprise.md), with [sneak dice](surprise.md) if you have them. Its second
+  that. So your next blow finds it [flat-footed](sneak-attacks.md#caught-unawares), and is a
+  [sneak attack](sneak-attacks.md). Its second
   action, like its first, costs it extra time, and ends the surprise. A foe quick enough to act
   twice before you do has recovered by the time you strike.
 - Otherwise: "The kobold is not fooled." The turn is spent.

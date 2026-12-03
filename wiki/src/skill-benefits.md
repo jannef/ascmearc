@@ -91,20 +91,6 @@ The passive skills help you more the higher they are:
   - It earns marks whenever you gain [discovery experience](experience.md#experience-for-something-new) (a first kill of a kind, a new place
     that pays), and now and then whenever you roll to resist such a power, whatever comes of it.
   - A creature's level is in its table.
-- **[Sneak attack](skills.md#skill-sneak-attack)** adds d6s to a hit on a foe that has not seen you, or is [surprised](status-list.md#status-surprised).
-  - You get 1d6 once you are trained at all, one more at 25, 50, 75, and 100, then one more every
-    50 (5d6 at 100, 7d6 at 200). The dice come after [Protection](combat.md#protection), a [critical](combat.md#criticals) never doubles them,
-    and they add to the dice of talents such as [Ambusher](talents-exploring.md#talent-ambusher).
-  - A blow counts at any reach. A shot, a throw, or a [spell](magic.md) that rolls to hit counts only within
-    6 cells ([Long reach](talents-fighting.md#talent-long-reach): 9). Nothing without vitals takes the dice.
-  - It also makes those you catch unawares slower to gather their wits: their initiative check is
-    8 harder at 100, 12 at 200.
-  - Each sneak attack that hits trains it half the time.
-  - Two weapon abilities trigger on a sneak attack that hits: [Knife in the dark](weapon-skills.md#weapon-ability-knife-in-the-dark) ([Daggers](weapon-skills.md#weapon-skill-daggers) 5) leaves
-    the foe bleeding, and [Hunter's shot](fighting-styles.md#style-ability-hunters-shot) ([Marksman](fighting-styles.md#style-marksman) 6) pins it for one or two actions. Neither
-    triggers without the dice.
-
-  The whole rule is under [Surprise and sneak attacks](surprise.md).
 - **[Initiative](skills.md#skill-initiative)** helps you keep your wits when something falls on you unseen: +8 to the initiative
   check at 100, +12 at 200. When you are surprised all the same, your next action loses less time:
   half the extra at 100, three quarters at 200. Every such check trains it.

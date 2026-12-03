@@ -197,9 +197,9 @@ fn a_free_blow_sets_a_mark_but_never_moves_one_or_builds_on_a_stranger() {
     assert_eq!(mark(&w), Some(east), "a free blow never moves it");
     assert_eq!(held(&w), 2, "nor empties the pool");
     // Its sneak attack on the stranger builds nothing; on the mark, an opening.
-    w.ambushed((player, west), true, HIT);
+    w.ambushed((player, west), true, Some(HIT));
     assert_eq!(held(&w), 2);
-    w.ambushed((player, east), true, HIT);
+    w.ambushed((player, east), true, Some(HIT));
     assert_eq!(held(&w), 3);
 }
 

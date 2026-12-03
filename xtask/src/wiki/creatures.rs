@@ -1448,16 +1448,15 @@ pub(super) fn creature_size(content: &Content) -> String {
     by_family(content, &out)
 }
 
-/// The creatures with a craft for surprise, by name:
-/// their Sneak attack (its dice and the points it adds to the initiative check's difficulty),
-/// their Initiative (the points it adds to their own check and the share of the dear action's
-/// extra time it spares), their Spot against slipping past, and whether they lurk; each read
-/// through the rules' own `Actor::skill_effect`.
+/// The creatures with a craft for surprise, by name: their Initiative (the points it adds to
+/// their own check and the share of the dear action's extra time it spares), their Spot against
+/// slipping past, and whether they lurk; each read through the rules' own `Actor::skill_effect`.
+/// Every creature sneak-attacks as the player does (`surprise::surprise_rules`).
 pub(super) fn creature_surprise(content: &Content) -> String {
     let mut out = String::from(
-        "| Creature | Sneak attack | Dice | Harder to keep wits | Initiative | To keep wits | Extra \
-         time spared | Spot | Against slipping past | Lurks |\n\
-         |---|---:|---:|---:|---:|---:|---:|---:|---:|:---:|\n",
+        "| Creature | Initiative | To keep wits | Extra time spared | Spot | Against slipping \
+         past | Lurks |\n\
+         |---|---:|---:|---:|---:|---:|:---:|\n",
     );
     let value = |c: &CreatureDef, skill: &str| {
         (content.skill_id(skill)).map_or(0, |s| c.skills.value(s).unwrap_or(0))
@@ -1467,20 +1466,12 @@ pub(super) fn creature_surprise(content: &Content) -> String {
         n => signed(n),
     };
     for (id, c) in listed(content) {
-        let (sneak, initiative, spot) = (
-            value(c, "sneak_attack"),
-            value(c, "initiative"),
-            value(c, "spot"),
-        );
-        if sneak == 0 && initiative == 0 && spot == 0 && !c.lurks {
+        let (initiative, spot) = (value(c, "initiative"), value(c, "spot"));
+        if initiative == 0 && spot == 0 && !c.lurks {
             continue;
         }
         let actor = bare(content, id);
         let effect = |e| actor.skill_effect(content, e);
-        let dice = match effect(Effect::SneakDice) {
-            0 => "-".to_string(),
-            n => format!("{n}d6"),
-        };
         let spared = match effect(Effect::SurpriseEase) {
             0 => "-".to_string(),
             n => format!("{n}%"),
@@ -1491,10 +1482,8 @@ pub(super) fn creature_surprise(content: &Content) -> String {
         };
         let _ = writeln!(
             out,
-            "| {} | {} | {dice} | {} | {} | {} | {spared} | {} | {} | {} |",
+            "| {} | {} | {} | {spared} | {} | {} | {} |",
             link(Term::Creature, &c.id, &capital(&c.name)),
-            shown(sneak),
-            points(effect(Effect::Surprise)),
             shown(initiative),
             points(effect(Effect::Initiative)),
             shown(spot),

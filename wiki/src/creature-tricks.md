@@ -109,8 +109,8 @@ same goes for an invisible creature and your allies: they do not see it either.
 A creature that does not see you:
 
 - does not come after you or shoot at you;
-- is [unaware](surprise.md#unaware) of you, if it was not already after you, so your blow may
-  [surprise](surprise.md#caught-unawares) it;
+- is [unaware](sneak-attacks.md#unaware) of you, if it was not already after you, so your blow may
+  [surprise](sneak-attacks.md#caught-unawares) it;
 - is not frightened by your [War cry](abilities.md#ability-war-cry) or by
   [intimidating](skill-uses.md#intimidating), which need it to see you.
 

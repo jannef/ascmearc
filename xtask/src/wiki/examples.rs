@@ -1,5 +1,5 @@
 //! The worked examples on the wiki's pages (`> **Example: ...**` boxes on Combat, Stats, Burden,
-//! Skills, Mana, Enchanting, Food, and Piety; #1578, #1669, #1825) are hand-written. These tests rebuild
+//! Skills, Mana, Enchanting, Food, Piety, and Sneak attacks; #1578, #1669, #1825) are hand-written. These tests rebuild
 //! each example's character through `ascmearc-core`, as `ascmearc-cli dump --character ...
 //! --layers stats,attacks` does, or its hypothetical one through the same rules, and check that every
 //! number the box states is the number the game computes: each check is a phrase the box must
@@ -247,6 +247,72 @@ fn combat_a_dwarf_warrior_against_a_kobold() {
             crit * bonus,
             crit * damage.min(),
             crit * damage.max()
+        ),
+    );
+}
+
+#[test]
+fn sneak_attacks_a_dagger_sneak_critical() {
+    let content = content();
+    let block = example("sneak-attacks.md", "a dagger sneak critical");
+    let dagger = content.object(content.object_id("dagger").expect("dagger"));
+    let weapon = dagger.attack.as_ref().expect("a weapon");
+    assert_eq!(weapon.damage.groups().len(), 1, "one die");
+    let die = weapon.damage.groups()[0];
+    let bonus = 2;
+    says(&block, &format!("dagger blow does {die}+{bonus}"));
+    let rules = content.surprise().expect("the sneak rules");
+    let (crit, sneak) = (i32::from(weapon.crit), rules.multiplier);
+    let sneak = i32::try_from(sneak).expect("small");
+    says(
+        &block,
+        &format!("dagger's ×{crit} critical times the ×{sneak} sneak attack"),
+    );
+    let times = crit * sneak;
+    let n = u32::try_from(times).expect("times");
+    let rolled = ascmearc_core::dice::Dice::of(n * die.count(), die.sides());
+    let (low, high) = (rolled.min() + times * bonus, rolled.max() + times * bonus);
+    let words = match times {
+        4 => "four times",
+        _ => panic!("say how often ×{times} rolls"),
+    };
+    says(
+        &block,
+        &format!(
+            "rolled {words} and added, {rolled}+{}, **{low} to {high}**",
+            times * bonus
+        ),
+    );
+    let pv = 4;
+    says(&block, &format!("wears Protection {pv}"));
+    let soak = combat::soaks(pv);
+    says(
+        &block,
+        &format!(
+            "takes {} to {} off, once: **{} to {}**",
+            soak.start(),
+            soak.end(),
+            low - soak.end(),
+            high - soak.start()
+        ),
+    );
+    let crit_only = ascmearc_core::dice::Dice::of(
+        u32::try_from(crit).expect("crit") * die.count(),
+        die.sides(),
+    );
+    let (clow, chigh) = (
+        crit_only.min() + crit * bonus,
+        crit_only.max() + crit * bonus,
+    );
+    says(
+        &block,
+        &format!(
+            "is {crit_only}+{}, {clow} to {chigh}, less {} to {}: {} to {}",
+            crit * bonus,
+            soak.start(),
+            soak.end(),
+            clow - soak.end(),
+            chigh - soak.start()
         ),
     );
 }

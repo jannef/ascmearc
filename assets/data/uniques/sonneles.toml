@@ -3,8 +3,8 @@
 # never dazzled by strong light (the drow's flaw does not bite) nor stunned by a Flare's flash;
 # and while their own cell is dark (light below 12, the low-light eye's threshold), every attack
 # they make (a blow, a shot, a throw, a spell that rolls to hit) on a creature standing in bright
-# light (250 or more) gets +3 to hit and finds it flat-footed: no Dexterity or Dodge, and their
-# sneak dice (`world/combat/nightside.rs`). +4 Dexterity, +40 Stealth, +16 mana, 40% poison
+# light (250 or more) gets +3 to hit and counts as unaware: no Dexterity or Dodge, and the sneak
+# multiplier (`world/combat/nightside.rs`). +4 Dexterity, +40 Stealth, +16 mana, 40% poison
 # resistance. Every value set by hand (docs/dev/magic-items.md "Unique items").
 [[unique]]
 id = "sonneles"

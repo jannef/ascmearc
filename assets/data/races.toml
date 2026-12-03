@@ -393,8 +393,6 @@ light_blind = { glare = 250, sight = 10, to_hit = -1 }
 alignment = -450
 size = "medium"
 skills = { spot = "1d6+4", stealth = "1d4+2" }
-# The knife in the dark: a drow of any class may start knowing where to put it.
-optional_skills = { sneak_attack = { chance = 40, dice = "2d4" } }
 # Every drow knows the Fume spell (talents/drow_fume.toml).
 talents = ["drow_fume"]
 # Keen eyes, like the elves': they notice every hidden thing in passing.

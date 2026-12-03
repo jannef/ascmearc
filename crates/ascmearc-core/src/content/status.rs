@@ -662,8 +662,8 @@ pub struct StatusDef {
     /// Its bearer, the player, sees the unseen and the shadowy while it lasts (Seeing).
     pub sees_unseen: bool,
     /// Its sufferer is flat-footed while it lasts (Surprised, Stunned): its Dexterity and Dodge
-    /// count nothing toward its Defence, it makes no free blow out of its turn, and sneak dice land
-    /// on it (`world/combat/surprise.rs`).
+    /// count nothing toward its Defence, it makes no free blow out of its turn, and an attack
+    /// on it is a sneak attack (`world/combat/surprise.rs`).
     pub flat_footed: bool,
     /// Its sufferer's blows that hit are criticals without the confirmation roll, and each such
     /// hit spends a degree (Savage, Sic 'em's; `world/allies/sic.rs`).

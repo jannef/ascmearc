@@ -384,8 +384,8 @@ fn also(content: &Content, def: &StatusDef) -> Vec<String> {
     if def.flat_footed {
         parts.push(
             "flat-footed: Dexterity and Dodge count nothing toward your Defence; no free blow \
-             out of your turn (riposte, opportunist, gatekeeper, a point-blank shot); sneak \
-             dice land on you"
+             out of your turn (riposte, opportunist, gatekeeper, a point-blank shot); every \
+             attack on you is a sneak attack"
                 .to_string(),
         );
     }

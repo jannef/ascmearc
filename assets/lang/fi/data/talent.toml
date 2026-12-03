@@ -27,7 +27,7 @@ description = { text = "Huomaat kätketyt asiat ohimennen, kuten valppaat huomaa
 description = { text = "Löydät salaovet ja kätketyt ansat helpommin, ja etsintäsi ulottuu kauemmas. Veden kaudella, hämäräkuusta sulakuuhun, löydät ne vielä helpommin.", of = "f62049" }
 
 [ambusher]
-description = { text = "Iskusi ja laukauksesi satuttavat enemmän, kun ne osuvat olentoon, joka ei ole nähnyt sinua.", of = "b0f4b4" }
+description = { text = "Iskusi ja laukauksesi olentoon, joka ei ole nähnyt sinua, uppoavat syvemmälle.", of = "4584bb" }
 
 [animal_companion]
 description = { text = "Erämaan peto kiintyi sinuun kauan sitten eikä ole sen koommin poistunut viereltäsi: se taistelee puolestasi, kulkee kanssasi minne menetkin ja kasvaa niin kuin sinäkin. Toisen pedon kesyttäminen käy sinulta hieman helpommin.", of = "96d42f" }
@@ -618,7 +618,7 @@ description = { text = "Jokainen sinuun osuva isku tekee haarniskasi jälkeen va
 description = { text = "Tiedät, missä valitsemasi ase tekee eniten tuhoa, ja löydät sen kohdan useammin.", of = "179d72" }
 
 [improved_sneak_attack]
-description = { text = "Salahyökkäyksesi satuttavat paljon enemmän, ja jokainen Tilaisuusiskuun käytetty avaus viiltää kaksi kertaa syvemmälle.", of = "cd7596" }
+description = { text = "Iskusi pahaa-aavistamattomaan viholliseen uppoavat vielä syvemmälle, ja jokainen Tilaisuusiskuun käytetty avaus viiltää kaksi kertaa syvemmälle.", of = "073704" }
 
 [inner_calm]
 description = { text = "Ki-voimaasi mahtuu enintään 2 enemmän, ja se palaa nopeammin.", of = "3f4e9a" }

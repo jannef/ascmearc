@@ -29,7 +29,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 Only enemies have these; the player never does.
 
 - Incorporeal: it moves through solid terrain and gains Defence while inside it. The player sees it only where they see the wall's cell. It has no vitals and never springs a trap or breaks ice.
-- Vitals: incorporeal creatures, animated objects, constructs, elementals, skeletons, and spirits take no criticals and no sneak-attack dice. The fleshy undead have vitals.
+- Vitals: against incorporeal creatures, animated objects, constructs, elementals, skeletons, and spirits the critical and sneak multipliers are one less each, never below ×1. The fleshy undead have vitals.
 - Mind and eyes (`data/rules/mind_and_eyes.toml`), separate facts from vitals: the undead (but those that think: vampires, liches, ghosts, wraiths, and the dead lords and knights, each `mind = true`), constructs, vermin, and animated objects have no mind, so fear by the fear rule (a war cry, Intimidate, a roar, Wrathful smite, a creature's blow, gaze, or aura; spec/11-magic.md), a feint, and a charm never take them; the eyeless have no eyes, so no gaze finds them, no flash stuns them, and invisibility does not fool them. A type's own `mind` or `eyes` overrides its tags.
 - Summoning: a summoner calls creatures beside itself when it sees a foe, limited by a cooldown, by mana, and by a cap on how many of its summons may live at once. Summons stay when their summoner dies, and killing them pays full experience.
 - Auras lay a status on every foe in reach unless they make a check, with a cooldown. Innate statuses come back every turn. Cries are flavour noises.
