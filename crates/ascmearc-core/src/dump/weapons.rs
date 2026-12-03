@@ -50,7 +50,7 @@ pub(super) fn attack_rows(view: &PerceptionView<'_>) -> Vec<String> {
             let content = view.content();
             let line = crate::messages::english_msg(content, &a.summary(content));
             let label = content.english_word(a.source.label(), "Bare");
-            format!("{label} {}: {line}", a.name)
+            format!("{label} {}: {line}", a.english_name(content))
         })
         .collect()
 }
@@ -63,7 +63,7 @@ pub(super) fn attacks_json(view: &PerceptionView<'_>) -> Value {
             json!({
                 "source": a.source.id(),
                 "kind": a.kind,
-                "name": a.name,
+                "name": a.english_name(view.content()),
                 "to_hit": a.to_hit,
                 "damage": a.damage_text(view.content()),
                 "range": a.range,
