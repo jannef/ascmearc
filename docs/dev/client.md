@@ -1453,7 +1453,7 @@ for the host's side of it (20.26 MB, 6.58 MB gzipped).
   plays it (`xtask/web-smoke.mjs`: creation, five turns, the save in localStorage, a reload
   and Quit both resumed, the sound running after the first keys; `--lang fi` too) in headless
   Chromium, muted, and then tests the sound on a page of its own (`xtask/web-audio-smoke.mjs`). CI's `wasm32 check` job checks
-  the page's start (`page.rs`) on every PR; its `web` and `web-smoke` jobs build and play it
+  the page's start (`page.rs`) on a PR that touches the build; its `web` and `web-smoke` jobs build and play it
   on pushes to `main`, and the `Release` workflow publishes it.
 
 **What it weighs and costs** (2026-12-01, macOS, an M5 Pro; the method of #2227's step 0, whose
