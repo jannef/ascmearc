@@ -119,10 +119,7 @@ mod tests {
     fn the_report_lists_the_rules_and_what_no_rule_answers() {
         let content = ascmearc_assets::content().expect("the game's content loads");
         let report = report(&content);
-        assert!(
-            report.contains("    act = volume -> beep\n"),
-            "{report}"
-        );
+        assert!(report.contains("    act = volume -> beep\n"), "{report}");
         assert!(
             report.contains("    who = player -> step -6 dB\n"),
             "{report}"
