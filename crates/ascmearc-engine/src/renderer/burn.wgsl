@@ -62,6 +62,8 @@ struct BurnParams {
     // release.
     edge: f32,
     body: f32,
+    // Map: the most later than its own cell's a pixel's burn-out is read from a neighbour.
+    apart: f32,
     // Map: the looks, five each (`burn_looks` in bytes.rs): the light char and the soot, the
     // heavy char, the paint and its glow, the hot colour, the flame.
     looks: array<vec4<f32>, 40>,
@@ -221,14 +223,19 @@ fn burn_moments(p: vec2<f32>) -> vec2<f32> {
 
 // When a pixel of the fire at `p` (noise piece `piece`) burns out, frayed, its cell burning
 // out at `out` (#2499): read between the texels' centres as `burn_moments` does, with two
-// changes so that no burn-out front lies straight along the cells. A texel outside the fire
+// changes so that no burn-out front lies straight along the cells, and a third so that none is
+// left behind. A texel outside the fire
 // (soot, or a cell beside it) burns out with the cell: its own moment, later than every fire
 // beside it, is none of the cell's, and would keep the pixels by it burning long after the
 // rest. And the place read is moved by a noise, up to `edge` texels (at most half) either way:
 // between two cells whose burn-outs lie far apart (grass beside a slow burner) the moment
 // changes slowly across them, and the front, frayed by `fray` seconds only, would creep
-// straight along the cells. Moved, it wanders as far as the fire's edge does. A pixel burning
-// out before its cell's release lies painted, dark, until it, so no moment here is too early.
+// straight along the cells. Moved, it wanders as far as the fire's edge does. And no texel is
+// read more than `apart` later than the cell the place moved to (#2602): between grass and a
+// tree, which burns five times as long, the grass's pixels would burn on long after the grass
+// had burnt out, halfway to the tree's burn-out, a front left in the burnt ground; where the
+// two meet wanders with the place moved. A pixel burning out before its cell's release lies
+// painted, dark, until it, so no moment here is too early.
 //
 // The place moved stays within the texels about the cell, so while the soonest of them, frayed
 // as early as it goes, still lies `settle` (and a margin) ahead, the pixel's flame has not
@@ -249,17 +256,20 @@ fn burn_out_at(p: vec2<f32>, piece: vec2<f32>, out: f32) -> f32 {
         burn_spread(burn_noise(piece + vec2(37.1, 5.9))),
         burn_spread(burn_noise(piece + vec2(9.7, 61.3))),
     ) * min(burn.edge, 0.5);
+    // No neighbour's burn-out is read more than `apart` later than the cell the place moved
+    // to (#2602): grass beside a tree burns out with the grass, not halfway to the tree's.
+    let latest = burn_fired(burn_texel(vec2<i32>(floor(p + warp))), out) + burn.apart;
     let c = p + warp - vec2(0.5);
     let base = vec2<i32>(floor(c));
     let f = c - floor(c);
     let top = mix(
-        burn_fired(burn_texel(base), out),
-        burn_fired(burn_texel(base + vec2(1, 0)), out),
+        min(burn_fired(burn_texel(base), out), latest),
+        min(burn_fired(burn_texel(base + vec2(1, 0)), out), latest),
         f.x,
     );
     let bottom = mix(
-        burn_fired(burn_texel(base + vec2(0, 1)), out),
-        burn_fired(burn_texel(base + vec2(1, 1)), out),
+        min(burn_fired(burn_texel(base + vec2(0, 1)), out), latest),
+        min(burn_fired(burn_texel(base + vec2(1, 1)), out), latest),
         f.x,
     );
     return mix(top, bottom, f.y) + burn.fray * burn_spread(burn_noise(piece + vec2(83.1, 12.7)));

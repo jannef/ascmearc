@@ -271,3 +271,100 @@ fn a_cooled_cell_stays_while_a_neighbour_burns() {
         "nothing left once the fire has cooled"
     );
 }
+
+/// The latest any pixel of field cell `p` burns out, as the mask reads its burn-out between
+/// the texels' centres (`burn_out_at` in `burn.wgsl`, without its noises): a texel outside the
+/// fire or soot as the cell's own moment, and none more than `apart` later than the cell's.
+fn latest_pixel_out(fire: &Fire, p: Pos, apart: f64) -> f64 {
+    let own = fire.cells[&p].out;
+    let fired = |q: Pos| match fire.cells.get(&q) {
+        Some(e) if e.kind != Kind::Soot => e.out.min(own + apart),
+        _ => own,
+    };
+    let mut latest = own;
+    for sy in 0..8 {
+        for sx in 0..8 {
+            let x = f64::from(p.x) + (f64::from(sx) + 0.5) / 8.0 - 0.5;
+            let y = f64::from(p.y) + (f64::from(sy) + 0.5) / 8.0 - 0.5;
+            let (fx, fy) = (x - x.floor(), y - y.floor());
+            let at =
+                |dx: i32, dy: i32| fired(Pos::new(x.floor() as i32 + dx, y.floor() as i32 + dy));
+            let top = at(0, 0) * (1.0 - fx) + at(1, 0) * fx;
+            let bottom = at(0, 1) * (1.0 - fx) + at(1, 1) * fx;
+            latest = latest.max(top * (1.0 - fy) + bottom * fy);
+        }
+    }
+    latest
+}
+
+/// A fire through the forest's grass and trees, which burn five times as long (#2602): no
+/// front is left behind in the burnt ground. Each cell's pixels burn out within `apart` of the
+/// cell, however long a tree beside it burns on, so the grass by a tree burns out with the
+/// grass; and a cell still burning is released (drawn as what the fire leaves, painted whole)
+/// no sooner than `apart` (and the noise's `fray`) before its own burn-out, so a tree burns on
+/// as a burning tree, not as what it leaves under a flat front. Once out, nothing is left.
+#[test]
+fn a_fire_through_trees_leaves_no_front_behind() {
+    let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+    let world = World::new(content, "forest", None).expect("a run");
+    let mut game = Tracked::new(Game::from_world(world, "fire".into()));
+    let look = *game.world.content().fire_look().expect("the fire's look");
+    let (apart, fray) = (f64::from(look.apart), f64::from(look.fray));
+    let tree = game.world.content().terrain_id("tree").expect("trees");
+    let mut fire = Fire::default();
+    let mut now = 0.0;
+    fire.update(&game, &at(now), &effects());
+    game.apply(&"zone:fire@30,21,0".parse().expect("an action"));
+    let (mut trees, mut by_trees) = (0, 0);
+    for _ in 0..40 {
+        game.apply(&"wait".parse().expect("an action"));
+        now += 10.0;
+        fire.update(&game, &at(now), &effects());
+        let view = game.world.perception();
+        for (&p, e) in &fire.cells {
+            let Kind::Burning { from, .. } = e.kind else {
+                continue;
+            };
+            if view.blaze(p).is_some() {
+                assert!(
+                    e.release() >= e.out - apart - fray || e.release() == e.hold(),
+                    "{p:?} released long before it burns out: {e:?}"
+                );
+                trees += usize::from(from == tree);
+            } else {
+                let latest = latest_pixel_out(&fire, p, apart);
+                assert!(
+                    latest <= e.out + apart,
+                    "{p:?} burns on {}s after its fire is out: {e:?}",
+                    latest - e.out
+                );
+                let slow = |d: &Dir| {
+                    fire.cells
+                        .get(&p.step(*d))
+                        .is_some_and(|n| n.out > e.out + apart)
+                };
+                by_trees += usize::from(Dir::ALL.iter().any(slow));
+            }
+        }
+    }
+    assert!(
+        trees > 0 && by_trees > 0,
+        "no tree burnt beside burnt grass: the test shows nothing"
+    );
+    for _ in 0..1000 {
+        game.apply(&"wait".parse().expect("an action"));
+        now += 10.0;
+        fire.update(&game, &at(now), &effects());
+        if game.world.perception().blazes().is_empty() && fire.cells.is_empty() {
+            break;
+        }
+    }
+    assert!(
+        game.world.perception().blazes().is_empty(),
+        "the fire is out"
+    );
+    assert!(
+        fire.cells.is_empty(),
+        "nothing left once the fire has cooled"
+    );
+}
