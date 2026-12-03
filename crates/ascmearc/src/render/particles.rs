@@ -364,6 +364,8 @@ impl Layer {
 pub(crate) struct Sent {
     /// How many emitters were placed when the list last crossed, before the budget.
     placed: Option<usize>,
+    /// A mask has crossed: the first frame sends one, written or not.
+    mask: bool,
     /// A field was left out for not fitting the budget alone, and the log has said so.
     logged: bool,
 }
@@ -378,9 +380,9 @@ pub(crate) struct Fit<'a> {
 /// Packs the layer for the frame (`Frame::particles`): the parameters, the `kinds` table if
 /// the caller made one, the mask when its writer wrote it, and the emitter list when it
 /// changed, or all of it when the host asked again (`resend`). A list of kept rows only
-/// ([`Emitters::keep`]) as long as the last one sent is that one, and is not compared; one
-/// with rows placed anew is compared with the last frame's, since play's steps place theirs
-/// anew every frame. The list is sorted by layer, then kind (each run of one kind is one
+/// ([`Emitters::keep`]) with as many rows as the last one sent is that list: it is neither
+/// compared nor sent. One with rows placed anew is compared with the last frame's, since play's
+/// steps place theirs anew every frame. The list is sorted by layer, then kind (each run of one kind is one
 /// draw), and fitted to the frame's budget, when it is made, never on an idle frame. A step of
 /// `Client::frame`, once a frame, after the map's presentation placed the frame's rows.
 pub(crate) fn compose(
@@ -392,7 +394,8 @@ pub(crate) fn compose(
     sent: &mut Sent,
 ) -> seam::Particles {
     let written = std::mem::take(&mut layer.mask_fresh);
-    let mask = (resend || written).then(|| {
+    let first = !std::mem::replace(&mut sent.mask, true);
+    let mask = (resend || written || first).then(|| {
         // The engine's texture has at least one cell.
         if layer.mask.bits.is_empty() {
             CellMask {
