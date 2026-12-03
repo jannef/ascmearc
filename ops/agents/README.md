@@ -1,7 +1,7 @@
 # Agents for Ascmearc: the roles, their briefs, and the cloud launchers
 
 Every job the integrator hands out goes to one of the roles below, as a local subagent (its brief
-in `local/`, spawned in a worktree) or as a Claude Managed Agent in a cloud sandbox (billed to the
+in `local/`; it builds in a build slot, `rules.md` "Build slots", not a worktree of its own) or as a Claude Managed Agent in a cloud sandbox (billed to the
 API usage credits, not the subscription; `engineer/` and `finisher/`, started by the scripts
 here). A cloud job does what the local one does, with the same rules and the same stopping
 point, so choosing the cloud never adds a step: it only moves where the work runs and which quota
@@ -9,7 +9,7 @@ pays for it.
 
 **`rules.md` is the one copy of what every brief shares**, local and cloud: the house rules, how
 a change lands, golden screenshots, pictures on a PR, each role's steps, and the local agents'
-setup, purge, and background-shell rules. Each brief keeps only its role, its spawn fields, and
+setup, build slots, purge, and background-shell rules. Each brief keeps only its role, its spawn fields, and
 its environment, and tells the agent to read `rules.md` from `main` (`git fetch origin && git
 show origin/main:ops/agents/rules.md`), never from the PR's branch it works on, which may hold an
 older copy. Change a shared rule there, once. Every agent, local or cloud, reads it at run time,
@@ -41,7 +41,7 @@ everywhere, the #2304 pipeline included; Fable only where it clearly pays.
 | Designer | Opus (Fable for a foundation) | a draft `docs/design/` PR | a feature brief with the ask in NOTES | `engineer.sh design` |
 | Issue splitter | Opus | a merged design into issues | none | `engineer.sh issues` |
 
-Local spawn fields common to the briefs: SLUG (the prefix for temp files and the target dir),
+Local spawn fields common to the briefs: SLUG (the prefix for temp files and the build slot's lock),
 SCRATCHPAD (the integrator's, shared), NOTES; each brief names the rest. No agent merges except a
 local finisher whose NOTES say MERGE, through `merge-check.sh` only (on a failure it reports); the
 integrator merges the rest, and only the integrator ever merges by hand (`docs/dev/merging.md`
@@ -58,7 +58,7 @@ a local one.
 - **Otherwise** prefer the cloud for jobs that run long without needing the integrator's context:
   finishers, `build` from well-specified issues, `fix`, `design`, `review`, `issues`.
 - **Stay local** when the job needs macOS (a platform bug, the app bundle), the owner's machine,
-  or an agent's existing worktree (the cloud starts from what is pushed).
+  or work an agent left unpushed in its build slot (the cloud starts from what is pushed).
 
 A local job sends its heavy builds, tests, goldens, smoke tests, and GPU measurements to the Linux
 build box `caccy` when it is up, and runs them on the Mac when it isn't (`rules.md` "The Linux
@@ -79,7 +79,8 @@ the integrator:
 - asks an agent stuck on one step for long to report what it has, and stops and restarts the job
   fresh if it doesn't answer.
 
-What was unstuck goes in the sweep's report.
+What was unstuck goes in the sweep's report. The build slots get their daily check too (`rules.md`
+"Build slots": `slot.sh status` and `trim` on each machine, stale locks cleared).
 
 ## Jobs
 
