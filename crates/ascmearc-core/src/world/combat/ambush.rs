@@ -1,30 +1,28 @@
-//! Sneak attacks (`docs/dev/surprise.md`): an attack on a
-//! target that has not seen its attacker, or is Surprised, does the attacker's sneak dice more
-//! damage, after Protection: the Sneak attack skill's d6s ([`Effect::SneakDice`]) and its
-//! talents' ambush dice on top (Ambusher, Improved sneak attack; `Dice::and`), and with Master
-//! thief threatens a critical sooner. A blow counts at any reach; a shot, a throw, or an attack
-//! spell within `missile_reach` cells (Long reach's farther). Nothing lands on a target with no
-//! vitals ([`World::has_vitals`], `Content::has_vitals`: also immune to
-//! criticals, `combat::Target::no_criticals`). "Has not seen" is [`World::unaware`]
-//! (`surprise.rs`). It is asked before the strike (no draw); the dice are drawn from the gameplay
-//! stream only when a hit lands, and the player's sneak attack marks Sneak attack and Dexterity
-//! (training stream).
+//! Sneak attacks (`docs/dev/surprise.md`): an attack that rolls to hit on a target that has not
+//! seen its attacker ([`World::unaware`], `surprise.rs`), or is flat-footed (Surprised, Stunned:
+//! [`World::off_guard`]), is a sneak attack, by anyone with anything: a blow at any reach; a shot,
+//! a throw, or an attack spell within the rules' `missile_reach` cells (Long reach's farther). Its
+//! damage is rolled the attacker's sneak multiplier times (the rules' `multiplier` plus its
+//! talents' `sneak_step`s: Ambusher, Improved sneak attack), before Protection, which comes off
+//! once, and a confirmed critical stacks on it ([`Profile::sneak`], `combat::strike`). Against a
+//! target with no vitals ([`World::has_vitals`], `Content::vitals_less`) the sneak and critical
+//! multipliers are each one less, never below ×1. No cap. It is asked before the strike (no
+//! draw), and with Master thief threatens a critical sooner; a hit builds the attacker's
+//! resources and marks the player's Dexterity (training stream).
 //!
 //! The ranger's Favoured prey is here too: against the creature type the player has killed most
 //! ([`crate::world::Quests::prey`]), its attacks hit likelier and do more damage.
 
 use super::weapon_ability::Fired;
 use crate::action::{AttackKind, Event};
-use crate::combat::{Blow, Profile, Target};
+use crate::combat::{Blow, Profile};
 use crate::content::{Build, Trigger};
-use crate::dice::Dice;
-use crate::rng::draw;
-use crate::skills::{Effect, Use};
+use crate::skills::Use;
 use crate::world::{ActorId, AttackSkills, World};
 
 impl World {
-    /// Whether `attacker` falls on `target` unseen with its sneak dice, a blow or (`missile`)
-    /// not (tests ask it; `resolve` asks [`World::sneaks`], having asked `unaware` itself).
+    /// Whether `attacker` sneak-attacks `target`, a blow or (`missile`) not (tests ask it;
+    /// `resolve` asks [`World::sneaks`], having asked `unaware` itself).
     #[cfg(test)]
     pub(in crate::world) fn sneaking(
         &mut self,
@@ -38,10 +36,9 @@ impl World {
 
     /// Whether `attacker`'s attack on `target`, a blow or (`missile`) a shot, a throw, or an
     /// attack spell, is a sneak attack, with whether `target` is `unaware` of it already asked:
-    /// the attacker has sneak dice, the target is unaware or flat-footed (Surprised, Stunned:
-    /// [`World::off_guard`]), has vitals for the
-    /// attacker, and a missile flies no farther than the rules' `missile_reach` plus the
-    /// attacker's Long reach (no limit, and vitals everywhere, without the surprise rules).
+    /// the target is unaware or flat-footed (Surprised, Stunned: [`World::off_guard`]), and a
+    /// missile flies no farther than the rules' `missile_reach` plus the attacker's Long reach.
+    /// Never without the surprise rules.
     pub(in crate::world) fn sneaks(
         &self,
         attacker: ActorId,
@@ -49,10 +46,7 @@ impl World {
         unaware: bool,
         missile: bool,
     ) -> bool {
-        if !(unaware || self.off_guard(target)) || self.sneak_dice(attacker).is_none() {
-            return false;
-        }
-        if !self.has_vitals(target) {
+        if !(unaware || self.off_guard(target)) {
             return false;
         }
         let (Some(a), Some(t), Some(rules)) = (
@@ -60,26 +54,84 @@ impl World {
             self.state.actors.get(&target),
             self.content.surprise(),
         ) else {
-            return true;
+            return false;
         };
         let reach = rules.missile_reach + a.talent_mods(&self.content).stealth.sneak_reach;
         !missile || a.pos.chebyshev(t.pos) <= reach
     }
 
-    /// The dice actor `id`'s sneak attacks add: its Sneak attack skill's d6s and its talents'
-    /// ambush dice, together; `None` with neither.
-    pub(in crate::world) fn sneak_dice(&self, id: ActorId) -> Option<Dice> {
-        let a = self.state.actors.get(&id)?;
-        let count = a.skill_effect(&self.content, Effect::SneakDice);
-        let skill = u32::try_from(count)
-            .ok()
-            .filter(|&n| n > 0)
-            .map(|n| Dice::of(n, 6));
-        let talents = a.talent_mods(&self.content).stealth.ambush;
-        match (skill, talents) {
-            (Some(skill), Some(talents)) => Some(skill.and(talents)),
-            (skill, talents) => skill.or(talents),
+    /// A multi-attack of `attacker`'s on `target` begins (`open`; a single blow opens none):
+    /// every blow of it (both hands, a flurry, grown hands, more natural attacks) is a sneak
+    /// attack if its first was, unaware asked once, before the first blow.
+    pub(in crate::world) fn open_sequence(
+        &mut self,
+        attacker: ActorId,
+        target: ActorId,
+        open: bool,
+    ) {
+        self.sequence = open.then_some((attacker, target, None));
+    }
+
+    /// The multi-attack under way has ended: blows after it ask afresh.
+    pub(in crate::world) fn close_sequence(&mut self) {
+        self.sequence = None;
+    }
+
+    /// What the first blow of the multi-attack of `attacker` on `target` under way found:
+    /// whether the target was unaware; `None` for a blow that is no later one of a sequence.
+    pub(in crate::world) fn sequence_unaware(
+        &self,
+        attacker: ActorId,
+        target: ActorId,
+    ) -> Option<bool> {
+        match self.sequence {
+            Some((a, t, found)) if (a, t) == (attacker, target) => found,
+            _ => None,
         }
+    }
+
+    /// The first blow of the multi-attack of `attacker` on `target` under way found it
+    /// `unaware` (or not); nothing outside one.
+    pub(in crate::world) fn hold_sequence(
+        &mut self,
+        attacker: ActorId,
+        target: ActorId,
+        unaware: bool,
+    ) {
+        if let Some((a, t, found)) = self.sequence.as_mut()
+            && (*a, *t) == (attacker, target)
+        {
+            *found = Some(unaware);
+        }
+    }
+
+    /// Actor `id`'s sneak multiplier: the rules' `multiplier` and its talents' `sneak_step`s,
+    /// added, uncapped; 1 (none) without the surprise rules.
+    pub(in crate::world) fn sneak_multiplier(&self, id: ActorId) -> u32 {
+        let (Some(a), Some(rules)) = (self.state.actors.get(&id), self.content.surprise()) else {
+            return 1;
+        };
+        let steps = a.talent_mods(&self.content).stealth.sneak_step;
+        rules.multiplier.saturating_add(steps)
+    }
+
+    /// `profile` of an attack by `attacker`, `unseen` (it is [`World::sneaks`]): its damage
+    /// rolled the attacker's sneak multiplier times ([`Profile::sneak`]), and with Master
+    /// thief's lower threat (never below 3).
+    pub(in crate::world) fn sneak_profile(
+        &self,
+        attacker: ActorId,
+        unseen: bool,
+        profile: Profile,
+    ) -> Profile {
+        if !unseen {
+            return profile;
+        }
+        let profile = Profile {
+            sneak: self.sneak_multiplier(attacker),
+            ..profile
+        };
+        self.sneak_threat(attacker, unseen, profile)
     }
 
     /// Whether actor `target` has vitals to find (`Content::has_vitals`).
@@ -96,25 +148,25 @@ impl World {
         (self.state.actors.get(&target)).is_none_or(|t| self.content.has_mind(t.creature))
     }
 
+    /// Whether a sure critical of `crit` (Vital strike, an exploit) at `target` comes to ×1, the
+    /// target having no vitals to find (asked before the blow): a ×2 weapon's, one less.
+    pub(in crate::world) fn no_vital_spot_for(&self, target: ActorId, crit: u8) -> bool {
+        let less =
+            (self.state.actors.get(&target)).map_or(0, |t| self.content.vitals_less(t.creature));
+        less > 0 && u32::from(crit).saturating_sub(less) <= 1
+    }
+
     /// A blow of the player's that would be a critical whenever it hits (Vital strike, an
-    /// exploit) hit a target that had no vitals (`vitalless`, asked before the blow):
-    /// it was a plain blow, and the player is told so after its line.
-    pub(in crate::world) fn no_vital_spot(&mut self, vitalless: bool, blow: Option<Blow>) {
-        if vitalless && blow.is_some_and(|b| b.strike.is_hit()) {
+    /// exploit) hit a target whose missing vitals brought it to ×1 (`plain`,
+    /// [`World::no_vital_spot_for`], asked before the blow): it was a plain blow, and the player
+    /// is told so after its line.
+    pub(in crate::world) fn no_vital_spot(&mut self, plain: bool, blow: Option<Blow>) {
+        if plain && blow.is_some_and(|b| b.strike.is_hit()) {
             self.news.push(crate::msg::combat::NO_VITAL_SPOT.into());
         }
     }
 
-    /// `struck`, the side of `target` an attack strikes, immune to criticals when it has no
-    /// vitals.
-    pub(in crate::world) fn vitals(&self, target: ActorId, struck: Target) -> Target {
-        Target {
-            no_criticals: !self.has_vitals(target),
-            ..struck
-        }
-    }
-
-    /// `profile` of an attack by `attacker`, `unseen` (it is [`World::sneaking`]), with Master
+    /// `profile` of an attack by `attacker`, `unseen` (it is [`World::sneaks`]), with Master
     /// thief's lower threat (never below 3).
     pub(in crate::world) fn sneak_threat(
         &self,
@@ -135,27 +187,18 @@ impl World {
         profile
     }
 
-    /// `blow` by `attacker` at `target`, `unseen` (it is [`World::sneaking`]), with the sneak
-    /// dice added when it hit.
+    /// `blow` by `attacker` at `target` was `unseen` (it is [`World::sneaks`], its damage
+    /// already multiplied): a hit builds the attacker's resources and marks the player's
+    /// Dexterity (training stream). No draw of its own.
     pub(in crate::world) fn ambushed(
         &mut self,
         (attacker, target): (ActorId, ActorId),
         unseen: bool,
-        blow: Blow,
-    ) -> Blow {
-        if !unseen || !blow.strike.is_hit() {
-            return blow;
+        blow: Option<Blow>,
+    ) {
+        if !unseen || !blow.is_some_and(|b| b.strike.is_hit()) {
+            return;
         }
-        let Some(dice) = self.sneak_dice(attacker) else {
-            return blow;
-        };
-        let mut rng = draw!(
-            self,
-            "ambush/sneak/{}/{}",
-            self.state.actors.key(attacker),
-            self.state.actors.key(target)
-        );
-        let extra = dice.roll(&mut rng).max(0);
         // A sneak attack that hits builds the attacker's resources; its
         // openings only on its mark, or with none standing (`mark.rs`); an exploit's, spending
         // them, builds none (`openings.rs`).
@@ -163,20 +206,14 @@ impl World {
             let marked = self.builds_on(attacker, target);
             self.build_resources(attacker, Build::SneakAttack, marked);
         }
-        // And marks the player's Sneak attack and Dexterity (training stream).
         if attacker == self.state.player && self.trains(Use::SneakAttack) {
             self.train(Use::SneakAttack);
-        }
-        Blow {
-            damage: blow.damage + extra,
-            ..blow
         }
     }
 
     /// The `sneak_attack` weapon-ability trigger (Knife in the dark, Hunter's shot): `blow`, an
     /// attack of `kind` by `attacker` on `target` made with `skills`, was `unseen` (it is
-    /// [`World::sneaks`]: the attacker has sneak dice) and hit, so its dice landed in
-    /// [`World::ambushed`]. Raised after the attack's own line and its `hit` triggers, before
+    /// [`World::sneaks`]) and hit. Raised after the attack's own line and its `hit` triggers, before
     /// the damage is dealt, as they are.
     pub(in crate::world) fn sneak_trigger(
         &mut self,

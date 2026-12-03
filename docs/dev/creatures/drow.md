@@ -67,13 +67,13 @@ summoning and the faction.
 
 ## Surprise (#686)
 
-The stalker and the assassin sneak-attack (their
-`skills`): the stalker `sneak_attack = 75` (4d6), `initiative = 60`, `spot = 50`; the assassin
-`sneak_attack = 160` (6d6), `initiative = 100`, `spot = 40`. Spot is their side of the contest
+The stalker and the assassin sneak-attack as everyone does, with a craft at the rest of surprise
+(their `skills`): the stalker `initiative = 60`, `spot = 50`; the assassin `initiative = 100`,
+`spot = 40`. Spot is their side of the contest
 to slip past them in the dark (both see by darkvision and carry no light, so the contest comes up
 against them as against few others: the kobolds' torches light the player up); the stalker, the
 scout, has the sharper eye. The rest of the house has none: the check at Dexterity alone.
-`bestiary_tests::the_sneak_attackers_carry_their_craft_and_two_lurk` checks the numbers.
+`bestiary_tests::the_surprise_creatures_carry_their_craft_and_some_lurk` checks the numbers.
 
 ## Populations
 

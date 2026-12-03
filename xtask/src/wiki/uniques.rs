@@ -488,8 +488,8 @@ fn own_power(content: &Content, u: &UniqueDef) -> String {
             "its wearer is never dazzled by strong light and never stunned by a Flare's flash. \
              While the light on their own cell is below {dark_below}, every attack they make that \
              rolls to hit (a blow, a shot, a throw, a spell) on a creature whose cell's light is \
-             {lit_from} or more gets {to_hit:+} to hit and finds it flat-footed: no Dexterity or \
-             Dodge counts, and sneak attack dice apply"
+             {lit_from} or more gets {to_hit:+} to hit and counts as unaware: no Dexterity or \
+             Dodge counts, and it is a sneak attack"
         ),
         Some(Power::Barefoot(bare)) => {
             let slot = content.slot(bare.slot).name.to_lowercase();

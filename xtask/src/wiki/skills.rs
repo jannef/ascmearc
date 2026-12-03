@@ -136,8 +136,6 @@ fn effect_name(effect: Effect) -> &'static str {
         Effect::Steal => "stealing at all, and better",
         Effect::Feint => "feinting as you attack at all, and your feints fool foes more often",
         Effect::TalkPast => "talking your way past a party you meet on the overworld",
-        Effect::SneakDice => "more damage on a foe that has not seen you or is surprised",
-        Effect::Surprise => "those you catch unawares recover less often",
         Effect::Initiative => "keeping your wits when caught unawares",
         Effect::SurpriseEase => "less time lost when you are surprised",
         Effect::Heal => "treating your bleeding, poison, and diseases",
@@ -234,8 +232,6 @@ fn benefit_words(effect: Effect) -> &'static str {
         Effect::Steal => "stealing",
         Effect::Feint => "your feint roll",
         Effect::TalkPast => "talking past's difficulty",
-        Effect::SneakDice => "sneak attack dice",
-        Effect::Surprise => "their check's difficulty",
         Effect::Initiative => "initiative check",
         Effect::SurpriseEase => "surprise's extra cost",
         Effect::Heal => "treating",
@@ -290,12 +286,10 @@ fn benefit_cell(b: &ascmearc_core::skills::Benefit, value: u16) -> String {
         | Effect::Wedge
         | Effect::Craft
         | Effect::Swim
-        | Effect::Surprise
         | Effect::Initiative
         | Effect::Resist => format!("+{n}"),
         Effect::Climb if n == 1 => "halved".to_string(),
         Effect::Climb => "skipped".to_string(),
-        Effect::SneakDice => format!("{n}d6"),
         Effect::SurpriseEase | Effect::Wade | Effect::Footing | Effect::SteadyEase => {
             format!("\u{2212}{n}%")
         }

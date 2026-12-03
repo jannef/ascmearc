@@ -467,7 +467,8 @@ Its power works while it is worn or wielded, identified or not:
   [Protection](combat.md#protection), with no limit. Any step, or anything else that moves you,
   takes it all away. While it adds at least 1, nothing pushes you from your cell: no knockback,
   no shove, no spell's push. You are told "You stand fast." And you are never caught
-  [flat-footed](surprise.md#caught-unawares) because you did not see the attacker coming.
+  [flat-footed](sneak-attacks.md#caught-unawares) because you did not see the attacker coming:
+  a sneak attack on you still multiplies its damage, but you keep your Dexterity and Dodge.
 - **Zone**: a missile weapon whose every shot, hit or miss, leaves the
   [Fume](magic.md#spell-fume) spell's smoke around the cell where the missile stops, for the
   turns the table gives. Nobody sees into the smoke or through it, and that includes you. A
@@ -551,9 +552,9 @@ Its power works while it is worn or wielded, identified or not:
   [Flare](spell-rules.md) never stuns them. While the [light](light.md#what-light-is) on your own
   cell is below 12 (too dark for normal eyes), every attack you make that rolls to hit, a blow,
   a shot, a throw, or a spell, on a creature whose cell's light is 250 or more (a bright fire
-  close by, or the sun well up) gets +3 to hit, and finds it
-  flat-footed: its Dexterity and Dodge count for nothing, and
-  your [sneak attack](surprise.md#sneak-attacks) dice apply.
+  close by, or the sun well up) gets +3 to hit, and counts as one on a creature unaware of
+  you: it is flat-footed (its Dexterity and Dodge count for nothing), and the attack is a
+  [sneak attack](sneak-attacks.md).
 - **Pilfer**: your melee blows that land take something from the one you hit. It goes into your
   pack: their gold if they carry any, else one thing from their pack at random (never
   what they wear or hold). It works on anyone, hostile or not, and a blow that kills takes before

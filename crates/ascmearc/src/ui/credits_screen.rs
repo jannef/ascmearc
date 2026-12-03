@@ -177,6 +177,7 @@ impl CreditsScreen {
         let shown = visible(lines.len(), rows);
         let title = format!(" {} ", ui(T::TITLE));
         let panel = Panel::new(console, &title, width, shown as i32 + EXTRA);
+        panel.glaze(console);
         let first = self.first.min(lines.len().saturating_sub(shown));
         let x = panel.x + MARGIN;
         for ((line, color), y) in lines.iter().skip(first).take(shown).zip(panel.y + 2..) {

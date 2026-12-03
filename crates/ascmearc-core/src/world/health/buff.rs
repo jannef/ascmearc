@@ -60,7 +60,7 @@ impl World {
             Action::Close(_) => ActionKind::CloseDoor,
             Action::Kick(_) => ActionKind::Kick,
             Action::PickLock(_) => ActionKind::PickLock,
-            Action::Ascend | Action::Descend => ActionKind::Stairs,
+            Action::Ascend | Action::Descend | Action::Depart => ActionKind::Stairs,
             Action::UseTool => ActionKind::Light,
             Action::PickUp(_) => ActionKind::PickUp,
             Action::Drop(_) => ActionKind::Drop,

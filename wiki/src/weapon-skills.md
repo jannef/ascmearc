@@ -74,7 +74,7 @@ The [Weyfarers' Gilde](guild.md#the-yard) keeps a yard of training dummies in CÄ
 on posts that never fight back. Walk into one to strike it, or [shoot](ranged.md#shooting-and-throwing)
 or throw at it. A dummy never moves, is never hurt, and never dies, so it gives no
 [experience](experience.md), loot, or [quest](quests.md) credit, and the townsfolk do not mind
-you beating it. It is never [caught unawares](surprise.md#caught-unawares), and no attack on it is a [sneak attack](surprise.md#sneak-attacks).
+you beating it. It is never [caught unawares](sneak-attacks.md#caught-unawares), and no attack on it is a [sneak attack](sneak-attacks.md).
 
 A dummy teaches only the weapon skill and [fighting style](fighting-styles.md) of the attack,
 never a [stat](stats.md#raising-your-stats), and slowly: half the marks a level-1 opponent would give, rounded

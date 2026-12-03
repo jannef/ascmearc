@@ -43,12 +43,11 @@ them). Teleport, illusions, flight, charm, tree-binding, a death burst, poisoned
 missiles, oil, stone shaping, captive transformation, and a woodland place for the rest are
 follow-ups.
 
-Surprise (#686): four of the Unseelie's kin sneak-attack,
-by their `skills`: the quickling `sneak_attack = 40` (2d6) with `initiative = 150` (it cuts
-before it is seen, and is nearly never caught off guard), the darkling 30 (2d6) and 50, the
-redcap 40 (2d6) and 40, the meenlock 30 (2d6) and 30. The meenlock **lurks** (`lurks = true`,
+Surprise (#686): four of the Unseelie's kin have a craft for it,
+by their `skills`: the quickling `initiative = 150` (it is nearly never caught off guard), the
+darkling 50, the redcap 40, the meenlock 30; they sneak-attack as everyone does. The meenlock **lurks** (`lurks = true`,
 `world/combat/lurk.rs`): a hostile it sees, it waits for where it stands until it comes beside it or
-the meenlock is hurt. `bestiary_tests::the_sneak_attackers_carry_their_craft_and_two_lurk` checks the numbers.
+the meenlock is hurt. `bestiary_tests::the_surprise_creatures_carry_their_craft_and_some_lurk` checks the numbers.
 
 Spells (#1102, docs/dev/creatures.md "Casters"; in the order each prefers them): the pixie `evil_eye`, `spark` (mana 1); the dryad `barkskin`, `bind`, `acid_arrow` (mana 30); the nymph `mesmerise`, `magic_missile` (mana 25).
 

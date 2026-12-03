@@ -61,7 +61,7 @@ statuses).
     the target on every strike that `is_hit()`, `Soaked` and `Resisted` too (#842: the rage
     builds on hits taken before mitigation; zeal builds on it too, #910), before the
     damage, so a killing blow counts), and `ambush.rs::ambushed`
-    (`SneakAttack`, when the sneak attack's dice are added; a pool `marked` in data builds only
+    (`SneakAttack`, a sneak attack that hit; a pool `marked` in data builds only
     on its holder's mark, `World::build_resources`), and `mark.rs::mark_dies` (`MarkKill`, beside
     `Kill`: the holder killed its mark; docs/dev/openings.md), and `pilfer.rs` (`Feint`, a take with `opening`: the feint rider builds nothing since #2648). A new event is a `Build` variant and
     one call where it happens.

@@ -82,10 +82,7 @@ pub const MAX_SLIP_BONUS: i32 = 20;
 pub const MAX_ENCOUNTER_BONUS: i32 = 20;
 /// The most a skill adds to stealing from someone.
 pub const MAX_STEAL_BONUS: i32 = 20;
-/// The most d6 a skill adds to a sneak attack.
-pub const MAX_SNEAK_DICE: i32 = 25;
-/// The most a skill adds to the initiative check, or to its difficulty for those its holder
-/// catches unawares.
+/// The most a skill adds to the initiative check.
 pub const MAX_SURPRISE_BONUS: i32 = 20;
 /// The most a skill adds to the feint rider's roll (Bluff).
 pub const MAX_FEINT_BONUS: i32 = 20;
@@ -250,13 +247,6 @@ pub enum Effect {
     /// Points added to stealing from someone (`world/skills/steal.rs`); a skill
     /// with it, trained, lets the actor steal at all (the abilities menu's Steal).
     Steal,
-    /// How many d6 a sneak attack adds, after Protection, to a hit on a target unaware of the
-    /// actor or Surprised (`World::sneak_dice`,
-    /// `world/combat/ambush.rs`).
-    SneakDice,
-    /// Points added to the difficulty of the initiative check of those the actor catches
-    /// unawares: its craft (`World::startle`, `world/combat/surprise.rs`).
-    Surprise,
     /// Points added to the actor's own initiative check (`World::startle`).
     Initiative,
     /// Percent of the extra cost of the action the actor takes Surprised that is spared
@@ -352,8 +342,7 @@ impl Effect {
             | Effect::Herbs
             | Effect::Dig
             | Effect::SurpriseEase => 100,
-            Effect::SneakDice => MAX_SNEAK_DICE,
-            Effect::Surprise | Effect::Initiative => MAX_SURPRISE_BONUS,
+            Effect::Initiative => MAX_SURPRISE_BONUS,
             Effect::Kick => *crate::stats::SCORES.end() as i32,
             Effect::Search | Effect::Spot | Effect::DetectTraps => MAX_SEARCH_BONUS,
             Effect::Study => MAX_STUDY_BONUS,
@@ -438,7 +427,7 @@ pub enum Use {
     /// whatever comes of it. Named `talk_past` in the data.
     #[serde(rename = "talk_past")]
     Bluffed,
-    /// A sneak attack that hit: its dice landed.
+    /// A sneak attack that hit.
     SneakAttack,
     /// An initiative check made on being caught unawares, whatever comes of it.
     Surprise,
@@ -748,8 +737,6 @@ impl Effect {
             Effect::Steal => "steal",
             Effect::Feint => "feint",
             Effect::TalkPast => "talk_past",
-            Effect::SneakDice => "sneak_dice",
-            Effect::Surprise => "surprise",
             Effect::Initiative => "initiative",
             Effect::SurpriseEase => "surprise_ease",
             Effect::Heal => "heal",

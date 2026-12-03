@@ -56,11 +56,10 @@ Decipher script learned at `gives` or raised by it up to `up_to`; docs/dev/hunge
 class's are rolled first, then the race's, so no class's draws move and a race without any
 draws nothing more. Tests: `content/class.rs`, `content/race.rs` (parsing, refusals),
 `character.rs` (`optional_skills_come_by_chance_and_never_move_another_roll`,
-`a_drow_may_start_with_sneak_attack_and_no_other_characters_skills_move`).
-Sneak attack's `sneak_dice` is read in `World::sneak_dice` and `surprise` (the craft) in
-`World::startle`'s `craft`; Initiative's `initiative` in `World::startle` and `surprise_ease` in
+`a_dwarf_may_start_with_jewelcraft_and_no_other_characters_skills_move`).
+Initiative's `initiative` in `World::startle` and `surprise_ease` in
 `World::status_cost` (`world/combat/ambush.rs`, `world/combat/surprise.rs`; `docs/dev/surprise.md`). Their uses:
-`sneak_attack` (in `ambushed`, where the dice land; shared with the stats as
+`sneak_attack` (in `ambushed`, a sneak attack that hit; only the stats train on it, as
 `StatUse::SneakAttack`, a Dexterity mark) and `surprise` (in `startle`, the player's check made,
 whatever came of it). Intimidate's `intimidate` (#844) is read in `World::war_cry`
 (`world/classes/war_cry.rs`), added to the difficulty of the Willpower check the cry asks of every hostile

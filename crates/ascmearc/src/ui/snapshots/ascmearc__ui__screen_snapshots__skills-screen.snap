@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
 
@@ -11,17 +11,16 @@ expression: "render(case, content.clone())"
 │ > Appraise           11  ────                                                                    │
 │   Detect traps       14  ────                                                                    │
 │   Disable device     14  ────                                                                    │
-│   Escape artist      10  ────                                                                    │
+│   Escape artist      19  ────                                                                    │
 │   Initiative          9  ────                                                                    │
 │   Listen              6  ────                                                                    │
 │   Negotiation        10  ────                                                                    │
 │   Open lock          17  ────                                                                    │
 │   Search             10  ────                                                                    │
-│   Sneak attack       25  ────                                                                    │
 │   Spot                9  ────                                                                    │
-│   Steal              12  ────                                                                    │
-│   Stealth            16  ────                                                                    │
-│   Tumble             15  ────                                                                    │
+│   Steal              17  ────                                                                    │
+│   Stealth            12  ────                                                                    │
+│   Tumble             16  ────                                                                    │
 │                                                                                                  │
 │ Judging what a thing is worth and what it is made of.                                            │
 │                                                                                                  │

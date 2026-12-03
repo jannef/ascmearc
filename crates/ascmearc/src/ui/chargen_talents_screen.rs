@@ -367,6 +367,7 @@ impl ChargenTalentsScreen {
         };
         let title = format!(" {title} ");
         let panel = Panel::new(console, &title, WIDTH, count + EXTRA);
+        panel.glaze(console);
         list.draw_label(console, &panel);
         let (x, top) = (panel.inner_x(), panel.y + 2);
         let fits = |y: i32| y < panel.y + panel.h - 2;

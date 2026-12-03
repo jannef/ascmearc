@@ -82,6 +82,7 @@ impl FilesScreen {
 
     pub fn draw(&self, console: &mut Console) {
         let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), 80, 31);
+        panel.glaze(console);
         let (x, w) = (panel.inner_x(), panel.inner_w());
         let mut y = panel.y + 2;
         let text = |console: &mut Console, y: &mut i32, s: &str, color| {

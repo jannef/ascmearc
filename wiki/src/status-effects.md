@@ -47,10 +47,10 @@ paces and the creatures that cause it.
 These four come up in most fights. None of them costs hit points; each costs you time or aim.
 
 - **Stunned.** A heavy blow rings your head. Your next action takes half again as long, and until
-  then you are [flat-footed](surprise.md#caught-unawares): your Dexterity and Dodge do not help
+  then you are [flat-footed](sneak-attacks.md#caught-unawares): your Dexterity and Dodge do not help
   your [Defence](combat.md#defence), you make no free blow, and a
-  [sneak attack](surprise.md#sneak-attacks)'s extra dice land. A creature's blow or an ascetic's
-  [Stunning strike](class-ascetic.md#talent-stunning-strike) can do it (see [Surprise](surprise.md#stunned)).
+  blow on you is a [sneak attack](sneak-attacks.md). A creature's blow or an ascetic's
+  [Stunning strike](class-ascetic.md#talent-stunning-strike) can do it (see [Stunned](sneak-attacks.md#stunned)).
 - **Frightened.** You hit less often (−3 [to hit](combat.md#hitting)). A frightened creature runs
   from you while it can, and fights only when cornered. Fear wears off a degree every 6 seconds.
 - **Drowsy.** Everything you do takes three times as long. The bard's
@@ -194,7 +194,7 @@ keeps it from ever taking you.
 
 The creatures of a [teeming den](special-rooms.md#room-teeming) lie **asleep** ("asleep" in look
 mode). A sleeper does nothing at all and has seen no one, so a
-[sneak attack](class-thief.md#talent-sneak-attack) on it always lands. Time never wakes it. A loud
+blow on it is always a [sneak attack](sneak-attacks.md). Time never wakes it. A loud
 enough noise does, as does any harm or a waking neighbour's cry.
 
 ## Silenced

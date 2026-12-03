@@ -1061,11 +1061,7 @@ fn skill_reader(effect: crate::skills::Effect) -> (&'static str, &'static str) {
             "world/skills/knowledge.rs",
             include_str!("../world/skills/knowledge.rs"),
         ),
-        S::SneakDice => (
-            "world/combat/ambush.rs",
-            include_str!("../world/combat/ambush.rs"),
-        ),
-        S::Surprise | S::Initiative | S::SurpriseEase | S::SteadyEase => (
+        S::Initiative | S::SurpriseEase | S::SteadyEase => (
             "world/combat/surprise.rs",
             include_str!("../world/combat/surprise.rs"),
         ),
