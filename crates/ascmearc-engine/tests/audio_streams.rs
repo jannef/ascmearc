@@ -56,6 +56,13 @@ fn value(at: u64) -> f32 {
     ((at % 997) as f32 + 1.0) * 1e-4
 }
 
+/// The frames of a batch the render thread renders ahead at 48 kHz (5 ms, `audio/ahead.rs`;
+/// private there, so the test checks it against the frames its stream is asked for, [`Live::batch`]).
+const BATCH: u64 = 240;
+
+/// How long a stream's render stalls at its [`Live::stall`].
+const STALL: Duration = Duration::from_millis(100);
+
 /// What a stream did, readable from the test while it plays (atomics only: the stream runs
 /// under `assert_no_alloc`).
 #[derive(Debug, Default)]
@@ -65,6 +72,11 @@ struct Live {
     /// The frame of the piece it began at.
     start: u64,
     rendered: AtomicU64,
+    /// The frames of its last render: rendered ahead, the render thread's batch.
+    batch: AtomicU64,
+    /// A frame (0: none): the render that counts past it then stalls for [`STALL`], once, as
+    /// a thread taken off its core between a batch rendered and the batch handed on.
+    stall: AtomicU64,
     /// The last control set, and its value's bits.
     control: AtomicU32,
     set: AtomicU32,
@@ -136,9 +148,13 @@ impl ascmearc_engine::frontend::Stream for Tone {
             pair[1] = -v;
             self.at += 1;
         }
-        self.live
-            .rendered
-            .fetch_add(out.len() as u64 / 2, Ordering::SeqCst);
+        let frames = out.len() as u64 / 2;
+        self.live.batch.store(frames, Ordering::SeqCst);
+        let rendered = self.live.rendered.fetch_add(frames, Ordering::SeqCst) + frames;
+        let stall = self.live.stall.load(Ordering::SeqCst);
+        if stall != 0 && rendered >= stall && self.live.stall.swap(0, Ordering::SeqCst) != 0 {
+            std::thread::sleep(STALL);
+        }
         more
     }
 
@@ -664,15 +680,26 @@ fn rendered_ahead_a_piece_plays_the_same_samples_and_resumes_from_where_it_was_h
         sounds
     });
     let live = record.stream(0);
-    // A second, each block pulled once the render has made it: no ring runs dry.
+    // The render stalls once, a batch rendered but not yet in the ring, when the test has
+    // caught up with it (the render is never more than a lead past what was pulled).
+    live.stall.store(9600, Ordering::SeqCst);
+    // A second, each block pulled once the render has made it: no ring runs dry. The stream
+    // counts a batch as it renders it, and the render thread puts the batch in the ring after:
+    // what it has counted is in the ring only up to the batch before its last (#2515).
     let mut heard = 256;
     while heard < 48000 {
         eventually("the render ahead of the pull", || {
-            live.rendered.load(Ordering::SeqCst) >= heard + 256
+            live.rendered.load(Ordering::SeqCst) >= heard + 256 + BATCH
         });
         all.extend(fake.pull(256).expect("open"));
         heard += 256;
     }
+    assert_eq!(live.stall.load(Ordering::SeqCst), 0, "the render stalled");
+    assert_eq!(
+        live.batch.load(Ordering::SeqCst),
+        BATCH,
+        "the render thread's batch"
+    );
     // The same mixer on one thread, the stream in it.
     let mut mixer: Mixer<Samples, Streamed> = Mixer::new(48000, 2).expect("a mixer");
     mixer.command(Command::Mix(params()));
@@ -727,8 +754,8 @@ fn rendered_ahead_a_piece_plays_the_same_samples_and_resumes_from_where_it_was_h
     let Some(Mark([at, 48000])) = mark else {
         panic!("a mark at 48 kHz: {mark:?}");
     };
-    assert_eq!(at % 240, 0);
-    assert!(at <= heard && heard - at < 240, "{at} of {heard}");
+    assert_eq!(at % BATCH, 0);
+    assert!(at <= heard && heard - at < BATCH, "{at} of {heard}");
     assert!(host.output.stop().is_some());
     let drops = record.drops();
     assert!(!drops.is_empty());

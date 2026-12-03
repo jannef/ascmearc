@@ -1182,7 +1182,8 @@ it renders); `audio/priority.rs` (the class set and read back on macOS, nothing 
 `audio/streaming_tests.rs` (the
 makers told their threads, only when rendering ahead, on each change); `tests/audio_streams.rs`
 (on the fake device, through the real set-up thread and callback under `assert_no_alloc`: a
-piece rendered ahead mixes the very samples the audio thread would have, and a device change
+piece rendered ahead mixes the very samples the audio thread would have, its render stalled
+once between a batch rendered and the batch in the ring (#2515), and a device change
 resumes it from the batch heard, behind the render; every stream dropped on the set-up or the
 render thread); `tests/audio_no_alloc.rs` (the callback with readers starting, given a control,
 running dry, ending, and stopped allocates and frees nothing).
