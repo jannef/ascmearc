@@ -586,10 +586,10 @@ fn prices_follow_presence_and_negotiation() {
     assert_eq!(w.perception().price_tag(DAGGER, &dagger), Some(haggling));
 }
 
-/// Prices read Presence as every rule does (#2583): a ring of the Lion worn raises it, a
-/// drain lowers it, and the keeper's price follows both.
+/// Prices read Presence as every rule does (#2583): a ring of the Lion worn raises it, stat
+/// damage lowers it, and the keeper's price follows both.
 #[test]
-fn prices_follow_presence_from_items_and_drains() {
+fn prices_follow_presence_from_items_and_damage() {
     use crate::magic::{Affix, Magic, Rarity};
     let mut w = in_shop();
     let dagger = object(&w, "dagger");
@@ -629,7 +629,7 @@ fn prices_follow_presence_from_items_and_drains() {
     let slot = content.slot_id("left_ring").expect("left ring");
     me.equipment.put(&[slot], me.inventory.len() - 1);
     assert_eq!(price(&w, &dagger), charming);
-    // The ring off, a drain of 4 Presence: as off-putting as a 6.
+    // The ring off, 4 points of Presence damage: as off-putting as a 6.
     let me = w.state.actors.get_mut(&player).expect("the player");
     me.equipment = Default::default();
     assert!(!me.damage.take(Stat::Presence, 4, 10));
