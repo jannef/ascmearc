@@ -38,6 +38,14 @@ game's layer over it lives in core (#2435, "Which layer owns what").
 
 ## The crate
 
+**Its manual is its own** (#2450): `crates/ascmearc-lang/README.md` and
+`crates/ascmearc-fi/README.md` (a quick start each, compiled as a doctest) and the crates'
+rustdoc (`missing_docs` denied; the template syntax in the `template` module, the Finnish form
+reference in `morphology::fi`), written for a reader who has never seen the game: no game file,
+issue, design document, or owner in a public doc comment. This topic keeps what the game does
+with the crate. A change to the crate's syntax or forms edits its rustdoc, the one home of those
+facts.
+
 `crates/ascmearc-lang`: plain Rust below `ascmearc-core`, no I/O (every file arrives as `&str`,
 embedded like the rest of the content). Dependencies: `ascmearc-fi` (Finnish words, "The `fi`
 module"), and behind two default features `serde` (the derives: `Phrase`, `Arg`, `MessageId`,
@@ -86,19 +94,14 @@ a language with no grammatical gender for a word takes the name.
 | `render.rs` | `Language` (a `LangFile`, its `Morphology`, its `PluralRules` (`plurals()`), its `Templates`, its lines, its `Registers`): `from_file(&file, &modules)` and `from_toml(text, &modules)` make the module the file names among `Morphologies`; `english(plurals)`; `add_templates(prefix, text)`; `define(id, template)`, a template the program gives the language itself (found first, not among `templates()`); `add_data_line(key, template)` / `add_data_lines(templates)`, the lines `Arg::Said` names; `map_groups`; `phrase(phrase, form, lex) -> String`; `render(msg, lex, keys) -> String`; `try_render(id, args, …)` / `try_render_as(register, id, args, …) -> Result<String, RenderError>`. `render_chain(&[&lang, &fallback, …], msg, …)`: the first language that renders wins, else `[id]`. `Keys` is `&dyn Fn(&str) -> String`; `written_key` is the identity for dumps (`{key:help}` stays written). `KEY_ROLE` (`key`) and `FLAVOUR_ROLE` (`flavour`) are the reserved roles, public |
 | `proptests.rs` | rendering is total: arbitrary Unicode through `Line::parse`, `Templates::parse`, `lang::parse`, `MapLexicon::parse`, `Plurals::add`, `Language::render`, `En::phrase`, `Generic::phrase`, and `Fi::phrase` (phrases with every modifier and note kind and an owner) gives a string or an `Err`, never a panic; a module renders a form iff it lists it |
 
-**Rendering a line.** `{role:form}` (`{role}` alone is `{role:bare}`; `{{` and `}}` are a literal `{` and `}`, so `{{gold}}` reads "{gold}"): the form's first letter upper-case capitalizes the result
-(`{actor:The}`); `{key:<command>}` is the host's key for the command (`key` is a reserved role),
-as is an `Arg::Key` in any role; `Arg::Text` is verbatim; `Arg::Number` goes through
-`Morphology::number` (`num`: words up to `number_words`, digits beyond; `ord`); `Arg::List` with
-form `and`/`or` joins the items rendered bare with that conjunction, any other form renders each
-item in it and joins with "and", and `lines` says the items one after another, each `bare`
-(one speech of several lines); `Arg::Said` is a line of data by its key ("Lines of data"); `Arg::Msg` a message rendered by its own template ("Nested messages"). `Alternatives` are picked
-by the `flavour` role's number, wrapping (`rem_euclid`), the first without one. `Variants` select
-on `Arg::feature` (`person`: `you`/`other`; `number`: the count's plural category, "Plural
-categories"; `gender`); no match and no `else` is a `RenderError::NoVariant`. A log entry with `count > 1` gets the repeat mark of the
-language that rendered it (the chain's first language's when every language failed): the game's
-(`lang::render_entry`, below). An unknown lexicon id renders as
-`[object:long_sword]`, which is a rendering, not a failure.
+**Rendering a line.** The template syntax (placeholders and forms, what each kind of argument
+says, the template file's line, alternatives, and variants, the features variants select on, the
+`label` and `address` forms) is documented in the crate itself, the `template` module's rustdoc
+(`crates/ascmearc-lang/src/template.rs`; `cargo doc -p ascmearc-lang --open`). What the game adds:
+a log entry with `count > 1` gets the repeat mark of the language that rendered it (the chain's
+first language's when every language failed), through the game's `lang::render_entry` ("Which
+layer owns what"); the host's `Keys` writes `{key:<command>}` as the key bound in Controls; and an
+unknown lexicon id renders as `[object:long_sword]`, which is a rendering, not a failure.
 
 ### Plural categories
 
@@ -207,25 +210,19 @@ the one place a form name maps to the typed values (`CASE_NAMES`, `POSSESSIVE_NA
 and `POSSESSIVES` are their names, which `cargo xtask lang` lists). The form-name strings exist
 only at that template boundary.
 
-**A lexicon `word`** (`crates/ascmearc-fi/src/word.rs`, `Word::parse`) is one or more space-separated words, each
-`<base>/<class>[*<letter>]`: `"miekka/9*A"`, `"pitkä/10 miekka/9*A"` (every classed word
-inflects and agrees; a word with no slash stays as written). A `|` joins the parts of a compound,
-of which the last part inflects, is tested for shape, and sets the harmony:
-`"pitkä|miekka/9*A"` → `pitkämiekkaan`. `harmony = "front"` or `"back"` beside the word
-overrides the vowel rule for every word of the entry (`"oliivi|öljy/1"`, `harmony = "back"` →
-`oliiviöljyssa`). A `forms` table beside it overrides any generated form by its full name
-(`forms = { par = "hiittä", pl_gen_nsa = "…" }`). `proper = true` with no class makes the entry a
-name (below); with classes (`"Musta/10 Wystan/5"`) it is a name whose words agree ("Mustaan
-Wystaniin") and that is never counted. An entry with no class at all is refused ("no class: write the Kotus class after a
-slash"), as is a class the module lacks, a letter outside A–M, a word whose last part does not fit
-its class's shape ("`karhu/9`: class 9 (kala) takes a word ending in a or ä"), a letter whose
-consonants the stem does not have ("gradation A (kk~k) needs kk before the last vowel of
-`karhu`"), or a `|` with nothing on one side (`|`, `miekka|`, `pitkä||miekka`: "an empty compound
-part", #2038; such a `|` is no boundary, so the word is written with it). `Morphology::parse_word`
-is that check for the loader and the xtask; a refused entry
-**renders as written in every form** (class marks stripped, compounds joined), so one bad entry
-costs one word's grammar. A word that fits its class but means nothing (`hopöööääa/10`) inflects
-mechanically (`hopöööääalla`): the module judges shape, not meaning.
+**A lexicon `word`**: the entry syntax (`<base>/<class>[*<letter>]`, several words that agree,
+`|` compounds, `harmony`, `forms`, `proper`, `plural_only`, `many`) and what a refused entry does
+are in the `fi` module's rustdoc ("Lexicon words", `crates/ascmearc-lang/src/morphology/fi/mod.rs`)
+and `ascmearc-fi`'s (`crates/ascmearc-fi/src/word.rs`). The refusals: an entry with no class at
+all ("no class: write the Kotus class after a slash"), a class the module lacks, a letter
+outside A–M, a word whose last part does not fit its class's shape ("`karhu/9`: class 9 (kala)
+takes a word ending in a or ä"), a letter whose consonants the stem does not have ("gradation A
+(kk~k) needs kk before the last vowel of `karhu`"), or a `|` with nothing on one side (`|`,
+`miekka|`, `pitkä||miekka`: "an empty compound part", #2038; such a `|` is no boundary, so the
+word is written with it). `Morphology::parse_word` is that check for the loader and the xtask; a
+refused entry renders as written in every form, so one bad entry costs one word's grammar. A
+word that fits its class but means nothing (`hopöööääa/10`) inflects mechanically
+(`hopöööääalla`): the module judges shape, not meaning.
 
 **Classes** (`crates/ascmearc-fi/src/classes.rs`): 1–30, 32–35, 38–44, 47–49, each one row of `SPECS` (shape, gradation
 kind, partitive, illative, and plural endings) and one arm of `stems` (the strong and weak vowel
@@ -251,104 +248,46 @@ The Old English letters count with their plain vowels (`ā ō ū` back, `ȳ æ �
 neutral: "Līctūnia", "Lytelscræfiä"; owner review 3). Endings are written with `A`/`O`/`U` and
 resolved per word.
 
-**Forms** (`Fi::forms`, 247 names): the fourteen cases `nom gen par ine ela ill ade abl all ess
-tra abe com ins` in the singular and, with `pl_`, the plural (`pl_gen`; `com` and `ins` are
-plural only and take no `pl_`), each with an optional possessive suffix `_ni _si _nsa _mme _nne`
-(`ade_si` "with your …", `pl_ill_nsa`; `ins` takes none), the total object `acc` (below, with
-`pl_` and the suffixes like a case), each singular case and `acc` again with `counted_` (below),
-`bare`/`name` (the nominative, plural for a count over one, no numeral: "nuolet"), `counted`
-(= `counted_nom`: "kolme peikkoa", "13 nuolta"; one → the nominative), `loc` (a place's local
-case, "at the …": the adessive, "alasimella", "lähteellä", unless the word's `forms` say `loc =
-"ine"`, an interior, "vuorisolassa", "kaivoksessa"; `fi/mod.rs::LOC`, owner review 3), `num`,
-`ord`. **A count
-shows only where English shows one** (owner review 2, #2073): a **plain case of several** is the
-plural with no numeral, as English's `the` is ("the fetches": `{who:all}` "etiäisille",
-`{what:nom}` "nuolet", "syövyttävät kivesi"), and a **`counted_` case** puts the numeral first
-and the words in the partitive after a nominative numeral, else in the case, as English's `a`
-does ("6 fetches": `{what:counted_nom}` "kolme nuolta", `{item:counted_ill}` "kolmeen nuoleen";
-the cardinals 0–19 decline: `kaksi` and `yksi` from a table, the rest by their own class; beyond
-`number_words` or 19, digits: "13 nuoleen"); one thing is the same in both. So a translation
-mirrors the English form: `{x:the}`/`{x:poss}`/`{x:bare}` → a plain case, `{x:a}`/`{x:counted}`
-→ `counted_`. A `pl_` form ignores the count; `counted_pl_` and `counted_com` do not exist. An
-owner of several is the plural genitive ("elävien jakkaroiden Radiant", "the stools'"). **The
-total object** is its own form, `acc` (owner review 1, #2072; with `pl_`, `counted_`, and a
-possessive suffix like a case, `fi::ACC`): the genitive for one thing ("pudotat tikarin",
-"pitkämiekkasi"), the plural nominative for several ("nappaat nuolet") or for a word plural in
-meaning or with no singular ("liekit", "sakset"), `counted_acc` the nominative numeral and the
-partitive ("pudotat kolme nuolta", never "kolmen nuolen"; "kolmet sakset"), and `sinut` for the
-player (through the register: `sut`). A template says `{what:acc}` or `{what:counted_acc}` for
-what a verb takes whole (a block, a parry, a dodge too: "torjuu Radiantin"), so no "Verb:
-object" colon stands in for the case; a nested message in that slot reads it with `by =
-"slot.form"` (`items.unpaid`: `acc`, `counted_acc`, `else`). **A plural subject's verb** agrees
-through `by = "what.number"` variants ("Nuolesi ruostuvat olemattomiin", "Saappaasi kastuvat
-läpimäriksi"): `Morphology::plural` is the language's own answer to a phrase's `number` (`fi`: several,
-a `plural_only` word, or a `many` word; not a name or the player), which `render.rs` asks instead
-of the count alone, so a word with no singular gets the plural verb. The item lines whose subject
-can be a stack have the variants (`rusts_away`, `soaked`, `glances_off`, …); a creature actor is
-one creature, so its lines do not. **The player** (`person: You`) renders as the second-person pronoun in
-the case asked (`{target:ill}` → "sinuun"), through the register (`sinä` → `sie`), whatever the
-head. **Phrase order**: [genitive qualifiers (`Modifier::Of`, genitive singular, not agreeing)]
-[adjectives and materials, agreeing in case and number] head [`, jossa lukee X` for a literal
-label, a scroll's; `joissa` in the plural; a label that is a lexicon word is an adjective] [notes]: "karhun liekehtivään smaragdiponsiseen pitkämiekkaan". A
-`Material` is an agreeing adjective here.
+**Forms, counts, the total object, phrase order, names, numbers, and lists**: the reference is
+the `fi` module's rustdoc ("Form names", "Counts", "Phrase order", "Numbers and lists";
+`crates/ascmearc-lang/src/morphology/fi/mod.rs`), with names in `ascmearc-fi`'s `Word::name`. The
+game's conventions on top of it (owner reviews 1–3, #2072, #2073):
 
-**L3's phrase parts in `fi`** (`fi/mod.rs::assemble`, `owner`; tests `owners_genitive_or_the_players_suffix`,
-`made_and_parts`, `notes_and_plural_only_words`, `a_word_plural_in_meaning_is_counted_as_any_noun`,
-`a_word_with_no_singular_takes_the_plural_numeral`):
+- **A translation mirrors the English form**: `{x:the}`/`{x:poss}`/`{x:bare}` → a plain case,
+  `{x:a}`/`{x:counted}` → a `counted_` case, so a count shows only where English shows one.
+- **The total object**: a template says `{what:acc}` or `{what:counted_acc}` for what a verb takes
+  whole (a block, a parry, a dodge too: "torjuu Radiantin"), so no "Verb: object" colon stands in
+  for the case; a nested message in that slot reads it with `by = "slot.form"` (`items.unpaid`:
+  `acc`, `counted_acc`, `else`). The player is `sinut`, through the register (`sut`).
+- **A plural subject's verb** agrees through `by = "what.number"` variants ("Nuolesi ruostuvat
+  olemattomiin", "Saappaasi kastuvat läpimäriksi"). The item lines whose subject can be a stack
+  have the variants (`rusts_away`, `soaked`, `glances_off`, …); a creature actor is one
+  creature, so its lines do not.
+- **`loc`**: a station's place ("at the …") is `{station:loc}`; the Finnish lexicon says `loc =
+  "ine"` for an interior ("vuorisolassa", "kaivoksessa"; `fi/mod.rs::LOC`).
+- **Parts and materials**: the parts lexicon gives a part its `adjective` form (`part:pommel = {
+  word = "ponsi/28", forms = { adjective = "ponsinen/38" } }`) and a material its `compound` form
+  (`kulta` for `kultainen/38`); an adjective without a class is written "material-adjective"
+  (English's words until the parts lexicon, L11). A Finnish head word for an item made of its
+  parts names no material (`kypärä`, not `rautakypärä`). The ore has `made = "compound"`: one
+  object for every metal, so said with its metal even when iron (`Stack::made_phrase`),
+  "rautamalmikimpale".
+- **Notes**: the tag words are a notes table's when one exists (design §8); a scroll's literal
+  label is ", jossa lukee X".
+- **Names**: an epithet that is an adjective agrees with the name, so such a unique is a classed
+  `proper` entry, `wystan = { word = "Musta/10 Wystan/5", proper = true }` ("Mustaan Wystaniin";
+  owner review 3). A name ending in a silent consonant (`Bordeaux`) gets no apostrophe unless its
+  lexicon entry says `/22`. Titles before a name stay as written ("kersantti Herrickiin").
+- **A word plural in meaning** (English's `many`, from the content: "flames") is counted as any
+  noun (#1906); a word with no singular is the Finnish lexicon's own `plural_only`, independent
+  of `many` (`scissors = { word = "saksi/7", plural_only = true }`). The plural numerals
+  (`crates/ascmearc-fi/src/numeral.rs`, `plural_numeral`): `yksi` and `kaksi` from a table, 3–10
+  generated (`kolme` as class 7), the teens the unit's plural + `toista`.
 
-- **An owner** is its genitive before the whole phrase, numeral included: "peikon pitkämiekka",
-  `{what:ill}` "peikon pitkämiekkaan", "peikon kolme nuolta". **The player as owner** is no word
-  and the possessive suffix `-si` on the head: "pitkämiekkasi", `ade` "pitkämiekallasi", "kolme
-  nuoltasi" (a suffix the template asks, `ade_nsa`, wins).
-- **`Part { material, part }`** is a compound adjective, agreeing: the material's lemma (its
-  lexicon `compound` form if it has one, `kulta` for `kultainen/38`, else its base without the
-  class) joined to the part's `adjective` form (`part:pommel = { word = "ponsi/28", forms = {
-  adjective = "ponsinen/38" } }`), so "smaragdiponsinen", `ill` "smaragdiponsiseen". An adjective
-  without a class is written "material-adjective" (English's words until the parts lexicon, L11).
-- **`Made(material)`** is the material's word as an agreeing adjective right before the head,
-  after the other adjectives and parts: "smaragdiponsinen pronssinen pitkämiekka", `ill`
-  "pronssiseen kypärään"; not said when the head's lexicon `material` form is that word (the
-  head names it already, as `made_names` leaves "iron helm" alone). A Finnish head word for an
-  item made of its parts names no material (`kypärä`, not `rautakypärä`). A head whose lexicon
-  has `made = "compound"` takes the material's `compound` form (else its base) joined to its
-  front instead (`Fi::head`): the ore, one object for every metal and so said with its metal
-  even when iron (`Stack::made_phrase`), is "rautamalmikimpale", "kuparimalmikimpale".
-- **Notes**: `Tags` in one parenthesis, as written ("(taika, kirottu)"; the tag words are a
-  notes table's when one exists, design §8); `Charges` "(7 latausta)", "(1 lataus)", "(tyhjä)";
-  `Base` the base phrase after a comma in the same case, "Grim Biteen, pitkämiekkaan".
-- **A word plural in meaning** (English's `many`, from the content: "flames") is said in the
-  plural uncounted: "liekit", `ill` "liekkeihin". Counted it is any noun: the singular partitive
-  after a nominative numeral, agreement in the other cases ("kolme liekkiä", `ill` "kolmeen
-  liekkiin", `ade` "kolmella liekillä"; #1906).
-- **A word with no singular** (a plurale tantum: `sakset`, `housut`, `häät`, `kasvot`) is the
-  Finnish lexicon's own flag **`plural_only = true`**, independent of `many`: `scissors = { word
-  = "saksi/7", plural_only = true }` (the base is the singular the plural is built on, with its
-  class). It is plural in every case, and a count over one takes the **plural numeral**, numeral
-  and noun agreeing in every case, the nominative included: "kolmet sakset", `par` "kolmia
-  saksia", `gen` "kolmien saksien", `ine` "kolmissa housuissa", "yhdettoista sakset"; beyond the
-  words, digits and the agreeing noun ("13 sakset", "13 housuihin"); zero is the plain numeral
-  and the plural partitive ("nolla saksia"). A count of one says no numeral, as for any noun
-  ("sakset"; the table has `yhdet`). The plural numerals (`crates/ascmearc-fi/src/numeral.rs`, `plural_numeral`): `yksi`
-  and `kaksi` from a table, 3–10 generated (`kolme` as class 7, `kolmet`, `kolmien`), the teens
-  the unit's plural + `toista` (`yhdettoista`, `kolmientoista`).
-
-**Names** (`crates/ascmearc-fi/src/word.rs`, `Word::name`): every `Word::Literal`, and a `proper = true` entry without a class,
-inflects as Finnish inflects a foreign name: the last word takes the endings, no gradation, no
-stem change, by a class its last letter picks (`-a` 9 `Hilda` : `Hildaa`, `Hildoja`; `-i` 5;
-`-e` 8 `Grim Bite` : `Grim Biteen`; `-o/-u/-y/-ö` 1; a long vowel 18 whatever the length, doubled
-or one letter with a macron, `Lee` : `Leehen`, `Līgetdrȳ` : `Līgetdrȳn`, `Līgetdrȳtä`,
-`Līgetdrȳhyn`), and after a consonant the link vowel `i` as class 5 (`Bran` : `Branin`,
-`Braniin`, `Brania`; `Hild` : `Hildiä`; `Cēaptūn` : `Cēaptūniin`). The words before the last stay
-as written, since they are titles and appellatives ("kersantti Herrickiin", "Kehrääjä
-Āttorcoppea"); an epithet that is an adjective agrees with the name, so such a unique is a
-classed `proper` entry, `wystan = { word = "Musta/10 Wystan/5", proper = true }` ("Mustaan
-Wystaniin"; owner review 3). A name ending in a silent consonant (`Bordeaux`) gets no apostrophe
-unless its lexicon entry says `/22`. Capitals stay as written (`ZUNBARin`). A proper phrase is
-never counted.
-
-**Numbers and lists**: `num` says 0–12 in words by default (`number_words`, up to 19), digits
-beyond; `ord` 1–12 (`ensimmäinen` … `kahdestoista`), else "13."; lists join with ", " and `ja` /
-`tai`, no comma before the conjunction. Number words go through the register.
+Tests of the phrase parts: `fi/mod.rs`'s `owners_genitive_or_the_players_suffix`,
+`made_and_parts`, `notes_and_plural_only_words`,
+`a_word_plural_in_meaning_is_counted_as_any_noun`, and
+`a_word_with_no_singular_takes_the_plural_numeral`.
 
 **Totality**: every stem edit works on `Vec<char>` (ä and ö are two bytes); every table lookup
 has a default; the module's only `Err` is `FormError::UnknownForm`. `fi/tests.rs` drives arbitrary

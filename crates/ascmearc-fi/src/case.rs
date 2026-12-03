@@ -79,7 +79,9 @@ impl Case {
 /// The grammatical number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Number {
+    /// One: `miekka`.
     Singular,
+    /// Several: `miekat`.
     Plural,
 }
 

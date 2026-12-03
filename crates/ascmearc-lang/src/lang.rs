@@ -1,5 +1,5 @@
 //! A language's `lang.toml`: its name, its morphology module, its fallback, the number-word limit,
-//! its registers, and for `generic` the declared grammar. The reader ([`parse`], the `toml`
+//! its registers, and for `generic` the declared grammar. The reader (`parse`, the `toml`
 //! feature) takes `&str`: where the file comes from (embedded, read from disk) is the program's.
 //! Keys the reader does not know are left to the program, which may read the same file for its
 //! own. Without the reader, a program builds a [`LangFile`] itself ([`LangFile::new`]) or reads
@@ -18,7 +18,12 @@ pub enum LangError {
     /// A file that is not well-formed: not TOML, or an entry of the wrong shape. `file` is the
     /// file or part at fault (`lang.toml`, a template file's prefix, `lexicon`); `message` says
     /// why, as the reader found it.
-    Parse { file: String, message: String },
+    Parse {
+        /// The file or part at fault.
+        file: String,
+        /// Why, as the reader found it.
+        message: String,
+    },
     /// `lang.toml`'s `morphology` names a module the loader has none for
     /// ([`crate::Morphologies`]).
     UnknownMorphology(String),
@@ -70,7 +75,7 @@ impl std::error::Error for LangError {}
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[non_exhaustive]
 pub struct LangFile {
-    /// Shown in the settings, in its own language ("suomi").
+    /// The language's name in its own language ("suomi"), for a program to show.
     pub name: String,
     /// The language's code (`fi`), by which a fallback names it.
     pub code: String,
@@ -89,7 +94,7 @@ pub struct LangFile {
     /// `one` for 1 and `other` for every other count.
     #[cfg_attr(feature = "serde", serde(default))]
     pub plurals: PluralRules,
-    /// `[registers.<name>]`: function-word overrides per register (`crate::register`).
+    /// `[registers.<name>]`: function-word overrides per register ([`crate::register`]).
     #[cfg_attr(feature = "serde", serde(default))]
     pub registers: BTreeMap<String, BTreeMap<String, String>>,
     /// The declared grammar of a `generic` language.

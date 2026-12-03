@@ -1,12 +1,118 @@
-//! Message templates: a template file (TOML) has one entry per message id. An entry is a `text` (a
-//! line with `{role:form}` placeholders, or an array of alternative lines the program picks among
-//! by its `flavour` number), or variants chosen by a feature of a role (`by = "actor.person"`, one
-//! key per value, an optional `else`), nesting allowed. An entry's `of` is no variant: it is kept
-//! for a translation tool's stamp (the hash of the source it was translated from). Parsing a line
-//! is total: a `{` that opens no `{role:form}` is text.
+//! Message templates: the wording of each message in one language.
+//!
+//! # Lines
+//!
+//! A line is text with placeholders: `"{actor:The} hit{actor:s} {target:the}."`.
+//!
+//! - `{role:form}` says the argument in `role` in `form`; `{role}` alone is `{role:bare}`.
+//! - A form whose first letter is upper-case capitalizes the result: `{actor:The}`.
+//! - `{{` and `}}` are a literal `{` and `}`: `{{gold}}` reads "{gold}".
+//! - Parsing is total ([`Line::parse`]): a `{` that opens no well-formed placeholder (a role and
+//!   a form, each non-empty, with no space, brace, or colon in it) is text.
+//!
+//! What a placeholder says depends on its argument ([`Arg`](crate::Arg)):
+//!
+//! - **A phrase**: the language's [`Morphology`](crate::Morphology) says it in the form (English
+//!   `a`, `the`, `counted`, `s`, …, [`en::FORMS`](crate::en::FORMS); Finnish's cases,
+//!   [`fi`](crate::fi)). A form the module does not list is an error, and the next language is
+//!   tried. A lexicon id the lexicon lacks is said as `[id]`.
+//! - **A number**: `num` says it in words up to the language's `number_words`, in digits beyond;
+//!   `ord` as an ordinal.
+//! - **Text**: as written, in any form (capitalized by an upper-case one).
+//! - **A list**: `and` and `or` join the items, each said `bare`, with that conjunction; `lines`
+//!   says them one after another, each `bare`; any other form says each item in that form and
+//!   joins them with "and".
+//! - **A line by its key** ([`Arg::Said`](crate::Arg::Said)): the language's line of that key
+//!   ([`Language::add_data_line`](crate::Language::add_data_line)), filled with its own
+//!   arguments, in the speaker's register.
+//! - **A nested message** ([`Arg::Msg`](crate::Arg::Msg)): its own template, in the same
+//!   language and register.
+//! - **A key** ([`Arg::Key`](crate::Arg::Key)), and `{key:<command>}` in any line: the key the
+//!   host has bound to the command ([`Keys`](crate::Keys)). `key` is a reserved role.
+//!
+//! Two forms belong to the renderer, not a morphology, so every language has them:
+//!
+//! - `label`, a name shown alone (a heading, a list row): a lexicon word's own `label` form,
+//!   text as written, else the phrase `bare` with a capital ([`LABEL_FORM`](crate::LABEL_FORM)).
+//! - `address`, in a line said by key: how its speaker addresses the one in the role
+//!   (`{hearer:address}`), the `address` line nearest the line's key up its dotted scope
+//!   (`town.patron.lines.3` finds `town.patron.address`), rendered with the line's arguments.
+//!   Elsewhere the form is unknown.
+//!
+//! # Template files
+//!
+//! A template file is TOML with one entry per message: `[hit]` in the file read with prefix
+//! `combat` is the message `combat.hit`. An entry is one of:
+//!
+//! ```toml
+//! # A line; the same as `[greet] text = "Hello, {who}."`.
+//! greet = "Hello, {who}."
+//!
+//! # Alternatives: the message's `flavour` number picks one, wrapping; without it, the first.
+//! [miss]
+//! text = ["{actor:The} miss{actor:es}.", "{actor:The} swing{actor:s} wide."]
+//!
+//! # Variants by a feature of a role, one key per value, with an optional `else`.
+//! [take]
+//! by = "what.number"
+//! one = "{who:The} take{who:s} {what:a}."
+//! other = "{who:The} take{who:s} {what:counted}."
+//!
+//! # Variants nest.
+//! [greet_back]
+//! by = "who.person"
+//! you = "You nod."
+//! [greet_back.other]
+//! by = "who.gender"
+//! female = "{who:The} nods to you. She smiles."
+//! else = "{who:The} nods to you."
+//! ```
+//!
+//! Read and rendered (the `toml` feature):
+//!
+//! ```
+//! # #[cfg(feature = "toml")] {
+//! use ascmearc_lang::{Gender, Language, MessageId, Msg, NoLexicon, Phrase, written_key};
+//!
+//! let mut english = Language::default();
+//! english.add_templates("talk", r#"
+//! [greet_back]
+//! by = "who.person"
+//! you = "You nod."
+//! [greet_back.other]
+//! by = "who.gender"
+//! female = "{who:The} nods to you. She smiles."
+//! else = "{who:The} nods to you."
+//! "#).unwrap();
+//! let greet = |who: Phrase| Msg::new(MessageId::new("talk.greet_back")).role("who", who);
+//! let hild = Phrase::literal("Hild").gender(Gender::Female);
+//! assert_eq!(
+//!     english.render(&greet(hild), &NoLexicon, &written_key),
+//!     "Hild nods to you. She smiles."
+//! );
+//! # }
+//! ```
+//!
+//! The features a variant selects on:
+//!
+//! - `person`: `you` for [`Person::You`](crate::Person::You), else `other`;
+//! - `number`: the count's plural category under the language's
+//!   [`PluralRules`](crate::PluralRules) (`one` and `other` in English; [`crate::plural`]), for
+//!   a phrase, a number, or a list (its length). Where the language says a phrase's number
+//!   otherwise than its count does ([`Morphology::plural`](crate::Morphology::plural)), one
+//!   thing said as plural takes `other` and several said as one take `one`;
+//! - `gender`: `male`, `female`, `other`, or `neuter` ([`Gender`](crate::Gender));
+//! - `slot.form`, in a nested message: the form of the slot it is said in (`ill = "…"`, `else =
+//!   "…"`), so a message that names a thing can inflect it. A message said alone says its
+//!   `else`.
+//!
+//! A value with no key and no `else` is a [`RenderError::NoVariant`](crate::RenderError), and
+//! the next language is tried. An entry's `of` key is no variant: it is left for a translation
+//! tool's stamp (the hash of the source it was translated from).
 //!
 //! A template reads from any format serde reads (`Template`'s `Deserialize`, the `serde`
-//! feature); [`Templates::parse`] reads a TOML file of them (the `toml` feature).
+//! feature); `Templates::parse` reads a TOML file of them (the `toml` feature). Without either,
+//! a program builds a [`Template`] in code.
 
 #[cfg(feature = "toml")]
 use crate::lang::LangError;
@@ -21,10 +127,13 @@ mod value;
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Segment {
+    /// Text as written, braces unescaped.
     Text(String),
     /// `{role:form}`; a form whose first letter is upper-case capitalizes the result.
     Slot {
+        /// The role whose argument is said.
         role: String,
+        /// The form it is said in, as written (`The`).
         form: String,
     },
 }
@@ -118,14 +227,19 @@ fn placeholder(text: &str) -> Option<(Segment, &str)> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Template {
+    /// One line.
     Line(Line),
     /// Numbered alternatives; the entry's `flavour` number picks one (wrapping).
     Alternatives(Vec<Line>),
     /// Variants by a feature of a role.
     Variants {
+        /// The role whose feature is read (`what` of `by = "what.number"`).
         role: String,
+        /// The feature (`number`).
         feature: String,
+        /// The template for each value of the feature.
         variants: BTreeMap<String, Template>,
+        /// The `else`: the template for any other value.
         otherwise: Option<Box<Template>>,
     },
 }
@@ -142,7 +256,7 @@ impl<'de> serde::Deserialize<'de> for Template {
 }
 
 impl Template {
-    /// The template as written, slots and all (`Hello, {player:address}.`; a literal brace
+    /// The template as written, slots and all (`Hello, {hearer:address}.`; a literal brace
     /// doubled, as [`Line::parse`] reads it back); alternatives and variants (in key order,
     /// `else` last) joined by ` | `: a line's source text, as a translation tool hashes it.
     pub fn written(&self) -> String {
@@ -258,6 +372,7 @@ impl Templates {
         Ok(templates)
     }
 
+    /// Adds the template of message `id`; an id it has already takes the new one.
     pub fn insert(&mut self, id: impl Into<String>, template: Template) {
         self.entries.insert(id.into(), template);
     }
@@ -267,18 +382,22 @@ impl Templates {
         self.entries.extend(other.entries);
     }
 
+    /// The template of message `id`.
     pub fn get(&self, id: &str) -> Option<&Template> {
         self.entries.get(id)
     }
 
+    /// The message ids, in order.
     pub fn ids(&self) -> impl Iterator<Item = &str> {
         self.entries.keys().map(String::as_str)
     }
 
+    /// The number of templates.
     pub fn len(&self) -> usize {
         self.entries.len()
     }
 
+    /// Whether it has no template.
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }

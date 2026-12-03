@@ -87,6 +87,22 @@ impl Word {
     /// agrees, and the suffix goes on the last word only. `None` for a form that does not exist:
     /// the instructive with a possessive suffix. The comitative and the instructive are plural
     /// whatever `number` says.
+    ///
+    /// ```
+    /// use ascmearc_fi::{Case, Number, Possessive, Word};
+    ///
+    /// let hand = Word::parse("käsi/27").unwrap();
+    /// let form = |case, number, suffix| hand.inflect(case, number, suffix);
+    /// assert_eq!(form(Case::Genitive, Number::Singular, None).as_deref(), Some("käden"));
+    /// assert_eq!(form(Case::Inessive, Number::Plural, None).as_deref(), Some("käsissä"));
+    /// let mine = form(Case::Elative, Number::Singular, Some(Possessive::FirstSingular));
+    /// assert_eq!(mine.as_deref(), Some("kädestäni"));
+    /// // The comitative is plural only, and said with a suffix.
+    /// let theirs = form(Case::Comitative, Number::Singular, Some(Possessive::Third));
+    /// assert_eq!(theirs.as_deref(), Some("käsineen"));
+    /// // The instructive takes no suffix.
+    /// assert_eq!(form(Case::Instructive, Number::Plural, Some(Possessive::Third)), None);
+    /// ```
     pub fn inflect(
         &self,
         case: Case,

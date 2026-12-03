@@ -1,7 +1,7 @@
-//! The lexicon: what a language knows about a word by its id (`docs/design/localization.md`
-//! §6.3). English has none of its own: core implements [`Lexicon`] over its content, where
-//! `name` and `plural` stay (L3). Another language overlays by id from `assets/lang/<code>/lexicon/`;
-//! [`MapLexicon`] reads such a file and serves tests.
+//! The lexicon: what a language knows about a word by its id. A program gives the renderer the
+//! words it has (its own data, through its own [`Lexicon`]); a language adds its own words over
+//! them by id ([`Layered`]), so a word the translation lacks is said as the program's data writes
+//! it. [`MapLexicon`] is a lexicon in a map, built in code or read from a lexicon file.
 
 #[cfg(feature = "toml")]
 use crate::lang::LangError;
@@ -45,6 +45,7 @@ pub struct FiWord {
 }
 
 impl LexWord {
+    /// A word by its base form, with nothing else said of it.
     pub fn new(base: impl Into<String>) -> Self {
         Self {
             base: base.into(),
@@ -52,16 +53,19 @@ impl LexWord {
         }
     }
 
+    /// This word with an explicit form by name, which the morphology then gives as written.
     pub fn form(mut self, name: impl Into<String>, form: impl Into<String>) -> Self {
         self.forms.insert(name.into(), form.into());
         self
     }
 
+    /// This word as a name ([`LexWord::proper`]) or not.
     pub fn proper(mut self, proper: bool) -> Self {
         self.proper = proper;
         self
     }
 
+    /// This word with a grammatical gender ([`LexWord::gender`]).
     pub fn gender(mut self, gender: impl Into<String>) -> Self {
         self.gender = Some(gender.into());
         self
@@ -73,6 +77,7 @@ impl LexWord {
         self
     }
 
+    /// This word as plural in meaning ([`LexWord::many`]) or not.
     pub fn many(mut self, many: bool) -> Self {
         self.many = many;
         self
@@ -85,7 +90,7 @@ impl LexWord {
     }
 }
 
-/// Words by id. Core's content is one; a language's lexicon files are another.
+/// Words by id: a program's data is one lexicon, a language's own words another.
 pub trait Lexicon {
     /// The word for `id` (`object:long_sword`), or None for an id the lexicon lacks (the
     /// renderer then writes `[object:long_sword]`).
@@ -102,17 +107,20 @@ impl Lexicon for NoLexicon {
     }
 }
 
-/// Words in a map, read from a lexicon file (below) or built in a test.
+/// Words in a map, built in code ([`MapLexicon::insert`]) or read from a lexicon file
+/// (`MapLexicon::parse`, the `toml` feature).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MapLexicon {
     words: BTreeMap<String, LexWord>,
 }
 
 impl MapLexicon {
+    /// Adds `word` as `id`; an id it has already takes the new word.
     pub fn insert(&mut self, id: impl Into<String>, word: LexWord) {
         self.words.insert(id.into(), word);
     }
 
+    /// This lexicon with `word` as `id` ([`MapLexicon::insert`]).
     pub fn with(mut self, id: impl Into<String>, word: LexWord) -> Self {
         self.insert(id, word);
         self
@@ -121,7 +129,7 @@ impl MapLexicon {
     /// Reads one lexicon file. Each entry is `id = "lemma"` or a table: `word` (the lemma, or
     /// for `generic` a table of forms, the first declared being the lemma), `forms` (explicit
     /// forms), `proper`, `gender`, `many` (a plural noun), `harmony` and `plural_only` (`fi`);
-    /// `of` (the hash of the English) is the checker's and is skipped.
+    /// `of` (a translation tool's stamp) is skipped.
     /// `prefix` is put before every id (`object:`), matching the data directory the file mirrors.
     #[cfg(feature = "toml")]
     pub fn parse(prefix: &str, text: &str) -> Result<Self, LangError> {
@@ -147,6 +155,7 @@ impl MapLexicon {
         Ok(lexicon)
     }
 
+    /// The ids, in order.
     pub fn ids(&self) -> impl Iterator<Item = &str> {
         self.words.keys().map(String::as_str)
     }
@@ -156,21 +165,25 @@ impl MapLexicon {
         self.words.extend(other.words);
     }
 
+    /// The number of words.
     pub fn len(&self) -> usize {
         self.words.len()
     }
 
+    /// Whether it has no word.
     pub fn is_empty(&self) -> bool {
         self.words.is_empty()
     }
 }
 
-/// A language's own words over another lexicon (the content, which is English's): the word an
-/// id has in `own`, else in `base`, so a word the translation lacks reads as English writes it
-/// (`docs/design/localization.md` §6: "goblin" in a Finnish sentence, uninflected).
+/// A language's own words over another lexicon (the program's): the word an id has in `own`,
+/// else in `base`, so a word the translation lacks is said as `base` writes it ("goblin" in a
+/// Finnish sentence, uninflected).
 #[derive(Clone, Copy)]
 pub struct Layered<'a> {
+    /// The language's own words, looked up first.
     pub own: &'a MapLexicon,
+    /// The words under them.
     pub base: &'a dyn Lexicon,
 }
 

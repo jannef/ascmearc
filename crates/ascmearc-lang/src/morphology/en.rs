@@ -76,13 +76,13 @@ pub fn ordinal(n: i64) -> String {
 
 // ----- Names and articles -----
 
-/// Whether a creature type's `name` is a proper name, said without an article: one that starts
-/// upper-case ("Black Wystan", a named monster's), where every other is lower-case ("kobold").
+/// Whether `name` is a proper name, said without an article: one that starts upper-case ("Black
+/// Wystan"), where every other is lower-case ("kobold").
 pub fn is_proper(name: &str) -> bool {
     name.chars().next().is_some_and(char::is_uppercase)
 }
 
-/// A creature called `name` as the player hears of one they know: "the kobold", or a proper
+/// One known thing called `name`: "the kobold", or a proper
 /// name alone ("Black Wystan").
 pub fn the(name: &str) -> String {
     if is_proper(name) {
@@ -150,7 +150,7 @@ pub fn charges(left: u32) -> String {
 /// ("gold ring", "ruby") is not said again, nor one said already. A main material other than
 /// `written_for` is named in place of that material's word if the name says it ("iron helm":
 /// "bronze helm"; "iron-shod boots": "bronze-shod boots"), else before the name ("bronze long
-/// sword"), so the order is [ornament] [material] name.
+/// sword"), so the order is \[ornament\] \[material\] name.
 pub fn made_names(
     name: &str,
     plural: &str,
@@ -286,8 +286,11 @@ pub enum PluralsError {
     Parse(String),
     /// `word` has the plural `had` already, not `plural`.
     Conflict {
+        /// The word.
         word: String,
+        /// The plural it has.
         had: String,
+        /// The other plural asked for it.
         plural: String,
     },
 }
@@ -328,6 +331,8 @@ impl Default for En {
 }
 
 impl En {
+    /// English with `plurals` for the irregular plurals and counts up to `number_words` in
+    /// words.
     pub fn new(plurals: Plurals, number_words: u32) -> Self {
         Self {
             plurals,
@@ -335,6 +340,7 @@ impl En {
         }
     }
 
+    /// The plural dictionary.
     pub fn plurals(&self) -> &Plurals {
         &self.plurals
     }
@@ -359,8 +365,8 @@ impl En {
     }
 
     /// The phrase's words in English order, singular and plural, and whether it is proper:
-    /// [adjectives and materials] head [of-qualifier] [labelled X] [notes]. An item made of its
-    /// own parts ([`Modifier::Made`]) is named as [`made_names`] says, and a head word's
+    /// \[adjectives and materials\] head \[of-qualifier\] \[labelled X\] \[notes\]. An item made
+    /// of its own parts ([`Modifier::Made`]) is named as [`made_names`] says, and a head word's
     /// `{label}` and `{colour}` slots are filled from the phrase's label and its `colour:`
     /// adjective ("fizzy red potion", "scroll labelled ZUNBAR").
     fn words(&self, phrase: &Phrase, lex: &dyn Lexicon, reg: &Register) -> Words {

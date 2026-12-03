@@ -1,6 +1,6 @@
 [package]
 name = "ascmearc-fi"
-description = "Finnish nominal inflection by Kotus class: the fourteen cases, singular and plural, with possessive suffixes, consonant gradation, and vowel harmony. Plain Rust, no dependency, no data, no I/O (docs/dev/localization.md)."
+description = "Finnish nominal inflection by Kotus class: the fourteen cases, singular and plural, with possessive suffixes, consonant gradation, and vowel harmony. Plain Rust, no dependency, no data, no I/O."
 version.workspace = true
 edition.workspace = true
 # Measured, not the workspace's pinned toolchain: edition 2024's floor (docs/dev/releases.md

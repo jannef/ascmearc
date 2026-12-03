@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 /// one.
 ///
 /// Deliberately not `Display`: an id is never text for the reader, so `format!("{}", id)` must
-/// not compile. The player sees a message only through [`crate::Language::render`]; a dump, a
+/// not compile. The reader sees a message only through [`crate::Language::render`]; a dump, a
 /// checker, or a key takes the id with [`MessageId::as_str`].
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -31,6 +31,7 @@ impl MessageId {
         Self(Cow::Owned(id.into()))
     }
 
+    /// The id as written: `"combat.hit"`.
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -44,10 +45,12 @@ impl MessageId {
 pub struct Role(Cow<'static, str>);
 
 impl Role {
+    /// A role by its name: `Role::new("actor")`.
     pub const fn new(role: &'static str) -> Self {
         Self(Cow::Borrowed(role))
     }
 
+    /// The role's name as written: `"actor"`.
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -87,14 +90,16 @@ pub enum Arg {
     Text(String),
     /// Items the language joins ("gold, ruby, and jet").
     List(Vec<Arg>),
-    /// A line whose text lives outside the templates, by its key (a dialogue line,
+    /// A line whose text lives outside the templates, by its key (a line of dialogue,
     /// `dialogue:town.patron.lines.3`), with the args it was filled with, and, for speech, who
     /// said it as far as the register goes: the speaker's own `register`, and the `group` they
     /// belong to, which the language maps to a register ([`crate::Registers::for_speaker`]). The
     /// language looks the key up in its lines ([`crate::Language::add_data_line`]) and renders it
     /// in that register.
     Said {
+        /// The line's key among the language's lines.
         key: String,
+        /// The args the line's slots are filled with, by role.
         #[cfg_attr(
             feature = "serde",
             serde(default, skip_serializing_if = "BTreeMap::is_empty")
@@ -104,8 +109,9 @@ pub enum Arg {
             feature = "serde",
             serde(default, skip_serializing_if = "Option::is_none")
         )]
+        /// The speaker's own register, if they have one: it wins over their group's.
         register: Option<String>,
-        /// Serialized as `race`, the name Ascmearc's saves have always written it under.
+        /// The speaker's group, which the language maps to a register. Serialized as `race`.
         #[cfg_attr(
             feature = "serde",
             serde(default, rename = "race", skip_serializing_if = "Option::is_none")
@@ -120,7 +126,9 @@ pub enum Arg {
     /// in a list said `and`, items that each take their own form (a template per item, picking by
     /// the item's own features).
     Msg {
+        /// The nested message's template id.
         id: MessageId,
+        /// Its args, by role.
         #[cfg_attr(
             feature = "serde",
             serde(default, skip_serializing_if = "BTreeMap::is_empty")
@@ -163,8 +171,8 @@ impl Arg {
         Self::Text(text.into())
     }
 
-    /// A content or command id, as the data writes it: a dev line's or a refusal's "no such
-    /// {id}". Language-neutral, as [`Arg::text`].
+    /// An id from the program's data, as the data writes it: a debugging line's or a refusal's
+    /// "no such {id}". Language-neutral, as [`Arg::text`].
     pub fn id(id: impl Into<String>) -> Self {
         Self::Text(id.into())
     }
@@ -231,11 +239,14 @@ impl Arg {
 /// A message as a program says it: an id and its arguments.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Msg {
+    /// The id of the template that says it.
     pub id: MessageId,
+    /// The arguments, by the role each fills.
     pub args: BTreeMap<Role, Arg>,
 }
 
 impl Msg {
+    /// A message with no arguments yet: [`Msg::role`] adds them.
     pub fn new(id: MessageId) -> Self {
         Self {
             id,

@@ -1,6 +1,6 @@
 //! A noun phrase as the reader is to hear it: a head word (a lexicon id or a literal), tagged
 //! modifiers, a count, and features. Built where the message is said and kept by value, so it
-//! reads the same later (after a save is loaded, in another language); each language's
+//! reads the same later (after it is stored and loaded, in another language); each language's
 //! [`crate::Morphology`] orders and inflects it.
 
 use crate::plural::PluralRules;
@@ -10,11 +10,29 @@ use crate::plural::PluralRules;
 /// Its fields are public to read and to change, but it is built with its constructors
 /// ([`Phrase::id`], [`Phrase::literal`], [`Phrase::definite`]) and builders, never as a struct
 /// literal: it grows a field when a language needs one, without a breaking change.
+///
+/// ```
+/// use ascmearc_lang::{Language, LexWord, MapLexicon, Modifier, Person, Phrase, Word};
+///
+/// let words = MapLexicon::default()
+///     .with("sword", LexWord::new("long sword"))
+///     .with("sharp", LexWord::new("sharp"))
+///     .with("troll", LexWord::new("troll"));
+/// let english = Language::default();
+/// let sword = Phrase::id("sword").with(Modifier::Adjective(Word::id("sharp")));
+/// assert_eq!(english.phrase(&sword, "a", &words), "a sharp long sword");
+/// assert_eq!(english.phrase(&sword.clone().count(3), "the", &words), "the sharp long swords");
+///
+/// let trolls = sword.clone().owned_by(Phrase::id("troll"));
+/// assert_eq!(english.phrase(&trolls, "the", &words), "the troll's sharp long sword");
+/// let yours = sword.owned_by(Phrase::literal("Hild").person(Person::You));
+/// assert_eq!(english.phrase(&yours, "The", &words), "Your sharp long sword");
+/// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[non_exhaustive]
 pub struct Phrase {
-    /// `object:long_sword`, `creature:goblin`, or a literal `Hild`.
+    /// The word it is about: a lexicon id (`object:long_sword`) or a literal name (`Hild`).
     pub head: Word,
     /// In English order; each language reorders.
     #[cfg_attr(
@@ -40,8 +58,10 @@ pub struct Phrase {
         serde(default, skip_serializing_if = "std::ops::Not::not")
     )]
     pub definite: bool,
+    /// The reader ("you") or anyone else: pronouns and verb agreement follow it.
     #[cfg_attr(feature = "serde", serde(default))]
     pub person: Person,
+    /// The natural gender of what it speaks of, for pronouns and gendered variants.
     #[cfg_attr(feature = "serde", serde(default))]
     pub gender: Gender,
     /// What the language says after the head: "(magic, cursed)", "(7 charges)", what a named
@@ -51,7 +71,7 @@ pub struct Phrase {
         serde(default, skip_serializing_if = "Vec::is_empty")
     )]
     pub notes: Vec<Note>,
-    /// Whose it is, said in place of the article: "your wolf" (the player's), "the goblin's long
+    /// Whose it is, said in place of the article: "your wolf" (the reader's), "the goblin's long
     /// sword", "Snel's spear".
     #[cfg_attr(
         feature = "serde",
@@ -101,26 +121,31 @@ impl Phrase {
         }
     }
 
+    /// This phrase counting `count` things.
     pub fn count(mut self, count: u32) -> Self {
         self.count = count;
         self
     }
 
+    /// This phrase in `person`.
     pub fn person(mut self, person: Person) -> Self {
         self.person = person;
         self
     }
 
+    /// This phrase of `gender`.
     pub fn gender(mut self, gender: Gender) -> Self {
         self.gender = gender;
         self
     }
 
+    /// This phrase as a proper name ([`Phrase::proper`]) or not.
     pub fn proper(mut self, proper: bool) -> Self {
         self.proper = proper;
         self
     }
 
+    /// This phrase with one more modifier, after the ones it has.
     pub fn with(mut self, modifier: Modifier) -> Self {
         self.mods.push(modifier);
         self
@@ -132,6 +157,7 @@ impl Phrase {
         self
     }
 
+    /// This phrase with one more note, after the ones it has.
     pub fn with_note(mut self, note: Note) -> Self {
         self.notes.push(note);
         self
@@ -179,10 +205,12 @@ pub enum Word {
 }
 
 impl Word {
+    /// A word by its lexicon id.
     pub fn id(id: impl Into<String>) -> Self {
         Self::Id(id.into())
     }
 
+    /// A word by value, said as written.
     pub fn literal(text: impl Into<String>) -> Self {
         Self::Literal(text.into())
     }
@@ -206,7 +234,12 @@ pub enum Modifier {
     Material(Word),
     /// A notable part, by its material and its part: "emerald-pommelled" (`en` writes the
     /// material and the part's adjective), a compound adjective in `fi`.
-    Part { material: Word, part: Word },
+    Part {
+        /// What the part is made of: "emerald".
+        material: Word,
+        /// The part: "pommel".
+        part: Word,
+    },
     /// What a thing is made of, its main material: the language names it from the head word's
     /// written name and the material that name is written for (the lexicon's `written` and
     /// `material` forms: "bronze long sword", "bronze helm" for "iron helm"), joining its notable
@@ -220,7 +253,9 @@ pub enum Modifier {
 #[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
 #[non_exhaustive]
 pub enum Person {
+    /// The reader: "you", "your".
     You,
+    /// Anyone or anything else.
     #[default]
     Third,
 }
@@ -234,9 +269,13 @@ pub enum Person {
 #[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
 #[non_exhaustive]
 pub enum Gender {
+    /// "He".
     Male,
+    /// "She".
     Female,
+    /// A person of neither: "they".
     Other,
+    /// A thing: "it".
     #[default]
     Neuter,
 }
