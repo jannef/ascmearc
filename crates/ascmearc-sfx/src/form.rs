@@ -7,7 +7,9 @@
 //! `ascmearc_synth::File`'s), so neither vocabulary has a second copy here. A field neither
 //! knows is the synthesiser's error, as everywhere in the content; a mix's field left out takes
 //! [`Mix::new`]'s default, and `category` is required. An error comes back through the file's
-//! reader, which names the entry's line.
+//! reader and names the sound by its `id`; the place the reader shows is where the file's
+//! `[[sound]]` list begins, not the entry's own line (the split reads the entry's values, which
+//! carry no place).
 
 use serde::Deserialize;
 use serde::de::{self, Deserializer};
@@ -49,6 +51,10 @@ const MIX: [&str; 6] = [
 impl<'de> Deserialize<'de> for GameSound {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<GameSound, D::Error> {
         let mut table = toml::Table::deserialize(deserializer)?;
+        let table_id = table
+            .get("id")
+            .and_then(toml::Value::as_str)
+            .map(str::to_owned);
         let mut mix = toml::Table::new();
         for field in MIX {
             if let Some(value) = table.remove(field) {
@@ -60,8 +66,14 @@ impl<'de> Deserialize<'de> for GameSound {
         {
             mix.insert("jitter_gain".into(), gain);
         }
-        let mix = MixForm::deserialize(toml::Value::Table(mix)).map_err(de::Error::custom)?;
-        let sound = Sound::deserialize(toml::Value::Table(table)).map_err(de::Error::custom)?;
+        // The entry is read from its values, which carry no place in the file: an error names
+        // the sound, so that an author can find it.
+        let named = |error: toml::de::Error| match table_id.as_deref() {
+            Some(id) => de::Error::custom(format!("sound `{id}`: {error}")),
+            None => de::Error::custom(error),
+        };
+        let mix = MixForm::deserialize(toml::Value::Table(mix)).map_err(named)?;
+        let sound = Sound::deserialize(toml::Value::Table(table)).map_err(named)?;
         let default = Mix::new(mix.category);
         Ok(GameSound {
             sound,

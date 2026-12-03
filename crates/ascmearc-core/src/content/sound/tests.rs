@@ -158,6 +158,12 @@ fn a_sound_the_synthesiser_refuses_names_its_file_and_field() {
     let (file, message) = refusal(&files);
     assert_eq!(file, path);
     assert_eq!(message, "sound `beep`: 2 `layer`, outside 1 to 1");
+    // A patch's mix's fields are passed over by the music, but held to their ranges.
+    let path = "data/sounds/music.toml";
+    let patch = BEEP.replace("\"interface\"", "\"music\"\nroot = \"A5\"\nduck = 13");
+    let (file, message) = refusal(&self::files(&[(path, &patch)]));
+    assert_eq!(file, path);
+    assert_eq!(message, "sound `beep`: `duck` is 13, outside 0 to 12");
 }
 
 #[test]

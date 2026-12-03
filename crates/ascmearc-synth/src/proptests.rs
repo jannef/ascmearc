@@ -13,6 +13,7 @@ use crate::sound::{
     Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
 };
 use crate::stats::hash;
+use crate::test_support::LIMITS;
 use crate::test_support::{bits, stepped};
 use crate::voice::{TAIL, Voice, render};
 
@@ -280,11 +281,11 @@ prop_compose! {
             layer.pan = pan.unwrap_or(0.0);
         }
         // An echo's and a room's tails can be longer than a sound may be.
-        if validate(&sound, &crate::test_support::LIMITS).is_err() {
+        if validate(&sound, &LIMITS).is_err() {
             sound.echo = None;
             sound.reverb = None;
         }
-        if validate(&sound, &crate::test_support::LIMITS).is_err() {
+        if validate(&sound, &LIMITS).is_err() {
             sound.jitter = None;
             if !noisy(&sound) {
                 sound.variations = 1;
@@ -337,7 +338,7 @@ proptest! {
         slot in 0_u32..8,
         mix in mix(),
     ) {
-        prop_assert_eq!(validate(&sound, &crate::test_support::LIMITS), Ok(()), "the generator's own fault");
+        prop_assert_eq!(validate(&sound, &LIMITS), Ok(()), "the generator's own fault");
         prop_assert_eq!(mix.validate(), Ok(()), "the generator's own fault");
         let slot = slot % sound.variations;
         let rendering = render(&sound, rate, slot, &mix).expect("an accepted sound renders");
@@ -658,5 +659,28 @@ proptest! {
             *byte ^= n;
         }
         let _ = bank::read(&damaged);
+    }
+}
+
+/// The case `a_voice_keeps_its_promises` once shrank to (#2326: a voice wrote subnormals), kept
+/// by hand: its saved seed stopped drawing it when the strategy lost the mixer's fields (#2427).
+/// A quiet low sine through a low-pass at its floor, hard right, at an odd rate.
+#[test]
+fn a_quiet_low_pass_rings_down_with_no_subnormal() {
+    let mut layer = Layer::new(Wave::Sine);
+    layer.freq = Some(Move::fixed(81.0));
+    layer.attack = 0.0005;
+    layer.hold = 0.0;
+    layer.decay = 0.002;
+    layer.level = -40.0;
+    layer.lowpass = Some(Move::fixed(20.0));
+    layer.pan = 1.0;
+    let sound = Sound {
+        gain: -24.0,
+        ..Sound::new("a", vec![layer])
+    };
+    assert_eq!(validate(&sound, &LIMITS), Ok(()));
+    for plane in planes(&sound, 425_923, 0, &[1]) {
+        assert!(plane.iter().all(|s| s.is_finite() && !s.is_subnormal()));
     }
 }

@@ -15,6 +15,7 @@ use crate::sound::{
     Breath, Formant, Layer, Limits, MAX_FORMANTS, Move, Onset, Scoop, Sound, Vibrato, Wave,
 };
 use crate::stats::{Stats, band_power, hash};
+use crate::test_support::PATCH_LIMITS;
 use crate::test_support::{decibels, power_at, sound};
 use crate::voice::render;
 
@@ -594,8 +595,7 @@ fn the_brass_and_woodwind_fields_are_checked() {
     assert!(matches!(field(low).1, Problem::Reaches { .. }));
     // Every demonstration patch is a patch.
     for patch in [horn(), oboe(), flute()] {
-        validate_patch(&patch, &crate::test_support::PATCH_LIMITS)
-            .expect("a patch of two layers or fewer");
+        validate_patch(&patch, &PATCH_LIMITS).expect("a patch of two layers or fewer");
     }
 }
 

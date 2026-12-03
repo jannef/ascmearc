@@ -123,10 +123,23 @@ fn what_is_not_the_form_is_refused() {
     assert!(message.contains("unknown field `volume`"), "{message}");
     let message = refusal("[[sound]]\nid = \"x\"\ncategory = \"world\"\njitter = { wobble = 1 }\n");
     assert!(message.contains("unknown field `wobble`"), "{message}");
-    // The synthesiser's own refusals come through, the line of the entry named.
+    // The synthesiser's own refusals come through, the sound named.
     let message = refusal("[[sound]]\nid = \"x\"\ncategory = \"world\"\nroot = \"H4\"\n");
     assert!(message.contains("`root` is not a pitch name"), "{message}");
-    assert!(message.contains("line 1"), "{message}");
+    assert!(message.contains("sound `x`"), "{message}");
+    // A later entry's refusal names that entry's sound (the place shown is the list's start).
+    let second = "[[sound]]\nid = \"a\"\ncategory = \"world\"\n[[sound.layer]]\nwave = \"white\"\n\n\
+                  [[sound]]\nid = \"b\"\ncategory = \"world\"\nvolume = 3\n";
+    let message = refusal(second);
+    assert!(
+        message.contains("sound `b`: unknown field `volume`"),
+        "{message}"
+    );
+    let message = refusal(&second.replace("world\"\nvolume = 3", "lava\""));
+    assert!(
+        message.contains("sound `b`: unknown variant `lava`"),
+        "{message}"
+    );
     // Something else beside the sounds.
     assert!(refusal("[limits]\nlayers = 4\n").contains("unknown field"));
 }

@@ -6,7 +6,7 @@
 
 use super::{SoundLimits, SoundMap, SoundMix, Sounds};
 use crate::content::{ContentError, ContentFiles, duplicate_id};
-use ascmearc_sfx::{Category, File, validate};
+use ascmearc_sfx::{Category, File, validate, validate_mix};
 use std::collections::BTreeMap;
 
 /// The name of the table: `data/sounds/**/*.toml`, then each campaign's `data/sounds/`.
@@ -63,7 +63,10 @@ pub(in crate::content) fn load(files: &ContentFiles) -> Result<Sounds, ContentEr
             }
             if sound.mix.category == Category::Music {
                 // A patch: checked as one (`validate_patch`) by the music's loader, against its
-                // limits. The music plays it on its own bus: its mix's fields are passed over.
+                // limits. The music plays it on its own bus: its mix's fields are passed over,
+                // but held to their ranges like any sound's.
+                validate_mix(&sound.mix)
+                    .map_err(|e| ContentError::new(path, format!("sound `{id}`: {e}")))?;
                 table.patches.push(sound.sound);
                 table.patch_files.push(path.to_string());
                 continue;

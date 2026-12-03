@@ -4,6 +4,7 @@
 
 use crate::check::{self, Problem, range};
 use crate::sound::{Echo, Jitter, Jump, Layer, Limits, Move, PatchLimits, Reverb, key};
+use crate::test_support::PATCH_LIMITS;
 use crate::test_support::sound;
 use crate::{Sound, Wave};
 
@@ -21,8 +22,7 @@ pub(crate) fn sine() -> Sound {
 }
 
 fn refused(patch: &Sound) -> (Option<usize>, &'static str, Problem) {
-    let error =
-        check::validate_patch(patch, &crate::test_support::PATCH_LIMITS).expect_err("refused");
+    let error = check::validate_patch(patch, &PATCH_LIMITS).expect_err("refused");
     (error.layer, error.field, error.problem)
 }
 
@@ -53,10 +53,7 @@ fn pitch_names_are_key_numbers() {
 
 #[test]
 fn a_sound_with_a_root_is_a_patch() {
-    assert_eq!(
-        check::validate_patch(&sine(), &crate::test_support::PATCH_LIMITS),
-        Ok(())
-    );
+    assert_eq!(check::validate_patch(&sine(), &PATCH_LIMITS), Ok(()));
     // Two layers, one a noise, both at the patch limit's default.
     let mut breath = sine();
     breath.layers.push(Layer {
@@ -64,10 +61,7 @@ fn a_sound_with_a_root_is_a_patch() {
         lowpass: Some(Move::fixed(3000.0)),
         ..Layer::new(Wave::Pink)
     });
-    assert_eq!(
-        check::validate_patch(&breath, &crate::test_support::PATCH_LIMITS),
-        Ok(())
-    );
+    assert_eq!(check::validate_patch(&breath, &PATCH_LIMITS), Ok(()));
 }
 
 #[test]
@@ -82,19 +76,13 @@ fn a_patchs_hold_and_length_are_its_notes() {
             .field,
         "hold"
     );
-    assert_eq!(
-        check::validate_patch(&drone, &crate::test_support::PATCH_LIMITS),
-        Ok(())
-    );
+    assert_eq!(check::validate_patch(&drone, &PATCH_LIMITS), Ok(()));
     // A jump may fall as late as the longest hold would reach, and no later.
     drone.layers[0].jumps = vec![Jump {
         at: 0.002 + range::HOLD.max + 4.0,
         semitones: 2.0,
     }];
-    assert_eq!(
-        check::validate_patch(&drone, &crate::test_support::PATCH_LIMITS),
-        Ok(())
-    );
+    assert_eq!(check::validate_patch(&drone, &PATCH_LIMITS), Ok(()));
     drone.layers[0].jumps[0].at += 0.01;
     assert_eq!(refused(&drone).1, "jumps.at");
 }

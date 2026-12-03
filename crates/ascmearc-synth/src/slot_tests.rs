@@ -6,6 +6,7 @@ use crate::loudness::Loudness;
 use crate::slot::{Shift, seed};
 use crate::sound::{Jitter, Jump, Layer, Limits, Move, Sound, Wave};
 use crate::stats::hash;
+use crate::test_support::LIMITS;
 use crate::test_support::{sound, steady, voiced};
 use crate::voice::{TAIL, Voice, render};
 
@@ -39,7 +40,7 @@ fn slot_samples(sound: &Sound, slot: u32) -> Vec<f32> {
 }
 
 fn refusal(sound: &Sound) -> String {
-    validate(sound, &crate::test_support::LIMITS)
+    validate(sound, &LIMITS)
         .expect_err("the sound is refused")
         .to_string()
 }
@@ -160,7 +161,7 @@ fn a_noise_differs_between_slots_by_itself() {
         variations: 3,
         ..Sound::new("hiss", vec![Layer::new(Wave::White)])
     };
-    assert_eq!(validate(&noise, &crate::test_support::LIMITS), Ok(()));
+    assert_eq!(validate(&noise, &LIMITS), Ok(()));
     let slots: Vec<u64> = (0..3)
         .map(|slot| hash(&slot_samples(&noise, slot)))
         .collect();
@@ -184,7 +185,7 @@ fn a_filters_jitter_moves_its_corner_and_nothing_else() {
     bare.layers[0].lowpass = None;
     bare.jitter = jitter(0.0, 0.0, 0.0);
     bare.variations = 1;
-    assert_eq!(validate(&bare, &crate::test_support::LIMITS), Ok(()));
+    assert_eq!(validate(&bare, &LIMITS), Ok(()));
 }
 
 #[test]
@@ -216,15 +217,14 @@ fn a_sounds_own_fields_have_ranges() {
         for inside in [range.min, range.max] {
             let mut sound = tone();
             set(&mut sound, inside);
-            if let Err(error) = validate(&sound, &crate::test_support::LIMITS) {
+            if let Err(error) = validate(&sound, &LIMITS) {
                 assert_ne!(error.field, field, "{inside} is in the range");
             }
         }
         for outside in [range.min - 1.0, range.max + 1.0, f64::NAN] {
             let mut sound = tone();
             set(&mut sound, outside);
-            let error =
-                validate(&sound, &crate::test_support::LIMITS).expect_err("out of its range");
+            let error = validate(&sound, &LIMITS).expect_err("out of its range");
             assert_eq!((error.layer, error.field), (None, field));
             assert!(matches!(error.problem, Problem::OutOfRange { .. }));
         }
@@ -267,7 +267,7 @@ fn variations_are_one_to_the_limits_and_need_something_to_vary() {
         ..same.clone()
     };
     assert_eq!(
-        validate(&gain_only, &crate::test_support::LIMITS).map_err(|e| e.field),
+        validate(&gain_only, &LIMITS).map_err(|e| e.field),
         Err("variations")
     );
     // ...and is all a sound of one slot may have.
@@ -275,7 +275,7 @@ fn variations_are_one_to_the_limits_and_need_something_to_vary() {
         variations: 1,
         ..gain_only
     };
-    assert_eq!(validate(&one, &crate::test_support::LIMITS), Ok(()));
+    assert_eq!(validate(&one, &LIMITS), Ok(()));
     let one = Sound {
         variations: 1,
         ..tone()
@@ -303,7 +303,7 @@ fn a_jitter_needs_something_to_move() {
         jitter: jitter(0.0, 0.1, 0.0),
         ..noise
     };
-    assert_eq!(validate(&timed, &crate::test_support::LIMITS), Ok(()));
+    assert_eq!(validate(&timed, &LIMITS), Ok(()));
 }
 
 #[test]
@@ -318,7 +318,7 @@ fn a_jitter_that_takes_a_number_out_of_its_range_is_refused_with_both_named() {
          to 2"
     );
     sound.layers[0].attack = 0.0006;
-    assert_eq!(validate(&sound, &crate::test_support::LIMITS), Ok(()));
+    assert_eq!(validate(&sound, &LIMITS), Ok(()));
 
     // A pitch near the top, and its jumps, and the jitter on top of both.
     let mut sound = tone();
@@ -328,7 +328,7 @@ fn a_jitter_that_takes_a_number_out_of_its_range_is_refused_with_both_named() {
         semitones: 11.0,
     }];
     sound.jitter = jitter(2.0, 0.0, 0.0);
-    let error = validate(&sound, &crate::test_support::LIMITS).expect_err("17 kHz");
+    let error = validate(&sound, &LIMITS).expect_err("17 kHz");
     assert_eq!((error.layer, error.field), (Some(1), "freq"));
     assert!(matches!(
         error.problem,
@@ -338,13 +338,13 @@ fn a_jitter_that_takes_a_number_out_of_its_range_is_refused_with_both_named() {
         }
     ));
     sound.jitter = jitter(0.5, 0.0, 0.0);
-    assert_eq!(validate(&sound, &crate::test_support::LIMITS), Ok(()));
+    assert_eq!(validate(&sound, &LIMITS), Ok(()));
 
     // A corner near the bottom of its range.
     let mut sound = tone();
     sound.layers[0].lowpass = Some(Move::new(900.0, 22.0));
     sound.jitter = jitter(0.0, 0.0, 3.0);
-    let error = validate(&sound, &crate::test_support::LIMITS).expect_err("18.5 Hz");
+    let error = validate(&sound, &LIMITS).expect_err("18.5 Hz");
     assert_eq!(error.field, "lowpass.to");
     assert!(
         error
@@ -358,9 +358,9 @@ fn a_jitter_that_takes_a_number_out_of_its_range_is_refused_with_both_named() {
     sound.layers[0].hold = 3.3;
     sound.layers[0].decay = 0.3;
     sound.jitter = jitter(0.0, 0.05, 0.0);
-    assert_eq!(validate(&sound, &crate::test_support::LIMITS), Ok(()));
+    assert_eq!(validate(&sound, &LIMITS), Ok(()));
     sound.jitter = jitter(0.0, 0.2, 0.0);
-    let error = validate(&sound, &crate::test_support::LIMITS).expect_err("8.17 s");
+    let error = validate(&sound, &LIMITS).expect_err("8.17 s");
     assert_eq!((error.layer, error.field), (None, "length"));
 
     // A jump that a longer slot would push past the repeat that starts it over.
@@ -371,8 +371,7 @@ fn a_jitter_that_takes_a_number_out_of_its_range_is_refused_with_both_named() {
         semitones: 3.0,
     }];
     sound.jitter = jitter(0.0, 0.2, 0.0);
-    let error =
-        validate(&sound, &crate::test_support::LIMITS).expect_err("0.054 s into a 0.05 s repeat");
+    let error = validate(&sound, &LIMITS).expect_err("0.054 s into a 0.05 s repeat");
     assert_eq!(error.field, "jumps.at");
 }
 
@@ -406,11 +405,7 @@ fn the_filters_and_the_rough_stages_fields_have_ranges() {
         for inside in [range.min, range.max] {
             let mut layer = base();
             set(&mut layer, inside);
-            assert_eq!(
-                validate(&sound([layer]), &crate::test_support::LIMITS),
-                Ok(()),
-                "{field}"
-            );
+            assert_eq!(validate(&sound([layer]), &LIMITS), Ok(()), "{field}");
         }
         for outside in [range.min * 0.99 - 0.01, range.max * 1.01 + 1.0, f64::NAN] {
             if outside.is_nan() && field == "crush_bits" {
@@ -418,8 +413,7 @@ fn the_filters_and_the_rough_stages_fields_have_ranges() {
             }
             let mut layer = base();
             set(&mut layer, outside);
-            let error =
-                validate(&sound([layer]), &crate::test_support::LIMITS).expect_err("out of range");
+            let error = validate(&sound([layer]), &LIMITS).expect_err("out of range");
             // (A corner that is not a number is no plain number: its `from` is named.)
             assert_eq!(error.layer, Some(1));
             assert!(error.field.starts_with(field), "{outside}: {}", error.field);
@@ -429,7 +423,7 @@ fn the_filters_and_the_rough_stages_fields_have_ranges() {
     let mut layer = base();
     layer.lowpass = None;
     layer.resonance = Some(2.0);
-    let error = validate(&sound([layer]), &crate::test_support::LIMITS).expect_err("no low-pass");
+    let error = validate(&sound([layer]), &LIMITS).expect_err("no low-pass");
     assert_eq!(error.to_string(), "layer 1: `resonance` needs `lowpass`");
     // A move of a corner or of the crush's clock fits in a repeat, as a pitch's does.
     for set in [
@@ -439,8 +433,7 @@ fn the_filters_and_the_rough_stages_fields_have_ranges() {
         let mut layer = base();
         layer.repeat = Some(50.0);
         set(&mut layer, Move::over(500.0, 5000.0, 0.03));
-        let error =
-            validate(&sound([layer]), &crate::test_support::LIMITS).expect_err("0.03 s in 0.02 s");
+        let error = validate(&sound([layer]), &LIMITS).expect_err("0.03 s in 0.02 s");
         assert!(error.field.ends_with(".over"), "{}", error.field);
     }
 }

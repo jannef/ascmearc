@@ -41,7 +41,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use ascmearc_core::content::{SoundLimits, SoundMix};
-use ascmearc_sfx::{Category, GameSound, Mix, validate};
+use ascmearc_sfx::{Category, GameSound, Mix, validate, validate_mix};
 use ascmearc_synth::sound::PatchLimits;
 use ascmearc_synth::stats::{Stats, hash};
 use ascmearc_synth::voice::TAIL;
@@ -211,7 +211,8 @@ pub(crate) fn load(from: &Path, limits: &Limits) -> Result<Vec<GameSound>, Strin
             let id = &sound.sound.id;
             // A patch (category `music`) is checked as one, and is `cargo xtask music`'s.
             if sound.mix.category == Category::Music {
-                validate_patch(&sound.sound, &PatchLimits::CEILING)
+                validate_mix(&sound.mix)
+                    .and_then(|()| validate_patch(&sound.sound, &PatchLimits::CEILING))
             } else {
                 validate(&sound, limits)
             }
