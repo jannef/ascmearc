@@ -414,8 +414,9 @@ fn template_lines(template: &Template, out: &mut Vec<Line>) {
                 template_lines(v, out);
             }
         }
-        // A kind of template the checker does not know yet has no lines it can check.
-        _ => {}
+        // `Template` is `#[non_exhaustive]`: a kind the checker does not know yet fails loudly
+        // rather than being skipped unchecked.
+        other => unreachable!("the checker does not know this kind of template: {other:?}"),
     }
 }
 
@@ -427,7 +428,8 @@ fn slots(template: &Template) -> Vec<(String, String)> {
         .flat_map(|l| l.segments().iter())
         .filter_map(|s| match s {
             Segment::Slot { role, form } => Some((role.clone(), form.clone())),
-            _ => None,
+            Segment::Text(_) => None,
+            other => unreachable!("the checker does not know this kind of segment: {other:?}"),
         })
         .collect()
 }
@@ -501,7 +503,7 @@ fn alternatives(template: &Template) -> usize {
             .map(alternatives)
             .max()
             .unwrap_or(1),
-        _ => 1,
+        other => unreachable!("the checker does not know this kind of template: {other:?}"),
     }
 }
 

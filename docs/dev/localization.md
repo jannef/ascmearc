@@ -47,9 +47,8 @@ module"), and behind two default features `serde` (the derives: `Phrase`, `Arg`,
 crate builds and tests its core (`cargo test -p ascmearc-lang --no-default-features`: the tests
 that read TOML are left out), and a program builds its languages in code (`LangFile::new`,
 `Language::from_file`, `define`, `MapLexicon::insert`). Cargo unifies features, so no other build
-sees those two; `tests/features.rs` checks them with a `cargo check` of its own (none, and
-`serde` alone; warnings denied) in a target directory of its own, seconds once built, where a
-line in CI would mean editing `.github/` and a check only the CI runs. Core names both features
+sees those two apart: `cargo xtask msrv` checks the crate with none, with each alone, and with
+both (`docs/dev/cli.md`; run it after changing what a feature gates). Core names both features
 in its `Cargo.toml` and every tree takes them through core, so `crates/workspace-hack` pins
 nothing for it (`docs/dev/merging.md` "One build of ascmearc-core"). Core re-exports it whole in
 its own module `ascmearc_core::lang` (`crates/ascmearc-core/src/lang/`), beside the game's layer
