@@ -77,8 +77,9 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    `free_glyph.wgsl`): producers push `FreeGlyph`s (pixel position, color/alpha, scale, turn,
    and the optional bands, sky clip, and morph below) each frame, made with
    `FreeGlyph::upright(pos, ch, color)` and only the fields that differ written over it;
-   `free_glyph::compose` packs them as the frame's quads (`Frame::glyphs`,
-   `docs/dev/client.md`), which the host draws from one vertex buffer, one draw call.
+   `free_glyph::compose` packs them as the frame's glyphs, an instance each
+   (`Frame::glyphs`, `docs/dev/client.md`), which the host draws from one instance buffer,
+   the shader making each glyph's quad.
    Glyphs at rest read the 1:1 atlas; moving, scaled, or turned ones sample a
    supersampled (2×, linear) atlas whose slots are exactly 2× the 1:1 slots. Creatures,
    particles, missiles, the aiming line's dots, and `pulse` terrain live here.

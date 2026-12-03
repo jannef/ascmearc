@@ -622,7 +622,11 @@ mod tests {
             crate::render::free_glyph::FreeGlyph::upright(Vec2::ZERO, '@', LinearRgba::WHITE);
         client.map.free.push(glyph);
         let first = client.frame(&[], 0.0);
-        assert_eq!(first.glyphs.vertices, Some(Vec::new()), "pushed last frame");
+        assert_eq!(
+            first.glyphs.instances,
+            Some(Vec::new()),
+            "pushed last frame"
+        );
         assert!(first.post.bloom);
 
         client.settings.effects.glow = false;
@@ -764,12 +768,12 @@ mod tests {
         let cells = first.map.cells.expect("the map, drawn");
         assert!(cells.size[0] > 1 && cells.glyphs.iter().any(|&b| b != 0));
         assert!(first.light.is_some(), "the light, composited");
-        let quads = first.glyphs.vertices.expect("the free glyphs");
+        let quads = first.glyphs.instances.expect("the free glyphs");
         assert!(!quads.is_empty(), "the player's glyph at least");
 
         let still = client.frame(&[], 0.0);
         assert!(still.map.cells.is_none() && still.light.is_none());
-        assert_eq!(still.glyphs.vertices, None);
+        assert_eq!(still.glyphs.instances, None);
         assert_eq!(still.map.params, first.map.params);
     }
 
@@ -982,7 +986,7 @@ mod tests {
         let frame = client.frame(&[], 0.0);
         assert!(frame.atlas.is_none() && frame.anims.is_none());
         assert!(frame.ui.cells.is_none() && frame.map.cells.is_none() && frame.light.is_none());
-        assert!(frame.glyphs.vertices.is_none() && frame.glyphs.sky.is_none());
+        assert!(frame.glyphs.instances.is_none() && frame.glyphs.sky.is_none());
         assert!(frame.glow.vertices.is_none() && frame.glow.atlas.is_none());
         assert_eq!(frame.glyphs.params.cell_size, frame.ui.params.cell_size);
         assert_eq!(frame.ui.params.grid_size, [800 / w, 600 / h]);
@@ -1016,7 +1020,9 @@ mod tests {
         assert!(again.map.cells.is_some() && again.map.cells == first.map.cells);
         assert!(again.light.is_some());
         // With no run, the free glyphs are the title scene's dabs, cut by its sky mask.
-        assert!(again.glyphs.vertices.is_some() && again.glyphs.vertices == first.glyphs.vertices);
+        assert!(
+            again.glyphs.instances.is_some() && again.glyphs.instances == first.glyphs.instances
+        );
         assert!(again.glyphs.sky.is_some());
         assert_eq!(again.glow.vertices, Some(Vec::new()));
         assert!(again.glow.atlas.is_some() && again.glow.atlas == first.glow.atlas);
@@ -1026,7 +1032,7 @@ mod tests {
         let after = client.frame(&[], 0.0);
         assert!(after.atlas.is_none() && after.anims.is_none() && after.light.is_none());
         assert!(after.ui.cells.is_none() && after.map.cells.is_none());
-        assert!(after.glyphs.vertices.is_none() && after.glyphs.sky.is_none());
+        assert!(after.glyphs.instances.is_none() && after.glyphs.sky.is_none());
         assert!(after.glow.vertices.is_none() && after.glow.atlas.is_none());
     }
 
@@ -1045,8 +1051,8 @@ mod tests {
         let land = scene.map.cells.expect("the wash");
         assert!(land.bg.iter().all(|&b| b == 255), "white cells");
         assert!(scene.light.is_some(), "the scene's light");
-        let dabs = scene.glyphs.vertices.expect("the dabs");
-        assert!(dabs.len() / 4 > (land.size[0] * land.size[1]) as usize);
+        let dabs = scene.glyphs.instances.expect("the dabs");
+        assert!(dabs.len() > (land.size[0] * land.size[1]) as usize);
         assert_eq!(
             scene.map.params.dim, 1.0,
             "the wash is all the light there is"
@@ -1069,7 +1075,7 @@ mod tests {
         assert_eq!(scene.glyphs.sky.expect("the sky mask").size, [800, 600]);
         // The dabs are painted again at their moments only: a frame between two sends none.
         let between = client.frame(&[], 0.01);
-        assert!(between.glyphs.vertices.is_none() && between.particles.emitters.is_none());
+        assert!(between.glyphs.instances.is_none() && between.particles.emitters.is_none());
 
         client.run = Some(run());
         let played = client.frame(&[], 0.0);

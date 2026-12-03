@@ -8,7 +8,8 @@
 //! yet.
 //!
 //! **What a frame carries only when it changed stays here** (`store.rs`): the atlases, the
-//! consoles' cells, the light, the quads. So every frame is taken, in order, drawn or not.
+//! consoles' cells, the light, the free glyphs, the glow's quads. So every frame is taken, in
+//! order, drawn or not.
 //!
 //! **The layers, bottom to top**: the map console, the glow's halos, the particles of the layer
 //! `under` ([`particles`]), the free glyphs' first part, the particles of the layer `over`, the
@@ -130,11 +131,12 @@ pub struct Renderer {
     /// and the particles are drawn with the pipelines that sum its point sources.
     dynamic: bool,
     glyph_params: Uniform,
-    glyph_quads: Quads,
+    /// The free glyphs, one instance each ([`bytes::GLYPH_INSTANCE`] bytes).
+    glyph_instances: Growing,
     sky: Texels,
     glyph_group: Option<BindGroup>,
-    /// The free glyphs' quads of the first part: the particles of the layer `over` are drawn
-    /// after them.
+    /// The free glyphs of the first part: the particles of the layer `over` are drawn after
+    /// them.
     glyph_split: u32,
     particles: ParticleLayer,
     /// The last frame's particle parameters (the fill probe reads its atlas's).
@@ -149,7 +151,7 @@ pub struct Renderer {
     /// One uniform and bind group for each tint a frame has had at most: a uniform can't be
     /// rewritten between two draws of one submission.
     tints: Vec<(Uniform, BindGroup)>,
-    /// The indices of the larger quad layer's quads; the smaller draws the first of them.
+    /// The indices of the glow's quads.
     indices: Growing,
     /// The last frame's post-processing, its visual time, and the map's cell height.
     post: Post,
@@ -259,7 +261,7 @@ fn cover(pass: &mut wgpu::RenderPass<'_>, pipeline: &wgpu::RenderPipeline, layer
     pass.draw(0..3, 0..1);
 }
 
-/// Draws a layer of quads, four vertices each; an empty layer draws nothing.
+/// Draws a layer of quads, four vertices each, in order; an empty layer draws nothing.
 fn quads(
     pass: &mut wgpu::RenderPass<'_>,
     pipeline: &wgpu::RenderPipeline,
@@ -267,30 +269,37 @@ fn quads(
     vertices: &Quads,
     indices: &Growing,
 ) {
-    some_quads(pass, pipeline, layer, vertices, indices, 0..u32::MAX);
-}
-
-/// Draws the quads of a layer that `part` names (cut to the ones there are), in order.
-fn some_quads(
-    pass: &mut wgpu::RenderPass<'_>,
-    pipeline: &wgpu::RenderPipeline,
-    layer: &BindGroup,
-    vertices: &Quads,
-    indices: &Growing,
-    part: std::ops::Range<u32>,
-) {
     let (Some(buffer), Some(indices)) = (vertices.buffer.slice(), indices.slice()) else {
         return;
     };
-    let part = part.start.min(vertices.count())..part.end.min(vertices.count());
+    pass.set_pipeline(pipeline);
+    pass.set_bind_group(1, layer, &[]);
+    pass.set_vertex_buffer(0, buffer);
+    pass.set_index_buffer(indices, wgpu::IndexFormat::Uint32);
+    pass.draw_indexed(0..vertices.count() * 6, 0, 0..1);
+}
+
+/// Draws the free glyphs that `part` names (cut to the ones there are), in order: an instance
+/// each, its quad the six corners of the triangles `0 1 2` and `0 2 3` (`free_glyph.wgsl`).
+fn some_glyphs(
+    pass: &mut wgpu::RenderPass<'_>,
+    pipeline: &wgpu::RenderPipeline,
+    layer: &BindGroup,
+    instances: &Growing,
+    part: std::ops::Range<u32>,
+) {
+    let Some(buffer) = instances.slice() else {
+        return;
+    };
+    let count = (instances.len() / bytes::GLYPH_INSTANCE as u64) as u32;
+    let part = part.start.min(count)..part.end.min(count);
     if part.is_empty() {
         return;
     }
     pass.set_pipeline(pipeline);
     pass.set_bind_group(1, layer, &[]);
     pass.set_vertex_buffer(0, buffer);
-    pass.set_index_buffer(indices, wgpu::IndexFormat::Uint32);
-    pass.draw_indexed(part.start * 6..part.end * 6, 0, 0..1);
+    pass.draw(0..6, part);
 }
 
 /// A quad layer's vertices, and how many bytes one is.
@@ -346,7 +355,7 @@ impl Renderer {
             ui: ConsoleLayer::new(device),
             dynamic: false,
             glyph_params: Uniform::new(device, "glyphs", &bytes::glyphs(&Default::default())),
-            glyph_quads: Quads::new("glyph quads", bytes::GLYPH_VERTEX),
+            glyph_instances: Growing::new("glyph instances", wgpu::BufferUsages::VERTEX),
             sky: Texels::new(device, "sky", TextureFormat::R8Unorm),
             glyph_group: None,
             glyph_split: 0,
@@ -466,12 +475,11 @@ impl Renderer {
         {
             self.glyph_group = None;
         }
-        if let Some(vertices) = glyphs.vertices.take() {
-            (self.glyph_quads.buffer).set(gpu, &bytes::glyph_vertices(&vertices));
+        if let Some(instances) = glyphs.instances.take() {
+            (self.glyph_instances).set(gpu, &bytes::glyph_instances(&instances));
         }
 
-        // The quad layers share the indices: enough for the one with more quads.
-        let quads = self.glyph_quads.count().max(self.glow_quads.count());
+        let quads = self.glow_quads.count();
         if u64::from(quads) * QUAD_INDICES > self.indices.len() {
             self.indices.set(gpu, &bytes::quad_indices(quads));
         }
@@ -691,18 +699,11 @@ impl Renderer {
             // The particles about the free glyphs' first part: the layer `under` beneath it
             // (and so beneath the creatures), the layer `over` above it and under the rest.
             let (glyph, particle) = (pipelines.glyphs.get(hdr), particles.get(hdr));
-            let (glyph_quads, split) = (&self.glyph_quads, self.glyph_split);
+            let (instances, split) = (&self.glyph_instances, self.glyph_split);
             self.particles.draw(&mut pass, particle, false);
-            some_quads(&mut pass, glyph, glyphs, glyph_quads, indices, 0..split);
+            some_glyphs(&mut pass, glyph, glyphs, instances, 0..split);
             self.particles.draw(&mut pass, particle, true);
-            some_quads(
-                &mut pass,
-                glyph,
-                glyphs,
-                glyph_quads,
-                indices,
-                split..u32::MAX,
-            );
+            some_glyphs(&mut pass, glyph, glyphs, instances, split..u32::MAX);
             quads(&mut pass, glow, &glows[1], glow_quads, indices);
             for (_, tint) in self.tints.iter().take(self.post.tints.len()) {
                 cover(&mut pass, pipelines.tint.get(hdr), tint);

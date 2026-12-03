@@ -6,7 +6,7 @@ use super::test_gpu::SharedGpu;
 use super::*;
 use crate::frontend::{
     Atlas, Bitmap, Cells, Console, ConsoleParams, Falloff, FreeGlyphParams, Frost, GLYPH_CRISP,
-    GLYPH_MORPH, GlyphVertex, Light, LightGrid, LightSources, PointLight, Rect, SDF_EDGE,
+    GLYPH_MORPH, GlyphInstance, Light, LightGrid, LightSources, PointLight, Rect, SDF_EDGE,
     SDF_RANGE, Tint,
 };
 
@@ -73,16 +73,15 @@ pub(crate) fn frame() -> Frame {
 }
 
 /// A free glyph of solid ink over the cell whose top-left corner is `at`.
-fn glyph(at: [f32; 2], color: [f32; 4]) -> Vec<GlyphVertex> {
-    [[0.0, 0.0], [2.0, 0.0], [2.0, 2.0], [0.0, 2.0]]
-        .map(|local: [f32; 2]| GlyphVertex {
-            position: [at[0] + local[0], at[1] + local[1]],
-            local,
-            color,
-            glyph: [1, GLYPH_CRISP, 0, 0],
-            ..GlyphVertex::default()
-        })
-        .to_vec()
+fn glyph(at: [f32; 2], color: [f32; 4]) -> Vec<GlyphInstance> {
+    vec![GlyphInstance {
+        min: at,
+        max: [at[0] + 2.0, at[1] + 2.0],
+        turn: [1.0, 0.0],
+        color,
+        glyph: [1, GLYPH_CRISP, 0, 0],
+        ..GlyphInstance::default()
+    }]
 }
 
 /// Takes the frames in order and draws the last: the picture's pixels, row by row.
@@ -131,7 +130,7 @@ fn the_layers_lie_in_order() {
     let Some(gpu) = gpu() else { return };
     // A free glyph over the map's bottom-left cell, in pixels with y down.
     let mut first = frame();
-    first.glyphs.vertices = Some(glyph([0.0, 2.0], [1.0; 4]));
+    first.glyphs.instances = Some(glyph([0.0, 2.0], [1.0; 4]));
     let free = picture(&gpu, std::slice::from_ref(&first));
     assert_eq!(at(&free, 0, 3), WHITE);
     assert_eq!(at(&free, 1, 2), WHITE);
@@ -268,16 +267,16 @@ fn a_shaped_tint_is_its_reference_on_every_pixel() {
 fn what_a_frame_does_not_carry_stays_as_it_was() {
     let Some(gpu) = gpu() else { return };
     let mut first = frame();
-    first.glyphs.vertices = Some(glyph([2.0, 2.0], [1.0; 4]));
+    first.glyphs.instances = Some(glyph([2.0, 2.0], [1.0; 4]));
     let whole = picture(&gpu, std::slice::from_ref(&first));
     // The next frame carries the parameters alone.
     let mut next = first.clone();
     next.atlas = None;
     next.map.cells = None;
-    next.glyphs.vertices = None;
+    next.glyphs.instances = None;
     assert_eq!(picture(&gpu, &[first.clone(), next.clone()]), whole);
     // And a frame with an empty list of quads draws none.
-    next.glyphs.vertices = Some(Vec::new());
+    next.glyphs.instances = Some(Vec::new());
     assert_eq!(
         picture(&gpu, &[first.clone(), next]),
         picture(&gpu, &[frame()])
@@ -288,13 +287,13 @@ fn what_a_frame_does_not_carry_stays_as_it_was() {
 fn bloom_adds_a_halo_to_what_is_overbright_and_changes_nothing_else() {
     let Some(gpu) = gpu() else { return };
     let mut first = frame();
-    first.glyphs.vertices = Some(glyph([0.0, 2.0], [1.0; 4]));
+    first.glyphs.instances = Some(glyph([0.0, 2.0], [1.0; 4]));
     let plain = picture(&gpu, std::slice::from_ref(&first));
     // Nothing is brighter than white: with bloom the picture is the same.
     first.post.bloom = true;
     assert_eq!(picture(&gpu, std::slice::from_ref(&first)), plain);
     // A glyph four times white lights the black beside it.
-    first.glyphs.vertices = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
+    first.glyphs.instances = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
     let glowing = picture(&gpu, &[first]);
     assert_eq!(at(&glowing, 0, 3), WHITE);
     assert!(at(&glowing, 2, 3)[0] > 0, "{:?}", at(&glowing, 2, 3));
@@ -311,7 +310,7 @@ fn a_bright_flash_dims_the_rest_and_dark_frames_bring_it_back() {
     let plain = picture(&gpu, std::slice::from_ref(&dark));
     assert_eq!(at(&plain, 0, 0), RED);
     let mut bright = dark.clone();
-    bright.glyphs.vertices = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
+    bright.glyphs.instances = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
 
     let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
     renderer.take(&mut bright.clone());
@@ -329,7 +328,7 @@ fn a_bright_flash_dims_the_rest_and_dark_frames_bring_it_back() {
     let mut step = |time: f32| {
         let mut next = dark.clone();
         next.map.params.time = time;
-        next.glyphs.vertices = Some(Vec::new());
+        next.glyphs.instances = Some(Vec::new());
         renderer.take(&mut next);
         shown(&gpu, &mut renderer)
     };
@@ -355,10 +354,10 @@ fn bloom_turned_on_again_starts_from_no_dip() {
     let Some(gpu) = gpu() else { return };
     let mut dark = frame();
     dark.post.bloom = true;
-    dark.glyphs.vertices = Some(Vec::new());
+    dark.glyphs.instances = Some(Vec::new());
     let plain = picture(&gpu, std::slice::from_ref(&dark));
     let mut bright = dark.clone();
-    bright.glyphs.vertices = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
+    bright.glyphs.instances = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
 
     let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
     renderer.take(&mut bright.clone());
@@ -389,7 +388,7 @@ fn the_ui_is_drawn_over_bloom_untouched() {
     assert_eq!(at(&plain, 0, 0), RED);
     first.post.bloom = true;
     assert_eq!(picture(&gpu, std::slice::from_ref(&first)), plain);
-    first.glyphs.vertices = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
+    first.glyphs.instances = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
     let flash = picture(&gpu, &[first]);
     assert_eq!(at(&flash, 0, 0), RED);
     // The map's green background beside it is dimmed (and lit by the halos less than that).
@@ -878,11 +877,11 @@ fn a_resize_reallocates() {
         let frosts = if frosts { vec![glass] } else { Vec::new() };
         let mut first = frame();
         first.light = Some(light([2, 2], 1.0));
-        first.glyphs.vertices = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
+        first.glyphs.instances = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
         first.post.bloom = bloom;
         first.post.frosts = frosts.clone();
         let mut next = wider();
-        next.glyphs.vertices = first.glyphs.vertices.clone();
+        next.glyphs.instances = first.glyphs.instances.clone();
         next.post.bloom = bloom;
         next.post.frosts = frosts;
 
@@ -953,7 +952,7 @@ fn the_exposure_measures_the_mean_of_the_whole_screen() {
         };
         white.glyphs.params.clip_max = clip;
         let ink = [1.0 + OVER, 1.0 + OVER, 1.0 + OVER, 1.0];
-        white.glyphs.vertices = Some(
+        white.glyphs.instances = Some(
             (0..cells[1])
                 .flat_map(|y| (0..glow / 2).map(move |x| [x * 2, y * 2]))
                 .flat_map(|[x, y]| glyph([x as f32, y as f32], ink))
@@ -1040,15 +1039,15 @@ fn morph_frame(slot: u32, morph: Option<(u32, f32)>, crisp: bool) -> Frame {
         ..FreeGlyphParams::default()
     };
     let flags = if crisp { GLYPH_CRISP } else { 0 } | morph.map_or(0, |_| GLYPH_MORPH);
-    let vertices = [[0.0, 0.0], [side, 0.0], [side, side], [0.0, side]].map(|local| GlyphVertex {
-        position: local,
-        local,
+    let glyph = GlyphInstance {
+        max: [side; 2],
+        turn: [1.0, 0.0],
         color: [1.0; 4],
         glyph: [slot, flags, 0, 0],
         morph: morph.map_or([0; 2], |(other, t)| [other, t.to_bits()]),
-        ..GlyphVertex::default()
-    });
-    frame.glyphs.vertices = Some(vertices.to_vec());
+        ..GlyphInstance::default()
+    };
+    frame.glyphs.instances = Some(vec![glyph]);
     frame
 }
 

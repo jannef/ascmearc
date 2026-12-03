@@ -1,13 +1,13 @@
 //! The frame's values as the bytes the GPU takes: the uniforms laid out as WGSL lays out their
 //! structs (a test in `shaders.rs` holds each field's offset and each size against the
-//! shader's own), and the quad
-//! layers' vertices field after field, as their vertex buffer layouts name them
-//! (`pipelines.rs`). Written by hand: the seam's types are plain `std`, and the crate
+//! shader's own), and the free glyphs' instances and the glow's vertices field after field, as
+//! their vertex buffer layouts name them (`pipelines.rs`; a test here holds the free glyphs'
+//! against theirs). Written by hand: the seam's types are plain `std`, and the crate
 //! has no `unsafe` but the Dock icon's one AppKit call (`host/dock.rs`), so nothing is cast.
 
 use crate::frontend::{
     BURN_LOOKS, BurnLook, BurnMode, BurnParams, ConsoleParams, EmitterRow, Falloff,
-    FreeGlyphParams, Frost, GlowParams, GlowVertex, GlyphVertex, GridAnim, GridAnims, KindRow,
+    FreeGlyphParams, Frost, GlowParams, GlowVertex, GlyphInstance, GridAnim, GridAnims, KindRow,
     MAX_LIGHTS, MAX_RINGS, ParticleDraw, ParticleParams, PointLight, Tint, Warp,
 };
 
@@ -416,8 +416,8 @@ pub(super) fn emitters(rows: &[EmitterRow]) -> Vec<u8> {
     rows.iter().flat_map(|e| emitter(e).bytes).collect()
 }
 
-/// Bytes of one [`GlyphVertex`] in the free glyphs' vertex buffer.
-pub(super) const GLYPH_VERTEX: usize = 128;
+/// Bytes of one [`GlyphInstance`] in the free glyphs' instance buffer.
+pub(super) const GLYPH_INSTANCE: usize = 124;
 
 /// Bytes of one [`GlowVertex`] in the glow's vertex buffer.
 pub(super) const GLOW_VERTEX: usize = 60;
@@ -428,23 +428,56 @@ fn floats(bytes: &mut Vec<u8>, values: &[f32]) {
         .for_each(|v| bytes.extend_from_slice(&v.to_ne_bytes()));
 }
 
-/// The free glyphs' vertices: position, local, colour, glyph, the three bands, the morph, and
-/// the shape.
-pub(super) fn glyph_vertices(vertices: &[GlyphVertex]) -> Vec<u8> {
-    let mut bytes = Vec::with_capacity(vertices.len() * GLYPH_VERTEX);
-    for v in vertices {
-        floats(&mut bytes, &v.position);
-        floats(&mut bytes, &v.local);
-        floats(&mut bytes, &v.color);
-        v.glyph
-            .iter()
-            .for_each(|g| bytes.extend_from_slice(&g.to_ne_bytes()));
-        v.bands.iter().for_each(|band| floats(&mut bytes, band));
-        v.morph
-            .iter()
-            .for_each(|m| bytes.extend_from_slice(&m.to_ne_bytes()));
-        floats(&mut bytes, &v.sides);
-        floats(&mut bytes, &v.tilt);
+/// The free glyphs, one instance each: the corners, the turn, the colour, the glyph, the three
+/// bands, the morph, and the shape (`pipelines.rs::GLYPH_ATTRIBUTES`).
+pub(super) fn glyph_instances(glyphs: &[GlyphInstance]) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(glyphs.len() * GLYPH_INSTANCE);
+    for g in glyphs {
+        bytes.extend_from_slice(&glyph_instance(g));
+    }
+    bytes
+}
+
+/// One free glyph's bytes, gathered as words and written in one go (a title has some 15,000).
+fn glyph_instance(g: &GlyphInstance) -> [u8; GLYPH_INSTANCE] {
+    let f = f32::to_bits;
+    let [band1, band2, band3] = g.bands;
+    let words: [u32; GLYPH_INSTANCE / 4] = [
+        f(g.min[0]),
+        f(g.min[1]),
+        f(g.max[0]),
+        f(g.max[1]),
+        f(g.turn[0]),
+        f(g.turn[1]),
+        f(g.color[0]),
+        f(g.color[1]),
+        f(g.color[2]),
+        f(g.color[3]),
+        g.glyph[0],
+        g.glyph[1],
+        g.glyph[2],
+        g.glyph[3],
+        f(band1[0]),
+        f(band1[1]),
+        f(band1[2]),
+        f(band2[0]),
+        f(band2[1]),
+        f(band2[2]),
+        f(band3[0]),
+        f(band3[1]),
+        f(band3[2]),
+        g.morph[0],
+        g.morph[1],
+        f(g.sides[0]),
+        f(g.sides[1]),
+        f(g.sides[2]),
+        f(g.sides[3]),
+        f(g.tilt[0]),
+        f(g.tilt[1]),
+    ];
+    let mut bytes = [0; GLYPH_INSTANCE];
+    for (at, word) in bytes.as_chunks_mut::<4>().0.iter_mut().zip(words) {
+        *at = word.to_ne_bytes();
     }
     bytes
 }
@@ -462,8 +495,8 @@ pub(super) fn glow_vertices(vertices: &[GlowVertex]) -> Vec<u8> {
     bytes
 }
 
-/// The indices of `quads` quads: each the triangles `0 1 2` and `0 2 3` of its four corners
-/// (`frontend/quads.rs`).
+/// The indices of `quads` glow quads: each the triangles `0 1 2` and `0 2 3` of its four
+/// corners (`frontend/quads.rs`).
 pub(super) fn quad_indices(quads: u32) -> Vec<u8> {
     (0..quads)
         .flat_map(|quad| [0, 1, 2, 0, 2, 3].map(|corner| quad * 4 + corner))
@@ -478,8 +511,8 @@ mod tests {
     #[test]
     fn vertices_are_as_long_as_their_layouts_say() {
         assert_eq!(
-            glyph_vertices(&[GlyphVertex::default(); 3]).len(),
-            3 * GLYPH_VERTEX
+            glyph_instances(&[GlyphInstance::default(); 3]).len(),
+            3 * GLYPH_INSTANCE
         );
         assert_eq!(
             glow_vertices(&[GlowVertex::default(); 3]).len(),
@@ -487,23 +520,43 @@ mod tests {
         );
     }
 
-    /// The morph follows the bands, and shape light's sides and tilt end the vertex
-    /// (`pipelines.rs`: locations 7, 8, and 9).
+    /// Every field of a free glyph lies where the pipeline's attribute of its shader location
+    /// reads it (`pipelines.rs::GLYPH_ATTRIBUTES`; the pipeline holds the attributes' formats
+    /// against `free_glyph.wgsl`'s `Instance`), and the attributes fill the instance.
     #[test]
-    fn a_vertex_ends_with_its_morph_and_shape() {
-        let vertex = GlyphVertex {
-            morph: [7, 0.25f32.to_bits()],
-            sides: [0.5, 0.0, 0.25, 0.0],
-            tilt: [0.6, 1.5],
-            ..GlyphVertex::default()
+    fn a_glyph_instance_is_laid_out_as_its_attributes_read_it() {
+        // Each word its own number, in the order of the fields: the n-th word is n + 1.
+        let instance = GlyphInstance {
+            min: [1.0, 2.0],
+            max: [3.0, 4.0],
+            turn: [5.0, 6.0],
+            color: [7.0, 8.0, 9.0, 10.0],
+            glyph: [11, 12, 13, 14],
+            bands: [[15.0, 16.0, 17.0], [18.0, 19.0, 20.0], [21.0, 22.0, 23.0]],
+            morph: [24, 25],
+            sides: [26.0, 27.0, 28.0, 29.0],
+            tilt: [30.0, 31.0],
         };
-        let bytes = glyph_vertices(&[vertex]);
-        assert_eq!(bytes[96..100], 7u32.to_ne_bytes());
-        assert_eq!(bytes[100..104], 0.25f32.to_ne_bytes());
-        assert_eq!(bytes[104..108], 0.5f32.to_ne_bytes());
-        assert_eq!(bytes[116..120], 0.0f32.to_ne_bytes());
-        assert_eq!(bytes[120..124], 0.6f32.to_ne_bytes());
-        assert_eq!(bytes[124..128], 1.5f32.to_ne_bytes());
+        let bytes = glyph_instances(&[instance]);
+        let word = |at: usize| u32::from_ne_bytes(bytes[at..at + 4].try_into().unwrap());
+        let mut words = 0;
+        for (location, attribute) in super::super::pipelines::GLYPH_ATTRIBUTES.iter().enumerate() {
+            assert_eq!(attribute.shader_location as usize, location);
+            let size = attribute.format.size() as usize;
+            let at = attribute.offset as usize;
+            let integer = matches!(
+                attribute.format,
+                wgpu::VertexFormat::Uint32x2 | wgpu::VertexFormat::Uint32x4
+            );
+            for i in 0..size / 4 {
+                let n = (at / 4 + i + 1) as u32;
+                let wanted = if integer { n } else { (n as f32).to_bits() };
+                assert_eq!(word(at + 4 * i), wanted, "location {location}, word {i}");
+            }
+            assert_eq!(at, 4 * words, "location {location} follows the one before");
+            words += size / 4;
+        }
+        assert_eq!(4 * words, GLYPH_INSTANCE);
     }
 
     #[test]

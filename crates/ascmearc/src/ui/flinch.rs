@@ -227,7 +227,7 @@ mod tests {
         events: fn(&ascmearc_core::World) -> Vec<Event>,
         flags: &[&str],
         times: [f32; 2],
-    ) -> [Option<Vec<crate::frontend::GlyphVertex>>; 2] {
+    ) -> [Option<Vec<crate::frontend::GlyphInstance>>; 2] {
         use crate::client::Client;
         use crate::frontend::InputEvent;
         use clap::Parser;
@@ -242,8 +242,8 @@ mod tests {
             size: [800, 600],
             scale: 1.0,
         };
-        let first = client.frame(&[resized], times[0]).glyphs.vertices;
-        let second = client.frame(&[], times[1]).glyphs.vertices;
+        let first = client.frame(&[resized], times[0]).glyphs.instances;
+        let second = client.frame(&[], times[1]).glyphs.instances;
         [first, second]
     }
 

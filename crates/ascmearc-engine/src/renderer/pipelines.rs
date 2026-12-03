@@ -13,9 +13,17 @@
 //! ([`Pipelines::console_dynamic`], [`Pipelines::particles_dynamic`]): either mode of light is
 //! a pipeline ready when the renderer is made.
 
-use super::bytes::{GLOW_VERTEX, GLYPH_VERTEX};
+use super::bytes::{GLOW_VERTEX, GLYPH_INSTANCE};
 use super::shaders;
 use wgpu::{BindGroupLayout, BindGroupLayoutEntry, BindingType, RenderPipeline, TextureFormat};
+
+/// A free glyph's attributes, by shader location (`free_glyph.wgsl`'s `Instance`): the
+/// corners, the turn, the colour, the glyph, the three bands, the morph, and the shape, as
+/// `bytes.rs::glyph_instances` writes them.
+pub(super) const GLYPH_ATTRIBUTES: [wgpu::VertexAttribute; 11] = wgpu::vertex_attr_array![
+    0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Uint32x4,
+    5 => Float32x3, 6 => Float32x3, 7 => Float32x3, 8 => Uint32x2, 9 => Float32x4, 10 => Float32x2,
+];
 
 /// The scene's format when bloom is on: linear colour, with room past 1.
 pub(super) const HDR_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
@@ -356,20 +364,18 @@ impl Pipelines {
             scene_with(label, layer, module, entries, buffers, topology, false)
         };
 
-        let glyph_attributes = wgpu::vertex_attr_array![
-            0 => Float32x2, 1 => Float32x2, 2 => Float32x4, 3 => Uint32x4,
-            4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Uint32x2, 8 => Float32x4, 9 => Float32x2,
-        ];
         let glow_attributes = wgpu::vertex_attr_array![
             0 => Float32x2, 1 => Float32x2, 2 => Float32x4, 3 => Float32x4, 4 => Float32x3,
         ];
-        let vertices = |stride: usize, attributes| {
+        let vertices = |stride: usize, step_mode, attributes| {
             [Some(wgpu::VertexBufferLayout {
                 array_stride: stride as u64,
-                step_mode: wgpu::VertexStepMode::Vertex,
+                step_mode,
                 attributes,
             })]
         };
+        let (each_vertex, each_instance) =
+            (wgpu::VertexStepMode::Vertex, wgpu::VertexStepMode::Instance);
 
         let console_module = module("console", shaders::console());
         let glyphs_module = module("free glyphs", shaders::free_glyph());
@@ -420,7 +426,8 @@ impl Pipelines {
                 &glyphs_layout,
                 &glyphs_module,
                 quads,
-                &vertices(GLYPH_VERTEX, &glyph_attributes),
+                // A glyph an instance: the shader makes its quad's six corners.
+                &vertices(GLYPH_INSTANCE, each_instance, &GLYPH_ATTRIBUTES),
                 LIST,
             ),
             glow: scene(
@@ -428,7 +435,7 @@ impl Pipelines {
                 &glow_layout,
                 &glow_module,
                 quads,
-                &vertices(GLOW_VERTEX, &glow_attributes),
+                &vertices(GLOW_VERTEX, each_vertex, &glow_attributes),
                 LIST,
             ),
             // No vertex buffer: a particle is an instance of one quad, made in the shader, as

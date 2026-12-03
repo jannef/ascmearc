@@ -1,8 +1,10 @@
-// Free-glyph layer: one quad per glyph, all in one vertex buffer and one draw. `frame.wgsl`,
-// `sdf.wgsl`, and `shape.wgsl` are joined before it.
+// Free-glyph layer: one instance per glyph, all in one instance buffer, drawn in one or two
+// draws of six vertices an instance (the triangles `0 1 2` and `0 2 3` of its quad's corners,
+// clockwise from the top left). `frame.wgsl`, `sdf.wgsl`, and `shape.wgsl` are joined before it.
 //
-// Vertex positions are framebuffer pixels; the vertex shader maps them straight to clip space
-// (`clip_from_pixels`), so glyphs line up with the console grids pixel for pixel. A glyph at rest (whole-pixel position,
+// The vertex shader makes a corner from the instance's unturned rectangle and its turn, in
+// framebuffer pixels, and maps it straight to clip space (`clip_from_pixels`), so glyphs line
+// up with the console grids pixel for pixel. A glyph at rest (whole-pixel position,
 // scale 1) reads the 1:1 atlas with integer texel addressing, exactly like the grid; a moving or
 // scaled glyph samples the supersampled atlas with linear filtering.
 //
@@ -66,25 +68,26 @@ const SEAM: f32 = 0.35;
 // The atlas's distance field: the smooth atlas's slots, `sdf_cell` texels each.
 @group(1) @binding(5) var sdf: texture_2d<f32>;
 
-struct Vertex {
-    // Framebuffer pixels.
-    @location(0) position: vec2<f32>,
-    // Position inside the glyph's slot, in 1:1 atlas pixels.
-    @location(1) local: vec2<f32>,
+struct Instance {
+    // The unturned quad's top-left and bottom-right corners, in framebuffer pixels.
+    @location(0) min: vec2<f32>,
+    @location(1) max: vec2<f32>,
+    // The turn about the quad's centre: its cosine and sine.
+    @location(2) turn: vec2<f32>,
     // Linear RGB and alpha.
-    @location(2) color: vec4<f32>,
+    @location(3) color: vec4<f32>,
     // Atlas slot, flags, band count, and band drift (f32 bits).
-    @location(3) glyph: vec4<u32>,
+    @location(4) glyph: vec4<u32>,
     // A banded glyph's second, third, and fourth colours (linear RGB).
-    @location(4) band1: vec4<f32>,
-    @location(5) band2: vec4<f32>,
-    @location(6) band3: vec4<f32>,
+    @location(5) band1: vec3<f32>,
+    @location(6) band2: vec3<f32>,
+    @location(7) band3: vec3<f32>,
     // A morph's second atlas slot and its blend (f32 bits).
-    @location(7) morph: vec2<u32>,
+    @location(8) morph: vec2<u32>,
     // Shape light: the sides (left, right, up, down, the screen's) and the tilt and the turn
     // (`shape_gain`).
-    @location(8) sides: vec4<f32>,
-    @location(9) tilt: vec2<f32>,
+    @location(9) sides: vec4<f32>,
+    @location(10) tilt: vec2<f32>,
 };
 
 struct VertexOutput {
@@ -101,18 +104,32 @@ struct VertexOutput {
 };
 
 @vertex
-fn vertex(vertex: Vertex) -> VertexOutput {
+fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
+    // The corner of the quad, clockwise from the top left: 0 1 2, then 0 2 3.
+    let corner = array<u32, 6>(0u, 1u, 2u, 0u, 2u, 3u)[index];
+    let right = corner == 1u || corner == 2u;
+    let down = corner >= 2u;
+    let at = vec2(select(glyph.min.x, glyph.max.x, right), select(glyph.min.y, glyph.max.y, down));
+    // Turned about the centre with the same operations in the same order as the client's
+    // `Vec2::rotate` before (#2535), so the corners are where its vertices were, to the bit:
+    // an upright glyph's are its rectangle's.
+    let centre = (glyph.min + glyph.max) * 0.5;
+    let d = at - centre;
+    let c = glyph.turn.x;
+    let s = glyph.turn.y;
+    let turned = vec2(c * d.x - s * d.y, s * d.x + c * d.y);
     var out: VertexOutput;
-    out.position = clip_from_pixels(vertex.position);
-    out.local = vertex.local;
-    out.color = vertex.color;
-    out.glyph = vertex.glyph;
-    out.band1 = vertex.band1.rgb;
-    out.band2 = vertex.band2.rgb;
-    out.band3 = vertex.band3.rgb;
-    out.morph = vertex.morph;
-    out.sides = vertex.sides;
-    out.tilt = vertex.tilt;
+    out.position = clip_from_pixels(centre + turned);
+    // The corner's place in the glyph's cell, whatever its scale.
+    out.local = vec2(select(0.0, params.cell_size.x, right), select(0.0, params.cell_size.y, down));
+    out.color = glyph.color;
+    out.glyph = glyph.glyph;
+    out.band1 = glyph.band1;
+    out.band2 = glyph.band2;
+    out.band3 = glyph.band3;
+    out.morph = glyph.morph;
+    out.sides = glyph.sides;
+    out.tilt = glyph.tilt;
     return out;
 }
 
