@@ -72,6 +72,24 @@ What keeps the numbers honest:
   `rust-version`, so a new library (or one that went back to `rust-version.workspace = true`)
   gets a measured version.
 
+**Without the standard library** (#2445). The five libraries are `#![no_std]` with `alloc`
+unless their default `std` feature is on (`#![cfg_attr(not(feature = "std"), no_std)]` and
+`extern crate alloc` in each `src/lib.rs`): their code names `core::` and `alloc::`, never
+`std::`, and their errors implement `core::error::Error`. What needs `std` sits behind it:
+`ascmearc-music`'s `band` (threads); `TimedScore::shared` needs atomic pointers (`Arc`'s own
+condition), not `std`. Each library's `std` turns on its dependencies' (`serde?/std`,
+`toml?/std`, the sibling crates'), and it names its siblings and `serde`/`toml` without their
+default features (`ascmearc-fi`'s workspace entry, path dependencies, version entries): the
+workspace's entries keep their defaults, so the game's builds turn `std` on everywhere and their
+feature sets are unchanged but for `std` itself and `serde`'s `alloc`. `Fixed::from_toml` rounds
+without `f64::round` (a cast and its exact remainder; a property test holds it to
+`f64::round`). `cargo xtask no-std` (`docs/dev/cli.md`) builds each library with no default
+features, and with every feature but `std`, for `thumbv7em-none-eabihf`, a target with no
+`std` at all (on `wasm32-unknown-unknown` a dependency that needs `std` would still build).
+Everything but `ascmearc-lang`'s `toml` builds for `thumbv6m-none-eabi` too, which has no
+atomics (`toml` needs `Arc`). `cargo test -p xtask` fails when a library lacks the default `std`
+feature or the `no_std` line.
+
 **The app icon in a release** (`docs/dev/icon.md`): no icon file is committed, each is drawn
 where it is needed. The Windows `.exe` embeds its `.ico` at build time (`crates/ascmearc/build.rs`,
 on the Windows runner). The macOS job runs `cargo xtask mac-app --version V --out DIR`, which

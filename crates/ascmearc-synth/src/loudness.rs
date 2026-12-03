@@ -47,9 +47,10 @@
 //! filters, the running measure, and the scaling are this crate's own, with no contract of
 //! their own.
 
-use std::f64::consts::PI;
+use core::f64::consts::PI;
 
 use crate::check::{Error, Problem, Range};
+use alloc::vec::Vec;
 
 /// BS.1770-5, Annex 1, Table 1: "Filter coefficients for stage 1 of the pre-filter to model a
 /// spherical head", for a sampling rate of 48 kHz. `[b0, b1, b2, a1, a2]`.

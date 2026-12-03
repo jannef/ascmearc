@@ -19,6 +19,8 @@ use super::file::{
 };
 use crate::fixed::Fixed;
 use crate::time::Time;
+use alloc::borrow::ToOwned;
+use alloc::vec::Vec;
 
 /// A value made in code, with no place in a text.
 fn here<T>(value: T) -> Spanned<T> {

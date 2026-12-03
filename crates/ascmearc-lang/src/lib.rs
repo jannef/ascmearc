@@ -86,7 +86,11 @@
 //! a wildcard arm. [`Category`] is CLDR's closed set of six and stays exhaustive. [`Morphology`]
 //! and [`Lexicon`] are traits a program implements; nothing is sealed.
 
+#![cfg_attr(not(feature = "std"), no_std)]
 #![deny(missing_docs)]
+
+#[macro_use]
+extern crate alloc;
 
 pub mod lang;
 pub mod lexicon;

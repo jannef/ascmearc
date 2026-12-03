@@ -57,7 +57,7 @@
 //! sound's silent end. `render` does both over the whole buffer at once and is their definition;
 //! [`Finish`](crate::Finish) does them in bounded steps, to the same bits.
 
-use std::f64::consts::{FRAC_1_SQRT_2, PI};
+use core::f64::consts::{FRAC_1_SQRT_2, PI};
 
 use crate::brass::{self, Bright};
 use crate::breath::BreathVoice;
@@ -76,6 +76,7 @@ use crate::slot::{self, Shift};
 use crate::sound::{Layer, Limits, Pluck, Scoop, Sound, Wave};
 use crate::space::{LowFeed, Space};
 use crate::unison::{self, Copies};
+use alloc::vec::Vec;
 
 /// Seconds a rendering runs past the sound's length: the room the filters' and the DC
 /// blocker's ringing is faded out in.

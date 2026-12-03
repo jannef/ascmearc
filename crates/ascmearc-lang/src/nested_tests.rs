@@ -202,10 +202,10 @@ fn a_nested_message_a_language_lacks_falls_back_with_its_whole_line() {
 #[test]
 fn a_nested_message_is_kept_by_value_and_round_trips() {
     let msg = Arg::from(followers());
-    let text = toml::to_string(&std::collections::BTreeMap::from([("m", msg.clone())]))
+    let text = toml::to_string(&alloc::collections::BTreeMap::from([("m", msg.clone())]))
         .expect("serializes");
     assert!(text.contains("id = \"levels.follower\""), "{text}");
-    let back: std::collections::BTreeMap<String, Arg> = toml::from_str(&text).expect("parses");
+    let back: alloc::collections::BTreeMap<String, Arg> = toml::from_str(&text).expect("parses");
     assert_eq!(back.get("m"), Some(&msg));
     assert_eq!(
         Arg::from(id("levels.stairs")).feature("number", &crate::PluralRules::default()),

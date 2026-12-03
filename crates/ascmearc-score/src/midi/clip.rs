@@ -41,6 +41,7 @@ use super::{
     Clock, Error, below_peak, channel_gain, channel_pan, conductor_times, lane_steps, meters,
     note_offset, note_ramps, note_steps, onset_gain, per_quarter, tempos,
 };
+use alloc::vec::Vec;
 
 /// The most ticks a quarter note the DCTPQ holds: 16 bits.
 const DIVISION_MAX: u64 = 0xFFFF;

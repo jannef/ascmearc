@@ -2,7 +2,7 @@
 //! and brown at every rate, the levels, and a clocked noise's band-limited steps
 //! (docs/design/audio.md §8.2).
 
-use std::f64::consts::FRAC_1_SQRT_2;
+use core::f64::consts::FRAC_1_SQRT_2;
 
 use crate::noise::{
     Held, Lfsr, Noise, PINK_POWER, Rng, Shaper, TURN, brown_prototype, pink_prototype,

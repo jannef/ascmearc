@@ -16,8 +16,13 @@ use crate::phrase::{Phrase, Word};
 use crate::plural::{Category, PluralRules};
 use crate::register::{Register, Registers};
 use crate::template::{Line, Segment, Template, Templates};
-use std::collections::BTreeMap;
-use std::fmt;
+use alloc::borrow::ToOwned;
+use alloc::boxed::Box;
+use alloc::collections::BTreeMap;
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
+use core::fmt;
 
 /// How the host writes a key: the command id (`help`) to what the user presses (`?`). A tool
 /// that knows no bindings passes [`written_key`], which leaves `{key:help}` written.
@@ -105,7 +110,7 @@ impl fmt::Display for RenderError {
     }
 }
 
-impl std::error::Error for RenderError {}
+impl core::error::Error for RenderError {}
 
 /// One language, ready to render.
 ///
@@ -735,7 +740,7 @@ text = "{what:Bare}, {count:num} of them."
 
     /// The template a TOML value writes (`"text"`, `{ by = … }`).
     fn value(toml: &str) -> Template {
-        let mut table: std::collections::BTreeMap<String, Template> =
+        let mut table: alloc::collections::BTreeMap<String, Template> =
             toml::from_str(&format!("v = {toml}")).expect("a template");
         table.remove("v").expect("v")
     }

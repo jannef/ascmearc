@@ -19,7 +19,7 @@
 //! section plays the same bits wherever the blocks are cut and on every machine, and a pass of a
 //! loop is the pass before it (the drift is a function of the time since the pass's origin).
 
-use std::f64::consts::TAU;
+use core::f64::consts::TAU;
 
 use crate::check::Range;
 use crate::noise::Rng;

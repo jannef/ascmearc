@@ -3,8 +3,8 @@
 //! spread put them and are as loud as one, both are the same sound at every rate, and both are
 //! held by golden hashes at three rates.
 
-use std::f64::consts::TAU;
-use std::fmt::Write;
+use core::f64::consts::TAU;
+use core::fmt::Write;
 
 use crate::check::{self, Problem};
 use crate::loudness::Loudness;

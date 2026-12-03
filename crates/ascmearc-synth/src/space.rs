@@ -11,11 +11,12 @@
 //! blocker's corner are theirs: what a sound may change of it (`size`, `decay`, `damp`,
 //! `mix`, `width`) is in its data.
 
-use std::f64::consts::PI;
+use core::f64::consts::PI;
 
 use crate::check::{Range, range};
 use crate::filter::flush;
 use crate::sound::{Echo, Reverb};
+use alloc::vec::Vec;
 
 /// A one-pole low-pass's share for a corner at `hz`.
 fn share(hz: f64, rate: f64) -> f64 {

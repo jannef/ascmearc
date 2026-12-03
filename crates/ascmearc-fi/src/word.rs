@@ -8,7 +8,10 @@
 use crate::case::{Case, Number, Possessive};
 use crate::classes::{fits, is_kotus_class, spec_of, stems};
 use crate::inflect::{Grad, Harmony, Stems, ends_in_long_vowel, is_vowel};
-use std::fmt;
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
+use core::fmt;
 
 /// A word ready to inflect: one or more space-separated words, each with its Kotus class or
 /// written as is, parsed from an entry such as `"pitkä|miekka/9*A"` ([`Word::parse`]) or made
@@ -66,7 +69,7 @@ impl fmt::Display for ParseError {
     }
 }
 
-impl std::error::Error for ParseError {}
+impl core::error::Error for ParseError {}
 
 impl Word {
     /// Parses an entry: one or more space-separated words, each `<base>/<class>[*<letter>]` (the

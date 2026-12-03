@@ -20,8 +20,11 @@
 //! integer over one denominator, `D × B × 10^6`, so the count is comparisons of `i128`s and
 //! never rounds.
 
-use std::fmt;
+use core::fmt;
 
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 use ascmearc_score::report::Compiled;
 use ascmearc_score::score::{NoteId, Score};
 use ascmearc_score::time::Time;
@@ -111,7 +114,7 @@ impl fmt::Display for CountError {
     }
 }
 
-impl std::error::Error for CountError {}
+impl core::error::Error for CountError {}
 
 /// Microseconds as seconds, with no trailing zeros: `1.25`, `4.005`, `3`.
 fn seconds(us: i128) -> String {

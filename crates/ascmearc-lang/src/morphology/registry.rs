@@ -5,8 +5,10 @@ use super::en::En;
 use super::fi::Fi;
 use super::generic::Generic;
 use crate::lang::{LangError, LangFile};
-use std::collections::BTreeMap;
-use std::fmt;
+use alloc::boxed::Box;
+use alloc::collections::BTreeMap;
+use alloc::string::String;
+use core::fmt;
 
 /// Makes a language's morphology from its file: its `number_words`, its `[generic]` table.
 type Make = dyn Fn(&LangFile) -> Result<Box<dyn Morphology>, LangError> + Send + Sync;

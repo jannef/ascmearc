@@ -8,9 +8,9 @@ use crate::lexicon::{LexWord, MapLexicon, NoLexicon};
 use crate::morphology::{Conj, FormError, Morphology};
 use crate::phrase::{Gender, Modifier, Note, Person, Phrase, Word};
 use crate::register::Register;
+use alloc::collections::BTreeMap;
 use ascmearc_fi::{Case, Number, numeral, plural_numeral};
 use proptest::prelude::*;
-use std::collections::BTreeMap;
 
 type Entry = ascmearc_fi::Word;
 

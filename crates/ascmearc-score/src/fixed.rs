@@ -5,9 +5,10 @@
 //! number into fixed point by one IEEE multiply by a power of two (exact) and one round (exact
 //! too), and the deserializer that calls it. The crate's tests allow this file and no other.
 
-use std::fmt;
+use core::fmt;
 
 use crate::time::Time;
+use alloc::string::String;
 
 /// `raw / 65536`: [`Fixed::from_raw`] and [`Fixed::raw`] are the count itself.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -46,12 +47,26 @@ impl Fixed {
     /// The one place a float is named.
     #[allow(clippy::float_arithmetic)]
     pub fn from_toml(x: f64) -> Option<Fixed> {
-        let scaled = (x * 65536.0).round();
-        if !scaled.is_finite() || scaled < -2_147_483_648.0 || scaled > 2_147_483_647.0 {
+        let scaled = x * 65536.0;
+        // The numbers that round into the 32 bits; NaN fails both comparisons. Both bounds are
+        // exact in an `f64`.
+        if !(scaled > -2_147_483_648.5 && scaled < 2_147_483_647.5) {
             return None;
         }
-        // In range and whole: the cast is exact.
-        Some(Fixed(scaled as i32))
+        // `f64::round` without the standard library (`no_std`): the cast truncates towards zero,
+        // exactly in this range, and the fraction left is exact too (both are multiples of the
+        // value's last bit), so a half or more moves one away from zero.
+        let whole = scaled as i64;
+        let fraction = scaled - whole as f64;
+        let rounded = if fraction >= 0.5 {
+            whole + 1
+        } else if fraction <= -0.5 {
+            whole - 1
+        } else {
+            whole
+        };
+        // In range, by the bounds above.
+        i32::try_from(rounded).ok().map(Fixed)
     }
 
     /// `self + other`; `None` past the 32 bits.
@@ -143,6 +158,7 @@ impl<'de> serde::Deserialize<'de> for Fixed {
 }
 
 #[cfg(test)]
+#[allow(clippy::float_arithmetic)]
 mod tests {
     use super::*;
 
@@ -158,6 +174,46 @@ mod tests {
         assert_eq!(Fixed::from_toml(40000.0), None);
         assert_eq!(Fixed::int(-60), Some(Fixed(-60 * 65536)));
         assert_eq!(Fixed::int(1 << 15), None);
+    }
+
+    proptest::proptest! {
+        /// The rounding without the standard library is `f64::round`'s, halves and the edges
+        /// of the range included.
+        #[test]
+        fn toml_numbers_round_as_f64_round(
+            raw in proptest::prelude::any::<i64>(),
+            x in proptest::prelude::any::<f64>(),
+        ) {
+            let by_std = |x: f64| {
+                let scaled = (x * 65536.0).round();
+                if !scaled.is_finite() || scaled < -2_147_483_648.0 || scaled > 2_147_483_647.0 {
+                    return None;
+                }
+                Some(Fixed(scaled as i32))
+            };
+            // Halves and near-halves around the range's ends and zero, and any number at all.
+            let near = (raw % (1 << 34)) as f64 / 4.0 / 65536.0;
+            for x in [x, near, near + f64::EPSILON, near - f64::EPSILON] {
+                proptest::prop_assert_eq!(Fixed::from_toml(x), by_std(x), "{}", x);
+            }
+        }
+    }
+
+    #[test]
+    fn toml_numbers_at_the_edges() {
+        let edge = |scaled: f64| Fixed::from_toml(scaled / 65536.0);
+        assert_eq!(edge(2_147_483_647.0), Some(Fixed(i32::MAX)));
+        assert_eq!(edge(2_147_483_647.49), Some(Fixed(i32::MAX)));
+        assert_eq!(edge(2_147_483_647.5), None);
+        assert_eq!(edge(-2_147_483_648.0), Some(Fixed(i32::MIN)));
+        assert_eq!(edge(-2_147_483_648.49), Some(Fixed(i32::MIN)));
+        assert_eq!(edge(-2_147_483_648.5), None);
+        assert_eq!(edge(2.5), Some(Fixed(3)));
+        assert_eq!(edge(-2.5), Some(Fixed(-3)));
+        assert_eq!(edge(-0.5), Some(Fixed(-1)));
+        assert_eq!(edge(0.49999999999999994), Some(Fixed(0)));
+        assert_eq!(Fixed::from_toml(f64::INFINITY), None);
+        assert_eq!(Fixed::from_toml(f64::NEG_INFINITY), None);
     }
 
     #[test]
