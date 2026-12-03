@@ -129,10 +129,10 @@ struct Animated {
 
 impl Animated {
     fn of(cells: &Cells) -> Self {
-        let anims = cells.anims.chunks_exact(4);
+        let (anims, _) = cells.anims.as_chunks::<4>();
         Animated {
-            entries: anims.clone().any(|a| a[0] != 0),
-            haze: anims.into_iter().any(|a| a[3] != 0),
+            entries: anims.iter().any(|a| a[0] != 0),
+            haze: anims.iter().any(|a| a[3] != 0),
         }
     }
 
