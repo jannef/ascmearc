@@ -17,8 +17,48 @@
 //! `many`, `other`) under the language's [`PluralRules`], which `lang.toml` writes in CLDR's own
 //! rule syntax ([`plural`]), so a language with more than two plural forms says each.
 //!
-//! The crate is plain Rust with no I/O: the files come as `&str`. Ascmearc's game layer (its
-//! message log, its line ids, its data files' layout) is the game's own.
+//! The crate is plain Rust with no I/O: the files come as `&str`.
+//!
+//! # Quick start
+//!
+//! A message in English and Finnish, the languages and their words built in code (the README
+//! reads them from TOML files instead):
+//!
+//! ```
+//! use ascmearc_lang::{
+//!     LangFile, Language, LexWord, Line, MapLexicon, MessageId, Morphologies, Msg, Phrase,
+//!     Template, written_key,
+//! };
+//!
+//! // The words, by id, in each language: a Finnish word carries its inflection class.
+//! let english_words = MapLexicon::default()
+//!     .with("sword", LexWord::new("long sword"))
+//!     .with("troll", LexWord::new("troll"));
+//! let finnish_words = MapLexicon::default()
+//!     .with("sword", LexWord::new("pitkä|miekka/9*A"))
+//!     .with("troll", LexWord::new("peikko/1*A"));
+//!
+//! // Two languages, each with the template of one message.
+//! let modules = Morphologies::default();
+//! let mut english = Language::from_file(&LangFile::new("English", "en", "en"), &modules).unwrap();
+//! english.define("loot.take", Template::Line(Line::parse("{who:The} take{who:s} {what:counted}.")));
+//! let mut finnish = Language::from_file(&LangFile::new("suomi", "fi", "fi"), &modules).unwrap();
+//! finnish.define("loot.take", Template::Line(Line::parse("{who:Nom} ottaa {what:counted_acc}.")));
+//!
+//! // The message: an id and its arguments by role; no words chosen yet.
+//! let msg = Msg::new(MessageId::new("loot.take"))
+//!     .role("who", Phrase::id("troll"))
+//!     .role("what", Phrase::id("sword").count(3));
+//!
+//! // `written_key` writes a `{key:…}` placeholder as it is: this program binds no keys.
+//! assert_eq!(english.render(&msg, &english_words, &written_key), "The troll takes 3 long swords.");
+//! assert_eq!(finnish.render(&msg, &finnish_words, &written_key), "Peikko ottaa kolme pitkämiekkaa.");
+//! ```
+//!
+//! Where to read on: the template syntax and the template files in [`template`]; the forms of
+//! English in [`en`], of Finnish in [`fi`], and of a language declared in its `lang.toml` in
+//! [`generic`]; the `lang.toml` keys in [`LangFile`]; the plural rules in [`plural`]; dialects in
+//! [`register`]. Finnish words alone, without messages, are the `ascmearc-fi` crate's.
 //!
 //! # Features
 //!
@@ -28,9 +68,9 @@
 //!   deserialize (a program keeps its messages in its saves); [`LangFile`], [`GenericSpec`],
 //!   [`PluralRules`] (from a table of category to condition), and [`Template`] deserialize from
 //!   any format serde reads.
-//! - `toml` (with `serde`): the readers of the TOML files: [`lang::parse`], [`Templates::parse`],
-//!   [`MapLexicon::parse`], [`en::Plurals::add`], [`Language::from_toml`],
-//!   [`Language::add_templates`], and [`Language::add_lexicon`].
+//! - `toml` (with `serde`): the readers of the TOML files: `lang::parse`, `Templates::parse`,
+//!   `MapLexicon::parse`, `en::Plurals::add`, `Language::from_toml`, `Language::add_templates`,
+//!   and `Language::add_lexicon`.
 //!
 //! Without them the crate is the message model, the morphologies, and the renderer alone (and
 //! `ascmearc-fi`, its one dependency): a program builds its languages in code
@@ -46,6 +86,8 @@
 //! a wildcard arm. [`Category`] is CLDR's closed set of six and stays exhaustive. [`Morphology`]
 //! and [`Lexicon`] are traits a program implements; nothing is sealed.
 
+#![deny(missing_docs)]
+
 pub mod lang;
 pub mod lexicon;
 pub mod message;
@@ -60,6 +102,11 @@ pub mod template;
 mod nested_tests;
 #[cfg(all(test, feature = "toml"))]
 mod proptests;
+
+/// The README's quick start, compiled and run as a doctest.
+#[cfg(all(doctest, feature = "toml"))]
+#[doc = include_str!("../README.md")]
+struct ReadmeQuickStart;
 
 pub use lang::{LangError, LangFile};
 pub use lexicon::{FiWord, Layered, LexWord, Lexicon, MapLexicon, NoLexicon};

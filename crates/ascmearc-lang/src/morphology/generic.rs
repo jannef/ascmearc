@@ -1,5 +1,4 @@
-//! `generic` (`docs/design/localization.md` §7.2): a language with no module of its own. Its
-//! `lang.toml` declares the forms, whether adjectives precede or follow the head and on which
+//! `generic`: a language with no module of its own. Its `lang.toml` declares the forms, whether adjectives precede or follow the head and on which
 //! forms they agree, the article and pronoun tables by gender and number, the number words, the
 //! conjunctions, the counted rule, and the head's form per plural category; every lexicon word
 //! lists its forms. No generation: a form the word does not list is its lemma.
@@ -52,9 +51,10 @@ pub struct GenericSpec {
     /// count's form (as `bare` says it), `{<form>}` the phrase in that form.
     #[cfg_attr(feature = "serde", serde(default = "default_counted"))]
     pub counted: String,
-    /// The conjunctions; without one a list is joined by commas.
+    /// The conjunction of a list said `and`; without one a list is joined by commas.
     #[cfg_attr(feature = "serde", serde(default))]
     pub and: Option<String>,
+    /// The conjunction of a list said `or`.
     #[cfg_attr(feature = "serde", serde(default))]
     pub or: Option<String>,
     /// The pattern around a label word (`label = "con la etiqueta {word}"`); `{word}` alone by
@@ -99,8 +99,10 @@ fn default_label() -> String {
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "lowercase"))]
 pub enum Position {
+    /// Adjectives before the head (`adjectives = "before"`).
     #[default]
     Before,
+    /// Adjectives after the head (`adjectives = "after"`).
     After,
 }
 
@@ -109,7 +111,9 @@ pub enum Position {
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(untagged))]
 pub enum Agree {
+    /// `agree = true`: in every form; `false`: in none, the adjective in its lemma.
     All(bool),
+    /// `agree = ["pl"]`: in these forms; in the others the adjective is its lemma.
     Forms(Vec<String>),
 }
 
@@ -154,10 +158,12 @@ impl Generic {
         self
     }
 
+    /// The declared grammar.
     pub fn spec(&self) -> &GenericSpec {
         &self.spec
     }
 
+    /// The plural rules that pick the head's form by its count.
     pub fn plurals(&self) -> &PluralRules {
         &self.plurals
     }

@@ -16,6 +16,7 @@ pub struct Register {
 }
 
 impl Register {
+    /// A register of these overrides, function word to the register's word.
     pub fn new(words: BTreeMap<String, String>) -> Self {
         Self { words }
     }
@@ -26,6 +27,7 @@ impl Register {
         self.words.get(word).map_or(word, String::as_str)
     }
 
+    /// Whether it overrides nothing.
     pub fn is_standard(&self) -> bool {
         self.words.is_empty()
     }
@@ -61,6 +63,7 @@ impl Registers {
         self.by_group.extend(by_group);
     }
 
+    /// The `standard` register.
     pub fn standard(&self) -> &Register {
         &self.standard
     }
