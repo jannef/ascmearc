@@ -108,8 +108,9 @@ mark**. The chance is in the table of skills above. Skills you use all the time,
 - **[Stealth](skills.md#skill-stealth)**: a step that a [creature](creatures.md) nearby could have heard if you had not stepped softly.
 - **[Listen](skills.md#skill-listen)**: [hearing](hearing.md) something new, and every turn spent [listening at a door](hearing.md#listening-at-a-door).
 - **[Tumble](skills.md#skill-tumble)**: dodging an attack ("You dodge the kobold's spear."), or stepping past a [trap](traps.md#finding-traps) you know
-  of ("You deftly avoid the arrow trap."). A blow that misses you for no reason your [Defence](combat.md#defence)
-  explains (it would have missed anyone) counts as a dodge one time in four.
+  of ("You deftly avoid the arrow trap."). It counts as a dodge only when your Dexterity or
+  Dodge is why the blow missed (see [why an attack missed](combat.md#why-an-attack-missed)). A blow that would have missed
+  anyone, or one your armour or shield stopped, is no dodge.
 - **Balance**: doing anything but waiting while your load slows you down (5 %), a step onto rough
   ground that slows you (10 %: bush, reeds, rubble, ice; not water), and an action taken while
   [staggered](status-list.md#status-staggered) (20 %).

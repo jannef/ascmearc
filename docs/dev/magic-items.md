@@ -942,7 +942,7 @@ id on another rarity than unique, and a unique without its id.
   to a hit (`unique/momentum/<wearer>/<target>`), and at `max` marks the tilt: Flurry's second
   blow skips its ki (`free_blow.rs::flurry`, `World::full_tilt`) and `after_melee` ends with
   `tilt_knock` (`drive_back`, "is driven back"); any attack ends the attacker's stepping (a
-  charge). `gather_on` in `resolve` (after `plain_miss_dodged`) adds a point for a miss of a
+  charge). `gather_on` in `resolve` (after `caught_shot`) adds a point for a miss of a
   melee, shot, or thrown attack on the wearer and empties it on a hit (soaked or resisted too);
   `startle` empties it when the check fails (`lose_gathering`); `Actor::gathered_dodge` joins the
   magic Dodge in `Actor::defence`. `PerceptionView::own_gathered` (`OwnGathered`) gives the
