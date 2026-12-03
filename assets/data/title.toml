@@ -24,7 +24,7 @@
 #              of the dabs' moments, so 30 with dabs 20 draws 40, evenly spaced, and every dab
 #              moment is drawn when it comes (only the particles move between two). Never
 #              more often than the display takes frames. What each costs: the measurements
-#              on #2538's pull request
+#              on #2558
 #
 # [canvas]     the dabs
 #   columns    about how many lie across the window (40 to 600)
