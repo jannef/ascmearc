@@ -12,11 +12,19 @@
 # place `at = [across, up]`. Colours are "#rrggbb"; a `glow` over 1 blooms.
 #
 # seed         what every noise and every dab's own chance is drawn from
-# frames       at least how many times a second a window draws the scene while nothing else on
-#              the screen moves (20 to 240; 30 when left out): rounded up to a whole number of
-#              frames between two of the dabs' moments, 20 a second, so 30 draws 40, evenly
-#              spaced, and every dab moment is drawn when it comes (only the particles move
-#              between two). Never more often than the display takes frames
+#
+# [pace]       how often the scene is made again and drawn, times a second (#2538)
+#   wash       the wash and the particles' emitters, while anything moves (1 to 60)
+#   still      the frames while nothing in the scene moves at all, as with reduced effects
+#              (1 to 240; a window draws at least every 100 ms whatever this says)
+#   [pace.low], [pace.medium], [pace.max]   by the graphics quality:
+#     dabs     the dabs, while they move: a whole number of times `wash` (to 240)
+#     frames   at least how many times a second a window draws the scene while nothing else on
+#              the screen moves (20 to 240): rounded up to a whole number of frames between two
+#              of the dabs' moments, so 30 with dabs 20 draws 40, evenly spaced, and every dab
+#              moment is drawn when it comes (only the particles move between two). Never
+#              more often than the display takes frames. What each costs: the measurements
+#              on #2538's pull request
 #
 # [canvas]     the dabs
 #   columns    about how many lie across the window (40 to 600)
@@ -176,7 +184,25 @@
 #              `embers_share` of the burning cells (0 to 1)
 
 seed = 1444
-frames = 30
+
+[pace]
+wash = 10
+still = 20
+
+# Today's pace before #2538: the dabs step visibly.
+[pace.low]
+dabs = 20
+frames = 40
+
+# As many frames as Low (the same GPU load), the dabs painted at every one.
+[pace.medium]
+dabs = 40
+frames = 40
+
+# Every frame of a 60 Hz display, the dabs painted at every one.
+[pace.max]
+dabs = 60
+frames = 60
 
 [canvas]
 columns = 200

@@ -33,18 +33,8 @@ use crate::render::title::{Moves, Painting};
 use crate::render::{Effects, Rect};
 use crate::settings::Settings;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{MaskSet, ParticleKindId, TitleScene};
+use ascmearc_core::content::{GraphicsQuality, MaskSet, ParticleKindId, TitleScene};
 use glam::{IVec2, UVec2, Vec2, Vec3};
-
-/// How often the wash and the particles' light are made again while they move, a second of
-/// visual time: the clouds drift a small part of a cell between two, and the fire's breath is
-/// slower still.
-const WASH_RATE: f32 = 10.0;
-
-/// How often the dabs are painted again while they move, a second of visual time: the clouds
-/// move under a third of a pixel between two at 1280x720, and the quickest twinkle takes 24
-/// (#2258, round 4). Between two the same dabs are pushed again, and the layer does not cross.
-const DAB_RATE: f32 = 20.0;
 
 /// How many of a particle kind's cells lie across a span: its motion is measured in them.
 const PARTICLE_CELLS: f32 = 120.0;
@@ -105,15 +95,34 @@ pub(super) fn kinds(rows: &mut [KindRow], dab: f32) {
     }
 }
 
-/// The seconds of visual time from `time` to the scene's next frame, drawn `frames` times a
-/// second at least (`TitleScene::frames`): rounded up to a whole number of frames a dab
-/// moment, so that they are evenly spaced and the dabs are painted again at one of them (the
-/// wash's moments are among the dabs'). Between two only the particles move. The client's
-/// frames need come no oftener (`Frame::wait`).
-pub(super) fn still_for(time: f32, frames: f32) -> f32 {
-    const _: () = assert!(DAB_RATE % WASH_RATE == 0.0, "a wash's moment is a dab's");
-    let rate = DAB_RATE * (frames / DAB_RATE).ceil().max(1.0);
-    ((time * rate).floor() + 1.0) / rate - time
+/// How many times a second of visual time a window draws `scene` while nothing else on the
+/// screen moves, at `quality` with `effects`: the quality's `frames` rounded up to a whole
+/// number of frames a dab moment, so that they are evenly spaced and the dabs are painted
+/// again at one of them (the wash's moments are among the dabs'; between two only the
+/// particles move), or the pace's `still` when nothing in the scene moves (reduced effects).
+/// None without a scene: nothing on the layers moves.
+pub(crate) fn frame_rate(
+    scene: Option<&TitleScene>,
+    quality: GraphicsQuality,
+    effects: &Effects,
+) -> Option<f32> {
+    let pace = scene?.pace;
+    let moves = effects.motion || effects.flicker || effects.glyph_animation;
+    if !(moves || effects.particles) {
+        return Some(pace.still);
+    }
+    let rate = pace.at(quality);
+    Some(rate.dabs * (rate.frames / rate.dabs).ceil().max(1.0))
+}
+
+/// The seconds of visual time from `time` to the scene's next frame, drawn `rate` times a
+/// second ([`frame_rate`]); none to come without a rate. The client's frames need come no
+/// oftener (`Frame::wait`).
+pub(super) fn still_for(time: f32, rate: Option<f32>) -> f32 {
+    match rate {
+        Some(rate) => ((time * rate).floor() + 1.0) / rate - time,
+        None => f32::INFINITY,
+    }
 }
 
 /// The moment of `time` at `rate` moments a second; 0 when nothing `moves`.
@@ -203,8 +212,9 @@ pub(super) fn present(
         glitter: effects.glyph_animation,
     };
     let time = visual.seconds;
+    let pace = scene.pace;
 
-    let now = moment(time, WASH_RATE, moves.drift || moves.flicker);
+    let now = moment(time, pace.wash, moves.drift || moves.flicker);
     let washing = washed.replace(now) != Some(now);
     if washing {
         painting.wash(scene, now, moves, wash);
@@ -246,7 +256,7 @@ pub(super) fn present(
 
     let now = moment(
         time,
-        DAB_RATE,
+        pace.at(settings.graphics_quality).dabs,
         moves.drift || moves.flicker || moves.glitter,
     );
     if painted.replace(now) != Some(now) {
@@ -343,28 +353,69 @@ fn emit(
 
 #[cfg(test)]
 mod tests {
-    use super::{DAB_RATE, still_for};
+    use super::{frame_rate, still_for};
+    use crate::settings::{GraphicsQuality, Settings};
+    use ascmearc_core::content::TitleScene;
+
+    fn shipped() -> TitleScene {
+        let content = ascmearc_assets::content().expect("the content");
+        content.title().expect("the scene").clone()
+    }
+
+    /// The shipped scene with the pace's `low` table set to `dabs` and `frames`.
+    fn scene(dabs: f32, frames: f32) -> TitleScene {
+        let mut scene = shipped();
+        let text = format!(
+            "wash = 10\nstill = 20\nlow = {{ dabs = {dabs}, frames = {frames} }}\n\
+             medium = {{ dabs = 40, frames = 40 }}\nmax = {{ dabs = 60, frames = 60 }}"
+        );
+        scene.pace = toml::from_str(&text).expect("a pace");
+        scene
+    }
 
     // A still title is drawn `frames` times a second at least, rounded up to a whole number a
     // dab moment: evenly spaced, and every dab moment is one of the frames.
     #[test]
     fn a_still_title_is_drawn_at_every_dab_moment_and_evenly_between() {
         let near = |a: f32, b: f32| (a - b).abs() < 1e-4;
-        for (frames, rate) in [
-            (20.0, 20.0),
-            (25.0, 40.0),
-            (30.0, 40.0),
-            (40.0, 40.0),
-            (60.0, 60.0),
+        let on = Settings::default().effective_effects(false);
+        for (dabs, frames, rate) in [
+            (20.0, 20.0, 20.0),
+            (20.0, 25.0, 40.0),
+            (20.0, 30.0, 40.0),
+            (20.0, 40.0, 40.0),
+            (20.0, 60.0, 60.0),
+            (40.0, 30.0, 40.0),
+            (60.0, 60.0, 60.0),
         ] {
+            let scene = scene(dabs, frames);
+            let got = frame_rate(Some(&scene), GraphicsQuality::Low, &on);
+            assert_eq!(got, Some(rate), "{dabs}/{frames}");
             let step = 1.0 / rate;
             for k in 0..40 {
                 let at = k as f32 * step + 0.3 * step;
-                assert!(near(still_for(at, frames), 0.7 * step), "{frames}: {at}");
+                assert!(near(still_for(at, got), 0.7 * step), "{frames}: {at}");
             }
             // From a frame, the next dab moment is reached by whole frames.
-            let per_dab = rate / DAB_RATE;
+            let per_dab = rate / dabs;
             assert!(near(per_dab, per_dab.round()), "{frames}");
         }
+    }
+
+    // The pace follows the graphics quality; with nothing in the scene moving (reduced
+    // effects) it is the pace's `still` at any quality; without a scene, no frame is due.
+    #[test]
+    fn the_pace_follows_the_quality_and_reduced_effects_drop_it_to_still() {
+        let scene = shipped();
+        let on = Settings::default().effective_effects(false);
+        let rates = GraphicsQuality::ALL.map(|q| frame_rate(Some(&scene), q, &on).unwrap());
+        assert!(rates[0] <= rates[1] && rates[1] <= rates[2], "{rates:?}");
+        let reduced = Settings::default().effective_effects(true);
+        for quality in GraphicsQuality::ALL {
+            let rate = frame_rate(Some(&scene), quality, &reduced);
+            assert_eq!(rate, Some(scene.pace.still), "{quality:?}");
+        }
+        assert_eq!(frame_rate(None, GraphicsQuality::Max, &on), None);
+        assert_eq!(still_for(1.0, None), f32::INFINITY);
     }
 }

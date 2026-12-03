@@ -96,6 +96,7 @@ mod sensed;
 mod settings_screen;
 #[cfg(test)]
 pub(crate) use settings_screen::master_row;
+pub(crate) use title_scene::frame_rate as title_frame_rate;
 mod settle;
 mod sign_screen;
 mod skills_screen;
