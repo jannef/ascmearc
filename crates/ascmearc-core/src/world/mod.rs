@@ -207,6 +207,7 @@ pub use fixtures::mirrors::Image;
 pub(crate) use health::heal::allies_beside;
 pub(crate) use items::body_slots::has_slot;
 pub use items::loot::Identified;
+pub(crate) use items::untakeable::untakeable_in;
 pub use items::wish_dev::MAX_DEV_WISH;
 pub use levels::encounter::{
     Choice as EncounterChoice, EncounterView, Forced as EncounterForced,

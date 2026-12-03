@@ -80,7 +80,8 @@ Drop something in a shop, and if the shop buys that kind of thing, its keeper ma
 `Ælfric offers 15 gold for a scroll of light.` Choose **Sell for 15 gold** (`y`) to be paid
 from the keeper's purse. The thing stays on the shop floor, for sale. Choose **Keep it** (`n`
 or `Esc`) to keep it. A shop has no use for what it does not buy, and you cannot leave such
-things lying there. A shop pays only part of what a thing is worth, and always less than it
+things lying there. A shop never buys what a [quest](quests.md#nothing-takes-a-quests-item) asks
+for: you keep it. A shop pays only part of what a thing is worth, and always less than it
 asks for it.
 
 An item worked at an [anvil](altars-forges-springs.md#forges) is worth more for each

@@ -1701,6 +1701,10 @@ impl<'a> PerceptionView<'a> {
             if !(all || positions.contains(i)) || own.count == 0 {
                 continue;
             }
+            // A quest's object is kept, never sold (`untakeable.rs`).
+            if crate::world::untakeable_in(self.content, self.quests, &own) {
+                continue;
+            }
             if let Some(offer) = view.offer(&own) {
                 sale.offer += offer;
                 sale.stacks.push(own);

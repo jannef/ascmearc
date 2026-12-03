@@ -476,7 +476,7 @@ impl World {
             && actor.damage.is_none()
             && actor.resources.is_empty()
             && actor.satiation.is_none()
-            && rot::until_rots(&actor.inventory, content, start).is_none()
+            && rot::until_rots(&actor.inventory, content, start, &Default::default()).is_none()
             && self
                 .until_birthday_turns(id, start)
                 .is_none_or(|b| b >= seconds)
@@ -507,6 +507,8 @@ impl World {
         if id == self.state.player {
             self.appraise_carried(seconds);
         }
+        // What never rots away from its pack (`untakeable.rs`).
+        let kept = self.untakeable_of(id);
         let mut passed = 0;
         while passed < seconds {
             let now = start + Duration::seconds(passed);
@@ -531,6 +533,7 @@ impl World {
                 &actor.inventory,
                 &content,
                 start + Duration::seconds(passed),
+                &kept,
             );
             if actor.effects.is_empty()
                 && hungrier.is_none()
