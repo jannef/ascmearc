@@ -80,7 +80,8 @@ not, unless beside them), `invisible` (`invisible = true`, innate: the invisible
 and the `invisibility` cooldown, a degree per 6 s as a breath's), and `hunts` (with no hostile in
 sight it goes to the player's cell as to a noise: `World::hunted`, one line in `ai.rs::decide`).
 The status flags are `unseen` (Invisible: `Effects::unseen`, read by `Actor::invisible`, and by
-`light/cache.rs` so a creature's own light goes out with it) and `sees_unseen` (Seeing: See
+`light/cache.rs`, which skips every light of an invisible actor's: its type's, the player's
+lantern, glowing gear, Holy radiance, Inner light, and a status's; `unseen_light_tests.rs`) and `sees_unseen` (Seeing: See
 invisible's and the potion of seeing's). **Perception**: `Perception::compute` asks
 `world::unseen_by_player` once its light is final, with the dim test and Blood scent's finds; the
 answer (`Concealed`, by id and cell) is left out of the actors, `sees_actors_at` is false on
