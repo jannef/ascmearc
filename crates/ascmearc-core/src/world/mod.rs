@@ -594,6 +594,10 @@ pub struct World {
     /// The sleeper the player's attack now under way found asleep (not saved; `surprise.rs`):
     /// its waking is said after the attack's own line ("You hit the sleeping goblin.").
     sleeper_struck: Option<ActorId>,
+    /// The (watcher, hider) pairs whose noticing check the current creature action has failed
+    /// (not saved; `notice.rs`): a second look in the same action (an ally's or a familiar's
+    /// several, `ally.rs`, `familiar.rs`) makes no second check. Cleared as each creature acts.
+    missed_looks: Vec<(ActorId, ActorId)>,
     /// Whether the missile that just reached someone was caught (not saved; Diamond soul,
     /// `ascetic.rs`): its flight ends there, and it falls.
     caught: bool,
@@ -1193,6 +1197,7 @@ impl World {
             notes: Vec::new(),
             held: None,
             sleeper_struck: None,
+            missed_looks: Vec::new(),
             caught: false,
             glassing: None,
             thrusting: None,

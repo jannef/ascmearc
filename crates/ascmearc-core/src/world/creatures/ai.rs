@@ -139,6 +139,8 @@ impl World {
     /// the player perceive (events, noise) starts here too. What the creature heard since it
     /// last acted ([`crate::world::Actor::heard`]) is read here and spent.
     pub(in crate::world) fn creature_turn(&mut self, id: ActorId, events: &mut Vec<Event>) -> i64 {
+        // A new action: its looks check afresh (`notice.rs`).
+        self.missed_looks.clear();
         // A target dummy never acts (`dummy.rs`).
         if self.dummy(id).is_some() {
             return self.price_of(id, ActionKind::Wait);
@@ -361,6 +363,7 @@ impl World {
             state,
             content,
             lights,
+            missed_looks,
             ..
         } = self;
         notice::forget(state, content, id);
@@ -386,6 +389,10 @@ impl World {
         let mut los: Option<LineOfSight> = None;
         let (mut nearest, mut missed) = (None, false);
         for (d2, other, p) in hostiles {
+            // Missed already in this action (a second look of an ally's): no second check.
+            if missed_looks.contains(&(id, other)) {
+                continue;
+            }
             let reach = LineOfSight::radius_for(d2).min(radius);
             let los = match los.take() {
                 Some(l) if l.radius() >= reach => los.insert(l),
@@ -399,7 +406,10 @@ impl World {
                 Look::Seen => {
                     nearest.get_or_insert((other, p));
                 }
-                Look::Missed => missed |= other == state.player,
+                Look::Missed => {
+                    missed_looks.push((id, other));
+                    missed |= other == state.player;
+                }
                 Look::Unseen => {}
             }
         }

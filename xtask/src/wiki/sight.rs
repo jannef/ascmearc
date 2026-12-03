@@ -1,7 +1,7 @@
 //! Sight on the overworld: by daylight, twilight, moonlight, and weather.
 
 use super::util::word;
-use ascmearc_core::content::Content;
+use ascmearc_core::content::{Content, LightId};
 use ascmearc_core::daylight::{
     MOONLIGHT_PER_CELL, SIGHT_DAY, SIGHT_MOONLIT, SIGHT_NIGHT, SIGHT_TWILIGHT, overworld_sight,
 };
@@ -24,13 +24,19 @@ pub(super) fn light_beacons(content: &Content) -> String {
     let Some(rules) = content.surprise().and_then(|r| r.notice) else {
         return "Nobody hides from anyone, light or no light.\n".into();
     };
-    let mut beacons: Vec<(i32, &str)> = (content.light_presets().iter())
-        .filter_map(|l| l.beacon.map(|b| (b, l.id.as_str())))
+    // Named as the player knows them (`vision.rs`): by what gives the light.
+    let mut beacons: Vec<(i32, String)> = (content.light_presets().iter().enumerate())
+        .filter_map(|(i, l)| {
+            let id = LightId(i as u16);
+            let name = (super::vision::your_light(content, id))
+                .unwrap_or_else(|| super::vision::light_name(content, id));
+            l.beacon.map(|b| (b, name))
+        })
         .collect();
     beacons.sort();
     let mut out = String::from("| Light you give off | Off your passive |\n|---|:---:|\n");
-    for (beacon, id) in beacons {
-        let _ = writeln!(out, "| {} | \u{2212}{beacon} |", id.replace('_', " "));
+    for (beacon, name) in beacons {
+        let _ = writeln!(out, "| {name} | \u{2212}{beacon} |");
     }
     let _ = writeln!(
         out,

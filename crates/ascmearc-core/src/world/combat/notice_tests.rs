@@ -545,6 +545,24 @@ fn a_look_the_player_stays_unnoticed_by_trains_stealth() {
 }
 
 #[test]
+fn one_check_per_pair_in_an_action_however_often_it_looks() {
+    // An ally or a familiar looks several times in one action (`ally.rs`, `familiar.rs`): a
+    // hider it missed gets no second check until its next action.
+    let mut w = world(0);
+    let (player, k) = (w.state.player, kobold(&w));
+    put(&mut w, player, 9);
+    rig(&mut w, k, player, false);
+    let before = draws(&w);
+    assert_eq!(w.nearest_hostile_in_sight(k), None);
+    assert_eq!(w.nearest_hostile_in_sight(k), None);
+    assert_eq!(draws(&w), before + 1, "one check in the action");
+    // Its next action looks afresh.
+    w.missed_looks.clear();
+    w.nearest_hostile_in_sight(k);
+    assert_eq!(draws(&w), before + 2, "a check in the next");
+}
+
+#[test]
 fn no_draws_and_sight_alone_without_the_rules() {
     let mut w = world_with(0, false, "darkvision");
     let (player, k) = (w.state.player, kobold(&w));
