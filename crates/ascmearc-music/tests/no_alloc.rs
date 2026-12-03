@@ -13,7 +13,7 @@ use ascmearc_music::{MusicStream, Timed};
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::{Defaults, Performance};
 use ascmearc_score::perform::{Texts, compile};
-use ascmearc_synth::sound::{Category, Layer, Move, Sound, Wave};
+use ascmearc_synth::sound::{Layer, Move, Sound, Wave};
 use assert_no_alloc::{AllocDisabler, assert_no_alloc};
 
 #[global_allocator]
@@ -34,7 +34,6 @@ const PERF: &str = "[[voice]]\nid = \"A\"\npatch = \"sine\"\n[[voice]]\nid = \"B
 fn sine(id: &str, decay: f64) -> Sound {
     let mut sound = Sound::new(
         id,
-        Category::Interface,
         vec![Layer {
             freq: Some(Move::new(440.0, 330.0)),
             attack: 0.002,
@@ -43,7 +42,6 @@ fn sine(id: &str, decay: f64) -> Sound {
             ..Layer::new(Wave::Saw)
         }],
     );
-    sound.spatial = false;
     sound.root = Some(69);
     sound
 }

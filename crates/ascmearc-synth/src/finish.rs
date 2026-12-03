@@ -20,7 +20,12 @@
 //!
 //! A step allocates nothing: the buffer is the one it was given, cut in place (its capacity
 //! is kept).
+//!
+//! [`InSteps`] is the whole of [`render`](crate::render) (or
+//! [`render_muffled`](crate::render_muffled)) in such steps: the voice made, its frames filled a
+//! block a step, and then its finish's steps. It is what a set-up thread's maker runs.
 
+use crate::check::Error;
 use crate::loudness::{self, Loudness, Momentary};
 use crate::sound::Sound;
 use crate::voice::{self, Rendering, Voice};
@@ -85,6 +90,18 @@ impl Finish {
         rate: u32,
         mix: &Loudness,
     ) -> Finish {
+        Finish::of(voice, samples, (sound.gain, sound.spaced()), rate, mix)
+    }
+
+    /// [`Finish::new`] with the two numbers it reads of the sound: its `gain`, and whether it
+    /// is [`Sound::spaced`].
+    fn of(
+        voice: &Voice,
+        samples: Vec<f32>,
+        (gain, spaced): (f64, bool),
+        rate: u32,
+        mix: &Loudness,
+    ) -> Finish {
         let (channels, feed, frames) = (voice.channels(), voice.has_feed(), voice.samples());
         assert_eq!(
             samples.len(),
@@ -98,8 +115,8 @@ impl Finish {
             feed,
             frames,
             rate,
-            gain: sound.gain,
-            spaced: sound.spaced(),
+            gain,
+            spaced,
             mix: *mix,
             loudness: None,
             scale: 0.0,
@@ -237,5 +254,70 @@ impl Finish {
             loudness: self.loudness,
             scale: self.scale,
         })
+    }
+}
+
+/// A slot of a sound rendered in steps of at most [`BLOCK`] frames: the same bits as
+/// [`render`](crate::render), or as [`render_muffled`](crate::render_muffled) when it is given
+/// a muffle's corner. Its frames are filled a block a step, and then its [`Finish`] takes its
+/// own steps. Making it allocates the buffer; a step allocates nothing.
+#[derive(Debug)]
+pub struct InSteps {
+    voice: Voice,
+    samples: Vec<f32>,
+    made: usize,
+    /// The sound's `gain`, and whether it is spaced: what its finish reads of it.
+    sound: (f64, bool),
+    rate: u32,
+    mix: Loudness,
+    finish: Option<Finish>,
+}
+
+impl InSteps {
+    /// Begins slot `slot` of `sound` at `rate` Hz with the mix's numbers, muffled at `muffle`
+    /// Hz when given: the sound, the rate, the slot, the mix's numbers, and the muffle checked
+    /// first, as [`render`](crate::render) checks them.
+    pub fn new(
+        sound: &Sound,
+        rate: u32,
+        slot: u32,
+        mix: &Loudness,
+        muffle: Option<f64>,
+    ) -> Result<InSteps, Error> {
+        let voice = voice::voice_for(sound, rate, slot, mix, muffle)?;
+        Ok(InSteps {
+            samples: vec![0.0; voice::planar_len(&voice)],
+            voice,
+            made: 0,
+            sound: (sound.gain, sound.spaced()),
+            rate,
+            mix: *mix,
+            finish: None,
+        })
+    }
+
+    /// The next step: [`BLOCK`] frames filled, then the finish's steps of [`BLOCK`] frames each
+    /// ([`Finish::step`]). `None` while there are more, then the rendering.
+    ///
+    /// # Panics
+    ///
+    /// If called again after it has given the rendering.
+    pub fn step(&mut self) -> Option<Rendering> {
+        let frames = self.voice.samples();
+        if self.made < frames {
+            let count = BLOCK.min(frames - self.made);
+            self.voice.fill(&mut self.samples, self.made, count);
+            self.made += count;
+            return None;
+        }
+        let finish = match &mut self.finish {
+            Some(finish) => finish,
+            None => {
+                let samples = std::mem::take(&mut self.samples);
+                let finish = Finish::of(&self.voice, samples, self.sound, self.rate, &self.mix);
+                self.finish.insert(finish)
+            }
+        };
+        finish.step()
     }
 }

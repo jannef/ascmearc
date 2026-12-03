@@ -1,0 +1,23 @@
+[package]
+name = "ascmearc-sfx"
+description = "Ascmearc's sound effects on its synthesiser: a sound's place in the game's mix (its category, priority, instances, cooldown, place, and duck), the sound files' form, and the sound set, the bytes the host's set-up thread renders its buffers from (docs/dev/audio.md)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+ascmearc-synth.workspace = true
+# The sound files' form (src/form.rs): for whoever loads them. A `[[sound]]` entry is read as a
+# toml table and split into the mix's fields and the synthesiser's sound.
+serde = { workspace = true, optional = true }
+toml = { workspace = true, optional = true }
+
+[features]
+serde = ["dep:serde", "dep:toml", "ascmearc-synth/serde"]
+
+[lints]
+workspace = true

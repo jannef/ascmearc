@@ -1,6 +1,7 @@
 //! The sounds (`data/sounds/`; docs/design/audio.md §3, docs/dev/audio.md): how each sound is
-//! made, in the synthesiser's own types, with the limits the content may ask for and the mix's
-//! numbers. Presentation only: no rule reads it and it is not in the content fingerprint.
+//! made, in the synthesiser's own types, and how the mixer plays it (`ascmearc_sfx`'s
+//! [`GameSound`]: the sound and its [`ascmearc_sfx::Mix`]), with the limits the content may ask
+//! for and the mix's numbers. Presentation only: no rule reads it and it is not in the content fingerprint.
 //!
 //! A sound of category `music` is a **patch** (docs/design/music.md §9.1): an instrument the
 //! pieces' notes play (`content/music/`), never a sound of its own. The patches are kept apart
@@ -29,6 +30,7 @@ mod render_tests;
 #[cfg(test)]
 mod tests;
 
+use ascmearc_sfx::GameSound;
 use ascmearc_synth::Sound;
 use std::collections::BTreeMap;
 
@@ -43,11 +45,12 @@ pub use mix::{
 /// with no sound in it has the numbers the shipped files hold.
 #[derive(Clone, Debug, Default)]
 pub struct Sounds {
-    sounds: Vec<Sound>,
+    sounds: Vec<GameSound>,
     /// The file each sound came from, for errors that name one later (the rules that play them).
     files: Vec<String>,
     ids: BTreeMap<String, usize>,
-    /// The patches (category `music`), in the table's order, with their files.
+    /// The patches (category `music`), in the table's order, with their files: the
+    /// synthesiser's sounds alone, the music playing them on its own bus.
     patches: Vec<Sound>,
     patch_files: Vec<String>,
     limits: SoundLimits,
@@ -57,12 +60,12 @@ pub struct Sounds {
 
 impl Sounds {
     /// Every sound, in the table's order: `data/sounds/` in path order, then each campaign's.
-    pub fn all(&self) -> &[Sound] {
+    pub fn all(&self) -> &[GameSound] {
         &self.sounds
     }
 
     /// The sound `id`, if the content has one.
-    pub fn get(&self, id: &str) -> Option<&Sound> {
+    pub fn get(&self, id: &str) -> Option<&GameSound> {
         self.ids.get(id).map(|&index| &self.sounds[index])
     }
 
@@ -100,7 +103,7 @@ impl Sounds {
     /// The renderings the set holds: each sound's slots, and each slot of a sound a `heard`
     /// rule plays again at each muffle class (docs/design/audio.md §5.4).
     pub fn buffers(&self) -> u64 {
-        let slots = |sound: &Sound| u64::from(sound.variations.max(1));
+        let slots = |sound: &GameSound| u64::from(sound.sound.variations.max(1));
         let own: u64 = self.sounds.iter().map(slots).sum();
         let heard: u64 = (self.map.heard_sounds().into_iter())
             .filter_map(|id| self.get(id))

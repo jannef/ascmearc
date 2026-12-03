@@ -39,7 +39,7 @@ use ascmearc_core::noise::Volume;
 /// A play asked for, before the burst rules have placed it.
 #[derive(Clone, Copy, Debug)]
 struct Asked<'a> {
-    sound: &'a ascmearc_synth::Sound,
+    sound: &'a ascmearc_sfx::GameSound,
     /// Its group in the set: the sound's index.
     group: u32,
     /// Seconds after the turn was shown.
@@ -118,10 +118,10 @@ pub fn requests(
             else {
                 continue;
             };
-            if settings.reduced && sound.priority < mix.reduced.priority {
+            if settings.reduced && sound.mix.priority < mix.reduced.priority {
                 continue;
             }
-            let (pan, gain, muffle) = place(seen, mix, sound.spatial, settings.mono());
+            let (pan, gain, muffle) = place(seen, mix, sound.mix.spatial, settings.mono());
             let play = Asked {
                 sound,
                 group,
@@ -152,7 +152,7 @@ pub fn requests(
     } as usize;
     // The highest priorities, then the earliest, then the first.
     asked.sort_by(|a, b| {
-        (b.sound.priority.cmp(&a.sound.priority))
+        (b.sound.mix.priority.cmp(&a.sound.mix.priority))
             .then(a.at.total_cmp(&b.at))
             .then(a.order.cmp(&b.order))
     });
@@ -169,8 +169,8 @@ pub fn requests(
     }
     let mut requests = Vec::with_capacity(asked.len());
     for play in asked {
-        let slot = *count % play.sound.variations.max(1);
-        let Some(buffer) = packed.number(&play.sound.id, slot, play.muffle) else {
+        let slot = *count % play.sound.sound.variations.max(1);
+        let Some(buffer) = packed.number(&play.sound.sound.id, slot, play.muffle) else {
             continue;
         };
         *count = count.wrapping_add(1);
@@ -181,14 +181,14 @@ pub fn requests(
                 gain: linear(play.gain),
                 pan: play.pan,
                 width: if settings.mono() { 0.0 } else { 1.0 },
-                bus: bus(play.sound.category),
-                priority: play.sound.priority.min(u32::from(u8::MAX)) as u8,
+                bus: bus(play.sound.mix.category),
+                priority: play.sound.mix.priority.min(u32::from(u8::MAX)) as u8,
                 group: play.group,
-                instances: play.sound.instances.min(u32::from(u8::MAX)) as u8,
-                duck: duck(play.sound, settings),
+                instances: play.sound.mix.instances.min(u32::from(u8::MAX)) as u8,
+                duck: duck(&play.sound.mix, settings),
             },
             delay: play.at,
-            cooldown: play.sound.cooldown,
+            cooldown: play.sound.mix.cooldown,
             turn: true,
         });
     }

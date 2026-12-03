@@ -1,15 +1,16 @@
 //! The makers the game gives the host (docs/design/audio.md §2.4, docs/design/music.md §11.1):
-//! the synthesiser's [`set::Maker`] behind the seam's [`BufferMaker`], and `ascmearc-music`'s
-//! timed scores and streams behind its [`StreamMaker`]. The host calls them on its set-up
-//! thread and nowhere else; the game's thread never does. When the host renders its streams
-//! ahead of the audio thread it gives the music more than one thread
+//! the sound set's [`set::Maker`] (`ascmearc-sfx`) behind the seam's [`BufferMaker`], and
+//! `ascmearc-music`'s timed scores and streams behind its [`StreamMaker`]. The host calls them
+//! on its set-up thread and nowhere else; the game's thread never does. When the host renders
+//! its streams ahead of the audio thread it gives the music more than one thread
 //! ([`StreamMaker::threads`]), and each stream's voices are rendered by a shared [`Band`] of
 //! them, on as many as its piece costs budgets ([`Build::budgets`]; docs/dev/music.md
 //! "Rendered ahead").
 
 use crate::frontend::{Buffer, BufferMaker, Mark, Step, Stream, StreamMaker};
 use ascmearc_music::{Band, Build, MusicStream, Progress, Quality, Timed};
-use ascmearc_synth::{Crew, InTurn, set};
+use ascmearc_sfx::set;
+use ascmearc_synth::{Crew, InTurn};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 

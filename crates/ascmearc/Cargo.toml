@@ -25,6 +25,7 @@ tracing.workspace = true
 ascmearc-assets.workspace = true
 ascmearc-core.workspace = true
 # The sound set as bytes, and the maker the host renders it with (`src/audio/`).
+ascmearc-sfx.workspace = true
 ascmearc-synth.workspace = true
 # The music's maker: a piece timed in steps, and its stream (`src/audio/makers.rs`).
 ascmearc-music.workspace = true

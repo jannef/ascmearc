@@ -1,5 +1,5 @@
 //! The worker's side (docs/design/audio.md §2.6, §6.6): the web's set-up thread. It renders
-//! the sound set's buffers at the context's rate with the synthesiser's [`set::Maker`], the
+//! the sound set's buffers at the context's rate with `ascmearc-sfx`'s [`set::Maker`], the
 //! code the desktop's set-up thread runs through the game's maker, one bounded step at a time,
 //! and hands each to its script to send to the worklet, **keeping nothing**: the worklet holds
 //! the buffers in its region, and the worker keeps only their numbers and sizes.
@@ -23,7 +23,7 @@
 use crate::builds::Builds;
 use crate::worklet::Heard;
 use ascmearc_engine::audio::{TABLE, cache_bytes};
-use ascmearc_synth::set;
+use ascmearc_sfx::set;
 use std::collections::VecDeque;
 
 /// What one call of [`Worker::step`] did, for the script.

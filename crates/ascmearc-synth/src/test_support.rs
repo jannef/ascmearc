@@ -5,12 +5,26 @@ use std::f64::consts::TAU;
 use crate::check::Error;
 use crate::finish::{BLOCK, Finish};
 use crate::loudness::Loudness;
-use crate::sound::{Category, Curve, Layer, Move, Sound, Wave};
+use crate::sound::{
+    Breath, Curve, Echo, Formant, Jitter, Jump, Layer, Limits, Move, Onset, PatchLimits, Pluck,
+    Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
+};
 use crate::voice::{Rendering, Voice};
+
+/// What a sound may ask for in the tests: the design's numbers (docs/design/audio.md §3.5),
+/// which the game's data holds too.
+pub(crate) const LIMITS: Limits = Limits {
+    layers: 5,
+    length: 8.0,
+    variations: 8,
+};
+
+/// What a patch may ask for in the tests: the design's number (docs/design/music.md §9.4).
+pub(crate) const PATCH_LIMITS: PatchLimits = PatchLimits { layers: 2 };
 
 /// A sound of these layers, every other field at its default.
 pub(crate) fn sound(layers: impl IntoIterator<Item = Layer>) -> Sound {
-    Sound::new("test", Category::World, layers.into_iter().collect())
+    Sound::new("test", layers.into_iter().collect())
 }
 
 /// The layers of `sound` alone, added: before the band's top, the DC blocker, the tail's fade, and the
@@ -265,4 +279,109 @@ pub(crate) fn patches() -> Vec<(&'static str, Sound)> {
         ("hit", sound(hit())),
     ];
     patches.into_iter().map(named).collect()
+}
+
+/// A stereo sound with every optional field of a sound and of a layer given, an echo, a room,
+/// and a feed: what the codec must carry whole.
+pub(crate) fn everything() -> Sound {
+    let mut tone = Layer::new(Wave::Pulse);
+    tone.freq = Some(Move::over(440.0, 220.0, 0.05));
+    tone.duty = Some(Move::new(0.25, 0.5));
+    tone.pit = true;
+    tone.jumps = vec![Jump {
+        at: 0.05,
+        semitones: 7.0,
+    }];
+    tone.vibrato = Some(Vibrato {
+        depth: 0.3,
+        rate: 6.0,
+        after: 0.02,
+    });
+    tone.repeat = Some(12.0);
+    tone.attack = 0.004;
+    tone.hold = 0.05;
+    tone.decay = 0.2;
+    tone.curve = Curve::Linear;
+    tone.tremolo = Some(Tremolo {
+        depth: 0.2,
+        rate: 9.0,
+    });
+    tone.level = -3.0;
+    tone.lowpass = Some(Move::fixed(4000.0));
+    tone.resonance = Some(1.2);
+    tone.highpass = Some(Move::fixed(80.0));
+    tone.pan = -0.4;
+    tone.bright = Some(0.05);
+    tone.scoop = Some(Scoop {
+        semitones: -1.0,
+        over: 0.03,
+    });
+    tone.breath = Some(Breath {
+        level: -30.0,
+        centre: 2500.0,
+        q: Some(0.8),
+        onset: Some(Onset {
+            level: -6.0,
+            fall: 0.02,
+        }),
+    });
+    tone.formants = [
+        Some(Formant {
+            freq: 1100.0,
+            gain: 9.0,
+            q: 4.0,
+        }),
+        Some(Formant {
+            freq: 2800.0,
+            gain: -4.0,
+            q: 2.0,
+        }),
+        None,
+    ];
+    tone.unison = Some(Unison {
+        voices: 3,
+        detune: 12.0,
+        spread: 0.7,
+        phase: 0.5,
+    });
+    let mut grit = Layer::new(Wave::LfsrShort);
+    grit.freq = Some(Move::fixed(2000.0));
+    grit.at = 0.01;
+    grit.crush_rate = Some(Move::new(8000.0, 3000.0));
+    grit.crush_bits = Some(6);
+    grit.drive = Some(4.0);
+    grit.pan = 0.5;
+    let mut string = Layer::new(Wave::Pluck);
+    string.freq = Some(Move::fixed(330.0));
+    string.pluck = Some(Pluck {
+        ring: 0.8,
+        damp: 2500.0,
+        bright: 0.3,
+        lowest: 110.0,
+    });
+    let mut sound = Sound::new("everything", vec![tone, grit, string]);
+    sound.gain = -2.0;
+    sound.variations = 3;
+    sound.jitter = Some(Jitter {
+        pitch: 0.5,
+        time: 0.05,
+        filter: 0.1,
+    });
+    sound.seed = Some("named".into());
+    sound.echo = Some(Echo {
+        delay: 0.12,
+        feedback: 0.3,
+        mix: 0.4,
+        lowpass: 3000.0,
+        spread: 0.5,
+    });
+    sound.reverb = Some(Reverb {
+        size: 1.0,
+        decay: 0.4,
+        damp: 2000.0,
+        mix: 0.3,
+        width: 0.6,
+    });
+    sound.lfe = Some(-6.0);
+    sound
 }

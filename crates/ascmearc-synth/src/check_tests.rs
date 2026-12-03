@@ -3,6 +3,7 @@
 
 use crate::check::{Error, MAX_JUMPS, Problem, range, validate, validate_rate};
 use crate::sound::{Jump, Layer, Limits, Move, Tremolo, Vibrato, Wave};
+use crate::test_support::LIMITS;
 use crate::test_support::dry as render;
 use crate::test_support::sound;
 use crate::voice::Voice;
@@ -42,7 +43,7 @@ fn full() -> Layer {
 }
 
 fn refusal(layer: Layer) -> Error {
-    validate(&sound([layer]), &Limits::DEFAULT).expect_err("the layer is refused")
+    validate(&sound([layer]), &LIMITS).expect_err("the layer is refused")
 }
 
 fn vibrato(layer: &mut Layer) -> &mut Vibrato {
@@ -75,7 +76,7 @@ impl Verdict for Result<(), Error> {
 
 #[test]
 fn the_full_layer_is_accepted() {
-    assert_eq!(validate(&sound([full()]), &Limits::DEFAULT), Ok(()));
+    assert_eq!(validate(&sound([full()]), &LIMITS), Ok(()));
 }
 
 /// Every numeric field, the range it must be in, and how to set it.
@@ -215,7 +216,7 @@ fn the_extremes_a_pitch_can_reach_are_checked() {
         layer.freq = Some(Move::fixed(edge));
         layer.jumps.clear();
         layer.vibrato = None;
-        assert_eq!(validate(&sound([layer]), &Limits::DEFAULT), Ok(()));
+        assert_eq!(validate(&sound([layer]), &LIMITS), Ok(()));
     }
 }
 
@@ -242,7 +243,7 @@ fn a_field_that_means_nothing_where_it_stands_is_refused() {
     }
     for wave in [Wave::White, Wave::Pink, Wave::Brown] {
         assert_eq!(
-            validate(&sound([Layer::new(wave)]), &Limits::DEFAULT),
+            validate(&sound([Layer::new(wave)]), &LIMITS),
             Ok(()),
             "{wave:?}"
         );
@@ -330,7 +331,7 @@ fn a_repeat_holds_its_moves_and_jumps_within_one_turn() {
         "0.1 s is longer than a turn"
     );
     freq(&mut layer).over = Some(0.04);
-    assert_eq!(validate(&sound([layer.clone()]), &Limits::DEFAULT), Ok(()));
+    assert_eq!(validate(&sound([layer.clone()]), &LIMITS), Ok(()));
     layer.jumps = vec![Jump {
         at: 0.05,
         semitones: 1.0,
@@ -341,11 +342,11 @@ fn a_repeat_holds_its_moves_and_jumps_within_one_turn() {
 #[test]
 fn a_sound_has_one_to_the_limits_layers_and_the_limits_length() {
     let none = sound([]);
-    let error = validate(&none, &Limits::DEFAULT).expect_err("no layers");
+    let error = validate(&none, &LIMITS).expect_err("no layers");
     assert_eq!((error.layer, error.field), (None, "layer"));
 
     let six = sound(vec![full(); 6]);
-    let error = validate(&six, &Limits::DEFAULT).expect_err("six layers");
+    let error = validate(&six, &LIMITS).expect_err("six layers");
     assert_eq!(
         error.problem,
         Problem::Count {
@@ -359,7 +360,7 @@ fn a_sound_has_one_to_the_limits_layers_and_the_limits_length() {
     let mut long = full();
     long.at = 3.9;
     long.hold = 4.0;
-    let error = validate(&sound([long]), &Limits::DEFAULT).expect_err("8.11 s");
+    let error = validate(&sound([long]), &LIMITS).expect_err("8.11 s");
     assert_eq!((error.layer, error.field), (None, "length"));
 }
 
@@ -411,6 +412,6 @@ fn every_refusal_reads_as_a_sentence() {
         "layer 1: `freq` reaches 32000 Hz with its jumps and vibrato, outside 20 to 16000"
     );
     let none = sound([]);
-    let error = validate(&none, &Limits::DEFAULT).expect_err("no layers");
+    let error = validate(&none, &LIMITS).expect_err("no layers");
     assert_eq!(error.to_string(), "0 `layer`, outside 1 to 5");
 }

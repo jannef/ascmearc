@@ -3,10 +3,9 @@
 //! every rate, nothing subnormal, and a bank of one partial the plain wave to the bit.
 
 use crate::check::{Problem, range};
-use crate::loudness::Loudness;
 use crate::partials::{Bank, SILENT, TOP_FROM, TOP_TO, top};
-use crate::set::{Set, pack};
-use crate::sound::{Jitter, Layer, Limits, MAX_PARTIALS, Move, Partial, Wave};
+use crate::sound::{Jitter, Layer, MAX_PARTIALS, Move, Partial, Wave};
+use crate::test_support::{LIMITS, PATCH_LIMITS};
 use crate::test_support::{decibels, dry, power_at, sound, steady};
 use crate::validate;
 
@@ -243,10 +242,9 @@ fn a_slots_jitter_stretches_the_partials_times() {
         pitch: 0.0,
         time: 0.5,
         filter: 0.0,
-        gain: 0.0,
     });
-    assert_eq!(validate(&sound([layer.clone()]), &Limits::DEFAULT), Ok(()));
-    let error = validate(&jittery, &Limits::DEFAULT).expect_err("refused");
+    assert_eq!(validate(&sound([layer.clone()]), &LIMITS), Ok(()));
+    let error = validate(&jittery, &LIMITS).expect_err("refused");
     assert_eq!(error.field, "partials.decay");
     assert!(matches!(error.problem, Problem::Jittered { .. }));
     layer.partials[0] = Partial {
@@ -254,14 +252,14 @@ fn a_slots_jitter_stretches_the_partials_times() {
         ..Partial::new(1.0, 5.0)
     };
     jittery.layers[0] = layer;
-    let error = validate(&jittery, &Limits::DEFAULT).expect_err("refused");
+    let error = validate(&jittery, &LIMITS).expect_err("refused");
     assert_eq!(error.field, "partials.attack");
 }
 
 #[test]
 fn a_bank_that_is_not_the_vocabulary_is_refused() {
     let refused = |layer: Layer| {
-        let error = validate(&sound([layer]), &Limits::DEFAULT).expect_err("refused");
+        let error = validate(&sound([layer]), &LIMITS).expect_err("refused");
         (error.field, error.problem)
     };
     // A noise has no pitch to take a ratio of.
@@ -277,13 +275,7 @@ fn a_bank_that_is_not_the_vocabulary_is_refused() {
     let (field, problem) = refused(bank(Wave::Sine, 440.0, 0.1, &many));
     assert_eq!(field, "partials");
     assert!(matches!(problem, Problem::Count { count: 17, .. }));
-    assert!(
-        validate(
-            &sound([bank(Wave::Sine, 440.0, 0.1, &many[1..])]),
-            &Limits::DEFAULT
-        )
-        .is_ok()
-    );
+    assert!(validate(&sound([bank(Wave::Sine, 440.0, 0.1, &many[1..])]), &LIMITS).is_ok());
     // Each number in its range.
     for (partial, named, wanted) in [
         (ringing(0.05, 0.0), "partials.ratio", range::PARTIAL_RATIO),
@@ -322,13 +314,10 @@ fn a_bank_that_is_not_the_vocabulary_is_refused() {
 fn a_patch_of_partials_is_checked_as_one() {
     let mut patch = sound([bank(Wave::Sine, 440.0, 0.1, &[ringing(40.0, 0.0)])]);
     patch.root = Some(69);
-    let error = crate::validate_patch(&patch, &crate::PatchLimits::DEFAULT).expect_err("refused");
+    let error = crate::validate_patch(&patch, &PATCH_LIMITS).expect_err("refused");
     assert_eq!((error.layer, error.field), (Some(1), "partials.ratio"));
     patch.layers[0].partials[0].ratio = 4.0;
-    assert_eq!(
-        crate::validate_patch(&patch, &crate::PatchLimits::DEFAULT),
-        Ok(())
-    );
+    assert_eq!(crate::validate_patch(&patch, &PATCH_LIMITS), Ok(()));
 }
 
 #[test]
@@ -352,6 +341,5 @@ fn the_partials_cross_the_seam_as_written() {
     ]);
     cymbal.id = "cymbal".to_owned();
     let sounds = vec![cymbal];
-    let set = Set::read(&pack(&sounds, &Loudness::DEFAULT, &[])).expect("it reads back");
-    assert_eq!(set.sounds, sounds);
+    assert_eq!(crate::bank::read(&crate::bank::write(&sounds)), Ok(sounds));
 }

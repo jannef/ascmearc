@@ -5,7 +5,7 @@
 
 use crate::filter::flush;
 use crate::loudness::{self, Loudness};
-use crate::sound::{Category, Echo, Layer, Reverb, Sound, Wave};
+use crate::sound::{Echo, Layer, Reverb, Sound, Wave};
 use crate::space::{Hall, LowFeed, Space};
 use crate::test_support::rms;
 use crate::voice::{Rendering, Voice, render};
@@ -22,7 +22,7 @@ fn thunder() -> Sound {
     boom.at = 0.03;
     boom.hold = 0.15;
     boom.decay = 0.6;
-    let mut sound = Sound::new("thunder", Category::Magic, vec![crack, boom]);
+    let mut sound = Sound::new("thunder", vec![crack, boom]);
     sound.echo = Some(Echo {
         delay: 0.29,
         feedback: 0.33,
@@ -349,7 +349,7 @@ fn a_pan_puts_a_layer_to_its_side_at_constant_power() {
     let mut layer = Layer::new(Wave::Sine);
     layer.freq = Some(crate::sound::Move::fixed(440.0));
     layer.hold = 0.2;
-    let centred = Sound::new("tone", Category::World, vec![layer.clone()]);
+    let centred = Sound::new("tone", vec![layer.clone()]);
     let centre = rms(&mono(&centred, 48000));
     for pan in [-1.0, -0.3, 0.5, 1.0] {
         let mut panned = centred.clone();

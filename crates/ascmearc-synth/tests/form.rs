@@ -6,8 +6,15 @@ use std::fmt::Write;
 
 use ascmearc_synth::stats::{Stats, hash};
 use ascmearc_synth::{
-    Category, Curve, File, Jitter, Layer, Limits, Loudness, Move, Pluck, Sound, Tremolo, Wave,
-    render, validate,
+    Curve, File, Jitter, Layer, Limits, Loudness, Move, Pluck, Sound, Tremolo, Wave, render,
+    validate,
+};
+
+/// What a sound may ask for here: the design's numbers (§3.5), which the game's data holds too.
+const LIMITS: Limits = Limits {
+    layers: 5,
+    length: 8.0,
+    variations: 8,
 };
 
 const FIRST: &str = include_str!("sounds/first.toml");
@@ -38,28 +45,19 @@ fn the_designs_beep_reads_as_written() {
         // A square is a pulse at half duty, and says no duty.
         ..Layer::new(Wave::Pulse)
     };
-    let wanted = Sound {
-        spatial: false,
-        priority: 8,
-        instances: 1,
-        cooldown: 0.12,
-        ..Sound::new("beep", Category::Interface, vec![layer])
-    };
-    assert_eq!(beep, &wanted);
-    assert_eq!(validate(beep, &Limits::DEFAULT), Ok(()));
+    assert_eq!(beep, &Sound::new("beep", vec![layer]));
+    assert_eq!(validate(beep, &LIMITS), Ok(()));
 }
 
 #[test]
 fn the_designs_lightning_reads_as_written() {
     let crack = &first()[1];
     assert_eq!(crack.id, "lightning_crack");
-    assert_eq!(crack.category, Category::Magic);
-    assert_eq!((crack.duck, crack.variations), (4.0, 3));
+    assert_eq!(crack.variations, 3);
     let jitter = Jitter {
         pitch: 2.0,
         time: 0.1,
         filter: 0.0,
-        gain: 0.0,
     };
     assert_eq!(crack.jitter, Some(jitter));
     assert_eq!(crack.layers.len(), 3);
@@ -76,9 +74,9 @@ fn the_designs_lightning_reads_as_written() {
     assert_eq!(crackle.highpass, Some(Move::fixed(800.0)));
     assert_eq!(crackle.crush_bits, Some(4));
     // What is left out is the default.
-    assert_eq!((crack.priority, crack.cooldown, crack.gain), (8, 0.05, 0.0));
+    assert_eq!((crack.gain, crack.seed.as_deref()), (0.0, None));
     assert_eq!((crackle.attack, crackle.hold), (0.002, 0.0));
-    assert_eq!(validate(crack, &Limits::DEFAULT), Ok(()));
+    assert_eq!(validate(crack, &LIMITS), Ok(()));
 }
 
 #[test]
@@ -86,15 +84,9 @@ fn every_field_reads() {
     let text = r#"
         [[sound]]
         id = "all"
-        category = "alerts"
-        priority = 9
-        instances = 3
-        cooldown = 1
-        spatial = false
         gain = -3.5
-        duck = 2
         variations = 2
-        jitter = { pitch = 1, time = 0.1, filter = 2, gain = 3 }
+        jitter = { pitch = 1, time = 0.1, filter = 2 }
         root = "F#3"
 
         [[sound.layer]]
@@ -124,11 +116,8 @@ fn every_field_reads() {
     "#;
     let sounds = toml::from_str::<File>(text).expect("it reads").sounds;
     let sound = &sounds[0];
-    assert_eq!(validate(sound, &Limits::DEFAULT), Ok(()));
-    assert_eq!(sound.category, Category::Alerts);
-    assert_eq!((sound.priority, sound.instances), (9, 3));
-    assert_eq!((sound.cooldown, sound.gain, sound.duck), (1.0, -3.5, 2.0));
-    assert!(!sound.spatial);
+    assert_eq!(validate(sound, &LIMITS), Ok(()));
+    assert_eq!(sound.gain, -3.5);
     assert_eq!(sound.root, Some(54));
     let layer = &sound.layers[0];
     assert_eq!(layer.freq, Some(Move::over(400.0, 800.0, 0.05)));
@@ -146,7 +135,7 @@ fn every_field_reads() {
 fn what_is_not_the_vocabulary_is_refused() {
     let sound = |extra: &str, layer: &str| {
         format!(
-            "[[sound]]\nid = \"x\"\ncategory = \"world\"\n{extra}\n[[sound.layer]]\nwave = \
+            "[[sound]]\nid = \"x\"\n{extra}\n[[sound.layer]]\nwave = \
              \"sine\"\nfreq = 440\n{layer}\n"
         )
     };
@@ -171,16 +160,15 @@ fn what_is_not_the_vocabulary_is_refused() {
     assert!(refusal(&sound("", "tremolo = { depth = 0.5 }")).contains("missing field `rate`"));
     // Words that are not the vocabulary's.
     assert!(refusal(&sound("", "curve = \"log\"")).contains("unknown variant"));
-    assert!(
-        refusal("[[sound]]\nid = \"x\"\ncategory = \"ambience\"\n").contains("unknown variant")
-    );
-    let tan = "[[sound]]\nid = \"x\"\ncategory = \"world\"\n[[sound.layer]]\nwave = \"tan\"\n";
+    // A game's mix fields are not the synthesiser's (`ascmearc-sfx` reads them).
+    let message = refusal("[[sound]]\nid = \"x\"\ncategory = \"world\"\n");
+    assert!(message.contains("unknown field `category`"), "{message}");
+    let tan = "[[sound]]\nid = \"x\"\n[[sound.layer]]\nwave = \"tan\"\n";
     assert!(refusal(tan).contains("unknown variant"));
-    // A sound says its id and its category.
-    assert!(refusal("[[sound]]\ncategory = \"world\"\n").contains("missing field `id`"));
-    assert!(refusal("[[sound]]\nid = \"x\"\n").contains("missing field `category`"));
+    // A sound says its id.
+    assert!(refusal("[[sound]]\n").contains("missing field `id`"));
     // A square has no duty to say.
-    let square = "[[sound]]\nid = \"x\"\ncategory = \"world\"\n[[sound.layer]]\nwave = \
+    let square = "[[sound]]\nid = \"x\"\n[[sound.layer]]\nwave = \
                   \"square\"\nfreq = 440\nduty = 0.3\n";
     let message = refusal(square);
     assert!(
@@ -188,7 +176,7 @@ fn what_is_not_the_vocabulary_is_refused() {
         "{message}"
     );
     // A root that is no pitch.
-    let message = refusal("[[sound]]\nid = \"x\"\ncategory = \"world\"\nroot = \"H4\"\n");
+    let message = refusal("[[sound]]\nid = \"x\"\nroot = \"H4\"\n");
     assert!(message.contains("`root` is not a pitch name"), "{message}");
     // Something else beside the sounds.
     assert!(refusal("[limits]\nlayers = 4\n").contains("unknown field"));
@@ -269,7 +257,6 @@ const SPACED: &str = "\
 [[sound]]
 id = \"storm\"
 seed = \"lightning_b_rolling\"
-category = \"magic\"
 echo = { delay = 0.29, feedback = 0.33, mix = 0.55, lowpass = 400, spread = -0.7 }
 reverb = { size = 2.0, decay = 1.8, damp = 1800, mix = 0.8, width = 1.0 }
 lfe = -6
@@ -294,7 +281,7 @@ fn the_space_and_the_place_read_as_written() {
         .expect("it reads")
         .sounds
         .remove(0);
-    assert_eq!(validate(&sound, &Limits::DEFAULT), Ok(()));
+    assert_eq!(validate(&sound, &LIMITS), Ok(()));
     assert_eq!(sound.seed.as_deref(), Some("lightning_b_rolling"));
     assert_eq!(sound.lfe, Some(-6.0));
     let echo = sound.echo.expect("an echo");
@@ -312,7 +299,7 @@ fn the_space_and_the_place_read_as_written() {
         .expect("it reads")
         .sounds
         .remove(0);
-    let error = validate(&sound, &Limits::DEFAULT).expect_err("refused");
+    let error = validate(&sound, &LIMITS).expect_err("refused");
     assert_eq!(
         error.to_string(),
         "`echo.lowpass` is 300, outside 400 to 20000"
@@ -331,7 +318,7 @@ fn the_strings_test_sounds_read_as_written() {
         ["string_section_chord", "harp_arpeggio", "pizzicato_chord"]
     );
     for sound in &sounds {
-        assert_eq!(validate(sound, &Limits::DEFAULT), Ok(()), "{}", sound.id);
+        assert_eq!(validate(sound, &LIMITS), Ok(()), "{}", sound.id);
     }
     let unison = sounds[0].layers[0].unison.expect("in unison");
     // A left-out `phase` is 1: every copy starts anywhere.

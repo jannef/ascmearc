@@ -8,12 +8,12 @@ use crate::bank;
 use crate::check::{range, validate};
 use crate::filter::DC_HZ;
 use crate::loudness::{self, Loudness, momentary, momentary_stereo};
-use crate::set;
 use crate::sound::{
-    Breath, Category, Curve, Echo, Formant, Jitter, Jump, Layer, Limits, Move, Onset, Partial,
-    Pluck, Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
+    Breath, Curve, Echo, Formant, Jitter, Jump, Layer, Limits, Move, Onset, Partial, Pluck, Reverb,
+    Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
 };
 use crate::stats::hash;
+use crate::test_support::LIMITS;
 use crate::test_support::{bits, stepped};
 use crate::voice::{TAIL, Voice, render};
 
@@ -256,51 +256,36 @@ prop_compose! {
     fn sound()(
         layers in prop::collection::vec(staged(), 1..=5),
         (echo, reverb, lfe, pans, seed) in spaces(),
-        category in prop::sample::select(vec![
-            Category::Interface,
-            Category::World,
-            Category::Combat,
-            Category::Magic,
-            Category::Alerts,
-            Category::Music,
-        ]),
-        (priority, instances, variations) in (0_u32..=9, 1_u32..=8, 1_u32..=8),
-        (cooldown, gain, duck) in (share(), share(), share()),
-        spatial in any::<bool>(),
-        jitter in prop::option::of((share(), share(), share(), share())),
+        variations in 1_u32..=8,
+        gain in share(),
+        jitter in prop::option::of((share(), share(), share())),
         id in "[a-z_]{1,12}",
         root in prop::option::of(0_u8..=127),
     ) -> Sound {
         let mut sound = Sound {
-            priority,
-            instances,
-            cooldown: within(range::COOLDOWN, cooldown),
-            spatial,
             gain: within(range::GAIN, gain),
-            duck: within(range::DUCK, duck),
             variations,
-            jitter: jitter.map(|(pitch, time, filter, gain)| Jitter {
+            jitter: jitter.map(|(pitch, time, filter)| Jitter {
                 pitch: within(range::JITTER_SEMITONES, pitch),
                 time: within(range::JITTER_TIME, time),
                 filter: within(range::JITTER_SEMITONES, filter),
-                gain: within(range::JITTER_GAIN, gain),
             }),
             echo,
             reverb,
             lfe,
             seed,
             root,
-            ..Sound::new(&id, category, layers)
+            ..Sound::new(&id, layers)
         };
         for (layer, pan) in sound.layers.iter_mut().zip(pans) {
             layer.pan = pan.unwrap_or(0.0);
         }
         // An echo's and a room's tails can be longer than a sound may be.
-        if validate(&sound, &Limits::DEFAULT).is_err() {
+        if validate(&sound, &LIMITS).is_err() {
             sound.echo = None;
             sound.reverb = None;
         }
-        if validate(&sound, &Limits::DEFAULT).is_err() {
+        if validate(&sound, &LIMITS).is_err() {
             sound.jitter = None;
             if !noisy(&sound) {
                 sound.variations = 1;
@@ -353,7 +338,7 @@ proptest! {
         slot in 0_u32..8,
         mix in mix(),
     ) {
-        prop_assert_eq!(validate(&sound, &Limits::DEFAULT), Ok(()), "the generator's own fault");
+        prop_assert_eq!(validate(&sound, &LIMITS), Ok(()), "the generator's own fault");
         prop_assert_eq!(mix.validate(), Ok(()), "the generator's own fault");
         let slot = slot % sound.variations;
         let rendering = render(&sound, rate, slot, &mix).expect("an accepted sound renders");
@@ -523,7 +508,7 @@ proptest! {
             10 => layer.drive = Some(factor),
             11 => layer.crush_bits = Some(factor.min(1.0e9) as u32),
             12 => sound.gain = factor,
-            _ => sound.jitter = Some(Jitter { pitch: 0.0, time: factor, filter: 0.0, gain: 0.0 }),
+            _ => sound.jitter = Some(Jitter { pitch: 0.0, time: factor, filter: 0.0 }),
         }
         // And up to nine layers: a voice holds eight.
         let first = sound.layers[0].clone();
@@ -645,19 +630,14 @@ fn with_extras(mut sound: Sound, (voices, on, x): (u32, [bool; 7], [f64; 18])) -
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(256))]
 
-    /// The list codec ([`bank`]) gives back every sound it was given, field for field, and the
-    /// sound set's bytes begin with the list's.
+    /// The list codec ([`bank`]) gives back every sound it was given, field for field.
     #[test]
     fn a_list_of_sounds_round_trips(
         sounds in prop::collection::vec((sound(), extras()), 0..4),
-        mix in mix(),
     ) {
         let sounds: Vec<Sound> = sounds.into_iter().map(|(s, e)| with_extras(s, e)).collect();
         let bytes = bank::write(&sounds);
-        prop_assert_eq!(bank::read(&bytes), Ok(sounds.clone()));
-        let set = set::pack(&sounds, &mix, &[]);
-        prop_assert_eq!(&set[..bytes.len()], &bytes[..]);
-        prop_assert_eq!(set::Set::read(&set).map(|set| set.sounds), Ok(sounds));
+        prop_assert_eq!(bank::read(&bytes), Ok(sounds));
     }
 
     /// Every cut of a list's bytes is refused, and any bytes at all, damaged or drawn, are
@@ -679,5 +659,28 @@ proptest! {
             *byte ^= n;
         }
         let _ = bank::read(&damaged);
+    }
+}
+
+/// The case `a_voice_keeps_its_promises` once shrank to (#2326: a voice wrote subnormals), kept
+/// by hand: its saved seed stopped drawing it when the strategy lost the mixer's fields (#2427).
+/// A quiet low sine through a low-pass at its floor, hard right, at an odd rate.
+#[test]
+fn a_quiet_low_pass_rings_down_with_no_subnormal() {
+    let mut layer = Layer::new(Wave::Sine);
+    layer.freq = Some(Move::fixed(81.0));
+    layer.attack = 0.0005;
+    layer.hold = 0.0;
+    layer.decay = 0.002;
+    layer.level = -40.0;
+    layer.lowpass = Some(Move::fixed(20.0));
+    layer.pan = 1.0;
+    let sound = Sound {
+        gain: -24.0,
+        ..Sound::new("a", vec![layer])
+    };
+    assert_eq!(validate(&sound, &LIMITS), Ok(()));
+    for plane in planes(&sound, 425_923, 0, &[1]) {
+        assert!(plane.iter().all(|s| s.is_finite() && !s.is_subnormal()));
     }
 }
