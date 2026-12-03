@@ -24,8 +24,8 @@
 //! cell that passes sound, losing [`STEP_LOSS`] per orthogonal step and [`DIAGONAL_LOSS`] per
 //! diagonal one, plus the `muffle` of each cell it enters (a closed door takes 30). Solid terrain
 //! (neither walkable nor transparent: walls, rock, trees) blocks sound unless it has a `muffle`,
-//! and so does terrain with `blocks_sound` (a fitting light passes: a wall torch on its
-//! bracket, #2480), and a diagonal step needs one of the two cells beside it to let sound through unmuffled, so
+//! and so does terrain with `blocks_sound` (one that light and sight pass; none built in, there
+//! for mods; #2480), and a diagonal step needs one of the two cells beside it to let sound through unmuffled, so
 //! sound goes around corners but never through walls or past a closed door's corner. The
 //! loudness at a cell is that of its loudest path (integer Dijkstra, so the result does not
 //! depend on search order). The search stops below the quietest threshold of the listeners in

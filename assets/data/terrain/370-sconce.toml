@@ -1,15 +1,13 @@
-# Light sources. A wall torch on its bracket, in the cell before its wall (a room's corner, along a
-# wall): sight and light pass it. One set in the wall itself is `wall_sconce`.
+# Light sources. A torch on its stand, in the cell before a wall (a room's corner, along a wall) or
+# free-standing: sight, light, and sound pass it. One set in the wall itself is `wall_sconce`.
 
 [[terrain]]
 id = "sconce"
-name = "wall torch"
+name = "torch stand"
 glyph = "¡"
 fg = "#ffb860"
 ground = "floor"
 walkable = false
-# Sound stops at it as at the wall behind it (#2480).
-blocks_sound = true
 light = "sconce"
 glow = 0.4
 stains = false

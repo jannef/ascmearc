@@ -103,7 +103,7 @@ pub(super) fn local_terrain(content: &Content) -> String {
             notes.push("on fire: burns who is in it ([Fire](fire.md))".into());
         }
         match t.muffle {
-            // Seen through but set in a wall: it stops sound as the wall does.
+            // Seen through, but it stops sound (`blocks_sound`).
             None if t.transparent => notes.push("blocks sound".into()),
             None => {}
             Some(0) if t.walkable || t.transparent => {}

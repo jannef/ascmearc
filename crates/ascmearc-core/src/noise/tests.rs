@@ -52,8 +52,8 @@ closes_to = "door_closed"
 toggle_noise = 70
 
 [[terrain]]
-id = "sconce"
-name = "wall torch"
+id = "glass"
+name = "glass pane"
 glyph = "!"
 fg = "#ffb860"
 walkable = false
@@ -86,7 +86,7 @@ const LEGEND: &str = r##"
 "~" = "water"
 "+" = "door_closed"
 "'" = "door_open"
-"!" = "sconce"
+"!" = "glass"
 "##;
 
 /// Content with one level `t` drawn by `map` (rows of the legend above; it needs no `@`).
@@ -212,17 +212,18 @@ fn closed_doors_muffle_and_open_doors_do_not() {
 }
 
 #[test]
-fn a_wall_torch_blocks_sound_as_its_wall_does() {
-    // Two rooms whose wall has a torch in it (#2480): it lets light through, never sound.
-    let torch = "#######\n#..!..#\n#######\n";
+fn blocks_sound_stops_sound_where_sight_passes() {
+    // Two rooms whose wall has a pane of glass in it (#2480; no built-in terrain, a mod's): it
+    // lets light through, never sound.
+    let glass = "#######\n#..!..#\n#######\n";
     let wall = "#######\n#..#..#\n#######\n";
-    assert_eq!(heard_at(torch, (1, 1), 200, (5, 1)), 0);
+    assert_eq!(heard_at(glass, (1, 1), 200, (5, 1)), 0);
     assert_eq!(heard_at(wall, (1, 1), 200, (5, 1)), 0);
     // Nor does it let sound past its corner: a diagonal step beside it needs the other cell open.
     let corner = "####\n#.!#\n#!.#\n####\n";
     assert_eq!(heard_at(corner, (1, 1), 200, (2, 2)), 0);
-    let content = content(torch);
-    let def = content.terrain(content.terrain_id("sconce").expect("a torch"));
+    let content = content(glass);
+    let def = content.terrain(content.terrain_id("glass").expect("a pane"));
     assert!(def.transparent && def.muffle.is_none());
 }
 

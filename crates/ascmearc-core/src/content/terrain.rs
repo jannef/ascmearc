@@ -142,7 +142,7 @@ pub(super) struct TerrainSpec {
     /// Loudness a sound loses entering the cell; none: 0, or for solid terrain (neither walkable
     /// nor transparent) blocking sound.
     pub muffle: Option<u16>,
-    /// Whether it blocks sound though light passes it: a wall torch on its bracket before its wall.
+    /// Whether it blocks sound though light passes it (no built-in terrain does; there for mods).
     /// Never with `muffle`.
     #[serde(default)]
     pub blocks_sound: bool,
@@ -379,7 +379,7 @@ pub struct TerrainDef {
     pub toggle_noise: u16,
     /// Gameplay: the loudness a sound loses entering the cell ([`crate::noise::propagate`]);
     /// `None` blocks sound (solid terrain without a `muffle`: walls, rock, trees; and what has
-    /// `blocks_sound`, a wall torch on its bracket). A closed door muffles.
+    /// `blocks_sound`). A closed door muffles.
     pub muffle: Option<u16>,
     /// Gameplay: whether it breaks (dug through with a tool, blasted open by an explosion), how
     /// hard it is, and what it becomes; `None`: it never breaks (doors, trees, mountains). Cells

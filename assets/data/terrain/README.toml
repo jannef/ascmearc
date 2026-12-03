@@ -44,8 +44,8 @@
 # muffle (the
 # loudness a sound loses entering the cell, at most 300; default 0, but solid terrain, neither
 # walkable nor transparent, blocks sound unless it has a muffle), and blocks_sound (true: it
-# blocks sound as solid terrain does though light and sight pass it, the wall torch on its bracket
-# before its wall; default false; never with a muffle).
+# blocks sound as solid terrain does though light and sight pass it; no built-in terrain uses it,
+# it is there for mods; default false; never with a muffle).
 # Breaking walls (gameplay): hardness (the work it takes to dig
 # through; a pick-axe at Strength 10 does 10 a turn of digging, so hardness 600 takes it 60 turns,
 # 6 minutes; an explosion breaks it if its blast is greater) and becomes (what it turns into once
