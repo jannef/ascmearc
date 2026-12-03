@@ -3,7 +3,9 @@
 //!
 //! The player has no queue and no clock of events. Whoever walks a score (the cursor, in
 //! `ascmearc-music`) calls [`Player::start`] for the notes that begin in the next block, at
-//! their offsets in it, then [`Player::render`] for that block.
+//! their offsets in it, then [`Player::render`] for that block. To play a note without a
+//! score, [`Player::note`] takes a patch, a key, a length in seconds, and a gain, and the block
+//! is rendered with [`NoTables`]: the same samples as the [`Start`] it stands for.
 //!
 //! - **A voice keeps indices, not borrows.** A note's ramps and its channel's curves are
 //!   records it reads by index from the [`Tables`] it is given at each block, a few integers
@@ -46,6 +48,7 @@ use crate::filter;
 use crate::lanes;
 use crate::note::{self, Note, NoteVoice};
 use crate::section::{self, Entry, Musician, Players, Vary};
+use crate::slot;
 use crate::sound::{PatchLimits, Sound};
 
 /// Samples between two control values, counted from a note's pass origin.
@@ -124,6 +127,31 @@ pub trait Tables {
     fn ramp(&self, index: u32) -> Ramp;
     /// A segment of a channel's curve, by value.
     fn curve(&self, index: u32) -> Ramp;
+}
+
+/// A record that is not there: nothing, flat.
+const NOTHING: Ramp = Ramp {
+    from: 0,
+    to: 0,
+    start: 0.0,
+    end: 0.0,
+    param: Param::Gain,
+};
+
+/// No tables: what a player whose notes have no ramps and no curves renders with, as every
+/// note of [`Player::note`] is. A note that names a record anyway reads a flat zero, which
+/// moves nothing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct NoTables;
+
+impl Tables for NoTables {
+    fn ramp(&self, _: u32) -> Ramp {
+        NOTHING
+    }
+
+    fn curve(&self, _: u32) -> Ramp {
+        NOTHING
+    }
 }
 
 /// A note to start: plain numbers. A note borrows nothing and copies no list.
@@ -577,6 +605,85 @@ impl Player {
         }
         let begin = self.position + u64::from(offset);
         self.pending.push((begin, note.clone()));
+    }
+
+    /// Starts one note of `patch` (an index into [`Setup::patches`]) at `key` (semitones, 60 =
+    /// middle C, fractions allowed), held `length` seconds before its tail, at `gain_db` dB
+    /// (0: as the patch is levelled), `offset` frames into the next block rendered: the plain
+    /// way to play a note, with no [`Tables`] to write. Render it with [`NoTables`].
+    ///
+    /// It is [`Player::start`] with the [`Start`] that [`Player::note_start`] makes, so it
+    /// gives the very same samples, and it is let in, or not, by the same rules. Every such note
+    /// of a patch has the patch's own noise seed, so it sounds the same each time it is played;
+    /// for other noise, change the `seed` of `note_start`'s [`Start`] and call `start`. Like
+    /// `start` it allocates nothing: call it on the audio thread, between two [`Player::render`]s.
+    ///
+    /// ```
+    /// use ascmearc_synth::player::{NoTables, Patch, Player, Setup};
+    /// use ascmearc_synth::section::Players;
+    /// use ascmearc_synth::{Layer, Move, Sound, Wave};
+    ///
+    /// // A patch: a sound with a root, the key its numbers are written at.
+    /// let mut layer = Layer::new(Wave::Triangle);
+    /// layer.freq = Some(Move::fixed(440.0));
+    /// layer.hold = 0.5;
+    /// let mut sound = Sound::new("flute", vec![layer]);
+    /// sound.root = Some(69);
+    /// let setup = Setup {
+    ///     patches: vec![Patch { sound, level: 0.0 }],
+    ///     voices: 8,
+    ///     steal_fade: 0.01,
+    ///     players: Players::DEFAULT,
+    /// };
+    /// let mut player = Player::new(&setup, 48_000)?;
+    ///
+    /// // Middle C for a quarter of a second, 6 dB down, from the next block's first frame.
+    /// player.note(0, 60.0, 0.25, -6.0, 0);
+    /// let mut out = vec![0.0_f32; 2 * 48_000]; // one second, two channels interleaved
+    /// for block in out.chunks_mut(2 * 256) {
+    ///     player.render(&NoTables, block);
+    /// }
+    /// assert!(out.iter().any(|&sample| sample != 0.0));
+    /// assert_eq!(player.sounding(), 0); // the note and its tail are over
+    /// # Ok::<(), ascmearc_synth::Error>(())
+    /// ```
+    pub fn note(&mut self, patch: u16, key: f64, length: f64, gain_db: f64, offset: u32) {
+        let note = self.note_start(patch, key, length, gain_db, offset);
+        self.start(&note, offset);
+    }
+
+    /// The [`Start`] that [`Player::note`] plays with the same numbers: no ramps and no curves,
+    /// one player, the patch's own seed (its slot 0's, so every such note of a patch has the
+    /// same noise), `length` seconds rounded to samples (at least one), and its pass and grid
+    /// beginning on its first sample. A note of no patch is given seed 0, and is not played.
+    pub fn note_start(
+        &self,
+        patch: u16,
+        key: f64,
+        length: f64,
+        gain_db: f64,
+        offset: u32,
+    ) -> Start {
+        let seed = self.patches.get(usize::from(patch)).map_or(0, |patch| {
+            let sound = &patch.sound;
+            slot::seed(sound.seed.as_deref().unwrap_or(&sound.id), 0)
+        });
+        // `as` holds NaN and below zero to 0, too long to `u64::MAX`.
+        let length = (libm::round(length * f64::from(self.rate)) as u64).max(1);
+        Start {
+            patch,
+            seed,
+            length,
+            pitch: key,
+            gain_db,
+            age: 0,
+            ramps: 0..0,
+            gain: 0..0,
+            pan: 0..0,
+            origin: self.position + u64::from(offset),
+            players: 1,
+            section: 0,
+        }
     }
 
     /// Lets `note` in on the player's sample `begin`, every voice having been rendered up to it

@@ -238,6 +238,86 @@ fn a_four_minute_note_of_a_short_patch_plays() {
     assert!(left[end + 1000..].iter().all(|&x| x == 0.0));
 }
 
+/// `Player::note` is the indexed path's note with no ramps, one player, the patch's own seed,
+/// and its pass beginning on its first sample: the same samples, to the bit, here for a noisy
+/// patch (where the seed shows) and a sine, started inside a block, at a level and a gain.
+#[test]
+fn a_plain_note_is_the_indexed_note_to_the_bit() {
+    let mut noisy = sine();
+    noisy.id = "noisy".to_owned();
+    noisy.layers.push(Layer {
+        level: -12.0,
+        ..Layer::new(Wave::White)
+    });
+    let rate = 44100;
+    let frames = 30_000;
+    // Something rendered first, so the note does not begin on the player's sample 0.
+    let lead = |player: &mut Player| player.render(&NoTables, &mut [0.0_f32; 2 * 100]);
+    for (patch, key, seconds, gain_db, offset) in [
+        (0_u16, 60.0, 0.25, 0.0, 0_u32),
+        (1, 67.5, 0.1, -9.0, 37),
+        (1, 40.0, 1e-9, 3.0, 255),
+    ] {
+        let mut plain = player(&[sine(), noisy.clone()], 4, rate);
+        lead(&mut plain);
+        plain.note(patch, key, seconds, gain_db, offset);
+        let mut plain_out = vec![0.0_f32; 2 * frames];
+        plain.render(&NoTables, &mut plain_out);
+
+        let mut indexed = player(&[sine(), noisy.clone()], 4, rate);
+        lead(&mut indexed);
+        let id = if patch == 0 {
+            sine().id
+        } else {
+            noisy.id.clone()
+        };
+        let start = Start {
+            patch,
+            seed: crate::slot::seed(&id, 0),
+            length: (libm::round(seconds * f64::from(rate)) as u64).max(1),
+            pitch: key,
+            gain_db,
+            age: 0,
+            ramps: 0..0,
+            gain: 0..0,
+            pan: 0..0,
+            origin: 100 + u64::from(offset),
+            players: 1,
+            section: 0,
+        };
+        assert_eq!(
+            indexed.note_start(patch, key, seconds, gain_db, offset),
+            start
+        );
+        indexed.start(&start, offset);
+        let mut indexed_out = vec![0.0_f32; 2 * frames];
+        indexed.render(&Lists::default(), &mut indexed_out);
+
+        clean(&plain_out);
+        assert!(plain_out.iter().any(|&x| x != 0.0), "the note sounds");
+        assert_eq!(
+            hash(&plain_out),
+            hash(&indexed_out),
+            "patch {patch} at {key}"
+        );
+        assert_eq!(plain.sounding(), 0, "the note is over");
+    }
+}
+
+/// A plain note of no patch is not played; a length that is not a positive number is one
+/// sample.
+#[test]
+fn a_plain_note_of_no_patch_is_silent_and_a_length_is_at_least_a_sample() {
+    let mut player = player(&[sine()], 2, 48000);
+    player.note(1, 60.0, 0.5, 0.0, 0);
+    let mut out = vec![0.0_f32; 2 * 4096];
+    player.render(&NoTables, &mut out);
+    assert!(out.iter().all(|&x| x == 0.0));
+    for length in [f64::NAN, -1.0, 0.0] {
+        assert_eq!(player.note_start(0, 60.0, length, 0.0, 0).length, 1);
+    }
+}
+
 #[test]
 fn a_gain_ramp_is_its_level_at_its_ends_and_at_a_cut() {
     // A 1 kHz sine (48 samples a period); the ramp falls 12 dB, then, past a cut where the

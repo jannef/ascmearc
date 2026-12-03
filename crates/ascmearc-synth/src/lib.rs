@@ -47,7 +47,8 @@
 //! - `note`: a patch played at a pitch for a length: the streaming voice transposed, held,
 //!   and started at an age if asked (docs/design/music.md §9.2).
 //! - [`player`]: a fixed pool of note voices, the [`Tables`] they read their ramps and curves
-//!   from by index, the control grid, and the sum in two channels (music §9.3).
+//!   from by index, the control grid, and the sum in two channels (music §9.3); and
+//!   [`Player::note`], one note by its key, length, and gain, with no tables ([`NoTables`]).
 //! - [`level`]: a patch's level, measured in bounded steps: what [`Patch::level`] holds, so a
 //!   patch is balanced against the mix's reference by whoever builds a [`Setup`].
 //! - [`crew`]: who renders a player's groups of voices; [`InTurn`], one after another. A
@@ -166,7 +167,7 @@ pub use form::File;
 pub use level::Level;
 pub use loudness::Loudness;
 pub use note::{tail_samples, tail_seconds};
-pub use player::{Group, Param, Patch, Player, Ramp, Setup, Start, Tables};
+pub use player::{Group, NoTables, Param, Patch, Player, Ramp, Setup, Start, Tables};
 pub use sound::{
     Breath, Curve, Echo, Formant, Jitter, Jump, Layer, Limits, MAX_PARTIALS, Move, Onset, Partial,
     PatchLimits, Pluck, Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
