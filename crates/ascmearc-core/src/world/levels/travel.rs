@@ -684,6 +684,8 @@ pub(in crate::world) fn instantiate_level(
     crate::world::people::escort_waits::place_waiting(state, content, id);
     // An aristocrat's own servant, in the town that keeps them (`stipend.rs`).
     crate::world::classes::stipend::place_servant(state, content, id);
+    // What a forgotten floor dropped, if this is where it turns up (`forgotten.rs`).
+    super::forgotten::place_lost(state, content, id);
 }
 
 /// Makes the creature `spawn` places on level `id` (it must exist): one of its type, with the

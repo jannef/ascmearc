@@ -44,6 +44,19 @@ pub struct CampaignDef {
     pub start: String,
     #[serde(default)]
     pub kind: CampaignKind,
+    /// Where what a quest still needs turns up once a forgotten floor drops it
+    /// (`world/levels/forgotten.rs`); `None`: at the player's feet.
+    #[serde(default)]
+    pub lost_and_found: Option<LostAndFound>,
+}
+
+/// A campaign's `lost_and_found`: the named place `at` (a legend's `name`) of hand-made level
+/// `level`.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LostAndFound {
+    pub level: String,
+    pub at: String,
 }
 
 /// The campaign a content path belongs to: `campaigns/showcase/levels/hub.toml` → `showcase`;
@@ -179,6 +192,20 @@ impl Content {
                     &file,
                     format!("start scenario `{}` is not the campaign's own", start.id),
                 ));
+            }
+            if let Some(lost) = &campaign.lost_and_found {
+                let named = (self.level(&lost.level))
+                    .is_some_and(|l| l.places.values().any(|p| p.name == lost.at));
+                if !named {
+                    return Err(ContentError::new(
+                        &file,
+                        format!(
+                            "`lost_and_found`: no place `{}` on level `{}`",
+                            lost.at, lost.level
+                        ),
+                    ));
+                }
+                self.check_level(&file, &campaign.id, &lost.level)?;
             }
         }
         // Levels: their stairs and their creatures.

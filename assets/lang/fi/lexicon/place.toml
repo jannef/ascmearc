@@ -43,6 +43,7 @@
 "level.ascmearc.legend.^" = { word = "Fyrbeorg", proper = true }
 "level.ascmearc.legend.g" = { word = "Līctūn", proper = true }
 "level.ceaptun" = { word = "Cēaptūn", proper = true }
+"level.ceaptun.legend.f" = "alttari|porras/41*K"
 "level.ceaptun.legend.N" = "palkkio|taulu/1"
 "level.drakes_lair" = "Lohikäärmeen pesä/10"
 "level.drytorr" = { word = "Drȳtorr", proper = true }

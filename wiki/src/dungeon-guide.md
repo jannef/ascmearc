@@ -37,6 +37,22 @@ is the last of them. Your [companion](companions.md#companions) or
 [familiar](familiars.md#familiars) is never left behind, wherever it stands. A
 [named creature](creatures.md) on a floor you leave has not met its end, and may turn up again.
 
+### What a quest still needs
+
+A floor that forgets never takes what a [quest](quests.md) still needs. As you leave, three things
+are saved from it:
+
+- **A quest's own object**, such as a letter or a chalice, wherever it lies: on the ground, in a
+  [chest](chests.md), in a statue, or carried by a creature, a thief too. It turns up in a pile on
+  the step before the altar in the Mynster, Sister Hild's temple in Cēaptūn. You get a feeling it
+  will turn up somewhere holy. Things that can be found again as loot, such as a scroll a quest
+  asks for, are not saved.
+- **Someone you are [escorting](quests.md#escorts)**, left behind or told to hold, catches up and
+  stands beside you, following again.
+- **A named creature a quest asks you to kill**, such as one of the
+  [wanted](guild.md#the-wanted), left on the floor, counts as slain: the quest is met, and it
+  never turns up again. Any other named creature may still turn up again.
+
 ### The keepers of the layers
 
 Every tenth floor of Grundlēas is kept by a [named creature](creatures.md) of its own, in its lair.

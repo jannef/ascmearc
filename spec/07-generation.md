@@ -21,6 +21,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## The endless branch
 
 - The endless branch has no last floor. Every staircase leads to a new floor, and a floor left is gone with its memory.
+- A forgotten floor never takes what a quest still needs: a quest's own objects turn up at the campaign's lost and found (the Mynster's altar step in the Ascmearc), an escort catches up with the player, and a unique a kill quest names counts as slain.
 - A floor's danger rises with depth without end. Its draws stop rising at the top of the branch's roster.
 - Every tenth floor may have a layer boss whose lair hides the only way down until the boss is slain. A slain boss's depth is ordinary from then on.
 

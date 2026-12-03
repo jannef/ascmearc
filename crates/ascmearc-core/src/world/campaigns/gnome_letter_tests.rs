@@ -112,3 +112,45 @@ fn the_letter_goes_down_to_peran_and_his_answer_comes_back_up() {
     assert_eq!(carried(&w, "gold_coin"), gold + 300);
     assert!(texts(&w).iter().any(|m| m.contains("every word of it")));
 }
+
+#[test]
+fn the_letter_left_on_a_forgotten_floor_turns_up_in_the_mynster_and_the_answer_still_comes() {
+    // #2667: dropped on a floor of Grundlēas and the floor forgotten, the letter turns up on the
+    // step before the Mynster's altar, so Peran can still have it and send the moot's answer.
+    let mut w = World::new(CONTENT.clone(), "ceaptun", None).expect("a run in Cēaptūn");
+    beside(&mut w, WULFRUN);
+    done(&mut w, &["barrow_heart", "lost_shaft", "fire_deep"]);
+    act(&mut w, "ask:E:quest-gnome_letter");
+    assert_eq!(carried(&w, "sealed_letter"), 1);
+    w.travel("grundleas:1", None).expect("Grundlēas");
+    act(&mut w, "drop");
+    assert_eq!(carried(&w, "sealed_letter"), 0);
+    w.travel("ceaptun", None).expect("back up");
+    w.forget_floors(&[Event::LevelChanged {
+        from: "grundleas:1".into(),
+        to: "ceaptun".into(),
+    }]);
+    assert!(!w.state.levels.contains_key("grundleas:1"), "forgotten");
+    let step = (w.content().level("ceaptun").expect("Cēaptūn").places.iter())
+        .find(|(_, p)| p.name == "the altar step")
+        .map(|(&at, _)| at)
+        .expect("the altar step");
+    let id = w.state.player;
+    w.state.actors.get_mut(&id).expect("player").pos = step;
+    let letter = w.content().object_id("sealed_letter").expect("the letter");
+    let top = w
+        .state
+        .current()
+        .objects_at(step)
+        .iter()
+        .position(|s| s.object == letter);
+    let letter_at = (b'a' + top.expect("the letter lies there") as u8) as char;
+    act(&mut w, &format!("pickup:{letter_at}"));
+    assert_eq!(carried(&w, "sealed_letter"), 1);
+    w.travel("gimmwic", None).expect("the deep gnomes' town");
+    let headman = peran(&w);
+    beside(&mut w, headman);
+    act(&mut w, "ask:E:quest-gnome_letter");
+    assert_eq!(stage(&w, "gnome_letter"), Some(Stage::Done));
+    assert!(topics(&w, headman).contains(&"quest-gnome_reply".into()));
+}
