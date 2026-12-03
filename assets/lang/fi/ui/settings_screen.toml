@@ -94,12 +94,12 @@ of = "63e3bf"
 text = "Vain tärkeimmät äänet, ei äänirypäitä."
 
 [audio_sound]
-of = "77e431"
-text = "Äänitehosteet"
+of = "a36712"
+text = "Ääni"
 
 [audio_sound_help]
-of = "6c3db2"
-text = "Syntetisoidut äänet sille, mitä näet ja kuulet."
+of = "cf1b7d"
+text = "Kaikki pelin äänet, myös musiikki."
 
 [audio_speakers]
 of = "b8cb04"

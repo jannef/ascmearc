@@ -26,7 +26,7 @@ changed in the Controls screen instead; see [Controls](controls-rebinding.md).
 | Clock | How the [time of day](time.md#days) is written: 24-hour (`14:32`, the default) or 12-hour (`2:32 PM`). It changes the [status bar](the-screen.md#the-screen) and the death screen; the game itself keeps one clock. |
 | Temperature | The unit the [pause menu](the-screen.md#menus) tells the [temperature](temperature.md) in: °C (Celsius, to start with) or °F (Fahrenheit). See [Temperature and ice](temperature.md). |
 | Language | The language the game's words are shown in, named in that language. It changes at once, the messages already shown included. English (the default) and Finnish so far. |
-| Sound effects | Under **Sound**: the game's sounds on or off. Off, nothing is played and no sound device is used. |
+| Sound | The game's sound on or off, the music too. Off, nothing is played and no sound device is used, and the rows below it are greyed out and the cursor skips them. Your choices in them are kept, and come back when you turn Sound on. |
 | Volume | How loud everything is, from 0 % to 100 % in steps of 10 (60 % to start with). The four rows below are each a share of it. |
 | Interface | The sounds of menus and of the volume rows (100 % to start with). |
 | Game | Steps, doors, blows, spells, and what you hear from out of sight (100 % to start with). |

@@ -210,6 +210,20 @@ cases! {
         ),
         ..BASE
     },
+    // Sound turned off (#2589): the rows under it are locked, so the next Down lands on
+    // Where are my files?, and they keep their values without arrows (greyed, which the text
+    // leaves out; `settings_screen.rs` tests the color). On, it is `settings-screen-sound-fi`.
+    settings_screen_sound_off: Case {
+        name: "settings-screen-sound-off",
+        actions: "wait",
+        screen: Some("settings"),
+        keys: Some(
+            "Down Down Down Down Down Down Down Down Down Down \
+             Down Down Down Down Down Down Down Down Down Down Enter Down",
+        ),
+        size: (100, 48),
+        ..BASE
+    },
     // The Music row (docs/design/music.md §12.4), under Alerts, turned down a step: its help
     // below.
     settings_screen_music: Case {
