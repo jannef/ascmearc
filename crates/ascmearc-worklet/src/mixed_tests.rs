@@ -19,7 +19,7 @@ use ascmearc_engine::frontend::{
 use ascmearc_music::{MusicStream, Quality, Timed, pack, render};
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::{Defaults, Performance};
-use ascmearc_score::perform::{Texts, compile};
+use ascmearc_score::perform::{Sources, compile_piece};
 use ascmearc_synth::sound::{Layer, Move, Sound, Wave};
 
 /// `assets/music/defaults.toml`, as the loader reads it.
@@ -47,14 +47,10 @@ fn sine(id: &str, decay: f64) -> Sound {
 fn packed(abc: &str, perf: &str) -> Vec<u8> {
     let p: Performance = toml::from_str(perf).expect("the performance is toml");
     let d: Defaults = toml::from_str(DEFAULTS).expect("the defaults are toml");
-    let texts = Texts {
-        score: abc,
-        performance: perf,
-        defaults: DEFAULTS,
-    };
-    let compiled = match compile(&texts, &p, &d, &Limits::DEFAULT) {
+    let sources = Sources::new(abc, perf, DEFAULTS);
+    let compiled = match compile_piece(&sources, &p, &d, &Limits::DEFAULT) {
         Ok(c) => c,
-        Err(e) => panic!("{}", e[0]),
+        Err(e) => panic!("{}", e.first()),
     };
     let patches = [sine("sine", 0.02), sine("short", 0.002), sine("long", 0.4)];
     pack(&compiled.score, &patches, &ascmearc_music::Music::DEFAULT).expect("the piece packs")
