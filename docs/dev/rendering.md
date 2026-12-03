@@ -502,8 +502,10 @@ perception only: core's fire is unchanged and no rule reads any of it.
   `edge` cells (at most half), so where two neighbours burn out far apart (grass beside a slow
   bush) the burn-out wanders instead of creeping straight across; and as each cell thins and
   gives way at its own hold and release, the more painted of two burning cells overhangs the
-  other by a noise's depth up to `edge` (a cell outside the fire counting as painted while
-  the cell is thinned), so on the line both sides are painted alike (`burn_painted`).
+  other by a noise's depth from none to `edge` (at most half a cell; #2507: a noise of pieces smaller
+  than the edge's, stretched and eased, never flat, so its inner side wanders across the whole
+  depth and bites as the fire's edge does), a cell outside the fire counting as painted while the cell
+  is thinned, so on the line both sides are mostly painted alike (`burn_painted`).
   The looks (`Fire::table`, through the palette): a table of eight, one per burning terrain
   (six shipped) and soot's two.
 - **Switches**: `motion` off, or no file: no field and no clock, cells change whole at the
@@ -511,7 +513,11 @@ perception only: core's fire is unchanged and no rule reads any of it.
   `flicker` leaves it alone.
 - **Cost**: the field is made once a turn and laid on the grid's cells when it or the view
   changes (a texel a console cell); the mask is off with no fire in the field, and a pixel far
-  from it costs one texture load.
+  from it costs one texture load. A caught pixel loads the nine texels about its cell once;
+  it skips the burn-out's warp while none of them can burn out within `settle` and `fray`
+  (`burn_out_at`), and the overhang's noise while no neighbour is more painted
+  (`burn_painted`): `BURN_SKIP`, which changes no pixel (#2507; `burn_tests.rs` draws a burn
+  with it and without).
 - Tune with `cargo xtask clip --scenario courtyard --actions "zone:fire@14,5,0" --to 5 --
   --keys "s s s s s s s s" --keys-after-frames 15 --keys-every-frames 15` (a wait every half
   second; no rebuild for a data edit with `--content-dir assets`). Tests: `ui/fire_burn_tests.rs`

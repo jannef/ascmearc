@@ -87,8 +87,20 @@ const BURN_MOTTLE: f32 = 0.45;
 // `edge`.
 const BURN_STRETCH: f32 = 2.5;
 
+// How much the overhang's depth noise is stretched (`burn_painted`), before it is eased.
+const BURN_DEEP: f32 = 3.0;
+
 // How far the glyph has sunk into its background at the scorching's end.
 const BURN_SINK: f32 = 0.9;
+
+// Whether the map's fire skips the work that cannot change a pixel (#2507): the burn-out's
+// warp while no texel it reads can burn out yet (`burn_out_at`), the overhang's noise while no
+// neighbour is more painted (`burn_painted`). The tests turn it off to hold the pictures equal.
+const BURN_SKIP: bool = true;
+
+// How much later than its burn-out's least a pixel's slow fade must still lie for
+// `burn_out_at` to skip (seconds): more than any rounding of the full reading.
+const BURN_MARGIN: f32 = 0.0625;
 
 struct BurnStage {
     mode: u32,
@@ -207,8 +219,19 @@ fn burn_moments(p: vec2<f32>) -> vec2<f32> {
     return mix(top, bottom, f.y);
 }
 
-// When a pixel of the fire at `p` (noise piece `piece`) burns out, its cell burning out at
-// `out` (#2499): read between the texels' centres as `burn_moments` does, with two changes so
+// The texels about the cell `cell` (three by three, row by row), each the nearest edge texel
+// past the field's edge: what `burn_out_at` and `burn_painted` read, loaded once.
+fn burn_around(cell: vec2<i32>) -> array<vec4<f32>, 9> {
+    var around: array<vec4<f32>, 9>;
+    for (var i = 0; i < 9; i++) {
+        around[i] = burn_texel(cell + vec2(i % 3 - 1, i / 3 - 1));
+    }
+    return around;
+}
+
+// When a pixel of the fire at `p` (noise piece `piece`; `around`: the texels about its cell)
+// burns out, frayed, its cell burning out at `out` (#2499): read between the texels' centres
+// as `burn_moments` does, with two changes so
 // that no burn-out front lies straight along the cells. A texel outside the fire (soot, or a
 // cell beside it) burns out with the cell: its own moment, later than every fire beside it, is
 // none of the cell's, and would keep the pixels by it burning long after the rest. And the
@@ -217,22 +240,38 @@ fn burn_moments(p: vec2<f32>) -> vec2<f32> {
 // across them, and the front, frayed by `fray` seconds only, would creep straight along the
 // cells. Moved, it wanders as far as the fire's edge does. A pixel burning out before its
 // cell's release lies painted, dark, until it, so no moment here is too early.
-fn burn_out_at(p: vec2<f32>, piece: vec2<f32>, out: f32) -> f32 {
+//
+// The place moved stays within the texels about the cell, so while the soonest of them, frayed
+// as early as it goes, still lies `settle` (and a margin) ahead, the pixel's flame has not
+// begun to die down and nothing here can show: that soonest moment stands for it, without the
+// noises (#2507).
+fn burn_out_at(around: array<vec4<f32>, 9>, p: vec2<f32>, piece: vec2<f32>, out: f32) -> f32 {
+    var fired: array<f32, 9>;
+    var soonest = out;
+    for (var i = 0u; i < 9u; i++) {
+        fired[i] = burn_fired(around[i], out);
+        soonest = min(soonest, fired[i]);
+    }
+    if BURN_SKIP && soonest - burn.fray >= burn.time + burn.settle + BURN_MARGIN {
+        return soonest - burn.fray;
+    }
     let warp = vec2(
         burn_spread(burn_noise(piece + vec2(37.1, 5.9))),
         burn_spread(burn_noise(piece + vec2(9.7, 61.3))),
     ) * min(burn.edge, 0.5);
     let c = p + warp - vec2(0.5);
-    let base = vec2<i32>(floor(c));
-    let f = c - floor(c);
-    let top = mix(burn_fired(base, out), burn_fired(base + vec2(1, 0), out), f.x);
-    let bottom = mix(burn_fired(base + vec2(0, 1), out), burn_fired(base + vec2(1, 1), out), f.x);
-    return mix(top, bottom, f.y);
+    // The lower texel's row and column among those about the cell, 0 or 1 (2 only where a
+    // rounding puts `c` on the far line: read there between 1 and 2 at their far end).
+    let i = clamp(vec2<i32>(floor(c)) - vec2<i32>(floor(p)) + vec2(1), vec2(0), vec2(1));
+    let f = c - (floor(p) + vec2<f32>(i - vec2(1)));
+    let at = u32(i.y * 3 + i.x);
+    let top = mix(fired[at], fired[at + 1u], f.x);
+    let bottom = mix(fired[at + 3u], fired[at + 4u], f.x);
+    return mix(top, bottom, f.y) + burn.fray * burn_spread(burn_noise(piece + vec2(83.1, 12.7)));
 }
 
-// Texel `t`'s burn-out to a pixel of the fire whose cell burns out at `out`.
-fn burn_fired(t: vec2<i32>, out: f32) -> f32 {
-    let v = burn_texel(t);
+// Texel `v`'s burn-out to a pixel of the fire whose cell burns out at `out`.
+fn burn_fired(v: vec4<f32>, out: f32) -> f32 {
     if v.b > 0.5 && burn.looks[burn_look(v)].w <= 0.0 {
         return v.g;
     }
@@ -305,8 +344,7 @@ fn burn_given(
         return none;
     }
     var k = smoothstep(0.0, 1.0, min(1.0 + since / burn.scorch, 1.0));
-    let out = burn_out_at(p, piece, own.g)
-        + burn.fray * burn_spread(burn_noise(piece + vec2(83.1, 12.7)));
+    let out = burn_out_at(burn_around(vec2<i32>(floor(p))), p, piece, own.g);
     if burn.time >= out {
         k *= 1.0 - burn_fade(burn.time, burn_release(own), burn_noise(piece + vec2(23.9, 7.1)));
         if k <= 0.0 {
@@ -385,10 +423,6 @@ fn burn_map(frag: vec2<f32>) -> BurnStage {
     // The light given off, brighter by the look's glow as a glowing glyph is.
     let bright = 1.0 + paint.w * params.glow_gain;
     let hot = burn.looks[i + 3u].rgb * bright;
-    // The flame's light, mottled (still: the mask never flickers) so a painted body reads
-    // as fire, not a flat colour.
-    let mottle = mix(1.0 - BURN_MOTTLE, 1.0 + BURN_MOTTLE, burn_noise(piece * 2.7 + vec2(13.3, 2.9)));
-    let flame = burn.looks[i + 4u].rgb * bright * mottle;
     let m = burn_moments(place);
     let at = m.x + burn.fray * burn_spread(burn_noise(piece + vec2(57.3, 91.7)));
     let since = burn.time - at;
@@ -415,10 +449,10 @@ fn burn_map(frag: vec2<f32>) -> BurnStage {
     // Its own burn-out, which may come before its cell's release (a front wider than a cell
     // burns): it lies painted, dark, its embers cooling, until the release shows what the
     // fire left, each pixel within `settle` of it.
-    let out = burn_out_at(place, piece, own.g)
-        + burn.fray * burn_spread(burn_noise(piece + vec2(83.1, 12.7)));
+    let around = burn_around(vec2<i32>(floor(place)));
+    let out = burn_out_at(around, place, piece, own.g);
     let cooled = burn.time - out;
-    let k = burn_painted(place, piece, own, n, cooled >= 0.0);
+    let k = burn_painted(around, place, piece, own, n, cooled >= 0.0);
     if cooled >= 0.0 {
         let f = max(1.0 - cooled / max(burn.cooling, 1e-3), 0.0);
         if (f <= 0.0 || burn.embers <= 0.0) && k <= 0.0 {
@@ -426,6 +460,10 @@ fn burn_map(frag: vec2<f32>) -> BurnStage {
         }
         return BurnStage(BURN_PAINT, paint.rgb, 1.0 - k, k, hot * burn.embers * f * f);
     }
+    // The flame's light, mottled (still: the mask never flickers) so a painted body reads
+    // as fire, not a flat colour.
+    let mottle = mix(1.0 - BURN_MOTTLE, 1.0 + BURN_MOTTLE, burn_noise(piece * 2.7 + vec2(13.3, 2.9)));
+    let flame = burn.looks[i + 4u].rgb * bright * mottle;
     // Its flame dying down to the embers over the `settle` before its burn-out.
     let t = clamp(1.0 - (out - burn.time) / max(burn.settle, 1e-3), 0.0, 1.0);
     let burning = mix(flame, hot * burn.embers, t);
@@ -469,47 +507,73 @@ fn burn_cover(t: vec4<f32>, n: f32, cooled: bool) -> f32 {
     return max(mix(1.0, burn.body, gone), back);
 }
 
-// The paint's cover at a caught pixel at `place` of burning texel `own` (#2499). Each cell
+// The paint's cover at a caught pixel at `place` of burning texel `own` (`around`: the texels
+// about its cell; #2499). Each cell
 // thins and gives way at its own hold and release, as the console swaps it whole; alone that
 // would step on the cells' line between two burning cells at different stages, and the
 // console's burning cell would show through up to the line beside a cell outside the fire
 // (straight edges). So the more painted of two burning cells overhangs the other by a noise's
-// depth, up to `edge` texels (at most half): on the line itself both sides take the more
-// painted one's cover, and no edge follows the cells. A cell outside the fire (soot, or beside
-// it) counts as painted all over while this one is thinned: the fire meets it painted, as the
-// edge's noise lays it, and the console's cell shows only further in. Once released or burnt
-// out, it counts for nothing, so nothing is left at the end.
-fn burn_painted(place: vec2<f32>, piece: vec2<f32>, own: vec4<f32>, n: f32, cooled: bool) -> f32 {
+// depth, from none to `edge` texels (at most half; #2507): on the line itself both sides
+// mostly take the more painted one's cover, and no edge follows the cells. A cell outside the
+// fire (soot, or beside it) counts as painted all over while this one is thinned: the fire
+// meets it painted, as the edge's noise lays it, and the console's cell shows only further in.
+// Once released or burnt out, it counts for nothing, so nothing is left at the end. Where no
+// neighbour in reach is more painted, the overhang cannot change the cover, and its noise is
+// skipped.
+fn burn_painted(
+    around: array<vec4<f32>, 9>,
+    place: vec2<f32>,
+    piece: vec2<f32>,
+    own: vec4<f32>,
+    n: f32,
+    cooled: bool,
+) -> f32 {
     var k = burn_cover(own, n, cooled);
     if k >= 1.0 || burn.edge <= 0.0 {
         return k;
     }
-    let cell = vec2<i32>(floor(place));
     let f = place - floor(place);
     let side = select(vec2(-1), vec2(1), f >= vec2(0.5));
-    // How far from the line each axis is, and how deep the overhang reaches here (bitten as
-    // the fire's edge is): never flat (eased, as in `burn_shift`), and never past a cell's
-    // middle, so no cell further off would count.
+    // How far from the line each axis is; the overhang never reaches past a cell's middle, so
+    // no cell further off counts.
     let d = min(f, vec2(1.0) - f);
-    let w = (2.0 * burn_noise(piece + vec2(11.9, 77.3)) - 1.0) * BURN_STRETCH;
-    let reach = min(burn.edge, 0.5) * (0.6 + 0.4 * w / sqrt(1.0 + w * w));
-    let soft = 0.2 * reach;
+    let most = min(burn.edge, 0.5);
+    var near = around;
     var offsets = array<vec2<i32>, 3>(vec2(side.x, 0), vec2(0, side.y), side);
     var dists = array<f32, 3>(d.x, d.y, length(d));
+    // Each neighbour's cover, -1 for one that counts for nothing.
+    var covers = array<f32, 3>(-1.0, -1.0, -1.0);
+    var more = false;
     for (var i = 0u; i < 3u; i++) {
-        if dists[i] >= reach {
+        if dists[i] >= most {
             continue;
         }
-        let t = burn_texel(cell + offsets[i]);
-        var cover = 1.0;
+        let o = offsets[i] + vec2(1);
+        let t = near[o.y * 3 + o.x];
         if t.b > 0.5 && burn.looks[burn_look(t)].w <= 0.0 {
-            cover = burn_cover(t, n, cooled);
-        } else if cooled {
+            covers[i] = burn_cover(t, n, cooled);
+        } else if !cooled {
+            covers[i] = 1.0;
+        }
+        more = more || covers[i] > k;
+    }
+    if BURN_SKIP && !more {
+        return k;
+    }
+    // How deep the overhang reaches here, from none to `most`: a noise of pieces smaller than
+    // the edge's, stretched and eased (never clamped, so never flat and its smaller bites kept),
+    // so its inner side wanders across the whole depth within a cell and no stretch of it lies
+    // at one depth (a straight side again, only moved off the cells' line).
+    let s = (2.0 * burn_noise(piece * 2.0 + vec2(11.9, 77.3)) - 1.0) * BURN_DEEP;
+    let reach = most * clamp(0.5 + 0.55 * s / sqrt(1.0 + s * s), 0.0, 1.0);
+    let soft = 0.2 * reach;
+    for (var i = 0u; i < 3u; i++) {
+        if covers[i] < 0.0 || dists[i] >= reach {
             continue;
         }
         // Its cover, less a whole cover past the overhang: on the line, exactly its own.
         let within = clamp((reach - dists[i]) / max(soft, 1e-3), 0.0, 1.0);
-        k = max(k, cover - (1.0 - within));
+        k = max(k, covers[i] - (1.0 - within));
     }
     return k;
 }
