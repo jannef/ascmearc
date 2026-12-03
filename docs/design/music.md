@@ -666,7 +666,7 @@ numbers, tuned by ear in M4b.
 
 | Table | Fields | Default | Meaning |
 |---|---|---|---|
-| `[dynamics]` | `pppp` … `ffff` | −25, −25, −18, −13, −9, −6, −3.3, −1, 0, 0 dB | a mark's gain. The defaults are the velocity table of the standard's §4.14 (30, 45, 60, 75, 90, 105, 120, 127) read as `40 log10(v / 127)` |
+| `[dynamics]` | `pppp` … `ffff` | −25.1, −25.1, −18, −13, −9.1, −6, −3.3, −1, 0, 0 dB (to a tenth; −25 and −9 before #2431) | a mark's gain. The defaults are the velocity table of the standard's §4.14 (30, 45, 60, 75, 90, 105, 120, 127) read as `40 log10(v / 127)` |
 | | `start` | `"mf"` | before any mark: the standard's default |
 | | `sfz` | +6 dB on its note, then back | |
 | | `accent` | +3 dB on its note | |
