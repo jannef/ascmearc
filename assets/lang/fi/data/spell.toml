@@ -35,7 +35,7 @@ verb = { text = "polttaa", of = "15a107" }
 you = { text = "poltat", of = "f910c9" }
 
 [barkskin]
-description = { text = "Huojut jonkin aikaa kuin paju tuulessa: iskut osuvat sinuun harvemmin.", of = "8f21a2" }
+description = { text = "Huojut jonkin aikaa kuin paju tuulessa: iskut osuvat sinuun harvemmin.", of = "319dcb" }
 
 [barkskin.cast]
 verb = { text = "lyö", of = "b8fdd1" }

@@ -66,7 +66,7 @@ description = { text = "Rankaisu, joka lähettää kutsutut takaisin sinne, mist
 description = { text = "Väkäsesi viiltävät niitä, jotka lyövät sinua lähitaistelussa.", of = "786814" }
 
 [barkskin]
-description = { text = "Huojut hetken kuin paju tuulessa (loitsu, maksaa manaa): iskut osuvat sinuun harvemmin.", of = "d8335e" }
+description = { text = "Huojut hetken kuin paju tuulessa (loitsu, maksaa manaa): iskut osuvat sinuun harvemmin.", of = "31ef9b" }
 
 [barrow_eyed]
 description = { text = "Näet hieman pimeään, kuin se olisi ohuempaa.", of = "ae9653" }

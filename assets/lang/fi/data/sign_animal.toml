@@ -4,7 +4,7 @@
 # Waste is Lasierämaa, the Mistwood Usvametsä.
 
 [barghest]
-description = { text = "Musta koira, joka juoksi tahallaan viimeisenä nähdäkseen jokaisen kilpailijan perille ja sai siitä viimeisen vuoden: uskollinen ja luja, mutta vähän rakastettu.", of = "c5c487" }
+description = { text = "Musta koira, joka juoksi tahallaan viimeisenä nähdäkseen jokaisen kilpailijan perille ja sai siitä viimeisen vuoden: uskollinen ja luja, mutta vähän rakastettu.", of = "575fe9" }
 
 [basilisk]
 description = { text = "Ratsasti Rokkilinnun kynnen ympärille kiertyneenä ja liukui portilla sen edelle: kärsivällinen ja räpäyttämättä tuijottava, eikä kukaan luota siihen.", of = "4e1296" }
