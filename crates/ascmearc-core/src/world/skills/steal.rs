@@ -153,17 +153,19 @@ impl World {
     /// The Steal skill's contest of the player's hand against `victim`'s notice
     /// ([`World::steal_contest_of`] with the player as the thief).
     pub(in crate::world) fn steal_contest(&self, victim: ActorId, rng: &mut Rng) -> bool {
-        self.steal_contest_of(self.state.player, victim, rng)
+        self.steal_contest_of(self.state.player, victim, 0, rng)
     }
 
     /// The one contest of a thief's hand against its victim's notice, the player's Steal and a
-    /// creature's snatch alike (#2582; [`check::contest`]: `thief`'s Dexterity modifier and the
-    /// Steal benefit of its skills against `victim`'s Willpower modifier, both of the effective
-    /// scores, four draws from `rng`): whether the hand goes unnoticed.
+    /// creature's snatch alike (#2582; [`check::contest`]: `thief`'s Dexterity modifier, the
+    /// Steal benefit of its skills, and `hand` (a thief's `steals.hand`, 0 for the player) against
+    /// `victim`'s Willpower modifier, both of the effective scores, four draws from `rng`):
+    /// whether the hand goes unnoticed.
     pub(in crate::world) fn steal_contest_of(
         &self,
         thief: ActorId,
         victim: ActorId,
+        hand: i32,
         rng: &mut Rng,
     ) -> bool {
         let content = &self.content;
@@ -174,7 +176,8 @@ impl World {
             return false;
         };
         let modifier = thief.effective_stats(content).modifier(Stat::Dexterity)
-            + thief.skill_effect(content, Effect::Steal);
+            + thief.skill_effect(content, Effect::Steal)
+            + hand;
         let against = them.effective_stats(content).modifier(Stat::Willpower);
         check::contest(rng, modifier, against)
     }

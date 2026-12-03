@@ -1005,7 +1005,7 @@ pub(super) fn creature_gazes(content: &Content) -> String {
 }
 
 /// Each thief's theft (docs/design/monster-dread.md §5.6): what it takes, its side of the Steal
-/// contest (its Dexterity modifier and its skills' Steal benefit, #2582), and how long before it
+/// contest (its Dexterity modifier, its skills' Steal benefit, and its `hand`, #2582), and how long before it
 /// steals again.
 pub(super) fn creature_thieves(content: &Content) -> String {
     let mut out =
@@ -1018,7 +1018,9 @@ pub(super) fn creature_thieves(content: &Content) -> String {
             Takes::Small => "coins, gems, potions, rings, scrolls",
             Takes::Any => "anything",
         };
-        let hand = c.stats.modifier(Stat::Dexterity) + c.skills.effect(content, Effect::Steal);
+        let hand = c.stats.modifier(Stat::Dexterity)
+            + c.skills.effect(content, Effect::Steal)
+            + steals.hand;
         let _ = writeln!(
             out,
             "| {} | {takes} | {} | {} s |",

@@ -265,7 +265,7 @@ in `fallen`. **Wiki**: `creature_bursts` (`creature-bursts.md`, "Bursts" in
 attacks table's vortex row. **Tests**: `world/creatures/creature_burst_tests.rs`; the elementals' roster
 test pins every line's burst and the earth line's throw.
 Theft and the blink (docs/design/monster-dread.md §5.6, #1130). **Data**: `steals = { what,
-cooldown }` and `blinks = { range, cooldown }` on a type (`content/theft.rs`:
+hand, cooldown }` and `blinks = { range, cooldown }` on a type (`content/theft.rs`:
 `StealsSpec` and `BlinksSpec`, resolved in the creature loop into `CreatureDef::steals:
 Option<Steals>` and `CreatureDef::blinks: Option<Blinks>` with their cooldown statuses' degrees,
 `theft` and `blink` in `data/status/`, a degree per 6 s; `what` is `small`, the classes of
@@ -273,8 +273,8 @@ Option<Steals>` and `CreatureDef::blinks: Option<Blinks>` with their cooldown st
 beside the player, its cooldown off, strikes in melee; `World::snatch`, one line in `fight.rs`
 after `barbed`, so a thief cut down by barbs takes nothing): a melee hit on the
 player that leaves them alive, the cooldown off, the player's own Steal contest
-(`steal.rs::World::steal_contest_of`, #2582: the thief's Dexterity modifier and its `skills`'
-Steal benefit against the player's Willpower modifier, four draws), then one stack of the loose
+(`steal.rs::World::steal_contest_of`, #2582: the thief's Dexterity modifier, its `skills`'
+Steal benefit, and its `steals.hand` against the player's Willpower modifier, four draws), then one stack of the loose
 ones its `what` allows, `index(n)` with two or more (the Steal ability's pick); the stack into
 the thief's pack, the cooldown on it; it fights on, and its pack falls where it dies
 (`fight.rs::dies`). With nothing to take, no cooldown. `world/creatures/blink.rs` (`World::blinks_at`, a

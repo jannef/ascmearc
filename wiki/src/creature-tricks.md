@@ -12,10 +12,11 @@ scrolls. The [nymph](creatures.md#creature-nymph) takes anything.
 Each time one of their blows [hits](combat.md#hitting) you up close and leaves you alive, it
 tries to take one whole stack of what you carry. That is the same contest you make when you
 [steal](skill-uses.md#stealing), with the sides swapped. The thief rolls 2d12 plus its hand: its
-[Dexterity](stats.md#stat-dexterity) [modifier](stats.md#modifiers) (the table below). You roll
-2d12 plus your [Willpower](stats.md#stat-willpower) modifier. A tie is the thief's. So a strong
-will keeps your pack safer: against a pixie (hand +2), a Willpower of 10 loses about 64 hits in
-100, a Willpower of 18 about 42. The odds for each edge are in the
+[Dexterity](stats.md#stat-dexterity) [modifier](stats.md#modifiers) less 7, since a grab in the
+middle of a fight is hard (the table below). You roll 2d12 plus your
+[Willpower](stats.md#stat-willpower) modifier. A tie is the thief's. So a strong will keeps your
+pack safer: against a pixie (hand −5), a Willpower of 10 loses about 26 hits in 100, a
+Willpower of 18 about 11. The odds for each edge are in the
 [stealing table](skill-uses.md#stealing).
 
 The stack is picked at random among those it may take. A thief never takes what you wear or wield, and never robs

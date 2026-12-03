@@ -123,7 +123,11 @@ fn the_bearers_steal_and_blink_as_the_design_has_them() {
         ("incubus", Takes::Small),
     ] {
         let steals = row(id).steals.as_ref().expect("a thief");
-        assert_eq!((steals.what, steals.cooldown), (what, 60), "{id}");
+        assert_eq!(
+            (steals.what, steals.hand, steals.cooldown),
+            (what, -7, 60),
+            "{id}"
+        );
         assert_eq!(steals.degrees, 10, "{id}: a degree per six seconds");
         assert!(row(id).blinks.is_none(), "{id} never blinks");
     }
@@ -167,7 +171,7 @@ fn a_thief_s_hit_takes_one_small_stack_by_the_contest_then_rests_on_its_cooldown
     w.perceive(&mut Vec::new());
     give(&mut w, "bread", 3);
     give(&mut w, "gold_coin", 40);
-    // Some tries, but never many: the contest is about even.
+    // Some tries, but never many: the contest is about one in four.
     let tries = snatch_until(&mut w, pixie, 60).expect("it steals in the end");
     assert!(tries < 60);
     assert_eq!(
@@ -213,7 +217,8 @@ fn nymph_takes(willpower: u8) -> (u32, u32) {
     let hand = them
         .effective_stats(&content)
         .modifier(crate::stats::Stat::Dexterity)
-        + them.skill_effect(&content, crate::skills::Effect::Steal);
+        + them.skill_effect(&content, crate::skills::Effect::Steal)
+        + (content.creature(them.creature).steals.as_ref()).map_or(0, |s| s.hand);
     let will = (w.state.player().effective_stats(&content)).modifier(crate::stats::Stat::Willpower);
     let expected = crate::check::contest_ways(hand, will) * 1000 / crate::check::CONTEST_WAYS;
     let mut took = 0;
@@ -232,10 +237,11 @@ fn nymph_takes(willpower: u8) -> (u32, u32) {
 
 #[test]
 fn a_snatch_is_the_players_steal_contest() {
-    // The nymph's Dexterity (16: +3) against the player's Willpower: the one contest the
-    // player's Steal makes (#2582), so a strong will keeps more of its pack.
-    let (weak, expected_weak) = nymph_takes(8);
-    let (strong, expected_strong) = nymph_takes(30);
+    // The nymph's Dexterity (16: +3) and its hand (-7) against the player's Willpower: the one
+    // contest the player's Steal makes (#2582), so a strong will keeps more of its pack. At
+    // Willpower 10 it stays near the old flat three hits in ten (31.2 %).
+    let (weak, expected_weak) = nymph_takes(10);
+    let (strong, expected_strong) = nymph_takes(18);
     assert!(
         weak.abs_diff(expected_weak) <= 50,
         "{weak} of 1000, {expected_weak} expected"
@@ -245,7 +251,7 @@ fn a_snatch_is_the_players_steal_contest() {
         "{strong} of 1000, {expected_strong} expected"
     );
     assert!(
-        expected_weak > 700 && expected_strong < 300,
+        (300..=320).contains(&expected_weak) && (130..=160).contains(&expected_strong),
         "{expected_weak}, {expected_strong}"
     );
 }
