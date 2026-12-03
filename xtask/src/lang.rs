@@ -537,7 +537,7 @@ fn language_of(code: &str, files: &LangFiles, report: &mut Report) -> Option<Lan
         report.errors.push(format!("{code}: no lang.toml"));
         return None;
     };
-    match Language::from_toml(text, Plurals::default()) {
+    match ascmearc_core::lang::from_toml(text, Plurals::default()) {
         Ok(lang) => Some(lang),
         Err(e) => {
             report.errors.push(format!("{code}: {e}"));
@@ -595,7 +595,10 @@ pub fn check(langs: &BTreeMap<String, LangFiles>, strict: &[String]) -> Report {
             &mut report,
         );
         check_lexicon(code, files, language.morphology(), &mut report);
-        for (race, register) in language.registers().unknown_race_registers() {
+        let registers = language.registers();
+        let unknown =
+            (registers.groups()).filter(|(_, register)| registers.get(register).is_none());
+        for (race, register) in unknown {
             report.errors.push(format!(
                 "{code}: lang.toml: race `{race}` names the unknown register `{register}`"
             ));

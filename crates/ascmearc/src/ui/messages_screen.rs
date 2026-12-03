@@ -249,10 +249,7 @@ mod tests {
     fn long_messages_wrap_with_their_further_lines_indented() {
         let mut screen = MessagesScreen::new(None, &Arc::default());
         let words = "word ".repeat(40);
-        screen.messages = vec![Entry::new(
-            1,
-            ascmearc_core::lang::Msg::literal(words.trim()),
-        )];
+        screen.messages = vec![Entry::new(1, ascmearc_core::lang::literal(words.trim()))];
         let rows = shown(&screen, 40, 20);
         let body: Vec<&String> = rows.iter().filter(|r| r.contains("word")).collect();
         assert!(body.len() > 2, "{rows:#?}");

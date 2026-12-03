@@ -128,7 +128,7 @@ pub fn ui_msg_in(content: &Content, msg: Msg) -> String {
     #[cfg(test)]
     if let Some(shown) = SHOWN_IN.with(|l| l.borrow().clone()) {
         let chain = [&*shown, content.english()];
-        return ascmearc_core::lang::render_chain(&chain, &entry, content.lexicon(), &written_key);
+        return ascmearc_core::lang::render_entry(&chain, &entry, content.lexicon(), &written_key);
     }
     message(content, &entry, &written_key)
 }
@@ -147,7 +147,7 @@ pub fn speech(content: &Content, speech: &Speech) -> String {
 /// A line of data by its key (`ascmearc_core::content::data_line`) alone, in the current
 /// language: a race's or a talent's `description`, a status's `death`.
 pub fn data_line(key: String) -> String {
-    ui_msg(Msg::data_line(Arg::said(key)))
+    ui_msg(ascmearc_core::lang::data_line(Arg::said(key)))
 }
 
 /// A word core picks (a message id: `Stat::name`, `Hunger::name`) or a message (a span of time,

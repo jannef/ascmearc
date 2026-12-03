@@ -199,7 +199,7 @@ impl World {
                 let def = self.content.status(status);
                 if def.start.is_some() {
                     let key = crate::content::data_line::status_start(def);
-                    self.say(Msg::data_line(Arg::said(key)));
+                    self.say(crate::lang::data_line(Arg::said(key)));
                 }
             }
             (Some(_), _) => self.say(msg::health::NOTHING_MORE_COMES),

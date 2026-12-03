@@ -1,8 +1,6 @@
-//! English (`docs/design/localization.md` §7.1): the helpers core, the app, and the wiki generator
-//! call (moved here from core's `text.rs`, `content/plural.rs`, and `content/creature.rs`; core
-//! re-exports them under their old paths), and [`En`], the [`Morphology`] that puts a [`Phrase`]
-//! into its forms with them. The phrase order and every string are today's, so the snapshots
-//! hold.
+//! English: [`En`], the [`Morphology`] that puts a [`Phrase`] into its forms, and the rules it
+//! applies, public for a program that writes English outside a phrase (a list, a count, an
+//! article, a plural from the [`Plurals`] dictionary, a name made of its materials).
 
 use super::{Conj, FormError, Morphology, ParseError, missing, spaced};
 use crate::lexicon::{LexWord, Lexicon};
@@ -10,7 +8,7 @@ use crate::phrase::{Gender, Modifier, Note, Person, Phrase, Word};
 use crate::register::Register;
 use std::collections::BTreeMap;
 
-// ----- The helpers: today's `text.rs` -----
+// ----- Words, lists, and numbers -----
 
 /// `text` with its first letter in upper case ("Long sword").
 pub fn capitalized(text: &str) -> String {
@@ -37,7 +35,7 @@ pub fn or_list<S: AsRef<str>>(words: &[S]) -> String {
 }
 
 /// Words in a list with `conjunction` before the last, and the Oxford comma before it from three
-/// words on (the owner, #1548).
+/// words on.
 pub fn joined<S: AsRef<str>>(words: &[S], conjunction: &str) -> String {
     match words {
         [] => String::new(),
@@ -76,7 +74,7 @@ pub fn ordinal(n: i64) -> String {
     format!("{n}{suffix}")
 }
 
-// ----- The helpers: today's `content/creature.rs` -----
+// ----- Names and articles -----
 
 /// Whether a creature type's `name` is a proper name, said without an article: one that starts
 /// upper-case ("Black Wystan", a named monster's), where every other is lower-case ("kobold").
@@ -95,7 +93,7 @@ pub fn the(name: &str) -> String {
 }
 
 /// One thing `called` ("the kobold", "Black Wystan", "the incubus") as an owner: "the
-/// kobold's", "the incubus's". Several are [`possessive_of`].
+/// kobold's", "the incubus's".
 pub fn possessive(called: &str) -> String {
     possessive_of(called, false)
 }
@@ -103,7 +101,7 @@ pub fn possessive(called: &str) -> String {
 /// `called` as an owner by its number, not its spelling: one thing takes "'s" ("the
 /// incubus's", "Agnes's"); several, or a plural noun ("the wolves", "the shakes"), take the
 /// apostrophe alone when the word ends in s ("the wolves'"), else "'s" ("the men's").
-pub fn possessive_of(called: &str, plural: bool) -> String {
+fn possessive_of(called: &str, plural: bool) -> String {
     if plural && called.ends_with('s') {
         format!("{called}'")
     } else {
@@ -111,16 +109,7 @@ pub fn possessive_of(called: &str, plural: bool) -> String {
     }
 }
 
-/// [`the`] at the start of a sentence: "The kobold", "Black Wystan".
-pub fn the_start(name: &str) -> String {
-    if is_proper(name) {
-        name.to_string()
-    } else {
-        format!("The {name}")
-    }
-}
-
-// ----- The helpers: today's `content/object.rs::counted` -----
+// ----- Counts -----
 
 /// `count` of something called `name` (`plural` for several) in words: "a dagger", "an iron
 /// key", "12 arrows".
@@ -140,16 +129,7 @@ pub fn own_article(name: &str) -> Option<&str> {
     ["the ", "The "].iter().find_map(|a| name.strip_prefix(a))
 }
 
-/// Whether a noun's last word looks plural by its spelling ("flames", "shards"): it ends in `s`
-/// but not in `ss` ("soulglass"), `us`, or `is`. Only a guess: a phrase's number comes from data
-/// (its count, the lexicon's [`crate::LexWord::many`], a proper name singular), and this is the
-/// last resort for a word the data names with nothing else to say (core's `word:<text>`).
-pub fn is_plural(noun: &str) -> bool {
-    let last = noun.rsplit(' ').next().unwrap_or(noun);
-    last.ends_with('s') && !["ss", "us", "is"].iter().any(|e| last.ends_with(e))
-}
-
-/// A wand's charges left: "empty", "1 charge", "7 charges".
+/// The charges a thing has left ([`Note::Charges`]): "empty", "1 charge", "7 charges".
 pub fn charges(left: u32) -> String {
     match left {
         0 => "empty".into(),
@@ -158,12 +138,11 @@ pub fn charges(left: u32) -> String {
     }
 }
 
-// ----- An item named from what it is made of: today's `content/part.rs::names` -----
+// ----- A thing named from what it is made of ([`Modifier::Made`]) -----
 
 /// What an object written as `name` (and `plural`) for the material `written_for` is called,
 /// made with `main` (its main part's material) and the `notable` materials (each with its part's
-/// adjective, if it has one; core passes the precious ones, gems and precious metals), in part
-/// order.
+/// adjective, if it has one: the ones worth naming, a gem, a precious metal), in part order.
 ///
 /// A notable material with an adjective goes before the name, "ruby-pommelled long sword"; any
 /// other joins the main material if the name begins with it ("gold amulet", a ruby setting:
@@ -237,12 +216,11 @@ fn with_material(written: &str, base: &str, made: &str) -> String {
     }
 }
 
-// ----- The plural dictionary: today's `content/plural.rs` -----
+// ----- The plural dictionary -----
 
-/// The plural dictionary (`assets/data/plurals.toml`, and a campaign's `data/plurals.toml`): the
-/// plurals of words that do not take a plain "s", kept by hand, one line each (`wolf =
-/// "wolves"`). [`Plurals::plural`] is the one place a plural is made when content gives none: a
-/// creature's or an object's name, a gem's material, a tag ("Kill 100 goblins.").
+/// The plural dictionary: the plurals of words that do not take a plain "s", kept by hand, one
+/// line each (`wolf = "wolves"`). [`Plurals::plural`] is the one place a plural is made when the
+/// lexicon gives none.
 ///
 /// A word is looked up whole, then by its last word (after a space or a hyphen: "giant wolf" is
 /// "giant wolves", "marsh-thing" "marsh-things"), else it takes an "s".
@@ -660,14 +638,12 @@ mod tests {
     }
 
     #[test]
-    fn names_the_player_hears() {
+    fn names_and_owners() {
         assert!(is_proper("Black Wystan"));
         assert!(!is_proper("kobold"));
         assert!(!is_proper(""));
         assert_eq!(the("kobold"), "the kobold");
         assert_eq!(the("Black Wystan"), "Black Wystan");
-        assert_eq!(the_start("kobold"), "The kobold");
-        assert_eq!(the_start("Black Wystan"), "Black Wystan");
         assert_eq!(possessive("the kobold"), "the kobold's");
         assert_eq!(possessive("the incubus"), "the incubus's", "one: by number");
         assert_eq!(possessive("Agnes"), "Agnes's");

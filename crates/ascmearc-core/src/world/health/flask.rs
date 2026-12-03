@@ -140,7 +140,7 @@ impl World {
         if seen {
             if flask.words.is_some() {
                 let key = crate::content::data_line::flask_words(&def.id);
-                self.say(Msg::data_line(Arg::said(key)));
+                self.say(crate::lang::data_line(Arg::said(key)));
             }
             if self.learn_scroll(object) {
                 let what = object_phrase(&content, object).count(1);

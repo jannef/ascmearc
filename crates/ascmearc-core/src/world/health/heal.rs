@@ -144,7 +144,7 @@ impl World {
             return;
         };
         let key = crate::content::data_line::status_treat(content.status(status), made);
-        self.say(Msg::data_line(Arg::said(key)));
+        self.say(crate::lang::data_line(Arg::said(key)));
         let Some(actor) = self.state.actors.get_mut(&patient) else {
             return;
         };

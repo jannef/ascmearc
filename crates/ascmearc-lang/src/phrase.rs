@@ -1,11 +1,11 @@
-//! A noun reference as the player perceives it (`docs/design/localization.md` §5): a head word (a
-//! lexicon id or a literal), tagged modifiers, a count, and features. Built at the `say` site,
-//! captured by value, so it reads the same after load, after identification, and in any language;
-//! each language's [`crate::Morphology`] orders and inflects it.
+//! A noun phrase as the reader is to hear it: a head word (a lexicon id or a literal), tagged
+//! modifiers, a count, and features. Built where the message is said and kept by value, so it
+//! reads the same later (after a save is loaded, in another language); each language's
+//! [`crate::Morphology`] orders and inflects it.
 
 use serde::{Deserialize, Serialize};
 
-/// A thing or a creature, as perceived.
+/// A thing or a creature, as the reader is to hear of it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Phrase {
     /// `object:long_sword`, `creature:goblin`, or a literal `Hild`.
@@ -20,17 +20,17 @@ pub struct Phrase {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub proper: bool,
     /// A proper name of one thing that takes the definite article where a sentence needs an
-    /// article (`the` and `a`), and none in a list (`bare` and `counted`): a rare item's "Grim
-    /// Bite" ("You pick up the Grim Bite", a list's "Grim Bite"). A language without articles
-    /// says it as any proper name.
+    /// article (`the` and `a`), and none in a list (`bare` and `counted`): "Grim Bite" ("You pick
+    /// up the Grim Bite", a list's "Grim Bite"), as English says "the Hague". A language without
+    /// articles says it as any proper name.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub definite: bool,
     #[serde(default)]
     pub person: Person,
     #[serde(default)]
     pub gender: Gender,
-    /// What the language says after the head: "(magic, cursed)", "(7 charges)", a rare item's
-    /// base (", a long sword").
+    /// What the language says after the head: "(magic, cursed)", "(7 charges)", what a named
+    /// thing is (", a long sword").
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<Note>,
     /// Whose it is, said in place of the article: "your wolf" (the player's), "the goblin's long
@@ -49,7 +49,7 @@ impl Phrase {
         Self::of(Word::Id(id.into()))
     }
 
-    /// A proper name by value: a unique's, a companion's, the player's.
+    /// A proper name by value: a person's, a named thing's.
     pub fn literal(name: impl Into<String>) -> Self {
         Self {
             proper: true,
@@ -57,8 +57,7 @@ impl Phrase {
         }
     }
 
-    /// A proper name said with "the" in a sentence and bare in a list (the `definite` field): a
-    /// rare item's name, or a unique's written with its own "the".
+    /// A proper name said with "the" in a sentence and bare in a list (the `definite` field).
     pub fn definite(name: impl Into<String>) -> Self {
         Self {
             definite: true,
@@ -122,8 +121,8 @@ impl Phrase {
         self
     }
 
-    /// The same without its notes: what an item is called in a title ("Grim Bite", "long
-    /// sword"), where its rarity, charges, and base are not said.
+    /// The same without its notes: what a thing is called in a title ("Grim Bite", "long
+    /// sword"), where what follows its name is not said.
     pub fn without_notes(mut self) -> Self {
         self.notes.clear();
         self
@@ -150,7 +149,7 @@ impl Phrase {
 pub enum Word {
     /// A lexicon id: `object:long_sword`, `creature:goblin`, `affix:flaming`, `colour:red`.
     Id(String),
-    /// A name by value: "Hild", "Grim Bite", "ZUNBAR", the player's name.
+    /// A name by value: "Hild", "Grim Bite", "ZUNBAR".
     Literal(String),
 }
 
@@ -172,21 +171,23 @@ pub enum Modifier {
     Adjective(Word),
     /// A genitive-like qualifier: "of the Bear" (en, after the head) / "karhun" (fi, first).
     Of(Word),
-    /// "labelled ZUNBAR": the language's label pattern around the word.
+    /// A label the thing bears, "labelled ZUNBAR": the language's label pattern around the
+    /// word.
     Label(Word),
     /// A material said before the head: "iron scrap", "steel ingot"; with [`Modifier::Made`],
-    /// a notable material the item is made with ("gold and ruby amulet").
+    /// a notable material the thing is made with ("gold and ruby amulet").
     Material(Word),
     /// A notable part, by its material and its part: "emerald-pommelled" (`en` writes the
     /// material and the part's adjective), a compound adjective in `fi`.
     Part { material: Word, part: Word },
-    /// What an item made of its own parts is made of, its main part's material: the language
-    /// names it from the item's written name ("bronze long sword", "bronze helm" for "iron
-    /// helm"), joining its notable materials ([`Modifier::Material`]) as it does.
+    /// What a thing is made of, its main material: the language names it from the head word's
+    /// written name and the material that name is written for (the lexicon's `written` and
+    /// `material` forms: "bronze long sword", "bronze helm" for "iron helm"), joining its notable
+    /// materials ([`Modifier::Material`], [`Modifier::Part`]) as it does.
     Made(Word),
 }
 
-/// Who a phrase speaks of: the player ("you") or anyone else.
+/// Who a phrase speaks of: the reader ("you") or anyone else.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Person {
@@ -222,13 +223,13 @@ impl Gender {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Note {
-    /// Short words said together, in parentheses in `en`: `item_tag:magic` and
-    /// `item_tag:cursed` "(magic, cursed)", `item_tag:lit` "(lit)". Each a lexicon word (or a
-    /// literal, as written) the language says in its base form.
+    /// Short words said together, in parentheses in `en`: `tag:magic` and `tag:cursed`
+    /// "(magic, cursed)", `tag:lit` "(lit)". Each a lexicon word (or a literal, as written) the
+    /// language says in its base form.
     Tags(Vec<Word>),
-    /// A wand's charges the player knows: "(7 charges)", "(1 charge)", "(empty)".
+    /// The charges (uses) a thing has left: "(7 charges)", "(1 charge)", "(empty)".
     Charges(u32),
-    /// What a named item is: a rare's base, counted (", a long sword").
+    /// What a named thing is, counted (", a long sword").
     Base(Box<Phrase>),
 }
 

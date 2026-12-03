@@ -1,8 +1,8 @@
-//! Registers: a dialect inside the game language (`docs/design/localization.md` §9.3). A register
-//! is a table of function-word overrides from `lang.toml` (`[registers.irish] the = "th'"`),
-//! applied only to the words the renderer inserts (an article, a pronoun, a possessive, a number
-//! word), never to authored text and never to a noun or adjective form. `[race_registers]` maps a
-//! race to its register; an unmapped race speaks `standard`.
+//! Registers: a dialect inside a language. A register is a table of function-word overrides from
+//! `lang.toml` (`[registers.irish] the = "th'"`), applied only to the words the renderer inserts
+//! (an article, a pronoun, a possessive, a number word), never to authored text and never to a
+//! noun or adjective form. A speaker speaks their own register, else their group's (a map the
+//! program gives, [`Registers::map_groups`]), else `standard`.
 
 use std::collections::BTreeMap;
 
@@ -31,21 +31,18 @@ impl Register {
     }
 }
 
-/// A language's registers and the race → register map.
+/// A language's registers and the group → register map.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Registers {
     registers: BTreeMap<String, Register>,
-    by_race: BTreeMap<String, String>,
+    by_group: BTreeMap<String, String>,
     standard: Register,
 }
 
 impl Registers {
-    /// From `lang.toml`'s `[registers.<name>]` tables and `[race_registers]`. A `standard` table
-    /// with overrides is kept as written (a language may give its standard register words).
-    pub fn new(
-        registers: BTreeMap<String, BTreeMap<String, String>>,
-        by_race: BTreeMap<String, String>,
-    ) -> Self {
+    /// From `lang.toml`'s `[registers.<name>]` tables. A `standard` table with overrides is kept
+    /// as written (a language may give its standard register words).
+    pub fn new(registers: BTreeMap<String, BTreeMap<String, String>>) -> Self {
         let mut registers: BTreeMap<String, Register> = registers
             .into_iter()
             .map(|(name, words)| (name, Register::new(words)))
@@ -53,9 +50,15 @@ impl Registers {
         let standard = registers.remove(STANDARD).unwrap_or_default();
         Self {
             registers,
-            by_race,
+            by_group: BTreeMap::new(),
             standard,
         }
+    }
+
+    /// Maps groups of speakers to registers by name (group → register), over any mapped before:
+    /// a speaker of a group with no register of their own speaks the group's.
+    pub fn map_groups(&mut self, by_group: BTreeMap<String, String>) {
+        self.by_group.extend(by_group);
     }
 
     pub fn standard(&self) -> &Register {
@@ -71,12 +74,13 @@ impl Registers {
         }
     }
 
-    /// A speaker's register: their own (`register` in the dialogue data) when it names one the
-    /// language has, else their race's, else `standard`.
-    pub fn for_speaker(&self, own: Option<&str>, race: Option<&str>) -> &Register {
+    /// A speaker's register: their own when it names one the language has, else their group's,
+    /// else `standard`.
+    pub fn for_speaker(&self, own: Option<&str>, group: Option<&str>) -> &Register {
         own.and_then(|name| self.get(name))
             .or_else(|| {
-                race.and_then(|race| self.by_race.get(race))
+                group
+                    .and_then(|group| self.by_group.get(group))
                     .and_then(|name| self.get(name))
             })
             .unwrap_or(&self.standard)
@@ -87,17 +91,10 @@ impl Registers {
         std::iter::once(STANDARD).chain(self.registers.keys().map(String::as_str))
     }
 
-    /// The races `[race_registers]` maps, in id order: the checker holds them to the content's.
-    pub fn races(&self) -> impl Iterator<Item = &str> {
-        self.by_race.keys().map(String::as_str)
-    }
-
-    /// Race → register pairs whose register the language does not declare: the checker's.
-    pub fn unknown_race_registers(&self) -> impl Iterator<Item = (&str, &str)> {
-        self.by_race
-            .iter()
-            .filter(|(_, name)| self.get(name).is_none())
-            .map(|(race, name)| (race.as_str(), name.as_str()))
+    /// The groups mapped and the register each speaks, by group: a name the language does not
+    /// declare speaks `standard`.
+    pub fn groups(&self) -> impl Iterator<Item = (&str, &str)> {
+        (self.by_group.iter()).map(|(group, name)| (group.as_str(), name.as_str()))
     }
 }
 
@@ -112,15 +109,17 @@ mod tests {
 the = "th'"
 you = "ye"
 [registers.posh]
-[race_registers]
-goblin = "irish"
-human = "cockney"
 "#;
         let file = crate::lang::parse(&format!(
             "name = \"English\"\ncode = \"en\"\nmorphology = \"en\"\n{text}"
         ))
         .expect("parses");
-        Registers::new(file.registers, file.race_registers)
+        let mut registers = Registers::new(file.registers);
+        registers.map_groups(BTreeMap::from([
+            ("goblin".to_string(), "irish".to_string()),
+            ("human".to_string(), "cockney".to_string()),
+        ]));
+        registers
     }
 
     #[test]
@@ -137,7 +136,7 @@ human = "cockney"
     }
 
     #[test]
-    fn a_speaker_takes_their_own_register_else_their_race_s_else_standard() {
+    fn a_speaker_takes_their_own_register_else_their_group_s_else_standard() {
         let r = registers();
         assert_eq!(
             r.for_speaker(Some("posh"), Some("goblin")),
@@ -156,12 +155,11 @@ human = "cockney"
         assert_eq!(
             r.for_speaker(None, Some("human")),
             r.standard(),
-            "a race mapped to an undeclared register speaks standard"
+            "a group mapped to an undeclared register speaks standard"
         );
         assert_eq!(
-            r.unknown_race_registers().collect::<Vec<_>>(),
-            [("human", "cockney")]
+            r.groups().collect::<Vec<_>>(),
+            [("goblin", "irish"), ("human", "cockney")]
         );
-        assert_eq!(r.races().collect::<Vec<_>>(), ["goblin", "human"]);
     }
 }

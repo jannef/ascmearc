@@ -244,7 +244,7 @@ fn texts_fill_their_slots() {
     let chain = CONTENT.shown_chain("fi");
     let in_fi = |msg: &crate::lang::Msg| {
         let entry = crate::lang::Entry::new(0, msg.clone());
-        crate::lang::render_chain(&chain, &entry, CONTENT.lexicon(), &crate::lang::written_key)
+        crate::lang::render_entry(&chain, &entry, CONTENT.lexicon(), &crate::lang::written_key)
     };
     let told = retold(&CONTENT, "ascmearc", &c);
     assert!(

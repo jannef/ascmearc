@@ -115,7 +115,7 @@ impl TopicName {
         match self {
             TopicName::Line(key) => Some(crate::messages::english_msg(
                 content,
-                &Msg::data_line(Arg::said(key.clone())),
+                &crate::lang::data_line(Arg::said(key.clone())),
             )),
             _ => None,
         }

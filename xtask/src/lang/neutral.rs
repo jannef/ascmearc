@@ -3,10 +3,10 @@
 //! and every place that says it says why.
 //!
 //! In `ascmearc-core` and `ascmearc-cli` (outside tests), every `Arg::text(`, `Arg::Text(`,
-//! `Msg::literal(`, and `word:` id formatted from a runtime value (`"word:{`) carries a
+//! `lang::literal(`, and `word:` id formatted from a runtime value (`"word:{`) carries a
 //! `lang: <kind>` comment: on its line, or in the comment lines right above it. In the app
 //! (`crates/ascmearc`), whose text roles hold what it already rendered in the language shown (a
-//! key as bound, a path, a number), the same holds for `Msg::literal(`, `Arg::Text(`, a runtime
+//! key as bound, a path, a number), the same holds for `lang::literal(`, `Arg::Text(`, a runtime
 //! `word:` id, and an `Arg::text(` of a string literal with a letter in it. The kinds are
 //! [`KINDS`], and `todo(#N)`: English still to convert, tracked in issue N.
 //!
@@ -139,7 +139,7 @@ fn code_of(line: &str) -> &str {
 
 /// What text the line says, if any that needs a reason.
 fn said_text(code: &str, strict: bool) -> Option<&'static str> {
-    if code.contains("Msg::literal(") {
+    if code.contains("lang::literal(") {
         return Some("a literal line");
     }
     if code.contains("Arg::Text") {
@@ -236,7 +236,7 @@ let c = Arg::text(name); // lang: error the store's
 // a comment
 // lang: todo(#123) a part's name
 let d = Arg::text(part);
-let e = Msg::literal(x); // lang: because
+let e = lang::literal(x); // lang: because
 let f = Phrase::id(format!(\"word:{noun}\"));
 let g = Phrase::id(\"word:hexed\");
 // lang: dev
@@ -253,7 +253,7 @@ let h = Arg::text(id);
 let a = Arg::text(key.display());
 let b = Arg::text(\"the Hub\");
 let c = Arg::text(\"+2\");
-let d = Msg::literal(e);
+let d = lang::literal(e);
 ";
         assert_eq!(problems(text, false), vec![2, 4]);
     }
@@ -265,7 +265,7 @@ fn f() {}
 
 #[cfg(test)]
 mod tests {
-    let a = Msg::literal(\"Hello.\");
+    let a = lang::literal(\"Hello.\");
 }
 ";
         assert!(problems(text, true).is_empty());

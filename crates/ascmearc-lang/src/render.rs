@@ -1,12 +1,13 @@
-//! Rendering (`docs/design/localization.md` §4.6): a [`Language`] is a `lang.toml`, its
-//! morphology, its templates, and its registers; [`Language::render`] turns an [`Entry`] into a
-//! line. Rendering is total: a string for every entry, never a panic, never an unchecked index on
-//! file data, and no world state. A template that is missing or fails to render falls back along
-//! the chain ([`render_chain`]) to English, and past that to the message id itself (`[combat.hit]`).
+//! Rendering: a [`Language`] is a `lang.toml`, its morphology, its templates, its lines, and its
+//! registers; [`Language::render`] turns a [`Msg`] into a line. Rendering is total: a string for
+//! every message, never a panic, never an unchecked index on file data, and no state of the
+//! program's, so wording can never feed back into it. A template that is missing or fails to
+//! render falls back along the chain ([`render_chain`]), and past its end to the message id itself
+//! (`[combat.hit]`).
 
 use crate::lang::{self, LangError, LangFile};
 use crate::lexicon::{Layered, Lexicon, MapLexicon};
-use crate::message::{Arg, DATA_LINE, DATA_LINE_ROLE, Entry, MessageId, Role, literal_text};
+use crate::message::{Arg, MessageId, Msg, Role};
 use crate::morphology::en::{En, Plurals};
 use crate::morphology::fi::Fi;
 use crate::morphology::generic::Generic;
@@ -17,8 +18,8 @@ use crate::template::{Line, Segment, Template, Templates};
 use std::collections::BTreeMap;
 use std::fmt;
 
-/// How the host writes a key: the command id (`help`) to what the player presses (`?`). Dumps
-/// pass [`written_key`], which leaves `{key:help}` written.
+/// How the host writes a key: the command id (`help`) to what the user presses (`?`). A tool
+/// that knows no bindings passes [`written_key`], which leaves `{key:help}` written.
 pub type Keys<'a> = &'a dyn Fn(&str) -> String;
 
 /// The identity for keys: `{key:help}` stays written, for dev tools that know no bindings.
@@ -33,7 +34,7 @@ const KEY_ROLE: &str = "key";
 const FLAVOUR_ROLE: &str = "flavour";
 
 /// The form that asks how a speaker addresses someone: the dialogue's `address` line, found
-/// beside the line said (design §9.1).
+/// beside the line said.
 const ADDRESS_FORM: &str = "address";
 
 /// The key under a dialogue's scope that holds its `address` line.
@@ -41,7 +42,7 @@ const ADDRESS_KEY: &str = "address";
 
 /// The pseudo-role a nested message's variants select on to read the form of the slot it is said
 /// in: `by = "slot.form"`, a variant per form (`ill = "…"`, `else = "…"`), so a language can
-/// inflect a name its words compose ("Fyrdelf 2") or a word core picks (a compass word). A
+/// inflect a name its words compose ("Fyrdelf 2") or a word the program picks (a compass word). A
 /// message said alone is in no slot, and says its `else`.
 pub const SLOT_ROLE: &str = "slot";
 
@@ -53,7 +54,7 @@ pub const LINES_FORM: &str = "lines";
 
 /// The form a screen asks of a name it shows alone (a list row, a heading, the status bar): the
 /// lexicon word's own `label` form (the data's name as written, "Twin Blades", where a sentence
-/// says "twin blades"), else the phrase `bare` with a capital. Every language has it (#2000).
+/// says "twin blades"), else the phrase `bare` with a capital. Every language has it.
 pub const LABEL_FORM: &str = "label";
 
 /// Why one language could not render an entry: the next in the chain is tried.
@@ -99,12 +100,13 @@ pub struct Language {
     code: String,
     name: String,
     fallback: Option<String>,
-    repeat: String,
     morphology: Box<dyn Morphology>,
     templates: Templates,
-    /// Lines whose text lives in data, by their key there: dialogue (`ascmearc.servant.lines.3`)
-    /// and a narrator's lines of data (`miscast.blank.seen`). English's come from the data
-    /// itself, a translation's from its keyed files ([`Templates::parse_data`]).
+    /// Templates the program defines itself, not read from a template file
+    /// ([`Language::define`]).
+    defined: Templates,
+    /// Lines whose text lives outside the templates, by their key ([`Arg::Said`]): a dialogue's
+    /// (`dialogue:town.patron.lines.3`), a narrator's.
     lines: Templates,
     /// The language's own words (`lexicon/<kind>.toml`), over the lexicon a rendering is given (the
     /// content's, English's): [`Layered`]. Empty for English.
@@ -117,6 +119,7 @@ impl fmt::Debug for Language {
         f.debug_struct("Language")
             .field("code", &self.code)
             .field("templates", &self.templates.len())
+            .field("defined", &self.defined.len())
             .field("lines", &self.lines.len())
             .field("lexicon", &self.lexicon.len())
             .finish_non_exhaustive()
@@ -137,12 +140,12 @@ impl Language {
             code: file.code.clone(),
             name: file.name.clone(),
             fallback: file.fallback.clone(),
-            repeat: file.repeat.clone(),
             morphology,
             templates: Templates::default(),
+            defined: Templates::default(),
             lines: Templates::default(),
             lexicon: MapLexicon::default(),
-            registers: Registers::new(file.registers.clone(), file.race_registers.clone()),
+            registers: Registers::new(file.registers.clone()),
         }
     }
 
@@ -173,40 +176,49 @@ impl Language {
     }
 
     /// English with no templates yet: the `en` module given `plurals`, every `lang.toml` field at
-    /// its default. What content without `lang/en/lang.toml` renders with (a test's own files):
-    /// its literal lines read as written, a template's message as its `[id]`.
+    /// its default. A message renders as its `[id]` until templates are added.
     pub fn english(plurals: Plurals) -> Self {
         let file = LangFile {
             name: "English".into(),
             code: "en".into(),
             morphology: "en".into(),
             fallback: None,
-            repeat: lang::default_repeat(),
             number_words: lang::default_number_words(),
             registers: BTreeMap::new(),
-            race_registers: BTreeMap::new(),
             generic: None,
         };
         let morphology = Box::new(En::new(plurals, file.number_words));
         Self::new(&file, morphology)
     }
 
-    /// Adds a template file (`messages/<prefix>.toml`).
+    /// Adds a template file whose ids start `<prefix>.` ([`Templates::parse`]).
     pub fn add_templates(&mut self, prefix: &str, text: &str) -> Result<(), LangError> {
         self.templates.extend(Templates::parse(prefix, text)?);
         Ok(())
     }
 
-    /// Adds a line of data by its key (English's, from `assets/data` as the content loads).
+    /// Defines the template of message `id` in the program, not in a template file: one the
+    /// program renders through the language as any other, found before the files' templates and
+    /// not among them ([`Language::templates`]). The program's own building blocks: a line said
+    /// as written (`"{text}"`), a line said alone by its key (`"{line}"`).
+    pub fn define(&mut self, id: impl Into<String>, template: Template) {
+        self.defined.insert(id, template);
+    }
+
+    /// Adds a line by its key, said through [`Arg::Said`]: a key it has already takes this one.
     pub fn add_data_line(&mut self, key: impl Into<String>, template: Template) {
         self.lines.insert(key, template);
     }
 
-    /// Adds a translation's file of data lines (`dialogue/<file>.toml`, and the narrator's data
-    /// files the L4 slices add; [`Templates::parse_data`]): a key it has wins over English's.
-    pub fn add_data_file(&mut self, what: &str, kind: &str, text: &str) -> Result<(), LangError> {
-        self.lines.extend(Templates::parse_data(what, kind, text)?);
-        Ok(())
+    /// Adds lines by their keys ([`Language::add_data_line`]): a key it has already takes the
+    /// new one.
+    pub fn add_data_lines(&mut self, lines: Templates) {
+        self.lines.extend(lines);
+    }
+
+    /// Maps groups of speakers to this language's registers by name ([`Registers::map_groups`]).
+    pub fn map_groups(&mut self, by_group: BTreeMap<String, String>) {
+        self.registers.map_groups(by_group);
     }
 
     /// Adds a lexicon file of the language's own words (`lexicon/<kind>.toml`): each key is an id
@@ -232,7 +244,7 @@ impl Language {
         }
     }
 
-    /// The lines of data, by key.
+    /// The lines, by key.
     pub fn data_lines(&self) -> &Templates {
         &self.lines
     }
@@ -276,36 +288,32 @@ impl Language {
         }
     }
 
-    /// The entry as a line in this language alone: its template, else `[id]`.
-    pub fn render(&self, entry: &Entry, lex: &dyn Lexicon, keys: Keys<'_>) -> String {
-        render_chain(&[self], entry, lex, keys)
+    /// The message as a line in this language alone: its template, else `[id]`.
+    pub fn render(&self, msg: &Msg, lex: &dyn Lexicon, keys: Keys<'_>) -> String {
+        render_chain(&[self], msg, lex, keys)
     }
 
-    /// The entry in this language's standard register, or why not.
+    /// Message `id` filled with `args` in this language's standard register, or why not.
     pub fn try_render(
         &self,
-        entry: &Entry,
+        id: &MessageId,
+        args: &BTreeMap<Role, Arg>,
         lex: &dyn Lexicon,
         keys: Keys<'_>,
     ) -> Result<String, RenderError> {
-        self.try_render_as(self.registers.standard(), entry, lex, keys)
+        self.try_render_as(self.registers.standard(), id, args, lex, keys)
     }
 
-    /// The entry with `register`'s function words.
+    /// Message `id` filled with `args` with `register`'s function words, or why not.
     pub fn try_render_as(
         &self,
         register: &Register,
-        entry: &Entry,
+        id: &MessageId,
+        args: &BTreeMap<Role, Arg>,
         lex: &dyn Lexicon,
         keys: Keys<'_>,
     ) -> Result<String, RenderError> {
-        let mut text = self
-            .ctx(register, lex, keys, &entry.args)
-            .message(&entry.id, &entry.args)?;
-        if entry.count > 1 {
-            text.push_str(&self.repeat.replace("{n}", &entry.count.to_string()));
-        }
-        Ok(text)
+        self.ctx(register, lex, keys, args).message(id, args)
     }
 }
 
@@ -329,8 +337,7 @@ impl Language {
     }
 
     /// `template` filled with `args`, in this language's standard register, or why not: a line
-    /// of data that is no message of its own (a quest's text with its target, a creature's
-    /// `touch`).
+    /// that is no message of its own.
     pub fn try_line(
         &self,
         template: &Template,
@@ -342,8 +349,7 @@ impl Language {
             .template(template)
     }
 
-    /// An argument alone in `form`, or why not: a dialogue line `bare` is what the dialogue
-    /// screen shows.
+    /// An argument alone in `form`, or why not: a dialogue line said `bare`.
     pub fn try_arg(
         &self,
         arg: &Arg,
@@ -361,25 +367,15 @@ impl Language {
     }
 }
 
-/// The entry in the first language of `chain` that renders it, else `[id]` (with the repeat mark
-/// of the first language). The chain is the language, its fallback, and so on to English.
-pub fn render_chain(
-    chain: &[&Language],
-    entry: &Entry,
-    lex: &dyn Lexicon,
-    keys: Keys<'_>,
-) -> String {
+/// The message in the first language of `chain` that renders it, else `[id]`. The chain is the
+/// language, its fallback, and so on to the language that has every id.
+pub fn render_chain(chain: &[&Language], msg: &Msg, lex: &dyn Lexicon, keys: Keys<'_>) -> String {
     for language in chain {
-        if let Ok(text) = language.try_render(entry, lex, keys) {
+        if let Ok(text) = language.try_render(&msg.id, &msg.args, lex, keys) {
             return text;
         }
     }
-    let mut text = format!("[{}]", entry.id.as_str());
-    if entry.count > 1 {
-        let repeat = chain.first().map_or(" (×{n})", |l| l.repeat.as_str());
-        text.push_str(&repeat.replace("{n}", &entry.count.to_string()));
-    }
-    text
+    format!("[{}]", msg.id.as_str())
 }
 
 /// What one rendering has in hand.
@@ -398,7 +394,7 @@ struct Ctx<'a> {
 }
 
 impl<'a> Ctx<'a> {
-    /// Message `id` filled with `args`: an entry's own, or one nested in an argument
+    /// Message `id` filled with `args`: one said alone, or one nested in an argument
     /// ([`Arg::Msg`]), in this context's language and register.
     fn message(
         &self,
@@ -410,17 +406,8 @@ impl<'a> Ctx<'a> {
             said: None,
             ..*self
         };
-        if let Some(literal) = literal_text(id, args) {
-            // Transitional: a literal line reads as written in every language.
-            return Ok(literal.to_string());
-        }
-        if *id == DATA_LINE {
-            // A line of data said alone: the line, by its key.
-            let line = (args.get(DATA_LINE_ROLE))
-                .ok_or_else(|| RenderError::MissingRole(DATA_LINE_ROLE.into()))?;
-            return ctx.arg(DATA_LINE_ROLE, line, "bare");
-        }
-        let template = (self.language.templates.get(id.as_str()))
+        let template = (self.language.defined.get(id.as_str()))
+            .or_else(|| self.language.templates.get(id.as_str()))
             .ok_or_else(|| RenderError::NoTemplate(id.as_str().to_owned()))?;
         ctx.template(template)
     }
@@ -506,11 +493,11 @@ impl<'a> Ctx<'a> {
         })
     }
 
-    /// How the speaker of the dialogue line being rendered addresses `role` (`{player:address}`):
-    /// the `address` line nearest the line's key, up its scope (`ascmearc.servant.lines.3` finds
-    /// `ascmearc.servant.address`), rendered with the line's args, so it may pick by `by =
-    /// "player.gender"`. Outside a dialogue line, or with no `address` up its scope, the form is
-    /// unknown.
+    /// How the speaker of the line being rendered addresses `role` (`{player:address}`): the
+    /// `address` line nearest the line's key, up its dotted scope (`dialogue:town.patron.lines.3`
+    /// finds `dialogue:town.patron.address`), rendered with the line's args, so it may pick by
+    /// `by = "player.gender"`. Outside a said line, or with no `address` up its scope, the form
+    /// is unknown.
     fn address(&self, role: &str) -> Result<String, RenderError> {
         let unknown = || RenderError::Form {
             role: role.to_string(),
@@ -532,19 +519,19 @@ impl<'a> Ctx<'a> {
         .template(template)
     }
 
-    /// Dialogue line `key` filled with `args`, in the register of a speaker with `own` register
-    /// and of `race`.
+    /// Line `key` filled with `args`, in the register of a speaker with `own` register and of
+    /// `group`.
     fn said(
         &self,
         key: &'a str,
         args: &'a BTreeMap<Role, Arg>,
         own: Option<&str>,
-        race: Option<&str>,
+        group: Option<&str>,
     ) -> Result<String, RenderError> {
         let template = (self.language.lines.get(key))
             .ok_or_else(|| RenderError::NoTemplate(key.to_string()))?;
         Ctx {
-            register: self.language.registers.for_speaker(own, race),
+            register: self.language.registers.for_speaker(own, group),
             args,
             said: Some(key),
             ..*self
@@ -594,12 +581,12 @@ impl<'a> Ctx<'a> {
                 key,
                 args,
                 register,
-                race,
+                group,
             } => Ctx {
                 form: Some(form),
                 ..*self
             }
-            .said(key, args, register.as_deref(), race.as_deref())?,
+            .said(key, args, register.as_deref(), group.as_deref())?,
             // A message inside the line, in its own words: its template picks its forms, and
             // may read the slot's (`by = "slot.form"`).
             Arg::Msg { id, args } => Ctx {
@@ -637,7 +624,7 @@ impl<'a> Ctx<'a> {
 mod tests {
     use super::*;
     use crate::lexicon::{LexWord, MapLexicon, NoLexicon};
-    use crate::message::{MessageId, Msg};
+    use crate::message::MessageId;
     use crate::phrase::{Gender, Person, Phrase};
 
     const EN: &str = "name = \"English\"\ncode = \"en\"\nmorphology = \"en\"\n[registers.irish]\nthe = \"th'\"\n";
@@ -693,7 +680,13 @@ text = "{what:Bare}, {count:num} of them."
     }
 
     fn render(en: &Language, msg: Msg) -> String {
-        en.render(&Entry::new(1, msg), &lexicon(), &written_key)
+        en.render(&msg, &lexicon(), &written_key)
+    }
+
+    /// The template a TOML value writes (`"text"`, `{ by = … }`).
+    fn value(toml: &str) -> Template {
+        let table: toml::Table = toml::from_str(&format!("v = {toml}")).expect("a value");
+        Template::from_value(&table["v"]).expect("a template")
     }
 
     #[test]
@@ -727,30 +720,30 @@ text = "{what:Bare}, {count:num} of them."
     }
 
     #[test]
-    fn a_literal_line_reads_as_written_in_any_language_with_its_repeats() {
+    fn a_defined_template_renders_in_its_language_and_is_no_file_s() {
         let generic = Language::from_toml(
-            "name = \"x\"\ncode = \"x\"\nmorphology = \"generic\"\nrepeat = \" x{n}\"\n[generic]\nforms = [\"nom\"]\n",
+            "name = \"x\"\ncode = \"x\"\nmorphology = \"generic\"\n[generic]\nforms = [\"nom\"]\n",
             Plurals::default(),
         )
         .expect("generic");
-        let mut entry = Entry::new(1, Msg::literal("Press {key:help} {sic}."));
-        for language in [&english(), &Language::default(), &generic] {
+        let as_written =
+            Msg::new(id("as_written")).role("text", Arg::text("Press {key:help} {sic}."));
+        for mut language in [english(), Language::default(), generic] {
+            let files = language.templates().len();
             assert_eq!(
-                language.render(&entry, &NoLexicon, &|_| "?".into()),
-                "Press {key:help} {sic}."
+                language.render(&as_written, &NoLexicon, &written_key),
+                "[as_written]"
             );
+            language.define("as_written", Template::Line(Line::parse("{text}")));
+            assert_eq!(
+                language.render(&as_written, &NoLexicon, &|_| "?".into()),
+                "Press {key:help} {sic}.",
+                "an argument's text is never read as a template"
+            );
+            assert_eq!(language.templates().len(), files);
         }
-        entry.count = 3;
-        assert_eq!(
-            Language::default().render(&entry, &NoLexicon, &written_key),
-            "Press {key:help} {sic}. (×3)"
-        );
-        assert_eq!(
-            generic.render(&entry, &NoLexicon, &written_key),
-            "Press {key:help} {sic}. x3"
-        );
         // English without templates renders a template's message as its id.
-        let hit = Entry::new(1, Msg::new(id("combat.hit")));
+        let hit = Msg::new(id("combat.hit"));
         assert_eq!(
             Language::default().render(&hit, &NoLexicon, &written_key),
             "[combat.hit]"
@@ -821,7 +814,7 @@ text = "{what:Bare}, {count:num} of them."
     }
 
     #[test]
-    fn keys_lists_numbers_and_the_repeat_mark() {
+    fn keys_lists_and_numbers() {
         let en = english();
         let press = Msg::new(id("combat.press")).role("what", Arg::Key("look".into()));
         assert_eq!(
@@ -832,10 +825,7 @@ text = "{what:Bare}, {count:num} of them."
             "help" => "?".to_string(),
             other => other.to_uppercase(),
         };
-        assert_eq!(
-            en.render(&Entry::new(1, press), &NoLexicon, &bound),
-            "Press ? or LOOK."
-        );
+        assert_eq!(en.render(&press, &NoLexicon, &bound), "Press ? or LOOK.");
         let loot = Msg::new(id("combat.loot")).role(
             "what",
             Arg::List(vec![
@@ -852,17 +842,6 @@ text = "{what:Bare}, {count:num} of them."
             .role("what", goblin().count(3))
             .role("count", 3);
         assert_eq!(render(&en, fine), "Goblins, three of them.");
-        let mut twice = Entry::new(
-            1,
-            Msg::new(id("combat.hit"))
-                .role("actor", you())
-                .role("target", goblin()),
-        );
-        twice.count = 2;
-        assert_eq!(
-            en.render(&twice, &lexicon(), &written_key),
-            "You hit the goblin. (×2)"
-        );
     }
 
     /// English with a dialogue: the patron's lines, its `address`, and a speaker's register.
@@ -870,16 +849,27 @@ text = "{what:Bare}, {count:num} of them."
         let mut en = english();
         en.add_templates("talk", "says = \"{who:The} says: \\\"{line:lines}\\\"\"\n")
             .expect("talk");
-        let dialogue = r#"
-[town.patron]
-lines = ["Hello, {player:address}.", { by = "player.gender", female = "Fair lady!", else = "Fair {player:address}!" }]
-offer = "I want {work:a}, {player:address}. Here's {gold:name} gold."
-address = { by = "player.gender", male = "sir", female = "madam", else = "my dear" }
-[town.priest]
-lines = ["Bless {target:the}."]
-"#;
-        en.add_data_file("dialogue/town.toml", "dialogue", dialogue)
-            .expect("dialogue");
+        let patron = "dialogue:town.patron";
+        en.add_data_line(
+            format!("{patron}.lines.0"),
+            value("\"Hello, {player:address}.\""),
+        );
+        en.add_data_line(
+            format!("{patron}.lines.1"),
+            value(r#"{ by = "player.gender", female = "Fair lady!", else = "Fair {player:address}!" }"#),
+        );
+        en.add_data_line(
+            format!("{patron}.offer"),
+            value("\"I want {work:a}, {player:address}. Here's {gold:name} gold.\""),
+        );
+        en.add_data_line(
+            format!("{patron}.address"),
+            value(r#"{ by = "player.gender", male = "sir", female = "madam", else = "my dear" }"#),
+        );
+        en.add_data_line(
+            "dialogue:town.priest.lines.0",
+            value("\"Bless {target:the}.\""),
+        );
         en
     }
 
@@ -934,7 +924,7 @@ lines = ["Bless {target:the}."]
             ),
             "The goblin says: \"Hello, madam. Fair lady!\""
         );
-        // The speaker's register: their own, else their race's, else standard.
+        // The speaker's register: their own, else their group's, else standard.
         let bless = || Arg::said("dialogue:town.priest.lines.0").with("target", goblin());
         assert_eq!(says(bless()), "The goblin says: \"Bless the goblin.\"");
         assert_eq!(
@@ -953,7 +943,7 @@ lines = ["Bless {target:the}."]
             let msg = Msg::new(id("talk.says"))
                 .role("who", goblin())
                 .role("line", Arg::List(vec![line]));
-            en.try_render(&Entry::new(1, msg), &lex, &written_key)
+            en.try_render(&msg.id, &msg.args, &lex, &written_key)
         };
         assert_eq!(
             fails(Arg::said("dialogue:town.patron.lines.9")),
@@ -967,29 +957,25 @@ lines = ["Bless {target:the}."]
             en.try_arg(&line(0).with("player", her()), "bare", &lex, &written_key),
             Ok("Hello, madam.".to_string())
         );
-        // A narrator's line of data said alone, in full grammar, by its key.
+        // A group mapped to a register speaks it, unless the speaker has their own.
         let mut en = speaking();
-        en.add_data_file(
-            "data/miscast.toml",
-            "miscast",
-            "[blank]\nseen = \"{who:The} stares.\"\n",
-        )
-        .expect("data");
-        let stares = Msg::data_line(Arg::said("miscast:blank.seen").with("who", goblin()));
-        assert_eq!(render(&en, stares.clone()), "The goblin stares.");
-        let mut twice = Entry::new(1, stares);
-        twice.count = 2;
+        en.map_groups(BTreeMap::from([(
+            "goblin".to_string(),
+            "irish".to_string(),
+        )]));
+        let says = |line: Arg| {
+            let msg = Msg::new(id("talk.says"))
+                .role("who", goblin())
+                .role("line", Arg::List(vec![line]));
+            en.render(&msg, &lex, &written_key)
+        };
         assert_eq!(
-            en.render(&twice, &lex, &written_key),
-            "The goblin stares. (×2)"
+            says(bless().spoken_by(None, Some("goblin".into()))),
+            "The goblin says: \"Bless th' goblin.\""
         );
         assert_eq!(
-            en.try_render(
-                &Entry::new(1, Msg::new(crate::DATA_LINE)),
-                &lex,
-                &written_key
-            ),
-            Err(RenderError::MissingRole("line".into()))
+            says(bless().spoken_by(Some("standard".into()), Some("goblin".into()))),
+            "The goblin says: \"Bless the goblin.\""
         );
         // A line of data, filled.
         let line = Template::Line(Line::parse("{target:The} wants {gold:name}."));
@@ -1007,13 +993,7 @@ lines = ["Bless {target:the}."]
     fn en_without_address(en: &Language) {
         let lex = lexicon();
         let mut en_plain = english();
-        en_plain
-            .add_data_file(
-                "d.toml",
-                "dialogue",
-                "[a.b]\nlines = [\"Hi, {player:address}.\"]\n",
-            )
-            .expect("dialogue");
+        en_plain.add_data_line("dialogue:a.b.lines.0", value("\"Hi, {player:address}.\""));
         let unknown = Err(RenderError::Form {
             role: "player".into(),
             error: FormError::UnknownForm("address".into()),
@@ -1030,7 +1010,7 @@ lines = ["Bless {target:the}."]
         let en = english();
         let lex = lexicon();
         let fails = |msg: Msg| {
-            en.try_render(&Entry::new(1, msg), &lex, &written_key)
+            en.try_render(&msg.id, &msg.args, &lex, &written_key)
                 .expect_err("fails")
         };
         assert_eq!(
@@ -1061,14 +1041,11 @@ lines = ["Bless {target:the}."]
         fi.add_templates("combat", "hit = \"Osut {target:ill}.\"\n")
             .expect("templates");
         assert_eq!(fi.fallback(), Some("en"));
-        let hit = Entry::new(
-            1,
-            Msg::new(id("combat.hit"))
-                .role("actor", you())
-                .role("target", goblin()),
-        );
+        let hit = Msg::new(id("combat.hit"))
+            .role("actor", you())
+            .role("target", goblin());
         assert_eq!(
-            fi.try_render(&hit, &lex, &written_key),
+            fi.try_render(&hit.id, &hit.args, &lex, &written_key),
             Err(RenderError::Form {
                 role: "target".into(),
                 error: FormError::UnknownForm("ill".into())
@@ -1078,15 +1055,14 @@ lines = ["Bless {target:the}."]
             render_chain(&[&fi, &en], &hit, &lex, &written_key),
             "You hit the goblin."
         );
-        let mut none = Entry::new(1, Msg::new(id("combat.none")));
-        none.count = 3;
+        let none = Msg::new(id("combat.none"));
         assert_eq!(
             render_chain(&[&fi, &en], &none, &lex, &written_key),
-            "[combat.none] (x3)"
+            "[combat.none]"
         );
         assert_eq!(
             render_chain(&[], &none, &lex, &written_key),
-            "[combat.none] (×3)"
+            "[combat.none]"
         );
         assert_eq!(fi.render(&hit, &lex, &written_key), "[combat.hit]");
     }
@@ -1106,10 +1082,9 @@ lines = ["Bless {target:the}."]
         assert!(fi.add_lexicon("creature", "goblin = 3").is_err());
         assert_eq!(fi.lexicon().len(), 1);
         let hit = |target: Phrase| {
-            let msg = Msg::new(id("combat.hit"))
+            Msg::new(id("combat.hit"))
                 .role("actor", you())
-                .role("target", target);
-            Entry::new(1, msg)
+                .role("target", target)
         };
         let lex = lexicon();
         assert_eq!(
@@ -1138,19 +1113,16 @@ lines = ["Bless {target:the}."]
     fn a_register_renders_the_inserted_article() {
         let en = english();
         let irish = en.registers().get("irish").expect("irish");
-        let hit = Entry::new(
-            1,
-            Msg::new(id("combat.hit"))
-                .role("actor", goblin())
-                .role("target", goblin()),
-        );
+        let hit = Msg::new(id("combat.hit"))
+            .role("actor", goblin())
+            .role("target", goblin());
         assert_eq!(
-            en.try_render_as(irish, &hit, &lexicon(), &written_key)
+            en.try_render_as(irish, &hit.id, &hit.args, &lexicon(), &written_key)
                 .expect("renders"),
             "Th' goblin hits th' goblin."
         );
         assert_eq!(
-            en.try_render(&hit, &lexicon(), &written_key)
+            en.try_render(&hit.id, &hit.args, &lexicon(), &written_key)
                 .expect("renders"),
             "The goblin hits the goblin."
         );
@@ -1186,10 +1158,10 @@ lines = ["Bless {target:the}."]
         let error = english()
             .add_templates("x", "[a]\nby = 3")
             .expect_err("bad");
-        assert_eq!(error.what, "messages/x.toml");
+        assert_eq!(error.what, "x");
         assert_eq!(
             format!("{:?}", english()),
-            "Language { code: \"en\", templates: 7, lines: 0, lexicon: 0, .. }"
+            "Language { code: \"en\", templates: 7, defined: 0, lines: 0, lexicon: 0, .. }"
         );
     }
 }

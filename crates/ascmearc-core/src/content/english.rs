@@ -9,6 +9,32 @@
 use super::{Content, ContentError, ContentFiles};
 use crate::lang::{Language, Lexicon};
 
+/// English as the content holds it: by default the game's English with no templates
+/// ([`crate::lang::english`]), so content made without loading (a test's `Content::default()`)
+/// still says its literal lines as written.
+#[derive(Debug)]
+pub(super) struct English(Language);
+
+impl Default for English {
+    fn default() -> Self {
+        Self(crate::lang::english(super::Plurals::default()))
+    }
+}
+
+impl std::ops::Deref for English {
+    type Target = Language;
+
+    fn deref(&self) -> &Language {
+        &self.0
+    }
+}
+
+impl std::ops::DerefMut for English {
+    fn deref_mut(&mut self) -> &mut Language {
+        &mut self.0
+    }
+}
+
 /// Where English's files are.
 const LANG: &str = "lang/en/lang.toml";
 const MESSAGES: &str = "lang/en/messages";
@@ -30,10 +56,10 @@ impl Content {
             }
         };
         let plurals = self.plurals.clone();
-        self.english = match files.get_optional(LANG) {
-            Some(text) => Language::from_toml(text, plurals)
+        *self.english = match files.get_optional(LANG) {
+            Some(text) => crate::lang::from_toml(text, plurals)
                 .map_err(|e| ContentError::new(LANG, e.message))?,
-            None => Language::english(plurals),
+            None => crate::lang::english(plurals),
         };
         for (path, stem, text) in files.in_dir(MESSAGES) {
             (self.english.add_templates(stem, text))
@@ -49,7 +75,7 @@ impl Content {
 
     /// English: what dumps and tests render the log in ([`crate::messages::english`]).
     pub fn english(&self) -> &Language {
-        &self.english
+        &self.english.0
     }
 
     /// The words a message's phrases name, by id: the content itself (`lexicon.rs`).

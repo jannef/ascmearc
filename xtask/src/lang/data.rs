@@ -1,6 +1,6 @@
 //! The lines of data a translation overlays (`docs/dev/localization.md` "Lines of data"): its
 //! `data/<kind>.toml` and `dialogue/<file>.toml` files, keyed `<kind>:<id>.<field>[.<n>]` as
-//! [`Templates::parse_data`] reads them, checked against English, which is the content's data
+//! [`ascmearc_core::lang::parse_data`] reads them, checked against English, which is the content's data
 //! itself (no file). Like a message id: a key English lacks, a stale `of` (the six-hex FNV-1a of
 //! the English line as written, [`Template::written`]), a role the English line does not pass, a
 //! form the language lacks (a dialogue line: the base form only, `DIALOGUE_FORMS`) are errors; a
@@ -265,7 +265,7 @@ fn data_files(files: &LangFiles) -> Vec<(&str, &str, &str)> {
     data.chain(dialogue).collect()
 }
 
-/// The lines under `key` in `value`, as [`Templates::parse_data`] keys them.
+/// The lines under `key` in `value`, as [`ascmearc_core::lang::parse_data`] keys them.
 fn leaves_of<'a>(key: &str, value: &'a toml::Value, out: &mut Vec<(String, &'a toml::Value)>) {
     match value {
         toml::Value::Array(lines) => {

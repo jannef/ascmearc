@@ -1,13 +1,14 @@
-//! Messages inside messages ([`Arg::Msg`], `docs/dev/localization.md` "Nested messages"): lines
+//! Messages inside messages ([`Arg::Msg`]): lines
 //! said as one (`{lines:lines}`), and list items that take their own forms (a template per item),
 //! in `en`, `fi`, and `generic`, each language rendering the nested messages with its own
 //! templates, in the register of the line they stand in.
 
 use crate::lexicon::{LexWord, MapLexicon};
-use crate::message::{Arg, Entry, MessageId, Msg};
+use crate::message::{Arg, MessageId, Msg};
 use crate::morphology::en::Plurals;
 use crate::phrase::Phrase;
 use crate::render::{Language, render_chain, written_key};
+use crate::template::{Line, Template};
 
 const EN: &str = "name = \"English\"\ncode = \"en\"\nmorphology = \"en\"\n\
                   [registers.irish]\nthe = \"th'\"\n";
@@ -58,9 +59,12 @@ one = "{who:the}"
 many = "{who:counted}"
 "#;
 
+/// A language with its `levels` templates, and a line said as written that the program defines
+/// in every language ([`Language::define`]).
 fn language(lang: &str, levels: &str) -> Language {
     let mut language = Language::from_toml(lang, Plurals::default()).expect("lang.toml");
     language.add_templates("levels", levels).expect("templates");
+    language.define("as_written", Template::Line(Line::parse("{text}")));
     language
 }
 
@@ -102,14 +106,16 @@ fn followers() -> Msg {
     )
 }
 
-/// Lines said as one: the stairs, and a literal line, and a message with its own args.
+/// Lines said as one: the stairs, a line said as written, and a message with its own args.
 fn cell() -> Msg {
     let see = Msg::new(id("levels.see")).role("what", Phrase::id("creature:rat"));
     Msg::new(id("levels.lines")).role(
         "lines",
         Arg::List(vec![
             id("levels.stairs").into(),
-            Msg::literal("There is an altar here.").into(),
+            Msg::new(id("as_written"))
+                .role("text", Arg::text("There is an altar here."))
+                .into(),
             see.into(),
         ]),
     )
@@ -117,7 +123,7 @@ fn cell() -> Msg {
 
 fn render(language: &Language, msg: Msg, lex: &MapLexicon) -> String {
     language
-        .try_render(&Entry::new(1, msg), lex, &written_key)
+        .try_render(&msg.id, &msg.args, lex, &written_key)
         .unwrap_or_else(|e| panic!("{e}"))
 }
 
@@ -152,7 +158,8 @@ fn lines_said_as_one_render_each_in_the_language() {
     let followed = en
         .try_render_as(
             &irish,
-            &Entry::new(1, followers()),
+            &followers().id,
+            &followers().args,
             &lexicon(),
             &written_key,
         )
@@ -177,43 +184,29 @@ fn a_nested_message_a_language_lacks_falls_back_with_its_whole_line() {
     let fi = language(FI, FI_LEVELS);
     // `fi` has no `levels.see`: the whole line is English's, never half of each.
     let error = fi
-        .try_render(&Entry::new(1, cell()), &fi_lexicon(), &written_key)
+        .try_render(&cell().id, &cell().args, &fi_lexicon(), &written_key)
         .expect_err("no template");
     assert_eq!(error.to_string(), "no template for `levels.see`");
     assert_eq!(
-        render_chain(
-            &[&fi, &en],
-            &Entry::new(1, cell()),
-            &lexicon(),
-            &written_key
-        ),
+        render_chain(&[&fi, &en], &cell(), &lexicon(), &written_key),
         "There is a staircase down here. There is an altar here. You see here a giant rat."
     );
     // A nested id no language has: the outer id, as for any line that cannot render.
     let lost = Msg::new(id("levels.lines")).role("lines", Arg::List(vec![id("x.y").into()]));
     assert_eq!(
-        render_chain(&[&fi, &en], &Entry::new(1, lost), &lexicon(), &written_key),
+        render_chain(&[&fi, &en], &lost, &lexicon(), &written_key),
         "[levels.lines]"
     );
 }
 
 #[test]
-fn a_nested_message_is_saved_in_its_entry_and_folds_on_its_args() {
-    let entry = Entry::new(3, followers());
-    let text = toml::to_string(&entry).expect("serializes");
+fn a_nested_message_is_kept_by_value_and_round_trips() {
+    let msg = Arg::from(followers());
+    let text = toml::to_string(&std::collections::BTreeMap::from([("m", msg.clone())]))
+        .expect("serializes");
     assert!(text.contains("id = \"levels.follower\""), "{text}");
-    let back: Entry = toml::from_str(&text).expect("parses");
-    assert_eq!(back, entry);
-    assert!(entry.repeats(&followers()));
-    let other = Msg::new(id("levels.mixed")).role(
-        "who",
-        Arg::List(vec![
-            Msg::new(id("levels.follower"))
-                .role("who", Phrase::id("creature:rat"))
-                .into(),
-        ]),
-    );
-    assert!(!entry.repeats(&other));
+    let back: std::collections::BTreeMap<String, Arg> = toml::from_str(&text).expect("parses");
+    assert_eq!(back.get("m"), Some(&msg));
     assert_eq!(Arg::from(id("levels.stairs")).feature("number"), None);
 }
 

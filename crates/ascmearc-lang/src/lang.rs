@@ -1,7 +1,7 @@
-//! `assets/lang/<code>/lang.toml`: a language's name, its morphology module, its fallback, the
-//! repeat mark, the number-word limit, its registers, and for `generic` the declared grammar
-//! (`docs/design/localization.md` §6.1, §7.2). The reader takes `&str`, as core's loaders do:
-//! the file comes embedded with the rest of the content.
+//! A language's `lang.toml`: its name, its morphology module, its fallback, the number-word limit,
+//! its registers, and for `generic` the declared grammar. The reader takes `&str`: where the file
+//! comes from (embedded, read from disk) is the program's. Keys the reader does not know are left
+//! to the program, which may read the same file for its own.
 
 use crate::morphology::generic::GenericSpec;
 use serde::Deserialize;
@@ -11,7 +11,7 @@ use std::fmt;
 /// A language file or a template file that does not parse: what, and why.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LangError {
-    /// The file or part at fault (`lang.toml`, `messages/combat.toml`, `lexicon`).
+    /// The file or part at fault (`lang.toml`, a template file's prefix, `lexicon`).
     pub what: String,
     pub message: String,
 }
@@ -45,25 +45,15 @@ pub struct LangFile {
     /// English.
     #[serde(default)]
     pub fallback: Option<String>,
-    /// Appended to a line said `n` times in a row, `{n}` the count.
-    #[serde(default = "default_repeat")]
-    pub repeat: String,
     /// Counts said in words up to this; digits beyond.
     #[serde(default = "default_number_words")]
     pub number_words: u32,
     /// `[registers.<name>]`: function-word overrides per register (`crate::register`).
     #[serde(default)]
     pub registers: BTreeMap<String, BTreeMap<String, String>>,
-    /// `[race_registers]`: race id → register name.
-    #[serde(default)]
-    pub race_registers: BTreeMap<String, String>,
     /// The declared grammar of a `generic` language.
     #[serde(default)]
     pub generic: Option<GenericSpec>,
-}
-
-pub(crate) fn default_repeat() -> String {
-    " (×{n})".to_string()
 }
 
 pub(crate) fn default_number_words() -> u32 {
@@ -92,7 +82,6 @@ mod tests {
         let file = parse("name = \"English\"\ncode = \"en\"\nmorphology = \"en\"\n").expect("ok");
         assert_eq!(file.name, "English");
         assert_eq!(file.fallback, None);
-        assert_eq!(file.repeat, " (×{n})");
         assert_eq!(file.number_words, 12);
         assert!(file.registers.is_empty());
         assert!(file.generic.is_none());
@@ -106,15 +95,12 @@ name = "suomi"
 code = "fi"
 morphology = "fi"
 fallback = "en"
-repeat = " (x{n})"
+repeat = " (x{n})"      # a key the reader does not know is the program's
 number_words = 10
 
 [registers.standard]
 [registers.savo]
 "minä" = "mie"          # a key with a letter outside ASCII is quoted (TOML)
-
-[race_registers]
-goblin = "savo"
 "#,
         )
         .expect("ok");
@@ -122,7 +108,6 @@ goblin = "savo"
         assert_eq!(file.number_words, 10);
         assert_eq!(file.registers.len(), 2);
         assert_eq!(file.registers["savo"]["minä"], "mie");
-        assert_eq!(file.race_registers["goblin"], "savo");
     }
 
     #[test]

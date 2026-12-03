@@ -41,7 +41,7 @@
 //! | `story_word:<scope>.<line>.<slot>`, `story_word:<scope>.defaults.<slot>` | a background story's slot word as a line `set` it or its chapter's default ("the minster"; [`super::Chapter::word_id`], #2062) |
 //! | `place:<key>` | a place's name as written, proper: a level's, a branch's, a named place's, a hidden location's, a scenario's ([`super::place_word`], #2062) |
 //! | `trap:<id>`, `chest:<band>`, `status_seen:<id>`, `grade:<creature>.<n>`, ... | the data's words beside a name ([`super::data_word`], #1995) |
-//! | `word:<text>` | a word data names without an id of its own (a natural attack's "bite", a thrown "stone", "something"), keyed by its English, which is the word; with no data to say its number, a plural noun (`many`) as its spelling suggests ([`crate::lang::en::is_plural`]: "claws", "flames", "stakes") |
+//! | `word:<text>` | a word data names without an id of its own (a natural attack's "bite", a thrown "stone", "something"), keyed by its English, which is the word; with no data to say its number, a plural noun (`many`) as its spelling suggests ([`crate::text::is_plural`]: "claws", "flames", "stakes") |
 //!
 //! A name said "in lower case" above keeps the data's name as written as its `label` form
 //! ([`labelled`]), what a screen shows alone ("Twin Blades", #2000).
@@ -55,9 +55,9 @@ use super::{
 };
 use super::{ResourceId, StatusId};
 use crate::ability::Ability;
-use crate::lang::en::is_plural;
 use crate::lang::{Arg, LexWord, Lexicon, Msg, Phrase};
 use crate::msg;
+use crate::text::is_plural;
 
 impl Lexicon for Content {
     fn word(&self, id: &str) -> Option<LexWord> {

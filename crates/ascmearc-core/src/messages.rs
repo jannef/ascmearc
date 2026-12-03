@@ -73,14 +73,14 @@ impl MessageLog {
 /// `entry` in English, its repeats counted (`You open the door. (×2)`), each key it names by
 /// `keys` (dumps and tests pass [`written_key`]: `{key:help}` stays written).
 pub fn english(content: &Content, entry: &Entry, keys: Keys<'_>) -> String {
-    content.english().render(entry, content.lexicon(), keys)
+    crate::lang::render_entry(&[content.english()], entry, content.lexicon(), keys)
 }
 
 /// `entry` in the language `code`, English for what it lacks (an unknown code is English), its
 /// repeats counted, each key it names by `keys`: the app's log, a dump with `--lang`.
 pub fn render_in(content: &Content, code: &str, entry: &Entry, keys: Keys<'_>) -> String {
     let chain = content.shown_chain(code);
-    crate::lang::render_chain(&chain, entry, content.lexicon(), keys)
+    crate::lang::render_entry(&chain, entry, content.lexicon(), keys)
 }
 
 /// A message not logged (a quest log's objective) in the language `code`, keys left written.
@@ -196,11 +196,11 @@ mod tests {
     #[test]
     fn repeats_fold_into_one_entry() {
         let mut log = MessageLog::default();
-        log.push(1, Msg::literal("You open the door."));
-        log.push(2, Msg::literal("You open the door."));
+        log.push(1, crate::lang::literal("You open the door."));
+        log.push(2, crate::lang::literal("You open the door."));
         log.push(3, msg::doors::CLOSE);
         log.push(4, msg::doors::CLOSE);
-        log.push(5, Msg::literal("You open the door."));
+        log.push(5, crate::lang::literal("You open the door."));
         assert_eq!(
             shown(&log),
             [
@@ -243,7 +243,7 @@ mod tests {
     #[test]
     fn the_log_saves_entries_and_single_messages_without_a_count() {
         let mut log = MessageLog::default();
-        log.push(1, Msg::literal("Hello."));
+        log.push(1, crate::lang::literal("Hello."));
         log.push(2, msg::doors::LOCKED);
         let json = serde_json::to_string(&log).unwrap();
         assert!(!json.contains("count"), "{json}");
@@ -259,7 +259,7 @@ mod tests {
     fn drops_oldest_beyond_capacity() {
         let mut log = MessageLog::default();
         for i in 0..(CAPACITY as u64 + 5) {
-            log.push(i, Msg::literal(format!("m{i}")));
+            log.push(i, crate::lang::literal(format!("m{i}")));
         }
         assert_eq!(log.len(), CAPACITY);
         assert_eq!(log.iter().next().map(|m| m.turn), Some(5));

@@ -31,7 +31,7 @@ use crate::check::check;
 use crate::content::{Content, Stance};
 use crate::content::{TOUCH_SOURCE, touch_key};
 use crate::fov::radius2;
-use crate::lang::{Arg, Msg, Phrase};
+use crate::lang::{Arg, Phrase};
 use crate::noise::{self, Act, Noise, SoundKind};
 use crate::rng::draw;
 use crate::sight::LineOfSight;
@@ -154,7 +154,7 @@ impl World {
                 (aura.unseen.as_ref()).map(|_| Arg::said(touch_key(&def.id, true)))
             };
             if let Some(line) = line {
-                self.say(Msg::data_line(line));
+                self.say(crate::lang::data_line(line));
             }
         }
         events.extend(made);

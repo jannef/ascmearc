@@ -22,7 +22,7 @@ impl Content {
         for code in codes {
             let path = format!("lang/{code}/lang.toml");
             let text = files.get_optional(&path).unwrap_or_default();
-            let mut language = Language::from_toml(text, self.plurals.clone())
+            let mut language = crate::lang::from_toml(text, self.plurals.clone())
                 .map_err(|e| ContentError::new(&path, e.message))?;
             if language.code() != code {
                 let why = format!(
@@ -44,11 +44,11 @@ impl Content {
                     .map_err(|e| ContentError::new(path, e.message))?;
             }
             for (path, kind, text) in files.in_dir(&format!("lang/{code}/data")) {
-                (language.add_data_file(path, kind, text))
+                (crate::lang::add_data_file(&mut language, path, kind, text))
                     .map_err(|e| ContentError::new(path, e.message))?;
             }
             for (path, _, text) in files.in_dir(&format!("lang/{code}/dialogue")) {
-                (language.add_data_file(path, "dialogue", text))
+                (crate::lang::add_data_file(&mut language, path, "dialogue", text))
                     .map_err(|e| ContentError::new(path, e.message))?;
             }
             self.languages.push(language);
@@ -58,7 +58,7 @@ impl Content {
 
     /// Every language the content has, English first, then by code: what the settings offer.
     pub fn languages(&self) -> impl Iterator<Item = &Language> {
-        std::iter::once(&self.english).chain(&self.languages)
+        std::iter::once(&*self.english).chain(&self.languages)
     }
 
     /// The language with `code` (`"en"`, `"fi"`), if the content has it.
@@ -70,8 +70,8 @@ impl Content {
     /// English, which has every id. An unknown code is English alone.
     pub fn shown_chain(&self, code: &str) -> Vec<&Language> {
         match self.language(code) {
-            Some(language) if code != "en" => vec![language, &self.english],
-            _ => vec![&self.english],
+            Some(language) if code != "en" => vec![language, &*self.english],
+            _ => vec![&*self.english],
         }
     }
 }
@@ -79,7 +79,7 @@ impl Content {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lang::{Entry, MessageId, Msg, render_chain, written_key};
+    use crate::lang::{Entry, MessageId, Msg, render_entry, written_key};
     use crate::msg::doors;
 
     const XX: &str = "name = \"Testi\"\ncode = \"xx\"\nmorphology = \"en\"\nfallback = \"en\"\n";
@@ -104,7 +104,7 @@ mod tests {
         let chain = content.shown_chain("xx");
         let line = |msg: Msg| {
             let entry = Entry::new(0, msg);
-            render_chain(&chain, &entry, content.lexicon(), &written_key)
+            render_entry(&chain, &entry, content.lexicon(), &written_key)
         };
         assert_eq!(line(Msg::new(doors::OPEN)), "Ovi aukeaa.");
         // What the language lacks reads in English.
@@ -150,8 +150,8 @@ mod tests {
             "Lytelscræfiin"
         );
         let said = |key: &str| {
-            let entry = Entry::new(0, Msg::data_line(crate::lang::Arg::said(key)));
-            render_chain(&chain, &entry, content.lexicon(), &written_key)
+            let entry = Entry::new(0, crate::lang::data_line(crate::lang::Arg::said(key)));
+            render_entry(&chain, &entry, content.lexicon(), &written_key)
         };
         assert_eq!(said("level:ceaptun.arrival"), "Tori.");
         assert!(

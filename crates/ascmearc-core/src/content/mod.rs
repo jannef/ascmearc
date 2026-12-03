@@ -960,7 +960,7 @@ pub struct Content {
     /// The plural dictionary (`data/plurals.toml` and each campaign's).
     plurals: Plurals,
     /// English, which dumps and tests render the log in (`lang/en/`, `english.rs`).
-    english: crate::lang::Language,
+    english: english::English,
     /// The other languages under `lang/` with a `lang.toml`, by code (`languages.rs`).
     languages: Vec<crate::lang::Language>,
     /// What people ask of the player (`data/quests.toml`), in file order.

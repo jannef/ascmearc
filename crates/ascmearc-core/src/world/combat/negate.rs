@@ -8,7 +8,7 @@
 
 use crate::combat::{Blow, Category};
 use crate::content::{Content, Power, data_line};
-use crate::lang::{Arg, Msg};
+use crate::lang::Arg;
 use crate::rng::draw;
 use crate::world::{Actor, ActorId, World};
 
@@ -46,7 +46,7 @@ impl World {
             return blow;
         }
         if target == self.state.player {
-            self.news.push(Msg::data_line(Arg::said(key)));
+            self.news.push(crate::lang::data_line(Arg::said(key)));
         }
         Blow::missed(Some(Category::Armour))
     }
