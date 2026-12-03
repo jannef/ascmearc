@@ -244,6 +244,11 @@ impl Bloom {
         self.size
     }
 
+    /// The exposure after this frame's step, once [`Bloom::run`] has drawn it.
+    pub(super) fn exposure(&self) -> &wgpu::Texture {
+        &self.exposure[1]
+    }
+
     /// The passes' parameters for a frame: the map's cells `cell_height` pixels tall, the
     /// screen read where `warp` moves it, and the exposure's step at `rates`
     /// ([`exposure::rates`](super::exposure::rates)). Before [`Bloom::run`].

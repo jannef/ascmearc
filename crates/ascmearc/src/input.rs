@@ -115,7 +115,8 @@ impl Held {
                 | InputEvent::AudioOpened { .. }
                 | InputEvent::AudioClosed
                 | InputEvent::Gpu(_)
-                | InputEvent::FillMeasured(_) => {}
+                | InputEvent::FillMeasured(_)
+                | InputEvent::ExposureEasing(_) => {}
             }
         }
         if lost {

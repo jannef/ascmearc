@@ -225,7 +225,8 @@ impl Client {
                 InputEvent::Key(key) => self.keys.0.push(key.clone()),
                 InputEvent::FocusLost => {}
                 InputEvent::AudioOpened { .. } | InputEvent::AudioClosed => self.sound.event(event),
-                InputEvent::SurfaceLost => self.resend = true,
+                // The host's graphics are new: their exposure eases from nothing.
+                InputEvent::SurfaceLost => (self.resend, self.motion.exposure) = (true, false),
                 InputEvent::CloseRequested => closing = true,
                 &InputEvent::Resized { size, scale } => {
                     let size = size.into();
@@ -233,6 +234,7 @@ impl Client {
                 }
                 InputEvent::Gpu(info) => gpu = Some(info),
                 &InputEvent::FillMeasured(ns) => measured = Some(ns),
+                &InputEvent::ExposureEasing(easing) => self.motion.exposure = easing,
             }
         }
         self.pick_quality(gpu, measured);
@@ -1221,6 +1223,40 @@ mod tests {
         let slid = step.iter().take_while(|&&w| w == frames).count();
         assert!(slid > 2, "{step:?}");
         assert!(step[slid..].iter().all(|&w| w == still), "{step:?}");
+    }
+
+    // After a flash the host's GPU eases the exposure back (#2617), which no frame shows: while
+    // the host says it eases, a still run is drawn at `frames`, and at `still` again once it
+    // says it stopped.
+    #[test]
+    fn an_easing_exposure_keeps_a_still_run_at_the_frame_pace() {
+        use crate::settings::{EffectSwitches, GraphicsQuality};
+        use std::time::Duration;
+        let pace = *content().pace().expect("the frame pace");
+        let every = |rate: f32| Duration::from_secs_f32(1.0 / rate);
+        let (frames, still) = (every(pace.frames(GraphicsQuality::Max)), every(pace.still));
+        let mut client = client();
+        client.run = Some(run());
+        client.settings.effects = EffectSwitches {
+            motion: true,
+            ..EffectSwitches::ALL_OFF
+        };
+        let resized = InputEvent::Resized {
+            size: [1280, 720],
+            scale: 1.0,
+        };
+        client.frame(&[resized], 0.0);
+        let mut waits = |input: &[InputEvent]| {
+            let mut waits = vec![client.frame(input, 1.0 / 60.0).wait];
+            waits.extend((0..30).map(|_| client.frame(&[], 1.0 / 60.0).wait));
+            waits
+        };
+        let standing = waits(&[]);
+        assert_eq!(standing.last(), Some(&still), "{standing:?}");
+        let easing = waits(&[InputEvent::ExposureEasing(true)]);
+        assert!(easing.iter().all(|&w| w == frames), "{easing:?}");
+        let settled = waits(&[InputEvent::ExposureEasing(false)]);
+        assert!(settled[1..].iter().all(|&w| w == still), "{settled:?}");
     }
 
     // The map's layers changing hands forgets what the other side drew, so each draws its own in

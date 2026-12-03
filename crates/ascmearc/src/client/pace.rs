@@ -6,7 +6,8 @@
 //! changed was sent; a layer's parameters but its clock differ from the last frame's), when its
 //! tints fade or it has a warp (both move with the time while they are there), or when what the
 //! host holds moves by itself on the GPU with the visual time: an animated or hazy cell, a
-//! glyph on a curve, glints with motion on, particle emitters, the burn mask. Only when none of
+//! glyph on a curve, glints with motion on, particle emitters, the burn mask, an exposure that
+//! eases after a flash (the host says, `InputEvent::ExposureEasing`). Only when none of
 //! that holds are the free glyphs compared with the last still frame's (a run's producers push
 //! them anew every frame): so a frame that moves anyway compares and copies no list. So every
 //! slide, missile, fade, settle, flicker, glyph animation, and particle keeps the pace up while
@@ -34,6 +35,9 @@ pub(super) struct Motion {
     glyphs: StillGlyphs,
     /// The last frame's layer parameters, with their clocks stopped.
     params: Option<Params>,
+    /// The host's GPU eases the exposure (eye adaptation; `InputEvent::ExposureEasing`): after
+    /// a flash it comes back to 1 over a second or so, which no frame shows (#2617).
+    pub(super) exposure: bool,
 }
 
 /// The layers' parameters with their clocks stopped: plain numbers that change when the view
@@ -104,7 +108,8 @@ impl Motion {
             self.map.moves(frame.map.params.haze_px) || self.ui.moves(frame.ui.params.haze_px);
         let glints = self.glints && frame.glow.params.motion > 0.0;
         let post = fading || frame.post.warp.is_some();
-        let runs = animated || self.curves || glints || self.emitters || frame.burn.params.on;
+        let gpu = self.curves || glints || self.emitters || frame.burn.params.on || self.exposure;
+        let runs = animated || gpu;
         if changed || post || runs || !run {
             self.glyphs.forget();
             return true;

@@ -47,6 +47,12 @@ pub enum InputEvent {
     /// pixel, the scene's format), measured by [`FILL_PROBE`]; `None` when it could not be
     /// measured (no GPU timer, an error, or no answer in time).
     FillMeasured(Option<f32>),
+    /// The exposure (eye adaptation, with [`Post::bloom`](super::Post::bloom)) started
+    /// (`true`) or stopped (`false`) easing: while it eases, what the host shows changes with
+    /// no frame changing it, as after a flash, when it comes back to 1 over a second or so. Sent
+    /// when it changes, a frame or two late (read back from the GPU); never by a host with no
+    /// window. Graphics made anew ([`InputEvent::SurfaceLost`]) start with it not easing.
+    ExposureEasing(bool),
 }
 
 /// The version of the host's fill measure: a client that kept a measurement of an older one
