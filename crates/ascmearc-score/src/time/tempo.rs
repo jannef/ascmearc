@@ -806,7 +806,8 @@ impl TempoMap {
         })
     }
 
-    /// `S(t)` of a time in whole notes.
+    /// `S(t)` of a time in whole notes. `None`, as [`TempoMap::ticks`], when `t` is not on the
+    /// map's grid (a multiple of `1/D`, [`TempoPlan::with_grid`]) or is outside the piece.
     pub fn seconds_at(&self, t: Time) -> Option<Seconds> {
         self.seconds(self.ticks(t)?)
     }
