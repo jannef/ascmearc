@@ -2,12 +2,14 @@
 //! wynflaed.toml`): the Ascmearc's first escort. Asked, she marks Ælfhām on the map and Ælfrun
 //! is made on the moss bed at its bottom (`escort_waits.rs`), or there as the floor is first made;
 //! spoken with, the girl follows in the coward stance, and home in Holtwīc she says her thanks
-//! and the wise-woman pays. Made once only; the load checks of `waits`; a replay.
+//! and the wise-woman pays. Made once only; her death closes nothing of the chain after it
+//! (#2666); the load checks of `waits`; a replay.
 
 use crate::action::parse_actions;
 use crate::content::{CombatStance, ContentFiles, Goal, QuestKind};
 use crate::replay::Replay;
 use crate::test_support::{run as act, texts};
+use crate::world::combat::fight::Harm;
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -158,6 +160,70 @@ fn spoken_with_she_follows_and_home_the_wise_woman_pays() {
     assert!(heard(&w, "Gammer Wynflæd gives you"));
     let after = crate::world::people::shop::count_of(&w.state.player().inventory, gold);
     assert!(after >= before + 60, "{before} -> {after}");
+}
+
+/// The player's topics with whoever stands at `at` on the current level.
+fn topics(world: &World, at: Pos) -> Vec<String> {
+    let level = world.state.current_level.clone();
+    let id = (world.state.actor_at(&level, at))
+        .expect("someone there")
+        .id;
+    (world.topics(id).into_iter()).map(|t| t.id).collect()
+}
+
+#[test]
+fn her_death_closes_nothing_after_it_the_towers_stay_reachable() {
+    const ROWAN: &str = "rowan_for_the_wizard";
+    const QUARREL: &str = "the_wizards_quarrel";
+    const ORDGAR: Pos = Pos::new(27, 11);
+    let mut w = given();
+    w.travel(BOTTOM, None).expect("down");
+    let girl = aelfruns(&w)[0].id;
+    let gold = w.content.object_id("gold_coin").expect("gold");
+    let purse = |w: &World| crate::world::people::shop::count_of(&w.state.player().inventory, gold);
+    let (before, xp) = (purse(&w), w.state.experience);
+    // Not by the player's hand, so the experience below is only the quests'.
+    assert!(w.hurt(girl, 10_000, Harm::Barbs, &mut Vec::new()));
+    assert_eq!(stage(&w), Some(Stage::Failed));
+    // The wise-woman still sends her rowan to the wizard, and marks his tower; the failed quest
+    // pays nothing.
+    w.travel("holtwic", Some(WYNFLAED.step(Dir::W)))
+        .expect("home");
+    put_player(&mut w, WYNFLAED.step(Dir::W));
+    let hers = topics(&w, WYNFLAED);
+    assert!(hers.contains(&format!("quest-{ROWAN}")), "{hers:?}");
+    assert!(
+        !hers.contains(&format!("quest-{QUEST}")),
+        "the failed one not again"
+    );
+    act(&mut w, &format!("ask:E:quest-{ROWAN}"));
+    assert_eq!(
+        w.state.quests.record(ROWAN).map(|r| r.stage),
+        Some(Stage::Active)
+    );
+    assert!(heard(&w, "Gammer Wynflæd says: \"There's a learned man"));
+    assert!(w.state.revealed.contains("drytorr"), "Drȳtorr is marked");
+    assert!(!heard(&w, "Quest complete: Taken under the hill."));
+    assert_eq!((purse(&w), w.state.experience), (before, xp), "no reward");
+    // Handed over, the wizard gives his quarrel, and marks the other two towers.
+    w.travel("drytorr_top", Some(ORDGAR.step(Dir::W)))
+        .expect("the top");
+    put_player(&mut w, ORDGAR.step(Dir::W));
+    act(&mut w, &format!("ask:E:quest-{ROWAN}"));
+    assert_eq!(
+        w.state.quests.record(ROWAN).map(|r| r.stage),
+        Some(Stage::Done)
+    );
+    assert_eq!(topics(&w, ORDGAR)[0], format!("quest-{QUARREL}"));
+    act(&mut w, &format!("levelup:auto ask:E:quest-{QUARREL}"));
+    assert_eq!(
+        w.state.quests.record(QUARREL).map(|r| r.stage),
+        Some(Stage::Active)
+    );
+    for tower in ["wedertorr", "steorratorr"] {
+        assert!(w.state.revealed.contains(tower), "{tower} is marked");
+    }
+    assert_eq!(stage(&w), Some(Stage::Failed), "failed still");
 }
 
 #[test]

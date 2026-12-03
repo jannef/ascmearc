@@ -10,7 +10,7 @@
 //! completes it: what it asks for leaves the pack, they say their thanks, and the reward
 //! follows (gold coins and items into the pack, or at the player's feet if it is full; XP).
 //! A repeatable quest is offered again once done; a quest that `requires` others is offered
-//! once they are all done. A quest with a `min_level` is listed before the player reaches it,
+//! once they are all done or failed. A quest with a `min_level` is listed before the player reaches it,
 //! but asked about then the giver says its `early` line and gives nothing. There is no abandoning a quest and no cap on how many are active.
 //!
 //! **Goals**, and how far they have got ([`progress`]):
@@ -57,7 +57,8 @@ pub enum Stage {
     Active,
     /// Done (a repeatable one may be offered again).
     Done,
-    /// Failed for good: an escort died on the way (`escort.rs`). Never offered again.
+    /// Failed for good: an escort died on the way (`escort.rs`). Never offered again; counts as
+    /// done for the quests that require it.
     Failed,
 }
 
@@ -230,12 +231,13 @@ impl Quests {
         self.stage(def) == Some(Stage::Active)
     }
 
-    /// Whether `def` may be offered: what it requires is done, and it is new to the player (or
+    /// Whether `def` may be offered: what it requires is done or failed (#2666: a dead escort
+    /// closes no chain, so whatever follows it stays reachable), and it is new to the player (or
     /// done and repeatable).
     fn available(&self, content: &Content, def: &QuestDef) -> bool {
         let required = def.requires.iter().all(|&r| {
             let id = &content.quest(r).id;
-            self.records.get(id).is_some_and(|r| r.completed > 0)
+            (self.records.get(id)).is_some_and(|r| r.completed > 0 || r.stage == Stage::Failed)
         });
         required
             && match self.records.get(&def.id) {

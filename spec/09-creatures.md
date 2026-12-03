@@ -93,6 +93,6 @@ Only enemies have these; the player never does.
 - A kill quest for a named monster is met by its death at any hand, at any time, so no quest can be softlocked.
 - Rolled quests draw their target once, when given, and never name a place the player cannot reach. There are no rerolls.
 - A Beast-friend is never asked to kill an animal.
-- An escort fails if the escort dies. A lure quest's creature forms again until it is bound, so a lure never fails.
+- An escort fails if the escort dies. A failed quest counts as done for the quests that require it, so no death closes a chain. A lure quest's creature forms again until it is bound, so a lure never fails.
 - Guild rank is derived from quests. It is a title only.
 - Quest messages say no number but the reward and the experience.

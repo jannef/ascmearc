@@ -20,7 +20,7 @@ of its kind, from then on. Some gifts come only once, with the first of several 
 given. The Reward column of the [quest table](#who-gives-quests) says what each quest gives this
 way ("as given").
 
-Some quests are offered only once you have done another one for the same person, and some only to
+Some quests are offered only once you have done (or failed) another one for the same person, and some only to
 someone of the right [alignment](alignment.md). Good folk who greet an
 [Evil or Wicked](alignment.md) character coldly still offer them their quests. Helping someone is
 a little good.
@@ -69,7 +69,7 @@ their thanks, and they stay. The one who sent you thanks and pays you if they ar
 the one you brought home pays.
 
 If they die, whether they had joined you or not, the quest **fails**. The log says so, and it is
-never offered again.
+never offered again. Whatever the one who sent you would have asked of you next, they still ask.
 
 ### Lures
 
