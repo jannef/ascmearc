@@ -148,6 +148,7 @@ impl Host {
         }
         // The page runs no frames while it is hidden, and so measures nothing then.
         (self.pump).fill_measured(graphics.renderer.fill_measured(elapsed));
+        (self.pump).exposure_easing(graphics.renderer.exposure_easing());
         if self.pump.may_draw() && !size.contains(&0) && graphics.draw(size) == Drawn::Lost {
             tracing::warn!("the surface was lost; starting the graphics again");
             return self.start_graphics();

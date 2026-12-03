@@ -27,7 +27,7 @@
 
 use super::events::translate;
 use super::interrupt::Interrupt;
-use super::pump::{MAX_WAIT, Pump};
+use super::pump::Pump;
 use super::sound::Sound;
 use super::surface::{Drawn, Graphics};
 use super::{App, Exit};
@@ -193,14 +193,16 @@ impl Host<'_> {
         }
         if let Some(graphics) = &mut self.graphics {
             (self.pump).fill_measured(graphics.renderer.fill_measured(elapsed));
+            (self.pump).exposure_easing(graphics.renderer.exposure_easing());
         }
         if drawn == Drawn::Lost {
             tracing::warn!("the surface was lost; starting the graphics again");
             self.restart_graphics(event_loop);
         }
         event_loop.set_control_flow(match drawn {
-            Drawn::Frame if frame.wait.is_zero() => ControlFlow::Poll,
-            Drawn::Frame => ControlFlow::WaitUntil(now + frame.wait.min(MAX_WAIT)),
+            // Counted from where this tick was due, not from `now` (`Pump::frame`).
+            Drawn::Frame if self.pump.wait().is_zero() => ControlFlow::Poll,
+            Drawn::Frame => ControlFlow::WaitUntil(now + self.pump.wait()),
             Drawn::Nothing | Drawn::Lost => ControlFlow::WaitUntil(now + IDLE),
         });
     }

@@ -49,7 +49,8 @@ macro (`key_codes!`) is `#[macro_export]`ed, so it is also `ascmearc_engine::key
 `SurfaceLost`, `CloseRequested`, `Gpu(GpuInfo)` (the adapter's name and kind, sent when the
 host has its graphics, and again after it made them anew), `FillMeasured(Option<f32>)` (the
 answer to `Frame::measure_fill`; both are the graphics quality's, `docs/dev/settings.md` "The
-graphics quality"), or the sound's news, `AudioOpened { rate }` and `AudioClosed` ("The
+graphics quality"), `ExposureEasing(bool)` (eye adaptation's exposure started or stopped easing
+on the GPU, for the frame pace: `wait` below, "Eye adaptation"), or the sound's news, `AudioOpened { rate }` and `AudioClosed` ("The
 desktop's output": news, not requests; the client ignores them until it makes sound).
 `KeyInput` has the physical key (`KeyCode`), the logical key (`Key`: the character typed, or
 one of the named keys the client tells apart), pressed or released, the text typed, and whether
@@ -118,7 +119,7 @@ before. It has now:
 | `capture` | `--capture`: asked once, in the frame to save; the host draws that frame, writes the PNG, and exits (`host/headless.rs`). The client counts the frames to it |
 | `audio` | not the renderer's: the window host forwards it to its sound output, if it has one ("The desktop's output"); the client sends the default (silence) until it makes sound |
 | `measure_fill` | asks the host to measure how fast its GPU blends particles (the renderer's fill probe, "The engine's renderer"); it answers in a later frame's input with `InputEvent::FillMeasured`. Asked once, when the game picks the graphics quality (`client/quality.rs`) |
-| `wait` | not the renderer's: how long the window's and the page's hosts may let pass before the next frame if nothing happens (`host/pump.rs::Pump::rest`, at most `MAX_WAIT`, 100 ms; a frame due within `EARLY`, 2 ms, is made now, so a page's animation frame that comes a few microseconds short of a one-refresh wait is not skipped); input, a resize, or the system's redraw brings it at once, and the host with no window ignores it. Zero, the default, is a frame as soon as the display takes one. The client asks for one so that a window draws at the frame pace the graphics quality takes, not at the display's rate (`Client::wait`; `assets/data/pace.toml`: at most `frames`, 40, 40, or 60 a second, while anything moves, and `still`, 20, while nothing does; #2538, #2574). Over a run, a frame of the one or the other from the frame's start, where the host counts the wait from (`client/pace.rs::Motion::moves`): a frame moves when it sends anything the host does not hold already (a payload sent only on change, a layer's parameters but its clock), when a tint fades or there is a warp (`MapPresentation::pack_tints` says which tints fade), or when what the host holds moves with the time on the GPU (a console cell with an animation table entry, or with haze while haze is drawn; a free glyph on a curve; glints with motion on; particle emitters; the burn mask). Only on a frame none of that holds are the free glyphs, which a run's producers push anew every frame, compared with the last such frame's, so a frame that moves anyway compares and copies no list (the first still frame after one that moved is drawn at `frames` once more). So a slide, a missile, a fade, the settle, flicker, glyph animation, or particles keep the pace up while they run, and a still dungeon (reduced effects, or nothing lit that flickers, no particles, nothing animated in view) is drawn at `still`; the first frame of a change comes at once on its input, and a change that starts by itself waits at most a `still` frame. On a still screen, until the scene's next moment (`MapPresentation::still_for`): the title scene behind the menus, and the death scene once its burn is over (`title_scene::frame_rate`, `docs/dev/rendering.md` "The title scene"; with no scene, as long as the host lets it). Never during the burn, under a tint or a warp but over a run, while a sound waits to start, while a fill measure is out (#2479), or over a run without `pace.toml` |
+| `wait` | not the renderer's: how long the window's and the page's hosts may let pass before the next frame if nothing happens (`host/pump.rs::Pump::rest`, at most `MAX_WAIT`, 100 ms; a frame due within `EARLY`, 2 ms, is made now, so a page's animation frame that comes a few microseconds short of a one-refresh wait is not skipped). The host counts it from where the last tick was due, not from when it came (`Pump::frame`, `Pump::wait`; #2617): a tick late (a timer wakes after its deadline) or early (within `EARLY`) makes the next wait that much shorter or longer, so a timer's lateness does not add up until a tick slips past a display refresh and its frame is shown twice (counted from each tick, a 60 Hz window at 60 doubled about one frame in 75 with up to 0.5 ms of lateness, simulated); one off by half the wait or more (a stall), or brought by input or a wake, starts the schedule again; input, a resize, or the system's redraw brings it at once, and the host with no window ignores it. Zero, the default, is a frame as soon as the display takes one. The client asks for one so that a window draws at the frame pace the graphics quality takes, not at the display's rate (`Client::wait`; `assets/data/pace.toml`: at most `frames`, 40, 40, or 60 a second, while anything moves, and `still`, 20, while nothing does; #2538, #2574). Over a run, a frame of the one or the other from the frame's start, where the host counts the wait from (`client/pace.rs::Motion::moves`): a frame moves when it sends anything the host does not hold already (a payload sent only on change, a layer's parameters but its clock), when a tint fades or there is a warp (`MapPresentation::pack_tints` says which tints fade), or when what the host holds moves with the time on the GPU (a console cell with an animation table entry, or with haze while haze is drawn; a free glyph on a curve; glints with motion on; particle emitters; the burn mask; the exposure while the host says it eases, `InputEvent::ExposureEasing`, after a flash for about 1.2 s). Only on a frame none of that holds are the free glyphs, which a run's producers push anew every frame, compared with the last such frame's, so a frame that moves anyway compares and copies no list (the first still frame after one that moved is drawn at `frames` once more). So a slide, a missile, a fade, the settle, flicker, glyph animation, or particles keep the pace up while they run, and a still dungeon (reduced effects, or nothing lit that flickers, no particles, nothing animated in view) is drawn at `still`; the first frame of a change comes at once on its input, and a change that starts by itself waits at most a `still` frame. On a still screen, until the scene's next moment (`MapPresentation::still_for`): the title scene behind the menus, and the death scene once its burn is over (`title_scene::frame_rate`, `docs/dev/rendering.md` "The title scene"; with no scene, as long as the host lets it). Never during the burn, under a tint or a warp but over a run, while a sound waits to start, while a fill measure is out (#2479), or over a run without `pace.toml` |
 
 That is everything the renderer needs: nothing is read past the frame. The rule for what
 crosses: **the frame carries data ready for the GPU, as the shaders take it** (per-cell byte
@@ -628,7 +629,7 @@ host").
   recover. Pushed hard on the owner's word (#2263: "i don't see any difference really", then
   "push the effect hard"). It is on with `Post::bloom` and off with it (reduced effects turn
   bloom off), with no setting and no seam field of its own.
-  - *Measured* on the GPU, with no readback: bloom's quarter-size overbright part is averaged
+  - *Measured* on the GPU, with no readback of the measure: bloom's quarter-size overbright part is averaged
     down a sixteenth a pass (`reduce`) to at most `REDUCED` texels a side, which `adapt` reads
     whole: the screen's mean of what is over 1, its brightest channel. At 1280x720 (the
     capture's default size) the arena's braziers and glints are about 0.00009 (0.00003 to
@@ -655,6 +656,15 @@ host").
     its target at once, so a capture shows the adapted picture: `--capture` draws only the
     captured frame (`host::Draw::Captured`), so even an unfrozen capture shows the target, not
     the smoothed state; `ASCMEARC_DRAW_EVERY_FRAME=1` draws every frame and shows it.
+  - *Told* to the client while it eases (`renderer/exposure_watch.rs`, #2617), since no frame
+    shows it and the frame pace would otherwise draw a still run's recovery at `still`: after
+    a frame drawn with bloom its exposure texel is copied into a 16-byte buffer and mapped, and
+    the host's tick (`Renderer::exposure_easing`, handed to `Pump::exposure_easing`) reads it
+    once the GPU is done (a non-waiting poll on the desktop, the page's promise in a browser),
+    one reading out at a time, never waited for. It eases while two readings in a row differ;
+    held at its target it is exactly that each frame (`EXPOSURE_SNAP`), 1 or a steady dip, so
+    neither counts. The host sends `InputEvent::ExposureEasing` when that changes, and `false`
+    at once on a frame without bloom; the host with no window sends nothing.
   - *Applied* in the screen pass to what does not glow (`exposure::scene_factor`): a scene
     pixel up to white is multiplied by the exposure, one over white by less and less of it up
     to `EXPOSURE_KNEE` (0.25) over, past that not at all; the halos are added after, undimmed.
@@ -1616,7 +1626,10 @@ record; this file describes what is there now.
   nothing; bloom changes nothing unless something is overbright, and then lights its
   neighbours; a bright flash dims the rest at once with no time between frames (the flash
   itself undimmed), and dark frames a sixtieth of a second apart bring it back, slowly and
-  steadily, to exactly the picture without it; bloom turned off in a dip and on again starts with no dip; the exposure's
+  steadily, to exactly the picture without it; read back, the exposure eases from the first dark
+  frame after a held flash until it is exactly 1 again (told once each way, after 70 to 86
+  frames at 60 a second; a held dip is not easing), a new flash's dip eases too, and a frame
+  without bloom stops it at once; bloom turned off in a dip and on again starts with no dip; the exposure's
   measure, averaged down by `reduce` (at 260x140 and at an odd 65x37), dims a white screen by
   the target of the true overbright mean (within 4 % of the mean); the UI is
   drawn over bloom untouched (neither dimmed nor lit, and the
@@ -1640,7 +1653,11 @@ record; this file describes what is there now.
   told when its size or scale is new and never with a zero side; events reach the next frame
   in order and once; a request to close ends nothing until a frame says `quit`, and after that
   the client is never called again; an exit that waits for no frame still asks the client to
-  close. `keys.rs`: every key of `key_codes!` is the winit key of the same name; a key with no
+  close; the next frame is due a wait after the last was due (a late tick shortens the next
+  wait, an early one lengthens it, a stall, input, or a wake starts again); simulated for 20 s
+  at 60, 40, and 20 frames a second on 60 and 120 Hz displays, a window whose timer is up to
+  0.5 ms late shows every frame for the same number of refreshes (counted from each tick it
+  doubles some), and a page whose animation frames are up to 0.5 ms off keeps its pace. `keys.rs`: every key of `key_codes!` is the winit key of the same name; a key with no
   name is `Unidentified`; the logical keys; a press crosses with its text, state, and repeat.
   `events.rs`: the close button is a `CloseRequested`, a lost keyboard a `FocusLost`, in
   order, and what the client does not read is no event. `interrupt.rs`: a signal is told

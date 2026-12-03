@@ -55,6 +55,7 @@ mod page {
                     | InputEvent::FocusLost
                     | InputEvent::Gpu(_)
                     | InputEvent::FillMeasured(_)
+                    | InputEvent::ExposureEasing(_)
                     | InputEvent::AudioOpened { .. }
                     | InputEvent::AudioClosed => {}
                     InputEvent::CloseRequested => quit = true,

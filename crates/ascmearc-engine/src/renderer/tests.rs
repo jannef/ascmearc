@@ -347,6 +347,53 @@ fn a_bright_flash_dims_the_rest_and_dark_frames_bring_it_back() {
     assert_eq!(step(2.0), plain);
 }
 
+/// The exposure's easing read back (#2617): a flash, then dark frames a sixtieth of a second
+/// apart, eases from the first dark frame until the exposure is exactly 1 again (it is under 1
+/// after a second, and 1 by 1.25 s: `exposure.rs`), and is told once each way. A dip held under
+/// a flash that stays is not easing, and neither is a frame without bloom.
+#[test]
+fn the_exposure_is_easing_until_it_is_back_at_one() {
+    let Some(gpu) = gpu() else { return };
+    let mut dark = frame();
+    dark.post.bloom = true;
+    let mut bright = dark.clone();
+    bright.glyphs.instances = Some(glyph([0.0, 2.0], [4.0, 4.0, 4.0, 1.0]));
+    dark.glyphs.instances = Some(Vec::new());
+    let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    let mut told = Vec::new();
+    let draw = |renderer: &mut Renderer, frame: &Frame, n: u32, told: &mut Vec<_>| {
+        let mut frame = frame.clone();
+        frame.map.params.time = n as f32 / 60.0;
+        renderer.take(&mut frame);
+        shown(&gpu, renderer);
+        // A host asks once a tick; the reading is done (`shown` waited for the GPU).
+        if let Some(easing) = renderer.exposure_easing() {
+            told.push((n, easing));
+        }
+    };
+    // The flash held: it dips at once and stays there.
+    for n in 0..10 {
+        draw(&mut renderer, &bright, n, &mut told);
+    }
+    for n in 10..120 {
+        draw(&mut renderer, &dark, n, &mut told);
+    }
+    let [(10, true), (back, false)] = told[..] else {
+        panic!("{told:?}");
+    };
+    assert!((70..=86).contains(&back), "{told:?}");
+
+    // A new flash dims: that eases too. A frame without bloom says it eases no more, at once.
+    told.clear();
+    draw(&mut renderer, &bright, 200, &mut told);
+    draw(&mut renderer, &dark, 201, &mut told);
+    let mut off = dark.clone();
+    off.post.bloom = false;
+    draw(&mut renderer, &off, 202, &mut told);
+    draw(&mut renderer, &off, 203, &mut told);
+    assert_eq!(told, [(200, true), (202, false)]);
+}
+
 /// Bloom turned off in a dip and on again a frame later: the exposure is not the dip's, it is
 /// at its target at once (a dark frame: exactly the picture without the flash).
 #[test]

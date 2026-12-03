@@ -36,8 +36,12 @@ pub struct Pump {
     /// A frame has been given a `Resized`: from then on there is something laid out to draw.
     laid_out: bool,
     quit: bool,
-    /// The last frame's [`Frame::wait`] (at most [`MAX_WAIT`]), zero once something woke it.
+    /// How long after the last frame's tick the next is due, zero once something woke it: its
+    /// [`Frame::wait`] (at most [`MAX_WAIT`]) counted from where that tick was due, not from
+    /// when it came ([`Pump::frame`]).
     wait: Duration,
+    /// The same, kept when something woke it: what the next tick's lateness is counted against.
+    due: Duration,
 }
 
 impl Pump {
@@ -84,6 +88,13 @@ impl Pump {
         }
     }
 
+    /// The renderer's news of the exposure, if it has some now (`Renderer::exposure_easing`).
+    pub fn exposure_easing(&mut self, easing: Option<bool>) {
+        if let Some(easing) = easing {
+            self.pending.push(InputEvent::ExposureEasing(easing));
+        }
+    }
+
     /// Someone asked the host to close (the window's button, the system's quit, a signal).
     /// Nothing closes here: the client answers with [`Frame::quit`]. Asked twice before a
     /// frame, it is told once.
@@ -96,25 +107,51 @@ impl Pump {
     /// One frame of the client, with what happened since the last and the time since it
     /// ([`frame_dt`]). `None` once a frame has said [`Frame::quit`]: the client is done, and
     /// is never called again.
+    ///
+    /// The next frame is due its [`Frame::wait`] after the moment this one was due, not after
+    /// this tick (#2617): a tick that came late (a timer wakes a little after its deadline) or
+    /// early (within [`EARLY`]) has the next wait that much shorter or longer, so the lateness
+    /// does not add up from frame to frame until a tick slips past a display refresh and its
+    /// frame is shown twice. A tick off by half the wait or more (a stall, a frame of a
+    /// different pace) starts the schedule again from itself, and so does one that input or
+    /// [`Pump::wake`] brought.
     pub fn frame(&mut self, app: &mut dyn App, elapsed: Duration) -> Option<Frame> {
         if self.quit {
             return None;
         }
+        let woken = !self.pending.is_empty() || self.wait.is_zero();
         let input = std::mem::take(&mut self.pending);
         let frame = app.frame(&input, frame_dt(elapsed));
         self.laid_out |= input
             .iter()
             .any(|event| matches!(event, InputEvent::Resized { .. }));
         self.quit = frame.quit;
-        self.wait = frame.wait.min(MAX_WAIT);
+        let wait = frame.wait.min(MAX_WAIT);
+        let (late, early) = (
+            elapsed.saturating_sub(self.due),
+            self.due.saturating_sub(elapsed),
+        );
+        self.wait = match () {
+            _ if self.due.is_zero() => wait,
+            _ if late > Duration::ZERO && late < wait / 2 => wait - late,
+            _ if early > Duration::ZERO && early < wait / 2 && !woken => wait + early,
+            _ => wait,
+        };
+        self.due = self.wait;
         // The list's allocation is kept for the next frame's input.
         self.pending = input;
         self.pending.clear();
         Some(frame)
     }
 
+    /// How long after the last frame's tick the next is due ([`Pump::frame`]): what a host
+    /// waits for before its next tick. Zero: at once.
+    pub fn wait(&self) -> Duration {
+        self.wait
+    }
+
     /// How much longer the host may wait for the next frame, `since` the last was asked for:
-    /// the rest of the last frame's [`Frame::wait`]. None once it has passed or is [`EARLY`]
+    /// the rest of the last frame's [`Pump::wait`]. None once it has passed or is [`EARLY`]
     /// from it, or when anything waits for the client (input, a new size, an event, a request
     /// to close).
     pub fn rest(&self, since: Duration) -> Option<Duration> {
@@ -341,6 +378,188 @@ mod tests {
         assert_eq!(pump.rest(Duration::ZERO), Some(MAX_WAIT));
         pump.frame(&mut Still(Duration::ZERO), TICK);
         assert_eq!(pump.rest(Duration::ZERO), None);
+    }
+
+    /// A client that asks for `0` between its frames, as a run at a frame pace does.
+    struct Paced(Duration);
+    impl App for Paced {
+        fn frame(&mut self, _: &[InputEvent], _: f32) -> Frame {
+            Frame {
+                wait: self.0,
+                ..Frame::default()
+            }
+        }
+    }
+
+    /// A timer's or a page's jitter: a fixed-seed xorshift, so the runs are the same each time.
+    struct Jitter(u64);
+    impl Jitter {
+        /// From 0 up to `most`.
+        fn up_to(&mut self, most: Duration) -> Duration {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            Duration::from_nanos(self.0 % (most.as_nanos() as u64 + 1))
+        }
+    }
+
+    const SECONDS: u64 = 20;
+
+    /// The display refresh each frame of a window's loop is shown from, over [`SECONDS`]: a
+    /// client at `fps` on a display of `hz`, the surface `Fifo` (a frame drawn is shown at the
+    /// next refresh). The loop's timer wakes up to half a millisecond after its deadline, and
+    /// one wake in eight up to 0.1 ms before it, as `window.rs` waits: until the tick's start
+    /// and [`Pump::wait`], or with `from_tick` the frame's own wait (as before #2617).
+    fn window(fps: f32, hz: u64, from_tick: bool) -> Vec<u64> {
+        let refresh = Duration::from_nanos(1_000_000_000 / hz);
+        let mut app = Paced(Duration::from_secs_f32(1.0 / fps));
+        let (mut pump, mut jitter) = (Pump::default(), Jitter(0x2617));
+        let timer = |at: Duration, jitter: &mut Jitter| {
+            if jitter.up_to(Duration::from_nanos(7)).is_zero() {
+                at - jitter.up_to(Duration::from_micros(100))
+            } else {
+                at + jitter.up_to(Duration::from_micros(500))
+            }
+        };
+        // The first tick 3 ms after a refresh: where the lateness has the most room to add up.
+        let (mut now, mut last) = (Duration::from_millis(3), None::<Duration>);
+        let mut shown = Vec::new();
+        while now < Duration::from_secs(SECONDS) {
+            if let Some(last) = last
+                && let Some(rest) = pump.rest(now - last)
+            {
+                now = timer(now + rest, &mut jitter);
+                continue;
+            }
+            let elapsed = last.replace(now).map_or(Duration::ZERO, |last| now - last);
+            let frame = pump.frame(&mut app, elapsed).unwrap();
+            shown.push(now.as_nanos() as u64 / refresh.as_nanos() as u64 + 1);
+            let wait = if from_tick { frame.wait } else { pump.wait() };
+            now = timer(now + wait, &mut jitter);
+        }
+        shown
+    }
+
+    /// The display refresh each frame of a page is shown from, over [`SECONDS`]: a client at
+    /// `fps` on a display of `hz` whose animation frames come up to half a millisecond either
+    /// side of a refresh, as `web.rs` makes them: a frame on each animation frame
+    /// [`Pump::rest`] lets through.
+    fn page(fps: f32, hz: u64) -> Vec<u64> {
+        let refresh = Duration::from_nanos(1_000_000_000 / hz);
+        let mut app = Paced(Duration::from_secs_f32(1.0 / fps));
+        let (mut pump, mut jitter) = (Pump::default(), Jitter(0x2574));
+        let mut last = None::<Duration>;
+        let mut shown = Vec::new();
+        for n in 1..SECONDS * hz {
+            let half = Duration::from_micros(500);
+            let now = refresh * n as u32 + jitter.up_to(2 * half) - half;
+            if let Some(last) = last
+                && pump.rest(now - last).is_some()
+            {
+                continue;
+            }
+            let elapsed = last.replace(now).map_or(Duration::ZERO, |last| now - last);
+            pump.frame(&mut app, elapsed).unwrap();
+            shown.push(n + 1);
+        }
+        shown
+    }
+
+    /// How many refreshes each frame of `shown` stays on the screen, counted: `k` how many.
+    fn held(shown: &[u64]) -> std::collections::BTreeMap<u64, usize> {
+        let mut held = std::collections::BTreeMap::new();
+        for pair in shown.windows(2) {
+            *held.entry(pair[1] - pair[0]).or_default() += 1;
+        }
+        held
+    }
+
+    /// #2617: a window at 60, 40, and 20 frames a second on a display of 60 or 120 Hz, its
+    /// timer late by up to half a millisecond each time, shows every frame for the same number
+    /// of refreshes for 20 seconds: none twice as long, none skipped. Counted from each tick,
+    /// as before, the lateness adds up until ticks slip past a refresh.
+    #[test]
+    fn a_late_timer_doubles_no_frame() {
+        for (fps, hz) in [
+            (60.0, 60),
+            (40.0, 120),
+            (20.0, 60),
+            (60.0, 120),
+            (20.0, 120),
+        ] {
+            let k = hz / fps as u64;
+            let shown = held(&window(fps, hz, false));
+            assert_eq!(
+                shown.keys().copied().collect::<Vec<_>>(),
+                [k],
+                "{fps} on {hz} Hz: {shown:?}"
+            );
+            assert!(
+                shown[&k] as u64 >= SECONDS * fps as u64 - 2,
+                "{fps} on {hz} Hz: {shown:?}"
+            );
+            let before = held(&window(fps, hz, true));
+            assert!(
+                before.len() > 1,
+                "{fps} on {hz} Hz, from the tick: {before:?}"
+            );
+        }
+    }
+
+    /// The page's animation frames (#2574's `EARLY`) with the schedule: still exactly 60, 40,
+    /// and 20 frames a second, each shown for the same number of refreshes.
+    #[test]
+    fn a_page_keeps_its_pace_on_jittered_animation_frames() {
+        for (fps, hz) in [
+            (60.0, 60),
+            (40.0, 120),
+            (20.0, 60),
+            (60.0, 120),
+            (20.0, 120),
+        ] {
+            let k = hz / fps as u64;
+            let shown = held(&page(fps, hz));
+            assert_eq!(
+                shown.keys().copied().collect::<Vec<_>>(),
+                [k],
+                "{fps} on {hz} Hz: {shown:?}"
+            );
+            assert!(
+                shown[&k] as u64 >= SECONDS * fps as u64 - 2,
+                "{fps} on {hz} Hz: {shown:?}"
+            );
+        }
+    }
+
+    /// The schedule's edges: a late tick shortens the next wait and an early one lengthens it;
+    /// one late by half the wait or more, or one that input or a wake brought, starts it again.
+    #[test]
+    fn the_next_frame_is_due_a_wait_after_the_last_was_due() {
+        let ms = Duration::from_millis;
+        let us = Duration::from_micros;
+        let mut app = Paced(ms(20));
+        let mut pump = Pump::default();
+        pump.frame(&mut app, TICK);
+        assert_eq!(pump.wait(), ms(20), "no schedule yet");
+        pump.frame(&mut app, ms(20) + us(300));
+        assert_eq!(pump.wait(), ms(20) - us(300), "late");
+        pump.frame(&mut app, ms(20) - us(300));
+        assert_eq!(pump.wait(), ms(20), "on time");
+        pump.frame(&mut app, ms(20) - us(500));
+        assert_eq!(pump.wait(), ms(20) + us(500), "early");
+        pump.frame(&mut app, ms(20) + us(500) + ms(10));
+        assert_eq!(pump.wait(), ms(20), "a stall");
+        pump.key(press(KeyCode::KeyA));
+        pump.frame(&mut app, ms(15));
+        assert_eq!(pump.wait(), ms(20), "input");
+        pump.wake();
+        pump.frame(&mut app, ms(15));
+        assert_eq!(pump.wait(), ms(20), "woken");
+        // A frame that asks for none, and the one after it.
+        pump.frame(&mut Paced(Duration::ZERO), ms(20) + us(300));
+        assert_eq!(pump.wait(), Duration::ZERO);
+        pump.frame(&mut app, ms(16));
+        assert_eq!(pump.wait(), ms(20));
     }
 
     #[test]
