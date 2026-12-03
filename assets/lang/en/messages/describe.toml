@@ -260,66 +260,66 @@ worn_finger = "Worn on a finger"
 [does_range]
 by = "v.number"
 one = "+{v:bare} cell of range"
-many = "+{v:bare} cells of range"
+other = "+{v:bare} cells of range"
 
 [does_spell_dice]
 by = "v.number"
 one = "spells roll {v:bare} die more"
-many = "spells roll {v:bare} dice more"
+other = "spells roll {v:bare} dice more"
 
 [does_spell_duration]
 by = "v.number"
 one = "buffs and hexes last {v:bare} degree longer"
-many = "buffs and hexes last {v:bare} degrees longer"
+other = "buffs and hexes last {v:bare} degrees longer"
 
 [does_spell_ease]
 by = "v.number"
 one = "hinders casting {v:bare} point less"
-many = "hinders casting {v:bare} points less"
+other = "hinders casting {v:bare} points less"
 
 [does_spell_reach]
 by = "v.number"
 one = "spells reach {v:bare} cell farther"
-many = "spells reach {v:bare} cells farther"
+other = "spells reach {v:bare} cells farther"
 
 [does_spell_rungs]
 by = "v.number"
 one = "spells stand {v:bare} rung higher on their ladders"
-many = "spells stand {v:bare} rungs higher on their ladders"
+other = "spells stand {v:bare} rungs higher on their ladders"
 
 [does_spell_sides]
 by = "v.number"
 one = "spell dice {v:bare} side bigger"
-many = "spell dice {v:bare} sides bigger"
+other = "spell dice {v:bare} sides bigger"
 
 [does_spell_threat]
 by = "v.number"
 one = "spells threaten a critical on {v:bare} more roll"
-many = "spells threaten a critical on {v:bare} more rolls"
+other = "spells threaten a critical on {v:bare} more rolls"
 
 [does_threat]
 by = "v.number"
 one = "criticals threaten on {v:bare} more roll"
-many = "criticals threaten on {v:bare} more rolls"
+other = "criticals threaten on {v:bare} more rolls"
 
 [does_wand_rungs]
 by = "v.number"
 one = "wands cast {v:bare} rung higher"
-many = "wands cast {v:bare} rungs higher"
+other = "wands cast {v:bare} rungs higher"
 
 # `n` enchantments, in words.
 [enchantments]
 by = "n.number"
 one = "{n:num} enchantment"
-many = "{n:num} enchantments"
+other = "{n:num} enchantments"
 
 # `n` more improvements `place` (`place_*`), in words.
 [make_improvements]
 by = "n.number"
 one = "It will take {n:num} more improvement {place:bare}."
-many = "It will take {n:num} more improvements {place:bare}."
+other = "It will take {n:num} more improvements {place:bare}."
 
 [wand_charges]
 by = "n.number"
 one = "{n:bare} charge left"
-many = "{n:bare} charges left"
+other = "{n:bare} charges left"

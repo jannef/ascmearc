@@ -90,4 +90,4 @@ wrenched_elsewhere = "You are wrenched elsewhere."
 [destroyed]
 by = "what.number"
 one = "{what:A} is destroyed."
-many = "{what:A} are destroyed."
+other = "{what:A} are destroyed."

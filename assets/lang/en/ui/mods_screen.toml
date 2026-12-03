@@ -18,7 +18,7 @@ text = "Open the mods folder"
 [applied]
 by = "n.number"
 one = "Applied: {n:bare} mod is on."
-many = "Applied: {n:bare} mods are on."
+other = "Applied: {n:bare} mods are on."
 
 [applied_none]
 text = "Applied: no mods are on."

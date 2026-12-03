@@ -50,8 +50,8 @@ not_with_that_watching = { text = "Ei, kun tuo katselee.", of = "b888d8" }
 nothing_answers = { text = "Mikään ei vastaa kutsuusi.", of = "8c9f72" }
 nothing_comes = { text = "Mitään ei tule.", of = "ec35ac" }
 nothing_to_set_on = { text = "Siellä ei ole mitään, minkä kimppuun {who:nom} voisi käydä.", of = "6bda79" }
-set_on = { by = "pack.number", one = "{pack:Nom} käy käskystäsi {target:gen} kimppuun.", many = "{pack:Nom} käyvät käskystäsi {target:gen} kimppuun.", of = "d7ce69" }
-set_on_spot = { by = "pack.number", one = "{pack:Nom} noudattaa käskyäsi.", many = "{pack:Nom} noudattavat käskyäsi.", of = "46a8b6" }
+set_on = { by = "pack.number", one = "{pack:Nom} käy käskystäsi {target:gen} kimppuun.", other = "{pack:Nom} käyvät käskystäsi {target:gen} kimppuun.", of = "d7ce69" }
+set_on_spot = { by = "pack.number", one = "{pack:Nom} noudattaa käskyäsi.", other = "{pack:Nom} noudattavat käskyäsi.", of = "46a8b6" }
 set_on_unseen = { text = "Voit usuttaa ne vain paikkaan, jonka näet.", of = "64c35d" }
 snaps_and_backs_away = { text = "{who:Nom} näykkäisee sinua ja perääntyy.", of = "835892" }
 something_comes = { text = "Jokin tulee pimeydestä ja istuutuu jalkojesi juureen.", of = "c23046" }
@@ -62,16 +62,16 @@ yours_already = { text = "{who:Nom} on jo sinun.", of = "c5348d" }
 
 # `what`: the creature, with its count; a numeral subject takes the singular verb.
 [come_to_your_side]
-of = "dca1e6"
+of = "3bc9b8"
 by = "what.number"
 one = "{what:Counted_nom} asettuu puolellesi."
-many = "{what:Counted_nom} asettuu puolellesi."
+other = "{what:Counted_nom} asettuu puolellesi."
 
 [come_with_you]
-of = "c5652c"
+of = "2babd5"
 by = "pack.number"
 one = "{pack:Nom} tulee mukaasi."
-many = "{pack:Nom} tulevat mukaasi."
+other = "{pack:Nom} tulevat mukaasi."
 
 # `words`: its kind's departure, a line of data.
 [departs]
@@ -79,25 +79,25 @@ of = "b1dfb8"
 text = "{who:Nom} {words:bare}."
 
 [follow_you_in]
-of = "35bf9b"
+of = "ad79ba"
 by = "pack.number"
 one = "{pack:Nom} seuraa sinua sisään."
-many = "{pack:Nom} seuraavat sinua sisään."
+other = "{pack:Nom} seuraavat sinua sisään."
 
 [heel]
-of = "3d5644"
+of = "e24c7c"
 by = "pack.number"
 one = "{pack:Nom} palaa kintereillesi."
-many = "{pack:Nom} palaavat kintereillesi."
+other = "{pack:Nom} palaavat kintereillesi."
 
 [hold]
-of = "c07159"
+of = "362447"
 by = "pack.number"
 one = "{pack:Nom} pysyy paikallaan."
-many = "{pack:Nom} pysyvät paikallaan."
+other = "{pack:Nom} pysyvät paikallaan."
 
 [left_behind]
-of = "01d6c1"
+of = "e531bf"
 by = "pack.number"
 one = "{pack:Nom} jää jälkeen."
-many = "{pack:Nom} jäävät jälkeen."
+other = "{pack:Nom} jäävät jälkeen."

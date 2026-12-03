@@ -144,7 +144,7 @@ wriggle_stuck = "You try to wriggle past {who:the}, but it is in the way."
 [follow_down]
 by = "who.number"
 one = "{who:The} follows you down the stairs."
-many = "{who:Num} {who:plural} follow you down the stairs."
+other = "{who:Num} {who:plural} follow you down the stairs."
 
 # `who`: the creatures that followed, of several types, a list of `follower`s (each type takes
 # its own form: "Two kobolds and the giant rat").
@@ -154,7 +154,7 @@ text = "{who:And} follow you down the stairs."
 [follow_up]
 by = "who.number"
 one = "{who:The} follows you up the stairs."
-many = "{who:Num} {who:plural} follow you up the stairs."
+other = "{who:Num} {who:plural} follow you up the stairs."
 
 [follow_up_mixed]
 text = "{who:And} follow you up the stairs."
@@ -164,10 +164,10 @@ text = "{who:And} follow you up the stairs."
 [follower]
 by = "who.number"
 one = "{who:the}"
-many = "{who:num} {who:plural}"
+other = "{who:num} {who:plural}"
 
 # `what`: what sank: a stack, a list of two or three, or a count of objects.
 [sinks]
 by = "what.number"
 one = "{what:A} sinks into the water."
-many = "{what:A} sink into the water."
+other = "{what:A} sink into the water."

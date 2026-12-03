@@ -34,7 +34,7 @@ explore = { text = "Tutkit {what:par}.", of = "c0ddea" }
 # `fire`: the burning terrain; `who`: the creature it burns; `verb`: how the damage type says it.
 fire_burns = { text = "{fire:Nom} {verb:bare} {who:counted_par}.", of = "d75721" }
 fire_burns_you = { text = "{fire:Nom} {verb:bare} sinua!", of = "1bc04c" }
-fire_harmless = { by = "fire.number", one = "{fire:Nom} leimahtaa ympärilläsi vahingoittamatta sinua.", many = "{fire:Nom} leimahtavat ympärilläsi vahingoittamatta sinua.", of = "d26338" }
+fire_harmless = { by = "fire.number", one = "{fire:Nom} leimahtaa ympärilläsi vahingoittamatta sinua.", other = "{fire:Nom} leimahtavat ympärilläsi vahingoittamatta sinua.", of = "d26338" }
 foot_finds_no_bottom = { text = "Jalkasi ei tavoita pohjaa: edessä on syvää vettä.", of = "6fe33c" }
 # A dev action's: `x`, `y` the centre, `cells` how many froze.
 frost_dev = { text = "Pakkanen jäädyttää veden kohdan {x:bare},{y:bare} ympäriltä ({cells:bare} ruutua, dev).", of = "bf08fb" }
@@ -47,7 +47,7 @@ known = { text = "Muistat tämän joukon: pääsit siltä pakoon täällä ennen
 # `boss`: the layer boss slain.
 lair_opens = { text = "Nyt kun {boss:nom} on kuollut, lattiaan aukeavat portaat.", of = "614f65" }
 # `what`: the player's light, theirs.
-light_goes_out = { by = "what.number", one = "{what:Nom} sammuu.", many = "{what:Nom} sammuvat.", of = "54e802" }
+light_goes_out = { by = "what.number", one = "{what:Nom} sammuu.", other = "{what:Nom} sammuvat.", of = "54e802" }
 lose_them_byways = { text = "Karistat takaa-ajajat kannoiltasi sivupoluilla.", of = "a2a3e1" }
 lose_them_grass = { text = "Karistat takaa-ajajat kannoiltasi korkeassa heinikossa.", of = "a2c8c7" }
 lose_them_hills = { text = "Karistat takaa-ajajat kannoiltasi kukkuloilla.", of = "9c58bd" }
@@ -94,7 +94,7 @@ set_upon_undergrowth = { text = "Tiheiköstä kimppuusi käy {party:bare}!", of 
 several_objects_here = { text = "Täällä on useita esineitä.", of = "96dae4" }
 slip_away_unseen = { text = "Livahdat pois huomaamatta.", of = "906a8e" }
 # `what`: the paper item, the player's.
-soaked = { by = "what.number", one = "{what:Nom} kastuu läpimäräksi ja pilaantuu.", many = "{what:Nom} kastuvat läpimäriksi ja pilaantuvat.", of = "7c97a0" }
+soaked = { by = "what.number", one = "{what:Nom} kastuu läpimäräksi ja pilaantuu.", other = "{what:Nom} kastuvat läpimäriksi ja pilaantuvat.", of = "7c97a0" }
 # `party`, seen first; where, as the land runs.
 spot_ahead = { text = "Edessäpäin on {party:bare}. Sinua ei ole huomattu.", of = "b067ce" }
 spot_on_road = { text = "Tiellä edessäpäin on {party:bare}. Sinua ei ole huomattu.", of = "b3e85e" }
@@ -122,7 +122,7 @@ wake_close_by = { text = "Heräät ääniin: leirisi lähellä on {party:bare}."
 wake_near_camp = { text = "Herätessäsi leirisi liepeillä on {party:bare}.", of = "02a060" }
 wake_upon_you = { text = "Heräät, ja kimpussasi on {party:bare}!", of = "a86e80" }
 # `what`: the terrain in the way.
-way_blocked = { by = "what.number", one = "{what:Nom} on tielläsi.", many = "{what:Nom} ovat tielläsi.", of = "8ca62d" }
+way_blocked = { by = "what.number", one = "{what:Nom} on tielläsi.", other = "{what:Nom} ovat tielläsi.", of = "8ca62d" }
 # `place`: the overworld location a way down leads into, by its name.
 way_into_here = { text = "Tästä pääsee {place:ill}.", of = "a7e48a" }
 # `who`: the one a web caught; `seen`: how the web's status looks.
@@ -156,7 +156,7 @@ else = "{branch:nom} {floor:bare}"
 # `who`: the creatures that followed, all of one type ("kärmäläinen", "kolme kärmäläista"; a numeral
 # subject takes a singular verb).
 [follow_down]
-of = "6924d0"
+of = "1a28eb"
 text = "{who:Counted_nom} tulee perässäsi portaita alas."
 
 # `who`: the creatures that followed, of several types, a list of `follower`s.
@@ -165,7 +165,7 @@ of = "2a9c91"
 text = "{who:And} tulevat perässäsi portaita alas."
 
 [follow_up]
-of = "4defb5"
+of = "0edf56"
 text = "{who:Counted_nom} tulee perässäsi portaita ylös."
 
 [follow_up_mixed]
@@ -175,15 +175,15 @@ text = "{who:And} tulevat perässäsi portaita ylös."
 # An item of `follow_down_mixed`'s and `follow_up_mixed`'s list: `who`, the creatures of one
 # type that followed ("jättirotta", "kaksi kärmäläista").
 [follower]
-of = "3ab9cd"
+of = "bff1a1"
 by = "who.number"
 one = "{who:nom}"
-many = "{who:counted_nom}"
+other = "{who:counted_nom}"
 
 # `what`: what sank: a stack, a list of two or three, or a count of objects (the verb first, so
 # it stays singular before a list).
 [sinks]
-of = "8b4a23"
+of = "e6e5cd"
 by = "what.number"
 one = "{what:Counted_nom} uppoaa veteen."
-many = "Veteen uppoaa {what:counted_nom}."
+other = "Veteen uppoaa {what:counted_nom}."

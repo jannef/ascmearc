@@ -48,7 +48,7 @@ chest_stands_there = { text = "Siinä seisoo arkku.", of = "4a2f27" }
 chips = { text = "{gem:Nom} lohkeaa.", of = "8fa662" }
 clear_the_ground = { text = "Raivaa maa siitä ensin.", of = "b65089" }
 # `item`: the item being unbound.
-clings_to_magic = { by = "item.number", one = "{item:Nom} pitää kiinni taiastaan.", many = "{item:Nom} pitävät kiinni taiastaan.", of = "f4d173" }
+clings_to_magic = { by = "item.number", one = "{item:Nom} pitää kiinni taiastaan.", other = "{item:Nom} pitävät kiinni taiastaan.", of = "f4d173" }
 # The open commission in the quest log: its name (`work`: the work, by its object), not made
 # yet, made, and what it asks.
 commission_name = { text = "Tilaustyö: {work:counted_nom}", of = "23335f" }
@@ -59,7 +59,7 @@ commission_return = { text = "Palaa {giver:gen} luo.", of = "e44ccf" }
 commission_wants = { text = "{giver:Nom} haluaa sinun tuovan hänelle {what:acc}, joka on vähintään hienoa työtä.", of = "07053a" }
 could_not_be_finer = { text = "Hienommaksi sitä ei olisi voinut tehdä.", of = "6eb6f9" }
 # `what`: the part ("terä") or the material ("kovapuinen") that failed.
-cracks_good_for_nothing = { by = "what.number", one = "{what:Nom} halkeaa eikä kelpaa enää mihinkään.", many = "{what:Nom} halkeavat eivätkä kelpaa enää mihinkään.", of = "c7e515" }
+cracks_good_for_nothing = { by = "what.number", one = "{what:Nom} halkeaa eikä kelpaa enää mihinkään.", other = "{what:Nom} halkeavat eivätkä kelpaa enää mihinkään.", of = "c7e515" }
 # `crystal`: the crystal consumed.
 crush_crystal = { text = "Murskaat {crystal:acc} ja juot, mitä siinä on. Jotakin siitä jää sinuun.", of = "5a45d4" }
 # A seal's refusal: `colour`, the one crystal's colour (an adjective); `word`, the family sealed.
@@ -94,7 +94,7 @@ heart_crystal_needed = { text = "Harvinainen esine vaatii kristallin lisäksi sy
 heart_goes_dark = { text = "Sydänkristalli sammuu sen mukana.", of = "022e34" }
 holds_all_it_can = { text = "Siihen ei mahdu enempää.", of = "10bccc" }
 # `item`: the item being imbued; `count`: the crystals spent; `title`: as above.
-imbue_wakes = { by = "count.number", one = "{item:Nom} juo kristallin ja herää: se on nyt {title:counted_nom}.", many = "{item:Nom} juo {count:num} kristallia ja herää: se on nyt {title:counted_nom}.", of = "58dc6c" }
+imbue_wakes = { by = "count.number", one = "{item:Nom} juo kristallin ja herää: se on nyt {title:counted_nom}.", other = "{item:Nom} juo {count:num} kristallia ja herää: se on nyt {title:counted_nom}.", of = "58dc6c" }
 in_the_way_unfinished = { text = "Jokin on tiellä; jätät ansan kesken.", of = "a96b5e" }
 # `what`: the gem as it is now.
 it_is_now = { text = "Se on nyt {what:counted_nom}.", of = "ae2d20" }
@@ -242,9 +242,9 @@ set_to_cutting = { text = "Ryhdyt hiomaan {gem:par}.", of = "28bec9" }
 # `item`: the item mended, by its title.
 set_to_mending = { text = "Ryhdyt korjaamaan {item:par}.", of = "6e07f5" }
 # `what`: what is made (several: the plural).
-set_to_work = { by = "what.number", one = "Ryhdyt työstämään {what:par}.", many = "Ryhdyt työstämään {what:pl_par}.", of = "79a297" }
+set_to_work = { by = "what.number", one = "Ryhdyt työstämään {what:par}.", other = "Ryhdyt työstämään {what:pl_par}.", of = "79a297" }
 # `what`: as `set_to_work`'s; `station`: the station beside the player.
-set_to_work_at = { by = "what.number", one = "Ryhdyt työstämään {what:par} {station:loc}.", many = "Ryhdyt työstämään {what:pl_par} {station:loc}.", of = "a646db" }
+set_to_work_at = { by = "what.number", one = "Ryhdyt työstämään {what:par} {station:loc}.", other = "Ryhdyt työstämään {what:pl_par} {station:loc}.", of = "a646db" }
 # `rig`: the rig's name.
 set_to_work_on_rig = { text = "Ryhdyt virittämään {rig:counted_par}.", of = "7b88b9" }
 # `gem`: the gem's material.
@@ -312,14 +312,14 @@ untrained_mining = { text = "Et osaa louhia: siihen tarvitaan louhinnan taitoa."
 # `time`: how long it went on; `wall`: the terrain.
 wall_crumbles = { text = "Kaivettuasi {time:bare} {wall:nom} murenee.", of = "1e4b57" }
 # `item`: the item that warped.
-warps = { by = "item.number", one = "{item:Nom} vääntyy käsissäsi.", many = "{item:Nom} vääntyvät käsissäsi.", of = "344501" }
-warps_apart = { by = "item.number", one = "{item:Nom} vääntyy ja hajoaa.", many = "{item:Nom} vääntyvät ja hajoavat.", of = "4ca08a" }
+warps = { by = "item.number", one = "{item:Nom} vääntyy käsissäsi.", other = "{item:Nom} vääntyvät käsissäsi.", of = "344501" }
+warps_apart = { by = "item.number", one = "{item:Nom} vääntyy ja hajoaa.", other = "{item:Nom} vääntyvät ja hajoavat.", of = "4ca08a" }
 which_way = { text = "Mihin suuntaan?", of = "bd07cf" }
 # `item`: the item worked, by its title.
 whittle_with_knife = { text = "Ryhdyt vuolemaan {item:par} veitselläsi.", of = "006899" }
 will_not_come_apart = { text = "Se ei hajoa osiin.", of = "fab12b" }
 # `what`: the part, input, or stock a pick was for ("terä", "nuolenkärjet", "metalli").
-will_not_do = { by = "what.number", one = "Tuo ei kelpaa {what:tra}.", many = "Tuo ei kelpaa {what:pl_tra}.", of = "355c19" }
+will_not_do = { by = "what.number", one = "Tuo ei kelpaa {what:tra}.", other = "Tuo ei kelpaa {what:pl_tra}.", of = "355c19" }
 will_not_take_your_will = { text = "Se ei taivu tahtoosi.", of = "769976" }
 wood_takes_knife = { text = "Puu vuoleutuu hyvin.", of = "f10645" }
 # A clause of the craft dialog's plan and of what a recipe takes: `time` how long the work takes
@@ -344,50 +344,50 @@ you_save = { text = "Otat talteen {what:counted_acc}.", of = "7503c8" }
 
 # `count`: the crystals gone dark.
 [crystals_go_dark]
-of = "fd44e0"
+of = "168bcc"
 by = "count.number"
 one = "Kristalli sammuu käsissäsi."
-many = "Kristallit sammuvat käsissäsi."
+other = "Kristallit sammuvat käsissäsi."
 
 # `count`: the crystals the recipe takes.
 [must_choose_crystals]
-of = "3b8885"
+of = "42cafd"
 by = "count.number"
 one = "Sinun on valittava kristalli."
-many = "Sinun on valittava kristallit."
+other = "Sinun on valittava kristallit."
 
 # What the seals take beyond the crystals the work names (`plan_uses`'s items): `n` how many
 # more of a crystal, `what` the crystal by its title.
 [plan_more]
-of = "a2cbfe"
+of = "81c48d"
 by = "n.number"
 one = "vielä yksi {what:nom}"
-many = "vielä {n:num} {what:par}"
+other = "vielä {n:num} {what:par}"
 
 # `what`: one taken apart by its title, several counted.
 [set_to_taking_apart]
-of = "080be4"
+of = "beee6b"
 by = "what.number"
 one = "Ryhdyt purkamaan {what:par} osiin."
-many = "Ryhdyt purkamaan {what:counted_par} osiin."
+other = "Ryhdyt purkamaan {what:counted_par} osiin."
 
 # `what`: as `set_to_taking_apart`'s.
 [take_apart]
-of = "7e85ef"
+of = "4f642d"
 by = "what.number"
 one = "Purat {what:acc} osiin."
-many = "Purat {what:counted_acc} osiin."
+other = "Purat {what:counted_acc} osiin."
 
 # What an enchanting recipe takes besides the item (`takes_listed`'s part): `n` its crystals.
 [takes_crystals]
-of = "a01ed8"
+of = "8ae3f9"
 by = "n.number"
 one = "kristalli"
-many = "{n:bare} kristallia"
+other = "{n:bare} kristallia"
 
 # `what`: what it left: a stack, or a list of two (each said in the nominative).
 [turns_to_glass]
-of = "c372c7"
+of = "2f8aec"
 by = "what.number"
 one = "Sen ruumis muuttuu lasiksi: siinä, mihin se kaatui, on nyt {what:counted_nom}."
-many = "Sen ruumis muuttuu lasiksi: siinä, mihin se kaatui, on nyt {what:counted_nom}."
+other = "Sen ruumis muuttuu lasiksi: siinä, mihin se kaatui, on nyt {what:counted_nom}."

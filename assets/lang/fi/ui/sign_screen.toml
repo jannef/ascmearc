@@ -9,17 +9,17 @@ of = "03caaf"
 text = "Esc takaisin"
 
 [born]
-of = "906647"
+of = "8b70b7"
 by = "age.number"
 one = "Synnyit {date:bare}. Olet {age:bare}-vuotias."
-many = "Synnyit {date:bare}. Olet {age:bare}-vuotias."
+other = "Synnyit {date:bare}. Olet {age:bare}-vuotias."
 
 # `sign`, a phrase ("Metallimantikora"): "Metallimantikoran vuonna".
 [born_sign]
-of = "8a2fff"
+of = "0af288"
 by = "age.number"
 one = "Synnyit {date:bare}, {sign:gen} vuonna. Olet {age:bare}-vuotias."
-many = "Synnyit {date:bare}, {sign:gen} vuonna. Olet {age:bare}-vuotias."
+other = "Synnyit {date:bare}, {sign:gen} vuonna. Olet {age:bare}-vuotias."
 
 [continue]
 of = "98acef"

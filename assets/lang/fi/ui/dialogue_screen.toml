@@ -57,16 +57,16 @@ of = "d45ce7"
 text = "Maksa {total:bare} kultaa"
 
 [per_cursed]
-of = "a27bd8"
+of = "d85da1"
 by = "count.number"
 one = "{price:bare} kultaa yllä pitämäsi kirotun esineen poistamisesta."
-many = "{price:bare} kultaa kustakin {count:bare} kirotusta esineestä, joita pidät yllä: yhteensä {total:bare} kultaa."
+other = "{price:bare} kultaa kustakin {count:bare} kirotusta esineestä, joita pidät yllä: yhteensä {total:bare} kultaa."
 
 [per_unknown]
-of = "0b439f"
+of = "c8e227"
 by = "count.number"
 one = "{price:bare} kultaa yhdestä kantamastasi tuntemattomasta esineestä: yhteensä {total:bare} kultaa."
-many = "{price:bare} kultaa kustakin {count:bare} kantamastasi tuntemattomasta esineestä: yhteensä {total:bare} kultaa."
+other = "{price:bare} kultaa kustakin {count:bare} kantamastasi tuntemattomasta esineestä: yhteensä {total:bare} kultaa."
 
 [refuse]
 of = "376db9"

@@ -75,24 +75,24 @@ wakes_up = "{who:The} wakes up."
 [appear]
 by = "what.number"
 one = "{what:Counted} appears!"
-many = "{what:Counted} appear!"
+other = "{what:Counted} appear!"
 
 # `what`: an animated thing's component that broke as it fell, a stack ("the candlestick", "the 3
 # candlesticks").
 [breaks_apart]
 by = "what.number"
 one = "{what:The} breaks apart."
-many = "The {what:counted} break apart."
+other = "The {what:counted} break apart."
 
 # `what`: the creatures that crawled out of `from`'s corpse, counted: one creature, one type of
 # several, or a list.
 [crawl_out]
 by = "what.number"
 one = "{what:Counted} crawls out of {from:the}!"
-many = "{what:Counted} crawl out of {from:the}!"
+other = "{what:Counted} crawl out of {from:the}!"
 
 # A dev action's (`summon:`): `what`, the creatures placed, counted.
 [summoned_dev]
 by = "what.number"
 one = "{what:Counted} appears (dev)."
-many = "{what:Counted} appear (dev)."
+other = "{what:Counted} appear (dev)."

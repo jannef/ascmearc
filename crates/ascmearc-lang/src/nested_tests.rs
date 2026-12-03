@@ -22,7 +22,7 @@ mixed = "{who:And} follow you down the stairs."
 [follower]
 by = "who.number"
 one = "{who:the}"
-many = "{who:num} {who:plural}"
+other = "{who:num} {who:plural}"
 "#;
 
 const FI: &str = "name = \"suomi\"\ncode = \"fi\"\nmorphology = \"fi\"\nfallback = \"en\"\n";
@@ -56,7 +56,7 @@ mixed = "{who:And} te siguen escaleras abajo."
 [follower]
 by = "who.number"
 one = "{who:the}"
-many = "{who:counted}"
+other = "{who:counted}"
 "#;
 
 /// A language with its `levels` templates, and a line said as written that the program defines
@@ -207,7 +207,10 @@ fn a_nested_message_is_kept_by_value_and_round_trips() {
     assert!(text.contains("id = \"levels.follower\""), "{text}");
     let back: std::collections::BTreeMap<String, Arg> = toml::from_str(&text).expect("parses");
     assert_eq!(back.get("m"), Some(&msg));
-    assert_eq!(Arg::from(id("levels.stairs")).feature("number"), None);
+    assert_eq!(
+        Arg::from(id("levels.stairs")).feature("number", &crate::PluralRules::default()),
+        None
+    );
 }
 
 /// A nested message reads the form of the slot it is said in (`by = "slot.form"`): a branch's

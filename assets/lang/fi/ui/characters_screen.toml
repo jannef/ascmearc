@@ -17,10 +17,10 @@ of = "81674c"
 text = "Poista"
 
 [died]
-of = "6bfcfc"
+of = "40d864"
 by = "n.number"
 one = "Yksi hahmo on kuollut."
-many = "{n:Num} hahmoa on kuollut."
+other = "{n:Num} hahmoa on kuollut."
 
 [footer_back]
 of = "03caaf"

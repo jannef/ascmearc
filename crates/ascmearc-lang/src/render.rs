@@ -13,6 +13,7 @@ use crate::morphology::{
     Conj, FormError, Morphologies, Morphology, capitalize, capitalized_form, lower_form,
 };
 use crate::phrase::{Phrase, Word};
+use crate::plural::{Category, PluralRules};
 use crate::register::{Register, Registers};
 use crate::template::{Line, Segment, Template, Templates};
 use std::collections::BTreeMap;
@@ -104,6 +105,8 @@ pub struct Language {
     name: String,
     fallback: Option<String>,
     morphology: Box<dyn Morphology>,
+    /// The rule that names a count's plural category, for `by = "<role>.number"` variants.
+    plurals: PluralRules,
     templates: Templates,
     /// Templates the program defines itself, not read from a template file
     /// ([`Language::define`]).
@@ -144,6 +147,7 @@ impl Language {
             name: file.name.clone(),
             fallback: file.fallback.clone(),
             morphology,
+            plurals: file.plurals.clone(),
             templates: Templates::default(),
             defined: Templates::default(),
             lines: Templates::default(),
@@ -255,6 +259,12 @@ impl Language {
 
     pub fn registers(&self) -> &Registers {
         &self.registers
+    }
+
+    /// The plural rules (`lang.toml`'s `[plurals]`): the keys a `by = "<role>.number"` variant
+    /// takes are its [`PluralRules::categories`].
+    pub fn plurals(&self) -> &PluralRules {
+        &self.plurals
     }
 
     /// A phrase alone in `form`, in the standard register (an item's name in a list, a dump): a
@@ -419,13 +429,23 @@ impl<'a> Ctx<'a> {
             } => {
                 let value = match self.args.get(role.as_str()) {
                     None if role == SLOT_ROLE && feature == FORM_FEATURE => self.form,
-                    // A phrase's number as this language's plain forms say it (`fi`: a word
-                    // with no singular is plural, "saappaasi kastuvat").
+                    // A phrase's number as this language's plain forms say it: its count's
+                    // category, unless the morphology says otherwise of its count (`fi`: a word
+                    // with no singular is plural, "saappaasi kastuvat", which is `other`; a
+                    // name said of several is singular, `one`).
                     Some(Arg::Phrase(phrase)) if feature == "number" => {
                         let plural = self.language.morphology.plural(phrase, &self.lex);
-                        Some(if plural { "many" } else { "one" })
+                        Some(match (plural, phrase.count != 1) {
+                            (true, false) => Category::Other.name(),
+                            (false, true) => Category::One.name(),
+                            _ => self
+                                .language
+                                .plurals
+                                .category(i64::from(phrase.count))
+                                .name(),
+                        })
                     }
-                    Some(arg) => arg.feature(feature),
+                    Some(arg) => arg.feature(feature, &self.language.plurals),
                     None if otherwise.is_some() => None,
                     None => return Err(RenderError::MissingRole(role.clone())),
                 };
@@ -623,7 +643,7 @@ text = ["{actor:The} smite{actor:s} {target:the}!", "A terrible blow to {target:
 [sees]
 by = "target.number"
 one = "You see {target:a}."
-many = "You see {target:counted}."
+other = "You see {target:counted}."
 
 [gendered]
 by = "who.gender"
@@ -1168,5 +1188,84 @@ text = "{what:Bare}, {count:num} of them."
             format!("{:?}", english()),
             "Language { code: \"en\", templates: 7, defined: 0, lines: 0, lexicon: 0, .. }"
         );
+    }
+
+    /// A `generic` language with Arabic's six plural categories: a number's, a list's, and a
+    /// phrase's `number` pick the variant of their count's category, and a category with no
+    /// variant takes `else`.
+    #[test]
+    fn number_variants_take_the_languages_plural_categories() {
+        let lang = r#"
+name = "Arabic-style"
+code = "xa"
+morphology = "generic"
+[plurals]
+zero = "n = 0"
+one = "n = 1"
+two = "n = 2"
+few = "n % 100 = 3..10"
+many = "n % 100 = 11..99"
+other = " @integer 100~102, 200~202, …"
+[generic]
+forms = ["sg", "du", "pl"]
+plural = "pl"
+plural_forms = { two = "du" }
+"#;
+        let mut xa = Language::from_toml(lang, &Morphologies::default()).expect("xa");
+        assert_eq!(
+            xa.plurals().categories(),
+            crate::plural::Category::ALL,
+            "every category"
+        );
+        xa.add_templates(
+            "t",
+            r#"
+[count]
+by = "n.number"
+zero = "zero"
+one = "one"
+two = "two"
+few = "few"
+many = "many"
+other = "other"
+[some]
+by = "what.number"
+two = "a pair: {what:bare}"
+else = "{what:counted}"
+[listed]
+by = "items.number"
+two = "both {items:and}"
+else = "all of {items:and}"
+"#,
+        )
+        .expect("parses");
+        let lex = MapLexicon::default().with(
+            "cat",
+            LexWord::new("qitt")
+                .form("sg", "qitt")
+                .form("du", "qittan")
+                .form("pl", "qitat"),
+        );
+        let say = |msg: Msg| xa.render(&msg, &lex, &written_key);
+        let counts: Vec<String> = [0, 1, 2, 3, 10, 11, 99, 100, 102, 103, 111]
+            .into_iter()
+            .map(|n| say(Msg::new(id("t.count")).role("n", n)))
+            .collect();
+        assert_eq!(
+            counts,
+            [
+                "zero", "one", "two", "few", "few", "many", "many", "other", "other", "few", "many"
+            ]
+        );
+        let cats = |n: u32| say(Msg::new(id("t.some")).role("what", Phrase::id("cat").count(n)));
+        assert_eq!(cats(2), "a pair: qittan");
+        assert_eq!(cats(3), "3 qitat");
+        assert_eq!(cats(1), "qitt");
+        let items = |n: usize| {
+            let list = Arg::List(vec![Arg::text("x"); n]);
+            say(Msg::new(id("t.listed")).role("items", list))
+        };
+        assert_eq!(items(2), "both x, x");
+        assert_eq!(items(3), "all of x, x, x");
     }
 }

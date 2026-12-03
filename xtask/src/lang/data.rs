@@ -9,10 +9,11 @@
 //! passes those keys as `dev_only`.
 
 use super::{
-    KEY_ROLE, LIST_FORMS, LangFiles, Report, alternatives, fnv6, language_of, lower, shape_problems,
+    KEY_ROLE, LIST_FORMS, LangFiles, Report, alternatives, fnv6, language_of, lower, plural_keys,
+    shape_problems,
 };
 use ascmearc_core::content::DIALOGUE_FORMS;
-use ascmearc_lang::{Morphology, Template, Templates};
+use ascmearc_lang::{Language, Morphology, Template, Templates};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The kind of a dialogue line's key, whose files are `dialogue/<file>.toml`.
@@ -70,7 +71,7 @@ pub fn check_data(
                 match ascmearc_core::lang::value_template(&by_gender(&key, value)) {
                     Ok(t) => {
                         check_slots(&at, kind, &t, en, language.morphology(), &mut report);
-                        check_shape(&at, kind, &t, en, language.morphology(), &mut report);
+                        check_shape(&at, kind, &t, en, &language, &mut report);
                     }
                     Err(e) => report.errors.push(format!("{at}: {e}")),
                 }
@@ -309,17 +310,17 @@ fn check_shape(
     kind: &str,
     line: &Template,
     english: &Template,
-    morphology: &dyn Morphology,
+    language: &Language,
     report: &mut Report,
 ) {
     let mut roles = english.roles();
     if kind == DIALOGUE {
         roles.push(PLAYER.to_string());
     }
-    let forms: BTreeSet<String> = (morphology.forms().into_iter())
+    let forms: BTreeSet<String> = (language.morphology().forms().into_iter())
         .chain(LIST_FORMS.iter().map(|f| f.to_string()))
         .collect();
-    for problem in shape_problems(line, Some(&roles), &forms) {
+    for problem in shape_problems(line, Some(&roles), &forms, &plural_keys(language)) {
         report.errors.push(format!("{at}: {problem}"));
     }
     let (most, ours) = (alternatives(english), alternatives(line));

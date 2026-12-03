@@ -6,6 +6,7 @@
 //! one in a format of its own (the `serde` feature).
 
 use crate::morphology::generic::GenericSpec;
+use crate::plural::PluralRules;
 use std::collections::BTreeMap;
 use std::fmt;
 
@@ -83,6 +84,11 @@ pub struct LangFile {
     /// Counts said in words up to this; digits beyond.
     #[cfg_attr(feature = "serde", serde(default = "default_number_words"))]
     pub number_words: u32,
+    /// `[plurals]`: the condition of each plural category but `other`, in CLDR's syntax
+    /// (`few = "i % 10 = 2..4 and i % 100 != 12..14"`; [`crate::plural`]); without the table,
+    /// `one` for 1 and `other` for every other count.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub plurals: PluralRules,
     /// `[registers.<name>]`: function-word overrides per register (`crate::register`).
     #[cfg_attr(feature = "serde", serde(default))]
     pub registers: BTreeMap<String, BTreeMap<String, String>>,
@@ -93,7 +99,8 @@ pub struct LangFile {
 
 impl LangFile {
     /// A file of its three required keys, every other at its default: no fallback, number words
-    /// up to 12, no registers, no `[generic]` table.
+    /// up to 12, the default plural rules (`one` and `other`), no registers, no `[generic]`
+    /// table.
     pub fn new(
         name: impl Into<String>,
         code: impl Into<String>,
@@ -105,6 +112,7 @@ impl LangFile {
             morphology: morphology.into(),
             fallback: None,
             number_words: default_number_words(),
+            plurals: PluralRules::default(),
             registers: BTreeMap::new(),
             generic: None,
         }
@@ -138,6 +146,28 @@ mod tests {
         assert_eq!(file.number_words, 12);
         assert!(file.registers.is_empty());
         assert!(file.generic.is_none());
+        assert_eq!(file.plurals, crate::PluralRules::default());
+    }
+
+    #[test]
+    fn the_plural_rules_are_the_table_and_a_bad_one_is_refused() {
+        use crate::Category;
+        let file = parse(
+            "name = \"x\"\ncode = \"x\"\nmorphology = \"en\"\n\
+             [plurals]\none = \"n = 1\"\nfew = \"n % 10 = 2..4\"\n",
+        )
+        .expect("ok");
+        assert_eq!(
+            file.plurals.categories(),
+            [Category::One, Category::Few, Category::Other]
+        );
+        assert_eq!(file.plurals.category(23), Category::Few);
+        let error = parse(
+            "name = \"x\"\ncode = \"x\"\nmorphology = \"en\"\n[plurals]\nfew = \"n = 2..\"\n",
+        )
+        .expect_err("malformed");
+        assert_eq!(error.file(), "lang.toml");
+        assert!(error.to_string().contains("n = 2.."), "{error}");
     }
 
     #[test]

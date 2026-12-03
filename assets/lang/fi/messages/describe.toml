@@ -253,81 +253,81 @@ worn_finger = { text = "Pidetään sormessa", of = "f7962a" }
 
 # An affix's value with its unit: `v` of it, one or many.
 [does_range]
-of = "dc10d2"
+of = "2f710b"
 by = "v.number"
 one = "+{v:bare} ruutu kantamaan"
-many = "+{v:bare} ruutua kantamaan"
+other = "+{v:bare} ruutua kantamaan"
 
 [does_spell_dice]
-of = "c392e7"
+of = "b00f82"
 by = "v.number"
 one = "loitsut heittävät {v:bare} nopan enemmän"
-many = "loitsut heittävät {v:bare} noppaa enemmän"
+other = "loitsut heittävät {v:bare} noppaa enemmän"
 
 [does_spell_duration]
-of = "1e7870"
+of = "aaa18b"
 by = "v.number"
 one = "vahvistukset ja kiroukset kestävät {v:bare} asteen pidempään"
-many = "vahvistukset ja kiroukset kestävät {v:bare} astetta pidempään"
+other = "vahvistukset ja kiroukset kestävät {v:bare} astetta pidempään"
 
 [does_spell_ease]
-of = "c5d8d1"
+of = "1e658c"
 by = "v.number"
 one = "haittaa loitsimista {v:bare} pisteen vähemmän"
-many = "haittaa loitsimista {v:bare} pistettä vähemmän"
+other = "haittaa loitsimista {v:bare} pistettä vähemmän"
 
 [does_spell_reach]
-of = "09b71b"
+of = "e3553f"
 by = "v.number"
 one = "loitsut ulottuvat {v:bare} ruudun kauemmas"
-many = "loitsut ulottuvat {v:bare} ruutua kauemmas"
+other = "loitsut ulottuvat {v:bare} ruutua kauemmas"
 
 [does_spell_rungs]
-of = "e0db90"
+of = "ddfe4a"
 by = "v.number"
 one = "loitsut ovat {v:bare} askelman korkeammalla tikkaillaan"
-many = "loitsut ovat {v:bare} askelmaa korkeammalla tikkaillaan"
+other = "loitsut ovat {v:bare} askelmaa korkeammalla tikkaillaan"
 
 [does_spell_sides]
-of = "48f854"
+of = "52b85b"
 by = "v.number"
 one = "loitsunopissa on {v:bare} tahko enemmän"
-many = "loitsunopissa on {v:bare} tahkoa enemmän"
+other = "loitsunopissa on {v:bare} tahkoa enemmän"
 
 [does_spell_threat]
-of = "c6f7d8"
+of = "776b84"
 by = "v.number"
 one = "loitsujen kriittisen osuman uhka kattaa {v:bare} heiton enemmän"
-many = "loitsujen kriittisen osuman uhka kattaa {v:bare} heittoa enemmän"
+other = "loitsujen kriittisen osuman uhka kattaa {v:bare} heittoa enemmän"
 
 [does_threat]
-of = "465a04"
+of = "47b448"
 by = "v.number"
 one = "kriittisen osuman uhka kattaa {v:bare} heiton enemmän"
-many = "kriittisen osuman uhka kattaa {v:bare} heittoa enemmän"
+other = "kriittisen osuman uhka kattaa {v:bare} heittoa enemmän"
 
 [does_wand_rungs]
-of = "b7e1fc"
+of = "4cc104"
 by = "v.number"
 one = "sauvat loitsivat {v:bare} askelman korkeammalta"
-many = "sauvat loitsivat {v:bare} askelmaa korkeammalta"
+other = "sauvat loitsivat {v:bare} askelmaa korkeammalta"
 
 # `n` enchantments, in words.
 [enchantments]
-of = "9809ff"
+of = "57507b"
 by = "n.number"
 one = "{n:num} lumous"
-many = "{n:num} lumousta"
+other = "{n:num} lumousta"
 
 # `n` more improvements `place` (`place_*`), in words.
 [make_improvements]
-of = "cd8684"
+of = "0dd595"
 by = "n.number"
 one = "Siihen tarvitaan vielä {n:num} parannus {place:bare}."
-many = "Siihen tarvitaan vielä {n:num} parannusta {place:bare}."
+other = "Siihen tarvitaan vielä {n:num} parannusta {place:bare}."
 
 [wand_charges]
-of = "c9dfb4"
+of = "5d2226"
 by = "n.number"
 one = "{n:bare} lataus jäljellä"
-many = "{n:bare} latausta jäljellä"
+other = "{n:bare} latausta jäljellä"

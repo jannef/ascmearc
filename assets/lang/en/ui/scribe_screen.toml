@@ -15,7 +15,7 @@ text = "Esc back"
 [blanks]
 by = "n.number"
 one = "You carry {n:bare} blank scroll."
-many = "You carry {n:bare} blank scrolls."
+other = "You carry {n:bare} blank scrolls."
 
 # No blank scroll carried.
 [blanks_none]
