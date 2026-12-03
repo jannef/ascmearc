@@ -34,7 +34,25 @@ fn join(parts: &[&str]) -> String {
 
 /// The console (the map grid and the UI): `fullscreen` and `fragment`.
 pub(super) fn console() -> String {
+    #[cfg(test)]
+    if FULL_BURN.get() {
+        let burn = BURN.replace(
+            "const BURN_SKIP: bool = true;",
+            "const BURN_SKIP: bool = false;",
+        );
+        // A renamed or reworded switch would leave the skips on, and the test comparing
+        // nothing.
+        assert_ne!(burn, BURN, "no `BURN_SKIP` switch in burn.wgsl");
+        return join(&[FRAME, FULLSCREEN, LIGHTING, SHAPE, &burn, CONSOLE]);
+    }
     join(&[FRAME, FULLSCREEN, LIGHTING, SHAPE, BURN, CONSOLE])
+}
+
+#[cfg(test)]
+thread_local! {
+    /// On in a test of this thread (`burn_tests.rs`): renderers made now draw the burn mask
+    /// without its skips (`BURN_SKIP`), for pictures to hold against those with them.
+    pub(super) static FULL_BURN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// The free glyphs: `vertex` and `fragment`.

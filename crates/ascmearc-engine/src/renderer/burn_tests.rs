@@ -640,3 +640,66 @@ fn soot_and_the_cells_beside_it_meet_off_the_cells_line() {
         "{edged:?}"
     );
 }
+
+/// The map's fire skips what cannot change a pixel (#2507: the burn-out's warp while no texel
+/// about the cell can burn out yet, the overhang's noise while no neighbour is more painted):
+/// pictures with the skips are those without them, pixel for pixel, all through a burn. Texels
+/// a little over a pixel here, so the pixels lie all over their cells and read their own noise
+/// and neighbours: cells burning out early and late, thinned and painted, soot, and the cells
+/// beside the fire.
+#[test]
+fn the_skips_change_no_pixel() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let (a, b) = (fire(0, 0.0, 12.0, 1.0), fire(0, 1.0, 30.0, 6.0));
+    let (c, d) = (fire(0, 2.0, 20.0, 2.0), fire(0, 0.5, 45.0, 12.0));
+    let (soot, late) = (fire(1, 0.0, 50.0, 0.0), beside(8.0, 50.0));
+    let texels = [a, b, c, late, d, a, soot, b, c, d, b, a, late, c, a, d];
+    let at = |time: f32, texel: f32| {
+        let mut frame = frame();
+        frame.burn = Burn {
+            params: BurnParams {
+                on: true,
+                mode: BurnMode::Map,
+                texel: [texel; 2],
+                time,
+                fray: 4.0,
+                grain: 1.5,
+                scorch: 2.0,
+                settle: 3.0,
+                flare: 2.0,
+                warmth: 0.5,
+                cooling: 6.0,
+                embers: 0.3,
+                edge: 0.5,
+                body: 0.4,
+                looks: looks(),
+                ..BurnParams::default()
+            },
+            field: Some(BurnField::map([4, 4], texels)),
+        };
+        frame
+    };
+    // One renderer with the skips and one without, each drawing every moment in turn.
+    let skipping = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    super::shaders::FULL_BURN.set(true);
+    let full = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+    super::shaders::FULL_BURN.set(false);
+    let mut renderers = [skipping, full];
+    let target = Offscreen::new(&gpu, SIZE);
+    let mut burnt = 0;
+    for texel in [1.25, 1.5] {
+        for step in 0..120 {
+            let time = -1.0 + 0.5 * step as f32;
+            let [with, without] = renderers.each_mut().map(|renderer| {
+                renderer.take(&mut at(time, texel));
+                renderer.draw(target.view(), SIZE);
+                target.read(&gpu).unwrap()
+            });
+            assert_eq!(with, without, "at {time}, texels of {texel}");
+            burnt += usize::from(with.as_chunks::<4>().0 != WHOLE);
+        }
+    }
+    assert!(burnt > 120, "{burnt}");
+}
