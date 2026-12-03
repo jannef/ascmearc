@@ -40,6 +40,9 @@ pub(super) fn console() -> String {
             "const BURN_SKIP: bool = true;",
             "const BURN_SKIP: bool = false;",
         );
+        // A renamed or reworded switch would leave the skips on, and the test comparing
+        // nothing.
+        assert_ne!(burn, BURN, "no `BURN_SKIP` switch in burn.wgsl");
         return join(&[FRAME, FULLSCREEN, LIGHTING, SHAPE, &burn, CONSOLE]);
     }
     join(&[FRAME, FULLSCREEN, LIGHTING, SHAPE, BURN, CONSOLE])
