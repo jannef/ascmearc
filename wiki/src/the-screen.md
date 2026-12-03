@@ -129,7 +129,7 @@ menu.
 ## Menus
 
 `Esc` during play, when no prompt is open, opens the pause menu: Resume, Settings, Controls, Save
-and quit to menu, and Quit, which saves too. Under its title one line tells the date, the
+and quit to menu, and Quit, which saves too. In the browser neither menu has Quit: close the tab. Under its title one line tells the date, the
 [moon's phase](sun.md#phases), the [weather](weather.md) when you are under the open sky, and the
 [temperature](temperature.md) where you are, for example: *The 11th of Darkening, 1444, under a
 waxing gibbous moon, rain at 4 °C, the world waits.* Indoors and underground it says *the air at
@@ -137,7 +137,7 @@ waxing gibbous moon, rain at 4 °C, the world waits.* Indoors and underground it
 
 The main menu, where the game opens, has Continue (when there is a saved run), Characters (when
 any character is saved), Graveyard (once any character has died), New run, Settings, Controls, and
-Quit; see [Saving](saving.md) and [Settings](settings.md). New run goes on to
+Quit (not in the browser); see [Saving](saving.md) and [Settings](settings.md). New run goes on to
 creating your character, one step at a time. The arrow keys (or `j` and `k`) choose, `Enter` goes
 on, and `Esc` goes back a step (see [Your character](character.md)).
 

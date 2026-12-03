@@ -12,7 +12,7 @@ since there is nothing to continue.
 
 - When a run starts, so a new character is saved at once.
 - When you close the window (no question asked).
-- When you choose **Save and quit to menu** or **Quit** in the [pause menu](the-screen.md#menus)
+- When you choose **Save and quit to menu** or **Quit** (not in the browser) in the [pause menu](the-screen.md#menus)
   (`Esc`) and answer Yes. Quitting always asks first: `y`, or Enter on Yes, confirms; `n`, `Esc`,
   or Enter on No (the default) cancels. You can bind a "Save and quit" key in the
   [Controls](controls-rebinding.md) screen; it asks too.

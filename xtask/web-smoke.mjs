@@ -14,8 +14,8 @@
 // The page's sound must be running after those keys (its context runs on the first gesture).
 // Then wait four more turns (turn 5), reload the page (its pagehide hook must write the run to
 // that save), choose Continue and check the run resumed at turn 5 (the game logs `resumed <id>
-// at turn N`); then pause, Quit and confirm: the page must reload to the main menu (a web page
-// cannot quit), where Continue resumes the run again; screenshot, write the browser's console
+// at turn N`); then pause, Save and quit to menu (the web's pause menu has no Quit: a page
+// cannot quit) and confirm: back on the main menu, Continue resumes the run again; screenshot, write the browser's console
 // log beside it (`<out>.log`), and fail if errors were logged. With a language code
 // (`--lang fi`) the settings are first written to show the game in it
 // (`ascmearc/settings.toml` in localStorage, `language = "<code>"` base64-encoded), the page
@@ -31,7 +31,7 @@ if (!profile) {
   process.exit(2);
 }
 const { url, logs, send, evaluate, key, screenshot, finish, fail, LOAD_MS } = await open({
-  chrome, dir, out, profile, ok: 'no errors logged; reload and Quit both resumed the run' });
+  chrome, dir, out, profile, ok: 'no errors logged; reload and Save and quit to menu both resumed the run' });
 await send('Page.navigate', { url });
 await sleep(LOAD_MS);
 if (lang) {
@@ -103,14 +103,13 @@ const resumes = async (n) => {
   return logs.filter(resumedAt5).length >= n;
 };
 if (!(await resumes(1))) failures.push('Continue did not resume at turn 5');
-// Quit from the pause menu (Esc, Up wraps to Quit, Enter asks, y confirms): the page reloads.
-await evaluate('window.__beforeQuit = 1');
+// Save and quit to menu from the pause menu (Esc, Up wraps to it, the last row on the web;
+// Enter asks, y confirms): back on the main menu, without a reload.
 await key('Escape', 'Escape', 27);
 await key('ArrowUp', 'ArrowUp', 38);
 await enter();
 await key('y', 'KeyY', 89);
-await sleep(LOAD_MS);
-if (String(await evaluate('window.__beforeQuit')) !== 'undefined') failures.push('Quit did not reload the page');
-if (!(await resumes(2))) failures.push('Continue after Quit did not resume at turn 5');
+await sleep(1000);
+if (!(await resumes(2))) failures.push('Continue after Save and quit to menu did not resume at turn 5');
 await screenshot();
 finish(failures.length ? [...failures, 'logs: ' + logs.join(' | ')] : []);
