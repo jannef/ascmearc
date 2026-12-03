@@ -11,8 +11,6 @@ use crate::perform::{Sources, compile_piece};
 use crate::report::Compiled;
 use crate::time::Time;
 
-pub(super) const DEFAULTS: &str = include_str!("../../../../assets/music/defaults.toml");
-
 /// The `.mid` of a compiled piece, with its bar map.
 pub(super) fn smf(c: &Compiled) -> Result<Vec<u8>, Error> {
     super::smf(&c.score, &c.report.bars)
@@ -39,9 +37,9 @@ pub(super) fn try_compile(abc: &str, perf: Option<&str>, extra: &str) -> Result<
         }
     };
     let p: Performance = toml::from_str(perf).map_err(|e| e.to_string())?;
-    let d: Defaults = toml::from_str(DEFAULTS).expect("the defaults are toml");
-    let sources = Sources::new(abc, perf, DEFAULTS);
-    compile_piece(&sources, &p, &d, &Limits::DEFAULT).map_err(|e| e.first().to_string())
+    let sources = Sources::new(abc, perf, "");
+    compile_piece(&sources, &p, &Defaults::standard(), &Limits::DEFAULT)
+        .map_err(|e| e.first().to_string())
 }
 
 /// A performance naming each voice of the score's first tune, which it chooses; with a
@@ -448,11 +446,20 @@ fn notes_read_back_are_the_notes() {
     assert!(r.notes.iter().all(|n: &ReadNote| n.voice == 1));
 }
 
-/// The game's *Vorspiel*, 37 voices, exports over three ports and reads back note for note.
+/// A piece of 37 voices (the size of the game's *Vorspiel*), each a few bars of its own line,
+/// exports over three ports and reads back note for note.
 #[test]
-fn the_vorspiel_exports_over_ports() {
-    let abc = include_str!("../../../../assets/music/rheingold_vorspiel.abc");
-    let s = compile_with(abc, None, "");
+fn thirty_seven_voices_export_over_ports() {
+    let mut abc = String::from("%abc-2.1\nX:1\nT:t\nM:6/8\nL:1/8\nQ:3/8=60\nK:Eb\n");
+    for v in 0..37 {
+        // Each voice a step apart, from the low E flat up, in three bars.
+        let pitches = [
+            "E,,", "B,,", "E,", "G,", "B,", "E", "G", "B", "e", "g", "b", "e'",
+        ];
+        let p = pitches[v % pitches.len()];
+        abc.push_str(&format!("V:V{v}\n{p}3 {p}2 {p}|{p}6|z3 {p}3|]\n"));
+    }
+    let s = compile_with(&abc, None, "");
     let r = round_trip(&s);
     let ports = r.notes.iter().map(|n| n.channel / 16).max().expect("notes") + 1;
     assert_eq!((s.score.channels.len(), ports), (37, 3));

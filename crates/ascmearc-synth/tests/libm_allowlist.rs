@@ -2,7 +2,9 @@
 //! `libm` functions the synthesiser may call. Clippy refuses the platform's own float maths
 //! (`clippy.toml`); this refuses a `libm` function nobody has looked at, and `libm` reached in
 //! a way this test cannot read. It also holds the functions a processor may supply in `libm`'s
-//! place to their exact values, and the notes on which those are to the `libm` in use.
+//! place to their exact values. That the crate's notes on which those are name the `libm` the
+//! workspace pins is the workspace's test (`xtask/src/library_tests.rs`): this one reads only
+//! the crate (#2444).
 //!
 //! To add a function: add it here and to the table in `src/lib.rs`, in the same change.
 
@@ -220,45 +222,4 @@ fn the_functions_a_processor_may_supply_are_exact() {
         assert_eq!(libm::floor(x).to_bits(), f64::to_bits(floor), "floor {x}");
         assert_eq!(libm::ceil(x).to_bits(), f64::to_bits(ceil), "ceil {x}");
     }
-}
-
-#[test]
-fn the_notes_on_libm_were_read_from_the_version_pinned() {
-    // Which functions a processor's routine may replace is `libm`'s business, and the crate's
-    // notes say what it is for one version of it. The workspace pins that version exactly (`=`,
-    // its `Cargo.toml`), so a user's build takes the same one. When the pin is moved this fails,
-    // until someone has read the new version (its `src/math/arch/mod.rs`, and the
-    // `select_implementation!` of each allowed function) against those notes, checked the
-    // hashes with the `arch` feature on and off, and named the new version there.
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let manifest =
-        std::fs::read_to_string(root.join("Cargo.toml")).expect("the workspace's Cargo.toml");
-    let pinned = manifest
-        .lines()
-        .find_map(|line| line.strip_prefix("libm = { version = \"="))
-        .and_then(|rest| rest.split('"').next())
-        .expect("the workspace pins libm exactly: `libm = { version = \"=X.Y.Z\", ... }`");
-    let lock =
-        std::fs::read_to_string(root.join("Cargo.lock")).expect("the workspace's Cargo.lock");
-    let mut lines = lock.lines();
-    lines
-        .find(|&line| line == "name = \"libm\"")
-        .expect("libm is in the lockfile");
-    let locked = lines
-        .next()
-        .and_then(|line| line.strip_prefix("version = "))
-        .expect("libm's version")
-        .trim_matches('"');
-    assert_eq!(
-        locked, pinned,
-        "the lockfile holds the libm the workspace pins"
-    );
-    let (_, lib) = sources()
-        .into_iter()
-        .find(|(name, _)| name == "lib.rs")
-        .expect("src/lib.rs");
-    assert!(
-        lib.contains(&format!("`libm` {pinned}")) && lib.contains(&format!("`={pinned}`")),
-        "libm is now pinned at {pinned}: read it against the crate's notes (\"Bit-exact everywhere\")"
-    );
 }

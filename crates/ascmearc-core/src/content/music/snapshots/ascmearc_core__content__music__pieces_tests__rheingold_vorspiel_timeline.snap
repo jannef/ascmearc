@@ -1,5 +1,5 @@
 ---
-source: crates/ascmearc-score/src/expand/corpus_tests.rs
+source: crates/ascmearc-core/src/content/music/pieces_tests.rs
 expression: "dump::timeline(&t)"
 ---
 timeline  37 voices  136 bars  length 102  notes 5775

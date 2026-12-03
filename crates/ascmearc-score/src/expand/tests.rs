@@ -35,37 +35,6 @@ fn timeline(body: &str) -> super::Timeline {
 }
 
 #[test]
-fn the_vorspiel_expands() {
-    let text = include_str!("../../../../assets/music/rheingold_vorspiel.abc");
-    let t =
-        parse_and_expand(text, None, &Limits::DEFAULT).unwrap_or_else(|e| panic!("{}", e.first()));
-    assert_eq!(t.voices.len(), 37);
-    assert_eq!(t.voices[0].id, "Fl1");
-    assert_eq!(t.voices[0].name, "Flute 1");
-    // 136 bars of 6/8: 102 whole notes (design §7.2).
-    assert_eq!(t.bars.len(), 136);
-    assert!(
-        t.bars
-            .iter()
-            .all(|b| b.meter == Some(Time::new(3, 4).expect("6/8")))
-    );
-    assert_eq!(t.length, Time::whole(102));
-    // The second contrabasses' low E flat (`E,,,`, in E flat major: MIDI 27), tied through
-    // eight bars: six whole notes.
-    let cb2 = t.voices.iter().find(|v| v.id == "CB2").expect("CB2");
-    let first = &cb2.items[0].notes[0];
-    assert_eq!((first.pitch.0, first.length), (27, Time::whole(6)));
-    assert!(t.ignored.is_empty(), "{:?}", t.ignored);
-    assert_eq!(t.enharmonic_ties, 0);
-    // The score's one tempo: 3/8 = 60.
-    assert_eq!(t.tempo.len(), 1);
-    assert_eq!(
-        (t.tempo[0].beat, t.tempo[0].bpm),
-        (Time::new(3, 8).expect("3/8"), 60)
-    );
-}
-
-#[test]
 fn lengths_and_rests() {
     assert_eq!(
         notes("M:4/4\nL:1/8\nK:C\nC2 D/ E/ F3/2 G// A3// z x/ B|\n"),

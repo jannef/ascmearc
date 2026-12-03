@@ -165,7 +165,8 @@ apart), the obsolete `+CEG+` chord (§10.2.3, §12.1.3; `+` around anything but 
 name is still the error), the disallowed backslash continuing a field (§10.3), and the
 syntax errors of the grammar. The deprecated forms (§10) give their warnings in a loose file
 too. A strict file reads exactly as before: its trees, notes, and errors are unchanged, and
-so are the game's pieces, which are all strict (`builtin_tests.rs` holds them to it).
+so are the game's pieces, which are all strict (core's `content/music/score_tests.rs` holds
+them to it).
 
 **In the tree's dump and the printer.** A file read loosely dumps a first line `loose`; a tune
 read otherwise than its file, `tune loose` or `tune strict`. The printer writes `%abc` alone
@@ -247,7 +248,6 @@ body                                          a tune's header ends here
 | `deprecated/` | one file for each deprecated form (design §4.1) | `.ast`, and `.warn`: its warnings |
 | `loose/` | a file read loosely ("The loose reading"): one case for each way a file is read so, and for each relaxation | `.ast`, and `.warn` where it warns: the parser's warnings, then the expander's |
 | `refused/` | a file that must not parse, or (the expander's refusals) must not expand | `.err`: its errors |
-| `ours/` | the game's pieces' abcjs notes (`<stem>.abcjs.json`; the pieces stay in `assets/music/`), and regressions | |
 
 Beside each case of `standard/`, `deprecated/`, and `loose/` the expander adds `.expect`, its
 notes, and `.abcjs.json`, abcjs's ("The expander's corpus", below).
@@ -268,11 +268,24 @@ lines, which the standard does not define and the design refuses
 
 ## Tests
 
-- `builtin_tests.rs`: the game's own scores (`assets/music/`) parse with no error and no
-  warning; the *Vorspiel* has its 37 voices of 136 bars and the death music (#2392) its 30 of
-  23, each with its provenance fields (`C:`, `S:`, `Z:`, design §3.3) and
-  `I:propagate-accidentals` (design §4.3). `cargo xtask music --check` holds them to more
-  ("The check").
+- **The crates stand alone** (#2444): the score, music, synth, language, and Finnish crates'
+  tests read fixtures of their own (inline, or in the crate's folder: the corpus, the
+  regressions) and nothing outside the crate, so each tests copied out of the repository.
+  Their defaults are `Defaults::standard()`, or a text of the same numbers where a test needs
+  a text (`perform/tests.rs`'s `DEFAULTS`). `xtask/src/library_tests.rs` fails on a path in a
+  library crate that leaves it. The game's pieces are the game's tests':
+  - core's `content/music/score_tests.rs`: the game's own scores (`assets/music/`) parse with
+    no error and no warning, strictly; the *Vorspiel* has its 37 voices of 136 bars and the
+    death music (#2392) its 30 of 23, each with its provenance fields (`C:`, `S:`, `Z:`,
+    design §3.3) and `I:propagate-accidentals` (design §4.3);
+  - core's `content/music/pieces_tests.rs`: the shipped `defaults.toml` plays the standard's
+    dynamics; the *Vorspiel*'s expansion (with its Timeline's snapshot), performance, and
+    *sehr zart*; the death music and the tavern's set with their performances; the voice
+    count's tables by tail;
+  - core's `content/music/tests.rs`: every piece loaded as the game loads it (parse, expand,
+    compile, pack, the voices' join, the budget);
+  - `xtask/src/abc_oracle.rs`'s test: the pieces against abcjs's notes;
+  - `cargo xtask music --check` holds them to more ("The check").
 - `corpus_tests.rs`: each case against its hand-written tree, warnings, or errors (a refused
   case by the parser or the expander), and the printer's round trip of every case that
   parses.
@@ -391,16 +404,20 @@ voices that end apart, nested repeats); and a handful of its own departures from
 standard (no macros, `|::` played twice, a chord's notes cut to its first's length).
 `refused/` is not compared: abcjs has no strict reading and plays what it can of any file.
 `loose/` is: abcjs reads every file loosely.
-The *Vorspiel* plays as abcjs plays it, note for note; the death music too, but for its timpani
-rolls (`!trill!`), which abcjs plays as notes.
+The game's pieces' abcjs notes are kept outside the crate, in `tests/music/abcjs/`, with the
+differences allowed them in its own `differences.toml`; `xtask/src/abc_oracle.rs`'s test
+compares them the same way (#2444). The *Vorspiel* plays as abcjs plays it, note for note; the
+death music too, but for its timpani rolls (`!trill!`), and the tavern's set but for the
+estampie's ornament signs, which abcjs plays as notes.
 
 ### The expander's tests
 
 - `expand/corpus_tests.rs`: each case's notes against its `.expect`; ours against abcjs's
-  but for the listed differences; and two `insta` snapshots on top, the dump of every corpus
-  case's Timeline and of the *Vorspiel*'s (`src/expand/snapshots/`).
-- `expand/tests.rs`: the *Vorspiel* (37 voices, 136 bars of 6/8, 102 whole notes, its one
-  tempo, its tied pedal), and the decisions above, each with its notes or error by hand.
+  but for the listed differences; and an `insta` snapshot on top, the dump of every corpus
+  case's Timeline (`src/expand/snapshots/`). The *Vorspiel*'s (37 voices, 136 bars of 6/8,
+  102 whole notes, its one tempo, its tied pedal) and its Timeline's snapshot are core's
+  `content/music/pieces_tests.rs`.
+- `expand/tests.rs`: the decisions above, each with its notes or error by hand.
 - `expand/proptests.rs` (design §15.3), over tunes generated valid by construction (1 to 3
   voices, bars filled with notes, rests, chords, tied notes, and triplets, a repeat): every
   bar of every voice adds up to its meter and every item lies inside the piece; transposing
@@ -442,7 +459,7 @@ overflow, not tuning, so they are not data. A sixth, `SEGMENTS_MAX` (2^20), guar
 ramp's steps are counted before any is made.
 
 Its tests: `time/tempo_tests.rs` by hand (design §7.3's worked example whole, built from the
-*Vorspiel*'s own `Q:` and length: `D` = 8, `B` = 351, the ramp's 1009/39 s, the piece's 10681/39
+*Vorspiel*'s own `Q:` and length, written as rests: `D` = 8, `B` = 351, the ramp's 1009/39 s, the piece's 10681/39
 s, the last sample at five rates; a fermata's segments; a fermata inside a ramp; two fermatas
 over one stretch; base tempos and ramps; a piece at all five limits at once and one past each,
 refused with its cause); `time/tempo_proptests.rs` (design §15.3, §15.4): over small generated
@@ -478,12 +495,13 @@ question, `ascmearc-music`'s ("The voice count").
 | `fixed.rs` | `Fixed`, 16.16: gains in dB, pitches in semitones, pans (never a number that reaches time); `Fixed::from_toml`, the crate's one float, and `float_tests`'s one allowed file |
 
 `assets/music/defaults.toml` holds the game's starting numbers of design §6.2 (`[dynamics]`,
-`[gate]`, `[time]`, `[grace]`, `[ornament]`); the tests read it, and the content loads it ("The
-loader"). The crate ships its own, `Defaults::standard()` (`perform/standard.rs`), so that a
+`[gate]`, `[time]`, `[grace]`, `[ornament]`); the content loads it ("The loader"), and core's
+content tests hold its dynamics to the standard's. The crate ships its own, which its tests
+use (a text of the same numbers where a test needs a text), `Defaults::standard()` (`perform/standard.rs`), so that a
 program with no file goes from ABC to a `Score` and a `.mid` in a few lines (the example in
 `perform/mod.rs`'s documentation; `perform/standard_tests.rs` does it with no file): ABC 2.1
-§4.14's velocities read as dB from `mf`, which `standard_tests.rs` holds equal to the game's
-file, and for the fields the standard leaves open the game's numbers as they stand today (gate
+§4.14's velocities read as dB from `mf`, to which core's `content/music/pieces_tests.rs` holds
+the game's file, and for the fields the standard leaves open the game's numbers as they stand today (gate
 23/25, the articulations', graces', and ornaments' shares). The game keeps reading its own file
 and may tune those freely; only the dynamics and `start` are held to the standard.
 
@@ -551,9 +569,9 @@ A ramp's tempo is printed as its segments, one a step, rather than design §7.5'
   end, a held note under one, a note sounding into one from before; an expression; lanes summed with a step; a `[tempo]` over two
   `Q:`; a fermata over two voices; design §7.3's worked example from the files (`B` = 351,
   10681/39 s); the loop after a pickup; a chord of unequal notes; the order; a dynamic in an
-  overlay; a piece restating a default; the query; the dump (an `insta` snapshot on top); the
-  *Vorspiel* with a stand-in performance; the death music with its performance (each timpani
-  roll one held note).
+  overlay; a piece restating a default; the query; the dump (an `insta` snapshot on top). The
+  *Vorspiel* with a stand-in performance, the death music with its performance (each timpani
+  roll one held note), and the tavern's set are core's `content/music/pieces_tests.rs`.
 - `perform/ornament_tests.rs`, by hand, the same way: a grace in each row of design §6.2's
   table (before, first of its voice, after a rest, longer than `most` of the note before,
   shortened alike on its own note), `takes = "on"`, an acciaccatura, grace lengths and a grace
@@ -698,8 +716,8 @@ so every piece plays at the device's rate.
   `PackedPiece::read` refuses a cost outside the peak times its lightest and its heaviest
   channel's weight, so damaged bytes cannot slip past the budget by more than the patches differ.
 - **Calibrated** by `tests/pool_cost.rs` (`--test-threads=1`): `the_stages_cost` measures each
-  stage alone, `the_shipped_patches_cost` each patch of `data/sounds/music.toml` beside the
-  model, which is at or above every one. On an Apple M5 Pro, 18 cores, on a quiet machine (load
+  stage alone, `the_shipped_patches_cost` each patch of the files `PATCHES` names (`PATCHES=$PWD/assets/data/sounds/music.toml:$PWD/assets/data/sounds/organ.toml`:
+  the crate's tests read nothing outside it unless told to, #2444) beside the model, which is at or above every one. On an Apple M5 Pro, 18 cores, on a quiet machine (load
   about 3; release, 48 kHz, 2026-12-02, #2451; the planning voice 42.9 ns):
 
   | Patch | Measured, in planning voices | The model |
@@ -984,7 +1002,7 @@ open implementations that agree give it (AM_MIDI2.0Lib, cmidi2, ktmidi).
   not on `deny.toml`'s list) reads the `.mid` back: every note at its exact tick, of its length
   and pitch, on its voice's track; each tempo segment at its tick, its microseconds within
   half of one of the exact period's. By hand: a file's bytes; velocities; a unison's and a
-  ramped note's spare channel; a lane; voices over two ports, and the *Vorspiel* over three; a pickup and a meter change; each refusal with its place.
+  ramped note's spare channel; a lane; voices over two ports, and 37 (the *Vorspiel*'s count) over three; a pickup and a meter change; each refusal with its place.
 - `midi/abcjs_tests.rs`: abcjs's MIDI (kept in each case's `.abcjs.json`) against ours, both
   read by `midi-msg`, for every corpus case with no mark and no grace note and not in
   `differences.toml`, performed with every gate at 1: the same notes, voice by voice. abcjs
@@ -1127,8 +1145,9 @@ notes at once, its [[play.voice]].voices is 1"; the short pass at the `[score.lo
 
 Tests: music's `src/voices_tests.rs` by hand (closed intervals and the guard to the
 microsecond, a chord, a tail under the next note and across the turn, a lead, the short pass,
-the cost, the dump, the *Vorspiel*'s peak at seven tails, which is design §9.4's table, and
-the death music's); `src/voices_proptests.rs` over generated pieces (gates near 1, loops with
+the cost, the dump, a tutti of 40 voices whose count the player reaches; the *Vorspiel*'s peak
+at seven tails, which is design §9.4's table, and the death music's are core's
+`content/music/pieces_tests.rs`); `src/voices_proptests.rs` over generated pieces (gates near 1, loops with
 and without a lead, tails from nothing to longer than a bar): the count equals a brute force
 over six passes, is at least the player's peak at seven rates from 8 000 to 768 000 Hz (the
 notes placed on samples as design §10.1 places them, half-open, the tail rounded up), never
@@ -1400,5 +1419,6 @@ arbitrary bytes, a first byte picking the rate, returns; what it accepts has `ti
 size, reads back, and plays clean), seeded with three small pieces packed. It needs a
 nightly toolchain and `cargo-fuzz`, so CI does not run it: a PR that touches the crate runs
 it for ten minutes and posts its output on the PR (design §15.5). A crash it finds becomes a
-case in `corpus/ours/` with its fix. The fuzz package is its own workspace: nothing of it
+case of the crate's own (in the corpus folder it belongs to, or
+`crates/ascmearc-music/regressions/` with a test) with its fix. The fuzz package is its own workspace: nothing of it
 is in the game's lock file, licence report, or builds.

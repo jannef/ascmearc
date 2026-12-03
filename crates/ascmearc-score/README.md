@@ -111,6 +111,5 @@ text is not under this crate's licenses (`corpus/README.md`). It is test data on
 package leaves it out (`exclude` in `Cargo.toml`), so the packaged crate's corpus tests fail
 without it. The code cites the standard by section (`ABC 2.1 §4.13`) in its own words.
 
-Some tests also read scores and a defaults file from the rest of the Ascmearc repository,
-outside this crate, which are under the GNU General Public License; the snapshot of one of
-those scores' timelines is left out of the package with the corpus's.
+The tests read nothing else outside their own code: the crate tests on its own, copied out of
+the Ascmearc repository with its corpus.

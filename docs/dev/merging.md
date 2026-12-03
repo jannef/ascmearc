@@ -38,7 +38,7 @@ it touches what they read: the `What changed` job's flags, each a file pattern i
 | `cargo-deny` (`deny`) | any `Cargo.toml`, `Cargo.lock`, `deny.toml`, `about.toml`, `about.hbs`, `THIRD_PARTY_LICENSES.html`, `rust-toolchain.toml`, `.cargo/` |
 | The smoke tests and the goldens (`smoke`) | what `build` reads but the CLI's and the worklet's crates, `xtask/` but `xtask/src/wiki/`, `tests/golden/` |
 | The wiki's generation and links (`wiki`) | what `build` reads but the client, engine, icon, CLI, and worklet crates; `wiki/`, `xtask/` |
-| `abcjs oracle` (`abc`) | `tools/abc-oracle/`, `crates/ascmearc-score/` (the corpus and its notes), `assets/music/`, `xtask/src/abc_oracle.rs`, `xtask/src/main.rs` |
+| `abcjs oracle` (`abc`) | `tools/abc-oracle/`, `crates/ascmearc-score/` (the corpus and its notes), `assets/music/`, `tests/music/abcjs/` (the game's pieces' notes), `xtask/src/abc_oracle.rs`, `xtask/src/main.rs` |
 
 The vast level, docs-check, hygiene, and language checks run on every PR that builds; the music
 check runs when `xtask` is among the crates tested. A PR that touches `.github/`, or more files
