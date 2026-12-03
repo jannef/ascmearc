@@ -51,20 +51,18 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
             status: id,
             severity,
             turns,
-            check,
             difficulty,
         } => {
-            let rider = match (mode, turns, check) {
+            let rider = match (mode, turns) {
                 (SmiteRiderKind::Banish, ..) => "a creature that was summoned is unmade, dying \
                      there whatever its hit points, your kill as any other; an unholy creature \
                      not summoned takes the Smite's dice twice over (the rest of the blow once); \
                      anyone else, a plain smite"
                     .to_string(),
-                (SmiteRiderKind::Fear, Some(turns), Some(stat)) => format!(
-                    "the foe checks {} (2d12 + its modifier) against {difficulty} plus your \
-                     Smite's aim modifier; failed, it is {} by you for {turns} turns, fleeing \
-                     you",
-                    stat_name(stat),
+                (SmiteRiderKind::Fear, Some(turns)) => format!(
+                    "the foe checks Willpower (2d12 + its modifier) against {difficulty} plus \
+                     your Smite's aim modifier, unless it has no mind or cannot be frightened; \
+                     failed, it is {} by you for {turns} turns, fleeing you",
                     status(&id)
                 ),
                 _ => {

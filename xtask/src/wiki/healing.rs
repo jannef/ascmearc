@@ -5,7 +5,8 @@ use super::util::{Term, anchored, capital, link, percent_of, signed, stat_link, 
 use super::util::{stat_name, time_words, word};
 use ascmearc_core::check;
 use ascmearc_core::content::{
-    Affliction, Content, DiseaseDef, DiseaseId, PrayerUse, StatusDef, StatusId, TalentEffect,
+    Affliction, Content, DiseaseDef, DiseaseId, PrayerUse, SmiteRiderKind, StatusDef, StatusId,
+    TalentEffect,
 };
 use ascmearc_core::dice::Dice;
 use ascmearc_core::hunger::Hunger;
@@ -276,21 +277,20 @@ fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
         for e in &t.effects {
             if let ascmearc_core::content::TalentEffect::Faith(FaithEffect::SmiteMode {
                 status: s,
-                check,
+                mode,
                 ..
             }) = e
                 && content
                     .status_id(s)
                     .is_some_and(|s| usize::from(s.0) == status)
             {
-                causes.push(match check {
-                    Some(stat) => format!(
+                causes.push(match mode {
+                    SmiteRiderKind::Fear => format!(
                         "a wounding hit of {} (a class ability) and failing the check: 2d12 + \
-                         the {} modifier against its difficulty plus the smiter's aim",
-                        t.name,
-                        stat_name(stat)
+                         the Willpower modifier against its difficulty plus the smiter's aim",
+                        t.name
                     ),
-                    None => format!("a wounding hit of {} (a class ability)", t.name),
+                    _ => format!("a wounding hit of {} (a class ability)", t.name),
                 });
             }
         }

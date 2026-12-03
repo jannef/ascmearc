@@ -742,12 +742,12 @@ id on another rarity than unique, and a unique without its id.
   blow's kill is settled, for a melee blow with the wielded weapon itself (`with` none, the
   attack skills the weapon's: a kick's are unarmed fighting's). A Roar noise of `noise` (the
   room scaling it) through `spread_noise`; then each actor on the level within `radius` (the
-  fov's round radius), hostile to the wielder, in actor-id order, unless it pays no heed
-  (`Mind::heard_roar`, no mind (`Content::has_mind`), the status in its type's or talents' `immune`, or a
-  Ward) or does not see the wielder now (`sees_now`), checks Willpower against the Intimidate
-  rules' `difficulty` + the wielder's Strength modifier + Intimidate (`war_cry.rs::threat`,
-  shared with War cry and Intimidate) on `unique/roar/<key>`; failed, `turns` degrees (clamped
-  to the status's `max`) by the wielder, and `Mind::heard_roar` is set, cleared when its AI goes
+  fov's round radius), hostile to the wielder, in actor-id order, unless it heard a roar this
+  fight (`Mind::heard_roar`) or does not see the wielder now (`sees_now`), takes it by the fear
+  rule (`World::frighten`, `docs/dev/status-effects.md`: the fearless pay no heed) against the
+  Intimidate rules' `difficulty` + the wielder's Strength modifier + Intimidate
+  (`war_cry.rs::threat`, shared with War cry and Intimidate) on `fear/roar/<key>`; failed,
+  `turns` degrees (clamped to the status's `max`) by the wielder, and `Mind::heard_roar` is set, cleared when its AI goes
   back to its routine (`search_or_return`'s patrol). Said: `uniques.roar_yours`, `roar` (seen),
   `roar_quails`, `roar_stands`. `Power::Credit` (`{ credit = true }`, #2130): `World::glory`
   (`world/character/credit.rs`), asked in `World::dies` of a death the player did not deal:
