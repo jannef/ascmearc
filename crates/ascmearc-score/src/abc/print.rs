@@ -40,9 +40,13 @@ impl Dialect {
     }
 }
 
-/// The file as ABC 2.1 text.
+/// The file as ABC 2.1 text: under `%abc-2.1`, or `%abc` alone for a file read loosely
+/// (§2.1), so that it is read the same way again.
 pub fn print(file: &AbcFile) -> String {
-    let mut out = String::from("%abc-2.1\n");
+    let mut out = String::from(match file.reading {
+        Reading::Strict => "%abc-2.1\n",
+        Reading::Loose => "%abc\n",
+    });
     let mut defaults = Dialect {
         plus: false,
         bang_breaks: false,

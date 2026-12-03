@@ -1043,3 +1043,140 @@ bar     1    pass 1   at 0          meter free
 voice 1 "1"
   0          +1/8      C4
 ignored none
+=== loose/12.1.2-plus-decorations
+timeline  1 voices  1 bars  length 1/4  notes 2
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C4 !accent!
+  1/8        +1/8      D4 !fermata!
+ignored none
+=== loose/12.2-bang-line-break
+timeline  1 voices  2 bars  length 5/8  notes 5
+bar     1    pass 1   at 0          meter free
+bar     2    pass 1   at 1/2        meter free
+voice 1 "1"
+  0          +1/8      C4 !accent!
+  1/8        +1/8      D4
+  1/4        +1/8      E4
+  3/8        +1/8      F4
+  1/2        +1/8      G4 !fermata!
+ignored none
+=== loose/12.2-older-version
+timeline  1 voices  1 bars  length 1/8  notes 1
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C4
+ignored none
+=== loose/2.1-no-version-line
+timeline  1 voices  1 bars  length 1/8  notes 1
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C4
+ignored none
+=== loose/2.1-session-style-reel
+timeline  1 voices  6 bars  length 6  notes 39
+bar     1    pass 1   at 0          meter 1
+bar     2    pass 1   at 1          meter 1
+bar     3    pass 1   at 2          meter 1
+bar     1    pass 2   at 3          meter 1
+bar     2    pass 2   at 4          meter 1
+bar     4    pass 1   at 5          meter 1
+voice 1 "1"
+  0          +1/4      A4
+  1/4        +1/8      F#4
+  3/8        +1/8      A4
+  1/2        +1/8      D4
+  5/8        +1/8      A4
+  3/4        +1/8      F#4
+  7/8        +1/8      A4
+  1          +1/4      B4
+  5/4        +1/8      G4
+  11/8       +1/8      B4
+  3/2        +1/4      D5
+  7/4        +1/8      B4
+  15/8       +1/8      G4
+  2          +1/4      A4
+  9/4        +1/8      F#4
+  19/8       +1/8      A4
+  5/2        +1/12     B4
+  31/12      +1/12     C#5
+  8/3        +1/12     D5
+  11/4       +1/8      E5
+  23/8       +1/8      D5
+  3          +1/4      A4
+  13/4       +1/8      F#4
+  27/8       +1/8      A4
+  7/2        +1/8      D4
+  29/8       +1/8      A4
+  15/4       +1/8      F#4
+  31/8       +1/8      A4
+  4          +1/4      B4
+  17/4       +1/8      G4
+  35/8       +1/8      B4
+  9/2        +1/4      D5
+  19/4       +1/8      B4
+  39/8       +1/8      G4
+  5          +1/4      A4
+  21/4       +1/8      F#4
+  43/8       +1/8      A4
+  11/2       +1/4      D5
+  23/4       +1/4      D5
+ignored none
+=== loose/2.1-version-line-without-a-number
+timeline  1 voices  1 bars  length 1/8  notes 1
+bar     1    pass 1   at 0          meter free
+voice 1 "1"
+  0          +1/8      C4
+ignored none
+=== loose/3.1.17-version-under-2.1
+timeline  1 voices  2 bars  length 3/4  notes 3
+bar     1    pass 1   at 0          meter 1/2
+bar     2    pass 1   at 1/2        meter 1/2
+voice 1 "1"
+  0          +1/4      C4
+  1/4        +1/4      D4
+  1/2        +1/4      E4
+ignored none
+warning 8:5: bar: bar 2, pass 1, voice 1: 1/4 of music in a bar of 1/2: read loosely, it plays as written (ABC 2.1 §4.8)
+=== loose/3.1.2-title-not-second
+timeline  1 voices  1 bars  length 1/2  notes 2
+bar     1    pass 1   at 0          meter 1/2
+voice 1 "1"
+  0          +1/4      C4
+  1/4        +1/4      D4
+ignored none
+=== loose/4.11-ties-that-cannot-be-joined
+timeline  1 voices  3 bars  length 3/2  notes 4
+bar     1    pass 1   at 0          meter 1/2
+bar     2    pass 1   at 1/2        meter 1/2
+bar     3    pass 1   at 1          meter 1/2
+voice 1 "1"
+  0          +1/4      C4
+  1/4        +1/4      D4
+  1/2        +1/4      E4
+  3/4        +1/4      rest
+  1          +1/2      G4
+ignored none
+warning 6:1: tie: bar 1, pass 1: the tie on C4 has no C4 to reach: read loosely, the tie is left out (ABC 2.1 §4.11)
+warning 6:6: tie: bar 2, pass 1: the tie on E4 reaches a rest: read loosely, the tie is left out (ABC 2.1 §4.11)
+warning 6:11: tie: bar 3, pass 1: a tie on the last note, with nothing after it to reach: read loosely, the tie is left out (ABC 2.1 §4.11)
+=== loose/4.8-bars-that-do-not-add-up
+timeline  1 voices  4 bars  length 3  notes 10
+bar     1    pass 1   at 0          meter 3/4
+bar     2    pass 1   at 3/4        meter 3/4
+bar     3    pass 1   at 5/4        meter 3/4
+bar     4    pass 1   at 9/4        meter 3/4
+voice 1 "1"
+  0          +1/4      C4
+  1/4        +1/4      D4
+  1/2        +1/4      E4
+  3/4        +1/4      F4
+  1          +1/4      G4
+  5/4        +1/4      A4
+  3/2        +1/4      B4
+  7/4        +1/4      C5
+  2          +1/4      D5
+  9/4        +3/4      E5
+ignored none
+warning 6:7: bar: bar 2, pass 1, voice 1: 1/2 of music in a bar of 3/4: read loosely, it plays as written (ABC 2.1 §4.8)
+warning 6:11: bar: bar 3, pass 1, voice 1: 1 of music in a bar of 3/4: read loosely, it plays as written (ABC 2.1 §4.8)

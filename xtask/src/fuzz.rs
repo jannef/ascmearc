@@ -17,7 +17,12 @@ use std::process::Command;
 
 /// The seeds: every file of the corpus (the expectations beside the cases are text too, and
 /// harmless as inputs).
-const SEEDS: &[&str] = &["corpus/standard", "corpus/deprecated", "corpus/refused"];
+const SEEDS: &[&str] = &[
+    "corpus/standard",
+    "corpus/deprecated",
+    "corpus/loose",
+    "corpus/refused",
+];
 
 /// What a target fuzzes: its crate, its name, and its seed folders.
 struct Target {

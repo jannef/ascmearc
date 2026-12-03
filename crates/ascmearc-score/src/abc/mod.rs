@@ -2,8 +2,13 @@
 //!
 //! The reference is *The abc music standard 2.1* (Chris Walshaw, December 2011),
 //! <https://abcnotation.com/wiki/abc:standard:v2.1>; every "§" in this module without another
-//! name is a section of it. The reading is **strict** (§12.3), and only of files that say
-//! `%abc-2.1` on their first line.
+//! name is a section of it. A file that says `%abc-2.1` on its first line is read
+//! **strictly** (§12.3); one with no version line, `%abc` alone, or a version of 2.0 or less
+//! is read **loosely** (§2.1, §12.2), and so is a tune whose `I:abc-version` is under 2.1
+//! ([`ast::Reading`]). The loose reading relaxes a short list of rules, each to a warning
+//! (the bars that do not add up, the ties that cannot be joined, `!` as an old line-break,
+//! `+name+` decorations, the title's place in the header), and reads everything else as
+//! strictly; `docs/dev/music.md` "The loose reading" lists them.
 //!
 //! Each construct of the standard gets one of three answers (design §4.2):
 //!
@@ -39,6 +44,8 @@ mod builtin_tests;
 pub(crate) mod corpus_tests;
 #[cfg(test)]
 pub(crate) mod generate;
+#[cfg(test)]
+mod loose_tests;
 #[cfg(test)]
 mod proptests;
 #[cfg(test)]

@@ -12,6 +12,10 @@ use super::ast::*;
 /// The whole file, one line a field, directive, or line of music.
 pub fn dump(file: &AbcFile) -> String {
     let mut out = String::new();
+    // A strict file says nothing of it, so the strict cases' trees read as before.
+    if file.reading == Reading::Loose {
+        out.push_str("loose\n");
+    }
     if !file.header.is_empty() {
         out.push_str("file-header\n");
         header_lines(&mut out, &file.header);
@@ -19,7 +23,12 @@ pub fn dump(file: &AbcFile) -> String {
     for section in &file.sections {
         match section {
             Section::Tune(tune) => {
-                out.push_str("tune\n");
+                // A tune read otherwise than its file says (`I:abc-version`, §3.1.17).
+                out.push_str(match (tune.reading, file.reading) {
+                    (Reading::Loose, Reading::Strict) => "tune loose\n",
+                    (Reading::Strict, Reading::Loose) => "tune strict\n",
+                    _ => "tune\n",
+                });
                 header_lines(&mut out, &tune.header);
                 if !tune.body.is_empty() {
                     out.push_str("body\n");

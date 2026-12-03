@@ -308,7 +308,9 @@ The standard is *abc:standard:v2.1* (Walshaw, 2011; §19). Section numbers below
 - A file with no version line, or a lower one, is refused at line 1: "not an ABC 2.1 file".
   So is a tune whose header says `I:abc-version` under 2.1 (§3.1.17 of the standard lets one
   tune declare another version). The standard's loose reading (§12.2) is a different reader,
-  for old tunebooks, and is not built (§18).
+  for old tunebooks, and is not built (§18). *Since changed* (the owner, 2026-12-02, #2433):
+  such a file is read loosely, a strict one exactly as here; what the loose reading relaxes
+  is in `docs/dev/music.md` "The loose reading".
 - **Outdated syntax (§10) gets what the standard gives it**, by its three kinds:
 
   | Kind (§10) | The standard | We |
@@ -2638,7 +2640,7 @@ exports). M6a prints it.
 | (underruns were not specified) | there is no underrun: nothing is fed (§10.4) | |
 | time as exact fractions, a tempo map | and the tempo map is **piecewise constant in seconds a whole note**, ramps compiled to steps of evenly growing length, with a proven bound (§7.3) | it keeps sample numbers in integer arithmetic that provably fits; a true ramp needs a logarithm, and a ramp of beats a minute overflows |
 | "parse ABC 2.1 completely" | completely and **strictly**: a file is 2.1 by its first line. The deprecated forms are read with a warning, as the standard requires; the obsolete and disallowed ones are errors (§4.1) | the standard's own rule for a 2.1 file |
-| | the standard's **loose** reading (its §12.2, for files with no version or an old one) is **not built**; such a file is refused | the standard says such files "should be interpreted loosely" and that loose readings "may differ from one abc program to another". Our files are written now, in 2.1; a reader that guesses is the opposite of the bar |
+| | the standard's **loose** reading (its §12.2, for files with no version or an old one) is **not built**; such a file is refused (*since changed*, #2433: read loosely, `docs/dev/music.md` "The loose reading") | the standard says such files "should be interpreted loosely" and that loose readings "may differ from one abc program to another". Our files are written now, in 2.1; a reader that guesses is the opposite of the bar |
 | | `+CEG+` chords are an error, though §10.2.3 calls them deprecated | §12.1.3 calls them obsolete and gives no directive to enable them; the standard contradicts itself, and the reading that does not make `+` mean two things is taken (§4.1) |
 | | a `us-ascii` or `utf-8` file is read; the `iso-8859` character sets are refused | the standard requires the first two of every reader and makes the rest optional |
 | "anything not yet played refused" | and chord symbols are **ignored**, not refused (§4.2) | the standard defines no playback for them; they add no note of the score |

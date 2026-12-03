@@ -1,0 +1,1 @@
+6:15: directive: version `2.0` in the tune body would change how the rest of the tune is read: write it in the tune header (ABC 2.1 §3.1.17)

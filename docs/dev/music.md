@@ -50,8 +50,10 @@ with no arithmetic), but in `src/fixed.rs`, whose `Fixed::from_toml` turns a tom
 
 ## What the parser answers
 
-The reading is strict (§12.3) and only of files whose first line is `%abc-2.1`. Each
-construct gets one of three answers (design §4.1, §4.2):
+A file whose first line is `%abc-2.1` is read strictly (§12.3); one with no version line, or
+an older version, loosely ("The loose reading", below), which relaxes a short list of rules
+and reads everything else as strictly. Each construct gets one of three answers (design
+§4.1, §4.2):
 
 - **It is read into the tree.** Whether it is then played or ignored is the next stage's;
   what only typesets (beams as `Space`, back quotes, `y`, `$`, chord symbols, annotations,
@@ -74,6 +76,52 @@ construct gets one of three answers (design §4.1, §4.2):
 After an error in a line of music the parser goes on from the next bar line; it reports at
 most `MAX_ERRORS` (20) errors and as many warnings, and `ParseErrors::truncated` says it
 stopped there.
+
+## The loose reading
+
+The standard (§2.1, §12) reads a file in one of two ways, by its first line. A version of 2.1
+or later asks for the strict reading, where an error is told as an error. No version line,
+`%abc` with no number, or a version of 2.0 or less asks for the loose reading, which the
+standard leaves to each reader's best effort: it is there so that the many old tunes, and
+the ones folk-tune sites serve today without a version line, still play. The owner chose to
+read such files (#2433, 2026-12-02); before, they were refused at line 1.
+
+**Which reading.** The first line decides for the file (`AbcFile::reading`), and
+`I:abc-version` (§3.1.17) for the tunes after it, in a file header or in the deprecated
+defaults, or for one tune, in its header (`Tune::reading`): 2.1 or later strict, 2.0 or less
+loose. In a tune's body it may not change the reading (an error: the music before it was
+already read). A first line after 2.1 (`%abc-2.2`), or one that starts `%abc` and is not a
+version (`%abc-x`), is an error: nothing tells what a later version means. A first line that
+does not start `%abc` is the file's first line of content.
+
+**What it relaxes.** Only rules a strict reading needs and a loose one can do without; each
+relaxation is a **warning** where the error was, with its line and column, and the music is
+read as the warning says:
+
+| Strict | Loose | Where |
+|---|---|---|
+| a bar that does not add up to its meter (design §5.3) is an error | it plays as written; the bars after it start where it ends. One warning for each written bar, however often it is played | `expand/place.rs` `check_bars` |
+| a tie that cannot be joined (to another pitch, to a rest, out of an overlay, or on the last note, design §5.6) is an error | the tie is left out, and both notes keep their lengths | `place.rs` `tie_fault` |
+| `!` delimits decorations; an unclosed `!` is an error | §12.2's own advice for the old `!` line-break: a `!` that no second `!` closes before a space, `\|`, `[`, `:`, `]`, or the line's end is a score line-break (ignored, as `$` is) | `abc/music.rs` |
+| `+trill+` without `I:decoration +` is an error (§10.2.2) | `+name+` of a name §4.14 lists is that decoration, as under `I:decoration +` | `abc/music.rs` |
+| `T:` must follow `X:` directly (§3.1.2) | another field there is read | `abc/file.rs` |
+
+The warnings of the expander are in `Timeline::warnings` (`expand` gives them; `compile`
+keeps the parser's out, as before), at most `MAX_ERRORS` of them.
+
+**What it does not relax.** Everything else is read as strictly, by design: what would
+change the sound and is not played yet (`!D.C.!` and its family, `%%MIDI` but `voice` and
+`chordprog`, `I:abc-include`), the expander's refusals of what it cannot place (nested
+repeats, an ending no pass reaches, broken rhythm between unequal notes, voices that end
+apart), the obsolete `+CEG+` chord (§10.2.3, §12.1.3; `+` around anything but a decoration's
+name is still the error), the disallowed backslash continuing a field (§10.3), and the
+syntax errors of the grammar. The deprecated forms (§10) give their warnings in a loose file
+too. A strict file reads exactly as before: its trees, notes, and errors are unchanged, and
+so are the game's pieces, which are all strict (`builtin_tests.rs` holds them to it).
+
+**In the tree's dump and the printer.** A file read loosely dumps a first line `loose`; a tune
+read otherwise than its file, `tune loose` or `tune strict`. The printer writes `%abc` alone
+as the first line of a file read loosely, so that it is read the same way again.
 
 ## Decisions where the standard leaves room
 
@@ -149,11 +197,12 @@ body                                          a tune's header ends here
 |---|---|---|
 | `standard/` | `<section>-<rule>.abc`: the standard's own example of a rule, or a minimal one where it gives none, with the sentence it tests in a comment. It parses without a warning | `.ast`: the tree, in the dump's notation |
 | `deprecated/` | one file for each deprecated form (design §4.1) | `.ast`, and `.warn`: its warnings |
+| `loose/` | a file read loosely ("The loose reading"): one case for each way a file is read so, and for each relaxation | `.ast`, and `.warn` where it warns: the parser's warnings, then the expander's |
 | `refused/` | a file that must not parse, or (the expander's refusals) must not expand | `.err`: its errors |
 | `ours/` | the game's pieces' abcjs notes (`<stem>.abcjs.json`; the pieces stay in `assets/music/`), and regressions | |
 
-Beside each case of `standard/` and `deprecated/` the expander adds `.expect`, its notes, and
-`.abcjs.json`, abcjs's ("The expander's corpus", below).
+Beside each case of `standard/`, `deprecated/`, and `loose/` the expander adds `.expect`, its
+notes, and `.abcjs.json`, abcjs's ("The expander's corpus", below).
 
 **Every expectation is typed by hand from the standard's text**, never pasted from the
 parser's output: that is what makes it an oracle and not a snapshot. To add a case, write
@@ -179,16 +228,20 @@ lines, which the standard does not define and the design refuses
 - `corpus_tests.rs`: each case against its hand-written tree, warnings, or errors (a refused
   case by the parser or the expander), and the printer's round trip of every case that
   parses.
+- `loose_tests.rs`: which first line and which `I:abc-version` give which reading; each
+  relaxation against the strict error it replaces; the warnings bounded and given once for a
+  bar or tie played many times; the printer's round trip of a loose file.
 - `tests.rs`: spans of every kind of element; columns in characters; errors at their own
   character; the three line ends; the byte order mark; recovery at bar lines; the error limit;
   bytes that are not UTF-8; the bounds; the file header's definitions against a tune's.
-- `proptests.rs` (design §15.5), in CI: arbitrary bytes; ABC-shaped noise behind five
-  headers; corpus files with cuts, repeats, and overwrites; and files from `generate.rs`, a
+- `proptests.rs` (design §15.5), in CI: arbitrary bytes, alone and behind a strict and a
+  loose tune header; ABC-shaped noise behind seven headers, two of them loose; corpus files with cuts, repeats, and overwrites; and files from `generate.rs`, a
   grammar that writes every construct. For each: the parser returns, every error and
   warning has a span inside the input and the line and column of that span (counted a
   second, slow way in the test), and what parses survives the printer; generated files
   must parse, and their elements' spans tile their lines. One test feeds inputs of a
-  quarter of a megabyte built to be slow if anything rescans.
+  quarter of a megabyte built to be slow if anything rescans. `generate.rs`'s files start
+  with `%abc-2.1`, `%abc`, or no version line.
 - The modules' own tests: the tables are sorted and complete against §4.14's list, the
   macros' rules, the clefs.
 
@@ -300,6 +353,7 @@ the played order, design §5.6); it plays music the design refuses (bars that do
 voices that end apart, nested repeats); and a handful of its own departures from the
 standard (no macros, `|::` played twice, a chord's notes cut to its first's length).
 `refused/` is not compared: abcjs has no strict reading and plays what it can of any file.
+`loose/` is: abcjs reads every file loosely.
 The *Vorspiel* plays as abcjs plays it, note for note; the death music too, but for its timpani
 rolls (`!trill!`), which abcjs plays as notes.
 

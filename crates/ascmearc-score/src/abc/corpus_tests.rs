@@ -5,8 +5,11 @@
 //! is the tree it must parse to, **written by hand** in the dump's notation
 //! (`docs/dev/music.md`); it must parse without a warning. `deprecated/` holds one case for
 //! each deprecated form (design §4.1), with its tree and, in `.warn`, the warnings it must
-//! give. `refused/` holds files that must not parse, each with the errors it must give in
-//! `.err`. Warnings and errors are compared whole: text, line, and column.
+//! give. `loose/` holds files read loosely (§2.1, §12.2: no version line, or an old one, or a
+//! tune that names one), with their trees and, in `.warn` where there are any, the parser's
+//! warnings and then the expander's. `refused/` holds files that must not parse, each with
+//! the errors it must give in `.err`. Warnings and errors are compared whole: text, line, and
+//! column.
 //!
 //! The expander's stage adds each case's notes (`.expect`, `expand/corpus_tests.rs`) beside
 //! these files, and abcjs's (`.abcjs.json`); a refused case may be refused by either stage.
@@ -15,7 +18,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::ast::{AbcFile, FieldValue, HeaderLine, Section};
+use super::ast::{AbcFile, FieldValue, HeaderLine, Reading, Section};
 use super::{dump, parse, print};
 use crate::expand::{Limits, expand};
 
@@ -77,14 +80,21 @@ fn has_macros(file: &AbcFile) -> bool {
         })
 }
 
-/// The cases that parse: the standard's, and the deprecated forms.
+/// The cases that parse: the standard's, the deprecated forms, and the loose reading's.
 pub(crate) fn parsing_cases() -> Vec<PathBuf> {
     let mut all = cases("standard", &["ast", "expect", "abcjs.json"]);
-    all.extend(cases(
-        "deprecated",
-        &["ast", "warn", "expect", "abcjs.json"],
-    ));
+    for folder in ["deprecated", "loose"] {
+        all.extend(cases(folder, &["ast", "warn", "expect", "abcjs.json"]));
+    }
     all
+}
+
+/// Which corpus folder a case is in.
+fn folder(case: &Path) -> String {
+    case.parent()
+        .and_then(|dir| dir.file_name())
+        .map(|f| f.to_string_lossy().to_string())
+        .unwrap_or_default()
 }
 
 #[test]
@@ -116,17 +126,35 @@ fn every_case_parses_to_its_hand_written_tree_with_its_warnings() {
                 "{name}: the tree differs\n--- expected\n{expected}--- got\n{got}"
             ));
         }
-        // A standard case gives no warning; a deprecated one gives the ones in its file.
+        // A standard case gives no warning; a deprecated one gives the ones in its file, and
+        // a loose one those in its file if it has one, the expander's after the parser's.
         let warn = beside(case, "warn");
-        let deprecated = case.parent().is_some_and(|dir| dir.ends_with("deprecated"));
-        let expected = if deprecated {
-            let expected = read(&warn);
-            assert!(!expected.is_empty(), "{name}: a deprecated case warns");
-            expected
-        } else {
-            String::new()
+        let mut got = lines(&parsed.warnings);
+        let expected = match folder(case).as_str() {
+            "deprecated" => {
+                let expected = read(&warn);
+                assert!(!expected.is_empty(), "{name}: a deprecated case warns");
+                expected
+            }
+            "loose" => {
+                let loose_tune = parsed
+                    .file
+                    .sections
+                    .iter()
+                    .any(|s| matches!(s, Section::Tune(t) if t.reading == Reading::Loose));
+                assert!(loose_tune, "{name}: a loose case has a tune read loosely");
+                let text = read(case);
+                if let Ok(t) = expand(&text, &parsed.file, None, &Limits::DEFAULT) {
+                    got.push_str(&lines(&t.warnings));
+                }
+                if warn.exists() {
+                    read(&warn)
+                } else {
+                    String::new()
+                }
+            }
+            _ => String::new(),
         };
-        let got = lines(&parsed.warnings);
         if got != expected {
             failures.push(format!(
                 "{name}: the warnings differ\n--- expected\n{expected}--- got\n{got}"

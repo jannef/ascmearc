@@ -84,6 +84,11 @@ pub fn is_standard(name: &str) -> bool {
     NAMES.binary_search_by(|(n, _)| (*n).cmp(name)).is_ok()
 }
 
+/// Whether §4.14 lists the name.
+pub(crate) fn is_listed(name: &str) -> bool {
+    NAMES.binary_search_by(|(n, _)| (*n).cmp(name)).is_ok()
+}
+
 /// The answer a decoration gets. A name the standard does not list is ignored (§4.14: an
 /// unknown or unsupported symbol is passed over).
 pub fn answer(name: &str) -> Answer {

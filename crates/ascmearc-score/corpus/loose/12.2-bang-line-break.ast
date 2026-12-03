@@ -1,0 +1,8 @@
+loose
+tune
+  X: 1
+  T: "t"
+  K: C
+body
+  music: dec(accent) C _ D break(!)
+  music: E _ F bar(|) dec(fermata) G bar(|) break(!)

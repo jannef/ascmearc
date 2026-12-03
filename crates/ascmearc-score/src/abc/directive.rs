@@ -4,7 +4,9 @@
 //! the directive only typesets. One the standard does not list is kept as written and ignored
 //! (§11.0.2: a program ignores a stylesheet directive it does not know).
 
-use super::ast::{DirectiveArgs, DirectiveValue, LinebreakSymbol, Propagate, ScoreToken, Writeout};
+use super::ast::{
+    DirectiveArgs, DirectiveValue, LinebreakSymbol, Propagate, Reading, ScoreToken, Writeout,
+};
 use super::source::{Ch, Cursor, Sink, text_of};
 use super::state::{Place, State};
 
@@ -86,6 +88,16 @@ const FORMATTING: &[(&str, Kind)] = &[
     ("wordsspace", Kind::Length),
 ];
 
+/// A version number, `major.minor` in digits (§2.1, §3.1.17).
+pub(crate) fn version(text: &str) -> Option<(u32, u32)> {
+    let (major, minor) = text.split_once('.')?;
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    if !(digits(major) && digits(minor)) {
+        return None;
+    }
+    Some((major.parse().ok()?, minor.parse().ok()?))
+}
+
 /// Reads `name args` from the cursor (at the name). Updates the dialect switches of `st`.
 pub(crate) fn parse(
     cur: &mut Cursor<'_>,
@@ -143,22 +155,27 @@ pub(crate) fn parse(
             ),
         },
         "abc-version" => {
-            // §3.1.17 lets a tune declare another version; one under 2.1 asks for the
-            // loose reading (§12.2), which is not built (design §4.1).
-            let version = text.split_once('.').and_then(|(major, minor)| {
-                let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
-                (digits(major) && digits(minor))
-                    .then(|| Some((major.parse::<u32>().ok()?, minor.parse::<u32>().ok()?)))
-                    .flatten()
-            });
-            match version {
-                Some(version) if version >= (2, 1) => {}
-                Some(_) => fail!(
+            // §2.1, §3.1.17: a tune, or the file header for the tunes after it, may name its
+            // own version: 2.1 or later is read strictly, 2.0 or less loosely (§12.2). It
+            // changes the reading only where the music is still to come.
+            let Some(v) = version(text) else {
+                fail!("3.1.17", format!("`{text}` is not a version: `2.1`"));
+            };
+            let reading = if v < (2, 1) {
+                Reading::Loose
+            } else {
+                Reading::Strict
+            };
+            if reading != st.reading && matches!(place, Place::Body | Place::Inline) {
+                fail!(
                     "3.1.17",
-                    format!("only ABC 2.1 is read, and this says version `{text}`"),
-                ),
-                None => fail!("3.1.17", format!("`{text}` is not a version: `2.1`")),
+                    format!(
+                        "version `{text}` in the tune body would change how the rest of the \
+                         tune is read: write it in the tune header"
+                    ),
+                );
             }
+            st.reading = reading;
             DirectiveArgs::Text(text.to_string())
         }
         "abc-include" => {

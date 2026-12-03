@@ -2,7 +2,7 @@
 
 use super::ast::{
     AbcFile, BodyLine, Directive, DirectiveArgs, DirectiveValue, Field, FieldValue, HeaderLine,
-    MusicLine, Section, Span, TextLine, Tune,
+    MusicLine, Reading, Section, Span, TextLine, Tune,
 };
 use super::directive;
 use super::field::{self, is_string_type};
@@ -11,8 +11,32 @@ use super::music;
 use super::source::{Ch, NO_MACRO, RawLine, Sink, chars_of};
 use super::state::{Place, State};
 
-/// The only first line there is (design §4.1; §2.1 of the standard).
+/// The version line of a file read strictly (§2.1).
 const VERSION_LINE: &str = "%abc-2.1";
+
+/// How the first line says the file is read (§2.1, §12), and whether it is a version line
+/// (which the file's content then starts after). A version line starts `%abc`; a version
+/// number may follow it after a `-`. 2.1 is read strictly; no version line, `%abc` alone, and
+/// 2.0 or less loosely; a later version, or anything else after `%abc`, is an error.
+fn identification(first: &str) -> Result<(Reading, bool), String> {
+    let Some(rest) = first.strip_prefix("%abc") else {
+        return Ok((Reading::Loose, false));
+    };
+    if rest.is_empty() {
+        return Ok((Reading::Loose, true));
+    }
+    match rest.strip_prefix('-').and_then(directive::version) {
+        Some((2, 1)) => Ok((Reading::Strict, true)),
+        Some(v) if v < (2, 1) => Ok((Reading::Loose, true)),
+        Some(_) => Err(format!(
+            "`{first}` is a version after ABC 2.1, the one read here: write `{VERSION_LINE}`"
+        )),
+        None => Err(format!(
+            "`{first}` is not a version line: write `{VERSION_LINE}` to have the file read \
+             strictly, or `%abc` alone to have it read loosely"
+        )),
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
@@ -380,12 +404,18 @@ fn tune(lines: &[Line<'_>], st: &mut State, sink: &mut Sink<'_>) -> Tune {
                         "`X:` is the first field of a tune",
                     );
                 } else if fields == 1 && has_x && letter != 'T' {
-                    reader.sink.error(
-                        line.span,
-                        "3.1.2",
-                        "T: field",
-                        format!("a `T:` field must follow `X:` directly, and this is `{letter}:`"),
-                    );
+                    let message =
+                        format!("a `T:` field must follow `X:` directly, and this is `{letter}:`");
+                    if reader.st.loose() {
+                        reader.sink.warning(
+                            line.span,
+                            "3.1.2",
+                            "T: field",
+                            format!("{message}: read loosely, the tune is read all the same"),
+                        );
+                    } else {
+                        reader.sink.error(line.span, "3.1.2", "T: field", message);
+                    }
                 }
                 fields += 1;
                 has_x |= letter == 'X';
@@ -442,26 +472,32 @@ fn tune(lines: &[Line<'_>], st: &mut State, sink: &mut Sink<'_>) -> Tune {
             "the tune has no `K:` field: every tune has one, and it ends the header",
         );
     }
-    Tune { span, header, body }
+    Tune {
+        span,
+        header,
+        body,
+        reading: reader.st.reading,
+    }
 }
 
 /// The whole file. `lines` are its physical lines; errors and warnings go to the sink.
 pub(crate) fn parse(lines: &[RawLine<'_>], sink: &mut Sink<'_>) -> AbcFile {
     let mut file = AbcFile::default();
     let first = lines.first().map_or("", |line| trim_end(line.text));
-    if first != VERSION_LINE {
-        let end = lines.first().map_or(0, RawLine::end);
-        let start = lines.first().map_or(0, |line| line.start);
-        sink.error(
-            Span { start, end },
-            "2.1",
-            "file identification",
-            format!("not an ABC 2.1 file: its first line must be `{VERSION_LINE}`"),
-        );
-        return file;
-    }
-    let blocks = blocks(&lines[1..], sink);
+    let (reading, skip) = match identification(first) {
+        Ok((reading, version_line)) => (reading, usize::from(version_line)),
+        Err(message) => {
+            let end = lines.first().map_or(0, RawLine::end);
+            let start = lines.first().map_or(0, |line| line.start);
+            sink.error(Span { start, end }, "2.1", "file identification", message);
+            return file;
+        }
+    };
+    file.reading = reading;
+    let lines = &lines[skip..];
+    let blocks = blocks(lines, sink);
     let mut defaults = State::default();
+    defaults.reading = reading;
     // The tunes without an `X:` (§10.5.1), and the reference numbers used (§3.1.1).
     let mut unnumbered = Vec::new();
     let mut numbers = std::collections::BTreeSet::new();
@@ -478,7 +514,8 @@ pub(crate) fn parse(lines: &[RawLine<'_>], sink: &mut Sink<'_>) -> AbcFile {
         let starts_with_field = first_plain.is_some_and(|line| matches!(line.kind, Kind::Field(_)));
         let has = |letter| block.iter().any(|line| line.kind == Kind::Field(letter));
         let numbered = first_plain.is_some_and(|line| line.kind == Kind::Field('X'));
-        // §2.2.2: the file header comes straight after the version line.
+        // §2.2.2: the file header comes straight after the version line (or at the top of
+        // a file that has none).
         let directly_under = index == 0 && comments_only(lines, span.start);
         // §3.1.17: an `I:` directive and its `%%` form are interchangeable, so
         // a block of directives sets defaults as the same block of `I:` fields does. Only
@@ -560,10 +597,10 @@ pub(crate) fn parse(lines: &[RawLine<'_>], sink: &mut Sink<'_>) -> AbcFile {
     file
 }
 
-/// Whether every line between the version line and the offset is a comment (so the block at
-/// the offset stands directly under the version line).
+/// Whether every line before the offset is a comment (so the block at the offset stands
+/// directly under the version line). `lines` start after the version line.
 fn comments_only(lines: &[RawLine<'_>], offset: u32) -> bool {
-    lines[1..]
+    lines
         .iter()
         .take_while(|line| line.start < offset)
         .all(|line| {

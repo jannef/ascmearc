@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use super::ast::{MacroDef, UserDefinition};
+use super::ast::{MacroDef, Reading, UserDefinition};
 use super::decoration::DEFAULT_SYMBOLS;
 
 /// Where a field or directive stands (§3's table: which fields are allowed where).
@@ -30,6 +30,8 @@ pub(crate) struct State {
     pub bang_breaks: bool,
     /// Decorations are written `+...+` (`I:decoration +`, deprecated).
     pub plus_decorations: bool,
+    /// Strict or loose (§2.1): the file's first line, or an `I:abc-version` (§3.1.17).
+    pub reading: Reading,
 }
 
 impl Default for State {
@@ -45,6 +47,7 @@ impl Default for State {
             dollar_breaks: true,
             bang_breaks: false,
             plus_decorations: false,
+            reading: Reading::Strict,
         }
     }
 }
@@ -71,6 +74,10 @@ impl State {
             .iter()
             .find(|(c, _)| *c == symbol)
             .map(|(_, definition)| definition)
+    }
+
+    pub fn loose(&self) -> bool {
+        self.reading == Reading::Loose
     }
 
     /// The character that delimits decorations: `!`, or `+` under `I:decoration +`.
