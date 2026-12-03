@@ -429,8 +429,8 @@ pub(super) fn classes(content: &Content) -> String {
 }
 
 /// Which classes each race may take (#1279): per race, by name, the
-/// classes closed to it (`races_not`) and those open only with some genders (`only`); then the
-/// classes New run never offers (`hidden`).
+/// classes closed to it (`races_not`, and those whose `faith` the race's own fails, #2566) and
+/// those open only with some genders (`only`); then the classes New run never offers (`hidden`).
 pub(super) fn class_limits(content: &Content) -> String {
     let mut races: Vec<_> = content.races().list.iter().collect();
     races.sort_by(|a, b| a.name.cmp(&b.name));
@@ -438,7 +438,7 @@ pub(super) fn class_limits(content: &Content) -> String {
     for r in races {
         let mut closed: Vec<String> = Vec::new();
         for c in content.classes().iter().filter(|c| !c.hidden) {
-            if c.races_not.contains(&r.id) {
+            if c.races_not.contains(&r.id) || c.closed_by_faith.contains(&r.id) {
                 closed.push(c.name.clone());
             } else if let Some(only) = c.only.iter().find(|o| o.race == r.id) {
                 let genders: Vec<String> = (only.genders.iter())

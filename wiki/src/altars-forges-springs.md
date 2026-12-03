@@ -11,7 +11,7 @@ stand beside them. An altar you can stand on: pray there with
 
 Every altar is one of three kinds, and its glow tells which:
 
-- a **hallowed altar** glows gold. It is the altar of the goodly [faiths](character.md#choosing-a-faith):
+- a **hallowed altar** glows gold. It is the altar of the goodly [faiths](character.md#your-faith):
   [the Mynster](character.md#faith-mynster), [the Hearth](character.md#faith-hearth), [the Spark](character.md#faith-spark),
   [the Glimmering](character.md#faith-glimmering), and [the Elder Light](character.md#faith-elder-light);
 - an **unhallowed altar** glows red. It is the altar of the wicked faiths: [the Dark](character.md#faith-dark),
@@ -34,7 +34,7 @@ altars of their own:
 
 Stand on an altar, or beside it, and choose [Pray](abilities.md#ability-pray) from the
 [abilities menu](abilities.md#the-abilities-menu). What happens depends on the altar's kind and
-your [faith](character.md#choosing-a-faith):
+your [faith](character.md#your-faith):
 
 - a hallowed altar is the altar of every goodly faith, and an unhallowed altar the altar of every
   wicked faith. There it is [your own altar](#an-altar-of-your-own-kind);
@@ -147,8 +147,9 @@ anything ails you. It takes the time of a spell, and nothing is mended. Then, ev
 5. If you live, and your god's opinion of you is now 0 or less, the altar's church takes you in.
    Your faith is that church's from then on ("You belong to the dark now.").
 
-Only an altar named for a church can take you in, and only if you could have chosen that faith
-when you made your character: your race must have it, and your class must allow it. A
+Only an altar named for a church can take you in, and only if that church is open to you: it
+must be your people's own or one of the others open to them (see
+[Your faith](character.md#your-faith)), and your class must allow it. A
 [paladin](class-paladin.md) serves only the Light, so no unhallowed altar ever takes one. Pray at
 any other altar of the other kind and you suffer all the rest, but you keep your god ("Something
 here notices you.").

@@ -10,7 +10,7 @@ code (`cargo xtask lang --check`): `docs/dev/localization.md` "UI text" and "Lan
 text". Its keys stay fixed in its code.
 
 Modal screens — main menu, the saved characters (Characters), new run and character
-creation (race, gender, class, faith, talents, name, summary), pause, settings, controls, the `?` help, the inventory (`I`), the equipment screen
+creation (race, gender, class, talents, name, summary), pause, settings, controls, the `?` help, the inventory (`I`), the equipment screen
 (`i`) and its choice of what goes in a slot, an item's description (a letter in the inventory,
 an upper-case slot letter on the equipment screen), the character screen (`@`), the weapon skills
 screen (`W`), the quest log (`q`), the message history (`v`), choosing what to

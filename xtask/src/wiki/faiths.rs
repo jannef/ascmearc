@@ -67,10 +67,12 @@ pub(super) fn faiths(content: &Content) -> String {
     out
 }
 
-/// Each race's own faith and the others open to them at creation. The faiths are not linked:
-/// their rows are on the same page.
+/// Each race's own faith, which they start with, and the others a heretic of the race may be
+/// taken in by. The faiths are not linked: their rows are on the same page.
 pub(super) fn race_faiths(content: &Content) -> String {
-    let mut out = String::from("| Race | Their own faith | Also open to them |\n|---|---|---|\n");
+    let mut out = String::from(
+        "| Race | Their own faith | Churches that may take them in |\n|---|---|---|\n",
+    );
     for r in &content.races().list {
         let faith = |id: FaithId| name(content, id);
         let own = r.faith.map_or("—".to_string(), faith);

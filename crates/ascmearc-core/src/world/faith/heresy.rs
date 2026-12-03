@@ -12,9 +12,9 @@
 //!    every time, its tier by the strain now.
 //! 5. **Apostasy**: if the player lives and their score with their god is now 0 or below, the
 //!    altar's church takes them in, if the altar is named for one and their race and class may
-//!    hold it by the rules creation uses ([`Content::faiths_offered`]): their faith is that
-//!    church's from now on (its `taken` line), and their score with it is what it was (0 for a
-//!    god they never served). The old god's score stays where it ended.
+//!    hold it ([`Content::faiths_open`]: the race's faiths, the class's face): their faith is
+//!    that church's from now on (its `taken` line), and their score with it is what it was (0
+//!    for a god they never served). The old god's score stays where it ended.
 //! 6. Otherwise the altar's `stranger` line (its church's, else its face's).
 //!
 //! Nothing is mended and no price is taken beyond the regard. The only draws are the wrath's.
@@ -70,13 +70,13 @@ impl World {
     }
 
     /// The church that would take the player in at `altar`: the one it is named for, if their
-    /// race and class may hold it (creation's rules); `None` at an unnamed altar.
+    /// race and class may hold it ([`Content::faiths_open`]); `None` at an unnamed altar.
     fn church_taking_in(&self, altar: &Altar) -> Option<FaithId> {
         let church = altar.faith?;
         let character = self.state.character.as_ref()?;
         let race = self.content.race(&character.spec.race)?;
         let class = self.content.class(&character.spec.class)?;
-        (self.content.faiths_offered(race, class))
+        (self.content.faiths_open(race, class))
             .contains(&church)
             .then_some(church)
     }

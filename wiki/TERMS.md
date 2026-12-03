@@ -222,7 +222,7 @@ above.
 | The great cycle | `horoscope.md#the-great-cycle` |
 | An element's season | `horoscope.md#the-elements-seasons` |
 | Alignment, good, evil, band | `alignment.md`, `alignment.md#what-moves-you` |
-| Faith, choosing one, who may take which | `character.md#choosing-a-faith` |
+| Faith, the faith of your people, who may take which | `character.md#your-faith` |
 | Talent, prerequisites | `talents.md`, `talents.md#choices-and-prerequisites` (a talent: its row) |
 | Racial talents | `talents-origins.md#racial-talents` |
 | Trade, Crafts, the tools of the trade (Smith, Wright, Gemcutter, Brewster, Pitman, Wortcunner, Spellwright) | `talents-origins.md#crafts-a-craftspersons-trades` (a trade: its row) |

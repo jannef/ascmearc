@@ -407,14 +407,13 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
 
 - `--seed S`: default the scenario's seed; a number, or a word hashed with FNV-1a, e.g. `--seed
   ascmearc`.
-- `--character RACE,GENDER,CLASS[,FAITH]` (e.g. `dwarf,female,warrior`, `human,male,priest,dark`;
+- `--character RACE,GENDER,CLASS` (e.g. `dwarf,female,warrior`;
   default: the scenario's character): like `--seed` it shapes the run other flags start
   (`--scenario`, `--new`, `--record`, `--capture`, and `cargo dev-cli dump` and `replay --create`)
   and alone does not skip the menu; a class closed to the race and gender, `drow,male,priest`, is
   refused, while a class hidden from New run (none is now) is taken;
-  `assets/data/classes/README.toml`. The faith, by id in `assets/data/faiths/`, is one open to
-  the race that the class allows (`human,male,paladin,dark` is refused); without it, the one they
-  profess unless they choose (`docs/dev/faith.md`).
+  `assets/data/classes/README.toml`. The character's faith is always their people's
+  (`docs/dev/faith.md`), and a class it fails is refused (`goblin,male,priest`).
 - `--name NAME`: the character's name, up to 20 characters; default: the scenario's for its own
   character, else one of the race's names picked from the seed; like `--character`. A run
   started with `--character` or `--name` (or from New run) has a chosen character and starts with
