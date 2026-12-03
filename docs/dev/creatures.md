@@ -337,7 +337,8 @@ only. Every type's `natural.protection` is the body's at its level, the hide's `
 `data/rules/tuning.toml` `[body]` (`content::BodyRules`): none 0, hide (L − 10) ÷ 8, bony L ÷ 6,
 armoured L ÷ 4 + 1. A companion's grade reads the same rule (`docs/dev/companion.md`); the hide's
 `name` is words only. The shipped types were written to the rule, but for the hand-tuned
-(beetle, ember beetle, stone troll, mud golem, balor, pit fiend), the peoples (who wear their
+(beetle, ember beetle, bone devil, crystal guardian, quicksilver hound, stone troll, mud golem,
+balor, pit fiend), the peoples (who wear their
 Protection: 0), armed types (gear that may roll a piece with Protection or armour: 0), the hags
 who cast (half a hide's), and the living trolls (a floor of 2); no test holds them to it (#1205:
 the data author decides). Animated objects (tag `animated`) keep their own table, which their generator
