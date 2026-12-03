@@ -3,7 +3,7 @@
 //! character), their score in each stat with its abbreviation and full name (as the rules read it:
 //! a score a status effect or stat damage lowers is shown lowered, in a warning color), their hit
 //! points, Defence, and Protection (the totals only), their alignment band (`Kind`, never
-//! the score) and their faith, the status effects they suffer, by name, the diseases they know they have, by name (`Diseased  Filth
+//! the score) and their faith with its description, the status effects they suffer, by name, the diseases they know they have, by name (`Diseased  Filth
 //! fever`), what they weigh and carry, their burden, and the weights at which it changes (they follow from
 //! scores the player knows). Beside the stats, the attacks they have ready (main hand, off hand,
 //! missile weapon), each with its to-hit, damage, and range as a strike would roll them now
@@ -139,8 +139,8 @@ pub struct CharacterScreen {
     /// Their alignment band's name, never the score; `None` without
     /// alignment rules.
     alignment: Option<String>,
-    /// The faith they profess, by name (`the Mynster`); `None`: none.
-    faith: Option<String>,
+    /// The faith they profess; `None`: none. Boxed: the screens' enum holds this screen inline.
+    faith: Option<Box<FaithRows>>,
     /// Where they stand with their god, one word (`Heard`), never the score; `None` without a
     /// faith whose god keeps an opinion.
     standing: Option<String>,
@@ -153,6 +153,15 @@ pub struct CharacterScreen {
     /// The attacks they have ready: where each comes from, what it is made with, and its
     /// numbers (`+4 to hit, 1d8+2 slashing`), beside the stats.
     attacks: Vec<(String, String, String)>,
+}
+
+/// The faith the player professes, as the sheet shows it.
+#[derive(Debug)]
+struct FaithRows {
+    /// By name (`the Mynster`).
+    name: String,
+    /// What it is (`faith:<id>.description`), wrapped under the name.
+    description: String,
 }
 
 /// The known diseases as the screen lists them: one list, its names as written, their own
@@ -289,7 +298,17 @@ impl CharacterScreen {
                 .collect(),
             talents: view.own_talents().iter().filter(|t| !t.class).count(),
             alignment: view.own_alignment().map(|b| word(b.name(), "Bare")),
-            faith: (view.own_faith()).map(|f| label(content.faith_phrase(f))),
+            faith: (view.own_faith()).map(|f| {
+                Box::new(FaithRows {
+                    name: label(content.faith_phrase(f)),
+                    description: super::text::data_line(
+                        ascmearc_core::content::data_line::description(
+                            "faith",
+                            &content.faith(f).id,
+                        ),
+                    ),
+                })
+            }),
             standing: view.own_standing().map(standing_word),
             oath_kills: view.own_oath_kills(),
             guilds: (view.own_guilds().iter())
@@ -366,6 +385,10 @@ impl CharacterScreen {
         let mut conditions = fit_joined(&self.conditions, ", ", width - 5 - NAME_W);
         let last = conditions.len().saturating_sub(1);
         conditions[..last].iter_mut().for_each(|l| l.push(','));
+        // The faith's description, dimmed, under its name in the value column.
+        let mut faith_lines = (self.faith.as_ref()).map_or(Vec::new(), |f| {
+            super::menu::wrap(&f.description, width - 4 - NAME_W)
+        });
         let status_rows = self.resources.len() as i32
             + i32::from(self.alignment.is_some())
             + i32::from(self.faith.is_some())
@@ -375,7 +398,14 @@ impl CharacterScreen {
             + conditions.len() as i32
             + i32::from(!self.diseases.is_empty())
             + self.resistances.len() as i32;
-        let h = Stat::COUNT as i32 + 16 + identity_rows + thresholds.len() as i32 + status_rows;
+        let mut h = Stat::COUNT as i32 + 16 + identity_rows + thresholds.len() as i32 + status_rows;
+        // The description is what the sheet can spare: whole where the console has room
+        // for it, else left out, so it never pushes the rows below it off a short console.
+        if h + faith_lines.len() as i32 <= console.rows() as i32 {
+            h += faith_lines.len() as i32;
+        } else {
+            faith_lines.clear();
+        }
         let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), WIDTH, h);
         super::info_tabs::draw_tabs(console, &panel, super::ScreenName::Character);
         let x = panel.inner_x();
@@ -519,7 +549,14 @@ impl CharacterScreen {
         if let Some(faith) = &self.faith {
             if fits(y) {
                 console.print_in(x + 4, y, &ui(T::FAITH), TEXT, NAME_W - 1);
-                console.print(x + 4 + NAME_W, y, faith, TEXT);
+                console.print(x + 4 + NAME_W, y, &faith.name, TEXT);
+            }
+            y += 1;
+        }
+        // `                  The humans' church of the Light: ...`: what the faith is, wrapped.
+        for line in &faith_lines {
+            if fits(y) {
+                console.print(x + 4 + NAME_W, y, line, TEXT_DIM);
             }
             y += 1;
         }
@@ -773,7 +810,7 @@ mod tests {
         world.apply(&Action::Move(Dir::SW));
         world.apply(&Action::Move(Dir::SW));
         world.apply(&Action::PickUp(Positions::of([0])));
-        let text = drawn(&world, 80, 31);
+        let text = drawn(&world, 80, 34);
         let row = |needle: &str| {
             text.iter()
                 .find(|l| l.contains(needle))
@@ -813,8 +850,9 @@ mod tests {
         }
         assert!(row("Stance").contains("Neutral"));
         world.apply(&Action::SetStance(CombatStance::Aggressive));
-        // A row taller: the thief holds openings from level 1, and one more for the standing.
-        let text = drawn(&world, 80, 32);
+        // A row taller: the thief holds openings from level 1, one more for the standing, and two
+        // for the faith's description.
+        let text = drawn(&world, 80, 34);
         assert!(
             (text.iter()).any(|l| l.contains("Stance") && l.contains("Aggressive")),
             "{text:#?}"
@@ -825,7 +863,7 @@ mod tests {
         let thresholds = "Burdened over 15 kg, strained over 30 kg, overloaded over 45 kg";
         assert_eq!(at(thresholds), at("Weight 73.9 kg").map(|y| y + 1));
         row("@ or Esc close   A skills");
-        let empty_handed = drawn(&showcase(), 80, 31);
+        let empty_handed = drawn(&showcase(), 80, 34);
         assert!(
             (empty_handed.iter()).any(|l| l.contains("Weight 70.4 kg (you 70 kg, carrying 400 g)")),
             "{empty_handed:#?}"
@@ -844,7 +882,7 @@ mod tests {
         }
         let screen = CharacterScreen::new(Some(&world.perception()));
         let mut console = Console::default();
-        console.resize(80, 30);
+        console.resize(80, 33);
         screen.draw(&mut console, &Bindings::default());
         let text = text(&console);
         let y = (text.iter())
@@ -855,6 +893,34 @@ mod tests {
         let tin = content.material(content.material_id("tin").expect("tin"));
         assert_eq!(console.get(x, y as i32).map(|c| c.fg), tin.color);
         assert_eq!(console.get(x + 4, y as i32).map(|c| c.fg), Some(TEXT));
+    }
+
+    #[test]
+    fn leaves_the_faiths_description_out_on_a_short_console() {
+        let world = showcase();
+        let has = |text: &[String], needle: &str| text.iter().any(|l| l.contains(needle));
+        let described = |text: &[String]| has(text, "church of the Light");
+        // The shortest console that shows the description shows it whole, and every row below.
+        let rows = (20..60)
+            .find(|&rows| described(&drawn(&world, 80, rows)))
+            .expect("the description on a tall console");
+        let tall = drawn(&world, 80, rows);
+        assert!(
+            has(&tall, "penance") && has(&tall, "@ or Esc close"),
+            "{tall:#?}"
+        );
+        // A row shorter, it is left out, and the rows below it keep their places on the sheet.
+        let short = drawn(&world, 80, rows - 1);
+        for needle in [
+            "Faith",
+            "Standing",
+            "Weight",
+            "Burdened over",
+            "@ or Esc close",
+        ] {
+            assert!(has(&short, needle), "{needle}: {short:#?}");
+        }
+        assert!(!has(&short, "penance"), "{short:#?}");
     }
 
     #[test]
@@ -904,7 +970,7 @@ mod tests {
         for status in ["poisoned", "poisoned", "poisoned", "poisoned", "bleeding"] {
             world.apply(&Action::Afflict(status.into()));
         }
-        let text = drawn(&world, 80, 30);
+        let text = drawn(&world, 80, 33);
         let joined = text.join("\n");
         for expected in [
             "St  Strength       9",

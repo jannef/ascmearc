@@ -8,7 +8,16 @@ cases! {
         name: "character-screen",
         actions: "move:SW*2 pickup",
         screen: Some("character"),
-        size: (100, 36),
+        size: (100, 40),
+        ..BASE
+    },
+    // The sheet in Finnish (#2576): the faith's description wraps under its name.
+    character_screen_fi: Case {
+        name: "character-screen-fi",
+        lang: Some("fi"),
+        run: true,
+        screen: Some("character"),
+        size: (100, 40),
         ..BASE
     },
     // A witch and her familiar: the With row and the status bar's segment (#929).
@@ -18,6 +27,7 @@ cases! {
         character: Some("human,female,witch"),
         run: true,
         screen: Some("character"),
+        size: (100, 40),
         ..BASE
     },
     // Every condition on the character in the Status row (#1695), wrapped, where the status
@@ -28,6 +38,7 @@ cases! {
         actions: "afflict:bleeding afflict:poisoned afflict:fortified afflict:owl_eyed \
                   stance:aggressive wait",
         screen: Some("character"),
+        size: (100, 40),
         ..BASE
     },
     character_screen_lucky: Case {
@@ -36,7 +47,7 @@ cases! {
         seed: Some(440),
         run: true,
         screen: Some("character"),
-        size: (100, 36),
+        size: (100, 40),
         ..BASE
     },
     // A Tin of the Weyfarers' Gilde (#425): the rank under the alignment.
@@ -45,7 +56,7 @@ cases! {
         scenario: "ceaptun",
         actions: "move:E*26 move:S*4 move:E*9 open:S move:S*5 ask:S:quest-guild_quarry",
         screen: Some("character"),
-        size: (100, 36),
+        size: (100, 40),
         ..BASE
     },
     // The attacks beside the stats (the showcase's own character has bare hands): a sword and
@@ -55,7 +66,7 @@ cases! {
         character: Some("human,male,warrior"),
         run: true,
         screen: Some("character"),
-        size: (100, 36),
+        size: (100, 40),
         ..BASE
     },
     character_attacks_bow: Case {
@@ -63,7 +74,7 @@ cases! {
         character: Some("human,male,ranger"),
         run: true,
         screen: Some("character"),
-        size: (100, 36),
+        size: (100, 40),
         ..BASE
     },
     character_attacks_two_weapons: Case {
@@ -71,14 +82,14 @@ cases! {
         character: Some("human,male,ranger"),
         actions: "move:SW*2 pickup equip:off_hand:k",
         screen: Some("character"),
-        size: (100, 36),
+        size: (100, 40),
         ..BASE
     },
     status_effects: Case {
         name: "status-effects",
         actions: "afflict:poisoned*4 afflict:bleeding wait",
         screen: Some("character"),
-        size: (100, 36),
+        size: (100, 40),
         ..BASE
     },
     // Taken by surprise (#681): the status's line in the message line, Surprised in the status
@@ -107,14 +118,14 @@ cases! {
         status_bar: true,
         actions: "afflict:fortified afflict:owl_eyed wait",
         screen: Some("character"),
-        size: (100, 36),
+        size: (100, 40),
         ..BASE
     },
     diseased: Case {
         name: "diseased",
         actions: "infect:the_shakes rest:24h*3",
         screen: Some("character"),
-        size: (100, 36),
+        size: (100, 40),
         ..BASE
     },
     resources: Case {
@@ -123,7 +134,7 @@ cases! {
         status_bar: true,
         actions: "resource:rage resource:focus wait",
         screen: Some("character"),
-        size: (100, 36),
+        size: (100, 40),
         ..BASE
     },
     frenzy: Case {
@@ -134,7 +145,7 @@ cases! {
         character: Some("human,male,berserker"),
         actions: "stance:coward use:rage stance:neutral",
         screen: Some("character"),
-        size: (120, 36),
+        size: (120, 40),
         ..BASE
     },
     alignment_band_character: Case {
@@ -148,7 +159,7 @@ cases! {
         actions: "move:E*36 move:S pickup move:NE move:NE pickup:b move:SE move:E*5 move:S*5 \
             move:E*5 kick:N",
         screen: Some("character"),
-        size: (100, 36),
+        size: (100, 40),
         ..BASE
     },
     skills_screen: Case {

@@ -2,8 +2,10 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You┌─ Character ─────────────────────────────────────────────────────────────────────────────────────────────────┐
- You│                                                                                                             │
+ You fight in a frenzy.
+ Your rage holds you in the frenzy.
+    ┌─ Character ─────────────────────────────────────────────────────────────────────────────────────────────────┐
+    │                                                                                                             │
     │ Garrick                                                                                                     │
     │                                                                                                             │
     │ Race    Human                                                                                               │
@@ -28,6 +30,7 @@ expression: shown
     │     Rage          11/20                                                                                     │
     │     Alignment     Neutral                                                                                   │
     │     Faith         the Mynster                                                                               │
+    │                   The humans' church of the Light: mercy, burial, and the sick, and penance before healing. │
     │     Standing      Heard                                                                                     │
     │     Status        Raging                                                                                    │
     │     Resistant to  cold                                                                                      │
@@ -37,4 +40,5 @@ expression: shown
     │                                                                                                             │
     │ @ or Esc close   A skills                                                                                   │
     └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Weapons · 6 Magic · 7 Quests · 8 Talents · 9 Story ─┘
+
  The Hub  HP 24/26  MP 2/2  Rage 11  Raging  Lv 1  Frenzy  08:00                                             ? controls

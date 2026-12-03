@@ -1,0 +1,41 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Tervetuloa Showcaseen! Paina ? nähdäksesi ohjaimet.
+
+┌─ Hahmo ──────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                  │
+│ Tamsin                                                                                           │
+│                                                                                                  │
+│ Kansa   Ihminen                                                                                  │
+│ Sukup.  Nainen                                                                                   │
+│ Luokka  Varas                                                                                    │
+│ Ikä 34 · syntynyt 29. lehtikuuta 1410 · Vesibasiliskin vuosi                                     │
+│ Tähdet  Räpäyttämätön, Lamauttava tuijotus, Epäluotettava, Aina keino, Vuorovesi                 │
+│                                                                                                  │
+│ Vo  Voima         10   Pääkäsi    bare hands                                                     │
+│ Ke  Ketteryys     13              osuma +0, 1d3 murskaus                                         │
+│ Si  Sitkeys       10                                                                             │
+│ Äl  Äly           12                                                                             │
+│ Ta  Tahto         12                                                                             │
+│ Ka  Karisma        9                                                                             │
+│                                                                                                  │
+│ Ts  Taso          1                                                                              │
+│ KP  Kokemus       0 / 122                                                                        │
+│     Kyvyt         6                                                                              │
+│ OP  Osumapisteet  18/18   MP  Mana       3/3                                                     │
+│ Tj  Torjunta      11      Sj  Suojaus     0                                                      │
+│     Asento        Tasapainoinen                                                                  │
+│     Avaukset      0/5                                                                            │
+│     Mielenlaatu   Kovasydäminen                                                                  │
+│     Usko          Mynsteri                                                                       │
+│                   Ihmisten Valon kirkko: armo, hautaaminen ja sairaat, ja katumus ennen          │
+│                   parannusta.                                                                    │
+│     Suosio        Kuultu                                                                         │
+│                                                                                                  │
+│ Paino 70.4 kg (itse 70 kg, kannat 400 g)                                                         │
+│ Kuormittunut yli 15 kg, raskaasti kuormittunut yli 30 kg, ylikuormittunut yli 45 kg              │
+│                                                                                                  │
+│ @ tai Esc sulje   A taidot                                                                       │
+└─ 1 Hahmo · 2 Tav · 3 Var · 4 Taid · 5 Aset · 6 Taik · 7 Teht · 8 Kyvyt · 9 Tarina ───────────────┘

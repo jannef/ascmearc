@@ -3,6 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You pick up a leather jerkin, a dagger, and 2 wax candles.
+ 36 gold coins do not go there.
 ┌─ Character ──────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                  │
 │ Garrick                                                                                          │
@@ -29,6 +30,8 @@ expression: shown
 │     Stance        Neutral                                                                        │
 │     Alignment     Neutral                                                                        │
 │     Faith         the Mynster                                                                    │
+│                   The humans' church of the Light: mercy, burial, and the sick, and penance      │
+│                   before healing.                                                                │
 │     Standing      Heard                                                                          │
 │     Resistant to  acid                                                                           │
 │                                                                                                  │
