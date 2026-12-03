@@ -79,10 +79,9 @@ fn the_menus_cursor_ticks_and_choosing_is_silent() {
 fn a_key_play_has_no_use_for_beeps() {
     let world = ascmearc_core::World::new(content(), "showcase", None).expect("a run");
     let mut client = client(&[], Some(Game::from_world(world, "tamsin-1".into())));
-    // F12 is bound to nothing and is no developer key.
+    // F12 is bound to nothing and is no developer key: silent (#2601), held or not.
     let frame = client.frame(&[press(KeyCode::F12)], DT);
-    assert_eq!(played(&frame), ["beep"]);
-    // A held key that did nothing beeps once, at its press.
+    assert!(frame.audio.plays.is_empty());
     let mut held = press(KeyCode::F12);
     if let InputEvent::Key(key) = &mut held {
         key.repeat = true;

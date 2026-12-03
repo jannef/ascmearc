@@ -297,6 +297,9 @@ pub struct BurnParams {
     /// [`BurnMode::Map`]: how much of the paint (and its flame) stays over a cell between its
     /// hold and its release, the console's burning cell showing through the rest.
     pub body: f32,
+    /// [`BurnMode::Map`]: the most later than its own cell's that a pixel's burn-out is read
+    /// from a neighbour that burns out later, in seconds (0: none later).
+    pub apart: f32,
     /// [`BurnMode::Map`]: the looks a texel names.
     pub looks: [BurnLook; BURN_LOOKS],
 }

@@ -669,6 +669,11 @@ impl MapPresentation {
         particles::compose(resend, &self.particles, params, rows, Some(fit), sent)
     }
 
+    /// The map's layers show a run (not its death scene, nor the title scene).
+    pub(crate) fn shows_run(&self) -> bool {
+        self.memory.owner == Some(Layers::Run)
+    }
+
     /// How long, in seconds from `time`, the map's layers may go without a frame if nothing
     /// happens: the title scene's (and the death scene's once its burn is over, when only the
     /// title scene under it moves) until its next frame, `rate` a second
@@ -684,14 +689,23 @@ impl MapPresentation {
     }
 
     /// The frame's tints over the map viewport at `time` (`Frame::post`): the merged fades,
-    /// then over a run the vignette and the blows' shadows (`vignette.rs`).
-    pub(crate) fn pack_tints(&mut self, screen_fades: bool, time: f32) -> Vec<frontend::Tint> {
+    /// then over a run the vignette and the blows' shadows (`vignette.rs`); and whether any of
+    /// them fades with the time (a fade or a shadow shows: all but the steady vignette).
+    pub(crate) fn pack_tints(
+        &mut self,
+        screen_fades: bool,
+        time: f32,
+    ) -> (Vec<frontend::Tint>, bool) {
         let clip = self.grid.clip;
         let mut tints = post::compose(&mut self.tints, screen_fades, clip, time);
+        let mut fading = !tints.is_empty();
         if self.memory.owner == Some(Layers::Run) {
-            tints.extend(vignette::tints(&self.vignette, screen_fades, clip, time));
+            let shaped = vignette::tints(&self.vignette, screen_fades, clip, time);
+            // The vignette, then each blow's shadow that shows.
+            fading |= shaped.len() > 1;
+            tints.extend(shaped);
         }
-        tints
+        (tints, fading)
     }
 
     /// The frame's warp of the map viewport at `time` (`Frame::post`), over a run only: the

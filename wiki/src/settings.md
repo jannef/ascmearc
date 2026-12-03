@@ -8,7 +8,7 @@ changed in the Controls screen instead; see [Controls](controls-rebinding.md).
 | Setting | What it does |
 |---|---|
 | Font size | The size of the glyphs, from 12 to 36 (18 to start with). Larger glyphs show less of the map. |
-| Graphics quality | How much the game asks of your graphics card: Low, Medium, or Max. Today it sets how many particles (below) a scene may hold. In a crowded scene a lower quality leaves out the sparks and dust farthest from you first, and it can leave out the faintest after-effects a particle leaves behind. It also sets how smoothly the title screen's painting moves: Low redraws it 40 times a second with the brush strokes moving 20 times, Medium 40 and 40, Max 60 and 60. The first time you play, the game picks it for your graphics card: Max on a card of its own, Low when the computer draws without one, and otherwise it measures your graphics for a moment on the title screen (Medium meanwhile). It picks again only if your graphics card changes, and never after you choose. Reduced effects leaves it as it is. |
+| Graphics quality | How much the game asks of your graphics card: Low, Medium, or Max. Today it sets how many particles (below) a scene may hold. In a crowded scene a lower quality leaves out the sparks and dust farthest from you first, and it can leave out the faintest after-effects a particle leaves behind. It also sets how often the game draws the screen, on the title screen and in play: at most 40 times a second at Low and Medium, 60 at Max, while anything moves; 20 times a second while nothing does. A key you press is always drawn at once. On the title screen the painting's brush strokes move 20 times a second at Low, 40 at Medium, and 60 at Max. The first time you play, the game picks it for your graphics card: Max on a card of its own, Low when the computer draws without one, and otherwise it measures your graphics for a moment on the title screen (Medium meanwhile). It picks again only if your graphics card changes, and never after you choose. Reduced effects leaves it as it is. |
 | Reduced effects | Turns every effect below but Spell glow and Blood off at once, whatever its own switch says. While it is on, those effects' rows are greyed out and the cursor skips them. Your own choices for them are kept, and come back when you turn Reduced effects off. |
 | Glyph animation | Water waves and flows, the altar pulses, and a [sound you hear](hearing.md) ripples in on the map. |
 | Light flicker | Firelight flickers and drifts in color. Off, every [light](light.md#what-light-is) is steady. |
@@ -28,7 +28,7 @@ changed in the Controls screen instead; see [Controls](controls-rebinding.md).
 | Language | The language the game's words are shown in, named in that language. It changes at once, the messages already shown included. English (the default) and Finnish so far. |
 | Sound effects | Under **Sound**: the game's sounds on or off. Off, nothing is played and no sound device is used. |
 | Volume | How loud everything is, from 0 % to 100 % in steps of 10 (60 % to start with). The four rows below are each a share of it. |
-| Interface | The beeps of menus and of keys that do nothing (100 % to start with). |
+| Interface | The sounds of menus and of the volume rows (100 % to start with). |
 | Game | Steps, doors, blows, spells, and what you hear from out of sight (100 % to start with). |
 | Alerts | What you should not miss (100 % to start with). These still play with Reduced audio. |
 | Music | The music, played by the game's own synthesiser: on the title screen, the prelude to Wagner's *Das Rheingold* (100 % to start with, which is the music as it was mixed). At 0 % no music plays. |
@@ -39,10 +39,9 @@ changed in the Controls screen instead; see [Controls](controls-rebinding.md).
 | Where are my files? | Opens a screen showing where your settings, save, and logs are, and why, with **Open folder** for each. See [Saving](saving.md#portable-mode). |
 | Reset to defaults | Puts every setting above back to its default. Your [keys](controls-rebinding.md) stay as they are. |
 
-So far the sounds are few: a beep when a key does nothing in play, a tick when a list's cursor
-moves, a beep at the new level when you change a volume row, and in play steps, doors opening and
-closing, blows that hit or miss, the fire, frost, and lightning spells, picking something up, and
-going to another level. Only what you see happen, or are told, makes a sound. Out of sight you
+So far the sounds are few: a tick when a list's cursor moves, a beep at the new level when you
+change a volume row, and in play steps, doors opening and closing, blows that hit or miss, the
+fire, frost, and lightning spells, picking something up, and going to another level. Only what you see happen, or are told, makes a sound. Out of sight you
 hear footsteps, doors, fighting, and thunder: only what you [hear](hearing.md#what-you-hear), from
 roughly where it came. A faint sound is quieter and duller than a loud one. Sounds come from
 the left or the right of where they happened, and what you see far away is quieter; with the

@@ -81,7 +81,7 @@ craftsperson's patron pays by `worth` too. Tests: `world/people/magic_price_test
 Keys and quest letters are worth 0. Generated shops avoid locked rooms and rooms with
 something lying in them, and `hide_traps`/`place_loot` leave shop floors alone. A service's price (`world/people/service.rs`) follows `shop::haggling` (the same without a keeper's alignment) unless the
 service is `temple = true` (a temple's cure and mending stay flat, Pious aside), and a service paid reports `Use::Deal`
-(#1031). The player's `favour` (Presence modifier × `presence` + the Negotiation `Effect::Bargain` (Appraise's until #666), through `Actor::skill_effect` so of Haggling and skill talents count, + what
+(#1031). The player's `favour` (the modifier of their effective Presence, `Actor::effective_stats`, so what is worn and wielded, status effects, and stat damage count (#2583; a drain lowers the score itself), × `presence` + the Negotiation `Effect::Bargain` (Appraise's until #666), through `Actor::skill_effect` so of Haggling and skill talents count, + what
 a good keeper makes of their alignment band, `world/character/alignment.rs::keeper_favour`, at most
 `MAX_FAVOUR`) is never shown: presentation reads only prices
 (`PerceptionView::shop_at`/`shop_here`, `price_tag`, `unpaid`, `owed_on_leaving`, `sale`,

@@ -384,10 +384,16 @@ impl Fire {
                 .or_else(|| beside.get(&q).copied())
                 .unwrap_or((f64::MIN, f64::MAX))
         };
+        let apart = f64::from(look.apart);
         let spans: Vec<(Pos, (f64, f64))> = (cells.iter())
             .filter(|(_, e)| e.kind != Kind::Soot)
             .map(|(&p, e)| {
                 let own = (e.catch, e.out);
+                // No neighbour's burn-out is read more than `apart` after the cell's own.
+                let value = |q: Pos| {
+                    let (catch, out) = value(q);
+                    (catch, out.min(e.out + apart))
+                };
                 let (mut latest, mut earliest) = own;
                 for (dx, dy) in [(-1, -1), (1, -1), (-1, 1), (1, 1)] {
                     let a = value(Pos::new(p.x + dx, p.y));
@@ -406,6 +412,11 @@ impl Fire {
                         earliest = earliest.min(out);
                     }
                 }
+                // A cell is released no sooner than `apart` before its own burn-out, however
+                // early a neighbour burns out (#2602): a tree beside grass burns on as a
+                // burning tree, not as what it leaves painted whole in flame; its pixels that
+                // burn out before then lie painted, dark, until it.
+                let earliest = earliest.max(e.out - apart);
                 let most = f64::from(MAP_SPAN_MOST);
                 let until_hold = ((latest + fray - e.catch) * 8.0)
                     .ceil()
@@ -486,6 +497,7 @@ impl Fire {
             level: grid.level_origin.to_array(),
             edge: look.edge,
             body: look.body,
+            apart: look.apart,
             time: (self.d - self.g) as f32,
             fray: look.fray,
             grain: look.grain * grid.cell.x,

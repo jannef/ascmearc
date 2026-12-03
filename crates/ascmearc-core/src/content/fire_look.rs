@@ -36,6 +36,10 @@ pub struct FireLook {
     /// A cell beside the fire outside it counts as catching (and burning out) this long after
     /// its neighbour: a lone burning cell catches all over within it.
     pub fill: f32,
+    /// Between two burning cells that burn out far apart, the most a place's burn-out is read
+    /// later than its own cell's, and the most before its own burn-out a cell is released
+    /// (shows what the fire leaves).
+    pub apart: f32,
     /// How long the paint takes to fade as the burning cell shows, and to come back as it
     /// burns out.
     pub settle: f32,
@@ -71,6 +75,7 @@ pub(super) fn parse(path: &str, text: &str) -> Result<FireLook, ContentError> {
         ("grain", f.grain),
         ("edge", f.edge),
         ("fill", f.fill),
+        ("apart", f.apart),
         ("settle", f.settle),
         ("flare", f.flare),
         ("flame", f.flame),
@@ -119,7 +124,7 @@ mod tests {
     use crate::test_support::builtin as content;
 
     const LOOK: &str = "catch_up = 0.5\njump = 30\nreplay = 6\nscorch = 6\nfray = 1.5\n\
-        grain = 0.3\nedge = 0.3\nfill = 3\nsettle = 2\nflare = 2\nflame = 0.5\nbody = 0.5\ncooling = 6\nwarmth = 1\nembers = 0.5\n\
+        grain = 0.3\nedge = 0.3\nfill = 3\napart = 10\nsettle = 2\nflare = 2\nflame = 0.5\nbody = 0.5\ncooling = 6\nwarmth = 1\nembers = 0.5\n\
         soot = 0.3\nsoot_wall = 0.2\n";
 
     #[test]

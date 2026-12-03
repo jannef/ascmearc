@@ -589,6 +589,31 @@ fn a_cell_by_soot_burns_out_with_itself() {
     }
 }
 
+/// Grass beside a tree, which burns far longer (#2602): the grass's pixels by the tree read its
+/// burn-out no more than `apart` later than their own, so they burn out with the grass, not
+/// halfway to the tree's, while the tree burns on.
+#[test]
+fn a_cell_beside_a_slower_one_burns_out_with_itself() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let (grass, tree) = (fire(0, 0.0, 10.0, 2.0), fire(0, 0.0, 100.0, 2.0));
+    let at = |apart: f32| {
+        let mut frame = on_fire([grass, tree, grass, tree], 13.0);
+        frame.burn.params.apart = apart;
+        // Painted all through its burn, so the tree's fire shows.
+        frame.burn.params.body = 1.0;
+        picture(&gpu, &[frame])
+    };
+    let grass_side = |p: &[[u8; 4]]| (0..4).all(|y| p[y * 4..y * 4 + 2] == WHOLE[y * 4..y * 4 + 2]);
+    let tree_side =
+        |p: &[[u8; 4]]| (0..4).all(|y| p[y * 4 + 2..y * 4 + 4] != WHOLE[y * 4 + 2..y * 4 + 4]);
+    let near = at(2.0);
+    assert!(grass_side(&near) && tree_side(&near), "{near:?}");
+    // Read as far apart as they are, the grass by the tree would burn on with it.
+    assert!(!grass_side(&at(1000.0)));
+}
+
 /// What a burning cell gave to the cell beside it lasts only as long as the cell's own paint:
 /// once that has gone, what the fire left shows there as on the rest of the cell, and nothing
 /// of the fire is left on either side.

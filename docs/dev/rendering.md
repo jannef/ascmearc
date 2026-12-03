@@ -321,14 +321,13 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
 - **The layers are written** by `ui/title_scene.rs::present`: the painting, the sky mask, and
   the particles' cell mask (every cell `seen`) when the layout, the effect switches, or the
   content changed; the wash and the particles' emitters then and at `[pace] wash`; the dabs
-  then and at the graphics quality's `dabs` (`title.toml`'s `[pace.low]`, `[pace.medium]`,
-  `[pace.max]`: 20, 40, 60 a second; between two the same dabs are kept, `FreeGlyphs::keep`, and the
-  free-glyph layer does not cross, as the death scene's own glyphs between its moments). So a window draws the scene at the quality's `frames`
-  (40, 40, 60 a second), not at the display's rate (`title_scene::frame_rate`, `still_for`,
+  then and at the graphics quality's `dabs` (`title.toml`'s `[pace.dabs]`: 20, 40, 60 a second; between two the same dabs are kept, `FreeGlyphs::keep`, and the
+  free-glyph layer does not cross, as the death scene's own glyphs between its moments). So a window draws the scene at the frame pace's `frames`
+  (`data/pace.toml`, which a run follows too: 40, 40, 60 a second), not at the display's rate (`title_scene::frame_rate`, `still_for`,
   `Frame::wait`: `docs/dev/client.md` "The frame"), behind the menus and behind the death
   screen once its burn is over: rounded up to a whole number of frames a dab moment (30 with
   dabs 20 draws 40), so the frames are evenly spaced and every dab moment is one of them;
-  with nothing in the scene moving (reduced effects) at the pace's `still` (20). The levels
+  with nothing in the scene moving (reduced effects) at the frame pace's `still` (20). The levels
   were set by measuring the title's main-thread cost at each pace (#2538). Only the
   particles move between two (the sparks, the quickest, cross about 2 of their cells a second,
   a cell a 120th of the scene's span). **Particles** are the engine's, as a run's: the
@@ -486,7 +485,10 @@ perception only: core's fire is unchanged and no rule reads any of it.
   it would otherwise leave mid-burn). The cells beside the
   field hold moments `fill` later than their latest neighbour's. Each cell's span is worked out
   as the mask reads the moments (between the centres, frayed): its hold, when every pixel of it
-  has caught, and its release, when the first burns out, never before the hold.
+  has caught, and its release, when the first burns out, never before the hold, and never
+  sooner than `apart` before its own burn-out (#2602: a tree beside grass, which burns out five
+  times sooner, burns on as a burning tree, its pixels by the grass lying painted, dark, until
+  then, not drawn burnt out under a flat front for most of its burn).
 - **The clock**: a turn's fire plays over `catch_up` real seconds from where the shown time
   stood, then stands until the next turn; a turn more than `jump` behind (a rest, a level
   entered) plays only its last `replay` seconds. A level entered, or first seen, starts with
@@ -521,7 +523,9 @@ perception only: core's fire is unchanged and no rule reads any of it.
   the fire (soot's and the cells beside's moments are later than every fire around them: they
   count as burning out with the pixel's cell), and is read at a place moved by a noise up to
   `edge` cells (at most half), so where two neighbours burn out far apart (grass beside a slow
-  bush) the burn-out wanders instead of creeping straight across; and as each cell thins and
+  bush) the burn-out wanders instead of creeping straight across; no neighbour is read more than
+  `apart` later than the cell the place moved to (#2602), so the grass by a tree burns out with
+  the grass instead of halfway to the tree's burn-out, a front left in the burnt ground; and as each cell thins and
   gives way at its own hold and release, the more painted of two burning cells overhangs the
   other by a noise's depth from none to `edge` (at most half a cell; #2507: a noise of pieces smaller
   than the edge's, stretched and eased, never flat, so its inner side wanders across the whole

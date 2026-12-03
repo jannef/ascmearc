@@ -144,7 +144,7 @@ to open, read keys for, or draw one:
   `InputMode`, or key handling of its own (quests are given through dialogue topics, which
   are no question).
   `--screen dialog` shows the quit dialog. On wasm, quit saves then reloads the page
-  (`storage::web::reload`), and the main menu has no Quit.
+  (`storage::web::reload`), and neither the main menu nor the pause menu has Quit (`MainMenu::items_for`, #2590).
 - **Info pages** (`ui/info_tabs.rs`): the screens about the player (Character, Inventory,
   Equipment, Skills, Weapon skills, Magic, Quests, Talents, Story) are an ordered group, `PAGES`, each with its name and
   a short name for the tab line ("Inv"; the short line fits an 80-column console). Every page's panel is at least `info_tabs::panel_width`

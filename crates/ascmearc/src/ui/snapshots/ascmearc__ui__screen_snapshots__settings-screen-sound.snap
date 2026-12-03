@@ -28,6 +28,6 @@ expression: shown
                     │   Sound effects             On                           │
                     │   Volume                    60 %                         │
                     │ > Interface               < 90 % >                     ↓ │
-                    │ Beeps of menus and of keys that do nothing.              │
+                    │ Sounds of menus and of the volume rows.                  │
                     │ ↑↓ select   ←→ change   Esc back                         │
                     └──────────────────────────────────────────────────────────┘

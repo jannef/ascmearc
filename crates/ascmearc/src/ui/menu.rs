@@ -3,7 +3,7 @@
 //!
 //! [`Press`] is a key press as screens see it, and [`Panel`] a centered frame with row helpers.
 //! [`MainMenu`] is the main menu (Continue, as the character played last that this version can
-//! continue, Characters when any character is saved, and Graveyard once anyone has died; New run, Settings, Controls, Credits, Mods on the desktop, Quit) or, over a run, the pause menu (Resume, Settings, Controls, Save and quit to menu, Quit). Like
+//! continue, Characters when any character is saved, and Graveyard once anyone has died; New run, Settings, Controls, Credits, Mods and Quit on the desktop) or, over a run, the pause menu (Resume, Settings, Controls, Save and quit to menu, Quit on the desktop). Like
 //! every screen it is a plain state machine: it takes presses and answers with a
 //! [`ScreenAction`], so it is testable without a window. Selection is always shown by text (a `>`
 //! marker), never by color alone.
@@ -355,14 +355,24 @@ impl MainMenu {
     }
 
     fn items(&self) -> Vec<MainItem> {
+        self.items_for(cfg!(target_arch = "wasm32"))
+    }
+
+    /// The rows, on the web when `web`. The web has no mods (#1731), and a web page cannot
+    /// quit: closing the tab is the browser's job, and Save and quit to menu already leaves the
+    /// run (#2590).
+    fn items_for(&self, web: bool) -> Vec<MainItem> {
         if self.pause {
-            return vec![
+            let mut items = vec![
                 MainItem::Resume,
                 MainItem::Settings,
                 MainItem::Controls,
                 MainItem::SaveToMenu,
-                MainItem::Quit,
             ];
+            if !web {
+                items.push(MainItem::Quit);
+            }
+            return items;
         }
         let mut items = Vec::new();
         if self.last.is_some() {
@@ -380,9 +390,7 @@ impl MainMenu {
             MainItem::Controls,
             MainItem::Credits,
         ]);
-        // The web has no mods (#1731), and a web page cannot quit: closing the tab is the
-        // browser's job.
-        if !cfg!(target_arch = "wasm32") {
+        if !web {
             items.extend([MainItem::Mods, MainItem::Quit]);
         }
         items
@@ -859,6 +867,20 @@ mod tests {
         assert_eq!(
             press(&mut m, Nav::Enter),
             ScreenAction::from(quit_dialog(true))
+        );
+    }
+
+    #[test]
+    fn the_web_offers_no_quit() {
+        let labels =
+            |m: &MainMenu| -> Vec<_> { m.items_for(true).iter().map(|i| i.label()).collect() };
+        assert_eq!(
+            labels(&MainMenu::pause(None)),
+            ["Resume", "Settings", "Controls", "Save and quit to menu"]
+        );
+        assert_eq!(
+            labels(&MainMenu::main(None, false)),
+            ["New run", "Settings", "Controls", "Credits"]
         );
     }
 
