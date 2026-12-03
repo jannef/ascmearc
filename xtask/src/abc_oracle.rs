@@ -14,9 +14,10 @@ use std::process::Command;
 
 use crate::workspace_root;
 
-/// The corpus folders abcjs is asked about. `refused/` is not: abcjs plays what it can of any
-/// file, so its notes for a refused case say nothing (`corpus/differences.toml`).
-const FOLDERS: &[&str] = &["standard", "deprecated"];
+/// The corpus folders abcjs is asked about, the loose reading's among them. `refused/` is
+/// not: abcjs plays what it can of any file, so its notes for a refused case say nothing
+/// (`corpus/differences.toml`).
+const FOLDERS: &[&str] = &["standard", "deprecated", "loose"];
 
 pub fn run(args: &[String]) -> Result<(), String> {
     let check = match args {

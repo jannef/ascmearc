@@ -1,0 +1,10 @@
+%abc-2.1
+X:1
+T:t
+I:abc-version 2.0
+M:2/4
+L:1/4
+K:C
+C D|E|
+% 2.1, 3.1.17: a tune may name the version it was written for. Under 2.1 it is read loosely
+% (12.2), though its file is read strictly: its short last bar plays as written.

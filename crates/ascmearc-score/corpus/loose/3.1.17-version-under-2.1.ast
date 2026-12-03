@@ -1,0 +1,9 @@
+tune loose
+  X: 1
+  T: "t"
+  I: abc-version "2.0"
+  M: [2] over 4
+  L: 1 over 4
+  K: C
+body
+  music: C _ D bar(|) E bar(|)

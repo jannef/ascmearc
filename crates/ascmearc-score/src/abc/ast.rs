@@ -25,9 +25,24 @@ pub struct Fraction {
 /// A whole file (§2.2): an optional file header, then tunes, text, and (deprecated) defaults.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AbcFile {
+    /// How the file's first line says it is read (§2.1): [`Reading::Strict`] under
+    /// `%abc-2.1`, [`Reading::Loose`] with no version, or one of 2.0 or less. A tune may say
+    /// otherwise for itself ([`Tune::reading`]).
+    pub reading: Reading,
     /// The file header (§2.2.2): empty when the file has none.
     pub header: Vec<HeaderLine>,
     pub sections: Vec<Section>,
+}
+
+/// How a file or a tune is read (§2.1, §12). The standard reads a file that declares version
+/// 2.1 or higher strictly, with its errors told as errors, and one that declares no version,
+/// or 2.0 or less, loosely: as well as a reader can. What the loose reading relaxes here is
+/// listed in `docs/dev/music.md` "The loose reading"; everything else is read as strictly.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Reading {
+    #[default]
+    Strict,
+    Loose,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -71,6 +86,9 @@ pub struct Tune {
     /// `X:` are its first lines.
     pub header: Vec<HeaderLine>,
     pub body: Vec<BodyLine>,
+    /// The file's reading, or the one an `I:abc-version` in the file header, the defaults,
+    /// or the tune's own header names (§2.1, §3.1.17).
+    pub reading: Reading,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

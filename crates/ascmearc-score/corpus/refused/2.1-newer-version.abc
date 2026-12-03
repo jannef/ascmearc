@@ -1,0 +1,7 @@
+%abc-2.2
+X:1
+T:t
+K:C
+C
+% 2.1: version 2.1 or later is read strictly; a later one than 2.1 may hold what this reader
+% does not know, so it is refused.

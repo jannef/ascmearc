@@ -26,8 +26,9 @@ pub use timeline::{
     Bar, ChordNote, Grace, GraceNote, Item, Mark, Pitch, TempoMark, Timeline, TimelineVoice,
 };
 
+use crate::abc::ast::Reading;
 use crate::abc::ast::{AbcFile, FieldValue, HeaderLine, Section, Span, Tune};
-use crate::abc::{Diagnostic, diagnostic};
+use crate::abc::{Diagnostic, MAX_ERRORS, diagnostic};
 use crate::time::{Time, lcm};
 
 /// What a piece may hold once unrolled (design §5.4). `limits.toml` sets them for the game's
@@ -90,10 +91,17 @@ pub fn expand(
     tune: Option<u32>,
     limits: &Limits,
 ) -> Result<Timeline, Diagnostic> {
-    expand_tune(file, tune, limits).map_err(|p| {
+    let to_diagnostic = |p: Problem| {
         let message = resolve_markers(text, &p.message);
         diagnostic(text, p.span, p.section, p.construct, message)
-    })
+    };
+    let (mut timeline, warnings) = expand_tune(file, tune, limits).map_err(to_diagnostic)?;
+    timeline.warnings = warnings
+        .into_iter()
+        .take(MAX_ERRORS)
+        .map(to_diagnostic)
+        .collect();
+    Ok(timeline)
 }
 
 /// A message with each [`place_marker`] in it made into "line L, column C" of `text`.
@@ -144,7 +152,12 @@ fn tune_number(tune: &Tune) -> Option<u32> {
     })
 }
 
-fn expand_tune(file: &AbcFile, number: Option<u32>, limits: &Limits) -> Result<Timeline, Problem> {
+/// The Timeline, and the warnings of a tune read loosely.
+fn expand_tune(
+    file: &AbcFile,
+    number: Option<u32>,
+    limits: &Limits,
+) -> Result<(Timeline, Vec<Problem>), Problem> {
     // The tune, and the defaults the file sets before it (§2.2.2, §10.5.2).
     let mut inherited: Vec<&HeaderLine> = file.header.iter().collect();
     let mut chosen = None;
@@ -201,11 +214,14 @@ fn expand_tune(file: &AbcFile, number: Option<u32>, limits: &Limits) -> Result<T
         });
     }
     let mut enharmonic_ties = 0;
+    let mut warnings = Vec::new();
     let mut length: Option<(Time, &str)> = None;
     for (k, voice) in voices.iter().enumerate() {
         let played = unroll::unroll(voice, &marks, order.as_ref(), u64::from(limits.bars))?;
-        let placed = place::place(voice, &played)?;
-        place::check_bars(voice, &played)?;
+        let loose = tune.reading == Reading::Loose;
+        let mut placed = place::place(voice, &played, loose)?;
+        warnings.append(&mut placed.warnings);
+        warnings.extend(place::check_bars(voice, &played, loose)?);
         match length {
             None => length = Some((placed.length, &voice.id)),
             Some((l, first)) if l != placed.length => {
@@ -277,9 +293,10 @@ fn expand_tune(file: &AbcFile, number: Option<u32>, limits: &Limits) -> Result<T
         length: length.map_or(Time::ZERO, |l| l.0),
         ignored: ignored.into_iter().collect(),
         enharmonic_ties,
+        warnings: Vec::new(),
     };
     bounds(&timeline, limits)?;
-    Ok(timeline)
+    Ok((timeline, warnings))
 }
 
 /// The notes are within the limits, and every time is on one grid (design §5.4).

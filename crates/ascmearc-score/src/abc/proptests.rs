@@ -218,10 +218,13 @@ proptest! {
     #[test]
     fn any_bytes_return_with_placed_errors(bytes in prop::collection::vec(any::<u8>(), 0..600)) {
         check_result(&bytes, &parse_bytes(&bytes))?;
-        // And behind a good first line, so that more than the first check is reached.
-        let mut file = b"%abc-2.1\nX:1\nT:t\nK:C\n".to_vec();
-        file.extend_from_slice(&bytes);
-        check_result(&file, &parse_bytes(&file))?;
+        // And behind a good tune header, read strictly and loosely (§2.1), so that more than
+        // the first check is reached.
+        for head in [&b"%abc-2.1\nX:1\nT:t\nK:C\n"[..], b"X:1\nT:t\nK:C\n"] {
+            let mut file = head.to_vec();
+            file.extend_from_slice(&bytes);
+            check_result(&file, &parse_bytes(&file))?;
+        }
     }
 
     #[test]
@@ -235,6 +238,9 @@ proptest! {
             format!("%abc-2.1\n{header}\n\n{body}"),
             format!("%abc-2.1\nX:1\nT:t\nI:decoration +\nK:C\n{body}"),
             format!("%abc-2.1\nX:1\nT:t\nI:linebreak !\nm:~n2 = n{{o}}n\nm:T = \"x\nK:C\n{body}"),
+            // Read loosely (§2.1, §12.2).
+            format!("X:1\nT:t\nK:C\n{body}"),
+            format!("%abc\n{header}\n\n{body}"),
         ] {
             let result = parse(&text);
             check_result(text.as_bytes(), &result)?;
