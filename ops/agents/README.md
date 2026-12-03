@@ -60,6 +60,10 @@ a local one.
 - **Stay local** when the job needs macOS (a platform bug, the app bundle), the owner's machine,
   or an agent's existing worktree (the cloud starts from what is pushed).
 
+A local job sends its heavy builds, tests, goldens, smoke tests, and GPU measurements to the Linux
+build box `caccy` when it is up, and runs them on the Mac when it isn't (`rules.md` "The Linux
+build box").
+
 ## Watching running agents (the integrator)
 
 The owner should never be the one to notice a stuck agent (owner, 2026-12-03). At every PR sweep,
