@@ -9,10 +9,10 @@ of = "2a7cbf"
 text = "{own:bare} tai Esc sulje"
 
 [note]
-of = "58607f"
+of = "857296"
 by = "count.number"
 one = "Loki säilyttää viimeisimmän viestin."
-many = "Loki säilyttää viimeiset {count:bare} viestiä."
+other = "Loki säilyttää viimeiset {count:bare} viestiä."
 
 [page]
 of = "8c5e65"

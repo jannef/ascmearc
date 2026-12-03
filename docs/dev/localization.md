@@ -41,7 +41,7 @@ game's layer over it lives in core (#2435, "Which layer owns what").
 `crates/ascmearc-lang`: plain Rust below `ascmearc-core`, no I/O (every file arrives as `&str`,
 embedded like the rest of the content). Dependencies: `ascmearc-fi` (Finnish words, "The `fi`
 module"), and behind two default features `serde` (the derives: `Phrase`, `Arg`, `MessageId`,
-`Role` serialize; `LangFile`, `GenericSpec`, `Template` deserialize from any format) and `toml`
+`Role` serialize; `LangFile`, `GenericSpec`, `PluralRules`, `Template` deserialize from any format) and `toml`
 (with `serde`: `lang::parse`, `Templates::parse`, `MapLexicon::parse`, `Plurals::add`,
 `Language::from_toml`, `add_templates`, `add_lexicon`); `proptest` for tests. Without them the
 crate builds and tests its core (`cargo test -p ascmearc-lang --no-default-features`: the tests
@@ -73,16 +73,17 @@ a language with no grammatical gender for a word takes the name.
 
 | Module | What |
 |---|---|
-| `message.rs` | `MessageId` (a newtype over `Cow<'static, str>`: a generated constant borrows, a loaded save owns; serialized as the plain string), `Role` (the same, and `Borrow<str>` so `args.get("actor")` works), `Arg` (`Phrase`, `Number`, `Text`, `List`, `Said`, `Key`, `Msg`: a message inside a message, "Nested messages"; `Arg::said(key).with(role, arg)`, `.spoken_by(register, group)`: the speaker's group, serialized as `race`), `Msg` (id and args; `Msg::new(id).role("who", phrase)`). `Arg::feature` gives the value a template's variants select on |
-| `phrase.rs` | `Phrase` (head `Word`, `mods`, `count`, `proper`, `definite`, `person`, `gender`, `notes`, `owner`), `Word::{Id, Literal}`, `Modifier::{Adjective, Of, Label, Material, Part, Made}`, `Person`, `Gender`, `Note::{Tags, Charges, Base}`. Builders: `Phrase::id`, `Phrase::literal` (proper), `Phrase::definite` (a proper name said with "the" in a sentence, #1974), `.count`, `.with(modifier)`, `.note(tag)`, `.with_note`, `.owned_by`, `.without_notes` |
+| `message.rs` | `MessageId` (a newtype over `Cow<'static, str>`: a generated constant borrows, a loaded save owns; serialized as the plain string), `Role` (the same, and `Borrow<str>` so `args.get("actor")` works), `Arg` (`Phrase`, `Number`, `Text`, `List`, `Said`, `Key`, `Msg`: a message inside a message, "Nested messages"; `Arg::said(key).with(role, arg)`, `.spoken_by(register, group)`: the speaker's group, serialized as `race`), `Msg` (id and args; `Msg::new(id).role("who", phrase)`). `Arg::feature(feature, &PluralRules)` gives the value a template's variants select on |
+| `phrase.rs` | `Phrase` (head `Word`, `mods`, `count`, `proper`, `definite`, `person`, `gender`, `notes`, `owner`), `Word::{Id, Literal}`, `Modifier::{Adjective, Of, Label, Material, Part, Made}`, `Person`, `Gender`, `Note::{Tags, Charges, Base}`. Builders: `Phrase::id`, `Phrase::literal` (proper), `Phrase::definite` (a proper name said with "the" in a sentence, #1974), `.count`, `.with(modifier)`, `.note(tag)`, `.with_note`, `.owned_by`, `.without_notes`; `Phrase::feature(feature, &PluralRules)` |
+| `plural.rs` | `Category` (CLDR's `zero`, `one`, `two`, `few`, `many`, `other`; `name()`, `from_name`, `ALL`), `PluralRules` (a CLDR condition per category but `other`: `empty()`, `with(category, condition)`, `category(n)`, `categories()`; `default()` is `one` for 1 and `other` else; read from `lang.toml`'s `[plurals]`), `PluralRuleError` ("Plural categories") |
 | `lexicon.rs` | `Lexicon` (`word(id) -> Option<LexWord>`; core implements it over `Content`, "Phrases"), `LexWord` (`base`, explicit `forms`, `proper`, `gender`, `many`, and `fi`, a `FiWord` of what only Finnish reads: `harmony`, an `ascmearc_fi::Harmony`, and `plural_only`), `MapLexicon` (a map; `MapLexicon::parse` reads a lexicon file: `id = "lemma"` or `{ word, forms, proper, gender, many, harmony, plural_only }`, `of` skipped), `NoLexicon` |
 | `template.rs` | `Line::parse` (total: a `{` that opens no `{role:form}` or `{role}` is text; `{{` and `}}` are literal braces), `Template::{Line, Alternatives, Variants}` (`Deserialize` from any format: a string, an array, or a table, as in a template file; `slots`, `written`), `Templates::parse(prefix, text)` for one template file whose ids start `<prefix>.` (`[hit] text = …` or a plain `hit = "…"`; `text = [...]` alternatives; `by = "<role>.<feature>"` with one key per value and an optional `else`, nesting allowed; `of`, a translation tool's stamp, no variant). Errors name the prefix (the loader the path) and the entry |
-| `lang.rs` | `LangError` (`Parse { file, message }`, `UnknownMorphology`, `NoGenericTable`; `file()`, `message()`), `LangFile` (`LangFile::new(name, code, morphology)`) and `parse`: `name`, `code`, `morphology`, `fallback`, `number_words` (default 12), `[registers.<name>]`, `[generic]`; a key it does not know (`repeat`, `[race_registers]`, the game's) is left to the program. A key with a letter outside ASCII is quoted in TOML (`"minä" = "mie"`) |
+| `lang.rs` | `LangError` (`Parse { file, message }`, `UnknownMorphology`, `NoGenericTable`; `file()`, `message()`), `LangFile` (`LangFile::new(name, code, morphology)`) and `parse`: `name`, `code`, `morphology`, `fallback`, `number_words` (default 12), `[plurals]` (a `PluralRules`, "Plural categories"), `[registers.<name>]`, `[generic]`; a key it does not know (`repeat`, `[race_registers]`, the game's) is left to the program. A key with a letter outside ASCII is quoted in TOML (`"minä" = "mie"`) |
 | `register.rs` | `Register::word("the")` returns the override or the word; `Registers` (`standard` always present; `get`; `map_groups(group → register)`, which the program gives; `for_speaker(own, group)`: the speaker's own, else the group's, else standard; `groups()` for a checker) |
 | `morphology/mod.rs` | the `Morphology` trait: `forms() -> Vec<String>`, `phrase(&Phrase, form, &dyn Lexicon, &Register) -> Result<String, FormError>`, `number`, `list(items, Conj)`, `parse_word(entry) -> Result<(), ParseError>`. `FormError::UnknownForm` is the one failure; the renderer falls back from it. `Morphologies` (`morphology/registry.rs`): the modules by the name `lang.toml` gives, `default()` the crate's three (`en` with no plural dictionary), `with(name, make)` a program's own or a replacement, `make(&LangFile)` |
 | `morphology/en.rs` | the helpers (below) and `En`, English as a `Morphology`: forms `bare`/`name`, `plural`, `a`, `the`, `counted`, `your`/`poss`, `they`/`them`/`their`, `s`, `es`, `is`, `has`, `does`, `num`, `ord` (`en::FORMS`). Phrase order: [adjectives and materials] head [of-qualifier] [labelled X] [notes], and what L3 added ("Phrases"); `person: You` renders as "you"/"your" and the plural verb; proper names take no article, a `definite` one (a rare item's "Grim Bite") takes "the" for both `the` and `a` ("the Grim Bite": there is only one) and none for `bare` and `counted` (a list's "Grim Bite, a long sword"), so `a` is a sentence's form and `counted` a list row's; a name written with its own ("the shakes", `en::own_article`) takes no second one in any form (an owner's possessive takes its place: "your wolf's shakes"); a lexicon `plural` form wins over the dictionary. The article, `the`, the pronouns, and the number words go through the register |
-| `morphology/generic.rs` | `GenericSpec` (the `[generic]` table: `forms` with the first the lemma, `plural`, `genders`, `adjectives = "before"/"after"`, `agree` (`true`, `false`, or the forms), `[articles.<form>]` and `[pronouns.<form>]` by `<gender>.pl`/`pl`/`<gender>`/`""` (else the table's first word), `number_words`, `counted = "{num} {pl}"`, `and`, `or`, `label`) and `Generic`. Every language has `bare`, `counted`, `num`; a form a word does not list is its lemma |
-| `render.rs` | `Language` (a `LangFile`, its `Morphology`, its `Templates`, its lines, its `Registers`): `from_file(&file, &modules)` and `from_toml(text, &modules)` make the module the file names among `Morphologies`; `english(plurals)`; `add_templates(prefix, text)`; `define(id, template)`, a template the program gives the language itself (found first, not among `templates()`); `add_data_line(key, template)` / `add_data_lines(templates)`, the lines `Arg::Said` names; `map_groups`; `phrase(phrase, form, lex) -> String`; `render(msg, lex, keys) -> String`; `try_render(id, args, …)` / `try_render_as(register, id, args, …) -> Result<String, RenderError>`. `render_chain(&[&lang, &fallback, …], msg, …)`: the first language that renders wins, else `[id]`. `Keys` is `&dyn Fn(&str) -> String`; `written_key` is the identity for dumps (`{key:help}` stays written). `KEY_ROLE` (`key`) and `FLAVOUR_ROLE` (`flavour`) are the reserved roles, public |
+| `morphology/generic.rs` | `GenericSpec` (the `[generic]` table: `forms` with the first the lemma, `plural`, `plural_forms` (the head's form by plural category: `few = "nom_pl"`, `many = "gen_pl"`), `genders`, `adjectives = "before"/"after"`, `agree` (`true`, `false`, or the forms), `[articles.<form>]` and `[pronouns.<form>]` by `<gender>.pl`/`pl`/`<gender>`/`""` (else the table's first word), `number_words`, `counted = "{num} {bare}"` (`{bare}` the head in its count's form, `{<form>}` in that form), `and`, `or`, `label`) and `Generic` (`Generic::new(spec).with_plurals(rules)`: `Morphologies::default` gives it the file's `[plurals]`). Every language has `bare`, `counted`, `num`; a form a word does not list is its lemma |
+| `render.rs` | `Language` (a `LangFile`, its `Morphology`, its `PluralRules` (`plurals()`), its `Templates`, its lines, its `Registers`): `from_file(&file, &modules)` and `from_toml(text, &modules)` make the module the file names among `Morphologies`; `english(plurals)`; `add_templates(prefix, text)`; `define(id, template)`, a template the program gives the language itself (found first, not among `templates()`); `add_data_line(key, template)` / `add_data_lines(templates)`, the lines `Arg::Said` names; `map_groups`; `phrase(phrase, form, lex) -> String`; `render(msg, lex, keys) -> String`; `try_render(id, args, …)` / `try_render_as(register, id, args, …) -> Result<String, RenderError>`. `render_chain(&[&lang, &fallback, …], msg, …)`: the first language that renders wins, else `[id]`. `Keys` is `&dyn Fn(&str) -> String`; `written_key` is the identity for dumps (`{key:help}` stays written). `KEY_ROLE` (`key`) and `FLAVOUR_ROLE` (`flavour`) are the reserved roles, public |
 | `proptests.rs` | rendering is total: arbitrary Unicode through `Line::parse`, `Templates::parse`, `lang::parse`, `MapLexicon::parse`, `Plurals::add`, `Language::render`, `En::phrase`, `Generic::phrase`, and `Fi::phrase` (phrases with every modifier and note kind and an owner) gives a string or an `Err`, never a panic; a module renders a form iff it lists it |
 
 **Rendering a line.** `{role:form}` (`{role}` alone is `{role:bare}`; `{{` and `}}` are a literal `{` and `}`, so `{{gold}}` reads "{gold}"): the form's first letter upper-case capitalizes the result
@@ -93,11 +94,54 @@ form `and`/`or` joins the items rendered bare with that conjunction, any other f
 item in it and joins with "and", and `lines` says the items one after another, each `bare`
 (one speech of several lines); `Arg::Said` is a line of data by its key ("Lines of data"); `Arg::Msg` a message rendered by its own template ("Nested messages"). `Alternatives` are picked
 by the `flavour` role's number, wrapping (`rem_euclid`), the first without one. `Variants` select
-on `Arg::feature` (`person`: `you`/`other`; `number`: `one`/`many`; `gender`); no match and no
-`else` is a `RenderError::NoVariant`. A log entry with `count > 1` gets the repeat mark of the
+on `Arg::feature` (`person`: `you`/`other`; `number`: the count's plural category, "Plural
+categories"; `gender`); no match and no `else` is a `RenderError::NoVariant`. A log entry with `count > 1` gets the repeat mark of the
 language that rendered it (the chain's first language's when every language failed): the game's
 (`lang::render_entry`, below). An unknown lexicon id renders as
 `[object:long_sword]`, which is a rendering, not a failure.
+
+### Plural categories
+
+A `by = "<role>.number"` variant is keyed by CLDR's plural categories (`zero`, `one`, `two`,
+`few`, `many`, `other`; #2443), and the language's **`[plurals]`** table in `lang.toml` says
+which category a count takes: a condition per category but `other`, in CLDR's own rule syntax
+(Unicode TR35 "Language Plural Rules"), tried in that order, `other` for a count none matches.
+English and Finnish write none and take the default, `one` for 1 and `other` for every other
+count (`one = "n = 1"`), so their variants are `one` and `other`. A language with more forms
+writes a condition for each in that syntax (samples after `@`, as CLDR's chart shows them, are
+ignored). Polish, for whole counts:
+
+```toml
+[plurals]
+one = "n = 1"
+few = "n mod 10 in 2..4 and n mod 100 not in 12..14"   # 2–4 after the tens, not 12–14
+many = "n != 1"                                         # tried after few: every other count
+```
+
+The rule text in this repository (tests, docs, `lang.toml` files) is our own, written from the
+language's grammar, not copied from CLDR's data (Unicode-3.0).
+
+The counts are whole numbers (a phrase's count, an `Arg::Number`, a list's length), so `n` and
+`i` are the count's absolute value and the fraction and exponent operands (`v`, `w`, `f`, `t`,
+`c`, `e`) are 0. The parser (`crates/ascmearc-lang/src/plural.rs`) reads every relation CLDR
+writes (`=`, `!=`, `%` and `mod`, ranges and lists, `is`, `is not`, `in`, `not in`, `within`),
+and a rule it cannot read is a `lang.toml` error. A phrase's `number` is its count's category,
+except where `Morphology::plural` disagrees with the count: `other` for one thing the language
+says as plural (`fi`: a `plural_only` or `many` word), `one` for several it says as one (`fi`: a
+name). A `generic` language gives its head a form per category with
+`[generic.plural_forms]` (`few = "nom_pl"`, `many = "gen_pl"`; a category not named takes the
+lemma for `one` and `plural` for the rest), and its default `counted`, `"{num} {bare}"`, says
+the count's form ("5 kotów", "22 koty"). The checker takes the language's categories as the
+only keys of a number variant (`xtask/src/lang.rs`, `plural_keys`), so a `many` left in an
+English or Finnish file is an error.
+
+The rules are each language's data, read by the crate's own parser, not `icu_plurals` (the
+issue's other option): ICU4X is Unicode-3.0, outside the MIT-or-Apache set the library keeps,
+and brings a data provider and every locale's data for what is a parser of a few hundred lines
+here; a translator writes the language's rules in the same syntax, and so can a language CLDR
+lacks (a constructed one). The keys were `one` and `many` before, `many` meaning "not one"; they are `other`
+now in every file (`many` is a different category in Polish or Arabic), and the Finnish `of`
+hashes of those entries were restamped with the renaming, their text unchanged.
 
 ## Which layer owns what
 
@@ -832,7 +876,7 @@ chain falls back with it, so a line is never half one language. Two uses:
 - **List items that take their own forms.** A list said `{who:And}` renders every item in one
   form; when each item needs its own (one creature "the giant rat", several "two kobolds"), each
   item is a message whose template picks the form by the item's own features:
-  `levels.follower` (`by = "who.number"`, `one = "{who:the}"`, `many = "{who:num}
+  `levels.follower` (`by = "who.number"`, `one = "{who:the}"`, `other = "{who:num}
   {who:plural}"`) in `follow_down_mixed`'s `"{who:And} follow you down the stairs."` A
   translation writes the item in its own forms (`fi`: `follower = "{who:nom}"`, "Kaksi koboltia
   ja jättirotta"). `nested_tests.rs` renders both uses in `en`, `fi`, and `generic`; the
@@ -1191,7 +1235,7 @@ example:
      Finnish has no articles and shows none. `death_screen.rs` and `graveyard_screen.rs` are the
      example.
    - *No singular/plural choice in Rust.* One entry with a count variant, the number passed as
-     `Arg::Number`: `by = "n.number"` with `one` and `many` (a count of 0 is `many`; a special
+     `Arg::Number`: `by = "n.number"` with `one` and `other` (a count of 0 is `other`; a special
      sentence for nothing, "no marks", is its own entry). A counted thing is a phrase asked
      `{x:counted}`. `level_up_screen.toml`'s `left_rolls`, `marks`, and `sources` are the example.
    - *No sentence glued from entries.* A sentence with optional clauses is one entry with a slot
@@ -1651,7 +1695,8 @@ speak it plain, and a speaker keeps pet words of their own (Ceolred's *kato*, Du
 fails): a file that does not parse; a form the language's `Morphology::forms` (plus `and`/`or`)
 does not list; a role the English entry does not pass (in a placeholder or a `by`); variants on a
 feature no argument has (only `gender`, `number`, `person`) or with a key the feature never takes
-(`others` for `other`, which would only ever render `else`); more flavour alternatives than
+(`others` for `other`, which would only ever render `else`; a `number`'s keys are the language's
+plural categories, "Plural categories"); more flavour alternatives than
 English has (core draws by English's count); an id English lacks; a lexicon word the module
 refuses (a `proper` entry with no class is a name, inflected as a foreign name, and not
 checked); a form request in `dialogue/` other than `name`/`Name`/`bare` (`{role}`)/`a`/`the`/`address`; a

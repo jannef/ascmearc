@@ -35,7 +35,7 @@ epitaph_fire = { text = "Kuoliaaksi palanut", of = "b820aa" }
 epitaph_miscast = { text = "Oman väärin lausutun {spell:gen_nsa} surmaama", of = "2ce77c" }
 # "oma" agrees with the item in number ("Omien loitsukirjojensa surmaama").
 epitaph_oath = { text = "Valansa verellä maksanut", of = "1efb2d" }
-epitaph_own = { by = "what.number", one = "Oman {what:gen_nsa} surmaama", many = "Omien {what:pl_gen_nsa} surmaama", of = "8a277c" }
+epitaph_own = { by = "what.number", one = "Oman {what:gen_nsa} surmaama", other = "Omien {what:pl_gen_nsa} surmaama", of = "8a277c" }
 epitaph_own_spell = { text = "Oman {noun:gen_nsa} surmaama", of = "1fcea8" }
 epitaph_profane = { text = "Epäpyhän viemä", of = "1badfe" }
 epitaph_starvation = { text = "Nälkään nääntynyt", of = "2d97f4" }
@@ -93,7 +93,7 @@ potion_shatters = { text = "Pullo särkyy; juoma imeytyy maahan.", of = "1a7f22"
 profane_takes_you = { text = "Epäpyhä vie sinut, eikä sinusta jää mitään jäljelle...", of = "b3cf7d" }
 put_out_pipe = { text = "Sammutat piippusi; poltit {time:bare}.", of = "3e6807" }
 put_out_pipe_came = { text = "{came:bare}; sammutat piippusi. Poltit {time:bare}.", of = "252a47" }
-rotten_no_mind = { by = "what.number", one = "{what:Nom} oli pilaantunut, mutta vatsasi ei välitä.", many = "{what:Nom} olivat pilaantuneet, mutta vatsasi ei välitä.", of = "765b0d" }
+rotten_no_mind = { by = "what.number", one = "{what:Nom} oli pilaantunut, mutta vatsasi ei välitä.", other = "{what:Nom} olivat pilaantuneet, mutta vatsasi ei välitä.", of = "765b0d" }
 smoke_done = { text = "Poltat piippusi loppuun ja tunnet olosi ihanan levolliseksi.", of = "ea4fbc" }
 starve = { text = "Nääntyt nälkään...", of = "1e60cd" }
 starving = { text = "Olet nääntymässä nälkään! Syö, tai kuolet!", of = "b211b3" }
@@ -109,7 +109,7 @@ treat_ally = { text = "{ailment:Nom}", of = "b4cb32" }
 treat_ally_way = { text = "{ailment:Nom} ({way:ine})", of = "3d9070" }
 treat_own = { text = "{ailment:Nom}", of = "b8fa86" }
 throw_flask = { text = "Heität {what:acc}.", of = "af00e3" }
-ugh_rotten = { by = "what.number", one = "Yäk! {what:Nom} oli pilaantunut.", many = "Yäk! {what:Nom} olivat pilaantuneet.", of = "60220a" }
+ugh_rotten = { by = "what.number", one = "Yäk! {what:Nom} oli pilaantunut.", other = "Yäk! {what:Nom} olivat pilaantuneet.", of = "60220a" }
 vomit = { text = "Oksennat!", of = "a786a1" }
 wasting_away = { text = "Riudut nälästä.", of = "588cff" }
 water_puts_it_out = { text = "Vesi vain sammuttaisi sen.", of = "a95f2d" }
@@ -125,7 +125,7 @@ else = "{who:Nom} ei ole enää {status:nom}."
 
 # `what`: the food rotted away, the player's (the suffix `-si`); `count` how many.
 [rotted_away]
-of = "76f926"
+of = "d001e1"
 by = "count.number"
 one = "{what:Nom_si} on mädäntynyt."
-many = "{count:Num} {what:par_si} on mädäntynyt."
+other = "{count:Num} {what:par_si} on mädäntynyt."

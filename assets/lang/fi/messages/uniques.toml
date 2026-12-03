@@ -17,7 +17,7 @@ hail_falls = { text = "Rakeita sataa rajusti!", of = "da3adc" }
 # A spell or a scroll refused in a unique's silence (Swīge, #2112).
 hushed = { text = "Tässä hiljaisuudessa ei synny sanaakaan.", of = "643f8b" }
 # A Grudge's grudges (the Wrecend, #2131).
-grudges = { by = "n.number", one = "Se kantaa {who:all} kaunaa yhdestä iskusta.", many = "Se kantaa {who:all} kaunaa {n:num} iskusta.", of = "0bcac4" }
+grudges = { by = "n.number", one = "Se kantaa {who:all} kaunaa yhdestä iskusta.", other = "Se kantaa {who:all} kaunaa {n:num} iskusta.", of = "e9666c" }
 # A craft refused on a unique: Temper, Whittle, setting a gem in it, taking it apart.
 no_craft = { text = "Se on ainutlaatuinen: mikään taitosi ei muuta sitä.", of = "749215" }
 
@@ -64,7 +64,7 @@ plucked = { text = "Teräsi nappaa {what:acc} {who:gen} kädestä!", of = "63b22
 
 # The scars a Scars power's item bears, on its description: `n`, how many.
 [scars]
-of = "29a270"
+of = "bda4b7"
 by = "n.number"
 one = "Siinä on {n:num} arpi."
-many = "Siinä on {n:num} arpea."
+other = "Siinä on {n:num} arpea."

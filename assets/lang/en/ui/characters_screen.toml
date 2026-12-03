@@ -21,7 +21,7 @@ text = "Delete"
 [died]
 by = "n.number"
 one = "One character has died."
-many = "{n:Num} characters have died."
+other = "{n:Num} characters have died."
 
 # The footer's parts: `keys`, the key or keys, as the menus write them.
 [footer_back]

@@ -168,21 +168,21 @@ weather_rain = { text = "sade", of = "a3b55a" }
 
 # `n`: how many hours.
 [hours]
-of = "a963cf"
+of = "694af5"
 by = "n.number"
 one = "{n:bare} tunti"
-many = "{n:bare} tuntia"
+other = "{n:bare} tuntia"
 
 # `n`: how many minutes.
 [minutes]
-of = "29064b"
+of = "b7814c"
 by = "n.number"
 one = "{n:bare} minuutti"
-many = "{n:bare} minuuttia"
+other = "{n:bare} minuuttia"
 
 # `n`: how many seconds.
 [seconds]
-of = "2e4cd7"
+of = "c64617"
 by = "n.number"
 one = "{n:bare} sekunti"
-many = "{n:bare} sekuntia"
+other = "{n:bare} sekuntia"

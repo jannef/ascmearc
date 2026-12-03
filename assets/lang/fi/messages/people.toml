@@ -157,7 +157,7 @@ you_owe = { text = "Olet {who:all} velkaa {owed:bare} kultaa.", of = "6c5096" }
 
 # A kill quest's target the quest calls by its own word (`what`), `count` of them.
 [target_called]
-of = "8dcf6f"
+of = "1fc67b"
 by = "count.number"
 one = "{what:nom}"
-many = "{count:bare} {what:par}"
+other = "{count:bare} {what:par}"

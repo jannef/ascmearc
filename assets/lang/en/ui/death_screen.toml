@@ -36,7 +36,7 @@ text = "in {place:bare},"
 [epitaph_turns]
 by = "n.number"
 one = "after 1 turn."
-many = "after {n:bare} turns."
+other = "after {n:bare} turns."
 
 [epitaph_when]
 text = "on {date:bare}, at {time:bare},"

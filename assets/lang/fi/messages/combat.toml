@@ -41,14 +41,14 @@ attack_source_third_hand = { text = "kolmas käsi", of = "0addbb" }
 attack_to_hit = { text = "osuma {to_hit:bare}", of = "07e471" }
 blades_rend = { text = "Teräsi repivät {target:par}.", of = "7d69cb" }
 blades_rend_you = { text = "{actor:Gen} terät repivät sinua.", of = "9d93aa" }
-burns_away = { by = "what.number", one = "{what:Nom} palaa poroksi.", many = "{what:Nom} palavat poroksi.", of = "2d649d" }
+burns_away = { by = "what.number", one = "{what:Nom} palaa poroksi.", other = "{what:Nom} palavat poroksi.", of = "2d649d" }
 cannot_aim_at_yourself = { text = "Et voi {verb:bare} itseäsi kohti.", of = "fbc972" }
 cannot_loose_here = { text = "Et voi tehdä sitä matkakartalla.", of = "8c215a" }
 cannot_throw = { text = "Et voi heittää {what:counted_par}.", of = "39fc4b" }
 carry_no_such_thing = { text = "Sinulla ei ole sellaista.", of = "b79167" }
-comes_away_pitted = { by = "what.number", one = "{what:Nom} syöpyy kuoppaiseksi.", many = "{what:Nom} syöpyvät kuoppaisiksi.", of = "3bae81" }
-comes_away_rusted = { by = "what.number", one = "{what:Nom} ruostuu.", many = "{what:Nom} ruostuvat.", of = "2ca78b" }
-comes_away_scorched = { by = "what.number", one = "{what:Nom} kärventyy.", many = "{what:Nom} kärventyvät.", of = "f8169a" }
+comes_away_pitted = { by = "what.number", one = "{what:Nom} syöpyy kuoppaiseksi.", other = "{what:Nom} syöpyvät kuoppaisiksi.", of = "3bae81" }
+comes_away_rusted = { by = "what.number", one = "{what:Nom} ruostuu.", other = "{what:Nom} ruostuvat.", of = "2ca78b" }
+comes_away_scorched = { by = "what.number", one = "{what:Nom} kärventyy.", other = "{what:Nom} kärventyvät.", of = "f8169a" }
 dies = { text = "{who:Nom} {verb:bare}.", of = "35ccf0" }
 dummy_learned_all = { text = "Olet oppinut kaiken, mitä harjoitusnukke voi opettaa.", of = "0fe7fa" }
 fires_by_itself = { text = "Se laukeaa itsestään.", of = "ec70bd" }
@@ -81,9 +81,9 @@ nothing_to_bash = { text = "Siellä ei ole mitään töytäistävää.", of = "1
 out_of_range = { text = "Se on kantaman ulkopuolella.", of = "884956" }
 pace_your_breath = { text = "Opit säästelemään hengitystäsi.", of = "1eb68f" }
 reason = { text = "{reason:Bare}.", of = "90dfd1" }
-reflected_at_you = { by = "weapon.number", one = "{weapon:Nom} kääntyy takaisin kohti sinua.", many = "{weapon:Nom} kääntyvät takaisin kohti sinua.", of = "5f13c9" }
+reflected_at_you = { by = "weapon.number", one = "{weapon:Nom} kääntyy takaisin kohti sinua.", other = "{weapon:Nom} kääntyvät takaisin kohti sinua.", of = "5f13c9" }
 rust_spreads = { text = "Ruoste leviää {what:ill}.", of = "657a46" }
-rusts_away = { by = "what.number", one = "{what:Nom} ruostuu olemattomiin.", many = "{what:Nom} ruostuvat olemattomiin.", of = "192c24" }
+rusts_away = { by = "what.number", one = "{what:Nom} ruostuu olemattomiin.", other = "{what:Nom} ruostuvat olemattomiin.", of = "192c24" }
 shield_wrath = { text = "Vastaat iskuun pyhällä vihalla!", of = "9a6276" }
 shields_fumble = { text = "Kilpesi ovat tiellä, ja loitsu lipeää otteestasi.", of = "48fc89" }
 # `verb` ("ampua", "heittää") is not said: the missile flies, said alone.
@@ -95,7 +95,7 @@ staggers = { text = "{who:Nom} horjahtaa.", of = "9f3bd4" }
 staggers_from = { text = "{from:Nom_si} saa {who:acc} horjahtamaan.", of = "c80f17" }
 status = { text = "{who:Nom} on {status:nom}.", of = "3d7f6e" }
 status_from = { text = "{from:Nom_si} jättää {who:acc} {status:tra}.", of = "2e1e72" }
-takes_no_rust = { by = "what.number", one = "{what:Nom} ei ruostu.", many = "{what:Nom} eivät ruostu.", of = "9eeb6e" }
+takes_no_rust = { by = "what.number", one = "{what:Nom} ei ruostu.", other = "{what:Nom} eivät ruostu.", of = "9eeb6e" }
 throws = { text = "{actor:Nom} {verb:bare} {what:counted_acc}.", of = "1cd694" }
 throws_flask = { text = "{actor:Nom} {verb:bare} pullon.", of = "ef2b5e" }
 # Verbs said in a line's `verb` where the data gives none, each taking a partitive object; the
@@ -142,7 +142,7 @@ other = "{actor:Nom} kohdistaa loitsun {target:ill}."
 of = "888652"
 by = "weapon.number"
 one = "{weapon:Nom} ei vahingoita {target:par}."
-many = "{weapon:Nom} eivät vahingoita {target:par}."
+other = "{weapon:Nom} eivät vahingoita {target:par}."
 
 [dodges]
 of = "9d8d0d"
@@ -160,32 +160,32 @@ else = "{who:Nom} sinkoutuu taaksepäin."
 [glances_off]
 of = "2d4639"
 by = "target.person"
-you = { by = "weapon.number", one = "{weapon:Nom} kimpoaa {armour:ela_si}.", many = "{weapon:Nom} kimpoavat {armour:ela_si}." }
-other = { by = "weapon.number", one = "{weapon:Nom} kimpoaa {target:gen} {armour:ela}.", many = "{weapon:Nom} kimpoavat {target:gen} {armour:ela}." }
+you = { by = "weapon.number", one = "{weapon:Nom} kimpoaa {armour:ela_si}.", other = "{weapon:Nom} kimpoavat {armour:ela_si}." }
+other = { by = "weapon.number", one = "{weapon:Nom} kimpoaa {target:gen} {armour:ela}.", other = "{weapon:Nom} kimpoavat {target:gen} {armour:ela}." }
 
 [hit]
 of = "7ca028"
 by = "actor.person"
 you = "{verb:Bare} {target:par}."
-other = { by = "actor.number", one = "{actor:Nom} {verb:bare} {target:par}.", many = "{actor:Nom} osuvat {target:ill}." }
+other = { by = "actor.number", one = "{actor:Nom} {verb:bare} {target:par}.", other = "{actor:Nom} osuvat {target:ill}." }
 
 [hit_hard]
 of = "3086ae"
 by = "actor.person"
 you = "{verb:Bare} {target:par} rajusti!"
-other = { by = "actor.number", one = "{actor:Nom} {verb:bare} {target:par} rajusti!", many = "{actor:Nom} osuvat {target:ill} rajusti!" }
+other = { by = "actor.number", one = "{actor:Nom} {verb:bare} {target:par} rajusti!", other = "{actor:Nom} osuvat {target:ill} rajusti!" }
 
 [hit_no_harm]
 of = "5a485a"
 by = "actor.person"
 you = "{verb:Bare} {target:par}, mutta vahinkoa ei synny."
-other = { by = "actor.number", one = "{actor:Nom} {verb:bare} {target:par}, mutta vahinkoa ei synny.", many = "{actor:Nom} osuvat {target:ill}, mutta vahinkoa ei synny." }
+other = { by = "actor.number", one = "{actor:Nom} {verb:bare} {target:par}, mutta vahinkoa ei synny.", other = "{actor:Nom} osuvat {target:ill}, mutta vahinkoa ei synny." }
 
 [misses]
 of = "65b86b"
 by = "actor.person"
 you = "Et osu {target:ill}."
-other = { by = "actor.number", one = "{actor:Nom} ei osu {target:ill}.", many = "{actor:Nom} eivät osu {target:ill}." }
+other = { by = "actor.number", one = "{actor:Nom} ei osu {target:ill}.", other = "{actor:Nom} eivät osu {target:ill}." }
 
 [parries]
 of = "35fa13"
@@ -210,14 +210,14 @@ other = "{who:Gen} kilpi kääntää {weapon:acc} takaisin kohti loitsijaansa."
 of = "6e3afe"
 by = "actor.person"
 you = "Ammut {target:par} kohti."
-other = { by = "actor.number", one = "{actor:Nom} ampuu {target:par} kohti.", many = "{actor:Nom} lentävät {target:par} kohti." }
+other = { by = "actor.number", one = "{actor:Nom} ampuu {target:par} kohti.", other = "{actor:Nom} lentävät {target:par} kohti." }
 
 # `target` hides in the wall: the blow finds stone instead of them.
 [strikes_wall]
 of = "c17c10"
 by = "target.person"
-you = { by = "weapon.number", one = "{weapon:Nom} iskee kiveen, kun piileskelet seinässä.", many = "{weapon:Nom} iskevät kiveen, kun piileskelet seinässä." }
-other = { by = "weapon.number", one = "{weapon:Nom} iskee kiveen seinässä piileskelevän {target:gen} sijaan.", many = "{weapon:Nom} iskevät kiveen seinässä piileskelevän {target:gen} sijaan." }
+you = { by = "weapon.number", one = "{weapon:Nom} iskee kiveen, kun piileskelet seinässä.", other = "{weapon:Nom} iskevät kiveen, kun piileskelet seinässä." }
+other = { by = "weapon.number", one = "{weapon:Nom} iskee kiveen seinässä piileskelevän {target:gen} sijaan.", other = "{weapon:Nom} iskevät kiveen seinässä piileskelevän {target:gen} sijaan." }
 
 [throws_at]
 of = "be5e7c"
@@ -229,4 +229,4 @@ other = "{actor:Nom} heittää {target:par} kohti."
 of = "11322f"
 by = "weapon.number"
 one = "{weapon:Nom} kääntyy sivuun ennen kuin se osuu {target:ill}."
-many = "{weapon:Nom} kääntyvät sivuun ennen kuin ne osuvat {target:ill}."
+other = "{weapon:Nom} kääntyvät sivuun ennen kuin ne osuvat {target:ill}."

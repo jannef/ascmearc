@@ -194,6 +194,11 @@ fn generic_spec() -> impl Strategy<Value = GenericSpec> {
             prop::option::of(any::<String>()),
             prop::option::of(any::<String>()),
             any::<String>(),
+            prop::collection::btree_map(
+                prop::sample::select(&["one", "few", "many", "other"][..]).prop_map(str::to_string),
+                any::<String>(),
+                0..3,
+            ),
         ),
     )
         .prop_map(
@@ -206,11 +211,12 @@ fn generic_spec() -> impl Strategy<Value = GenericSpec> {
                 pronouns,
                 number_words,
                 counted,
-                (and, or, label),
+                (and, or, label, plural_forms),
             )| {
                 GenericSpec {
                     forms,
                     plural,
+                    plural_forms,
                     genders: Vec::new(),
                     adjectives,
                     agree,
@@ -325,6 +331,30 @@ proptest! {
         let mut plurals = Plurals::default();
         let _ = plurals.add(&text);
         let _ = plurals.plural(&text);
+    }
+
+    /// A plural rule parses or says why, and a parsed one names a category it declares for any
+    /// count: arbitrary text, and text made of the rule syntax's own words.
+    #[test]
+    fn a_plural_rule_parses_or_says_why(
+        text in prop_oneof![
+            any::<String>(),
+            prop::collection::vec(
+                prop::sample::select(&[
+                    "n", "i", "v", "e", "x", "%", "mod", "=", "!=", "is", "not", "in", "within",
+                    "and", "or", "..", ",", "0", "1", "10", "100", "18446744073709551615", "@",
+                ][..]),
+                0..12,
+            )
+            .prop_map(|words| words.join(" ")),
+        ],
+        n in any::<i64>(),
+    ) {
+        for category in crate::Category::ALL {
+            if let Ok(rules) = crate::PluralRules::empty().with(category, &text) {
+                prop_assert!(rules.categories().contains(&rules.category(n)));
+            }
+        }
     }
 }
 

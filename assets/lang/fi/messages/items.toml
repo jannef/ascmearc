@@ -28,9 +28,9 @@ drop = { text = "Pudotat {what:counted_acc}.", of = "b368e1" }
 # What a temple's decurse took off.
 falls_at_feet = { text = "Se, minkä kirous piti otteessaan, putoaa jalkoihisi.", of = "141b4d" }
 # `what`: what a grown hand held, the player's.
-falls_from_grip = { by = "what.number", one = "{what:Nom} putoaa otteesta, jota ei enää ole.", many = "{what:Nom} putoavat otteesta, jota ei enää ole.", of = "4b612c" }
+falls_from_grip = { by = "what.number", one = "{what:Nom} putoaa otteesta, jota ei enää ole.", other = "{what:Nom} putoavat otteesta, jota ei enää ole.", of = "4b612c" }
 # `what`: the cursed weapon thrown; `other`: the bound thing in the hand, the player's.
-holds_your_hand = { by = "what.number", one = "{what:Nom} ei jätä sinua, mutta {other:nom} pitää kätesi otteessaan.", many = "{what:Nom} eivät jätä sinua, mutta {other:nom} pitää kätesi otteessaan.", of = "9950bd" }
+holds_your_hand = { by = "what.number", one = "{what:Nom} ei jätä sinua, mutta {other:nom} pitää kätesi otteessaan.", other = "{what:Nom} eivät jätä sinua, mutta {other:nom} pitää kätesi otteessaan.", of = "9950bd" }
 it_is_cursed = { text = "Se on kirottu! Sitä ei saa irti.", of = "642c52" }
 it_would_sink = { text = "Se uppoaisi.", of = "74ef1b" }
 # `what`: the light, the player's.
@@ -48,7 +48,7 @@ no_light_ready = { text = "Sinulla ei ole valonlähdettä valmiina.", of = "ec21
 no_longer_burdened = { text = "Kuormasi ei enää paina sinua.", of = "4dc585" }
 # `slot`: the slot as typed.
 no_slot = { text = "Paikkaa `{slot:bare}` ei ole.", of = "71d9ca" }
-no_longer_fits = { by = "what.number", one = "{what:Nom} ei enää sovi sinulle ja putoaa lattialle.", many = "{what:Nom} eivät enää sovi sinulle ja putoavat lattialle.", of = "b1cca4" }
+no_longer_fits = { by = "what.number", one = "{what:Nom} ei enää sovi sinulle ja putoaa lattialle.", other = "{what:Nom} eivät enää sovi sinulle ja putoavat lattialle.", of = "b1cca4" }
 no_such_thing_here = { text = "Täällä ei ole sellaista.", of = "ceb489" }
 not_carrying_anything = { text = "Sinulla ei ole mitään mukanasi.", of = "4a88e2" }
 # `slot`: the slot by its name.
@@ -83,7 +83,7 @@ ready_both_hands = { text = "Otat {what:counted_acc} valmiiksi molempiin käsiis
 # `what`: the ammunition that went into the quiver by itself.
 ready_in_quiver = { text = "Panet {what:counted_acc} valmiiksi viineesi.", of = "fa0d3b" }
 # `what`: a worn ring, the player's.
-slips_from_finger = { by = "what.number", one = "{what:Nom} luiskahtaa sormesta, jota ei enää ole.", many = "{what:Nom} luiskahtavat sormesta, jota ei enää ole.", of = "0eb329" }
+slips_from_finger = { by = "what.number", one = "{what:Nom} luiskahtaa sormesta, jota ei enää ole.", other = "{what:Nom} luiskahtavat sormesta, jota ei enää ole.", of = "0eb329" }
 strain_under_load = { text = "Ponnistelet kuormasi alla.", of = "7ca7f8" }
 take_off = { text = "Riisut {what:counted_acc}.", of = "718e47" }
 # `what`: the item just identified.
@@ -92,7 +92,7 @@ this_is = { text = "Tämä on {what:counted}!", of = "a5ba8c" }
 too_much_to_go_in = { text = "Kannat liikaa mennäksesi sinne.", of = "0dc21e" }
 too_much_to_move = { text = "Kannat liikaa voidaksesi liikkua.", of = "05e980" }
 # `what`: the cursed weapon thrown.
-twists_in_grip = { by = "what.number", one = "{what:Nom} kiertyy otteessasi eikä irtoa kädestäsi.", many = "{what:Nom} kiertyvät otteessasi eivätkä irtoa kädestäsi.", of = "13283b" }
+twists_in_grip = { by = "what.number", one = "{what:Nom} kiertyy otteessasi eikä irtoa kädestäsi.", other = "{what:Nom} kiertyvät otteessasi eivätkä irtoa kädestäsi.", of = "13283b" }
 # An item of `pick_up`'s list (or the one thing picked up): `what` goods for sale picked up,
 # `price` what they cost. In the case of the slot it stands in: `pick_up`'s total object, else
 # the nominative (a list row).
@@ -102,9 +102,9 @@ water_would_put_it_out = { text = "Vesi vain sammuttaisi sen.", of = "a95f2d" }
 wield = { text = "Tartut {what:counted_ill}.", of = "de45bf" }
 wield_both_hands = { text = "Tartut {what:counted_ill} molemmin käsin.", of = "624906" }
 # `what`: a bound thing, the player's.
-will_not_come_off = { by = "what.number", one = "{what:Nom} ei irtoa.", many = "{what:Nom} eivät irtoa.", of = "7ce6e2" }
+will_not_come_off = { by = "what.number", one = "{what:Nom} ei irtoa.", other = "{what:Nom} eivät irtoa.", of = "7ce6e2" }
 # `what`: the cursed weapon thrown, bound in the hand.
-will_not_leave_hand = { by = "what.number", one = "{what:Nom} ei irtoa kädestäsi.", many = "{what:Nom} eivät irtoa kädestäsi.", of = "bc2fb4" }
+will_not_leave_hand = { by = "what.number", one = "{what:Nom} ei irtoa kädestäsi.", other = "{what:Nom} eivät irtoa kädestäsi.", of = "bc2fb4" }
 # A dev action's (`wish:`): `what`, what was put in the pack.
 wished_dev = { text = "Toivottu: {what:counted} (dev).", of = "289f21" }
 # Said after `pick_up`, in the same line: `name` the shopkeeper, `owed` what the player owes.
@@ -112,7 +112,7 @@ you_owe = { text = "Olet {name:all} velkaa {owed:bare} kultaa.", of = "2796dd" }
 
 # `what`: the thing that does not fit the slot (a numeral subject takes a singular verb).
 [does_not_go_there]
-of = "1f67c5"
+of = "0fbd0d"
 by = "what.number"
 one = "{what:Counted_nom} ei sovi siihen."
-many = "{what:Counted_nom} ei sovi siihen."
+other = "{what:Counted_nom} ei sovi siihen."

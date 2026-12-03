@@ -161,4 +161,4 @@ you_owe = "You owe {who:the} {owed:bare} gold."
 [target_called]
 by = "count.number"
 one = "{what:a}"
-many = "{count:bare} {what:bare}"
+other = "{count:bare} {what:bare}"

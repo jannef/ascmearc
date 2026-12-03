@@ -103,7 +103,10 @@ pub trait Morphology: fmt::Debug + Send + Sync {
 
     /// Whether a phrase is plural for a template's `by = "role.number"` variants, the way this
     /// language's plain forms say it: by its count alone unless a language says otherwise (`fi`
-    /// counts a word with no singular, "sakset", as plural, so its verb agrees).
+    /// counts a word with no singular, "sakset", as plural, so its verb agrees). Where it agrees
+    /// with the count (plural for any count but 1), the variant is the count's plural category
+    /// ([`crate::PluralRules`]); where it does not, `other` for one thing said as plural, `one`
+    /// for several said as one.
     fn plural(&self, phrase: &Phrase, _lex: &dyn Lexicon) -> bool {
         phrase.count != 1
     }

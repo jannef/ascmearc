@@ -169,16 +169,16 @@ weather_rain = "rain"
 [hours]
 by = "n.number"
 one = "{n:bare} hour"
-many = "{n:bare} hours"
+other = "{n:bare} hours"
 
 # `n`: how many minutes.
 [minutes]
 by = "n.number"
 one = "{n:bare} minute"
-many = "{n:bare} minutes"
+other = "{n:bare} minutes"
 
 # `n`: how many seconds.
 [seconds]
 by = "n.number"
 one = "{n:bare} second"
-many = "{n:bare} seconds"
+other = "{n:bare} seconds"

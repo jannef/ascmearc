@@ -86,12 +86,12 @@ yours_already = "{who:The} {who:is} yours already."
 [come_to_your_side]
 by = "what.number"
 one = "{what:Counted} comes to your side."
-many = "{what:Num} {what:plural} come to your side."
+other = "{what:Num} {what:plural} come to your side."
 
 [come_with_you]
 by = "pack.number"
 one = "{pack:The} comes with you."
-many = "{pack:The} come with you."
+other = "{pack:The} come with you."
 
 # `who`: the creature that departs; `words`: its kind's departure, `creature:<id>.depart`
 # ("darts away into the straw").
@@ -101,19 +101,19 @@ text = "{who:The} {words:bare}."
 [follow_you_in]
 by = "pack.number"
 one = "{pack:The} follows you in."
-many = "{pack:The} follow you in."
+other = "{pack:The} follow you in."
 
 [heel]
 by = "pack.number"
 one = "{pack:The} comes to heel."
-many = "{pack:The} come to heel."
+other = "{pack:The} come to heel."
 
 [hold]
 by = "pack.number"
 one = "{pack:The} holds."
-many = "{pack:The} hold."
+other = "{pack:The} hold."
 
 [left_behind]
 by = "pack.number"
 one = "{pack:The} is left behind."
-many = "{pack:The} are left behind."
+other = "{pack:The} are left behind."

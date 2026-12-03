@@ -41,7 +41,9 @@ impl Default for Morphologies {
                 Ok(Box::new(Fi::new(file.number_words)))
             })
             .with("generic", |file: &LangFile| match &file.generic {
-                Some(spec) => Ok(Box::new(Generic::new(spec.clone()))),
+                Some(spec) => Ok(Box::new(
+                    Generic::new(spec.clone()).with_plurals(file.plurals.clone()),
+                )),
                 None => Err(LangError::NoGenericTable),
             })
     }

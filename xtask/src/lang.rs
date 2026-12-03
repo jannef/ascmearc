@@ -40,12 +40,23 @@ use std::path::{Path, PathBuf};
 /// The English every other language is checked against.
 const ENGLISH: &str = "en";
 
-/// The features a template's variants select on, with the values each takes (`Arg::feature`).
+/// The features a template's variants select on, with the values each takes (`Arg::feature`);
+/// `number`'s are the language's plural categories ([`plural_keys`]).
 const FEATURES: &[(&str, &[&str])] = &[
     ("gender", &["male", "female", "other", "neuter"]),
-    ("number", &["one", "many"]),
     ("person", &["you", "other"]),
 ];
+
+/// The feature whose values are the language's plural categories (`lang.toml`'s `[plurals]`).
+const NUMBER_FEATURE: &str = "number";
+
+/// The keys a `by = "<role>.number"` variant takes in `language`: its plural categories (English
+/// and Finnish: `one`, `other`).
+fn plural_keys(language: &Language) -> Vec<&'static str> {
+    (language.plurals().categories().into_iter())
+        .map(|c| c.name())
+        .collect()
+}
 
 /// Forms every language accepts, beside its module's own: a list's (`Arg::List`'s conjunctions, and
 /// `lines`: one speech of several lines, said in turn), and `label`, a name shown alone (#2000).
@@ -438,11 +449,12 @@ fn slots(template: &Template) -> Vec<(String, String)> {
 /// feature never takes (a typo there would only ever render `else`), and, for a translation
 /// (`english_roles`, the roles its English entry names), a role English does not pass. Variants
 /// on the slot's form (`by = "slot.form"`, any entry: the slot it is said in) take the
-/// language's `forms`.
+/// language's `forms`, and variants on a number its plural categories (`numbers`).
 fn shape_problems(
     template: &Template,
     english_roles: Option<&[String]>,
     forms: &BTreeSet<String>,
+    numbers: &[&str],
 ) -> Vec<String> {
     let mut out = Vec::new();
     let Template::Variants {
@@ -455,7 +467,11 @@ fn shape_problems(
         return out;
     };
     let slot = role == SLOT_ROLE;
-    match FEATURES.iter().find(|(f, _)| f == feature) {
+    let values = match feature.as_str() {
+        NUMBER_FEATURE => Some(numbers),
+        _ => FEATURES.iter().find(|(f, _)| f == feature).map(|(_, v)| *v),
+    };
+    match values {
         _ if slot && feature != FORM_FEATURE => out.push(format!(
             "`by = \"{role}.{feature}\"`: the slot has only `{FORM_FEATURE}`"
         )),
@@ -469,7 +485,7 @@ fn shape_problems(
         None => out.push(format!(
             "`by = \"{role}.{feature}\"`: no feature `{feature}` (only gender, number, person)"
         )),
-        Some((_, values)) => {
+        Some(values) => {
             for key in variants.keys().filter(|k| !values.contains(&k.as_str())) {
                 out.push(format!(
                     "`by = \"{role}.{feature}\"`: `{key}` is no value of it ({})",
@@ -485,7 +501,7 @@ fn shape_problems(
         ));
     }
     for variant in variants.values().chain(otherwise.iter().map(AsRef::as_ref)) {
-        out.extend(shape_problems(variant, english_roles, forms));
+        out.extend(shape_problems(variant, english_roles, forms, numbers));
     }
     out
 }
@@ -596,6 +612,7 @@ pub fn check(langs: &BTreeMap<String, LangFiles>, strict: &[String]) -> Report {
             entries,
             &english,
             &forms,
+            &plural_keys(&language),
             strict.contains(code),
             &mut report,
         );
@@ -617,6 +634,7 @@ fn check_entries(
     entries: &Entries,
     english: &Entries,
     forms: &BTreeSet<String>,
+    numbers: &[&str],
     strict: bool,
     report: &mut Report,
 ) {
@@ -649,7 +667,9 @@ fn check_entries(
                 }
             }
             let english_roles = (source.filter(|_| !is_english)).map(|s| s.template.roles());
-            for problem in shape_problems(&entry.template, english_roles.as_deref(), forms) {
+            let problems =
+                shape_problems(&entry.template, english_roles.as_deref(), forms, numbers);
+            for problem in problems {
                 report.errors.push(format!("{code}: {id}: {problem}"));
             }
             if let Some(src) = source.filter(|_| !is_english) {
@@ -1088,7 +1108,7 @@ mod tests {
             format!(
                 "lines = {{ text = \"{{lines:lines}}\", of = \"{}\" }}\n\
                  mixed = {{ text = \"{{who:And}} seuraavat sinua.\", of = \"{}\" }}\n\
-                 [follower]\nof = \"{}\"\nby = \"who.number\"\none = \"{item}\"\nmany = \"{{who:nom}}\"\n",
+                 [follower]\nof = \"{}\"\nby = \"who.number\"\none = \"{item}\"\nother = \"{{who:nom}}\"\n",
                 fnv6("{lines:lines}"),
                 fnv6("{who:And} follow you."),
                 fnv6("{who:the}"),
@@ -1165,6 +1185,46 @@ mod tests {
         let e = errors(&world(&[("messages/combat.toml", &xx)]));
         assert!(
             e.iter().any(|m| m.contains("`others` is no value")),
+            "{e:?}"
+        );
+    }
+
+    /// A number's variants take the language's plural categories: `one` and `other` by default,
+    /// what its `[plurals]` declares besides.
+    #[test]
+    fn number_variants_take_the_languages_plural_categories() {
+        let hit = |keys: &str| {
+            format!(
+                "[hit]\nof = \"{}\"\nby = \"actor.number\"\n{keys}",
+                hit_hash()
+            )
+        };
+        let e = errors(&world(&[(
+            "messages/combat.toml",
+            &hit("one = \"Osuu.\"\nmany = \"Osuvat.\"\n"),
+        )]));
+        assert!(
+            e.iter()
+                .any(|m| m.contains("`many` is no value of it (one, other)")),
+            "{e:?}"
+        );
+        let e = errors(&world(&[(
+            "messages/combat.toml",
+            &hit("one = \"Osuu.\"\nother = \"Osuvat.\"\n"),
+        )]));
+        assert!(e.is_empty(), "{e:?}");
+        let few = "name = \"xx\"\ncode = \"xx\"\nmorphology = \"en\"\nfallback = \"en\"\n\
+                   [plurals]\none = \"n = 1\"\nfew = \"n = 2..4\"\nmany = \"n = 5..9\"\n";
+        let e = errors(&world(&[
+            ("lang.toml", few),
+            (
+                "messages/combat.toml",
+                &hit("one = \"a\"\nfew = \"b\"\nmany = \"c\"\nother = \"d\"\ntwo = \"e\"\n"),
+            ),
+        ]));
+        assert_eq!(e.len(), 1, "{e:?}");
+        assert!(
+            e[0].contains("`two` is no value of it (one, few, many, other)"),
             "{e:?}"
         );
     }

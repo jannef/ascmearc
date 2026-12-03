@@ -9,10 +9,10 @@ of = "03caaf"
 text = "Esc takaisin"
 
 [blanks]
-of = "a02cfd"
+of = "a5c33c"
 by = "n.number"
 one = "Sinulla on {n:bare} tyhjä käärö."
-many = "Sinulla on {n:bare} tyhjää kääröä."
+other = "Sinulla on {n:bare} tyhjää kääröä."
 
 [blanks_none]
 of = "84f1c4"

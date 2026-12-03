@@ -15,7 +15,7 @@ text = "{own:bare} or Esc close"
 [note]
 by = "count.number"
 one = "The log keeps the last message."
-many = "The log keeps the last {count:bare} messages."
+other = "The log keeps the last {count:bare} messages."
 
 # The paging keys in the footer: `next` and `prev`, the keys that scroll a panel's height.
 [page]

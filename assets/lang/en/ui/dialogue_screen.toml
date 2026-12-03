@@ -66,13 +66,13 @@ text = "Pay {total:bare} gold"
 [per_cursed]
 by = "count.number"
 one = "{price:bare} gold to free you of the one cursed thing you wear."
-many = "{price:bare} gold for each of the {count:bare} cursed things you wear: {total:bare} gold in all."
+other = "{price:bare} gold for each of the {count:bare} cursed things you wear: {total:bare} gold in all."
 
 # An appraisal, per thing carried and not known: `price`, each; `count`, how many; `total`.
 [per_unknown]
 by = "count.number"
 one = "{price:bare} gold for each of the one thing you carry and do not know: {total:bare} gold in all."
-many = "{price:bare} gold for each of the {count:bare} things you carry and do not know: {total:bare} gold in all."
+other = "{price:bare} gold for each of the {count:bare} things you carry and do not know: {total:bare} gold in all."
 
 # Refusing the wizard spoken to, in a quarrel: `who`.
 [refuse]

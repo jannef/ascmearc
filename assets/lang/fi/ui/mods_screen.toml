@@ -13,10 +13,10 @@ of = "842d56"
 text = "Avaa modikansio"
 
 [applied]
-of = "11228b"
+of = "0aa5a9"
 by = "n.number"
 one = "Otettu käyttöön: {n:bare} modi päällä."
-many = "Otettu käyttöön: {n:bare} modia päällä."
+other = "Otettu käyttöön: {n:bare} modia päällä."
 
 [applied_none]
 of = "4aac5a"
