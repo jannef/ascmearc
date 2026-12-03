@@ -1,18 +1,21 @@
 //! The event list (design §7.1): the compiled piece. Notes are stored whole, with an onset and
 //! a length; NoteOn and NoteOff are a view of them ([`Score::wire`]).
+//!
+//! A [`Score`] holds only what a synthesiser plays, so anything can make one: the ABC compiler
+//! ([`crate::perform::compile`]), a MIDI importer, or a generator. What compiling ABC found out
+//! on the way (the bars, the notes' places in the text, the warnings) is its
+//! [`crate::report::Report`], beside the score and never inside it.
 
-use crate::abc::ast::Span;
-use crate::expand::{Bar, TempoMark};
 use crate::fixed::Fixed;
 use crate::time::{Ratio, Seconds, TempoMap, Time};
 
-/// A compiled piece.
+/// A compiled piece: its events.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Score {
     /// One a voice of the score, in the score's order.
     pub channels: Vec<Channel>,
-    /// Sorted by (onset, channel, pitch, then the place it was written); a note's id is its
-    /// index here.
+    /// Sorted by onset (the compiler's ties: channel, pitch, then the place it was written); a
+    /// note's id is its index here.
     pub notes: Vec<Note>,
     /// Sorted by (note, from).
     pub note_ramps: Vec<NoteRamp>,
@@ -20,24 +23,10 @@ pub struct Score {
     /// cover the piece from 0 to its end with no gap.
     pub channel_ramps: Vec<ChannelRamp>,
     pub tempo: TempoMap,
-    /// The bar map, as played.
-    pub bars: Vec<Bar>,
     pub length: Time,
     pub looped: Option<Loop>,
     /// The piece's trim in dB, after the loudness reference (`[piece].gain`, design §10.5).
     pub gain: Fixed,
-    /// The `X:` number it was compiled from.
-    pub tune: u32,
-    /// The performance's expressions, for the dump: each word beside what it was turned into.
-    pub expressions: Vec<Expression>,
-    /// The score's `Q:` marks a performance's `[tempo]` replaced (design §6.3), for the dump.
-    pub replaced: Vec<TempoMark>,
-    /// The Timeline's summary of what was read and not played.
-    pub ignored: Vec<(String, u32)>,
-    /// The parser's warnings (design §4.1: deprecated forms, read and played), for the log and
-    /// the dump. [`crate::perform::compile`] fills it; [`crate::perform::perform`], which starts
-    /// from a Timeline, has none to give.
-    pub warnings: Vec<crate::abc::Diagnostic>,
 }
 
 /// A voice of the score, as the synthesiser plays it.
@@ -78,8 +67,6 @@ pub struct Note {
     pub pitch: Fixed,
     /// dB: the dynamic, an accent, an expression.
     pub gain: Fixed,
-    /// The written note it came from.
-    pub span: Span,
 }
 
 impl Note {
@@ -139,20 +126,6 @@ pub struct Loop {
     pub from: Time,
     /// Seconds.
     pub rest: Ratio,
-}
-
-/// A performance's expression (design §6.1), as applied.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Expression {
-    pub word: String,
-    /// The position as the performance wrote it.
-    pub at: String,
-    pub voices: Vec<String>,
-    pub gain: Option<Fixed>,
-    /// A share of each note's written length, exact.
-    pub gate: Option<Ratio>,
-    /// How many notes it reached.
-    pub notes: u32,
 }
 
 /// An event of the wire view, at its time.

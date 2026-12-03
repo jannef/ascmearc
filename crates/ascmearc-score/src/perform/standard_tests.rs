@@ -19,13 +19,14 @@ fn t(n: i64, d: i64) -> Time {
 #[test]
 fn a_score_and_its_midi_with_no_file() {
     let perf = Performance::default().voice("1", "piano");
-    let score = compile(
+    let compiled = compile(
         &Texts::code(SCALE),
         &perf,
         &Defaults::standard(),
         &Limits::DEFAULT,
     )
     .unwrap_or_else(|e| panic!("{}", e[0]));
+    let score = &compiled.score;
     assert_eq!(score.channels.len(), 1);
     assert_eq!(score.channels[0].patch, "piano");
     let pitches: Vec<i32> = score.notes.iter().map(|n| n.pitch.0 >> 16).collect();
@@ -38,7 +39,7 @@ fn a_score_and_its_midi_with_no_file() {
         // `mf`, the standard's start: 40 log10(90 / 127) is -5.98 dB.
         assert_eq!(n.gain, Fixed::int(-6).expect("fits"));
     }
-    let mid = crate::midi::smf(&score).expect("a .mid");
+    let mid = crate::midi::smf(score, &compiled.report.bars).expect("a .mid");
     assert!(mid.starts_with(b"MThd"));
 }
 
@@ -66,7 +67,8 @@ fn a_performance_in_code_restates_a_field() {
         &Defaults::standard(),
         &Limits::DEFAULT,
     )
-    .unwrap_or_else(|e| panic!("{}", e[0]));
+    .unwrap_or_else(|e| panic!("{}", e[0]))
+    .score;
     assert!(score.notes.iter().all(|n| n.length == t(1, 8)));
 }
 

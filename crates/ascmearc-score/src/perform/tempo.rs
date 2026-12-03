@@ -22,7 +22,7 @@ use crate::time::{
 pub(crate) fn looped(
     timeline: &Timeline,
     perf: &Performance,
-    notes: &[Note],
+    built: &Built,
 ) -> Result<Option<Loop>, Fault> {
     let Some(l) = &perf.looped else {
         return Ok(None);
@@ -49,10 +49,13 @@ pub(crate) fn looped(
     }
     let rest = settings::check_exact(&l.rest, settings::REST, From::Performance, "[loop].rest")?;
     if from.is_positive()
-        && let Some(n) = notes.iter().find(|n| n.onset < from && n.end() > from)
+        && let Some(n) = built
+            .notes
+            .iter()
+            .find(|n| n.onset < from && n.end() > from)
     {
         return Err(Fault::score(
-            n.span,
+            built.spans[n.id as usize],
             "4.11",
             "note",
             format!(
@@ -214,7 +217,7 @@ fn grid(
         })?;
     }
     let note_fault = |n: &Note| {
-        let span = n.span;
+        let span = built.spans[n.id as usize];
         move || {
             Fault::score(
                 span,

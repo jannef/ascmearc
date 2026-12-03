@@ -3,11 +3,11 @@
 //! as `midi-msg` reads it. Our code reading our code: not an oracle until a second
 //! implementation that reads Clip Files exists.
 
+use super::Error;
 use super::read::{self, Read};
-use super::smf_tests::{compile_with, expected, found, ticks};
-use super::{Error, clip, smf};
+use super::smf_tests::{clip, compile_with, expected, found, smf, ticks};
 use crate::fixed::Fixed;
-use crate::score::Score;
+use crate::report::Compiled;
 use crate::time::Time;
 
 fn t(n: i64, d: i64) -> Time {
@@ -89,7 +89,7 @@ fn the_words_are_the_specifications() {
 
 /// The Clip File's content, as our reader reads it, against the `.mid`'s through `midi-msg`:
 /// the same clock, notes, tempos (to the rounding of each unit), meters, and programs.
-pub(super) fn same_content(s: &Score) -> (Read, Read) {
+pub(super) fn same_content(s: &Compiled) -> (Read, Read) {
     let c = read::clip(&clip(s).expect("a Clip File"));
     let m = read::smf(&smf(s).expect("a .mid"));
     assert_eq!(c.per_quarter, m.per_quarter, "one clock");
@@ -112,7 +112,7 @@ pub(super) fn same_content(s: &Score) -> (Read, Read) {
     let programs = |r: &Read| r.programs.iter().map(|p| (p.1, p.2)).collect::<Vec<_>>();
     assert_eq!(
         programs(&c).len(),
-        s.channels.iter().filter(|c| c.gm.is_some()).count()
+        s.score.channels.iter().filter(|c| c.gm.is_some()).count()
     );
     assert!(programs(&c).iter().all(|p| programs(&m).contains(p)));
     (c, m)
@@ -154,7 +154,7 @@ fn a_unison_and_a_pitch_off_the_grid_are_notes_with_a_pitch_of_their_own() {
         "",
     );
     // D a quarter tone sharp.
-    s.notes[2].pitch = Fixed(s.notes[2].pitch.0 + 0x8000);
+    s.score.notes[2].pitch = Fixed(s.score.notes[2].pitch.0 + 0x8000);
     let w = words(&clip(&s).expect("exports"));
     let ons: Vec<(u32, u32)> = w
         .windows(2)
@@ -186,8 +186,8 @@ fn a_notes_ramps_are_its_own_controllers() {
         "",
     );
     // And a pitch ramp on F, a semitone up over its first half.
-    let f = s.notes[3];
-    s.note_ramps.push(crate::score::NoteRamp {
+    let f = s.score.notes[3];
+    s.score.note_ramps.push(crate::score::NoteRamp {
         note: 3,
         param: crate::score::NoteParam::Pitch,
         from: f.onset,
@@ -206,7 +206,10 @@ fn a_notes_ramps_are_its_own_controllers() {
         .collect();
     assert!(volume.len() > 3);
     assert!(volume.windows(2).all(|w| w[0].1 <= w[1].1), "{volume:?}");
-    assert_eq!(volume.last(), Some(&(ticks(s.notes[1].end(), q), u32::MAX)));
+    assert_eq!(
+        volume.last(),
+        Some(&(ticks(s.score.notes[1].end(), q), u32::MAX))
+    );
     // F's pitch (#3, 7.25): 65 at its onset, 66 at 1/16 on, exact, and 65 again at its end.
     let pitch: Vec<(u64, u32)> = c
         .per_note
@@ -241,8 +244,8 @@ fn a_long_silence_is_counted_out_in_full_clockstamps() {
         None,
         "gate = 1\n",
     );
-    s.notes[0].length = t(300, 1);
-    s.notes[1].onset = t(1, 16384);
+    s.score.notes[0].length = t(300, 1);
+    s.score.notes[1].onset = t(1, 16384);
     let bytes = clip(&s).expect("exports");
     let w = words(&bytes);
     // A full Delta Clockstamp and a NOOP before the rest is told.

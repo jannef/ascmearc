@@ -31,6 +31,7 @@
 //! and pan are controllers 7 and 10 at 32 bits; a voice's General MIDI program is a Program
 //! Change with no bank (§7.4.9).
 
+use crate::expand::Bar;
 use crate::fixed::Fixed;
 use crate::score::{ChanParam, NoteParam, Score};
 use crate::time::Time;
@@ -38,7 +39,7 @@ use crate::time::Time;
 use super::level::{pan32, velocity16, volume32};
 use super::{
     Clock, Error, below_peak, channel_gain, channel_pan, conductor_times, lane_steps, meters,
-    note_offset, note_ramps, note_steps, onset_gain, per_quarter, place, tempos,
+    note_offset, note_ramps, note_steps, onset_gain, per_quarter, tempos,
 };
 
 /// The most ticks a quarter note the DCTPQ holds: 16 bits.
@@ -55,15 +56,16 @@ const CHANNELS: usize = 256;
 const PITCH_7_25: u8 = 3;
 const VOLUME: u8 = 7;
 
-/// The `.midi2` of a score.
-pub fn clip(score: &Score) -> Result<Vec<u8>, Error> {
+/// The `.midi2` of a score. `bars` is its bar map, for the time signatures and the errors'
+/// places (the [module](super)'s note).
+pub fn clip(score: &Score, bars: &[Bar]) -> Result<Vec<u8>, Error> {
     if score.channels.len() > CHANNELS {
         return Err(Error::Channels {
             needed: score.channels.len(),
             limit: CHANNELS,
         });
     }
-    let mut times = conductor_times(score);
+    let mut times = conductor_times(score, bars);
     for c in 0..score.channels.len() {
         let c = u16::try_from(c).expect("at most 256");
         times.extend(
@@ -85,12 +87,12 @@ pub fn clip(score: &Score) -> Result<Vec<u8>, Error> {
             times.extend(note_steps(&ramps).into_iter().map(|t| (t, Some(n.id))));
         }
     }
-    let clock = Clock::new(score, times, DIVISION_MAX)?;
+    let clock = Clock::new(score, bars, times, DIVISION_MAX)?;
     let mut events: Vec<Event> = Vec::new();
     conductor(score, &clock, &mut events)?;
     channels(score, &clock, &mut events)?;
     notes(score, &clock, &mut events)?;
-    let end = clock.at(score, score.length, TICK_MAX)?;
+    let end = clock.at(score.length, TICK_MAX)?;
     let end = events.iter().map(|e| e.0).max().unwrap_or(0).max(end);
 
     let mut out = Vec::new();
@@ -152,18 +154,18 @@ fn words(out: &mut Vec<u8>, w: &[u32]) {
 
 fn conductor(score: &Score, clock: &Clock, events: &mut Vec<Event>) -> Result<(), Error> {
     for (t, period) in tempos(score) {
-        let tick = clock.at(score, t, TICK_MAX)?;
+        let tick = clock.at(t, TICK_MAX)?;
         let ten_ns = per_quarter(period, 100_000_000)
             .and_then(|x| u32::try_from(x).ok())
             .filter(|&x| x > 0)
             .ok_or_else(|| Error::Tempo {
-                place: place(score, t),
+                place: clock.place(t),
             })?;
         // Flex Data, group 0, form 0, address 1 (the group), bank 0, status 0.
         events.push((tick, SETUP, vec![0xD010_0000, ten_ns, 0, 0]));
     }
-    for (t, m) in meters(score) {
-        let tick = clock.at(score, t, TICK_MAX)?;
+    for (t, m) in meters(score, clock.bars) {
+        let tick = clock.at(t, TICK_MAX)?;
         let w1 = (u32::from(m.numerator) << 24) | (u32::from(m.exponent) << 16) | (8 << 8);
         events.push((tick, SETUP, vec![0xD010_0001, w1, 0, 0]));
     }
@@ -200,7 +202,7 @@ fn channels(score: &Score, clock: &Clock, events: &mut Vec<Event>) -> Result<(),
         times.dedup();
         let (mut volume, mut pan) = (None, None);
         for t in times {
-            let tick = clock.at(score, t, TICK_MAX)?;
+            let tick = clock.at(t, TICK_MAX)?;
             let v = volume32(channel_gain(score, ch, t));
             if volume != Some(v) {
                 events.push((tick, CONTROL, vec![voice_word(ch, 0xB, 7, 0), v]));
@@ -222,7 +224,7 @@ fn notes(score: &Score, clock: &Clock, events: &mut Vec<Event>) -> Result<(), Er
     for n in &score.notes {
         let place_of = || Error::Pitch {
             note: n.id,
-            place: place(score, n.onset),
+            place: clock.place(n.onset),
         };
         let semitone = n.pitch.0 >> 16;
         if !(0..128).contains(&semitone) {
@@ -247,8 +249,8 @@ fn notes(score: &Score, clock: &Clock, events: &mut Vec<Event>) -> Result<(), Er
             let v = (i64::from(n.pitch.0) + (1 << 6)) >> 7;
             (3, u32::try_from(v.clamp(0, 0xFFFF)).expect("16 bits"))
         };
-        let on = clock.at(score, n.onset, TICK_MAX)?;
-        let off = clock.at(score, n.end(), TICK_MAX)?;
+        let on = clock.at(n.onset, TICK_MAX)?;
+        let off = clock.at(n.end(), TICK_MAX)?;
         let ch = n.channel;
         events.push((
             on,
@@ -266,7 +268,7 @@ fn notes(score: &Score, clock: &Clock, events: &mut Vec<Event>) -> Result<(), Er
             for t in note_steps(&gains) {
                 let v = volume32(below_peak(score, n.id, t));
                 if last != Some(v) {
-                    let tick = clock.at(score, t, TICK_MAX)?;
+                    let tick = clock.at(t, TICK_MAX)?;
                     let rank = if tick == on { AFTER_ON } else { CONTROL };
                     events.push((tick, rank, vec![voice_word(ch, 0x0, index, VOLUME), v]));
                     last = Some(v);
@@ -288,7 +290,7 @@ fn notes(score: &Score, clock: &Clock, events: &mut Vec<Event>) -> Result<(), Er
                     .unwrap_or(n.pitch);
                 let v = pitch_7_25(p);
                 if last != Some(v) {
-                    let tick = clock.at(score, t, TICK_MAX)?;
+                    let tick = clock.at(t, TICK_MAX)?;
                     let rank = if tick == on { AFTER_ON } else { CONTROL };
                     events.push((tick, rank, vec![voice_word(ch, 0x0, index, PITCH_7_25), v]));
                     last = Some(v);

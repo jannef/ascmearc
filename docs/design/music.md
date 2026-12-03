@@ -750,9 +750,9 @@ pub struct Score {
     pub note_ramps: Vec<NoteRamp>,     // sorted by (note, from)
     pub channel_ramps: Vec<ChannelRamp>, // sorted by (channel, param, from)
     pub tempo: TempoMap,          // §7.3
-    pub bars: Vec<Bar>,
     pub length: Time,
     pub looped: Option<Loop>,     // §7.4: from, and the rest in exact seconds
+    pub gain: Fixed,              // the piece's trim, dB (§10.5)
 }
 pub struct Note {
     pub id: NoteId,        // u32: its place in the order above, so ids are stable and dense
@@ -761,13 +761,19 @@ pub struct Note {
     pub length: Time,      // sounding: after the gate. Always above zero
     pub pitch: Fixed,      // semitones, 60 = middle C, 16.16 fixed point
     pub gain: Fixed,       // dB, 16.16 fixed point: dynamics, accents
-    pub span: Span,        // the written note it came from
 }
 pub struct NoteRamp    { pub note: NoteId, pub param: NoteParam,  pub from: Time, pub to: Time, pub start: Fixed, pub end: Fixed }
 pub struct ChannelRamp { pub channel: u16, pub param: ChanParam, pub from: Time, pub to: Time, pub start: Fixed, pub end: Fixed }
 pub enum NoteParam { Gain, Pitch }      // dB; semitones. Added to the note's own
 pub enum ChanParam { Gain, Pan }        // dB; −1 to 1
 ```
+
+The `Score` is the events alone, nothing of ABC, so a MIDI importer or a generator makes one
+without inventing places (#2429). What the ABC compile reports beside it is a `Report` (the
+tune's `X:`, the bar map as played, each note's written span indexed by its id, the
+expressions, the replaced `Q:`s, what was ignored, the parser's warnings); `compile` gives
+both, `Compiled { score, report }`. The dump, the voice check's messages, and the export's
+time signatures read the report; nothing that plays a score does.
 
 **What is MIDI 2.0's** (§19; the PR that writes the exporter checks each against the
 specification's text): a note has an identity that later messages address; pitch and
@@ -2135,8 +2141,9 @@ A dev tool and a test oracle. Never read by the game; nothing it writes is commi
 
 ### 13.1 The writers
 
-`ascmearc_score::midi::clip(&Score)` and `::smf(&Score)`, each `-> Result<Vec<u8>, Error>`:
-pure functions, no I/O. `cargo xtask music --midi` writes both to `target/music/`.
+`ascmearc_score::midi::clip(&Score, &[Bar])` and `::smf(&Score, &[Bar])`, each `->
+Result<Vec<u8>, Error>`, the bars (the compile's report's) giving the time signatures and the
+errors' places: pure functions, no I/O. `cargo xtask music --midi` writes both to `target/music/`.
 
 | Ours | In the Clip File (MIDI 2.0) | In the `.mid` (SMF 1.0, format 1) |
 |---|---|---|

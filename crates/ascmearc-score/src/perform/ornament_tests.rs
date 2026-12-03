@@ -3,7 +3,7 @@
 //! event list typed in as fractions. Most set `[gate].default = 1`, so that the numbers are
 //! the ornament's alone; the ones with the default gate say so.
 
-use super::tests::{db, piece, t};
+use super::tests::{compiled, db, piece, t};
 use crate::fixed::Fixed;
 use crate::score::{NoteParam, NoteRamp, Score};
 use crate::time::Time;
@@ -423,7 +423,7 @@ fn an_accent_on_an_ornament_is_on_its_first_note() {
 #[test]
 fn the_dump_reads_graces_and_ornaments_as_notes() {
     let abc = abc("4/4", "1/4", "Eb", "!p!C {d}MD !slide!E !arpeggio![CEG]|");
-    let s = piece(&abc, WHOLE);
+    let s = compiled(&abc, WHOLE);
     insta::assert_snapshot!(crate::dump::score(&s, "ornaments", &abc));
 }
 

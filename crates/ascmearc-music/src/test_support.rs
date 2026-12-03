@@ -53,7 +53,7 @@ pub(crate) fn score(abc: &str, perf: &str) -> Score {
         defaults: DEFAULTS,
     };
     match compile(&texts, &p, &d, &Limits::DEFAULT) {
-        Ok(s) => s,
+        Ok(c) => c.score,
         Err(e) => panic!("{}", e[0]),
     }
 }

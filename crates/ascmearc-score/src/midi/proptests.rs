@@ -10,30 +10,33 @@
 
 use proptest::prelude::*;
 
+use super::Error;
 use super::clip_tests::same_content;
-use super::smf_tests::round_trip;
-use super::{Error, clip, smf};
+use super::smf_tests::{clip, round_trip, smf};
 use crate::fixed::Fixed;
 use crate::perform::proptests::{perform, piece};
-use crate::score::{NoteParam, NoteRamp, Score};
+use crate::report::Compiled;
+use crate::score::{NoteParam, NoteRamp};
 use crate::time::Time;
 
 /// The ticks a quarter note a subset of the file's times needs, or `None` past `u64`.
-fn needed(s: &Score) -> Option<u64> {
+fn needed(s: &Compiled) -> Option<u64> {
     fn quarters_den(t: Time) -> u64 {
         t.checked_scale(4, 1).expect("fits").den().unsigned_abs()
     }
     let mut dens = Vec::new();
-    for n in &s.notes {
+    for n in &s.score.notes {
         dens.push(quarters_den(n.onset));
         dens.push(quarters_den(n.end()));
     }
     let ramps = s
+        .score
         .note_ramps
         .iter()
         .map(|r| (r.from, r.to, r.start != r.end))
         .chain(
-            s.channel_ramps
+            s.score
+                .channel_ramps
                 .iter()
                 .map(|r| (r.from, r.to, r.start != r.end)),
         );
@@ -45,18 +48,18 @@ fn needed(s: &Score) -> Option<u64> {
             dens.push(crate::time::lcm(quarters_den(from), 8)?);
         }
     }
-    let d = i64::try_from(s.tempo.grid).ok()?;
-    for seg in &s.tempo.segments {
+    let d = i64::try_from(s.score.tempo.grid).ok()?;
+    for seg in &s.score.tempo.segments {
         dens.push(quarters_den(Time::new(i64::try_from(seg.from).ok()?, d)?));
     }
-    dens.push(quarters_den(s.length));
+    dens.push(quarters_den(s.score.length));
     dens.into_iter().try_fold(1, crate::time::lcm)
 }
 
 /// Exports with `export`, or checks that its refusal holds.
 fn exports(
-    s: &Score,
-    export: fn(&Score) -> Result<Vec<u8>, Error>,
+    s: &Compiled,
+    export: fn(&Compiled) -> Result<Vec<u8>, Error>,
     limit: u64,
 ) -> Result<bool, TestCaseError> {
     match export(s) {
@@ -92,7 +95,7 @@ proptest! {
         }
         if midi2 {
             let c = super::read::clip(&clip(&s).expect("exports"));
-            prop_assert_eq!(c.notes.len(), s.notes.len());
+            prop_assert_eq!(c.notes.len(), s.score.notes.len());
         }
     }
 
@@ -104,14 +107,14 @@ proptest! {
         picks in proptest::collection::vec((any::<proptest::sample::Index>(), -12_i32..=12), 1..4),
     ) {
         let mut s = perform(&p.abc(8, 0), &p.performance())?;
-        prop_assume!(!s.notes.is_empty());
+        prop_assume!(!s.score.notes.is_empty());
         for (k, semitones) in picks {
-            let n = s.notes[k.index(s.notes.len())];
-            if s.note_ramps.iter().any(|r| r.note == n.id && r.param == NoteParam::Pitch) {
+            let n = s.score.notes[k.index(s.score.notes.len())];
+            if s.score.note_ramps.iter().any(|r| r.note == n.id && r.param == NoteParam::Pitch) {
                 continue;
             }
             let half = n.length.checked_scale(1, 2).expect("fits");
-            s.note_ramps.push(NoteRamp {
+            s.score.note_ramps.push(NoteRamp {
                 note: n.id,
                 param: NoteParam::Pitch,
                 from: n.onset,
@@ -120,13 +123,13 @@ proptest! {
                 end: Fixed::int(semitones).expect("fits"),
             });
         }
-        s.note_ramps.sort_by_key(|r| (r.note, r.from, r.param));
+        s.score.note_ramps.sort_by_key(|r| (r.note, r.from, r.param));
         if exports(&s, smf, 0x7FFF)? {
             round_trip(&s);
         }
         if exports(&s, clip, 0xFFFF)? {
             let c = super::read::clip(&clip(&s).expect("exports"));
-            prop_assert_eq!(c.notes.len(), s.notes.len());
+            prop_assert_eq!(c.notes.len(), s.score.notes.len());
             prop_assert!(c.per_note.iter().all(|x| x.3 == 3 || x.3 == 7));
         }
     }

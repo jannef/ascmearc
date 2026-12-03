@@ -9,8 +9,9 @@
 //! standard; strictly under a `%abc-2.1` first line, and loosely, as the standard's §2.1 asks,
 //! when the file names no version or an older one. [`expand`] unrolls a tune into its Timeline (M2a), [`time::TempoMap`] turns
 //! its positions into exact seconds and samples (§7.3, M2b), and [`perform`] makes a Timeline
-//! and its performance file into a [`score::Score`], the event list (§6, §7; M2c), which
-//! [`midi`] exports as MIDI files (§13, M2d). The crate ships its own defaults
+//! and its performance file into a [`score::Score`], the event list (§6, §7; M2c), beside the
+//! compile's [`report::Report`] (the bars, the notes' places, the warnings), which nothing that
+//! plays the score needs; [`midi`] exports a score as MIDI files (§13, M2d). The crate ships its own defaults
 //! ([`perform::file::Defaults::standard`]) and a performance can be built in code, so ABC text
 //! becomes a score with no file at all (the example in [`perform`]).
 //!
@@ -31,6 +32,7 @@ pub mod fixed;
 pub mod midi;
 pub mod pattern;
 pub mod perform;
+pub mod report;
 pub mod score;
 pub mod time;
 

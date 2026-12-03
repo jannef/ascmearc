@@ -5,7 +5,8 @@ use std::fmt::Write;
 
 use crate::expand::{Grace, Item, Mark, Pitch, Timeline};
 use crate::perform;
-use crate::score::{ChanParam, NoteParam, Score};
+use crate::report::Compiled;
+use crate::score::{ChanParam, NoteParam};
 use crate::time::Time;
 
 /// The whole Timeline: its bars, tempos, every item of every voice with its marks and
@@ -155,14 +156,16 @@ pub fn notes(t: &Timeline) -> String {
 
 /// The event list (design §7.5): the piece's summary, the tempo map's segments, the channels,
 /// every note, every ramp, the expressions, the replaced tempos, what was ignored, and the
-/// parser's warnings, one a line (`warning none` without). `abc` is
-/// the score's text, for each note's line and column; `name` the piece's.
-pub fn score(s: &Score, name: &str, abc: &str) -> String {
+/// parser's warnings, one a line (`warning none` without): the score's events and the compile's
+/// report together. `abc` is the score's text, for each note's line and column; `name` the
+/// piece's.
+pub fn score(compiled: &Compiled, name: &str, abc: &str) -> String {
+    let (s, r) = (&compiled.score, &compiled.report);
     let mut out = String::new();
     let looped = match (s.looped, s.pass_seconds()) {
         (Some(l), Some(pass)) => format!(
             "loop from {} rest {} s  pass {} s",
-            perform::position_name(l.from, &s.bars, s.length),
+            perform::position_name(l.from, &r.bars, s.length),
             l.rest,
             fraction(pass.num, pass.den)
         ),
@@ -172,8 +175,8 @@ pub fn score(s: &Score, name: &str, abc: &str) -> String {
     let _ = writeln!(
         out,
         "score {name}  tune {}  {} bars  length {}  {}  {looped}  gain {}",
-        s.tune,
-        s.bars.len(),
+        r.tune,
+        r.bars.len(),
         s.length,
         end.map_or("?".to_string(), |e| format!("{} s", fraction(e.num, e.den))),
         s.gain
@@ -191,7 +194,7 @@ pub fn score(s: &Score, name: &str, abc: &str) -> String {
             "tempo   {:<10} period {:<10} bar {}",
             at.to_string(),
             period.to_string(),
-            perform::position_name(at, &s.bars, s.length)
+            perform::position_name(at, &r.bars, s.length)
         );
     }
     for (k, c) in s.channels.iter().enumerate() {
@@ -212,7 +215,8 @@ pub fn score(s: &Score, name: &str, abc: &str) -> String {
     }
     let lines = LineTable::new(abc);
     for n in &s.notes {
-        let (l, c) = lines.place(n.span.start as usize);
+        let start = r.span(n.id).map_or(0, |span| span.start);
+        let (l, c) = lines.place(start as usize);
         let pitch = Pitch(n.pitch.0 >> 16);
         let _ = writeln!(
             out,
@@ -224,41 +228,41 @@ pub fn score(s: &Score, name: &str, abc: &str) -> String {
             pitch.to_string(),
             n.pitch.decimal(4),
             n.gain.to_string(),
-            perform::position_name(n.onset, &s.bars, s.length)
+            perform::position_name(n.onset, &r.bars, s.length)
         );
     }
-    for r in &s.note_ramps {
-        let param = match r.param {
+    for ramp in &s.note_ramps {
+        let param = match ramp.param {
             NoteParam::Gain => "gain",
             NoteParam::Pitch => "pitch",
         };
         let _ = writeln!(
             out,
             "ramp    #{:<6} {param:<5} {:<10} ..{:<10} {} → {}",
-            r.note,
-            r.from.to_string(),
-            r.to.to_string(),
-            r.start,
-            r.end
+            ramp.note,
+            ramp.from.to_string(),
+            ramp.to.to_string(),
+            ramp.start,
+            ramp.end
         );
     }
-    for r in &s.channel_ramps {
-        let param = match r.param {
+    for ramp in &s.channel_ramps {
+        let param = match ramp.param {
             ChanParam::Gain => "gain",
             ChanParam::Pan => "pan",
         };
         let _ = writeln!(
             out,
             "lane    ch{:<5} {param:<5} {:<10} ..{:<10} {} → {}  bar {}",
-            r.channel,
-            r.from.to_string(),
-            r.to.to_string(),
-            r.start,
-            r.end,
-            perform::position_name(r.from, &s.bars, s.length)
+            ramp.channel,
+            ramp.from.to_string(),
+            ramp.to.to_string(),
+            ramp.start,
+            ramp.end,
+            perform::position_name(ramp.from, &r.bars, s.length)
         );
     }
-    for e in &s.expressions {
+    for e in &r.expressions {
         let mut line = format!(
             "expr    \"{}\"  at {}  {}",
             e.word,
@@ -273,19 +277,19 @@ pub fn score(s: &Score, name: &str, abc: &str) -> String {
         }
         let _ = writeln!(out, "{line}  notes {}", e.notes);
     }
-    for q in &s.replaced {
+    for q in &r.replaced {
         let _ = writeln!(out, "replaced {} {}={}", q.at, q.beat, q.bpm);
     }
-    if s.ignored.is_empty() {
+    if r.ignored.is_empty() {
         out.push_str("ignored none\n");
     } else {
-        let list: Vec<String> = s.ignored.iter().map(|(n, c)| format!("{n} {c}")).collect();
+        let list: Vec<String> = r.ignored.iter().map(|(n, c)| format!("{n} {c}")).collect();
         let _ = writeln!(out, "ignored {}", list.join(", "));
     }
-    if s.warnings.is_empty() {
+    if r.warnings.is_empty() {
         out.push_str("warning none\n");
     }
-    for w in &s.warnings {
+    for w in &r.warnings {
         let _ = writeln!(out, "warning {w}");
     }
     out

@@ -420,13 +420,14 @@ accepted one, at every rate up to 2^20 and below zero, equals one computed in bi
 ## The performance
 
 `src/perform/` is design §6, the third stage: a Timeline and its performance file to a `Score`
-(`src/score.rs`, design §7.1). It is built in three parts (design §16, M2c): the first
+(`src/score.rs`, design §7.1) and the compile's `Report` (`src/report.rs`), the two together a
+`Compiled`. It is built in three parts (design §16, M2c): the first
 performs everything a score's marks and a performance file say but grace notes and ornaments,
 the second plays those, and the third counts the voices (design §9.4).
 
 | Module | What |
 |---|---|
-| `perform/mod.rs` | `compile(texts, performance, defaults, limits)`: parse, expand, perform, every error a `PieceError` placed in its file (`Score` with the `.abc`'s `Diagnostic`, `Performance` or `Defaults` with a line and column); `perform(timeline, tune, performance, defaults, texts, limits)` for a Timeline already made; `tune`; `Texts::code(score)`, the texts when the performance and the defaults were built in code |
+| `perform/mod.rs` | `compile(texts, performance, defaults, limits)`: parse, expand, perform, to a `Compiled`; every error a `PieceError` placed in its file (`Score` with the `.abc`'s `Diagnostic`, `Performance` or `Defaults` with a line and column); `perform(timeline, tune, performance, defaults, texts, limits)` for a Timeline already made; `tune`; `Texts::code(score)`, the texts when the performance and the defaults were built in code |
 | `perform/file.rs` | the performance file's types and `defaults.toml`'s, `Deserialize` behind the crate's `serde` feature (on by default): every value a `Spanned` (re-exported from the `serde_spanned` crate), so an error names its line; unknown fields are errors. `Exact`: an integer or a fraction string, for every number that reaches time (tempos, the rest, the fermata, the breath, every gate, and every length of `[grace]` and `[ornament]`) |
 | `perform/standard.rs` | the crate's own defaults and a performance in code (#2428): `Defaults::standard()`, every field of the mark tables (ABC 2.1 §4.14's dynamics; the rest the plain values below); `VoiceEntry::new(id, patch)` and `Performance::voice(id, patch)`. A value made in code has the place `0..0`, so its error is at line 1, column 1 |
 | `perform/settings.rs` | the mark tables merged, each field from the piece's performance or else the defaults, which must give every one (an ornament's fields one by one); every number's range |
@@ -435,8 +436,9 @@ the second plays those, and the third counts the voices (design §9.4).
 | `perform/ornaments.rs` | grace notes placed (design §6.2's table), ornaments to steps, the arpeggio's delays, the extended trill's reach: what `notes.rs` turns into notes |
 | `perform/lanes.rs` | lanes to channel ramps |
 | `perform/tempo.rs` | the tempo map's plan (M2b builds it) and the loop |
-| `perform/voices.rs` | the voice count (design §9.4): `count(score, tails_us)`, the most notes that sound at once, for the piece and each channel, and where each is first reached; `check`, which refuses a piece past the limit or a channel past its `[[voice]].voices`; `dump` |
-| `score.rs` | `Score`, `Channel`, `Note`, `NoteRamp`, `ChannelRamp`, `Loop`; `Score::wire`, the NoteOn/NoteOff view; `Score::pass_seconds` |
+| `perform/voices.rs` | the voice count (design §9.4): `count(score, tails_us)`, the most notes that sound at once, for the piece and each channel, and where each is first reached; `check(compiled, ...)`, which refuses a piece past the limit or a channel past its `[[voice]].voices` at the note's bar and place in the `.abc` (so it takes the report too); `dump` |
+| `score.rs` | the events, nothing of ABC: `Score` (`channels`, `notes`, `note_ramps`, `channel_ramps`, `tempo`, `length`, `looped`, `gain`), `Channel`, `Note`, `NoteRamp`, `ChannelRamp`, `Loop`; `Score::wire`, the NoteOn/NoteOff view; `Score::pass_seconds`. A MIDI importer or a generator makes a `Score` and nothing else, and everything that plays one (`ascmearc-music`'s `pack`, the voice `count`, the export) reads only it (#2429) |
+| `report.rs` | what the ABC compile reports beside the events: `Report` (`tune`, `bars`, `spans`, each note's written place indexed by its id, `expressions`, `replaced`, `ignored`, `warnings`), and `Compiled { score, report }`, `compile`'s result. Read by the dump, the voice check's messages, the export's time signatures, and the loader's warnings |
 | `pattern.rs` | the query, `Pattern::query(from, to, out)`: events whose onset is in `[from, to)` (design §8); a `Score` answers it by two binary searches |
 | `fixed.rs` | `Fixed`, 16.16: gains in dB, pitches in semitones, pans (never a number that reaches time); `Fixed::from_toml`, the crate's one float, and `float_tests`'s one allowed file |
 
@@ -483,7 +485,8 @@ and may tune those freely; only the dynamics and `start` are held to the standar
 
 ### The score's dump
 
-`dump::score(score, name, abc)` (`src/dump.rs`), design §7.5:
+`dump::score(compiled, name, abc)` (`src/dump.rs`), design §7.5: the score's events and the
+compile's report, as one text:
 
 ```
 score fixture  tune 1  3 bars  length 5/4  5 s  loop from 1:1 rest 4 s  pass 8 s  gain 0.00
@@ -499,7 +502,7 @@ ignored none
 warning none                                                 or the parser's warnings, one a line
 ```
 
-`Score::warnings` holds the parser's warnings (design §4.1); `compile` fills it, and `perform`,
+`Report::warnings` holds the parser's warnings (design §4.1); `compile` fills it, and `perform`,
 which starts from a Timeline, leaves it empty.
 
 A ramp's tempo is printed as its segments, one a step, rather than design §7.5's one line.
@@ -926,9 +929,11 @@ hall. Music only; the effects never write the rears.
 
 ## The export
 
-`src/midi/` is design §13: `midi::smf(&Score)` and `midi::clip(&Score)` give the bytes of a
-Standard MIDI File (format 1) and of a MIDI 2.0 Clip File (`.midi2`), or an `Error` that names
-its place as the dump does. Pure functions; `cargo xtask music --midi` writes the files to
+`src/midi/` is design §13: `midi::smf(&Score, bars)` and `midi::clip(&Score, bars)` give the
+bytes of a Standard MIDI File (format 1) and of a MIDI 2.0 Clip File (`.midi2`), or an `Error`
+that names its place as the dump does. `bars` is the bar map (`Report::bars` for a compiled
+piece): the time signatures come from it, and the places are named by it; a score made without
+bars passes `&[]`, and gets no time signatures. Pure functions; `cargo xtask music --midi` writes the files to
 `target/music/` (`docs/dev/cli.md`). Never read by the game, never committed.
 
 | Module (`src/midi/`) | What |
@@ -1098,7 +1103,7 @@ piece; `README.toml` is for authors; `cues.toml` says which piece plays where; a
 3. The score's voices against `channels`, at the `.abc`.
 4. Each channel's patch: a voice whose `patch` is no patch is refused at that `patch = ` (line
    and column), saying whether it names a sound that is not of category `music` or nothing.
-5. `voices::check` with each channel's tail from `ascmearc_music::tail_us` (the rounding's one
+5. `voices::check` (on the `Compiled`: its messages name the bar and the note's place) with each channel's tail from `ascmearc_music::tail_us` (the rounding's one
    home, which `pack` takes too): "bar 1:2: 3 notes sound at once, the limit is 2", or a voice
    past its own `[[voice]].voices`, at the note in the `.abc`.
 6. `ascmearc_music::pack` with `Music`: `voices` from the limits; `budget`, `least_rate`, and

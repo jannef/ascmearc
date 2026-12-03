@@ -2,7 +2,7 @@
 //! worked out here by hand, in exact seconds, against the guard `g` = 250 µs.
 
 use super::file::{Defaults, Performance};
-use super::tests::{DEFAULTS, piece};
+use super::tests::{DEFAULTS, compiled, piece};
 use super::voices::{CountError, Moment, Peak, Voices, check, cost, count, dump};
 use super::{PieceError, Texts};
 use crate::expand::Limits;
@@ -21,7 +21,7 @@ fn peak(s: &Score, tails: &[u32]) -> u32 {
 
 /// `check` on a piece, with its texts.
 fn checked(abc: &str, perf: &str, tails: &[u32], limit: u32) -> Result<Voices, PieceError> {
-    let s = piece(abc, perf);
+    let s = compiled(abc, perf);
     let p: Performance = toml::from_str(perf).expect("toml");
     let _: Defaults = toml::from_str(DEFAULTS).expect("toml");
     let texts = Texts {
@@ -308,8 +308,8 @@ fn a_refusal_names_the_peak_not_the_first_note_past_the_limit() {
 
 #[test]
 fn the_dump_names_the_peaks() {
-    let s = piece(TWO, TWO_PERF);
-    let v = count(&s, &[200_000, 1]).expect("counted");
+    let s = compiled(TWO, TWO_PERF);
+    let v = count(&s.score, &[200_000, 1]).expect("counted");
     assert_eq!(
         dump(&s, &v, 52),
         "voices  peak 3 at bar 1:3 (limit 52)  most A 2\n\
@@ -334,16 +334,17 @@ fn the_vorspiels_peak_by_tail() {
         perf.push_str(&format!("[[voice]]\nid = \"{}\"\npatch = \"x\"\n", v.id));
     }
     perf.push_str("[loop]\nfrom = \"1\"\nrest = 4\n");
-    let s = piece(abc, &perf);
+    let all = compiled(abc, &perf);
+    let s = &all.score;
     let tails = |us: u32| vec![us; s.channels.len()];
     let mut found = Vec::new();
     for tail in [
         7_000, 105_000, 255_000, 505_000, 1_005_000, 2_005_000, 4_005_000,
     ] {
-        let v = count(&s, &tails(tail)).expect("counted");
+        let v = count(s, &tails(tail)).expect("counted");
         let at = v.piece.at.expect("notes sound");
         let n = &s.notes[at.note as usize];
-        let bar = super::position_name(n.onset, &s.bars, s.length);
+        let bar = super::position_name(n.onset, &all.report.bars, s.length);
         found.push((tail, v.piece.voices, bar, at.pass));
     }
     let expected = [
@@ -361,9 +362,9 @@ fn the_vorspiels_peak_by_tail() {
     // tail); what passes it is a tail under the next note of a joined line, and the player
     // reaches the count's 56 itself.
     let player = super::voices_proptests::player;
-    assert_eq!(player(&s, &tails(0), 48_000), 37);
-    assert_eq!(player(&s, &tails(7_000), 48_000), 56);
-    assert_eq!(player(&s, &tails(7_000), 8_000), 56);
+    assert_eq!(player(s, &tails(0), 48_000), 37);
+    assert_eq!(player(s, &tails(7_000), 48_000), 56);
+    assert_eq!(player(s, &tails(7_000), 8_000), 56);
 }
 
 /// The death music (#2392) with a stand-in performance (every voice on one patch, the defaults,
@@ -380,14 +381,15 @@ fn the_death_musics_peak_by_tail() {
         perf.push_str(&format!("[[voice]]\nid = \"{}\"\npatch = \"x\"\n", v.id));
     }
     perf.push_str("[loop]\nfrom = \"16\"\nrest = 3\n");
-    let s = piece(abc, &perf);
+    let all = compiled(abc, &perf);
+    let s = &all.score;
     let tails = |us: u32| vec![us; s.channels.len()];
     let mut found = Vec::new();
     for tail in [7_000, 105_000, 255_000] {
-        let v = count(&s, &tails(tail)).expect("counted");
+        let v = count(s, &tails(tail)).expect("counted");
         let at = v.piece.at.expect("notes sound");
         let n = &s.notes[at.note as usize];
-        let bar = super::position_name(n.onset, &s.bars, s.length);
+        let bar = super::position_name(n.onset, &all.report.bars, s.length);
         found.push((tail, v.piece.voices, bar, at.pass));
     }
     let expected = [
@@ -400,5 +402,5 @@ fn the_death_musics_peak_by_tail() {
     // The closing chord alone is 55 written notes; the rest of the 89 is bar 21's last eighths
     // ringing under it.
     let player = super::voices_proptests::player;
-    assert_eq!(player(&s, &tails(0), 48_000), 55);
+    assert_eq!(player(s, &tails(0), 48_000), 55);
 }

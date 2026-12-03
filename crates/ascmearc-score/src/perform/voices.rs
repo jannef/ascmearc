@@ -19,6 +19,7 @@ use std::fmt;
 
 use super::file::Performance;
 use super::{Fault, PieceError, Texts, position_name};
+use crate::report::Compiled;
 use crate::score::{NoteId, Score};
 use crate::time::Time;
 
@@ -362,12 +363,13 @@ fn sweep(intervals: &[Interval], channels: usize) -> Voices {
 ///
 /// When `tails_us` is not one a channel: the caller's mistake, not the piece's.
 pub fn check(
-    score: &Score,
+    compiled: &Compiled,
     tails_us: &[u32],
     limit: u32,
     perf: &Performance,
     texts: &Texts<'_>,
 ) -> Result<Voices, PieceError> {
+    let (score, report) = (&compiled.score, &compiled.report);
     let voices = match count(score, tails_us) {
         Ok(v) => v,
         Err(e @ CountError::Tails { .. }) => panic!("{e}"),
@@ -378,7 +380,7 @@ pub fn check(
     };
     let note = |m: Moment| &score.notes[m.note as usize];
     let place = |m: Moment| {
-        let at = position_name(note(m).onset, &score.bars, score.length);
+        let at = position_name(note(m).onset, &report.bars, score.length);
         if m.pass == 0 {
             format!("bar {at}")
         } else {
@@ -393,7 +395,7 @@ pub fn check(
             .map(|(c, n)| format!(" ({} holds {n})", score.channels[usize::from(c)].id))
             .unwrap_or_default();
         return Err(Fault::score(
-            note(m).span,
+            report.spans[m.note as usize],
             "4.1",
             "note",
             format!(
@@ -409,7 +411,7 @@ pub fn check(
             && peak.voices > own
         {
             return Err(Fault::score(
-                note(m).span,
+                report.spans[m.note as usize],
                 "4.1",
                 "note",
                 format!(
@@ -427,7 +429,8 @@ pub fn check(
 
 /// The count as the score's dump writes it (design §7.5): the piece's peak against the limit,
 /// then each channel's.
-pub fn dump(score: &Score, voices: &Voices, limit: u32) -> String {
+pub fn dump(compiled: &Compiled, voices: &Voices, limit: u32) -> String {
+    let (score, report) = (&compiled.score, &compiled.report);
     let at = |p: &Peak| match p.at {
         None => String::new(),
         Some(m) => {
@@ -439,7 +442,7 @@ pub fn dump(score: &Score, voices: &Voices, limit: u32) -> String {
             };
             format!(
                 " at bar {}{pass}",
-                position_name(n.onset, &score.bars, score.length)
+                position_name(n.onset, &report.bars, score.length)
             )
         }
     };
