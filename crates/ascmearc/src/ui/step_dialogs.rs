@@ -35,7 +35,8 @@ fn sign(view: &PerceptionView<'_>, shop: &ShopView<'_>) -> String {
 /// anything. Out of its door: pay and leave in one action (offered only with
 /// the gold; else the dialog says what they owe and have), or not, and the keeper turns them
 /// back one step (declining and Esc send the step, which the rules turn back). Any other way
-/// out (a wall dug open): pay and leave, leave without paying (theft), or stay.
+/// out (a wall dug open), or the door once the keeper has warned a player short of gold
+/// ([`ShopView::warned`]): pay and leave, leave without paying (theft), or stay.
 fn leaving_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
     let to = view.viewer().step(dir);
     let (shop, owed) = view.owed_on_leaving(to)?;
@@ -46,7 +47,8 @@ fn leaving_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
     );
     let owing = [keeper.clone(), owed_arg.clone()];
     let pay = ui_with(T::PAY_LEAVE, std::slice::from_ref(&owed_arg));
-    let dialog = if shop.is_exit(to) {
+    let turned_back = gold >= owed || !shop.warned();
+    let dialog = if shop.is_exit(to) && turned_back {
         if gold >= owed {
             Dialog::new(sign(view, &shop), ui_with(T::OWE, &owing))
                 .accept(pay, Action::Pay(Some(dir)))

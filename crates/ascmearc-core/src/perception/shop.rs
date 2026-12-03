@@ -55,6 +55,12 @@ impl<'a> ShopView<'a> {
         self.shop.is_exit(p)
     }
 
+    /// Whether its keeper has warned the player, owing more than they carry, that walking out
+    /// is theft: the next step out of the door, still short, is (`World::turned_back`).
+    pub fn warned(&self) -> bool {
+        self.shop.warned
+    }
+
     /// What it asks for `stack` lying on its floor, if it is for sale (worth something, not the
     /// currency, not rotten food).
     pub fn price(&self, stack: &Stack) -> Option<u32> {
