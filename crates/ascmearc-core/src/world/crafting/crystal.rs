@@ -128,8 +128,7 @@ impl World {
         let Some(magic) = stack.magic() else {
             return caught;
         };
-        let me = self.state.player();
-        let modifier = me.craft_modifier(&content, rules.stat, rules.skill);
+        let modifier = self.craft_check(rules.stat, rules.skill);
         for affix in &magic.affixes {
             let Some(def) = content.affixes().get(&affix.id) else {
                 continue;

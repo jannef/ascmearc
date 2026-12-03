@@ -203,8 +203,7 @@ impl World {
     pub(super) fn gem_check(&self, def: &RecipeDef, gem: MaterialId) -> (i32, i32) {
         let content = &self.content;
         let stat = self.gem_stat(gem);
-        let modifier = (self.state.player()).craft_modifier(content, stat, def.skill)
-            + self.binding_boon(def.skill);
+        let modifier = self.craft_check(stat, def.skill);
         (modifier, def.difficulty + content.material(gem).work)
     }
 

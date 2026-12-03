@@ -37,15 +37,16 @@ an easy piece of work (see [How well it comes out](crafting.md#how-well-it-comes
 You may trim the mouthpiece with a shard of bone, horn, ivory, or dragonbone, or a lump of amber.
 Or leave it plain: then it is of the bowl's wood.
 
-Better wood and a trim make a finer pipe. Each adds grades to how well the work came out, up to a
-Masterwork. A failed piece of work still fails. The table lists every wood and trim that adds
-grades; plain wood and an untrimmed mouthpiece add none.
+Better wood and a trim make a finer pipe. Each adds points to how well the work came out (the
+margin the [grade](crafting.md#how-well-it-comes-out) is read from), once the work is made. A
+failed piece of work still fails. The table lists every wood and trim that adds points; plain
+wood and an untrimmed mouthpiece add none.
 
 {{#include generated/recipes-finer.md}}
 
-So a plain wooden pipe made at an ordinary margin is a plain pipe, a hardwood one is Fine, and an
-ironwood pipe with a dragonbone trim is always a Masterwork. Ironwood is harder to carve, though:
-3 more on the work's difficulty.
+So a plain wooden pipe made by a hair is a plain pipe, and an ironwood pipe with a dragonbone
+trim made by a hair is Marvellous: it takes a check made by 8 or more to make it a Masterwork.
+Ironwood is harder to carve, though: 3 more on the work's difficulty.
 
 ## Enchanting it
 

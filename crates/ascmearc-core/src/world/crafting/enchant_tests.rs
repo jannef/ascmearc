@@ -1050,3 +1050,43 @@ fn a_pipe_is_enchanted_as_armour_and_its_magic_works_in_the_tool_slot() {
     w.player_mut().equipment.put(&[tool], 0);
     assert_eq!(strength(&w), bare + 1);
 }
+
+/// The check is against the strongest tier the work rolled, not the reach (#2593): a roll of
+/// first tiers adds little, a stronger tier its item level ÷ `level_step`; Unbind reads the
+/// tiers it takes off. So skill makes every tier below the reach easier.
+#[test]
+fn the_check_is_against_the_tier_rolled_not_the_reach() {
+    let content = FIXTURE.clone();
+    let rules = content.enchanting().expect("rules");
+    let step = rules.level_step;
+    let kindle = content.recipe(content.recipes().id("kindle").expect("kindle"));
+    assert_eq!(enchant_difficulty(&content, kindle, 0), kindle.difficulty);
+    assert_eq!(enchant_difficulty(&content, kindle, 1), kindle.difficulty);
+    assert_eq!(
+        enchant_difficulty(&content, kindle, 40),
+        kindle.difficulty + i32::from(40 / step)
+    );
+    // Kindle at the highest reach rolls tiers of many levels, each at most the reach.
+    let mut seen = std::collections::BTreeSet::new();
+    for seed in 0..40 {
+        let mut w = world(seed);
+        train(&mut w, 200);
+        item(&mut w, "long_sword", 1);
+        crystal(&mut w, "red");
+        let level = super::enchant::rolled_level_for_test(&mut w, "kindle", &[Some(0), Some(1)]);
+        assert!((1..=40).contains(&level), "seed {seed}: {level}");
+        seen.insert(level);
+    }
+    assert!(
+        seen.len() > 1,
+        "the tiers vary, and so the difficulty: {seen:?}"
+    );
+    // Unbind rolls nothing: the level of the strongest tier it takes off.
+    let mut w = world(1);
+    magic_sword(&mut w, &["sharp"], false, true);
+    let first = content.affixes().get("sharp").expect("sharp").tiers[0].level;
+    assert_eq!(
+        super::enchant::rolled_level_for_test(&mut w, "unbind", &[Some(0)]),
+        first
+    );
+}

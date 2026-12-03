@@ -2,9 +2,10 @@
 # station (docs/design/recipes.md §6 "Gems, coins, miscellaneous"; docs/dev/crafting.md "Pipes").
 # The bowl is any wood; the mouthpiece may be trimmed in bone, horn, ivory, dragonbone, or amber,
 # or left of the bowl's wood (None: `brittle` is the pipe itself, all of the bowl's wood). The
-# check grades it as any made item (a pipe's one aspect is its make), and `finer` raises a made
-# pipe's grade by the wood and the trim, to Masterwork at most. The stock is priced by the
-# weight.
+# check grades it as any made item (a pipe's one aspect is its make), and `finer` adds the wood's
+# and the trim's points to the margin a made pipe is graded at (recipes.toml's bands: Fine from 6,
+# Marvellous from 12, Masterwork from 20); a failed check is not helped. The stock is priced by
+# the weight.
 [[recipe]]
 id = "pipe"
 result = { object = "pipe" }
@@ -19,5 +20,5 @@ main = { stock = ["wood"] }
 mouthpiece = { stock = ["bone", "amber"], optional = true }
 
 [recipe.finer]
-main = { hardwood = 1, ironwood = 2 }
-mouthpiece = { bone = 1, horn = 1, amber = 1, ivory = 2, dragonbone = 2 }
+main = { hardwood = 3, ironwood = 6 }
+mouthpiece = { bone = 3, horn = 3, amber = 3, ivory = 6, dragonbone = 6 }

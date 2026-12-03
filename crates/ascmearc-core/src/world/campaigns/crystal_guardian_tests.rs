@@ -258,6 +258,15 @@ fn the_bound_guardian_steadies_jewelcraft_in_the_town_only() {
     let content = w.content().clone();
     let ring = content.recipe(content.recipes().id("gold_ring").expect("the ring"));
     let unbound = w.craft_modifier(ring, None);
+    // Every Jewelcraft check reads the one modifier (#2593): a salvaged gem's too; never
+    // Enchanting's.
+    let enchanting = w.content().skill_id("enchanting").expect("the skill");
+    let dex = crate::stats::Stat::Dexterity;
+    let will = crate::stats::Stat::Willpower;
+    let (gem_unbound, enchant_unbound) = (
+        w.craft_check(dex, jewelcraft),
+        w.craft_check(will, enchanting),
+    );
     put_player(&mut w, PORTAL);
     act(&mut w, "descend");
     let up = stairs(&w, "meynbew:1", StairsDir::Up);
@@ -272,6 +281,12 @@ fn the_bound_guardian_steadies_jewelcraft_in_the_town_only() {
         w.craft_modifier(ring, None),
         unbound + 2,
         "a ring's check too"
+    );
+    assert_eq!(w.craft_check(dex, jewelcraft), gem_unbound + 2, "any gem's");
+    assert_eq!(
+        w.craft_check(will, enchanting),
+        enchant_unbound,
+        "never Enchanting's"
     );
     // Away from the town, nothing; killed, nothing, and the quest stays done. (The reward's
     // experience brings a level's picks, which refuse every other action until made.)

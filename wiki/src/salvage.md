@@ -9,8 +9,13 @@ into view, you stop, the item is untouched, and the time is lost.
 
 When the time is up, you make one check for each material in the item that a craft works, using
 that material's skill. A ruby-tipped hardwood quarterstaff takes two checks: Woodcraft for the
-hardwood and Jewelcraft for the ruby. You make each check even if you are not trained in the
-skill. Your stat's [modifier](stats.md#modifiers) is then all you add.
+hardwood and Jewelcraft for the ruby. Each check is 2d12, plus the [modifier](stats.md#modifiers)
+of the craft's stat (Strength for Metalcraft, Dexterity for Woodcraft and Jewelcraft), plus the
+[craft points](crafting.md#which-skill-makes-what) the skill gives, plus your
+[talents](talents.md) for checks of that stat, against 12 plus the material's
+[work](crafting.md#which-skill-makes-what). You make each check even if you are not trained in
+the skill; then the skill adds nothing. In [Gimmwīc](ascmearc.md#gimmwīc), once the
+[crystal guardian](quests.md#lures) stands bound there, a Jewelcraft check gets **+2** more.
 
 - **Made:** the material comes back as pieces of stock (ingots, billets, hides), half its
   weight, but never more than it weighs. If there is too little of it for one piece, it comes

@@ -566,16 +566,23 @@ impl Actor {
     /// same effect add: a profession's [`Effect::Craft`] on a check of its own material
     /// (docs/design/professions.md §4). An untrained skill reads from 0 plus its bonus.
     pub fn skill_effect_of(&self, content: &Content, skill: SkillId, effect: Effect) -> i32 {
+        let value = self.skill_value_of(content, skill);
+        (content.skill(skill).benefits.iter())
+            .filter(|b| b.effect == effect)
+            .map(|b| b.at(value))
+            .sum()
+    }
+
+    /// The value skill `skill` counts at: its trained value (0 untrained) with what affixes and
+    /// talents add to it, 0 to the most a skill may be ([`Actor::skill_effect_of`] reads its
+    /// benefits there; Fletching's count its share, `world/crafting/fletch.rs`).
+    pub fn skill_value_of(&self, content: &Content, skill: SkillId) -> u16 {
         let base = self.skills.value(skill).map_or(0, i32::from);
         let more: i32 = (self.skill_bonus(content).iter())
             .filter(|&&(id, _)| id == skill)
             .map(|&(_, v)| v)
             .sum();
-        let value = (base + more).clamp(0, i32::from(crate::skills::MAX_VALUE)) as u16;
-        (content.skill(skill).benefits.iter())
-            .filter(|b| b.effect == effect)
-            .map(|b| b.at(value))
-            .sum()
+        (base + more).clamp(0, i32::from(crate::skills::MAX_VALUE)) as u16
     }
 
     /// What its skills give of `effect`, as [`Actor::skill_effect`], each read at how far its

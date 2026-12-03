@@ -833,3 +833,24 @@ fn a_fine_arrow_hits_better_than_a_plain_one() {
     let (h, b) = shot(Some(Quality::Fine), Some(Quality::Masterwork));
     assert_eq!((h - hit, b - bonus), (3, 1));
 }
+
+/// The count's share reads Woodcraft with what talents and affixes add to it (#2593), as every
+/// other read of a skill does: Master of none's +5 lifts 20 to a share at 25.
+#[test]
+fn the_counts_share_reads_the_bonused_skill() {
+    let mut w = equipped(false, 2, "short_bow");
+    set_skill(&mut w, "woodcraft", Some(20));
+    let content = w.content.clone();
+    let def = content.recipe(content.recipes().id("arrows").expect("arrows"));
+    let per = i32::from(content.fletch().expect("fletch").value_per_count);
+    assert_eq!(per, 25);
+    assert_eq!(super::fletch::share(&content, w.state.player(), def), 0);
+    w.player_mut().talents.take("master_of_none", None);
+    assert_eq!(
+        w.state
+            .player()
+            .skill_value_of(&content, skill(&w, "woodcraft")),
+        25
+    );
+    assert_eq!(super::fletch::share(&content, w.state.player(), def), 1);
+}

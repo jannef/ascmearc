@@ -10,10 +10,11 @@
 //!   profession gets it. Gather, Forage, Scribe, and Decipher are no crafts and keep their time.
 //!   At least a second, as ever.
 //! - **Master's hand** (`grade_ease`, [`graded_margin`]): added to a check's margin as its grade
-//!   or its cut is read (`craft_make::make_out`, `cut.rs`'s check), only when the check is made:
-//!   whether it is made never changes, nor whether it fumbles. So Fine comes 4
-//!   sooner, and so do Marvellous, Masterwork, and every cut. Set has no grade; a counted batch
-//!   and a brew have none either.
+//!   or its cut is read (`craft_make::make_out`, `craft_make::make_batch` for an ammunition
+//!   batch's grade, `cut.rs`'s check), only when the check is made: whether it is made never
+//!   changes, nor whether it fumbles, nor how many a batch makes. So Fine comes 4 sooner, and so
+//!   do Marvellous, Masterwork, a batch of arrows', bolts', or sling stones' grade, and every
+//!   cut. Set has no grade; any other counted batch and a brew have none either.
 
 use crate::content::Content;
 use crate::world::Actor;

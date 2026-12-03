@@ -17,9 +17,11 @@
 //!   rigged and nothing spent, the time gone.
 //! - **The end** ([`World::rigged`]): the cell and the inputs asked again (someone unseen in the
 //!   way, a hidden trap there, found now, or the inputs gone: nothing rigged); then one check, two
-//!   gameplay draws: the natural roll + the Dexterity modifier + the rigs' skill's `craft` points
-//!   (Woodcraft) + the talents' Dexterity checks, against `difficulty` ([`crate::check::margin`]: no
-//!   sure ends). Made: the trap is placed, known, `rigged`, with the
+//!   gameplay draws: the natural roll + the rigs' `stat` modifier (Dexterity) + the rigs' skill's
+//!   `craft` points (Woodcraft) + the talents' checks of the stat ([`World::craft_check`]),
+//!   against the rig's own `difficulty`, else the file's ([`RigRules::difficulty`],
+//!   [`crate::check::margin`]: no sure ends). Whatever comes of it, the skill may earn a mark
+//!   ([`Use::Craft`]). Made: the trap is placed, known, `rigged`, with the
 //!   rig's charges (a tripwire's: the arrows spent), and the inputs spent. Failed: nothing, the
 //!   inputs kept ("The rig will not hold."). Failed by `snaps_by` or more ([`crate::check::fumbled`]): placed and spent as made, then sprung
 //!   at once at the rigger ([`World::spring_trap`]; a pit's climb is paid as another turn), so
@@ -28,8 +30,10 @@
 //!   `World::rigger`; `trap.rs::trap_deals`), so what it kills is the player's kill (experience,
 //!   quests, the tally), unless it is the player it kills.
 //!
-//! Determinism: the check's two draws come from the gameplay stream at the end; nothing else
-//! draws.
+//! Determinism: the check's two draws come from the gameplay stream at the end, then the mark's
+//! (the training stream); nothing else draws.
+//!
+//! [`RigRules::difficulty`]: crate::content::RigRules::difficulty
 
 use super::work::{Job, Task};
 use crate::action::Event;
@@ -41,6 +45,7 @@ use crate::lang::{Arg, MessageId, Msg, Phrase};
 use crate::msg;
 use crate::perception::PerceptionView;
 use crate::rng::draw;
+use crate::skills::Use;
 use crate::stats::Stat;
 use crate::time::Duration;
 use crate::world::{Actor, Spent, World};
@@ -57,8 +62,8 @@ impl Job for Rigging {
         msg::crafting::LEAVE_TRAP_UNFINISHED.into()
     }
 
-    fn stat(&self, _: &World) -> Option<Stat> {
-        Some(Stat::Dexterity)
+    fn stat(&self, w: &World) -> Option<Stat> {
+        w.content.rigs().map(|rules| rules.stat)
     }
 
     fn deed(&self) -> Option<crate::world::Deed> {
@@ -393,11 +398,14 @@ impl World {
             self.say(msg::crafting::NOTHING_LEFT_TO_RIG_WITH);
             return;
         };
-        let me = self.state.player();
-        let modifier = me.craft_modifier(&content, Stat::Dexterity, rules.skill);
+        let modifier = self.craft_check(rules.stat, rules.skill);
         let natural = combat::roll_natural(&mut draw!(self, "rig/player"));
-        let margin = crate::check::margin(natural, modifier, rules.difficulty);
+        let margin = crate::check::margin(natural, modifier, rules.difficulty(def));
         let snaps = crate::check::fumbled(margin, rules.snaps_by);
+        // Every attempt that comes to its check may mark the skill, made or not.
+        if self.trains(Use::Craft) {
+            self.train_skill(Use::Craft, rules.skill);
+        }
         if !snaps && margin < 0 {
             self.say(msg::crafting::RIG_WILL_NOT_HOLD);
             return;

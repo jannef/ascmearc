@@ -31,11 +31,14 @@
 //!   them, `mastery::craft_seconds`), in turns of the `craft` action (the work driver,
 //!   [`World::work`]):
 //!   interrupted, nothing is spent, but the time is. No grade, so Master's hand has nothing to ease.
-//! - **The check**: two gameplay draws (the natural roll), plus the modifier of
-//!   `data/rules/enchanting.toml`'s `stat` (Willpower), its talents' checks, and the recipe's
-//!   skill's [`Effect::Craft`], against the recipe's `difficulty` + the roll's
-//!   item level ÷ `level_step` (`data/rules/enchanting.toml`; [`enchant_band`]). Made (or a natural
-//!   24): Kindle draws the kind (`[magic]`'s prefix and suffix weights among the kinds that can
+//! - **The roll, then the check**: the work's draws are made first (below), then the check:
+//!   two gameplay draws (the natural roll), plus the modifier of `data/rules/enchanting.toml`'s
+//!   `stat` (Willpower), its talents' checks, and the recipe's skill's [`Effect::Craft`]
+//!   ([`World::craft_check`]), against the recipe's `difficulty` + the item level of the
+//!   highest tier the work rolled ÷ `level_step` ([`enchant_difficulty`], [`rolled_level`]:
+//!   the level the tier is found from; Unbind's, the highest of the affixes it takes off). The
+//!   reach is the ceiling of the tiers, and the skill makes every tier below it easier (#2593).
+//!   Made, the roll is kept ([`enchant_band`]): Kindle draws the kind (`[magic]`'s prefix and suffix weights among the kinds that can
 //!   roll), then the affix, tier, and value; Quicken the affix of the kind the item lacks;
 //!   Recast takes every affix off and rolls as many of the same kinds, in order; Imbue draws the
 //!   count (`[rare] affixes`, held to the capacity), the split (`loot::rare_split`), each affix
@@ -753,24 +756,35 @@ impl World {
             self.say(msg::crafting::NOTHING_LEFT_TO_WORK_ON);
             return;
         };
-        let me = self.state.player();
-        let modifier = me.craft_modifier(&content, check_stat(&content), def.skill);
-        let step = content.enchanting().map_or(3, |r| r.level_step.max(1));
-        let against = def.difficulty + i32::from(resolved.level / step);
+        let Some(RecipeUse::Enchant(kind)) = def.uses else {
+            return;
+        };
+        // The work is rolled first: the check is against the tiers it rolled (the module docs).
+        let before = self.state.player().inventory[resolved.item].clone();
+        let made = self.worked(&content, kind, before.clone(), &resolved);
+        let tier_level = rolled_level(&content, kind, &before, &made, resolved.kept);
+        let modifier = self.craft_check(check_stat(&content), def.skill);
+        let against = enchant_difficulty(&content, def, tier_level);
         let natural = combat::roll_natural(&mut draw!(self, "enchant/check/player"));
         let warps_by = content
             .enchanting()
             .map_or(super::craft_make::FUMBLE_BY, |r| r.warps_by);
         let band = enchant_band(crate::check::margin(natural, modifier, against), warps_by);
-        self.enchant_out(def, &resolved, band);
+        self.enchant_out(def, &resolved, band, made);
         if self.trains(Use::Craft) {
             self.train_skill(Use::Craft, def.skill);
         }
     }
 
-    /// What band `band` makes of the work `resolved` of recipe `def`: the item enchanted, or
-    /// left, or warped; the crystals spent either way.
-    fn enchant_out(&mut self, def: &RecipeDef, resolved: &Resolved, band: EnchantBand) {
+    /// What band `band` makes of the work `resolved` of recipe `def`, which rolled `made`: the
+    /// item made so, or left, or warped; the crystals spent either way.
+    fn enchant_out(
+        &mut self,
+        def: &RecipeDef,
+        resolved: &Resolved,
+        band: EnchantBand,
+        made: Stack,
+    ) {
         let Some(RecipeUse::Enchant(kind)) = def.uses else {
             return;
         };
@@ -793,8 +807,6 @@ impl World {
                 if let Some(kept) = kept {
                     self.say(Msg::new(msg::crafting::FETTER_HOLDS).role("affix", kept));
                 }
-                let stack = self.state.player().inventory[at].clone();
-                let made = self.worked(&content, kind, stack, resolved);
                 let name = self.lore().phrase(&made);
                 let title = (made.magic())
                     .and_then(|m| Some(name::name_phrase(m.name.as_deref()?, m.unique.is_some())))
@@ -1036,7 +1048,54 @@ fn imbued(
     rolled
 }
 
-/// What band `band` makes of working recipe `recipe` with `picks` (the check skipped).
+/// The difficulty of recipe `def`'s check when the work rolled tiers found from item level
+/// `tier_level` at the highest (the module docs): its `difficulty` + `tier_level` ÷
+/// `data/rules/enchanting.toml`'s `level_step`.
+pub fn enchant_difficulty(content: &Content, def: &RecipeDef, tier_level: u8) -> i32 {
+    let step = content.enchanting().map_or(3, |r| r.level_step.max(1));
+    def.difficulty + i32::from(tier_level / step)
+}
+
+/// The item level of the highest tier work of `kind` rolled, turning `before` into `after`
+/// (0 when it rolled nothing): the level its tier is found from (`data/affixes/`). Kindle's
+/// and Imbue's every affix, Quicken's and Ennoble's new one, Recast's every one but the affix
+/// kept (`kept`, its index on `before`); Unbind's, which rolls nothing, the highest of the
+/// affixes it takes off.
+fn rolled_level(
+    content: &Content,
+    kind: EnchantKind,
+    before: &Stack,
+    after: &Stack,
+    kept: Option<usize>,
+) -> u8 {
+    let level = |a: &Affix| {
+        (content.affixes().get(&a.id))
+            .and_then(|d| d.tier(a.tier))
+            .map_or(0, |t| t.level)
+    };
+    let old: &[Affix] = before.magic().map_or(&[], |m| &m.affixes);
+    let new: &[Affix] = after.magic().map_or(&[], |m| &m.affixes);
+    let mut through: Vec<&Affix> = match kind {
+        EnchantKind::Unbind => return old.iter().map(level).max().unwrap_or(0),
+        EnchantKind::Kindle | EnchantKind::Imbue => Vec::new(),
+        EnchantKind::Quicken | EnchantKind::Ennoble => old.iter().collect(),
+        EnchantKind::Recast => kept.and_then(|k| old.get(k)).into_iter().collect(),
+    };
+    (new.iter())
+        .filter(|a| match through.iter().position(|t| t == a) {
+            Some(i) => {
+                through.remove(i);
+                false
+            }
+            None => true,
+        })
+        .map(level)
+        .max()
+        .unwrap_or(0)
+}
+
+/// What band `band` makes of working recipe `recipe` with `picks` (the check skipped; the
+/// work rolled as a made check rolls it).
 #[cfg(test)]
 pub(super) fn enchant_out_for_test(
     w: &mut World,
@@ -1047,7 +1106,27 @@ pub(super) fn enchant_out_for_test(
     let content = w.content.clone();
     let def = content.recipe(content.recipes().id(recipe).expect("recipe"));
     let resolved = resolve(&content, w.state.player(), def, picks).expect("the picks hold");
-    w.enchant_out(def, &resolved, band);
+    let Some(RecipeUse::Enchant(kind)) = def.uses else {
+        return;
+    };
+    let before = w.state.player().inventory[resolved.item].clone();
+    let made = w.worked(&content, kind, before, &resolved);
+    w.enchant_out(def, &resolved, band, made);
+}
+
+/// The item level of the highest tier the work of recipe `recipe` with `picks` rolls (tests):
+/// rolls it from the stream as the work's end would, and reads [`rolled_level`].
+#[cfg(test)]
+pub(super) fn rolled_level_for_test(w: &mut World, recipe: &str, picks: &[Option<usize>]) -> u8 {
+    let content = w.content.clone();
+    let def = content.recipe(content.recipes().id(recipe).expect("recipe"));
+    let resolved = resolve(&content, w.state.player(), def, picks).expect("the picks hold");
+    let Some(RecipeUse::Enchant(kind)) = def.uses else {
+        return 0;
+    };
+    let before = w.state.player().inventory[resolved.item].clone();
+    let made = w.worked(&content, kind, before.clone(), &resolved);
+    rolled_level(&content, kind, &before, &made, resolved.kept)
 }
 
 /// The object a crystal of colour `id` is (tests).

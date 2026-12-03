@@ -137,7 +137,7 @@ impl World {
             self.say(msg::crafting::NOTHING_LEFT_TO_WORK_ON);
             return;
         };
-        let modifier = me.craft_modifier(&content, stat, skill);
+        let modifier = self.craft_check(stat, skill);
         let against = rules.difficulty + content.material(material).work;
         let natural = combat::roll_natural(&mut draw!(self, "make_do/player"));
         if crate::check::makes(natural, modifier, against) {

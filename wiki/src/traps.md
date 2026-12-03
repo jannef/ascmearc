@@ -164,7 +164,7 @@ greys out a trap you lack something for, and says what.
   you, stops it; then nothing is rigged and nothing used up, but the time is gone. If a hidden trap
   was there all along, you find it instead.
 - **The check** comes at the end. [Woodcraft](skills.md#skill-woodcraft) helps, but you rig without
-  it too. Made, the trap is in place, and the arrows or the billet are used up (a digging tool and
+  it too, and every rig you finish, made or not, may [train](skills.md#improving-a-skill) it. Made, the trap is in place, and the arrows or the billet are used up (a digging tool and
   a knife are kept). Failed, nothing is rigged and you keep what you had. On the worst roll the
   trap goes off at you as you set it, and stays with a charge less.
 - **Your own trap** is [known](#finding-traps) to you: stepping onto it asks first, and you may

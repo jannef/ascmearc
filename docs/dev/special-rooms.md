@@ -481,7 +481,7 @@ south of its altars.
 #418, #1022, `docs/design/skill-uses.md` §6.7 M0. Data: the `forge` effect, the terrain `anvil` (`π`, no light, a `description`), the
 `temper` action cost (1000 a turn), `data/rules/temper.toml` (`content::TemperRules`: `seconds = 600`,
 `difficulty = 13`, `per_attempt = 2`, `most = 3`, `most` at most `worked::GRADES`' length), and
-Metalcraft's `temper` benefit and mark (`data/skills/`; `skills::Effect::Temper`, `Use::Temper`,
+Metalcraft's `craft` benefit and `temper` mark (`data/skills/`; `skills::Effect::Craft`, `Use::Temper`,
 whose end trains Strength through the work driver, `docs/dev/crafting.md` "The work driver"). No outcome table, and no `spent`: the anvil is never spent.
 
 Temper is a recipe of Metalcraft's (#1334, `docs/dev/crafting.md`:
@@ -499,9 +499,9 @@ Metalcraft's screen for the trained; untrained, the step goes to the rules, whic
 craft of yours will change it.", `no_craft` of `assets/lang/en/messages/uniques.toml`, #1975, and Whittle's too),
 `Spent::Temper(Tempering)`,
 `World::temper` (`keep_at` for `seconds`, as a prayer), then `tempered`: the natural roll
-(`combat::roll_natural`) plus the Strength modifier, `skill_effect(Effect::Temper)`, and
-`VigourMods::check(Strength)` against `TemperRules::against(attempts)` (`check::makes`: no sure
-ends); the attempt counted; `set_apart` (one of a stack of several moved to
+(`combat::roll_natural`) plus `World::temper_check`'s modifier (`World::craft_check` of Metalcraft's
+stat, Strength, and its `craft` points) against `TemperRules::against(attempts)` plus the
+metal's `work` (#2593; `check::makes`: no sure ends); the attempt counted; `set_apart` (one of a stack of several moved to
 the pack's end; being worked it joins nothing again); `work_out`, the table (one `index` draw among
 `worked::aspects` for an improvement; `remove_stacks` and `keep_hp_within_max` for the end of it);
 `identify`, and "This is ...!" with its new name if that did not already say it; last the

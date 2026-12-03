@@ -102,20 +102,24 @@ fn only_a_halfling_sees_and_makes_the_pipe() {
 }
 
 #[test]
-fn the_wood_and_the_trim_raise_the_grade_to_a_masterwork_at_most() {
-    // (bowl, trim, margin): the grade's word.
+fn the_wood_and_the_trim_add_to_the_margin_of_a_made_check() {
+    // (bowl, trim, margin): the grade's word. The bands: Fine 6, Marvellous 12, Masterwork 20;
+    // hardwood and bone, horn, amber +3, ironwood, ivory, dragonbone +6 (#2593).
     for (bowl, trim, margin, word) in [
         ("wood", None, 0, None),
-        ("hardwood", None, 0, Some("Fine")),
-        ("ironwood", None, 0, Some("Marvellous")),
-        ("wood", Some("bone"), 0, Some("Fine")),
-        ("wood", Some("horn"), 0, Some("Fine")),
-        ("wood", Some("amber"), 0, Some("Fine")),
-        ("wood", Some("ivory"), 0, Some("Marvellous")),
-        ("hardwood", Some("dragonbone"), 0, Some("Masterwork")),
-        ("ironwood", Some("dragonbone"), 0, Some("Masterwork")),
-        // The check's own grade comes first: Fine by its margin, then the hardwood.
-        ("hardwood", None, 6, Some("Marvellous")),
+        ("hardwood", None, 0, None),
+        ("hardwood", None, 3, Some("Fine")),
+        ("ironwood", None, 0, Some("Fine")),
+        ("wood", Some("bone"), 3, Some("Fine")),
+        ("wood", Some("horn"), 2, None),
+        ("wood", Some("amber"), 3, Some("Fine")),
+        ("wood", Some("ivory"), 0, Some("Fine")),
+        ("hardwood", Some("dragonbone"), 3, Some("Marvellous")),
+        ("ironwood", Some("dragonbone"), 0, Some("Marvellous")),
+        // The check still matters: the best wood and trim want a margin of 8 for a Masterwork.
+        ("ironwood", Some("dragonbone"), 7, Some("Marvellous")),
+        ("ironwood", Some("dragonbone"), 8, Some("Masterwork")),
+        ("hardwood", None, 9, Some("Marvellous")),
     ] {
         let mut w = world("halfling");
         stock(&mut w, bowl, 4);
@@ -153,7 +157,7 @@ fn a_finer_pipe_holds_more_enchantment() {
     let mut best = world("halfling");
     stock(&mut best, "ironwood", 4);
     stock(&mut best, "ivory", 4);
-    let (word, best_pipe) = made(&mut best, &[Some(1), Some(2)], 0);
+    let (word, best_pipe) = made(&mut best, &[Some(1), Some(2)], 8);
     assert_eq!(word, Some("Masterwork"));
     // The base 2; a Masterwork +2; ironwood's binding +1.
     assert_eq!(capacity(&plain, &best.content), 2);

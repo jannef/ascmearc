@@ -116,15 +116,25 @@ pub(super) fn rigs(content: &Content) -> String {
             content.english_word(takes_words(content, rig), "Bare"),
         );
     }
+    let own: Vec<String> = (rules.rigs.iter())
+        .filter_map(|r| r.difficulty.map(|d| format!("{} **{d}**", r.name)))
+        .collect();
+    let against = match own.is_empty() {
+        true => format!("**{}**", rules.difficulty),
+        false => format!("**{}** ({})", rules.difficulty, own.join(", ")),
+    };
+    let stat = super::util::stat_name(rules.stat);
+    let skill = content.skill(rules.skill);
     let _ = writeln!(
         out,
-        "\nThe check: 2d12 + your [Dexterity](stats.md) modifier + the crafting bonus of \
-         [{}](skills.md#skill-{}) + your talents' Dexterity checks, against **{}**. \
-         Failed by **{}** or more, the trap springs on you.",
-        content.skill(rules.skill).name,
-        content.skill(rules.skill).id.replace('_', "-"),
-        rules.difficulty,
-        rules.snaps_by
+        "\nThe check: 2d12 + your [{stat}](stats.md) modifier + the crafting bonus of \
+         [{}](skills.md#skill-{}) + your talents' {stat} checks, against {against}. \
+         Failed by **{}** or more, the trap springs on you. Every check, made or not, may train \
+         {}.",
+        skill.name,
+        skill.id.replace('_', "-"),
+        rules.snaps_by,
+        skill.name,
     );
     out
 }

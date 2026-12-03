@@ -909,10 +909,13 @@ fn the_pipe_is_a_halflings_and_its_wood_and_trim_make_it_finer() {
     assert_eq!(pipe.race.as_deref(), Some("halfling"));
     let m = |id: &str| content.material_id(id).expect(id);
     assert_eq!(pipe.finer_by([(0, m("wood")), (1, m("wood"))]), 0);
-    assert_eq!(pipe.finer_by([(0, m("hardwood")), (1, m("hardwood"))]), 1);
-    assert_eq!(pipe.finer_by([(0, m("ironwood")), (1, m("dragonbone"))]), 4);
-    assert_eq!(pipe.finer_by([(0, m("wood")), (1, m("horn"))]), 1);
-    // The checks: a known race, a part of the result, a material it may be of, 1 to 3 grades.
+    assert_eq!(pipe.finer_by([(0, m("hardwood")), (1, m("hardwood"))]), 3);
+    assert_eq!(
+        pipe.finer_by([(0, m("ironwood")), (1, m("dragonbone"))]),
+        12
+    );
+    assert_eq!(pipe.finer_by([(0, m("wood")), (1, m("horn"))]), 3);
+    // The checks: a known race, a part of the result, a material it may be of, 1 to 20 points.
     for (extra, says) in [
         ("race = \"nobody\"\n", "unknown race `nobody`"),
         (
@@ -924,8 +927,8 @@ fn the_pipe_is_a_halflings_and_its_wood_and_trim_make_it_finer() {
             "`wood` is not what it may be made of",
         ),
         (
-            "[recipe.finer]\nmain = { mithril = 4 }\n",
-            "1 to 3 grades, not 4",
+            "[recipe.finer]\nmain = { mithril = 21 }\n",
+            "adds 1 to 20 to the margin, not 21",
         ),
     ] {
         let message = refused(SWORD, &sword(extra));

@@ -31,8 +31,8 @@
 //! takes marks from too, and no effect; `world/fixtures/trap.rs`). Athletics adds to the Strength a kick at a door is rolled
 //! against ([`Effect::Kick`], [`Use::Kick`]) and makes the actor quicker ([`Effect::Speed`],
 //! marked by [`Use::Burdened`] and [`Use::Travel`] too), Open lock to picking a lock
-//! ([`Effect::Pick`], [`Use::Pick`]), Metalcraft to tempering at a forge's anvil
-//! ([`Effect::Temper`], [`Use::Temper`]), and Swim to wading and a plunge through the ice
+//! ([`Effect::Pick`], [`Use::Pick`]), the professions to their crafts, tempering
+//! and whittling among them ([`Effect::Craft`]; [`Use::Temper`], [`Use::Whittle`]), and Swim to wading and a plunge through the ice
 //! ([`Effect::Wade`], [`Use::Wade`]; [`Effect::Swim`], [`Use::Swim`], [`Use::Stroke`]).
 
 use crate::content::Content;
@@ -108,12 +108,8 @@ pub const MAX_PICK_BONUS: i32 = 20;
 pub const MAX_WEDGE_BONUS: i32 = 12;
 /// The most percent a skill adds to the chance of a forage finding food.
 pub const MAX_FORAGE_BONUS: i32 = 30;
-/// The most a skill adds to tempering an item at an anvil (the forge).
-pub const MAX_TEMPER_BONUS: i32 = 20;
-/// The most a skill adds to whittling a wooden item with a knife (`world/crafting/temper.rs`).
-pub const MAX_WHITTLE_BONUS: i32 = 12;
 /// The most a profession adds to a check of its craft (making a recipe, `world/crafting/craft_make.rs`;
-/// salvage, `world/crafting/salvage.rs`).
+/// salvage, `world/crafting/salvage.rs`; tempering and whittling, `world/crafting/temper.rs`).
 pub const MAX_CRAFT_BONUS: i32 = 20;
 /// The highest item level an enchanting recipe's reach gives (docs/design/enchanting.md §7: the
 /// ladders' top; docs/design/item-level-40.md §8).
@@ -301,14 +297,9 @@ pub enum Effect {
     /// Points added to the sturdiness of a door the actor wedges shut (`world/skills/wedge.rs`); a
     /// skill with it, trained, lets the actor wedge doors at all (the Wedge ability).
     Wedge,
-    /// Points added to the check of an attempt at an anvil (Temper;
-    /// `world/crafting/temper.rs`). Anyone may temper; the skill only helps.
-    Temper,
-    /// Points added to the check of an attempt at whittling a wooden item with a knife (Woodcraft;
-    /// `world/crafting/temper.rs`). Anyone may whittle; the skill only helps.
-    Whittle,
     /// Points a profession adds to the checks of its craft (docs/design/professions.md §4; a
-    /// recipe made, `world/crafting/craft_make.rs`; salvage, `world/crafting/salvage.rs`): read for the one skill
+    /// recipe made, `world/crafting/craft_make.rs`; salvage, `world/crafting/salvage.rs`; Temper
+    /// and Whittle, `world/crafting/temper.rs`): read for the one skill
     /// whose material is worked ([`crate::world::Actor::skill_effect_of`]), never summed across
     /// skills.
     Craft,
@@ -379,8 +370,6 @@ impl Effect {
             Effect::Pick => MAX_PICK_BONUS,
             Effect::Forage => MAX_FORAGE_BONUS,
             Effect::Wedge => MAX_WEDGE_BONUS,
-            Effect::Temper => MAX_TEMPER_BONUS,
-            Effect::Whittle => MAX_WHITTLE_BONUS,
             Effect::Craft => MAX_CRAFT_BONUS,
             Effect::EnchantLevel => MAX_ENCHANT_LEVEL,
             Effect::Swim => MAX_SWIM_BONUS,
@@ -766,8 +755,6 @@ impl Effect {
             Effect::Dig => "dig",
             Effect::Pick => "pick",
             Effect::Wedge => "wedge",
-            Effect::Temper => "temper",
-            Effect::Whittle => "whittle",
             Effect::Craft => "craft",
             Effect::EnchantLevel => "enchant_level",
             Effect::Swim => "swim",

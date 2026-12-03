@@ -32,6 +32,7 @@ use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::scroll_label::Lore;
 use crate::skills::SkillId;
+use crate::stats::Stat;
 use crate::world::{Actor, LevelState, Spent, World};
 
 /// One recipe as the profession's screen lists it.
@@ -544,6 +545,18 @@ fn stock_words(
 }
 
 impl World {
+    /// What the player adds to a crafting check of `stat` made with profession `skill`: the
+    /// stat's modifier, its talents' checks, and the skill's own `craft` points
+    /// ([`Actor::craft_modifier`]), and the boon of a creature bound by a lure quest of that
+    /// skill ([`World::binding_boon`]: the jewelcraft lure's on every Jewelcraft check). The one
+    /// read of what every crafting check adds: a recipe, Temper and Whittle, Cut and Set,
+    /// salvage's materials and affixes, mining, rigging, Make do and mend, and enchanting; each
+    /// adds its own terms to it (Fletcher's for the arrows; docs/dev/crafting.md "One check").
+    pub(in crate::world) fn craft_check(&self, stat: Stat, skill: SkillId) -> i32 {
+        let me = self.state.player();
+        me.craft_modifier(&self.content, stat, skill) + self.binding_boon(skill)
+    }
+
     /// Whether the player is untrained in profession `skill`, saying so ("You are not trained
     /// in Metalcraft."): every recipe is its skill's (#1387), so its action is then refused,
     /// taking no time.

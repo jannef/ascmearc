@@ -75,8 +75,9 @@ minutes. If something comes into view, you stop, the item is untouched, and the 
 
 When the time is up you make one check: 2d12, plus the [modifier](stats.md#modifiers) of the
 stat of the [craft that works](crafting.md#which-skill-makes-what) the item's main material (Strength for
-metal, Dexterity for wood and leather), plus what that craft skill gives you, against 10 plus
-the material's [work](crafting.md#which-skill-makes-what). Untrained in the craft, only the stat counts.
+metal, Dexterity for wood and leather), plus what that craft skill gives you, plus your
+[talents](talents.md) for checks of that stat, against 10 plus the material's
+[work](crafting.md#which-skill-makes-what). Untrained in the craft, the skill adds nothing.
 A steel sword is 10 to beat, mithril 14, wood 9.
 
 - **Made:** the damage is gone. The improvements it lost stay lost, and the next attempt at an
@@ -120,8 +121,10 @@ margin before the grade or the cut is read. A failed check still fails, and one 
 still shatters the gem. So a [Fine](crafting.md#how-well-it-comes-out) piece comes from a margin of 2,
 Marvellous from 8, and a Masterwork from 16, and every [cut](gem-cutting.md#how-well-it-comes-out)
 comes 4 sooner. The grade tables above and the cut tables under
-[Gem cutting](gem-cutting.md#how-well-it-comes-out) have a "With Master's hand" column. Setting
-a gem, batches, and brews have no grade and are unchanged.
+[Gem cutting](gem-cutting.md#how-well-it-comes-out) have a "With Master's hand" column. A batch
+of [arrows, bolts, or sling stones](ammunition.md#fine-marvellous-and-masterwork-ammunition) takes
+its grade the same way, the whole batch alike; how many the batch makes is unchanged. Setting a
+gem, other batches, and brews have no grade and are unchanged.
 
 ### Maker's mark
 

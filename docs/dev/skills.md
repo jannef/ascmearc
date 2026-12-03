@@ -162,11 +162,12 @@ curve gives nothing below 3) tell look mode what its kind resists (#1030): `Perc
 reads `Actor::known_resistances` (`world/skills/knowledge.rs`), the type's `resist` in `ResistanceWord`s,
 never gear or statuses, no marks; JSON dumps carry it as a seen actor's `known`; `ui/look.rs::known`
 writes the line. Tests `world/skills/knowledge_tests.rs`.
-Metalcraft's `temper` benefit is read in
-`world/crafting/temper.rs::tempered` (the Strength check of an attempt at an anvil, whose difficulty rises
-with every attempt on the item, docs/dev/special-rooms.md), its `craft` benefit in
-`world/crafting/craft_make.rs::craft_modifier` (the Strength check of a forged recipe, read of Metalcraft
-alone through `Actor::skill_effect_of`, docs/dev/crafting.md "Making a recipe"). Metalcraft and
+Metalcraft's `craft` benefit is read
+through `World::craft_check` (`world/crafting/craft.rs`): by the Strength check of an attempt at an
+anvil (`world/crafting/temper.rs::temper_check`, whose difficulty rises with every attempt on the
+item, docs/dev/special-rooms.md) and of a forged recipe (`craft_make.rs::craft_modifier`), read
+of Metalcraft alone through `Actor::skill_effect_of` (docs/dev/crafting.md "Making a recipe"); its
+own `temper` benefit, the same curve, went in #2593. Metalcraft and
 Woodcraft are
 **professions** (#1334, `docs/dev/crafting.md`): each has a recipe directory
 (`data/recipes/<skill>/`), so the abilities menu lists it as one `Ability::Profession` row in the
@@ -247,7 +248,8 @@ Mithril and adamantium are metals, so Temper works them as steel.
 **Whittling** (#1028, design W3): `Action::Whittle { item }` (replay text `whittle:LETTER`, cost
 `whittle` a turn, `ActionKind::Whittle`) is Temper's twin for wood: `world/crafting/temper.rs` keeps both, a
 `Craft` (`Temper` or `Whittle`) in `Tempering` choosing the material group (`metal` or `wood`), the
-stat and effect (Strength and `Effect::Temper`, or Dexterity and `Effect::Whittle`), the mark
+recipe whose skill's `craft` points and stat it reads (Temper's Metalcraft and Strength, Whittle's
+Woodcraft and Dexterity, `data/stock.toml`), the mark
 (`Use::Temper`, `Use::Whittle`), the turn price, and the message lines. Both share
 `data/rules/temper.toml` and `magic/worked.rs`, so one item has one state. The Whittle recipe
 (`data/recipes/woodcraft/whittle.toml`: `knife`; Woodcraft's, refused untrained with no time, "You

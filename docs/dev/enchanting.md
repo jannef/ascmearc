@@ -286,11 +286,17 @@ top; `docs/design/item-level-40.md` §8), and a `craft` mark at 100 %.
   enchanter can roll, and Recast is how he chases a top tier.
 - **The check** (`World::enchanted`, after the work driver ran the recipe's `seconds`, Quick hands' share
   of them, `mastery::craft_seconds`, as the plan and the row say; an interruption
-  spends nothing but the time): `combat::roll_natural` (two keyed draws) + `stat`'s modifier
-  (`data/rules/enchanting.toml`, Willpower) + `VigourMods::check(stat)` + `skill_effect_of(recipe's
-  skill, Craft)` against
-  `difficulty` + level ÷ `level_step`; `enchant_band(margin, warps_by)`: a margin of 0 or more
-  `Made`, failed by `warps_by` or more (`check::fumbled`) `Warped`, else `Failed`.
+  spends nothing but the time): the work is rolled first (`worked`, its own keyed stream), then
+  `combat::roll_natural` (two keyed draws) + `World::craft_check(stat, recipe's skill)` (`stat`
+  of `data/rules/enchanting.toml`, Willpower; `VigourMods::check(stat)`; `skill_effect_of(skill,
+  Craft)`) against `enchant_difficulty(content, def, tier_level)` = `difficulty` + the item
+  level of the strongest tier the work rolled ÷ `level_step` (`rolled_level`: the `level` of the
+  affix's tier in `data/affixes/`; Kindle's and Imbue's every affix, Quicken's and Ennoble's
+  new one, Recast's all but the fettered one, Unbind's the strongest it takes off; #2593). The
+  reach is the tiers' ceiling, so the skill makes every tier below it easier, where the old
+  read of the roll's item level grew as fast as the craft bonus and held Imbue's odds still.
+  `enchant_band(margin, warps_by)`: a margin of 0 or more `Made` (the roll kept), failed by
+  `warps_by` or more (`check::fumbled`) `Warped`, else `Failed`.
 - **Made** (`World::enchant_out`, `worked`): Kindle draws the kind by `[magic]`'s prefix and suffix
   weights among the kinds with a candidate (`magic::loot::pick_weighted`, one draw), then
   `roll_affix_within` (affix, tier, value: three draws) with the crystal's `families`; the item

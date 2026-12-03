@@ -316,6 +316,8 @@ fn the_wizard_steps_offer_what_fits_and_the_plan_names_the_item() {
 #[test]
 fn forging_takes_its_time_spends_the_stock_at_the_end_and_may_mark_metalcraft() {
     let mut w = world(false);
+    // The ruby's work is on the check too (#2593): a smith sure of it.
+    train(&mut w, 200);
     ingots(&mut w, "steel", 3);
     gem(&mut w, "ruby", "fair");
     let start = w.state.time;
@@ -416,4 +418,25 @@ fn stock_used_up_leaves_what_is_worn_on() {
     let held = me.equipment.get(main).map(|i| me.inventory[i].object);
     assert_eq!(held, Some(dagger), "{:?}", pack(&w));
     assert!(me.equipment.is_valid_for(&me.inventory, &w.content));
+}
+
+/// Forging with an ornament gem adds the gem's `work` to the difficulty, as Set does (#2593);
+/// the stat is the chosen stock's (steel: Strength), through the one crafting modifier.
+#[test]
+fn an_ornament_gems_work_is_on_the_forging_check() {
+    let mut w = world(false);
+    train(&mut w, 60);
+    ingots(&mut w, "steel", 7);
+    gem(&mut w, "ruby", "fair");
+    let content = w.content.clone();
+    let def = content.recipe(recipe(&w, "great_sword"));
+    let ruby = content
+        .material(content.material_id("ruby").expect("ruby"))
+        .work;
+    assert_eq!(ruby, 4);
+    let strength = w.craft_check(crate::stats::Stat::Strength, metalcraft(&w));
+    let plain = super::craft_make::recipe_check_for_test(&w, "great_sword", &[Some(0), None]);
+    assert_eq!(plain, (strength, def.difficulty));
+    let set = super::craft_make::recipe_check_for_test(&w, "great_sword", &[Some(0), Some(1)]);
+    assert_eq!(set, (strength, def.difficulty + ruby));
 }

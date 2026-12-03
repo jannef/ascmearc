@@ -791,3 +791,50 @@ fn saves_and_the_hash_carry_it() {
         first(&w).worked()
     );
 }
+
+/// Temper and Whittle read the one crafting modifier (#2593): the stat of the item's main
+/// material's profession (`data/stock.toml`), the recipe's skill's `craft` points, and the
+/// material's `work` on the difficulty, as a recipe does.
+#[test]
+fn temper_and_whittle_read_the_shared_craft_check_and_the_materials_work() {
+    use super::temper::Craft;
+    let mut w = world(false);
+    let content = w.content.clone();
+    let metalcraft = content.skill_id("metalcraft").expect("metalcraft");
+    let woodcraft = content.skill_id("woodcraft").expect("woodcraft");
+    let sword = object(&w, "long_sword");
+    let of = |name: &str| {
+        let m = content.material_id(name).expect(name);
+        Stack::one(sword).with_parts(vec![crate::item_parts::ItemPart::material(
+            &content, None, m,
+        )])
+    };
+    let against = content.temper().against(0);
+    let steel = Stack::one(sword);
+    let strength = w.craft_check(crate::stats::Stat::Strength, metalcraft);
+    assert_eq!(w.temper_check(Craft::Temper, &steel), (strength, against));
+    let mithril = of("mithril");
+    let work = content
+        .material(content.material_id("mithril").expect("m"))
+        .work;
+    assert_eq!(work, 4);
+    assert_eq!(w.temper_check(Craft::Temper, &mithril).1, against + 4);
+    // Metalcraft's `craft` points count: the duplicate `temper` benefit is gone.
+    let points = |w: &World| {
+        (w.state.player()).skill_effect_of(&w.content, metalcraft, crate::skills::Effect::Craft)
+    };
+    w.player_mut().skills.add(metalcraft, 100);
+    assert!(points(&w) > 0);
+    let trained = w.temper_check(Craft::Temper, &steel).0;
+    assert_eq!(trained, strength + points(&w));
+    // Whittle: a quarterstaff of wood, by Dexterity and Woodcraft, the wood's −1.
+    let staff = Stack::one(object(&w, "quarterstaff"));
+    let dexterity = w.craft_check(crate::stats::Stat::Dexterity, woodcraft);
+    let wood = content
+        .material(content.material_id("wood").expect("wood"))
+        .work;
+    assert_eq!(
+        w.temper_check(Craft::Whittle, &staff),
+        (dexterity, against + wood)
+    );
+}

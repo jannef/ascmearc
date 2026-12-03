@@ -37,12 +37,12 @@ pub(super) fn is_fletch(recipe: &RecipeDef) -> bool {
 }
 
 /// What `actor`'s skill in `recipe` (Woodcraft) adds to its count: one for every full
-/// `value_per_count` of its trained value.
+/// `value_per_count` of its value with what affixes and talents add ([`Actor::skill_value_of`]).
 pub(super) fn share(content: &Content, actor: &Actor, recipe: &RecipeDef) -> i32 {
     let Some(rules) = content.fletch() else {
         return 0;
     };
-    i32::from(actor.skills.value(recipe.skill).unwrap_or(0)) / i32::from(rules.value_per_count)
+    i32::from(actor.skill_value_of(content, recipe.skill)) / i32::from(rules.value_per_count)
 }
 
 /// The most a batch of `recipe` by `actor` can make: the dice's most and the skill's share,

@@ -13,7 +13,6 @@ mark = [{ on = "craft", chance = 100 }, { on = "whittle", chance = 100 }, { on =
 # of a recipe made (arrows and bolts among them: the trained value also adds to their count,
 # fletch.toml), read for this skill alone.
 benefit = [
-    { effect = "whittle", curve = [[0, 0], [100, 8], [200, 12]] },
     { effect = "wedge", curve = [[0, 0], [100, 8], [200, 12]] },
     { effect = "craft", curve = [[0, 0], [100, 8], [200, 12]] },
 ]

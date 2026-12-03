@@ -261,8 +261,7 @@ impl World {
         }
         let mut checks = Vec::with_capacity(works.len());
         for (material, skill, stat) in works {
-            let me = self.state.player();
-            let modifier = me.craft_modifier(&content, stat, skill);
+            let modifier = self.craft_check(stat, skill);
             let against = rules.difficulty + content.material(material).work;
             let natural = combat::roll_natural(&mut draw!(self, "salvage/player"));
             checks.push(Check {

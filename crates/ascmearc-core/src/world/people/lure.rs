@@ -21,10 +21,10 @@
 //!   `data/spell_glow.toml`, so its bearer's glyph shows it). Then the giver says `done` and pays
 //!   (`complete_saying`). The giver dead or elsewhere: no binding (it hunts the player there as
 //!   anywhere).
-//! - **The boon** ([`World::binding_boon`], one term in `cut.rs` and `set.rs`): while a bound
-//!   creature stands on the player's level, the binding's `boon.bonus` adds to their checks of
-//!   recipes of `boon.skill` (Jewelcraft's Cut and Set in Gimmwīc). Killed, it is gone, and so is
-//!   the boon; the quest stays done.
+//! - **The boon** ([`World::binding_boon`], one term of `World::craft_check`): while a bound
+//!   creature stands on the player's level, the binding's `boon.bonus` adds to every crafting
+//!   check of `boon.skill` (Jewelcraft's recipes, Cut and Set, and salvage's gems in Gimmwīc).
+//!   Killed, it is gone, and so is the boon; the quest stays done.
 //!
 //! Nothing here draws from any stream; what is saved is the actor itself (its status, faction,
 //! and post) and the quest's record.
@@ -184,9 +184,9 @@ impl World {
             .collect()
     }
 
-    /// What bound creatures on the player's level add to their checks of skill `skill`'s
-    /// recipes (the module docs): each lure quest's boon of that skill whose creature stands
-    /// there bound.
+    /// What bound creatures on the player's level add to every crafting check of skill `skill`
+    /// (the module docs; read through `World::craft_check`): each lure quest's boon of that
+    /// skill whose creature stands there bound.
     pub(in crate::world) fn binding_boon(&self, skill: SkillId) -> i32 {
         let here = &self.state.current_level;
         (self.content.quests().iter())
