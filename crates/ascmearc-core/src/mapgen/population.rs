@@ -11,8 +11,9 @@
 //! its cell, and its route. The cell is plain floor (the palette's), free of creatures, lights,
 //! traps, and shops, outside a sanctuary or a teeming den (its sleepers come on top,
 //! `den.rs`), and at least [`AWAY`] steps on foot from every staircase (the player arrives
-//! on one; [`super::connect::distances`]: straight steps round walls, through doors and secret
-//! doors, so a creature behind a wall near a stair is not near it); the route is a short out-and-back walk over cells as free (no door, no trap), else
+//! on one; [`super::connect::walks`]: eight ways round walls, through doors and secret doors, so
+//! a creature behind a wall near a stair is not near it); the route is a short out-and-back walk
+//! over cells as free (no door, no trap), else
 //! the creature keeps a post. A unique type comes once a run: not
 //! if the run has met it, and once on the floor. The creatures roll their gear afterwards with
 //! the rest ([`crate::gear::arm`]).
@@ -27,7 +28,7 @@
 //! stream is the same), and the first placed carries its `carry` ([`leave_unborne`] lays it down
 //! when no one was).
 
-use super::connect::{band, distances};
+use super::connect::{band, walks};
 use super::{Palette, Visit, out_and_back};
 use crate::content::danger::{self, Spawning};
 use crate::content::{
@@ -39,7 +40,7 @@ use crate::object::add_to_pile;
 use crate::rng::Rng;
 use std::collections::BTreeSet;
 
-/// The fewest steps on foot ([`super::connect::distances`]) between a staircase and a creature
+/// The fewest steps on foot ([`super::connect::walks`]) between a staircase and a creature
 /// of the initial population.
 pub const AWAY: u32 = 8;
 
@@ -168,8 +169,8 @@ pub(super) fn populate(
     template.outside_cap = outside;
 }
 
-/// The cells fewer than [`AWAY`] steps on foot from a staircase of `template`: walking round
-/// walls, through doors (closed or locked) and secret ones.
+/// The cells fewer than [`AWAY`] steps on foot from a staircase of `template`: walking eight
+/// ways round walls, through doors (closed or locked) and secret ones.
 fn near_stairs(template: &LevelTemplate, content: &Content) -> Grid<bool> {
     let terrain = &template.terrain;
     let (w, h) = (terrain.width(), terrain.height());
@@ -182,7 +183,7 @@ fn near_stairs(template: &LevelTemplate, content: &Content) -> Grid<bool> {
     };
     let mut near = Grid::new(w, h, false);
     for stair in &template.stairs {
-        for p in band(&distances(w, h, stair.pos, passable), 0, AWAY - 1) {
+        for p in band(&walks(w, h, stair.pos, passable), 0, AWAY - 1) {
             near[p] = true;
         }
     }

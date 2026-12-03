@@ -4,7 +4,7 @@
 use super::*;
 use crate::content::Generator;
 use crate::mapgen::Palette;
-use crate::mapgen::connect::{distances, longest};
+use crate::mapgen::connect::{longest, walks};
 use crate::test_support::CONTENT;
 use proptest::prelude::*;
 
@@ -34,7 +34,7 @@ proptest! {
             return Ok(());
         };
         let (up, down) = (canvas.up.expect("a <"), canvas.down.expect("a >"));
-        let walk = distances(size.0, size.1, up, |q| canvas.is_passable(q));
+        let walk = walks(size.0, size.1, up, |q| canvas.is_passable(q));
         let others = (rooms.iter().enumerate()).filter(|(i, r)| *i != up_room && !r.vault);
         let mut reach = Grid::new(size.0, size.1, u32::MAX);
         for (_, room) in others.clone() {

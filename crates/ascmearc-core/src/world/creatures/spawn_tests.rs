@@ -457,7 +457,7 @@ fn without_population() -> Arc<Content> {
     Arc::new(Content::load(&files).expect("content"))
 }
 
-/// Straight steps from `from` over `level`'s walkable cells, doors, and secret doors; `u32::MAX`
+/// Steps on foot (eight ways) from `from` over `level`'s walkable cells, doors, and secret doors; `u32::MAX`
 /// where none lead.
 fn steps(level: &LevelTemplate, content: &Content, from: Pos) -> crate::grid::Grid<u32> {
     let terrain = &level.terrain;
@@ -472,7 +472,7 @@ fn steps(level: &LevelTemplate, content: &Content, from: Pos) -> crate::grid::Gr
     dist[from] = 0;
     let mut queue = std::collections::VecDeque::from([from]);
     while let Some(p) = queue.pop_front() {
-        for dir in [Dir::N, Dir::E, Dir::S, Dir::W] {
+        for dir in Dir::ALL {
             let q = p.step(dir);
             if passable(q) && dist.get(q) == Some(&u32::MAX) {
                 dist[q] = dist[p] + 1;
@@ -522,18 +522,20 @@ fn a_generated_floor_is_laid_down_full_and_nothing_else_moves() {
         }
         compared += 1;
         // The population's leavings (`mapgen/leavings.rs`, its own stream) lay terrain of their
-        // own, a web on plain floor: nothing else differs.
+        // own, a web on plain floor within its `NEAR` (4 cells) of a creature that leaves it:
+        // nothing else differs.
         let left: Vec<_> = (with.creatures.iter())
-            .flat_map(|c| content.creature(c.creature).leavings.iter())
-            .filter_map(|l| match content.leaving(*l) {
-                Some(crate::content::Laid::Terrain(t)) => Some(t),
+            .flat_map(|c| (content.creature(c.creature).leavings.iter()).map(move |l| (c.pos, l)))
+            .filter_map(|(at, l)| match content.leaving(*l) {
+                Some(crate::content::Laid::Terrain(t)) => Some((at, t)),
                 _ => None,
             })
             .collect();
         for (p, t) in with.terrain.iter() {
             let bare = without.terrain[p];
+            let web = |&(at, laid): &(Pos, _)| laid == *t && at.chebyshev(p) <= 4;
             assert!(
-                *t == bare || (bare == floor && left.contains(t)),
+                *t == bare || (bare == floor && left.iter().any(web)),
                 "seed {seed}: {p}"
             );
         }

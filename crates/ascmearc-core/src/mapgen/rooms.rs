@@ -19,7 +19,7 @@
 //!    its walls and doors.
 //! 8. Rarely, a room with a single door becomes a shop (`shop.rs`).
 
-use super::connect::{band, cheapest_path, distances, farthest, longest_walk};
+use super::connect::{band, cheapest_path, farthest, longest_walk, walks};
 use super::{Canvas, Needs, shop, special, vault};
 use crate::content::{ObjectId, RoomEffectDef, RoomsParams, SpecialRoom, StairsDir, Vault};
 use crate::door::{Key, Lock};
@@ -194,7 +194,7 @@ fn lock_rooms(
     let (w, h) = (canvas.width(), canvas.height());
     let passable = |p: Pos| canvas.is_passable(p);
     let walks: Vec<Grid<u32>> = (locked.iter())
-        .map(|&i| distances(w, h, rooms[i].doors[0].0, passable))
+        .map(|&i| walks(w, h, rooms[i].doors[0].0, passable))
         .collect();
     // The least walk from a locked door to each free spot of an open room.
     let mut apart = Grid::new(w, h, u32::MAX);
@@ -468,7 +468,7 @@ fn spots<'c>(canvas: &'c Canvas, room: &'c Room) -> impl Iterator<Item = Pos> + 
 }
 
 /// Up stairs in a random room; down stairs (if needed) on a free spot of another room, among the
-/// farthest third of the walk from the `<` that such spots reach (by steps, `connect::farthest`).
+/// farthest third of the walk from the `<` that such spots reach (`connect::walks`, `farthest`).
 /// Returns the index of the arrival room.
 fn place_stairs(canvas: &mut Canvas, rng: &mut Rng, rooms: &[Room], needs: Needs) -> Option<usize> {
     let plain: Vec<usize> = (0..rooms.len()).filter(|i| !rooms[*i].vault).collect();
@@ -479,7 +479,7 @@ fn place_stairs(canvas: &mut Canvas, rng: &mut Rng, rooms: &[Room], needs: Needs
         return Some(up_room);
     }
     let (w, h) = (canvas.width(), canvas.height());
-    let walk = distances(w, h, up, |p| canvas.is_passable(p));
+    let walk = walks(w, h, up, |p| canvas.is_passable(p));
     let mut reach = Grid::new(w, h, u32::MAX);
     for i in plain.into_iter().filter(|i| *i != up_room) {
         for p in spots(canvas, &rooms[i]) {

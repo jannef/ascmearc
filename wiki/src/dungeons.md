@@ -102,9 +102,9 @@ to.
 A dungeon floor with a danger is full when you first come down to it. Its population is the number
 in the tables below; by default it is 35 creatures for every 1000 cells you could walk on, at least
 25 and at most 80. They are chosen as above and spread over its plain floor. None is placed within
-8 steps of a [staircase](terrain.md#stairs), counted on foot: round walls, through doors, and
-straight steps only (a diagonal counts as two). A creature behind a wall can be nearer a stair
-than that as the crow flies. None is placed in a [shop](shops.md), in a
+8 steps of a [staircase](terrain.md#stairs), counted on foot: round walls and through doors,
+a diagonal step counting as one. A creature behind a wall can be nearer a stair than that as the
+crow flies. None is placed in a [shop](shops.md), in a
 [sanctuary](special-rooms.md#room-sanctuary), or in a [teeming den](teeming-dens.md#teeming-dens).
 Most walk a short beat, back and forth; where there is no room for one, they wait where they stand.
 They come armed as their kind is (see the creatures' gear), on top of the few the floor's own rooms

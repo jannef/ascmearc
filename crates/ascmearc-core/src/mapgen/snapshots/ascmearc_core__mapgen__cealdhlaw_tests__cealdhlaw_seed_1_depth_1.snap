@@ -1,14 +1,15 @@
 ---
 source: crates/ascmearc-core/src/mapgen/cealdhlaw_tests.rs
+assertion_line: 51
 expression: "describe_in(&CONTENT, &level(1, 1))"
 ---
 Cealdhlāw 1 (cealdhlaw:1) 80x21
 stairs Up at (77, 11) -> ascmearc
-stairs Down at (14, 3) -> cealdhlaw:2
+stairs Down at (15, 3) -> cealdhlaw:2
 
  ################
  #¡.............#                ###########
- #............>.#                #¡........#
+ #.............>#                #¡........#
  #..............#                #.........#      ###########
  #..............#    ######      #.........#      #........¡#
  #.............¡#    #...¡########.........########.........#####

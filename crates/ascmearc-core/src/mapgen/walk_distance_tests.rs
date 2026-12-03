@@ -3,7 +3,7 @@
 //! room's door (the `>`: `rooms_tests.rs`); on every kind of floor the initial population keeps
 //! [`population::AWAY`] steps on foot from every staircase.
 
-use super::connect::{distances, longest_walk};
+use super::connect::{longest_walk, walks};
 use super::*;
 use crate::test_support::CONTENT;
 use proptest::prelude::*;
@@ -28,7 +28,7 @@ fn passable(level: &LevelTemplate) -> impl Fn(Pos) -> bool + '_ {
 
 fn walk_from(level: &LevelTemplate, from: Pos) -> Grid<u32> {
     let (w, h) = (level.terrain.width(), level.terrain.height());
-    distances(w, h, from, passable(level))
+    walks(w, h, from, passable(level))
 }
 
 fn stair(level: &LevelTemplate, dir: StairsDir) -> Option<Pos> {

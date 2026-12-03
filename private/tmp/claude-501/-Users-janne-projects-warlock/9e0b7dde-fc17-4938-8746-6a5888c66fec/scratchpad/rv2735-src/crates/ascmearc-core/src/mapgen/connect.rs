@@ -1,0 +1,391 @@
+//! Connectivity: flood fill, cheapest-path digging for corridors and tunnels, and the validation
+//! every generated level must pass.
+
+use super::CARDINALS;
+use crate::content::{Content, LevelTemplate, StairsDir, breach_fault, validate_route};
+use crate::door::Lock;
+use crate::geom::{Dir, Pos};
+use crate::grid::Grid;
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
+
+/// Cells 4-connected to `from` through cells where `passable` holds (`from` included if
+/// passable). Movement is 8-way, so this is stricter than what the player needs.
+pub(super) fn flood(
+    width: i32,
+    height: i32,
+    from: Pos,
+    passable: impl Fn(Pos) -> bool,
+) -> Grid<bool> {
+    let mut seen = Grid::new(width, height, false);
+    if !passable(from) || !seen.in_bounds(from) {
+        return seen;
+    }
+    seen[from] = true;
+    let mut stack = vec![from];
+    while let Some(p) = stack.pop() {
+        for dir in CARDINALS {
+            let q = p.step(dir);
+            if seen.get(q) == Some(&false) && passable(q) {
+                seen[q] = true;
+                stack.push(q);
+            }
+        }
+    }
+    seen
+}
+
+/// Breadth-first step counts from `from` over passable cells (4-connected); `u32::MAX` where
+/// unreachable. Placement measures with [`walks`] instead.
+pub(super) fn distances(
+    width: i32,
+    height: i32,
+    from: Pos,
+    passable: impl Fn(Pos) -> bool,
+) -> Grid<u32> {
+    breadth_first(width, height, from, passable, &CARDINALS)
+}
+
+/// Walking steps from `from` over passable cells, as the player and creatures move: eight ways,
+/// a diagonal one step (so on open floor it is the Chebyshev distance, round walls more);
+/// `u32::MAX` where unreachable. What placement means by *far* (#2683).
+pub(super) fn walks(
+    width: i32,
+    height: i32,
+    from: Pos,
+    passable: impl Fn(Pos) -> bool,
+) -> Grid<u32> {
+    breadth_first(width, height, from, passable, &Dir::ALL)
+}
+
+fn breadth_first(
+    width: i32,
+    height: i32,
+    from: Pos,
+    passable: impl Fn(Pos) -> bool,
+    dirs: &[Dir],
+) -> Grid<u32> {
+    let mut dist = Grid::new(width, height, u32::MAX);
+    if !dist.in_bounds(from) || !passable(from) {
+        return dist;
+    }
+    dist[from] = 0;
+    let mut queue = std::collections::VecDeque::from([from]);
+    while let Some(p) = queue.pop_front() {
+        let d = dist[p];
+        for &dir in dirs {
+            let q = p.step(dir);
+            if dist.get(q) == Some(&u32::MAX) && passable(q) {
+                dist[q] = d + 1;
+                queue.push_back(q);
+            }
+        }
+    }
+    dist
+}
+
+/// The longest walk in `dist` (from [`walks`] or [`distances`]), or `None` when nothing is reached.
+pub(super) fn longest(dist: &Grid<u32>) -> Option<u32> {
+    (dist.cells().iter())
+        .filter(|d| **d != u32::MAX)
+        .max()
+        .copied()
+}
+
+/// The cells `from` to `to` steps away in `dist` (from [`walks`] or [`distances`]), inclusive, in row order,
+/// so a draw among them is deterministic. Unreached cells are never in it.
+pub(super) fn band(dist: &Grid<u32>, from: u32, to: u32) -> Vec<Pos> {
+    (dist.iter())
+        .filter(|(_, d)| **d != u32::MAX && (from..=to).contains(*d))
+        .map(|(p, _)| p)
+        .collect()
+}
+
+/// The cells in the farthest `share` (a fraction, `(numerator, denominator)`) of the longest walk
+/// in `dist`, in row order: with `(1, 3)`, those at least two thirds of it away. `(0, 1)` gives
+/// the cells the longest walk ends on. Empty when nothing is reached.
+pub(super) fn farthest(dist: &Grid<u32>, (num, den): (u32, u32)) -> Vec<Pos> {
+    let Some(most) = longest(dist) else {
+        return Vec::new();
+    };
+    band(dist, most - most * num / den, most)
+}
+
+/// The floor's longest walk ([`walks`]), as two walks find it: from the cell farthest from `from` (the first
+/// in row order), the farthest it reaches. Exact where the ways form no loop, never more than the
+/// true longest; 0 when `from` is not passable.
+pub(super) fn longest_walk(
+    width: i32,
+    height: i32,
+    from: Pos,
+    passable: impl Fn(Pos) -> bool,
+) -> u32 {
+    let Some(&end) = farthest(&walks(width, height, from, &passable), (0, 1)).first() else {
+        return 0;
+    };
+    longest(&walks(width, height, end, &passable)).unwrap_or(0)
+}
+
+/// The cheapest 4-connected path from one of `starts` (each with an initial cost) to a cell where
+/// `is_goal` holds, as cells from start to goal inclusive. `cost(p)` is the price of entering `p`
+/// (`None` where digging is forbidden; starts must be enterable too) and every change of direction
+/// adds `turn`, so paths run straight with few bends. Ties break by insertion order, so the result
+/// is deterministic.
+pub(super) fn cheapest_path(
+    width: i32,
+    height: i32,
+    starts: &[(Pos, u32)],
+    cost: impl Fn(Pos) -> Option<u32>,
+    is_goal: impl Fn(Pos) -> bool,
+    turn: u32,
+) -> Option<Vec<Pos>> {
+    // State: cell × the direction we entered it by (4 = a start, no direction yet).
+    const DIRS: usize = 5;
+    let cells = (width.max(0) * height.max(0)) as usize;
+    let index = |p: Pos| (p.y * width + p.x) as usize;
+    let pos_of = |cell: usize| Pos::new(cell as i32 % width, cell as i32 / width);
+    let in_bounds = |p: Pos| p.x >= 0 && p.y >= 0 && p.x < width && p.y < height;
+    let mut best = vec![u32::MAX; cells * DIRS];
+    let mut parent = vec![usize::MAX; cells * DIRS];
+    let mut heap = BinaryHeap::new();
+    let mut seq: u64 = 0;
+    for &(p, initial) in starts {
+        if !in_bounds(p) || cost(p).is_none() {
+            continue;
+        }
+        let s = index(p) * DIRS + 4;
+        if initial < best[s] {
+            best[s] = initial;
+            heap.push(Reverse((initial, seq, s)));
+            seq += 1;
+        }
+    }
+    while let Some(Reverse((c, _, s))) = heap.pop() {
+        if c > best[s] {
+            continue;
+        }
+        let (cell, from_dir) = (s / DIRS, s % DIRS);
+        let p = pos_of(cell);
+        if is_goal(p) {
+            let mut path = vec![p];
+            let mut at = s;
+            while parent[at] != usize::MAX {
+                at = parent[at];
+                path.push(pos_of(at / DIRS));
+            }
+            path.reverse();
+            return Some(path);
+        }
+        for (d, dir) in CARDINALS.iter().enumerate() {
+            let q = p.step(*dir);
+            if !in_bounds(q) {
+                continue;
+            }
+            let Some(step) = cost(q) else { continue };
+            let bend = if from_dir != 4 && from_dir != d {
+                turn
+            } else {
+                0
+            };
+            let next = c.saturating_add(step).saturating_add(bend);
+            let t = index(q) * DIRS + d;
+            if next < best[t] {
+                best[t] = next;
+                parent[t] = s;
+                heap.push(Reverse((next, seq, t)));
+                seq += 1;
+            }
+        }
+    }
+    None
+}
+
+/// Why a generated level is not acceptable.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Invalid {
+    NoUpStairs,
+    Unreachable(Pos),
+    /// Reached only through a locked door or a secret one.
+    LockedAway(Pos),
+    /// A lock on something other than a closed door.
+    BadLock(Pos),
+    /// No key to the lock here within reach (without unlocking or finding a door).
+    NoKey(Pos),
+    BadPatrol(String),
+    Dark,
+    /// A sealed room (`sealed = "dig"`) with no breach, at its corner.
+    NoBreach(Pos),
+    /// A sealed room's breach that does not open it ([`breach_fault`]).
+    BadBreach(Pos),
+}
+
+/// Checks a generated level: it has an up staircase (the arrival point and player start), and
+/// every stair, door (secret ones too), and walkable cell is reachable from it; locks lie only on
+/// closed doors and shut chests, and the stairs and a key to every door's lock (lying, or carried by a creature) are
+/// reachable without unlocking any door or finding any secret door, so no level needs a key it does
+/// not give or a door the player may never find; every patrol stays on walkable terrain and loops;
+/// and at least one cell emits light. The one exception to reaching every cell: a sealed room (a
+/// greater treasure room, `sealed = "dig"`), whose cells are reached by breaking its breach,
+/// provided the breach opens it ([`breach_fault`]); nothing the level needs (stairs, a key, a
+/// creature) is ever inside one; a mimic in a chest's place may be.
+pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), Invalid> {
+    let terrain = &level.terrain;
+    let up = level
+        .stairs
+        .iter()
+        .find(|s| s.dir == StairsDir::Up)
+        .map(|s| s.pos)
+        .filter(|p| level.player_start == Some(*p))
+        .ok_or(Invalid::NoUpStairs)?;
+    let passable = |p: Pos| {
+        level.secrets.contains_key(&p)
+            || terrain.get(p).is_some_and(|t| {
+                let def = content.terrain(*t);
+                def.walkable || def.is_closed_door()
+            })
+    };
+    let reached = flood(terrain.width(), terrain.height(), up, passable);
+    let mut sealed = Vec::new();
+    for room in &level.rooms {
+        if content.room_effect(room.effect).sealed.is_none() {
+            continue;
+        }
+        let breach = room.breach.ok_or(Invalid::NoBreach(room.min))?;
+        let reach = |p: Pos| reached.get(p) == Some(&true);
+        if breach_fault(terrain, content, room, breach, reach).is_some() {
+            return Err(Invalid::BadBreach(breach));
+        }
+        sealed.push(room);
+    }
+    let walled = |p: Pos| sealed.iter().any(|r| r.contains(p));
+    if let Some((p, _)) =
+        (terrain.iter()).find(|(p, _)| passable(*p) && !reached[*p] && !walled(*p))
+    {
+        return Err(Invalid::Unreachable(p));
+    }
+    // A lair's hidden way down is as good as stairs (`world/levels/layer_boss.rs`).
+    let ways = (level.stairs.iter().map(|s| s.pos)).chain(level.hidden.keys().copied());
+    if let Some(p) = ways.clone().find(|p| !reached[*p]) {
+        return Err(Invalid::Unreachable(p));
+    }
+    if !level.locks.is_empty() || !level.secrets.is_empty() {
+        let chest = |p: Pos| (terrain.get(p)).is_some_and(|t| content.terrain(*t).is_shut_chest());
+        let closed = |p: Pos| {
+            terrain
+                .get(p)
+                .is_some_and(|t| content.terrain(*t).is_closed_door())
+        };
+        if let Some(p) = level.locks.keys().find(|p| !closed(**p) && !chest(**p)) {
+            return Err(Invalid::BadLock(*p));
+        }
+        let unlocked = |p: Pos| {
+            passable(p) && !level.locks.contains_key(&p) && !level.secrets.contains_key(&p)
+        };
+        let open = flood(terrain.width(), terrain.height(), up, unlocked);
+        if let Some(p) = ways.clone().find(|p| !open[*p]) {
+            return Err(Invalid::LockedAway(p));
+        }
+        let keyless = |lock: &Lock| !level.has_key_for(content, lock, |p| open[p]);
+        // A generated chest's lock wants no key: Pick lock, Knock, or a kick open it, and a
+        // chest is never in the way.
+        let needs_key = |(p, lock): (&Pos, &Lock)| !chest(*p) && keyless(lock);
+        if let Some((p, _)) = level.locks.iter().find(|&entry| needs_key(entry)) {
+            return Err(Invalid::NoKey(*p));
+        }
+    }
+    for spawn in &level.creatures {
+        validate_route(level, content, spawn).map_err(Invalid::BadPatrol)?;
+        // A mimic standing in for a sealed room's chest is found with the room: the level never
+        // needs it.
+        let sealed_mimic = walled(spawn.pos) && content.is_mimic(spawn.creature);
+        if !reached[spawn.pos] && !sealed_mimic {
+            return Err(Invalid::Unreachable(spawn.pos));
+        }
+    }
+    let emits = terrain
+        .cells()
+        .iter()
+        .any(|t| content.terrain(*t).light.is_some());
+    if level.lights.is_empty() && !emits {
+        return Err(Invalid::Dark);
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cheapest_path_prefers_straight_lines_and_respects_walls() {
+        // A wall at x = 5 except a gap at y = 8.
+        let cost = |p: Pos| (p.x != 5 || p.y == 8).then_some(1);
+        let path = cheapest_path(
+            10,
+            10,
+            &[(Pos::new(1, 1), 0)],
+            cost,
+            |p| p == Pos::new(8, 1),
+            3,
+        )
+        .expect("a path through the gap");
+        assert_eq!(path.first(), Some(&Pos::new(1, 1)));
+        assert_eq!(path.last(), Some(&Pos::new(8, 1)));
+        assert!(path.contains(&Pos::new(5, 8)));
+        for pair in path.windows(2) {
+            assert_eq!(pair[0].dist2(pair[1]), 1, "4-connected steps");
+        }
+        let blocked = |p: Pos| (p.x != 5).then_some(1);
+        assert!(cheapest_path(10, 10, &[(Pos::new(1, 1), 0)], blocked, |p| p.x == 8, 3).is_none());
+    }
+
+    #[test]
+    fn flood_and_distances_agree() {
+        let passable = |p: Pos| p.y != 2;
+        let seen = flood(4, 4, Pos::new(0, 0), passable);
+        let dist = distances(4, 4, Pos::new(0, 0), passable);
+        for (p, s) in seen.iter() {
+            assert_eq!(*s, dist[p] != u32::MAX, "{p}");
+        }
+        assert_eq!(dist[Pos::new(3, 1)], 4);
+        assert!(!seen[Pos::new(0, 3)]);
+    }
+
+    #[test]
+    fn walks_go_eight_ways_round_walls() {
+        // Open floor: a diagonal is one step, as a creature moves.
+        let open = walks(9, 9, Pos::new(4, 4), |_| true);
+        assert_eq!(open[Pos::new(0, 0)], 4);
+        assert_eq!(open[Pos::new(8, 1)], 4);
+        // A wall across x = 2 but its bottom cell: the walk goes round it.
+        let wall = walks(5, 5, Pos::new(0, 0), |p| p.x != 2 || p.y == 4);
+        assert_eq!(wall[Pos::new(4, 0)], 8);
+        assert_eq!(distances(5, 5, Pos::new(0, 0), |p| p.x != 2 || p.y == 4)[Pos::new(4, 0)], 12);
+    }
+
+    #[test]
+    fn band_and_farthest_take_cells_in_row_order() {
+        // A corridor 4 cells long, a wall at its end.
+        let dist = distances(5, 1, Pos::new(0, 0), |p| p.x != 4);
+        assert_eq!(longest(&dist), Some(3));
+        assert_eq!(band(&dist, 1, 2), vec![Pos::new(1, 0), Pos::new(2, 0)]);
+        // The farthest third of a walk of 3 steps: 2 steps and more.
+        assert_eq!(
+            farthest(&dist, (1, 3)),
+            vec![Pos::new(2, 0), Pos::new(3, 0)]
+        );
+        assert_eq!(farthest(&dist, (0, 1)), vec![Pos::new(3, 0)]);
+        let none = distances(2, 1, Pos::new(0, 0), |_| false);
+        assert_eq!(longest(&none), None);
+        assert!(farthest(&none, (1, 3)).is_empty());
+    }
+
+    #[test]
+    fn the_longest_walk_is_found_from_anywhere() {
+        // An L: 5 cells along the top, 4 down the right; from its corner the longest walk is
+        // still end to end, 6 steps with the diagonal round the corner.
+        let l = |p: Pos| p.y == 0 || p.x == 4;
+        assert_eq!(longest_walk(5, 4, Pos::new(4, 0), l), 6);
+        assert_eq!(longest_walk(5, 4, Pos::new(1, 1), l), 0);
+    }
+}
