@@ -308,5 +308,6 @@ One PR at a time (`docs/dev/merging.md` "The integrator's merge"):
 - **Background shells.** Wait on your own work, never on the machine's: start a long command
   with `run_in_background` and wait for its own completion, or poll its own output file. Never
   loop on `pgrep -f "cargo test --workspace"` or similar: other agents' builds keep such a loop
-  alive for hours. Before the final report, stop every background shell and monitor you started
+  alive for hours, and `pgrep -f <text>` also matches the waiting loop's own command line, so it
+  never ends (2026-12-03: one agent left 25 such loops). Wait on a PID or an output file. Before the final report, stop every background shell and monitor you started
   (TaskStop) so none outlives you.
