@@ -849,39 +849,21 @@ fn burdened_acts_and_journeys_train_athletics() {
 }
 
 #[test]
-fn a_plain_miss_at_the_player_is_a_dodge_one_time_in_four() {
-    use crate::combat::{Blow, Category, Strike};
-    let mut w = world("yard");
-    let player = w.state.player;
-    let foe = w
-        .state
-        .actors
-        .iter()
-        .map(|a| *a.0)
-        .find(|&id| id != player)
-        .unwrap_or(player);
-    let gameplay = draws(&w);
-    let plain = Some(Blow::missed(None));
-    let mut dodges = 0;
-    for _ in 0..400 {
-        let out = w.plain_miss_dodged(foe, player, plain).expect("a blow");
-        match out.strike {
-            Strike::Missed {
-                by: Some(Category::Dodge),
-            } => dodges += 1,
-            Strike::Missed { by: None } => {}
-            s => panic!("{s:?}"),
-        }
+fn a_miss_dodge_had_no_part_in_is_no_dodge() {
+    // Average stats, Tumble 0, no armour: the player's Defence has no Dexterity or Dodge in it,
+    // so every miss is a plain one, never said as a dodge nor trained as one (#2575).
+    let mut w = eager("pit");
+    set(&mut w, "tumble", Some(0));
+    assert_eq!(w.perception().own_defence(), 10);
+    let mut missed = false;
+    for _ in 0..60 {
+        w.player_mut().hp = 1000;
+        w.apply(&Action::Wait);
+        missed |= said(&w, "The giant rat misses you.");
     }
-    assert!((60..=140).contains(&dodges), "{dodges}");
-    assert_eq!(draws(&w), gameplay, "the gameplay stream is untouched");
-    // Misses by a category, and blows at others, draw nothing and change nothing.
-    let training = w.state.training.clone();
-    let armour = Some(Blow::missed(Some(Category::Armour)));
-    assert_eq!(w.plain_miss_dodged(foe, player, armour), armour);
-    assert_eq!(w.plain_miss_dodged(player, foe, plain), plain);
-    assert_eq!(w.plain_miss_dodged(foe, player, None), None);
-    assert_eq!(w.state.training, training);
+    assert!(missed, "the rat missed at least once");
+    assert!(!said(&w, "You dodge the giant rat's bite."));
+    assert_eq!(marks(&w, "tumble"), Some(0));
 }
 
 #[test]

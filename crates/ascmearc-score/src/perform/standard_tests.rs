@@ -1,5 +1,5 @@
 //! The crate's own defaults and a performance built in code: a score from ABC with no file,
-//! and the standard's numbers held against the game's `defaults.toml`.
+//! and the standard's numbers held against the tests' defaults file.
 
 use super::file::{Defaults, Performance, Spanned, VoiceEntry};
 use super::settings::Settings;
@@ -93,18 +93,14 @@ fn a_performance_in_code_is_checked_against_the_score() {
     assert!(p.message.contains("no voice \"c\""), "{}", p.message);
 }
 
-/// The fields the ABC standard defines (§4.14's dynamics and `mf` before any mark) agree with
-/// the game's `defaults.toml`, which keeps its own copy and may tune the rest.
+/// The tests' defaults file (`tests.rs`'s `DEFAULTS`) is the standard's numbers written as a
+/// text, every field. (The game's own `defaults.toml` is held to the standard's dynamics by
+/// the game's content tests, `ascmearc-core`'s `content/music/pieces_tests.rs`.)
 #[cfg(feature = "serde")]
 #[test]
-fn the_standard_dynamics_agree_with_the_games_defaults() {
-    use super::settings::DYNAMICS;
-    let text = include_str!("../../../../assets/music/defaults.toml");
-    let game: Defaults = toml::from_str(text).expect("the game's defaults are toml");
-    let game = Settings::merge(&Performance::default(), &game).expect("complete");
+fn the_tests_defaults_file_is_the_standard() {
+    let text: Defaults = toml::from_str(super::tests::DEFAULTS).expect("the defaults are toml");
+    let text = Settings::merge(&Performance::default(), &text).expect("complete");
     let ours = Settings::merge(&Performance::default(), &Defaults::standard()).expect("complete");
-    for (k, name) in DYNAMICS.iter().enumerate() {
-        assert_eq!(ours.levels[k], game.levels[k], "[dynamics].{name}");
-    }
-    assert_eq!(ours.start, game.start, "[dynamics].start");
+    assert_eq!(text, ours);
 }

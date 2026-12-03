@@ -76,6 +76,8 @@ mod golden_ci;
 mod hygiene;
 mod icon;
 mod lang;
+#[cfg(test)]
+mod library_tests;
 mod licence_files;
 mod licenses;
 mod msrv;

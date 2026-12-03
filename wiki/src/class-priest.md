@@ -29,7 +29,7 @@ the better your god thinks of you, the more it reaches, up to everything at once
 start.
 
 Prayers too close together bring your god's wrath (the [strain](prayer.md#strain)). A priest
-of a dark faith (the Dark, the Howl, the Weaver, and the rest; see [Choosing a faith](character.md#choosing-a-faith)) is
+of a dark faith (the Dark, the Howl, the Weaver, and the rest; see [Your faith](character.md#your-faith)) is
 answered by the dark powers, with a twist: the sicknesses and poisons they cure pass to the
 nearest [creature](creatures.md) you see. A god you have displeased does not hear you: a priest
 who sins against their faith prays in silence (see [Who answers](prayer.md#who-answers)). See

@@ -130,8 +130,8 @@
 //! they touch `sqrt` (and `pow` with an exponent of exactly one half, which is `sqrt`), and on no
 //! other target anything else; `fma` and `rint` are called by none of the thirteen.
 //! `tests/libm_allowlist.rs` holds `sqrt`, `floor`, and `ceil` to their exact values, so it passes
-//! with `arch` on and off, and it fails when the `libm` the build uses is no longer the one named
-//! here: read the new one against this paragraph, then name it.
+//! with `arch` on and off; and the game's workspace fails a test when the `libm` it pins is no
+//! longer the one named here: read the new one against this paragraph, then name it.
 
 #![deny(missing_docs)]
 // The tests' second opinion is the platform's own maths, within tolerances.

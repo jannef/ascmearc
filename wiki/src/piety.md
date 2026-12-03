@@ -1,6 +1,6 @@
 # Piety
 
-Your god keeps an opinion of you. Deeds your [faith](character.md#choosing-a-faith) prizes raise
+Your god keeps an opinion of you. Deeds your [faith](character.md#your-faith) prizes raise
 it, and deeds it hates lower it. Your [prayers](prayer.md#the-price) spend it, and
 [heresy](altars-forges-springs.md#heresy-the-other-sides-altar) at the other side's altar tears
 300 of it away at a time. [Worship](#worship) at your god's altar adds a little, and

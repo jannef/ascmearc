@@ -8,9 +8,8 @@
 //! not have, so this is a dev command: a PR that touches the score crate or the packed form
 //! runs it for ten minutes and posts what it printed (docs/dev/music.md, "Fuzzing"). What
 //! libFuzzer finds it keeps in `fuzz/corpus/<target>` (not tracked); a crash it writes to
-//! `fuzz/artifacts/<target>`, and that file becomes a case (`corpus/ours/`, or
-//! `crates/ascmearc-music/regressions/` with a test) with
-//! its fix.
+//! `fuzz/artifacts/<target>`, and that file becomes a case (in the score corpus's folder it
+//! belongs to, or `crates/ascmearc-music/regressions/` with a test) with its fix.
 
 use crate::workspace_root;
 use std::process::Command;

@@ -258,10 +258,10 @@ pub struct RaceDef {
     /// `faiths` once the faiths are known ([`super::faith`]).
     pub(super) faith_spec: Option<String>,
     pub(super) faiths_spec: Vec<String>,
-    /// The faith a new character of the race professes unless they choose another (`None`
+    /// The faith of their people, which every new character of the race starts with (`None`
     /// without faiths).
     pub faith: Option<FaithId>,
-    /// The other faiths open to them at creation, as the race lists them.
+    /// The other faiths open to them (a heretic's new church), as the race lists them.
     pub faiths: Vec<FaithId>,
 }
 

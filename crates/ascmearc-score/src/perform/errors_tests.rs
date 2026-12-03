@@ -352,7 +352,7 @@ fn defaults_give_every_field() {
             p if p.origin == Origin::Defaults => {
                 assert!(p.message.contains("[gate].wedge"), "{}", p.message);
                 // The [gate] table's line.
-                assert_eq!(p.line, 24, "{}", p.message);
+                assert_eq!(p.line, 17, "{}", p.message);
             }
             other => panic!("not the defaults': {other}"),
         },

@@ -1,6 +1,6 @@
 # Prayer
 
-Everyone with a [faith](character.md#choosing-a-faith) can pray. **[Pray](abilities.md#ability-pray)**
+Everyone with a [faith](character.md#your-faith) can pray. **[Pray](abilities.md#ability-pray)**
 is in the Faith group of the [abilities menu](abilities.md#the-abilities-menu). It costs no
 [mana](mana.md#spending-it) and takes the [time of a spell](turns.md#what-actions-cost). It
 answers what ails you most, as far as your prayers reach. If your god hears you, the prayer is
@@ -121,7 +121,7 @@ chances below. Wrath always lands: there is no "nothing" outcome.
 
 ## Who answers
 
-Your faith decides who answers your prayers (see [the faiths](character.md#choosing-a-faith)).
+Your faith decides who answers your prayers (see [the faiths](character.md#your-faith)).
 The five churches of the Light are answered by the holy powers. The Dark and the dark faiths (the
 Howl, the Weaver, the Never-Full, the Reckoner, the Old Scales) are answered by the dark powers.
 Each faith prays in its own words: a Mynster kneels, a Spark dwarf strikes the stone as on the
@@ -182,5 +182,5 @@ Besides the prayer, the priest's table has three rites of holy and unholy ground
 
 {{#include generated/prayer-rites.md}}
 
-See also: [the priest](class-priest.md), [Choosing a faith](character.md#choosing-a-faith),
+See also: [the priest](class-priest.md), [Your faith](character.md#your-faith),
 [Healing](healing.md), and [Abilities](abilities.md).

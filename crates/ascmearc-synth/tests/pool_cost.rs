@@ -7,15 +7,16 @@
 //! copies, and a plucked string.
 //!
 //! Then the cost model's calibration (`ascmearc_synth::cost`, docs/dev/music.md "The budget"):
-//! each stage alone (`the_stages_cost`), and each shipped patch of `assets/data/sounds/music.toml`
-//! against what the model says (`the_shipped_patches_cost`), and each one with unison copies as a
-//! section's players (`section.rs`: 80 voices as five notes of 16 players) against
-//! `cost::player`.
+//! each stage alone (`the_stages_cost`), and each patch of the sound files `PATCHES` names (the
+//! game's: `assets/data/sounds/music.toml` and `organ.toml`) against what the model says
+//! (`the_shipped_patches_cost`), and each one with unison copies as a section's players
+//! (`section.rs`: 80 voices as five notes of 16 players) against `cost::player`.
 //!
 //! A measurement, not a check: ignored by default, and run in release.
 //!
 //! ```sh
-//! cargo test -p ascmearc-synth --release --test pool_cost -- --ignored --nocapture
+//! PATCHES=$PWD/assets/data/sounds/music.toml:$PWD/assets/data/sounds/organ.toml \
+//!   cargo test -p ascmearc-synth --release --test pool_cost -- --ignored --nocapture
 //! ```
 
 use std::hint::black_box;
@@ -354,12 +355,17 @@ fn the_stages_cost() {
 #[test]
 #[ignore = "a measurement: run in release with --ignored --nocapture"]
 fn the_shipped_patches_cost() {
-    // The orchestra's file and the portative's own (`organ.toml`).
-    let texts = [
-        include_str!("../../../assets/data/sounds/music.toml"),
-        include_str!("../../../assets/data/sounds/organ.toml"),
-    ];
-    let sounds = texts.into_iter().flat_map(|text| {
+    // The sound files named by `PATCHES` (paths, `:` between them): the game's are the
+    // orchestra's file and the portative's own. The crate's tests read nothing outside it
+    // unless told to (#2444).
+    let Ok(paths) = std::env::var("PATCHES") else {
+        println!("PATCHES names no sound files: nothing to measure");
+        return;
+    };
+    let texts: Vec<String> = (paths.split(':'))
+        .map(|path| std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}")))
+        .collect();
+    let sounds = texts.iter().flat_map(|text| {
         let file: File = toml::from_str(text).expect("the patches read");
         file.sounds
     });

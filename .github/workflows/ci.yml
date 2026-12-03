@@ -118,8 +118,9 @@ jobs:
             # The wiki: its pages, xtask, and the content as core and the assets crate load it
             # (not the client, the engine, the icon, the CLI, or the web's audio module).
             echo "wiki=$(hits "$build|^(wiki|xtask)/" '^crates/(ascmearc|ascmearc-(cli|engine|icon|worklet))/')"
-            # The abcjs oracle: its tool, the score crate's corpus and notes, the game's pieces.
-            echo "abc=$(hits '^(tools/abc-oracle|crates/ascmearc-score|assets/music)/|^xtask/src/(abc_oracle|main)\.rs$')"
+            # The abcjs oracle: its tool, the score crate's corpus and notes, the game's pieces
+            # and their notes.
+            echo "abc=$(hits '^(tools/abc-oracle|crates/ascmearc-score|assets/music|tests/music/abcjs)/|^xtask/src/(abc_oracle|main)\.rs$')"
           } >> "$GITHUB_OUTPUT"
 
   # The job's name is a required check of main's branch protection: renaming it means updating

@@ -292,8 +292,12 @@ pub struct ClassDef {
     /// `--character` and a scenario's own character.
     pub hidden: bool,
     /// The face its character's faith must have (`faith = "holy"`: the paladin; `"any"`: the
-    /// priest, any but none); `None`: any faith open to the race (`content/faith.rs`).
+    /// priest, any but none); `None`: any faith (`content/faith.rs`).
     pub needs_face: Option<super::NeedsFace>,
+    /// The races whose own faith fails `needs_face`, by id (the goblin and the lizardfolk for
+    /// the priest): closed to it like `races_not`, for everyone starts with the faith of their
+    /// people. Filled once the faiths are resolved (`content/faith.rs`).
+    pub closed_by_faith: Vec<String>,
     /// The file it was read from, for the errors of [`ClassDef::check_table`].
     pub(super) file: String,
 }
@@ -452,6 +456,7 @@ impl ClassDef {
             only: spec.only,
             hidden: spec.hidden,
             needs_face: spec.faith,
+            closed_by_faith: Vec::new(),
             file: file.to_string(),
         })
     }
@@ -478,7 +483,7 @@ impl ClassDef {
         let who = race.name.to_lowercase();
         let class = self.name.to_lowercase();
         let a = |noun: &str| format!("{} {noun}", article(noun));
-        if self.races_not.contains(&race.id) {
+        if self.races_not.contains(&race.id) || self.closed_by_faith.contains(&race.id) {
             return Some(format!("{} cannot be {}", a(&who), a(&class)));
         }
         let only = self.only.iter().find(|o| o.race == race.id)?;

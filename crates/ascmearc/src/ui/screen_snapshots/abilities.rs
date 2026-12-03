@@ -172,27 +172,27 @@ cases! {
         keys: Some("Down Down Down"),
         ..BASE
     },
-    // A priest of the Dark at level 60 (#2197): Defile in Consecrate's place, chosen, its
-    // description below; a priest holds the rite of their faith's side only.
+    // A drow priestess of the Weaver, a wicked faith, at level 60 (#2197): Defile in
+    // Consecrate's place, chosen, its description below; a priest holds the rite of their
+    // faith's side only.
     abilities_priest_dark_60: Case {
         name: "abilities-priest-dark-60",
-        character: Some("human,female,priest,dark"),
+        character: Some("drow,female,priest"),
         kit: true,
         actions: "xp:20000000 levelup:auto",
         screen: Some("abilities"),
-        keys: Some("Down"),
         ..BASE
     },
-    // A priestess of the Dark beside the Hearth's altar in the shrine's chapel uses Defile from
-    // the menu (#2197): an attempt on the other side's altar asks first.
+    // A drow priestess of the Weaver beside the Hearth's altar in the shrine's chapel uses Defile
+    // from the menu (#2197): an attempt on the other side's altar asks first.
     rite_asks_other: Case {
         name: "rite-asks-other",
         scenario: "shrine",
-        character: Some("human,female,priest,dark"),
+        character: Some("drow,female,priest"),
         kit: true,
         actions: "xp:20000000 levelup:auto move:S move:S",
         screen: Some("abilities"),
-        keys: Some("Down Enter"),
+        keys: Some("Enter"),
         ..BASE
     },
     // The same priestess, after two attempts there, beside the shrine's old altar: the heavens
@@ -200,11 +200,11 @@ cases! {
     rite_asks_old_stirred: Case {
         name: "rite-asks-old-stirred",
         scenario: "shrine",
-        character: Some("human,female,priest,dark"),
+        character: Some("drow,female,priest"),
         kit: true,
         actions: "xp:20000000 levelup:auto move:S move:S use:defile use:defile move:N move:N move:N open:N move:N*3",
         screen: Some("abilities"),
-        keys: Some("Down Enter"),
+        keys: Some("Enter"),
         ..BASE
     },
     // Beside an altar: the Faith group's prayer named Pray, for it prays at the altar (#2179).

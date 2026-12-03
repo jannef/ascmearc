@@ -1,0 +1,17 @@
+# Where our notes of the game's pieces differ from abcjs's, as `crates/ascmearc-score/corpus/
+# differences.toml` lists them for the corpus (its header says what each field holds). The
+# `.abcjs.json` beside this file are abcjs's notes of `assets/music/*.abc` (`cargo xtask
+# abc-oracle`); `xtask/src/abc_oracle.rs`'s test compares them with ours, and allows exactly
+# the pieces listed here.
+
+[[difference]]
+case = "tavern_set"
+what = "ornaments: abcjs plays the estampie's ornament signs (!pralltriller!) as notes"
+standard = "silent"
+why = "design §6.2"
+
+[[difference]]
+case = "wagner_death"
+what = "ornaments: abcjs plays the timpani's rolls (!trill!) as notes"
+standard = "silent"
+why = "design §6.2"

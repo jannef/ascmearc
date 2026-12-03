@@ -1,11 +1,11 @@
 # Faiths: what a character professes, one file per faith holding one `[[faith]]`. A new
-# character chooses one at creation among their race's (races.toml: `faith`, the default, and
-# `faiths`, the others open), after the class; a class's `faith` narrows the list by face
-# (classes/README.toml). The design is docs/design/prayer.md (§3, §10.1), the lore
+# character starts with the faith of their people (races.toml: `faith`); a heretic may be taken
+# in by another open to their race (`faiths`); a class's `faith` closes it to a race whose own
+# faith lacks the face (classes/README.toml). The design is docs/design/prayer.md (§3, §10.1), the lore
 # docs/design/religions.md. This file holds only the notes below: a file of comments defines
 # nothing.
 #
-# The faiths are listed at creation in path order, so the files are named `NNN-id.toml`
+# The faiths are listed in path order (the wiki's table), so the files are named `NNN-id.toml`
 # (`010-mynster.toml`). Saves name a faith by its index: a new faith takes a free number where it
 # belongs.
 #
@@ -64,5 +64,5 @@
 #                 standing is reached, and on Pray in the abilities menu while it is not
 #                 `heard`; piety.toml's band lines otherwise
 #
-# Creation reads the face; prayer reads `answers`, `listens`, and the words; the altars and piety read
+# Loading reads the face for the classes; prayer reads `answers`, `listens`, and the words; the altars and piety read
 # the side; the altars the glow, and the description.

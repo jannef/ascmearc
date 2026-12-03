@@ -1065,7 +1065,6 @@ impl World {
         self.glimpse(attacker, target, blow.is_some_and(|b| b.strike.is_hit()));
         // Diamond soul's catch (`ascetic.rs`): a missile's hit undone for a point of ki.
         let blow = self.caught_shot(target, (missile, with), blow, events);
-        let blow = self.plain_miss_dodged(attacker, target, blow);
         // Fǣgerfōt's gathered Dodge: a miss adds, a hit empties (`gather.rs`).
         self.gather_on(target, kind, blow);
         events.push(Event::Attacked {

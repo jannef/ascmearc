@@ -12,8 +12,52 @@ use crate::report::Compiled;
 use crate::score::{ChanParam, ChannelRamp, Loop, Note, NoteParam, NoteRamp, Score, WireEvent};
 use crate::time::{Segment, Time};
 
-/// `assets/music/defaults.toml`, as the loader will read it.
-pub(super) const DEFAULTS: &str = include_str!("../../../../assets/music/defaults.toml");
+/// A defaults file: [`Defaults::standard`]'s numbers written as a text, which the tests that
+/// take a field out of it, or place an error in it, need (`standard_tests.rs` holds the two
+/// equal). The crate's own: its tests read nothing outside it (#2444).
+pub(super) const DEFAULTS: &str = r#"[dynamics]
+pppp = -25.1
+ppp = -25.1
+pp = -18.0
+p = -13.0
+mp = -9.1
+mf = -6.0
+f = -3.3
+ff = -1.0
+fff = 0.0
+ffff = 0.0
+start = "mf"
+sfz = 6.0
+accent = 3.0
+hairpin = 6.0
+
+[gate]
+default = "23/25"
+slur = 1
+tenuto = 1
+staccato = "1/2"
+wedge = "1/4"
+breath = "1/16"
+
+[time]
+fermata = 2
+
+[grace]
+length = "1/32"
+acciaccatura = "1/64"
+takes = "before"
+most = "1/2"
+
+[ornament]
+trill = { step = "1/32", from = "main" }
+mordent = { step = "1/32" }
+pralltriller = { step = "1/32" }
+turn = { step = "1/16" }
+invertedturn = { step = "1/16" }
+roll = { step = "1/16" }
+arpeggio = { spread = "1/32" }
+slide = { from = -2, over = "1/32" }
+"#;
 
 pub(super) fn try_piece(abc: &str, perf: &str) -> Result<Score, Diagnostics> {
     try_with(abc, perf, DEFAULTS)
@@ -42,28 +86,6 @@ pub(super) fn try_compiled(
     let p: Performance = toml::from_str(perf).expect("the performance is toml");
     let d: Defaults = toml::from_str(defaults).expect("the defaults are toml");
     compile_piece(&Sources::new(abc, perf, defaults), &p, &d, limits)
-}
-
-/// A piece of the game's (`assets/music/`): its file's `[score]` half, the score's performance
-/// (the game's loader reads the file whole, with its `[play]`).
-fn game_piece(abc: &str, file: &str) -> Score {
-    #[derive(serde::Deserialize)]
-    struct GameFile {
-        score: Performance,
-        #[serde(rename = "play")]
-        _play: toml::Table,
-    }
-    let f: GameFile = toml::from_str(file).expect("the game's file is toml");
-    let d: Defaults = toml::from_str(DEFAULTS).expect("the defaults are toml");
-    match compile_piece(
-        &Sources::new(abc, file, DEFAULTS),
-        &f.score,
-        &d,
-        &Limits::DEFAULT,
-    ) {
-        Ok(c) => c.score,
-        Err(e) => panic!("{}", e.first()),
-    }
 }
 
 pub(super) fn piece(abc: &str, perf: &str) -> Score {
@@ -677,135 +699,4 @@ fn the_dump_names_the_parsers_warnings() {
     let warnings: Vec<&str> = dump.lines().filter(|l| l.starts_with("warning")).collect();
     assert_eq!(warnings.len(), 1, "{dump}");
     assert!(warnings[0].starts_with("warning 6:"), "{dump}");
-}
-
-#[test]
-fn the_vorspiel_performs() {
-    // The transcription with a stand-in performance: an entry for every voice, the loop from
-    // the start (M4b writes the real one). Its compile time is measured in the PR (design §17).
-    let abc = include_str!("../../../../assets/music/rheingold_vorspiel.abc");
-    let parsed = crate::abc::parse(abc).expect("the Vorspiel parses");
-    let timeline = crate::expand::expand(abc, &parsed.file, None, &Limits::DEFAULT)
-        .expect("the Vorspiel expands");
-    let mut perf = String::new();
-    for v in &timeline.voices {
-        perf.push_str(&format!("[[voice]]\nid = \"{}\"\n", v.id));
-    }
-    perf.push_str("[loop]\nfrom = \"1\"\nrest = 4\n");
-    let s = piece(abc, &perf);
-    assert_eq!(s.channels.len(), timeline.voices.len());
-    assert_eq!(s.notes.len(), timeline.note_count());
-    assert_eq!(s.length, Time::whole(102));
-    assert!(s.notes.iter().all(|n| n.length.is_positive()));
-    // Exact gates keep the grid small (design §7.3): 2^4 × 3 from the score's tuplets and
-    // sixteenths, 25 from the default gate, 23/25. (A gate in 16.16 fixed point took it to
-    // 3 × 2^20.)
-    assert_eq!(s.tempo.grid, 1200);
-    // Only the notes held across a hairpin ramp (design §6.2); the rest take their onset's gain.
-    assert_eq!(s.note_ramps.len(), 39);
-}
-
-#[test]
-fn the_death_music_performs_with_its_performance() {
-    // The death scene's score (#2392) with the performance that sits beside it (M4b): looped
-    // from bar 16 after the held close.
-    let abc = include_str!("../../../../assets/music/wagner_death.abc");
-    let file = include_str!("../../../../assets/music/wagner_death.toml");
-    let parsed = crate::abc::parse(abc).expect("the death music parses");
-    let timeline = crate::expand::expand(abc, &parsed.file, None, &Limits::DEFAULT)
-        .expect("the death music expands");
-    let s = game_piece(abc, file);
-    assert_eq!(s.channels.len(), timeline.voices.len());
-    // The timpani's rolls (`!trill!`, the only trills) are each one held note: the performance
-    // sets the trill's step to a whole note, and a trill's last step is the main note.
-    assert_eq!(s.notes.len(), timeline.note_count());
-    // 15 bars of 4/4, 3 of 12/8 and 5 of 4/4: 20 + 3 × 3/2 whole notes.
-    assert_eq!(s.length, Time::new(49, 2).expect("a time"));
-    assert!(s.notes.iter().all(|n| n.length.is_positive()));
-}
-
-#[test]
-fn the_tavern_set_plays_its_three_tunes_in_turn_and_loops_to_the_first() {
-    // The tavern's set (#2457): the estampie with its two endings (bars 1-46 twice, then each
-    // ending, and our bar of rest: 118 bars of 4/4), the saltarello's four partes each
-    // repeated (82 bars of 6/8), and the rota's 48 bars of 3/2; then round to bar 1.
-    let abc = include_str!("../../../../assets/music/tavern_set.abc");
-    let file = include_str!("../../../../assets/music/tavern_set.toml");
-    let parsed = crate::abc::parse(abc).expect("the set parses");
-    let timeline =
-        crate::expand::expand(abc, &parsed.file, None, &Limits::DEFAULT).expect("the set expands");
-    let s = game_piece(abc, file);
-    assert_eq!(s.channels.len(), 3);
-    // The estampie's ornament signs (!pralltriller!) are three notes each.
-    let ornaments: usize = abc
-        .lines()
-        .filter(|line| !line.starts_with('%'))
-        .map(|line| line.matches("!pralltriller!").count())
-        .sum();
-    assert_eq!(ornaments, 10);
-    assert!(s.notes.len() > timeline.note_count());
-    let estampie = Time::whole(118);
-    let saltarello = Time::new(82 * 3, 4).expect("a time");
-    let rota = Time::new(48 * 3, 2).expect("a time");
-    let at_salt = estampie.checked_add(saltarello).expect("a time");
-    assert_eq!(s.length, at_salt.checked_add(rota).expect("a time"));
-    // Each tune starts on its own tempo.
-    let grid = i64::try_from(s.tempo.grid).expect("a grid");
-    let starts: Vec<Time> = s
-        .tempo
-        .segments
-        .iter()
-        .map(|seg| Time::new(i64::try_from(seg.from).expect("a time"), grid).expect("a time"))
-        .collect();
-    assert_eq!(starts, [Time::ZERO, estampie, at_salt]);
-    let turn = s.looped.as_ref().expect("the set loops");
-    assert_eq!(turn.from, Time::ZERO);
-    assert!(s.notes.iter().all(|n| n.length.is_positive()));
-}
-
-#[test]
-fn the_vorspiels_sehr_zart_softens_and_joins_the_trumpets_from_bar_113() {
-    // The score's PERFORMANCE NOTES: "113 Tr1 Tr2 Tr3 BTr "sehr zart"". The trumpets write no
-    // dynamic, so it holds to the end (design §6.1): every note of theirs from bar 113 is 4 dB
-    // under the start dynamic, sounds its whole written length unless a slur already joined it,
-    // and nothing else of the piece moves.
-    let abc = include_str!("../../../../assets/music/rheingold_vorspiel.abc");
-    let parsed = crate::abc::parse(abc).expect("the Vorspiel parses");
-    let timeline = crate::expand::expand(abc, &parsed.file, None, &Limits::DEFAULT)
-        .expect("the Vorspiel expands");
-    let mut perf = String::new();
-    for v in &timeline.voices {
-        perf.push_str(&format!("[[voice]]\nid = \"{}\"\n", v.id));
-    }
-    let plain = piece(abc, &perf);
-    perf.push_str(
-        "[[expression]]\nword = \"sehr zart\"\nat = \"113\"\n\
-         voices = [\"Tr1\", \"Tr2\", \"Tr3\", \"BTr\"]\ngain = -4.0\ngate = 1\n",
-    );
-    let zart_compiled = compiled(abc, &perf);
-    let zart = &zart_compiled.score;
-    let trumpets = ["Tr1", "Tr2", "Tr3", "BTr"];
-    // Bar 113 of 6/8 starts after 112 bars of 3/4.
-    let from = Time::whole(84);
-    let mut reached = 0;
-    let mut joined = 0;
-    assert_eq!(plain.notes.len(), zart.notes.len());
-    for (a, b) in plain.notes.iter().zip(&zart.notes) {
-        let id = zart.channels[usize::from(b.channel)].id.as_str();
-        if !trumpets.contains(&id) || b.onset < from {
-            assert_eq!(a, b);
-            continue;
-        }
-        reached += 1;
-        assert_eq!((a.onset, a.pitch), (b.onset, b.pitch));
-        assert_eq!(a.gain, db(-60));
-        assert_eq!(b.gain, db(-100));
-        assert!(b.length >= a.length);
-        if b.length > a.length {
-            assert_eq!(a.length, gated(b.length));
-            joined += 1;
-        }
-    }
-    assert_eq!(zart_compiled.report.expressions[0].notes, reached);
-    assert!(reached > 0 && joined > 0);
 }

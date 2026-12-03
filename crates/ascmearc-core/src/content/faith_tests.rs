@@ -122,7 +122,7 @@ fn the_faiths_are_checked_when_content_loads() {
 }
 
 #[test]
-fn the_races_and_classes_must_name_faiths_that_fit() {
+fn the_races_name_faiths_and_a_class_their_faith_fails_is_closed() {
     let races = include_str!("../../../../assets/data/races.toml");
     let cases = [
         (
@@ -135,7 +135,7 @@ fn the_races_and_classes_must_name_faiths_that_fit() {
         ),
         (
             races.replace("faiths = [\"glimmering\"]", "faiths = [\"spark\"]"),
-            "race `dwarf`: `faiths` names its default `spark`",
+            "race `dwarf`: `faiths` names its own `spark`",
         ),
         (
             races.replace(
@@ -149,16 +149,38 @@ fn the_races_and_classes_must_name_faiths_that_fit() {
         let err = refused(&[("data/races.toml", &text)]);
         assert!(err.contains(expected), "{expected}: {err}");
     }
-    // A paladin open to the elves, whose one faith is holy, is fine; open to the kobolds, whose
-    // faiths are all dark, it is refused.
+    // A paladin whose `races_not` leaves the kobolds out is still closed to them: their own
+    // faith, the Old Scales, is dark (#2566).
     let paladin = include_str!("../../../../assets/data/classes/06-paladin.toml");
-    let err = refused(&[(
+    let mut files = ContentFiles::builtin();
+    files.insert(
         "data/classes/06-paladin.toml",
         &paladin.replace("\"kobold\", ", ""),
-    )]);
+    );
+    let content = Content::load(&files).expect("loads");
+    let paladin = content.class("paladin").expect("paladin");
+    assert_eq!(
+        paladin.closed_by_faith,
+        [
+            "goblin",
+            "drow",
+            "kobold",
+            "lizardfolk",
+            "duergar",
+            "ratfolk"
+        ]
+    );
+    let kobold = content.race("kobold").expect("kobold");
     assert!(
-        err.contains("class `paladin`: no faith open to race `kobold` has the face it needs"),
-        "{err}"
+        paladin
+            .refuses(kobold, crate::character::Gender::Male)
+            .is_some()
+    );
+    assert!(
+        (content
+            .classes_offered("kobold", crate::character::Gender::Male)
+            .iter())
+        .all(|c| c.id != "paladin")
     );
     // Without faiths no race may name one.
     let mut files = ContentFiles::builtin();

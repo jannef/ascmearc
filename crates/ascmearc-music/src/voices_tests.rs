@@ -1,11 +1,9 @@
 //! The voice count's hand fixtures (design §9.4, §16 M2c): each a few notes whose intervals are
 //! worked out here by hand, in exact seconds, against the guard `g` = 250 µs.
 
-use ascmearc_score::abc::parse;
-use ascmearc_score::expand::{Limits, expand};
 use ascmearc_score::score::Score;
 
-use crate::test_support::{compiled, score as piece, score_half};
+use crate::test_support::{compiled, score as piece};
 use crate::voices::{CountError, Moment, Peak, cost, count, dump};
 
 const ONE: &str = "[[voice]]\nid = \"1\"\n";
@@ -118,28 +116,6 @@ fn the_cost_weighs_each_note_by_its_channel() {
 }
 
 #[test]
-fn the_cost_with_every_weight_one_is_the_peak_of_both_pieces() {
-    for (abc, file) in [
-        (
-            include_str!("../../../assets/music/rheingold_vorspiel.abc"),
-            include_str!("../../../assets/music/rheingold_vorspiel.toml"),
-        ),
-        (
-            include_str!("../../../assets/music/wagner_death.abc"),
-            include_str!("../../../assets/music/wagner_death.toml"),
-        ),
-    ] {
-        let s = piece(abc, &score_half(file));
-        for tail in [7_000, 105_000, 405_000] {
-            let tails = vec![tail; s.channels.len()];
-            let ones = vec![1; s.channels.len()];
-            let peak = count(&s, &tails).expect("counted").piece.voices;
-            assert_eq!(cost(&s, &tails, &ones), Ok(u64::from(peak)));
-        }
-    }
-}
-
-#[test]
 fn a_rest_alone_is_no_voice() {
     let s = piece(
         "%abc-2.1\nX:1\nT:t\nL:1/4\nQ:1/4=60\nK:C\nV:A\nC4|\nV:B\nz4|\n",
@@ -217,88 +193,28 @@ fn the_dump_names_the_peaks() {
     );
 }
 
-/// The *Vorspiel* with the stand-in performance of `perform/tests.rs` (every voice on one
-/// patch, looped from bar 1 with 4 s of rest), counted with one tail for every voice: a decay
-/// of 2 ms (the least a sound may have), 0.1 s (the sounds' default), 0.25, 0.5, 1, 2, and 4 s,
-/// each with the 5 ms. The patches are M4b's; these are the peaks design §9.4's rule is applied
-/// to until then, and its table.
+/// A chord of 40 voices, each a line of two notes, as a full orchestra's tutti: the count is
+/// tight, the player's own peak reaching it, with no tail (the written chord) and with a tail
+/// that rings each first note under the next (40 + 40). The game's pieces' tables are its
+/// content tests' (`ascmearc-core`, `content/music/pieces_tests.rs`).
 #[test]
-fn the_vorspiels_peak_by_tail() {
-    let abc = include_str!("../../../assets/music/rheingold_vorspiel.abc");
-    let parsed = parse(abc).expect("the Vorspiel parses");
-    let timeline = expand(abc, &parsed.file, None, &Limits::DEFAULT).expect("the Vorspiel expands");
+fn the_player_reaches_the_count_under_a_tutti() {
+    let mut abc = String::from("%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\n");
     let mut perf = String::new();
-    for v in &timeline.voices {
-        perf.push_str(&format!("[[voice]]\nid = \"{}\"\n", v.id));
+    for v in 0..40 {
+        abc.push_str(&format!("V:V{v}\nC2 C2|]\n"));
+        perf.push_str(&format!("[[voice]]\nid = \"V{v}\"\n"));
     }
-    perf.push_str("[loop]\nfrom = \"1\"\nrest = 4\n");
-    let all = compiled(abc, &perf);
-    let s = &all.score;
-    let tails = |us: u32| vec![us; s.channels.len()];
-    let mut found = Vec::new();
-    for tail in [
-        7_000, 105_000, 255_000, 505_000, 1_005_000, 2_005_000, 4_005_000,
-    ] {
-        let v = count(s, &tails(tail)).expect("counted");
-        let at = v.piece.at.expect("notes sound");
-        let n = &s.notes[at.note as usize];
-        let bar = all.position(n.onset);
-        found.push((tail, v.piece.voices, bar, at.pass));
-    }
-    let expected = [
-        (7_000, 56, "116:4", 0),
-        (105_000, 62, "115:1", 0),
-        (255_000, 76, "128:1", 0),
-        (505_000, 96, "130:4", 0),
-        (1_005_000, 129, "132:3+1/2", 0),
-        (2_005_000, 198, "130:4", 0),
-        (4_005_000, 329, "134:3+1/2", 0),
-    ]
-    .map(|(t, n, bar, pass)| (t, n, bar.to_string(), pass));
-    assert_eq!(found, expected);
-    // The written lines never sound more than 37 notes at once (the player's peak with no
-    // tail); what passes it is a tail under the next note of a joined line, and the player
-    // reaches the count's 56 itself.
+    let s = piece(&abc, &perf);
     let player = crate::voices_proptests::player;
-    assert_eq!(player(s, &tails(0), 48_000), 37);
-    assert_eq!(player(s, &tails(7_000), 48_000), 56);
-    assert_eq!(player(s, &tails(7_000), 8_000), 56);
-}
-
-/// The death music (#2392) with a stand-in performance (every voice on one patch, the defaults,
-/// looped from bar 16 with 3 s of rest), counted as the *Vorspiel*'s above: its peak at the
-/// sine's decay is what `limits.toml`'s `voices` was first set from (design §9.4).
-#[test]
-fn the_death_musics_peak_by_tail() {
-    let abc = include_str!("../../../assets/music/wagner_death.abc");
-    let parsed = parse(abc).expect("the death music parses");
-    let timeline =
-        expand(abc, &parsed.file, None, &Limits::DEFAULT).expect("the death music expands");
-    let mut perf = String::new();
-    for v in &timeline.voices {
-        perf.push_str(&format!("[[voice]]\nid = \"{}\"\n", v.id));
+    for (tail, peak) in [(0, 40), (200_000, 80)] {
+        let tails = vec![tail; s.channels.len()];
+        assert_eq!(count(&s, &tails).expect("counted").piece.voices, peak);
+        for rate in [8_000, 48_000] {
+            assert_eq!(player(&s, &tails, rate), peak, "tail {tail}, rate {rate}");
+        }
+        // Every weight 1: the cost is the count.
+        let ones = vec![1; s.channels.len()];
+        assert_eq!(cost(&s, &tails, &ones), Ok(u64::from(peak)));
     }
-    perf.push_str("[loop]\nfrom = \"16\"\nrest = 3\n");
-    let all = compiled(abc, &perf);
-    let s = &all.score;
-    let tails = |us: u32| vec![us; s.channels.len()];
-    let mut found = Vec::new();
-    for tail in [7_000, 105_000, 255_000] {
-        let v = count(s, &tails(tail)).expect("counted");
-        let at = v.piece.at.expect("notes sound");
-        let n = &s.notes[at.note as usize];
-        let bar = all.position(n.onset);
-        found.push((tail, v.piece.voices, bar, at.pass));
-    }
-    let expected = [
-        (7_000, 57, "22:1+1/8", 0),
-        (105_000, 89, "22:1", 0),
-        (255_000, 91, "22:1", 0),
-    ]
-    .map(|(t, n, bar, pass)| (t, n, bar.to_string(), pass));
-    assert_eq!(found, expected);
-    // The closing chord alone is 55 written notes; the rest of the 89 is bar 21's last eighths
-    // ringing under it.
-    let player = crate::voices_proptests::player;
-    assert_eq!(player(s, &tails(0), 48_000), 55);
 }
