@@ -1,7 +1,7 @@
 //! The stream (design §10.3): a timed score, its cursor, and a player, together. It is what
-//! the seam's `Stream` wraps (in the client's maker, M5; in `mixed_tests.rs`, the engine's
-//! mixer): [`MusicStream::render`] is the cursor's block, and [`MusicStream::set`] takes its
-//! controls: mono, and a piece placed in the world's balance and muffle ([`PAN`], [`MUFFLE`]:
+//! the seam's `Stream` wraps (in the client's maker; in the worklet's tunes and its
+//! `mixed_tests.rs`, the engine's mixer): [`MusicStream::render`] is the cursor's block, and
+//! [`MusicStream::set`] takes its controls: mono, and a piece placed in the world's balance and muffle ([`PAN`], [`MUFFLE`]:
 //! `ascmearc_synth::place`, #2457), which a stream never placed leaves untouched, bit for bit.
 //!
 //! - **It says when it has ended**: a looped piece never does; one with no loop once its last

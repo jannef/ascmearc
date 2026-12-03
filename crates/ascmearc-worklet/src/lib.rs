@@ -409,6 +409,8 @@ pub extern "C" fn worklet_news_taken() {
 #[cfg(test)]
 mod maths_tests;
 #[cfg(test)]
+mod mixed_tests;
+#[cfg(test)]
 mod music_tests;
 #[cfg(test)]
 mod tests;
