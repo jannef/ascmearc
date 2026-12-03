@@ -91,7 +91,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   unloading and stops the game). Each walk fails with a
   message after a bounded number of tries. Then four more turns (turn 5), a reload, Continue,
   and a check that the run resumed at turn 5 (the game's log line `resumed <id> at turn 5`);
-  then Quit from the pause menu, which reloads the page, and Continue again. Writes
+  then Save and quit to menu from the pause menu (the web's has no Quit, #2590), and Continue again. Writes
   `target/xtask/web-smoke.png` and the browser's console log `target/xtask/web-smoke.log`; fails
   on logged errors. Chromium's GPU: ANGLE on Metal on macOS, SwiftShader (software Vulkan)
   elsewhere. CI's `web-smoke` job runs the script on pushes to `main`, after the web build and
