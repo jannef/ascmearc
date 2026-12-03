@@ -492,3 +492,85 @@ fn the_fire_overhangs_the_cells_beside_it() {
     let over = right(1.0);
     assert!(over.contains(&BLUE) && over != [BLUE; 8], "{over:?}");
 }
+
+/// The overhang runs both ways: a burning cell's own pixels near a cell beside it that does
+/// not burn are given to that cell by the same noise, showing it (its background, and its ink
+/// as at its pixel nearest them), so the edge wanders either side of the cells' line. None
+/// without an edge; some, and only the look of the cells beside, with one.
+#[test]
+fn the_fire_gives_way_to_the_cells_beside_it() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    // The right column burns, painted all over by 4.9; the left is beside it: the red ink
+    // top left, black below.
+    let late = beside(10.0, 30.0);
+    let caught = fire(0, 0.0, 20.0, 5.0);
+    let right = |edge: f32| {
+        let mut frame = on_fire([late, caught, late, caught], 4.9);
+        frame.burn.params.edge = edge;
+        let p = picture(&gpu, &[frame]);
+        (0..4)
+            .flat_map(|y| [p[y * 4 + 2], p[y * 4 + 3]])
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(right(0.0), [BLUE; 8]);
+    let given = right(1.0);
+    assert!(given.contains(&RED), "{given:?}");
+    assert!(
+        given.iter().all(|q| [BLUE, RED, BLACK].contains(q)),
+        "{given:?}"
+    );
+}
+
+/// What a burning cell gave to the cell beside it lasts only as long as the cell's own paint:
+/// once that has gone, what the fire left shows there as on the rest of the cell, and nothing
+/// of the fire is left on either side.
+#[test]
+fn the_edge_leaves_nothing_once_the_fire_is_out() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let late = beside(10.0, 10.0);
+    let mut frame = on_fire([late, late, late, fire(0, 0.0, 10.0, 2.0)], 11.0);
+    frame.burn.params.edge = 1.0;
+    assert_eq!(picture(&gpu, &[frame]), WHOLE);
+}
+
+/// Soot and the cells beside the fire meet as the fire and they do: the soot reaches into them
+/// in places and gives way to them in others.
+#[test]
+fn soot_and_the_cells_beside_it_meet_off_the_cells_line() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let late = beside(10.0, 30.0);
+    let soot = fire(1, 0.0, 0.0, 0.0);
+    let at = |edge: f32| {
+        let mut frame = on_fire([late, soot, late, late], 50.0);
+        frame.burn.params.edge = edge;
+        picture(&gpu, &[frame])
+    };
+    let green = lin([0.25, 0.75, 0.25]);
+    let sooted = |p: &[[u8; 4]]| {
+        (0..16)
+            .filter(|&i| p[i] != WHOLE[i])
+            .map(|i| (i % 4 >= 2 && i < 8, p[i]))
+            .collect::<Vec<_>>()
+    };
+    // Without an edge exactly its cell is sooted.
+    let plain = sooted(&at(0.0));
+    assert_eq!(plain.len(), 4);
+    assert!(
+        plain
+            .iter()
+            .all(|&(inside, q)| inside && near(&[q], &[green]))
+    );
+    // With one, some of it lies outside its cell, or some of its cell is left as it was.
+    let edged = at(1.0);
+    let moved = sooted(&edged);
+    assert!(
+        moved.len() != 4 || moved.iter().any(|&(inside, _)| !inside),
+        "{edged:?}"
+    );
+}

@@ -481,8 +481,13 @@ perception only: core's fire is unchanged and no rule reads any of it.
   flames on a cell in the field, whose glyphs would show the cells); painted again from
   `settle` before the release, its flame giving way to `embers` of the glyph colour over the
   `settle` before its own burn-out, then cooling over `cooling` (over the paint, dark, until
-  its cell's release, then over what the fire left). Soot scorches to its share and stops. The fire overhangs a cell beside it that
-  does not burn by up to `edge` cells, a noise deciding where, so no edge follows the cells.
+  its cell's release, then over what the fire left). Soot scorches to its share and stops. Where the fire meets a cell beside it that
+  does not burn (or soot), the edge wanders either side of the cells' line by up to `edge`
+  cells, one noise deciding where for the pixels on both sides: the fire overhangs that cell
+  there, and elsewhere the burning cell's own pixels show that cell (its background, its ink as
+  at its nearest pixel, its soot) from their scorching until their paint has gone, so the fire
+  stays in its cells on average, no edge follows the cells, and nothing is left at the end.
+  Soot and the cells beside the fire meet the same way.
   The looks (`Fire::table`, through the palette): a table of eight, one per burning terrain
   (six shipped) and soot's two.
 - **Switches**: `motion` off, or no file: no field and no clock, cells change whole at the
