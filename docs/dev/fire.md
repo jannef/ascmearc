@@ -51,7 +51,10 @@ refuses the overworld besides.
   (`World::sheltered`) takes `clear`. As a fire goes out (`fire_out`) or is doused,
   `World::spare_around` drops the catch of each neighbour due later that has no burning
   neighbour left, so a catch needs fire beside it without a break; a catch due at the very
-  moment its last neighbour burns out still comes (whichever of the two events is taken first).
+  moment its last neighbour burns out still comes, and a neighbour that catches at the very
+  moment another goes out counts as fire beside it (`fire_beside_at`), whichever of the events
+  of that moment is taken first; a laid web's ground that catches as the web burns out is no
+  break either.
   A doused cell beside a fire still burning starts its wait again. Rain puts nothing out. The
   wait runs from when the fire beside it started, so the weather of that moment rules it; wet
   ground does not stay wet once the rain stops (not decided by the owner; the issue's default).

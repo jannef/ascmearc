@@ -98,6 +98,12 @@ fn the_catch_times_tell_rain_from_dry_weather() {
             "{grass}: dry, it spreads"
         );
     }
+    for weather in [Weather::Clear, Weather::Overcast] {
+        assert!(
+            catch(&w, "tree", weather) <= burns(&w, "grass"),
+            "{weather:?}: a grass fire lights the trees beside it, as it always did"
+        );
+    }
     for def in w.content().terrain_defs() {
         let Some(burn) = def.burn else {
             continue;
@@ -341,4 +347,36 @@ fn the_fire_layer_shows_the_cells_waiting_to_catch() {
             format!("(11, 1) grass catches in {wait} s"),
         ]
     );
+}
+
+/// A fire that goes out at the very moment another beside the same cell catches is no break:
+/// the cell keeps its wait, whichever of the two events comes first by cell order (a row and
+/// its mirror image give the same catch).
+#[test]
+fn a_fire_that_takes_over_at_the_moment_another_goes_out_is_no_break() {
+    let waits = |mirror: bool| {
+        let mut w = outdoors(Weather::Clear);
+        let x = |i: i32| if mirror { 16 - i } else { 10 + i };
+        // A short fire, the slow catcher beside it, grass that catches as the short fire goes
+        // out, and the long fire that lights that grass.
+        lay(&mut w, cell(x(0), 3), "dry_grass");
+        lay(&mut w, cell(x(1), 3), "door_closed");
+        lay(&mut w, cell(x(2), 3), "grass");
+        lay(&mut w, cell(x(3), 3), "grass");
+        let start = w.time();
+        ignite(&mut w, &[cell(x(0), 3), cell(x(3), 3)]);
+        assert_eq!(burns(&w, "dry_grass"), catch(&w, "grass", Weather::Clear));
+        let out = burns(&w, "dry_grass");
+        at(&mut w, start, out);
+        assert!(lit(&w, cell(x(2), 3)).is_some(), "the grass caught");
+        let door = (w.catching()).find(|&(p, _)| p == cell(x(1), 3));
+        door.map(|(_, t)| t.seconds() - start.seconds())
+    };
+    let wait = Some(catch(
+        &outdoors(Weather::Clear),
+        "door_closed",
+        Weather::Clear,
+    ));
+    assert_eq!(waits(false), wait);
+    assert_eq!(waits(true), wait);
 }
