@@ -10,7 +10,7 @@ use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press};
 use super::screens::{ScreenAction, ScreenName};
 use super::text::{self, UiText, settings_screen as T, ui, ui_with};
-use super::{ACCENT, TEXT, TEXT_DIM};
+use super::{ACCENT, TEXT_DIM};
 use crate::frontend::Speakers;
 use crate::render::console::Console;
 use crate::settings::audio::{self, AudioSettings};
@@ -241,6 +241,24 @@ enum Row {
     Back,
 }
 
+impl Row {
+    /// Whether the row is one of the reduced-effects preset's: while the preset is on it is
+    /// greyed out and the cursor passes it by, its own value kept for when the preset is off
+    /// (#2565).
+    fn under_preset(self) -> bool {
+        match self {
+            Row::Effect(e) => e.in_preset(),
+            Row::Lighting => true,
+            _ => false,
+        }
+    }
+
+    /// Whether the row cannot be chosen now: one of the preset's, with the preset on.
+    fn locked(self, settings: &Settings) -> bool {
+        settings.reduced_effects && self.under_preset()
+    }
+}
+
 /// The rows in screen order (a slice: a new row goes next to its group, never at the end).
 const ROWS: &[Row] = &[
     Row::FontSize,
@@ -312,6 +330,20 @@ fn scrolled(lines: &[Line], selected: usize, count: usize) -> usize {
     (at + 1).saturating_sub(count.max(1))
 }
 
+/// The row `step` takes the cursor to from `selected` (`cursor::up` or `cursor::down`), past
+/// the rows locked now.
+fn step_past_locked(
+    selected: usize,
+    settings: &Settings,
+    step: fn(usize, usize) -> usize,
+) -> usize {
+    let mut at = step(selected, ROWS.len());
+    while ROWS[at].locked(settings) && at != selected {
+        at = step(at, ROWS.len());
+    }
+    at
+}
+
 /// The graphics quality row steps to the next quality or, `back`, the one before, wrapping
 /// (`settings/graphics_quality.rs`). A quality stepped to is the player's, which the game never
 /// changes.
@@ -339,10 +371,13 @@ impl SettingsScreen {
             Nav::Right => 1,
             _ => 0,
         };
+        // A locked row changes nothing (the cursor never stops on one: this is a safeguard).
+        let locked = row.locked(settings);
         match press.nav {
             Nav::Back => return ScreenAction::Close,
-            Nav::Up => self.selected = cursor::up(self.selected, ROWS.len()),
-            Nav::Down => self.selected = cursor::down(self.selected, ROWS.len()),
+            Nav::Up => self.selected = step_past_locked(self.selected, settings, cursor::up),
+            Nav::Down => self.selected = step_past_locked(self.selected, settings, cursor::down),
+            Nav::Left | Nav::Right | Nav::Enter if locked => {}
             Nav::Left | Nav::Right => match row {
                 Row::FontSize => {
                     let px = settings.font_px as i32 + step;
@@ -392,10 +427,10 @@ impl SettingsScreen {
 
     pub fn draw(&self, console: &mut Console, settings: &Settings) {
         let lines = lines();
-        // Room for every line, the blank lines around them, the help and samples below them,
-        // and the footer: as much as the console has but its top and bottom rows (the message
-        // line and the status bar).
-        let height = (lines.len() as i32 + 8).min(console.rows() as i32 - 2);
+        // Room for every line, the blank lines around them, the help below them, and the
+        // footer: as much as the console has but its top and bottom rows (the message line and
+        // the status bar).
+        let height = (lines.len() as i32 + 6).min(console.rows() as i32 - 2);
         let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), 60, height);
         panel.glaze(console);
         let label_w = 22;
@@ -467,15 +502,19 @@ impl SettingsScreen {
                 Row::Reset => (ui(T::RESET), String::new()),
                 Row::Back => (ui(T::BACK), String::new()),
             };
-            panel.row_with(
-                console,
-                y,
-                i == self.selected,
-                &label,
-                &value,
-                label_w,
-                true,
-            );
+            if row.locked(settings) {
+                panel.row_dimmed(console, y, &label, &value, label_w);
+            } else {
+                panel.row_with(
+                    console,
+                    y,
+                    i == self.selected,
+                    &label,
+                    &value,
+                    label_w,
+                    true,
+                );
+            }
         }
         // More above or below: an arrow at the right edge of the first or last line shown.
         let edge = panel.inner_x() + panel.inner_w() - 1;
@@ -502,25 +541,11 @@ impl SettingsScreen {
             Row::Reset => ui(T::RESET_HELP),
             Row::Back => ui(T::BACK_HELP),
         };
-        // Under the last row (rows start 2 down, plus the gap before the actions): a blank line,
-        // the help, and the samples, as many as fit above the footer. A panel cut short by a
-        // small window loses the blank line first, then the samples, never the frame or footer.
-        let below = [
-            (help, TEXT_DIM),
-            (ui(T::SAMPLE), TEXT),
-            (ui(T::SAMPLE_ACCENT), ACCENT),
-        ];
-        let mut y = rows_end + 1;
-        if y + below.len() as i32 > footer_y {
-            y -= 1;
-        }
-        for (text, color) in &below {
-            if y >= footer_y {
-                break;
-            }
-            console.print_in(panel.inner_x(), y, text, *color, panel.inner_w());
-            y += 1;
-        }
+        // Under the last row (rows start 2 down, plus the gap before the actions): a blank line
+        // and the help, above the footer. A panel cut short by a small window loses the blank
+        // line, never the help, the frame, or the footer.
+        let y = (rows_end + 1).min(footer_y - 1);
+        console.print_in(panel.inner_x(), y, &help, TEXT_DIM, panel.inner_w());
         let keys = HINTS;
         let footer = ui_with(
             T::FOOTER,
@@ -578,6 +603,7 @@ mod tests {
     use super::*;
     use crate::frontend::Speakers;
     use crate::settings::{Palette, TemperatureUnit};
+    use crate::ui::TEXT;
 
     /// The console's rows as text.
     fn text(console: &Console) -> Vec<String> {
@@ -592,12 +618,12 @@ mod tests {
 
     /// In a window too short for the whole panel (24 rows: 960x540 at the default font size) the
     /// help still shows, above the footer, and nothing runs into the footer or the frame; with
-    /// room, the samples show too.
+    /// room, too.
     #[test]
     fn the_help_fits_above_the_footer() {
         let settings = Settings::default();
         let mut console = Console::default();
-        for (rows, samples) in [(24, false), (44, true)] {
+        for rows in [24, 44] {
             console.resize(80, rows);
             SettingsScreen::default().draw(&mut console, &settings);
             let lines = text(&console);
@@ -608,8 +634,7 @@ mod tests {
             assert!(help < footer, "{shown}");
             assert!(lines[footer].contains("change   Esc back  "), "{shown}");
             let bottom = (lines.iter()).rposition(|l| l.contains('└')).expect(&shown);
-            assert!(!lines[bottom].contains("Sample"), "{shown}");
-            assert_eq!(at("Sample accent text").is_some(), samples, "{shown}");
+            assert!(help < bottom, "{shown}");
         }
     }
 
@@ -638,15 +663,13 @@ mod tests {
         press(&mut screen, &mut s, Nav::Down);
         press(&mut screen, &mut s, Nav::Enter);
         assert!(s.reduced_effects);
-        for _ in 0..12 {
+        press(&mut screen, &mut s, Nav::Enter);
+        assert!(!s.reduced_effects);
+        // The lighting, under the preset: basic or dynamic.
+        for _ in 0..7 {
             press(&mut screen, &mut s, Nav::Down);
         }
-        // The lighting, under the preset: basic or dynamic.
-        press(&mut screen, &mut s, Nav::Up);
-        press(&mut screen, &mut s, Nav::Up);
-        press(&mut screen, &mut s, Nav::Up);
-        press(&mut screen, &mut s, Nav::Up);
-        press(&mut screen, &mut s, Nav::Up);
+        assert_eq!(ROWS[screen.selected], Row::Lighting);
         press(&mut screen, &mut s, Nav::Right);
         assert_eq!(s.lighting, crate::settings::Lighting::Dynamic);
         press(&mut screen, &mut s, Nav::Enter);
@@ -852,6 +875,62 @@ mod tests {
         let all = lines.join("\n");
         assert!(all.contains("> Back") && all.contains("Esc back"), "{all}");
         assert_eq!(arrows(&lines), "↑", "{all}");
+    }
+
+    /// With Reduced effects on, the preset's rows are locked (#2565): the cursor passes them by
+    /// both ways, a press can't change them, they are drawn greyed with no arrows, and their own
+    /// values are as they were when the preset goes off again.
+    #[test]
+    fn the_presets_rows_are_locked_while_it_is_on() {
+        let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
+        s.effects.flicker = false;
+        let before = s.clone();
+        press(&mut screen, &mut s, Nav::Down);
+        press(&mut screen, &mut s, Nav::Down);
+        press(&mut screen, &mut s, Nav::Enter);
+        assert!(s.reduced_effects);
+        // Down from the preset jumps to the first row after it, Up back.
+        press(&mut screen, &mut s, Nav::Down);
+        assert_eq!(ROWS[screen.selected], Row::MotionSickness);
+        press(&mut screen, &mut s, Nav::Up);
+        assert_eq!(ROWS[screen.selected], Row::ReducedEffects);
+        // Every locked row ignores Left, Right, and Enter, were the cursor on it.
+        for (i, row) in ROWS.iter().enumerate() {
+            if !row.under_preset() {
+                continue;
+            }
+            screen.selected = i;
+            for nav in [Nav::Left, Nav::Right, Nav::Enter] {
+                press(&mut screen, &mut s, nav);
+            }
+        }
+        assert_eq!(s.effects, before.effects, "{s:?}");
+        assert_eq!(s.lighting, before.lighting);
+        // Greyed, with no arrows: drawn with the cursor on the preset, the rows under it dim.
+        screen.selected = 2;
+        let mut console = Console::default();
+        console.resize(80, 44);
+        screen.draw(&mut console, &s);
+        let lines = text(&console);
+        let at = |t: &str| lines.iter().position(|l| l.contains(t)).expect(t);
+        for label in ["Glyph animation", "Lighting", "Weather"] {
+            let y = at(label);
+            let x = lines[y].find(label).unwrap();
+            let x = lines[y][..x].chars().count() as i32;
+            let cell = console.get(x, y as i32).unwrap();
+            assert_eq!(cell.fg, TEXT_DIM, "{label}");
+            assert!(!lines[y].contains('<'), "{}", lines[y]);
+        }
+        let y = at("Reduce motion sickness");
+        let x = lines[y].find("Reduce").unwrap();
+        let x = lines[y][..x].chars().count() as i32;
+        assert_eq!(console.get(x, y as i32).unwrap().fg, TEXT);
+        // Off again: the rows are the cursor's once more, their own values unchanged.
+        press(&mut screen, &mut s, Nav::Enter);
+        assert!(!s.reduced_effects);
+        assert_eq!(s, before);
+        press(&mut screen, &mut s, Nav::Down);
+        assert_eq!(ROWS[screen.selected], Row::Effect(Effect::GlyphAnimation));
     }
 
     #[test]

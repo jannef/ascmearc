@@ -337,14 +337,6 @@ text = "Palauta oletukset"
 of = "fda5e5"
 text = "Palauttaa nämä asetukset (ei näppäimiä)."
 
-[sample]
-of = "c1f917"
-text = "Näyte: tekstiä,  [ merkitty ]  ja  * korostettu *"
-
-[sample_accent]
-of = "531a45"
-text = "Korostusvärin näyte"
-
 [sound_heading]
 of = "a36712"
 text = "Ääni"

@@ -4,6 +4,7 @@ expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
 
+
                     ┌─ Settings ───────────────────────────────────────────────┐
                     │                                                          │
                     │   Font size                 18 px                        │
@@ -43,7 +44,5 @@ expression: shown
                     │   Back                                                   │
                     │                                                          │
                     │ How many players each string section has.                │
-                    │ Sample: legible text, then  [ marked ]  and  * flagged * │
-                    │ Sample accent text                                       │
                     │ ↑↓ select   ←→ change   Esc back                         │
                     └──────────────────────────────────────────────────────────┘
