@@ -8,6 +8,23 @@
 //! and the performance against the score; the first error stops the compile, as the
 //! expander's does.
 //!
+//! Or the caller builds them in code, with no toml: [`file::Defaults::standard`] and
+//! [`file::Performance::voice`], with [`Texts::code`]:
+//!
+//! ```
+//! use ascmearc_score::expand::Limits;
+//! use ascmearc_score::perform::file::{Defaults, Performance};
+//! use ascmearc_score::perform::{Texts, compile};
+//!
+//! let abc = "X:1\nT:Scale\nM:4/4\nL:1/8\nQ:1/4=120\nK:C\nCDEF GABc|\n";
+//! let perf = Performance::default().voice("1", "piano");
+//! let score = compile(&Texts::code(abc), &perf, &Defaults::standard(), &Limits::DEFAULT)
+//!     .expect("a score");
+//! assert_eq!(score.notes.len(), 8);
+//! let mid: Vec<u8> = ascmearc_score::midi::smf(&score).expect("a .mid");
+//! assert!(mid.starts_with(b"MThd"));
+//! ```
+//!
 //! Grace notes and ornaments become notes in [`ornaments`]; the voice count is M2c's third
 //! part (design §16).
 
@@ -17,6 +34,9 @@ mod notes;
 mod ornaments;
 mod position;
 mod settings;
+mod standard;
+#[cfg(test)]
+mod standard_tests;
 mod tempo;
 pub mod voices;
 
@@ -54,6 +74,18 @@ pub struct Texts<'a> {
     pub defaults: &'a str,
 }
 
+impl<'a> Texts<'a> {
+    /// The score's text alone, for a performance and defaults built in code
+    /// ([`file::Defaults::standard`], [`file::Performance::voice`]), which have no text.
+    pub fn code(score: &'a str) -> Texts<'a> {
+        Texts {
+            score,
+            performance: "",
+            defaults: "",
+        }
+    }
+}
+
 /// An error in one of a piece's three files, with its line and column. The caller writes the
 /// file's name before it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -62,7 +94,7 @@ pub enum PieceError {
     Score(Diagnostic),
     /// In the piece's `.toml`.
     Performance(Place),
-    /// In `defaults.toml`.
+    /// In the defaults.
     Defaults(Place),
 }
 

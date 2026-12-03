@@ -47,7 +47,8 @@ pub struct Channel {
     pub id: String,
     /// Its `name=`, or its id.
     pub name: String,
-    /// A sound id of `assets/data/sounds/` (checked against the sounds by the loader).
+    /// The `[[voice]]`'s patch: whatever names a sound to the synthesiser that plays the score
+    /// (the game checks it against its sounds).
     pub patch: String,
     /// −1 left to 1 right.
     pub pan: Fixed,
