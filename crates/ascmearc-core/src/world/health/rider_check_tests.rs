@@ -53,6 +53,11 @@ fn checked(hit: OnHit, to: (Stat, i32)) -> OnHit {
 
 #[test]
 fn every_creatures_status_rider_has_a_check() {
+    // The campaign's uniques (Attorcoppe's poison and web, Grundwyrgen's grab) and the generated
+    // animated types are creatures like any other: the loop must reach them.
+    for id in ["attorcoppe", "grundwyrgen", "waelcyrge", "animated_rug"] {
+        assert!(BUILTIN.creature_id(id).is_some(), "{id} is loaded");
+    }
     let mut riders = 0;
     for c in BUILTIN.creature_defs() {
         let all = (c.attack.iter().chain(&c.more_attacks))
