@@ -149,9 +149,9 @@ fn effect_name(effect: Effect) -> &'static str {
         Effect::SongDegrees => "your songs last longer",
         Effect::SongCraft => "your songs are harder to shake off",
         Effect::Wedge => "a door you wedge shut is harder to kick in",
-        Effect::Temper => "tempering at a forge's anvil",
-        Effect::Whittle => "whittling wood with a knife",
-        Effect::Craft => "its craft: making its recipes and salvaging the materials it works",
+        Effect::Craft => {
+            "its craft: making its recipes, tempering or whittling, and salvaging the materials it works"
+        }
         Effect::EnchantLevel => "the item level your enchanting rolls its magic at",
         Effect::Wade => "wading through water and marsh is quicker",
         Effect::Footing => "walking over rough ground (bush, reeds, rubble, ice) is quicker",
@@ -244,8 +244,6 @@ fn benefit_words(effect: Effect) -> &'static str {
         Effect::SongDegrees => "song degrees",
         Effect::SongCraft => "song's difficulty",
         Effect::Wedge => "wedged door's sturdiness",
-        Effect::Temper => "tempering",
-        Effect::Whittle => "whittling",
         Effect::Craft => "craft",
         Effect::EnchantLevel => "enchanting's item level",
         Effect::Wade => "wading's extra cost",
@@ -286,8 +284,6 @@ fn benefit_cell(b: &ascmearc_core::skills::Benefit, value: u16) -> String {
         | Effect::SongDegrees
         | Effect::SongCraft
         | Effect::Wedge
-        | Effect::Temper
-        | Effect::Whittle
         | Effect::Craft
         | Effect::Swim
         | Effect::Surprise

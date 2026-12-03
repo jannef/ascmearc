@@ -25,14 +25,15 @@
 //!   [`ActionKind::Craft`] ([`World::work`]; on the overworld watched as a forage is); an
 //!   interruption costs only the time. Done, the picks are found again (`work_on.rs`) and the
 //!   plan made again from the pack ("You have nothing left to work with." if either fails), then
-//!   one check (two gameplay draws, the natural roll): the profession's stat modifier, what the
-//!   skill gives of [`Effect::Craft`] (that skill's alone), the talents' checks of the stat (and
-//!   Fletcher's for the arrows), a bound lure's boon of the skill (`World::binding_boon`),
-//!   against the recipe's `difficulty` plus the `work` of the main chosen part's material. The
-//!   profession is the recipe's directory's (a flint knife and a steel-headed arrow are
-//!   Woodcraft's work, by Dexterity), its stat and verb its row's in `data/recipes.toml` where
-//!   that names them ([`profession_stat`], [`profession_verb`]; the dialog's verb is the
-//!   recipe's own `verb` before the row's: a ring is made, not cut).
+//!   one check (two gameplay draws, the natural roll): what every crafting check adds
+//!   (`World::craft_check`: the stat modifier, what the recipe's skill gives of
+//!   [`Effect::Craft`] (that skill's alone), the talents' checks of the stat, a bound lure's boon
+//!   of the skill), and Fletcher's for the arrows, against the recipe's `difficulty` plus the
+//!   `work` of the main chosen part's material and of the ornament's gem, if one is set (as Set
+//!   adds it). The profession is the recipe's directory's (a flint knife and a steel-headed
+//!   arrow are Woodcraft's work, by Dexterity), its stat and verb its row's in
+//!   `data/recipes.toml` where that names them ([`profession_stat`], [`profession_verb`]; the
+//!   dialog's verb is the recipe's own `verb` before the row's: a ring is made, not cut).
 //! - **Graded** (a count of 1): the margin's [`Grade`] by `data/recipes.toml`'s bands: a
 //!   Masterwork, Marvellous, Fine (three, two, one improvements, each an
 //!   [`crate::magic::Aspect`] of the item drawn as Temper draws it, one gameplay draw each, and
@@ -41,7 +42,7 @@
 //!   Made, the stock and inputs are spent, the gem set, and the item goes into the pack
 //!   identified; failed, nothing is made, the gem is kept, and the stock and object inputs come
 //!   back at the settings' `yield`, or the holder's Waste not's where more ([`failed_percent`]) (pieces by [`crate::piece::count_for`], at least one of each;
-//!   a stock input `count × yield / 100`, so none of a bow's one sinew). Inputs never set the
+//!   an input `count × yield / 100` rounded up, so a bow's one sinew comes back). Inputs never set the
 //!   main material. Made by a holder of Maker's mark, an item with a `kind` (arms, armour,
 //!   jewellery: never an ingot or a brew) bears their mark (`Worked::marked`, the talent's one
 //!   read), whatever its grade.
@@ -255,24 +256,6 @@ impl Grade {
             Grade::Masterwork => 3,
         }
     }
-
-    /// A made item's grade raised by `steps` grades (a recipe's `finer`: a pipe's wood and
-    /// trim), a Masterwork at most; a failure stays one.
-    pub const fn raised(self, steps: usize) -> Grade {
-        let at = match self {
-            Grade::Failed => return Grade::Failed,
-            Grade::Plain => 0,
-            Grade::Fine => 1,
-            Grade::Marvellous => 2,
-            Grade::Masterwork => 3,
-        };
-        match at + steps {
-            0 => Grade::Plain,
-            1 => Grade::Fine,
-            2 => Grade::Marvellous,
-            _ => Grade::Masterwork,
-        }
-    }
 }
 
 /// The bands when content has no `data/recipes.toml` (fixtures): the shipped ones.
@@ -329,6 +312,16 @@ pub fn batch_made(settings: Option<&RecipeSettings>, margin: i32, count: i32) ->
     }
 }
 
+/// The margin a check of `margin` is graded at with `finer` from its materials (a recipe's
+/// `finer`: a pipe's wood and trim): added only when the check is made, never to a failure, as
+/// Master's hand's ease is (`mastery.rs`).
+fn finer_margin(margin: i32, finer: i32) -> i32 {
+    match margin >= 0 {
+        true => margin + finer,
+        false => margin,
+    }
+}
+
 /// Whether `recipe` is counted (module docs): a count above 1, or `"fletch"`.
 pub(crate) fn is_counted(recipe: &RecipeDef) -> bool {
     match recipe.result.as_ref().map(|r| r.count) {
@@ -360,8 +353,15 @@ fn profession<'c>(
 }
 
 /// The check's stat for `recipe`: its profession row's in `data/recipes.toml` where it names one
-/// (Alchemy's Intelligence: herbs are no stock), else [`profession`]'s, else Strength.
-fn profession_stat(content: &Content, recipe: &RecipeDef, main: Option<MaterialId>) -> Stat {
+/// (Alchemy's Intelligence: herbs are no stock), else [`profession`]'s (the recipe's skill's
+/// `data/stock.toml` row: a steel-headed arrow and a gold ring are Woodcraft's and Jewelcraft's,
+/// by Dexterity), else Strength. Temper and Whittle read it too, with the item's main material
+/// (`temper.rs`).
+pub(super) fn profession_stat(
+    content: &Content,
+    recipe: &RecipeDef,
+    main: Option<MaterialId>,
+) -> Stat {
     (content.recipes().profession(recipe.skill))
         .and_then(|row| row.stat)
         .or_else(|| profession(content, recipe, main).map(|p| p.stat))
@@ -744,6 +744,8 @@ struct Resolved {
     spends: Vec<Spend>,
     /// The main chosen part's material: its `work` is on the difficulty.
     main: Option<MaterialId>,
+    /// The ornament's gem: its `work` is on the difficulty too (Set's, #2593).
+    ornament: Option<MaterialId>,
     /// A counted recipe's batch at its most (capped by its `per_made` stacks); `None` graded.
     batch: Option<u32>,
     /// What a failure makes, and a failure by `fumble_by` (the recipe's `failure`, `fumble`).
@@ -751,8 +753,8 @@ struct Resolved {
     fumble: Option<ObjectId>,
     /// The profession.
     skill: crate::skills::SkillId,
-    /// The grades its parts' materials raise a made item by (the recipe's `finer`).
-    finer: usize,
+    /// What its parts' materials add to a made item's graded margin (the recipe's `finer`).
+    finer: i32,
 }
 
 /// What input `input` chosen at `at` gives up.
@@ -769,7 +771,8 @@ fn input_spend(at: usize, input: &RecipeInput, recipe: &RecipeDef, yield_percent
             count: input.count,
             back: match recipe.failure {
                 Some(_) => 0,
-                None => input.count * yield_percent / 100,
+                // Rounded up, as a part's pieces are: at least one of each back.
+                None => (input.count * yield_percent).div_ceil(100),
             },
             per: Per::Whole,
         },
@@ -798,6 +801,8 @@ fn resolve(
     let pack = &player.inventory;
     // The parts' chosen materials, in step order, and the ornament's gem.
     let mut chosen: Vec<(usize, MaterialId)> = Vec::new();
+    // The ornament's gem, whose `work` the check adds.
+    let mut ornament: Option<MaterialId> = None;
     let mut gems: Vec<ItemPart> = Vec::new();
     let mut spends: Vec<Spend> = Vec::new();
     let mut brittle = false;
@@ -879,6 +884,9 @@ fn resolve(
                     back: 1,
                     per: Per::Whole,
                 });
+                if let Step::Ornament(_) = step {
+                    ornament = Some(gem);
+                }
                 let part = match step {
                     Step::Gem(i) => def.parts.get(i).and_then(|p| p.part),
                     Step::Ornament(part) => Some(part),
@@ -956,6 +964,7 @@ fn resolve(
         made,
         spends,
         main: chosen.first().map(|&(_, m)| m),
+        ornament,
         batch: is_counted(recipe).then_some(batch),
         failure: recipe.failure,
         fumble: recipe.fumble,
@@ -1199,10 +1208,21 @@ impl World {
     pub(crate) fn craft_modifier(&self, def: &RecipeDef, main: Option<MaterialId>) -> i32 {
         let content = &self.content;
         let stat = profession_stat(content, def, main);
-        let me = self.state.player();
-        me.craft_modifier(content, stat, def.skill)
-            + fletch::fletcher_check(content, me, def)
-            + self.binding_boon(def.skill)
+        self.craft_check(stat, def.skill)
+            + fletch::fletcher_check(content, self.state.player(), def)
+    }
+
+    /// The modifier and the difficulty of the check of recipe `def` made as `resolved` (the
+    /// module docs): the profession's stat, against the `difficulty` plus the main material's
+    /// and the ornament gem's `work`.
+    fn recipe_check(&self, def: &RecipeDef, resolved: &Resolved) -> (i32, i32) {
+        let work: i32 = (resolved.main.into_iter().chain(resolved.ornament))
+            .map(|m| self.content.material(m).work)
+            .sum();
+        (
+            self.craft_modifier(def, resolved.main),
+            def.difficulty + work,
+        )
     }
 
     /// The work of `work` is done: the plan again, the check, what comes of it, the mark.
@@ -1215,10 +1235,9 @@ impl World {
             self.say(msg::crafting::NOTHING_LEFT_TO_WORK_WITH);
             return;
         };
-        let modifier = self.craft_modifier(def, resolved.main);
+        let (modifier, against) = self.recipe_check(def, &resolved);
         let natural = combat::roll_natural(&mut draw!(self, "craft/check/player"));
-        let work_of = resolved.main.map_or(0, |m| content.material(m).work);
-        let margin = crate::check::margin(natural, modifier, def.difficulty + work_of);
+        let margin = crate::check::margin(natural, modifier, against);
         match resolved.batch {
             Some(_) => self.make_batch(def, resolved, margin),
             None => self.make_out(resolved, margin),
@@ -1278,7 +1297,7 @@ impl World {
         // Ammunition takes the grade of the check, as a graded recipe's item does, the whole
         // batch alike (`magic/worked.rs::ammunition`); anything else counted is plain.
         let eased = super::mastery::graded_margin(&content, self.state.player(), margin);
-        let grade = grade(settings, eased).raised(finer);
+        let grade = grade(settings, finer_margin(eased, finer));
         let def = content.object(stack.object);
         let most = content.temper().most;
         if let Some(worked) = ammunition_make(def, grade.improvements(), most) {
@@ -1296,7 +1315,7 @@ impl World {
         let settings = content.recipes().settings.as_ref();
         // Master's hand: the grade comes sooner, never the making (`mastery.rs`).
         let eased = super::mastery::graded_margin(&content, self.state.player(), margin);
-        let grade = grade(settings, eased);
+        let grade = grade(settings, finer_margin(eased, resolved.finer));
         let fumble_by = settings.map_or(FUMBLE_BY, |s| s.fumble_by);
         let fumbled = crate::check::fumbled(margin, fumble_by);
         let spoilt = match grade {
@@ -1309,11 +1328,8 @@ impl World {
             spends,
             skill,
             main,
-            finer,
             ..
         } = resolved;
-        // The materials make it finer still (a pipe's wood and trim).
-        let grade = grade.raised(finer);
         let failed = grade == Grade::Failed;
         self.spend_out(spends, u32::from(!failed));
         if let Some(object) = spoilt {
@@ -1411,6 +1427,21 @@ impl World {
         crate::object::add_to_inventory(pack, made, &content);
         self.say(Msg::new(msg::crafting::LEFT_WITH).role("what", name));
     }
+}
+
+/// The modifier and the difficulty of the check of `recipe` with `picks` (tests).
+#[cfg(test)]
+pub(in crate::world) fn recipe_check_for_test(
+    w: &World,
+    recipe: &str,
+    picks: &[Option<usize>],
+) -> (i32, i32) {
+    let content = w.content.clone();
+    let def = content.recipe(content.recipes().id(recipe).expect("recipe"));
+    let level = w.state.current();
+    let resolved =
+        resolve(&content, w.lore(), level, w.state.player(), def, picks).expect("the picks hold");
+    w.recipe_check(def, &resolved)
 }
 
 /// Makes `recipe` with `picks` as a check made by `margin` would: the

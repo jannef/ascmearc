@@ -181,7 +181,7 @@ pub(crate) use crafting::craft_make::{craft_plan, craft_steps};
 pub use crafting::cut::{CutBand, cut_band, cut_outcome, cuttable};
 pub use crafting::dig::{MAX_DIG, WORK_SCALE, dig_refusal, dig_work, digs_to_break};
 pub(crate) use crafting::enchant::craft_steps_given;
-pub use crafting::enchant::{EnchantBand, enchant_band};
+pub use crafting::enchant::{EnchantBand, enchant_band, enchant_difficulty};
 pub(crate) use crafting::field_forge::open_ground;
 pub use crafting::make_do::mendable;
 pub(crate) use crafting::make_do::mends_any;

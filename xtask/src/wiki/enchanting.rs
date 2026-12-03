@@ -12,7 +12,7 @@ use ascmearc_core::combat::HIGHEST;
 use ascmearc_core::content::{Content, EnchantKind, RecipeUse};
 use ascmearc_core::skills::{Effect, MAX_ENCHANT_LEVEL};
 use ascmearc_core::time::Duration;
-use ascmearc_core::world::{EnchantBand, MOST_SEALS, enchant_band};
+use ascmearc_core::world::{EnchantBand, MOST_SEALS, enchant_band, enchant_difficulty};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -58,8 +58,10 @@ fn made_percent(bonus: i32, against: i32) -> f64 {
 }
 
 /// Every Enchanting recipe, by the skill it is listed from and its name, with the odds of a
-/// made check for an enchanter of average Willpower (modifier 0) at [`ODDS_AT`], each rolling
-/// at their reach; then the reach and the craft bonus at those values.
+/// made check for an enchanter of average Willpower (modifier 0) at [`ODDS_AT`]: from a roll
+/// whose tiers are all of item level below the step (the weakest) to one whose highest tier is
+/// at their reach (Unbind: from an item of the weakest tiers to one of the highest, item level
+/// 40); then the reach and the craft bonus at those values.
 pub(super) fn recipes_enchanting(content: &Content) -> String {
     let step = content
         .enchanting()
@@ -93,8 +95,18 @@ pub(super) fn recipes_enchanting(content: &Content) -> String {
         let odds: Vec<String> = (ODDS_AT.iter())
             .map(|&v| {
                 let bonus = effect_at(content, Effect::Craft, v);
-                let against = r.difficulty + reach_at(content, v) / step;
-                format!("{:.0}%", made_percent(bonus, against))
+                let highest = match kind {
+                    EnchantKind::Unbind => MAX_ENCHANT_LEVEL,
+                    _ => reach_at(content, v),
+                };
+                let level = |l: i32| u8::try_from(l).unwrap_or(u8::MAX);
+                let best = enchant_difficulty(content, r, 1);
+                let worst = enchant_difficulty(content, r, level(highest));
+                format!(
+                    "{:.0}–{:.0}%",
+                    made_percent(bonus, best),
+                    made_percent(bonus, worst)
+                )
             })
             .collect();
         let _ = writeln!(
@@ -119,7 +131,10 @@ pub(super) fn recipes_enchanting(content: &Content) -> String {
     }
     let _ = writeln!(
         out,
-        "\nThe check adds one to the difficulty for every {step} item levels of the roll."
+        "\nThe check adds one to the difficulty for every {step} item levels of the highest tier \
+         the work rolled (Unbind: of the highest tier it takes off). The odds run from a roll of \
+         the weakest tiers to one whose highest tier is at your reach (Unbind: of item level \
+         {MAX_ENCHANT_LEVEL})."
     );
     out
 }

@@ -18,10 +18,14 @@
 //! - **Time**: `seconds` (ten minutes), in turns of the `temper` action ([`World::work`], the
 //!   rest's machinery): a creature coming into view, a message, or a blow stops it, and an
 //!   interrupted attempt does nothing to the item and counts for nothing, but the time is spent.
-//! - **The check**: done, one Strength check (two gameplay draws, the natural roll): the natural
-//!   roll plus the Strength modifier, what Metalcraft gives ([`Effect::Temper`]), and the talents'
-//!   Strength checks, against [`TemperRules::against`] the attempts made on the item so far
-//!   ([`crate::check::makes`]: no sure ends). Every attempt counts, made or failed.
+//! - **The check**: done, one check (two gameplay draws, the natural roll; [`World::temper_check`]):
+//!   the natural roll plus what every crafting check adds ([`World::craft_check`]: the modifier
+//!   of the recipe's profession's stat, `data/stock.toml`'s Strength for Metalcraft, read as a
+//!   recipe reads it, `craft_make::profession_stat`; the recipe's skill's
+//!   `craft` points, Metalcraft's; the talents' checks of the stat), against
+//!   [`TemperRules::against`] the attempts made on the item so far plus the main material's
+//!   `work` (mithril +4; [`crate::check::makes`]: no sure ends). Every attempt counts, made or
+//!   failed.
 //! - **The outcome**: made, an improvement in an [`Aspect`] drawn evenly (one gameplay draw) among
 //!   those the base item has, or a damaged item repaired, whatever damaged it (acid, rust, heat,
 //!   or a failure); failed, item damage of the kind [`ItemHarm::Work`] (`item_damage.rs`): the
@@ -39,8 +43,8 @@
 //! **Whittle** (`docs/design/skill-uses.md` W3; [`Action::Whittle`]) is the same work on wood, with
 //! a knife, anywhere: [`Craft::Whittle`] against [`Craft::Temper`], on the same rules, numbers
 //! (`data/rules/temper.toml`), and item state, so one item has one state. The item's main part is
-//! of a wood (`group = "wood"`: bows, staves, clubs); the check is Dexterity's, with Woodcraft
-//! ([`Effect::Whittle`]), which it needs trained (`recipes/woodcraft/whittle.toml`); the mark
+//! of a wood (`group = "wood"`: bows, staves, clubs); the check is Woodcraft's stat (Dexterity),
+//! with its `craft` points, which it needs trained (`recipes/woodcraft/whittle.toml`); the mark
 //! is [`Use::Whittle`]; a knife must be carried at the start and at the end. Its list shows what [`workable_wood`] accepts.
 //!
 //! [`Action::Temper`]: crate::action::Action::Temper
@@ -52,7 +56,7 @@ use super::work::{Job, Task};
 use crate::ability::Unavailable;
 use crate::action::Event;
 use crate::combat;
-use crate::content::{ActionKind, Content, ItemHarm, Offer, RecipeUse, TerrainId};
+use crate::content::{ActionKind, Content, ItemHarm, MaterialId, Offer, RecipeUse, TerrainId};
 use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg};
 use crate::magic::Worked;
@@ -61,7 +65,7 @@ use crate::magic::worked::{ammunition, arms, aspects};
 use crate::msg;
 use crate::object::Stack;
 use crate::rng::draw;
-use crate::skills::{Effect, Use};
+use crate::skills::Use;
 use crate::stats::Stat;
 use crate::world::combat::item_damage::Harmed;
 use crate::world::items::loot::Identified;
@@ -82,22 +86,6 @@ impl Craft {
         match self {
             Craft::Temper => "metal",
             Craft::Whittle => "wood",
-        }
-    }
-
-    /// The stat its check is made by.
-    const fn stat(self) -> Stat {
-        match self {
-            Craft::Temper => Stat::Strength,
-            Craft::Whittle => Stat::Dexterity,
-        }
-    }
-
-    /// What the skill adds to the check.
-    const fn effect(self) -> Effect {
-        match self {
-            Craft::Temper => Effect::Temper,
-            Craft::Whittle => Effect::Whittle,
         }
     }
 
@@ -207,6 +195,23 @@ pub(crate) fn whittle_lack(actor: &Actor, content: &Content) -> Option<Unavailab
     (!knife).then_some(Unavailable::NoKnife)
 }
 
+/// The main material of `stack`: its first part's.
+fn main_material(content: &Content, stack: &Stack) -> Option<MaterialId> {
+    stack.parts(content).first().map(|p| p.material)
+}
+
+/// The stat of an attempt by `craft` on `stack`: its recipe's profession's, as a recipe reads it
+/// (`craft_make::profession_stat`: Metalcraft's Strength, Woodcraft's Dexterity, from
+/// `data/stock.toml`), else the item's main material's profession's.
+fn check_stat(content: &Content, craft: Craft, stack: &Stack) -> Stat {
+    let main = main_material(content, stack);
+    match content.recipes().of_use(craft.uses()) {
+        Some(def) => super::craft_make::profession_stat(content, def, main),
+        None => (main.and_then(|m| content.stock().profession_of(content, m)))
+            .map_or(Stat::Strength, |p| p.stat),
+    }
+}
+
 /// Whether `stack` has all the improvements it can take.
 fn finished(content: &Content, stack: &Stack) -> bool {
     (stack.worked()).is_some_and(|w| w.finished(content.temper().most))
@@ -236,8 +241,9 @@ impl Job for Tempering {
         self.craft.put_down().into()
     }
 
-    fn stat(&self, _: &World) -> Option<Stat> {
-        Some(self.craft.stat())
+    fn stat(&self, w: &World) -> Option<Stat> {
+        let stack = w.state.player().inventory.get(self.item)?;
+        Some(check_stat(&w.content, self.craft, stack))
     }
 
     fn done(&self, w: &mut World, _: &mut Vec<Event>) {
@@ -386,11 +392,8 @@ impl World {
             return;
         }
         let mut worked = stack.worked().cloned().unwrap_or_default();
-        let me = self.state.player();
-        let modifier =
-            me.check_modifier(&content, craft.stat()) + me.skill_effect(&content, craft.effect());
+        let (modifier, against) = self.temper_check(craft, stack);
         let natural = combat::roll_natural(&mut draw!(self, "temper/check/player"));
-        let against = content.temper().against(worked.attempts);
         let made = crate::check::makes(natural, modifier, against);
         worked.attempted();
         let at = self.set_apart(work.item);
@@ -408,6 +411,22 @@ impl World {
         if self.trains(craft.used()) {
             self.train(craft.used());
         }
+    }
+
+    /// The modifier and the difficulty of an attempt by `craft` on `stack` (the module docs):
+    /// what every crafting check adds ([`World::craft_check`]) of the recipe's profession's stat
+    /// and skill, against [`TemperRules::against`] the attempts
+    /// made on it so far plus that material's `work`.
+    pub(super) fn temper_check(&self, craft: Craft, stack: &Stack) -> (i32, i32) {
+        let content = &self.content;
+        let stat = check_stat(content, craft, stack);
+        let work = main_material(content, stack).map_or(0, |m| content.material(m).work);
+        let modifier = match self.skill_of_use(craft.uses()) {
+            Some(skill) => self.craft_check(stat, skill),
+            None => self.state.player().check_modifier(content, stat),
+        };
+        let attempts = stack.worked().map_or(0, |w| w.attempts);
+        (modifier, content.temper().against(attempts) + work)
     }
 
     /// What came of an attempt `made` or failed by `craft` on the stack at `at`, one item, with

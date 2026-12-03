@@ -7,6 +7,7 @@
 
 use super::{Content, ContentError, TrapId};
 use crate::skills::SkillId;
+use crate::stats::Stat;
 use serde::Deserialize;
 
 /// A rig's place in [`RigRules::rigs`] (file order).
@@ -16,8 +17,10 @@ pub struct RigId(pub u8);
 /// The rules of rigging that live in data.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RigRules {
-    /// What the check must reach.
+    /// What the check must reach, where a rig names none of its own.
     pub difficulty: i32,
+    /// The stat whose modifier the check adds (Dexterity).
+    pub stat: Stat,
     /// How far the check fails for the rig to spring on its rigger (at least 1).
     pub snaps_by: i32,
     /// The skill whose `craft` points add to the check (Woodcraft): a trained wright rigs
@@ -37,6 +40,8 @@ pub struct RigDef {
     pub trap: TrapId,
     /// How long the work takes, in seconds of game time.
     pub seconds: u32,
+    /// What its check must reach, where it is not the file's.
+    pub difficulty: Option<i32>,
     /// What it takes.
     pub takes: RigTakes,
     /// Whether a knife must be carried (kept).
@@ -73,6 +78,11 @@ impl RigRules {
         &self.rigs[usize::from(id.0)]
     }
 
+    /// What the check of rig `def` must reach: its own `difficulty`, else the file's.
+    pub fn difficulty(&self, def: &RigDef) -> i32 {
+        def.difficulty.unwrap_or(self.difficulty)
+    }
+
     /// Every rig with its id, in file order.
     pub fn iter(&self) -> impl Iterator<Item = (RigId, &RigDef)> {
         (self.rigs.iter().enumerate()).map(|(i, r)| (RigId(i as u8), r))
@@ -85,6 +95,7 @@ struct RigsFile {
     difficulty: i32,
     snaps_by: i32,
     skill: String,
+    stat: String,
     rig: Vec<RigSpec>,
 }
 
@@ -95,6 +106,8 @@ struct RigSpec {
     name: String,
     trap: String,
     seconds: u32,
+    #[serde(default)]
+    difficulty: Option<i32>,
     #[serde(default)]
     ammo: Option<String>,
     #[serde(default)]
@@ -137,8 +150,11 @@ impl RigRules {
         if parsed.snaps_by < 1 {
             return Err(err("`snaps_by` must be at least 1".into()));
         }
+        let stat =
+            Stat::from_id(&parsed.stat).ok_or_else(|| err(format!("no stat `{}`", parsed.stat)))?;
         Ok(Self {
             difficulty: parsed.difficulty,
+            stat,
             snaps_by: parsed.snaps_by,
             skill,
             rigs,
@@ -211,6 +227,7 @@ impl RigSpec {
             name: self.name,
             trap,
             seconds: self.seconds,
+            difficulty: self.difficulty,
             takes,
             knife: self.knife,
             wall: self.wall,
@@ -261,7 +278,7 @@ mod tests {
         let refused = |rig: &str, words: &str| {
             let mut files = ContentFiles::builtin();
             let text = format!(
-                "difficulty = 10\nsnaps_by = 10\nskill = \"woodcraft\"\n[[rig]]\nid = \"odd\"\nname = \"Odd\"\nmade = \"m\"\n\
+                "difficulty = 10\nsnaps_by = 10\nskill = \"woodcraft\"\nstat = \"dexterity\"\n[[rig]]\nid = \"odd\"\nname = \"Odd\"\nmade = \"m\"\n\
                  snaps = \"s\"\n{rig}"
             );
             files.insert("data/rigs.toml", &text);

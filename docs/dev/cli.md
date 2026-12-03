@@ -1065,7 +1065,7 @@ All in docs/dev/crafting.md unless named.
     worn or wielded, or an uncut gem; "Setting a gem").
   - Enchanting's (anywhere; docs/dev/enchanting.md "The recipes"): `craft:kindle:a,k` kindles
     plain item `a` with magic crystal `k` (an hour, then a Willpower check plus Enchanting against
-    11 plus the roll's item level ÷ 3; made, one affix of the crystal's colour at the greater of
+    11 plus the item level of the tier rolled ÷ 3; made, one affix of the crystal's colour at the greater of
     the item's level and the enchanter's reach, identified; failed, the crystal spent; failed by
     `warps_by`, the item warps); `craft:quicken:a,k` adds the affix magic item `a` of one affix lacks (from
     Enchanting 10, against 13; a rare with room takes a heart-crystal carried too and gains an

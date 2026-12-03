@@ -105,8 +105,12 @@ weakest. Recast is how you try again for a better one.
 ## The check
 
 When the work is done you make one check: 2d12 plus your Willpower
-[modifier](stats.md#modifiers) plus Enchanting's craft bonus, against the recipe's difficulty
-plus one for every three item levels of the roll (Unbind: of the item's own item level). Like
+[modifier](stats.md#modifiers), plus Enchanting's craft bonus, plus your [talents](talents.md)
+for Willpower checks, against the recipe's difficulty plus one for every three item levels of
+the strongest tier the work rolled: the item level that tier is found from (Unbind: of the
+strongest tier it takes off). The magic is rolled first, unseen, and kept only if the check is
+made. A weak tier is easier to bind than a strong one, so as your Enchanting grows, every tier
+below your reach comes surer, while your reach keeps rising to stronger ones. Like
 every [check](stats.md#checks-and-contests), it has no sure ends: if even a roll of 24 falls
 short, the work cannot succeed until you are stronger. If you are interrupted, you put down your
 work and nothing is spent.
@@ -127,15 +131,17 @@ Every finished work, made or not, can [train](skills.md#improving-a-skill) Encha
 > Enchanting 20 kindles a plain long sword with a red crystal.
 >
 > - **The roll's item level:** a plain sword has none of its own, so Kindle rolls at her reach
->   at Enchanting 20: **5**.
-> - **The difficulty:** Kindle's 11, plus 5 ÷ 3 = 1: **12**.
+>   at Enchanting 20: **5**. The affix's tier is drawn among those found up to item level 5.
+> - **The difficulty:** say the affix comes at a tier found from item level 4: Kindle's 11,
+>   plus 4 ÷ 3 = 1: **12**. A first tier, found from item level 1, adds 1 ÷ 3 = 0: **11**.
 > - **What she adds:** +2 for Willpower 14 (modifiers), +1 craft bonus
->   from Enchanting 20: **+3**. The dice must reach 9: **80.6%**.
+>   from Enchanting 20: **+3**. The dice must reach 9: **80.6%**. For the first tier they must
+>   reach 8: **85.4%**.
 > - **Warping:** only a check that fails by 10 or more warps the item. Her worst roll, a 2, fails by 7, so she never warps this sword.
 >
 > Quicken works on a magic sword, at the higher of its item level and her reach. A
-> sword of item level 6, above her reach, rolls at its own 6: Quicken's 13 plus 2,
-> difficulty 15, and the dice need 12, 61.8%.
+> sword of item level 6, above her reach, rolls at its own 6. If its new affix comes at a tier
+> found from item level 6: Quicken's 13 plus 2, difficulty 15, and the dice need 12, 61.8%.
 
 See also: [Magic crystals](crystals.md), [Magic items](magic-items.md), and
 [Prefixes and suffixes](affixes.md).

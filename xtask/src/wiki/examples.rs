@@ -543,9 +543,19 @@ fn enchanting_kindling_a_long_sword() {
     let recipe = |id: &str| content.recipe(content.recipes().id(id).expect("recipe"));
     let step = i32::from(rules.level_step.max(1));
 
-    // Kindle rolls at the reach: a plain item has no item level of its own.
+    // Kindle rolls at the reach: a plain item has no item level of its own. The difficulty is
+    // the strongest tier rolled's item level, here one found from 4, at most the reach.
     let kindle = recipe("kindle");
-    let difficulty = kindle.difficulty + reach / step;
+    let tier = 4;
+    assert!(
+        tier <= reach,
+        "a tier of item level {tier} is beyond her reach"
+    );
+    let against = |def, level: i32| {
+        ascmearc_core::world::enchant_difficulty(&content, def, u8::try_from(level).unwrap_or(0))
+    };
+    let difficulty = against(kindle, tier);
+    assert_eq!(difficulty, kindle.difficulty + tier / step);
     says(
         &block,
         &format!("her reach at Enchanting {value}: **{reach}**"),
@@ -553,10 +563,15 @@ fn enchanting_kindling_a_long_sword() {
     says(
         &block,
         &format!(
-            "Kindle's {}, plus {reach} ÷ {step} = {}: **{difficulty}**",
+            "a tier found from item level {tier}: Kindle's {}, plus {tier} ÷ {step} = {}: **{difficulty}**",
             kindle.difficulty,
-            reach / step
+            tier / step
         ),
+    );
+    let first = against(kindle, 1);
+    says(
+        &block,
+        &format!("adds 1 ÷ {step} = {}: **{first}**", 1 / step),
     );
     says(
         &block,
@@ -574,6 +589,14 @@ fn enchanting_kindling_a_long_sword() {
             "The dice must reach {}: **{}**",
             difficulty - modifier,
             pct(made)
+        ),
+    );
+    says(
+        &block,
+        &format!(
+            "For the first tier they must reach {}: **{}**",
+            first - modifier,
+            pct(check::ways(modifier, first))
         ),
     );
     // Warping is failing by `warps_by` or more: her worst roll, a 2, falls short of that.
@@ -598,12 +621,12 @@ fn enchanting_kindling_a_long_sword() {
     );
     let level = 6;
     assert!(level > reach);
-    let difficulty = quicken.difficulty + level / step;
+    let difficulty = against(quicken, level);
     let made = check::ways(modifier, difficulty);
     says(
         &block,
         &format!(
-            "of item level {level}, above her reach, rolls at its own {level}: Quicken's {} plus {}, difficulty {difficulty}, and the dice need {}, {}",
+            "of item level {level}, above her reach, rolls at its own {level}. If its new affix comes at a tier found from item level {level}: Quicken's {} plus {}, difficulty {difficulty}, and the dice need {}, {}",
             quicken.difficulty,
             level / step,
             difficulty - modifier,

@@ -10,6 +10,5 @@ mark = [{ on = "temper", chance = 100 }, { on = "craft", chance = 100 }, { on = 
 # the same, added to the check of salvaging a metal and of a recipe made, read for this skill
 # alone (never with another profession's craft).
 benefit = [
-    { effect = "temper", curve = [[0, 0], [100, 8], [200, 12]] },
     { effect = "craft", curve = [[0, 0], [100, 8], [200, 12]] },
 ]

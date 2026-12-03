@@ -57,8 +57,9 @@
 #                and stays), `words` (what you are told as it is bound, a message each),
 #                `shatters` (optional: told as it dies unbound), `reforms` (optional: told as it
 #                forms anew on the level you came to), and `boon = { skill, bonus }` (optional:
-#                `bonus` to your checks of that skill's recipes on its level while it stands
-#                there bound: Jewelcraft's Cut and Set). Never repeatable or rolled
+#                `bonus` to every crafting check of that skill on its level while it stands
+#                there bound: Jewelcraft's recipes, Cut and Set, and salvage's gems). Never
+#                repeatable or rolled
 #   reward     { gold, items, xp, skills }, each optional: gold coins, objects as levels place them
 #              (`["potion_of_healing*2"]`), experience, and skills taught, by skill id
 #              (`skills = { heal = { start = "1d4", marks = 100 } }`): a skill the player is

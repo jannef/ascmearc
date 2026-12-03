@@ -10,8 +10,11 @@
 #   [[profession]]
 #     skill        the skill (skills/) whose directory it is
 #     description  the abilities menu's line for its row
-#     stat         the check's stat when no chosen stock names one (stock.toml's `stat` does for
-#                  stock; herbs are no stock, so Alchemy names Intelligence here)
+#     stat         the check's stat, over the one stock.toml gives the skill (a recipe's stat is
+#                  its profession's, its directory's, whatever stock is chosen: a gold ring is
+#                  Jewelcraft's Dexterity); for a skill that works no stock (herbs are none, so
+#                  Alchemy names Intelligence here). Enchanting's checks are
+#                  rules/enchanting.toml's `stat`, never this
 #     verb         the confirming dialog's verb when no chosen stock names one ("Brew")
 #     failed       said when a recipe with a `failure` object fails
 #     fumbled      said when a recipe with a `fumble` object fails by `fumble_by`
@@ -112,7 +115,6 @@ fumbled = "The brew seethes and turns a colour no book speaks of."
 [[profession]]
 skill = "enchanting"
 description = "Your work as an enchanter."
-stat = "willpower"
 verb = "Enchant"
 
 [[profession]]

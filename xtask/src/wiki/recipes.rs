@@ -293,7 +293,8 @@ pub(super) fn recipes_of(content: &Content, skill: &str) -> String {
         "\nStock is counted in pieces of the base material (an ingot is 500 g of steel). Another \
          material takes as many pieces of its own: a mithril ingot is lighter, and so is the \
          blade made of it. The difficulty adds the base material's work where it has one; another \
-         material adds its own instead (see the table of work above). A batch's stock is what the \
+         material adds its own instead (see the table of work above), and a gem set as the \
+         ornament adds its work too (the odds are without one). A batch's stock is what the \
          most it can make weighs, for a maker untrained in the skill; a smaller batch takes less, \
          and one piece always covers at least one. The last column is the chance the work comes \
          out at all (for a batch, all of it), with an average stat.\n",
@@ -302,22 +303,23 @@ pub(super) fn recipes_of(content: &Content, skill: &str) -> String {
 }
 
 /// The materials that make a recipe's made item finer (`[recipe.finer]`: the halfling's pipe's
-/// wood and trim), a row each: the recipe, the part, the material, the grades it adds.
+/// wood and trim), a row each: the recipe, the part, the material, the points it adds to a made
+/// check's margin.
 pub(super) fn recipes_finer(content: &Content) -> String {
     let mut out =
-        String::from("| Recipe | Part | Material | Grades it adds |\n|---|---|---|:---:|\n");
+        String::from("| Recipe | Part | Material | Adds to the margin |\n|---|---|---|:---:|\n");
     for r in &content.recipes().list {
         let Some(result) = r.result.as_ref() else {
             continue;
         };
         let def = content.object(result.object);
-        for &(part, material, grades) in &r.finer {
+        for &(part, material, points) in &r.finer {
             let name = (def.parts[part].part).map_or("the item".to_string(), |p| {
                 content.part_defs()[usize::from(p.0)].name.clone()
             });
             let _ = writeln!(
                 out,
-                "| {} | {} | {} | {grades} |",
+                "| {} | {} | {} | +{points} |",
                 r.name,
                 capital(&name),
                 capital(&content.material(material).name),
@@ -583,7 +585,7 @@ pub(super) fn crafting_grades(content: &Content) -> String {
     let _ = writeln!(
         out,
         "\nOnly the margin counts: a roll of 24 makes nothing finer, and a roll of 2 fails only \
-         when it falls short. A failure gives back {yield_percent}% of the stock (at least one piece of each) and keeps the gem whole.\n"
+         when it falls short. A failure gives back {yield_percent}% of the stock and the inputs (at least one of each) and keeps the gem whole.\n"
     );
     let recipe = (content.recipes().id(ODDS_FOR)).map(|id| content.recipe(id));
     let Some(recipe) = recipe else {

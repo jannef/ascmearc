@@ -68,7 +68,7 @@ impl World {
         let Some(band) = rules.band(breaks.hardness).copied() else {
             return;
         };
-        let modifier = me.craft_modifier(&content, rules.stat, rules.skill);
+        let modifier = self.craft_check(rules.stat, rules.skill);
         let vein = rules.vein_of(wall);
         // The strike: whether anything is there, the check, what, and a gem: one stream.
         let mut rng = draw!(self, "mine/player");

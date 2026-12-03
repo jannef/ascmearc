@@ -215,8 +215,10 @@ Their talk turns to their work, and their speech is their own: "my 'ansum", "dre
 - **Ysella the Binder** keeps to the garden at the town's east edge, where she binds the deep's
   crystal to the gnomes' work. Her [quest](quests.md#lures) opens the way into
   [Meyn Bew](dungeon-guide.md#meyn-bew), a pocket of the plane of earth, and asks you to lure its
-  crystal guardian home. Bound, it stands in Kerensa's Stones for good, and every gem you
-  [cut or set](gem-cutting.md) in the town comes out a little better.
+  crystal guardian home. Bound, it stands in Kerensa's Stones for good, and every
+  [Jewelcraft](skills.md#skill-jewelcraft) check you make in the town is a little easier:
+  [cutting and setting](gem-cutting.md) gems, [jewellery](jewellery.md), and gems you
+  [salvage](salvage.md).
 
 Its stairs up lead back to Dēopgang's eleventh floor.
 

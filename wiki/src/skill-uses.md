@@ -228,10 +228,12 @@ The rules are those of [tempering](altars-forges-springs.md#forges), item for it
 - Every attempt is harder than the last, for the item's whole life. So one item has one state,
   however it was worked.
 
-The check is 2d12 plus your [Dexterity](stats.md) modifier, what Woodcraft gives, and what talents add to
-Dexterity checks, against 13 plus 2 for every attempt ever made on the item. The odds are those of
-the [forge table](altars-forges-springs.md#forges). Woodcraft's second benefit is +8 at 100 and +12 at 200. If you are trained in
-Woodcraft, it earns a training mark for every finished attempt.
+The check is 2d12 plus your [Dexterity](stats.md) modifier, what Woodcraft gives (its
+[craft points](crafting.md#which-skill-makes-what): +8 at 100 and +12 at 200), and what talents
+add to Dexterity checks, against 13 plus 2 for every attempt ever made on the item, plus the
+[work](crafting.md#which-skill-makes-what) of the item's wood (wood −1, hardwood 0, ironwood +3).
+The odds are those of the [forge table](altars-forges-springs.md#forges), one better for plain
+wood. If you are trained in Woodcraft, it earns a training mark for every finished attempt.
 
 ## Foraging
 

@@ -15,9 +15,10 @@ forge, P5), the forging wizard, and salvage. Material stock (the piece) is in
   (Willpower, its recipes built in: docs/dev/enchanting.md "The recipes"), and Herbalism and
   Mining are skills with no craft yet (#1331). Each of the three declares `{ effect = "craft", curve = [[0, 0], [100, 8], [200, 12]] }`
   (Temper's curve, read by salvage and by a recipe made) and a `salvage` mark rule at 100 %
-  (Metalcraft, Woodcraft, and Jewelcraft also a `craft` mark, for a recipe made or a gem cut). Temper's and Whittle's own
-  effects (`Effect::Temper`, `Whittle`) are unchanged; Fletch's own effect and use
-  went with the action in #1336: the arrows read Woodcraft's `craft`, the same curve.
+  (Metalcraft, Woodcraft, and Jewelcraft also a `craft` mark, for a recipe made or a gem cut).
+  Temper and Whittle read `craft` too: their own effects (`temper`, `whittle`, the same curve)
+  went in #2593, as Fletch's did with the action in #1336 (the arrows read Woodcraft's
+  `craft`).
 - **Who works what** is data, never code: `data/stock.toml`'s `[[group]]` rows name the skill,
   stat, and verb per material group, and `gems = { ... }` the gems' (no group). Today metal is
   Metalcraft (Strength); wood, bone, hide, and sinew are Woodcraft (Dexterity); stone, resin,
@@ -31,11 +32,17 @@ forge, P5), the forging wizard, and salvage. Material stock (the piece) is in
   skill's craft, which `skill_effect` would (Metalcraft's and Woodcraft's `craft` together on one
   check). The magic tests' exhaustive `skill_reader` names `world/turn/actor.rs` (`craft_modifier`)
   as its reader.
-- **One craft-check modifier** (#1670): every crafting check (Craft, Cut, Set, Enchant, Make do,
-  Mine, Rig, Salvage, a crystal's salvage) adds `Actor::craft_modifier(content, stat, skill)` =
-  `check_modifier(stat)` (the stat's modifier + `VigourMods::check`) + `skill_effect_of(skill,
-  Effect::Craft)`, then its own terms (the binding's boon, Fletcher's). A "+X to every crafting
-  check" effect goes there, once. Cut and Set share one check, `World::gem_check` (`cut.rs`).
+- **One craft-check modifier** (#1670, #2593): every crafting check (Craft, Temper and Whittle,
+  Cut, Set, Enchant, Make do, Mine, Rig, Salvage, a crystal's salvage) adds
+  `World::craft_check(stat, skill)` (`world/crafting/craft.rs`) =
+  `Actor::craft_modifier(content, stat, skill)` (`check_modifier(stat)`: the stat's modifier +
+  `VigourMods::check`; + `skill_effect_of(skill, Effect::Craft)`) + `World::binding_boon(skill)`
+  (a bound lure's boon of that skill: the jewelcraft lure's on every Jewelcraft check, salvage's
+  gems included; no lure names Enchanting), then its own terms (Fletcher's). A "+X to every
+  crafting check" effect goes there, once. Every check's stat is data: a recipe's and Temper's
+  and Whittle's its profession's (`craft_make::profession_stat`), Cut and Set the gem's
+  (`World::gem_check`, `cut.rs`), salvage and Make do the material's profession's, mining's
+  `mining.toml`, rigging's `rigs.toml`, enchanting's `rules/enchanting.toml`.
 
 ## Recipes as data
 
@@ -84,7 +91,7 @@ when empty) on `ProfessionText` (`Recipes::profession`), and the bands (`RecipeS
 | `knife`, `launcher` | a knife carried; a launcher ready that shoots the result (its `ammo`) |
 | `from` | the trained value it is listed from (default 0) |
 | `race` | the race (an id in `data/races.toml`) whose own craft it is: only that race sees the row or makes it (`craft::of_race`; "Pipes" below) |
-| `finer` | `[recipe.finer]`: per part, the materials that raise a made item's grade and by how many grades (1 to 3; "Pipes" below) |
+| `finer` | `[recipe.finer]`: per part, the materials that add to a made item's graded margin and by how many points (1 to 20; "Pipes" below) |
 
 Checked at load (`recipe::parse`; refusals tested in `content/recipe_tests.rs`): a file in a
 skill's directory (the directory a known skill), one `[[recipe]]` a file (a file with none, a
@@ -191,10 +198,13 @@ so a hand knife may also be of ivory or dragonbone (both `bone`); jade is no wea
   `Stock::profession(skill)`: the first `stock.toml` row worked by the skill): the check's stat
   and the dialog's verb ("Make" for Woodcraft, "Forge" for Metalcraft), the `craft` points, and
   the mark (`Use::Craft` on `def.skill`). A flint knife is Woodcraft's with Dexterity, a steel
-  knife Metalcraft's with Strength. A profession row in `data/recipes.toml` that names a `stat`
-  or `verb` overrides the stock's (`craft_make::profession_stat`, `profession_verb`: Alchemy's
-  Intelligence and "Brew", herbs being no stock; "Brewing" below); without one, a skill that
-  works no stock falls back to the main material's profession, then Strength and "Make".
+  knife Metalcraft's with Strength, a gold ring Jewelcraft's with Dexterity. A profession row in
+  `data/recipes.toml` that names a `stat` or `verb` overrides the stock's
+  (`craft_make::profession_stat`, `profession_verb`: Alchemy's Intelligence and "Brew", herbs
+  being no stock; "Brewing" below); without one, a skill that works no stock falls back to the
+  main material's profession, then Strength and "Make". The header of `data/recipes.toml` says
+  the same (#2593: it once said the chosen stock's stat came first); Enchanting's row names no
+  stat (its checks are `rules/enchanting.toml`'s).
   `work` stays the main chosen part's material's (a spear's head, not its haft).
 - **The row's words** (`craft::stock_words`) price a part once per material group it may be of,
   the base material's group first, each other group by its cheapest material (`value`: a bow
@@ -284,7 +294,8 @@ nothing that shoots is a smith's.
   ("metal": every metal ingot carried, so the wizard asks which), each with the count, greyed "too
   few" on a stack with fewer. It is spent at the end like any stock, is never a part of what is
   made (a bow has no sinew part; `made_of` holds no sinew), and a failure gives back
-  `count × yield / 100` of it (none of one length). It never sets the main material (`work`).
+  `count × yield / 100` of it rounded up (one of one length, #2593). It never sets the main
+  material (`work`).
 - **The row** says it in pieces: "a length of sinew", "2 lengths of sinew", "an ingot of any
   metal" (the group's form word from its first material, `stock.toml`). Its lack is
   `RecipeLack::Stock` of the material, or of the group's first material, when no one stack
@@ -316,17 +327,20 @@ race, and `race` or `finer` on a `use` recipe.
 - **Quality**: a pipe has one `Aspect`, `Make` (`magic/worked.rs`: `Aspect::Make.of(def)` for a
   `kind = "pipe"`; it changes no number), so the bands grade it as anything with an aspect, and
   a Fine, Marvellous, or Masterwork pipe is named so, worth ×2, ×3, ×5, and holds +0, +1, +2
-  affixes (`magic::capacity`; ironwood's `binding` +1 besides). `finer` then raises a made
-  pipe's grade (`RecipeDef::finer_by` over the made item's parts, `Resolved::finer`,
-  `Grade::raised` in `make_out`), to a Masterwork at most; a failure stays one:
+  affixes (`magic::capacity`; ironwood's `binding` +1 besides). `finer` adds its points to the
+  margin a made pipe is graded at (`RecipeDef::finer_by` over the made item's parts,
+  `Resolved::finer`, `craft_make::finer_margin` in `make_out`), as Master's hand's ease is: only
+  to a made check, so whether it is made, and how well, stays the check's (#2593). With the
+  bands (Fine 6, Marvellous 12, Masterwork 20), the best wood and trim make a margin of 0
+  Marvellous and one of 8 a Masterwork:
 
-| Part | Material | Grades |
+| Part | Material | Points |
 |---|---|---|
 | bowl | wood | 0 |
-| bowl | hardwood | +1 |
-| bowl | ironwood | +2 |
-| mouthpiece | bone, horn, amber | +1 |
-| mouthpiece | ivory, dragonbone | +2 |
+| bowl | hardwood | +3 |
+| bowl | ironwood | +6 |
+| mouthpiece | bone, horn, amber | +3 |
+| mouthpiece | ivory, dragonbone | +6 |
 | mouthpiece | none (the bowl's wood) | 0 |
 
   The work's difficulty is the recipe's 7 plus the bowl's `work` (wood −1, hardwood 0, ironwood
@@ -540,21 +554,19 @@ below). Its turns are `ActionKind::Craft` (`data/actions.toml` `craft = 1000`;
   forage is (`Watch::Forage`); stopped early, "...; you put down your work." and nothing is spent. Done (`crafted`),
   the picks are found again and the plan is resolved again from the pack ("You have nothing
   left to work with."; "Long work's stacks found again" below), then the
-  check: two keyed draws (`combat::roll_natural`), `craft_modifier` = the profession's stat
-  modifier (the recipe's profession's `stat`, above: Strength for Metalcraft, Dexterity for
-  Woodcraft's, a row's own where it names one) +
-  `Actor::skill_effect_of(skill, Effect::Craft)` (that skill's benefit alone, the items' skill
-  bonus counted; Metalcraft's `craft` curve is Temper's, +8 at 100, +12 at 200) +
-  `VigourMods::check(stat)` (+ Fletcher's `check` for a `count = "fletch"` recipe) +
-  `World::binding_boon(skill)` (a bound lure's boon: Jewelcraft's rings and amulets in Gimmwīc,
-  #1490), against
-  `difficulty` + the main material's `work`. A graded recipe (a count of 1) goes on to its grade;
-  a counted one to "Counted recipes" below.
+  check: two keyed draws (`combat::roll_natural`), `World::recipe_check`: `craft_modifier` =
+  `World::craft_check(stat, skill)` (the stat above; `Actor::skill_effect_of(skill,
+  Effect::Craft)`, that skill's benefit alone, the items' skill bonus counted, +8 at 100, +12 at
+  200; `VigourMods::check(stat)`; the binding's boon, Jewelcraft's rings and amulets in Gimmwīc,
+  #1490) + Fletcher's `check` for a `count = "fletch"` recipe, against `difficulty` + the main
+  material's `work` + the ornament gem's `work` when one is set (`Resolved::ornament`; Set's
+  risk is not skipped by forging the gem in, #2593). A graded recipe (a count of 1) goes on to
+  its grade; a counted one to "Counted recipes" below.
 - **The grade** (`grade(settings, margin)`, `Grade`; the margin is `check::margin`, no sure
   ends): below 0 `Failed`, from `fine` `Fine`, from `marvellous` `Marvellous`, from `masterwork`
   `Masterwork`, else `Plain`. `make_out` spends the picks, highest position first.
   Failed: each stock pick gives back `piece::count_for` of `yield` % of its grams (at most what
-  it took), an input `count × yield / 100`, the gem all of it; "The blade comes out brittle and
+  it took), an input `count × yield / 100` rounded up (at least one of each), the gem all of it; "The blade comes out brittle and
   you break it up for the metal." Made: the gem is set, and an item whose base has an `Aspect`
   takes `Grade::improvements()` (1, 2, 3; at most `rules/temper.toml`'s `most`) improvements, each an
   aspect drawn evenly (one keyed draw), with `attempts` equal to them: a crafted Fine item is a
@@ -590,10 +602,11 @@ driver passes it to `World::train_craft`, the `crafted` use's rule of that stat 
 `data/stats.toml` (40 % for Strength, Dexterity, Intelligence, and Willpower; no rule, no mark).
 An interrupted work, or one whose stacks are gone, trains nothing. The stats: a recipe its
 check's (`craft_make.rs` `profession_stat`: the profession row's in `data/recipes.toml`, else the
-main material's in `data/stock.toml`: Strength for metal, Dexterity for wood, bone, hide, sinew,
-stone, resin, and the gems; Intelligence for a brew, Willpower for an enchanting), Cut and Set
-the gem's (`World::gem_stat`), Temper Strength and Whittle Dexterity (`Craft::stat`), Make do
-and mend its material's profession's, a rig Dexterity, a field forge Strength (no check: an
+recipe's skill's in `data/stock.toml`: Strength for Metalcraft, Dexterity for Woodcraft and
+Jewelcraft; Intelligence for a brew; Willpower for an enchanting, `rules/enchanting.toml`'s),
+Cut and Set the gem's (`World::gem_stat`), Temper and Whittle their recipe's
+(`temper::check_stat`, through `profession_stat`: Strength, Dexterity), Make do and mend its
+material's profession's, a rig `rigs.toml`'s `stat` (Dexterity), a field forge Strength (no check: an
 hour at the block of metal), Decipher Intelligence. Salvage trains no stat yet (its default
 `None`). The tests: one per profession beside its own (`work::stat_of`, the stat a `Spent::Work`
 would train), and end to end in `craft_make_tests.rs`.
@@ -652,8 +665,8 @@ from some creature and every flask input is stocked by a generated shop. Alchemy
   ("2 sprigs of moonwort") and names the result truly though its type is unknown (`made_name`:
   `Stack::describe` for a labelled type, the lore's otherwise), as does "You set to work on the
   potion of healing.". The check's stat and the verb are the profession row's
-  (`profession_stat`, `profession_verb`): a row's `stat` or `verb` overrides the stock's
-  profession ("Routes and the recipe's profession"), which decides where the row names none.
+  (`profession_stat`, `profession_verb`): a brew chooses no stock, so the row's `stat` decides
+  ("Routes and the recipe's profession").
 - **The outcome** (`make_out`): failed with a `failure` object (or failed by `fumble_by` with a
   `fumble`, `check::fumbled`, else the failure's), the inputs are spent whole (`Spend::back` 0 for a recipe with a
   `failure`), the profession's `failed` or `fumbled` line is said, and `brew_spoilt` puts the
@@ -746,8 +759,8 @@ what only they read:
   `forage::landscape_at`: the overworld's cell, or a local area's own); its part is the base wood.
 - **The launcher** (`fletch::shoots`): a missile weapon ready whose `launches` is the result's
   `ammo`; `fletch.toml`'s `[[makes]]` gives its word ("no bow ready", "a crossbow ready").
-- **The count**: `fletch.toml`'s `count` (`1d4`) + Woodcraft's trained value ÷ `value_per_count`
-  (25), Fletcher ×2, half the time, +4 on the check (`CraftMods::fletcher`; headless arrows are
+- **The count**: `fletch.toml`'s `count` (`1d4`) + Woodcraft's value with what talents and
+  affixes add (`Actor::skill_value_of`, #2593) ÷ `value_per_count` (25), Fletcher ×2, half the time, +4 on the check (`CraftMods::fletcher`; headless arrows are
   brittle whatever the skill). `fletch.toml` holds `count`,
   `value_per_count`, `knives`, `[[makes]] { launches, launcher }` (`content/fletch.rs`); the time,
   difficulty, bands, and brittle objects are the recipes' and `data/recipes.toml`'s.
@@ -1058,7 +1071,10 @@ levels 40 and 50, each one read.
   actor, margin)` adds it to a made check's margin (0 or more), never a failure's, so whether the
   work is made never changes. Two reads: `craft_make.rs::make_out` before `grade` (Fine from 2,
   Marvellous from 8, Masterwork from 16) and `cut.rs`'s check before `cut_band` (each cut a step
-  of 4 sooner). A fumble (`check::fumbled`) is read from the uneased margin. Set, a counted batch, and a brew have no grade and are unchanged.
+  of 4 sooner), and `make_batch` before an ammunition batch's `grade` (the whole batch takes the
+eased grade; the count's bands read the uneased margin). A fumble (`check::fumbled`) is read
+from the uneased margin. Set, any other counted batch, and a brew have no grade and are
+unchanged.
 - **Wiki**: `xtask/src/wiki/recipes.rs` reads the talent's `grade_ease` (`grade_ease`): the
   grades' and the cuts' margin tables gain a "With Master's hand" column, and the odds tables a
   column of the graded outcomes with it.

@@ -7,23 +7,25 @@
 # it, and no trap, chest, door, stairs, shop floor, water, ice, or glowing fungus. The work takes
 # `seconds` of game time, in turns of the `craft` action; a creature coming into view, a message,
 # or a blow stops it, and work cut short does nothing (the time is spent, the inputs kept). Done,
-# one check: 2d12 + the Dexterity modifier + `skill`'s `craft` points (skills/: Woodcraft's)
-# + the talents' Dexterity checks against `difficulty` (no sure ends: a natural 2 or 24 is read
-# like any other roll). Made, the trap is placed, known to the rigger, with its charges, and the
+# one check: 2d12 + the `stat` modifier + `skill`'s `craft` points (skills/: Woodcraft's)
+# + the talents' checks of `stat` against the rig's `difficulty`, else the file's (no sure ends: a
+# natural 2 or 24 is read like any other roll). Every check, made or not, may mark `skill`. Made, the trap is placed, known to the rigger, with its charges, and the
 # inputs are spent. Failed, nothing is placed and the inputs are kept. Failed by `snaps_by` or
 # more, it springs on the rigger instead: the trap is placed and the inputs spent, it goes off at them at once, and
 # it stands with a charge less. A hidden trap already on the cell is found at the end, and
 # nothing is rigged. A creature (an ally too) that a rigged trap kills is the rigger's kill.
 #
-#   difficulty   what the check must reach
+#   difficulty   what the check must reach, where a rig names none of its own
+#   stat         the stat whose modifier the check adds
 #   snaps_by     how far below `difficulty` the check springs the rig on its rigger (at least 1)
-#   skill        the skill whose `craft` points add to it (anyone with Trapwright rigs; a trained
-#                wright rigs better)
+#   skill        the skill whose `craft` points add to it, and which each check may mark (anyone
+#                with Trapwright rigs; a trained wright rigs better)
 #
 # Each [[rig]]:
 #   id, name     its id (`rig:ID:DIR`) and what the list calls it
 #   trap         the trap it places (an id in traps.toml)
 #   seconds      how long the work takes, in seconds (at least 1)
+#   difficulty   what its check must reach, where it is not the file's (optional)
 #   takes        exactly one of:
 #     ammo       ammunition of this kind (objects' `ammo`): the stack readied in the missile
 #                slot if it is of the kind, else the first such stack carried; up to `most` of
@@ -44,6 +46,7 @@
 difficulty = 10
 snaps_by = 10
 skill = "woodcraft"
+stat = "dexterity"
 
 [[rig]]
 id = "tripwire"

@@ -473,3 +473,50 @@ fn rigging_replays() {
     let played = replay.run(content).expect("replays");
     assert_eq!(played.state_hash(), w.state_hash());
 }
+
+/// Rigging is a craft like the others (#2593): its stat in data, a rig's own `difficulty` over
+/// the file's, and a mark on the rigs' skill for every attempt, a failed one too.
+#[test]
+fn a_rigs_own_difficulty_its_stat_in_data_and_a_mark_on_every_attempt() {
+    let content = builtin();
+    let rules = content.rigs().expect("rigs.toml");
+    assert_eq!(rules.stat, crate::stats::Stat::Dexterity);
+    let tripwire = rules.rig(rules.id("tripwire").expect("tripwire"));
+    assert_eq!(rules.difficulty(tripwire), rules.difficulty);
+    let mut own = tripwire.clone();
+    own.difficulty = Some(rules.difficulty + 5);
+    assert_eq!(rules.difficulty(&own), rules.difficulty + 5);
+    // A failed attempt still marks Woodcraft.
+    let mut w = world(HALL);
+    carry(&mut w, "arrow", 3);
+    let woodcraft = w.content.skill_id("woodcraft").expect("woodcraft");
+    w.player_mut().skills.add(woodcraft, 10);
+    let marks = |w: &World| {
+        w.state
+            .player()
+            .skills
+            .get(woodcraft)
+            .map_or(0, |t| t.marks)
+    };
+    let before = marks(&w);
+    let w = fated(&w, "rig:tripwire:E", "The rig will not hold.");
+    assert!(marks(&w) > before, "a failed rig marks Woodcraft");
+}
+
+/// A rig's `difficulty` and the file's `stat` load, and a stat that is none is refused.
+#[test]
+fn a_rig_may_name_its_own_difficulty() {
+    let mut files = ContentFiles::builtin();
+    files.edit_table("rigs", |text| {
+        text.replace("seconds = 300\n", "seconds = 300\ndifficulty = 14\n")
+    });
+    let content = Content::load(&files).expect("loads");
+    let rules = content.rigs().expect("rigs");
+    let tripwire = rules.rig(rules.id("tripwire").expect("tripwire"));
+    assert_eq!(rules.difficulty(tripwire), 14);
+    let mut files = ContentFiles::builtin();
+    files.edit_table("rigs", |text| {
+        text.replace("stat = \"dexterity\"", "stat = \"luck\"")
+    });
+    assert!(Content::load(&files).is_err());
+}

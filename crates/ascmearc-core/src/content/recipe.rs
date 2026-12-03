@@ -299,21 +299,23 @@ pub struct RecipeDef {
     /// The race (an id in `data/races.toml`) whose own craft it is: only a character of that race
     /// sees and makes it (the halfling's pipe); `None`: anyone trained.
     pub race: Option<String>,
-    /// How many grades a made item is raised by a part of a material (`[recipe.finer]`: the
-    /// part's name, then material to grades, 1 to 3): `(part index, material, grades)`, summed
-    /// over the made item's parts, the grade at most a Masterwork (the pipe's wood and trim).
+    /// What a part of a material adds to the margin a made item is graded at (`[recipe.finer]`:
+    /// the part's name, then material to points, 1 to 20): `(part index, material, points)`,
+    /// summed over the made item's parts (the pipe's wood and trim). Only a made check is so
+    /// graded: whether it is made is the check's alone.
     pub finer: Vec<(usize, MaterialId, u8)>,
 }
 
 impl RecipeDef {
-    /// The grades `parts` (a made item's, `(part index, material)`) raise it by ([`Self::finer`]).
-    pub fn finer_by(&self, parts: impl IntoIterator<Item = (usize, MaterialId)>) -> usize {
+    /// What `parts` (a made item's, `(part index, material)`) add to its graded margin
+    /// ([`Self::finer`]).
+    pub fn finer_by(&self, parts: impl IntoIterator<Item = (usize, MaterialId)>) -> i32 {
         (parts.into_iter())
             .map(|(part, material)| {
                 (self.finer.iter())
                     .filter(|&&(p, m, _)| p == part && m == material)
-                    .map(|&(_, _, n)| usize::from(n))
-                    .sum::<usize>()
+                    .map(|&(_, _, n)| i32::from(n))
+                    .sum::<i32>()
             })
             .sum()
     }
@@ -887,7 +889,7 @@ fn resolve(spec: RecipeSpec, skill: SkillId, content: &Content) -> Result<Recipe
         let part = part_index(content, object, name)
             .ok_or_else(|| format!("`{}` has no part `{name}`", result.object))?;
         let made_of = def.made_of(part);
-        for (material, &grades) in by {
+        for (material, &points) in by {
             let m = (content.material_id(material))
                 .ok_or_else(|| format!("finer `{name}`: unknown material `{material}`"))?;
             if !made_of.contains(&m) {
@@ -895,12 +897,12 @@ fn resolve(spec: RecipeSpec, skill: SkillId, content: &Content) -> Result<Recipe
                     "finer `{name}`: `{material}` is not what it may be made of"
                 ));
             }
-            if !(1..=3).contains(&grades) {
+            if !(1..=20).contains(&points) {
                 return Err(format!(
-                    "finer `{name}`: `{material}` raises by 1 to 3 grades, not {grades}"
+                    "finer `{name}`: `{material}` adds 1 to 20 to the margin, not {points}"
                 ));
             }
-            finer.push((part, m, grades));
+            finer.push((part, m, points));
         }
     }
     let name = spec.name.clone().unwrap_or_else(|| capitalized(&def.name));

@@ -116,8 +116,8 @@ refusals, the modifier, marks, the menu, saves and replays), `check.rs`, `abilit
 **Rigging** (#1423; the craftsperson design §7.6) is
 `world/crafting/rig.rs`: the craftsperson's Trapwright, also every kobold's from level 1 (`races.toml` `talents = ["trapwright"]`: `Talents::regrant` gives a race's granted class-tree talent unless it is held already, so a kobold craftsperson holds it once; the abilities menu lists it in the Class group for any holder) (`data/talents/trapwright.toml`, `effects = [{
 kind = "rigs" }]` → `CraftMods::rigs` → `ClassActive::Rig`, id `trapwright`, `Aim::Rig`).
-The rigs are `data/rigs.toml` (`content/rig.rs`: `RigRules { difficulty, skill, rigs }`,
-`RigDef { trap, seconds, takes: RigTakes::{Ammo, Stock, DigTool}, knife, wall, made, snaps }`,
+The rigs are `data/rigs.toml` (`content/rig.rs`: `RigRules { difficulty, stat, skill, rigs }`,
+`RigDef { trap, seconds, difficulty, takes: RigTakes::{Ammo, Stock, DigTool}, knife, wall, made, snaps }`,
 `RigId` its index; optional, and without it `Ability::unavailable` says `NotYet`; the loader
 refuses a trap that is none, not exactly one of `ammo`/`stock`/`dig_tool`, `most` or `charges`
 outside 1 to 100 or on the wrong kind, ammunition no object is, a stock group `stock.toml`
@@ -132,8 +132,10 @@ no time: the ability, the rig, a direction, the overworld, afloat, `World::rig_r
 cell as the player knows it, the wall in a straight line within `wall` cells, the inputs by
 `rig::lack`) → `Spent::Rig(Rigging)` → `World::rig` (`keep_at` in `craft` turns, the last cut
 to the rig's time) → `World::rigged` (a hidden trap there is found, someone there blocks, the
-inputs found again, `combat::roll_natural` + Dexterity + `skill_effect_of(skill, Craft)` +
-`VigourMods::check(Dexterity)` against `difficulty` by `check::margin`; made or failed by
+inputs found again, `combat::roll_natural` + `World::craft_check(stat, skill)` (the stat's
+modifier, `VigourMods::check(stat)`, `skill_effect_of(skill, Craft)`) against
+`RigRules::difficulty(def)` (the rig's own `difficulty`, else the file's) by `check::margin`; a
+`Use::Craft` mark on `skill` for every attempt that reaches its check, made or not (#2593); made or failed by
 `snaps_by` (`check::fumbled`): the inputs spent, `Trap { known, charges, rigged: true }` placed and
 in `trap_memory`; failed by `snaps_by` then `spring_trap(at, player)`, a pit's climb as a `run_turn`; then `perceive`). **The kill**:
 `Trap::rigged` (saved, skipped while false) makes `spring_trap` set `World::rigger` (not saved)

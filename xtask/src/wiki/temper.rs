@@ -41,16 +41,25 @@ pub(super) fn temper_odds(content: &Content) -> String {
         }
         out.push('\n');
     }
+    let stat = (content.stock().group("metal"))
+        .and_then(|g| g.profession.as_ref())
+        .map_or_else(
+            || "Strength".to_string(),
+            |p| super::util::stat_name(p.stat),
+        );
     let _ = write!(
         out,
-        "\nAn attempt takes {} seconds ({} minutes). Its check is 2d12 plus your Strength \
-         modifier, what Metalcraft gives, and what talents add to Strength checks, against {} \
-         plus {} for every attempt ever made on the item, with no sure ends (see \
-         [checks](stats.md#checks-and-contests)): a 0% is out of reach until the modifier grows.\n",
+        "\nAn attempt takes {} seconds ({} minutes). Its check is 2d12 plus your {stat} \
+         modifier, what Metalcraft gives, and what talents add to {stat} checks, against {} \
+         plus {} for every attempt ever made on the item, plus the \
+         [work](crafting.md#which-skill-makes-what) of the item's metal (steel 0, mithril +{}), \
+         with no sure ends (see [checks](stats.md#checks-and-contests)): a 0% is out of reach \
+         until the modifier grows. The table is for steel.\n",
         rules.seconds,
         rules.seconds / 60,
         rules.difficulty,
         rules.per_attempt,
+        (content.material_id("mithril")).map_or(0, |m| content.material(m).work),
     );
     out
 }

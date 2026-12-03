@@ -294,3 +294,20 @@ fn a_short_bow_made_at_the_forge_replays() {
     assert_eq!(divergence, None);
     assert_eq!(verified.state_hash(), w.state_hash());
 }
+
+/// A failed recipe gives back at least one of each input (#2593): the long bow's one length of
+/// sinew comes back, half of one rounded up.
+#[test]
+fn a_failed_bow_gives_its_one_sinew_back() {
+    let mut w = world();
+    carry(&mut w, "knife");
+    stock(&mut w, "wood", 7);
+    stock(&mut w, "sinew", 2);
+    super::craft_make::make_out_for_test(&mut w, "long_bow", &[Some(1), Some(2)], -1);
+    let sinew = w.content.material_id("sinew").expect("sinew");
+    let left: u32 = (w.state.player().inventory.iter())
+        .filter(|s| s.parts(&w.content).first().map(|p| p.material) == Some(sinew))
+        .map(|s| s.count)
+        .sum();
+    assert_eq!(left, 2, "the one spent comes back");
+}

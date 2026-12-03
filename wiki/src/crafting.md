@@ -63,9 +63,11 @@ recipes. Each craft's recipes are listed on its page:
 
 When the time is up you make one check: 2d12, plus the craft's stat modifier
 ([Strength](stats.md#stat-strength) for Metalcraft, [Dexterity](stats.md#stat-dexterity) for
-Woodcraft), what the craft's skill gives (+8 at 100, +12 at 200), and your [talents](talents.md)
-for checks of that stat, against the recipe's difficulty plus the main material's work. How far you beat it
-(the **margin**) sets the grade:
+Woodcraft and Jewelcraft), what the craft's skill gives (+8 at 100, +12 at 200), and your [talents](talents.md) for checks of that stat, against
+the recipe's difficulty plus the work of the main material and of an ornament gem. A [jewellery](jewellery.md) or
+[gem](gem-cutting.md) check in [Gimmwīc](ascmearc.md#gimmwīc) gets +2 more once the
+[crystal guardian](quests.md#lures) stands bound there. How far you beat it (the **margin**) sets
+the grade:
 
 {{#include generated/crafting-grades.md}}
 
@@ -78,7 +80,7 @@ Masterwork can be made no finer. Armour improves in its [Defence](combat.md#defe
 the whole batch alike, but it can never be tempered (see
 [Ammunition](ammunition.md#fine-marvellous-and-masterwork-ammunition)). Something with no numbers to improve, like a lantern or a
 pick-axe, always comes out plain. A failure makes nothing: you break the work up and get half the
-stock back, and keep the gem.
+stock and inputs back, at least one of each, and keep the gem.
 
 ## Crafting trains your stats
 

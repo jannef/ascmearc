@@ -1044,10 +1044,6 @@ fn skill_reader(effect: crate::skills::Effect) -> (&'static str, &'static str) {
             "world/skills/lockpick.rs",
             include_str!("../world/skills/lockpick.rs"),
         ),
-        S::Temper | S::Whittle => (
-            "world/crafting/temper.rs",
-            include_str!("../world/crafting/temper.rs"),
-        ),
         S::Craft => ACTOR,
         S::EnchantLevel => (
             "world/crafting/enchant.rs",
