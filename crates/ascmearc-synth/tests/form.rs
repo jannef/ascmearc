@@ -213,7 +213,7 @@ fn the_first_sounds_are_the_same_sounds_at_every_rate() {
             let rendering = render(&sound, rate, 0, &mix).expect("the sound renders");
             let seconds = rendering.samples.len() as f64 / f64::from(rate);
             let stats = Stats::of(&rendering.samples, rate, mix.window_for(sound.length()));
-            let made = rendering.loudness.expect("it is heard");
+            let made = rendering.loudness.lufs().expect("it is heard");
             (seconds, made, stats.centroid)
         };
         let (seconds, made, centroid) = at(48000);

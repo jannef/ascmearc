@@ -61,7 +61,7 @@ fn bits(rendering: &Rendering) -> (Vec<u32>, usize, bool, Option<u64>, u64) {
             .collect(),
         rendering.channels,
         rendering.feed,
-        rendering.loudness.map(f64::to_bits),
+        rendering.loudness.lufs().map(f64::to_bits),
         rendering.scale.to_bits(),
     )
 }

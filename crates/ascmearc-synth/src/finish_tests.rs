@@ -113,7 +113,10 @@ fn a_silent_buffer_finishes_silent() {
                 break rendering;
             }
         };
-        assert_eq!((rendering.loudness, rendering.scale), (None, 0.0));
+        assert_eq!(
+            (rendering.loudness, rendering.scale),
+            (crate::Measured::Silence, 0.0)
+        );
         assert_eq!(rendering.samples.len(), voice.samples() * planes);
         assert!(
             rendering

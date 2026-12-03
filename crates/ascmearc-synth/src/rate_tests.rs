@@ -217,7 +217,10 @@ fn made<const N: usize>(sound: &Sound, rate: u32, bands: [(f64, f64); N]) -> (f6
     let rendering = crate::voice::render(sound, rate, 0, &Loudness::DEFAULT).expect("it renders");
     let scale = rendering.scale * rendering.scale;
     let power = |(low, high)| decibels(band_power(&rendering.samples, rate, low, high) / scale);
-    (rendering.loudness.expect("it is heard"), bands.map(power))
+    (
+        rendering.loudness.lufs().expect("it is heard"),
+        bands.map(power),
+    )
 }
 
 /// Under 8 kHz is a crushed noise itself; above it, more and more, what the hold folds over.

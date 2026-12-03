@@ -127,7 +127,10 @@ fn the_metals_are_the_same_sounds_at_every_rate() {
         let at = |rate: u32| {
             let rendering = render(&sound, rate, 0, &mix).expect("the sound renders");
             let stats = Stats::of(&rendering.samples, rate, mix.window_for(sound.length()));
-            (rendering.loudness.expect("it is heard"), stats.centroid)
+            (
+                rendering.loudness.lufs().expect("it is heard"),
+                stats.centroid,
+            )
         };
         let (made, centroid) = at(48000);
         for rate in [44100, 88200, 96000, 192_000] {

@@ -251,7 +251,7 @@ impl Finish {
             samples: std::mem::take(&mut self.samples),
             channels: self.channels,
             feed: self.feed,
-            loudness: self.loudness,
+            loudness: voice::Measured::of(self.loudness),
             scale: self.scale,
         })
     }

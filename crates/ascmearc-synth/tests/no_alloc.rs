@@ -290,7 +290,11 @@ fn the_finish_allocates_nothing() {
                     }
                 }
             });
-            assert!(rendering.loudness.is_some(), "{} at {rate} Hz", sound.id);
+            assert!(
+                rendering.loudness.lufs().is_some(),
+                "{} at {rate} Hz",
+                sound.id
+            );
             if sound.spaced() {
                 assert!(
                     rendering.frames() < frames,

@@ -385,7 +385,7 @@ proptest! {
         let ceiling = decibels_to_gain(mix.ceiling + sound.gain);
         prop_assert!(peak <= ceiling * (1.0 + 1.0e-6), "peak {} over {}", peak, ceiling);
 
-        match rendering.loudness {
+        match rendering.loudness.lufs() {
             // Silence is silence, exactly: no NaN, no scale but zero.
             None => {
                 prop_assert_eq!(rendering.scale, 0.0);

@@ -171,7 +171,7 @@ pub use sound::{
     PatchLimits, Pluck, Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
 };
 pub use space::Hall;
-pub use voice::{Rendering, Voice, render, render_muffled, render_unlevelled};
+pub use voice::{Measured, Rendering, Voice, render, render_muffled, render_unlevelled};
 
 #[cfg(test)]
 mod bank_tests;

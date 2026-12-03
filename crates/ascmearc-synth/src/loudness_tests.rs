@@ -352,7 +352,10 @@ fn a_sound_that_makes_nothing_renders_to_silence() {
     };
     for rate in [8000, 48000, 192_000] {
         let rendering = render(&sound, rate, 0, &Loudness::DEFAULT).expect("it is accepted");
-        assert_eq!((rendering.loudness, rendering.scale), (None, 0.0));
+        assert_eq!(
+            (rendering.loudness, rendering.scale),
+            (crate::Measured::Silence, 0.0)
+        );
         assert!(rendering.samples.iter().all(|&sample| sample == 0.0));
         assert_eq!(rendering.samples.len(), crate::voice::samples(&sound, rate));
     }
@@ -450,12 +453,12 @@ fn a_rendering_not_made_equal_is_the_voice_times_its_gain() {
             .collect();
         let rendering = crate::render_unlevelled(&sound, rate, 0).expect("renders");
         assert_eq!((rendering.channels, rendering.feed), (ears, false));
-        assert_eq!(rendering.loudness, None);
+        assert_eq!(rendering.loudness, crate::Measured::Unmeasured);
         assert!((rendering.scale - scale).abs() < 1e-12 * scale);
         assert_eq!(rendering.samples, wanted);
         // Made equal, the same sound is measured, scaled otherwise, and given its feed.
         let equal = render(&sound, rate, 0, &Loudness::DEFAULT).expect("renders");
-        assert!(equal.loudness.is_some());
+        assert!(equal.loudness.lufs().is_some());
         assert_eq!(equal.feed, ears == 2);
     }
 }

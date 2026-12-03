@@ -27,7 +27,7 @@ outside the crate has a `_` arm. Errors are types, never text: `check::Error` na
 `set::Failure` (its maker's) wrap them; a caller that logs one calls `to_string()`. The
 BS.1770 weighting and the levelling are the synthesiser's own: it shows the measures
 (`loudness::momentary`, `momentary_stereo`, `integrated`), `render` (made equal), and
-`render_unlevelled` (not).
+`render_unlevelled` (not: its `Rendering::loudness` is `Measured::Unmeasured`, never confused with silence).
 
 ## The sound files: `data/sounds/`
 
