@@ -1,0 +1,8 @@
+X:1
+T:t
+M:3/4
+L:1/4
+K:C
+C D E|F G|A B c d|e3|]
+% 4.8, 12.2: read loosely, a bar shorter or longer than its meter plays as written, with a
+% warning; read strictly it is an error (refused/4.8-bar-does-not-add-up).

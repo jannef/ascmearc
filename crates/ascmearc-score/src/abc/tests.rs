@@ -117,22 +117,24 @@ fn a_byte_order_mark_is_ignored() {
 
 #[test]
 fn the_first_line_decides() {
-    for text in [
-        "",
-        "\n",
-        "%abc\n",
-        "%abc-2.2\n",
-        "%abc-2.10\n",
-        " %abc-2.1\n",
-        "X:1\nT:t\nK:C\n",
-    ] {
+    // A later version than 2.1 is refused at the first line; anything else is read, strictly
+    // or loosely (`loose_tests.rs`).
+    for text in ["%abc-2.2\n", "%abc-2.10\n", "%abc-2.2\nX:1\nT:t\nK:C\n"] {
         let errors = refused(text);
         assert_eq!(errors.errors.len(), 1, "{text:?}");
         assert_eq!(errors.errors[0].section, "2.1");
         assert_eq!((errors.errors[0].line, errors.errors[0].column), (1, 1));
     }
-    assert!(ok("%abc-2.1").file.sections.is_empty());
-    assert!(ok("%abc-2.1  \n").file.sections.is_empty());
+    for text in [
+        "",
+        "\n",
+        "%abc\n",
+        " %abc-2.1\n",
+        "%abc-2.1",
+        "%abc-2.1  \n",
+    ] {
+        assert!(ok(text).file.sections.is_empty(), "{text:?}");
+    }
 }
 
 #[test]

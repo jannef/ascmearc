@@ -25,6 +25,10 @@ pub struct Timeline {
     /// How many ties join two spellings of one pitch (`^c-_d`, design §5.6): counted, so a
     /// slip is seen.
     pub enharmonic_ties: u32,
+    /// What a tune read loosely (§2.1, §12.2) plays otherwise than written: each bar that does
+    /// not add up to its meter, played as written, and each tie that cannot be joined, left
+    /// out. A strict tune refuses those instead, and has none. The parser's own warnings are [`crate::abc::Parsed::warnings`].
+    pub warnings: Vec<crate::abc::Diagnostic>,
 }
 
 /// One bar as played.

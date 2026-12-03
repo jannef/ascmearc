@@ -1,0 +1,8 @@
+%abc-2.1
+X:1
+T:t
+K:C
+C|
+I:abc-version 2.0
+D|
+% 3.1.17: a tune's version says how the whole tune is read, so it stands in the tune header.

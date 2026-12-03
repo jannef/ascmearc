@@ -6,7 +6,8 @@
 //! The design's stages are text → syntax tree → timeline → score (§5.1). The first
 //! (§16, M1): [`abc::parse`] reads a file into [`abc::AbcFile`], a tree of what was written
 //! with where, or refuses it with a line, a column, the construct, and the section of the
-//! standard. [`expand`] unrolls a tune into its Timeline (M2a), [`time::TempoMap`] turns
+//! standard; strictly under a `%abc-2.1` first line, and loosely, as the standard's §2.1 asks,
+//! when the file names no version or an older one. [`expand`] unrolls a tune into its Timeline (M2a), [`time::TempoMap`] turns
 //! its positions into exact seconds and samples (§7.3, M2b), and [`perform`] makes a Timeline
 //! and its performance file into a [`score::Score`], the event list (§6, §7; M2c), which
 //! [`midi`] exports as MIDI files (§13, M2d). Only `cargo xtask music` uses the crate yet.

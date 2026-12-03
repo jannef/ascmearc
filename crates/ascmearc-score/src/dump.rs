@@ -45,6 +45,9 @@ pub fn timeline(t: &Timeline) -> String {
         let list: Vec<String> = t.ignored.iter().map(|(n, c)| format!("{n} {c}")).collect();
         let _ = writeln!(out, "ignored {}", list.join(", "));
     }
+    for w in &t.warnings {
+        let _ = writeln!(out, "warning {w}");
+    }
     if t.enharmonic_ties > 0 {
         let _ = writeln!(out, "enharmonic ties {}", t.enharmonic_ties);
     }

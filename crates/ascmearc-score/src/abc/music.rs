@@ -9,7 +9,7 @@ use super::ast::{
     Field, Grace, GraceItem, Length, Mark, Note, Rest, Span, SymbolToken, TextMark, Tie, Tuplet,
     UserDefinition,
 };
-use super::decoration::{Answer, answer};
+use super::decoration::{Answer, answer, is_standard};
 use super::field;
 use super::source::{Ch, Cursor, Sink, text_of};
 use super::state::{Place, State};
@@ -282,7 +282,34 @@ impl Parser<'_, '_, '_> {
                     symbol: '!',
                 }
             }
+            // §12.2's advice for a loose reading, where `!` may be an old line-break: a `!`
+            // that no second `!` closes before a space, a bar line, or the line's end is one.
+            '!' if self.st.loose() && !self.st.plus_decorations && !self.bang_closes() => {
+                self.cur.bump();
+                let span = self.cur.span_from(from);
+                self.sink.warning(
+                    span,
+                    "12.2",
+                    "line-break",
+                    "read loosely, a `!` that no second `!` closes before a space, a bar line, \
+                     or the line's end is a score line-break (`$` in ABC 2.1), not a decoration",
+                );
+                Element::LineBreak { span, symbol: '!' }
+            }
             c if c == self.st.decoration_delimiter() => Element::Decoration(self.decoration()?),
+            // A loose reading takes `+name+`, of a name §4.14 lists, for the decoration, as
+            // the deprecated `I:decoration +` would (§10, §12.1.2).
+            '+' if self.st.loose() && self.plus_decoration_ahead() => {
+                let decoration = self.decoration()?;
+                self.sink.warning(
+                    decoration.span,
+                    "12.1.2",
+                    "decoration",
+                    "read loosely, `+name+` is the decoration `!name!`: write `!name!`, or \
+                     `I:decoration +` in the header",
+                );
+                Element::Decoration(decoration)
+            }
             '!' => {
                 self.cur.bump();
                 return Err(self.error(
@@ -780,6 +807,26 @@ impl Parser<'_, '_, '_> {
             mark: Mark::Named(name),
             shorthand: None,
         })
+    }
+
+    /// Whether the `!` at the cursor is closed by another before a space, a bar line's
+    /// characters, or the line's end (§12.2).
+    fn bang_closes(&self) -> bool {
+        self.cur.chars[self.cur.pos + 1..]
+            .iter()
+            .map(|ch| ch.c)
+            .find(|&c| matches!(c, '!' | ' ' | '\t' | '|' | '[' | ':' | ']'))
+            == Some('!')
+    }
+
+    /// Whether the `+` at the cursor starts `+name+` of a name §4.14 lists.
+    fn plus_decoration_ahead(&self) -> bool {
+        let rest = &self.cur.chars[self.cur.pos + 1..];
+        let Some(end) = rest.iter().position(|ch| ch.c == '+') else {
+            return false;
+        };
+        let name: String = rest[..end].iter().map(|ch| ch.c).collect();
+        !name.is_empty() && is_standard(&name)
     }
 
     /// The decorations that would change what sounds and are not played yet (design §4.4).

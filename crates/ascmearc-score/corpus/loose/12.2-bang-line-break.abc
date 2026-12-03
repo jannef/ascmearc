@@ -1,0 +1,8 @@
+X:1
+T:t
+K:C
+!accent!C D!
+E F|!fermata!G|!
+% 12.2: read loosely, ! may be an old line-break as well as the start of a decoration. As the
+% standard advises, a ! is a decoration when a second ! follows it before a space, a bar
+% line's characters, or the line's end, and a line-break otherwise (with a warning).

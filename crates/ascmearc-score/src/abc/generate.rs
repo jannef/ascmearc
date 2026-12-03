@@ -297,9 +297,11 @@ fn tune(x: usize) -> impl Strategy<Value = String> {
         })
 }
 
-/// A whole file (§2.2): maybe a file header, free text, and one to three tunes.
+/// A whole file (§2.2): its first line (read strictly, or loosely, §2.1), maybe a file
+/// header, free text, and one to three tunes.
 pub(crate) fn file() -> impl Strategy<Value = String> {
     (
+        pick(&["%abc-2.1\n", "%abc-2.1\n", "%abc\n", ""]),
         prop::option::of(pick(&[
             "O:England\nR:reel",
             "%%pagewidth 21cm\nU:W = !tenuto!",
@@ -315,8 +317,8 @@ pub(crate) fn file() -> impl Strategy<Value = String> {
         prop::option::of(tune(3)),
         pick(&["\n", "\r\n", "\r"]),
     )
-        .prop_map(|(header, text, first, second, third, line_end)| {
-            let mut out = String::from("%abc-2.1\n");
+        .prop_map(|(version, header, text, first, second, third, line_end)| {
+            let mut out = version;
             if let Some(header) = header {
                 out += &header;
                 out += "\n";

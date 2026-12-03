@@ -1,0 +1,7 @@
+X:1
+T:t
+K:C
++accent+C +fermata+D|
+% 12.1.2, 10: older files write decorations between + signs. Read loosely, + around a name of
+% the 4.14 list is that decoration, with a warning, as if I:decoration + were in force; read
+% strictly it is an error (refused/10.2.2-plus-without-the-directive).

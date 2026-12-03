@@ -140,19 +140,20 @@ to be preserved:
   keeping it in the crate's files is enough.
 
 Each GPL crate under `crates/` (and `xtask/`) may be used on its own under these terms, and
-carries its own copy of `LICENSE` and `NOTICE`. Four libraries are under other terms: see "Two
+carries its own copy of `LICENSE` and `NOTICE`. Five libraries are under other terms: see "Two
 licenses" below.
 
 ### Two licenses
 
 Most of Ascmearc is under the GPL as above: the game and its client, the simulation core, the
-CLI, the content, the engine, the icon generator, and the developer tools. Four libraries that
+CLI, the content, the engine, the icon generator, and the developer tools. Five libraries that
 are useful outside the game are instead licensed under either of the
 [Apache License, Version 2.0](LICENSE-APACHE) or the [MIT License](LICENSE-MIT), at your option
 (`MIT OR Apache-2.0`, the usual terms for Rust libraries):
 
 | Crate | What it is |
 |---|---|
+| `ascmearc-fi` | Finnish nominal inflection by Kotus class: cases, numbers, possessive suffixes |
 | `ascmearc-lang` | the message model, templates, and morphology |
 | `ascmearc-music` | a score timed and walked into the synthesiser |
 | `ascmearc-score` | ABC 2.1 text to the events a synthesiser plays |
@@ -162,7 +163,7 @@ Each carries `LICENSE-MIT`, `LICENSE-APACHE`, and a `NOTICE` (a copy of
 [`NOTICE-LIBRARIES`](NOTICE-LIBRARIES)) with its copyright, which the Apache License asks
 redistributions to keep. None of them depends on a GPL crate (only some of their tests use the
 engine and the game's scores). Contributions to them are taken under the same two licenses. Test
-data from elsewhere (`ascmearc-lang`'s Wiktionary tables, `ascmearc-score`'s corpus quoting the ABC
+data from elsewhere (`ascmearc-fi`'s Wiktionary tables, `ascmearc-score`'s corpus quoting the ABC
 standard) is not under these licenses and is left out of the crates' packages: see each crate's
 README, "Test data".
 

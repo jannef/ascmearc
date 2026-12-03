@@ -1,0 +1,9 @@
+X:1
+T:t
+M:2/4
+L:1/4
+K:C
+C- D|E- z|G2-|]
+% 4.11, 12.2: a tie joins two notes of one pitch. Read loosely, a tie to another pitch, to a
+% rest, or to nothing is left out, with a warning; read strictly each is an error
+% (refused/4.11-tie-*).

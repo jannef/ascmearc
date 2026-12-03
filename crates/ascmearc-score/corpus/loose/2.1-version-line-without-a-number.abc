@@ -1,0 +1,7 @@
+%abc
+X:1
+T:t
+K:C
+C
+% 2.1: a file starts with %abc, and the version number after it is optional; a file that
+% names none is read loosely.

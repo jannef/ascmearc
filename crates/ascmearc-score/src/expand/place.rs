@@ -5,6 +5,7 @@ use super::Problem;
 use super::timeline::{ChordNote, Item, Pitch};
 use super::unroll::Played;
 use super::written::{WBar, WVoice};
+use crate::abc::MAX_ERRORS;
 use crate::abc::ast::Span;
 use crate::time::Time;
 
@@ -55,9 +56,28 @@ pub(crate) struct Placed {
     pub enharmonic_ties: u32,
     /// Tempo marks met: time, beat, bpm, where.
     pub tempo: Vec<(Time, Time, u32, Span)>,
+    /// Read loosely: the ties dropped because they could not be joined.
+    pub warnings: Vec<Problem>,
 }
 
-pub(crate) fn place(voice: &WVoice, played: &Played) -> R<Placed> {
+/// A tie that cannot be joined: an error, or, read loosely (§12.2), a warning (once for each
+/// written tie, and at most [`MAX_ERRORS`]), and the tie is dropped.
+fn tie_fault(loose: bool, warnings: &mut Vec<Problem>, fault: Problem) -> R<()> {
+    if !loose {
+        return Err(fault);
+    }
+    if warnings.len() < MAX_ERRORS && !warnings.iter().any(|w| w.span == fault.span) {
+        warnings.push(Problem {
+            message: format!("{}: read loosely, the tie is left out", fault.message),
+            ..fault
+        });
+    }
+    Ok(())
+}
+
+/// `loose`: the tune is read loosely, and a tie that cannot be joined is left out with a
+/// warning instead of refused.
+pub(crate) fn place(voice: &WVoice, played: &Played, loose: bool) -> R<Placed> {
     let bars = &voice.bars;
     let mut passes = vec![0_u32; bars.len()];
     let mut items: Vec<Item> = Vec::new();
@@ -72,6 +92,7 @@ pub(crate) fn place(voice: &WVoice, played: &Played) -> R<Placed> {
     let mut placed_bars = Vec::new();
     let mut tempo = Vec::new();
     let mut enharmonic = 0;
+    let mut warnings = Vec::new();
     let mut t = Time::ZERO;
     for &b in &played.bars {
         let bar = &bars[b];
@@ -93,8 +114,8 @@ pub(crate) fn place(voice: &WVoice, played: &Played) -> R<Placed> {
                 .filter(|i| i.layer as usize == layer)
                 .peekable();
             if in_layer.peek().is_none() {
-                if let Some(tie) = waiting.first() {
-                    return Err(problem(
+                for tie in waiting.drain(..) {
+                    let fault = problem(
                         tie.span,
                         "4.11",
                         "tie",
@@ -103,7 +124,8 @@ pub(crate) fn place(voice: &WVoice, played: &Played) -> R<Placed> {
                              not have",
                             tie.bar, tie.pass
                         ),
-                    ));
+                    );
+                    tie_fault(loose, &mut warnings, fault)?;
                 }
                 continue;
             }
@@ -116,7 +138,7 @@ pub(crate) fn place(voice: &WVoice, played: &Played) -> R<Placed> {
                 for tie in ties {
                     let name = name(tie.letter, tie.pitch);
                     if w.rest {
-                        return Err(problem(
+                        let fault = problem(
                             tie.span,
                             "4.11",
                             "tie",
@@ -124,7 +146,9 @@ pub(crate) fn place(voice: &WVoice, played: &Played) -> R<Placed> {
                                 "bar {}, pass {}: the tie on {name} reaches a rest",
                                 tie.bar, tie.pass
                             ),
-                        ));
+                        );
+                        tie_fault(loose, &mut warnings, fault)?;
+                        continue;
                     }
                     // The same sounding pitch; or, in a later bar, the same note written
                     // without an accidental (the tied note keeps its pitch, design §4.3).
@@ -142,7 +166,7 @@ pub(crate) fn place(voice: &WVoice, played: &Played) -> R<Placed> {
                             })
                         });
                     let Some(k) = found else {
-                        return Err(problem(
+                        let fault = problem(
                             tie.span,
                             "4.11",
                             "tie",
@@ -150,7 +174,9 @@ pub(crate) fn place(voice: &WVoice, played: &Played) -> R<Placed> {
                                 "bar {}, pass {}: the tie on {name} has no {name} to reach",
                                 tie.bar, tie.pass
                             ),
-                        ));
+                        );
+                        tie_fault(loose, &mut warnings, fault)?;
+                        continue;
                     };
                     taken[k] = true;
                     if let Some(g) = w.graces.first() {
@@ -225,8 +251,8 @@ pub(crate) fn place(voice: &WVoice, played: &Played) -> R<Placed> {
             .checked_add(bar.length)
             .ok_or_else(|| overflow(bar.span))?;
     }
-    if let Some(tie) = pending.iter().flatten().next() {
-        return Err(problem(
+    for tie in pending.iter().flatten() {
+        let fault = problem(
             tie.span,
             "4.11",
             "tie",
@@ -234,7 +260,8 @@ pub(crate) fn place(voice: &WVoice, played: &Played) -> R<Placed> {
                 "bar {}, pass {}: a tie on the last note, with nothing after it to reach",
                 tie.bar, tie.pass
             ),
-        ));
+        );
+        tie_fault(loose, &mut warnings, fault)?;
     }
     for (item, taken) in items.iter_mut().zip(&absorbed) {
         let mut k = 0;
@@ -252,6 +279,7 @@ pub(crate) fn place(voice: &WVoice, played: &Played) -> R<Placed> {
         length: t,
         enharmonic_ties: enharmonic,
         tempo,
+        warnings,
     })
 }
 
@@ -271,8 +299,10 @@ fn name(letter: usize, pitch: i64) -> String {
 }
 
 /// Every played bar adds up to its meter (design §5.3), but for a pickup, and for a bar cut
-/// by a repeat or a section line whose two halves together are whole.
-pub(crate) fn check_bars(voice: &WVoice, played: &Played) -> R<()> {
+/// by a repeat or a section line whose two halves together are whole. Read loosely (§12.2), a
+/// bar that does not add up is played as written, and is a warning, once for each written
+/// bar, instead of an error.
+pub(crate) fn check_bars(voice: &WVoice, played: &Played, loose: bool) -> R<Vec<Problem>> {
     let bars = &voice.bars;
     let order = &played.bars;
     let mut passes = vec![0_u32; bars.len()];
@@ -284,6 +314,8 @@ pub(crate) fn check_bars(voice: &WVoice, played: &Played) -> R<()> {
         })
         .collect();
     let mut second_half = vec![false; order.len()];
+    let mut warned = vec![false; bars.len()];
+    let mut warnings = Vec::new();
     for (k, &b) in order.iter().enumerate() {
         let bar = &bars[b];
         let Some(meter) = bar.meter else { continue };
@@ -296,8 +328,24 @@ pub(crate) fn check_bars(voice: &WVoice, played: &Played) -> R<()> {
                 bar.number, pass_of[k], voice.id, bar.length, meter
             )
         };
+        let mut wrong = |bar: &WBar| -> R<()> {
+            if !loose {
+                return Err(problem(bar.span, "4.8", "bar", what(bar)));
+            }
+            if !warned[b] && warnings.len() < MAX_ERRORS {
+                warned[b] = true;
+                warnings.push(problem(
+                    bar.span,
+                    "4.8",
+                    "bar",
+                    format!("{}: read loosely, it plays as written", what(bar)),
+                ));
+            }
+            Ok(())
+        };
         if bar.length > meter {
-            return Err(problem(bar.span, "4.8", "bar", what(bar)));
+            wrong(bar)?;
+            continue;
         }
         if played.section_starts.contains(&k) {
             continue; // a pickup
@@ -322,7 +370,7 @@ pub(crate) fn check_bars(voice: &WVoice, played: &Played) -> R<()> {
                 }
             }
         }
-        return Err(problem(bar.span, "4.8", "bar", what(bar)));
+        wrong(bar)?;
     }
-    Ok(())
+    Ok(warnings)
 }

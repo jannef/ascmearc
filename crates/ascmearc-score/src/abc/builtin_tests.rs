@@ -5,7 +5,9 @@
 
 use std::collections::BTreeMap;
 
-use super::ast::{BodyLine, DirectiveArgs, Element, FieldValue, HeaderLine, Section, Tune};
+use super::ast::{
+    BodyLine, DirectiveArgs, Element, FieldValue, HeaderLine, Reading, Section, Tune,
+};
 use super::parse;
 
 const VORSPIEL: &str = include_str!("../../../../assets/music/rheingold_vorspiel.abc");
@@ -30,6 +32,30 @@ fn the_tune(text: &str) -> Tune {
     let tune = tunes.next().expect("the file holds a tune");
     assert!(tunes.next().is_none(), "the file holds one tune");
     tune
+}
+
+/// Every piece of the game is read strictly (§2.1): the loose reading is for other people's
+/// files (`docs/dev/music.md` "The loose reading").
+#[test]
+fn every_piece_is_read_strictly() {
+    let music = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/music");
+    let mut pieces = 0;
+    for entry in std::fs::read_dir(&music).expect("assets/music") {
+        let path = entry.expect("an entry").path();
+        if path.extension().is_none_or(|e| e != "abc") {
+            continue;
+        }
+        pieces += 1;
+        let text = std::fs::read_to_string(&path).expect("a piece");
+        let parsed = parse(&text).unwrap_or_else(|e| panic!("{}:\n{e}", path.display()));
+        assert_eq!(parsed.file.reading, Reading::Strict, "{}", path.display());
+        for section in &parsed.file.sections {
+            if let Section::Tune(tune) = section {
+                assert_eq!(tune.reading, Reading::Strict, "{}", path.display());
+            }
+        }
+    }
+    assert!(pieces >= 3, "the pieces were found: {pieces}");
 }
 
 /// The voices declared by `V:` field lines (here all between `K:` and the first music).

@@ -311,9 +311,15 @@ fn the_corpus_expands_the_same_after_the_printer() {
         let text = crate::abc::corpus_tests::read(&case);
         let Ok(parsed) = parse(&text) else { continue };
         let printed = print(&parsed.file);
-        let a = compile(&text, None, &Limits::DEFAULT).map(|t| dump::timeline(&t));
-        let b = compile(&printed, None, &Limits::DEFAULT).map(|t| dump::timeline(&t));
-        // Errors carry places, which the printer moves; what plays must be the same.
+        // Errors and warnings carry places, which the printer moves; what plays must be the
+        // same, with as many warnings.
+        let played = |mut t: Timeline| {
+            let warnings = t.warnings.len();
+            t.warnings.clear();
+            (dump::timeline(&t), warnings)
+        };
+        let a = compile(&text, None, &Limits::DEFAULT).map(played);
+        let b = compile(&printed, None, &Limits::DEFAULT).map(played);
         assert_eq!(a.is_ok(), b.is_ok(), "{}", case.display());
         if let (Ok(a), Ok(b)) = (a, b) {
             assert_eq!(a, b, "{}", case.display());

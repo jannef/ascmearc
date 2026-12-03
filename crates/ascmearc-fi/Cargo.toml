@@ -1,0 +1,22 @@
+[package]
+name = "ascmearc-fi"
+description = "Finnish nominal inflection by Kotus class: the fourteen cases, singular and plural, with possessive suffixes, consonant gradation, and vowel harmony. Plain Rust, no dependency, no data, no I/O (docs/dev/localization.md)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license = "MIT OR Apache-2.0"
+# Test data under another licence (CC BY-SA 4.0, from Wiktionary) and the test that reads it:
+# kept out of the package, not part of the crate (README "Test data").
+exclude = ["tests/oracle.rs", "tests/oracle.toml"]
+authors.workspace = true
+repository.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+# The oracle test reads its tables (tests/oracle.toml).
+serde.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true

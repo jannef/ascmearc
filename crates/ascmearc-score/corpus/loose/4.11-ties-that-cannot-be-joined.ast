@@ -1,0 +1,9 @@
+loose
+tune
+  X: 1
+  T: "t"
+  M: [2] over 4
+  L: 1 over 4
+  K: C
+body
+  music: C- _ D bar(|) E- _ rest bar(|) G*2- bar(|])
