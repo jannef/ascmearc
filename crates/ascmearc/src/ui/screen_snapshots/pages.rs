@@ -27,6 +27,7 @@ cases! {
         character: Some("human,female,witch"),
         run: true,
         screen: Some("character"),
+        size: (100, 40),
         ..BASE
     },
     // Every condition on the character in the Status row (#1695), wrapped, where the status
@@ -37,6 +38,7 @@ cases! {
         actions: "afflict:bleeding afflict:poisoned afflict:fortified afflict:owl_eyed \
                   stance:aggressive wait",
         screen: Some("character"),
+        size: (100, 40),
         ..BASE
     },
     character_screen_lucky: Case {
@@ -143,7 +145,7 @@ cases! {
         character: Some("human,male,berserker"),
         actions: "stance:coward use:rage stance:neutral",
         screen: Some("character"),
-        size: (120, 36),
+        size: (120, 40),
         ..BASE
     },
     alignment_band_character: Case {
