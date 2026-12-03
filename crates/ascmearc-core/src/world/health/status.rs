@@ -302,7 +302,8 @@ impl World {
                 severity,
                 check,
             } => {
-                // A status with a check is resisted as a drain is (`drain.rs`).
+                // A status with a check (a creature's always has one: its own, else its
+                // status's `rider_check`, #2581) is resisted as a drain is (`drain.rs`).
                 let resisted = check.is_some_and(|(stat, difficulty)| {
                     self.resists(target, Some(attacker), stat, difficulty, 0)
                 });
@@ -310,8 +311,14 @@ impl World {
                     self.afflict(target, status, severity, Some(attacker), events);
                 }
             }
-            Affliction::Hold { status, .. } => {
-                self.afflict(target, status, 1, Some(attacker), events);
+            Affliction::Hold { status, check, .. } => {
+                // A grab may be slipped as a status is resisted (#2581).
+                let slipped = check.is_some_and(|(stat, difficulty)| {
+                    self.resists(target, Some(attacker), stat, difficulty, 0)
+                });
+                if !slipped {
+                    self.afflict(target, status, 1, Some(attacker), events);
+                }
             }
             Affliction::Disease(disease) => {
                 self.expose(target, disease, Some(attacker));

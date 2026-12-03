@@ -288,7 +288,7 @@ Water Basilisks, so their runs now notice in passing (Unblinking draws a check a
 hidden things), list the stare first in the abilities menu, and are made way for by no one.
 Tests: `world/character/gifts_tests.rs`.
 
-The Roc to the Barghest (#267) add Eyes of the heights, Hoard sense, Watchful, Set in its ways,
+The Roc to the Barghest (#267) add Eyes of the heights, Hoard sense, Watchful, Set in your ways,
 Old lore, Rise from the ashes, Inner light, Frail, Grasping arms, Of the deep, Ungainly ashore,
 Hound's nose, and Gatekeeper (their effect kinds and hooks: `docs/dev/progression.md`). Rise from
 the ashes is the one gift with state: `Progress::once` keeps `risen` (`stars::RISEN`); the rising
@@ -354,7 +354,7 @@ of `data/calendar.toml` by name (`Calendar::month_number`), resolved after the c
 (`content/horoscope.rs::resolve_seasons`) into `Flavour::seasons` (`Season::holds` wraps past the
 year's end); `Flavour::season_more(element, time)` is the one read. `World::in_season(id, gift)`
 (`world/character/flavour.rs`) gives it for the player when `gift` is their element's
-`grants[0]` and they hold it, read at the five hooks: Supple in `World::defence_of` (Dodge),
+`grants[0]` and they hold it, read at the five hooks: Lithe (`supple`) in `World::defence_of` (Dodge),
 Blaze in `World::blaze` (dice of the same size), Stone hide in `World::protection_of`, Keen edge
 in `World::resolve` (`World::season_threat`, after the gift's own threat in `Actor::stanced`),
 Always a way in `World::search_modifier`. Combat-time reads only: the status bar's Dv and Pv

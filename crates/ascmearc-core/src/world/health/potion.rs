@@ -20,7 +20,7 @@
 //!   draws, the kind and the outcome). Dice are gameplay draws; the blink draws nothing (the
 //!   trap's cell is a hash of the turn and place).
 //!   A boost, a vision, a haste, or a resistance gives its status for a while
-//!   ([`World::afflict`]: Fortified, Owl-eyed, Hasted, Warmed), which lasts as the status's
+//!   ([`World::afflict`]: Fortified, Owl-eyed, Hasted, Fire-proof), which lasts as the status's
 //!   `eases` says and the drinker's talents lengthen (Lasting draughts: `status_lasts`). What begins and ends of statuses and diseases is told from the action's
 //!   events, as perception reports them ("You feel hale.", "The poison wears off."); a dose
 //!   that only strengthens one already felt says the status's own line again, and one that

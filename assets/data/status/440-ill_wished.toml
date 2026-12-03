@@ -13,3 +13,5 @@ combat = { to_hit = -2 }
 cured_by = ["holy_water"]
 start = "You feel hexed."
 end = "The hex lifts."
+# A creature's rider of it is resisted by Willpower (#2581): a firm mind turns the hex aside.
+rider_check = { check = "willpower", difficulty = 15, levels = 6 }

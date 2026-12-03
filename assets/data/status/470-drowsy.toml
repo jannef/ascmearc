@@ -13,3 +13,5 @@ cost = 300
 cured_by = ["clear_head"]
 start = "You feel terribly drowsy."
 end = "You shake off the drowsiness."
+# A creature's rider of it is resisted by Willpower (#2581): a firm mind stays awake.
+rider_check = { check = "willpower", difficulty = 15, levels = 6 }

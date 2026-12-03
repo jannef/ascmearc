@@ -257,7 +257,7 @@ fn the_bound_guardian_steadies_jewelcraft_in_the_town_only() {
     // A ring's check, a recipe made rather than cut or set, takes the boon too (#1490).
     let content = w.content().clone();
     let ring = content.recipe(content.recipes().id("gold_ring").expect("the ring"));
-    let unbound = w.craft_modifier(ring, None);
+    let unbound = w.craft_modifier(ring);
     // Every Jewelcraft check reads the one modifier (#2593): a salvaged gem's too; never
     // Enchanting's.
     let enchanting = w.content().skill_id("enchanting").expect("the skill");
@@ -277,11 +277,7 @@ fn the_bound_guardian_steadies_jewelcraft_in_the_town_only() {
     assert_eq!(stage(&w), Some(Stage::Done));
     assert_eq!(w.binding_boon(jewelcraft), 2);
     assert_eq!(w.binding_boon(metalcraft), 0, "Jewelcraft's alone");
-    assert_eq!(
-        w.craft_modifier(ring, None),
-        unbound + 2,
-        "a ring's check too"
-    );
+    assert_eq!(w.craft_modifier(ring), unbound + 2, "a ring's check too");
     assert_eq!(w.craft_check(dex, jewelcraft), gem_unbound + 2, "any gem's");
     assert_eq!(
         w.craft_check(will, enchanting),

@@ -27,7 +27,7 @@ weight = 75000
 stats = { strength = 22, dexterity = 17, toughness = 23, intelligence = 21, willpower = 25, presence = 28 }
 base_hp = 68
 natural = { defence = 1, protection = 2, name = "skin" }
-steals = { what = "small", chance = 30, cooldown = 60 }
+steals = { what = "small", hand = -7, cooldown = 60 }
 resist = { fire = 50, cold = 50, poison = 50 }
 on_eat = { message = "It tastes of nothing you can name.", vomit = 60, harm = "1d3" }
 blood = "#4a1a4a"

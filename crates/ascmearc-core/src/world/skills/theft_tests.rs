@@ -124,8 +124,8 @@ fn the_bearers_steal_and_blink_as_the_design_has_them() {
     ] {
         let steals = row(id).steals.as_ref().expect("a thief");
         assert_eq!(
-            (steals.what, steals.chance, steals.cooldown),
-            (what, 30, 60),
+            (steals.what, steals.hand, steals.cooldown),
+            (what, -7, 60),
             "{id}"
         );
         assert_eq!(steals.degrees, 10, "{id}: a degree per six seconds");
@@ -164,14 +164,14 @@ fn the_bearers_steal_and_blink_as_the_design_has_them() {
 }
 
 #[test]
-fn a_thief_s_hit_takes_one_small_stack_by_its_chance_then_rests_on_its_cooldown() {
+fn a_thief_s_hit_takes_one_small_stack_by_the_contest_then_rests_on_its_cooldown() {
     let mut w = arena();
     let me = w.player_pos();
     let pixie = put(&mut w, "pixie", me.step(Dir::E));
     w.perceive(&mut Vec::new());
     give(&mut w, "bread", 3);
     give(&mut w, "gold_coin", 40);
-    // Some tries, but never many: the chance is 30 %.
+    // Some tries, but never many: the contest is about one in four.
     let tries = snatch_until(&mut w, pixie, 60).expect("it steals in the end");
     assert!(tries < 60);
     assert_eq!(
@@ -198,15 +198,29 @@ fn a_thief_s_hit_takes_one_small_stack_by_its_chance_then_rests_on_its_cooldown(
     assert_eq!(carries(&w, player, "gold_coin"), 5);
 }
 
-#[test]
-fn the_chance_is_about_three_in_ten() {
+/// How often in 1000 hits, its cooldown cleared each time, the nymph beside the player takes
+/// their bread, with the player's Willpower at `willpower`; and how often the Steal contest says
+/// it should.
+fn nymph_takes(willpower: u8) -> (u32, u32) {
     let mut w = arena();
     let me = w.player_pos();
     let nymph = put(&mut w, "nymph", me.step(Dir::E));
     w.perceive(&mut Vec::new());
     let player = w.state.player;
+    let mut scores = w.state.player().stats.scores();
+    scores[crate::stats::Stat::Willpower] = willpower;
+    w.player_mut().stats = crate::stats::Stats::new(scores, scores);
     let at = give(&mut w, "bread", 1);
     let bread = w.state.player().inventory[at].clone();
+    let content = w.content().clone();
+    let them = &w.state.actors[&nymph];
+    let hand = them
+        .effective_stats(&content)
+        .modifier(crate::stats::Stat::Dexterity)
+        + them.skill_effect(&content, crate::skills::Effect::Steal)
+        + (content.creature(them.creature).steals.as_ref()).map_or(0, |s| s.hand);
+    let will = (w.state.player().effective_stats(&content)).modifier(crate::stats::Stat::Willpower);
+    let expected = crate::check::contest_ways(hand, will) * 1000 / crate::check::CONTEST_WAYS;
     let mut took = 0;
     for _ in 0..1000 {
         clear_status(&mut w, nymph, "theft");
@@ -218,7 +232,28 @@ fn the_chance_is_about_three_in_ten() {
             w.player_mut().inventory.push(bread.clone());
         }
     }
-    assert!((240..=360).contains(&took), "{took} of 1000");
+    (took, expected)
+}
+
+#[test]
+fn a_snatch_is_the_players_steal_contest() {
+    // The nymph's Dexterity (16: +3) and its hand (-7) against the player's Willpower: the one
+    // contest the player's Steal makes (#2582), so a strong will keeps more of its pack. At
+    // Willpower 10 it stays near the old flat three hits in ten (31.2 %).
+    let (weak, expected_weak) = nymph_takes(10);
+    let (strong, expected_strong) = nymph_takes(18);
+    assert!(
+        weak.abs_diff(expected_weak) <= 50,
+        "{weak} of 1000, {expected_weak} expected"
+    );
+    assert!(
+        strong.abs_diff(expected_strong) <= 50,
+        "{strong} of 1000, {expected_strong} expected"
+    );
+    assert!(
+        (300..=320).contains(&expected_weak) && (130..=160).contains(&expected_strong),
+        "{expected_weak}, {expected_strong}"
+    );
 }
 
 #[test]

@@ -51,11 +51,7 @@ pub(super) fn text(content: &Content, effect: &CraftEffect) -> String {
              {failed}% of its stock and inputs (everyone else: {}%; a failed brew is still spent \
              on its murky draught)",
             content.salvage().map_or(0, |s| s.percent),
-            content
-                .recipes()
-                .settings
-                .as_ref()
-                .map_or(0, |s| s.yield_percent)
+            content.recipes().settings().yield_percent
         ),
         CraftEffect::TemperSafe => "a failed [Temper](altars-forges-springs.md#forges) or \
              [Whittle](skill-uses.md#whittling) damages nothing: the item stays as it was, though \

@@ -89,6 +89,8 @@ fn the_rug_engulfs_at_a_point_a_tick() {
             status: engulfed,
             difficulty: Some(12),
             damage: Some(1),
+            // Slipped by Dexterity, at its level 7: 15 + 7 / 6.
+            check: Some((crate::stats::Stat::Dexterity, 16)),
         }]
     );
     // While it holds, a tick costs its own harm, not the status's 2.
@@ -139,7 +141,8 @@ fn the_bellows_gust_staggers() {
         vec![Affliction::Status {
             status: status("staggered"),
             severity: 1,
-            check: None,
+            // Kept footing by Strength (its status's `rider_check`, at its level).
+            check: Some((crate::stats::Stat::Strength, 15)),
         }]
     );
 }

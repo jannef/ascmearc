@@ -17,15 +17,17 @@
 //!   what Knowledge gives against the holder, `knowledge.rs`) against the holder's grip, its
 //!   attack's `difficulty` (its `on_hit` entry), else the hold's own. Made, the hold ends and the
 //!   step goes ahead; failed, the turn is spent, a step's price ("You struggle, but the ghast
-//!   holds you fast."). Two draws of the gameplay stream. Creatures never struggle: one held
-//!   fights its holder (`World::held_back`, `lucky.rs`).
+//!   holds you fast."). Two draws of the gameplay stream. A held creature struggles by the same
+//!   check (#2582; [`World::creature_struggles`], asked by `World::held_back`, `lucky.rs`) when
+//!   it would step, unless it fights a hostile holder beside it instead.
 //! - **Bonds** (the owner: "any action that gets blocked by the webs, should instead be converted
 //!   into attempt to break free"): a status that is no hold carries `escape` as its difficulty in
 //!   data (Webbed, Pinned), and whatever it blocks is a struggle against it, with no Knowledge: a
 //!   check of Strength (the effective modifier and what talents add to its checks). Made, the
 //!   status ends with its own `end` line and the action goes ahead at its price; failed, the
 //!   action's price ("You struggle, but you are still caught in a web."). Holding still is no
-//!   struggle: the bonds ease as their status does. A status that blocks and is neither a hold
+//!   struggle: the bonds ease as their status does. A creature in bonds struggles by the same
+//!   check when it would step ([`World::creature_struggles`]). A status that blocks and is neither a hold
 //!   nor bonds (Raging, Silenced) is refused by `refuse_blocked`, no time, as is a second status
 //!   blocking the same action, which asks on the next attempt.
 //! - **Escape artist** (no action, no ability row: the check is part of the attempt, the owner's
@@ -42,9 +44,9 @@
 //! Drowning grip (`lucky.rs`) is a hold too: the player's hit holds a creature, and a miss,
 //! another target, or a step lets go, as before; the rules here end it too.
 
-use crate::action::{Action, Event};
+use crate::action::{Action, AttackKind, Event};
 use crate::check::check;
-use crate::content::{ActionKind, Affliction, Content, StatusId};
+use crate::content::{ActionKind, Affliction, Content, Stance, StatusId};
 use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;
@@ -103,6 +105,53 @@ impl World {
                 .iter()
                 .any(|e| content.status(e.status).cost > 100);
         h.level == me.level && h.pos.chebyshev(me.pos) == 1 && !bound
+    }
+
+    /// What creature `id`, held fast (a status of its `blocks` its steps), does instead of
+    /// `plan`'s step: it attacks whoever holds it if that one is hostile and beside it; else it
+    /// struggles ([`World::creature_struggles`]): free, its plan stands; still caught, it waits.
+    /// Any other plan stands.
+    pub(in crate::world) fn held_back(
+        &mut self,
+        id: ActorId,
+        plan: crate::world::creatures::ai::Plan,
+        events: &mut Vec<Event>,
+    ) -> crate::world::creatures::ai::Plan {
+        use crate::world::creatures::ai::Plan;
+        if !matches!(plan, Plan::Step(_) | Plan::Patrol) {
+            return plan;
+        }
+        let Some(me) = self.state.actors.get(&id) else {
+            return plan;
+        };
+        let Some(status) = me.effects.blocking(&self.content, ActionKind::Step) else {
+            return plan;
+        };
+        let holder = (me.effects.get(status).and_then(|e| e.by))
+            .and_then(|by| self.state.actors.get(&by))
+            .filter(|h| h.level == me.level && h.pos.chebyshev(me.pos) == 1)
+            .filter(|h| self.stance(id, h.id) == Stance::Hostile);
+        if let Some(h) = holder {
+            return Plan::Attack {
+                target: h.id,
+                kind: AttackKind::Melee,
+            };
+        }
+        if !self.creature_struggles(id, status, events) {
+            return Plan::Wait;
+        }
+        // Free of that, another status may still block its steps.
+        match self.state.actors.get(&id) {
+            Some(me)
+                if me
+                    .effects
+                    .blocking(&self.content, ActionKind::Step)
+                    .is_none() =>
+            {
+                plan
+            }
+            _ => Plan::Wait,
+        }
     }
 
     /// The player's `action`, if a status of theirs they can fix stops or slows it, is a struggle
@@ -218,11 +267,65 @@ impl World {
     /// the skill"): the better of `stat` and Dexterity, each with what talents add to that
     /// stat's checks, plus Escape artist.
     pub(in crate::world) fn slipping(&self, stat: Stat) -> i32 {
-        let content = &self.content;
-        let me = self.state.player();
-        let of = |s: Stat| me.check_modifier(content, s);
-        (of(stat).max(of(Stat::Dexterity)))
-            .saturating_add(me.skill_effect(content, SkillEffect::Escape))
+        slipping(&self.content, self.state.player(), stat)
+    }
+
+    /// Creature `id`, its steps blocked by `status`, struggles as the player does (the owner,
+    /// #2582: one rule for both): the same check, the hold's `check` stat against its holder's
+    /// grip (else the hold's own difficulty), or Strength against the bonds' `escape`, with
+    /// Escape artist's better of the stat and Dexterity when it is trained in it. Two draws of
+    /// the gameplay stream (`hold/struggle/<actor key>`); a status that is neither a hold nor
+    /// bonds (Rooted) is no struggle and draws nothing. Made, the status ends (a seen creature
+    /// "breaks free"), and its step goes ahead; failed, it stays where it is. Creatures do not
+    /// train, and Knowledge is the player's alone. Whether it broke free.
+    pub(in crate::world) fn creature_struggles(
+        &mut self,
+        id: ActorId,
+        status: StatusId,
+        events: &mut Vec<Event>,
+    ) -> bool {
+        let content = self.content.clone();
+        let def = content.status(status);
+        let Some(me) = self.state.actors.get(&id) else {
+            return false;
+        };
+        let Some(effect) = me.effects.get(status).copied() else {
+            return false;
+        };
+        let (stat, difficulty) = match def.hold {
+            Some(hold) => {
+                let holder = effect.by.and_then(|by| self.state.actors.get(&by));
+                let grip = holder
+                    .and_then(|h| grip(&content, h, status))
+                    .and_then(|(difficulty, _)| difficulty);
+                (hold.check, grip.unwrap_or(hold.difficulty))
+            }
+            None => match def.escape {
+                Some(escape) => (Stat::Strength, escape),
+                None => return false,
+            },
+        };
+        let modifier = match me.skills.trains_effect(&content, SkillEffect::Escape) {
+            true => slipping(&content, me, stat),
+            false => me.check_modifier(&content, stat),
+        };
+        let (key, pos) = (me.key.clone(), me.pos);
+        if !check(
+            &mut draw!(self, "hold/struggle/{}", key),
+            modifier,
+            difficulty,
+        ) {
+            return false;
+        }
+        if let Some(me) = self.state.actors.get_mut(&id) {
+            me.effects.remove(status);
+        }
+        self.ended(id, &[effect], events);
+        if self.perception.sees_actors_at(pos) {
+            let who = self.called_phrase(&self.state.actors[&id]);
+            self.say(Msg::new(msg::health::BREAKS_FREE).role("who", who));
+        }
+        true
     }
 
     /// The harm a tick of each hold on actor `id` costs where its holder's attack names its own
@@ -252,6 +355,15 @@ impl World {
     }
 }
 
+/// What `actor`, trained in Escape artist, adds to a check against bonds of `stat`
+/// ([`World::slipping`]): the better of `stat` and Dexterity, each with what talents add to that
+/// stat's checks, plus Escape artist.
+fn slipping(content: &Content, actor: &Actor, stat: Stat) -> i32 {
+    let of = |s: Stat| actor.check_modifier(content, s);
+    (of(stat).max(of(Stat::Dexterity)))
+        .saturating_add(actor.skill_effect(content, SkillEffect::Escape))
+}
+
 /// The hold of `status` that `holder`'s attack lays (its `on_hit` entry), if any: its grip's
 /// difficulty and its harm a tick, each `None` where the status's own stands.
 fn grip(content: &Content, holder: &Actor, status: StatusId) -> Option<(Option<i32>, Option<u16>)> {
@@ -261,6 +373,7 @@ fn grip(content: &Content, holder: &Actor, status: StatusId) -> Option<(Option<i
             status: s,
             difficulty,
             damage,
+            ..
         } if s == status => Some((difficulty, damage)),
         _ => None,
     })

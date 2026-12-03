@@ -304,7 +304,7 @@ impl World {
         // Balance.
         let ease = actor.skill_effect(&self.content, Effect::Burden) + talents.movement.burden_ease;
         let price = self.bloated(id, self.load_of(id).penalty().slow_eased(price, ease));
-        // A talent's `speed_percent` (Quick, Fleet-footed) is not read here: `Actor::speed` counts
+        // A talent's `speed_percent` (Quick, Brisk) is not read here: `Actor::speed` counts
         // it, once. Its blood is (Cold-blooded: the temperature where it stands,
         // `cold_blood.rs`).
         let price = self.warmed(id, price);

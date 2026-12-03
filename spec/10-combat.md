@@ -73,7 +73,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Trap kinds: shot, strike, burst, bolt, pit, alarm, teleport. Bursts and bolts use the spells' code.
 - Trap damage grows with the level's danger. At low danger a trap never kills a full-health first-level character in one go. The owner: "we can't make them too dead right away".
 - A plain trap's kill is no one's: it pays no experience and counts for no quest.
-- The player may try to sidestep a known trap they step onto deliberately. A hidden trap gives no such chance.
+- The player may try to sidestep a known trap they step onto deliberately: a check of their dodge against the trap's difficulty (#2582). A hidden trap gives no such chance.
 - A trap on a door or a chest goes off when it is opened or kicked, never when someone walks past. Pits never sit on doors or chests.
 - Disarming needs Disable device (or Tinkerer). Failing badly sets the trap off. There is no limit on trying again and no memory of failed tries.
 - Rigging (the craftsperson): a rigged trap is known to the player, and its kills are the player's.

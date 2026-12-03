@@ -98,6 +98,8 @@ fn bind_pins_a_foe_and_unbinding_ends_the_hexes_on_oneself() {
     let at = cell(8, 3);
     let target = kobold_at(&mut w, (6, 0), 1000);
     put_back(&mut w, target, at);
+    // It does not act before it is looked at: a pinned creature struggles free (#2582).
+    w.state.actors.get_mut(&target).expect("there").energy = -1_000_000;
     cast(&mut w, "bind", at, Some(target));
     assert!(degrees(&w, target, "pinned") >= 2, "pinned for its actions");
     let player = w.player_id();

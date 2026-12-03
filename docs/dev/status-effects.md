@@ -73,7 +73,7 @@ the rest loop keeps them from the turns it does not perceive). Presentation read
 carries `seen`, whatever its source** (owner, 2026-11-01): a
 status that lends something (a positive `penalty`, a `combat` bonus, a `cost` under 100, a
 `vision`, a `resist`, or a `light`) shows on creatures: `hasted` "quickened", `barkskin`
-"bark-skinned", the potions' boosts, visions, and resistances by their names, `spell_ward`
+"swaying", the potions' boosts, visions, and resistances by their names, `spell_ward`
 "warded", `light_footed` "light-footed". Not buffs, never shown: `disguised` (a mimic's disguise),
 `lurking`, the cooldowns, and harms. **Glowing statuses**: `data/spell_glow.toml` (`content/spell_glow.rs`, `SpellGlow`,
 `Content::spell_glow()`; presentation only, not fingerprinted) gives each buff and hex spell's
@@ -110,7 +110,7 @@ checked in `Content::load_diseases`), and `light` (`Option<LightId>`, a light of
 spell's, #589, and Branded, Branding smite's on the foe it wounds, #911; read by `LightCache` sources in `light/cache.rs`), `vision` (`Option<usize>`, a
 profile of `data/vision.toml` lent while it lasts, read in `Actor::eyes` beside `worn_vision`,
 bettering part by part; a potion's Owl-eyed, #567), and `resist` (`Vec<(DamageTypeId, i32)>`,
-−100 to 75 and not 0, counted as gear in `Actor::resistances`; a potion's Warmed, #567).
+−100 to 75 and not 0, counted as gear in `Actor::resistances`; a potion's Fire-proof, `warmed`, #567).
 `penalty` takes positive numbers too (a raise), and `per_degree = true` counts it once a degree
 (`StatusDef::penalty_times`, read in `Effects::penalty_for`; a potion's boost; its value times
 `max` stays in −10 to 10). A talent's `status_lasts` lengthens a status's easing per degree
@@ -133,6 +133,15 @@ tick; the class abilities (I1–I4) give theirs with `afflict(player, status, 1,
 `Unavailable::While(cooldown)` in `Ability::unavailable` while it lasts; a creature's gaze
 (`world/creatures/gaze.rs`) takes the `gaze` status as a summoning takes `summoning`, and its riders fall
 through `World::rider`, the one place an `on_hit` entry is drawn and applied (a blow's too).
+**Rider checks** (#2581): a creature's rider's `chance` is whether the blow carries it; then the
+target resists it with the shared check (`World::resists`, `drain.rs`: the stat's modifier, Iron
+will's, Knowledge for the player, training; no sure ends). A rider that names no `check` and
+`difficulty` takes its status's `rider_check` (`content::RiderCheck`: stat, difficulty, and a
+point every `levels` creature levels) at the creature's level, filled in at load
+(`content/status.rs::rider_checks`, from `load_creatures.rs`; unchecked when the status has none, which `world/health/rider_check_tests.rs` keeps from the built-in data),
+so `Affliction::Status`'s and `Affliction::Hold`'s `check` is always set on a creature's rider
+(a hold's is slipping the grab, before `afflict`). A unique's `inflict` and a gift's
+`unarmed_on_hit` (the player's riders) take none. Fear riders go through `frighten` as below.
 Averted (`world/creatures/avert.rs`) is no status: it is derived from the perception. Creature AI reads `blocks`
 for steps only: a creature a status of its blocks `step` (Held, Drowning grip's, #269) never
 steps or opens a door (`creature_steps`) and attacks its holder instead (`World::held_back`,
@@ -169,8 +178,13 @@ converted into attempt to break free"), trained or not, without Knowledge: `Worl
 is removed and `ended` says its `end`, and `None` lets the action go on; failed,
 `Spent::Turn(price_of(kind))` and "You struggle, but you are still {seen}.". Waiting is no
 struggle: bonds ease as their status does. For a blocking status that is neither (Raging, Silenced),
-`struggle` returns `None` with no draw and `refuse_blocked` refuses at no time. Creatures
-never struggle (spec 09): a webbed or pinned creature's blocked step is its turn. With nothing
+`struggle` returns `None` with no draw and `refuse_blocked` refuses at no time. A creature
+struggles by the same check (#2582): `World::held_back` (`ai.rs::creature_turn`), when its plan
+would step and no hostile holder stands beside it to fight, asks `World::creature_struggles`
+(the hold's `check` stat against the grip, or Strength against `escape`; Escape artist's
+`slipping` when it is trained in it; no Knowledge, no marks; two draws, `hold/struggle/<key>`):
+made, the status ends through `ended`, a seen creature "breaks free", and its plan goes on;
+failed, it waits. A blocking status that is neither (Rooted) is no struggle: it waits, no draw. With nothing
 blocking, a trained player's first marked status with `cost` above 100 (none in the data today)
 is checked and `None` is returned either way. Each check marks `StatUse::Struggled` and
 `Use::Escape` (`World::struggled`). A second blocking status is refused this attempt and asks on
@@ -191,8 +205,9 @@ Willpower check modifier, Knowledge for the player, training) on the stream
 Callers: `roar.rs` (`roar`), `war_cry.rs::cow` (`war_cry`, also Intimidate's), `smite.rs`
 (`smite`), and `status.rs::rider` (`rider`: a creature's blow, gaze, or breath whose status
 flees, its difficulty the rider's `check`); `aura.rs` asks `fearless` before an aura of fear's
-own Willpower check. The loader refuses fear without a Willpower check on an `on_hit` rider
-(`content/status.rs::fear_riders`, creatures and a unique's `inflict`) and on an aura
+own Willpower check. The loader refuses fear whose check is not Willpower on an `on_hit` rider
+(`content/status.rs::fear_riders`; a creature's rider that names none has Frightened's
+`rider_check` by then, Willpower; a unique's `inflict` takes none, so its fear is refused) and on an aura
 (`content/aura.rs`). Tests: `world/health/fear_tests.rs` and each source's. A status that blocks `cast` also refuses spending
 mana (`World::spend_mana`) and greys out a class active that costs mana (`Ability::unavailable`).
 Silenced also blocks `song` (the bard's songs, `world/classes/song.rs`, #870). A song's statuses

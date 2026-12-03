@@ -501,8 +501,7 @@ fn the_row_says_what_a_batch_takes() {
 #[test]
 fn the_margin_scales_the_count_by_the_bands() {
     use super::craft_make::batch_made;
-    let settings = BUILTIN.recipes().settings.clone();
-    let settings = settings.as_ref();
+    let settings = BUILTIN.recipes().settings();
     for (margin, made) in [(5, 5), (0, 5), (-1, 3), (-3, 3), (-4, 1), (-6, 1), (-7, 0)] {
         assert_eq!(batch_made(settings, margin, 5), made, "margin {margin}");
     }

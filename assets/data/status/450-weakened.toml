@@ -8,3 +8,5 @@ eases = 120
 penalty = { from = 1, strength = -2, dexterity = -2 }
 start = "You feel weak."
 end = "Your strength returns."
+# A creature's rider of it is resisted by Toughness (#2581): a hardy body keeps its strength.
+rider_check = { check = "toughness", difficulty = 15, levels = 6 }

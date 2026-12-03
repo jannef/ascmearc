@@ -1,6 +1,6 @@
 [[talent]]
 id = "fleet_footed"
-name = "Fleet-footed"
+name = "Brisk"
 tree = "stars"
 granted = true
 description = "You move and act a little faster."

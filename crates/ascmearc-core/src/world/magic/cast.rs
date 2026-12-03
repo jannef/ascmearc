@@ -24,7 +24,7 @@
 //!   share; `auto` (a ray or a bolt) strikes the first creature on its way, never missing;
 //!   `attack` makes the 2d12 attack roll against Defence (the modifier of the spell's `aim` stat
 //!   to hit, Dexterity unless it names another, as a missile is aimed; a scroll or a wand
-//!   always Dexterity; Deflect missiles counts), threat and critical as a blow's (a critical
+//!   always Dexterity; Dodge missiles counts), threat and critical as a blow's (a critical
 //!   rolls the damage again); `touch` the same roll against one creature
 //!   next to the caster. `auto` and `area` never critical.
 //! - **Shapes**: a burst flies and goes off as a scroll's does ([`World::burst_center`],

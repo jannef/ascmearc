@@ -365,16 +365,37 @@ pub struct RecipeSettings {
     pub free_wood: Vec<Landscape>,
 }
 
+impl RecipeSettings {
+    /// The floors of a made item's grades ([`crate::check::band`]): Plain from 0, then Fine,
+    /// Marvellous, and Masterwork.
+    pub const fn grade_floors(&self) -> [i32; 4] {
+        [0, self.fine, self.marvellous, self.masterwork]
+    }
+
+    /// The floors of a counted recipe's batch ([`crate::check::band`]): one within
+    /// `one_within`, half within `half_within`, all from 0.
+    pub const fn counted_floors(&self) -> [i32; 3] {
+        [-self.one_within, -self.half_within, 0]
+    }
+}
+
 /// Every recipe in path order, the professions' texts, and the shared settings.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Recipes {
     pub list: Vec<RecipeDef>,
     pub professions: Vec<ProfessionText>,
-    /// `data/recipes.toml`'s settings; `None` without the file (fixture content).
-    pub settings: Option<RecipeSettings>,
+    /// `data/recipes.toml`'s settings: required with any recipe ([`parse`]), so `None` only in
+    /// content with no recipes.
+    settings: Option<RecipeSettings>,
 }
 
 impl Recipes {
+    /// `data/recipes.toml`'s settings, which the loader requires with any recipe: read only
+    /// where a recipe is made.
+    pub fn settings(&self) -> &RecipeSettings {
+        (self.settings.as_ref()).expect("the loader requires data/recipes.toml with any recipe")
+    }
+
     /// The skills with a recipe directory, in skill order: the professions.
     pub fn professions(&self) -> Vec<SkillId> {
         let mut skills: Vec<SkillId> = self.list.iter().map(|r| r.skill).collect();
@@ -635,7 +656,43 @@ pub(super) fn parse<'a>(
         }
         recipes.list.push(recipe);
     }
+    check_data(&recipes, content)?;
     Ok(recipes)
+}
+
+/// What the recipes read from other files, required where there is a recipe to read it, so no
+/// code stands in for data: `data/recipes.toml` itself; each profession's stat (its row's
+/// `stat`, else `data/stock.toml`'s for its skill) for a recipe checked by it (all but Cut's,
+/// Set's, and Enchanting's); and `data/stock.toml`'s `gems` for Cut and Set, whose checks are
+/// the gems' profession's. Enchanting's rules are checked once they are loaded
+/// (`content/mod.rs`).
+fn check_data(recipes: &Recipes, content: &Content) -> Result<(), ContentError> {
+    if !recipes.list.is_empty() && recipes.settings.is_none() {
+        return Err(ContentError::new(SETTINGS, "the recipes need this file"));
+    }
+    for r in &recipes.list {
+        let skill = &content.skill(r.skill).id;
+        let path = format!("data/recipes/{skill}/{}.toml", r.id);
+        let err = |m: String| ContentError::new(&path, format!("recipe `{}`: {m}", r.id));
+        match r.uses {
+            Some(RecipeUse::Enchant(_)) => {}
+            Some(RecipeUse::Cut | RecipeUse::Set) => {
+                if content.stock().gems.is_none() {
+                    return Err(err("data/stock.toml gives no `gems` profession".into()));
+                }
+            }
+            None | Some(RecipeUse::Temper | RecipeUse::Whittle) => {
+                let row = recipes.profession(r.skill).and_then(|row| row.stat);
+                if row.is_none() && content.stock().profession(r.skill).is_none() {
+                    return Err(err(format!(
+                        "no stat for `{skill}`: a `stat` on its [[profession]] row, or a \
+                         data/stock.toml group it works"
+                    )));
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The settings of the file, checked: each band above the last (Fine above 0, Marvellous above

@@ -139,7 +139,9 @@ fn a_bite_holds_with_its_grip_for_a_few_turns_tied_to_the_biter() {
         Affliction::Hold {
             status,
             difficulty: Some(40),
-            damage: None
+            damage: None,
+            // Slipped as its status's `rider_check` says, at a level-1 creature's.
+            check: Some((crate::stats::Stat::Dexterity, 15)),
         }
     );
     assert_eq!(
@@ -147,7 +149,8 @@ fn a_bite_holds_with_its_grip_for_a_few_turns_tied_to_the_biter() {
         Affliction::Hold {
             status,
             difficulty: None,
-            damage: None
+            damage: None,
+            check: Some((crate::stats::Stat::Dexterity, 15)),
         }
     );
     // A hold's degrees are the turns it lasts, drawn.
@@ -306,4 +309,46 @@ fn holds_replay_and_the_holder_survives_a_save() {
     let status = held(&loaded);
     let effect = loaded.state.player().effects.get(status).copied();
     assert_eq!(effect.and_then(|e| e.by), Some(g));
+}
+
+#[test]
+fn a_held_or_webbed_creature_struggles_by_the_players_check() {
+    use crate::world::creatures::ai::Plan;
+    let mut w = world();
+    let g = grabber(&w);
+    let webbed = w.content().status_id("webbed").expect("webbed");
+    let status = held(&w);
+    w.perceive(&mut Vec::new());
+    let mut events = Vec::new();
+    let step = Plan::Step(Dir::E);
+    // A strong arm makes Strength against the web's `escape` (13) whatever it rolls: free, the
+    // web ends, the seen creature is said to break free, and its step goes ahead.
+    w.state.actors.get_mut(&g).expect("grabber").stats =
+        Stats::new(PerStat::splat(40), PerStat::splat(40));
+    for _ in 0..5 {
+        w.afflict(g, webbed, 5, None, &mut events);
+        assert_eq!(w.held_back(g, step, &mut events), step);
+        assert!(!w.state.actors[&g].effects.has(webbed));
+    }
+    w.say_news();
+    let said = messages(&w);
+    assert!(
+        said.iter()
+            .any(|m| m.starts_with("The grabber breaks free.")),
+        "{said:?}"
+    );
+    // A grip of 40 (the grabber's own claw standing in for a holder no one is hostile to) is
+    // out of a weak arm's reach: it never breaks free, and waits.
+    w.state.actors.get_mut(&g).expect("grabber").stats =
+        Stats::new(PerStat::splat(1), PerStat::splat(1));
+    for _ in 0..20 {
+        w.afflict(g, status, 5, Some(g), &mut events);
+        assert_eq!(w.held_back(g, step, &mut events), Plan::Wait);
+        assert!(w.state.actors[&g].effects.has(status));
+        w.state.time += crate::time::Duration::seconds(6);
+    }
+    // Waiting or fighting is no struggle: no draw, the plan stands.
+    let draws = w.state.draws.clone();
+    assert_eq!(w.held_back(g, Plan::Wait, &mut events), Plan::Wait);
+    assert_eq!(w.state.draws, draws);
 }
