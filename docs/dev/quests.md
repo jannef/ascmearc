@@ -6,7 +6,7 @@ rules it implements are in spec/09-creatures.md. Keep it current with the code, 
 Quests (#148): `content/quest.rs` loads the `quests` table (`data/quests.toml`, the field reference, and each
 campaign's `data/quests/`; the showcase's four in `campaigns/showcase/data/quests/showcase.toml`) after levels and
 dungeons (`QuestDef`: `giver` a `DialogueId`, `Goal::{Kill, Bring, Reach, Deliver}`, `Reward`,
-`QuestTexts`, `requires` (a list: every quest named must be done; the file takes one id or a
+`QuestTexts`, `requires` (a list: every quest named must be done or failed, #2666; the file takes one id or a
 list), `requires_alignment`, `min_level` (with its `early` refusal: `ask_quest` says it and
 gives nothing while `World::player_level` is below it; the topic is still listed), `alignment`, `repeatable`, `reveals` (hidden
 locations, one or a list, of the overworld or a hand-made level, both ends of a hidden way, and the `RevealWhen` stage each is revealed at, `docs/dev/overworld.md`),
@@ -152,7 +152,7 @@ reward as a hand-in's); `fight.rs::creature_dies` → `World::escort_dies`
 (the dead actor's dialogue is an active escort quest's escort, joined or not: `Stage::Failed`,
 "Quest failed: NAME."). `progress` is always (0, 1) for an escort quest, so it is never ready
 to hand in and its giver keeps the reminder. `Stage::Failed` (saved; never offered again,
-`available`); `QuestView::failed`, the log lists it as "Eadgyth (failed)" (`ui/quest_screen.rs`), its status "Failed: Eadgyth is dead.", among the
+`available`, but counts as done for `requires`, so a dead escort closes no chain, #2666); `QuestView::failed`, the log lists it as "Eadgyth (failed)" (`ui/quest_screen.rs`), its status "Failed: Eadgyth is dead.", among the
 finished ones, the `quests` dump's `(failed, ...)` with the status, JSON `failed`. The active
 status reads `PerceptionView::escorting(quest)` from the snapshot's allies: "Eadgyth follows
 you." / "Eadgyth is not with you.". Tests: `world/people/escort_tests.rs` (a fixture hamlet and cave on
