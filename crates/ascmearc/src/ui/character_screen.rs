@@ -844,8 +844,9 @@ mod tests {
         }
         assert!(row("Stance").contains("Neutral"));
         world.apply(&Action::SetStance(CombatStance::Aggressive));
-        // A row taller: the thief holds openings from level 1, and one more for the standing.
-        let text = drawn(&world, 80, 32);
+        // A row taller: the thief holds openings from level 1, one more for the standing, and two
+        // for the faith's description.
+        let text = drawn(&world, 80, 34);
         assert!(
             (text.iter()).any(|l| l.contains("Stance") && l.contains("Aggressive")),
             "{text:#?}"
@@ -856,7 +857,7 @@ mod tests {
         let thresholds = "Burdened over 15 kg, strained over 30 kg, overloaded over 45 kg";
         assert_eq!(at(thresholds), at("Weight 73.9 kg").map(|y| y + 1));
         row("@ or Esc close   A skills");
-        let empty_handed = drawn(&showcase(), 80, 31);
+        let empty_handed = drawn(&showcase(), 80, 34);
         assert!(
             (empty_handed.iter()).any(|l| l.contains("Weight 70.4 kg (you 70 kg, carrying 400 g)")),
             "{empty_handed:#?}"
