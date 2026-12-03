@@ -1,5 +1,8 @@
 # Rebuke (the spell types design §7 entry 36): fire, for there is no holy type (the owner, Q2), on
-# the undead in the burst alone, friend or foe; the living are not even touched.
+# the undead in the burst alone, friend or foe; the living are not even touched. Its fright is
+# the fear rule's (#2633) with one exception, `takes_mindless`: the mindless dead (skeletons,
+# zombies), whom other fear passes by, are frightened with no check; the dead that think
+# (vampires, liches, wraiths) make a Willpower check against `difficulty`.
 [[spell]]
 id = "rebuke"
 name = "Rebuke"
@@ -13,7 +16,7 @@ damage_type = "fire"
 range = 8
 radius = 2
 damage = "4d6"
-effect = { status = "frightened", severity = 3, only_tags = ["undead"] }
+effect = { status = "frightened", severity = 3, difficulty = 18, takes_mindless = true, only_tags = ["undead"] }
 
 [spell.cast]
 effect = "blaze"

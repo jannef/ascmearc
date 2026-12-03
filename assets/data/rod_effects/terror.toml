@@ -1,5 +1,6 @@
 # Terror: a burst of dread; creatures of a level up to 20 flee from them a
-# few turns (status/'s Frightened).
+# few turns (status/'s Frightened), by the fear rule (#2633): the mindless pay it no heed, and
+# the rest make a Willpower check against `difficulty`.
 [[rod_effect]]
 id = "terror"
 name = "Terror"
@@ -12,3 +13,4 @@ kind = "status"
 status = "frightened"
 severity = 3
 up_to_level = 20
+difficulty = 17

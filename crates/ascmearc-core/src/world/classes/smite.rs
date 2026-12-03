@@ -136,6 +136,7 @@ impl World {
                     status,
                     difficulty: difficulty + aim,
                     degrees: Degrees::Rolled(turns),
+                    mindless: false,
                 };
                 let line = match self.frighten(Some(player), target, fear, events) {
                     Fright::NoHeed => None,

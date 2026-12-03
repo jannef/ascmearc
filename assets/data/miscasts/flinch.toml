@@ -4,4 +4,5 @@ from = 29
 to = 30
 message = "Something cold looks back at you through the spell."
 seen = "{who:The} flinches from something unseen."
-effect = { kind = "status", status = "frightened", severity = 1 }
+# The fear rule's (#2633): a Willpower check against `difficulty`; the mindless never flinch.
+effect = { kind = "status", status = "frightened", severity = 1, difficulty = 14 }
