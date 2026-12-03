@@ -319,7 +319,7 @@ impl Client {
         (self.persisted).persist(&self.settings, &self.bindings, &self.settings_store);
 
         let (time, effects) = (self.rendering.visual.seconds, self.rendering.effects);
-        let tints = self.map.pack_tints(effects.screen_fades, time);
+        let (tints, fading) = self.map.pack_tints(effects.screen_fades, time);
         let scale = self.rendering.layout.scale;
         let warp = (self.map).pack_warp(self.run.as_ref(), &effects, time, scale);
         // Before the capture is asked for: the last capture's frame is quiet too.
@@ -346,7 +346,7 @@ impl Client {
             measure_fill: std::mem::take(&mut self.machine.ask),
             wait: std::time::Duration::ZERO,
         };
-        frame.wait = self.wait(&frame);
+        frame.wait = self.wait(&frame, fading);
         frame
     }
 
@@ -354,16 +354,17 @@ impl Client {
     /// that the window draws at the frame pace the graphics quality takes (`data/pace.toml`),
     /// not at the display's rate. Over a run, a frame of the pace's `frames` while anything in
     /// it moves, of its `still` while nothing does (`pace.rs`): from the start of this frame,
-    /// which is where the host counts the wait from. On a still screen
+    /// which is where the host counts the wait from (`fading`: the frame's tints fade). On a
+    /// still screen
     /// (the title scene behind the menus, the death scene once its burn is over), until the
     /// scene's next frame (`title_scene::frame_rate`); with no scene, as long as the host lets
     /// it. Zero, a frame as soon as the display takes one: while the death scene burns, under
     /// a tint or a warp but over a run, while a sound waits to start or the GPU's fill measure
     /// is out, and over a run without a frame pace.
-    fn wait(&mut self, frame: &Frame) -> std::time::Duration {
+    fn wait(&mut self, frame: &Frame, fading: bool) -> std::time::Duration {
         use std::time::Duration;
         let run = self.map.shows_run();
-        let moves = self.motion.moves(frame, run);
+        let moves = self.motion.moves(frame, fading, run);
         let (quality, effects) = (self.settings.graphics_quality, &self.rendering.effects);
         let (pace, time) = (self.content.0.pace(), self.rendering.visual.seconds);
         let still = if run {
@@ -1211,8 +1212,11 @@ mod tests {
             waits.extend((0..30).map(|_| client.frame(&[], 1.0 / 60.0).wait));
             waits
         };
+        // A frame after one that moved takes the free glyphs as new (`pace.rs`): one more at
+        // `frames`, then `still`.
         let standing = waits(&[]);
-        assert!(standing.iter().all(|&w| w == still), "{standing:?}");
+        assert_eq!(standing[0], frames, "{standing:?}");
+        assert!(standing[1..].iter().all(|&w| w == still), "{standing:?}");
         let step = waits(&[press(KeyCode::ArrowLeft, "")]);
         let slid = step.iter().take_while(|&&w| w == frames).count();
         assert!(slid > 2, "{step:?}");
