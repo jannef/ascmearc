@@ -1,4 +1,4 @@
-//! Stage 2 of the expansion (design §5.1, §5.5): repeats, endings, and parts unrolled into the
+//! Stage 2 of the expansion: repeats, endings, and parts unrolled into the
 //! order the bars are played in.
 
 use super::Problem;
@@ -26,7 +26,7 @@ pub(crate) struct Played {
 }
 
 /// The parts of a tune: where each starts (in the written order), from every voice's marks
-/// (design §4.3: "a part mark applies to every voice at that moment").
+/// ("a part mark applies to every voice at that moment").
 pub(crate) fn part_marks(voices: &[WVoice]) -> R<Vec<(Time, char, Span)>> {
     let mut marks: Vec<(Time, char, Span)> = Vec::new();
     for v in voices {

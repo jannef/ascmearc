@@ -2,8 +2,8 @@
 //!
 //! The notation is deliberately not ABC: an expectation written in it by hand says what the
 //! standard means by a piece of ABC, not the ABC again. A sharp is `s.`, an octave is a
-//! signed number, a length is `*3/2`, and every construct has its name. It is described in
-//! `docs/dev/music.md`. Spans are not in it; they have their own tests.
+//! signed number, a length is `*3/2`, and every construct has its name. Spans are not in it;
+//! they have their own tests.
 
 use std::fmt::Write;
 

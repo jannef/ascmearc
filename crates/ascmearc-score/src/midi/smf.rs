@@ -1,5 +1,4 @@
-//! The Standard MIDI File, format 1 (design §13.1; *Standard MIDI Files 1.0*, the MIDI
-//! Association, RP-001).
+//! The Standard MIDI File, format 1 (*Standard MIDI Files 1.0*, the MIDI Association, RP-001).
 //!
 //! The file is a header chunk (`MThd`: format 1, the tracks, ticks a quarter note) and one
 //! track chunk (`MTrk`) a track, each a list of events with a variable-length delta time
@@ -46,8 +45,38 @@ const PORTS: usize = 128;
 /// Channel 10, counted from 0.
 const DRUMS: u8 = 9;
 
-/// The `.mid` of a score: format 1, a conductor's track and a track a voice. `bars` is its
-/// bar map, for the time signatures and the errors' places (the [module](super)'s note).
+/// The `.mid` of a score: a Standard MIDI File, format 1, with a conductor's track (the tempos
+/// and time signatures) and a track a voice. `bars` is its bar map, for the time signatures and
+/// the errors' places (the [module](super)'s note).
+///
+/// Each voice gets its own MIDI channel (channel 10, General MIDI's drums, is skipped), with
+/// its name, its General MIDI program ([`Channel::gm`](crate::score::Channel::gm)), its pan,
+/// and its gain as channel volume; a note's gain is its velocity. A voice that sounds one
+/// pitch twice at once, or bends one note while others sound, takes spare channels for those
+/// notes, and a piece of more than 15 channels spreads its voices over ports (RP-019's MIDI
+/// Port event). A pitch off the twelve-tone grid is refused ([`Error::Pitch`]): the
+/// [`clip`](super::clip) holds it exactly.
+///
+/// ```
+/// use ascmearc_score::expand::Limits;
+/// use ascmearc_score::perform::file::{Defaults, Performance};
+/// use ascmearc_score::perform::{Sources, compile_piece};
+///
+/// let abc = "X:1\nM:2/4\nL:1/8\nQ:1/4=90\nK:D\nd2 fa|d'4|]\n";
+/// let compiled = compile_piece(
+///     &Sources::code(abc),
+///     &Performance::default().voice("1"),
+///     &Defaults::standard(),
+///     &Limits::DEFAULT,
+/// )?;
+/// let mid = ascmearc_score::midi::smf(&compiled.score, &compiled.report.bars)?;
+///
+/// // A header chunk: its length 6, format 1, two tracks (the conductor's and the voice's),
+/// // then the ticks a quarter note.
+/// assert_eq!(&mid[..12], b"MThd\0\0\0\x06\0\x01\0\x02");
+/// assert_eq!(&mid[14..18], b"MTrk");
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
 pub fn smf(score: &Score, bars: &[Bar]) -> Result<Vec<u8>, Error> {
     let plan = Plan::new(score, bars)?;
     let mut times = conductor_times(score, bars);
@@ -317,7 +346,7 @@ fn key(score: &Score, bars: &[Bar], note: NoteId) -> Result<u8, Error> {
         .ok_or_else(err)
 }
 
-/// An event at its tick, ranked within the tick as the wire view ranks them (design §7.1):
+/// An event at its tick, ranked within the tick as the wire view ranks them:
 /// meta and set-up, then offs, then controls, then text, then ons.
 type Event = (u64, u8, Vec<u8>);
 

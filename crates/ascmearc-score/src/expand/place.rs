@@ -1,4 +1,4 @@
-//! Stage 3 of the expansion (design §5.1, §5.3, §5.6): the played bars laid end to end, ties
+//! Stage 3 of the expansion: the played bars laid end to end, ties
 //! joined on the played order, and every bar checked to add up.
 
 use super::Problem;
@@ -298,7 +298,7 @@ fn name(letter: usize, pitch: i64) -> String {
     format!("{}{mark}{}", LETTERS[letter], pitch.div_euclid(12) - 1)
 }
 
-/// Every played bar adds up to its meter (design §5.3), but for a pickup, and for a bar cut
+/// Every played bar adds up to its meter, but for a pickup, and for a bar cut
 /// by a repeat or a section line whose two halves together are whole. Read loosely (§12.2), a
 /// bar that does not add up is played as written, and is a warning, once for each written
 /// bar, instead of an error.

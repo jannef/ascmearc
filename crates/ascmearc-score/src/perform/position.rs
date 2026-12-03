@@ -1,4 +1,4 @@
-//! Positions in a performance file (design §6.1): `"17"`, `"17:4"`, `"17:2+1/2"`, `"end"`, a
+//! Positions in a performance file: `"17"`, `"17:4"`, `"17:2+1/2"`, `"end"`, a
 //! pass after the bar (`"12@2"`, `"12@2:3"`).
 //!
 //! Bars are numbered as the score is written: the first whole bar is 1, a pickup 0. A beat is

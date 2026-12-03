@@ -1,4 +1,4 @@
-//! Big integers for the tests' second implementation of §7.3's arithmetic (design §15.4): plain
+//! Big integers for the tests' second implementation of §7.3's arithmetic: plain
 //! schoolbook numbers of any size, sharing no code with `tempo.rs`, so a sample number they
 //! agree on is not the `i128` arithmetic agreeing with itself.
 

@@ -23,7 +23,7 @@ type Parsed<T> = Result<T, Reported>;
 const MAX_SLASHES: u8 = 16;
 
 /// The elements of one line of music code. Errors go to the sink; after one the parser goes
-/// on from the next bar line (design §4.5). `joined` says the line before ended in a
+/// on from the next bar line. `joined` says the line before ended in a
 /// backslash, and `continues` that this one does: the white-space where two such lines meet
 /// is kept (§6.1.1 allows it before the backslash or at the start of the next line).
 pub(crate) fn parse_line(
@@ -829,7 +829,7 @@ impl Parser<'_, '_, '_> {
         !name.is_empty() && is_standard(&name)
     }
 
-    /// The decorations that would change what sounds and are not played yet (design §4.4).
+    /// The decorations that would change what sounds and are not played yet.
     fn refuse_unplayed(&mut self, from: usize, name: &str) -> Parsed<()> {
         if answer(name) == Support::Refused {
             return Err(self.error(

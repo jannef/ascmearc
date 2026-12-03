@@ -1,4 +1,4 @@
-//! dB and pans to MIDI's numbers, in integers (design §14: no floating point in the crate).
+//! dB and pans to MIDI's numbers, in integers: no floating point.
 //!
 //! A level is read by the curve the standard's §4.14 velocities and the defaults'
 //! dynamics share, `dB = 40 log10(v / max)`, which is also General MIDI's curve for channel

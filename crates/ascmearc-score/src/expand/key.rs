@@ -1,5 +1,4 @@
-//! Keys (§3.1.14), pitches (§4.1, §4.2), and how far an accidental reaches (§11.3, design
-//! §4.3).
+//! Keys (§3.1.14), pitches (§4.1, §4.2), and how far an accidental reaches (§11.3).
 
 use crate::abc::ast::{Accidental, Key, KeyAccidental, KeySignature, Mode, Propagate, Property};
 
@@ -104,7 +103,7 @@ fn from_fifths(fifths: i32) -> Signature {
     s
 }
 
-/// What moves a voice's sounding pitch away from its written one (§4.6, design §4.3): they
+/// What moves a voice's sounding pitch away from its written one (§4.6): they
 /// add.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Shift {

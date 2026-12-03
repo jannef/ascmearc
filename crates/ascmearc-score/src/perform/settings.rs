@@ -1,4 +1,4 @@
-//! The mark tables, merged (design §6.2): each field from the piece's performance when it
+//! The mark tables, merged: each field from the piece's performance when it
 //! restates it, else from the defaults, which must give every one. Every number is checked against
 //! its range; nothing is clamped.
 
@@ -56,7 +56,7 @@ const SLIDE: Range = Range {
     unit: "semitones",
 };
 /// An ornament's step, an arpeggio's spread, a slide's length: 1/256 to 1 whole note. The
-/// floor bounds how many notes an ornament makes of one (design §5.4: bounded).
+/// floor bounds how many notes an ornament makes of one (bounded).
 fn ornament_step() -> (Time, Time) {
     (Time::new(1, 256).expect("a fraction"), Time::WHOLE)
 }

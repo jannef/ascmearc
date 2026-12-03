@@ -1,4 +1,4 @@
-//! The Timeline (design §5.2): the music in the order it is played, every note at its time,
+//! The Timeline: the music in the order it is played, every note at its time,
 //! with nothing of ABC's left in it. An importer of another format would produce it too.
 
 use std::fmt;
@@ -19,11 +19,10 @@ pub struct Timeline {
     /// Where the piece ends: every voice's advances end here. A chord's note longer than its
     /// chord may ring on past it (§4.17: each note sounds its own length).
     pub length: Time,
-    /// What was read and is not played, by name, with how often (design §4.2's "ignored"
-    /// summary): decorations that only typeset or that the standard does not know, chord
+    /// What was read and is not played, by name, with how often: decorations that only typeset or that the standard does not know, chord
     /// symbols, annotations. Sorted by name.
     pub ignored: Vec<(String, u32)>,
-    /// How many ties join two spellings of one pitch (`^c-_d`, design §5.6): counted, so a
+    /// How many ties join two spellings of one pitch (`^c-_d`): counted, so a
     /// slip is seen.
     pub enharmonic_ties: u32,
     /// What a tune read loosely (§2.1, §12.2) plays otherwise than written: each bar that does
@@ -40,11 +39,13 @@ pub struct Bar {
     pub number: u32,
     /// Which pass of its repeat (or which playing of its part) this is, from 1.
     pub pass: u32,
+    /// Where it starts, in whole notes from the start of the piece.
     pub start: Time,
     /// The meter's length; `None` in free meter.
     pub meter: Option<Time>,
     /// The meter's beat, one over its denominator (`M:6/8`: 1/8; `M:C` 1/4, `M:C|` 1/2): the
-    /// unit a performance file's positions count in (design §6.1). `None` in free meter.
+    /// unit a performance's positions count in ([`crate::perform::file`]). `None` in free
+    /// meter.
     pub beat: Option<Time>,
 }
 
@@ -53,22 +54,28 @@ pub struct Bar {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct TempoMark {
+    /// Where it takes effect, in whole notes from the start of the piece.
     pub at: Time,
+    /// The beat it counts, in whole notes: `Q:1/4=120` counts quarters, `Q:1/8 3/8=40` a half.
     pub beat: Time,
+    /// Beats a minute.
     pub bpm: u32,
+    /// Where it was written.
     pub span: Span,
 }
 
 impl TempoMark {
-    /// Seconds a whole note (design §7.3): `Q:3/8=60` is 8/3.
+    /// Seconds a whole note: `Q:3/8=60` is 8/3. `None` when it does not fit.
     pub fn period(&self) -> Option<crate::time::Time> {
         crate::time::period(self.beat, Time::whole(i64::from(self.bpm)))
     }
 }
 
+/// One voice of the piece, unrolled.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct TimelineVoice {
+    /// Its `V:` id (`1` for the voice of a score with no `V:`).
     pub id: String,
     /// Its `name=`, or its id when it has none.
     pub name: String,
@@ -84,6 +91,7 @@ pub struct TimelineVoice {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Item {
+    /// Where it starts, in whole notes from the start of the piece.
     pub at: Time,
     /// The advance: how far the voice moves on. A chord's is its first note's (§4.17).
     pub length: Time,
@@ -92,6 +100,7 @@ pub struct Item {
     /// Empty: a rest, or (with `rest` false) an item every note of which was tied into the
     /// one before it, kept for its marks. Several: a chord.
     pub notes: Vec<ChordNote>,
+    /// A rest (`z`, `x`, `Z`, `X`).
     pub rest: bool,
     /// On the whole item: dynamics, articulations, ornaments, slur and hairpin ends.
     pub marks: Vec<Mark>,
@@ -105,28 +114,34 @@ pub struct Item {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ChordNote {
+    /// Its sounding pitch.
     pub pitch: Pitch,
-    /// This note's own length; ties already joined into it (design §5.6).
+    /// This note's own length; ties already joined into it.
     pub length: Time,
     /// On this note alone: `[!accent!CE]`.
     pub marks: Vec<Mark>,
-    /// The scale degree below it and the one above, sounding (design §6.2: an ornament's
-    /// neighbours): the key in force with the bar's accidentals as they stand at this note. A
-    /// trill on G in E-flat major reaches A-flat. Not checked against MIDI's
-    /// range here: only an ornament sounds them, and the performance checks it then.
+    /// The scale degree below it, sounding: the neighbour an ornament (a mordent, a turn)
+    /// plays, in the key in force with the bar's accidentals as they stand at this note. Not
+    /// checked against MIDI's range here: only an ornament sounds it, and the performance
+    /// checks it then.
     pub lower: Pitch,
+    /// The scale degree above it, sounding, found as [`ChordNote::lower`] is: a trill on G in
+    /// E-flat major reaches A-flat.
     pub upper: Pitch,
+    /// Where it was written.
     pub span: Span,
 }
 
-/// A group of grace notes. Their length is the performance's (design §6.2): each keeps only
-/// its written length, as a multiple of a grace unit the performance chooses.
+/// A group of grace notes. Their length is the performance's: each keeps only its written
+/// length, as a multiple of a grace unit the performance chooses.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Grace {
     /// `{/...}`
     pub acciaccatura: bool,
+    /// The notes, in order.
     pub notes: Vec<GraceNote>,
+    /// Where it was written.
     pub span: Span,
 }
 
@@ -134,28 +149,38 @@ pub struct Grace {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct GraceNote {
+    /// Its sounding pitches: one, or a chord's.
     pub pitches: Vec<Pitch>,
     /// As written, broken rhythm applied: `{a3/2b/}` is 3/2 and 1/2.
     pub length: Time,
 }
 
-/// A mark the performance reads (design §4.4).
+/// A mark the performance reads.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Mark {
     /// A played decoration, by its canonical name: `staccato`, `accent` (for `>`, `L`, and
     /// `emphasis`), `crescendo(` (for `<(`), `p`, `fermata`, `trill`.
     Decoration(String),
-    /// A slur starts on this item (`(`); `dotted` for `.(`.
-    SlurStart { dotted: bool },
+    /// A slur starts on this item (`(`).
+    SlurStart {
+        /// A dotted slur, `.(`.
+        dotted: bool,
+    },
     /// A slur ends on it.
-    SlurEnd { dotted: bool },
+    SlurEnd {
+        /// The slur was dotted.
+        dotted: bool,
+    },
 }
 
 /// A sounding pitch, in equal temperament: the MIDI note number, so ABC's `C` (middle C) is
 /// 60. Spelling is gone by here: `^c` and `_d` are one pitch.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Pitch(pub i32);
+pub struct Pitch(
+    /// The MIDI note number. Not held to MIDI's 0 to 127 here.
+    pub i32,
+);
 
 impl fmt::Display for Pitch {
     /// `C4` (60), `F#3`, `C-1` (0). Sharps only: the spelling is gone.

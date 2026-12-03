@@ -1,8 +1,8 @@
-//! Musical time (design §7.2): a reduced fraction of a **whole note**, `i64` over `i64`, with
+//! Musical time: a reduced fraction of a **whole note**, `i64` over `i64`, with
 //! checked arithmetic. Nothing is ever rounded: ABC's lengths are fractions of a whole note
 //! already, and tuplets bring 3, 5, 7, and 9 into the denominator.
 //!
-//! The tempo map, seconds, and samples (design §7.3) are in [`tempo`].
+//! The tempo map, seconds, and samples are in [`tempo`].
 
 use std::cmp::Ordering;
 use std::fmt;
@@ -40,7 +40,9 @@ fn gcd(a: i64, b: i64) -> u64 {
 }
 
 impl Time {
+    /// Nothing: the start of a piece.
     pub const ZERO: Time = Time { num: 0, den: 1 };
+    /// One whole note.
     pub const WHOLE: Time = Time { num: 1, den: 1 };
 
     /// `num / den`, reduced; `None` when `den` is zero or the reduced fraction does not fit.
@@ -63,22 +65,27 @@ impl Time {
         Time { num: n, den: 1 }
     }
 
+    /// The numerator, carrying the sign.
     pub const fn num(self) -> i64 {
         self.num
     }
 
+    /// The denominator: always above zero.
     pub const fn den(self) -> i64 {
         self.den
     }
 
+    /// Whether it is zero.
     pub const fn is_zero(self) -> bool {
         self.num == 0
     }
 
+    /// Whether it is above zero.
     pub const fn is_positive(self) -> bool {
         self.num > 0
     }
 
+    /// `self + other`; `None` when the reduced sum does not fit.
     pub fn checked_add(self, other: Time) -> Option<Time> {
         let g = i64::try_from(gcd(self.den, other.den)).ok()?;
         let left = self.num.checked_mul(other.den / g)?;
@@ -87,6 +94,7 @@ impl Time {
         Time::new(left.checked_add(right)?, den)
     }
 
+    /// `self − other`; `None` when the reduced difference does not fit.
     pub fn checked_sub(self, other: Time) -> Option<Time> {
         self.checked_add(Time {
             num: other.num.checked_neg()?,
@@ -94,6 +102,7 @@ impl Time {
         })
     }
 
+    /// `self × other`; `None` when the reduced product does not fit.
     pub fn checked_mul(self, other: Time) -> Option<Time> {
         // Cross-reduce first, so a product that fits once reduced is not refused.
         let a = i64::try_from(gcd(self.num, other.den).max(1)).ok()?;

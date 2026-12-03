@@ -1,9 +1,9 @@
-//! Values in 16.16 fixed point (design §7.1, §14): a gain in dB, a pitch in semitones, a pan,
+//! Values in 16.16 fixed point, so that no value needs a float: a gain in dB, a pitch in semitones, a pan,
 //! a share. Every one is an integer count of 1/65536.
 //!
 //! This is the crate's one file that names a float: [`Fixed::from_toml`], which turns a toml
 //! number into fixed point by one IEEE multiply by a power of two (exact) and one round (exact
-//! too), and the deserializer that calls it. `float_tests` allows this file and no other.
+//! too), and the deserializer that calls it. The crate's tests allow this file and no other.
 
 use std::fmt;
 
@@ -17,7 +17,9 @@ pub struct Fixed(pub(crate) i32);
 pub const ONE: i32 = 1 << 16;
 
 impl Fixed {
+    /// Zero.
     pub const ZERO: Fixed = Fixed(0);
+    /// One.
     pub const ONE: Fixed = Fixed(ONE);
 
     /// `raw` units of 1/65536.
@@ -41,7 +43,7 @@ impl Fixed {
 
     /// A toml number: one multiply by 65536 (exact: a power of two) and a round to the nearest,
     /// halves away from zero (exact). `None` for a number that is not finite or does not fit.
-    /// The one place a float is named (design §14).
+    /// The one place a float is named.
     #[allow(clippy::float_arithmetic)]
     pub fn from_toml(x: f64) -> Option<Fixed> {
         let scaled = (x * 65536.0).round();
@@ -52,10 +54,12 @@ impl Fixed {
         Some(Fixed(scaled as i32))
     }
 
+    /// `self + other`; `None` past the 32 bits.
     pub fn checked_add(self, other: Fixed) -> Option<Fixed> {
         self.0.checked_add(other.0).map(Fixed)
     }
 
+    /// `self − other`; `None` past the 32 bits.
     pub fn checked_sub(self, other: Fixed) -> Option<Fixed> {
         self.0.checked_sub(other.0).map(Fixed)
     }

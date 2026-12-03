@@ -1,4 +1,4 @@
-//! The crate's own defaults and a performance built in code (design §6.2): what lets a program
+//! The crate's own defaults and a performance built in code: what lets a program
 //! turn ABC into a [`crate::score::Score`] with no file of its own.
 //!
 //! [`Defaults::standard`] gives every field of the mark tables. Its dynamics are ABC 2.1

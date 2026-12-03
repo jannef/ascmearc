@@ -1,19 +1,19 @@
-//! The tempo map: exact seconds, and the proof that they fit (design §7.3).
+//! The tempo map: exact seconds, and the proof that they fit.
 //!
 //! A tempo is kept as its **period**, seconds a whole note. The map is built from plain values
-//! ([`TempoPlan`]: tempos, ramps, fermatas), in design §6.3's three layers: the base tempos,
+//! ([`TempoPlan`]: tempos, ramps, fermatas), in three layers: the base tempos,
 //! each from its place to the next; the ramps, each replacing the base over its span with
 //! steps whose periods rise in a straight line, its last tempo holding after; and the
 //! fermatas, multiplying whatever the first two say over their stretches. Where the plan comes
-//! from (the score's `Q:`, a performance file's `[tempo]` tables) is the next stage's: this
-//! module needs no performance file.
+//! from (the score's `Q:`, a performance's `[tempo]` tables) is [`crate::perform`]'s: this
+//! module needs no performance.
 //!
 //! The map's numbers are integers over **one grid `D` and one base `B` for the whole piece**,
 //! so the second of a position is an integer over `D × B` ([`TempoMap::seconds`]) and the one
 //! rounding there is, seconds to a sample, is [`samples`]. Five numbers are limited, and a plan
 //! past any of them is refused naming what pushed it over: with them, the largest number
-//! [`samples`] forms is under 2^119, so the `i128` arithmetic cannot overflow (§7.3's bound;
-//! `tempo_proptests.rs` checks it against big integers).
+//! [`samples`] forms is under 2^119, so the `i128` arithmetic cannot overflow (the crate's
+//! tests check that bound against big integers).
 
 use std::fmt;
 
@@ -35,10 +35,11 @@ pub const PERIOD_MAX: Time = Time {
     den: 1,
 };
 /// The highest rate [`samples`] takes, 2^20 Hz: a bound of the arithmetic, a power of two above
-/// every rate that is played (8 000 to 768 000 Hz, design §11.5).
+/// every common device rate (8 000 to 768 000 Hz).
 pub const RATE_MAX: u32 = 1 << 20;
 /// The most segments a map may hold, ramp steps and fermata ends included: a guard on memory,
-/// not one of §7.3's five (a ramp of `1/1024` steps over the *Vorspiel* would be 104 448).
+/// not one of the five limits (a ramp of `1/1024` steps over a hundred whole notes would be
+/// 102 400).
 pub const SEGMENTS_MAX: u64 = 1 << 20;
 
 /// What a tempo map is built from: plain values, every time in whole notes from the piece's
@@ -59,9 +60,9 @@ pub struct TempoPlan {
     pub(crate) ramps: Vec<Ramp>,
     /// The stretches under fermatas. Equal stretches are one fermata; others may not overlap.
     pub(crate) fermatas: Vec<Fermata>,
-    /// How many times a fermata's stretch is slowed (`[time].fermata`, design §6.2). Above 0.
+    /// How many times a fermata's stretch is slowed (a performance's `[time] fermata`). Above 0.
     pub(crate) fermata: Time,
-    /// Seconds of silence after the piece (the loop's rest, design §7.4), counted in `T`.
+    /// Seconds of silence after the piece (a loop's rest), counted in `T`.
     pub(crate) rest: Time,
 }
 
@@ -87,6 +88,7 @@ impl TempoPlan {
         self
     }
 
+    /// The ritardandos and accelerandos; they may not overlap.
     pub fn with_ramps(mut self, ramps: Vec<Ramp>) -> TempoPlan {
         self.ramps = ramps;
         self
@@ -105,22 +107,27 @@ impl TempoPlan {
         self
     }
 
+    /// Where the piece ends.
     pub fn length(&self) -> Time {
         self.length
     }
 
+    /// Every other time that will be asked of the map is a multiple of `1 / grid`.
     pub fn grid(&self) -> u64 {
         self.grid
     }
 
+    /// The base tempos, by place.
     pub fn tempos(&self) -> &[Tempo] {
         &self.tempos
     }
 
+    /// The ritardandos and accelerandos.
     pub fn ramps(&self) -> &[Ramp] {
         &self.ramps
     }
 
+    /// The stretches under fermatas.
     pub fn fermatas(&self) -> &[Fermata] {
         &self.fermatas
     }
@@ -130,6 +137,7 @@ impl TempoPlan {
         self.fermata
     }
 
+    /// Seconds of silence after the piece.
     pub fn rest(&self) -> Time {
         self.rest
     }
@@ -139,12 +147,14 @@ impl TempoPlan {
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Tempo {
+    /// Where it starts, in whole notes.
     pub at: Time,
     /// Seconds a whole note: [`period`] of a beat and beats a minute.
     pub period: Time,
 }
 
 impl Tempo {
+    /// A base tempo of `period` seconds a whole note from `at` on.
     pub fn new(at: Time, period: Time) -> Tempo {
         Tempo { at, period }
     }
@@ -157,13 +167,18 @@ impl Tempo {
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ramp {
+    /// Where it starts, in whole notes.
     pub from: Time,
+    /// Where it ends.
     pub to: Time,
+    /// The tempo it reaches, in seconds a whole note.
     pub period: Time,
+    /// The length of each step, in whole notes.
     pub step: Time,
 }
 
 impl Ramp {
+    /// A ramp over `[from, to)` to `period`, in steps of `step`.
     pub fn new(from: Time, to: Time, period: Time, step: Time) -> Ramp {
         Ramp {
             from,
@@ -178,11 +193,14 @@ impl Ramp {
 #[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Fermata {
+    /// Where the held note or rest starts, in whole notes.
     pub from: Time,
+    /// Where it ends.
     pub to: Time,
 }
 
 impl Fermata {
+    /// The stretch `[from, to)`.
     pub fn new(from: Time, to: Time) -> Fermata {
         Fermata { from, to }
     }
@@ -197,8 +215,32 @@ pub fn period(beat: Time, bpm: Time) -> Option<Time> {
     Time::whole(60).checked_div(beat.checked_mul(bpm)?)
 }
 
-/// A piece's tempo map: segments over one grid and one base (design §7.3). Made by
+/// A piece's tempo map: segments over one grid and one base. Made by
 /// [`TempoMap::build`], or from a map's numbers stored elsewhere ([`TempoMap::from_parts`]).
+///
+/// A position in whole notes ([`Time`]) becomes exact [`Seconds`] by the map, and a sample
+/// at a rate by [`samples`], the one rounding:
+///
+/// ```
+/// use ascmearc_score::time::{Tempo, TempoMap, TempoPlan, Time, period, samples};
+///
+/// // Two bars of 4/4 at 120 quarter notes a minute, then a bar at 60.
+/// let quarter = Time::new(1, 4).unwrap();
+/// let fast = period(quarter, Time::whole(120)).unwrap(); // seconds a whole note: 2
+/// let slow = period(quarter, Time::whole(60)).unwrap(); // 4
+/// let plan = TempoPlan::new(
+///     Time::whole(3),
+///     vec![Tempo::new(Time::ZERO, fast), Tempo::new(Time::whole(2), slow)],
+/// )
+/// .with_grid(4); // every time asked is a multiple of a quarter note
+/// let map = TempoMap::build(&plan)?;
+///
+/// let at = Time::new(5, 2).unwrap(); // half-way through the third bar
+/// let seconds = map.seconds_at(at).unwrap();
+/// assert_eq!(seconds.num(), 6 * seconds.den()); // two bars of 2 s, then 2 s more
+/// assert_eq!(samples(seconds, 48_000), Some(288_000));
+/// # Ok::<(), ascmearc_score::time::TempoError>(())
+/// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TempoMap {
     /// `D`: every time of the piece is a whole number of `1/D` whole notes.
@@ -221,6 +263,8 @@ pub struct Segment {
 }
 
 impl Segment {
+    /// A segment from `from` (in `1/D` whole notes) with `period` (in `1/B` seconds a whole
+    /// note).
     pub const fn new(from: u64, period: u64) -> Segment {
         Segment { from, period }
     }
@@ -252,11 +296,13 @@ impl Seconds {
         Seconds { num, den }
     }
 
+    /// The numerator.
     #[inline]
     pub const fn num(&self) -> i128 {
         self.num
     }
 
+    /// The denominator.
     #[inline]
     pub const fn den(&self) -> i128 {
         self.den
@@ -275,9 +321,9 @@ impl Seconds {
 }
 
 /// Seconds `u` to a sample at `rate`, rounding half up: `floor((2 × n × rate + d) / (2 × d))`.
-/// The only rounding of time there is (design §7.3). `u` may be below zero (a note of the lead,
+/// The only rounding of time there is. `u` may be below zero (a note of the lead,
 /// measured from the loop's `from`). `None` for a rate of 0 or past [`RATE_MAX`], a denominator
-/// not above 0, or past the arithmetic (which §7.3's limits rule out for the map's seconds).
+/// not above 0, or past the arithmetic (which a map's limits rule out for its seconds).
 pub fn samples(u: Seconds, rate: u32) -> Option<i64> {
     if rate == 0 || rate > RATE_MAX || u.den <= 0 {
         return None;
@@ -297,8 +343,11 @@ pub fn samples(u: Seconds, rate: u32) -> Option<i64> {
 pub enum Source {
     /// The plan's `length`, `grid`, or `rest`.
     Plan,
+    /// A base tempo, by its index in [`TempoPlan::tempos`].
     Tempo(usize),
+    /// A ramp, by its index in [`TempoPlan::ramps`].
     Ramp(usize),
+    /// A fermata, by its index in [`TempoPlan::fermatas`].
     Fermata(usize),
 }
 
@@ -474,7 +523,8 @@ fn in_piece(x: Time, length: Time) -> bool {
 }
 
 impl TempoMap {
-    /// Builds the map of a plan, or refuses it (design §6.3's layers, §7.3's limits).
+    /// Builds the map of a plan, or refuses it: a plan out of order, or past one of the limits
+    /// above.
     pub fn build(plan: &TempoPlan) -> Result<TempoMap, TempoError> {
         let length = plan.length;
         if !length.is_positive() {

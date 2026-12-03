@@ -2,7 +2,7 @@
 //!
 //! The standard describes a text replacement, made on the text before it is parsed (§9), so
 //! that is what this is. Three things it
-//! leaves open are decided here (docs/dev/music.md, "Macros"):
+//! leaves open are decided here:
 //!
 //! - the text of a quoted string, a `!decoration!`, and an inline field is not searched: a
 //!   macro `~G3` must not rewrite an annotation that happens to hold those characters; nor

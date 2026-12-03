@@ -1,4 +1,4 @@
-//! ABC 2.1 text to a syntax tree (design §4, §5.1's first stage).
+//! ABC 2.1 text to a syntax tree: the first stage of text → syntax tree → timeline → score.
 //!
 //! The reference is *The abc music standard 2.1* (Chris Walshaw, December 2011),
 //! <https://abcnotation.com/wiki/abc:standard:v2.1>; every "§" in this module without another
@@ -8,9 +8,9 @@
 //! ([`ast::Reading`]). The loose reading relaxes a short list of rules, each to a warning
 //! (the bars that do not add up, the ties that cannot be joined, `!` as an old line-break,
 //! `+name+` decorations, the title's place in the header), and reads everything else as
-//! strictly; `docs/dev/music.md` "The loose reading" lists them.
+//! strictly.
 //!
-//! Each construct of the standard gets one of three answers (design §4.2):
+//! Each construct of the standard gets one of three answers:
 //!
 //! - it is read into the tree, to be played or ignored by the stages after this one;
 //! - it is **deprecated** (§10): the standard requires a strict reader to accept it and asks
@@ -58,7 +58,7 @@ use crate::diagnostic::{Diagnostic, Diagnostics, Severity};
 use ast::Span;
 use source::{RawLine, Sink, split_lines};
 
-/// How many errors (and how many warnings) one parse reports (design §4.5): a transcriber fixes
+/// How many errors (and how many warnings) one parse reports: a transcriber fixes
 /// a page at a time.
 pub const MAX_ERRORS: usize = 20;
 
@@ -67,7 +67,10 @@ pub const MAX_ERRORS: usize = 20;
 #[non_exhaustive]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Parsed {
+    /// The syntax tree.
     pub file: AbcFile,
+    /// The warnings: deprecated forms, the loose reading's
+    /// relaxations, and fields the standard does not define.
     pub warnings: Vec<Diagnostic>,
 }
 
@@ -105,7 +108,31 @@ pub(crate) fn diagnostic(
     d
 }
 
-/// Parses the text of an `.abc` file.
+/// Parses the text of an `.abc` file: its tree and warnings, or every error found (up to
+/// [`MAX_ERRORS`]), each with its line, column, construct, and section of the standard.
+///
+/// ```
+/// use ascmearc_score::abc::{ast::Section, parse};
+///
+/// let abc = "X:1\nT:Speed the plough\nM:4/4\nL:1/8\nK:G\nGABc dedB|dedB dedB|\n";
+/// let parsed = parse(abc)?;
+/// let tunes = parsed.file.sections.iter().filter(|s| matches!(s, Section::Tune(_)));
+/// assert_eq!(tunes.count(), 1);
+/// assert!(parsed.warnings.is_empty());
+///
+/// // A file whose first line says 2.1 is read strictly: a tune with no title is refused.
+/// let untitled = "%abc-2.1\nX:1\nK:C\nCDEF|\n";
+/// let errors = parse(untitled).unwrap_err();
+/// let first = errors.first();
+/// assert_eq!((first.line(), first.column()), (3, 1));
+/// assert_eq!(first.section(), Some("3.1.2"));
+/// // "3:1: T: field: a `T:` field must follow `X:` directly, and this is `K:` (ABC 2.1 §3.1.2)"
+/// println!("{first}");
+///
+/// // With no version line the same tune is read loosely, and plays.
+/// assert!(parse("X:1\nK:C\nCDEF|\n").is_ok());
+/// # Ok::<(), ascmearc_score::Diagnostics>(())
+/// ```
 pub fn parse(text: &str) -> Result<Parsed, Diagnostics> {
     let lines = lines_of(text);
     let mut sink = Sink::new(text, &lines);

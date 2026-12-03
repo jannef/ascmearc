@@ -1,9 +1,9 @@
-//! The tempo map's plan from the score and the performance (design §6.3), and the loop (§7.4).
+//! The tempo map's plan from the score and the performance, and the loop.
 //!
 //! The base is the score's `Q:` marks, or the performance's `[tempo]`, which replaces all of
 //! them; `[[tempo.ramp]]`s go over it, each to a `bpm` of `[tempo].beat` (or of the beat of the
 //! score's `Q:` in force where the ramp starts); the fermatas of every voice multiply what is
-//! under their stretches by `[time].fermata`. `TempoMap::build` (M2b) does the arithmetic and
+//! under their stretches by `[time].fermata`. `TempoMap::build` does the arithmetic and
 //! its limits; here each of its refusals is given the place in the file that caused it.
 
 use super::file::Performance;

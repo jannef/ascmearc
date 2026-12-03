@@ -17,6 +17,15 @@ music").
 
 ## The crate
 
+**The crate documents itself** (#2448): its README is the quick start (ABC to a `.mid`, a
+note's onset in seconds and samples; compiled as doctests through `src/lib.rs`), and its
+rustdoc (`cargo doc -p ascmearc-score --features serde --open`, `missing_docs` denied) is the
+reference for the stages, the performance file's format, the event list, exact time, and the
+exports, with doctests on `abc::parse`, `expand::expand`, `midi::smf`, and `TempoMap`. Its
+public docs cite only the ABC standard and the MIDI specifications: never the design, an
+issue, a milestone, or the game's paths. This file keeps how the game uses it and the
+reasoning behind it.
+
 `crates/ascmearc-score`: plain Rust below `ascmearc-core`, with no dependency by default; its
 `serde` feature (off by default: core and xtask turn it on) brings `serde` and `serde_spanned`
 to read the performance file's types from toml, each value with its place (for its tests `proptest`, `insta`, and, to read the corpus's abcjs
@@ -332,20 +341,8 @@ Each is held by a corpus case or a test in `src/expand/tests.rs`.
 
 ### The timeline's dump
 
-`dump::timeline` (`src/dump.rs`) writes a Timeline for the snapshots and for reading:
-
-```
-timeline  1 voices  2 bars  length 2  notes 5   the counts
-bar     1    pass 1   at 0          meter 1     each bar as played: number, pass, start, meter (or free)
-tempo   0          1/4=100                     a tempo mark: time, beat = beats a minute
-voice 1 "Name"                                 a voice: its id and name
-  0          +1/4      C4 !p! (                an item: time, +advance, notes, marks
-  1/4        +1/4      [C4+1/2 E4]             a chord; a note's own length after + when it is not the advance
-  1/2        +1/4 &1   grace{G4*1/2} D4        a layer (overlay); grace notes with their written lengths
-  3/4        +1/4      held )                  every note tied into the item before
-  1          +1        rest                    a rest
-ignored !upbow! 1, chord symbol 1              what was read and not played, or `none`
-```
+`dump::timeline` (`src/dump.rs`) writes a Timeline for the snapshots and for reading; its
+rustdoc shows the notation, line by line.
 
 `dump::notes` is the corpus's `.expect` notation: `voice ID`, then one line a sounding note,
 `onset length pitch`, in the voice's order (a file of several tunes gives each under `tune N`;

@@ -1,4 +1,4 @@
-//! A voice's items to notes (design §6.2): each note's gain from the voice's dynamics, its
+//! A voice's items to notes: each note's gain from the voice's dynamics, its
 //! hairpins, an accent, an sfz, and an expression; its sounding length from its gate; and a
 //! gain ramp for a note held across a hairpin.
 //!
@@ -7,14 +7,14 @@
 //! a hairpin, a straight line from the level where it starts to the first dynamic mark after its
 //! start and up to its end (and from there that mark's level), or, with no such mark, to
 //! `[dynamics].hairpin` dB louder or softer at its end, which then holds. A note takes the level
-//! at its onset (design §6.2: "per-note gains for notes that start under it"). Only a note
+//! at its onset ("per-note gains for notes that start under it"). Only a note
 //! **held across** a hairpin, one that starts where the hairpin starts or before it and still
 //! sounds after, gets a ramp of the difference ("a note ramp for a note held across it": a
 //! horn's long note swells); a note that starts inside a hairpin keeps its onset's gain.
 //!
 //! **A note's gate** is, in this order: the shortest of its articulations (`staccato`, `wedge`,
 //! `tenuto`, on the note or its chord); `[gate].slur` when a slur that holds it goes on past it
-//! (slurs nest: design §6.2); an expression's gate; its voice's `gate`; `[gate].default`. A
+//! (slurs nest); an expression's gate; its voice's `gate`; `[gate].default`. A
 //! breath mark (`!breath!`, and the phrase marks) cuts `[gate].breath` from the end of each note
 //! that ends where the marked item starts, in its layer, unless the gate cut more.
 
