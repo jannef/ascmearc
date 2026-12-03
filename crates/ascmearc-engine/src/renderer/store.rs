@@ -3,6 +3,7 @@
 //! here until the next.
 
 use super::gpu::Gpu;
+use std::ops::Range;
 use wgpu::TextureFormat;
 
 /// A texture whose texels a frame replaces whole: one texel of zeros until the first.
@@ -134,8 +135,16 @@ impl Growing {
 
     /// Replaces the contents.
     pub(super) fn set(&mut self, gpu: &Gpu, bytes: &[u8]) {
-        self.len = bytes.len() as u64;
-        if self.buffer.as_ref().is_none_or(|b| b.size() < self.len) {
+        self.resize(gpu, bytes.len());
+        self.write(gpu, 0, bytes);
+    }
+
+    /// Makes `len` bytes the ones in use, the buffer made anew when it is too small: then what
+    /// it held is gone, and it says so (true).
+    fn resize(&mut self, gpu: &Gpu, len: usize) -> bool {
+        self.len = len as u64;
+        let small = self.buffer.as_ref().is_none_or(|b| b.size() < self.len);
+        if small {
             self.buffer = Some(gpu.device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some(self.label),
                 // Room to grow into, in whole words.
@@ -144,8 +153,13 @@ impl Growing {
                 mapped_at_creation: false,
             }));
         }
-        if let Some(buffer) = self.buffer.as_ref().filter(|_| self.len > 0) {
-            gpu.queue.write_buffer(buffer, 0, bytes);
+        small
+    }
+
+    /// Writes `bytes` from byte `at` on.
+    fn write(&self, gpu: &Gpu, at: usize, bytes: &[u8]) {
+        if let Some(buffer) = self.buffer.as_ref().filter(|_| !bytes.is_empty()) {
+            gpu.queue.write_buffer(buffer, at as u64, bytes);
         }
     }
 
@@ -157,5 +171,104 @@ impl Growing {
     pub(super) fn slice(&self) -> Option<wgpu::BufferSlice<'_>> {
         let buffer = self.buffer.as_ref().filter(|_| self.len > 0)?;
         Some(buffer.slice(..self.len))
+    }
+}
+
+/// A [`Growing`] buffer of records of one size, with the bytes it holds kept beside it (#2536):
+/// a new list is compared with what the buffer holds record by record, and only the span from
+/// the first record that differs to the last is written; nothing when none does. The free
+/// glyphs: a run's are packed anew every frame, mostly the same.
+///
+/// One span, not each run of changed records: a write has a cost of its own, and on the title
+/// and the death scene, whose repaints change most of their thousands of dabs here and there,
+/// the runs' writes cost three times the whole one's (#2536's measurements).
+#[derive(Debug)]
+pub(super) struct Records {
+    buffer: Growing,
+    /// Bytes a record.
+    record: usize,
+    /// What the buffer holds, and the next list's bytes, swapped once written.
+    held: Vec<u8>,
+    next: Vec<u8>,
+}
+
+impl Records {
+    pub(super) fn new(label: &'static str, usage: wgpu::BufferUsages, record: usize) -> Self {
+        Self {
+            buffer: Growing::new(label, usage),
+            record,
+            held: Vec::new(),
+            next: Vec::new(),
+        }
+    }
+
+    /// Replaces the records with those `fill` writes into the bytes it is given, writing to the
+    /// buffer only the span of them that differs from what it holds. Returns the bytes written.
+    pub(super) fn set(&mut self, gpu: &Gpu, fill: impl FnOnce(&mut Vec<u8>)) -> usize {
+        fill(&mut self.next);
+        let made = self.buffer.resize(gpu, self.next.len());
+        // A buffer made anew holds nothing.
+        let held = if made { &[][..] } else { &self.held[..] };
+        let span = changed(held, &self.next, self.record);
+        let written = span.len();
+        self.buffer.write(gpu, span.start, &self.next[span]);
+        std::mem::swap(&mut self.held, &mut self.next);
+        written
+    }
+
+    pub(super) fn buffer(&self) -> &Growing {
+        &self.buffer
+    }
+}
+
+/// The bytes of `next` from the first record that differs from `held`'s to the end of the last
+/// (`record` bytes a record; every record past the end of `held` differs); empty when none does.
+pub(super) fn changed(held: &[u8], next: &[u8], record: usize) -> Range<usize> {
+    let differs =
+        |(i, new): (usize, &[u8])| held.get(i * record..i * record + new.len()) != Some(new);
+    let mut records = next.chunks(record).enumerate();
+    let Some((first, _)) = records.find(|&r| differs(r)) else {
+        return 0..0;
+    };
+    let last = records.rfind(|&r| differs(r)).map_or(first, |(i, _)| i);
+    first * record..((last + 1) * record).min(next.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `count` records of four bytes, record `i` all `i`.
+    fn records(count: u8) -> Vec<u8> {
+        (0..count).flat_map(|i| [i; 4]).collect()
+    }
+
+    #[test]
+    fn the_same_records_write_nothing() {
+        assert!(changed(&records(40), &records(40), 4).is_empty());
+        assert!(changed(&[], &[], 4).is_empty());
+    }
+
+    #[test]
+    fn one_changed_record_writes_that_record() {
+        let mut next = records(40);
+        next[4 * 17 + 2] = 99;
+        assert_eq!(changed(&records(40), &next, 4), 68..72);
+    }
+
+    #[test]
+    fn the_span_runs_from_the_first_changed_record_to_the_last() {
+        let mut next = records(60);
+        for i in [3, 9, 40] {
+            next[4 * i + 3] = 200;
+        }
+        assert_eq!(changed(&records(60), &next, 4), 12..164);
+    }
+
+    #[test]
+    fn records_past_the_held_ones_are_written_and_fewer_write_nothing_more() {
+        assert_eq!(changed(&records(10), &records(14), 4), 40..56);
+        assert!(changed(&records(14), &records(10), 4).is_empty());
+        assert_eq!(changed(&[], &records(3), 4), 0..12);
     }
 }

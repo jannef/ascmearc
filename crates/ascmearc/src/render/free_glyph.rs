@@ -2,10 +2,10 @@
 //! color, alpha, and scale, for anything that moves between cells or grows beyond its cell.
 //!
 //! Producers push [`FreeGlyph`]s into [`FreeGlyphs`] each frame (it is emptied as the frame
-//! begins, `MapPresentation::begin`).
-//! [`compose`] turns them into the frame's glyphs (`Frame::glyphs`: an instance a glyph, as the
-//! shader takes it, which makes the glyph's quad), which the host draws above the map grid and
-//! below the UI console. Glyphs are drawn in push order.
+//! begins, `MapPresentation::begin`), or keep the ones they pushed the frame before
+//! ([`FreeGlyphs::keep`]). [`compose`] turns them into the frame's glyphs (`Frame::glyphs`: an
+//! instance a glyph, as the shader takes it, which makes the glyph's quad), which the host draws
+//! above the map grid and below the UI console. Glyphs are drawn in push order.
 //!
 //! A glyph may **morph** into another ([`FreeGlyph::morph`], [`Morph`]): the host draws
 //! a shape between the two from the atlas's distance field (`render/sdf.rs`,
@@ -162,6 +162,13 @@ pub struct SkyMask {
 #[derive(Debug, Default)]
 pub struct FreeGlyphs {
     glyphs: Vec<FreeGlyph>,
+    /// Whether a glyph was pushed this frame, not kept: the frame's glyphs may differ from the
+    /// last frame's.
+    fresh: bool,
+    /// The last frame's glyphs (the two lists are swapped as a frame begins): a frame of kept
+    /// glyphs only must be the same (checked in debug builds, [`compose`]).
+    #[cfg(debug_assertions)]
+    last: Vec<FreeGlyph>,
     /// How many glyphs are of the first part ([`FreeGlyphs::split`]); `None`: all of them.
     first: Option<usize>,
     /// Framebuffer rectangle outside of which nothing is drawn.
@@ -173,8 +180,11 @@ pub struct FreeGlyphs {
 impl FreeGlyphs {
     /// Empties the layer for a new frame's glyphs; the clip and the sky stay.
     pub fn clear(&mut self) {
+        #[cfg(debug_assertions)]
+        std::mem::swap(&mut self.glyphs, &mut self.last);
         self.glyphs.clear();
         self.first = None;
+        self.fresh = false;
     }
 
     /// Ends the first part: the glyphs pushed so far are drawn under the particles of the
@@ -186,6 +196,15 @@ impl FreeGlyphs {
 
     pub fn push(&mut self, glyph: FreeGlyph) {
         self.glyphs.push(glyph);
+        self.fresh = true;
+    }
+
+    /// Pushes `glyphs`, the ones the caller pushed the frame before (a scene not painted again
+    /// since): if every producer keeps its glyphs, none is pushed anew, and the frame's glyphs
+    /// are the last frame's, which do not cross again ([`compose`]; #2536). Debug builds check
+    /// that they are.
+    pub fn keep(&mut self, glyphs: &[FreeGlyph]) {
+        self.glyphs.extend_from_slice(glyphs);
     }
 
     /// The glyphs pushed this frame, in order.
@@ -197,17 +216,19 @@ impl FreeGlyphs {
 /// What [`compose`] last put in a frame, so the next carries only what differs.
 #[derive(Debug, Default)]
 pub(crate) struct Sent {
-    /// The glyphs last sent, and the atlas they were packed for (its revision: the instances
-    /// name its slots and their quads are as large as its cell).
-    glyphs: Option<(Vec<FreeGlyph>, u32)>,
+    /// How many glyphs were last sent, and the atlas they were packed for (its revision: the
+    /// instances name its slots and their quads are as large as its cell).
+    glyphs: Option<(usize, u32)>,
     /// The last sky mask's size and cells.
     sky: (UVec2, Vec<bool>),
 }
 
-/// Packs the layer for the frame (`Frame::glyphs`): the shader parameters, and the glyphs and
-/// the sky mask when they changed, or all of it when the host asked again (`resend`). The
-/// glyphs cross again when the atlas was rebuilt too, whatever its cell size: they name its
-/// slots (#2237). `grid` is where the map's light lies (its console's cells, the light's
+/// Packs the layer for the frame (`Frame::glyphs`): the shader parameters, the glyphs unless
+/// every one was kept in its place ([`FreeGlyphs::keep`]), the sky mask when it changed, or all
+/// of it when the host asked again (`resend`). Glyphs pushed anew cross whether or not they
+/// differ: the host compares them with what it holds, instance by instance, and writes only
+/// those that differ (#2536). The glyphs cross again when the atlas was rebuilt too, whatever
+/// its cell size: they name its slots (#2237). `grid` is where the map's light lies (its console's cells, the light's
 /// margin about them) and `lean` shape light's lean, for the shaped glyphs. A step of
 /// `Client::frame`, after the map's presentation has pushed its glyphs.
 pub(crate) fn compose(
@@ -242,12 +263,15 @@ pub(crate) fn compose(
         pixels.resize((size[0] * size[1]) as usize, 0);
         frontend::Bitmap { size, pixels }
     });
-    let built = atlas.revision();
-    let same = (sent.glyphs.as_ref()).is_some_and(|(g, of)| *g == free.glyphs && *of == built);
-    let instances = (resend || !same).then(|| {
-        let (glyphs, of) = sent.glyphs.get_or_insert_default();
-        glyphs.clone_from(&free.glyphs);
-        *of = built;
+    let now = Some((free.glyphs.len(), atlas.revision()));
+    let kept = !free.fresh && sent.glyphs == now;
+    #[cfg(debug_assertions)]
+    assert!(
+        !kept || free.glyphs == free.last,
+        "kept glyphs that were not there the frame before"
+    );
+    let instances = (resend || !kept).then(|| {
+        sent.glyphs = now;
         glyph_instances(&free.glyphs, atlas.cell.as_vec2(), |c| atlas.glyph(c))
     });
     frontend::FreeGlyphs {
@@ -518,10 +542,10 @@ mod tests {
         assert_eq!(glyph(at, 1.5).held(3.0, cell), glyph(at, 1.5));
     }
 
-    // #2543: a glyph that only animates is the same glyph frame after frame, so nothing of the
-    // layer crosses again.
+    // #2543: a glyph that only animates is the same glyph frame after frame, so the host finds
+    // nothing of it to write again.
     #[test]
-    fn a_glyph_on_a_curve_crosses_once() {
+    fn a_glyph_on_a_curve_is_the_same_instance_frame_after_frame() {
         let mut layer = Layer::default();
         let pulsing = FreeGlyph {
             curve: Some(Curve::Pulse {
@@ -536,7 +560,7 @@ mod tests {
         assert_eq!(first[0].curve[0], CURVE_PULSE);
         layer.free.clear();
         layer.free.push(pulsing);
-        assert_eq!(packed(&mut layer, false).instances, None);
+        assert_eq!(packed(&mut layer, false).instances, Some(first));
     }
 
     #[test]
@@ -591,6 +615,14 @@ mod tests {
         layer
     }
 
+    /// The next frame, in which every glyph is kept.
+    fn kept(layer: &mut Layer) -> frontend::FreeGlyphs {
+        let glyphs = layer.free.glyphs().to_vec();
+        layer.free.clear();
+        layer.free.keep(&glyphs);
+        packed(layer, false)
+    }
+
     fn packed(layer: &mut Layer, resend: bool) -> frontend::FreeGlyphs {
         let grid = MapGrid::default();
         compose(
@@ -628,8 +660,16 @@ mod tests {
         assert_eq!(first.instances.map(|v| v.len()), Some(1));
         // The host starts with one closed cell, which is what no rain leaves.
         assert_eq!(first.sky, None);
-        let idle = packed(&mut world, false);
+        let idle = kept(&mut world);
         assert_eq!((idle.instances, idle.sky), (None, None));
+        // Pushed anew, the glyphs cross, though they are the same: the host compares them.
+        let glyphs = world.free.glyphs().to_vec();
+        world.free.clear();
+        glyphs.iter().for_each(|&g| world.free.push(g));
+        assert_eq!(
+            packed(&mut world, false).instances.map(|v| v.len()),
+            Some(1)
+        );
 
         let free = &mut world.free;
         free.sky.size = UVec2::new(2, 1);
@@ -641,6 +681,34 @@ mod tests {
         assert_eq!((sky.size, sky.pixels), ([2, 1], vec![255, 0]));
     }
 
+    // #2536: a frame whose glyphs were all kept crosses none, unless there are fewer than were
+    // sent (one producer kept its glyphs, another pushed none this time).
+    #[test]
+    fn kept_glyphs_do_not_cross_again_unless_fewer_were_kept() {
+        let mut world = world();
+        world.free.push(glyph(Vec2::ONE, 1.0));
+        packed(&mut world, false);
+        assert_eq!(kept(&mut world).instances, None);
+        let glyphs = world.free.glyphs().to_vec();
+        world.free.clear();
+        world.free.keep(&glyphs[..1]);
+        assert_eq!(
+            packed(&mut world, false).instances.map(|v| v.len()),
+            Some(1)
+        );
+    }
+
+    #[test]
+    #[cfg(debug_assertions)]
+    #[should_panic(expected = "kept glyphs that were not there")]
+    fn glyphs_kept_where_they_were_not_are_caught() {
+        let mut world = world();
+        packed(&mut world, false);
+        world.free.clear();
+        world.free.keep(&[glyph(Vec2::ONE, 1.0)]);
+        packed(&mut world, false);
+    }
+
     #[test]
     fn the_split_is_where_the_first_part_ended() {
         let mut world = world();
@@ -649,6 +717,11 @@ mod tests {
         world.free.push(glyph(Vec2::ONE, 1.0));
         assert_eq!(packed(&mut world, false).split, 1);
         // An idle frame says it again, and a new frame starts unsplit.
+        let glyphs = world.free.glyphs().to_vec();
+        world.free.clear();
+        world.free.keep(&glyphs[..1]);
+        world.free.split();
+        world.free.keep(&glyphs[1..]);
         let idle = packed(&mut world, false);
         assert_eq!((idle.instances, idle.split), (None, 1));
         world.free.clear();
@@ -670,7 +743,7 @@ mod tests {
             .instances
             .expect("the first glyphs");
         assert_eq!(first[0].glyph[0], u32::from(slot));
-        assert_eq!(packed(&mut world, false).instances, None);
+        assert_eq!(kept(&mut world).instances, None);
 
         let (same_cell, moved) = build(&mut world, &[' ', '#', '@']);
         assert_eq!(same_cell, cell);
@@ -679,18 +752,21 @@ mod tests {
             .instances
             .expect("the glyphs, for the new slots");
         assert_eq!(again[0].glyph[0], u32::from(moved));
-        assert_eq!(packed(&mut world, false).instances, None);
+        assert_eq!(kept(&mut world).instances, None);
     }
 
     #[test]
     fn everything_crosses_again_when_asked() {
         let mut world = world();
         packed(&mut world, false);
+        let glyphs = world.free.glyphs().to_vec();
+        world.free.clear();
+        world.free.keep(&glyphs);
         let again = packed(&mut world, true);
         assert_eq!(again.instances.map(|v| v.len()), Some(1));
         let sky = again.sky.expect("the mask, though it is as it was");
         assert_eq!((sky.size, sky.pixels), ([1, 1], vec![0]));
-        let idle = packed(&mut world, false);
+        let idle = kept(&mut world);
         assert_eq!((idle.instances, idle.sky), (None, None));
     }
 }

@@ -283,6 +283,37 @@ fn what_a_frame_does_not_carry_stays_as_it_was() {
     );
 }
 
+// #2536: the glyphs a frame carries are written over the ones the buffer holds where they
+// differ, and only there: the same glyphs write nothing, one glyph changed writes its own
+// instance, and the picture is the one the glyphs draw written whole.
+#[test]
+fn only_the_glyphs_that_changed_are_written() {
+    let Some(gpu) = gpu() else { return };
+    let red = [1.0, 0.0, 0.0, 1.0];
+    let two = |second: [f32; 4]| [glyph([0.0, 2.0], red), glyph([2.0, 2.0], second)].concat();
+    let mut records = Records::new("test", wgpu::BufferUsages::VERTEX, bytes::GLYPH_INSTANCE);
+    let mut set =
+        |glyphs: &[GlyphInstance]| records.set(&gpu, |b| bytes::glyph_instances(glyphs, b));
+    assert_eq!(
+        set(&two(red)),
+        2 * bytes::GLYPH_INSTANCE,
+        "the first, whole"
+    );
+    assert_eq!(set(&two(red)), 0, "the same again: nothing");
+    assert_eq!(set(&two([0.0, 1.0, 0.0, 1.0])), bytes::GLYPH_INSTANCE);
+    // Made anew when it grows, the buffer is written whole.
+    let more = [two(red), glyph([0.0, 0.0], red)].concat();
+    assert_eq!(set(&more), 3 * bytes::GLYPH_INSTANCE);
+
+    let mut first = frame();
+    first.glyphs.instances = Some(two(red));
+    let mut next = frame();
+    next.glyphs.instances = Some(two([0.0, 1.0, 0.0, 1.0]));
+    let whole = picture(&gpu, std::slice::from_ref(&next));
+    assert_eq!(at(&whole, 2, 2), GREEN);
+    assert_eq!(picture(&gpu, &[first, next]), whole);
+}
+
 #[test]
 fn bloom_adds_a_halo_to_what_is_overbright_and_changes_nothing_else() {
     let Some(gpu) = gpu() else { return };

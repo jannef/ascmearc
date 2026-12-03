@@ -19,7 +19,7 @@ use super::layers::Bitmap;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FreeGlyphs {
     pub params: FreeGlyphParams,
-    /// The glyphs, when they changed.
+    /// The glyphs, when they may have changed (the host writes only those that did).
     pub instances: Option<Vec<GlyphInstance>>,
     /// The glyphs of the first part: the particles of the layer `over` are drawn over these
     /// and under the rest (docs/design/particles.md, 9.1). More than there are: every glyph.
