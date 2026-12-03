@@ -17,6 +17,7 @@
 //! two, in the order written there, and no schedule of the host's runs any of it.
 
 mod capture;
+mod pace;
 mod quality;
 pub mod queue;
 #[cfg(test)]
@@ -79,6 +80,8 @@ pub struct Client {
     reduced_effects: bool,
     /// The host's GPU, for the graphics quality the game picks (`quality.rs`).
     machine: quality::Machine,
+    /// What the host holds of the frames so far, as far as it moves (`pace.rs`).
+    motion: pace::Motion,
     /// The content every run is made of; the Mods screen's Apply swaps it.
     content: Tracked<GameContent>,
     /// The run in progress; `None` on the main menu.
@@ -159,6 +162,7 @@ impl Client {
             resend: false,
             reduced_effects: args.reduced_effects,
             machine: quality::Machine::default(),
+            motion: pace::Motion::default(),
             content: GameContent(start.content).into(),
             run: start.run.map(Tracked::new),
             saving: Saving::new(&saves),
@@ -320,8 +324,7 @@ impl Client {
         let warp = (self.map).pack_warp(self.run.as_ref(), &effects, time, scale);
         // Before the capture is asked for: the last capture's frame is quiet too.
         let audio = self.audio(dt);
-        let wait = self.wait(!tints.is_empty() || warp.is_some());
-        Frame {
+        let mut frame = Frame {
             atlas: layers.atlas,
             anims: layers.anims,
             map: layers.map,
@@ -341,23 +344,38 @@ impl Client {
             capture: self.capture_due(),
             audio,
             measure_fill: std::mem::take(&mut self.machine.ask),
-            wait,
-        }
+            wait: std::time::Duration::ZERO,
+        };
+        frame.wait = self.wait(&frame);
+        frame
     }
 
-    /// How long the host may wait for the next frame if nothing happens (`Frame::wait`): on a
-    /// still screen (the title scene behind the menus, the death scene once its burn is over),
-    /// until the scene's next frame, so that the window draws it at the pace the graphics
-    /// quality takes (`title_scene::frame_rate`; the pace's `still` when nothing in it moves),
-    /// not at the display's rate; with no scene, as long as the host lets it. Zero while
-    /// anything moves every frame: a run, the burn, a tint or a warp (`post_moves`), a sound
-    /// that waits to start, the GPU's fill measure.
-    fn wait(&self, post_moves: bool) -> std::time::Duration {
+    /// How long the host may wait for the next `frame` if nothing happens (`Frame::wait`), so
+    /// that the window draws at the frame pace the graphics quality takes (`data/pace.toml`),
+    /// not at the display's rate. Over a run, a frame of the pace's `frames` while anything in
+    /// it moves, of its `still` while nothing does (`pace.rs`): from the start of this frame,
+    /// which is where the host counts the wait from. On a still screen
+    /// (the title scene behind the menus, the death scene once its burn is over), until the
+    /// scene's next frame (`title_scene::frame_rate`); with no scene, as long as the host lets
+    /// it. Zero, a frame as soon as the display takes one: while the death scene burns, under
+    /// a tint or a warp but over a run, while a sound waits to start or the GPU's fill measure
+    /// is out, and over a run without a frame pace.
+    fn wait(&mut self, frame: &Frame) -> std::time::Duration {
         use std::time::Duration;
-        let busy = post_moves || self.sound.waiting() || self.machine.measuring();
+        let run = self.map.shows_run();
+        let moves = self.motion.moves(frame, run);
         let (quality, effects) = (self.settings.graphics_quality, &self.rendering.effects);
-        let rate = crate::ui::title_frame_rate(self.content.0.title(), quality, effects);
-        match self.map.still_for(self.rendering.visual.seconds, rate) {
+        let (pace, time) = (self.content.0.pace(), self.rendering.visual.seconds);
+        let still = if run {
+            pace.map(|p| 1.0 / if moves { p.frames(quality) } else { p.still })
+        } else if frame.post.tints.is_empty() && frame.post.warp.is_none() {
+            let rate = crate::ui::title_frame_rate(self.content.0.title(), pace, quality, effects);
+            self.map.still_for(time, rate)
+        } else {
+            None
+        };
+        let busy = self.sound.waiting() || self.machine.measuring();
+        match still {
             Some(still) if !busy => {
                 Duration::try_from_secs_f32(still.max(0.0)).unwrap_or(Duration::MAX)
             }
@@ -1100,8 +1118,8 @@ mod tests {
 
     // A still screen lets the host wait for the scene's next frame (the shipped pace at Max, the
     // settings' default: 60 a second, a dab moment each): the title scene behind the menus, and
-    // the death scene once its burn is over; a run and the burn want every frame the display
-    // takes.
+    // the death scene once its burn is over; the burn wants every frame the display takes, and
+    // a run its own pace (below).
     #[test]
     fn a_still_screen_asks_the_host_to_wait_for_its_next_moment() {
         use std::time::Duration;
@@ -1118,7 +1136,7 @@ mod tests {
         let later = client.frame(&[], 0.01);
         assert!(near(later.wait, 74.0 / 60.0 - 1.22), "{:?}", later.wait);
         client.run = Some(run());
-        assert_eq!(client.frame(&[], 0.016).wait, Duration::ZERO);
+        assert!(near(client.frame(&[], 0.016).wait, 1.0 / 60.0));
 
         // The archer shoots the lit player down: the death screen opens over the world.
         let content = content();
@@ -1137,12 +1155,15 @@ mod tests {
             waits.push(client.frame(&[], 0.25).wait);
         }
         assert!(client.screens.shows_death());
-        // Every frame while the world settles, drains, and burns; then the scene's moments.
-        let still = waits
-            .iter()
-            .position(|w| !w.is_zero())
-            .expect("the burn ends");
-        assert!(still > 20, "{still}");
+        // The run at its pace until the death screen opens; then every frame while the world
+        // settles, drains, and burns; then the scene's moments.
+        let burns = waits.iter().position(|w| w.is_zero()).expect("the burn");
+        assert!(burns < 20, "{burns}");
+        let still = burns
+            + (waits[burns..].iter())
+                .position(|w| !w.is_zero())
+                .expect("the burn ends");
+        assert!(still - burns > 20, "{burns} {still}");
         assert!(
             waits[still..]
                 .iter()
@@ -1150,6 +1171,52 @@ mod tests {
             "{:?}",
             &waits[still..]
         );
+    }
+
+    // A run is drawn at the frame pace (#2574): at the graphics quality's `frames` while
+    // anything in it moves (the showcase's torches flicker), and at `still` while nothing does
+    // (only motion on, the player standing); a step slides at `frames`, then the run is still
+    // again.
+    #[test]
+    fn a_run_is_drawn_at_the_frame_pace_and_at_still_when_nothing_moves() {
+        use crate::settings::{EffectSwitches, GraphicsQuality};
+        use std::time::Duration;
+        let pace = *content().pace().expect("the frame pace");
+        let every = |rate: f32| Duration::from_secs_f32(1.0 / rate);
+        let resized = InputEvent::Resized {
+            size: [1280, 720],
+            scale: 1.0,
+        };
+        for quality in GraphicsQuality::ALL {
+            let mut client = client();
+            client.run = Some(run());
+            client.settings.graphics_quality = quality;
+            client.frame(std::slice::from_ref(&resized), 0.0);
+            for _ in 0..30 {
+                let wait = client.frame(&[], 1.0 / 60.0).wait;
+                assert_eq!(wait, every(pace.frames(quality)), "{quality:?}");
+            }
+        }
+
+        let mut client = client();
+        client.run = Some(run());
+        client.settings.effects = EffectSwitches {
+            motion: true,
+            ..EffectSwitches::ALL_OFF
+        };
+        let (frames, still) = (every(pace.frames(GraphicsQuality::Max)), every(pace.still));
+        assert_eq!(client.frame(&[resized], 0.0).wait, frames, "all of it sent");
+        let mut waits = |input: &[InputEvent]| {
+            let mut waits = vec![client.frame(input, 1.0 / 60.0).wait];
+            waits.extend((0..30).map(|_| client.frame(&[], 1.0 / 60.0).wait));
+            waits
+        };
+        let standing = waits(&[]);
+        assert!(standing.iter().all(|&w| w == still), "{standing:?}");
+        let step = waits(&[press(KeyCode::ArrowLeft, "")]);
+        let slid = step.iter().take_while(|&&w| w == frames).count();
+        assert!(slid > 2, "{step:?}");
+        assert!(step[slid..].iter().all(|&w| w == still), "{step:?}");
     }
 
     // The map's layers changing hands forgets what the other side drew, so each draws its own in

@@ -36,6 +36,7 @@ impl Client {
             resend: false,
             reduced_effects: args.reduced_effects,
             machine: super::quality::Machine::default(),
+            motion: super::pace::Motion::default(),
             content: GameContent(content).into(),
             run: run.map(Tracked::new),
             saves: SaveStore::from_args(args),

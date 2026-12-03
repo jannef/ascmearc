@@ -13,18 +13,16 @@
 #
 # seed         what every noise and every dab's own chance is drawn from
 #
-# [pace]       how often the scene is made again and drawn, times a second (#2538)
+# [pace]       how often the scene is made again, times a second (#2538); how often a window
+#              draws it is `pace.toml`'s
 #   wash       the wash and the particles' emitters, while anything moves (1 to 60)
-#   still      the frames while nothing in the scene moves at all, as with reduced effects
-#              (1 to 240; a window draws at least every 100 ms whatever this says)
-#   [pace.low], [pace.medium], [pace.max]   by the graphics quality:
-#     dabs     the dabs, while they move: a whole number of times `wash` (to 240)
-#     frames   at least how many times a second a window draws the scene while nothing else on
-#              the screen moves (20 to 240): rounded up to a whole number of frames between two
-#              of the dabs' moments, so 30 with dabs 20 draws 40, evenly spaced, and every dab
-#              moment is drawn when it comes (only the particles move between two). Never
-#              more often than the display takes frames. What each costs: the measurements
-#              on #2558
+#   [pace.dabs] low, medium, max: by the graphics quality, the dabs while they move: a whole
+#              number of times `wash` (to 240). A window draws the scene at least `pace.toml`'s
+#              `frames` a second, rounded up to a whole number of frames between two of the
+#              dabs' moments, so 30 with dabs 20 draws 40, evenly spaced, and every dab moment
+#              is drawn when it comes (only the particles move between two); `pace.toml`'s
+#              `still` while nothing in the scene moves at all. What each costs: the
+#              measurements on #2558
 #
 # [canvas]     the dabs
 #   columns    about how many lie across the window (40 to 600)
@@ -187,22 +185,13 @@ seed = 1444
 
 [pace]
 wash = 10
-still = 20
 
-# Today's pace before #2538: the dabs step visibly.
-[pace.low]
-dabs = 20
-frames = 40
-
-# As many frames as Low (the same GPU load), the dabs painted at every one.
-[pace.medium]
-dabs = 40
-frames = 40
-
-# Every frame of a 60 Hz display, the dabs painted at every one.
-[pace.max]
-dabs = 60
-frames = 60
+# Low: today's pace before #2538, the dabs step visibly. Medium and Max: the dabs painted at
+# every frame (`pace.toml`'s `[frames]`).
+[pace.dabs]
+low = 20
+medium = 40
+max = 60
 
 [canvas]
 columns = 200

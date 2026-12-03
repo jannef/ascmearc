@@ -70,9 +70,10 @@ in `ui/glyphs.rs`, never to content colors.
 that any cost may read (#2539). The particles read it: it scales the frame's particle budgets and
 cuts `then` chains at its depth (`render/particle_budget.rs`, the limits file's
 `[limits.quality.*]`; docs/design/particles.md §4.4); the `particles` switch and reduced effects
-still turn particles off whatever it says. The title scene reads it for its pace, how often its
-dabs are painted and a window draws it (`title.toml`'s `[pace.*]`; docs/dev/rendering.md "The
-title scene"). Its row in the settings screen, Graphics quality, sits
+still turn particles off whatever it says. The title scene reads it for how often its dabs are
+painted (`title.toml`'s `[pace.dabs]`; docs/dev/rendering.md "The title scene"), and a window
+for how often it draws the title scene and a run while anything moves (`pace.toml`'s
+`[frames]`; docs/dev/client.md, `wait`). Its row in the settings screen, Graphics quality, sits
 under Font size, outside the preset: Left and Right step Low, Medium, Max, wrapping, and Enter
 steps on (`settings_screen.rs::step_quality`, `graphics_quality::next`), a fixed row like the
 others (no `KeyCommand`); the Particles row is a switch like the other effects.

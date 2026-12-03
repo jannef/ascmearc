@@ -33,7 +33,7 @@ use crate::render::title::{Moves, Painting};
 use crate::render::{Effects, Rect};
 use crate::settings::Settings;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{GraphicsQuality, MaskSet, ParticleKindId, TitleScene};
+use ascmearc_core::content::{FramePace, GraphicsQuality, MaskSet, ParticleKindId, TitleScene};
 use glam::{IVec2, UVec2, Vec2, Vec3};
 
 /// How many of a particle kind's cells lie across a span: its motion is measured in them.
@@ -98,23 +98,25 @@ pub(super) fn kinds(rows: &mut [KindRow], dab: f32) {
 }
 
 /// How many times a second of visual time a window draws `scene` while nothing else on the
-/// screen moves, at `quality` with `effects`: the quality's `frames` rounded up to a whole
-/// number of frames a dab moment, so that they are evenly spaced and the dabs are painted
-/// again at one of them (the wash's moments are among the dabs'; between two only the
-/// particles move), or the pace's `still` when nothing in the scene moves (reduced effects).
-/// None without a scene: nothing on the layers moves.
+/// screen moves, at `quality` with `effects`: the frame `pace`'s `frames` rounded up to a
+/// whole number of frames a dab moment, so that they are evenly spaced and the dabs are
+/// painted again at one of them (the wash's moments are among the dabs'; between two only the
+/// particles move), or its `still` when nothing in the scene moves (reduced effects). Without
+/// a frame pace, at the dabs' moments, and none while nothing moves. None without a scene:
+/// nothing on the layers moves.
 pub(crate) fn frame_rate(
     scene: Option<&TitleScene>,
+    pace: Option<&FramePace>,
     quality: GraphicsQuality,
     effects: &Effects,
 ) -> Option<f32> {
-    let pace = scene?.pace;
+    let dabs = scene?.pace.dabs(quality);
     let moves = effects.motion || effects.flicker || effects.glyph_animation;
     if !(moves || effects.particles) {
-        return Some(pace.still);
+        return pace.map(|p| p.still);
     }
-    let rate = pace.at(quality);
-    Some(rate.dabs * (rate.frames / rate.dabs).ceil().max(1.0))
+    let frames = pace.map_or(dabs, |p| p.frames(quality));
+    Some(dabs * (frames / dabs).ceil().max(1.0))
 }
 
 /// The seconds of visual time from `time` to the scene's next frame, drawn `rate` times a
@@ -261,7 +263,7 @@ pub(super) fn present(
 
     let now = moment(
         time,
-        pace.at(settings.graphics_quality).dabs,
+        pace.dabs(settings.graphics_quality),
         moves.drift || moves.flicker || moves.glitter,
     );
     let repainted = painted.replace(now) != Some(now);
@@ -442,15 +444,19 @@ mod tests {
         content.title().expect("the scene").clone()
     }
 
-    /// The shipped scene with the pace's `low` table set to `dabs` and `frames`.
-    fn scene(dabs: f32, frames: f32) -> TitleScene {
+    fn shipped_pace() -> FramePace {
+        let content = ascmearc_assets::content().expect("the content");
+        *content.pace().expect("the frame pace")
+    }
+
+    /// The shipped scene with its `low` dabs set to `dabs`, and a frame pace whose `low` frames
+    /// are `frames`.
+    fn scene(dabs: f32, frames: f32) -> (TitleScene, FramePace) {
         let mut scene = shipped();
-        let text = format!(
-            "wash = 10\nstill = 20\nlow = {{ dabs = {dabs}, frames = {frames} }}\n\
-             medium = {{ dabs = 40, frames = 40 }}\nmax = {{ dabs = 60, frames = 60 }}"
-        );
+        let text = format!("wash = 10\ndabs = {{ low = {dabs}, medium = 40, max = 60 }}");
         scene.pace = toml::from_str(&text).expect("a pace");
-        scene
+        let text = format!("still = 20\nframes = {{ low = {frames}, medium = 40, max = 60 }}");
+        (scene, toml::from_str(&text).expect("a frame pace"))
     }
 
     // A still title is drawn `frames` times a second at least, rounded up to a whole number a
@@ -468,8 +474,8 @@ mod tests {
             (40.0, 30.0, 40.0),
             (60.0, 60.0, 60.0),
         ] {
-            let scene = scene(dabs, frames);
-            let got = frame_rate(Some(&scene), GraphicsQuality::Low, &on);
+            let (scene, pace) = scene(dabs, frames);
+            let got = frame_rate(Some(&scene), Some(&pace), GraphicsQuality::Low, &on);
             assert_eq!(got, Some(rate), "{dabs}/{frames}");
             let step = 1.0 / rate;
             for k in 0..40 {
@@ -483,19 +489,25 @@ mod tests {
     }
 
     // The pace follows the graphics quality; with nothing in the scene moving (reduced
-    // effects) it is the pace's `still` at any quality; without a scene, no frame is due.
+    // effects) it is the frame pace's `still` at any quality; without a scene, no frame is
+    // due. Without a frame pace the scene is drawn at its dabs' moments, and not while still.
     #[test]
     fn the_pace_follows_the_quality_and_reduced_effects_drop_it_to_still() {
-        let scene = shipped();
+        let (scene, pace) = (shipped(), shipped_pace());
         let on = Settings::default().effective_effects(false);
-        let rates = GraphicsQuality::ALL.map(|q| frame_rate(Some(&scene), q, &on).unwrap());
+        let rate = |q| frame_rate(Some(&scene), Some(&pace), q, &on).unwrap();
+        let rates = GraphicsQuality::ALL.map(rate);
         assert!(rates[0] <= rates[1] && rates[1] <= rates[2], "{rates:?}");
         let reduced = Settings::default().effective_effects(true);
         for quality in GraphicsQuality::ALL {
-            let rate = frame_rate(Some(&scene), quality, &reduced);
-            assert_eq!(rate, Some(scene.pace.still), "{quality:?}");
+            let rate = frame_rate(Some(&scene), Some(&pace), quality, &reduced);
+            assert_eq!(rate, Some(pace.still), "{quality:?}");
+            let dabs = scene.pace.dabs(quality);
+            assert_eq!(frame_rate(Some(&scene), None, quality, &on), Some(dabs));
+            assert_eq!(frame_rate(Some(&scene), None, quality, &reduced), None);
         }
-        assert_eq!(frame_rate(None, GraphicsQuality::Max, &on), None);
+        let max = GraphicsQuality::Max;
+        assert_eq!(frame_rate(None, Some(&pace), max, &on), None);
         assert_eq!(still_for(1.0, None), f32::INFINITY);
     }
 }

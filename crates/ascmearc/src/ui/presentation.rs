@@ -669,6 +669,11 @@ impl MapPresentation {
         particles::compose(resend, &self.particles, params, rows, Some(fit), sent)
     }
 
+    /// The map's layers show a run (not its death scene, nor the title scene).
+    pub(crate) fn shows_run(&self) -> bool {
+        self.memory.owner == Some(Layers::Run)
+    }
+
     /// How long, in seconds from `time`, the map's layers may go without a frame if nothing
     /// happens: the title scene's (and the death scene's once its burn is over, when only the
     /// title scene under it moves) until its next frame, `rate` a second
