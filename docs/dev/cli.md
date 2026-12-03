@@ -805,7 +805,9 @@ On a level with a danger, `truth` and `actors` start with `danger 3 population 2
 ### The ASCII header line
 
 The turn, the time (`0001-01-01 08:00:00`), level, viewer, the player's `hp 17/17` and `mp 3/3`,
-each resource they hold (`rage 11/20`), `dead` once the run has ended, `hunger hungry` unless Not
+each resource they hold (`rage 11/20`), `dead` once the player has died, `ended ID` once the run
+ended by an ending (its row's id), else `departure ID` where the player stands on an ending's place
+(the row `depart` would take), `hunger hungry` unless Not
 hungry, `dazzled` while strong light dazzles light-blind eyes, `allies 2` while the player has
 allies on the level or in their retinue, `encounter pending: a band of kobolds (ambush, evade,
 fight)` while an overworld encounter waits for an answer, the weather under the open sky
@@ -833,6 +835,9 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
   joining one), `hunger` (`bloated` … `starving`, or null when nobody hungers), `stance` (the
   combat stance's id), `dazzled`.
 - `parting`: a quarrel's parting pending: `who` (the wizard), `text`, `choices` (the ids), or null.
+- `ending`: how the run ended by an ending, `{id, outcome, turn, time, place}`, or null (`death`
+  is the other way it ends); `departure`: the ending offered where the player stands,
+  `{id, outcome, title}`, or null (`docs/dev/campaign.md` "Endings").
 - `encounter`: the overworld encounter pending: `entry`, `name`, `outcome`, `text`, `choices`
   (`id`), or null; with `--state` also the dev `encounter_tables`, those
   matching the player's cell.
@@ -881,7 +886,7 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
 
 Actions are whitespace-separated words; `ACTION*N` repeats one, e.g. `wait*10` (N at most 100,000, `action::MOST_REPEATS`; more is a parse error). The verbs:
 
-`move:DIR run:DIR run:< run:> wait open:DIR close:DIR kick:DIR pick:DIR ascend descend use_tool
+`move:DIR run:DIR run:< run:> wait open:DIR close:DIR kick:DIR pick:DIR ascend descend depart use_tool
 pickup[:LETTERS] drop[:LETTERS] sell[:LETTERS] pay[:DIR] equip:SLOT:LETTER remove:SLOT bash:DIR
 fire:X,Y throw:LETTER:X,Y eat:LETTER eat:floor:LETTER craft:ID[:POS,...] give:LETTER[:DIR]
 read:LETTER[:X,Y|:LETTER] scribe:SPELL dig:DIR search search:N disarm:DIR listen:DIR gather:DIR
@@ -941,6 +946,10 @@ thaw:X,Y,R web:X,Y,R`
   Listen's `hearing` and 2; every sound of the turn is told, or that none was; marks Listen;
   refused, with no time, without the skill or a closed door that way; `docs/dev/hearing.md`).
 - `ascend`, `descend` take the stairs.
+- `depart` leaves the campaign on an ending's place: the run ends there with the best ending met
+  (the dump's `ended ID`); refused, with no time, anywhere else (the showcase's: the quarry's cart
+  road, `--scenario quarry --actions "move:W pickup move:W*4 depart"`; `docs/dev/campaign.md`
+  "Endings").
 - `dig:E` digs into the wall east with the tool in the Tool slot, turn after turn until it gives
   way or something interrupts (refused, with no time, untrained in Mining: a teacher sells it,
   `train_skill`, docs/dev/digging.md).

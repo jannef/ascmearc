@@ -138,7 +138,13 @@ fn summary(world: &World) -> String {
             format!(" {id} {}/{}", r.value, r.max)
         })
         .collect();
-    let dead = if world.death().is_some() { " dead" } else { "" };
+    // How the run ended: by death, or by an ending (its row's id); else the ending offered here.
+    let dead = match (world.death(), world.ending(), view.departure()) {
+        (Some(_), ..) => " dead".to_string(),
+        (None, Some(e), _) => format!(" ended {}", e.id),
+        (None, None, Some(e)) => format!(" departure {}", e.id),
+        (None, None, None) => String::new(),
+    };
     // As the status bar shows it: only when it is not Not hungry.
     let hunger = (view.own_hunger())
         .filter(|h| *h != Hunger::NotHungry)

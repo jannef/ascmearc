@@ -39,6 +39,11 @@ pub struct PerceptionView<'a> {
     pub(crate) turn: u64,
     /// How the run ended, once the player has died.
     pub(crate) death: Option<&'a Death>,
+    /// How the run ended, once the player has left by an ending.
+    pub(crate) ending: Option<&'a crate::world::Ending>,
+    /// The ending offered where the player stands (`World::ending_here`'s best), while the run
+    /// goes on.
+    pub(crate) departure: Option<&'a crate::content::EndingDef>,
     /// The player's experience total.
     pub(crate) experience: u32,
     /// The player's progression: what their levels still ask them to choose.
@@ -324,6 +329,17 @@ impl<'a> PerceptionView<'a> {
     /// How the run ended, once the player has died (what killed them only if they saw it).
     pub fn death(&self) -> Option<&'a Death> {
         self.death
+    }
+
+    /// How the run ended, once the player has left by an ending (`world/levels/depart.rs`).
+    pub fn ending(&self) -> Option<&'a crate::world::Ending> {
+        self.ending
+    }
+
+    /// The ending offered at the player's cell, the best met there (what `<` there asks and
+    /// `depart` takes), or none: computed by core from the cell, the pack, and the run's deeds.
+    pub fn departure(&self) -> Option<&'a crate::content::EndingDef> {
+        self.departure
     }
 
     /// Light sources whose light reaches visible cells: static lights by position, then carried

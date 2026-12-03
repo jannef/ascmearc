@@ -316,6 +316,36 @@ quest. No dev scenario: tests and captures walk from the Ascmearc's start (`move
 move:E descend`). Tests: `world/campaigns/lictun_tests.rs` (`docs/dev/graves.md` "Tests"), `ui/look.rs`
 (`a_gravestone_reads_its_inscription`).
 
+## Endings (`content/ending.rs`, `world/levels/depart.rs`; design `first-victory.md` §5, §6)
+
+A run ends by death or by an **ending**: a row of a campaign's `data/endings/` (one file a
+place; the field reference is `assets/data/endings.toml`, which holds no entry), read through
+`ContentFiles::table("endings")` into `Content::endings` (`EndingDef`; `Content::ending(id)`).
+A row has an `id`, a `rank`, an `outcome` (`victory`, `loss`), its place (`level`, a hand-made
+level of the campaign, and `at`, a legend's `name` there, resolved to `EndingDef::pos`), its
+words (`title`, `ask`, `record`, optional `coda`), and its conditions: `carries` (a `unique:ID`
+in the pack or worn), `slain` and `lives` (unique creature types in `Quests::slain`, or not).
+**The load checks**: the level is the campaign's and holds exactly one place of that name;
+`carries` names a unique item; `slain`/`lives` name unique creatures; ids are unique and
+id-shaped; every text is there; a row is a campaign's; at every place the lowest-ranked rows have
+no condition, so leaving there always ends the run. No Rust names an ending.
+
+- `World::ending_here()`: the rows of the run's campaign at the player's cell whose conditions
+  hold, the highest `rank` first. `PerceptionView::departure` is its first while the run goes
+  on: the row the client offers (the client names no ending).
+- `Action::Depart` (`depart`; blocked as stairs are, `ActionKind::Stairs`): where
+  `ending_here()` is empty, refused with no time ("You see no way up here."), as it is while
+  the player is too loaded to move (`can_move`, as stairs); otherwise sets
+  `WorldState::ending` (`world::Ending { turn, time, place, id }`, shaped like `Death`) and the
+  run is over there, no time passing and no creature acting.
+- `World::run_over()` (death or ending) is the one test of "is the run still going": `apply`'s
+  refusal, the dumps, and the client's seams (`save.rs::save_run` and `park`,
+  `ui/parting.rs`, `ui/encounter.rs`, `screens::on_run_start` and `on_level_up`). What means the
+  death itself (the death screen, the graveyard, `on_death`) reads `death()`.
+- The showcase's place is the quarry's cart road (`campaigns/showcase/data/endings/quarry.toml`,
+  `O` in `levels/quarry.toml`): a loss, and a victory carrying Stonebiter. Tests:
+  `content/ending_tests.rs` (the load checks), `world/levels/depart_tests.rs`.
+
 ## The wiki (`xtask/src/wiki/order.rs::campaigns`)
 
 The wiki describes the campaigns of kind `campaign` (while there is none, every campaign): the

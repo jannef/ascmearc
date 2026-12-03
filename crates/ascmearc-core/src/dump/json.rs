@@ -349,6 +349,20 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
             })
         }),
         "death": death,
+        // How the run ended by an ending, or null (`world/levels/depart.rs`).
+        "ending": world.ending().map(|e| json!({
+            "id": e.id,
+            "outcome": content.ending(&e.id).map(|d| d.outcome.id()),
+            "turn": e.turn,
+            "time": e.time.to_string(),
+            "place": crate::messages::english_arg(content, &e.place, crate::lang::LABEL_FORM),
+        })),
+        // The ending offered where the player stands, or null: what `depart` would take.
+        "departure": view.departure().map(|e| json!({
+            "id": e.id,
+            "outcome": e.outcome.id(),
+            "title": e.title,
+        })),
         "messages": messages,
         "layers": layer_map,
     }) else {
