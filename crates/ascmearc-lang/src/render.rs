@@ -5,13 +5,13 @@
 //! render falls back along the chain ([`render_chain`]), and past its end to the message id itself
 //! (`[combat.hit]`).
 
-use crate::lang::{self, LangError, LangFile};
+use crate::lang::{LangError, LangFile};
 use crate::lexicon::{Layered, Lexicon, MapLexicon};
 use crate::message::{Arg, MessageId, Msg, Role};
 use crate::morphology::en::{En, Plurals};
-use crate::morphology::fi::Fi;
-use crate::morphology::generic::Generic;
-use crate::morphology::{Conj, FormError, Morphology, capitalize, capitalized_form, lower_form};
+use crate::morphology::{
+    Conj, FormError, Morphologies, Morphology, capitalize, capitalized_form, lower_form,
+};
 use crate::phrase::{Phrase, Word};
 use crate::register::{Register, Registers};
 use crate::template::{Line, Segment, Template, Templates};
@@ -27,11 +27,13 @@ pub fn written_key(command: &str) -> String {
     format!("{{key:{command}}}")
 }
 
-/// The role whose placeholder names a command, not an argument: `{key:help}`.
-const KEY_ROLE: &str = "key";
+/// The reserved role whose placeholder names a command, not an argument: `{key:help}` is the
+/// host's key for the command `help` ([`Keys`]). A message's `key` argument is never read.
+pub const KEY_ROLE: &str = "key";
 
-/// The role whose number picks among a template's alternatives.
-const FLAVOUR_ROLE: &str = "flavour";
+/// The reserved role whose number picks among a template's alternatives (wrapping); a message
+/// without it says the first.
+pub const FLAVOUR_ROLE: &str = "flavour";
 
 /// The form that asks how a speaker addresses someone: the dialogue's `address` line, found
 /// beside the line said.
@@ -59,6 +61,7 @@ pub const LABEL_FORM: &str = "label";
 
 /// Why one language could not render an entry: the next in the chain is tried.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RenderError {
     /// The language has no template for the id.
     NoTemplate(String),
@@ -149,49 +152,29 @@ impl Language {
         }
     }
 
-    /// A language from the text of its `lang.toml`, with the module its `morphology` names: `en`
-    /// (given the plural dictionary), `fi`, or `generic` (its `[generic]` table).
-    pub fn from_toml(text: &str, plurals: Plurals) -> Result<Self, LangError> {
-        let file = lang::parse(text)?;
-        let morphology: Box<dyn Morphology> = match file.morphology.as_str() {
-            "en" => Box::new(En::new(plurals, file.number_words)),
-            "fi" => Box::new(Fi::new(file.number_words)),
-            "generic" => match &file.generic {
-                Some(spec) => Box::new(Generic::new(spec.clone())),
-                None => {
-                    return Err(LangError::new(
-                        "lang.toml",
-                        "generic without a [generic] table",
-                    ));
-                }
-            },
-            other => {
-                return Err(LangError::new(
-                    "lang.toml",
-                    format!("morphology `{other}` has no module (`en`, `fi`, `generic`)"),
-                ));
-            }
-        };
-        Ok(Self::new(&file, morphology))
+    /// A language from its file, with the module its `morphology` names among `modules`
+    /// ([`Morphologies::default`]: `en`, `fi`, `generic`).
+    pub fn from_file(file: &LangFile, modules: &Morphologies) -> Result<Self, LangError> {
+        Ok(Self::new(file, modules.make(file)?))
+    }
+
+    /// A language from the text of its `lang.toml` ([`crate::lang::parse`]), with the module its
+    /// `morphology` names among `modules` ([`Language::from_file`]).
+    #[cfg(feature = "toml")]
+    pub fn from_toml(text: &str, modules: &Morphologies) -> Result<Self, LangError> {
+        Self::from_file(&crate::lang::parse(text)?, modules)
     }
 
     /// English with no templates yet: the `en` module given `plurals`, every `lang.toml` field at
     /// its default. A message renders as its `[id]` until templates are added.
     pub fn english(plurals: Plurals) -> Self {
-        let file = LangFile {
-            name: "English".into(),
-            code: "en".into(),
-            morphology: "en".into(),
-            fallback: None,
-            number_words: lang::default_number_words(),
-            registers: BTreeMap::new(),
-            generic: None,
-        };
+        let file = LangFile::new("English", "en", "en");
         let morphology = Box::new(En::new(plurals, file.number_words));
         Self::new(&file, morphology)
     }
 
     /// Adds a template file whose ids start `<prefix>.` ([`Templates::parse`]).
+    #[cfg(feature = "toml")]
     pub fn add_templates(&mut self, prefix: &str, text: &str) -> Result<(), LangError> {
         self.templates.extend(Templates::parse(prefix, text)?);
         Ok(())
@@ -225,6 +208,7 @@ impl Language {
     /// of `kind` (`creature`: `rat` is `creature:rat`), a word this language says over the one
     /// the content gives ([`Layered`]). A word the morphology refuses still loads: it renders as
     /// written, and the checker reports it.
+    #[cfg(feature = "toml")]
     pub fn add_lexicon(&mut self, kind: &str, text: &str) -> Result<(), LangError> {
         self.lexicon
             .extend(MapLexicon::parse(&format!("{kind}:"), text)?);
@@ -460,7 +444,7 @@ impl<'a> Ctx<'a> {
 
     fn line(&self, line: &Line) -> Result<String, RenderError> {
         let mut out = String::new();
-        for segment in &line.0 {
+        for segment in line.segments() {
             match segment {
                 Segment::Text(text) => out.push_str(text),
                 Segment::Slot { role, form } => out.push_str(&self.slot(role, form)?),
@@ -620,11 +604,12 @@ impl<'a> Ctx<'a> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "toml"))]
 mod tests {
     use super::*;
     use crate::lexicon::{LexWord, MapLexicon, NoLexicon};
     use crate::message::MessageId;
+    use crate::morphology::fi::Fi;
     use crate::phrase::{Gender, Person, Phrase};
 
     const EN: &str = "name = \"English\"\ncode = \"en\"\nmorphology = \"en\"\n[registers.irish]\nthe = \"th'\"\n";
@@ -656,7 +641,7 @@ text = "{what:Bare}, {count:num} of them."
 "#;
 
     fn english() -> Language {
-        let mut en = Language::from_toml(EN, Plurals::default()).expect("en");
+        let mut en = Language::from_toml(EN, &Morphologies::default()).expect("en");
         en.add_templates("combat", COMBAT).expect("templates");
         en
     }
@@ -685,8 +670,9 @@ text = "{what:Bare}, {count:num} of them."
 
     /// The template a TOML value writes (`"text"`, `{ by = … }`).
     fn value(toml: &str) -> Template {
-        let table: toml::Table = toml::from_str(&format!("v = {toml}")).expect("a value");
-        Template::from_value(&table["v"]).expect("a template")
+        let mut table: std::collections::BTreeMap<String, Template> =
+            toml::from_str(&format!("v = {toml}")).expect("a template");
+        table.remove("v").expect("v")
     }
 
     #[test]
@@ -723,7 +709,7 @@ text = "{what:Bare}, {count:num} of them."
     fn a_defined_template_renders_in_its_language_and_is_no_file_s() {
         let generic = Language::from_toml(
             "name = \"x\"\ncode = \"x\"\nmorphology = \"generic\"\n[generic]\nforms = [\"nom\"]\n",
-            Plurals::default(),
+            &Morphologies::default(),
         )
         .expect("generic");
         let as_written =
@@ -1035,7 +1021,7 @@ text = "{what:Bare}, {count:num} of them."
         );
         let mut fi = Language::from_toml(
             "name = \"suomi\"\ncode = \"fi\"\nmorphology = \"en\"\nfallback = \"en\"\nrepeat = \" (x{n})\"",
-            Plurals::default(),
+            &Morphologies::default(),
         )
         .expect("fi");
         fi.add_templates("combat", "hit = \"Osut {target:ill}.\"\n")
@@ -1072,7 +1058,7 @@ text = "{what:Bare}, {count:num} of them."
         let en = english();
         let mut fi = Language::from_toml(
             "name = \"suomi\"\ncode = \"fi\"\nmorphology = \"fi\"\nfallback = \"en\"",
-            Plurals::default(),
+            &Morphologies::default(),
         )
         .expect("fi");
         fi.add_templates("combat", "hit = \"Osut {target:ill}.\"\n")
@@ -1136,7 +1122,7 @@ text = "{what:Bare}, {count:num} of them."
         assert!(english().morphology().forms().iter().any(|f| f == "the"));
         let generic = Language::from_toml(
             "name = \"x\"\ncode = \"x\"\nmorphology = \"generic\"\n[generic]\nforms = [\"nom\"]\n",
-            Plurals::default(),
+            &Morphologies::default(),
         )
         .expect("generic");
         assert_eq!(
@@ -1145,20 +1131,39 @@ text = "{what:Bare}, {count:num} of them."
         );
         let finnish = Language::from_toml(
             "name = \"suomi\"\ncode = \"fi\"\nmorphology = \"fi\"\n",
-            Plurals::default(),
+            &Morphologies::default(),
         )
         .expect("fi");
         assert!(finnish.morphology().forms().iter().any(|f| f == "ill"));
         let error = Language::from_toml(
             "name = \"x\"\ncode = \"x\"\nmorphology = \"xx\"\n",
-            Plurals::default(),
+            &Morphologies::default(),
         )
         .expect_err("no such module");
         assert!(error.to_string().contains("`xx` has no module"), "{error}");
+        assert_eq!(error, LangError::UnknownMorphology("xx".into()));
+        // A program's own module is one more name; `empty` knows none.
+        let modules = Morphologies::empty().with("xx", |file: &LangFile| {
+            Ok(Box::new(Fi::new(file.number_words)))
+        });
+        let xx = Language::from_toml(
+            "name = \"x\"\ncode = \"x\"\nmorphology = \"xx\"\n",
+            &modules,
+        )
+        .expect("registered");
+        assert!(xx.morphology().forms().iter().any(|f| f == "ill"));
+        assert!(
+            Language::from_toml(
+                "name = \"x\"\ncode = \"x\"\nmorphology = \"en\"\n",
+                &modules
+            )
+            .is_err()
+        );
+        assert_eq!(format!("{modules:?}"), "{\"xx\"}");
         let error = english()
             .add_templates("x", "[a]\nby = 3")
             .expect_err("bad");
-        assert_eq!(error.what, "x");
+        assert_eq!(error.file(), "x");
         assert_eq!(
             format!("{:?}", english()),
             "Language { code: \"en\", templates: 7, defined: 0, lines: 0, lexicon: 0, .. }"

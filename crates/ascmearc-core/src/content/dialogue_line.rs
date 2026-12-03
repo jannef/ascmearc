@@ -51,7 +51,7 @@ impl TryFrom<toml::Value> for DialogueLine {
             toml::Value::Array(_) => {
                 return Err("a line is a string or a table of variants".into());
             }
-            other => Template::from_value(other)?,
+            other => crate::lang::value_template(other)?,
         };
         Ok(Self {
             key: String::new(),

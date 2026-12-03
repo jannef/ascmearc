@@ -6,7 +6,8 @@
 //! The crate is checked as a path dependency of a throwaway package under
 //! `target/xtask/msrv/`, not inside the workspace: Cargo loads the whole workspace for any
 //! command in it, and the game's members need the pinned toolchain. Each crate is checked
-//! twice, with no default features and with all its features, with the workspace's
+//! with no default features, with each feature alone (when it has more than one), and with all
+//! its features, with the workspace's
 //! `Cargo.lock`, so the dependencies are the versions the game builds with; Cargo itself
 //! refuses a dependency whose own `rust-version` is newer. Only the library is checked: its
 //! tests need the workspace (their floor is in the docs, measured by hand).
@@ -43,18 +44,13 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let mut failed = Vec::new();
     for lib in &libraries {
         toolchain(&lib.rust_version, install)?;
-        for all_features in [false, true] {
-            let pass = if all_features {
-                "all features"
-            } else {
-                "no default features"
-            };
+        for (index, (pass, features)) in passes(lib).into_iter().enumerate() {
             println!("msrv: {} on {}, {pass}", lib.name, lib.rust_version);
-            let dir = work.join(format!("{}-{}", lib.name, u8::from(all_features)));
+            let dir = work.join(format!("{}-{index}", lib.name));
             std::fs::create_dir_all(dir.join("src"))
                 .map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
             write(&dir.join("src/lib.rs"), "")?;
-            write(&dir.join("Cargo.toml"), &consumer(lib, all_features))?;
+            write(&dir.join("Cargo.toml"), &consumer(lib, &features))?;
             std::fs::copy(&lock, dir.join("Cargo.lock"))
                 .map_err(|e| format!("cannot copy Cargo.lock: {e}"))?;
             let status = Command::new("rustup")
@@ -122,18 +118,32 @@ fn libraries() -> Result<Vec<Library>, String> {
     Ok(libraries)
 }
 
-/// The throwaway package's manifest: the library as a path dependency.
-fn consumer(lib: &Library, all_features: bool) -> String {
-    let features = if all_features {
-        let list: Vec<String> = lib.features.iter().map(|f| format!("{f:?}")).collect();
-        format!("features = [{}]", list.join(", "))
-    } else {
-        "default-features = false".to_string()
-    };
+/// The feature sets a library is checked with: none, each feature alone when it has more than
+/// one (Cargo unifies features across the workspace, so no other build sees them apart), and all.
+fn passes(lib: &Library) -> Vec<(String, Vec<String>)> {
+    let mut passes = vec![("no default features".to_string(), Vec::new())];
+    if lib.features.len() > 1 {
+        for feature in &lib.features {
+            passes.push((format!("only `{feature}`"), vec![feature.clone()]));
+        }
+    }
+    if !lib.features.is_empty() {
+        passes.push(("all features".to_string(), lib.features.clone()));
+    }
+    passes
+}
+
+/// The throwaway package's manifest: the library as a path dependency, with no default features
+/// and `features`.
+fn consumer(lib: &Library, features: &[String]) -> String {
+    let list: Vec<String> = features.iter().map(|f| format!("{f:?}")).collect();
     format!(
         "[package]\nname = \"msrv-check\"\nversion = \"0.0.0\"\nedition = \"2021\"\n\
-         publish = false\n\n[dependencies]\n{} = {{ path = {:?}, {features} }}\n\n[workspace]\n",
-        lib.name, lib.dir
+         publish = false\n\n[dependencies]\n{} = {{ path = {:?}, default-features = false, \
+         features = [{}] }}\n\n[workspace]\n",
+        lib.name,
+        lib.dir,
+        list.join(", ")
     )
 }
 
@@ -176,18 +186,34 @@ mod tests {
     #[test]
     fn the_consumer_names_the_library_with_its_features() {
         let lib = Library {
-            name: "ascmearc-synth".into(),
-            dir: "/repo/crates/ascmearc-synth".into(),
+            name: "ascmearc-lang".into(),
+            dir: "/repo/crates/ascmearc-lang".into(),
             rust_version: "1.88".into(),
-            features: vec!["serde".into()],
+            features: vec!["serde".into(), "toml".into()],
         };
-        let all: toml::Table = toml::from_str(&consumer(&lib, true)).unwrap();
-        let dep = &all["dependencies"]["ascmearc-synth"];
-        assert_eq!(dep["path"].as_str(), Some("/repo/crates/ascmearc-synth"));
-        assert_eq!(dep["features"].as_array().map(Vec::len), Some(1));
-        let none: toml::Table = toml::from_str(&consumer(&lib, false)).unwrap();
-        let dep = &none["dependencies"]["ascmearc-synth"];
+        let sets: Vec<Vec<String>> = passes(&lib).into_iter().map(|(_, f)| f).collect();
+        assert_eq!(
+            sets,
+            [
+                vec![],
+                vec!["serde".to_string()],
+                vec!["toml".to_string()],
+                lib.features.clone()
+            ]
+        );
+        let all: toml::Table = toml::from_str(&consumer(&lib, &lib.features)).unwrap();
+        let dep = &all["dependencies"]["ascmearc-lang"];
+        assert_eq!(dep["path"].as_str(), Some("/repo/crates/ascmearc-lang"));
+        assert_eq!(dep["features"].as_array().map(Vec::len), Some(2));
+        let none: toml::Table = toml::from_str(&consumer(&lib, &[])).unwrap();
+        let dep = &none["dependencies"]["ascmearc-lang"];
         assert_eq!(dep["default-features"].as_bool(), Some(false));
+        assert_eq!(dep["features"].as_array().map(Vec::len), Some(0));
+        let one = Library {
+            features: vec!["serde".into()],
+            ..lib
+        };
+        assert_eq!(passes(&one).len(), 2, "one feature: none and all");
     }
 
     #[test]

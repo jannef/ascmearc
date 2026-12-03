@@ -4,7 +4,6 @@
 //! [`crate::Language::render`].
 
 use crate::phrase::Phrase;
-use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
@@ -15,8 +14,9 @@ use std::collections::BTreeMap;
 /// Deliberately not `Display`: an id is never text for the reader, so `format!("{}", id)` must
 /// not compile. The player sees a message only through [`crate::Language::render`]; a dump, a
 /// checker, or a key takes the id with [`MessageId::as_str`].
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(transparent)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(transparent))]
 pub struct MessageId(Cow<'static, str>);
 
 impl MessageId {
@@ -37,8 +37,9 @@ impl MessageId {
 
 /// A role an argument fills: a short lower-case word the template declares (`actor`, `target`,
 /// `what`, `who`, `count`, `flavour`). Not `Display`, like [`MessageId`]: [`Role::as_str`].
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(transparent)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(transparent))]
 pub struct Role(Cow<'static, str>);
 
 impl Role {
@@ -71,8 +72,10 @@ impl From<String> for Role {
 }
 
 /// An argument of a message, by kind.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[non_exhaustive]
 pub enum Arg {
     /// A thing or a creature, as perceived when it was said ([`Phrase`]).
     Phrase(Phrase),
@@ -91,12 +94,21 @@ pub enum Arg {
     /// in that register.
     Said {
         key: String,
-        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        #[cfg_attr(
+            feature = "serde",
+            serde(default, skip_serializing_if = "BTreeMap::is_empty")
+        )]
         args: BTreeMap<Role, Arg>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(
+            feature = "serde",
+            serde(default, skip_serializing_if = "Option::is_none")
+        )]
         register: Option<String>,
         /// Serialized as `race`, the name Ascmearc's saves have always written it under.
-        #[serde(default, rename = "race", skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(
+            feature = "serde",
+            serde(default, rename = "race", skip_serializing_if = "Option::is_none")
+        )]
         group: Option<String>,
     },
     /// A value the host writes at render time, by its id: a command whose key the host fills in
@@ -108,7 +120,10 @@ pub enum Arg {
     /// the item's own features).
     Msg {
         id: MessageId,
-        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        #[cfg_attr(
+            feature = "serde",
+            serde(default, skip_serializing_if = "BTreeMap::is_empty")
+        )]
         args: BTreeMap<Role, Arg>,
     },
 }
@@ -260,6 +275,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "toml")]
     fn a_said_line_serializes_its_group_as_race_and_round_trips() {
         let said = Arg::said("dialogue:a.b.lines.0")
             .with("who", Arg::Key("help".into()))

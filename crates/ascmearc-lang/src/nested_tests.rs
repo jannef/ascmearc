@@ -5,7 +5,7 @@
 
 use crate::lexicon::{LexWord, MapLexicon};
 use crate::message::{Arg, MessageId, Msg};
-use crate::morphology::en::Plurals;
+use crate::morphology::Morphologies;
 use crate::phrase::Phrase;
 use crate::render::{Language, render_chain, written_key};
 use crate::template::{Line, Template};
@@ -62,7 +62,7 @@ many = "{who:counted}"
 /// A language with its `levels` templates, and a line said as written that the program defines
 /// in every language ([`Language::define`]).
 fn language(lang: &str, levels: &str) -> Language {
-    let mut language = Language::from_toml(lang, Plurals::default()).expect("lang.toml");
+    let mut language = Language::from_toml(lang, &Morphologies::default()).expect("lang.toml");
     language.add_templates("levels", levels).expect("templates");
     language.define("as_written", Template::Line(Line::parse("{text}")));
     language

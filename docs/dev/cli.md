@@ -250,8 +250,9 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
 - **The libraries' Rust versions**, `cargo xtask msrv [--install]` (`xtask/src/msrv.rs`, #2446):
   checks each `MIT OR Apache-2.0` crate on the Rust its `rust-version` names, as a path
   dependency of a throwaway package under `target/xtask/msrv/` with the workspace's
-  `Cargo.lock`, with no default features and with all of them. It needs rustup and the
-  toolchains (`rustup toolchain install 1.88 --profile minimal`); `--install` installs a missing
+  `Cargo.lock`, with no default features, with each feature alone (a crate with more than one:
+  the workspace unifies them, so nothing else builds them apart), and with all of them. It needs
+  rustup and the toolchains (`rustup toolchain install 1.88 --profile minimal`); `--install` installs a missing
   one. Not in CI: `docs/dev/releases.md` "Minimum Rust versions" says when to run it.
 - **The app icon**, `cargo xtask icon [--out DIR]` (`xtask/src/icon.rs`, `docs/dev/icon.md`):
   draws the icon from `assets/icon.toml` into `target/icon/` (or DIR): `icon-<size>.png` for

@@ -1528,7 +1528,7 @@ impl Content {
             if let Some(text) = files.get_optional(&path) {
                 self.plurals
                     .add(text)
-                    .map_err(|m| ContentError::new(&path, m))?;
+                    .map_err(|m| ContentError::new(&path, m.to_string()))?;
             }
         }
         Ok(())

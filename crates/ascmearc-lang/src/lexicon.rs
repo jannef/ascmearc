@@ -3,11 +3,15 @@
 //! `name` and `plural` stay (L3). Another language overlays by id from `assets/lang/<code>/lexicon/`;
 //! [`MapLexicon`] reads such a file and serves tests.
 
+#[cfg(feature = "toml")]
 use crate::lang::LangError;
+use ascmearc_fi::Harmony;
 use std::collections::BTreeMap;
 
-/// What the lexicon says of one word.
+/// What the lexicon says of one word. Its fields are public to read and to change; it is built
+/// with [`LexWord::new`] and the builders, since it grows a field when a language needs one.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct LexWord {
     /// The base form (lemma): `en` "long sword"; `fi` "pitkä|miekka/9*A"; `generic` the first
     /// declared form.
@@ -19,16 +23,24 @@ pub struct LexWord {
     pub proper: bool,
     /// The grammatical gender for languages that have one (`generic`'s article tables).
     pub gender: Option<String>,
-    /// `fi`: `front` or `back`, overriding the vowel-harmony rule where it would misjudge a loan
-    /// word (`oliivi|öljy/1` with `harmony = "front"`).
-    pub harmony: Option<String>,
     /// A plural noun though it names one thing ("flames", "shards"): a verb agrees with it in the
     /// plural. English's, from the content; plural in meaning only (`fi` counts it as any noun:
     /// "kolme liekkiä").
     pub many: bool,
-    /// `fi`: a word with no singular (a plurale tantum: `sakset`, `housut`, `häät`): plural in
-    /// every case, counted with the plural numeral ("kolmet sakset"). The language's own,
-    /// independent of `many`.
+    /// What only the `fi` morphology reads; every other language ignores it.
+    pub fi: FiWord,
+}
+
+/// What a lexicon word says for Finnish alone ([`LexWord::fi`]): kept apart from the fields every
+/// language reads, so a language's own grows here, not in [`LexWord`]'s shared part.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct FiWord {
+    /// Front or back vowels, overriding the vowel-harmony rule where it would misjudge a loan
+    /// word (`oliivi|öljy/1` with `harmony = "back"`); `None`: the rule decides.
+    pub harmony: Option<Harmony>,
+    /// A word with no singular (a plurale tantum: `sakset`, `housut`, `häät`): plural in every
+    /// case, counted with the plural numeral ("kolmet sakset"). Independent of [`LexWord::many`].
     pub plural_only: bool,
 }
 
@@ -55,8 +67,9 @@ impl LexWord {
         self
     }
 
-    pub fn harmony(mut self, harmony: impl Into<String>) -> Self {
-        self.harmony = Some(harmony.into());
+    /// `fi`: the vowel series every word of the entry takes ([`FiWord::harmony`]).
+    pub fn harmony(mut self, harmony: Harmony) -> Self {
+        self.fi.harmony = Some(harmony);
         self
     }
 
@@ -65,8 +78,9 @@ impl LexWord {
         self
     }
 
+    /// `fi`: a word with no singular ([`FiWord::plural_only`]).
     pub fn plural_only(mut self, plural_only: bool) -> Self {
-        self.plural_only = plural_only;
+        self.fi.plural_only = plural_only;
         self
     }
 }
@@ -109,16 +123,17 @@ impl MapLexicon {
     /// forms), `proper`, `gender`, `many` (a plural noun), `harmony` and `plural_only` (`fi`);
     /// `of` (the hash of the English) is the checker's and is skipped.
     /// `prefix` is put before every id (`object:`), matching the data directory the file mirrors.
+    #[cfg(feature = "toml")]
     pub fn parse(prefix: &str, text: &str) -> Result<Self, LangError> {
         let table: toml::Table =
-            toml::from_str(text).map_err(|e| LangError::new("lexicon", e.to_string()))?;
+            toml::from_str(text).map_err(|e| LangError::parse("lexicon", e.to_string()))?;
         let mut lexicon = Self::default();
         for (id, value) in table {
             let word = match value {
                 toml::Value::String(base) => LexWord::new(base),
                 toml::Value::Table(entry) => parse_entry(&id, &entry)?,
                 other => {
-                    return Err(LangError::new(
+                    return Err(LangError::parse(
                         "lexicon",
                         format!(
                             "`{id}`: a word is a string or a table, not {}",
@@ -173,8 +188,9 @@ impl Lexicon for Layered<'_> {
     }
 }
 
+#[cfg(feature = "toml")]
 fn parse_entry(id: &str, entry: &toml::Table) -> Result<LexWord, LangError> {
-    let err = |m: String| LangError::new("lexicon", format!("`{id}`: {m}"));
+    let err = |m: String| LangError::parse("lexicon", format!("`{id}`: {m}"));
     let mut word = LexWord::default();
     match entry.get("word") {
         Some(toml::Value::String(base)) => word.base = base.clone(),
@@ -211,7 +227,7 @@ fn parse_entry(id: &str, entry: &toml::Table) -> Result<LexWord, LangError> {
         .get("many")
         .and_then(toml::Value::as_bool)
         .unwrap_or(false);
-    word.plural_only = entry
+    word.fi.plural_only = entry
         .get("plural_only")
         .and_then(toml::Value::as_bool)
         .unwrap_or(false);
@@ -221,7 +237,8 @@ fn parse_entry(id: &str, entry: &toml::Table) -> Result<LexWord, LangError> {
         .map(str::to_string);
     if let Some(harmony) = entry.get("harmony") {
         match harmony.as_str() {
-            Some(h @ ("front" | "back")) => word.harmony = Some(h.to_string()),
+            Some("front") => word.fi.harmony = Some(Harmony::Front),
+            Some("back") => word.fi.harmony = Some(Harmony::Back),
             _ => return Err(err("`harmony` is \"front\" or \"back\"".into())),
         }
     }
@@ -245,6 +262,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg(feature = "toml")]
     fn a_lexicon_file_gives_lemmas_forms_and_features() {
         let lexicon = MapLexicon::parse(
             "object:",
@@ -271,7 +289,7 @@ scissors = { word = "saksi/7", plural_only = true }
         );
         assert!(lexicon.word("object:flames").is_some_and(|w| w.many));
         let scissors = lexicon.word("object:scissors").expect("scissors");
-        assert!(scissors.plural_only && !scissors.many);
+        assert!(scissors.fi.plural_only && !scissors.many);
         assert_eq!(lexicon.word("creature:wolf"), None);
         assert_eq!(NoLexicon.word("object:arrow"), None);
     }
@@ -292,6 +310,7 @@ scissors = { word = "saksi/7", plural_only = true }
     }
 
     #[test]
+    #[cfg(feature = "toml")]
     fn a_bad_entry_is_refused_with_its_id() {
         for (bad, says) in [
             ("x = 3", "a string or a table"),

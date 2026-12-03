@@ -2,6 +2,7 @@
 //! game lays them out, keyed by the data's path, read into a language's lines ([`add_data_file`]).
 
 use super::{LangError, Language, Template, Templates};
+use serde::Deserialize;
 
 /// Reads one file of a translation's lines of data, `what` its path for errors, every key
 /// `<kind>:` and the data's path: `lang/<code>/data/<kind>.toml` (`[dazed] start = …` is
@@ -13,13 +14,21 @@ use super::{LangError, Language, Template, Templates};
 /// { male = "m'lord", female = "m'lady", other = "guv'nor" }`). `of` (the hash of the English,
 /// `cargo xtask lang`'s) is skipped.
 pub fn parse_data(what: &str, kind: &str, text: &str) -> Result<Templates, LangError> {
-    let table: toml::Table = toml::from_str(text).map_err(|e| LangError::new(what, e.message()))?;
+    let table: toml::Table =
+        toml::from_str(text).map_err(|e| LangError::parse(what, e.message()))?;
     let mut templates = Templates::default();
     for (key, value) in &table {
         let key = format!("{kind}:{key}");
-        data_value(&key, value, &mut templates).map_err(|m| LangError::new(what, m))?;
+        data_value(&key, value, &mut templates).map_err(|m| LangError::parse(what, m))?;
     }
     Ok(templates)
+}
+
+/// One line's template from its TOML value: a string, or a table with a `text` or a `by`
+/// (`Template`'s `Deserialize`), or why not. The data's lines and a translation's are read
+/// alike: `DialogueLine`, the checker (`xtask/src/lang/data.rs`).
+pub fn value_template(value: &toml::Value) -> Result<Template, String> {
+    Template::deserialize(value.clone()).map_err(|e| e.message().to_string())
 }
 
 /// Adds a translation's file of lines of data ([`parse_data`]) to `language`: a key it has wins
@@ -39,8 +48,7 @@ fn data_value(key: &str, value: &toml::Value, templates: &mut Templates) -> Resu
     match value {
         toml::Value::Array(lines) => {
             for (i, line) in lines.iter().enumerate() {
-                let template =
-                    Template::from_value(line).map_err(|m| format!("`{key}.{i}`: {m}"))?;
+                let template = value_template(line).map_err(|m| format!("`{key}.{i}`: {m}"))?;
                 templates.insert(format!("{key}.{i}"), template);
             }
         }
@@ -52,7 +60,7 @@ fn data_value(key: &str, value: &toml::Value, templates: &mut Templates) -> Resu
         {
             let mut by_gender = t.clone();
             by_gender.insert("by".into(), "player.gender".into());
-            let template = Template::from_value(&toml::Value::Table(by_gender))
+            let template = value_template(&toml::Value::Table(by_gender))
                 .map_err(|m| format!("`{key}`: {m}"))?;
             templates.insert(key, template);
         }
@@ -62,7 +70,7 @@ fn data_value(key: &str, value: &toml::Value, templates: &mut Templates) -> Resu
             }
         }
         other => {
-            let template = Template::from_value(other).map_err(|m| format!("`{key}`: {m}"))?;
+            let template = value_template(other).map_err(|m| format!("`{key}`: {m}"))?;
             templates.insert(key, template);
         }
     }
@@ -102,8 +110,8 @@ handover = "'Ere it is."
             Some(Template::Variants { role, .. }) if role == "player"
         ));
         let error = parse_data("d.toml", "k", "[a]\nlines = [3]\n").expect_err("bad");
-        assert_eq!(error.what, "d.toml");
-        assert!(error.message.contains("`k:a.lines.0`"), "{}", error.message);
+        assert_eq!(error.file(), "d.toml");
+        assert!(error.message().contains("`k:a.lines.0`"), "{error}");
         // `{{` and `}}` are literal braces in a line of data too, and written back doubled.
         let braces =
             parse_data("d.toml", "k", "[a]\nlines = [\"{{gold}} {who}\"]\n").expect("parses");
@@ -112,9 +120,10 @@ handover = "'Ere it is."
             role: "who".into(),
             form: "bare".into(),
         };
-        assert_eq!(
-            braces,
-            &Template::Line(Line(vec![Segment::Text("{gold} ".into()), who]))
+        assert!(
+            matches!(braces, Template::Line(line)
+                if line.segments() == [Segment::Text("{gold} ".into()), who]),
+            "{braces:?}"
         );
         assert_eq!(braces.written(), "{{gold}} {who:bare}");
     }

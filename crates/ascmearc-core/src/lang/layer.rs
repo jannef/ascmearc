@@ -2,7 +2,10 @@
 //! core's [`Language`] with what the game reads from the same `lang.toml` (the repeat mark,
 //! `[race_registers]`) and the templates every language defines for the game ([`define`]).
 
-use super::{Arg, LangError, Language, Line, MessageId, Msg, Role, Template, en::Plurals};
+use super::en::{En, Plurals};
+use super::{
+    Arg, LangError, LangFile, Language, Line, MessageId, Morphologies, Msg, Role, Template,
+};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -70,12 +73,15 @@ fn default_repeat() -> String {
 }
 
 /// A language from the text of its `lang.toml`, as the game loads it: the core's
-/// [`Language::from_toml`] (the module its `morphology` names; `en` given `plurals`), its races'
+/// [`Language::from_toml`] (the module its `morphology` names, `en` given `plurals`: [`Morphologies`]), its races'
 /// registers, and the game's own templates ([`define`]).
 pub fn from_toml(text: &str, plurals: Plurals) -> Result<Language, LangError> {
-    let mut language = Language::from_toml(text, plurals)?;
+    let modules = Morphologies::default().with("en", move |file: &LangFile| {
+        Ok(Box::new(En::new(plurals.clone(), file.number_words)))
+    });
+    let mut language = Language::from_toml(text, &modules)?;
     let file: GameFile =
-        toml::from_str(text).map_err(|e| LangError::new("lang.toml", e.message()))?;
+        toml::from_str(text).map_err(|e| LangError::parse("lang.toml", e.message()))?;
     language.map_groups(file.race_registers);
     define(&mut language, &file.repeat);
     Ok(language)
@@ -146,7 +152,7 @@ mod tests {
             Plurals::default(),
         )
         .expect_err("a number");
-        assert_eq!(error.what, "lang.toml");
+        assert_eq!(error.file(), "lang.toml");
         assert_eq!(
             english(Plurals::default()).render(&literal(text), &NoLexicon, &written_key),
             text

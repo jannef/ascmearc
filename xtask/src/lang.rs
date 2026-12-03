@@ -381,7 +381,7 @@ fn parse_file(folder: &str, stem: &str, text: &str) -> Result<BTreeMap<String, E
         }
         meta.insert(name.clone(), (hash, of, unknown));
     }
-    let templates = Templates::parse(stem, text).map_err(|e| format!("{what}: {}", e.message))?;
+    let templates = Templates::parse(stem, text).map_err(|e| format!("{what}: {}", e.message()))?;
     let mut out = BTreeMap::new();
     for (name, (hash, of, unknown)) in meta {
         let template = templates
@@ -414,6 +414,9 @@ fn template_lines(template: &Template, out: &mut Vec<Line>) {
                 template_lines(v, out);
             }
         }
+        // `Template` is `#[non_exhaustive]`: a kind the checker does not know yet fails loudly
+        // rather than being skipped unchecked.
+        other => unreachable!("the checker does not know this kind of template: {other:?}"),
     }
 }
 
@@ -422,10 +425,11 @@ fn slots(template: &Template) -> Vec<(String, String)> {
     template_lines(template, &mut lines);
     lines
         .iter()
-        .flat_map(|l| l.0.iter())
+        .flat_map(|l| l.segments().iter())
         .filter_map(|s| match s {
             Segment::Slot { role, form } => Some((role.clone(), form.clone())),
             Segment::Text(_) => None,
+            other => unreachable!("the checker does not know this kind of segment: {other:?}"),
         })
         .collect()
 }
@@ -499,6 +503,7 @@ fn alternatives(template: &Template) -> usize {
             .map(alternatives)
             .max()
             .unwrap_or(1),
+        other => unreachable!("the checker does not know this kind of template: {other:?}"),
     }
 }
 
@@ -713,7 +718,9 @@ fn check_lexicon(code: &str, files: &LangFiles, morphology: &dyn Morphology, rep
             continue;
         }
         match MapLexicon::parse(&format!("{kind}:"), text) {
-            Err(e) => report.errors.push(format!("{code}: {path}: {}", e.message)),
+            Err(e) => report
+                .errors
+                .push(format!("{code}: {path}: {}", e.message())),
             Ok(lexicon) => {
                 for id in lexicon.ids() {
                     let Some(word) = lexicon.word(id) else {
@@ -726,7 +733,7 @@ fn check_lexicon(code: &str, files: &LangFiles, morphology: &dyn Morphology, rep
                     if let Err(e) = morphology.parse_word(&word.base) {
                         report
                             .errors
-                            .push(format!("{code}: {path}: `{id}`: {}", e.reason));
+                            .push(format!("{code}: {path}: `{id}`: {}", e.reason()));
                     }
                 }
             }

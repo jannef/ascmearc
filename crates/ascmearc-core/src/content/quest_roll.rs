@@ -407,7 +407,7 @@ fn fill(content: &Content, text: &str, words: &Words) -> Result<String, String> 
         ));
     }
     let line = Line::parse(text);
-    for segment in &line.0 {
+    for segment in line.segments() {
         if let Segment::Slot { role, form } = segment {
             if !ROLES.contains(&role.as_str()) {
                 return Err(format!("unknown role `{role}` in `{{{role}:{form}}}`"));

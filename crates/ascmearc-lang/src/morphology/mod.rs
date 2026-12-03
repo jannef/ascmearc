@@ -7,13 +7,16 @@
 pub mod en;
 pub mod fi;
 pub mod generic;
+mod registry;
+
+pub use registry::Morphologies;
 
 use crate::lexicon::Lexicon;
 use crate::phrase::Phrase;
 use crate::register::Register;
 use std::fmt;
 
-/// The conjunction of a list.
+/// The conjunction of a list: the two every language has, so a module matches on both.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Conj {
     And,
@@ -22,6 +25,7 @@ pub enum Conj {
 
 /// Why a phrase could not be put in a form.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum FormError {
     /// A form the module's [`Morphology::forms`] does not list.
     UnknownForm(String),
@@ -39,10 +43,34 @@ impl std::error::Error for FormError {}
 
 /// Why a lexicon `word` entry is refused by a module: the entry and the reason ("class 9 takes
 /// a word ending in a or ä").
+///
+/// The reason is text, for the translator who wrote the entry: each module, the crate's or a
+/// program's, refuses for reasons of its own grammar, which no closed list of the crate's could
+/// name.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ParseError {
-    pub entry: String,
-    pub reason: String,
+    entry: String,
+    reason: String,
+}
+
+impl ParseError {
+    /// `entry` refused for `reason`.
+    pub fn new(entry: impl Into<String>, reason: impl Into<String>) -> Self {
+        Self {
+            entry: entry.into(),
+            reason: reason.into(),
+        }
+    }
+
+    /// The entry as written.
+    pub fn entry(&self) -> &str {
+        &self.entry
+    }
+
+    /// Why the module refuses it.
+    pub fn reason(&self) -> &str {
+        &self.reason
+    }
 }
 
 impl fmt::Display for ParseError {

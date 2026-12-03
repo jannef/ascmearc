@@ -3,42 +3,62 @@
 //! reads the same later (after a save is loaded, in another language); each language's
 //! [`crate::Morphology`] orders and inflects it.
 
-use serde::{Deserialize, Serialize};
-
 /// A thing or a creature, as the reader is to hear of it.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+///
+/// Its fields are public to read and to change, but it is built with its constructors
+/// ([`Phrase::id`], [`Phrase::literal`], [`Phrase::definite`]) and builders, never as a struct
+/// literal: it grows a field when a language needs one, without a breaking change.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[non_exhaustive]
 pub struct Phrase {
     /// `object:long_sword`, `creature:goblin`, or a literal `Hild`.
     pub head: Word,
     /// In English order; each language reorders.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "Vec::is_empty")
+    )]
     pub mods: Vec<Modifier>,
     /// 1 for one; the language says "12", "twelve", or a plural.
-    #[serde(default = "one")]
+    #[cfg_attr(feature = "serde", serde(default = "one"))]
     pub count: u32,
     /// Said without an article, capitalized as written.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "std::ops::Not::not")
+    )]
     pub proper: bool,
     /// A proper name of one thing that takes the definite article where a sentence needs an
     /// article (`the` and `a`), and none in a list (`bare` and `counted`): "Grim Bite" ("You pick
     /// up the Grim Bite", a list's "Grim Bite"), as English says "the Hague". A language without
     /// articles says it as any proper name.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "std::ops::Not::not")
+    )]
     pub definite: bool,
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub person: Person,
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub gender: Gender,
     /// What the language says after the head: "(magic, cursed)", "(7 charges)", what a named
     /// thing is (", a long sword").
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "Vec::is_empty")
+    )]
     pub notes: Vec<Note>,
     /// Whose it is, said in place of the article: "your wolf" (the player's), "the goblin's long
     /// sword", "Snel's spear".
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "Option::is_none")
+    )]
     pub owner: Option<Box<Phrase>>,
 }
 
+#[cfg(feature = "serde")]
 fn one() -> u32 {
     1
 }
@@ -144,8 +164,10 @@ impl Phrase {
 }
 
 /// A head word or a modifier's word.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[non_exhaustive]
 pub enum Word {
     /// A lexicon id: `object:long_sword`, `creature:goblin`, `affix:flaming`, `colour:red`.
     Id(String),
@@ -164,8 +186,10 @@ impl Word {
 }
 
 /// A tagged modifier of the head.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[non_exhaustive]
 pub enum Modifier {
     /// "Sharp", "flaming", "Fine".
     Adjective(Word),
@@ -188,17 +212,24 @@ pub enum Modifier {
 }
 
 /// Who a phrase speaks of: the reader ("you") or anyone else.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[non_exhaustive]
 pub enum Person {
     You,
     #[default]
     Third,
 }
 
-/// For pronouns and gendered variants; `Neuter` for things.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+/// Who the phrase speaks of is, for pronouns and gendered variants: the referent's natural gender,
+/// `Neuter` for things. Not a word's grammatical gender, which each language declares for itself
+/// (a lexicon word's [`crate::LexWord::gender`], an open set of names: `generic`'s `m` and `f`); a
+/// language that finds no grammatical gender for a word uses this one's name.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[non_exhaustive]
 pub enum Gender {
     Male,
     Female,
@@ -220,8 +251,10 @@ impl Gender {
 }
 
 /// What is said after the head.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[non_exhaustive]
 pub enum Note {
     /// Short words said together, in parentheses in `en`: `tag:magic` and `tag:cursed`
     /// "(magic, cursed)", `tag:lit` "(lit)". Each a lexicon word (or a literal, as written) the
@@ -233,7 +266,7 @@ pub enum Note {
     Base(Box<Phrase>),
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "toml"))]
 mod tests {
     use super::*;
 

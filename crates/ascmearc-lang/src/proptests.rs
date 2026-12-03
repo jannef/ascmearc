@@ -3,12 +3,12 @@
 //! assertions are deliberately weak (a string back; non-empty where the input was); the unit
 //! tests say what the strings are.
 
-use crate::lexicon::{LexWord, MapLexicon};
+use crate::lexicon::{FiWord, LexWord, MapLexicon};
 use crate::message::{Arg, MessageId, Msg, Role};
 use crate::morphology::en::{En, Plurals};
 use crate::morphology::fi::Fi;
 use crate::morphology::generic::{Agree, Generic, GenericSpec, Position};
-use crate::morphology::{Conj, Morphology};
+use crate::morphology::{Conj, Morphologies, Morphology};
 use crate::phrase::{Gender, Modifier, Note, Person, Phrase, Word};
 use crate::register::Register;
 use crate::render::{Language, written_key};
@@ -154,9 +154,11 @@ fn lex_word() -> impl Strategy<Value = LexWord> {
             forms,
             proper,
             gender,
-            harmony: None,
             many,
-            plural_only,
+            fi: FiWord {
+                harmony: None,
+                plural_only,
+            },
         })
 }
 
@@ -237,7 +239,7 @@ proptest! {
     fn a_line_parses_from_any_text_and_renders_a_string(text in any::<String>(), args in prop::collection::btree_map(any::<String>(), arg(), 0..3), lex in lexicon()) {
         let line = Line::parse(&text);
         let _ = line.roles();
-        let mut en = Language::from_toml("name = \"English\"\ncode = \"en\"\nmorphology = \"en\"\n", Plurals::default()).expect("en");
+        let mut en = Language::from_toml("name = \"English\"\ncode = \"en\"\nmorphology = \"en\"\n", &Morphologies::default()).expect("en");
         let escaped = text.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', "\\n").replace('\r', "\\r");
         let toml = format!("[t]\ntext = \"{escaped}\"\n[alts]\ntext = [\"{escaped}\", \"x\"]\n[v]\nby = \"a.number\"\none = \"{escaped}\"\nelse = \"{escaped}\"\n");
         if let Ok(templates) = Templates::parse("p", &toml) {
@@ -250,8 +252,8 @@ proptest! {
         }
         // `fi` and `generic` with the same templates: the nested messages and lists in their
         // args render in each module, or fail to and fall back, never a panic.
-        let mut fi = Language::from_toml("name = \"suomi\"\ncode = \"fi\"\nmorphology = \"fi\"\n", Plurals::default()).expect("fi");
-        let mut generic = Language::from_toml("name = \"x\"\ncode = \"x\"\nmorphology = \"generic\"\n[generic]\nforms = [\"nom\", \"pl\"]\nplural = \"pl\"\n", Plurals::default()).expect("generic");
+        let mut fi = Language::from_toml("name = \"suomi\"\ncode = \"fi\"\nmorphology = \"fi\"\n", &Morphologies::default()).expect("fi");
+        let mut generic = Language::from_toml("name = \"x\"\ncode = \"x\"\nmorphology = \"generic\"\n[generic]\nforms = [\"nom\", \"pl\"]\nplural = \"pl\"\n", &Morphologies::default()).expect("generic");
         for language in [&mut en, &mut fi, &mut generic] {
             if language.code() != "en" {
                 language.add_templates("p", &toml).ok();
@@ -319,7 +321,7 @@ proptest! {
         let _ = MapLexicon::parse("x:", &text);
         let _ = crate::lang::parse(&text);
         let _ = Templates::parse("x", &text);
-        let _ = Language::from_toml(&text, Plurals::default());
+        let _ = Language::from_toml(&text, &Morphologies::default());
         let mut plurals = Plurals::default();
         let _ = plurals.add(&text);
         let _ = plurals.plural(&text);
