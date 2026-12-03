@@ -361,10 +361,10 @@ it, `Use::Climb` per climb out (Escape artist 100 %, Athletics 50 % and no effec
 #1032: a step into a neutral creature that keeps its post, an automatic Dexterity check against
 11 plus its Willpower modifier, one more `Use::Wriggle` at 50 %; tests `wriggle_tests.rs`).
 
-## Tumble: plain misses
+## Tumble: only real dodges
 
-A blow at the player that comes back `Strike::Missed { by: None }` becomes a dodge one time in
-four (`World::plain_miss_dodged`, `world/character/train.rs`, called in `fight.rs` after `caught_shot`):
-one `chance(25)` on the training stream, so no keyed draw is made. Misses by a
-category stay as they are; blows between creatures or from the player draw nothing
-(`docs/design/skill-uses.md` Tu1).
+A blow at the player is a dodge, said "You dodge" and trained as `Use::Dodge`, only when
+`combat::strike` attributes the miss to the Dexterity or Dodge category (`Defence::why_missed`).
+A plain miss (`Strike::Missed { by: None }`) stays plain: it says "misses you" and trains
+nothing (#2575, which removed `docs/design/skill-uses.md` Tu1's one plain miss in four made a
+dodge).
