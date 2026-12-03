@@ -56,7 +56,8 @@ fn value(at: u64) -> f32 {
     ((at % 997) as f32 + 1.0) * 1e-4
 }
 
-/// The frames of a batch the render thread renders ahead at 48 kHz (5 ms, `audio/ahead.rs`).
+/// The frames of a batch the render thread renders ahead at 48 kHz (5 ms, `audio/ahead.rs`;
+/// private there, so the test checks it against the frames its stream is asked for, [`Live::batch`]).
 const BATCH: u64 = 240;
 
 /// How long a stream's render stalls at its [`Live::stall`].
@@ -71,6 +72,8 @@ struct Live {
     /// The frame of the piece it began at.
     start: u64,
     rendered: AtomicU64,
+    /// The frames of its last render: rendered ahead, the render thread's batch.
+    batch: AtomicU64,
     /// A frame (0: none): the render that counts past it then stalls for [`STALL`], once, as
     /// a thread taken off its core between a batch rendered and the batch handed on.
     stall: AtomicU64,
@@ -146,6 +149,7 @@ impl ascmearc_engine::frontend::Stream for Tone {
             self.at += 1;
         }
         let frames = out.len() as u64 / 2;
+        self.live.batch.store(frames, Ordering::SeqCst);
         let rendered = self.live.rendered.fetch_add(frames, Ordering::SeqCst) + frames;
         let stall = self.live.stall.load(Ordering::SeqCst);
         if stall != 0 && rendered >= stall && self.live.stall.swap(0, Ordering::SeqCst) != 0 {
@@ -691,6 +695,11 @@ fn rendered_ahead_a_piece_plays_the_same_samples_and_resumes_from_where_it_was_h
         heard += 256;
     }
     assert_eq!(live.stall.load(Ordering::SeqCst), 0, "the render stalled");
+    assert_eq!(
+        live.batch.load(Ordering::SeqCst),
+        BATCH,
+        "the render thread's batch"
+    );
     // The same mixer on one thread, the stream in it.
     let mut mixer: Mixer<Samples, Streamed> = Mixer::new(48000, 2).expect("a mixer");
     mixer.command(Command::Mix(params()));
@@ -745,8 +754,8 @@ fn rendered_ahead_a_piece_plays_the_same_samples_and_resumes_from_where_it_was_h
     let Some(Mark([at, 48000])) = mark else {
         panic!("a mark at 48 kHz: {mark:?}");
     };
-    assert_eq!(at % 240, 0);
-    assert!(at <= heard && heard - at < 240, "{at} of {heard}");
+    assert_eq!(at % BATCH, 0);
+    assert!(at <= heard && heard - at < BATCH, "{at} of {heard}");
     assert!(host.output.stop().is_some());
     let drops = record.drops();
     assert!(!drops.is_empty());
