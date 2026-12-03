@@ -146,7 +146,7 @@ Sustenance, of Wariness, of Health, and of the Alchemist; Mystic gained `weapon`
 and of the Bear `tool`. `magic/tests.rs`, `every_shipped_affix_effect_is_read_by_its_hook`,
 names each effect's reading module (an exhaustive match) and fails on a shipped affix whose
 effect that module never reads (a dead effect). **The skill suffixes** (C1, #636): of Seeking,
-of the Eagle, of the Stag, of the Leech, of the Picklock, of Disarming, of Appraisal, of Haggling (#666), of the
+of the Eagle, of the Stag, of the Healer (`of_the_leech`), of the Picklock, of Disarming, of Appraisal, of Haggling (#666), of the
 Scholar (Decipher script, #1270; Spellcraft has no suffix), of the Cutpurse, eleven tiers each (levels 1 to 40; 8–12 to 60–70 for the
 value skills, 4–6 to 36–42 for the five gated on `Skills::trains_effect` (of Appraisal keeps the value ladder, though Appraise is gated, #666), which help the
 trained only), weight 60, category the skill's id. `every_shipped_skill_suffix_raises_a_read_benefit`

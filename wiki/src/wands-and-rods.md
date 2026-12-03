@@ -78,7 +78,7 @@ the same Willpower, it costs the same and reaches as far.
 - **Teleport other** sends the first creature its bolt meets to a random free cell of the level. It
   counts as an attack: a [shopkeeper](shops.md) will not forgive it.
 - **Sleep** puts the creatures in its burst into a true sleep (not the drowsiness of the
-  [Sleep](magic.md#spell-sleep) spell). They take no turns until a noise, a blow, or a cry wakes them.
+  [Drowse](magic.md#spell-sleep) spell). They take no turns until a noise, a blow, or a cry wakes them.
 - **Terror** makes the creatures in its burst flee from you for a few turns.
 
 Rods are found unknown. Each kind has its own look for the whole game ("a pewter rod"). Using one,

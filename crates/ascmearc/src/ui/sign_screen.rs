@@ -43,7 +43,7 @@ impl Look {
 /// One gift as the reveal lists it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Gift {
-    /// "Fleet-footed", "but Slight" for a flaw.
+    /// "Brisk", "but Slight" for a flaw.
     name: String,
     /// What it does, in the game's words.
     words: String,
@@ -323,7 +323,7 @@ mod tests {
 
     #[test]
     fn flaws_read_but_and_enter_goes_on_esc_back() {
-        // A Salamander: Fleet-footed, Slip away, but Slight.
+        // A Salamander: Brisk, Slip away, but Slight.
         let seed = (1u64..5000)
             .find(|&seed| {
                 let d = draft(seed, "human");
@@ -334,7 +334,7 @@ mod tests {
             .expect("a salamander");
         let mut screen = SignScreen::new(&CONTENT, &draft(seed, "human"));
         let names: Vec<&str> = screen.gifts.iter().map(|g| g.name.as_str()).collect();
-        assert_eq!(&names[..3], ["Fleet-footed", "Slip away", "but Slight"]);
+        assert_eq!(&names[..3], ["Brisk", "Slip away", "but Slight"]);
         assert_eq!(screen.gifts[2].look, Look::Dim);
         assert_eq!(
             screen.handle(&Press::nav(Nav::Enter)),

@@ -73,7 +73,7 @@ school = "divination"
 status = "hasted"
 school = "transmutation"
 
-# Barkskin.
+# Willow's sway (id `barkskin`).
 [[status]]
 status = "barkskin"
 school = "transmutation"

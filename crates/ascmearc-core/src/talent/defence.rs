@@ -38,7 +38,7 @@ pub enum DefenceEffect {
     /// The Dodge penalty of combat stance `stance`, this percent smaller (100: none; Iron
     /// stance).
     StanceDodge { stance: CombatStance, percent: i32 },
-    /// Changing its combat stance costs an action, as a wait does (Set in its ways), not
+    /// Changing its combat stance costs an action, as a wait does (Set in your ways), not
     /// nothing.
     StanceCosts,
     /// A step that takes it out of reach of every hostile beside it costs this percent more

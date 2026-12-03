@@ -18,7 +18,7 @@ expression: "render(case, content.clone())"
                   │ Sleeping draught · glass · 250 g                             │
                   │                                                              │
                   │ Sickens whoever drinks it                                    │
-                  │ Thrown, it shatters and casts Sleep where it breaks          │
+                  │ Thrown, it shatters and casts Drowse where it breaks         │
                   │                                                              │
                   │ Esc close                                                    │
                   └──────────────────────────────────────────────────────────────┘

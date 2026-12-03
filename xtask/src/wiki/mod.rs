@@ -756,7 +756,7 @@ mod tests {
             "{potions}"
         );
         assert!(
-            potions.contains("| shatters into Sleep (rung 0): radius 1, Drowsy 2; range 6 |"),
+            potions.contains("| shatters into Drowse (rung 0): radius 1, Drowsy 2; range 6 |"),
             "{potions}"
         );
         assert!(
@@ -1005,7 +1005,7 @@ mod tests {
             "| `k`, an aristocrat's `n` | Missile weapon | Short bow (shoots arrows), long war bow (shoots arrows), \
              composite bow (shoots arrows), crossbow (shoots crossbow bolts), heavy crossbow \
              (shoots crossbow bolts), sling (shoots sling stones), wand of burning hands, wand of \
-             magic missile, wand of scorching ray, wand of sleep, wand of web, wand of shatter, wand of bind, wand of fireball, \
+             magic missile, wand of drowse, wand of scorching ray, wand of web, wand of shatter, wand of bind, wand of fireball, \
              wand of lightning bolt, rod of terror, rod of digging, rod of sleep, rod of teleport \
              other, any other weapon, and anything made for throwing |"
         ));
@@ -1653,10 +1653,29 @@ mod tests {
         // The signs' gifts with their exact rules, and the lucky days with their odds by race.
         let animals = text("horoscope-animals.md");
         assert!(
-            animals.contains("| 1 | Salamander | **Fleet-footed**: speed +5 %<br>**Slip away**"),
+            animals.contains("| 1 | Salamander | **Brisk**: speed +5 %<br>**Slip away**"),
             "{animals}"
         );
         assert!(animals.contains("**Slight** (flaw)"), "{animals}");
+        // A gift two animals share (Little loved: the Manticore's and the Barghest's) is anchored
+        // once, in the first row, and the later row links to it (#2588).
+        let raw = generate(&content);
+        let animals = &(raw.iter())
+            .find(|(n, _)| n == "horoscope-animals.md")
+            .expect("file")
+            .1;
+        assert_eq!(
+            animals.matches("id=\"talent-little-loved\"").count(),
+            1,
+            "{animals}"
+        );
+        let barghest = (animals.lines())
+            .find(|l| l.contains("| Barghest |"))
+            .expect("the Barghest's row");
+        assert!(
+            barghest.contains("[Little loved](") && barghest.contains("#talent-little-loved)"),
+            "{barghest}"
+        );
         // The sign-limited picks, by sign in the Great Race's order, the elements after.
         let picks = text("horoscope-talents.md");
         assert!(

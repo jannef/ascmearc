@@ -697,7 +697,7 @@ and are **dev-only**.
   sword: +4 to hit, 1d9+2 slashing`, `Off hand dagger: ...`, `Missile short bow: +3 to hit, 1d6
   piercing, range 10`; unidentified magic left out.
 - `talents`: the player's talents in the order taken, `Hardy`, `Skill focus (stealth)`, `Weapon
-  focus (long blades)`, a birth sign's gifts first, `Fleet-footed (sign)`, `Slight (sign,
+  focus (long blades)`, a birth sign's gifts first, `Brisk (sign)`, `Slight (sign,
   flaw)`, those their class gives marked `Haggler (class)`, a profane gift `Oak-hearted
   (profane)`, a profane bane `Withered (profane, bane)`; never what a rank gives.
 - `spells`: the spells the player knows with spell level, rank, and cost and what each does now,

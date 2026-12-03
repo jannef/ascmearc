@@ -515,7 +515,7 @@ fn crushing_blow_stunning_bash_stunning_fist_and_trip_land_their_statuses() {
     ranks(&mut w, player, &[("axes", 5)]);
     w.apply(&Action::Move(Dir::E));
     assert_eq!(severity(&w, post, "staggered"), 1);
-    // Stunning bash: a bash that hits.
+    // Staggering bash: a bash that hits.
     let mut w = world("#####\n#@p.#\n#####\n");
     give(&mut w, player, "wa_shield");
     ranks(&mut w, player, &[("shield_bash", 5)]);
@@ -528,7 +528,7 @@ fn crushing_blow_stunning_bash_stunning_fist_and_trip_land_their_statuses() {
         }
     }
     assert!(landed && severity(&w, post, "staggered") == 1);
-    // Stunning fist and Trip, on a critical: fired as the critical line fires them.
+    // Staggering fist and Trip, on a critical: fired as the critical line fires them.
     let fired = |w: &World, skill: &str, style: &str| Fired {
         other: post,
         kind: AttackKind::Melee,

@@ -100,7 +100,7 @@ a rung up.
 
 A scroll is **free of [mana](mana.md#spending-it)**. Anyone can try one, even a
 [warrior](class-warrior.md), by making [the check](#making-out-a-scroll). A spell on yourself
-([Haste](magic.md#spell-haste), [Barkskin](magic.md#spell-barkskin),
+([Haste](magic.md#spell-haste), [Willow's sway](magic.md#spell-barkskin),
 [Blessing](magic.md#spell-blessing)) is read at once. Any other spell is aimed first, as below.
 [Mend](magic.md#spell-mend) and [Cure wounds](magic.md#spell-cure-wounds) are aimed at the
 creature beside you that you want to heal, or at yourself.

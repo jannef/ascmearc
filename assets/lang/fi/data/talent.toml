@@ -66,7 +66,7 @@ description = { text = "Rankaisu, joka lähettää kutsutut takaisin sinne, mist
 description = { text = "Väkäsesi viiltävät niitä, jotka lyövät sinua lähitaistelussa.", of = "786814" }
 
 [barkskin]
-description = { text = "Ihosi kovettuu hetkeksi kuin kaarna (loitsu, maksaa manaa): iskut osuvat sinuun harvemmin.", of = "d8335e" }
+description = { text = "Huojut hetken kuin paju tuulessa (loitsu, maksaa manaa): iskut osuvat sinuun harvemmin.", of = "31ef9b" }
 
 [barrow_eyed]
 description = { text = "Näet hieman pimeään, kuin se olisi ohuempaa.", of = "ae9653" }
@@ -508,9 +508,6 @@ description = { text = "Ime vierelläsi olevasta ruumiista se elämä, mitä sii
 
 [great_cleave]
 description = { text = "Halkaisusi jatkuu niin kauan kuin iskusi tappavat, kerran kutakin vierelläsi olevaa vihollista kohti vuorossa.", of = "e0bc6c" }
-
-[grim_company]
-description = { text = "Kauppiaat ajattelevat sinusta huonommin: hinnat liikkuvat 10 % sinua vastaan.", of = "7480d5" }
 
 [haggler]
 description = { text = "Et koskaan maksa ensimmäistä hintaa: kauppiaat tekevät kanssasi parempia kauppoja.", of = "fe1679" }

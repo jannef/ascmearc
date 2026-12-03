@@ -83,12 +83,12 @@ fn perception_shows_the_seen_buffs_and_hexes() {
     assert!(seen.contains(&status("barkskin")), "{seen:?}");
 }
 
-/// The bark-skinned kobold archer in the dark alcove, in line with the player through the gap.
+/// The swaying (Willow's sway) kobold archer in the dark alcove, in line with the player through the gap.
 const ALCOVE: Pos = Pos::new(3, 6);
 
 #[test]
 fn a_buffed_creature_in_the_dark_sheds_no_light() {
-    // The glow is drawn, not shed (#2173): the bark-skinned archer stays in the dark, unseen, and
+    // The glow is drawn, not shed (#2173): the swaying archer stays in the dark, unseen, and
     // no light stands on its cell.
     let world = hall();
     let view = world.perception();
