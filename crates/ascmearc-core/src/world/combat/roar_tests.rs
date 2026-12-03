@@ -128,6 +128,8 @@ fn a_foe_that_quailed_is_not_checked_again_this_fight() {
     w.state.actors.retain(|_, a| a.pos.x < 10 || a.id == player);
     let skeleton = at(&w, 3, 2);
     w.state.actors.remove(&skeleton);
+    // Beside the player, where a kobold's duller ears hear the roar.
+    w.state.actors.get_mut(&rat).expect("rat").pos = Pos::new(2, 1);
     let skills = axe_skills(&w);
     w.roar(player, (AttackKind::Melee, None, skills), &mut Vec::new());
     assert!(frightened(&w, rat));
