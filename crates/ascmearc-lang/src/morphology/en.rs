@@ -35,7 +35,7 @@ pub fn or_list<S: AsRef<str>>(words: &[S]) -> String {
 }
 
 /// Words in a list with `conjunction` before the last, and the Oxford comma before it from three
-/// words on (the owner, #1548).
+/// words on.
 pub fn joined<S: AsRef<str>>(words: &[S], conjunction: &str) -> String {
     match words {
         [] => String::new(),

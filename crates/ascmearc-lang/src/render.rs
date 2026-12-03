@@ -54,7 +54,7 @@ pub const LINES_FORM: &str = "lines";
 
 /// The form a screen asks of a name it shows alone (a list row, a heading, the status bar): the
 /// lexicon word's own `label` form (the data's name as written, "Twin Blades", where a sentence
-/// says "twin blades"), else the phrase `bare` with a capital. Every language has it (#2000).
+/// says "twin blades"), else the phrase `bare` with a capital. Every language has it.
 pub const LABEL_FORM: &str = "label";
 
 /// Why one language could not render an entry: the next in the chain is tried.

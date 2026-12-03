@@ -77,7 +77,7 @@ pub enum Arg {
     /// A thing or a creature, as perceived when it was said ([`Phrase`]).
     Phrase(Phrase),
     /// A count or amount; the language decides digits or words. In the `flavour` role, which of
-    /// a template's alternatives core picked.
+    /// a template's alternatives the program picked.
     Number(i64),
     /// Verbatim text: a name typed by the user, a label word.
     Text(String),
@@ -103,9 +103,9 @@ pub enum Arg {
     /// as bound (this argument, or `{key:help}` in a template), through [`crate::Keys`].
     Key(String),
     /// A message inside this one: a template's id and its args, rendered in the same language
-    /// and register as the line it stands in (`docs/dev/localization.md` "Nested messages"). In
-    /// a list said `lines`, several lines said as one; in a list said `and`, items that each
-    /// take their own form (a template per item, picking by the item's own features).
+    /// and register as the line it stands in. In a list said `lines`, several lines said as one;
+    /// in a list said `and`, items that each take their own form (a template per item, picking by
+    /// the item's own features).
     Msg {
         id: MessageId,
         #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
