@@ -16,6 +16,8 @@ const SDF: &str = include_str!("sdf.wgsl");
 const SHAPE: &str = include_str!("shape.wgsl");
 /// The map console's burn mask, read by the console.
 const BURN: &str = include_str!("burn.wgsl");
+/// The animation curves the console and the free glyphs share (`wave`, `pulse`).
+const ANIM: &str = include_str!("anim.wgsl");
 const CONSOLE: &str = include_str!("console.wgsl");
 const FREE_GLYPH: &str = include_str!("free_glyph.wgsl");
 const GLOW: &str = include_str!("glow.wgsl");
@@ -43,9 +45,9 @@ pub(super) fn console() -> String {
         // A renamed or reworded switch would leave the skips on, and the test comparing
         // nothing.
         assert_ne!(burn, BURN, "no `BURN_SKIP` switch in burn.wgsl");
-        return join(&[FRAME, FULLSCREEN, LIGHTING, SHAPE, &burn, CONSOLE]);
+        return join(&[FRAME, FULLSCREEN, LIGHTING, SHAPE, &burn, ANIM, CONSOLE]);
     }
-    join(&[FRAME, FULLSCREEN, LIGHTING, SHAPE, BURN, CONSOLE])
+    join(&[FRAME, FULLSCREEN, LIGHTING, SHAPE, BURN, ANIM, CONSOLE])
 }
 
 #[cfg(test)]
@@ -57,7 +59,7 @@ thread_local! {
 
 /// The free glyphs: `vertex` and `fragment`.
 pub(super) fn free_glyph() -> String {
-    join(&[FRAME, SDF, SHAPE, FREE_GLYPH])
+    join(&[FRAME, SDF, SHAPE, ANIM, FREE_GLYPH])
 }
 
 /// The glow: `vertex` and `fragment`.

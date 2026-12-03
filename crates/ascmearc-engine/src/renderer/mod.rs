@@ -31,6 +31,8 @@ pub mod bloom;
 #[cfg(test)]
 mod burn_tests;
 mod bytes;
+#[cfg(test)]
+mod curve_tests;
 pub mod exposure;
 mod fill_probe;
 mod frost;

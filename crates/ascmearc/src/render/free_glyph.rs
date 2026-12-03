@@ -16,10 +16,14 @@
 //! glyph's, with the way the light falls across it read from the map's light at its centre, so
 //! a creature on the move is lit as it is standing in its cell.
 
+use super::anim::Curve;
 use super::atlas::{self, GlyphAtlas};
 use super::grid::MapGrid;
 use super::lighting::Leans;
-use crate::frontend::{self, GLYPH_CRISP, GLYPH_MORPH, GLYPH_SHAPED, GLYPH_SKY, GlyphInstance};
+use crate::frontend::{
+    self, CURVE_PULSE, CURVE_STILL, CURVE_WAVE, GLYPH_CRISP, GLYPH_MORPH, GLYPH_SHAPED, GLYPH_SKY,
+    GlyphInstance,
+};
 use crate::render::Rect;
 use crate::render::color::LinearRgba;
 use glam::{UVec2, Vec2};
@@ -47,6 +51,11 @@ pub struct FreeGlyph {
     pub morph: Option<Morph>,
     /// Its shape light, if it is lit by its shape.
     pub shape: Option<GlyphShape>,
+    /// How it moves or grows in place, if it does (a creature's `wave`, an altar's `pulse`):
+    /// the shader animates it from the frame's visual time, so the glyph stays the same from
+    /// frame to frame while it only animates. On a curve the glyph is cell-sized at `pos`:
+    /// `scale` is not read.
+    pub curve: Option<Curve>,
 }
 
 impl FreeGlyph {
@@ -63,6 +72,7 @@ impl FreeGlyph {
             under_sky: false,
             morph: None,
             shape: None,
+            curve: None,
         }
     }
 
@@ -83,10 +93,28 @@ impl FreeGlyph {
         }
     }
 
+    /// The glyph as its curve has it at `time` (cells of `cell` pixels), on no curve: moved and
+    /// scaled as the shader would draw it then. For a picture that holds the glyph still.
+    pub fn held(self, time: f32, cell: Vec2) -> Self {
+        let Some(curve) = self.curve else {
+            return self;
+        };
+        let (offset, scale) = curve.at(time);
+        Self {
+            pos: self.pos + offset * cell.x,
+            scale,
+            curve: None,
+            ..self
+        }
+    }
+
     /// Whether the glyph sits exactly on the pixel grid, unscaled and upright, so it can be drawn
-    /// 1:1.
+    /// 1:1. A glyph on a curve is at its rest (the shader draws it smooth when the curve moves
+    /// or scales it).
     pub fn is_crisp(&self) -> bool {
-        self.scale == 1.0 && self.turn == 0.0 && self.pos == self.pos.round()
+        (self.scale == 1.0 || self.curve.is_some())
+            && self.turn == 0.0
+            && self.pos == self.pos.round()
     }
 }
 
@@ -252,7 +280,9 @@ fn glyph_instances(
         .iter()
         .map(|g| {
             let b = &g.bands;
-            let size = cell * g.scale;
+            // On a curve the shader moves and scales the cell itself.
+            let scale = if g.curve.is_some() { 1.0 } else { g.scale };
+            let size = cell * scale;
             let min = g.pos + (cell - size) * 0.5;
             let max = min + size;
             // `from_angle(0)` is exactly upright; most glyphs are, so skip its sine and cosine.
@@ -286,9 +316,23 @@ fn glyph_instances(
                 morph: morph.map_or([0; 2], |m| [u32::from(slot(m.into)), m.t.to_bits()]),
                 sides,
                 tilt,
+                curve: g.curve.map_or([CURVE_STILL, 0, 0, 0], curve),
             }
         })
         .collect()
+}
+
+/// A curve as the shader takes it: its kind, and its rate, amount, and phase as bits.
+fn curve(c: Curve) -> [u32; 4] {
+    let (kind, rate, amount, phase) = match c {
+        Curve::Wave {
+            speed,
+            amount,
+            phase,
+        } => (CURVE_WAVE, speed, amount, phase),
+        Curve::Pulse { bpm, amount, phase } => (CURVE_PULSE, bpm, amount, phase),
+    };
+    [kind, rate.to_bits(), amount.to_bits(), phase.to_bits()]
 }
 
 #[cfg(test)]
@@ -399,6 +443,109 @@ mod tests {
         assert_eq!(upright[0].turn, [1.0, 0.0]);
         assert_eq!(corner(&upright[0], 0).to_array(), upright[0].min);
         assert_eq!(corner(&upright[0], 2).to_array(), upright[0].max);
+    }
+
+    /// The rectangle and the flags of a glyph on a curve at `time`, as `free_glyph.wgsl`'s
+    /// vertex shader makes them (the curves are `anim.rs`'s, which `anim.wgsl` mirrors).
+    fn shader_rect(g: &GlyphInstance, cell: Vec2, time: f32) -> ([f32; 2], [f32; 2], u32) {
+        let [kind, rate, amount, phase] = g.curve;
+        let (rate, amount, phase) = (
+            f32::from_bits(rate),
+            f32::from_bits(amount),
+            f32::from_bits(phase),
+        );
+        let (offset, scale) = match kind {
+            CURVE_WAVE => (
+                super::super::anim::wave_offset(time, rate, amount, phase),
+                1.0,
+            ),
+            CURVE_PULSE => (
+                Vec2::ZERO,
+                super::super::anim::pulse_scale(time, rate, amount, phase),
+            ),
+            _ => return (g.min, g.max, g.glyph[1]),
+        };
+        let size = cell * scale;
+        let lo = Vec2::from(g.min) + offset * cell.x + (cell - size) * 0.5;
+        let hi = lo + size;
+        let moved = scale != 1.0 || offset != Vec2::ZERO;
+        let flags = if moved {
+            g.glyph[1] & !GLYPH_CRISP
+        } else {
+            g.glyph[1]
+        };
+        (lo.to_array(), hi.to_array(), flags)
+    }
+
+    // #2543: a glyph on a curve crosses as its cell at rest and its curve, and the shader draws
+    // it where the client drew it before: the glyph moved and scaled by the curve on the CPU
+    // (`FreeGlyph::held`), to the bit, crisp only where that one was.
+    #[test]
+    fn a_glyph_on_a_curve_is_drawn_where_the_curve_has_it() {
+        let cell = Vec2::new(11.0, 22.0);
+        let at = Vec2::new(143.0, 66.0);
+        let curves = [
+            Curve::Pulse {
+                bpm: 54.0,
+                amount: 0.18,
+                phase: 0.37,
+            },
+            Curve::Wave {
+                speed: 0.6,
+                amount: 0.2,
+                phase: 0.81,
+            },
+        ];
+        for curve in curves {
+            let g = FreeGlyph {
+                curve: Some(curve),
+                ..glyph(at, 1.0)
+            };
+            let sent = glyph_instances(&[g], cell, |_| 3)[0];
+            assert_eq!(
+                (sent.min, sent.max),
+                (at.to_array(), (at + cell).to_array())
+            );
+            assert_eq!(sent.glyph[1], GLYPH_CRISP, "at rest it is crisp");
+            let mut rested = false;
+            for i in 0..400 {
+                let time = i as f32 * 0.0173;
+                let before = glyph_instances(&[g.held(time, cell)], cell, |_| 3)[0];
+                let drawn = shader_rect(&sent, cell, time);
+                assert_eq!(drawn, (before.min, before.max, before.glyph[1]), "{time}");
+                rested |= drawn.2 == GLYPH_CRISP;
+            }
+            assert_eq!(
+                rested,
+                matches!(curve, Curve::Pulse { .. }),
+                "a pulse rests"
+            );
+        }
+        // Without a curve the glyph is as it was.
+        let plain = glyph_instances(&[glyph(at, 1.5)], cell, |_| 3)[0];
+        assert_eq!(plain.curve, [CURVE_STILL, 0, 0, 0]);
+        assert_eq!(glyph(at, 1.5).held(3.0, cell), glyph(at, 1.5));
+    }
+
+    // #2543: a glyph that only animates is the same glyph frame after frame, so nothing of the
+    // layer crosses again.
+    #[test]
+    fn a_glyph_on_a_curve_crosses_once() {
+        let mut layer = Layer::default();
+        let pulsing = FreeGlyph {
+            curve: Some(Curve::Pulse {
+                bpm: 54.0,
+                amount: 0.18,
+                phase: 0.5,
+            }),
+            ..glyph(Vec2::ZERO, 1.0)
+        };
+        layer.free.push(pulsing);
+        let first = packed(&mut layer, false).instances.expect("the glyph");
+        assert_eq!(first[0].curve[0], CURVE_PULSE);
+        layer.free.clear();
+        layer.free.push(pulsing);
+        assert_eq!(packed(&mut layer, false).instances, None);
     }
 
     #[test]

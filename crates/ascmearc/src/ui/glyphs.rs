@@ -21,7 +21,7 @@ use super::flinch::paled;
 use super::motion::Motion;
 use crate::client::watch::Tracked;
 use crate::game::Game;
-use crate::render::anim::{self, AnimFrame};
+use crate::render::anim::{self, AnimFrame, Curve};
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{Bands, FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
@@ -56,11 +56,14 @@ pub(super) fn emit(
     // Terrain first, so creatures draw on top.
     for &(p, terrain) in &grid.free_terrain {
         let def = content.terrain(terrain);
+        let phase = anim::cell_phase(p);
         let frame = def.anim.as_ref().map_or(AnimFrame::STILL, |a| {
-            through_palette(anim::evaluate(a, time, anim::cell_phase(p)), settings)
+            through_palette(anim::evaluate(a, time, phase), settings)
         });
         let at = Vec2::new(p.x as f32, p.y as f32);
         let mut g = glyph(grid, at, def.glyph, palette(def.fg), frame);
+        // Its pulse is the shader's, so the glyph is the same every frame.
+        g.curve = def.anim.as_ref().and_then(|a| Curve::of(a, phase));
         g.color = lit(g.color, light, at, at, TERRAIN_FLOOR);
         // Only a feature is one object in its cell: a surface's glyphs take no tilt.
         let tilt = if def.ground.is_some() { tilt } else { 0.0 };
@@ -68,12 +71,13 @@ pub(super) fn emit(
     }
     for actor in view.actors() {
         let def = content.creature(actor.creature);
-        let frame = match &def.anim {
-            Some(a) if effects.glyph_animation => {
-                through_palette(anim::evaluate(a, time, creature_phase(actor.id)), settings)
-            }
-            _ => AnimFrame::STILL,
-        };
+        let anim = def.anim.as_ref().filter(|_| effects.glyph_animation);
+        let phase = creature_phase(actor.id);
+        let frame = anim.map_or(AnimFrame::STILL, |a| {
+            through_palette(anim::evaluate(a, time, phase), settings)
+        });
+        // Its bob or its pulse is the shader's.
+        let curve = anim.and_then(|a| Curve::of(a, phase));
         let at = motion.actor_pos(actor.id, actor.pos, time);
         // A flinch from a blow: a lean of a pixel or two, and a pale blink before the light.
         let flinch = motion.flinch(actor.id, actor.pos, time);
@@ -100,6 +104,7 @@ pub(super) fn emit(
         }
         let mut g = glyph(grid, at, actor.glyph(content), colour(fg), frame);
         g.pos += lean;
+        g.curve = curve;
         let mut g = g.shaped(&leans, grid, tilt);
         // Each band is lit and glows as the glyph does: they share its light.
         let finish = |color| {
@@ -267,11 +272,7 @@ fn glyph(grid: &MapGrid, at: Vec2, ch: char, fg: Rgb, frame: AnimFrame) -> FreeG
             color.blue + (tint.blue - color.blue) * weight,
         );
     }
-    let pos = grid.to_screen(at) + frame.offset * grid.cell.x;
-    FreeGlyph {
-        scale: frame.scale,
-        ..FreeGlyph::upright(pos, frame.glyph.unwrap_or(ch), color)
-    }
+    FreeGlyph::upright(grid.to_screen(at), frame.glyph.unwrap_or(ch), color)
 }
 
 #[cfg(test)]
@@ -296,14 +297,63 @@ mod tests {
         );
         assert_eq!(g.pos, Vec2::new(32.0, 20.0));
         assert!(g.is_crisp());
-        let swaying = AnimFrame {
-            offset: Vec2::new(0.1, 0.0),
+        let cycling = AnimFrame {
             glyph: Some('≈'),
             ..AnimFrame::STILL
         };
-        let g = glyph(&grid, Vec2::new(4.0, 3.0), '~', Rgb::WHITE, swaying);
-        assert!((g.pos.x - 33.1).abs() < 1e-4 && g.ch == '≈');
-        assert!(!g.is_crisp());
+        let g = glyph(&grid, Vec2::new(4.0, 3.0), '~', Rgb::WHITE, cycling);
+        assert!(g.pos == Vec2::new(32.0, 20.0) && g.ch == '≈');
+        // On a curve it stays at its rest: the shader moves it.
+        let swaying = FreeGlyph {
+            curve: Some(Curve::Wave {
+                speed: 0.6,
+                amount: 0.2,
+                phase: 0.3,
+            }),
+            ..g
+        };
+        assert!(swaying.is_crisp());
+    }
+
+    // #2543: an altar's pulse is the shader's: the glyph pushed for it is the same at every
+    // moment, so its instance is too (and crosses once), while the pulse still beats.
+    #[test]
+    fn a_pulsing_altar_is_the_same_glyph_at_every_moment() {
+        let content = std::sync::Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let altar = content.terrain_id("altar").expect("altar");
+        let world = ascmearc_core::World::new(content, "showcase", None).expect("world");
+        let game = Tracked::new(Game::from_world(world, "test-1".into()));
+        let grid = MapGrid {
+            cell: Vec2::new(11.0, 22.0),
+            free_terrain: vec![(Pos::new(7, 14), altar)],
+            ..Default::default()
+        };
+        let settings = Tracked::new(Settings::default());
+        let effects = Effects::default();
+        assert!(effects.glyph_animation);
+        let at = |seconds: f32| {
+            let mut free = FreeGlyphs::default();
+            let visual = VisualTime {
+                seconds,
+                frozen: false,
+            };
+            let light = VisualLight::default();
+            let motion = Motion::default();
+            emit(
+                &game, &grid, &motion, &visual, &effects, &settings, &light, &mut free,
+            );
+            free.glyphs()[0]
+        };
+        let first = at(0.0);
+        assert!(matches!(first.curve, Some(Curve::Pulse { .. })));
+        let scales: Vec<f32> = (1..60)
+            .map(|i| {
+                let t = i as f32 * 0.05;
+                assert_eq!(at(t), first, "{t}");
+                first.held(t, grid.cell).scale
+            })
+            .collect();
+        assert!(scales.iter().any(|&s| s > 1.1) && scales.contains(&1.0));
     }
 
     #[test]

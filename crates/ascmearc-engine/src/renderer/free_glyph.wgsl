@@ -1,6 +1,7 @@
 // Free-glyph layer: one instance per glyph, all in one instance buffer, drawn in one or two
 // draws of six vertices an instance (the triangles `0 1 2` and `0 2 3` of its quad's corners,
-// clockwise from the top left). `frame.wgsl`, `sdf.wgsl`, and `shape.wgsl` are joined before it.
+// clockwise from the top left). `frame.wgsl`, `sdf.wgsl`, `shape.wgsl`, and `anim.wgsl` are
+// joined before it.
 //
 // The vertex shader makes a corner from the instance's unturned rectangle and its turn, in
 // framebuffer pixels, and maps it straight to clip space (`clip_from_pixels`), so glyphs line
@@ -18,6 +19,12 @@
 // glyphs take it in the console: its sides, tilt, and turn come with it (the client works the
 // sides out of the light where the glyph is; the shader turns the pixel's place into the
 // screen's directions, where the sides are).
+//
+// A glyph on a curve (`CURVE_WAVE`, `CURVE_PULSE`: a creature's bob, an altar's heartbeat) is
+// animated here from the frame's visual time, so its instance stays the same frame after frame
+// while it only animates. Its rectangle is its cell at rest; the vertex shader moves and
+// scales it as the client's `glyph_instances` would (the curves are `anim.wgsl`'s), and draws
+// it from the smooth atlas while it is off its rest.
 
 
 struct FreeGlyphParams {
@@ -48,6 +55,11 @@ const SKY: u32 = 2u;
 const MORPH: u32 = 4u;
 // Glyph flag: lit by its shape (`shape`), the seam's `GLYPH_SHAPED`.
 const SHAPED: u32 = 8u;
+
+// A glyph's curve (`Instance::curve`'s kind), the seam's `CURVE_WAVE` and `CURVE_PULSE`; 0 is
+// none.
+const CURVE_WAVE: u32 = 1u;
+const CURVE_PULSE: u32 = 2u;
 
 // How much thicker a morph is drawn halfway, in cell widths (none at its ends): strokes a
 // stroke's width apart would otherwise thin away to nothing between two glyphs.
@@ -88,6 +100,8 @@ struct Instance {
     // (`shape_gain`).
     @location(9) sides: vec4<f32>,
     @location(10) tilt: vec2<f32>,
+    // The curve: its kind, and its rate, amount, and phase (f32 bits).
+    @location(11) curve: vec4<u32>,
 };
 
 struct VertexOutput {
@@ -109,11 +123,36 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
     let corner = array<u32, 6>(0u, 1u, 2u, 0u, 2u, 3u)[index];
     let right = corner == 1u || corner == 2u;
     let down = corner >= 2u;
-    let at = vec2(select(glyph.min.x, glyph.max.x, right), select(glyph.min.y, glyph.max.y, down));
+    var lo = glyph.min;
+    var hi = glyph.max;
+    var flags = glyph.glyph.y;
+    let kind = glyph.curve.x;
+    if kind == CURVE_WAVE || kind == CURVE_PULSE {
+        let rate = bitcast<f32>(glyph.curve.y);
+        let amount = bitcast<f32>(glyph.curve.z);
+        let phase = bitcast<f32>(glyph.curve.w);
+        var offset = vec2(0.0);
+        var scale = 1.0;
+        if kind == CURVE_WAVE {
+            offset = wave_offset(frame.time, rate, amount, phase);
+        } else {
+            scale = pulse_scale(frame.time, rate, amount, phase);
+        }
+        // As the client's `glyph_instances` makes a rectangle: the cell moved by the offset
+        // (in cell widths) and scaled about its centre, in the same order of operations.
+        let cell = params.cell_size;
+        let size = cell * scale;
+        lo = glyph.min + offset * cell.x + (cell - size) * 0.5;
+        hi = lo + size;
+        if scale != 1.0 || any(offset != vec2(0.0)) {
+            flags = flags & ~CRISP;
+        }
+    }
+    let at = vec2(select(lo.x, hi.x, right), select(lo.y, hi.y, down));
     // Turned about the centre with the same operations in the same order as the client's
     // `Vec2::rotate` before (#2535), so the corners are where its vertices were, to the bit:
     // an upright glyph's are its rectangle's.
-    let centre = (glyph.min + glyph.max) * 0.5;
+    let centre = (lo + hi) * 0.5;
     let d = at - centre;
     let c = glyph.turn.x;
     let s = glyph.turn.y;
@@ -123,7 +162,7 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
     // The corner's place in the glyph's cell, whatever its scale.
     out.local = vec2(select(0.0, params.cell_size.x, right), select(0.0, params.cell_size.y, down));
     out.color = glyph.color;
-    out.glyph = glyph.glyph;
+    out.glyph = vec4(glyph.glyph.x, flags, glyph.glyph.zw);
     out.band1 = glyph.band1;
     out.band2 = glyph.band2;
     out.band3 = glyph.band3;

@@ -267,7 +267,11 @@ impl MapPresentation {
             }
             // The run's last frame: what the map shows is copied, and the layers emptied.
             let origin = layout.origin - layout.cell.as_vec2();
-            let glyphs = self.free.glyphs();
+            // A picture: a glyph on a curve (an altar's pulse) is held where it was.
+            let (seconds, cell) = (shared.visual.seconds, self.grid.cell);
+            let glyphs: Vec<_> = (self.free.glyphs().iter())
+                .map(|g| g.held(seconds, cell))
+                .collect();
             // The title's grid: the UI console's cells and one more on every side.
             let (cols, rows) = (shared.console.cols(), shared.console.rows());
             let extent = IVec2::new(cols as i32, rows as i32) + 2;
@@ -281,7 +285,7 @@ impl MapPresentation {
                 easel: Easel::new(&title.canvas, window, layout.cell.as_vec2()),
                 brush: &title.brush,
             };
-            let sheet = Sheet::take(scene, title.seed, grid, light, glyphs, on, spot, work);
+            let sheet = Sheet::take(scene, title.seed, grid, light, &glyphs, on, spot, work);
             self.memory.death.keep(sheet, layout.generation);
             self.begin();
         }

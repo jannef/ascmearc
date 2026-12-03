@@ -33,8 +33,8 @@ pub use layers::{
 };
 pub use particles::{CellMask, EmitterRow, KindRow, ParticleDraw, ParticleParams, Particles};
 pub use quads::{
-    FreeGlyphParams, FreeGlyphs, GLYPH_CRISP, GLYPH_MORPH, GLYPH_SHAPED, GLYPH_SKY, Glow,
-    GlowAtlas, GlowParams, GlowVertex, GlyphInstance, NO_GLYPH,
+    CURVE_PULSE, CURVE_STILL, CURVE_WAVE, FreeGlyphParams, FreeGlyphs, GLYPH_CRISP, GLYPH_MORPH,
+    GLYPH_SHAPED, GLYPH_SKY, Glow, GlowAtlas, GlowParams, GlowVertex, GlyphInstance, NO_GLYPH,
 };
 
 #[cfg(test)]

@@ -3,9 +3,13 @@
 //!
 //! Everything here is a pure function of visual time, so `--freeze-time` makes frames
 //! reproducible. Animation that stays inside its cell (`wave`, `flow`, `shimmer`, `cycle`) runs in
-//! the grid shader (`console.wgsl`, which mirrors the curves below) from per-cell data. The
-//! free-glyph layer evaluates the same curves on the CPU ([`evaluate`]) for creatures and for
-//! `pulse`, which grows beyond its cell.
+//! the grid shader (`console.wgsl`, which mirrors the curves below) from per-cell data. On the
+//! free-glyph layer (creatures, and `pulse` terrain, which grows beyond its cell) a glyph that
+//! moves or grows (`wave`, `pulse`) carries its [`Curve`], which the free-glyph shader evaluates
+//! from the frame's visual time, so the glyph's instance stays the same while it only animates;
+//! what changes its colour or its glyph (`shimmer`, `cycle`) is evaluated here ([`evaluate`]).
+//! The curves both shaders share are the engine's `anim.wgsl`; `shader_constants_match` holds its
+//! numbers against these.
 //!
 //! Water (still water is a `wave`, running water a `flow`, either may glint) is in
 //! [`super::water`].
@@ -148,13 +152,53 @@ pub fn pulse_scale(time: f32, bpm: f32, amount: f32, phase: f32) -> f32 {
     1.0 + amount * heartbeat(time * bpm / 60.0 + phase)
 }
 
-/// An animation evaluated at one moment, for the free-glyph layer.
+/// A free glyph's motion, which the free-glyph shader evaluates from the frame's visual time
+/// (`frontend::CURVE_WAVE`, `frontend::CURVE_PULSE`; `anim.wgsl`): the glyph's instance carries
+/// it unchanged while the glyph only animates.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Curve {
+    /// [`wave_offset`]: a bob with a sideways sway, `amount` cell widths, `speed` a second.
+    Wave { speed: f32, amount: f32, phase: f32 },
+    /// [`pulse_scale`]: a heartbeat of `amount` at `bpm` beats a minute.
+    Pulse { bpm: f32, amount: f32, phase: f32 },
+}
+
+impl Curve {
+    /// The curve of `anim` for a glyph whose phase is `phase` (in cycles), if it moves or grows
+    /// the glyph (`wave`, `pulse`).
+    pub fn of(anim: &GlyphAnim, phase: f32) -> Option<Curve> {
+        match *anim {
+            GlyphAnim::Wave { speed, amount, .. } => Some(Curve::Wave {
+                speed,
+                amount,
+                phase,
+            }),
+            GlyphAnim::Pulse { bpm, amount } => Some(Curve::Pulse { bpm, amount, phase }),
+            _ => None,
+        }
+    }
+
+    /// Where the curve has the glyph at `time`: its offset from its cell, in cell widths, and
+    /// its scale about the cell centre. What the shader draws, here for the tests and for the
+    /// glyphs a picture holds still.
+    pub fn at(self, time: f32) -> (Vec2, f32) {
+        match self {
+            Curve::Wave {
+                speed,
+                amount,
+                phase,
+            } => (wave_offset(time, speed, amount, phase), 1.0),
+            Curve::Pulse { bpm, amount, phase } => {
+                (Vec2::ZERO, pulse_scale(time, bpm, amount, phase))
+            }
+        }
+    }
+}
+
+/// An animation evaluated at one moment, for the free-glyph layer: what changes the glyph's
+/// colour or the glyph itself. Its motion is a [`Curve`], which the shader evaluates.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AnimFrame {
-    /// Offset from the glyph's cell, in cell widths.
-    pub offset: Vec2,
-    /// Scale about the cell center.
-    pub scale: f32,
     /// The glyph to show instead of the base glyph (`cycle`).
     pub glyph: Option<char>,
     /// Blend of the foreground toward a color (`shimmer`): the color and its weight.
@@ -164,23 +208,19 @@ pub struct AnimFrame {
 impl AnimFrame {
     /// No animation.
     pub const STILL: AnimFrame = AnimFrame {
-        offset: Vec2::ZERO,
-        scale: 1.0,
         glyph: None,
         tint: None,
     };
 }
 
-/// Evaluates `anim` at `time` for a glyph whose phase is `phase` (in cycles).
+/// Evaluates `anim` at `time` for a glyph whose phase is `phase` (in cycles): its colour and
+/// its glyph. A `wave` or a `pulse` is still here: it is the glyph's [`Curve`].
 pub fn evaluate(anim: &GlyphAnim, time: f32, phase: f32) -> AnimFrame {
     let mut frame = AnimFrame::STILL;
     match anim {
-        GlyphAnim::Wave { speed, amount, .. } => {
-            frame.offset = wave_offset(time, *speed, *amount, phase);
-        }
-        // Running water is terrain in the grid; a free glyph has no flow to follow.
-        GlyphAnim::Flow { .. } => {}
-        GlyphAnim::Pulse { bpm, amount } => frame.scale = pulse_scale(time, *bpm, *amount, phase),
+        // The shader's ([`Curve`]). Running water is terrain in the grid; a free glyph has no
+        // flow to follow.
+        GlyphAnim::Wave { .. } | GlyphAnim::Pulse { .. } | GlyphAnim::Flow { .. } => {}
         GlyphAnim::Shimmer { color, speed } => {
             frame.tint = Some((*color, shimmer_mix(time, *speed, phase)));
         }
@@ -390,11 +430,77 @@ mod tests {
             ("KIND_SHIMMER", KIND_SHIMMER as f32),
             ("KIND_CYCLE", KIND_CYCLE as f32),
             ("KIND_FLOW", KIND_FLOW as f32),
-            ("WAVE_SWAY", WAVE_SWAY),
         ] {
             assert_eq!(crate::render::shader_const(src, name), value, "{name}");
         }
         assert!(src.contains(&format!("array<GridAnim, {MAX_GRID_ANIMS}>")));
+        // The curves the console and the free glyphs share.
+        let curves = crate::render::shader_source!("anim");
+        for (name, value) in [
+            ("PI", PI),
+            ("TAU", TAU),
+            ("WAVE_SWAY", WAVE_SWAY),
+            ("LUB_CENTER", LUB.0),
+            ("LUB_HALF_WIDTH", LUB.1),
+            ("DUB_CENTER", DUB.0),
+            ("DUB_HALF_WIDTH", DUB.1),
+            ("DUB_HEIGHT", DUB_HEIGHT),
+        ] {
+            let shader = crate::render::shader_const(curves, name);
+            assert!(
+                (shader - value).abs() <= 1e-6,
+                "{name}: {shader} and {value}"
+            );
+        }
+        let free = crate::render::shader_source!("free_glyph");
+        assert_eq!(
+            crate::render::shader_const(free, "CURVE_WAVE"),
+            crate::frontend::CURVE_WAVE as f32
+        );
+        assert_eq!(
+            crate::render::shader_const(free, "CURVE_PULSE"),
+            crate::frontend::CURVE_PULSE as f32
+        );
+    }
+
+    /// The shader's curves are these functions, written as `anim.wgsl` writes them (the same
+    /// operations in the same order), so on the CPU they agree to the bit.
+    #[test]
+    fn the_shaders_curves_are_these() {
+        fn bump_wgsl(x: f32, center: f32, half_width: f32) -> f32 {
+            let d = (x - center).abs() / half_width;
+            if d >= 1.0 {
+                return 0.0;
+            }
+            0.5 + 0.5 * (PI * d).cos()
+        }
+        fn pulse_wgsl(t: f32, bpm: f32, amount: f32, phase: f32) -> f32 {
+            let beat = t * bpm / 60.0 + phase;
+            let x = beat - beat.floor();
+            let heartbeat = bump_wgsl(x, LUB.0, LUB.1) + DUB_HEIGHT * bump_wgsl(x, DUB.0, DUB.1);
+            1.0 + amount * heartbeat
+        }
+        for i in 0..2000 {
+            let t = i as f32 * 0.0137;
+            let pulse = pulse_wgsl(t, 54.0, 0.18, 0.3);
+            assert_eq!(pulse, pulse_scale(t, 54.0, 0.18, 0.3), "{t}");
+            let a = TAU * (t * 0.6 - 0.3);
+            let wave = Vec2::new(WAVE_SWAY * a.cos(), a.sin()) * 0.25;
+            assert_eq!(wave, wave_offset(t, 0.6, 0.25, 0.3), "{t}");
+        }
+        // And `anim.wgsl` writes them so.
+        let curves = crate::render::shader_source!("anim");
+        for line in [
+            "let a = TAU * (t * speed - phase);",
+            "return vec2(WAVE_SWAY * cos(a), sin(a)) * amount;",
+            "let d = abs(x - center) / half_width;",
+            "return 0.5 + 0.5 * cos(PI * d);",
+            "let x = fract(beat);",
+            "return bump(x, LUB_CENTER, LUB_HALF_WIDTH) + DUB_HEIGHT * bump(x, DUB_CENTER, DUB_HALF_WIDTH);",
+            "return 1.0 + amount * heartbeat(t * bpm / 60.0 + phase);",
+        ] {
+            assert!(curves.contains(line), "anim.wgsl: {line}");
+        }
     }
 
     #[test]
@@ -532,12 +638,16 @@ mod tests {
             amount: 0.2,
             glint: 0.0,
         };
-        assert!((evaluate(&wave, 0.25, 0.0).offset.y - 0.2).abs() < 1e-5);
+        // Motion is the shader's: a curve, still here.
+        assert_eq!(evaluate(&wave, 0.25, 0.0), AnimFrame::STILL);
+        let curve = Curve::of(&wave, 0.0).expect("a wave moves");
+        assert!((curve.at(0.25).0.y - 0.2).abs() < 1e-5);
         let flow = GlyphAnim::Flow {
             speed: 1.0,
             glint: 0.0,
         };
         assert_eq!(evaluate(&flow, 0.25, 0.0), AnimFrame::STILL);
+        assert_eq!(Curve::of(&flow, 0.0), None);
         let cycle = GlyphAnim::Cycle {
             frames: "~≈".into(),
             fps: 1.0,
@@ -550,11 +660,18 @@ mod tests {
         let (color, weight) = evaluate(&shimmer, 0.5, 0.0).tint.expect("shimmer tints");
         assert_eq!(color, Rgb::WHITE);
         assert!((weight - 1.0).abs() < 1e-5);
+        assert_eq!(Curve::of(&shimmer, 0.0), None);
         let pulse = GlyphAnim::Pulse {
             bpm: 60.0,
             amount: 0.5,
         };
-        assert!(evaluate(&pulse, LUB.0, 0.0).scale > 1.4);
+        assert_eq!(evaluate(&pulse, LUB.0, 0.0), AnimFrame::STILL);
+        let curve = Curve::of(&pulse, 0.0).expect("a pulse grows");
+        assert_eq!(
+            curve.at(LUB.0),
+            (Vec2::ZERO, pulse_scale(LUB.0, 60.0, 0.5, 0.0))
+        );
+        assert!(curve.at(LUB.0).1 > 1.4);
     }
 
     #[test]

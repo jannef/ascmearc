@@ -18,11 +18,12 @@ use super::shaders;
 use wgpu::{BindGroupLayout, BindGroupLayoutEntry, BindingType, RenderPipeline, TextureFormat};
 
 /// A free glyph's attributes, by shader location (`free_glyph.wgsl`'s `Instance`): the
-/// corners, the turn, the colour, the glyph, the three bands, the morph, and the shape, as
-/// `bytes.rs::glyph_instances` writes them.
-pub(super) const GLYPH_ATTRIBUTES: [wgpu::VertexAttribute; 11] = wgpu::vertex_attr_array![
+/// corners, the turn, the colour, the glyph, the three bands, the morph, the shape, and the
+/// curve, as `bytes.rs::glyph_instances` writes them.
+pub(super) const GLYPH_ATTRIBUTES: [wgpu::VertexAttribute; 12] = wgpu::vertex_attr_array![
     0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Uint32x4,
     5 => Float32x3, 6 => Float32x3, 7 => Float32x3, 8 => Uint32x2, 9 => Float32x4, 10 => Float32x2,
+    11 => Uint32x4,
 ];
 
 /// The scene's format when bloom is on: linear colour, with room past 1.

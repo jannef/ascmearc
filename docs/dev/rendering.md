@@ -83,6 +83,15 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    Glyphs at rest read the 1:1 atlas; moving, scaled, or turned ones sample a
    supersampled (2×, linear) atlas whose slots are exactly 2× the 1:1 slots. Creatures,
    particles, missiles, the aiming line's dots, and `pulse` terrain live here.
+   **Curves** (#2543): a glyph that moves or grows in place by its animation (a creature's
+   `wave`, a `pulse`: the water-garden altar's heartbeat) carries it as `curve:
+   Some(anim::Curve)` (made by `Curve::of` with the glyph's phase), and the engine's vertex
+   shader moves and scales its cell from the frame's visual time (`anim.wgsl`, the curves the
+   console shares), drawing it crisp at rest and smooth off it, exactly as the CPU placed it
+   before. So the glyph is the same `FreeGlyph` every frame while it only animates, and
+   `compose` sends nothing for it. `shimmer` and `cycle` change the glyph's colour or glyph, so
+   they stay on the CPU (`anim::evaluate`). A picture that keeps the glyphs (the death scene's
+   sheet) holds each where its curve had it (`FreeGlyph::held`).
    **Morphs** (#2280): a glyph with `morph: Some(Morph { into, t })` draws the shape
    between the glyph and another, `t` of the way (0 the glyph exactly, 1 the other), from the
    atlas's signed distance field: strokes flow from one glyph into the other where a blend of
@@ -1006,7 +1015,9 @@ missile reaches the target, `missiles::reaches`; anything else at once; what an 
 a blow starts from), `ui/rain.rs` (the weather's particle fields), `ui/particle_mask.rs` (the particles' cell mask), `ui/spells.rs` (spell effects), `ui/settle.rs` (text that settles: the last step of the UI's draw, every frame; a new message line, or the status bar's hit points or mana when they change, start 15 percent brighter and settle to their colour over 0.3 s; `motion`), `ui/sounds.rs` (heard-sound markers), `ui/look.rs` (look mode), `ui/dev.rs` (dev overlays: reveal map, the one reader of
 ground truth, and light values).
 Animation curves live in `render/anim.rs` (water: `render/water.rs`, test-only mirrors of the
-shader) and are mirrored in `console.wgsl` — change both together. Everything animated is a function of `VisualTime`. Effects are deliberately subtle (the
+shader) and are mirrored in `console.wgsl` and, for the curves the console and the free glyphs
+share (`wave_offset`, `pulse_scale`), the engine's `anim.wgsl` — change both together
+(`anim.rs`'s `shader_constants_match` and `the_shaders_curves_are_these`). Everything animated is a function of `VisualTime`. Effects are deliberately subtle (the
 bar: sparse, short-lived particles, gentle bloom, barely perceptible distortion, short fades;
 the one exception is spell effects, dramatic but short); judge
 changes by capturing several `--freeze-time` values, at `--scale 1` and `--window 2560x1440
