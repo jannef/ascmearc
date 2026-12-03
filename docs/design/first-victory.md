@@ -50,7 +50,7 @@ From #2645, 2026-12-03, not re-decided here:
 | Why the player came | the story's last paragraph, a campaign chapter `errand`, says it in the character's own way; the arrival line and the quest log say it plainly | §3 |
 | The quest log | a first entry from the campaign's victory data, not a `QuestDef`: no giver, no reward, never counted as a quest | §3.3 |
 | The ring | a unique (`ducal_ring`, a gold ring) the duke carries in his pack; never harmed or crafted (as every unique already); new: **`fated`**, one flag in its file, read by the few paths that could still take it out of the world | §4 |
-| A forgotten floor | the only place a dropped ring could vanish; there it goes back to the duke's hall, by the same sweep #2667 builds for quest objects | §4.4 |
+| A forgotten floor | the only place a dropped ring could vanish; as everything lost there, it appears in a pile in Sister Hild's temple, by the one sweep #2667 builds | §4.4 |
 | Beorggeat | the snow lets the ring's bearer by; `<` on the pass with the ring asks the one dialog, then `depart` ends the run | §5 |
 | The end | the victory screen (the death screen's frame, its own words), the save deleted as on death, the character appended to `graveyard.toml` as a `[[departed]]` entry, never buried | §5.4 to §5.6 |
 | More victories | rows of `data/victories/` with a rank; the best one met is offered; the seals' victory is a later row with a condition of its own | §6 |
@@ -149,10 +149,10 @@ Considered and not taken:
   player for nothing (giving it to an ally to wear, laying it down to swap rings, a shapechange
   that bars the ring slot drops it at their feet today) and it still needs every path that takes
   from the pack to know it. Dropping is safe on every kept level (§4.3).
-- **Return to the hall on any loss**: a rule that finds "the ring is nowhere" needs a search of
+- **Return to a home on any loss**: a rule that finds "the ring is nowhere" needs a search of
   every level's piles and every actor's pack, or a tracker of where the ring is; both are more
-  than the four filters it would replace. The return is kept only for the one place a whole
-  level vanishes (§4.4).
+  than the four filters it would replace. The one place a whole level vanishes is covered by the
+  general rule of #2667 (§4.4), not by the ring.
 
 ### 4.3 Every way an item leaves today, and the ring
 
@@ -166,7 +166,7 @@ the item damage path, the shops, the forgetting of floors.
 | Deep water, broken ice | the pile stays on the bottom; wading fishes it out (`ice.rs`) | nothing new |
 | Temper, Whittle, Set, Salvage, Cut, Enchanting, recipes | refused for a unique | nothing new |
 | Sacrifice at an altar | a unique is never taken | nothing new |
-| Quest hand-in, a reward, a trader's offer, the drop pool, another placement | quests take what `bring`/`deliver` name; rewards (`items = ["unique:..."]`), offers (`uniques = { ... }`, `world/people/wares.rs`), and the pool (`pool = true`) make a unique | **load check** (§6.1): a fated unique has exactly one placement, its home creature's gear line; no `pool`, and named by no quest, reward, offer, kit, vault, level, or other gear line. So there is never a second ring, and no hand-in takes it |
+| Quest hand-in, a reward, a trader's offer, the drop pool, another placement | quests take what `bring`/`deliver` name; rewards (`items = ["unique:..."]`), offers (`uniques = { ... }`, `world/people/wares.rs`), and the pool (`pool = true`) make a unique | **load check** (§6.1): a fated unique has exactly one placement, one creature's gear line; no `pool`, and named by no quest, reward, offer, kit, vault, level, or other gear line. So there is never a second ring, and no hand-in takes it |
 | A creature's theft (`world/creatures/snatch.rs`) | one loose stack into the thief's pack; the thief fights on where it is (no flight, no blink) and the stack falls where it dies | **`fated` skipped** in the pick. Not for a lost ring: a thief that survives on a forgotten floor is covered by §4.4. The filter is one line and keeps the ring in the player's hands rather than in a fight to win back |
 | The tithe outcome (`outcome.rs::tithe`, the dead altar, divine wrath) | the most valuable stack vanishes | **`fated` skipped** in the choice (the next most valuable goes) |
 | Selling, and lying on a shop floor | `Shops::trades` makes a stack goods; a restock may take goods away | **`fated` is never goods**, like the currency: no keeper buys it, and dropped on a shop floor it is the player's and free to pick up |
@@ -174,19 +174,24 @@ the item damage path, the shops, the forgetting of floors.
 | An ally wearing it (`give`, equipping an ally) dies or is left | its pack falls where it dies | nothing new on a kept level; §4.4 on a forgotten one |
 | Given to an escort (`world/allies/collar.rs` → `world/people/escort.rs::give_escort`, `put_on_escort`) | the escort wears it; released when its quest is done (`escort_released`), it keeps the ring as a non-ally NPC, and Steal cannot take a worn thing back | **`fated` refused** in `give_escort` (one line, with a refusal line in `assets/lang/`): the ring never walks off with an NPC |
 | A summoned or risen ally's end (`fight.rs::creature_dies`'s early return; `world/allies/ally.rs::departs`) | it leaves no corpse and no pile, at death or when its time runs out | safe today only because Give lets a non-escort ally take only neck items (`fits_neck`), never a ring. A later Give that hands such an ally more **reads `is_fated`** and refuses it |
-| A forgotten floor (Grundlēas, a Pit's floors: `endless.rs::forget_floor`) | its piles and the actors left on it go | **the return** (§4.4) |
+| A forgotten floor (Grundlēas, a Pit's floors: `endless.rs::forget_floor`) | its piles and the actors left on it go; with #2667, everything lost appears in a pile in Hild's temple | nothing of its own: #2667's sweep (§4.4) |
 | Decurse, a shape that bars the slot (`body_slots.rs`) | falls at the player's feet | nothing new |
 | Eating, drinking, reading, Devour | only food, potions, scrolls, corpses | never a ring |
 | Polymorph or transmutation of an item | no such rule exists | when one is added, it reads `is_fated` (§10's note for spec 01) |
 | The duke's end, by any death | `fight.rs::dies`: his pack falls where he dies; stoned, it stays in his statue (`world/creatures/statue.rs::lay_statue`, `Statue::holds`), which keeps it on a kept level | a test kills him every way the game kills (§4.5) |
 | The player steals or pilfers it from the duke (`steal.rs`, `pilfer.rs`) | Steal, Snaffle, and the Fambles take one of his pockets (`pockets`: coins first, else one loose stack) | allowed, and possible because he carries it (§4.1): a thief's way to the victory is a way, not a loss |
 
-### 4.4 The return
+### 4.4 A forgotten floor: Hild's temple
 
-The one wholesale loss is a forgotten floor. In `World::forget_floor`
-(`world/levels/endless.rs`), before the level state goes, each fated stack held anywhere on the
-floor is moved to its **home**. Anywhere means every stack store of the floor's `LevelState` and
-every pack on it:
+The one wholesale loss is a forgotten floor (`World::forget_floor`, `world/levels/endless.rs`).
+The owner has ruled for every item lost that way (#2667, 2026-12-03): everything lost on a
+forgotten floor "magically appear[s] in sister Hild's temple in a pile", the Mynster in Cēaptūn.
+The ring follows that rule and has none of its own: no `home`, no return to the duke's hall, no
+case in the sweep for `fated`.
+
+#2667's fix builds the one sweep in `forget_floor`, before the level state goes. For the ring
+it must reach every place a stack can be held on the floor, which is every stack store of the
+floor's `LevelState` and every pack on it:
 
 - its piles (`objects`), corpses included, since a corpse's things are ordinary pile stacks;
 - its statues (`statues[].holds`): a creature killed by stoning becomes a statue that holds all
@@ -196,35 +201,25 @@ every pack on it:
   nothing and leaves no store unread;
 - the pack of every actor left on it (not the retinue, which comes along).
 
-The home is a place the unique's file names, `home = { level, at }`: a level of the campaign and a
-named place on it, checked at load exactly as `waits` is for an escort (one place of a hand-made
-level, or of a vault the branch pins on that floor). The stack is laid **on the place's cell or
-the nearest free one**, as `world/people/escort_waits.rs` places a waiting escort. For the ring,
-the duke's hall (#2642's named vault on the castle's last floor). Nothing is said: the player was
-not there. The wiki states it (§9).
-
-**One sweep, shared with #2667.** The softlock bug #2667 (forgotten floors delete quest objects,
-escorts, and wanted uniques) is fixed by a general hook in `forget_floor`: one walk over the same
-stores (piles, statues, chests, packs) that hands each stack to whoever claims it, a quest object
-going to the parent level's stairs or the player. The fated return is one more case of that walk,
-not a second walk: whichever PR lands first builds the walk, and the other adds its case to it. No
-event, no hook beyond that one call.
+Where the pile lies in the temple (a named place of Cēaptūn's legend, laid on its cell or the
+nearest free one) and what, if anything, is said is #2667's to decide; this design asks only that
+the sweep covers the four stores above. The temple is on the overworld's town, a kept level, so
+the ring is never more than a walk from Beorggeat. The wiki states it (§9).
 
 A dungeon that forgets is the only kind; if a later feature removes levels or actors another
-way, it calls the same walk. The load check that a fated unique has a `home` keeps the
-question from being forgotten.
+way, it calls the same sweep.
 
 ### 4.5 Tests
 
 `world/campaigns/ducal_ring_tests.rs`: the four filters (a thief beside a player with only the
 ring takes nothing; the tithe takes the next stack; a keeper offers nothing for it and a restock
 leaves it on the floor; an escort refuses it); the load checks (a quest, a reward, an offer, a
-second gear line, or `pool` naming a fated unique is refused; a fated unique without a `home` is
-refused); the return, each from a Grundlēas floor then left: a ring dropped on it, carried by an
-ally left on it, carried by a stoned carrier (its statue), each lies in the hall, on the place's
-cell or the nearest free one when that is taken; the duke killed by a blow, a spell, a trap,
+second gear line, or `pool` naming a fated unique is refused); the duke killed by a blow, a spell, a trap,
 petrified, and in a cursed room leaves it on his floor (in his statue when petrified); the
-player's Steal on the duke can lift it.
+player's Steal on the duke can lift it. The forgotten floor is #2667's test; it gains the ring's
+cases there or in V1, whichever lands second: from a Grundlēas floor then left, a ring dropped
+on it, carried by an ally left on it, and held in a stoned carrier's statue each lies in the
+pile in Hild's temple.
 
 ## 5. Beorggeat: leaving, and the minor victory
 
@@ -365,8 +360,8 @@ text is there in English. No Rust names a victory.
 
 The fated unique's own load checks (`content/unique.rs`, V1), so that there is exactly one ring:
 
-- it has **exactly one placement** in content: a gear line of its home creature (the one that
-  stands at its `home`);
+- it has **exactly one placement** in content: one gear line of one creature (the duke's, for
+  the ring);
 - it is not in the drop pool (no `pool = true`);
 - no quest's `bring`, `deliver`, or reward `items`, no trader's offer (`uniques = { ... }`), no
   kit, no vault or level placement, and no other creature's gear line names it.
@@ -424,7 +419,7 @@ one). The stair-follower rule already leaves out a type that keeps its place, `b
 follows the player off his floor. That closes the one way he could reach a forgotten floor: a
 Pit the player's miscast portal opens in his hall. No new code. If #2642 makes him the castle's
 layer boss instead, its rule (`world/levels/layer_boss.rs`: keeps to its lair) does the same, and `budge`
-stays as written. The return (§4.4) stays the backstop.
+stays as written. #2667's sweep (§4.4) stays the backstop.
 
 ### 7.2 The castle on the map
 
@@ -495,8 +490,9 @@ The game stays vague; the wiki states it exactly.
 - **The ring's facts, exactly**: it is never damaged, crafted, sacrificed, sold, stolen by a
   creature, or taken by an altar's tithe, and an escort will not take it; it may be dropped,
   given to an ally, or left anywhere; left on a floor of Grundlēas (or a Pit) that is then
-  forgotten, wherever it lay there (on the ground, in a statue, in a pack), it goes back to the
-  duke's hall. Its affixes are in the uniques' generated table (`uniques.md`) with the others.
+  forgotten, wherever it lay there (on the ground, in a statue, in a pack), it turns up with
+  everything else lost there in a pile in Sister Hild's temple in Cēaptūn (the wiki's page on
+  that rule, written with #2667, says it once; this section links it). Its affixes are in the uniques' generated table (`uniques.md`) with the others.
 - **The castle**: its floors and dangers from the dungeons' generated tables (`dungeons.md`), the
   duke from the creature tables (his row anchored, `creature-numbers-dead.md`).
 - **A generated table of victories** (`xtask/src/wiki/victory.rs` → `victories.md`, included in
@@ -516,15 +512,14 @@ closed to all but the ring's bearer; the castle; Gilde chain line unchanged), **
 permadeath, the graveyard" (a victory ends the run as death does; the departed are recorded,
 never buried), **09** "Quests" (the errand is no quest). Topics: `docs/dev/campaign.md` (the
 victory rows, the castle, Beorggeat), `quests.md` (the errand's log entry), `magic-items.md`
-(`fated`, `home`), `saves.md` (`World::victory`, `[[departed]]`), `screens.md` (the dialog, the
+(`fated`), `saves.md` (`World::victory`, `[[departed]]`), `screens.md` (the dialog, the
 victory screen), `cli.md` (`depart`, the dump's `errand` kind).
 
 Slices, each one PR, each verified as CLAUDE.md asks:
 
-1. **V1 Fated** (core, showcase content): `UniqueDef::fated` and `home`, the four filters, the
-   return in `forget_floor` (as a case of #2667's sweep, or building that sweep if V1 lands
-   first, §4.4), the load checks of §6.1 on a fated unique, the tests of §4.5 on a showcase
-   unique.
+1. **V1 Fated** (core, showcase content): `UniqueDef::fated`, the four filters, the load
+   checks of §6.1 on a fated unique, the tests of §4.5 on a showcase unique. The forgotten floor
+   is #2667's fix, not V1's (§4.4): V1 checks only that its sweep covers statues and chests.
 2. **V2 Victories** (core and client, showcase content): `content/victory.rs`, `World::victory`,
    `World::run_over()` and the seams of §5.4 moved onto it, `victory_here` and `closed_here`,
    `Action::Depart`, `PerceptionView::departure`, the `QuestKind::Errand` entry, the dialog, the
