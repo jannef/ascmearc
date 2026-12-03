@@ -1,4 +1,4 @@
-# Sneak attacks (#682): the Sneak attack skill's dice, their reach, and what has vitals.
+# Sneak attacks (#682): the multiplier, its reach, and what has vitals (#2653).
 [[system]]
 id = "sneak_attack"
-name = "Sneak attacks: dice, reach, vitals"
+name = "Sneak attacks: multiplier, reach, vitals"

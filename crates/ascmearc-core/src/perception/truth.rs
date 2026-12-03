@@ -691,7 +691,7 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// How far the player throws inventory stack `item` in a thrown exploit (its throw range,
-    /// no farther than their sneak dice reach); `None` for what cannot be thrown so (a flask).
+    /// no farther than a missile sneak-attacks); `None` for what cannot be thrown so (a flask).
     pub fn exploit_throw_range(&self, item: usize) -> Option<i32> {
         self.player.exploit_throw_range(item, self.content)
     }
