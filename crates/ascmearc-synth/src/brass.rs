@@ -18,7 +18,7 @@
 //! `semitones × (1 − t / over)²`: fast at first, then settling with no corner, and exactly on
 //! the note from `over` on. A closed formula of the time, so the same at every rate.
 
-use std::f64::consts::FRAC_1_SQRT_2;
+use core::f64::consts::FRAC_1_SQRT_2;
 
 use crate::check::range;
 use crate::control::Sweep;

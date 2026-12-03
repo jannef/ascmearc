@@ -15,7 +15,9 @@
 
 use super::Canvas;
 use crate::alignment::Alignment;
-use crate::content::{Altar, RoomEffectDef, RoomEffectId, RoomEffects, RoomOdds, SpecialRoom};
+use crate::content::{
+    Altar, RoomEffectDef, RoomEffectId, RoomEffects, RoomOdds, SpecialRoom, TerrainId,
+};
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
 use std::collections::VecDeque;
@@ -171,7 +173,7 @@ pub(super) fn make(canvas: &mut Canvas, mut room: SpecialRoom) -> bool {
         return false;
     }
     let feature = match effect.feature {
-        Some(terrain) => match feature_cell(canvas, &room) {
+        Some(terrain) => match feature_cell(canvas, &room, terrain) {
             Some(at) => Some((at, terrain)),
             None => return false,
         },
@@ -219,8 +221,9 @@ pub(super) fn generated_altar(canvas: &Canvas, side: Alignment) -> Altar {
 /// Where a room's feature goes: the cell of plain floor nearest the
 /// middle of its box (ties by cell order) that nothing else holds (no stamp, light, creature or
 /// patrol, trap, or object), that is no door's neighbour, and without which the room's walkable
-/// cells stay joined; `None` when there is none.
-fn feature_cell(canvas: &Canvas, room: &SpecialRoom) -> Option<Pos> {
+/// cells stay joined; `None` when there is none. A feature not walked through stands through the
+/// placement step (`place.rs`), which nudges it to the nearest such cell that cuts no way.
+fn feature_cell(canvas: &Canvas, room: &SpecialRoom, terrain: TerrainId) -> Option<Pos> {
     let content = canvas.content;
     let cells = room.cells();
     let middle = Pos::new((room.min.x + room.max.x) / 2, (room.min.y + room.max.y) / 2);
@@ -248,7 +251,12 @@ fn feature_cell(canvas: &Canvas, room: &SpecialRoom) -> Option<Pos> {
     let walkable: Vec<Pos> = (cells.iter().copied())
         .filter(|&p| canvas.is_walkable(p))
         .collect();
-    free.into_iter().find(|&at| joined(&walkable, at))
+    let fits = |p: Pos| free.contains(&p) && joined(&walkable, p);
+    let at = free.iter().copied().find(|&at| joined(&walkable, at))?;
+    if content.terrain(terrain).walkable {
+        return Some(at);
+    }
+    super::place::blocking(canvas, at, fits)
 }
 
 /// Whether `cells` less `without` are all joined to each other, 4-connected.

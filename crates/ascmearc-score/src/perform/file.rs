@@ -84,8 +84,10 @@
 //! Every length of `[ornament]` is 1/256 to 1 whole note. The tempo a whole note gets, after
 //! the ramps and the fermatas, must last between 2^-14 and 2^15 seconds.
 
-use std::fmt;
-use std::ops::Range;
+use alloc::string::String;
+use alloc::vec::Vec;
+use core::fmt;
+use core::ops::Range;
 
 /// A value of a performance file with its place: the byte range of its text, which a
 /// diagnostic about it is placed at. Read from a toml file (behind the `serde` feature) it is

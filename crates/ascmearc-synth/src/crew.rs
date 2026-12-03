@@ -10,9 +10,10 @@
 //!   thread of its own and waits for them all. The synthesiser has no thread: a crew is anyone's
 //!   who can render a group.
 
-use std::ops::Range as Span;
+use core::ops::Range as Span;
 
 use crate::player::Group;
+use alloc::boxed::Box;
 
 /// A span of every group to render: its frames of the chunk that starts on the player's
 /// sample `first`, the steal's fall, and whether pans are read as 0. Made by the player.

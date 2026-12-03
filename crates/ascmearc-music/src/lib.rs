@@ -61,7 +61,7 @@
 //! }
 //! // Sixteen eighth notes at 120 crotchets a minute, then the last note's tail.
 //! assert!((4 * 48_000..5 * 48_000).contains(&frames));
-//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! # Ok::<(), Box<dyn core::error::Error>>(())
 //! ```
 //!
 //! The crate's `examples/wav.rs` does the same with [`render()`] and writes a WAV file.
@@ -105,7 +105,7 @@
 //! - [`MusicStream`]: a timed score, a cursor over it, and a player: the rate's hold, mono, and
 //!   the stream's balance and muffle ([`MusicStream::set_pan`], [`MusicStream::set_muffle`]).
 //! - [`band`]: a crew of threads for a stream rendered ahead of the audio thread, each a fixed
-//!   group of the player's voices.
+//!   group of the player's voices. With the `std` feature only.
 //! - [`render()`]: the whole chain to a buffer on one thread.
 //! - [`voices`]: the voice count, the most notes of a score that sound at once with their
 //!   tails, at every rate; what the player's pool is held to.
@@ -121,11 +121,18 @@
 //! [`Score`]: ascmearc_score::score::Score
 //! [`Player`]: ascmearc_synth::Player
 
+#![cfg_attr(not(feature = "std"), no_std)]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
-use std::fmt;
+#[macro_use]
+extern crate alloc;
 
+use alloc::string::String;
+use alloc::string::ToString;
+use core::fmt;
+
+#[cfg(feature = "std")]
 pub mod band;
 mod bytes;
 mod clock;
@@ -162,6 +169,7 @@ mod voices_proptests;
 #[cfg(test)]
 mod voices_tests;
 
+#[cfg(feature = "std")]
 pub use band::Band;
 pub use cursor::{Mark, Part};
 pub use packed::{PackedPiece, PlaybackLimits, Ramp, RampParam, pack};
@@ -215,7 +223,7 @@ impl fmt::Display for Error {
     }
 }
 
-impl std::error::Error for Error {}
+impl core::error::Error for Error {}
 
 impl From<ascmearc_synth::Error> for Error {
     fn from(e: ascmearc_synth::Error) -> Error {

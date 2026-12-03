@@ -9,6 +9,9 @@ use super::ast::{
 };
 use super::source::{Ch, Cursor, Sink, text_of};
 use super::state::{Place, State};
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 const WHAT: &str = "directive";
 
@@ -447,7 +450,7 @@ fn score(text: &str) -> Result<Vec<ScoreToken>, String> {
     let mut id = String::new();
     let flush = |id: &mut String, tokens: &mut Vec<ScoreToken>| {
         if !id.is_empty() {
-            tokens.push(ScoreToken::Voice(std::mem::take(id)));
+            tokens.push(ScoreToken::Voice(core::mem::take(id)));
         }
     };
     for c in text.chars() {

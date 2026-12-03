@@ -15,10 +15,11 @@
 //! [`samples`] forms is under 2^119, so the `i128` arithmetic cannot overflow (the crate's
 //! tests check that bound against big integers).
 
-use std::fmt;
+use core::fmt;
 
 use super::{Time, lcm};
 use crate::expand::GRID;
+use alloc::vec::Vec;
 
 /// `B`'s limit: every period of a piece is a whole number of `1/B` seconds, `B` ≤ 2^48.
 pub const BASE_MAX: u64 = 1 << 48;
@@ -455,7 +456,7 @@ impl fmt::Display for TempoError {
     }
 }
 
-impl std::error::Error for TempoError {}
+impl core::error::Error for TempoError {}
 
 /// A segment while the map is built: its place and period as fractions, what set it, and the
 /// fermata that slowed it.

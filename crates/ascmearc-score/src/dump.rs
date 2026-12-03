@@ -1,13 +1,16 @@
 //! The text forms of a piece, for snapshots and for reading: stable, one thing a line,
 //! diffable.
 
-use std::fmt::Write;
+use core::fmt::Write;
 
 use crate::expand::{Grace, Item, Mark, Pitch, Timeline};
 use crate::perform;
 use crate::report::Compiled;
 use crate::score::{ChanParam, NoteParam};
 use crate::time::Time;
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 /// The whole Timeline: its bars, tempos, every item of every voice with its marks and
 /// graces, and what was ignored. Read as below (the notes on the right are not printed):

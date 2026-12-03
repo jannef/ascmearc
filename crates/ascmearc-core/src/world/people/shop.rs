@@ -22,8 +22,10 @@
 //!   price.\""). What is on the bill stays priced as it was.
 //! - **Leaving** by the shop's way out (its `exits`: the door) owing anything, the keeper steps
 //!   into the way and the player is turned back one step into the shop ([`World::turned_back`]):
-//!   walking out of the door never steals. [`crate::Action::Pay`] with a direction pays and
-//!   steps out at once.
+//!   walking out of the door does not steal by accident. [`crate::Action::Pay`] with a direction
+//!   pays and steps out at once. A player who owes more gold than they carry (goods used up,
+//!   which cannot be put back) is turned back once more with a warning (`warned`); their next
+//!   step out of the door goes through, and is theft (#2669: a debt never locks them in).
 //! - **Theft**: leaving the shop floor owing anything any other way (through a wall dug open) is
 //!   theft: the keeper joins the outraged faction (hostile to the player) and comes after them,
 //!   and so does a keeper the player attacks ([`ShopStatus::Outraged`]): it trades no more. A
@@ -91,6 +93,11 @@ pub struct Shop {
     /// The player level its goods are restocked up to (`restock.rs`); 0 until the first.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub stocked: u8,
+    /// The keeper warned the player, owing more gold than they carry, that walking out is theft
+    /// ([`World::turned_back`]): their next step out of the door, still short, goes through.
+    /// Cleared when the debt is.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub warned: bool,
 }
 
 fn is_zero(n: &u8) -> bool {
@@ -128,6 +135,7 @@ impl Shop {
             unpaid: Vec::new(),
             status: ShopStatus::Open,
             stocked: 0,
+            warned: false,
         }
     }
 
@@ -201,6 +209,7 @@ impl Shop {
             same.count = same.count.saturating_sub(stack.count);
         }
         self.unpaid.retain(|s| s.count > 0);
+        self.warned &= !self.unpaid.is_empty();
     }
 }
 
@@ -481,7 +490,9 @@ impl World {
             return Spent::Nothing;
         }
         self.hand_over(self.state.player, shop.keeper, owed);
-        self.state.current_mut().shops[i].unpaid.clear();
+        let paid = &mut self.state.current_mut().shops[i];
+        paid.unpaid.clear();
+        paid.warned = false;
         self.say(
             Msg::new(msg::people::PAY_GOLD)
                 .role("who", keeper)
@@ -678,8 +689,21 @@ impl World {
     /// owe it something. They are pushed one cell away from the way out, the other way from the
     /// step, or else onto the nearest free cell of the shop floor (the first in row order among
     /// the nearest), or else they stay where they are. Says why.
+    ///
+    /// Owing more gold than they carry, they are turned back once with a warning (the shop is
+    /// `warned`); after that, still short, a step (not a run's) goes through (`None`), and leaving
+    /// is theft ([`World::shop_step`]): a debt for goods used up never locks them in the shop
+    /// (#2669).
     pub(in crate::world) fn turned_back(&mut self, from: Pos, to: Pos) -> Option<Pos> {
         let shop = self.owing_exit(from, to)?.clone();
+        let owed = shop.owed(self.shop_kinds(), &self.content, self.player_favour());
+        let gold = count_of(&self.state.player().inventory, self.shop_kinds().currency);
+        let short = gold < owed;
+        // Only a step the player chose goes through: a run (or one to the stairs) carried to
+        // the door is turned back as before, so theft is never walked into unasked.
+        if short && shop.warned && !self.running {
+            return None;
+        }
         let level = self.state.current();
         let free = |p: Pos| {
             p != from
@@ -699,7 +723,17 @@ impl World {
                 .unwrap_or(from)
         };
         let keeper = Phrase::literal(&shop.name);
-        self.say(Msg::new(msg::people::STEPS_INTO_YOUR_WAY).role("who", keeper));
+        let line = match short {
+            true => msg::people::WARNS_THIEF,
+            false => msg::people::STEPS_INTO_YOUR_WAY,
+        };
+        if short {
+            let i = (self.state.current().shops.iter())
+                .position(|s| s.keeper == shop.keeper)
+                .expect("the shop is here");
+            self.state.current_mut().shops[i].warned = true;
+        }
+        self.say(Msg::new(line).role("who", keeper));
         Some(land)
     }
 
@@ -733,6 +767,7 @@ impl World {
         let shop = &mut self.state.current_mut().shops[i];
         shop.status = ShopStatus::Outraged;
         shop.unpaid.clear();
+        shop.warned = false;
         let keeper = shop.keeper;
         if let Some(actor) = self.state.actors.get_mut(&keeper) {
             actor.faction_override = Some(outraged);

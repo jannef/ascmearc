@@ -27,7 +27,9 @@ issue, a milestone, or the game's paths. This file keeps how the game uses it an
 reasoning behind it.
 
 `crates/ascmearc-score`: plain Rust below `ascmearc-core`, with no dependency by default; its
-`serde` feature (off by default: core and xtask turn it on) brings `serde` and `serde_spanned`
+`serde` feature (off by default: core and xtask turn it on; its one default feature, `std`, is the
+standard library, without which it is `#![no_std]` with `alloc`, as are music and synth:
+`docs/dev/releases.md` "Without the standard library") brings `serde` and `serde_spanned`
 to read the performance file's types from toml, each value with its place (for its tests `proptest`, `insta`, and, to read the corpus's abcjs
 files, its list of differences, and the performance files, `serde_json` and `toml`; to read
 its MIDI export back, `midi-msg`), no I/O, no
@@ -36,7 +38,8 @@ clock, no threads, no `unsafe`, and **no floating-point arithmetic**
 `src/float_tests.rs` reads the sources, tests included, and fails on a float type named
 anywhere or a float literal in the code (`0.5`, `1e3`, `2_f32`: they compare and call methods
 with no arithmetic), but in `src/fixed.rs`, whose `Fixed::from_toml` turns a toml number into
-16.16 fixed point by one multiply by 65536 and one round, both exact. It builds for
+16.16 fixed point by one multiply by 65536 and one round, both exact (the round by a cast and its
+exact remainder, not `f64::round`, which needs `std`). It builds for
 `wasm32-unknown-unknown`. The tests that read a performance file from toml are behind
 `serde` (`#[cfg(all(test, feature = "serde"))]` on perform's and midi's test modules), so
 `cargo test -p ascmearc-score` alone runs the rest, and the workspace's test run, where core

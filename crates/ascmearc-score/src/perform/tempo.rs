@@ -16,6 +16,9 @@ use crate::score::{Loop, Note};
 use crate::time::{
     Fermata, Ramp, Source, Tempo, TempoError, TempoMap, TempoPlan, Time, lcm, period,
 };
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 /// The loop, checked: its `from` is a bar line before the end, and with a lead nothing sounds
 /// across it.
@@ -78,7 +81,7 @@ pub(crate) fn map(
     perf: &Performance,
     s: &Settings,
     built: &Built,
-    lanes: &[(Time, std::ops::Range<usize>)],
+    lanes: &[(Time, core::ops::Range<usize>)],
     looped: Option<&Loop>,
 ) -> Result<Map, Fault> {
     let table = perf.tempo.as_ref();
@@ -201,7 +204,7 @@ fn grid(
     timeline: &Timeline,
     perf: &Performance,
     built: &Built,
-    lanes: &[(Time, std::ops::Range<usize>)],
+    lanes: &[(Time, core::ops::Range<usize>)],
     looped: Option<&Loop>,
 ) -> Result<u64, Fault> {
     let mut d: u64 = 1;
@@ -265,7 +268,7 @@ fn blame(
     timeline: &Timeline,
     perf: &Performance,
     built: &Built,
-    own: &Option<(Time, Time, std::ops::Range<usize>)>,
+    own: &Option<(Time, Time, core::ops::Range<usize>)>,
 ) -> Fault {
     let ramp = |i: usize| {
         perf.tempo

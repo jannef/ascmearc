@@ -190,9 +190,12 @@ impl Band {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MishapEffect {
     Nothing,
+    /// `status` at `severity` on whoever it befalls; fear (a status that flees: a miscast's
+    /// flinch) by the fear rule, its Willpower check against `difficulty`.
     Status {
         status: StatusId,
         severity: u16,
+        difficulty: Option<i32>,
     },
     /// The spell goes off on its caster: at its base roll, or `full`, at the roll it was cast
     /// with (a miscast's only).
@@ -434,7 +437,8 @@ pub(super) fn resolve_effect(
         ("gate", e.gate.is_some()),
     ];
     let reads: &[&str] = match e.kind.as_str() {
-        "status" | "boon" => &["status", "severity"],
+        "status" => &["status", "severity", "difficulty"],
+        "boon" => &["status", "severity"],
         "harm" => &["dice", "damage"],
         "backfire" if miscast => &["full"],
         "mana" => &["percent"],
@@ -520,7 +524,17 @@ pub(super) fn resolve_effect(
             let name = e.status.ok_or("a `status` effect needs a `status`")?;
             let status = (content.status_id(&name)).ok_or(format!("unknown status `{name}`"))?;
             let severity = e.severity.unwrap_or(1);
-            MishapEffect::Status { status, severity }
+            // Fear is the fear rule's: a Willpower difficulty, and only fear has one.
+            match (content.status(status).flees, e.difficulty) {
+                (true, None) => return Err(format!("`{name}` is fear: it takes a `difficulty`")),
+                (false, Some(_)) => return Err("only fear has a `difficulty`".into()),
+                _ => {}
+            }
+            MishapEffect::Status {
+                status,
+                severity,
+                difficulty: e.difficulty,
+            }
         }
         "mana" => {
             let percent = e.percent.ok_or("a `mana` effect needs a `percent`")?;

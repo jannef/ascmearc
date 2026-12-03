@@ -3,7 +3,7 @@
 //! the turn that does not drift, a stream resumed from a mark, mono, and golden hashes.
 
 use crate::Quality;
-use std::fmt::Write;
+use core::fmt::Write;
 
 use ascmearc_synth::stats::hash;
 use proptest::prelude::*;

@@ -44,14 +44,18 @@ a quest hand-in, rotting away) leaves their price on the bill with no hook of it
 hold more of an object than the pack does; its lines are counts by object, not stacks lying
 anywhere, so `Shop::is_valid_for` checks them as such: any count, magic that `Magic::check`s with
 nothing `carried`, no food age), and
-`ShopStatus` (Open, Outraged, Abandoned). Rotten food (#195) is worth
+`ShopStatus` (Open, Outraged, Abandoned), and `warned` (the keeper warned a player short of
+gold; cleared with the debt). Rotten food (#195) is worth
 nothing: `World::spoilt` (by `rot::stage`) makes `asking_price` and `picked_up_goods` free and
 `deal` refuse it (`Deal::spoilt`: "Grimbold sniffs at ... and says: \"Not at any price.\"");
 `ShopView::price`/`offer` in perception do the same for look mode, the object screens, and the
 sale dialog, while the bill (`Shop::owed`, `PerceptionView::unpaid`) stays priced by object. The
 rules are `world/people/shop.rs`: `turned_back` from `player_moves` (a step onto an exit owing
 anything: the keeper steps into the way and the step lands one cell back into the shop, priced
-as a step; walking out of the door never steals), `shop_step` (greeting, theft: leaving owing
+as a step; walking out of the door never steals by accident: a player owing more gold than
+they carry is turned back once with `people.warns_thief` and the shop `warned`, then a step (not a
+run's, which is turned back again) goes through and `shop_step` makes it theft, #2669; the client's `leaving_dialog` asks the theft
+question at the door once `ShopView::warned`), `shop_step` (greeting, theft: leaving owing
 any other way, such as a wall dug open) from `player_moves`, `picked_up_goods` from `pick_up`,
 `ate_goods` from `eat.rs::finish` (food eaten off the shop floor is owed for; unpaid food from
 the pack stays owed, and the keeper says so), `trade` (drop and `Action::Sell`) from

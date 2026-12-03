@@ -34,6 +34,7 @@ use crate::geom::Pos;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::world::combat::fight;
+use crate::world::health::fear::{Fear, Fright};
 use crate::world::{Actor, ActorId, Spent, World};
 
 impl Actor {
@@ -121,10 +122,12 @@ impl World {
                 status,
                 severity,
                 up_to_level,
+                difficulty,
             } => {
                 let limit = up_to_level.map(i32::from);
                 let center = self.burst_center(here, at, reach);
-                self.rod_status(effect, center, (status, severity), limit, events);
+                let fear = self.fear_of("rod", (status, severity), difficulty, false);
+                self.rod_status(effect, center, (status, severity, fear), limit, events);
             }
         }
         Spent::Turn(self.price_of(player, ActionKind::Cast))
@@ -216,7 +219,7 @@ impl World {
         &mut self,
         effect: &RodEffect,
         center: Pos,
-        (status, severity): (crate::content::StatusId, u16),
+        (status, severity, fear): (crate::content::StatusId, u16, Option<Fear>),
         limit: Option<i32>,
         events: &mut Vec<Event>,
     ) {
@@ -244,10 +247,20 @@ impl World {
                 }
                 continue;
             }
-            self.afflict(id, status, severity, Some(player), events);
-            if seen {
-                let line = Msg::new(msg::magic::IS_STATUS).role("who", who);
-                self.say(line.role("status", word.clone()));
+            // Fear (terror) by the fear rule (`fear.rs`).
+            let fright = self.lay_status(Some(player), id, (status, severity), fear, events);
+            if !seen {
+                continue;
+            }
+            match fright {
+                None | Some(Fright::Quails) => {
+                    let line = Msg::new(msg::magic::IS_STATUS).role("who", who);
+                    self.say(line.role("status", word.clone()));
+                }
+                Some(Fright::Stands) => {
+                    self.say(Msg::new(msg::classes::WILL_HOLDS).role("who", who));
+                }
+                Some(Fright::NoHeed) => {}
             }
         }
     }

@@ -424,8 +424,13 @@ impl World {
         let here = self.player_pos();
         match mishap.effect {
             MishapEffect::Nothing => {}
-            MishapEffect::Status { status, severity } => {
-                self.afflict(player, status, severity, None, events);
+            MishapEffect::Status {
+                status,
+                severity,
+                difficulty,
+            } => {
+                let fear = self.fear_of("mishap", (status, severity), difficulty, false);
+                self.lay_status(None, player, (status, severity), fear, events);
             }
             MishapEffect::Backfire { .. } => self.backfire(lesson, events),
             MishapEffect::Mana { percent } => {

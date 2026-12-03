@@ -116,7 +116,11 @@
 
 #[cfg(feature = "toml")]
 use crate::lang::LangError;
-use std::collections::BTreeMap;
+use alloc::boxed::Box;
+use alloc::collections::BTreeMap;
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 #[cfg(feature = "serde")]
 use value::Value;
 
@@ -175,7 +179,7 @@ impl Line {
                 continue;
             };
             if !plain.is_empty() {
-                segments.push(Segment::Text(std::mem::take(&mut plain)));
+                segments.push(Segment::Text(core::mem::take(&mut plain)));
             }
             segments.push(slot);
             rest = after;

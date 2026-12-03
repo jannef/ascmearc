@@ -571,11 +571,11 @@ fn a_large_piece_is_built_in_many_small_steps() {
 #[ignore = "a measurement: run by hand with --release"]
 fn the_longest_step_of_a_build_at_the_notes_limit() {
     use std::time::{Duration, Instant};
-    let packed: std::sync::Arc<[u8]> = large(crate::packed::NOTES as u64, 100_000).into();
+    let packed: alloc::sync::Arc<[u8]> = large(crate::packed::NOTES as u64, 100_000).into();
     for rate in [48_000, 768_000] {
         let begun = Instant::now();
-        let mut build =
-            TimedBuilder::new(std::sync::Arc::clone(&packed), rate, Quality::Auto).expect("a rate");
+        let mut build = TimedBuilder::new(alloc::sync::Arc::clone(&packed), rate, Quality::Auto)
+            .expect("a rate");
         let mut longest = begun.elapsed();
         let (mut steps, mut total) = (0, Duration::ZERO);
         loop {

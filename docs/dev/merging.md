@@ -35,7 +35,7 @@ it touches what they read: the `What changed` job's flags, each a file pattern i
 | Job or step | Runs on a PR that touches |
 |---|---|
 | `Release configuration` (`build`) | `crates/`, `assets/`, `.cargo/`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `THIRD_PARTY_LICENSES.html`, `NOTICE*` (the build scripts embed the content and the notices) |
-| `wasm32 check` (`wasm`) | what `build` reads, and `clippy.toml` (the job runs clippy for wasm32) |
+| `wasm32 check` (`wasm`) | what `build` reads, and `clippy.toml` (the job runs clippy for wasm32, and for the libraries without `std`) |
 | `cargo-deny` (`deny`) | any `Cargo.toml`, `Cargo.lock`, `deny.toml`, `about.toml`, `about.hbs`, `THIRD_PARTY_LICENSES.html`, `rust-toolchain.toml`, `.cargo/` |
 | The smoke tests and the goldens (`smoke`) | what `build` reads but the CLI's and the worklet's crates, `xtask/` but `xtask/src/wiki/`, `tests/golden/` |
 | The wiki's generation and links (`wiki`) | what `build` reads but the client, engine, icon, CLI, and worklet crates; `wiki/`, `xtask/` |

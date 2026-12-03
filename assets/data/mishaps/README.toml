@@ -10,7 +10,9 @@
 #             may crumble: study.toml's `crumble`); a line of data, `mishap:<id>.message`
 #   effect    what it does, by `kind`:
 #             nothing
-#             status     `status` (an id of status/) at `severity` (default 1)
+#             status     `status` (an id of status/) at `severity` (default 1); fear (a status
+#                        that flees) by the fear rule, a Willpower check against `difficulty`
+#                        (required with fear, refused on anything else)
 #             backfire   the scroll's own spell goes off on the reader: its burst around them, its
 #                        bolt through them (its damage at the scroll's own power)
 #             mana       `percent` of the mana left is lost

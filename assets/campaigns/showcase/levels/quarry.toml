@@ -4,7 +4,9 @@
 #
 # West: the arrival room, with the stairs (<) back up to the hub, a pick-axe beside where you
 # start and a mattock below it. Ready one in the Tool slot (`e`), then dig with `U` and a
-# direction: digging goes on turn after turn until the wall gives way.
+# direction: digging goes on turn after turn until the wall gives way. The cart road (O), west of
+# the stairs, leaves the showcase: an ending's place (data/endings/quarry.toml), where `depart`
+# ends the run, a victory with Stonebiter.
 #
 # East: the quarry pit, lit by wall torches (t). Its north face is granite (G): half an hour of
 # work with a pick-axe at Strength 10. Its south side is a bank of packed earth (E): a minute.
@@ -26,7 +28,7 @@ map = '''
 # #.l.........##......,......................#                 #
 # #...........##.............................###########       #
 # #...........##.............................#.........#       #
-# #..<..@....................................#......l..#       #
+# #O.<..@....................................#......l..#       #
 # #...........##...........###......wwwwwww..#.........#       #
 # #...........##...........###.,....wwwwwww..#.........#       #
 # #...........##...........###,.....wwwwwww..###########       #
@@ -50,6 +52,8 @@ map = '''
 "t" = "sconce"
 "w" = "deep_water"
 "l" = { terrain = "floor", light = "lamp" }
+# The cart road out of the quarry: an ending's place (data/endings/quarry.toml).
+"O" = { terrain = "floor", name = "the cart road" }
 
 # The tools: a pick-axe beside the start, a mattock below it.
 [[pile]]

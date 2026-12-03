@@ -80,7 +80,8 @@ not, unless beside them), `invisible` (`invisible = true`, innate: the invisible
 and the `invisibility` cooldown, a degree per 6 s as a breath's), and `hunts` (with no hostile in
 sight it goes to the player's cell as to a noise: `World::hunted`, one line in `ai.rs::decide`).
 The status flags are `unseen` (Invisible: `Effects::unseen`, read by `Actor::invisible`, and by
-`light/cache.rs` so a creature's own light goes out with it) and `sees_unseen` (Seeing: See
+`light/cache.rs`, which skips every light of an invisible actor's: its type's, the player's
+lantern, glowing gear, Holy radiance, Inner light, and a status's; `unseen_light_tests.rs`) and `sees_unseen` (Seeing: See
 invisible's and the potion of seeing's). **Perception**: `Perception::compute` asks
 `world::unseen_by_player` once its light is final, with the dim test and Blood scent's finds; the
 answer (`Concealed`, by id and cell) is left out of the actors, `sees_actors_at` is false on
@@ -275,9 +276,10 @@ after `barbed`, so a thief cut down by barbs takes nothing): a melee hit on the
 player that leaves them alive, the cooldown off, the player's own Steal contest
 (`steal.rs::World::steal_contest_of`, #2582: the thief's Dexterity modifier, its `skills`'
 Steal benefit, and its `steals.hand` against the player's Willpower modifier, four draws), then one stack of the loose
-ones its `what` allows, `index(n)` with two or more (the Steal ability's pick); the stack into
+ones its `what` allows but a quest's object (`World::untakeable`, #2672), `index(n)` with two or more (the Steal ability's pick); the stack into
 the thief's pack, the cooldown on it; it fights on, and its pack falls where it dies
-(`fight.rs::dies`). With nothing to take, no cooldown. `world/creatures/blink.rs` (`World::blinks_at`, a
+(`fight.rs::dies`). With nothing to take, no cooldown. A thief that leaves nothing where it dies
+(`fight::leaves_nothing`: risen or summoned) never steals, nor strikes to (#2672). `world/creatures/blink.rs` (`World::blinks_at`, a
 guard in `ai.rs::fight`'s `close_in` on `Route::Wait | Route::Unreachable`, `Plan::Blink(at)`;
 `World::creature_blinks`): a cell beside the target within `range` of the blinker and in its
 line of sight that the teleport trap would land on (`trap.rs::may_land`), not shunned, drawn

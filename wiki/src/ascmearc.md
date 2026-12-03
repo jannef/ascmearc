@@ -63,7 +63,7 @@ village, the wood, and the fair folk, and will [talk](npcs.md) of them. A girl o
 **Drȳtorr**, the wizard's tower, stands in a clearing at the western edge of the holly wood,
 north-west of the fairy mound. It is a [hidden location](overworld.md#hidden-locations): Gammer
 Wynflæd marks it on your map when she sends you there with her rowan, once the girl from the
-village is home ([quests](quests.md#who-gives-quests)). **Master Ordgar**, the wizard, lives at
+village is home, or once she is dead ([quests](quests.md#who-gives-quests)). **Master Ordgar**, the wizard, lives at
 the top. He is a scholar, dry and exact, and he is friendly.
 
 The tower has four floors, and you climb it by its [stairs](terrain.md#stairs). Its walls are

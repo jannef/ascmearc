@@ -17,6 +17,10 @@
 //! is a new version of the crate. The enumerations ([`Wave`], [`Curve`]) are
 //! `#[non_exhaustive]` too: a match on one needs an arm for the waves still to come.
 
+use alloc::borrow::ToOwned;
+use alloc::string::String;
+use alloc::vec::Vec;
+
 /// A sound: its layers, added together, and what is done to their sum. Made with
 /// [`Sound::new`] (see the module's notes).
 #[derive(Clone, Debug, PartialEq)]

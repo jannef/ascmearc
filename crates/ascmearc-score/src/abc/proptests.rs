@@ -55,9 +55,9 @@ fn check_diagnostic(bytes: &[u8], d: &Diagnostic) -> Result<(), TestCaseError> {
         d.section
     );
     // The place is on a character, in the valid text before any bad byte.
-    let valid = match std::str::from_utf8(bytes) {
+    let valid = match core::str::from_utf8(bytes) {
         Ok(text) => text,
-        Err(e) => std::str::from_utf8(&bytes[..e.valid_up_to()]).expect("valid up to there"),
+        Err(e) => core::str::from_utf8(&bytes[..e.valid_up_to()]).expect("valid up to there"),
     };
     prop_assert!(start <= valid.len() && valid.is_char_boundary(start));
     prop_assert!(end > valid.len() || valid.is_char_boundary(end));

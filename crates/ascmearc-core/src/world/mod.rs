@@ -208,6 +208,7 @@ pub(crate) use health::heal::allies_beside;
 pub(crate) use items::body_slots::has_slot;
 pub use items::loot::Identified;
 pub use items::wish_dev::MAX_DEV_WISH;
+pub use levels::depart::Ending;
 pub use levels::encounter::{
     Choice as EncounterChoice, EncounterView, Forced as EncounterForced,
     Outcome as EncounterOutcome, Party, Pending,
@@ -418,6 +419,10 @@ pub struct WorldState {
     /// How the run ended, once the player has died: nothing more happens.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) death: Option<Death>,
+    /// How the run ended, once the player has left by an ending (`levels/depart.rs`): nothing
+    /// more happens.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) ending: Option<Ending>,
     /// The player's experience total; their level follows from it.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub(crate) experience: u32,
@@ -439,6 +444,10 @@ pub struct WorldState {
     /// began (`world/fixtures/graveyard.rs`): statues' names, decoration out of the state hash.
     #[serde(default, skip_serializing_if = "turn::hash::unhashed_vec")]
     pub(crate) graveyard: Vec<Fallen>,
+    /// What a quest still needs, come off a forgotten floor, waiting for the campaign's lost and
+    /// found level to be made (`world/levels/forgotten.rs`), top first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) lost: Vec<Stack>,
 }
 
 fn is_zero(n: &u32) -> bool {
@@ -928,12 +937,14 @@ impl World {
             blood_band: None,
             weather_override: None,
             death: None,
+            ending: None,
             experience: 0,
             progress: Progress::default(),
             quests: Quests::default(),
             revealed: BTreeSet::new(),
             known_scrolls,
             graveyard: Vec::new(),
+            lost: Vec::new(),
         };
         let mut player = Actor {
             id: ActorId(0),
@@ -1322,6 +1333,10 @@ impl World {
             time: self.state.time,
             turn: self.state.turn,
             death: self.state.death.as_ref(),
+            ending: self.state.ending.as_ref(),
+            departure: (!self.run_over())
+                .then(|| self.ending_here().first().copied())
+                .flatten(),
             experience: self.state.experience,
             progress: &self.state.progress,
             quests: &self.state.quests,
@@ -1386,10 +1401,11 @@ impl World {
             .map_or_else(Here::default, |l| l.effects_at(&self.content, pos))
     }
 
-    /// Applies one player action and runs the rest of the turn if it took time. Once the player
-    /// has died, nothing more happens: every action is refused.
+    /// Applies one player action and runs the rest of the turn if it took time. Once the run is
+    /// over ([`World::run_over`]: the player died or left), nothing more happens: every action is
+    /// refused.
     pub fn apply(&mut self, action: &Action) -> Outcome {
-        if self.state.death.is_some() {
+        if self.run_over() {
             return Outcome::default();
         }
         self.fallen.clear();
@@ -1580,6 +1596,7 @@ impl World {
                 ActionKind::Stairs,
             ),
             Action::Ascend => (self.take_stairs(StairsDir::Up, events), ActionKind::Stairs),
+            Action::Depart => return self.depart(),
             Action::UseTool => return self.use_tool(),
             Action::PickUp(positions) => return self.pick_up_objects(positions),
             Action::Drop(positions) => return self.drop_objects(positions),

@@ -4,8 +4,9 @@
 //! changed ("the centroid fell 400 Hz: it got duller"), so a reviewer reads a change instead of
 //! trusting a new hash. Nothing here runs where audio is made: it allocates freely.
 
-use std::f64::consts::TAU;
-use std::fmt;
+use alloc::vec::Vec;
+use core::f64::consts::TAU;
+use core::fmt;
 
 /// FNV-1a, 64 bits (Fowler, Noll, and Vo): the hash of a rendering, and of a slot's seed.
 #[derive(Clone, Copy, Debug)]

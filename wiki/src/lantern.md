@@ -32,6 +32,9 @@ A lit lantern also makes you a **beacon**: a creature that could see you is much
 (see [Your light gives you away](light.md#your-light-gives-you-away)). Open, it counts against
 you nearly as much as a torch; hooded, only as much as a candle.
 
+While you are [invisible](creature-tricks.md#when-you-are-invisible), the lantern gives no light,
+open or hooded. It shines again as soon as you can be seen.
+
 ## The hood
 
 Your lantern has a hood. `u` on a lit lantern lowers it, and `u` again puts the lantern out. Lit

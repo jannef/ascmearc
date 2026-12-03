@@ -478,14 +478,18 @@ impl World {
         self.resisted(self.state.player, Damage::new(roll, harm.kind))
     }
 
-    /// `percent` of every stack of coins the player carries vanishes (rounded down).
+    /// `percent` of every stack of coins the player carries vanishes (rounded down), but a
+    /// quest's (`untakeable.rs`).
     fn lose_coins(&mut self, percent: u8) {
         let content = self.content.clone();
         let coins = content.item_class_id("coins");
+        let kept: Vec<bool> = (self.state.player().inventory.iter())
+            .map(|s| self.untakeable(s))
+            .collect();
         let me = self.player_mut();
         let mut emptied = Vec::new();
         for (i, stack) in me.inventory.iter_mut().enumerate() {
-            if Some(content.object(stack.object).class) != coins {
+            if Some(content.object(stack.object).class) != coins || kept[i] {
                 continue;
             }
             stack.count -= stack.count * u32::from(percent) / 100;
@@ -497,10 +501,12 @@ impl World {
     }
 
     /// The most valuable stack the player carries (worn and wielded things too; the first of
-    /// equal ones) vanishes. Whether one did; `found` before.
+    /// equal ones) but a quest's object (`untakeable.rs`) vanishes. Whether one did; `found`
+    /// before.
     fn tithe(&mut self, found: impl FnOnce(&mut Self)) -> bool {
         let content = self.content.clone();
         let best = (self.state.player().inventory.iter().enumerate())
+            .filter(|(_, s)| !self.untakeable(s))
             .map(|(i, s)| (s.value(&content), i))
             .filter(|&(v, _)| v > 0)
             .max_by_key(|&(v, i)| (v, std::cmp::Reverse(i)));

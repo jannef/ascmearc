@@ -32,6 +32,8 @@ use super::{
     meters, note_offset, note_ramps, note_steps, onset_gain, per_quarter, place, tempos,
 };
 use crate::score::ChanParam;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 /// The most ticks a quarter note a header holds: 15 bits (the top bit chooses SMPTE time).
 const DIVISION_MAX: u64 = 0x7FFF;
@@ -75,7 +77,7 @@ const DRUMS: u8 = 9;
 /// // then the ticks a quarter note.
 /// assert_eq!(&mid[..12], b"MThd\0\0\0\x06\0\x01\0\x02");
 /// assert_eq!(&mid[14..18], b"MTrk");
-/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// # Ok::<(), Box<dyn core::error::Error>>(())
 /// ```
 pub fn smf(score: &Score, bars: &[Bar]) -> Result<Vec<u8>, Error> {
     let plan = Plan::new(score, bars)?;

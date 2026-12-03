@@ -18,6 +18,7 @@
 # trap's name; `piece` a piece of stock; `name` a rig's id as the action wrote it.
 
 ammunition_set_when_fletched = "Ammunition cannot be worked finer: its make is set when it is fletched."
+anvil_would_block_the_way = "An anvil there would block the way through."
 # `gem`, `item`: the gem and the item, by their titles.
 begin_to_set = "You begin to set {gem:the} in {item:the}."
 beyond_your_skill = "That is beyond your skill."

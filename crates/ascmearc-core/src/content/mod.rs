@@ -69,6 +69,9 @@ mod elemental_roster_tests;
 mod encounter;
 #[cfg(test)]
 mod encounter_tests;
+mod ending;
+#[cfg(test)]
+mod ending_tests;
 mod english;
 mod experience;
 mod faction;
@@ -301,7 +304,7 @@ pub use breath::Breath;
 pub use burial::{Burial, BurialStairs, EPITAPH_ROLES};
 pub use burst::{BurstWhen, CreatureBurst};
 pub use calendar::Calendar;
-pub use campaign::{CAMPAIGNS, CampaignDef, CampaignKind};
+pub use campaign::{CAMPAIGNS, CampaignDef, CampaignKind, LostAndFound};
 pub use chest::{ChestBand, ChestLoot, ChestRules};
 #[cfg(test)]
 pub(crate) use class::strip_tables as strip_class_tables;
@@ -345,6 +348,7 @@ pub use encounter::{
     Checks, Draw as EncounterDraw, EncounterEntry, EncounterRules, EncounterTable, EntryStance,
     Evade, Meetings, PhaseRates, PlayerPlaces, Positions, When as EncounterWhen,
 };
+pub use ending::{EndingDef, EndingOutcome};
 pub use experience::{
     Discovery, Experience, FACTORS, Factor, Guideline, Kills, Levels, MAX_LEVEL, MAX_XP, Pace, pace,
 };
@@ -976,6 +980,9 @@ pub struct Content {
     languages: Vec<crate::lang::Language>,
     /// What people ask of the player (`data/quests.toml`), in file order.
     quests: Vec<QuestDef>,
+    /// The ways a run ends other than by death (each campaign's `data/endings/`), in table
+    /// order.
+    endings: Vec<EndingDef>,
     /// Guilds and their ranks (`data/guilds/`, each campaign's too), in table order.
     guilds: Vec<GuildDef>,
     /// Towns and the goodwill their quests earn (each campaign's `data/towns/`), in table order.
@@ -1507,6 +1514,7 @@ impl Content {
         content.quests = quest::parse(files.table("quests"), &content)?;
         content.guilds = guild::parse(files.table("guilds"), &content)?;
         content.towns = town::parse(files.table("towns"), &content)?;
+        content.endings = ending::parse(files.table("endings"), &content)?;
 
         content.encounter_tables = encounter::parse(files.table("encounters"), &content)?;
         // The particle masks name terrains, the placements creature tags.

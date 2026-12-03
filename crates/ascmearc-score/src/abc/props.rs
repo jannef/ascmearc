@@ -4,6 +4,9 @@
 
 use super::ast::{Clef, ClefName, Property};
 use super::source::{Cursor, Sink, text_of};
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 /// Whether the word is one of the standard's clef names.
 pub(crate) fn is_clef(word: &str) -> bool {
