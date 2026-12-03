@@ -27,6 +27,11 @@
 # fill        a cell beside the fire outside it counts as catching this long after its
 #             neighbour, so a lone burning cell catches all over within it and the fire never
 #             creeps into what does not burn (the fire burns out by its own cells)
+# apart       between two burning cells that burn out far apart (grass beside a tree), the most
+#             a place's burn-out is read later than its own cell's (the edge's noise deciding
+#             which cell is its own), and the most before its own burn-out a cell shows what the
+#             fire leaves: the grass by a tree burns out with the grass, and the tree burns on
+#             as a burning tree until near its own end
 # settle      how long the flames' paint takes to thin once a cell has caught all over (its
 #             burning look shows through), and to come back as it burns out
 # flare       how long the front's heat lasts behind it
@@ -50,6 +55,7 @@ fray = 4
 grain = 1.2
 edge = 0.5
 fill = 4
+apart = 12
 settle = 3
 flare = 3
 flame = 0.65

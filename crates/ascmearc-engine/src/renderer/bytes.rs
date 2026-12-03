@@ -154,6 +154,7 @@ pub(super) fn burn(p: &BurnParams) -> Packed {
         .ivec2("level", p.level)
         .f32("edge", p.edge)
         .f32("body", p.body)
+        .f32("apart", p.apart)
         .vec4s("looks", burn_looks(&p.looks))
         .end(16)
 }
