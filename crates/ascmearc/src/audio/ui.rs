@@ -10,7 +10,7 @@
 //! a play starts.
 
 use super::set::Packed;
-use super::{bus, duck, linear};
+use super::{bus, duck, jitter, linear};
 use crate::frontend::{BUS_ALERTS, BUS_INTERFACE, BUS_WORLD, Play};
 use crate::settings::AudioSettings;
 use ascmearc_core::content::{Content, UiAct};
@@ -61,8 +61,8 @@ pub struct Request {
 }
 
 /// The plays of `acts` under `settings`, by `content`'s map, numbered in `packed`'s set.
-/// `count` picks each play's variation slot and moves on with every play, so that a sound of
-/// several slots does not repeat one.
+/// `count` picks each play's variation slot and its loudness jitter, and moves on with every
+/// play, so that a sound of several slots does not repeat one.
 pub fn requests(
     acts: &[Ui],
     content: &Content,
@@ -89,7 +89,7 @@ pub fn requests(
             let play = Play {
                 buffer,
                 delay: 0.0,
-                gain: linear(entry.gain),
+                gain: linear(entry.gain + jitter(&sound.mix, group, *count)),
                 // The interface's sounds have no place (§5.4): in the middle, as wide as made.
                 pan: 0.0,
                 width: if settings.mono() { 0.0 } else { 1.0 },

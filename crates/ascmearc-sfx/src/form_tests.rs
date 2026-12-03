@@ -13,11 +13,11 @@ const LIMITS: Limits = Limits {
 };
 
 fn read(text: &str) -> Vec<GameSound> {
-    toml::from_str::<File>(text).expect("it reads").sounds
+    File::parse(text).expect("it reads").sounds
 }
 
 fn refusal(text: &str) -> String {
-    toml::from_str::<File>(text)
+    File::parse(text)
         .expect_err("the file is refused")
         .to_string()
 }
@@ -142,6 +142,54 @@ fn what_is_not_the_form_is_refused() {
     );
     // Something else beside the sounds.
     assert!(refusal("[limits]\nlayers = 4\n").contains("unknown field"));
+}
+
+#[test]
+fn an_error_far_down_a_file_shows_its_own_line() {
+    // Two good entries of six lines each, then a third whose fault is on line 16.
+    let file = |fault: &str| {
+        let good = |id: &str| {
+            format!(
+                "[[sound]]\nid = \"{id}\"\ncategory = \"world\"\n[[sound.layer]]\nwave = \"white\"\n\n"
+            )
+        };
+        format!(
+            "{}{}[[sound]]\nid = \"c\"\ncategory = \"world\"\n{fault}\n",
+            good("a"),
+            good("b")
+        )
+    };
+    let faults = [
+        ("volume = 3", 16, "sound `c`: unknown field `volume`"),
+        ("priority = \"high\"", 16, "sound `c`: invalid type"),
+        (
+            "jitter = { gain = \"lots\" }",
+            16,
+            "sound `c`: invalid type",
+        ),
+        // What the synthesiser checks as it makes the sound is shown at the entry.
+        ("root = \"H4\"", 13, "sound `c`: `root` is not a pitch name"),
+        (
+            "[[sound.layer]]\nwave = \"hum\"",
+            17,
+            "sound `c`: unknown variant `hum`",
+        ),
+    ];
+    for (fault, line, said) in faults {
+        let message = refusal(&file(fault));
+        assert!(
+            message.contains(&format!("at line {line},")),
+            "{fault}: {message}"
+        );
+        assert!(message.contains(said), "{fault}: {message}");
+    }
+    // A sound with no category is shown at its own entry, not at the file's first.
+    let message = refusal(&file("").replace("category = \"world\"\n\n", "\n"));
+    assert!(
+        message.contains("sound `c`: missing field `category`"),
+        "{message}"
+    );
+    assert!(message.contains("at line 13,"), "{message}");
 }
 
 #[test]

@@ -39,7 +39,7 @@ pub(in crate::content) fn load(files: &ContentFiles) -> Result<Sounds, ContentEr
                  a campaign's sounds folder holds sounds"
             )));
         } else {
-            families.push((path, toml::from_str(text).map_err(toml)?));
+            families.push((path, File::parse(text).map_err(toml)?));
         }
     }
     if let Some((path, _)) = families.iter().find(|(_, f)| !f.sounds.is_empty()) {

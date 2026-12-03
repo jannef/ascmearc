@@ -249,7 +249,12 @@ fn the_director_merges_one_sound_and_staggers_the_others() {
         assert_eq!(id, want);
         assert!((moment - when).abs() < 1e-9, "{id}: {moment} for {when}");
     }
-    assert_eq!(requests[0].play.gain, 1.0, "the loudest step");
+    // The loudest step, 0 dB, less the step's loudness jitter for the turn's first play.
+    let step_mix = content.sounds().get("step").expect("the step").mix;
+    let group = Packed::of(&content).index("step").expect("in the set");
+    let gain = linear(jitter(&step_mix, group, 0));
+    assert_eq!(requests[0].play.gain, gain, "the loudest step");
+    assert!(gain < 1.0 && gain >= linear(-step_mix.jitter_gain));
     // In the middle, as wide as made, on the category's bus; a turn's play.
     for request in &requests {
         let play = request.play;
@@ -492,6 +497,7 @@ fn a_patrol_behind_a_door_is_heard_as_core_tells_it_at_three_volumes() {
     let packed = Packed::of(&content);
     let settings = AudioSettings::default();
     let mix = content.sounds().mix();
+    let mix_of_step = content.sounds().get("step").expect("the step").mix;
     let (mut known, mut count) = (Known::new(), 0);
     let mut lines = Vec::new();
     let mut volumes = std::collections::BTreeSet::new();
@@ -532,7 +538,10 @@ fn a_patrol_behind_a_door_is_heard_as_core_tells_it_at_three_volumes() {
                 request.play.gain,
                 request.play.pan
             ));
-            assert_eq!(request.play.gain, linear(class.gain));
+            // Its volume's gain, less up to the step's loudness jitter.
+            let gain = request.play.gain;
+            let jittered = linear(class.gain - mix_of_step.jitter_gain)..=linear(class.gain);
+            assert!(jittered.contains(&gain), "{gain} in {jittered:?}");
         }
     }
     assert_eq!(volumes.len(), 3, "faint, clear, and loud: {volumes:?}");

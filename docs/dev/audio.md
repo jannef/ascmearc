@@ -44,7 +44,10 @@ base folder's alone (a campaign's is refused, naming its path). A mod replaces a
   limits file's numbers. A family file reads into `ascmearc_sfx::File`: each `[[sound]]` entry
   is read as a table, the mix's fields (and `jitter.gain`) taken out into a `Mix`, and the rest
   read by the synthesiser's own form (its `serde` feature), so there is one copy of each
-  vocabulary and the files keep the one flat shape their authors write. Then the whole set: no id twice (across files and campaigns), at most `sounds`
+  vocabulary and the files keep the one flat shape their authors write. `File::parse` splits
+  toml's spanned tables (`toml::de::DeTable`), so an error in an entry shows its field's line
+  (what the synthesiser checks as it makes the sound, such as a `root` that is no pitch, the
+  entry's) and names the sound. Then the whole set: no id twice (across files and campaigns), at most `sounds`
   sounds, and at most `buffers` renderings (each sound's `variations`, and each slot of a sound
   a `heard` rule plays again at each muffle class: `Sounds::buffers`).
 - `limits.rs`: `SoundLimits`. The three a single sound is checked against are the
@@ -215,7 +218,8 @@ its choke points and never by a screen:
 The shipped map plays `beep` for `refused` and `volume`, `tick` for `move`, and nothing for the
 rest (§9.3). `ui::requests` turns a frame's acts into plays, a pure function of the acts, the
 content, and the settings (nothing of the run, so nothing hidden can sound): each rule's entry is
-the sound's buffer (its variation slot by a count of plays), `gain` in linear, no pan, a width of
+the sound's buffer (its variation slot by a count of plays), `gain` in linear (less its
+`jitter.gain` draw, below), no pan, a width of
 1 (0 with the Speakers on Mono, `AudioSettings::mono`), its category's bus, its priority, instances, and duck. Two plays of one sound at
 one moment in a frame are one, the louder. Reduced audio keeps only sounds of `[reduced].priority`
 and up. The frame is the interface's turn: at most `[turn].plays` (`[reduced].plays`) a frame, the
@@ -272,6 +276,10 @@ by its `Tracked::made`), and the next frame plays it:
   earliest; then each that falls within `stagger` of the one before is put `stagger` after it,
   in the order of the moments and the events. Each on its category's bus; with reduced audio
   no play ducks (§6.3; the interface's too).
+- **A play's loudness jitter** (`audio/mod.rs`, `jitter`; the interface's plays too): a sound
+  with a `jitter.gain` plays up to that many dB quieter, drawn evenly from the count of plays
+  (which picks its slot too) and the sound's group by the client's visual generator
+  (`render/rng.rs`), never core's. Shipped: `hit` and `step`, 2 dB each.
 - **The schedule** (`audio/mod.rs`): as for the interface. When the next turn is shown, what of
   the last still waits is dropped, but an alert: new input completes a running turn, as it
   completes its motion.

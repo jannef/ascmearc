@@ -197,9 +197,7 @@ pub(crate) fn load(from: &Path, limits: &Limits) -> Result<Vec<GameSound>, Strin
         }
         let read = |e: toml::de::Error| format!("{name}: {e}");
         let file = if game_form(&table) {
-            toml::from_str::<ascmearc_sfx::File>(&text)
-                .map_err(read)?
-                .sounds
+            ascmearc_sfx::File::parse(&text).map_err(read)?.sounds
         } else {
             let file: ascmearc_synth::File = toml::from_str(&text).map_err(read)?;
             let world = Mix::new(Category::World);
@@ -811,7 +809,7 @@ mod tests {
         // A full-scale tone under a high-pass far above it, rounded to one bit: nothing left.
         let text = "[[sound]]\nid = \"hush\"\ncategory = \"world\"\n[[sound.layer]]\nwave = \
                     \"sine\"\nfreq = 20\nhighpass = 20000\ncrush_bits = 1\n";
-        let sounds = toml::from_str::<ascmearc_sfx::File>(text).unwrap().sounds;
+        let sounds = ascmearc_sfx::File::parse(text).unwrap().sounds;
         assert_eq!(validate(&sounds[0], &limits()), Ok(()));
         let error = check(&sounds, &Loudness::DEFAULT).unwrap_err();
         assert!(
