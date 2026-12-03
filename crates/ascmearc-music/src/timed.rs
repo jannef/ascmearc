@@ -4,8 +4,8 @@
 //!
 //! After the build **nothing about the piece is computed again**: every sample number by
 //! [`Clock`]'s one rounding, every fixed-point value turned into an `f64` (exactly), every
-//! line cut where the tempo turns, the patches' levels measured, the exact voice peak, and the
-//! hold the budget asks for.
+//! line cut where the tempo turns, the patches' levels measured (by the synth's [`Level`]),
+//! the exact voice peak, and the hold the budget asks for.
 //!
 //! **The layout** (little-endian; [`HEADER`] bytes, then the tables one after another):
 //!
@@ -30,11 +30,10 @@ use std::collections::BinaryHeap;
 use std::ops::Range;
 
 use ascmearc_synth::cost::UNIT;
-use ascmearc_synth::player::{LEVEL, Param, Patch, Player, Ramp, Setup, Start, Tables};
+use ascmearc_synth::level::Level;
+use ascmearc_synth::player::{Param, Patch, Ramp, Setup, Start, Tables};
 use ascmearc_synth::section::{self, Players};
-use ascmearc_synth::{
-    Hall, Loudness, Reverb, check::range, loudness::Momentary, set, tail_samples,
-};
+use ascmearc_synth::{Hall, Loudness, Reverb, check::range, set, tail_samples};
 
 use crate::Error;
 use crate::bytes::{Out, f64_at, i64_at, u16_at, u32_at, u64_at, u128_at};
@@ -158,14 +157,12 @@ const LEVEL_SIZE: usize = 8;
 /// The most samples a place or a length may count: a piece's 2^17 s at 2^20 Hz, with room.
 const SAMPLES: u64 = 1 << 40;
 
-/// Records a build's step makes at most, or frames of a patch's measuring.
+/// Records a build's step makes at most (a patch's measuring steps by the synth's
+/// [`ascmearc_synth::level::STEP`]).
 pub const STEP: usize = 4096;
 
 /// Bytes of the timed score a build's step zeroes at most: a megabyte.
 const ZERO: usize = 1 << 20;
-
-/// The rate a patch's level is measured at, whatever the device's (design §9.3).
-pub const LEVEL_RATE: u32 = 48_000;
 
 /// The size of the timed score of `packed`, in bytes: the one home of that number (design
 /// §10.1). It is the same at every rate.
@@ -735,20 +732,10 @@ enum Phase {
         param: u8,
         lane: Option<usize>,
     },
-    Levels(usize, Option<Box<Measure>>),
+    /// Patch `k`'s level being measured.
+    Levels(usize, Option<Box<Level>>),
     Peak(Box<Peak>),
     Done,
-}
-
-/// A patch's root note, one second long, rendered at [`LEVEL_RATE`] and measured as audio §4.6
-/// measures a sound: the loudest window.
-#[derive(Debug)]
-struct Measure {
-    player: Player,
-    samples: Vec<f32>,
-    frames: usize,
-    rendered: usize,
-    momentary: Momentary,
 }
 
 /// What a build knows once the piece is read: the piece, its rate, and the tables being
@@ -1158,76 +1145,21 @@ impl Work {
         Ok(None)
     }
 
-    /// One step of measuring patch `k`; `None` once its level is known.
-    fn measure(&mut self, k: usize, measure: Option<Box<Measure>>) -> Option<Box<Measure>> {
-        let sound = &self.piece.patches[k];
-        let mut m = match measure {
-            Some(m) => m,
-            None => {
-                let setup = Setup {
-                    patches: vec![Patch {
-                        sound: sound.clone(),
-                        level: 0.0,
-                    }],
-                    voices: 1,
-                    steal_fade: self.piece.music.steal_fade,
-                    players: self.piece.music.players,
-                };
-                // Checked by the piece's reader.
-                let mut player = Player::new(&setup, LEVEL_RATE).expect("a checked patch");
-                let length = u64::from(LEVEL_RATE);
-                player.start(
-                    &Start {
-                        patch: 0,
-                        seed: ascmearc_synth::slot::seed(
-                            sound.seed.as_deref().unwrap_or(&sound.id),
-                            0,
-                        ),
-                        length,
-                        pitch: f64::from(sound.root.unwrap_or(69)),
-                        gain_db: 0.0,
-                        age: 0,
-                        ramps: 0..0,
-                        gain: 0..0,
-                        pan: 0..0,
-                        origin: 0,
-                        players: 1,
-                        section: 0,
-                    },
-                    0,
-                );
-                let frames = (length + tail_samples(sound, f64::from(LEVEL_RATE))) as usize;
-                Box::new(Measure {
-                    player,
-                    samples: vec![0.0; 2 * frames],
-                    frames,
-                    rendered: 0,
-                    momentary: Momentary::new(2, frames, LEVEL_RATE, self.piece.music.window),
-                })
+    /// One step of measuring patch `k` (the synth's [`Level`]); `None` once its level is known.
+    fn measure(&mut self, k: usize, level: Option<Box<Level>>) -> Option<Box<Level>> {
+        let mut level = level.unwrap_or_else(|| {
+            let music = &self.piece.music;
+            // Checked by the piece's reader.
+            let level = Level::new(&self.piece.patches[k], music.reference, music.window);
+            Box::new(level.expect("a checked patch"))
+        });
+        match level.step() {
+            None => Some(level),
+            Some(db) => {
+                self.levels.push(db);
+                None
             }
-        };
-        if m.rendered < m.frames {
-            let (from, end) = (m.rendered, (m.rendered + STEP).min(m.frames));
-            let Measure {
-                player, samples, ..
-            } = &mut *m;
-            player.render(&Empty, &mut samples[2 * from..2 * end]);
-            m.rendered = end;
-            return Some(m);
         }
-        if m.momentary.measured() < m.frames {
-            let Measure {
-                samples, momentary, ..
-            } = &mut *m;
-            momentary.measure(STEP, |channel, frame| samples[2 * frame + channel]);
-            return Some(m);
-        }
-        let level = match m.momentary.loudness() {
-            Some(loudness) => (self.piece.music.reference - loudness).clamp(LEVEL.min, LEVEL.max),
-            None => 0.0,
-        };
-        self.levels.push(level);
-        None
     }
 
     /// The header, the levels, and the patches written; every table checked to have filled its
@@ -1434,19 +1366,6 @@ impl Peak {
             self.sounding = 0;
         }
         Some(self.most)
-    }
-}
-
-/// The tables of a lone note: none.
-struct Empty;
-
-impl Tables for Empty {
-    fn ramp(&self, _: u32) -> Ramp {
-        NOTHING
-    }
-
-    fn curve(&self, _: u32) -> Ramp {
-        NOTHING
     }
 }
 

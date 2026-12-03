@@ -1,16 +1,16 @@
 //! The streaming voice allocates nothing, neither when it is made nor when it fills a block
 //! (docs/design/audio.md §2.5), but for an echo's and a room's delay lines, which are made
 //! with it (§4.9), and a pluck's (docs/design/synth-orchestra/strings.md), made with the voice
-//! or, for a note, with the player: the test's own allocator aborts the test on an allocation inside
-//! `assert_no_alloc`.
+//! or, for a note, with the player; nor do a finish's or a patch level's steps: the test's own
+//! allocator aborts the test on an allocation inside `assert_no_alloc`.
 //!
 //! A test of its own binary, since the allocator is the whole program's.
 
 use ascmearc_synth::InTurn;
 use ascmearc_synth::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 use ascmearc_synth::{
-    Category, Echo, Finish, Jitter, Jump, Layer, Loudness, MAX_PARTIALS, Move, Partial, Pluck,
-    Reverb, Sound, Tremolo, Unison, Vibrato, Voice, Wave,
+    Category, Echo, Finish, Jitter, Jump, Layer, Level, Loudness, MAX_PARTIALS, Move, Partial,
+    Pluck, Reverb, Sound, Tremolo, Unison, Vibrato, Voice, Wave,
 };
 use assert_no_alloc::{AllocDisabler, assert_no_alloc};
 
@@ -299,6 +299,33 @@ fn the_finish_allocates_nothing() {
             }
         }
     }
+}
+
+/// A patch's level allocates only when its measure is made: no step does (it runs on the
+/// set-up thread, which takes messages between two).
+#[test]
+fn a_patch_levels_steps_allocate_nothing() {
+    let mut patch = Sound::new(
+        "sine",
+        Category::Interface,
+        vec![Layer {
+            freq: Some(Move::fixed(440.0)),
+            attack: 0.002,
+            decay: 0.02,
+            ..Layer::new(Wave::Sine)
+        }],
+    );
+    patch.spatial = false;
+    patch.root = Some(69);
+    let mut level = Level::new(&patch, -23.0, 0.4).expect("the patch is accepted");
+    let db = assert_no_alloc(|| {
+        loop {
+            if let Some(db) = level.step() {
+                break db;
+            }
+        }
+    });
+    assert!(db.is_finite());
 }
 
 /// The note player's tables, as plain lists.
