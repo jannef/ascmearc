@@ -2,9 +2,9 @@
 //! enchanting, rods, and spell effects.
 
 use super::{
-    Content, Crystals, DamageTypeId, DecipherRules, EffectDef, EnchantingRules, FireLook, Miscast,
-    MiscastRules, Mishap, RodEffect, ShapeLight, SpellData, SpellGlow, SpellId, SpellRules,
-    SpellType, StatusId, StudyRules, TitleScene, ViewSway,
+    Content, Crystals, DamageTypeId, DecipherRules, EffectDef, EnchantingRules, FireLook,
+    FramePace, Miscast, MiscastRules, Mishap, RodEffect, ShapeLight, SpellData, SpellGlow, SpellId,
+    SpellRules, SpellType, StatusId, StudyRules, TitleScene, ViewSway,
 };
 
 impl Content {
@@ -121,6 +121,12 @@ impl Content {
     /// only.
     pub fn title(&self) -> Option<&TitleScene> {
         self.title.as_ref()
+    }
+
+    /// How often a window draws, by the graphics quality (`data/pace.toml`; none without the
+    /// file). Presentation only.
+    pub fn pace(&self) -> Option<&FramePace> {
+        self.pace.as_ref()
     }
 
     /// How the whole map view sways while the player reels or is under water (`data/sway.toml`;

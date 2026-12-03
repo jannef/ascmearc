@@ -13,6 +13,7 @@
 //! (the ranges are here, in [`check`]). Nothing is clamped when it is drawn.
 
 use super::death_scene::{self, DeathScene};
+use super::pace::ByQuality;
 use super::{Content, ContentError, GraphicsQuality, ParticleKindId};
 use crate::color::Rgb;
 use serde::Deserialize;
@@ -24,7 +25,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct TitleScene {
     /// What every noise and every dab's own chance is drawn from.
     pub seed: u64,
-    /// How often the scene is made again and drawn, by the graphics quality.
+    /// How often the scene is made again, by the graphics quality.
     pub pace: Pace,
     pub canvas: Canvas,
     pub brush: Brush,
@@ -94,38 +95,21 @@ impl TitleScene {
     }
 }
 
-/// How often the scene is made again and drawn, times a second of visual time: the wash (and
-/// the particles' emitters) while anything moves, the window's frames while nothing moves at
-/// all (`still`), and per graphics quality the dabs and the frames.
+/// How often the scene is made again, times a second of visual time: the wash (and the
+/// particles' emitters) while anything moves, and per graphics quality the dabs. How often a
+/// window draws it is the frame pace's (`data/pace.toml`, [`FramePace`](super::FramePace)).
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Pace {
     pub wash: f32,
-    pub still: f32,
-    low: Rate,
-    medium: Rate,
-    max: Rate,
+    dabs: ByQuality,
 }
 
 impl Pace {
-    /// The dabs' and the frames' rates at `quality`.
-    pub fn at(&self, quality: GraphicsQuality) -> Rate {
-        match quality {
-            GraphicsQuality::Low => self.low,
-            GraphicsQuality::Medium => self.medium,
-            GraphicsQuality::Max => self.max,
-        }
+    /// The dabs' rate at `quality`.
+    pub fn dabs(&self, quality: GraphicsQuality) -> f32 {
+        self.dabs.at(quality)
     }
-}
-
-/// One graphics quality's pace: how often the dabs are painted again while they move (a whole
-/// number of times a wash), and at least how often a window draws the scene while nothing else
-/// on the screen moves (the client rounds it up to a whole number of frames a dab moment).
-#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Rate {
-    pub dabs: f32,
-    pub frames: f32,
 }
 
 /// The dabs: how many across, how large against a cell of the UI, how closely set, and the
@@ -524,17 +508,14 @@ pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<TitleSc
 fn check(c: &Check, scene: &TitleScene) -> Result<(), ContentError> {
     let pace = scene.pace;
     c.within("pace.wash", pace.wash, 1.0, 60.0)?;
-    c.within("pace.still", pace.still, 1.0, 240.0)?;
     for quality in GraphicsQuality::ALL {
-        let (name, rate) = (quality.name(), pace.at(quality));
-        c.within(&format!("pace.{name}.dabs"), rate.dabs, pace.wash, 240.0)?;
-        if (rate.dabs / pace.wash).fract() != 0.0 {
+        let (name, dabs) = (quality.name(), pace.dabs(quality));
+        c.within(&format!("pace.dabs.{name}"), dabs, pace.wash, 240.0)?;
+        if (dabs / pace.wash).fract() != 0.0 {
             return Err(c.err(format!(
-                "pace.{name}.dabs is {}: it must be a whole number of times `pace.wash`",
-                rate.dabs
+                "pace.dabs.{name} is {dabs}: it must be a whole number of times `pace.wash`"
             )));
         }
-        c.within(&format!("pace.{name}.frames"), rate.frames, 20.0, 240.0)?;
     }
     let canvas = scene.canvas;
     c.within("canvas.columns", canvas.columns, 40.0, 600.0)?;
@@ -755,12 +736,12 @@ mod tests {
                 "canvas.columns is 9",
             ),
             (
-                shipped.replace("frames = 60", "frames = 9"),
-                "pace.max.frames is 9",
+                shipped.replace("max = 60", "max = 300"),
+                "pace.dabs.max is 300",
             ),
             (
-                shipped.replace("dabs = 40", "dabs = 45"),
-                "pace.medium.dabs is 45: it must be a whole number",
+                shipped.replace("medium = 40", "medium = 45"),
+                "pace.dabs.medium is 45: it must be a whole number",
             ),
             (shipped.replace("[water]", "[waters]"), "waters"),
             (

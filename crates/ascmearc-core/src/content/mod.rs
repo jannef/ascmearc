@@ -148,6 +148,7 @@ pub mod offering;
 mod orc_roster_tests;
 mod outcome;
 mod overworld;
+mod pace;
 pub(crate) mod part;
 mod particles;
 mod patron;
@@ -413,6 +414,7 @@ pub use outcome::{
     OutcomeTable, OutcomeTables, OutcomeTier,
 };
 pub use overworld::{Landscape, LocalArea, local_area_id, parse_local_area};
+pub use pace::FramePace;
 pub use part::{MAX_OBJECT_PARTS, MAX_PARTS, Part, PartDef, PartId, PartRole};
 pub use particles::{
     ALPHA_POINTS, AlphaPoint, COLORS as PARTICLE_COLORS, CONTENT_MASKS, ContentMask,
@@ -519,8 +521,8 @@ pub use theft::{Blinks, SMALL as SMALL_LOOT, Steals, Takes};
 pub use throw::Throw;
 pub use title::{
     Brush as TitleBrush, Canvas as TitleCanvas, CloudLayer, Flash as TitleFlash,
-    Frost as TitleFrost, Lava as TitleLava, Pace as TitlePace, Rate as TitleRate,
-    Ridge as TitleRidge, TitleLight, TitleScene,
+    Frost as TitleFrost, Lava as TitleLava, Pace as TitlePace, Ridge as TitleRidge, TitleLight,
+    TitleScene,
 };
 pub use tower::Tower;
 pub use town::{InvestShare, TownDef, TownRestock, TownServant};
@@ -883,6 +885,8 @@ pub struct Content {
     spell_glow: SpellGlow,
     /// The scene behind the main menu (`data/title.toml`): presentation only.
     title: Option<TitleScene>,
+    /// How often a window draws (`data/pace.toml`): presentation only.
+    pace: Option<FramePace>,
     /// The whole view's sway (`data/sway.toml`): presentation only.
     view_sway: ViewSway,
     /// Shape light (`data/shape_light.toml`): presentation only.
@@ -1240,6 +1244,10 @@ impl Content {
         let path = "data/title.toml";
         if let Some(text) = files.get_optional(path) {
             content.title = Some(title::parse(path, text, &content)?);
+        }
+        let path = "data/pace.toml";
+        if let Some(text) = files.get_optional(path) {
+            content.pace = Some(pace::parse(path, text)?);
         }
         // The world's sway names statuses.
         let path = "data/sway.toml";
