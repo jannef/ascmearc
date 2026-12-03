@@ -21,7 +21,7 @@
 //! Nothing here draws at random.
 
 use crate::action::Event;
-use crate::content::ActionKind;
+use crate::content::{ActionKind, Stance};
 use crate::geom::Pos;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
@@ -41,6 +41,14 @@ impl World {
         let (gate, gate_open, stone) = (rules.gate, rules.gate_open, rules.stone);
         let level = self.state.current();
         let terrain = *level.terrain.get(to)?;
+        // A hostile incorporeal creature the player sees in it is struck instead, as in any
+        // solid terrain (`travel.rs`).
+        if let Some(other) = self.state.actor_at(&level.id, to)
+            && self.perception.sees_actors_at(to)
+            && self.stance(self.state.player, other.id) == Stance::Hostile
+        {
+            return None;
+        }
         if terrain == gate {
             let seal = level.seals.gates.get(&to).cloned();
             if seal.as_ref().is_some_and(|g| g.from_inside(to, from)) {

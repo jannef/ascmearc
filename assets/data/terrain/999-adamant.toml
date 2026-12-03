@@ -1,6 +1,6 @@
 # A puzzle floor's walls (a level plan's `walls = "adamant"`, docs/design/level-generators.md
-# §5.1): stone no pick-axe marks and no blast or fire breaks, so no `hardness`. (After the tower
-# wall, so the ids before stay put.)
+# §5.1): stone no pick-axe marks and no blast or fire breaks, so no `hardness`. (Last, so the
+# ids before it stay put.)
 [[terrain]]
 id = "adamant"
 name = "adamant wall"

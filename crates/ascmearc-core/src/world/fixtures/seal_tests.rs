@@ -277,3 +277,48 @@ fn a_teleport_works_where_the_level_lets_it() {
     assert_ne!(w.player_pos(), here);
     assert!(!said_text(&w, FAILS));
 }
+
+#[test]
+fn look_mode_reads_a_seen_gates_sign() {
+    let mut w = world();
+    let (here, g) = east_gate(&mut w);
+    let far = Pos::new(here.x + 30, here.y + 30);
+    w.apply(&Action::Wait);
+    let view = w.perception();
+    let sign = view.seal_sign(g).expect("a seen gate's sign");
+    let text = crate::messages::english_arg(w.content(), &sign, "");
+    assert_eq!(text, "It bears the sign of the hand.");
+    assert!(view.seal_sign(here).is_none(), "the floor bears none");
+    assert!(view.seal_sign(far).is_none(), "nor a cell out of sight");
+}
+
+#[test]
+fn a_hostile_ghost_seen_in_a_gate_is_struck_not_bumped() {
+    let mut w = world();
+    let (here, g) = east_gate(&mut w);
+    let spawn = crate::content::CreatureSpawn {
+        creature: w.content().creature_id("banshee").expect("a banshee"),
+        faction: None,
+        alignment: None,
+        npc: None,
+        pos: g,
+        route: Vec::new(),
+        carry: Vec::new(),
+        equipment: Default::default(),
+        rolls_gear: false,
+        asleep: false,
+        status: Vec::new(),
+    };
+    let (content, level) = (w.content.clone(), w.state.current_level.clone());
+    let ghost = crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn);
+    w.state.actors.get_mut(&ghost).unwrap().hp = 100_000;
+    w.player_mut().hp = 100_000;
+    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    assert!(w.perception.sees_actors_at(g));
+    let time = w.state.time;
+    w.apply(&Action::Move(Dir::E));
+    assert!(w.state.time > time, "a blow takes time");
+    assert!(!said_text(&w, HOLDS), "not told the sign");
+    assert_eq!(at(&w, g), "seal_gate");
+    assert_eq!(w.player_pos(), here);
+}

@@ -273,6 +273,23 @@ fn a_rod_of_terror_frightens_and_a_rod_of_teleport_other_sends_away() {
 }
 
 #[test]
+fn a_rod_of_teleport_other_fails_where_teleports_do() {
+    let mut w = world();
+    let rat = creature(&w, "rat");
+    let ogre = creature(&w, "ogre");
+    w.state.actors.remove(&ogre);
+    w.state.current_mut().no_teleport = true;
+    run(&mut w, "equip:missile_weapon:c");
+    place(&mut w, rat, 5, 3);
+    run(&mut w, "fire:5,3");
+    // Not sent away: it is at most a step from where the bolt met it.
+    let pos = w.state.actors[&rat].pos;
+    assert!(pos.chebyshev(Pos::new(5, 3)) <= 1, "it stays: {pos:?}");
+    assert!(said(&w).contains("flickers, and stays put"), "{}", said(&w));
+    assert!(!said(&w).contains("vanishes"), "{}", said(&w));
+}
+
+#[test]
 fn channeler_cuts_a_rods_cost_before_frugal_caster() {
     let channeler = TalentMods {
         magic: crate::talent::MagicMods {
