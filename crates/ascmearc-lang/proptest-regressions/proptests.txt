@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 186e0cd5dd480eda404cc959925b1246e168df3c7953a105b6e4ecf93a5919c5 # shrinks to text = "", args = {}, lex = MapLexicon { words: {} }

@@ -4,7 +4,7 @@
 //! tests say what the strings are.
 
 use crate::lexicon::{LexWord, MapLexicon};
-use crate::message::{Arg, Entry, MessageId, Msg, Role};
+use crate::message::{Arg, MessageId, Msg, Role};
 use crate::morphology::en::{En, Plurals};
 use crate::morphology::fi::Fi;
 use crate::morphology::generic::{Agree, Generic, GenericSpec, Position};
@@ -12,7 +12,7 @@ use crate::morphology::{Conj, Morphology};
 use crate::phrase::{Gender, Modifier, Note, Person, Phrase, Word};
 use crate::register::Register;
 use crate::render::{Language, written_key};
-use crate::template::{Line, Templates};
+use crate::template::{Line, Template, Templates};
 use proptest::prelude::*;
 use proptest::strategy::ValueTree;
 use std::collections::BTreeMap;
@@ -108,17 +108,17 @@ fn arg() -> impl Strategy<Value = Arg> {
                 key: key.to_string(),
                 args: args.into_iter().map(|(r, a)| (Role::from(r), a)).collect(),
                 register,
-                race: None,
+                group: None,
             });
-        // A message inside the line: one the test's templates have, a literal, a line of data
-        // with a line or none, or an id no language has.
+        // A message inside the line: one the test's templates have, one the program defines (a
+        // line as written, a line said alone with a line or none), or an id no language has.
         let id = prop::sample::select(vec![
             "p.t",
             "p.alts",
             "p.v",
             "p.none",
-            "literal",
-            "data_line",
+            "as_written",
+            "said_alone",
         ]);
         let nested = (
             id,
@@ -244,9 +244,6 @@ proptest! {
             prop_assert_eq!(templates.len(), 3);
         }
         en.add_templates("p", &toml).ok();
-        let dialogue = format!("[x]\nlines = [\"{escaped}\", \"{{player:address}} {{a:lines}}\"]\naddress = \"{escaped}\"\n");
-        en.add_data_file("d", "d", &dialogue).ok();
-        let _ = Templates::parse_data("d", "d", &text);
         let mut msg = Msg::new(MessageId::owned("p.t"));
         for (role, arg) in args {
             msg = msg.role(role, arg);
@@ -255,19 +252,26 @@ proptest! {
         // args render in each module, or fail to and fall back, never a panic.
         let mut fi = Language::from_toml("name = \"suomi\"\ncode = \"fi\"\nmorphology = \"fi\"\n", Plurals::default()).expect("fi");
         let mut generic = Language::from_toml("name = \"x\"\ncode = \"x\"\nmorphology = \"generic\"\n[generic]\nforms = [\"nom\", \"pl\"]\nplural = \"pl\"\n", Plurals::default()).expect("generic");
-        for other in [&mut fi, &mut generic] {
-            other.add_templates("p", &toml).ok();
-            other.add_data_file("d", "d", &dialogue).ok();
+        for language in [&mut en, &mut fi, &mut generic] {
+            if language.code() != "en" {
+                language.add_templates("p", &toml).ok();
+            }
+            // A dialogue's lines, keyed as the args' lines name them, and what the program
+            // defines.
+            language.add_data_line("d:x.lines.0", Template::Line(Line::parse(&text)));
+            language.add_data_line("d:x.lines.1", Template::Line(Line::parse("{player:address} {a:lines}")));
+            language.add_data_line("d:x.address", Template::Line(Line::parse(&text)));
+            language.define("as_written", Template::Line(Line::parse("{text}")));
+            language.define("said_alone", Template::Line(Line::parse("{line}")));
         }
         for id in ["p.t", "p.alts", "p.v", "p.none"] {
-            let mut entry = Entry::new(0, Msg { id: MessageId::owned(id), args: msg.args.clone() });
-            entry.count = 2;
-            let rendered = en.render(&entry, &lex, &written_key);
-            prop_assert!(!rendered.is_empty());
-            let rendered = crate::render::render_chain(&[&fi, &generic, &en], &entry, &lex, &written_key);
-            prop_assert!(!rendered.is_empty());
-            let _ = fi.try_render(&entry, &lex, &written_key);
-            let _ = generic.try_render(&entry, &lex, &written_key);
+            let msg = Msg { id: MessageId::owned(id), args: msg.args.clone() };
+            // A string for every message (an empty line is one), never a panic.
+            let _ = en.render(&msg, &lex, &written_key);
+            let rendered = crate::render::render_chain(&[&fi, &generic, &en], &msg, &lex, &written_key);
+            prop_assert!(id != "p.none" || rendered == "[p.none]");
+            let _ = fi.try_render(&msg.id, &msg.args, &lex, &written_key);
+            let _ = generic.try_render(&msg.id, &msg.args, &lex, &written_key);
         }
     }
 

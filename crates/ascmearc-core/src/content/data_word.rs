@@ -32,7 +32,7 @@
 //! | `guild_rank:<guild>.<n>` | a guild's rank `n` (from 0, the lowest), its `title` ("Tin") |
 //!
 //! Each reads as its `word:` phrase did: a plural noun as its spelling suggests
-//! ([`crate::lang::en::is_plural`]).
+//! ([`crate::text::is_plural`]).
 //!
 //! | Line of data | The words |
 //! |---|---|
@@ -52,8 +52,8 @@
 //! makes it from the verb ([`second_person`]); a translation writes its own.
 
 use super::{Content, CreatureDef, DamageTypeId, ObjectDef, ObjectId, SpellData, StatusId, TrapId};
-use crate::lang::en::is_plural;
 use crate::lang::{Arg, LexWord, Phrase, Word};
+use crate::text::is_plural;
 
 /// A chest's states said before its name.
 const CHEST_STATES: [&str; 4] = ["locked", "unlocked", "open", "smashed"];
@@ -522,9 +522,10 @@ mod tests {
 
     #[test]
     fn the_datas_verbs_read_as_written() {
-        use crate::lang::{Arg, Msg};
+        use crate::lang::Arg;
         let content = builtin();
-        let said = |arg: Arg| crate::test_support::english_of(&content, &Msg::data_line(arg));
+        let said =
+            |arg: Arg| crate::test_support::english_of(&content, &crate::lang::data_line(arg));
         let axe = (content.object_defs().iter())
             .find(|d| d.verb.as_deref() == Some("cleaves"))
             .expect("a weapon that cleaves");

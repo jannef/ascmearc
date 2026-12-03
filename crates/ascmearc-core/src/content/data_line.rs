@@ -20,7 +20,7 @@ use crate::talent::{MovementEffect, WarmthBand};
 
 /// The line of data at `key`, said alone and naming no one.
 pub fn said(key: String) -> Msg {
-    Msg::data_line(Arg::said(key))
+    crate::lang::data_line(Arg::said(key))
 }
 
 /// A status's `start` line, or its first stage where `stages` gives it (the data gives one or

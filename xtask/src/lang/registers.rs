@@ -19,7 +19,7 @@ pub fn check_registers(
         let Some(language) = language_of(code, files, &mut report) else {
             continue;
         };
-        for race in language.registers().races() {
+        for (race, _) in language.registers().groups() {
             if !races.contains(race) {
                 report.errors.push(format!(
                     "{code}: lang.toml: [race_registers] names `{race}`, which is no race"

@@ -348,7 +348,7 @@ impl Saving {
                     Ok(true) => game.world.notice(text::save::SNAPSHOT_SAVED),
                     Ok(false) => {}
                     // lang: error the store's own words
-                    Err(e) => game.world.notice(Msg::literal(e)),
+                    Err(e) => game.world.notice(ascmearc_core::lang::literal(e)),
                 },
                 SaveCommand::LoadSnapshot => match store.load_snapshot(&id, game.world.content()) {
                     Ok(world) => {
@@ -358,7 +358,7 @@ impl Saving {
                         game.world.notice(text::save::SNAPSHOT_LOADED);
                     }
                     // lang: error the store's own words
-                    Err(e) => game.world.notice(Msg::literal(e)),
+                    Err(e) => game.world.notice(ascmearc_core::lang::literal(e)),
                 },
             }
         }
@@ -378,7 +378,7 @@ impl Saving {
         }
         if let Err(e) = store.save_run(&key.0, &game.world) {
             // lang: error the store's own words
-            game.world.notice(Msg::literal(e));
+            game.world.notice(ascmearc_core::lang::literal(e));
         }
     }
 

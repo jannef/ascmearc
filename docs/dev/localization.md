@@ -33,27 +33,30 @@ its reason, which `cargo xtask lang` checks ("Language-neutral text", #2035). Fi
 with the loader reading a language's lexicon and lines of data. Nothing in English has
 changed: the English templates and phrases read as the strings did. The English helpers core,
 the app, and the wiki generator call have moved into the crate behind re-exports at their old
-paths.
+paths. The crate is the message-and-phrase core a program other than the game can use; the
+game's layer over it lives in core (#2435, "Which layer owns what").
 
 ## The crate
 
 `crates/ascmearc-lang`: plain Rust below `ascmearc-core`, no I/O (every file arrives as `&str`,
 embedded like the rest of the content), no features (so `crates/workspace-hack` pins
 nothing for it, `docs/dev/merging.md` "One build of ascmearc-core"). Dependencies:
-`ascmearc-fi` (Finnish words, "The `fi` module"), `serde`, `toml`; `proptest` for tests. Core depends on it and re-exports it as `ascmearc_core::lang`.
+`ascmearc-fi` (Finnish words, "The `fi` module"), `serde`, `toml`; `proptest` for tests. Core
+re-exports it whole in its own module `ascmearc_core::lang` (`crates/ascmearc-core/src/lang/`),
+beside the game's layer ("Which layer owns what"), so every caller names both by one path.
 
 | Module | What |
 |---|---|
-| `message.rs` | `MessageId` (a newtype over `Cow<'static, str>`: a generated constant borrows, a loaded save owns; serialized as the plain string), `Role` (the same, and `Borrow<str>` so `args.get("actor")` works), `Arg` (`Phrase`, `Number`, `Text`, `List`, `Said`, `Key`, `Msg`: a message inside a message, "Nested messages"; `Arg::said(key).with(role, arg)`, `.spoken_by(register, race)`), `Msg` (id and args; `Msg::new(id).role("who", phrase)`; `Msg::data_line(said)`, the `DATA_LINE` entry), `Entry` (a `Msg` with `turn`, `count`, and the unserialized `passing`). `Arg::feature` gives the value a template's variants select on |
+| `message.rs` | `MessageId` (a newtype over `Cow<'static, str>`: a generated constant borrows, a loaded save owns; serialized as the plain string), `Role` (the same, and `Borrow<str>` so `args.get("actor")` works), `Arg` (`Phrase`, `Number`, `Text`, `List`, `Said`, `Key`, `Msg`: a message inside a message, "Nested messages"; `Arg::said(key).with(role, arg)`, `.spoken_by(register, group)`: the speaker's group, serialized as `race`), `Msg` (id and args; `Msg::new(id).role("who", phrase)`). `Arg::feature` gives the value a template's variants select on |
 | `phrase.rs` | `Phrase` (head `Word`, `mods`, `count`, `proper`, `definite`, `person`, `gender`, `notes`, `owner`), `Word::{Id, Literal}`, `Modifier::{Adjective, Of, Label, Material, Part, Made}`, `Person`, `Gender`, `Note::{Tags, Charges, Base}`. Builders: `Phrase::id`, `Phrase::literal` (proper), `Phrase::definite` (a proper name said with "the" in a sentence, #1974), `.count`, `.with(modifier)`, `.note(tag)`, `.with_note`, `.owned_by`, `.without_notes` |
 | `lexicon.rs` | `Lexicon` (`word(id) -> Option<LexWord>`; core implements it over `Content`, "Phrases"), `LexWord` (`base`, explicit `forms`, `proper`, `gender`, `many`, `harmony`, `plural_only`), `MapLexicon` (a map; `MapLexicon::parse` reads a lexicon file: `id = "lemma"` or `{ word, forms, proper, gender, many, harmony, plural_only }`, `of` skipped), `NoLexicon` |
-| `template.rs` | `Line::parse` (total: a `{` that opens no `{role:form}` or `{role}` is text; `{{` and `}}` are literal braces), `Template::{Line, Alternatives, Variants}` (`from_value`, `slots`, `written`), `Templates::parse(prefix, text)` for one `messages/<prefix>.toml`, `Templates::parse_data(what, kind, text)` for a translation's lines of data (`[hit] text = …` or a plain `hit = "…"`; `text = [...]` alternatives; `by = "<role>.<feature>"` with one key per value and an optional `else`, nesting allowed; `of` skipped). Errors name the file and the entry |
-| `lang.rs` | `LangFile` and `parse`: `name`, `code`, `morphology`, `fallback`, `repeat` (default `" (×{n})"`), `number_words` (default 12), `[registers.<name>]`, `[race_registers]`, `[generic]`. A key with a letter outside ASCII is quoted in TOML (`"minä" = "mie"`) |
-| `register.rs` | `Register::word("the")` returns the override or the word; `Registers` (`standard` always present; `get`, `for_speaker(own, race)`: the speaker's own, else the race's, else standard; `unknown_race_registers` for the checker) |
+| `template.rs` | `Line::parse` (total: a `{` that opens no `{role:form}` or `{role}` is text; `{{` and `}}` are literal braces), `Template::{Line, Alternatives, Variants}` (`from_value`, `slots`, `written`), `Templates::parse(prefix, text)` for one template file whose ids start `<prefix>.` (`[hit] text = …` or a plain `hit = "…"`; `text = [...]` alternatives; `by = "<role>.<feature>"` with one key per value and an optional `else`, nesting allowed; `of`, a translation tool's stamp, no variant). Errors name the prefix (the loader the path) and the entry |
+| `lang.rs` | `LangFile` and `parse`: `name`, `code`, `morphology`, `fallback`, `number_words` (default 12), `[registers.<name>]`, `[generic]`; a key it does not know (`repeat`, `[race_registers]`, the game's) is left to the program. A key with a letter outside ASCII is quoted in TOML (`"minä" = "mie"`) |
+| `register.rs` | `Register::word("the")` returns the override or the word; `Registers` (`standard` always present; `get`; `map_groups(group → register)`, which the program gives; `for_speaker(own, group)`: the speaker's own, else the group's, else standard; `groups()` for a checker) |
 | `morphology/mod.rs` | the `Morphology` trait: `forms() -> Vec<String>`, `phrase(&Phrase, form, &dyn Lexicon, &Register) -> Result<String, FormError>`, `number`, `list(items, Conj)`, `parse_word(entry) -> Result<(), ParseError>`. `FormError::UnknownForm` is the one failure; the renderer falls back from it |
 | `morphology/en.rs` | the helpers (below) and `En`, English as a `Morphology`: forms `bare`/`name`, `plural`, `a`, `the`, `counted`, `your`/`poss`, `they`/`them`/`their`, `s`, `es`, `is`, `has`, `does`, `num`, `ord` (`en::FORMS`). Phrase order: [adjectives and materials] head [of-qualifier] [labelled X] [notes], and what L3 added ("Phrases"); `person: You` renders as "you"/"your" and the plural verb; proper names take no article, a `definite` one (a rare item's "Grim Bite") takes "the" for both `the` and `a` ("the Grim Bite": there is only one) and none for `bare` and `counted` (a list's "Grim Bite, a long sword"), so `a` is a sentence's form and `counted` a list row's; a name written with its own ("the shakes", `en::own_article`) takes no second one in any form (an owner's possessive takes its place: "your wolf's shakes"); a lexicon `plural` form wins over the dictionary. The article, `the`, the pronouns, and the number words go through the register |
 | `morphology/generic.rs` | `GenericSpec` (the `[generic]` table: `forms` with the first the lemma, `plural`, `genders`, `adjectives = "before"/"after"`, `agree` (`true`, `false`, or the forms), `[articles.<form>]` and `[pronouns.<form>]` by `<gender>.pl`/`pl`/`<gender>`/`""` (else the table's first word), `number_words`, `counted = "{num} {pl}"`, `and`, `or`, `label`) and `Generic`. Every language has `bare`, `counted`, `num`; a form a word does not list is its lemma |
-| `render.rs` | `Language` (a `LangFile`, its `Morphology`, its `Templates`, its `Registers`): `from_toml(text, plurals)` picks `en`, `fi`, or `generic`; `add_templates(prefix, text)`; `phrase(phrase, form, lex) -> String`; `render(entry, lex, keys) -> String`; `try_render` / `try_render_as(register, …) -> Result<String, RenderError>`. `render_chain(&[&lang, &fallback, …], …)`: the first language that renders wins, else `[id]`. `Keys` is `&dyn Fn(&str) -> String`; `written_key` is the identity for dumps (`{key:help}` stays written) |
+| `render.rs` | `Language` (a `LangFile`, its `Morphology`, its `Templates`, its lines, its `Registers`): `from_toml(text, plurals)` picks `en`, `fi`, or `generic`; `add_templates(prefix, text)`; `define(id, template)`, a template the program gives the language itself (found first, not among `templates()`); `add_data_line(key, template)` / `add_data_lines(templates)`, the lines `Arg::Said` names; `map_groups`; `phrase(phrase, form, lex) -> String`; `render(msg, lex, keys) -> String`; `try_render(id, args, …)` / `try_render_as(register, id, args, …) -> Result<String, RenderError>`. `render_chain(&[&lang, &fallback, …], msg, …)`: the first language that renders wins, else `[id]`. `Keys` is `&dyn Fn(&str) -> String`; `written_key` is the identity for dumps (`{key:help}` stays written) |
 | `proptests.rs` | rendering is total: arbitrary Unicode through `Line::parse`, `Templates::parse`, `lang::parse`, `MapLexicon::parse`, `Plurals::add`, `Language::render`, `En::phrase`, `Generic::phrase`, and `Fi::phrase` (phrases with every modifier and note kind and an owner) gives a string or an `Err`, never a panic; a module renders a form iff it lists it |
 
 **Rendering a line.** `{role:form}` (`{role}` alone is `{role:bare}`; `{{` and `}}` are a literal `{` and `}`, so `{{gold}}` reads "{gold}"): the form's first letter upper-case capitalizes the result
@@ -65,21 +68,52 @@ item in it and joins with "and", and `lines` says the items one after another, e
 (one speech of several lines); `Arg::Said` is a line of data by its key ("Lines of data"); `Arg::Msg` a message rendered by its own template ("Nested messages"). `Alternatives` are picked
 by the `flavour` role's number, wrapping (`rem_euclid`), the first without one. `Variants` select
 on `Arg::feature` (`person`: `you`/`other`; `number`: `one`/`many`; `gender`); no match and no
-`else` is a `RenderError::NoVariant`. An entry with `count > 1` gets the language's `repeat` mark
-(the chain's first language's when every language failed). An unknown lexicon id renders as
+`else` is a `RenderError::NoVariant`. A log entry with `count > 1` gets the repeat mark of the
+language that rendered it (the chain's first language's when every language failed): the game's
+(`lang::render_entry`, below). An unknown lexicon id renders as
 `[object:long_sword]`, which is a rendering, not a failure.
+
+## Which layer owns what
+
+`ascmearc-lang` is the **message-and-phrase core** (MIT OR Apache-2.0): what any program that
+says typed messages in several languages needs, and nothing of the game (#2435, epic #2424).
+**The game's layer** is `crates/ascmearc-core/src/lang/` (GPL, as core), which re-exports the
+crate whole and adds:
+
+| Game layer (`ascmearc_core::lang`) | What |
+|---|---|
+| `entry.rs` | `Entry`: a `Msg` with the log's `turn`, `count` (repeats folded on equal id and args, `repeats`), and the unserialized `passing` (#1789); serialized exactly as before the move. `render_entry(chain, entry, lex, keys)`: the entry in the first language that renders it, with that language's repeat mark, else `[id]` with the first's |
+| `layer.rs` | `literal(text)` (`LITERAL`, "Literal lines") and `data_line(said)` (`DATA_LINE`, `DATA_LINE_ROLE`, "Lines of data"), and `literal_text`. `from_toml(text, plurals)` and `english(plurals)`: a `Language` as the game loads it: the core's, its `[race_registers]` mapped as the registers' groups (a race is a speaker's group, to the core), and three templates `Language::define` gives every language: `literal` (`{text}`), `data_line` (`{line}`), and `repeat` (`lang.toml`'s `repeat`, default `" (×{n})"`) |
+| `data_lines.rs` | `parse_data(what, kind, text)` and `add_data_file`: the layout of a translation's files of lines of data and dialogue (keyed by the data's path, arrays numbered, an `address` table by the player's gender, `of` skipped; "Lines of data") |
+
+Core's `text::is_plural` and `content::the_start` (once in the crate's `en`) are
+the game's own, as is everything that builds a `Phrase` from the content.
+
+**Kept in the core as general** (each a construct of language, not of the game): the noun-phrase
+modifiers `Modifier::Label` ("a jar labelled SALT"), `Material` ("iron key"), `Part` ("silver-
+handled knife"), and `Made` (a thing named by what it is made of, with the lexicon's `written`
+and `material` forms), `Note::Charges` (the uses a thing has left: "(7 charges)", "(empty)"),
+`Note::Base` (", a long sword"), and `Phrase::definite` ("the Hague"), which every morphology
+orders and inflects; `en::made_names`, `en::charges`, and `en::own_article`, the English rules
+`En` applies to them, which the game also calls outside a phrase (one home for each rule);
+`Arg::Key` and `Keys` (a value the host writes at render time: a key as bound); `Arg::Said`'s
+`register` and its speaker group, and the `address` form (a line's speaker addressing the reader,
+found up the line's dotted key); and the `of` key in a template file, reserved for a translation
+tool's stamp. The serialized forms of `Phrase`, `Arg`, and `Entry` did not change, so saves and
+replays read as before.
 
 ## The English helpers, moved
 
 `ascmearc_lang::en` holds today's helpers unchanged, and core re-exports each at its old path so
 no caller changed: `capitalized`, `article`, `and_list`, `or_list`, `joined`, `number_word`
-(`ascmearc_core::text`); `is_proper`, `the`, `the_start`, `possessive` (`ascmearc_core::content`,
-from `content/creature.rs`); `counted` (`content/object.rs`); `Plurals` (`content/plural.rs`:
+(`ascmearc_core::text`); `is_proper`, `the`, `possessive` (`ascmearc_core::content`,
+from `content/creature.rs`, with the game's own `the_start` beside them); `counted` (`content/object.rs`); `Plurals` (`content/plural.rs`:
 `Plurals::add(text) -> Result<(), String>` now takes no path, `Content::load_plurals` names the
 file in the `ContentError`). Their tests moved with them; `the_builtin_dictionary` stays in core.
 `en::ordinal` is new ("1st", "22nd"). L3 moved three more: `en::made_names` (which
 `content/part.rs::names` wraps), `en::charges` (which `object::charges_text` wraps), and
-`en::is_plural` (from `fight.rs`; the `word:` lexicon's last-resort `many`, "Phrases").
+`is_plural` (from `fight.rs`; the `word:` lexicon's last-resort `many`, "Phrases"), which
+went back to core as `text::is_plural` with #2435 (`En` does not use it).
 
 ## The `fi` module
 
@@ -460,7 +494,7 @@ and burst noun, a natural attack's name, and what it throws have ids of their ow
 noun plural though it names one thing, "flames"); a proper name or a literal is one thing ("The
 Hounds quails", "Agnes is"). The content says `many` where it can (a disease's `many` in
 `diseases.toml`: "the shakes are"); objects and creatures are never `many`. Only a `word:` noun,
-which has no data of its own, guesses it from its spelling (`en::is_plural`: "claws", "stakes").
+which has no data of its own, guesses it from its spelling (`text::is_plural`: "claws", "stakes").
 Verbs agree with the number (`{x:s}`, `{x:is}`), the possessive follows it (`en::possessive_of`:
 "the incubus's", "the wolves'", "the shakes'"), and `{x:a}` of a `many` noun is "some stakes" (no
 indefinite article on a plural).
@@ -504,10 +538,11 @@ form), `Note::Charges` ("(7 charges)"),
 
 ## Literal lines
 
-Text said as it is is a **literal line**: `Msg::literal(text)` (no `From` impl makes one from a
+Text said as it is is a **literal line**: `lang::literal(text)` (no `From` impl makes one from a
 string since #2035: a literal is written out, with its reason, "Language-neutral text"), the entry
-`literal` (`ascmearc_lang::LITERAL`; no dot, so no generated id can be it) with the text in its
-`text` role. Every language renders it as written, with its repeat mark (`try_render_as`). It
+`literal` (`ascmearc_core::lang::LITERAL`; no dot, so no generated id can be it) with the text in
+its `text` role. Every language renders it as written (the `{text}` template the game defines in
+each, "Which layer owns what"), with its repeat mark. It
 folds on equal text, as the old log did, and costs a save a few bytes more per line.
 
 **Converting a subsystem (L4)** is mechanical. `world/fixtures/door.rs` is the small worked
@@ -962,7 +997,7 @@ recipe's stock words) is composed of messages since #2035 ("Language-neutral tex
 ## Language-neutral text (#2035)
 
 Text a translation cannot reach is an `Arg::Text` (a role filled with text) or a literal line
-(`Msg::literal`). Since #2035 neither is made implicitly: `Arg` and `Msg` have no `From<String>`
+(`lang::literal`). Since #2035 neither is made implicitly: `Arg` and `Msg` have no `From<String>`
 or `From<&str>`, so each is written out, and says what it is:
 
 - `Arg::id(id)`: a content or command id as the data writes it, in a dev line or a refusal of a
@@ -974,10 +1009,10 @@ or `From<&str>`, so each is written out, and says what it is:
 
 **The guard** (`xtask/src/lang/neutral.rs`; `cargo xtask lang --check` runs it, and so does
 `cargo test -p xtask`): in `ascmearc-core` and `ascmearc-cli`, outside tests, every `Arg::text(`,
-`Arg::Text(`, `Msg::literal(`, and `word:` id formatted from a runtime value (`"word:{`) carries
+`Arg::Text(`, `lang::literal(`, and `word:` id formatted from a runtime value (`"word:{`) carries
 a `// lang: <kind>` comment on its line or in the comment lines right above it. In the app,
 whose text roles hold what it rendered already in the language shown (a key as bound, a path,
-a number, a `ui` text), the same holds for `Msg::literal(`, `Arg::Text(`, a runtime `word:`
+a number, a `ui` text), the same holds for `lang::literal(`, `Arg::Text(`, a runtime `word:`
 id, and an `Arg::text(` of a string literal with a letter in it. The kinds:
 
 | Kind | What the text is |
@@ -1279,11 +1314,12 @@ so a saved log re-renders in any language and a later identification cannot reac
   text = "…", of = "<hash>" }` is `status:dazed.start`) and, for dialogue,
   `assets/lang/<code>/dialogue/<file>.toml` (kind `dialogue`, keyed by the data's path:
   `[ascmearc.servant] lines = [ … ]`, an array numbered from 0; an `address` table without `by`
-  is by the player's gender): `Templates::parse_data`, `Language::add_data_file`. A key the
+  is by the player's gender): `lang::parse_data`, `lang::add_data_file` (the game's layout). A key the
   language lacks fails that language's rendering, so the chain falls back to English. A mod's data lines are keyed by its content ids and overlay the same
   way.
 - **Rendering**: the line by its key, filled with the Said's args like any template, in the
-  speaker's register (`Registers::for_speaker(register, race)`; standard for a narrator's). A
+  speaker's register (`Registers::for_speaker(register, race)`, the race being the speaker's
+  group; standard for a narrator's). A
   narrator's line takes full grammar; a dialogue line the base form only (below).
 - **The checker** (`xtask/src/lang/data.rs`) treats a key like a message id: a key English lacks,
   a stale `of` (the six-hex FNV-1a of the English line as written, `Template::written`), a role
@@ -1398,7 +1434,7 @@ run begins (`GraveyardStore::dead`; the file keeps a record of ids, not a messag
    English: `content.english.add_data_line(key, Template::Line(Line::parse(text)))` (a function
    giving the key, in `content/data_line.rs` and added in its `add_all`, so the loader and the `say`
    site agree).
-3. At the `say` site: `self.say(Msg::data_line(Arg::said(key).with("who", phrase)))`; a dialogue
+3. At the `say` site: `self.say(lang::data_line(Arg::said(key).with("who", phrase)))`; a dialogue
    line is said by `World::answer` instead ("Dialogue"). The role's value is a phrase as for any
    template (`self.called_phrase(actor)`, `self.phrase_of(id)`, an id phrase).
 4. Tests read English as before; the replays' hashes move where a converted line was said.
@@ -1449,7 +1485,8 @@ A register is a dialect inside a language: `[registers.<name>]` in its `lang.tom
 overrides for the function words the renderer inserts (an article, `the`; a pronoun, `you` for
 the player; a possessive, `your`; a number word), never for authored text or a noun's form
 (`register.rs`). A speaker speaks their dialogue's own `register` (`posh`, `cornish`), else their
-race's from `[race_registers]`, else `standard` (`Registers::for_speaker`). English's tables and
+race's from `[race_registers]` (which the game reads and maps as the registers' groups,
+`lang::from_toml`), else `standard` (`Registers::for_speaker`). English's tables and
 its race map are in `assets/lang/en/lang.toml`; who speaks which, and how each is written, is
 `docs/dev/npcs.md` "Speech by race and station". The authored lines carry the accent, so a
 register only touches what the renderer adds: the dialogue lines take the base form or
@@ -1499,7 +1536,7 @@ speak it plain, and a speaker keeps pet words of their own (Ceolred's *kato*, Du
 
 - One mechanism for every line of data, dialogue and narrator alike (the integrator,
   2026-11-20): the key `<kind>:<id>.<field>[.<n>]` and `Arg::Said`; a narrator's line alone is
-  the `DATA_LINE` entry (`Msg::data_line`). English is not a file: the content adds the data's
+  the `DATA_LINE` entry (`lang::data_line`). English is not a file: the content adds the data's
   text to English by key, so the fallback chain (a language, then English) is the overlay.
 - `Arg::Said` carries the speaker's `register` and race, so L14's race map needs no new entry
   shape.

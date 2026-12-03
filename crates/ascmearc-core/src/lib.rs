@@ -44,6 +44,10 @@ pub mod ice;
 pub mod item_list;
 pub mod item_parts;
 pub mod kit;
+/// The languages (`docs/dev/localization.md`), for the app and xtask: `ascmearc-lang` (the
+/// message model, the renderer, and the `en` helpers, which `text`, `content::the`, ...
+/// re-export) and the game's layer over it.
+pub mod lang;
 pub mod light;
 pub mod magic;
 pub mod mana;
@@ -86,9 +90,6 @@ pub use action::{
     Action, AttackKind, Breach, DiseaseNews, Event, Meal, MissileEnd, Outcome, Positions,
     ReadTarget, Rest, SpellCast, SpellShape,
 };
-/// The languages crate (`docs/dev/localization.md`), for the app and xtask: the message model,
-/// the renderer, and the `en` helpers (`text`, `content::the`, ... re-export them).
-pub use ascmearc_lang as lang;
 pub use geom::{Dir, Pos};
 pub use world::{World, WorldError, WorldState};
 

@@ -33,10 +33,19 @@ use std::collections::BTreeMap;
 /// The speed of a normal creature, and of the player.
 pub const NORMAL_SPEED: u32 = 1000;
 
-/// The English of a creature's name as the player hears it (`is_proper`, `the`, `the_start`,
-/// `possessive`) lives in `ascmearc_lang::en` (`docs/dev/localization.md`); re-exported here so
-/// every caller keeps its path.
-pub use ascmearc_lang::en::{is_proper, possessive, the, the_start};
+/// The English of a creature's name as the player hears it (`is_proper`, `the`, `possessive`)
+/// lives in `ascmearc_lang::en` (`docs/dev/localization.md`); re-exported here so every caller
+/// keeps its path.
+pub use ascmearc_lang::en::{is_proper, possessive, the};
+
+/// [`the`] at the start of a sentence: "The kobold", "Black Wystan".
+pub fn the_start(name: &str) -> String {
+    if is_proper(name) {
+        name.to_string()
+    } else {
+        format!("The {name}")
+    }
+}
 
 /// How far a creature sees unless its type says otherwise, in cells.
 pub const DEFAULT_SIGHT: i32 = 10;

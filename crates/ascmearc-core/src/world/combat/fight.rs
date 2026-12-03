@@ -321,7 +321,7 @@ impl Words {
             verb: Arg::text(verb),
             // lang: test
             you: Arg::text(crate::content::data_word::second_person(verb)),
-            plural: crate::lang::en::is_plural(noun),
+            plural: crate::text::is_plural(noun),
         }
     }
 

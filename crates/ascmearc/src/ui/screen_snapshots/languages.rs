@@ -34,7 +34,7 @@ fn languages() -> Vec<(String, Language)> {
             continue;
         }
         let file = std::fs::read_to_string(dir.join("lang.toml")).expect("lang.toml");
-        let mut language = Language::from_toml(&file, Plurals::default())
+        let mut language = ascmearc_core::lang::from_toml(&file, Plurals::default())
             .unwrap_or_else(|e| panic!("{code}: lang.toml: {e}"));
         for (stem, text) in ui {
             (language.add_templates(&format!("ui.{stem}"), &text))
@@ -121,7 +121,7 @@ fn screens_fit_in_every_language() {
 /// written three times ("Abilities" → "AAAbbbiii…").
 fn stretched() -> Arc<Language> {
     let lang = "name = \"Stretched\"\ncode = \"xx\"\nmorphology = \"en\"\nfallback = \"en\"\n";
-    let mut language = Language::from_toml(lang, Plurals::default()).expect("lang.toml");
+    let mut language = ascmearc_core::lang::from_toml(lang, Plurals::default()).expect("lang.toml");
     let en = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/lang/en");
     for (stem, text) in ui_files(&en) {
         let mut table: toml::Table = toml::from_str(&text).expect("English's UI text");

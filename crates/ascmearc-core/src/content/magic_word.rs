@@ -17,8 +17,8 @@
 
 use super::{Content, DamageTypeId, ItemClassId, School, SignActive, SlotId, SpellData};
 use crate::ability::Ability;
-use crate::lang::en::is_plural;
 use crate::lang::{LexWord, Phrase};
+use crate::text::is_plural;
 
 /// The word at lexicon id `kind:key` of the kinds above, if it is one.
 pub(super) fn word(content: &Content, kind: &str, key: &str) -> Option<LexWord> {

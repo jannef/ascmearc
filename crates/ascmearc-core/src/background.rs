@@ -282,7 +282,7 @@ pub fn lines<'c>(
                 },
             );
         }
-        out.push((told, chapter.paragraph, Msg::data_line(said)));
+        out.push((told, chapter.paragraph, crate::lang::data_line(said)));
         for slot in line.set.keys() {
             set.insert(slot.clone(), chapter.word_id(Some(&line.id), slot));
         }

@@ -1,8 +1,9 @@
-//! Message templates (`docs/design/localization.md` §6.2): `assets/lang/<code>/messages/<file>.toml`,
-//! one entry per message id. An entry is a `text` (a line with `{role:form}` placeholders, or an
-//! array of alternative lines core picks among by its `flavour` number), or variants chosen by a
-//! feature of a role (`by = "actor.person"`, one key per value, an optional `else`), nesting
-//! allowed. Parsing a line is total: a `{` that opens no `{role:form}` is text.
+//! Message templates: a template file (TOML) has one entry per message id. An entry is a `text` (a
+//! line with `{role:form}` placeholders, or an array of alternative lines the program picks among
+//! by its `flavour` number), or variants chosen by a feature of a role (`by = "actor.person"`, one
+//! key per value, an optional `else`), nesting allowed. An entry's `of` is no variant: it is kept
+//! for a translation tool's stamp (the hash of the source it was translated from). Parsing a line
+//! is total: a `{` that opens no `{role:form}` is text.
 
 use crate::lang::LangError;
 use std::collections::BTreeMap;
@@ -115,16 +116,15 @@ pub enum Template {
 
 impl Template {
     /// One template from a TOML value: a string (a line), an array of strings (alternatives), or
-    /// a table (`text`, or `by` and its variants). How dialogue data in `assets/data` gives its
-    /// lines (`docs/dev/localization.md` "Dialogue").
+    /// a table (`text`, or `by` and its variants): how a program reads lines kept in its own
+    /// files.
     pub fn from_value(value: &toml::Value) -> Result<Self, String> {
         parse_template(value)
     }
 
     /// The template as written, slots and all (`Hello, {player:address}.`; a literal brace
     /// doubled, as [`Line::parse`] reads it back); alternatives and variants (in key order,
-    /// `else` last) joined by ` | `. What a translation's `of` hashes for a line of data, whose
-    /// English is the data's text (`xtask/src/lang.rs`).
+    /// `else` last) joined by ` | `: a line's source text, as a translation tool hashes it.
     pub fn written(&self) -> String {
         let line = |line: &Line| -> String {
             (line.0.iter())
@@ -222,38 +222,17 @@ pub struct Templates {
 impl Templates {
     /// Reads one template file; `prefix` is the file's name (`combat`), so `[hit]` in it is
     /// `combat.hit`. An entry is a table (`text`, or `by` and its variants) or, as a shorthand, a
-    /// plain string.
+    /// plain string. An error names the prefix: the program knows the file's path.
     pub fn parse(prefix: &str, text: &str) -> Result<Self, LangError> {
-        let what = format!("messages/{prefix}.toml");
         let table: toml::Table =
-            toml::from_str(text).map_err(|e| LangError::new(&what, e.message()))?;
+            toml::from_str(text).map_err(|e| LangError::new(prefix, e.message()))?;
         let mut templates = Self::default();
         for (name, value) in table {
             let template = parse_template(&value)
-                .map_err(|m| LangError::new(&what, format!("[{name}]: {m}")))?;
+                .map_err(|m| LangError::new(prefix, format!("[{name}]: {m}")))?;
             templates
                 .entries
                 .insert(format!("{prefix}.{name}"), template);
-        }
-        Ok(templates)
-    }
-
-    /// Reads one file of a translation's lines of data, `what` its path for errors, every key
-    /// `<kind>:` and the data's path: `lang/<code>/data/<kind>.toml` (`[dazed] start = …` is
-    /// `status:dazed.start`) and `lang/<code>/dialogue/<file>.toml` (kind `dialogue`, design
-    /// §9.2). Keyed by the data's path: a table nests the key
-    /// (`[ascmearc.servant]`), an array numbers its lines from 0 (`lines = [ … ]` is
-    /// `ascmearc.servant.lines.0`, …), and a string, or a table with a `text` or a `by`, is one
-    /// line's template (`{ by = "player.gender", female = "…", else = "…" }`). An `address`
-    /// table without `by` is one by the player's gender, as the data writes it (`address = {
-    /// male = "m'lord", female = "m'lady", other = "guv'nor" }`). `of` is skipped.
-    pub fn parse_data(what: &str, kind: &str, text: &str) -> Result<Self, LangError> {
-        let table: toml::Table =
-            toml::from_str(text).map_err(|e| LangError::new(what, e.message()))?;
-        let mut templates = Self::default();
-        for (key, value) in &table {
-            let key = format!("{kind}:{key}");
-            dialogue_value(&key, value, &mut templates).map_err(|m| LangError::new(what, m))?;
         }
         Ok(templates)
     }
@@ -282,39 +261,6 @@ impl Templates {
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }
-}
-
-/// One value of a dialogue file at key `key` into `templates` ([`Templates::parse_data`]).
-fn dialogue_value(key: &str, value: &toml::Value, templates: &mut Templates) -> Result<(), String> {
-    match value {
-        toml::Value::Array(lines) => {
-            for (i, line) in lines.iter().enumerate() {
-                let template = parse_template(line).map_err(|m| format!("`{key}.{i}`: {m}"))?;
-                templates.insert(format!("{key}.{i}"), template);
-            }
-        }
-        // How the speaker addresses the player, by gender, as the data writes it.
-        toml::Value::Table(t)
-            if key.rsplit('.').next() == Some("address")
-                && !t.contains_key("text")
-                && !t.contains_key("by") =>
-        {
-            let mut by_gender = t.clone();
-            by_gender.insert("by".into(), "player.gender".into());
-            let template = parse_entry(&by_gender).map_err(|m| format!("`{key}`: {m}"))?;
-            templates.insert(key, template);
-        }
-        toml::Value::Table(t) if !t.contains_key("text") && !t.contains_key("by") => {
-            for (name, value) in t.iter().filter(|(name, _)| *name != "of") {
-                dialogue_value(&format!("{key}.{name}"), value, templates)?;
-            }
-        }
-        other => {
-            let template = parse_template(other).map_err(|m| format!("`{key}`: {m}"))?;
-            templates.insert(key, template);
-        }
-    }
-    Ok(())
 }
 
 /// The keys of an entry table that are not variants.
@@ -422,42 +368,13 @@ mod tests {
     }
 
     #[test]
-    fn a_dialogue_file_keys_its_lines_by_the_datas_path() {
-        let file = r#"
-[ascmearc.servant]
-lines = ["Yer lordship.", { text = "Yer ladyship.", of = "abc123" }]
-address = { male = "m'lord", female = "m'lady", other = "guv'nor" }
-[ascmearc.servant.stipend]
-handover = "'Ere it is."
-"#;
-        let t = Templates::parse_data("dialogue/servants.toml", "dialogue", file).expect("parses");
-        assert_eq!(
-            t.ids().collect::<Vec<_>>(),
-            [
-                "dialogue:ascmearc.servant.address",
-                "dialogue:ascmearc.servant.lines.0",
-                "dialogue:ascmearc.servant.lines.1",
-                "dialogue:ascmearc.servant.stipend.handover",
-            ]
-        );
-        assert_eq!(
-            t.get("dialogue:ascmearc.servant.lines.1"),
-            Some(&Template::Line(Line::parse("Yer ladyship.")))
-        );
-        assert!(matches!(
-            t.get("dialogue:ascmearc.servant.address"),
-            Some(Template::Variants { role, .. }) if role == "player"
-        ));
-        let error = Templates::parse_data("d.toml", "k", "[a]\nlines = [3]\n").expect_err("bad");
-        assert_eq!(error.what, "d.toml");
-        assert!(error.message.contains("`k:a.lines.0`"), "{}", error.message);
-        // `{{` and `}}` are literal braces in a line of data too, and written back doubled.
-        let braces = Templates::parse_data("d.toml", "k", "[a]\nlines = [\"{{gold}} {who}\"]\n")
-            .expect("parses");
-        let braces = braces.get("k:a.lines.0").expect("the line");
+    fn a_line_from_a_value_writes_its_braces_back_doubled() {
+        // `{{` and `}}` are literal braces, and written back doubled.
+        let braces =
+            Template::from_value(&toml::Value::String("{{gold}} {who}".into())).expect("a line");
         assert_eq!(
             braces,
-            &Template::Line(Line(vec![
+            Template::Line(Line(vec![
                 Segment::Text("{gold} ".into()),
                 slot("who", "bare")
             ]))
@@ -610,7 +527,7 @@ other = { by = "target.number", one = "{actor:Nom} osuu {target:ill}.", else = "
             ("[x", ""),
         ] {
             let error = Templates::parse("t", bad).expect_err(bad);
-            assert_eq!(error.what, "messages/t.toml");
+            assert_eq!(error.what, "t");
             assert!(error.message.contains(says), "{bad}: {error}");
             if bad.starts_with("[x]") {
                 assert!(error.message.starts_with("[x]: "), "{error}");

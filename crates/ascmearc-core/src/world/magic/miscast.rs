@@ -199,7 +199,7 @@ impl World {
             match refused {
                 Some(why) => self.say(Msg::new(pit_refused_words(why).1).role("who", who)),
                 // A line of data, by its key (`docs/dev/localization.md` "Lines of data").
-                None => self.say(Msg::data_line(
+                None => self.say(crate::lang::data_line(
                     Arg::said(entry.seen_key()).with(crate::content::MISCAST_WHO, who),
                 )),
             }

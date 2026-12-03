@@ -268,7 +268,7 @@ impl World {
     ) {
         if on_eat.message.is_some() {
             let key = data_line::on_eat(&self.content.creature(creature).id);
-            self.say(Msg::data_line(Arg::said(key)));
+            self.say(crate::lang::data_line(Arg::said(key)));
         }
         // Herb lore, Cauldron: a corpse's own harm never touches
         // them (no draw for it).
@@ -363,7 +363,7 @@ impl World {
             let by = i32::from(after) - i32::from(before.unwrap_or(0));
             self.player_mut().skills.add(id, by);
             let key = data_line::skill_gift(name, before.is_none());
-            self.say(Msg::data_line(Arg::said(key)));
+            self.say(crate::lang::data_line(Arg::said(key)));
         }
     }
 
@@ -480,7 +480,7 @@ impl World {
             })
             .collect();
         for key in ended {
-            self.say(Msg::data_line(Arg::said(key)));
+            self.say(crate::lang::data_line(Arg::said(key)));
         }
     }
 
@@ -508,7 +508,7 @@ impl World {
             })
             .collect();
         for key in began {
-            self.say(Msg::data_line(Arg::said(key)));
+            self.say(crate::lang::data_line(Arg::said(key)));
         }
     }
 

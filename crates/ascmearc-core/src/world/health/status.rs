@@ -123,7 +123,7 @@ impl World {
         let ward = (self.state.actors.get(&id)).and_then(|a| a.ward(&self.content, status));
         if let Some(key) = ward {
             if id == self.state.player {
-                self.say(Msg::data_line(Arg::said(key)));
+                self.say(crate::lang::data_line(Arg::said(key)));
             }
             return;
         }
@@ -170,7 +170,7 @@ impl World {
         if kills {
             self.killed_at_max(id, status, events);
         } else if let Some(key) = stage {
-            self.say(Msg::data_line(Arg::said(key)));
+            self.say(crate::lang::data_line(Arg::said(key)));
         }
     }
 
