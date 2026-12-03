@@ -143,6 +143,10 @@ naga = { version = "=30.0.1", features = ["wgsl-in"] }
 # tests/audio_no_alloc.rs and tests/audio_output.rs: the mixer's callback allocates and frees
 # nothing, also on a fake device driven by the real set-up thread.
 assert_no_alloc.workspace = true
+
+# Not for wasm32: the property tests run on the host only, and proptest's `rand` pulls in a
+# getrandom with no wasm32 backend, which broke the `web-host` example's build (#2547).
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 proptest.workspace = true
 
 [[example]]

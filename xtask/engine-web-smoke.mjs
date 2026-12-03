@@ -5,11 +5,13 @@
 // green above blue and white, turned one cell on by each key pressed. The picture is read from
 // screenshots of single pixels at the cells' centres.
 // Chromium runs with a device pixel ratio of 2 (`--force-device-scale-factor`; CDP's emulated
-// ratio would not do: the size a page observes in device pixels ignores it).
-// - The first frame: `Resized` with the viewport in device pixels and its scale (800x600 CSS
-//   pixels: 1600x1200 at 2), and the four colours.
+// ratio would not do: the size a page observes in device pixels ignores it). The viewports are
+// small: on CI's SwiftShader a frame costs about its pixels, and at 1600x1200 the steps came to
+// minutes each (#2547).
+// - The first frame: `Resized` with the viewport in device pixels and its scale (400x300 CSS
+//   pixels: 800x600 at 2), and the four colours.
 // - A key: `s` pressed and released reaches the page as `KeyS` twice, and the colours turn.
-// - A resize: the viewport made 1000x500 is a `Resized` of 2000x1000 at 2, and the cells fill
+// - A resize: the viewport made 500x250 is a `Resized` of 1000x500 at 2, and the cells fill
 //   the new canvas.
 // - The keyboard lost (`blur`) and the page hidden (`visibilitychange`): a `FocusLost` each.
 // - The device lost: the page's device destroyed (the script keeps every `GPUDevice` the page
@@ -91,24 +93,24 @@ await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     };
   }` });
 await send('Emulation.setFocusEmulationEnabled', { enabled: true });
-await viewport(800, 600);
+await viewport(400, 300);
 
-await told(/Resized \{ size: \[1600, 1200\], scale: 2\.0 \}/, 'the size of its canvas',
+await told(/Resized \{ size: \[800, 600\], scale: 2\.0 \}/, 'the size of its canvas',
   () => send('Page.navigate', { url }));
-await shows(800, 600, [RED, GREEN, BLUE, WHITE], 'the first frames');
-console.log('drawn: four cells over a canvas of 1600x1200 device pixels at a scale of 2');
+await shows(400, 300, [RED, GREEN, BLUE, WHITE], 'the first frames');
+console.log('drawn: four cells over a canvas of 800x600 device pixels at a scale of 2');
 
 await evaluate("document.querySelector('canvas').focus()");
 const pressed = /Key\(KeyInput \{ key_code: KeyS, logical_key: Character\("s"\), state: Pressed, text: Some\("s"\), repeat: false \}\)/;
 await told(pressed, 'of the key pressed', () => key('s', 'KeyS', 83));
 const released = /Key\(KeyInput \{ key_code: KeyS, logical_key: Character\("s"\), state: Released/;
 if (!(await until(() => count(released) === 1))) fail('the page was not told once of the key released');
-await shows(800, 600, [WHITE, RED, GREEN, BLUE], 'after a key');
+await shows(400, 300, [WHITE, RED, GREEN, BLUE], 'after a key');
 console.log('a key: pressed, released, and the cells turned');
 
-await told(/Resized \{ size: \[2000, 1000\], scale: 2\.0 \}/, 'the new size and scale', () => viewport(1000, 500));
-await shows(1000, 500, [WHITE, RED, GREEN, BLUE], 'after the resize');
-console.log('resized: 2000x1000 device pixels');
+await told(/Resized \{ size: \[1000, 500\], scale: 2\.0 \}/, 'the new size and scale', () => viewport(500, 250));
+await shows(500, 250, [WHITE, RED, GREEN, BLUE], 'after the resize');
+console.log('resized: 1000x500 device pixels');
 
 await told(/FocusLost/, 'that the keyboard was lost', () => evaluate("document.querySelector('canvas').blur()"));
 await told(/FocusLost/, 'that the page was hidden', () => evaluate(
@@ -120,7 +122,7 @@ console.log('the keyboard lost and the page hidden: a FocusLost each');
 const devices = await evaluate('window.__devices.length');
 if (devices !== 1) fail(`the page asked for ${devices} devices before any was lost, not 1`);
 await told(/SurfaceLost/, 'that its device was lost', () => evaluate('window.__devices[0].destroy()'));
-await shows(1000, 500, [WHITE, RED, GREEN, BLUE], 'on the new device');
+await shows(500, 250, [WHITE, RED, GREEN, BLUE], 'on the new device');
 if (await evaluate('window.__devices.length') !== 2) fail('the lost device was not replaced by one new device');
 console.log('the device lost: SurfaceLost, and the same cells from a new device');
 
@@ -129,7 +131,7 @@ await evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide', { persi
   + "window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))");
 await evaluate("document.querySelector('canvas').focus()");
 await told(pressed, 'of a key after the back-forward cache', () => key('s', 'KeyS', 83));
-await shows(1000, 500, [BLUE, WHITE, RED, GREEN], 'after the back-forward cache');
+await shows(500, 250, [BLUE, WHITE, RED, GREEN], 'after the back-forward cache');
 if (count(/CloseRequested/) !== closes) fail('the page was told to close as it went into the back-forward cache');
 console.log('the back-forward cache: nothing told, and the page went on');
 
