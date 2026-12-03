@@ -728,8 +728,10 @@ and are **dev-only**.
   `(13, 5) grass catches in 60 s`; never a fire out of sight or remembered; `no fire in sight`.
 - `locations`: the overworld locations the player knows, one a line, `(45, 23) The Hall`, a
   hidden one only once revealed; `no known locations`, also on any other level.
-- `quests`: the quest log, active first: name, stage, giver, objective, and status, `Rats in the
-  arena (active, from the old hermit): Kill 3 giant rats in the Arena. 0 / 3 killed.`; a
+- `quests`: the quest log, the campaign's errand first (`Your errand (errand): …`, no giver;
+  `docs/dev/quests.md` "The errand"), then the active quests: name, stage, giver, objective, and
+  status, `Rats in the arena (active, from the old hermit): Kill 3 giant rats in the Arena. 0 / 3
+  killed.`; a
   quarrel's wizards met and where each stands after it, `[Mistress Stormwell allied, Master
   Bookhold hostile, Master Brasswright turned]`.
 - `messages`: the last ten messages of the log, oldest first, a line each with its repeats
@@ -860,8 +862,9 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
   or null.
 - `due`: the level-up choices due: `level`, `talents`, `rolls`, `bonus`, or null.
 - `abilities` (in menu order: `id`, `source`, `aim`, and `unavailable`, the reason's id or null).
-- `quests`: the log: `id`, `name`, `kind`, `active`, `completed`, `giver`, `target` (what a
-  rolled quest drew, else null), `objective`, `status`.
+- `quests`: the log: `id`, `name`, `kind` (a quest's type, `commission`, or `errand`), `active`,
+  `completed`, `giver` (null for the errand), `target` (what a rolled quest drew, else null),
+  `objective`, `status`.
 - `story`: the background story's lines: `chapter`, `line`, `text`; `character.story` the ids,
   `parents/plain_folk`.
 - `allies`: the player's allies wherever they are: `id`, `creature`, `name`, `health`, `order`,

@@ -1,4 +1,4 @@
-//! The quest log (`q`, or its number among the info pages): the quests the
+//! The quest log (`q`, or its number among the info pages): the campaign's errand, the quests the
 //! player has taken up, then those they have done, by name. The selected one's details show
 //! below: what it asks, how far it has got ("2 / 3 killed.", "Return to the old hermit."), and
 //! who gave it, in their words. Offers not yet answered are not here.
@@ -40,22 +40,25 @@ struct Logged {
     failed: bool,
     objective: String,
     status: String,
-    /// Who gave it, in their words: `The old hermit: "…"`.
+    /// Who gave it, in their words: `The old hermit: "…"`; empty for the errand, which nobody
+    /// gave.
     words: String,
 }
 
 impl Logged {
     fn of(content: &Content, quest: &QuestView) -> Self {
         let code = super::text::language_code();
-        let offer = speech_in(content, &code, &quest.offer);
-        let said = [("giver", quest.giver.clone()), ("offer", Arg::text(offer))];
+        let words = (quest.giver.clone()).map_or_else(String::new, |giver| {
+            let offer = speech_in(content, &code, &quest.offer);
+            ui_with(T::SAID, &[("giver", giver), ("offer", Arg::text(offer))])
+        });
         Self {
             name: arg_in(content, &code, &quest.name, "bare"),
             active: quest.active,
             failed: quest.failed,
             objective: msg_in(content, &code, &quest.objective),
             status: msg_in(content, &code, &quest.status),
-            words: ui_with(T::SAID, &said),
+            words,
         }
     }
 }
@@ -121,6 +124,9 @@ impl QuestScreen {
         let mut lines: Vec<(String, bool)> = Vec::new();
         lines.extend(wrap(&quest.objective, width).into_iter().map(|l| (l, true)));
         lines.extend(wrap(&quest.status, width).into_iter().map(|l| (l, true)));
+        if quest.words.is_empty() {
+            return lines;
+        }
         lines.push((String::new(), false));
         let mut said = wrap(&quest.words, width);
         if said.len() > WORDS {

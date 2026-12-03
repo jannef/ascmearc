@@ -31,6 +31,7 @@ drink_and_buy = { text = "Joit sen, ostit sen: {price:bare} kultaa {what:ela}.",
 drunk_or_not = { text = "Juotu tai ei, {what:gen} hinta on yhä {price:bare} kultaa.", of = "85cb11" }
 eat_and_buy = { text = "Söit sen, ostit sen: {price:bare} kultaa {what:ela}.", of = "763725" }
 eaten_or_not = { text = "Syöty tai ei, {what:gen} hinta on yhä {price:bare} kultaa.", of = "3951bd" }
+errand_name = { text = "Tehtäväsi", of = "37ecc3" }
 # An escort given something: `who` the escort, `what` what it took off for it, a total object
 # (`acc`: "tikarin"; counted where English counts, `counted_acc`: "kolme nuolta").
 escort_drops = { text = "{who:Nom} pudottaa {what:acc}.", of = "a61fd2" }
