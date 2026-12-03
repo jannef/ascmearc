@@ -305,7 +305,13 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   the particles' cell mask (every cell `seen`) when the layout, the effect switches, or the
   content changed; the wash and the particles' emitters then and at `WASH_RATE`; the dabs then
   and at `DAB_RATE` (20 a second: between two the same dabs are pushed again, and the
-  free-glyph layer does not cross). **Particles** are the engine's, as a run's: the
+  free-glyph layer does not cross). So a window draws the scene `frames` times a second
+  (`title.toml`, 30 by default), not at the display's rate (`title_scene::still_for`,
+  `Frame::wait`: `docs/dev/client.md` "The frame"), behind the menus and behind the death
+  screen once its burn is over: rounded up to a whole number of frames a dab moment (30 draws
+  40), so the frames are evenly spaced and every dab moment is one of them. Only the
+  particles move between two (the sparks, the quickest, cross about 2 of their cells a second,
+  a cell a 120th of the scene's span). **Particles** are the engine's, as a run's: the
   `[[field]]`s are field rows over the grid and the mask's margin, in tiles of `TILE` cells,
   and the `[[emitter]]`s point rows, all of the layer `over` (over every dab). A lit kind is
   lit by its rows' tint, the scene's lights there (`Painting::light_at`), and the title's
@@ -481,8 +487,13 @@ perception only: core's fire is unchanged and no rule reads any of it.
   flames on a cell in the field, whose glyphs would show the cells); painted again from
   `settle` before the release, its flame giving way to `embers` of the glyph colour over the
   `settle` before its own burn-out, then cooling over `cooling` (over the paint, dark, until
-  its cell's release, then over what the fire left). Soot scorches to its share and stops. The fire overhangs a cell beside it that
-  does not burn by up to `edge` cells, a noise deciding where, so no edge follows the cells.
+  its cell's release, then over what the fire left). Soot scorches to its share and stops. Where the fire meets a cell beside it that
+  does not burn (or soot), the edge wanders either side of the cells' line by up to `edge`
+  cells, one noise deciding where for the pixels on both sides: the fire overhangs that cell
+  there, and elsewhere the burning cell's own pixels show that cell (its background, its ink as
+  at its nearest pixel, its soot) from their scorching until their paint has gone, so the fire
+  stays in its cells on average, no edge follows the cells, and nothing is left at the end.
+  Soot and the cells beside the fire meet the same way.
   The looks (`Fire::table`, through the palette): a table of eight, one per burning terrain
   (six shipped) and soot's two.
 - **Switches**: `motion` off, or no file: no field and no clock, cells change whole at the
@@ -779,7 +790,9 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   - **The budget** (`render/particle_budget.rs`, the design's §4.4): the limits file's frame
     numbers scaled by the player's particle amount (`settings.particle_amount`;
     `docs/dev/settings.md` "The particle amount") and `then` chains cut at its depth, a row's
-    instances and fill estimated when the list is made; over it, the ambient terrain emitters
+    instances and fill estimated when the list is made (a kind's share and a `where`'s cells
+    once a list, `Costs`, however many rows share them: the title's ash is a thousand field
+    rows); over it, the ambient terrain emitters
     give way, the farthest from the player first, and a field that alone does not fit is not
     drawn (logged once).
   - **The content's own fields** (`ui/fields.rs`, the `particles` switch): each `[[placement]]`

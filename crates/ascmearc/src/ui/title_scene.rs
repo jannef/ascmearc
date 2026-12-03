@@ -105,6 +105,17 @@ pub(super) fn kinds(rows: &mut [KindRow], dab: f32) {
     }
 }
 
+/// The seconds of visual time from `time` to the scene's next frame, drawn `frames` times a
+/// second at least (`TitleScene::frames`): rounded up to a whole number of frames a dab
+/// moment, so that they are evenly spaced and the dabs are painted again at one of them (the
+/// wash's moments are among the dabs'). Between two only the particles move. The client's
+/// frames need come no oftener (`Frame::wait`).
+pub(super) fn still_for(time: f32, frames: f32) -> f32 {
+    const _: () = assert!(DAB_RATE % WASH_RATE == 0.0, "a wash's moment is a dab's");
+    let rate = DAB_RATE * (frames / DAB_RATE).ceil().max(1.0);
+    ((time * rate).floor() + 1.0) / rate - time
+}
+
 /// The moment of `time` at `rate` moments a second; 0 when nothing `moves`.
 fn moment(time: f32, rate: f32, moves: bool) -> f32 {
     if moves {
@@ -327,5 +338,33 @@ fn emit(
         let pixel = easel.place(emitter.at);
         let cell = (pixel - at.origin) / at.cell - 0.5;
         out.push(row(emitter.kind, EMITTER, i, cell, pixel));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{DAB_RATE, still_for};
+
+    // A still title is drawn `frames` times a second at least, rounded up to a whole number a
+    // dab moment: evenly spaced, and every dab moment is one of the frames.
+    #[test]
+    fn a_still_title_is_drawn_at_every_dab_moment_and_evenly_between() {
+        let near = |a: f32, b: f32| (a - b).abs() < 1e-4;
+        for (frames, rate) in [
+            (20.0, 20.0),
+            (25.0, 40.0),
+            (30.0, 40.0),
+            (40.0, 40.0),
+            (60.0, 60.0),
+        ] {
+            let step = 1.0 / rate;
+            for k in 0..40 {
+                let at = k as f32 * step + 0.3 * step;
+                assert!(near(still_for(at, frames), 0.7 * step), "{frames}: {at}");
+            }
+            // From a frame, the next dab moment is reached by whole frames.
+            let per_dab = rate / DAB_RATE;
+            assert!(near(per_dab, per_dab.round()), "{frames}");
+        }
     }
 }

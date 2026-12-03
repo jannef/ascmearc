@@ -12,6 +12,11 @@
 # place `at = [across, up]`. Colours are "#rrggbb"; a `glow` over 1 blooms.
 #
 # seed         what every noise and every dab's own chance is drawn from
+# frames       at least how many times a second a window draws the scene while nothing else on
+#              the screen moves (20 to 240; 30 when left out): rounded up to a whole number of
+#              frames between two of the dabs' moments, 20 a second, so 30 draws 40, evenly
+#              spaced, and every dab moment is drawn when it comes (only the particles move
+#              between two). Never more often than the display takes frames
 #
 # [canvas]     the dabs
 #   columns    about how many lie across the window (40 to 600)
@@ -171,6 +176,7 @@
 #              `embers_share` of the burning cells (0 to 1)
 
 seed = 1444
+frames = 30
 
 [canvas]
 columns = 200

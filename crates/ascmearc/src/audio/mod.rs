@@ -184,6 +184,12 @@ impl Sound {
         }
     }
 
+    /// Whether a play asked for starts in a later frame: it is sent in the frame before it
+    /// starts, so frames come at their usual pace until it is.
+    pub fn waiting(&self) -> bool {
+        !self.waiting.is_empty()
+    }
+
     /// This frame's sound, for `content` under `settings`: `acts` are what the interface did,
     /// `dt` the seconds since the last frame, and `quiet` a capture's or frozen visual time's,
     /// in which nothing plays.
