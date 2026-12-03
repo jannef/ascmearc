@@ -209,6 +209,9 @@
 #             status's max), { disease = "filth_fever", chance = 10 } (then a check to resist it).
 #             A status may be resisted too: check (a stat id) and difficulty (1 to 40) together,
 #             as a drain's ({ status = "stiffening", ..., check = "toughness", difficulty = 15 }).
+#             Fear (frightened) is always resisted by Willpower, the fear rule's, and must say so:
+#             { status = "frightened", ..., check = "willpower", difficulty = 15 } (about 11 +
+#             level / 6, or the creature's aura of fear's difficulty).
 #             Several natural attacks, each struck in turn in one melee attack and rolled on its
 #             own (a dragon's two claws and a bite): [[creature.attack]] tables, one per attack
 #             (#1099); a wielded weapon's blow stands in for the first, and the rest are not struck
@@ -302,7 +305,7 @@
 #             as {subject:the}: "A chill comes off {subject:the}."; a line of data, full grammar,
 #             docs/dev/localization.md "Lines of data"), and optionally severity (degrees, default
 #             1), check and difficulty (a stat and 1 to 40: made, it does not take; none: it
-#             always takes), every (seconds between touches, 6 to 600, default 12: the `aura`
+#             always takes; an aura of fear checks willpower), every (seconds between touches, 6 to 600, default 12: the `aura`
 #             status of status/, a degree per 6 s), heard = true with loudness (it reaches by
 #             hearing, as a voice that loud where it stands, through walls; default 50; else by
 #             line of sight), damage_type (the resistance that takes its share of the dose), and

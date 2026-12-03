@@ -34,4 +34,4 @@ damage_type = "cold"
 name = "touch"
 verb = "touches"
 to_hit = 4
-on_hit = [{ status = "frightened", chance = 20, severity = 1 }]
+on_hit = [{ status = "frightened", chance = 20, severity = 1, check = "willpower", difficulty = 14 }]

@@ -70,8 +70,9 @@ is `Action::Intimidate(Pos)` (replay text `intimidate:X,Y`, cost `intimidate`,
 `ActionKind::Intimidate`), dispatched by one arm in `World::player_acts` to `World::intimidate`
 in `world/skills/intimidate.rs`: a single-target threat on War cry's check, sharing
 `World::threat_difficulty` (the one read of `intimidate` for the difficulty), `World::heard_by`
-(who would hear a noise, asked before it is made), and `World::cow` (the nerve check, the
-status, the message) with `World::war_cry`. Its numbers are data, `data/rules/intimidate.toml`
+(who would hear a noise, asked before it is made), and `World::cow` (the fear rule's
+`World::frighten`, `docs/dev/status-effects.md`, and the message) with `World::war_cry`; a foe
+fearless by type, talent, or ward pays no heed (`skills.no_heed`). Its numbers are data, `data/rules/intimidate.toml`
 (`content/intimidate.rs`, `IntimidateRules`: `range`, `difficulty`, `status` (Frightened, one
 that `flees`), and `degrees`, the ladder of `[points, degrees]` by what Intimidate adds, its
 points rising (the one load check beside resolution), read by `IntimidateRules::degrees_at`); without the file the skill stays "not usable yet". It is

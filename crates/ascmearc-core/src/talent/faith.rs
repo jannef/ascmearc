@@ -53,8 +53,6 @@ pub enum FaithEffect {
         #[serde(default)]
         turns: Option<Dice>,
         #[serde(default)]
-        check: Option<Stat>,
-        #[serde(default)]
         difficulty: i32,
     },
     /// Every blow, shot, or throw that hits an unholy target (`Content::unholy`; with Avatar any
@@ -175,22 +173,18 @@ impl FaithMods {
                 status,
                 severity,
                 turns,
-                check,
                 difficulty,
             } => {
-                let rider = match (mode, content.status_id(&status), turns, check) {
+                let rider = match (mode, content.status_id(&status), turns) {
                     (SmiteRiderKind::Banish, ..) => Some(SmiteRider::Banish),
                     (SmiteRiderKind::Brand, Some(status), ..) => {
                         Some(SmiteRider::Brand { status, severity })
                     }
-                    (SmiteRiderKind::Fear, Some(status), Some(turns), Some(check)) => {
-                        Some(SmiteRider::Fear {
-                            status,
-                            turns,
-                            check,
-                            difficulty,
-                        })
-                    }
+                    (SmiteRiderKind::Fear, Some(status), Some(turns)) => Some(SmiteRider::Fear {
+                        status,
+                        turns,
+                        difficulty,
+                    }),
                     _ => None,
                 };
                 if let Some(rider) = rider.filter(|r| self.smite_mode(r.active()).is_none()) {
@@ -298,12 +292,12 @@ pub struct Smite {
 pub enum SmiteRider {
     /// Branding smite's: `severity` degrees of `status` (Branded) on the foe.
     Brand { status: StatusId, severity: u16 },
-    /// Wrathful smite's: a `check` of the foe's against `difficulty` plus the smiter's Smite
-    /// `aim` modifier; failed, `status` (Frightened) at `turns` degrees.
+    /// Wrathful smite's: the fear rule's Willpower check (`world/health/fear.rs`) against
+    /// `difficulty` plus the smiter's Smite `aim` modifier; failed, `status` (Frightened) at
+    /// `turns` degrees.
     Fear {
         status: StatusId,
         turns: Dice,
-        check: Stat,
         difficulty: i32,
     },
     /// Banishing smite's: a summoned foe is unmade (an unholy one took the dice twice).

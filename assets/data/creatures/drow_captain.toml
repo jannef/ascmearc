@@ -32,7 +32,7 @@ damage_type = "slashing"
 name = "envenomed long sword"
 verb = "cuts"
 to_hit = 9
-on_hit = [{ status = "poisoned", chance = 25, severity = 3 }, { status = "frightened", chance = 10, severity = 1 }]
+on_hit = [{ status = "poisoned", chance = 25, severity = 3 }, { status = "frightened", chance = 10, severity = 1, check = "willpower", difficulty = 17 }]
 # Its gear: armour and coins, never a weapon (its venom rides on
 # its natural attack, which a wielded weapon would replace).
 [[creature.gear]]

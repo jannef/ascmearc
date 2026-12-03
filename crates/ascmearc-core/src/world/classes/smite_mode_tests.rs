@@ -6,7 +6,6 @@ use crate::ability::Ability;
 use crate::action::{Action, parse_actions};
 use crate::content::{ClassActive, ResourceId};
 use crate::replay::Replay;
-use crate::stats::Stat;
 use crate::talent::SmiteRider;
 use crate::test_support::{builtin, last, run};
 use crate::world::*;
@@ -154,13 +153,10 @@ fn a_wrathful_smite_frightens_unless_the_will_holds() {
     let fear = rider(&w, ClassActive::WrathfulSmite);
     // The kobold in sight, so the player is told how it took it.
     *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
-    let SmiteRider::Fear {
-        check, difficulty, ..
-    } = fear
-    else {
+    let SmiteRider::Fear { difficulty, .. } = fear else {
         panic!("a fear rider");
     };
-    assert_eq!((check, difficulty), (Stat::Willpower, 13));
+    assert_eq!(difficulty, 13, "the fear rule's Willpower check against 13");
     let (mut quailed, mut held_firm) = (0, 0);
     for _ in 0..80 {
         w.state
@@ -190,6 +186,22 @@ fn a_wrathful_smite_frightens_unless_the_will_holds() {
         quailed > 0 && held_firm > 0,
         "{quailed} quailed, {held_firm} held"
     );
+}
+
+#[test]
+fn a_wrathful_smite_passes_the_mindless_by_in_silence() {
+    // The fear rule (`world/health/fear.rs`): a skeleton has no mind to fear with.
+    let mut w = world("paladin");
+    reach(&mut w, 32);
+    let bones = beside(&mut w, "skeleton", 500);
+    let fear = rider(&w, ClassActive::WrathfulSmite);
+    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    let (before, from) = (crate::test_support::draws(&w), w.messages().len());
+    w.smite_rider(bones, fear, A_HIT, &mut Vec::new());
+    assert_eq!(crate::test_support::draws(&w), before, "no draw");
+    assert_eq!(said_since(&w, from), Vec::<String>::new(), "nothing said");
+    let frightened = status(&w, "frightened");
+    assert!(!w.state.actors[&bones].effects.has(frightened));
 }
 
 #[test]

@@ -6,30 +6,27 @@
 //! - **The shout**: a noise of the power's loudness (a roar, where the wielder stands; a
 //!   special room scales it as any noise), and a line for the player.
 //! - **Who quails**: every foe of the wielder (hostile to them) within the power's radius (the
-//!   fov's round radius) that sees the wielder now ([`World::sees_now`]), in actor-id order, the
-//!   Intimidate skill's own check ([`World::cow`]'s): its Willpower modifier against the
-//!   Intimidate rules' `difficulty` + the wielder's Strength modifier + their Intimidate
-//!   (`war_cry.rs::threat`). Failed, it suffers the power's status (Frightened, which flees) for
-//!   its rolled `turns` in degrees, at most the status's `max`, caused by the wielder, and has
-//!   heard the roar ([`crate::world::Mind::heard_roar`]): it is not checked again until the
-//!   fight is over for it (it goes back to its routine). Pay no heed, with no draw: the
-//!   mindless (`Content::has_mind`: the mindless undead, constructs, vermin, the animated), and the fearless (immune to
-//!   the status by type or talent, or warded by a unique).
+//!   fov's round radius) that sees the wielder now ([`World::sees_now`]) and has not heard a
+//!   roar this fight, in actor-id order, takes it by the fear rule ([`World::frighten`]: the
+//!   fearless pay no heed, the rest check Willpower) against the Intimidate rules'
+//!   `difficulty` plus the wielder's Strength modifier and Intimidate (`war_cry.rs::threat`).
+//!   Failed, it suffers the power's status (Frightened, which flees) for its rolled `turns` in
+//!   degrees, at most the status's `max`, caused by the wielder, and has heard the roar
+//!   ([`crate::world::Mind::heard_roar`]): it is not checked again until the fight is over for
+//!   it (it goes back to its routine).
 //!
-//! Determinism: one draw on `unique/roar/<foe>` for each foe checked (its check, then its
-//! degrees), made only for a kill with the weapon, so nothing else's draws move.
+//! Determinism: the fear rule's stream, `fear/roar/<foe>`, for each foe checked (its check,
+//! then its degrees), made only for a kill with the weapon, so nothing else's draws move.
 //!
 //! [`Power::Roar`]: crate::content::Power::Roar
 
 use crate::action::{AttackKind, Event};
-use crate::check;
-use crate::content::{Power, RoarPower, Stance, StatusId};
+use crate::content::{Power, RoarPower, Stance};
 use crate::fov::radius2;
 use crate::lang::Msg;
 use crate::msg;
 use crate::noise::{MAX_LOUDNESS, Noise, SoundKind};
-use crate::rng::draw;
-use crate::stats::Stat;
+use crate::world::health::fear::{Degrees, Fear, Fright};
 use crate::world::{ActorId, AttackSkills, World};
 
 impl World {
@@ -87,10 +84,8 @@ impl World {
             .map(|a| a.id)
             .collect();
         for id in near {
-            if self.stance(wielder, id) != Stance::Hostile
-                || self.pays_no_heed(id, power.status)
-                || !self.sees_now(id, wielder)
-            {
+            let heard = (self.state.actors.get(&id)).is_none_or(|a| a.mind.heard_roar);
+            if self.stance(wielder, id) != Stance::Hostile || heard || !self.sees_now(id, wielder) {
                 continue;
             }
             self.quail(id, wielder, (power, difficulty), events);
@@ -99,21 +94,8 @@ impl World {
         self.news.extend(lines);
     }
 
-    /// Whether `id` pays a roar that would cause `status` no heed (module docs): it heard one
-    /// already this fight, it has no mind, or it is fearless.
-    fn pays_no_heed(&self, id: ActorId, status: StatusId) -> bool {
-        let Some(them) = self.state.actors.get(&id) else {
-            return true;
-        };
-        let content = &self.content;
-        let immune = content.creature(them.creature).immune.contains(&status)
-            || (!them.talents.is_empty()
-                && (them.talent_mods(content).vigour.immune_statuses).contains(&status));
-        them.mind.heard_roar || !self.has_mind(id) || immune || them.ward(content, status).is_some()
-    }
-
-    /// `id` checks its nerve against `wielder`'s roar of `power` at `difficulty`: failed, it
-    /// suffers the power's status for its rolled degrees and has heard the roar.
+    /// `id` takes `wielder`'s roar of `power` at `difficulty` by the fear rule (`fear.rs`):
+    /// failed, it suffers the power's status for its rolled degrees and has heard the roar.
     fn quail(
         &mut self,
         id: ActorId,
@@ -121,29 +103,31 @@ impl World {
         (power, difficulty): (RoarPower, i32),
         events: &mut Vec<Event>,
     ) {
-        let content = self.content.clone();
-        let Some(them) = self.state.actors.get(&id) else {
+        let fear = Fear {
+            source: "roar",
+            status: power.status,
+            difficulty,
+            degrees: Degrees::Rolled(power.turns),
+        };
+        let fright = self.frighten(Some(wielder), id, fear, events);
+        let Some(them) = self.state.actors.get_mut(&id) else {
             return;
         };
-        let nerve = them.check_modifier(&content, Stat::Willpower);
-        let seen = id != self.state.player && self.perception.sees_actors_at(them.pos);
-        let mut rng = draw!(self, "unique/roar/{}", them.key);
-        let quails = !check::check(&mut rng, nerve, difficulty);
-        if quails {
-            let max = i32::from(content.status(power.status).max).max(1);
-            let degrees = u16::try_from(power.turns.roll(&mut rng).clamp(1, max)).unwrap_or(1);
-            if let Some(them) = self.state.actors.get_mut(&id) {
-                them.mind.heard_roar = true;
-            }
-            self.afflict(id, power.status, degrees, Some(wielder), events);
+        if fright == Fright::Quails {
+            them.mind.heard_roar = true;
         }
-        if seen {
-            let who = self.called_phrase(&self.state.actors[&id]);
-            let line = match quails {
-                true => msg::uniques::ROAR_QUAILS,
-                false => msg::uniques::ROAR_STANDS,
-            };
-            self.say(Msg::new(line).role("who", who));
+        let pos = them.pos;
+        if fright == Fright::NoHeed
+            || id == self.state.player
+            || !self.perception.sees_actors_at(pos)
+        {
+            return;
         }
+        let who = self.called_phrase(&self.state.actors[&id]);
+        let line = match fright {
+            Fright::Quails => msg::uniques::ROAR_QUAILS,
+            _ => msg::uniques::ROAR_STANDS,
+        };
+        self.say(Msg::new(line).role("who", who));
     }
 }

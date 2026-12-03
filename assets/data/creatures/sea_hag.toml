@@ -41,6 +41,6 @@ to_hit = 6
 range = 4
 chance = 35
 riders = [
-    { status = "frightened", chance = 100, severity = 2 },
+    { status = "frightened", chance = 100, severity = 2, check = "willpower", difficulty = 15 },
     { drain = "toughness", points = 1, chance = 100, check = "toughness", difficulty = 17 },
 ]

@@ -34,7 +34,7 @@ damage_type = "bludgeoning"
 name = "slam"
 verb = "slams"
 to_hit = 14
-on_hit = [{ status = "frightened", chance = 20, severity = 2 }]
+on_hit = [{ status = "frightened", chance = 20, severity = 2, check = "willpower", difficulty = 20 }]
 # Its gear: the black plate and great sword of a knight sworn to the dark.
 [[creature.gear]]
 chance = 95

@@ -8,9 +8,9 @@
 //! it with nobody hostile there, asked the bands (`World::answered`), and spent its zeal. Every
 //! mode of smiting resolves here ([`SmiteMode`]): the blow, then the mode's rider on a hit that
 //! did damage (§6): Branding smite's foe is Branded (it sheds light a while); Wrathful smite's
-//! makes a check of its Willpower against the mode's difficulty plus the smiter's `aim`
-//! modifier (two gameplay draws) and, failing, is Frightened for the mode's `turns` degrees (one
-//! draw), caused by the smiter; Banishing smite's, if it was summoned (`Actor::summoner`), is
+//! takes it by the fear rule (`World::frighten`, `fear.rs`: the fearless pay no heed) against
+//! the mode's difficulty plus the smiter's `aim` modifier and, failing, is Frightened for the
+//! mode's `turns` degrees, caused by the smiter; Banishing smite's, if it was summoned (`Actor::summoner`), is
 //! unmade whatever its hit points, a kill of the player's as any other, and one that is unholy
 //! and not summoned took the smite's dice twice (no draw beyond the blow's). A rider's zeal is
 //! spent whatever it finds to do. Nothing else here draws at random but the blow itself.
@@ -28,6 +28,7 @@ use crate::msg;
 use crate::rng::draw;
 use crate::talent::FaithEffect;
 use crate::talent::SmiteRider;
+use crate::world::health::fear::{Degrees, Fear, Fright};
 use crate::world::{ActorId, Spent, World};
 
 /// The modes of smiting: the plain smite, and the smites with a rider.
@@ -124,25 +125,25 @@ impl World {
             SmiteRider::Fear {
                 status,
                 turns,
-                check,
                 difficulty,
             } => {
                 let me = self.state.player();
                 let aim = (me.talent_mods(&content).faith.smite)
                     .and_then(|s| s.aim)
                     .map_or(0, |stat| me.effective_stats(&content).modifier(stat));
-                let nerve = them.check_modifier(&content, check);
-                let mut rng = draw!(self, "smite/fear/{}", them.key);
-                if crate::check::check(&mut rng, nerve, difficulty + aim) {
-                    if seen {
-                        self.say(Msg::new(msg::classes::WILL_HOLDS).role("who", who));
-                    }
-                    return;
-                }
-                let degrees = u16::try_from(turns.roll(&mut rng).max(1)).unwrap_or(1);
-                self.afflict(target, status, degrees, Some(player), events);
-                if seen {
-                    self.say(Msg::new(msg::classes::QUAILS).role("who", who));
+                let fear = Fear {
+                    source: "smite",
+                    status,
+                    difficulty: difficulty + aim,
+                    degrees: Degrees::Rolled(turns),
+                };
+                let line = match self.frighten(Some(player), target, fear, events) {
+                    Fright::NoHeed => None,
+                    Fright::Stands => Some(msg::classes::WILL_HOLDS),
+                    Fright::Quails => Some(msg::classes::QUAILS),
+                };
+                if let Some(line) = line.filter(|_| seen) {
+                    self.say(Msg::new(line).role("who", who));
                 }
             }
             SmiteRider::Banish => {

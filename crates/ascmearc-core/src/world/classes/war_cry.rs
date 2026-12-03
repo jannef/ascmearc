@@ -4,13 +4,13 @@
 //! the floor, it wakes a den's sleepers and sends patrols to look, by the rules of every noise).
 //!
 //! Every hostile that **hears** it (the howl's hearers, asked before it is made, as Hound's bay
-//! does), **sees** the player now ([`World::sees_now`]: fear needs the sight of the roaring
-//! berserker), and **has a mind** (`Content::has_mind`: the mindless undead, constructs, vermin, and the
-//! animated have no heart to quail) rolls a check, in actor-id order, two gameplay draws apiece: its
-//! Willpower modifier (and its talents' Willpower checks) against the talent's `difficulty` +
-//! the player's Strength modifier + their Intimidate ([`Effect::Intimidate`], read here and
-//! nowhere else). Failed, it suffers the talent's status (Frightened, one that `flees`) at its
-//! degrees, caused by the player; made, it stands. No level cut (the owner: "check alone").
+//! does) and **sees** the player now ([`World::sees_now`]: fear needs the sight of the roaring
+//! berserker) takes it by the fear rule ([`World::frighten`], `fear.rs`), in actor-id order: the
+//! fearless (no mind, immune, warded) pay no heed and draw nothing; the rest check Willpower,
+//! two draws apiece, against the talent's `difficulty` + the player's Strength modifier + their
+//! Intimidate ([`Effect::Intimidate`], read here and nowhere else). Failed, it suffers the
+//! talent's status (Frightened, one that `flees`) at its degrees, caused by the player; made, it
+//! stands. No level cut (the owner: "check alone").
 //!
 //! The one refusal is the rage's: the cost not held ("You have not the rage for it.", in
 //! `use_class`). A roar with nobody to hear it is no refusal: the turn, the rage, and the noise
@@ -22,14 +22,13 @@
 //! single-target use (`intimidate.rs`, #868).
 
 use crate::action::Event;
-use crate::check;
 use crate::content::{ActionKind, Content, Stance, StatusId};
 use crate::lang::Msg;
 use crate::msg;
 use crate::noise::{self, Act};
-use crate::rng::draw;
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
+use crate::world::health::fear::{Degrees, Fear, Fright};
 use crate::world::{ActorId, Spent, World};
 
 impl World {
@@ -51,10 +50,7 @@ impl World {
             self.train(Use::Intimidate);
         }
         for id in heard {
-            if self.stance(player, id) != Stance::Hostile
-                || !self.has_mind(id)
-                || !self.sees_now(id, player)
-            {
+            if self.stance(player, id) != Stance::Hostile || !self.sees_now(id, player) {
                 continue;
             }
             self.cow(id, difficulty, cry.status, cry.severity, events);
@@ -84,10 +80,9 @@ impl World {
         heard
     }
 
-    /// `id` checks its nerve against a threat of the player's of `difficulty`, two gameplay
-    /// draws: its Willpower modifier (and its talents' Willpower checks). Failed, it suffers
-    /// `degrees` of `status`, caused by the player; the player is told how it took it if they
-    /// see it. Whether it quailed.
+    /// `id` takes a threat of the player's of `difficulty` by the fear rule (`fear.rs`): the
+    /// fearless pay no heed; failed, it suffers `degrees` of `status`, caused by the player. The
+    /// player is told how it took it if they see it. How it took it.
     pub(in crate::world) fn cow(
         &mut self,
         id: ActorId,
@@ -95,32 +90,29 @@ impl World {
         status: StatusId,
         degrees: u16,
         events: &mut Vec<Event>,
-    ) -> bool {
-        let content = self.content.clone();
+    ) -> Fright {
         let Some(them) = self.state.actors.get(&id) else {
-            return false;
+            return Fright::NoHeed;
         };
-        let nerve = them.check_modifier(&content, Stat::Willpower);
         let seen = self.perception.sees_actors_at(them.pos);
         let who = self.called_phrase(them);
-        let quails = !check::check(
-            &mut draw!(self, "war_cry/cow/{}", them.key),
-            nerve,
+        let fear = Fear {
+            source: "war_cry",
+            status,
             difficulty,
-        );
-        if quails {
-            let player = self.state.player;
-            self.afflict(id, status, degrees, Some(player), events);
-        }
-        if seen {
-            let line = if quails {
-                msg::classes::QUAILS_AND_FLEES
-            } else {
-                msg::classes::DOES_NOT_FLINCH
-            };
+            degrees: Degrees::Fixed(degrees),
+        };
+        let player = self.state.player;
+        let fright = self.frighten(Some(player), id, fear, events);
+        let line = match fright {
+            Fright::NoHeed => None,
+            Fright::Stands => Some(msg::classes::DOES_NOT_FLINCH),
+            Fright::Quails => Some(msg::classes::QUAILS_AND_FLEES),
+        };
+        if let Some(line) = line.filter(|_| seen) {
             self.say(Msg::new(line).role("who", who));
         }
-        quails
+        fright
     }
 }
 

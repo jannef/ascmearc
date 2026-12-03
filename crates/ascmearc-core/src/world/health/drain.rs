@@ -24,7 +24,7 @@
 use crate::action::Event;
 use crate::check::check;
 use crate::content::Drain;
-use crate::rng::draw;
+use crate::rng::{Rng, draw};
 use crate::stats::{DRAIN_FLOOR, Stat};
 use crate::world::{ActorId, World};
 
@@ -42,16 +42,33 @@ impl World {
         difficulty: i32,
         extra: i32,
     ) -> bool {
+        let Some(key) = self.state.actors.get(&target).map(|a| a.key.clone()) else {
+            return false;
+        };
+        let mut rng = draw!(self, "drain/resist/{key}");
+        self.resists_on(&mut rng, target, by, stat, difficulty, extra)
+    }
+
+    /// [`World::resists`], its two draws from `rng`: the one shape of a check against what
+    /// someone put on `target`, shared with the fear rule (`fear.rs`).
+    pub(in crate::world) fn resists_on(
+        &mut self,
+        rng: &mut Rng,
+        target: ActorId,
+        by: Option<ActorId>,
+        stat: Stat,
+        difficulty: i32,
+        extra: i32,
+    ) -> bool {
         let content = self.content.clone();
         let Some(actor) = self.state.actors.get(&target) else {
             return false;
         };
-        let key = actor.key.clone();
         let modifier = actor
             .check_modifier(&content, stat)
             .saturating_add(extra)
             .saturating_add(self.resisting(target, by));
-        let made = check(&mut draw!(self, "drain/resist/{key}"), modifier, difficulty);
+        let made = check(rng, modifier, difficulty);
         if made {
             self.train_resisting(target, stat);
             if target == self.state.player {

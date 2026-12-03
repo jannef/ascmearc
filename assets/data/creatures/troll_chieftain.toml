@@ -34,7 +34,7 @@ damage_type = "slashing"
 name = "claws"
 verb = "rakes"
 to_hit = 9
-on_hit = [{ status = "frightened", chance = 15, severity = 1 }]
+on_hit = [{ status = "frightened", chance = 15, severity = 1, check = "willpower", difficulty = 17 }]
 # Its gear: a great axe, mail, and a helm, the best of them magic.
 [[creature.gear]]
 chance = 80

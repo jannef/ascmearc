@@ -42,7 +42,7 @@ on = "attack"
 range = 4
 chance = 30
 riders = [
-    { status = "frightened", chance = 100, severity = 1 },
+    { status = "frightened", chance = 100, severity = 1, check = "willpower", difficulty = 15 },
     { status = "transfixed", chance = 100, severity = 1 },
 ]
 

@@ -10,7 +10,8 @@
 //!   aura's radius (the fov's round radius) that it reaches, by line of sight from the bearer (no
 //!   light needed) or, a heard aura, by the hearing rules as a voice of its `loudness` made where
 //!   the bearer stands (`noise::hearers`: through walls and doors, Listen's keener threshold at a
-//!   door included), in actor id order, makes the aura's check (its stat's effective modifier,
+//!   door included), in actor id order, unless an aura of fear finds it fearless (the fear rule,
+//!   `World::fearless`: no mind, immune, warded; its check is then Willpower), makes the aura's check (its stat's effective modifier,
 //!   the talents' checks of the stat, and the player's Knowledge of the bearer; two draws) or
 //!   takes its `severity` degrees, the aura's `damage_type` resistance taking its share, caused by
 //!   the bearer (`World::afflict`: immunity, wards, and the status's own `damage_type` apply). A
@@ -116,6 +117,11 @@ impl World {
         let Some(aura) = def.aura.as_ref() else {
             return;
         };
+        // Fear (a status that flees) passes the fearless by (`fear.rs`) before its Willpower
+        // check (the loader's rule).
+        if content.status(aura.status).flees && self.fearless(target, aura.status) {
+            return;
+        }
         if let Some((stat, difficulty)) = aura.check {
             let (mine, theirs) = (me.key.clone(), them.key.clone());
             let modifier = (them.check_modifier(&content, stat))

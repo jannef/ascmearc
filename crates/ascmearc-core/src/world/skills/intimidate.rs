@@ -10,8 +10,9 @@
 //! marks Intimidate ([`Use::Intimidate`], the training stream), whatever comes of it.
 //!
 //! If the foe **hears** the voice (asked before it is made) and **sees** the player now
-//! ([`World::sees_now`]), it checks its nerve, two gameplay draws: its Willpower modifier
-//! against the file's `difficulty` + the player's Strength modifier + their Intimidate. Failed,
+//! ([`World::sees_now`]), it takes the threat by the fear rule ([`World::frighten`]): one
+//! fearless by type, talent, or ward pays no heed; else it checks Willpower, two draws, against
+//! the file's `difficulty` + the player's Strength modifier + their Intimidate. Failed,
 //! it suffers the file's status (Frightened) at the degrees its ladder gives for what the
 //! player's Intimidate adds ([`crate::content::IntimidateRules::degrees_at`]: a little skill one
 //! degree, War cry's three at the top); made, it stands. A foe that does not hear or see the
@@ -30,6 +31,7 @@ use crate::lang::Msg;
 use crate::msg;
 use crate::noise::Act;
 use crate::skills::{Effect, Use};
+use crate::world::health::fear::Fright;
 use crate::world::{Spent, World};
 
 impl World {
@@ -80,7 +82,9 @@ impl World {
                 .skill_effect(&content, Effect::Intimidate);
             let degrees = rules.degrees_at(points);
             let difficulty = self.threat_difficulty(rules.difficulty);
-            self.cow(foe, difficulty, rules.status, degrees, events);
+            if self.cow(foe, difficulty, rules.status, degrees, events) == Fright::NoHeed {
+                self.say(about(msg::skills::NO_HEED));
+            }
         } else {
             self.say(about(msg::skills::NO_HEED));
         }

@@ -54,6 +54,18 @@ These four come up in most fights. None of them costs hit points; each costs you
 - **Surprised.** You were caught unawares and failed the initiative
   check. You are flat-footed, and your next action takes half again as long.
 
+**Resisting fear:** fear from a threat, a blow, a gaze, or an aura works the same way whoever
+causes it and whoever it falls on, you included. A creature with no [mind](creature-bodies.md#minds-and-eyes) pays it no heed, and so
+does anyone who cannot be frightened (some creatures, a Grim oath) or wears something that wards
+fear off. Everyone else makes a [Willpower](stats.md#stat-willpower)
+[check](diseases.md#checks) against the difficulty of what frightens them, and is frightened if
+it fails. That goes for your [War cry](abilities.md#ability-war-cry),
+[intimidating](skill-uses.md#intimidating), and [Wrathful smite](abilities.md#ability-wrathful-smite),
+and for a creature's blow, gaze, or aura that frightens. A creature's difficulty is on
+[Creatures in numbers](creature-numbers.md). Fear from a spell or an item (the Fear spell,
+Rebuke, a rod of terror, a vial of nightmares) and Hound's bay take no Willpower check: each
+frightens whom it reaches by its own limits, the mindless too, unless they cannot be frightened.
+
 **Getting rid of them:** they wear off by themselves, most within a few turns. Sooner:
 
 - a [potion of clear head](potions.md#potion-of-clear-head) ends stunned, frightened, and drowsy

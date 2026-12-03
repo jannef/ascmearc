@@ -42,4 +42,4 @@ verb = "bites"
 to_hit = 6
 threat = 24
 crit = 3
-on_hit = [{ status = "frightened", chance = 15, severity = 3 }]
+on_hit = [{ status = "frightened", chance = 15, severity = 3, check = "willpower", difficulty = 19 }]

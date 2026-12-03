@@ -1158,6 +1158,8 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
         let hit = spec
             .resolve(known, |_| None)
             .map_err(|m| format!("power: {m}"))?;
+        // A weapon's fear is a roar's (the fear rule's check), never an `inflict`.
+        super::status::fear_riders(content, [&hit]).map_err(|m| format!("power: {m}"))?;
         let added = (p.added.as_ref())
             .map(|a| a.resolve(content))
             .transpose()

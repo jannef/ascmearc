@@ -203,8 +203,8 @@ fn a_threat_takes_a_turn_speaks_aloud_and_marks_the_skill() {
 
 #[test]
 fn the_faint_hearted_quail_and_the_steady_stand() {
-    // St 30 against a kobold of Willpower 3: it quails, unless a natural 24.
-    let mut w = bully(30, Some(10));
+    // St 40 against a kobold of Willpower 3: 10 + 15 = 25 is past its 24 - 4, so it quails.
+    let mut w = bully(40, Some(10));
     let player = w.state.player;
     let at = near(&w);
     let kobold = foe_at(&mut w, "kobold", at, 3);
@@ -236,7 +236,8 @@ fn the_degrees_rise_with_the_skill_up_to_war_crys_three() {
     // gives: one for a little skill, War cry's three at the top.
     let mut seen = Vec::new();
     for value in [10, 40, 80, 200] {
-        let mut w = bully(30, Some(value));
+        // St 40 against Willpower 3: the kobold always quails (no sure ends).
+        let mut w = bully(40, Some(value));
         let at = near(&w);
         let kobold = foe_at(&mut w, "kobold", at, 3);
         let points = (w.state.player()).skill_effect(w.content(), Effect::Intimidate);

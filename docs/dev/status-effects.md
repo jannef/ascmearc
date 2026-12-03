@@ -180,7 +180,20 @@ optional; `OnHitSpec::resolve` gives `Affliction::Hold`, and `difficulty` on a n
 refused). Draws: the turns' dice as a hold begins or is renewed, two for a struggle. Tests:
 `world/health/hold_tests.rs`, the parse tests in `content/status.rs`, `world/character/lucky_tests.rs`. A status that `flees` (Frightened, Hound's bay's, #270; Frightened also costs `to_hit` 3, fear's teeth, #1124, the player too) makes a creature step
 away from its `by` instead while a step takes it farther (`World::frightened`,
-`world/character/sign_picks.rs`, before `held_back`). A status that blocks `cast` also refuses spending
+`world/character/sign_picks.rs`, before `held_back`). **The fear rule** (#2579,
+`world/health/fear.rs`): `World::frighten(by, target, Fear { source, status, difficulty,
+degrees })` is the one way the sources below put fear on anyone (the Fear spell, Rebuke, a rod of terror, a vial of nightmares, a miscast's flinch, and Hound's bay still `afflict` directly, with no check): `World::fearless` (no mind, `Content::has_mind`;
+the status in its type's or talents' `immune`; a Ward, told to the player) gives `Fright::NoHeed`
+with no draw; else `World::resists_on` (`drain.rs`, the shape `World::resists` has: the
+Willpower check modifier, Knowledge for the player, training) on the stream
+`fear/<source>/<target key>` gives `Stands`, or `Quails` and the status at its degrees
+(`Degrees::Fixed`, or `Rolled` from the same stream and clamped to 1 and the status's `max`).
+Callers: `roar.rs` (`roar`), `war_cry.rs::cow` (`war_cry`, also Intimidate's), `smite.rs`
+(`smite`), and `status.rs::rider` (`rider`: a creature's blow, gaze, or breath whose status
+flees, its difficulty the rider's `check`); `aura.rs` asks `fearless` before an aura of fear's
+own Willpower check. The loader refuses fear without a Willpower check on an `on_hit` rider
+(`content/status.rs::fear_riders`, creatures and a unique's `inflict`) and on an aura
+(`content/aura.rs`). Tests: `world/health/fear_tests.rs` and each source's. A status that blocks `cast` also refuses spending
 mana (`World::spend_mana`) and greys out a class active that costs mana (`Ability::unavailable`).
 Silenced also blocks `song` (the bard's songs, `world/classes/song.rs`, #870). A song's statuses
 (`inspired`, `inspired_greatly`) are `max = 3`, `stacking = "refresh"`: Music adds degrees, and
