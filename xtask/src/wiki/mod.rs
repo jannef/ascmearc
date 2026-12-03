@@ -1658,6 +1658,25 @@ mod tests {
             "{animals}"
         );
         assert!(animals.contains("**Slight** (flaw)"), "{animals}");
+        // A gift two animals share (Little loved: the Manticore's and the Barghest's) is anchored
+        // once, in the first row, and the later row links to it (#2588).
+        let raw = generate(&content);
+        let animals = &(raw.iter())
+            .find(|(n, _)| n == "horoscope-animals.md")
+            .expect("file")
+            .1;
+        assert_eq!(
+            animals.matches("id=\"talent-little-loved\"").count(),
+            1,
+            "{animals}"
+        );
+        let barghest = (animals.lines())
+            .find(|l| l.contains("| Barghest |"))
+            .expect("the Barghest's row");
+        assert!(
+            barghest.contains("[Little loved](") && barghest.contains("#talent-little-loved)"),
+            "{barghest}"
+        );
         // The sign-limited picks, by sign in the Great Race's order, the elements after.
         let picks = text("horoscope-talents.md");
         assert!(
