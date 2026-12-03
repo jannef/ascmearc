@@ -244,25 +244,66 @@ impl Plurals {
         format!("{word}s")
     }
 
-    /// Reads one dictionary file (`singular = "plural"` lines) into these words. A word another
-    /// file gave another plural is an error, said in the message (the caller names the file).
-    pub fn add(&mut self, text: &str) -> Result<(), String> {
-        let words: BTreeMap<String, String> = toml::from_str(text).map_err(|e| e.to_string())?;
-        for (word, plural) in words {
-            match self.words.get(&word) {
-                Some(had) if *had != plural => {
-                    return Err(format!(
-                        "`{word}`: its plural is `{had}` already, not `{plural}`"
-                    ));
-                }
-                _ => {
-                    self.words.insert(word, plural);
-                }
+    /// Adds one word's plural. A word given another plural already is refused
+    /// ([`PluralsError::Conflict`]); the same plural again is no change.
+    pub fn insert(
+        &mut self,
+        word: impl Into<String>,
+        plural: impl Into<String>,
+    ) -> Result<(), PluralsError> {
+        let (word, plural) = (word.into(), plural.into());
+        match self.words.get(&word) {
+            Some(had) if *had != plural => Err(PluralsError::Conflict {
+                word,
+                had: had.clone(),
+                plural,
+            }),
+            _ => {
+                self.words.insert(word, plural);
+                Ok(())
             }
+        }
+    }
+
+    /// Reads one dictionary file (`singular = "plural"` lines) into these words
+    /// ([`Plurals::insert`] each); the caller names the file in its error.
+    #[cfg(feature = "toml")]
+    pub fn add(&mut self, text: &str) -> Result<(), PluralsError> {
+        let words: BTreeMap<String, String> =
+            toml::from_str(text).map_err(|e| PluralsError::Parse(e.to_string()))?;
+        for (word, plural) in words {
+            self.insert(word, plural)?;
         }
         Ok(())
     }
 }
+
+/// Why the plural dictionary refuses a word or a file.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum PluralsError {
+    /// A file that is not a TOML table of strings: the reader's message.
+    Parse(String),
+    /// `word` has the plural `had` already, not `plural`.
+    Conflict {
+        word: String,
+        had: String,
+        plural: String,
+    },
+}
+
+impl std::fmt::Display for PluralsError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            PluralsError::Parse(message) => f.write_str(message),
+            PluralsError::Conflict { word, had, plural } => {
+                write!(f, "`{word}`: its plural is `{had}` already, not `{plural}`")
+            }
+        }
+    }
+}
+
+impl std::error::Error for PluralsError {}
 
 // ----- The morphology -----
 
@@ -574,10 +615,7 @@ impl Morphology for En {
 
     fn parse_word(&self, entry: &str) -> Result<(), ParseError> {
         if entry.trim().is_empty() {
-            return Err(ParseError {
-                entry: entry.to_string(),
-                reason: "an empty word".to_string(),
-            });
+            return Err(ParseError::new(entry, "an empty word"));
         }
         Ok(())
     }
@@ -656,9 +694,13 @@ mod tests {
 
     fn dictionary() -> Plurals {
         let mut plurals = Plurals::default();
-        plurals
-            .add("undead = \"undead\"\nwolf = \"wolves\"\n\"marsh-thing\" = \"fen things\"\n")
-            .expect("valid");
+        for (word, plural) in [
+            ("undead", "undead"),
+            ("wolf", "wolves"),
+            ("marsh-thing", "fen things"),
+        ] {
+            plurals.insert(word, plural).expect("new");
+        }
         plurals
     }
 
@@ -687,11 +729,25 @@ mod tests {
     #[test]
     fn a_word_given_two_plurals_is_refused() {
         let mut p = dictionary();
-        assert!(p.add("wolf = \"wolves\"\n").is_ok(), "the same again");
-        let error = p.add("wolf = \"wolfs\"\n").expect_err("refused");
-        assert!(error.contains("`wolves` already"), "{error}");
-        for bad in ["wolf = \"\"", "wolf = 3"] {
-            assert!(p.add(bad).is_err(), "{bad}");
+        assert_eq!(p.insert("wolf", "wolves"), Ok(()), "the same again");
+        let error = p.insert("wolf", "wolfs").expect_err("refused");
+        assert_eq!(
+            error,
+            PluralsError::Conflict {
+                word: "wolf".into(),
+                had: "wolves".into(),
+                plural: "wolfs".into()
+            }
+        );
+        assert!(error.to_string().contains("`wolves` already"), "{error}");
+        #[cfg(feature = "toml")]
+        {
+            assert!(p.add("wolf = \"wolves\"\n").is_ok(), "the same again");
+            let error = p.add("wolf = \"wolfs\"\n").expect_err("refused");
+            assert!(matches!(error, PluralsError::Conflict { .. }), "{error}");
+            for bad in ["wolf = \"\"", "wolf = 3"] {
+                assert!(p.add(bad).is_err(), "{bad}");
+            }
         }
     }
 

@@ -14,8 +14,20 @@ repository.workspace = true
 [dependencies]
 # The `fi` morphology's word-level inflection.
 ascmearc-fi.workspace = true
-serde.workspace = true
-toml.workspace = true
+serde = { workspace = true, optional = true }
+toml = { workspace = true, optional = true }
+
+# Both on by default; without them the crate is the message model, the morphologies, and the
+# renderer alone, and a program builds its languages in code or reads its own format (crate docs,
+# "Features").
+[features]
+default = ["serde", "toml"]
+# The serde derives: `Phrase`, `Arg`, `MessageId`, `Role` serialize (a program's saves), and
+# `LangFile`, `GenericSpec`, and `Template` deserialize from any format.
+serde = ["dep:serde"]
+# The TOML readers: `lang::parse`, `Templates::parse`, `MapLexicon::parse`, `Plurals::add`,
+# `Language::from_toml`, `Language::add_templates`, `Language::add_lexicon`.
+toml = ["serde", "dep:toml"]
 
 [dev-dependencies]
 proptest.workspace = true

@@ -4,12 +4,22 @@
 //! key per value, an optional `else`), nesting allowed. An entry's `of` is no variant: it is kept
 //! for a translation tool's stamp (the hash of the source it was translated from). Parsing a line
 //! is total: a `{` that opens no `{role:form}` is text.
+//!
+//! A template reads from any format serde reads (`Template`'s `Deserialize`, the `serde`
+//! feature); [`Templates::parse`] reads a TOML file of them (the `toml` feature).
 
+#[cfg(feature = "toml")]
 use crate::lang::LangError;
 use std::collections::BTreeMap;
+#[cfg(feature = "serde")]
+use value::Value;
+
+#[cfg(feature = "serde")]
+mod value;
 
 /// A piece of a line: text as written, or a placeholder.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Segment {
     Text(String),
     /// `{role:form}`; a form whose first letter is upper-case capitalizes the result.
@@ -19,11 +29,16 @@ pub enum Segment {
     },
 }
 
-/// One line of a template, parsed.
+/// One line of a template, parsed ([`Line::parse`]).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Line(pub Vec<Segment>);
+pub struct Line(Vec<Segment>);
 
 impl Line {
+    /// The line's pieces, in order.
+    pub fn segments(&self) -> &[Segment] {
+        &self.0
+    }
+
     /// Parses `"{actor:The} hit{actor:s} {target:the}."`. Never fails: a brace that does not open
     /// a well-formed placeholder (a role and an optional form, non-empty, no spaces or braces in
     /// either; `{role}` is `{role:bare}`) is kept as text. `{{` and `}}` are a literal `{` and
@@ -101,6 +116,7 @@ fn placeholder(text: &str) -> Option<(Segment, &str)> {
 
 /// One message's template.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Template {
     Line(Line),
     /// Numbered alternatives; the entry's `flavour` number picks one (wrapping).
@@ -114,14 +130,18 @@ pub enum Template {
     },
 }
 
-impl Template {
-    /// One template from a TOML value: a string (a line), an array of strings (alternatives), or
-    /// a table (`text`, or `by` and its variants): how a program reads lines kept in its own
-    /// files.
-    pub fn from_value(value: &toml::Value) -> Result<Self, String> {
-        parse_template(value)
+/// One template from any format serde reads: a string (a line), an array of strings
+/// (alternatives), or a table (`text`, or `by` and its variants), as in a template file: how a
+/// program reads lines kept in its own files. A value of another shape is refused with the reason.
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for Template {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = Value::deserialize(deserializer)?;
+        parse_template(&value).map_err(serde::de::Error::custom)
     }
+}
 
+impl Template {
     /// The template as written, slots and all (`Hello, {player:address}.`; a literal brace
     /// doubled, as [`Line::parse`] reads it back); alternatives and variants (in key order,
     /// `else` last) joined by ` | `: a line's source text, as a translation tool hashes it.
@@ -223,13 +243,14 @@ impl Templates {
     /// Reads one template file; `prefix` is the file's name (`combat`), so `[hit]` in it is
     /// `combat.hit`. An entry is a table (`text`, or `by` and its variants) or, as a shorthand, a
     /// plain string. An error names the prefix: the program knows the file's path.
+    #[cfg(feature = "toml")]
     pub fn parse(prefix: &str, text: &str) -> Result<Self, LangError> {
-        let table: toml::Table =
-            toml::from_str(text).map_err(|e| LangError::new(prefix, e.message()))?;
+        let table: BTreeMap<String, Value> =
+            toml::from_str(text).map_err(|e| LangError::parse(prefix, e.message()))?;
         let mut templates = Self::default();
         for (name, value) in table {
             let template = parse_template(&value)
-                .map_err(|m| LangError::new(prefix, format!("[{name}]: {m}")))?;
+                .map_err(|m| LangError::parse(prefix, format!("[{name}]: {m}")))?;
             templates
                 .entries
                 .insert(format!("{prefix}.{name}"), template);
@@ -264,13 +285,15 @@ impl Templates {
 }
 
 /// The keys of an entry table that are not variants.
+#[cfg(feature = "serde")]
 const RESERVED: [&str; 3] = ["of", "by", "else"];
 
-fn parse_template(value: &toml::Value) -> Result<Template, String> {
+#[cfg(feature = "serde")]
+fn parse_template(value: &Value) -> Result<Template, String> {
     match value {
-        toml::Value::String(text) => Ok(Template::Line(Line::parse(text))),
-        toml::Value::Array(lines) => parse_alternatives(lines),
-        toml::Value::Table(entry) => parse_entry(entry),
+        Value::String(text) => Ok(Template::Line(Line::parse(text))),
+        Value::Array(lines) => parse_alternatives(lines),
+        Value::Table(entry) => parse_entry(entry),
         other => Err(format!(
             "a template is a string, an array of strings, or a table, not {}",
             other.type_str()
@@ -278,7 +301,8 @@ fn parse_template(value: &toml::Value) -> Result<Template, String> {
     }
 }
 
-fn parse_alternatives(lines: &[toml::Value]) -> Result<Template, String> {
+#[cfg(feature = "serde")]
+fn parse_alternatives(lines: &[Value]) -> Result<Template, String> {
     if lines.is_empty() {
         return Err("`text` lists no alternatives".to_string());
     }
@@ -293,11 +317,12 @@ fn parse_alternatives(lines: &[toml::Value]) -> Result<Template, String> {
         .map(Template::Alternatives)
 }
 
-fn parse_entry(entry: &toml::Table) -> Result<Template, String> {
+#[cfg(feature = "serde")]
+fn parse_entry(entry: &BTreeMap<String, Value>) -> Result<Template, String> {
     if let Some(text) = entry.get("text") {
         return match text {
-            toml::Value::String(text) => Ok(Template::Line(Line::parse(text))),
-            toml::Value::Array(lines) => parse_alternatives(lines),
+            Value::String(text) => Ok(Template::Line(Line::parse(text))),
+            Value::Array(lines) => parse_alternatives(lines),
             _ => Err("`text` is a string or an array of strings".to_string()),
         };
     }
@@ -368,10 +393,9 @@ mod tests {
     }
 
     #[test]
-    fn a_line_from_a_value_writes_its_braces_back_doubled() {
+    fn a_line_writes_its_braces_back_doubled() {
         // `{{` and `}}` are literal braces, and written back doubled.
-        let braces =
-            Template::from_value(&toml::Value::String("{{gold}} {who}".into())).expect("a line");
+        let braces = Template::Line(Line::parse("{{gold}} {who}"));
         assert_eq!(
             braces,
             Template::Line(Line(vec![
@@ -380,16 +404,14 @@ mod tests {
             ]))
         );
         assert_eq!(braces.written(), "{{gold}} {who:bare}");
-        let slots = Template::from_value(&toml::Value::String("{a:the} {b:Name}".into()));
-        assert_eq!(
-            slots.expect("a line").slots(),
-            [("a", "the"), ("b", "Name")]
-        );
+        let slots = Template::Line(Line::parse("{a:the} {b:Name}"));
+        assert_eq!(slots.slots(), [("a", "the"), ("b", "Name")]);
     }
 
     /// Widths belong to the screen, not the text (owner, 2026-11-20): `width` is no key, and
     /// in a table of variants it is a variant that is no template.
     #[test]
+    #[cfg(feature = "toml")]
     fn a_width_is_no_key() {
         let file = "[count]\nby = \"n.number\"\none = \"one\"\nelse = \"many\"\nwidth = 20\n";
         assert!(Templates::parse("ui.x", file).is_err());
@@ -442,6 +464,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "toml")]
     fn a_file_gives_lines_alternatives_and_variants() {
         let templates = Templates::parse(
             "combat",
@@ -505,7 +528,33 @@ other = { by = "target.number", one = "{actor:Nom} osuu {target:ill}.", else = "
         );
     }
 
+    /// A template reads from any format through serde, with the shape rules and their words.
     #[test]
+    #[cfg(feature = "toml")]
+    fn a_template_deserializes_from_a_format_with_its_reasons() {
+        let read = |text: &str| toml::from_str::<BTreeMap<String, Template>>(text);
+        let table = read(
+            "a = \"{x:the}\"\nb = [\"one\", \"two\"]\nc = { by = \"x.number\", one = \"1\" }\n",
+        )
+        .expect("templates");
+        assert_eq!(table["a"], Template::Line(Line::parse("{x:the}")));
+        assert!(matches!(&table["b"], Template::Alternatives(lines) if lines.len() == 2));
+        assert!(matches!(&table["c"], Template::Variants { role, .. } if role == "x"));
+        for (bad, says) in [
+            (
+                "a = 3",
+                "a template is a string, an array of strings, or a table, not integer",
+            ),
+            ("a = []", "`text` lists no alternatives"),
+            ("a = { by = \"x\" }", "is not `<role>.<feature>`"),
+        ] {
+            let error = read(bad).expect_err(bad);
+            assert!(error.message().contains(says), "{bad}: {error}");
+        }
+    }
+
+    #[test]
+    #[cfg(feature = "toml")]
     fn a_bad_entry_is_refused_with_its_name() {
         for (bad, says) in [
             ("[x]\nof = \"1\"", "no `text` and no `by`"),
@@ -527,10 +576,10 @@ other = { by = "target.number", one = "{actor:Nom} osuu {target:ill}.", else = "
             ("[x", ""),
         ] {
             let error = Templates::parse("t", bad).expect_err(bad);
-            assert_eq!(error.what, "t");
-            assert!(error.message.contains(says), "{bad}: {error}");
+            assert_eq!(error.file(), "t");
+            assert!(error.message().contains(says), "{bad}: {error}");
             if bad.starts_with("[x]") {
-                assert!(error.message.starts_with("[x]: "), "{error}");
+                assert!(error.message().starts_with("[x]: "), "{error}");
             }
         }
     }

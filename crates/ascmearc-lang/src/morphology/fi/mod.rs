@@ -27,8 +27,11 @@ use super::{Conj, FormError, Morphology, ParseError, missing, spaced};
 use crate::lexicon::{LexWord, Lexicon};
 use crate::phrase::{Modifier, Note, Person, Phrase, Word};
 use crate::register::Register;
-use ascmearc_fi::{Case, Harmony, Possessive, numeral, ordinal, plural_numeral};
+use ascmearc_fi::{Case, Possessive, numeral, ordinal, plural_numeral};
 use std::collections::BTreeMap;
+
+/// The vowel series a lexicon word may fix ([`crate::FiWord::harmony`]), from `ascmearc-fi`.
+pub use ascmearc_fi::Harmony;
 
 /// A word as the `ascmearc-fi` crate inflects it.
 type Entry = ascmearc_fi::Word;
@@ -279,11 +282,7 @@ impl Inflectable {
     }
 
     fn lex(word: &LexWord) -> Self {
-        let harmony = match word.harmony.as_deref() {
-            Some("front") => Some(Harmony::Front),
-            Some("back") => Some(Harmony::Back),
-            _ => None,
-        };
+        let harmony = word.fi.harmony;
         let entry = if word.proper && !word.base.contains('/') {
             Some(Entry::name(&word.base))
         } else {
@@ -537,7 +536,7 @@ impl Fi {
         match &phrase.head {
             Word::Id(id) => lex
                 .word(id)
-                .map_or((false, false), |w| (w.many, w.plural_only)),
+                .map_or((false, false), |w| (w.many, w.fi.plural_only)),
             Word::Literal(_) => (false, false),
         }
     }
@@ -745,10 +744,7 @@ impl Morphology for Fi {
             if reason.ends_with("not implemented") {
                 reason.push_str(": spell its forms out with `forms`");
             }
-            ParseError {
-                entry: entry.to_string(),
-                reason,
-            }
+            ParseError::new(entry, reason)
         })
     }
 }

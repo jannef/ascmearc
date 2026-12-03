@@ -8,50 +8,74 @@ use super::{Conj, FormError, Morphology, ParseError, missing, spaced};
 use crate::lexicon::{LexWord, Lexicon};
 use crate::phrase::{Modifier, Note, Phrase, Word};
 use crate::register::Register;
-use serde::Deserialize;
 use std::collections::BTreeMap;
 
-/// The `[generic]` table of `lang.toml`.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+/// The `[generic]` table of `lang.toml`. Its fields are public to read and to set; it is built
+/// with [`GenericSpec::new`] (or read), since it grows a key when the grammar does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[non_exhaustive]
 pub struct GenericSpec {
     /// The forms, by name; the first is the lemma (`forms = ["nom", "gen", "pl"]`).
     pub forms: Vec<String>,
     /// The form of a head said of several (`plural = "pl"`); none: the lemma.
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub plural: Option<String>,
     /// The genders a word may declare (the checker's list).
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub genders: Vec<String>,
     /// Where an adjective stands.
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub adjectives: Position,
     /// Whether an adjective takes the head's form (`true`, `false`, or the forms on which it does).
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub agree: Agree,
     /// `[generic.articles.the] m = "el", f = "la", "m.pl" = "los"`: a form `the` or `a` renders
     /// the article and the lemma (or the plural). Keys: `<gender>.pl`, `pl`, `<gender>`, `""`.
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub articles: BTreeMap<String, BTreeMap<String, String>>,
     /// `[generic.pronouns.they] m = "él", f = "ella", pl = "ellos"`: a form named here renders
     /// the pronoun, through the register.
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub pronouns: BTreeMap<String, BTreeMap<String, String>>,
     /// Counts said in words, from zero up; digits beyond.
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub number_words: Vec<String>,
     /// The `counted` form for a count over one: `{num}` the number, `{<form>}` the phrase in that
     /// form.
-    #[serde(default = "default_counted")]
+    #[cfg_attr(feature = "serde", serde(default = "default_counted"))]
     pub counted: String,
     /// The conjunctions; without one a list is joined by commas.
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub and: Option<String>,
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub or: Option<String>,
     /// The pattern around a label word (`label = "con la etiqueta {word}"`); `{word}` alone by
     /// default.
-    #[serde(default = "default_label")]
+    #[cfg_attr(feature = "serde", serde(default = "default_label"))]
     pub label: String,
+}
+
+impl GenericSpec {
+    /// A grammar of `forms` (the first the lemma), every other key at its default: no plural
+    /// form, no genders, adjectives before the head and agreeing, no articles or pronouns, digits
+    /// for every count, `counted = "{num} {pl}"`, lists joined by commas, a label as written.
+    pub fn new(forms: Vec<String>) -> Self {
+        Self {
+            forms,
+            plural: None,
+            genders: Vec::new(),
+            adjectives: Position::default(),
+            agree: Agree::default(),
+            articles: BTreeMap::new(),
+            pronouns: BTreeMap::new(),
+            number_words: Vec::new(),
+            counted: default_counted(),
+            and: None,
+            or: None,
+            label: default_label(),
+        }
+    }
 }
 
 fn default_counted() -> String {
@@ -63,8 +87,9 @@ fn default_label() -> String {
 }
 
 /// Where adjectives stand against the head.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "lowercase"))]
 pub enum Position {
     #[default]
     Before,
@@ -72,8 +97,9 @@ pub enum Position {
 }
 
 /// Whether adjectives agree with the head.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(untagged)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(untagged))]
 pub enum Agree {
     All(bool),
     Forms(Vec<String>),
@@ -312,16 +338,13 @@ impl Morphology for Generic {
 
     fn parse_word(&self, entry: &str) -> Result<(), ParseError> {
         if entry.trim().is_empty() {
-            return Err(ParseError {
-                entry: entry.to_string(),
-                reason: "an empty word".to_string(),
-            });
+            return Err(ParseError::new(entry, "an empty word"));
         }
         Ok(())
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "toml"))]
 mod tests {
     use super::*;
     use crate::lexicon::MapLexicon;
@@ -503,20 +526,9 @@ wystan = { word = "Wystan el Negro", proper = true, gender = "m" }
 
     #[test]
     fn an_empty_declaration_still_renders() {
-        let g = Generic::new(GenericSpec {
-            forms: Vec::new(),
-            plural: None,
-            genders: Vec::new(),
-            adjectives: Position::Before,
-            agree: Agree::default(),
-            articles: BTreeMap::new(),
-            pronouns: BTreeMap::new(),
-            number_words: Vec::new(),
-            counted: "{num} {".to_string(),
-            and: None,
-            or: None,
-            label: default_label(),
-        });
+        let mut spec = GenericSpec::new(Vec::new());
+        spec.counted = "{num} {".to_string();
+        let g = Generic::new(spec);
         let words = Phrase::id("sword").count(2);
         assert_eq!(
             g.phrase(&words, "bare", &lexicon(), &Register::default()),

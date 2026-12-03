@@ -3,7 +3,7 @@
 //! Wiktionary in the `ascmearc-fi` crate (its `tests/oracle.rs`); where a phrase's words are
 //! compared here, they are compared with that crate's forms.
 
-use super::{CASES, Fi, POSSESSIVES, case_name};
+use super::{CASES, Fi, Harmony, POSSESSIVES, case_name};
 use crate::lexicon::{LexWord, MapLexicon, NoLexicon};
 use crate::morphology::{Conj, FormError, Morphology};
 use crate::phrase::{Gender, Modifier, Note, Person, Phrase, Word};
@@ -49,7 +49,7 @@ fn lexicon() -> MapLexicon {
         .with("object:axe", LexWord::new("kirves/41"))
         .with(
             "object:olive_oil",
-            LexWord::new("oliivi|öljy/1").harmony("back"),
+            LexWord::new("oliivi|öljy/1").harmony(Harmony::Back),
         )
         .with("creature:troll", LexWord::new("peikko/1*A"))
         .with(
@@ -1015,7 +1015,7 @@ proptest! {
         letter in prop::option::of(prop::sample::select(
             "ABCDEFGHIJKLMNZ".chars().collect::<Vec<char>>()
         )),
-        harmony in prop::option::of(prop::sample::select(vec!["front", "back", "sideways"])),
+        harmony in prop::option::of(prop::sample::select(vec![Harmony::Front, Harmony::Back])),
         form_index in any::<prop::sample::Index>(),
         count in any::<u32>(),
     ) {
@@ -1027,7 +1027,7 @@ proptest! {
         let parsed = fi.parse_word(&entry);
         let mut word = LexWord::new(entry.clone());
         if let Some(h) = harmony {
-            word.harmony = Some(h.to_string());
+            word.fi.harmony = Some(h);
         }
         let lexicon = MapLexicon::default().with("x", word);
         let forms = fi.forms();
