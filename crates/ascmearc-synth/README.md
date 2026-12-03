@@ -14,3 +14,9 @@ Apache License asks redistributions to carry, with the crate.
 Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in
 this crate by you, as defined in the Apache License, Version 2.0, shall be dual licensed as above,
 without any additional terms or conditions.
+
+## Rust version
+
+The oldest Rust this crate builds on is the `rust-version` in its `Cargo.toml`: measured, not
+the game's pinned toolchain, and checked by `cargo xtask msrv`. Its tests need Rust 1.88 too
+(Ascmearc's `docs/dev/releases.md`, "Minimum Rust versions").

@@ -383,7 +383,12 @@ impl LevelState {
     /// feature its ground's (ground truth, `None` out of bounds). Only reachable through
     /// [`crate::World::ground_truth`], **for developer tools only**.
     pub fn bg_at(&self, content: &Content, p: Pos) -> Option<crate::color::Rgb> {
-        let def = content.terrain(*self.terrain.get(p)?);
+        let terrain = *self.terrain.get(p)?;
+        let at = |q| self.terrain.get(q).copied();
+        if let Some(wall) = crate::ground::wall_beside(content, terrain, p, at) {
+            return Some(content.terrain(wall).bg);
+        }
+        let def = content.terrain(terrain);
         let ground = def.ground.and(self.ground_at(content, p));
         Some(ground.map_or(def.bg, |g| content.terrain(g).bg))
     }

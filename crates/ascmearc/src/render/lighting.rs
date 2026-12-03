@@ -14,7 +14,8 @@
 //! textures aligned with the map grid:
 //! - `light` (`Rgba32Float`): red, green, and blue light (1.0 = fully lit, more = overbright)
 //!   and color saturation;
-//! - `light_flags` (`Rgba8Uint`): [`LIT`] on visible cells, [`OPAQUE`] on walls, and
+//! - `light_flags` (`Rgba8Uint`): [`LIT`] on visible cells, [`OPAQUE`] on walls ([`IN_WALL`] on
+//!   a wall torch in one), and
 //!   [`OCCUPIED`] on cells with a glyph of their own (red, [`cell_flags`]; the glow layer's
 //!   shader reads it too), the intensity gain (green, see [`gain_byte`]), and the field light
 //!   (blue and alpha, [`frontend::field_light_bytes`]): the level a particle field's light range
@@ -95,10 +96,15 @@ pub const OCCUPIED: u8 = 4;
 /// Cell flag: terrain the player knows to stop light (seen or remembered): dynamic light's
 /// shadows stop at it (`lighting.wgsl`'s `shadowed`, [`super::light_sources::shadowed`]).
 pub const BLOCKS: u8 = 8;
+/// Cell flag: a solid feature set in a wall the player sees or remembers (a wall torch,
+/// [`PerceptionView::wall_of`]): in basic light its background is lit as that wall's is, on its
+/// open faces with the body dim (`lighting.wgsl::wall_light`), and its glyph flat, so the cell
+/// is no brighter box in its wall line (#2508).
+pub const IN_WALL: u8 = 16;
 
 /// The flags of level cell `p` as the player perceives it: [`LIT`] if visible, with [`OPAQUE`]
-/// for a wall and [`OCCUPIED`] for another glyph on it; [`BLOCKS`] on a wall seen or
-/// remembered; nothing else if unseen or remembered.
+/// for a wall ([`IN_WALL`] too for a wall torch in it) and [`OCCUPIED`] for another glyph on
+/// it; [`BLOCKS`] on a wall seen or remembered; nothing else if unseen or remembered.
 pub fn cell_flags(view: &PerceptionView<'_>, p: Pos) -> u8 {
     let t = match view.cell(p) {
         CellView::Visible(t) => t,
@@ -107,7 +113,8 @@ pub fn cell_flags(view: &PerceptionView<'_>, p: Pos) -> u8 {
     };
     let terrain = view.content().terrain(t);
     if !terrain.transparent {
-        return LIT | OPAQUE | BLOCKS;
+        let in_wall = view.wall_of(p, t).map_or(0, |_| IN_WALL);
+        return LIT | OPAQUE | BLOCKS | in_wall;
     }
     let occupied = !terrain.walkable
         || view.actor_at(p).is_some()
@@ -1087,6 +1094,7 @@ mod tests {
             ("LIT", f32::from(LIT)),
             ("OPAQUE", f32::from(OPAQUE)),
             ("BLOCKS", f32::from(BLOCKS)),
+            ("IN_WALL", f32::from(IN_WALL)),
             ("MAX_STEPS", crate::render::light_sources::MAX_STEPS as f32),
             ("TERRAIN_FLOOR", TERRAIN_FLOOR),
             ("OVERBRIGHT", OVERBRIGHT),
@@ -2028,7 +2036,7 @@ mod tests {
     }
 
     // A wall torch set in its wall is a wall to the shader (#2492): its shadows stop at it and
-    // shape light finds no open side across it.
+    // shape light finds no open side across it; it is lit as its wall is (`IN_WALL`, #2508).
     #[test]
     fn a_wall_torch_set_in_its_wall_is_flagged_a_wall() {
         let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
@@ -2037,7 +2045,7 @@ mod tests {
         for x in [44, 46] {
             assert_eq!(
                 cell_flags(&view, Pos::new(x, 22)),
-                LIT | OPAQUE | BLOCKS,
+                LIT | OPAQUE | BLOCKS | IN_WALL,
                 "the torch at ({x}, 22) by the inn's door"
             );
         }

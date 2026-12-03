@@ -30,6 +30,8 @@
 //!   `cargo-fuzz`; `fuzz.rs`, docs/dev/music.md).
 //! - `gen-vast [--check]`: regenerate `assets/campaigns/showcase/levels/vast.toml` (`--check` fails if it is stale).
 //! - `licenses [--check]`: regenerate `THIRD_PARTY_LICENSES.html` (needs `cargo-about`).
+//! - `msrv [--install]`: each library crate builds on the `rust-version` its manifest declares
+//!   (needs rustup; `--install` installs a missing toolchain; `msrv.rs`).
 //! - `golden [--update | --local]`: compare headless captures with `tests/golden/*.png`;
 //!   `golden --from-ci [--pr N | --ref BRANCH | --run ID] [--no-wait] [--accept NAME...]`: the
 //!   references CI's Linux update run made, compared with the branch's (`golden_ci.rs`).
@@ -76,6 +78,7 @@ mod icon;
 mod lang;
 mod licence_files;
 mod licenses;
+mod msrv;
 mod music;
 mod music_bench;
 mod music_check;
@@ -109,6 +112,7 @@ fn main() -> ExitCode {
         Some("fuzz") => fuzz::run(&args[1..]),
         Some("gen-vast") => gen_vast(args.get(1).is_some_and(|a| a == "--check")),
         Some("licenses") => licenses::run(args.get(1).is_some_and(|a| a == "--check")),
+        Some("msrv") => msrv::run(&args[1..]),
         Some("golden") if args.get(1).is_some_and(|a| a == "--from-ci") => {
             golden_ci::run(&args[2..])
         }
@@ -123,7 +127,7 @@ fn main() -> ExitCode {
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | web | web-smoke [--lang CODE] [CHROME] | window-smoke | engine-web | engine-web-smoke [CHROME] | abc-oracle [--check] | music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S] | fuzz <abc | timed> [--minutes N] | gen-vast [--check] | licenses [--check] | golden [--update | --local | --from-ci [--pr N | --ref BRANCH | --run ID] [--no-wait] [--accept NAME...]] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | web | web-smoke [--lang CODE] [CHROME] | window-smoke | engine-web | engine-web-smoke [CHROME] | abc-oracle [--check] | music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S] | fuzz <abc | timed> [--minutes N] | gen-vast [--check] | licenses [--check] | msrv [--install] | golden [--update | --local | --from-ci [--pr N | --ref BRANCH | --run ID] [--no-wait] [--accept NAME...]] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
             );
             return ExitCode::from(2);
         }

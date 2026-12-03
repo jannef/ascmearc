@@ -3,7 +3,9 @@ name = "ascmearc-fi"
 description = "Finnish nominal inflection by Kotus class: the fourteen cases, singular and plural, with possessive suffixes, consonant gradation, and vowel harmony. Plain Rust, no dependency, no data, no I/O (docs/dev/localization.md)."
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
+# Measured, not the workspace's pinned toolchain: edition 2024's floor (docs/dev/releases.md
+# "Minimum Rust versions"; its tests need 1.88, for proptest).
+rust-version = "1.85"
 publish.workspace = true
 license = "MIT OR Apache-2.0"
 # Test data under another licence (CC BY-SA 4.0, from Wiktionary) and the test that reads it:
