@@ -133,7 +133,6 @@ versions").
 
 ## Test data
 
-Some tests read performance defaults and two pieces from the rest of the Ascmearc repository
-(`assets/music/`: `defaults.toml`, `rheingold_vorspiel`, and `wagner_death`), outside this
-crate, which are under the GNU General Public License. They are test data only: no part of
-this crate's library or of what uses it.
+The tests read nothing outside this crate: their pieces are written in them, their defaults
+are the score crate's own (`Defaults::standard()`), and the fuzzer's regressions are in
+`regressions/`. So the crate tests on its own, copied out of the Ascmearc repository.

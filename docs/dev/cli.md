@@ -202,7 +202,7 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
 - **The abcjs oracle**, `cargo xtask abc-oracle [--check]` (`xtask/src/abc_oracle.rs`): asks
   abcjs (`tools/abc-oracle/`, pinned; `npm ci` on the first run) for the notes of each case of
   the ABC corpus and of the game's pieces, and writes them beside the cases as
-  `<case>.abcjs.json` (the pieces' in `corpus/ours/`); `--check` writes to
+  `<case>.abcjs.json` (the pieces' in `tests/music/abcjs/`); `--check` writes to
   `target/abc-oracle-check` and fails on a stale, missing, or left-over file. Needs Node.js;
   run by hand when the corpus or the pin changes (`--check` also runs in CI, non-blocking). The Rust test that compares them needs no
   Node: `docs/dev/music.md` "The abcjs oracle".

@@ -18,8 +18,6 @@ use assert_no_alloc::{AllocDisabler, assert_no_alloc};
 #[global_allocator]
 static ALLOCATOR: AllocDisabler = AllocDisabler;
 
-const DEFAULTS: &str = include_str!("../../../assets/music/defaults.toml");
-
 /// Two voices with a pickup, a hairpin held to the end, a gain lane, a pan lane, a tempo ramp
 /// that cuts both lanes, a fermata, and a loop whose last note rings over the turn.
 const ABC: &str = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/8\nQ:1/4=120\nK:C\n\
@@ -43,8 +41,8 @@ fn sine(id: &str, decay: f64) -> Sound {
 
 fn packed(music: &PlaybackLimits) -> Vec<u8> {
     let p: Performance = toml::from_str(PERF).expect("toml");
-    let d: Defaults = toml::from_str(DEFAULTS).expect("toml");
-    let score = compile_piece(&Sources::new(ABC, PERF, DEFAULTS), &p, &d, &Limits::DEFAULT)
+    let d = Defaults::standard();
+    let score = compile_piece(&Sources::new(ABC, PERF, ""), &p, &d, &Limits::DEFAULT)
         .expect("it compiles")
         .score;
     // A on `sine`, B on `long`; with the hall when there is one to give.

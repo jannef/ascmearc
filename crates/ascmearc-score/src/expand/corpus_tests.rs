@@ -13,7 +13,7 @@
 
 use std::path::Path;
 
-use super::{Limits, Timeline, expand, parse_and_expand, tunes};
+use super::{Limits, Timeline, expand, tunes};
 use crate::abc::corpus_tests::{beside, corpus, parsing_cases, read};
 use crate::dump;
 
@@ -173,7 +173,6 @@ fn our_notes_are_abcjs_notes_but_for_the_listed_differences() {
     // `refused/` is not compared: abcjs has no strict reading, and plays what it can of every
     // file (differences.toml says so).
     let all = parsing_cases();
-    let ours_folder = corpus("ours");
     let mut failures = Vec::new();
     let mut seen = Vec::new();
     let mut compared = 0;
@@ -201,28 +200,10 @@ fn our_notes_are_abcjs_notes_but_for_the_listed_differences() {
             _ => {}
         }
     };
+    // The game's own pieces are compared by the game's tests (`xtask/src/abc_oracle.rs`): the
+    // crate's tests read nothing outside it (#2444).
     for case in &all {
         check(name(case), &read(case), &beside(case, "abcjs.json"));
-    }
-    // The game's own pieces: their abcjs notes are in `corpus/ours/`.
-    let music = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/music");
-    let mut pieces: Vec<_> = std::fs::read_dir(&music)
-        .expect("assets/music")
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.extension().is_some_and(|e| e == "abc"))
-        .collect();
-    pieces.sort();
-    for piece in &pieces {
-        let stem = piece
-            .file_stem()
-            .expect("a stem")
-            .to_string_lossy()
-            .to_string();
-        check(
-            format!("ours/{stem}"),
-            &read(piece),
-            &ours_folder.join(format!("{stem}.abcjs.json")),
-        );
     }
     for case in &listed {
         if !seen.contains(case) {
@@ -244,14 +225,4 @@ fn the_corpus_timelines() {
         }
     }
     insta::assert_snapshot!("corpus_timelines", out);
-}
-
-#[test]
-fn the_vorspiel_timeline() {
-    let text = read(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/music/rheingold_vorspiel.abc"),
-    );
-    let t =
-        parse_and_expand(&text, None, &Limits::DEFAULT).unwrap_or_else(|e| panic!("{}", e.first()));
-    insta::assert_snapshot!("rheingold_vorspiel_timeline", dump::timeline(&t));
 }

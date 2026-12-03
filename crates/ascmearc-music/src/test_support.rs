@@ -12,9 +12,6 @@ use ascmearc_synth::sound::{Layer, Move, Sound, Wave};
 use crate::packed::{PlaybackLimits, pack};
 use crate::playback::Playback;
 
-/// `assets/music/defaults.toml`, as the loader will read it.
-pub(crate) const DEFAULTS: &str = include_str!("../../../assets/music/defaults.toml");
-
 /// The three rates golden hashes are held at (design §11.5).
 pub(crate) const THREE: [u32; 3] = [44_100, 48_000, 96_000];
 
@@ -40,19 +37,17 @@ pub(crate) fn patches() -> Vec<Sound> {
     vec![sine("sine", 0.02), sine("short", 0.002), sine("long", 0.4)]
 }
 
-/// The `[score]` half of a game's performance file (`assets/music/`), as a text of its own:
-/// the score's performance (the game's loader reads the file whole, with its `[play]`).
-pub(crate) fn score_half(file: &str) -> String {
-    let mut table: toml::Table = toml::from_str(file).expect("the game's file is toml");
-    let score = table.remove("score").expect("the file has a [score]");
-    toml::to_string(&score).expect("the table writes")
-}
-
 /// `abc` compiled with the performance `perf`, or the compile's errors.
 pub(crate) fn try_compiled(abc: &str, perf: &str) -> Result<Compiled, Diagnostics> {
     let p: Performance = toml::from_str(perf).expect("the performance is toml");
-    let d: Defaults = toml::from_str(DEFAULTS).expect("the defaults are toml");
-    compile_piece(&Sources::new(abc, perf, DEFAULTS), &p, &d, &Limits::DEFAULT)
+    // The score crate's own defaults: the game's `defaults.toml` holds the same numbers today,
+    // and the crate's tests read nothing outside it (#2444).
+    compile_piece(
+        &Sources::new(abc, perf, ""),
+        &p,
+        &Defaults::standard(),
+        &Limits::DEFAULT,
+    )
 }
 
 /// `abc` compiled with the performance `perf`, with the compile's report.

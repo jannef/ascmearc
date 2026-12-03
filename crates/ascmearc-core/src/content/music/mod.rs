@@ -19,6 +19,10 @@ mod file;
 mod limits;
 mod load;
 #[cfg(test)]
+mod pieces_tests;
+#[cfg(test)]
+mod score_tests;
+#[cfg(test)]
 mod tests;
 mod voices;
 #[cfg(test)]

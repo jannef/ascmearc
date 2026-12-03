@@ -48,13 +48,18 @@ fn a_period_is_seconds_a_whole_note() {
     assert_eq!(period(Time::ZERO, Time::whole(60)), None);
 }
 
-/// Design §7.3's worked example, whole: the *Vorspiel*'s own tempo mark and length, with a
-/// ramp to 52 over its last twelve bars in eighths.
+/// Design §7.3's worked example, whole: the *Vorspiel*'s own tempo mark and length (136 bars of
+/// 6/8 at 3/8 = 60, written here as rests), with a ramp to 52 over its last twelve bars in
+/// eighths.
 #[test]
 fn the_worked_example() {
-    let text = include_str!("../../../../assets/music/rheingold_vorspiel.abc");
+    let mut text = String::from("%abc-2.1\nX:1\nT:t\nM:6/8\nL:1/8\nQ:3/8=60\nK:Eb\n");
+    for _ in 0..136 {
+        text.push_str("z6|");
+    }
+    text.push_str("]\n");
     let timeline =
-        parse_and_expand(text, None, &Limits::DEFAULT).unwrap_or_else(|e| panic!("{}", e.first()));
+        parse_and_expand(&text, None, &Limits::DEFAULT).unwrap_or_else(|e| panic!("{}", e.first()));
     let p0 = timeline.tempo[0].period().expect("a period");
     assert_eq!(p0, t(8, 3));
     let p1 = period(t(3, 8), Time::whole(52)).expect("a period");

@@ -1,18 +1,18 @@
-//! The game's own scores (`assets/music/*.abc`), read by the parser: each parses with no
-//! error and no warning (design §4.1: a built-in piece is written in 2.1's recommended
-//! forms), and has the voices and bars its transcription states. Until `cargo xtask music
-//! --check` exists (design §16, M4b), this is the check that a transcription still reads.
+//! The game's own scores (`assets/music/*.abc`), read by the score crate's parser: each parses
+//! with no error and no warning (design §4.1: a built-in piece is written in 2.1's recommended
+//! forms), is read strictly, and has the voices and bars its transcription states. The score
+//! crate's own tests read fixtures of their own (#2444); the shipped pieces are held here.
 
 use std::collections::BTreeMap;
 
-use super::ast::{
+use ascmearc_score::abc::ast::{
     BodyLine, DirectiveArgs, Element, FieldValue, HeaderLine, Reading, Section, Tune,
 };
-use super::parse;
+use ascmearc_score::abc::parse;
 
-const VORSPIEL: &str = include_str!("../../../../assets/music/rheingold_vorspiel.abc");
-const DEATH: &str = include_str!("../../../../assets/music/wagner_death.abc");
-const TAVERN: &str = include_str!("../../../../assets/music/tavern_set.abc");
+const VORSPIEL: &str = include_str!("../../../../../assets/music/rheingold_vorspiel.abc");
+const DEATH: &str = include_str!("../../../../../assets/music/wagner_death.abc");
+const TAVERN: &str = include_str!("../../../../../assets/music/tavern_set.abc");
 
 fn the_tune(text: &str) -> Tune {
     let parsed = match parse(text) {
@@ -113,7 +113,7 @@ fn bars_per_voice(tune: &Tune) -> BTreeMap<String, usize> {
                     }
                 }
             }
-            BodyLine::Directive(_) => {}
+            _ => {}
         }
     }
     bars
@@ -163,7 +163,7 @@ fn states_propagate_accidentals(tune: &Tune) -> bool {
             FieldValue::Instruction(value)
                 if matches!(value.args, DirectiveArgs::PropagateAccidentals(_))
         ),
-        HeaderLine::Directive(_) => false,
+        _ => false,
     })
 }
 
