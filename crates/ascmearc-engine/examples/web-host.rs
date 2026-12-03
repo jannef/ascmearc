@@ -95,6 +95,9 @@ mod page {
                     }),
                 },
                 quit,
+                // A still picture, changed only by input: no frame sooner than the host must
+                // make one (software rendering draws each slowly; #2547).
+                wait: std::time::Duration::from_secs(1),
                 ..Frame::default()
             }
         }
