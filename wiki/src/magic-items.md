@@ -427,7 +427,7 @@ Its power works while it is worn or wielded, identified or not:
   [Intimidate](skill-uses.md#intimidating): your Strength and Intimidate against its
   Willpower. One that fails is [frightened](status-list.md#status-frightened) and flees, and is not
   checked again until the fight is over for it (it goes back to what it was doing). Creatures with
-  no [mind](creature-bodies.md#minds-and-eyes) (the undead among them) and those that cannot be frightened pay no heed. The roar is also a
+  no [mind](creature-bodies.md#minds-and-eyes) (most of the undead among them) and those that cannot be frightened pay no heed. The roar is also a
   [noise](hearing.md#what-makes-noise) as loud as the table says. A kick, or a blow with
   anything else, never roars.
 - **Credit**: whatever dies where its wearer can see it counts as their own kill, whoever or

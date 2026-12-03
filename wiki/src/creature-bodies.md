@@ -222,9 +222,11 @@ See also: [Creature powers](creature-powers.md), [Creature tricks](creature-tric
 Some creatures have **no mind**. Fear does not touch them, so you cannot
 [intimidate](skill-uses.md#intimidating) them, and a [war cry](abilities.md#ability-war-cry) or a
 roar does not frighten them. You cannot [feint](skill-uses.md#feinting) at them, and no
-[charm](allies.md#the-charmed) takes them. The undead, constructs, vermin (rats, worms, and the
-like), the black pudding, and every [animated object](animated.md) have no mind. Elementals and
-beasts do have one.
+[charm](allies.md#the-charmed) takes them. Most of the undead (skeletons, zombies, ghouls,
+shadows, and the like), constructs, vermin (rats, worms, and the like), the black pudding, and
+every [animated object](animated.md) have no mind. The undead that think do have one: vampires,
+liches, mummy priests and kings, ghosts, wraiths, and the knights and lords of the dead.
+Elementals and beasts have one too.
 
 Some creatures have **no eyes**. A [gaze](creature-powers.md#gazes) never finds them, a
 [flare](spell-rules.md) does not stun them, and they are not fooled

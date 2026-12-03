@@ -117,7 +117,7 @@ The charm never takes on:
 
 - a unique creature, or anyone with a name and a trade;
 - an [animated thing](animated.md);
-- what has no [mind](creature-bodies.md#minds-and-eyes): the undead, constructs, vermin, and
+- what has no [mind](creature-bodies.md#minds-and-eyes): the mindless undead, constructs, vermin, and
   whatever has risen [berserk](#the-risen);
 - a creature already at someone's side;
 - any creature past how many allies you may lead.

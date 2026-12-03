@@ -13,7 +13,7 @@
 //!   its rolled `turns` in degrees, at most the status's `max`, caused by the wielder, and has
 //!   heard the roar ([`crate::world::Mind::heard_roar`]): it is not checked again until the
 //!   fight is over for it (it goes back to its routine). Pay no heed, with no draw: the
-//!   mindless (`Content::has_mind`: the undead, constructs, vermin, the animated), and the fearless (immune to
+//!   mindless (`Content::has_mind`: the mindless undead, constructs, vermin, the animated), and the fearless (immune to
 //!   the status by type or talent, or warded by a unique).
 //!
 //! Determinism: one draw on `unique/roar/<foe>` for each foe checked (its check, then its

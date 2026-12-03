@@ -557,7 +557,9 @@ rest the default (30 %, Fine 4 %, Marvellous 0.8 %, Masterwork 0.2 %). Tests:
 `content/mind_and_eyes.rs` (#2580), data `assets/data/rules/mind_and_eyes.toml` (`mindless`,
 `eyeless`: tag lists; optional, a default of none). `Content::has_mind` and `Content::has_eyes`
 are the one readers: the type's own `mind`/`eyes` (`CreatureDef::mind`, `eyes`: `Option<bool>`)
-wins either way; else a listed tag takes it away; an animated object never has a mind. Readers of
+wins either way; else a listed tag takes it away; an animated object never has a mind. The
+undead that think (casters, vampires, the spirits that are persons, the dead lords and knights)
+carry `mind = true` over their `undead` tag; the bestial and the animated corpses do not. Readers of
 the mind: `intimidate.rs`, `war_cry.rs`, `roar.rs` (`World::has_mind`, `ambush.rs`), `feint.rs`
 and its target filter (`beside.rs` `Target::Fool`), `charm.rs::uncharmable` (beside a risen
 berserk). Readers of the eyes: `gaze.rs::has_eyes`, `spell_rule.rs::sees_flash` (Flare's

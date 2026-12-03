@@ -25,7 +25,7 @@
 //! does has recovered by the blow.
 //!
 //! Refused, taking no time and no draw: untrained ("You do not know how to feint."), with no one
-//! seen there, at one not hostile to them, or at one without a mind (`Content::has_mind`: the
+//! seen there, at one not hostile to them, or at one without a mind (`Content::has_mind`: the mindless
 //! undead, constructs, vermin, the animated). Nothing limits trying again.
 
 use crate::action::Event;

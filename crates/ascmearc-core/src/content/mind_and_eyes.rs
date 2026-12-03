@@ -77,7 +77,8 @@ mod tests {
     }
 
     /// The tags, the overrides, and the animated: rats and the undead have no mind, elementals
-    /// do; the black pudding has none by its own word; a skeleton has eyes, a grave worm not.
+    /// do; the thinking undead (a lich, a vampire, a ghost) have one by their own word, as the
+    /// black pudding has none; a skeleton has eyes, a grave worm not.
     #[test]
     fn who_has_a_mind_and_who_has_eyes() {
         let content = crate::test_support::builtin();
@@ -86,6 +87,10 @@ mod tests {
             ("rat", false, true),
             ("skeleton", false, true),
             ("zombie", false, true),
+            ("ghast", false, true),
+            ("lich", true, true),
+            ("vampire", true, true),
+            ("ghost", true, true),
             ("fire_elemental", true, true),
             ("black_pudding", false, false),
             ("grave_worm", false, false),

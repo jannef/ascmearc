@@ -12,6 +12,7 @@ glyph = "Z"
 fg = "#4a6a98"
 faction = "undead"
 tags = ["undead"]
+mind = true
 alignment = "evil"
 vision = "darkvision"
 sight = 12

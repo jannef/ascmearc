@@ -17,6 +17,7 @@ glyph = "W"
 fg = "#a8c8e0"
 faction = "undead"
 tags = ["undead", "caster"]
+mind = true
 alignment = "evil"
 vision = "darkvision"
 sight = 12

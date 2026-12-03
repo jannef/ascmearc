@@ -5,7 +5,7 @@
 //!
 //! Every hostile that **hears** it (the howl's hearers, asked before it is made, as Hound's bay
 //! does), **sees** the player now ([`World::sees_now`]: fear needs the sight of the roaring
-//! berserker), and **has a mind** (`Content::has_mind`: the undead, constructs, vermin, and the
+//! berserker), and **has a mind** (`Content::has_mind`: the mindless undead, constructs, vermin, and the
 //! animated have no heart to quail) rolls a check, in actor-id order, two gameplay draws apiece: its
 //! Willpower modifier (and its talents' Willpower checks) against the talent's `difficulty` +
 //! the player's Strength modifier + their Intimidate ([`Effect::Intimidate`], read here and

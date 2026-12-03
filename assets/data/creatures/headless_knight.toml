@@ -13,6 +13,7 @@ fg = "#40485a"
 speed = 1250
 faction = "undead"
 tags = ["undead"]
+mind = true
 alignment = "evil"
 vision = "darkvision"
 sight = 12
