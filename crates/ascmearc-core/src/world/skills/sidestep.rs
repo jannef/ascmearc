@@ -1,15 +1,17 @@
 //! Sidestepping a known trap (#476): the player who steps onto a trap they know
-//! of, of their own will (a move onto it, not a step they were turned into), may avoid it. The
-//! chance is `[avoid]` in `data/traps.toml` ([`crate::content::TrapAvoid`]) at their dodge: the
-//! Dexterity and Dodge parts of their Defence ([`World::trap_dodge`]), so worn armour and burden
-//! cap its Dexterity as they do in combat, and whatever adds Dodge (the Dodge skill, talents,
-//! magic, the stance, statuses) adds here. One draw of the gameplay stream, only when a known
-//! trap lies there. An avoided trap stays as it was (its charges too), the step costs what it
-//! costs, the player is told in words, and Dodge training gets a use ([`Use::Dodge`], as for a
-//! dodged attack). A hidden trap, a door's trap (opening the door sets it off, not the step),
-//! and creatures keep the rules of `trap.rs`.
+//! of, of their own will (a move onto it, not a step they were turned into), may avoid it. It is
+//! a check ([`crate::check`], #2582: the trap's difficulty counts, as for Sure step) of their
+//! dodge plus `[avoid]`'s `bonus` in `data/traps.toml` ([`crate::content::TrapAvoid`]) against
+//! the trap's `difficulty`. The dodge is the Dexterity and Dodge parts of their Defence
+//! ([`World::trap_dodge`]), so worn armour and burden cap its Dexterity as they do in combat, and
+//! whatever adds Dodge (the Dodge skill, talents, magic, the stance, statuses) adds here. Two
+//! draws of the gameplay stream, only when a known trap lies there. An avoided trap stays as it
+//! was (its charges too), the step costs what it costs, the player is told in words, and Dodge
+//! training gets a use ([`Use::Dodge`], as for a dodged attack). A hidden trap, a door's trap
+//! (opening the door sets it off, not the step), and creatures keep the rules of `trap.rs`.
 
 use crate::action::Event;
+use crate::check::check;
 use crate::combat::Category;
 use crate::content::TrapEffect;
 use crate::geom::Pos;
@@ -49,11 +51,12 @@ impl World {
         let Some(kind) = (level.traps.get(&at)).filter(|t| t.known).map(|t| t.kind) else {
             return false;
         };
-        let chance = self.content.trap_avoid().chance(self.trap_dodge());
-        if !draw!(self, "sidestep/player").chance(chance) {
+        let def = self.content.trap(kind);
+        let modifier = self.content.trap_avoid().modifier(self.trap_dodge());
+        let difficulty = i32::from(def.difficulty);
+        if !check(&mut draw!(self, "sidestep/player"), modifier, difficulty) {
             return false;
         }
-        let def = self.content.trap(kind);
         let id = match def.effect {
             TrapEffect::Pit { .. } => msg::skills::STEP_OVER,
             _ => msg::skills::AVOID_TRAP,

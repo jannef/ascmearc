@@ -15,7 +15,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - A creature hostile to the player never steps into a sanctuary from outside. It may still strike or shoot into one.
 - What a creature has in mind (last seen, noise, post) is world state and is saved.
 - Creatures know nothing of traps, hidden or known. Luring them onto traps is a tactic.
-- Creatures never open or break chests, never dig, never pick locks, never struggle out of a hold, never drink.
+- Creatures never open or break chests, never dig, never pick locks, never drink. A held or webbed creature struggles free by the player's check (#2582).
 
 ## Stair followers
 
@@ -40,7 +40,7 @@ Only enemies have these; the player never does.
 - Bursts: a vortex bursts instead of attacking and dies doing it. A creature with death throes bursts as it dies, however it dies.
 - Corroding gear: acid or rust damages the player's armour or weapon. Gear already damaged is destroyed.
 - Regeneration: only brutes and dread types regenerate. Fire and acid stop all healing. The owner: "regenerating sack of potatoes is just free weapon marks!"
-- Theft: a hit may take one unworn stack. The thief fights on and never flees or blinks away (the owner). What it took falls where it dies.
+- Theft: a hit may take one unworn stack, by the player's own Steal contest with the sides swapped (the thief's Dexterity against the player's Willpower; #2582). The thief fights on and never flees or blinks away (the owner). What it took falls where it dies.
 - Blink: a melee creature whose way is blocked appears beside its target. It never blinks away.
 - A disarming blow knocks the player's weapon onto a nearby cell. A Dexterity check resists it, helped by weapon skill and grip.
 - Casters cast real spells through the player's own spell rules, paid in mana, in their list's order of preference. Casters are rare and weak at low levels.

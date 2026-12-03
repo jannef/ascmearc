@@ -63,8 +63,22 @@ A hold also ends by itself ("You are free to move."):
 - after **3d4 turns** at most. Another hit rolls the turns again and keeps the longer of the two.
 
 A creature caught in your own [Drowning grip](horoscope.md#talent-drowning-grip) (a
-[lucky day](horoscope.md#lucky-days)'s gift) is held the same way and gets free the same way. It
-does not struggle; it fights you instead.
+[lucky day](horoscope.md#lucky-days)'s gift) is held the same way and gets free the same way.
+While you stand beside it, it fights you instead of struggling.
+
+## Creatures struggle too
+
+A creature that is held, [Webbed](status-list.md#status-webbed), or
+[Pinned](status-list.md#status-pinned) breaks free by the same check as you. Each time it would
+step, it struggles: 2d12 plus its [Strength](stats.md#stat-strength) modifier against the grip,
+or against 13 for a web or a pin (with [Escape artist](skills.md#skill-escape-artist), the better
+of its Strength and Dexterity plus what the skill gives, as for you).
+
+- Made: the hold, web, or pin is gone ("The goblin breaks free."), and it takes its step.
+- Failed: it stays where it is, and its turn is gone.
+
+A creature held by an enemy beside it fights that enemy instead of struggling, as one held in
+your Drowning grip fights you. A creature that does not try to step does not struggle.
 
 ## Engulfed, swallowed, latched
 

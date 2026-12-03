@@ -5,7 +5,8 @@
 use super::combat::threat_range;
 use super::order;
 use super::util::{
-    Term, anchored, at_speed, capital, damage_link, damage_text, glyph, link, signed, yes,
+    Term, anchored, at_speed, capital, damage_link, damage_text, glyph, link, signed,
+    signed_or_zero, yes,
 };
 use super::util::{stat_abbrev, stat_name};
 use ascmearc_core::action::AttackKind;
@@ -1003,11 +1004,12 @@ pub(super) fn creature_gazes(content: &Content) -> String {
     out
 }
 
-/// Each thief's theft (docs/design/monster-dread.md §5.6): what it takes, its chance on a hit,
-/// and how long before it steals again.
+/// Each thief's theft (docs/design/monster-dread.md §5.6): what it takes, its side of the Steal
+/// contest (its Dexterity modifier and its skills' Steal benefit, #2582), and how long before it
+/// steals again.
 pub(super) fn creature_thieves(content: &Content) -> String {
     let mut out =
-        String::from("| Creature | Takes | Chance on a hit | Again after |\n|---|---|---:|---:|\n");
+        String::from("| Creature | Takes | Its hand | Again after |\n|---|---|:---:|---:|\n");
     for (_, c) in listed(content) {
         let Some(steals) = &c.steals else {
             continue;
@@ -1016,11 +1018,12 @@ pub(super) fn creature_thieves(content: &Content) -> String {
             Takes::Small => "coins, gems, potions, rings, scrolls",
             Takes::Any => "anything",
         };
+        let hand = c.stats.modifier(Stat::Dexterity) + c.skills.effect(content, Effect::Steal);
         let _ = writeln!(
             out,
-            "| {} | {takes} | {}% | {} s |",
+            "| {} | {takes} | {} | {} s |",
             link(Term::Creature, &c.id, &capital(&c.name)),
-            steals.chance,
+            signed_or_zero(hand),
             steals.cooldown
         );
     }

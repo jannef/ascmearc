@@ -31,7 +31,7 @@ weight = 50000
 stats = { strength = 17, dexterity = 16, toughness = 21, intelligence = 23, willpower = 23, presence = 25 }
 base_hp = 27
 skills = { concentration = 76, spellcraft = 81 }
-steals = { what = "any", chance = 30, cooldown = 60 }
+steals = { what = "any", cooldown = 60 }
 natural = { defence = 1, protection = 0, name = "fey grace", body = "none" }
 cry = { kind = "giggle", loudness = 40, every = 60 }
 [creature.attack]

@@ -169,8 +169,13 @@ converted into attempt to break free"), trained or not, without Knowledge: `Worl
 is removed and `ended` says its `end`, and `None` lets the action go on; failed,
 `Spent::Turn(price_of(kind))` and "You struggle, but you are still {seen}.". Waiting is no
 struggle: bonds ease as their status does. For a blocking status that is neither (Raging, Silenced),
-`struggle` returns `None` with no draw and `refuse_blocked` refuses at no time. Creatures
-never struggle (spec 09): a webbed or pinned creature's blocked step is its turn. With nothing
+`struggle` returns `None` with no draw and `refuse_blocked` refuses at no time. A creature
+struggles by the same check (#2582): `World::held_back` (`ai.rs::creature_turn`), when its plan
+would step and no hostile holder stands beside it to fight, asks `World::creature_struggles`
+(the hold's `check` stat against the grip, or Strength against `escape`; Escape artist's
+`slipping` when it is trained in it; no Knowledge, no marks; two draws, `hold/struggle/<key>`):
+made, the status ends through `ended`, a seen creature "breaks free", and its plan goes on;
+failed, it waits. A blocking status that is neither (Rooted) is no struggle: it waits, no draw. With nothing
 blocking, a trained player's first marked status with `cost` above 100 (none in the data today)
 is checked and `None` is returned either way. Each check marks `StatUse::Struggled` and
 `Use::Escape` (`World::struggled`). A second blocking status is refused this attempt and asks on

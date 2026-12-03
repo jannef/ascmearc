@@ -168,12 +168,12 @@ impl World {
         // The self-buff step (`unseen.rs`): it fades from sight when it may, then goes on.
         self.fades(id, events);
         // Frightened (Hound's bay, `sign_picks.rs`), it runs; held fast (Drowning grip,
-        // `lucky.rs`), it fights back instead of stepping.
+        // `hold.rs`), it fights back or struggles instead of stepping.
         // Aware of the player wearing a Parley, it may hold its hand (`parley.rs`).
         self.parley_turn(id);
         let plan = self.decide(id, &heard);
         let plan = self.frightened(id, plan);
-        let plan = self.held_back(id, plan);
+        let plan = self.held_back(id, plan, events);
         // In fire, it steps out of it (`fire.rs`).
         let plan = self.flee_fire(id, plan);
         // Rooted, it never moves (`rooted.rs`).

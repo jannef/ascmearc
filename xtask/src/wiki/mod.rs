@@ -1108,24 +1108,15 @@ mod tests {
             "{abilities}"
         );
         assert!(!abilities.contains("| Disable device |"), "{abilities}");
-        // Stepping past a known trap: 55% at dodge 0, 10% a point, from 15% to 90%.
+        // Stepping past a known trap: 2d12 + dodge + 2 against the trap's difficulty (#2582): an
+        // arrow trap (14) at dodge 0 is 89 of 144, at +2 108, at +4 123.
         let avoid = text("trap-avoid.md");
         assert!(
-            avoid.contains("| \u{2212}4 or less | 15% | Dexterity 3 or less |"),
+            avoid.contains("| Arrow trap | 14 | 61.8% | 75% | 85.4% |"),
             "{avoid}"
         );
         assert!(
-            avoid.contains("| +0 | 55% | Dexterity 10 or 11 |"),
-            "{avoid}"
-        );
-        assert!(
-            avoid.contains("| +2 | 75% | Dexterity 14 or 15; Dexterity 10 with Tumble 40 |"),
-            "{avoid}"
-        );
-        assert!(
-            avoid.contains(
-                "| +4 or more | 90% | Dexterity 18 or more; Dexterity 10 with Tumble 80 |"
-            ),
+            avoid.contains("| Teleport trap | 18 | 31.2% | 45.8% | 61.8% |"),
             "{avoid}"
         );
         // Disarming: an arrow trap (14) at Dexterity 10 is 66 of 144 rolls, set off by 36 (a

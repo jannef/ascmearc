@@ -47,16 +47,13 @@
 #                kills one at full health, crits included.
 
 # Stepping onto a known trap on purpose (a move onto it, after the question), you may avoid it:
-# it stays where it is, untouched. The chance in percent is `base` plus `per_point` for each point
-# of your dodge (your Dexterity modifier, capped by your armour and burden as in combat, plus your
-# Dodge: the Dodge skill, talents, magic, stance, statuses), never below `min` nor above `max` (`min` no more than `max`).
-# Hidden traps and steps you did not choose get no chance. Every trap but a door's: those go off
-# as the door opens.
+# it stays where it is, untouched. It is a check: 2d12 plus your dodge (your Dexterity modifier,
+# capped by your armour and burden as in combat, plus your Dodge: the Dodge skill, talents, magic,
+# stance, statuses) plus `bonus` against the trap's `difficulty`, as Sure step's is. Hidden traps
+# and steps you did not choose get no check. Every trap but a door's: those go off as the door
+# opens.
 [avoid]
-base = 55
-per_point = 10
-min = 15
-max = 90
+bonus = 2
 
 # Disarming a known trap (the Disarm ability, Disable device's use): a Dexterity check plus Disable
 # device against the trap's `difficulty`. Failed by `springs_short_by` or more, it goes off at
