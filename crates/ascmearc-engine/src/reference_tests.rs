@@ -873,6 +873,49 @@ fn a_run_of_emitters_is_one_draw() {
     assert_ne!(cell_key(field.key, [1, 1]), cell_key(field.key, [2, 1]));
 }
 
+// The title's tiles: fields of one kind and layer are one draw, as long as none has more cells
+// than the run's first, and that draw makes the particles the fields would one draw each, in
+// the same order (so the picture is the same; at one level: a chained kind's levels are drawn
+// one after the other over the whole run).
+#[test]
+fn a_run_of_fields_is_one_draw_of_the_same_particles() {
+    let kinds = [kind()];
+    let field = |key, at: [f32; 2], size: [f32; 2]| EmitterRow {
+        flags: emitter_flags(EMITTER_FIELD | EMITTER_OVER, 1, 1.0),
+        field: [size[0], size[1], 0.0, f32::MAX],
+        ..emitter(0, key, at)
+    };
+    let rows = [
+        field(1, [0.0, 0.0], [4.0, 2.0]),
+        field(2, [4.0, 0.0], [1.0, 2.0]),
+        field(3, [0.0, 2.0], [4.0, 1.0]),
+        field(4, [4.0, 2.0], [4.0, 2.0]),
+        // More cells than the run's first: a run of its own.
+        field(5, [8.0, 0.0], [5.0, 2.0]),
+    ];
+    let all = draws(&kinds, &rows, 0);
+    let runs: Vec<_> = (all.iter())
+        .map(|d| (d.first, d.emitters, d.cells, d.slots, d.instances))
+        .collect();
+    assert_eq!(runs, [(0, 4, 8, 9, 4 * 8 * 9), (4, 1, 10, 9, 10 * 9)]);
+    // The second field's instances start a whole tile in, and its cells past its own two are
+    // empty.
+    let (row, at) = instance(&kinds, &rows, &all[0], 8 * 9 + 9 + 4, 1.0).unwrap();
+    assert_eq!((row, at.cell), (1, 1));
+    assert_eq!(instance(&kinds, &rows, &all[0], 8 * 9 + 2 * 9, 1.0), None);
+    let params = ParticleParams::default();
+    for time in [0.5, 3.25, 61.0] {
+        let one_draw_each: Vec<_> = (0..rows.len())
+            .flat_map(|i| {
+                let alone = alive(&params, &kinds, &rows[i..=i], time);
+                alone.into_iter().map(move |(_, p)| (i, p))
+            })
+            .collect();
+        assert!(!one_draw_each.is_empty());
+        assert_eq!(alive(&params, &kinds, &rows, time), one_draw_each);
+    }
+}
+
 #[test]
 fn a_kind_that_does_not_follow_leaves_its_particles_where_they_were_born() {
     let fast = KindRow {

@@ -182,13 +182,15 @@ pub struct CellMask {
 /// (the loader's ceiling for `chain_depth`).
 pub const LEVELS: usize = 7;
 
-/// One instanced draw: a run of emitters of one kind (a field: the one emitter) at one level
-/// of the kind's `then` chain.
+/// One instanced draw: a run of emitters of one kind at one level of the kind's `then` chain.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ParticleDraw {
     /// The run's first emitter row, and how many rows it has.
     pub first: u32,
     pub emitters: u32,
+    /// The cells each emitter of the run is given: a run of fields, its first field's columns
+    /// × rows (a smaller field leaves the cells past its own empty); 1 for any other run.
+    pub cells: u32,
     /// The time slots of one emitter (of one cell of a field) that may hold a live particle
     /// of this level; a burst's `count`.
     pub slots: u32,
@@ -196,27 +198,28 @@ pub struct ParticleDraw {
     pub level: u32,
     /// The product of the `count`s along the chain to this level (1 at level 0).
     pub counts: u32,
-    /// Instances: `emitters × slots × counts`, a field's times its cells.
+    /// Instances: `emitters × cells × slots × counts`.
     pub instances: u32,
     /// Drawn in the second pass ([`EMITTER_OVER`]).
     pub over: bool,
 }
 
 /// The draws of a list of emitters, in order: for each run of one kind and layer, one for
-/// each level of the kind's chain down to `chain_depth`.
+/// each level of the kind's chain down to `chain_depth`. Fields form runs too, of fields of no
+/// more cells than the run's first (the title's tiles, whose edge ones are smaller): their
+/// particles are drawn in the same order as one draw a field would draw them, at each level.
+/// A run is drawn level by level, so with a `then` chain the fields' levels interleave (all
+/// first particles, then all followers), as a run of point emitters' always have.
 pub fn draws(kinds: &[KindRow], emitters: &[EmitterRow], chain_depth: u32) -> Vec<ParticleDraw> {
     let mut out = Vec::new();
     let mut first = 0;
     while first < emitters.len() {
         let e = &emitters[first];
-        let field = e.flags & EMITTER_FIELD != 0;
-        let run = |o: &&EmitterRow| !field && o.kind == e.kind && o.flags & RUN == e.flags & RUN;
-        let len = 1 + emitters[first + 1..].iter().take_while(run).count();
-        let cells = if field {
-            (e.field[0].max(0.0) as u64) * (e.field[1].max(0.0) as u64)
-        } else {
-            len as u64
+        let cells = cells_of(e);
+        let run = |o: &&EmitterRow| {
+            o.kind == e.kind && o.flags & RUN == e.flags & RUN && cells_of(o) <= cells
         };
+        let len = 1 + emitters[first + 1..].iter().take_while(run).count();
         let mut kind = kinds.get(e.kind as usize);
         let root = kind;
         let (mut seconds, mut counts) = (0.0, 1u64);
@@ -236,10 +239,11 @@ pub fn draws(kinds: &[KindRow], emitters: &[EmitterRow], chain_depth: u32) -> Ve
             out.push(ParticleDraw {
                 first: first as u32,
                 emitters: len as u32,
+                cells: cells as u32,
                 slots: slots as u32,
                 level,
                 counts: counts as u32,
-                instances: (cells * slots * counts).min(u64::from(u32::MAX)) as u32,
+                instances: (len as u64 * cells * slots * counts).min(u64::from(u32::MAX)) as u32,
                 over: e.flags & EMITTER_OVER != 0,
             });
             kind = (k.flags[2].checked_sub(1)).and_then(|then| kinds.get(then as usize));
@@ -251,6 +255,14 @@ pub fn draws(kinds: &[KindRow], emitters: &[EmitterRow], chain_depth: u32) -> Ve
 
 /// The flags two emitters of one run share.
 const RUN: u32 = EMITTER_FIELD | EMITTER_OVER;
+
+/// An emitter's cells: a field's columns × rows, 1 for any other.
+fn cells_of(e: &EmitterRow) -> u64 {
+    if e.flags & EMITTER_FIELD == 0 {
+        return 1;
+    }
+    (e.field[0].max(0.0) as u64) * (e.field[1].max(0.0) as u64)
+}
 
 /// The hash's one step (`lowbias32`): integer multiply, shift, and exclusive-or wrap the same
 /// way here and in WGSL.
@@ -332,9 +344,10 @@ pub struct Instance {
 }
 
 /// The instance a draw's `index` names at `time`, and its emitter's row: the shader's own
-/// decoding. A field's instances run cell by cell; in each emitter (or cell) the slots run
-/// from the newest back, and in each slot the paths in mixed radix, the last level's count
-/// fastest. `None` for rows that are not there.
+/// decoding. The instances run emitter by emitter, and in each (a field's: cell by cell, over
+/// the draw's `cells`) the slots run from the newest back, and in each slot the paths in mixed
+/// radix, the last level's count fastest. `None` for rows that are not there, and for a cell
+/// past a field's own.
 pub fn instance(
     kinds: &[KindRow],
     emitters: &[EmitterRow],
@@ -343,15 +356,14 @@ pub fn instance(
     time: f32,
 ) -> Option<(usize, Instance)> {
     let per = draw.slots.checked_mul(draw.counts).filter(|per| *per > 0)?;
-    let field = emitters.get(draw.first as usize)?.flags & EMITTER_FIELD != 0;
-    let (row, cell) = if field {
-        (draw.first, index / per)
-    } else {
-        (draw.first + index / per, 0)
-    };
+    let whole = per.checked_mul(draw.cells).filter(|whole| *whole > 0)?;
+    let row = draw.first + index / whole;
+    let (cell, rest) = ((index % whole) / per, index % per);
     let emitter = emitters.get(row as usize)?;
+    if u64::from(cell) >= cells_of(emitter) {
+        return None;
+    }
     let root = kinds.get(emitter.kind as usize)?;
-    let rest = index % per;
     let back = (rest / draw.counts) as i32;
     let slot = if root.emission[1] > 0.0 {
         back

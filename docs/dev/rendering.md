@@ -320,7 +320,8 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   40), so the frames are evenly spaced and every dab moment is one of them. Only the
   particles move between two (the sparks, the quickest, cross about 2 of their cells a second,
   a cell a 120th of the scene's span). **Particles** are the engine's, as a run's: the
-  `[[field]]`s are field rows over the grid and the mask's margin, in tiles of `TILE` cells,
+  `[[field]]`s are field rows over the grid and the mask's margin, in tiles of `TILE` cells
+  (a field's tiles are one draw, `docs/dev/client.md` "The engine's renderer"),
   and the `[[emitter]]`s point rows, all of the layer `over` (over every dab). A lit kind is
   lit by its rows' tint, the scene's lights there (`Painting::light_at`), and the title's
   kinds table drops `KIND_LIT` (`title_scene::kinds`): the visual light here is the wash. Here

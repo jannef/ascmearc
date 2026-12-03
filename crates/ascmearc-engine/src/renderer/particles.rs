@@ -1,15 +1,16 @@
 //! The particle layer on the GPU (docs/design/particles.md, 4.3): the kinds table and the
 //! emitter list in two storage buffers, the cell mask in a texture, and the frame's draws, one
-//! instanced draw of one quad for each run of emitters at each level of its kind's chain. There
-//! is no vertex buffer and no instance buffer: `particles.wgsl` computes every particle from
-//! its instance number.
+//! instanced draw of one quad for each run of emitters at each level of its kind's chain, with
+//! their numbers in a third storage buffer. There is no vertex buffer and no instance buffer:
+//! `particles.wgsl` computes every particle from its instance number, and finds its draw's row
+//! by the draw's first vertex, so the bind group is set once for a layer's draws.
 //!
 //! **It holds no limit of its own.** The buffers are as large as the lists a frame hands it,
 //! rounded up, and are made anew when a list outgrows them; the budgets are the client's, from
 //! its data. It knows only what the device forces: a list past the device's largest storage
 //! buffer is cut at its end, and that is logged once.
 
-use super::bytes::{self, EMITTER_ROW, KIND_ROW};
+use super::bytes::{self, DRAW_ROW, EMITTER_ROW, KIND_ROW};
 use super::gpu::Gpu;
 use super::store::{Texels, Uniform};
 use crate::frontend::{self, EmitterRow, KindRow, ParticleDraw, Particles};
@@ -77,10 +78,8 @@ pub(super) struct ParticleLayer {
     kinds: Rows,
     emitters: Rows,
     mask: Texels,
-    /// One `Draw` of `particles.wgsl` for each of `list`, each at a multiple of `stride` bytes:
-    /// the bind group reads the one a draw's offset names.
-    draws: wgpu::Buffer,
-    stride: u32,
+    /// One `Draw` of `particles.wgsl` for each of `list`.
+    draws: Rows,
     /// The rows as last given: the draws are made from them.
     kind_rows: Vec<KindRow>,
     emitter_rows: Vec<EmitterRow>,
@@ -95,14 +94,12 @@ pub(super) struct ParticleLayer {
 impl ParticleLayer {
     pub(super) fn new(gpu: &Gpu) -> Self {
         let device = &gpu.device;
-        let stride = device.limits().min_uniform_buffer_offset_alignment;
         Self {
             params: Uniform::new(device, "particles", &bytes::particles(&Default::default())),
             kinds: Rows::new(device, "particle kinds", KIND_ROW),
             emitters: Rows::new(device, "particle emitters", EMITTER_ROW),
             mask: Texels::new(device, "particle mask", TextureFormat::Rg8Uint),
-            draws: Self::draws(device, u64::from(stride)),
-            stride,
+            draws: Rows::new(device, "particle draws", DRAW_ROW),
             kind_rows: Vec::new(),
             emitter_rows: Vec::new(),
             chain_depth: 0,
@@ -110,15 +107,6 @@ impl ParticleLayer {
             group: None,
             cut: false,
         }
-    }
-
-    fn draws(device: &wgpu::Device, size: u64) -> wgpu::Buffer {
-        device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("particle draws"),
-            size,
-            usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        })
     }
 
     /// Takes what the frame carries of the particles, and makes the draws again when a list
@@ -165,20 +153,9 @@ impl ParticleLayer {
     }
 
     fn write_draws(&mut self, gpu: &Gpu) {
-        let stride = self.stride as usize;
         let (kinds, emitters) = (self.kind_rows.len() as u32, self.emitter_rows.len() as u32);
-        let mut all = vec![0; self.list.len() * stride];
-        for (draw, chunk) in self.list.iter().zip(all.chunks_exact_mut(stride)) {
-            let packed = bytes::particle_draw(draw, kinds, emitters);
-            chunk[..packed.len()].copy_from_slice(&packed);
-        }
-        if self.draws.size() < all.len() as u64 {
-            let size = (all.len() as u64).next_power_of_two();
-            self.draws = Self::draws(&gpu.device, size);
+        if (self.draws).set(gpu, &bytes::particle_draws(&self.list, kinds, emitters)) {
             self.group = None;
-        }
-        if !all.is_empty() {
-            gpu.queue.write_buffer(&self.draws, 0, &all);
         }
     }
 
@@ -197,17 +174,10 @@ impl ParticleLayer {
         if self.group.is_some() {
             return;
         }
-        let draw = wgpu::BufferBinding {
-            buffer: &self.draws,
-            offset: 0,
-            size: std::num::NonZeroU64::new(
-                bytes::particle_draw(&Default::default(), 0, 0).len() as u64
-            ),
-        };
         let view = super::view;
         let entries = [
             (0, self.params.binding()),
-            (1, wgpu::BindingResource::Buffer(draw)),
+            (1, self.draws.buffer.as_entire_binding()),
             (2, self.kinds.buffer.as_entire_binding()),
             (3, self.emitters.buffer.as_entire_binding()),
             (4, view(&self.mask)),
@@ -226,9 +196,11 @@ impl ParticleLayer {
         }));
     }
 
-    /// The draw's offset in the draws' buffer.
-    pub(super) fn offset(&self, draw: usize) -> u32 {
-        draw as u32 * self.stride
+    /// The vertices of draw `draw`: its quad's four, numbered from four times its row in the
+    /// draws' table, which the shader reads its row by.
+    pub(super) fn vertices(draw: usize) -> std::ops::Range<u32> {
+        let first = draw as u32 * 4;
+        first..first + 4
     }
 
     /// Draws one of the two layers: the emitters under the free glyphs' first part, or the
@@ -249,10 +221,10 @@ impl ParticleLayer {
             }
             if !set {
                 pass.set_pipeline(pipeline);
+                pass.set_bind_group(1, group, &[]);
                 set = true;
             }
-            pass.set_bind_group(1, group, &[self.offset(i)]);
-            pass.draw(0..4, 0..draw.instances);
+            pass.draw(Self::vertices(i), 0..draw.instances);
         }
     }
 }

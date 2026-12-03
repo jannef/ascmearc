@@ -160,8 +160,8 @@ fn probed(
         let layer = &renderer.particles;
         pass.set_pipeline(pipeline);
         pass.set_bind_group(0, &renderer.frame_group, &[]);
-        pass.set_bind_group(1, layer.group.as_ref().unwrap(), &[layer.offset(draw)]);
-        pass.draw(0..4, 0..layer.list[draw].instances);
+        pass.set_bind_group(1, layer.group.as_ref().unwrap(), &[]);
+        pass.draw(ParticleLayer::vertices(draw), 0..layer.list[draw].instances);
     }
     gpu.queue.submit([encoder.finish()]);
     [0, 1, 2, 3].map(|i: usize| floats(gpu, &targets[i]))
@@ -311,6 +311,13 @@ fn emitters(start: f32) -> Vec<EmitterRow> {
             field: [6.0, 4.0, 0.0, f32::MAX],
             ..emitter(2, 9, [2.0, 1.0])
         },
+        // A smaller field of the same kind: one draw with the one above, its cells past its
+        // own six empty.
+        EmitterRow {
+            flags: emitter_flags(EMITTER_FIELD, 1, 1.0),
+            field: [3.0, 2.0, 0.0, f32::MAX],
+            ..emitter(2, 10, [9.0, 1.0])
+        },
         burst_at(3, 11, [6.0, 5.0], start),
         // Breath that began only now.
         EmitterRow {
@@ -391,8 +398,12 @@ fn the_shader_computes_what_the_reference_does() {
                         let i = index as usize;
                         (a[i], b[i], c[i], d[i])
                     };
-                    let (row, at) = instance(&kinds, &rows, draw, index, time).unwrap();
                     let drawn = a[3] > 0.5;
+                    let Some((row, at)) = instance(&kinds, &rows, draw, index, time) else {
+                        // A cell past a smaller field's own in a run of fields.
+                        assert!(!drawn, "draw {i}, instance {index}: no particle");
+                        continue;
+                    };
                     // The newest slot is a floor of floats: the two sides may be one apart
                     // only at its edge, where a millisecond either way changes the
                     // reference's slot too; there the reference is asked for the shader's.
