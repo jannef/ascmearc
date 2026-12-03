@@ -1,20 +1,24 @@
-//! The voice count (design §9.4): the most notes of a [`Score`] that ever sound at once, their
-//! tails included, for the piece and for each channel, with the note where each peak is first
-//! reached; and the most work they ask at once ([`cost`]). [`pack`](crate::pack()) holds a piece
-//! to its pool with it, and the game's loader refuses a piece past its limits with it.
+//! The voice count: the most notes of a [`Score`] that ever sound at once, their tails included,
+//! for the piece and for each channel, with the note where each peak is first reached; and the
+//! most work they ask at once ([`cost`]). [`pack`](crate::pack()) holds a piece to its pool with
+//! it, and a program may refuse a piece past limits of its own with it.
 //!
 //! A note counts over the closed interval `[S(onset) − g, S(end) + tail + g]` in exact seconds,
-//! where `tail` is its channel's patch's longest `decay` plus the 5 ms, and `g` is
-//! [`GUARD_US`]: generous by a few samples so that the count is at least the player's peak at
-//! every rate (the argument is the design's). A looped piece is counted around the turn: the
-//! lead once, then the body pass after pass, so the tails of one pass are counted under the
-//! first notes of the next.
+//! where `tail` is its channel's patch's longest `decay` plus the 5 ms, and `g` is [`GUARD_US`]:
+//! generous by a few samples so that the count is at least the player's peak at every rate. Two
+//! of the player's voices share a sample only if, in exact seconds, the first's end (its tail
+//! included) and the second's onset are closer than three sample periods: the roundings of their
+//! samples, a tail rounded up to a whole sample, a pass's origin rounded, and a note shorter
+//! than a sample raised to one, taken together. `2g` is four periods at 8 kHz and more at every
+//! other rate, so the intervals of two voices that share a sample meet, and the count is never
+//! below the player's peak. A looped piece is counted around the turn: the lead once, then the
+//! body pass after pass, so the tails of one pass are counted under the first notes of the next.
 //!
 //! The tails come from the patches: the caller gives each channel's in whole **microseconds**,
-//! rounded up ([`tail_us`](crate::tail_us)) (a decay is a float in the sounds' toml; a
-//! tail a little long only makes the count more generous). Everything else is the Score's exact
-//! seconds: every point is an integer over one denominator, `D × B × 10^6`, so the count is
-//! comparisons of `i128`s and never rounds.
+//! rounded up ([`tail_us`](crate::tail_us)) (a decay is a float; a tail a little long only makes
+//! the count more generous). Everything else is the Score's exact seconds: every point is an
+//! integer over one denominator, `D × B × 10^6`, so the count is comparisons of `i128`s and
+//! never rounds.
 
 use std::fmt;
 
@@ -22,8 +26,7 @@ use ascmearc_score::report::Compiled;
 use ascmearc_score::score::{NoteId, Score};
 use ascmearc_score::time::Time;
 
-/// The guard `g`, in microseconds: 1/4000 s, two samples at 8 000 Hz, the lowest rate there is
-/// (design §9.4).
+/// The guard `g`, in microseconds: 1/4000 s, two samples at 8 000 Hz, the lowest rate there is.
 pub const GUARD_US: u32 = 250;
 
 /// Microseconds a second.
@@ -33,6 +36,7 @@ const US: i128 = 1_000_000;
 /// start there, in the list's order), and on which time through the piece.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Moment {
+    /// The note, in the score's list.
     pub note: NoteId,
     /// 0 the first time through (the lead, and the body's first pass), 1 the body's second
     /// pass, and so on. A looped piece's peak may first be reached on pass 1, where the tails
@@ -43,7 +47,9 @@ pub struct Moment {
 /// A count's peak and where it is first reached; `at` is `None` when no note sounds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Peak {
+    /// The most notes sounding at once.
     pub voices: u32,
+    /// Where that is first reached.
     pub at: Option<Moment>,
 }
 
@@ -63,17 +69,24 @@ pub struct Voices {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CountError {
     /// The tails are not one a channel.
-    Tails { channels: usize, tails: usize },
+    Tails {
+        /// The score's channels.
+        channels: usize,
+        /// The tails given.
+        tails: usize,
+    },
     /// A looped piece whose pass is no longer than its longest tail and twice the guard: a tail
-    /// would ring under its own next pass's (design §7.4). In microseconds, the pass rounded
-    /// down; the channel whose tail it is.
+    /// would ring under its own next pass's.
     ShortPass {
+        /// The pass, in microseconds, rounded down.
         pass_us: i128,
+        /// The longest tail, in microseconds.
         tail_us: u32,
+        /// The channel whose tail it is.
         channel: u16,
     },
     /// A time off the tempo map's grid, or past the arithmetic: neither happens for a compiled
-    /// Score (the tempo map's bound, design §7.3, holds every point here under 2^120).
+    /// Score (the tempo map's bounds hold every point here under 2^120).
     Arithmetic,
 }
 
@@ -140,10 +153,10 @@ pub fn count(score: &Score, tails_us: &[u32]) -> Result<Voices, CountError> {
 /// Every note's interval: once for a piece that does not loop; for one that does, the lead's
 /// once and the body's on passes 0 and 1. With the pass longer than every tail and twice the
 /// guard, an interval of pass `k` ends before pass `k + 2` begins, and the lead's (which ends by
-/// `from`, design §7.4) before pass 1's do. So from pass 1's first point to pass 2's, passes 0
-/// and 1 are all that sound, and there the counts are those of every later pass, shifted by
-/// whole passes; later, without pass 2, they can only be lower. The most of these intervals is
-/// the most the piece ever reaches.
+/// `from`) before pass 1's do. So from pass 1's first point to pass 2's, passes 0 and 1 are all
+/// that sound, and there the counts are those of every later pass, shifted by whole passes;
+/// later, without pass 2, they can only be lower. The most of these intervals is the most the
+/// piece ever reaches.
 fn intervals(score: &Score, tails_us: &[u32]) -> Result<Vec<Interval>, CountError> {
     let map = &score.tempo;
     let db = i128::from(map.grid())
@@ -353,8 +366,8 @@ fn sweep(intervals: &[Interval], channels: usize) -> Voices {
     out
 }
 
-/// The count as text, in the score's dump's notation (design §7.5): the piece's peak against
-/// the limit, then each channel's.
+/// The count as text, in the score's dump's notation: the piece's peak against the limit, then
+/// each channel's.
 pub fn dump(compiled: &Compiled, voices: &Voices, limit: u32) -> String {
     let score = &compiled.score;
     let at = |p: &Peak| match p.at {

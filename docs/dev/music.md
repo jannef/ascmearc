@@ -1007,6 +1007,17 @@ nothing else, forbids `unsafe`, and holds to the synthesiser's float rule (its `
 is the synth's list; it calls no `libm` function: the only float operations are IEEE 754's
 own).
 
+**The crate documents itself** (#2449): its README is the quick start (ABC to samples through
+`pack`, `TimedScore::build`, and `MusicStream::render`; the whole piece with `render`), compiled
+as doctests through `src/lib.rs`; the crate-level docs have the same quick start, the words it
+uses (voice, lead, pass, turn, hold, mark, tier, budget, hall), and the modules; and
+`examples/wav.rs` writes a tune in two voices to a WAV file with `std` alone (`[[example]]` with
+`test = true`, so `cargo test` runs its test, which writes the file to the temporary
+directory). Its rustdoc (`cargo doc -p ascmearc-music --features serde --open`, `missing_docs`
+denied) cites no design section, issue, or game path, and says nothing of the game's threads
+and seams: the engine seam's side (the controls as numbers, a `Mark` as two words) is
+`ascmearc_sfx::music` (`docs/dev/audio.md`). The design's section numbers stay here.
+
 | Module | What |
 |---|---|
 | `lib.rs` | `Error`, what went wrong by kind: `Damaged` bytes, an `UnsupportedRate`, a piece `OverBudget` at every rate it may be timed at, or an `Invalid` value or call (#2441) |

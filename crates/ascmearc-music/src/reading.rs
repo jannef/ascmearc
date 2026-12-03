@@ -1,8 +1,8 @@
-//! The one reader of a packed piece ([`PackedPiece::read`]), a bounded step at a time, so that the
-//! set-up thread that times a piece (design §11.1: a step under a millisecond) never reads a
-//! million notes in one go. A step reads or checks at most [`STEP`] records; the order of the
-//! work, and so which error a damaged piece is refused with, is the plain reading's: every
-//! table parsed in the bytes' order, then the checks in [`PackedPiece::check_head`]'s order.
+//! The one reader of a packed piece ([`PackedPiece::read`]), a bounded step at a time, so that
+//! the thread that times a piece (a step well under a millisecond) never reads a million notes
+//! in one go. A step reads or checks at most [`STEP`] records; the order of the work, and so
+//! which error a damaged piece is refused with, is the plain reading's: every table parsed in
+//! the bytes' order, then the checks in [`PackedPiece::check_head`]'s order.
 
 use ascmearc_score::time::{Segment, TempoMap};
 use ascmearc_synth::bank;

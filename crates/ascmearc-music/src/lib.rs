@@ -1,41 +1,128 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // See LICENSE-MIT, LICENSE-APACHE, and NOTICE in this crate's directory.
-//! Ascmearc's music between the score and the synthesiser (docs/design/music.md §10): plain
-//! data and plain functions, with no ring and no clock, and no thread but the desktop's
-//! [`Band`]'s.
+//! Music from a score to samples: a piece written as notes is packed as bytes, timed for a
+//! device's sample rate, and walked block by block into a synthesiser's player, with the same
+//! bits on every platform.
 //!
-//! | Step | Function | Runs on | How often |
+//! It sits between two crates. `ascmearc-score` turns ABC text into a [`Score`], a list of
+//! notes in exact time; `ascmearc-synth` turns a sound into samples, and its [`Player`] plays a
+//! **patch** (a sound with a root key) as notes. This crate joins them in three steps:
+//!
+//! | Step | What | Function | How often |
 //! |---|---|---|---|
-//! | pack | a [`Score`](ascmearc_score::score::Score), its [`Playback`] and patches, the numbers → bytes ([`pack()`]) | where the content loads | once a piece |
-//! | time | bytes + a rate → the timed score ([`TimedScore::build`], in steps by [`TimedBuilder`]) | the set-up thread (web: the worker) | once a piece for each rate a device has |
-//! | walk | a cursor over the timed score, driving the player ([`MusicStream`]) | the engine's render-ahead thread and the [`Band`]'s (web: the worklet) | every block |
+//! | pack | a [`Score`], its [`Playback`] (which patch plays each voice), the patches, and the [`PlaybackLimits`] → bytes | [`pack()`] | once a piece |
+//! | time | the bytes and a device's rate → a [`TimedScore`], every note on its sample | [`TimedScore::build`], or in bounded steps with [`TimedBuilder`] | once for each rate a piece plays at |
+//! | play | a timed score → frames, a block at a time | [`MusicStream::render`] | every block |
+//!
+//! [`render()`] times a packed piece and plays it whole, on one thread. The bytes are plain
+//! data: a program may pack a piece in one place and time it in another, and a timed score's
+//! bytes can be handed to another thread or another module as they are, with no score type in
+//! sight.
+//!
+//! The crate has no I/O, no clock, and no `unsafe`. It starts threads in one place only, the
+//! [`Band`], for a program that renders a large piece ahead of its audio thread; a
+//! [`MusicStream`] alone renders on the caller's thread and allocates nothing as it plays.
+//!
+//! # Quick start
+//!
+//! A scale played twice on a sine patch, at 48 kHz:
+//!
+//! ```
+//! use ascmearc_music::{MusicStream, Playback, PlaybackLimits, Quality, TimedScore, pack};
+//! use ascmearc_score::expand::Limits;
+//! use ascmearc_score::perform::file::{Defaults, Performance};
+//! use ascmearc_score::perform::{Sources, compile_piece};
+//! use ascmearc_synth::{Layer, Move, Sound, Wave};
+//!
+//! // The tune, compiled to notes with the score crate's standard performance.
+//! let abc = "X:1\nT:Scale\nM:4/4\nL:1/8\nQ:1/4=120\nK:D\n|: DEFG ABcd :|\n";
+//! let performance = Performance::default().voice("1"); // the tune's one voice
+//! let compiled =
+//!     compile_piece(&Sources::code(abc), &performance, &Defaults::standard(), &Limits::DEFAULT)?;
+//!
+//! // The patch: a sine at A4 (key 69), transposed for each note.
+//! let mut layer = Layer::new(Wave::Sine);
+//! layer.freq = Some(Move::fixed(440.0));
+//! layer.attack = 0.005;
+//! layer.decay = 0.1;
+//! let mut sine = Sound::new("sine", vec![layer]);
+//! sine.root = Some(69);
+//!
+//! // Pack, time, and play.
+//! let playback = Playback::default().voice("1", "sine");
+//! let packed = pack(&compiled.score, &playback, &[sine], &PlaybackLimits::DEFAULT)?;
+//! let timed = TimedScore::build(&packed, 48_000, Quality::Auto)?;
+//! let mut stream = MusicStream::new(timed)?;
+//! let mut block = [0.0_f32; 2 * 512]; // 512 frames, left and right interleaved
+//! let mut frames = 0;
+//! while stream.render(&mut block) {
+//!     frames += 512;
+//! }
+//! // Sixteen eighth notes at 120 crotchets a minute, then the last note's tail.
+//! assert!((4 * 48_000..5 * 48_000).contains(&frames));
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
+//!
+//! The crate's `examples/wav.rs` does the same with [`render()`] and writes a WAV file.
+//!
+//! # Words
+//!
+//! - **Voice**: a note sounding, from its start to the end of its tail (the patch's release
+//!   after the note ends). The player has a fixed pool of them ([`PlaybackLimits::voices`]);
+//!   [`voices`] counts the most a piece ever sounds at once. (A *voice of the score*, a `V:` in
+//!   the ABC, is a [`PlayVoice`] here, and a *channel* once packed.)
+//! - **Lead**: the notes of a looped piece before its loop starts, played once.
+//! - **Pass**: one time through the loop: the looped notes and the rest after them. A piece's
+//!   passes follow one another for ever; [`TimedScore::loop_length`] is a pass's length in
+//!   samples (a pass may be one sample longer, so that the loop never drifts).
+//! - **Turn**: the moment the stream reaches a pass's end and begins the next pass: the notes
+//!   that start after it are counted from the new pass's start, and the tails of the old pass
+//!   ring on under them.
+//! - **Hold**: a piece too costly for a device's rate is timed at that rate divided by a whole
+//!   number ([`TimedScore::rate_divisor`]), and each frame is written that many times, so the
+//!   stream still runs at the device's rate.
+//! - **Mark**: a place in a playing piece ([`Mark`]), in the lead and first pass
+//!   ([`Part::First`]) or in a later pass ([`Part::Later`]). It names the same beat at any rate,
+//!   so a stream can stop and go on at another rate ([`MusicStream::at`]).
+//! - **Tier** and **quality**: a patch may be a *section* of several players; a tier plays a
+//!   share of them ([`PlaybackLimits::quality`]), and a [`Quality`] picks the tier.
+//! - **Budget**: the work a stream may cost a second, in the synthesiser's planning voices
+//!   ([`PlaybackLimits::budget`]); a piece past it is timed with a hold or at a lower tier.
+//! - **Hall**: a reverb in the rear speakers. A piece that asks for one has **rears**: four
+//!   samples a frame instead of two ([`MusicStream::rears`]).
+//!
+//! # The modules
 //!
 //! - [`playback`]: what the player needs besides the score (each voice's patch and its most
 //!   notes at once, the hall; with the `serde` feature, read from a file), and what [`pack()`]
 //!   refuses ([`Refusal`]).
-//! - [`packed`]: a piece ⇄ bytes, and the one reader that checks what a piece may hold.
-//! - `clock`: a piece's exact time at a rate, the only rounding being the score crate's
-//!   `samples`; the loop's origins.
-//! - `reading`: [`PackedPiece::read`] in bounded steps, which the build takes one at a time.
-//! - [`timed`]: the timed score's layout, its build in steps (each under a millisecond for a
-//!   piece at the notes' limit), [`timed_size`], and the player's
-//!   [`Tables`](ascmearc_synth::Tables) over its bytes.
-//! - `cursor`: the walk, the turn, and the [`Mark`] of a place.
-//! - `stream`: the cursor and the player together ([`MusicStream`]), with the rate divisor,
-//!   mono, and the balance and muffle.
-//! - [`band`]: a crew of threads for a stream rendered ahead of the audio thread (the
-//!   desktop's), each a fixed group of the player's voices.
-//! - `render`: the whole chain ([`render()`]) to a buffer on one thread, the reference every golden holds.
+//! - [`packed`]: a piece ⇄ bytes ([`pack()`], [`PackedPiece`]), and the one reader that checks
+//!   what a piece may hold.
+//! - [`timed`]: the timed score's layout, its build in steps (each well under a millisecond for
+//!   a piece at the notes' limit), [`timed_size`], and the player's
+//!   [`Tables`](ascmearc_synth::Tables) over its bytes; the qualities and the tiers.
+//! - [`MusicStream`]: a timed score, a cursor over it, and a player: the rate's hold, mono, and
+//!   the stream's balance and muffle ([`MusicStream::set_pan`], [`MusicStream::set_muffle`]).
+//! - [`band`]: a crew of threads for a stream rendered ahead of the audio thread, each a fixed
+//!   group of the player's voices.
+//! - [`render()`]: the whole chain to a buffer on one thread.
 //! - [`voices`]: the voice count, the most notes of a score that sound at once with their
-//!   tails, at every rate; what the pool is held to.
+//!   tails, at every rate; what the player's pool is held to.
 //!
-//! **The same bits everywhere**: the arithmetic of time is integers (`i128`, by the score
-//! crate's proof), the values are fixed point turned into `f64` exactly, and the only float
-//! operations here are IEEE 754's own (the crate's `clippy.toml` refuses the rest, and it calls
-//! no `libm` function). `docs/dev/music.md` "The timed score" is the developer's note.
+//! # The same bits everywhere
+//!
+//! The arithmetic of time is integers (`i128`, by the score crate's bound on a tempo map), the
+//! values are fixed point turned into `f64` exactly, and the only float operations here are
+//! IEEE 754's own (the crate's `clippy.toml` refuses the rest, and it calls no `libm`
+//! function). A piece rendered at a rate is the same bits on every platform, whatever the block
+//! sizes it is rendered in and however many threads render it.
+//!
+//! [`Score`]: ascmearc_score::score::Score
+//! [`Player`]: ascmearc_synth::Player
 
 #![forbid(unsafe_code)]
+#![deny(missing_docs)]
 
 use std::fmt;
 
@@ -50,6 +137,11 @@ mod render;
 mod stream;
 pub mod timed;
 pub mod voices;
+
+/// The README's quick start, compiled and run as a doctest.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeQuickStart;
 
 #[cfg(test)]
 mod band_tests;

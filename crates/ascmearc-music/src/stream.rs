@@ -1,26 +1,25 @@
-//! The stream (design §10.3): a timed score, its cursor, and a player, together. It is what
-//! the seam's `Stream` wraps (in the client's maker; in the worklet's tunes and its
-//! `mixed_tests.rs`, the engine's mixer): [`MusicStream::render`] is the cursor's block, and
-//! its setters take mono ([`MusicStream::set_mono`]) and a piece placed in the world's balance
-//! and muffle ([`MusicStream::set_pan`], [`MusicStream::set_muffle`]: `ascmearc_synth::place`,
-//! #2457), which a stream never placed leaves untouched, bit for bit.
+//! The stream: a timed score, its cursor, and a player, together, what a program's audio
+//! callback or mixer wraps. [`MusicStream::render`] is the cursor's block, and its setters take
+//! mono ([`MusicStream::set_mono`]) and a piece placed in a scene, its balance and muffle
+//! ([`MusicStream::set_pan`], [`MusicStream::set_muffle`]: `ascmearc_synth::place`), which a
+//! stream never placed leaves untouched, bit for bit.
 //!
 //! - **It says when it has ended**: a looped piece never does; one with no loop once its last
 //!   voice's tail is over, and its hall's.
 //! - **A rate divisor above 1 writes each frame that many times** ([`TimedScore::rate_divisor`],
-//!   design §11.5's "hold"), counted from the
-//!   stream's first frame and not from a block's, so a block's edge anywhere changes nothing:
-//!   the output is the piece at the lower rate with each frame repeated, bit for bit.
-//! - **A piece with a hall** (#2452; docs/dev/music.md "The hall") has **rears**: four samples
-//!   a frame, the front as ever and then the hall's left and right, the synthesiser's
-//!   [`Hall`] fed the front's mid at the timed rate (under a hold, before the frame is
-//!   repeated). The front is the same bits as the piece's without a hall.
+//!   the hold), counted from the stream's first frame and not from a block's, so a block's edge
+//!   anywhere changes nothing: the output is the piece at the lower rate with each frame
+//!   repeated, bit for bit.
+//! - **A piece with a hall** has **rears**: four samples a frame, the front as ever and then the
+//!   hall's left and right, the synthesiser's [`Hall`] fed the front's mid at the timed rate
+//!   (under a hold, before the frame is repeated). The front is the same bits as the piece's
+//!   without a hall.
 //! - **Made whole off the audio thread** ([`MusicStream::new`], [`MusicStream::at`]: the pool
 //!   allocated, and the hall's lines); **started again in place** by [`MusicStream::reset`],
 //!   which allocates nothing. `render`, the setters, and `reset` allocate nothing, free nothing, and
 //!   lock nothing.
 //! - **Its voices are rendered by a crew** (`ascmearc_synth::crew`): [`InTurn`], one group on
-//!   the caller's thread, unless it is made [`MusicStream::with_crew`] (the desktop's
+//!   the caller's thread, unless it is made [`MusicStream::with_crew`] (a
 //!   [`Band`](crate::band::Band) of threads, when the stream is rendered ahead of the audio
 //!   thread). The same bits either way.
 
@@ -57,9 +56,9 @@ impl<B: AsRef<[u8]>> MusicStream<B> {
         MusicStream::with_crew(timed, None, InTurn(1))
     }
 
-    /// A stream of `timed` from `mark` (design §11.6): the same beat, at `timed`'s rate, with
-    /// the notes that span it sounding at their true age. A scan of the notes, made where the
-    /// stream is made. Its hall starts from silence.
+    /// A stream of `timed` from `mark`: the same beat, at `timed`'s rate, with the notes that
+    /// span it sounding at their true age. A scan of the notes, made where the stream is made.
+    /// Its hall starts from silence.
     pub fn at(timed: TimedScore<B>, mark: Mark) -> Result<MusicStream<B>, Error> {
         MusicStream::with_crew(timed, Some(mark), InTurn(1))
     }
@@ -181,20 +180,19 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
 
     /// The stream placed left or right, from the next block: a balance from −1 (left) to 1
     /// (right), held to that range, and a number that is not finite is the middle; 0, the
-    /// middle, is where every stream starts, and leaves its bits untouched (a piece placed in
-    /// the world, #2457).
+    /// middle, is where every stream starts, and leaves its bits untouched.
     pub fn set_pan(&mut self, pan: f64) {
         self.placer.pan(pan);
     }
 
     /// The stream muffled, from the next block: a low-pass's corner in Hz, held to the
-    /// synthesiser's range for a muffle (a piece heard through a door, #2457); 0 (or below, or
-    /// a number that is not finite), where every stream starts, is none.
+    /// synthesiser's range for a muffle (a piece heard through a door); 0 (or below, or a number
+    /// that is not finite), where every stream starts, is none.
     pub fn set_muffle(&mut self, corner: f64) {
         self.placer.muffle(corner);
     }
 
-    /// Where the stream has got to (design §11.6).
+    /// Where the stream has got to.
     pub fn mark(&self) -> Mark {
         self.cursor.mark(self.timed.rate())
     }

@@ -1,5 +1,4 @@
-//! A piece's exact time at one rate (design §7.3, §10.1, §10.2): the sample of a position, and
-//! the loop's origins.
+//! A piece's exact time at one rate: the sample of a position, and the loop's origins.
 //!
 //! `S(t) = N(t) / (D × B)`, with `N` summed once over the tempo map's segments ([`Clock::extend`]:
 //! a running sum at each segment's start) so that a position costs a search and not a walk.
@@ -87,7 +86,7 @@ impl Clock {
     }
 
     /// The tempo segments' starts strictly between `from` and `to`: where a straight line of the
-    /// score bends against samples (design §10.1).
+    /// score bends against samples.
     pub(crate) fn cuts(&self, from: u64, to: u64) -> &[u64] {
         let first = self.starts.partition_point(|&s| s <= from);
         let last = self.starts.partition_point(|&s| s < to).max(first);
@@ -96,7 +95,7 @@ impl Clock {
 }
 
 /// How many cuts `[from, to]` has on `tempo`'s segments, without a clock: [`Clock::cuts`]'s
-/// count, for the size (design §10.1: the same at every rate).
+/// count, for the size (the same at every rate).
 pub(crate) fn cut_count(tempo: &TempoMap, from: u64, to: u64) -> usize {
     let first = tempo.segments().partition_point(|s| s.from() <= from);
     let last = tempo
@@ -106,8 +105,8 @@ pub(crate) fn cut_count(tempo: &TempoMap, from: u64, to: u64) -> usize {
     last - first
 }
 
-/// The loop's arithmetic (design §10.2): with `Q` the common denominator, the lead is `A / Q`
-/// samples and a pass `P / Q`; a pass is `q = P div Q` samples and `r = P mod Q` over.
+/// The loop's arithmetic: with `Q` the common denominator, the lead is `A / Q` samples and a
+/// pass `P / Q`; a pass is `q = P div Q` samples and `r = P mod Q` over.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Origins {
     /// `O_0`: `(2A + Q) div 2Q`.
@@ -131,8 +130,8 @@ impl Origins {
     };
 
     /// The origins of `piece` at `rate`. `Q` is `D × B` (the rest's denominator divides `B`,
-    /// [`PackedPiece::read`]), `A = N(from) × rate`, and `P = (N(end) − N(from) + rest × D × B) ×
-    /// rate`: under 2^119 by design §7.3's bound.
+    /// [`PackedPiece::read`]), `A = N(from) × rate`, and `P = (N(end) − N(from) + rest × D × B)
+    /// × rate`: under 2^119 by the tempo map's bounds ([`PackedPiece::read`]).
     pub(crate) fn new(piece: &PackedPiece, clock: &Clock) -> Result<Origins, Error> {
         let Some(l) = piece.looped else {
             return Ok(Origins::ONCE);
