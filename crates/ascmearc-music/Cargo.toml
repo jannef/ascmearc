@@ -3,7 +3,10 @@ name = "ascmearc-music"
 description = "Ascmearc's music between the score and the synthesiser: a piece packed as bytes, timed for a rate, and walked into the player. Plain data and plain functions; no thread, no ring, no clock (docs/design/music.md §10)."
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
+# Measured, not the workspace's pinned toolchain: the code builds on 1.88, but Cargo before
+# 1.99 refuses `default-features = false` on `ascmearc-score` below, whose workspace entry
+# leaves its default features on (docs/dev/releases.md "Minimum Rust versions").
+rust-version = "1.99"
 publish.workspace = true
 license = "MIT OR Apache-2.0"
 authors.workspace = true

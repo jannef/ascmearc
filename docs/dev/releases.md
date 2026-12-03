@@ -35,6 +35,45 @@ third-party notices; the release archives carry `LICENSE`, `NOTICE`, `NOTICE-LIB
 `LICENSE-MIT`, `LICENSE-APACHE`, `THIRD_PARTY_LICENSES.html`, and `JuliaMono-OFL.txt`
 (`.github/workflows/release.yml`, "Package"; the Pages site carries the same five licence files).
 
+**Minimum Rust versions** (#2446). The game is built only with the pinned toolchain
+(`rust-toolchain.toml`; the workspace's `rust-version`, which every other member inherits). The
+five libraries declare their own `rust-version`, the oldest Rust they were measured to build on:
+
+| Crate | `rust-version` | What sets it |
+|---|---|---|
+| `ascmearc-fi` | 1.85 | edition 2024 |
+| `ascmearc-lang`, `-score` | 1.88 | `let` chains |
+| `ascmearc-synth` | 1.88 | `let` chains, `as_chunks` on slices (and 1.87's `is_multiple_of`) |
+| `ascmearc-music` | 1.99 | its manifest: the code builds on 1.88 |
+
+`ascmearc-music`'s `ascmearc-score = { workspace = true, default-features = false }` is refused
+by Cargo before 1.99, because the workspace's entry for `ascmearc-score` leaves its default
+features on. Putting `default-features = false` in the workspace's entry instead (with `features
+= ["serde"]` where `ascmearc-core` and xtask use it) would bring the crate to 1.88. The same line
+is why nothing builds inside this repository before 1.99: Cargo loads every member's manifest for
+any command in the workspace.
+
+How it was measured (2026-12): each library as a path dependency of a package outside the
+workspace, with the workspace's `Cargo.lock`: 1.87 fails (`let` chains, `as_chunks`), 1.88
+builds, `ascmearc-fi` builds on 1.85. Every normal dependency's own `rust-version` is 1.85 or
+older. The tests, in a copy of the workspace with the manifest change above: all five crates'
+tests pass on 1.88 (synth's and music's golden hashes included); `proptest` 1.12, a
+dev-dependency of all five, needs 1.88, so `ascmearc-fi`'s tests need more than its library.
+
+What keeps the numbers honest:
+
+- clippy's `incompatible_msrv` (in clippy's `all` group, so CI's `-D warnings`) refuses a standard
+  library item newer than the crate's `rust-version`, on the pinned toolchain. It does not see
+  language features (`let` chains), manifest syntax, or a dependency's own `rust-version`.
+- `cargo xtask msrv` (`docs/dev/cli.md`) builds each library on its declared toolchain and sees
+  all of those. It is not in CI; run it after raising a dependency of a library in `Cargo.lock`,
+  after using a language feature newer than a library's version, and after changing a library's
+  manifest. A library whose code needs a newer Rust raises its `rust-version`, and the table above
+  with it.
+- `cargo test -p xtask` fails when a `MIT OR Apache-2.0` crate declares the workspace's
+  `rust-version`, so a new library (or one that went back to `rust-version.workspace = true`)
+  gets a measured version.
+
 **The app icon in a release** (`docs/dev/icon.md`): no icon file is committed, each is drawn
 where it is needed. The Windows `.exe` embeds its `.ico` at build time (`crates/ascmearc/build.rs`,
 on the Windows runner). The macOS job runs `cargo xtask mac-app --version V --out DIR`, which
