@@ -13,3 +13,5 @@ flat_footed = true
 cured_by = ["clear_head"]
 start = "You are stunned."
 end = "Your head clears."
+# A creature's rider of it is resisted by Toughness (#2581): a hard head rings less.
+rider_check = { check = "toughness", difficulty = 15, levels = 6 }

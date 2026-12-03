@@ -326,6 +326,7 @@ above.
 | Status effect, severity, degrees | `status-effects.md#how-they-work` (a status: its row) |
 | Buffs, hexes, and cooldowns | `buffs.md` |
 | Every status effect, who causes it | `status-list.md`, `status-list.md#who-causes-it` |
+| Resisting a status a creature's attack carries (the check, its stat) | `status-list.md#resisting-a-creatures-attack` |
 | Disease, incubation, checks | `diseases.md#how-a-disease-goes`, `diseases.md#checks` |
 | Healing, healing paces | `healing.md#how-fast-you-heal` |
 | Magical healing (stops bleeding) | `healing.md#magical-healing` |

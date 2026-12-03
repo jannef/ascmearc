@@ -261,6 +261,7 @@ fn grip(content: &Content, holder: &Actor, status: StatusId) -> Option<(Option<i
             status: s,
             difficulty,
             damage,
+            ..
         } if s == status => Some((difficulty, damage)),
         _ => None,
     })

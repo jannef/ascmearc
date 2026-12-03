@@ -658,6 +658,7 @@ fn riders(content: &Content, riders: &[OnHit]) -> Vec<String> {
                 status,
                 difficulty,
                 damage,
+                check,
             } => {
                 let def = content.status(status);
                 let grip = difficulty.or(def.hold.map(|h| h.difficulty)).unwrap_or(0);
@@ -666,8 +667,12 @@ fn riders(content: &Content, riders: &[OnHit]) -> Vec<String> {
                     Some(d) if def.tick.is_some() => format!(", {d} hit points a tick"),
                     _ => String::new(),
                 };
+                let slipped = match check {
+                    Some((stat, d)) => format!(", unless a {} check against {d}", stat_name(stat)),
+                    None => String::new(),
+                };
                 format!(
-                    "{}% {} (grip {grip}{harm})",
+                    "{}% {} (grip {grip}{harm}{slipped})",
                     o.chance,
                     def.name.to_lowercase()
                 )

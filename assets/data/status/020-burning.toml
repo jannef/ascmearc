@@ -19,3 +19,5 @@ start = "You are burning!"
 end = "The flames go out."
 dies = "burns to death"
 death = "Burnt to death"
+# A creature's rider of it is resisted by Dexterity (#2581): a quick hand beats out the flames.
+rider_check = { check = "dexterity", difficulty = 15, levels = 6 }

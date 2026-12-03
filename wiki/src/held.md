@@ -4,6 +4,11 @@ Some creatures grab. A bite or a clutch that lands may hold you fast ("You are h
 attack table on the [creature numbers](creature-numbers.md) page says which creatures do, how
 often, and how hard they grip.
 
+A grab can be slipped before it closes. When one lands, you make a
+[Dexterity](stats.md#stat-dexterity) [check](stats.md#checks-and-contests), and only a failed one
+leaves you held. How hard it is grows with the creature's level (see
+[Resisting a creature's attack](status-list.md#resisting-a-creatures-attack)).
+
 While **held** you cannot step away. You can still fight, and the one holding you is the obvious
 target.
 

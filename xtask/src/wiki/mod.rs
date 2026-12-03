@@ -1575,14 +1575,22 @@ mod tests {
         // Who causes it: the creatures, a row each, the status named on its first.
         let causes = text("status-causes.md");
         for row in [
-            "| Elder troll | claws | 20% | 2 degrees |",
-            "| Forest troll | claws | 20% | 1 degree |",
-            "| Giant leech | sucker | 12% | 1 degree |",
-            "| Barrow spider | bite | 10% | 1 degree |",
-            "| Giant centipede | bite | 10% | 1 degree |",
+            "| Elder troll | claws | 20% | 2 degrees, unless a Toughness check against 22 is made |",
+            "| Forest troll | claws | 20% | 1 degree, unless a Toughness check against 18 is made |",
+            "| Giant leech | sucker | 12% | 1 degree, unless a Toughness check against 15 is made |",
+            "| Barrow spider | bite | 10% | 1 degree, unless a Toughness check against 15 is made |",
+            "| Giant centipede | bite | 10% | 1 degree, unless a Toughness check against 15 is made |",
+            // A hold's check (#2581): the grab slipped, after its grip.
+            "| Giant leech | sucker | 12% | grip 10, unless a Dexterity check against 15 is made |",
         ] {
             assert!(causes.contains(row), "{row} in {causes}");
         }
+        // Each rider status's check (#2581): its stat and its difficulty by level.
+        let checks = text("rider-checks.md");
+        assert!(
+            checks.contains("| Staggered | Strength | 16 | 20 | 25 |"),
+            "{checks}"
+        );
         let diseases = text("diseases.md");
         row_has(
             diseases,

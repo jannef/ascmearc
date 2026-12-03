@@ -34,6 +34,11 @@ paces and the creatures that cause it.
 - **Time is time.** Status effects run on game time, whatever you do meanwhile. Waiting, walking,
   [resting](resting.md), and a long journey on the [overworld](overworld.md) all count the same.
   Only creatures on other levels are paused: their effects wait for you to come back.
+- **You can resist them.** When a creature's attack carries a status effect, you make a
+  [check](stats.md#checks-and-contests) of a stat to shake it off:
+  [Toughness](stats.md#stat-toughness) against poison, [Willpower](stats.md#stat-willpower)
+  against a stare, [Dexterity](stats.md#stat-dexterity) against a grab. Which stat resists each, and how hard it is, is in
+  [Resisting a creature's attack](status-list.md#resisting-a-creatures-attack).
 - **They can kill.** If a status effect takes your last hit point, you die of it, and the death
   screen says so: "Bled to death".
 

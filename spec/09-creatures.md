@@ -35,6 +35,7 @@ Only enemies have these; the player never does.
 - Auras lay a status on every foe in reach unless they make a check, with a cooldown. Innate statuses come back every turn. Cries are flavour noises.
 - Splitting and dying into: some creatures split in two when cut, or burst into smaller creatures when they die. Those offspring pay reduced experience and never count for quests.
 - Breath (dragons only): a cone of its element, on a cooldown. Otherwise the dragon fights in melee.
+- Riders: a blow, throw, gaze, or breath may carry a status effect, by its chance; the target then resists it with a check of the status's stat (its `rider_check` in `data/status/`, the difficulty rising with the creature's level) unless the rider names its own, a grab slipped the same way (#2581).
 - Gaze: a rider at sight, not at touch. The eyes must meet both ways, so a wall, darkness, or a disguise stops it.
 - Averted eyes are forced (the owner): while the player sees a gazer whose gaze can be averted, they avert their eyes by reflex. There is no toggle and no action. Averting costs to-hit, half their Dodge, and their free blows.
 - Bursts: a vortex bursts instead of attacking and dies doing it. A creature with death throes bursts as it dies, however it dies.

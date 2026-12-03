@@ -52,6 +52,29 @@ pub struct Hold {
     pub turns: Dice,
 }
 
+/// How a creature's rider of a status is resisted when the rider names no check of its own
+/// (`rider_check` in data, #2581): a check of `check` against `difficulty` plus a point for every
+/// `levels` levels of the creature ([`RiderCheck::at`]). The rider's `chance` stays
+/// whether the blow carries it at all; the check is whether it takes hold (`World::rider`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RiderCheck {
+    /// The stat that resists it.
+    pub check: Stat,
+    /// The difficulty against a creature of level 0: 1 to 40.
+    pub difficulty: i32,
+    /// Levels of the creature for each point the difficulty rises: at least 1.
+    pub levels: u8,
+}
+
+impl RiderCheck {
+    /// The check against a creature of `level`: its stat, and `difficulty + level / levels`.
+    pub fn at(&self, level: u8) -> (Stat, i32) {
+        let rise = i32::from(level) / i32::from(self.levels.max(1));
+        (self.check, self.difficulty.saturating_add(rise))
+    }
+}
+
 fn strength() -> Stat {
     Stat::Strength
 }
@@ -232,6 +255,9 @@ pub enum Affliction {
         status: StatusId,
         difficulty: Option<i32>,
         damage: Option<u16>,
+        /// The check the target resists the grab with (`None`: none; a creature's hold takes its
+        /// status's `rider_check`, [`rider_checks`]).
+        check: Option<(Stat, i32)>,
     },
     /// Exposure to a disease: the target resists it with a check, or catches it.
     Disease(DiseaseId),
@@ -254,8 +280,8 @@ pub struct Drain {
 }
 
 /// Fear on a blow, a gaze, or a breath (a rider of a status that flees) takes the fear rule's
-/// Willpower check (`world/health/fear.rs`): refused unless it names `check = "willpower"` and a
-/// `difficulty`.
+/// Willpower check (`world/health/fear.rs`): refused unless its check is Willpower (its own, or
+/// for a creature's rider Frightened's `rider_check`, [`rider_checks`], filled in before).
 pub(super) fn fear_riders<'a>(
     content: &super::Content,
     riders: impl IntoIterator<Item = &'a OnHit>,
@@ -272,6 +298,25 @@ pub(super) fn fear_riders<'a>(
         }
     }
     Ok(())
+}
+
+/// A creature's riders (its blows', gaze's, breath's, and throw's `on_hit` entries) that name no
+/// check of their own take their status's `rider_check` at the creature's `level` (#2581); one
+/// whose status has none stays unchecked (every built-in rider status has one: a test in
+/// `world/health/rider_check_tests.rs` keeps it so). Diseases and drains keep their own checks.
+pub(super) fn rider_checks<'a>(
+    content: &super::Content,
+    level: u8,
+    riders: impl IntoIterator<Item = &'a mut OnHit>,
+) {
+    for hit in riders {
+        if let Affliction::Status { status, check, .. } | Affliction::Hold { status, check, .. } =
+            &mut hit.what
+            && check.is_none()
+        {
+            *check = content.status(*status).rider_check.map(|r| r.at(level));
+        }
+    }
 }
 
 /// An `on_hit` entry as written in content files, before its status or disease is resolved.
@@ -329,6 +374,7 @@ impl OnHitSpec {
                     status: found,
                     difficulty: self.difficulty,
                     damage: self.damage,
+                    check: None,
                 },
                 chance: self.chance,
             });
@@ -525,6 +571,7 @@ struct StatusSpec {
     vision: Option<String>,
     #[serde(default)]
     resist: BTreeMap<String, i32>,
+    rider_check: Option<RiderCheck>,
 }
 
 /// Dice of a damage type, as a status's `retaliates` and `blows` write them: `{ damage = "1d6",
@@ -687,6 +734,8 @@ pub struct StatusDef {
     /// Warmed: `{ fire = 50 }`), counted with what it wears (`Actor::resistances`): gear-like,
     /// never immunity.
     pub resist: Vec<(DamageTypeId, i32)>,
+    /// How a creature's rider of it is resisted when the rider names no check (#2581).
+    pub rider_check: Option<RiderCheck>,
 }
 
 impl StatusDef {
@@ -930,6 +979,11 @@ fn resolve(
             ));
         }
     }
+    if let Some(r) = &spec.rider_check
+        && (!(1..=40).contains(&r.difficulty) || r.levels == 0)
+    {
+        return Err("rider_check: `difficulty` 1 to 40 and `levels` at least 1".into());
+    }
     if spec.statue && !spec.kills_at_max {
         return Err("statue: only a status that `kills_at_max` leaves a statue".into());
     }
@@ -982,6 +1036,7 @@ fn resolve(
         ice_holds: spec.ice_holds,
         vision,
         resist,
+        rider_check: spec.rider_check,
     })
 }
 
@@ -1261,6 +1316,7 @@ mod tests {
                 status: StatusId(2),
                 difficulty: Some(15),
                 damage: None,
+                check: None,
             })
         );
         assert_eq!(
@@ -1269,6 +1325,7 @@ mod tests {
                 status: StatusId(2),
                 difficulty: None,
                 damage: None,
+                check: None,
             })
         );
         // A hold's own harm a tick (the rug of smothering's engulfing).
@@ -1282,6 +1339,7 @@ mod tests {
                 status: StatusId(2),
                 difficulty: None,
                 damage: Some(1),
+                check: None,
             })
         );
         let gripping_poison = OnHitSpec {
