@@ -295,9 +295,9 @@ fn every_pass_begins_on_its_exact_origin() {
         }
         for (k, &origin) in seen.iter().enumerate() {
             let k = k as i128;
-            // (from.num / from.den + k × pass.num / pass.den) × rate, rounded half up.
-            let num = (from.num * pass.den + k * pass.num * from.den) * i128::from(rate);
-            let den = from.den * pass.den;
+            // (from.num() / from.den() + k × pass.num() / pass.den()) × rate, rounded half up.
+            let num = (from.num() * pass.den() + k * pass.num() * from.den()) * i128::from(rate);
+            let den = from.den() * pass.den();
             assert_eq!(
                 i128::from(origin),
                 (2 * num + den).div_euclid(2 * den),

@@ -17,7 +17,7 @@
 
 use std::fmt;
 
-use super::{Ratio, Time, lcm};
+use super::{Time, lcm};
 use crate::expand::GRID;
 
 /// `B`'s limit: every period of a piece is a whole number of `1/B` seconds, `B` ≤ 2^48.
@@ -25,12 +25,12 @@ pub const BASE_MAX: u64 = 1 << 48;
 /// `T`'s limit: a piece's seconds (the lead, one pass, and its rest) are at most 2^17 (36 hours).
 pub const SECONDS_MAX: u64 = 1 << 17;
 /// The shortest period: a whole note every 2^-14 s (61 µs).
-pub const PERIOD_MIN: Ratio = Time {
+pub const PERIOD_MIN: Time = Time {
     num: 1,
     den: 1 << 14,
 };
 /// The longest period: a whole note every 2^15 s (nine hours).
-pub const PERIOD_MAX: Ratio = Time {
+pub const PERIOD_MAX: Time = Time {
     num: 1 << 15,
     den: 1,
 };
@@ -43,93 +43,225 @@ pub const SEGMENTS_MAX: u64 = 1 << 20;
 
 /// What a tempo map is built from: plain values, every time in whole notes from the piece's
 /// start, every period in seconds a whole note.
+#[non_exhaustive]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TempoPlan {
     /// Where the piece ends.
-    pub length: Time,
+    pub(crate) length: Time,
     /// Every other time that will be asked of the map (onsets, ends, lane points) is a multiple
     /// of `1 / grid`; the map's `D` is a multiple of it. 1 when there are none.
-    pub grid: u64,
+    pub(crate) grid: u64,
     /// The base: each holds from its place to the next. Sorted by place; the first must be at
     /// 0, since nothing gives a default tempo. One at or past the end is ignored, and of two at
     /// one place the later wins.
-    pub tempos: Vec<Tempo>,
+    pub(crate) tempos: Vec<Tempo>,
     /// Ritardandos and accelerandos; they may not overlap.
-    pub ramps: Vec<Ramp>,
+    pub(crate) ramps: Vec<Ramp>,
     /// The stretches under fermatas. Equal stretches are one fermata; others may not overlap.
-    pub fermatas: Vec<Fermata>,
+    pub(crate) fermatas: Vec<Fermata>,
     /// How many times a fermata's stretch is slowed (`[time].fermata`, design §6.2). Above 0.
-    pub fermata: Ratio,
+    pub(crate) fermata: Time,
     /// Seconds of silence after the piece (the loop's rest, design §7.4), counted in `T`.
-    pub rest: Ratio,
+    pub(crate) rest: Time,
+}
+
+impl TempoPlan {
+    /// A piece of `length` with its base `tempos` (the first at 0), on a grid of 1, with no
+    /// ramp, no fermata (slowed by 1 if one is added), and no rest. The `with_` methods add the
+    /// rest.
+    pub fn new(length: Time, tempos: Vec<Tempo>) -> TempoPlan {
+        TempoPlan {
+            length,
+            grid: 1,
+            tempos,
+            ramps: Vec::new(),
+            fermatas: Vec::new(),
+            fermata: Time::WHOLE,
+            rest: Time::ZERO,
+        }
+    }
+
+    /// Every other time that will be asked of the map is a multiple of `1 / grid`.
+    pub fn with_grid(mut self, grid: u64) -> TempoPlan {
+        self.grid = grid;
+        self
+    }
+
+    pub fn with_ramps(mut self, ramps: Vec<Ramp>) -> TempoPlan {
+        self.ramps = ramps;
+        self
+    }
+
+    /// The stretches under fermatas, each slowed `factor` times.
+    pub fn with_fermatas(mut self, fermatas: Vec<Fermata>, factor: Time) -> TempoPlan {
+        self.fermatas = fermatas;
+        self.fermata = factor;
+        self
+    }
+
+    /// Seconds of silence after the piece.
+    pub fn with_rest(mut self, rest: Time) -> TempoPlan {
+        self.rest = rest;
+        self
+    }
+
+    pub fn length(&self) -> Time {
+        self.length
+    }
+
+    pub fn grid(&self) -> u64 {
+        self.grid
+    }
+
+    pub fn tempos(&self) -> &[Tempo] {
+        &self.tempos
+    }
+
+    pub fn ramps(&self) -> &[Ramp] {
+        &self.ramps
+    }
+
+    pub fn fermatas(&self) -> &[Fermata] {
+        &self.fermatas
+    }
+
+    /// How many times a fermata's stretch is slowed.
+    pub fn fermata(&self) -> Time {
+        self.fermata
+    }
+
+    pub fn rest(&self) -> Time {
+        self.rest
+    }
 }
 
 /// A base tempo from `at` on.
+#[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Tempo {
     pub at: Time,
     /// Seconds a whole note: [`period`] of a beat and beats a minute.
-    pub period: Ratio,
+    pub period: Time,
+}
+
+impl Tempo {
+    pub fn new(at: Time, period: Time) -> Tempo {
+        Tempo { at, period }
+    }
 }
 
 /// A ramp over `[from, to)` to `period`, in steps of `step` whole notes, which must divide the
 /// span. Step `k` of `N` has `p_0 + (p_1 − p_0) × (k + 1) / N`, where `p_0` is the period in
 /// force at `from` without the ramp: the last step has the new tempo, and it holds after, until
 /// the next base tempo or ramp.
+#[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ramp {
     pub from: Time,
     pub to: Time,
-    pub period: Ratio,
+    pub period: Time,
     pub step: Time,
 }
 
+impl Ramp {
+    pub fn new(from: Time, to: Time, period: Time, step: Time) -> Ramp {
+        Ramp {
+            from,
+            to,
+            period,
+            step,
+        }
+    }
+}
+
 /// The stretch `[from, to)` of a note or rest under a fermata.
+#[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Fermata {
     pub from: Time,
     pub to: Time,
 }
 
+impl Fermata {
+    pub fn new(from: Time, to: Time) -> Fermata {
+        Fermata { from, to }
+    }
+}
+
 /// Seconds a whole note for `bpm` beats of `beat` a minute: `Q:3/8=60` is 8/3. `None` for a
 /// beat or tempo of zero or below, or past the arithmetic.
-pub fn period(beat: Time, bpm: Ratio) -> Option<Ratio> {
+pub fn period(beat: Time, bpm: Time) -> Option<Time> {
     if !beat.is_positive() || !bpm.is_positive() {
         return None;
     }
     Time::whole(60).checked_div(beat.checked_mul(bpm)?)
 }
 
-/// A piece's tempo map: segments over one grid and one base (design §7.3).
+/// A piece's tempo map: segments over one grid and one base (design §7.3). Made by
+/// [`TempoMap::build`], or from a map's numbers stored elsewhere ([`TempoMap::from_parts`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TempoMap {
     /// `D`: every time of the piece is a whole number of `1/D` whole notes.
-    pub grid: u64,
+    pub(crate) grid: u64,
     /// `B`: every period of the piece, and its rest, is a whole number of `1/B` seconds.
-    pub base: u64,
+    pub(crate) base: u64,
     /// In order, covering `[0, end)` with no gap; two neighbours never have one period.
-    pub segments: Vec<Segment>,
+    pub(crate) segments: Vec<Segment>,
     /// Where the piece ends, in `1/D`.
-    pub end: u64,
+    pub(crate) end: u64,
 }
 
 /// A stretch with one period, from its `from` to the next segment's (or the piece's end).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Segment {
     /// In `1/D` whole notes.
-    pub from: u64,
+    pub(crate) from: u64,
     /// In `1/B` seconds a whole note.
-    pub period: u64,
+    pub(crate) period: u64,
+}
+
+impl Segment {
+    pub const fn new(from: u64, period: u64) -> Segment {
+        Segment { from, period }
+    }
+
+    /// Where it starts, in `1/D` whole notes.
+    #[inline]
+    pub const fn from(&self) -> u64 {
+        self.from
+    }
+
+    /// Its period, in `1/B` seconds a whole note.
+    #[inline]
+    pub const fn period(&self) -> u64 {
+        self.period
+    }
 }
 
 /// A number of seconds, `num / den`, not reduced; `den` is above 0. The map's are over `D × B`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Seconds {
-    pub num: i128,
-    pub den: i128,
+    pub(crate) num: i128,
+    pub(crate) den: i128,
 }
 
 impl Seconds {
+    /// `num / den` seconds, as given: not reduced, and `den` not checked ([`samples`] refuses a
+    /// `den` not above 0).
+    pub const fn new(num: i128, den: i128) -> Seconds {
+        Seconds { num, den }
+    }
+
+    #[inline]
+    pub const fn num(&self) -> i128 {
+        self.num
+    }
+
+    #[inline]
+    pub const fn den(&self) -> i128 {
+        self.den
+    }
+
     /// `self − other`, both over one denominator (as every second of one map is).
     pub fn checked_sub(self, other: Seconds) -> Option<Seconds> {
         if self.den != other.den {
@@ -161,6 +293,7 @@ pub fn samples(u: Seconds, rate: u32) -> Option<i64> {
 
 /// What in a plan an error names: an index into its list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Source {
     /// The plan's `length`, `grid`, or `rest`.
     Plan,
@@ -183,6 +316,7 @@ impl fmt::Display for Source {
 /// Why a plan is refused. Each names what in the plan caused it; the loader turns that into a
 /// file and a line.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TempoError {
     /// The piece has no length.
     Empty,
@@ -280,15 +414,15 @@ impl std::error::Error for TempoError {}
 #[derive(Clone, Copy, Debug)]
 struct Entry {
     at: Time,
-    period: Ratio,
+    period: Time,
     /// Before a fermata multiplied it.
-    plain: Ratio,
+    plain: Time,
     source: Source,
     fermata: Option<usize>,
 }
 
 impl Entry {
-    fn new(at: Time, period: Ratio, source: Source) -> Entry {
+    fn new(at: Time, period: Time, source: Source) -> Entry {
         Entry {
             at,
             period,
@@ -470,7 +604,7 @@ impl TempoMap {
         // The periods' range, before neighbours are merged, so that whether a period is checked
         // does not depend on its neighbour's.
         for e in &entries {
-            let out = |p: Ratio| p < PERIOD_MIN || p > PERIOD_MAX;
+            let out = |p: Time| p < PERIOD_MIN || p > PERIOD_MAX;
             if out(e.plain) {
                 return Err(TempoError::Period(e.source));
             }
@@ -488,7 +622,7 @@ impl TempoMap {
         let grid = grid(plan, &entries)?;
         let mut base: u64 = 1;
         for e in &entries {
-            let with = |b: u64, p: Ratio| lcm(b, p.den().unsigned_abs()).filter(|&b| b <= BASE_MAX);
+            let with = |b: u64, p: Time| lcm(b, p.den().unsigned_abs()).filter(|&b| b <= BASE_MAX);
             // Over the limit: the fermata is named only if the period it slowed was not.
             let cause = match with(base, e.plain) {
                 Some(_) => e.fermata.map_or(e.source, Source::Fermata),
@@ -551,6 +685,43 @@ impl TempoMap {
                 .collect::<Result<_, TempoError>>()?,
             end: fit(end)?,
         })
+    }
+
+    /// A map from its numbers as another store keeps them (a packed piece's), not checked:
+    /// the other methods assume what [`TempoMap::build`] guarantees (segments in order from 0,
+    /// before `end`, `grid` and `base` above 0), so a caller that reads stored numbers checks
+    /// them.
+    pub fn from_parts(grid: u64, base: u64, segments: Vec<Segment>, end: u64) -> TempoMap {
+        TempoMap {
+            grid,
+            base,
+            segments,
+            end,
+        }
+    }
+
+    /// `D`: every time of the piece is a whole number of `1/D` whole notes.
+    #[inline]
+    pub fn grid(&self) -> u64 {
+        self.grid
+    }
+
+    /// `B`: every period of the piece, and its rest, is a whole number of `1/B` seconds.
+    #[inline]
+    pub fn base(&self) -> u64 {
+        self.base
+    }
+
+    /// In order, covering `[0, end)` with no gap; two neighbours never have one period.
+    #[inline]
+    pub fn segments(&self) -> &[Segment] {
+        &self.segments
+    }
+
+    /// Where the piece ends, in `1/D`.
+    #[inline]
+    pub fn end(&self) -> u64 {
+        self.end
     }
 
     /// `t` in `1/D`; `None` when it is not on the grid or is outside the piece.

@@ -10,7 +10,7 @@ use super::file::Performance;
 use super::notes::Built;
 use super::position::Position;
 use super::settings::{self, Settings};
-use super::{Fault, From};
+use super::{Fault, Origin};
 use crate::expand::{GRID, TempoMark, Timeline, place_marker};
 use crate::score::{Loop, Note};
 use crate::time::{
@@ -47,7 +47,7 @@ pub(crate) fn looped(
             "the loop's from is the end of the piece: there is nothing to loop".into(),
         ));
     }
-    let rest = settings::check_exact(&l.rest, settings::REST, From::Performance, "[loop].rest")?;
+    let rest = settings::check_exact(&l.rest, settings::REST, Origin::Performance, "[loop].rest")?;
     if from.is_positive()
         && let Some(n) = built
             .notes

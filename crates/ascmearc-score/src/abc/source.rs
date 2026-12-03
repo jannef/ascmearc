@@ -1,8 +1,9 @@
 //! The text under the parser: physical lines, characters that remember where they were written,
 //! a cursor over them, and the diagnostics' sink.
 
+use super::MAX_ERRORS;
 use super::ast::Span;
-use super::error::{Diagnostic, MAX_ERRORS};
+use crate::diagnostic::{Diagnostic, Origin, Severity};
 
 /// A character of a logical line and the source text it stands for.
 ///
@@ -285,7 +286,14 @@ impl<'a> Sink<'a> {
         if self.full() {
             return;
         }
-        let diagnostic = self.diagnostic(span, section, construct, message.into(), mac);
+        let diagnostic = self.diagnostic(
+            Severity::Error,
+            span,
+            section,
+            construct,
+            message.into(),
+            mac,
+        );
         self.errors.push(diagnostic);
     }
 
@@ -299,13 +307,21 @@ impl<'a> Sink<'a> {
         // Warnings are bounded as errors are: a file of ten thousand deprecated lines says so
         // a page at a time.
         if self.warnings.len() < MAX_ERRORS {
-            let diagnostic = self.diagnostic(span, section, construct, message.into(), None);
+            let diagnostic = self.diagnostic(
+                Severity::Warning,
+                span,
+                section,
+                construct,
+                message.into(),
+                None,
+            );
             self.warnings.push(diagnostic);
         }
     }
 
     fn diagnostic(
         &self,
+        severity: Severity,
         span: Span,
         section: &'static str,
         construct: &'static str,
@@ -314,6 +330,8 @@ impl<'a> Sink<'a> {
     ) -> Diagnostic {
         let (line, column) = self.line_column(span.start);
         Diagnostic {
+            origin: Origin::Score,
+            severity,
             span,
             line,
             column,

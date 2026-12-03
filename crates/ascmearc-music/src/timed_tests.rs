@@ -70,17 +70,20 @@ fn notes_play_on_their_pass_origin_and_their_at() {
 fn sample_by_hand(tempo: &TempoMap, t: u64, from: u64, rate: u32) -> i64 {
     let n = |t: u64| -> i128 {
         let mut sum = 0_i128;
-        for (k, s) in tempo.segments.iter().enumerate() {
-            let next = tempo.segments.get(k + 1).map_or(tempo.end, |n| n.from);
-            if s.from >= t {
+        for (k, s) in tempo.segments().iter().enumerate() {
+            let next = tempo
+                .segments()
+                .get(k + 1)
+                .map_or(tempo.end(), |n| n.from());
+            if s.from() >= t {
                 break;
             }
-            sum += i128::from(next.min(t) - s.from) * i128::from(s.period);
+            sum += i128::from(next.min(t) - s.from()) * i128::from(s.period());
         }
         sum
     };
     let num = n(t) - n(from);
-    let den = i128::from(tempo.grid) * i128::from(tempo.base);
+    let den = i128::from(tempo.grid()) * i128::from(tempo.base());
     let twice = 2 * num * i128::from(rate) + den;
     twice.div_euclid(2 * den) as i64
 }
@@ -140,7 +143,7 @@ fn the_ritardando_of_the_worked_example_ends_on_its_sample() {
         let gated = n.at + n.length as i64;
         // Its written end is the piece's end; the gate cut 2/25 of a dotted half off it.
         let tempo = score(&abc, &perf).tempo;
-        let whole = sample_by_hand(&tempo, tempo.end, 0, rate);
+        let whole = sample_by_hand(&tempo, tempo.end(), 0, rate);
         assert_eq!(whole, last, "{rate}");
         assert!(gated < last && gated > last - i64::from(rate), "{rate}");
     }
@@ -159,8 +162,8 @@ fn rates_agree_on_every_second() {
             let start = s.tempo.seconds(from).expect("fits");
             // |at / rate − (S(t) − S(from))| ≤ half a sample.
             let at = i128::from(timed.at(k as u32));
-            let diff = 2 * (at * exact.den - (exact.num - start.num) * i128::from(rate));
-            assert!(diff.abs() <= exact.den, "{rate}: note {k}");
+            let diff = 2 * (at * exact.den() - (exact.num() - start.num()) * i128::from(rate));
+            assert!(diff.abs() <= exact.den(), "{rate}: note {k}");
         }
     }
 }
@@ -346,21 +349,15 @@ fn a_piece_at_every_limit_times_and_one_past_each_is_refused() {
         music: Music::DEFAULT,
         peak: 1,
         costs: [u64::from(ascmearc_synth::cost(&patches()[0])); crate::pack::TIERS],
-        tempo: TempoMap {
-            grid: 1 << 32,
-            base: 1 << 48,
-            segments: vec![
-                Segment {
-                    from: 0,
-                    period: 1 << 34,
-                },
-                Segment {
-                    from: a << 32,
-                    period: i64::MAX as u64,
-                },
+        tempo: TempoMap::from_parts(
+            1 << 32,
+            1 << 48,
+            vec![
+                Segment::new(0, 1 << 34),
+                Segment::new(a << 32, i64::MAX as u64),
             ],
-            end: (a + 1) << 32,
-        },
+            (a + 1) << 32,
+        ),
         looped: Some(Looped {
             from: 0,
             rest: (1, 1 << 48),
@@ -404,10 +401,28 @@ fn a_piece_at_every_limit_times_and_one_past_each_is_refused() {
         from: 0,
         rest: (1, 1 << 47)
     })));
-    assert!(refused(&|p| p.tempo.grid = (1 << 32) + 1));
-    assert!(refused(&|p| p.tempo.base = (1 << 48) + 1));
-    assert!(refused(&|p| p.tempo.segments[0].period = (1 << 34) - 1));
-    assert!(refused(&|p| p.tempo.segments[1].period = (1 << 63) + 1));
+    assert!(refused(
+        &|p| p.tempo = tempo_with(&p.tempo, |t| t.0 = (1 << 32) + 1)
+    ));
+    assert!(refused(
+        &|p| p.tempo = tempo_with(&p.tempo, |t| t.1 = (1 << 48) + 1)
+    ));
+    let period = |k: usize, period: u64| {
+        move |p: &mut Piece| {
+            p.tempo = tempo_with(&p.tempo, |t| t.2[k] = Segment::new(t.2[k].from(), period));
+        }
+    };
+    assert!(refused(&period(0, (1 << 34) - 1)));
+    assert!(refused(&period(1, (1 << 63) + 1)));
+}
+
+/// `t` with its numbers (`D`, `B`, the segments, the end) changed by `change`, as a packed
+/// piece could hold them.
+fn tempo_with(t: &TempoMap, change: impl FnOnce(&mut (u64, u64, Vec<Segment>, u64))) -> TempoMap {
+    let mut parts = (t.grid(), t.base(), t.segments().to_vec(), t.end());
+    change(&mut parts);
+    let (grid, base, segments, end) = parts;
+    TempoMap::from_parts(grid, base, segments, end)
 }
 
 /// A piece of `notes` notes of 50 ms one after another (every fourth with a gain ramp) and a
@@ -416,11 +431,14 @@ fn large(notes: u64, lanes: u64) -> Vec<u8> {
     let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=120\nK:C\nC E|G c|\n";
     let mut p = Piece::read(&packed(abc, ONE)).expect("it reads");
     let first = p.notes[0];
-    p.tempo.segments.truncate(1);
-    let period = u128::from(p.tempo.segments[0].period);
+    let period = u128::from(p.tempo.segments()[0].period());
     // 50 ms in ticks: a tick is `period / (B × D)` seconds.
-    let step = (u128::from(p.tempo.base) * u128::from(p.tempo.grid) / 20 / period).max(1) as u64;
-    p.tempo.end = notes * step;
+    let step =
+        (u128::from(p.tempo.base()) * u128::from(p.tempo.grid()) / 20 / period).max(1) as u64;
+    p.tempo = tempo_with(&p.tempo, |t| {
+        t.2.truncate(1);
+        t.3 = notes * step;
+    });
     p.looped = None;
     p.notes = (0..notes)
         .map(|k| Note {
@@ -440,7 +458,7 @@ fn large(notes: u64, lanes: u64) -> Vec<u8> {
             end: -6 * 65536,
         })
         .collect();
-    let span = p.tempo.end / lanes;
+    let span = p.tempo.end() / lanes;
     p.lanes = (0..lanes)
         .map(|k| crate::pack::Line {
             owner: 0,
@@ -524,39 +542,23 @@ fn a_score_made_in_code_packs_and_plays() {
     use ascmearc_score::time::Time;
     let half = Time::new(1, 2).expect("a time");
     let notes = (0..2_u32)
-        .map(|k| ScoreNote {
-            id: k,
-            channel: 0,
-            onset: Time::new(i64::from(k), 2).expect("a time"),
-            length: half,
-            pitch: Fixed::int(69).expect("fits"),
-            gain: Fixed::ZERO,
+        .map(|k| {
+            let onset = Time::new(i64::from(k), 2).expect("a time");
+            ScoreNote::new(
+                k,
+                0,
+                onset,
+                half,
+                Fixed::int(69).expect("fits"),
+                Fixed::ZERO,
+            )
         })
         .collect();
-    let score = Score {
-        channels: vec![ScoreChannel {
-            id: "1".into(),
-            name: "1".into(),
-            patch: "sine".into(),
-            pan: Fixed::ZERO,
-            gain: Fixed::ZERO,
-            players: 1,
-            gm: None,
-        }],
-        notes,
-        note_ramps: Vec::new(),
-        channel_ramps: Vec::new(),
-        // Two seconds a whole note: each half note a second.
-        tempo: TempoMap {
-            grid: 2,
-            base: 1,
-            segments: vec![Segment { from: 0, period: 2 }],
-            end: 2,
-        },
-        length: Time::WHOLE,
-        looped: None,
-        gain: Fixed::ZERO,
-    };
+    // Two seconds a whole note: each half note a second.
+    let tempo = TempoMap::from_parts(2, 1, vec![Segment::new(0, 2)], 2);
+    let mut score = Score::new(tempo, Time::WHOLE);
+    score.channels.push(ScoreChannel::new("1", "sine"));
+    score.notes = notes;
     let packed = crate::pack(&score, &patches(), &Music::DEFAULT).expect("it packs");
     let rate = 48_000;
     let timed = Timed::build(&packed, rate, Quality::Auto).expect("it times");

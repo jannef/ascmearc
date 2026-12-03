@@ -28,7 +28,6 @@ pub mod ast;
 pub mod decoration;
 mod directive;
 mod dump;
-mod error;
 mod field;
 mod file;
 mod macros;
@@ -53,14 +52,19 @@ mod tests;
 
 pub use ast::AbcFile;
 pub use dump::dump;
-pub use error::{Diagnostic, MAX_ERRORS, ParseErrors};
 pub use print::print;
 
+use crate::diagnostic::{Diagnostic, Diagnostics, Severity};
 use ast::Span;
 use source::{RawLine, Sink, split_lines};
 
+/// How many errors (and how many warnings) one parse reports (design §4.5): a transcriber fixes
+/// a page at a time.
+pub const MAX_ERRORS: usize = 20;
+
 /// A file that parsed: its tree, and what the parser warns about (deprecated syntax, a
 /// field the standard does not define).
+#[non_exhaustive]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Parsed {
     pub file: AbcFile,
@@ -87,6 +91,7 @@ fn lines_of(text: &str) -> Vec<RawLine<'_>> {
 /// parser, which work on the tree and know only spans.
 pub(crate) fn diagnostic(
     text: &str,
+    severity: Severity,
     span: Span,
     section: &'static str,
     construct: &'static str,
@@ -95,11 +100,13 @@ pub(crate) fn diagnostic(
     let lines = lines_of(text);
     let mut sink = Sink::new(text, &lines);
     sink.error(span, section, construct, message);
-    sink.errors.remove(0)
+    let mut d = sink.errors.remove(0);
+    d.severity = severity;
+    d
 }
 
 /// Parses the text of an `.abc` file.
-pub fn parse(text: &str) -> Result<Parsed, ParseErrors> {
+pub fn parse(text: &str) -> Result<Parsed, Diagnostics> {
     let lines = lines_of(text);
     let mut sink = Sink::new(text, &lines);
     let file = if u32::try_from(text.len()).is_ok() {
@@ -120,7 +127,7 @@ pub fn parse(text: &str) -> Result<Parsed, ParseErrors> {
             warnings: sink.warnings,
         })
     } else {
-        Err(ParseErrors {
+        Err(Diagnostics {
             truncated: sink.full(),
             errors: sink.errors,
             warnings: sink.warnings,
@@ -130,7 +137,7 @@ pub fn parse(text: &str) -> Result<Parsed, ParseErrors> {
 
 /// Parses the bytes of an `.abc` file, which must be UTF-8 (§3.1.17: the default charset, and
 /// the only one read here).
-pub fn parse_bytes(bytes: &[u8]) -> Result<Parsed, ParseErrors> {
+pub fn parse_bytes(bytes: &[u8]) -> Result<Parsed, Diagnostics> {
     match std::str::from_utf8(bytes) {
         Ok(text) => parse(text),
         Err(error) => {
@@ -145,7 +152,7 @@ pub fn parse_bytes(bytes: &[u8]) -> Result<Parsed, ParseErrors> {
                 "file",
                 "the file is not UTF-8 here: save it as UTF-8",
             );
-            Err(ParseErrors {
+            Err(Diagnostics {
                 errors: sink.errors,
                 warnings: Vec::new(),
                 truncated: false,

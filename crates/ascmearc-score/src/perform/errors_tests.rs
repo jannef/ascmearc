@@ -1,19 +1,19 @@
 //! Each refusal of the performance (design §6.1's list, §6.3, §7.4), by a fixture that names
 //! its file and line.
 
-use super::PieceError;
 use super::file::Performance;
 use super::tests::{DEFAULTS, try_limited, try_piece, try_with};
+use crate::diagnostic::{Diagnostic, Origin};
 use crate::expand::Limits;
 
 const ABC: &str = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nG|C D|E F|]\n";
 
 const VOICE: &str = "[[voice]]\nid = \"1\"\npatch = \"x\"\n";
 
-fn error(abc: &str, perf: &str) -> PieceError {
+fn error(abc: &str, perf: &str) -> Diagnostic {
     match try_piece(abc, perf) {
         Ok(_) => panic!("accepted:\n{perf}"),
-        Err(mut e) => e.remove(0),
+        Err(mut e) => e.errors.remove(0),
     }
 }
 
@@ -26,7 +26,7 @@ fn in_performance(perf: &str, line: u32, words: &str) {
 #[track_caller]
 fn in_performance_of(abc: &str, perf: &str, line: u32, words: &str) {
     match error(abc, perf) {
-        PieceError::Performance(p) => {
+        p if p.origin == Origin::Performance => {
             assert_eq!(p.line, line, "{}", p.message);
             assert!(p.message.contains(words), "{}", p.message);
         }
@@ -38,7 +38,7 @@ fn in_performance_of(abc: &str, perf: &str, line: u32, words: &str) {
 #[track_caller]
 fn in_score(abc: &str, perf: &str, line: u32, words: &str) {
     match error(abc, perf) {
-        PieceError::Score(d) => {
+        d if d.origin == Origin::Score => {
             assert_eq!(d.line, line, "{d}");
             assert!(d.message.contains(words), "{d}");
         }
@@ -348,8 +348,8 @@ fn an_expression_says_something_to_voices_that_exist() {
 fn defaults_give_every_field() {
     let defaults = DEFAULTS.replace("wedge = \"1/4\"\n", "");
     match try_with(ABC, VOICE, &defaults) {
-        Err(e) => match &e[0] {
-            PieceError::Defaults(p) => {
+        Err(e) => match e.first() {
+            p if p.origin == Origin::Defaults => {
                 assert!(p.message.contains("[gate].wedge"), "{}", p.message);
                 // The [gate] table's line.
                 assert_eq!(p.line, 24, "{}", p.message);
@@ -487,8 +487,8 @@ fn the_grace_and_ornament_tables_are_checked_where_they_are_written() {
     // A defaults file missing a field is refused in its own file.
     let defaults = DEFAULTS.replace("takes = \"before\"", "");
     match try_with(ABC, VOICE, &defaults) {
-        Err(e) => match &e[0] {
-            PieceError::Defaults(p) => {
+        Err(e) => match e.first() {
+            p if p.origin == Origin::Defaults => {
                 assert!(p.message.contains("[grace].takes"), "{}", p.message)
             }
             other => panic!("not the defaults': {other}"),
@@ -543,8 +543,8 @@ fn graces_and_ornament_steps_count_toward_the_note_limit() {
     };
     let refused = |music: &str, notes: u32| match limited(music, notes) {
         Ok(_) => panic!("accepted: {music}"),
-        Err(mut e) => match e.remove(0) {
-            PieceError::Score(d) => {
+        Err(mut e) => match e.errors.remove(0) {
+            d if d.origin == Origin::Score => {
                 assert_eq!(d.line, 9, "{d}");
                 assert!(
                     d.message

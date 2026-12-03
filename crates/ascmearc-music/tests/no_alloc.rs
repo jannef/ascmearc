@@ -12,7 +12,7 @@ use ascmearc_music::{Mark, Part};
 use ascmearc_music::{MusicStream, Timed};
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::{Defaults, Performance};
-use ascmearc_score::perform::{Texts, compile};
+use ascmearc_score::perform::{Sources, compile_piece};
 use ascmearc_synth::sound::{Layer, Move, Sound, Wave};
 use assert_no_alloc::{AllocDisabler, assert_no_alloc};
 
@@ -49,12 +49,7 @@ fn sine(id: &str, decay: f64) -> Sound {
 fn packed(music: &Music) -> Vec<u8> {
     let p: Performance = toml::from_str(PERF).expect("toml");
     let d: Defaults = toml::from_str(DEFAULTS).expect("toml");
-    let texts = Texts {
-        score: ABC,
-        performance: PERF,
-        defaults: DEFAULTS,
-    };
-    let score = compile(&texts, &p, &d, &Limits::DEFAULT)
+    let score = compile_piece(&Sources::new(ABC, PERF, DEFAULTS), &p, &d, &Limits::DEFAULT)
         .expect("it compiles")
         .score;
     pack(&score, &[sine("sine", 0.02), sine("long", 0.6)], music).expect("it packs")

@@ -13,7 +13,7 @@
 
 use std::path::Path;
 
-use super::{Limits, Timeline, compile, expand, tunes};
+use super::{Limits, Timeline, expand, parse_and_expand, tunes};
 use crate::abc::corpus_tests::{beside, corpus, parsing_cases, read};
 use crate::dump;
 
@@ -251,6 +251,7 @@ fn the_vorspiel_timeline() {
     let text = read(
         &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/music/rheingold_vorspiel.abc"),
     );
-    let t = compile(&text, None, &Limits::DEFAULT).unwrap_or_else(|e| panic!("{}", e[0]));
+    let t =
+        parse_and_expand(&text, None, &Limits::DEFAULT).unwrap_or_else(|e| panic!("{}", e.first()));
     insta::assert_snapshot!("rheingold_vorspiel_timeline", dump::timeline(&t));
 }

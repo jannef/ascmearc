@@ -9,7 +9,7 @@ use super::ast::{
     Field, Grace, GraceItem, Length, Mark, Note, Rest, Span, SymbolToken, TextMark, Tie, Tuplet,
     UserDefinition,
 };
-use super::decoration::{Answer, answer, is_standard};
+use super::decoration::{Support, answer, is_standard};
 use super::field;
 use super::source::{Ch, Cursor, Sink, text_of};
 use super::state::{Place, State};
@@ -831,7 +831,7 @@ impl Parser<'_, '_, '_> {
 
     /// The decorations that would change what sounds and are not played yet (design §4.4).
     fn refuse_unplayed(&mut self, from: usize, name: &str) -> Parsed<()> {
-        if answer(name) == Answer::Refused {
+        if answer(name) == Support::Refused {
             return Err(self.error(
                 from,
                 "4.14",

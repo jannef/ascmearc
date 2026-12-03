@@ -3,14 +3,14 @@
 
 use super::tempo::{BASE_MAX, PERIOD_MAX, PERIOD_MIN, RATE_MAX, SECONDS_MAX, SEGMENTS_MAX};
 use super::*;
-use crate::expand::{GRID, Limits, compile};
+use crate::expand::{GRID, Limits, parse_and_expand};
 
 fn t(num: i64, den: i64) -> Time {
     Time::new(num, den).expect("a time")
 }
 
 /// A plan of one piece with the base tempos given, and nothing else.
-fn plan(length: Time, tempos: &[(Time, Ratio)]) -> TempoPlan {
+fn plan(length: Time, tempos: &[(Time, Time)]) -> TempoPlan {
     TempoPlan {
         length,
         grid: 1,
@@ -53,7 +53,8 @@ fn a_period_is_seconds_a_whole_note() {
 #[test]
 fn the_worked_example() {
     let text = include_str!("../../../../assets/music/rheingold_vorspiel.abc");
-    let timeline = compile(text, None, &Limits::DEFAULT).unwrap_or_else(|e| panic!("{}", e[0]));
+    let timeline =
+        parse_and_expand(text, None, &Limits::DEFAULT).unwrap_or_else(|e| panic!("{}", e.first()));
     let p0 = timeline.tempo[0].period().expect("a period");
     assert_eq!(p0, t(8, 3));
     let p1 = period(t(3, 8), Time::whole(52)).expect("a period");

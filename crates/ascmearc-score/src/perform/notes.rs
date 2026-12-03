@@ -22,12 +22,12 @@ use super::file::Performance;
 use super::ornaments::{self, Degree};
 use super::position::Position;
 use super::settings::{self, Settings};
-use super::{Fault, From, voice_list};
+use super::{Fault, Origin, voice_list};
 use crate::abc::ast::Span;
 use crate::expand::{ChordNote, Item, Limits, Mark, Pitch, Timeline};
 use crate::fixed::Fixed;
 use crate::score::{Note, NoteParam, NoteRamp};
-use crate::time::{Ratio, Time};
+use crate::time::Time;
 
 /// An expression, resolved against the score.
 #[derive(Clone, Debug)]
@@ -40,7 +40,7 @@ pub(crate) struct Expr {
     /// Where it starts: one a pass of its bar.
     pub times: Vec<Time>,
     pub gain: Option<Fixed>,
-    pub gate: Option<Ratio>,
+    pub gate: Option<Time>,
     /// How many notes it reached.
     pub reached: u32,
 }
@@ -56,12 +56,12 @@ pub(crate) fn expressions(timeline: &Timeline, perf: &Performance) -> Result<Vec
         let gain = x
             .gain
             .as_ref()
-            .map(|g| settings::GAIN.check(g, From::Performance, "[[expression]].gain"))
+            .map(|g| settings::GAIN.check(g, Origin::Performance, "[[expression]].gain"))
             .transpose()?;
         let gate = x
             .gate
             .as_ref()
-            .map(|g| settings::check_gate(g, From::Performance, "[[expression]].gate"))
+            .map(|g| settings::check_gate(g, Origin::Performance, "[[expression]].gate"))
             .transpose()?;
         if gain.is_none() && gate.is_none() {
             return Err(Fault::perf(
@@ -207,7 +207,7 @@ fn overflow(span: Span) -> Fault {
 pub(crate) fn build(
     timeline: &Timeline,
     s: &Settings,
-    voice_gates: &[Option<Ratio>],
+    voice_gates: &[Option<Time>],
     exprs: &mut [Expr],
     limits: &Limits,
 ) -> Result<Built, Fault> {

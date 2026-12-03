@@ -25,8 +25,9 @@ ascmearc-icon.workspace = true
 ascmearc-lang.workspace = true
 # `cargo xtask music --wav` renders a piece; `cargo xtask fuzz timed` seeds its target.
 ascmearc-music.workspace = true
-# `cargo xtask music`: pieces compiled, dumped, and exported to MIDI.
-ascmearc-score.workspace = true
+# `cargo xtask music`: pieces compiled, dumped, and exported to MIDI, from their performance
+# files (`serde`).
+ascmearc-score = { workspace = true, features = ["serde"] }
 # `cargo xtask sfx` renders the sounds, read from their toml form: the game's (`ascmearc-sfx`), or
 # the synthesiser's own for its test sounds.
 ascmearc-sfx = { workspace = true, features = ["serde"] }

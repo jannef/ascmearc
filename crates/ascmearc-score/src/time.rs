@@ -20,12 +20,10 @@ pub use tempo::{
     samples,
 };
 
-/// A fraction that is not a position in the music: seconds, a period (seconds a whole note), a
-/// factor, a tempo's beats a minute. The same exact arithmetic as [`Time`].
-pub type Ratio = Time;
-
-/// A point or a length in whole notes. Always reduced, with a positive denominator, so two
-/// equal times have equal fields and `==` is exact.
+/// A point or a length in whole notes, or another exact fraction the music's time is reckoned
+/// with: seconds, a period (seconds a whole note), a factor, a tempo's beats a minute. Always
+/// reduced, with a positive denominator, so two equal times have equal fields and `==` is
+/// exact.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Time {
     num: i64,

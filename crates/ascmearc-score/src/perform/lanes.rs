@@ -74,7 +74,7 @@ pub(crate) fn build(
         let mut first: Option<Time> = None;
         for p in &l.points {
             let point = p.get_ref();
-            let v = range.check(&point.value, super::From::Performance, "a lane's value")?;
+            let v = range.check(&point.value, super::Origin::Performance, "a lane's value")?;
             let times = Position::parse(point.at.get_ref())
                 .and_then(|x| x.times(&timeline.bars, timeline.length))
                 .map_err(|m| Fault::perf(point.at.span(), m))?;

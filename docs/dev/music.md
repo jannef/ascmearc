@@ -17,10 +17,9 @@ music").
 
 ## The crate
 
-`crates/ascmearc-score`: plain Rust below `ascmearc-core`, with one small dependency,
-`serde_spanned` (the place of each value of a performance file; nothing of its own without its
-`serde` feature), and `serde` behind the crate's `serde` feature, on by default, for the
-performance file's types (for its tests `proptest`, `insta`, and, to read the corpus's abcjs
+`crates/ascmearc-score`: plain Rust below `ascmearc-core`, with no dependency by default; its
+`serde` feature (off by default: core and xtask turn it on) brings `serde` and `serde_spanned`
+to read the performance file's types from toml, each value with its place (for its tests `proptest`, `insta`, and, to read the corpus's abcjs
 files, its list of differences, and the performance files, `serde_json` and `toml`; to read
 its MIDI export back, `midi-msg`), no I/O, no
 clock, no threads, no `unsafe`, and **no floating-point arithmetic**
@@ -29,13 +28,47 @@ clock, no threads, no `unsafe`, and **no floating-point arithmetic**
 anywhere or a float literal in the code (`0.5`, `1e3`, `2_f32`: they compare and call methods
 with no arithmetic), but in `src/fixed.rs`, whose `Fixed::from_toml` turns a toml number into
 16.16 fixed point by one multiply by 65536 and one round, both exact. It builds for
-`wasm32-unknown-unknown`.
+`wasm32-unknown-unknown`. The tests that read a performance file from toml are behind
+`serde` (`#[cfg(all(test, feature = "serde"))]` on perform's and midi's test modules), so
+`cargo test -p ascmearc-score` alone runs the rest, and the workspace's test run, where core
+turns the feature on, runs them all.
+
+**The public API can grow without a break** (#2440). Every struct and enum another program
+reads but should not build or match exhaustively is `#[non_exhaustive]`: the syntax tree, the
+Timeline, `Score` and its records, `Report` and `Compiled`, the performance file's tables, the
+tempo plan's records, `Limits`, and the error enums (`midi::Error`, `TempoError`). A user builds
+them with constructors: `Score::new(tempo, length)` then the lists filled in, `Note::new`,
+`Channel::new(id, patch)`, `NoteRamp::new`, `ChannelRamp::new`, `Loop::new`;
+`TempoPlan::new(length, tempos)` with its `with_` methods, `Tempo::new`, `Ramp::new`,
+`Fermata::new`; `Sources::new` and `Sources::code`; `Limits::DEFAULT` with its fields set;
+the performance file's `Defaults::standard`, `Performance::voice`, and a `new` for each entry
+with keys it cannot do without (`VoiceEntry`, `RampEntry`, `LaneEntry`, `Point`,
+`ExpressionEntry`, `LoopTable`). The representations that are the crate's own are private
+behind accessors: `Fixed` (`from_raw`, `raw`), `TempoMap` (`grid`, `base`, `segments`, `end`,
+and `from_parts` for a map stored elsewhere, the music crate's packed piece), `Segment`
+(`new`, `from`, `period`), `Seconds` (`new`, `num`, `den`), `TempoPlan`, and the performance
+file's `Spanned<T>` (the crate's own: `new`, `span`, `get_ref`, `into_inner`; read through
+`serde_spanned` with `serde`). Inside the crate the fields are `pub(crate)`. `Time` is the
+one exact fraction: there is no `Ratio` alias for the fractions that are not positions.
+
+**One diagnostic type** (`src/diagnostic.rs`). Every stage that reads text speaks in a
+`Diagnostic`: its `origin()` (`Origin::Score`, `Performance`, or `Defaults`: which text),
+`severity()` (`Error` or `Warning`), `span()`, `line()`, `column()` (in characters),
+`section()` and `construct()` (the score's, `None` for the other texts), `message()`, and
+`in_macro()`; its `Display` is `12:7: tuplet: ... (ABC 2.1 §4.13)` for the score and `3:1:
+...` for the others, the file's name written before it by the caller. A refusal is
+`Diagnostics`: `errors()` (at least one; `first()`), the `warnings()` found before the stage
+stopped, and `truncated()`. `abc::parse` and `parse_bytes`, `expand::expand` and
+`parse_and_expand`, and `perform::compile_piece` and `perform` all return it, so a caller
+handles one type whichever stage stopped. Both implement `std::error::Error`. The errors of
+what has no text, a `TempoPlan` refused by `TempoMap::build` (`TempoError`, which names the
+plan's entry) and a score the MIDI export cannot write exactly (`midi::Error`), stay typed
+enums of their own: they have no line to name.
 
 | Module (`src/abc/`) | What |
 |---|---|
-| `mod.rs` | the entry points: `parse(&str)` and `parse_bytes(&[u8])` give `Result<Parsed, ParseErrors>`; `Parsed` is the tree and its warnings; `print`, `dump` |
+| `mod.rs` | the entry points: `parse(&str)` and `parse_bytes(&[u8])` give `Result<Parsed, Diagnostics>`; `Parsed` is the tree and its warnings; `MAX_ERRORS`; `print`, `dump` |
 | `ast.rs` | the tree, `AbcFile`: what was written, with a `Span` (byte offsets) on every node. Nothing is interpreted: a note is a letter, its marks, and a length as written |
-| `error.rs` | `Diagnostic` (span, line, column in characters, the standard's section, the construct, the message, the macro it came out of), `ParseErrors`, `MAX_ERRORS` |
 | `source.rs` | physical lines (`LF`, `CR LF`, `CR`), `Ch` (a character and the source span it stands for), the `Cursor`, the `Sink` of diagnostics and its line and column arithmetic |
 | `file.rs` | the file's structure (§2.2): lines to blocks at the empty lines, blocks to the file header, tunes, free text, and deprecated defaults; a field with its `+:` lines |
 | `field.rs` | information fields (§3): which is allowed where, and each value's grammar (`X M L Q P K V U m w s I`) |
@@ -74,7 +107,7 @@ and reads everything else as strictly. Each construct gets one of three answers 
   expander", below).
 
 After an error in a line of music the parser goes on from the next bar line; it reports at
-most `MAX_ERRORS` (20) errors and as many warnings, and `ParseErrors::truncated` says it
+most `MAX_ERRORS` (20) errors and as many warnings, and `Diagnostics::truncated` says it
 stopped there.
 
 ## The loose reading
@@ -107,8 +140,8 @@ read as the warning says:
 | `+trill+` without `I:decoration +` is an error (§10.2.2) | `+name+` of a name §4.14 lists is that decoration, as under `I:decoration +` | `abc/music.rs` |
 | `T:` must follow `X:` directly (§3.1.2) | another field there is read | `abc/file.rs` |
 
-The warnings of the expander are in `Timeline::warnings` (`expand` gives them; `compile`
-keeps the parser's out, as before), at most `MAX_ERRORS` of them.
+The warnings of the expander are in `Timeline::warnings` (`expand` gives them;
+`parse_and_expand` keeps the parser's out, as before), at most `MAX_ERRORS` of them.
 
 **What it does not relax.** Everything else is read as strictly, by design: what would
 change the sound and is not played yet (`!D.C.!` and its family, `%%MIDI` but `voice` and
@@ -253,7 +286,8 @@ items (a note, a chord, a rest) with their times as exact fractions of a whole n
 (`src/time.rs`: `Time`, reduced `i64` over `i64`, checked arithmetic, never rounded), the bar
 map as played, the score's tempo marks, and what was read and not played. `expand(text, file,
 tune, limits)` takes the tree and its text (for the lines and columns of an error);
-`compile(text, tune, limits)` parses and expands in one. The expander stops at its first error.
+`parse_and_expand(text, tune, limits)` parses and expands in one. The expander stops at its first
+error: its `Diagnostics` hold one.
 
 | Module (`src/expand/`) | What |
 |---|---|
@@ -428,17 +462,17 @@ question, `ascmearc-music`'s ("The voice count").
 
 | Module | What |
 |---|---|
-| `perform/mod.rs` | `compile(texts, performance, defaults, limits)`: parse, expand, perform, to a `Compiled`; every error a `PieceError` placed in its file (`Score` with the `.abc`'s `Diagnostic`, `Performance` or `Defaults` with a line and column); `perform(timeline, tune, performance, defaults, texts, limits)` for a Timeline already made; `tune`; `Texts::code(score)`, the texts when the performance and the defaults were built in code; `Texts::score_error` and `Texts::performance_error`, an error of the caller's own placed as the compile's are (core's voice check) |
-| `perform/file.rs` | the performance file's types and `defaults.toml`'s, `Deserialize` behind the crate's `serde` feature (on by default): every value a `Spanned` (re-exported from the `serde_spanned` crate), so an error names its line; unknown fields are errors. `Exact`: an integer or a fraction string, for every number that reaches time (tempos, the rest, the fermata, the breath, every gate, and every length of `[grace]` and `[ornament]`). The module's documentation is the format's reference, every table and key with its unit and range. Two keys are carried and not read by the compile: `[piece].hall` and `[[voice]].voices`, which the game's loader reads |
-| `perform/standard.rs` | the crate's own defaults and a performance in code (#2428): `Defaults::standard()`, every field of the mark tables (ABC 2.1 §4.14's dynamics; the rest the plain values below); `VoiceEntry::new(id, patch)` and `Performance::voice(id, patch)`. A value made in code has the place `0..0`, so its error is at line 1, column 1 |
+| `perform/mod.rs` | `compile_piece(sources, performance, defaults, limits)`: parse, expand, perform, to a `Compiled`; every error a `Diagnostic` placed in its text (its `origin()`: the `.abc`, the performance, or the defaults, with a line and column); `perform(timeline, tune, performance, defaults, sources, limits)` for a Timeline already made; `tune`; `Sources::new(score, performance, defaults)`, the texts, and `Sources::code(score)`, when the performance and the defaults were built in code; `Sources::score_error` and `Sources::performance_error`, an error of the caller's own placed as the compile's are (core's voice check) |
+| `perform/file.rs` | the performance file's types and `defaults.toml`'s, `Deserialize` behind the crate's `serde` feature: every value a `Spanned` (the crate's own, read through `serde_spanned`), so an error names its line; unknown fields are errors. `Exact`: an integer or a fraction string, for every number that reaches time (tempos, the rest, the fermata, the breath, every gate, and every length of `[grace]` and `[ornament]`). The module's documentation is the format's reference, every table and key with its unit and range. Two keys are carried and not read by the compile: `[piece].hall` and `[[voice]].voices`, which the game's loader reads |
+| `perform/standard.rs` | the crate's own defaults and a performance in code (#2428): `Defaults::standard()`, every field of the mark tables (ABC 2.1 §4.14's dynamics; the rest the plain values below); `VoiceEntry::new(id, patch)` and `Performance::voice(id, patch)`, and a `new` for each entry with keys it needs (`RampEntry`, `LaneEntry`, `Point`, `ExpressionEntry`, `LoopTable`). A value made in code has the place `0..0`, so its error is at line 1, column 1 |
 | `perform/settings.rs` | the mark tables merged, each field from the piece's performance or else the defaults, which must give every one (an ornament's fields one by one); every number's range |
 | `perform/position.rs` | positions: `"17"`, `"17:4"`, `"17:2+1/2"`, `"12@2"`, `"end"` |
 | `perform/notes.rs` | each voice's notes: gains, gates, hairpins, expressions, fermata stretches; the order and the ids |
 | `perform/ornaments.rs` | grace notes placed (design §6.2's table), ornaments to steps, the arpeggio's delays, the extended trill's reach: what `notes.rs` turns into notes |
 | `perform/lanes.rs` | lanes to channel ramps |
 | `perform/tempo.rs` | the tempo map's plan (M2b builds it) and the loop |
-| `score.rs` | the events, nothing of ABC: `Score` (`channels`, `notes`, `note_ramps`, `channel_ramps`, `tempo`, `length`, `looped`, `gain`), `Channel`, `Note`, `NoteRamp`, `ChannelRamp`, `Loop`; `Score::wire`, the NoteOn/NoteOff view; `Score::pass_seconds`. A MIDI importer or a generator makes a `Score` and nothing else, and everything that plays one (`ascmearc-music`'s `pack` and its voice `count`, the export) reads only it (#2429) |
-| `report.rs` | what the ABC compile reports beside the events: `Report` (`tune`, `bars`, `spans`, each note's written place indexed by its id, `expressions`, `replaced`, `ignored`, `warnings`), and `Compiled { score, report }`, `compile`'s result, with `Compiled::position(at)`, a time named as the errors name it (`"97:4"`). Read by the dump, the voice check's messages, the export's time signatures, and the loader's warnings |
+| `score.rs` | the events, nothing of ABC: `Score` (`channels`, `notes`, `note_ramps`, `channel_ramps`, `tempo`, `length`, `looped`, `gain`), `Channel`, `Note`, `NoteRamp`, `ChannelRamp`, `Loop`, each with its `new`; `Score::wire`, the NoteOn/NoteOff view (`WireEvent`s); `Score::pass_seconds`. A MIDI importer or a generator makes a `Score` and nothing else, and everything that plays one (`ascmearc-music`'s `pack` and its voice `count`, the export) reads only it (#2429) |
+| `report.rs` | what the ABC compile reports beside the events: `Report` (`tune`, `bars`, `spans`, each note's written place indexed by its id, `expressions`, `replaced`, `ignored`, `warnings`), and `Compiled { score, report }`, `compile_piece`'s result, with `Compiled::position(at)`, a time named as the errors name it (`"97:4"`). Read by the dump, the voice check's messages, the export's time signatures, and the loader's warnings |
 | `pattern.rs` | the query, `Pattern::query(from, to, out)`: events whose onset is in `[from, to)` (design §8); a `Score` answers it by two binary searches |
 | `fixed.rs` | `Fixed`, 16.16: gains in dB, pitches in semitones, pans (never a number that reaches time); `Fixed::from_toml`, the crate's one float, and `float_tests`'s one allowed file |
 
@@ -502,7 +536,7 @@ ignored none
 warning none                                                 or the parser's warnings, one a line
 ```
 
-`Report::warnings` holds the parser's warnings (design §4.1); `compile` fills it, and `perform`,
+`Report::warnings` holds the parser's warnings (design §4.1); `compile_piece` fills it, and `perform`,
 which starts from a Timeline, leaves it empty.
 
 A ramp's tempo is printed as its segments, one a step, rather than design §7.5's one line.
@@ -1065,7 +1099,7 @@ The refusal is the game's (`crates/ascmearc-core/src/content/music/voices.rs`, `
 the piece's peak against `limits.toml`'s `voices`, and each voice's against its own
 `[[voice]].voices` (1 to 128), a key of the performance file the compile carries and does
 not read. It is placed as the compile's own errors are (the score crate's
-`Texts::score_error` and `Texts::performance_error`, and `Compiled::position` for the bar), at
+`Sources::score_error` and `Sources::performance_error`, and `Compiled::position` for the bar), at
 the note whose onset first reaches the peak: "bar 1:3: 3 notes sound at once, the limit is 2
 (A holds 2)", with ", pass 2" when that is under the first pass's tails; a channel's: "bar 1:3:
 voice A sounds 2 notes at once, its [[voice]].voices is 1"; the short pass at the `[loop]`.
@@ -1109,7 +1143,8 @@ piece; `README.toml` is for authors; `cues.toml` says which piece plays where; a
    apart; docs/dev/audio.md) is checked by `validate_patch` with `patch_layers`, whether a piece
    names it or not: the error names its sound file.
 2. The performance file is read with the score crate's own types (`toml` errors with their
-   line), then `compile(texts, performance, defaults, Limits { bars, notes })`: its first error
+   line), then `compile_piece(sources, performance, defaults, limits)` (`Limits` with `bars` and
+   `notes` from `limits.toml`): its first error
    is placed in the file it names (`.abc`, `.toml`, or `defaults.toml`) with its line and column.
 3. The score's voices against `channels`, at the `.abc`.
 4. Each channel's patch: a voice whose `patch` is no patch is refused at that `patch = ` (line

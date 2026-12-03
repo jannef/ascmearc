@@ -2,15 +2,16 @@
 //! a length; NoteOn and NoteOff are a view of them ([`Score::wire`]).
 //!
 //! A [`Score`] holds only what a synthesiser plays, so anything can make one: the ABC compiler
-//! ([`crate::perform::compile`]), a MIDI importer, or a generator. What compiling ABC found out
+//! ([`crate::perform::compile_piece`]), a MIDI importer, or a generator. What compiling ABC found out
 //! on the way (the bars, the notes' places in the text, the warnings) is its
 //! [`crate::report::Report`], beside the score and never inside it.
 
 use crate::fixed::Fixed;
-use crate::time::{Ratio, Seconds, TempoMap, Time};
+use crate::time::{Seconds, TempoMap, Time};
 
 /// A compiled piece: its events.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Score {
     /// One a voice of the score, in the score's order.
     pub channels: Vec<Channel>,
@@ -31,6 +32,7 @@ pub struct Score {
 
 /// A voice of the score, as the synthesiser plays it.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Channel {
     /// The score's voice id.
     pub id: String,
@@ -50,10 +52,28 @@ pub struct Channel {
     pub gm: Option<u8>,
 }
 
+impl Channel {
+    /// Voice `id`, played by `patch`, named by its id, centred, at 0 dB, by one player, with no
+    /// General MIDI program.
+    pub fn new(id: impl Into<String>, patch: impl Into<String>) -> Channel {
+        let id = id.into();
+        Channel {
+            name: id.clone(),
+            id,
+            patch: patch.into(),
+            pan: Fixed::ZERO,
+            gain: Fixed::ZERO,
+            players: 1,
+            gm: None,
+        }
+    }
+}
+
 /// The index of a note in [`Score::notes`].
 pub type NoteId = u32;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Note {
     pub id: NoteId,
     pub channel: u16,
@@ -67,6 +87,25 @@ pub struct Note {
 }
 
 impl Note {
+    /// Note `id` of `channel`, at `onset` for `length`, at `pitch` and `gain`.
+    pub fn new(
+        id: NoteId,
+        channel: u16,
+        onset: Time,
+        length: Time,
+        pitch: Fixed,
+        gain: Fixed,
+    ) -> Note {
+        Note {
+            id,
+            channel,
+            onset,
+            length,
+            pitch,
+            gain,
+        }
+    }
+
     pub fn end(&self) -> Time {
         self.onset
             .checked_add(self.length)
@@ -77,6 +116,7 @@ impl Note {
 /// A straight line of a note's param against the position, from `from` to `to`, added to the
 /// note's own value. Inside its note.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct NoteRamp {
     pub note: NoteId,
     pub param: NoteParam,
@@ -86,10 +126,29 @@ pub struct NoteRamp {
     pub end: Fixed,
 }
 
+impl NoteRamp {
+    pub fn new(
+        note: NoteId,
+        param: NoteParam,
+        (from, to): (Time, Time),
+        (start, end): (Fixed, Fixed),
+    ) -> NoteRamp {
+        NoteRamp {
+            note,
+            param,
+            from,
+            to,
+            start,
+            end,
+        }
+    }
+}
+
 /// A straight line of a channel's param against the position, added to the channel's own
 /// value. Before the first of a channel's ramps the value is that ramp's `start`, after the
 /// last that ramp's `end` (design §7.1: a lane is a curve over the whole piece).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ChannelRamp {
     pub channel: u16,
     pub param: ChanParam,
@@ -99,7 +158,26 @@ pub struct ChannelRamp {
     pub end: Fixed,
 }
 
+impl ChannelRamp {
+    pub fn new(
+        channel: u16,
+        param: ChanParam,
+        (from, to): (Time, Time),
+        (start, end): (Fixed, Fixed),
+    ) -> ChannelRamp {
+        ChannelRamp {
+            channel,
+            param,
+            from,
+            to,
+            start,
+            end,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[non_exhaustive]
 pub enum NoteParam {
     /// dB.
     Gain,
@@ -108,6 +186,7 @@ pub enum NoteParam {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[non_exhaustive]
 pub enum ChanParam {
     /// dB.
     Gain,
@@ -118,19 +197,27 @@ pub enum ChanParam {
 /// A looped piece (design §7.4): the lead (before `from`) once, then the body (from `from` to
 /// the end) and `rest` seconds of silence, again and again.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Loop {
     /// A bar line.
     pub from: Time,
     /// Seconds.
-    pub rest: Ratio,
+    pub rest: Time,
+}
+
+impl Loop {
+    pub fn new(from: Time, rest: Time) -> Loop {
+        Loop { from, rest }
+    }
 }
 
 /// An event of the wire view, at its time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Wire {
+#[non_exhaustive]
+pub enum WireEvent {
     /// The segment of the tempo map that starts here: seconds a whole note.
     Tempo {
-        period: Ratio,
+        period: Time,
     },
     NoteOff {
         note: NoteId,
@@ -144,44 +231,59 @@ pub enum Wire {
     Loop(Loop),
 }
 
-impl Wire {
+impl WireEvent {
     fn rank(&self) -> u8 {
         match self {
-            Wire::Tempo { .. } => 0,
-            Wire::NoteOff { .. } => 1,
-            Wire::ChannelRamp(_) => 2,
-            Wire::NoteOn { .. } => 3,
-            Wire::NoteRamp(_) => 4,
-            Wire::Loop(_) => 5,
+            WireEvent::Tempo { .. } => 0,
+            WireEvent::NoteOff { .. } => 1,
+            WireEvent::ChannelRamp(_) => 2,
+            WireEvent::NoteOn { .. } => 3,
+            WireEvent::NoteRamp(_) => 4,
+            WireEvent::Loop(_) => 5,
         }
     }
 }
 
 impl Score {
+    /// A score of `length` with its tempo map, and nothing in it yet: no channel, no note, no
+    /// ramp, no loop, no trim. Whoever makes one fills the lists in their order (above).
+    pub fn new(tempo: TempoMap, length: Time) -> Score {
+        Score {
+            channels: Vec::new(),
+            notes: Vec::new(),
+            note_ramps: Vec::new(),
+            channel_ramps: Vec::new(),
+            tempo,
+            length,
+            looped: None,
+            gain: Fixed::ZERO,
+        }
+    }
+
     /// #2303's event names: `NoteOn`, `NoteOff`, the ramps, `Tempo`, and `Loop`, in time order
     /// (at one time: tempo, offs, channel ramps, ons, note ramps, the loop). For the exporter, the
     /// dump, and the tests that speak of events; the list itself stores whole notes.
-    pub fn wire(&self) -> Vec<(Time, Wire)> {
+    pub fn wire(&self) -> Vec<(Time, WireEvent)> {
         let mut out = Vec::new();
         let d = i64::try_from(self.tempo.grid).expect("D is at most 2^32");
         for s in &self.tempo.segments {
             let at = Time::new(i64::try_from(s.from).expect("fits"), d).expect("D is not 0");
             let b = i64::try_from(self.tempo.base).expect("B is at most 2^48");
             let period = Time::new(i64::try_from(s.period).expect("fits"), b).expect("B is not 0");
-            out.push((at, Wire::Tempo { period }));
+            out.push((at, WireEvent::Tempo { period }));
         }
         for n in &self.notes {
-            out.push((n.onset, Wire::NoteOn { note: n.id }));
-            out.push((n.end(), Wire::NoteOff { note: n.id }));
+            out.push((n.onset, WireEvent::NoteOn { note: n.id }));
+            out.push((n.end(), WireEvent::NoteOff { note: n.id }));
         }
         for r in &self.note_ramps {
-            out.push((r.from, Wire::NoteRamp(*r)));
+            out.push((r.from, WireEvent::NoteRamp(*r)));
         }
         for r in &self.channel_ramps {
-            out.push((r.from, Wire::ChannelRamp(*r)));
+            out.push((r.from, WireEvent::ChannelRamp(*r)));
         }
         if let Some(l) = self.looped {
-            out.push((self.length, Wire::Loop(l)));
+            out.push((self.length, WireEvent::Loop(l)));
         }
         out.sort_by(|a, b| {
             a.0.cmp(&b.0)
@@ -209,11 +311,11 @@ impl Score {
     }
 }
 
-fn id_of(w: &Wire) -> (u32, u8, u32) {
+fn id_of(w: &WireEvent) -> (u32, u8, u32) {
     match w {
-        Wire::NoteOn { note } | Wire::NoteOff { note } => (*note, 0, 0),
-        Wire::NoteRamp(r) => (r.note, r.param as u8, 0),
-        Wire::ChannelRamp(r) => (u32::from(r.channel), r.param as u8, 0),
-        Wire::Tempo { .. } | Wire::Loop(_) => (0, 0, 0),
+        WireEvent::NoteOn { note } | WireEvent::NoteOff { note } => (*note, 0, 0),
+        WireEvent::NoteRamp(r) => (r.note, r.param as u8, 0),
+        WireEvent::ChannelRamp(r) => (u32::from(r.channel), r.param as u8, 0),
+        WireEvent::Tempo { .. } | WireEvent::Loop(_) => (0, 0, 0),
     }
 }

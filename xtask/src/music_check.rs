@@ -303,6 +303,8 @@ fn refusals(abc: &str) -> Vec<String> {
             match l {
                 HeaderLine::Field(f) => field(f, &line, out),
                 HeaderLine::Directive(d) => directive(&d.value, line(d.span.start), out),
+                // A line this check does not know yet holds nothing it looks for.
+                _ => {}
             }
         }
     };
@@ -322,6 +324,7 @@ fn refusals(abc: &str) -> Vec<String> {
                                 element(e, &line, &mut out);
                             }
                         }
+                        _ => {}
                     }
                 }
             }
@@ -334,6 +337,7 @@ fn refusals(abc: &str) -> Vec<String> {
                 "{}: fields between tunes: write them in the tune's header",
                 line(span.start)
             )),
+            _ => {}
         }
     }
     out

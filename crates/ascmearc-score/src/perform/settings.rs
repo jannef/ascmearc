@@ -6,9 +6,9 @@ use super::file::{
     Defaults, DynamicsTable, Exact, GateTable, GraceTable, OrnamentTable, Performance, Spanned,
     StepTable, TimeTable,
 };
-use super::{Fault, From};
+use super::{Fault, Origin};
 use crate::fixed::Fixed;
-use crate::time::{Ratio, Time};
+use crate::time::Time;
 
 /// What a range is of, for its message.
 #[derive(Clone, Copy, Debug)]
@@ -57,12 +57,12 @@ const SLIDE: Range = Range {
 };
 /// An ornament's step, an arpeggio's spread, a slide's length: 1/256 to 1 whole note. The
 /// floor bounds how many notes an ornament makes of one (design §5.4: bounded).
-fn ornament_step() -> (Ratio, Ratio) {
+fn ornament_step() -> (Time, Time) {
     (Time::new(1, 256).expect("a fraction"), Time::WHOLE)
 }
 /// A gate: a share above 0, at most 1, exact (it reaches time). So is a grace's length (whole
 /// notes above 0, to 1).
-pub(crate) fn check_gate(v: &Spanned<Exact>, from: From, what: &str) -> Result<Ratio, Fault> {
+pub(crate) fn check_gate(v: &Spanned<Exact>, from: Origin, what: &str) -> Result<Time, Fault> {
     let x = v.get_ref().0;
     if x.is_positive() && x <= Time::WHOLE {
         Ok(x)
@@ -75,18 +75,23 @@ pub(crate) fn check_gate(v: &Spanned<Exact>, from: From, what: &str) -> Result<R
     }
 }
 /// `[gate].breath`: whole notes, 0 to 1.
-const BREATH: (Ratio, Ratio) = (Time::ZERO, Time::WHOLE);
+const BREATH: (Time, Time) = (Time::ZERO, Time::WHOLE);
 /// `[time].fermata`: 1 to 8 times.
-const FERMATA: (Ratio, Ratio) = (Time::WHOLE, Time::whole(8));
+const FERMATA: (Time, Time) = (Time::WHOLE, Time::whole(8));
 /// `[loop].rest`: 0 to 60 seconds.
-pub(crate) const REST: (Ratio, Ratio) = (Time::ZERO, Time::whole(60));
+pub(crate) const REST: (Time, Time) = (Time::ZERO, Time::whole(60));
 /// `[[voice]].players`: a section of up to 32 (the synthesiser's `section::MOST`).
 pub(crate) const PLAYERS: (u32, u32) = (1, 32);
 /// `[[voice]].gm`: a General MIDI program.
 pub(crate) const GM: (u32, u32) = (0, 127);
 
 impl Range {
-    pub(crate) fn check(&self, v: &Spanned<Fixed>, from: From, what: &str) -> Result<Fixed, Fault> {
+    pub(crate) fn check(
+        &self,
+        v: &Spanned<Fixed>,
+        from: Origin,
+        what: &str,
+    ) -> Result<Fixed, Fault> {
         let x = *v.get_ref();
         let low = if self.above_min {
             x.0 > self.min
@@ -117,10 +122,10 @@ impl Range {
 
 pub(crate) fn check_exact(
     v: &Spanned<Exact>,
-    (min, max): (Ratio, Ratio),
-    from: From,
+    (min, max): (Time, Time),
+    from: Origin,
     what: &str,
-) -> Result<Ratio, Fault> {
+) -> Result<Time, Fault> {
     let x = v.get_ref().0;
     if x >= min && x <= max {
         Ok(x)
@@ -136,7 +141,7 @@ pub(crate) fn check_exact(
 pub(crate) fn check_count(
     v: &Spanned<u32>,
     (min, max): (u32, u32),
-    from: From,
+    from: Origin,
     what: &str,
 ) -> Result<u32, Fault> {
     let x = *v.get_ref();
@@ -166,13 +171,13 @@ pub(crate) struct Settings {
     pub sfz: Fixed,
     pub accent: Fixed,
     pub hairpin: Fixed,
-    pub gate: Ratio,
-    pub slur: Ratio,
-    pub tenuto: Ratio,
-    pub staccato: Ratio,
-    pub wedge: Ratio,
+    pub gate: Time,
+    pub slur: Time,
+    pub tenuto: Time,
+    pub staccato: Time,
+    pub wedge: Time,
     pub breath: Time,
-    pub fermata: Ratio,
+    pub fermata: Time,
     pub grace: Grace,
     pub ornament: Ornaments,
 }
@@ -185,7 +190,7 @@ pub(crate) struct Grace {
     pub acciaccatura: Time,
     /// `takes = "on"`.
     pub on: bool,
-    pub most: Ratio,
+    pub most: Time,
 }
 
 /// `[ornament]`, merged: each step, spread, and slide in whole notes.
@@ -214,15 +219,15 @@ fn pick<'a, T, U>(
     field: impl Fn(&'a T) -> Option<&'a Spanned<U>>,
     table: &str,
     name: &str,
-) -> Result<(&'a Spanned<U>, From), Fault> {
+) -> Result<(&'a Spanned<U>, Origin), Fault> {
     if let Some(v) = piece.and_then(|t| field(t.get_ref())) {
-        return Ok((v, From::Performance));
+        return Ok((v, Origin::Performance));
     }
     if let Some(v) = defaults.and_then(|t| field(t.get_ref())) {
-        return Ok((v, From::Defaults));
+        return Ok((v, Origin::Defaults));
     }
     Err(Fault::at(
-        From::Defaults,
+        Origin::Defaults,
         defaults.map_or(0..0, |t| t.span()),
         format!("the defaults give no [{table}].{name}: they must give every field"),
     ))
@@ -316,7 +321,7 @@ impl Settings {
 }
 
 /// One of two words, named in the message: `false` for the first.
-fn word(v: &Spanned<String>, from: From, what: &str, words: [&str; 2]) -> Result<bool, Fault> {
+fn word(v: &Spanned<String>, from: Origin, what: &str, words: [&str; 2]) -> Result<bool, Fault> {
     match v.get_ref().as_str() {
         w if w == words[0] => Ok(false),
         w if w == words[1] => Ok(true),
@@ -373,7 +378,7 @@ fn ornaments(perf: &Performance, defaults: &Defaults) -> Result<Ornaments, Fault
         perf.ornament.as_ref().map(Spanned::get_ref),
         defaults.ornament.as_ref().map(Spanned::get_ref),
     );
-    let length = |v: &Spanned<Exact>, from: From, name: &str| {
+    let length = |v: &Spanned<Exact>, from: Origin, name: &str| {
         check_exact(v, ornament_step(), from, &format!("[ornament].{name}"))
     };
     let step = |f: fn(&OrnamentTable) -> Option<&Spanned<StepTable>>, name: &str| {

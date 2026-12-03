@@ -7,7 +7,7 @@ use super::read::{self, Read, ReadNote};
 use crate::expand::Limits;
 use crate::fixed::Fixed;
 use crate::perform::file::{Defaults, Performance};
-use crate::perform::{Texts, compile};
+use crate::perform::{Sources, compile_piece};
 use crate::report::Compiled;
 use crate::time::Time;
 
@@ -40,12 +40,8 @@ pub(super) fn try_compile(abc: &str, perf: Option<&str>, extra: &str) -> Result<
     };
     let p: Performance = toml::from_str(perf).map_err(|e| e.to_string())?;
     let d: Defaults = toml::from_str(DEFAULTS).expect("the defaults are toml");
-    let texts = Texts {
-        score: abc,
-        performance: perf,
-        defaults: DEFAULTS,
-    };
-    compile(&texts, &p, &d, &Limits::DEFAULT).map_err(|e| e[0].to_string())
+    let sources = Sources::new(abc, perf, DEFAULTS);
+    compile_piece(&sources, &p, &d, &Limits::DEFAULT).map_err(|e| e.first().to_string())
 }
 
 /// A performance naming each voice of the score's first tune, which it chooses; with a

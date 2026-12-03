@@ -35,13 +35,13 @@ impl Clock {
     /// million), and [`Clock::finish`] places the loop.
     pub(crate) fn begin(piece: &Piece, rate: u32) -> Clock {
         let tempo = &piece.tempo;
-        let count = tempo.segments.len();
+        let count = tempo.segments().len();
         Clock {
             starts: Vec::with_capacity(count),
             periods: Vec::with_capacity(count),
             sums: Vec::with_capacity(count),
             sum: 0,
-            db: i128::from(tempo.grid) * i128::from(tempo.base),
+            db: i128::from(tempo.grid()) * i128::from(tempo.base()),
             from: 0,
             rate,
         }
@@ -50,16 +50,19 @@ impl Clock {
     /// Sums at most `n` more of `tempo`'s segments; whether all of them are summed.
     pub(crate) fn extend(&mut self, tempo: &TempoMap, n: usize) -> bool {
         let first = self.sums.len();
-        let last = (first + n).min(tempo.segments.len());
+        let last = (first + n).min(tempo.segments().len());
         for k in first..last {
-            let s = tempo.segments[k];
+            let s = tempo.segments()[k];
             self.sums.push(self.sum);
-            self.starts.push(s.from);
-            self.periods.push(s.period);
-            let next = tempo.segments.get(k + 1).map_or(tempo.end, |n| n.from);
-            self.sum += u128::from(next - s.from) * u128::from(s.period);
+            self.starts.push(s.from());
+            self.periods.push(s.period());
+            let next = tempo
+                .segments()
+                .get(k + 1)
+                .map_or(tempo.end(), |n| n.from());
+            self.sum += u128::from(next - s.from()) * u128::from(s.period());
         }
-        last == tempo.segments.len()
+        last == tempo.segments().len()
     }
 
     /// `N(from)` once every segment is summed.
@@ -79,10 +82,7 @@ impl Clock {
     /// The sample `t` is played on in its pass, counted from the pass's origin:
     /// `samples(S(t) − S(from))`.
     pub(crate) fn at(&self, t: u64) -> Result<i64, Error> {
-        let u = Seconds {
-            num: self.n(t) - self.from,
-            den: self.db,
-        };
+        let u = Seconds::new(self.n(t) - self.from, self.db);
         samples(u, self.rate).ok_or_else(|| Error::new("a sample past the arithmetic"))
     }
 
@@ -98,8 +98,11 @@ impl Clock {
 /// How many cuts `[from, to]` has on `tempo`'s segments, without a clock: [`Clock::cuts`]'s
 /// count, for the size (design §10.1: the same at every rate).
 pub(crate) fn cut_count(tempo: &TempoMap, from: u64, to: u64) -> usize {
-    let first = tempo.segments.partition_point(|s| s.from <= from);
-    let last = tempo.segments.partition_point(|s| s.from < to).max(first);
+    let first = tempo.segments().partition_point(|s| s.from() <= from);
+    let last = tempo
+        .segments()
+        .partition_point(|s| s.from() < to)
+        .max(first);
     last - first
 }
 
@@ -140,9 +143,9 @@ impl Origins {
         let a = clock.from as u128 * rate;
         let (num, rest_den) = l.rest;
         let rest = num.unsigned_abs() as u128
-            * (u128::from(tempo.base) / rest_den.unsigned_abs() as u128)
-            * u128::from(tempo.grid);
-        let body = clock.n(tempo.end) as u128 - clock.from as u128;
+            * (u128::from(tempo.base()) / rest_den.unsigned_abs() as u128)
+            * u128::from(tempo.grid());
+        let body = clock.n(tempo.end()) as u128 - clock.from as u128;
         let p = (body + rest)
             .checked_mul(rate)
             .ok_or_else(|| Error::new("a pass past the arithmetic"))?;

@@ -59,6 +59,9 @@ pub(crate) struct Reading {
     last_note: u64,
     last_ramp: (u32, u64),
     last_lane: (u32, u8, u64),
+    /// The tempo map's segments while they are read; the map is made of them and the head's
+    /// numbers once the last is.
+    segments: Vec<Segment>,
 }
 
 impl Reading {
@@ -70,12 +73,7 @@ impl Reading {
                 music: Music::DEFAULT,
                 peak: 0,
                 costs: [0; TIERS],
-                tempo: TempoMap {
-                    grid: 0,
-                    base: 0,
-                    segments: Vec::new(),
-                    end: 0,
-                },
+                tempo: TempoMap::from_parts(0, 0, Vec::new(), 0),
                 looped: None,
                 channels: Vec::new(),
                 notes: Vec::new(),
@@ -87,6 +85,7 @@ impl Reading {
             last_note: 0,
             last_ramp: (0, 0),
             last_lane: (0, 0, 0),
+            segments: Vec::new(),
         }
     }
 
@@ -150,9 +149,8 @@ impl Reading {
                 for cost in &mut p.costs {
                     *cost = input.u64()?;
                 }
-                p.tempo.grid = input.u64()?;
-                p.tempo.base = input.u64()?;
-                p.tempo.end = input.u64()?;
+                let (grid, base, end) = (input.u64()?, input.u64()?, input.u64()?);
+                p.tempo = TempoMap::from_parts(grid, base, Vec::new(), end);
                 Phase::Table(Table::Segments, None)
             }
             Phase::Table(table, None) => {
@@ -163,7 +161,7 @@ impl Reading {
                     Table::Ramps | Table::Lanes => LINE,
                 })?;
                 match table {
-                    Table::Segments => p.tempo.segments.reserve_exact(count),
+                    Table::Segments => self.segments.reserve_exact(count),
                     Table::Channels => p.channels.reserve_exact(count),
                     Table::Notes => p.notes.reserve_exact(count),
                     Table::Ramps => p.ramps.reserve_exact(count),
@@ -174,10 +172,15 @@ impl Reading {
             Phase::Table(table, Some(left)) => {
                 let n = left.min(STEP);
                 for _ in 0..n {
-                    read(&mut input, p, table)?;
+                    read(&mut input, p, &mut self.segments, table)?;
                 }
                 match (left - n, table) {
-                    (0, Table::Segments) => Phase::Loop,
+                    (0, Table::Segments) => {
+                        let t = &p.tempo;
+                        let segments = std::mem::take(&mut self.segments);
+                        p.tempo = TempoMap::from_parts(t.grid(), t.base(), segments, t.end());
+                        Phase::Loop
+                    }
                     (0, Table::Channels) => Phase::Table(Table::Notes, None),
                     (0, Table::Notes) => Phase::Table(Table::Ramps, None),
                     (0, Table::Ramps) => Phase::Table(Table::Lanes, None),
@@ -198,11 +201,11 @@ impl Reading {
                 Phase::Tempo(0)
             }
             Phase::Tempo(first) => {
-                let last = (first + STEP).min(p.tempo.segments.len());
+                let last = (first + STEP).min(p.tempo.segments().len());
                 for k in first..last {
                     check_segment(&p.tempo, k, &mut self.seconds)?;
                 }
-                if last == p.tempo.segments.len() {
+                if last == p.tempo.segments().len() {
                     check_tempo_end(&p.tempo, p.looped, self.seconds)?;
                     Phase::Table(Table::Channels, None)
                 } else {
@@ -263,12 +266,14 @@ impl Reading {
 }
 
 /// One record of `table` onto the piece's.
-fn read(input: &mut In<'_>, p: &mut Piece, table: Table) -> Result<(), Error> {
+fn read(
+    input: &mut In<'_>,
+    p: &mut Piece,
+    segments: &mut Vec<Segment>,
+    table: Table,
+) -> Result<(), Error> {
     match table {
-        Table::Segments => p.tempo.segments.push(Segment {
-            from: input.u64()?,
-            period: input.u64()?,
-        }),
+        Table::Segments => segments.push(Segment::new(input.u64()?, input.u64()?)),
         Table::Channels => p.channels.push(Channel {
             patch: input.u16()?,
             pan: input.i32()?,

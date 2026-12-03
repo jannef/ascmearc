@@ -21,15 +21,15 @@ mod clip;
 pub mod level;
 mod smf;
 
-#[cfg(test)]
+#[cfg(all(test, feature = "serde"))]
 mod abcjs_tests;
-#[cfg(test)]
+#[cfg(all(test, feature = "serde"))]
 mod clip_tests;
-#[cfg(test)]
+#[cfg(all(test, feature = "serde"))]
 mod proptests;
-#[cfg(test)]
+#[cfg(all(test, feature = "serde"))]
 mod read;
-#[cfg(test)]
+#[cfg(all(test, feature = "serde"))]
 mod smf_tests;
 
 use std::fmt;
@@ -37,7 +37,7 @@ use std::fmt;
 use crate::expand::Bar;
 use crate::fixed::Fixed;
 use crate::score::{ChanParam, ChannelRamp, NoteId, NoteParam, NoteRamp, Score};
-use crate::time::{Ratio, Time, lcm};
+use crate::time::{Time, lcm};
 
 pub use clip::clip;
 pub use smf::smf;
@@ -45,6 +45,7 @@ pub use smf::smf;
 /// Why a score cannot be exported. Each names its place in the score as the dump does
 /// (`bar 3:2`).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Error {
     /// The ticks a quarter note the times need pass what the format's header holds.
     Division {
@@ -300,7 +301,7 @@ fn note_steps(ramps: &[&NoteRamp]) -> Vec<Time> {
 }
 
 /// Each segment of the tempo map: where it starts, and its period (seconds a whole note).
-fn tempos(score: &Score) -> Vec<(Time, Ratio)> {
+fn tempos(score: &Score) -> Vec<(Time, Time)> {
     let d = i64::try_from(score.tempo.grid).expect("D is at most 2^32");
     let b = i64::try_from(score.tempo.base).expect("B fits");
     score
@@ -318,7 +319,7 @@ fn tempos(score: &Score) -> Vec<(Time, Ratio)> {
 /// A period (seconds a whole note) as whole `1/units` seconds a quarter note, rounded to the
 /// nearest, halves up: microseconds for a `.mid` (`units` 10^6), tens of nanoseconds for a
 /// Clip File (10^8).
-fn per_quarter(period: Ratio, units: i128) -> Option<u64> {
+fn per_quarter(period: Time, units: i128) -> Option<u64> {
     let n = i128::from(period.num()) * units;
     let d = i128::from(period.den()) * 4;
     u64::try_from((2 * n + d).div_euclid(2 * d)).ok()

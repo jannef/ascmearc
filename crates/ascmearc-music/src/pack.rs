@@ -255,7 +255,7 @@ pub fn pack(score: &Score, patches: &[Sound], music: &Music) -> Result<Vec<u8>, 
         };
         channels.push(Channel {
             patch: u16::try_from(index).map_err(|_| Error::new("too many patches"))?,
-            pan: channel.pan.0,
+            pan: channel.pan.raw(),
             players: channel.players,
         });
         tails.push(tail_us(sound));
@@ -284,17 +284,17 @@ pub fn pack(score: &Score, patches: &[Sound], music: &Music) -> Result<Vec<u8>, 
             .ticks(t)
             .ok_or_else(|| Error::new(format!("{t} is off the tempo map's grid")))
     };
-    let piece_gain = i64::from(score.gain.0);
+    let piece_gain = i64::from(score.gain.raw());
     let mut notes = Vec::with_capacity(score.notes.len());
     for note in &score.notes {
         let channel = &score.channels[usize::from(note.channel)];
         let sound = used[usize::from(channels[usize::from(note.channel)].patch)];
-        let gain = i64::from(note.gain.0) + i64::from(channel.gain.0) + piece_gain;
+        let gain = i64::from(note.gain.raw()) + i64::from(channel.gain.raw()) + piece_gain;
         notes.push(Note {
             onset: ticks(note.onset)?,
             end: ticks(note.end())?,
             channel: note.channel,
-            pitch: note.pitch.0,
+            pitch: note.pitch.raw(),
             gain: i32::try_from(gain)
                 .map_err(|_| Error::new(format!("note {}: its gain does not fit", note.id)))?,
             seed: slot::seed(sound.seed.as_deref().unwrap_or(&sound.id), note.id),
@@ -307,11 +307,16 @@ pub fn pack(score: &Score, patches: &[Sound], music: &Music) -> Result<Vec<u8>, 
             param: match ramp.param {
                 NoteParam::Gain => 0,
                 NoteParam::Pitch => 1,
+                other => {
+                    return Err(Error::new(format!(
+                        "a note ramp of {other:?}, which no packed piece holds"
+                    )));
+                }
             },
             from: ticks(ramp.from)?,
             to: ticks(ramp.to)?,
-            start: ramp.start.0,
-            end: ramp.end.0,
+            start: ramp.start.raw(),
+            end: ramp.end.raw(),
         });
     }
     let mut lanes = Vec::with_capacity(score.channel_ramps.len());
@@ -321,11 +326,16 @@ pub fn pack(score: &Score, patches: &[Sound], music: &Music) -> Result<Vec<u8>, 
             param: match ramp.param {
                 ChanParam::Gain => 0,
                 ChanParam::Pan => 1,
+                other => {
+                    return Err(Error::new(format!(
+                        "a lane of {other:?}, which no packed piece holds"
+                    )));
+                }
             },
             from: ticks(ramp.from)?,
             to: ticks(ramp.to)?,
-            start: ramp.start.0,
-            end: ramp.end.0,
+            start: ramp.start.raw(),
+            end: ramp.end.raw(),
         });
     }
     let looped = match score.looped {
@@ -377,13 +387,13 @@ impl Piece {
             out.u64(cost);
         }
         let t = &self.tempo;
-        out.u64(t.grid);
-        out.u64(t.base);
-        out.u64(t.end);
-        out.len(t.segments.len());
-        for s in &t.segments {
-            out.u64(s.from);
-            out.u64(s.period);
+        out.u64(t.grid());
+        out.u64(t.base());
+        out.u64(t.end());
+        out.len(t.segments().len());
+        for s in t.segments() {
+            out.u64(s.from());
+            out.u64(s.period());
         }
         match self.looped {
             Some(l) => {
@@ -492,7 +502,7 @@ impl Piece {
     /// Note `k` against its range and the onset before it, `last`.
     pub(crate) fn check_note(&self, k: usize, last: &mut u64) -> Result<(), Error> {
         let n = &self.notes[k];
-        if n.onset < *last || n.onset >= n.end || n.end > self.tempo.end {
+        if n.onset < *last || n.onset >= n.end || n.end > self.tempo.end() {
             return Err(Error::new(format!(
                 "note {k}: from {} to {} is out of order or of the piece",
                 n.onset, n.end
@@ -540,7 +550,7 @@ impl Piece {
         if l.owner as usize >= self.channels.len() {
             return fail(format!("lane {k}: channel {} of none", l.owner));
         }
-        if (l.owner, l.param, l.from) < *last || l.from > l.to || l.to > self.tempo.end {
+        if (l.owner, l.param, l.from) < *last || l.from > l.to || l.to > self.tempo.end() {
             return fail(format!("lane {k}: out of order or of the piece"));
         }
         *last = (l.owner, l.param, l.from);
@@ -657,17 +667,17 @@ pub(crate) fn check_music(m: &Music) -> Result<(), Error> {
 /// [`check_tempo_end`].
 pub(crate) fn check_tempo_head(t: &TempoMap) -> Result<(), Error> {
     let fail = |what: String| Err(Error::new(what));
-    if t.grid == 0 || t.grid > GRID {
-        return fail(format!("a grid of {}", t.grid));
+    if t.grid() == 0 || t.grid() > GRID {
+        return fail(format!("a grid of {}", t.grid()));
     }
-    if t.base == 0 || t.base > BASE_MAX {
-        return fail(format!("a base of {}", t.base));
+    if t.base() == 0 || t.base() > BASE_MAX {
+        return fail(format!("a base of {}", t.base()));
     }
-    if t.end == 0 {
+    if t.end() == 0 {
         return fail("a piece of no length".into());
     }
-    if t.segments.is_empty() || t.segments.len() as u64 > SEGMENTS_MAX {
-        return fail(format!("{} tempo segments", t.segments.len()));
+    if t.segments().is_empty() || t.segments().len() as u64 > SEGMENTS_MAX {
+        return fail(format!("{} tempo segments", t.segments().len()));
     }
     Ok(())
 }
@@ -675,22 +685,22 @@ pub(crate) fn check_tempo_head(t: &TempoMap) -> Result<(), Error> {
 /// Segment `k`: its order, its period, and its length added to `seconds` (over `D × B`).
 pub(crate) fn check_segment(t: &TempoMap, k: usize, seconds: &mut u128) -> Result<(), Error> {
     let fail = |what: String| Err(Error::new(what));
-    let base = u128::from(t.base);
-    let s = t.segments[k];
+    let base = u128::from(t.base());
+    let s = t.segments()[k];
     let first = k == 0;
-    let previous = (!first).then(|| t.segments[k - 1].from);
-    if (first && s.from != 0) || previous.is_some_and(|p| s.from <= p) || s.from >= t.end {
+    let previous = (!first).then(|| t.segments()[k - 1].from());
+    if (first && s.from() != 0) || previous.is_some_and(|p| s.from() <= p) || s.from() >= t.end() {
         return fail(format!("tempo segment {k} is out of order"));
     }
     // A period of `p / B` seconds is in [2^-14, 2^15]: `p × 2^14 ≥ B` and `p ≤ 2^15 × B`.
-    let p = u128::from(s.period);
+    let p = u128::from(s.period());
     if p << 14 < base || p > base << 15 {
         return fail(format!("tempo segment {k}: a period out of range"));
     }
     // The next segment's order is checked on its own turn; here only its distance.
-    let next = t.segments.get(k + 1).map_or(t.end, |n| n.from);
+    let next = t.segments().get(k + 1).map_or(t.end(), |n| n.from());
     let Some(sum) = next
-        .checked_sub(s.from)
+        .checked_sub(s.from())
         .and_then(|ticks| u128::from(ticks).checked_mul(p))
         .and_then(|n| seconds.checked_add(n))
     else {
@@ -707,18 +717,19 @@ pub(crate) fn check_tempo_end(
     mut seconds: u128,
 ) -> Result<(), Error> {
     let fail = |what: String| Err(Error::new(what));
-    let base = u128::from(t.base);
+    let base = u128::from(t.base());
     // Seconds over D × B, then with the rest's.
-    let db = u128::from(t.grid) * base;
+    let db = u128::from(t.grid()) * base;
     if let Some(l) = looped {
         let (num, den) = l.rest;
-        if l.from >= t.end || num < 0 || den <= 0 || !t.base.is_multiple_of(den.unsigned_abs()) {
+        if l.from >= t.end() || num < 0 || den <= 0 || !t.base().is_multiple_of(den.unsigned_abs())
+        {
             return fail("the loop's place or its rest is out of range".into());
         }
         // `num / den` = `num × (B / den) / B`, over `D × B`: times `D` again.
         let rest = u128::from(num.unsigned_abs())
             .checked_mul(base / u128::from(den.unsigned_abs()))
-            .and_then(|r| r.checked_mul(u128::from(t.grid)));
+            .and_then(|r| r.checked_mul(u128::from(t.grid())));
         seconds = match rest.and_then(|r| seconds.checked_add(r)) {
             Some(s) => s,
             None => return fail("the loop's rest is past the piece's limit".into()),

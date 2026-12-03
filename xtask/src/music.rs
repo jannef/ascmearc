@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 use ascmearc_music::{Music, Quality, Timed};
 use ascmearc_score::expand::{Limits, expand, tunes};
 use ascmearc_score::perform::file::{Defaults, Performance};
-use ascmearc_score::perform::{Texts, compile};
+use ascmearc_score::perform::{Sources, compile_piece};
 use ascmearc_score::score::Score;
 use ascmearc_score::time::Time;
 use ascmearc_score::{dump, midi};
@@ -148,15 +148,11 @@ pub fn run(args: &[String]) -> Result<(), String> {
         };
         let perf: Performance =
             toml::from_str(&perf_text).map_err(|e| format!("{}: {e}", perf_path.display()))?;
-        let texts = Texts {
-            score: &abc,
-            performance: &perf_text,
-            defaults: &defaults_text,
-        };
-        let compiled = match compile(&texts, &perf, &defaults, &Limits::DEFAULT) {
+        let sources = Sources::new(&abc, &perf_text, &defaults_text);
+        let compiled = match compile_piece(&sources, &perf, &defaults, &Limits::DEFAULT) {
             Ok(c) => c,
             Err(errors) => {
-                for e in &errors {
+                for e in errors.errors() {
                     eprintln!("{}: {e}", piece.display());
                 }
                 failed.push(stem);
@@ -368,13 +364,9 @@ pub(crate) fn seed_pieces() -> Result<Vec<Vec<u8>>, String> {
     let mut out = Vec::new();
     for (abc, perf_text) in pieces {
         let perf: Performance = toml::from_str(&perf_text).map_err(|e| e.to_string())?;
-        let texts = Texts {
-            score: &abc,
-            performance: &perf_text,
-            defaults: &defaults_text,
-        };
-        let score = compile(&texts, &perf, &defaults, &Limits::DEFAULT)
-            .map_err(|e| e[0].to_string())?
+        let sources = Sources::new(&abc, &perf_text, &defaults_text);
+        let score = compile_piece(&sources, &perf, &defaults, &Limits::DEFAULT)
+            .map_err(|e| e.first().to_string())?
             .score;
         out.push(ascmearc_music::pack(&score, &patches, &Music::DEFAULT).map_err(|e| e.0)?);
     }
@@ -387,7 +379,7 @@ fn read(path: &Path) -> Result<String, String> {
 
 /// A performance for a score that has none: each voice of its first tune on `sine`.
 fn plain(abc: &str) -> Result<String, String> {
-    let parsed = ascmearc_score::abc::parse(abc).map_err(|e| e.errors[0].to_string())?;
+    let parsed = ascmearc_score::abc::parse(abc).map_err(|e| e.first().to_string())?;
     let first = tunes(&parsed.file).first().copied();
     let t = expand(abc, &parsed.file, first, &Limits::DEFAULT).map_err(|e| e.to_string())?;
     let mut out: String = t

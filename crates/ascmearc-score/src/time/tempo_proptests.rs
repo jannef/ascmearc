@@ -62,7 +62,7 @@ fn small_plan() -> impl Strategy<Value = TempoPlan> {
                     at: s16(at),
                     period,
                 }));
-                let periods: Vec<(Ratio, i64)> =
+                let periods: Vec<(Time, i64)> =
                     ramps.iter().map(|(_, p, step)| (*p, *step)).collect();
                 let ramps = disjoint(ramps.into_iter().map(|r| r.0).collect())
                     .into_iter()
@@ -101,7 +101,7 @@ fn small_plan() -> impl Strategy<Value = TempoPlan> {
 /// ramp, else the latest of the base tempos outside every ramp and the ramps' ends (a base
 /// tempo winning at one place); times a fermata's factor under one. `skip` leaves a ramp out,
 /// to find what is in force where it starts.
-fn layered(plan: &TempoPlan, x: Time, skip: Option<usize>) -> Ratio {
+fn layered(plan: &TempoPlan, x: Time, skip: Option<usize>) -> Time {
     for (i, r) in plan.ramps.iter().enumerate() {
         if Some(i) != skip && r.from <= x && x < r.to {
             let p0 = layered(plan, r.from, Some(i));
@@ -128,8 +128,8 @@ fn layered(plan: &TempoPlan, x: Time, skip: Option<usize>) -> Ratio {
             .enumerate()
             .any(|(i, r)| Some(i) != skip && r.from <= at && at < r.to)
     };
-    let mut best: Option<(Time, u8, Ratio)> = None; // (place, base tempo first at a tie, period)
-    let mut offer = |at: Time, rank: u8, p: Ratio| {
+    let mut best: Option<(Time, u8, Time)> = None; // (place, base tempo first at a tie, period)
+    let mut offer = |at: Time, rank: u8, p: Time| {
         if at <= x && best.is_none_or(|(b, r, _)| (at, rank) >= (b, r)) {
             best = Some((at, rank, p));
         }
@@ -147,7 +147,7 @@ fn layered(plan: &TempoPlan, x: Time, skip: Option<usize>) -> Ratio {
     best.expect("a tempo at 0").2
 }
 
-fn direct(plan: &TempoPlan, x: Time) -> Ratio {
+fn direct(plan: &TempoPlan, x: Time) -> Time {
     let p = layered(plan, x, None);
     if plan.fermatas.iter().any(|f| f.from <= x && x < f.to) {
         p.checked_mul(plan.fermata).unwrap()

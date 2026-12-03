@@ -15,9 +15,16 @@
 //! ([`perform::file::Defaults::standard`]) and a performance can be built in code, so ABC text
 //! becomes a score with no file at all (the example in [`perform`]).
 //!
-//! The crate knows nothing of the game: no dependency but `serde_spanned` (and `serde`, for the
-//! performance file), no I/O, no clock, no threads, no
-//! `unsafe`, and **no floating-point arithmetic** (§14), which the lint below and
+//! Every stage that reads text speaks in one [`Diagnostic`] (its text, its severity, its line
+//! and column, and for the score the construct and the standard's section) and refuses its
+//! input with [`Diagnostics`], so a caller handles one error type whichever stage stopped.
+//! The types another program reads but does not build are `#[non_exhaustive]`, with
+//! constructors, and the representations that are the crate's own are behind accessors, so
+//! that the API can grow without a break.
+//!
+//! The crate knows nothing of the game: no dependency by default (the `serde` feature brings
+//! `serde` and `serde_spanned`, to read a performance file from toml), no I/O, no clock, no
+//! threads, no `unsafe`, and **no floating-point arithmetic** (§14), which the lint below and
 //! `float_tests` hold it to. Time is rationals and values are fixed point ([`fixed`]), so that
 //! a piece compiles to the same events on every machine.
 //!
@@ -26,6 +33,7 @@
 #![deny(clippy::float_arithmetic)]
 
 pub mod abc;
+pub mod diagnostic;
 pub mod dump;
 pub mod expand;
 pub mod fixed;
@@ -35,6 +43,8 @@ pub mod perform;
 pub mod report;
 pub mod score;
 pub mod time;
+
+pub use diagnostic::{Diagnostic, Diagnostics};
 
 #[cfg(test)]
 mod float_tests;

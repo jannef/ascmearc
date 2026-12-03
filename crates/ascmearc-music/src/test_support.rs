@@ -1,9 +1,10 @@
 //! The tests' shared fixtures: pieces compiled from ABC and a performance file, as the loader
 //! will compile them, on a sine patch.
 
+use ascmearc_score::Diagnostics;
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::{Defaults, Performance};
-use ascmearc_score::perform::{PieceError, Texts, compile};
+use ascmearc_score::perform::{Sources, compile_piece};
 use ascmearc_score::report::Compiled;
 use ascmearc_score::score::Score;
 use ascmearc_synth::sound::{Layer, Move, Sound, Wave};
@@ -43,22 +44,17 @@ pub(crate) fn patches() -> Vec<Sound> {
 }
 
 /// `abc` compiled with the performance `perf`, or the compile's errors.
-pub(crate) fn try_compiled(abc: &str, perf: &str) -> Result<Compiled, Vec<PieceError>> {
+pub(crate) fn try_compiled(abc: &str, perf: &str) -> Result<Compiled, Diagnostics> {
     let p: Performance = toml::from_str(perf).expect("the performance is toml");
     let d: Defaults = toml::from_str(DEFAULTS).expect("the defaults are toml");
-    let texts = Texts {
-        score: abc,
-        performance: perf,
-        defaults: DEFAULTS,
-    };
-    compile(&texts, &p, &d, &Limits::DEFAULT)
+    compile_piece(&Sources::new(abc, perf, DEFAULTS), &p, &d, &Limits::DEFAULT)
 }
 
 /// `abc` compiled with the performance `perf`, with the compile's report.
 pub(crate) fn compiled(abc: &str, perf: &str) -> Compiled {
     match try_compiled(abc, perf) {
         Ok(c) => c,
-        Err(e) => panic!("{}", e[0]),
+        Err(e) => panic!("{}", e.first()),
     }
 }
 

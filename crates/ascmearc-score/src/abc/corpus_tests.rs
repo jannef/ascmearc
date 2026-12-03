@@ -64,7 +64,7 @@ pub(crate) fn read(path: &Path) -> String {
     fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
-pub(crate) fn lines(diagnostics: &[super::Diagnostic]) -> String {
+pub(crate) fn lines(diagnostics: &[crate::Diagnostic]) -> String {
     diagnostics.iter().map(|d| format!("{d}\n")).collect()
 }
 
@@ -187,7 +187,7 @@ fn every_refused_case_gives_its_errors() {
         match refused {
             Ok(Ok(_)) => failures.push(format!("{name}: parsed and expanded, and must not")),
             Ok(Err(error)) => {
-                let got = lines(&[error]);
+                let got = lines(&error.errors);
                 if got != expected {
                     failures.push(format!(
                         "{name}: the errors differ\n--- expected\n{expected}--- got\n{got}"

@@ -11,9 +11,10 @@ use super::{MusicLimits, MusicPiece, Pieces, cues, voices};
 use crate::content::sound::Sounds;
 use crate::content::{ContentError, ContentFiles};
 use ascmearc_music::{Music, pack, tail_us, timed_size};
+use ascmearc_score::diagnostic::{Diagnostic, Origin};
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::{Defaults, Performance};
-use ascmearc_score::perform::{PieceError, Texts, compile};
+use ascmearc_score::perform::{Sources, compile_piece};
 use ascmearc_synth::{Sound, validate_patch};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -196,17 +197,12 @@ impl Piece<'_> {
         let (score_path, score_text) = self.score;
         let (perf_path, perf_text) = self.performance;
         let perf: Performance = toml::from_str(perf_text).map_err(toml_error(perf_path))?;
-        let texts = Texts {
-            score: score_text,
-            performance: perf_text,
-            defaults: self.defaults.1,
-        };
-        let bounds = Limits {
-            bars: limits.bars,
-            notes: limits.notes,
-        };
-        let compiled = compile(&texts, &perf, defaults, &bounds)
-            .map_err(|errors| self.placed(errors.into_iter().next()))?;
+        let sources = Sources::new(score_text, perf_text, self.defaults.1);
+        let mut bounds = Limits::DEFAULT;
+        bounds.bars = limits.bars;
+        bounds.notes = limits.notes;
+        let compiled = compile_piece(&sources, &perf, defaults, &bounds)
+            .map_err(|e| self.placed(e.first()))?;
         let score = &compiled.score;
         if score.channels.len() > limits.channels as usize {
             return Err(ContentError::new(
@@ -246,8 +242,8 @@ impl Piece<'_> {
                 patches.push(patch.clone());
             }
         }
-        let count = voices::check(&compiled, &tails, limits.voices, &perf, &texts)
-            .map_err(|e| self.placed(Some(e)))?;
+        let count = voices::check(&compiled, &tails, limits.voices, &perf, &sources)
+            .map_err(|e| self.placed(&e))?;
         let mix = sounds.mix();
         let asks_hall = (perf.piece.as_ref()).and_then(|piece| piece.get_ref().hall.as_ref());
         let hall = match asks_hall {
@@ -305,14 +301,11 @@ impl Piece<'_> {
     }
 
     /// The compile's first error, in the file it names.
-    fn placed(&self, error: Option<PieceError>) -> ContentError {
-        let Some(error) = error else {
-            return ContentError::new(self.score.0, "does not compile");
-        };
-        let file = match &error {
-            PieceError::Score(_) => self.score.0,
-            PieceError::Performance(_) => self.performance.0,
-            PieceError::Defaults(_) => self.defaults.0,
+    fn placed(&self, error: &Diagnostic) -> ContentError {
+        let file = match error.origin() {
+            Origin::Performance => self.performance.0,
+            Origin::Defaults => self.defaults.0,
+            _ => self.score.0,
         };
         ContentError::new(file, error.to_string())
     }
