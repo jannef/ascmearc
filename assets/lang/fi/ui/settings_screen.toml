@@ -127,7 +127,7 @@ text = "Asetukset tallentuvat heti, kun muutat niitä."
 
 [back_page_help]
 of = "dc1854"
-text = "Takaisin sivuihin; muutokset on jo tallennettu."
+text = "Takaisin luetteloon; muutokset on jo tallennettu."
 
 [clock]
 of = "0803e7"
