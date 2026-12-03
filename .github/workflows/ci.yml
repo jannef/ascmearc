@@ -32,6 +32,10 @@ jobs:
   # its files touch and every workspace crate that depends on them (`affected-crates.sh`; `none`
   # when no crate reads what changed), on a push or a manual run, or if this job fails, the whole
   # workspace (docs/dev/merging.md "CI on a pull request").
+  # `build`, `deny`, `smoke`, `wiki`, and `abc` say whether the other jobs and steps have
+  # anything to check on a pull request, from the files it touches: `true` on a push, a manual
+  # run, a PR that touches `.github/`, or one too big to list, and empty (the job runs) if this
+  # job fails. Each pattern names what its job reads: widen it when the job reads more.
   changes:
     name: What changed
     runs-on: ubuntu-latest
@@ -40,6 +44,11 @@ jobs:
       web: ${{ steps.diff.outputs.web }}
       packages: ${{ steps.diff.outputs.packages }}
       crate_dirs: ${{ steps.diff.outputs.crate_dirs }}
+      build: ${{ steps.diff.outputs.build }}
+      deny: ${{ steps.diff.outputs.deny }}
+      smoke: ${{ steps.diff.outputs.smoke }}
+      wiki: ${{ steps.diff.outputs.wiki }}
+      abc: ${{ steps.diff.outputs.abc }}
     steps:
       - uses: actions/checkout@v5
         if: github.event_name == 'pull_request'
@@ -59,8 +68,12 @@ jobs:
           web=true
           packages=--workspace
           crate_dirs=
+          all=true
+          files=
           if [ "$EVENT" = pull_request ]; then
             files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')
+            if [ -n "$files" ] && [ "$(wc -l <<< "$files")" -lt 3000 ] \
+              && ! grep -q '^\.github/' <<< "$files"; then all=false; fi
             if [ -n "$files" ] && ! grep -qv '^docs/design/' <<< "$files"; then code=false; fi
             # The API lists at most 3000 files; a bigger PR runs everything.
             if [ -n "$files" ] && [ "$(wc -l <<< "$files")" -lt 3000 ] \
@@ -78,11 +91,35 @@ jobs:
               if [ -n "$files" ] && ! grep -Eqv "$prose" <<< "$files"; then web=false; fi
             fi
           fi
+          # `true` when a changed file matches $1 and not $2.
+          hits() {
+            kept=$(grep -Ev "${2:-^$}" <<< "$files") || true
+            if [ "$all" = true ] || grep -Eq "$1" <<< "$kept"; then
+              echo true
+            else
+              echo false
+            fi
+          }
+          # What a build reads: the crates, the content their build scripts embed, the notices
+          # the credits screen embeds, the manifests, cargo's configuration, the toolchain.
+          build='^(crates|assets|\.cargo)/|^(Cargo\.toml|Cargo\.lock|rust-toolchain\.toml|THIRD_PARTY_LICENSES\.html|NOTICE[^/]*)$'
           {
             echo "code=$code"
             echo "web=$web"
             echo "packages=$packages"
             echo "crate_dirs=$crate_dirs"
+            # `wasm32 check` and `Release configuration`.
+            echo "build=$(hits "$build")"
+            # `cargo-deny`: the dependency graph, and the licences' configuration and output.
+            echo "deny=$(hits '(^|/)Cargo\.(toml|lock)$|^(deny\.toml|about\.toml|about\.hbs|THIRD_PARTY_LICENSES\.html|rust-toolchain\.toml)$|^\.cargo/')"
+            # The smoke tests and the goldens: the game (every crate but the CLI and the web's
+            # audio module), xtask (its captures), and the references.
+            echo "smoke=$(hits "$build|^(xtask|tests/golden)/" '^(crates/ascmearc-(cli|worklet)|xtask/src/wiki)/')"
+            # The wiki: its pages, xtask, and the content as core and the assets crate load it
+            # (not the client, the engine, the icon, the CLI, or the web's audio module).
+            echo "wiki=$(hits "$build|^(wiki|xtask)/" '^crates/(ascmearc|ascmearc-(cli|engine|icon|worklet))/')"
+            # The abcjs oracle: its tool, the score crate's corpus and notes, the game's pieces.
+            echo "abc=$(hits '^(tools/abc-oracle|crates/ascmearc-score|assets/music)/|^xtask/src/(abc_oracle|main)\.rs$')"
           } >> "$GITHUB_OUTPUT"
 
   # The job's name is a required check of main's branch protection: renaming it means updating
@@ -171,14 +208,18 @@ jobs:
       # The player wiki (wiki/, mdBook): its tables are generated here from the game data (they are
       # not committed), the book must build, and every link in it must lead to a page and anchor.
       - name: Install mdBook
+        if: needs.changes.outputs.wiki != 'false'
         uses: taiki-e/install-action@v2
         with:
           tool: mdbook@0.5.4
       - name: Generate, build, and check the links of the wiki
+        if: needs.changes.outputs.wiki != 'false'
         run: cargo xtask wiki --check-links
-      # --capture renders offscreen (no window), so no X server is needed; Mesa lavapipe
-      # provides a software Vulkan adapter.
+      # The smoke tests and the goldens run when the game, xtask, or the references may have
+      # changed (`smoke`). --capture renders offscreen (no window), so no X server is needed; Mesa
+      # lavapipe provides a software Vulkan adapter.
       - name: Screenshot smoke test (software Vulkan)
+        if: needs.changes.outputs.smoke != 'false'
         env:
           WGPU_BACKEND: vulkan
         run: cargo xtask smoke
@@ -186,11 +227,12 @@ jobs:
       # button, a resume, SIGTERM) on an Xvfb the command starts itself (#2274; docs/dev/cli.md
       # "Window smoke test").
       - name: Window smoke test (Xvfb, software Vulkan)
+        if: needs.changes.outputs.smoke != 'false'
         env:
           WGPU_BACKEND: vulkan
         run: cargo xtask window-smoke
       - name: Golden screenshots
-        if: hashFiles('tests/golden/*.png') != ''
+        if: needs.changes.outputs.smoke != 'false' && hashFiles('tests/golden/*.png') != ''
         env:
           WGPU_BACKEND: vulkan
         run: cargo xtask golden
@@ -205,7 +247,7 @@ jobs:
   wasm:
     name: wasm32 check
     needs: changes
-    if: ${{ !cancelled() && !inputs.update_golden && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && !inputs.update_golden && needs.changes.outputs.code != 'false' && needs.changes.outputs.build != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -222,7 +264,7 @@ jobs:
   abc-oracle:
     name: abcjs oracle (non-blocking)
     needs: changes
-    if: ${{ !cancelled() && !inputs.update_golden && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && !inputs.update_golden && needs.changes.outputs.code != 'false' && needs.changes.outputs.abc != 'false' }}
     continue-on-error: true
     runs-on: ubuntu-latest
     steps:
@@ -246,7 +288,7 @@ jobs:
   release-config:
     name: Release configuration (no test world)
     needs: changes
-    if: ${{ !cancelled() && !inputs.update_golden && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && !inputs.update_golden && needs.changes.outputs.code != 'false' && needs.changes.outputs.build != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -389,7 +431,7 @@ jobs:
   deny:
     name: cargo-deny
     needs: changes
-    if: ${{ !cancelled() && !inputs.update_golden && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && !inputs.update_golden && needs.changes.outputs.code != 'false' && needs.changes.outputs.deny != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

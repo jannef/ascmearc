@@ -28,9 +28,26 @@ looks only under the crates tested. The rest of the set:
 - Other prose (`docs/`, `spec/`, `ops/`, Markdown at the root) runs no clippy or tests; any other
   file outside the crates (`assets/`, `mods/`, `tests/`, ...) runs everything.
 
-A push to `main` and a manual run (`workflow_dispatch`) run the whole workspace, so a break the
-filter missed shows on `main`'s CI after the merge. When a crate starts reading a file outside its
-directory, add it to the script's `read_by` list.
+The other jobs, and some steps of `Linux (wiki, smoke, golden)`, run on a pull request only when
+it touches what they read: the `What changed` job's flags, each a file pattern in
+`.github/workflows/ci.yml`. A skipped job counts as passing.
+
+| Job or step | Runs on a PR that touches |
+|---|---|
+| `wasm32 check`, `Release configuration` (`build`) | `crates/`, `assets/`, `.cargo/`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `THIRD_PARTY_LICENSES.html`, `NOTICE*` (the build scripts embed the content and the notices) |
+| `cargo-deny` (`deny`) | any `Cargo.toml`, `Cargo.lock`, `deny.toml`, `about.toml`, `about.hbs`, `THIRD_PARTY_LICENSES.html`, `rust-toolchain.toml`, `.cargo/` |
+| The smoke tests and the goldens (`smoke`) | what `build` reads but the CLI's and the worklet's crates, `xtask/` but `xtask/src/wiki/`, `tests/golden/` |
+| The wiki's generation and links (`wiki`) | what `build` reads but the client, engine, icon, CLI, and worklet crates; `wiki/`, `xtask/` |
+| `abcjs oracle` (`abc`) | `tools/abc-oracle/`, `crates/ascmearc-score/` (the corpus and its notes), `assets/music/`, `xtask/src/abc_oracle.rs`, `xtask/src/main.rs` |
+
+The vast level, docs-check, hygiene, and language checks run on every PR that builds; the music
+check runs when `xtask` is among the crates tested. A PR that touches `.github/`, or more files
+than the API lists, runs everything.
+
+A push to `main` and a manual run (`workflow_dispatch`) run the whole workspace and every job, so
+a break the filter missed shows on `main`'s CI after the merge. When a crate starts reading a file
+outside its directory, add it to the script's `read_by` list; when a job starts reading more, widen
+its pattern in `ci.yml`.
 
 ## The integrator's merge
 
