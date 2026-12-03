@@ -46,10 +46,11 @@ five libraries declare their own `rust-version`, the oldest Rust they were measu
 | `ascmearc-synth` | 1.88 | `let` chains, `as_chunks` on slices (and 1.87's `is_multiple_of`) |
 | `ascmearc-music` | 1.88 | `let` chains |
 
-`ascmearc-music` was at 1.99 while it named `ascmearc-score` with `default-features = false`,
-which Cargo before 1.99 refuses when the workspace's entry leaves default features on.
-`ascmearc-score` has no default features since #2440 (`ascmearc-core` and xtask ask for its
-`serde`), so music names it plainly and is back at 1.88.
+`ascmearc-music` was at 1.99 while it named `ascmearc-score` through the workspace's entry with
+`default-features = false`, which Cargo before 1.99 refuses when the workspace's entry leaves
+default features on. Since #2445 it names score and synth as path dependencies without their
+default features (the next paragraph), which Cargo 1.88 accepts: `cargo xtask msrv` builds it
+there.
 
 How it was measured (2026-12): each library as a path dependency of a package outside the
 workspace, with the workspace's `Cargo.lock`: 1.87 fails (`let` chains, `as_chunks`), 1.88
@@ -87,8 +88,9 @@ without `f64::round` (a cast and its exact remainder; a property test holds it t
 features, and with every feature but `std`, for `thumbv7em-none-eabihf`, a target with no
 `std` at all (on `wasm32-unknown-unknown` a dependency that needs `std` would still build).
 Everything but `ascmearc-lang`'s `toml` builds for `thumbv6m-none-eabi` too, which has no
-atomics (`toml` needs `Arc`). `cargo test -p xtask` fails when a library lacks the default `std`
-feature or the `no_std` line.
+atomics (`toml` needs `Arc`). CI's `wasm32 check` job runs clippy on the same two passes
+(`.github/workflows/ci.yml`, without building xtask: keep its crate and feature lists in step).
+`cargo test -p xtask` fails when a library lacks the default `std` feature or the `no_std` line.
 
 **The app icon in a release** (`docs/dev/icon.md`): no icon file is committed, each is drawn
 where it is needed. The Windows `.exe` embeds its `.ico` at build time (`crates/ascmearc/build.rs`,
