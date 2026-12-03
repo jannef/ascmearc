@@ -731,9 +731,8 @@ and are **dev-only**.
 - `quests`: the quest log, the campaign's errand first (`Your errand (errand): …`, no giver;
   `docs/dev/quests.md` "The errand"), then the active quests: name, stage, giver, objective, and
   status, `Rats in the arena (active, from the old hermit): Kill 3 giant rats in the Arena. 0 / 3
-  killed.`; a
-  quarrel's wizards met and where each stands after it, `[Mistress Stormwell allied, Master
-  Bookhold hostile, Master Brasswright turned]`.
+  killed.`; a quarrel's wizards met and where each stands after it, `[Mistress Stormwell allied,
+  Master Bookhold hostile, Master Brasswright turned]`.
 - `messages`: the last ten messages of the log, oldest first, a line each with its repeats
   (`You open the door. (×2)`), keys written as their command (`{key:help}`); in `--lang`'s
   language. The log holds entries, so the words are the language's data under `assets/lang/`
