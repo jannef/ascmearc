@@ -2979,7 +2979,8 @@ mod tests {
         assert_eq!(names(&app), [ScreenName::Dialogue]);
         assert_eq!(topics(&app)[0], "Rats in the arena");
         let game = app.game();
-        assert_eq!(game.world.perception().quests().len(), 1);
+        // The showcase's errand (#2714) and the hermit's quest.
+        assert_eq!(game.world.perception().quests().len(), 2);
         // Esc leaves; the next press is gameplay again.
         frame(&mut app, &[ESC, WAIT]);
         assert!(names(&app).is_empty());

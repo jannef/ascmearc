@@ -250,7 +250,13 @@ mod tests {
     #[test]
     fn it_lists_the_quests_and_shows_the_selected_ones_details() {
         let world = with_quests();
-        let screen = QuestScreen::new(Some(&world.perception()));
+        let mut screen = QuestScreen::new(Some(&world.perception()));
+        // The showcase's errand first (#2714), with no giver's words.
+        let shown = drawn(&screen, 80, 30);
+        assert!(shown.contains("> Your errand"), "{shown}");
+        assert!(shown.contains("You have not found Stonebiter."), "{shown}");
+        assert!(!shown.contains("The old hermit:"), "{shown}");
+        screen.handle(&Press::nav(Nav::Down), &Bindings::default());
         let shown = drawn(&screen, 80, 30);
         for expected in [
             " Quests ",
@@ -276,7 +282,9 @@ mod tests {
             screen.handle(&Press::nav(Nav::Down), &b),
             ScreenAction::Stay
         );
-        assert_eq!(screen.selected, 0, "one quest: the list wraps onto it");
+        assert_eq!(screen.selected, 1, "the errand, then the quest");
+        screen.handle(&Press::nav(Nav::Down), &b);
+        assert_eq!(screen.selected, 0, "the list wraps");
         assert_eq!(screen.handle(&typed("q"), &b), ScreenAction::Close);
         assert_eq!(
             screen.handle(&Press::nav(Nav::Back), &b),
@@ -313,6 +321,8 @@ mod tests {
         assert!(at("Active") < at("Rats in the arena"));
         assert!(at("Rats in the arena") < at("Done"));
         assert!(at("Done") < at("Three apples"));
+        // Past the errand and the hermit's quest.
+        screen.handle(&Press::nav(Nav::Down), &b);
         screen.handle(&Press::nav(Nav::Down), &b);
         let shown = drawn(&screen, 80, 30);
         assert!(shown.contains("> Three apples"), "{shown}");
