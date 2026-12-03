@@ -3,6 +3,41 @@
 
 use super::*;
 
+/// One of the fallen, one who left the showcase by its cart road (a loss), and one who left
+/// with Stonebiter (a victory, which the Graveyard does not list).
+const GRAVEYARD_DEPARTED: &str = r#"
+[[fallen]]
+name = "Brakka"
+race = "dwarf"
+class = "warrior"
+level = 7
+xp = 2900
+cause = "stone"
+place = "Fyrdelf 3, The Ascmearc"
+age = 31
+when = 1793318400
+[[departed]]
+name = "Bram"
+race = "human"
+class = "warrior"
+level = 3
+xp = 3100
+place = "The Quarry, The Showcase"
+age = 30
+when = 1793404800
+ending = "the_cart_road"
+[[departed]]
+name = "Hild"
+race = "human"
+class = "priest"
+level = 9
+xp = 9000
+place = "The Quarry, The Showcase"
+age = 22
+when = 1794000000
+ending = "stonebiters_road"
+"#;
+
 /// A few of the fallen as the file keeps them, the oldest first: one written before experience
 /// was kept (it reads 0 and sorts last), and causes of each kind.
 const GRAVEYARD_XP: &str = r#"
@@ -87,6 +122,14 @@ cases! {
         name: "graveyard-screen",
         screen: Some("graveyard"),
         graveyard: Some(GRAVEYARD_XP),
+        ..BASE
+    },
+    // Who left by an ending with a loss is listed among the fallen, with the ending's record;
+    // a victory is not listed (#2678).
+    graveyard_screen_departed: Case {
+        name: "graveyard-screen-departed",
+        screen: Some("graveyard"),
+        graveyard: Some(GRAVEYARD_DEPARTED),
         ..BASE
     },
     // 31 rows leave the list 26: nine two-row entries and the eight gaps between them exactly

@@ -615,6 +615,12 @@ fn turn_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     }
 }
 
+/// An ending row's words (`title`, `ask`, `coda`, `record`; `content/ending.rs`), what the
+/// dialog before leaving, the end screen, and the graveyard say: `ending:<id>.<field>`.
+pub fn ending(id: &str, field: &str) -> String {
+    format!("ending:{id}.{field}")
+}
+
 /// Adds every line above to English by its key; a line naming a role is refused (none is given
 /// one).
 pub(super) fn add_all(content: &mut Content) -> Result<(), ContentError> {
@@ -697,6 +703,18 @@ pub(super) fn add_all(content: &mut Content) -> Result<(), ContentError> {
     for def in content.scenarios.values() {
         if let Some(line) = &def.arrival {
             add(scenario_arrival(&def.id), line);
+        }
+    }
+    for def in content.endings() {
+        for (field, text) in [
+            ("title", Some(&def.title)),
+            ("ask", Some(&def.ask)),
+            ("coda", def.coda.as_ref()),
+            ("record", Some(&def.record)),
+        ] {
+            if let Some(text) = text {
+                add(ending(&def.id, field), text);
+            }
         }
     }
     describe_lines(content, &mut add);

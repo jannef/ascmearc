@@ -20,7 +20,7 @@ use ascmearc_core::time::GameTime;
 
 /// The date of death, the month's name a line of data: `11 Darkening, Year 1444`, "11.
 /// hämäräkuuta 1444".
-fn date(time: GameTime) -> String {
+pub(super) fn date(time: GameTime) -> String {
     let month = ascmearc_core::content::data_line::month(time.month());
     let args = [
         ("day", Arg::Number(i64::from(time.day()))),

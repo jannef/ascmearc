@@ -15,6 +15,7 @@ use super::death_screen::DeathScreen;
 use super::describe_screen::DescribeScreen;
 use super::dialog_screen::DialogScreen;
 use super::dialogue_screen::DialogueScreen;
+use super::ending_screen::EndingScreen;
 use super::equipment_screen::{EquipmentScreen, ItemScreen};
 use super::files_screen::FilesScreen;
 use super::graveyard_screen::GraveyardScreen;
@@ -145,6 +146,7 @@ modal!(AbilitiesScreen => Abilities, handle(bindings), draw(bindings), fit);
 modal!(ScribeScreen => Scribe, handle(bindings), draw(), fit);
 modal!(RigScreen => Rig, handle(bindings), draw(), fit);
 modal!(DeathScreen => Death, handle(), draw(clock));
+modal!(EndingScreen => Ending, handle(), draw(clock));
 modal!(LevelUpScreen => LevelUp, handle(), draw(), fit);
 modal!(DialogScreen => Dialog, handle(), draw());
 

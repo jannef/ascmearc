@@ -81,8 +81,9 @@ Part of the design document; the index is [`specification.md`](../specification.
 - **A save is pinned to the game version that wrote it.** It is never migrated, and no old ids are mapped. The owner: "we do not need to preserve saves". Another version's save is listed but cannot be continued.
 - A save that cannot be read is kept aside, never deleted.
 - **Permadeath**: on death the character's save is deleted, and a run that has ended is never saved again by any trigger.
-- An ending ends the run as death does: the run is over, nothing more is done in it, and it is never saved again.
-- The graveyard records every dead character, appended at death. It is the one file not pinned to the version: it is read leniently and never rewritten.
+- An ending ends the run as death does: the run is over, nothing more is done in it, its save is deleted, and it is never saved again. Leaving asks first; the end screen says how it ended, and there is no going on.
+- The graveyard records every dead character, appended at death, and every character who left by an ending, appended as they leave. The departed are recorded, never buried; the Graveyard screen lists those whose ending was a loss among the dead, and not the winners.
+- The graveyard file is the one file not pinned to the version: it is read leniently and never rewritten.
 - Statues and graves in the world are named from the graveyard.
 - Replays are not pinned: they play in any version, and their per-turn state hashes are the check.
 - Files go to an explicit folder, else a portable folder beside the game, else the platform's standard folders. The web build keeps the same bytes in browser storage.
