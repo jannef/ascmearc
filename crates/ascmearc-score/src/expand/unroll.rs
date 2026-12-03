@@ -5,6 +5,9 @@ use super::Problem;
 use super::written::{WBar, WVoice};
 use crate::abc::ast::Span;
 use crate::time::Time;
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 type R<T> = Result<T, Problem>;
 

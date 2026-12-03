@@ -38,7 +38,11 @@
 //! given. The module judges a word's shape, not its meaning: a word that fits its class inflects
 //! by it. Nothing here panics on any input.
 
+#![cfg_attr(not(feature = "std"), no_std)]
 #![deny(missing_docs)]
+
+#[macro_use]
+extern crate alloc;
 
 mod case;
 mod classes;

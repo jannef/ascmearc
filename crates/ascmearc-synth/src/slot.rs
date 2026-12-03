@@ -11,6 +11,7 @@
 use crate::noise::Rng;
 use crate::sound::{Jitter, Layer, Move, Sound};
 use crate::stats::Fnv;
+use alloc::vec::Vec;
 
 /// A slot's seed: FNV-1a over the id's bytes, a zero byte, and the slot's number (four bytes,
 /// low first). Never a hash of an address or of a map's order, so it is the same everywhere.

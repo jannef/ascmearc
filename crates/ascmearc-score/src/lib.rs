@@ -44,7 +44,7 @@
 //!
 //! let mid: Vec<u8> = ascmearc_score::midi::smf(&compiled.score, &compiled.report.bars)?;
 //! assert!(mid.starts_with(b"MThd"));
-//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! # Ok::<(), Box<dyn core::error::Error>>(())
 //! ```
 //!
 //! # Errors
@@ -67,8 +67,12 @@
 //! values are fixed point ([`fixed`]), so a piece compiles to the same events on every machine,
 //! and the only rounding of time there is, seconds to a sample, is [`time::samples`].
 
+#![cfg_attr(not(feature = "std"), no_std)]
 #![deny(clippy::float_arithmetic)]
 #![deny(missing_docs)]
+
+#[macro_use]
+extern crate alloc;
 
 pub mod abc;
 pub mod diagnostic;

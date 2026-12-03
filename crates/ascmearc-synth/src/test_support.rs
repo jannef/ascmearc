@@ -1,6 +1,6 @@
 //! What the tests share: short ways to write a sound, and the measures they read.
 
-use std::f64::consts::TAU;
+use core::f64::consts::TAU;
 
 use crate::check::Error;
 use crate::finish::{BLOCK, Finish};

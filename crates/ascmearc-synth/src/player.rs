@@ -38,8 +38,8 @@
 //!   bounded by the pool. The internals are `f64`, and each sample of the sum under 10⁻²⁰ is
 //!   written as zero, so the output holds zeros and numbers above 10⁻²⁰ and nothing between.
 
-use std::f64::consts::{FRAC_1_SQRT_2, LN_10, PI};
-use std::ops::Range as Span;
+use core::f64::consts::{FRAC_1_SQRT_2, LN_10, PI};
+use core::ops::Range as Span;
 
 use crate::check::{self, Error, Problem, Range};
 use crate::crew::{Crew, InTurn, Job};
@@ -49,6 +49,8 @@ use crate::note::{self, Note, NoteVoice};
 use crate::section::{self, Entry, Musician, Players, Vary};
 use crate::slot;
 use crate::sound::{PatchLimits, Sound};
+use alloc::boxed::Box;
+use alloc::vec::Vec;
 
 /// Samples between two control values, counted from a note's pass origin.
 pub const GRID: u64 = 32;

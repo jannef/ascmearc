@@ -28,6 +28,8 @@ use crate::expand::{ChordNote, Item, Limits, Mark, Pitch, Timeline};
 use crate::fixed::Fixed;
 use crate::score::{Note, NoteParam, NoteRamp};
 use crate::time::{Share, Time};
+use alloc::string::String;
+use alloc::vec::Vec;
 
 /// An expression, resolved against the score.
 #[derive(Clone, Debug)]

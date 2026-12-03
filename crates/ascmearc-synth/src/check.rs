@@ -10,7 +10,7 @@
 //! voice reads a layer by. Every check is of a number against an interval, and each number
 //! rises with its factor, so a draw between the ends is inside whatever both ends are inside.
 
-use std::fmt;
+use core::fmt;
 
 use crate::slot::{self, Shift};
 use crate::sound::{
@@ -298,7 +298,7 @@ impl fmt::Display for Error {
     }
 }
 
-impl std::error::Error for Error {}
+impl core::error::Error for Error {}
 
 pub(crate) type Fault = (&'static str, Problem);
 

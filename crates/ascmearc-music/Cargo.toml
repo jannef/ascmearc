@@ -13,15 +13,20 @@ repository.workspace = true
 
 [dependencies]
 # The Score and its tempo map; without the performance file's `serde`, unless ours is on.
-ascmearc-score.workspace = true
-ascmearc-synth.workspace = true
+# Without `std` here, so that `--no-default-features` builds the whole tree without it; the
+# workspace's own entries keep their defaults (the game's builds are unchanged).
+ascmearc-score = { path = "../ascmearc-score", default-features = false }
+ascmearc-synth = { path = "../ascmearc-synth", default-features = false }
 # The playback's types (src/playback.rs) read from toml, behind `serde`: whoever reads the toml
 # turns it on. Its values keep their places through the score crate's `Spanned`, whose own
 # `serde` reads them.
-serde = { workspace = true, optional = true }
+serde = { version = "1", default-features = false, features = ["alloc", "derive"], optional = true }
 
 [features]
-default = []
+default = ["std"]
+# The standard library: the band's threads (`band`) need it; without it the crate is
+# `#![no_std]` and needs only `alloc`.
+std = ["ascmearc-score/std", "ascmearc-synth/std", "serde?/std"]
 serde = ["dep:serde", "ascmearc-score/serde"]
 
 [dev-dependencies]

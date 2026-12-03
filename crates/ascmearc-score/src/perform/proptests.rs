@@ -151,7 +151,7 @@ pub(crate) fn piece() -> impl Strategy<Value = Piece> {
             voice(true),
             proptest::collection::vec(voice(false), voices - 1),
         )
-            .prop_map(|(a, rest)| std::iter::once(a).chain(rest).collect::<Vec<_>>());
+            .prop_map(|(a, rest)| core::iter::once(a).chain(rest).collect::<Vec<_>>());
         let lane = (
             0..voices,
             any::<bool>(),

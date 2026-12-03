@@ -7,8 +7,10 @@
 
 use crate::morphology::generic::GenericSpec;
 use crate::plural::PluralRules;
-use std::collections::BTreeMap;
-use std::fmt;
+use alloc::collections::BTreeMap;
+use alloc::string::String;
+use alloc::string::ToString;
+use core::fmt;
 
 /// A language file or a template file that cannot be read, or a language that cannot be made from
 /// one.
@@ -67,7 +69,7 @@ impl fmt::Display for LangError {
     }
 }
 
-impl std::error::Error for LangError {}
+impl core::error::Error for LangError {}
 
 /// `lang.toml`, as read. Its fields are public to read and to set; it grows a field when the file
 /// grows a key, so it is built with [`LangFile::new`] (or read), never written out whole.

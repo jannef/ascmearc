@@ -9,6 +9,9 @@ use super::music;
 use super::props;
 use super::source::{Ch, Cursor, Sink, text_of};
 use super::state::{Place, State};
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 /// How deep the parentheses of a header `P:` may nest. The tree is walked by recursion
 /// everywhere after the parser, so its depth is bounded here.
@@ -730,13 +733,13 @@ impl Fields<'_, '_, '_> {
         let flush = |text: &mut String, tokens: &mut Vec<LyricToken>| {
             if !text.is_empty() {
                 tokens.push(LyricToken::Syllable {
-                    text: std::mem::take(text),
+                    text: core::mem::take(text),
                     hyphen: false,
                 });
             }
         };
         while let Some(c) = self.cur.bump() {
-            let previous = std::mem::replace(&mut before, c);
+            let previous = core::mem::replace(&mut before, c);
             match c {
                 ' ' | '\t' => flush(&mut text, &mut tokens),
                 // "\-" appears as a hyphen and breaks no syllable; any other backslash is
@@ -756,7 +759,7 @@ impl Fields<'_, '_, '_> {
                             .fail_at(hyphen, "next to an underscore the hyphen comes first: `-_`");
                     }
                     tokens.push(LyricToken::Syllable {
-                        text: std::mem::take(&mut text),
+                        text: core::mem::take(&mut text),
                         hyphen: true,
                     });
                 }

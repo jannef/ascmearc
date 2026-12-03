@@ -8,6 +8,8 @@ use super::written::{WBar, WVoice};
 use crate::abc::MAX_ERRORS;
 use crate::abc::ast::Span;
 use crate::time::Time;
+use alloc::string::String;
+use alloc::vec::Vec;
 
 type R<T> = Result<T, Problem>;
 
@@ -134,7 +136,7 @@ pub(crate) fn place(voice: &WVoice, played: &Played, loose: bool) -> R<Placed> {
                 let index = items.len();
                 let mut taken = vec![false; w.notes.len()];
                 // The ties into this item.
-                let ties = std::mem::take(waiting);
+                let ties = core::mem::take(waiting);
                 for tie in ties {
                     let name = name(tie.letter, tie.pitch);
                     if w.rest {

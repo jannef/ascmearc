@@ -3,7 +3,7 @@
 //! response at every other rate, the standard's stated reading of a full-scale sine, and the
 //! EBU's test signals for the gate and for the momentary measure.
 
-use std::f64::consts::TAU;
+use core::f64::consts::TAU;
 
 use crate::loudness::{
     Biquad, KWeight, Loudness, SILENCE, TABLE_1, TABLE_2, integrated, level, lkfs, momentary,

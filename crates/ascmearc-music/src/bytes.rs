@@ -2,6 +2,7 @@
 //! of the slice: the packed piece and the timed score are read by the same few functions.
 
 use crate::Error;
+use alloc::vec::Vec;
 
 /// Bytes being written.
 #[derive(Debug, Default)]

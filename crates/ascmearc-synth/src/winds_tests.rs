@@ -2,7 +2,7 @@
 //! follows the dynamic, the scoop, the breath, and the formants, each held to its definition,
 //! the same at every rate, and the demonstration patches held by their hashes at three rates.
 
-use std::fmt::Write;
+use core::fmt::Write;
 
 use crate::brass::{self, Bright};
 use crate::breath::BreathVoice;
@@ -170,7 +170,7 @@ fn player(patches: &[Sound], rate: u32) -> Player {
 }
 
 /// A note of patch 0 at `pitch`, `seconds` long, at `gain_db`, with the ramps `ramps`.
-fn note(pitch: f64, seconds: f64, gain_db: f64, rate: u32, ramps: std::ops::Range<u32>) -> Start {
+fn note(pitch: f64, seconds: f64, gain_db: f64, rate: u32, ramps: core::ops::Range<u32>) -> Start {
     Start {
         patch: 0,
         seed: 7,
@@ -190,7 +190,7 @@ fn note(pitch: f64, seconds: f64, gain_db: f64, rate: u32, ramps: std::ops::Rang
 /// The left channel of one note of `patch` played for `frames` frames, every sample finite and
 /// never subnormal.
 fn play(patch: &Sound, start: &Start, tables: &Lists, rate: u32, frames: usize) -> Vec<f32> {
-    let mut player = player(std::slice::from_ref(patch), rate);
+    let mut player = player(core::slice::from_ref(patch), rate);
     player.start(start, 0);
     let mut out = vec![0.0_f32; 2 * frames];
     for block in out.chunks_mut(2 * 512) {
@@ -358,7 +358,7 @@ fn a_formant_is_its_gain_at_its_frequency_and_nothing_far_from_it() {
                 let count = (rate * 0.5) as usize;
                 let out: Vec<f64> = (0..count)
                     .map(|n| {
-                        let x = (std::f64::consts::TAU * hz * n as f64 / rate).sin();
+                        let x = (core::f64::consts::TAU * hz * n as f64 / rate).sin();
                         stage.tick(x)
                     })
                     .collect();
@@ -388,7 +388,7 @@ fn loudest(formants: &[Option<Formant>; MAX_FORMANTS], rate: f64) -> f64 {
             let mut stage = Formants::new(formants, rate).expect("a formant");
             let count = (rate * 0.4) as usize;
             let out: Vec<f64> = (0..count)
-                .map(|n| stage.tick((std::f64::consts::TAU * hz * n as f64 / rate).sin()))
+                .map(|n| stage.tick((core::f64::consts::TAU * hz * n as f64 / rate).sin()))
                 .collect();
             10.0 * power_at(&out[count / 2..], rate, hz).log10()
         })
@@ -408,7 +408,7 @@ fn a_formant_past_what_the_rate_carries_is_flat_and_one_near_it_is_faded() {
         let mut stage = Formants::new(&faded, rate).expect("a formant");
         let count = (rate * 0.5) as usize;
         let out: Vec<f64> = (0..count)
-            .map(|n| stage.tick((std::f64::consts::TAU * halfway * n as f64 / rate).sin()))
+            .map(|n| stage.tick((core::f64::consts::TAU * halfway * n as f64 / rate).sin()))
             .collect();
         let gain = 10.0 * power_at(&out[count / 2..], rate, halfway).log10();
         assert!(

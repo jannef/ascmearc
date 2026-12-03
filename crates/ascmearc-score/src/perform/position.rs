@@ -8,6 +8,9 @@
 
 use crate::expand::Bar;
 use crate::time::Time;
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 /// A position as written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

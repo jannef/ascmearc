@@ -254,6 +254,11 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   the workspace unifies them, so nothing else builds them apart), and with all of them. It needs
   rustup and the toolchains (`rustup toolchain install 1.88 --profile minimal`); `--install` installs a missing
   one. Not in CI: `docs/dev/releases.md` "Minimum Rust versions" says when to run it.
+- **The libraries without the standard library**, `cargo xtask no-std [--install]`
+  (`xtask/src/no_std.rs`, #2445): builds each `MIT OR Apache-2.0` crate with no default features
+  (its `std` off), and with every feature but `std`, for `thumbv7em-none-eabihf` (`docs/dev/releases.md`
+  "Without the standard library"). It needs rustup and the target (`rustup target add
+  thumbv7em-none-eabihf`); `--install` adds it.
 - **The app icon**, `cargo xtask icon [--out DIR]` (`xtask/src/icon.rs`, `docs/dev/icon.md`):
   draws the icon from `assets/icon.toml` into `target/icon/` (or DIR): `icon-<size>.png` for
   1024 down to 16 px, `sheet.png` (all of them on one picture, to look at), `AppIcon.icns`,

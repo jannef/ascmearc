@@ -6,7 +6,10 @@ use super::{Conj, FormError, Morphology, ParseError, missing, spaced};
 use crate::lexicon::{LexWord, Lexicon};
 use crate::phrase::{Gender, Modifier, Note, Person, Phrase, Word};
 use crate::register::Register;
-use std::collections::BTreeMap;
+use alloc::collections::BTreeMap;
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 // ----- Words, lists, and numbers -----
 
@@ -170,7 +173,7 @@ pub fn made_names(
     let words = format!(" {} ", name.replace('-', " "));
     let mentioned = |m: &str| words.contains(&format!(" {m} "));
     let (mut before, mut joined) = (Vec::new(), Vec::new());
-    let mut said = std::collections::BTreeSet::new();
+    let mut said = alloc::collections::BTreeSet::new();
     for &(material, adjective) in notable {
         if mentioned(material) || !said.insert(material) {
             continue;
@@ -295,8 +298,8 @@ pub enum PluralsError {
     },
 }
 
-impl std::fmt::Display for PluralsError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for PluralsError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             PluralsError::Parse(message) => f.write_str(message),
             PluralsError::Conflict { word, had, plural } => {
@@ -306,7 +309,7 @@ impl std::fmt::Display for PluralsError {
     }
 }
 
-impl std::error::Error for PluralsError {}
+impl core::error::Error for PluralsError {}
 
 // ----- The morphology -----
 
@@ -452,7 +455,7 @@ impl En {
         let assemble = |head: &str| {
             let words = spaced(
                 (before.iter().map(String::as_str))
-                    .chain(std::iter::once(head))
+                    .chain(core::iter::once(head))
                     .chain(after.iter().map(String::as_str)),
             );
             words + &notes

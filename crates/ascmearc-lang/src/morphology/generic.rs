@@ -8,7 +8,10 @@ use crate::lexicon::{LexWord, Lexicon};
 use crate::phrase::{Modifier, Note, Phrase, Word};
 use crate::plural::{Category, PluralRules};
 use crate::register::Register;
-use std::collections::BTreeMap;
+use alloc::collections::BTreeMap;
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 /// The `[generic]` table of `lang.toml`. Its fields are public to read and to set; it is built
 /// with [`GenericSpec::new`] (or read), since it grows a key when the grammar does.
@@ -238,8 +241,8 @@ impl Generic {
         let adjectives = adjectives.iter().map(String::as_str);
         let after = after.iter().map(String::as_str);
         match self.spec.adjectives {
-            Position::Before => spaced(adjectives.chain(std::iter::once(head)).chain(after)),
-            Position::After => spaced(std::iter::once(head).chain(adjectives).chain(after)),
+            Position::Before => spaced(adjectives.chain(core::iter::once(head)).chain(after)),
+            Position::After => spaced(core::iter::once(head).chain(adjectives).chain(after)),
         }
     }
 

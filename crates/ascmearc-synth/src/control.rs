@@ -7,7 +7,7 @@
 //! what makes the two divisions by a stage's length (`attack`, `decay`) and the one by `over`
 //! safe.
 
-use std::f64::consts::TAU;
+use core::f64::consts::TAU;
 
 use crate::check::MAX_JUMPS;
 use crate::sound::{Curve, Jump, Layer, Move, Tremolo, Vibrato};

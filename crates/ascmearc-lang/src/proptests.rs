@@ -13,9 +13,9 @@ use crate::phrase::{Gender, Modifier, Note, Person, Phrase, Word};
 use crate::register::Register;
 use crate::render::{Language, written_key};
 use crate::template::{Line, Template, Templates};
+use alloc::collections::BTreeMap;
 use proptest::prelude::*;
 use proptest::strategy::ValueTree;
-use std::collections::BTreeMap;
 
 fn word() -> impl Strategy<Value = Word> {
     prop_oneof![
@@ -305,7 +305,7 @@ proptest! {
             prop_assert!(generic.phrase(&phrase, listed, &lex, &reg).is_ok(), "{listed}");
         }
         let _ = generic.number(n, &form, &reg);
-        let _ = generic.list(std::slice::from_ref(&form), Conj::And);
+        let _ = generic.list(core::slice::from_ref(&form), Conj::And);
         let _ = generic.parse_word(&form);
     }
 
