@@ -1,12 +1,7 @@
 # The showcase's errand: the quest log's first entry, so the errand's log entry (no quest: no
 # giver, nothing tallies it) has a case to test, dump, and show (docs/dev/quests.md "The errand").
-# Its status is `seeking` until the player carries the unique it names, in the pack or worn, then
-# `bearing`. A campaign has at most one `[errand]`, in a file of its `data/endings/`:
-#   carries    the unique item the errand is after, "unique:ID"
-#   objective  what it asks
-#   where      where to look
-#   seeking    its status while the item is not carried
-#   bearing    its status while it is
+# It is after the quarry's unique dagger, the one Stonebiter's road (quarry.toml) asks for. The
+# field reference is assets/data/endings.toml.
 
 [errand]
 carries = "unique:stonebiter"

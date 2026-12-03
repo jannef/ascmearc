@@ -1145,7 +1145,7 @@ mod tests {
         let content = content();
         let mut world = ascmearc_core::World::new(content.clone(), "arena", None).expect("a run");
         world.apply(&ascmearc_core::Action::UseTool);
-        while world.death().is_none() {
+        while !world.run_over() {
             world.apply(&ascmearc_core::Action::Wait);
         }
         let mut client = Client::for_test(

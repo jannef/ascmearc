@@ -147,6 +147,9 @@ wants = { text = "{giver:Nom} pyytää: {task:bare}.", of = "5e491b" }
 ware = { text = "{item:Bare}", of = "2cc858" }
 # What its magic does after it: `ware`, the item; `line`, a line of its description.
 ware_listed = { text = "{ware:bare}. {line:bare}", of = "f727a8" }
+# The keeper turns back a player who owes more gold than they carry, once: their next step out
+# of the door is theft (`turned_back`). `who`, the keeper.
+warns_thief = { text = "{who:Nom} astuu tiellesi: \"Maksa tai pane tavarat takaisin. Jos vielä lähdet ulos, olet varas!\"", of = "94bf42" }
 # A shop's sign: `shop`, as its data writes it with the keeper's name.
 welcome_shop = { text = "{shop:Bare} toivottaa sinut tervetulleeksi!", of = "675803" }
 # A wizard of a quarrel the player takes the side of: `who`.

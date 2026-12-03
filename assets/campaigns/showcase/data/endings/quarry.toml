@@ -1,0 +1,25 @@
+# The showcase's ending place: the cart road out of the quarry (levels/quarry.toml's `O`), so
+# leaving a run (`depart`) has a case to test and dump. The field reference is
+# assets/data/endings.toml.
+
+[[ending]]
+id = "the_cart_road"
+rank = 0
+outcome = "loss"
+level = "quarry"
+at = "the cart road"
+title = "The cart road"
+ask = "Leave the quarry by the cart road with nothing to show for it? Your road in the showcase ends here."
+record = "Left the showcase by the cart road, empty-handed."
+
+[[ending]]
+id = "stonebiters_road"
+rank = 1
+outcome = "victory"
+level = "quarry"
+at = "the cart road"
+carries = "unique:stonebiter"
+title = "Stonebiter's road"
+ask = "Leave the quarry by the cart road with Stonebiter? Your road in the showcase ends here."
+coda = "The quarry walls stay notched; someone else will have to cut them."
+record = "Left the showcase by the cart road with Stonebiter."

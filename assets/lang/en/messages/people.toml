@@ -150,6 +150,9 @@ ware = "{item:Bare}"
 # What its magic does after it: `ware`, the item (`ware`, or this entry again); `line`, a line of
 # its description.
 ware_listed = "{ware:bare}. {line:bare}"
+# The keeper turns back a player who owes more gold than they carry, once: their next step out
+# of the door is theft (`turned_back`). `who`, the keeper.
+warns_thief = "{who:The} step{who:s} into your way: \"Pay or put it back. Walk out again and you're a thief!\""
 # A shop's sign: `shop`, as its data writes it with the keeper's name ("Grimbold's General Store").
 welcome_shop = "Welcome to {shop:bare}!"
 # A wizard of a quarrel the player takes the side of: `who`.

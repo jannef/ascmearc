@@ -8,8 +8,8 @@
 //! (`seeking`) and while it is, in the pack or worn (`bearing`). Each text is a line of data
 //! (`errand:<campaign>.<field>`, [`super::data_line::errand`]). A campaign has at most one.
 
+use super::Content;
 use super::unique::UNIQUE;
-use super::{Content, ContentError};
 use serde::Deserialize;
 
 /// The fields of an errand that are lines of data, in file order.
@@ -26,17 +26,10 @@ pub struct ErrandDef {
     pub texts: [String; 4],
 }
 
-/// An endings file as the errand reads it: only its `[errand]` table (the `[[ending]]` rows
-/// are `ending.rs`'s).
-#[derive(Deserialize)]
-struct ErrandFile {
-    #[serde(default)]
-    errand: Option<ErrandSpec>,
-}
-
+/// An `[errand]` as written (`ending.rs` reads the files).
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct ErrandSpec {
+pub(super) struct ErrandSpec {
     carries: String,
     objective: String,
     #[serde(rename = "where")]
@@ -57,34 +50,18 @@ impl Content {
     }
 }
 
-/// Reads and checks the errands in the `endings` table's files (`ContentFiles::table("endings")`).
-pub(super) fn parse<'a>(
-    table: impl Iterator<Item = (&'a str, &'a str)>,
+/// An errand as written in a file of campaign `campaign`'s `data/endings/`, checked against
+/// `content` and the campaigns' errands read before it (`errands`).
+pub(super) fn resolve(
+    spec: ErrandSpec,
+    campaign: Option<&str>,
+    errands: &[ErrandDef],
     content: &Content,
-) -> Result<Vec<ErrandDef>, ContentError> {
-    let mut errands: Vec<ErrandDef> = Vec::new();
-    for (file, text) in table {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: ErrandFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let Some(spec) = parsed.errand else {
-            continue;
-        };
-        let campaign = (super::campaign::of_path(file)).ok_or_else(|| {
-            err("an errand is a campaign's: put it in its `data/endings/`".into())
-        })?;
-        if errands.iter().any(|e| e.campaign == campaign) {
-            return Err(err(format!(
-                "campaign `{campaign}` has a second `[errand]`"
-            )));
-        }
-        let def = resolve(spec, campaign, content).map_err(|m| err(format!("errand: {m}")))?;
-        errands.push(def);
+) -> Result<ErrandDef, String> {
+    let campaign = campaign.ok_or("an errand is a campaign's: put it in its `data/endings/`")?;
+    if errands.iter().any(|e| e.campaign == campaign) {
+        return Err(format!("campaign `{campaign}` has a second `[errand]`"));
     }
-    Ok(errands)
-}
-
-/// The errand as written, checked against `content`.
-fn resolve(spec: ErrandSpec, campaign: &str, content: &Content) -> Result<ErrandDef, String> {
     let carries = (spec.carries.strip_prefix(UNIQUE))
         .filter(|id| content.unique(id).is_some())
         .ok_or_else(|| {
@@ -145,5 +122,14 @@ mod tests {
         assert!(e.contains("`where` is empty"), "{e}");
         let missing = "[errand]\ncarries = \"unique:stonebiter\"\nobjective = \"a\"\n";
         assert!(load(missing).is_err(), "missing fields");
+    }
+
+    #[test]
+    fn a_campaign_has_one_errand() {
+        let mut files = ContentFiles::builtin();
+        let text = files.get(FILE).expect("the showcase's errand").to_string();
+        files.insert("campaigns/showcase/data/endings/zz.toml", &text);
+        let e = Content::load(&files).expect_err("two").to_string();
+        assert!(e.contains("second `[errand]`"), "{e}");
     }
 }

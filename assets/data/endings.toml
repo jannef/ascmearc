@@ -1,0 +1,32 @@
+# Endings: the ways a run ends other than by death. This file is the field reference: the rows
+# are a campaign's, in its data/endings/, one file a place (the showcase's:
+# campaigns/showcase/data/endings/quarry.toml). Standing on a row's place, the player may leave
+# (`depart` in action text): the run ends there with the best row met, as a death ends it (the
+# character is not dead: they left). Leaving is open wherever a row stands, so it never strands
+# a run.
+#
+# Each [[ending]] has:
+#   id         lower-case letters, digits, and underscores; unique among all endings
+#   rank       a whole number: of the rows met at a place, the highest is the one taken
+#   outcome    "victory" or "loss"
+#   level      the hand-made level of the campaign it is on
+#   at         a named place on that level (a legend entry's `name`), exactly one of that name
+#   title      its name ("The road home")
+#   ask        what the player is asked before leaving
+#   coda       (optional) a line told after the epilogue
+#   record     what the record of the run says of it
+# and its conditions, each optional; a row with none is always met:
+#   carries    a unique item, "unique:ID", in the player's pack or worn
+#   slain      unique creature types, every one slain (at any hand, whenever)
+#   lives      unique creature types, none of them slain yet
+#
+# At every place the lowest-ranked rows have no condition, so leaving there always ends the run.
+#
+# A campaign may also have one [errand] in a file of its data/endings/ (the showcase's:
+# campaigns/showcase/data/endings/errand.toml): why the player came, the quest log's first entry
+# while the run lasts. It is no quest: nobody gave it, and nothing that counts quests counts it.
+#   carries    the unique item it is after, "unique:ID"
+#   objective  what it asks
+#   where      where to look
+#   seeking    its status while the player does not carry that item
+#   bearing    its status while they do, in the pack or worn

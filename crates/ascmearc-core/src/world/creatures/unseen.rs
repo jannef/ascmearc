@@ -42,8 +42,13 @@
 //! and no mana, is heard as chanting, and is said ("The duergar fades from sight.") where the
 //! player sees it; then the creature goes on with its turn as ever. It never recasts while
 //! either lasts, and never stands still to cast. As the status ends where the player sees the
-//! cell, "You can see the duergar again." ([`World::unveiled`]). While it lasts the creature
-//! sheds no light of its type's (`light/cache.rs`: the will-o'-wisp winks out).
+//! cell, "You can see the duergar again." ([`World::unveiled`]).
+//!
+//! **No light** (docs/design/stealth.md §7.1): while it is invisible (any way [`Actor::invisible`]
+//! says) an actor sheds no light of its own (`light/cache.rs`): not its type's (the will-o'-wisp
+//! winks out), the player's ready lantern (open or hooded), glowing gear, Holy radiance, Inner
+//! light, nor a status's (Lit, Burning, a fire cloak). It comes back as the invisibility ends. The
+//! invisible player sees by what other light there is and their darkvision.
 //!
 //! **Hunting** ([`World::hunted`]): a type that `hunts` (the invisible stalker), seeing no
 //! hostile, goes to where the player is on its level, as to a noise: it never idles.
