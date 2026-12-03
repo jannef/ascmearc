@@ -26,10 +26,17 @@ fn protection(content: &Content, c: &CreatureDef) -> (BodyKind, i32, i32) {
     (body, content.tuning().body.protection(body, c.level), own)
 }
 
-/// Whether creature type `c` is one the page's rule of armour covers: it may spawn with gear and
-/// has no Protection of its own (what it wears is its Protection).
+/// Whether creature type `c` is one the page's rule of armour covers: it has no Protection of its
+/// own and may spawn with gear, or is one of the people (`grades = false`: a shopkeeper and the
+/// traders wear the keeper's kit, `data/shops.toml`), so what it wears is its Protection.
 fn wears_its_protection(content: &Content, c: &CreatureDef) -> bool {
-    !c.gear.is_empty() && protection(content, c).2 == 0
+    protection(content, c).2 == 0 && (!c.gear.is_empty() || is_people(c))
+}
+
+/// Whether creature type `c` is one of the people: its file says `grades = false` (no unique or
+/// mimic, whose grades are off for their own reasons).
+fn is_people(c: &CreatureDef) -> bool {
+    !c.grades && !c.unique && c.mimic.is_none()
 }
 
 /// Every creature type whose Protection is not its body's at its level, by name: the animated
@@ -68,9 +75,9 @@ mod tests {
         table.lines().find(|l| l.starts_with(&start))
     }
 
-    /// Every type off its body's rule has a row, but the animated objects and the armed ones
-    /// without Protection; every row is off its rule (#2635: the list had missed nine gates, the
-    /// rotting drakes, and four campaign constructs).
+    /// Every type off its body's rule has a row, but the animated objects and the armed ones and
+    /// the people without Protection; every row is off its rule (#2635: the list had missed nine
+    /// gates, the rotting drakes, and four campaign constructs).
     #[test]
     fn every_type_off_its_rule_is_listed() {
         let content = ascmearc_assets::content().expect("content");
@@ -83,7 +90,7 @@ mod tests {
             let wanted = c.id != "player"
                 && c.animated.is_none()
                 && rule != own
-                && !(own == 0 && !c.gear.is_empty());
+                && !(own == 0 && (!c.gear.is_empty() || is_people(c)));
             assert_eq!(listed, wanted, "{}", c.id);
             off += usize::from(wanted);
         }
@@ -102,7 +109,14 @@ mod tests {
         for id in ["brass_peacock", "iron_gate"] {
             assert!(row(&table, &content, id).is_none(), "{id}");
         }
-        // An armed troll chieftain wears his Protection.
-        assert!(row(&table, &content, "troll_chieftain").is_none());
+        // An armed troll chieftain wears his Protection, and so do the keepers in the shared kit.
+        for id in [
+            "troll_chieftain",
+            "shopkeeper",
+            "duergar_trader",
+            "deep_gnome_trader",
+        ] {
+            assert!(row(&table, &content, id).is_none(), "{id}");
+        }
     }
 }
