@@ -210,16 +210,24 @@ impl<'a> PerceptionView<'a> {
         }
     }
 
-    /// The background of the cell at `p`, which shows `terrain` ([`Self::cell`]), fully lit:
-    /// the terrain's own, or under a feature that of the ground it stands on
-    /// ([`Self::ground`]); under a solid feature set in a wall (a wall torch), that of the wall
-    /// beside it the player sees or remembers (`ground::wall_beside`), if any.
-    pub fn bg(&self, p: Pos, terrain: TerrainId) -> Rgb {
+    /// The wall a solid feature at `p` showing `terrain` (a wall torch) is set in, among the
+    /// walls beside it the player sees or remembers (`ground::wall_beside`): its background is
+    /// that wall's ([`Self::bg`]), and the client lights it as that wall is lit. `None` for any
+    /// other terrain, or with no such wall known.
+    pub fn wall_of(&self, p: Pos, terrain: TerrainId) -> Option<TerrainId> {
         let known = |q: Pos| match self.level.terrain.get(q).and(Some(self.cell(q))) {
             Some(CellView::Visible(t) | CellView::Remembered(t)) => Some(t),
             _ => None,
         };
-        if let Some(wall) = crate::ground::wall_beside(self.content, terrain, p, known) {
+        crate::ground::wall_beside(self.content, terrain, p, known)
+    }
+
+    /// The background of the cell at `p`, which shows `terrain` ([`Self::cell`]), fully lit:
+    /// the terrain's own, or under a feature that of the ground it stands on
+    /// ([`Self::ground`]); under a solid feature set in a wall (a wall torch), that of the wall
+    /// beside it the player sees or remembers ([`Self::wall_of`]), if any.
+    pub fn bg(&self, p: Pos, terrain: TerrainId) -> Rgb {
+        if let Some(wall) = self.wall_of(p, terrain) {
             return self.content.terrain(wall).bg;
         }
         let def = self.content.terrain(terrain);

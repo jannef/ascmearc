@@ -693,7 +693,11 @@ So a wall between a bright hall and
 a dark corridor shows the hall's colour on the hall's side only, the corridor's dim light on the
 other, and nothing of the hall through the wall; a straight wall by a room is lit on its one
 face to the room, the same from tile to tile (no seams); an outer corner on its two open faces,
-a free-standing pillar on all four. It reads only the neighbours' light and flags the console
+a free-standing pillar on all four. A wall torch set in its wall (the light flag `IN_WALL`:
+`PerceptionView::wall_of`, the wall its background is from) is an object whose cell is lit by
+its own light at full strength: its background takes `wall_light` as its wall's does and its
+glyph keeps the flat light, so the cell reads as its wall with a bright flame, not as a brighter
+box in the wall line (#2508). It reads only the neighbours' light and flags the console
 already binds, and is on with the scene's tilt above 0. **In dynamic light** walls take the
 tilt toward their open sides instead: a side whose neighbour is solid (`BLOCKS`, seen or
 remembered) counts as the cell itself (`light_sides`'s `open_only`), because the point lights
