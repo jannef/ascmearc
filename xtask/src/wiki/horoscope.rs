@@ -161,11 +161,12 @@ pub(super) fn talents(content: &Content) -> String {
         return "No sign has a pick yet.\n".into();
     }
     let mut out = String::from("| Sign | Pick | Needs | Effect |\n|---|---|---|---|\n");
+    let mut anchored_ids = BTreeSet::new();
     for ((_, name), def) in rows {
         let _ = writeln!(
             out,
             "| {name} | {} | {} | {} |",
-            gift_name(content, def, Home::Pick),
+            gift_name(content, def, Home::Pick, &mut anchored_ids),
             needs_text(content, def),
             effects_text(content, def)
         );
