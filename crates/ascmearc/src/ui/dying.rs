@@ -350,7 +350,7 @@ pub(super) fn emit(
 mod tests {
     use super::*;
     use crate::client::Client;
-    use crate::frontend::{GlyphVertex, InputEvent};
+    use crate::frontend::{GlyphInstance, InputEvent};
     use ascmearc_core::Action;
     use clap::Parser;
 
@@ -585,10 +585,10 @@ mod tests {
         assert!(!fade.is_done(2.0 + FADE_SECONDS - 0.01) && fade.is_done(2.0 + FADE_SECONDS));
     }
 
-    /// The free glyphs a client in the arena shows (the quads last sent) after a frame of the
+    /// The free glyphs a client in the arena shows (the glyphs last sent) after a frame of the
     /// start and a wait, at visual time 0 and `later`; with `death`, the wait's events are
     /// said to be the death of the first creature in sight other than the player.
-    fn glyph_frames(death: bool, flags: &[&str], later: f32) -> [Vec<GlyphVertex>; 2] {
+    fn glyph_frames(death: bool, flags: &[&str], later: f32) -> [Vec<GlyphInstance>; 2] {
         let content = std::sync::Arc::new(ascmearc_assets::content().expect("builtin content"));
         let world = ascmearc_core::World::new(content.clone(), "arena", None).expect("a run");
         let game = crate::game::Game::from_world(world, "dying".into());
@@ -602,7 +602,7 @@ mod tests {
         let mut sent = client
             .frame(&[resized], 0.0)
             .glyphs
-            .vertices
+            .instances
             .expect("quads");
         let run = client.run_mut().expect("a run");
         run.apply(&Action::Wait);
@@ -620,7 +620,7 @@ mod tests {
         }
         let mut shown = [Vec::new(), Vec::new()];
         for (i, dt) in [0.0, later].into_iter().enumerate() {
-            if let Some(quads) = client.frame(&[], dt).glyphs.vertices {
+            if let Some(quads) = client.frame(&[], dt).glyphs.instances {
                 sent = quads;
             }
             shown[i] = sent.clone();

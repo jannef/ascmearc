@@ -5,7 +5,7 @@
 use super::tests::{frame, linear};
 use super::*;
 use crate::frontend::{
-    Atlas, Bitmap, Cells, GLYPH_CRISP, GLYPH_SHAPED, GlyphVertex, Light, LightGrid, TILTED_ALPHA,
+    Atlas, Bitmap, Cells, GLYPH_CRISP, GLYPH_SHAPED, GlyphInstance, Light, LightGrid, TILTED_ALPHA,
     light_sides, light_sides_at,
 };
 
@@ -245,17 +245,17 @@ fn a_free_glyph_is_lit_by_its_shape_as_its_cell_would_be() {
         linear(unshaped[2]),
         1.0,
     ];
-    let corners = [[0.0, 0.0], [4.0, 0.0], [4.0, 4.0], [0.0, 4.0]];
-    let vertices = corners.map(|local: [f32; 2]| GlyphVertex {
-        position: [4.0 + local[0], local[1]],
-        local,
+    let glyph = GlyphInstance {
+        min: [4.0, 0.0],
+        max: [8.0, 4.0],
+        turn: [1.0, 0.0],
         color,
         glyph: [1, GLYPH_CRISP | GLYPH_SHAPED, 0, 0],
         sides,
         tilt: [TILT, 0.0],
-        ..GlyphVertex::default()
-    });
-    free.glyphs.vertices = Some(vertices.to_vec());
+        ..GlyphInstance::default()
+    };
+    free.glyphs.instances = Some(vec![glyph]);
     free.glyphs.split = u32::MAX;
     let as_free = drawn(&gpu, &free);
     for x in 4..8 {

@@ -3,9 +3,9 @@
 //!
 //! Producers push [`FreeGlyph`]s into [`FreeGlyphs`] each frame (it is emptied as the frame
 //! begins, `MapPresentation::begin`).
-//! [`compose`] turns them into the frame's quads (`Frame::glyphs`: four vertices a glyph, as the
-//! shader takes them), which the host draws in one call, above the map grid and below the UI
-//! console. Glyphs are drawn in push order.
+//! [`compose`] turns them into the frame's glyphs (`Frame::glyphs`: an instance a glyph, as the
+//! shader takes it, which makes the glyph's quad), which the host draws above the map grid and
+//! below the UI console. Glyphs are drawn in push order.
 //!
 //! A glyph may **morph** into another ([`FreeGlyph::morph`], [`Morph`]): the host draws
 //! a shape between the two from the atlas's distance field (`render/sdf.rs`,
@@ -19,7 +19,7 @@
 use super::atlas::{self, GlyphAtlas};
 use super::grid::MapGrid;
 use super::lighting::Leans;
-use crate::frontend::{self, GLYPH_CRISP, GLYPH_MORPH, GLYPH_SHAPED, GLYPH_SKY, GlyphVertex};
+use crate::frontend::{self, GLYPH_CRISP, GLYPH_MORPH, GLYPH_SHAPED, GLYPH_SKY, GlyphInstance};
 use crate::render::Rect;
 use crate::render::color::LinearRgba;
 use glam::{UVec2, Vec2};
@@ -185,16 +185,16 @@ impl FreeGlyphs {
 /// What [`compose`] last put in a frame, so the next carries only what differs.
 #[derive(Debug, Default)]
 pub(crate) struct Sent {
-    /// The glyphs of the last quads, and the atlas they were made for (its revision: the
-    /// quads name its slots and are as large as its cell).
+    /// The glyphs last sent, and the atlas they were packed for (its revision: the instances
+    /// name its slots and their quads are as large as its cell).
     glyphs: Option<(Vec<FreeGlyph>, u32)>,
     /// The last sky mask's size and cells.
     sky: (UVec2, Vec<bool>),
 }
 
-/// Packs the layer for the frame (`Frame::glyphs`): the shader parameters, and the quads and
+/// Packs the layer for the frame (`Frame::glyphs`): the shader parameters, and the glyphs and
 /// the sky mask when they changed, or all of it when the host asked again (`resend`). The
-/// quads cross again when the atlas was rebuilt too, whatever its cell size: they name its
+/// glyphs cross again when the atlas was rebuilt too, whatever its cell size: they name its
 /// slots (#2237). A step of `Client::frame`, after the map's presentation has pushed its glyphs.
 pub(crate) fn compose(
     resend: bool,
@@ -226,71 +226,69 @@ pub(crate) fn compose(
     });
     let built = atlas.revision();
     let same = (sent.glyphs.as_ref()).is_some_and(|(g, of)| *g == free.glyphs && *of == built);
-    let vertices = (resend || !same).then(|| {
+    let instances = (resend || !same).then(|| {
         let (glyphs, of) = sent.glyphs.get_or_insert_default();
         glyphs.clone_from(&free.glyphs);
         *of = built;
-        glyph_vertices(&free.glyphs, atlas.cell.as_vec2(), |c| atlas.glyph(c))
+        glyph_instances(&free.glyphs, atlas.cell.as_vec2(), |c| atlas.glyph(c))
     });
     frontend::FreeGlyphs {
         params,
-        vertices,
+        instances,
         split: free.first.unwrap_or(free.glyphs.len()) as u32,
         sky,
     }
 }
 
-/// One quad per glyph: four vertices, clockwise from the top left.
-fn glyph_vertices(
+/// One instance per glyph: its unturned rectangle (`cell` scaled about the cell's centre), its
+/// turn, and what it draws. The shader makes the quad's corners from them
+/// (`frontend::GlyphInstance`).
+fn glyph_instances(
     glyphs: &[FreeGlyph],
     cell: Vec2,
     slot: impl Fn(char) -> u16,
-) -> Vec<GlyphVertex> {
-    let mut vertices = Vec::with_capacity(glyphs.len() * 4);
-    for g in glyphs {
-        let b = &g.bands;
-        let size = cell * g.scale;
-        let min = g.pos + (cell - size) * 0.5;
-        let max = min + size;
-        let center = (min + max) * 0.5;
-        let turn = Vec2::from_angle(g.turn);
-        // A morph at an end is the glyph at that end, drawn as any other.
-        let (ch, morph) = match g.morph {
-            Some(m) if m.t >= 1.0 => (m.into, None),
-            Some(m) if m.t > 0.0 => (g.ch, Some(m)),
-            _ => (g.ch, None),
-        };
-        let flags = if g.is_crisp() { GLYPH_CRISP } else { 0 }
-            | if g.under_sky { GLYPH_SKY } else { 0 }
-            | if morph.is_some() { GLYPH_MORPH } else { 0 }
-            | if g.shape.is_some() { GLYPH_SHAPED } else { 0 };
-        // The sides stay the screen's; the turn lets the shader find them in the glyph.
-        let (sides, tilt) = g
-            .shape
-            .map_or(([0.0; 4], [0.0; 2]), |s| (s.sides, [s.tilt, g.turn]));
-        let count = u32::from(b.count.min(4));
-        let glyph = [u32::from(slot(ch)), flags, count, b.drift.to_bits()];
-        let morph = morph.map_or([0; 2], |m| [u32::from(slot(m.into)), m.t.to_bits()]);
-        for (corner, local) in [
-            (Vec2::new(min.x, min.y), Vec2::ZERO),
-            (Vec2::new(max.x, min.y), Vec2::new(cell.x, 0.0)),
-            (Vec2::new(max.x, max.y), cell),
-            (Vec2::new(min.x, max.y), Vec2::new(0.0, cell.y)),
-        ] {
-            let at = center + turn.rotate(corner - center);
-            vertices.push(GlyphVertex {
-                position: at.to_array(),
-                local: local.to_array(),
+) -> Vec<GlyphInstance> {
+    glyphs
+        .iter()
+        .map(|g| {
+            let b = &g.bands;
+            let size = cell * g.scale;
+            let min = g.pos + (cell - size) * 0.5;
+            let max = min + size;
+            // `from_angle(0)` is exactly upright; most glyphs are, so skip its sine and cosine.
+            let turn = if g.turn == 0.0 {
+                Vec2::X
+            } else {
+                Vec2::from_angle(g.turn)
+            };
+            // A morph at an end is the glyph at that end, drawn as any other.
+            let (ch, morph) = match g.morph {
+                Some(m) if m.t >= 1.0 => (m.into, None),
+                Some(m) if m.t > 0.0 => (g.ch, Some(m)),
+                _ => (g.ch, None),
+            };
+            let flags = if g.is_crisp() { GLYPH_CRISP } else { 0 }
+                | if g.under_sky { GLYPH_SKY } else { 0 }
+                | if morph.is_some() { GLYPH_MORPH } else { 0 }
+                | if g.shape.is_some() { GLYPH_SHAPED } else { 0 };
+            // The sides stay the screen's; the turn lets the shader find them in the glyph.
+            let (sides, tilt) = g
+                .shape
+                .map_or(([0.0; 4], [0.0; 2]), |s| (s.sides, [s.tilt, g.turn]));
+            let count = u32::from(b.count.min(4));
+            GlyphInstance {
+                min: min.to_array(),
+                max: max.to_array(),
+                turn: turn.to_array(),
                 color: g.color.to_f32_array(),
-                glyph,
-                bands: b.more.map(|color| color.to_f32_array()),
-                morph,
+                glyph: [u32::from(slot(ch)), flags, count, b.drift.to_bits()],
+                bands: b.more.map(|c| [c.red, c.green, c.blue]),
+                morph: morph.map_or([0; 2], |m| [u32::from(slot(m.into)), m.t.to_bits()]),
                 sides,
                 tilt,
-            });
-        }
-    }
-    vertices
+            }
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -334,11 +332,7 @@ mod tests {
                 morph: Some(Morph { into: '%', t }),
                 ..glyph(Vec2::ZERO, 1.0)
             };
-            let v = glyph_vertices(&[pushed], Vec2::new(10.0, 20.0), slot);
-            assert!(
-                v.iter()
-                    .all(|c| (c.glyph, c.morph) == (v[0].glyph, v[0].morph))
-            );
+            let v = glyph_instances(&[pushed], Vec2::new(10.0, 20.0), slot);
             (v[0].glyph, v[0].morph)
         };
         let flags = GLYPH_CRISP | GLYPH_MORPH;
@@ -349,7 +343,7 @@ mod tests {
         assert_eq!(quad(1.0), ([7, GLYPH_CRISP, 0, 0], [0, 0]));
         assert_eq!(quad(f32::NAN), ([3, GLYPH_CRISP, 0, 0], [0, 0]));
         assert_eq!(
-            glyph_vertices(&[glyph(Vec2::ZERO, 1.0)], Vec2::ONE, slot)[0].morph,
+            glyph_instances(&[glyph(Vec2::ZERO, 1.0)], Vec2::ONE, slot)[0].morph,
             [0; 2]
         );
     }
@@ -373,6 +367,20 @@ mod tests {
         assert!(!turned.is_crisp());
     }
 
+    /// Corner `k` (clockwise from the top left) of a glyph's quad, as `free_glyph.wgsl`'s
+    /// vertex shader makes it.
+    fn corner(g: &GlyphInstance, k: usize) -> Vec2 {
+        let (min, max) = (Vec2::from(g.min), Vec2::from(g.max));
+        let at = Vec2::new(
+            if k == 1 || k == 2 { max.x } else { min.x },
+            if k >= 2 { max.y } else { min.y },
+        );
+        let centre = (min + max) * 0.5;
+        let d = at - centre;
+        let [c, s] = g.turn;
+        centre + Vec2::new(c * d.x - s * d.y, s * d.x + c * d.y)
+    }
+
     #[test]
     fn turned_quads_rotate_about_the_cell_center() {
         let cell = Vec2::new(10.0, 20.0);
@@ -380,28 +388,30 @@ mod tests {
             turn: std::f32::consts::FRAC_PI_2,
             ..glyph(Vec2::new(100.0, 40.0), 1.0)
         };
-        let v = glyph_vertices(&[g], cell, |_| 3);
+        let v = glyph_instances(&[g], cell, |_| 3);
+        assert_eq!(v[0].turn, Vec2::from_angle(g.turn).to_array());
         // A quarter turn clockwise (y down): the top-left corner swings to the top right.
-        let near =
-            |a: [f32; 2], b: [f32; 2]| (a[0] - b[0]).abs() < 1e-3 && (a[1] - b[1]).abs() < 1e-3;
-        assert!(near(v[0].position, [115.0, 45.0]), "{:?}", v[0]);
-        assert!(near(v[2].position, [95.0, 55.0]), "{:?}", v[2]);
+        let near = |a: Vec2, b: [f32; 2]| a.abs_diff_eq(Vec2::from(b), 1e-3);
+        assert!(near(corner(&v[0], 0), [115.0, 45.0]), "{:?}", v[0]);
+        assert!(near(corner(&v[0], 2), [95.0, 55.0]), "{:?}", v[0]);
+        // Upright, the corners are the rectangle's own, to the bit.
+        let upright = glyph_instances(&[glyph(Vec2::new(100.3, 40.7), 0.4)], cell, |_| 3);
+        assert_eq!(upright[0].turn, [1.0, 0.0]);
+        assert_eq!(corner(&upright[0], 0).to_array(), upright[0].min);
+        assert_eq!(corner(&upright[0], 2).to_array(), upright[0].max);
     }
 
     #[test]
     fn scaled_quads_grow_about_the_cell_center() {
         let cell = Vec2::new(10.0, 20.0);
-        let v = glyph_vertices(&[glyph(Vec2::new(100.0, 40.0), 1.5)], cell, |_| 3);
-        assert_eq!(v.len(), 4);
-        assert_eq!(v[0].position, [97.5, 35.0]);
-        assert_eq!(v[2].position, [112.5, 65.0]);
-        // The corners' places in the cell are the cell's, whatever the scale.
-        assert_eq!((v[0].local, v[2].local), ([0.0, 0.0], [10.0, 20.0]));
+        let v = glyph_instances(&[glyph(Vec2::new(100.0, 40.0), 1.5)], cell, |_| 3);
+        assert_eq!(v.len(), 1);
+        assert_eq!((v[0].min, v[0].max), ([97.5, 35.0], [112.5, 65.0]));
         assert_eq!(v[0].glyph, [3, 0, 0, 0]);
     }
 
     #[test]
-    fn banded_glyphs_carry_their_colours_on_every_vertex() {
+    fn banded_glyphs_carry_their_colours() {
         let red = LinearRgba::rgb(1.0, 0.0, 0.0);
         let bands = Bands {
             more: [red, LinearRgba::rgb(0.0, 0.0, 1.0), LinearRgba::NONE],
@@ -409,7 +419,7 @@ mod tests {
             drift: 0.25,
         };
         let plain = glyph(Vec2::ZERO, 1.0);
-        let v = glyph_vertices(
+        let v = glyph_instances(
             &[
                 plain,
                 FreeGlyph {
@@ -421,11 +431,11 @@ mod tests {
             Vec2::new(10.0, 20.0),
             |_| 3,
         );
-        assert_eq!(v.len(), 8);
+        assert_eq!(v.len(), 2);
         assert_eq!(v[0].glyph[2], 0, "one colour");
         let flags = GLYPH_CRISP | GLYPH_SKY;
-        assert_eq!(v[7].glyph, [3, flags, 3, 0.25f32.to_bits()]);
-        assert_eq!(v[4].bands[1], LinearRgba::rgb(0.0, 0.0, 1.0).to_f32_array());
+        assert_eq!(v[1].glyph, [3, flags, 3, 0.25f32.to_bits()]);
+        assert_eq!(v[1].bands[..2], [[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]);
     }
 
     /// The layer's state, as the client holds it.
@@ -448,21 +458,21 @@ mod tests {
     }
 
     #[test]
-    fn the_quads_and_the_sky_cross_when_they_changed() {
+    fn the_glyphs_and_the_sky_cross_when_they_changed() {
         let mut world = world();
         let first = packed(&mut world, false);
-        assert_eq!(first.vertices.map(|v| v.len()), Some(4));
+        assert_eq!(first.instances.map(|v| v.len()), Some(1));
         // The host starts with one closed cell, which is what no rain leaves.
         assert_eq!(first.sky, None);
         let idle = packed(&mut world, false);
-        assert_eq!((idle.vertices, idle.sky), (None, None));
+        assert_eq!((idle.instances, idle.sky), (None, None));
 
         let free = &mut world.free;
         free.sky.size = UVec2::new(2, 1);
         free.sky.open = vec![true, false];
         free.glyphs.clear();
         let next = packed(&mut world, false);
-        assert_eq!(next.vertices, Some(Vec::new()), "an empty layer says so");
+        assert_eq!(next.instances, Some(Vec::new()), "an empty layer says so");
         let sky = next.sky.expect("the new mask");
         assert_eq!((sky.size, sky.pixels), ([2, 1], vec![255, 0]));
     }
@@ -476,7 +486,7 @@ mod tests {
         assert_eq!(packed(&mut world, false).split, 1);
         // An idle frame says it again, and a new frame starts unsplit.
         let idle = packed(&mut world, false);
-        assert_eq!((idle.vertices, idle.split), (None, 1));
+        assert_eq!((idle.instances, idle.split), (None, 1));
         world.free.clear();
         assert_eq!(packed(&mut world, false).split, 0);
     }
@@ -484,7 +494,7 @@ mod tests {
     // #2237: an atlas built again may have every glyph in another slot, though its cells are
     // as large as they were (the Mods screen's Apply: other content, other glyphs).
     #[test]
-    fn the_quads_cross_again_when_the_atlas_was_rebuilt() {
+    fn the_glyphs_cross_again_when_the_atlas_was_rebuilt() {
         let font = atlas::Font::load().unwrap();
         let mut world = world();
         let build = |world: &mut Layer, chars: &[char]| {
@@ -492,18 +502,20 @@ mod tests {
             (world.atlas.cell, world.atlas.glyph('@'))
         };
         let (cell, slot) = build(&mut world, &[' ', '@']);
-        let first = packed(&mut world, false).vertices.expect("the first quads");
+        let first = packed(&mut world, false)
+            .instances
+            .expect("the first glyphs");
         assert_eq!(first[0].glyph[0], u32::from(slot));
-        assert_eq!(packed(&mut world, false).vertices, None);
+        assert_eq!(packed(&mut world, false).instances, None);
 
         let (same_cell, moved) = build(&mut world, &[' ', '#', '@']);
         assert_eq!(same_cell, cell);
         assert_ne!(moved, slot);
         let again = packed(&mut world, false)
-            .vertices
-            .expect("the quads, for the new slots");
+            .instances
+            .expect("the glyphs, for the new slots");
         assert_eq!(again[0].glyph[0], u32::from(moved));
-        assert_eq!(packed(&mut world, false).vertices, None);
+        assert_eq!(packed(&mut world, false).instances, None);
     }
 
     #[test]
@@ -511,10 +523,10 @@ mod tests {
         let mut world = world();
         packed(&mut world, false);
         let again = packed(&mut world, true);
-        assert_eq!(again.vertices.map(|v| v.len()), Some(4));
+        assert_eq!(again.instances.map(|v| v.len()), Some(1));
         let sky = again.sky.expect("the mask, though it is as it was");
         assert_eq!((sky.size, sky.pixels), ([1, 1], vec![0]));
         let idle = packed(&mut world, false);
-        assert_eq!((idle.vertices, idle.sky), (None, None));
+        assert_eq!((idle.instances, idle.sky), (None, None));
     }
 }

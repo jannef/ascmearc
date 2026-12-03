@@ -1,11 +1,13 @@
-//! The two layers a [`Frame`](super::Frame) carries as lists of quads: the free glyphs (glyphs
-//! at any sub-pixel position, turned, scaled, or banded) and the glow (a glowing glyph's halo
-//! and glints). Each is a list of vertices as its shader takes them,
-//! a uniform of plain numbers, and a texture or two.
+//! The two layers a [`Frame`](super::Frame) carries as lists for the GPU: the free glyphs
+//! (glyphs at any sub-pixel position, turned, scaled, or banded) and the glow (a glowing glyph's
+//! halo and glints). Each is a list as its shader takes it, a uniform of plain numbers, and a
+//! texture or two.
 //!
-//! **A quad is four vertices**, its corners clockwise from the top left (y down), drawn as the
-//! triangles `0 1 2` and `0 2 3`; quads are drawn in list order, later over earlier. A host
-//! makes the indices. An empty list draws nothing.
+//! **A free glyph is one instance** ([`GlyphInstance`]): its quad's corners and turn, and what
+//! it draws; the host makes the four corners. **A glow is a quad of four vertices**
+//! ([`GlowVertex`]), its corners clockwise from the top left (y down), drawn as the triangles
+//! `0 1 2` and `0 2 3`; the host makes the indices. Both are drawn in list order, later over
+//! earlier. An empty list draws nothing.
 //!
 //! As in [`layers`](super::layers), what changes rarely is an `Option`, sent only when it
 //! changed.
@@ -17,25 +19,25 @@ use super::layers::Bitmap;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FreeGlyphs {
     pub params: FreeGlyphParams,
-    /// The glyphs' quads, when they changed.
-    pub vertices: Option<Vec<GlyphVertex>>,
-    /// The quads of the first part: the particles of the layer `over` are drawn over these
-    /// and under the rest (docs/design/particles.md, 9.1). More than there are: every quad.
+    /// The glyphs, when they changed.
+    pub instances: Option<Vec<GlyphInstance>>,
+    /// The glyphs of the first part: the particles of the layer `over` are drawn over these
+    /// and under the rest (docs/design/particles.md, 9.1). More than there are: every glyph.
     pub split: u32,
-    /// The cells under the open sky, when they changed: one byte a cell, 255 open; the quads
+    /// The cells under the open sky, when they changed: one byte a cell, 255 open; the glyphs
     /// flagged [`GLYPH_SKY`] are drawn over those alone. Read by texel, never filtered; every
     /// cell outside it is closed. A host starts with one closed cell.
     pub sky: Option<Bitmap>,
 }
 
-/// Glyph flag ([`GlyphVertex::glyph`]`[1]`): read the 1:1 atlas, by texel (the quad is on whole
-/// pixels, unscaled and upright). Without it the smooth atlas is read, filtered.
+/// Glyph flag ([`GlyphInstance::glyph`]`[1]`): read the 1:1 atlas, by texel (the quad is on
+/// whole pixels, unscaled and upright). Without it the smooth atlas is read, filtered.
 pub const GLYPH_CRISP: u32 = 1;
 
 /// Glyph flag: drawn only over the cells [`FreeGlyphs::sky`] has open, pixel by pixel.
 pub const GLYPH_SKY: u32 = 2;
 
-/// Glyph flag: a morph, a shape between the glyph and a second one ([`GlyphVertex::morph`]),
+/// Glyph flag: a morph, a shape between the glyph and a second one ([`GlyphInstance::morph`]),
 /// drawn from the atlas's distance field ([`Atlas::sdf`](super::Atlas::sdf)): the two glyphs'
 /// distances are blended and there is ink where the blend is inside, so one's strokes flow
 /// into the other's. At a blend of 0 the glyph is drawn exactly as without the flag, at 1 the
@@ -43,34 +45,43 @@ pub const GLYPH_SKY: u32 = 2;
 pub const GLYPH_MORPH: u32 = 4;
 
 /// Glyph flag: lit by its shape as the map's glyphs are (`shape.wgsl`), with
-/// [`GlyphVertex::sides`] and [`GlyphVertex::tilt`].
+/// [`GlyphInstance::sides`] and [`GlyphInstance::tilt`].
 /// Without it the glyph is drawn in its colour alone.
 pub const GLYPH_SHAPED: u32 = 8;
 
-/// One corner of a free glyph's quad.
+/// One free glyph, drawn as a quad whose four corners the host makes. Corner `k`, clockwise
+/// from the top left (y down), is the unturned rectangle's corner `c` (from [`min`] and
+/// [`max`]) turned about its centre: `centre + turn.rotate(c - centre)` with `centre = (min +
+/// max) * 0.5`, in that order of operations; its place in the glyph's cell is `[0, 0]`,
+/// `[cell.x, 0]`, the cell, or `[0, cell.y]` ([`FreeGlyphParams::cell_size`]).
+///
+/// [`min`]: GlyphInstance::min
+/// [`max`]: GlyphInstance::max
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct GlyphVertex {
-    /// Framebuffer position.
-    pub position: [f32; 2],
-    /// The corner's place in the glyph's cell, in pixels: `[0, 0]` to the cell size.
-    pub local: [f32; 2],
+pub struct GlyphInstance {
+    /// Framebuffer position of the unturned quad's top-left and bottom-right corners.
+    pub min: [f32; 2],
+    pub max: [f32; 2],
+    /// The turn about the quad's centre as its cosine and sine, clockwise on screen (y down):
+    /// `[1, 0]` is upright.
+    pub turn: [f32; 2],
     /// Linear RGBA; alpha fades the glyph. With bands, the first band's colour.
     pub color: [f32; 4],
     /// The atlas slot, the flags ([`GLYPH_CRISP`], [`GLYPH_SKY`], [`GLYPH_MORPH`], [`GLYPH_SHAPED`]), the number of colour bands
     /// (fewer than 2: one colour), and the bands' drift in band heights (an `f32`'s bits).
     pub glyph: [u32; 4],
-    /// The second, third, and fourth bands' colours (linear RGB; alpha unused).
-    pub bands: [[f32; 4]; 3],
+    /// The second, third, and fourth bands' colours (linear RGB).
+    pub bands: [[f32; 3]; 3],
     /// With [`GLYPH_MORPH`]: the second glyph's atlas slot, and the blend from the glyph (0)
-    /// to it (1), an `f32`'s bits. The colour is [`GlyphVertex::color`] throughout: the client
-    /// blends it.
+    /// to it (1), an `f32`'s bits. The colour is [`GlyphInstance::color`] throughout: the
+    /// client blends it.
     pub morph: [u32; 2],
     /// With [`GLYPH_SHAPED`]: how much brighter the light is on the glyph's left, right, top,
     /// and bottom than on it, in the screen's directions ([`light_sides`](super::light_sides)).
     pub sides: [f32; 4],
-    /// With [`GLYPH_SHAPED`]: shape light's tilt, and the glyph's turn (radians, as its quad
-    /// is turned), so the shader finds the screen's directions in the glyph.
+    /// With [`GLYPH_SHAPED`]: shape light's tilt, and the glyph's turn in radians (the angle
+    /// of [`GlyphInstance::turn`]), so the shader finds the screen's directions in the glyph.
     pub tilt: [f32; 2],
 }
 

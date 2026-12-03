@@ -18,7 +18,7 @@ use crate::frontend::particles::{
 };
 use crate::frontend::{
     Atlas, Bitmap, CellMask, Cells, Console, ConsoleParams, EmitterRow, FIELD_LIGHT_SCALE,
-    FreeGlyphParams, GLYPH_CRISP, GlyphVertex, KindRow, Light, LightGrid, ParticleParams,
+    FreeGlyphParams, GLYPH_CRISP, GlyphInstance, KindRow, Light, LightGrid, ParticleParams,
     Particles, field_light_bytes,
 };
 use crate::reference_tests::{burst_at, emitter, firework, kind, looks};
@@ -729,16 +729,15 @@ fn a_clipped_particle_is_cut_at_a_cells_edge() {
 }
 
 /// A free glyph of solid red ink over cell (x, y).
-fn glyph(x: f32, y: f32) -> Vec<GlyphVertex> {
-    [[0.0, 0.0], [4.0, 0.0], [4.0, 4.0], [0.0, 4.0]]
-        .map(|local: [f32; 2]| GlyphVertex {
-            position: [x * 4.0 + local[0], y * 4.0 + local[1]],
-            local,
-            color: [1.0, 0.0, 0.0, 1.0],
-            glyph: [1, GLYPH_CRISP, 0, 0],
-            ..GlyphVertex::default()
-        })
-        .to_vec()
+fn glyph(x: f32, y: f32) -> Vec<GlyphInstance> {
+    vec![GlyphInstance {
+        min: [x * 4.0, y * 4.0],
+        max: [x * 4.0 + 4.0, y * 4.0 + 4.0],
+        turn: [1.0, 0.0],
+        color: [1.0, 0.0, 0.0, 1.0],
+        glyph: [1, GLYPH_CRISP, 0, 0],
+        ..GlyphInstance::default()
+    }]
 }
 
 #[test]
@@ -753,7 +752,7 @@ fn the_particles_lie_about_the_free_glyphs_first_part() {
     // second. Then the same with both in the second part.
     for (emitter, split, wanted) in [(e, 1, RED), (over, 1, WHITE), (over, 0, RED), (e, 0, RED)] {
         let mut frame = with(still(), emitter);
-        frame.glyphs.vertices = Some([glyph(1.0, 2.0), glyph(2.0, 2.0)].concat());
+        frame.glyphs.instances = Some([glyph(1.0, 2.0), glyph(2.0, 2.0)].concat());
         frame.glyphs.split = split;
         let shown = picture(&gpu, &[frame]);
         assert_eq!(cell(&shown, 1, 2), wanted, "split {split}");
