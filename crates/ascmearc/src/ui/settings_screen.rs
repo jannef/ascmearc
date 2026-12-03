@@ -1,19 +1,23 @@
-//! The settings screen: font size, the graphics quality, reduced effects and its per-effect
-//! switches, the lighting, blood, color palette, the clock, the temperature unit (°C or
-//! °F), the language, and under a Sound heading the `[audio]` rows (docs/design/audio.md §7).
-//! Changes apply live, because the screen edits the [`Settings`] resource that rendering reads.
+//! The settings screen: a list of pages (#2474), each opened by Enter or its number key, and
+//! the files screen and Reset under them. Controls opens the controls screen; Graphics holds the
+//! font size, the graphics quality, and the color palette; Effects reduced effects and its
+//! per-effect switches, the lighting, motion sickness, spell glow, and blood; Sound the
+//! `[audio]` rows (docs/design/audio.md §7); Language and units the language, the clock, and
+//! the temperature unit (°C or °F). Esc goes from a page back to the list. Changes apply live,
+//! because the screen edits the [`Settings`] resource that rendering reads.
 //!
-//! The options scroll when the panel is too short for them all: the selected row is always
-//! shown, and an arrow at the right edge says there is more above or below.
+//! The rows scroll when the panel is too short for them all: the selected row is always shown,
+//! and an arrow at the right edge says there is more above or below.
 
+use super::TEXT_DIM;
 use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press};
 use super::screens::{ScreenAction, ScreenName};
 use super::text::{self, UiText, settings_screen as T, ui, ui_with};
-use super::{ACCENT, TEXT_DIM};
 use crate::frontend::Speakers;
 use crate::render::console::Console;
 use crate::settings::audio::{self, AudioSettings};
+use crate::settings::fixed::{self, PageKey};
 use crate::settings::graphics_quality;
 use crate::settings::{
     DEFAULT_LANGUAGE, EffectSwitches, MAX_FONT_PX, MIN_FONT_PX, QualitySource, Settings,
@@ -219,8 +223,72 @@ fn speakers_label(speakers: Speakers) -> String {
     }
 }
 
+/// A page of the settings (#2474): Settings opens on the list of them, and each holds a group
+/// of rows; Controls is a screen of its own, opened from the list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Page {
+    Controls,
+    /// Font size, the graphics quality, the color palette.
+    Graphics,
+    /// Reduced effects and its switches, the lighting, motion sickness, spell glow, blood.
+    Effects,
+    /// The `[audio]` rows (docs/design/audio.md §7).
+    Sound,
+    /// The language, the clock, the temperature unit.
+    Language,
+}
+
+/// The pages in the list's order; a page's number key is its place here, from 1.
+const PAGES: [Page; 5] = [
+    Page::Controls,
+    Page::Graphics,
+    Page::Effects,
+    Page::Sound,
+    Page::Language,
+];
+
+impl Page {
+    fn label(self) -> UiText {
+        match self {
+            Page::Controls => T::PAGE_CONTROLS,
+            Page::Graphics => T::PAGE_GRAPHICS,
+            Page::Effects => T::PAGE_EFFECTS,
+            Page::Sound => T::PAGE_SOUND,
+            Page::Language => T::PAGE_LANGUAGE,
+        }
+    }
+
+    fn help(self) -> UiText {
+        match self {
+            Page::Controls => T::PAGE_CONTROLS_HELP,
+            Page::Graphics => T::PAGE_GRAPHICS_HELP,
+            Page::Effects => T::PAGE_EFFECTS_HELP,
+            Page::Sound => T::PAGE_SOUND_HELP,
+            Page::Language => T::PAGE_LANGUAGE_HELP,
+        }
+    }
+
+    /// The page's rows, Back last; none for Controls, a screen of its own.
+    fn rows(self) -> &'static [Row] {
+        match self {
+            Page::Controls => &[],
+            Page::Graphics => GRAPHICS,
+            Page::Effects => EFFECTS,
+            Page::Sound => SOUND,
+            Page::Language => LANGUAGE,
+        }
+    }
+
+    /// The page's number key, 1 for the first.
+    fn digit(self) -> usize {
+        PAGES.iter().position(|p| *p == self).unwrap_or(0) + 1
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Row {
+    /// A page, on the list: Enter (or its number) opens it.
+    Page(Page),
     FontSize,
     /// Low, Medium, Max (`settings/graphics_quality.rs`): not under the preset.
     GraphicsQuality,
@@ -238,6 +306,7 @@ enum Row {
     Audio(Audio),
     Files,
     Reset,
+    /// On the list, closes Settings; on a page, back to the list.
     Back,
 }
 
@@ -265,12 +334,29 @@ impl Row {
         (settings.reduced_effects && self.under_preset())
             || (!settings.audio.sound && self.under_sound())
     }
+
+    /// One of the rows that act rather than set (a blank line goes before the first).
+    fn is_action(self) -> bool {
+        matches!(self, Row::Files | Row::Reset | Row::Back)
+    }
 }
 
-/// The rows in screen order (a slice: a new row goes next to its group, never at the end).
-const ROWS: &[Row] = &[
-    Row::FontSize,
-    Row::GraphicsQuality,
+/// The list Settings opens on: the pages, then the actions. Each list is a slice in screen
+/// order: a new row goes next to its group, never at the end.
+const LIST: &[Row] = &[
+    Row::Page(Page::Controls),
+    Row::Page(Page::Graphics),
+    Row::Page(Page::Effects),
+    Row::Page(Page::Sound),
+    Row::Page(Page::Language),
+    Row::Files,
+    Row::Reset,
+    Row::Back,
+];
+
+const GRAPHICS: &[Row] = &[Row::FontSize, Row::GraphicsQuality, Row::Palette, Row::Back];
+
+const EFFECTS: &[Row] = &[
     Row::ReducedEffects,
     Row::Effect(Effect::GlyphAnimation),
     Row::Effect(Effect::Flicker),
@@ -285,10 +371,10 @@ const ROWS: &[Row] = &[
     Row::MotionSickness,
     Row::Effect(Effect::SpellGlow),
     Row::Effect(Effect::Blood),
-    Row::Palette,
-    Row::Clock,
-    Row::Temperature,
-    Row::Language,
+    Row::Back,
+];
+
+const SOUND: &[Row] = &[
     Row::Audio(Audio::Sound),
     Row::Audio(Audio::Master),
     Row::Audio(Audio::Interface),
@@ -299,30 +385,26 @@ const ROWS: &[Row] = &[
     Row::Audio(Audio::MuteUnfocused),
     Row::Audio(Audio::Speakers),
     Row::Audio(Audio::Reduced),
-    Row::Files,
-    Row::Reset,
     Row::Back,
 ];
+
+const LANGUAGE: &[Row] = &[Row::Language, Row::Clock, Row::Temperature, Row::Back];
 
 /// One line of the rows' part of the panel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Line {
-    /// The row at this index of [`ROWS`].
+    /// The row at this index of the rows shown.
     Row(usize),
-    /// A group's heading.
-    Heading(UiText),
     /// The blank line before the actions.
     Gap,
 }
 
-/// The rows' lines: the Sound heading over its group, and a gap before the actions.
-fn lines() -> Vec<Line> {
+/// The lines of `rows`: each row, and a gap before the actions.
+fn lines(rows: &[Row]) -> Vec<Line> {
     let mut lines = Vec::new();
-    for (i, row) in ROWS.iter().enumerate() {
-        match row {
-            Row::Audio(Audio::Sound) => lines.push(Line::Heading(T::SOUND_HEADING)),
-            Row::Files => lines.push(Line::Gap),
-            _ => {}
+    for (i, row) in rows.iter().enumerate() {
+        if row.is_action() && !rows[..i].iter().any(|r| r.is_action()) {
+            lines.push(Line::Gap);
         }
         lines.push(Line::Row(i));
     }
@@ -338,16 +420,17 @@ fn scrolled(lines: &[Line], selected: usize, count: usize) -> usize {
     (at + 1).saturating_sub(count.max(1))
 }
 
-/// The row `step` takes the cursor to from `selected` (`cursor::up` or `cursor::down`), past
-/// the rows locked now.
+/// The row `step` takes the cursor to from `selected` in `rows` (`cursor::up` or
+/// `cursor::down`), past the rows locked now.
 fn step_past_locked(
+    rows: &[Row],
     selected: usize,
     settings: &Settings,
     step: fn(usize, usize) -> usize,
 ) -> usize {
-    let mut at = step(selected, ROWS.len());
-    while ROWS[at].locked(settings) && at != selected {
-        at = step(at, ROWS.len());
+    let mut at = step(selected, rows.len());
+    while rows[at].locked(settings) && at != selected {
+        at = step(at, rows.len());
     }
     at
 }
@@ -364,16 +447,61 @@ fn toggle_motion_sickness(settings: &mut Settings) {
     settings.reduce_motion_sickness = !settings.reduce_motion_sickness;
 }
 
-/// Selection state of the settings screen.
+/// The page a press's number key names on the list (the top-row digits, fixed:
+/// `settings::fixed::page`; the numpad's are the arrows).
+fn numbered(press: &Press) -> Option<Page> {
+    match fixed::page(press.binding.as_ref()?)? {
+        PageKey::To(n) => PAGES.get(usize::from(n).checked_sub(1)?).copied(),
+        PageKey::Next => None,
+    }
+}
+
+/// Selection state of the settings screen: the page open, if any, and the row selected on it
+/// (on the list, while none is).
 #[derive(Debug, Default)]
 pub struct SettingsScreen {
+    page: Option<Page>,
     selected: usize,
 }
 
 impl SettingsScreen {
+    /// The rows shown: the open page's, else the list.
+    fn rows(&self) -> &'static [Row] {
+        self.page.map_or(LIST, Page::rows)
+    }
+
+    /// Opens `page`: Controls over this screen (the list stays under it, on Controls' row),
+    /// any other in place, on its first row (never a locked one).
+    fn open(&mut self, page: Page) -> ScreenAction {
+        if page == Page::Controls {
+            self.selected = page.digit() - 1;
+            return ScreenAction::Open(ScreenName::Controls);
+        }
+        self.page = Some(page);
+        self.selected = 0;
+        ScreenAction::Stay
+    }
+
+    /// Back from a page to the list, on that page's row; from the list, out of Settings.
+    fn back(&mut self) -> ScreenAction {
+        match self.page.take() {
+            Some(page) => {
+                self.selected = page.digit() - 1;
+                ScreenAction::Stay
+            }
+            None => ScreenAction::Close,
+        }
+    }
+
     /// Applies a key press to `settings`. Returns what the press asks of the screen stack.
     pub fn handle(&mut self, press: &Press, settings: &mut Settings) -> ScreenAction {
-        let row = ROWS[self.selected];
+        if self.page.is_none()
+            && let Some(page) = numbered(press)
+        {
+            return self.open(page);
+        }
+        let rows = self.rows();
+        let row = rows[self.selected];
         let step: i32 = match press.nav {
             Nav::Left => -1,
             Nav::Right => 1,
@@ -382,9 +510,11 @@ impl SettingsScreen {
         // A locked row changes nothing (the cursor never stops on one: this is a safeguard).
         let locked = row.locked(settings);
         match press.nav {
-            Nav::Back => return ScreenAction::Close,
-            Nav::Up => self.selected = step_past_locked(self.selected, settings, cursor::up),
-            Nav::Down => self.selected = step_past_locked(self.selected, settings, cursor::down),
+            Nav::Back => return self.back(),
+            Nav::Up => self.selected = step_past_locked(rows, self.selected, settings, cursor::up),
+            Nav::Down => {
+                self.selected = step_past_locked(rows, self.selected, settings, cursor::down)
+            }
             Nav::Left | Nav::Right | Nav::Enter if locked => {}
             Nav::Left | Nav::Right => match row {
                 Row::FontSize => {
@@ -404,9 +534,10 @@ impl SettingsScreen {
                 Row::Temperature => settings.temperature = settings.temperature.toggled(),
                 Row::Language => settings.language = next_language(&settings.language, step < 0),
                 Row::Audio(a) => a.change(&mut settings.audio, step),
-                Row::Files | Row::Reset | Row::Back => {}
+                Row::Page(_) | Row::Files | Row::Reset | Row::Back => {}
             },
             Nav::Enter if !press.repeat => match row {
+                Row::Page(page) => return self.open(page),
                 Row::FontSize => {}
                 Row::GraphicsQuality => step_quality(settings, false),
                 Row::ReducedEffects => settings.reduced_effects = !settings.reduced_effects,
@@ -426,7 +557,7 @@ impl SettingsScreen {
                 Row::Audio(_) => {}
                 Row::Files => return ScreenAction::Open(ScreenName::Files),
                 Row::Reset => *settings = Settings::default(),
-                Row::Back => return ScreenAction::Close,
+                Row::Back => return self.back(),
             },
             _ => {}
         }
@@ -434,12 +565,17 @@ impl SettingsScreen {
     }
 
     pub fn draw(&self, console: &mut Console, settings: &Settings) {
-        let lines = lines();
+        let rows = self.rows();
+        let lines = lines(rows);
         // Room for every line, the blank lines around them, the help below them, and the
         // footer: as much as the console has but its top and bottom rows (the message line and
         // the status bar).
         let height = (lines.len() as i32 + 6).min(console.rows() as i32 - 2);
-        let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), 60, height);
+        let title = match self.page {
+            Some(page) => ui_with(T::PAGE_TITLE, &[("page", Arg::text(ui(page.label())))]),
+            None => ui(T::TITLE),
+        };
+        let panel = Panel::new(console, &format!(" {title} "), 60, height);
         panel.glaze(console);
         let label_w = 22;
         let mut switches = settings.effects;
@@ -456,17 +592,18 @@ impl SettingsScreen {
         let first = scrolled(&lines, self.selected, count);
         for (shown, line) in lines[first..first + count].iter().enumerate() {
             let y = panel.y + top + shown as i32;
-            let i = match *line {
-                Line::Row(i) => i,
-                Line::Heading(heading) => {
-                    console.print_in(panel.inner_x(), y, &ui(heading), ACCENT, panel.inner_w());
-                    continue;
-                }
-                Line::Gap => continue,
+            let Line::Row(i) = *line else {
+                continue;
             };
-            let row = &ROWS[i];
+            let row = &rows[i];
             let on_off = |on: bool| ui(if on { T::ON } else { T::OFF });
             let (label, value) = match row {
+                Row::Page(page) => {
+                    let digit = Arg::Number(page.digit() as i64);
+                    let name = Arg::text(ui(page.label()));
+                    let label = ui_with(T::PAGE_ROW, &[("digit", digit), ("page", name)]);
+                    (label, String::new())
+                }
                 Row::FontSize => (
                     ui(T::FONT_SIZE),
                     ui_with(T::FONT_PX, &[("px", Arg::Number(settings.font_px as i64))]),
@@ -533,7 +670,8 @@ impl SettingsScreen {
             console.print(edge, panel.y + top + count as i32 - 1, "↓", TEXT_DIM);
         }
         let rows_end = panel.y + top + count as i32;
-        let help = match ROWS[self.selected] {
+        let help = match rows[self.selected] {
+            Row::Page(page) => ui(page.help()),
             Row::FontSize => ui(T::FONT_SIZE_HELP),
             Row::GraphicsQuality => ui(T::GRAPHICS_QUALITY_HELP),
             Row::ReducedEffects => ui(T::REDUCED_EFFECTS_HELP),
@@ -547,6 +685,7 @@ impl SettingsScreen {
             Row::Audio(a) => ui(a.help()),
             Row::Files => ui(T::FILES_HELP),
             Row::Reset => ui(T::RESET_HELP),
+            Row::Back if self.page.is_some() => ui(T::BACK_PAGE_HELP),
             Row::Back => ui(T::BACK_HELP),
         };
         // Under the last row (rows start 2 down, plus the gap before the actions): a blank line
@@ -555,13 +694,23 @@ impl SettingsScreen {
         let y = (rows_end + 1).min(footer_y - 1);
         console.print_in(panel.inner_x(), y, &help, TEXT_DIM, panel.inner_w());
         let keys = HINTS;
-        let footer = ui_with(
-            T::FOOTER,
-            &[
-                ("up_down", Arg::text(keys.up_down())),
-                ("left_right", Arg::text(keys.left_right())),
-            ],
-        );
+        let footer = match self.page {
+            Some(_) => ui_with(
+                T::FOOTER,
+                &[
+                    ("up_down", Arg::text(keys.up_down())),
+                    ("left_right", Arg::text(keys.left_right())),
+                ],
+            ),
+            None => ui_with(
+                T::FOOTER_LIST,
+                &[
+                    ("up_down", Arg::text(keys.up_down())),
+                    ("confirm", Arg::text(keys.confirm)),
+                    ("last", Arg::Number(PAGES.len() as i64)),
+                ],
+            ),
+        };
         panel.footer(console, &footer);
     }
 }
@@ -598,18 +747,20 @@ fn language_name(code: &str) -> String {
     (named(code).or_else(|| named(DEFAULT_LANGUAGE))).unwrap_or_default()
 }
 
-/// The master volume row's place in [`ROWS`]: how many Downs from the top reach it, for tests
-/// that drive the real screen through the client.
+/// The Sound page's number key and the master volume row's place on it (how many Downs from
+/// its top reach it), for tests that drive the real screen through the client.
 #[cfg(test)]
-pub(crate) fn master_row() -> usize {
-    let at = ROWS.iter().position(|r| *r == Row::Audio(Audio::Master));
-    at.expect("a master volume row")
+pub(crate) fn master_row() -> (char, usize) {
+    let digit = char::from_digit(Page::Sound.digit() as u32, 10).expect("a digit");
+    let at = SOUND.iter().position(|r| *r == Row::Audio(Audio::Master));
+    (digit, at.expect("a master volume row"))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::frontend::Speakers;
+    use crate::input::KeyBinding;
     use crate::settings::{Palette, TemperatureUnit};
     use crate::ui::TEXT;
 
@@ -624,97 +775,121 @@ mod tests {
             .collect()
     }
 
-    /// In a window too short for the whole panel (24 rows: 960x540 at the default font size) the
-    /// help still shows, above the footer, and nothing runs into the footer or the frame; with
-    /// room, too.
-    #[test]
-    fn the_help_fits_above_the_footer() {
-        let settings = Settings::default();
-        let mut console = Console::default();
-        for rows in [24, 44] {
-            console.resize(80, rows);
-            SettingsScreen::default().draw(&mut console, &settings);
-            let lines = text(&console);
-            let shown = lines.join("\n");
-            let at = |s: &str| lines.iter().position(|l| l.contains(s));
-            let help = at("Size of the glyphs, in logical pixels.").expect(&shown);
-            let footer = at("Esc back").expect(&shown);
-            assert!(help < footer, "{shown}");
-            assert!(lines[footer].contains("change   Esc back  "), "{shown}");
-            let bottom = (lines.iter()).rposition(|l| l.contains('└')).expect(&shown);
-            assert!(help < bottom, "{shown}");
-        }
-    }
-
     /// Whether the press closes the screen.
     fn press(screen: &mut SettingsScreen, settings: &mut Settings, nav: Nav) -> bool {
         screen.handle(&Press::nav(nav), settings) == ScreenAction::Close
     }
 
-    #[test]
-    fn font_size_steps_and_clamps() {
-        let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
-        press(&mut screen, &mut s, Nav::Right);
-        assert_eq!(s.font_px, 19);
-        s.font_px = MAX_FONT_PX;
-        press(&mut screen, &mut s, Nav::Right);
-        assert_eq!(s.font_px, MAX_FONT_PX);
-        s.font_px = MIN_FONT_PX;
-        press(&mut screen, &mut s, Nav::Left);
-        assert_eq!(s.font_px, MIN_FONT_PX);
+    /// A top-row digit as the router makes it: the character, and its binding.
+    fn digit(n: usize) -> Press {
+        let ch = char::from_digit(n as u32, 10).expect("a digit");
+        Press {
+            binding: Some(KeyBinding::Char(ch.to_string())),
+            ..Press::typed(ch)
+        }
     }
 
-    #[test]
-    fn toggles_cycle_and_reset() {
+    /// A screen open on `page`, by its number key, with default settings.
+    fn on(page: Page) -> (SettingsScreen, Settings) {
         let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
-        press(&mut screen, &mut s, Nav::Down);
-        press(&mut screen, &mut s, Nav::Down);
-        press(&mut screen, &mut s, Nav::Enter);
-        assert!(s.reduced_effects);
-        press(&mut screen, &mut s, Nav::Enter);
-        assert!(!s.reduced_effects);
-        // The lighting, under the preset: basic or dynamic.
-        for _ in 0..7 {
-            press(&mut screen, &mut s, Nav::Down);
+        assert_eq!(
+            screen.handle(&digit(page.digit()), &mut s),
+            ScreenAction::Stay
+        );
+        assert_eq!(screen.page, Some(page));
+        (screen, s)
+    }
+
+    /// The row the cursor is on.
+    fn row(screen: &SettingsScreen) -> Row {
+        screen.rows()[screen.selected]
+    }
+
+    /// In a window too short for the whole panel (24 rows: 960x540 at the default font size) the
+    /// help still shows, above the footer, and nothing runs into the footer or the frame; with
+    /// room, too. The list and the longest page alike.
+    #[test]
+    fn the_help_fits_above_the_footer() {
+        let settings = Settings::default();
+        let mut console = Console::default();
+        let effects = SettingsScreen {
+            page: Some(Page::Effects),
+            selected: 0,
+        };
+        let cases = [
+            (
+                SettingsScreen::default(),
+                "The keys of play",
+                "open   1–5 page   Esc back",
+            ),
+            (
+                effects,
+                "Preset: turns every effect below off.",
+                "change   Esc back",
+            ),
+        ];
+        for (screen, help, footer) in cases {
+            for rows in [24, 44] {
+                console.resize(80, rows);
+                screen.draw(&mut console, &settings);
+                let lines = text(&console);
+                let shown = lines.join("\n");
+                let at = |s: &str| lines.iter().position(|l| l.contains(s));
+                let help = at(help).expect(&shown);
+                let footer = at(footer).expect(&shown);
+                assert!(help < footer, "{shown}");
+                let bottom = (lines.iter()).rposition(|l| l.contains('└')).expect(&shown);
+                assert!(help < bottom, "{shown}");
+            }
         }
-        assert_eq!(ROWS[screen.selected], Row::Lighting);
-        press(&mut screen, &mut s, Nav::Right);
-        assert_eq!(s.lighting, crate::settings::Lighting::Dynamic);
-        press(&mut screen, &mut s, Nav::Enter);
-        assert_eq!(s.lighting, crate::settings::Lighting::Basic);
-        press(&mut screen, &mut s, Nav::Right);
-        // Reduce motion sickness, after Weather: on and off again.
-        for _ in 0..4 {
-            press(&mut screen, &mut s, Nav::Down);
+    }
+
+    /// Each page opens by its number or by Enter on its row; Controls opens its own screen over
+    /// the list. Esc, or Back, goes from a page to the list, on that page's row, and from the
+    /// list out of Settings. A number on a page is no page key.
+    #[test]
+    fn the_list_opens_each_page_and_back_returns_to_it() {
+        for page in PAGES {
+            let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
+            let opened = screen.handle(&digit(page.digit()), &mut s);
+            if page == Page::Controls {
+                assert_eq!(opened, ScreenAction::Open(ScreenName::Controls));
+                assert_eq!((screen.page, row(&screen)), (None, Row::Page(page)));
+                continue;
+            }
+            assert_eq!((opened, screen.page), (ScreenAction::Stay, Some(page)));
+            assert_eq!(screen.selected, 0);
+            // A number does nothing on a page: Controls is not opened from here.
+            assert_eq!(screen.handle(&digit(1), &mut s), ScreenAction::Stay);
+            assert_eq!(screen.page, Some(page));
+            assert!(!press(&mut screen, &mut s, Nav::Back));
+            assert_eq!((screen.page, row(&screen)), (None, Row::Page(page)));
+            // Enter on the row opens it again; the Back row (Up wraps to it) leaves it.
+            press(&mut screen, &mut s, Nav::Enter);
+            assert_eq!(screen.page, Some(page));
+            press(&mut screen, &mut s, Nav::Up);
+            assert_eq!(row(&screen), Row::Back);
+            assert!(!press(&mut screen, &mut s, Nav::Enter));
+            assert_eq!((screen.page, row(&screen)), (None, Row::Page(page)));
+            assert!(press(&mut screen, &mut s, Nav::Back));
+            assert_eq!(s, Settings::default(), "nothing changed");
         }
-        press(&mut screen, &mut s, Nav::Enter);
-        assert!(s.reduce_motion_sickness);
-        press(&mut screen, &mut s, Nav::Left);
-        assert!(!s.reduce_motion_sickness);
-        press(&mut screen, &mut s, Nav::Right);
-        for _ in 0..3 {
-            press(&mut screen, &mut s, Nav::Down);
-        }
-        press(&mut screen, &mut s, Nav::Right);
-        assert_eq!(s.palette, Palette::HighContrast);
-        press(&mut screen, &mut s, Nav::Down);
-        press(&mut screen, &mut s, Nav::Right);
-        assert_eq!(s.clock, crate::settings::Clock::H12);
-        // The temperature unit: °C by default, °F the other way.
-        press(&mut screen, &mut s, Nav::Down);
-        press(&mut screen, &mut s, Nav::Enter);
-        assert_eq!(s.temperature, TemperatureUnit::Fahrenheit);
-        press(&mut screen, &mut s, Nav::Left);
-        assert_eq!(s.temperature, TemperatureUnit::Celsius);
-        press(&mut screen, &mut s, Nav::Right);
-        // The language: steps through the shipped ones, English and Finnish, and back.
-        press(&mut screen, &mut s, Nav::Down);
-        press(&mut screen, &mut s, Nav::Right);
-        assert_eq!(s.language, "fi");
-        press(&mut screen, &mut s, Nav::Left);
-        assert_eq!(s.language, "en");
-        // Past the Sound rows to the files.
-        for _ in 0..11 {
+        // Enter on Controls' row opens it too; numbers past the last page are nothing.
+        let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
+        assert_eq!(
+            screen.handle(&Press::nav(Nav::Enter), &mut s),
+            ScreenAction::Open(ScreenName::Controls)
+        );
+        assert_eq!(screen.handle(&digit(9), &mut s), ScreenAction::Stay);
+        assert_eq!(screen.page, None);
+    }
+
+    /// The list's own rows: the files screen, Reset, and Back out of Settings.
+    #[test]
+    fn the_lists_actions() {
+        let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
+        s.font_px = 24;
+        for _ in 0..PAGES.len() {
             press(&mut screen, &mut s, Nav::Down);
         }
         assert_eq!(
@@ -726,7 +901,44 @@ mod tests {
         assert_eq!(s, Settings::default());
         press(&mut screen, &mut s, Nav::Down);
         assert!(press(&mut screen, &mut s, Nav::Enter));
-        assert!(press(&mut screen, &mut s, Nav::Back));
+    }
+
+    #[test]
+    fn font_size_steps_and_clamps() {
+        let (mut screen, mut s) = on(Page::Graphics);
+        press(&mut screen, &mut s, Nav::Right);
+        assert_eq!(s.font_px, 19);
+        s.font_px = MAX_FONT_PX;
+        press(&mut screen, &mut s, Nav::Right);
+        assert_eq!(s.font_px, MAX_FONT_PX);
+        s.font_px = MIN_FONT_PX;
+        press(&mut screen, &mut s, Nav::Left);
+        assert_eq!(s.font_px, MIN_FONT_PX);
+    }
+
+    #[test]
+    fn the_palette_clock_temperature_and_language_rows() {
+        let (mut screen, mut s) = on(Page::Graphics);
+        press(&mut screen, &mut s, Nav::Down);
+        press(&mut screen, &mut s, Nav::Down);
+        assert_eq!(row(&screen), Row::Palette);
+        press(&mut screen, &mut s, Nav::Right);
+        assert_eq!(s.palette, Palette::HighContrast);
+        let (mut screen, mut s) = on(Page::Language);
+        // The language: steps through the shipped ones, English and Finnish, and back.
+        press(&mut screen, &mut s, Nav::Right);
+        assert_eq!(s.language, "fi");
+        press(&mut screen, &mut s, Nav::Left);
+        assert_eq!(s.language, "en");
+        press(&mut screen, &mut s, Nav::Down);
+        press(&mut screen, &mut s, Nav::Right);
+        assert_eq!(s.clock, crate::settings::Clock::H12);
+        // The temperature unit: °C by default, °F the other way.
+        press(&mut screen, &mut s, Nav::Down);
+        press(&mut screen, &mut s, Nav::Enter);
+        assert_eq!(s.temperature, TemperatureUnit::Fahrenheit);
+        press(&mut screen, &mut s, Nav::Left);
+        assert_eq!(s.temperature, TemperatureUnit::Celsius);
     }
 
     /// The language row steps through the content's languages both ways, wrapping, and a code
@@ -742,18 +954,9 @@ mod tests {
         assert_eq!(language_name("zz"), "English");
     }
 
-    /// The cursor on the Sound group's first row: its index in [`ROWS`].
-    fn to_sound(screen: &mut SettingsScreen, s: &mut Settings) {
-        let at = ROWS.iter().position(|r| *r == Row::Audio(Audio::Sound));
-        for _ in 0..at.expect("a Sound row") {
-            press(screen, s, Nav::Down);
-        }
-    }
-
     #[test]
     fn the_sound_rows_change_their_own_setting() {
-        let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
-        to_sound(&mut screen, &mut s);
+        let (mut screen, mut s) = on(Page::Sound);
         // Sound: on and off.
         press(&mut screen, &mut s, Nav::Enter);
         assert!(!s.audio.sound);
@@ -831,15 +1034,17 @@ mod tests {
         );
     }
 
-    /// In a panel too short for every row the options scroll: the selected row is shown, with
-    /// the Sound heading over the group's first, arrows say what is above and below, and the
-    /// help and the footer keep their places.
+    /// In a panel too short for every row the rows scroll: the selected row is shown, arrows say
+    /// what is above and below, and the help and the footer keep their places.
     #[test]
     fn the_rows_scroll_in_a_short_panel() {
-        let (settings, mut moved) = (Settings::default(), Settings::default());
+        let settings = Settings::default();
         let mut console = Console::default();
-        console.resize(80, 24);
-        let mut screen = SettingsScreen::default();
+        console.resize(80, 16);
+        let mut screen = SettingsScreen {
+            page: Some(Page::Effects),
+            selected: 0,
+        };
         let shown = |screen: &SettingsScreen, console: &mut Console| {
             SettingsScreen::draw(screen, console, &settings);
             text(console)
@@ -854,31 +1059,20 @@ mod tests {
         let lines = shown(&screen, &mut console);
         let all = lines.join("\n");
         assert!(
-            all.contains("> Font size") && !all.contains("Back"),
+            all.contains("> Reduced effects") && !all.contains("Back"),
             "{all}"
         );
         assert_eq!(arrows(&lines), "↓", "{all}");
-        to_sound(&mut screen, &mut moved);
-        let lines = shown(&screen, &mut console);
-        let all = lines.join("\n");
-        let at = |s: &str| lines.iter().position(|l| l.contains(s));
-        let heading = at(" Sound ").expect(&all);
-        assert_eq!(at("> Sound"), Some(heading + 1), "{all}");
-        assert_eq!(arrows(&lines), "↑↓", "{all}");
-        assert!(
-            at("All the game's sound, the music too.").is_some(),
-            "{all}"
-        );
-        // Further down the options scroll, the selected row on the last line.
-        screen.selected = ROWS.len() - 4;
+        // Further down the rows scroll, the selected row on the last line.
+        screen.selected = EFFECTS.len() - 4;
         let lines = shown(&screen, &mut console);
         let all = lines.join("\n");
         assert_eq!(arrows(&lines), "↑↓", "{all}");
         let at = |s: &str| lines.iter().position(|l| l.contains(s));
-        let reduced = at("> Reduced audio").expect(&all);
-        assert_eq!(at("Only the most important sounds"), Some(reduced + 1));
+        let row = at("> Reduce motion sickness").expect(&all);
+        assert_eq!(at("The whole view stays still"), Some(row + 1), "{all}");
         // At the end: Back shown, nothing below.
-        screen.selected = ROWS.len() - 1;
+        screen.selected = EFFECTS.len() - 1;
         let lines = shown(&screen, &mut console);
         let all = lines.join("\n");
         assert!(all.contains("> Back") && all.contains("Esc back"), "{all}");
@@ -890,20 +1084,18 @@ mod tests {
     /// values are as they were when the preset goes off again.
     #[test]
     fn the_presets_rows_are_locked_while_it_is_on() {
-        let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
+        let (mut screen, mut s) = on(Page::Effects);
         s.effects.flicker = false;
         let before = s.clone();
-        press(&mut screen, &mut s, Nav::Down);
-        press(&mut screen, &mut s, Nav::Down);
         press(&mut screen, &mut s, Nav::Enter);
         assert!(s.reduced_effects);
         // Down from the preset jumps to the first row after it, Up back.
         press(&mut screen, &mut s, Nav::Down);
-        assert_eq!(ROWS[screen.selected], Row::MotionSickness);
+        assert_eq!(row(&screen), Row::MotionSickness);
         press(&mut screen, &mut s, Nav::Up);
-        assert_eq!(ROWS[screen.selected], Row::ReducedEffects);
+        assert_eq!(row(&screen), Row::ReducedEffects);
         // Every locked row ignores Left, Right, and Enter, were the cursor on it.
-        for (i, row) in ROWS.iter().enumerate() {
+        for (i, row) in EFFECTS.iter().enumerate() {
             if !row.under_preset() {
                 continue;
             }
@@ -915,7 +1107,7 @@ mod tests {
         assert_eq!(s.effects, before.effects, "{s:?}");
         assert_eq!(s.lighting, before.lighting);
         // Greyed, with no arrows: drawn with the cursor on the preset, the rows under it dim.
-        screen.selected = 2;
+        screen.selected = 0;
         let mut console = Console::default();
         console.resize(80, 44);
         screen.draw(&mut console, &s);
@@ -938,7 +1130,7 @@ mod tests {
         assert!(!s.reduced_effects);
         assert_eq!(s, before);
         press(&mut screen, &mut s, Nav::Down);
-        assert_eq!(ROWS[screen.selected], Row::Effect(Effect::GlyphAnimation));
+        assert_eq!(row(&screen), Row::Effect(Effect::GlyphAnimation));
     }
 
     /// With Sound off, the rows under it are locked as the preset's are (#2589): the cursor
@@ -946,20 +1138,18 @@ mod tests {
     /// arrows, and their own values are as they were when sound comes back.
     #[test]
     fn the_sound_rows_are_locked_while_sound_is_off() {
-        let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
+        let (mut screen, mut s) = on(Page::Sound);
         s.audio.master = 30;
-        to_sound(&mut screen, &mut s);
-        let sound = screen.selected;
         press(&mut screen, &mut s, Nav::Enter);
         assert!(!s.audio.sound);
         let before = s.clone();
-        // Down from Sound jumps past the group to the first row after it, Up back.
+        // Down from Sound jumps past the group to Back, Up back.
         press(&mut screen, &mut s, Nav::Down);
-        assert_eq!(ROWS[screen.selected], Row::Files);
+        assert_eq!(row(&screen), Row::Back);
         press(&mut screen, &mut s, Nav::Up);
-        assert_eq!(screen.selected, sound);
+        assert_eq!(screen.selected, 0);
         // Every locked row ignores Left, Right, and Enter, were the cursor on it.
-        for (i, row) in ROWS.iter().enumerate() {
+        for (i, row) in SOUND.iter().enumerate() {
             if !row.under_sound() {
                 continue;
             }
@@ -970,7 +1160,7 @@ mod tests {
         }
         assert_eq!(s, before);
         // Greyed, with no arrows; the Sound row itself not.
-        screen.selected = sound;
+        screen.selected = 0;
         let mut console = Console::default();
         console.resize(100, 48);
         screen.draw(&mut console, &s);
@@ -987,23 +1177,20 @@ mod tests {
             assert_eq!(color, TEXT_DIM, "{label}");
             assert!(!line.contains('<'), "{line}");
         }
-        assert_eq!(fg("Where are my files?").0, TEXT);
+        assert_eq!(fg("Back").0, TEXT);
         // On again: the rows are the cursor's once more, their own values unchanged.
         press(&mut screen, &mut s, Nav::Enter);
         assert!(s.audio.sound);
         assert_eq!(s.audio.master, 30);
         press(&mut screen, &mut s, Nav::Down);
-        assert_eq!(ROWS[screen.selected], Row::Audio(Audio::Master));
+        assert_eq!(row(&screen), Row::Audio(Audio::Master));
     }
 
     #[test]
     fn effect_rows_flip_their_own_switch() {
-        let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
-        // Down past the font size, the graphics quality, and the preset: the first effect is
-        // glyph animation.
-        for _ in 0..3 {
-            press(&mut screen, &mut s, Nav::Down);
-        }
+        let (mut screen, mut s) = on(Page::Effects);
+        // Down past the preset: the first effect is glyph animation.
+        press(&mut screen, &mut s, Nav::Down);
         press(&mut screen, &mut s, Nav::Enter);
         assert!(!s.effects.glyph_animation && s.effects.particles);
         for _ in 0..5 {
@@ -1021,17 +1208,28 @@ mod tests {
             QualitySource::Unchosen,
             "the quality untouched"
         );
-        // Past the lighting and the screen fades: the screen shake, then the weather.
-        for _ in 0..3 {
-            press(&mut screen, &mut s, Nav::Down);
-        }
+        // The lighting, under the preset: basic or dynamic.
+        press(&mut screen, &mut s, Nav::Down);
+        assert_eq!(row(&screen), Row::Lighting);
+        press(&mut screen, &mut s, Nav::Right);
+        assert_eq!(s.lighting, crate::settings::Lighting::Dynamic);
+        press(&mut screen, &mut s, Nav::Enter);
+        assert_eq!(s.lighting, crate::settings::Lighting::Basic);
+        // Past the screen fades: the screen shake, then the weather.
+        press(&mut screen, &mut s, Nav::Down);
+        press(&mut screen, &mut s, Nav::Down);
         press(&mut screen, &mut s, Nav::Enter);
         assert!(!s.effects.screen_shake && s.effects.screen_fades && s.effects.weather);
         press(&mut screen, &mut s, Nav::Down);
         press(&mut screen, &mut s, Nav::Enter);
         assert!(!s.effects.weather);
-        // Past Reduce motion sickness, a setting of its own, to the spell glow.
+        // Reduce motion sickness, after Weather: on and off again.
         press(&mut screen, &mut s, Nav::Down);
+        press(&mut screen, &mut s, Nav::Enter);
+        assert!(s.reduce_motion_sickness);
+        press(&mut screen, &mut s, Nav::Left);
+        assert!(!s.reduce_motion_sickness);
+        // Then the spell glow, a setting of its own.
         press(&mut screen, &mut s, Nav::Down);
         press(&mut screen, &mut s, Nav::Enter);
         assert!(!s.effects.spell_glow && s.effects.blood);
@@ -1051,7 +1249,7 @@ mod tests {
             ns_per_px: Some(0.04),
         });
         for source in [QualitySource::Unchosen, picked] {
-            let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
+            let (mut screen, mut s) = on(Page::Graphics);
             s.quality_source = source;
             press(&mut screen, &mut s, Nav::Down);
             // Max steps down to Medium, the player's choice the game never changes.

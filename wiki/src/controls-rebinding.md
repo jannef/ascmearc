@@ -1,7 +1,7 @@
 # Rebinding keys
 
 You rebind the keys of play in the Controls screen: open the main menu or the pause menu, then
-Controls. The keys of [menus and screens](controls-menus.md#menus-and-screens), [text fields](controls-menus.md#text-fields), the
+Controls (it is also the first page of [Settings](settings.md#controls)). The keys of [menus and screens](controls-menus.md#menus-and-screens), [text fields](controls-menus.md#text-fields), the
 question windows (`y` and `n`), the [info pages](the-screen.md#info-pages) (the digits and `Tab`),
 the [rest prompt](resting.md#how-resting-works) (`h`, `d`, `n`), and [aiming](controls-prompts.md#aiming) (`Tab` and
 `Enter`) are fixed. The hints on screen name them.
@@ -48,7 +48,7 @@ keys are kept with your [settings](settings.md).
 ## Sharing your keys
 
 **Export keys…** in Controls writes all your keys to a file, `ascmearc-keys.toml`, in the folder
-with your settings (Settings, then Files, shows where). In the browser it downloads the file.
+with your settings (Settings, then Where are my files?, shows where). In the browser it downloads the file.
 **Import keys…** reads it back; in the browser, you choose the file. Use it to copy your keys to
 another computer, to back them up, or to share them.
 

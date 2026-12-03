@@ -520,7 +520,8 @@ Over a run (e.g. after a `--replay` that walks onto a pile):
   or `ask:SE:rooms` next to the hub's hermit).
 
 Over the main menu, or over the pause menu when `--scenario`, `--new`, `--replay`, or `--record`
-names a run (`--capture` alone does not): `settings`, `files` (where the settings, saves, and
+names a run (`--capture` alone does not): `settings` (its list of pages: open one with `--keys 3`,
+its number), `files` (where the settings, saves, and
 logs are, over Settings), `controls`, and `dialog` (the quit dialog).
 
 ### Dev flags for captures and replays

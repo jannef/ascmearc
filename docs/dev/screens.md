@@ -278,7 +278,11 @@ to open, read keys for, or draw one:
   `Panel`, main and pause menu; the pause menu's line on the world under its title is
   `ui/almanac.rs`'s `Almanac`, read from the `PerceptionView` when the menu opens: the date, the
   moon in words, the weather, the temperature in the settings' unit, ending ", the world waits.",
-  at most two centred lines, the moon then the weather giving way before a third), `ui/new_run_screen.rs`, `ui/settings_screen.rs`,
+  at most two centred lines, the moon then the weather giving way before a third), `ui/new_run_screen.rs`, `ui/settings_screen.rs`
+  (a list of pages, #2474: Controls, Graphics, Effects, Sound, Language and units, then Where are
+  my files?, Reset, and Back; Enter or a page's top-row digit, fixed (`settings::fixed::page`),
+  opens it, Controls as `ScreenName::Controls` over the list, the others in place; Esc and a
+  page's Back row return to the list on that page's row; `docs/dev/settings.md`),
   `ui/controls_screen.rs` (commands grouped by `Context` under headings, notes on Esc and list
   letters, Reset all keys, Export keys…, Import keys…; Enter on a command opens its keys under
   it as a sub-list, `Row::Key` and `Row::AddKey` (#1324): Enter replaces the selected key or adds

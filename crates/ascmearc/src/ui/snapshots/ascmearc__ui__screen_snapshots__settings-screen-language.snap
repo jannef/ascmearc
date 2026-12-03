@@ -1,0 +1,24 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Welcome to Showcase. Press ? for controls.
+
+
+
+
+
+
+
+
+                    ┌─ Settings: Language and units ───────────────────────────┐
+                    │                                                          │
+                    │ > Language                < English >                    │
+                    │   Clock                     24-hour                      │
+                    │   Temperature               °C (Celsius)                 │
+                    │                                                          │
+                    │   Back                                                   │
+                    │                                                          │
+                    │ The language the game is shown in.                       │
+                    │ ↑↓ select   ←→ change   Esc back                         │
+                    └──────────────────────────────────────────────────────────┘
