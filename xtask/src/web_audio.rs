@@ -292,7 +292,7 @@ fn desktop(
     commands: &[Mix],
 ) -> Result<Vec<f32>, String> {
     let mut maker = Maker::default();
-    maker.load(bytes)?;
+    maker.load(bytes).map_err(|error| error.to_string())?;
     let mut mixer: Mixer<Arc<[f32]>> = Mixer::new(rate, channels).ok_or("no mixer")?;
     let count: u32 = sounds.iter().map(|sound| sound.variations.max(1)).sum();
     for number in 0..count {
@@ -303,7 +303,7 @@ fn desktop(
             match maker.step() {
                 Step::More => {}
                 Step::Done(rendering) => break rendering,
-                Step::Failed(why) => return Err(why),
+                Step::Failed(why) => return Err(why.to_string()),
             }
         };
         let supply = Supply::Buffer {

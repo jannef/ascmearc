@@ -231,15 +231,11 @@ fn patches() -> Result<Vec<Sound>, String> {
         .filter(|s| validate_patch(s, &PatchLimits::CEILING).is_ok())
         .collect();
     if !patches.iter().any(|s| s.id == "sine") {
-        let mut sine = Sound::new(
-            "sine",
-            vec![Layer {
-                freq: Some(Move::fixed(440.0)),
-                attack: 0.01,
-                decay: 0.1,
-                ..Layer::new(Wave::Sine)
-            }],
-        );
+        let mut layer = Layer::new(Wave::Sine);
+        layer.freq = Some(Move::fixed(440.0));
+        layer.attack = 0.01;
+        layer.decay = 0.1;
+        let mut sine = Sound::new("sine", vec![layer]);
         sine.root = Some(69);
         patches.push(sine);
     }

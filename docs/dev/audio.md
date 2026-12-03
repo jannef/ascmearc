@@ -17,6 +17,18 @@ the sound set (`ascmearc_sfx::set`: the bytes and the `Maker`), the seam between
 its host's set-up thread on the desktop and in the web's worker. Core, the client, the worklet,
 and xtask depend on it; the synthesiser and the music crate do not.
 
+**The synthesiser's API is built to grow** (#2437; its crate docs, `sound.rs` "How the
+vocabulary grows", are the rule's home): `Sound`, `Layer`, `Loudness`, `Rendering`, and
+`check::Error` are `#[non_exhaustive]`, so the workspace makes them with `Sound::new`,
+`Layer::new`, `Loudness::DEFAULT`, and `Error::new` and sets fields after, never by a literal;
+its enumerations (`Wave`, `Curve`, `Problem`, the player's `Param`) are too, so a match on one
+outside the crate has a `_` arm. Errors are types, never text: `check::Error` names the field,
+`bank::Error` the damage in a list's bytes, and the sound set's `set::Error` and
+`set::Failure` (its maker's) wrap them; a caller that logs one calls `to_string()`. The
+BS.1770 weighting and the levelling are the synthesiser's own: it shows the measures
+(`loudness::momentary`, `momentary_stereo`, `integrated`), `render` (made equal), and
+`render_unlevelled` (not: its `Rendering::loudness` is `Measured::Unmeasured`, never confused with silence).
+
 ## The sound files: `data/sounds/`
 
 **Presentation only.** No rule reads the folder and it is not in the content fingerprint, as

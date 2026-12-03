@@ -34,17 +34,15 @@ fn refusal(text: &str) -> String {
 #[test]
 fn the_designs_beep_reads_as_written() {
     let beep = &first()[0];
-    let layer = Layer {
-        freq: Some(Move::fixed(880.0)),
-        pit: true,
-        attack: 0.002,
-        hold: 0.07,
-        decay: 0.03,
-        curve: Curve::Linear,
-        lowpass: Some(Move::fixed(6000.0)),
-        // A square is a pulse at half duty, and says no duty.
-        ..Layer::new(Wave::Pulse)
-    };
+    // A square is a pulse at half duty, and says no duty.
+    let mut layer = Layer::new(Wave::Pulse);
+    layer.freq = Some(Move::fixed(880.0));
+    layer.pit = true;
+    layer.attack = 0.002;
+    layer.hold = 0.07;
+    layer.decay = 0.03;
+    layer.curve = Curve::Linear;
+    layer.lowpass = Some(Move::fixed(6000.0));
     assert_eq!(beep, &Sound::new("beep", vec![layer]));
     assert_eq!(validate(beep, &LIMITS), Ok(()));
 }
@@ -215,7 +213,7 @@ fn the_first_sounds_are_the_same_sounds_at_every_rate() {
             let rendering = render(&sound, rate, 0, &mix).expect("the sound renders");
             let seconds = rendering.samples.len() as f64 / f64::from(rate);
             let stats = Stats::of(&rendering.samples, rate, mix.window_for(sound.length()));
-            let made = rendering.loudness.expect("it is heard");
+            let made = rendering.loudness.lufs().expect("it is heard");
             (seconds, made, stats.centroid)
         };
         let (seconds, made, centroid) = at(48000);

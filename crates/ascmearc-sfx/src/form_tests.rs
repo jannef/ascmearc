@@ -57,21 +57,17 @@ fn an_entry_is_the_mix_and_the_sound() {
             jitter_gain: 3.0,
         }
     );
-    let layer = Layer {
-        freq: Some(Move::fixed(440.0)),
-        lowpass: Some(Move::fixed(2000.0)),
-        ..Layer::new(Wave::Sine)
-    };
-    let wanted = Sound {
-        gain: -3.5,
-        variations: 2,
-        jitter: Some(Jitter {
-            pitch: 1.0,
-            time: 0.1,
-            filter: 2.0,
-        }),
-        ..Sound::new("all", vec![layer])
-    };
+    let mut layer = Layer::new(Wave::Sine);
+    layer.freq = Some(Move::fixed(440.0));
+    layer.lowpass = Some(Move::fixed(2000.0));
+    let mut wanted = Sound::new("all", vec![layer]);
+    wanted.gain = -3.5;
+    wanted.variations = 2;
+    wanted.jitter = Some(Jitter {
+        pitch: 1.0,
+        time: 0.1,
+        filter: 2.0,
+    });
     assert_eq!(sound, &wanted);
     assert_eq!(validate(&sounds[0], &LIMITS), Ok(()));
 }

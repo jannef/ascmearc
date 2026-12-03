@@ -15,13 +15,13 @@ use ascmearc_synth::{Curve, Layer, Loudness, Move, Reverb, Sound, Wave};
 use std::sync::Arc;
 
 fn loudness() -> Loudness {
-    Loudness {
-        reference: -18.0,
-        ceiling: -6.0,
-        window: [0.1, 0.4],
-        trim: -66.0,
-        crossover: 120.0,
-    }
+    let mut mix = Loudness::DEFAULT;
+    mix.reference = -18.0;
+    mix.ceiling = -6.0;
+    mix.window = [0.1, 0.4];
+    mix.trim = -66.0;
+    mix.crossover = 120.0;
+    mix
 }
 
 /// A beep: one square, mono.

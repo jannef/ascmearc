@@ -26,7 +26,7 @@ game's sounds held by `ascmearc-core` are unchanged).
 | `breath` | `{ level, centre, q, onset }` | −60 to 0 dB; 20 Hz to 20 kHz; 0.5 to 16 (1); `onset = { level, fall }`: −60 to 12 dB, 0.0005 to 1 s | band-passed white noise added to the wave before the envelope |
 | `formants` | up to 3 `{ freq, gain, q }` | 20 Hz to 20 kHz; −24 to 24 dB; 0.5 to 16 | peaking filters after the low-pass and high-pass |
 
-The authors' list is `assets/data/sounds/README.toml`; the ranges' one home is `winds.rs`.
+The authors' list is `assets/data/sounds/README.toml`; the ranges' one home is `check.rs` (`check::range`).
 
 ### Brightness follows the note's dynamic
 

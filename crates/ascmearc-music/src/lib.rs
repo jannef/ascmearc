@@ -102,3 +102,9 @@ impl From<ascmearc_synth::Error> for Error {
         Error(e.to_string())
     }
 }
+
+impl From<ascmearc_synth::bank::Error> for Error {
+    fn from(e: ascmearc_synth::bank::Error) -> Error {
+        Error(e.to_string())
+    }
+}

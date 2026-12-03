@@ -1,7 +1,7 @@
 //! A list of sounds as bytes: the full sound round-trips, the list carries its own version,
 //! and damaged bytes are refused (the proptests draw the rest).
 
-use crate::bank::{KIND, read, write};
+use crate::bank::{Damage, Error, KIND, read, write};
 use crate::test_support::{everything, patches};
 
 fn sounds() -> Vec<crate::Sound> {
@@ -29,8 +29,10 @@ fn a_list_of_another_kind_is_refused() {
     let mut bytes = write(&sounds());
     bytes[..2].copy_from_slice(&(KIND + 1).to_le_bytes());
     let why = read(&bytes).unwrap_err();
+    assert_eq!(why.damage, Damage::Kind { found: KIND + 1 });
     assert!(
-        why.contains(&format!("of kind {}, not {KIND}", KIND + 1)),
+        why.to_string()
+            .contains(&format!("of kind {}, not {KIND}", KIND + 1)),
         "{why}"
     );
 }
@@ -43,14 +45,27 @@ fn damaged_bytes_are_refused_not_read() {
     }
     let mut longer = bytes.clone();
     longer.push(0);
-    assert!(read(&longer).unwrap_err().contains("runs on"));
+    assert_eq!(
+        read(&longer).unwrap_err().damage,
+        Damage::RunsOn { bytes: 1 }
+    );
     let mut huge = bytes.clone();
     huge[2..6].copy_from_slice(&u32::MAX.to_le_bytes());
-    assert!(read(&huge).unwrap_err().contains("past the bytes' end"));
+    let count = usize::try_from(u32::MAX).unwrap();
+    assert_eq!(read(&huge).unwrap_err().damage, Damage::Count { count });
     // The first sound's first layer's wave, after its id, gain, variations, no jitter, and
     // the count of its layers.
     let mut wave = bytes;
     let at = 2 + 4 + 4 + sounds()[0].id.len() + 8 + 4 + 1 + 4;
     wave[at] = 99;
-    assert!(read(&wave).unwrap_err().contains("no wave 99"));
+    let why = read(&wave).unwrap_err();
+    let wanted = Error {
+        sound: Some(sounds()[0].id.clone()),
+        damage: Damage::NoWave { value: 99 },
+    };
+    assert_eq!(why, wanted);
+    assert_eq!(
+        why.to_string(),
+        format!("sound `{}`: no wave 99", sounds()[0].id)
+    );
 }

@@ -403,7 +403,7 @@ fn decibels(gain: f64) -> f64 {
 
 /// How the layers made it, and what it took to bring it to the mix's loudness.
 fn made(rendering: &Rendering) -> String {
-    match rendering.loudness {
+    match rendering.loudness.lufs() {
         Some(loudness) => format!(
             "made at {loudness:.1} LUFS, brought by {:+.1} dB",
             decibels(rendering.scale)
@@ -457,7 +457,7 @@ fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
 
 /// What a rendering promises (§4.8), checked on one: an error says which it broke.
 fn promises(sound: &Sound, rendered: &Rendered, mix: &Loudness) -> Result<(), String> {
-    if rendered.rendering.loudness.is_none() {
+    if rendered.rendering.loudness.lufs().is_none() {
         return Err("is silent".into());
     }
     let rendering = &rendered.rendering;

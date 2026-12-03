@@ -382,7 +382,7 @@ fn untrimmed(sound: &Sound, rate: u32, mix: &Loudness) -> Rendering {
         samples,
         channels: 2,
         feed: true,
-        loudness: levelled.loudness,
+        loudness: crate::voice::Measured::of(levelled.loudness),
         scale: levelled.scale,
     }
 }

@@ -889,7 +889,10 @@ impl Span {
 
 /// One rendering of a sound: what the mixer plays. **Planar**: each channel's frames in turn
 /// (one channel, or left then right), then the LFE feed's when it has one (§4.9).
+///
+/// More fields may be added: it is made by this crate only.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct Rendering {
     /// The planes, at the rate asked for. The first and the last sample of each are zero.
     pub samples: Vec<f32>,
@@ -897,11 +900,38 @@ pub struct Rendering {
     pub channels: usize,
     /// Whether a last plane holds the feed for a subwoofer.
     pub feed: bool,
-    /// How loud the layers made it, in LUFS, before it was brought to the mix's reference.
-    /// `None`: nothing was heard in it, and every sample is zero.
-    pub loudness: Option<f64>,
-    /// What the samples were multiplied by to bring them there, the sound's `gain` included.
+    /// How loud the layers made it, before it was brought to the mix's reference.
+    pub loudness: Measured,
+    /// What the samples were multiplied by to bring them there, the sound's `gain` included
+    /// (for [`render_unlevelled`]'s, the gain alone).
     pub scale: f64,
+}
+
+/// How loud a [`Rendering`]'s layers made it (§4.6): what [`render`] measured.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
+pub enum Measured {
+    /// Its loudest window, in LUFS.
+    Lufs(f64),
+    /// Nothing was heard in it, and every sample is zero.
+    Silence,
+    /// It was not measured: [`render_unlevelled`]'s.
+    Unmeasured,
+}
+
+impl Measured {
+    /// A measure's result: `None` is silence.
+    pub(crate) fn of(loudness: Option<f64>) -> Measured {
+        loudness.map_or(Measured::Silence, Measured::Lufs)
+    }
+
+    /// The loudness in LUFS, when it was measured and something was heard.
+    pub fn lufs(self) -> Option<f64> {
+        match self {
+            Measured::Lufs(lufs) => Some(lufs),
+            Measured::Silence | Measured::Unmeasured => None,
+        }
+    }
 }
 
 impl Rendering {
@@ -1017,6 +1047,30 @@ pub fn render_muffled(
     )
 }
 
+/// Renders the whole of `sound`'s slot `slot` at `rate` Hz **without making it equal**: the
+/// samples as its layers made them, multiplied by the sound's `gain` (decibels) and nothing
+/// else. No loudness is measured (the rendering's `loudness` is [`Measured::Unmeasured`] and
+/// its `scale` is the gain's factor), no peak is held under a ceiling, a spaced sound's silent end is not cut, and
+/// there is no LFE feed (its corner is the mix's: a [`Voice`] made [`Voice::fed`] gives one).
+/// For a caller that brings its sounds to a level of its own; [`render`] is the one the
+/// synthesiser's loudness guarantees are made for.
+pub fn render_unlevelled(sound: &Sound, rate: u32, slot: u32) -> Result<Rendering, Error> {
+    let mut voice = Voice::slot(sound, rate, slot)?;
+    let mut samples = vec![0.0; planar_len(&voice)];
+    voice.fill(&mut samples, 0, voice.samples());
+    let scale = libm::pow(10.0, sound.gain / 20.0);
+    for sample in &mut samples {
+        *sample = loudness::scaled(*sample, scale);
+    }
+    Ok(Rendering {
+        samples,
+        channels: voice.channels(),
+        feed: false,
+        loudness: Measured::Unmeasured,
+        scale,
+    })
+}
+
 fn render_voice(
     mut voice: Voice,
     sound: &Sound,
@@ -1092,7 +1146,7 @@ pub(crate) fn finish(
         samples,
         channels,
         feed,
-        loudness: levelled.loudness,
+        loudness: Measured::of(levelled.loudness),
         scale: levelled.scale,
     };
     if sound.spaced() && levelled.loudness.is_some() {

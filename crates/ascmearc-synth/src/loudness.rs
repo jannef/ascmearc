@@ -3,13 +3,13 @@
 //!
 //! **The K-weighting** is the standard's two second-order filters, one after the other (its
 //! Annex 1): a shelf that lifts the top by 4 dB, for the head, and a high-pass. The standard
-//! gives their coefficients for 48 kHz only ([`TABLE_1`] and [`TABLE_2`], copied here digit
+//! gives their coefficients for 48 kHz only (`TABLE_1` and `TABLE_2`, copied here digit
 //! for digit) and says of both: "Implementations at other sampling rates will require
 //! different coefficient values, which should be chosen to provide the same frequency
 //! response that the specified filter provides at 48 kHz."
 //!
 //! So at 48 kHz the filters are the tables, and at any other rate their coefficients are
-//! fitted to the tables' response ([`KWeight::new`]):
+//! fitted to the tables' response (`KWeight::new`):
 //!
 //! 1. Each table is taken back through the bilinear transform to the analog section it is the
 //!    transform of. In that form its power at a frequency is a ratio of two quadratics in
@@ -40,6 +40,13 @@
 //!   overlapping by 75 %, an absolute gate at −70 LKFS, a relative gate 10 below what passes
 //!   the first). The tests hold it to EBU Tech 3341's test signals; music will be made equal
 //!   by it (§15).
+//!
+//! **What is public**: the two measures ([`momentary`], with [`momentary_stereo`] for two
+//! ears, and [`integrated`]), and the mix's numbers a rendering is made equal by
+//! ([`Loudness`], with its [`range`]s). Making a rendering equal is [`render`](crate::render)'s
+//! (and [`render_unlevelled`](crate::render_unlevelled) renders without it); the weighting's
+//! filters, the running measure, and the scaling are this crate's own, with no contract of
+//! their own.
 
 use std::f64::consts::PI;
 
@@ -47,7 +54,7 @@ use crate::check::{Error, Problem, Range};
 
 /// BS.1770-5, Annex 1, Table 1: "Filter coefficients for stage 1 of the pre-filter to model a
 /// spherical head", for a sampling rate of 48 kHz. `[b0, b1, b2, a1, a2]`.
-pub const TABLE_1: [f64; 5] = [
+pub(crate) const TABLE_1: [f64; 5] = [
     1.535_124_859_586_97,
     -2.691_696_189_406_38,
     1.198_392_810_852_85,
@@ -57,7 +64,7 @@ pub const TABLE_1: [f64; 5] = [
 
 /// BS.1770-5, Annex 1, Table 2: "Filter coefficients for the second stage weighting curve",
 /// for a sampling rate of 48 kHz. `[b0, b1, b2, a1, a2]`.
-pub const TABLE_2: [f64; 5] = [1.0, -2.0, 1.0, -1.990_047_454_833_98, 0.990_072_250_366_21];
+pub(crate) const TABLE_2: [f64; 5] = [1.0, -2.0, 1.0, -1.990_047_454_833_98, 0.990_072_250_366_21];
 
 /// The rate the standard's tables are for.
 const TABLE_RATE: f64 = 48000.0;
@@ -65,12 +72,12 @@ const TABLE_RATE: f64 = 48000.0;
 /// A second-order section, `y = b0 x + b1 x' + b2 x'' − a1 y' − a2 y''` (transposed, two
 /// states).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Biquad {
-    pub b0: f64,
-    pub b1: f64,
-    pub b2: f64,
-    pub a1: f64,
-    pub a2: f64,
+pub(crate) struct Biquad {
+    pub(crate) b0: f64,
+    pub(crate) b1: f64,
+    pub(crate) b2: f64,
+    pub(crate) a1: f64,
+    pub(crate) a2: f64,
     s1: f64,
     s2: f64,
 }
@@ -270,15 +277,15 @@ fn fit_high(table: &Analog, rate: f64) -> Analog {
 
 /// The K-weighting for one channel on a device at one rate.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct KWeight {
-    pub shelf: Biquad,
-    pub high: Biquad,
+pub(crate) struct KWeight {
+    pub(crate) shelf: Biquad,
+    pub(crate) high: Biquad,
 }
 
 impl KWeight {
     /// The weighting for a device at `rate` Hz (8 to 768 kHz): the standard's tables at
     /// 48 kHz, and sections fitted to their response at any other rate.
-    pub fn new(rate: f64) -> KWeight {
+    pub(crate) fn new(rate: f64) -> KWeight {
         if rate == TABLE_RATE {
             return KWeight {
                 shelf: Biquad::new(TABLE_1),
@@ -301,7 +308,7 @@ impl KWeight {
         }
     }
 
-    pub fn tick(&mut self, x: f64) -> f64 {
+    pub(crate) fn tick(&mut self, x: f64) -> f64 {
         self.high.tick(self.shelf.tick(x))
     }
 }
@@ -310,13 +317,13 @@ impl KWeight {
 const OFFSET: f64 = -0.691;
 
 /// The loudness of a mean square, in LKFS. The mean square must be above zero.
-pub fn lkfs(mean_square: f64) -> f64 {
+pub(crate) fn lkfs(mean_square: f64) -> f64 {
     OFFSET + 10.0 * libm::log10(mean_square)
 }
 
 /// The mean square below which a rendering is silence: 120 dB under full scale. No logarithm
 /// is taken below it.
-pub const SILENCE: f64 = 1.0e-12;
+pub(crate) const SILENCE: f64 = 1.0e-12;
 
 /// The squares of `samples` after the K-weighting, each added to all before it: entry `n` is
 /// the sum of the first `n`. A window's sum is then one subtraction, with no error that grows
@@ -357,7 +364,7 @@ impl Running {
 /// samples: the same operations on the same numbers, so it reaches the same sums. The cost is
 /// each sample weighted twice.
 #[derive(Clone, Debug)]
-pub struct Momentary {
+pub(crate) struct Momentary {
     channels: usize,
     frames: usize,
     width: usize,
@@ -374,7 +381,7 @@ impl Momentary {
     /// # Panics
     ///
     /// If `channels` is neither 1 nor 2.
-    pub fn new(channels: usize, frames: usize, rate: u32, window: f64) -> Momentary {
+    pub(crate) fn new(channels: usize, frames: usize, rate: u32, window: f64) -> Momentary {
         assert!(
             channels == 1 || channels == 2,
             "a rendering has one channel or two"
@@ -395,13 +402,13 @@ impl Momentary {
     }
 
     /// How many frames are measured.
-    pub fn measured(&self) -> usize {
+    pub(crate) fn measured(&self) -> usize {
         self.measured
     }
 
     /// Measures the next `count` frames (at most those left). `heard(channel, frame)` gives a
     /// sample of any frame: the weighting behind reads those a window back.
-    pub fn measure(&mut self, count: usize, heard: impl Fn(usize, usize) -> f32) {
+    pub(crate) fn measure(&mut self, count: usize, heard: impl Fn(usize, usize) -> f32) {
         let end = self.measured.saturating_add(count).min(self.frames);
         let sliding = self.frames > self.width;
         for frame in self.measured..end {
@@ -432,7 +439,7 @@ impl Momentary {
 
     /// The loudest window's loudness once every frame is measured, in LKFS; `None` for
     /// silence, as [`momentary`].
-    pub fn loudness(&self) -> Option<f64> {
+    pub(crate) fn loudness(&self) -> Option<f64> {
         let loudest = if self.frames <= self.width {
             self.sum(&self.lead)
         } else {
@@ -447,7 +454,8 @@ impl Momentary {
 /// the K-weighted signal over a window that slides a sample at a time, at its largest. A
 /// buffer shorter than the window is one window, the rest of it silence.
 ///
-/// `None` is silence: nothing in the buffer reaches [`SILENCE`].
+/// `None` is silence: the loudest window's mean square is under `1e-12` (120 dB under full
+/// scale).
 pub fn momentary(samples: &[f32], rate: u32, window: f64) -> Option<f64> {
     let width = (libm::round(window * f64::from(rate)) as usize).max(1);
     let sums = weighted_sums(samples, rate);
@@ -515,7 +523,11 @@ pub fn integrated(channels: &[&[f32]], rate: u32) -> Option<f64> {
 /// The mix file's numbers a rendering is made with (§3.5): its `[loudness]` table, which says
 /// how a rendering is made equal to the others and where its silent end is cut, and
 /// `[lfe].crossover`, the corner of a sound's feed for the subwoofer.
+///
+/// More numbers may be added: a caller starts from [`Loudness::DEFAULT`] and sets the ones it
+/// reads (`let mut mix = Loudness::DEFAULT; mix.reference = -23.0;`).
 #[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct Loudness {
     /// LUFS every rendering is brought to, before its `gain`.
     pub reference: f64,
@@ -592,11 +604,11 @@ impl Loudness {
 
 /// What [`level`] did to a rendering.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Levelled {
+pub(crate) struct Levelled {
     /// The rendering's loudness as the layers made it, in LUFS; `None` for silence.
-    pub loudness: Option<f64>,
+    pub(crate) loudness: Option<f64>,
     /// What every sample was multiplied by: 0 for silence.
-    pub scale: f64,
+    pub(crate) scale: f64,
 }
 
 /// Makes a rendering as loud as every other (§4.6, steps 4 to 6): its loudest window is
@@ -605,7 +617,13 @@ pub struct Levelled {
 /// window.
 ///
 /// A silent rendering stays silent: its scale is 0, not a division by its loudness.
-pub fn level(samples: &mut [f32], rate: u32, length: f64, gain: f64, mix: &Loudness) -> Levelled {
+pub(crate) fn level(
+    samples: &mut [f32],
+    rate: u32,
+    length: f64,
+    gain: f64,
+    mix: &Loudness,
+) -> Levelled {
     let Some(loudness) = momentary(samples, rate, mix.window_for(length)) else {
         samples.fill(0.0);
         return Levelled {
@@ -645,7 +663,7 @@ pub fn momentary_stereo(left: &[f32], right: &[f32], rate: u32, window: f64) -> 
 
 /// A channel with the LFE feed added: what a listener with no subwoofer hears of it (§4.9,
 /// §6.7).
-pub fn folded(channel: &[f32], feed: Option<&[f32]>) -> Vec<f32> {
+pub(crate) fn folded(channel: &[f32], feed: Option<&[f32]>) -> Vec<f32> {
     match feed {
         Some(feed) => channel
             .iter()
@@ -666,7 +684,7 @@ pub(crate) fn fold(sample: f32, low: f32) -> f32 {
 /// no subwoofer hears, each ear with the feed added; a stereo pair is measured by
 /// [`momentary_stereo`], and its ceiling is the larger ear's peak. One scale is applied to
 /// every plane.
-pub fn level_planes(
+pub(crate) fn level_planes(
     samples: &mut [f32],
     channels: usize,
     feed: bool,

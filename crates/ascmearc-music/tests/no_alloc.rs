@@ -32,16 +32,12 @@ const PERF: &str = "[[voice]]\nid = \"A\"\npatch = \"sine\"\n[[voice]]\nid = \"B
      [loop]\nfrom = \"1\"\nrest = 0\n";
 
 fn sine(id: &str, decay: f64) -> Sound {
-    let mut sound = Sound::new(
-        id,
-        vec![Layer {
-            freq: Some(Move::new(440.0, 330.0)),
-            attack: 0.002,
-            decay,
-            lowpass: Some(Move::new(3000.0, 800.0)),
-            ..Layer::new(Wave::Saw)
-        }],
-    );
+    let mut layer = Layer::new(Wave::Saw);
+    layer.freq = Some(Move::new(440.0, 330.0));
+    layer.attack = 0.002;
+    layer.decay = decay;
+    layer.lowpass = Some(Move::new(3000.0, 800.0));
+    let mut sound = Sound::new(id, vec![layer]);
     sound.root = Some(69);
     sound
 }
