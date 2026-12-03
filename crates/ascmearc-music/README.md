@@ -15,6 +15,13 @@ Unless you explicitly state otherwise, any contribution intentionally submitted 
 this crate by you, as defined in the Apache License, Version 2.0, shall be dual licensed as above,
 without any additional terms or conditions.
 
+## Rust version
+
+The oldest Rust this crate builds on is the `rust-version` in its `Cargo.toml`: measured, not
+the game's pinned toolchain, and checked by `cargo xtask msrv`. Its code and tests build on Rust
+1.88, but its manifest needs Cargo 1.99 (Ascmearc's `docs/dev/releases.md`, "Minimum Rust
+versions").
+
 ## Test data
 
 Some tests read the game's performance defaults (`assets/music/defaults.toml` of the repository,
