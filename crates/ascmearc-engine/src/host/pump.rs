@@ -21,6 +21,12 @@ pub fn frame_dt(elapsed: Duration) -> f32 {
 /// flag, which wakes no loop, is read within it.
 pub const MAX_WAIT: Duration = Duration::from_millis(100);
 
+/// A frame due within this is made now. A page's animation frames come a display refresh
+/// apart, give or take a little, so a [`Frame::wait`] of one refresh would otherwise skip
+/// every other one that came a few microseconds early (#2574). Under half of a 240 Hz
+/// refresh.
+pub const EARLY: Duration = Duration::from_millis(2);
+
 /// The input waiting for the next frame, and what the frames so far have settled.
 #[derive(Debug, Default)]
 pub struct Pump {
@@ -108,13 +114,14 @@ impl Pump {
     }
 
     /// How much longer the host may wait for the next frame, `since` the last was asked for:
-    /// the rest of the last frame's [`Frame::wait`]. None once it has passed, or when anything
-    /// waits for the client (input, a new size, an event, a request to close).
+    /// the rest of the last frame's [`Frame::wait`]. None once it has passed or is [`EARLY`]
+    /// from it, or when anything waits for the client (input, a new size, an event, a request
+    /// to close).
     pub fn rest(&self, since: Duration) -> Option<Duration> {
         if !self.pending.is_empty() || self.quit {
             return None;
         }
-        self.wait.checked_sub(since).filter(|rest| !rest.is_zero())
+        self.wait.checked_sub(since).filter(|rest| *rest > EARLY)
     }
 
     /// Something the client should show at once reaches it by no event of the pump's (the
@@ -310,6 +317,10 @@ mod tests {
         pump.frame(&mut Still(ms(50)), TICK);
         assert_eq!(pump.rest(ms(0)), Some(ms(50)));
         assert_eq!(pump.rest(ms(20)), Some(ms(30)));
+        assert_eq!(pump.rest(ms(47)), Some(ms(3)));
+        // Due within `EARLY`: now (an animation frame a refresh after the last may come a
+        // little short of it).
+        assert_eq!(pump.rest(ms(49)), None);
         assert_eq!(pump.rest(ms(50)), None);
         assert_eq!(pump.rest(ms(80)), None);
         // A key, a new size, a request to close: at once.
