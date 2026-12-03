@@ -350,3 +350,69 @@ fn the_strings_test_sounds_read_as_written() {
     let low = STRINGS.replace("bright = 0.3, lowest = 60 }", "bright = 0.3, low = 60 }");
     assert!(refusal(&low).contains("low"));
 }
+
+const PERCUSSION: &str = include_str!("percussion/percussion.toml");
+
+/// Reads a file, writes it, and reads what was written: the same sounds. (What is written
+/// reads with every unknown field refused, as any file does.)
+fn round_trip(text: &str) {
+    let read = toml::from_str::<File>(text).expect("it reads");
+    let written = toml::to_string(&read).expect("it writes");
+    let again = toml::from_str::<File>(&written).expect("what was written reads");
+    assert_eq!(again, read, "written:\n{written}");
+}
+
+#[test]
+fn every_test_file_reads_back_as_it_is_written() {
+    for text in [FIRST, SPACED, STRINGS, PERCUSSION] {
+        round_trip(text);
+    }
+}
+
+#[test]
+fn a_sound_is_written_as_a_person_would_write_it() {
+    let mut low = Layer::new(Wave::Pulse);
+    low.freq = Some(Move::new(220.0, 110.0));
+    low.decay = 0.3;
+    low.lowpass = Some(Move::over(4000.0, 800.0, 0.2));
+    let mut buzz = Layer::new(Wave::Pulse);
+    buzz.freq = Some(Move::fixed(440.0));
+    buzz.duty = Some(Move::fixed(0.125));
+    buzz.curve = Curve::Linear;
+    buzz.pluck = None;
+    let mut sound = Sound::new("written", vec![low, buzz]);
+    sound.root = Some(66);
+    sound.variations = 2;
+    let file = File {
+        sounds: vec![sound],
+    };
+    let written = toml::to_string(&file).expect("it writes");
+    insta::assert_snapshot!(written);
+    assert_eq!(toml::from_str::<File>(&written).expect("it reads"), file);
+}
+
+#[test]
+fn a_root_the_files_cannot_name_is_not_written() {
+    let mut sound = Sound::new("high", vec![Layer::new(Wave::Sine)]);
+    sound.root = Some(128);
+    let file = File {
+        sounds: vec![sound],
+    };
+    let error = toml::to_string(&file)
+        .expect_err("no pitch name")
+        .to_string();
+    assert!(error.contains("root"), "{error}");
+}
+
+#[test]
+fn every_key_is_written_as_a_name_that_reads_back() {
+    for key in 0..=127 {
+        let mut sound = Sound::new("patch", vec![Layer::new(Wave::Sine)]);
+        sound.root = Some(key);
+        let file = File {
+            sounds: vec![sound],
+        };
+        let written = toml::to_string(&file).expect("it writes");
+        assert_eq!(toml::from_str::<File>(&written).expect("it reads"), file);
+    }
+}

@@ -4,7 +4,8 @@
 //! on the device's rate. The ranges are in [`crate::check`]: a number outside its range fails
 //! [`crate::validate`], nothing is clamped.
 //!
-//! With the crate's `serde` feature a [`Sound`] reads from the files' form (`form.rs`).
+//! With the crate's `serde` feature a [`Sound`] reads from the files' form (`form.rs`) and
+//! writes to it, its defaults left out.
 //!
 //! **How the vocabulary grows.** Each stage a sound gained (an echo, a room, a breath, a
 //! bank of partials, a pluck) arrived as a new optional field of [`Sound`] or [`Layer`], off
@@ -88,7 +89,7 @@ pub fn key(name: &str) -> Option<u8> {
 /// The sound repeats `delay` seconds later at the share `mix`, and each repeat after that is
 /// `feedback` of the one before, through a one-pole low-pass at `lowpass` Hz (§4.9).
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Echo {
     /// Seconds to the first repeat, and between two repeats.
@@ -102,7 +103,10 @@ pub struct Echo {
     /// How far the repeats are thrown to the sides, −1 to 1: the odd ones to one side and the
     /// even ones to the other (a ping-pong). Above 0 the first repeat goes left, below 0 right.
     /// Not 0: the sound is stereo.
-    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "crate::form::is_zero")
+    )]
     pub spread: f64,
 }
 
@@ -110,7 +114,7 @@ pub struct Echo {
 /// `damp` Hz faster, and carries the share `mix` of a click's energy. `size` scales the room's
 /// delays (1: combs of 25 to 37 ms).
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Reverb {
     /// The room's delays, times a small room's.
@@ -124,7 +128,10 @@ pub struct Reverb {
     /// 0: one room, the same in both ears. Above 0: a second room of other lengths for the
     /// right ear, each ear hearing this much more of its own room than of the other's (1: each
     /// its own). Not 0: the sound is stereo.
-    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "crate::form::is_zero")
+    )]
     pub width: f64,
 }
 
@@ -274,7 +281,7 @@ pub const MAX_FORMANTS: usize = 3;
 /// The pitch starts `semitones` away from the note and arrives over `over` seconds, fast at
 /// first and settling: `semitones × (1 − t / over)²`.
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Scoop {
     /// Where the pitch starts, in semitones from the note: below 0 from under it.
@@ -286,7 +293,7 @@ pub struct Scoop {
 /// A breath noise: white noise through a band-pass at `centre` Hz, `level` dB against the
 /// tone's full scale, added to the layer's wave before its envelope and its filters.
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Breath {
     /// dB: the noise's steady level, at the band-pass's peak.
@@ -294,17 +301,23 @@ pub struct Breath {
     /// Hz: the middle of the noise's band.
     pub centre: f64,
     /// The band's Q. `None` is 1.
-    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "Option::is_none")
+    )]
     pub q: Option<f64>,
     /// A burst at the onset, falling to `level`.
-    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "Option::is_none")
+    )]
     pub onset: Option<Onset>,
 }
 
 /// A breath's burst: it starts at `level` dB and reaches the breath's own over `fall` seconds,
 /// fast at first: `(1 − t / fall)²` of the way.
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Onset {
     /// dB: the noise's level at the layer's start.
@@ -316,7 +329,7 @@ pub struct Onset {
 /// A peak at `freq` Hz, `gain` dB high (below 0: a dip), `q` sharp: a peaking (bell) filter
 /// that leaves everything far from it as it was.
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Formant {
     /// Hz.
@@ -331,7 +344,7 @@ pub struct Formant {
 /// pitches spread evenly over `detune` cents around the written one, their starts drawn from
 /// the seed, their sum as loud as one copy.
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Unison {
     /// The copies, 2 to [`Unison::MOST`].
@@ -340,11 +353,20 @@ pub struct Unison {
     pub detune: f64,
     /// How far the copies are spread across the two ears, 0 to 1: the lowest to the left, the
     /// highest to the right. Not 0: the sound is stereo, and a patch's note is two lanes.
-    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "crate::form::is_zero")
+    )]
     pub spread: f64,
     /// The share of a cycle each copy's start is drawn from, 0 to 1 (1: anywhere; 0: every
     /// copy starts at zero, together).
-    #[cfg_attr(feature = "serde", serde(default = "Unison::default_phase"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default = "Unison::default_phase",
+            skip_serializing_if = "Unison::is_default_phase"
+        )
+    )]
     pub phase: f64,
 }
 
@@ -356,26 +378,55 @@ impl Unison {
     fn default_phase() -> f64 {
         1.0
     }
+
+    #[cfg(feature = "serde")]
+    fn is_default_phase(phase: &f64) -> bool {
+        *phase == Unison::default_phase()
+    }
 }
 
 /// A plucked string (docs/design/synth-orchestra/strings.md): a burst of noise, one period
 /// long, going round a delay line tuned to the pitch, losing a little each time round.
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Pluck {
     /// Seconds the fundamental takes to fall 60 dB.
-    #[cfg_attr(feature = "serde", serde(default = "Pluck::default_ring"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default = "Pluck::default_ring",
+            skip_serializing_if = "Pluck::is_default_ring"
+        )
+    )]
     pub ring: f64,
     /// Hz: a partial this high dies twice as fast as the fundamental; higher ones faster still.
-    #[cfg_attr(feature = "serde", serde(default = "Pluck::default_damp"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default = "Pluck::default_damp",
+            skip_serializing_if = "Pluck::is_default_damp"
+        )
+    )]
     pub damp: f64,
     /// The burst's brightness, 0 to 1: its top from 200 Hz (a thumb) to 20 kHz (a quill).
-    #[cfg_attr(feature = "serde", serde(default = "Pluck::default_bright"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default = "Pluck::default_bright",
+            skip_serializing_if = "Pluck::is_default_bright"
+        )
+    )]
     pub bright: f64,
     /// Hz: the lowest pitch the string is played at. Its delay line is sized from it when the
     /// voice is made; a note below it (a patch transposed down) sounds at it.
-    #[cfg_attr(feature = "serde", serde(default = "Pluck::default_lowest"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default = "Pluck::default_lowest",
+            skip_serializing_if = "Pluck::is_default_lowest"
+        )
+    )]
     pub lowest: f64,
 }
 
@@ -394,8 +445,18 @@ impl Pluck {
     }
 
     #[cfg(feature = "serde")]
+    fn is_default_ring(ring: &f64) -> bool {
+        *ring == Pluck::DEFAULT.ring
+    }
+
+    #[cfg(feature = "serde")]
     fn default_damp() -> f64 {
         Pluck::DEFAULT.damp
+    }
+
+    #[cfg(feature = "serde")]
+    fn is_default_damp(damp: &f64) -> bool {
+        *damp == Pluck::DEFAULT.damp
     }
 
     #[cfg(feature = "serde")]
@@ -404,8 +465,18 @@ impl Pluck {
     }
 
     #[cfg(feature = "serde")]
+    fn is_default_bright(bright: &f64) -> bool {
+        *bright == Pluck::DEFAULT.bright
+    }
+
+    #[cfg(feature = "serde")]
     fn default_lowest() -> f64 {
         Pluck::DEFAULT.lowest
+    }
+
+    #[cfg(feature = "serde")]
+    fn is_default_lowest(lowest: &f64) -> bool {
+        *lowest == Pluck::DEFAULT.lowest
     }
 }
 
@@ -575,7 +646,7 @@ pub struct Tremolo {
 
 /// The shape of an envelope's fall.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
 #[non_exhaustive]
 pub enum Curve {
@@ -630,19 +701,28 @@ pub const MAX_PARTIALS: usize = 16;
 /// straight over `attack` seconds and falling 60 dB in every `decay` seconds from the layer's
 /// start. All of it under the layer's own envelope.
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Partial {
     /// Times the layer's pitch: free, so the partials may be inharmonic.
     pub ratio: f64,
     /// dB against the bank's other partials. The bank as a whole has a sine's loudness.
-    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "crate::form::is_zero")
+    )]
     pub level: f64,
     /// Seconds of a straight rise from silence, from the layer's start: 0 is struck at once.
-    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "crate::form::is_zero")
+    )]
     pub attack: f64,
     /// Seconds to fall 60 dB, from the layer's start. `None`: it falls only with the layer.
-    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "Option::is_none")
+    )]
     pub decay: Option<f64>,
 }
 

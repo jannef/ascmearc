@@ -15,7 +15,7 @@ repository.workspace = true
 # Every transcendental function is libm's pure-Rust one, never the platform's, whose last bits
 # differ: that is what makes a rendering bit-exact everywhere (docs/design/audio.md §4.7).
 libm.workspace = true
-# The types' toml form (src/form.rs): for whoever loads the sound files.
+# The types' toml form (src/form.rs): for whoever loads the sound files, or writes them.
 serde = { workspace = true, optional = true }
 
 [features]
