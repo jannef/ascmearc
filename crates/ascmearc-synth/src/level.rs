@@ -14,9 +14,8 @@
 use crate::check::{Error, Problem};
 use crate::loudness::{Momentary, range};
 use crate::note::tail_samples;
-use crate::player::{LEVEL, Param, Patch, Player, Ramp, STEAL_FADE, Setup, Start, Tables};
+use crate::player::{LEVEL, NoTables, Patch, Player, STEAL_FADE, Setup};
 use crate::section::Players;
-use crate::slot;
 use crate::sound::Sound;
 
 /// The rate a patch's level is measured at, whatever the device's (design §9.3).
@@ -70,23 +69,8 @@ impl Level {
         };
         let mut player = Player::new(&setup, LEVEL_RATE)?;
         let length = u64::from(LEVEL_RATE);
-        player.start(
-            &Start {
-                patch: 0,
-                seed: slot::seed(sound.seed.as_deref().unwrap_or(&sound.id), 0),
-                length,
-                pitch: f64::from(sound.root.unwrap_or(69)),
-                gain_db: 0.0,
-                age: 0,
-                ramps: 0..0,
-                gain: 0..0,
-                pan: 0..0,
-                origin: 0,
-                players: 1,
-                section: 0,
-            },
-            0,
-        );
+        // The root for a second: the patch as written, with its own seed (its slot 0's).
+        player.note(0, f64::from(sound.root.unwrap_or(69)), 1.0, 0.0, 0);
         let frames = (length + tail_samples(sound, f64::from(LEVEL_RATE))) as usize;
         Ok(Level {
             player,
@@ -104,7 +88,7 @@ impl Level {
         if self.rendered < self.frames {
             let (from, end) = (self.rendered, (self.rendered + STEP).min(self.frames));
             self.player
-                .render(&Empty, &mut self.samples[2 * from..2 * end]);
+                .render(&NoTables, &mut self.samples[2 * from..2 * end]);
             self.rendered = end;
             return None;
         }
@@ -127,27 +111,5 @@ impl Level {
                 return level;
             }
         }
-    }
-}
-
-/// A record that is not there: nothing, flat.
-const NOTHING: Ramp = Ramp {
-    from: 0,
-    to: 0,
-    start: 0.0,
-    end: 0.0,
-    param: Param::Gain,
-};
-
-/// The tables of a lone note: none.
-struct Empty;
-
-impl Tables for Empty {
-    fn ramp(&self, _: u32) -> Ramp {
-        NOTHING
-    }
-
-    fn curve(&self, _: u32) -> Ramp {
-        NOTHING
     }
 }

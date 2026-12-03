@@ -7,7 +7,7 @@
 //! A test of its own binary, since the allocator is the whole program's.
 
 use ascmearc_synth::InTurn;
-use ascmearc_synth::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
+use ascmearc_synth::player::{NoTables, Param, Patch, Player, Ramp, Setup, Start, Tables};
 use ascmearc_synth::{
     Echo, Finish, Jitter, Jump, Layer, Level, Loudness, MAX_PARTIALS, Move, Partial, Pluck, Reverb,
     Sound, Tremolo, Unison, Vibrato, Voice, Wave,
@@ -503,6 +503,52 @@ fn the_note_player_allocates_nothing() {
          assert_no_alloc, \
          peak {peak}: no allocation"
     );
+    assert!(peak > 0.01, "the notes made a sound: {peak}");
+}
+
+/// [`Player::note`], the plain way to play a note, allocates nothing either: notes of a
+/// patch, of no patch, and more than a block may start, rendered with [`NoTables`].
+#[test]
+fn a_plain_note_allocates_nothing() {
+    let mut patch = Sound::new(
+        "pluck",
+        vec![{
+            let mut layer = Layer::new(Wave::Pluck);
+            layer.freq = Some(Move::fixed(196.0));
+            layer.pluck = Some(Pluck {
+                ring: 0.5,
+                damp: 1500.0,
+                bright: 0.5,
+                lowest: 30.0,
+            });
+            layer
+        }],
+    );
+    patch.root = Some(55);
+    let setup = Setup {
+        patches: vec![Patch {
+            sound: patch,
+            level: 0.0,
+        }],
+        voices: 4,
+        steal_fade: 0.008,
+        players: ascmearc_synth::section::Players::DEFAULT,
+    };
+    let mut player = Player::new(&setup, 48000).expect("the setup is accepted");
+    let mut block = vec![0.0_f32; 2 * 512];
+    let mut peak = 0.0_f32;
+    assert_no_alloc(|| {
+        for index in 0..40_u16 {
+            // Every fifth block's notes are of patch 1, which is none; twenty notes a block is
+            // more than a block may start.
+            for k in 0..20_u16 {
+                let patch = u16::from(index % 5 == 4);
+                player.note(patch, 50.0 + f64::from(k), 0.05, -6.0, u32::from(k) * 7);
+            }
+            player.render(&NoTables, &mut block);
+            peak = block.iter().fold(peak, |peak, x| peak.max(x.abs()));
+        }
+    });
     assert!(peak > 0.01, "the notes made a sound: {peak}");
 }
 
