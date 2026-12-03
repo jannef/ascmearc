@@ -1,17 +1,17 @@
-//! The one reader of a packed piece ([`Piece::read`]), a bounded step at a time, so that the
+//! The one reader of a packed piece ([`PackedPiece::read`]), a bounded step at a time, so that the
 //! set-up thread that times a piece (design §11.1: a step under a millisecond) never reads a
 //! million notes in one go. A step reads or checks at most [`STEP`] records; the order of the
 //! work, and so which error a damaged piece is refused with, is the plain reading's: every
-//! table parsed in the bytes' order, then the checks in [`Piece::check_head`]'s order.
+//! table parsed in the bytes' order, then the checks in [`PackedPiece::check_head`]'s order.
 
 use ascmearc_score::time::{Segment, TempoMap};
 use ascmearc_synth::bank;
 
 use crate::Error;
 use crate::bytes::In;
-use crate::pack::{
-    CHANNEL, Channel, KIND, LINE, Line, Looped, Music, NOTE, Note, Piece, SEGMENT, TIERS,
-    check_music, check_segment, check_tempo_end, check_tempo_head, hall_of,
+use crate::packed::{
+    CHANNEL, Channel, KIND, LINE, Looped, NOTE, Note, PackedPiece, PlaybackLimits, Ramp, RampParam,
+    SEGMENT, TIERS, check_limits, check_segment, check_tempo_end, check_tempo_head, hall_of,
 };
 use crate::timed::STEP;
 use ascmearc_synth::section::Players;
@@ -53,12 +53,12 @@ pub(crate) struct Reading {
     phase: Phase,
     /// The next byte to read.
     at: usize,
-    piece: Piece,
+    piece: PackedPiece,
     /// The tempo map's seconds so far, over `D × B`.
     seconds: u128,
     last_note: u64,
     last_ramp: (u32, u64),
-    last_lane: (u32, u8, u64),
+    last_lane: (u32, RampParam, u64),
     /// The tempo map's segments while they are read; the map is made of them and the head's
     /// numbers once the last is.
     segments: Vec<Segment>,
@@ -69,8 +69,8 @@ impl Reading {
         Reading {
             phase: Phase::Head,
             at: 0,
-            piece: Piece {
-                music: Music::DEFAULT,
+            piece: PackedPiece {
+                limits: PlaybackLimits::DEFAULT,
                 peak: 0,
                 costs: [0; TIERS],
                 tempo: TempoMap::from_parts(0, 0, Vec::new(), 0),
@@ -84,13 +84,13 @@ impl Reading {
             seconds: 0,
             last_note: 0,
             last_ramp: (0, 0),
-            last_lane: (0, 0, 0),
+            last_lane: (0, RampParam::Gain, 0),
             segments: Vec::new(),
         }
     }
 
     /// One bounded step over `bytes`: the piece once it is read and checked.
-    pub(crate) fn step(&mut self, bytes: &[u8]) -> Result<Option<Piece>, Error> {
+    pub(crate) fn step(&mut self, bytes: &[u8]) -> Result<Option<PackedPiece>, Error> {
         let result = self.advance(bytes);
         if result.is_err() {
             self.phase = Phase::Done;
@@ -98,18 +98,18 @@ impl Reading {
         result
     }
 
-    fn advance(&mut self, bytes: &[u8]) -> Result<Option<Piece>, Error> {
+    fn advance(&mut self, bytes: &[u8]) -> Result<Option<PackedPiece>, Error> {
         let mut input = In::at(bytes, self.at);
         let p = &mut self.piece;
         self.phase = match self.phase {
             Phase::Head => {
                 let kind = input.u16()?;
                 if kind != KIND {
-                    return Err(Error::new(format!(
+                    return Err(Error::damaged(format!(
                         "a packed piece of kind {kind}, not {KIND}"
                     )));
                 }
-                p.music = Music {
+                p.limits = PlaybackLimits {
                     voices: input.u32()?,
                     budget: input.u64()?,
                     least_rate: input.u32()?,
@@ -138,12 +138,12 @@ impl Reading {
                         ],
                     )?,
                 };
-                check_music(&p.music)?;
+                check_limits(&p.limits)?;
                 p.peak = input.u32()?;
-                if p.peak > p.music.voices {
-                    return Err(Error::new(format!(
+                if p.peak > p.limits.voices {
+                    return Err(Error::damaged(format!(
                         "a voice count of {} past the pool's {}",
-                        p.peak, p.music.voices
+                        p.peak, p.limits.voices
                     )));
                 }
                 for cost in &mut p.costs {
@@ -195,7 +195,7 @@ impl Reading {
                         from: input.u64()?,
                         rest: (input.i64()?, input.i64()?),
                     }),
-                    other => return Err(Error::new(format!("a loop flag of {other}"))),
+                    other => return Err(Error::damaged(format!("a loop flag of {other}"))),
                 };
                 check_tempo_head(&p.tempo)?;
                 Phase::Tempo(0)
@@ -258,7 +258,7 @@ impl Reading {
                 }
                 Phase::CheckLanes(last)
             }
-            Phase::Done => return Err(Error::new("the reading is over")),
+            Phase::Done => return Err(Error::damaged("the reading is over")),
         };
         self.at = input.at;
         Ok(None)
@@ -268,7 +268,7 @@ impl Reading {
 /// One record of `table` onto the piece's.
 fn read(
     input: &mut In<'_>,
-    p: &mut Piece,
+    p: &mut PackedPiece,
     segments: &mut Vec<Segment>,
     table: Table,
 ) -> Result<(), Error> {
@@ -288,18 +288,25 @@ fn read(
             seed: input.u64()?,
         }),
         Table::Ramps | Table::Lanes => {
-            let line = Line {
-                owner: input.u32()?,
-                param: input.u8()?,
+            let lane = table == Table::Lanes;
+            let owner = input.u32()?;
+            let byte = input.u8()?;
+            let Some(param) = RampParam::of_byte(byte, lane) else {
+                let what = if lane { "a lane" } else { "a note ramp" };
+                return Err(Error::damaged(format!("{what} of a param of {byte}")));
+            };
+            let line = Ramp {
+                owner,
+                param,
                 from: input.u64()?,
                 to: input.u64()?,
                 start: input.i32()?,
                 end: input.i32()?,
             };
-            if table == Table::Ramps {
-                p.ramps.push(line);
-            } else {
+            if lane {
                 p.lanes.push(line);
+            } else {
+                p.ramps.push(line);
             }
         }
     }

@@ -31,7 +31,7 @@ const BARS: &[&[u32]] = &[
 const RATES: [u32; 7] = [8_000, 11_025, 44_100, 48_000, 96_000, 192_000, 768_000];
 
 #[derive(Clone, Debug)]
-struct Piece {
+struct PackedPiece {
     /// Each voice's bars, each bar its items: (eighths, notes in the chord; 0 a rest).
     voices: Vec<Vec<Vec<(u32, u8)>>>,
     /// Each voice's gate, or the default; those near 1 leave gaps of a few samples.
@@ -43,7 +43,7 @@ struct Piece {
     tails: Vec<u32>,
 }
 
-impl Piece {
+impl PackedPiece {
     fn abc(&self) -> String {
         let mut s = format!(
             "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/8\nQ:1/4={}\nK:C\n",
@@ -111,7 +111,7 @@ fn tail() -> impl Strategy<Value = u32> {
     ]
 }
 
-fn piece() -> impl Strategy<Value = Piece> {
+fn piece() -> impl Strategy<Value = PackedPiece> {
     (1_usize..=3, 1_usize..=3).prop_flat_map(|(voices, bars)| {
         (
             proptest::collection::vec(proptest::collection::vec(bar(), bars), voices),
@@ -129,7 +129,7 @@ fn piece() -> impl Strategy<Value = Piece> {
             any::<bool>(),
             proptest::collection::vec(tail(), voices),
         )
-            .prop_map(|(voices, gates, bpm, looped, pickup, tails)| Piece {
+            .prop_map(|(voices, gates, bpm, looped, pickup, tails)| PackedPiece {
                 voices,
                 gates,
                 bpm,

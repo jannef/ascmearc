@@ -8,7 +8,7 @@ use ascmearc_engine::audio::{Command as Mix, Mixer, Supply, wire};
 use ascmearc_engine::frontend::{
     BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC, BUSES, Mark, MixParams, Play, Stream, StreamCommand,
 };
-use ascmearc_music::{MusicStream, Quality, Timed};
+use ascmearc_music::{MusicStream, Quality, TimedScore};
 use ascmearc_sfx::set::{self, Maker, Step};
 use ascmearc_synth::Sound;
 use serde_json::json;
@@ -224,7 +224,7 @@ fn music_spec(rate: u32, frames: usize) -> Result<serde_json::Value, String> {
         Mix::Mix(params()),
     ];
     let channels = 2;
-    let timed = Timed::build(&piece.packed, rate, Quality::Auto).map_err(|e| e.to_string())?;
+    let timed = TimedScore::build(&piece.packed, rate, Quality::Auto).map_err(|e| e.to_string())?;
     let stream = MusicStream::new(timed.shared()).map_err(|e| e.to_string())?;
     let mut mixer: Mixer<Arc<[f32]>, Box<dyn Stream>> =
         Mixer::new(rate, channels).ok_or("no mixer")?;
@@ -273,11 +273,11 @@ impl Stream for Desk {
     }
 
     fn set(&mut self, control: u16, value: f32) {
-        self.0.set(control, value);
+        ascmearc_music::seam::set(&mut self.0, control, value);
     }
 
     fn mark(&self) -> Mark {
-        Mark(self.0.mark().words())
+        Mark(ascmearc_music::seam::words(self.0.mark()))
     }
 }
 

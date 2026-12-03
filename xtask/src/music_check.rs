@@ -31,8 +31,8 @@ use std::fmt::Write as _;
 use std::fs;
 
 use ascmearc_core::content::Content;
-use ascmearc_music::pack::TIERS;
-use ascmearc_music::{Band, MusicStream, Part, Piece, Quality, Timed};
+use ascmearc_music::packed::TIERS;
+use ascmearc_music::{Band, MusicStream, PackedPiece, Part, Quality, TimedScore};
 use ascmearc_score::abc::ast::{
     BodyLine, Decoration, DirectiveArgs, DirectiveValue, Element, Field, FieldValue, HeaderLine,
     Mark, Section,
@@ -85,7 +85,7 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
         for refusal in refusals(&abc) {
             failures.push(format!("music/{}.abc:{refusal}", piece.id));
         }
-        let read = Piece::read(&piece.packed).map_err(|e| format!("{}: {}", piece.id, e.0))?;
+        let read = PackedPiece::read(&piece.packed).map_err(|e| format!("{}: {}", piece.id, e))?;
         most = most.max(read.peak);
         let costs: Vec<String> = (read.costs.iter().enumerate())
             .map(|(t, &cost)| {
@@ -110,7 +110,7 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
                     let name = Quality::Tier(t as u8).id();
                     rates.push(format!("{device}: {name} {rate} × {hold}"));
                 }
-                None if device < read.music.least_rate => {
+                None if device < read.limits.least_rate => {
                     rates.push(format!("{device}: none (under the least rate)"));
                     failures.push(format!(
                         "{}: no rate within the budget at {device} Hz",
@@ -206,12 +206,12 @@ fn golden(
     threads: Option<usize>,
 ) -> Result<(String, Option<String>), String> {
     let quality = Quality::Tier(tier);
-    let timed = Timed::build(packed, rate, quality).map_err(|e| e.0)?;
-    let o = timed.origins();
-    let frames = (o.origin + o.q + INTO_NEXT * u64::from(timed.rate())) * u64::from(timed.hold());
+    let timed = TimedScore::build(packed, rate, quality).map_err(|e| e.to_string())?;
+    let frames = (timed.loop_start() + timed.loop_length() + INTO_NEXT * u64::from(timed.rate()))
+        * u64::from(timed.rate_divisor());
     let (out, rears) = match threads {
         None => ascmearc_music::render_rears(packed, (rate, quality), &[512], frames)
-            .map_err(|e| e.0)?,
+            .map_err(|e| e.to_string())?,
         Some(n) => banded(timed.shared(), None, n, frames)?,
     };
     let (front, rears) = apart(&out, rears);
@@ -233,17 +233,18 @@ fn apart(out: &[f32], rears: bool) -> (Vec<f32>, Option<Vec<f32>>) {
 /// `frames` of a stream of `timed` (from `mark`) whose voices a band of `threads` renders, in
 /// blocks of 512 as the goldens are; and whether it has rears (four samples a frame).
 fn banded(
-    timed: Timed<std::sync::Arc<[u8]>>,
+    timed: TimedScore<std::sync::Arc<[u8]>>,
     mark: Option<ascmearc_music::Mark>,
     threads: usize,
     frames: u64,
 ) -> Result<(Vec<f32>, bool), String> {
-    let stream = MusicStream::with_crew(timed, mark, Band::new(threads)).map_err(|e| e.0)?;
+    let stream =
+        MusicStream::with_crew(timed, mark, Band::new(threads)).map_err(|e| e.to_string())?;
     Ok(blocks(stream, frames))
 }
 
 /// `frames` of `stream` in blocks of 512, and whether it has rears.
-fn blocks<B: AsRef<[u8]>, C: ascmearc_synth::Crew<Timed<B>>>(
+fn blocks<B: AsRef<[u8]>, C: ascmearc_synth::Crew<TimedScore<B>>>(
     mut stream: MusicStream<B, C>,
     frames: u64,
 ) -> (Vec<f32>, bool) {
@@ -262,17 +263,19 @@ fn golden_middle(
     (rate, tier): (u32, u8),
     threads: Option<usize>,
 ) -> Result<String, String> {
-    let timed = Timed::build(packed, rate, Quality::Tier(tier)).map_err(|e| e.0)?;
-    let o = timed.origins();
+    let timed = TimedScore::build(packed, rate, Quality::Tier(tier)).map_err(|e| e.to_string())?;
     let mark = ascmearc_music::Mark {
         part: Part::First,
-        frames: o.origin + o.q / 2,
+        frames: timed.loop_start() + timed.loop_length() / 2,
         rate: timed.rate(),
     };
     let frames = TIER_SECONDS * u64::from(rate);
     let (out, rears) = match threads {
         Some(n) => banded(timed.shared(), Some(mark), n, frames)?,
-        None => blocks(MusicStream::at(timed, mark).map_err(|e| e.0)?, frames),
+        None => blocks(
+            MusicStream::at(timed, mark).map_err(|e| e.to_string())?,
+            frames,
+        ),
     };
     Ok(line(&apart(&out, rears).0, rate, frames))
 }

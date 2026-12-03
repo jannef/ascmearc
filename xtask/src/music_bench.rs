@@ -21,7 +21,7 @@ use ascmearc_engine::audio::ahead::Ahead;
 use ascmearc_engine::audio::priority::{self, Qos};
 use ascmearc_engine::audio::{Command, Mixer, Supply};
 use ascmearc_engine::frontend::{BUS_MUSIC, BUSES, Mark, MixParams, RenderAhead, Stream};
-use ascmearc_music::{Band, MusicStream, Part, Quality, Timed};
+use ascmearc_music::{Band, MusicStream, Part, Quality, TimedScore};
 use ascmearc_synth::Crew;
 
 /// Frames a block.
@@ -30,7 +30,7 @@ const BLOCK: usize = 256;
 /// A piece as the mixer's stream.
 struct Playing<C>(MusicStream<Arc<[u8]>, C>);
 
-impl<C: Crew<Timed<Arc<[u8]>>> + Send> Stream for Playing<C> {
+impl<C: Crew<TimedScore<Arc<[u8]>>> + Send> Stream for Playing<C> {
     fn rears(&self) -> bool {
         self.0.rears()
     }
@@ -40,11 +40,11 @@ impl<C: Crew<Timed<Arc<[u8]>>> + Send> Stream for Playing<C> {
     }
 
     fn set(&mut self, control: u16, value: f32) {
-        self.0.set(control, value);
+        ascmearc_music::seam::set(&mut self.0, control, value);
     }
 
     fn mark(&self) -> Mark {
-        Mark(self.0.mark().words())
+        Mark(ascmearc_music::seam::words(self.0.mark()))
     }
 }
 
@@ -92,8 +92,8 @@ pub(crate) fn bench(
     let piece = (content.music().all().iter())
         .find(|piece| piece.id == "rheingold_vorspiel")
         .ok_or("no Vorspiel")?;
-    let timed = Timed::build(&piece.packed, rate, quality)
-        .map_err(|e| e.0)?
+    let timed = TimedScore::build(&piece.packed, rate, quality)
+        .map_err(|e| e.to_string())?
         .shared();
     println!(
         "the Vorspiel at {rate} Hz, tier {} ({} voices at its peak), {seconds} s each way, \
@@ -103,22 +103,21 @@ pub(crate) fn bench(
         std::thread::available_parallelism().map_or(1, std::num::NonZero::get)
     );
     // From the middle of its first pass, where the sections play (as the check's tiers are).
-    let o = timed.origins();
     let mark = ascmearc_music::Mark {
         part: Part::First,
-        frames: o.origin + o.q / 2,
+        frames: timed.loop_start() + timed.loop_length() / 2,
         rate: timed.rate(),
     };
     let alone = ring.lead.is_some() || ring.qos.is_some();
     if !alone {
-        let jit = MusicStream::at(timed.clone(), mark).map_err(|e| e.0)?;
+        let jit = MusicStream::at(timed.clone(), mark).map_err(|e| e.to_string())?;
         let (times, _) = run(Box::new(Playing(jit)), rate, seconds, &|| 0);
         report("on the audio thread", &times, rate, None);
     }
     // How fast each crew renders it, as fast as it can: 10 s of the piece.
     for n in [1, 2, 4, threads].into_iter().filter(|_| !alone) {
-        let mut stream =
-            MusicStream::with_crew(timed.clone(), Some(mark), Band::new(n)).map_err(|e| e.0)?;
+        let mut stream = MusicStream::with_crew(timed.clone(), Some(mark), Band::new(n))
+            .map_err(|e| e.to_string())?;
         let mut out = vec![0.0_f32; 2 * BLOCK];
         let at = Instant::now();
         for _ in 0..10 * rate as usize / BLOCK {
@@ -136,7 +135,7 @@ pub(crate) fn bench(
     let qos = ring.qos.unwrap_or(Qos::Interactive);
     let mut ahead = Ahead::start_with(starter(qos)).ok_or("no render thread")?;
     let band = Band::with_start(threads, starter(qos));
-    let banded = MusicStream::with_crew(timed, Some(mark), band).map_err(|e| e.0)?;
+    let banded = MusicStream::with_crew(timed, Some(mark), band).map_err(|e| e.to_string())?;
     let reader = ahead.wrap(Box::new(Playing(banded)), rate, lead);
     let (times, longest) = run(reader, rate, seconds, &|| ahead.dry().0);
     let (blocks, frames) = ahead.dry();

@@ -2,7 +2,7 @@
 //! for. Every number is data; what is fixed here is only the ceiling each may not pass, the
 //! most the code holds.
 
-use ascmearc_music::pack::{CHANNELS, NOTES};
+use ascmearc_music::packed::{CHANNELS, NOTES};
 use ascmearc_synth::player::NOTES as VOICES;
 use ascmearc_synth::sound::PatchLimits;
 use serde::Deserialize;

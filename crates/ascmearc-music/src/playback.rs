@@ -15,7 +15,7 @@
 //!
 //! | Key | Value |
 //! |---|---|
-//! | `hall` | a boolean, default false: the piece plays with the hall in the rear speakers ([`Music::hall`](crate::Music::hall)) |
+//! | `hall` | a boolean, default false: the piece plays with the hall in the rear speakers ([`PlaybackLimits::hall`](crate::PlaybackLimits::hall)) |
 //! | `[[voice]]` `id` | a voice of the score, by its `V:` id |
 //! | `patch` | the sound that plays it: a sound's `id` among the patches [`pack`](crate::pack()) is given |
 //! | `voices` | 1 to 128 ([`VOICES`]), optional: the most of this voice's notes that may sound at once, tails included |
@@ -103,11 +103,11 @@ pub enum Refusal {
     NotAPatch { voice: usize, why: String },
     /// An entry whose `voices` is outside [`VOICES`].
     Voices { voice: usize },
-    /// The playback asks for the hall, and [`Music::hall`](crate::Music::hall) has none.
+    /// The playback asks for the hall, and [`PlaybackLimits::hall`](crate::PlaybackLimits::hall) has none.
     NoHall,
     /// The notes could not be counted: a looped piece whose pass is too short for its tails.
     Count(CountError),
-    /// More notes sound at once than the pool (`limit`, [`Music::voices`](crate::Music::voices)).
+    /// More notes sound at once than the pool (`limit`, [`PlaybackLimits::voices`](crate::PlaybackLimits::voices)).
     Pool { voices: Box<Voices>, limit: u32 },
     /// More of a voice's notes sound at once than its entry's `voices`.
     Polyphony {

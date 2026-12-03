@@ -18,12 +18,12 @@ use proptest::prelude::*;
 
 use crate::clock::Origins;
 use crate::cursor::Cursor;
-use crate::pack::{Music, Piece, pack};
+use crate::packed::{PackedPiece, PlaybackLimits, pack};
 use crate::playback::Playback;
 use crate::render::render;
 use crate::stream::MusicStream;
 use crate::test_support::{EVERY, clean, patches, score};
-use crate::timed::{Timed, most, timed_size};
+use crate::timed::{TimedScore, most, timed_size};
 
 /// The peak as the build found it before it was made in steps: each voice a start and an end,
 /// placed on its pass's origin, sorted (an end before a start on the same sample), and summed.
@@ -149,7 +149,7 @@ fn generated(seed: u64) -> (String, String, Playback) {
 /// its life a sample shorter (the samples after which the player still holds it); and whether
 /// those frames hold a turn of every length the piece has (`q`, and `q + 1` when the pass is
 /// not whole), so that every pair of passes the build counts is among them.
-fn placed<B: AsRef<[u8]>>(timed: &Timed<B>, frames: u64) -> (Vec<(u64, u64)>, bool) {
+fn placed<B: AsRef<[u8]>>(timed: &TimedScore<B>, frames: u64) -> (Vec<(u64, u64)>, bool) {
     let o = timed.origins();
     let mut out = Vec::new();
     let mut lengths = [false; 2];
@@ -184,7 +184,7 @@ fn covering(marks: &[(u64, u64)], t: u64) -> u32 {
 
 /// The voices a player of `voices` sounding `timed` holds just after each of `marks` begins:
 /// the cursor and the player at the timed rate, cut there (blocks change nothing).
-fn sounding<B: AsRef<[u8]>>(timed: &Timed<B>, voices: u32, marks: &[(u64, u64)]) -> Vec<u32> {
+fn sounding<B: AsRef<[u8]>>(timed: &TimedScore<B>, voices: u32, marks: &[(u64, u64)]) -> Vec<u32> {
     let mut setup = timed.setup().expect("a setup");
     setup.voices = voices as usize;
     let mut player = Player::new(&setup, timed.rate()).expect("a player");
@@ -214,25 +214,25 @@ proptest! {
         rate in prop::sample::select(EVERY.to_vec()),
     ) {
         let (abc, perf, playback) = generated(seed);
-        let packed = pack(&score(&abc, &perf), &playback, &patches(), &Music::DEFAULT)
+        let packed = pack(&score(&abc, &perf), &playback, &patches(), &PlaybackLimits::DEFAULT)
             .expect("the piece packs");
-        let piece = Piece::read(&packed).expect("it reads");
-        let timed = Timed::build(&packed, rate, Quality::Auto).expect("it times");
+        let piece = PackedPiece::read(&packed).expect("it reads");
+        let timed = TimedScore::build(&packed, rate, Quality::Auto).expect("it times");
         // The build reads back only its layout: the full check passes what it made.
-        prop_assert!(Timed::new(timed.bytes()).is_ok());
+        prop_assert!(TimedScore::new(timed.bytes()).is_ok());
         prop_assert!(timed.peak() <= piece.peak, "{} > {}", timed.peak(), piece.peak);
         // Three passes (or the whole piece): a pool of the exact peak, and one of 128.
         let frames = 3 * timed.origins().q.max(timed.end());
         let with = |voices: u32| {
             let mut p = piece.clone();
             // A smaller pool: the peak it holds, and the cost scaled with it (still between the
-            // peak at the lightest weight and at the heaviest, as `Piece::read` holds it).
+            // peak at the lightest weight and at the heaviest, as `PackedPiece::read` holds it).
             let peak = p.peak.min(voices);
             for cost in &mut p.costs {
                 *cost = *cost * u64::from(peak) / u64::from(p.peak.max(1));
             }
             p.peak = peak;
-            p.music.voices = voices;
+            p.limits.voices = voices;
             render(&p.write(), (rate, Quality::Auto), &[1024], frames).expect("it renders")
         };
         let exact = with(timed.peak().max(1));
@@ -275,10 +275,10 @@ proptest! {
     fn arbitrary_bytes_are_refused_without_a_panic(
         bytes in prop::collection::vec(any::<u8>(), 0..600),
     ) {
-        let _ = Piece::read(&bytes);
+        let _ = PackedPiece::read(&bytes);
         let _ = timed_size(&bytes);
-        let _ = Timed::build(&bytes, 48_000, Quality::Auto);
-        if let Ok(timed) = Timed::new(&bytes[..]) {
+        let _ = TimedScore::build(&bytes, 48_000, Quality::Auto);
+        if let Ok(timed) = TimedScore::new(&bytes[..]) {
             let _ = MusicStream::new(timed);
         }
     }
@@ -290,13 +290,13 @@ proptest! {
         rate in prop::sample::select(EVERY.to_vec()),
     ) {
         let (abc, perf, playback) = generated(seed);
-        let mut packed = pack(&score(&abc, &perf), &playback, &patches(), &Music::DEFAULT)
+        let mut packed = pack(&score(&abc, &perf), &playback, &patches(), &PlaybackLimits::DEFAULT)
             .expect("the piece packs");
         for (at, value) in &changes {
             let at = at.index(packed.len());
             packed[at] = *value;
         }
-        if let Ok(timed) = Timed::build(&packed, rate, Quality::Auto) {
+        if let Ok(timed) = TimedScore::build(&packed, rate, Quality::Auto) {
             prop_assert_eq!(timed.bytes().len(), timed_size(&packed).expect("a size"));
             let mut stream = MusicStream::new(timed).expect("it plays");
             let mut out = vec![0.0; 2 * 4096];
@@ -337,14 +337,14 @@ proptest! {
         changes in prop::collection::vec((any::<prop::sample::Index>(), any::<u8>()), 1..6),
     ) {
         let (abc, perf, playback) = generated(seed);
-        let packed = pack(&score(&abc, &perf), &playback, &patches(), &Music::DEFAULT)
+        let packed = pack(&score(&abc, &perf), &playback, &patches(), &PlaybackLimits::DEFAULT)
             .expect("the piece packs");
-        let mut bytes = Timed::build(&packed, 44_100, Quality::Auto).expect("it times").bytes().to_vec();
+        let mut bytes = TimedScore::build(&packed, 44_100, Quality::Auto).expect("it times").bytes().to_vec();
         for (at, value) in &changes {
             let at = at.index(bytes.len());
             bytes[at] = *value;
         }
-        if let Ok(timed) = Timed::new(&bytes[..])
+        if let Ok(timed) = TimedScore::new(&bytes[..])
             && let Ok(mut stream) = MusicStream::new(timed)
         {
             let mut out = vec![0.0; 2 * 4096];

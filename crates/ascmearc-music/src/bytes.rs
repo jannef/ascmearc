@@ -69,7 +69,7 @@ impl<'a> In<'a> {
             .checked_add(N)
             .filter(|&end| end <= self.bytes.len());
         let Some(end) = end else {
-            return Err(Error::new(format!(
+            return Err(Error::damaged(format!(
                 "the bytes end early: {} wanted at {}, {} there",
                 N,
                 self.at,
@@ -89,7 +89,7 @@ impl<'a> In<'a> {
             .checked_add(n)
             .filter(|&end| end <= self.bytes.len());
         let Some(end) = end else {
-            return Err(Error::new(format!(
+            return Err(Error::damaged(format!(
                 "the bytes end early: {n} wanted at {}",
                 self.at
             )));
@@ -133,7 +133,7 @@ impl<'a> In<'a> {
         let n = self.u32()? as usize;
         let left = self.bytes.len() - self.at;
         if n.checked_mul(size).is_none_or(|need| need > left) {
-            return Err(Error::new(format!(
+            return Err(Error::damaged(format!(
                 "a table of {n} records of {size} bytes, with {left} bytes left"
             )));
         }
@@ -144,7 +144,7 @@ impl<'a> In<'a> {
         if self.at == self.bytes.len() {
             Ok(())
         } else {
-            Err(Error::new(format!(
+            Err(Error::damaged(format!(
                 "the bytes run on: {} after their end",
                 self.bytes.len() - self.at
             )))

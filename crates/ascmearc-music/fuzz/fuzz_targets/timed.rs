@@ -1,11 +1,11 @@
-//! `Timed::build` over arbitrary bytes (docs/design/music.md §15.5): the first byte picks the
+//! `TimedScore::build` over arbitrary bytes (docs/design/music.md §15.5): the first byte picks the
 //! device's rate and the Music quality (its low bits the rate, its high three the quality), the
 //! rest is a packed piece. It returns; what it accepts has the size
 //! `timed_size` says, reads back as a timed score, and plays finite samples, none subnormal.
 
 #![no_main]
 
-use ascmearc_music::{MusicStream, Quality, Timed, timed_size};
+use ascmearc_music::{MusicStream, Quality, TimedScore, timed_size};
 use libfuzzer_sys::fuzz_target;
 
 /// Rates from the ends of the range and the usual ones.
@@ -17,11 +17,11 @@ fuzz_target!(|bytes: &[u8]| {
     };
     let rate = RATES[usize::from(pick) % RATES.len()];
     let quality = Quality::from_byte((pick >> 5) % 5).unwrap_or_default();
-    let Ok(timed) = Timed::build(packed, rate, quality) else {
+    let Ok(timed) = TimedScore::build(packed, rate, quality) else {
         return;
     };
     assert_eq!(Some(timed.bytes().len()), timed_size(packed).ok());
-    let again = Timed::new(timed.bytes().to_vec()).expect("a built score reads back");
+    let again = TimedScore::new(timed.bytes().to_vec()).expect("a built score reads back");
     let mut stream = MusicStream::new(again).expect("a built score plays");
     let mut out = vec![0.0_f32; 2 * 2048];
     for _ in 0..4 {

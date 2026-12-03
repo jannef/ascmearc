@@ -6,21 +6,21 @@ use std::sync::Arc;
 
 use crate::band::Band;
 use crate::cursor::{Mark, Part};
-use crate::pack::Music;
+use crate::packed::PlaybackLimits;
 use crate::stream::MusicStream;
 use crate::test_support::{THREE, clean, packed_by, play};
-use crate::timed::{Quality, Timed};
+use crate::timed::{Quality, TimedScore};
 
 /// A section of eight over a chord, a lone voice, and a long patch's tails, looped with a rest
 /// short enough that tails ring over the turn.
 fn piece() -> Vec<u8> {
-    packed_with_music(&Music::DEFAULT)
+    packed_with_music(&PlaybackLimits::DEFAULT)
 }
 
 /// `frames` of a stream of `timed` (from `mark`), in blocks of `block`, by a band of
 /// `threads`, or in turn with `None`.
 fn stream(
-    timed: &Timed<Arc<[u8]>>,
+    timed: &TimedScore<Arc<[u8]>>,
     mark: Option<Mark>,
     threads: Option<usize>,
     (frames, block): (usize, usize),
@@ -55,7 +55,7 @@ fn a_band_plays_a_single_threads_bits() {
     let packed = piece();
     for rate in THREE {
         for quality in [Quality::Tier(0), Quality::Tier(2), Quality::MAX] {
-            let timed = Timed::build(&packed, rate, quality)
+            let timed = TimedScore::build(&packed, rate, quality)
                 .expect("it times")
                 .shared();
             // Past the loop's turn: the piece is 2 bars of 1.6 s and its rest.
@@ -87,16 +87,16 @@ fn a_band_plays_a_single_threads_bits() {
 fn a_band_plays_a_held_rate_and_shares_its_threads() {
     // A budget under the piece at 96 kHz: timed at 48 kHz, each frame held twice.
     let packed = piece();
-    let p = crate::pack::Piece::read(&packed).expect("it reads");
-    let music = Music {
+    let p = crate::packed::PackedPiece::read(&packed).expect("it reads");
+    let music = PlaybackLimits {
         budget: p.costs[0] * 60,
-        ..Music::DEFAULT
+        ..PlaybackLimits::DEFAULT
     };
     let packed = packed_with_music(&music);
-    let timed = Timed::build(&packed, 96_000, Quality::Tier(0))
+    let timed = TimedScore::build(&packed, 96_000, Quality::Tier(0))
         .expect("it times")
         .shared();
-    assert_eq!(timed.hold(), 2);
+    assert_eq!(timed.rate_divisor(), 2);
     let frames = 96_000;
     let alone = stream(&timed, None, None, (frames, 300));
     // Two streams on one band, rendered in turn, as a crossfade's are.
@@ -118,7 +118,7 @@ fn a_limited_band_plays_a_single_threads_bits() {
     assert_eq!(band.limited(3).threads(), 3);
     assert_eq!(band.limited(20).threads(), 8);
     let packed = piece();
-    let timed = Timed::build(&packed, 48_000, Quality::MAX)
+    let timed = TimedScore::build(&packed, 48_000, Quality::MAX)
         .expect("it times")
         .shared();
     let frames = 48_000;
@@ -136,21 +136,23 @@ fn a_limited_band_plays_a_single_threads_bits() {
 
 #[test]
 fn a_build_counts_the_budgets_its_piece_costs() {
-    use crate::timed::{Build, Progress};
+    use crate::timed::{Progress, TimedBuilder};
     let packed = piece();
-    let cost = crate::pack::Piece::read(&packed).expect("it reads").costs;
+    let cost = crate::packed::PackedPiece::read(&packed)
+        .expect("it reads")
+        .costs;
     let max = cost.len() - 1;
     let unit = f64::from(ascmearc_synth::cost::UNIT);
     // The default budget holds the little piece many times over; one that Max at 96 kHz is
     // two and a half of needs three.
     let tight = (cost[max] as f64 * 96_000.0 / unit / 2.5) as u64;
-    for (budget, want) in [(Music::DEFAULT.budget, 1), (tight, 3)] {
-        let music = Music {
+    for (budget, want) in [(PlaybackLimits::DEFAULT.budget, 1), (tight, 3)] {
+        let music = PlaybackLimits {
             budget,
-            ..Music::DEFAULT
+            ..PlaybackLimits::DEFAULT
         };
         let packed = packed_with_music(&music);
-        let mut build = Build::new(packed, 96_000, Quality::MAX).expect("a build");
+        let mut build = TimedBuilder::new(packed, 96_000, Quality::MAX).expect("a build");
         assert_eq!(build.budgets(), None);
         while let Progress::More = build.step() {}
         assert_eq!(build.budgets(), Some(want), "a budget of {budget}");
@@ -171,7 +173,7 @@ fn each_helper_calls_start_first() {
 }
 
 /// [`piece`] packed with `music`'s numbers.
-fn packed_with_music(music: &Music) -> Vec<u8> {
+fn packed_with_music(music: &PlaybackLimits) -> Vec<u8> {
     let abc = "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/8\nQ:1/4=150\nK:C\nV:S\n[CEG]2 [DFA]2 [EGB]2 [CEG]2|\
                [FAc]4 [GBd]4|\nV:L\nc d e f g a b c'|C,8|\nV:T\nE,4 G,4|A,8|\n";
     let perf = "[[voice]]\nid = \"S\"\nplayers = 8\npan = -0.4\n\

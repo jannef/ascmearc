@@ -9,7 +9,7 @@
 
 use crate::Error;
 use crate::stream::MusicStream;
-use crate::timed::{Quality, Timed};
+use crate::timed::{Quality, TimedScore};
 
 /// `packed` played on a device at `rate` Hz at `quality` for `frames` frames, or to its end if it ends
 /// first, in blocks of the sizes in `blocks` taken in turn (one of 512 frames when there are
@@ -38,7 +38,7 @@ pub fn render_rears(
     blocks: &[usize],
     frames: u64,
 ) -> Result<(Vec<f32>, bool), Error> {
-    let timed = Timed::build(packed, rate, quality)?;
+    let timed = TimedScore::build(packed, rate, quality)?;
     let mut stream = MusicStream::new(timed)?;
     let width = if stream.rears() { 4 } else { 2 };
     let sizes: Vec<usize> = match blocks
@@ -50,7 +50,7 @@ pub fn render_rears(
         sizes if sizes.is_empty() => vec![512],
         sizes => sizes,
     };
-    let total = usize::try_from(frames).map_err(|_| Error::new("too many frames"))?;
+    let total = usize::try_from(frames).map_err(|_| Error::invalid("too many frames"))?;
     let mut out = vec![0.0_f32; width * total];
     let mut done = 0;
     for &size in sizes.iter().cycle() {

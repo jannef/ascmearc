@@ -6,10 +6,9 @@
 //! A test of its own binary, since the allocator is the whole program's.
 
 use ascmearc_music::Quality;
-use ascmearc_music::pack::{Music, Piece, pack};
-use ascmearc_music::stream::{MONO, MUFFLE, PAN};
+use ascmearc_music::packed::{PackedPiece, PlaybackLimits, pack};
 use ascmearc_music::{Mark, Part};
-use ascmearc_music::{MusicStream, Playback, Timed};
+use ascmearc_music::{MusicStream, Playback, TimedScore};
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::{Defaults, Performance, Spanned};
 use ascmearc_score::perform::{Sources, compile_piece};
@@ -42,7 +41,7 @@ fn sine(id: &str, decay: f64) -> Sound {
     sound
 }
 
-fn packed(music: &Music) -> Vec<u8> {
+fn packed(music: &PlaybackLimits) -> Vec<u8> {
     let p: Performance = toml::from_str(PERF).expect("toml");
     let d: Defaults = toml::from_str(DEFAULTS).expect("toml");
     let score = compile_piece(&Sources::new(ABC, PERF, DEFAULTS), &p, &d, &Limits::DEFAULT)
@@ -74,16 +73,16 @@ fn play(stream: &mut MusicStream<Vec<u8>>, rate: u32, seconds: u32) -> usize {
             done += n;
             k += 1;
             if k == 40 {
-                stream.set(MONO, 1.0);
+                stream.set_mono(true);
             }
             if k == 80 {
-                stream.set(MONO, 0.0);
-                stream.set(PAN, -0.6);
-                stream.set(MUFFLE, 1200.0);
+                stream.set_mono(false);
+                stream.set_pan(-0.6);
+                stream.set_muffle(1200.0);
             }
             if k == 120 {
-                stream.set(PAN, 0.0);
-                stream.set(MUFFLE, 0.0);
+                stream.set_pan(0.0);
+                stream.set_muffle(0.0);
             }
         }
         stream.reset();
@@ -101,9 +100,9 @@ fn play(stream: &mut MusicStream<Vec<u8>>, rate: u32, seconds: u32) -> usize {
 
 #[test]
 fn render_set_and_reset_allocate_nothing() {
-    let packed = packed(&Music::DEFAULT);
+    let packed = packed(&PlaybackLimits::DEFAULT);
     for rate in [8_000, 48_000, 192_000] {
-        let timed = Timed::build(&packed, rate, Quality::Auto).expect("it times");
+        let timed = TimedScore::build(&packed, rate, Quality::Auto).expect("it times");
         // The pass is about 3.6 s: two passes, and the turn in the middle of a block.
         assert!(timed.looped());
         let mut stream = MusicStream::new(timed).expect("it plays");
@@ -113,15 +112,15 @@ fn render_set_and_reset_allocate_nothing() {
 
 #[test]
 fn a_held_stream_allocates_nothing() {
-    let cost = Piece::read(&packed(&Music::DEFAULT))
+    let cost = PackedPiece::read(&packed(&PlaybackLimits::DEFAULT))
         .expect("it reads")
         .costs[0];
-    let music = Music {
+    let music = PlaybackLimits {
         budget: cost * 48,
-        ..Music::DEFAULT
+        ..PlaybackLimits::DEFAULT
     };
-    let timed = Timed::build(&packed(&music), 144_000, Quality::Auto).expect("it times");
-    assert_eq!(timed.hold(), 3);
+    let timed = TimedScore::build(&packed(&music), 144_000, Quality::Auto).expect("it times");
+    assert_eq!(timed.rate_divisor(), 3);
     let mut stream = MusicStream::new(timed).expect("it plays");
     play(&mut stream, 144_000, 8);
 }
@@ -135,24 +134,24 @@ fn a_stream_with_a_hall_allocates_nothing() {
         mix: 0.5,
         width: 1.0,
     };
-    let music = Music {
+    let music = PlaybackLimits {
         hall: Some(hall),
-        ..Music::DEFAULT
+        ..PlaybackLimits::DEFAULT
     };
     for rate in [8_000, 48_000, 192_000] {
-        let timed = Timed::build(&packed(&music), rate, Quality::Auto).expect("it times");
+        let timed = TimedScore::build(&packed(&music), rate, Quality::Auto).expect("it times");
         let mut stream = MusicStream::new(timed).expect("it plays");
         assert!(stream.rears());
         assert_eq!(play(&mut stream, rate, 8), (rate * 8) as usize);
     }
     // And under a hold of 3.
-    let cost = Piece::read(&packed(&music)).expect("it reads").costs[0];
-    let held = Music {
+    let cost = PackedPiece::read(&packed(&music)).expect("it reads").costs[0];
+    let held = PlaybackLimits {
         budget: cost * 48,
         ..music
     };
-    let timed = Timed::build(&packed(&held), 144_000, Quality::Auto).expect("it times");
-    assert_eq!(timed.hold(), 3);
+    let timed = TimedScore::build(&packed(&held), 144_000, Quality::Auto).expect("it times");
+    assert_eq!(timed.rate_divisor(), 3);
     let mut stream = MusicStream::new(timed).expect("it plays");
     play(&mut stream, 144_000, 8);
 }

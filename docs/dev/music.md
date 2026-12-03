@@ -678,7 +678,9 @@ from, half a core), and a piece spends it by its **cost**: the voice count's swe
 note weighed by its patch's cost (`voices::cost`, over the same closed intervals and
 around the turn alike, so it bounds what the player's voices weigh on any sample at any rate
 by the count's own argument). The rate a piece is timed at is chosen with `cost × rate ≤
-budget` (`timed::choose`), so the budget stays honest at every rate.
+budget` (`timed::choose`), so the budget stays honest at every rate. A budget of `u64::MAX`
+turns the hold off (`PlaybackLimits::budget`): no piece that packs costs that much at 768 kHz,
+so every piece plays at the device's rate.
 
 - **The cost of a patch** is `ascmearc_synth::cost` (`cost.rs`): in thousandths of the planning
   voice as measured (`UNIT`), a voice's own work and each layer's stages, each at its worst
@@ -691,8 +693,8 @@ budget` (`timed::choose`), so the budget stays honest at every rate.
   and the planning voice itself is priced at 1.410 (#2451 re-based the unit: its moving
   low-pass had been priced as a fixed one, and the planning voice at exactly `UNIT`;
   `cost_tests.rs`).
-- **Packed with the piece**: `pack` writes the cost beside the peak (`Piece::costs`);
-  `Piece::read` refuses a cost outside the peak times its lightest and its heaviest
+- **Packed with the piece**: `pack` writes the cost beside the peak (`PackedPiece::costs`);
+  `PackedPiece::read` refuses a cost outside the peak times its lightest and its heaviest
   channel's weight, so damaged bytes cannot slip past the budget by more than the patches differ.
 - **Calibrated** by `tests/pool_cost.rs` (`--test-threads=1`): `the_stages_cost` measures each
   stage alone, `the_shipped_patches_cost` each patch of `data/sounds/music.toml` beside the
@@ -770,8 +772,8 @@ players play: the mix's `[music].quality` gives each **tier** a share of the wri
 thousandths, rising (`[0, 250, 500, 1000]`: Low, Medium, High, Max). A share of 0 is the
 **unison form**, one voice a note with its patch's copies, the bits of a piece with no
 sections; another is that share of the written players, rounded, at least 2
-(`pack::players_at`). `pack` prices each tier (`Piece::costs`: the cost sweep with each note
-weighed by `pack::weight`, its players times `cost::player`, the soloist's cost and a player's
+(`packed::players_at`). `pack` prices each tier (`PackedPiece::costs`: the cost sweep with each note
+weighed by `packed::weight`, its players times `cost::player`, the soloist's cost and a player's
 own work), and `timed::tier` chooses: **Auto** (the default) the highest tier whose cost fits
 the budget at the device's own rate (Max too, when it fits), else the lowest held to the
 budget; an explicit tier is held to the budget like any piece (a lower rate when it is past
@@ -836,7 +838,7 @@ its worklet as before, one thread, with the same code.
 - **How many threads**: the host's are the cores less `[music.ahead].spare_cores` (2), at most
   `most_threads` (8), at least 1 (`audio/streaming.rs`); the render thread renders the first
   group itself, so `threads` counts it. **A stream uses as many of them as its piece costs
-  budgets** (`Build::budgets`: the tier's cost at the rate it is timed at over `[music].budget`,
+  budgets** (`TimedBuilder::budgets`: the tier's cost at the rate it is timed at over `[music].budget`,
   rounded up), at most the host's: a piece within the budget (every built-in piece at every
   tier up to 48 kHz) is rendered on the render thread alone, Max at 96 kHz on two. A thread
   more than the work needs only spins: the *Vorspiel* at Max on 8 threads cost 42 % of a core
@@ -887,8 +889,8 @@ hall. Music only; the effects never write the rears.
   (`Playback::hall`), and the mix's `[music.hall]` (`data/sounds/mix.toml`) gives the room, in a
   sound's room's numbers and ranges (`size`, `decay`, `damp`, `mix`, `width`; `Hall::check`,
   and the sound loader holds the mix to them). The loader gives `pack` the mix's hall
-  (`Music::hall`), and `pack` plays it in a piece that asks; a piece that asks for a hall the
-  mix has not is refused (`Refusal::NoHall`), a load error at its `hall` line. The hall travels with the piece (`Music::hall`: packed after the players' numbers, a
+  (`PlaybackLimits::hall`), and `pack` plays it in a piece that asks; a piece that asks for a hall the
+  mix has not is refused (`Refusal::NoHall`), a load error at its `hall` line. The hall travels with the piece (`PlaybackLimits::hall`: packed after the players' numbers, a
   byte and five `f64`) and in the timed score's header. The *Vorspiel* and the death music have
   it; the tavern set has none (its organ is placed in the world, #2457).
 - **The hall** (`ascmearc_synth::Hall`, `space.rs`) is a sound's wide room: two
@@ -1010,11 +1012,13 @@ own).
 
 | Module | What |
 |---|---|
-| `pack.rs` | `pack(score, patches, music)`: a `Score`, the sounds its channels name, and the numbers (`Music`: `voices`, `budget`, `least_rate`, `steal_fade`, the patches' `reference` and `window`, the tiers' `quality` and the `players` numbers) to bytes, each tier's cost with them (`players_at`, `weight`), as plain integers (times in `1/D`, values in 16.16); `Piece::read`, the one reader, which checks everything the timing and the player rely on (made of `reading.rs`'s bounded steps, which the build takes one at a time) |
+| `lib.rs` | `Error`, what went wrong by kind: `Damaged` bytes, an `UnsupportedRate`, a piece `OverBudget` at every rate it may be timed at, or an `Invalid` value or call (#2441) |
+| `packed.rs` | `pack(score, playback, patches, limits)`: a `Score`, its `Playback`, the sounds its channels name, and the numbers (`PlaybackLimits`: `voices`, `budget`, `least_rate`, `steal_fade`, the patches' `reference` and `window`, the tiers' `quality` and the `players` numbers) to bytes, each tier's cost with them (`players_at`, `weight`), and the note ramps and lanes as `Ramp`s (what each moves a `RampParam`), as plain integers (times in `1/D`, values in 16.16); `PackedPiece::read`, the one reader, which checks everything the timing and the player rely on (made of `reading.rs`'s bounded steps, which the build takes one at a time) |
 | `clock.rs` | a piece's exact time at a rate: `N(t)` summed once at each segment's start, `at(t) = samples(S(t) − S(from))` (the score crate's one rounding), the tempo cuts inside a line; `Origins`, the loop's `O_0`, carry, `q`, `r`, `Q`, and the turn |
-| `timed.rs` | `Timed<B: AsRef<[u8]>>`, the timed score's bytes (the layout is in the module's documentation), its reader `Timed::new` and the player's `Tables` over it; `Build`, which makes it in steps (`Progress`), and `Timed::build`; `timed_size`, the one home of its size; `choose`, the rate and the hold; `Quality` and `tier`, the tier, rate, and hold a quality asks; `request` and `requested`, a `Load`'s bytes ("Section players") |
-| `cursor.rs` | `Cursor`, the walk and the turn; `Mark` (`Part`, frames, rate) and its two words for the seam |
-| `stream.rs` | `MusicStream`: the cursor and a `Player`; `new`, `at` (a mark), `reset`, `render` (with the hold), `set` (`MONO`), `mark` |
+| `timed.rs` | `TimedScore<B: AsRef<[u8]>>`, the timed score's bytes (the layout is in the module's documentation), its reader `TimedScore::new` and the player's `Tables` over it; `TimedBuilder`, which makes it in steps (`Progress`), and `TimedScore::build`; `timed_size`, the one home of its size; `choose`, the rate and the hold (`TimedScore::rate_divisor`; `loop_start` and `loop_length`, where the loop begins and a pass's samples); `Quality` and `tier`, the tier, rate, and hold a quality asks; `request` and `requested`, a `Load`'s bytes ("Section players") |
+| `cursor.rs` | `Cursor` (the crate's own), the walk and the turn; `Mark` (`Part`, frames, rate) |
+| `stream.rs` | `MusicStream`: the cursor and a `Player`; `new`, `at` (a mark), `reset`, `render` (with the hold), `set_mono`, `set_pan`, `set_muffle`, `mark` |
+| `seam.rs` | hidden from the crate's documentation: the engine seam's side, which the client's maker and the worklet share: the controls as numbers (`MONO`, `PAN`, `MUFFLE`) and `set`, and a `Mark` as two words (`words`, `mark`) |
 | `render.rs` | `render(packed, (rate, quality), blocks, frames)`: the whole chain on one thread, what `cargo xtask music --wav` writes and every golden hash holds |
 | `voices.rs` | the voice count (design §9.4, "The voice count"): `count(score, tails_us)`, the most notes that sound at once, for the piece and each channel, and where each is first reached; `cost`, the same weighed; `dump`, its text |
 
@@ -1022,20 +1026,20 @@ own).
 
 | What | As built |
 |---|---|
-| What the packed bytes hold | everything the build needs: the Score's tempo map, loop, channels, notes, ramps, and lanes; the patches (as a list of sounds, `ascmearc_synth::bank`); the loader's voice count; and `Music`, the numbers of `limits.toml` and the mix's `[music]` that timing and playing take. So `Timed::build(packed, rate)` takes nothing else |
-| How the patches are stored (#2426) | the packed piece and the timed score hold them as the synth's list of sounds (`ascmearc_synth::bank`: `write` and `read`), which begins with its own version, `bank::KIND`; not as the effects' sound set (`ascmearc_sfx::set`, the game's crate, #2427), whose mix loudness and muffled renderings are the game's. So a bump of the sound set's `KIND` leaves `pack::KIND` and `timed::KIND` alone (`ascmearc-sfx`'s `set_tests.rs` holds that the set holds the list as it is); a change to a sound's fields bumps `bank::KIND`, which both formats carry inside them (2 since the game's mixer fields left the synthesiser's `Sound`, #2427: a patch carries no `category`). The bytes are made at load and never saved |
+| What the packed bytes hold | everything the build needs: the Score's tempo map, loop, channels, notes, ramps, and lanes; the patches (as a list of sounds, `ascmearc_synth::bank`); the loader's voice count; and `PlaybackLimits`, the numbers of `limits.toml` and the mix's `[music]` that timing and playing take. So `TimedScore::build(packed, rate)` takes nothing else |
+| How the patches are stored (#2426) | the packed piece and the timed score hold them as the synth's list of sounds (`ascmearc_synth::bank`: `write` and `read`), which begins with its own version, `bank::KIND`; not as the effects' sound set (`ascmearc_sfx::set`, the game's crate, #2427), whose mix loudness and muffled renderings are the game's. So a bump of the sound set's `KIND` leaves `packed::KIND` and `timed::KIND` alone (`ascmearc-sfx`'s `set_tests.rs` holds that the set holds the list as it is); a change to a sound's fields bumps `bank::KIND`, which both formats carry inside them (2 since the game's mixer fields left the synthesiser's `Sound`, #2427: a patch carries no `category`). The bytes are made at load and never saved |
 | The voice check at pack | `pack` counts the voices (`voices::count`, each channel's tail in whole microseconds, rounded up) and refuses a piece past `voices`; the loader still runs its own check (core's `content/music/voices.rs`) first for its message with the bar. Both take each tail from `tail_us`, the rounding's one home |
 | A note's gain | its own, its channel's, and the piece's trim, added in fixed point. A channel's pan is in its pan curve (its value plus the lane's; a channel with no pan lane gets one flat record) |
-| **The bounds of a value** (M3a's review) | `Piece::read` refuses a note whose gain, a note ramp's gain, or a gain lane's value is outside −240 to 60 dB (`pack::GAIN`); a pitch outside 0 to 127, a pitch ramp's outside ±48 semitones, a pan outside ±1. At the floor the gains a voice multiplies are 10⁻⁴¹, so no product is near a subnormal (an `f64` is normal to 10⁻³⁰⁸). `Timed::new` holds a timed score's records to the same ranges |
+| **The bounds of a value** (M3a's review) | `PackedPiece::read` refuses a note whose gain, a note ramp's gain, or a gain lane's value is outside −240 to 60 dB (`packed::GAIN`); a pitch outside 0 to 127, a pitch ramp's outside ±48 semitones, a pan outside ±1. At the floor the gains a voice multiplies are 10⁻⁴¹, so no product is near a subnormal (an `f64` is normal to 10⁻³⁰⁸). `TimedScore::new` holds a timed score's records to the same ranges |
 | A note's seed | the synth's slot seed of its patch's `seed` (or `id`) and the note's id |
 | The patches' level | the synth's `level::Level` (#2425; the build only steps it): the root note, one second, rendered by a one-voice `Player` at 48 000 Hz, measured by the synth's running momentary measure over the two ears (`window`), and `reference − loudness` (held to the player's ±96 dB; 0 for silence). A centred note is √½ in each ear, which reads 3 dB under one channel |
 | The exact peak | the voices on samples, half-open, `[O + at, O + at + length + tail)`: the lead and the first two passes as placed, and two passes at each turn's length (`q`, and `q + 1`); an end frees its place before a start on the same sample takes it: each sweep merges two passes' starts, which are in order already, with a heap of the ends sounding. A build past the pool fails |
-| The steps | every step is bounded, so a piece at the notes' limit (a million) builds in steps under a millisecond (#2378's review; the ignored `the_longest_step_of_a_build_at_the_notes_limit` measures it: about 0.2 ms the longest, 37 ms in all, in a release build on an M-series Mac). `Build::new` only checks the rate and keeps the packed bytes as given (`Build<P: AsRef<[u8]>>`, so an `Arc<[u8]>` is not copied); the reading (`reading.rs`, the one reader `Piece::read` runs to the end) parses each table 4 096 records a step and then checks them in the same order, so a damaged piece is refused with the same reason; then the rate and the hold are chosen (a piece with no rate in its budget is refused by that step), the tempo map summed, and the tables' sizes counted 4 096 a step; the timed score's bytes are zeroed a megabyte a step and each table written straight into its place: the notes and their ramps 4 096 records a step, a channel's curves 4 096 lines a step, a patch's measuring 4 096 frames a step (rendering, then measuring), the peak 4 096 voices a step; the last step writes the header, the levels, and the patches, and reads back only the layout (`Timed::new`'s full check is for bytes from elsewhere; a test holds that it passes every build) |
+| The steps | every step is bounded, so a piece at the notes' limit (a million) builds in steps under a millisecond (#2378's review; the ignored `the_longest_step_of_a_build_at_the_notes_limit` measures it: about 0.2 ms the longest, 37 ms in all, in a release build on an M-series Mac). `TimedBuilder::new` only checks the rate and keeps the packed bytes as given (`TimedBuilder<P: AsRef<[u8]>>`, so an `Arc<[u8]>` is not copied); the reading (`reading.rs`, the one reader `PackedPiece::read` runs to the end) parses each table 4 096 records a step and then checks them in the same order, so a damaged piece is refused with the same reason; then the rate and the hold are chosen (a piece with no rate in its budget is refused by that step), the tempo map summed, and the tables' sizes counted 4 096 a step; the timed score's bytes are zeroed a megabyte a step and each table written straight into its place: the notes and their ramps 4 096 records a step, a channel's curves 4 096 lines a step, a patch's measuring 4 096 frames a step (rendering, then measuring), the peak 4 096 voices a step; the last step writes the header, the levels, and the patches, and reads back only the layout (`TimedScore::new`'s full check is for bytes from elsewhere; a test holds that it passes every build) |
 | How the cursor hands the player notes | in pieces of 64 frames, within which a compiled piece starts at most twice its pool (a voice lives at least its 7 ms tail, 56 samples at 8 kHz), well within what the player holds of notes not yet begun |
 | A note whose sample rounds past the next origin | started before the turn, in order: the turn waits for the pass's last note |
 | A resume (`MusicStream::at`) | the place is `samples(frames / rate)` at the new rate into the mark's part; the notes of that part whose life (length and tail) spans it are started at their age, on a player reset to that sample (`Player::reset_at`). A later pass starts as a piece with no lead (origin 0, carry `Q`); the tails of the pass before are not restarted |
 | `reset` | the same piece again from its start. Putting another piece into the same place (design §10.3's `reset(timed)`, for the worklet) would replace the player's patches, which allocates. The worklet (M6) starts an idle stream of the same piece again with `reset` and makes a new stream for another piece in its message handler, never in `process()` (`docs/dev/client.md` "The web's output") |
-| Damaged timed bytes | `Timed::new` checks the counts against the length, every index against its table, and every value against its range; a record asked for by an index past its table reads as a flat zero |
+| Damaged timed bytes | `TimedScore::new` checks the counts against the length, every index against its table, and every value against its range; a record asked for by an index past its table reads as a flat zero |
 
 ### The timed score's tests
 
@@ -1045,7 +1049,7 @@ and a fermata against a second implementation of `S(t)` at eleven rates; design 
 ritardando's last sample at five rates; rates agree within half a sample; `timed_size` equal to
 every build; a lane cut at the ritardando's steps; patch levels the same at every rate; the gain
 bound; damaged bytes; design §7.3's bound (a piece at every limit times at 8, 48, and 768 kHz,
-and one past each limit is refused by `Piece::read`); and `choose` against design §11.5's table.
+and one past each limit is refused by `PackedPiece::read`); and `choose` against design §11.5's table.
 `stream_tests.rs`: the first pass is the second and the third (a lane to −60 dB, a pan lane, a hairpin to the end); the lead
 played once; a tail across a whole turn is the only difference between pass 0 and 1, and across
 a turn that is not whole each voice of pass 1 is pass 2's; blocks do not matter (generated cuts,
@@ -1100,7 +1104,7 @@ longer tail only makes the count more generous), so every point is an integer ov
 
 The check is `fit` (`src/playback.rs`), which `pack` runs: a voice's own `voices` in its
 range (1 to 128, `playback::VOICES`), the count, the piece's peak against the pool
-(`Music::voices`, the game's `limits.toml` `voices`), then each voice's against its own
+(`PlaybackLimits::voices`, the game's `limits.toml` `voices`), then each voice's against its own
 `voices`; each refusal a `Refusal` naming the entry, the channel, and the count with its
 moments. The game places it (`crates/ascmearc-core/src/content/music/voices.rs`, `place`) as
 the compile's own errors are (the score crate's `Sources::score_error` and
@@ -1137,7 +1141,7 @@ no sample. `Content::music()` is `Pieces`: each `MusicPiece` (its id, its `packe
 | `file.rs` | `PerformanceFile`, a piece's `.toml`: its `[score]` and `[play]` halves, and `PerformanceFile::join` ("The performance file"); `cargo xtask music` reads a piece with it too |
 | `voices.rs` | `place`: `pack`'s voice refusals placed in the piece's texts ("The voice count") |
 | `cues.rs` | `music/cues.toml` (design §12.1): `[[cue]]`s of a `place` (`Place`: `"title"`, there is no run; `"death"`, the death screen is open) and a `piece`; a place at most once, and unknown fields and places refused; or of a `performer` (a creature type), its `instrument` (a terrain), its `loudness` (a noise's, 1 to 300), and a `piece` (`Performer`, #2457: "A piece placed in the world"), a creature type once, its creature and terrain found once they are loaded (`Pieces::resolve`, from `Content::load`); a content without them (the campaign left out, or a typo) loads, and the performer plays nowhere, with a warning (`Pieces::warnings`). Optional: with no cue nothing plays |
-| `limits.rs` | `music/limits.toml`, `MusicLimits`: `voices`, `channels`, `patch_layers`, `notes`, `bars`, `piece_kib`, `music_kib`, each 1 or more and under its ceiling in the code (128, `pack::CHANNELS`, `PatchLimits::CEILING`, `pack::NOTES`, 20 000, 65 536, 131 072) |
+| `limits.rs` | `music/limits.toml`, `MusicLimits`: `voices`, `channels`, `patch_layers`, `notes`, `bars`, `piece_kib`, `music_kib`, each 1 or more and under its ceiling in the code (128, `packed::CHANNELS`, `PatchLimits::CEILING`, `packed::NOTES`, 20 000, 65 536, 131 072) |
 
 **The files.** The walk (`content/walk.rs`) takes `.toml` everywhere and `.abc` directly under
 `music/` alone (`content::is_content_file`, which a mod's folder is read by too). A piece is
@@ -1157,12 +1161,12 @@ piece; `README.toml` is for authors; `cues.toml` says which piece plays where; a
    is placed in the file it names (`.abc`, `.toml`, or `defaults.toml`) with its line and column.
 3. The join ("The performance file"), at the reference's line in the `.toml`.
 4. The score's voices against `channels`, at the `.abc`.
-5. `ascmearc_music::pack` with the `[play]` half, every patch (`Sounds::patches`), and `Music`:
+5. `ascmearc_music::pack` with the `[play]` half, every patch (`Sounds::patches`), and `PlaybackLimits`:
    `voices` from the limits; `budget`, `least_rate`, and `reference` from the mix file's
    `[music]` (`data/sounds/mix.toml`, held to their ranges by the sound loader,
    `content/sound/mix.rs`); `quality` and `players` from `[music]` and `[music.players]`
    ("Section players"); `steal_fade` from its `[voices]`; `window`, the longest of its
-   `[loudness].window`; `hall`, its `[music.hall]` ("The hall"). (`Music::DEFAULT` holds the
+   `[loudness].window`; `hall`, its `[music.hall]` ("The hall"). (`PlaybackLimits::DEFAULT` holds the
    same numbers, with no hall, for the music crate's own tests and `cargo xtask music`.) Its
    refusals, placed: a voice whose `patch` is no patch at that `patch = ` (line and column),
    saying whether it names a sound that is not of category `music` or nothing; the voice check
@@ -1210,7 +1214,7 @@ reference to every key.
 | Score's own fields (ranges, dynamics, tempo, the loop inside the piece), and a `[[score.voice]]` for each voice of the score | `ascmearc-score`, `compile_piece` |
 | The join: every `[[play.voice]]` names a voice of the score, once, and every voice of the score has one; each refusal at the reference (an entry at its `id`, a voice with none at its `[[score.voice]]`'s `id`) | core, `PerformanceFile::join` |
 | Playback's own fields (`voices` in range), and the piece fits its playback: each voice's patch among the patches given and a patch, its counted notes (with the patch's tail) within its `voices`, a hall asked for given | `ascmearc-music`, `pack` (`fit` for the count), each refusal a `Refusal` |
-| Game policy: the score's voices within `channels`, the pool within `limits.toml`'s `voices` (given to `pack` as `Music::voices`), the size within `piece_kib` and `music_kib` | core, the loader |
+| Game policy: the score's voices within `channels`, the pool within `limits.toml`'s `voices` (given to `pack` as `PlaybackLimits::voices`), the size within `piece_kib` and `music_kib` | core, the loader |
 
 Core places each refusal in its file (`load.rs`, and `voices.rs` for the count's); the score
 crate's messages name its own keys (`[[voice]].gain`, `[loop]`), the line saying where in the
@@ -1252,7 +1256,7 @@ freeing (`docs/dev/client.md` "The desktop's output" has the set-up thread's sid
 - **The maker** (`audio/makers.rs`, `MusicMaker`, kind `MUSIC`): given to the host by
   `App::streams` (`main.rs`'s `Hosted`, from `Client::streams` and `Sound::streams`), unless
   `--no-audio`. It reads each `Load` as a request (`ascmearc_music::requested`: the Music quality and the packed piece, "Section players") and keeps the packed bytes as an `Arc<[u8]>`; `open` drops what was
-  built for another rate; `build` is `ascmearc_music::Build`'s steps (`Timed::shared` then puts
+  built for another rate; `build` is `ascmearc_music::TimedBuilder`'s steps (`TimedScore::shared` then puts
   the timed score in an `Arc` without reading it again); `play` is a `MusicStream` over the
   shared bytes, from the start or at a `Mark`, its voices rendered by the maker's band when the
   host gave it threads ("Rendered ahead"); `forget` lets a piece go. It
@@ -1331,7 +1335,7 @@ the effects' own law, the Music row still scaling it. Presentation only: no rule
   turn's `played`, the loudest): in **slot 1** on the music bus, while the shown turn's
   perception has it, in a run and not on the death screen. Begun with a `Play` whose `at` is
   the seconds since the level's start (a `Mark` of the first part at 1 000 000 frames a
-  second, which `Cursor::at` folds into the pass that time falls in: `Origins::pass_of`, the
+  second, which `MusicStream::at` folds into the pass that time falls in: `Origins::pass_of`, the
   cursor's own origins in closed form), so the player joins the performance where it has got
   to; faded in over `[music.placed].fade` (0.5 s), then `Set` of `MONO`, `PAN`, and `MUFFLE`.
   Stopped over `fade` when it is no longer heard, over `mute_fade` when the Music row reaches 0;
@@ -1342,7 +1346,7 @@ the effects' own law, the Music row still scaling it. Presentation only: no rule
   seen, its volume's `[heard.*].gain` and `lowpass`. The gain moves as the slot's `Gain` over
   `[music.placed].glide` (0.25 s); the pan and the muffle are the stream's own controls (the
   mixer is untouched: a stream on a bus has no pan there, and #2452 changes the mixer's
-  stream path): `ascmearc_music::stream::PAN` and `MUFFLE`, applied by
+  stream path): `ascmearc_music::seam::PAN` and `MUFFLE`, applied by
   `ascmearc_synth::place::Placer` after the piece's frames, to their front only (the rears of a
   piece with a hall, #2452, are left as they are: `Placer::process_frames`). The balance is a
   layer's pan law

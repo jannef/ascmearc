@@ -1,12 +1,14 @@
 //! The stream (design §10.3): a timed score, its cursor, and a player, together. It is what
 //! the seam's `Stream` wraps (in the client's maker; in the worklet's tunes and its
 //! `mixed_tests.rs`, the engine's mixer): [`MusicStream::render`] is the cursor's block, and
-//! [`MusicStream::set`] takes its controls: mono, and a piece placed in the world's balance and muffle ([`PAN`], [`MUFFLE`]:
-//! `ascmearc_synth::place`, #2457), which a stream never placed leaves untouched, bit for bit.
+//! its setters take mono ([`MusicStream::set_mono`]) and a piece placed in the world's balance
+//! and muffle ([`MusicStream::set_pan`], [`MusicStream::set_muffle`]: `ascmearc_synth::place`,
+//! #2457), which a stream never placed leaves untouched, bit for bit.
 //!
 //! - **It says when it has ended**: a looped piece never does; one with no loop once its last
 //!   voice's tail is over, and its hall's.
-//! - **A hold above 1 writes each frame that many times** (design §11.5), counted from the
+//! - **A rate divisor above 1 writes each frame that many times** ([`TimedScore::rate_divisor`],
+//!   design §11.5's "hold"), counted from the
 //!   stream's first frame and not from a block's, so a block's edge anywhere changes nothing:
 //!   the output is the piece at the lower rate with each frame repeated, bit for bit.
 //! - **A piece with a hall** (#2452; docs/dev/music.md "The hall") has **rears**: four samples
@@ -15,7 +17,7 @@
 //!   repeated). The front is the same bits as the piece's without a hall.
 //! - **Made whole off the audio thread** ([`MusicStream::new`], [`MusicStream::at`]: the pool
 //!   allocated, and the hall's lines); **started again in place** by [`MusicStream::reset`],
-//!   which allocates nothing. `render`, `set`, and `reset` allocate nothing, free nothing, and
+//!   which allocates nothing. `render`, the setters, and `reset` allocate nothing, free nothing, and
 //!   lock nothing.
 //! - **Its voices are rendered by a crew** (`ascmearc_synth::crew`): [`InTurn`], one group on
 //!   the caller's thread, unless it is made [`MusicStream::with_crew`] (the desktop's
@@ -27,26 +29,15 @@ use ascmearc_synth::{Crew, Hall, InTurn, Player};
 
 use crate::Error;
 use crate::cursor::{Cursor, Mark};
-use crate::timed::Timed;
+use crate::timed::TimedScore;
 
 /// Frames of the lower rate made at once under a hold or for a hall: the stack's scratch.
 const HELD: usize = 256;
 
-/// The control that reads every pan as 0: any value but 0 is on.
-pub const MONO: u16 = 0;
-
-/// The control that places the stream left or right: −1 to 1, a balance (a piece placed in the
-/// world, #2457). 0, the middle, is where every stream starts.
-pub const PAN: u16 = 1;
-
-/// The control that muffles the stream: a low-pass's corner in Hz, as a muffled sound's
-/// (a piece heard through a door, #2457); 0, where every stream starts, is none.
-pub const MUFFLE: u16 = 2;
-
 /// A piece sounding: see the module's documentation.
 #[derive(Debug)]
 pub struct MusicStream<B: AsRef<[u8]>, C = InTurn> {
-    timed: Timed<B>,
+    timed: TimedScore<B>,
     cursor: Cursor,
     player: Player,
     crew: C,
@@ -55,34 +46,35 @@ pub struct MusicStream<B: AsRef<[u8]>, C = InTurn> {
     /// The frame being held (its rears too, with a hall), and the copies of it still to write.
     frame: [f32; 4],
     copies: u32,
-    /// Its balance and muffle ([`PAN`], [`MUFFLE`]), at the device's rate.
+    /// Its balance and muffle ([`MusicStream::set_pan`], [`MusicStream::set_muffle`]), at the
+    /// device's rate.
     placer: Placer,
 }
 
 impl<B: AsRef<[u8]>> MusicStream<B> {
     /// A stream of `timed` from its start: its player made.
-    pub fn new(timed: Timed<B>) -> Result<MusicStream<B>, Error> {
+    pub fn new(timed: TimedScore<B>) -> Result<MusicStream<B>, Error> {
         MusicStream::with_crew(timed, None, InTurn(1))
     }
 
     /// A stream of `timed` from `mark` (design §11.6): the same beat, at `timed`'s rate, with
     /// the notes that span it sounding at their true age. A scan of the notes, made where the
     /// stream is made. Its hall starts from silence.
-    pub fn at(timed: Timed<B>, mark: Mark) -> Result<MusicStream<B>, Error> {
+    pub fn at(timed: TimedScore<B>, mark: Mark) -> Result<MusicStream<B>, Error> {
         MusicStream::with_crew(timed, Some(mark), InTurn(1))
     }
 }
 
-impl<B: AsRef<[u8]>, C: Crew<Timed<B>>> MusicStream<B, C> {
+impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
     /// A stream of `timed` from its start, or from `mark` ([`MusicStream::at`]), whose
     /// player's groups `crew` renders: as many groups as it renders at once.
-    pub fn with_crew(timed: Timed<B>, mark: Option<Mark>, crew: C) -> Result<Self, Error> {
+    pub fn with_crew(timed: TimedScore<B>, mark: Option<Mark>, crew: C) -> Result<Self, Error> {
         let mut player = Player::new_in(&timed.setup()?, timed.rate(), crew.groups())?;
         let cursor = match mark {
             None => Cursor::new(&timed),
             Some(mark) => Cursor::at(&timed, mark, &mut player)?,
         };
-        let placer = Placer::new(timed.rate().saturating_mul(timed.hold()));
+        let placer = Placer::new(timed.rate().saturating_mul(timed.rate_divisor()));
         let rate = f64::from(timed.rate());
         let hall =
             (timed.hall()).map(|reverb| (Hall::new(&reverb, rate), Hall::tail(&reverb, rate)));
@@ -134,7 +126,7 @@ impl<B: AsRef<[u8]>, C: Crew<Timed<B>>> MusicStream<B, C> {
     pub fn render(&mut self, out: &mut [f32]) -> bool {
         let width = if self.rears() { 4 } else { 2 };
         assert!(out.len().is_multiple_of(width), "whole frames, interleaved");
-        let hold = self.timed.hold();
+        let hold = self.timed.rate_divisor();
         if hold == 1 && self.hall.is_none() {
             (self.cursor).block_with(&self.timed, &mut self.player, &mut self.crew, out);
             self.crew.rest();
@@ -182,15 +174,24 @@ impl<B: AsRef<[u8]>, C: Crew<Timed<B>>> MusicStream<B, C> {
         self.timed.looped() || self.cursor.position() < self.timed.end().saturating_add(tail)
     }
 
-    /// A control, from the next block: [`MONO`] (every pan read as 0), [`PAN`], [`MUFFLE`].
-    /// Others do nothing.
-    pub fn set(&mut self, control: u16, value: f32) {
-        match control {
-            MONO => self.player.set_mono(value != 0.0),
-            PAN => self.placer.pan(f64::from(value)),
-            MUFFLE => self.placer.muffle(f64::from(value)),
-            _ => {}
-        }
+    /// Mono or not, from the next block: mono reads every pan of the piece as 0.
+    pub fn set_mono(&mut self, mono: bool) {
+        self.player.set_mono(mono);
+    }
+
+    /// The stream placed left or right, from the next block: a balance from −1 (left) to 1
+    /// (right), held to that range, and a number that is not finite is the middle; 0, the
+    /// middle, is where every stream starts, and leaves its bits untouched (a piece placed in
+    /// the world, #2457).
+    pub fn set_pan(&mut self, pan: f64) {
+        self.placer.pan(pan);
+    }
+
+    /// The stream muffled, from the next block: a low-pass's corner in Hz, held to the
+    /// synthesiser's range for a muffle (a piece heard through a door, #2457); 0 (or below, or
+    /// a number that is not finite), where every stream starts, is none.
+    pub fn set_muffle(&mut self, corner: f64) {
+        self.placer.muffle(corner);
     }
 
     /// Where the stream has got to (design §11.6).
@@ -199,12 +200,13 @@ impl<B: AsRef<[u8]>, C: Crew<Timed<B>>> MusicStream<B, C> {
     }
 
     /// The timed score.
-    pub fn timed(&self) -> &Timed<B> {
+    pub fn timed(&self) -> &TimedScore<B> {
         &self.timed
     }
 
     /// The cursor.
-    pub fn cursor(&self) -> &Cursor {
+    #[cfg(test)]
+    pub(crate) fn cursor(&self) -> &Cursor {
         &self.cursor
     }
 

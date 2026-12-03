@@ -1,13 +1,13 @@
 //! The timed score (design §10.1): a piece at one sample rate, as flat records of integers and
-//! floats in bytes. [`Build`] makes it from a packed piece in bounded steps; [`Timed`] reads
+//! floats in bytes. [`TimedBuilder`] makes it from a packed piece in bounded steps; [`TimedScore`] reads
 //! it, and implements the player's [`Tables`].
 //!
 //! After the build **nothing about the piece is computed again**: every sample number by
-//! [`Clock`]'s one rounding, every fixed-point value turned into an `f64` (exactly), every
+//! the clock's one rounding, every fixed-point value turned into an `f64` (exactly), every
 //! line cut where the tempo turns, the patches' levels measured (by the synth's [`Level`]),
 //! the exact voice peak, and the hold the budget asks for.
 //!
-//! **The layout** (little-endian; [`HEADER`] bytes, then the tables one after another):
+//! **The layout** (little-endian; a header of 233 bytes, then the tables one after another):
 //!
 //! | Table | A record | Bytes |
 //! |---|---|---|
@@ -23,7 +23,7 @@
 //! (#2452: a byte, 1 with one, and five `f64`, `Reverb`'s fields in order; zeros without).
 //!
 //! A reader given damaged bytes finds lengths that do not add up and refuses them
-//! ([`Timed::new`]); a record asked for by an index outside its table reads as nothing.
+//! ([`TimedScore::new`]); a record asked for by an index outside its table reads as nothing.
 
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
@@ -31,19 +31,21 @@ use std::ops::Range;
 
 use ascmearc_synth::cost::UNIT;
 use ascmearc_synth::level::Level;
-use ascmearc_synth::player::{Param, Patch, Ramp, Setup, Start, Tables};
+use ascmearc_synth::player::{self, Param, Patch, Setup, Start, Tables};
 use ascmearc_synth::section::{self, Players};
 use ascmearc_synth::{Hall, Reverb, bank, check::range, tail_samples};
 
 use crate::Error;
 use crate::bytes::{Out, f64_at, i64_at, u16_at, u32_at, u64_at, u128_at};
 use crate::clock::{Clock, Origins, cut_count};
-use crate::pack::{BEND, GAIN, Line, PAN, PITCH, Piece, TIERS, hall_of, players_at, write_hall};
+use crate::packed::{
+    BEND, GAIN, PAN, PITCH, PackedPiece, Ramp, RampParam, TIERS, hall_of, players_at, write_hall,
+};
 use crate::reading::Reading;
 
 /// The format's number. 4: the patches as a list of sounds (`ascmearc_synth::bank`) in place
 /// of a sound set, so the effects set's format is no longer this one's.
-pub const KIND: u16 = 4;
+pub(crate) const KIND: u16 = 4;
 
 /// Where the tier and the players' numbers are in the header.
 const TIER_AT: usize = 127;
@@ -52,7 +54,7 @@ const PLAYERS_AT: usize = 128;
 const HALL_AT: usize = 192;
 
 /// The header's size in bytes.
-pub const HEADER: usize = 233;
+pub(crate) const HEADER: usize = 233;
 const NOTE: usize = 52;
 const RAMP: usize = 33;
 const CHANNEL: usize = 26;
@@ -129,16 +131,17 @@ pub fn request(quality: Quality, packed: &[u8]) -> Vec<u8> {
 pub fn requested(bytes: &[u8]) -> Result<(Quality, &[u8]), Error> {
     let (&first, packed) = bytes
         .split_first()
-        .ok_or_else(|| Error::new("an empty request"))?;
+        .ok_or_else(|| Error::damaged("an empty request"))?;
     let quality =
-        Quality::from_byte(first).ok_or_else(|| Error::new(format!("a quality of {first}")))?;
+        Quality::from_byte(first).ok_or_else(|| Error::damaged(format!("a quality of {first}")))?;
     Ok((quality, packed))
 }
 
-/// The tier `quality` asks of `piece` on a device at `device` Hz, and the rate and hold it is
-/// timed at: see [`Quality`]. `None`: no rate within the budget.
-pub fn tier(piece: &Piece, device: u32, quality: Quality) -> Option<(usize, u32, u32)> {
-    let m = &piece.music;
+/// The tier `quality` asks of `piece` on a device at `device` Hz, the rate it is timed at, and
+/// the device's rate divided by it ([`TimedScore::rate_divisor`]): see [`Quality`]. `None`: no
+/// rate within the budget.
+pub fn tier(piece: &PackedPiece, device: u32, quality: Quality) -> Option<(usize, u32, u32)> {
+    let m = &piece.limits;
     let held = |t: usize| choose(device, piece.costs[t], m.budget, m.least_rate);
     let max = TIERS - 1;
     match quality {
@@ -160,7 +163,7 @@ const SAMPLES: u64 = 1 << 40;
 
 /// Records a build's step makes at most (a patch's measuring steps by the synth's
 /// [`ascmearc_synth::level::STEP`]).
-pub const STEP: usize = 4096;
+pub(crate) const STEP: usize = 4096;
 
 /// Bytes of the timed score a build's step zeroes at most: a megabyte.
 const ZERO: usize = 1 << 20;
@@ -168,7 +171,7 @@ const ZERO: usize = 1 << 20;
 /// The size of the timed score of `packed`, in bytes: the one home of that number (design
 /// §10.1). It is the same at every rate.
 pub fn timed_size(packed: &[u8]) -> Result<usize, Error> {
-    let piece = Piece::read(packed)?;
+    let piece = PackedPiece::read(packed)?;
     Ok(Sizes::of(&piece).total())
 }
 
@@ -186,7 +189,7 @@ struct Sizes {
 }
 
 impl Sizes {
-    fn of(piece: &Piece) -> Sizes {
+    fn of(piece: &PackedPiece) -> Sizes {
         let mut sizes = Sizes::begin(piece);
         sizes.ramps = lines(piece, &piece.ramps);
         sizes.curves = lines(piece, &piece.lanes);
@@ -196,7 +199,7 @@ impl Sizes {
 
     /// The sizes that need no walk over the lines: theirs are counted onto these
     /// ([`lines`], [`panned`]).
-    fn begin(piece: &Piece) -> Sizes {
+    fn begin(piece: &PackedPiece) -> Sizes {
         Sizes {
             notes: piece.notes.len(),
             ramps: 0,
@@ -232,7 +235,7 @@ impl Sizes {
 }
 
 /// The records a line becomes: one, and one more for each tempo segment that begins inside it.
-fn pieces(piece: &Piece, line: &Line) -> usize {
+fn pieces(piece: &PackedPiece, line: &Ramp) -> usize {
     1 + cut_count(&piece.tempo, line.from, line.to)
 }
 
@@ -255,9 +258,9 @@ struct Layout {
 }
 
 /// A piece at one sample rate. Immutable, and generic over what holds its bytes:
-/// `Timed<Arc<[u8]>>` on the desktop, `Timed<&'static [u8]>` over the worklet's memory.
+/// `TimedScore<Arc<[u8]>>` on the desktop, `TimedScore<&'static [u8]>` over the worklet's memory.
 #[derive(Clone, Debug)]
-pub struct Timed<B: AsRef<[u8]>> {
+pub struct TimedScore<B: AsRef<[u8]>> {
     bytes: B,
     layout: Layout,
 }
@@ -287,10 +290,10 @@ pub(crate) struct ChannelRecord {
 /// A timed score's layout, from its header: the tables' counts against the bytes' length.
 fn layout(b: &[u8]) -> Result<Layout, Error> {
     if b.len() < HEADER {
-        return Err(Error::new("a timed score shorter than its header"));
+        return Err(Error::damaged("a timed score shorter than its header"));
     }
     if u16_at(b, 0) != KIND {
-        return Err(Error::new("not a timed score"));
+        return Err(Error::damaged("not a timed score"));
     }
     let count = |at| u32_at(b, at) as usize;
     let mut layout = Layout {
@@ -318,10 +321,10 @@ fn layout(b: &[u8]) -> Result<Layout, Error> {
         at = n
             .checked_mul(size)
             .and_then(|s| at.checked_add(s))
-            .ok_or_else(|| Error::new("a timed score's tables do not add up"))?;
+            .ok_or_else(|| Error::damaged("a timed score's tables do not add up"))?;
     }
     if at != b.len() {
-        return Err(Error::new("a timed score's tables do not add up"));
+        return Err(Error::damaged("a timed score's tables do not add up"));
     }
     [
         layout.notes_at,
@@ -334,12 +337,12 @@ fn layout(b: &[u8]) -> Result<Layout, Error> {
     Ok(layout)
 }
 
-impl<B: AsRef<[u8]>> Timed<B> {
+impl<B: AsRef<[u8]>> TimedScore<B> {
     /// The timed score in `bytes`, checked: its kind, its tables' sizes against the bytes, and
     /// every index a record holds against its table. A damaged one is refused.
-    pub fn new(bytes: B) -> Result<Timed<B>, Error> {
+    pub fn new(bytes: B) -> Result<TimedScore<B>, Error> {
         let layout = layout(bytes.as_ref())?;
-        let timed = Timed { bytes, layout };
+        let timed = TimedScore { bytes, layout };
         timed.check()?;
         Ok(timed)
     }
@@ -347,12 +350,12 @@ impl<B: AsRef<[u8]>> Timed<B> {
     /// Every index against its table, and the header's numbers against their ranges.
     fn check(&self) -> Result<(), Error> {
         let l = &self.layout;
-        let fail = |what: &str| Err(Error::new(format!("a damaged timed score: {what}")));
+        let fail = |what: &str| Err(Error::damaged(format!("a damaged timed score: {what}")));
         if l.body > l.notes || l.channels == 0 || l.patches == 0 {
             return fail("its counts");
         }
         let rate = self.rate();
-        if !range::RATE.holds(f64::from(rate)) || self.hold() == 0 {
+        if !range::RATE.holds(f64::from(rate)) || self.rate_divisor() == 0 {
             return fail("its rate");
         }
         if self.voices() == 0 || self.voices() as usize > ascmearc_synth::player::NOTES {
@@ -447,13 +450,15 @@ impl<B: AsRef<[u8]>> Timed<B> {
         self.bytes.as_ref()
     }
 
-    /// The rate the piece is timed for: the device's divided by the hold.
+    /// The rate the piece is timed for: the device's divided by [`TimedScore::rate_divisor`].
     pub fn rate(&self) -> u32 {
         u32_at(self.bytes(), 2)
     }
 
-    /// How many times each frame is written (design §11.5): 1 but past the budget.
-    pub fn hold(&self) -> u32 {
+    /// What the device's rate was divided by to fit the budget, and so how many times each
+    /// frame is written (design §11.5, "the hold"): 1 unless the piece is past
+    /// [`PlaybackLimits::budget`](crate::PlaybackLimits::budget) at the device's own rate.
+    pub fn rate_divisor(&self) -> u32 {
         u32_at(self.bytes(), 6)
     }
 
@@ -512,7 +517,7 @@ impl<B: AsRef<[u8]>> Timed<B> {
     }
 
     /// The loop's arithmetic (design §10.2); [`Origins::ONCE`]'s without a loop.
-    pub fn origins(&self) -> Origins {
+    pub(crate) fn origins(&self) -> Origins {
         let b = self.bytes();
         Origins {
             origin: u64_at(b, 27),
@@ -521,6 +526,19 @@ impl<B: AsRef<[u8]>> Timed<B> {
             r: u128_at(b, 59),
             den: u128_at(b, 75),
         }
+    }
+
+    /// Where its loop begins, in samples at [`TimedScore::rate`]: the lead's length, the notes
+    /// before the loop's start; 0 for a piece with no loop.
+    pub fn loop_start(&self) -> u64 {
+        self.origins().origin
+    }
+
+    /// A pass of its loop, in whole samples at [`TimedScore::rate`]: a pass is this or one
+    /// sample more, so that the loop never drifts however long it plays; 0 for a piece with no
+    /// loop.
+    pub fn loop_length(&self) -> u64 {
+        self.origins().q
     }
 
     /// A piece with no loop: the sample after its last voice's last.
@@ -534,12 +552,12 @@ impl<B: AsRef<[u8]>> Timed<B> {
     }
 
     /// The first note of the body: the lead is the notes before it.
-    pub fn body(&self) -> u32 {
+    pub(crate) fn body(&self) -> u32 {
         self.layout.body as u32
     }
 
     /// Note `k`'s sample, counted from its pass's origin.
-    pub fn at(&self, k: u32) -> i64 {
+    pub(crate) fn at(&self, k: u32) -> i64 {
         i64_at(self.bytes(), self.layout.notes_at + k as usize * NOTE)
     }
 
@@ -607,7 +625,9 @@ impl<B: AsRef<[u8]>> Timed<B> {
         let l = &self.layout;
         let sounds = bank::read(&self.bytes()[l.bank_at..l.bank_at + l.bank])?;
         if sounds.len() != l.patches {
-            return Err(Error::new("a timed score's patches and levels disagree"));
+            return Err(Error::damaged(
+                "a timed score's patches and levels disagree",
+            ));
         }
         Ok(Setup {
             patches: sounds
@@ -621,9 +641,9 @@ impl<B: AsRef<[u8]>> Timed<B> {
         })
     }
 
-    fn record(&self, at: usize) -> Ramp {
+    fn record(&self, at: usize) -> player::Ramp {
         let b = self.bytes();
-        Ramp {
+        player::Ramp {
             from: i64_at(b, at),
             to: i64_at(b, at + 8),
             start: f64_at(b, at + 16),
@@ -638,7 +658,7 @@ impl<B: AsRef<[u8]>> Timed<B> {
 }
 
 /// A record that is not there: nothing, flat.
-const NOTHING: Ramp = Ramp {
+const NOTHING: player::Ramp = player::Ramp {
     from: 0,
     to: 0,
     start: 0.0,
@@ -646,15 +666,15 @@ const NOTHING: Ramp = Ramp {
     param: Param::Gain,
 };
 
-impl<B: AsRef<[u8]>> Tables for Timed<B> {
-    fn ramp(&self, index: u32) -> Ramp {
+impl<B: AsRef<[u8]>> Tables for TimedScore<B> {
+    fn ramp(&self, index: u32) -> player::Ramp {
         if index as usize >= self.layout.ramps {
             return NOTHING;
         }
         self.record(self.layout.ramps_at + index as usize * RAMP)
     }
 
-    fn curve(&self, index: u32) -> Ramp {
+    fn curve(&self, index: u32) -> player::Ramp {
         if index as usize >= self.layout.curves {
             return NOTHING;
         }
@@ -662,20 +682,20 @@ impl<B: AsRef<[u8]>> Tables for Timed<B> {
     }
 }
 
-impl Timed<Vec<u8>> {
+impl TimedScore<Vec<u8>> {
     /// The same timed score with its bytes shared, as the desktop's streams hold them: moved
     /// into an `Arc`, not read or checked again.
-    pub fn shared(self) -> Timed<std::sync::Arc<[u8]>> {
-        Timed {
+    pub fn shared(self) -> TimedScore<std::sync::Arc<[u8]>> {
+        TimedScore {
             bytes: std::sync::Arc::from(self.bytes),
             layout: self.layout,
         }
     }
 
-    /// `packed` timed for a device at `rate` Hz at `quality`, whole: [`Build`]'s steps run to
+    /// `packed` timed for a device at `rate` Hz at `quality`, whole: [`TimedBuilder`]'s steps run to
     /// the end.
-    pub fn build(packed: &[u8], rate: u32, quality: Quality) -> Result<Timed<Vec<u8>>, Error> {
-        let mut build = Build::new(packed, rate, quality)?;
+    pub fn build(packed: &[u8], rate: u32, quality: Quality) -> Result<TimedScore<Vec<u8>>, Error> {
+        let mut build = TimedBuilder::new(packed, rate, quality)?;
         loop {
             match build.step() {
                 Progress::More => {}
@@ -686,20 +706,23 @@ impl Timed<Vec<u8>> {
     }
 }
 
-/// What a step of a [`Build`] says.
+/// What a step of a [`TimedBuilder`] says.
 #[derive(Debug)]
 pub enum Progress {
+    /// Not done yet: another step.
     More,
-    Done(Timed<Vec<u8>>),
+    /// The timed score, made.
+    Done(TimedScore<Vec<u8>>),
+    /// Refused, and why: the build is over.
     Failed(Error),
 }
 
 /// The rate a piece is timed for on a device at `rate`, and its hold (design §11.5): the
 /// device's own when `cost × rate` is within `budget`; else `rate / k` for the smallest whole
 /// `k` that divides `rate` and brings it within, never under `least_rate`; `None` when no `k`
-/// does. `cost` is the piece's ([`Piece::cost`]), in thousandths of a planning voice
+/// does. `cost` is the piece's ([`PackedPiece::cost`]), in thousandths of a planning voice
 /// ([`UNIT`]); `budget` is in planning voices a second.
-pub fn choose(rate: u32, cost: u64, budget: u64, least_rate: u32) -> Option<(u32, u32)> {
+pub(crate) fn choose(rate: u32, cost: u64, budget: u64, least_rate: u32) -> Option<(u32, u32)> {
     let cost = u128::from(cost) * u128::from(rate);
     let budget = u128::from(budget) * u128::from(UNIT);
     for k in 1..=rate {
@@ -727,11 +750,11 @@ enum Phase {
     Zero,
     /// The notes and their ramps, from note `k`.
     Notes(usize),
-    /// Channel `c`'s curves, `param` 0 (gain) then 1 (pan), from lane `lane` (`None`: the
+    /// Channel `c`'s curves, its gain's then its pan's, from lane `lane` (`None`: the
     /// param's lanes not begun).
     Curves {
         c: usize,
-        param: u8,
+        param: RampParam,
         lane: Option<usize>,
     },
     /// Patch `k`'s level being measured.
@@ -744,7 +767,7 @@ enum Phase {
 /// written, each straight into its place in the timed score's bytes.
 #[derive(Debug)]
 struct Work {
-    piece: Piece,
+    piece: PackedPiece,
     clock: Clock,
     origins: Origins,
     rate: u32,
@@ -782,30 +805,30 @@ struct Work {
 
 /// A timed score being made, a step at a time (design §10.1, §11.1), so that the thread that
 /// makes it can take a message between two: each step is a bounded piece of work (at most
-/// about [`STEP`] records read, checked, counted, written, or swept, or a block of a patch's
-/// measuring), so a step stays under a millisecond for a piece at [`NOTES`](crate::pack::NOTES).
+/// about 4 096 records read, checked, counted, written, or swept, or a block of a patch's
+/// measuring), so a step stays under a millisecond for a piece at [`NOTES`](crate::packed::NOTES).
 /// It holds the packed bytes as given (`Arc<[u8]>` on the set-up thread: nothing is copied).
 #[derive(Debug)]
-pub struct Build<P: AsRef<[u8]>> {
+pub struct TimedBuilder<P: AsRef<[u8]>> {
     packed: P,
     device: u32,
     quality: Quality,
     phase: Phase,
     work: Option<Box<Work>>,
-    /// The budgets the piece costs at its tier and rate, once it is read ([`Build::budgets`]).
+    /// The budgets the piece costs at its tier and rate, once it is read ([`TimedBuilder::budgets`]).
     budgets: Option<u32>,
 }
 
-impl<P: AsRef<[u8]>> Build<P> {
+impl<P: AsRef<[u8]>> TimedBuilder<P> {
     /// Begins timing `packed` for a device at `rate` Hz at `quality`; a rate outside 8 000 to
     /// 768 000 Hz is refused. The piece is read and checked, and the tier, the rate, and the
     /// hold chosen ([`tier`]), by the steps: a piece with no rate that fits the budget is
     /// refused by one, with its peak and the rate.
-    pub fn new(packed: P, rate: u32, quality: Quality) -> Result<Build<P>, Error> {
+    pub fn new(packed: P, rate: u32, quality: Quality) -> Result<TimedBuilder<P>, Error> {
         if !range::RATE.holds(f64::from(rate)) {
-            return Err(Error::new(format!("a device at {rate} Hz")));
+            return Err(Error::UnsupportedRate(rate));
         }
-        Ok(Build {
+        Ok(TimedBuilder {
             packed,
             device: rate,
             quality,
@@ -841,7 +864,7 @@ impl<P: AsRef<[u8]>> Build<P> {
         }
     }
 
-    fn advance(&mut self) -> Result<Option<Timed<Vec<u8>>>, Error> {
+    fn advance(&mut self) -> Result<Option<TimedScore<Vec<u8>>>, Error> {
         let phase = std::mem::replace(&mut self.phase, Phase::Done);
         if let Phase::Read(mut reading) = phase {
             self.phase = match reading.step(self.packed.as_ref())? {
@@ -856,10 +879,10 @@ impl<P: AsRef<[u8]>> Build<P> {
             return Ok(None);
         }
         let Some(w) = self.work.as_deref_mut() else {
-            return Err(Error::new("the build is over"));
+            return Err(Error::invalid("the build is over"));
         };
         self.phase = match phase {
-            Phase::Read(_) | Phase::Done => return Err(Error::new("the build is over")),
+            Phase::Read(_) | Phase::Done => return Err(Error::invalid("the build is over")),
             Phase::Clock => {
                 if w.clock.extend(&w.piece.tempo, STEP) {
                     w.clock.finish(&w.piece);
@@ -911,7 +934,7 @@ impl<P: AsRef<[u8]>> Build<P> {
                 if k == count {
                     Phase::Curves {
                         c: 0,
-                        param: 0,
+                        param: RampParam::Gain,
                         lane: None,
                     }
                 } else {
@@ -927,14 +950,14 @@ impl<P: AsRef<[u8]>> Build<P> {
                         param,
                         lane: Some(lane),
                     },
-                    None if param == 0 => Phase::Curves {
+                    None if param == RampParam::Gain => Phase::Curves {
                         c,
-                        param: 1,
+                        param: RampParam::Pan,
                         lane: None,
                     },
                     None if c + 1 < w.piece.channels.len() => Phase::Curves {
                         c: c + 1,
-                        param: 0,
+                        param: RampParam::Gain,
                         lane: None,
                     },
                     None => Phase::Levels(0, None),
@@ -957,7 +980,7 @@ impl<P: AsRef<[u8]>> Build<P> {
                 None => Phase::Peak(peak),
                 Some(peak) => {
                     if peak as usize > ascmearc_synth::player::VOICES {
-                        return Err(Error::new(format!(
+                        return Err(Error::invalid(format!(
                             "{peak} voices sound at once at {} Hz, the pool is {}",
                             w.rate,
                             ascmearc_synth::player::VOICES
@@ -975,16 +998,14 @@ impl<P: AsRef<[u8]>> Build<P> {
 impl Work {
     /// The tier, the rate, and the hold chosen for `piece` on a device at `device` Hz at
     /// `quality`; the clock begun.
-    fn new(piece: Piece, device: u32, quality: Quality) -> Result<Work, Error> {
+    fn new(piece: PackedPiece, device: u32, quality: Quality) -> Result<Work, Error> {
         let Some((tier, rate, hold)) = tier(&piece, device, quality) else {
-            return Err(Error::new(format!(
-                "a piece of {} voices costing {} planning voices has no rate within the budget \
-                 at {device} Hz",
-                piece.peak,
-                piece.costs[0] as f64 / f64::from(UNIT)
-            )));
+            return Err(Error::OverBudget {
+                peak: piece.peak,
+                rate: device,
+            });
         };
-        let share = piece.music.quality[tier];
+        let share = piece.limits.quality[tier];
         let players = (piece.channels.iter())
             .map(|c| players_at(c.players, share))
             .collect();
@@ -1026,7 +1047,7 @@ impl Work {
     /// rounded up, at least 1.
     fn budgets(&self) -> u32 {
         let cost = u128::from(self.piece.costs[self.tier]) * u128::from(self.rate);
-        let budget = u128::from(self.piece.music.budget) * u128::from(UNIT);
+        let budget = u128::from(self.piece.limits.budget) * u128::from(UNIT);
         u32::try_from(cost.div_ceil(budget.max(1)))
             .unwrap_or(u32::MAX)
             .max(1)
@@ -1062,7 +1083,9 @@ impl Work {
             let at = self.cursors[k];
             let end = at + out.0.len();
             if end > starts[k + 1] {
-                return Err(Error::new("a timed score of another size than its count"));
+                return Err(Error::invalid(
+                    "a timed score of another size than its count",
+                ));
             }
             self.bytes[at..end].copy_from_slice(&out.0);
             self.cursors[k] = end;
@@ -1078,15 +1101,14 @@ impl Work {
         let length = (self.clock.at(n.end)? - at).max(1) as u64;
         let first = self.ramp_count;
         while let Some(r) = self.piece.ramps.get(ramp).filter(|r| r.owner as usize == k) {
-            let param = r.param;
-            self.ramp_count += line(&mut self.ramps, &self.clock, r, param, at, 0.0)?;
+            self.ramp_count += line(&mut self.ramps, &self.clock, r, at, 0.0)?;
             ramp += 1;
         }
         let tail = self.tails[usize::from(n.channel)];
         // A piece with no loop ends after its last voice: its origin is 0.
         let last = (self.origins.origin as i64 + at)
             .checked_add((length + tail) as i64)
-            .ok_or_else(|| Error::new("a note past the arithmetic"))?;
+            .ok_or_else(|| Error::invalid("a note past the arithmetic"))?;
         self.end = self.end.max(last.max(0) as u64);
         self.lives
             .push((at, length + tail, self.players[usize::from(n.channel)]));
@@ -1103,10 +1125,15 @@ impl Work {
         Ok(ramp)
     }
 
-    /// At most [`STEP`] of channel `c`'s curves of `param` (0 gain, 1 pan), from lane `lane`
+    /// At most [`STEP`] of channel `c`'s curves of `param` (the gain or the pan), from lane `lane`
     /// (`None`: the first of them); the next lane, or `None` once the param is done (and, after
     /// the pan's, the channel's record written).
-    fn curves(&mut self, c: usize, param: u8, lane: Option<usize>) -> Result<Option<usize>, Error> {
+    fn curves(
+        &mut self,
+        c: usize,
+        param: RampParam,
+        lane: Option<usize>,
+    ) -> Result<Option<usize>, Error> {
         let lanes = &self.piece.lanes;
         let key = (c as u32, param);
         let start = lanes.partition_point(|l| (l.owner, l.param) < key);
@@ -1120,21 +1147,21 @@ impl Work {
             }
         };
         let last = (from + STEP).min(stop);
-        // A lane's pan is param 2 among the records, its channel's pan added.
-        let (kind, offset) = if param == 1 { (2, pan) } else { (0, 0.0) };
+        // A lane's pan has its channel's pan added.
+        let offset = if param == RampParam::Pan { pan } else { 0.0 };
         for l in &lanes[from..last] {
-            self.curve_count += line(&mut self.curves, &self.clock, l, kind, 0, offset)?;
+            self.curve_count += line(&mut self.curves, &self.clock, l, 0, offset)?;
         }
         if last < stop {
             return Ok(Some(last));
         }
-        if param == 0 {
+        if param == RampParam::Gain {
             self.gain = self.first..self.curve_count;
             return Ok(None);
         }
         if start == stop {
             // No pan lane: the channel's pan, flat over everything.
-            write_ramp(&mut self.curves, 0, 0, pan, pan, 2);
+            write_ramp(&mut self.curves, 0, 0, pan, pan, RampParam::Pan);
             self.curve_count += 1;
         }
         let out = &mut self.channels;
@@ -1150,7 +1177,7 @@ impl Work {
     /// One step of measuring patch `k` (the synth's [`Level`]); `None` once its level is known.
     fn measure(&mut self, k: usize, level: Option<Box<Level>>) -> Option<Box<Level>> {
         let mut level = level.unwrap_or_else(|| {
-            let music = &self.piece.music;
+            let music = &self.piece.limits;
             // Checked by the piece's reader.
             let level = Level::new(&self.piece.patches[k], music.reference, music.window);
             Box::new(level.expect("a checked patch"))
@@ -1166,19 +1193,21 @@ impl Work {
 
     /// The header, the levels, and the patches written; every table checked to have filled its
     /// place exactly. The timed score is built, so only its layout is read back: the full
-    /// check of [`Timed::new`] is for bytes from elsewhere.
-    fn finish(mut self, peak: u32) -> Result<Timed<Vec<u8>>, Error> {
+    /// check of [`TimedScore::new`] is for bytes from elsewhere.
+    fn finish(mut self, peak: u32) -> Result<TimedScore<Vec<u8>>, Error> {
         let starts = self.sizes.starts();
         if self.cursors != [starts[1], starts[2], starts[3], starts[4]] {
-            return Err(Error::new("a timed score of another size than its count"));
+            return Err(Error::invalid(
+                "a timed score of another size than its count",
+            ));
         }
         let mut out = Out::with_capacity(HEADER);
         out.u16(KIND);
         out.u32(self.rate);
         out.u32(self.hold);
-        out.u32(self.piece.music.voices);
+        out.u32(self.piece.limits.voices);
         out.u32(peak);
-        out.f64(self.piece.music.steal_fade);
+        out.f64(self.piece.limits.steal_fade);
         out.u8(u8::from(self.piece.looped.is_some()));
         let o = self.origins;
         out.u64(o.origin);
@@ -1199,10 +1228,10 @@ impl Work {
         out.len(self.piece.patches.len());
         out.len(self.sizes.bank);
         out.u8(u8::try_from(self.tier).unwrap_or(u8::MAX));
-        for (_, value, _) in self.piece.music.players.fields() {
+        for (_, value, _) in self.piece.limits.players.fields() {
             out.f64(value);
         }
-        write_hall(&mut out, self.piece.music.hall);
+        write_hall(&mut out, self.piece.limits.hall);
         debug_assert_eq!(out.0.len(), HEADER);
         for &level in &self.levels {
             out.f64(level);
@@ -1210,13 +1239,15 @@ impl Work {
         let bank = bank::write(&self.piece.patches);
         let levels = starts[4];
         if out.0.len() - HEADER != starts[5] - levels || bank.len() != self.sizes.bank {
-            return Err(Error::new("a timed score of another size than its count"));
+            return Err(Error::invalid(
+                "a timed score of another size than its count",
+            ));
         }
         self.bytes[..HEADER].copy_from_slice(&out.0[..HEADER]);
         self.bytes[levels..starts[5]].copy_from_slice(&out.0[HEADER..]);
         self.bytes[starts[5]..].copy_from_slice(&bank);
         let layout = layout(&self.bytes)?;
-        Ok(Timed {
+        Ok(TimedScore {
             bytes: self.bytes,
             layout,
         })
@@ -1224,15 +1255,15 @@ impl Work {
 }
 
 /// The records `lines` become (see [`pieces`]).
-fn lines(piece: &Piece, lines: &[Line]) -> usize {
+fn lines(piece: &PackedPiece, lines: &[Ramp]) -> usize {
     lines.iter().map(|l| pieces(piece, l)).sum()
 }
 
 /// The channels among `lanes` (sorted by channel, then param) that have a pan lane and are not
 /// `last`, the one counted before: each counted once, `last` moved on.
-fn panned(lanes: &[Line], last: &mut Option<u32>) -> usize {
+fn panned(lanes: &[Ramp], last: &mut Option<u32>) -> usize {
     let mut count = 0;
-    for l in lanes.iter().filter(|l| l.param == 1) {
+    for l in lanes.iter().filter(|l| l.param == RampParam::Pan) {
         if *last != Some(l.owner) {
             *last = Some(l.owner);
             count += 1;
@@ -1373,14 +1404,7 @@ impl Peak {
 
 /// Writes `l` as records, cut at every tempo segment that begins inside it, each end at its
 /// sample less `base` and the line's exact value there plus `offset`; the count written.
-fn line(
-    out: &mut Out,
-    clock: &Clock,
-    l: &Line,
-    param: u8,
-    base: i64,
-    offset: f64,
-) -> Result<u32, Error> {
+fn line(out: &mut Out, clock: &Clock, l: &Ramp, base: i64, offset: f64) -> Result<u32, Error> {
     let start = f64::from(l.start) / 65536.0;
     let end = f64::from(l.end) / 65536.0;
     let value = |t: u64| {
@@ -1403,7 +1427,7 @@ fn line(
             clock.at(b)? - base,
             value(a) + offset,
             value(b) + offset,
-            param,
+            l.param,
         );
         count += 1;
         a = b;
@@ -1411,12 +1435,12 @@ fn line(
     Ok(count)
 }
 
-fn write_ramp(out: &mut Out, from: i64, to: i64, start: f64, end: f64, param: u8) {
+fn write_ramp(out: &mut Out, from: i64, to: i64, start: f64, end: f64, param: RampParam) {
     out.i64(from);
     out.i64(to);
     out.f64(start);
     out.f64(end);
-    out.u8(param);
+    out.u8(param.timed_byte());
 }
 
 #[cfg(test)]

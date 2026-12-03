@@ -16,7 +16,7 @@ use ascmearc_engine::frontend::{
     BUS_ALERTS, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC, BUS_WORLD, BUSES, Mark, MixParams,
     Stream,
 };
-use ascmearc_music::{MusicStream, Playback, Quality, Timed, pack, render};
+use ascmearc_music::{MusicStream, Playback, Quality, TimedScore, pack, render};
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::{Defaults, Performance};
 use ascmearc_score::perform::{Sources, compile_piece};
@@ -56,7 +56,13 @@ fn packed(abc: &str, perf: &str) -> Vec<u8> {
     let score = &compiled.score;
     let playback = (score.channels.iter()).fold(Playback::default(), |p, c| p.voice(&c.id, "sine"));
     let patches = [sine("sine", 0.02), sine("short", 0.002), sine("long", 0.4)];
-    pack(score, &playback, &patches, &ascmearc_music::Music::DEFAULT).expect("the piece packs")
+    pack(
+        score,
+        &playback,
+        &patches,
+        &ascmearc_music::PlaybackLimits::DEFAULT,
+    )
+    .expect("the piece packs")
 }
 
 /// A piece of two seconds with no loop: it ends.
@@ -74,11 +80,11 @@ impl Stream for Music {
     }
 
     fn set(&mut self, control: u16, value: f32) {
-        self.0.set(control, value);
+        ascmearc_music::seam::set(&mut self.0, control, value);
     }
 
     fn mark(&self) -> Mark {
-        Mark(self.0.mark().words())
+        Mark(ascmearc_music::seam::words(self.0.mark()))
     }
 }
 
@@ -158,7 +164,7 @@ fn the_mixed_reference_is_render_delayed_by_the_look_ahead() {
             buses: [1.0; BUSES],
         });
         mixer.command(Command::Mix(params()));
-        let timed = Timed::build(&packed, rate, Quality::Auto).expect("it builds");
+        let timed = TimedScore::build(&packed, rate, Quality::Auto).expect("it builds");
         let stream: Box<dyn Stream> = Box::new(Music(MusicStream::new(timed).expect("a stream")));
         let start = Supply::Start {
             slot: 0,

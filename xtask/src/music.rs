@@ -22,7 +22,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use ascmearc_core::content::music::PerformanceFile;
-use ascmearc_music::{Music, Playback, Quality, Timed};
+use ascmearc_music::{Playback, PlaybackLimits, Quality, TimedScore};
 use ascmearc_score::expand::{Limits, expand, tunes};
 use ascmearc_score::perform::file::Defaults;
 use ascmearc_score::perform::{Sources, compile_piece};
@@ -279,18 +279,18 @@ fn render_wav(
 ) -> Result<String, String> {
     let mut front = play.clone();
     front.hall = None;
-    let packed =
-        ascmearc_music::pack(score, &front, patches, &Music::DEFAULT).map_err(|e| e.to_string())?;
-    let timed = Timed::build(&packed, rate, quality).map_err(|e| e.0)?;
+    let packed = ascmearc_music::pack(score, &front, patches, &PlaybackLimits::DEFAULT)
+        .map_err(|e| e.to_string())?;
+    let timed = TimedScore::build(&packed, rate, quality).map_err(|e| e.to_string())?;
     let frames = match seconds {
         Some(s) => u64::from(s) * u64::from(rate),
         None if timed.looped() => {
-            let o = timed.origins();
-            (o.origin + 2 * o.q + 1) * u64::from(timed.hold())
+            (timed.loop_start() + 2 * timed.loop_length() + 1) * u64::from(timed.rate_divisor())
         }
-        None => timed.end() * u64::from(timed.hold()),
+        None => timed.end() * u64::from(timed.rate_divisor()),
     };
-    let out = ascmearc_music::render(&packed, (rate, quality), &[512], frames).map_err(|e| e.0)?;
+    let out = ascmearc_music::render(&packed, (rate, quality), &[512], frames)
+        .map_err(|e| e.to_string())?;
     let left: Vec<f32> = out.iter().step_by(2).copied().collect();
     let right: Vec<f32> = out.iter().skip(1).step_by(2).copied().collect();
     if let Some(dir) = path.parent() {
@@ -309,7 +309,7 @@ fn render_wav(
          {loudness}, peak {:.1} dBFS",
         left.len() as f64 / f64::from(rate),
         timed.rate(),
-        timed.hold(),
+        timed.rate_divisor(),
         Quality::Tier(timed.tier() as u8).id(),
         timed.peak(),
         20.0 * f64::from(peak.max(1e-12)).log10()
@@ -391,7 +391,7 @@ pub(crate) fn seed_pieces() -> Result<Vec<Vec<u8>>, String> {
             .score;
         let play = file.play.get_ref();
         out.push(
-            ascmearc_music::pack(&score, play, &patches, &Music::DEFAULT)
+            ascmearc_music::pack(&score, play, &patches, &PlaybackLimits::DEFAULT)
                 .map_err(|e| e.to_string())?,
         );
     }

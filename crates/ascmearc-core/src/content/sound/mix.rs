@@ -181,7 +181,7 @@ pub struct MusicMix {
     pub resume_fade: f64,
     /// Each music quality tier's share of a section's written players, in thousandths, rising
     /// to 1000, Max (#2451; docs/dev/music.md "Section players").
-    pub quality: [u16; ascmearc_music::pack::TIERS],
+    pub quality: [u16; ascmearc_music::packed::TIERS],
     /// How a section's players differ.
     pub players: PlayersMix,
     /// How the desktop renders the music ahead of the audio thread.
