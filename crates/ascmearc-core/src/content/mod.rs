@@ -116,6 +116,7 @@ mod item_class;
 #[cfg(test)]
 mod item_level_tests;
 mod kit;
+mod lands;
 mod languages;
 mod laws;
 mod layer_boss;
@@ -388,6 +389,7 @@ pub use invest::InvestRules;
 pub(crate) use item_class::BUILTIN as BUILTIN_ITEM_CLASSES;
 pub use item_class::{ItemClassDef, ItemClassId, MAX_ITEM_CLASSES};
 pub use kit::{Keep, Kit, KitItem, KitLineSpec, RandomScrolls};
+pub use lands::{Beast, LandDef, LandKind, Lands};
 pub use laws::{Law, LawRules};
 pub use learning::{Band, Mishap, MishapEffect, StudyRules, drawn_among};
 pub use leaving::{Laid, Leaving};
@@ -752,6 +754,8 @@ pub struct Content {
     /// What foraging in the wild gives (`data/forage.toml`); none without
     /// the file.
     forage: Option<ForageRules>,
+    /// The lands of the local areas (`data/lands.toml`), else [`Lands::default`].
+    lands: Lands,
     /// What the glowing fungus gives a gatherer (`data/herbs.toml`: Herbalism);
     /// none without the file, when nobody gathers.
     herbs: Option<HerbRules>,
@@ -1314,6 +1318,7 @@ impl Content {
         content.salvage = content.load_optional(files)?;
         content.rigs = content.load_optional(files)?;
         content.forage = content.load_optional(files)?;
+        content.lands = content.load_or_default(files)?;
         content.herbs = content.load_optional(files)?;
         content.feint = content.load_optional(files)?;
         content.pipe = content.load_optional(files)?;

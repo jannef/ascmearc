@@ -188,6 +188,8 @@ defaults make every floor exactly as before (checked by `generator::tests` and t
 snapshots). `content/dungeon.rs` finds each depth's place among the branch's floors of its
 generator's kind before resolving. Changing a default in `generators.toml` changes every branch
 of that kind; the snapshots in `src/mapgen/snapshots/` and `cargo xtask gen-vast --check` catch it.
+The local areas' lands pick their generator the same way, `generator = { kind = ... }` in their
+table of `data/lands.toml`, beside their numbers (`content/lands.rs`; docs/dev/overworld.md).
 
 **Tunnels** (#1835; `mapgen/tunnels/mod.rs`, `GeneratorKind::Tunnels`): caverns joined by narrow
 tunnels, between `rooms` and `caves`, for floors where open caves would give archers too long a
