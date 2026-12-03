@@ -172,13 +172,12 @@ cases! {
         screen: Some("settings"),
         ..BASE
     },
-    // The particles' row, which says their amount, turned from Max down to Medium: its help
-    // line below.
-    settings_screen_particle_amount: Case {
-        name: "settings-screen-particle-amount",
+    // The graphics quality row, turned from Max down to Medium: its help line below.
+    settings_screen_graphics_quality: Case {
+        name: "settings-screen-graphics-quality",
         actions: "wait",
         screen: Some("settings"),
-        keys: Some("Down Down Down Down Down Down Down Left"),
+        keys: Some("Down Left"),
         ..BASE
     },
     // Reduce motion sickness (#2258), after Weather, turned on: its help below.
@@ -186,7 +185,7 @@ cases! {
         name: "settings-screen-motion-sickness",
         actions: "wait",
         screen: Some("settings"),
-        keys: Some("Down Down Down Down Down Down Down Down Down Down Down Down Enter"),
+        keys: Some("Down Down Down Down Down Down Down Down Down Down Down Down Down Enter"),
         ..BASE
     },
     // The Sound rows (docs/design/audio.md §7): the options down to the Interface volume,
@@ -197,7 +196,7 @@ cases! {
         screen: Some("settings"),
         keys: Some(
             "Down Down Down Down Down Down Down Down Down Down \
-             Down Down Down Down Down Down Down Down Down Down Down Left",
+             Down Down Down Down Down Down Down Down Down Down Down Down Left",
         ),
         ..BASE
     },
@@ -210,7 +209,7 @@ cases! {
         keys: Some(
             "Down Down Down Down Down Down Down Down Down Down \
              Down Down Down Down Down Down Down Down Down Down \
-             Down Down Down Down Left",
+             Down Down Down Down Down Left",
         ),
         ..BASE
     },
@@ -223,7 +222,7 @@ cases! {
         keys: Some(
             "Down Down Down Down Down Down Down Down Down Down \
              Down Down Down Down Down Down Down Down Down Down \
-             Down Down Down Down Down Down Down Left Left",
+             Down Down Down Down Down Down Down Down Left Left",
         ),
         size: (100, 48),
         lang: Some("fi"),
@@ -237,7 +236,7 @@ cases! {
         keys: Some(
             "Down Down Down Down Down Down Down Down Down Down \
              Down Down Down Down Down Down Down Down Down Down \
-             Down Down Down Down Down Right Right",
+             Down Down Down Down Down Down Right Right",
         ),
         size: (100, 48),
         ..BASE

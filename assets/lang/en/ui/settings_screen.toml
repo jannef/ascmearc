@@ -154,7 +154,7 @@ text = "Slides, the camera, and spell effects; off, they snap."
 text = "Particles"
 
 [effect_particles_help]
-text = "Sparks, splashes, dust. Amount first set for your GPU."
+text = "Sparks, splashes, dust."
 
 [effect_screen_fades]
 text = "Screen fades"
@@ -195,6 +195,22 @@ text = "Size of the glyphs, in logical pixels."
 [footer]
 text = "{up_down:bare} select   {left_right:bare} change   Esc back"
 
+# The graphics quality row and its values (`settings/graphics_quality.rs`).
+[graphics_quality]
+text = "Graphics quality"
+
+[graphics_quality_help]
+text = "How much the GPU draws; first set for yours."
+
+[graphics_quality_low]
+text = "Low"
+
+[graphics_quality_max]
+text = "Max"
+
+[graphics_quality_medium]
+text = "Medium"
+
 # The language row: its value is the language's own name ("English", "suomi").
 [language]
 text = "Language"
@@ -231,15 +247,6 @@ text = "On"
 
 [palette_help]
 text = "Recolors everything on screen; game data is unchanged."
-
-[particle_amount_low]
-text = "Low"
-
-[particle_amount_max]
-text = "Max"
-
-[particle_amount_medium]
-text = "Medium"
 
 [reduce_motion_sickness]
 text = "Reduce motion sickness"

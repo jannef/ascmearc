@@ -5,13 +5,14 @@ expression: shown
  Welcome to Showcase. Press ? for controls.
                     ┌─ Settings ───────────────────────────────────────────────┐
                     │   Font size                 18 px                        │
+                    │ > Graphics quality        < Medium >                     │
                     │   Reduced effects           Off                          │
                     │     Glyph animation         On                           │
                     │     Light flicker           On                           │
                     │     Slides, camera          On                           │
                     │     Bloom and glow          On                           │
                     │     Heat haze               On                           │
-                    │ >   Particles             < Medium >                     │
+                    │     Particles               On                           │
                     │     Lighting                Basic                        │
                     │     Screen fades            On                           │
                     │     Screen shake            On                           │
@@ -26,8 +27,7 @@ expression: shown
                     │ Sound                                                    │
                     │   Sound effects             On                           │
                     │   Volume                    60 %                         │
-                    │   Interface                 100 %                        │
-                    │   Game                      100 %                      ↓ │
-                    │ Sparks, splashes, dust. Amount first set for your GPU.   │
+                    │   Interface                 100 %                      ↓ │
+                    │ How much the GPU draws; first set for yours.             │
                     │ ↑↓ select   ←→ change   Esc back                         │
                     └──────────────────────────────────────────────────────────┘

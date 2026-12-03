@@ -48,8 +48,8 @@ macro (`key_codes!`) is `#[macro_export]`ed, so it is also `ascmearc_engine::key
 `frontend::InputEvent` is `Key(KeyInput)`, `FocusLost`, `Resized { size, scale }`,
 `SurfaceLost`, `CloseRequested`, `Gpu(GpuInfo)` (the adapter's name and kind, sent when the
 host has its graphics, and again after it made them anew), `FillMeasured(Option<f32>)` (the
-answer to `Frame::measure_fill`; both are the particle amount's, `docs/dev/settings.md` "The
-particle amount"), or the sound's news, `AudioOpened { rate }` and `AudioClosed` ("The
+answer to `Frame::measure_fill`; both are the graphics quality's, `docs/dev/settings.md` "The
+graphics quality"), or the sound's news, `AudioOpened { rate }` and `AudioClosed` ("The
 desktop's output": news, not requests; the client ignores them until it makes sound).
 `KeyInput` has the physical key (`KeyCode`), the logical key (`Key`: the character typed, or
 one of the named keys the client tells apart), pressed or released, the text typed, and whether
@@ -117,7 +117,7 @@ before. It has now:
 | `quit` | ends the host's loop, and so the process (`host::Exit`): the player quit (the main menu's Quit, `screens::Chosen::quit`; the pause menu's, `SaveCommand::SaveAndQuit`) or the host sent `CloseRequested`. The client has saved by then |
 | `capture` | `--capture`: asked once, in the frame to save; the host draws that frame, writes the PNG, and exits (`host/headless.rs`). The client counts the frames to it |
 | `audio` | not the renderer's: the window host forwards it to its sound output, if it has one ("The desktop's output"); the client sends the default (silence) until it makes sound |
-| `measure_fill` | asks the host to measure how fast its GPU blends particles (the renderer's fill probe, "The engine's renderer"); it answers in a later frame's input with `InputEvent::FillMeasured`. Asked once, when the game picks the particle amount (`client/amount.rs`) |
+| `measure_fill` | asks the host to measure how fast its GPU blends particles (the renderer's fill probe, "The engine's renderer"); it answers in a later frame's input with `InputEvent::FillMeasured`. Asked once, when the game picks the graphics quality (`client/quality.rs`) |
 | `wait` | not the renderer's: how long the window's and the page's hosts may let pass before the next frame if nothing happens (`host/pump.rs::Pump::rest`, at most `MAX_WAIT`, 100 ms); input, a resize, or the system's redraw brings it at once, and the host with no window ignores it. Zero, the default, is a frame as soon as the display takes one. The client asks for one on a still screen, until the scene's next moment (`Client::wait`, `MapPresentation::still_for`): the title scene behind the menus, and the death scene once its burn is over, drawn `frames` times a second (`assets/data/title.toml`, 30: 40, two a dab moment; `docs/dev/rendering.md` "The title scene"); never over a run, during the burn, under a tint or a warp, while a sound waits to start, or while a fill measure is out (#2479) |
 
 That is everything the renderer needs: nothing is read past the frame. The rule for what
@@ -549,7 +549,7 @@ host").
   list past the device's largest storage buffer is cut at its end and logged once. Measured
   with `particle_stress` (an ignored test of `renderer/particle_tests.rs`; `docs/perf.md`).
 - **The fill probe** (`renderer/fill_probe.rs`): how fast the GPU blends particles, for the
-  client's first particle amount. A frame with `measure_fill` starts it (`Renderer::take`), and
+  client's first graphics quality. A frame with `measure_fill` starts it (`Renderer::take`), and
   a host steps it once a tick, drawn or not (`Renderer::fill_measured`, handed to
   `Pump::fill_measured`); it answers within 3 s, never holding a frame back. It draws the real
   particle pipeline offscreen at 1280 by 720 in the scene's format at four samples a pixel,

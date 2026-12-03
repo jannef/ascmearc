@@ -59,33 +59,34 @@ Mods screen's Apply once the content loaded with them (docs/dev/mods.md). Palett
 (`settings/palette.rs`) are applied only when cells are packed for the GPU (`Rendering::compose`) and
 in `ui/glyphs.rs`, never to content colors.
 
-## The particle amount
+## The graphics quality
 
-`particle_amount` in `[effects]` (`"low"`, `"medium"`, `"max"`; `settings/particle_amount.rs`)
-scales the frame's particle budgets and cuts `then` chains at its depth
-(`render/particle_budget.rs`, the limits file's `[limits.amount.*]`; docs/design/particles.md
-§4.4); the `particles` switch and reduced effects still turn particles off whatever it says.
-The settings screen has no row of its own for it (a 24-row window has no room for one): the
-Particles row steps Low, Medium, Max, and past either end Off (`settings_screen.rs::step_particles`;
-Off is the `particles` switch, which Enter turns off and on as on the other effect rows; it keeps
-the amount and whoever chose it, and the step from Off comes back to that amount), a fixed row
-like the others (no `KeyCommand`). `Settings::particle_source` says where it came from: `Unchosen` (the file has no
-`particle_amount`: the first launch), `Player` (the settings row, never changed by the game),
-or `Detected` (the game's pick, kept in `[particle_detect]` with the adapter's name, the
+`graphics_quality` (`"low"`, `"medium"`, `"max"`; `settings/graphics_quality.rs`,
+`ascmearc_core::content::GraphicsQuality`) is what the graphics may cost the GPU, one setting
+that any cost may read (#2539). The particles read it: it scales the frame's particle budgets and
+cuts `then` chains at its depth (`render/particle_budget.rs`, the limits file's
+`[limits.quality.*]`; docs/design/particles.md §4.4); the `particles` switch and reduced effects
+still turn particles off whatever it says. Its row in the settings screen, Graphics quality, sits
+under Font size, outside the preset: Left and Right step Low, Medium, Max, wrapping, and Enter
+steps on (`settings_screen.rs::step_quality`, `graphics_quality::next`), a fixed row like the
+others (no `KeyCommand`); the Particles row is a switch like the other effects.
+`Settings::quality_source` says where it came from: `Unchosen` (the file has no
+`graphics_quality`: the first launch), `Player` (the settings row, never changed by the game),
+or `Detected` (the game's pick, kept in `[quality_detect]` with the adapter's name, the
 version of the host's measure, `frontend::FILL_PROBE`, and the measure). The file writes
-`particle_amount` only once someone chose; `Settings::default()` (and Reset) is Max, unchosen.
+`graphics_quality` only once someone chose; `Settings::default()` (and Reset) is Max, unchosen.
 
-The game picks it when the host names its GPU (`InputEvent::Gpu`, `client/amount.rs`), only
+The game picks it when the host names its GPU (`InputEvent::Gpu`, `client/quality.rs`), only
 where the settings are kept and never in a capture or a replay (their pictures are the
-file's, Max by default): `particle_amount::on_gpu` keeps the player's choice and a pick for
+file's, Max by default): `graphics_quality::on_gpu` keeps the player's choice and a pick for
 the same adapter (and, if measured, the same measure version); else a discrete GPU gets Max
 with no measure, a software one (lavapipe, SwiftShader, WARP, a browser's fallback) Low, and
 any other (integrated, every Apple Silicon Mac, every browser: WebGPU says `Other`) is
-measured: the frame asks `Frame::measure_fill`, the amount is Medium meanwhile, and the
+measured: the frame asks `Frame::measure_fill`, the quality is Medium meanwhile, and the
 host's answer (`InputEvent::FillMeasured`, nanoseconds a blended pixel from the renderer's
 fill probe, `renderer/fill_probe.rs`; `docs/dev/client.md` "The engine's renderer") picks the
-highest amount whose `fill × scale` views the GPU draws within `[limits.detect]`'s
-`frame_ms × margin` at the window's size (`ParticleLimits::amount_for`). No measure (the probe
+highest quality whose particle `fill × scale` views the GPU draws within `[limits.detect]`'s
+`frame_ms × margin` at the window's size (`ParticleLimits::quality_for`). No measure (the probe
 failed, or gave up after 3 s) is Medium, written as nobody's choice, so the next launch
 measures again. Each pick logs one line with its reason; the measure in it is what
 calibrating `[limits.detect]` reads.

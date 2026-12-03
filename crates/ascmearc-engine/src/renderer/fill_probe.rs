@@ -1,6 +1,6 @@
 //! The fill probe: how fast this GPU blends particles, the measure the client picks its first
-//! particle amount by ([`Frame::measure_fill`](crate::frontend::Frame::measure_fill);
-//! `docs/dev/settings.md`, "The particle amount").
+//! graphics quality by ([`Frame::measure_fill`](crate::frontend::Frame::measure_fill);
+//! `docs/dev/settings.md`, "The graphics quality").
 //!
 //! **What it draws is the real particle draw**: `particles.wgsl`'s pipeline in the scene's
 //! format (HDR with bloom) at four samples a pixel, over the smooth atlas, offscreen at

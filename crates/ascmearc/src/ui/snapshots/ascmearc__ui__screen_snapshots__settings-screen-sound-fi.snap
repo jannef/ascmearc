@@ -4,17 +4,17 @@ expression: shown
 ---
  Tervetuloa Showcaseen! Paina ? nähdäksesi ohjaimet.
 
-
                     ┌─ Asetukset ──────────────────────────────────────────────┐
                     │                                                          │
                     │   Kirjasinkoko              18 px                        │
+                    │   Grafiikan laatu           Maksimi                      │
                     │   Kevyet tehosteet          Pois                         │
                     │     Merkkianimaatio         Päällä                       │
                     │     Valon lepatus           Päällä                       │
                     │     Liike, kamera           Päällä                       │
                     │     Hehku                   Päällä                       │
                     │     Kuumuusväreily          Päällä                       │
-                    │     Hiukkaset               Maksimi                      │
+                    │     Hiukkaset               Päällä                       │
                     │     Valaistus               Perus                        │
                     │     Ruudun häivytys         Päällä                       │
                     │     Ruudun tärinä           Päällä                       │

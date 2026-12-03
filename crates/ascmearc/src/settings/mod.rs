@@ -15,6 +15,7 @@
 //! clock = "24h"           # "24h" (14:32) or "12h" (2:32 PM)
 //! temperature = "celsius" # the status bar's unit: "celsius" (°C) or "fahrenheit" (°F)
 //! language = "en"         # the language shown, a folder under assets/lang/ ("en", "fi")
+//! graphics_quality = "max" # "low", "medium", "max"; left out: the game picks one (`graphics_quality.rs`)
 //! mods = ["pride_month"]  # desktop: the mods turned on, folder names under mods/, in load order
 //!
 //! [effects]               # per-effect switches, all on by default
@@ -24,7 +25,6 @@
 //! glow = true             # bloom and glyph glow
 //! distortion = true       # heat haze; the depth blur of a tower window's view
 //! particles = true
-//! particle_amount = "max" # "low", "medium", "max"; left out: the game picks one (`particle_amount.rs`)
 //! spell_glow = true       # the glow of buffed and hexed creatures' glyphs; still, not off, with reduced effects
 //! screen_fades = true     # level-change fade, flashes, spell effects darkening the view, slow eyes
 //! screen_shake = true     # the view shakes when a spell effect lands near the player
@@ -43,7 +43,7 @@
 //!                         # in both ears
 //! reduced = false         # reduced audio
 //!
-//! [particle_detect]       # what the game picked `particle_amount` for; gone once the player picks
+//! [quality_detect]        # what the game picked `graphics_quality` for; gone once the player picks
 //! adapter = "Apple M5"    # the GPU's name, as the host said it
 //! probe = 1               # the version of the host's fill measure
 //! ns_per_px = 0.036       # the measure; left out for a GPU picked by its kind
@@ -56,12 +56,12 @@ pub mod audio;
 pub mod bindings;
 pub mod clock;
 pub mod fixed;
+pub mod graphics_quality;
 pub mod keymap;
 pub mod keys;
 pub mod lighting;
 pub mod mods;
 pub mod palette;
-pub mod particle_amount;
 
 use crate::cli::Args;
 use crate::client::watch::{Seen, Tracked};
@@ -72,9 +72,9 @@ use ascmearc_core::lang::Arg;
 use ascmearc_core::temperature::Temperature;
 pub use audio::AudioSettings;
 pub use clock::Clock;
+pub use graphics_quality::{GraphicsQuality, QualitySource};
 pub use lighting::Lighting;
 pub use palette::{Palette, Role};
-pub use particle_amount::{AmountSource, ParticleAmount};
 
 pub const MIN_FONT_PX: u32 = 12;
 pub const MAX_FONT_PX: u32 = 36;
@@ -112,9 +112,10 @@ pub struct Settings {
     /// The mods turned on, by folder name, in the order they are laid (desktop; `mods.rs`,
     /// #1731). Set by the Mods screen's Apply once the content has loaded with them.
     pub mods: Vec<String>,
-    /// How many particles a frame may hold, and where that came from (`particle_amount.rs`).
-    pub particle_amount: ParticleAmount,
-    pub particle_source: AmountSource,
+    /// What the graphics may cost (the particles' budgets), and where that came from
+    /// (`graphics_quality.rs`).
+    pub graphics_quality: GraphicsQuality,
+    pub quality_source: QualitySource,
     /// The `[audio]` table: sound on or off, the volume rows, the speakers.
     pub audio: AudioSettings,
 }
@@ -340,8 +341,8 @@ impl Default for Settings {
             temperature: TemperatureUnit::Celsius,
             language: DEFAULT_LANGUAGE.to_string(),
             mods: Vec::new(),
-            particle_amount: ParticleAmount::Max,
-            particle_source: AmountSource::Unchosen,
+            graphics_quality: GraphicsQuality::Max,
+            quality_source: QualitySource::Unchosen,
             audio: AudioSettings::default(),
         }
     }
@@ -405,8 +406,9 @@ pub fn parse(text: &str) -> Loaded {
             "clock",
             "temperature",
             "language",
+            "graphics_quality",
             "mods",
-            "particle_detect",
+            "quality_detect",
             "bindings",
         ]
         .contains(&key.as_str())
@@ -458,18 +460,6 @@ pub fn parse(text: &str) -> Loaded {
     match table.get("effects") {
         Some(toml::Value::Table(t)) => {
             for (key, value) in t {
-                if key == "particle_amount" {
-                    match value.as_str().and_then(ParticleAmount::from_name) {
-                        Some(amount) => {
-                            settings.particle_amount = amount;
-                            settings.particle_source = AmountSource::Player;
-                        }
-                        None => warnings.push(format!(
-                            "unknown particle amount {value} (\"low\", \"medium\", or \"max\")"
-                        )),
-                    }
-                    continue;
-                }
                 match settings.effects.slot(key) {
                     None => warnings.push(format!("unknown effect `{key}` = {value} ignored")),
                     Some(slot) => match value.as_bool() {
@@ -526,13 +516,24 @@ pub fn parse(text: &str) -> Loaded {
             None => warnings.push(format!("language {value} is not a code; using English")),
         }
     }
-    // The game's pick stands only with the amount it picked.
-    if let Some(value) = table.get("particle_detect")
-        && settings.particle_source == AmountSource::Player
+    if let Some(value) = table.get("graphics_quality") {
+        match value.as_str().and_then(GraphicsQuality::from_name) {
+            Some(quality) => {
+                settings.graphics_quality = quality;
+                settings.quality_source = QualitySource::Player;
+            }
+            None => warnings.push(format!(
+                "unknown graphics quality {value} (\"low\", \"medium\", or \"max\")"
+            )),
+        }
+    }
+    // The game's pick stands only with the quality it picked.
+    if let Some(value) = table.get("quality_detect")
+        && settings.quality_source == QualitySource::Player
     {
-        match particle_amount::read_detected(value) {
-            Some(detected) => settings.particle_source = AmountSource::Detected(detected),
-            None => warnings.push("particle_detect is not readable; the amount stays".into()),
+        match graphics_quality::read_detected(value) {
+            Some(detected) => settings.quality_source = QualitySource::Detected(detected),
+            None => warnings.push("quality_detect is not readable; the quality stays".into()),
         }
     }
     if let Some(value) = table.get("mods") {
@@ -590,25 +591,23 @@ struct FileOut<'a> {
     clock: &'a str,
     temperature: &'a str,
     language: &'a str,
+    /// Written once someone chose it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    graphics_quality: Option<&'static str>,
     #[serde(skip_serializing_if = "<[String]>::is_empty")]
     mods: &'a [String],
     effects: std::collections::BTreeMap<&'static str, toml::Value>,
     audio: toml::Table,
     #[serde(skip_serializing_if = "Option::is_none")]
-    particle_detect: Option<particle_amount::DetectedOut<'a>>,
+    quality_detect: Option<graphics_quality::DetectedOut<'a>>,
     bindings: std::collections::BTreeMap<String, Vec<String>>,
 }
 
-/// The `[effects]` table: the switches, and the particle amount once someone chose it.
+/// The `[effects]` table: the switches.
 fn effects_out(settings: &Settings) -> std::collections::BTreeMap<&'static str, toml::Value> {
-    let mut effects: std::collections::BTreeMap<_, _> = (settings.effects.to_map().into_iter())
+    (settings.effects.to_map().into_iter())
         .map(|(key, on)| (key, toml::Value::Boolean(on)))
-        .collect();
-    if settings.particle_source != AmountSource::Unchosen {
-        let amount = settings.particle_amount.name().to_string();
-        effects.insert("particle_amount", toml::Value::String(amount));
-    }
-    effects
+        .collect()
 }
 
 /// The `settings.toml` text for these settings.
@@ -623,10 +622,12 @@ pub fn to_toml(settings: &Settings, bindings: &Bindings) -> String {
         clock: settings.clock.id(),
         temperature: settings.temperature.id(),
         language: &settings.language,
+        graphics_quality: (settings.quality_source != QualitySource::Unchosen)
+            .then(|| settings.graphics_quality.name()),
         mods: &settings.mods,
         effects: effects_out(settings),
         audio: settings.audio.table(),
-        particle_detect: particle_amount::DetectedOut::of(&settings.particle_source),
+        quality_detect: graphics_quality::DetectedOut::of(&settings.quality_source),
         bindings: bindings.to_map(),
     };
     toml::to_string_pretty(&out).unwrap_or_default()
@@ -863,8 +864,8 @@ mod tests {
             temperature: TemperatureUnit::Fahrenheit,
             language: "fi".into(),
             mods: vec!["pride_month".into(), "other".into()],
-            particle_amount: ParticleAmount::Low,
-            particle_source: AmountSource::Player,
+            graphics_quality: GraphicsQuality::Low,
+            quality_source: QualitySource::Player,
             audio: AudioSettings {
                 master: 40,
                 speakers: crate::frontend::Speakers::TwoOne,
@@ -943,21 +944,21 @@ mod tests {
     }
 
     #[test]
-    fn the_particle_amount_is_written_once_chosen_with_what_the_game_picked_it_for() {
-        // Nobody chose: no amount in the file, so the next launch picks one.
+    fn the_graphics_quality_is_written_once_chosen_with_what_the_game_picked_it_for() {
+        // Nobody chose: no quality in the file, so the next launch picks one.
         let unchosen = Settings::default();
         let text = to_toml(&unchosen, &Bindings::default());
-        assert!(!text.contains("particle_amount") && !text.contains("particle_detect"));
+        assert!(!text.contains("graphics_quality") && !text.contains("quality_detect"));
         assert_eq!(
-            parse(&text).settings.particle_source,
-            AmountSource::Unchosen
+            parse(&text).settings.quality_source,
+            QualitySource::Unchosen
         );
-        assert_eq!(parse(&text).settings.particle_amount, ParticleAmount::Max);
+        assert_eq!(parse(&text).settings.graphics_quality, GraphicsQuality::Max);
 
-        // The game's pick: the amount, and what it was picked for.
+        // The game's pick: the quality, and what it was picked for.
         let picked = Settings {
-            particle_amount: ParticleAmount::Medium,
-            particle_source: AmountSource::Detected(particle_amount::Detected {
+            graphics_quality: GraphicsQuality::Medium,
+            quality_source: QualitySource::Detected(graphics_quality::Detected {
                 adapter: "Apple M5".into(),
                 probe: 1,
                 ns_per_px: Some(0.25),
@@ -965,13 +966,13 @@ mod tests {
             ..Settings::default()
         };
         let text = to_toml(&picked, &Bindings::default());
-        assert!(text.contains("particle_amount = \"medium\""), "{text}");
+        assert!(text.contains("graphics_quality = \"medium\""), "{text}");
         let loaded = parse(&text);
         assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
         assert_eq!(loaded.settings, picked);
         let by_kind = Settings {
-            particle_amount: ParticleAmount::Max,
-            particle_source: AmountSource::Detected(particle_amount::Detected {
+            graphics_quality: GraphicsQuality::Max,
+            quality_source: QualitySource::Detected(graphics_quality::Detected {
                 adapter: "Radeon".into(),
                 probe: 1,
                 ns_per_px: None,
@@ -982,31 +983,31 @@ mod tests {
         assert!(!text.contains("ns_per_px"));
         assert_eq!(parse(&text).settings, by_kind);
 
-        // The player's: the amount alone.
+        // The player's: the quality alone.
         let chosen = Settings {
-            particle_amount: ParticleAmount::Low,
-            particle_source: AmountSource::Player,
+            graphics_quality: GraphicsQuality::Low,
+            quality_source: QualitySource::Player,
             ..Settings::default()
         };
         let text = to_toml(&chosen, &Bindings::default());
-        assert!(!text.contains("particle_detect"));
+        assert!(!text.contains("quality_detect"));
         assert_eq!(parse(&text).settings, chosen);
     }
 
     #[test]
-    fn a_bad_particle_amount_is_a_warning_and_a_pick_without_its_amount_is_none() {
-        let loaded = parse("[effects]\nparticle_amount = \"lots\"\n");
-        assert_eq!(loaded.settings.particle_source, AmountSource::Unchosen);
+    fn a_bad_graphics_quality_is_a_warning_and_a_pick_without_its_quality_is_none() {
+        let loaded = parse("graphics_quality = \"lots\"\n");
+        assert_eq!(loaded.settings.quality_source, QualitySource::Unchosen);
         assert_eq!(loaded.warnings.len(), 1, "{:?}", loaded.warnings);
-        // `[particle_detect]` without the amount it picked counts for nothing.
-        let text = "[particle_detect]\nadapter = \"Apple M5\"\nprobe = 1\n";
+        // `[quality_detect]` without the quality it picked counts for nothing.
+        let text = "[quality_detect]\nadapter = \"Apple M5\"\nprobe = 1\n";
         let loaded = parse(text);
-        assert_eq!(loaded.settings.particle_source, AmountSource::Unchosen);
+        assert_eq!(loaded.settings.quality_source, QualitySource::Unchosen);
         assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
-        // And one that cannot be read leaves the amount as the player's.
-        let text = "[effects]\nparticle_amount = \"low\"\n[particle_detect]\nadapter = 3\n";
+        // And one that cannot be read leaves the quality as the player's.
+        let text = "graphics_quality = \"low\"\n[quality_detect]\nadapter = 3\n";
         let loaded = parse(text);
-        assert_eq!(loaded.settings.particle_source, AmountSource::Player);
+        assert_eq!(loaded.settings.quality_source, QualitySource::Player);
         assert_eq!(loaded.warnings.len(), 1, "{:?}", loaded.warnings);
     }
 

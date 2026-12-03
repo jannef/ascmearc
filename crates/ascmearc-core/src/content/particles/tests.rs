@@ -13,7 +13,7 @@ fn limits_file(limits: &str) -> String {
     format!(
         "[limits]\n{}",
         limits
-            .replace("[amount.", "[limits.amount.")
+            .replace("[quality.", "[limits.quality.")
             .replace("[detect]", "[limits.detect]")
     )
 }
