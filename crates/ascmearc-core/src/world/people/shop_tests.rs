@@ -890,3 +890,24 @@ fn a_shops_keeper_is_immune_to_wriggling_past() {
     let trained = w.state.player().skills.get(id).expect("trained");
     assert_eq!(trained.marks, 0);
 }
+
+#[test]
+fn a_warned_debtors_run_stops_at_the_door() {
+    // A run, or one to the stairs, never carries a warned debtor out unasked (#2669).
+    for run in ["run:W", "run:>"] {
+        let mut w = courtyard();
+        apply(&mut w, BROKE_DEBTOR);
+        // The lantern picked up again, so nothing on the floor stops the run before the door.
+        apply(&mut w, "move:W pickup move:E move:E");
+        apply(&mut w, run);
+        assert!(
+            shop(&w).contains(w.player_pos()),
+            "{run}: still in the shop"
+        );
+        assert_eq!(shop(&w).status, ShopStatus::Open, "{run}: no theft");
+        assert!(!said(&w, "Stop, thief!"), "{run}");
+        // A step of their own still walks out.
+        apply(&mut w, &"move:W ".repeat(3));
+        assert_eq!(shop(&w).status, ShopStatus::Outraged, "{run}: then theft");
+    }
+}

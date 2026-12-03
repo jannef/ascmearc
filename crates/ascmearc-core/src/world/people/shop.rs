@@ -691,14 +691,17 @@ impl World {
     /// the nearest), or else they stay where they are. Says why.
     ///
     /// Owing more gold than they carry, they are turned back once with a warning (the shop is
-    /// `warned`); after that, still short, the step goes through (`None`), and leaving is theft
-    /// ([`World::shop_step`]): a debt for goods used up never locks them in the shop (#2669).
+    /// `warned`); after that, still short, a step (not a run's) goes through (`None`), and leaving
+    /// is theft ([`World::shop_step`]): a debt for goods used up never locks them in the shop
+    /// (#2669).
     pub(in crate::world) fn turned_back(&mut self, from: Pos, to: Pos) -> Option<Pos> {
         let shop = self.owing_exit(from, to)?.clone();
         let owed = shop.owed(self.shop_kinds(), &self.content, self.player_favour());
         let gold = count_of(&self.state.player().inventory, self.shop_kinds().currency);
         let short = gold < owed;
-        if short && shop.warned {
+        // Only a step the player chose goes through: a run (or one to the stairs) carried to
+        // the door is turned back as before, so theft is never walked into unasked.
+        if short && shop.warned && !self.running {
             return None;
         }
         let level = self.state.current();

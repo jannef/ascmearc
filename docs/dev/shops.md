@@ -53,8 +53,8 @@ sale dialog, while the bill (`Shop::owed`, `PerceptionView::unpaid`) stays price
 rules are `world/people/shop.rs`: `turned_back` from `player_moves` (a step onto an exit owing
 anything: the keeper steps into the way and the step lands one cell back into the shop, priced
 as a step; walking out of the door never steals by accident: a player owing more gold than
-they carry is turned back once with `people.warns_thief` and the shop `warned`, then the step
-goes through and `shop_step` makes it theft, #2669; the client's `leaving_dialog` asks the theft
+they carry is turned back once with `people.warns_thief` and the shop `warned`, then a step (not a
+run's, which is turned back again) goes through and `shop_step` makes it theft, #2669; the client's `leaving_dialog` asks the theft
 question at the door once `ShopView::warned`), `shop_step` (greeting, theft: leaving owing
 any other way, such as a wall dug open) from `player_moves`, `picked_up_goods` from `pick_up`,
 `ate_goods` from `eat.rs::finish` (food eaten off the shop floor is owed for; unpaid food from
