@@ -74,8 +74,9 @@ base folder's alone (a campaign's is refused, naming its path). A mod replaces a
   distinct low-passes, from `loud` to `faint` (`Heard::muffles`: 3000 and 1200 Hz shipped).
 - `map.rs`: `SoundMap`, the event map, read after the sounds (it names them). Its triggers are
   built one at a time (docs/design/audio.md §10): `ui`, with the selector `act` (`UiAct`:
-  `refused`, `move`, `choose`, `back`, `open`, `more`, and `volume`, which the design's list
-  gained in PR 6b: a changed volume row), and since PR 7 the seen ones of §5.2 (`step`, `door`,
+  `move`, `choose`, `back`, `open`, `more`, and `volume`, which the design's list
+  gained in PR 6b: a changed volume row; its `refused`, a beep for a key that did nothing, was
+  cut by the owner, #2601), and since PR 7 the seen ones of §5.2 (`step`, `door`,
   `break`, `attack`, `launch`, `death`, `spell`, `trap`, `status`, `level`, `fall`, `message`;
   `Trigger`, each with its selectors, `Trigger::keys`), and since PR 8 `heard`, a sound heard
   from a source the player does not see, with `kind` (a `SoundKind`'s name, `SoundKind::NAMES`)
@@ -221,13 +222,12 @@ its choke points and never by a screen:
 
 | Act | Where it is raised |
 |---|---|
-| `refused` | play's key router (`input.rs`, `Gameplay::press`): a press no command of the input mode and no developer key took; a held key's repeats are silent |
 | `move` | the screens' router: a moving key (Up, Down, a page) the top screen answered by staying |
 | `open`, `back`, `choose` | the router, from the screen's answer (`act_of`): a screen or dialog opened; closed or returned to; a row chosen or an action taken |
 | `more` | play's router: a command at the message line's `--more--` |
 | `volume` | the screens' router, from the settings' copy a press changed: the first row changed of Volume, Interface, Game, and Alerts. Its play goes on that row's bus (the master's on the interface's), so it is heard at the new level |
 
-The shipped map plays `beep` for `refused` and `volume`, `tick` for `move`, and nothing for the
+The shipped map plays `beep` for `volume`, `tick` for `move`, and nothing for the
 rest (§9.3). `ui::requests` turns a frame's acts into plays, a pure function of the acts, the
 content, and the settings (nothing of the run, so nothing hidden can sound): each rule's entry is
 the sound's buffer (its variation slot by a count of plays), `gain` in linear (less its
@@ -238,8 +238,8 @@ and up. The frame is the interface's turn: at most `[turn].plays` (`[reduced].pl
 highest priorities first, then the earliest. Tested in `audio/ui_tests.rs`, and through the
 whole client (keys on the main menu, the settings, and in play) in `client/sound_tests.rs`.
 
-A key a screen ignores is not `refused`: a screen answers a key it did nothing with as one it
-used (`ScreenAction::Stay`), and telling them apart would be each screen's work. The rules' own
+A key that does nothing is silent, in play and on every screen (the owner, #2601: no beep for
+it; `client/sound_tests.rs`, `a_key_play_has_no_use_for_beeps`). The rules' own
 refusals (walking into a wall) are told by a message, and sound with the `message` trigger (PR 7).
 
 ### A turn's sounds

@@ -460,7 +460,7 @@ fn the_rules_never_read_a_sound() {
 const MAP_BEEP: &str = r#"
 [[on]]
 event = "ui"
-act = "refused"
+act = "volume"
 sound = "beep"
 "#;
 
@@ -478,18 +478,17 @@ fn map_of(map: &str) -> SoundMap {
 }
 
 #[test]
-fn the_shipped_map_beeps_at_a_refusal_and_a_volume_and_ticks_at_a_move() {
+fn the_shipped_map_beeps_at_a_volume_and_ticks_at_a_move() {
     let content = crate::test_support::builtin();
     let map = content.sounds().map();
     let sounds = |act| -> Vec<&str> { map.ui(act).iter().map(|e| e.sound.as_str()).collect() };
-    assert_eq!(sounds(UiAct::Refused), ["beep"]);
     assert_eq!(sounds(UiAct::Volume), ["beep"]);
     assert_eq!(sounds(UiAct::Move), ["tick"]);
     for silent in [UiAct::Choose, UiAct::Back, UiAct::Open, UiAct::More] {
         assert!(map.ui(silent).is_empty(), "{silent:?}");
     }
     // `sound = "x"` is one play, at once, at its own level.
-    let entry = &map.ui(UiAct::Refused)[0];
+    let entry = &map.ui(UiAct::Volume)[0];
     let numbers = (entry.delay, entry.delay_per_cell, entry.gain);
     assert_eq!(numbers, (0.0, 0.0, 0.0));
 }
@@ -498,7 +497,7 @@ fn the_shipped_map_beeps_at_a_refusal_and_a_volume_and_ticks_at_a_move() {
 fn content_with_no_map_plays_nothing() {
     let sounds = load(&files(&[("data/sounds/interface.toml", BEEP)])).expect("loads");
     assert!(sounds.map().rules().is_empty());
-    assert!(sounds.map().ui(UiAct::Refused).is_empty());
+    assert!(sounds.map().ui(UiAct::Volume).is_empty());
 }
 
 #[test]
@@ -529,12 +528,12 @@ fn each_refusal_of_the_map_names_the_map_file() {
     let rule = |body: &str| format!("[[on]]\nevent = \"ui\"\n{body}\n");
     let cases = [
         (
-            rule("act = \"refused\"\nsound = \"boop\""),
+            rule("act = \"volume\"\nsound = \"boop\""),
             "rule 1: no sound is `boop`",
         ),
         (
             rule("act = \"refsed\"\nsound = \"beep\""),
-            "rule 1: `act` `refsed` is not one of refused, move, choose, back, open, more, volume",
+            "rule 1: `act` `refsed` is not one of move, choose, back, open, more, volume",
         ),
         (
             rule("act = []\nsound = \"beep\""),

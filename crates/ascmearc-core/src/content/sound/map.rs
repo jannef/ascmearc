@@ -24,8 +24,6 @@ use std::collections::BTreeMap;
 /// each at its choke points (the key router, the screen stack, the settings), never in a screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum UiAct {
-    /// A key that did nothing: the system beep (§5.2).
-    Refused,
     /// A list's cursor moved.
     Move,
     /// A row chosen.
@@ -42,8 +40,7 @@ pub enum UiAct {
 
 impl UiAct {
     /// Every act, in the order the file's errors list them.
-    pub const ALL: [UiAct; 7] = [
-        UiAct::Refused,
+    pub const ALL: [UiAct; 6] = [
         UiAct::Move,
         UiAct::Choose,
         UiAct::Back,
@@ -59,15 +56,13 @@ impl UiAct {
 }
 
 /// The `ui` acts' names, in [`UiAct`]'s order.
-const UI_ACTS: &[&str] = &[
-    "refused", "move", "choose", "back", "open", "more", "volume",
-];
+const UI_ACTS: &[&str] = &["move", "choose", "back", "open", "more", "volume"];
 
 /// A trigger (§5.2): a kind of happening the player perceives.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Trigger {
-    /// The interface: a key refused, a list's cursor, a screen, a volume.
+    /// The interface: a list's cursor, a screen, a volume.
     Ui,
     /// An actor seen to step (`Event::ActorMoved`).
     Step,

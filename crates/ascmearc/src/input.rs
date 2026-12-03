@@ -326,10 +326,8 @@ impl Gameplay<'_> {
         }
         let mods = self.mods();
         let Some(command) = command_in(**self.mode, key, mods, bindings) else {
-            // A key nothing took: the system beep (a held one beeps once).
-            if !self.dev_key(key, mods) && !key.repeat {
-                self.ui.write(Ui::act(UiAct::Refused));
-            }
+            // A key nothing took is silent (#2601).
+            self.dev_key(key, mods);
             return None;
         };
         // Held keys repeat only for movement and waiting (searching), and the aiming cursor's

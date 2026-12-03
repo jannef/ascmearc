@@ -28,7 +28,7 @@ changed in the Controls screen instead; see [Controls](controls-rebinding.md).
 | Language | The language the game's words are shown in, named in that language. It changes at once, the messages already shown included. English (the default) and Finnish so far. |
 | Sound effects | Under **Sound**: the game's sounds on or off. Off, nothing is played and no sound device is used. |
 | Volume | How loud everything is, from 0 % to 100 % in steps of 10 (60 % to start with). The four rows below are each a share of it. |
-| Interface | The beeps of menus and of keys that do nothing (100 % to start with). |
+| Interface | The sounds of menus and of the volume rows (100 % to start with). |
 | Game | Steps, doors, blows, spells, and what you hear from out of sight (100 % to start with). |
 | Alerts | What you should not miss (100 % to start with). These still play with Reduced audio. |
 | Music | The music, played by the game's own synthesiser: on the title screen, the prelude to Wagner's *Das Rheingold* (100 % to start with, which is the music as it was mixed). At 0 % no music plays. |
@@ -39,10 +39,9 @@ changed in the Controls screen instead; see [Controls](controls-rebinding.md).
 | Where are my files? | Opens a screen showing where your settings, save, and logs are, and why, with **Open folder** for each. See [Saving](saving.md#portable-mode). |
 | Reset to defaults | Puts every setting above back to its default. Your [keys](controls-rebinding.md) stay as they are. |
 
-So far the sounds are few: a beep when a key does nothing in play, a tick when a list's cursor
-moves, a beep at the new level when you change a volume row, and in play steps, doors opening and
-closing, blows that hit or miss, the fire, frost, and lightning spells, picking something up, and
-going to another level. Only what you see happen, or are told, makes a sound. Out of sight you
+So far the sounds are few: a tick when a list's cursor moves, a beep at the new level when you
+change a volume row, and in play steps, doors opening and closing, blows that hit or miss, the
+fire, frost, and lightning spells, picking something up, and going to another level. Only what you see happen, or are told, makes a sound. Out of sight you
 hear footsteps, doors, fighting, and thunder: only what you [hear](hearing.md#what-you-hear), from
 roughly where it came. A faint sound is quieter and duller than a loud one. Sounds come from
 the left or the right of where they happened, and what you see far away is quieter; with the
