@@ -15,7 +15,7 @@
 //! ([`Pipelines::console_dynamic`], [`Pipelines::particles_dynamic`]): either mode of light is
 //! a pipeline ready when the renderer is made.
 
-use super::bytes::{GLOW_VERTEX, GLYPH_INSTANCE};
+use super::bytes::{GLOW_VERTEX, GLYPH_INSTANCE, UI_RECT};
 use super::shaders;
 use wgpu::{
     BindGroupLayout, BindGroupLayoutEntry, BindingType, RenderPipeline, ShaderStages, TextureFormat,
@@ -83,9 +83,11 @@ pub(super) struct Pipelines {
     pub adapt: RenderPipeline,
     pub composite: RenderPipeline,
     pub present: RenderPipeline,
-    /// The UI console over the screen pass's result, at one sample a pixel (a triangle over the
-    /// screen gains nothing from more): nothing of bloom touches it.
-    pub ui: RenderPipeline,
+    /// The UI console (`console.wgsl` with its constant `UI` set), over its rectangles
+    /// (`ui_rects.rs`): in the scene's pass into the output, or over the screen pass's result at
+    /// one sample a pixel (rectangles on the pixel grid gain nothing from more), where nothing
+    /// of bloom touches it.
+    pub ui: Scene,
     /// A frost over the screen, under the UI, at one sample a pixel as the UI is.
     pub frost: RenderPipeline,
 }
@@ -493,17 +495,30 @@ impl Pipelines {
             adapt: pass("exposure adapt", "adapt", EXPOSURE_FORMAT),
             composite: pass("bloom composite", "composite", HDR_FORMAT),
             present: pass("bloom present", "present", output),
-            ui: build(
-                "ui console",
-                &console_layout,
-                &console_module,
-                screen,
-                &[],
-                HDR_FORMAT,
-                Some(wgpu::BlendState::ALPHA_BLENDING),
-                1,
-                LIST,
-            ),
+            ui: {
+                let ui = |format, samples| {
+                    build_with(
+                        "ui console",
+                        &console_layout,
+                        &console_module,
+                        ["rect", "fragment"],
+                        &vertices(
+                            UI_RECT,
+                            each_instance,
+                            &wgpu::vertex_attr_array![0 => Float32x4],
+                        ),
+                        format,
+                        Some(wgpu::BlendState::ALPHA_BLENDING),
+                        samples,
+                        LIST,
+                        &[("UI", 1.0)],
+                    )
+                };
+                Scene {
+                    plain: ui(output, SAMPLES),
+                    hdr: ui(HDR_FORMAT, 1),
+                }
+            },
             frost: build(
                 "frost",
                 &frost_layout,

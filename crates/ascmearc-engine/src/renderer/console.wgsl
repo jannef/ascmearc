@@ -33,6 +33,13 @@
 // it tilts only toward the sides its neighbour is open. Either way a wall row is lit along its
 // open face as one; never a floor's, whose glyphs make one surface lit apart. Off (0) on the UI
 // console.
+//
+// The UI console (#2597) is drawn with the pipeline constant `UI` set, and only over the
+// rectangles of its cells that something was drawn into (`rect`, an instance each:
+// `renderer/ui_rects.rs`), not as a triangle over the screen: every other pixel of it is
+// transparent anyway. With `UI` set the map's terms are compiled out: the UI has no light (its
+// light textures are one unlit texel, so it is drawn unlit), no burn mask (its mask is never
+// on), and so no shape light, wall light, or glint either; what it draws is the same to the bit.
 
 
 struct ConsoleParams {
@@ -75,6 +82,9 @@ struct ConsoleParams {
 // A cell whose foreground alpha is below this is an object, lit by shape light: the client
 // writes 254 for it, 255 for the rest (`frontend::TILTED_ALPHA`).
 const TILTED_ALPHA: f32 = 0.998;
+
+// The UI console's pipelines: no light, no burn mask (see above).
+override UI: bool = false;
 
 // One grid animation (`GridAnim` in anim.rs).
 struct GridAnim {
@@ -287,6 +297,18 @@ fn haze_offset(p: vec2<f32>, t: f32) -> vec2<f32> {
 
 // -----------------------------------------------------------------------------------------------
 
+// One of the UI console's rectangles (framebuffer pixels: left, top, right, bottom; whole
+// pixels), an instance of six vertices: the triangles `0 1 2` and `0 2 3` of its corners,
+// clockwise from the top left. The fragment shader decides each pixel as it does over the screen.
+@vertex
+fn rect(@builtin(vertex_index) index: u32, @location(0) bounds: vec4<f32>) -> VertexOutput {
+    let corner = array<u32, 6>(0u, 1u, 2u, 0u, 2u, 3u)[index];
+    let right = corner == 1u || corner == 2u;
+    let down = corner >= 2u;
+    let p = vec2(select(bounds.x, bounds.z, right), select(bounds.y, bounds.w, down));
+    return VertexOutput(clip_from_pixels(p));
+}
+
 // Glyph over background over whatever is below (non-premultiplied output for alpha blending).
 fn compose(fg: vec3<f32>, coverage: f32, bg: vec4<f32>) -> vec4<f32> {
     let alpha = coverage + bg.a * (1.0 - coverage);
@@ -309,7 +331,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     }
     // Where the map burns (`burn.wgsl`; never on the UI): what shows there instead, or how the
     // cell scorches.
-    let burning = burn_stage(frag);
+    var burning = BurnStage(BURN_NONE, vec3(1.0), 1.0, 0.0, vec3(0.0));
+    if !UI {
+        burning = burn_stage(frag);
+    }
     if burning.mode == BURN_SHOW {
         return vec4(burning.color, 1.0);
     }
@@ -372,7 +397,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         fg = mix(fg, bg.rgb, min(f32(g.a), BLUR_MAX) * BLUR_PULL);
     }
     // Visual light, sampled where the pixel is (not where haze moved the glyph from).
-    var light = light_at(cell, local / params.cell_size);
+    var light = CellLight(vec3(0.0), 1.0, 1.0, false);
+    if !UI {
+        light = light_at(cell, local / params.cell_size);
+    }
     // Shape light on a wall in basic light: each face lit by its open neighbour, the body dim
     // (`wall_light`). Dynamic light keeps the tilt toward the open sides below. A wall torch
     // (`in_wall`) is lit so behind its glyph, which keeps its own light: the cell reads as its

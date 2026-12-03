@@ -50,6 +50,9 @@ mod store;
 pub(crate) mod test_gpu;
 #[cfg(test)]
 pub(crate) mod tests;
+mod ui_rects;
+#[cfg(test)]
+mod ui_rects_tests;
 mod warp;
 #[cfg(test)]
 mod warp_tests;
@@ -129,6 +132,12 @@ pub struct Renderer {
     anim_table: Uniform,
     map: ConsoleLayer,
     ui: ConsoleLayer,
+    /// The UI console's cells drawn into, as rectangles of cells (`ui_rects.rs`), from its last
+    /// cells; and their pixels for its last parameters, an instance each, with the bytes last
+    /// written (most frames have the same).
+    ui_cells: Vec<ui_rects::CellRect>,
+    ui_rects: Growing,
+    ui_rect_bytes: Vec<u8>,
     /// The map's last light was dynamic ([`Light::Sources`](crate::frontend::Light)): the map
     /// and the particles are drawn with the pipelines that sum its point sources.
     dynamic: bool,
@@ -281,6 +290,23 @@ fn quads(
     pass.draw_indexed(0..vertices.count() * 6, 0, 0..1);
 }
 
+/// Draws the UI console over its rectangles (`ui_rects.rs`), six vertices an instance; none
+/// draws nothing.
+fn ui_rects(
+    pass: &mut wgpu::RenderPass<'_>,
+    pipeline: &wgpu::RenderPipeline,
+    layer: &BindGroup,
+    rects: &Growing,
+) {
+    let Some(buffer) = rects.slice() else {
+        return;
+    };
+    pass.set_pipeline(pipeline);
+    pass.set_bind_group(1, layer, &[]);
+    pass.set_vertex_buffer(0, buffer);
+    pass.draw(0..6, 0..(rects.len() / bytes::UI_RECT as u64) as u32);
+}
+
 /// Draws the free glyphs that `part` names (cut to the ones there are), in order: an instance
 /// each, its quad the six corners of the triangles `0 1 2` and `0 2 3` (`free_glyph.wgsl`).
 fn some_glyphs(
@@ -355,6 +381,9 @@ impl Renderer {
             anim_table: Uniform::new(device, "animations", &anims),
             map: ConsoleLayer::new(device),
             ui: ConsoleLayer::new(device),
+            ui_cells: Vec::new(),
+            ui_rects: Growing::new("ui rects", wgpu::BufferUsages::VERTEX),
+            ui_rect_bytes: Vec::new(),
             dynamic: false,
             glyph_params: Uniform::new(device, "glyphs", &bytes::glyphs(&Default::default())),
             glyph_instances: Growing::new("glyph instances", wgpu::BufferUsages::VERTEX),
@@ -403,6 +432,14 @@ impl Renderer {
         }
         if let Some(anims) = frame.anims.take() {
             self.anim_table.write(gpu, &bytes::anims(&anims));
+        }
+        if let Some(cells) = &frame.ui.cells {
+            self.ui_cells = ui_rects::cell_rects(cells);
+        }
+        let rects = bytes::ui_rects(&ui_rects::pixel_rects(&self.ui_cells, &frame.ui.params));
+        if rects != self.ui_rect_bytes {
+            self.ui_rects.set(gpu, &rects);
+            self.ui_rect_bytes = rects;
         }
         for (layer, console) in [
             (&mut self.map, &mut frame.map),
@@ -723,7 +760,7 @@ impl Renderer {
                 cover(&mut pass, pipelines.tint.get(hdr), tint);
             }
             if !hdr {
-                cover(&mut pass, pipelines.console.get(hdr), ui);
+                ui_rects(&mut pass, pipelines.ui.get(hdr), ui, &self.ui_rects);
             }
         }
         if let Some(screen) = screen {
@@ -759,7 +796,7 @@ impl Renderer {
                     ..Default::default()
                 });
                 pass.set_bind_group(0, &self.frame_group, &[]);
-                cover(&mut pass, &self.pipelines.ui, ui);
+                ui_rects(&mut pass, self.pipelines.ui.get(true), ui, &self.ui_rects);
             }
             screen.present(&self.pipelines, &mut encoder, &self.frame_group, target);
         }

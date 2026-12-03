@@ -34,7 +34,8 @@ fn join(parts: &[&str]) -> String {
     parts.join("\n")
 }
 
-/// The console (the map grid and the UI): `fullscreen` and `fragment`.
+/// The console (the map grid and the UI): `fullscreen` (the map's), `rect` (the UI's), and
+/// `fragment`.
 pub(super) fn console() -> String {
     #[cfg(test)]
     if FULL_BURN.get() {
@@ -142,7 +143,8 @@ mod tests {
         for (name, source) in modules() {
             let module = compile(name, &source);
             let wanted: &[&str] = match name {
-                "console" | "tint" | "frost" => &["fullscreen", "fragment"],
+                "console" => &["fullscreen", "rect", "fragment"],
+                "tint" | "frost" => &["fullscreen", "fragment"],
                 "bloom" => &[
                     "fullscreen",
                     "bright",

@@ -510,6 +510,18 @@ pub(super) fn glow_vertices(vertices: &[GlowVertex]) -> Vec<u8> {
     bytes
 }
 
+/// Bytes of one of the UI console's rectangles (`console.wgsl`'s `rect`).
+pub(super) const UI_RECT: usize = 16;
+
+/// The UI console's rectangles in pixels (`ui_rects.rs`), an instance each.
+pub(super) fn ui_rects(rects: &[[f32; 4]]) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(rects.len() * UI_RECT);
+    for rect in rects {
+        floats(&mut bytes, rect);
+    }
+    bytes
+}
+
 /// The indices of `quads` glow quads: each the triangles `0 1 2` and `0 2 3` of its four
 /// corners (`frontend/quads.rs`).
 pub(super) fn quad_indices(quads: u32) -> Vec<u8> {

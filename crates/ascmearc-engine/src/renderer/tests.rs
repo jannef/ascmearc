@@ -395,6 +395,66 @@ fn the_ui_is_drawn_over_bloom_untouched() {
     assert!(at(&flash, 2, 0)[1] < 255, "{:?}", at(&flash, 2, 0));
 }
 
+/// The UI console is drawn only over its cells drawn into (#2597), so it must draw exactly
+/// what it drew as a triangle over the screen: its cells (here off the pixel grid's origin and
+/// cut by the clip) where it has them, and the map untouched everywhere else; with bloom (over
+/// the screen) and without (in the scene's pass) alike.
+#[test]
+fn the_ui_draws_its_cells_and_leaves_the_rest_as_it_was() {
+    let Some(gpu) = gpu() else { return };
+    let size = [8, 8];
+    let blue = [0, 0, 255, 255];
+    let mut first = painted(size, |_, _| blue);
+    // Three by three cells of two pixels from (1, 1), cut at 6: red where drawn, green ink on
+    // glass (no background) in the middle, the corners and the top middle transparent.
+    let filled = |x: i32, y: i32| (0..3).contains(&x) && (0..3).contains(&y) && (x + y) % 2 == 1;
+    let glass = |x: i32, y: i32| (x, y) == (1, 1);
+    let cell = |x: u32, y: u32| {
+        let (x, y) = (x as i32, y as i32);
+        match (filled(x, y), glass(x, y)) {
+            (true, _) => (1, RED, RED),
+            (false, true) => (1, GREEN, [0; 4]),
+            (false, false) => (0, [0; 4], [0; 4]),
+        }
+    };
+    let cells: Vec<_> = (0..3)
+        .flat_map(|y| (0..3).map(move |x| cell(x, y)))
+        .collect();
+    first.ui = Console {
+        params: ConsoleParams {
+            origin: [1.0, 1.0],
+            clip_max: [6.0, 6.0],
+            grid_size: [3, 3],
+            ..console().params
+        },
+        cells: Some(Cells {
+            size: [3, 3],
+            glyphs: cells.iter().flat_map(|c| [c.0, 0, 0, 0]).collect(),
+            fg: cells.iter().flat_map(|c| c.1).collect(),
+            bg: cells.iter().flat_map(|c| c.2).collect(),
+            anims: vec![0; 36],
+        }),
+    };
+    let wanted: Vec<[u8; 4]> = (0..8)
+        .flat_map(|y| (0..8).map(move |x| (x, y)))
+        .map(|(x, y): (i32, i32)| {
+            let (cx, cy) = ((x - 1).div_euclid(2), (y - 1).div_euclid(2));
+            match () {
+                _ if x >= 6 || y >= 6 => blue,
+                _ if filled(cx, cy) => RED,
+                _ if glass(cx, cy) => GREEN,
+                _ => blue,
+            }
+        })
+        .collect();
+    for bloom in [false, true] {
+        first.post.bloom = bloom;
+        let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+        renderer.take(&mut first.clone());
+        assert_eq!(drawn(&gpu, &mut renderer, size), wanted, "bloom {bloom}");
+    }
+}
+
 /// A map of `size` pixels in cells of two, each cell's background `bg` of its top-left pixel,
 /// with no ink.
 pub(super) fn painted(size: [u32; 2], bg: impl Fn(u32, u32) -> [u8; 4]) -> Frame {
