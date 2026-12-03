@@ -756,7 +756,7 @@ mod tests {
             "{potions}"
         );
         assert!(
-            potions.contains("| shatters into Sleep (rung 0): radius 1, Drowsy 2; range 6 |"),
+            potions.contains("| shatters into Drowse (rung 0): radius 1, Drowsy 2; range 6 |"),
             "{potions}"
         );
         assert!(
