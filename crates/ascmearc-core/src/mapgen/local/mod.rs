@@ -178,14 +178,16 @@ pub(super) fn generate(
     content: &Content,
     (campaign, seed): (&str, u64),
     id: &str,
-    visit: &super::Visit,
+    (visit, effort): (&super::Visit, &mut super::Effort),
 ) -> Result<LevelTemplate, GenError> {
+    effort.size = SIZE;
     let area = content
         .local_area(campaign, id)
         .ok_or_else(|| GenError::NotAGeneratedLevel(id.to_string()))?;
     let kit = Kit::resolve(content).map_err(GenError::Content)?;
     let setting = Setting::read(content, &area);
     for attempt in 0..MAX_ATTEMPTS {
+        effort.attempts = attempt + 1;
         let mut rng = Rng::map(seed, id, attempt);
         let Some((land, start)) = build(content, kit, &setting, &mut rng) else {
             continue;
