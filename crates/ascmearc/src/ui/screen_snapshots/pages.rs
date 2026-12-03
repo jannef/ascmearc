@@ -77,6 +77,16 @@ cases! {
         size: (100, 40),
         ..BASE
     },
+    // The attacks in Finnish (#2621): each weapon's name in the language shown.
+    character_attacks_fi: Case {
+        name: "character-attacks-fi",
+        lang: Some("fi"),
+        character: Some("human,male,ranger"),
+        run: true,
+        screen: Some("character"),
+        size: (100, 40),
+        ..BASE
+    },
     character_attacks_two_weapons: Case {
         name: "character-attacks-two-weapons",
         character: Some("human,male,ranger"),
