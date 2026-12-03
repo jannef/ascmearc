@@ -62,6 +62,8 @@ pub(super) struct Memory {
     /// The moment the dabs were last painted for, and they.
     painted: Option<f32>,
     dabs: Vec<FreeGlyph>,
+    /// The dabs that show under the cover the light was last laid under, as they show.
+    shown: Vec<FreeGlyph>,
     /// The cover the light was last laid under (`Cover::key`), if any.
     covered: Option<(u32, u32)>,
 }
@@ -137,8 +139,9 @@ fn moment(time: f32, rate: f32, moves: bool) -> f32 {
 /// Draws the scene on the map's layers: the painting is made when what it is made for
 /// changed, the wash and the particles' emitters when it was or their moment passed, and the
 /// dabs at theirs; under a `cover` (the death scene's), the light is laid under it whenever it
-/// changed too, and the dabs show only as much as the night does where they are. Nothing
-/// without a scene in the content. Returns whether it drew.
+/// changed too, and the dabs show only as much as the night does where they are. Between two
+/// the dabs are kept ([`FreeGlyphs::keep`]), so they do not cross again. Nothing without a scene
+/// in the content. Returns whether it drew.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn present(
     content: &Tracked<GameContent>,
@@ -200,6 +203,7 @@ pub(super) fn present(
         emitters,
         painted,
         dabs,
+        shown,
         covered,
         ..
     } = m
@@ -226,7 +230,8 @@ pub(super) fn present(
         }));
     }
     let under = cover.and_then(|c| c.key);
-    if washing || std::mem::replace(covered, under) != under {
+    let recovered = std::mem::replace(covered, under) != under;
+    if washing || recovered {
         match cover {
             Some(cover) if cover.cells.len() == cells.len() => {
                 let laid: Vec<CellLight> = (cells.iter().zip(&cover.cells))
@@ -259,7 +264,8 @@ pub(super) fn present(
         pace.at(settings.graphics_quality).dabs,
         moves.drift || moves.flicker || moves.glitter,
     );
-    if painted.replace(now) != Some(now) {
+    let repainted = painted.replace(now) != Some(now);
+    if repainted {
         // Without bloom nothing is brighter than white.
         let most = if effects.glow { f32::MAX } else { 1.0 };
         dabs.clear();
@@ -278,18 +284,27 @@ pub(super) fn present(
             dabs.push(dab.shaped(tilt));
         });
     }
-    match cover {
-        None => dabs.iter().for_each(|&glyph| free.push(glyph)),
+    // A cover not worked out yet may change unseen: the dabs are laid under it again.
+    let fresh = repainted || recovered || cover.is_some() && under.is_none();
+    let dabs = match cover {
+        None => dabs,
         Some(cover) => {
-            for &glyph in dabs.iter() {
-                let shows = cover.night_at(glyph.pos + cell / 2.0);
-                if shows > 0.0 {
+            if fresh {
+                shown.clear();
+                shown.extend(dabs.iter().filter_map(|&glyph| {
+                    let shows = cover.night_at(glyph.pos + cell / 2.0);
                     let mut glyph = glyph;
                     glyph.color.alpha *= shows;
-                    free.push(glyph);
-                }
+                    (shows > 0.0).then_some(glyph)
+                }));
             }
+            shown
         }
+    };
+    if fresh {
+        dabs.iter().for_each(|&glyph| free.push(glyph));
+    } else {
+        free.keep(dabs);
     }
     for &row in emitters.iter() {
         particles.emitters.push(row);
@@ -362,7 +377,7 @@ mod tests {
     /// Shape light is read by the host from the map's light (#2554): the title's dabs, shaped,
     /// are the same whatever light lies under them. The scene is presented, then painted again
     /// at the same moment over a different light (the wash laid again brighter, unevenly); the
-    /// dabs pushed are the same, so the layer would not cross again.
+    /// dabs pushed are the same.
     #[test]
     fn the_shaped_dabs_are_the_same_under_another_light() {
         let content = Tracked::new(GameContent(std::sync::Arc::new(

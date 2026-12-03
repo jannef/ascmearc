@@ -144,8 +144,14 @@ the glyph placed by hand).
 The glow crosses as a list of vertices, four a quad (corners clockwise from the top left; the
 host makes the indices), as one interleaved buffer the renderer uploads as it is. An empty
 list draws nothing. The client's producers
-keep what they last sent (`free_glyph::Sent`, the glow's instances) and send the glyphs or
-quads again only when the glyphs or glows differ. The particles are no quads: the client sends rows
+keep what they last sent (`free_glyph::Sent`, the glow's instances) and send the glows again
+only when they differ, and the free glyphs whenever any was pushed anew: a scene that was not
+painted again keeps its glyphs (`FreeGlyphs::keep`; the title's dabs and the death scene's
+between their moments), and a frame of kept glyphs only sends none. Nothing compares the
+glyphs (#2536): glyphs pushed anew cross, and the renderer writes them whole. A diff of the
+bytes was tried and dropped: a title or death scene repaint changes 80 to 98 % of its dabs,
+scattered over the list, so the one span from the first changed to the last is about the whole
+buffer, and a play frame's glyphs are tens. The particles are no quads: the client sends rows
 (`render/particles.rs`, "Particles" below), and the engine draws each particle from them.
 
 **Particles** (`crates/ascmearc-engine/src/frontend/particles.rs`; the design is
