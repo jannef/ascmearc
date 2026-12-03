@@ -73,7 +73,7 @@ fn stunning_strike_comes_at_level_twelve_in_place_of_deflect_missiles() {
     assert_eq!(own(&w), Some(Some(none)));
     let talents = &w.state.player().talents;
     assert!(talents.has("stunning_strike"));
-    // Deflect missiles left the table (a Finesse pick now); a bonus pick may still take it.
+    // Dodge missiles (`deflect_missiles`) left the table (a Finesse pick now); a bonus pick may still take it.
     assert!(w.content().classes().iter().all(|c| {
         c.id != "ascetic"
             || c.abilities

@@ -49,6 +49,17 @@ fn press(key_code: KeyCode) -> InputEvent {
     })
 }
 
+/// A key that types `ch`.
+fn typed(ch: char) -> InputEvent {
+    InputEvent::Key(KeyInput {
+        key_code: KeyCode::Unidentified,
+        logical_key: Key::Character(ch.to_string()),
+        state: ButtonState::Pressed,
+        text: Some(ch.to_string()),
+        repeat: false,
+    })
+}
+
 /// The sounds a frame plays, by their ids.
 fn played(frame: &Frame) -> Vec<String> {
     let content = content();
@@ -92,8 +103,10 @@ fn a_key_play_has_no_use_for_beeps() {
 #[test]
 fn a_changed_volume_beeps_at_the_new_level() {
     let mut client = client(&["--screen", "settings"], None);
-    // Down the settings' rows to the master volume's, by its place in the screen's rows.
-    for _ in 0..crate::ui::master_row() {
+    // The Sound page by its number, then down to the master volume's row, by its place there.
+    let (page, master) = crate::ui::master_row();
+    client.frame(&[typed(page)], DT);
+    for _ in 0..master {
         client.frame(&[press(KeyCode::ArrowDown)], DT);
     }
     let before = client.settings.audio.master;

@@ -9,9 +9,17 @@ Some creatures pick your pack as they fight you. The [pixie](creatures.md#creatu
 [incubus](creatures.md#creature-incubus) take only small things: coins, gems, potions, rings, and
 scrolls. The [nymph](creatures.md#creature-nymph) takes anything.
 
-Each time one of their blows [hits](combat.md#hitting) you up close and leaves you alive, the
-chance below decides whether it also takes one whole stack of what you carry. The stack is picked
-at random among those it may take. A thief never takes what you wear or wield, and never robs
+Each time one of their blows [hits](combat.md#hitting) you up close and leaves you alive, it
+tries to take one whole stack of what you carry. That is the same contest you make when you
+[steal](skill-uses.md#stealing), with the sides swapped. The thief rolls 2d12 plus its hand: its
+[Dexterity](stats.md#stat-dexterity) [modifier](stats.md#modifiers) less 7, since a grab in the
+middle of a fight is hard (the table below). You roll 2d12 plus your
+[Willpower](stats.md#stat-willpower) modifier. A tie is the thief's. So a strong will keeps your
+pack safer: against a pixie (hand −5), a Willpower of 10 loses about 26 hits in 100, a
+Willpower of 18 about 11. The odds for each edge are in the
+[stealing table](skill-uses.md#stealing).
+
+The stack is picked at random among those it may take. A thief never takes what you wear or wield, and never robs
 anyone but you. After a theft it steals nothing more until the time below has passed. A thief that
 casts spells strikes you instead of casting when it is beside you with its theft ready, to rob
 you.

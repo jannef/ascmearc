@@ -1,6 +1,6 @@
 //! Sidestepping a known trap (#476): a willing step onto a trap the player
-//! knows of may avoid it, by their dodge (Dexterity capped by armour, plus Dodge), within a floor
-//! and a ceiling; a hidden trap, a step the player did not choose, and creatures keep the old
+//! knows of may avoid it, by a check of their dodge (Dexterity capped by armour, plus Dodge) against
+//! the trap's difficulty (#2582); a hidden trap, a step the player did not choose, and creatures keep the old
 //! rules; an avoided trap stays, trains Dodge, and replays.
 
 use crate::action::parse_actions;
@@ -60,15 +60,22 @@ fn sprung(out: &Outcome) -> bool {
     (out.events.iter()).any(|e| matches!(e, Event::TrapSprung { .. }))
 }
 
-/// The player's chance now of avoiding a known trap.
-fn chance(world: &World) -> u32 {
-    world.content().trap_avoid().chance(world.trap_dodge())
+/// How many of the 144 natural rolls let the player avoid the known trap east of them now.
+fn ways(world: &World) -> u32 {
+    let kind = world.state.current().traps[&EAST].kind;
+    let difficulty = world.content().trap(kind).difficulty;
+    (world.content().trap_avoid()).ways(world.trap_dodge(), difficulty)
 }
 
-/// Rigs the seed so that the next sidestep's draw avoids (`avoid`) or misses at `chance`.
+/// Rigs the seed so that the next sidestep's check against the trap east avoids it (`avoid`) or
+/// fails.
 fn rig(world: &mut World, avoid: bool) {
-    let chance = chance(world);
-    crate::test_support::rig(world, "sidestep/player", |rng| rng.chance(chance) == avoid);
+    let kind = world.state.current().traps[&EAST].kind;
+    let difficulty = i32::from(world.content().trap(kind).difficulty);
+    let modifier = world.content().trap_avoid().modifier(world.trap_dodge());
+    crate::test_support::rig(world, "sidestep/player", |rng| {
+        crate::check::makes(crate::combat::roll_natural(rng), modifier, difficulty) == avoid
+    });
 }
 
 /// How many of `tries` fresh worlds (`map`, `stats`; one built, then copied), each on its own
@@ -92,23 +99,21 @@ fn tumble(world: &World) -> SkillId {
 }
 
 #[test]
-fn the_chance_is_base_plus_dodge_within_the_floor_and_the_ceiling() {
-    let avoid = TrapAvoid {
-        base: 55,
-        per_point: 10,
-        min: 15,
-        max: 90,
-    };
-    let table: Vec<u32> = (-5..=5).map(|d| avoid.chance(d)).collect();
-    assert_eq!(table, [15, 15, 25, 35, 45, 55, 65, 75, 85, 90, 90]);
-    assert_eq!(avoid.chance(-100), 15, "never hopeless");
-    assert_eq!(avoid.chance(100), 90, "never certain");
+fn the_check_is_dodge_and_the_bonus_against_the_trap_s_difficulty() {
     let w = world("####\n#@a#\n####\n", AVERAGE);
-    assert_eq!(
-        *w.content().trap_avoid(),
-        avoid,
-        "data/traps.toml's [avoid]"
-    );
+    let avoid = *w.content().trap_avoid();
+    assert_eq!(avoid, TrapAvoid { bonus: 2 }, "data/traps.toml's [avoid]");
+    assert_eq!(avoid.modifier(3), 5);
+    // The arrow trap's difficulty (14) at dodge 0: 2d12 + 2 reaching 14, 89 of 144; the pit's
+    // (13) is easier, the fireball's (17) harder.
+    let arrow = w.content().trap(w.state.current().traps[&EAST].kind);
+    assert_eq!(arrow.difficulty, 14);
+    assert_eq!(ways(&w), 89);
+    assert_eq!(avoid.ways(0, 13), 99);
+    assert_eq!(avoid.ways(0, 17), 55);
+    // No sure ends (#2578): out of reach is never, within it always.
+    assert_eq!(avoid.ways(-20, 14), 0);
+    assert_eq!(avoid.ways(20, 14), 144);
 }
 
 #[test]
@@ -156,11 +161,12 @@ fn a_hidden_trap_always_goes_off() {
 #[test]
 fn dodge_sets_the_odds_and_armour_caps_it() {
     let map = "#####\n#@a.#\n#####\n";
-    // Dexterity 10: dodge 0, 55 %; 18: +4, 90 % (the ceiling); 4: -3, 25 %.
-    assert_eq!(chance(&world(map, AVERAGE)), 55);
-    assert_eq!(chance(&world(map, AGILE)), 90);
-    assert_eq!(chance(&world(map, CLUMSY)), 25);
-    // Plate armour caps Dexterity at +1: 65 %.
+    // Against the arrow trap (14), with the bonus (2): Dexterity 10, dodge 0, 89 of 144; 18,
+    // +4, 123; 4, -3, 55.
+    assert_eq!(ways(&world(map, AVERAGE)), 89);
+    assert_eq!(ways(&world(map, AGILE)), 123);
+    assert_eq!(ways(&world(map, CLUMSY)), 55);
+    // Plate armour caps Dexterity at +1: 99.
     let mut w = world(map, AGILE);
     let content = w.content().clone();
     let me = w.player_mut();
@@ -171,17 +177,17 @@ fn dodge_sets_the_odds_and_armour_caps_it() {
     me.equipment
         .put(&[content.slot_id("body").expect("body")], 0);
     assert_eq!(w.trap_dodge(), 1);
-    assert_eq!(chance(&w), 65);
+    assert_eq!(ways(&w), 99);
     // The Dodge skill adds: Tumble 40 is +2 more.
     let id = tumble(&w);
     w.player_mut().skills.add(id, 40);
     assert_eq!(w.trap_dodge(), 3);
-    assert_eq!(chance(&w), 85);
+    assert_eq!(ways(&w), 116);
     // On many streams, the odds show; the agile sometimes still sets it off.
     let agile = avoided(map, AGILE, 200);
     let clumsy = avoided(map, CLUMSY, 200);
-    assert!((160..200).contains(&agile), "{agile} of 200 at 90 %");
-    assert!((25..80).contains(&clumsy), "{clumsy} of 200 at 25 %");
+    assert!((150..195).contains(&agile), "{agile} of 200 at 123 of 144");
+    assert!((50..105).contains(&clumsy), "{clumsy} of 200 at 55 of 144");
 }
 
 #[test]

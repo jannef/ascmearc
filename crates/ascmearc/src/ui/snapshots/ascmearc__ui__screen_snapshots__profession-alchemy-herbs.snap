@@ -18,12 +18,12 @@ expression: "render(case, content.clone())"
             │   k - Greater potion of wit      beyond your skill                       │
             │   l - Pitch fire                 beyond your skill                       │
             │   m - Potion of antidote         not enough sprigs of feverfew           │
-            │   n - Potion of barkskin         beyond your skill                       │
+            │   n - Potion of willow's sway    beyond your skill                       │
             │   o - Potion of cat's eyes       beyond your skill                       │
             │   p - Potion of clear head       not enough sprigs of vervain            │
             │   q - Potion of cure disease     beyond your skill                       │
             │   r - Potion of earthing         beyond your skill                       │
-            │   s - Potion of frost            beyond your skill                       │
+            │   s - Potion of warmth           beyond your skill                       │
             │   t - Potion of full healing     beyond your skill                       │
             │   u - Potion of grace            beyond your skill                       │
             │                                                                          │

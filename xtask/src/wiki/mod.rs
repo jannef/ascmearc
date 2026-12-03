@@ -19,6 +19,7 @@ mod allies;
 mod altars;
 mod animated;
 mod background;
+mod bodies;
 mod burden;
 mod calendar;
 mod character;
@@ -178,6 +179,7 @@ const TOPICS: &[&[(&str, Table)]] = &[
     altars::TABLES,
     animated::TABLES,
     background::TABLES,
+    bodies::TABLES,
     burden::TABLES,
     calendar::TABLES,
     character::TABLES,
@@ -756,7 +758,7 @@ mod tests {
             "{potions}"
         );
         assert!(
-            potions.contains("| shatters into Sleep (rung 0): radius 1, Drowsy 2; range 6 |"),
+            potions.contains("| shatters into Drowse (rung 0): radius 1, Drowsy 2; range 6 |"),
             "{potions}"
         );
         assert!(
@@ -1005,7 +1007,7 @@ mod tests {
             "| `k`, an aristocrat's `n` | Missile weapon | Short bow (shoots arrows), long war bow (shoots arrows), \
              composite bow (shoots arrows), crossbow (shoots crossbow bolts), heavy crossbow \
              (shoots crossbow bolts), sling (shoots sling stones), wand of burning hands, wand of \
-             magic missile, wand of scorching ray, wand of sleep, wand of web, wand of shatter, wand of bind, wand of fireball, \
+             magic missile, wand of drowse, wand of scorching ray, wand of web, wand of shatter, wand of bind, wand of fireball, \
              wand of lightning bolt, rod of terror, rod of digging, rod of sleep, rod of teleport \
              other, any other weapon, and anything made for throwing |"
         ));
@@ -1108,24 +1110,15 @@ mod tests {
             "{abilities}"
         );
         assert!(!abilities.contains("| Disable device |"), "{abilities}");
-        // Stepping past a known trap: 55% at dodge 0, 10% a point, from 15% to 90%.
+        // Stepping past a known trap: 2d12 + dodge + 2 against the trap's difficulty (#2582): an
+        // arrow trap (14) at dodge 0 is 89 of 144, at +2 108, at +4 123.
         let avoid = text("trap-avoid.md");
         assert!(
-            avoid.contains("| \u{2212}4 or less | 15% | Dexterity 3 or less |"),
+            avoid.contains("| Arrow trap | 14 | 61.8% | 75% | 85.4% |"),
             "{avoid}"
         );
         assert!(
-            avoid.contains("| +0 | 55% | Dexterity 10 or 11 |"),
-            "{avoid}"
-        );
-        assert!(
-            avoid.contains("| +2 | 75% | Dexterity 14 or 15; Dexterity 10 with Tumble 40 |"),
-            "{avoid}"
-        );
-        assert!(
-            avoid.contains(
-                "| +4 or more | 90% | Dexterity 18 or more; Dexterity 10 with Tumble 80 |"
-            ),
+            avoid.contains("| Teleport trap | 18 | 31.2% | 45.8% | 61.8% |"),
             "{avoid}"
         );
         // Disarming: an arrow trap (14) at Dexterity 10 is 66 of 144 rolls, set off by 36 (a
@@ -1658,10 +1651,29 @@ mod tests {
         // The signs' gifts with their exact rules, and the lucky days with their odds by race.
         let animals = text("horoscope-animals.md");
         assert!(
-            animals.contains("| 1 | Salamander | **Fleet-footed**: speed +5 %<br>**Slip away**"),
+            animals.contains("| 1 | Salamander | **Brisk**: speed +5 %<br>**Slip away**"),
             "{animals}"
         );
         assert!(animals.contains("**Slight** (flaw)"), "{animals}");
+        // A gift two animals share (Little loved: the Manticore's and the Barghest's) is anchored
+        // once, in the first row, and the later row links to it (#2588).
+        let raw = generate(&content);
+        let animals = &(raw.iter())
+            .find(|(n, _)| n == "horoscope-animals.md")
+            .expect("file")
+            .1;
+        assert_eq!(
+            animals.matches("id=\"talent-little-loved\"").count(),
+            1,
+            "{animals}"
+        );
+        let barghest = (animals.lines())
+            .find(|l| l.contains("| Barghest |"))
+            .expect("the Barghest's row");
+        assert!(
+            barghest.contains("[Little loved](") && barghest.contains("#talent-little-loved)"),
+            "{barghest}"
+        );
         // The sign-limited picks, by sign in the Great Race's order, the elements after.
         let picks = text("horoscope-talents.md");
         assert!(

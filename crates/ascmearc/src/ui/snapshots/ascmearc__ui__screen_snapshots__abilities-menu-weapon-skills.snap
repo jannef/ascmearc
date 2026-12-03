@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You feel more skilled at fighting with weapon and shield. You have learned the staggering block.
- You feel more skilled at bashing with a shield. You have learned the stunning bash.
+ You feel more skilled at bashing with a shield. You have learned the staggering bash.
                 ┌─ Abilities ──────────────────────────────────────────────────────┐
                 │                                                                  │
                 │ Birth sign                                                       │
@@ -20,7 +20,7 @@ expression: shown
                 │ Weapon skills                                                    │
                 │   h  Shield bash                        you hold no shield       │
                 │   i  Long blades: Deep cut              fires by itself          │
-                │   j  Shield bashing: Stunning bash      fires by itself          │
+                │   j  Shield bashing: Staggering bash    fires by itself          │
                 │   k  Sword and Board: Staggering block  fires by itself          │
                 │                                                                  │
                 │ The basilisk's stare: a foe nearby that sees you slows to a      │

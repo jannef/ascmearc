@@ -268,7 +268,7 @@ mod tests {
     fn a_glowing_status_must_be_seen() {
         let mut files = ContentFiles::builtin();
         let status = files.table_text("status");
-        let seen = "seen = \"bark-skinned\"\n";
+        let seen = "seen = \"swaying\"\n";
         assert!(status.contains(seen));
         files.replace_table("status", &status.replace(seen, ""));
         let err = Content::load(&files).unwrap_err();

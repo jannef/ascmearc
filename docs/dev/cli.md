@@ -520,7 +520,8 @@ Over a run (e.g. after a `--replay` that walks onto a pile):
   or `ask:SE:rooms` next to the hub's hermit).
 
 Over the main menu, or over the pause menu when `--scenario`, `--new`, `--replay`, or `--record`
-names a run (`--capture` alone does not): `settings`, `files` (where the settings, saves, and
+names a run (`--capture` alone does not): `settings` (its list of pages: open one with `--keys 3`,
+its number), `files` (where the settings, saves, and
 logs are, over Settings), `controls`, and `dialog` (the quit dialog).
 
 ### Dev flags for captures and replays
@@ -697,7 +698,7 @@ and are **dev-only**.
   sword: +4 to hit, 1d9+2 slashing`, `Off hand dagger: ...`, `Missile short bow: +3 to hit, 1d6
   piercing, range 10`; unidentified magic left out.
 - `talents`: the player's talents in the order taken, `Hardy`, `Skill focus (stealth)`, `Weapon
-  focus (long blades)`, a birth sign's gifts first, `Fleet-footed (sign)`, `Slight (sign,
+  focus (long blades)`, a birth sign's gifts first, `Brisk (sign)`, `Slight (sign,
   flaw)`, those their class gives marked `Haggler (class)`, a profane gift `Oak-hearted
   (profane)`, a profane bane `Withered (profane, bane)`; never what a rank gives.
 - `spells`: the spells the player knows with spell level, rank, and cost and what each does now,
@@ -717,8 +718,9 @@ and are **dev-only**.
   of sight; `no known features`.
 - `fire`: the burning cells the player sees (docs/dev/fire.md "What the player sees"), one a line
   by position with the terrain each was by id, how long ago it caught, and how long it burns on
-  by that terrain's `burn`: `(12, 5) tall_grass caught 6 s ago, out in 12 s`; never a fire out
-  of sight or remembered; `no fire in sight`.
+  by that terrain's `burn`: `(12, 5) tall_grass caught 6 s ago, out in 12 s`; then the cells in
+  sight waiting beside it to catch, and when they will if fire stays beside them (#2603):
+  `(13, 5) grass catches in 60 s`; never a fire out of sight or remembered; `no fire in sight`.
 - `locations`: the overworld locations the player knows, one a line, `(45, 23) The Hall`, a
   hidden one only once revealed; `no known locations`, also on any other level.
 - `quests`: the quest log, active first: name, stage, giver, objective, and status, `Rats in the

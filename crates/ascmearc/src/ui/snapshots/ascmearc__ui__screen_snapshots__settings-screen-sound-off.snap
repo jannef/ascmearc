@@ -5,29 +5,11 @@ expression: shown
  Welcome to Showcase. Press ? for controls.
 
 
-                    ┌─ Settings ───────────────────────────────────────────────┐
+
+
+
+                    ┌─ Settings: Sound ────────────────────────────────────────┐
                     │                                                          │
-                    │   Font size                 18 px                        │
-                    │   Graphics quality          Max                          │
-                    │   Reduced effects           Off                          │
-                    │     Glyph animation         On                           │
-                    │     Light flicker           On                           │
-                    │     Slides, camera          On                           │
-                    │     Bloom and glow          On                           │
-                    │     Heat haze               On                           │
-                    │     Particles               On                           │
-                    │     Lighting                Basic                        │
-                    │     Screen fades            On                           │
-                    │     Screen shake            On                           │
-                    │     Weather                 On                           │
-                    │   Reduce motion sickness    Off                          │
-                    │   Spell glow                On                           │
-                    │   Blood                     On                           │
-                    │   Color palette             Default                      │
-                    │   Clock                     24-hour                      │
-                    │   Temperature               °C (Celsius)                 │
-                    │   Language                  English                      │
-                    │ Sound                                                    │
                     │   Sound                     Off                          │
                     │   Volume                    60 %                         │
                     │   Interface                 100 %                        │
@@ -39,10 +21,8 @@ expression: shown
                     │   Speakers                  Auto                         │
                     │   Reduced audio             Off                          │
                     │                                                          │
-                    │ > Where are my files?                                    │
-                    │   Reset to defaults                                      │
-                    │   Back                                                   │
+                    │ > Back                                                   │
                     │                                                          │
-                    │ Where settings and saves are, and open the folder.       │
+                    │ Back to the pages; changes are already saved.            │
                     │ ↑↓ select   ←→ change   Esc back                         │
                     └──────────────────────────────────────────────────────────┘

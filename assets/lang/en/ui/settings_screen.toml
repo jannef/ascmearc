@@ -99,6 +99,10 @@ text = "Back"
 [back_help]
 text = "Settings are saved as you change them."
 
+# The Back row on a page.
+[back_page_help]
+text = "Back to the pages; changes are already saved."
+
 [clock]
 text = "Clock"
 
@@ -195,6 +199,10 @@ text = "Size of the glyphs, in logical pixels."
 [footer]
 text = "{up_down:bare} select   {left_right:bare} change   Esc back"
 
+# The list of pages' footer: `up_down` select, `confirm` opens, `last` the last page's number key.
+[footer_list]
+text = "{up_down:bare} select   {confirm:bare} open   1–{last:bare} page   Esc back"
+
 # The graphics quality row and its values (`settings/graphics_quality.rs`).
 [graphics_quality]
 text = "Graphics quality"
@@ -245,6 +253,45 @@ text = "Off (preset)"
 [on]
 text = "On"
 
+# The pages (#2474), each with the help under it on the list.
+[page_controls]
+text = "Controls"
+
+[page_controls_help]
+text = "The keys of play, and how to change them."
+
+[page_effects]
+text = "Effects"
+
+[page_effects_help]
+text = "Reduced effects, each effect, the lighting, motion."
+
+[page_graphics]
+text = "Graphics"
+
+[page_graphics_help]
+text = "Font size, graphics quality, and the color palette."
+
+[page_language]
+text = "Language and units"
+
+[page_language_help]
+text = "The language, the clock, and the temperature unit."
+
+# A page's row on the list: its number key and its name.
+[page_row]
+text = "{digit:bare}  {page:bare}"
+
+[page_sound]
+text = "Sound"
+
+[page_sound_help]
+text = "Sound on or off, the volumes, the music, the speakers."
+
+# The title of an open page.
+[page_title]
+text = "Settings: {page:bare}"
+
 [palette_help]
 text = "Recolors everything on screen; game data is unchanged."
 
@@ -265,10 +312,6 @@ text = "Reset to defaults"
 
 [reset_help]
 text = "Restores these settings (not the key bindings)."
-
-# The heading above the Sound rows.
-[sound_heading]
-text = "Sound"
 
 [temperature]
 text = "Temperature"

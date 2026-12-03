@@ -10,6 +10,6 @@ bg = "#22401a"
 
 [terrain.burn]
 burns = 60
-spreads = 18
+catch = { clear = 18, overcast = 24, rain = 72, heavy_rain = 200 }
 leaves = "scorched_earth"
 burning = "burning_wood"

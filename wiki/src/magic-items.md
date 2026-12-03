@@ -235,7 +235,7 @@ Rules from elsewhere in the game carry over:
 - **Defence**: among Armour, Shield, Parry, Deflection, and natural armour,
   only the best counts. Dodge adds up (see [Combat](combat.md)).
   **Protection** always adds up, piece by piece, and a
-  [Hardened](class-berserker.md#talent-hardened) piece of armour adds its magic to its own (see
+  [Hardened](affixes.md#prefixes) piece of armour adds its magic to its own (see
   Combat).
 - **Hit points** and **[mana](mana.md#how-much-mana-you-have)**: putting on
   something that adds to them raises your maximum, not what you have now. Taking it off lowers

@@ -1,0 +1,26 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Tervetuloa Showcaseen! Paina ? nähdäksesi ohjaimet.
+
+
+
+
+
+
+                    ┌─ Asetukset ──────────────────────────────────────────────┐
+                    │                                                          │
+                    │ > 1  Näppäimet                                           │
+                    │   2  Grafiikka                                           │
+                    │   3  Tehosteet                                           │
+                    │   4  Ääni                                                │
+                    │   5  Kieli ja yksiköt                                    │
+                    │                                                          │
+                    │   Missä tiedostoni?                                      │
+                    │   Palauta oletukset                                      │
+                    │   Takaisin                                               │
+                    │                                                          │
+                    │ Pelin näppäimet ja niiden vaihtaminen.                   │
+                    │ ↑↓ valitse   Enter avaa   1–5 sivu   Esc takaisin        │
+                    └──────────────────────────────────────────────────────────┘

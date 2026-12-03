@@ -106,7 +106,7 @@ you across the overworld.
 - **Shared buffs.** A [buff](buffs.md) that lands on either of you
   lands on the other too, at the same strength, and each of you wears it off alone. This is any
   [status](status-effects.md) that a buff [spell](magic.md) lays or a [potion](potions.md) lends,
-  whatever laid it ("Snel is bark-skinned too."). It reaches your companion on the overworld too. A
+  whatever laid it ("Snel is swaying too."). It reaches your companion on the overworld too. A
   hex, a harm, or a cooldown never crosses.
 
 From level 40, **[Sic 'em](abilities.md#ability-sic)** sets your companion on a

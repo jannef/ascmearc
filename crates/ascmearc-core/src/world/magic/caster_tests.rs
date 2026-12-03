@@ -178,7 +178,7 @@ fn every_caster_has_its_table_by_level_sixty() {
             vec![
                 "Beast-friend",
                 "Spark",
-                "Barkskin",
+                "Willow's sway",
                 "Call of the wild",
                 "Water walking",
                 "Bramble",
@@ -335,7 +335,7 @@ fn the_spells_are_abilities_by_level() {
             "Flare",
             // Level 3.
             "Acid splash",
-            "Barkskin",
+            "Willow's sway",
             "Blessing",
             "Cure wounds",
             "Curse of sloth",
@@ -357,7 +357,7 @@ fn the_spells_are_abilities_by_level() {
             "Frost",
             "Grave feast",
             "Identify",
-            "Sleep",
+            "Drowse",
             "Slick",
             // Level 7.
             "Blight",

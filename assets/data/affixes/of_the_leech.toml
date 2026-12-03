@@ -1,7 +1,7 @@
 # Gated: the skill gives nothing untrained, so this helps those trained in it only.
 [[suffix]]
 id = "of_the_leech"
-name = "of the Leech"
+name = "of the Healer"
 effect = "skill"
 category = "heal"
 skill = "heal"

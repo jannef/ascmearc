@@ -1,5 +1,5 @@
-# A staggering blow's (the Staggering blow talent, the weapon abilities' Crushing blow, Stunning
-# bash, Stunning fist, Staggering block; a fall through a collapsed floor): the next action costs
+# A staggering blow's (the Staggering blow talent, the weapon abilities' Crushing blow, Staggering
+# bash, Staggering fist, Staggering block; a fall through a collapsed floor): the next action costs
 # half again as much, and that action ends it. A new dose only keeps it (refresh): one slowed
 # action however many blows staggered.
 [[status]]

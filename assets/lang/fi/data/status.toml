@@ -6,8 +6,8 @@ end = { text = "Viimeinenkin tuhka varisee yltäsi.", of = "a93e10" }
 start = { text = "Olet tuhkanharmaa ja heikko.", of = "bb5fa6" }
 
 [barkskin]
-end = { text = "Ihosi pehmenee taas.", of = "b902fd" }
-start = { text = "Ihosi kovettuu kuin kaarna.", of = "543f81" }
+end = { text = "Huojuntasi tyyntyy.", of = "0f5470" }
+start = { text = "Huojut kuin paju tuulessa.", of = "db05b8" }
 
 [bleeding]
 death = { text = "Vuoti kuoliaaksi", of = "f654e1" }
@@ -276,8 +276,8 @@ end = { text = "Lasket kilpesi.", of = "a49bf1" }
 start = { text = "Asetat kilpesi eteesi ja asetut sen taakse.", of = "08560a" }
 
 [warmed]
-end = { text = "Lämpö lähtee luistasi.", of = "5047de" }
-start = { text = "Lämpö asettuu syvälle luihisi.", of = "c3fe4c" }
+end = { text = "Viileys lähtee luistasi.", of = "00c697" }
+start = { text = "Viileys asettuu syvälle luihisi.", of = "9a7741" }
 
 [water_borne]
 end = { text = "Vesi on taas pelkkää vettä.", of = "175170" }

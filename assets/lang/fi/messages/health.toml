@@ -5,6 +5,7 @@
 blink_elsewhere = { text = "Silmänräpäyksessä olet muualla.", of = "581289" }
 break_free = { text = "Riuhtaiset itsesi irti.", of = "000739" }
 break_free_of = { text = "Riuhtaiset itsesi irti {who:gen} otteesta.", of = "fef706" }
+breaks_free = { text = "{who:Nom} riuhtaisee itsensä irti.", of = "a3d813" }
 cannot_consume = { text = "Et voi nauttia {what:counted_par}.", of = "107243" }
 cannot_smoke = { text = "Et voi polttaa sitä.", of = "93b70b" }
 cannot_while = { text = "Et voi {doing:bare}, kun olet {status:nom}.", of = "e75fdd" }

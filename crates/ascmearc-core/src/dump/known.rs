@@ -70,7 +70,9 @@ pub(super) fn trap_rows(view: &PerceptionView<'_>) -> Vec<String> {
 
 /// The `fire` layer: every burning cell the player sees (`PerceptionView::blazes`), in position
 /// order, with the terrain it was by id, how long ago it caught, and how long it burns on by that
-/// terrain's `burn`: `(12, 5) tall_grass caught 6 s ago, out in 12 s`; `no fire in sight`.
+/// terrain's `burn`: `(12, 5) tall_grass caught 6 s ago, out in 12 s`; then every cell in sight
+/// waiting beside it to catch (`PerceptionView::catches`): `(13, 5) grass catches in 34 s`;
+/// `no fire in sight`.
 pub(super) fn fire_rows(view: &PerceptionView<'_>) -> Vec<String> {
     let content = view.content();
     let now = view.time().seconds();
@@ -82,6 +84,13 @@ pub(super) fn fire_rows(view: &PerceptionView<'_>) -> Vec<String> {
             let left = burns.saturating_sub(ago);
             format!("{p} {} caught {ago} s ago, out in {left} s", from.id)
         })
+        .chain(view.catches().into_iter().filter_map(|(p, at)| {
+            let crate::perception::CellView::Visible(t) = view.cell(p) else {
+                return None;
+            };
+            let wait = at.seconds().saturating_sub(now);
+            Some(format!("{p} {} catches in {wait} s", content.terrain(t).id))
+        }))
         .collect();
     if rows.is_empty() {
         vec!["no fire in sight".into()]

@@ -55,7 +55,8 @@ is the Steal skill's use: `Action::Steal(Dir)` (replay text `steal:DIR`, cost `s
   pixie, the nymph, the imp, the succubus, the incubus) take from the player's pack as they
   fight, on a cooldown: `world/creatures/snatch.rs`, documented in `docs/dev/creatures.md` ("Theft and the
   blink"). It picks the stack as `lift` does (loose stacks only, `index(n)` with two or more),
-  in the other direction, with no contest and no deed. Steal does not take it back while the
+  in the other direction, by the same contest (`World::steal_contest_of` with the thief and the
+player swapped, #2582) and with no deed. Steal does not take it back while the
   thief is hostile (refused, as at anyone hostile): what it took falls where it dies.
 - **Shared with the Pilfer power** (#2119, #2138; docs/dev/magic-items.md "Unique items"):
   `World::pockets` (what may be taken), `World::take_from` (the stack moved into the player's

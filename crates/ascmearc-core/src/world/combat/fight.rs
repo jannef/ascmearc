@@ -828,7 +828,7 @@ impl World {
     }
 
     /// The side of actor `id` an attack strikes, a `missile` (a shot, a throw, a trap's) or
-    /// not: Deflect missiles adds its Dodge against missiles, and Parry
+    /// not: Dodge missiles adds its Dodge against missiles, and Parry
     /// counts against blows only, but for one with Measure (a weapon ability).
     pub(crate) fn target_against(&self, id: ActorId, missile: bool) -> Target {
         self.target_shot(id, missile, false)

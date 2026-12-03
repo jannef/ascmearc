@@ -358,6 +358,16 @@ impl<'a> PerceptionView<'a> {
             .collect()
     }
 
+    /// Every cell in sight that stands beside fire waiting to catch, and the moment it will if
+    /// fire stays beside it until then (`world/levels/fire.rs`), in position order: what the
+    /// fire's front is drawn to reach next. A cell out of sight: nothing.
+    pub fn catches(&self) -> Vec<(Pos, crate::time::GameTime)> {
+        (self.level.catching.iter())
+            .filter(|&(&p, _)| self.snapshot.is_visible(p))
+            .map(|(&p, &at)| (p, at))
+            .collect()
+    }
+
     /// The altar at `p` as the player sees or remembers it, on the altar terrain or a spent
     /// one (as the cell looks to them): its side, which its glow shows, and the church it is
     /// named for, which its look tells. `None` where they know no altar, or one with no record.

@@ -6,26 +6,36 @@
 //!   left on a cell): a cell whose terrain has a `burn` turns its `burning` terrain, whose light
 //!   the light cache re-derives as `set_terrain` changes it, and is kept in
 //!   [`LevelState::burning`] ([`Blaze`]: what it was, when it caught). Never on the overworld.
+//! - **Exposure** (#2603): a burnable cell catches only once it has stood beside fire, without a
+//!   break, for its terrain's `catch` time under the weather over it (clear under a roof and
+//!   below ground; [`World::weather_over`]). As a cell catches, each burnable neighbour not yet
+//!   burning or catching is given its catch moment in [`LevelState::catching`], by the weather
+//!   at that moment; as a fire goes out (or is doused), a neighbour whose catch is still to come
+//!   and that has no burning neighbour left is spared. A catch due at the very moment its last
+//!   burning neighbour burns out still comes, and a neighbour catching at the moment another
+//!   goes out is no break, whatever the cells' order. Rain puts nothing out: it only makes the wait long,
+//!   so wet grass beside short-lived grass fire never catches, while a tree's long fire lights it.
 //! - **Spread and burn-out** ([`World::fires_burn`], at the end of every turn on the current
-//!   level): every burning cell has one event due at a time in [`LevelState::burn_due`], ordered
-//!   by (game time, cell): `spreads` seconds after it caught it sets the burnable terrain on its
-//!   eight neighbours alight at that very moment, and `burns` seconds after it caught it becomes
-//!   its `leaves` (a laid web the ground it covered, which may then catch in turn; a feature
-//!   with none, a web or furniture, the ground its cell keeps, `crate::ground`). Events are taken
-//!   earliest first, so a chain keeps its own game time however long a turn or a rest was, and
-//!   a turn costs only the events due in it: nothing scans the level.
+//!   level): every burning cell (its burn-out, `burns` seconds after it caught) and every
+//!   catching cell (its catch) has one event due in [`LevelState::burn_due`], ordered by (game
+//!   time, cell). Burnt out, a cell becomes its `leaves` (a laid web the ground it covered, which
+//!   may then catch in turn; a feature with none, a web or furniture, the ground its cell keeps,
+//!   `crate::ground`). Events are taken earliest first, so a chain keeps its own game time
+//!   however long a turn or a rest was, and a turn costs only the events due in it: nothing scans
+//!   the level.
 //! - **Soot**: a burn-out chars what it stood beside, and a feature burnt away to its ground its
 //!   own cell (`world/combat/sear.rs`, [`crate::scorch::burn_out`]): a stain no rule reads.
 //! - **Harm** ([`World::fire_turn_start`], [`World::fire_tread`]): whoever starts a turn in a
 //!   burning cell or steps into one takes the rules' `harm`, less resistance, as `Harm::Fire`:
 //!   a kill is no one's.
 //! - **Douse** ([`World::douse_fires`]): a spell that douses fire puts the cells out; each is
-//!   what it was before it caught.
+//!   what it was before it caught, and starts its wait again beside a fire still burning.
 //! - **Creatures** go round burning cells (`ai.rs::route` adds the rules' `avoid`) and step out
 //!   of one they stand in ([`World::flee_fire`]), unless fire cannot hurt them.
 //!
-//! Determinism: game time and `BTreeMap`/`BTreeSet` order only; one roll per burn
-//! (`fire/burn/<actor key>`), nothing else draws.
+//! Determinism: game time and `BTreeMap`/`BTreeSet` order only; the weather is a pure function
+//! of the seed and the time (`crate::weather`); one roll per burn (`fire/burn/<actor key>`),
+//! nothing else draws.
 
 use crate::action::Event;
 use crate::combat::Blow;
@@ -36,6 +46,7 @@ use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::rng::draw;
 use crate::time::{Duration, GameTime};
+use crate::weather::{self, Weather};
 use crate::world::combat::fight::{self, Harm};
 use crate::world::creatures::ai::Plan;
 use crate::world::{ActorId, LevelState, World};
@@ -48,23 +59,13 @@ pub struct Blaze {
     pub(crate) from: crate::content::TerrainId,
     /// When it caught.
     pub(crate) lit: GameTime,
-    /// Whether it has set its neighbours alight; its next event is then its burn-out.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub(crate) spread: bool,
 }
 
 impl Blaze {
-    /// When its next event is due: its spread, then its burn-out.
+    /// When it burns out.
     fn due(&self, content: &crate::content::Content) -> GameTime {
-        let Some(burn) = content.terrain(self.from).burn else {
-            return self.lit;
-        };
-        let after = if self.spread {
-            burn.burns
-        } else {
-            burn.spreads
-        };
-        self.lit + Duration::seconds(u64::from(after))
+        let burns = content.terrain(self.from).burn.map_or(0, |b| b.burns);
+        self.lit + Duration::seconds(u64::from(burns))
     }
 }
 
@@ -72,6 +73,27 @@ impl LevelState {
     /// Whether cell `p` is burning.
     pub(crate) fn is_burning(&self, p: Pos) -> bool {
         self.burning.contains_key(&p)
+    }
+
+    /// Whether a cell beside `p` is burning.
+    fn fire_beside(&self, p: Pos) -> bool {
+        Dir::ALL.iter().any(|&d| self.is_burning(p.step(d)))
+    }
+
+    /// Whether a cell beside `p` is burning at `when`: burning now, or catching at that very
+    /// moment (an event of the same moment still to come), so that a fire going out as another
+    /// beside the same cell catches is no break, whichever of the two is taken first.
+    fn fire_beside_at(&self, p: Pos, when: GameTime) -> bool {
+        (Dir::ALL.iter())
+            .map(|&d| p.step(d))
+            .any(|q| self.is_burning(q) || self.catching.get(&q) == Some(&when))
+    }
+
+    /// Cell `p` waits to catch no more: its catch, if any, is dropped.
+    fn spare(&mut self, p: Pos) {
+        if let Some(at) = self.catching.remove(&p) {
+            self.burn_due.remove(&(at, p));
+        }
     }
 }
 
@@ -112,20 +134,85 @@ impl World {
             return false;
         };
         self.set_terrain(p, burn.burning);
-        let blaze = Blaze {
-            from,
-            lit: at,
-            spread: false,
-        };
+        let blaze = Blaze { from, lit: at };
         let due = blaze.due(&self.content);
         let level = self.state.current_mut();
+        level.spare(p);
         level.burning.insert(p, blaze);
         level.burn_due.insert((due, p));
+        // Its burnable neighbours start their wait (module docs).
+        let mut wet = None;
+        for d in Dir::ALL {
+            self.wait_to_catch(p.step(d), at, &mut wet);
+        }
         true
     }
 
+    /// Cell `p` of the current level stands beside fire from `since`: unless it burns or waits
+    /// already, or never burns, it is given its catch moment, its terrain's `catch` under the
+    /// weather over it then. `open` caches the weather under the open sky at `since`.
+    fn wait_to_catch(&mut self, p: Pos, since: GameTime, open: &mut Option<Weather>) {
+        let level = self.state.current();
+        if level.is_burning(p) || level.catching.contains_key(&p) {
+            return;
+        }
+        let Some(burn) = (level.terrain_at(p)).and_then(|t| self.content.terrain(t).burn) else {
+            return;
+        };
+        let weather = if self.sheltered(p) {
+            Weather::Clear
+        } else {
+            *open.get_or_insert_with(|| self.weather_at(since))
+        };
+        let at = since + Duration::seconds(u64::from(burn.catch.under(weather)));
+        let level = self.state.current_mut();
+        level.catching.insert(p, at);
+        level.burn_due.insert((at, p));
+    }
+
+    /// Whether cell `p` of the current level is out of the weather: below ground, or under a
+    /// roof (its terrain's, or the ground a feature on it stands on).
+    fn sheltered(&self, p: Pos) -> bool {
+        let level = self.state.current();
+        let roofed = |t: Option<crate::content::TerrainId>| {
+            t.is_some_and(|t| self.content.terrain(t).roofed)
+        };
+        !level.kind.is_sky_exposed()
+            || roofed(level.terrain_at(p))
+            || roofed(level.ground_at(&self.content, p))
+    }
+
+    /// The weather under the open sky at `at` (the dev override while it lasts).
+    fn weather_at(&self, at: GameTime) -> Weather {
+        let over = self.state.weather_override.as_ref();
+        weather::weather_at(self.state.seed, at, self.content.climate(), over)
+    }
+
+    /// The weather a fire on cell `p` of the current level catches by now (module docs): the
+    /// open sky's, or clear out of it. Dev and tests.
+    pub fn weather_over(&self, p: Pos) -> Weather {
+        if self.sheltered(p) {
+            Weather::Clear
+        } else {
+            self.weather_at(self.state.time)
+        }
+    }
+
+    /// The fire beside the cells around `p` of the current level may have gone out at `when`:
+    /// each that waits to catch later and has no burning neighbour left is spared.
+    fn spare_around(&mut self, p: Pos, when: GameTime) {
+        for d in Dir::ALL {
+            let q = p.step(d);
+            let level = self.state.current_mut();
+            if level.catching.get(&q).is_some_and(|&at| at > when) && !level.fire_beside_at(q, when)
+            {
+                level.spare(q);
+            }
+        }
+    }
+
     /// The end of a turn (module docs): on the current level, every event of fire due by now,
-    /// earliest first: a spread to the neighbours, or a burn-out.
+    /// earliest first: a catch, or a burn-out.
     pub(in crate::world) fn fires_burn(&mut self, events: &mut Vec<Event>) {
         let now = self.state.time;
         loop {
@@ -137,26 +224,15 @@ impl World {
                 return;
             }
             level.burn_due.pop_first();
-            let Some(blaze) = level.burning.get(&p).copied() else {
-                continue;
-            };
-            if blaze.due(&self.content) != when {
-                continue;
-            }
-            if blaze.spread {
-                self.fire_out(p, blaze, when, events);
+            if let Some(blaze) = level.burning.get(&p).copied() {
+                if blaze.due(&self.content) == when {
+                    self.fire_out(p, blaze, when, events);
+                }
                 continue;
             }
-            let spread = Blaze {
-                spread: true,
-                ..blaze
-            };
-            let next = spread.due(&self.content);
-            let level = self.state.current_mut();
-            level.burning.insert(p, spread);
-            level.burn_due.insert((next, p));
-            for d in Dir::ALL {
-                self.set_alight(p.step(d), when);
+            if level.catching.get(&p) == Some(&when) {
+                level.catching.remove(&p);
+                self.set_alight(p, when);
             }
         }
     }
@@ -166,6 +242,13 @@ impl World {
     /// burns away to the ground its cell keeps (`crate::ground`), else to its own default.
     fn fire_out(&mut self, p: Pos, blaze: Blaze, when: GameTime, events: &mut Vec<Event>) {
         self.state.current_mut().burning.remove(&p);
+        self.burn_away(p, blaze, when, events);
+        // After a laid web's ground has caught in its place: no break beside it.
+        self.spare_around(p, when);
+    }
+
+    /// Burnt-out cell `p` becomes what its fire leaves ([`Self::fire_out`]).
+    fn burn_away(&mut self, p: Pos, blaze: Blaze, when: GameTime, events: &mut Vec<Event>) {
         let from = self.content.terrain(blaze.from);
         let Some(burn) = from.burn else {
             return;
@@ -190,8 +273,11 @@ impl World {
     }
 
     /// A spell that douses fire reached `cells` of the current level: the burning ones go out,
-    /// each what it was before it caught.
+    /// each what it was before it caught; the cells beside them with no fire left beside them
+    /// wait no more, and a doused cell beside a fire still burning starts its wait again.
     pub(in crate::world) fn douse_fires(&mut self, cells: &[Pos]) {
+        let now = self.state.time;
+        let mut out = Vec::new();
         for &p in cells {
             let Some(blaze) = self.state.current_mut().burning.remove(&p) else {
                 continue;
@@ -199,6 +285,14 @@ impl World {
             let due = blaze.due(&self.content);
             self.state.current_mut().burn_due.remove(&(due, p));
             self.set_terrain(p, blaze.from);
+            out.push(p);
+        }
+        let mut wet = None;
+        for &p in &out {
+            self.spare_around(p, now);
+            if self.state.current().fire_beside(p) {
+                self.wait_to_catch(p, now, &mut wet);
+            }
         }
     }
 
@@ -306,5 +400,10 @@ impl World {
     /// Dev: the current level's burning cells, in position order.
     pub fn burning(&self) -> impl Iterator<Item = (Pos, &Blaze)> {
         self.state.current().burning.iter().map(|(&p, b)| (p, b))
+    }
+
+    /// Dev: the current level's cells waiting to catch, and when they will, in position order.
+    pub fn catching(&self) -> impl Iterator<Item = (Pos, GameTime)> {
+        self.state.current().catching.iter().map(|(&p, &t)| (p, t))
     }
 }

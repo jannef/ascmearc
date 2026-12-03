@@ -1,0 +1,26 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Welcome to Showcase. Press ? for controls.
+
+
+
+
+
+
+                    ┌─ Settings ───────────────────────────────────────────────┐
+                    │                                                          │
+                    │   1  Controls                                            │
+                    │   2  Graphics                                            │
+                    │ > 3  Effects                                             │
+                    │   4  Sound                                               │
+                    │   5  Language and units                                  │
+                    │                                                          │
+                    │   Where are my files?                                    │
+                    │   Reset to defaults                                      │
+                    │   Back                                                   │
+                    │                                                          │
+                    │ Reduced effects, each effect, the lighting, motion.      │
+                    │ ↑↓ select   Enter open   1–5 page   Esc back             │
+                    └──────────────────────────────────────────────────────────┘

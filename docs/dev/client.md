@@ -1473,8 +1473,8 @@ for the host's side of it (20.26 MB, 6.58 MB gzipped).
   (`xtask/src/web_audio.rs`, "The web's output"). **`cargo xtask web-smoke <chrome>`**
   plays it (`xtask/web-smoke.mjs`: creation, five turns, the save in localStorage, a reload
   and Quit both resumed, the sound running after the first keys; `--lang fi` too) in headless
-  Chromium, muted, and then tests the sound on a page of its own (`xtask/web-audio-smoke.mjs`). CI's `wasm32 check` job checks
-  the page's start (`page.rs`) and builds the engine's web-host example (`examples/web-host.rs`, wasm32 only) on a PR that touches the build; its `web` and `web-smoke` jobs build and play it
+  Chromium, muted, and then tests the sound on a page of its own (`xtask/web-audio-smoke.mjs`). CI's `wasm32 check` job runs clippy
+  (`-D warnings`) for wasm32 on the client and core (the page's start, `page.rs`, and the rest of the web-only code), on the web's audio module alone (its synth, sfx, and music without the features core adds), and on the engine's web-host example (`examples/web-host.rs`, wasm32 only) on a PR that touches the build; `Release configuration` checks the `font-subset` feature; its `web` and `web-smoke` jobs build and play it
   on pushes to `main`, and the `Release` workflow publishes it.
 
 **What it weighs and costs** (2026-12-01, macOS, an M5 Pro; the method of #2227's step 0, whose

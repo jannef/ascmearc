@@ -1,10 +1,10 @@
 [[status]]
 id = "barkskin"
-name = "Barkskin"
-seen = "bark-skinned"
+name = "Willow's sway"
+seen = "swaying"
 max = 6
 stacking = "refresh"
 eases = 60
 combat = { dodge = 2 }
-start = "Your skin hardens like bark."
-end = "Your skin softens again."
+start = "You sway like a willow in the wind."
+end = "Your swaying stills."

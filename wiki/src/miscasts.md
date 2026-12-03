@@ -53,7 +53,7 @@ and one in five at [rank](learning-spells.md#spell-ranks) 10. A wizard who puts 
 about 5 to 8 all career.
 
 Classes that cast on the side start with little Spellcraft. A [ranger](class-ranger.md) of
-level 6 casting Barkskin miscasts about one cast in four, and a new [bard](class-bard.md)
+level 6 casting Willow's sway miscasts about one cast in four, and a new [bard](class-bard.md)
 casting Mend about one in seven. That is intended. Their miscasts stay in the protected rows (see
 below), and a [skill roll](skills.md#improving-a-skill) or two on Spellcraft at a level-up moves the
 odds a long way. So does [deepening the spell](learning-spells.md#spell-ranks): every rank above the first
