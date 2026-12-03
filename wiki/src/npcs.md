@@ -58,7 +58,7 @@ few words' time: half a normal action, 3 seconds (see
   [Alignment](alignment.md)). They answer with a cold word instead of their greeting and their
   talk.
 - A temple's people serve the Light. They also turn cold to anyone whose
-  [faith](character.md#choosing-a-faith) the [dark powers answer](prayer.md#who-answers),
+  [faith](character.md#your-faith) the [dark powers answer](prayer.md#who-answers),
   whatever their alignment: Sister Hild tells a cultist of the Dark to pray first and come back.
   Every church of the Light is welcome, not only their own: a dwarf of the Spark is greeted in
   the Mynster as a sister would be. Cold or warm, a temple sells its

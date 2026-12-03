@@ -152,11 +152,6 @@ pub struct CharacterSpec {
     /// Left out of the JSON while empty, so replays and saves from before creation picks load.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub talents: Vec<String>,
-    /// The faith chosen at creation, by id (`content/faith.rs`); `None`: the one the race and
-    /// class profess unless another is chosen ([`Content::default_faith`]). Left out of the JSON
-    /// while `None`, so a choice of the default is written as none.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub faith: Option<String>,
 }
 
 /// A date on the calendar that may lie before its year 1: a birth date. `month` is 1 to 12,
@@ -438,7 +433,6 @@ impl CharacterSpec {
             gender,
             class: class.into(),
             talents: Vec::new(),
-            faith: None,
         }
     }
 
@@ -453,23 +447,10 @@ impl CharacterSpec {
         self
     }
 
-    /// This race, gender, and class professing `faith` (by id; `None`: the default).
-    pub fn with_faith(mut self, faith: Option<String>) -> Self {
-        self.faith = faith;
-        self
-    }
-
-    /// The faith the character professes: the chosen one, else the race's and class's default
-    /// ([`Content::default_faith`]); `None` without faiths. An error for an unknown race, class,
-    /// or faith.
+    /// The faith the character starts with: the faith of their people, the race's `faith`
+    /// (#2566; `None` without faiths). An error for an unknown race.
     pub fn faith(&self, content: &Content) -> Result<Option<FaithId>, String> {
-        let (race, class) = (self.race(content)?, self.class(content)?);
-        match &self.faith {
-            Some(id) => (content.faiths().id(id))
-                .map(Some)
-                .ok_or_else(|| format!("unknown faith `{id}`")),
-            None => Ok(content.default_faith(race, class)),
-        }
+        Ok(self.race(content)?.faith)
     }
 
     /// The race, or why there is none.
@@ -486,25 +467,22 @@ impl CharacterSpec {
             .ok_or_else(|| format!("unknown class `{}`", self.class))
     }
 
-    /// Whether `content` has the race, the class, and the faith.
+    /// Whether `content` has the race and the class.
     pub fn check(&self, content: &Content) -> Result<(), String> {
-        self.faith(content).map(|_| ())
+        self.race(content)?;
+        self.class(content).map(|_| ())
     }
 
     /// [`CharacterSpec::check`], and that the class is open to the race and gender (no goblin
-    /// paladin): what `--character` asks of a character. A hidden class passes (the everyday folk
+    /// paladin, no goblin priest: their people's faith has no face): what `--character` asks of
+    /// a character. A hidden class passes (the everyday folk
     /// stay usable there, for development and tests).
     pub fn check_open(&self, content: &Content) -> Result<(), String> {
         let race = self.race(content)?;
         let class = self.class(content)?;
-        if let Some(why) = class.refuses(race, self.gender) {
-            return Err(format!("`{self}` is refused: {why}"));
-        }
-        match (&self.faith, self.faith(content)?) {
-            (Some(name), Some(id)) if !content.faiths_offered(race, class).contains(&id) => Err(
-                format!("`{self}` is refused: the faith `{name}` is not open to them"),
-            ),
-            _ => Ok(()),
+        match class.refuses(race, self.gender) {
+            Some(why) => Err(format!("`{self}` is refused: {why}")),
+            None => Ok(()),
         }
     }
 
@@ -683,7 +661,7 @@ fn starting_stats(
 }
 
 impl fmt::Display for CharacterSpec {
-    /// `race,gender,class`, as on the command line. Never the faith or the talents: the random
+    /// `race,gender,class`, as on the command line. Never the talents: the random
     /// streams keyed by it (`character/rolls/<spec>`, ...) do not move with them.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{},{},{}", self.race, self.gender.id(), self.class)
@@ -693,22 +671,14 @@ impl fmt::Display for CharacterSpec {
 impl FromStr for CharacterSpec {
     type Err = String;
 
-    /// `race,gender,class` (`dwarf,female,warrior`), or with a faith `race,gender,class,faith`
-    /// (`human,male,priest,dark`). Only the gender is checked here; the race, class, and faith
-    /// are checked against content when a run starts ([`CharacterSpec::check`]).
+    /// `race,gender,class` (`dwarf,female,warrior`). Only the gender is checked here; the race
+    /// and class are checked against content when a run starts ([`CharacterSpec::check`]).
     fn from_str(text: &str) -> Result<Self, String> {
         let parts: Vec<&str> = text.split(',').map(str::trim).collect();
-        let (race, gender, class, faith) = match parts[..] {
-            [race, gender, class] => (race, gender, class, None),
-            [race, gender, class, faith] if !faith.is_empty() => {
-                (race, gender, class, Some(faith.to_string()))
-            }
-            _ => {
-                return Err(format!(
-                    "expected RACE,GENDER,CLASS or RACE,GENDER,CLASS,FAITH (e.g. \
-                     dwarf,female,warrior), got `{text}`"
-                ));
-            }
+        let [race, gender, class] = parts[..] else {
+            return Err(format!(
+                "expected RACE,GENDER,CLASS (e.g. dwarf,female,warrior), got `{text}`"
+            ));
         };
         let gender = Gender::from_id(gender).ok_or_else(|| {
             format!("unknown gender `{gender}` (expected male, female, or other)")
@@ -718,7 +688,7 @@ impl FromStr for CharacterSpec {
                 "the race and the class must be named, got `{text}`"
             ));
         }
-        Ok(Self::new(race, gender, class).with_faith(faith))
+        Ok(Self::new(race, gender, class))
     }
 }
 
@@ -813,17 +783,10 @@ mod tests {
         assert_eq!(dwarf.class, "warrior");
         assert_eq!(dwarf.to_string(), "dwarf,female,warrior");
         assert_eq!(spec(" elf , other , wizard "), spec("elf,other,wizard"));
-        // A fourth word is the faith; the spec still prints as race, gender, and class.
-        let priest = spec("human,male,priest,dark");
-        assert_eq!(priest.faith.as_deref(), Some("dark"));
-        assert_eq!(priest.to_string(), "human,male,priest");
-        assert_eq!(dwarf.faith, None);
         for (bad, why) in [
             ("dwarf,female", "expected RACE,GENDER,CLASS"),
-            (
-                "dwarf,female,warrior,spark,extra",
-                "expected RACE,GENDER,CLASS",
-            ),
+            // No faith is chosen (#2566): a fourth word is refused.
+            ("dwarf,female,warrior,spark", "expected RACE,GENDER,CLASS"),
             ("dwarf,female,warrior,", "expected RACE,GENDER,CLASS"),
             ("dwarf,woman,warrior", "unknown gender `woman`"),
             (",male,warrior", "must be named"),
@@ -1274,70 +1237,50 @@ mod tests {
     }
 
     #[test]
-    fn the_faith_is_the_races_unless_chosen_and_the_class_narrows_it() {
+    fn the_faith_is_the_races_and_a_class_its_faith_fails_is_closed_to_them() {
         let content = content();
         let faith = |text: &str| {
             let id = spec(text).faith(&content).expect("known").expect("a faith");
             content.faith(id).id.clone()
         };
-        let offered = |text: &str| {
-            let s = spec(text);
-            let (race, class) = (s.race(&content).unwrap(), s.class(&content).unwrap());
-            (content.faiths_offered(race, class).into_iter())
-                .map(|id| content.faith(id).id.as_str())
-                .collect::<Vec<_>>()
-        };
-        // The race's default, or the one chosen.
+        // Everyone starts with the faith of their people (#2566), whatever the class.
         assert_eq!(faith("human,male,warrior"), "mynster");
-        assert_eq!(faith("human,male,warrior,dark"), "dark");
         assert_eq!(faith("drow,female,priest"), "weaver");
-        // In the order the faiths are listed, the default among them.
-        assert_eq!(offered("human,male,warrior"), ["mynster", "hearth", "dark"]);
-        assert_eq!(offered("elf,male,witch"), ["elder_light"]);
-        // The paladin takes only a holy faith, the priest any with a face.
-        assert_eq!(offered("human,male,paladin"), ["mynster", "hearth"]);
-        assert_eq!(offered("half_orc,male,paladin"), ["mynster"]);
-        assert_eq!(offered("goblin,male,priest"), ["mynster", "dark", "howl"]);
-        assert_eq!(offered("lizardfolk,male,priest"), ["mynster", "hearth"]);
-        // A class that cannot take the race's default falls back to the first of the race's
-        // others that it can, as the race lists them.
-        assert_eq!(faith("goblin,male,priest"), "howl");
-        assert_eq!(faith("lizardfolk,female,priest"), "mynster");
         assert_eq!(faith("goblin,male,warrior"), "big_ones");
-        // `--character` refuses a faith not open to the character, or unknown.
+        assert_eq!(faith("dwarf,male,paladin"), "spark");
+        // A class whose `faith` the race's own fails is closed to the race: the Big Ones and the
+        // Frogs have no face, so no goblin or lizardfolk priest.
         let refused = |text: &str| spec(text).check_open(&content).err();
-        assert_eq!(refused("human,male,priest,dark"), None);
+        assert_eq!(refused("human,male,priest"), None);
         assert_eq!(
-            refused("human,male,paladin,dark").as_deref(),
-            Some("`human,male,paladin` is refused: the faith `dark` is not open to them")
+            refused("goblin,male,priest").as_deref(),
+            Some("`goblin,male,priest` is refused: a goblin cannot be a priest")
         );
-        assert!(refused("elf,male,warrior,mynster").is_some());
-        assert_eq!(
-            refused("human,male,warrior,lamp").as_deref(),
-            Some("unknown faith `lamp`")
+        assert!(refused("lizardfolk,female,priest").is_some());
+        let goblins = content.classes_offered("goblin", Gender::Male);
+        assert!(
+            goblins
+                .iter()
+                .all(|c| c.id != "priest" && c.id != "paladin")
         );
-        // Every race and every class open to it keeps a faith, its own default among them for
-        // every class but the paladin and the priest.
+        assert!(goblins.iter().any(|c| c.id == "warrior"));
+        // Every class open to a race takes the race's own faith.
         for race in &content.races().list {
+            let own = content.faith(race.faith.expect("a faith"));
             for class in content.classes() {
-                let offered = content.faiths_offered(race, class);
                 let open = Gender::ALL
                     .iter()
                     .any(|&g| class.refuses(race, g).is_none());
-                assert!(!open || !offered.is_empty(), "{} {}", race.id, class.id);
-                if class.needs_face.is_none() {
-                    assert!(offered.contains(&race.faith.expect("a faith")));
+                if open && let Some(needs) = class.needs_face {
+                    assert!(needs.allows(own.face), "{} {}", race.id, class.id);
                 }
             }
         }
-        // The start carries it; the faith moves no roll.
-        let a = start(&content, "human,male,priest", 3);
-        let b = start(&content, "human,male,priest,dark", 3);
-        assert_eq!(content.faith(a.faith.expect("a faith")).id, "mynster");
-        assert_eq!(content.faith(b.faith.expect("a faith")).id, "dark");
-        assert_eq!((a.stats, a.skills), (b.stats, b.skills));
-        let json = serde_json::to_string(&b.character.spec).expect("serializes");
-        assert!(json.ends_with(r#""faith":"dark"}"#), "{json}");
+        // The start carries it.
+        let start = start(&content, "human,male,priest", 3);
+        assert_eq!(content.faith(start.faith.expect("a faith")).id, "mynster");
+        let json = serde_json::to_string(&start.character.spec).expect("serializes");
+        assert!(!json.contains("faith"), "{json}");
     }
 
     /// The built-in content without skills: no skills file, and no race or class training any.

@@ -21,9 +21,11 @@
 #                 class keeps its data and stays usable through `--character` and a scenario's
 #                 own character, for development and tests (default false)
 #   faith         the face the character's faith must have (../faiths/): "holy" (the
-#                 paladin) or "any", any face but none (the priest); character creation lists
-#                 only the race's faiths that fit, and `--character` refuses another (default
-#                 none: any faith open to the race). Every race the class is open to must keep one
+#                 paladin) or "any", any face but none (the priest); default none, any faith.
+#                 Everyone starts with the faith of their people (../races.toml), so the class is
+#                 closed to every race whose own faith fails it, as if `races_not` named the race
+#                 (no goblin or lizardfolk priest), and a heretic is taken in only by a church
+#                 that fits
 #   stats        adjustments to the starting scores by stat id (strength, dexterity, toughness,
 #                 intelligence, willpower, presence; a missing one 0): a number (`1`) or
 #                 dice (`"1d3+1"`), rolled in the background when the character is made,

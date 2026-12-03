@@ -1,7 +1,8 @@
 # Faiths
 
 What a character professes (#2179, slice S1 of `docs/design/prayer.md` §11.1; the lore is
-`docs/design/religions.md`). A faith is chosen at creation and kept on the character. Prayer
+`docs/design/religions.md`). A new character starts with the faith of their people, the race's
+`faith` (#2566: creation has no faith step), and keeps it on the character. Prayer
 reads it (S2, `docs/dev/prayer.md`): who answers is the faith's face, whether the god hears
 anywhere is its `answers` and `listens`, and it may say the prayer's lines its own way. Its
 **side** says which altars are its faithful's own ("Altars" below, S3), and praying at an altar
@@ -16,10 +17,10 @@ other face coldly ("Temples", S6).
 
 | Module | What it holds |
 |---|---|
-| `content/faith.rs` | `FaithId` (an index in path order, saved), `FaithDef` (`id`, `name`, `description`, `face: Option<Face>`, `side: Option<Alignment>`, `glow`, `altar_description`, `answers`, `listens`, `words`, `uses`, `piety`; `hears_anywhere`), `Faiths` (`list`, `get`, `id`, `is_empty`), `Listens` (anywhere, altar), `NeedsFace` (holy, any; `allows`); the loader (`Content::load_faiths`, then `resolve_faiths` once races and classes are in) and the reads `Content::faiths`, `faith`, `faiths_offered(race, class)`, `default_faith(race, class)`. A faith's face is the prayer's `Face` (`content/prayer.rs`), `None` for a faith with no face |
-| `content/race.rs` | `RaceDef::faith` (the default) and `faiths` (the others open, in the race's order), resolved from `faith_spec`/`faiths_spec` |
-| `content/class.rs` | `ClassDef::needs_face`: a class file's `faith` (`"holy"` the paladin, `"any"` the priest) |
-| `character.rs` | `CharacterSpec::faith` (an id, `None`: the default), `with_faith`, `faith(content)` (the chosen one, else `default_faith`), `check` and `check_open` (an unknown faith; one not offered), `Start::faith` |
+| `content/faith.rs` | `FaithId` (an index in path order, saved), `FaithDef` (`id`, `name`, `description`, `face: Option<Face>`, `side: Option<Alignment>`, `glow`, `altar_description`, `answers`, `listens`, `words`, `uses`, `piety`; `hears_anywhere`), `Faiths` (`list`, `get`, `id`, `is_empty`), `Listens` (anywhere, altar), `NeedsFace` (holy, any; `allows`); the loader (`Content::load_faiths`, then `resolve_faiths` once races and classes are in) and the reads `Content::faiths`, `faith`, `faiths_open(race, class)`; `close_classes` fills `ClassDef::closed_by_faith`. A faith's face is the prayer's `Face` (`content/prayer.rs`), `None` for a faith with no face |
+| `content/race.rs` | `RaceDef::faith` (the faith of their people) and `faiths` (the others open to a heretic of the race, in the race's order), resolved from `faith_spec`/`faiths_spec` |
+| `content/class.rs` | `ClassDef::needs_face`: a class file's `faith` (`"holy"` the paladin, `"any"` the priest); `closed_by_faith`, the races whose own faith fails it, refused by `ClassDef::refuses` like `races_not` |
+| `character.rs` | `CharacterSpec::faith(content)` (the race's `faith`), `Start::faith` |
 | `world/turn/actor.rs` | `Actor::faith: Option<FaithId>`: set in `World::begin` from `Start::faith`, and changed in play only by heresy's conversion (`world/faith/heresy.rs`); `None` for every creature; saved and hashed, left out while `None` |
 | `perception/truth.rs` | `PerceptionView::own_faith` (the player knows their faith) |
 | `content/lexicon.rs`, `content/data_line.rs` | `faith:<id>`, the name (a proper name with its own article, its label as written: "the Mynster"), and the lines of data `faith:<id>.description`, `faith:<id>.words.<field>`, and `faith:<id>.use.<use>` |
@@ -34,7 +35,7 @@ other face coldly ("Temples", S6).
 
 ## Data
 
-`assets/data/faiths/NNN-<id>.toml`, one `[[faith]]` a file, listed at creation in path order;
+`assets/data/faiths/NNN-<id>.toml`, one `[[faith]]` a file, in path order (the order of `Faiths::list`);
 the field reference is `faiths/README.toml`. Thirteen faiths: the Light's five churches (the
 Mynster, the Hearth, the Spark, the Glimmering, the Elder Light; holy, goodly), the Dark and the five dark ones (the Howl, the Weaver, the Never-Full, the
 Reckoner, the Old Scales), and two with no face (the Frogs Beyond, `answers = false`; the Big
@@ -43,28 +44,28 @@ Ones, `listens = "altar"`). Each may say its prayers' lines its own way (`[faith
 two with no face say `silent`, the reason the abilities menu greys Pray with). The table is optional: without it
 no one has a faith and a race may not name one.
 
-`races.toml`: `faith` (the default, required when there are faiths) and `faiths` (the others
-open, in the order a class that cannot take the default falls back to them); the lore's §7
-table. A class's `faith` (`classes/README.toml`) narrows the list by face.
+`races.toml`: `faith` (the faith of their people, required when there are faiths) and `faiths`
+(the other churches open to them, which may take in a heretic of the race); the lore's §7
+table. A class's `faith` (`classes/README.toml`) needs a face.
 
 Load checks: unique ids; a `glow` names a light; a faith with no face says how it does not answer (`answers = false` or `listens = "altar"`); every race names
-a known default and known others, never the default among them nor one twice; and every race a
-class is open to (with any gender) keeps at least one faith that class allows.
+a known faith of its own and known others, never its own among them nor one twice.
 
 ## The rule
 
-- **Offered** (`Content::faiths_offered`): the race's default and its others, in faith order,
-  those whose face the class's `needs_face` allows (`NeedsFace::Holy`: a holy face; `Any`: holy
-  or dark). A human paladin: the Mynster and the Hearth; a goblin priest: the Mynster, the Dark,
-  the Howl.
-- **Default** (`Content::default_faith`): the race's default if the class allows it, else the
-  first of the race's others that it does (a goblin priest: the Howl; a lizardfolk priest: the
-  Mynster).
-- **The spec**: `CharacterSpec::faith` is `None` for the default, so a choice of it is written as
-  none (character creation's `Draft::spec` leaves it out); `--character human,male,priest,dark`
-  names another. Its `Display` stays `race,gender,class`: the random streams keyed by it never
-  move with the faith, so a faith changes no roll. A scenario's own character, a replay, and a
-  save are not checked against what is offered.
+- **At creation** (#2566, the owner: "let's give everyone 'the faith of your people' by
+  default. changing the faith can become a minigoal in itself"): no step chooses a faith; every
+  character starts with their race's `faith` (`CharacterSpec::faith`), and the spec carries no
+  faith (`--character` takes none).
+- **Closed classes** (`close_classes` in `content/faith.rs`, once races and classes are loaded):
+  a class whose `needs_face` (`NeedsFace::Holy`: a holy face; `Any`: holy or dark) the race's
+  own faith fails is closed to the race (`ClassDef::closed_by_faith`), so creation does not list
+  it, its Random never draws it, and `--character` refuses it, as `races_not` does. With the
+  shipped data: no goblin priest (the Big Ones) and no lizardfolk priest (the Frogs Beyond); the
+  paladin's `races_not` already names every race whose faith is not holy.
+- **Open** (`Content::faiths_open`): the race's own and its others, in faith order, those whose
+  face the class's `needs_face` allows: the churches that may take in a heretic (below). A human
+  paladin: the Mynster and the Hearth; a human priest: the Mynster, the Hearth, the Dark.
 
 ## Altars
 
@@ -144,8 +145,8 @@ the strain rises by `prayer.toml`'s `heresy_strain` (200, `World::raise_strain`,
 `prayed_evil` −10; no piety table names them); the god's wrath (`World::divine_wrath`,
 `Trigger::Heresy`, keyed `wrath/heresy/<n>`, the forsaken faith's `heresy` line, its tier by the
 strain now). Then, unless the player died of it (`state.death`): at a score of 0 or below with
-their god, and an altar named for a church their race and class are offered by creation's rules
-(`Content::faiths_offered`), **conversion**: the church's score is written as it stands (0 for a
+their god, and an altar named for a church open to their race and class
+(`Content::faiths_open`), **conversion**: the church's score is written as it stands (0 for a
 god never served: never `piety_start`'s class start), `Actor::faith` becomes the church, and the
 new faith's `taken` line is said. Otherwise the altar's `stranger` line (the named church's
 `[faith.words] stranger`, else the altar face's). No price beyond the 300, nothing mended, no
@@ -278,22 +279,21 @@ the in-world reason stays what each people believes. A reviewer refuses text tha
 
 ## Shown
 
-Character creation's Faith step after the class (`ui/chargen_screen.rs`, `Step::Faith`, `--screen
-faith`; the default preselected with the line "The faith of your people."; skipped for content
-without faiths), the summary's Faith row (a way back to the step), the character screen's
+No creation step (#2566): the summary's Faith line after Alignment (`ui/chargen_screen.rs`;
+left out for content without faiths), the character screen's
 `Faith` row after Alignment (`ui/character_screen.rs`), the `stats` dump's `Faith the Mynster`,
 JSON `faith: "mynster"`, and the `progress` dev layer's prayer row (`faith mynster`). Text
-snapshots: `faith-screen`, `faith-screen-goblin-priest`, `character-summary`,
-`character-screen`.
+snapshots: `class-screen-goblin` (no priest), `character-summary`, `character-screen`.
 
 ## Tests
 
 `content/faith_tests.rs` (the faiths in order with their faces, sides, and glows; a `side` of
 its own; the loader's
-refusals of faiths, races, and a class's narrowing; no faiths, no race may name one),
-`character.rs` (`the_faith_is_the_races_unless_chosen_and_the_class_narrows_it`: the defaults,
-the offered lists, the fallback, `check_open`, the start's faith moving no roll, the spec's JSON;
-`specs_parse_and_print_as_race_gender_class`: the fourth word), `ui/chargen_screen.rs`, the dump
+refusals of faiths and races; a class closed by the race's own faith; no faiths, no race may
+name one), `character.rs` (`the_faith_is_the_races_and_a_class_its_faith_fails_is_closed_to_them`:
+the race's faith, the closed classes, `check_open`, the spec's JSON without a faith;
+`specs_parse_and_print_as_race_gender_class`: a fourth word refused), `ui/chargen_screen.rs`
+(`a_class_their_peoples_faith_fails_is_not_offered`), the dump
 test `stats_show_the_players_scores_and_actors_show_everyones`. Altars: `content/altar_tests.rs`
 (the kinds and weights load, the legend's and the rooms' records and their refusals, a bare
 altar refused in a campaign), `mapgen/altar_tests.rs` (generated records by the weights, a

@@ -72,7 +72,7 @@ you never choose them, they work by themselves as you fight. They have their own
   ([Long reach](talents-fighting.md#talent-long-reach) adds to that). It is refused, costing nothing, for
   Exploit's reasons, a target out of reach, or a wall or creature you see in the way (see
   [Thrown exploit](openings.md#thrown-exploit)).
-- **[Pray](abilities.md#ability-pray)**, under Faith: everyone with a [faith](character.md#choosing-a-faith)
+- **[Pray](abilities.md#ability-pray)**, under Faith: everyone with a [faith](character.md#your-faith)
   has it. You pray to your god in the time of a spell, and what ails you is mended. The menu
   names it by your [standing](piety.md#your-standing) with your god, which decides how much a
   prayer mends: a Bede at first, an Orison and the names after it as your god thinks better of

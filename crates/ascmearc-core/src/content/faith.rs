@@ -1,8 +1,8 @@
 //! Faiths (`assets/data/faiths/`, one faith a file; `docs/dev/faith.md`, the design
-//! `docs/design/prayer.md` §3 and §10): what a character professes, chosen at creation among
-//! their race's open faiths (`races.toml`'s `faith`, the default, and `faiths`, the others), a
-//! class narrowing the list by the face it needs (a class file's `faith`: the paladin a holy one,
-//! the priest any with a face).
+//! `docs/design/prayer.md` §3 and §10): what a character professes, the faith of their people
+//! from creation (`races.toml`'s `faith`; #2566), and a class closed to a race whose faith lacks
+//! the face it needs (a class file's `faith`: the paladin a holy one, the priest any with a face).
+//! A heretic may be taken in by another of their race's open faiths (`faiths`).
 //!
 //! A faith's **face** is who answers its prayers, one of the prayer's [`Face`]s (holy: the
 //! Light's churches; dark: the Dark and the deep powers) or none (the Frogs Beyond, the Big Ones).
@@ -25,7 +25,7 @@ use std::collections::BTreeMap;
 /// Where the faiths are, for errors.
 const DIR: &str = "data/faiths/";
 
-/// Index of a faith in [`Faiths`], in path order: the order creation lists them.
+/// Index of a faith in [`Faiths`], in path order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct FaithId(pub u8);
 
@@ -253,7 +253,7 @@ pub struct FaithDef {
     pub id: String,
     /// How the game names it ("the Mynster"): the lexicon's `faith:<id>`.
     pub name: String,
-    /// One line, shown at creation: the line of data `faith:<id>.description`.
+    /// One line of what it is: the line of data `faith:<id>.description`.
     pub description: String,
     /// Who answers it (the prayer's faces); `None`: nothing does as a god does.
     pub face: Option<Face>,
@@ -299,7 +299,7 @@ impl Faiths {
         self.defs.is_empty()
     }
 
-    /// Every faith with its id, in the order creation lists them.
+    /// Every faith with its id, in path order.
     pub fn list(&self) -> impl Iterator<Item = (FaithId, &FaithDef)> {
         (self.defs.iter().enumerate()).map(|(i, d)| (FaithId(i as u8), d))
     }
@@ -380,8 +380,8 @@ impl Faiths {
 }
 
 /// Resolves the races' `faith` and `faiths` against the faiths: with faiths, every race has a
-/// known default and others open that are known, never the default, and none twice; without
-/// them, no race names one.
+/// known faith of its people and others open that are known, never its own, and none twice;
+/// without them, no race names one.
 pub(super) fn resolve_races(races: &mut Races, faiths: &Faiths) -> Result<(), ContentError> {
     for race in &mut races.list {
         let err =
@@ -408,7 +408,7 @@ pub(super) fn resolve_races(races: &mut Races, faiths: &Faiths) -> Result<(), Co
         for name in &race.faiths_spec {
             let id = known(name)?;
             if id == default {
-                return Err(err(format!("`faiths` names its default `{name}`")));
+                return Err(err(format!("`faiths` names its own `{name}`")));
             }
             if others.contains(&id) {
                 return Err(err(format!("`faiths` names `{name}` twice")));
@@ -421,28 +421,22 @@ pub(super) fn resolve_races(races: &mut Races, faiths: &Faiths) -> Result<(), Co
     Ok(())
 }
 
-/// Checks the classes against the races: a class whose `faith` narrows the list leaves every
-/// race it is open to (with any gender) at least one faith.
-fn check_classes(content: &Content) -> Result<(), ContentError> {
-    if content.faiths.is_empty() {
-        return Ok(());
+/// Closes each class whose `faith` a race's own faith fails to that race (no goblin priest: the
+/// Big Ones have no face): everyone starts with the faith of their people, so creation does not
+/// offer the class to them and `--character` refuses it ([`ClassDef::refuses`]).
+fn close_classes(classes: &mut [ClassDef], races: &Races, faiths: &Faiths) {
+    if faiths.is_empty() {
+        return;
     }
-    for class in content.classes() {
-        for race in &content.races().list {
-            let open =
-                (crate::character::Gender::ALL.iter()).any(|&g| class.refuses(race, g).is_none());
-            if open && content.faiths_offered(race, class).is_empty() {
-                return Err(ContentError::new(
-                    &class.file,
-                    format!(
-                        "class `{}`: no faith open to race `{}` has the face it needs",
-                        class.id, race.id
-                    ),
-                ));
-            }
-        }
+    for class in classes {
+        let Some(needs) = class.needs_face else {
+            continue;
+        };
+        class.closed_by_faith = (races.list.iter())
+            .filter(|r| !needs.allows(r.faith.and_then(|f| faiths.get(f).face)))
+            .map(|r| r.id.clone())
+            .collect();
     }
-    Ok(())
 }
 
 impl Content {
@@ -459,10 +453,12 @@ impl Content {
         Ok(())
     }
 
-    /// Resolves the races' faiths, then checks the classes' narrowing: once both are loaded.
+    /// Resolves the races' faiths, then closes the classes whose `faith` a race's own fails:
+    /// once both are loaded.
     pub(super) fn resolve_faiths(&mut self) -> Result<(), ContentError> {
         resolve_races(&mut self.races, &self.faiths)?;
-        check_classes(self)
+        close_classes(&mut self.classes, &self.races, &self.faiths);
+        Ok(())
     }
 
     /// The faiths (empty without `data/faiths/`).
@@ -475,25 +471,15 @@ impl Content {
         self.faiths.get(id)
     }
 
-    /// The faiths creation offers a character of `race` and `class`, in the order it lists them:
-    /// the race's default and its others open, those whose face the class's `faith` allows.
-    pub fn faiths_offered(&self, race: &super::RaceDef, class: &ClassDef) -> Vec<FaithId> {
+    /// The faiths a character of `race` and `class` may hold, in the order the faiths are
+    /// listed: the race's own and its others open (`faiths` in `data/races.toml`), those whose
+    /// face the class's `faith` allows. A heretic is taken in only by one of them
+    /// (`world/faith/heresy.rs`); a new character holds the race's own.
+    pub fn faiths_open(&self, race: &super::RaceDef, class: &ClassDef) -> Vec<FaithId> {
         (self.faiths.list())
             .filter(|(id, _)| race.faith == Some(*id) || race.faiths.contains(id))
             .filter(|(_, def)| class.needs_face.is_none_or(|n| n.allows(def.face)))
             .map(|(id, _)| id)
             .collect()
-    }
-
-    /// The faith a character of `race` and `class` professes when none is chosen: the race's
-    /// default if the class allows it, else the first of its others open that the class allows
-    /// (as the race lists them: a goblin priest the Howl); `None` without faiths.
-    pub fn default_faith(&self, race: &super::RaceDef, class: &ClassDef) -> Option<FaithId> {
-        let allowed =
-            |id: &FaithId| (class.needs_face).is_none_or(|n| n.allows(self.faith(*id).face));
-        (race.faith.iter())
-            .chain(&race.faiths)
-            .copied()
-            .find(allowed)
     }
 }

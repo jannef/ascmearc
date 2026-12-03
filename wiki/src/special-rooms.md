@@ -198,7 +198,7 @@ where a dungeon favours or bans nothing. "Only" says where it can come at all.
 - **Shrine.** A squat stone shrine stands in the middle of the room. Like an altar it has
   a side, but only good or evil, either as likely, and its stone's light
   tells which: gold for good, red for evil. It cares only whether your
-  [faith](character.md#choosing-a-faith) is of its side: a goodly faith is of the good side, a
+  [faith](character.md#your-faith) is of its side: a goodly faith is of the good side, a
   wicked one of the evil side. Your [alignment](alignment.md) does not matter.
   - Of its side, you [heal](healing.md#how-fast-you-heal) twice as fast inside ("You feel welcome here.").
   - Of the other side, you are [Unwelcome](status-list.md#status-unwelcome) (see
