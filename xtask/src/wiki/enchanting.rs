@@ -63,9 +63,7 @@ fn made_percent(bonus: i32, against: i32) -> f64 {
 /// at their reach (Unbind: from an item of the weakest tiers to one of the highest, item level
 /// 40); then the reach and the craft bonus at those values.
 pub(super) fn recipes_enchanting(content: &Content) -> String {
-    let step = content
-        .enchanting()
-        .map_or(3, |r| i32::from(r.level_step.max(1)));
+    let step = i32::from(content.enchanting().expect("enchanting rules").level_step);
     let at: Vec<String> = ODDS_AT.iter().map(u16::to_string).collect();
     let mut out = format!(
         "| Recipe | Works on | Crystals | Time | Listed from | Difficulty | Made at Enchanting {} \

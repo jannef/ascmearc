@@ -202,8 +202,12 @@ pub struct LevelState {
     /// caught. Ground truth.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
     pub(crate) burning: BTreeMap<Pos, crate::world::Blaze>,
-    /// The next event of each burning cell, by when it is due, then by position: its spread,
-    /// then its burn-out (`world/levels/fire.rs`).
+    /// The cells beside fire waiting to catch, by position: when each will, if fire stays
+    /// beside it until then (`world/levels/fire.rs`). Ground truth.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    pub(crate) catching: BTreeMap<Pos, GameTime>,
+    /// The event of each burning cell (its burn-out) and of each catching cell (its catch), by
+    /// when it is due, then by position (`world/levels/fire.rs`).
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) burn_due: BTreeSet<(GameTime, Pos)>,
     /// Traps, by position, hidden or known; a spent one is gone.
@@ -308,6 +312,7 @@ impl LevelState {
             zone_memory: BTreeMap::new(),
             webs: BTreeMap::new(),
             burning: BTreeMap::new(),
+            catching: BTreeMap::new(),
             burn_due: BTreeSet::new(),
             shops: Vec::new(),
             traps: template.traps.clone(),
@@ -650,7 +655,9 @@ impl LevelState {
             && (self.webs.iter())
                 .all(|(p, w)| self.terrain.in_bounds(*p) && w.under.is_none_or(|t| known(&t)))
             && (self.burning.iter()).all(|(p, b)| self.terrain.in_bounds(*p) && known(&b.from))
-            && (self.burn_due.iter()).all(|(_, p)| self.burning.contains_key(p))
+            && (self.catching.iter()).all(|(p, _)| !self.burning.contains_key(p))
+            && (self.burn_due.iter())
+                .all(|(_, p)| self.burning.contains_key(p) || self.catching.contains_key(p))
             && (self.chests.keys()).all(|p| self.terrain.in_bounds(*p))
             && (self.statues.iter())
                 .all(|(p, s)| self.terrain.in_bounds(*p) && s.is_valid_for(content))

@@ -29,10 +29,10 @@ Some potions work **for a while** instead of at once:
   by 50 % for half an hour. It counts the way armour's resistance does, so together with what
   you wear it never reaches immunity: 75 % at most.
 - A **helpful draught** lends you a [status effect](status-effects.md) a spell could also give:
-  the potion of barkskin [Barkskin](status-list.md#status-barkskin) and the potion of glamour
+  the potion of willow's sway [Willow's sway](status-list.md#status-barkskin) and the potion of glamour
   [Glamoured](status-list.md#status-glamoured) (both harder to hit, two minutes), the potion
   of renewal [Renewing](status-list.md#status-renewing) (wounds close faster, four minutes),
-  the potion of the quick [Quick-sensed](status-list.md#status-quick-sensed) (you feel the
+  the potion of heartbeats [Quick-sensed](status-list.md#status-quick-sensed) (you feel the
   living about you, three minutes), the potion of the unseen
   [Invisible](status-list.md#status-invisible) (creatures that need eyes do not see you, two
   minutes; [When you are invisible](creature-tricks.md#when-you-are-invisible)), and the potion of sea legs
@@ -41,7 +41,7 @@ Some potions work **for a while** instead of at once:
 
 Each of these shows by name on the [status bar](the-screen.md#the-screen) and the [character
 screen](the-screen.md#character): [Fortified](status-list.md#status-fortified),
-[Owl-eyed](status-list.md#status-owl-eyed), [Warmed](status-list.md#status-warmed), and so
+[Owl-eyed](status-list.md#status-owl-eyed), [Fire-proof](status-list.md#status-warmed), and so
 on (see [Status effects](status-effects.md)). If you drink a second boost of the same stat while
 one lasts, you keep the stronger of the two, and the time does not start over. A second vision
 or resistance potion of the same kind starts its half hour over.
@@ -107,7 +107,7 @@ has a hue, and a potion with several effects mixes their hues.
 | [Vision](vision.md#the-four-types) | violet |
 | [Speed](turns.md#speed) | yellow |
 | [Resistance](damage-types.md#armour-and-resistance) | teal |
-| Wards ([Barkskin](status-list.md#status-barkskin), [Glamoured](status-list.md#status-glamoured)) | bronze |
+| Wards ([Willow's sway](status-list.md#status-barkskin), [Glamoured](status-list.md#status-glamoured)) | bronze |
 | [Renewal](status-list.md#status-renewing) | rose |
 | The unseen and the unplaced ([Quick-sensed](status-list.md#status-quick-sensed), [Invisible](status-list.md#status-invisible), [blinking](#utility-potions)) | opal |
 | Utility ([Water-borne](status-list.md#status-water-borne), [sustenance](#utility-potions)) | sky blue |
@@ -172,7 +172,7 @@ your throwing weapons. A thrown potion never lands whole. It **shatters** where 
 
 A **flask** is a potion made for throwing, such as the sleeping draught. Where it shatters, it
 works as a [spell](magic.md#the-spells) does: the sleeping draught breathes the
-[Sleep](magic.md#spell-sleep) spell over everyone around the cell. The table's **Thrown** column
+[Drowse](magic.md#spell-sleep) spell over everyone around the cell. The table's **Thrown** column
 gives each flask's spell, its numbers, and its range in cells.
 
 - **Where it breaks**: a flask breaks on the first creature in the line from you to the cell you

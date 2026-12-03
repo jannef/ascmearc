@@ -12,7 +12,7 @@
 //! diseases = true            # cure: ends every disease the drinker has
 //! status = "poisoned"        # harm: the status it gives, `dice` degrees of it; boost, vision,
 //!                            # resistance: the status it gives (a raise, eyes, a `resist`);
-//!                            # status: any status that ends (Barkskin)
+//!                            # status: any status that ends (Willow's sway)
 //! severity = 1               # boost, haste, status: the degrees it gives (past the status's
 //!                            # `max`, its max)
 //! stat = "strength"          # elixir: the stat it raises for good
@@ -98,7 +98,7 @@ pub enum Draught {
     Vision { status: StatusId },
     /// Quickness for a while: `severity` degrees of `status`, Hasted (the Haste spell's).
     Haste { status: StatusId, severity: u16 },
-    /// A resistance for a while: `status` (Warmed), which resists as gear does.
+    /// A resistance for a while: `status` (Fire-proof), which resists as gear does.
     Resistance { status: StatusId },
     /// A meal's worth at once: `satiation` nutrition, never into Bloated (the potions wave 2
     /// design §4.2).
@@ -108,7 +108,7 @@ pub enum Draught {
     Restore,
     /// The drinker is elsewhere on the level at once, as a teleport trap moves its victim.
     Blink,
-    /// Any status that ends, lent for a while: `severity` degrees of `status` (Barkskin; the
+    /// Any status that ends, lent for a while: `severity` degrees of `status` (Willow's sway; the
     /// potions wave 2 design §4.1).
     Status { status: StatusId, severity: u16 },
     /// One outcome drawn from the table `outcomes` of `data/outcomes/` and applied, as a

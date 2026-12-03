@@ -127,18 +127,13 @@ fn cut_action(item: usize) -> Action {
 
 /// The step data/recipes.toml gives.
 fn step(w: &World) -> i32 {
-    w.content
-        .recipes()
-        .settings
-        .as_ref()
-        .expect("bands")
-        .cut_step
+    w.content.recipes().settings().cut_step
 }
 
 #[test]
 fn each_band_starts_at_its_margin_edge() {
     let w = world(false, 1);
-    let shatters_by = (w.content.recipes().settings.as_ref()).map_or(10, |s| s.cut_shatters_by);
+    let shatters_by = w.content.recipes().settings().cut_shatters_by;
     assert_eq!(shatters_by, 10);
     let band = |margin| cut_band(gems(&w), step(&w), shatters_by, margin);
     assert_eq!(band(-1), CutBand::Failed);

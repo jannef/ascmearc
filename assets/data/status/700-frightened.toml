@@ -13,3 +13,5 @@ combat = { to_hit = -3 }
 cured_by = ["clear_head"]
 start = "You are frightened."
 end = "You master your fear."
+# A creature's rider of it is resisted by Willpower (#2581): the fear rule's check, at its riders' difficulty.
+rider_check = { check = "willpower", difficulty = 11, levels = 6 }

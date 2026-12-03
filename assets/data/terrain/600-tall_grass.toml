@@ -12,6 +12,6 @@ step_noise = 110
 
 [terrain.burn]
 burns = 18
-spreads = 6
+catch = { clear = 6, overcast = 8, rain = 40, heavy_rain = 150 }
 leaves = "scorched_earth"
 burning = "burning_grass"

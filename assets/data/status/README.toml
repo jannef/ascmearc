@@ -119,5 +119,14 @@
 #              Transfixed, Sluggish, Drowsy) are no bonds and take none
 #   light      a light of lights.toml its sufferer sheds while it lasts (Lit); the
 #              brightest of several
+#   rider_check  how a creature's rider of it (an `on_hit` entry of its blows, gaze, breath, or
+#              throw) is resisted when the rider names no `check` and `difficulty` of its own
+#              (#2581): { check = "toughness", difficulty = 15, levels = 6 }, a check of
+#              `check` against `difficulty` plus a point for every `levels` levels of the
+#              creature (difficulty 1 to 40, levels at least 1). The rider's `chance` is whether
+#              the blow carries it; the check (the shared one, no sure ends) whether it takes
+#              hold; a hold's is slipping the grab. Every status a creature's rider names has
+#              one (none: such a rider is never resisted), or the rider gives its own; a
+#              unique's `inflict` and a gift's take none
 # Creatures' attacks may cause statuses too: `on_hit` in creatures.toml. Diseases (diseases.toml)
 # show as one status here, named by their `status`.

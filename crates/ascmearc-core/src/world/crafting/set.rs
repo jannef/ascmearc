@@ -58,11 +58,8 @@ pub enum SetBand {
 /// The band of a check made by `margin`, the gem shattering when it failed by `shatters_by` or
 /// more (the module docs).
 pub fn set_band(margin: i32, shatters_by: i32) -> SetBand {
-    match margin {
-        m if m >= 0 => SetBand::Set,
-        m if crate::check::fumbled(m, shatters_by) => SetBand::Shattered,
-        _ => SetBand::Chipped,
-    }
+    const BANDS: [SetBand; 3] = [SetBand::Shattered, SetBand::Chipped, SetBand::Set];
+    BANDS[crate::check::band(margin, &crate::check::worst(shatters_by))]
 }
 
 /// Whether `stack` has a gem in its ornament part `part` already.
@@ -290,8 +287,7 @@ impl World {
         };
         let (modifier, against) = self.gem_check(def, gem);
         let natural = combat::roll_natural(&mut draw!(self, "set/player"));
-        let shatters_by = (content.recipes().settings.as_ref())
-            .map_or(super::craft_make::FUMBLE_BY, |s| s.set_shatters_by);
+        let shatters_by = content.recipes().settings().set_shatters_by;
         let band = set_band(
             crate::check::margin(natural, modifier, against),
             shatters_by,

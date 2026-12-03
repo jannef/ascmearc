@@ -757,7 +757,7 @@ fn settings(from: &str, to: &str) -> String {
 #[test]
 fn the_settings_file_holds_the_bands() {
     let content = builtin();
-    let bands = content.recipes().settings.as_ref().expect("settings");
+    let bands = content.recipes().settings();
     assert_eq!(
         (
             bands.fine,
@@ -810,6 +810,39 @@ fn the_settings_file_refuses_an_unknown_skill_a_profession_twice_or_bands_out_of
         let got = message(&settings(from, to));
         assert!(got.contains(expected), "{to}: `{got}` lacks `{expected}`");
     }
+}
+
+/// What the recipes read from other files is required where a recipe reads it, so no code
+/// stands in for data (#2593): the settings file, a profession's stat, the gems' profession for
+/// Cut and Set, and Enchanting's rules.
+#[test]
+fn the_recipes_require_the_data_they_read() {
+    let refused = |files: &mut ContentFiles| match Content::load(files) {
+        Ok(_) => panic!("loaded"),
+        Err(e) => format!("{}: {}", e.file, e.message),
+    };
+    let mut files = ContentFiles::builtin();
+    files.remove("data/recipes.toml");
+    let got = refused(&mut files);
+    assert!(
+        got.contains("data/recipes.toml: the recipes need this file"),
+        "{got}"
+    );
+    // Alchemy works no stock: its stat is its row's alone.
+    let mut files = ContentFiles::builtin();
+    files.insert(
+        "data/recipes.toml",
+        &settings("stat = \"intelligence\"\n", ""),
+    );
+    let got = refused(&mut files);
+    assert!(got.contains("no stat for `alchemy`"), "{got}");
+    let mut files = ContentFiles::builtin();
+    files.remove("data/rules/enchanting.toml");
+    let got = refused(&mut files);
+    assert!(
+        got.contains("the enchanting recipes need this file"),
+        "{got}"
+    );
 }
 
 /// The shipped missiles (docs/design/recipes.md §6 "Missiles"; #1336): the arrows' head from

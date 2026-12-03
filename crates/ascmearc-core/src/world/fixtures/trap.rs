@@ -32,7 +32,8 @@
 //!   price is a `wait` more);
 //! - **alarm**: only its noise;
 //! - **teleport**: the victim is moved to a free cell of the level (walkable, no one there, no
-//!   trap, no ice), picked by a hash of the seed, the level, the turn, the victim, and the trap's cell,
+//!   trap, no ice) that one could walk to from where the level is entered, never one walled in
+//!   (a sealed room's: `landing.rs`), picked by a hash of the seed, the level, the turn, the victim, and the trap's cell,
 //!   never by the gameplay random stream. A creature goes on from where it lands.
 //!
 //! Every roll comes from the gameplay random stream. Events say what happened
@@ -486,7 +487,10 @@ impl World {
         self.cast_bolt(Caster::Trap(trap), at, &path, bolt, events);
     }
 
-    /// Moves `victim` from the teleport trap on `at` to a free cell of the level (module docs).
+    /// Moves `victim` from the teleport trap on `at` to a free cell of the level that one could
+    /// walk to from where the level is entered ([`World::foot_reach`]; module docs). Every
+    /// random landing but the blink's and a fall's comes here: a trap, a potion of blinking, a
+    /// spell's or a lesson's mishap, an unstable room's warp, a rod.
     pub(in crate::world) fn teleport(&mut self, victim: ActorId, at: Pos, events: &mut Vec<Event>) {
         let state = &self.state;
         let Some(from) = state.actors.get(&victim).map(|a| a.pos) else {
@@ -497,9 +501,11 @@ impl World {
             .filter(|a| a.level == level.id)
             .map(|a| a.pos)
             .collect();
+        // Only where one could walk from the level's way in (`landing.rs`, #2644).
+        let reach = self.foot_reach(from);
         let free: Vec<Pos> = (level.terrain.iter())
             .map(|(p, _)| p)
-            .filter(|p| self.lands_on(*p) && !taken.contains(p))
+            .filter(|p| reach[*p] && self.lands_on(*p) && !taken.contains(p))
             .collect();
         if free.is_empty() {
             return;
@@ -515,7 +521,8 @@ impl World {
     }
 
     /// Whether a teleport may land on cell `p` of the current level, someone standing there
-    /// aside: walkable, with no trap and no ice. The blink (`blink.rs`) lands the same way.
+    /// aside and how it lies aside ([`World::foot_reach`]): walkable, with no trap and no ice.
+    /// A creature's blink (`blink.rs`) lands the same way, beside its target.
     pub(in crate::world) fn lands_on(&self, p: Pos) -> bool {
         let level = self.state.current();
         level.is_walkable(&self.content, p)

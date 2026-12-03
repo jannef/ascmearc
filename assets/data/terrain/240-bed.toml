@@ -11,5 +11,5 @@ ground = "plank_floor"
 
 [terrain.burn]
 burns = 48
-spreads = 12
+catch = { clear = 12, overcast = 16, rain = 36, heavy_rain = 96 }
 burning = "burning_wood"

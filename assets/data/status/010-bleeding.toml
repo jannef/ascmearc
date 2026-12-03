@@ -19,3 +19,5 @@ start = "You are bleeding."
 end = "The bleeding stops."
 dies = "bleeds to death"
 death = "Bled to death"
+# A creature's rider of it is resisted by Toughness (#2581): a hardy body clots the cut.
+rider_check = { check = "toughness", difficulty = 15, levels = 6 }

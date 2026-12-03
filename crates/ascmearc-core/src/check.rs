@@ -33,11 +33,34 @@ pub const fn makes(natural: i32, modifier: i32, difficulty: i32) -> bool {
     margin(natural, modifier, difficulty) >= 0
 }
 
+/// The band a check that came to `margin` ([`margin`]) falls in: how many of `floors` it
+/// reaches, `floors` being rising margins, each the least of the band above it (0 the lowest
+/// band). The one reading of a check's outcome: a craft's grades (`[0, fine, marvellous,
+/// masterwork]`), a counted recipe's batch (`[-one_within, -half_within, 0]`), and every craft
+/// with a worst failure ([`worst`]) name their bands by it, each with its floors from data.
+pub fn band(margin: i32, floors: &[i32]) -> usize {
+    floors.iter().take_while(|&&floor| margin >= floor).count()
+}
+
+/// The floors ([`band`]) of a craft with a worst failure (a gem shattered, an item warped, a rig
+/// sprung on its rigger): band 0 failed by `by` or more, band 1 failed by less, band 2 made.
+/// `by` comes from the craft's data, at least 1 (a made check never fumbles).
+pub const fn worst(by: i32) -> [i32; 2] {
+    let by = if by < 1 { 1 } else { by };
+    [1 - by, 0]
+}
+
+/// How many steps of `every` a check that came to `margin` is past its difficulty: none when
+/// it failed, then one more every `every` (a gem's cut, a miner's lumps; `every` from data, at
+/// least 1).
+pub fn steps(margin: i32, every: i32) -> i32 {
+    margin.max(0) / every.max(1)
+}
+
 /// Whether a check that came to `margin` ([`margin`]) failed by `by` or more: a craft's worst
-/// failure (a gem shattered, an item warped, a rig sprung on its rigger), with `by` from the
-/// craft's data (at least 1, so a made check never fumbles).
-pub const fn fumbled(margin: i32, by: i32) -> bool {
-    margin < 0 && margin <= -by
+/// failure, the lowest of [`worst`]'s bands.
+pub fn fumbled(margin: i32, by: i32) -> bool {
+    band(margin, &worst(by)) == 0
 }
 
 /// Rolls a check with `modifier` against `difficulty`: two draws from `rng` (the natural roll).
@@ -130,6 +153,17 @@ mod tests {
         assert!(fumbled(-11, 10));
         assert!(!fumbled(-9, 10));
         assert!(!fumbled(0, 0));
+        assert!(fumbled(-1, 0));
+        // A band is how many floors the margin reaches.
+        assert_eq!([-1, 0, 11, 40].map(|m| band(m, &[0, 6, 12])), [0, 1, 2, 3]);
+        assert_eq!(band(5, &[]), 0);
+        // A craft's worst failure: failed by `by` or more, by less, made.
+        assert_eq!(
+            [-11, -10, -9, -1, 0].map(|m| band(m, &worst(10))),
+            [0, 0, 1, 1, 2]
+        );
+        // Steps past the difficulty: none for a failure, one every `every`.
+        assert_eq!([-3, 0, 4, 5, 14].map(|m| steps(m, 5)), [0, 0, 0, 1, 2]);
         // One check is two draws: the same as an attack roll.
         let mut a = Rng::stream(7, "check-test");
         let mut b = a.clone();

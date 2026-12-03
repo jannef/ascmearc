@@ -184,13 +184,23 @@ fn load_with(name: &str, edit: impl Fn(&str) -> String) -> Result<Content, Strin
 }
 
 #[test]
-fn the_loader_refuses_fear_without_its_willpower_check() {
+fn the_loader_refuses_fear_checked_by_another_stat() {
     assert!(BUILTIN.creature_id("barghest").is_some());
-    let err = load_with("barghest", |t| {
+    // A fear rider that names no check takes Frightened's `rider_check` (#2581): Willpower,
+    // 11 + level / 6, the barghest's own 13 at its level 13.
+    let content = load_with("barghest", |t| {
         t.replace(", check = \"willpower\", difficulty = 13", "")
     })
-    .expect_err("fear with no check");
-    assert!(err.contains("is fear"), "{err}");
+    .expect("fear takes its status's check");
+    let barghest = content.creature(content.creature_id("barghest").expect("barghest"));
+    let checks: Vec<_> = (barghest.attack.iter().chain(&barghest.more_attacks))
+        .flat_map(|a| &a.on_hit)
+        .filter_map(|h| match h.what {
+            Affliction::Status { status, check, .. } if content.status(status).flees => check,
+            _ => None,
+        })
+        .collect();
+    assert_eq!(checks, vec![(crate::stats::Stat::Willpower, 13)]);
     let err = load_with("barghest", |t| {
         t.replace(
             "check = \"willpower\", difficulty = 13",

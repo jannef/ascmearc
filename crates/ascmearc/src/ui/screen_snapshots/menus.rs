@@ -166,10 +166,35 @@ cases! {
         size: (120, 44),
         ..BASE
     },
+    // The list of pages (#2474): the first, Controls, selected, its help below.
     settings_screen: Case {
         name: "settings-screen",
         actions: "wait",
         screen: Some("settings"),
+        ..BASE
+    },
+    // The list in Finnish.
+    settings_screen_fi: Case {
+        name: "settings-screen-fi",
+        actions: "wait",
+        screen: Some("settings"),
+        lang: Some("fi"),
+        ..BASE
+    },
+    // Back from a page (Effects, by its number) to the list, on that page's row.
+    settings_screen_back: Case {
+        name: "settings-screen-back",
+        actions: "wait",
+        screen: Some("settings"),
+        keys: Some("3 Esc"),
+        ..BASE
+    },
+    // The Graphics page, by its number: font size, graphics quality, palette.
+    settings_screen_graphics: Case {
+        name: "settings-screen-graphics",
+        actions: "wait",
+        screen: Some("settings"),
+        keys: Some("2"),
         ..BASE
     },
     // The graphics quality row, turned from Max down to Medium: its help line below.
@@ -177,7 +202,15 @@ cases! {
         name: "settings-screen-graphics-quality",
         actions: "wait",
         screen: Some("settings"),
-        keys: Some("Down Left"),
+        keys: Some("2 Down Left"),
+        ..BASE
+    },
+    // The Effects page, opened with Enter on its row.
+    settings_screen_effects: Case {
+        name: "settings-screen-effects",
+        actions: "wait",
+        screen: Some("settings"),
+        keys: Some("Down Down Enter"),
         ..BASE
     },
     // Reduce motion sickness (#2258), after Weather, turned on: its help below.
@@ -185,43 +218,37 @@ cases! {
         name: "settings-screen-motion-sickness",
         actions: "wait",
         screen: Some("settings"),
-        keys: Some("Down Down Down Down Down Down Down Down Down Down Down Down Down Enter"),
+        keys: Some("3 Down Down Down Down Down Down Down Down Down Down Down Enter"),
         ..BASE
     },
     // Reduced effects turned on (#2565): the rows under it are locked, so the next Down lands on
     // Reduce motion sickness, and they show their preset values without arrows (greyed, which
-    // the text leaves out; `settings_screen.rs` tests the color). Off, it is `settings-screen`.
+    // the text leaves out; `settings_screen.rs` tests the color). Off, it is
+    // `settings-screen-effects`.
     settings_screen_reduced_effects: Case {
         name: "settings-screen-reduced-effects",
         actions: "wait",
         screen: Some("settings"),
-        keys: Some("Down Down Enter Down"),
+        keys: Some("3 Enter Down"),
         ..BASE
     },
-    // The Sound rows (docs/design/audio.md §7): the options down to the Interface volume,
-    // turned down a step, its help below.
+    // The Sound page (docs/design/audio.md §7): the Interface volume turned down a step, its
+    // help below.
     settings_screen_sound: Case {
         name: "settings-screen-sound",
         actions: "wait",
         screen: Some("settings"),
-        keys: Some(
-            "Down Down Down Down Down Down Down Down Down Down \
-             Down Down Down Down Down Down Down Down Down Down Down Down Left",
-        ),
+        keys: Some("4 Down Down Left"),
         ..BASE
     },
-    // Sound turned off (#2589): the rows under it are locked, so the next Down lands on
-    // Where are my files?, and they keep their values without arrows (greyed, which the text
-    // leaves out; `settings_screen.rs` tests the color). On, it is `settings-screen-sound-fi`.
+    // Sound turned off (#2589): the rows under it are locked, so the next Down lands on Back,
+    // and they keep their values without arrows (greyed, which the text leaves out;
+    // `settings_screen.rs` tests the color). On, it is `settings-screen-sound-fi`.
     settings_screen_sound_off: Case {
         name: "settings-screen-sound-off",
         actions: "wait",
         screen: Some("settings"),
-        keys: Some(
-            "Down Down Down Down Down Down Down Down Down Down \
-             Down Down Down Down Down Down Down Down Down Down Enter Down",
-        ),
-        size: (100, 48),
+        keys: Some("4 Enter Down"),
         ..BASE
     },
     // The Music row (docs/design/music.md §12.4), under Alerts, turned down a step: its help
@@ -230,25 +257,15 @@ cases! {
         name: "settings-screen-music",
         actions: "wait",
         screen: Some("settings"),
-        keys: Some(
-            "Down Down Down Down Down Down Down Down Down Down \
-             Down Down Down Down Down Down Down Down Down Down \
-             Down Down Down Down Down Left",
-        ),
+        keys: Some("4 Down Down Down Down Down Left"),
         ..BASE
     },
-    // The whole panel in Finnish, tall enough not to scroll: the Speakers row on 5.1, a name
-    // the same in every language.
+    // The Sound page in Finnish: the Speakers row on 5.1, a name the same in every language.
     settings_screen_sound_fi: Case {
         name: "settings-screen-sound-fi",
         actions: "wait",
         screen: Some("settings"),
-        keys: Some(
-            "Down Down Down Down Down Down Down Down Down Down \
-             Down Down Down Down Down Down Down Down Down Down \
-             Down Down Down Down Down Down Down Down Left Left",
-        ),
-        size: (100, 48),
+        keys: Some("4 Down Down Down Down Down Down Down Down Left Left"),
         lang: Some("fi"),
         ..BASE
     },
@@ -257,21 +274,24 @@ cases! {
         name: "settings-screen-music-quality",
         actions: "wait",
         screen: Some("settings"),
-        keys: Some(
-            "Down Down Down Down Down Down Down Down Down Down \
-             Down Down Down Down Down Down Down Down Down Down \
-             Down Down Down Down Down Down Right Right",
-        ),
-        size: (100, 48),
+        keys: Some("4 Down Down Down Down Down Down Right Right"),
         ..BASE
     },
-    // 24 rows (960x540 at the default font size): the rows scroll with the selection, here Up
-    // to the last (#2243).
+    // The Language and units page: the language, the clock, the temperature unit.
+    settings_screen_language: Case {
+        name: "settings-screen-language",
+        actions: "wait",
+        screen: Some("settings"),
+        keys: Some("5"),
+        ..BASE
+    },
+    // 24 rows (960x540 at the default font size): the longest page, Effects, still fits, Up
+    // wrapping to its last row, Back (the rows scroll when they do not, #2243).
     settings_screen_short: Case {
         name: "settings-screen-short",
         actions: "wait",
         screen: Some("settings"),
-        keys: Some("Up"),
+        keys: Some("3 Up"),
         size: (80, 24),
         ..BASE
     },

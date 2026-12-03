@@ -28,5 +28,5 @@ on = "break"
 # Burnt out, it is gone to the floor it stood on: fire leaves no wood to work.
 [terrain.burn]
 burns = 90
-spreads = 30
+catch = { clear = 30, overcast = 40, rain = 90, heavy_rain = 240 }
 burning = "burning_wood"

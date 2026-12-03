@@ -125,20 +125,13 @@ multiplied first and the Protection taken off only once. The
 | Bony (bones, scales, chitin, shell, plates) | L ÷ 6 | 1 | 3 | 5 | 6 | 8 | 10 | 11 |
 | Armoured (stone, ice, iron-hard skin, slag, cinders) | L ÷ 4 + 1 | 3 | 6 | 8 | 11 | 13 | 16 | 18 |
 
-The exceptions:
+Some kinds have more or less than their body's line gives. A hag who casts has half a hide's,
+and a living [troll](creatures.md#creature-troll) without armour has a hide of at least 2. The
+rest were set one by one. This table lists every kind off its line, with what its body would give
+at its level and what it has. Those who wear their Protection and have none of their own are left
+out.
 
-- the [cave beetle](creatures.md#creature-beetle)'s and the
-  [ember beetle](creatures.md#creature-ember-beetle)'s shells: 3;
-- the [bone devil](creatures.md#creature-bone-devil)'s bony hide: 2;
-- the [crystal guardian](creatures.md#creature-crystal-guardian): 8;
-- the [quicksilver hound](creatures.md#creature-quicksilver-hound): 1 (a body of liquid
-  metal, counted as none);
-- the [stone troll](creatures.md#creature-stone-troll)'s stony hide: 5;
-- the [mud golem](creatures.md#creature-mud-golem): 5 (a blow sinks into it);
-- the [balor](creatures.md#creature-balor) and the [pit fiend](creatures.md#creature-pit-fiend):
-  10, held to the bony line;
-- the hags who cast: half a hide's;
-- every living [troll](creatures.md#creature-troll): a hide of at least 2.
+{{#include generated/creature-body-exceptions.md}}
 
 The [animated objects](animated.md) have their own table.
 

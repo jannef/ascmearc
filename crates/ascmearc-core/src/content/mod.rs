@@ -517,7 +517,7 @@ pub use talent::{
 };
 pub use temper::TemperRules;
 pub use terrain::{
-    Breakable, Burn, BurnSpec, Freeze, FreezeSpec, Noun, StairsDir, TerrainDef, TerrainId,
+    Breakable, Burn, BurnSpec, Catch, Freeze, FreezeSpec, Noun, StairsDir, TerrainDef, TerrainId,
 };
 pub use theft::{Blinks, SMALL as SMALL_LOOT, Steals, Takes};
 pub use throw::Throw;
@@ -1428,6 +1428,15 @@ impl Content {
         // The crystals name objects, creature tags, and affix categories.
         content.crystals = content.load_optional(files)?;
         content.enchanting = content.load_optional(files)?;
+        // Enchanting's recipes read its rules (their stat, steps, and warp): required with one.
+        let enchants =
+            (content.recipes.list.iter()).any(|r| matches!(r.uses, Some(RecipeUse::Enchant(_))));
+        if enchants && content.enchanting.is_none() {
+            return Err(ContentError::new(
+                "data/rules/enchanting.toml",
+                "the enchanting recipes need this file",
+            ));
+        }
         let mut seen: BTreeMap<String, &str> = BTreeMap::new();
         for (path, id, text) in files.in_dir("scenarios") {
             if let Some(first) = seen.insert(id.to_string(), path) {

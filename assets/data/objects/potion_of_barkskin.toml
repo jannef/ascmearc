@@ -1,8 +1,8 @@
-# A potion of barkskin (the potions wave 2 design §4.1): Barkskin for two minutes, harder to hit. Wards are bronze.
+# A potion of willow's sway (id `potion_of_barkskin`; the potions wave 2 design §4.1): Willow's sway for two minutes, harder to hit. Wards are bronze.
 [[object]]
 id = "potion_of_barkskin"
-name = "potion of barkskin"
-plural = "potions of barkskin"
+name = "potion of willow's sway"
+plural = "potions of willow's sway"
 glyph = "!"
 fg = "#b07838"
 class = "potions"

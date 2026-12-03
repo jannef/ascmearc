@@ -401,12 +401,14 @@ impl World {
         let modifier = self.craft_check(rules.stat, rules.skill);
         let natural = combat::roll_natural(&mut draw!(self, "rig/player"));
         let margin = crate::check::margin(natural, modifier, rules.difficulty(def));
-        let snaps = crate::check::fumbled(margin, rules.snaps_by);
+        // Sprung on the rigger, not held, or set.
+        let band = crate::check::band(margin, &crate::check::worst(rules.snaps_by));
+        let snaps = band == 0;
         // Every attempt that comes to its check may mark the skill, made or not.
         if self.trains(Use::Craft) {
             self.train_skill(Use::Craft, rules.skill);
         }
-        if !snaps && margin < 0 {
+        if band == 1 {
             self.say(msg::crafting::RIG_WILL_NOT_HOLD);
             return;
         }

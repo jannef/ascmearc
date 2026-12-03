@@ -436,10 +436,10 @@ cast path shares.
     7, and Fire cloak 12, #1002, are buffs of status fields, docs/dev/status-effects.md): 0 Evil eye, Light
     (self buff: Lit, whose `light` the light cache sheds about the caster; #589, the scroll of
     light's); 1 Burning hands (cone 3, #979), Grave breath (the same, necrotic, #979), Mend
-    (touch heal), Ray of frost (ray, attack), Spark (bolt, auto); 3 Barkskin
-    (buff), Blessing, Cure wounds (touch heal 2d6), Curse of sloth, Hex of weakness, Magic
+    (touch heal), Ray of frost (ray, attack), Spark (bolt, auto); 3 Willow's sway
+    (`barkskin`, buff), Blessing, Cure wounds (touch heal 2d6), Curse of sloth, Hex of weakness, Magic
     missile (bolt, auto, force, 1d4 to 2d4); 4 Cause wounds (touch,
-    necrotic); 6 Arcane bolt, Frost, Identify (#592, below), Sleep (area hex, burst radius 1);
+    necrotic); 6 Arcane bolt, Frost, Identify (#592, below), Drowse (`sleep`, area hex, burst radius 1);
     7 Blight, Scorching ray (ray, attack, 1d6 to 3d6, the design's "one to three rays" as
     dice), Web (burst hex that lays webs, docs/dev/webs.md); 11 Call lightning, Fireball (2d6 to 3d6), Haste (buff), Lightning
     bolt (line), Remove disease; 12 Flame. The druid's calls (#839; summons, `docs/dev/allies.md`
@@ -522,7 +522,7 @@ cast path shares.
     at least 1 (the berserker and the warrior too); races keep their own.
   - **Choices** (design §14, the defaults): q1, q2, q3, q5, q7 as above (interrupted study
     keeps the grimoire, #1260 (used up since #1742 by a read that teaches, or by chance on a failure); Dexterity aims; no talent lifts a cap (there is none); `force` and `necrotic` stay; Scroll savant
-    never keeps a studied scroll); q4: the guaranteed lists as §8, the paladin's and ranger's boons Blessing and Barkskin at 6, the bard's Mend and
+    never keeps a studied scroll); q4: the guaranteed lists as §8, the paladin's and ranger's boons Blessing and Willow's sway at 6, the bard's Mend and
     Blessing; q6: the mishap table unchanged. Sleep has no level limit (the design's "creatures
     of low level"): it slows rather than stops, so any creature may be caught.
 - **Presentation**: `own_spell_cost(spell)` and
@@ -1189,8 +1189,9 @@ the shape too and refuses each field off its kind and shape).
   the kinds in `clears` (a line hex's only) lose the line's cells (`clear_zone_cells`). The line
   stops at an opaque cell, so a shut door stands.
 - **`blink = { cells, ends }`** (Blink; a utility on `self`, `cells` 1 to 10): `cast_blink`. The free
-  cells (walkable, no trap, no ice, no actor, not the caster's) within `cells` (a round reach,
-  `radius2`) in cell order, through walls or not, one `rng.below(n)`; refused, no mana, with none.
+  cells (walkable, no trap, no ice, no actor, not the caster's, reached on foot from the level's
+  way in: `World::foot_reach`, #2644) within `cells` (a round reach, `radius2`) in cell order,
+  through walls or not, one `rng.below(n)`; refused, no mana, with none.
   `World::teleport_to` (the teleport trap's move, split out of `teleport`), then each of `ends`
   ends (`World::ended`: the end words come with the events). Held, webbed, and pinned block `step`,
   not `cast`.

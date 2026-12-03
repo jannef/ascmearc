@@ -6,7 +6,6 @@
 
 use crate::action::{AttackKind, Event};
 use crate::combat::Blow;
-use crate::content::{ActionKind, Stance};
 use crate::lang::Msg;
 use crate::msg;
 use crate::status::Effect;
@@ -105,36 +104,5 @@ impl World {
         (self.state.actors.get(&id))
             .filter(|a| !a.talents.is_empty())
             .and_then(|a| a.talent_mods(&self.content).offence.grip)
-    }
-
-    /// What creature `id`, held fast (a status of its `blocks` its steps), does instead of
-    /// `plan`'s step: it attacks whoever holds it if that one is hostile and beside it, else
-    /// waits. Any other plan stands.
-    pub(in crate::world) fn held_back(
-        &self,
-        id: ActorId,
-        plan: crate::world::creatures::ai::Plan,
-    ) -> crate::world::creatures::ai::Plan {
-        use crate::world::creatures::ai::Plan;
-        if !matches!(plan, Plan::Step(_) | Plan::Patrol) {
-            return plan;
-        }
-        let Some(me) = self.state.actors.get(&id) else {
-            return plan;
-        };
-        let Some(status) = me.effects.blocking(&self.content, ActionKind::Step) else {
-            return plan;
-        };
-        let holder = (me.effects.get(status).and_then(|e| e.by))
-            .and_then(|by| self.state.actors.get(&by))
-            .filter(|h| h.level == me.level && h.pos.chebyshev(me.pos) == 1)
-            .filter(|h| self.stance(id, h.id) == Stance::Hostile);
-        match holder {
-            Some(h) => Plan::Attack {
-                target: h.id,
-                kind: AttackKind::Melee,
-            },
-            None => Plan::Wait,
-        }
     }
 }

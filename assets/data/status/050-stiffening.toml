@@ -21,3 +21,5 @@ kills_at_max = true
 statue = true
 dies = "turns to stone"
 death = "Turned to stone"
+# A creature's rider of it is resisted by Toughness (#2581): the flesh holds against the stone, as the basilisks' own riders say.
+rider_check = { check = "toughness", difficulty = 12, levels = 5 }

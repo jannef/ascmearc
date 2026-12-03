@@ -9,3 +9,5 @@ cost = 150
 cured_by = ["clear_head"]
 start = "You feel sluggish."
 end = "You feel quick again."
+# A creature's rider of it is resisted by Toughness (#2581): a hardy body fights the numbness.
+rider_check = { check = "toughness", difficulty = 15, levels = 6 }

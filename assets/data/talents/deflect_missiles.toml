@@ -1,6 +1,6 @@
 [[talent]]
 id = "deflect_missiles"
-name = "Deflect missiles"
+name = "Dodge missiles"
 tree = "finesse"
 description = "You slip aside from arrows and stones: Dodge +2 to your Defence against shots, throws, and trap missiles."
 needs = { talents = ["dodge"], stats = { dexterity = 15 }, level = 12 }

@@ -1,7 +1,7 @@
 //! Traps.
 
 use super::util::time_words;
-use super::util::{Term, anchored, article, capital, percent_of, signed};
+use super::util::{Term, anchored, article, capital, percent_of, signed_or_zero};
 use ascmearc_core::check;
 use ascmearc_core::content::{Bolt, Burst, BurstIce, Content, RigTakes, TrapEffect, TrapNoise};
 use ascmearc_core::skills::Effect;
@@ -227,40 +227,27 @@ pub(super) fn disarming(content: &Content) -> String {
     out
 }
 
-/// Stepping past a known trap (`[avoid]` in `data/traps.toml`): the chance by
-/// dodge (the Dexterity modifier as armour and burden leave it, plus Dodge), from the floor to
-/// the ceiling, with the Dexterity that gives each dodge alone and the Tumble that gives it at
-/// Dexterity 10.
+/// Stepping past a known trap (`[avoid]` in `data/traps.toml`): a check of the dodge (the
+/// Dexterity modifier as armour and burden leave it, plus Dodge) and the bonus against each
+/// trap's difficulty, by name, at dodge 0, +2, and +4.
 pub(super) fn avoiding(content: &Content) -> String {
     let avoid = content.trap_avoid();
-    let lowest = (-30..=0)
-        .rev()
-        .find(|&d| avoid.chance(d) == u32::from(avoid.min));
-    let highest = (0..=30).find(|&d| avoid.chance(d) == u32::from(avoid.max));
-    let (lowest, highest) = (lowest.unwrap_or(-30), highest.unwrap_or(30));
-    let tumble = (content.skills().iter())
-        .flat_map(|s| s.benefits.iter())
-        .find(|b| b.effect == Effect::Dodge);
-    let mut out = String::from("| Dodge | Chance to avoid | For example |\n|:---:|:---:|---|\n");
-    for dodge in lowest..=highest {
-        let label = match dodge {
-            d if d == lowest && d != highest => format!("{} or less", signed(d)),
-            d if d == highest && d != lowest => format!("{} or more", signed(d)),
-            d => signed(d),
-        };
-        // Dexterity 2d + 10 and 2d + 11 give modifier d.
-        let dexterity = 10 + 2 * dodge;
-        let mut example = match dodge {
-            d if d == lowest => format!("Dexterity {} or less", dexterity + 1),
-            d if d == highest => format!("Dexterity {dexterity} or more"),
-            _ => format!("Dexterity {dexterity} or {}", dexterity + 1),
-        };
-        let skill =
-            (tumble.filter(|_| dodge > 0)).and_then(|b| (0..=500u16).find(|&v| b.at(v) >= dodge));
-        if let Some(value) = skill {
-            let _ = write!(example, "; Dexterity 10 with Tumble {value}");
+    let dodges = [0, 2, 4];
+    let mut out = String::from("| Trap | Difficulty |");
+    for d in dodges {
+        let _ = write!(out, " Dodge {} |", signed_or_zero(d));
+    }
+    out.push_str("\n|---|:---:|");
+    out.push_str(&":---:|".repeat(dodges.len()));
+    out.push('\n');
+    let mut traps: Vec<_> = content.trap_defs().iter().collect();
+    traps.sort_by(|a, b| a.name.cmp(&b.name));
+    for t in traps {
+        let _ = write!(out, "| {} | {} |", capital(&t.name), t.difficulty);
+        for d in dodges {
+            let _ = write!(out, " {} |", percent_of(avoid.ways(d, t.difficulty), 144));
         }
-        let _ = writeln!(out, "| {label} | {}% | {example} |", avoid.chance(dodge));
+        out.push('\n');
     }
     out
 }

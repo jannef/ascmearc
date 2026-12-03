@@ -28,22 +28,25 @@ to stay where you are. Holding a movement key stops you short of the trap instea
 
 ## Stepping past a known trap
 
-When you step onto a known trap on purpose, you have a good chance to **avoid** it. You step
+When you step onto a known trap on purpose, you may **avoid** it. You step
 lightly over the pit, or deftly past the pressure plate before the arrow flies ("You deftly avoid
 the arrow trap.", "You step lightly over the pit."). The trap stays where it is, still armed, and
 the step takes its usual time. If you fail, it goes off as usual.
 
-The chance depends on your **[dodge](combat.md#defence)**. That is your
+It is a check: you roll 2d12, add your **[dodge](combat.md#defence)** and **2**, and need to
+reach the trap's **difficulty**, the same one [disarming](#disarming-traps) it is against. Your dodge is your
 [Dexterity](stats.md#stat-dexterity) modifier as your armour and [burden](burden.md#burden-levels) leave
 it (heavy armour and a heavy load cap it, as in [combat](combat.md)), plus every Dodge bonus you
 have: from the [Tumble](skills.md#skill-tumble) skill, [talents](talents.md), [magic](magic-items.md),
-your [stance](stances.md#stances), and your state. The chance is 55% at a dodge of 0. Each point
-above that adds 10% and each point below takes 10% away. It is never less than **15%** and never
-more than **90%**, so it is always a gamble.
+your [stance](stances.md#stances), and your state. A pit (13) is easy to step round, a teleport
+trap (18) hard. Nothing is certain at the middle of the range, but a trap far below your dodge
+never catches you, and one far above it always does.
+
+How often you step past each trap, by your dodge:
 
 {{#include generated/trap-avoid.md}}
 
-Only a trap you know of gives this chance; you do not know to step lightly round one you have not
+Only a trap you know of gives this check; you do not know to step lightly round one you have not
 found. Neither does a step you did not choose, such as being turned back at a [shop's](shops.md)
 door, and creatures never try. Avoiding a trap counts as [dodging](combat.md#defence) for training
 [Tumble](skills.md#skill-tumble) and [Dexterity](stats.md#stat-dexterity). A door's trap is not
@@ -115,6 +118,13 @@ makes way for you onto a trap you stood on sets it off too.
 
 No trap lies on water that can [freeze](temperature.md#water-freezes), and a
 [teleport](traps.md#trap-teleport) never sets you down on [ice](temperature.md#walking-on-ice).
+
+A teleport never walls you in either. It sets you down only where you could walk to from the
+level's way in (its up staircase, or where you arrive), counting every door, locked or
+[secret](doors.md#secret-doors), as a way through. So it never drops you inside a
+[greater treasure room](special-rooms.md#the-rooms) that is still walled up. The same holds for the
+potion of blinking, the Blink spell, a spell or lesson gone wrong, an unstable room, and the rod
+of teleport other.
 
 ## Disarming traps
 

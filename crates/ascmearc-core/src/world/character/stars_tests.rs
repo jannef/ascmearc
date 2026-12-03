@@ -421,7 +421,7 @@ fn gifts_cannot_be_picked_and_dumps_mark_them() {
     w.player_mut().stats = Stats::new(PerStat::splat(18), PerStat::splat(18));
     let rows = dump::ascii(&w, &[Layer::Stats, Layer::Talents]);
     assert!(rows.contains("Sign Wood Salamander, the Racer"), "{rows}");
-    assert!(rows.contains("Fleet-footed (sign)"), "{rows}");
+    assert!(rows.contains("Brisk (sign)"), "{rows}");
     assert!(rows.contains("Slight (sign, flaw)"), "{rows}");
     let json = dump::json(&w, &[], false);
     assert_eq!(json["character"]["lucky"], "the Racer");

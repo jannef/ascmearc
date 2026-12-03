@@ -13,7 +13,7 @@
 use crate::action::Event;
 use crate::burden::Burden;
 use crate::content::{Content, StairsDir};
-use crate::geom::{Dir, Pos};
+use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;
@@ -95,39 +95,30 @@ fn level_below(level: &LevelState) -> Option<String> {
 
 /// Where a fall onto `level` may land, in cell order: a walkable cell that is no door, stairs,
 /// trap, or ice, where no one stands, outside every shop, that one can walk to from where the
-/// level is entered without a locked or secret door (so never inside a vault behind one).
+/// level is entered without a locked or secret door (so never inside a vault behind one, nor a
+/// sealed room: `landing.rs`).
 pub(super) fn landing(
     level: &LevelState,
     state: &crate::world::WorldState,
     content: &Content,
 ) -> Vec<Pos> {
-    let Some(start) = level.start.or_else(|| level.stairs.first().map(|s| s.pos)) else {
+    let Some(start) = super::landing::arrival(level) else {
         return Vec::new();
     };
     // Every cell reached from the start through walkable cells and unlocked doors.
     let passable = |p: Pos| {
-        level.terrain.in_bounds(p)
-            && (level.is_walkable(content, p)
-                || (level.is_door(content, p) && !level.locks.contains_key(&p)))
+        level.is_walkable(content, p)
+            || (level.is_door(content, p) && !level.locks.contains_key(&p))
     };
-    let mut seen = BTreeSet::from([start]);
-    let mut next = vec![start];
-    while let Some(p) = next.pop() {
-        for dir in Dir::ALL {
-            let q = p.step(dir);
-            if !seen.contains(&q) && passable(q) {
-                seen.insert(q);
-                next.push(q);
-            }
-        }
-    }
+    let reached = super::landing::on_foot(level, start, passable);
     let taken: BTreeSet<Pos> = (state.actors.values())
         .filter(|a| a.level == level.id)
         .map(|a| a.pos)
         .collect();
-    seen.into_iter()
-        .filter(|&p| {
-            level.is_walkable(content, p)
+    let mut cells: Vec<Pos> = (reached.iter())
+        .filter(|&(p, &reached)| {
+            reached
+                && level.is_walkable(content, p)
                 && !level.is_door(content, p)
                 && level.stairs_at(p).is_none()
                 && !level.traps.contains_key(&p)
@@ -135,5 +126,8 @@ pub(super) fn landing(
                 && !taken.contains(&p)
                 && !level.shops.iter().any(|s| s.contains(p))
         })
-        .collect()
+        .map(|(p, _)| p)
+        .collect();
+    cells.sort();
+    cells
 }

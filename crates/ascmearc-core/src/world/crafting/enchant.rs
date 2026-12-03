@@ -66,7 +66,8 @@ use super::work::{Job, Task};
 use crate::action::Event;
 use crate::combat;
 use crate::content::{
-    AffixKind, Content, EnchantKind, ItemHarm, ObjectDef, Rarity, RecipeDef, RecipeId, RecipeUse,
+    AffixKind, Content, EnchantKind, EnchantingRules, ItemHarm, ObjectDef, Rarity, RecipeDef,
+    RecipeId, RecipeUse,
 };
 use crate::lang::{Arg, MessageId, Msg, Phrase};
 use crate::magic::loot::{pick_weighted, rare_name, rare_split, roll_affix_within, rolls_within};
@@ -96,11 +97,8 @@ pub enum EnchantBand {
 /// The band of a check made by `margin`, the item warping when it failed by `warps_by` or more
 /// (the module docs).
 pub fn enchant_band(margin: i32, warps_by: i32) -> EnchantBand {
-    match margin {
-        m if m >= 0 => EnchantBand::Made,
-        m if crate::check::fumbled(m, warps_by) => EnchantBand::Warped,
-        _ => EnchantBand::Failed,
-    }
+    const BANDS: [EnchantBand; 3] = [EnchantBand::Warped, EnchantBand::Failed, EnchantBand::Made];
+    BANDS[crate::check::band(margin, &crate::check::worst(warps_by))]
 }
 
 /// The refusal of an item with no room for one more affix (the row's [`RecipeLack::Room`]).
@@ -652,9 +650,10 @@ pub(super) fn plan(
     })
 }
 
-/// The stat of an enchanting's check: the rules' (Willpower without them).
-fn check_stat(content: &Content) -> Stat {
-    content.enchanting().map_or(Stat::Willpower, |r| r.stat)
+/// Enchanting's rules (`data/rules/enchanting.toml`), which the loader requires with any
+/// enchanting recipe.
+fn rules(content: &Content) -> &EnchantingRules {
+    (content.enchanting()).expect("the loader requires data/rules/enchanting.toml to enchant")
 }
 
 /// An enchanting under way: the recipe and the picks (in step order).
@@ -678,7 +677,7 @@ impl Job for Enchanting {
     }
 
     fn stat(&self, w: &World) -> Option<Stat> {
-        Some(check_stat(&w.content))
+        w.content.enchanting().map(|r| r.stat)
     }
 
     fn done(&self, w: &mut World, _: &mut Vec<Event>) {
@@ -763,12 +762,10 @@ impl World {
         let before = self.state.player().inventory[resolved.item].clone();
         let made = self.worked(&content, kind, before.clone(), &resolved);
         let tier_level = rolled_level(&content, kind, &before, &made, resolved.kept);
-        let modifier = self.craft_check(check_stat(&content), def.skill);
+        let modifier = self.craft_check(rules(&content).stat, def.skill);
         let against = enchant_difficulty(&content, def, tier_level);
         let natural = combat::roll_natural(&mut draw!(self, "enchant/check/player"));
-        let warps_by = content
-            .enchanting()
-            .map_or(super::craft_make::FUMBLE_BY, |r| r.warps_by);
+        let warps_by = rules(&content).warps_by;
         let band = enchant_band(crate::check::margin(natural, modifier, against), warps_by);
         self.enchant_out(def, &resolved, band, made);
         if self.trains(Use::Craft) {
@@ -1052,8 +1049,7 @@ fn imbued(
 /// `tier_level` at the highest (the module docs): its `difficulty` + `tier_level` ÷
 /// `data/rules/enchanting.toml`'s `level_step`.
 pub fn enchant_difficulty(content: &Content, def: &RecipeDef, tier_level: u8) -> i32 {
-    let step = content.enchanting().map_or(3, |r| r.level_step.max(1));
-    def.difficulty + i32::from(tier_level / step)
+    def.difficulty + i32::from(tier_level / rules(content).level_step)
 }
 
 /// The item level of the highest tier work of `kind` rolled, turning `before` into `after`

@@ -1,5 +1,5 @@
 //! The worked examples on the wiki's pages (`> **Example: ...**` boxes on Combat, Stats, Burden,
-//! Skills, Mana, Enchanting, Food, and Piety; #1578, #1669, #1825) are hand-written. These tests rebuild
+//! Skills, Mana, Enchanting, Food, Piety, and Fire; #1578, #1669, #1825) are hand-written. These tests rebuild
 //! each example's character through `ascmearc-core`, as `ascmearc-cli dump --character ...
 //! --layers stats,attacks` does, or its hypothetical one through the same rules, and check that every
 //! number the box states is the number the game computes: each check is a phrase the box must
@@ -541,7 +541,7 @@ fn enchanting_kindling_a_long_sword() {
     let craft = skill_gives(&content, &skill, Effect::Craft, value);
     let modifier = stats::modifier(willpower) + craft;
     let recipe = |id: &str| content.recipe(content.recipes().id(id).expect("recipe"));
-    let step = i32::from(rules.level_step.max(1));
+    let step = i32::from(rules.level_step);
 
     // Kindle rolls at the reach: a plain item has no item level of its own. The difficulty is
     // the strongest tier rolled's item level, here one found from 4, at most the reach.
@@ -832,5 +832,27 @@ fn prayer_a_priests_first_prayers() {
             "would have cost {half}, leaving her at {}",
             signed(start - half)
         ),
+    );
+}
+
+#[test]
+fn fire_a_tree_in_the_rain() {
+    use ascmearc_core::weather::Weather;
+    let content = content();
+    let block = example("fire.md", "a tree in the rain");
+    let burn = |id: &str| {
+        let t = content.terrain_id(id).expect(id);
+        content.terrain(t).burn.expect("burns")
+    };
+    let (grass, tree) = (burn("grass"), burn("tree"));
+    let wait = grass.catch.under(Weather::Rain);
+    assert!(wait <= tree.burns && wait > grass.burns, "the story holds");
+    says(&block, &format!("needs {wait} seconds next to fire"));
+    says(&block, &format!("the tree burns for {}", tree.burns));
+    says(&block, &format!("catches after {wait} seconds"));
+    says(&block, &format!("burns for {}.", grass.burns));
+    says(
+        &block,
+        &format!("only those {} seconds, short of its {wait}", grass.burns),
     );
 }

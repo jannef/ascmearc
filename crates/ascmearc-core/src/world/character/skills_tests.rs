@@ -751,7 +751,7 @@ fn athletics_adds_to_talents_and_leaves_prices_to_burden_and_haste() {
     set(&mut w, "athletics", Some(100));
     // Speed only: an action costs the same energy, gained quicker.
     assert_eq!(w.price_of(player, ActionKind::Wait), 6000);
-    // Fleet-footed's +5 % and athletics' +5 % add up; Ponderous's −5 % takes it back.
+    // Brisk's +5 % and athletics' +5 % add up; Ponderous's −5 % takes it back.
     w.player_mut().talents.take("fleet_footed", None);
     assert_eq!(speed(&w), 1100);
     w.player_mut().talents.take("ponderous", None);
@@ -789,7 +789,7 @@ fn athletics_never_takes_speed_past_the_cap() {
     let mut w = World::new(content.clone(), "yard", None).expect("world");
     set(&mut w, "athletics", Some(100));
     assert_eq!(speed(&w), 1500);
-    // Fleet-footed's +5 % would take it to 55 %: the cap, 50 %, holds.
+    // Brisk's +5 % would take it to 55 %: the cap, 50 %, holds.
     w.player_mut().talents.take("fleet_footed", None);
     assert_eq!(
         i64::from(speed(&w)),

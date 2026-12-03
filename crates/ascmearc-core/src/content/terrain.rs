@@ -10,6 +10,7 @@ use crate::color::Rgb;
 use crate::dice::Dice;
 use crate::geom::Pos;
 use crate::time::Duration;
+use crate::weather::Weather;
 use serde::{Deserialize, Serialize};
 
 /// Index of a terrain definition in [`super::Content::terrain`].
@@ -175,19 +176,42 @@ fn yes() -> bool {
     true
 }
 
+/// How long a burnable terrain must stand beside fire, without a break, before it catches, in
+/// seconds of game time, by the weather over its cell (`crate::weather::Weather`): `catch = {
+/// clear, overcast, rain, heavy_rain }`. Under a roof and below ground it is `clear`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Catch {
+    pub clear: u32,
+    pub overcast: u32,
+    pub rain: u32,
+    pub heavy_rain: u32,
+}
+
+impl Catch {
+    /// Its time under `weather`.
+    pub const fn under(&self, weather: Weather) -> u32 {
+        match weather {
+            Weather::Clear => self.clear,
+            Weather::Overcast => self.overcast,
+            Weather::Rain => self.rain,
+            Weather::HeavyRain => self.heavy_rain,
+        }
+    }
+}
+
 /// The `burn` table of a terrain that burns, as data writes it: [`Burn`] with its terrains by
 /// id.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BurnSpec {
     pub burns: u32,
-    pub spreads: u32,
+    pub catch: Catch,
     #[serde(default)]
     pub leaves: Option<String>,
     pub burning: String,
 }
 
-/// How a terrain burns (`world/levels/fire.rs`; docs/dev/fire.md): set alight, it turns
 /// The `pieces` table of a breakable door as data writes it: its material by name.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -204,15 +228,15 @@ pub struct Pieces {
     pub count: Dice,
 }
 
-/// `burning` for `burns` seconds of game time, then `leaves` (none: the ground it stood on);
-/// `spreads` seconds after it caught, it sets its burnable neighbours alight.
+/// How a terrain burns (`world/levels/fire.rs`; docs/dev/fire.md): set alight, it turns
+/// `burning` for `burns` seconds of game time, then `leaves` (none: the ground it stood on); it
+/// catches from a burning neighbour once it has stood beside fire for its `catch` time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Burn {
     /// How long it burns, in seconds of game time.
     pub burns: u32,
-    /// How long after it caught it sets the burnable terrain on its eight neighbours alight, in
-    /// seconds; below `burns`.
-    pub spreads: u32,
+    /// How long it must stand beside fire before it catches, by the weather over it.
+    pub catch: Catch,
     /// What it leaves once burnt out (scorched earth, a charred tree); none: a feature or a door
     /// that burns away to the ground its cell keeps (`crate::ground`; a web, furniture, a door).
     pub leaves: Option<TerrainId>,

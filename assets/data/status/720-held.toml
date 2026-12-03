@@ -15,3 +15,5 @@ blocks = ["step"]
 hold = { check = "strength", difficulty = 13, turns = "3d4" }
 start = "You are held fast."
 end = "You are free to move."
+# A creature's rider of it is resisted by Dexterity (#2581): a quick body slips the grab.
+rider_check = { check = "dexterity", difficulty = 15, levels = 6 }

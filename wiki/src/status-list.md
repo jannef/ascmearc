@@ -32,10 +32,25 @@ caused it from being used again. A mark matters to something else: a light, a sm
 
 {{#include generated/status-effects.md:cooldowns}}
 
+## Resisting a creature's attack
+
+When a creature's attack, throw, gaze, or breath carries a status effect, you get a chance to
+shake it off. First the attack's chance decides whether it carries the effect at all. Then you
+make a [check](stats.md#checks-and-contests) of the stat in this table, and the effect only takes hold if
+the check fails. A grab, a fold, or a maw is slipped the same way, with [Dexterity](stats.md#stat-dexterity).
+
+The difficulty grows with the creature's level: a point for every 6 levels (every 5 for
+[stiffening](#status-stiffening)). The table gives it at three levels. A few creatures have a difficulty of their own,
+named in [Who causes it](#who-causes-it). Creatures resist the effects of other creatures' attacks
+the same way.
+
+{{#include generated/rider-checks.md}}
+
 ## Who causes it
 
-Every creature whose attack, throw, or gaze can cause a status effect, with the chance a hit has
-and how bad it makes it. A [Held](held.md) creature's grip is the difficulty of breaking free.
+Every creature whose attack, throw, or gaze can cause a status effect, with the chance a hit has,
+how bad it makes it, and the check that resists it. A [Held](held.md) creature's grip is the
+difficulty of breaking free.
 
 {{#include generated/status-causes.md}}
 
