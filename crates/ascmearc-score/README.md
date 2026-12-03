@@ -23,6 +23,7 @@ text is not under this crate's licenses (`corpus/README.md`). It is test data on
 package leaves it out (`exclude` in `Cargo.toml`), so the packaged crate's corpus tests fail
 without it. The code cites the standard by section (`ABC 2.1 §4.13`) in its own words.
 
-Some tests also read the game's own scores (`assets/music/` of the repository, outside this
-crate), which are part of Ascmearc under the GNU General Public License; the snapshot of the
-*Vorspiel*'s timeline is left out of the package with the corpus's.
+Some tests also read the game's own scores and its `defaults.toml` (`assets/music/` of the
+repository, outside this crate), which are part of Ascmearc under the GNU General Public
+License; the snapshot of the *Vorspiel*'s timeline is left out of the package with the
+corpus's.

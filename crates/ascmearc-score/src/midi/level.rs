@@ -1,6 +1,6 @@
 //! dB and pans to MIDI's numbers, in integers (design §14: no floating point in the crate).
 //!
-//! A level is read by the curve the standard's §4.14 velocities and `defaults.toml`'s
+//! A level is read by the curve the standard's §4.14 velocities and the defaults'
 //! dynamics share, `dB = 40 log10(v / max)`, which is also General MIDI's curve for channel
 //! volume: so `v = max × 10^(dB / 40)`, rounded to the nearest. [`share`] is `10^(dB / 40)` in
 //! 32-bit fixed point, computed as `2^(−dB × log2(10) / 40)` bit by bit from a table of

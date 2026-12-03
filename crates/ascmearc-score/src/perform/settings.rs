@@ -1,5 +1,5 @@
-//! The mark tables, merged (design §6.2): each field from the piece's file when it restates
-//! it, else from `defaults.toml`, which must give every one. Every number is checked against
+//! The mark tables, merged (design §6.2): each field from the piece's performance when it
+//! restates it, else from the defaults, which must give every one. Every number is checked against
 //! its range; nothing is clamped.
 
 use super::file::{
@@ -226,7 +226,7 @@ fn pick<'a, T, U>(
     Err(Fault::at(
         From::Defaults,
         defaults.map_or(0..0, |t| t.span()),
-        format!("defaults.toml gives no [{table}].{name}: it must give every field"),
+        format!("the defaults give no [{table}].{name}: they must give every field"),
     ))
 }
 

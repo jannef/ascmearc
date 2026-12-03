@@ -1,8 +1,8 @@
-//! The performance file's types (design §6.1) and `defaults.toml`'s (§6.2): what the toml
-//! says, before anything is checked against the score. Every value keeps its place in its
-//! file, so that an error names the line.
+//! The performance file's types (design §6.1) and the defaults' (§6.2): what the toml says,
+//! before anything is checked against the score. Every value keeps its place in its file, so
+//! that an error names the line; a value built in code has the place `0..0`.
 //!
-//! A piece's file and `defaults.toml` share the mark tables (`[dynamics]`, `[gate]`, `[time]`,
+//! A piece's file and the defaults share the mark tables (`[dynamics]`, `[gate]`, `[time]`,
 //! `[grace]`, `[ornament]`): the defaults give every field, and a piece may restate any of them,
 //! an ornament's fields one by one. Unknown fields are errors. Numbers that reach time (tempos,
 //! the rest, the fermata, the breath, every gate, and every length of `[grace]` and
@@ -16,7 +16,8 @@ pub use serde_spanned::Spanned;
 use crate::fixed::Fixed;
 use crate::time::{Ratio, Time};
 
-/// A piece's performance file, `assets/music/<piece>.toml`.
+/// A piece's performance (design §6.1): read from its file (`toml`, behind the `serde` feature),
+/// or built in code ([`Performance::voice`]). It needs a `[[voice]]` for each voice of the score.
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
@@ -38,7 +39,9 @@ pub struct Performance {
     pub ornament: Option<Spanned<OrnamentTable>>,
 }
 
-/// `assets/music/defaults.toml`: the performance every piece starts from (design §6.2).
+/// The performance every piece starts from (design §6.2): each mark table's every field, which a
+/// piece's performance may restate. [`Defaults::standard`] is the crate's own; a program may
+/// read its own file instead (the game's is `defaults.toml`).
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
