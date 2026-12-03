@@ -277,15 +277,15 @@ channel moving, nothing changes between wash moments, as now.
 
 | Term | Gate |
 |---|---|
-| drift | `motion`, and off under "Reduce motion sickness" (`view_motion`), as #2533 asks |
+| drift | `motion` |
 | flicker (stars, lava, windows) | `flicker` |
 | flicker (the water's glitter) | `glyph_animation` |
 | twinkle | `glyph_animation` |
 
-Drift and sway are the motion that moves large parts of the screen, so they go under "Reduce
-motion sickness"; flicker and twinkle stay on under it. Note: today that setting does not still
-the clouds (only `motion` does, `settings/mod.rs` `effective_effects`); the port changes that.
-Reduced effects turns every switch off: a still painting, as now.
+"Reduce motion sickness" (`view_motion`) gates none of them: ordinary animation such as
+drifting clouds does not cause motion sickness (the owner, 2026-12-03, who judges it), so the
+clouds drift under it as they do today (only `motion` stills them, `settings/mod.rs`
+`effective_effects`). Reduced effects turns every switch off: a still painting, as now.
 
 ### 4.10 Perception
 
@@ -357,8 +357,8 @@ Plus `bytes.rs` layout tests for `GlyphMotion` and the grown `FreeGlyphParams`, 
   `time − base`.
 - **Bilinear field instead of per-point values**: the stars' veil is read from cells (about 20 px
   tall; the clouds' coarse noise is about 45 px at its finest at 1280×720) and the cover from
-  cells eased between centres instead of stepped. Both are small changes of look, shown on the
-  port's PR for the owner.
+  cells eased between centres instead of stepped. Both are small changes of look; the owner
+  accepted the softer bilinear reads (2026-12-03).
 - **Vertex cost of `SIDES`** (§5): measured before the port merges.
 - **The web**: covered by the particles' precedent (§3), but the web smoke test is not blocking
   in CI; the port's PR runs `cargo xtask web-smoke` and looks at the title.
