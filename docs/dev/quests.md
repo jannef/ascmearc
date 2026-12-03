@@ -45,6 +45,9 @@ and `complete_saying` says and pays the taker's `done` and `reward` (`pay_reward
 brought or delivered (`World::quest_objects`) is protected from all item damage, ruin, acid, rust,
 heat, and a failed temper alike (`world/combat/item_damage.rs`, #1170; docs/dev/objects.md
 "Protection"); a quest's reward is an ordinary item unless another quest's `hand_in` names it.
+Nothing takes such an object from the player against their will either (#2672,
+`World::untakeable` in `world/items/untakeable.rs`, the one check every taking makes: a thief's
+snatch, an outcome's tithe and lost coins).
 A reward's `skills` (#1329, `Reward::skills`, a `SkillReward` each: Grave goods teaches Heal)
 are applied in `complete_saying` after the items, by `World::teach_skills`: a skill the player is
 untrained in is trained at `start` (`Skills::add`, rolled on `levels_rng`, the stream background

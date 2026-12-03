@@ -14,9 +14,13 @@
 //! snatch mid-fight, -7 for every thief so far) against the player's Willpower modifier, four
 //! gameplay draws); won, one stack of what the player
 //! carries and neither wears nor wields, of the classes its `what` allows (`small`: coins, gems,
-//! potions, rings, scrolls; `any`: anything), picked uniformly (one more draw with two or more to
-//! pick from, the Steal ability's way). With nothing to take, nothing happens and no cooldown is
-//! given.
+//! potions, rings, scrolls; `any`: anything), and never a quest's object (`untakeable.rs`, the
+//! owner's rule, #2672), picked uniformly (one more draw with two or more to pick from, the Steal
+//! ability's way). With nothing to take, nothing happens and no cooldown is given.
+//!
+//! **Who**: a thief that would leave nothing where it dies ([`fight::leaves_nothing`]: one risen
+//! from a corpse, a summoned one) never steals, nor strikes to steal: what it took would be gone
+//! with it (#2672).
 //!
 //! **What**: the whole stack moves into the thief's pack (it joins a stack there of the same
 //! goods), the thief takes the cooldown status, and it **fights on** as it was: no flight, no
@@ -41,7 +45,7 @@ impl World {
     /// Whether creature `thief` would rather strike its target `target` to steal than do
     /// anything else (`ai.rs::fight`, before a cast): it is a thief, the target is the player
     /// beside it, and its cooldown is off. A caster thief so steps out of its spells up close.
-    pub(super) fn snatches_at(&self, thief: ActorId, target: ActorId) -> bool {
+    pub(in crate::world) fn snatches_at(&self, thief: ActorId, target: ActorId) -> bool {
         let me = &self.state.actors[&thief];
         let Some(steals) = self.content.creature(me.creature).steals.as_ref() else {
             return false;
@@ -50,6 +54,7 @@ impl World {
             return false;
         };
         target == self.state.player
+            && !fight::leaves_nothing(me)
             && me.pos.chebyshev(victim.pos) <= 1
             && !me.effects.has(steals.status)
     }
@@ -74,7 +79,10 @@ impl World {
         let Some(steals) = content.creature(me.creature).steals.clone() else {
             return;
         };
-        if me.effects.has(steals.status) || !self.state.actors.contains_key(&victim) {
+        if me.effects.has(steals.status)
+            || fight::leaves_nothing(me)
+            || !self.state.actors.contains_key(&victim)
+        {
             return;
         }
         let mut rng = draw!(self, "snatch/{}/{}", me.key, self.state.actors.key(victim));
@@ -86,7 +94,7 @@ impl World {
             .collect();
         let pack = self.state.player();
         let loose: Vec<usize> = (0..pack.inventory.len())
-            .filter(|&i| !pack.equipment.holds(i))
+            .filter(|&i| !pack.equipment.holds(i) && !self.untakeable(&pack.inventory[i]))
             .filter(|&i| match steals.what {
                 Takes::Any => true,
                 Takes::Small => small.contains(&content.object(pack.inventory[i].object).class),
