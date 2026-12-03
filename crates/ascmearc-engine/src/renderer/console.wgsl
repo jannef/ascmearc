@@ -382,21 +382,29 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // Visual light, sampled where the pixel is (not where haze moved the glyph from).
     var light = light_at(cell, local / params.cell_size);
     // Shape light on a wall in basic light: each face lit by its open neighbour, the body dim
-    // (`wall_light`). Dynamic light keeps the tilt toward the open sides below.
-    if !REAL_LIGHTS && params.shape_tilt > 0.0 && light.lit && fg_texel.a >= TILTED_ALPHA
-        && is_wall(cell) {
-        light.rgb = wall_light(
-            cell,
-            local / params.cell_size,
-            params.shape_face_band,
-            params.shape_face_fall,
-        );
+    // (`wall_light`). Dynamic light keeps the tilt toward the open sides below. A wall torch
+    // (`in_wall`) is lit so behind its glyph, which keeps its own light: the cell reads as its
+    // wall, not as a box of the torch's light (#2508).
+    var bg_light = light;
+    if !REAL_LIGHTS && params.shape_tilt > 0.0 && light.lit && is_wall(cell) {
+        let tilted = fg_texel.a < TILTED_ALPHA;
+        if !tilted || in_wall(cell) {
+            bg_light.rgb = wall_light(
+                cell,
+                local / params.cell_size,
+                params.shape_face_band,
+                params.shape_face_fall,
+            );
+            if !tilted {
+                light.rgb = bg_light.rgb;
+            }
+        }
     }
     let keep = 1.0 - params.dim;
     if light.lit {
         let floor = TERRAIN_FLOOR * keep;
         fg = shade(fg, light, floor);
-        bg = vec4(shade(bg.rgb, light, floor), bg.a);
+        bg = vec4(shade(bg.rgb, bg_light, floor), bg.a);
         // A glint reflects the light on the cell: its color (hue drift included) and intensity
         // gain (light stability); none in the dark.
         fg += glint_strength * GLINT_GAIN * min(light.rgb, vec3(1.0)) * light.gain;

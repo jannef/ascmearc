@@ -3,7 +3,9 @@ name = "ascmearc-lang"
 description = "Messages and phrases rendered in any language: the message model (ids, arguments, phrases), the template renderer, and the morphology modules (en, fi, generic). Plain Rust, no I/O (docs/dev/localization.md)."
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
+# Measured, not the workspace's pinned toolchain: `let` chains (docs/dev/releases.md "Minimum
+# Rust versions").
+rust-version = "1.88"
 publish.workspace = true
 license = "MIT OR Apache-2.0"
 authors.workspace = true
