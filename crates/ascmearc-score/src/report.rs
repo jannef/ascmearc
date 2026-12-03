@@ -9,13 +9,22 @@ use crate::abc::ast::Span;
 use crate::expand::{Bar, TempoMark};
 use crate::fixed::Fixed;
 use crate::score::{NoteId, Score};
-use crate::time::Ratio;
+use crate::time::{Ratio, Time};
 
 /// A score and what its compile reported: [`crate::perform::compile`]'s result.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Compiled {
     pub score: Score,
     pub report: Report,
+}
+
+impl Compiled {
+    /// `at` named as the compile's errors and the dump name a position: `"97:4"`,
+    /// `"12@2:1+1/2"` (a bar played more than once, on its second pass), `"end"`; in a bar
+    /// with no meter, its number and the whole notes into it (`"3+1/2"`).
+    pub fn position(&self, at: Time) -> String {
+        crate::perform::position_name(at, &self.report.bars, self.score.length)
+    }
 }
 
 /// What compiling ABC found out besides the events.

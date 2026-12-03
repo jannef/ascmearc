@@ -95,7 +95,6 @@ fn voice_numbers_have_ranges() {
         4,
         "outside above 0 to 1",
     );
-    in_performance(&format!("{VOICE}voices = 0\n"), 4, "outside 1 to 128");
     in_performance(&format!("{VOICE}players = 33\n"), 4, "outside 1 to 32");
     in_performance(&format!("{VOICE}players = 0\n"), 4, "outside 1 to 32");
     in_performance(&format!("{VOICE}gm = 128\n"), 4, "outside 0 to 127");

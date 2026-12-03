@@ -614,8 +614,8 @@ fn channels_carry_their_voice_entries() {
     let s = &all.score;
     let c = &s.channels[0];
     assert_eq!(
-        (c.patch.as_str(), c.pan, c.gain, c.voices, c.players, c.gm),
-        ("horn", Fixed(-13107), db(-30), Some(2), 6, Some(60))
+        (c.patch.as_str(), c.pan, c.gain, c.players, c.gm),
+        ("horn", Fixed(-13107), db(-30), 6, Some(60))
     );
     assert_eq!(s.gain, db(-15));
     assert_eq!(all.report.tune, 1);

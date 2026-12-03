@@ -421,14 +421,15 @@ accepted one, at every rate up to 2^20 and below zero, equals one computed in bi
 
 `src/perform/` is design §6, the third stage: a Timeline and its performance file to a `Score`
 (`src/score.rs`, design §7.1) and the compile's `Report` (`src/report.rs`), the two together a
-`Compiled`. It is built in three parts (design §16, M2c): the first
+`Compiled`. It is built in two parts (design §16, M2c): the first
 performs everything a score's marks and a performance file say but grace notes and ornaments,
-the second plays those, and the third counts the voices (design §9.4).
+and the second plays those. How many voices a player needs for the score is the player's
+question, `ascmearc-music`'s ("The voice count").
 
 | Module | What |
 |---|---|
-| `perform/mod.rs` | `compile(texts, performance, defaults, limits)`: parse, expand, perform, to a `Compiled`; every error a `PieceError` placed in its file (`Score` with the `.abc`'s `Diagnostic`, `Performance` or `Defaults` with a line and column); `perform(timeline, tune, performance, defaults, texts, limits)` for a Timeline already made; `tune`; `Texts::code(score)`, the texts when the performance and the defaults were built in code |
-| `perform/file.rs` | the performance file's types and `defaults.toml`'s, `Deserialize` behind the crate's `serde` feature (on by default): every value a `Spanned` (re-exported from the `serde_spanned` crate), so an error names its line; unknown fields are errors. `Exact`: an integer or a fraction string, for every number that reaches time (tempos, the rest, the fermata, the breath, every gate, and every length of `[grace]` and `[ornament]`) |
+| `perform/mod.rs` | `compile(texts, performance, defaults, limits)`: parse, expand, perform, to a `Compiled`; every error a `PieceError` placed in its file (`Score` with the `.abc`'s `Diagnostic`, `Performance` or `Defaults` with a line and column); `perform(timeline, tune, performance, defaults, texts, limits)` for a Timeline already made; `tune`; `Texts::code(score)`, the texts when the performance and the defaults were built in code; `Texts::score_error` and `Texts::performance_error`, an error of the caller's own placed as the compile's are (core's voice check) |
+| `perform/file.rs` | the performance file's types and `defaults.toml`'s, `Deserialize` behind the crate's `serde` feature (on by default): every value a `Spanned` (re-exported from the `serde_spanned` crate), so an error names its line; unknown fields are errors. `Exact`: an integer or a fraction string, for every number that reaches time (tempos, the rest, the fermata, the breath, every gate, and every length of `[grace]` and `[ornament]`). The module's documentation is the format's reference, every table and key with its unit and range. Two keys are carried and not read by the compile: `[piece].hall` and `[[voice]].voices`, which the game's loader reads |
 | `perform/standard.rs` | the crate's own defaults and a performance in code (#2428): `Defaults::standard()`, every field of the mark tables (ABC 2.1 §4.14's dynamics; the rest the plain values below); `VoiceEntry::new(id, patch)` and `Performance::voice(id, patch)`. A value made in code has the place `0..0`, so its error is at line 1, column 1 |
 | `perform/settings.rs` | the mark tables merged, each field from the piece's performance or else the defaults, which must give every one (an ornament's fields one by one); every number's range |
 | `perform/position.rs` | positions: `"17"`, `"17:4"`, `"17:2+1/2"`, `"12@2"`, `"end"` |
@@ -436,9 +437,8 @@ the second plays those, and the third counts the voices (design §9.4).
 | `perform/ornaments.rs` | grace notes placed (design §6.2's table), ornaments to steps, the arpeggio's delays, the extended trill's reach: what `notes.rs` turns into notes |
 | `perform/lanes.rs` | lanes to channel ramps |
 | `perform/tempo.rs` | the tempo map's plan (M2b builds it) and the loop |
-| `perform/voices.rs` | the voice count (design §9.4): `count(score, tails_us)`, the most notes that sound at once, for the piece and each channel, and where each is first reached; `check(compiled, ...)`, which refuses a piece past the limit or a channel past its `[[voice]].voices` at the note's bar and place in the `.abc` (so it takes the report too); `dump` |
-| `score.rs` | the events, nothing of ABC: `Score` (`channels`, `notes`, `note_ramps`, `channel_ramps`, `tempo`, `length`, `looped`, `gain`), `Channel`, `Note`, `NoteRamp`, `ChannelRamp`, `Loop`; `Score::wire`, the NoteOn/NoteOff view; `Score::pass_seconds`. A MIDI importer or a generator makes a `Score` and nothing else, and everything that plays one (`ascmearc-music`'s `pack`, the voice `count`, the export) reads only it (#2429) |
-| `report.rs` | what the ABC compile reports beside the events: `Report` (`tune`, `bars`, `spans`, each note's written place indexed by its id, `expressions`, `replaced`, `ignored`, `warnings`), and `Compiled { score, report }`, `compile`'s result. Read by the dump, the voice check's messages, the export's time signatures, and the loader's warnings |
+| `score.rs` | the events, nothing of ABC: `Score` (`channels`, `notes`, `note_ramps`, `channel_ramps`, `tempo`, `length`, `looped`, `gain`), `Channel`, `Note`, `NoteRamp`, `ChannelRamp`, `Loop`; `Score::wire`, the NoteOn/NoteOff view; `Score::pass_seconds`. A MIDI importer or a generator makes a `Score` and nothing else, and everything that plays one (`ascmearc-music`'s `pack` and its voice `count`, the export) reads only it (#2429) |
+| `report.rs` | what the ABC compile reports beside the events: `Report` (`tune`, `bars`, `spans`, each note's written place indexed by its id, `expressions`, `replaced`, `ignored`, `warnings`), and `Compiled { score, report }`, `compile`'s result, with `Compiled::position(at)`, a time named as the errors name it (`"97:4"`). Read by the dump, the voice check's messages, the export's time signatures, and the loader's warnings |
 | `pattern.rs` | the query, `Pattern::query(from, to, out)`: events whose onset is in `[from, to)` (design §8); a `Score` answers it by two binary searches |
 | `fixed.rs` | `Fixed`, 16.16: gains in dB, pitches in semitones, pans (never a number that reaches time); `Fixed::from_toml`, the crate's one float, and `float_tests`'s one allowed file |
 
@@ -492,7 +492,7 @@ compile's report, as one text:
 score fixture  tune 1  3 bars  length 5/4  5 s  loop from 1:1 rest 4 s  pass 8 s  gain 0.00
 grid 100  base 1                                             D and B
 tempo   0          period 4          bar 0:1                 each segment of the map
-channel 1   B      bass         pan 0.00  gain -3.00  voices 2  gm 44
+channel 1   B      bass         pan 0.00  gain -3.00  players 4  gm 44
 note    #1      1/4        +23/100     ch0   C4     60.0000   -13.00 dB  bar 1:1        @9:6
 ramp    #3      gain  1/2        ..73/100     0.00 → 8.92     a note ramp, added to its note
 lane    ch1     gain  3/4        ..5/4        0.00 → -60.00  bar 2:1   a channel's lanes, summed
@@ -535,37 +535,6 @@ A ramp's tempo is printed as its segments, one a step, rather than design §7.5'
   channel's lanes cover the piece; the tempo map covers it and every time is on its grid; the
   queries over a cut of the piece, joined, are the list; transposing moves only pitches; doubling
   `L:` changes nothing; the printed tree performs the same.
-
-### The voice count
-
-`perform/voices.rs` is design §9.4's count: a function of a `Score` and its channels' tails,
-which the loader knows from the patches ("The loader" calls `check` after the compile). A tail is given in
-whole microseconds, rounded up from the patch's longest `decay` plus the 5 ms (a longer tail
-only makes the count more generous), so every point is an integer over `D × B × 10^6` and the
-count compares `i128`s.
-
-- A note counts over the closed interval `[S(onset) − g, S(end) + tail + g]`, `g` =
-  `GUARD_US` (250 µs, 1/4000 s). At one point every start is counted before any end: two notes
-  that only meet are two voices.
-- A looped piece is counted on the lead and passes 0 and 1 of the body. A pass no longer than
-  the longest tail and `2g` is refused at the `[loop]` (so a tail reaches at most the next
-  pass); then the stretch from pass 1's start to pass 2's holds every count the piece ever
-  reaches.
-- The refusal is placed at the note whose onset first reaches the peak: "bar 1:3: 3 notes
-  sound at once, the limit is 2 (A holds 2)", with ", pass 2" when that is under the first
-  pass's tails; a channel's: "bar 1:3: voice A sounds 2 notes at once, its [[voice]].voices
-  is 1".
-- `dump` writes `voices  peak N at bar B (limit L)  most ID n` and a line a channel.
-
-Tests: `perform/voices_tests.rs` by hand (closed intervals and the guard to the microsecond, a
-chord, a tail under the next note and across the turn, a lead, the short pass, each refusal
-with its line, the dump, the *Vorspiel*'s peak at seven tails, which is design §9.4's table);
-`perform/voices_proptests.rs` over generated pieces (gates near 1, loops with and without a
-lead, tails from nothing to longer than a bar): the count equals a brute force over six
-passes, is at least the player's peak at seven rates from 8 000 to 768 000 Hz (the notes
-placed on samples as design §10.1 places them, half-open, the tail rounded up), never falls
-when a tail grows, and bounds each channel's. Its regression file holds a case that a zero
-guard fails at 8 000 Hz.
 
 ## Notes and the player
 
@@ -672,7 +641,7 @@ A voice of two 16-partial banks costs nearly four times the planning voice, a st
 third more, a clarinet half (#2304, the integrator's decision for M4b). So `[music].budget`
 (design §10.5, §11.5) is in **planning voices** a second (the voice above, which it was set
 from, half a core), and a piece spends it by its **cost**: the voice count's sweep with each
-note weighed by its patch's cost (`perform::voices::cost`, over the same closed intervals and
+note weighed by its patch's cost (`voices::cost`, over the same closed intervals and
 around the turn alike, so it bounds what the player's voices weigh on any sample at any rate
 by the count's own argument). The rate a piece is timed at is chosen with `cost × rate ≤
 budget` (`timed::choose`), so the budget stays honest at every rate.
@@ -1012,6 +981,7 @@ own).
 | `cursor.rs` | `Cursor`, the walk and the turn; `Mark` (`Part`, frames, rate) and its two words for the seam |
 | `stream.rs` | `MusicStream`: the cursor and a `Player`; `new`, `at` (a mark), `reset`, `render` (with the hold), `set` (`MONO`), `mark` |
 | `render.rs` | `render(packed, (rate, quality), blocks, frames)`: the whole chain on one thread, what `cargo xtask music --wav` writes and every golden hash holds |
+| `voices.rs` | the voice count (design §9.4, "The voice count"): `count(score, tails_us)`, the most notes that sound at once, for the piece and each channel, and where each is first reached; `cost`, the same weighed; `dump`, its text |
 
 ### Decisions the design leaves open
 
@@ -1019,7 +989,7 @@ own).
 |---|---|
 | What the packed bytes hold | everything the build needs: the Score's tempo map, loop, channels, notes, ramps, and lanes; the patches (as a list of sounds, `ascmearc_synth::bank`); the loader's voice count; and `Music`, the numbers of `limits.toml` and the mix's `[music]` that timing and playing take. So `Timed::build(packed, rate)` takes nothing else |
 | How the patches are stored (#2426) | the packed piece and the timed score hold them as the synth's list of sounds (`ascmearc_synth::bank`: `write` and `read`), which begins with its own version, `bank::KIND`; not as the effects' sound set (`ascmearc_synth::set`), whose mix loudness and muffled renderings are the game's. So a bump of the sound set's `KIND` leaves `pack::KIND` and `timed::KIND` alone (`bank_tests.rs` holds that the set holds the list as it is); a change to a sound's fields bumps `bank::KIND`, which both formats carry inside them. The bytes are made at load and never saved |
-| The voice check at pack | `pack` counts the voices (`perform::voices::count`, each channel's tail in whole microseconds, rounded up) and refuses a piece past `voices`; the loader still calls `voices::check` first for its message with the bar. Both take each tail from `tail_us`, the rounding's one home |
+| The voice check at pack | `pack` counts the voices (`voices::count`, each channel's tail in whole microseconds, rounded up) and refuses a piece past `voices`; the loader still runs its own check (core's `content/music/voices.rs`) first for its message with the bar. Both take each tail from `tail_us`, the rounding's one home |
 | A note's gain | its own, its channel's, and the piece's trim, added in fixed point. A channel's pan is in its pan curve (its value plus the lane's; a channel with no pan lane gets one flat record) |
 | **The bounds of a value** (M3a's review) | `Piece::read` refuses a note whose gain, a note ramp's gain, or a gain lane's value is outside −240 to 60 dB (`pack::GAIN`); a pitch outside 0 to 127, a pitch ramp's outside ±48 semitones, a pan outside ±1. At the floor the gains a voice multiplies are 10⁻⁴¹, so no product is near a subnormal (an `f64` is normal to 10⁻³⁰⁸). `Timed::new` holds a timed score's records to the same ranges |
 | A note's seed | the synth's slot seed of its patch's `seed` (or `id`) and the note's id |
@@ -1070,6 +1040,47 @@ are the engine's (`docs/dev/client.md`, "The engine's mixer").
 `cargo xtask music --wav [--rate HZ] [--seconds S]` writes `target/music/<stem>.wav`
 (`docs/dev/cli.md`); it never plays a sound.
 
+### The voice count
+
+`ascmearc-music`'s `src/voices.rs` is design §9.4's count: a function of a `Score` and its
+channels' tails, which `pack` holds a piece to its pool with and core's loader refuses a piece
+with ("The loader"). It is the player's question (how many note voices the piece needs at any
+rate), so it lives with the player's crate, not with the score's (#2430). A tail is given in
+whole microseconds, rounded up from the patch's longest `decay` plus the 5 ms (`tail_us`; a
+longer tail only makes the count more generous), so every point is an integer over
+`D × B × 10^6` and the count compares `i128`s.
+
+- A note counts over the closed interval `[S(onset) − g, S(end) + tail + g]`, `g` =
+  `GUARD_US` (250 µs, 1/4000 s). At one point every start is counted before any end: two notes
+  that only meet are two voices.
+- A looped piece is counted on the lead and passes 0 and 1 of the body. A pass no longer than
+  the longest tail and `2g` is a `CountError::ShortPass` (so a tail reaches at most the next
+  pass); then the stretch from pass 1's start to pass 2's holds every count the piece ever
+  reaches.
+- `cost` is the same sweep with each note weighed by its channel ("The budget counts cost, not
+  voices").
+- `dump` writes `voices  peak N at bar B (limit L)  most ID n` and a line a channel.
+
+The refusal is the game's (`crates/ascmearc-core/src/content/music/voices.rs`, `check`):
+the piece's peak against `limits.toml`'s `voices`, and each voice's against its own
+`[[voice]].voices` (1 to 128), a key of the performance file the compile carries and does
+not read. It is placed as the compile's own errors are (the score crate's
+`Texts::score_error` and `Texts::performance_error`, and `Compiled::position` for the bar), at
+the note whose onset first reaches the peak: "bar 1:3: 3 notes sound at once, the limit is 2
+(A holds 2)", with ", pass 2" when that is under the first pass's tails; a channel's: "bar 1:3:
+voice A sounds 2 notes at once, its [[voice]].voices is 1"; the short pass at the `[loop]`.
+
+Tests: music's `src/voices_tests.rs` by hand (closed intervals and the guard to the
+microsecond, a chord, a tail under the next note and across the turn, a lead, the short pass,
+the cost, the dump, the *Vorspiel*'s peak at seven tails, which is design §9.4's table, and
+the death music's); `src/voices_proptests.rs` over generated pieces (gates near 1, loops with
+and without a lead, tails from nothing to longer than a bar): the count equals a brute force
+over six passes, is at least the player's peak at seven rates from 8 000 to 768 000 Hz (the
+notes placed on samples as design §10.1 places them, half-open, the tail rounded up), never
+falls when a tail grows, and bounds each channel's. Its regression file holds a case that a
+zero guard fails at 8 000 Hz. Core's `content/music/voices_tests.rs` holds each refusal with
+its line and column.
+
 ## The loader
 
 `crates/ascmearc-core/src/content/music/` (design §3.2, §9.4; M4a) loads `music/` with the
@@ -1103,7 +1114,7 @@ piece; `README.toml` is for authors; `cues.toml` says which piece plays where; a
 3. The score's voices against `channels`, at the `.abc`.
 4. Each channel's patch: a voice whose `patch` is no patch is refused at that `patch = ` (line
    and column), saying whether it names a sound that is not of category `music` or nothing.
-5. `voices::check` (on the `Compiled`: its messages name the bar and the note's place) with each channel's tail from `ascmearc_music::tail_us` (the rounding's one
+5. The voice check (`content/music/voices.rs`, on the `Compiled`: its messages name the bar and the note's place) with each channel's tail from `ascmearc_music::tail_us` (the rounding's one
    home, which `pack` takes too): "bar 1:2: 3 notes sound at once, the limit is 2", or a voice
    past its own `[[voice]].voices`, at the note in the `.abc`.
 6. `ascmearc_music::pack` with `Music`: `voices` from the limits; `budget`, `least_rate`, and
@@ -1160,7 +1171,7 @@ push: the hashes made on macOS must come out the same there.
 **What it costs.** Loading the built-in content with the two pieces took 7 to 40 ms more than
 without them (a test build, `opt-level` as the workspace's dev profile, on an Apple M-series
 core under other builds; 98 ms without): almost all of it the Vorspiel's compile and its two
-voice counts (`voices::check`, and `pack`'s own). Design §17's fallback (compile on first use in
+voice counts (the loader's check, and `pack`'s own). Design §17's fallback (compile on first use in
 test builds) is not needed at that.
 
 ## The title's music

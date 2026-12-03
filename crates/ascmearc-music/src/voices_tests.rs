@@ -1,12 +1,12 @@
 //! The voice count's hand fixtures (design §9.4, §16 M2c): each a few notes whose intervals are
 //! worked out here by hand, in exact seconds, against the guard `g` = 250 µs.
 
-use super::file::{Defaults, Performance};
-use super::tests::{DEFAULTS, compiled, piece};
-use super::voices::{CountError, Moment, Peak, Voices, check, cost, count, dump};
-use super::{PieceError, Texts};
-use crate::expand::Limits;
-use crate::score::Score;
+use ascmearc_score::abc::parse;
+use ascmearc_score::expand::{Limits, expand};
+use ascmearc_score::score::Score;
+
+use crate::test_support::{compiled, score as piece};
+use crate::voices::{CountError, Moment, Peak, cost, count, dump};
 
 const ONE: &str = "[[voice]]\nid = \"1\"\npatch = \"x\"\n";
 
@@ -17,19 +17,6 @@ fn first(note: u32) -> Option<Moment> {
 
 fn peak(s: &Score, tails: &[u32]) -> u32 {
     count(s, tails).expect("counted").piece.voices
-}
-
-/// `check` on a piece, with its texts.
-fn checked(abc: &str, perf: &str, tails: &[u32], limit: u32) -> Result<Voices, PieceError> {
-    let s = compiled(abc, perf);
-    let p: Performance = toml::from_str(perf).expect("toml");
-    let _: Defaults = toml::from_str(DEFAULTS).expect("toml");
-    let texts = Texts {
-        score: abc,
-        performance: perf,
-        defaults: DEFAULTS,
-    };
-    check(&s, tails, limit, &p, &texts)
 }
 
 // Three crotchets at 60 a minute: each sounds 23/25 of a second (the default gate) and the next
@@ -134,12 +121,12 @@ fn the_cost_weighs_each_note_by_its_channel() {
 fn the_cost_with_every_weight_one_is_the_peak_of_both_pieces() {
     for (abc, perf) in [
         (
-            include_str!("../../../../assets/music/rheingold_vorspiel.abc"),
-            include_str!("../../../../assets/music/rheingold_vorspiel.toml"),
+            include_str!("../../../assets/music/rheingold_vorspiel.abc"),
+            include_str!("../../../assets/music/rheingold_vorspiel.toml"),
         ),
         (
-            include_str!("../../../../assets/music/wagner_death.abc"),
-            include_str!("../../../../assets/music/wagner_death.toml"),
+            include_str!("../../../assets/music/wagner_death.abc"),
+            include_str!("../../../assets/music/wagner_death.toml"),
         ),
     ] {
         let s = piece(abc, perf);
@@ -203,7 +190,7 @@ fn a_lead_is_counted_once_and_its_tail_under_the_first_pass() {
 }
 
 #[test]
-fn a_pass_no_longer_than_its_tail_and_two_guards_is_refused_at_the_loop() {
+fn a_pass_no_longer_than_its_tail_and_two_guards_is_refused() {
     // The pass is 4 s: a tail of 4 s − 2g passes it exactly.
     let perf = format!("{ONE}[loop]\nfrom = \"1\"\nrest = 0\n");
     let s = piece(TURN, &perf);
@@ -216,94 +203,6 @@ fn a_pass_no_longer_than_its_tail_and_two_guards_is_refused_at_the_loop() {
             channel: 0
         })
     );
-    match checked(TURN, &perf, &[3_999_500], 52) {
-        Err(PieceError::Performance(p)) => {
-            assert_eq!((p.line, p.column), (4, 1), "{}", p.message);
-            assert!(
-                p.message.contains(
-                    "a pass of the loop lasts 4 s, no longer than its longest tail (3.9995 s)"
-                ),
-                "{}",
-                p.message
-            );
-        }
-        other => panic!("{other:?}"),
-    }
-}
-
-#[test]
-fn a_piece_past_the_limit_is_refused_at_its_peak() {
-    let perf = TWO_PERF;
-    // A's C rings under its E (0.2 s): three sound at E, line 9 column 4.
-    let tails = [200_000, 1];
-    match checked(TWO, perf, &tails, 2) {
-        Err(PieceError::Score(d)) => {
-            assert_eq!((d.line, d.column), (9, 4), "{}", d.message);
-            assert_eq!(
-                d.message,
-                "bar 1:3: 3 notes sound at once, the limit is 2 (A holds 2)"
-            );
-        }
-        other => panic!("{other:?}"),
-    }
-    assert!(checked(TWO, perf, &tails, 3).is_ok());
-}
-
-#[test]
-fn a_channel_past_its_own_voices_is_refused_at_its_note() {
-    let perf = "[[voice]]\nid = \"A\"\npatch = \"x\"\nvoices = 1\n\
-                [[voice]]\nid = \"B\"\npatch = \"x\"\n";
-    match checked(TWO, perf, &[200_000, 1], 52) {
-        Err(PieceError::Score(d)) => {
-            assert_eq!((d.line, d.column), (9, 4), "{}", d.message);
-            assert_eq!(
-                d.message,
-                "bar 1:3: voice A sounds 2 notes at once, its [[voice]].voices is 1"
-            );
-        }
-        other => panic!("{other:?}"),
-    }
-    // B's own limit is not reached.
-    let perf = "[[voice]]\nid = \"A\"\npatch = \"x\"\n\
-                [[voice]]\nid = \"B\"\npatch = \"x\"\nvoices = 1\n";
-    assert!(checked(TWO, perf, &[200_000, 1], 52).is_ok());
-}
-
-#[test]
-fn a_refusal_on_a_later_pass_names_the_pass() {
-    let perf = format!("{ONE}[loop]\nfrom = \"1\"\nrest = 0\n");
-    match checked(TURN, &perf, &[1_500_000], 1) {
-        Err(PieceError::Score(d)) => {
-            assert_eq!((d.line, d.column), (8, 1), "{}", d.message);
-            assert_eq!(
-                d.message,
-                "bar 1:1, pass 2: 2 notes sound at once, the limit is 1 (1 holds 2)"
-            );
-        }
-        other => panic!("{other:?}"),
-    }
-}
-
-#[test]
-#[should_panic(expected = "1 tails for 2 channels")]
-fn tails_not_one_a_channel_are_the_callers_mistake() {
-    let _ = checked(TWO, TWO_PERF, &[1], 52);
-}
-
-#[test]
-fn a_refusal_names_the_peak_not_the_first_note_past_the_limit() {
-    // A limit of 1 is first passed where B starts (bar 1:2, 2 sound), but the refusal names
-    // the peak, 3 at A's E.
-    match checked(TWO, TWO_PERF, &[200_000, 1], 1) {
-        Err(PieceError::Score(d)) => {
-            assert_eq!((d.line, d.column), (9, 4), "{}", d.message);
-            assert_eq!(
-                d.message,
-                "bar 1:3: 3 notes sound at once, the limit is 1 (A holds 2)"
-            );
-        }
-        other => panic!("{other:?}"),
-    }
 }
 
 #[test]
@@ -325,10 +224,9 @@ fn the_dump_names_the_peaks() {
 /// to until then, and its table.
 #[test]
 fn the_vorspiels_peak_by_tail() {
-    let abc = include_str!("../../../../assets/music/rheingold_vorspiel.abc");
-    let parsed = crate::abc::parse(abc).expect("the Vorspiel parses");
-    let timeline = crate::expand::expand(abc, &parsed.file, None, &Limits::DEFAULT)
-        .expect("the Vorspiel expands");
+    let abc = include_str!("../../../assets/music/rheingold_vorspiel.abc");
+    let parsed = parse(abc).expect("the Vorspiel parses");
+    let timeline = expand(abc, &parsed.file, None, &Limits::DEFAULT).expect("the Vorspiel expands");
     let mut perf = String::new();
     for v in &timeline.voices {
         perf.push_str(&format!("[[voice]]\nid = \"{}\"\npatch = \"x\"\n", v.id));
@@ -344,7 +242,7 @@ fn the_vorspiels_peak_by_tail() {
         let v = count(s, &tails(tail)).expect("counted");
         let at = v.piece.at.expect("notes sound");
         let n = &s.notes[at.note as usize];
-        let bar = super::position_name(n.onset, &all.report.bars, s.length);
+        let bar = all.position(n.onset);
         found.push((tail, v.piece.voices, bar, at.pass));
     }
     let expected = [
@@ -361,7 +259,7 @@ fn the_vorspiels_peak_by_tail() {
     // The written lines never sound more than 37 notes at once (the player's peak with no
     // tail); what passes it is a tail under the next note of a joined line, and the player
     // reaches the count's 56 itself.
-    let player = super::voices_proptests::player;
+    let player = crate::voices_proptests::player;
     assert_eq!(player(s, &tails(0), 48_000), 37);
     assert_eq!(player(s, &tails(7_000), 48_000), 56);
     assert_eq!(player(s, &tails(7_000), 8_000), 56);
@@ -372,10 +270,10 @@ fn the_vorspiels_peak_by_tail() {
 /// sine's decay is what `limits.toml`'s `voices` was first set from (design §9.4).
 #[test]
 fn the_death_musics_peak_by_tail() {
-    let abc = include_str!("../../../../assets/music/wagner_death.abc");
-    let parsed = crate::abc::parse(abc).expect("the death music parses");
-    let timeline = crate::expand::expand(abc, &parsed.file, None, &Limits::DEFAULT)
-        .expect("the death music expands");
+    let abc = include_str!("../../../assets/music/wagner_death.abc");
+    let parsed = parse(abc).expect("the death music parses");
+    let timeline =
+        expand(abc, &parsed.file, None, &Limits::DEFAULT).expect("the death music expands");
     let mut perf = String::new();
     for v in &timeline.voices {
         perf.push_str(&format!("[[voice]]\nid = \"{}\"\npatch = \"x\"\n", v.id));
@@ -389,7 +287,7 @@ fn the_death_musics_peak_by_tail() {
         let v = count(s, &tails(tail)).expect("counted");
         let at = v.piece.at.expect("notes sound");
         let n = &s.notes[at.note as usize];
-        let bar = super::position_name(n.onset, &all.report.bars, s.length);
+        let bar = all.position(n.onset);
         found.push((tail, v.piece.voices, bar, at.pass));
     }
     let expected = [
@@ -401,6 +299,6 @@ fn the_death_musics_peak_by_tail() {
     assert_eq!(found, expected);
     // The closing chord alone is 55 written notes; the rest of the 89 is bar 21's last eighths
     // ringing under it.
-    let player = super::voices_proptests::player;
+    let player = crate::voices_proptests::player;
     assert_eq!(player(s, &tails(0), 48_000), 55);
 }

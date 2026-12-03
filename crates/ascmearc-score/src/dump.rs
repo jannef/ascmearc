@@ -205,9 +205,6 @@ pub fn score(compiled: &Compiled, name: &str, abc: &str) -> String {
         if c.players > 1 {
             let _ = write!(line, "  players {}", c.players);
         }
-        if let Some(v) = c.voices {
-            let _ = write!(line, "  voices {v}");
-        }
         if let Some(g) = c.gm {
             let _ = write!(line, "  gm {g}");
         }

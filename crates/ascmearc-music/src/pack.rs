@@ -17,7 +17,6 @@
 //! fixed point, as the score has them: nothing is rounded here.
 
 use ascmearc_score::expand::GRID;
-use ascmearc_score::perform::voices;
 use ascmearc_score::score::{ChanParam, NoteParam, Score};
 use ascmearc_score::time::TempoMap;
 use ascmearc_score::time::tempo::{BASE_MAX, SECONDS_MAX, SEGMENTS_MAX};
@@ -31,6 +30,7 @@ use ascmearc_synth::{Hall, Reverb, Sound, bank, cost, slot, tail_seconds, valida
 use crate::Error;
 use crate::bytes::Out;
 use crate::reading::Reading;
+use crate::voices;
 
 /// The format's number. 5: the patches as a list of sounds (`ascmearc_synth::bank`) in place
 /// of a sound set, so the effects set's format is no longer this one's.
@@ -191,7 +191,7 @@ pub struct Piece {
     /// The most work its voices ask at once at each quality tier, each note weighed by its
     /// patch's cost and its players ([`weight`]), in thousandths of the planning voice
     /// ([`ascmearc_synth::cost::UNIT`]): the voice count's sweep with weights
-    /// (`perform::voices::cost`). What the budget holds.
+    /// ([`voices::cost`]). What the budget holds.
     pub costs: [u64; TIERS],
     pub tempo: TempoMap,
     pub looped: Option<Looped>,
@@ -213,7 +213,7 @@ pub(crate) const SEGMENT: usize = 8 + 8;
 /// A patch's tail as the voice count takes it (design §9.4): its longest `decay` and the 5 ms,
 /// in whole microseconds, rounded up (a longer tail only makes the count more generous). A
 /// patch's tail is under a few seconds. The one home of the rounding: [`pack`] and the
-/// loader's count (`perform::voices::check`) both take it from here.
+/// loader's check (core's `content/music/voices.rs`) both take it from here.
 pub fn tail_us(patch: &Sound) -> u32 {
     let us = tail_seconds(patch) * 1.0e6;
     let whole = us as u32;

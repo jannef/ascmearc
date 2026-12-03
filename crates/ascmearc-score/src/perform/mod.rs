@@ -2,7 +2,7 @@
 //! what is ours to decide. Channels and patches, dynamics to gains, marks to gates, hairpins to
 //! ramps, expressions, lanes, the tempo map, and the loop.
 //!
-//! The performance file's types are in [`file`]; the caller reads the toml (core, with the
+//! The performance file's types are in [`file`](mod@file); the caller reads the toml (core, with the
 //! content; the tests, with `toml`) and hands them here with the texts, so that every error
 //! names its file's line. The score is checked against the performance (design §6.1's list),
 //! and the performance against the score; the first error stops the compile, as the
@@ -26,8 +26,9 @@
 //! assert!(mid.starts_with(b"MThd"));
 //! ```
 //!
-//! Grace notes and ornaments become notes in [`ornaments`]; the voice count is M2c's third
-//! part (design §16).
+//! Grace notes and ornaments become notes in `ornaments.rs`. What a player makes of the score
+//! (how many voices it needs, whether its pool holds them) is the player's: the game counts
+//! them in `ascmearc-music`'s `voices`.
 
 pub mod file;
 mod lanes;
@@ -39,7 +40,6 @@ mod standard;
 #[cfg(test)]
 mod standard_tests;
 mod tempo;
-pub mod voices;
 
 #[cfg(test)]
 mod errors_tests;
@@ -49,10 +49,6 @@ mod ornament_tests;
 pub(crate) mod proptests;
 #[cfg(test)]
 mod tests;
-#[cfg(test)]
-mod voices_proptests;
-#[cfg(test)]
-mod voices_tests;
 
 use std::fmt;
 use std::ops::Range;
@@ -77,6 +73,26 @@ pub struct Texts<'a> {
 }
 
 impl<'a> Texts<'a> {
+    /// An error about the written note or mark at `span` of the score, placed as the
+    /// compile's own are: with its line and column, the standard's `section` (`"4.1"`), and
+    /// the `construct` (`"note"`). For a caller that checks a compiled score further (a
+    /// player's limits) and refuses it in the compile's terms.
+    pub fn score_error(
+        &self,
+        span: Span,
+        section: &'static str,
+        construct: &'static str,
+        message: String,
+    ) -> PieceError {
+        Fault::score(span, section, construct, message).place(self)
+    }
+
+    /// An error at the byte range `span` of the performance's text (a value's
+    /// [`Spanned::span`](file::Spanned::span)), with its line and column.
+    pub fn performance_error(&self, span: Range<usize>, message: String) -> PieceError {
+        Fault::perf(span, message).place(self)
+    }
+
     /// The score's text alone, for a performance and defaults built in code
     /// ([`file::Defaults::standard`], [`file::Performance::voice`]), which have no text.
     pub fn code(score: &'a str) -> Texts<'a> {
@@ -404,18 +420,6 @@ fn channels(timeline: &Timeline, perf: &Performance) -> Result<Vec<Channel>, Fau
             patch: e.patch.get_ref().clone(),
             pan: check(e.pan.as_ref(), settings::PAN, "[[voice]].pan")?,
             gain: check(e.gain.as_ref(), settings::GAIN, "[[voice]].gain")?,
-            voices: e
-                .voices
-                .as_ref()
-                .map(|n| {
-                    settings::check_count(
-                        n,
-                        settings::VOICES,
-                        From::Performance,
-                        "[[voice]].voices",
-                    )
-                })
-                .transpose()?,
             players: e
                 .players
                 .as_ref()
