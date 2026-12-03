@@ -741,12 +741,14 @@ console reads the sides on an object's or a wall's ink only. Remembered (unlit) 
 none. In dynamic light the sides are the grid's alone: the point lights are not in it (a wall's
 own light has them, the floor beside it not), so by a point light dynamic light tilts little or
 nothing. **The same on the free glyphs**: `shape_gain` is joined into
-`free_glyph.wgsl` too, and a free glyph made with `FreeGlyph::shaped` carries the sides (in the
-screen's directions), the tilt, and its turn in its vertex; the shader turns the pixel's place
-into the screen's directions. The client works the sides out from the visual light at the
-glyph's centre (`VisualLight::leans`, a frame's `Leans` that works each cell's out once, and
-`frontend::light_sides_at`: the cells' sides weighed bilinearly between their centres, so at a
-cell's centre exactly what the console gives that cell, and between cells a smooth passage).
+`free_glyph.wgsl` too, and a free glyph made with `FreeGlyph::shaped` carries its tilt and its
+turn in its instance; the shader turns the pixel's place into the screen's directions. The
+sides are the host's (#2554): the free-glyph vertex shader reads them from the map's light
+textures at the centre of the glyph at rest (`lighting.wgsl::light_sides_at`: the cells'
+`light_sides` weighed bilinearly between their centres, so at a cell's centre exactly what the
+console gives that cell, and between cells a smooth passage), so a glyph's instance stays the
+same while the light under it changes (the title's wash, a flicker under a creature), and the
+client works out no sides.
 The creatures and the player, the features among the terrain that outgrows its cell
 (`ui/glyphs.rs`), the dying glyphs and their morphs (`ui/dying.rs`) take the `[tilt]` table's
 `map`, so a creature's shading never switches as it moves; the title scene's painted glyphs
@@ -756,7 +758,7 @@ draws on the map's layers; the death scene's paper map marks no cell). Particles
 missiles, and the spell effects' glyphs take none. With a scene's tilt 0, nothing of it is
 computed: the console and the free glyphs draw exactly as without it. Tests:
 `renderer/shape_tests.rs` (the half toward the light, a surface untouched, a wall lit on its
-faces to open space only, a wall showing each side its own light, two lights, even light, a free glyph lit as its cell, the sides between cells).
+faces to open space only, a wall showing each side its own light, two lights, even light, a free glyph lit as its cell, a free glyph between cells), `ui/title_scene.rs` (the shaped dabs the same under another light).
 
 Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 `screen_fades`, `screen_shake`, `weather`) and all off with reduced effects (but `blood` and

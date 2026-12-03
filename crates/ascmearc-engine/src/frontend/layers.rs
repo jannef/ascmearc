@@ -110,7 +110,7 @@ pub struct ConsoleParams {
     pub dim: f32,
     /// Depth blur radius per blur step in pixels; 0 turns the blur off.
     pub blur_px: f32,
-    /// Shape light (`shape.wgsl`, [`light_sides`](super::light_sides)): the share of a cell's
+    /// Shape light (`shape.wgsl`, `lighting.wgsl::light_sides`): the share of a cell's
     /// light by which it must differ across the cell to lean fully, and how much a lit glyph's
     /// half toward the light gains (the far half as much less). With `shape_tilt` 0 (the UI
     /// console's) it is off, and the console draws exactly as without it.
@@ -414,78 +414,11 @@ pub struct LightGrid {
     pub flags: Vec<u8>,
 }
 
-impl LightGrid {
-    /// The brightness ([`LUMA`]) of cell `t`'s light where the cell is lit (its flags' first
-    /// bit), `None` where it is not or `t` is outside: what [`light_sides`] reads.
-    pub fn luma(&self, [x, y]: [i32; 2]) -> Option<f32> {
-        let [w, h] = self.size.map(|s| s as i32);
-        if x < 0 || y < 0 || x >= w || y >= h {
-            return None;
-        }
-        let i = (y * w + x) as usize;
-        if self.flags.get(i * 4).is_none_or(|f| f & 1 == 0) {
-            return None;
-        }
-        let channel = |c: usize| {
-            let at = i * 16 + c * 4;
-            let bytes: [u8; 4] = self.light[at..at + 4].try_into().expect("four bytes");
-            <f32>::from_ne_bytes(bytes)
-        };
-        Some(LUMA[0] * channel(0) + LUMA[1] * channel(1) + LUMA[2] * channel(2))
-    }
-}
-
 /// [`Cells::fg`]'s alpha on a cell whose glyph is an object (an item, a feature): shape light
 /// (`shape.wgsl`) lights it from its sides; a surface's glyphs (walls, floors), alpha 255, take
 /// none, or their tiles would each be lit apart, seams and all (`TILTED_ALPHA` in
 /// `console.wgsl`).
 pub const TILTED_ALPHA: u8 = 254;
-
-/// How bright a light's red, green, and blue are taken to be together (`LUMA` in
-/// `lighting.wgsl`).
-pub const LUMA: [f32; 3] = [0.2126, 0.7152, 0.0722];
-
-/// How much brighter the light is on each side of cell `t` of a light grid (margin included)
-/// than on the cell itself, for shape light: `light_sides` in `lighting.wgsl`, for the free
-/// glyphs, which the shader cannot light by their cell. `luma` is a cell's brightness where it
-/// is lit ([`LightGrid::luma`]). Left, right, up, and down, each the neighbour's brightness above
-/// the cell's own (never below 0; a neighbour not lit counts as the cell itself), halved, over
-/// the cell's own, over `full` (the share at which a side lights its half fully), at most 1;
-/// zero on a cell not lit or in even light.
-pub fn light_sides(luma: impl Fn([i32; 2]) -> Option<f32>, t: [i32; 2], full: f32) -> [f32; 4] {
-    let Some(own) = luma(t) else {
-        return [0.0; 4];
-    };
-    let scale = 0.5 / own.max(1e-4) / full.max(1e-6);
-    [(-1, 0), (1, 0), (0, -1), (0, 1)].map(|(dx, dy)| {
-        let side = luma([t[0] + dx, t[1] + dy]).unwrap_or(own);
-        ((side - own).max(0.0) * scale).min(1.0)
-    })
-}
-
-/// The sides at `at` (cells of the light grid, fractional: cell `t` spans `t` to `t + 1`), from
-/// `sides`, each cell's ([`light_sides`]; a caller drawing many glyphs works each cell's out
-/// once), between the four cells whose centres are nearest, weighed bilinearly: at a cell's
-/// centre they are that cell's, as the console lights a glyph standing there, and a glyph moving
-/// between cells passes smoothly from one cell's to the next.
-pub fn light_sides_at(sides: impl Fn([i32; 2]) -> [f32; 4], at: [f32; 2]) -> [f32; 4] {
-    let p = [at[0] - 0.5, at[1] - 0.5];
-    let base = [p[0].floor(), p[1].floor()];
-    let f = [p[0] - base[0], p[1] - base[1]];
-    let mut sum = [0.0; 4];
-    for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
-        let wx = if dx == 0 { 1.0 - f[0] } else { f[0] };
-        let wy = if dy == 0 { 1.0 - f[1] } else { f[1] };
-        let weight = wx * wy;
-        if weight > 0.0 {
-            let s = sides([base[0] as i32 + dx, base[1] as i32 + dy]);
-            for (total, side) in sum.iter_mut().zip(s) {
-                *total += side * weight;
-            }
-        }
-    }
-    sum
-}
 
 /// The steps of a unit of [`LightGrid::flags`]'s field light: levels 0 to 64, about 0.001 apart.
 pub const FIELD_LIGHT_SCALE: u32 = 1024;

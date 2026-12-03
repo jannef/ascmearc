@@ -45,8 +45,10 @@ pub const GLYPH_SKY: u32 = 2;
 pub const GLYPH_MORPH: u32 = 4;
 
 /// Glyph flag: lit by its shape as the map's glyphs are (`shape.wgsl`), with
-/// [`GlyphInstance::sides`] and [`GlyphInstance::tilt`].
-/// Without it the glyph is drawn in its colour alone.
+/// [`GlyphInstance::tilt`]: the host reads the way the light falls across it from the map's
+/// light ([`Frame::light`](super::Frame::light)) at its rectangle's centre, before its curve
+/// moves it ([`FreeGlyphParams::grid_origin`]). Without it the glyph is drawn in its colour
+/// alone.
 pub const GLYPH_SHAPED: u32 = 8;
 
 /// A glyph's curve ([`GlyphInstance::curve`]`[0]`): none, the glyph stays where its rectangle is.
@@ -99,9 +101,6 @@ pub struct GlyphInstance {
     /// to it (1), an `f32`'s bits. The colour is [`GlyphInstance::color`] throughout: the
     /// client blends it.
     pub morph: [u32; 2],
-    /// With [`GLYPH_SHAPED`]: how much brighter the light is on the glyph's left, right, top,
-    /// and bottom than on it, in the screen's directions ([`light_sides`](super::light_sides)).
-    pub sides: [f32; 4],
     /// With [`GLYPH_SHAPED`]: shape light's tilt, and the glyph's turn in radians (the angle
     /// of [`GlyphInstance::turn`]), so the shader finds the screen's directions in the glyph.
     pub tilt: [f32; 2],
@@ -133,6 +132,14 @@ pub struct FreeGlyphParams {
     /// its texels a pixel of a cell.
     pub sdf_cell: [f32; 2],
     pub sdf_scale: f32,
+    /// Framebuffer position of the map console's cell (0, 0) and its cell size: where a shaped
+    /// glyph's centre is in the map's light ([`GLYPH_SHAPED`]; the light grid has a margin of
+    /// a cell the shader knows, as the console's has).
+    pub grid_origin: [f32; 2],
+    pub grid_cell: [f32; 2],
+    /// Shape light's share at which a side lights its half fully
+    /// ([`ConsoleParams::shape_lean`](super::ConsoleParams::shape_lean)).
+    pub shape_lean: f32,
 }
 
 /// The glow layer, drawn twice from the same quads: under the free glyphs (the halos) and over

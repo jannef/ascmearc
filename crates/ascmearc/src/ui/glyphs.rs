@@ -51,7 +51,7 @@ pub(super) fn emit(
     // Shape light (#2293): the creatures and the terrain here lit by their shapes as the map
     // grid's glyphs are, so a creature's shading stays as it moves.
     let shape = content.shape_light();
-    let (leans, tilt) = (light.leans(shape.lean), shape.map);
+    let tilt = shape.map;
     free.clip = grid.clip;
     // Terrain first, so creatures draw on top.
     for &(p, terrain) in &grid.free_terrain {
@@ -67,7 +67,7 @@ pub(super) fn emit(
         g.color = lit(g.color, light, at, at, TERRAIN_FLOOR);
         // Only a feature is one object in its cell: a surface's glyphs take no tilt.
         let tilt = if def.ground.is_some() { tilt } else { 0.0 };
-        free.push(glow(g, def.glow, effects).shaped(&leans, grid, tilt));
+        free.push(glow(g, def.glow, effects).shaped(tilt));
     }
     for actor in view.actors() {
         let def = content.creature(actor.creature);
@@ -105,7 +105,7 @@ pub(super) fn emit(
         let mut g = glyph(grid, at, actor.glyph(content), colour(fg), frame);
         g.pos += lean;
         g.curve = curve;
-        let mut g = g.shaped(&leans, grid, tilt);
+        let mut g = g.shaped(tilt);
         // Each band is lit and glows as the glyph does: they share its light.
         let finish = |color| {
             let color = lit(color, light, at, home, ACTOR_FLOOR);

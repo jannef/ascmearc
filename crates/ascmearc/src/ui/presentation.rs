@@ -316,7 +316,7 @@ impl MapPresentation {
             settings,
             at,
             moment,
-            (grid, &*light),
+            grid,
             layers,
             &mut m.death,
         );
@@ -592,9 +592,16 @@ impl MapPresentation {
         glow::compose(resend, glows, glyphs, shared.font, shared.atlas, sent)
     }
 
-    /// The free-glyph layer for the frame (`Frame::glyphs`).
-    pub(crate) fn pack_glyphs(&mut self, resend: bool, shared: Shared) -> frontend::FreeGlyphs {
-        free_glyph::compose(resend, &self.free, shared.atlas, &mut self.free_sent)
+    /// The free-glyph layer for the frame (`Frame::glyphs`), the shaped glyphs lit at shape
+    /// light's `lean` by the map's light.
+    pub(crate) fn pack_glyphs(
+        &mut self,
+        resend: bool,
+        shared: Shared,
+        lean: f32,
+    ) -> frontend::FreeGlyphs {
+        let grid = (&self.grid, lean);
+        free_glyph::compose(resend, &self.free, grid, shared.atlas, &mut self.free_sent)
     }
 
     /// The particle layer for the frame (`Frame::particles`): the parameters, and what changed

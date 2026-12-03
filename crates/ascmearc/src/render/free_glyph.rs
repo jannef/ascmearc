@@ -11,15 +11,15 @@
 //! a shape between the two from the atlas's distance field (`render/sdf.rs`,
 //! `free_glyph.wgsl`), so one glyph's strokes flow into the other's.
 //!
-//! A glyph may be **lit by its shape** ([`FreeGlyph::shape`], [`FreeGlyph::shaped`]; #2293,
-//! docs/dev/rendering.md "Shape light"): the host tilts its light as the console tilts a map
-//! glyph's, with the way the light falls across it read from the map's light at its centre, so
-//! a creature on the move is lit as it is standing in its cell.
+//! A glyph may be **lit by its shape** ([`FreeGlyph::shape_tilt`], [`FreeGlyph::shaped`];
+//! #2293, docs/dev/rendering.md "Shape light"): the host tilts its light as the console tilts a
+//! map glyph's, reading the way the light falls across it from the map's light at its centre
+//! (`free_glyph.wgsl`), so a creature on the move is lit as it is standing in its cell. The
+//! instance carries the tilt alone, so it stays the same while the light under it changes.
 
 use super::anim::Curve;
 use super::atlas::{self, GlyphAtlas};
 use super::grid::MapGrid;
-use super::lighting::Leans;
 use crate::frontend::{
     self, CURVE_PULSE, CURVE_STILL, CURVE_WAVE, GLYPH_CRISP, GLYPH_MORPH, GLYPH_SHAPED, GLYPH_SKY,
     GlyphInstance,
@@ -49,8 +49,9 @@ pub struct FreeGlyph {
     pub under_sky: bool,
     /// The glyph it is on its way to becoming, if any.
     pub morph: Option<Morph>,
-    /// Its shape light, if it is lit by its shape.
-    pub shape: Option<GlyphShape>,
+    /// Its shape light's tilt, its scene's (`data/shape_light.toml`): above 0, lit by its
+    /// shape, the host reading the sides from the map's light at its centre; 0, not.
+    pub shape_tilt: f32,
     /// How it moves or grows in place, if it does (a creature's `wave`, an altar's `pulse`):
     /// the shader animates it from the frame's visual time, so the glyph stays the same from
     /// frame to frame while it only animates. On a curve the glyph is cell-sized at `pos`:
@@ -71,24 +72,16 @@ impl FreeGlyph {
             bands: Bands::NONE,
             under_sky: false,
             morph: None,
-            shape: None,
+            shape_tilt: 0.0,
             curve: None,
         }
     }
 
-    /// The glyph lit by its shape at its scene's tilt `tilt`, the way the light falls across it
-    /// read from `leans` at its centre on `grid` ([`Leans::at`]); as it is when the tilt is 0.
-    pub fn shaped(self, leans: &Leans, grid: &MapGrid, tilt: f32) -> Self {
-        if tilt <= 0.0 {
-            return self;
-        }
-        let centre = grid.to_level(self.pos + grid.cell * 0.5);
-        let shape = GlyphShape {
-            sides: leans.at(centre),
-            tilt,
-        };
+    /// The glyph lit by its shape at its scene's tilt `tilt` (the host reads the way the light
+    /// falls across it at its centre); as it is when the tilt is 0.
+    pub fn shaped(self, tilt: f32) -> Self {
         Self {
-            shape: Some(shape),
+            shape_tilt: tilt.max(0.0),
             ..self
         }
     }
@@ -137,15 +130,6 @@ impl Bands {
         count: 0,
         drift: 0.0,
     };
-}
-
-/// A free glyph's shape light: how much brighter the light is on its left, right, top, and
-/// bottom than on it (the screen's directions, each 0 to 1) and its scene's tilt
-/// (`data/shape_light.toml`).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct GlyphShape {
-    pub sides: [f32; 4],
-    pub tilt: f32,
 }
 
 /// A glyph on its way to being another: the shape between [`FreeGlyph::ch`] and `into`.
@@ -223,10 +207,13 @@ pub(crate) struct Sent {
 /// Packs the layer for the frame (`Frame::glyphs`): the shader parameters, and the glyphs and
 /// the sky mask when they changed, or all of it when the host asked again (`resend`). The
 /// glyphs cross again when the atlas was rebuilt too, whatever its cell size: they name its
-/// slots (#2237). A step of `Client::frame`, after the map's presentation has pushed its glyphs.
+/// slots (#2237). `grid` is where the map's light lies (its console's cells, the light's
+/// margin about them) and `lean` shape light's lean, for the shaped glyphs. A step of
+/// `Client::frame`, after the map's presentation has pushed its glyphs.
 pub(crate) fn compose(
     resend: bool,
     free: &FreeGlyphs,
+    (grid, lean): (&MapGrid, f32),
     atlas: &GlyphAtlas,
     sent: &mut Sent,
 ) -> frontend::FreeGlyphs {
@@ -241,6 +228,9 @@ pub(crate) fn compose(
         sky_cell: free.sky.cell.max(Vec2::ONE).to_array(),
         sdf_cell: atlas.sdf_cell.as_vec2().to_array(),
         sdf_scale: atlas.sdf_scale,
+        grid_origin: grid.origin.to_array(),
+        grid_cell: grid.cell.max(Vec2::ONE).to_array(),
+        shape_lean: lean,
     };
     let sky = (resend || sent.sky.0 != free.sky.size || sent.sky.1 != free.sky.open).then(|| {
         sent.sky.0 = free.sky.size;
@@ -300,11 +290,13 @@ fn glyph_instances(
             let flags = if g.is_crisp() { GLYPH_CRISP } else { 0 }
                 | if g.under_sky { GLYPH_SKY } else { 0 }
                 | if morph.is_some() { GLYPH_MORPH } else { 0 }
-                | if g.shape.is_some() { GLYPH_SHAPED } else { 0 };
-            // The sides stay the screen's; the turn lets the shader find them in the glyph.
-            let (sides, tilt) = g
-                .shape
-                .map_or(([0.0; 4], [0.0; 2]), |s| (s.sides, [s.tilt, g.turn]));
+                | if g.shape_tilt > 0.0 { GLYPH_SHAPED } else { 0 };
+            // The sides are the screen's; the turn lets the shader find them in the glyph.
+            let tilt = if g.shape_tilt > 0.0 {
+                [g.shape_tilt, g.turn]
+            } else {
+                [0.0; 2]
+            };
             let count = u32::from(b.count.min(4));
             GlyphInstance {
                 min: min.to_array(),
@@ -314,7 +306,6 @@ fn glyph_instances(
                 glyph: [u32::from(slot(ch)), flags, count, b.drift.to_bits()],
                 bands: b.more.map(|c| [c.red, c.green, c.blue]),
                 morph: morph.map_or([0; 2], |m| [u32::from(slot(m.into)), m.t.to_bits()]),
-                sides,
                 tilt,
                 curve: g.curve.map_or([CURVE_STILL, 0, 0, 0], curve),
             }
@@ -601,7 +592,33 @@ mod tests {
     }
 
     fn packed(layer: &mut Layer, resend: bool) -> frontend::FreeGlyphs {
-        compose(resend, &layer.free, &layer.atlas, &mut layer.sent)
+        let grid = MapGrid::default();
+        compose(
+            resend,
+            &layer.free,
+            (&grid, 0.5),
+            &layer.atlas,
+            &mut layer.sent,
+        )
+    }
+
+    /// A shaped glyph carries its tilt and its turn and is flagged; the sides are the host's,
+    /// read from the map's light, so nothing of the light is in the instance. With the tilt 0
+    /// it is a plain glyph.
+    #[test]
+    fn a_shaped_glyph_carries_its_tilt_and_turn_only() {
+        let plain = glyph(Vec2::ZERO, 1.0);
+        let shaped = FreeGlyph {
+            turn: 0.5,
+            ..plain.shaped(0.3)
+        };
+        let v = glyph_instances(&[shaped, plain.shaped(0.0)], Vec2::new(10.0, 20.0), |_| 3);
+        assert_eq!(v[0].glyph[1] & GLYPH_SHAPED, GLYPH_SHAPED);
+        assert_eq!(v[0].tilt, [0.3, 0.5]);
+        assert_eq!(
+            v[1],
+            glyph_instances(&[plain], Vec2::new(10.0, 20.0), |_| 3)[0]
+        );
     }
 
     #[test]
