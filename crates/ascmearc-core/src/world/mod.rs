@@ -620,6 +620,10 @@ pub struct World {
     /// The multi-attack under way (not saved; `ambush.rs`): its attacker and target, and
     /// whether its first blow found the target unaware (`None` before it is struck).
     sequence: Option<(ActorId, ActorId, Option<bool>)>,
+    /// Every attack that rolled to hit, as (attacker, target, sneak attack) (tests only;
+    /// `fight.rs::resolve`).
+    #[cfg(test)]
+    pub(crate) sneak_log: Vec<(ActorId, ActorId, bool)>,
     /// Traps sprung since this world was created or loaded (not saved): a rest perceives every
     /// turn in which one went off (a teleport moves someone farther than a step).
     sprung: u64,
@@ -1224,6 +1228,8 @@ impl World {
             glassing: None,
             thrusting: None,
             sequence: None,
+            #[cfg(test)]
+            sneak_log: Vec::new(),
             sprung: 0,
             rigger: None,
             spawned: 0,

@@ -211,6 +211,59 @@ fn a_forced_encounter_of_each_outcome_replays_exactly() {
 }
 
 #[test]
+fn ambushed_each_goblins_first_attack_is_a_sneak_attack_and_the_next_are_not() {
+    // `[ambush] owed_turns` is long enough for every member to close and strike once while the
+    // player has not noticed them; each one's first blow or shot is a sneak attack, and the
+    // player is aware of it from then on.
+    let spec: crate::character::CharacterSpec = "human,male,warrior".parse().expect("a warrior");
+    let (mut melee, mut shooters) = (0, 0);
+    for seed in 0..12 {
+        let mut w = World::with_character(CONTENT.clone(), "ascmearc", Some(seed), Some(&spec))
+            .expect("a run");
+        put_player(&mut w, ROAD);
+        w.sneak_log.clear();
+        act(&mut w, "meet:road_goblins:ambushed");
+        let player = w.state.player;
+        let members: Vec<(ActorId, bool)> = (party(&w).into_iter())
+            .map(|a| (a.id, w.content().creature(a.creature).id == "goblin_archer"))
+            .collect();
+        assert!(!members.is_empty(), "seed {seed}: a party");
+        // Every member struck once in the owed turns, and the player knows them all now.
+        for &(m, _) in &members {
+            assert!(
+                w.sneak_log.iter().any(|&(a, t, _)| (a, t) == (m, player)),
+                "seed {seed}: {m:?} closed and struck in the owed turns: {:?}",
+                w.sneak_log
+            );
+            assert!(!w.unaware(player, m), "seed {seed}: noticed after");
+        }
+        act(&mut w, "wait*4");
+        for &(m, archer) in &members {
+            let attacks: Vec<bool> = (w.sneak_log.iter())
+                .filter(|&&(a, t, _)| (a, t) == (m, player))
+                .map(|&(_, _, sneak)| sneak)
+                .collect();
+            assert_eq!(attacks.first(), Some(&true), "seed {seed}: the first, ×2");
+            assert!(
+                attacks[1..].iter().all(|&sneak| !sneak),
+                "seed {seed}: the later ones plain: {attacks:?}"
+            );
+            if attacks.len() > 1 {
+                if archer {
+                    shooters += 1;
+                } else {
+                    melee += 1;
+                }
+            }
+        }
+    }
+    assert!(
+        melee > 0 && shooters > 0,
+        "both kinds struck again: {melee} {shooters}"
+    );
+}
+
+#[test]
 fn the_pedlar_hailed_talks_and_tells_the_ways() {
     let mut w = on_the_road();
     act(&mut w, "meet:road_pedlar");

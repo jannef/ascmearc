@@ -280,10 +280,11 @@ fn an_ambushed_player_is_struck_before_noticing_them_with_no_check() {
         last(&w)
     );
     assert_eq!(w.state.current().kind, LevelKind::Outdoor);
+    let owed = w.content().meetings().expect("meetings").owed_turns;
     assert_eq!(
         w.turn(),
-        turn + 1,
-        "the party took the player's lost action"
+        turn + u64::from(owed),
+        "the party took the player's owed turns"
     );
     // No check and no status: what the party's attacks did aside, nothing begins on the player.
     let flat = (out.events.iter()).any(|e| {

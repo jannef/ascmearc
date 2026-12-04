@@ -1014,6 +1014,10 @@ impl World {
         });
         let unseen =
             fair && self.sneaks(attacker, target, unaware || low || dark.is_some(), missile);
+        #[cfg(test)]
+        if profile.is_some() {
+            self.sneak_log.push((attacker, target, unseen));
+        }
         // How the blow found its target is told in its words; unaware, it is aware after the
         // attack (`surprise.rs`): every blow of a sequence keeps what the first found.
         let caught = match profile {

@@ -79,9 +79,9 @@ fn spread(i: usize) -> i32 {
 
 impl World {
     /// Opens the area `opening` names and places everyone (module docs), then perceives; an
-    /// ambushed player owes one action, which the party takes before the player has noticed
-    /// them: each member's first attack in it finds the player unaware, a sneak attack with no
-    /// check (`surprise.rs`).
+    /// ambushed player owes `[ambush] owed_turns` turns, which the party takes before the player
+    /// has noticed them: each member's first attack in them finds the player unaware, a sneak
+    /// attack with no check, and makes the player aware of that member (`surprise.rs`).
     pub(super) fn open_encounter(&mut self, opening: Opening, events: &mut Vec<Event>) {
         let content = self.content.clone();
         let Some(rules) = content.meetings() else {
@@ -271,10 +271,14 @@ impl World {
                 x.mind.noticed = Some(turn);
             }
         }
-        // Ambushed, the player owes one action, which the party takes before the player has
-        // looked about (`surprise.rs::player_unaware`).
+        // Ambushed, the player owes `owed_turns` turns, which the party takes before the player
+        // has looked about (`surprise.rs::player_unaware`): long enough for every member to close
+        // and strike once, each first attack a sneak attack.
         if how == How::Ambushed {
-            if self.state.death.is_none() {
+            for _ in 0..rules.owed_turns {
+                if self.state.death.is_some() {
+                    break;
+                }
                 self.run_turn(debt, events);
             }
             // Struck, the player knows they are all there, seen or not.

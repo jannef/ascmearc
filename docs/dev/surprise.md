@@ -151,10 +151,11 @@ Keep it current with the code, as CLAUDE.md says.
 
 Overworld encounters (#804; `docs/dev/encounters.md`) use both doors: a party the player lies in
 wait for is placed with nothing noticed and one action behind; a party that fights or meets the
-player has noticed them (`Actor::noticed`); an ambushed player owes one action, which the party
-takes before the area is first perceived and before any member is `noticed` by the player
-(#2650): each member's first attack finds the player unaware, a sneak attack with no check, and
-every member is `noticed` once it is done.
+player has noticed them (`Actor::noticed`); an ambushed player owes `[ambush] owed_turns` turns
+(`data/encounters.toml`), which the party takes before the area is first perceived and before any
+member is `noticed` by the player (#2650): each member's first attack finds the player unaware, a
+sneak attack with no check, after which the player has noticed that member (`caught_by`), and
+every member is `noticed` once the turns are done.
 
 Noticing's hooks (#2656): `ai.rs::nearest_in_sight` calls `notice::forget` and then
 `notice::looks_at` for every candidate (not only up to the first seen), and trains Stealth's
@@ -240,7 +241,7 @@ No initiative check: a sneak attack, a sneak spell, or a hidden trap no longer d
 two, and nobody is Surprised (its slower next action gone). Statuses are numbered by file order
 (Surprised left), and a ranger, ascetic, warrior, berserker, bard, thief, or a fateful fighter's
 youth rolls one skill fewer at creation (Initiative left them). A creature struck unaware hunts its
-attacker from then on. An ambushed player's first blows taken are sneak attacks. Replays with any
+attacker from then on. An ambushed player owes two turns, not one, and each member's first attack in them is a sneak attack. Replays with any
 of these hash differently from the step it shows; saves change.
 
 ## Hashes that move (#2656)

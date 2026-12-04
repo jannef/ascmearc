@@ -110,8 +110,10 @@ you, the nearer you are to the edge you came from.
 
 {{#include generated/encounter-positions.md}}
 
-Ambushed, the party acts before you have noticed it: each one's first attack on you is a
-[sneak attack](sneak-attacks.md), with no roll to keep your wits. To get away, [leave the area](overworld.md#leaving-an-area) as you would any other, which
+Ambushed, you lose your first turns (the table says how many): the party takes them before you
+have noticed it, long enough for each of them to close in and strike. Each one's first attack on
+you is a [sneak attack](sneak-attacks.md), with no roll. Once one has struck you, you know it is
+there, and its later attacks are plain. To get away, [leave the area](overworld.md#leaving-an-area) as you would any other, which
 needs no enemy within three cells of you.
 
 ## Camping and foraging

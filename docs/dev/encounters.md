@@ -16,7 +16,7 @@ pedlar's offer: "The pedlar's offer" below). Keep it current with the code, as C
   `night`, `twilight`, `rain`, `heavy_rain`, `light`), `[positions]` (`player = { ambush, fight,
   close, ambushed }` in percent of the way from the arrival edge to the area's middle; `fight`,
   `ambush`, `ambushed`, `close` in cells from the player), `[evade]` (`difficulty`,
-  `detour_percent`, `aware`, `pursuit_per`), `[ambush] wait_seconds`, `[rest] rate_percent` (25: a
+  `detour_percent`, `aware`, `pursuit_per`), `[ambush]` (`wait_seconds`; `owed_turns`, 2: the turns an ambushed player owes, #2650), `[rest] rate_percent` (25: a
   quarter of the rate an hour of rest). The seven tables are all given or none (none: nobody meets anybody).
 - `campaigns/<id>/data/encounters/*.toml`: `[[table]]` (`id`, `when`, `rate_percent`,
   `replaces`, `[[table.entry]]`: `id`, `name`, `weight`, `when`, `group = [{ creature, count }]`,
@@ -189,9 +189,11 @@ and recorded as a `Party` (`WorldState::parties`). Awareness: a fight, a failed 
 noticed (unaware until a look of theirs notices the player, `notice.rs`) and one normal
 action of energy debt; every member's `Mind::noticed` the turn, so the player is never caught
 unawares by one of them later. Ambushed: no member is `noticed` and nothing is perceived until
-`run_turn` of one normal action (the party's head start) is done, so each member's first attack
-finds the player unaware, a sneak attack with no check (#2650); then every member is `noticed`
-and the player perceives.
+`[ambush] owed_turns` `run_turn`s of one normal action each (the party's head start, long enough
+for a member `ambushed` cells off to close and strike) are done, so each member's first attack
+finds the player unaware, a sneak attack with no check, and makes the player aware of that member
+(`caught_by`), so its later attacks are plain (#2650); then every member is `noticed` and the
+player perceives.
 
 ## Saved state and hashes
 

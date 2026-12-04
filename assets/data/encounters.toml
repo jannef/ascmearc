@@ -70,6 +70,9 @@ pursuit_per = 100
 
 [ambush]
 wait_seconds = 600    # lying in cover until they come
+# Ambushed, the turns the player owes before they notice the party: each member's first attack in
+# them is a sneak attack. Enough for a member `positions.ambushed` cells off to close and strike.
+owed_turns = 2
 
 # Camping and foraging (#807): resting on the overworld rolls this percent of the landscape's
 # rate (by the phase and the tables, as a step's) for every hour of rest, and a forage there rolls
