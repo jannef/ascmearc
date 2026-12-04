@@ -95,14 +95,10 @@ the game computes it:
 ## Hunting with your companion
 
 These three talents are open to anyone who keeps a companion. Each asks for some
-[Handle animal](skills.md#skill-handle-animal) and a character level. The
-[ranger](class-ranger.md) is given each at that level for free, whatever their Handle animal.
+[Handle animal](skills.md#skill-handle-animal) and a character level. The last column names the
+class given it for free at that level, whatever their Handle animal.
 
-| Talent | Handle animal | Level |
-|---|---|---|
-| [Pack tactics](talents-exploring.md#talent-pack-tactics) | 20 | 18 |
-| [Hunter's bond](talents-exploring.md#talent-hunters-bond) | 25 | 25 |
-| [Sic 'em](talents-exploring.md#talent-sic) | 30 | 40 |
+{{#include generated/companion-talents.md}}
 
 **Pack tactics** makes the two of you hunt as one. A
 creature beside you both is flanked: your melee attacks and your companion's at it get +2

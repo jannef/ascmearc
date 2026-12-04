@@ -391,7 +391,7 @@ above.
 | Familiar's senses | `familiars.md#familiars-senses` |
 | Hunter's bond, shared sight, shared buffs | `companions.md#hunters-bond` |
 | The companion's talents (Pack tactics, Hunter's bond, Sic 'em) for anyone with Handle animal | `companions.md#hunting-with-your-companion` |
-| Wild kinship, an ally's kill paid in full | `allies.md#experience` (the talent: `class-druid.md#talent-wild-kinship`) |
+| Wild kinship, an ally's kill paid in full | `allies.md#experience` (the talent: `class-druid.md#talent-wild-kinship`; a class page links its own row) |
 | People, townsfolk, chatting, topics, cold greetings (by alignment; a temple by faith) | `npcs.md#chatting` |
 | Services (cure, mending, identification, freedom from a curse, training) | `npcs.md#services` |
 | Alberich (teaches Mining) | `npcs.md#alberich` |
