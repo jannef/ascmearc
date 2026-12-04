@@ -13,8 +13,8 @@ are the one who sees and [hears](hearing.md#the-hearing-check) what hides.
 
 Your sneak attacks grow: a [dagger](weapon-skills.md#weapon-skill-daggers) adds a roll at rank 3 and another at rank 8,
 [Improved sneak attack](#talent-improved-sneak-attack) adds one at level 32, and
-[Master thief](#talent-master-thief) one more at 60. A thief with daggers at rank 8 who took
-[Ambusher](talents-exploring.md#talent-ambusher) rolls a sneak attack's damage seven times.
+[Master thief](#talent-master-thief) one more at 60. At level 60, a thief with daggers at rank 8 who
+took [Ambusher](talents-exploring.md#talent-ambusher) rolls a sneak attack's damage seven times.
 
 After the first blow the foe knows you. To strike unseen again:
 
