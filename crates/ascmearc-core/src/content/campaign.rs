@@ -411,6 +411,7 @@ mod tests {
                 "holtwic",
                 "lytelscraef",
                 "rat_king",
+                "seal_puzzle",
                 "steorratorr",
                 "utgang",
                 "wedertorr",

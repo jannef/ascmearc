@@ -147,6 +147,44 @@ blocking features are grown before `local::reach::join` opens every pocket. The 
 mines' own fittings (statues, tombs, rubble) are still laid in their recipes and caught by
 `connect::validate`, which stays the final check everywhere; a recipe that adds a blocking thing
 places it through this step. Hand-authored content (vault interiors, hand-made levels) is exempt.
+A seal gate counts as a way (the order gates open in is the seal validator's), and the four cells
+beside a seal-stone are never taken (the player stands there to strike it).
+
+**The room graph and the seals** (#2692, D8 of docs/design/level-generators.md §2.3, §5.3, §5.4;
+`mapgen/graph.rs`, `mapgen/seals.rs`, tests `mapgen/graph_tests.rs`, `mapgen/seals_tests.rs`).
+`graph::Plan { rooms, links }` is `rooms.rs`'s layout as a graph: each layout room (its interior
+cells; role `Arrival`, `Down`, `Room`, or `Vault`) and each corridor (an 8-connected run of
+ground outside every room's box, so corridors dug for different pairs that meet are one), and a
+`Link` per room door that a corridor touches (`room`, `corridor`, `at`, `out`, and its `Opening`:
+gap, door, seal, secret). `rooms::build` makes it at step 6 of §2.5 (after the `>`; the loops of
+S2, #2684, not yet built, come before it when they land) and keeps it on `Canvas::plan`, which
+`Effort::plan` hands to `ascmearc-cli gen`. On a plan with `seals = [fewest, most]`
+(`Needs::seals`) `seals::plan` runs on it from the map stream: the spine (`Plan::path`, fewest
+links from the arrival room to the `>`'s room, link order); the spine links at a layout room's
+wall (not a vault's) are cut into as many runs as gates drawn, and each run gives its link with
+the smallest cut (`cut`: one `Plan::reach` from the arrival never entering the spine past the
+link; the links leaving what it reached), equal cuts drawn among, a link whose region before it
+has no room for a stone passed over; the cut's other links become `pal.wall` (and leave their
+rooms' `doors`); `regions` numbers the rooms 0 to *k* (kept on `Room::region`); gate *n* takes the
+*n*-th `level` mark of `data/seals.toml` and its `inner` side is the link's far side from the
+arrival; its stone stands in region *n* − 1 (an earlier one with `backtrack` (`RoomsParams`) percent,
+`data/generators.toml`), in the room farthest to walk from the gate (off the spine first; never
+the arrival's, the `>`'s, a vault, or a room with a stone), on a drawn free spot through
+`place::blocking`. Too few candidates or no room fails the attempt. A room with a gate in a door
+or a stone in it is never locked, special, or a shop (`rooms.rs::sealed`). `seals::validate`
+reads the finished grid (doors, locks, and secret doors as `connect::validate` reads them):
+check 1, a flood from the `<` with shut gates walls, opening each `level` gate whose stone is
+beside the flood, until all are open and the stairs and creatures reached, again with locks and
+secret doors walls; check 2, a gate's inner cell not in the flood before it opens; check 3, a
+walk back from the `<` entering a shut gate only from its inner cell reaches every walkable cell;
+check 4, a `run` gate never opens there and what is behind it is no stair, creature, or stone.
+`connect::validate` treats a gate as a way and calls it on a level with seals, so `hide_secrets`
+keeps it too. On a plan with `walls`, every opaque terrain that breaks (a vault's other walls) is
+swapped for the floor's wall with the plain wall: a dug wall would bare the rock behind, which
+shows as the plain wall, so nothing on such a floor is dug. A plan with `no_teleport` bans every
+room effect that warps (`unstable`), as `walls` bans the sealed rooms (`check_walls`).
+`content/seal_tests.rs` checks the loader's refusals (`dungeon.rs::check_seals`: a `rooms` floor,
+`walls`, `no_teleport`, `[fewest, most]` from 1, no more than the marks of the level).
 
 **Branches and level plans** (#1834; `content/dungeon.rs`, the field reference
 `data/dungeons.toml`): a `[[dungeon]]` table holds only the branch fields (id, name, arrival,
@@ -166,10 +204,14 @@ wiki read; `Content::fill_generic` fills the template's and every plan's generic
 are on the resolved plan, not on which table gave a field: a depth with no `danger` (its item level, #2067)
 (so no `dread_one_in` or `population` without one), a size its generator does not build (`GeneratorKind::size_limits`), a
 `hidden` on more than one depth or on a portal or endless branch, `vaults` on an endless branch,
+`seals` without a `rooms` generator, `walls`, and `no_teleport` (`check_seals`),
 and a tower plan with `size`, `secret_doors`, `key`, `ores`, `temperature`, `vaults`, `hidden`,
 or a generator of another kind. Endless branches and towers are branch rules that pick or size a
 plan: `[dungeon.endless] caves_level` is a second overlay resolved to `DungeonDef::caves_plan`,
-drawn per floor by `endless_plan`; `Content::fit_tower` sizes every plan of a tower to its
+drawn per floor by `endless_plan`; an endless branch's `[[dungeon.levels]]` rows pin the floors of
+their depths (any depth, `to` unbounded): their plans follow the template's (`DungeonDef::rows`,
+`row`, `pinned`), and a pinned floor is never drawn as caves (Grundlēas 5, the seal puzzle; the
+seeds sweep makes each row's first floor, `pinned_floors`); `Content::fit_tower` sizes every plan of a tower to its
 clearing. Saves are unaffected: plans are derived at load.
 
 **Generator parameters** (`content/generator.rs`, `data/generators.toml`): a level's `generator`

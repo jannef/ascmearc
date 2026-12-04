@@ -5,9 +5,10 @@
 //! A placement **cuts a way** when, with its cell blocked, something reached from the level's `<`
 //! is no longer reached: a staircase, a key, a creature, or any walkable cell. Ways are counted as
 //! `connect::validate` counts them: walkable cells and every door (closed, locked, or secret),
-//! 4-connected; on a level with a lock or a secret door, the cells reached without a key or a
-//! search must stay reached too. The `<` itself, a staircase, a hidden way, a creature's cell or
-//! a cell of its patrol, and a cell where something lies are never taken.
+//! 4-connected, a seal gate a way too (the order gates open in is `seals.rs`'s); on a level with a
+//! lock or a secret door, the cells reached without a key or a search must stay reached too. The
+//! `<` itself, a staircase, a hidden way, a creature's cell or a cell of its patrol, a cell where
+//! something lies, and the four cells beside a seal-stone are never taken.
 //!
 //! The check is cheap where it can be: a cell whose walkable neighbours are joined round it (by
 //! the eight cells about it) cuts nothing, and only a cell that could cut is flooded, once with it
@@ -120,6 +121,13 @@ fn cut_off(map: &impl Ways, from: Pos, p: Pos, way: &dyn Fn(Pos) -> bool) -> boo
     before.iter().any(|(q, &b)| b && q != p && !after[q])
 }
 
+/// A cell beside a seal-stone (one of its four), where the player stands to strike it.
+fn beside_stone(seals: &crate::content::Seals, p: Pos) -> bool {
+    super::CARDINALS
+        .iter()
+        .any(|d| seals.stones.contains_key(&p.step(*d)))
+}
+
 /// The cells creatures stand on and walk.
 fn walked(creatures: &[crate::content::CreatureSpawn], p: Pos) -> bool {
     creatures.iter().any(|c| {
@@ -142,7 +150,7 @@ impl Ways for Canvas<'_> {
     }
 
     fn passable(&self, p: Pos) -> bool {
-        self.is_passable(p) || self.secrets.contains_key(&p)
+        self.is_passable(p) || self.secrets.contains_key(&p) || self.seals.gates.contains_key(&p)
     }
 
     fn has_locks(&self) -> bool {
@@ -158,6 +166,7 @@ impl Ways for Canvas<'_> {
             || self.lair.is_some_and(|(at, _)| at == p)
             || self.objects.contains_key(&p)
             || walked(&self.creatures, p)
+            || beside_stone(&self.seals, p)
     }
 }
 
@@ -178,6 +187,7 @@ impl Ways for Level<'_> {
 
     fn passable(&self, p: Pos) -> bool {
         self.level.secrets.contains_key(&p)
+            || self.level.seals.gates.contains_key(&p)
             || self.level.terrain.get(p).is_some_and(|t| {
                 let def = self.content.terrain(*t);
                 def.walkable || def.is_closed_door()
@@ -199,5 +209,6 @@ impl Ways for Level<'_> {
             || self.level.hidden.contains_key(&p)
             || self.level.objects.contains_key(&p)
             || walked(&self.level.creatures, p)
+            || beside_stone(&self.level.seals, p)
     }
 }

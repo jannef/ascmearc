@@ -1504,8 +1504,9 @@ impl Content {
             vault.danger = danger;
             content.vaults.push(vault);
         }
-        content.load_dungeons(files)?;
+        // Before the branches: a floor's `seals` are checked against its marks.
         content.seals = content.load_optional(files)?;
+        content.load_dungeons(files)?;
         // After the branches: their `ores` are checked against the table.
         let path = "data/mining.toml";
         if let Some(text) = files.get_optional(path) {
