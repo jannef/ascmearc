@@ -118,6 +118,7 @@
 //! | Starting kit, family wealth, father's sword, trade | `character/kit/<spec>`, `character/family-wealth/<spec>`, `character/fathers-sword/<spec>`, `character/trade/<spec>/<skill>` |
 //! | Starting companion, familiar | `companion/<spec>`, `familiar/<spec>` |
 //! | Background story, per chapter | `background/<race>,<gender>,<class>/<chapter>` |
+//! | The epilogue, per chapter (told once, as the run ends by an ending) | `epilogue/<race>,<gender>,<class>/<chapter>` |
 //!
 //! Visual randomness in the app uses its own generator and never touches these streams. All
 //! helpers are integer-only: no floating point decides anything.
@@ -287,6 +288,13 @@ impl Rng {
         chapter: &str,
     ) -> Self {
         Self::stream(run_seed, &format!("background/{spec}/{chapter}"))
+    }
+
+    /// The stream of chapter `chapter` of the epilogue of a character of `spec`, told as the run
+    /// ends by an ending (`crate::background::tell_epilogue`): apart from every other stream, as
+    /// the opening story's chapters are.
+    pub fn epilogue(run_seed: u64, spec: &crate::character::CharacterSpec, chapter: &str) -> Self {
+        Self::stream(run_seed, &format!("epilogue/{spec}/{chapter}"))
     }
 
     /// The court stream of actor `key`: the faction a creature of a type

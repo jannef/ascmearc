@@ -207,7 +207,7 @@ fn cells(v: i32) -> String {
     format!("+{v} {}", if v == 1 { "cell" } else { "cells" })
 }
 
-const COLUMNS: [Column; 14] = [
+const COLUMNS: [Column; 15] = [
     ("To hit", |b| b.to_hit, plus),
     ("Damage", |b| b.damage, plus),
     ("Critical range", |b| i32::from(b.threat), wider),
@@ -217,6 +217,8 @@ const COLUMNS: [Column; 14] = [
     ("Shield", |b| b.shield, plus),
     ("Reload time", |b| i32::from(b.reload), faster),
     ("Shield bash after a hit", |b| i32::from(b.bash), percent),
+    // Steps of the sneak multiplier (daggers, short blades; `surprise::sneak_sources`).
+    ("Sneak attack", |b| i32::from(b.sneak), plus),
     ("To hit far away", |b| b.far_to_hit, plus),
     (
         "Critical range far away",

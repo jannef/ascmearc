@@ -340,7 +340,7 @@ impl World {
     /// encounter opens (perceived at once). One line in `World::apply`.
     pub(in crate::world) fn encounter_tick(&mut self, events: &mut Vec<crate::action::Event>) {
         let step = self.encounter.step.take();
-        if self.state.death.is_some() {
+        if self.run_over() {
             self.encounter.opening = None;
             return;
         }

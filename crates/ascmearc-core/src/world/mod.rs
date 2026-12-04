@@ -604,6 +604,10 @@ pub struct World {
     /// The sleeper the player's attack now under way found asleep (not saved; `surprise.rs`):
     /// its waking is said after the attack's own line ("You hit the sleeping goblin.").
     sleeper_struck: Option<ActorId>,
+    /// The (watcher, hider) pairs whose noticing check the current creature action has failed
+    /// (not saved; `notice.rs`): a second look in the same action (an ally's or a familiar's
+    /// several, `ally.rs`, `familiar.rs`) makes no second check. Cleared as each creature acts.
+    missed_looks: Vec<(ActorId, ActorId)>,
     /// Whether the missile that just reached someone was caught (not saved; Diamond soul,
     /// `ascetic.rs`): its flight ends there, and it falls.
     caught: bool,
@@ -658,6 +662,9 @@ pub struct World {
     /// Statuses with `per_action` given to an actor during its own action (not saved): that
     /// action does not ease them (`weapon_ability.rs`).
     fresh: Vec<(ActorId, StatusId)>,
+    /// The price of the turns the player sleeps on through this turn (not saved; `den.rs`
+    /// `World::doze`): 0 when they do not; a blow before they are ready gives back what is left.
+    dozing: i64,
     /// Spell reflection's counts a turn and the reflector chosen (not saved; `reflect.rs`).
     reflection: combat::reflect::Reflections,
     /// The player's weapon active under way (not saved): what its attack does beyond a plain
@@ -957,6 +964,8 @@ impl World {
             energy: 0,
             heard: Vec::new(),
             mind: Mind::default(),
+            noticed: Default::default(),
+            waited: false,
             inventory: pack.items,
             equipment: pack.equipment,
             stats,
@@ -1097,8 +1106,12 @@ impl World {
                 .check(&content)
                 .map_err(|m| WorldError::InconsistentState(format!("character: {m}")))?;
         }
+        let epilogue = (state.ending.as_ref()).and_then(|e| {
+            crate::background::unknown_epilogue_line(&content, &state.campaign, &e.told)
+        });
         if let Some(line) = (state.character.as_ref())
             .and_then(|c| crate::background::unknown_line(&content, &state.campaign, c))
+            .or(epilogue)
         {
             return Err(WorldError::InconsistentState(format!(
                 "story line `{line}` is not in this content"
@@ -1206,6 +1219,7 @@ impl World {
             notes: Vec::new(),
             held: None,
             sleeper_struck: None,
+            missed_looks: Vec::new(),
             caught: false,
             glassing: None,
             thrusting: None,
@@ -1224,6 +1238,7 @@ impl World {
             stood_on,
             acting: Some(player),
             fresh: Vec::new(),
+            dozing: 0,
             reflection: Default::default(),
             technique: combat::weapon_active::Technique::default(),
             footwork: combat::gather::Underway::default(),
@@ -1416,6 +1431,12 @@ impl World {
         // A spell's flash lasts until the player's next action (`world/magic/flash.rs`).
         let flashes = self.take_flashes();
         let spent = self.player_acts(action, &mut events);
+        // A wait, a search, or a rest is still (`notice.rs`): every turn of it, until the next
+        // action that takes time.
+        if !matches!(spent, Spent::Nothing | Spent::NoTime) {
+            let still = matches!(spent, Spent::Search(_) | Spent::Rest(..));
+            self.set_waited(self.state.player, still);
+        }
         let mut flashes = Some(flashes);
         if matches!(spent, Spent::Nothing | Spent::NoTime) {
             self.give_back_flashes(flashes.take().unwrap_or_default());
@@ -1492,7 +1513,7 @@ impl World {
         // A merchant's stake takes every week's return begun meanwhile (`invest.rs`).
         self.tick_fund();
         self.encounter_tick(&mut events);
-        if self.state.death.is_none() {
+        if !self.run_over() {
             self.burden_news(burden);
             self.quest_news(&quests);
         }

@@ -13,6 +13,13 @@ Part of the design document; the index is [`specification.md`](../specification.
 - A cave level grows either as rounded halls or as thin, forking passages with many dead ends; the branch chooses.
 - A tower is a branch whose floors go up: from a hand-made clearing, its ground floor, to a hand-made top. Every floor stands on the clearing's footprint, the same stair running through it, divided into rooms and halls between its stairs, and kept by the tower's own folk, who stray nowhere else; danger rises floor by floor (docs/design/wizard-tower.md §8).
 
+## Seals
+
+- Lock-and-key goes only where walls cannot be broken (the owner). A floor may be built of walls nothing breaks (`walls`), with no veins and no sealed rooms.
+- A seal gate is a grille: seen through, never opened by a hand, a kick, a pick, Knock, digging, or a blast. Its key is a seal-stone of the same sign on the level, struck by walking into it, which opens every gate of its sign for good. The key is never an object.
+- A gate always opens from its far side, away from the level's `<`, to anyone. From any cell one can walk out to the `<`.
+- On a level marked `no_teleport` every teleport fails and says so (traps, potions, mishaps, warps, rods, the Blink spell), and no teleport trap is laid. A creature's blink to its target is no teleport. The player is told on arrival.
+
 ## Vaults
 
 - Vaults are hand-made pieces stamped whole into rock. Their entrances are reachable and their locks have keys.

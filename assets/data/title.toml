@@ -176,7 +176,9 @@
 #              `ash_color`, fading and drifting up; ash_flakes: a particle kind (one with a
 #              `rate`, whose `over` is `sky`) lifting off `ash_share` of the cells
 #   flame      a flame's dab, hot to cooling (1 to 4 colours); flame_glyphs; glow: how much
-#              brighter than its colour a flame is (0 to 1, blooms)
+#              brighter than its colour a flame is (0 to 1, blooms); flame_dabs: how many
+#              flames' dabs to a dab of the paper, on average (1 to 4): past 1, more dabs that
+#              show only as flames, between the others
 #   heat       the light a burning cell throws on the paper about it
 #   embers     a particle kind (one with a `rate`, whose `over` is `sky`) rising from
 #              `embers_share` of the burning cells (0 to 1)
@@ -496,6 +498,7 @@ char_glyphs = "%&#@"
 smoulder = 0.25
 flame = ["#fff0b0", "#ff9a3a", "#c23a10", "#3a1408"]
 flame_glyphs = "^*\"'"
+flame_dabs = 1.5
 glow = 0.9
 heat = "#ff8a3a"
 embers = "death_embers"

@@ -380,6 +380,38 @@ fn the_fire_is_drawn_in_dabs_finer_than_the_cells() {
     assert!(beats.into_iter().any(|f| f != first));
 }
 
+/// `flame_dabs` of the flames' dabs to a dab of the paper (#2606): the more ones are flames
+/// only, never scorching, char, ash, or grain; with 1 there are none.
+#[test]
+fn more_flames_than_dabs_of_the_paper() {
+    let scene = scene();
+    let sheet = sheet(&scene);
+    let (more, paper): (Vec<&Dab>, Vec<&Dab>) = sheet.dabs.iter().partition(|d| d.flame_only);
+    let share = (paper.len() + more.len()) as f32 / paper.len() as f32;
+    assert!(
+        (share - scene.flame_dabs).abs() < 0.05,
+        "{share} against {}",
+        scene.flame_dabs
+    );
+    assert!(more.iter().all(|d| d.grain.is_none()));
+    for d in more.iter().take(200) {
+        for k in -8..16 {
+            let t = d.catches + k as f32 * sheet.burning / 4.0;
+            let shown = sheet.fire(&scene, d, at(&scene, t), f32::MAX);
+            let flaming = (0.0..sheet.burning).contains(&(t - d.catches));
+            assert_eq!(shown.is_some(), flaming, "{t}: {shown:?}");
+            if let Some(g) = shown {
+                assert!(scene.flame_glyphs.contains(g.ch), "{g:?}");
+            }
+        }
+    }
+    let one = DeathScene {
+        flame_dabs: 1.0,
+        ..scene.clone()
+    };
+    assert!(self::sheet(&one).dabs.iter().all(|d| !d.flame_only));
+}
+
 #[test]
 fn the_paper_has_its_grain_once_turned() {
     let scene = scene();

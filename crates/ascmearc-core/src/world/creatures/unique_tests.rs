@@ -916,12 +916,18 @@ fn a_breaking_chest_spares_a_unique() {
     for how in [Breaking::Smashed, Breaking::BlownUp] {
         let holds = vec![unique(&w, "widowmaker"), sword.clone()];
         let mut rng = Rng::stream(1, "test");
-        let (kept, lost) = destroyed(holds, how, 100, |_| false, &mut rng);
+        let (kept, lost) = destroyed(holds, how, 100, (|_| false, |_| false), &mut rng);
         assert_eq!(kept, [unique(&w, "widowmaker")], "{how:?}");
         assert_eq!(lost, std::slice::from_ref(&sword), "{how:?}");
         // One draw, the sword's: the stream goes on as if the unique were not there.
         let mut alone = Rng::stream(1, "test");
-        destroyed(vec![sword.clone()], how, 100, |_| false, &mut alone);
+        destroyed(
+            vec![sword.clone()],
+            how,
+            100,
+            (|_| false, |_| false),
+            &mut alone,
+        );
         assert_eq!(rng, alone);
     }
 }

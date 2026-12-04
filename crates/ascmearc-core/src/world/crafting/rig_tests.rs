@@ -24,8 +24,24 @@ fn world_with(map: &str, trapwright: bool) -> World {
 
 /// [`world_with`] as a character of `race` and `class`.
 fn world_as(map: &str, trapwright: bool, race: &str, class: &str) -> World {
+    world_asking(map, trapwright, race, class, None)
+}
+
+/// [`world_as`], the showcase gardener's quest asking for `asking` in place of apples when given
+/// (a fixed quest: its object is kept from the start, `untakeable.rs`).
+fn world_asking(
+    map: &str,
+    trapwright: bool,
+    race: &str,
+    class: &str,
+    asking: Option<&str>,
+) -> World {
     let mut files = ContentFiles::builtin();
     files.remove("data/hunger.toml");
+    if let Some(object) = asking {
+        let target = format!("target = \"{object}\"");
+        files.replace_in_table("quests", "target = \"apple\"", &target);
+    }
     let legend = r#"
 [legend]
 "@" = { terrain = "floor", spawn = "player" }
@@ -237,6 +253,20 @@ fn a_check_failed_by_snaps_by_springs_it_on_the_rigger_and_leaves_it_a_charge_le
             .iter()
             .any(|t| t.contains("Sharpened stakes spring up!"))
     );
+}
+
+/// #2739: what a rig would use up is never a quest's object (`untakeable.rs`).
+#[test]
+fn a_quests_arrows_are_never_rigged() {
+    let mut w = world_asking(HALL, true, "human", "craftsperson", Some("arrow"));
+    carry(&mut w, "arrow", 3);
+    let before = w.state.time;
+    let out = run(&mut w, "rig:tripwire:E");
+    assert!(!out[0].took_turn);
+    assert_eq!(w.state.time, before);
+    assert_eq!(last(&w), "You keep 3 arrows for a quest.");
+    assert_eq!(count_of(&w, "arrow"), 3);
+    assert!(!w.state.current().traps.contains_key(&EAST));
 }
 
 #[test]

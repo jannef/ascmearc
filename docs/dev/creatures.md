@@ -145,8 +145,8 @@ and `PerceptionView::stance`; `docs/dev/progression.md`). The AI is `world/creat
 (look → fight → search the last seen spot → look into the newest unseen noise → back to the post →
 patrol), paths `world/creatures/path.rs` (A*, fixed tie-breaks), and per-creature memory `Mind` on `Actor`
 (saved, hashed; its `noticed` is the player's half of awareness, set by perception, not the AI:
-docs/dev/surprise.md; its `missed`, the turn the player slipped past it, is set at the look by
-`slip::looks_at`, the AI's one random draw, docs/dev/surprise.md). Creature sight is `sight.rs`: the player's rules computed per creature, only for
+docs/dev/surprise.md). Beside it, `Actor::noticed`, the actors it has noticed, filled at the look by
+`notice::looks_at`'s check, the AI's one random draw (docs/dev/surprise.md "Noticing"). Creature sight is `sight.rs`: the player's rules computed per creature, only for
 cells where hostiles stand (nearest first, line of sight only out to that distance, darkvision
 before light, bounce light only when needed); it must stay equal to the player's perception —
 `light_tests::check_creature_sight` compares `sight::light` with the perceived light on every
@@ -571,7 +571,8 @@ carry `mind = true` over their `undead` tag; the bestial and the animated corpse
 the mind: the fear rule (`World::fearless`, `world/health/fear.rs`: every source of fear), `intimidate.rs`'s refusal (`World::has_mind`, `ambush.rs`), `feint.rs::feint_rider`, `charm.rs::uncharmable` (beside a risen
 berserk). Readers of the eyes: `gaze.rs::has_eyes`, `spell_rule.rs::sees_flash` (Flare's
 `only_sighted`), `unseen.rs::invisible_to`. Vitals (`Content::has_vitals`, `docs/dev/surprise.md`)
-are criticals and sneak attacks only. Wiki: `creature_minds` (`creature-minds.md`, "Minds and
+are criticals and sneak attacks only. A creature's `sneak` (`CreatureDef::sneak`, default 0) adds to its sneak
+multiplier (`ambush.rs::sneak_multiplier`); the wiki's `creature_surprise` (Spot, Lurks, the sneak step; Initiative is `creature_initiative`'s) and `surprise::sneak_sources` list it. Wiki: `creature_minds` (`creature-minds.md`, "Minds and
 eyes" in `creature-bodies.md`). Tests: `content/mind_and_eyes.rs`, `intimidate_tests.rs`,
 `gaze_tests.rs`.
 

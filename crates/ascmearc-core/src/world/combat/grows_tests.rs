@@ -38,8 +38,9 @@ fn files() -> ContentFiles {
 static CONTENT: LazyLock<Arc<Content>> =
     LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
 
+/// Its creatures have looked and noticed the player (`notice.rs`): no blow is a sneak attack.
 fn world() -> World {
-    World::new(CONTENT.clone(), "yard", Some(1)).expect("world")
+    crate::test_support::noticing(World::new(CONTENT.clone(), "yard", Some(1)).expect("world"))
 }
 
 /// The Stick, identified (the character sheet shows what the player knows).

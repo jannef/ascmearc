@@ -1,12 +1,13 @@
 //! Creature behavior: what a creature does with each action the
-//! scheduler gives it. Deterministic, no randomness but the player's one contest to slip past
-//! it in the dark (`slip.rs`, at the look); outplayable by design.
+//! scheduler gives it. Deterministic, no randomness but its noticing check for each hostile its
+//! sight reaches and it has not noticed (`notice.rs`, at the look); outplayable by design.
 //!
 //! Each action, in order:
 //! 1. **Look**: the hostile actors it sees, by the player's rules of sight with its own eyes and
-//!    radius (`sight.rs`); the nearest is its target (ties: the lower actor id). The player may
-//!    slip past it (`slip.rs::looks_at`), unseen by its darkvision. An invisible actor it does
-//!    not see at all, unless it is Seeing or eyeless (`unseen.rs`).
+//!    radius (`sight.rs`), once it has noticed them (`notice.rs::looks_at`: a check for each
+//!    hostile its sight reaches and it has not noticed, every look); the nearest is its target
+//!    (ties: the lower actor id). An invisible actor it does not see at all, unless it is Seeing
+//!    or eyeless (`unseen.rs`).
 //! 2. **Fight**: a melee creature attacks a target next to it, else steps along a shortest path
 //!    toward it; one that throws (a giant's boulders, `hurl.rs`) throws on the way whenever the
 //!    target is in range with a clear line of fire; one that gazes (`gaze.rs`) looks it in the
@@ -54,9 +55,11 @@ use crate::content::{ActionKind, Combat, Content, SpellId, Stance};
 use crate::fov::radius2;
 use crate::geom::{Dir, Pos};
 use crate::noise::Heard;
-use crate::sight::{self, By, LineOfSight};
+use crate::sight::{self, LineOfSight};
+use crate::skills::Use;
+use crate::world::combat::notice::{self, Look};
 use crate::world::turn::stride::Coarse;
-use crate::world::{Actor, ActorId, Mind, World, WorldState, allies::beast_friend};
+use crate::world::{Actor, ActorId, Mind, World, WorldState};
 
 /// Extra cost of a path through a cell another actor stands on, in steps: a creature walks a
 /// detour of up to this many more steps around someone in its way, else waits behind them.
@@ -136,6 +139,8 @@ impl World {
     /// the player perceive (events, noise) starts here too. What the creature heard since it
     /// last acted ([`crate::world::Actor::heard`]) is read here and spent.
     pub(in crate::world) fn creature_turn(&mut self, id: ActorId, events: &mut Vec<Event>) -> i64 {
+        // A new action: its looks check afresh (`notice.rs`).
+        self.missed_looks.clear();
         // A target dummy never acts (`dummy.rs`).
         if self.dummy(id).is_some() {
             return self.price_of(id, ActionKind::Wait);
@@ -212,6 +217,8 @@ impl World {
             Plan::Patrol => self.patrol(id, events),
             Plan::Wait => self.price_of(id, ActionKind::Wait),
         };
+        // Waiting, it is still: harder to notice until it acts again (`notice.rs`).
+        self.set_waited(id, plan == Plan::Wait);
         // Going about its routine, it may mutter to itself (`talk.rs`), or cry (`aura.rs`).
         self.mutter(id);
         self.cry(id, plan);
@@ -243,8 +250,6 @@ impl World {
     /// Steps 1 to 5 of the module docs: what creature `id`, having `heard` what it heard since it
     /// last acted, does now. Updates its mind.
     fn decide(&mut self, id: ActorId, heard: &[Heard]) -> Plan {
-        // A slip past that has lasted its time is over (`slip.rs`).
-        self.slip_lapses(id);
         // An ally has a mind of its own (`ally.rs`): its master's enemies, then its order.
         if self.state.actors[&id].ally.is_some() {
             return self.ally_plan(id);
@@ -282,8 +287,6 @@ impl World {
     /// widened only when a farther one must be, and not at all for a noise beyond its sight or
     /// from where one it does not see stands.
     pub(super) fn noise_to_look_into(&mut self, id: ActorId, heard: &[Heard]) -> Option<Pos> {
-        // Slipped past (`slip.rs`), what it sees only by darkvision it does not see.
-        let slipped = self.slipped_past(id, self.state.player);
         let World {
             state,
             content,
@@ -302,9 +305,11 @@ impl World {
         let reach2 = radius2(radius);
         let from = me.pos;
         let eye = me.eyes(content, &content.vision_profiles()[def.vision]);
-        // A noise from where one it does not see stands is one to look into (`unseen.rs`).
+        // A noise from where one it does not see stands is one to look into: an invisible one
+        // (`unseen.rs`), or a hostile it has not noticed (`notice.rs`).
         let unseen: Vec<Pos> = (state.actors.on_level(&me.level))
-            .filter(|a| invisible_to(content, me, a))
+            .filter(|a| a.id != id)
+            .filter(|a| invisible_to(content, me, a) || !notice::knows(state, content, me, a))
             .map(|a| a.pos)
             .collect();
         let mut los: Option<LineOfSight> = None;
@@ -326,14 +331,7 @@ impl World {
                     los.insert(LineOfSight::compute(from, reach, stops))
                 }
             };
-            let looks = match sight::sees_by(state, content, lights, los, &eye, at) {
-                None => true,
-                Some(By::Light) => false,
-                Some(By::Darkvision) => {
-                    slipped && !sight::lit_for(state, content, lights, &eye, at)
-                }
-            };
-            if looks {
+            if !sight::sees(state, content, lights, los, &eye, at) {
                 return Some(at);
             }
         }
@@ -347,17 +345,15 @@ impl World {
         &mut self,
         id: ActorId,
     ) -> Option<(ActorId, Pos)> {
-        self.nearest_in_sight(id, &|state, content, me, a| {
-            (state.progress).stance_of(content, me.faction(content), a.faction(content))
-                == Stance::Hostile
-                && !beast_friend::befriended(state, content, me, a)
-                && !super::parley::holds_hand(state, me, a)
-        })
+        self.nearest_in_sight(id, &notice::hostile)
     }
 
     /// The nearest actor creature `id` sees that `wanted` (of the state, the content, the
     /// creature, and the other) says it is after (ties: the lower id), and where it stands; a
-    /// disguised mimic never. Sight as [`World::nearest_hostile_in_sight`] computes it.
+    /// disguised mimic never. Sight as [`World::nearest_hostile_in_sight`] computes it. Its look:
+    /// it forgets what has lapsed, then makes its noticing check for each of them its sight
+    /// reaches and it has not noticed, nearest first (`notice.rs`), the nearest seen its answer.
+    /// Each look the player stays unnoticed by marks Stealth's `sneak` use.
     pub(in crate::world) fn nearest_in_sight(
         &mut self,
         id: ActorId,
@@ -367,8 +363,10 @@ impl World {
             state,
             content,
             lights,
+            missed_looks,
             ..
         } = self;
+        notice::forget(state, content, id);
         let me = &state.actors[&id];
         let def = content.creature(me.creature);
         let radius = sight::sight_radius(state, content, def.sight);
@@ -389,7 +387,12 @@ impl World {
         hostiles.sort_unstable();
         let eye = me.eyes(content, &content.vision_profiles()[def.vision]);
         let mut los: Option<LineOfSight> = None;
+        let (mut nearest, mut missed) = (None, false);
         for (d2, other, p) in hostiles {
+            // Missed already in this action (a second look of an ally's): no second check.
+            if missed_looks.contains(&(id, other)) {
+                continue;
+            }
             let reach = LineOfSight::radius_for(d2).min(radius);
             let los = match los.take() {
                 Some(l) if l.radius() >= reach => los.insert(l),
@@ -399,13 +402,21 @@ impl World {
                     los.insert(LineOfSight::compute(from, reach, stops))
                 }
             };
-            // The player may slip past it unseen in the dark (`slip.rs`).
-            if crate::world::combat::slip::looks_at(state, content, lights, los, &eye, id, other, p)
-            {
-                return Some((other, p));
+            match notice::looks_at(state, content, lights, los, &eye, id, other, p) {
+                Look::Seen => {
+                    nearest.get_or_insert((other, p));
+                }
+                Look::Missed => {
+                    missed_looks.push((id, other));
+                    missed |= other == state.player;
+                }
+                Look::Unseen => {}
             }
         }
-        None
+        if missed && self.trains(Use::Sneak) {
+            self.train(Use::Sneak);
+        }
+        nearest
     }
 
     /// Step 2: attack the target at `at`, or get where the creature can. A ranged creature

@@ -101,6 +101,9 @@ Each skill has its own benefits per rank, which apply while you fight with it:
   that much off reloading a [crossbow](weapon-skills.md#weapon-skill-crossbows).
 - **[Parry](combat.md#defence)** adds to the Parry part of your [Defence](combat.md#defence) while you wield a weapon of the skill.
 - **[Shield](combat.md#defence)** adds to the Shield part of your Defence while you hold a shield.
+- **Sneak attack** adds that many rolls to a [sneak attack](sneak-attacks.md#growing-the-multiplier)
+  made with the skill. Daggers have it at ranks 3 and 8, short blades at rank 6. A thrown dagger
+  is a throw, so it gets none.
 
 Rank 0 gives nothing. The first five ranks grow slowly. Ranks 6 to 10 grow much faster, above all
 in damage, with a wider critical range, quicker attacks, and more Parry. To hit rises only a little

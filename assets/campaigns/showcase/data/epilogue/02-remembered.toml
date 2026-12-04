@@ -1,0 +1,29 @@
+# The test world's epilogue, its second paragraph: one thread from the run or from the opening
+# story, or the plain line.
+[chapter]
+id = "remembered"
+name = "Remembered"
+paragraph = 2
+
+[[line]]
+id = "plain"
+weight = 1
+text = "Of {home} you said little, and of the quarry less."
+
+[[line]]
+id = "the_brasswright"
+weight = 4
+text = "In the alehouses they told of Master Brasswright's end, and you never told them they had it wrong."
+when = { slain = ["quarrel_maker"] }
+
+[[line]]
+id = "a_tithe"
+weight = 4
+text = "At the first house of the Mynster on the road you gave a tenth of what you carried."
+when = { faith = ["mynster"] }
+
+[[line]]
+id = "no_one_waiting"
+weight = 4
+text = "Nobody waited for you at the end of the road, as nobody had at its start."
+when = { tags = ["orphan"] }

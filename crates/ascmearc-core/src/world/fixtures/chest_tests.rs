@@ -391,6 +391,74 @@ fn a_blast_blows_a_coffer_apart_sparing_nothing_and_not_a_kist() {
     );
 }
 
+/// What no harm reaches survives a chest's breaking, blown apart or smashed (#2674): what a quest
+/// asks for (the showcase's apples), as a unique does, an item of Proof, and adamantium
+/// (`World::item_protected`, `worked::proof`); what lay with them breaks as ever.
+#[test]
+fn a_quests_object_proof_and_adamantium_survive_a_chest_breaking() {
+    use crate::item_parts::ItemPart;
+    use crate::magic::{Affix, Magic, Rarity};
+    let content = content();
+    let apple = content.object_id("apple").expect("apple");
+    let proof = Stack::with_magic(
+        content.object_id("long_sword").expect("long sword"),
+        1,
+        Magic {
+            rarity: Rarity::Magic,
+            level: 6,
+            affixes: vec![Affix {
+                id: "of_proof".into(),
+                tier: 1,
+                value: 1,
+            }],
+            name: None,
+            identified: false,
+            carried: 0,
+            curse_known: false,
+            unique: None,
+        },
+    );
+    let adamantium = content.material_id("adamantium").expect("adamantium");
+    let mace = Stack::one(content.object_id("mace").expect("mace"))
+        .with_parts(vec![ItemPart::material(&content, None, adamantium)]);
+    for blown in [true, false] {
+        let mut w = world("strong");
+        assert!(
+            w.quest_objects().contains(&apple),
+            "a quest asks for apples"
+        );
+        fill(&mut w, COFFER, 100);
+        let chest = w
+            .state
+            .current_mut()
+            .chests
+            .get_mut(&COFFER)
+            .expect("coffer");
+        chest.holds.extend((0..40).map(|_| Stack::one(apple)));
+        chest.holds.extend((0..40).map(|_| proof.clone()));
+        chest.holds.extend((0..40).map(|_| mace.clone()));
+        if blown {
+            w.blast(Pos::new(2, 2), 5, 1000, &mut Vec::new());
+        } else {
+            while terrain(&w, COFFER) == "chest" {
+                w.apply(&Action::Kick(Dir::N));
+            }
+        }
+        assert_eq!(terrain(&w, COFFER), "chest_smashed");
+        assert_eq!(lying(&w, COFFER, "apple"), 40, "blown {blown}");
+        assert_eq!(
+            lying(&w, COFFER, "long_sword"),
+            40,
+            "blown {blown}: of Proof"
+        );
+        assert_eq!(lying(&w, COFFER, "mace"), 40, "blown {blown}: adamantium");
+        assert!(
+            lying(&w, COFFER, "dagger") < 100,
+            "blown {blown}: daggers break"
+        );
+    }
+}
+
 #[test]
 fn a_chest_is_no_wall_to_dig() {
     let mut w = world("hall");

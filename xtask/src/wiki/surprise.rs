@@ -1,10 +1,12 @@
 //! Surprise and sneak attacks (`data/surprise.toml`): the
 //! rules' numbers and the two statuses, the sneak multiplier's sources, the skill ladders, the
-//! initiative check's odds, and what has no vitals. The slip contest's odds are `skills::slipping_past`, the creatures' craft
+//! initiative check's odds, and what has no vitals. The noticing check's odds are
+//! `skills::noticing`, the creatures' craft `creatures::creature_initiative` and
 //! `creatures::creature_surprise`.
 
-use super::util::{Term, link, percent_of};
+use super::util::{Term, capital, link, percent_of};
 use ascmearc_core::check;
+use ascmearc_core::content::MAX_RANK;
 use ascmearc_core::content::{Content, CreatureDef, CreatureId, TalentEffect};
 use ascmearc_core::skills::Effect;
 use ascmearc_core::talent::StealthEffect;
@@ -48,7 +50,7 @@ fn talents_with(content: &Content, pick: impl Fn(&TalentEffect) -> Option<i32>) 
 }
 
 /// The rules' numbers: the check's difficulty, how far a missile still sneak-attacks, how long
-/// the player stays aware of a creature, how long a slip lasts, and the two statuses.
+/// the player stays aware of a creature and a creature keeps them noticed, and the two statuses.
 pub(super) fn surprise_rules(content: &Content) -> String {
     let Some(rules) = content.surprise() else {
         return "Nobody is ever surprised.\n".into();
@@ -88,14 +90,13 @@ pub(super) fn surprise_rules(content: &Content) -> String {
         "| How long you stay aware of a creature you have seen | {} turns |",
         rules.memory_turns
     );
-    let stalk = match rules.slip_turns {
-        Some(turns) => format!("{turns} turns at most"),
-        None => "nobody slips past anyone".into(),
-    };
-    let _ = writeln!(
-        out,
-        "| How long a creature you slipped past stays blind to you | {stalk} |"
-    );
+    if let Some(notice) = rules.notice {
+        let _ = writeln!(
+            out,
+            "| How long a creature keeps you in mind once it no longer sees you | {} turns |",
+            notice.memory_turns
+        );
+    }
     let _ = writeln!(
         out,
         "| {}: the next action costs | {}% of its time, then it ends |",
@@ -112,14 +113,32 @@ pub(super) fn surprise_rules(content: &Content) -> String {
     out
 }
 
-/// What raises the sneak multiplier, from data: everyone's start, then each talent's (and
-/// profane gift's) `sneak_step`, by name.
+/// What raises the sneak multiplier, from data: everyone's start, each weapon skill's `sneak`
+/// from each rank it steps at (one row a step), each talent's (and profane gift's)
+/// `sneak_step` by name, and each creature's own `sneak` by name.
 pub(super) fn sneak_sources(content: &Content) -> String {
     let Some(rules) = content.surprise() else {
         return "Nothing is a sneak attack.\n".into();
     };
     let mut out = String::from("| Source | Multiplier |\n|---|---:|\n");
     let _ = writeln!(out, "| Everyone | ×{} |", rules.multiplier);
+    let skills = content.weapon_skills();
+    for (id, def) in skills.ids() {
+        let mut had = 0;
+        for rank in 1..=MAX_RANK {
+            let step = skills.benefit(id, rank).sneak;
+            // Each row is one step, as the talents' are: daggers +1 at 3 and +1 more at 8.
+            if step > had {
+                let name = link(Term::WeaponSkill, &def.id, &def.name);
+                let _ = writeln!(
+                    out,
+                    "| {name} from rank {rank} (attacks with the skill) | +{} |",
+                    step - had
+                );
+            }
+            had = step;
+        }
+    }
     let mut rows: Vec<(&str, String)> = Vec::new();
     for (_, def) in content.talents().iter() {
         for effect in &def.effects {
@@ -133,19 +152,26 @@ pub(super) fn sneak_sources(content: &Content) -> String {
     for (_, row) in rows {
         let _ = writeln!(out, "{row}");
     }
+    // The creatures' own steps, by name.
+    for (_, c) in super::order::creatures(content) {
+        if c.sneak > 0 {
+            let name = link(Term::Creature, &c.id, &capital(&c.name));
+            let _ = writeln!(out, "| {name} (a creature) | +{} |", c.sneak);
+        }
+    }
     out
 }
 
 /// The skill values the ladders show.
 const LADDER_VALUES: [u16; 13] = [1, 10, 25, 50, 75, 100, 125, 150, 175, 200, 250, 300, 400];
 
-/// What Initiative and Stealth's slip give by value: the check's bonus, the extra time spared
-/// and what the Surprised action then costs, and the slip contest's bonus.
+/// What Initiative and Stealth's hide give by value: the check's bonus, the extra time spared
+/// and what the Surprised action then costs, and Hide on the noticing check.
 pub(super) fn surprise_ladders(content: &Content) -> String {
     let columns = [
         (Effect::Initiative, "your check"),
         (Effect::SurpriseEase, "extra time spared"),
-        (Effect::Slip, "slipping past"),
+        (Effect::Hide, "Hide"),
     ];
     let found: Vec<_> = (columns.iter())
         .filter_map(|&(e, what)| benefit(content, e).map(|b| (e, what, b)))
@@ -256,7 +282,7 @@ mod tests {
         let content = ascmearc_assets::content().expect("content");
         let ladders = surprise_ladders(&content);
         assert!(
-            ladders.contains("| 100 | +8 | 50% | 125% | +8 |"),
+            ladders.contains("| 100 | +8 | 50% | 125% | +16 |"),
             "{ladders}"
         );
         let sources = sneak_sources(&content);

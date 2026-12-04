@@ -43,6 +43,7 @@ static CONTENT: LazyLock<Arc<Content>> =
 
 fn world(seed: u64) -> World {
     let mut w = World::new(CONTENT.clone(), "hall", Some(1)).expect("world");
+    crate::test_support::noticed(&mut w);
     w.state.seed = seed;
     w.perceive(&mut Vec::new());
     w

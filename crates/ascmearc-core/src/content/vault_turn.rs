@@ -155,6 +155,8 @@ fn turned_template(template: &LevelTemplate, turn: Turn) -> LevelTemplate {
         burial: _,
         below: _,
         storey: _,
+        seals: _,
+        no_teleport: _,
     } = template;
     let (w, h) = (terrain.width(), terrain.height());
     let at = |p: Pos| turn.pos(p, w, h);
@@ -231,6 +233,9 @@ fn turned_template(template: &LevelTemplate, turn: Turn) -> LevelTemplate {
         burial: None,
         below: None,
         storey: 0,
+        // A vault holds no seal yet (#2693), nor says how teleports fare on its floor.
+        seals: Default::default(),
+        no_teleport: false,
     }
 }
 

@@ -236,6 +236,7 @@ fn no_level_gate_a_bear_may_be_tried_and_a_failure_costs_only_the_time() {
 #[test]
 fn a_hostile_beast_that_has_seen_you_is_refused_and_an_asleep_one_may_be_tried() {
     let mut w = world_with("rat", None, "commoner", "");
+    crate::test_support::noticed(&mut w);
     let rat = beast(&w);
     assert_eq!(w.stance(w.state.player, rat), Stance::Hostile);
     let time = w.time();
@@ -270,6 +271,7 @@ fn what_cannot_be_tamed_is_refused_without_time() {
         ),
     ] {
         let mut w = world_with(beast, faction, "commoner", "");
+        crate::test_support::noticed(&mut w);
         let time = w.time();
         assert!(!tame(&mut w).took_turn, "{beast}");
         assert_eq!(w.time(), time);

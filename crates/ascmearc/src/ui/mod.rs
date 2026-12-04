@@ -53,6 +53,7 @@ mod equipment_screen;
 mod fields;
 mod files_screen;
 mod fire_burn;
+mod fire_dabs;
 mod flames;
 mod flinch;
 pub(crate) mod frosted;
@@ -500,6 +501,8 @@ fn draw_map(
             let stain = view.blood(p).filter(|_| show_blood);
             let char = view.scorch(p).filter(|_| show_blood);
             let zone = view.zone_at(p);
+            // A seal gate or stone in its mark's colour (`content/seal.rs`).
+            let mark = view.seal_mark(p).map(|m| m.fg);
             let glyph = |t| {
                 let def = content.terrain(t);
                 let (ch, fg) = match (trap, top) {
@@ -507,7 +510,10 @@ fn draw_map(
                     // Known stairs keep their glyph over a pile, in the top object's colour.
                     (None, Some((_, fg))) if def.stairs.is_some() => (def.glyph_at(p), fg),
                     (None, Some(o)) => o,
-                    (None, None) => (def.glyph_at(p), band.map_or(def.fg, |b| b.fg)),
+                    (None, None) => (
+                        def.glyph_at(p),
+                        band.map(|b| b.fg).or(mark).unwrap_or(def.fg),
+                    ),
                 };
                 // An object or a trap lies in the blood: only the background takes it.
                 let over = top.is_some() || trap.is_some();

@@ -5,8 +5,9 @@ use super::{
     FamiliarRules, FeintRules, FireRules, FletchRules, ForageRules, GearConditions, HerbRules,
     HungerDef, IntimidateRules, InvestRules, Lands, LawRules, MagicWorth, MindEyesRules,
     MiningRules, OathRules, OutcomeTable, PatronRules, PrayerRules, RangedRules, RequiredIds,
-    RestockRules, RigRules, RuinRules, SalvageRules, SearchRules, SmiteRules, StatTraining,
-    StealRules, StipendRules, SurpriseRules, SwimRules, TagDrops, TemperRules, Tuning, WebRules,
+    RestockRules, RigRules, RuinRules, SalvageRules, SealRules, SearchRules, SmiteRules,
+    StatTraining, StealRules, StipendRules, SurpriseRules, SwimRules, TagDrops, TemperRules,
+    Tuning, WebRules,
 };
 
 impl Content {
@@ -66,6 +67,11 @@ impl Content {
     /// without the file, when nobody salvages.
     pub fn salvage(&self) -> Option<&SalvageRules> {
         self.salvage.as_ref()
+    }
+
+    /// The seals' marks and terrains (`data/seals.toml`); `None` without the file.
+    pub fn seals(&self) -> Option<&SealRules> {
+        self.seals.as_ref()
     }
 
     /// The traps the craftsperson's Trapwright rigs (`data/rigs.toml`); `None` without the file,

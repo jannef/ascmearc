@@ -10,8 +10,11 @@ Keep it current with the code, as CLAUDE.md says.
 
 - `assets/data/surprise.toml`, `content/surprise.rs`: `SurpriseRules` (`[surprise]`'s `status`,
   `difficulty`, `memory_turns`, `no_vitals`; `[sneak]`'s `multiplier`, `no_vitals_less`,
-  `missile_reach`), `Content::surprise()`. Optional: without it nobody is surprised, nothing is
-  a sneak attack, no Defence is stripped, and the player is never unaware (fixtures). Load
+  `missile_reach`; `notice`), `Content::surprise()`. `[notice]` is `NoticeRules` (`None` with
+  `enabled = false`: nobody hides), with the two pure terms the wiki reads too:
+  `distance(cells, beacon)` and `light(brightness, threshold, beacon)`. Optional: without it
+  nobody is surprised, nothing is a sneak attack, no Defence is stripped, and the player is never
+  unaware (fixtures). Load
   checks (well-formedness only, #1205): the status exists; each `no_vitals` tag has the tag
   form (`tag::check`). `Content::has_vitals(creature)` (#682) is the
   one reader of what has no vitals: incorporeal, `vitals = false` (`CreatureDef::vitals`,
@@ -27,10 +30,12 @@ Keep it current with the code, as CLAUDE.md says.
   `cost = 150`, `seen = "surprised"`, its `start` and `end` lines).
 - `world/combat/surprise.rs`, every rule of it:
   - `World::unaware(id, other)` (moved from `ambush.rs` with `sees_now`): the one definition,
-    both ways round. A creature: asleep or disguised, else `Mind::last_seen` unset and
-    `sees_now` false (`creature_unaware`, a free function of the state, content, and light
+    both ways round. A creature: asleep or disguised, else `sees_now` false, whatever it hunts
+    (#2656; `creature_unaware`, a free function of the state, content, and light
     masks, so `Perception::compute` asks it too: Stalker's eye, #687, the ranger's class
-    ability at level 2 since #788). The player
+    ability at level 2 since #788). `World::sees_now(id, other)` is the rules of sight
+    (`sight_reaches`, `World::sight_reaches`) and `notice::knows` (noticed, or not hostile);
+    every rule that asks whether a creature sees someone asks it. The player
     (`player_unaware`): the attacker is not among `perception().actors()` and its
     `Mind::noticed` is `None` or more than `memory_turns` turns before `WorldState::turn`;
     never without the rules.
@@ -45,7 +50,10 @@ Keep it current with the code, as CLAUDE.md says.
     by)`. The player's check marks `Use::Surprise`. Made against an attacker, it ends with
     Hair trigger (`World::hair_trigger`, `free_blow.rs`, #687): `Cue::Startled`'s blow if the
     target holds `startled_blow` and the attacker is a hostile beside it; `startle` returns
-    whether the attacker still stands, and `resolve` and `spell_attack` stop when it does not. When the player is the one
+    whether the attacker still stands, and `resolve` and `spell_attack` stop when it does not.
+    `caught_by` startles only a target that had not noticed the attacker (`World::has_noticed`;
+    a sleeper and a disguised mimic always): one that had and only lost sight of it is struck
+    unaware with no check (the design's §7.2, until the thief design retires the check). When the player is the one
     caught, the attacker's `noticed` becomes the turn (the second place it is set; never on
     load). The messages (below).
   - `World::off_guard(id)`: whether the actor suffers a status with `flat_footed = true` in
@@ -58,19 +66,32 @@ Keep it current with the code, as CLAUDE.md says.
     its sufferer pays it; Surprised's extra eased by `StealthMods::surprise_ease` (Cool head) and
     the Initiative skill's `surprise_ease`, together capped at all of it, every other status's
     as its data says.
-- `world/combat/slip.rs`, slipping past (#683): `looks_at` (the look of `ai.rs::nearest_hostile_in_sight`,
-  the one moment: the contest's four keyed draws for a creature hunting no one that would
-  see the player by darkvision alone, `sight::sees_by` and `sight::lit_for`; a lit look ends a
-  slip), `World::slipped_past` (`Mind::missed` within `lasts_turns`), `end_slip` (clears it and,
-  if the creature's eyes reach the player, sets `last_seen`: it sees them at once, no new roll),
-  `slip_lapses`, `attacked_near`. `SurpriseRules::slip_turns` (`[slip]`; `None` when off) and
-  Stealth's `slip` benefit (`Effect::Slip`, read here only); the creature's side is its Willpower
-  and its skills' `spot`.
+- `world/combat/notice.rs`, noticing (#2656; the design `docs/design/stealth.md` §4): the
+  check every actor makes for every other, per pair. `Actor::noticed` (`BTreeMap<String, u64>`:
+  the keys of the actors it noticed, the turn it last saw each; saved, left out while empty) and
+  `Actor::waited` (its last action a wait: set by `World::apply` for the player, `Spent::Search`
+  and `Spent::Rest` still, any other action that took time not; by `ai.rs::creature_turn` for a
+  creature, `Plan::Wait`). `rules` (`[notice]`), `hostile` (faction stance, Beast friend, Parley:
+  the look's test), `knows`, `looks_at` (the creature's look, from `ai.rs::nearest_in_sight`, a
+  `Look`: unseen, seen, or missed; noticed already, the entry's turn is refreshed; not hostile,
+  seen with no check; else `check::check` of Willpower + Spot's `spot` against `base` +
+  `passive`, one keyed draw `notice/<watcher>/<hider>`), `passive` (Dexterity + Stealth's `hide`
+  (`Effect::Hide`) + `NoticeRules::distance` (Chebyshev) + `NoticeRules::light` of
+  `sight::light_but` (the cell's light without the hider's own sources,
+  `light::carried_by`) − the strongest `beacon` of `LightCache::carried` (a preset's own, else
+  `[notice] beacon`) + `busy` (another entry seen within `busy_turns`) + `still` (`waited`)),
+  `forget` (at each look: lapsed entries, `memory_turns`, and keys not on the level go),
+  `World::has_noticed`, `World::attack_noticed` (from `fight.rs::resolve` and
+  `cast.rs::spell_attack`: the target notices the attacker, and every hostile creature whose
+  sight reaches it), `World::set_waited`. The player's own look and set are the next slice's
+  (#2657): here the player is a hider only.
 - `world/combat/ambush.rs`, the sneak attack: `World::sneaks(attacker, target, unaware,
   missile)` (unaware or `off_guard`: Surprised, Stunned; a missile within `missile_reach` +
   `sneak_reach`, Chebyshev; never without the rules; no draw, vitals not asked),
-  `sneak_multiplier` (`[sneak] multiplier` + the talents' `sneak_step`, saturating, no cap; 1
-  without the rules), `sneak_profile` (sets `Profile::sneak` and Master thief's
+  `sneak_multiplier(id, skill)` (`[sneak] multiplier` + the talents' `sneak_step` + the
+  creature type's `sneak` + the attack's weapon skill's `Benefit::sneak` at its rank as
+  `Actor::benefit` reads it (`weapon_skills.toml`'s `sneak`: daggers at 3 and 8, short blades at
+  6; a thrown dagger's skill is Thrown), saturating, no cap; 1 without the rules), `sneak_profile` (sets `Profile::sneak` and Master thief's
   `sneak_threat`, never raising a threat an exploit lowered), `ambushed` (after the strike, no
   draw: a hit builds `Build::SneakAttack`, a marked pool only on the attacker's mark,
   `mark.rs::builds_on`; the player's `Use::SneakAttack`, Dexterity, training stream),
@@ -102,23 +123,27 @@ Keep it current with the code, as CLAUDE.md says.
 
 - `xtask/src/wiki/surprise.rs`, the player wiki's tables (#688; `wiki/src/sneak-attacks.md`,
   under Combat): `surprise-rules.md` (`difficulty`, `multiplier`, `no_vitals_less`,
-  `missile_reach` with Long reach, `memory_turns`, `slip_turns`, Surprised's `cost`, Lurking),
-  `sneak-sources.md` (everyone's multiplier and each talent's `sneak_step`),
-  `surprise-ladders.md` (Initiative's and Stealth's slip benefits by value through
+  `missile_reach` with Long reach, `memory_turns`, `[notice] memory_turns`, Surprised's `cost`,
+  Lurking), `sneak-sources.md` (everyone's multiplier, each weapon skill's steps by rank, each
+  talent's `sneak_step`, and each creature's `sneak`),
+  `surprise-ladders.md` (Initiative's and Stealth's hide benefits by value through
   `Benefit::at`, and what the Surprised action costs after the ease, as `World::status_cost`
   prices it),
   `surprise-check.md` (`check::ways` by edge and craft), `surprise-vitals.md` (every type
   `Content::has_vitals` refuses, and why). The page
-  also includes `slipping-past.md` (`skills.rs`) and `creature-surprise.md` (`creatures.rs`).
+  also includes `creature-initiative.md` and `creature-surprise.md` (`creatures.rs`: Initiative,
+  then Spot, Lurks, and the creatures' `sneak`); `skill-uses.md` "Being noticed" includes
+  `noticing.md` (`skills.rs`: the terms, the distance and light by number, and the per-look odds
+  by `check::ways`), and `light.md` `light-beacons.md` (`sight.rs`).
 
 ## The hooks (one line each)
 
 | Where | What |
 |---|---|
-| `fight.rs::resolve` | `unaware` asked of every attack with a profile (no draw), once a multi-attack (`sequence_unaware`, `hold_sequence`; later blows `startle` no one); `sneaks` (`ambush.rs`) decides on unaware **or flat-footed** (`off_guard`: Surprised, Stunned) and a missile within reach; `startle` before the mimic is found out and before the strike's draws; `sneak_profile` (the multiplier, Master thief's threat) and `flat_footed` before the strike; `ambushed` after |
+| `fight.rs::resolve` | `unaware` asked of every attack with a profile (no draw), once a multi-attack (`sequence_unaware`, `hold_sequence`; later blows `startle` no one); `sneaks` (`ambush.rs`) decides on unaware **or flat-footed** (`off_guard`: Surprised, Stunned) and a missile within reach; `startle` before the mimic is found out and before the strike's draws; `sneak_profile` (the multiplier with the attack's `skills.skill`, Master thief's threat) and `flat_footed` before the strike; `ambushed` after |
 | `fight.rs::attack` (melee), `player_attacks` | `open_sequence` before the first blow, `close_sequence` after the last of the action's (before the free blows of its end) |
 | `fight.rs::target_of`, `Actor::target` | `vitals_less` from `Content::vitals_less` |
-| `cast.rs::spell_attack` | a spell that rolls to hit (an own cast, a scroll's, a wand's, a reflected one), exactly as a shot: `unaware`, `sneaks` (a missile unless a touch), `startle`, `flat_footed`, `sneak_profile` before its roll; `ambushed` after |
+| `cast.rs::spell_attack` | a spell that rolls to hit (an own cast, a scroll's, a wand's, a reflected one), exactly as a shot: `unaware`, `sneaks` (a missile unless a touch), `startle`, `flat_footed`, `sneak_profile` (no weapon skill: no step) before its roll; `ambushed` after |
 | `fight.rs::resolve`, `cast.rs::spell_attack` | `sneak_trigger` (`ambush.rs`) after `resolve_triggers` (`spell_practised`): a sneak attack that hit, anyone's, fires the `sneak_attack` weapon abilities of the attack's skills (#685; docs/dev/weapon-abilities.md) |
 | `weapon_active.rs::active_blow`, `openings.rs::exploit` | `no_vital_spot_for` before, `no_vital_spot` after a sure critical's blow (or an exploit's) |
 | `trap.rs::step_onto_trap` | a hidden trap (any trap for a creature, an unknown one for the player) that sprang (`World::sprung` moved) `startle`s its victim, after the trap's own draws; nobody beside |
@@ -139,14 +164,17 @@ Keep it current with the code, as CLAUDE.md says.
 | `dump/actors.rs` (#686) | the `actors` layer: `lurks` after the awareness of a lurking type |
 
 Overworld encounters (#804; `docs/dev/encounters.md`) use both doors: a party the player lies in
-wait for is placed with `Mind::missed` set (a slip already won) and one action behind; an
-ambushed player is `startle`d once by the party's lead, every member already `noticed`.
+wait for is placed with nothing noticed and one action behind; a party that fights or meets the
+player has noticed them (`Actor::noticed`); an ambushed player is `startle`d once by the party's
+lead, every member already `noticed`.
 
-Slipping past's hooks (#683): `ai.rs::nearest_hostile_in_sight` calls `slip::looks_at` for each
-hostile; `ai.rs::decide` calls `slip_lapses` first; `ai.rs::noise_to_look_into` takes a cell seen
-by darkvision alone for unseen while slipped past; `surprise.rs::unaware` reads `slipped_past`;
-`fight.rs::resolve` and `cast.rs::spell_attack` call `attacked_near` after `startle`; `fight.rs::hurt`
-calls `end_slip`; `dump/actors.rs` says `slipped past` and `missed turn N`.
+Noticing's hooks (#2656): `ai.rs::nearest_in_sight` calls `notice::forget` and then
+`notice::looks_at` for every candidate (not only up to the first seen), and trains Stealth's
+`sneak` use (`Use::Sneak`) when the player stayed unnoticed; `ai.rs::noise_to_look_into` looks
+into a noise from where a hostile it has not noticed stands; `surprise.rs::sees_now` reads
+`notice::knows`; `fight.rs::resolve` and `cast.rs::spell_attack` call `attack_noticed` after
+`caught_by`; `World::apply` and `ai.rs::creature_turn` set `waited`; `dump/actors.rs` says
+`noticed <key> turn N, ...` and `still`. Being hurt reveals no one.
 
 ## Messages
 
@@ -191,16 +219,18 @@ hunting them is unaware of them and their blow may surprise it.
 - An unseen attacker surprises the player with its first blow only (integrator, #693): `startle`
   sets the attacker's `noticed` to the turn whatever the check gave, so its next blows find them
   aware until `memory_turns` pass. Only the player's side: a creature struck by someone it does
-  not see stays unaware of them (design §3.1), so each of an unseen thief's shots surprises it.
+  not see notices them (`attack_noticed`) but stays unaware while it cannot see them, so each of
+  an unseen thief's shots is a sneak attack on it, flat-footed, and only the first makes it check
+  its initiative (`caught_by`).
 
 - `SeenActor::unaware` is computed, never stored, and only for a player with Stalker's eye: the
   UI never asks the world (`stalkers_eye_tells_who_is_unaware_and_nothing_leaks_without_it`).
 - Hair trigger draws only as the blow it is, after the check's two draws and before the
   attack's; one per surprise because the check notices the attacker.
 
-- One moment anyone slips past: `looks_at`, four keyed draws only there, only when the
-  creature hunts no one, the player is in its darkvision and dark to its eyes, and no slip is
-  set. `Mind::missed` is saved and hashed (left out while `None`; `Mind::is_calm` ignores it).
+- One place anyone notices by the check: `notice::looks_at`, one keyed draw for each hostile a
+  creature's sight reaches and it has not noticed, at each of its looks. `Actor::noticed` and
+  `Actor::waited` are saved and hashed (left out while empty and false).
 
 ## Tests
 
@@ -215,11 +245,19 @@ Long reach, Surprised as the second door, the marks, the spell path, Initiative 
 surprised); `world/classes/class_rogue_tests.rs`
 (`a_ranger_gains_stalkers_eye_at_level_two`); `weapon_active_tests` (Vital strike's line);
 `combat.rs` (each multiplier one less without vitals, crit × sneak rolls, the soak once); `content/surprise.rs` (parse and refusals, optional file,
-`[slip]` off); `world/combat/slip_tests.rs` (the moment, made and lost, no second roll, each ending, the
-creature that came to look caught unawares, another hostile, the no-draw test, saves and replays,
-the unaware mark on a creature slipped past); `ui/look.rs` (`stalkers_eye_tells_a_creature_unaware_of_you`),
+`[notice]` off, the terms); `world/combat/notice_tests.rs` (the design's two examples exactly, no
+automatic results, each term of the passive, per pair and creature against creature, the not
+hostile, forgetting, being hurt and attacks, the unseen blow and its skipped check, Stalker's eye,
+training, no draws without the rules, saves and replays); `ui/look.rs` (`stalkers_eye_tells_a_creature_unaware_of_you`),
 `ui/glyphs.rs` (the tint at both ends of the breath and under reduced effects);
 the screen snapshot `status-surprised`; `xtask/src/wiki/surprise.rs` (the tables read the data).
+
+## Hashes that move (#2656)
+
+Every run: a creature's first look at each hostile it could see draws the noticing check, and
+`Actor::noticed` and `Actor::waited` are saved and hashed. A creature that fails the check does
+not see the hider that look; one hunting a hider it has lost sight of strikes and is struck
+unaware.
 
 ## Hashes that move (#2653)
 
@@ -227,12 +265,6 @@ Every sneak attack now rolls its damage the multiplier times (more draws on its 
 on a thing without vitals draws its confirmation, and a thief's or drow's creation rolls one
 skill fewer (Sneak attack left the class and the race). Replays with a sneak attack, a blow at a
 thing without vitals, a thief, or a drow hash differently from the step it shows.
-
-## Hashes that move (#683)
-
-A run whose unlit player came within darkvision of a creature hunting no one, with no light of
-its own or others' on their cell (a kobold's torch lights them: no roll), draws the contest's four
-more from that creature turn, and, won, the creature does not see them.
 
 ## Hashes that move (#682)
 

@@ -1,0 +1,7 @@
+# A seal gate, open (`world/fixtures/seal.rs`): its grille drawn up into the stone, for good.
+[[terrain]]
+id = "seal_gate_open"
+name = "open seal gate"
+glyph = "∩"
+fg = "#8c8c94"
+ground = "floor"

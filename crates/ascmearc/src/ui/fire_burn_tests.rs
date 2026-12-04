@@ -104,7 +104,7 @@ fn a_blaze_in_sight_is_drawn_as_it_was_until_it_holds() {
 #[test]
 fn the_clock_plays_each_turn_a_little_behind() {
     let (mut game, mut fire, now) = alight();
-    let look = *game.world.content().fire_look().expect("the file");
+    let look = game.world.content().fire_look().cloned().expect("the file");
     let g = |game: &Game| game.world.perception().time().seconds() as f64;
     let before = g(&game);
     game.apply(&"wait".parse().expect("an action"));
@@ -241,7 +241,12 @@ fn a_cooled_cell_stays_while_a_neighbour_burns() {
     game.apply(&"zone:fire@14,7,1".parse().expect("an action"));
     let mut now = 10.0;
     fire.update(&game, &at(now), &effects());
-    let look = *game.world.content().fire_look().expect("the fire's look");
+    let look = game
+        .world
+        .content()
+        .fire_look()
+        .cloned()
+        .expect("the fire's look");
     let linger = f64::from(look.fray + look.settle + look.cooling);
     let mut held = 0;
     for _ in 0..200 {
@@ -293,7 +298,12 @@ fn a_fire_through_trees_leaves_no_front_behind() {
     let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
     let world = World::new(content, "forest", None).expect("a run");
     let mut game = Tracked::new(Game::from_world(world, "fire".into()));
-    let look = *game.world.content().fire_look().expect("the fire's look");
+    let look = game
+        .world
+        .content()
+        .fire_look()
+        .cloned()
+        .expect("the fire's look");
     let (apart, fray) = (f64::from(look.apart), f64::from(look.fray));
     let tree = game.world.content().terrain_id("tree").expect("trees");
     let mut fire = Fire::default();

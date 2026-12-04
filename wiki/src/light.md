@@ -45,6 +45,24 @@ but never through the wall.
 Shadows come from the same rule. A pillar or a wall casts a shadow behind it, away from the light,
 and the cells there get none of that light.
 
+## Your light gives you away
+
+Light also decides whether a [creature](creatures.md) [notices](skill-uses.md#being-noticed) you.
+Two things count, apart:
+
+- **The light on your cell**, from every light but your own, as the creature's
+  [eyes](vision.md#the-four-types) take it. Under the eye's threshold, the dark helps you a little;
+  above it, every bit of light counts against you, more the brighter it is.
+- **The light you give off**: your [lantern](lantern.md), a torch, a glowing item, a spell's glow,
+  being on fire. It makes you a **beacon**: it takes points off your chance to stay unnoticed, and
+  while you shine you get no help from the dark or from being far off. Only the strongest light
+  you give off counts:
+
+{{#include generated/light-beacons.md}}
+
+A hooded lantern is the least bad: it shows the way and leaves your own cell dark. A creature's
+own light counts too: a kobold's torch lights up whoever creeps toward it.
+
 ## Bounce
 
 Surfaces reflect a little light. Lit floor and walls glow faintly into the cells next to them, in a

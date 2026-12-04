@@ -114,7 +114,8 @@ named by it (`steal`, `feint`, `patron`, `stipend`, `decipher`, `salvage`, `sear
 `enchanting`, `intimidate`, `invest`, `laws`, `magic_worth`, `swim`, `temper`, `tuning`; the owner, #1541): one folder
 keeps them together while two PRs adding a system still touch different files, and a mod may
 override one file. A new one goes there; a rules file that is a table (`data/status/`) or that
-several systems read (`data/actions.toml`, `data/traps.toml`) stays where it is. So does
+several systems read (`data/actions.toml`, `data/traps.toml`), or a list of entities others name
+(`data/seals.toml`'s marks, `content/seal.rs`), stays where it is. So does
 `data/lands.toml` (the lands of the local areas, `content/lands.rs`; docs/dev/overworld.md), a
 rules file of the generators beside `data/generators.toml`.
 
