@@ -61,6 +61,7 @@ mod rooms;
 mod ruin;
 mod seals;
 mod shop;
+mod site;
 mod special;
 mod tower;
 mod treasury;
@@ -266,6 +267,9 @@ pub(crate) struct Canvas<'a> {
     /// A layer boss's lair's hidden way down, stamped as floor: its cell and the stairs' terrain
     /// ([`Vault::down`], `world/levels/layer_boss.rs`).
     pub lair: Option<(Pos, TerrainId)>,
+    /// A mines floor's lodes where they are left in the rock (`mines.rs`): its veins lie there
+    /// (`vein.rs`). Empty on other floors.
+    pub lodes: Vec<Pos>,
     /// Its seal gates and stones (`seals.rs`).
     pub seals: Seals,
     /// Its room graph, as a kind that keeps one made it (`graph.rs`; `ascmearc-cli gen` prints
@@ -314,6 +318,7 @@ impl<'a> Canvas<'a> {
             up: None,
             down: None,
             lair: None,
+            lodes: Vec::new(),
             seals: Seals::default(),
             plan: None,
         }
@@ -671,6 +676,13 @@ fn generate_counting(
 
     // The danger the floor's pools draw at, which a vault's `danger` asks (`Vault::suits`).
     let danger = (content.spawning(id)).map_or(0, |(rule, at, _)| rule.at(at, visit.player_level));
+    // What every floor of the branch shares (`site.rs`): the same for every attempt.
+    let mine_site = match &plan.generator {
+        Generator::Mines(_) => {
+            site::mine_floor(content, seed, def, (depth, (plan.width, plan.height)))
+        }
+        _ => None,
+    };
     for attempt in 0..MAX_ATTEMPTS {
         effort.attempts = attempt + 1;
         let mut rng = Rng::map(seed, id, attempt);
@@ -690,7 +702,9 @@ fn generate_counting(
             Generator::Tunnels(p) => tunnels::build(&mut canvas, &mut rng, needs, p),
             Generator::Passage(p) => tunnels::build_passage(&mut canvas, &mut rng, needs, p),
             Generator::Minster(p) => minster::build(&mut canvas, &mut rng, needs, p),
-            Generator::Mines(p) => mines::build(&mut canvas, &mut rng, needs, p),
+            Generator::Mines(p) => mine_site
+                .as_ref()
+                .and_then(|site| mines::build(&mut canvas, &mut rng, (needs, site), p)),
             Generator::Tower(p) => (def.tower.as_ref())
                 .and_then(|t| tower::build(&mut canvas, &mut rng, (t, p), depth)),
         };
@@ -887,7 +901,7 @@ fn generate_counting(
                 content,
                 (seed, pal),
                 (plan, danger),
-                (&canvas.stamped, hollows.as_ref()),
+                (&canvas.stamped, &canvas.lodes, hollows.as_ref()),
             );
             effort.plan = canvas.plan;
             return Ok(template);

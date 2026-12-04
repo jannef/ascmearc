@@ -268,10 +268,11 @@ tunnels' and passage's tables too). What moved out of the modules' constants: ev
 the top of `rooms.rs`, `caves.rs`, `tunnels/mod.rs` (the `Bore` struct included, now
 `content::Bore`), `tunnels/passage.rs`, `mines.rs`, `minster.rs` (not the plan's dimensions:
 `CLOISTER`, the cloister walk's size), and `tower.rs`. The mines' `openness` and
-`lava` and the minster's `flood` and `ruin` are `ParamRamp`s (`MinesSpec::at`, `MinsterSpec::at`):
-a number pins the value on every floor, `[first, last]` runs it on a line from the branch's first
-floor of that kind to its last (`first + (last − first) × along / span`, rounded toward zero; a
-lone floor gets `first`), and `{ from, to, curve = "square" }` by the square of the way down in
+`lava` and `worked` and the minster's `flood` and `ruin` are `ParamRamp`s (`MinesSpec::at`,
+`MinsterSpec::at`): a number pins the value on every floor, `[first, last]` runs it on a line from
+the branch's first floor of that kind to its last (`first + (last − first) × along / span`, rounded
+toward zero; a lone floor gets `first`), `[first, middle, last]` on two such lines meeting at the
+middle floor (`along × 2` reaching `span`; the mines' `worked`), and `{ from, to, curve = "square" }` by the square of the way down in
 whole percent (`t = along × 100 / span`, then `from + (to − from) × (t² / 100) / 100`); the
 two arithmetics are what the mines and the minster computed before (#1836, #1837), so the moved
 defaults make every floor exactly as before (checked by `generator::tests` and the floors'
@@ -450,37 +451,76 @@ scenario `tower_climb`: both floors' snapshots, the footprint and swapped stairs
 seeds, the rooms every cell reached, a climb to the top and down again as a replay; Drȳtorr's
 floors' rooms and a snapshot).
 
-**Mines** (#1836; `mapgen/mines.rs`, tests `mapgen/mines_tests.rs`): a worked mine that opens up
-and grows lava the deeper it lies. `MinesParams` (`content/generator.rs`, the `[mines]` table of
-`data/generators.toml`) drives it, led by two numbers 0 to 100: `openness` (gallery width, chamber
-size, how many and how big the natural hollows) and `lava` (how many lava cells: one per
-`lava_share` walkable cells at 100; pools from a budget of `min_pool`, channels from `lava` 31).
-Both are ramps over the branch's `mines` floors ("Generator parameters" below): `openness =
-[0, 100]` evenly from its first mines floor to its last, `lava = { from = 0, to = 100, curve =
-"square" }` by the square of the way down (Fyrdelf: 0, 0, 3, 7, 12, 20, 29, 39, 51, 65, 81, 100);
-a row pins either (`generator = { kind = "mines", lava = 0 }`). Everything draws from the level's
-map stream, in the order the module docs list: named and random vaults (40 %, then 15 %, as caves)
-into untouched rock; one drive per 12 rows (`cheapest_path` between waypoints 10 to 20 cells apart,
-bends dear, `turn`), cross-cuts between neighbouring drives, a tunnel from every vault entrance,
-dead-end headings (rubble at the face, one in two); walled chambers beside the galleries, one way
-in each (a doorway, or with `40 − 0.3 × openness` % a door); hollows (cellular automata, 44 %
-rock, four passes, inside `openness × area / 80 000` ellipses), never into a chamber's box or a
-vault; every cut-off part tunnelled to the first drive (under 8 cells, filled in); the stairs in
-chambers' roomy spots (the `>` among the farthest 30 % by walking); lava, never on a worked cell
-(gallery, tunnel, heading, chamber), a vault, an object, or within `lava_stairs` (2) of a stair,
-its banks opened into floor, banks unreached filled again and a feature that cuts anything else
-off undone; lava touching no walkable cell (nor lava that does) rock again; light (chamber
-torches as rooms', a lamp on about every 12th gallery cell with one chance in two, fungus in the
-hollows); patrols as caves'; with the branch's key up to two chambers locked; special rooms and
-shops on chambers as on rooms (the chamber with its walls, `shop::Candidate`); last, timber: a
-run of gallery with `75 − 0.6 × openness` % gets a `timber_wall` prop either side of every third
-one-cell straight cell (the rock behind a prop is walled too, as `build_walls` walls rock beside
-anything not rock). No deep water (`deep.rs` is caves' only). Fyrdelf's rows 1–4 are 100×36 (the
-old 80×21 is cramped for a mine), 5–12 120×60; its traders keep to 1–4 (`shops = { chance = 0 }`
-on the deeper rows). Tests: the parameters by depth, a middle (6) and bottom (12) snapshot (the
-shallow one is Fyrdelf's first-level snapshot), and over six seeds every floor whole, no lava
-within two of a stair, the hoard's lava only its own, and more lava every three
-floors deeper (floors 1–3 lay none; a random vault may bring its own); shops stand in one-way chambers.
+**Mines** (#1836, #2689; `mapgen/mines.rs`, its site `mapgen/site.rs`, tests
+`mapgen/mines_tests.rs`; docs/design/level-generators.md §2.2, §3.3): a worked mine read from the
+ore, opening up and growing lava the deeper it lies. `MinesParams` (`content/generator.rs`, the
+`[mines]` table of `data/generators.toml`) drives it, led by three numbers 0 to 100: `openness`
+(gallery and chamber size, how much of the rock beside a stope breaks away, how many and how big
+the natural hollows), `lava` (how many lava cells: one per `lava_share` walkable cells at 100;
+pools from a budget of `min_pool`, channels from `lava` 31), and `worked` (percent of each lode
+dug out). All three are ramps over the branch's `mines` floors ("Generator parameters" below):
+`openness = [0, 100]` evenly, `lava = { from = 0, to = 100, curve = "square" }` by the square of
+the way down (Fyrdelf: 0, 0, 3, 7, 12, 20, 29, 39, 51, 65, 81, 100), `worked = [30, 80, 40]` up to
+the middle floors and down again where they stopped (Fyrdelf: 30, 39, 48, 57, 66, 75, 77, 70, 62,
+55, 48, 40); a row pins any (`generator = { kind = "mines", lava = 0 }`).
+
+*The site* (`site.rs`, §2.2): what every floor of the branch shares, a plain struct (`MineSite`)
+made before the floor's attempts and never saved, a pure function of the seed and the branch's
+data: the shaft (its station, `station` cells of floor, the `<` in its middle on every floor), three
+to five lodes (`lodes`, 3 to 5, each in its own strip of the floor, the strips across the lode,
+48 draws at most a strip and a strip where none fits left without one, two at least; each a band
+`lode_width` cells wide, 3 or 5, along a line bent at two points, mostly along the floor's length
+and one in three across it, moved up to `lean` (1) cells across itself a floor down, so it
+leans), and the plot for the branch's named vaults (the plan's and a
+layer boss's lair, side by side, each with `MinesParams::PLOT_RING`, 2, cells of rock round it, sized
+for the most any floor names). Places are thousandths of a floor's inner box (two cells in from the
+edge), so Fyrdelf's 100×36 and 120×60 floors keep the shaft where it is relative to the whole; the
+sizes are cells. `site::draw` makes the site from `Rng::site`, the stream `site/<branch id>/<n>`, for
+the first `n` in 0..16 whose `MineSite::check` passes, over every mines floor of the branch: the
+station and the plot inside the floor two cells from the edge and two cells apart, every lode at
+least 24 cells and two cells clear of the station and one of the plot. A site that never passes
+fails the floor (the mines builder gets none, so every attempt fails). The load (`pin_vaults`,
+`content/load_world.rs`; `MinesParams::plot_holds`) refuses a named vault on a mines floor whose
+size with its ring is more than `plot` percent (50) of the floor's width or height, naming the
+vault and the branch.
+
+*A floor*, everything but the site from the level's map stream, in the order the module docs
+list: the named vaults side by side in the plot (a random offset in the plot's slack, else the
+attempt fails), random vaults (40 %, then 15 %) into untouched rock clear of the lodes and the
+station; the station's floor and the `<`; the haulage, one drive from the station to each lode
+(`cheapest_path`, bends dear, `turn`), `haulage` cells wide (2 at openness 0 to 3 at 100); the
+stopes: along each lode the `worked` share of its line round where the haulage meets it is dug out,
+each edge cell of the band left as rock with `40 − 0.3 × openness` %, then rock beside the stope
+broken away in two rings, with `openness / 2` % and `openness / 4` %; cross-cuts between
+neighbouring lodes' stopes (`cross_cuts`, 2 to 4 a pair, as wide as a gallery at half the openness); a tunnel from every vault entrance;
+dead-end headings off the haulage and galleries (rubble at the face, one in two); walled chambers
+beside the galleries and the stopes (one per `chamber_area + 3 × openness` cells of level, 3 to
+40), one way in each (a doorway, or with `40 − 0.3 × openness` %
+a door); hollows (cellular automata, 44 % rock, four passes, inside `openness × area / 30 000`
+(`hollow_area`, 300) ellipses), never into a chamber's box, a vault, or a lode; every cut-off part tunnelled to the
+shaft (under 8 cells, filled in); pillars, a rock cell about every `pillar_every` (5) cells of a
+lode's line where the stope is floor all round it, through `place::blocking`; the `>` in a stope
+among the farthest 30 % by walking (a roomy spot of a stope, else any free cell of one, else any
+roomy spot); lava, never on a worked cell (gallery, tunnel, heading, stope, chamber), a vault, a
+lode, an object, or within `lava_stairs` (2) of a stair, its banks opened into floor, banks
+unreached filled again and a feature that cuts anything else off undone; lava touching no walkable
+cell (nor lava that does) rock again; light (two sconces in opposite corners of the station,
+through `place::blocking`; chamber torches as rooms', a lamp on about every 12th cell of haulage,
+gallery, and stope line with one chance in two, fungus in the hollows); patrols as caves'; with the
+branch's key up to two chambers locked; special rooms and shops on chambers as on rooms (the
+chamber with its walls, `shop::Candidate`); last, timber: on every third cell where a gallery runs
+straight and at most three wide, a `timber_wall` prop in the rock either side, never in a lode:
+all along the haulage, and on a run of other gallery with `75 − 0.6 × openness` %. What is left of
+the lodes in the rock goes to `Canvas::lodes`, and `vein.rs` lays the floor's veins there (a start
+on a lode's wall, growth only through its cells; the chance and the counts are `[veins]`'s, as on
+any floor). No deep water (`deep.rs` is caves' only). Fyrdelf's rows 1–4 are 100×36, 5–12 120×60;
+its traders keep to 1–4 (`shops = { chance = 0 }` on the deeper rows). Tests: the parameters by
+depth, a middle (6) and bottom (12) snapshot (the shallow one is Fyrdelf's first-level snapshot);
+over six seeds every floor whole, no lava within two of a stair, the hoard's lava only its own, and
+more lava every three floors deeper; shops stand in one-way chambers; the `<` at the shaft on every
+floor and the lodes leaning a cell at most a floor; the site the same however often drawn; the
+named vaults inside the plot; every lode's worked cells reached from the shaft and the `>` by a
+lode; every vein on a lode (veins on every floor); the load's refusal of a vault too big.
 
 **The minster** (#1837, #2690; `mapgen/minster.rs`, Fennmynster's eight floors, 100×40): the
 cellars and crypts of a house built round one room, drowned deeper. Sizes from 90×36 to 200×100.

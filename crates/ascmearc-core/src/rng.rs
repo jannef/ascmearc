@@ -179,6 +179,13 @@ impl Rng {
         }
     }
 
+    /// The site stream of branch `branch` (`mapgen/site.rs`): what every floor of the branch
+    /// shares, drawn the `n`th time (the first `n` whose site passes its check is kept), apart
+    /// from every floor's streams, so it is the same for every floor and attempt.
+    pub fn site(run_seed: u64, branch: &str, n: u32) -> Self {
+        Self::stream(run_seed, &format!("site/{branch}/{n}"))
+    }
+
     /// The deep water stream of generated level `level` (`mapgen/deep.rs`): whether a cave floor
     /// has a deep pool (one in six) and where, apart from its map's so no other draw moves.
     pub fn deep_water(run_seed: u64, level: &str) -> Self {

@@ -222,6 +222,7 @@ impl GeneratorDefaults {
                 vec![
                     ("openness", defaults.mines.openness),
                     ("lava", defaults.mines.lava),
+                    ("worked", defaults.mines.worked),
                 ],
             ),
             (
@@ -242,8 +243,9 @@ impl GeneratorDefaults {
 }
 
 /// A parameter that may run from a branch's first floor of its generator's kind to its last: a
-/// number pins it on every floor, `[first, last]` runs it on a line between them, and
-/// `{ from, to, curve = "square" }` by the square of the way down.
+/// number pins it on every floor, `[first, last]` runs it on a line between them, `[first,
+/// middle, last]` on two lines meeting at the middle floor, and `{ from, to, curve = "square" }`
+/// by the square of the way down.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(untagged)]
 pub enum ParamRamp {
@@ -252,6 +254,9 @@ pub enum ParamRamp {
     /// On a line from the first floor's to the last's (exact: `first + (last − first) × along /
     /// span`, rounded toward zero).
     Line([i32; 2]),
+    /// On a line from the first floor's to the middle one's (`along × 2` reaching `span`), then on
+    /// another to the last's: a rise and a fall, each exact as [`ParamRamp::Line`].
+    Arch([i32; 3]),
     Curve(RampCurve),
 }
 
@@ -291,6 +296,17 @@ impl ParamRamp {
         match self {
             ParamRamp::Pinned(v) => v,
             ParamRamp::Line([from, to]) => line(from, to),
+            ParamRamp::Arch([first, middle, last]) => {
+                let (first, middle, last) = (i64::from(first), i64::from(middle), i64::from(last));
+                let v = if span == 0 {
+                    first
+                } else if along * 2 <= span {
+                    first + (middle - first) * along * 2 / span
+                } else {
+                    middle + (last - middle) * (along * 2 - span) / span
+                };
+                v as i32
+            }
             ParamRamp::Curve(RampCurve {
                 from,
                 to,
@@ -311,9 +327,10 @@ impl ParamRamp {
     /// Both ends within 0 to 100.
     fn check_percent(self) -> Result<(), String> {
         let ends = match self {
-            ParamRamp::Pinned(v) => [v, v],
-            ParamRamp::Line(ends) => ends,
-            ParamRamp::Curve(c) => [c.from, c.to],
+            ParamRamp::Pinned(v) => vec![v],
+            ParamRamp::Line(ends) => ends.to_vec(),
+            ParamRamp::Arch(points) => points.to_vec(),
+            ParamRamp::Curve(c) => vec![c.from, c.to],
         };
         if ends.iter().all(|v| (0..=100).contains(v)) {
             Ok(())
@@ -607,8 +624,26 @@ params! {
         openness: ParamRamp,
         /// How much lava, 0 to 100: none at 0; pools, then channels, more and wider, up to 100.
         lava: ParamRamp,
-        /// Rows per drive: a level gets one drive for each this many rows.
-        drive_every: i32,
+        /// How much of each lode is worked into stopes, percent of its length: the rest stays in
+        /// the rock as veins.
+        worked: ParamRamp,
+        /// The branch's lodes, `[fewest, most]`, and a lode's width in cells (odd).
+        lodes: (i32, i32),
+        lode_width: (i32, i32),
+        /// The most cells a lode moves across itself per floor down.
+        lean: i32,
+        /// The shaft station's floor, `[width, height]`: the `<` stands in its middle.
+        station: (i32, i32),
+        /// The most of a floor's width and of its height (percent) the plot for the branch's named
+        /// vaults takes: a named vault wider or taller than that, its ring of rock round it
+        /// counted, is refused at load.
+        plot: i32,
+        /// The haulage's width at openness 0 and at 100.
+        haulage: (i32, i32),
+        /// Cross-cuts between two neighbouring lodes, `[fewest, most]`.
+        cross_cuts: (i32, i32),
+        /// A pillar of rock stands about every this many cells along a stope three or more wide.
+        pillar_every: i32,
         /// The dearness of a bend in a gallery (a cell of rock costs 3): galleries run straight.
         turn: u32,
         /// Cells of level per worked chamber tried for (more, less this per point of openness).
@@ -649,7 +684,16 @@ pub struct MinesParams {
     pub openness: u8,
     /// How much lava, 0 to 100 ([`MinesSpec::lava`]).
     pub lava: u8,
-    pub drive_every: i32,
+    /// How much of a lode is worked, 0 to 100 ([`MinesSpec::worked`]).
+    pub worked: u8,
+    pub lodes: (i32, i32),
+    pub lode_width: (i32, i32),
+    pub lean: i32,
+    pub station: (i32, i32),
+    pub plot: i32,
+    pub haulage: (i32, i32),
+    pub cross_cuts: (i32, i32),
+    pub pillar_every: i32,
     pub turn: u32,
     pub chamber_area: i32,
     pub hollow_area: i32,
@@ -668,13 +712,34 @@ pub struct MinesParams {
     pub hidden_caves: HiddenCaves,
 }
 
+impl MinesParams {
+    /// Rock round a named vault in the plot (`mapgen/site.rs`): its ring, and a cell for the
+    /// tunnel from its entrance.
+    pub const PLOT_RING: i32 = 2;
+
+    /// Whether the plot of a floor of `size` may hold a named vault of `vault`'s size, its rock
+    /// round it counted: at most [`MinesParams::plot`] percent of the floor's width and height.
+    pub fn plot_holds(&self, vault: (i32, i32), (w, h): (i32, i32)) -> bool {
+        let fits = |v: i32, side: i32| (v + 2 * Self::PLOT_RING) * 100 <= side * self.plot;
+        fits(vault.0, w) && fits(vault.1, h)
+    }
+}
+
 impl MinesSpec {
     /// The parameters of the floor at `place` among the branch's mines floors.
     pub fn at(&self, place: (u32, u32)) -> MinesParams {
         MinesParams {
             openness: percent(self.openness.at(place)),
             lava: percent(self.lava.at(place)),
-            drive_every: self.drive_every,
+            worked: percent(self.worked.at(place)),
+            lodes: self.lodes,
+            lode_width: self.lode_width,
+            lean: self.lean,
+            station: self.station,
+            plot: self.plot,
+            haulage: self.haulage,
+            cross_cuts: self.cross_cuts,
+            pillar_every: self.pillar_every,
             turn: self.turn,
             chamber_area: self.chamber_area,
             hollow_area: self.hollow_area,
@@ -836,6 +901,11 @@ mod tests {
             .map(|d| ParamRamp::Line([0, 100]).at((d, 11)))
             .collect();
         assert_eq!(openness, [0, 9, 18, 27, 36, 45, 54, 63, 72, 81, 90, 100]);
+        // Fyrdelf's worked lodes: up to the middle floors, less at the bottom.
+        let arch = ParamRamp::Arch([30, 80, 40]);
+        let worked: Vec<i32> = (0..12).map(|d| arch.at((d, 11))).collect();
+        assert_eq!(worked, [30, 39, 48, 57, 66, 75, 77, 70, 62, 55, 48, 40]);
+        assert_eq!(arch.at((0, 0)), 30, "a lone floor gets the first value");
     }
 
     #[test]

@@ -517,7 +517,44 @@ impl Content {
                         "vault `{name}` has a `danger`: one a level names is stamped there for certain"
                     ));
                 }
+                // A mines floor stamps its named vaults in its site's plot (`mapgen/site.rs`),
+                // which may take only so much of the floor: one no plot holds fits no seed.
+                if let Some(plan) = def.plan(depth)
+                    && let super::Generator::Mines(p) = &plan.generator
+                    && !p.plot_holds((vault.width(), vault.height()), (plan.width, plan.height))
+                {
+                    return Err(format!(
+                        "vault `{name}` is too big for the plot a mines floor of {}x{} keeps for \
+                         named vaults (at most {} % of its width and height, its ring of rock counted)",
+                        plan.width, plan.height, p.plot
+                    ));
+                }
                 vault.pinned = true;
+            }
+            // Several stand side by side in the one plot, a ring of rock between them: together
+            // they must fit it too.
+            if names.len() > 1
+                && let Some(plan) = def.plan(depth)
+                && let super::Generator::Mines(p) = &plan.generator
+            {
+                let sizes: Vec<(i32, i32)> = (names.iter())
+                    .filter_map(|n| self.vaults.iter().find(|v| v.id() == n))
+                    .map(|v| (v.width(), v.height()))
+                    .collect();
+                let gaps = super::MinesParams::PLOT_RING * (sizes.len() as i32 - 1);
+                let wide = sizes.iter().map(|v| v.0).sum::<i32>() + gaps;
+                let tall = sizes.iter().map(|v| v.1).max().unwrap_or(0);
+                if !p.plot_holds((wide, tall), (plan.width, plan.height)) {
+                    return Err(format!(
+                        "the vaults floor {depth} names ({}) are too big together for the plot a \
+                         mines floor of {}x{} keeps for named vaults (at most {} % of its width \
+                         and height, side by side with their rings of rock)",
+                        names.join(", "),
+                        plan.width,
+                        plan.height,
+                        p.plot
+                    ));
+                }
             }
         }
         Ok(())
