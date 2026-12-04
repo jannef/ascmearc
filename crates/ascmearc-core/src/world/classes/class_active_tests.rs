@@ -1,6 +1,5 @@
 //! Class abilities in the world (#243): the warrior's, berserker's,
-//! paladin's, and ascetic's level tables. A level brings its abilities and says so, the bonus picks
-//! come from the class's trees, each passive changes the rule it names, and each active is used
+//! paladin's, and ascetic's level tables. A level brings its abilities and says so, each passive changes the rule it names, and each active is used
 //! from the abilities menu with its cooldown.
 
 use crate::ability::{Ability, Unavailable};
@@ -157,48 +156,6 @@ fn a_level_brings_its_abilities_and_says_so() {
     let plain = World::new(BUILTIN.clone(), "showcase", Some(7)).expect("world");
     // The thief's first comes at level 1 (Skulk).
     assert_eq!(class_rows(&plain), ["Skulk"]);
-}
-
-#[test]
-fn the_bonus_picks_come_from_the_classs_trees() {
-    let mut w = world("warrior");
-    reach(&mut w, 3);
-    // Level 4 brings the warrior's first bonus pick: Weaponcraft or Guard only.
-    let need = w
-        .content()
-        .experience()
-        .threshold_for(4, Factor::of(w.content(), None));
-    let more = need - w.player_xp();
-    run(&mut w, &format!("xp:{more}"));
-    run(&mut w, "advance:athletics*5");
-    let due = w.due().expect("a pick due");
-    assert_eq!((due.level, due.talents, due.bonus), (4, 0, 1));
-    run(&mut w, "talent:lean");
-    assert_eq!(
-        last(&w),
-        "You must choose a talent of Weaponcraft or Guard."
-    );
-    assert_eq!(w.due().map(|d| d.bonus), Some(1), "nothing spent");
-    run(&mut w, "talent:armour_training");
-    assert_eq!(last(&w), "You learn Armour training.");
-    assert_eq!(w.due(), None);
-    let progress = dump::layer_rows(&w, Layer::Progress);
-    assert!(
-        !progress.iter().any(|r| r.contains("bonus")),
-        "{progress:?}"
-    );
-    // A berserker has none until 10, then from Might and Vigour; levelup:auto spends it there.
-    let mut b = world("berserker");
-    reach(&mut b, 9);
-    let need = (b.content().experience()).threshold_for(
-        10,
-        Factor::of(b.content(), b.state.character.as_ref().map(|c| &c.spec)),
-    );
-    let more = need - b.player_xp();
-    run(&mut b, &format!("xp:{more}"));
-    assert_eq!(b.due().map(|d| d.bonus), Some(1));
-    run(&mut b, "levelup:auto");
-    assert_eq!(b.due(), None);
 }
 
 #[test]

@@ -31,7 +31,8 @@
 //! **The validator** ([`validate`], called by `connect::validate` on a level with seals) reads
 //! the grid, doors, locks, and secret doors as `connect::validate` does:
 //!
-//! 1. Flood from the `<` with every shut gate a wall; open each `level` gate whose stone the flood
+//! 1. Flood from the `<`, eight ways as the player walks (a diagonal between two walls too, #2914),
+//!    with every shut gate a wall; open each `level` gate whose stone the flood
 //!    reaches (a walkable cell beside it); repeat until nothing opens. Every `level` gate must
 //!    open, and every stair and creature be reached. The same must hold with locked and secret
 //!    doors walls too, so no stone waits behind a lock or a door to be found.
@@ -45,7 +46,7 @@
 //!    lock may be among them, and its inner side is the side the flood did not reach.
 
 use super::Canvas;
-use super::connect::{flood, walks};
+use super::connect::{reach, walks};
 use super::graph::{Opening, Plan, Role};
 use crate::content::{Content, LevelTemplate, SealGate, SealScope, SealStone, StairsDir};
 use crate::geom::{Dir, Pos};
@@ -398,7 +399,7 @@ impl Opened {
     }
 }
 
-/// Check 1's flood from `up` over `way`, a shut gate a wall until a stone of its mark is beside
+/// Check 1's flood from `up` over `way`, eight ways as the player walks, a shut gate a wall until a stone of its mark is beside
 /// a reached cell, if its mark `opens`; check 2 as each gate opens.
 fn open_in_order(
     level: &LevelTemplate,
@@ -408,7 +409,7 @@ fn open_in_order(
     let (w, h) = (level.terrain.width(), level.terrain.height());
     let mut gates: BTreeSet<Pos> = BTreeSet::new();
     loop {
-        let cells = flood(w, h, up, |p| {
+        let cells = reach(w, h, up, |p| {
             gates.contains(&p) || (way(p) && !shut_gate(p))
         });
         let struck: BTreeSet<&str> = (level.seals.stones.iter())
@@ -443,7 +444,8 @@ fn beside(cells: &Grid<bool>, p: Pos) -> bool {
 }
 
 /// Check 3: the cells from which the `<` is reached, every gate passable from its inner side
-/// only (a walk backwards from the `<`: a gate is entered only from the cell on its inner side).
+/// only (a walk backwards from the `<`, eight ways as the player walks: a gate is entered only
+/// from across its line on its inner side, [`SealGate::from_inside`]).
 fn way_out(level: &LevelTemplate, up: Pos, passable: &dyn Fn(Pos) -> bool) -> Grid<bool> {
     let (w, h) = (level.terrain.width(), level.terrain.height());
     let gate = |p: Pos| level.seals.gates.get(&p);
@@ -451,13 +453,13 @@ fn way_out(level: &LevelTemplate, up: Pos, passable: &dyn Fn(Pos) -> bool) -> Gr
     out[up] = true;
     let mut stack = vec![up];
     while let Some(u) = stack.pop() {
-        for d in super::CARDINALS {
+        for d in Dir::ALL {
             let v = u.step(d);
             if out.get(v) != Some(&false) || !(passable(v) || gate(v).is_some()) {
                 continue;
             }
             // The step v -> u: into a gate only from its inner side.
-            if gate(u).is_some_and(|g: &SealGate| u.step(g.inner) != v) && !passable(u) {
+            if gate(u).is_some_and(|g: &SealGate| !g.from_inside(u, v)) && !passable(u) {
                 continue;
             }
             out[v] = true;

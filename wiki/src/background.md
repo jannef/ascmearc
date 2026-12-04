@@ -90,7 +90,9 @@ next commoner kind is drawn; every chapter has a plain common sentence that fits
 
 The odds of each kind, for every chapter as it is drawn, and what a sentence of each kind is worth.
 The expected counts are for a story in [the Ascmearc](ascmearc.md), whose road and errand are
-its last two chapters.
+its last two chapters. Not every chapter has a sentence of every kind: the errand's are all
+common, and some chapters have no fateful one. A chapter without a sentence of the kind drawn
+tells one of the next commoner kind, and the counts allow for that.
 
 {{#include generated/background-tiers.md}}
 

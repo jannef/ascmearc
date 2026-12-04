@@ -1,4 +1,4 @@
-//! Skill rolls at level-up: every level gives the class's, the race's, and
+//! Skill rolls at level-up: every level gives everyone's base, the race's, and
 //! Intelligence's rolls, refused around until spent; each throws the die the skill's marks set
 //! on the ladder (one step up for a known-for skill, +1 for a class's or race's other skill),
 //! spends half the marks, and draws from the levels stream only; replays and saves agree.
@@ -75,27 +75,41 @@ fn gains(character: &str, id: &str, value: u16, marks: u32, tries: usize) -> (u1
 }
 
 #[test]
-fn a_level_gives_the_classs_the_races_and_intelligences_rolls() {
+fn a_level_gives_the_base_the_races_and_intelligences_rolls() {
     let rolls = |character: &str, intelligence: u8| {
         let mut w = world(character);
         set_intelligence(&mut w, intelligence);
         w.level_rolls()
     };
-    // A warrior 2, a human 1 more; Intelligence 14 one more, and one more every 4 points.
+    // Everyone 2 (#2807: no class adds any), a human 1 more; Intelligence 14 one more, and one
+    // more every 4 points.
     assert_eq!(rolls("human,male,warrior", 10), 3);
     assert_eq!(rolls("human,male,warrior", 13), 3);
     assert_eq!(rolls("human,male,warrior", 14), 4);
     assert_eq!(rolls("human,male,warrior", 18), 5);
     assert_eq!(rolls("elf,female,warrior", 10), 2);
-    assert_eq!(rolls("halfling,female,thief", 10), 3);
-    assert_eq!(rolls("dwarf,male,ranger", 10), 3);
-    assert_eq!(rolls("human,other,bard", 10), 5, "the bard's gift");
+    assert_eq!(rolls("halfling,female,thief", 10), 2);
+    assert_eq!(rolls("dwarf,male,ranger", 10), 2);
+    assert_eq!(rolls("human,other,bard", 10), 3, "no class's gift");
     // Trained in nothing, a level has nothing to roll on.
     let mut w = world("human,male,warrior");
     w.player_mut().skills = Default::default();
     assert_eq!(w.level_rolls(), 0);
     reach(&mut w, 2);
     assert_eq!(w.due(), None, "nothing due");
+}
+
+/// Every class gets the same base rolls a level (#2807): skills.toml's 2, before the race's
+/// and Intelligence's.
+#[test]
+fn every_class_gets_two_base_rolls() {
+    for class in BUILTIN.classes() {
+        let mut w = world(&format!("human,male,{}", class.id));
+        set_intelligence(&mut w, 10);
+        let count = w.perception().roll_count();
+        assert_eq!((count.base, count.race), (2, 1), "{}", class.id);
+        assert_eq!(w.level_rolls(), 3, "{}", class.id);
+    }
 }
 
 /// The roll the level-up screen shows for `id` at `value` with `marks` (#543).
@@ -146,7 +160,7 @@ fn the_screen_shows_the_dice_the_rule_rolls_and_where_the_rolls_come_from() {
     let mut w = world("human,male,warrior");
     set_intelligence(&mut w, 18);
     let count = w.perception().roll_count();
-    let parts = (count.class, count.race, count.intelligence, count.talents);
+    let parts = (count.base, count.race, count.intelligence, count.talents);
     assert_eq!(parts, (2, 1, 2, 0));
     assert_eq!(count.total(), w.level_rolls());
 }

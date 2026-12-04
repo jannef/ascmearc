@@ -506,7 +506,21 @@ mod tests {
                 assert!(table.contains(&format!("| `{}` |", line.id)), "{}", line.id);
             }
         }
-        assert!(text("tiers").contains("| Uncommon | 12% | 68.4% | 1.08 | +1 to +3 | yes |"));
+        // Per kind, only the chapters that hold a sentence of it (#2773): the errand's are all
+        // common, and a fateful roll in a chapter without a fateful sentence draws a rare one.
+        let tiers = text("tiers");
+        assert!(
+            tiers.contains("| Uncommon | 12% | 64% | 0.96 | +1 to +3 | yes |"),
+            "{tiers}"
+        );
+        assert!(
+            tiers.contains("| Rare | 3% | 23.2% | 0.26 | +3 to +5 | no |"),
+            "{tiers}"
+        );
+        assert!(
+            tiers.contains("| Fateful | 0.5% | 2% | 0.02 | +5 to +8 | no |"),
+            "{tiers}"
+        );
         assert!(text("childhood").contains("[Strength](stats.md#stat-strength) +1 (worth +2)"));
         assert!(
             text("parents")
@@ -1405,8 +1419,13 @@ mod tests {
             "{ladder}"
         );
         let rolls = text("skill-rolls.md");
-        assert!(rolls.contains("| Bard | 4 | Bluff, Music |"), "{rolls}");
-        assert!(rolls.contains("| Commoner | 2 | - |"), "{rolls}");
+        // Everyone's 2, whatever the class (#2807).
+        assert!(
+            rolls.contains("Every character gets 2 skill rolls a level"),
+            "{rolls}"
+        );
+        assert!(rolls.contains("| Bard | Bluff, Music |"), "{rolls}");
+        assert!(rolls.contains("| Commoner | - |"), "{rolls}");
         assert!(rolls.contains("| Human | 1 |"), "{rolls}");
         assert!(
             rolls.contains("at 14 and one more for every 4 points"),
@@ -1448,13 +1467,12 @@ mod tests {
         );
         assert!(text("classes.md").contains("| Warrior | 1d3+1 | +1 | 1d3 | 0 | 0 | 0 |"));
         assert!(text("classes.md").contains("- **Merchant**: A trader"));
-        // Combat: race and class hit points, weapons, armour, the rules' odds.
-        assert!(text("races.md").contains("| Normal | 16–35 | 4 |"));
-        assert!(
-            text("classes.md").contains("| Berserker |") && text("classes.md").contains(" 8 |")
-        );
-        assert!(text("hit-points.md").contains("| Dwarf | 6 |"));
-        assert!(text("hit-points.md").contains("| Wizard | 0 |"));
+        // Combat: the races' hit points (a class gives none, #2807), weapons, armour, the
+        // rules' odds.
+        assert!(text("races.md").contains("| Normal | 16–35 | 5 |"));
+        assert!(text("classes.md").contains("| Berserker |"));
+        assert!(text("hit-points.md").contains("| Dwarf | 7 | 3 |"));
+        assert!(!text("hit-points.md").contains("| Wizard |"));
         let weapons = text("weapons.md");
         let handling = text("weapon-handling.md");
         assert!(
@@ -1558,7 +1576,8 @@ mod tests {
         assert!(text("regeneration.md").contains("| 3 | 5 minutes and 24 seconds |"));
         assert!(text("regeneration.md").contains("| 25 or more | 1 minute |"));
         assert!(text("mana-regeneration.md").contains("| 10 | 4 minutes |"));
-        assert!(text("mana.md").contains("| Wizard | 12 |"));
+        assert!(text("mana.md").contains("| Elf | 9 | 4 |"));
+        assert!(!text("mana.md").contains("| Wizard |"));
         assert!(text("mana-paces.md").contains("| In a sanctuary | three times as fast |"));
         assert!(text("spell-shapes.md").contains("| cone | yes | ×1.6 |"));
         assert!(text("spell-shapes.md").contains("| burst, radius 3 | yes | ×3 |"));

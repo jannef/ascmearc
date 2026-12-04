@@ -179,7 +179,9 @@ fn the_phoenix_rises_once_ashen_and_then_dies() {
     assert!(w.state.progress.happened(RISEN));
     assert!(suffers(&w, player, "ashen"));
     let max = w.state.player().max_hp(w.content());
-    assert_eq!(w.state.player().hp, (max / 3).max(1));
+    // The talent's `hp_percent = 33` of the maximum, rounded down (a third only by chance of
+    // the numbers: a maximum of 15 rises with 4).
+    assert_eq!(w.state.player().hp, (max * 33 / 100).max(1));
     assert!(
         w.messages()
             .iter()

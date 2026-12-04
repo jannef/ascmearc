@@ -855,7 +855,7 @@ cast path shares.
   (`rod_cost_percent`, level 5) is in #399's rods.
 - **Balance** (#401; design §12, run against the data on 2026-10-27; `cargo dev-cli dump
   --character human,male,CLASS --actions "xp:N levelup:auto" --format json`, N the human
-  threshold times the class's experience factor):
+  threshold times the class's experience factor, as it was then; since #2807 a class has none):
   1. **Pools** (the stats the seed rolls, so a +1 or +2 mental modifier; `levelup:auto` may
      take Deep well): wizard 33 / 106 / 254 / 502 at levels 3 / 12 / 30 / 60, priest, druid,
      and witch about 27 / 90 / 216 / 426,

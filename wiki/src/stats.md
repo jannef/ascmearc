@@ -66,7 +66,7 @@ Exactly which rules use the modifier and which use the score:
 >
 > - Strength +2: +2 to hit and +2 damage with her long sword ([Combat](combat.md#hitting)).
 > - Dexterity +0: her Defence gets nothing from her feet, only from her armour and shield.
-> - Toughness 17: 17 + 6 (dwarf) + 7 (warrior) = 30 [hit points](hit-points.md#hit-points), and
+> - Toughness 17: 17 + 7 (dwarf) = 24 [hit points](hit-points.md#hit-points), and
 >   one back every 360 − 12 × 17 = 156 seconds. With her Strength it sets her
 >   [carrying limit](burden.md#how-much-you-can-carry): 1.5 kg × (2 × 15 + 17) = 70.5 kg.
 > - Presence −2: [shop](shops.md) prices are 6% against her.

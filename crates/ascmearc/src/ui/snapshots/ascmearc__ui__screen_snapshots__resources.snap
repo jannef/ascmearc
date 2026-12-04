@@ -23,9 +23,9 @@ expression: shown
 │ Pr  Presence       9                                                                             │
 │                                                                                                  │
 │ Lv  Level         1                                                                              │
-│ XP  Experience    0 / 122                                                                        │
+│ XP  Experience    0 / 128                                                                        │
 │     Talents       6                                                                              │
-│ HP  Hit points    18/20   MP  Mana       2/2                                                     │
+│ HP  Hit points    15/17   MP  Mana       5/5                                                     │
 │ Dv  Defence       11      Pv  Protection  0                                                      │
 │     Stance        Neutral                                                                        │
 │     Rage          11/20                                                                          │
@@ -41,4 +41,4 @@ expression: shown
 
 
 
- The Hub  HP 18/20  MP 2/2  Rage 11  Focus 10/10  Raging  Lv 1  08:00                    ? controls
+ The Hub  HP 15/17  MP 5/5  Rage 11  Focus 10/10  Raging  Lv 1  08:00                    ? controls

@@ -117,7 +117,7 @@ line's kind and worth) and read the new stories before pinning them.
 
 `xtask/src/wiki/background.rs`, one function a table, registered in its `TABLES`:
 `background-tiers.md` (each kind's odds per chapter, at least one and the expected count in a
-story of the Ascmearc's eight chapters, its worth band, whether it may take),
+story of the Ascmearc's chapters told to everyone, each chapter counted by the kinds it holds lines of, as the draw falls back (#2773), its worth band, whether it may take),
 `background-points.md` (`[points]` in words), and `background-<chapter>.md` for the ten
 chapters of a story in the Ascmearc (never the showcase's road; the companion's is told only
 with a starting beast): every line, commonest first

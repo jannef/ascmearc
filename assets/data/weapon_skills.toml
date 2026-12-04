@@ -4,10 +4,13 @@
 # marks, and benefits (at the end).
 #
 # Values go from 0 (untrained: no benefits, but marks still count) to 999, the regular skills'
-# scale (#2828): 100 is a master. The lists below go by steps of 10 (what was a rank): value 10·r
-# reads step r, and past 100 the last. The player sees their values and a bar of their marks
-# toward the next step (the weapon skills screen, `W`); the numbers here are rules and never
-# shown in the game.
+# scale (#2828): 100 is a master. Each benefit below is a curve over value (#2839): 11 numbers
+# are the points at value 0, 10, ..., 100 (what were ranks), or a list of [value, amount] pairs
+# from value 0 puts a point anywhere; straight between points, rounded down, and level after the
+# last. A list that rises by 1 keeps its step at the ten; one that jumps by more grows partway
+# (great blades' damage 9 at 90 and 12 at 100 is 10 at 94). The player sees their values and a
+# bar of their marks toward the next step (the weapon skills screen, `W`); the numbers here are
+# rules and never shown in the game.
 #
 # Marks (ADOM-like): every use of a skill earns `attempt` marks (an attack, hit or miss), a
 # success `hit` more (a hit), scaled by
@@ -73,8 +76,8 @@ far = 5
 #             style        a fighting style (below)
 #           unarmed, thrown, and shield_bash may have one skill each
 #   curve   the curve above it trains along
-# and what each value gives, as 11 numbers for values 0, 10, ..., 100 (a list left out is all 0;
-# a value between reads the step below; all but
+# and what each value gives, as 11 numbers for values 0, 10, ..., 100, or as [value, amount]
+# pairs, the first at 0 (a list left out is all 0; a value between reads straight between; all but
 # `to_hit`, `damage`, `parry`, `shield`, `far_to_hit`, `bonus`, and `cells` are 0 to 255):
 #   to_hit  added to the to-hit of attacks with it
 #   damage  added to every roll of their damage dice

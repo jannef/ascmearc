@@ -7,12 +7,17 @@ Weapon skills (M22, #134): data is `data/weapon_skills.toml`
 (`content/weapon_skill.rs`: `WeaponSkillTable` with `MarkRules` (the scale clamped at
 `MOST_PERCENT`, 100: a strong opponent never speeds training, #1095; the opponent's level
 against `value / level_value`, `[marks] level_value` 10), named need curves, skills
-(`WeaponSkillDef`: `id`, `name`, `phrase`, `Role`, curve, `[Benefit; 11]` per step); `SkillId` is an index in file order, in the content fingerprint).
+(`WeaponSkillDef`: `id`, `name`, `phrase`, `Role`, curve, a curve over value per `Benefit` field); `SkillId` is an index in file order, in the content fingerprint).
 **The scale** (docs/design/skill-scale.md, slice 1, #2838): a weapon skill or style holds a
 value 0 to `skills::MAX_VALUE` (999), the regular skills' scale, 100 a master; what was rank r
-is value 10·r (`content::STEP`). `WeaponSkillTable::benefit(id, value)` reads step `value /
-STEP` of the 11-number lists (the last past 100) and `need(id, value)` the curve's step; no
-other code divides by 10. Weapons
+is value 10·r (`content::STEP`). **Benefits are curves** (slice 2, #2839):
+`WeaponSkillTable::benefit(id, value)` reads each field's curve, the regular skills'
+`skills::Growth::Curve` (`Growth::curve` checks the points, `Growth::at` reads them: straight
+between points, rounded down, level after the last). A list in data is the 11-number shorthand
+(the points at value 0, 10, ..., 100) or `[value, amount]` pairs, the first at 0, for a step off
+the tens; at every ten the shorthand reads its number, so a list that rises by 1 keeps its step
+there and one that jumps by 2 or more spreads finer (great blades' damage 9 at 90, 12 at 100: 10
+at 94). `need(id, value)` reads the need curve's step; no other code divides by 10. Weapons
 name theirs (`category` → `ObjectDef::skill`, its role checked against what the weapon is),
 shields bash (`bash` → `ObjectDef::bash`), races and classes give starting values
 (`weapon_skills`, dice; classes `weapon_skill_choice`), creatures fixed values (an armed type's chosen so its weapon aims near `L/4`, #1169,

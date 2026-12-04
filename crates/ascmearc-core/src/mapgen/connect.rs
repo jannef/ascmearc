@@ -10,12 +10,35 @@ use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
 /// Cells 4-connected to `from` through cells where `passable` holds (`from` included if
-/// passable). Movement is 8-way, so this is stricter than what the player needs.
+/// passable). Movement is 8-way, so this is stricter than what the player needs: right for
+/// what must be reached, wrong for what must not be ([`reach`]).
 pub(super) fn flood(
     width: i32,
     height: i32,
     from: Pos,
     passable: impl Fn(Pos) -> bool,
+) -> Grid<bool> {
+    spread(width, height, from, passable, &CARDINALS)
+}
+
+/// Cells 8-connected to `from` through cells where `passable` holds (`from` included if
+/// passable): where the player walks, a diagonal between two walls too. What a check that
+/// something must *not* be reached floods with (the seals' validator, #2914).
+pub(super) fn reach(
+    width: i32,
+    height: i32,
+    from: Pos,
+    passable: impl Fn(Pos) -> bool,
+) -> Grid<bool> {
+    spread(width, height, from, passable, &Dir::ALL)
+}
+
+fn spread(
+    width: i32,
+    height: i32,
+    from: Pos,
+    passable: impl Fn(Pos) -> bool,
+    dirs: &[Dir],
 ) -> Grid<bool> {
     let mut seen = Grid::new(width, height, false);
     if !passable(from) || !seen.in_bounds(from) {
@@ -24,7 +47,7 @@ pub(super) fn flood(
     seen[from] = true;
     let mut stack = vec![from];
     while let Some(p) = stack.pop() {
-        for dir in CARDINALS {
+        for &dir in dirs {
             let q = p.step(dir);
             if seen.get(q) == Some(&false) && passable(q) {
                 seen[q] = true;

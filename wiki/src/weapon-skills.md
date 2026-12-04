@@ -93,8 +93,11 @@ never ruined.
 
 ## What a value gives
 
-Each skill has its own benefits, which apply while you fight with it. They change every 10 of
-value: 37 gives what 30 gives, and anything past 100 what 100 gives.
+Each skill has its own benefits, which apply while you fight with it. The tables below give them
+at every 10 of value. Between two rows a benefit grows in a straight line, rounded down: great
+blades give +9 damage at 90 and +12 at 100, so +10 at 94. A benefit that rises by one from row
+to row changes only at the row, so long blades at 37 hit as well as at 30. Anything past 100
+gives what 100 gives.
 
 - **[To hit](combat.md#hitting)** and **[Damage](combat.md#damage)** add to every attack with the skill. Damage is added to every roll
   of the dice, so a critical gets it twice or more.

@@ -364,31 +364,15 @@ pub(super) fn class_levels(content: &Content) -> String {
 }
 
 /// One class's table (its page has its own heading, and its card says what the class is): its
-/// bonus picks, then each row's ability with what it does, between mdBook
+/// creation bonus picks, then each row's ability with what it does, between mdBook
 /// anchors named by its id, so a page can include one class's section
 /// (`{{#include generated/class-levels.md:paladin}}`) and follow it with prose.
 fn level_table(content: &Content, class: &ClassDef, out: &mut String) {
     let book = content.talents();
-    let bonus = &class.bonus_talents;
-    if class.abilities.is_empty() && bonus.levels.is_empty() {
+    if class.abilities.is_empty() {
         return;
     }
     let _ = writeln!(out, "<!-- ANCHOR: {} -->\n", class.id);
-    if !bonus.levels.is_empty() {
-        let levels: Vec<String> = bonus.levels.iter().map(u8::to_string).collect();
-        let trees = match class.bonus_trees(book) {
-            None => "any tree".to_string(),
-            Some(trees) => (trees.iter())
-                .map(|&t| book.tree(t).name.clone())
-                .collect::<Vec<_>>()
-                .join(" or "),
-        };
-        let _ = writeln!(
-            out,
-            "A bonus talent at levels {}, from {trees}.\n",
-            levels.join(", ")
-        );
-    }
     let creation = (class.creation_bonus.as_ref()).zip(class.creation_trees(book));
     if let Some((bonus, trees)) = creation {
         let trees: Vec<String> = (trees.iter()).map(|&t| book.tree(t).name.clone()).collect();

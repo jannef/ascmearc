@@ -6,8 +6,9 @@ See also: [Magic](magic.md), [Learning spells](learning-spells.md), and [Scrolls
 
 ## How to play
 
-You have the most [mana](mana.md) and no hit points from your class at all: one or two blows can kill
-you. Kill from afar with [Ray of frost](#talent-ray-of-frost) and, up close,
+Your spells cost [mana](mana.md), and your [race](races.md) decides how much you have: an
+[elf](races.md#race-elf) or a [gnome](races.md#race-gnome) has the most. You wear no armour,
+and one or two blows can kill you. Kill from afar with [Ray of frost](#talent-ray-of-frost) and, up close,
 [Burning hands](#talent-burning-hands), cast from the
 [abilities menu](abilities.md#the-abilities-menu) (`a`). Read your
 [spell scrolls](scrolls.md#spell-scrolls) when a fight turns bad: you read them twice as fast as

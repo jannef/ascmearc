@@ -87,11 +87,11 @@ fn skill_gives(content: &Content, skill: &str, effect: Effect, value: u16) -> i3
         .sum()
 }
 
-fn race_class(content: &Content, world: &World) -> (i32, i32, i32, i32) {
+/// The race's hit points and mana: a class adds none (#2807).
+fn race_hp_mana(content: &Content, world: &World) -> (i32, i32) {
     let spec = &world.character().expect("a character").spec;
     let race = content.race(&spec.race).expect("race");
-    let class = content.class(&spec.class).expect("class");
-    (race.hp, class.hp, race.mana, class.mana)
+    (race.hp, race.mana)
 }
 
 #[test]
@@ -347,14 +347,12 @@ fn stats_a_dwarf_warriors_stats() {
     );
     let dx_mod = stats::modifier(i32::from(scores[Stat::Dexterity]));
     says(&block, &format!("Dexterity {}:", signed(dx_mod)));
-    let (race_hp, class_hp, ..) = race_class(&content, &world);
+    let (race_hp, _) = race_hp_mana(&content, &world);
     let (_, max_hp) = view.own_hp();
-    assert_eq!(max_hp, i32::from(to) + race_hp + class_hp);
+    assert_eq!(max_hp, i32::from(to) + race_hp);
     says(
         &block,
-        &format!(
-            "Toughness {to}: {to} + {race_hp} (dwarf) + {class_hp} (warrior) = {max_hp} hit points"
-        ),
+        &format!("Toughness {to}: {to} + {race_hp} (dwarf) = {max_hp} hit points"),
     );
     says(
         &block,
@@ -718,13 +716,13 @@ fn mana_an_elf_wizards_mana() {
             signed(pre)
         ),
     );
-    let (.., race_mana, class_mana) = race_class(&content, &world);
+    let (_, race_mana) = race_hp_mana(&content, &world);
     let (_, max) = view.own_mana();
-    assert_eq!(max, race_mana + class_mana + int + wil + pre);
+    assert_eq!(max, race_mana + int + wil + pre);
     says(
         &block,
         &format!(
-            "{race_mana} (elf) + {class_mana} (wizard) + {} + {} + {} = **{max} mana**",
+            "{race_mana} (elf) + {} + {} + {} = **{max} mana**",
             int.abs(),
             wil.abs(),
             pre.abs()
@@ -747,12 +745,12 @@ fn mana_an_elf_wizards_mana() {
     );
 
     let level = mana::level_modifier(&stats::Stats::new(scores, scores));
-    let more = class_mana / 2 + level;
+    let more = race_mana / 2 + level;
     says(
         &block,
         &format!(
-            "half the wizard's {class_mana}, plus the best of her Intelligence, Willpower, and Presence modifiers: {} + {level} = **{more} more**",
-            class_mana / 2
+            "half the elf's {race_mana}, plus the best of her Intelligence, Willpower, and Presence modifiers: {} + {level} = **{more} more**",
+            race_mana / 2
         ),
     );
     let willpower = scores[Stat::Willpower];

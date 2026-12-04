@@ -195,24 +195,22 @@ fn spells(content: &Content, class: &ClassDef) -> String {
 }
 
 /// The at-a-glance table of every class (#1536), in the wiki's order: role, difficulty, key
-/// stats, hit points, mana, the spells it is given, and how it plays.
+/// stats, the spells it is given, and how it plays (hit points and mana are the race's, #2807).
 pub(super) fn glance(content: &Content) -> String {
     let mut out = String::from(
-        "| Class | Role | Difficulty | Key stats | Hit points | Mana | Spells given | How it plays |\n\
-         |---|---|---|---|:---:|:---:|---|---|\n",
+        "| Class | Role | Difficulty | Key stats | Spells given | How it plays |\n\
+         |---|---|---|---|---|---|\n",
     );
     for class in ordered(content) {
         let g = guide(&class.id);
         let _ = writeln!(
             out,
-            "| [{}]({}) | {} | {} | {} | {} | {} | {} | {} |",
+            "| [{}]({}) | {} | {} | {} | {} | {} |",
             class.name,
             class_page(&class.id),
             g.role,
             g.difficulty,
             key_stats(class),
-            class.hp,
-            class.mana,
             spells(content, class),
             g.plays,
         );
@@ -230,17 +228,15 @@ pub(super) fn cards(content: &Content) -> String {
         let _ = writeln!(out, "<!-- ANCHOR: {} -->\n", class.id);
         let _ = writeln!(out, "*{}*\n", class.description);
         out.push_str(
-            "| Role | Difficulty | Key stats | Hit points | Mana | Spells given |\n\
-             |---|---|---|:---:|:---:|---|\n",
+            "| Role | Difficulty | Key stats | Spells given |\n\
+             |---|---|---|---|\n",
         );
         let _ = writeln!(
             out,
-            "| {} | {} | {} | {} | {} | {} |\n",
+            "| {} | {} | {} | {} |\n",
             g.role,
             g.difficulty,
             key_stats(class),
-            class.hp,
-            class.mana,
             spells(content, class),
         );
         let _ = writeln!(out, "**Plays like:** {}\n", g.plays);

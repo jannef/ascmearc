@@ -180,8 +180,9 @@ mod tests {
         table.id(name).expect(name)
     }
 
-    /// Skill scale (#2838): a weapon skill holds a value 0 to 999, old rank r being value 10·r;
-    /// its benefits are read at `value / 10`'s rank list.
+    /// Skill scale (#2838): a weapon skill holds a value 0 to 999, old rank r being value 10·r.
+    /// Its benefits are curves over value (#2839): long blades' lists rise by at most 1 from 30
+    /// to 40, so 37 reads what 30 does.
     #[test]
     fn long_blades_at_value_37_gives_rank_3s_to_hit() {
         let t = table();
@@ -189,7 +190,7 @@ mod tests {
         let skills = WeaponSkills::from_values([(long, 37)]);
         assert_eq!(skills.value(long), 37);
         let at = t.benefit(long, skills.value(long));
-        assert_eq!(at, t.benefit(long, 30), "rank 3's list entry");
+        assert_eq!(at, t.benefit(long, 30), "30's benefits");
         assert_eq!(
             (at.to_hit, at.damage),
             (2, 1),

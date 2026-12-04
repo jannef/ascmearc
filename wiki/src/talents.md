@@ -30,10 +30,9 @@ second talent at level 30. A kill that brings two [levels](experience.md#levels)
 picks, lowest level first. You cannot change your mind afterwards: a talent, once learned, is yours
 for good.
 
-Some [classes](classes.md#levels) also give a **bonus talent** at a few levels (the everyday folk at
-10, 20, 30, 45, and 55), from the trees the class names: "You must choose a talent of Weaponcraft
-or Delver." When a level brings both kinds, a talent from the class's trees fills the bonus pick
-first. The [commoner](class-commoner.md)'s bonus talents come from any tree.
+Every class gets the same picks. Only at character creation do some classes give more: the
+[bard](class-bard.md) one more talent, and the [craftsperson](class-craftsperson.md#trades) two
+bonus picks for their trades.
 
 If there is nothing you can take (a run with no talents, or every talent you qualify for already
 learned), the pick is simply lost. A level never waits for the impossible.
@@ -43,8 +42,7 @@ walks through the level's choices in order:
 
 1. the [skill rolls](skills.md), each [skill](skills.md) shown with the dice a roll on it adds;
 2. a dwarf's free Sworn foe, at levels 10, 20, 30, 40, and 50;
-3. a bonus talent;
-4. the level's talent, listing only the talents you may take now, by tree.
+3. the level's talent, listing only the talents you may take now, by tree.
 
 A talent with a choice ([Weapon focus](talents-fighting.md#talent-weapon-focus),
 [Skill focus](talents-mind.md#talent-skill-focus)) asks for it next. The screen can't be closed until

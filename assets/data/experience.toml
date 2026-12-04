@@ -13,15 +13,16 @@
 # of your own level to reach level 20 and 9 700 to reach level 60. From level 12 on every level
 # costs what it would without the discount, so later totals are 10 592 XP lower. The first term
 # ramps quickly toward a plateau, the second keeps every level costlier than the last. A
-# character's thresholds are these times their race's and their class's `experience` percents (races.toml, classes/), rounded: an elf wizard needs 175 %,
-# a half-orc commoner 72 %. max_level is the cap; XP beyond it still counts but buys nothing.
+# character's thresholds are these times their race's `experience` percent (races.toml; a class
+# changes nothing), rounded: an elf needs 140 %, a kobold 75 %. max_level is the cap; XP beyond
+# it still counts but buys nothing.
 #
-# Hit points: each level gained up to hp_level (inclusive) adds max(1, class hp ÷ 2 + the
+# Hit points: each level gained up to hp_level (inclusive) adds max(1, race hp ÷ 2 + the
 # Toughness modifier) to the maximum, and the same to the current hit points. No runaway pools:
-# 50, not the 60 of max_level, leaves the last ten levels of a class to Hardened (the
+# 50, not the 60 of max_level, leaves the last ten levels to Hardened (the
 # berserker's talent).
 #
-# Mana: each level gained up to mana_level (inclusive; default 0, none) adds max(0, class mana ÷ 2
+# Mana: each level gained up to mana_level (inclusive; default 0, none) adds max(0, race mana ÷ 2
 # + the better of the Intelligence and Willpower modifiers) to the maximum, and the same to the
 # current mana. It runs past hp_level, so casters keep growing after hit points stop.
 #

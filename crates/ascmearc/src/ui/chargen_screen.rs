@@ -346,10 +346,7 @@ impl ChoiceScreen {
                 description: crate::ui::text::data_line(
                     ascmearc_core::content::data_line::description("class", &c.id),
                 ),
-                details: [adjustments(&c.stats)]
-                    .into_iter()
-                    .chain(pace_words(c.experience))
-                    .collect(),
+                details: vec![adjustments(&c.stats)],
             })
             .collect(),
             // The name is typed, on a screen of its own.
@@ -1087,8 +1084,9 @@ mod tests {
     }
 
     #[test]
-    fn race_and_class_steps_say_how_fast_levels_come() {
-        // In words only, and only where the experience factor is far from 100 %.
+    fn the_race_step_says_how_fast_levels_come_and_the_class_step_not() {
+        // In words only, and only where the experience factor is far from 100 %; a class has
+        // none (#2807).
         let words = |step: Step, id: &str| {
             let mut draft = draft(1);
             draft.remembered.set(step, id);
@@ -1105,9 +1103,9 @@ mod tests {
         assert_eq!(words(Step::Race, "elf"), Some("Levels come slowly."));
         assert_eq!(words(Step::Race, "human"), None);
         assert_eq!(words(Step::Race, "half_orc"), Some("Levels come quickly."));
-        assert_eq!(words(Step::Class, "wizard"), Some("Levels come slowly."));
-        assert_eq!(words(Step::Class, "warrior"), None);
-        assert_eq!(words(Step::Class, "commoner"), Some("Levels come quickly."));
+        for class in ["wizard", "warrior", "commoner"] {
+            assert_eq!(words(Step::Class, class), None, "{class}");
+        }
     }
 
     #[test]

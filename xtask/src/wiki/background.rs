@@ -31,14 +31,13 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
 /// The campaign whose own chapter (the road) the wiki lists: the first campaign's.
 const CAMPAIGN: &str = "ascmearc";
 
-/// How many chapters a story of the campaign has.
 /// The chapters every story in the Ascmearc has: those told to everyone (the companion's is
 /// told only with a starting beast, and counts for no one's odds).
-fn chapters(content: &Content) -> usize {
-    content.background().map_or(0, |b| {
+fn chapters(content: &Content) -> Vec<&Chapter> {
+    content.background().map_or(Vec::new(), |b| {
         (b.chapters_for(CAMPAIGN))
             .filter(|c| c.when == ascmearc_core::content::ChapterWhen::default())
-            .count()
+            .collect()
     })
 }
 
@@ -49,27 +48,46 @@ fn odds(content: &Content, tier: StoryTier) -> f64 {
     hits as f64 / 1000.0
 }
 
+/// The odds that `chapter` tells a line of `tier`: a roll of a kind the chapter holds no line
+/// of falls to the next commoner kind it holds, as the draw does (#2773).
+fn told_odds(content: &Content, chapter: &Chapter, tier: StoryTier) -> f64 {
+    let holds = |t: StoryTier| chapter.lines.iter().any(|l| l.tier == t);
+    (StoryTier::ALL.into_iter())
+        .filter(|&rolled| {
+            let mut t = Some(rolled);
+            while let Some(k) = t.filter(|&k| !holds(k)) {
+                t = k.below();
+            }
+            t == Some(tier)
+        })
+        .map(|rolled| odds(content, rolled))
+        .sum()
+}
+
 /// The four tiers: the odds of each per chapter as drawn, and for a story of the first
-/// campaign's chapters the chance of at least one and the expected count.
+/// campaign's chapters the chance of at least one and the expected count, each chapter's
+/// own odds of telling it (a chapter without a line of a kind draws a commoner one).
 pub(super) fn tiers(content: &Content) -> String {
     if content.background().is_none() {
         return "No story is told.\n".into();
     }
-    let n = chapters(content);
+    let chapters = chapters(content);
+    let n = chapters.len();
     let mut out = format!(
         "| Kind | Per chapter | At least one in a story of {n} | \
          Expected in a story of {n} | Worth | May take |\n|---|---:|---:|---:|---|---|\n"
     );
     for tier in StoryTier::ALL {
         let p = odds(content, tier);
-        let (low, high, bane) = tier.band();
-        let (once, expected) = match tier {
-            StoryTier::Common => ("—".to_string(), format!("{:.2}", p * n as f64)),
-            _ => (
-                percent(100.0 * (1.0 - (1.0 - p).powi(n as i32))),
-                format!("{:.2}", p * n as f64),
-            ),
+        let told: Vec<f64> = (chapters.iter())
+            .map(|c| told_odds(content, c, tier))
+            .collect();
+        let expected = format!("{:.2}", told.iter().sum::<f64>());
+        let once = match tier {
+            StoryTier::Common => "—".to_string(),
+            _ => percent(100.0 * (1.0 - told.iter().map(|t| 1.0 - t).product::<f64>())),
         };
+        let (low, high, bane) = tier.band();
         let _ = writeln!(
             out,
             "| {} | {} | {once} | {expected} | {} to {} | {} |",

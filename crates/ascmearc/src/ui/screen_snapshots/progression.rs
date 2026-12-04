@@ -38,7 +38,7 @@ cases! {
         ..BASE
     },
     // A dwarf's level 10 (docs/dev/oaths.md): its skill rolls spent, the free Sworn foe comes
-    // before the warrior's bonus talent, Sworn foe alone listed.
+    // before the level's other picks, Sworn foe alone listed.
     level_up_free: Case {
         name: "level-up-free",
         character: Some("dwarf,male,warrior"),

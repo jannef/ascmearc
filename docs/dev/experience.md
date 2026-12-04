@@ -16,14 +16,14 @@ the curve updates it), the curve's `[kills] scale` (an exact fraction `times ÷ 
 pays `percent[0]` % of its curve XP, level 3 `percent[1]`, and so on, levels past the list 100 %;
 folded into `kills_fraction`, so `xp_for`, `threshold`, and `kills_for` all see it; the test
 `early_levels_are_discounted` pins the owner's totals and checks that levels 12 and up cost what
-they would undiscounted), `hp_level` (50, #557: levels 51 to 60 add no hit points but Hardened's; the thief's class `hp` is 4), `mana_level` (mana per level: `World::level_up_mana`,
+they would undiscounted), `hp_level` (50, #557: levels 51 to 60 add no hit points but Hardened's; a level's are the race's `hp` ÷ 2 plus the Toughness modifier, `World::level_hp`), `mana_level` (mana per level: `World::level_up_mana`,
 `docs/dev/mana.md`), the WoW-style `kill_xp` scaling with its zero difference
 bands, and `[discovery]` (`first_kill_xp`, `arrival_xp`). A character's thresholds are scaled
-by their race's and their class's `experience` percents (`Factor`, `threshold_for`,
+by their race's `experience` percent alone (`Factor`, `threshold_for`,
 `level_for(xp, factor)`); `Factor::of(content, spec)` is the one way to get the player's, and
 every reader of the level goes through it (`World::player_level`,
 `PerceptionView::own_experience`). `pace` is how fast a factor says levels come (`Pace`), told
-in words on the character creation steps (the `pace_slow` and `pace_quick` texts) and in the wiki.
+in words on the character creation's Race step (the `pace_slow` and `pace_quick` texts) and in the wiki.
 
 `world/character/experience.rs` applies them: `earn_kill` from `fight.rs::dies` when the player lands the
 killing blow, or caused the status effect that killed (`Effect::by`), adds the first-kill bonus

@@ -1,7 +1,11 @@
 # Classes: the third choice of a new run, one file per class
 # holding one `[[class]]`. A class adjusts the starting scores (see ../races.toml for how they add
-# up), gives hit points, trains the character in skills and weapon skills, and gives a starting
-# kit: no spells come with it. This file holds only the notes below: a file of comments defines nothing.
+# up), trains the character in skills and weapon skills, and gives a starting kit: no spells come
+# with it. Hit points, mana, and how much experience a level needs are the race's alone
+# (../races.toml), and every level gives everyone the same skill rolls (../skills.toml `[rolls]
+# base`) and talent picks (../experience.toml): a class adds none (#2807), and a class file naming
+# `hp`, `mana`, `experience`, `rolls`, or `bonus_talents` is refused.
+# This file holds only the notes below: a file of comments defines nothing.
 #
 # The classes are offered in path order, so the files are named `NN-id.toml` (`01-berserker.toml`):
 # the number keeps the order. The adventurers come first, then everyday folk; a new class takes
@@ -32,20 +36,9 @@
 #                 ADOM-like; the score is kept within 1 to 40. Each class rolls its key stats.
 #                 Classes give no stat penalties (#1800): no negative number or dice, and no
 #                 dice that can roll below zero (`"1d2-1"`, not `"1d3-2"`)
-#   hp            what the class adds to the hit points (default 0): a
-#                 character's maximum is their Toughness plus their race's (races.toml) and their
-#                 class's
-#   mana          what the class adds to the mana (default 0, at most 1000): a
-#                 character's maximum is their race's and their class's plus the modifiers of their
-#                 Intelligence, Willpower, and Presence, and each level up to experience.toml's
-#                 mana_level adds half the class's mana plus the better of the Intelligence and
-#                 Willpower modifiers
 #   affinity      the class's affinity with the schools of magic: a table of
 #                 school = points (-10 to 10), taken off the difficulty of studying a spell of
 #                 that school (a malus when negative); schools left out are 0
-#   experience   how much experience a level needs, in percent (50 to 200,
-#                 default 100), multiplied with the race's onto every threshold in
-#                 experience.toml: the patient callings pay more, everyday folk less
 #   alignment     the class's part of a new character's hidden alignment score (alignment.toml;
 #                 -1000 evil to 1000 good, default 0), added to the
 #                 race's: paladins start Good, thieves and witches Callous, everyone else Neutral
@@ -68,10 +61,6 @@
 #                 stream after the optional skills, so no other roll moves; added to the race's
 #                 (the commoner's one profession; default none). Like an optional skill, a
 #                 level-up roll on it adds nothing for the class
-#   rolls         the skill rolls each level gives (default 2): the
-#                 race's (races.toml) and Intelligence's (skills.toml `[rolls]`) are added. Most
-#                 classes 2, the thief, the ranger, and the craftsperson 3, the bard 4: learning is
-#                 the bard's gift
 #   creation_talents  talent picks at creation beyond everyone's (experience.toml `[levels]`
 #                 `creation_talents`; default 0): the bard, the lucky class, has 1
 #   creation_bonus  `{ count = 2, trees = ["crafts"] }`: that many bonus talent picks at
@@ -127,6 +116,3 @@
 #                 of the `class` tree, ../talents/, or an ordinary one it hands out: the
 #                 aristocrat's Riposte); given as the level comes, never picked, and not given
 #                 again to one who holds it already (default none); a talent is named once
-#   bonus_talents `{ levels = [10, 20, 30, 45, 55], trees = ["guard", "vigour"] }`: a bonus talent
-#                 pick at each of those levels besides the usual ones, of a talent from those
-#                 trees (no `trees`: any tree, the commoner's gift; default none)
