@@ -11,8 +11,9 @@
 //!    spot on the other: bends cost extra and existing corridors are cheap to reuse. Its ends
 //!    become closed doors, open doors, or plain doorways.
 //! 3. The up staircase goes in one room.
-//! 4. Loops, measured from the `<` (`loops.rs`): a door cut through a room's wall (and the rock
-//!    beyond it, a cell at most) where it saves a long walk, counted in both rooms' doors.
+//! 4. Loops, measured from the `<` (`loops.rs`): a short straight passage (up to `loops.reach`
+//!    cells of rock) with a door in each room wall it crosses, where it saves a long walk,
+//!    counted in those rooms' doors.
 //! 5. The down staircase in another room among the farthest third of the walk from the `<`
 //!    (`connect::farthest`, §2.4), on the looped floor.
 //! 6. Wall torches (sconces) in room corners light most rooms, always the arrival room. A few
@@ -397,9 +398,9 @@ fn connections(rooms: &[Room]) -> Vec<(usize, usize)> {
 }
 
 /// Step 4: up to `p.loops.most` loops (`loops.rs`), each a door in a room's wall where it is
-/// the room's door spot (not at or beside a corner, not beside another door), with a cell of
-/// rock beyond it dug out if it takes one; or two cells of rock between corridors dug out. Each
-/// door is added to its room's doors.
+/// the room's door spot (not at or beside a corner, not beside another door), and the rock
+/// beyond it dug out, up to `p.loops.reach` cells in all; or that much rock between corridors
+/// dug out. Each door is added to its room's doors.
 /// The openings, in the order cut.
 fn cut_loops(
     canvas: &mut Canvas,

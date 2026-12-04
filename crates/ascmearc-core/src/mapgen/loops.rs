@@ -5,10 +5,9 @@
 //! Each round walks the floor from three landmarks: the `<`, the cell farthest from it, and the
 //! cell farthest from both. For two cells `a`, `b` and a landmark `L`, `|d(L,a) − d(L,b)|` never
 //! exceeds the true walk between them, so the largest of the three is a safe *least* walk. The
-//! candidates are one rock cell, or up to `reach` in a row (a room's wall and the rock beyond it:
-//! two), with walkable ground on both sides along a straight line, nothing stamped, no special
-//! room; each scores its least walk less the walk
-//! through the opening. The best candidate opens if it scores at least `min_detour` percent of
+//! candidates are one rock cell, or up to `reach` in a row, with walkable ground on both sides
+//! along a straight line, nothing stamped, no special room; each scores its least walk less the
+//! walk through the opening. The best candidate opens if it scores at least `min_detour` percent of
 //! the floor's longest walk (ties to the first in row order), at least `gap` steps from the last
 //! opening; then the floor is walked again, up to `most` times. What an opening is (a door, a
 //! bored squeeze) is the kind's choice. The pass draws nothing of its own: the kind's `cut` may

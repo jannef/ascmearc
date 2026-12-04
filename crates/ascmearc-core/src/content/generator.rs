@@ -441,8 +441,7 @@ pub struct Loops {
     pub min_detour: u32,
     /// Steps on foot at least from the loop opened before.
     pub gap: u32,
-    /// The most rock cells in a row an opening crosses (a room's wall and the rock beyond it:
-    /// 2; a squeeze bored between tunnels may run longer).
+    /// The most rock cells in a row an opening crosses (room walls included).
     pub reach: u32,
 }
 

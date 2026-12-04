@@ -138,7 +138,7 @@ vaults and rooms; the spanning tree's corridors (the random extra links are gone
 (`rooms::place_down`); light, patrols; locks; special rooms, shops. `tunnels` places its `<`
 (`caves::place_up`) after the pools, then the loops, then its `>` (`caves::place_down`; the caves
 and mines still call `caves::place_stairs`, the two together). Parameters: `loops = { most,
-min_detour, gap, reach }` in `[rooms]` (4, 25, 10, 2) and `[tunnels]` (3, 20, 10, 12) of
+min_detour, gap, reach }` in `[rooms]` (4, 15, 10, 10) and `[tunnels]` (2, 20, 10, 12) of
 `data/generators.toml` (`content::Loops`). Tests: the U-shaped corridor in `loops_tests.rs`, and
 proptests in `rooms_tests.rs` and `tunnels_tests.rs` that replay each floor's openings on the
 floor as it was and check every one's sides were at least `min_detour` percent of the floor's
