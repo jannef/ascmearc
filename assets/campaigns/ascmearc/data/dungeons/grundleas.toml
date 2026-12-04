@@ -30,6 +30,17 @@ population_count = { per_1000 = 30, least = 25, most = 80 }
 # A forgotten floor keeps no trade: a shop's stock and debts would be gone at every stair.
 shops = { chance = 0 }
 
+# The fifth floor is a seal puzzle (docs/design/level-generators.md §5.6): walls nothing breaks,
+# no teleport, and two or three seal gates on the way to the `>`, each opened by a seal-stone
+# somewhere behind the player (`mapgen/seals.rs`). Always rooms, never caves; made anew at every
+# visit like every floor here.
+[[dungeon.levels]]
+from = 5
+to = 5
+walls = "adamant"
+no_teleport = true
+seals = [2, 3]
+
 # Rooms most of the time, caves rarely; drawn as each floor is made.
 [dungeon.endless]
 caves = 15

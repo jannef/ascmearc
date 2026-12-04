@@ -1,11 +1,11 @@
 //! Background stories: the tiers' odds, what an effect is worth,
 //! and every line of every chapter with its conditions and effects exactly (the game tells the
-//! story in words only).
+//! story in words only); the epilogue's chapters the same way (`epilogue-<chapter>.md`).
 
 use super::kits::line_text;
 use super::util::word;
 use super::util::{Term, link, percent, signed, signed_or_zero, stat_link, table_text};
-use ascmearc_core::content::{Content, Marks, StoryEffect, StoryLine, StoryTier};
+use ascmearc_core::content::{Chapter, Content, Marks, StoryEffect, StoryLine, StoryTier};
 use ascmearc_core::text::or_list;
 use std::fmt::Write as _;
 
@@ -22,6 +22,9 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("background-leaving.md", leaving),
     ("background-companion.md", companion),
     ("background-road.md", road),
+    ("epilogue-crossing.md", crossing),
+    ("epilogue-after.md", after),
+    ("epilogue-remembered.md", remembered),
 ];
 
 /// The campaign whose own chapter (the road) the wiki lists: the first campaign's.
@@ -127,7 +130,26 @@ pub(super) fn points(content: &Content) -> String {
 /// The chapter `id` of a story of the first campaign: every line with its kind, weight,
 /// conditions, text, effects, and the words it leaves for later lines.
 fn chapter(content: &Content, id: &str) -> String {
-    let Some(chapter) = content.background().and_then(|b| b.chapter(CAMPAIGN, id)) else {
+    lines_table(
+        content,
+        content.background().and_then(|b| b.chapter(CAMPAIGN, id)),
+    )
+}
+
+/// The epilogue's chapter `id` of the first campaign, as [`chapter`] (its lines have no kind
+/// and no effects: every one is common, and gives nothing).
+fn epilogue(content: &Content, id: &str) -> String {
+    lines_table(
+        content,
+        content
+            .background()
+            .and_then(|b| b.epilogue_chapter(CAMPAIGN, id)),
+    )
+}
+
+/// Every line of `chapter`, commonest first.
+fn lines_table(content: &Content, chapter: Option<&Chapter>) -> String {
+    let Some(chapter) = chapter else {
         return "This chapter has no lines.\n".into();
     };
     let mut lines: Vec<&StoryLine> = chapter.lines.iter().collect();
@@ -284,8 +306,42 @@ fn when_text(content: &Content, line: &StoryLine) -> String {
     if !familiars.is_empty() {
         parts.push(format!("with {} as your familiar", or_list(&familiars)));
     }
+    parts.extend(deeds_text(content, &w.deeds));
     parts.retain(|p| !p.is_empty());
     dash(parts.join("; "))
+}
+
+/// What an epilogue's line asks of the end, a clause each: "leaving by The road home; a victory".
+fn deeds_text(content: &Content, d: &ascmearc_core::content::DeedsWhen) -> Vec<String> {
+    let mut parts = Vec::new();
+    let endings: Vec<String> = (d.ending.iter())
+        .map(|id| content.ending(id).map_or(id.clone(), |e| e.title.clone()))
+        .collect();
+    if !endings.is_empty() {
+        parts.push(format!("leaving by {}", or_list(&endings)));
+    }
+    if let Some(outcome) = d.outcome {
+        parts.push(format!("a {}", outcome.id()));
+    }
+    let slain: Vec<String> = (d.slain.iter())
+        .map(|id| match content.creature_id(id) {
+            Some(c) => link(Term::Creature, id, &content.creature(c).name),
+            None => id.clone(),
+        })
+        .collect();
+    if !slain.is_empty() {
+        parts.push(format!("{} slain", slain.join(" and ")));
+    }
+    let faiths: Vec<String> = (d.faith.iter())
+        .map(|id| match content.faiths().id(id) {
+            Some(f) => link(Term::Faith, id, &content.faith(f).name),
+            None => id.clone(),
+        })
+        .collect();
+    if !faiths.is_empty() {
+        parts.push(format!("following {}", or_list(&faiths)));
+    }
+    parts
 }
 
 /// A line's effects exactly, then its worth: "Strength +1; 4d6 gold (worth 3)".
@@ -387,4 +443,16 @@ pub(super) fn road(content: &Content) -> String {
 
 pub(super) fn companion(content: &Content) -> String {
     chapter(content, "companion")
+}
+
+pub(super) fn crossing(content: &Content) -> String {
+    epilogue(content, "crossing")
+}
+
+pub(super) fn after(content: &Content) -> String {
+    epilogue(content, "after")
+}
+
+pub(super) fn remembered(content: &Content) -> String {
+    epilogue(content, "remembered")
 }

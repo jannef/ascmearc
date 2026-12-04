@@ -74,9 +74,11 @@ vampires, mummies) do have vitals.
 
 ## Unaware
 
-- A **creature is unaware of you** while its eyes do not see you and it is not hunting anyone it
-  has seen. A sleeper is always unaware, and so is a [mimic](mimics.md) still in disguise. A
-  creature still searching for someone it lost sight of is not unaware.
+- A **creature is unaware of you** while it does not see you: its eyes do not reach you, or it
+  has not [noticed](skill-uses.md#being-noticed) you yet. That holds whatever it is hunting: a
+  creature that lost sight of you in the dark, or cannot see you while you are invisible, is
+  unaware of you even as it searches. A sleeper is always unaware, and so is a
+  [mimic](mimics.md) still in disguise.
 - **You are unaware of a creature** you do not see now and have not seen for a while. The table
   above says how long you stay aware of one. An attack that catches you unawares counts as seeing
   its attacker. So a creature you cannot see surprises you with its first blow only, until you
@@ -85,11 +87,15 @@ vampires, mummies) do have vitals.
 - **Invisible**: a creature's eyes do not see you while you are
   [Invisible](status-list.md#status-invisible), unless it is Seeing or has no
   [eyes](creature-bodies.md#minds-and-eyes) ([When you are invisible](creature-tricks.md#when-you-are-invisible)).
-- **Slipping past**: in the dark, a creature that would see you only by its darkvision may miss
-  you altogether. Your [Dexterity](stats.md#stat-dexterity) and [Stealth](skills.md#skill-stealth)
-  are tested against its [Willpower](stats.md#stat-willpower) and [Spot](skills.md#skill-spot).
-  While you have slipped past it, it is unaware of you. The odds, and what ends it, are under
-  [Slipping past](skill-uses.md#slipping-past).
+- **Noticing**: every time a creature looks around, it makes a check for each foe it could see
+  but has not noticed. Your [Dexterity](stats.md#stat-dexterity) and
+  [Stealth](skills.md#skill-stealth), the distance, the light on you, and your own light count
+  against its [Willpower](stats.md#stat-willpower) and [Spot](skills.md#skill-spot). A creature
+  busy with another foe is easier to creep past. The odds are under
+  [Being noticed](skill-uses.md#being-noticed).
+- **The unseen blow**: your blow at a creature that does not see you finds it unaware: a sneak
+  attack. If it had noticed you before and only lost sight of you, it makes no initiative check
+  (below): the blow is flat-footed, but it is not left Surprised.
 
 Nothing tells you which creatures have not noticed you, unless you have
 [Stalker's eye](class-ranger.md#talent-stalkers-eye) (the [ranger](class-ranger.md)'s, from level 2). With it, look mode says
@@ -178,7 +184,7 @@ are taken by surprise!" already tells it.
 ## The skills
 
 This table shows what [Initiative](skills.md#skill-initiative) and
-[Stealth](skills.md#skill-stealth)'s slipping past give at each value. Warriors, rangers,
+[Stealth](skills.md#skill-stealth)'s Hide give at each value. Warriors, rangers,
 ascetics, berserkers, bards, and thieves train Initiative (see
 [Which skills you start with](skills.md#which-skills-you-start-with)).
 
@@ -188,7 +194,7 @@ ascetics, berserkers, bards, and thieves train Initiative (see
 
 Creatures make sneak attacks by the same rules: a barrow spider biting you before you have
 noticed it does twice the harm. Some are good at surprise besides: they may have an Initiative of
-their own, or a sharp eye against your slipping past.
+their own, or a sharp eye for noticing you.
 
 A few creatures **lurk**. One that sees you waits where it stands instead of coming at you, and
 attacks once you come beside it. If it can shoot or cast, it does that from where it stands. Once

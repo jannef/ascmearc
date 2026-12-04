@@ -111,6 +111,10 @@ pub struct LightPreset {
     /// whoever carries it, so it lights the cells around them but not them.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hollow: bool,
+    /// What a hider giving off this light takes off its passive against a watcher's noticing
+    /// check (`world/combat/notice.rs`); `None`: the `[notice] beacon` fallback.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub beacon: Option<i32>,
     /// Presentation-only: how the drawn light varies over time.
     #[serde(default)]
     pub stability: Stability,

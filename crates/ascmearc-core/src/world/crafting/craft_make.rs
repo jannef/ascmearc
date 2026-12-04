@@ -19,8 +19,10 @@
 //!   skipped optional), checked by the rules (the stack exists, fits, and suffices; an ornament
 //!   is a cut gem), and what comes of them: the item to be made, named as it would be ("a
 //!   ruby-pommelled long sword", "flint arrows"), and what it uses in words. The dialog asks with
-//!   it, and [`World::start_making`] refuses with its reason, taking no time. None on an
-//!   optional part makes the recipe's `brittle` object, of the other parts' chosen materials.
+//!   it, and [`World::start_making`] refuses with its reason, taking no time; it refuses a
+//!   quest's object among what would be spent too ("You keep 2 moonwort for a quest.",
+//!   `untakeable.rs`). None on an optional part makes the recipe's `brittle` object, of the
+//!   other parts' chosen materials.
 //! - **The work**: the recipe's `seconds` (Fletcher's share of it for the arrows), in turns of
 //!   [`ActionKind::Craft`] ([`World::work`]; on the overworld watched as a forage is); an
 //!   interruption costs only the time. Done, the picks are found again (`work_on.rs`) and the
@@ -1127,7 +1129,8 @@ impl Job for Crafting {
 impl World {
     /// The player begins to make generic recipe `id` with `picks` (the module docs): refused,
     /// taking no time, for a recipe beyond them or this phase, away from its station, without
-    /// its knife or launcher, or with picks that do not hold.
+    /// its knife or launcher, with picks that do not hold, or with a quest's object among what
+    /// it would spend.
     pub(super) fn start_making(&mut self, id: RecipeId, picks: &[Option<usize>]) -> Spent {
         let content = self.content.clone();
         let def = content.recipe(id);
@@ -1158,10 +1161,14 @@ impl World {
             }
             (None, Ok(resolved)) => resolved,
         };
+        // A quest's object is never used up (`untakeable.rs`): "You keep … for a quest."
+        if resolved.spends.iter().any(|s| self.keeps_for_quest(s.at)) {
+            return Spent::Nothing;
+        }
         let mut held = [None; MAX_PICKS];
         held[..picks.len()].copy_from_slice(picks);
         // The station beside them by its own name: a makeshift anvil is one.
-        let level = self.state.current();
+        let (level, me) = (self.state.current(), self.state.player());
         let at = (def.station)
             .and_then(|t| super::craft::station_beside(&content, level, me.pos, t))
             .and_then(|p| level.terrain_at(p));

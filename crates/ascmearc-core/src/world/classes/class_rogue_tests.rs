@@ -115,6 +115,8 @@ fn beside(world: &mut World, creature: &str, hp: i32, dir: Dir) -> ActorId {
         ..template
     };
     world.state.actors.insert(id, actor);
+    // It has looked and noticed the player (`notice.rs`).
+    crate::test_support::noticed(world);
     id
 }
 
@@ -537,6 +539,11 @@ fn lurking_a_hostile_stepping_up_takes_the_thiefs_blow_unawares_unless_it_hunts_
         k.effects = Default::default();
         k.mind = Default::default();
         k.mind.last_seen = hunting.then_some(at);
+        // Hunting them, it has noticed them; else not (`notice.rs`).
+        k.noticed.clear();
+        if hunting {
+            k.noticed.insert(PLAYER_KEY.to_string(), 0);
+        }
         w.news.clear();
     };
     ready(&mut w, false);

@@ -336,6 +336,18 @@ impl<'a> PerceptionView<'a> {
         self.ending
     }
 
+    /// The epilogue told as the player left by an ending: its paragraphs, as [`Self::story`]
+    /// gives the story's (the end screen sets them so); empty before an ending, or for a run
+    /// without a character or epilogue chapters.
+    pub fn epilogue(&self) -> Vec<crate::lang::Msg> {
+        match (self.character, self.ending) {
+            (Some(c), Some(e)) => {
+                crate::background::retold_epilogue(self.content, self.campaign, c, &e.told)
+            }
+            _ => Vec::new(),
+        }
+    }
+
     /// The ending offered at the player's cell, the best met there (what `<` there asks and
     /// `depart` takes), or none: computed by core from the cell, the pack, and the run's deeds.
     pub fn departure(&self) -> Option<&'a crate::content::EndingDef> {

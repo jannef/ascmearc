@@ -35,11 +35,19 @@
 # settle      how long the flames' paint takes to thin once a cell has caught all over (its
 #             burning look shows through), and to come back as it burns out
 # flare       how long the front's heat lasts behind it
-# flame       how much of the flames' colour (the burning terrain's `flames` effect, as its cell's
-#             flames draw it) a caught place gives off until its cell's flames show, and again as
-#             it burns out, giving way to the embers
-# body        how much of that paint and its flame stays over a cell while it burns all over (its
+# flame       how strongly the flames show where a place has caught (0 to 1): their dabs'
+#             opacity at the full. The flames are dabs, small flame glyphs in the colours of the
+#             burning terrain's `flames` effect, flickering and leaping a little, each at its own
+#             place in the cell and its own moment on the front (#2604); they come in as it
+#             catches, thin to `body` once the cell has caught all over and its burning look shows,
+#             come back as it burns out, and die down over the `settle` before its burn-out
+# body        how much of the paint and the flames stays over a cell while it burns all over (its
 #             burning look shows through the rest; 0 to 1)
+# dabs        how many flame dabs to a burning cell, on average (at most 32): about 1.5 times the
+#             death scene's flames' at a window about 100 cells across (title.toml's [canvas])
+# dab_size    a flame dab's size against a cell (at most 2)
+# dab_glyphs  the flame dabs' glyphs (1 to 16)
+# dab_flicker how many times a second a flame dab changes its glyph (still with flicker off)
 # cooling     how long a burnt-out place's embers glow
 # warmth      how much of the burning terrain's glyph colour the front gives off (bloom takes it)
 # embers      the same for a cell burning out, fading over `cooling`
@@ -65,3 +73,7 @@ warmth = 1.2
 embers = 0.12
 soot = 0.22
 soot_wall = 0.16
+dabs = 10
+dab_size = 0.55
+dab_glyphs = "^*\"'"
+dab_flicker = 9

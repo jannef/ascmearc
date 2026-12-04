@@ -92,6 +92,8 @@ fn beside_player(world: &mut World, id: ActorId) {
     world.cross_to(id, &here, cell);
     let a = world.state.actors.get_mut(&id).expect("the guardian");
     a.mind.last_seen = Some(at);
+    // It has looked and noticed the player (`notice.rs`).
+    crate::test_support::noticed(world);
     world.perceive(&mut Vec::new());
 }
 

@@ -253,14 +253,14 @@ impl World {
                 continue;
             };
             match how {
-                // Slipped past already: unaware of the player until hurt or the slip ends, and
-                // one action behind (the player acts first).
+                // Not noticed yet: unaware of the player until a look of its own notices them
+                // (`notice.rs`), and one action behind (the player acts first).
                 How::Ambush => {
-                    x.mind.missed = Some(turn);
                     x.energy = -debt;
                 }
                 How::Fight | How::Close | How::Ambushed => {
                     x.mind.last_seen = Some(me);
+                    x.noticed.insert(crate::world::PLAYER_KEY.to_string(), turn);
                 }
                 How::Hail | How::Hunt => {}
             }

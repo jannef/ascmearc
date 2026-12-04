@@ -508,6 +508,58 @@ fn skills_a_thief_disarms_an_arrow_trap() {
 }
 
 #[test]
+fn skills_a_thief_creeps_up_on_a_goblin() {
+    let content = content();
+    let block = example("skill-uses.md", "a thief creeps up on a goblin");
+    let rules = (content.surprise())
+        .and_then(|r| r.notice)
+        .expect("noticing");
+    let (dexterity, stealth) = (12, 17);
+    says(
+        &block,
+        &format!("Dexterity {dexterity} and Stealth {stealth}"),
+    );
+    let dx = stats::modifier(dexterity);
+    let hide = skill_gives(&content, "stealth", Effect::Hide, stealth);
+    let (near, dark) = (rules.distance(1, false), rules.light(0, 40, false));
+    let passive = dx + hide + near + dark;
+    says(
+        &block,
+        &format!(
+            "{} for Dexterity, {} for Stealth, {} for being beside it, and {} for the dark: {}",
+            signed(dx),
+            signed(hide),
+            signed(near),
+            signed(dark),
+            signed(passive)
+        ),
+    );
+    let goblin = content.creature(content.creature_id("goblin").expect("goblin"));
+    let willpower = goblin.stats.score(Stat::Willpower);
+    let modifier = stats::modifier(i32::from(willpower));
+    says(
+        &block,
+        &format!("Willpower {willpower} (a {} modifier)", signed(modifier)),
+    );
+    let dice = rules.base + passive - modifier;
+    says(
+        &block,
+        &format!(
+            "{} + {passive} + {} = {dice} or more",
+            rules.base, -modifier
+        ),
+    );
+    let made = check::ways(modifier, rules.base + passive);
+    says(
+        &block,
+        &format!(
+            "{made} of the 144 rolls, so it notices her **{}**",
+            pct(made)
+        ),
+    );
+}
+
+#[test]
 fn mana_an_elf_wizards_mana() {
     let content = content();
     let block = example("mana.md", "an elf wizard's mana");

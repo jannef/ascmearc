@@ -58,8 +58,8 @@ Part of the design document; the index is [`specification.md`](../specification.
 - "Unaware" has one definition and is asked of every attack.
 - An attack on an unaware target forces an initiative check. A sleeper or a disguised mimic gets no check and is simply surprised.
 - Surprised is flat-footed: no Dexterity or Dodge in Defence, no free blows, and a slower next action.
-- An invisible player can surprise a creature with every blow, unless that creature was already hunting them.
-- Slipping past: a creature that would see the player only by darkvision makes one contest against them, once. If the player wins, it treats them as unseen until the light, an attack, harm, or time ends the slip.
+- A creature is unaware of an attacker it does not see now: not noticed, or out of its sight (the dark beyond its darkvision, invisible), whatever it hunts. So an invisible player surprises a creature with every blow. A creature that had noticed the attacker and only lost sight of it makes no initiative check: the blow is flat-footed and a sneak attack, but leaves it unsurprised.
+- Noticing: every actor notices every other by one check, per pair, every look. The watcher rolls 2d12 + Willpower + Notice against a base plus the hider's passive: Dexterity, Hide, distance, the light on its cell but its own, its own light as a beacon, a busy watcher, stillness after a wait. No automatic results. A non-hostile is noticed with no check; an attacker is noticed by its target and by every hostile in sight of it. A noticed actor unseen for some turns is forgotten.
 - Surprise is told after the fact, in words, never as a roll.
 - Stalker's eye shows which creatures are unaware. That is computed only for a player who has it, so nothing leaks.
 

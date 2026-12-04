@@ -53,6 +53,8 @@ pub(in crate::world) fn foe_at(w: &mut World, creature: &str, at: Pos, score: u8
         ..template
     };
     w.state.actors.insert(id, actor);
+    // It has looked and noticed the player (`notice.rs`).
+    crate::test_support::noticed(w);
     id
 }
 

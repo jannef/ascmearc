@@ -4,7 +4,8 @@
 //! and passes such a stack over, as if it were not there: a creature's theft (`snatch.rs`: the
 //! thief picks among the rest, or takes nothing), a tithe (`outcome.rs`: the most valuable of the
 //! rest goes, or nothing), an outcome's lost coins (`outcome.rs`), food rotting away in the pack
-//! (`rot.rs::rot_pack`: it stays, rotten), and the food a beast is offered as it is tamed
+//! (`rot.rs::rot_pack`: it stays, rotten) or on the floor where it was dropped
+//! (`rot.rs::rot_away`: it stays there, rotten), and the food a beast is offered as it is tamed
 //! (`tame.rs::first_food`: the next food, or none). So the victory, which quests' objects lead
 //! to, stays reachable while the character lives (spec 01).
 //!
@@ -18,8 +19,12 @@
 //!   floor, so nothing of theirs becomes the shop's goods but by a sale.
 //! - **Loosing and handing over** (`shop.rs::World::may_loose`, which all of these ask): a throw
 //!   (a throwing weapon, a flask, the thief's Thrown exploit, a weapon's thrown active), a shot
-//!   of ammunition (one or a volley), a collar fastened on a beast, a gift to an escort, and what
-//!   a craft would use up.
+//!   of ammunition (one or a volley), a collar fastened on a beast, a gift to an escort, and the
+//!   item an enchanting, a salvage, a cut, a set, or a mending works on, and an enchanting's
+//!   spent ingredients.
+//! - **Using up** ([`World::keeps_for_quest`] alone, before any time is taken): a recipe's inputs
+//!   (`craft_make.rs::start_making`: every recipe, brewing and fletching too), what a rig takes
+//!   (`rig.rs::start_rig`), and the field forge's ingot (`field_forge.rs::start_field_forge`).
 //!
 //! A plain drop is no parting: it lies there to be picked up again (a drop in deep water is
 //! refused for everything, `swim.rs`; what lies on lava stays there). Handing it in to its quest

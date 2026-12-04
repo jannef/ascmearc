@@ -1247,9 +1247,17 @@ mod tests {
         );
         assert!(heal.contains("| Grave rot | 15 |"), "{heal}");
         // Stealing: the odds by the thief's edge, a contest of even dice.
-        let slipping = text("slipping-past.md");
-        assert!(slipping.contains("for 60 turns at most"), "{slipping}");
-        assert!(slipping.contains("| +0 | 52.8% | 47.2% |"), "{slipping}");
+        // Noticing: the design's per-look odds (stealth.md §4.7): an untrained pair in the dark,
+        // 93% at 3 cells; a level-1 thief beside a goblin in the dark, 31%.
+        let noticing = text("noticing.md");
+        assert!(
+            noticing.contains("| dark | 100% | 93.1% | not seen |"),
+            "{noticing}"
+        );
+        assert!(
+            noticing.contains("| dark | 31.2% | 10.4% | not seen |"),
+            "{noticing}"
+        );
         let stealing = text("stealing.md");
         assert!(stealing.contains("| +0 | 52.8% | 47.2% |"), "{stealing}");
         assert!(stealing.contains("| \u{2212}6 | 22% | 78% |"), "{stealing}");

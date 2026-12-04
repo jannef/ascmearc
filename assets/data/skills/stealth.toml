@@ -1,15 +1,15 @@
 [[skill]]
 id = "stealth"
 name = "Stealth"
-description = "Moving unheard and unseen: soft steps, quiet doors, and slipping past eyes that see in the dark."
+description = "Moving unheard and unseen: soft steps, quiet doors, and staying unnoticed by watching eyes."
 kind = "passive"
 mark = [{ on = "sneak", chance = 15 }]
-# 60% quieter at 100, 75% at 150 and beyond; and slipping past a creature that would see you
-# by darkvision alone (data/surprise.toml `[slip]`): +8 at 100, +12 at 200. Stalking unseen on
+# 60% quieter at 100, 75% at 150 and beyond; and Hide, on your side of a watcher's noticing
+# check (data/surprise.toml `[notice]`): +12 at 15, +16 at 100, +20 at 200. Stalking unseen on
 # the overworld (encounters.toml): +4 at 50, +8 at 100, +12 at 200 on the difficulty of a party's
 # lookout, and on slipping away from a party that has not seen you.
 benefit = [
   { effect = "quiet", curve = [[0, 0], [100, 60], [150, 75]] },
-  { effect = "slip", curve = [[0, 0], [100, 8], [200, 12]] },
+  { effect = "hide", curve = [[0, 0], [15, 12], [100, 16], [200, 20]] },
   { effect = "stalk", curve = [[0, 0], [50, 4], [100, 8], [200, 12]] },
 ]

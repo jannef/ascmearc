@@ -36,7 +36,17 @@ fn world(talent: bool, kobold: bool) -> World {
 
 /// The player of [`world`] on `map` (`@` the player, `+` a closed door, `k` as `k` says).
 fn world_on(map: &str, k: &str, talent: bool) -> World {
+    world_asking(map, k, talent, None)
+}
+
+/// [`world_on`], the showcase gardener's quest asking for `asking` in place of apples when given
+/// (a fixed quest: its object is kept from the start, `untakeable.rs`).
+fn world_asking(map: &str, k: &str, talent: bool, asking: Option<&str>) -> World {
     let mut files = ContentFiles::builtin();
+    if let Some(object) = asking {
+        let target = format!("target = \"{object}\"");
+        files.replace_in_table("quests", "target = \"apple\"", &target);
+    }
     files.insert(
         "levels/test_hall.toml",
         &format!(
@@ -148,6 +158,19 @@ fn it_is_refused_with_no_time_without_the_talent_an_ingot_or_open_ground() {
         "Clear the ground there first.",
     );
     assert_eq!(carried(&w), 4, "nothing spent: 3 billets and the ingot");
+}
+
+/// #2739: the ingot is never a quest's object (`untakeable.rs`).
+#[test]
+fn a_quests_ingot_is_never_set() {
+    let mut w = world_asking(HALL, "\"floor\"", true, Some(crate::piece::ID));
+    ingots(&mut w, 2);
+    refused(
+        &mut w,
+        "use:field_forge:E",
+        "You keep 2 steel ingots for a quest.",
+    );
+    assert_eq!(carried(&w), 2);
 }
 
 #[test]

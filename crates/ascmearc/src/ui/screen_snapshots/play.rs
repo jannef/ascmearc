@@ -37,6 +37,21 @@ fn looking_with_knowledge() {
     }
 }
 
+/// #2692: look mode over a seal gate the planner set on Grundlēas's fifth floor (the
+/// `seal_puzzle` scenario: the first gate stands three cells west and one north of the `<`) names the gate and
+/// its sign.
+#[test]
+fn looking_at_a_seal_gate() {
+    let case = Case {
+        name: "look-seal-gate",
+        scenario: "seal_puzzle",
+        run: true,
+        keys: Some("l Left Left Left Up"),
+        ..BASE
+    };
+    check(&case);
+}
+
 /// #1781: look mode on a floor above the ground names what is far below an air cell: the ground
 /// seen through the west window ("Open air. Far below: grass."), the deer grazing there as it
 /// stood, and the dagger in the grass; over the window itself, the window.
