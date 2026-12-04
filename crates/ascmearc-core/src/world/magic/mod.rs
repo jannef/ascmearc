@@ -42,6 +42,7 @@ cfg_if! {
         mod concentration_tests;
         mod corpse_spell_tests;
         mod decipher_tests;
+        mod fizzle_tests;
         mod flash_tests;
         mod forget_tests;
         mod fork_tests;

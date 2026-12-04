@@ -1,7 +1,7 @@
 [[miscast]]
 id = "slick"
-from = 47
-to = 48
+from = 51
+to = 52
 message = "The ground about you weeps and turns slick."
 seen = "The ground about {who:the} turns slick."
 effect = { kind = "zone", zone = "slick", radius = 1, turns = 10 }

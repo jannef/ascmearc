@@ -1,7 +1,7 @@
 [[miscast]]
 id = "falter"
-from = 63
-to = 64
+from = 67
+to = 68
 message = "The spell's shape crumbles in your mind."
 seen = "{who:The} falters."
 effect = { kind = "rank_loss", ranks = 2 }

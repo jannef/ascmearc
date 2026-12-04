@@ -1,7 +1,7 @@
 [[miscast]]
 id = "amnesia"
-from = 99
-to = 100
+from = 103
+to = 104
 message = "The spell rips through your memory, and what it tears loose is gone."
 seen = "{who:The} clutches its head."
 effect = { kind = "forget", spells = 2 }

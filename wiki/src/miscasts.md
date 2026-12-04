@@ -1,8 +1,9 @@
 # Miscasts
 
-Every spell you cast with your own [mana](mana.md) can go wrong. A miscast never stops the spell:
-it comes *after* the spell has done everything it would have done. Then something else happens as
-well, from a harmless shimmer to a blast that can kill you.
+Every spell you cast with your own [mana](mana.md) can go wrong. A mild miscast can
+[fizzle](#fizzles): the spell never goes off, and the mana and the time are spent. Any other
+miscast comes *after* the spell has done everything it would have done. Then something else
+happens as well, from a harmless shimmer to a blast that can kill you.
 
 **Can a miscast kill you?** Only when you cast a spell far beyond your
 [Spellcraft](skills.md#skill-spellcraft): about ten [spell levels](magic.md#spell-levels) more
@@ -20,7 +21,7 @@ the same table. When you see it happen, you are told: "Sparks bite the kobold sh
 
 ## The check
 
-Each cast makes a [check](diseases.md#checks) once the spell has gone off: 2d12 + your **bonus**
+Each cast makes a [check](diseases.md#checks) as you pay for it, before the spell goes off: 2d12 + your **bonus**
 against a difficulty. Your bonus is your [Intelligence](stats.md#stat-intelligence)
 [modifier](stats.md#modifiers) plus what [Spellcraft](skills.md#skill-spellcraft) adds (the second
 table below). Missing the check is a miscast.
@@ -59,7 +60,7 @@ below), and a [skill roll](skills.md#improving-a-skill) or two on Spellcraft at 
 odds a long way. So does [deepening the spell](learning-spells.md#spell-ranks): every rank above the first
 counts as one point of bonus.
 
-Every cast trains Spellcraft the same, whether it miscasts or not.
+Every cast trains Spellcraft the same, whether it miscasts or not, and a fizzle too.
 
 ## The miscast table
 
@@ -75,14 +76,39 @@ gets:
 The total is never below 1. How far you missed matters far more than the dice: a near miss lands in
 the first rows, and a spell twenty levels beyond you lands at the bottom of the table. Some near
 misses are even boons: your mana back, the spell a second time for free, a blessing, or haste.
+Just above the boons come the [fizzles](#fizzles).
 
 "Someone near" in the table is anyone within 6 cells of you in a clear line, friend or foe.
 
 {{#include generated/miscast-table.md}}
 
+### Fizzles
+
+Totals 17 to 22 are **fizzles**. The spell does not go off at all: it harms no one, heals no one,
+and calls nothing. The mana and the time are spent all the same. Then:
+
+- **17–18:** nothing more. "The spell fizzes out."
+- **19–20:** you also lose 10 % of the mana you have left.
+- **21–22:** the spell cracks loudly enough for those beside you to [hear](hearing.md).
+
+A near miss fizzles often. With nothing taken off the total or added to it:
+
+| You missed the check by | Your total | Chance of a fizzle |
+|:---:|:---:|:---:|
+| 1 | 7–29 | 61 in 144 (42 %) |
+| 2 | 12–34 | 51 in 144 (35 %) |
+| 3 | 17–39 | 21 in 144 (15 %) |
+| 4 | 22–44 | 1 in 144 (under 1 %) |
+| 5 or more | 27 and up | none |
+
+A fizzle still trains what spending mana trains: [Spellcraft](skills.md#skill-spellcraft),
+[Concentration](skills.md#skill-concentration), and [Willpower](stats.md#stat-willpower). It does
+not train the stats the spell itself trains, nor your [caster style](schools.md#caster-styles). A
+creature's spell fizzles the same way, and you are told when you see it.
+
 ### The protected half
 
-The results below 71 are **protected**:
+The results below 75 are **protected**:
 
 - Their harm always leaves you at least 1 hit point. At 1 hit point it does nothing.
 - A stat they take is [stat damage](diseases.md#stat-damage), which mends a point a day.
@@ -91,14 +117,14 @@ The results below 71 are **protected**:
 - They can cost you a [rank](#forgotten-spells) or two in the spell, never below rank 1, and a
   [stat training mark](stats.md#raising-your-stats).
 
-To reach 71 you must miss the check by 10 or more. So the worst a near miss does is leave you hurt,
+To reach 75 you must miss the check by 11 or more. So the worst a near miss does is leave you hurt,
 out of mana, or hindered in a fight that can still kill you.
 
-### From 71 on
+### From 75 on
 
 Past the protected half, a miscast can kill you outright, and what it takes may be gone for good:
 
-- **Force damage**, from 4d6 up to 20d10 at 129 and over.
+- **Force damage**, from 4d6 up to 20d10 at 133 and over.
 - **Drained stats.** A [stat](stats.md) can lose points [for good](stats.md#drained-stats) unless
   you make a Willpower check. The worst rows drain two or three times over, each with its own
   check.

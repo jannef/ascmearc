@@ -1,7 +1,7 @@
 [[miscast]]
 id = "blast"
-from = 67
-to = 68
+from = 71
+to = 72
 message = "The spell bursts with a force that drives the breath from you."
 seen = "{who:Poss} spell bursts in its face."
 effect = { kind = "harm", dice = "3d6", damage = "force" }

@@ -1,7 +1,7 @@
 [[miscast]]
 id = "lash"
-from = 27
-to = 28
+from = 31
+to = 32
 message = "The spell turns and lashes you."
 seen = "{who:Poss} spell lashes it."
 effect = { kind = "harm", dice = "1d4" }

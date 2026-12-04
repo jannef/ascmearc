@@ -43,8 +43,10 @@
 //!   reflection's trigger, and a spell turned back is cast again at its caster with the same
 //!   roll, rerolls, to-hit, and riders (`reflect.rs`).
 //!
-//! - **Miscasts**: a cast paid in mana that went off makes its Spellcraft check afterwards, and a
-//!   failure rolls on the miscast table (`miscast.rs`, #1271); the spell is never weakened.
+//! - **Miscasts**: a cast paid in mana makes its Spellcraft check as it is paid
+//!   ([`World::pay_cast`]), and a failure rolls on the miscast table (`miscast.rs`, #1271): a
+//!   fizzle stops the spell there, its mana and time spent (#2819); any other entry follows the
+//!   spell, which goes off in full, never weakened.
 //!
 //! A scroll read and a wand used cast through the same path at their own rungs, paid by the
 //! scroll or a charge instead of mana ([`World::read_cast`], [`World::wand_cast`]).
@@ -69,7 +71,7 @@ use crate::action::{AttackKind, Event, ReadTarget, SpellShape};
 use crate::combat::{self, Attack, Category, Profile, Strike};
 use crate::content::data_line;
 use crate::content::{
-    Bolt, Burst, Content, Flask, Grip, Resolution, Shape, SpellData, SpellPurpose, Stance,
+    Bolt, Burst, Content, Flask, Grip, Miscast, Resolution, Shape, SpellData, SpellPurpose, Stance,
     StatusId, merge_rider,
 };
 use crate::content::{Effect as ItemEffect, ObjectId, SpellId};
@@ -222,9 +224,12 @@ impl World {
         };
         super::spell::mark_cast(&mut events[from..], here, by);
         if done {
-            self.train_spell(def);
-            self.practise_cast(&cast);
-            // Gone off in full: now its Spellcraft check, and perhaps a miscast (`miscast.rs`).
+            // Its Spellcraft check was made as it was paid (`pay_cast`): a fizzle stopped it.
+            if !cast.fizzled() {
+                self.train_spell(def);
+                self.practise_cast(&cast);
+            }
+            // The miscast it drew, if any: in its place, or after it (`miscast.rs`).
             self.after_cast(player, &cast, super::miscast::Aim::Player(target), events);
             Spent::Turn(price)
         } else {
@@ -356,15 +361,20 @@ impl World {
         done
     }
 
-    /// Pays for `cast` as nothing refuses it any more: the caster's mana, or the scroll read
-    /// (used up, unless Scroll savant keeps it, and said as read). Whether it goes off: a
-    /// scroll the reader fails to make out does not (`decipher.rs`), and the caller ends the
-    /// cast there, its time spent and nothing else.
+    /// Pays for `cast` as nothing refuses it any more: the caster's mana, then its Spellcraft
+    /// check (`miscast.rs`), or the scroll read (used up, unless Scroll savant keeps it, and
+    /// said as read). Whether it goes off: a cast that fizzles does not, nor a scroll the reader
+    /// fails to make out (`decipher.rs`), and the caller ends the cast there, its time spent and
+    /// nothing else.
     #[must_use]
     pub(in crate::world) fn pay_cast(&mut self, cast: &Cast<'_>) -> bool {
         match cast.pay {
             Pay::Mana(mana) => {
-                self.spend_mana(self.state.player, mana);
+                let player = self.state.player;
+                self.spend_mana(player, mana);
+                if self.check_cast(player, cast) {
+                    return false;
+                }
             }
             Pay::Scroll(item, _) => {
                 let spell = self.content.spell_id(&cast.def.id);
@@ -1261,6 +1271,9 @@ pub(in crate::world) struct Cast<'c> {
     read: Cell<Option<(ObjectId, bool)>>,
     /// What it came to, as its kind fills it ([`World::spell_landed`]), for its marks.
     outcome: Cell<Outcome>,
+    /// The miscast its Spellcraft check drew as it was paid ([`World::check_cast`]), until
+    /// [`World::after_cast`] takes it.
+    pub(in crate::world) checked: Cell<Option<Miscast>>,
 }
 
 /// What a cast came to, for its school's marks ([`World::practise_cast`]): whether it landed on
@@ -1273,6 +1286,14 @@ struct Outcome {
 }
 
 impl<'c> Cast<'c> {
+    /// Whether its Spellcraft check drew a fizzle ([`World::check_cast`]): it did not go off.
+    pub(in crate::world) fn fizzled(&self) -> bool {
+        let checked = self.checked.take();
+        let fizzled = checked.as_ref().is_some_and(|m| m.fizzle);
+        self.checked.set(checked);
+        fizzled
+    }
+
     /// The school and caster style it is cast in when paid in mana (the caster's own spell: its
     /// aim and triggers), else none (a scroll, a wand, a creature's, a flask's).
     pub(in crate::world) fn own_skills(&self) -> Option<AttackSkills> {
@@ -1313,6 +1334,7 @@ impl<'c> Cast<'c> {
             riders: Vec::new(),
             read: Cell::new(None),
             outcome: Cell::new(Outcome::default()),
+            checked: Cell::new(None),
         }
     }
 
@@ -1342,6 +1364,7 @@ impl<'c> Cast<'c> {
             riders: Vec::new(),
             read: Cell::new(None),
             outcome: Cell::new(Outcome::default()),
+            checked: Cell::new(None),
         }
     }
 
@@ -1374,6 +1397,7 @@ impl<'c> Cast<'c> {
             riders: mods.riders,
             read: Cell::new(None),
             outcome: Cell::new(Outcome::default()),
+            checked: Cell::new(None),
         }
     }
 }

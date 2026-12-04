@@ -1,7 +1,7 @@
 [[miscast]]
 id = "singe"
-from = 19
-to = 20
+from = 23
+to = 24
 message = "The spell snaps back and stings you."
 seen = "{who:Poss} spell snaps back and stings it."
 effect = { kind = "harm", dice = "1d3" }

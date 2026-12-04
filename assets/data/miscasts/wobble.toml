@@ -1,7 +1,7 @@
 [[miscast]]
 id = "wobble"
-from = 21
-to = 22
+from = 25
+to = 26
 message = "The world lurches, and you with it."
 seen = "{who:The} reels."
 effect = { kind = "status", status = "staggered", severity = 1 }

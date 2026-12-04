@@ -83,8 +83,8 @@ message = { text = "Loitsun muoto murenee mielessäsi.", of = "e00b6b" }
 seen = { text = "{who:Nom} horjahtaa.", of = "a58579" }
 
 [fizz]
-message = { text = "Loitsu sihahtaa, ja sen mukana vähän voimastasi.", of = "61a370" }
-seen = { text = "{who:Gen} loitsu sihahtaa.", of = "6dbfc1" }
+message = { text = "Loitsu sihahtaa tyhjiin.", of = "f39b3d" }
+seen = { text = "{who:Gen} loitsu sihahtaa tyhjiin.", of = "f77761" }
 
 [flinch]
 message = { text = "Jokin kylmä katsoo sinua takaisin loitsun läpi.", of = "35ba86" }
@@ -109,6 +109,10 @@ seen = { text = "Pimeys lammikoituu {who:gen} ympärille.", of = "399c82" }
 [gloom_gate]
 message = { text = "Synkkyyden portti seisoo auki siinä, missä ei porttia ollut, ja jokin ulvoo sen takana.", of = "3d6fb5" }
 seen = { text = "Synkkyyden portti aukeaa {who:gen} viereen.", of = "228f19" }
+
+[gutter]
+message = { text = "Loitsu lepattaa ja sammuu rasahtaen.", of = "01577e" }
+seen = { text = "{who:Gen} loitsu lepattaa ja sammuu rasahtaen.", of = "71af75" }
 
 [harrowing]
 message = { text = "Oma voimasi raastaa sinua.", of = "f902c5" }
@@ -229,6 +233,10 @@ seen = { text = "{who:Nom} muodostaa huulillaan sanoja, mutta mitään ei tule."
 [sparks]
 message = { text = "Kipinät hyppäävät sormistasi ja purevat.", of = "dd2bf4" }
 seen = { text = "Kipinät purevat {who:gen} sormia.", of = "c9fa40" }
+
+[sputter]
+message = { text = "Loitsu pärskähtää, ja sen mukana vähän voimastasi.", of = "7a5d73" }
+seen = { text = "{who:Gen} loitsu pärskähtää.", of = "9307eb" }
 
 [stumble]
 message = { text = "Loitsun muoto sumenee mielessäsi.", of = "1301dc" }

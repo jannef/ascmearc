@@ -1,7 +1,7 @@
 [[miscast]]
 id = "deep_withering"
-from = 97
-to = 98
+from = 101
+to = 102
 message = "The spell bites deep, reaching for what does not grow back."
 seen = "{who:The} shudders to the bone."
 effect = { kind = "drain", stat = "random", points = 2, difficulty = 18 }

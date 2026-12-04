@@ -1,7 +1,7 @@
 [[miscast]]
 id = "ruin"
-from = 109
-to = 110
+from = 113
+to = 114
 message = "Ruin pours through the broken weave and over you."
 seen = "Ruin pours through {who:the}!"
 effect = { kind = "harm", dice = "10d10", damage = "force" }

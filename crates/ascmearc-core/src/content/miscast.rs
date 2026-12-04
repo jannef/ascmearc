@@ -1,5 +1,5 @@
 //! Miscasts as data (#1271): the Spellcraft check every cast with
-//! one's own mana makes (`data/miscast.toml`, [`MiscastRules`]) and the one ordered table a
+//! one's own mana makes as it is paid (`data/miscast.toml`, [`MiscastRules`]) and the one ordered table a
 //! failed check rolls on (`data/miscasts/`, one `[[miscast]]` file each, [`Miscast`]). The rules
 //! are `world/magic/miscast.rs`.
 //!
@@ -12,7 +12,7 @@
 //! rank_ease = 1         # and less for each rank of the spell above the first
 //! die = "2d12"          # the table's die, a dice expression
 //! per_margin = 5        # the total's points for each point the check missed by
-//! safe_below = 71       # an entry ending below this is protected (below)
+//! safe_below = 75       # an entry ending below this is protected (below)
 //! backfire_faction = "berserk" # what a backfired summon's creatures come as (optional)
 //! ```
 //!
@@ -24,6 +24,7 @@
 //! to = 8
 //! message = "Your weave slips: the air glitters with harmless motes of colour."
 //! seen = "{who}'s weave slips: the air glitters with harmless motes of colour."
+//! fizzle = false        # true: the spell does not go off (protected entries only)
 //! effect = { kind = "nothing" }
 //! ```
 //!
@@ -37,6 +38,11 @@
 //! ticks harm or mana (`check_protected`), so a campaign's table cannot break the promise either; a
 //! `rank_loss` is allowed, as it never takes a spell below rank 1. A stat loss there is
 //! `stat_damage`, which mends.
+//!
+//! **Fizzles** (#2819, the spell components design §6): an entry with `fizzle = true` stops the
+//! spell before it goes off, its effect following in the spell's place
+//! (`world/magic/miscast.rs`). Fizzles are low-severity by rule: the loader refuses `fizzle` on
+//! an entry that is not protected.
 
 use super::learning::{EffectSpec, resolve_effect};
 use super::{Content, ContentError, FactionId, Factions, MishapEffect, ZoneKind, duplicate_id};
@@ -136,6 +142,9 @@ pub struct Miscast {
     /// Said of a creature that miscast where the player sees it, `who` the caster
     /// (`{who:The}`): a line of data, keyed [`Miscast::seen_key`].
     pub seen: String,
+    /// A fizzle: the spell does not go off (its mana and time spent), and the effect follows in
+    /// its place (module docs). Only in the protected half.
+    pub fizzle: bool,
     pub effect: MishapEffect,
 }
 
@@ -170,6 +179,8 @@ struct MiscastSpec {
     to: Option<i32>,
     message: String,
     seen: String,
+    #[serde(default)]
+    fizzle: bool,
     effect: EffectSpec,
 }
 
@@ -203,17 +214,23 @@ pub(super) fn parse<'a>(
                 to: spec.to,
                 message: spec.message,
                 seen: spec.seen,
+                fizzle: spec.fizzle,
                 effect,
             };
-            if let Some(rules) = content.miscast_rules()
-                && rules.protects(&entry)
-            {
-                check_protected(content, entry.effect).map_err(|m| {
-                    err(format!(
-                        "{m}, which an entry below {} may not do",
+            if let Some(rules) = content.miscast_rules() {
+                if rules.protects(&entry) {
+                    check_protected(content, entry.effect).map_err(|m| {
+                        err(format!(
+                            "{m}, which an entry below {} may not do",
+                            rules.safe_below
+                        ))
+                    })?;
+                } else if entry.fizzle {
+                    return Err(err(format!(
+                        "`fizzle` on an entry that reaches {}: fizzles are protected",
                         rules.safe_below
-                    ))
-                })?;
+                    )));
+                }
             }
             all.push(entry);
         }
@@ -292,6 +309,7 @@ mod tests {
             to,
             message: String::new(),
             seen: String::new(),
+            fizzle: false,
             effect: MishapEffect::Nothing,
         }
     }

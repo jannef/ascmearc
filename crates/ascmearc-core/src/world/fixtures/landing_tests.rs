@@ -149,6 +149,11 @@ fn the_blink_spell_beside_the_breach_never_lands_walled_in() {
     me.spells.insert(blink, 1);
     (me.mana_base, me.mana) = (400, 400);
     me.pos = BESIDE;
+    // A master of Spellcraft: the check, made before the spell goes off, never fizzles it
+    // (#2819), so every seed blinks.
+    let spellcraft = w.content().skill_id("spellcraft").expect("spellcraft");
+    let me = w.player_mut();
+    me.skills.add(spellcraft, 999);
     let landings: BTreeSet<Pos> = (0..40u64)
         .map(|seed| {
             let mut w = w.clone();

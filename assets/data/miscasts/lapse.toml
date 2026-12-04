@@ -1,7 +1,7 @@
 [[miscast]]
 id = "lapse"
-from = 59
-to = 60
+from = 63
+to = 64
 message = "A little of your hard-won training slips away."
 seen = "{who:The} shakes its head."
 effect = { kind = "lose_mark" }

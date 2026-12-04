@@ -1,7 +1,7 @@
 [[miscast]]
 id = "burn"
-from = 53
-to = 54
+from = 57
+to = 58
 message = "The spell bursts in your hands, and you take the brunt of it."
 seen = "{who:Poss} spell bursts in its hands."
 effect = { kind = "harm", dice = "2d6" }

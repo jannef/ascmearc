@@ -1,7 +1,7 @@
 [[miscast]]
 id = "displaced"
-from = 57
-to = 58
+from = 61
+to = 62
 message = "The world folds, and you are flung through it."
 seen = "{who:The} is flung through a fold in the air."
 effect = { kind = "teleport" }

@@ -1,7 +1,7 @@
 [[miscast]]
 id = "slip"
-from = 35
-to = 36
+from = 39
+to = 40
 message = "Space knots and twists about you."
 seen = "Space knots and twists about {who:the}."
 effect = { kind = "swap" }
