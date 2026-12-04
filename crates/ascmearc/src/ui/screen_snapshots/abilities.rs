@@ -364,13 +364,24 @@ cases! {
         ..BASE
     },
     // A bard past level 40 with too little mana (#244): Throw your voice aimed at a place; the
-    // songs under Skills in Music's place (#2792), Inspire greyed out for inspiration (a song
-    // costs one thing, #870), the Lullaby for mana (#873) once Music reaches 50.
+    // songs are under Skills in Music's place (#2792), on the second page
+    // (`abilities-menu-bard-songs`).
     abilities_menu_bard: Case {
         name: "abilities-menu-bard",
         character: Some("human,female,bard"),
         actions: "xp:1300000 levelup:auto drain:206",
         screen: Some("abilities"),
+        ..BASE
+    },
+    // The same bard with her Music raised past 50, on the second page (#2792): the songs under
+    // Skills in Music's place, Inspire greyed out for inspiration (a song costs one thing, #870),
+    // the Lullaby for mana (#873).
+    abilities_menu_bard_songs: Case {
+        name: "abilities-menu-bard-songs",
+        character: Some("human,female,bard"),
+        actions: "xp:1300000 advance:music*60 levelup:auto drain:206",
+        screen: Some("abilities"),
+        keys: Some(">"),
         ..BASE
     },
     // A witch past level 6 (#904): Cackle under Class, nothing to aim, listed usable (the rules
