@@ -114,7 +114,8 @@ impl Sheet {
                 let more = scene.flame_dabs - 1.0;
                 let n = more.floor() as u32 + u32::from(draw(h, 10) < more - more.floor());
                 for k in 0..n {
-                    let h = hash(self.seed ^ MORE ^ u64::from(k), IVec2::new(i, j));
+                    // `k` in the high bits: `MORE ^ k` would be the other salts (CREASE, FOX, DAB).
+                    let h = hash(self.seed ^ MORE ^ (u64::from(k) << 32), IVec2::new(i, j));
                     let stray = Vec2::new(draw(h, 1), draw(h, 2)) - 0.5;
                     let at = (Vec2::new(i as f32, j as f32) - 0.5 + stray) * easel.pitch;
                     let q = (at - self.origin) / self.cell;
