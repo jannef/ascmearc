@@ -183,7 +183,7 @@ fn the_run_opens_a_closed_door_in_the_way_and_goes_on() {
         !w.state.current().is_closed_door(&w.content, door),
         "opened"
     );
-    assert_eq!(last(&w), "There is a staircase up here.");
+    assert_eq!(last(&w), "There is a staircase up here, leading to Below.");
 }
 
 #[test]

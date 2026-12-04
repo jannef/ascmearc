@@ -14,7 +14,7 @@
 
 use super::ice::Footing;
 use crate::action::Event;
-use crate::content::{LevelKind, StairsDir};
+use crate::content::{LevelKind, StairsDir, StairsLink};
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
 use crate::msg;
@@ -107,6 +107,22 @@ impl World {
         climb
     }
 
+    /// What stairs up on level `level` say as the player steps onto them: where they lead, by the
+    /// name the look names (`PerceptionView::leads_to`), the way out of a dungeon as one (#2815:
+    /// a climbing castle's gate floor has its way on up too); plain where they lead nowhere yet.
+    fn up_here(&self, level: &str, stairs: &StairsLink) -> Msg {
+        let Some(to) = stairs.to.as_deref() else {
+            return msg::levels::STAIRCASE_UP_HERE.into();
+        };
+        let name = (stairs.name.clone()).or_else(|| self.content.level_name_arg(to));
+        match (self.content.is_way_out(level, to), name) {
+            (true, Some(name)) => Msg::new(msg::levels::WAY_OUT_HERE_TO).role("to", name),
+            (true, None) => msg::levels::WAY_OUT_HERE.into(),
+            (false, Some(name)) => Msg::new(msg::levels::STAIRCASE_UP_HERE_TO).role("to", name),
+            (false, None) => msg::levels::STAIRCASE_UP_HERE.into(),
+        }
+    }
+
     /// What the player finds at `to`, just entered, in one line: stairs, a feature of the ground
     /// ("There is an altar here."), then what lies there (with its price, for sale).
     fn tell_cell(&mut self, to: Pos) {
@@ -121,7 +137,7 @@ impl World {
                     Msg::new(msg::levels::WAY_INTO_HERE).role("place", name)
                 }
                 (_, StairsDir::Down, _) => msg::levels::STAIRCASE_DOWN_HERE.into(),
-                (_, StairsDir::Up, _) => msg::levels::STAIRCASE_UP_HERE.into(),
+                (_, StairsDir::Up, _) => self.up_here(&level.id, stairs),
             });
         }
         parts.extend(self.arrival_features());

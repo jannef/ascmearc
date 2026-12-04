@@ -246,6 +246,16 @@ impl Content {
             .map(|(from, _)| from.as_str())
     }
 
+    /// Whether stairs on level `from` leading to level `to` are a way out (#2815): from a floor of
+    /// a dungeon branch to a level of none (the overworld, a hand-made level), as a first floor's
+    /// `<` climbs out, not on to another floor; a tower's last floor's `<` up to its hand-made
+    /// top is its way on, not out.
+    pub fn is_way_out(&self, from: &str, to: &str) -> bool {
+        (self.branch_level(from))
+            .is_some_and(|(def, _)| def.tower.as_ref().is_none_or(|tower| tower.top != to))
+            && self.branch_level(to).is_none()
+    }
+
     /// The levels whose stairs down lead to level `id` from below its own branch: the deepest level
     /// of each branch whose `below` is `id`, in id order. Level `id` gets a staircase up to each
     /// (`mapgen/way_up.rs`).

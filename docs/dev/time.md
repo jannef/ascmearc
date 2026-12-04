@@ -79,7 +79,11 @@ A creature coming close says "{came}; you stop running."; a run's end trains no 
 (`World::keep_running`, the step chooser its argument): each step is the first of a cheapest
 walk to the nearest cell the player knows as terrain whose `stairs` is that way
 (`toward_stairs`), found again after every perceived step, so a creature seen in the way is
-walked round and nearer stairs come into view are made for. The search is Dijkstra over the
+walked round and nearer stairs come into view are made for. A dungeon's way out
+(`PerceptionView::way_out`, `Content::is_way_out`: stairs up from a branch floor to a level of
+no branch, but for a tower's stair up to its top) is the last choice: the search is made first for the other stairs that way, so on a
+climbing castle's gate floor `run:<` makes for the way on, from the way out too, and for the way
+out only when no walk to a way on is known (#2815). The search is Dijkstra over the
 perception (`cost`: known walkable ground 1, a known closed door 2, a known trap more than any
 trap-free walk over the level; unknown cells, deep water, shut chests, and creatures seen are
 never crossed), ties in the order cells were reached, directions in `Dir::ALL` order, so it is
@@ -90,7 +94,7 @@ refuses, which ends the run with "The door is locked."; locks are not in the per
 never steps onto a known trap: when the next step is onto one it stops beside it with "A trap
 lies in the way." (unless something else stopped it), and a press there says it and takes no
 time; the player steps onto it by hand and the next press goes on from there. It stops on the
-stairs without taking them. Standing on such stairs, knowing of none, or knowing of no walk to
+stairs without taking them. Standing on such stairs with no better ones to walk to, knowing of none, or knowing of no walk to
 any is refused with a message and no time
 (`start_running_to_stairs`). Tests: `world/turn/run_stairs_tests.rs`.
 
