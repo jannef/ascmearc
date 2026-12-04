@@ -1,5 +1,5 @@
 //! The unseen approach (`approach.rs`): the Stampers' steps counted (#2120), the blow that is a
-//! sneak attack whatever its target knows, its two openings, and the silent steps.
+//! sneak attack whatever its target knows (it counts as unaware), and the silent steps.
 
 use crate::action::AttackKind;
 use crate::content::{ContentFiles, Power};
@@ -82,12 +82,10 @@ fn steps_unseen_count_to_the_power_s_three_and_a_step_seen_starts_again() {
 }
 
 #[test]
-fn the_blow_of_an_approach_is_a_sneak_attack_whatever_it_knows_with_two_openings() {
+fn the_blow_of_an_approach_is_a_sneak_attack_whatever_it_knows() {
     let mut w = world();
     shod(&mut w);
     let player = w.state.player;
-    let openings = CONTENT.resource_id("openings").expect("openings");
-    w.grant_resource(player, openings);
     let foe = kobold(&w);
     let beside = w.player_pos().step(Dir::E);
     let kobold = w.state.actors.get_mut(&foe).expect("kobold");
@@ -111,14 +109,14 @@ fn the_blow_of_an_approach_is_a_sneak_attack_whatever_it_knows_with_two_openings
             Some(profile),
             &mut Vec::new(),
         );
-        let held = w.state.player().resources.get(openings).map(|p| p.value);
-        (held, w.state.unseen_steps)
+        let sneak = w.sneak_log.last().map(|&(_, _, unseen)| unseen);
+        (sneak, w.state.unseen_steps)
     };
-    assert_eq!(strike(&mut w, 2), (Some(0), 0), "two steps are no approach");
+    assert_eq!(strike(&mut w, 2), (Some(false), 0), "two steps are no approach");
     assert_eq!(
         strike(&mut w, 3),
-        (Some(2), 0),
-        "two openings, the count spent"
+        (Some(true), 0),
+        "a sneak attack (×M), the count spent"
     );
     // Without the Stampers the count is nothing.
     let mut bare = me.clone();
@@ -135,8 +133,8 @@ fn the_blow_of_an_approach_is_a_sneak_attack_whatever_it_knows_with_two_openings
         Some(profile),
         &mut Vec::new(),
     );
-    let held = w.state.player().resources.get(openings).map(|p| p.value);
-    assert_eq!(held, Some(0));
+    let sneak = w.sneak_log.last().map(|&(_, _, unseen)| unseen);
+    assert_eq!(sneak, Some(false));
 }
 
 #[test]

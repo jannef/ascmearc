@@ -197,11 +197,6 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
                 Some(by) => format!("{court}; summoned by {by}"),
                 None => court,
             };
-            // Whose guard its openings are in (`world/classes/mark.rs`).
-            let court = match a.mark {
-                Some(mark) => format!("{court}; mark {mark}"),
-                None => court,
-            };
             // Whose ally it is, what made it one, how long it stays, and its order: `; ally of #0
             // (summoned, 4 min; follow)`, `(companion; stay at (12, 5))`,
             // `(summoned; follow; retinue)`.

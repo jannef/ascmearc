@@ -290,9 +290,6 @@ pub enum Aim {
     /// ([`crate::perception::PerceptionView::item_choices`]): the Identify spell on the identify
     /// list, Decipher on the scrolls of a type not yet known ([`Ability::action_on`]).
     Item(ItemList),
-    /// Something to throw, from the throw list less flasks, then a cell in the aiming mode (the
-    /// thief's Thrown exploit: [`Ability::action_throw`], `use:thrown_exploit:c:12,5`).
-    Throw,
     /// A rig, from the list of them with what each takes, then a direction (the craftsperson's
     /// Trapwright: [`crate::perception::PerceptionView::rigs`], `rig:tripwire:E`).
     Rig,
@@ -950,7 +947,6 @@ impl Ability {
             Ability::Class(active) if active.aims_cell() => Aim::Cell,
             Ability::Class(ClassActive::MakeDo) => Aim::Item(ItemList::MakeDo),
             Ability::Class(active) if active.aims_item() => Aim::Item(ItemList::Identify),
-            Ability::Class(active) if active.aims_throw() => Aim::Throw,
             Ability::Class(active) if active.aims_rig() => Aim::Rig,
             Ability::Class(active) if active.aims_spell() => Aim::Spell,
             Ability::Weapon(_, id) => match content.weapon_ability(id).active.map(|a| a.aim) {
@@ -1135,17 +1131,6 @@ impl Ability {
             Ability::Class(active) if active.aims_item() => Some(Action::UseOn(active, item)),
             Ability::Spell(spell) if aims_item(content, spell) => {
                 Some(Action::CastOn(spell_name(content, spell)?, item))
-            }
-            _ => None,
-        }
-    }
-
-    /// The action it is, throwing inventory stack `item` at level cell `at`, for one that asks
-    /// for something to throw and a cell (Thrown exploit); `None` for any other.
-    pub fn action_throw(self, item: usize, at: Pos) -> Option<Action> {
-        match self {
-            Ability::Class(active) if active.aims_throw() => {
-                Some(Action::UseThrow(active, item, at))
             }
             _ => None,
         }
@@ -1338,7 +1323,7 @@ fn class_cooldown(actor: &Actor, content: &Content, active: ClassActive) -> Opti
             .map(|w| w.cooldown)
             .into_iter()
             .collect(),
-        // Volley costs Focus, Exploit Openings, Stunning strike and Quivering
+        // Volley costs Focus, Stunning strike and Quivering
         // palm Ki, and the smites and Lay on hands Zeal instead
         // (their talents' `resource`, [`short_of`]), as War cry Rage; Lurk only its time.
         ClassActive::LayOnHands
@@ -1354,8 +1339,6 @@ fn class_cooldown(actor: &Actor, content: &Content, active: ClassActive) -> Opti
         | ClassActive::StepOfTheWind
         | ClassActive::Stillness
         | ClassActive::Lurk
-        | ClassActive::Exploit
-        | ClassActive::ThrownExploit
         | ClassActive::Inspire
         | ClassActive::Lullaby
         | ClassActive::Consecrate
@@ -1444,9 +1427,7 @@ pub fn spell_unavailable(actor: &Actor, content: &Content, spell: SpellId) -> Op
 
 /// What class active `active` costs `actor` in an alternative resource:
 /// its talent's `resource`, with Avatar's share of it for Lay on hands (`percent_of`, at least
-/// 1), and for Exploit and Thrown exploit every one held (its talent's cost the least it
-/// needs); `None` when it costs none. The one reading of the cost: `use_class` (and
-/// `use_class_throw`) spends it.
+/// 1); `None` when it costs none. The one reading of the cost: `use_class` spends it.
 pub(crate) fn class_cost(
     actor: &Actor,
     content: &Content,
@@ -1462,10 +1443,6 @@ pub(crate) fn class_cost(
     {
         let share = crate::content::percent_of(i64::from(cost.amount), u32::from(percent));
         cost.amount = u16::try_from(share).unwrap_or(cost.amount).max(1);
-    }
-    if matches!(active, ClassActive::Exploit | ClassActive::ThrownExploit) {
-        let held = actor.resources.get(cost.resource).map_or(0, |p| p.value);
-        cost.amount = cost.amount.max(held);
     }
     Some(cost)
 }

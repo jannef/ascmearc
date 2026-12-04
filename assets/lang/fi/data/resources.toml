@@ -12,10 +12,6 @@ short = { text = "Innoitus", of = "661fa6" }
 lacking = { text = "kisi on lopussa", of = "5046a1" }
 short = { text = "Ki", of = "eed766" }
 
-[resource.openings]
-lacking = { text = "sinulla ei ole avausta", of = "3e9753" }
-short = { text = "Avaukset", of = "c3736d" }
-
 [resource.rage]
 lacking = { text = "raivosi ei riitä siihen", of = "51d5da" }
 short = { text = "Raivo", of = "defbd2" }

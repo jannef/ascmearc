@@ -122,14 +122,6 @@ text = "Kansa"
 of = "c38afe"
 text = "{first:bare}, {rest:bare}"
 
-[resource_marked]
-of = "c6d3b7"
-text = "{value:bare}/{max:bare}, {mark:gen} puolustuksessa"
-
-[resource_marked_unseen]
-of = "4d8051"
-text = "{value:bare}/{max:bare}, näkymättömän vihollisen puolustuksessa"
-
 [skills]
 of = "5351cb"
 text = "{own:bare} taidot"

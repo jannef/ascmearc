@@ -58,10 +58,6 @@ pub struct SeenActor {
     /// for everyone otherwise (the unaware mark).
     #[serde(skip)]
     pub unaware: bool,
-    /// It is the player's mark, the creature their openings are in (`world/classes/mark.rs`): their
-    /// own choice, so they know it.
-    #[serde(skip)]
-    pub marked: bool,
     /// It is an ally of the player's, which they know by sight.
     #[serde(skip)]
     pub ally: bool,

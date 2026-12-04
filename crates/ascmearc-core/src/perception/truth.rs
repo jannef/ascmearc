@@ -714,12 +714,6 @@ impl<'a> PerceptionView<'a> {
         self.player.throw_range(item, self.content)
     }
 
-    /// How far the player throws inventory stack `item` in a thrown exploit (its throw range,
-    /// no farther than a missile sneak-attacks); `None` for what cannot be thrown so (a flask).
-    pub fn exploit_throw_range(&self, item: usize) -> Option<i32> {
-        self.player.exploit_throw_range(item, self.content)
-    }
-
     /// Whether inventory stack `item` is made for throwing (what the throw choice lists): a
     /// throwing weapon, or a potion, which shatters where it lands.
     pub fn is_throwing_weapon(&self, item: usize) -> bool {
@@ -1257,34 +1251,9 @@ impl<'a> PerceptionView<'a> {
                     resource: pool.resource,
                     value: pool.value.min(max),
                     max,
-                    marked: self.content.resource(pool.resource).marked,
                 }
             })
             .collect()
-    }
-
-    /// The player's mark, the creature their openings are in (`world/classes/mark.rs`), as they know it:
-    /// "the kobold" while they see it, "an unseen foe" while they do not; `None` without one.
-    /// Their own choice, so nothing hidden.
-    pub fn own_mark(&self) -> Option<String> {
-        let mark = self.player.mark?;
-        let seen = (self.snapshot.actors.iter()).find(|a| a.id == mark);
-        Some(seen.map_or_else(
-            || "an unseen foe".to_string(),
-            |a| crate::content::the(&self.content.creature(a.creature).name),
-        ))
-    }
-
-    /// The player's mark as [`Self::own_mark`] knows it, for a line that says it in its own
-    /// words: `Some(Some(creature))` while they see it, `Some(None)` while they do not; `None`
-    /// without one.
-    pub fn own_mark_phrase(&self) -> Option<Option<crate::lang::Phrase>> {
-        let mark = self.player.mark?;
-        let seen = (self.snapshot.actors.iter()).find(|a| a.id == mark);
-        Some(seen.map(|a| {
-            let id = &self.content.creature(a.creature).id;
-            crate::lang::Phrase::id(format!("creature:{id}"))
-        }))
     }
 
     /// Where a level's skill rolls come from now: the level-up screen names

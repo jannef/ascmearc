@@ -67,7 +67,7 @@ pub use senses::{SensesEffect, SensesMods};
 pub use sign::{Blaze, FireBreath, HornsGrace, HoundsBay, SignEffect, SignMods, Stare};
 pub use slots::{Barred, SlotEffect, SlotMods};
 pub use song::{Song, SongCost, SongEffect, SongMods};
-pub use stealth::{ExploitMods, StealthEffect, StealthMods};
+pub use stealth::{StealthEffect, StealthMods};
 pub use vigour::{Reprieve, Rise, VigourEffect, VigourMods};
 
 /// One degree: a cooldown's default (the areas' `serde` default).
@@ -343,7 +343,7 @@ pub struct TalentMods {
     pub magic: MagicMods,
     /// What the holder's senses get ([`SensesMods`], `talent/senses.rs`).
     pub senses: SensesMods,
-    /// What the holder's stealth, surprise, and exploits get ([`StealthMods`],
+    /// What the holder's stealth and sneak attacks get ([`StealthMods`],
     /// `talent/stealth.rs`).
     pub stealth: StealthMods,
     /// What the holder's movement and burden get ([`MovementMods`], `talent/movement.rs`).
@@ -419,8 +419,6 @@ impl TalentMods {
             A::Volley => self.martial.volley.is_some(),
             A::Sic => self.ally.sic.is_some(),
             A::Lurk => self.stealth.lurk.is_some(),
-            A::Exploit => self.stealth.exploit_active,
-            A::ThrownExploit => self.stealth.thrown_exploit,
             A::MerchantsEye => self.fortune.merchants_eye,
             A::FieldForge => self.craft.field_forge.is_some(),
             A::MakeDo => self.craft.make_do.is_some(),

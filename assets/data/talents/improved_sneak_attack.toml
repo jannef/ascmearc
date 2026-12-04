@@ -3,6 +3,6 @@ id = "improved_sneak_attack"
 name = "Improved sneak attack"
 tree = "class"
 granted = true
-description = "Your blows on a foe caught unawares cut deeper still, and every opening an exploit spends cuts twice as deep."
-effects = [{ kind = "sneak_step", value = 1 }, { kind = "exploit_dice", dice = "1d6" }]
-systems = ["combat", "stealth", "sneak_attack", "resources"]
+description = "Your blows on a foe caught unawares cut deeper still."
+effects = [{ kind = "sneak_step", value = 1 }]
+systems = ["combat", "stealth", "sneak_attack"]

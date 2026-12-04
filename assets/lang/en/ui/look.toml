@@ -31,7 +31,7 @@ text = "{name:bare}, {who:the} ({state:bare}){writhing:bare}{moves:bare}{wieldin
 
 # A seen creature: `who`, its kind or its name (with its grade word and what it is made of);
 # `state`, what shows in the brackets (`listed`: `ally`, `hostile`, how hurt it looks, the
-# statuses that show, `unaware`, `your_mark`); then, each empty or its clause: `services`
+# statuses that show, `unaware`); then, each empty or its clause: `services`
 # (`services`), `writhing`, `moves`, and its gear (`wielding`, `wearing`, `ready`).
 [creature]
 text = "{who:A} ({state:bare}){services:bare}{writhing:bare}{moves:bare}{wielding:bare}{wearing:bare}{ready:bare}"
@@ -267,10 +267,6 @@ text = "You, on {ground:bare}{here:bare}."
 # The player's kept beast whose name is not known.
 [your_companion]
 text = "Your companion"
-
-# The creature the player's openings are in.
-[your_mark]
-text = "your mark"
 
 # What lies on a cell, a zone.
 [zone_dark]

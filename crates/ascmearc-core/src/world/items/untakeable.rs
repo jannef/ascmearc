@@ -18,7 +18,7 @@
 //!   [`untakeable_in`]). A drop in an open shop never leaves the player's own things on its
 //!   floor, so nothing of theirs becomes the shop's goods but by a sale.
 //! - **Loosing and handing over** (`shop.rs::World::may_loose`, which all of these ask): a throw
-//!   (a throwing weapon, a flask, the thief's Thrown exploit, a weapon's thrown active), a shot
+//!   (a throwing weapon, a flask, a weapon's thrown active), a shot
 //!   of ammunition (one or a volley), a collar fastened on a beast, a gift to an escort, and the
 //!   item an enchanting, a salvage, a cut, a set, or a mending works on, and an enchanting's
 //!   spent ingredients.

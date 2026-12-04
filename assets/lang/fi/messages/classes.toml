@@ -1,4 +1,4 @@
-# The classes: class actives and their refusals, ki, Charge, Consecrate, talents given, openings,
+# The classes: class actives and their refusals, ki, Charge, Consecrate, talents given,
 # the business partner's stake, the prayer, Sanctuary, smites, songs, the stipend, Rage, Lurk,
 # Volley, War cry, Cackle. Roles as in the English file: `who` a creature, `keeper` a shopkeeper,
 # `missile` what flew, `what` a stack or a list or an object type; `status`, `name`, `talent`,
@@ -18,7 +18,6 @@ beside_it_already = { text = "Olet jo sen vieressä.", of = "396427" }
 cackle = { text = "Räkätät.", of = "bfce68" }
 cannot_charge_on_overworld = { text = "Et voi rynnäköidä maailmankartalla.", of = "ff3e23" }
 cannot_charge_while_swimming = { text = "Et voi rynnäköidä uidessasi.", of = "2270f8" }
-cannot_exploit_with = { text = "Et voi iskeä aukkoon {what:counted_ade}.", of = "01a1fd" }
 cannot_hallow_open_land = { text = "Avointa maata ei voi pyhittää: etsi paikka, jossa polvistua.", of = "ae4680" }
 cannot_kneel_in_water = { text = "Et voi polvistua veteen.", of = "e7a42a" }
 cannot_reason = { text = "Et voi: {reason:bare}.", of = "a58460" }
@@ -48,12 +47,10 @@ look_over_merchants_eye = { text = "Tarkastelet {what:counted_par} kauppiaan sil
 loose_a_volley = { text = "Ammut laukaussarjan!", of = "5487a9" }
 mind_already_still = { text = "Mielesi on jo tyyni.", of = "d9b486" }
 no_missile_weapon_ready = { text = "Sinulla ei ole ampuma-asetta valmiina.", of = "1c1e1e" }
-no_one_there = { text = "Siellä ei ole ketään.", of = "17fcac" }
 no_one_under_hex = { text = "Kukaan näkemistäsi ei ole kirouksesi alaisena.", of = "08559f" }
 no_quarrel_there = { text = "Sinulla ei ole siellä riitaa kenenkään kanssa.", of = "9803b9" }
 no_quarrel_with = { text = "Sinulla ei ole riitaa {who:gen} kanssa.", of = "017b57" }
 no_such_ability = { text = "Sinulla ei ole sellaista kykyä.", of = "f10090" }
-no_vital_spot = { text = "Sillä ei ole heikkoa kohtaa.", of = "897edd" }
 nobody_beside_to_kick = { text = "Vierelläsi ei ole ketään potkaistavaa.", of = "321715" }
 nobody_there_to_charge = { text = "Siellä ei näy ketään, jota kohti rynnäköidä.", of = "4b63a1" }
 nobody_there_to_strike = { text = "Siellä ei ole ketään lyötävää.", of = "efe8e1" }
@@ -63,14 +60,8 @@ nothing_to_consecrate = { text = "Täällä ei ole mitään pyhitettävää.", o
 nothing_to_defile = { text = "Täällä ei ole mitään häpäistävää.", of = "2f8913" }
 nothing_to_pray_for = { text = "Sinulla ei ole mitään, minkä puolesta rukoilla.", of = "bad2c6" }
 old_altar_answers = { text = "Jokin vanha kivessä vastaa sinulle.", of = "c40a97" }
-openings_in_guard = { text = "Olet löytänyt aukkoja {who:gen} puolustuksesta.", of = "5b0afd" }
-openings_in_guard_unseen = { text = "Olet löytänyt aukkoja näkymättömän vihollisen puolustuksesta.", of = "ddaec2" }
-openings_lost = { text = "Menetät löytämäsi aukot {who:gen} puolustuksessa.", of = "0d6c88" }
-openings_lost_unseen = { text = "Menetät löytämäsi aukot näkymättömän vihollisen puolustuksessa.", of = "0553db" }
-out_of_reach = { text = "Se on ulottumattomissa.", of = "12c2fe" }
 peace_broken = { text = "Rauha on rikottu.", of = "239e85" }
 pluck_from_air = { text = "Nappaat {missile:acc} ilmasta.", of = "4e04d6" }
-press_your_openings = { text = "Käytät löytämiäsi aukkoja hyväksesi.", of = "4fb79e" }
 quails = { text = "{who:Nom} kavahtaa!", of = "1113b9" }
 quails_and_flees = { text = "{who:Nom} kavahtaa ja pakenee luotasi.", of = "8ea511" }
 receive = { text = "Sinulle ojennetaan {what:counted_nom}.", of = "2a907a" }
@@ -98,11 +89,7 @@ stop_prayer_came = { text = "{came:bare}; keskeytät rukouksesi.", of = "6555d8"
 stop_rite_came = { text = "{came:bare}; keskeytät rituaalin.", of = "fc4bd3" }
 stop_the_rite = { text = "Keskeytät rituaalin.", of = "4b4e6c" }
 stop_your_prayer = { text = "Keskeytät rukouksesi.", of = "b20d16" }
-strike_at_opening = { text = "Isket aukkoon.", of = "f6c4de" }
 stun = { text = "Tainnutat {who:acc}.", of = "8022ac" }
-tear_into_every_opening = { text = "Iskeydyt jokaiseen aukkoon!", of = "b78a27" }
-throw_what_where = { text = "Mitä heität, ja minne?", of = "ba6c34" }
-throws_nothing = { text = "`{id:bare}` ei heitä mitään.", of = "f73bee" }
 too_late_to_lurk = { text = "Liian myöhäistä väijyä.", of = "802ac6" }
 too_little_mana = { text = "Sinulla on liian vähän manaa.", of = "8acd3a" }
 too_little_resource = { text = "Sinulla on liian vähän {name:par}.", of = "71c47b" }

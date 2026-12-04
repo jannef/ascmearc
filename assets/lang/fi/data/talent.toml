@@ -386,9 +386,6 @@ description = { text = "Nälkä tulee sinulle hitaammin, ja pilaantunut ruoka va
 [evil_eye]
 description = { text = "Luo pahan silmän katse lähellä näkemääsi viholliseen (loitsu, maksaa manaa): minuutin noiduttuna sen iskut osuvat huonommin.", of = "ce705f" }
 
-[exploit]
-description = { text = "Jokainen hallussasi oleva avaus menee yhteen iskuun yhteen suuntaan (kyky): salahyökkäys, tiesi vihollinen mitä tahansa, ja se viiltää syvemmälle jokaisesta käytetystä avauksesta. Vihollisella, jolla ei ole elintärkeitä kohtia, ei ole rakoa löydettäväksi.", of = "79a503" }
-
 [extra_arm]
 description = { text = "Kolmas käsivarsi omine kämmenineen: se pitää sitä, mitä heikompi käsi pitää, kevyttä asetta, joka lyö muiden rinnalla, tai kilpeä, joka suojaa ja tönäisee. Ihmiset eivät jaksa katsoa sinua pitkään.", of = "bf7704" }
 
@@ -609,7 +606,7 @@ description = { text = "Jokainen sinuun osuva isku tekee haarniskasi jälkeen va
 description = { text = "Tiedät, missä valitsemasi ase tekee eniten tuhoa, ja löydät sen kohdan useammin.", of = "179d72" }
 
 [improved_sneak_attack]
-description = { text = "Iskusi pahaa-aavistamattomaan viholliseen uppoavat vielä syvemmälle, ja jokainen Tilaisuusiskuun käytetty avaus viiltää kaksi kertaa syvemmälle.", of = "073704" }
+description = { text = "Iskusi pahaa-aavistamattomaan viholliseen uppoavat vielä syvemmälle.", of = "073704" }
 
 [inner_calm]
 description = { text = "Ki-voimaasi mahtuu enintään 2 enemmän, ja se palaa nopeammin.", of = "3f4e9a" }
@@ -698,9 +695,6 @@ description = { text = "Laukauksesi ja heittosi löytävät kauempaakin vihollis
 [lord_of_the_wild]
 description = { text = "Erämaa on sinun käskettävissäsi: kutsumasi pysyy vierelläsi, kunnes se surmataan, ja voit pitää rinnallasi jokaista kutsua yhden enemmän.", of = "330289" }
 
-[low_blow]
-description = { text = "Hiekkaa silmiin ennen veistä: tilaisuusiskusi jättävät vihollisen pökertyneeksi, alttiiksi seuraavalle iskullesi ja hitaaksi omaansa, ja jokainen käytetty avaus tekee niistä varmempia osumaan.", of = "443ff0" }
-
 [lucky]
 description = { text = "Puolituisen onni: pahasti harhaan menevän iskun voi yrittää uudestaan.", of = "554618" }
 
@@ -747,7 +741,7 @@ description = { text = "Jousesi ja varsijousesi löytävät ratkaisevan kohdan u
 description = { text = "Ei minkään mestari, mutta jokainen osaamasi ammatti käy hieman helpommin: jokainen taito, johon olet koulutettu, lasketaan korkeammaksi.", of = "720f89" }
 
 [master_thief]
-description = { text = "Salahyökkäyksesi löytävät ratkaisevan kohdan paljon useammin, ja tilaisuusiskusi sitä useammin, mitä useampia avauksia ne käyttävät; käytä viisi tai enemmän, niin osuva tilaisuusisku löytää sen aina.", of = "aff38b" }
+description = { text = "Salahyökkäyksesi löytävät ratkaisevan kohdan paljon useammin.", of = "aff38b" }
 
 [masters_hand]
 description = { text = "Mestarin käsi: jokainen laatuaste ja jokainen hionta tulee aiemmin.", of = "baa63b" }
@@ -868,9 +862,6 @@ description = { text = "Kätesi vapisevat: olet kömpelömpi kuin ennen.", of = 
 
 [paper_skinned]
 description = { text = "Ihosi on ohut kuin paperi: raskaat iskut haavoittavat sinua syvemmin, ja ansat satuttavat sinua enemmän.", of = "f6f7cc" }
-
-[patient_blade]
-description = { text = "Avauksesi haihtuvat hitaammin, ja vihollinen, jota olet työstänyt, antaa sinulle kaatuessaan kaksi avausta.", of = "10615a" }
 
 [patron]
 description = { text = "Varakas mesenaatti kaupungissa tilaa työtäsi: yksi hieno kappale kerrallaan, aineet etukäteen, maksu täysimääräisenä toimitettaessa.", of = "65d9b4" }
@@ -1094,9 +1085,6 @@ description = { text = "Pyhän vihan isku yhteen suuntaan (kyky, maksaa intoa): 
 [smith]
 description = { text = "Olit sepän oppipoikana: aloitat metallityöhön koulutettuna, mukanasi kolme teräsharkkoa, ja sepäntaitosi kasvaa niin kuin sepän.", of = "a04254" }
 
-[sneak_attack]
-description = { text = "Löydät ratkaisevan kohdan vihollisesta, joka ei ole nähnyt sinun tulevan (salahyökkäys); jokainen osuva salahyökkäys antaa sinulle avauksen (avaukset: ne haihtuvat ajan myötä).", of = "c73f19" }
-
 [soft_footed]
 description = { text = "Paksut, äänettömät anturat: askeleesi ovat hiljaisempia.", of = "a77b6a" }
 
@@ -1222,9 +1210,6 @@ description = { text = "Saa ääni kuulumaan lähellä näkemästäsi paikasta (
 
 [thrower]
 description = { text = "Heittoaseet osuvat käsissäsi 1 kovemmin, ja heität hieman nopeammin.", of = "7409f5" }
-
-[thrown_exploit]
-description = { text = "Jokainen hallussasi oleva avaus menee yhteen heittoon näkemääsi vihollista kohti (kyky): Tilaisuusiskun isku heitetyn veitsen viemänä, kun kohde on ulottumattomissa. Se lentää vain niin kauas kuin salahyökkäys ulottuu, ja tarvitsee esteettömän linjan.", of = "4139d5" }
 
 [thunder_throated]
 description = { text = "Myrsky rinnassasi: voit puhaltaa pitkän salamanräsähdyksen, ja salama vaivaa sinua vähemmän.", of = "55eec9" }

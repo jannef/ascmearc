@@ -40,7 +40,7 @@ impl Actor {
     }
 
     /// Whether its pool of `resource` is one a Wakes power it wears lent it, not its own Rage's:
-    /// such a pool only decays (`World::build_resources` builds it never).
+    /// such a pool only decays (`World::gain_resource` builds it never).
     pub(in crate::world) fn lent_pool(&self, content: &Content, resource: ResourceId) -> bool {
         self.wakes(content).is_some_and(|(_, _, r)| r == resource)
             && self.talent_mods(content).martial.rage != Some(resource)

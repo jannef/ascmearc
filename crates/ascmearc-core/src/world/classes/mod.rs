@@ -1,4 +1,4 @@
-//! Classes and their abilities (docs/dev/progression.md, openings.md).
+//! Classes and their abilities (docs/dev/progression.md).
 
 mod ascetic;
 mod charge;
@@ -10,11 +10,9 @@ mod defile_ground;
 pub(in crate::world) mod focus;
 pub(in crate::world) mod invest;
 mod jack;
-pub(in crate::world) mod mark;
 mod merchants_eye;
 mod oath_paid;
 mod onset;
-mod openings;
 mod rage;
 pub(in crate::world) mod rite;
 pub(in crate::world) mod sanctuary;
@@ -38,10 +36,8 @@ cfg_if! {
         mod invest_tests;
         mod ki_tests;
         mod lullaby_tests;
-        mod mark_tests;
         mod merchants_eye_tests;
         mod oath_paid_tests;
-        mod openings_tests;
         mod rite_price_tests;
         mod rite_tests;
         mod sanctuary_tests;

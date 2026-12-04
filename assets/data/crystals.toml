@@ -47,7 +47,7 @@ nature = "the grave and the shadow"
 tags = ["undead", "skeleton", "spirit", "demon", "devil", "yugoloth", "fiend", "cultist", "hag"]
 families = [
     "necrotic_damage", "necrotic_resistance", "poison_damage", "critical_chance",
-    "critical_multiplier", "mana_on_kill", "stamina_on_kill", "stealth", "steal", "openings",
+    "critical_multiplier", "mana_on_kill", "stamina_on_kill", "stealth", "steal",
     "spell_critical", "bane",
 ]
 
@@ -102,7 +102,7 @@ tags = ["vermin", "marsh-thing", "eyeless", "kobold", "goblin", "archer"]
 families = [
     "poison_damage", "poison_resistance", "acid_damage", "acid_resistance", "dexterity", "dodge",
     "movement_speed", "attack_speed", "range", "max_dexterity", "natural_armour", "weight",
-    "stealth", "steal", "openings", "open_lock", "disable_device", "traps", "tumble", "balance",
+    "stealth", "steal", "open_lock", "disable_device", "traps", "tumble", "balance",
     "athletics", "survival", "search", "spot", "listen", "hunger", "disease", "potions",
 ]
 
@@ -272,9 +272,6 @@ word = "haggling"
 [[family]]
 category = "open_lock"
 word = "lockpicking"
-[[family]]
-category = "openings"
-word = "guile"
 [[family]]
 category = "parry"
 word = "the parry"

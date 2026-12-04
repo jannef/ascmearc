@@ -62,36 +62,5 @@ pub(super) fn text(content: &Content, effect: &StealthEffect) -> String {
              unless it was already hunting you; refused with a hostile you see beside you",
             status(&id)
         ),
-        StealthEffect::Exploit => "active (the time of a melee attack), in a direction: every \
-                                  opening you hold spent on one blow that is a sneak attack \
-                                  whatever the foe knows (its damage multiplied; the foe \
-                                  keeps its Defence); refused with no \
-                                  opening, at another than the creature your openings are in, \
-                                  and at a thing you see without vitals"
-            .to_string(),
-        StealthEffect::ThrownExploit => "active (the time of a throw), something to throw and a \
-                                        creature you see: Exploit's blow as a throw, every \
-                                        opening you hold spent on a sneak attack whatever the \
-                                        foe knows, with every increment of an exploit; within \
-                                        the item's throw range and 6 cells (Long reach's \
-                                        farther), the line clear as far as you see; refused as \
-                                        Exploit is, and for a flask"
-            .to_string(),
-        StealthEffect::ExploitDice { dice } => format!(
-            "an exploit that hits does +{dice} damage per opening spent, after Protection, never \
-             multiplied by a critical"
-        ),
-        StealthEffect::ExploitToHit { value } => {
-            format!("an exploit is {} to hit per opening spent", signed(value))
-        }
-        StealthEffect::ExploitStatus { status: id } => format!(
-            "an exploit that hits leaves the foe {} (1 degree)",
-            status(&id)
-        ),
-        StealthEffect::ExploitThreat { value, sure_at } => format!(
-            "an exploit threatens a critical {value} lower per opening spent (never below 2); \
-             with {sure_at} or more spent, it is a critical whenever it hits, with no \
-             confirmation roll"
-        ),
     }
 }

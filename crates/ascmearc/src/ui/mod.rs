@@ -733,7 +733,6 @@ fn draw_messages(
             AimKind::Fire => view.ready_to_fire().map(|(_, item, _)| item),
             AimKind::Throw(item)
             | AimKind::Zap(item)
-            | AimKind::ThrownExploit(item)
             | AimKind::Read(item) => Some(item),
             AimKind::Ability(_) => None,
         };

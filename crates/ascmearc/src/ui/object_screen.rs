@@ -69,9 +69,6 @@ pub enum ObjectList {
     PickUp,
     /// The throwing weapons in the inventory: choose one to throw.
     Throw,
-    /// The throwing weapons in the inventory but flasks: choose one to throw in a thrown exploit
-    /// (the thief's Thrown exploit; `world/classes/openings.rs`), then where.
-    ThrownExploit,
     /// Food lying here, then food in the pack: choose one to eat.
     Eat,
     /// The scrolls and grimoires in the pack: choose one to read.
@@ -141,11 +138,10 @@ enum Rows {
 
 /// The lists a screen's name opens by itself: all but the identify list, which reads the scroll
 /// chosen on the read list beneath, or the ability used.
-const BY_NAME: [ObjectList; 13] = [
+const BY_NAME: [ObjectList; 12] = [
     ObjectList::Inventory,
     ObjectList::PickUp,
     ObjectList::Throw,
-    ObjectList::ThrownExploit,
     ObjectList::Eat,
     ObjectList::Read,
     ObjectList::Temper,
@@ -194,13 +190,6 @@ impl ObjectList {
                 T::TITLE_THROW,
                 T::EMPTY_THROW,
                 ItemList::Throw,
-                T::VERB_CHOOSE,
-            ),
-            ObjectList::ThrownExploit => list(
-                ScreenName::ThrownExploit,
-                T::TITLE_THROWN_EXPLOIT,
-                T::EMPTY_THROWN_EXPLOIT,
-                ItemList::ThrownExploit,
                 T::VERB_CHOOSE,
             ),
             ObjectList::Eat => list(
@@ -668,9 +657,6 @@ impl ObjectScreen {
                 }),
                 None => ScreenAction::Stay,
             },
-            (ObjectList::ThrownExploit, item) => {
-                ScreenAction::Aim(AimKind::ThrownExploit(item.position()))
-            }
             (ObjectList::Throw, item) => ScreenAction::Aim(AimKind::Throw(item.position())),
             // A list that only acts on the stack chosen (Temper, Salvage, Give, ...).
             (list, item) => match list.spec().act {

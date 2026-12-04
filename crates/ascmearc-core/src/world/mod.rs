@@ -124,7 +124,7 @@ mod allies;
 // progression.md, experience.md, stats.md, skills.md, alignment.md, resources.md).
 mod character;
 
-// Classes and their abilities (docs/dev/progression.md, openings.md).
+// Classes and their abilities (docs/dev/progression.md).
 mod classes;
 
 // Faith and prayer (docs/dev/faith.md, prayer.md).
@@ -993,7 +993,6 @@ impl World {
             split_from: None,
             ally: None,
             risen: None,
-            mark: None,
             alignment: content.alignment().map(|_| alignment),
             alignment_override: None,
             faith,
@@ -1677,9 +1676,6 @@ impl World {
             Action::Use(active, dir) => return self.use_class(*active, *dir, events),
             Action::UseAt(active, at) => return self.use_class_at(*active, *at, events),
             Action::UseOn(active, item) => return self.use_class_on(*active, *item),
-            Action::UseThrow(active, item, at) => {
-                return self.use_class_throw(*active, *item, *at, events);
-            }
             Action::Gift(active, at) => return self.use_gift(*active, *at, events),
             // A `use:ID` that names no spell but a weapon active is that active.
             Action::Cast(id, at)

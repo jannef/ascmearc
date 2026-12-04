@@ -100,7 +100,7 @@ impl World {
     }
 
     /// How fast `resource` changes over time for actor `id` now, in percent of its normal pace:
-    /// 100, what its talents add (Steady hand's focus +50, Patient blade's openings -50), and
+    /// 100, what its talents add (Steady hand's focus +50), and
     /// what it wears adds for that pool (of Breath's `resource_rate`), never below 0; but none
     /// while the player rests for one that does not change while resting (`resting = false`).
     /// The one place that decides it.
@@ -195,12 +195,6 @@ impl World {
     /// and its talents' builds: Blood frenzy's rage a kill), each by its amount, up to its
     /// maximum. Resources it does not hold are not built.
     pub(crate) fn gain_resource(&mut self, id: ActorId, on: Build) {
-        self.build_resources(id, on, true);
-    }
-
-    /// [`World::gain_resource`], the pools `marked` in data (Openings) built only when `marked`
-    /// says they may be (the attack was at the holder's mark, or none stands: `mark.rs`).
-    pub(in crate::world) fn build_resources(&mut self, id: ActorId, on: Build, marked: bool) {
         let Some(actor) = self.state.actors.get(&id) else {
             return;
         };
@@ -216,7 +210,6 @@ impl World {
                 .filter_map(|u| u.resource_build),
         );
         let gains: Vec<(ResourceId, u16, u16)> = (actor.resources.iter())
-            .filter(|pool| marked || !self.content.resource(pool.resource).marked)
             // A rage a unique lent only decays (`wakes.rs`).
             .filter(|pool| !actor.lent_pool(&self.content, pool.resource))
             .filter_map(|pool| {

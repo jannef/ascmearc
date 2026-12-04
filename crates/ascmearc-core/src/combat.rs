@@ -269,8 +269,7 @@ pub struct Profile {
     pub sneak: u32,
     /// Added to the roll that confirms a critical, on top of the to-hit (Peerless).
     pub confirm: i32,
-    /// Every hit is a critical, with no confirmation roll (the
-    /// Master thief's exploit of five or more).
+    /// Every hit is a critical, with no confirmation roll (Vital strike, Sic 'em's Savage).
     pub sure_critical: bool,
     /// Dice rolled with every roll of the damage, after its own (a magic weapon's "adds 1d4
     /// damage").
@@ -621,7 +620,7 @@ pub fn strike_with(profile: &Profile, target: &Target, rng: &mut Rng, reroll_fum
         |k| target.resistances.get(Some(k)),
         |k| target.protection.against(Some(k)),
     );
-    // A sure critical (an exploit of five at 60) asks no confirmation: no draw.
+    // A sure critical (Vital strike, Savage) asks no confirmation: no draw.
     let threat = natural >= i32::from(profile.threat);
     let confirmed = profile.sure_critical
         || (threat && hits(roll_natural(rng), profile.to_hit + profile.confirm, dv));

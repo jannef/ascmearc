@@ -252,10 +252,6 @@ text = "Olet {ground:bare}{here:bare}."
 of = "c1fb88"
 text = "Seuralaisesi"
 
-[your_mark]
-of = "0b1901"
-text = "kohteesi"
-
 [zone_dark]
 of = "e213bc"
 text = "pimeyden peitossa"

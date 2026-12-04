@@ -253,10 +253,6 @@ fn read_more(content: &Content, a: Ability) -> String {
                 )
             },
         ),
-        Ability::Class(ClassActive::Exploit) => page("Exploit", "openings.md#exploit"),
-        Ability::Class(ClassActive::ThrownExploit) => {
-            page("Thrown exploit", "openings.md#thrown-exploit")
-        }
         Ability::Class(ClassActive::Inspire | ClassActive::Lullaby) => page("Songs", "#songs"),
         Ability::Class(ClassActive::CallFamiliar) => page("Familiars", "familiars.md"),
         Ability::Class(ClassActive::FieldForge) => page(

@@ -110,7 +110,6 @@ pub(in crate::world) fn beside(world: &mut World, creature: &str, hp: i32) -> Ac
         summoner: None,
         ally: None,
         risen: None,
-        mark: None,
         alignment_override: None,
         faith: None,
         inventory: Vec::new(),
@@ -152,7 +151,8 @@ fn a_level_brings_its_abilities_and_says_so() {
     assert_eq!(restored.state_hash(), w.state_hash());
     // A run on the scenario's own character has its class's too (the showcase's thief).
     let plain = World::new(BUILTIN.clone(), "showcase", Some(7)).expect("world");
-    assert_eq!(class_rows(&plain), ["Sneak attack", "Exploit"]);
+    // The thief gains its first at level 6 (Lurk): none at 1.
+    assert!(class_rows(&plain).is_empty());
 }
 
 #[test]

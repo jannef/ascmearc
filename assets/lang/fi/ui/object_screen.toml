@@ -123,10 +123,6 @@ text = "Sinulla ei ole metalliasetta tai -haarniskaa työstettäväksi."
 of = "b489ac"
 text = "Sinulla ei ole mitään heitettävää."
 
-[empty_thrown_exploit]
-of = "ea29cf"
-text = "Sinulla ei ole mitään heitettävää aukkoon."
-
 [empty_whittle]
 of = "bb643a"
 text = "Sinulla ei ole puista asetta vuoltavaksi."
@@ -270,10 +266,6 @@ text = "Karkaise"
 [title_throw]
 of = "8570ec"
 text = "Heitä"
-
-[title_thrown_exploit]
-of = "47a94a"
-text = "Heitto aukkoon"
 
 [title_whittle]
 of = "2bfb4a"

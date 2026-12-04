@@ -104,9 +104,6 @@ text = "You carry no metal arms or armour to work."
 [empty_throw]
 text = "You have nothing to throw."
 
-[empty_thrown_exploit]
-text = "You have nothing to throw into an opening."
-
 [empty_whittle]
 text = "You carry no wooden weapon to whittle."
 
@@ -218,9 +215,6 @@ text = "Temper"
 
 [title_throw]
 text = "Throw"
-
-[title_thrown_exploit]
-text = "Thrown exploit"
 
 [title_whittle]
 text = "Whittle"

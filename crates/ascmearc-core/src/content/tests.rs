@@ -1752,3 +1752,42 @@ fn nothing_is_left_of_the_initiative_check_or_surprised() {
         }
     }
 }
+
+#[test]
+fn nothing_is_left_of_the_openings() {
+    // The thief design's slice 3 (#2651): the openings, the mark, Exploit and its ladder, and
+    // the talents that built or spent them are gone, and no shipped data names them.
+    let content = builtin();
+    assert!(content.resource_id("openings").is_none());
+    let gone = [
+        "sneak_attack",
+        "exploit",
+        "thrown_exploit",
+        "low_blow",
+        "patient_blade",
+    ];
+    for gone in gone {
+        assert!(
+            content.talents().iter().all(|(_, t)| t.id != gone),
+            "{gone}"
+        );
+    }
+    let files = ContentFiles::builtin();
+    for path in files.paths().filter(|p| p.ends_with(".toml")) {
+        let text = files.get(path).expect("listed");
+        let words = [
+            "\"openings\"",
+            "of_guile",
+            "\"exploit",
+            "thrown_exploit",
+            "low_blow",
+            "patient_blade",
+            "mark_kill",
+            "opening = true",
+            "marked = true",
+        ];
+        for word in words {
+            assert!(!text.contains(word), "{path} names {word}");
+        }
+    }
+}

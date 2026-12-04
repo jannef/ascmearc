@@ -287,7 +287,7 @@ fn events_build_what_is_held_up_to_its_maximum() {
     );
     run(
         &mut w,
-        "resource:inspiration resource:openings resource:rage",
+        "resource:inspiration resource:focus resource:rage",
     );
     w.gain_resource(player, Build::Kill);
     assert_eq!(
@@ -295,10 +295,8 @@ fn events_build_what_is_held_up_to_its_maximum() {
         Some(1),
         "a kill builds inspiration"
     );
-    assert_eq!(held(&w, "openings"), Some(0), "but not openings");
+    assert_eq!(held(&w, "focus"), Some(10), "but not focus");
     assert_eq!(held(&w, "rage"), Some(15), "and rage, three a kill");
-    w.gain_resource(player, Build::SneakAttack);
-    assert_eq!(held(&w, "openings"), Some(1));
     for _ in 0..9 {
         w.gain_resource(player, Build::Kill);
     }

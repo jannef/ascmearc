@@ -1,6 +1,6 @@
 # The classes (`world/classes/`): the class actives and their refusals, the ascetic's ki tricks,
-# Charge, Consecrate, the classes' talents given, the mark of openings, and the business
-# partner's stake; Exploit, the merchant's eye, the prayer, Sanctuary, the smites, the songs, the
+# Charge, Consecrate, the classes' talents given, and the business partner's stake; the
+# merchant's eye, the prayer, Sanctuary, the smites, the songs, the
 # stipend, Rage, Lurk, Volley, War cry, and Cackle. Ids alphabetical (`docs/dev/localization.md`
 # "Literal lines"). The lines the data writes (a talent's handed-out `news`, a resource's
 # `lacking`, the prayer's words) are lines of data, said by their keys (`content/data_line.rs`).
@@ -33,8 +33,6 @@ beside_it_already = "You are beside it already."
 cackle = "You cackle."
 cannot_charge_on_overworld = "You cannot charge on the overworld."
 cannot_charge_while_swimming = "You cannot charge while swimming."
-# `what`: the stack, as the player knows it.
-cannot_exploit_with = "You cannot exploit an opening with {what:a}."
 cannot_hallow_open_land = "The open land cannot be hallowed: find a place to kneel."
 cannot_kneel_in_water = "You cannot kneel in water."
 # `reason`: why the ability cannot be used, in words.
@@ -72,13 +70,11 @@ look_over_merchants_eye = "You look over {what:a} with a merchant's eye."
 loose_a_volley = "You loose a volley!"
 mind_already_still = "Your mind is already still."
 no_missile_weapon_ready = "You have no missile weapon ready."
-no_one_there = "There is no one there."
 no_one_under_hex = "No one you see is under your hex."
 no_quarrel_there = "You have no quarrel there."
 # `who`: the creature that is no foe of the player's.
 no_quarrel_with = "You have no quarrel with {who:the}."
 no_such_ability = "You have no such ability."
-no_vital_spot = "It has no vital spot."
 nobody_beside_to_kick = "There is nobody beside you to kick."
 nobody_there_to_charge = "There is nobody there you see to charge."
 nobody_there_to_strike = "There is nobody there to strike."
@@ -87,19 +83,11 @@ nothing_ready_to_shoot = "You have nothing ready to shoot."
 nothing_to_consecrate = "There is nothing here to consecrate."
 nothing_to_defile = "There is nothing here to defile."
 nothing_to_pray_for = "You have nothing to pray for."
-# `who`: the mark, the creature whose guard the openings are in.
 # The rite took an old altar that still answered: said before the wrath it brings.
 old_altar_answers = "Something old in the stone answers you."
-openings_in_guard = "Your openings are in {who:poss} guard."
-openings_in_guard_unseen = "Your openings are in an unseen foe's guard."
-# `who`: the mark the openings were on.
-openings_lost = "Your openings on {who:the} are lost."
-openings_lost_unseen = "Your openings on an unseen foe are lost."
-out_of_reach = "That is out of reach."
 peace_broken = "The peace is broken."
 # `missile`: what flew, a shot's or a throw's object or a trap's noun.
 pluck_from_air = "You pluck {missile:the} from the air."
-press_your_openings = "You press your openings."
 # `who`: the creature the smite frightened.
 quails = "{who:The} quail{who:s}!"
 # `who`: the creature the war cry cowed.
@@ -138,13 +126,8 @@ stop_prayer_came = "{came:bare}; you stop your prayer."
 stop_rite_came = "{came:bare}; you break off the rite."
 stop_the_rite = "You break off the rite."
 stop_your_prayer = "You stop your prayer."
-strike_at_opening = "You strike at the opening."
 # `who`: the creature the player's palm stunned.
 stun = "You stun {who:the}."
-tear_into_every_opening = "You tear into every opening!"
-throw_what_where = "Throw what, and where?"
-# `id`: the class active as typed (dev).
-throws_nothing = "`{id:bare}` throws nothing."
 too_late_to_lurk = "Too late to lurk."
 too_little_mana = "You have too little mana."
 # `name`: the resource the player holds too little of ("ki").
