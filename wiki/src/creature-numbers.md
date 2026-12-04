@@ -104,10 +104,7 @@ and 950 to 1050 for the rank and file of a people (orcs, hobgoblins, drow, duerg
 
 These are the creatures with a craft for [surprise](status-list.md#status-surprised).
 
-- Their **[sneak attack](skills.md#skill-sneak-attack)** adds its dice to a hit that finds you
-  unaware or surprised. It also makes it harder for you to keep your wits: the difficulty column
-  is 13 plus this, against your [Dexterity](stats.md#stat-dexterity) and your own
-  [initiative](skills.md#skill-initiative).
+- Every creature makes [sneak attacks](sneak-attacks.md) as you do: it needs no skill for them.
 - Their **initiative** helps them keep their wits when you catch them unawares, and saves them
   time if they do not.
 - Their **[spot](skills.md#skill-spot)** helps them [notice](skill-uses.md#being-noticed) you.

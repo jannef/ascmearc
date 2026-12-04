@@ -171,10 +171,10 @@
 # Skills (never shown to the player): skills, the skills it is trained in, by
 # skill id (skills/), with fixed values (0 to 999); every other skill is untrained. The player's
 # come from their race and class, not from here. Creatures do not train (yet). Those of surprise
-# work for creatures as for the player: sneak_attack (dice on a hit that finds its target unaware,
-# and a harder initiative check for it), initiative (keeping its wits when caught unawares), and
+# work for creatures as for the player: initiative (keeping its wits when caught unawares), and
 # spot (its Notice: on its side of the noticing check, surprise.toml [notice]), stealth (its
-# Hide, on a watcher's noticing check for it).
+# Hide, on a watcher's noticing check for it). Every creature sneak-attacks as the player does
+# (surprise.toml's [sneak]): no skill needed.
 #
 # Loot: loot, the chance in percent (default 0) that it drops a magic or
 # rare item where it dies, besides what it carried; the item level is the level's.

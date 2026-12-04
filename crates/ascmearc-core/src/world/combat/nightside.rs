@@ -11,7 +11,7 @@
 //!   target's is `lit_from` or more, both on the current level as a normal eye perceives it (the
 //!   light the status bar's Light reads: `sight::light`, bounce light too). If so the attack gets
 //!   its `to_hit` and finds the target flat-footed ([`World::caught_in_light`]: no Dexterity or
-//!   Dodge), and the attacker's sneak dice apply (`ambush.rs::sneaks`, as if unaware). It is
+//!   Dodge), and it is a sneak attack (`ambush.rs::sneaks`, counted as unaware). It is
 //!   not surprise: no initiative check and no Surprised.
 //!
 //! No draw and no saved state.

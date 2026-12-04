@@ -408,12 +408,11 @@ fn surprise(w: &mut World, target: ActorId) {
     w.afflict(target, surprised, 1, None, &mut Vec::new());
 }
 
-/// The player, with `sneak` in Sneak attack and `ranks`, attacks the post `ahead` by `action`
-/// (a blow or a shot), the post Surprised before each attack when `surprised`, until one hits:
-/// the post's `status` then.
+/// The player, with `ranks`, attacks the post `ahead` by `action` (a blow or a shot), the post
+/// Surprised before each attack when `surprised`, until one hits: the post's `status` then.
 fn sneak_status(
     (map, ahead): (&str, (i32, i32)),
-    (sneak, ranks_of): (u16, &[(&str, u8)]),
+    ranks_of: &[(&str, u8)],
     (action, surprised, status): (Action, bool, &str),
 ) -> u16 {
     let mut w = world(map);
@@ -433,7 +432,6 @@ fn sneak_status(
         give(&mut w, player, "dagger");
     }
     ranks(&mut w, player, ranks_of);
-    super::vitals_tests::train(&mut w, "sneak_attack", sneak);
     let kind = match action {
         Action::Fire(_) => AttackKind::Ranged,
         _ => AttackKind::Melee,
@@ -452,50 +450,44 @@ fn sneak_status(
 
 #[test]
 fn knife_in_the_dark_bleeds_a_foe_a_dagger_sneak_attacks() {
-    let bled = |rank: u8, sneak: u16, surprised: bool| {
+    let bled = |rank: u8, surprised: bool| {
         let fight = ("#####\n#@p.#\n#####\n", (2, 1));
         let ranks = [("daggers", rank)];
-        sneak_status(
-            fight,
-            (sneak, &ranks),
-            (Action::Move(Dir::E), surprised, "bleeding"),
-        )
+        sneak_status(fight, &ranks, (Action::Move(Dir::E), surprised, "bleeding"))
     };
-    assert_eq!(bled(5, 10, true), bled(4, 10, true) + 1, "the vein found");
-    // Only when the dice land: not on a foe that is ready, nor without the dice.
-    assert_eq!(bled(5, 10, false), bled(4, 10, false));
-    assert_eq!(bled(5, 0, true), bled(4, 0, true));
+    // Anyone's dagger sneak attack: no skill needed for it.
+    assert_eq!(bled(5, true), bled(4, true) + 1, "the vein found");
+    // Only on a sneak attack: not on a foe that is ready.
+    assert_eq!(bled(5, false), bled(4, false));
 }
 
 #[test]
 fn hunters_shot_pins_a_foe_a_shot_sneak_attacks() {
-    let pinned = |rank: u8, sneak: u16, surprised: bool| {
+    let pinned = |rank: u8, surprised: bool| {
         let fight = ("#######\n#@..p.#\n#######\n", (4, 1));
         let ranks = [("bows", 1), ("marksman", rank)];
         sneak_status(
             fight,
-            (sneak, &ranks),
+            &ranks,
             (Action::Fire(Pos::new(4, 1)), surprised, "pinned"),
         )
     };
-    let landed = pinned(6, 10, true);
+    let landed = pinned(6, true);
     assert!((1..=2).contains(&landed), "pinned a turn or two: {landed}");
-    assert_eq!(pinned(5, 10, true), 0, "not below the rank");
-    assert_eq!(pinned(6, 10, false), 0, "not on a foe that is ready");
-    assert_eq!(pinned(6, 0, true), 0, "not without the dice");
+    assert_eq!(pinned(5, true), 0, "not below the rank");
+    assert_eq!(pinned(6, false), 0, "not on a foe that is ready");
 }
 
 #[test]
 fn the_sneak_attack_trigger_draws_nothing_without_the_rank() {
-    // A sneak attack with the dice but no qualifying rank: the same draws with and without
-    // the abilities' data.
+    // A sneak attack with no qualifying rank: the same draws with and without the abilities'
+    // data.
     let run = |abilities: bool| {
         let content = content("#####\n#@p.#\n#####\n", abilities);
         let mut w = World::new(content, "wa_yard", None).expect("world");
         let (player, post) = (w.player_id(), at(&w, 2, 1));
         give(&mut w, player, "dagger");
         ranks(&mut w, player, &[("daggers", 4)]);
-        super::vitals_tests::train(&mut w, "sneak_attack", 10);
         let mut hashes = Vec::new();
         for _ in 0..6 {
             surprise(&mut w, post);

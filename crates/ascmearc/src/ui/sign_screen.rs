@@ -223,6 +223,7 @@ impl SignScreen {
         let lines = self.lines(inner - 2);
         let title = format!(" {} ", ui(T::TITLE));
         let panel = Panel::new(console, &title, WIDTH, lines.len() as i32 + 5);
+        panel.glaze(console);
         let x = panel.inner_x();
         let footer_y = panel.y + panel.h - 2;
         for (y, (line, look, at)) in (panel.y + 2..).zip(&lines) {

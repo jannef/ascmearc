@@ -1,7 +1,6 @@
-//! Vitals (`Content::has_vitals`, `ambush.rs`): what has
-//! none is immune to criticals (no confirmation drawn) and to sneak attacks, but is surprised
-//! like anyone; Anatomist finds them in bones and constructs; without the surprise rules
-//! everything has them.
+//! Vitals (`Content::has_vitals`, `ambush.rs`): against what has none the critical and the
+//! sneak multipliers are each one less, never below ×1 (a threat still confirmed), but it is
+//! surprised like anyone; without the surprise rules everything has them.
 
 use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
@@ -96,14 +95,15 @@ pub(in crate::world) fn train(w: &mut World, skill: &str, value: u16) {
     *skills = all.into_iter().collect();
 }
 
-/// The player's blow at `target`, as sure to hit as it can be and a critical whenever it hits
-/// (`sure`) or threatening on every hit (not `sure`): how it struck.
-fn blow(w: &mut World, target: ActorId, sure: bool) -> Strike {
+/// The player's blow at `target` with a ×`crit` critical, as sure to hit as it can be and a
+/// critical whenever it hits (`sure`) or threatening on every hit (not `sure`): how it struck.
+fn blow(w: &mut World, target: ActorId, sure: bool, crit: u8) -> Strike {
     let player = w.state.player;
     let mut profile = w.state.player().melee(w.content());
     profile.to_hit += 40;
     profile.sure_critical = sure;
     profile.threat = 2;
+    profile.crit = crit;
     let mut events = Vec::new();
     w.attack_with(
         player,
@@ -143,58 +143,58 @@ fn what_has_no_vitals_by_rule_and_by_data() {
         .and_then(|c| content.creature_id(&c.id))
         .expect("an animated object");
     assert!(!content.has_vitals(animated));
-    // The sides the blows strike say so.
-    for (id, immune) in [("goblin", false), ("skeleton", true), ("draugr", false)] {
-        assert_eq!(w.target_of(one(&w, id)).no_criticals, immune, "{id}");
+    // The sides the blows strike say so: one less.
+    for (id, less) in [("goblin", 0), ("skeleton", 1), ("draugr", 0)] {
+        assert_eq!(w.target_of(one(&w, id)).vitals_less, less, "{id}");
     }
     // Without the surprise rules everything has vitals.
     let plain = world(false);
     for id in ["skeleton", "ghost", "mud_golem", "vt_stone"] {
-        assert!(!plain.target_of(one(&plain, id)).no_criticals, "{id}");
+        assert_eq!(plain.target_of(one(&plain, id)).vitals_less, 0, "{id}");
     }
 }
 
 #[test]
-fn no_critical_lands_on_a_thing_without_vitals() {
+fn a_critical_on_a_thing_without_vitals_is_one_less() {
+    // A ×2 critical comes to ×1 on the skeleton: a plain hit; a ×3 one to ×2, still a critical.
     let mut w = world(true);
     let (goblin, skeleton) = (one(&w, "goblin"), one(&w, "skeleton"));
     for sure in [true, false] {
-        let mut criticals = 0;
+        let (mut criticals, mut bone) = (0, 0);
         for _ in 0..40 {
-            match blow(&mut w, skeleton, sure) {
+            match blow(&mut w, skeleton, sure, 2) {
                 Strike::Hit { critical } => assert!(!critical, "a plain hit"),
                 other => assert!(!other.is_hit()),
             }
-            if blow(&mut w, goblin, sure) == (Strike::Hit { critical: true }) {
+            if blow(&mut w, skeleton, sure, 3) == (Strike::Hit { critical: true }) {
+                bone += 1;
+            }
+            if blow(&mut w, goblin, sure, 2) == (Strike::Hit { critical: true }) {
                 criticals += 1;
             }
         }
         assert!(criticals > 20, "the goblin has vitals: {criticals}");
+        assert!(bone > 20, "a ×3 critical is ×2 on bone: {bone}");
     }
 }
 
 #[test]
-fn no_sneak_dice_land_on_a_thing_without_vitals_though_it_is_surprised() {
+fn a_thing_without_vitals_is_sneak_attacked_and_surprised_like_anyone() {
+    // It is a sneak attack all the same: its multiplier is one less (`combat.rs`).
     let mut w = world(true);
     let player = w.state.player;
-    train(&mut w, "sneak_attack", 100);
     for id in ["goblin", "skeleton", "ghost", "draugr", "mud_golem"] {
         let them = one(&w, id);
         lull(&mut w, them);
-    }
-    for (id, sneaks) in [
-        ("goblin", true),
-        ("draugr", true),
-        ("skeleton", false),
-        ("ghost", false),
-        ("mud_golem", false),
-    ] {
-        assert_eq!(w.sneaking(player, one(&w, id), false), sneaks, "{id}");
+        assert!(w.sneaking(player, them, false), "{id}");
     }
     // The skeleton is caught unawares all the same: a sleeper wakes Surprised.
     let skeleton = one(&w, "skeleton");
     let mut events = Vec::new();
     w.startle(skeleton, Some(player), &mut events);
     assert!(w.surprised(skeleton));
-    assert!(!w.sneaking(player, skeleton, false));
+    assert!(
+        w.sneaking(player, skeleton, false),
+        "Surprised: flat-footed"
+    );
 }

@@ -350,3 +350,25 @@ fn a_beast_gone_mid_try_is_the_beast() {
     w.tame(taming, &mut Vec::new());
     assert_eq!(last(&w), "The beast leaves your side; you stop taming it.");
 }
+
+/// #2708: a beast is never fed what a quest asks for (`untakeable.rs`): the next food goes.
+#[test]
+fn a_quests_food_is_never_fed_to_a_beast() {
+    let mut w = world_with("hound", None, "commoner", "\"apple*3\", \"dried_meat*2\"");
+    let count = |w: &World, id: &str| -> u32 {
+        let o = w.content().object_id(id).expect(id);
+        (w.state.player().inventory.iter())
+            .filter(|s| s.object == o)
+            .map(|s| s.count)
+            .sum()
+    };
+    let apple = w.content().object_id("apple").expect("apple");
+    assert!(
+        w.quest_objects().contains(&apple),
+        "a quest asks for apples"
+    );
+    train(&mut w, Some(200));
+    tame(&mut w);
+    assert_eq!(count(&w, "apple"), 3, "the apples kept");
+    assert_eq!(count(&w, "dried_meat"), 1, "the meat fed");
+}

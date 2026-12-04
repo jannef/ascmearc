@@ -514,6 +514,33 @@ pub struct Visit<'a> {
     pub dropped: Option<&'a std::collections::BTreeSet<String>>,
 }
 
+/// What making a level took, for the timing report (`ascmearc-cli sweep --time`,
+/// docs/dev/mapgen.md "Generation time"): the generator that made it (none for a local area of
+/// an overworld), the size it was asked for, and the attempts used, the failed ones included.
+/// Core counts; only the CLI reads the clock.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Effort {
+    pub kind: Option<GeneratorKind>,
+    pub size: (i32, i32),
+    pub attempts: u32,
+}
+
+/// [`generate_with`], with what it took ([`Effort`]): the same level from the same draws.
+pub fn generate_measured(
+    content: &Content,
+    (campaign, seed): (&str, u64),
+    id: &str,
+    finder: Finder,
+) -> (Result<LevelTemplate, GenError>, Effort) {
+    let visit = Visit {
+        finder,
+        ..Visit::default()
+    };
+    let mut effort = Effort::default();
+    let made = generate_counting(content, (campaign, seed), id, None, (&visit, &mut effort));
+    (made, effort)
+}
+
 /// [`generate_with`] for the player `visit` describes.
 pub fn generate_for(
     content: &Content,
@@ -522,8 +549,26 @@ pub fn generate_for(
     entered_from: Option<&str>,
     visit: &Visit,
 ) -> Result<LevelTemplate, GenError> {
+    let mut effort = Effort::default();
+    generate_counting(
+        content,
+        (campaign, seed),
+        id,
+        entered_from,
+        (visit, &mut effort),
+    )
+}
+
+/// [`generate_for`], counting into `effort` what it takes.
+fn generate_counting(
+    content: &Content,
+    (campaign, seed): (&str, u64),
+    id: &str,
+    entered_from: Option<&str>,
+    (visit, effort): (&Visit, &mut Effort),
+) -> Result<LevelTemplate, GenError> {
     if content.local_area(campaign, id).is_some() {
-        return local::generate(content, (campaign, seed), id, visit);
+        return local::generate(content, (campaign, seed), id, (visit, effort));
     }
     let (def, depth) = content
         .branch_level(id)
@@ -532,6 +577,8 @@ pub fn generate_for(
         .plan(depth)
         .ok_or_else(|| GenError::NotAGeneratedLevel(id.to_string()))?;
     let plan = endless_plan(def, plan, seed, id);
+    effort.kind = Some(plan.generator.kind());
+    effort.size = (plan.width, plan.height);
     let pal = Palette::resolve(content).map_err(GenError::Content)?;
     // A tower is built of its own terrain (`tower.rs`).
     let pal = match def.tower {
@@ -585,6 +632,7 @@ pub fn generate_for(
     // The danger the floor's pools draw at, which a vault's `danger` asks (`Vault::suits`).
     let danger = (content.spawning(id)).map_or(0, |(rule, at, _)| rule.at(at, visit.player_level));
     for attempt in 0..MAX_ATTEMPTS {
+        effort.attempts = attempt + 1;
         let mut rng = Rng::map(seed, id, attempt);
         let vaults = spaced_vaults(content, seed, (def, depth), danger);
         let size = (plan.width, plan.height);

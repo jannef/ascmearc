@@ -494,7 +494,7 @@ On the main menu:
   repository's).
 - Character creation over New run and the steps before them, each on its preselection (the
   first scenario's character, the Ascmearc's, an empty name): `race`, `sign` (the birth sign's
-  reveal), `gender`, `class`, `faith`, `chargen-talents` (the creation picks), `name`, and
+  reveal), `gender`, `class`, `chargen-talents` (the creation picks), `name`, and
   `summary`.
 
 Over a run (e.g. after a `--replay` that walks onto a pile):
@@ -596,7 +596,8 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
 | Verify a replay | `... replay --verify runs/x.json` (exit 1 and first diverging step on mismatch) |
 | Preview a generated level | `... gen --level depths:3 --seed ascmearc` |
 | Dump the whole content | `... content > content.txt` |
-| One line per generated level | `... sweep [--seeds 3] [--branches depths,fyrdelf] [--endless-depth 6] [--talents treasure_hunter]` |
+| One line per generated level | `... sweep [--seeds 3] [--branches depths,fyrdelf] [--endless-depth 6] [--areas 0] [--talents treasure_hunter]` |
+| How long generation takes | `... sweep --time [--seeds 3] [--areas 300]` (build with `--release` for the targets' numbers) |
 | What a loot source finds | `... loot --level 12 [--source chest] [--rolls 1000] [--seed 1] [--talents treasure_hunter]` |
 
 - `dump` and `replay --create` take `--character dwarf,female,warrior` (starts as that
@@ -621,7 +622,16 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
   Pits its first Pit's) for seeds 1 to `--seeds` and prints one line each: size, creatures,
   stacks on the floor (magic, rare, unique), chests and what they hold, traps, lights, secret
   doors, special rooms, and an FNV-1a hash of the whole level's `Debug`, which moves with
-  anything on it; `--talents` gives the finder whose loot the levels roll. `loot` rolls one
+  anything on it; `--areas N` adds N local areas of each campaign's overworld, spread evenly
+  over its explorable cells in row order; `--talents` gives the finder whose loot the levels
+  roll. `sweep --time` prints, instead of the lines, a Markdown table of how long the same
+  generations took, one row per generator kind (`local area` for an overworld's square) and
+  size: how many levels were made, the median and the worst time of the whole generation
+  (every attempt, the loot, the population), and the attempts used, mean and most (16 is every
+  attempt; a row says how many failed, and the levels that could not be made are listed below
+  it). Its first line says whether it is a release build. Times vary from run to run and
+  machine to machine: compare a branch with `main` on one machine, a release build each; the
+  targets and the weekly report are in docs/dev/mapgen.md ("Generation time"). `loot` rolls one
   source of `data/loot_sources.toml` (`chest`: a whole chest, its items and purse, as
   `chest::roll_contents` fills it; any other: one find, `loot::finds`, without a creature's
   drop chance) `--rolls` times at item level `--level`, each roll on its own stream and with
@@ -1152,7 +1162,7 @@ All in docs/dev/crafting.md unless named.
   do and mend").
 - `use:thrown_exploit:c:12,5` one that throws one of inventory stack `c` at a cell (the thief's
   Thrown exploit, from 18: Exploit's blow as a throw at the creature there, within the throw's
-  range and the sneak dice's reach, `docs/dev/openings.md`).
+  range and a missile sneak attack's reach, `docs/dev/openings.md`).
 - A birth sign's active the same way, `use:horns_grace`, `use:blaze`, `use:hounds_bay`, or aimed
   at a cell, `use:transfixing_stare:12,5`, `use:fire_breath:12,5`; a profane gift's breath likewise,
   `use:frost_breath:12,5`, `use:bile_spit:12,5`, `use:rot_breath:12,5`, `use:thunder_breath:12,5`.

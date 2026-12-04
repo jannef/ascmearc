@@ -21,7 +21,7 @@
 //!   by [`World::status_cost`].
 //!
 //! Without `data/surprise.toml` nobody is surprised: no check, no status, no strip, and the
-//! player is never unaware (a creature's half still decides the ambush dice, `ambush.rs`).
+//! player is never unaware (a creature's half still decides sneak attacks, `ambush.rs`).
 
 use crate::action::{Caught, Event};
 use crate::check;
@@ -230,7 +230,7 @@ impl World {
 
     /// Whether actor `id` suffers a flat-footed status now (`flat_footed` in data: Surprised,
     /// Stunned). The one read of the field: Defence ([`World::flat_footed`]), free blows
-    /// (`free_blow.rs`, `weapon_ability.rs::approached`), and sneak dice (`ambush.rs::sneaks`).
+    /// (`free_blow.rs`, `weapon_ability.rs::approached`), and sneak attacks (`ambush.rs::sneaks`).
     pub(in crate::world) fn off_guard(&self, id: ActorId) -> bool {
         (self.state.actors.get(&id)).is_some_and(|a| a.effects.flat_footed(&self.content))
     }
@@ -385,12 +385,10 @@ impl World {
     }
 
     /// Actor `id`'s craft at catching others unawares: what it adds to the difficulty of their
-    /// initiative check, its Sneak attack skill's `surprise` and its talents' (the thief's
-    /// Sneak attack).
+    /// initiative check, its talents' (the thief's Sneak attack).
     fn craft(&self, id: ActorId) -> i32 {
         (self.state.actors.get(&id)).map_or(0, |a| {
-            a.skill_effect(&self.content, Effect::Surprise)
-                + a.talent_mods(&self.content).stealth.surprise_difficulty
+            a.talent_mods(&self.content).stealth.surprise_difficulty
         })
     }
 

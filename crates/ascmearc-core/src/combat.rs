@@ -14,6 +14,9 @@
 //! - **Criticals** (D&D 3.5): a hit whose natural roll is at least the attack's threat
 //!   ([`DEFAULT_THREAT`] 22, 3.5's natural 20) threatens; a second roll against the same Defence
 //!   confirms it, and then the damage is rolled `crit` times ([`DEFAULT_CRIT`] 2).
+//! - **Sneak attacks**: an attack's [`Profile::sneak`] multiplies the damage the same way, and
+//!   stacks with a critical: crit × sneak rolls (`world/combat/ambush.rs` decides it). Against a
+//!   target with no vitals each multiplier is [`Target::vitals_less`] lower, never below ×1.
 //! - **Damage**: the attack's dice plus its bonus, at least 1 ([`Profile`]).
 //! - **Protection** ("Pv") takes damage off every physical hit that lands: one draw from ⌈Pv/2⌉
 //!   to Pv ([`soak`]), after the critical multiplied the damage, less the attack's penetration;
@@ -261,6 +264,9 @@ pub struct Profile {
     pub threat: u8,
     /// How many times a confirmed critical rolls the damage.
     pub crit: u8,
+    /// How many times a sneak attack rolls the damage, times the critical's (1: not a sneak
+    /// attack; `World::sneak_profile`, `world/combat/ambush.rs`). Never capped.
+    pub sneak: u32,
     /// Added to the roll that confirms a critical, on top of the to-hit (Peerless).
     pub confirm: i32,
     /// Every hit is a critical, with no confirmation roll (the
@@ -436,6 +442,7 @@ impl Profile {
             reroll: 0,
             threat: attack.threat,
             crit: attack.crit,
+            sneak: 1,
             confirm: 0,
             sure_critical: false,
             extra: None,
@@ -487,9 +494,10 @@ pub struct Target {
     pub defence: Defence,
     pub protection: Protection,
     pub resistances: Resistances,
-    /// It has no vitals to find: immune to criticals, a
-    /// threat is a plain hit, with no confirmation roll drawn.
-    pub no_criticals: bool,
+    /// How much less the critical and the sneak multiplier are against it, each never below ×1:
+    /// the rules' `no_vitals_less` when it has no vitals to find (`Content::vitals_less`), else
+    /// 0. A threat is still confirmed.
+    pub vitals_less: u32,
 }
 
 impl Target {
@@ -504,7 +512,7 @@ impl Target {
             defence,
             protection: Protection::plain(pv),
             resistances: Resistances::default(),
-            no_criticals: false,
+            vitals_less: 0,
         }
     }
 
@@ -578,9 +586,9 @@ impl Blow {
 
 /// Resolves an attack with `profile` against `target`, drawing from `rng` in this order: the
 /// two dice of the attack roll; on an attributable miss one draw for why; on a threat the two
-/// dice of the confirmation roll (none for a [`Profile::sure_critical`], nor against a target
-/// with [`Target::no_criticals`]); then, for each time
-/// the damage is rolled, one draw per damage die, per extra die, and per rider die (in rider
+/// dice of the confirmation roll (none for a [`Profile::sure_critical`]); then, for each time
+/// the damage is rolled (the critical's multiplier times the sneak attack's, each
+/// [`Target::vitals_less`] lower, never below 1), one draw per damage die, per extra die, and per rider die (in rider
 /// order); then, on a hit against Protection (against the kind done) above the attack's
 /// penetration, one draw for the soak ([`soak`]).
 /// The kind the attack does is picked before the dice ([`Kinds::best`]), and the resistances
@@ -613,13 +621,20 @@ pub fn strike_with(profile: &Profile, target: &Target, rng: &mut Rng, reroll_fum
         |k| target.resistances.get(Some(k)),
         |k| target.protection.against(Some(k)),
     );
-    // A sure critical (an exploit of five at 60) asks no confirmation: no draw; nor does a threat on a
-    // target with no vitals, which is a plain hit.
-    let threat = natural >= i32::from(profile.threat) && !target.no_criticals;
-    let critical = !target.no_criticals
-        && (profile.sure_critical
-            || (threat && hits(roll_natural(rng), profile.to_hit + profile.confirm, dv)));
-    let times = if critical { profile.crit.max(1) } else { 1 };
+    // A sure critical (an exploit of five at 60) asks no confirmation: no draw.
+    let threat = natural >= i32::from(profile.threat);
+    let confirmed = profile.sure_critical
+        || (threat && hits(roll_natural(rng), profile.to_hit + profile.confirm, dv));
+    // Without vitals each multiplier is less, never below ×1: a ×2 critical there is a plain hit.
+    let less = |times: u32| times.saturating_sub(target.vitals_less).max(1);
+    let crit = if confirmed {
+        less(u32::from(profile.crit.max(1)))
+    } else {
+        1
+    };
+    let critical = crit > 1;
+    // A sneak attack's multiplier stacks with the critical's: no cap.
+    let times = crit.saturating_mul(less(profile.sneak.max(1)));
     let mut riders = Vec::new();
     let damage: i32 = (0..times)
         .map(|_| profile.roll_damage(rng, &mut riders))
@@ -768,6 +783,7 @@ mod tests {
             reroll: 0,
             threat,
             crit,
+            sneak: 1,
             confirm: 0,
             sure_critical: false,
             extra: None,
@@ -1019,37 +1035,93 @@ mod tests {
     }
 
     #[test]
-    fn a_target_without_vitals_takes_no_critical_and_draws_no_confirmation() {
-        // Every hit threatens (threat 2), against Defence 0 nearly all confirm; without vitals
-        // none is a critical, sure or not, and the stream is left where a blow that never
-        // threatens leaves it.
+    fn a_target_without_vitals_has_each_multiplier_one_less() {
+        // Every hit threatens (threat 2) and against Defence 0 nearly all confirm; 1d1 is not
+        // dice, so a fixed bonus of 3 shows the multiplier. Without vitals (one less) a ×3
+        // critical is ×2, a ×2 one a plain hit (its confirmation still drawn), a ×2 sneak attack
+        // ×1, and a ×2 sneak critical ×1.
         let dv = Defence::from_bonuses([(Category::Dexterity, -10)]);
-        let threatens = Profile {
+        let fixed = |crit, sneak| Profile {
             bonus: 3,
-            ..profile(0, "+0", 2, 3)
+            sneak,
+            ..profile(0, "+0", 2, crit)
         };
-        let sure = Profile {
-            sure_critical: true,
-            ..threatens.clone()
-        };
-        let never = Profile {
-            threat: 25,
-            ..threatens.clone()
-        };
-        let immune = Target {
-            no_criticals: true,
+        let less = Target {
+            vitals_less: 1,
             ..Target::bare(dv)
         };
-        for attack in [&threatens, &sure] {
+        for (crit, sneak, with, without, critical) in [
+            (3, 1, 9, 6, true),
+            (2, 1, 6, 3, false),
+            (2, 2, 12, 3, false),
+            (3, 3, 27, 12, true),
+            (2, 6, 36, 15, false),
+        ] {
+            let attack = fixed(crit, sneak);
             let mut one = Rng::stream(3, "combat-test");
             let mut two = Rng::stream(3, "combat-test");
-            for _ in 0..500 {
-                let a = strike(attack, &immune, &mut one);
-                let b = strike(&never, &Target::bare(dv), &mut two);
-                assert_eq!(a, b, "a plain hit, no confirmation drawn");
-                assert_ne!(a.strike, Strike::Hit { critical: true });
+            let mut seen = std::collections::BTreeSet::new();
+            for _ in 0..300 {
+                let a = strike(&attack, &Target::bare(dv), &mut one);
+                let b = strike(&attack, &less, &mut two);
+                assert_eq!(a.strike.is_hit(), b.strike.is_hit(), "the same draws");
+                if let Strike::Hit { critical: true } = a.strike {
+                    seen.insert((a.damage, b.damage, b.strike));
+                }
+            }
+            assert_eq!(
+                seen.into_iter().collect::<Vec<_>>(),
+                [(with, without, Strike::Hit { critical })],
+                "×{crit} crit, ×{sneak} sneak"
+            );
+        }
+    }
+
+    #[test]
+    fn a_sneak_attack_rolls_the_damage_sneak_times_and_stacks_with_a_critical() {
+        // A fixed bonus of 3 against Defence 0: a hit does 3 a roll. A ×2 sneak attack doubles
+        // a plain hit, and a ×2 critical on it rolls 4 times; ×3 sneak on ×3 crit, 9 times.
+        // Protection comes off once, after.
+        let dv = Defence::from_bonuses([(Category::Dexterity, -10)]);
+        for (crit, sneak, plain, critical) in [(2, 2, 6, 12), (3, 3, 9, 27), (2, 1, 3, 6)] {
+            // A plain hit when the confirmation fumbles.
+            let attack = Profile {
+                bonus: 3,
+                sneak,
+                ..profile(0, "+0", 2, crit)
+            };
+            let mut rng = Rng::stream(5, "combat-test");
+            let mut criticals = 0;
+            for _ in 0..300 {
+                let blow = strike(&attack, &Target::bare(dv), &mut rng);
+                let expected = match blow.strike {
+                    Strike::Missed { .. } => 0,
+                    Strike::Hit { critical: false } => plain,
+                    Strike::Hit { critical: true } => {
+                        criticals += 1;
+                        critical
+                    }
+                    other => panic!("{other:?}"),
+                };
+                assert_eq!(blow.damage, expected, "×{crit} crit, ×{sneak} sneak");
+            }
+            assert!(criticals > 200, "nearly every hit confirms: {criticals}");
+        }
+        // Protection 4 comes off once: ⌈4/2⌉..=4 from the 6 of a ×2 sneak attack's plain hit.
+        let attack = Profile {
+            bonus: 3,
+            sneak: 2,
+            ..profile(0, "+0", 25, 2)
+        };
+        let mut rng = Rng::stream(5, "combat-test");
+        let mut seen = std::collections::BTreeSet::new();
+        for _ in 0..300 {
+            let blow = strike(&attack, &Target::protected(dv, 4), &mut rng);
+            if blow.strike.is_hit() {
+                seen.insert(blow.damage);
             }
         }
+        assert_eq!(seen.into_iter().collect::<Vec<_>>(), [2, 3, 4]);
     }
 
     #[test]
@@ -1291,7 +1363,7 @@ mod tests {
             defence: Defence::from_bonuses([(Category::Dexterity, -10)]),
             protection: Protection::for_test(pv, against),
             resistances,
-            no_criticals: false,
+            vitals_less: 0,
         }
     }
 

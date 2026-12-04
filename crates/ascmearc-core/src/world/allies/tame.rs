@@ -20,8 +20,8 @@
 //!   (and what their talents add to Willpower checks) + Handle animal's `tame` benefit + `[tame]
 //!   food` if they gave food + [`crate::talent::TalentMods::tame`] (the ranger's Animal
 //!   companion), against `[tame] difficulty` + `per_level` × the beast's level. Food: one item of
-//!   the first stack carried that is food, eaten by the beast as the check is made (none
-//!   carried, no bonus; an interrupted try eats none).
+//!   the first stack carried that is food but a quest's object (`untakeable.rs`), eaten by the
+//!   beast as the check is made (none carried, no bonus; an interrupted try eats none).
 //! - **Made**: the beast is the player's companion where it stands ([`World::adopt`]: their
 //!   side, its mind cleared, graded at their level, named); "The wolf comes to your hand. You
 //!   call it Græg." **Failed**: "The wolf snaps at you and backs away."; a hostile one has seen
@@ -164,10 +164,11 @@ impl World {
         })
     }
 
-    /// The first stack the player carries that is food (by position): what a beast is offered.
+    /// The first stack the player carries that is food (by position), but a quest's object
+    /// (`untakeable.rs`): what a beast is offered.
     fn first_food(&self) -> Option<usize> {
         (self.state.player().inventory.iter())
-            .position(|s| self.content.object(s.object).food.is_some())
+            .position(|s| self.content.object(s.object).food.is_some() && !self.untakeable(s))
     }
 
     /// The taming check's modifier and difficulty for beast `beast`, `fed` or not (module

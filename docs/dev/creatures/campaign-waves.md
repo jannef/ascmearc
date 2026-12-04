@@ -35,11 +35,11 @@ Fennmynster (#338) is where the fen wave lives: all eleven are its branch's `pop
 hag too (unique, so the population and spawns bring her once a run); the sunken crypt at its
 bottom adds two drowned standing guard in its water.
 
-The barrow spider sneak-attacks and lurks (#686):
-`sneak_attack = 10` (1d6), `initiative = 20`, and `lurks = true` (`world/combat/lurk.rs`): one that
+The barrow spider sneak-attacks (as everyone does) and lurks (#686):
+`initiative = 20` and `lurks = true` (`world/combat/lurk.rs`): one that
 sees the player waits in its passage until they come beside it or it is hurt, so Cealdhlāw's
 dark holds a thing that waits rather than one that comes.
-`bestiary_tests::the_sneak_attackers_carry_their_craft_and_two_lurk` checks the numbers.
+`bestiary_tests::the_surprise_creatures_carry_their_craft_and_some_lurk` checks the numbers.
 
 The dread design's D7 (#1131): the ember beetle's acid blood pits a weapon that strikes it
 (`corrodes = { chance = 25, what = "weapon", kind = "acid" }`, `world/combat/corrode.rs`) and spatters whoever strikes it in melee (`innate = ["acid_blood"]`, a

@@ -31,11 +31,6 @@ pub(crate) struct Kit {
     /// Where a road crosses water.
     pub bridge: TerrainId,
     pub deer: CreatureId,
-    /// The wild beasts, one landscape's each: the forest's boar, the deep wood's lynx, the
-    /// hills' badger.
-    pub boar: CreatureId,
-    pub lynx: CreatureId,
-    pub badger: CreatureId,
 }
 
 impl Kit {
@@ -72,9 +67,6 @@ impl Kit {
             road: terrain("dirt_road")?,
             bridge: terrain("bridge")?,
             deer: creature("deer")?,
-            boar: creature("boar")?,
-            lynx: creature("lynx")?,
-            badger: creature("badger")?,
         };
         let def = |t: TerrainId| content.terrain(t);
         let walkable = [

@@ -121,6 +121,7 @@ impl NameScreen {
             super::chargen_screen::WIDTH,
             11,
         );
+        panel.glaze(console);
         let x = panel.inner_x();
         let mut y = panel.y + 2;
         if !self.question.is_empty() {

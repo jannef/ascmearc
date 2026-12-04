@@ -26,7 +26,7 @@ stats = { strength = 24, dexterity = 25, toughness = 23, intelligence = 23, will
 base_hp = 40
 # The knife in the dark: it strikes the unwary hard, is rarely caught off guard, and its
 # eye notices those who would creep past it unseen.
-skills = { sneak_attack = 160, initiative = 100, spot = 40 }
+skills = { initiative = 100, spot = 40 }
 resist = { poison = 25 }
 on_eat = { message = "Lean and bitter, with an aftertaste of old poisons.", vomit = 40 }
 [creature.attack]

@@ -13,5 +13,5 @@ effects = [
     { kind = "resist", damage = "poison", value = 100 },
     { kind = "no_penalty", status = "webbed" },
     { kind = "status_eases", status = "webbed", value = 200 },
-    { kind = "ambush", dice = "1d6" },
+    { kind = "sneak_step", value = 1 },
 ]

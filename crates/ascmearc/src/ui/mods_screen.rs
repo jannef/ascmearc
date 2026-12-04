@@ -242,6 +242,7 @@ impl ModsScreen {
         // info, a gap, the footer.
         let wanted = 2 + 3 * order.len().max(1) as i32 + ACTS.len() as i32 + 1 + info_rows + 3;
         let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), W, wanted.max(14));
+        panel.glaze(console);
         let (x, w) = (panel.inner_x(), panel.inner_w());
         let width = w.max(1) as usize;
         let bottom = panel.y + panel.h - 3;

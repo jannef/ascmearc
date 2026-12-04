@@ -73,7 +73,7 @@ do nothing else, except pick what a new level brings or change your
 
 - **Lie in wait** (when you have the drop). You take cover for ten minutes and let them walk into
   you. They come on unaware of you, not having [noticed](skill-uses.md#being-noticed) you yet,
-  and a step behind, so your first blows are [sneak attacks](surprise.md#sneak-attacks).
+  and a step behind, so your first blows are [sneak attacks](sneak-attacks.md).
 - **Slip past** (when you have the drop) or **Give them the slip** (when you met). This is a check
   of your [Dexterity](stats.md#stat-dexterity) [modifier](stats.md#modifiers) plus what
   [Survival](skills.md#skill-survival) gives slipping away, plus your stalk if they have not seen
@@ -110,7 +110,7 @@ you, the nearer you are to the edge you came from.
 
 {{#include generated/encounter-positions.md}}
 
-Ambushed, you are [caught unawares](surprise.md#caught-unawares) unless you keep your wits about
+Ambushed, you are [caught unawares](sneak-attacks.md#caught-unawares) unless you keep your wits about
 you. To get away, [leave the area](overworld.md#leaving-an-area) as you would any other, which
 needs no enemy within three cells of you.
 
@@ -157,4 +157,4 @@ then.
 "Drawn from the folk" of a [dungeon](dungeons.md#who-lives-there-and-how-many) means whoever you
 would meet on its floors at that danger, strays included.
 
-See also: [Surprise and sneak attacks](surprise.md) and [Using your skills](skill-uses.md).
+See also: [Sneak attacks](sneak-attacks.md) and [Using your skills](skill-uses.md).

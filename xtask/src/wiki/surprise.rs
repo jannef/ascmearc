@@ -1,6 +1,7 @@
 //! Surprise and sneak attacks (`data/surprise.toml`): the
-//! rules' numbers and the two statuses, the skill ladders, the initiative check's odds, and what
-//! has no vitals. The noticing check's odds are `skills::noticing`, the creatures' craft
+//! rules' numbers and the two statuses, the sneak multiplier's sources, the skill ladders, the
+//! initiative check's odds, and what has no vitals. The noticing check's odds are
+//! `skills::noticing`, the creatures' craft
 //! `creatures::creature_surprise`.
 
 use super::util::{Term, link, percent_of};
@@ -13,6 +14,7 @@ use std::fmt::Write as _;
 /// This topic's generated files: name and table (`super::generate`).
 pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("surprise-rules.md", surprise_rules),
+    ("sneak-sources.md", sneak_sources),
     ("surprise-ladders.md", surprise_ladders),
     ("surprise-check.md", initiative_odds),
     ("surprise-vitals.md", no_vitals),
@@ -63,6 +65,17 @@ pub(super) fn surprise_rules(content: &Content) -> String {
         "| The initiative check's difficulty | {} plus the attacker's craft |",
         rules.difficulty
     );
+    let _ = writeln!(
+        out,
+        "| How many times a sneak attack's damage is rolled | {} times, more with the sources \
+         below; a critical multiplies it again |",
+        rules.multiplier
+    );
+    let _ = writeln!(
+        out,
+        "| Against a creature with no vitals | each multiplier {} less, never below ×1 |",
+        rules.no_vitals_less
+    );
     let mut far = format!("{} cells", rules.missile_reach);
     if !reach.is_empty() {
         let _ = write!(far, "; more with {}", reach.join(", "));
@@ -99,16 +112,37 @@ pub(super) fn surprise_rules(content: &Content) -> String {
     out
 }
 
+/// What raises the sneak multiplier, from data: everyone's start, then each talent's (and
+/// profane gift's) `sneak_step`, by name.
+pub(super) fn sneak_sources(content: &Content) -> String {
+    let Some(rules) = content.surprise() else {
+        return "Nothing is a sneak attack.\n".into();
+    };
+    let mut out = String::from("| Source | Multiplier |\n|---|---:|\n");
+    let _ = writeln!(out, "| Everyone | ×{} |", rules.multiplier);
+    let mut rows: Vec<(&str, String)> = Vec::new();
+    for (_, def) in content.talents().iter() {
+        for effect in &def.effects {
+            if let TalentEffect::Stealth(StealthEffect::SneakStep { value }) = effect {
+                let name = super::talents::talent_link(content, &def.id, &def.name);
+                rows.push((def.name.as_str(), format!("| {name} | +{value} |")));
+            }
+        }
+    }
+    rows.sort_by(|a, b| a.0.cmp(b.0));
+    for (_, row) in rows {
+        let _ = writeln!(out, "{row}");
+    }
+    out
+}
+
 /// The skill values the ladders show.
 const LADDER_VALUES: [u16; 13] = [1, 10, 25, 50, 75, 100, 125, 150, 175, 200, 250, 300, 400];
 
-/// What Sneak attack, Initiative, and Stealth's hide give by value: the dice, the harder check
-/// those caught unawares make, the check's bonus, the extra time spared and what the Surprised
-/// action then costs, and Hide on the noticing check.
+/// What Initiative and Stealth's hide give by value: the check's bonus, the extra time spared
+/// and what the Surprised action then costs, and Hide on the noticing check.
 pub(super) fn surprise_ladders(content: &Content) -> String {
     let columns = [
-        (Effect::SneakDice, "sneak attack dice"),
-        (Effect::Surprise, "their check's difficulty"),
         (Effect::Initiative, "your check"),
         (Effect::SurpriseEase, "extra time spared"),
         (Effect::Hide, "Hide"),
@@ -134,7 +168,6 @@ pub(super) fn surprise_ladders(content: &Content) -> String {
             let n = b.at(value);
             let cell = match e {
                 _ if n == 0 => "—".to_string(),
-                Effect::SneakDice => format!("{n}d6"),
                 Effect::SurpriseEase => format!("{n}%"),
                 _ => format!("+{n}"),
             };
@@ -154,8 +187,8 @@ pub(super) fn surprise_ladders(content: &Content) -> String {
 const CRAFTS: [i32; 8] = [0, 2, 4, 6, 8, 10, 12, 14];
 
 /// How often the initiative check keeps one's wits, by its edge (the Dexterity modifier and
-/// what talents and the Initiative skill add) and the attacker's craft (its Sneak attack's and
-/// its talents': the thief's Sneak attack). `check::ways` against the rules' difficulty.
+/// what talents and the Initiative skill add) and the attacker's craft (its talents': the
+/// thief's Sneak attack). `check::ways` against the rules' difficulty.
 pub(super) fn initiative_odds(content: &Content) -> String {
     let Some(rules) = content.surprise() else {
         return "Nobody is ever surprised.\n".into();
@@ -223,8 +256,14 @@ mod tests {
         let content = ascmearc_assets::content().expect("content");
         let ladders = surprise_ladders(&content);
         assert!(
-            ladders.contains("| 100 | 5d6 | +8 | +8 | 50% | 125% | +16 |"),
+            ladders.contains("| 100 | +8 | 50% | 125% | +16 |"),
             "{ladders}"
+        );
+        let sources = sneak_sources(&content);
+        assert!(sources.contains("| Everyone | ×2 |"), "{sources}");
+        assert!(
+            sources.contains("Ambusher](") && sources.contains(" | +1 |"),
+            "{sources}"
         );
         let odds = initiative_odds(&content);
         // 13 at +0: 2d12 reaches 13 in 78 of 144 ways.

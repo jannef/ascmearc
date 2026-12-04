@@ -148,6 +148,7 @@ impl CharactersScreen {
         let below = if died.is_some() { 11 } else { 9 };
         let title = format!(" {} ", ui(T::TITLE));
         let panel = Panel::new(console, &title, WIDTH, rows + below);
+        panel.glaze(console);
         let x = panel.inner_x();
         let visible = (panel.h - below).clamp(1, rows);
         let first = (self.selected as i32 - visible + 1).clamp(0, rows - visible);

@@ -207,6 +207,7 @@ pub use fixtures::mirrors::Image;
 pub(crate) use health::heal::allies_beside;
 pub(crate) use items::body_slots::has_slot;
 pub use items::loot::Identified;
+pub(crate) use items::untakeable::untakeable_in;
 pub use items::wish_dev::MAX_DEV_WISH;
 pub use levels::depart::Ending;
 pub use levels::encounter::{
@@ -616,6 +617,9 @@ pub struct World {
     /// The thrust-through under way (not saved; Gār's, `thrust.rs`): its percent of the blow's
     /// damage, taken by the next `World::resolve`.
     thrusting: Option<u8>,
+    /// The multi-attack under way (not saved; `ambush.rs`): its attacker and target, and
+    /// whether its first blow found the target unaware (`None` before it is struck).
+    sequence: Option<(ActorId, ActorId, Option<bool>)>,
     /// Traps sprung since this world was created or loaded (not saved): a rest perceives every
     /// turn in which one went off (a teleport moves someone farther than a step).
     sprung: u64,
@@ -1212,6 +1216,7 @@ impl World {
             caught: false,
             glassing: None,
             thrusting: None,
+            sequence: None,
             sprung: 0,
             rigger: None,
             spawned: 0,

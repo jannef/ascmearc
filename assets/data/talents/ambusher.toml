@@ -2,7 +2,7 @@
 id = "ambusher"
 name = "Ambusher"
 tree = "shadow"
-description = "Your blows and shots hurt more when they fall on a creature that has not seen you."
-needs = { skills = { stealth = 30 }, level = 9 }
-effects = [{ kind = "ambush", dice = "1d6" }]
+description = "Your blows and shots on a creature that has not seen you cut deeper."
+needs = { skills = { stealth = 50 }, level = 9 }
+effects = [{ kind = "sneak_step", value = 1 }]
 systems = ["stealth", "awareness", "sneak_attack"]

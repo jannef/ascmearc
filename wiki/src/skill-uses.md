@@ -40,7 +40,7 @@ you.
 
 It notices you with no check when you attack it, or attack anyone while it can see you. Being
 hurt by anything else (a [trap](traps.md), a third foe) reveals no one. While it has not noticed
-you, it is unaware of you: your blow at it is a [sneak attack](surprise.md#unaware).
+you, it is unaware of you: your blow at it is a [sneak attack](sneak-attacks.md#unaware).
 
 Nothing tells you whether a creature has noticed you, unless you have
 [Stalker's eye](class-ranger.md#talent-stalkers-eye). Each look you stay unnoticed by trains your
@@ -92,7 +92,8 @@ The foe rolls 2d12 plus its [Willpower](stats.md#stat-willpower) [modifier](stat
 modifier, plus what your Bluff adds (the benefits table).
 
 - If it falls short: "The kobold falls for it." It is [surprised](status-list.md#status-surprised), and its next action does not end
-  that. So your next blow finds it [flat-footed](surprise.md), with [sneak dice](surprise.md) if you have them. Its second
+  that. So your next blow finds it [flat-footed](sneak-attacks.md#caught-unawares), and is a
+  [sneak attack](sneak-attacks.md). Its second
   action, like its first, costs it extra time, and ends the surprise. A foe quick enough to act
   twice before you do has recovered by the time you strike.
 - Otherwise: "The kobold is not fooled." The turn is spent.
