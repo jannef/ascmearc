@@ -4,6 +4,8 @@
 avert_eyes = { text = "Käännät katseesi pois.", of = "d7ced6" }
 # `verb`: the breath ("syöksee tulta").
 breathes = { text = "{who:Nom} {verb:bare}!", of = "35e17a" }
+bumps_into_something = { text = "{who:Nom} törmää johonkin.", of = "a9c8e3" }
+bumps_into_you = { text = "{who:Nom} törmää sinuun.", of = "27ec12" }
 # `verb`: the burst.
 bursts = { text = "{who:Nom} {verb:bare}!", of = "35e17a" }
 casts = { text = "{who:Nom} loitsii {spell:acc}.", of = "7230d2" }
@@ -40,6 +42,7 @@ strike_at_something = { text = "Lyöt jotakin.", of = "ff84ec" }
 # `verb`: how the summoner summons ("kutsuu esiin"); `what`: what came, its total object
 # ("kolme hiittä"), or a list.
 summons = { text = "{who:Nom} {verb:bare} {what:counted_acc}!", of = "f7487b" }
+swings_at_air = { text = "{who:Nom} huitaisee tyhjää ilmaa.", of = "691085" }
 tear_eyes_from = { text = "Repäiset katseesi irti {who:gen} silmistä.", of = "3f42c3" }
 verb_summons = { text = "kutsuu esiin", of = "56fded" }
 wakes_up = { text = "{who:Nom} herää.", of = "fe57c7" }
