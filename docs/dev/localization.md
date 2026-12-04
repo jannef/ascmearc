@@ -1396,12 +1396,14 @@ arrays named by the id that tells it apart. Every kind of line of data, the thre
 | `quest:<id>.binding.words.<n>`, `.binding.shatters`, `.binding.reforms` | a lure quest's creature bound, killed unbound, and formed anew |
 | `quest:<id>.reward.skills.<skill>.taught`, `.more`; `quest:<id>.taker.<npc>.reward.skills.…`, `quest:<id>.on_accept.skills.…` | a quest's reward (or a taker's, or its `on_accept`'s) teaching a skill |
 | `town:<id>.told` | a town's goodwill rising |
+| `errand:<campaign>.objective`, `.where`, `.seeking`, `.bearing` | a campaign's errand in the quest log (`data/endings/errand.toml`'s `[errand]`; `content/errand.rs`) |
 | `level:<id>.hidden.<location>.opens` | a hidden location opening as a quest reveals it |
 | `dialogue:<scope>.silent` | a speaker turning away one outside its `speaks_to` |
 | `level:<id>.legend.<char>.note`, `vault:<id>.legend.<char>.note` | a named place's note (its name is the lexicon word `place:<key>`, #2062; "Reasons core composes (#1949)") |
 | `story:<scope>.<chapter>.<line>` | a background story's line (`data` for a shared chapter, else its campaign; `Chapter::line_key`, `crate::background::lines`), given `who` (the character) and its slot words `guardian`, `home`, `trade` (`story_word:` lexicon ids, `Chapter::word_id`); the data's `{name}`, `{they}`, `{Home}` are made `{who:name}`, `{who:they}`, `{home:Bare}` (`story_template`, #2062) |
 | `resources:resource.<id>.short` | a resource's status bar label ("Sta", #2062) |
 | `scenario:<id>.arrival` | a scenario's first line after the welcome (#2035) |
+| `ending:<id>.title`, `.ask`, `.coda`, `.record` | an ending row's words: the dialog before leaving, the end screen, and the Graveyard's line for one who left (`EndingDef::line`; `docs/dev/campaign.md` "Endings") |
 | `unique:<id>.phrase`, `.lore`; `spell:<id>.description`; `rod_effect:<id>.name`, `.description`; `slot:<id>.mark` | an item's description's words from the data, and a slot's mark in the inventory (#2035, `data_line::describe_lines`) |
 | `race:<id>.description`, `class:<id>.description`, `faith:<id>.description`, `talent:<id>.description`, `skill:<id>.description`, `scenario:<id>.description`, `terrain:<id>.description`, `chest:<band>.description`, `sign_animal:<id>.description`, `sign_element:<id>.description`, `lucky:<element>.<animal>.<day>.description`, `animated:<body>.moves`, `status:<id>.death` | what the screens and the look line show of the data (#2035, `data_line::shown_lines`; the app's `ui::text::data_line`) |
 | `dialogue:<scope>.mutter_verb` | how a creature mutters, its dialogue's `mutter` `verb` (`dialogue_line.rs`; without one, `talk.verb_mutters`) |

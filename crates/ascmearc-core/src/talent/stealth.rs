@@ -1,5 +1,5 @@
 //! The stealth talents (#1495): what a talent does to the holder's stealth and surprise: noise,
-//! initiative, sneak attacks, the thief's exploits, and the rogue's skill abilities.
+//! initiative, sneak attacks, the thief's exploits, the feint, and the rogue's skill abilities.
 //! [`StealthEffect`] is the data (a talent's `[[effect]]` of one of [`StealthEffect::KINDS`]),
 //! [`StealthMods`] the sum every rule reads (`TalentMods::stealth`). A new effect of the area is a
 //! variant here, its field and its arm in [`StealthMods::add`] here, its wiki text in
@@ -48,6 +48,8 @@ pub enum StealthEffect {
     Steal,
     /// It can throw its voice (the Throw your voice ability; the bard's).
     ThrowVoice,
+    /// This much added to its feint rider's roll (Practised feint; `world/skills/feint.rs`).
+    Feint { value: i32 },
     /// Its attacks on a creature that has not seen it threaten a critical this many points
     /// lower (Master thief).
     AmbushThreat { value: u8 },
@@ -81,7 +83,7 @@ pub enum StealthEffect {
 impl StealthEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`StealthEffect`]).
-    pub const KINDS: [&'static str; 23] = [
+    pub const KINDS: [&'static str; 24] = [
         "ambush_threat",
         "attack_noise_percent",
         "exploit",
@@ -90,6 +92,7 @@ impl StealthEffect {
         "exploit_threat",
         "exploit_to_hit",
         "fade",
+        "feint",
         "footsteps_percent",
         "initiative_bonus",
         "lurk",
@@ -141,6 +144,8 @@ pub struct StealthMods {
     pub steal: bool,
     /// It has the Throw your voice ability.
     pub throw_voice: bool,
+    /// Added to its feint rider's roll (Practised feint).
+    pub feint: i32,
     /// Points lower its attacks on a creature that has not seen it threaten (Master thief).
     pub ambush_threat: u8,
     /// The active Lurk: the status it waits in ambush under (Lurking).
@@ -176,6 +181,7 @@ impl StealthMods {
             StealthEffect::PickLock => self.pick_lock = true,
             StealthEffect::Steal => self.steal = true,
             StealthEffect::ThrowVoice => self.throw_voice = true,
+            StealthEffect::Feint { value } => self.feint += value,
             StealthEffect::AmbushThreat { value } => self.ambush_threat += value,
             StealthEffect::Lurk { status } => {
                 self.lurk = content.status_id(&status).or(self.lurk);

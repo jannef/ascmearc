@@ -1,8 +1,9 @@
 //! The Graveyard screen (#1252), from the main menu
-//! once anyone has died: every fallen character of `graveyard.toml` (`crate::graveyard`), the
-//! most experienced at death first (`graveyard::by_experience`). Each takes a few lines: the
-//! name, race and class, level, and experience; then what killed them and
-//! where; then when, by the wall clock, and at what age.
+//! once anyone has died: every fallen character of `graveyard.toml` (`crate::graveyard`), and
+//! among them every departed one whose ending was a loss (`graveyard::losses`; winners are not
+//! listed here, #2678), the most experienced first (`graveyard::by_experience`). Each takes a
+//! few lines: the name, race and class, level, and experience; then what killed them and
+//! where, or the ending's `record` line; then when, by the wall clock, and at what age.
 //!
 //! Read-only: nothing is chosen. The list is shown a page at a time, as many entries as fit
 //! the console; the menu's up and down keys and the list page keys (`>`/PageDown, `<`/PageUp)
@@ -15,7 +16,7 @@ use super::menu::{HINTS, Nav, Panel, Press, wrap};
 use super::screens::ScreenAction;
 use super::text::{data_line, graveyard_screen as T, label, ui, ui_with};
 use super::{TEXT, TEXT_DIM};
-use crate::graveyard::{Fallen, PROFANE, STONE};
+use crate::graveyard::{Departed, Fallen, PROFANE, STONE};
 use crate::render::console::Console;
 use crate::save::played_text;
 use crate::settings::Clock;
@@ -48,30 +49,12 @@ struct Entry {
     age: u32,
     /// Wall-clock seconds since 1970 (UTC); 0 unknown.
     when: u64,
+    /// They left by an ending rather than died: "Left ..." for "Died ...".
+    left: bool,
 }
 
 impl Entry {
     fn new(fallen: &Fallen, content: &Content) -> Self {
-        // A name the content has, as a label; else the id kept, as written.
-        let named = |known: bool, phrase: Phrase, id: &str| match known {
-            true => label(phrase),
-            false => id.to_string(),
-        };
-        let race = named(
-            content.race(&fallen.race).is_some(),
-            content.race_phrase(&fallen.race),
-            &fallen.race,
-        );
-        let class = named(
-            content.class(&fallen.class).is_some(),
-            content.class_phrase(&fallen.class),
-            &fallen.class,
-        );
-        let what = [race, class]
-            .into_iter()
-            .filter(|s| !s.is_empty())
-            .collect::<Vec<_>>()
-            .join(" ");
         let death = ui_with(
             T::DEATH_LINE,
             &[("death", Arg::text(death_words(fallen, content)))],
@@ -83,25 +66,51 @@ impl Entry {
         };
         Self {
             name,
-            what,
+            what: what(content, &fallen.race, &fallen.class),
             level: fallen.level,
             xp: fallen.xp,
             death,
             age: fallen.age,
             when: fallen.when,
+            left: false,
         }
     }
 
-    /// When and how old: `Died 2026-10-21 14:32 UTC, aged 31.`; none when neither is known.
+    /// One who left by an ending: the row's `record` line in place of a death.
+    fn departed(departed: &Departed, content: &Content) -> Self {
+        let death = match content.ending(&departed.ending) {
+            Some(row) => data_line(row.line("record")),
+            None => String::new(),
+        };
+        let name = if departed.name.is_empty() {
+            ui(T::SOMEONE)
+        } else {
+            departed.name.clone()
+        };
+        Self {
+            name,
+            what: what(content, &departed.race, &departed.class),
+            level: departed.level,
+            xp: departed.xp,
+            death,
+            age: departed.age,
+            when: departed.when,
+            left: true,
+        }
+    }
+
+    /// When and how old: `Died 2026-10-21 14:32 UTC, aged 31.` (`Left ...` for one who left
+    /// by an ending); none when neither is known.
     fn died(&self, clock: Clock) -> Option<String> {
+        let [aged, at, at_aged] = match self.left {
+            false => [T::DIED_AGED, T::DIED_WHEN, T::DIED_WHEN_AGED],
+            true => [T::LEFT_AGED, T::LEFT_WHEN, T::LEFT_WHEN_AGED],
+        };
         match (self.when, self.age) {
             (0, 0) => None,
-            (0, age) => Some(ui_with(T::DIED_AGED, &[age_arg(age)])),
-            (when, 0) => Some(ui_with(T::DIED_WHEN, &[when_arg(when, clock)])),
-            (when, age) => Some(ui_with(
-                T::DIED_WHEN_AGED,
-                &[when_arg(when, clock), age_arg(age)],
-            )),
+            (0, age) => Some(ui_with(aged, &[age_arg(age)])),
+            (when, 0) => Some(ui_with(at, &[when_arg(when, clock)])),
+            (when, age) => Some(ui_with(at_aged, &[when_arg(when, clock), age_arg(age)])),
         }
     }
 
@@ -111,6 +120,30 @@ impl Entry {
         lines.extend(self.died(clock));
         lines
     }
+}
+
+/// Race and class: `Dwarf Warrior`; a name the content has, as a label, else the id kept, as
+/// written.
+fn what(content: &Content, race: &str, class: &str) -> String {
+    let named = |known: bool, phrase: Phrase, id: &str| match known {
+        true => label(phrase),
+        false => id.to_string(),
+    };
+    let race = named(
+        content.race(race).is_some(),
+        content.race_phrase(race),
+        race,
+    );
+    let class = named(
+        content.class(class).is_some(),
+        content.class_phrase(class),
+        class,
+    );
+    [race, class]
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 fn age_arg(age: u32) -> (&'static str, Arg) {
@@ -200,10 +233,16 @@ pub struct GraveyardScreen {
 }
 
 impl GraveyardScreen {
-    /// The list of `fallen`, in the order given (`graveyard::by_experience`).
-    pub fn new(fallen: &[Fallen], content: &Content) -> Self {
+    /// The list of `fallen`, in the order given (`graveyard::by_experience`), with `departed`
+    /// (`graveyard::losses`) sorted in among them the same way: the most experience first, then
+    /// the highest level, then the most recent; ties keep the order given, the fallen first.
+    pub fn new(fallen: &[Fallen], departed: &[Departed], content: &Content) -> Self {
+        let mut entries: Vec<Entry> = (fallen.iter().map(|f| Entry::new(f, content)))
+            .chain(departed.iter().map(|d| Entry::departed(d, content)))
+            .collect();
+        entries.sort_by_key(|e| std::cmp::Reverse((e.xp, e.level, e.when)));
         Self {
-            entries: fallen.iter().map(|f| Entry::new(f, content)).collect(),
+            entries,
             page: 0,
             pages: AtomicUsize::new(usize::MAX),
         }
@@ -359,7 +398,7 @@ cause = "bleeding"
     }
 
     fn screen() -> GraveyardScreen {
-        GraveyardScreen::new(&by_experience(parse(FALLEN)), &content())
+        GraveyardScreen::new(&by_experience(parse(FALLEN)), &[], &content())
     }
 
     #[test]
@@ -395,7 +434,7 @@ cause = "bleeding"
 
     #[test]
     fn none_fallen_says_so() {
-        let empty = GraveyardScreen::new(&[], &content());
+        let empty = GraveyardScreen::new(&[], &[], &content());
         assert!(drawn(&empty, 100, 30).contains("No one lies here yet."));
     }
 

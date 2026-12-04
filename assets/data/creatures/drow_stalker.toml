@@ -25,6 +25,8 @@ base_hp = 24
 # A scout's craft: it opens the throat of the unwary, and its sharp eye finds those who
 # would creep past it unseen.
 skills = { initiative = 60, spot = 50 }
+# Its blow on the unwary cuts one step deeper than anyone's (thief design §8.4).
+sneak = 1
 resist = { poison = 25 }
 on_eat = { message = "Lean and bitter, with an aftertaste of old poisons.", vomit = 40 }
 [creature.attack]

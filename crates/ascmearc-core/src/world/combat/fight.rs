@@ -52,6 +52,9 @@
 //! Free blows (`free_blow.rs`): the end of a melee attack may bring a
 //! cleave (it killed) or the target's riposte (its Parry made a blow miss), and a step away from
 //! beside an opportunist its blow; [`World::second_blow`] decides each.
+//!
+//! The feint (`world/skills/feint.rs`, [`World::feint_rider`]): once the blows of a melee attack
+//! action are done, an attacker trained in Bluff feints at its target, free, once per action.
 
 use super::free_blow::{self, Cue, Free, FreeBlow};
 use crate::action::{AttackKind, Event};
@@ -692,6 +695,8 @@ impl World {
             self.close_sequence();
             // A blow that hit the player is answered by their Retribution (`smite.rs`).
             self.after_melee(attacker, target, (parried, hit), events);
+            // Its feint, once the blows are done (`world/skills/feint.rs`).
+            self.feint_rider(attacker, target, events);
         }
         blow
     }
@@ -1037,7 +1042,7 @@ impl World {
             );
         }
         // A sneak attack's multiplier, and Master thief's threat (`ambush.rs`).
-        let profile = profile.map(|p| self.sneak_profile(attacker, unseen, p));
+        let profile = profile.map(|p| self.sneak_profile(attacker, (skills.skill, unseen), p));
         // A blow at the unseen (`unseen.rs`).
         let profile = profile.map(|p| self.at_the_unseen(attacker, target, p));
         let close = kind == AttackKind::Ranged && from.chebyshev(to) <= 1;
@@ -1626,6 +1631,8 @@ impl World {
         parried |= self.extra_limbs(player, target, first_hit, events).0;
         self.close_sequence();
         self.after_attack(player, target, parried, events);
+        // The feint, once the blows are done (`world/skills/feint.rs`).
+        self.feint_rider(player, target, events);
         first_hit
     }
 
@@ -1709,6 +1716,7 @@ impl World {
             free_blow::parried(struck),
             events,
         );
+        self.feint_rider(self.state.player, target, events);
         // Breaker: the foe reels a cell back, once the free blows of the attack are done.
         if self
             .state
@@ -1762,6 +1770,7 @@ impl World {
         self.choose_mark(target);
         let struck = self.player_strikes(target, seen, blow, (&words, true), events);
         self.after_attack(player, target, free_blow::parried(struck), events);
+        self.feint_rider(player, target, events);
         Spent::Turn(price)
     }
 

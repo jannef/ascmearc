@@ -37,7 +37,8 @@
 #                 kill (a kill credited to the holder), hit (a blow of theirs hits), melee_hit
 #                 (a melee blow of theirs hits), melee_kill (a melee blow of theirs kills),
 #                 critical (a blow of theirs is a critical), struck (they are hit), sneak_attack (a sneak
-#                 attack of theirs hits), feint (a feint of theirs fools its foe), and mark_kill
+#                 attack of theirs hits), feint (a take of theirs that gives an opening: a unique's
+#                 `opening`, uniques/; the feint rider builds nothing), and mark_kill
 #                 (they kill their mark: a marked pool's)
 #   marked        its points are in one creature's guard, the holder's mark (Openings; default
 #                 false): the mark is the creature of their last chosen attack, a chosen attack
@@ -74,7 +75,7 @@ max = 10
 regenerates = 6
 resting = false
 
-# The thief's openings: built by sneak attacks, feints the foe falls for, and killing the mark,
+# The thief's openings: built by sneak attacks, the Fambles' takes, and killing the mark,
 # a point lost every 20 base turns; they are in the guard of one creature, the mark (docs/dev/openings.md).
 [[resource]]
 id = "openings"

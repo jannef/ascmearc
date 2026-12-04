@@ -84,9 +84,9 @@ you never choose them, they work by themselves as you fight. They have their own
   choose, in the time of a blow.
 - **Skill uses**: a [skill](skills.md) that lets you do something puts its ability in the menu,
   in the skill's place among the Skills, once you are trained in it. These are **Disarm a trap**,
-  **Listen at a door**, **Pick lock**, **Steal**, **Feint**, **Intimidate**, **Heal**, **Wedge a
-  door**, **Forage**, **Tame**, and the professions' rows (**Metalcraft…**, **Woodcraft…**,
-  **Jewelcraft…**). How each works is on [Using your skills](skill-uses.md), or on the page the
+  **Listen at a door**, **Pick lock**, **Steal**, **Intimidate**, **Heal**, **Wedge a door**,
+  **Forage**, **Tame**, and the professions' rows (**Metalcraft…**, **Woodcraft…**,
+  **Jewelcraft…**). Bluff has no row: you [feint](skill-uses.md#feinting) as you attack. How each works is on [Using your skills](skill-uses.md), or on the page the
   table's last column links. A skill whose use is not in the game yet is listed too, greyed out
   (`not usable yet`).
 - **[Class abilities](classes.md#levels)** ([Rage](abilities.md#ability-rage), [War cry](abilities.md#ability-war-cry), [Charge](abilities.md#ability-charge), [Lullaby](abilities.md#ability-lullaby), [Cackle](abilities.md#ability-cackle), [Veteran's wind](abilities.md#ability-veterans-wind), [Lay on hands](abilities.md#ability-lay-on-hands), [Smite](abilities.md#ability-smite), [Holy radiance](abilities.md#ability-holy-radiance),

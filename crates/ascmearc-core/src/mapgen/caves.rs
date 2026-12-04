@@ -1,7 +1,13 @@
-//! Caves: cellular-automata caverns.
+//! Caves: cellular-automata caverns, or branching ones (`growth = "branching"`, #2687).
 //!
-//! 1. Random noise (55 % floor), smoothed five times with the 4-5 rule: a cell becomes rock with
-//!    at least five rock neighbors and stays rock with at least four.
+//! 1. The cave grows one of two ways (`CavesParams::growth`):
+//!    - **automata** (the default): random noise (55 % floor), smoothed five times with the 4-5
+//!      rule: a cell becomes rock with at least five rock neighbors and stays rock with at least
+//!      four;
+//!    - **branching** (`growth.rs`): a few seeds grown one cell at a time, the tips of branches
+//!      weighing more than their flanks, until the cave covers `cover` percent of the inner
+//!      area; then each piece is joined to the largest by the cheapest tunnel. Thin, forking
+//!      passages, one wide, with many dead ends.
 //! 2. Keep the largest 4-connected cave; everything else is rock. Too small a cave is a failed
 //!    attempt.
 //! 3. Stamp the vaults the branch level names (each for certain: where no rock is left big
@@ -9,16 +15,17 @@
 //!    attempt fails), then perhaps one or two others, into solid rock (a random spot among all that fit)
 //!    and tunnel from each entrance to the cave.
 //! 4. A few pools of shallow water.
-//! 5. The up staircase in a roomy spot; the down staircase in a roomy spot far from it (by walking
-//!    distance).
+//! 5. The up staircase in a roomy spot (on a branching cave, a dead end); the down staircase in
+//!    such a spot far from it (by walking distance).
 //! 6. Light: a lamp beside the up staircase, lamps scattered over about half of the 16×16 blocks,
 //!    and patches of faintly glowing fungus.
 //! 7. A few creatures patrolling out and back along random walks.
 //! 8. Now and then a chamber away from the arrival is special (`special.rs`): a blob of floor.
 
 use super::connect::{cheapest_path, distances, flood};
+use super::growth::{self, Branching};
 use super::{Canvas, Needs, out_and_back, special, vault};
-use crate::content::{CavesParams, StairsDir, Vault};
+use crate::content::{CavesParams, Growth, StairsDir, Vault};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
@@ -32,14 +39,23 @@ pub(super) fn build(
     needs: Needs,
     p: &CavesParams,
 ) -> Option<()> {
-    noise(canvas, rng, p.rock);
-    for _ in 0..p.smoothing {
-        smooth(canvas);
+    match p.growth {
+        Growth::Automata => {
+            noise(canvas, rng, p.rock);
+            for _ in 0..p.smoothing {
+                smooth(canvas);
+            }
+        }
+        Growth::Branching => branch(canvas, rng, p),
     }
-    keep_largest_cave(canvas, p.min_cave)?;
+    let least = match p.growth {
+        Growth::Automata => p.min_cave,
+        Growth::Branching => p.cover,
+    };
+    keep_largest_cave(canvas, least)?;
     for v in vault::named(canvas, needs.vaults) {
         if vault::spots(canvas, v).is_empty() {
-            make_room(canvas, rng, v, p.min_cave)?;
+            make_room(canvas, rng, v, least)?;
         }
         if place_vaults(canvas, rng, &[v], 1, p.max_tunnel) < 1 {
             return None;
@@ -53,7 +69,10 @@ pub(super) fn build(
     let shuffled = vault::shuffled(canvas, rng);
     place_vaults(canvas, rng, &shuffled, vaults, p.max_tunnel);
     pools(canvas, rng);
-    let up = place_stairs(canvas, rng, needs)?;
+    let up = match p.growth {
+        Growth::Automata => place_stairs(canvas, rng, needs, |c, q| c.is_open_area(q)),
+        Growth::Branching => place_stairs(canvas, rng, needs, dead_end),
+    }?;
     light(canvas, rng, up, p.lamp_block);
     patrols(canvas, rng, up, needs);
     special::cave_rooms(canvas, rng, up);
@@ -66,6 +85,64 @@ fn noise(canvas: &mut Canvas, rng: &mut Rng, rock: u32) {
             canvas.set(p, canvas.pal.floor);
         }
     }
+}
+
+/// The branching cave: `p.seeds` seeds grown (`growth.rs`) until they cover `p.cover` percent
+/// of the inner area, every piece then joined to the largest.
+fn branch(canvas: &mut Canvas, rng: &mut Rng, p: &CavesParams) {
+    let (w, h) = (canvas.width(), canvas.height());
+    let mut open = Grid::new(w, h, false);
+    let inner = |q: Pos| canvas.is_inner(q);
+    // Rounded up, so the grown cave passes `keep_largest_cave`'s share.
+    let cells = (((w - 2) * (h - 2) * p.cover + 99) / 100) as usize;
+    let seeded = growth::seed(&mut open, inner, p.seeds, |n| rng.below(n));
+    let how = Branching { tip: p.tip_weight };
+    growth::grow(&mut open, inner, cells - seeded.min(cells), how, |n| {
+        rng.below(n)
+    });
+    for (q, o) in open.iter() {
+        if *o {
+            canvas.set(q, canvas.pal.floor);
+        }
+    }
+    join_pieces(canvas);
+}
+
+/// Joins every piece of the cave to the largest, one at a time in row order, each by the cheapest
+/// tunnel (straight, as `cheapest_path` prefers) from it to the largest through rock.
+fn join_pieces(canvas: &mut Canvas) {
+    loop {
+        let pieces = pieces(canvas);
+        let Some(main) = largest(&pieces) else { return };
+        let Some((_, other)) = (pieces.iter().enumerate()).find(|(i, _)| *i != main) else {
+            return;
+        };
+        let starts: Vec<(Pos, u32)> = (other.1.iter())
+            .filter(|(_, o)| **o)
+            .map(|(q, _)| (q, 0))
+            .collect();
+        let goal = &pieces[main].1;
+        let cost = |q: Pos| canvas.is_inner(q).then_some(1);
+        let (w, h) = (canvas.width(), canvas.height());
+        let Some(path) = cheapest_path(w, h, &starts, cost, |q| goal[q], 1) else {
+            return;
+        };
+        for q in path {
+            if canvas.is_rock(q) {
+                canvas.set(q, canvas.pal.floor);
+            }
+        }
+    }
+}
+
+/// A free floor cell with one passable cell among its eight neighbours: a branch's end.
+fn dead_end(canvas: &Canvas, p: Pos) -> bool {
+    canvas.is_free_floor(p)
+        && Dir::ALL
+            .iter()
+            .filter(|d| canvas.is_passable(p.step(**d)))
+            .count()
+            == 1
 }
 
 fn smooth(canvas: &mut Canvas) {
@@ -95,8 +172,25 @@ fn smooth(canvas: &mut Canvas) {
 pub(super) fn keep_largest_cave(canvas: &mut Canvas, min: i32) -> Option<()> {
     let (w, h) = (canvas.width(), canvas.height());
     let floor = canvas.pal.floor;
+    let mut pieces = pieces(canvas);
+    let (size, keep) = pieces.swap_remove(largest(&pieces)?);
+    if (size as i32) * 100 < (w - 2) * (h - 2) * min {
+        return None;
+    }
+    for p in canvas.cells() {
+        if canvas.get(p) == floor && !keep[p] {
+            canvas.set(p, canvas.pal.void);
+        }
+    }
+    Some(())
+}
+
+/// The 4-connected pieces of plain floor, each with its size, in row order of their first cells.
+fn pieces(canvas: &Canvas) -> Vec<(usize, Grid<bool>)> {
+    let (w, h) = (canvas.width(), canvas.height());
+    let floor = canvas.pal.floor;
     let mut claimed = Grid::new(w, h, false);
-    let mut best: Option<(usize, Grid<bool>)> = None;
+    let mut pieces = Vec::new();
     for p in canvas.cells() {
         if claimed[p] || canvas.get(p) != floor {
             continue;
@@ -108,20 +202,15 @@ pub(super) fn keep_largest_cave(canvas: &mut Canvas, min: i32) -> Option<()> {
                 claimed[q] = true;
             }
         }
-        if best.as_ref().is_none_or(|(s, _)| size > *s) {
-            best = Some((size, region));
-        }
+        pieces.push((size, region));
     }
-    let (size, keep) = best?;
-    if (size as i32) * 100 < (w - 2) * (h - 2) * min {
-        return None;
-    }
-    for p in canvas.cells() {
-        if canvas.get(p) == floor && !keep[p] {
-            canvas.set(p, canvas.pal.void);
-        }
-    }
-    Some(())
+    pieces
+}
+
+/// The index of the largest piece, the first of those as large.
+fn largest(pieces: &[(usize, Grid<bool>)]) -> Option<usize> {
+    let most = pieces.iter().map(|(s, _)| *s).max()?;
+    pieces.iter().position(|(s, _)| *s == most)
 }
 
 /// Makes room for a vault the level names when no rock is left big enough to hold it (#582): fills
@@ -255,10 +344,16 @@ pub(super) fn pools(canvas: &mut Canvas, rng: &mut Rng) {
     }
 }
 
-/// The up staircase in a random roomy spot; the down staircase (if needed) in a roomy spot among
-/// the farthest by walking distance. Returns the up staircase.
-pub(super) fn place_stairs(canvas: &mut Canvas, rng: &mut Rng, needs: Needs) -> Option<Pos> {
-    let roomy: Vec<Pos> = canvas.cells().filter(|p| canvas.is_open_area(*p)).collect();
+/// The up staircase in a random spot `spot` accepts (a roomy one: `Canvas::is_open_area`); the
+/// down staircase (if needed) in such a spot among the farthest by walking distance. Returns the
+/// up staircase.
+pub(super) fn place_stairs(
+    canvas: &mut Canvas,
+    rng: &mut Rng,
+    needs: Needs,
+    spot: impl Fn(&Canvas, Pos) -> bool,
+) -> Option<Pos> {
+    let roomy: Vec<Pos> = canvas.cells().filter(|p| spot(canvas, *p)).collect();
     let up = *rng.pick(&roomy)?;
     canvas.place_stairs(up, StairsDir::Up);
     if !needs.down {
@@ -269,7 +364,7 @@ pub(super) fn place_stairs(canvas: &mut Canvas, rng: &mut Rng, needs: Needs) -> 
     });
     let roomy: Vec<(Pos, u32)> = canvas
         .cells()
-        .filter(|p| canvas.is_open_area(*p) && dist[*p] != u32::MAX)
+        .filter(|p| spot(canvas, *p) && dist[*p] != u32::MAX)
         .map(|p| (p, dist[p]))
         .collect();
     let far = roomy.iter().map(|(_, d)| *d).max()?;

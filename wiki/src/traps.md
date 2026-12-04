@@ -126,6 +126,9 @@ level's way in (its up staircase, or where you arrive), counting every door, loc
 potion of blinking, the Blink spell, a spell or lesson gone wrong, an unstable room, and the rod
 of teleport other.
 
+On some levels every teleport fails, and no teleport trap is laid there (see
+[Levels where teleports fail](doors.md#levels-where-teleports-fail)).
+
 ## Disarming traps
 
 If you are trained in [Disable device](skills.md#skill-disable-device) ([thieves](class-thief.md)

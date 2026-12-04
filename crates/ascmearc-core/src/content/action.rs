@@ -132,8 +132,6 @@ pub enum ActionKind {
     Song,
     /// Trying to steal from a creature, whatever comes of it.
     Steal,
-    /// Feinting at a foe (Bluff), whatever comes of it.
-    Feint,
     /// One turn of taming a beast (Tame): the try takes `[tame] turns` of
     /// them.
     Tame,
@@ -191,7 +189,6 @@ impl ActionKind {
         ActionKind::Chat,
         ActionKind::Song,
         ActionKind::Steal,
-        ActionKind::Feint,
         ActionKind::Tame,
         ActionKind::Intimidate,
         ActionKind::ThrowVoice,
@@ -244,7 +241,6 @@ impl ActionKind {
             ActionKind::Chat => "chat",
             ActionKind::Song => "song",
             ActionKind::Steal => "steal",
-            ActionKind::Feint => "feint",
             ActionKind::Tame => "tame",
             ActionKind::Intimidate => "intimidate",
             ActionKind::ThrowVoice => "throw_voice",
@@ -316,7 +312,6 @@ impl ActionKind {
             ActionKind::Chat => crate::msg::words::DOING_CHAT,
             ActionKind::Song => crate::msg::words::DOING_SONG,
             ActionKind::Steal => crate::msg::words::DOING_STEAL,
-            ActionKind::Feint => crate::msg::words::DOING_FEINT,
             ActionKind::Tame => crate::msg::words::DOING_TAME,
             ActionKind::Intimidate => crate::msg::words::DOING_INTIMIDATE,
             ActionKind::ThrowVoice => crate::msg::words::DOING_THROW_VOICE,

@@ -1,17 +1,20 @@
 //! The graveyard (#1137, design `docs/design/monster-dread.md` §9.5):
 //! `graveyard.toml` beside `settings.toml` in the config folder (portable mode's `ascmearc-data`
 //! too; the web build's `localStorage` key `ascmearc/graveyard.toml`), one `[[fallen]]` table a
-//! character who has died.
+//! character who has died, and one `[[departed]]` table a character whose run ended by an ending
+//! (a victory or a loss, `docs/design/first-victory.md` §5.5): the departed are never buried.
 //!
-//! - **Written** once a death, in `ui::screens::on_death` where the character's save is deleted
-//!   ([`GraveyardStore::remember`]): an entry **appended**, the file never rewritten. Never by
-//!   the core, never read into the rules.
+//! - **Written** once a death, in `ui::screens::on_death`, and once an ending, in
+//!   `ui::screens::on_ending`, where the character's save is deleted
+//!   ([`GraveyardStore::remember`], [`GraveyardStore::remember_departed`]): an entry
+//!   **appended**, the file never rewritten. Never by the core, never read into the rules.
 //! - **Its format outlives every version** (the one deliberate exception to
 //!   the saves' pinning, `docs/dev/saves.md`): a reader ignores the fields it does not know and
 //!   defaults those it misses, and an entry it cannot read is skipped, not the file; a field once
 //!   written is never renamed or given another meaning. No format number, no migration. The
 //!   test `a_fixture_written_by_0_11_reads` pins it.
-//! - **Read** for the main menu's Graveyard row and screen ([`by_experience`]), the Characters
+//! - **Read** for the main menu's Graveyard row and screen ([`by_experience`], and the departed
+//!   whose ending was a loss, [`losses`]; winners are not listed there), the Characters
 //!   screen's count, and, as a run begins, for the run's dead ([`GraveyardStore::dead`], the
 //!   most recent first, the petrified, `cause = "stone"`, marked), which the core keeps with
 //!   the run and names statues (the petrified) and Līctūn's graves (the rest) from
@@ -20,7 +23,7 @@
 use crate::cli::Args;
 use crate::storage::{self, Backend, Folder};
 use ascmearc_core::World;
-use ascmearc_core::content::Content;
+use ascmearc_core::content::{Content, EndingOutcome};
 use serde::{Deserialize, Serialize};
 
 /// The file's name, beside `settings.toml`.
@@ -141,6 +144,86 @@ impl Fallen {
     }
 }
 
+/// One character who left the campaign by an ending (`World::ending`): the `[[fallen]]` fields
+/// that apply, and the ending row's id. Every field defaults, as [`Fallen`]'s do, and the same
+/// rules keep it readable by every later version.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Departed {
+    /// The character's name.
+    pub name: String,
+    /// The race, by id (`dwarf`).
+    pub race: String,
+    /// The gender, by id (`female`).
+    pub gender: String,
+    /// The class, by id (`warrior`).
+    pub class: String,
+    /// The experience level reached.
+    pub level: u32,
+    /// The experience total as they left.
+    pub xp: u32,
+    /// Where: the level's name, then the campaign's (`The Ascmearc, The Ascmearc`).
+    pub place: String,
+    /// The turn they left in.
+    pub turn: u64,
+    /// Their age in years.
+    pub age: u32,
+    /// When, in wall-clock seconds since 1970 (UTC).
+    pub when: u64,
+    /// The game version that wrote the entry, for curiosity only.
+    pub version: String,
+    /// The ending row taken, by id (`Content::ending`; its words are the lines of data
+    /// `ending:<id>.<field>`).
+    pub ending: String,
+}
+
+impl Departed {
+    /// The entry for the run in `world`, which has ended by an ending, at wall-clock `when`;
+    /// `None` for a run still going (or ended in death) or one without a character.
+    pub fn of_ending(world: &World, when: u64) -> Option<Self> {
+        let ending = world.ending()?;
+        let character = world.character()?;
+        let content = world.content();
+        let progress = world.perception().own_experience();
+        let campaign = (content.campaign(world.campaign())).map(|c| c.name.clone());
+        let level = crate::ui::text::label_in(content, ending.place.clone());
+        let place = match campaign {
+            Some(campaign) => format!("{level}, {campaign}"),
+            None => level,
+        };
+        Some(Self {
+            name: character.name.clone(),
+            race: character.spec.race.clone(),
+            gender: character.spec.gender.id().to_string(),
+            class: character.spec.class.clone(),
+            level: u32::from(progress.level),
+            xp: progress.xp,
+            place,
+            turn: ending.turn,
+            age: character.age_on(ending.time),
+            when,
+            version: ascmearc_core::GAME_VERSION.to_string(),
+            ending: ending.id.clone(),
+        })
+    }
+
+    /// Whether its ending is a loss in `content`; a row this content lacks is none (its outcome
+    /// is unknown).
+    pub fn loss(&self, content: &Content) -> bool {
+        (content.ending(&self.ending)).is_some_and(|e| e.outcome == EndingOutcome::Loss)
+    }
+
+    /// The entry as the file's text: one `[[departed]]` table.
+    pub fn to_text(&self) -> String {
+        #[derive(Serialize)]
+        struct One<'a> {
+            departed: [&'a Departed; 1],
+        }
+        // Plain strings and numbers: serializing cannot fail.
+        toml::to_string(&One { departed: [self] }).unwrap_or_default()
+    }
+}
+
 /// A non-creature, non-status death's id (the `cause` field).
 fn cause_id(world: &World, cause: ascmearc_core::world::Cause) -> String {
     use ascmearc_core::world::Cause;
@@ -161,13 +244,26 @@ fn cause_id(world: &World, cause: ascmearc_core::world::Cause) -> String {
     }
 }
 
-/// Reads the file's text: every entry it can, in the order written (the oldest first). Each
-/// `[[fallen]]` table is read alone, so an entry that cannot be read, even one an interrupted
+/// Reads the file's text: every `[[fallen]]` entry it can, in the order written (the oldest
+/// first). Each table is read alone, so an entry that cannot be read, even one an interrupted
 /// append left half written (#1573), is skipped, not the file; text with no entry reads as none.
+/// The `[[departed]]` tables are not the fallen ([`parse_departed`]).
 pub fn parse(text: &str) -> Vec<Fallen> {
+    entries(text, "fallen")
+}
+
+/// Reads the file's `[[departed]]` entries as [`parse`] reads the fallen.
+pub fn parse_departed(text: &str) -> Vec<Departed> {
+    entries(text, "departed")
+}
+
+/// The entries of the file's `[[<kind>]]` tables (`fallen`, `departed`), the oldest first: the
+/// text is cut at every table's header, of either kind, and each piece read alone.
+fn entries<T: serde::de::DeserializeOwned>(text: &str, kind: &str) -> Vec<T> {
     let mut chunks: Vec<String> = Vec::new();
     for line in text.lines() {
-        if line.trim_start().starts_with("[[fallen]]") {
+        let line_start = line.trim_start();
+        if line_start.starts_with("[[fallen]]") || line_start.starts_with("[[departed]]") {
             chunks.push(String::new());
         }
         // Text before the first entry (none is written) is no entry.
@@ -178,13 +274,22 @@ pub fn parse(text: &str) -> Vec<Fallen> {
     }
     (chunks.iter())
         .filter_map(|chunk| chunk.parse::<toml::Table>().ok())
-        .filter_map(|mut table| match table.remove("fallen") {
+        .filter_map(|mut table| match table.remove(kind) {
             Some(toml::Value::Array(entries)) => Some(entries),
             _ => None,
         })
         .flatten()
-        .filter_map(|entry| entry.try_into::<Fallen>().ok())
+        .filter_map(|entry| entry.try_into::<T>().ok())
         .collect()
+}
+
+/// The departed of `all` (as [`parse_departed`] reads them, the oldest first) the Graveyard
+/// screen lists among the fallen: those whose ending was a loss, the most recent first (the
+/// screen sorts them in with the fallen). Winners are not listed there (#2678).
+pub fn losses(all: Vec<Departed>, content: &Content) -> Vec<Departed> {
+    let mut lost: Vec<Departed> = all.into_iter().filter(|d| d.loss(content)).collect();
+    lost.reverse();
+    lost
 }
 
 /// `all` (as [`parse`] reads them, the oldest first) as the Graveyard screen lists them: the
@@ -225,17 +330,26 @@ impl GraveyardStore {
 
     /// Every entry, the oldest first; none where there is no graveyard or it cannot be read.
     pub fn read(&self) -> Vec<Fallen> {
-        let Some(backend) = &self.backend else {
-            return Vec::new();
-        };
+        self.text().map_or_else(Vec::new, |t| parse(&t))
+    }
+
+    /// The file's text; none where there is no graveyard or it cannot be read.
+    fn text(&self) -> Option<String> {
+        let backend = self.backend.as_ref()?;
         match backend.read(FILE_NAME) {
-            Ok(bytes) => parse(&String::from_utf8_lossy(&bytes)),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+            Ok(bytes) => Some(String::from_utf8_lossy(&bytes).into_owned()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
             Err(e) => {
                 tracing::warn!("cannot read {}: {e}", backend.describe(FILE_NAME));
-                Vec::new()
+                None
             }
         }
+    }
+
+    /// Every `[[departed]]` entry, the oldest first; none where there is no graveyard or it
+    /// cannot be read.
+    pub fn read_departed(&self) -> Vec<Departed> {
+        self.text().map_or_else(Vec::new, |t| parse_departed(&t))
     }
 
     /// The dead, the most recent first, as the core names statues from (the petrified) and
@@ -259,11 +373,21 @@ impl GraveyardStore {
 
     /// Appends `fallen` to the file (module docs). `Ok(false)` where there is no graveyard.
     pub fn remember(&self, fallen: &Fallen) -> Result<bool, String> {
+        self.append(&fallen.to_text())
+    }
+
+    /// Appends `departed` to the file (module docs). `Ok(false)` where there is no graveyard.
+    pub fn remember_departed(&self, departed: &Departed) -> Result<bool, String> {
+        self.append(&departed.to_text())
+    }
+
+    /// Appends one entry's text. `Ok(false)` where there is no graveyard.
+    fn append(&self, entry: &str) -> Result<bool, String> {
         let Some(backend) = &self.backend else {
             return Ok(false);
         };
         // Each entry starts on a line of its own, after a blank one.
-        let text = format!("\n{}", fallen.to_text());
+        let text = format!("\n{entry}");
         backend
             .append(FILE_NAME, text.as_bytes())
             .map(|()| true)
@@ -429,6 +553,116 @@ version = "0.14.0"
         assert_eq!(petrified, ["Osric", "Brakka", "Eadgyth"]);
         assert_eq!(dead[0].death, "Turned to stone");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The file as it is once runs have ended both ways: the fallen, then one who left by the
+    /// showcase's cart road (a loss), one who left with Stonebiter (a victory), and another death.
+    const MIXED: &str = r#"
+[[fallen]]
+name = "Brakka"
+cause = "stone"
+level = 7
+
+[[departed]]
+name = "Bram"
+race = "human"
+class = "warrior"
+level = 2
+xp = 40
+place = "The Quarry, The Showcase"
+age = 30
+when = 1793318400
+version = "0.27.0"
+ending = "the_cart_road"
+
+[[departed]]
+name = "Hild"
+ending = "stonebiters_road"
+a_field = "a later version added"
+
+[[fallen]]
+name = "Wynn"
+cause = "starved"
+"#;
+
+    #[test]
+    fn a_mixed_file_reads_the_fallen_and_the_departed_apart() {
+        let fallen: Vec<String> = parse(MIXED).into_iter().map(|f| f.name).collect();
+        assert_eq!(
+            fallen,
+            ["Brakka", "Wynn"],
+            "the departed are never the fallen"
+        );
+        let departed = parse_departed(MIXED);
+        let names: Vec<&str> = departed.iter().map(|d| d.name.as_str()).collect();
+        assert_eq!(names, ["Bram", "Hild"]);
+        assert_eq!((departed[0].xp, departed[0].age), (40, 30));
+        // Only the loss is listed in the Graveyard, the most recent first.
+        let content = ascmearc_assets::content().expect("content");
+        let lost: Vec<String> = (losses(departed, &content).into_iter())
+            .map(|d| d.name)
+            .collect();
+        assert_eq!(lost, ["Bram"]);
+        // A row this content lacks has no known outcome: not listed.
+        let unknown = Departed {
+            ending: "no_such_road".into(),
+            ..Departed::default()
+        };
+        assert!(!unknown.loss(&content));
+    }
+
+    #[test]
+    fn a_file_an_older_version_wrote_has_no_departed() {
+        assert!(parse_departed(FIXTURE_0_11).is_empty());
+        assert_eq!(parse(FIXTURE_0_11).len(), 3);
+    }
+
+    /// A reader from before `[[departed]]` cut the file only at `[[fallen]]`: a departed table
+    /// falls into the fallen entry before it, which still reads, and is ignored (the design
+    /// review's check, docs/design/first-victory.md §5.5).
+    #[test]
+    fn an_older_reader_ignores_the_departed() {
+        let mut chunks: Vec<String> = Vec::new();
+        for line in MIXED.lines() {
+            if line.trim_start().starts_with("[[fallen]]") {
+                chunks.push(String::new());
+            }
+            if let Some(chunk) = chunks.last_mut() {
+                chunk.push_str(line);
+                chunk.push('\n');
+            }
+        }
+        let names: Vec<String> = (chunks.iter())
+            .filter_map(|c| c.parse::<toml::Table>().ok())
+            .filter_map(|mut t| match t.remove("fallen") {
+                Some(toml::Value::Array(entries)) => Some(entries),
+                _ => None,
+            })
+            .flatten()
+            .filter_map(|e| e.try_into::<Fallen>().ok())
+            .map(|f| f.name)
+            .collect();
+        assert_eq!(names, ["Brakka", "Wynn"]);
+    }
+
+    #[test]
+    fn a_departure_is_written_with_its_ending_and_reads_back() {
+        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let mut w = World::new(content, "quarry", None).expect("world");
+        assert!(Departed::of_ending(&w, 0).is_none(), "not ended yet");
+        for action in ascmearc_core::action::parse_actions("move:W move:W*4 depart").expect("text")
+        {
+            w.apply(&action);
+        }
+        let departed = Departed::of_ending(&w, 1_793_318_400).expect("ended");
+        assert_eq!(departed.ending, "the_cart_road");
+        assert_eq!(departed.place, "The Quarry, The Showcase");
+        assert!(Fallen::of_death(&w, 0).is_none(), "leaving is no death");
+        assert_eq!(
+            parse_departed(&departed.to_text()),
+            std::slice::from_ref(&departed)
+        );
+        assert!(parse(&departed.to_text()).is_empty());
     }
 
     #[test]

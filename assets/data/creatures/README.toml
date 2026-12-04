@@ -278,10 +278,13 @@
 #   incorporeal  it passes through solid terrain (walls, rock, closed doors; never the level's
 #             edge) and may stand inside it:
 #             { wall_defence = 4 }: its Defence bonus while inside (the Wall category, 0 to 20)
-#   vitals    false: it has no vitals to find, so it is immune to criticals and sneak attacks;
-#             default true. The incorporeal, animated
-#             objects, and the types carrying a tag of surprise.toml's `no_vitals` have none
-#             whatever this says.
+#   vitals    false: it has no vitals to find, so its critical and sneak multipliers against it
+#             are each surprise.toml's `[sneak] no_vitals_less` less (never below x1); default true. The
+#             incorporeal, animated objects, and the types carrying a tag of surprise.toml's
+#             `no_vitals` have none whatever this says.
+#   sneak     added to its sneak multiplier (surprise.toml's `[sneak] multiplier`, plus the
+#             `sneak` of its attack's weapon skill at its rank, weapon_skills.toml): 0 to many;
+#             default 0
 #   mind      true or false: whether it has a mind (what fear, a feint, and a charm work on),
 #             whatever its tags say; left out, it has one unless it carries a tag of
 #             ../rules/mind_and_eyes.toml's `mindless` or is an animated object

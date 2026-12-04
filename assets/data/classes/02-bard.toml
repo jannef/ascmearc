@@ -33,10 +33,13 @@ bonus_talents = { levels = [10, 20, 30, 45, 55] }
 # paid in Inspiration (#870). Travelled hands takes Blessing's place (Blessing is a priest's
 # abjuration, off the bard's schools). Jack of all trades takes every skill up at 25, and Master
 # of none raises every skill 5 at 50 (#872). The Lullaby, the song against foes, at 40 (#873).
+# Practised feint (+4 to the feint rider, rules/feint.toml) beside Fast healer at 12, as the
+# thief's (the thief design §4.2).
 abilities = [
     { level = 1, talent = "mend" },
     { level = 6, talent = "travelled_hands" },
     { level = 12, talent = "fast_healer" },
+    { level = 12, talent = "practised_feint" },
     { level = 16, talent = "mesmerise" },
     { level = 18, talent = "inspire" },
     { level = 25, talent = "thunderclap" },

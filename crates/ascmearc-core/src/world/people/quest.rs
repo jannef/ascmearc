@@ -319,8 +319,9 @@ pub struct QuestView {
     pub failed: bool,
     /// How many times the player has completed it.
     pub completed: u32,
-    /// Who gave it, said `the`: "the old hermit" (a phrase; a commission's, its text).
-    pub giver: Arg,
+    /// Who gave it, said `the`: "the old hermit" (a phrase; a commission's, its text); none
+    /// for the errand, which nobody gave.
+    pub giver: Option<Arg>,
     /// What the giver asked, in their words.
     pub offer: Speech,
     /// What it asks, as its first breadcrumb: "The old hermit wants you to kill 3 giant rats
@@ -336,8 +337,9 @@ pub struct QuestView {
 }
 
 impl PerceptionView<'_> {
-    /// The player's quests: the active ones, then the done ones, each in the
-    /// order of `data/quests.toml`. Offers not yet answered are not here.
+    /// The player's quests: the campaign's errand first (`errand.rs`), then the active ones,
+    /// then the done ones, each in the order of `data/quests.toml`. Offers not yet answered are
+    /// not here.
     pub fn quests(&self) -> Vec<QuestView> {
         let content = self.content;
         let view = |def: &QuestDef, record: &QuestRecord| {
@@ -362,7 +364,7 @@ impl PerceptionView<'_> {
                 active,
                 failed,
                 completed: record.completed,
-                giver: content.speaker_phrase(def.giver).into(),
+                giver: Some(content.speaker_phrase(def.giver).into()),
                 offer: def.said("offer").spoken_by(register, race).into(),
                 objective: objective(content, def),
                 target: record.roll.as_ref().map(|r| r.target.clone()),
@@ -382,7 +384,11 @@ impl PerceptionView<'_> {
             })
         };
         // A patron's open commission among the active ones, last (`patron.rs`).
-        (of(true).chain(self.commission()).chain(of(false))).collect()
+        (self.errand().into_iter())
+            .chain(of(true))
+            .chain(self.commission())
+            .chain(of(false))
+            .collect()
     }
 }
 

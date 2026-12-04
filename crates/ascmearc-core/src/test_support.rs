@@ -95,12 +95,16 @@ pub(crate) struct LoggedQuest {
     pub status: String,
 }
 
-/// The player's quest log, in English.
+/// The player's quests in the log, in English: the campaign's errand, which is no quest, left
+/// out (`world/people/errand_tests.rs` reads it).
 pub(crate) fn quest_log(world: &World) -> Vec<LoggedQuest> {
     let content = world.content();
     (world.perception().quests().into_iter())
+        .filter(|q| q.kind != crate::content::QuestKind::Errand)
         .map(|q| LoggedQuest {
-            giver: crate::messages::english_arg(content, &q.giver, "the"),
+            giver: (q.giver.as_ref()).map_or_else(String::new, |g| {
+                crate::messages::english_arg(content, g, "the")
+            }),
             offer: crate::messages::english_speech(content, &q.offer),
             objective: english_of(content, &q.objective),
             status: english_of(content, &q.status),

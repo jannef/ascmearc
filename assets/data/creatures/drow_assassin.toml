@@ -27,6 +27,8 @@ base_hp = 40
 # The knife in the dark: it strikes the unwary hard, is rarely caught off guard, and its
 # eye notices those who would creep past it unseen.
 skills = { initiative = 100, spot = 40 }
+# Its blow on the unwary cuts two steps deeper than anyone's (thief design §8.4).
+sneak = 2
 resist = { poison = 25 }
 on_eat = { message = "Lean and bitter, with an aftertaste of old poisons.", vomit = 40 }
 [creature.attack]

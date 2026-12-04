@@ -75,10 +75,10 @@ The passive skills help you more the higher they are:
   often a try works (see [Doors](doors.md#picking-locks)).
 - **[Steal](skills.md#skill-steal)** lets you steal at all. The higher it is, the likelier your hand goes unnoticed (see
   [Stealing](skill-uses.md#stealing)).
-- **[Bluff](skills.md#skill-bluff)** lets you feint at all ([Feint](abilities.md#ability-feint) in the abilities menu; see [Feinting](skill-uses.md#feinting)), and lets you
-  [talk your way past](encounters.md#talking-past) some parties met on the overworld. The higher it is, the harder your lies
-  are to see through: the [Willpower](stats.md#stat-willpower) check they ask is 8 harder at 100 and 12 at 200 (at most
-  20).
+- **[Bluff](skills.md#skill-bluff)** lets you feint as you attack (see [Feinting](skill-uses.md#feinting)): it adds
+  3 to your feint roll at 100 and 5 at 200. It also lets you [talk your way past](encounters.md#talking-past) some
+  parties met on the overworld: the [Willpower](stats.md#stat-willpower) check their leader makes is 8 harder at 100
+  and 12 at 200 (at most 20).
 - **[Heal](skills.md#skill-heal)** lets you bind your [bleeding](status-effects.md#bleeding) and tend your [poisons](status-effects.md#poisoned) and [diseases](diseases.md#how-a-disease-goes) at all. The higher it is,
   the more often a try works (see [Treating yourself](skill-uses.md#treating-yourself)).
 - **[Knowledge](skills.md#skill-knowledge)** is knowing your enemy.

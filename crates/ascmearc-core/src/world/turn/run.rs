@@ -13,6 +13,8 @@
 //!   through its bends, and stops where there is more than one way on (an intersection; a closed
 //!   door counts as a way, so a side door stops it), none (a dead end), or a wide one (the
 //!   corridor opens into a room).
+//! - **Round a ring** (a corridor that closes on itself with no way off it known) the run stops
+//!   where it comes back to a cell it has already run over (#2674): every run ends.
 //!
 //! `world/mod.rs` has only the dispatch lines.
 
@@ -177,6 +179,8 @@ impl World {
         let player = self.state.player;
         let (steps, stuck) = (Cell::new(0u32), Cell::new(false));
         let next = Cell::new(None::<Dir>);
+        // The cells run over: a step back onto one ends the run (round a ring).
+        let mut visited = std::collections::BTreeSet::from([self.player_pos()]);
         // Where the player stood before their last step, and the way it went.
         let (from, heading) = (
             Cell::new(self.player_pos()),
@@ -230,6 +234,9 @@ impl World {
                     Spent::Turn(price) => {
                         steps.set(steps.get() + 1);
                         w.ran_a_step(burden, slowed);
+                        if !visited.insert(w.player_pos()) {
+                            stuck.set(true);
+                        }
                         price
                     }
                     // Refused after all (a load too heavy there, someone who will not make way):

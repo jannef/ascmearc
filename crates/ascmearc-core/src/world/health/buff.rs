@@ -72,7 +72,6 @@ impl World {
             Action::Throw { .. } => ActionKind::Throw,
             Action::Chat(_) | Action::Ask { .. } => ActionKind::Chat,
             Action::Steal(_) => ActionKind::Steal,
-            Action::Feint(_) => ActionKind::Feint,
             Action::Tame(_) => ActionKind::Tame,
             Action::Intimidate(_) => ActionKind::Intimidate,
             Action::ThrowVoice(_) => ActionKind::ThrowVoice,

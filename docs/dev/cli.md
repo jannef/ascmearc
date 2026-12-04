@@ -738,10 +738,11 @@ and are **dev-only**.
   `(13, 5) grass catches in 60 s`; never a fire out of sight or remembered; `no fire in sight`.
 - `locations`: the overworld locations the player knows, one a line, `(45, 23) The Hall`, a
   hidden one only once revealed; `no known locations`, also on any other level.
-- `quests`: the quest log, active first: name, stage, giver, objective, and status, `Rats in the
-  arena (active, from the old hermit): Kill 3 giant rats in the Arena. 0 / 3 killed.`; a
-  quarrel's wizards met and where each stands after it, `[Mistress Stormwell allied, Master
-  Bookhold hostile, Master Brasswright turned]`.
+- `quests`: the quest log, the campaign's errand first (`Your errand (errand): …`, no giver;
+  `docs/dev/quests.md` "The errand"), then the active quests: name, stage, giver, objective, and
+  status, `Rats in the arena (active, from the old hermit): Kill 3 giant rats in the Arena. 0 / 3
+  killed.`; a quarrel's wizards met and where each stands after it, `[Mistress Stormwell allied,
+  Master Bookhold hostile, Master Brasswright turned]`.
 - `messages`: the last ten messages of the log, oldest first, a line each with its repeats
   (`You open the door. (×2)`), keys written as their command (`{key:help}`); in `--lang`'s
   language. The log holds entries, so the words are the language's data under `assets/lang/`
@@ -875,8 +876,9 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
   or null.
 - `due`: the level-up choices due: `level`, `talents`, `rolls`, `bonus`, or null.
 - `abilities` (in menu order: `id`, `source`, `aim`, and `unavailable`, the reason's id or null).
-- `quests`: the log: `id`, `name`, `kind`, `active`, `completed`, `giver`, `target` (what a
-  rolled quest drew, else null), `objective`, `status`.
+- `quests`: the log: `id`, `name`, `kind` (a quest's type, `commission`, or `errand`), `active`,
+  `completed`, `giver` (null for the errand), `target` (what a rolled quest drew, else null),
+  `objective`, `status`.
 - `story`: the background story's lines: `chapter`, `line`, `text`; `character.story` the ids,
   `parents/plain_folk`.
 - `allies`: the player's allies wherever they are: `id`, `creature`, `name`, `health`, `order`,
@@ -900,7 +902,7 @@ Actions are whitespace-separated words; `ACTION*N` repeats one, e.g. `wait*10` (
 pickup[:LETTERS] drop[:LETTERS] sell[:LETTERS] pay[:DIR] equip:SLOT:LETTER remove:SLOT bash:DIR
 fire:X,Y throw:LETTER:X,Y eat:LETTER eat:floor:LETTER craft:ID[:POS,...] give:LETTER[:DIR]
 read:LETTER[:X,Y|:LETTER] scribe:SPELL dig:DIR search search:N disarm:DIR listen:DIR gather:DIR
-wedge:DIR heal[:ID[:DIR]] feint:DIR intimidate:X,Y pray forage temper:LETTER whittle:LETTER
+wedge:DIR heal[:ID[:DIR]] intimidate:X,Y pray forage temper:LETTER whittle:LETTER
 salvage:LETTER rig:ID:DIR decipher:LETTER drink use:ID[:DIR|:X,Y] chat:DIR ask:DIR:TOPIC
 steal:DIR tame:DIR throw_voice:X,Y order:follow|stay|hunt:X,Y rest:GOAL encounter:CHOICE
 parting:CHOICE stance:NAME vision:PROFILE talent:ID[:CHOICE] advance:SKILL levelup:auto xp:N piety:N
@@ -1005,12 +1007,6 @@ thaw:X,Y,R web:X,Y,R`
 - `fire:X,Y` shoots the readied missile weapon at level cell (X, Y); `throw:c:X,Y` throws one of
   inventory stack `c` there (any weapon is thrown whole, badly: `t` in the game sends `fire` for
   a launcher, else `throw` for what the Missile weapon slot holds; docs/dev/ranged-combat.md).
-- `feint:E` feints at the hostile creature east of the player (the Feint ability, Bluff's use,
-  for those trained in it: a turn, the foe's Willpower check against `data/rules/feint.toml`'s
-  difficulty + their Presence modifier + Bluff; failed, it is Surprised, and the player's next
-  blow finds it flat-footed; refused, with no time, without the skill, a foe there, or one with
-  no mind (`Content::has_mind`); `use:false_lead:E` is the Duelist's weapon active, False lead;
-  docs/dev/skills.md).
 - `intimidate:X,Y` threatens the hostile creature on level cell (X, Y), one the player sees
   within 6 (the Intimidate ability, for those trained in it: War cry's check at one foe,
   Frightened for more degrees the better their Intimidate; refused, with no time, without the

@@ -315,3 +315,121 @@ fn a_generated_den_holds_sleepers_of_the_danger_and_their_hoard() {
     }
     assert!(dens >= 10, "{dens} dens in 20 floors");
 }
+
+/// Seconds that `action` takes from the player's start in `w`, the rest of the turn included.
+fn seconds_of(w: &mut World, action: &Action) -> u64 {
+    let before = w.state.time;
+    w.apply(action);
+    w.state.time.since(before).as_seconds()
+}
+
+/// The player asleep (a hex turned back on its caster, a night hag's Slumber) is unaware for as
+/// long as it lasts. The action they take asleep is followed by Asleep's `player_turns` (3) lost
+/// turns, a wait each, slept through; then they wake (#2674). One given during their own action
+/// lasts through that action's turn and is slept off after the next. The kobolds' sleep goes on
+/// through every turn of theirs meanwhile.
+#[test]
+fn the_player_asleep_sleeps_on_then_wakes() {
+    let mut w = world("");
+    let player = w.state.player;
+    let asleep = asleep(&w);
+    assert_eq!(w.content.status(asleep).player_turns, 3);
+    let wait = seconds_of(&mut world(""), &Action::Wait);
+    assert!(wait > 0);
+    // Fallen asleep during their own action: it outlasts that action.
+    let mut events = Vec::new();
+    w.acting = Some(player);
+    w.afflict(player, asleep, 1, None, &mut events);
+    assert!(w.state.player().effects.has(asleep));
+    w.spend_actions(player, &mut events);
+    w.acting = None;
+    assert!(
+        w.state.player().effects.has(asleep),
+        "not ended by the action it came in"
+    );
+    assert!(w.asleep(player));
+    // The next action: it and three more waits pass before they wake, and they are told.
+    assert_eq!(
+        seconds_of(&mut w, &Action::Wait),
+        4 * wait,
+        "three turns lost"
+    );
+    assert!(!w.state.player().effects.has(asleep));
+    assert!(crate::test_support::said_text(&w, "You wake up."));
+    assert_eq!(sleeping(&w), [true; 4], "the kobolds sleep on");
+    // Awake, a wait is a wait again.
+    assert_eq!(seconds_of(&mut w, &Action::Wait), wait);
+}
+
+/// The lost turns are slept through: a blow during them wakes the player at once and gives back
+/// the turns not yet slept (`World::roused`), so they act as soon as their action is paid for.
+#[test]
+fn a_blow_cuts_the_players_sleep_short() {
+    let mut w = world("");
+    let player = w.state.player;
+    let asleep = asleep(&w);
+    let def = w.content.status(asleep).clone();
+    w.player_mut().effects.add(asleep, &def, 1, None);
+    let wait = w.price_of(player, crate::content::ActionKind::Wait);
+    let dozing = w.doze();
+    assert_eq!(dozing, 3 * wait, "three waits lost");
+    // Still asleep: nothing given back.
+    assert_eq!(w.roused(-4 * wait), -4 * wait);
+    // A blow wakes them: what is left of the lost turns comes back, never past ready.
+    let kobold = at(&w, 7);
+    w.hurt(player, 1, Harm::Actor(kobold), &mut Vec::new());
+    assert!(!w.asleep(player));
+    assert_eq!(
+        w.roused(-4 * wait),
+        -wait,
+        "the action itself is still to pay"
+    );
+    assert_eq!(w.roused(-4 * wait), -4 * wait, "given back once");
+    w.player_mut().effects.add(asleep, &def, 1, None);
+    w.doze();
+    w.player_mut().effects.remove(asleep);
+    assert_eq!(w.roused(-wait), 0, "the action paid: ready at once");
+    // The doze's end wakes no one twice.
+    w.doze_ends();
+}
+
+/// In play: an awake kobold beside the sleeping player strikes them during their lost turns; the
+/// blow wakes them and they act again sooner than a full doze would let them.
+#[test]
+fn a_kobolds_blow_wakes_the_player_mid_doze() {
+    let wait = seconds_of(&mut world(""), &Action::Wait);
+    let mut w = world("");
+    let player = w.state.player;
+    let asleep = asleep(&w);
+    let kobold = at(&w, 7);
+    let beside = Pos::new(2, 3);
+    let k = w.state.actors.get_mut(&kobold).expect("kobold");
+    k.effects.remove(asleep);
+    k.pos = beside;
+    let hp = w.state.player().hp;
+    let def = w.content.status(asleep).clone();
+    w.player_mut().effects.add(asleep, &def, 1, None);
+    let took = seconds_of(&mut w, &Action::Wait);
+    assert!(w.state.player().hp < hp, "the kobold struck");
+    assert!(!w.asleep(player));
+    assert!(crate::test_support::said_text(&w, "You wake up."));
+    assert!(
+        took < 4 * wait,
+        "woken before the doze ran out: {took} of {}",
+        4 * wait
+    );
+}
+
+/// A blow wakes the player before their next action would, and says so.
+#[test]
+fn a_blow_wakes_the_player() {
+    let mut w = world("");
+    let player = w.state.player;
+    let asleep = asleep(&w);
+    let def = w.content.status(asleep).clone();
+    w.player_mut().effects.add(asleep, &def, 1, None);
+    let kobold = at(&w, 7);
+    w.hurt(player, 1, Harm::Actor(kobold), &mut Vec::new());
+    assert!(!w.state.player().effects.has(asleep));
+    assert!(crate::test_support::said_text(&w, "You wake up."));
+}

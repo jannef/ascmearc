@@ -48,7 +48,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## Sneak attacks
 
 - An attack that rolls to hit on a target unaware of its attacker, or Stunned, is a sneak attack, for everyone: any actor, any weapon, creatures too. A blow counts at any reach; a shot, a throw, or an attack spell (by exactly a shot's rules) only within a short reach.
-- A sneak attack rolls its damage the attacker's sneak multiplier times (2, plus a few steps from talents) and adds them; Protection comes off once, after. A confirmed critical stacks: crit × sneak rolls. Nothing caps either.
+- A sneak attack rolls its damage the attacker's sneak multiplier times (2, plus a few steps: talents, the attack's weapon skill at some ranks (daggers, short blades), a few creatures' own) and adds them; Protection comes off once, after. A confirmed critical stacks: crit × sneak rolls. Nothing caps either.
 - A sneak attack is flat-footed: the target's Dexterity and Dodge do not count.
 - Every blow of a multi-attack (both hands, a flurry, a creature's several attacks) takes the multiplier; unaware is asked once, before the first blow.
 - Against a target without vitals the sneak and critical multipliers are each one less, never below ×1; a threat is still confirmed.

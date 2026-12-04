@@ -1161,7 +1161,7 @@ impl World {
                     reroll: shot.reroll,
                     ..Profile::bare(&attack).with(&benefit)
                 };
-                let profile = self.sneak_profile(by, unseen, profile);
+                let profile = self.sneak_profile(by, (None, unseen), profile);
                 let mut rng = draw!(
                     self,
                     "cast/strike/{}/{}",
