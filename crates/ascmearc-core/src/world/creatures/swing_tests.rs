@@ -482,21 +482,22 @@ fn chase(class: &str, creature: &str, ambient: u8, seeds: std::ops::Range<u64>) 
     out
 }
 
-/// Before the swing, the bump, and paths that ignore the unseen (#2659, after S4's hearing
-/// check): the same harness and seeds gave, per row, the runs the creature lived through, those it
-/// struck at the player in, those it ended lost in, and the sum of the distances at the end.
+/// Before the swing, the bump, and paths that ignore the unseen (#2659, on main at 33048e551,
+/// after S4's hearing check and the thief's +2 Hide and Quiet, #2885): the same harness and seeds
+/// gave, per row, the runs the creature lived through, those it struck at the player in, those it
+/// ended lost in, and the sum of the distances at the end.
 const BEFORE: [(&str, &str, u8, Chase); 4] = [
     (
         "thief",
         "goblin",
         0,
         Chase {
-            runs: 39,
-            struck: 1,
-            lost: 39,
+            runs: 40,
+            struck: 0,
+            lost: 40,
             air: 0,
             bumps: 0,
-            distance: 741,
+            distance: 760,
         },
     ),
     (
