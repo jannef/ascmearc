@@ -434,13 +434,13 @@ pub fn status_death(id: &str) -> String {
 
 // --- The classes' lines (L4c, #1914) -----------------------------------------------------------
 
-/// The `news` of talent `def`'s `weapon_ranks` and `take_up_skills` effects (said when a class
+/// The `news` of talent `def`'s `weapon_values` and `take_up_skills` effects (said when a class
 /// table gives it), each key with its text: `talent:<id>.effects.<kind>.news`.
 pub fn handed_news(def: &TalentDef) -> impl Iterator<Item = (String, &str)> {
-    use crate::talent::GrowthEffect::{TakeUpSkills, WeaponRanks};
+    use crate::talent::GrowthEffect::{TakeUpSkills, WeaponValues};
     (def.effects.iter()).filter_map(|effect| {
         let (kind, news) = match effect {
-            TalentEffect::Growth(WeaponRanks { news, .. }) => ("weapon_ranks", news),
+            TalentEffect::Growth(WeaponValues { news, .. }) => ("weapon_values", news),
             TalentEffect::Growth(TakeUpSkills { news, .. }) => ("take_up_skills", news),
             _ => return None,
         };

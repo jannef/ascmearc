@@ -208,7 +208,7 @@ fn a_hit_soaked_to_nothing_does_nothing_else_but_still_trains() {
                 "{said:?}"
             );
             // The blow landed: it trains as a hit does.
-            assert!(after.marks > before.marks || after.rank > before.rank);
+            assert!(after.marks > before.marks || after.value > before.value);
             marks += 1;
         }
         assert!(

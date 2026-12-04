@@ -109,15 +109,15 @@ impl Content {
                         .into(),
                 ));
             }
-            let ranks: BTreeMap<String, Dice> = (spec.weapon_skills.iter())
-                .map(|(id, &rank)| (id.clone(), Dice::fixed(i32::from(rank))))
+            let values: BTreeMap<String, Dice> = (spec.weapon_skills.iter())
+                .map(|(id, &value)| (id.clone(), Dice::fixed(i32::from(value))))
                 .collect();
-            let ranks = (self
+            let values = (self
                 .weapon_skills
-                .starting_ranks(&ranks, weapon_skill::Ranked::Any))
+                .starting_values(&values, weapon_skill::Ranked::Any))
             .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
-            let ranks = ranks.iter().map(|&(id, rank)| (id, rank.max() as u8));
-            let weapon_skills = WeaponSkills::from_ranks(ranks);
+            let values = values.iter().map(|&(id, dice)| (id, dice.max() as u16));
+            let weapon_skills = WeaponSkills::from_values(values);
             // The status diseases show as comes of a disease, never of a blow.
             let status = |id: &str| {
                 let found = self

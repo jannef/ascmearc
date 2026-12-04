@@ -1,5 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
+assertion_line: 212
 expression: shown
 ---
  You learn Sworn foe (orc).
@@ -12,7 +13,7 @@ expression: shown
           │ Faith                                                                       │
           │   c  Bede                                                                   │
           │ Spells                                                                      │
-          │   d  Mend               1d3 healed, 2 mana, aimed                           │
+          │   d  Mend               1d3 healed, 3 mana, aimed                           │
           │   e  Mesmerise          5 mana: you have 4                                  │
           │   f  Sense the quick    5 mana: you have 4                                  │
           │   g  Thunderclap        4d6 force, shoves on a big hit, 13 mana: you have 4 │

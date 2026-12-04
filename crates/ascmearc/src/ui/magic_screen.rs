@@ -1,8 +1,8 @@
 //! The Magic page (page 6 of the info pages; the spell scaling design §11): what the
 //! player has trained of magic and what they cast with it, read, never used. One column that
 //! scrolls (↑↓) on every console, in order: their mana as the status bar shows it; the caster
-//! styles (Sniper, Toucher, Battle caster), each with its rank and the
-//! faint bar of its marks toward the next, as the Weapons page draws a skill, the one cast in now
+//! styles (Sniper, Toucher, Battle caster), each with its value and the
+//! faint bar of its marks toward the next step, as the Weapons page draws a skill, the one cast in now
 //! marked; and the spells known, by level then name (the abilities
 //! menu's order), each with its rank (`rank 3`) and the roll it makes
 //! now and its mana as the menu's row says them ("4d6 fire, 26 mana, aimed"). Never what a rank
@@ -46,11 +46,11 @@ enum Row {
     Mana(String),
     /// A section's heading (`Schools`), with the legend of the mark while one is marked.
     Section { name: String, legend: bool },
-    /// A school or a caster style: its name, its rank, how many of the bar's cells its marks
-    /// fill (`None` at the last rank), and whether it is the style cast in now.
+    /// A caster style: its name, its value, how many of the bar's cells its marks fill (`None`
+    /// past the last step), and whether it is the style cast in now.
     Skill {
         name: String,
-        rank: u8,
+        value: u16,
         filled: Option<u32>,
         in_use: bool,
     },
@@ -149,7 +149,7 @@ fn rows(view: &PerceptionView<'_>) -> Vec<Row> {
     let in_use = view.own_styles_in_use();
     let skill = |id| Row::Skill {
         name: label(content.weapon_skill_phrase(id)),
-        rank: own.rank(id),
+        value: own.value(id),
         filled: (own.progress(table, id)).map(|(marks, need)| marks * BAR / need.max(1)),
         in_use: in_use.contains(&id),
     };
@@ -181,14 +181,15 @@ fn rows(view: &PerceptionView<'_>) -> Vec<Row> {
         ];
         rows.extend([Row::Mana(ui_with(T::MANA, &args)), Row::Gap]);
     }
-    // The caster styles, for a caster: one who knows a spell, or has marks or a rank in one of
+    // The caster styles, for a caster: one who knows a spell, or has marks or a value in one of
     // them (everyone has a little mana; a warrior is no caster).
     let casters: Vec<_> = (table.styles())
         .filter(|&(id, _, style)| style.grip.casts() && own.shows(table, id))
         .map(|(id, _, _)| id)
         .collect();
-    let trained = (casters.iter())
-        .any(|&id| own.rank(id) > 0 || own.progress(table, id).is_some_and(|(marks, _)| marks > 0));
+    let trained = (casters.iter()).any(|&id| {
+        own.value(id) > 0 || own.progress(table, id).is_some_and(|(marks, _)| marks > 0)
+    });
     let styles: Vec<Row> = casters.into_iter().map(skill).collect();
     if !spells.is_empty() || trained {
         let legend = (styles.iter()).any(|r| matches!(r, Row::Skill { in_use: true, .. }));
@@ -249,17 +250,17 @@ fn draw_row(console: &mut Console, (x, y): (i32, i32), row: &Row, inner: i32, na
         }
         Row::Skill {
             name,
-            rank,
+            value,
             filled,
             in_use,
         } => {
             // Untrained ones read dimmer, so what the player knows stands out.
-            let fg = if *rank == 0 { TEXT_DIM } else { TEXT };
+            let fg = if *value == 0 { TEXT_DIM } else { TEXT };
             if *in_use {
                 console.print(x, y, &IN_USE.to_string(), ACCENT);
             }
             console.print_in(x + 2, y, name, fg, name_w - 1);
-            console.print(x + 2 + name_w, y, &format!("{rank:>2}"), fg);
+            console.print(x + 1 + name_w, y, &format!("{value:>3}"), fg);
             if let Some(filled) = filled {
                 draw_bar(console, x + name_w + 6, y, *filled);
             }
@@ -329,7 +330,7 @@ mod tests {
         assert!(at("Mana ") < at("Caster styles"));
         assert!(at("Caster styles") < at("Spells") && at("Spells") < at("Magic missile"));
         assert!(at("Evocation").is_none(), "no schools: {text:#?}");
-        assert!(find(&text, "Sniper").contains("Sniper                   1"));
+        assert!(find(&text, "Sniper").contains("Sniper                  10"));
         // A spell's row is the abilities menu's: its roll, its mana, aimed.
         let missile = find(&text, "Magic missile");
         assert!(missile.contains(" mana, aimed"), "{missile}");
@@ -386,10 +387,11 @@ mod tests {
         let narrow = drawn(&screen, 80, 50);
         let row = find(&narrow, "Arcane bolt");
         assert!(row.contains(bolt) && !row.contains('…'), "{row}");
-        // The styles' ranks stay in the spells' rank column.
+        // The styles' values end in the spells' rank column (Sniper 10).
         let rank = row.find("rank 1").expect("a rank") + 1;
         let sniper = find(&narrow, "Sniper").as_bytes();
-        assert!(sniper[rank].is_ascii_digit() && sniper[rank - 1] == b' ');
+        assert!(sniper[rank].is_ascii_digit() && sniper[rank - 1].is_ascii_digit());
+        assert!(sniper[rank - 2] == b' ' && sniper[rank + 1] == b' ');
     }
 
     #[test]

@@ -11,9 +11,9 @@ few, so sneak ([Stealth](skills.md#skill-stealth)) and strike first. Your
 [Spot](skills.md#skill-spot) and [Listen](skills.md#skill-listen) are sharp from the start, so you
 are the one who sees and [hears](hearing.md#the-hearing-check) what hides.
 
-Your sneak attacks grow: a [dagger](weapon-skills.md#weapon-skill-daggers) adds a roll at rank 3 and another at rank 8,
+Your sneak attacks grow: a [dagger](weapon-skills.md#weapon-skill-daggers) adds a roll at 30 and another at 80,
 [Improved sneak attack](#talent-improved-sneak-attack) adds one at level 32, and
-[Master thief](#talent-master-thief) one more at 60. At level 60, a thief with daggers at rank 8 who
+[Master thief](#talent-master-thief) one more at 60. At level 60, a thief with daggers at 80 who
 took [Ambusher](talents-exploring.md#talent-ambusher) rolls a sneak attack's damage seven times.
 
 After the first blow the foe knows you. To strike unseen again:
@@ -38,5 +38,5 @@ After the first blow the foe knows you. To strike unseen again:
 [Improved sneak attack](#talent-improved-sneak-attack) at 32 makes the thief's
 [sneak attacks](sneak-attacks.md) cut deeper, and [Master thief](#talent-master-thief) at 60
 cuts deeper yet and finds the telling spot more often. The thief has no
-[stamina](resources.md#stamina) until a [weapon rank](weapon-skills.md#raising-a-weapon-skill) teaches an active
+[stamina](resources.md#stamina) until a [weapon skill's value](weapon-skills.md#raising-a-weapon-skill) teaches an active
 ability.

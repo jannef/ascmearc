@@ -26,9 +26,9 @@
 #                                                        choice, taken for the same
 #                   stats = { toughness = 14 }           the stored score, never the effective
 #                   skills = { stealth = 25 }            trained, at that value at least
-#                   weapon_skills = { bows = 3 }         a weapon skill or style at that rank
-#                   chosen = 2                           the chosen weapon skill or style at
-#                                                        that rank (talents with such a
+#                   weapon_skills = { bows = 30 }        a weapon skill or style at that value
+#                   chosen = 20                          the chosen weapon skill or style at
+#                                                        that value (talents with such a
 #                                                        choice)
 #                   level = 9                            the character level
 #                   race = "dwarf", class = "warrior"    the character's (race may be a list,
@@ -45,9 +45,9 @@
 #                   not_race = "ratfolk"                 not of that race
 #                   eaten = 100                          that many sapient corpses eaten (the
 #                                                        eat law's count, ../rules/laws.toml)
-#                   any_weapon_skill = { roles = ["melee"], of = ["unarmed"], rank = 3 }
+#                   any_weapon_skill = { roles = ["melee"], of = ["unarmed"], value = 30 }
 #                                                        any one of the weapon skills of those
-#                                                        roles or named, at that rank
+#                                                        roles or named, at that value
 #                   either = { stats = { intelligence = 12 }, skills = { appraise = 20 } }
 #                                                        any one of what it asks (at least two;
 #                                                        no `either` within it)
@@ -102,7 +102,7 @@
 #                                 with damage_every (0 to 10), +1 damage per that many blows before
 #                                 it, as far as the streak counts
 #   off_hand_damage { value }     its off hand's blows do that much more damage
-#   best_skill_threat { value }   its attacks with the weapon skill it holds at the highest rank
+#   best_skill_threat { value }   its attacks with the weapon skill it holds at the highest value
 #                                 (melee, unarmed, launcher, thrown; ties all count) threaten a
 #                                 critical that many points lower
 #   max_hp_percent { value }      maximum hit points, that percent more (at least 1)
@@ -213,10 +213,10 @@
 #                                 a choice the holder makes) at each character level of
 #                                 `levels` (1: at creation), besides the level's other picks
 #                                 (the dwarves' Old grudges)
-#   weapon_ranks { to, skills, news }   handed out once, as the talent is taken or given:
+#   weapon_values { to, skills, news }   handed out once, as the talent is taken or given:
 #                                 every weapon skill and style of `skills` (left out: every row
 #                                 of ../weapon_skills.toml but the hidden
-#                                 styles, whatever the content holds) held below rank `to` rises
+#                                 styles, whatever the content holds) held below value `to` rises
 #                                 to it; `news`, if any, said when a class
 #                                 table gives it
 #   take_up_skills { dice, except, news }   handed out once, as the talent is taken or given:
@@ -323,15 +323,15 @@
 #                                 beside it is struck); `one_in` (1 to
 #                                 100, the gatekeeper's only) strikes it one time in that many,
 #                                 scaled by the stance's `gatekeeper` (data/stances.toml)
-#   weapon { role, skill, to_hit, damage, threat, ranks, speed, reload, ease, bash, shield, crit, at_rank }
-#                                 what attacks with some weapon skills gain, as their ranks give
+#   weapon { role, skill, to_hit, damage, threat, value, speed, reload, ease, bash, shield, crit, at_value }
+#                                 what attacks with some weapon skills gain, as their values give
 #                                 it (data/weapon_skills.toml): the weapon skill or style `skill`
 #                                 names, else without `role` the chosen weapon skill or style's
-#                                 (a talent with that choice), else every skill of the role's; `ranks` reads its benefits that many ranks
-#                                 higher (a rank held, never past 10), `ease` eases both
+#                                 (a talent with that choice), else every skill of the role's; `value` reads its benefits that much
+#                                 higher (a skill held, never past 999), `ease` eases both
 #                                 two-weapon penalties, `bash` adds to a free bash's chance only
 #                                 where there is one, `crit` adds to a confirmed critical's
-#                                 multiplier (at most x5), `at_rank` asks that rank of the
+#                                 multiplier (at most x5), `at_value` asks that value of the
 #                                 skill held at least; each field 0 by default
 #   way { attacks, skills, objects, to_hit, damage, else_to_hit, else_damage }
 #                                 one narrow way to attack (the elves' Way of the longbow, ...):
@@ -426,8 +426,8 @@
 #                                 (one that `blocks` steps: held), until it misses that creature,
 #                                 strikes another, or moves
 #   critical_confirm { value }    added to the roll that confirms its criticals
-#   ability_ranks { value }       its weapon abilities (weapon_abilities/) come that many ranks
-#                                 sooner: their thresholds read its ranks that much higher
+#   ability_value { value }       its weapon abilities (weapon_abilities/) come that much value
+#                                 sooner: their thresholds read its values that much higher
 #   weapon_stamina { value, abilities }   its weapon actives cost that many points less stamina, at
 #                                 least 1: those `abilities` names (ids in ../weapon_abilities/), or
 #                                 every one when left out (Drillmaster; Armour-breaker's Sunder and

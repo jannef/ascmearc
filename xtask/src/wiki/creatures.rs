@@ -514,8 +514,8 @@ pub(super) fn creature_levels(content: &Content) -> String {
             .collect();
         let table = content.weapon_skills();
         let weapon_skills: Vec<String> = (c.weapon_skills.trained())
-            .filter(|(_, t)| t.rank > 0)
-            .map(|(id, t)| format!("{} {}", table.skill(id).name, t.rank))
+            .filter(|(_, t)| t.value > 0)
+            .map(|(id, t)| format!("{} {}", table.skill(id).name, t.value))
             .collect();
         if !weapon_skills.is_empty() {
             skills.push(format!("weapon skills: {}", weapon_skills.join(", ")));

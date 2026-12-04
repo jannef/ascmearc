@@ -23,7 +23,7 @@ base_hp = 233
 natural = { defence = 2, protection = 3, name = "hide" }
 resist = { fire = 50, cold = 50, electricity = 50 }
 immune = ["acid", "poison"]
-weapon_skills = { axes = 9, great_weapon = 3 }
+weapon_skills = { axes = 90, great_weapon = 30 }
 corpse = false
 blood = "#1e3028"
 [creature.attack]

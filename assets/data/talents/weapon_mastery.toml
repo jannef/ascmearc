@@ -4,5 +4,5 @@ name = "Weapon mastery"
 tree = "class"
 granted = true
 description = "With a melee weapon you have mastered, your blows find the telling spot more often."
-effects = [{ kind = "weapon", role = "melee", threat = 1, at_rank = 8 }]
+effects = [{ kind = "weapon", role = "melee", threat = 1, at_value = 80 }]
 systems = ["combat", "weapon_skills"]

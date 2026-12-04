@@ -3,7 +3,7 @@ id = "shield_expert"
 name = "Shield expert"
 tree = "weaponcraft"
 description = "Your shield turns more blows (Shield +1 to your Defence), and fighting with weapon and shield you bash with it more often."
-needs = { weapon_skills = { sword_and_board = 2 } }
+needs = { weapon_skills = { sword_and_board = 20 } }
 effects = [
     { kind = "weapon", role = "style", shield = 1, bash = 10 },
 ]

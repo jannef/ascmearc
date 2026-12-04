@@ -57,14 +57,14 @@ pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
             to_hit,
             damage,
             threat,
-            ranks,
+            value,
             speed,
             reload,
             ease,
             bash,
             shield,
             crit,
-            at_rank,
+            at_value,
         } => {
             let any_style = skill.is_none() && role == Some(Role::Style);
             let with = match (role, skill) {
@@ -80,9 +80,9 @@ pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
                 (Some(Role::Style), _) => "every fighting style".to_string(),
             };
             let mut gains = Vec::new();
-            for (value, what) in [(to_hit, "to hit"), (damage, "damage"), (shield, "Shield")] {
-                if value != 0 {
-                    gains.push(format!("{what} {}", signed(value)));
+            for (by, what) in [(to_hit, "to hit"), (damage, "damage"), (shield, "Shield")] {
+                if by != 0 {
+                    gains.push(format!("{what} {}", signed(by)));
                 }
             }
             // A style's Shield counts only in the shield styles' grips.
@@ -96,8 +96,10 @@ pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
             if crit > 0 {
                 gains.push(format!("critical multiplier +{crit} (at most \u{d7}5)"));
             }
-            if ranks > 0 {
-                gains.push(format!("benefits as {ranks} rank higher (at most 10)"));
+            if value > 0 {
+                gains.push(format!(
+                    "benefits as at {value} more (a skill you hold; past 100 nothing more)"
+                ));
             }
             if speed > 0 {
                 gains.push(format!("attacks {speed} % cheaper"));
@@ -113,12 +115,12 @@ pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
                     "a free shield bash's chance +{bash} % where there is one"
                 ));
             }
-            let rank = if at_rank > 0 {
-                format!(" at rank {at_rank} or more")
+            let at = if at_value > 0 {
+                format!(" at {at_value} or more")
             } else {
                 String::new()
             };
-            format!("{} with {with}{rank}", gains.join(", "))
+            format!("{} with {with}{at}", gains.join(", "))
         }
         OffenceEffect::WeaponMarks { role, value } => {
             let role = match role {
@@ -212,10 +214,8 @@ pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
         OffenceEffect::CriticalConfirm { value } => {
             format!("the roll confirming your criticals {}", signed(value))
         }
-        OffenceEffect::AbilityRanks { value } => format!(
-            "weapon abilities come {value} rank{} sooner (their thresholds read your ranks {} \
-             higher)",
-            if value == 1 { "" } else { "s" },
+        OffenceEffect::AbilityValue { value } => format!(
+            "weapon abilities come {value} sooner (their thresholds read your values {} higher)",
             signed(value)
         ),
         OffenceEffect::WeaponEnergyPercent { value } => format!(

@@ -92,7 +92,7 @@ Keep it current with the code, as CLAUDE.md says.
   missile)` (unaware or `off_guard`: Stunned; a missile within `missile_reach` +
   `sneak_reach`, Chebyshev; never without the rules; no draw, vitals not asked),
   `sneak_multiplier(id, skill)` (`[sneak] multiplier` + the talents' `sneak_step` + the
-  creature type's `sneak` + the attack's weapon skill's `Benefit::sneak` at its rank as
+  creature type's `sneak` + the attack's weapon skill's `Benefit::sneak` at its value as
   `Actor::benefit` reads it (`weapon_skills.toml`'s `sneak`: daggers at 3 and 8, short blades at
   6; a thrown dagger's skill is Thrown), saturating, no cap; 1 without the rules), `sneak_profile` (sets `Profile::sneak` and Master thief's
   `sneak_threat`, never raising a threat), `ambushed` (after the strike, no draw: a hit loses
@@ -125,7 +125,7 @@ Keep it current with the code, as CLAUDE.md says.
 - `xtask/src/wiki/surprise.rs`, the player wiki's tables (#688; `wiki/src/sneak-attacks.md`,
   under Combat): `surprise-rules.md` (`multiplier`, `no_vitals_less`, `missile_reach` with Long
   reach, `[notice] memory_turns`, Lurking), `sneak-sources.md` (everyone's
-  multiplier, each weapon skill's steps by rank, each talent's `sneak_step`, and each creature's
+  multiplier, each weapon skill's steps by value, each talent's `sneak_step`, and each creature's
   `sneak`), `surprise-ladders.md` (Stealth's hide benefit by value through `Benefit::at`),
   `surprise-vitals.md` (every type `Content::has_vitals` refuses, and why). The page also
   includes `creature-surprise.md` (`creatures.rs`: Stealth with its Hide, Spot with its Notice,

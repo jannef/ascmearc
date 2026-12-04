@@ -327,7 +327,7 @@ above.
 | Shot distance, long range, a shot from beside the target | `ranged.md#distance` |
 | Where a missile goes, missiles in flight | `ranged.md#where-a-missile-goes` |
 | Flaming arrows | `ranged.md#flaming-arrows` |
-| Weapon skill, rank, marks | `weapon-skills.md`, `weapon-skills.md#raising-a-weapon-skill` |
+| Weapon skill, its value, marks | `weapon-skills.md`, `weapon-skills.md#raising-a-weapon-skill` |
 | Target dummy, training dummy, the Gilde's yard | `weapon-skills.md#target-dummies`, `guild.md#the-yard` |
 | Fighting style | `fighting-styles.md` (a style: its row) |
 | Two-weapon fighting, off hand | `fighting-styles.md#two-weapons` |

@@ -14,8 +14,8 @@ skills = { open_lock = "2d6+10", steal = "2d6+10", stealth = "2d6+10", tumble = 
 known_for = ["detect_traps", "disable_device", "open_lock", "spot", "steal", "stealth", "tumble"]
 optional_skills = { balance = { chance = 20, dice = "2d4" } }
 rolls = 3
-weapon_skills = { daggers = 2, thrown = 1 }
-style_choice = [{ twin_blades = 1 }, { duelist = 1 }]
+weapon_skills = { daggers = 20, thrown = 10 }
+style_choice = [{ twin_blades = 10 }, { duelist = 10 }]
 # A dagger (two, for Twin Blades; a stiletto up the sleeve for the Duelist), dark leathers, and
 # a purse that was someone else's.
 kit = [

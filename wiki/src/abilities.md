@@ -43,10 +43,10 @@ prayer on [Prayer](prayer.md), a skill's use on [Using your skills](skill-uses.m
 
 {{#include generated/abilities.md}}
 
-What the ranks of [weapon skills](weapon-skills.md) and [fighting styles](fighting-styles.md) teach is in the menu too, under *Weapon
+What the values of [weapon skills](weapon-skills.md) and [fighting styles](fighting-styles.md) teach is in the menu too, under *Weapon
 skills* after the skill's name ("Long blades: Deep cut"). These are greyed with `fires by itself`:
 you never choose them, they work by themselves as you fight. They have their own tables on
-[Weapon skills](weapon-skills.md#what-a-rank-teaches) and [Fighting styles](fighting-styles.md#what-a-rank-teaches).
+[Weapon skills](weapon-skills.md#what-a-value-teaches) and [Fighting styles](fighting-styles.md#what-a-value-teaches).
 
 - **Throw your voice**: a voice sounds at a place you choose, one you see and that is not solid,
   within 6 cells. You pick it with the [aiming](controls-prompts.md#aiming) cursor, as for a shot. It is as loud there as

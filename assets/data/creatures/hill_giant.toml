@@ -21,7 +21,7 @@ weight = 500000
 stats = { strength = 24, dexterity = 13, toughness = 25, intelligence = 8, willpower = 12, presence = 8 }
 base_hp = 131
 natural = { defence = 1, protection = 1, name = "hide" }
-weapon_skills = { thrown = 1 }
+weapon_skills = { thrown = 10 }
 on_eat = { message = "Coarse, gamey meat, and a mountain of it.", vomit = 30 }
 [creature.attack]
 damage = "4d6"

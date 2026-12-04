@@ -16,11 +16,9 @@
 //! [`unmet`] / [`may_take`] decide a pick, for the rules and for what the player is shown alike.
 
 use crate::character::Character;
-use crate::content::{
-    Choice, Content, MAX_RANK, Need, Sign, StatusId, TalentDef, TalentEffect, TalentId,
-};
+use crate::content::{Choice, Content, Need, Sign, StatusId, TalentDef, TalentEffect, TalentId};
 use crate::lang::{Arg, Msg};
-use crate::skills::Skills;
+use crate::skills::{MAX_VALUE, Skills};
 use crate::stats::Stats;
 use crate::status::Effects;
 use crate::weapon_skills::WeaponSkills;
@@ -469,12 +467,12 @@ impl TalentMods {
         }
     }
 
-    /// `rank` (held) raised by `ranks`, never past [`MAX_RANK`]; an untrained skill stays 0.
-    pub fn raised(rank: u8, ranks: u8) -> u8 {
-        if rank == 0 {
+    /// `value` (held) raised by `by`, never past [`MAX_VALUE`]; an untrained skill stays 0.
+    pub fn raised(value: u16, by: u16) -> u16 {
+        if value == 0 {
             0
         } else {
-            rank.saturating_add(ranks).min(MAX_RANK)
+            value.saturating_add(by).min(MAX_VALUE)
         }
     }
 
@@ -575,14 +573,14 @@ impl<'a> Candidate<'a> {
             }
             Need::Stat(stat, score) => self.stats.score(*stat) >= *score,
             Need::Skill(id, value) => self.skills.value(*id).is_some_and(|v| v >= *value),
-            Need::WeaponSkill(id, rank) => self.weapon_skills.rank(*id) >= *rank,
+            Need::WeaponSkill(id, value) => self.weapon_skills.value(*id) >= *value,
             Need::AnyWeaponSkill(any) => {
-                (any.skills.iter()).any(|id| self.weapon_skills.rank(*id) >= any.rank)
+                (any.skills.iter()).any(|id| self.weapon_skills.value(*id) >= any.value)
             }
-            Need::Chosen(rank) => match (choice, chosen) {
+            Need::Chosen(value) => match (choice, chosen) {
                 (Some(kind), Some(id)) if kind.is_weapon_skill() => {
                     (content.weapon_skills().id(id))
-                        .is_some_and(|w| self.weapon_skills.rank(w) >= *rank)
+                        .is_some_and(|w| self.weapon_skills.value(w) >= *value)
                 }
                 _ => false,
             },

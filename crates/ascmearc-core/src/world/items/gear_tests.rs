@@ -23,7 +23,7 @@ fg = "#ffffff"
 weight = 60000
 faction = "kobolds"
 stats = { strength = 14, toughness = 12 }
-weapon_skills = { spears = 1 }
+weapon_skills = { spears = 10 }
 racial_weapon = "spear"
 
 [[creature.gear]]
@@ -87,7 +87,7 @@ glyph = "S"
 fg = "#ffffff"
 weight = 60000
 faction = "kobolds"
-weapon_skills = { spears = 1 }
+weapon_skills = { spears = 10 }
 racial_weapon = "spear"
 
 [[creature.gear]]
@@ -436,7 +436,7 @@ fn an_armed_kobold_aims_by_its_spear_and_its_rank() {
         .expect("an arena kobold");
     assert!(k.weapon_item(&content).is_some(), "it wields its spear");
     let spears = content.weapon_skills().id("spears").expect("spears");
-    assert!(k.weapon_skills.rank(spears) >= 1, "a rank in spears");
+    assert!(k.weapon_skills.value(spears) >= 1, "a rank in spears");
     let strength = k
         .effective_stats(&content)
         .modifier(crate::stats::Stat::Strength);

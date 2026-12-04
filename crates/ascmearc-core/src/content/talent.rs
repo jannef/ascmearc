@@ -524,7 +524,7 @@ impl TalentEffect {
                     | TalentEffect::Magic(MagicEffect::SpellMod(_))
                     | TalentEffect::Magic(MagicEffect::SpellType { .. })
                     | TalentEffect::Offence(OffenceEffect::WeaponStamina { .. })
-                    | TalentEffect::Growth(GrowthEffect::WeaponRanks { .. })
+                    | TalentEffect::Growth(GrowthEffect::WeaponValues { .. })
                     | TalentEffect::Growth(GrowthEffect::TakeUpSkills { .. })
                     | TalentEffect::Growth(GrowthEffect::ExtraPick { .. })
                     | TalentEffect::Growth(GrowthEffect::FreePick { .. })
@@ -669,7 +669,7 @@ impl TalentEffect {
             }
             // Its tools are checked once the objects load (`check_trades`).
             TalentEffect::Craft(CraftEffect::Trade { skill: name, .. }) => skill(name),
-            TalentEffect::Growth(GrowthEffect::WeaponRanks { skills, .. }) => {
+            TalentEffect::Growth(GrowthEffect::WeaponValues { skills, .. }) => {
                 skills.iter().try_for_each(|id| weapon_skill(id))
             }
             TalentEffect::Growth(GrowthEffect::TakeUpSkills { except, .. }) => {
@@ -868,12 +868,12 @@ pub enum Need {
     Stat(Stat, u8),
     /// A skill trained, at this value at least.
     Skill(SkillId, u16),
-    /// A weapon skill or style at this rank at least.
-    WeaponSkill(WeaponSkillId, u8),
-    /// Any one of several weapon skills at a rank at least ("a melee weapon skill 3").
+    /// A weapon skill or style at this value at least.
+    WeaponSkill(WeaponSkillId, u16),
+    /// Any one of several weapon skills at a value at least ("a melee weapon skill 30").
     AnyWeaponSkill(AnyWeaponSkill),
-    /// The chosen weapon skill or style at this rank at least (talents with a `choice`).
-    Chosen(u8),
+    /// The chosen weapon skill or style at this value at least (talents with a `choice`).
+    Chosen(u16),
     /// A character level.
     Level(u8),
     /// A race, by id: any one of these (`race = ["elf", "half_elf"]`).
@@ -935,7 +935,7 @@ impl Need {
                 .role("rank", number(u32::from(*rank))),
             Need::AnyWeaponSkill(any) => Msg::new(msg::character::TALENT_NEEDS_ANY_WEAPON_SKILL)
                 .role("skill", any.words(content))
-                .role("rank", number(u32::from(any.rank))),
+                .role("rank", number(u32::from(any.value))),
             Need::Chosen(rank) => Msg::new(msg::character::TALENT_NEEDS_CHOSEN_RANK)
                 .role("rank", number(u32::from(*rank))),
             Need::Level(level) => Msg::new(msg::character::TALENT_NEEDS_LEVEL)
@@ -994,12 +994,12 @@ impl Need {
     }
 }
 
-/// A prerequisite met by any one of several weapon skills at a rank (`any_weapon_skill`).
+/// A prerequisite met by any one of several weapon skills at a value (`any_weapon_skill`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AnyWeaponSkill {
     /// The skills, in file order.
     pub skills: Vec<WeaponSkillId>,
-    pub rank: u8,
+    pub value: u16,
     /// The roles it names, as written, and the skills it names, in the file's order.
     roles: Vec<super::Role>,
     named: Vec<WeaponSkillId>,
@@ -1047,9 +1047,9 @@ pub struct Needs {
     /// Scores by stat; 0 asks nothing.
     pub stats: PerStat<u8>,
     pub skills: Vec<(SkillId, u16)>,
-    pub weapon_skills: Vec<(WeaponSkillId, u8)>,
+    pub weapon_skills: Vec<(WeaponSkillId, u16)>,
     pub any_weapon_skill: Option<AnyWeaponSkill>,
-    pub chosen: Option<u8>,
+    pub chosen: Option<u16>,
     /// 0 asks nothing.
     pub level: u8,
     pub race: Vec<String>,
@@ -1439,9 +1439,9 @@ struct NeedsSpec {
     talents: Vec<String>,
     stats: BTreeMap<String, u8>,
     skills: BTreeMap<String, u16>,
-    weapon_skills: BTreeMap<String, u8>,
+    weapon_skills: BTreeMap<String, u16>,
     any_weapon_skill: Option<AnySpec>,
-    chosen: Option<u8>,
+    chosen: Option<u16>,
     level: u8,
     race: Option<OneOrMany>,
     /// A race the character must not be.
@@ -1463,8 +1463,8 @@ struct NeedsSpec {
     either: Option<Box<NeedsSpec>>,
 }
 
-/// `any_weapon_skill = { roles = ["melee"], of = ["unarmed"], rank = 3 }`: any skill of those
-/// roles, or any named, at that rank.
+/// `any_weapon_skill = { roles = ["melee"], of = ["unarmed"], value = 30 }`: any skill of
+/// those roles, or any named, at that value.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct AnySpec {
@@ -1472,7 +1472,7 @@ struct AnySpec {
     roles: Vec<super::Role>,
     #[serde(default)]
     of: Vec<String>,
-    rank: u8,
+    value: u16,
 }
 
 /// Resolves `any_weapon_skill` against `content`'s weapon skills; `None` without them.
@@ -1493,7 +1493,7 @@ fn resolve_any(spec: AnySpec, content: &Content) -> Result<Option<AnyWeaponSkill
         .collect();
     Ok(Some(AnyWeaponSkill {
         skills,
-        rank: spec.rank,
+        value: spec.value,
         roles: spec.roles,
         named,
     }))
@@ -1535,13 +1535,13 @@ fn resolve_needs(
         skills.push((id, value));
     }
     let mut weapon_skills = Vec::new();
-    for (name, rank) in spec.weapon_skills {
+    for (name, value) in spec.weapon_skills {
         if content.weapon_skills().skills().is_empty() {
             break;
         }
         let id = (content.weapon_skills().id(&name))
             .ok_or_else(|| format!("needs an unknown weapon skill `{name}`"))?;
-        weapon_skills.push((id, rank));
+        weapon_skills.push((id, value));
     }
     let any_weapon_skill = match spec.any_weapon_skill {
         Some(any) => resolve_any(any, content)?,
@@ -2016,7 +2016,7 @@ systems = ["hit_points"]
                 .contains("unknown eyes")
         );
         assert!(
-            bad("effects = [{ kind = \"weapon_ranks\", to = 1, skills = [\"x\"] }]")
+            bad("effects = [{ kind = \"weapon_values\", to = 10, skills = [\"x\"] }]")
                 .contains("unknown weapon skill `x`")
         );
         assert!(
@@ -2126,7 +2126,7 @@ name = "Weapon focus"
 tree = "vigour"
 choice = "weapon_skill"
 description = "d"
-needs = { chosen = 2 }
+needs = { chosen = 20 }
 effects = [{ kind = "melee_damage", value = 1 }]
 systems = ["hit_points"]
 "#;

@@ -1263,7 +1263,7 @@ impl World {
             return false;
         };
         let me = self.player_mut();
-        let marks = rules.earned(success, level, me.weapon_skills.rank(skill));
+        let marks = rules.earned(success, level, me.weapon_skills.value(skill));
         let marks = (marks * percent + 50) / 100;
         // The stance: aggressive and frenzy ×1.25.
         let marks = content.stance_def(me.fought_as(&content)).marks(marks);
@@ -1274,7 +1274,7 @@ impl World {
         if marks > 0 {
             let old = me.weapon_skills.clone();
             if me.weapon_skills.train(table, skill, marks) {
-                // What the ranks taught before they rose, for the news of what they teach now.
+                // What the values taught before they rose, for the news of what they teach now.
                 let new = std::mem::replace(&mut self.player_mut().weapon_skills, old);
                 let before = self.state.player().weapon_abilities(&content);
                 self.player_mut().weapon_skills = new;
@@ -1285,8 +1285,8 @@ impl World {
         false
     }
 
-    /// The news of the player's weapon skill `risen` (a rank gained), and of the weapon abilities
-    /// the ranks teach that the player did not know `before`: "You feel more skilled with long
+    /// The news of the player's weapon skill `risen` (a step gained), and of the weapon abilities
+    /// the values teach that the player did not know `before`: "You feel more skilled with long
     /// blades. You have learned the deep cut."
     pub(super) fn ranks_news(
         &mut self,

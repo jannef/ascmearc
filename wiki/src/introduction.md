@@ -25,7 +25,7 @@ instead: a creature looks "badly wounded", you "feel more skilled", boots make y
 faster". The wiki gives the real numbers, generated from the game's data so they cannot drift.
 That includes your bonus [to hit](combat.md#hitting) and where it comes from, the stat
 [modifiers](stats.md#modifiers), [speeds](turns.md#speed), [how loud](hearing.md#how-loud)
-things are, what a [rank](weapon-skills.md#raising-a-weapon-skill) gives, and every creature's stats,
+things are, what a [weapon skill's value](weapon-skills.md#raising-a-weapon-skill) gives, and every creature's stats,
 attacks, and senses ([Creatures in numbers](creature-numbers.md)).
 
 - **Play in your browser:** <https://ascmearc.com/> (needs a browser with WebGPU)

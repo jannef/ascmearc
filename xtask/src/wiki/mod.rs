@@ -928,7 +928,7 @@ mod tests {
         assert!(ornaments.contains("| Rings | as its setting, in its gem's colour | 35% |"));
         assert!(ornaments.contains("as their tip instead: ironwood staves, quarterstaves."));
         assert!(text("objects.md").contains("| Gem | `*` | gems | its gem | 1–4 g | its gem's |"));
-        // Fighting styles: their configurations, ranks, and the classes' starting ones.
+        // Fighting styles: their configurations, values, and the classes' starting ones.
         let styles = text("styles.md");
         for row in [
             "| Duelist | A one-handed weapon, the other hand empty | any | melee |",
@@ -941,26 +941,26 @@ mod tests {
         let benefits = text("style-benefits.md");
         assert!(benefits.contains("main hand strikes at **−4** to hit and the off hand at **−8**"));
         assert!(
-            benefits.contains("| 1 | - | −3 | −7 |")
-                && benefits.contains("| 9 | +2 | none | none |")
+            benefits.contains("| 10 | - | −3 | −7 |")
+                && benefits.contains("| 90 | +2 | none | none |")
         );
         assert!(
-            benefits.contains("| 8 | +6 | +1 roll | 15% less |"),
+            benefits.contains("| 80 | +6 | +1 roll | 15% less |"),
             "{benefits}"
         );
-        assert!(text("classes.md").contains("| Twin Blades 1 or Duelist 1 |"));
+        assert!(text("classes.md").contains("| Twin Blades 10 or Duelist 10 |"));
         // Weapon abilities: the weapon skills' and the styles' apart, exactly.
         let weapon = text("weapon-abilities.md");
         assert!(
             weapon.contains(
-                "| Deep cut | Daggers and knives, Short blades, Long blades, Great blades | 5 |"
+                "| Deep cut | Daggers and knives, Short blades, Long blades, Great blades | 50 |"
             ),
             "{weapon}"
         );
         assert!(!weapon.contains("| Rend |"));
         let style = text("style-abilities.md");
         assert!(
-            style.contains("| Rend | Twin Blades | 4 | triggered |"),
+            style.contains("| Rend | Twin Blades | 40 | triggered |"),
             "{style}"
         );
         assert!(style.contains("| Pinned on the one you struck, 1d3 degrees (one roll) |"));
@@ -969,13 +969,13 @@ mod tests {
         assert!(!style.contains("Spell guard") && !styles.contains("Sniper"));
         let casters = text("caster-style-benefits.md");
         assert!(
-            casters.contains("| 5 | +2 | +2 | 1 wider | +1 cell |")
-                && casters.contains("| 4 | +2 | - | - | +1 |"),
+            casters.contains("| 50 | +2 | +2 | 1 wider | +1 cell |")
+                && casters.contains("| 40 | +2 | - | - | +1 |"),
             "{casters}"
         );
         let caster_abilities = text("caster-style-abilities.md");
         assert!(
-            caster_abilities.contains("| Spell guard | Battle caster | 4 | triggered |")
+            caster_abilities.contains("| Spell guard | Battle caster | 40 | triggered |")
                 && !caster_abilities.contains("Sniper"),
             "{caster_abilities}"
         );

@@ -278,7 +278,7 @@ fn a_level_with_both_picks_spends_the_bonus_on_a_talent_of_its_trees() {
     let table = BUILTIN.weapon_skills();
     for skill in ["long_blades", "duelist", "bows"] {
         let id = table.id(skill).expect(skill);
-        w.player_mut().weapon_skills.raise(id, 9);
+        w.player_mut().weapon_skills.raise(id, 90);
     }
     arrive(&mut w, 30);
     // Two ordinary picks: a human's Versatile adds one at level 30.
@@ -412,10 +412,10 @@ fn weapons_and_styles_read_the_talents_benefits() {
     let before_maces = w.state.player().benefit(w.content(), Some(maces));
     give(&mut w, "fencing");
     let duelist = &w.content().weapon_skills().skill(duelist).clone();
-    let (_, ranks) = mods(&w)
+    let (_, by) = mods(&w)
         .offence
         .weapon_benefit(&duelist.id, duelist.role, 0);
-    assert_eq!(ranks, 1, "Duelist reads a rank higher");
+    assert_eq!(by, 10, "Duelist reads 10 higher");
     give(&mut w, "big_hands");
     let maced = w.state.player().benefit(w.content(), Some(maces));
     assert_eq!(maced.damage, before_maces.damage + 1);

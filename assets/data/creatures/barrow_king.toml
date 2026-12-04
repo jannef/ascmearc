@@ -32,7 +32,7 @@ base_hp = 52
 skills = { concentration = 136, spellcraft = 141 }
 natural = { defence = 3, protection = 4, name = "dead flesh" }
 immune = ["poison"]
-weapon_skills = { long_blades = 7, duelist = 1 }
+weapon_skills = { long_blades = 70, duelist = 10 }
 corpse = false
 blood = "none"
 [creature.attack]

@@ -24,7 +24,7 @@ stats = { strength = 30, dexterity = 17, toughness = 31, intelligence = 11, will
 base_hp = 245
 regen = 400
 natural = { defence = 2, name = "hide" }
-weapon_skills = { axes = 9 }
+weapon_skills = { axes = 90 }
 resist = { fire = -50 }
 on_eat = { message = "Old, tough, and full of scars.", vomit = 50 }
 blood = "#2a4a2a"

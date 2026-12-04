@@ -27,8 +27,8 @@ cast), S11's `spell_lands`.
 
 - **The style's benefit**: `Actor::spell_mods_in_style(content, spell)` is `spell_mods` (the
   talents' and the items') plus the style's `Benefit::spell_mods()` (read through
-  `Actor::benefit`, so Stylist's ranks count). Sniper's `cells` (rank 5 one, rank 9 two) and
-  Toucher's `bonus` (rank 4 one, 7 two, 10 three) are the only spell fields a `Benefit` has, so
+  `Actor::benefit`, so Stylist's `value` counts). Sniper's `cells` (50 one, 90 two) and
+  Toucher's `bonus` (40 one, 70 two, 100 three) are the only spell fields a `Benefit` has, so
   they reach only the spells that roll to hit; the loader allows `cells` for `ranged_spell` and
   `bonus` for `touch_spell`, refuses either on any other grip or role, and `speed` on every
   caster grip. `Cast::settle` sums the mods once and hands them to `spell_reach_with`,
@@ -38,14 +38,14 @@ cast), S11's `spell_lands`.
 - **The aim**: a spell that rolls to hit aims with the stat, the caster style's `to_hit` and
   `threat` (`benefit_of` in `cast.rs::spell_attack`, Sniper's far benefits by distance, and
   a talent's `way` by the style, `Actor::on_its_way`: Way of far casting),
-  talents, and items. With the schools gone a rank-0 caster's numbers are what they were: a
-  school at rank 0 gave nothing.
+  talents, and items. With the schools gone an untrained caster's numbers are what they were: a
+  school at 0 gave nothing.
 - **A touch's reach is fixed** (#1251): `spell_reach_with` gives a `touch` spell a range of 1
   whatever the hooks say (School focus's `cells`, Sniper's, an item's), and no touch spell has a
   radius or arcs.
 - **In use**: `Actor::styles_in_use` (`own_styles_in_use`) marks Battle caster while the armour
   worn hinders casting, never Sniper or Toucher (each spell cast decides them).
-- No caster style but Battle caster teaches an ability (Spell guard, rank 4); Sniper's and
+- No caster style but Battle caster teaches an ability (Spell guard, 40); Sniper's and
   Toucher's (Pinning ray, Staggering touch, Withering touch) were removed by #1251.
 - The grips keep their ids, so no row moved.
 - **The time**: a cast's price is the `cast` action for each of the spell's `casts`, slowed by
@@ -75,15 +75,15 @@ nothing.
 - No daily band, no limit, no draw: marks are counts.
 - **The pace** (#1251): the caster styles train along `[curves] caster` (it was `school`),
   three times the marks it first asked (`[30, 60, 120, 240, 480, 960, 1920, 3600, 6000, 9000]`;
-  450 marks to rank 4 and 22,410 to rank 10). A cast that lands on a foe whose level is at least
-  the rank earns 3 marks (`[marks]`: an attempt and a hit), so rank 1 takes 10 such casts, rank 4
-  150, and rank 10 7,470. Weapon skills keep their own curves.
+  450 marks to 40 and 22,410 to 100). A cast that lands on a foe whose level is at least
+  the value's tenth earns 3 marks (`[marks]`: an attempt and a hit), so 10 takes 10 such casts,
+  40 150, and 100 7,470. Weapon skills keep their own curves.
 
 ## The Magic page
 
 `ui/magic_screen.rs`, page 6 of the info pages (`docs/dev/screens.md`): the mana, the caster
 styles (Battle caster marked from `own_styles_in_use`; listed for a player who knows a spell or
-has marks or a rank in one), and the spells known with their rolls. `Role::section` puts the
+has marks or a value in one), and the spells known with their rolls. `Role::section` puts the
 caster styles among the Fighting styles, but the weapon skills screen leaves out every style
 whose grip casts.
 
@@ -96,7 +96,7 @@ race, or creature gives a school a rank (there are none).
 ## Dumps
 
 The `weapon_skills` layer lists the caster styles with the other styles (`Sniper 2 (10%)`); JSON
-`weapon_skills` holds them by id, and JSON `caster_styles` (`id`, `rank`, `progress`) lists the
+`weapon_skills` holds them by id, and JSON `caster_styles` (`id`, `value`, `progress`) lists the
 shown caster styles alone. The `schools` layer, JSON `schools`, and the `progress` layer's
 `evocation marks` lines went with the schools.
 
@@ -112,7 +112,7 @@ the rows, `spell_mods`, the refusals of `cells` and `bonus` on other grips and r
 `world/magic/caster_style_tests.rs` (the styles by the spell: a ray trains Sniper wherever it is aimed,
 a Fireball, Magic missile, and a Blessing none, a touch that rolls to hit Toucher and a touch heal
 none, every spell in hindering armour Battle caster with full marks; Sniper's cells and Toucher's
-bonus in the reach and the roll; Toucher's ranks in the hit chance and the critical range; a
+bonus in the reach and the roll; Toucher's values in the hit chance and the critical range; a
 touch's reach fixed at 1; Battle caster in use in such armour only; Sniper and Toucher teach no
 ability, Spell guard; the armour's cost; the classes' starting styles). Wiki:
 `xtask/src/wiki/schools.rs` (`schools.md`, the schools as categories, and

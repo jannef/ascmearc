@@ -1,13 +1,14 @@
 # Weapon abilities (the combat progression design
-# §4): what a rank in a weapon skill or a fighting style teaches. One `[[weapon_ability]]` per
+# §4): what a value in a weapon skill or a fighting style teaches. One `[[weapon_ability]]` per
 # file, named by its id; a campaign's data/weapon_abilities/ may add more. An ability names its
 # skills; a skill does not list its abilities. Every number is a first guess, kept here.
 #
 # Fields:
 #   id, name      its id and its name, as the abilities menu shows it ("Deep cut")
 #   description   what it does, in the game's words (no number the game hides)
-#   skills        the weapon skills or the fighting styles whose rank teaches it
-#   rank          the rank in one of them that teaches it; a weapon talent's ranks
+#   skills        the weapon skills or the fighting styles whose value teaches it
+#   value         the value in one of them that teaches it (a step's: 10, 20, ..., 100); a
+#                 weapon talent's `value`
 #                 (Stylist, Fencing) and Early mastery bring it sooner. A style's ability works
 #                 only while its holder fights in that style's grip
 #   kind          "triggered": it fires by itself, instantly and for free, on its `trigger`; it

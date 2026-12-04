@@ -179,7 +179,7 @@ fn elves_and_half_elves_may_take_the_ways_and_humans_may_not() {
             .map(|id| table.id(id).expect(id))
             .collect();
         for skill in raise {
-            w.player_mut().weapon_skills.raise(skill, 2);
+            w.player_mut().weapon_skills.raise(skill, 20);
         }
         let book = w.content().talents();
         let mut ids: Vec<String> = (talent::offers(w.content(), &w.candidate()).into_iter())

@@ -526,14 +526,14 @@ impl Ability {
             .map(|&a| Ability::Class(a));
         // Every spell, by tier, then in path order: any may be learned.
         let spells = content.spells_by_level().into_iter().map(Ability::Spell);
-        // Weapon skills and fighting styles: the shield bash, then what their ranks teach, by
-        // skill in file order, then rank, then path order.
-        let mut taught: Vec<(WeaponSkillId, u8, WeaponAbilityId)> = (content.weapon_abilities())
+        // Weapon skills and fighting styles: the shield bash, then what their values teach, by
+        // skill in file order, then value, then path order.
+        let mut taught: Vec<(WeaponSkillId, u16, WeaponAbilityId)> = (content.weapon_abilities())
             .iter()
             .enumerate()
             .flat_map(|(i, a)| {
                 let id = WeaponAbilityId(i as u16);
-                a.skills.iter().map(move |&s| (s, a.rank, id))
+                a.skills.iter().map(move |&s| (s, a.value, id))
             })
             .collect();
         taught.sort();
@@ -1623,16 +1623,16 @@ mod tests {
             ],
             "then what a place offers, then the Allies group"
         );
-        // The weapon skills' group: the shield bash, then what the ranks teach, by skill in file
-        // order, then rank.
+        // The weapon skills' group: the shield bash, then what the values teach, by skill in file
+        // order, then value.
         let weapon: Vec<Ability> = (every.iter())
             .filter(|a| a.source() == Source::WeaponSkill)
             .copied()
             .collect();
         assert_eq!(weapon.first(), Some(&Ability::ShieldBash));
-        let keys: Vec<(WeaponSkillId, u8)> = (weapon[1..].iter())
+        let keys: Vec<(WeaponSkillId, u16)> = (weapon[1..].iter())
             .map(|a| match a {
-                Ability::Weapon(skill, id) => (*skill, content.weapon_ability(*id).rank),
+                Ability::Weapon(skill, id) => (*skill, content.weapon_ability(*id).value),
                 other => panic!("{other:?} among the weapon abilities"),
             })
             .collect();

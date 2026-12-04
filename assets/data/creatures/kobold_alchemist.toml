@@ -27,7 +27,7 @@ size = "small"
 stats = { strength = 7, dexterity = 14, toughness = 7, intelligence = 12, willpower = 10, presence = 8 }
 base_hp = 4
 on_eat = { message = "This kobold meat tastes terrible, and of lamp oil!", vomit = 50 }
-weapon_skills = { spears = 1, thrown = 1 }
+weapon_skills = { spears = 10, thrown = 10 }
 racial_weapon = "spear"
 [creature.throw]
 object = "flask_of_oil"

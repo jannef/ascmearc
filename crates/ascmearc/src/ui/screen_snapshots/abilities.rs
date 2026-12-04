@@ -8,7 +8,7 @@ cases! {
     // under the Weapon skills group as firing by themselves, each after its skill's name.
     abilities_menu_weapon_skills: Case {
         name: "abilities-menu-weapon-skills",
-        actions: "rank:long_blades:5 rank:sword_and_board:4 rank:shield_bash:5",
+        actions: "weapon:long_blades:50 weapon:sword_and_board:40 weapon:shield_bash:50",
         screen: Some("abilities"),
         ..BASE
     },
@@ -18,7 +18,7 @@ cases! {
         name: "abilities-menu-weapon-actives",
         character: Some("human,male,warrior"),
         kit: true,
-        actions: "rank:long_blades:9 rank:sword_and_board:9 rank:spears:9",
+        actions: "weapon:long_blades:90 weapon:sword_and_board:90 weapon:spears:90",
         screen: Some("abilities"),
         ..BASE
     },
@@ -27,7 +27,7 @@ cases! {
         name: "abilities-menu-weapon-actives-short",
         character: Some("human,male,warrior"),
         kit: true,
-        actions: "rank:long_blades:9 rank:sword_and_board:9 rank:spears:9 \
+        actions: "weapon:long_blades:90 weapon:sword_and_board:90 weapon:spears:90 \
                   use:shield_wall use:shield_wall",
         screen: Some("abilities"),
         ..BASE

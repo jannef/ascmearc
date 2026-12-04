@@ -32,8 +32,8 @@ rolls one die. As an ascetic, your level picks the die:
 On top of the die, every blow and kick adds:
 
 - your [Strength](stats.md#stat-strength) [modifier](stats.md#modifiers);
-- the damage of your [Unarmed](weapon-skills.md#what-a-rank-gives) rank, from +0 at rank 1 to +8 at rank 10, and of
-  the [Brawler](fighting-styles.md#what-a-rank-gives) style if you fight in it (+1 at rank 1 to +10 at rank 10;
+- the damage of your [Unarmed](weapon-skills.md#what-a-value-gives) value, from +0 at 10 to +8 at 100, and of
+  the [Brawler](fighting-styles.md#what-a-value-gives) style if you fight in it (+1 at 10 to +10 at 100;
   kicks are fought in no style);
 - your [combat stance](stances.md#stances).
 

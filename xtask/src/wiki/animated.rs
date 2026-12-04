@@ -227,8 +227,8 @@ pub(super) fn animated_families(content: &Content) -> String {
                 capital(tier.creature.as_deref().unwrap_or_default()),
                 at(tier.magic, level).max(at(tier.rare, level)),
                 at(tier.rare, level),
-                at(tier.weapon_rank, level),
-                at(tier.shield_rank, level)
+                at(tier.weapon_value, level),
+                at(tier.shield_value, level)
             );
         }
     }

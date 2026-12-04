@@ -79,9 +79,9 @@
 #   training    makes it a target dummy: it never
 #                acts or dies, the player strikes it by moving into it, a blow at it disturbs no
 #                one and trains weapon skills and styles only, at `percent` (1 to 100) of the
-#                marks, below rank `melee` (blows, bashes, kicks, throws) or `ranged` (shots);
+#                marks, below value `melee` (blows, bashes, kicks, throws) or `ranged` (shots);
 #                a missile that reaches it stops, and is destroyed by `breaks` percent (never one
-#                that never breaks), else drops beside it: { percent = 50, melee = 2, ranged = 4,
+#                that never breaks), else drops beside it: { percent = 50, melee = 20, ranged = 40,
 #                breaks = 25 }
 #
 # Tags (#441; never shown to the player; the wiki lists them): tags, plain
@@ -287,7 +287,7 @@
 #             incorporeal, animated objects, and the types carrying a tag of surprise.toml's
 #             `no_vitals` have none whatever this says.
 #   sneak     added to its sneak multiplier (surprise.toml's `[sneak] multiplier`, plus the
-#             `sneak` of its attack's weapon skill at its rank, weapon_skills.toml): 0 to many;
+#             `sneak` of its attack's weapon skill at its value, weapon_skills.toml): 0 to many;
 #             default 0
 #   mind      true or false: whether it has a mind (what fear, a feint, and a charm work on),
 #             whatever its tags say; left out, it has one unless it carries a tag of
@@ -364,15 +364,16 @@
 #             { chance = 15, difficulty = 18 }. A melee hit on the player that leaves them alive,
 #             with a weapon in their main hand and an open cell beside them, tries by its chance
 #             (1 to 100) to knock it away: the player's Dexterity check against the difficulty
-#             (2 to 40), plus the weapon's skill rank and their grip, keeps it; failed, it lies on
+#             (2 to 40), plus a tenth of the weapon's skill value and their grip, keeps it; failed, it lies on
 #             a random open cell beside them
 #   resist    what it resists, in percent per damage type:
 #             { acid = 50 }; negative is a vulnerability. Any amount: it adds up with what it
 #             wears, its statuses, and the rest uncapped, and at most 75 of the total counts, at
 #             least -100 (it takes double). An immunity is no resistance: name the damage type in
 #             `immune`. Never shown: the player learns it by play
-#   weapon_skills  its ranks in weapon skills, by skill id in
-#             weapon_skills.toml, 0 to 10: { spears = 1 }; fighting styles too ({ duelist = 2 }). Creatures do not
+#   weapon_skills  its values in weapon skills, by skill id in
+#             weapon_skills.toml, 0 to 999 (100 a master): { spears = 10 }; fighting styles too
+#             ({ duelist = 20 }). Creatures do not
 #             train (yet); the player's come from their race and class
 #
 # Gear (rules only, the wiki states it): what a creature of the type
@@ -381,8 +382,8 @@
 # player's, and it falls where the creature dies.
 #   racial_weapon  the weapon its kind favours (an object with damage): the first gear line,
 #             { chance = 90, one_of = [racial_weapon], keep = "wield" }, unless a [[creature.gear]]
-#             line names it alone (with another chance). Give the type a rank in its weapon
-#             skill (weapon_skills): the affinity is the rank
+#             line names it alone (with another chance). Give the type a value in its weapon
+#             skill (weapon_skills): the affinity is the value
 #   [[creature.gear]]  lines tried in order, each: chance (percent that it gives anything),
 #             one_of (objects as level files place them, one drawn: ["padded_coat",
 #             "leather_jerkin"], ["arrow*20"]), keep ("wield", "wear", or "carry"; default by the
@@ -501,7 +502,7 @@
 # ("archer", "caster", "priest" by role), alignment "evil", race "duergar", darkvision, resist
 # poison 25 and cold 10. xp = 5 × level + 10; St and To 12 + 0.4L, Dx 10 + 0.25L, In 9 + 0.2L,
 # Wp 12 + 0.3L, Pr 6 + 0.25L, by role; base_hp = 2.5 × level × role (archer and standard 1.0,
-# officer 1.1, quick 0.9, brute 1.6, caster 0.8). Armed with a racial weapon at rank 1 + L/7, or
+# officer 1.1, quick 0.9, brute 1.6, caster 0.8). Armed with a racial weapon at value 10 x (1 + L/7, rounded down), or
 # (the spider rider, the mindbreaker) a natural attack on #383's dice with a rider. Glyph h.
 #
 # The giant tribe (#457; content::giant_roster_tests checks the numbers): faction "giant", tags

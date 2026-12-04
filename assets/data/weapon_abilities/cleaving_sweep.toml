@@ -3,7 +3,7 @@ id = "cleaving_sweep"
 name = "Cleaving sweep"
 description = "A blow of your great weapon that kills carries on to the next foe beside you."
 skills = ["great_weapon"]
-rank = 4
+value = 40
 kind = "triggered"
 systems = ["weapon_abilities", "styles", "free_blows"]
 [weapon_ability.effect]

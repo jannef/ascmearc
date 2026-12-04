@@ -4,7 +4,6 @@
 //! `creatures::creature_surprise`.
 
 use super::util::{Term, capital, link};
-use ascmearc_core::content::MAX_RANK;
 use ascmearc_core::content::{Content, CreatureDef, CreatureId, TalentEffect};
 use ascmearc_core::skills::Effect;
 use ascmearc_core::talent::StealthEffect;
@@ -96,7 +95,7 @@ pub(super) fn surprise_rules(content: &Content) -> String {
 }
 
 /// What raises the sneak multiplier, from data: everyone's start, each weapon skill's `sneak`
-/// from each rank it steps at (one row a step), each talent's (and profane gift's)
+/// from each value it steps at (one row a step), each talent's (and profane gift's)
 /// `sneak_step` by name, and each creature's own `sneak` by name.
 pub(super) fn sneak_sources(content: &Content) -> String {
     let Some(rules) = content.surprise() else {
@@ -107,14 +106,14 @@ pub(super) fn sneak_sources(content: &Content) -> String {
     let skills = content.weapon_skills();
     for (id, def) in skills.ids() {
         let mut had = 0;
-        for rank in 1..=MAX_RANK {
-            let step = skills.benefit(id, rank).sneak;
-            // Each row is one step, as the talents' are: daggers +1 at 3 and +1 more at 8.
+        for value in (10..=100).step_by(10) {
+            let step = skills.benefit(id, value).sneak;
+            // Each row is one step, as the talents' are: daggers +1 at 30 and +1 more at 80.
             if step > had {
                 let name = link(Term::WeaponSkill, &def.id, &def.name);
                 let _ = writeln!(
                     out,
-                    "| {name} from rank {rank} (attacks with the skill) | +{} |",
+                    "| {name} from {value} (attacks with the skill) | +{} |",
                     step - had
                 );
             }

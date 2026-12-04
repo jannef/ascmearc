@@ -169,7 +169,7 @@ pub fn kit(
 }
 
 /// The weapon skills of a creature of family type `creature` that wields what `equipment`
-/// holds of `carry`: its tier's `weapon_rank` at its level in the skill of each weapon it
+/// holds of `carry`: its tier's `weapon_value` at its level in the skill of each weapon it
 /// wields. `None` for any other type, or one that wields no weapon of a skill.
 pub fn weapon_skills(
     content: &Content,
@@ -179,31 +179,31 @@ pub fn weapon_skills(
 ) -> Option<WeaponSkills> {
     let def = content.creature(creature);
     let tier = content.animated().family_tier(def.animated.as_ref())?;
-    let rank = |ramp: Option<crate::content::Ramp>| {
-        u8::try_from(ramp.map_or(0, |r| r.at(def.level)).clamp(0, 255)).unwrap_or(0)
+    let value = |ramp: Option<crate::content::Ramp>| {
+        u16::try_from(ramp.map_or(0, |r| r.at(def.level)).clamp(0, 999)).unwrap_or(0)
     };
-    let weapon_rank = rank(tier.weapon_rank);
+    let weapon_value = value(tier.weapon_value);
     let held: Vec<&ObjectDef> = (equipment.iter())
         .filter_map(|(_, item)| carry.get(item))
         .map(|stack| content.object(stack.object))
         .collect();
     let weapons: Vec<WeaponSkillId> = held.iter().filter_map(|o| o.skill).collect();
-    let mut ranks: Vec<_> = (weapons.iter())
-        .map(|&skill| (skill, weapon_rank))
-        .filter(|&(_, r)| r > 0)
+    let mut values: Vec<_> = (weapons.iter())
+        .map(|&skill| (skill, weapon_value))
+        .filter(|&(_, v)| v > 0)
         .collect();
     // Beside a shield, the style of weapon and shield (Sword and board).
-    let shield_rank = rank(tier.shield_rank);
+    let shield_value = value(tier.shield_value);
     let shield = held.iter().any(|o| o.shield > 0);
     let weapon = held.iter().any(|o| o.attack.is_some());
-    if shield_rank > 0
+    if shield_value > 0
         && shield
         && weapon
         && let Some(style) = (content.weapon_skills()).style_for(Grip::WeaponAndShield, &weapons)
     {
-        ranks.push((style, shield_rank));
+        values.push((style, shield_value));
     }
-    (!ranks.is_empty()).then(|| WeaponSkills::from_ranks(ranks))
+    (!values.is_empty()).then(|| WeaponSkills::from_values(values))
 }
 
 /// Composes every animated spawn of generated level `template` from the level's own stream

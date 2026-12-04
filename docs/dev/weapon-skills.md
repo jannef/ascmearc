@@ -5,17 +5,23 @@ rules it implements are in spec/12-character.md. Keep it current with the code, 
 
 Weapon skills (M22, #134): data is `data/weapon_skills.toml`
 (`content/weapon_skill.rs`: `WeaponSkillTable` with `MarkRules` (the scale clamped at
-`MOST_PERCENT`, 100: a strong opponent never speeds training, #1095), named need curves, skills
-(`WeaponSkillDef`: `id`, `name`, `phrase`, `Role`, curve, `[Benefit; 11]` per rank); `SkillId` is an index in file order, in the content fingerprint). Weapons
+`MOST_PERCENT`, 100: a strong opponent never speeds training, #1095; the opponent's level
+against `value / level_value`, `[marks] level_value` 10), named need curves, skills
+(`WeaponSkillDef`: `id`, `name`, `phrase`, `Role`, curve, `[Benefit; 11]` per step); `SkillId` is an index in file order, in the content fingerprint).
+**The scale** (docs/design/skill-scale.md, slice 1, #2838): a weapon skill or style holds a
+value 0 to `skills::MAX_VALUE` (999), the regular skills' scale, 100 a master; what was rank r
+is value 10·r (`content::STEP`). `WeaponSkillTable::benefit(id, value)` reads step `value /
+STEP` of the 11-number lists (the last past 100) and `need(id, value)` the curve's step; no
+other code divides by 10. Weapons
 name theirs (`category` → `ObjectDef::skill`, its role checked against what the weapon is),
-shields bash (`bash` → `ObjectDef::bash`), races and classes give starting ranks
-(`weapon_skills`, dice; classes `weapon_skill_choice`), creatures fixed ranks (an armed type's chosen so its weapon aims near `L/4`, #1169,
+shields bash (`bash` → `ObjectDef::bash`), races and classes give starting values
+(`weapon_skills`, dice; classes `weapon_skill_choice`), creatures fixed values (an armed type's chosen so its weapon aims near `L/4`, #1169,
 `docs/dev/creatures.md` "Variance by role"). The runtime side
-is `weapon_skills.rs`: `WeaponSkills` (a `Training { rank, marks }` per skill on
-`Actor::weapon_skills`, saved and hashed), `train`
-(marks → a rank, by
+is `weapon_skills.rs`: `WeaponSkills` (the regular skills' `skills::Trained { value, marks }`
+per skill on `Actor::weapon_skills`, saved and hashed), `train`
+(marks → a step, `STEP` more, by
 `raise`: that skill only, its marks reset; no skill raises another, #1188), `raise_to` (a floor: `raise` only
-from below, for a talent's `weapon_ranks` hand-out, Travelled hands), `from_ranks` (starting ranks,
+from below, for a talent's `weapon_values` hand-out, Travelled hands), `from_values` (starting values,
 order-free), `progress`. The rules hook in at one place each: `Actor::attack_skill(kind, with)`
 picks the skill of an attack (a blow: the wielded weapon's, else unarmed; `Melee` `with` a
 shield: shield bashing; a shot: the launcher's; a throw: thrown; a kick: unarmed
@@ -33,17 +39,17 @@ nearest: a hit's 3 marks are 4 aggressive or in a frenzy), then Weapon drill's t
 blocks trains no weapon skill; `World::level_of` weighs the opponent by its creature type's
 `level`) and pushes "You feel more skilled ..." into the unsaved
 `World::news`, said after the attack's own messages (`say_news`, also at the end of
-`perceive` for a block in a creature's turn). Starting ranks roll from
+`perceive` for a block in a creature's turn). Starting values roll from
 their own stream (`character/weapon-skills/...`), so stat rolls never move. Presentation reads
-`PerceptionView::own_weapon_skills` only: ranks and a bar, **never a benefit**. The rank tables (#554, docs/design/combat-progression.md §3, §5): ranks 1 to 5 keep the first
-tables' values, ranks 6 to 10 grow by family (light blades, precise, heavy, middling, launchers
+`PerceptionView::own_weapon_skills` only: values and a bar, **never a benefit**. The benefit tables (#554, docs/design/combat-progression.md §3, §5; written per step, values 10 to 100): steps 1 to 5 keep the first
+tables' numbers, steps 6 to 10 grow by family (light blades, precise, heavy, middling, launchers
 and thrown; a pattern for writing the arrays, not a data concept);
-`rank_ten_holds_the_family_tables` holds every skill's and style's rank 10 to the design's table. `MAX_SAVING` is 60 (crossbows' `reload` at rank
-10); a saving past 100 % in all (crossbows 10 with Marksman 10) prices the reload at the floor,
+`rank_ten_holds_the_family_tables` holds every skill's and style's value 100 to the design's table. `MAX_SAVING` is 60 (crossbows' `reload` at
+100); a saving past 100 % in all (crossbows 100 with Marksman 100) prices the reload at the floor,
 `Benefit::saving`'s 1. Tests:
 `content/weapon_skill.rs`, `weapon_skills.rs`, `world/combat/weapon_skill_tests.rs`; the wiki's tables
-are `xtask/src/wiki/weapon_skills.rs`. What ranks teach (weapon abilities, #561) is
-`docs/dev/weapon-abilities.md`: a rank risen says it (`World::ranks_news`, called by `practise`).
+are `xtask/src/wiki/weapon_skills.rs`. What values teach (weapon abilities, #561) is
+`docs/dev/weapon-abilities.md`: a step risen says it (`World::ranks_news`, called by `practise`).
 
 Target dummies (#1199; `world/combat/dummy.rs`, its module
 docs the summary): a creature type's `training` table (`content/dummy.rs`, `DummyTraining`:
@@ -53,8 +59,9 @@ reaches anyone; one hook each: `World::creature_turn` (waits), `World::hurt` and
 (nothing happens, so no XP, kill, loot, or quest credit), `travel.rs` (the player's bump strikes
 it though it is peaceful), `World::resolve` (no surprise, approach, or sneak; no
 `attacked_near`, noise, provoking, or `train_fight`; the marks go through `World::practise_on`,
-which calls `World::practise_at` with the dummy's percent below its cap, `melee` for every kind
-but `AttackKind::Ranged`, and pushes `dummy::LEARNED_ALL` when a rank reaches the cap), and
+which calls `World::practise_at` with the dummy's percent below its cap (a value: `melee` 20,
+`ranged` 40), `melee` for every kind but `AttackKind::Ranged`, and pushes `dummy::LEARNED_ALL`
+when a value reaches the cap), and
 `World::fly` (`World::dummy_catches`, docs/dev/ranged-combat.md). The one placed: Cēaptūn's
 Gilde yard (`campaigns/ascmearc/data/creatures/training_dummy.toml`). Tests:
 `world/combat/dummy_tests.rs`, `content/dummy.rs`.
@@ -63,7 +70,7 @@ Fighting styles (M22, #135) are weapon skills of `Role::Style`: rows
 after the weapon skills in `data/weapon_skills.toml` with a `grip` (`content/weapon_skill.rs`:
 `Grip`, `Style { grip, weapons }`; a style naming no `weapons` takes the rest of its grip,
 `WeaponSkillTable::style_for`, one configuration one style: within a grip at most one style
-leaves `weapons` out and no weapon skill is named twice, else a content error), the same ranks, marks, curves, and
+leaves `weapons` out and no weapon skill is named twice, else a content error), the same values, marks, curves, and
 `Benefit`s (plus `crit`, `ease_main`/`ease_off`, `bash`; which a grip may use is checked).
 **Every rule asks the attack, not a skill**:
 `Actor::attack_skills(kind, with)` is the `AttackSkills` of an attack (its weapon skill and its
@@ -106,12 +113,12 @@ each: `Actor::melee_skill` (shield bashing in the grip, so `attack_skills(Melee,
 `World::other_shield` (the follow-up, from `off_hand_or_bash`), `Actor::bash_with` (the to-hit
 bane on every bash in the grip, `Actor::bash` too), `World::shields_slowed`
 (`World::attack_price`, after the stance), `World::shields_fumble` (`cast.rs::cast_spell`, own
-casts paid in mana only, before `perform`). Hidden: `WeaponSkills::shows` (no marks and no rank: not listed), read by the
+casts paid in mana only, before `perform`). Hidden: `WeaponSkills::shows` (no marks and no value: not listed), read by the
 weapon skills screen, the `weapon_skills` dump layer and JSON, `PerceptionView::talents` (a
 talent needing a hidden skill the player has not trained), and `talent::may_take` (a hidden
 choice is a bad choice). No talent of its own: Anvil and hammer went in #965, and Loose straps
 and Craven's wall in #774. Tests: `world/combat/two_shield_tests.rs`, `content/weapon_skill.rs`
-(the rank tables, the refusals), the screen's and the equipment screen's unit tests; wiki:
+(the benefit tables, the refusals), the screen's and the equipment screen's unit tests; wiki:
 the banes in `style-benefits.md` (`rank_table`'s bane columns).
 
 Extra limbs (#1808; `world/combat/extra_limbs.rs`, its module docs the summary): what a grown
@@ -157,9 +164,9 @@ armour's percent) is read by `Actor::armour_spell_cost` whatever is cast. No `sp
 caster grips (the loader refuses it: where one casts from never quickens a cast). `Benefit` fields of theirs: `far_to_hit`, `far_threat`, `cells` (Sniper's
 reach), `bonus` (Toucher's roll), `armour` (checked per grip like the others; `cells` and
 `bonus` join the cast's hooks after the talents' and items', `Actor::spell_mods_in_style`). Creatures' spells (`world/creatures/creature_cast.rs`) practise nothing and read no caster style, so no
-creature data gives ranks in them. Classes: wizard and druid Sniper 1, witch and priest
-Toucher 1, paladin Battle caster 1. Talents: none new;
-Stylist (a chosen style) may choose a caster style, raising it a rank. Tests:
+creature data gives values in them. Classes: wizard and druid Sniper 10, witch and priest
+Toucher 10, paladin Battle caster 10. Talents: none new;
+Stylist (a chosen style) may choose a caster style, reading it 10 higher. Tests:
 `content/weapon_skill.rs` (`the_caster_ladder_loads_and_is_checked`),
 `world/magic/caster_style_tests.rs`.
 

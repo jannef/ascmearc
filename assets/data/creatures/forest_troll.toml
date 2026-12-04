@@ -21,7 +21,7 @@ weight = 200000
 stats = { strength = 20, dexterity = 17, toughness = 22, intelligence = 8, willpower = 14, presence = 6 }
 base_hp = 21
 natural = { defence = 1, protection = 2, name = "hide" }
-weapon_skills = { spears = 5, duelist = 2 }
+weapon_skills = { spears = 50, duelist = 20 }
 resist = { fire = -50 }
 on_eat = { message = "Stringy, and green to the bone.", vomit = 50 }
 blood = "#2a5a20"
