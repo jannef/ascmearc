@@ -39,6 +39,12 @@
 //!
 //! A branch of `kind = "tower"` goes up from a hand-made clearing instead of down
 //! (`super::tower`: `floors`, `clearing`, `top`, the `tower` generator, and what it refuses).
+//! A castle branch with `climbs = true` goes up too, from its gate (#2695): the first floor's
+//! way in stays the gate's `<` out, each floor's way on is a `<` up, the next floor's way back a
+//! `>` down on the same cell, and the top floor is the roof, under the open sky
+//! (`mapgen/castle/roof.rs`), with `roof_weather` (`"heavy_rain"`, ...) the weather always there.
+//! Every floor of it is a castle's; refused beside `kind = "tower"`, `endless`, `portal`,
+//! `below`, and `bottom`.
 //!
 //! A branch with `[dungeon.portal]` (Hellegeat) exists only as instances: a
 //! Pit `S` (a positive integer) has the levels `id@S:1` … `id@S:depth`, each a pure function of
@@ -166,6 +172,7 @@ use super::trap::TrapId;
 use crate::light::Light;
 use crate::temperature::Temperature;
 use crate::wealth::Purse;
+use crate::weather::Weather;
 use serde::Deserialize;
 use serde::de::Error as _;
 use std::collections::BTreeMap;
@@ -199,6 +206,11 @@ struct DungeonSpec {
     clearing: Option<String>,
     /// A tower's hand-made top floor.
     top: Option<String>,
+    /// A castle whose floors go up from its gate, its top floor the roof ([`DungeonDef::climbs`]).
+    #[serde(default)]
+    climbs: bool,
+    /// The weather always on a climbing castle's roof; default the day's.
+    roof_weather: Option<Weather>,
     /// How many levels it has; left out of a branch with `endless`, and of a tower.
     depth: Option<u32>,
     /// The level (another branch's) its first level's stairs up lead to, however it was entered;
@@ -752,6 +764,12 @@ pub struct DungeonDef {
     pub portal: Option<Portal>,
     /// A tower: its floors go up from its clearing ([`super::tower`]).
     pub tower: Option<Tower>,
+    /// A castle that climbs (`climbs = true`): its first floor is entered at the gate (its `<` out),
+    /// each floor's way on is a `<` up and the next floor's way back a `>` down, and its top floor
+    /// is the roof, under the open sky (`mapgen/castle/roof.rs`).
+    pub climbs: bool,
+    /// The weather always on its roof (`roof_weather`), whatever the day's; `None`: the day's.
+    pub roof_weather: Option<Weather>,
     /// An endless branch's layer bosses, by depth, or a portal branch's one (every Pit's
     /// warden); none for any other branch.
     pub bosses: Vec<LayerBoss>,
@@ -817,6 +835,11 @@ fn ban(
 }
 
 impl DungeonDef {
+    /// Whether floor `depth` is a climbing castle's roof: its top floor, under the open sky.
+    pub fn is_roof(&self, depth: u32) -> bool {
+        self.climbs && depth == self.depth
+    }
+
     /// The plan level `depth` (1-based) reads: on an endless branch the plan of the row that
     /// names the depth ([`DungeonDef::pinned`]), else the template's at every depth.
     fn row(&self, depth: u32) -> Option<usize> {
@@ -1370,6 +1393,22 @@ impl DungeonFile {
                     return Err(at(format!("a tower has no `{field}`")));
                 }
             }
+            // A castle climbs from its gate to its roof: no other branch, nothing below it.
+            let climbing = [
+                ("kind = \"tower\"", tower.is_some()),
+                ("endless", spec.endless.is_some()),
+                ("portal", spec.portal.is_some()),
+                ("below", spec.below.is_some()),
+                ("bottom", spec.bottom.is_some()),
+            ];
+            if spec.climbs
+                && let Some((field, _)) = climbing.iter().find(|(_, given)| *given)
+            {
+                return Err(at(format!("`climbs` has no `{field}` beside it")));
+            }
+            if spec.roof_weather.is_some() && !spec.climbs {
+                return Err(at("`roof_weather` belongs to a castle that `climbs`".into()));
+            }
             let depth_of = match (spec.depth, &spec.endless, &tower) {
                 (None, None, Some(t)) => t.depth(),
                 (Some(depth), None, None) => depth,
@@ -1487,6 +1526,15 @@ impl DungeonFile {
                 }
                 plans.push(plan);
             }
+            if spec.climbs
+                && let Some(i) =
+                    (plans.iter()).position(|p| p.generator.kind() != GeneratorKind::Castle)
+            {
+                return Err(at(format!(
+                    "{}: a branch that `climbs` is a castle on every floor",
+                    floors(i)
+                )));
+            }
             let caves_plan = match &caves_spec {
                 Some(c) => Some(
                     c.resolve(
@@ -1571,6 +1619,8 @@ impl DungeonFile {
                 }),
                 portal: spec.portal.map(|_| Portal),
                 tower,
+                climbs: spec.climbs,
+                roof_weather: spec.roof_weather,
                 spawning,
                 plans,
                 rows: pinned,
@@ -1804,6 +1854,33 @@ mod tests {
         }
         let at = format!("[[dungeon]]\nid = \"p@1\"\ndepth = 1\n{level}");
         assert!(resolve(&at).is_err(), "`@` belongs to a Pit's levels");
+    }
+
+    #[test]
+    fn only_a_castle_climbs_to_its_roof() {
+        let castle = "[dungeon.level]\ngenerator = { kind = \"castle\" }\nsize = [120, 48]\ndanger = 1\npopulation = [\"rat\"]\n";
+        let rooms = "[dungeon.level]\ngenerator = { kind = \"rooms\" }\nsize = [80, 21]\ndanger = 1\npopulation = [\"rat\"]\n";
+        let base = "[[dungeon]]\nid = \"c\"\n";
+        let up = "depth = 3\nclimbs = true\nroof_weather = \"heavy_rain\"\n";
+        let c = resolve(&format!("{base}{up}{castle}")).unwrap();
+        let c = &c[0];
+        assert!(c.climbs);
+        assert_eq!(c.roof_weather, Some(Weather::HeavyRain));
+        assert_eq!((c.is_roof(2), c.is_roof(3)), (false, true));
+        let down = resolve(&format!("{base}depth = 3\n{castle}")).unwrap();
+        assert!(!down[0].climbs && !down[0].is_roof(3));
+        for bad in [
+            format!("{base}{up}{rooms}"),
+            format!("{base}{up}below = \"e:2\"\n{castle}"),
+            format!("{base}{up}bottom = \"town\"\n{castle}"),
+            format!("{base}{up}[dungeon.portal]\n{castle}"),
+            format!("{base}depth = 3\nroof_weather = \"rain\"\n{castle}"),
+            format!(
+                "{base}{up}{castle}[[dungeon.levels]]\nfrom = 2\ngenerator = {{ kind = \"rooms\" }}\nsize = [80, 21]\n"
+            ),
+        ] {
+            assert!(resolve(&bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

@@ -1,6 +1,6 @@
 # The showcase's test castle (#2694): a branch of the castle generator (docs/dev/mapgen.md "The
-# castle"; docs/design/level-generators.md §3.1), built and tested here before the last duke's
-# seat takes it (#2695). Four floors of one size, the same curtain, towers, and gatehouse on every
+# castle"; docs/design/level-generators.md §3.1), first built and tested here; the last duke's seat,
+# Heretogaburg, is one too (#2695). Four floors of one size, the same curtain, towers, and gatehouse on every
 # one; each floor's way on in a tower a long walk round the curtain from its way in; the
 # castle strong-room in the plot on the last.
 

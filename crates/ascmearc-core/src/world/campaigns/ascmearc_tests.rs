@@ -9,6 +9,7 @@ use crate::content::{CampaignKind, ContentFiles, LevelTemplate};
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::test_support::{run as act, texts};
+use crate::weather::Weather;
 use crate::world::*;
 use std::collections::BinaryHeap;
 use std::sync::LazyLock;
@@ -454,6 +455,42 @@ fn the_dukes_castle_stands_on_its_island_at_the_end_of_the_causeway() {
     assert!(
         (w.state.actors.values()).any(|a| a.level == "heretogaburg:8" && a.creature == duke),
         "the duke keeps his hall on the eighth floor"
+    );
+}
+
+/// Heretogaburg climbs (#2695): the gate floor's way on is a `<` that climbs, and the top
+/// floor is the roof, in heavy rain whatever the day's weather, the floor below it under none.
+#[test]
+fn heretogaburg_climbs_to_its_roof_in_heavy_rain() {
+    let mut w = start();
+    put_player(&mut w, CASTLE);
+    act(&mut w, "descend");
+    assert_eq!(w.perception().level_id(), "heretogaburg:1");
+    let up = (w.state.current().stairs.iter())
+        .find(|s| s.to.as_deref() == Some("heretogaburg:2"))
+        .map(|s| s.pos)
+        .expect("a way up");
+    put_player(&mut w, up);
+    // Arriving at danger 26 brings a level-up, which holds the actions that follow.
+    act(&mut w, "levelup:auto ascend");
+    let said = texts(&w);
+    assert_eq!(w.perception().level_id(), "heretogaburg:2");
+    assert!(
+        said.iter().any(|t| t.contains("You climb the stairs")),
+        "{said:?}"
+    );
+    w.travel("heretogaburg:7", None)
+        .expect("the floor below the roof");
+    w.perceive(&mut Vec::new());
+    assert_eq!(w.perception().weather(), None, "under a roof");
+    w.travel("heretogaburg:8", None).expect("the roof");
+    w.perceive(&mut Vec::new());
+    assert_eq!(w.perception().weather(), Some(Weather::HeavyRain));
+    act(&mut w, "skip:4h");
+    assert_eq!(
+        w.perception().weather(),
+        Some(Weather::HeavyRain),
+        "and stays"
     );
 }
 

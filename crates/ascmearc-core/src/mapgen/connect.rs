@@ -2,7 +2,7 @@
 //! every generated level must pass.
 
 use super::CARDINALS;
-use crate::content::{Content, LevelTemplate, StairsDir, breach_fault, validate_route};
+use crate::content::{Content, LevelTemplate, breach_fault, validate_route};
 use crate::door::Lock;
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
@@ -222,7 +222,8 @@ pub(super) enum Invalid {
     Seal(super::seals::Fault),
 }
 
-/// Checks a generated level: it has an up staircase (the arrival point and player start), and
+/// Checks a generated level: it has a staircase at its player start (the arrival point: an up
+/// staircase, or a climbing castle's way back down, `>`), and
 /// every stair, door (secret ones too), and walkable cell is reachable from it; locks lie only on
 /// closed doors and shut chests, and the stairs and a key to every door's lock (lying, or carried by a creature) are
 /// reachable without unlocking any door or finding any secret door, so no level needs a key it does
@@ -236,11 +237,8 @@ pub(super) enum Invalid {
 pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), Invalid> {
     let terrain = &level.terrain;
     let up = level
-        .stairs
-        .iter()
-        .find(|s| s.dir == StairsDir::Up)
-        .map(|s| s.pos)
-        .filter(|p| level.player_start == Some(*p))
+        .player_start
+        .filter(|p| level.stairs.iter().any(|s| s.pos == *p))
         .ok_or(Invalid::NoUpStairs)?;
     // A seal gate is a way: the order it opens in is `seals.rs`'s to check.
     let passable = |p: Pos| {
