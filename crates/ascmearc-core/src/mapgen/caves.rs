@@ -353,12 +353,33 @@ pub(super) fn place_stairs(
     needs: Needs,
     spot: impl Fn(&Canvas, Pos) -> bool,
 ) -> Option<Pos> {
+    let up = place_up(canvas, rng, &spot)?;
+    if needs.down {
+        place_down(canvas, rng, up, spot)?;
+    }
+    Some(up)
+}
+
+/// The up staircase in a random spot `spot` accepts.
+pub(super) fn place_up(
+    canvas: &mut Canvas,
+    rng: &mut Rng,
+    spot: impl Fn(&Canvas, Pos) -> bool,
+) -> Option<Pos> {
     let roomy: Vec<Pos> = canvas.cells().filter(|p| spot(canvas, *p)).collect();
     let up = *rng.pick(&roomy)?;
     canvas.place_stairs(up, StairsDir::Up);
-    if !needs.down {
-        return Some(up);
-    }
+    Some(up)
+}
+
+/// The down staircase in a spot `spot` accepts among the farthest from the `<` at `up` (at least
+/// seven tenths of the farthest such spot's distance).
+pub(super) fn place_down(
+    canvas: &mut Canvas,
+    rng: &mut Rng,
+    up: Pos,
+    spot: impl Fn(&Canvas, Pos) -> bool,
+) -> Option<()> {
     let dist = distances(canvas.width(), canvas.height(), up, |p| {
         canvas.is_passable(p)
     });
@@ -375,7 +396,7 @@ pub(super) fn place_stairs(
         .collect();
     let down = *rng.pick(&candidates)?;
     canvas.place_stairs(down, StairsDir::Down);
-    Some(up)
+    Some(())
 }
 
 pub(super) fn light(canvas: &mut Canvas, rng: &mut Rng, up: Pos, lamp_block: i32) {

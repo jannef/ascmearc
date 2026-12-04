@@ -108,6 +108,38 @@ Wyrtholm and Wulfeshol caves 100×40, Bānfeld and Brocenburg rooms 80×21, four
 name their criminal's vault on floor 4 (`mapgen/lairs_tests.rs`, with a snapshot of each bottom
 floor and a check over four seeds that the criminal is there once and on no floor above).
 
+**Loops that cut a detour** (#2684; `mapgen/loops.rs`, tests `mapgen/loops_tests.rs`; docs/design/level-generators.md
+§2.5): `rooms` and `tunnels` join their rooms or caverns by a spanning tree only, and then
+`loops::open` opens a wall only where two places are close through it and far apart on foot.
+Each round walks the floor (`walks`, through closed doors) from three landmarks: the `<`, the
+cell farthest from it, and the cell farthest from both (each the first in row order); for two
+cells `|d(L,a) − d(L,b)|` never exceeds their true walk, so the largest of the three is a safe
+least walk. A candidate is one rock cell, or up to `loops.reach` in a row, along a row or a column, inside the
+rim, not stamped, on no special room, with walkable ground both sides, both reached; its score is
+that least walk less the walk through it (cells + 1). The best opens if it scores at least the
+level's `loops.min_detour` percent of the floor's longest walk (the walk from the second
+landmark, as `longest_walk` finds it), ties to the first in row order (east before south, the shorter
+first), its sides at least `loops.gap` steps from the last opening's first cell; then
+the floor is walked again, up to `loops.most` times (three or four walks a round; the pass draws
+nothing itself). The kind says where it may open (`fits`) and what it opens (`cut`): `rooms`
+cuts a door (closed 60 %, open 20 %, a doorway; the corridors' roll, from the map stream in the
+order cut) through a room's wall only at one of its door spots (not at or beside a corner, plain
+wall either side) and digs the rock beyond it; every door is added to its room's `doors`, so
+`lock_rooms`, shops, and `treasury::fits_room` count it (a looped room is no dead end, never
+locked); `tunnels` bores a squeeze of plain floor, one wide, through up to 12 cells of rock (its caverns lie farther apart than
+rooms: with the design's one or two cells, a loop opened on 2 floors of 12). `rooms`' order of steps is the design's:
+vaults and rooms; the spanning tree's corridors (the random extra links are gone); the `<`
+(`rooms::place_up`); the loops; the `>` by walking distance on the looped floor
+(`rooms::place_down`); light, patrols; locks; special rooms, shops. `tunnels` places its `<`
+(`caves::place_up`) after the pools, then the loops, then its `>` (`caves::place_down`; the caves
+and mines still call `caves::place_stairs`, the two together). Parameters: `loops = { most,
+min_detour, gap, reach }` in `[rooms]` (4, 25, 10, 2) and `[tunnels]` (3, 20, 10, 12) of
+`data/generators.toml` (`content::Loops`). Tests: the U-shaped corridor in `loops_tests.rs`, and
+proptests in `rooms_tests.rs` and `tunnels_tests.rs` that replay each floor's openings on the
+floor as it was and check every one's sides were at least `min_detour` percent of the floor's
+longest walk (plus the opening) apart by a true walk (`loops::tests::detours_hold`), a looped
+room's door is among its doors and it is never locked, and rooms floors are deterministic.
+
 **Generation time** (#2682; docs/design/level-generators.md §8.3): `ascmearc-cli sweep --time`
 times every generation (`mapgen::generate_measured`, which returns the level with its
 `mapgen::Effort`: the generator kind, none for a local area, the size asked for, and the attempts
@@ -227,15 +259,15 @@ population is its `least`, 25 a floor, where it gave 70). The map is cut into zo
 size drawn among chambers, caverns, and a few halls, its box kept two cells from the others, then
 a small chamber anywhere per two zones to fill the gaps; inside the box one to four overlapping
 ellipses of noise (rock thinning toward the middle) are smoothed with the 4-5 rule and the largest
-piece kept (drawn again up to three times if too small, else its box is left free). A spanning tree over the caverns' middles (Prim's, nearest first) plus a few near pairs
-off it (loops) are the links; each is a line from one cavern's rim to the other's, bent by midpoint
+piece kept (drawn again up to three times if too small, else its box is left free). A spanning tree over the caverns' middles (Prim's, nearest first)
+gives the links (the loops come after the `<`: "Loops that cut a detour" above); each is a line from one cavern's rim to the other's, bent by midpoint
 displacement, bored by a `Bore` (`tunnels::bore`): a width drawn every few cells, mostly 2, now and
 then 3, now and then a 1-wide squeeze of two or three cells (a squeeze for certain after six
 stretches without one; the second cell is a real chokepoint, 8-way too, on a straight run), the
 wider stretches' sides now and then nibbled. One to three dead-end spurs end in a small pocket.
 Then `caves.rs`'s steps (now `pub(super)`): keep the largest cave (at least 15 % of the inner area),
 named vaults (`make_room` takes the floor share it keeps), 40 % a random vault (15 % a second),
-pools, stairs, lamps and fungus, patrols, special chambers. No deep water (`deep::lay` stays caves
+pools, the `<`, the loops, the `>`, lamps and fungus, patrols, special chambers. No deep water (`deep::lay` stays caves
 only). **Passage** (#1839; `mapgen/tunnels/passage.rs`, `GeneratorKind::Passage`) is its linear mode,
 for the shortcuts (Ūtgang): waypoints from one side of the map to the other, never turning back
 along the width, joined by right-angled hewn legs and bored steadier (longer stretches, hardly a

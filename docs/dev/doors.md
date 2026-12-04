@@ -65,7 +65,7 @@ leaves nothing. Tests: `door_tests.rs`, `world/levels/ground_tests.rs`
 (`a_broken_door_is_gone_to_its_ground_and_leaves_its_wood`), `spell_type_force_tests.rs`. The AI (`world/creatures/ai.rs`) paths through a locked door, and opens it, only
 with a key (`Stepped::Unlocked`); `go_look` stops next to a spot no one can stand on (a door kicked
 at). Generated levels: `Needs::key` (the level plan's `key` in `dungeons.toml`) makes `rooms.rs`'s
-`lock_rooms` lock up to two single-door rooms and drop the key in an unlocked room;
+`lock_rooms` lock up to two single-door rooms (a loop's door counted, `mapgen/loops.rs`) and drop the key in an unlocked room;
 `connect::validate` checks locks sit on closed doors and that the stairs and a key to each lock
 (`LevelTemplate::has_key_for`, lying or carried) are reachable without unlocking anything; vaults
 must hold their own keys (`content/vault.rs`, `check_keys`). The app binds `k` (`KeyCommand::Kick`,

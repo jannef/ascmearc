@@ -1,25 +1,30 @@
 //! Rooms and corridors (ADOM-like): walled rectangular rooms joined by corridors dug through rock,
-//! with doors where corridors enter rooms.
+//! with doors where corridors enter rooms. The order of steps is docs/design/level-generators.md
+//! §2.5's:
 //!
 //! 1. Stamp the vaults the branch level names (each for certain, else the attempt fails), then
-//!    maybe one other (one in five levels); a vault joins the level like a room whose only doors are its entrances.
-//! 2. Scatter non-overlapping rooms (random attempts, at least two cells of rock apart).
-//! 3. Join the rooms along a minimum spanning tree of their centers, so everything is connected,
-//!    plus a few extra corridors for loops. A corridor is the cheapest path from a door spot on one
-//!    room to a door spot on the other: bends cost extra and existing corridors are cheap to
-//!    reuse. Its ends become closed doors, open doors, or plain doorways.
-//! 4. The up staircase goes in one room, the down staircase in another among the farthest third
-//!    of the walk from it (`connect::farthest`, docs/design/level-generators.md §2.4).
-//! 5. Wall torches (sconces) in room corners light most rooms, always the arrival room.
-//! 6. A few creatures walk laps or back and forth in rooms.
-//! 7. With the branch's key, up to two rooms with a single door get it locked, and the key
-//!    lies in a room that is not locked, at least a third of the floor's longest walk from each
-//!    locked door.
+//!    maybe one other (one in five levels); a vault joins the level like a room whose only doors
+//!    are its entrances. Scatter non-overlapping rooms (random attempts, at least two cells of
+//!    rock apart).
+//! 2. Join the rooms along a minimum spanning tree of their centers, so everything is connected,
+//!    and nothing more. A corridor is the cheapest path from a door spot on one room to a door
+//!    spot on the other: bends cost extra and existing corridors are cheap to reuse. Its ends
+//!    become closed doors, open doors, or plain doorways.
+//! 3. The up staircase goes in one room.
+//! 4. Loops, measured from the `<` (`loops.rs`): a door cut through a room's wall (and the rock
+//!    beyond it, a cell at most) where it saves a long walk, counted in both rooms' doors.
+//! 5. The down staircase in another room among the farthest third of the walk from the `<`
+//!    (`connect::farthest`, §2.4), on the looped floor.
+//! 6. Wall torches (sconces) in room corners light most rooms, always the arrival room. A few
+//!    creatures walk laps or back and forth in rooms.
+//! 7. With the branch's key, up to two rooms with a single door (loops counted) get it locked,
+//!    and the key lies in a room that is not locked, at least a third of the floor's longest
+//!    walk from each locked door.
 //! 8. Now and then a room other than the arrival room is special (`special.rs`): the room with
-//!    its walls and doors.
-//! 8. Rarely, a room with a single door becomes a shop (`shop.rs`).
+//!    its walls and doors. Rarely, a room with a single door becomes a shop (`shop.rs`).
 
 use super::connect::{band, cheapest_path, farthest, longest_walk, walks};
+use super::loops::{self, Opening};
 use super::{Canvas, Needs, shop, special, vault};
 use crate::content::{ObjectId, RoomEffectDef, RoomsParams, SpecialRoom, StairsDir, Vault};
 use crate::door::{Key, Lock};
@@ -95,6 +100,23 @@ impl Room {
         spots
     }
 
+    /// Whether a loop may cut a door at `q` of its wall, crossing it along `dir`: one of its
+    /// door spots ([`Room::door_spots`]: not at or beside a corner) on a wall `dir` crosses,
+    /// with plain wall either side of it (no door beside it, the loops' doors too).
+    fn takes_door(&self, canvas: &Canvas, q: Pos, dir: Dir) -> bool {
+        if self.vault {
+            return false;
+        }
+        let (x1, y1) = (self.x + self.w - 1, self.y + self.h - 1);
+        let across = match dir {
+            Dir::N | Dir::S => (q.y == self.y || q.y == y1) && (self.x + 2..=x1 - 2).contains(&q.x),
+            _ => (q.x == self.x || q.x == x1) && (self.y + 2..=y1 - 2).contains(&q.y),
+        };
+        let (dx, dy) = dir.delta();
+        let beside = [Pos::new(q.x + dy, q.y + dx), Pos::new(q.x - dy, q.y - dx)];
+        across && beside.iter().all(|b| canvas.get(*b) == canvas.pal.wall)
+    }
+
     /// The cell just inside each door.
     fn door_fronts(&self) -> impl Iterator<Item = Pos> + '_ {
         self.doors.iter().map(|(d, out)| d.step(out.opposite()))
@@ -111,8 +133,12 @@ pub(super) fn build(
     needs: Needs,
     p: &RoomsParams,
 ) -> Option<()> {
-    let rooms = lay_out(canvas, rng, needs, p)?;
-    let up_room = place_stairs(canvas, rng, &rooms, needs)?;
+    let mut rooms = lay_out(canvas, rng, needs, p)?;
+    let (up_room, up) = place_up(canvas, rng, &rooms)?;
+    cut_loops(canvas, rng, &mut rooms, up, p);
+    if needs.down {
+        place_down(canvas, rng, &rooms, (up_room, up))?;
+    }
     light_rooms(canvas, rng, &rooms, up_room, p.lit_chance);
     patrols(canvas, rng, &rooms, up_room, needs);
     if let Some(key) = needs.key {
@@ -123,7 +149,7 @@ pub(super) fn build(
     Some(())
 }
 
-/// Steps 1 to 3: the vaults, the rooms, and the corridors joining them.
+/// Steps 1 and 2: the vaults, the rooms, and the corridors joining them.
 fn lay_out(canvas: &mut Canvas, rng: &mut Rng, needs: Needs, p: &RoomsParams) -> Option<Vec<Room>> {
     let mut rooms = Vec::new();
     for v in vault::named(canvas, needs.vaults) {
@@ -150,8 +176,8 @@ fn lay_out(canvas: &mut Canvas, rng: &mut Rng, needs: Needs, p: &RoomsParams) ->
             }
         }
     }
-    for (a, b, required) in connections(&rooms, rng) {
-        if !join(canvas, &mut rooms, a, b, rng) && required {
+    for (a, b) in connections(&rooms) {
+        if !join(canvas, &mut rooms, a, b, rng) {
             return None;
         }
     }
@@ -347,8 +373,8 @@ fn place_rooms(canvas: &Canvas, rng: &mut Rng, rooms: &mut Vec<Room>, p: &RoomsP
 }
 
 /// Pairs of rooms to join: a minimum spanning tree over room centers (Manhattan distance, ties by
-/// index; required) followed by a few extra links to near rooms (optional, for loops).
-fn connections(rooms: &[Room], rng: &mut Rng) -> Vec<(usize, usize, bool)> {
+/// index). Loops come later, where they cut a detour (`loops.rs`).
+fn connections(rooms: &[Room]) -> Vec<(usize, usize)> {
     let n = rooms.len();
     let dist = |i: usize, j: usize| manhattan(rooms[i].center(), rooms[j].center());
     let mut in_tree = vec![false; n];
@@ -365,23 +391,53 @@ fn connections(rooms: &[Room], rng: &mut Rng) -> Vec<(usize, usize, bool)> {
         }
         let Some((_, i, j)) = best else { break };
         in_tree[j] = true;
-        links.push((i, j, true));
-    }
-    for _ in 0..n / 4 {
-        let i = rng.index(n);
-        let linked = |j: usize| {
-            links
-                .iter()
-                .any(|&(a, b, _)| (a, b) == (i, j) || (a, b) == (j, i))
-        };
-        let nearest = (0..n)
-            .filter(|&j| j != i && !linked(j))
-            .min_by_key(|&j| (dist(i, j), j));
-        if let Some(j) = nearest {
-            links.push((i, j, false));
-        }
+        links.push((i, j));
     }
     links
+}
+
+/// Step 4: up to `p.loops.most` loops (`loops.rs`), each a door in a room's wall where it is
+/// the room's door spot (not at or beside a corner, not beside another door), with a cell of
+/// rock beyond it dug out if it takes one; or two cells of rock between corridors dug out. Each
+/// door is added to its room's doors.
+/// The openings, in the order cut.
+fn cut_loops(
+    canvas: &mut Canvas,
+    rng: &mut Rng,
+    rooms: &mut [Room],
+    up: Pos,
+    p: &RoomsParams,
+) -> Vec<Opening> {
+    let opened = {
+        let rooms = &*rooms;
+        let fits = |canvas: &Canvas, o: &Opening| {
+            (o.cells.iter()).all(|&q| match rooms.iter().find(|r| r.contains(q)) {
+                Some(room) => room.takes_door(canvas, q, o.dir),
+                None => true,
+            })
+        };
+        let cut = |canvas: &mut Canvas, o: &Opening| {
+            for &q in &o.cells {
+                let t = if rooms.iter().any(|r| r.contains(q)) {
+                    door(canvas, rng)
+                } else {
+                    canvas.pal.floor
+                };
+                canvas.set(q, t);
+            }
+        };
+        loops::open(canvas, up, &p.loops, fits, cut)
+    };
+    for o in &opened {
+        for &q in &o.cells {
+            for room in rooms.iter_mut().filter(|r| r.contains(q)) {
+                let inward = room.contains(q.step(o.dir));
+                let out = if inward { o.dir.opposite() } else { o.dir };
+                room.doors.push((q, out));
+            }
+        }
+    }
+    opened
 }
 
 /// Digs a corridor from room `a` to room `b` and puts doors at both ends. False if no corridor
@@ -438,17 +494,21 @@ fn join(canvas: &mut Canvas, rooms: &mut [Room], a: usize, b: usize, rng: &mut R
             continue;
         }
         if !room.vault {
-            let roll = rng.below(100);
-            let terrain = match roll {
-                0..60 => canvas.pal.door_closed,
-                60..80 => canvas.pal.door_open,
-                _ => canvas.pal.floor,
-            };
+            let terrain = self::door(canvas, rng);
             canvas.set(door, terrain);
         }
         room.doors.push((door, out));
     }
     true
+}
+
+/// What a new door is: closed (60 %), open (20 %), or a plain doorway.
+fn door(canvas: &Canvas, rng: &mut Rng) -> crate::content::TerrainId {
+    match rng.below(100) {
+        0..60 => canvas.pal.door_closed,
+        60..80 => canvas.pal.door_open,
+        _ => canvas.pal.floor,
+    }
 }
 
 /// A random free interior cell of `room` that is not just inside a door.
@@ -467,28 +527,36 @@ fn spots<'c>(canvas: &'c Canvas, room: &'c Room) -> impl Iterator<Item = Pos> + 
         .filter(|p| canvas.is_free_floor(*p) && room.door_fronts().all(|f| f != *p))
 }
 
-/// Up stairs in a random room; down stairs (if needed) on a free spot of another room, among the
-/// farthest third of the walk from the `<` that such spots reach (`connect::walks`, `farthest`).
-/// Returns the index of the arrival room.
-fn place_stairs(canvas: &mut Canvas, rng: &mut Rng, rooms: &[Room], needs: Needs) -> Option<usize> {
+/// Step 3: up stairs on a free spot of a random room (not a vault); the room's index and the spot.
+fn place_up(canvas: &mut Canvas, rng: &mut Rng, rooms: &[Room]) -> Option<(usize, Pos)> {
     let plain: Vec<usize> = (0..rooms.len()).filter(|i| !rooms[*i].vault).collect();
     let up_room = *rng.pick(&plain)?;
     let up = free_spot(canvas, rng, &rooms[up_room])?;
     canvas.place_stairs(up, StairsDir::Up);
-    if !needs.down {
-        return Some(up_room);
-    }
+    Some((up_room, up))
+}
+
+/// Step 5: down stairs on a free spot of a room other than the arrival room `up_room` (not a
+/// vault), among the farthest third of the walk from the `<` at `up` that such spots reach
+/// (`connect::walks`, `farthest`).
+fn place_down(
+    canvas: &mut Canvas,
+    rng: &mut Rng,
+    rooms: &[Room],
+    (up_room, up): (usize, Pos),
+) -> Option<()> {
     let (w, h) = (canvas.width(), canvas.height());
     let walk = walks(w, h, up, |p| canvas.is_passable(p));
     let mut reach = Grid::new(w, h, u32::MAX);
-    for i in plain.into_iter().filter(|i| *i != up_room) {
+    let others = (0..rooms.len()).filter(|i| *i != up_room && !rooms[*i].vault);
+    for i in others {
         for p in spots(canvas, &rooms[i]) {
             reach[p] = walk[p];
         }
     }
     let down = *rng.pick(&farthest(&reach, (1, 3)))?;
     canvas.place_stairs(down, StairsDir::Down);
-    Some(up_room)
+    Some(())
 }
 
 /// Sconces in the interior corners of most rooms (one in small rooms, two in opposite corners of

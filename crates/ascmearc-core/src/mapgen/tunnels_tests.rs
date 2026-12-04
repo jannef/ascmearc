@@ -237,7 +237,9 @@ fn passages_have_chokepoints() {
 }
 
 /// A tunnels floor narrows to a chokepoint here and there (a cell that parts the stairs), and
-/// its caverns' links ring round rock: loops, not a tree.
+/// its caverns' links ring round rock: loops, not a tree. The loops are bored where they cut the
+/// longest detours (`loops.rs`), which is often round the stairs' one way, so a chokepoint
+/// between the stairs is left on some floors, not most.
 #[test]
 fn tunnels_have_chokepoints_and_loops() {
     let (mut squeezed, mut looped) = (0, 0);
@@ -246,7 +248,7 @@ fn tunnels_have_chokepoints_and_loops() {
         squeezed += usize::from(!cut_cells(&level).is_empty());
         looped += usize::from(holes(&level).iter().any(|h| *h > 40));
     }
-    assert!(squeezed >= 6, "{squeezed} of 12 floors have a chokepoint");
+    assert!(squeezed >= 3, "{squeezed} of 12 floors have a chokepoint");
     assert!(looped >= 9, "{looped} of 12 floors have a loop round rock");
 }
 
@@ -301,6 +303,32 @@ proptest! {
             let level = floor(id, seed);
             connected(&level)?;
             prop_assert_eq!(&level, &floor(id, seed), "same seed, same floor");
+        }
+    }
+
+    /// Every squeeze a tunnels floor bores for a loop cut its sides' walk by `min_detour` percent
+    /// of the floor's longest walk at least, by a true walk on the floor as it was before it.
+    #[test]
+    fn tunnels_loops_cut_long_detours(seed: u64) {
+        for id in ["fixture_tunnels:1", "fixture_tunnels:3", "cealdhlaw:4"] {
+            let (def, depth) = FIXTURE.branch_level(id).expect("a branch floor");
+            let plan = def.plan(depth).expect("a floor");
+            let Generator::Tunnels(p) = &plan.generator else {
+                panic!("{id} is a tunnels floor");
+            };
+            let pal = Palette::resolve(&FIXTURE).expect("palette");
+            let size = (plan.width, plan.height);
+            let odds = (&plan.room_odds, None);
+            let mut canvas = Canvas::new(&FIXTURE, pal, odds, Vec::new(), size);
+            let needs = Needs { down: true, creatures: &[], key: None, vaults: &[] };
+            let mut rng = crate::rng::Rng::map(seed, id, 0);
+            let Some(up) = tunnels::cave(&mut canvas, &mut rng, needs, p) else {
+                continue;
+            };
+            let before = canvas.clone();
+            let opened = tunnels::cut_loops(&mut canvas, up, p);
+            let held = loops::tests::detours_hold(before, up, &opened, &p.loops);
+            prop_assert!(held.is_ok(), "{} seed {}: {:?}", id, seed, held);
         }
     }
 
