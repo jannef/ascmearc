@@ -37,7 +37,8 @@ the most experience at the moment of death first: name, race and class,
 level, and experience, then what killed them, where, when (in UTC), and how old they were.
 Characters who died before the game began keeping their experience count as 0 and come last, the
 highest level first. Those who [left the march](ascmearc.md#leaving-the-march) without the ring are
-listed among the fallen too, though they live; those who left with it are not. If the list is longer than the screen, the arrow keys or `>` and `<` turn the
+listed among the fallen too, though they live, and stand as statues in
+[Līctūn's mausoleum](lictun.md#the-mausoleum); those who left with it are not. If the list is longer than the screen, the arrow keys or `>` and `<` turn the
 page; `Esc` goes back.
 
 **New run** lets you [create a character](character.md) for [the Ascmearc](ascmearc.md) and starts

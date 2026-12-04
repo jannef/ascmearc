@@ -57,6 +57,7 @@
 "level.holtwic" = { word = "Holtwīc", proper = true }
 "level.holtwic.legend.O" = "harmaa/17 kivi/7"
 "level.lictun" = { word = "Līctūn", proper = true }
+"level.lictun.legend.D" = "mausoleumi/5"
 "level.lictun_crypt_01" = "Līctūnin krypta/9 1"
 "level.lictun_crypt_01.legend.1" = "Webben suvun holvi/5"
 "level.lictun_crypt_01.legend.2" = "voutien holvi/5"
