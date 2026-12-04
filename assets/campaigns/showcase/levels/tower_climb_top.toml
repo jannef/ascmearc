@@ -22,7 +22,7 @@ map = '''
 --------------WppppppppppppppppppW--------------
 --------------|pppppppppppppppppp|--------------
 --------------WppppppppppppppppppW--------------
---------------WppppppppppppppppSpW--------------
+--------------WppppppppppppppppppW--------------
 --------------|pppppppppppppppppp|--------------
 --------------Wspppppppppppppppp>W--------------
 --------------WWW|WW|WW|WW|WW|WW|W--------------
@@ -39,6 +39,3 @@ map = '''
 "p" = "tower_floor"
 "s" = "sconce"
 ">" = { terrain = "stairs_down", to = "tower_climb_floors:2" }
-# A seal-stone of the crown, a mark of the run (#2693): striking it opens the Crown cell's gate
-# on the sixth floor of the Depths, another dungeon, once the player arrives there.
-"S" = { terrain = "seal_stone", mark = "crown" }

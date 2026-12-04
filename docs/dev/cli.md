@@ -379,10 +379,9 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
 
 - `showcase`: the hub.
 - `depths`: in the generated dungeon.
-- `far_seal`: on the Depths' sixth floor, with the Crown cell behind a seal gate of the crown, a
-  mark of the run (#2693; `gen --level depths:6` prints where); its stone stands on the test
-  tower's top, beside its `>` (`travel:tower_climb_top move:N move:NW` strikes it, and
-  `travel:depths:6` comes back to the gate open).
+- `far_seal`: in the Frost Grotto, two cells west of a seal-stone of the crown, a mark of the run
+  (#2693); its gate shuts the Crown cell on the Depths' sixth floor (`gen --level depths:6` prints
+  where). `move:E move:E` strikes the stone, and `travel:depths:6` finds the gate open.
 - `courtyard`: in the sunlit courtyard at 06:30.
 - `winter`: the courtyard on a Frostmere dawn, about −11 °C: the breath in the cold
   (`data/particles/breath.toml`) of the player and of the gardener and bard when near.

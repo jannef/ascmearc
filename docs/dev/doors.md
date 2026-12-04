@@ -122,7 +122,13 @@ edge, a stair, a hidden way, or the start; the other side must lead out), so the
 a gate keeps are terrain nothing breaks; then, once the branches are loaded (`seal_run::check`),
 every mark with a gate needs a stone in its campaign where every run has and keeps it (a hand-made
 level, or a vault a bounded branch's level names in `vaults`; a stone anywhere else, or a seal of
-the run outside every campaign, is refused), and a stone behind a gate waits on that gate's mark:
+the run outside every campaign, is refused) and reaches it. A walk over the ways every run has
+(`content/seal_reach.rs`: a hand-made level's stairs, a branch's floors, its `above`, `below`, and
+`bottom`, the way up a `below` gives, a tower's clearing and top; never a hidden location, a
+branch's hidden way, burial stairs, or a portal) must reach each stone's level from the campaign's
+`start` scenario's level, and any scenario of the campaign that reaches a level a gate may be on
+(a vault drawn at random: any floor it may be drawn on) must reach a stone of its mark too. A stone
+behind a gate waits on that gate's mark:
 a stone behind its own gate, or a ring, is refused. A vault turns its gates' `inner` with it
 (`vault_turn.rs`) and the stamp copies them (`mapgen/vault.rs`); the validator's check 4 keeps
 such a gate shut (`docs/dev/mapgen.md`). Striking a stone of the run also adds its mark to
@@ -132,6 +138,8 @@ unnamed). `World::open_struck_gates` runs in `travel.rs::travel` as the player a
 each shut gate whose mark is struck opens, with no word. Generation never reads the run's state,
 so a level made before the strike and one made after are the same once entered. The showcase's
 pair: the crown, its gate in `campaigns/showcase/vaults/crown_cell.toml` (stamped on the Depths'
-sixth floor), its stone on `tower_climb_top` (scenario `far_seal`). Tests:
+sixth floor), its stone in the Frost Grotto (`frost_grotto`, down from the hub; scenario
+`far_seal`), and a second stone on the Depths' seventh floor (`crown_stone.toml`) for the
+scenario `depths`, which starts in them and never leaves. Tests:
 `world/fixtures/seal_tests.rs`, `world/fixtures/seal_run_tests.rs`, `content/seal_tests.rs`,
 `content/seal_run_tests.rs`, `mapgen/seals_tests.rs`.

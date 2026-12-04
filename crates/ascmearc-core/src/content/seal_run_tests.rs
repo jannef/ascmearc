@@ -1,13 +1,17 @@
 //! Marks of the run placed by content (`seal_run.rs`; docs/design/level-generators.md §5.5): the
-//! showcase's pair loads (the Crown cell's gate on the Depths, its stone on the test tower's top),
-//! each load check refuses a file made to break it, and a turned vault's gate keeps its inner
-//! side.
+//! showcase's pair loads (the Crown cell's gate on the Depths, its stones in the Frost Grotto and
+//! on the Depths' seventh floor), each load check refuses a file made to break it, and a turned
+//! vault's gate keeps its inner side.
 
 use super::*;
 use crate::geom::{Dir, Pos};
 
 const CELL: &str = "campaigns/showcase/vaults/crown_cell.toml";
-const TOP: &str = "campaigns/showcase/levels/tower_climb_top.toml";
+const GROTTO: &str = "campaigns/showcase/levels/frost_grotto.toml";
+const SECOND: &str = "campaigns/showcase/vaults/crown_stone.toml";
+const TOWER_TOP: &str = "campaigns/showcase/levels/tower_climb_top.toml";
+const TOWER_DOWN: &str = "\">\" = { terrain = \"stairs_down\", to = \"tower_climb_floors:2\" }";
+const LAIR: &str = "campaigns/ascmearc/vaults/still_room.toml";
 const DEPTHS: &str = "campaigns/showcase/data/dungeons/showcase.toml";
 const STONE: &str = "\"S\" = { terrain = \"seal_stone\", mark = \"crown\" }";
 const GATE: &str = "\"G\" = { terrain = \"seal_gate\", mark = \"crown\" }";
@@ -54,15 +58,23 @@ fn the_showcase_pair_loads() {
     };
     assert_eq!(gates, [(&Pos::new(5, 2), &crown)]);
     assert!(vault.template.seals.stones.is_empty());
-    // The stone: on the test tower's top, two cells up and one west of its `>`.
-    let top = content.level("tower_climb_top").expect("the top");
+    // The stones: in the Frost Grotto, two cells east of its `<`; and in the middle of the
+    // Crown stone, on the Depths' seventh floor.
+    let grotto = content.level("frost_grotto").expect("the grotto");
     let stone = SealStone {
         mark: "crown".into(),
         struck: false,
     };
-    let stones: Vec<_> = top.seals.stones.iter().collect();
-    assert_eq!(stones, [(&Pos::new(31, 12), &stone)]);
-    assert!(top.seals.gates.is_empty());
+    let stones: Vec<_> = grotto.seals.stones.iter().collect();
+    assert_eq!(stones, [(&Pos::new(3, 1), &stone)]);
+    assert!(grotto.seals.gates.is_empty());
+    let second = (content.vaults().iter())
+        .find(|v| v.id() == "crown_stone")
+        .expect("the Crown stone");
+    let stones: Vec<_> = second.template.seals.stones.iter().collect();
+    assert_eq!(stones, [(&Pos::new(2, 2), &stone)]);
+    let depths = content.dungeon("depths").expect("the Depths");
+    assert_eq!(depths.vaults(7), ["crown_stone".to_string()]);
 }
 
 #[test]
@@ -101,11 +113,11 @@ fn a_seal_placed_by_hand_bears_a_mark_of_the_run() {
 #[test]
 fn a_gate_needs_a_stone_every_run_keeps() {
     // No stone at all.
-    refused(
-        &[(TOP, STONE, "\"S\" = \"tower_floor\"")],
-        &[],
-        "has no stone",
-    );
+    let none = [
+        (GROTTO, STONE, "\"S\" = \"floor\""),
+        (SECOND, STONE, "\"S\" = \"floor\""),
+    ];
+    refused(&none, &[], "has no stone");
     // A stone in a vault drawn at random: some runs lack it.
     let loose = "name = \"Loose stone\"\nmap = '''\n#####\n#.S.#\n##+##\n'''\n\n[legend]\n";
     let loose = format!("{loose}{STONE}\n");
@@ -177,3 +189,35 @@ fn a_turned_vault_keeps_its_gates_inner_side() {
         assert_eq!(gate.inner, turn.dir(Dir::E), "{turn:?}");
     }
 }
+
+#[test]
+fn a_stone_must_be_reached_from_the_campaigns_start() {
+    // On the test tower's top: no stairs anywhere lead to the tower, so no run of the showcase
+    // started in the hub ever gets there.
+    let tower = [(
+        TOWER_TOP,
+        TOWER_DOWN,
+        &*format!("{TOWER_DOWN}\n{STONE}\n"),
+    ), (
+        TOWER_TOP,
+        "--------------WppppppppppppppppppW--------------\n--------------|pppppppppppppppppp|--------------\n--------------Wsp",
+        "--------------WppppppppppppppppSpW--------------\n--------------|pppppppppppppppppp|--------------\n--------------Wsp",
+    )];
+    refused(&tower, &[], "is not reached from `showcase`'s start (scenario `showcase`, on `hub`)");
+    // In a lair's vault: Wyrtholm's way in is a hidden location Wat's Wanted reveals in one run
+    // in four, so three runs in four never reach its fourth floor's Still-room.
+    let lair = [
+        (LAIR, "#.............#\n#....k", "#..Z..........#\n#....k"),
+        (LAIR, "[legend]\n", "[legend]\n\"Z\" = { terrain = \"seal_stone\", mark = \"crown\" }\n"),
+    ];
+    refused(&lair, &[], "is not reached from `ascmearc`'s start");
+}
+
+#[test]
+fn a_scenario_that_reaches_a_gate_reaches_a_stone_of_its_mark() {
+    // Without the Depths' own stone, a run of the scenario `depths`, which starts on their first
+    // floor with no way out, reaches the Crown cell's gate and no stone.
+    let depths = [(SECOND, STONE, "\"S\" = \"floor\"")];
+    refused(&depths, &[], "is reached from scenario `depths` (on `depths:1`), but no stone");
+}
+

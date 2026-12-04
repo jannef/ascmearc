@@ -218,6 +218,7 @@ mod scorch;
 mod scroll;
 mod scroll_label;
 mod seal;
+mod seal_reach;
 mod seal_run;
 #[cfg(test)]
 mod seal_run_tests;

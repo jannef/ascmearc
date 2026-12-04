@@ -43,7 +43,9 @@ size = [120, 60]
 temperature = 8
 
 # The sixth floor holds the Crown cell (vaults/crown_cell.toml): a seal gate of the crown, a
-# mark of the run, whose stone stands on the top of the test tower, another dungeon.
+# mark of the run, whose stone stands in the Frost Grotto, another dungeon, down from the hub.
+# A run started in the Depths never leaves them, so the seventh floor holds a stone of the
+# crown too (vaults/crown_stone.toml).
 [[dungeon.levels]]
 from = 6
 temperature = 6
@@ -51,5 +53,11 @@ vaults = ["crown_cell"]
 
 [[dungeon.levels]]
 from = 7
+to = 7
+temperature = 6
+vaults = ["crown_stone"]
+
+[[dungeon.levels]]
+from = 8
 to = 8
 temperature = 6

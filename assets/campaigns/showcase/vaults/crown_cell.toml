@@ -1,8 +1,8 @@
 # Vault: the showcase's gate of a mark of the run (#2693; docs/dev/doors.md "Seal gates"). An
 # antechamber with a lamp, and past a seal gate of the crown a cell with something rare in it,
-# walled in adamant nothing breaks. The gate opens once the crown's stone is struck, on the top
-# of the test tower (levels/tower_climb_top.toml), or from inside. Stamped on the sixth floor of
-# the Depths (data/dungeons/showcase.toml), the way it is drawn.
+# walled in adamant nothing breaks. The gate opens once the crown's stone is struck, in the Frost
+# Grotto down from the hub (levels/frost_grotto.toml), or from inside. Stamped on the sixth floor
+# of the Depths (data/dungeons/showcase.toml), the way it is drawn.
 name = "Crown cell"
 map = '''
 AAAAAAAAAAA

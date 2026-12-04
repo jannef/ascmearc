@@ -12,11 +12,16 @@
 //!    the map's edge. That side is the gate's inner side; the other side must lead out. So the
 //!    walls round what a gate keeps are of terrain nothing breaks, and the level round a vault
 //!    may be dug as any other.
-//! 2. **Every mark with a gate has a stone** ([`check`]), in a place every run of the gate's
-//!    campaign has and keeps: a hand-made level of that campaign, or a vault a level of one of its
-//!    bounded branches names (`vaults`; not an endless branch's, not a portal's). A stone anywhere
-//!    else is refused, and a `run` gate or stone outside every campaign too: a mark of the run is
-//!    a campaign's.
+//! 2. **Every mark with a gate has a stone every run reaches** ([`check`]). A stone stands in a
+//!    place every run of its campaign has and keeps: a hand-made level of that campaign, or a
+//!    vault a level of one of its bounded branches names (`vaults`; not an endless branch's, not
+//!    a portal's). Then, by the ways every run has (`seal_reach.rs`: stairs, a branch's floors,
+//!    its `above`, `below`, and `bottom`, a tower's clearing and top; never a hidden way, burial
+//!    stairs, or a portal): (a) each stone's level is reached from the level the campaign's
+//!    `start` scenario starts on, and (b) a scenario of the campaign that reaches a level a gate
+//!    may be on (a vault drawn at random: any floor of a branch it may be drawn in) reaches a
+//!    stone of the gate's mark too. A stone anywhere else is refused, and a `run` gate or stone
+//!    outside every campaign too: a mark of the run is a campaign's.
 //! 3. **Marks are ordered** ([`check`]): a stone beside a cell behind a gate of another mark
 //!    waits on that mark; a stone behind its own gate, or marks that wait on each other in a
 //!    ring, are refused.
@@ -24,8 +29,10 @@
 //! With the generated level's check 4 (`mapgen/seals.rs`), no level needs a `run` gate open to
 //! be passed: a `run` gate keeps an extra.
 
+use super::seal_reach::{Ways, place as walked};
 use super::{
-    Content, ContentError, LevelTemplate, SealGate, SealScope, SealStone, Seals, TerrainId,
+    Content, ContentError, LevelTemplate, SealGate, SealScope, SealStone, Seals, TerrainId, Vault,
+    parse_branch_level,
 };
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
@@ -193,21 +200,26 @@ struct Place<'a> {
     file: String,
     campaign: Option<&'a str>,
     template: &'a LevelTemplate,
-    /// Every run of its campaign has it and keeps it.
-    kept: bool,
+    /// The levels it is on in every run of its campaign: a hand-made level's own, or those of
+    /// bounded branches that name a vault (`vaults`); none for a vault drawn at random.
+    kept: Vec<String>,
+    /// The levels it may be on: those, or for a vault drawn at random every floor of a branch
+    /// it may be drawn in.
+    may: Vec<String>,
 }
 
 /// Rules 2 and 3 (module docs), once the branches are loaded.
 pub(super) fn check(content: &Content) -> Result<(), ContentError> {
-    // The vaults bounded branches' levels name, with their campaigns.
-    let mut named: BTreeSet<(Option<&str>, &str)> = BTreeSet::new();
+    // The levels of bounded branches that name each vault, with its campaign.
+    let mut named: BTreeMap<(Option<&str>, &str), Vec<String>> = BTreeMap::new();
     for def in content.dungeons() {
         if def.endless.is_some() || def.portal.is_some() {
             continue;
         }
         for depth in 1..=def.depth {
             for v in def.vaults(depth) {
-                named.insert((def.campaign.as_deref(), v.as_str()));
+                let at = named.entry((def.campaign.as_deref(), v.as_str())).or_default();
+                at.push(def.level_id(depth));
             }
         }
     }
@@ -215,20 +227,33 @@ pub(super) fn check(content: &Content) -> Result<(), ContentError> {
         file: content.level_file(id),
         campaign: content.level_campaigns.get(id).and_then(|c| c.as_deref()),
         template,
-        kept: true,
+        kept: vec![id.clone()],
+        may: vec![id.clone()],
     });
-    let vaults = content.vaults.iter().map(|v| Place {
-        file: v.file(),
-        campaign: v.campaign.as_deref(),
-        template: &v.template,
-        kept: named.contains(&(v.campaign.as_deref(), v.id())),
+    let vaults = content.vaults.iter().map(|v| {
+        let kept = (named.get(&(v.campaign.as_deref(), v.id())).cloned()).unwrap_or_default();
+        let may = match v.pinned {
+            true => kept.clone(),
+            false => drawn_on(content, v),
+        };
+        Place {
+            file: v.file(),
+            campaign: v.campaign.as_deref(),
+            template: &v.template,
+            kept,
+            may,
+        }
     });
     let places: Vec<Place> = levels
         .chain(vaults)
         .filter(|p| !p.template.seals.is_empty())
         .collect();
-    // The stones each campaign keeps, by mark.
-    let mut stones: BTreeSet<(&str, &str)> = BTreeSet::new();
+    if places.is_empty() {
+        return Ok(());
+    }
+    let ways = Ways::new(content);
+    // The stones each campaign keeps, by mark, with the levels they are on.
+    let mut stones: BTreeMap<(&str, &str), Vec<&[String]>> = BTreeMap::new();
     for place in &places {
         let err = |m: String| ContentError::new(&place.file, m);
         let Some(campaign) = place.campaign else {
@@ -237,8 +262,11 @@ pub(super) fn check(content: &Content) -> Result<(), ContentError> {
                     .into(),
             ));
         };
+        let start = (content.campaign(campaign))
+            .and_then(|c| content.scenario(&c.start))
+            .map(|s| (s.id.as_str(), s.start_level.as_str()));
         for (p, stone) in &place.template.seals.stones {
-            if !place.kept {
+            if place.kept.is_empty() {
                 return Err(err(format!(
                     "the stone of `{}` at {p} stands where some runs lack it or forget it: a \
                      stone of the run goes in a hand-made level or a vault a level of a bounded \
@@ -246,7 +274,50 @@ pub(super) fn check(content: &Content) -> Result<(), ContentError> {
                     stone.mark
                 )));
             }
-            stones.insert((campaign, stone.mark.as_str()));
+            if let Some((scenario, level)) = start {
+                let seen = ways.reach(content, level);
+                if !place.kept.iter().any(|l| seen.contains(l)) {
+                    return Err(err(format!(
+                        "the stone of `{}` at {p} is not reached from `{campaign}`'s start \
+                         (scenario `{scenario}`, on `{level}`) by {WAYS}",
+                        stone.mark
+                    )));
+                }
+            }
+            (stones.entry((campaign, stone.mark.as_str())).or_default())
+                .push(place.kept.as_slice());
+        }
+    }
+    // Every gate has a stone of its mark, reached wherever the gate is.
+    for place in &places {
+        let err = |m: String| ContentError::new(&place.file, m);
+        let campaign = place.campaign.unwrap_or_default();
+        for (g, gate) in &place.template.seals.gates {
+            let Some(found) = stones.get(&(campaign, gate.mark.as_str())) else {
+                return Err(err(format!(
+                    "the gate of `{}` at {g} has no stone of its mark in a place every run of \
+                     `{campaign}` keeps (a hand-made level, or a vault a level of a bounded \
+                     branch names)",
+                    gate.mark
+                )));
+            };
+            let scenarios = content.scenarios().filter(|s| {
+                let of = s.campaign.as_deref();
+                of.or_else(|| content.level_campaign(&s.start_level)) == Some(campaign)
+            });
+            for s in scenarios {
+                let seen = ways.reach(content, &s.start_level);
+                if !place.may.iter().any(|l| seen.contains(l)) {
+                    continue;
+                }
+                if !found.iter().any(|on| on.iter().any(|l| seen.contains(l))) {
+                    return Err(err(format!(
+                        "the gate of `{}` at {g} is reached from scenario `{}` (on `{}`), but no \
+                         stone of its mark is, by {WAYS}",
+                        gate.mark, s.id, s.start_level
+                    )));
+                }
+            }
         }
     }
     // Which marks wait on which: a stone behind a gate waits on the gate's mark.
@@ -256,14 +327,6 @@ pub(super) fn check(content: &Content) -> Result<(), ContentError> {
         let campaign = place.campaign.unwrap_or_default();
         let seals = &place.template.seals;
         for (g, gate) in &seals.gates {
-            if !stones.contains(&(campaign, gate.mark.as_str())) {
-                return Err(err(format!(
-                    "the gate of `{}` at {g} has no stone of its mark in a place every run of \
-                     `{campaign}` keeps (a hand-made level, or a vault a level of a bounded \
-                     branch names)",
-                    gate.mark
-                )));
-            }
             let kept = behind(place.template, content, *g, gate.inner);
             let beside = |p: Pos| Dir::ALL.iter().any(|d| kept.get(p.step(*d)) == Some(&true));
             for (s, stone) in seals.stones.iter().filter(|(s, _)| beside(**s)) {
@@ -289,6 +352,31 @@ pub(super) fn check(content: &Content) -> Result<(), ContentError> {
         ));
     }
     Ok(())
+}
+
+/// The ways rule 2 walks, as its errors name them (`seal_reach.rs`).
+const WAYS: &str = "the ways every run has: stairs, a branch's floors, its `above`, `below`, and \
+                    `bottom`, a tower's clearing and top (not a hidden way, burial stairs, or a \
+                    portal)";
+
+/// The levels a vault drawn at random may be drawn on: every floor of each branch of its
+/// campaign it may stamp in (its `dungeons`, or all of them), an endless branch's as one.
+fn drawn_on(content: &Content, vault: &Vault) -> Vec<String> {
+    let mut on = Vec::new();
+    let branches = content.dungeons().filter(|d| d.portal.is_none());
+    for def in branches.filter(|d| d.campaign == vault.campaign) {
+        let every = vault.dungeons.is_empty() || vault.dungeons.contains(&def.id);
+        match def.endless.is_some() {
+            true if every => on.push(def.level_id(1)),
+            false if every => on.extend((1..=def.depth).map(|d| def.level_id(d))),
+            _ => {}
+        }
+        let levels = vault.dungeons.iter().filter(|n| {
+            parse_branch_level(n).is_some_and(|(b, _)| b == def.id)
+        });
+        on.extend(levels.map(|n| walked(content, n)));
+    }
+    on
 }
 
 /// A ring of marks that wait on each other in `waits` (by campaign), in the order found; `None`

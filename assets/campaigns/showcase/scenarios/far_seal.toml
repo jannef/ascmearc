@@ -1,12 +1,13 @@
 # A dev scenario of the test world (#2693): a seal gate of a mark of the run. The sixth floor of
 # the Depths holds the Crown cell (vaults/crown_cell.toml), its gate of the crown shut; the
-# crown's stone stands on the top of the test tower, another dungeon (levels/tower_climb_top.toml,
-# beside its `>`). Strike it there (`travel:tower_climb_top move:N move:NW`), come back
+# crown's stone stands in the Frost Grotto, down from the hub (levels/frost_grotto.toml), two
+# cells east of its `<`, where the run starts. `travel:depths:6` shows the gate shut; strike the
+# stone (`move:E move:E`, or `travel:frost_grotto move:E move:E` from elsewhere), come back
 # (`travel:depths:6`), and the gate is open. `ascmearc-cli gen --level depths:6 --seed 1` prints
 # where the cell is.
 name = "Far seal"
-description = "The sixth floor of the Depths: a cell behind a seal gate, opened from another dungeon."
-start_level = "depths:6"
+description = "The Frost Grotto, beside a stone that opens a cell behind a seal gate in the Depths."
+start_level = "frost_grotto"
 seed = 1
 character = { race = "human", gender = "female", class = "warrior", name = "Æthelflæd" }
 wield = ["lantern"]
