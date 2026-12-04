@@ -115,6 +115,14 @@ fn each_way_on_stands_under_the_next_way_in_whichever_floor_is_made_first() {
                 .map(|p| p.and_then(|p| site.tower_of_stair(p)));
             assert!(towers.iter().all(Option::is_some), "seed {seed}");
             assert_ne!(towers[0], towers[1], "seed {seed}: floor {d}");
+            // The way on a long walk round the curtain: a third of the passage at least.
+            let (a, b) = (towers[0].expect("in"), towers[1].expect("on"));
+            assert!(
+                site.walked(a, b) * 3 >= site.length,
+                "seed {seed}: floor {d}'s way on {} cells from its way in, passage {}",
+                site.walked(a, b),
+                site.length
+            );
         }
         assert_eq!(
             stairs(&down[3], StairsDir::Down),
@@ -211,6 +219,23 @@ fn every_role_stands_in_its_depth_band() {
                     role.id
                 );
                 assert!(room.cells.len() >= role.least, "seed {seed}: {}", role.id);
+                // A role that needs a neighbour has a door to it.
+                if let Some(what) = role.beside.as_deref() {
+                    let i = plan.rooms.iter().position(|r| std::ptr::eq(r, room));
+                    let i = i.expect("a room of the plan");
+                    let next = (plan.links.iter())
+                        .filter_map(|l| match (l.room == i, l.corridor == i) {
+                            (true, _) => Some(l.corridor),
+                            (_, true) => Some(l.room),
+                            _ => None,
+                        })
+                        .any(|j| plan.rooms[j].label.as_deref() == Some(what));
+                    assert!(
+                        next,
+                        "seed {seed} floor {depth}: {} not beside {what}",
+                        role.id
+                    );
+                }
             }
         }
     }

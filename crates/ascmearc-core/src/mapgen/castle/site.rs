@@ -503,4 +503,9 @@ impl CastleSite {
     pub(in crate::mapgen) fn tower_of_stair(&self, p: Pos) -> Option<usize> {
         self.towers.iter().position(|t| t.stair == p)
     }
+
+    /// The walk along the passage from tower `a`'s stair to tower `b`'s.
+    pub(in crate::mapgen) fn walked(&self, a: usize, b: usize) -> u32 {
+        self.walks_from(a)[self.towers[b].stair]
+    }
 }
