@@ -10,7 +10,7 @@
 //! against `data/rules/feint.toml`'s `talk_past_difficulty` + the player's Presence modifier + their
 //! talents' Presence checks + Bluff's `talk_past` points, at the party's lead. The lead
 //! failed, "You talk your way past.": the party lets the player go, as [`Choice::Pass`] does, and
-//! the try took a `chat` action's time. Made, "They are not fooled.": the fight opens as
+//! the try took a `chat` action's time, and it is peace made (`Deed::MadePeace`, once; #2813). Made, "They are not fooled.": the fight opens as
 //! [`Choice::Fight`] opens it, at its price. Marks [`Use::Bluffed`] whatever comes of it. This is
 //! the one lie that gets the player out of anything: no caught player talks their way out (the
 //! owner, B2).
@@ -22,6 +22,7 @@ use crate::msg;
 use crate::rng::draw;
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
+use crate::world::character::alignment::Deed;
 use crate::world::{Actor, Spent, World};
 
 /// The choices `pending` offers `player`: its outcome's, and Bluff's for a flagged entry met face
@@ -64,6 +65,7 @@ impl World {
         }
         if fooled {
             self.say(msg::levels::TALK_PAST);
+            self.player_did(Deed::MadePeace);
             return Spent::Turn(self.price_of(player, ActionKind::Chat));
         }
         self.say(msg::levels::NOT_FOOLED);

@@ -89,7 +89,7 @@ stack, `first_food`; an interrupted try eats none), `tame_odds`, `check::check` 
 stream `tame/<beast key>` (two draws), the mark (`Use::Handle`, made or failed), `wake`, and `World::adopt`
 (`companion.rs`: the player's faction as `faction_override`, `Mind` cleared, `Ally` with
 `Companion(CompanionData)`, the grade and the risen hit points, the name's one draw on its own
-stream) or the snap. Failed and hostile, the beast's `Mind::last_seen` is set, which is what
+stream; then `player_did(Deed::MadePeace)` once, the peace a tamed beast is, #2813) or the snap (no deed). Failed and hostile, the beast's `Mind::last_seen` is set, which is what
 `creature_unaware` reads (the design said `noticed`; that field is when the player last perceived the creature, and
 does not refuse a try), so it may not be tried again until it loses the player. No state beyond
 the actors; no cooldown. Tests: `world/allies/tame_tests.rs`; the odds in the wiki,

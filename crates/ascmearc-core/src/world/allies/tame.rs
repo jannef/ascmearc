@@ -24,7 +24,7 @@
 //!   beast as the check is made (none carried, no bonus; an interrupted try eats none).
 //! - **Made**: the beast is the player's companion where it stands ([`World::adopt`]: their
 //!   side, its mind cleared, graded at their level, named); "The wolf comes to your hand. You
-//!   call it Græg." **Failed**: "The wolf snaps at you and backs away."; a hostile one has seen
+//!   call it Græg.", and it is peace made (`Deed::MadePeace`, once; #2813). **Failed** (no deed): "The wolf snaps at you and backs away."; a hostile one has seen
 //!   the player now ([`crate::world::Mind::last_seen`]), so it may not be tried again until it loses
 //!   them, and one not hostile may be tried again at once (no cooldown). A
 //!   sleeper wakes either way.
@@ -39,6 +39,7 @@ use crate::msg;
 use crate::rng::draw;
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
+use crate::world::character::alignment::Deed;
 use crate::world::combat::fight;
 use crate::world::turn::rest::Ended;
 use crate::world::{ActorId, Spent, World};
@@ -223,6 +224,7 @@ impl World {
                     .role("who", who)
                     .role("own", Phrase::literal(&own)),
             );
+            self.player_did(Deed::MadePeace);
         } else {
             // A hostile one has seen the player now: no second try while it hunts them.
             let at = self.player_pos();

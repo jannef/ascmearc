@@ -64,6 +64,9 @@ your side, or someone comes into view, you stop, and nothing is lost but the tim
 decides:
 
 - If you make it, the beast comes to your hand and is your companion, named, at your level.
+  Taming it counts as making peace: a little good for your
+  [alignment](alignment.md#what-moves-you), and it pleases or angers your god as its
+  [deeds](piety.md#what-pleases-your-god) say.
 - If you fail, it snaps at you and backs away. A beast that was your foe has seen you now.
 
 Try again as often as you like. While you have a companion you cannot tame

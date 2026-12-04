@@ -106,7 +106,8 @@ pub enum Deed {
     /// Consumed a magic crystal: a soul's husk drunk.
     #[serde(rename = "consume_crystal")]
     ConsumedCrystal,
-    /// A thinking creature held its hand under their Parley: peace made.
+    /// Peace made: a thinking creature held its hand under their Parley, an overworld party
+    /// was talked past, or a beast tamed (#2813).
     #[serde(rename = "make_peace")]
     MadePeace,
     /// A heretic prayer at a hallowed altar (`world/faith/heresy.rs`): a little good.
