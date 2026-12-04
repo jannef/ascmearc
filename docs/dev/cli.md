@@ -1237,8 +1237,8 @@ None takes game time unless said.
 - `levelup:auto` spends every choice due with the first the player may take.
 - `xp:2500` grants experience with the levels it brings (`xp:461` brings a 100 % character to
   level 3).
-- `piety:400` sets the player's piety with their own faith to that score, negative too (a band
-  of favour without the deeds: 400 is Exalted, `docs/dev/piety.md`), with no band note;
+- `piety:2000` sets the player's piety with their own faith to that score, negative too (a band
+  of favour without the deeds: 2000 is Exalted, `docs/dev/piety.md`), with no band note;
   refused without a faith.
 - `profess:mynster` makes the player profess that faith (an id in `data/faiths/`) from now on,
   as if taken up at its altar (#2810: everyone starts faithless), their score with it untouched;

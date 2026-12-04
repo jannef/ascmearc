@@ -1,4 +1,4 @@
-//! Piety's numbers (`assets/data/piety.toml`, #2181; `docs/dev/piety.md`): the normal range
+//! Piety's numbers (`assets/data/piety.toml`, #2181; `docs/dev/piety.md`): the play range
 //! every move stops at, the seven bands that are the seven standings, and the base deed tables
 //! of each side; a faith's own deeds live in its file (`[faith.piety]`, `content/faith.rs`) and
 //! are merged over its side's base here, once, per faith ([`PietyRules::table`]); so are the
@@ -134,7 +134,8 @@ pub struct PietyBand {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PietyFile {
-    normal: i32,
+    least: i32,
+    most: i32,
     heresy: i32,
     band: Vec<BandSpec>,
     #[serde(default)]
@@ -198,10 +199,10 @@ impl SacrificeRules {
     }
 
     /// The piety an offering buys whose things' worths ([`SacrificeRules::worth`]), each times
-    /// its row's percent, sum to `worth`: a point per `gold` gold, rounded down, at most `normal`.
-    pub fn piety(&self, worth: u64, normal: i32) -> i32 {
+    /// its row's percent, sum to `worth`: a point per `gold` gold, rounded down, at most `most`.
+    pub fn piety(&self, worth: u64, most: i32) -> i32 {
         let points = worth / (u64::from(self.gold.max(1)) * 100 * 100);
-        i32::try_from(points).unwrap_or(i32::MAX).min(normal)
+        i32::try_from(points).unwrap_or(i32::MAX).min(most)
     }
 
     /// The strain `piety` gained eases: `ease` percent of it, rounded down.
@@ -250,9 +251,11 @@ const ORDER: [Standing; 7] = Standing::ALL;
 /// The piety rules.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PietyRules {
-    /// The normal range, −`normal` to `normal`: every move stops at its ends, though the type
-    /// holds more (`piety::LIMIT`, kept for something rare later).
-    pub normal: i32,
+    /// The play range's floor, `least` (−200): every move stops at it and at `most`, though the
+    /// type holds more (`piety::LIMIT`, kept for something rare later).
+    pub least: i32,
+    /// The play range's ceiling, `most` (5000).
+    pub most: i32,
     /// What a heretic prayer tears from the score with the player's god, never below 0
     /// (`world/faith/heresy.rs`).
     pub heresy: i32,
@@ -296,14 +299,14 @@ impl PietyRules {
         at(to) < at(from)
     }
 
-    /// `from` moved by `amount`, whole, but never carried past an end of the normal range; a
+    /// `from` moved by `amount`, whole, but never carried past an end of the play range; a
     /// score already beyond it (nothing puts one there yet) moves only back toward it.
     pub fn moved(&self, from: Piety, amount: i32) -> Piety {
         let (score, to) = (from.value(), from.moved(amount).value());
         Piety::new(if amount > 0 {
-            to.min(score.max(self.normal))
+            to.min(score.max(self.most))
         } else {
-            to.max(score.min(-self.normal))
+            to.max(score.min(self.least))
         })
     }
 
@@ -357,12 +360,10 @@ fn check_table(
 fn sacrifice_rules(
     content: &Content,
     spec: SacrificeSpec,
-    normal: i32,
+    most: i32,
 ) -> Result<SacrificeRules, String> {
-    if spec.gold == 0 || spec.ease > 1000 || !(1..=normal).contains(&spec.great) {
-        return Err(
-            "[sacrifice]: `gold` at least 1, `ease` 0 to 1000, `great` 1 to `normal`".into(),
-        );
+    if spec.gold == 0 || spec.ease > 1000 || !(1..=most).contains(&spec.great) {
+        return Err("[sacrifice]: `gold` at least 1, `ease` 0 to 1000, `great` 1 to `most`".into());
     }
     let coins_class = content.item_class_id("coins");
     let mut coins = BTreeMap::new();
@@ -431,11 +432,13 @@ impl super::RulesFile for PietyRules {
                 ORDER.map(Standing::id).join(", ")
             )));
         }
-        if !(1..=LIMIT).contains(&p.normal) {
-            return Err(err(format!("`normal` is 1 to {LIMIT}")));
+        if !(-LIMIT..=-1).contains(&p.least) || !(1..=LIMIT).contains(&p.most) {
+            return Err(err(format!(
+                "`least` is -{LIMIT} to -1 and `most` 1 to {LIMIT}"
+            )));
         }
-        if !(0..=p.normal).contains(&p.heresy) {
-            return Err(err("`heresy` is 0 to `normal`".into()));
+        if !(0..=p.most).contains(&p.heresy) {
+            return Err(err("`heresy` is 0 to `most`".into()));
         }
         let mut above = i32::MAX;
         for spec in &p.band {
@@ -458,10 +461,10 @@ impl super::RulesFile for PietyRules {
             ));
         }
         let (first, last) = (&p.band[0], &p.band[ORDER.len() - 1]);
-        if (p.band[..ORDER.len() - 1].iter()).any(|b| b.from.abs() > p.normal) {
+        if (p.band[..ORDER.len() - 1].iter()).any(|b| !(p.least..=p.most).contains(&b.from)) {
             return Err(err(format!(
-                "every band but the last starts within the normal range, -{0} to {0}",
-                p.normal
+                "every band but the last starts within the play range, {} to {}",
+                p.least, p.most
             )));
         }
         if last.from != -LIMIT {
@@ -473,17 +476,14 @@ impl super::RulesFile for PietyRules {
             ));
         }
         if let Some(w) = p.worship
-            && (!(1..=p.normal).contains(&w.piety)
-                || !(0..=p.normal).contains(&w.cap)
-                || w.daily == 0)
+            && (!(1..=p.most).contains(&w.piety) || !(0..=p.most).contains(&w.cap) || w.daily == 0)
         {
             return Err(err(
-                "[worship]: `piety` is 1 to `normal`, `cap` 0 to `normal`, `daily` at least 1"
-                    .into(),
+                "[worship]: `piety` is 1 to `most`, `cap` 0 to `most`, `daily` at least 1".into(),
             ));
         }
         let sacrifice = (p.sacrifice)
-            .map(|s| sacrifice_rules(content, s, p.normal))
+            .map(|s| sacrifice_rules(content, s, p.most))
             .transpose()
             .map_err(err)?;
         check_table(content, &p.side.good, Some(Alignment::Good), &|m| {
@@ -503,7 +503,8 @@ impl super::RulesFile for PietyRules {
             })
             .collect();
         let mut rules = PietyRules {
-            normal: p.normal,
+            least: p.least,
+            most: p.most,
             heresy: p.heresy,
             bands,
             good: p.side.good,
@@ -565,7 +566,11 @@ mod tests {
         let rules = rules();
         let standings: Vec<_> = rules.bands().iter().map(|b| b.standing).collect();
         assert_eq!(standings, ORDER);
-        assert_eq!(rules.normal, 1000, "the normal range, from the file");
+        assert_eq!(
+            (rules.least, rules.most),
+            (-200, 5000),
+            "the play range, from the file"
+        );
         let worship = rules.worship.expect("[worship]");
         assert_eq!((worship.piety, worship.cap, worship.daily), (10, 100, 1));
         let sacrifice = rules.sacrifice.clone().expect("[sacrifice]");
@@ -578,19 +583,20 @@ mod tests {
         // Each band's edges, from the file.
         let edges = [
             (LIMIT, Standing::Chosen),
-            (650, Standing::Chosen),
-            (649, Standing::Exalted),
-            (350, Standing::Exalted),
-            (349, Standing::Blessed),
-            (150, Standing::Blessed),
-            (149, Standing::Favoured),
-            (50, Standing::Favoured),
-            (49, Standing::Heard),
+            (5000, Standing::Chosen),
+            (3250, Standing::Chosen),
+            (3249, Standing::Exalted),
+            (1750, Standing::Exalted),
+            (1749, Standing::Blessed),
+            (750, Standing::Blessed),
+            (749, Standing::Favoured),
+            (250, Standing::Favoured),
+            (249, Standing::Heard),
             (0, Standing::Heard),
             (-1, Standing::Unheard),
-            (-250, Standing::Unheard),
-            (-251, Standing::Shunned),
-            (-1000, Standing::Shunned),
+            (-50, Standing::Unheard),
+            (-51, Standing::Shunned),
+            (-200, Standing::Shunned),
             (-LIMIT, Standing::Shunned),
         ];
         for (score, standing) in edges {
@@ -602,20 +608,21 @@ mod tests {
     }
 
     #[test]
-    fn a_move_stops_at_the_normal_range_while_the_type_holds_more() {
+    fn a_move_stops_at_the_play_range_while_the_type_holds_more() {
         let rules = rules();
-        let n = rules.normal;
+        let (least, most) = (rules.least, rules.most);
         let at = |v: i32, by: i32| rules.moved(Piety::new(v), by).value();
         assert_eq!(at(0, 8), 8, "whole");
-        assert_eq!(at(n - 3, 10), n);
-        assert_eq!(at(n, 10), n);
-        assert_eq!(at(-n + 3, -40), -n);
-        assert_eq!(at(-n, -40), -n);
-        assert_eq!(at(n, -10), n - 10, "back down from the end");
-        assert!(LIMIT > n, "the type holds more");
+        assert_eq!(at(most - 3, 10), most);
+        assert_eq!(at(most, 10), most);
+        assert_eq!(at(least + 3, -40), least);
+        assert_eq!(at(least, -40), least);
+        assert_eq!(at(most, -10), most - 10, "back down from the end");
+        assert_eq!(at(least, 10), least + 10, "back up from the floor");
+        assert!(LIMIT > most && -LIMIT < least, "the type holds more");
         // A score beyond it (nothing puts one there yet) only moves back toward it.
-        assert_eq!(at(5000, 10), 5000);
-        assert_eq!(at(5000, -10), 4990);
+        assert_eq!(at(9000, 10), 9000);
+        assert_eq!(at(9000, -10), 8990);
         assert_eq!(at(-5000, -10), -5000);
         assert_eq!(at(-5000, 10), -4990);
     }
@@ -628,30 +635,34 @@ mod tests {
             "[[band]]\nid = \"lost\"\nfrom = -150\ndescription = \"x\"\nwords = \"x\"\n\n[[band]]\nid = \"shunned\"",
         );
         assert!(parse(&fifth).is_err());
-        // No normal range, one off the type, a band beyond it.
-        assert!(parse(&edited("normal = 1000\n", "")).is_err());
-        assert!(parse(&edited("normal = 1000", "normal = 100001")).is_err());
-        assert!(parse(&edited("from = 650", "from = 1650")).is_err());
+        // No play range, an end off the type or on the wrong side of 0, a band beyond it.
+        assert!(parse(&edited("least = -200\n", "")).is_err());
+        assert!(parse(&edited("most = 5000\n", "")).is_err());
+        assert!(parse(&edited("most = 5000", "most = 100001")).is_err());
+        assert!(parse(&edited("least = -200", "least = -100001")).is_err());
+        assert!(parse(&edited("least = -200", "least = 0")).is_err());
+        assert!(parse(&edited("from = 3250", "from = 5250")).is_err());
+        assert!(parse(&edited("from = -50", "from = -250")).is_err());
         // Heard not at 0.
         assert!(parse(&edited("from = 0\n", "from = 10\n")).is_err());
         // The dawn's waning and the scorn are gone.
         assert!(
             parse(&edited(
-                "normal = 1000",
-                "normal = 1000\nwane = { favour = 2, anger = 10 }"
+                "most = 5000",
+                "most = 5000\nwane = { favour = 2, anger = 10 }"
             ))
             .is_err()
         );
-        assert!(parse(&edited("normal = 1000", "normal = 1000\nscorn = 4")).is_err());
+        assert!(parse(&edited("most = 5000", "most = 5000\nscorn = 4")).is_err());
         // Worship that gives nothing, past the range, or never a day.
         assert!(parse(&edited("piety = 10\n", "piety = 0\n")).is_err());
-        assert!(parse(&edited("cap = 100\n", "cap = 1001\n")).is_err());
+        assert!(parse(&edited("cap = 100\n", "cap = 5001\n")).is_err());
         assert!(parse(&edited("daily = 1\n", "daily = 0\n")).is_err());
         assert!(parse(&edited("daily = 1\n", "daily = 1\nweekly = 2\n")).is_err());
         // A sacrifice that buys at no rate, a coin that is no coin or worth nothing, an
         // offering row of no key, of both, of an unknown class or object, past the scale.
         assert!(parse(&edited("gold = 10\n", "gold = 0\n")).is_err());
-        assert!(parse(&edited("great = 50\n", "great = 1001\n")).is_err());
+        assert!(parse(&edited("great = 50\n", "great = 5001\n")).is_err());
         assert!(parse(&edited("copper_coin = 10", "long_sword = 10")).is_err());
         assert!(parse(&edited("copper_coin = 10", "copper_coin = 0")).is_err());
         // ... and the living taken on the goodly side, an offence of no strain scale.

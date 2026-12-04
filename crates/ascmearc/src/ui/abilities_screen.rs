@@ -644,7 +644,7 @@ mod tests {
         // Exalted and the god tired: the prayer's description is the longest there is (#2219).
         let world = thief_after(
             "profess:mynster piety:1000 afflict:poisoned pray afflict:poisoned pray afflict:poisoned pray \
-             piety:400",
+             piety:2000",
         );
         let mut screen = AbilitiesScreen::new(Some(&world.perception()), None);
         let flat = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");

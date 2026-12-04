@@ -932,7 +932,13 @@ fn piety_a_priest_of_the_mynster() {
     says(&block, &format!("starts at {start}"));
     says(&block, &format!("from {favoured}: {away} points away"));
     says(&block, &format!("is worth {worth} to the Mynster"));
-    says(&block, &format!("so {} consecrations", word(away / worth)));
+    let n = away / worth;
+    let n = if n <= 10 {
+        word(n).to_string()
+    } else {
+        n.to_string()
+    };
+    says(&block, &format!("so {n} consecrations"));
 }
 
 #[test]
@@ -1023,7 +1029,7 @@ fn altars_a_dwarfs_offering() {
                 * u64::from(offerings.for_stack(&content, s).expect("taken"))
         })
         .sum();
-    let piety = sacrifice.piety(worth, rules.normal);
+    let piety = sacrifice.piety(worth, rules.most);
     says(&block, &format!("the sword, worth {} gold", gold(&sword)));
     says(&block, &format!("the coins, worth {}", gold(&copper)));
     says(
@@ -1046,7 +1052,7 @@ fn altars_the_howls_due() {
         .expect("the Howl takes it");
     let alive = sacrifice.living_worth(&content, kobold);
     let worth = alive * u64::from(share);
-    let piety = sacrifice.piety(worth, rules.normal);
+    let piety = sacrifice.piety(worth, rules.most);
     says(
         &block,
         &format!("A kobold is level {}", content.creature(kobold).level),

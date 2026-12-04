@@ -106,7 +106,7 @@ On or beside an altar with a record (`World::prayer_altar`) it is the altar's pr
    `percent` of it rounded down, whichever is more), times the place's percent rounded up
    (`Hearer::percent`: 100 away from an altar, `[place] own` at an altar of the player's own faith, but 100 for a faith heard only at its altars, the Big Ones;
    for one who `communing_here()`, no more than `own`), taken by `World::pay_piety`: whole, below
-   0 too, stopped only at the normal range's end; the band crossed says its note
+   0 too, stopped only at the play range's end; the band crossed says its note
    (`docs/dev/piety.md`). Then the strain becomes the strain found plus `strain`, at the current
    time and pace.
 8. **Asking too much**: when the strain the prayer found was above `patience`, the face's (or the
@@ -203,7 +203,7 @@ no other line. **Else** the worth summed as `SacrificeRules::worth` (hundredths 
 `coins` coin at its rate, rounded down per stack, a corpse `corpse` gold × its creature's
 `level`, anything else `Stack::value` × 100; a creature `living_worth`, `living` gold × its
 type's `level`) times the row's percent, and
-`SacrificeRules::piety` (a point per `gold`, rounded down, at most `normal`) added through
+`SacrificeRules::piety` (a point per `gold`, rounded down, at most `most`) added through
 `please_god` (so stopped at the range and a band crossed says its note); the strain eased by
 `eased` (`ease` percent of the nominal gain, even where the range stopped it) through
 `ease_strain`. The lines: `sacrifice`, or `sacrifice_great` from `great` piety; then `spurned` if
@@ -318,12 +318,12 @@ Ebbing in a draining one; worship in communion and not outside it.
 `world/faith/worship_tests.rs`: nothing to mend at one's altar is worship, free of price and
 strain, in each face's words; an ailment the standing mends is the prayer; the cap (at 99, at
 100 and above, the hint); once a day and again after the dawn; worship for an Unheard god with an
-ailment and from −1000; nothing changed away from an altar, at the other side's or an old one;
+ailment and from −200; nothing changed away from an altar, at the other side's or an old one;
 the Big Ones at their own altar; Pray's `worship_here`; the day saved.
 `world/faith/sacrifice_tests.rs`: gold at face value and the glad line, copper at its rate (a
 shop's 0), the offering before an ailment and the worship, a class row at a stack's value and a
 faith's row over its side's, unwanted things left (only them: the worship), a unique and a
-quest's object never taken, the strain eased and stopped at 0, piety at 1000, an Unheard god
+quest's object never taken, the strain eased and stopped at 0, piety at 5000, an Unheard god
 taking it, nothing at the other side's or an old altar, the Big Ones at their own, Pray's
 `offerings_here`, save. `world/faith/sacrifice_living_tests.rs`: a corpse by its creature's
 level and a faith's 0 over its side's; an ally slain with no corpse, the kill the player's, what

@@ -142,25 +142,37 @@ pub(super) fn heresy_road(content: &Content) -> String {
     let (Some(piety), Some(prayer)) = (content.piety(), content.prayer()) else {
         return String::new();
     };
-    let (hit, normal) = (piety.heresy.max(1), piety.normal);
+    let (hit, most) = (piety.heresy.max(1), piety.most);
     let mut out = String::from(
         "| Your score with your god | Heretic prayers to be taken in | The wrath of each, prayed in a row |\n|---|:---:|---|\n",
     );
+    // Each prayer's tier, in order; a run of three or more of one tier is said once with its
+    // count ("great × 3"), so the long rows stay readable.
     let wrath = |n: i32| {
-        (1..=n)
-            .map(|k| {
-                let strain = u16::try_from(k)
-                    .unwrap_or(u16::MAX)
-                    .saturating_mul(prayer.heresy_strain);
-                tier(prayer.wrath.tier(strain))
+        let mut runs: Vec<(&str, usize)> = Vec::new();
+        for k in 1..=n {
+            let strain = u16::try_from(k)
+                .unwrap_or(u16::MAX)
+                .saturating_mul(prayer.heresy_strain);
+            let name = tier(prayer.wrath.tier(strain));
+            match runs.last_mut() {
+                Some((last, count)) if *last == name => *count += 1,
+                _ => runs.push((name, 1)),
+            }
+        }
+        (runs.into_iter())
+            .map(|(name, count)| match count {
+                1 => name.to_string(),
+                2 => format!("{name}, {name}"),
+                _ => format!("{name} \u{d7} {count}"),
             })
             .collect::<Vec<_>>()
             .join(", ")
     };
     let _ = writeln!(out, "| 0 or below | 1 | {} |", wrath(1));
     let mut n = 1;
-    while (n - 1) * hit < normal {
-        let (from, to) = ((n - 1) * hit + 1, (n * hit).min(normal));
+    while (n - 1) * hit < most {
+        let (from, to) = ((n - 1) * hit + 1, (n * hit).min(most));
         let _ = writeln!(out, "| {from} to {to} | {n} | {} |", wrath(n));
         n += 1;
     }
@@ -182,7 +194,12 @@ mod tests {
             "{table}"
         );
         assert!(
-            table.contains("| 901 to 1000 | 4 | minor, minor, moderate, great |"),
+            table.contains("| 901 to 1200 | 4 | minor, minor, moderate, great |"),
+            "{table}"
+        );
+        // The last row ends at the top of the play range, a long run said with its count.
+        assert!(
+            table.contains("| 4801 to 5000 | 17 | minor, minor, moderate, great \u{d7} 14 |"),
             "{table}"
         );
     }

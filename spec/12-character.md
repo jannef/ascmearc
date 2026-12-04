@@ -56,8 +56,8 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Piety
 
-- Each god keeps a hidden opinion of the player: a score per faith, from −100 000 to 100 000, of which play uses −1000 to 1000: every move stops at those ends. The far ends are left for something rare later. Piety is not alignment: alignment is what the player is, piety what their god thinks.
-- The player sees only a standing, one word: chosen, exalted, blessed, favoured, heard, unheard, or shunned, by bands across the normal range; a score of 0 or more is heard. A prayer reads the standing: heard or better is answered, an unheard or shunned one is not heard. Never a number.
+- Each god keeps a hidden opinion of the player: a score per faith, from −100 000 to 100 000, of which play uses −200 to 5000 (#2812): every move stops at those ends. The far ends are left for something rare later. Piety is not alignment: alignment is what the player is, piety what their god thinks.
+- The player sees only a standing, one word: chosen, exalted, blessed, favoured, heard, unheard, or shunned, by bands across the play range; a score of 0 or more is heard. A prayer reads the standing: heard or better is answered, an unheard or shunned one is not heard. Never a number.
 - A score starts at 0, the player's own faith's too: no class starts with a vow (#2810).
 - Deeds move it by a few points each, whole: no diminishing. Each side has one base table, what pleases and offends every faith of the Light and every dark one; a faith adds its own deeds and changes the base's. Kills count by their kind and by the victim's tags, and a few by the player's state (the Howl's kills while Raging). A faith with no side notices nothing.
 - Only deeds, prayer's price, heresy, worship, and offerings move it: time passing does not, and no score drifts back toward where it started (the owner, 2026-11-29). Alignment does not enter piety, except through the deeds both read.

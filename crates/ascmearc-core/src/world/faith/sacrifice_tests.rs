@@ -1,7 +1,7 @@
 //! Sacrifice (`world/faith/sacrifice.rs`; the design `docs/design/sacrifice.md` §2.1 step 1,
 //! §2.2, its K2 tests): the order (an offering beats an ailment and worship), each row key and a
 //! faith's row over its side's, the worth of gold, copper, and a stack, piety stopped at the
-//! normal range and the strain at 0, unwanted, unique, and quest things left, nothing taken at
+//! play range and the strain at 0, unwanted, unique, and quest things left, nothing taken at
 //! the other side's or an old altar, the Big Ones at both sides' altars, what Pray says.
 
 use crate::alignment::Score;
@@ -283,20 +283,20 @@ fn an_offering_eases_the_strain_and_stops_at_the_ends() {
     lay(&mut w, &[("gold_coin", 1000)]);
     pray(&mut w);
     assert_eq!(w.strain_now(), 0);
-    // Piety never past the normal range.
-    let mut w = at(&own("mynster"), "mynster", 990);
+    // Piety never past the play range.
+    let mut w = at(&own("mynster"), "mynster", 4990);
     lay(&mut w, &[("gold_coin", 1000)]);
     pray(&mut w);
-    assert_eq!(piety(&w), 1000);
+    assert_eq!(piety(&w), 5000);
 }
 
 #[test]
 fn a_god_that_does_not_hear_you_still_takes_your_offering() {
-    let mut w = at(&own("mynster"), "mynster", -400);
+    let mut w = at(&own("mynster"), "mynster", -150);
     lay(&mut w, &[("gold_coin", 200)]);
     pray(&mut w);
     assert!(on_altar(&w).is_empty());
-    assert_eq!(piety(&w), -380);
+    assert_eq!(piety(&w), -130);
     assert!(said(&w, "Your offering is taken."));
 }
 

@@ -82,19 +82,19 @@ fn tag_words(content: &Content, tag: &str) -> String {
     content.plural(&tag.replace('-', " "))
 }
 
-/// The seven standings with their scores within the normal range and what each means.
+/// The seven standings with their scores within the play range and what each means.
 pub(super) fn piety_bands(content: &Content) -> String {
     let Some(rules) = rules(content) else {
         return "No god keeps an opinion.\n".into();
     };
     let mut out = String::from("| Standing | Scores | What your god does |\n|---|:---:|---|\n");
-    let mut top = rules.normal;
+    let mut top = rules.most;
     for band in rules.bands() {
         let _ = writeln!(
             out,
             "| {} | {} to {} | {} |",
             standing_name(band.standing),
-            signed(band.from.max(-rules.normal)).replace('+', ""),
+            signed(band.from.max(rules.least)).replace('+', ""),
             signed(top).replace('+', ""),
             band.description
         );
@@ -210,16 +210,16 @@ pub(super) fn piety_kills(content: &Content) -> String {
     out
 }
 
-/// Where a score starts (0 for every god and class, #2810), and the normal range every deed
+/// Where a score starts (0 for every god and class, #2810), and the play range every deed
 /// stops at.
 pub(super) fn piety_start(content: &Content) -> String {
     let Some(rules) = rules(content) else {
         return "No god keeps an opinion.\n".into();
     };
-    let n = rules.normal;
+    let (most, least) = (rules.most, rules.least.unsigned_abs());
     format!(
         "Every god's opinion of you starts at 0, whatever your class, your own god's too when you \
-         take up its faith. No deed takes a score above {n} or below \u{2212}{n}.\n"
+         take up its faith. No deed takes a score above {most} or below \u{2212}{least}.\n"
     )
 }
 
@@ -257,11 +257,15 @@ mod tests {
         );
         assert!(worship.contains("| 100 or more |"), "{worship}");
         let bands = piety_bands(&content);
-        assert!(bands.contains("| Chosen | 650 to 1000 |"), "{bands}");
-        assert!(bands.contains("| Favoured | 50 to 149 |"), "{bands}");
-        assert!(bands.contains("| Heard | 0 to 49 |"), "{bands}");
+        assert!(bands.contains("| Chosen | 3250 to 5000 |"), "{bands}");
+        assert!(bands.contains("| Favoured | 250 to 749 |"), "{bands}");
+        assert!(bands.contains("| Heard | 0 to 249 |"), "{bands}");
         assert!(
-            bands.contains("| Shunned | \u{2212}1000 to \u{2212}251 |"),
+            bands.contains("| Unheard | \u{2212}50 to \u{2212}1 |"),
+            "{bands}"
+        );
+        assert!(
+            bands.contains("| Shunned | \u{2212}200 to \u{2212}51 |"),
             "{bands}"
         );
         let good = piety_deeds_goodly(&content);
@@ -285,6 +289,6 @@ mod tests {
             start.contains("starts at 0, whatever your class"),
             "{start}"
         );
-        assert!(start.contains("above 1000"), "{start}");
+        assert!(start.contains("above 5000 or below \u{2212}200"), "{start}");
     }
 }

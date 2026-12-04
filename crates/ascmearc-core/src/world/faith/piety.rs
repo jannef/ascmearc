@@ -6,7 +6,7 @@
 //! - **Deeds**: [`World::please`] (from `player_did`, `quest_done`) and [`World::please_kill`]
 //!   (from `judge_kill`) add the deed's worth to the player's faith's score: its merged table
 //!   (`content/piety.rs`: the side's base and the faith's own), linearly, stopped at the ends of
-//!   the normal range ([`PietyRules::moved`]). A band crossed says its line as a note.
+//!   the play range ([`PietyRules::moved`]). A band crossed says its line as a note.
 //! - **Prayer**: an answered prayer pays its price ([`World::pay_piety`], `pray.rs`), the same
 //!   way; worship (`worship.rs`) adds a little, up to its cap.
 //! - **Nothing else moves it**: no time passing, no drift back toward the start (the owner,
@@ -107,7 +107,7 @@ impl World {
     }
 
     /// An answered prayer's price (`world/faith/pray.rs`): `price` taken off the player's score
-    /// with `faith`, whole, below 0 too, stopped only at the end of the normal range. Nothing for
+    /// with `faith`, whole, below 0 too, stopped only at the end of the play range. Nothing for
     /// a faith that notices nothing.
     pub(super) fn pay_piety(&mut self, faith: FaithId, price: i32) {
         self.please_god(faith, |_| -price);
