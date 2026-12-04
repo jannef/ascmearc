@@ -5,7 +5,6 @@ name = "the Big Ones"
 description = "No god of the goblins' own: they pay fear to whatever is biggest, and pray to whoever is listening."
 face = "none"
 listens = "altar"
-glow = "altar_big_ones"
 altar_description = "It is the Big Ones': stones heaped knee-high, the biggest skull its builders could find on top."
 altar_weight = 1
 

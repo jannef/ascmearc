@@ -514,7 +514,7 @@ fn class_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
         }
     }
     if let Some(rules) = content.prayer() {
-        for face in [super::Face::Holy, super::Face::Dark] {
+        for face in super::Face::ALL {
             let words = rules.words(face);
             add(prayer_words(face, "pray"), &words.pray);
             add(prayer_words(face, "nothing"), &words.nothing);
@@ -540,7 +540,7 @@ fn class_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
             add(prayer_words(face, "offerings_here"), &words.offerings_here);
         }
         for def in &rules.uses {
-            for face in [super::Face::Holy, super::Face::Dark] {
+            for face in super::Face::ALL {
                 add(prayer_use(def.id, face), def.words.of(face));
             }
         }

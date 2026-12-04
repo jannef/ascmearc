@@ -42,7 +42,7 @@ fn the_kinds_and_weights_load() {
         .collect();
     assert_eq!(
         faces,
-        [Some(Face::Holy), None, Some(Face::Dark), Some(Face::Dark)]
+        [Some(Face::Holy), None, Some(Face::Dark), Some(Face::Alien)]
     );
 }
 
