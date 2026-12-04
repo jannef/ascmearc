@@ -3,9 +3,8 @@ id = "sneak_attack"
 name = "Sneak attack"
 tree = "class"
 granted = true
-description = "You find the telling spot in a foe that has not seen you coming (Sneak attack), and those you catch unawares are slower to gather their wits; each sneak attack that hits gives you an opening (Openings: they slip away with time)."
+description = "You find the telling spot in a foe that has not seen you coming (Sneak attack); each sneak attack that hits gives you an opening (Openings: they slip away with time)."
 effects = [
     { kind = "grants_resource", resource = "openings" },
-    { kind = "surprise_difficulty", value = 2 },
 ]
 systems = ["combat", "stealth", "awareness", "resources", "sneak_attack"]

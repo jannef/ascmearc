@@ -367,6 +367,9 @@ The Ascmearc (`assets/campaigns/ascmearc/`):
 - `grundleas`: on the first floor of Grundlēas, the endless branch that forgets each floor left.
 - `rat_king`: on its tenth floor, kept by its first layer boss, Gnægan the Rat King, whose death
   opens the way down (a level-1 warrior: give levels with `xp:` and `levelup:auto`).
+- `seal_puzzle`: on its fifth floor, the seal puzzle (#2692): walls nothing breaks, no teleport,
+  and two or three seal gates on the way down, each opened by a stone behind it (`gen --level
+  grundleas:5 --campaign ascmearc` prints where).
 - `utgang`: on the top floor of Ūtgang, the way up from Fyrdelf's bottom (its `<` climbs out and
   reveals its hidden way in).
 - `drake`: in a lava hall eleven cells from the fire drake, a dragon (a level-1 warrior: give
@@ -401,6 +404,9 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
   opens (its record made at the start: its `<` climbs out to the hub).
 - `shrine`: before three altars, hallowed, old, and unhallowed, to pray at; south, three named
   for the Mynster, the Hearth, and the Howl, between a good and an evil shrine.
+- `mausoleum`: in a stone house of twelve plinths and four grave plots (its own burial chain):
+  the departed of `--departed` stand on the plinths, the dead of `--fallen` lie in the plots
+  (docs/dev/graves.md).
 - `forge`: beside a forge's anvil with arms and armour to temper.
 - `spring`: below a cave room with a healing spring to drink at.
 - `glow`: in a hall of peaceful kobolds already buffed and hexed, knowing every buff and hex
@@ -605,14 +611,21 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
   talents; a dwarf names their free Sworn foe among them), and `--fallen Brakka:dwarf:stone,Tamsin:elf:bard` (gives the run the graveyard's
   dead, the most recent first, `NAME:RACE[:CLASS][:stone]`, `:stone` the petrified: statues are
   named from the petrified, the rest laid in Līctūn's graves and crypts; out of the state hash;
-  docs/dev/saves.md "The graveyard", docs/dev/graves.md).
+  docs/dev/saves.md "The graveyard", docs/dev/graves.md), and `--departed
+  Osk:halfling:rogue:the_cart_road` (those who left by an ending, the most recent first,
+  `NAME:RACE:CLASS:ENDING`: those whose row is a loss stand on burial grounds' plinths, with the
+  row's `record` in English; out of the state hash).
 - `dump --lang CODE` says the logged words (the `messages` layer, the `quests` layer, and the
   JSON's `messages`, `quests`, and `parting`'s `who`) in that language, English for what it
   lacks; English by default, so the snapshots are English. A code the content lacks is an error.
 - `gen` prints ground truth: `*` = light placed on floor, `&` = locked door, `S` = secret door;
   `^` = a trap, hidden ones too; a layer boss's lair and a hidden way's far end print a `hidden stairs` line; `⊟` = a
   chest, locked or trapped or not; `V` = an ore vein, hidden in the rock too; a special room's
-  floor by its effect's letter. It previews local areas of a campaign's overworld too, `--level
+  floor by its effect's letter. A `rooms` floor prints its room graph (`room graph:`, then each
+  room's role, first cell, size, and region on a floor with seals, and each link's rooms, cell,
+  and opening), and a floor with seals one `seal N:` line per gate in the order they open: its
+  mark, its cell with the side it opens from, and its stone (`--level grundleas:5 --campaign
+  ascmearc`). It previews local areas of a campaign's overworld too, `--level
   local:49,23`, `--campaign showcase` the default.
 - **Probes** (#2274): `content`, `sweep`, and `loot` print stable text (ground truth, dev
   only) to diff between `main` and a branch instead of writing a throwaway test; the same

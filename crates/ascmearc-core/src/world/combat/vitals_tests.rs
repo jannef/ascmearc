@@ -1,6 +1,6 @@
 //! Vitals (`Content::has_vitals`, `ambush.rs`): against what has none the critical and the
 //! sneak multipliers are each one less, never below ×1 (a threat still confirmed), but it is
-//! surprised like anyone; without the surprise rules everything has them.
+//! sneak-attacked like anyone; without the surprise rules everything has them.
 
 use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
@@ -179,7 +179,7 @@ fn a_critical_on_a_thing_without_vitals_is_one_less() {
 }
 
 #[test]
-fn a_thing_without_vitals_is_sneak_attacked_and_surprised_like_anyone() {
+fn a_thing_without_vitals_is_sneak_attacked_like_anyone() {
     // It is a sneak attack all the same: its multiplier is one less (`combat.rs`).
     let mut w = world(true);
     let player = w.state.player;
@@ -188,13 +188,4 @@ fn a_thing_without_vitals_is_sneak_attacked_and_surprised_like_anyone() {
         lull(&mut w, them);
         assert!(w.sneaking(player, them, false), "{id}");
     }
-    // The skeleton is caught unawares all the same: a sleeper wakes Surprised.
-    let skeleton = one(&w, "skeleton");
-    let mut events = Vec::new();
-    w.startle(skeleton, Some(player), &mut events);
-    assert!(w.surprised(skeleton));
-    assert!(
-        w.sneaking(player, skeleton, false),
-        "Surprised: flat-footed"
-    );
 }

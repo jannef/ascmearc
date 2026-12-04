@@ -1,0 +1,11 @@
+# A dev scenario of the Ascmearc (#2692): straight onto the fifth floor of Grundlēas, its seal
+# puzzle (docs/design/level-generators.md §5.6): walls nothing breaks, no teleport, and two or
+# three seal gates on the way down, each opened by a seal-stone behind it. `ascmearc-cli gen
+# --level grundleas:5 --seed 1 --campaign ascmearc` prints where they are. Its `<` climbs to a new
+# fourth floor, as on any floor.
+name = "Seal puzzle"
+description = "Grundlēas's fifth floor: seal gates on the way down, each opened by a stone of its sign."
+start_level = "grundleas:5"
+seed = 1
+character = { race = "human", gender = "female", class = "thief", name = "Eadgyth" }
+wield = ["lantern"]

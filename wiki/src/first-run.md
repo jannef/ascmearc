@@ -55,7 +55,8 @@ you, `Hungry` or worse for [hunger](hunger.md), and `Burdened` or worse when you
 ## Your first hour
 
 The run starts at eight in the morning on **Beorggeat**, the pass on the western edge of
-[the Ascmearc](ascmearc.md). Snow closes it behind you.
+[the Ascmearc](ascmearc.md). Your run has a goal: find the last duke's ring and carry it back
+over this pass ([Leaving the march](ascmearc.md#leaving-the-march)).
 
 - **Lytelscræf**, a little cave two cells from the pass, is the easiest dungeon there is: three
   short floors of rats, bats, and kobolds, with a chest at the bottom (see

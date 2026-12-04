@@ -1,7 +1,7 @@
 # Lines of data: scenarios (`scenario:<id>.<field>`).
 
 [ascmearc]
-arrival = { text = "Sola avautuu Ascmearciin. Kaukana idässä Fyrbeorg savuaa.", of = "a9f341" }
+arrival = { text = "Sola avautuu Ascmearciin. Kaukana idässä Fyrbeorg savuaa. Jossain kaakossa viimeinen herttua pitää sormustaan.", of = "410637" }
 description = { text = "Laskeudu Beorggeatin kautta Ascmearciin; Cēaptūnin markkinakaupunki on lyhyen matkan päässä itään tietä pitkin.", of = "8367d2" }
 
 [ceaptun]
@@ -42,6 +42,9 @@ description = { text = "Kylä pohjoisen tien päässä paatsamametsän laidalla:
 
 [rat_king]
 description = { text = "Grundlēasin kymmenes kerros, jota Rottakuningas Gnægan pitää tunkiollaan: alas ei pääse ennen kuin hän kuolee.", of = "b7dbb5" }
+
+[seal_puzzle]
+description = { text = "Grundlēasin viides kerros: alas vievällä tiellä sinettiportteja, joista kunkin avaa sen merkin kivi.", of = "f5cc4d" }
 
 [steorratorr]
 description = { text = "Tasanko harmaan meren rannalla, jossa mestari Sigericin torni seisoo: sen ansasalit, ylemmät kerrokset ja velho huipulla.", of = "54f092" }

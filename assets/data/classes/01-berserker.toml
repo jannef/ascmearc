@@ -6,7 +6,7 @@ stats = { strength = "1d3+1", dexterity = 1, toughness = "1d3" }
 hp = 8
 mana = 1
 experience = 90
-skills = { athletics = "2d6+10", survival = "2d6+10", initiative = "2d4+4", intimidate = "2d4+4", listen = "2d4+4", swim = "2d4+4" }
+skills = { athletics = "2d6+10", survival = "2d6+10", intimidate = "2d4+4", listen = "2d4+4", swim = "2d4+4" }
 known_for = ["athletics", "survival"]
 optional_skills = { handle_animal = { chance = 20, dice = "2d4" }, spot = { chance = 30, dice = "2d4" } }
 rolls = 2

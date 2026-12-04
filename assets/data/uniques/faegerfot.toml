@@ -1,8 +1,8 @@
 # Fǣgerfōt (#2128), the elves' boots: a pair of soft boots for the drop pool (#2103; placed
 # nowhere else but the test world's quarry), item level 40. Soft boots are clothing, of no kind,
 # so the table names the kind its affixes work as (`kind = "boots"`). Every melee or missile
-# attack that misses its wearer adds +1 to their Dodge, without a cap, until one lands; a hit,
-# taking the boots off, or being Surprised loses it all (its Gather power,
+# attack that misses its wearer adds +1 to their Dodge, without a cap, until one lands; a hit
+# (a sneak attack's too) or taking the boots off loses it all (its Gather power,
 # `world/combat/gather.rs`). +6 Dexterity (of the Lynx), +3 Dodge (of Evasion, past its
 # ladder's 2), +40 Tumble (of the Hare), Featherweight 50. Every value set by hand
 # (docs/dev/magic-items.md "Unique items").

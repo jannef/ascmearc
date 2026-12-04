@@ -96,8 +96,8 @@ pub(crate) fn kind(content: &Content, stack: &Stack) -> ItemHarm {
         .unwrap_or(ItemHarm::Work)
 }
 
-/// Every object a quest may ask to be brought or delivered: a fixed quest's, and any object a
-/// rolled one may draw. Gear is made before a quest is given, so all of them, given or not.
+/// Every object a quest may ask to be brought or delivered: a fixed quest's, any object a
+/// rolled one may draw, and a quest unique's (`quest = true`). Gear is made before a quest is given, so all of them, given or not.
 pub(super) fn quest_objects(content: &Content) -> BTreeSet<ObjectId> {
     let open = |_: &str| true;
     (content.quests().iter())
@@ -107,6 +107,7 @@ pub(super) fn quest_objects(content: &Content) -> BTreeSet<ObjectId> {
                 .filter_map(|c| content.object_id(&c.target));
             fixed.flatten().into_iter().chain(rolled)
         })
+        .chain(content.quest_unique_objects())
         .collect()
 }
 

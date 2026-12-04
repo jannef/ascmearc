@@ -329,7 +329,7 @@ impl Effects {
         self.slow_with(price, |s| content.status(s).cost)
     }
 
-    /// [`Effects::slow`] with each status's `cost` percent as `cost` says (Surprised's eased,
+    /// [`Effects::slow`] with each status's `cost` percent as `cost` says (Staggered's eased,
     /// `World::status_cost`).
     pub fn slow_with(&self, price: i64, cost: impl Fn(StatusId) -> u32) -> i64 {
         (self.0.iter())
@@ -357,14 +357,14 @@ impl Effects {
         !self.0.is_empty() && self.0.iter().any(|e| content.status(e.status).sees_unseen)
     }
 
-    /// Whether one of its statuses leaves its sufferer flat-footed (`flat_footed`: Surprised,
+    /// Whether one of its statuses leaves its sufferer flat-footed (`flat_footed`:
     /// Stunned).
     pub fn flat_footed(&self, content: &Content) -> bool {
         !self.0.is_empty() && self.0.iter().any(|e| content.status(e.status).flat_footed)
     }
 
     /// Whether its statuses leave their bearer unable to act of its own will (#2489): asleep
-    /// (`sleeps`), flat-footed (`flat_footed`: Stunned, Surprised), or held where it stands (a
+    /// (`sleeps`), flat-footed (`flat_footed`: Stunned), or held where it stands (a
     /// status that blocks a step: Held, Webbed, Pinned, Latched, Engulfed, Swallowed). An altar
     /// takes the helpless (`world/faith/sacrifice.rs`); a performer so caught plays nothing
     /// (`perception/played.rs`).

@@ -110,5 +110,7 @@ returns `false`, said (`fixtures.teleport_fails`, or `teleport_fails_who` for a 
 sight), for every random landing; the Blink spell (`spell_rule.rs::cast_blink`, refused before it
 is paid) and a miscast's swap ask it too; a creature's blink (`creatures/blink.rs`) does not.
 The arrival line is `seal.rs::arrive_line` (`fixtures.no_teleport_here`, `travel.rs`). The
-planner that places them is D8 (#2692), marks of the run D9 (#2693). Tests:
-`world/fixtures/seal_tests.rs`, `content/seal_tests.rs`.
+planner that places marks of the level on a `rooms` floor and the validator are
+`mapgen/seals.rs` (#2692, `docs/dev/mapgen.md` "The room graph and the seals"; Grundlēas 5);
+marks of the run are D9 (#2693). Tests: `world/fixtures/seal_tests.rs`,
+`content/seal_tests.rs`, `mapgen/seals_tests.rs`.

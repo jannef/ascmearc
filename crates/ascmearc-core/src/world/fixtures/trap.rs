@@ -87,11 +87,6 @@ impl World {
             let known = !hidden && self.state.current().traps.contains_key(&at);
             let sprung = self.sprung;
             let climb = self.spring_trap(at, victim, events);
-            // A hidden trap catches the one it springs on unawares, nobody beside
-            // (`surprise.rs`), after the trap's own draws.
-            if hidden && self.sprung != sprung {
-                self.startle(victim, None, events);
-            }
             // The player walked onto a trap they knew of: it costs Intelligence marks.
             if known && self.sprung != sprung {
                 self.stat_deed(crate::content::StatDeed::KnewBetter);

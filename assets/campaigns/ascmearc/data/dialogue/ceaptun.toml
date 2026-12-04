@@ -206,7 +206,7 @@ route = [[18, 28], [94, 28], [104, 20], [108, 17], [109, 16], [108, 15]]
 [[dialogue.topic]]
 id = "pass"
 name = "The pass"
-reply = "Beorggeat, the mountain gate. You came down it, I expect, like everyone. It closes with the first snow and doesn't open till the thaw, and this year the snow came early. You're one of us now, for the winter at least. Welcome."
+reply = "Beorggeat, the mountain gate. You came down it, I expect, like everyone. There's snow on it most of the year, but a body can get over if they've a mind to. Not many go back, mind. Whatever brought them here keeps them here. Welcome."
 route = [[18, 28], [12, 28]]
 
 # Reeve Leofric: the town's peace and its coin. The town's first man, so posh.
@@ -222,7 +222,7 @@ greet_evil = [
 lines = [
     "The town pays its way. The barrows, alas, take their toll.",
     "Kindly keep your blade sheathed in the square. That is the law.",
-    "The pass is shut till spring. Whoever's here, stays here.",
+    "The pass is open to any who would leave. Few do, with their business unfinished.",
     "We had more hands once. The barrows took some. The mines took more.",
     "Market day's the only day the town feels like itself.",
 ]
@@ -264,7 +264,7 @@ reply = "The mines lay in the hills under Fyrbeorg, east past the ford. Deep gal
 [[dialogue.topic]]
 id = "trade"
 name = "Trade"
-reply = "The town lives off the road: what comes over the pass, what comes up the river, what we dig. With the pass shut and the mines dead, there's just the river. Sell to the shops on the square. They pay poorly, but they pay."
+reply = "The town lives off the road: what comes over the pass, what comes up the river, what we dig. With the pass under snow half the year and the mines dead, there's mostly the river. Sell to the shops on the square. They pay poorly, but they pay."
 
 [[dialogue.topic]]
 id = "appraisal"

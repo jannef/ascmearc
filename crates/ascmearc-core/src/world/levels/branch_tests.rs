@@ -161,8 +161,8 @@ fn branch_levels_link_up_and_down_and_persist() {
 
 #[test]
 fn generated_levels_depend_only_on_seed_and_id() {
-    let mut a = depths(13);
-    let mut b = depths(13);
+    let mut a = depths(15);
+    let mut b = depths(15);
     let mut log = Vec::new();
     take(&mut a, StairsDir::Down, &mut log);
     for action in &log {
@@ -170,23 +170,23 @@ fn generated_levels_depend_only_on_seed_and_id() {
     }
     assert_eq!(a.state(), b.state());
     let generated =
-        crate::mapgen::generate(&CONTENT, ("showcase", 13), "depths:2", None).expect("generates");
+        crate::mapgen::generate(&CONTENT, ("showcase", 15), "depths:2", None).expect("generates");
     assert_eq!(a.state.levels["depths:2"].terrain, generated.terrain);
     assert_ne!(
         depths(12).state.current().terrain,
-        depths(13).state.current().terrain
+        depths(15).state.current().terrain
     );
 }
 
 #[test]
 fn replays_through_generated_levels_verify() {
-    let mut world = depths(4);
+    let mut world = depths(5);
     let mut log = Vec::new();
     take(&mut world, StairsDir::Down, &mut log);
     take(&mut world, StairsDir::Down, &mut log);
     assert_eq!(world.perception().level_id(), "depths:3");
 
-    let mut recorded = depths(4);
+    let mut recorded = depths(5);
     let mut replay = Replay::new(&recorded);
     for action in &log {
         recorded.apply(action);

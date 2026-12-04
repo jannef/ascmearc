@@ -56,12 +56,12 @@ you never choose them, they work by themselves as you fight. They have their own
 - **Lurk**: the [thief](class-thief.md)'s, from level 6. You wait in ambush, in the time of a wait, and are
   [Lurking](status-list.md#status-lurking) until your next action. A hostile that steps up beside you meanwhile takes
   your blow at once, as a [free blow](stances.md#free-blows). Unless it was already hunting you, it is caught unawares:
-  the blow is a [sneak attack](sneak-attacks.md), it may be [Surprised](status-list.md#status-surprised), and it is struck without its Dexterity
-  and Dodge. You cannot lurk with a hostile you see already beside you ("Too late to lurk.", no
+  the blow is a [sneak attack](sneak-attacks.md), struck without its Dexterity
+  and Dodge, and it is aware of you after it. You cannot lurk with a hostile you see already beside you ("Too late to lurk.", no
   time). It costs nothing and has no cooldown.
 - **Exploit**: the [thief](class-thief.md)'s, from level 1. It spends every [opening](resources.md#resource-openings) you hold on a melee blow, in the time of
   one, at the hostile in the direction you choose. It is a [sneak attack](sneak-attacks.md) whatever the foe knows: the
-  dice land if it hits, and 1d6 more for each opening spent. The foe is not [Surprised](status-list.md#status-surprised) by it and keeps its whole Defence.
+  dice land if it hits, and 1d6 more for each opening spent. The foe keeps its whole Defence.
   [Low blow](class-thief.md#talent-low-blow) (level 12) adds +1 to hit per opening and stuns the foe it hits. It is refused, costing nothing, with no
   opening, nobody hostile there, a creature other than your [mark](openings.md#the-mark), or one you see without vitals (see [Exploit](openings.md#exploit)).
 - **Thrown exploit**: the [thief](class-thief.md)'s, from level 18. The same blow as Exploit,

@@ -23,7 +23,6 @@ size = "small"
 stats = { strength = 21, dexterity = 11, toughness = 22, intelligence = 15, willpower = 15, presence = 17 }
 base_hp = 80
 # A murderer's craft: it strikes the unwary.
-skills = { initiative = 40 }
 attack = { damage = "3d6", damage_type = "bludgeoning", name = "stamp", verb = "stamps on", to_hit = 2, threat = 24, crit = 3 }
 # Its gear: the iron-shod boots it is named for.
 [[creature.gear]]

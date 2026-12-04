@@ -306,7 +306,7 @@ pub use background::{
 };
 pub use blood::BloodRules;
 pub use breath::Breath;
-pub use burial::{Burial, BurialStairs, EPITAPH_ROLES};
+pub use burial::{Burial, BurialStairs, DEPARTED_EPITAPH_ROLES, EPITAPH_ROLES, Holds};
 pub use burst::{BurstWhen, CreatureBurst};
 pub use calendar::Calendar;
 pub use campaign::{CAMPAIGNS, CampaignDef, CampaignKind, LostAndFound};
@@ -394,7 +394,7 @@ pub use invest::InvestRules;
 pub(crate) use item_class::BUILTIN as BUILTIN_ITEM_CLASSES;
 pub use item_class::{ItemClassDef, ItemClassId, MAX_ITEM_CLASSES};
 pub use kit::{Keep, Kit, KitItem, KitLineSpec, RandomScrolls};
-pub use lands::{Beast, LandDef, LandKind, Lands};
+pub use lands::{Beast, FieldLevels, LandDef, LandKind, Lands};
 pub use laws::{Law, LawRules};
 pub use learning::{Band, Mishap, MishapEffect, StudyRules, drawn_among};
 pub use leaving::{Laid, Leaving};
@@ -741,7 +741,7 @@ pub struct Content {
     /// without the file.
     steal: Option<StealRules>,
     /// The numbers of being caught unawares (`data/surprise.toml`); none without the file, when
-    /// nobody is surprised.
+    /// nothing is a sneak attack.
     surprise: Option<SurpriseRules>,
     /// What holy wrath falls hardest on, and the pool a sin empties (`data/rules/smite.toml`); none
     /// without the file, when nothing is unholy.
@@ -1504,8 +1504,9 @@ impl Content {
             vault.danger = danger;
             content.vaults.push(vault);
         }
-        content.load_dungeons(files)?;
+        // Before the branches: a floor's `seals` are checked against its marks.
         content.seals = content.load_optional(files)?;
+        content.load_dungeons(files)?;
         // After the branches: their `ores` are checked against the table.
         let path = "data/mining.toml";
         if let Some(text) = files.get_optional(path) {

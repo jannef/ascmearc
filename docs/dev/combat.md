@@ -63,9 +63,10 @@ player's every attack in `resolve` beside the glare, their positive Dodge halved
 `defence_of`, and no free blows (`free_blows_of`); derived from the perception, never saved. Tests:
 `world/combat/attacks_tests.rs`. A creature's spells are real casts (`world/creatures/creature_cast.rs`); an intent (`strike: None`) is left only for an attack with no profile. Tests: `combat.rs` (exhaustive 2d12
 enumeration for hit chances, criticals, miss attribution), `world/combat/fight_tests.rs`.
-Surprise (`docs/dev/surprise.md`): `resolve` asks `World::unaware` of every attack, `startle`s an
-unaware target before the strike's draws, and rolls against `World::flat_footed` (Dexterity and
-Dodge stripped by `Target::without`) for an unaware or Surprised target.
+Surprise (`docs/dev/surprise.md`): `resolve` asks `World::unaware` of every attack, makes an
+unaware target aware of its attacker (`caught_by`, no draw), and rolls against
+`World::flat_footed` (Dexterity and Dodge stripped by `Target::without`) for an unaware or
+Stunned target.
 A sneak attack (`ambush.rs`) sets `Profile::sneak`, the multiplier `combat::strike_with`
 multiplies the critical's by: the damage rolled crit × sneak times, the soak once.
 No vitals (#682): `combat::Target::vitals_less`, set by `World::target_of` (and

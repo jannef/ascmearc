@@ -200,7 +200,6 @@ fn none_kept_still_or_out_of_action_follows() {
         "webbed",
         "pinned",
         "stunned",
-        "surprised",
         "frightened",
     ] {
         let mut w = world();

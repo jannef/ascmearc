@@ -554,7 +554,12 @@ impl Morphology for En {
             if let Some(owner) = owner() {
                 format!("{owner} {}", owned(w.by_count(phrase.count)))
             } else if w.proper && !phrase.definite {
-                w.singular.clone()
+                // A name with its own article says it in lower case in a sentence: "Leave the
+                // Ascmearc" ("The Ascmearc" alone, `bare`).
+                match w.singular.strip_prefix("The ") {
+                    Some(rest) => format!("{} {rest}", reg.word("the")),
+                    None => w.singular.clone(),
+                }
             } else {
                 format!("{} {}", reg.word("the"), w.by_count(phrase.count))
             }
@@ -872,6 +877,12 @@ mod tests {
             "the wolf's shakes",
             "the owner takes its place"
         );
+        // A place written with a capital article (a level's name, #2744) lowers it in a
+        // sentence, and says it as written alone.
+        let march = Phrase::literal("The Ascmearc");
+        assert_eq!(form(&march, "the"), "the Ascmearc");
+        assert_eq!(form(&march, "poss"), "the Ascmearc's");
+        assert_eq!(form(&march, "bare"), "The Ascmearc");
     }
 
     #[test]
@@ -920,10 +931,10 @@ mod tests {
         let hounds = Phrase::literal("The Hounds");
         assert_eq!(
             format!("{} quail{}!", form(&hounds, "the"), form(&hounds, "s")),
-            "The Hounds quails!",
-            "a proper name is singular unless marked"
+            "the Hounds quails!",
+            "a proper name is singular unless marked (its article lowered: `The` capitalizes)"
         );
-        assert_eq!(form(&hounds, "poss"), "The Hounds's");
+        assert_eq!(form(&hounds, "poss"), "the Hounds's");
         let agnes = Phrase::literal("Agnes").gender(Gender::Female);
         assert_eq!(form(&agnes, "is"), "is");
         assert_eq!(form(&agnes, "poss"), "Agnes's");

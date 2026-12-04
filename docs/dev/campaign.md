@@ -349,6 +349,19 @@ into `Content::errands`): the quest log's first entry (`docs/dev/quests.md` "The
   death itself (the death screen, the graveyard's `[[fallen]]`, `on_death`) reads `death()`;
   the client's side of an ending (the dialog `<` asks, `screens::on_ending`, the end screen, the
   `[[departed]]` record) is `docs/dev/screens.md` "Leaving by an ending".
+- **The Ascmearc's place is Beorggeat** (`campaigns/ascmearc/data/endings/beorggeat.toml`, `P`
+  on the overworld; #2715): `the_road_home` (rank 0, loss, always met), `the_ring_in_exile`
+  (rank 1, victory: carries `unique:ducal_ring`, `lives = ["last_duke"]`), `over_beorggeat`
+  (rank 2, victory: the ring, `slain = ["last_duke"]`); the exile ranks below the duke slain (the
+  owner). Its errand (`data/endings/errand.toml`) is after the same ring. The ring is a quest
+  unique (`quest = true`, `docs/dev/magic-items.md` "Unique items"); the last duke
+  (`data/creatures/last_duke.toml`: unique, faction `undead`, `immune = ["poison",
+  "stiffening"]`, `budge = "never"`, the ring carried) is placed only by `vaults/dukes_hall.toml`,
+  pinned on the eighth floor of **Heretogaburg** (`data/dungeons/heretogaburg.toml`: eight
+  `rooms` floors, danger `{ base = 26, per_depth = 2 }`, until #2694/#2695 give it the castle
+  kind), whose way in is `K` at (113, 56) on an island in Grægsæ, reached by a road causeway
+  from (99, 51), open from the start. Tests: `world/campaigns/ascmearc_tests.rs` (the rows by
+  their conditions, the castle and causeway), `world/campaigns/ducal_ring_tests.rs`.
 - The showcase's place is the quarry's cart road (`campaigns/showcase/data/endings/quarry.toml`,
   `O` in `levels/quarry.toml`): a loss, and a victory carrying Stonebiter. Tests:
   `content/ending_tests.rs` (the load checks), `world/levels/depart_tests.rs`.

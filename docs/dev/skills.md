@@ -57,11 +57,9 @@ class's are rolled first, then the race's, so no class's draws move and a race w
 draws nothing more. Tests: `content/class.rs`, `content/race.rs` (parsing, refusals),
 `character.rs` (`optional_skills_come_by_chance_and_never_move_another_roll`,
 `a_dwarf_may_start_with_jewelcraft_and_no_other_characters_skills_move`).
-Initiative's `initiative` in `World::startle` and `surprise_ease` in
-`World::status_cost` (`world/combat/ambush.rs`, `world/combat/surprise.rs`; `docs/dev/surprise.md`). Their uses:
-`sneak_attack` (in `ambushed`, a sneak attack that hit; only the stats train on it, as
-`StatUse::SneakAttack`, a Dexterity mark) and `surprise` (in `startle`, the player's check made,
-whatever came of it). Intimidate's `intimidate` (#844) is read in `World::war_cry`
+The use `sneak_attack` (in `ambushed`, `world/combat/ambush.rs`, a sneak attack that hit; only the
+stats train on it, as `StatUse::SneakAttack`, a Dexterity mark; `docs/dev/surprise.md`; the
+Initiative skill was retired in #2650). Intimidate's `intimidate` (#844) is read in `World::war_cry`
 (`world/classes/war_cry.rs`), added to the difficulty of the Willpower check the cry asks of every hostile
 that hears and sees the player, and its use `intimidate` is marked there, once a cry, whatever
 came of it (`world/classes/war_cry_tests.rs`). The skill's own use, the **Intimidate** ability (#868),
@@ -262,8 +260,8 @@ rules' refusal is `world::whittle_lack`). Tests: `world/crafting/whittle_tests.r
 branch, on a step `World::rough_step` (`world/levels/footing.rs`) calls rough: off the overworld,
 `move_cost` above 100, not `wading_step`; the same `surcharge_spared`. `Use::RoughStep` is marked by
 `World::train_rough_step` after `wade` in the step (`world/levels/travel.rs`). `Effect::SteadyEase` is read
-in `World::status_cost` (`world/combat/surprise.rs`) for the status `content/required.rs::STAGGERED` (`"staggered"`),
-beside Initiative's ease of Surprised; `Use::Staggered` is marked in `spend_actions`
+in `World::status_cost` (`world/levels/footing.rs`) for the status `content/required.rs::STAGGERED` (`"staggered"`);
+`Use::Staggered` is marked in `spend_actions`
 (`world/combat/weapon_ability.rs`) for the player's action that eases Staggered (not the one that gave it).
 Tests `world/levels/footing_tests.rs`.
 

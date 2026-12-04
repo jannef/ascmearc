@@ -147,10 +147,49 @@ is not walkable) on the map canvas (`impl Ways for Canvas`), and on the valid le
 the statues among the leavings (`leavings.rs`). The other steps after validation lay nothing
 blocking (traps, secret doors that `hide_secrets` validates itself, loot, creatures, dens,
 hoards, the vaults' chest contents, gear, and veins, which turn rock into rock); a local area's
-blocking features are grown before `local::reach::join` opens every pocket. The minster's and the
-mines' own fittings (statues, tombs, rubble) are still laid in their recipes and caught by
+blocking features are grown before `local::reach::join` opens every pocket. The minster's
+fittings (statues, tombs, a chapter house's pillar) stand through this step from its central
+room, before its stairs exist; the mines' own are still laid in their recipe and caught by
 `connect::validate`, which stays the final check everywhere; a recipe that adds a blocking thing
 places it through this step. Hand-authored content (vault interiors, hand-made levels) is exempt.
+A seal gate counts as a way (the order gates open in is the seal validator's), and the four cells
+beside a seal-stone are never taken (the player stands there to strike it).
+
+**The room graph and the seals** (#2692, D8 of docs/design/level-generators.md §2.3, §5.3, §5.4;
+`mapgen/graph.rs`, `mapgen/seals.rs`, tests `mapgen/graph_tests.rs`, `mapgen/seals_tests.rs`).
+`graph::Plan { rooms, links }` is `rooms.rs`'s layout as a graph: each layout room (its interior
+cells; role `Arrival`, `Down`, `Room`, or `Vault`) and each corridor (an 8-connected run of
+ground outside every room's box, so corridors dug for different pairs that meet are one), and a
+`Link` per room door that a corridor touches (`room`, `corridor`, `at`, `out`, and its `Opening`:
+gap, door, seal, secret). `rooms::build` makes it at step 6 of §2.5 (after the `>`; the loops of
+S2, #2684, not yet built, come before it when they land) and keeps it on `Canvas::plan`, which
+`Effort::plan` hands to `ascmearc-cli gen`. On a plan with `seals = [fewest, most]`
+(`Needs::seals`) `seals::plan` runs on it from the map stream: the spine (`Plan::path`, fewest
+links from the arrival room to the `>`'s room, link order); the spine links at a layout room's
+wall (not a vault's) are cut into as many runs as gates drawn, and each run gives its link with
+the smallest cut (`cut`: one `Plan::reach` from the arrival never entering the spine past the
+link; the links leaving what it reached), equal cuts drawn among, a link whose region before it
+has no room for a stone passed over; the cut's other links become `pal.wall` (and leave their
+rooms' `doors`); `regions` numbers the rooms 0 to *k* (kept on `Room::region`); gate *n* takes the
+*n*-th `level` mark of `data/seals.toml` and its `inner` side is the link's far side from the
+arrival; its stone stands in region *n* − 1 (an earlier one with `backtrack` (`RoomsParams`) percent,
+`data/generators.toml`), in the room farthest to walk from the gate (off the spine first; never
+the arrival's, the `>`'s, a vault, or a room with a stone), on a drawn free spot through
+`place::blocking`. Too few candidates or no room fails the attempt. A room with a gate in a door
+or a stone in it is never locked, special, or a shop (`rooms.rs::sealed`). `seals::validate`
+reads the finished grid (doors, locks, and secret doors as `connect::validate` reads them):
+check 1, a flood from the `<` with shut gates walls, opening each `level` gate whose stone is
+beside the flood, until all are open and the stairs and creatures reached, again with locks and
+secret doors walls; check 2, a gate's inner cell not in the flood before it opens; check 3, a
+walk back from the `<` entering a shut gate only from its inner cell reaches every walkable cell;
+check 4, a `run` gate never opens there and what is behind it is no stair, creature, or stone.
+`connect::validate` treats a gate as a way and calls it on a level with seals, so `hide_secrets`
+keeps it too. On a plan with `walls`, every opaque terrain that breaks (a vault's other walls) is
+swapped for the floor's wall with the plain wall: a dug wall would bare the rock behind, which
+shows as the plain wall, so nothing on such a floor is dug. A plan with `no_teleport` bans every
+room effect that warps (`unstable`), as `walls` bans the sealed rooms (`check_walls`).
+`content/seal_tests.rs` checks the loader's refusals (`dungeon.rs::check_seals`: a `rooms` floor,
+`walls`, `no_teleport`, `[fewest, most]` from 1, no more than the marks of the level).
 
 **Branches and level plans** (#1834; `content/dungeon.rs`, the field reference
 `data/dungeons.toml`): a `[[dungeon]]` table holds only the branch fields (id, name, arrival,
@@ -170,10 +209,14 @@ wiki read; `Content::fill_generic` fills the template's and every plan's generic
 are on the resolved plan, not on which table gave a field: a depth with no `danger` (its item level, #2067)
 (so no `dread_one_in` or `population` without one), a size its generator does not build (`GeneratorKind::size_limits`), a
 `hidden` on more than one depth or on a portal or endless branch, `vaults` on an endless branch,
+`seals` without a `rooms` generator, `walls`, and `no_teleport` (`check_seals`),
 and a tower plan with `size`, `secret_doors`, `key`, `ores`, `temperature`, `vaults`, `hidden`,
 or a generator of another kind. Endless branches and towers are branch rules that pick or size a
 plan: `[dungeon.endless] caves_level` is a second overlay resolved to `DungeonDef::caves_plan`,
-drawn per floor by `endless_plan`; `Content::fit_tower` sizes every plan of a tower to its
+drawn per floor by `endless_plan`; an endless branch's `[[dungeon.levels]]` rows pin the floors of
+their depths (any depth, `to` unbounded): their plans follow the template's (`DungeonDef::rows`,
+`row`, `pinned`), and a pinned floor is never drawn as caves (Grundlēas 5, the seal puzzle; the
+seeds sweep makes each row's first floor, `pinned_floors`); `Content::fit_tower` sizes every plan of a tower to its
 clearing. Saves are unaffected: plans are derived at load.
 
 **Generator parameters** (`content/generator.rs`, `data/generators.toml`): a level's `generator`
@@ -191,7 +234,7 @@ and `light`, take `max_tunnel` and `lamp_block` as arguments, so those two are f
 tunnels' and passage's tables too). What moved out of the modules' constants: every tunable at
 the top of `rooms.rs`, `caves.rs`, `tunnels/mod.rs` (the `Bore` struct included, now
 `content::Bore`), `tunnels/passage.rs`, `mines.rs`, `minster.rs` (not the plan's dimensions:
-`CLOISTER`, `CHAPEL_DEPTH`, `RANGE_DEPTH`, `CHANCEL`), and `tower.rs`. The mines' `openness` and
+`CLOISTER`, the cloister walk's size), and `tower.rs`. The mines' `openness` and
 `lava` and the minster's `flood` and `ruin` are `ParamRamp`s (`MinesSpec::at`, `MinsterSpec::at`):
 a number pins the value on every floor, `[first, last]` runs it on a line from the branch's first
 floor of that kind to its last (`first + (last − first) × along / span`, rounded toward zero; a
@@ -372,57 +415,80 @@ shallow one is Fyrdelf's first-level snapshot), and over six seeds every floor w
 within two of a stair, the hoard's lava only its own, and more lava every three
 floors deeper (floors 1–3 lay none; a random vault may bring its own); shops stand in one-way chambers.
 
-**The minster** (#1837; `mapgen/minster.rs`, Fennmynster's eight floors, 100×40): the cellars
-and crypts under a great church, built to a plan and drowned deeper. Sizes from 90×36 to
-200×100. The plan, on an east–west axis through the middle row: the hall (the crypt under the
-nave, three bays across between two rows of pillars, each pillar one wall cell), an aisle either
-side with an arch every other bay, side chapels off the aisles (widths, depths, and doors
-mirrored north and south; the southern one's kind is its mirror's seven times in ten), the
-crossing (a three-wide passage across), the chancel with a rounded apse (a tomb or statue at its
-end) and its own chapels; west of it the undercroft (vaulted bays behind the hall's west door),
-the cloister walk round its garth (an arcade, a pillar every other cell), the chapter house over
-the cloister (a middle pillar, statues), the ossuary under it, and ranges of stores, tombs, and
-bones over and under the undercroft. Each side room has one door onto the core space it faces
+**The minster** (#1837, #2690; `mapgen/minster.rs`, Fennmynster's eight floors, 100×40): the
+cellars and crypts of a house built round one room, drowned deeper. Sizes from 90×36 to 200×100.
+The plan (the owner's, 2026-12-03, `docs/design/level-generators.md` §3.4): the **central room**
+near the middle (half-height drawn from `centre`, half-width twice that and one more, its middle
+drawn up to `centre_offset` columns and rows off), round (an ellipse in its box) or square by a
+draw; **four corridors**, three wide, straight from it north and south to within 1 to 3 rows
+of the outermost row a room may take, east and west within 3 to 5 columns (room past their ends
+for the sunk drain);
+and **the four quarters** between them, each laid out alone. **The vaults the floor names come
+first** (the sunken crypt on the bottom), each stamped in a drawn quarter that holds it (with its
+ring of rock); the quarter is then divided round it. This is a change from the church plan, which
+was laid first with the vaults fitted beside it. Each quarter draws a **grain** from `grains`
+(the least and most width of a room in columns; rows about half, at least three; a quarter draws
+another grain than the one before it, but one time in five) and, with `garth_chance` where it is
+large enough, a **garth**: a cloister walk (15×11 inside) round an arcade of pillars every other
+cell and the open court. The rest is cut by recursive division (`divide`): round each hole (the
+central room, a vault, a garth, walls included) by cuts along its edges (one that leaves both
+sides at least three cells thick when there is one: a cut runs across the whole piece, and a
+thinner strip would stay rock beyond the hole and cut rooms off), then by random cuts,
+across the way the piece is further over its grain, until it is within it; a piece under three
+cells either way stays rock. Then a random vault one floor in five (`vault_chance`), at least two
+cells off the core (the central room, the corridors, the cloisters), the rooms within two cells
+of it left out. **Doors** (`join_plan`): a spanning tree over the rooms of a quarter that share a
+wall (union–find over the pairs in a drawn order), one to three doors from each quarter onto each
+corridor beside it, a door onto the core for a part a vault or the central room cut off (a part
+with none is left as rock, with a cloister's arcade and garth), and a door between neighbours without one `loop_chance` % of the
+time. A room with a door onto a corridor is a chapel 9 in 20, else tombs 6, a store 3, an ossuary
+2; an inner one a store 6 in 10, tombs 3, an ossuary 1; the largest inner room of a quarter (at
+least 7×5) a chapter house one time in two. A door is of the room it leads into from the core
 (stores shut, so the branch's secret doors and locks fall mostly on them; tombs shut or open;
-chapels an open door or a bare arch), and a door through a wall two rooms share comes one time
-in five, for loops. Vaults (the floor's named ones, then one floor in five a random one) are
-stamped before the plan is laid, at least two cells off the core (hall, aisles, crossing,
-chancel, cloister, undercroft); the side rooms within two cells of one are left out and each
-entrance is joined to the nearest floor by the cheapest passage through the rock. Then the
-fittings (chapels' statues, at most one `altar` a floor, one floor in three, its record by the level's `altars` and `altar_faith`; tombs'
-`sarcophagus` rows, more `open_sarcophagus` the more ruin; the ossuary's walls `bone_wall`), the
-**ruin** and the **flood**, set per floor by `MinsterParams` (`content/generator.rs`, the
+chapels an open door or a bare arch). Each vault entrance is joined to the nearest floor by the
+cheapest passage through the rock. Then the fittings: the floor's `altar` in the middle of the
+central room (`altar_chance`, 100: every floor; its record by the level's `altars` and
+`altar_faith`, so the Mynster's on floors 1 to 4 and the Dark's from 5), chapels' statues at the
+wall facing their door, tombs' `sarcophagus` rows (more `open_sarcophagus` the more ruin), the
+ossuary's walls `bone_wall`, the chapter house's middle pillar and two statues. Each blocking
+fitting stands through the placement step (`place::blocking`, its ways counted from the central
+room, since the stairs come later); the candles and sconces of the lights stand only where
+`place::cuts` finds they cut nothing. Then the **ruin** (`mapgen/ruin.rs`, shared with the
+castle to come) and the **flood**, set per floor by `MinsterParams` (`content/generator.rs`, the
 `[minster]` table of `data/generators.toml`): `flood` and `ruin` (0–100) are ramps on a line from
 the branch's first minster floor to its last (`flood = [10, 85]`, `ruin = [5, 70]`; "Generator
-parameters" below), which a row may pin. Ruin: each pillar falls
-to `rubble` with ruin/2 %, ruin/20 walls between two rooms fall (rubble, both rooms then counted
-open, never locked), ruin/8 heaps of rubble (2 to 3 + ruin/6 cells each), the garth's floor `marsh` with ruin % (`reeds` with
-ruin − 30 % of those), and from 35 one or two outer walls broken by the fen (marsh, a pocket of
-reeds in the rock, marsh spilling in). Flood: one end lies lower (one draw); a cell lies at its
-place on that slope (0 at the high end, 100 at the low), plus its room's tilt (−12 to 12) and
-0 to 6 of unevenness; plain floor below 100 − flood becomes `shallow_water`, and in a basin (the
-hall, crossing, chancel, undercroft, chapels, tombs, and the garth, never an aisle, the cloister
-walk, a store, the chapter house, or an ossuary) below 145 − flood `deep_water`, but only with
-water or solid ground all eight ways round (no deep shore). From flood 30 a culvert of
-`running_water` (flowing toward the low end) runs down the hall's axis from the low end, a share
-of its length (flood − 20)/80; from 50 it ends in a sunk drain (3×3 deep) and (flood − 40)/25
+parameters" below), which a row may pin. Ruin: each arcade pillar falls to `rubble` with
+ruin/2 %, ruin/20 walls between two rooms fall (rubble, both rooms then counted open, never
+locked), ruin/8 heaps of rubble (2 to 3 + ruin/6 cells each), the garths' floor `marsh` with
+ruin % (`reeds` with ruin − 30 % of those), and from 35 one or two outer walls of rooms off the
+core broken by the fen (marsh, a pocket of reeds in the rock, marsh spilling in). Flood: the
+east or the west end lies lower (one draw); a cell lies at its place on that slope (0 at the
+high end, 100 at the low), plus its room's tilt (−12 to 12) and 0 to 6 of unevenness; plain
+floor below 100 − flood becomes `shallow_water`, and in a basin (the chapels, the tombs, and the
+garths; never the central room, a corridor, the cloister walk, a store, the chapter house, or an
+ossuary) below 145 − flood `deep_water`, but only with water or solid ground all eight ways round
+(no deep shore). From flood 30 a culvert of `running_water` (flowing toward the low end) runs
+down the middle row of the east–west corridor from its low end, a share of that arm's length
+(flood − 20)/80; from 50 a sunk drain (3×3 deep) lies past the corridor's end, and (flood − 40)/25
 broken drains (2×2 deep) open in chapels and tombs. Last `rejoin` makes everything walkable one
-piece again without deep water: while a walkable cell is cut off from the hall, the cheapest way
-to it through deep water (deep costs 4, dry 1) is made shallow, so the stairs are always joined
-without a swim (#1752: deep water is a choice, never a toll). Then the stairs (up in a room among
-the highest third on the slope, down among the third farthest from it), the lights (the arrival
-room always; a side room with 35 − flood/3 %, candles beside a chapel's statue or altar, else a
-`sconce` in a corner, else a lamp; candles in the apse; two lamps over the hall's dry middle, one
-from flood 50), patrols (the branch's `creatures`), up to two stores or tombs with one door and
-no fallen wall locked with the branch's `key` (the key on free floor elsewhere), and the special
-rooms over the side rooms as on a rooms floor. All of it draws from the floor's map stream, in
-that order. A floor has about 2,000 walkable cells to the old rooms floors' 350 to 700: at
-the default 35 a thousand walkable cells it would have held about 70 creatures where it held 25,
-and the long open hall brought them at a newcomer all at once, so the branch's
-`population_count` is 20 a thousand (about 40 a floor), and the floor loot, a count a floor, went from `[2, 4]` to `[5, 10]` to keep
-roughly its density too. Tests: `mapgen/minster_tests.rs` (snapshots of seed 1's floors 1, 4,
-and 8; every floor joined and the stairs without a swim, as a proptest; the sunken crypt whole;
-water and ruin rising with depth; the parameters' line), `mapgen/fennmynster_tests.rs`.
+piece again without deep water: while a walkable cell is cut off from the central room, the
+cheapest way to it through deep water (deep costs 4, dry 1) is made shallow, so the stairs are
+always joined without a swim (#1752: deep water is a choice, never a toll). Then the stairs (up
+in a room among the highest third on the slope, down on a free cell of another room among the
+farthest third of the walk from it, `connect::farthest` as on a rooms floor), the lights (the arrival room always; a side room with 35 − flood/3 %, candles beside a
+chapel's statue, else a `sconce` in a corner, else a lamp; candles either side of the altar;
+two lamps over the central room, one from flood 50), patrols (the branch's `creatures`), up to
+two stores or tombs with one door and no fallen wall locked with the branch's `key` (the key on
+free floor elsewhere), and the special rooms over the rooms off the core as on a rooms floor.
+All of it draws from the floor's map stream, in that order. A floor has about 2,000 walkable
+cells to the old rooms floors' 350 to 700: at the default 35 a thousand walkable cells it would
+have held about 70 creatures, so the branch's `population_count` is 20 a thousand (about 40 a
+floor), and the floor loot, a count a floor, is `[5, 10]` to keep roughly its density too.
+Generation takes a few milliseconds a floor (`dev-cli sweep --time`). Tests:
+`mapgen/minster_tests.rs` (snapshots of seed 1's floors 1, 4, and 8; every floor joined and the
+stairs without a swim, as a proptest; the central room and its four corridors joined dry; the
+altar's faith by floor; the sunken crypt whole and in one quarter; water and ruin rising with
+depth; the parameters' line), `mapgen/fennmynster_tests.rs`.
 
 **Meyn Bew** (#1446; `campaigns/ascmearc/data/dungeons/meynbew.toml`): a pocket of the plane of
 earth under Gimmwīc, entered only through the crystal portal Ysella the Binder's quest reveals

@@ -418,5 +418,6 @@ fn nothing_unique_only_is_ever_rolled() {
         })
         .map(|u| u.id.as_str())
         .collect();
-    assert_eq!(special, ["deep_night", "demonsoul"]);
+    // The Ducal Ring of Ascmearc's necrotic resistance (#2715) too.
+    assert_eq!(special, ["deep_night", "demonsoul", "ducal_ring"]);
 }

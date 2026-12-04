@@ -215,13 +215,6 @@ pub(in crate::world) fn forget(state: &mut WorldState, content: &Content, id: Ac
 }
 
 impl World {
-    /// Whether actor `id` has noticed actor `other` (its set holds it), whether or not it sees
-    /// it now.
-    pub(in crate::world) fn has_noticed(&self, id: ActorId, other: ActorId) -> bool {
-        let actors = &self.state.actors;
-        (actors.get(&id)).is_some_and(|me| me.noticed.contains_key(actors.key(other).as_ref()))
-    }
-
     /// The player's look (module docs), from `perceive` once the snapshot is computed: their
     /// lapsed entries go, then each actor their own eyes reach (`Perception::reached`) is
     /// refreshed if noticed or not hostile (noticed with no check), else checked for (once a

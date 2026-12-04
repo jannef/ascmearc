@@ -28,7 +28,7 @@ fn paladin_and_kobold() -> (World, ActorId) {
     reach(&mut w, 25);
     assert!(w.state.player().talents.has("retribution"), "at 25");
     let kobold = beside(&mut w, "kobold", 5000);
-    // The player has noticed it: its attacks never catch them unawares (Surprised).
+    // The player has noticed it: its attacks never catch them unawares.
     let (turn, key) = (w.state.turn, w.state.actors[&kobold].key.clone());
     w.player_mut().noticed.insert(key, turn);
     (w, kobold)
@@ -158,9 +158,9 @@ fn creatures_and_those_without_it_never_retribute() {
     let mut events = Vec::new();
     // The kobold struck by the player: creatures hold no zeal and no Retribution.
     assert!(w.second_blow(player, kobold, hit, &mut events).is_none());
-    // Surprised, the paladin strikes nothing out of their turn, as a riposte.
-    let surprised = w.content().status_id("surprised").expect("surprised");
-    w.afflict(player, surprised, 1, None, &mut events);
+    // Stunned, the paladin strikes nothing out of their turn, as a riposte.
+    let stunned = w.content().status_id("stunned").expect("stunned");
+    w.afflict(player, stunned, 1, None, &mut events);
     assert!(w.second_blow(kobold, player, hit, &mut events).is_none());
     assert_eq!(held(&w), 10);
     // A paladin below 25 has it not.

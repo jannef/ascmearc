@@ -12,7 +12,7 @@
 //! - **Standing fast** ([`World::stands_fast`]: planted by 1 or more): never driven from its cell
 //!   (`World::drive_back`: a knockback, a shove, a spell's push), the player told "You stand
 //!   fast."; and never caught flat-footed for being unaware of the attacker
-//!   (`World::flat_footed`; a flat-footed status, Stunned or Surprised, still is).
+//!   (`World::flat_footed`; a flat-footed status, Stunned, still is).
 
 use crate::content::{Content, Power};
 use crate::geom::Pos;

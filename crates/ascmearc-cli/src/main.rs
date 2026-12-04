@@ -26,15 +26,16 @@ mod sweep;
 use ascmearc_assets::mods::{self, Mod};
 use ascmearc_core::action::parse_actions;
 use ascmearc_core::character::CharacterSpec;
-use ascmearc_core::content::Content;
+use ascmearc_core::content::{Content, data_line};
 use ascmearc_core::dump;
 use ascmearc_core::magic::loot::Finder;
 use ascmearc_core::mapgen;
+use ascmearc_core::messages::english_msg;
 use ascmearc_core::probe;
 use ascmearc_core::replay::{Replay, ReplayError};
 use ascmearc_core::rng::parse_seed;
 use ascmearc_core::talent::TalentMods;
-use ascmearc_core::world::Fallen;
+use ascmearc_core::world::{Departed, Fallen};
 use ascmearc_core::{Action, World};
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use std::path::{Path, PathBuf};
@@ -125,6 +126,12 @@ struct RunArgs {
     /// petrified, Līctūn's graves from the rest; out of the state hash.
     #[arg(long)]
     fallen: Option<String>,
+    /// Those who left by an ending, as the game's graveyard file gives a run those whose ending
+    /// was a loss, the most recent first: NAME:RACE:CLASS:ENDING separated by commas
+    /// (`Osk:halfling:rogue:the_cart_road`). They stand on burial grounds' plinths; out of the
+    /// state hash.
+    #[arg(long)]
+    departed: Option<String>,
     /// Actions as text, e.g. "move:E move:SE wait open:E close:W kick:N descend ascend pickup:ab
     /// drop:a bash:E chat:E ask:E:rooms".
     #[arg(long)]
@@ -289,7 +296,8 @@ fn start(content: Arc<Content>, args: &RunArgs) -> Result<World, String> {
         kit,
     )
     .map_err(|e| format!("cannot start scenario `{}`: {e}", args.scenario))?;
-    world.set_graveyard(fallen(args));
+    let departed = departed(args, world.content());
+    world.set_graveyard(fallen(args), departed);
     Ok(world)
 }
 
@@ -318,6 +326,28 @@ fn fallen(args: &RunArgs) -> Vec<Fallen> {
         .collect()
 }
 
+/// `--departed`'s, the most recent first: `Osk:halfling:rogue:the_cart_road` each, with the
+/// ending row's `record` in English, as the game gives it in the language shown.
+fn departed(args: &RunArgs, content: &Content) -> Vec<Departed> {
+    let text = args.departed.as_deref().unwrap_or("");
+    (text.split(',').map(str::trim).filter(|s| !s.is_empty()))
+        .map(|entry| {
+            let parts: Vec<&str> = entry.split(':').map(str::trim).collect();
+            let part = |i: usize| parts.get(i).copied().unwrap_or("").to_string();
+            let record = (content.ending(&part(3)))
+                .map(|row| english_msg(content, &data_line::said(row.line("record"))))
+                .unwrap_or_default();
+            Departed {
+                name: part(0),
+                race: part(1),
+                class: part(2),
+                ending: part(3),
+                record,
+            }
+        })
+        .collect()
+}
+
 fn dump_command(content: Arc<Content>, args: DumpArgs) -> Result<(), String> {
     let layers = dump::parse_layers(&args.layers)?;
     if content.language(&args.lang).is_none() {
@@ -333,7 +363,8 @@ fn dump_command(content: Arc<Content>, args: DumpArgs) -> Result<(), String> {
             let replay = read_replay(path)?;
             replay.check_mods(&content).map_err(|e| e.to_string())?;
             let mut start = replay.start(content).map_err(|e| e.to_string())?;
-            start.set_graveyard(fallen(&args.run));
+            let departed = departed(&args.run, start.content());
+            start.set_graveyard(fallen(&args.run), departed);
             match replay.play_from(start) {
                 (world, None) => world,
                 (_, Some(divergence)) => {
@@ -397,8 +428,9 @@ fn replay_command(content: Arc<Content>, args: ReplayArgs) -> Result<(), String>
 /// walkable cells of a special room show its effect's letter). On a branch's first level the up staircase leads nowhere here: it
 /// depends on where the player came from.
 fn gen_command(content: &Content, args: &GenArgs) -> Result<(), String> {
-    let level = mapgen::generate(content, (&args.campaign, args.seed), &args.level, None)
-        .map_err(|e| format!("cannot generate `{}`: {e}", args.level))?;
+    let at = (args.campaign.as_str(), args.seed);
+    let (made, effort) = mapgen::generate_measured(content, at, &args.level, Finder::NONE);
+    let level = made.map_err(|e| format!("cannot generate `{}`: {e}", args.level))?;
     println!(
         "{} ({}, {}x{}, seed {})",
         level.name,
@@ -441,8 +473,71 @@ fn gen_command(content: &Content, args: &GenArgs) -> Result<(), String> {
     for (p, secret) in &level.secrets {
         println!("secret door at {p} (difficulty {})", secret.difficulty);
     }
+    if let Some(plan) = &effort.plan {
+        print_graph(plan);
+    }
+    print_seals(content, &level);
     print!("{}", mapgen::ascii_with_rooms(&level, content));
     Ok(())
+}
+
+/// A generated level's room graph (`mapgen/graph.rs`): each room's role, its first cell, its
+/// size, and its region on a floor with seals, then its links.
+fn print_graph(plan: &mapgen::graph::Plan) {
+    println!(
+        "room graph: {} rooms, {} links",
+        plan.rooms.len(),
+        plan.links.len()
+    );
+    for (i, room) in plan.rooms.iter().enumerate() {
+        let first = room
+            .cells
+            .first()
+            .map_or("-".to_string(), |p| p.to_string());
+        let region = room
+            .region
+            .map_or(String::new(), |r| format!(", region {r}"));
+        let size = room.cells.len();
+        println!(
+            "  room {i}: {:?} at {first}, {size} cells{region}",
+            room.role
+        );
+    }
+    for link in &plan.links {
+        println!(
+            "  link {} - {} at {} ({:?})",
+            link.room, link.corridor, link.at, link.opening
+        );
+    }
+}
+
+/// A generated level's seals in the order they open: each gate's mark, cell, and inner side,
+/// and its stone's cell.
+fn print_seals(content: &Content, level: &ascmearc_core::content::LevelTemplate) {
+    let Some(rules) = content.seals() else {
+        return;
+    };
+    let seals = &level.seals;
+    for (n, mark) in rules.marks.iter().enumerate() {
+        let gates: Vec<String> = (seals.gates.iter())
+            .filter(|(_, g)| g.mark == mark.id)
+            .map(|(p, g)| format!("{p} (opens from {:?})", g.inner))
+            .collect();
+        let stones: Vec<String> = (seals.stones.iter())
+            .filter(|(_, s)| s.mark == mark.id)
+            .map(|(p, _)| p.to_string())
+            .collect();
+        if gates.is_empty() && stones.is_empty() {
+            continue;
+        }
+        println!(
+            "seal {}: {}, gate {}, stone {}",
+            n + 1,
+            mark.id,
+            gates.join(", "),
+            stones.join(", ")
+        );
+    }
 }
 
 /// What a finder with `talents` (ids, a choice after a colon ignored) brings to their finds.

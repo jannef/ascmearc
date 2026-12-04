@@ -1,0 +1,5 @@
+name = "Mausoleum"
+description = "A stone house of plinths: those who left by the cart road without Stonebiter stand there as statues, the oldest first, each with words cut beneath. Grave plots along the south wall wait for the dead."
+start_level = "mausoleum"
+seed = 1
+character = { race = "human", gender = "male", class = "priest", name = "Eadric" }

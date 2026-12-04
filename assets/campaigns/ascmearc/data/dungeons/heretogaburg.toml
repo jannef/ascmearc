@@ -1,0 +1,39 @@
+# Heretogaburg, "the duke's fort" (docs/design/first-victory.md §8.2; #2715; the fields:
+# data/dungeons.toml): the seat of the dukes of Ascmearc on its island in Grægsæ, in the march's
+# south-east corner (`K` on the overworld, levels/ascmearc.toml), reached by the causeway. The last
+# duke keeps his hall on its eighth floor with the ducal ring on him. Open from the start.
+#
+# Eight floors, danger 26 at the gate to 40 in the hall (the level-generators design's numbers,
+# #2642 §3.1). Until the castle kind (#2694) and its floors (#2695) are built, its floors are
+# plain rooms: #2695 replaces the `[dungeon.level]` below and keeps the hall.
+
+[[dungeon]]
+id = "heretogaburg"
+name = "Heretogaburg"
+arrival = "Cold air in the gate, and a smell of old ash. Somewhere above, a door closes."
+depth = 8
+
+[dungeon.level]
+generator = { kind = "rooms" }
+size = [80, 21]
+traps = ["arrow", "spear", "alarm"]
+secret_doors = [0, 1]
+hidden_danger_percent = 25
+locks_danger_percent = 25
+loot = [3, 5]
+purse = { gems = { chance = 25 } }
+key = "iron_key"
+danger = { base = 26, per_depth = 2 }
+# The duke's dead: his household and what the leak from below has drawn to his halls.
+population = [
+    "ghoul_lord", "greater_shadow", "rotting_drake", "draugr_lord", "black_shuck", "nosferatu",
+    "mummy_lord", "screaming_skull", "church_grim", "white_lady", "bone_colossus", "wraith_lord",
+]
+stray_pool = "populations"
+# No one trades in the dead duke's castle.
+shops = { chance = 0 }
+
+# The top: the duke's hall.
+[[dungeon.levels]]
+from = 8
+vaults = ["dukes_hall"]
