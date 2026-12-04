@@ -536,7 +536,7 @@ fn what_only_a_unique_sets_never_rolls() {
         let kind = def.kind.expect("a kind");
         for a in content.affixes().all() {
             if unique_only.contains(&a.effect) {
-                assert!(!may_roll(a, kind, def), "{} on {}", a.id, def.id);
+                assert!(!may_roll(&content, a, kind, def), "{} on {}", a.id, def.id);
             }
         }
     }

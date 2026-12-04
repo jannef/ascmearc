@@ -223,7 +223,7 @@ pub enum Effect {
     ManaRegeneration,
     /// Percent off every mana cost.
     ManaCost,
-    /// Points off this piece's spell cost surcharge (its `spell_cost_percent`; local).
+    /// Points off this piece's share of the armour hindrance (its weight's; local).
     SpellEase,
     /// To hit with one's own spells.
     SpellToHit,
@@ -582,7 +582,7 @@ impl Effect {
             Effect::Protection => kind.is_armour(),
             Effect::Shield => kind == ItemKind::Shield,
             Effect::MaxDex => matches!(kind, ItemKind::Body | ItemKind::Shield),
-            // What may hinder casting (`spell_cost_percent`): body armour, a helmet, a shield.
+            // What hinders casting by its weight: body armour, a helmet, a shield.
             Effect::SpellEase => {
                 matches!(kind, ItemKind::Body | ItemKind::Helmet | ItemKind::Shield)
             }

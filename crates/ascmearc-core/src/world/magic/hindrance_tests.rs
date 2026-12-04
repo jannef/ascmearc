@@ -1,0 +1,179 @@
+//! Armour by weight (#2820, the spell components design §5): every worn piece of an armour class
+//! hinders a spell's gestures by its real weight, 2 % a kilogram; only a spell with a somatic
+//! component pays it, in mana and in miscast difficulty; from 10 % before any ease, every spell
+//! is cast in the armoured grip.
+
+use super::caster_tests::{quiet, world_with};
+use crate::content::{Grip, SpellData};
+use crate::item_parts::ItemPart;
+use crate::object::Stack;
+use crate::world::*;
+
+/// A wizard (14 in every score) wearing and holding nothing, with `content`.
+fn bare_with(content: Arc<Content>) -> World {
+    let mut w = world_with(content, "wizard");
+    let me = w.player_mut();
+    for (_, item) in me.equipment.items() {
+        me.equipment.take_off(item);
+    }
+    w
+}
+
+/// [`bare_with`] the built-in content without miscasts.
+fn bare() -> World {
+    bare_with(Arc::new(quiet()))
+}
+
+/// The player carries `stack` and wears it in `slot`.
+fn wear(w: &mut World, slot: &str, stack: Stack) {
+    let content = w.content().clone();
+    let me = w.player_mut();
+    me.inventory.push(stack);
+    let item = me.inventory.len() - 1;
+    let slot = content.slot_id(slot).expect("slot");
+    let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
+    me.equipment.put(&taken, item);
+}
+
+/// One `object` of its own material.
+fn piece(content: &Content, object: &str) -> Stack {
+    Stack::new(content.object_id(object).expect(object), 1)
+}
+
+/// One `object` made of `material`.
+fn piece_of(content: &Content, object: &str, material: &str) -> Stack {
+    let m = content.material_id(material).expect(material);
+    piece(content, object).with_parts(vec![ItemPart::material(content, None, m)])
+}
+
+fn spell<'a>(w: &'a World, id: &str) -> &'a SpellData {
+    let content = w.content();
+    content.spell(content.spell_id(id).expect(id))
+}
+
+#[test]
+fn blessing_costs_the_same_in_full_plate_as_unarmoured() {
+    let mut w = bare();
+    let content = w.content().clone();
+    let bare = w.state.player().spell_cost(&content, spell(&w, "blessing"));
+    wear(&mut w, "body", piece(&content, "full_plate"));
+    assert!(
+        w.state.player().armour_spell_cost(&content) > 0,
+        "plate hinders"
+    );
+    let plated = w.state.player().spell_cost(&content, spell(&w, "blessing"));
+    assert_eq!(plated, bare, "a spoken spell makes no gesture");
+}
+
+#[test]
+fn a_spoken_spells_miscast_difficulty_ignores_armour() {
+    let mut w = bare_with(crate::test_support::builtin());
+    let content = w.content().clone();
+    let blessing = |w: &World| {
+        let id = content.spell_id("blessing").expect("blessing");
+        (w.state.player()).cast_difficulty(&content, (id, content.spell(id)))
+    };
+    let bare = blessing(&w);
+    assert!(bare.is_some(), "the miscast rules are in");
+    wear(&mut w, "body", piece(&content, "full_plate"));
+    assert_eq!(blessing(&w), bare);
+}
+
+#[test]
+fn a_gestured_spells_miscast_difficulty_rises_a_point_per_ten_percent() {
+    let mut w = bare_with(crate::test_support::builtin());
+    let content = w.content().clone();
+    let spark = |w: &World| {
+        let id = content.spell_id("spark").expect("spark");
+        (w.state.player()).cast_difficulty(&content, (id, content.spell(id)))
+    };
+    let bare = spark(&w).expect("the miscast rules are in");
+    // Plate armour, 22 kg: 44 %, four points.
+    wear(&mut w, "body", piece(&content, "plate_armour"));
+    assert_eq!(spark(&w), Some(bare + 4));
+}
+
+#[test]
+fn mithril_plate_hinders_half_of_steel_plate() {
+    let mut w = bare();
+    let content = w.content().clone();
+    wear(&mut w, "body", piece(&content, "plate_armour"));
+    let steel = w.state.player().armour_spell_cost(&content);
+    let mut w = bare();
+    wear(
+        &mut w,
+        "body",
+        piece_of(&content, "plate_armour", "mithril"),
+    );
+    let mithril = w.state.player().armour_spell_cost(&content);
+    // 22 kg, 44 %; mithril weighs half as much: 11 kg, 22 %.
+    assert_eq!((steel, mithril), (44, 22));
+}
+
+#[test]
+fn a_buckler_alone_raises_sparks_cost() {
+    let mut w = bare();
+    let content = w.content().clone();
+    assert_eq!(
+        (w.state.player()).spell_hindrance(&content, spell(&w, "spark")),
+        0
+    );
+    // A buckler, 1.5 kg: Spark costs 3 % more (its 4 mana × 1.03 rounds back to 4: a costlier
+    // spell shows it, Fireball's 22 × 1.03 rounding to 23).
+    wear(&mut w, "off_hand", piece(&content, "buckler"));
+    let me = w.state.player();
+    assert_eq!(me.spell_hindrance(&content, spell(&w, "spark")), 3);
+    let rules = content.spell_rules().expect("the cost table");
+    let fireball = spell(&w, "fireball");
+    assert!(me.spell_cost(&content, fireball) > rules.mana(fireball, 0));
+}
+
+#[test]
+fn the_pieces_shares_are_summed_then_rounded_down_once() {
+    let mut w = bare();
+    let content = w.content().clone();
+    // Leather gloves 0.5 %, a leather cap 1.2 %, leather boots 2 %: 3.7, so 3.
+    wear(&mut w, "hands", piece(&content, "leather_gloves"));
+    wear(&mut w, "head", piece(&content, "leather_cap"));
+    wear(&mut w, "feet", piece(&content, "leather_boots"));
+    assert_eq!(w.state.player().armour_spell_cost(&content), 3);
+}
+
+#[test]
+fn a_held_weapon_and_clothing_do_not_hinder() {
+    let mut w = bare();
+    let content = w.content().clone();
+    wear(&mut w, "main_hand", piece(&content, "long_sword"));
+    wear(&mut w, "cloak", piece(&content, "wool_cloak"));
+    assert_eq!(w.state.player().armour_spell_cost(&content), 0);
+}
+
+#[test]
+fn studded_leather_casts_every_spell_in_the_armoured_grip() {
+    let mut w = bare();
+    let content = w.content().clone();
+    // 6.5 kg: 13 %, past `grip_at` 10. A spoken spell too.
+    wear(&mut w, "body", piece(&content, "studded_leather"));
+    let me = w.state.player();
+    for id in ["ray_of_frost", "blessing"] {
+        assert_eq!(
+            me.spell_grip(&content, spell(&w, id)),
+            Some(Grip::ArmouredSpell),
+            "{id}"
+        );
+    }
+}
+
+#[test]
+fn a_leather_jerkin_hinders_but_leaves_a_ray_in_the_sniper_grip() {
+    let mut w = bare();
+    let content = w.content().clone();
+    // 3.5 kg: 7 %, short of `grip_at`.
+    wear(&mut w, "body", piece(&content, "leather_jerkin"));
+    let me = w.state.player();
+    assert_eq!(me.armour_spell_cost(&content), 7);
+    assert_eq!(
+        me.spell_grip(&content, spell(&w, "ray_of_frost")),
+        Some(Grip::RangedSpell)
+    );
+}

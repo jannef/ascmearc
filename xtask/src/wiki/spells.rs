@@ -692,18 +692,40 @@ pub(super) fn does(content: &Content, spell: &SpellData) -> String {
     text
 }
 
-/// The armour and shields that make spells dearer while worn, most first, then by name.
+/// Every piece of armour that hinders a spell's gestures (`[somatic]` of `data/spells.toml`):
+/// its weight and its hindrance alone, before any ease; by weight, then name.
 pub(super) fn armour(content: &Content) -> String {
-    let mut worn: Vec<(&str, u16)> = (content.object_defs().iter())
-        .filter(|o| o.spell_cost_percent > 0)
-        .map(|o| (o.name.as_str(), o.spell_cost_percent))
+    let Some(rules) = content.spell_rules().and_then(|r| r.somatic.as_ref()) else {
+        return String::new();
+    };
+    let mut worn: Vec<_> = (content.object_defs().iter())
+        .filter(|o| o.slot.is_some() && rules.hinders(o))
         .collect();
-    worn.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
-    let mut out = String::from("| Worn | Spells cost more |\n|---|:---:|\n");
-    for (name, percent) in worn {
-        let _ = writeln!(out, "| {name} | {percent} % |");
+    worn.sort_by(|a, b| a.weight.cmp(&b.weight).then(a.name.cmp(&b.name)));
+    let mut out = String::from("| Worn | Weight | Hindrance |\n|---|:---:|:---:|\n");
+    for o in worn {
+        let tenths = rules.share(u64::from(o.weight));
+        let _ = writeln!(
+            out,
+            "| {} | {} kg | {} % |",
+            o.name,
+            decimal(u64::from(o.weight), 1000),
+            decimal(tenths, 10)
+        );
     }
     out
+}
+
+/// `n` ÷ `per` written with as many decimals as it needs (`250, 1000`: `0.25`).
+fn decimal(n: u64, per: u64) -> String {
+    let whole = n / per;
+    let rest = n % per;
+    if rest == 0 {
+        return whole.to_string();
+    }
+    let width = per.to_string().len() - 1;
+    let frac = format!("{rest:0width$}");
+    format!("{whole}.{}", frac.trim_end_matches('0'))
 }
 
 /// The wands: each one's spell, its spell level, charges, the

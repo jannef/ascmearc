@@ -340,17 +340,18 @@ mod tests {
 
     #[test]
     fn armour_that_hinders_casting_marks_battle_caster() {
-        // The paladin's kit hinders nothing: no mark, no legend.
-        let leathers = world("forge", "human,male,paladin", "");
-        let text = drawn(&MagicScreen::new(Some(&leathers.perception())), 120, 50);
-        find(&text, "Battle caster");
-        assert!(!text.join("\n").contains(IN_USE));
-        // In the forge's chain mail: Battle caster marked, and the heading's legend.
-        let mail = world(
+        // A paladin out of their armour hinders nothing: no mark, no legend.
+        let bare = world(
             "forge",
             "human,male,paladin",
-            "move:SW move:S pickup equip:body:m",
+            "remove:body remove:head remove:hands remove:off_hand",
         );
+        let text = drawn(&MagicScreen::new(Some(&bare.perception())), 120, 50);
+        find(&text, "Battle caster");
+        assert!(!text.join("\n").contains(IN_USE));
+        // In the paladin's kit, 9.5 kg, a hindrance of 19 % (#2820): Battle caster marked, and
+        // the heading's legend.
+        let mail = world("forge", "human,male,paladin", "");
         let text = drawn(&MagicScreen::new(Some(&mail.perception())), 120, 50);
         let marked = format!("{IN_USE} Battle caster");
         assert!(find(&text, "Battle caster").contains(&marked), "{text:#?}");

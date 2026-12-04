@@ -172,7 +172,10 @@ fn it_never_hampers_casting() {
     let content = w.content().clone();
     wear(&mut w, shirt(true));
     let plain = w.state.player().worn_spell_cost(&content);
-    assert_eq!(plain, 10, "a chain mail shirt costs a caster 10%");
+    assert_eq!(
+        plain, 11,
+        "a mithril shirt, 5.5 kg, costs a caster 11% (#2820)"
+    );
     wear(&mut w, masterpiece());
     let me = w.state.player();
     assert_eq!(me.worn_spell_cost(&content), 0);

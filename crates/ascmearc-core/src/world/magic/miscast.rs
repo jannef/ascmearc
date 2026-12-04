@@ -90,7 +90,7 @@ impl Actor {
     ) -> Option<i32> {
         let rules = content.miscast_rules()?;
         let rank = self.spell_rank(content, spell).unwrap_or(1);
-        Some(rules.difficulty(def.level, self.armour_spell_cost(content), rank))
+        Some(rules.difficulty(def.level, self.spell_hindrance(content, def), rank))
     }
 
     /// What it takes off a miscast's total: Spellcraft's `ward` and its stance's `miscast`.

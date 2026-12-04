@@ -14,8 +14,9 @@ school's, and no rank anywhere lifts a school's spells.
 
 `world/magic/cast_style.rs` (S10, #757; reworked by #1251, the design's §10.2 is history).
 `Actor::spell_grip(content, spell)` is the caster style's grip, decided by the spell and the
-armour alone, never by where the spell is aimed: `ArmouredSpell` (`worn_spell_cost` above 0:
-Battle caster, whatever the spell), else for a spell that rolls to hit
+armour alone, never by where the spell is aimed: `ArmouredSpell` (`Actor::in_armoured_grip`:
+the armour hindrance before any ease at `[somatic] grip_at` or more, `world/magic/hindrance.rs`,
+#2820: Battle caster, whatever the spell, spoken ones too), else for a spell that rolls to hit
 (`SpellData::rolls_to_hit`: a damage spell resolved by the attack roll) `TouchSpell` (shape
 `touch`: Toucher) or `RangedSpell` (a ray, a bolt: Sniper), else `None` (an area, a bolt that
 never misses, a heal, a buff, a hex, a touch heal: no style). The player's casts (`cast_spell`,

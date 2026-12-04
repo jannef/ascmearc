@@ -613,11 +613,16 @@ fn a_colour_with_nothing_left_to_bind_is_refused() {
     let prefix = (content.affixes().all().iter())
         .find(|a| {
             a.kind == AffixKind::Prefix
-                && def.kind.is_some_and(|k| crate::magic::may_roll(a, k, def))
+                && def
+                    .kind
+                    .is_some_and(|k| crate::magic::may_roll(&content, a, k, def))
         })
         .expect("a prefix for tools");
     let suffix = (content.affixes().all().iter()).any(|a| {
-        a.kind == AffixKind::Suffix && def.kind.is_some_and(|k| crate::magic::may_roll(a, k, def))
+        a.kind == AffixKind::Suffix
+            && def
+                .kind
+                .is_some_and(|k| crate::magic::may_roll(&content, a, k, def))
     });
     if suffix {
         return; // tools have suffixes now: nothing to show here
@@ -1002,7 +1007,7 @@ fn a_pipe_is_enchanted_as_armour_and_its_magic_works_in_the_tool_slot() {
         for r in magic.rolled(&w.content) {
             assert!(r.def.bases.iter().any(|k| k.is_armour()), "{}", r.def.id);
             assert!(
-                crate::magic::may_roll(r.def, ItemKind::Pipe, def),
+                crate::magic::may_roll(&w.content, r.def, ItemKind::Pipe, def),
                 "{}",
                 r.def.id
             );
@@ -1012,7 +1017,10 @@ fn a_pipe_is_enchanted_as_armour_and_its_magic_works_in_the_tool_slot() {
     // Delving (body armour, gloves, tools) and of the Bear roll on it as on armour.
     for id in ["delving", "of_the_bear"] {
         let a = FIXTURE.affixes().get(id).expect(id);
-        assert!(crate::magic::may_roll(a, ItemKind::Pipe, def), "{id}");
+        assert!(
+            crate::magic::may_roll(&FIXTURE, a, ItemKind::Pipe, def),
+            "{id}"
+        );
     }
     // A lantern is no base item: nothing binds in it.
     let mut w = world(1);

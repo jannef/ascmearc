@@ -164,7 +164,7 @@ pub enum Grip {
     /// A touch spell that rolls to hit.
     TouchSpell,
     /// A spell that rolls to hit, ray, bolt, or touch, cast in armour that hinders casting
-    /// (anything worn with a `spell_cost_percent`): it comes before the other two.
+    /// (armour hindering past `[somatic] grip_at`): it comes before the other two.
     ArmouredSpell,
 }
 
@@ -354,7 +354,7 @@ pub struct Benefit {
     pub far_to_hit: i32,
     /// Added to the threat widening of a ranged spell at such a target.
     pub far_threat: u8,
-    /// Percent off what worn armour adds to every spell's mana cost (`spell_cost_percent`).
+    /// Percent off the worn armour's hindrance (`world/magic/hindrance.rs`).
     pub armour: u8,
     /// A Toucher's spells (a touch that rolls to hit): added to every roll (the dice hook).
     pub bonus: i32,

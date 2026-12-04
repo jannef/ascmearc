@@ -195,7 +195,10 @@ fn of_thrift_joins_frugal_caster_before_the_rounding_and_never_past_half() {
 }
 
 #[test]
-fn mage_wrought_eases_its_own_piece_and_a_fully_eased_one_leaves_the_armoured_grip() {
+/// The armoured grip reads the armour before any ease (#2820, the spell components design §5:
+/// "the armour you stand in, not how well you wear it"), so a fully eased piece no longer
+/// leaves it, as it did under #629.
+fn mage_wrought_eases_its_own_piece_and_the_grip_reads_the_armour_before_it() {
     let mut w = wizard(content(false));
     let content = w.content().clone();
     let player = w.player_id();
@@ -212,30 +215,34 @@ fn mage_wrought_eases_its_own_piece_and_a_fully_eased_one_leaves_the_armoured_gr
         }
     };
     assert_eq!(grip(&w), "ranged");
-    // Plate, 40 %, eased 15 points: 25.
+    // Plate armour, 22 kg: 44 %, eased 15 points: 29.
     let plate = item(&w, "plate_armour", "fixture_mage_wrought", 15);
     let body = wear(&mut w, player, "body", plate);
-    assert_eq!(w.state.player().worn_spell_cost(&content), 25);
+    assert_eq!(w.state.player().worn_spell_cost(&content), 29);
     assert_eq!(grip(&w), "armoured");
-    // A great helm (10 %) beside it, unhelped: its own 10, the plate's ease never spills.
+    // A great helm (3 kg, 6 %) beside it, unhelped: its own 6, the plate's ease never spills.
     let helm = content.object_id("great_helm").expect("helm");
     wear(&mut w, player, "head", Stack::new(helm, 1));
     assert_eq!(w.state.player().worn_spell_cost(&content), 35);
     run(&mut w, "remove:head");
-    // Chain mail (10 %) eased by 12: never below 0, and no longer armour for the grip.
+    // Chain mail (11 kg, 22 %) eased by 25: never below 0, yet still armour for the grip.
     run(&mut w, "remove:body");
     let worn = w.state.player().equipment.items();
     assert!(worn.into_iter().all(|(_, i)| i != body), "the plate is off");
-    let chain = item(&w, "chain_mail", "fixture_mage_wrought", 12);
+    let chain = item(&w, "chain_mail", "fixture_mage_wrought", 25);
     wear(&mut w, player, "body", chain);
     assert_eq!(w.state.player().worn_spell_cost(&content), 0);
     assert_eq!(w.state.player().armour_spell_cost(&content), 0);
-    assert_eq!(grip(&w), "ranged", "nothing left to ease");
-    // And back: taken off and plain chain mail put on, the grip is armoured again.
+    assert_eq!(
+        grip(&w),
+        "armoured",
+        "the grip reads the chain before its ease"
+    );
+    // Plain chain mail: all 22 % of it.
     run(&mut w, "remove:body");
     let plain = content.object_id("chain_mail").expect("chain");
     wear(&mut w, player, "body", Stack::new(plain, 1));
-    assert_eq!(w.state.player().worn_spell_cost(&content), 10);
+    assert_eq!(w.state.player().worn_spell_cost(&content), 22);
     assert_eq!(grip(&w), "armoured");
 }
 

@@ -1313,7 +1313,7 @@ impl Actor {
             thrown.and_then(|t| self.style(content, AttackKind::Thrown, Some(t))),
             // Battle caster while what it wears hinders casting (a standing fact, as a grip
             // is); never Sniper or Toucher, which each spell cast decides (`cast_style.rs`).
-            (self.worn_spell_cost(content) > 0)
+            self.in_armoured_grip(content)
                 .then(|| content.weapon_skills().style_for(Grip::ArmouredSpell, &[]))
                 .flatten(),
         ]
