@@ -163,7 +163,8 @@ pub(crate) fn death_words(fallen: &Fallen, content: &Content) -> String {
     } else {
         let args = [
             ("cause", Arg::text(cause)),
-            ("place", Arg::text(fallen.place.as_str())),
+            // A proper name, so a sentence lowers its own article ("in the Hub").
+            ("place", Phrase::literal(fallen.place.as_str()).into()),
         ];
         ui_with(T::DEATH_PLACE, &args)
     }

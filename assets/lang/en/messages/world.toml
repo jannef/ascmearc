@@ -13,4 +13,4 @@ take_stance_frenzy = "You take a frenzied stance."
 take_stance_neutral = "You take a neutral stance."
 
 # The run's first line. `place`: the scenario's name; `{key:help}` the key that shows the controls.
-welcome = "Welcome to {place:bare}. Press {key:help} for controls."
+welcome = "Welcome to {place:the}. Press {key:help} for controls."

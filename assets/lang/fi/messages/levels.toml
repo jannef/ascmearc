@@ -22,13 +22,13 @@ cannot_leave = { text = "Et voi lähteä tätä kautta ({error:bare}).", of = "1
 cannot_swim = { text = "Et osaa uida.", of = "bc339f" }
 climb_out_onto_ice = { text = "Kiipeät jään päälle.", of = "e6c56a" }
 # `place`: the level's name.
-climb_out_to = { text = "Kiipeät ulos {place:ill}.", of = "7d0529" }
-climb_to = { text = "Nouset portaat {place:ill}.", of = "d4b382" }
+climb_out_to = { text = "Kiipeät ulos {place:ill}.", of = "16a22a" }
+climb_to = { text = "Nouset portaat {place:ill}.", of = "697cb1" }
 come_upon = { text = "Vastaasi tulee {party:bare}.", of = "6027d0" }
-descend_to = { text = "Laskeudut portaat {place:ill}.", of = "a67381" }
+descend_to = { text = "Laskeudut portaat {place:ill}.", of = "5e0408" }
 dive_in = { text = "Sukellat syvään veteen.", of = "4f6166" }
 enemies_about = { text = "Et voi livahtaa pois, kun vihollisia on lähellä.", of = "5e0276" }
-enter_place = { text = "Saavut {place:ill}.", of = "069d3d" }
+enter_place = { text = "Saavut {place:ill}.", of = "9e5ec4" }
 # `what`: the terrain of the overworld cell ("metsä").
 explore = { text = "Tutkit {what:par}.", of = "c0ddea" }
 # `fire`: the burning terrain; `who`: the creature it burns; `verb`: how the damage type says it.
@@ -60,7 +60,7 @@ lose_them_woods = { text = "Karistat takaa-ajajat kannoiltasi metsässä.", of =
 # branch and on its way to the campaign's lost and found (`world/levels/forgotten.rs`).
 lost_turns_up_holy = { text = "Sinusta tuntuu, että {what:counted_nom} löytyy vielä jostakin pyhästä paikasta.", of = "fb235b" }
 # `place`: the hidden location found on the way out.
-mark_found = { text = "Merkitset karttaasi {place:acc}.", of = "d75c81" }
+mark_found = { text = "Merkitset karttaasi {place:acc}.", of = "b3543e" }
 # A dev action's: `place`, the hidden location.
 marked_dev = { text = "{place:Nom} on merkitty karttaasi (dev).", of = "e1afeb" }
 meet_on_way = { text = "Matkalla vastaasi tulee {party:bare}.", of = "795d4b" }
@@ -79,13 +79,13 @@ not_fooled = { text = "Kukaan ei mene lankaan.", of = "ed40a1" }
 nothing_to_decide = { text = "Ei ole mitään päätettävää.", of = "50e887" }
 nothing_to_explore = { text = "Täällä ei ole mitään tutkittavaa.", of = "f9478c" }
 # A dev action's: `place`, the level arrived on.
-on_dev = { text = "Olet {place:ine} (dev).", of = "f7a5ab" }
+on_dev = { text = "Olet {place:ine} (dev).", of = "197206" }
 onto_you = { text = "Sinut on huomattu.", of = "cfc7d6" }
 pending_refused = { text = "Sinun on päätettävä, mitä teet.", of = "3cdfba" }
 pit_shudders = { text = "Kuilu vavahtaa. Kaukana ylhäällä kivi hankaa kiveä.", of = "ee910a" }
 plunge = { text = "Jää murtuu altasi, ja syöksyt jäätävään veteen!", of = "cf6a59" }
 # `place`: the overworld the player walked back onto.
-return_to = { text = "Palaat {place:ill}.", of = "8d5352" }
+return_to = { text = "Palaat {place:ill}.", of = "ca2d39" }
 run_you_down = { text = "Takaa-ajajat saavat sinut kiinni.", of = "00ba39" }
 see_each_other = { text = "Sinä ja {party:bare} huomaatte toisenne samalla hetkellä.", of = "bd5389" }
 # `what`: what lies on the cell the player entered, one stack; `price` its price, for sale.
@@ -130,7 +130,7 @@ wake_upon_you = { text = "Heräät, ja kimpussasi on {party:bare}!", of = "a86e8
 # `what`: the terrain in the way.
 way_blocked = { by = "what.number", one = "{what:Nom} on tielläsi.", other = "{what:Nom} ovat tielläsi.", of = "8ca62d" }
 # `place`: the overworld location a way down leads into, by its name.
-way_into_here = { text = "Tästä pääsee {place:ill}.", of = "a7e48a" }
+way_into_here = { text = "Tästä pääsee {place:ill}.", of = "1fd45e" }
 # `who`: the one a web caught; `seen`: how the web's status looks.
 web_caught = { by = "who.person", you = "Olet {seen:bare}.", other = "{who:Nom} on {seen:bare}.", of = "714dc4" }
 web_caught_plain = { by = "who.person", you = "Olet juuttunut seittiin.", other = "{who:Nom} on juuttunut seittiin.", of = "93a0ac" }

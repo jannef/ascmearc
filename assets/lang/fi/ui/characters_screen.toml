@@ -67,11 +67,11 @@ of = "9c3e8e"
 text = "muu versio"
 
 [place]
-of = "f559d3"
+of = "8ab452"
 text = "Sijainti: {place:bare}."
 
 [place_campaign]
-of = "13e95a"
+of = "8735bc"
 text = "Sijainti: {place:bare} ({campaign:bare})."
 
 [played]

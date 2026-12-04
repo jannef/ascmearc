@@ -66,10 +66,10 @@ text = "other version"
 # Where the character is: `place`, the place's name; `campaign`, the campaign's (shown when
 # more than one is installed, a developer build).
 [place]
-text = "In {place:bare}."
+text = "In {place:the}."
 
 [place_campaign]
-text = "In {place:bare} ({campaign:bare})."
+text = "In {place:the} ({campaign:bare})."
 
 # A date and time a character was last played: `date`, the day (`2026-10-20`); `time`, the time
 # of day.

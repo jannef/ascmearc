@@ -221,7 +221,7 @@ fn a_step_takes_the_travel_time_of_the_terrain_stepped_onto() {
         assert!(outcome.took_turn);
     }
     assert_eq!(world.time().hour(), 8 + 14);
-    assert_eq!(last_message(&world), "The way into The Hub is here.");
+    assert_eq!(last_message(&world), "The way into the Hub is here.");
 
     // Every other action takes the 6-second base, here too: waiting, and so a rest's turns.
     let turn = world.turn();
@@ -264,8 +264,8 @@ fn locations_lead_into_their_levels_and_back_out_to_the_location() {
     let mut world = world();
     let mut log = Vec::new();
     for (to, name) in [
-        ("hub", "The Hub"),
-        ("vast", "The Vast Caverns"),
+        ("hub", "the Hub"),
+        ("vast", "the Vast Caverns"),
         ("depths:1", "the Depths 1"),
     ] {
         let at = location(&world, to);
@@ -315,7 +315,7 @@ fn locations_lead_into_their_levels_and_back_out_to_the_location() {
         assert_eq!(world.time().since(before), Duration::seconds(6));
         assert_eq!(world.perception().level_id(), "overworld");
         assert_eq!(world.player_pos(), at);
-        assert_eq!(last_message(&world), "You climb out to The Wildlands.");
+        assert_eq!(last_message(&world), "You climb out to the Wildlands.");
     }
 }
 
@@ -409,7 +409,7 @@ fn descending_elsewhere_enters_the_cells_local_area_and_its_edges_lead_back() {
     assert_eq!(world.time().since(before), Duration::seconds(6));
     assert_eq!(world.perception().level_id(), "overworld");
     assert_eq!(world.player_pos(), cell);
-    assert_eq!(last_message(&world), "You return to The Wildlands.");
+    assert_eq!(last_message(&world), "You return to the Wildlands.");
 
     // Not having walked onto the cell, the player arrives in the middle. Every edge leads back,
     // diagonally too.
