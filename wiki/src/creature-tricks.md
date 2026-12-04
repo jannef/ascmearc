@@ -109,6 +109,10 @@ scent comes to you wherever you are on its level.
 
 ### When you are invisible
 
+Invisibility is not silence. A creature that cannot see you still hears your steps and your
+blows, guesses where you are from the sound, and may swing at empty air or bump into you. Your
+best move is often to stand still: standing makes no sound.
+
 The potion of the unseen makes you [Invisible](status-list.md#status-invisible) for two
 minutes, and so does a [duergar](races.md#race-duergar)'s own
 [Invisibility](abilities.md#ability-fade) (see [Racial magic](races.md#racial-magic)). Deep
@@ -132,11 +136,20 @@ A creature that does not see you:
 - is not frightened by your [War cry](abilities.md#ability-war-cry) or by
   [intimidating](skill-uses.md#intimidating), which need it to see you.
 
-It still hears you. A creature that hears your steps or your fighting goes to look where the
-sound came from, as it goes to look into any noise. Beside the cell it looks into, if you stand
-there, it strikes at you at −4 to hit. It does the same at the cell where it last saw you, so
-drinking the potion in the middle of a fight does not stop a blow from the one beside you. Step
-away quietly.
+It still [hears](hearing.md#the-hearing-check) you. A creature that hears your steps or your
+fighting goes to the cell it guesses the sound came from. The fainter it heard you, the further
+off its guess may be. Beside that cell it swings at it: if you stand there, it strikes at you at
+−4 to hit; if not, it swings at empty air, and gives the cell up. A new sound replaces its
+guess, and also replaces where it last saw you.
+
+It does not walk around you, because it does not know you are there. If it steps into you, it
+bumps into you: "Something bumps into you." It loses that step, you notice each other, and its
+next move is a swing at you.
+
+If you drink the potion beside a creature and stay put, it swings at where it last saw you,
+which is where you stand. Step away instead, and it has to hear you to follow you. Once it has
+swung at air and heard nothing more, it gives up and goes back. See
+[Creatures hear you](hearing.md#creatures-hear-you).
 
 On the [overworld](overworld.md), a band you come upon can only hear you, too, unless its leader
 has no eyes (see [Who sees whom](encounters.md#who-sees-whom)).

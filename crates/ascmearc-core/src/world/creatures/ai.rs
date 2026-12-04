@@ -27,8 +27,9 @@
 //! 4. **Listen**: failing that, to the cell it placed the last noise on whose maker it did not
 //!    see (its hearing check's guess, `world/turn/hearing.rs`; what it heard since it last acted,
 //!    the newest first). Only creatures with enemies (a faction hostile to someone) go to look;
-//!    wildlife does not care. Beside that cell (or the one it last saw one it does not see for
-//!    its being invisible on) it strikes at one there (`unseen.rs`).
+//!    wildlife does not care. A noise heard replaces where it last saw one (newest knowledge
+//!    wins). Beside the heard cell it swings at it, someone there or empty air (which spends the
+//!    cell); beside where it last saw one, it strikes at one it does not see there (`swing.rs`).
 //! 5. **Return**: then back to its post (waiting beside it while someone stands on it), and
 //!    carries on with its patrol route (or waits). A creature the player swapped places with
 //!    (`talk.rs`) has its old cell as its post, so it steps back onto its route.
@@ -36,9 +37,10 @@
 //! Paths (`path.rs`) go over walkable cells, for an incorporeal creature solid ones too
 //! (`incorporeal.rs`, at a step's extra cost), and, for creatures that open doors, closed doors (it
 //! opens the door, then steps in); a locked door only for one carrying a key that fits it (it
-//! unlocks the door as it opens it), else it is a wall to it. Other actors
+//! unlocks the door as it opens it), else it is a wall to it. Other actors it sees
 //! block: a path may lead through one only when the way around is much longer, and then the
-//! creature waits behind it. A creature hostile to the player never steps into a sanctuary (a
+//! creature waits behind it. One it does not see is no obstacle; stepping into it is a bump
+//! (`swing.rs`). A creature hostile to the player never steps into a sanctuary (a
 //! special room its effect makes creatures shun): its paths go around
 //! it, and it waits when the only way leads in. Melee attacks and shots are real (`fight.rs`,
 //! `shoot.rs`: rolled against Defence, they hurt and kill; a shot spends an arrow, which flies
@@ -49,6 +51,7 @@
 //! it (`sign_picks.rs`).
 
 use super::path::{Cost, Search};
+use super::swing::unseen_by;
 use super::unseen::invisible_to;
 use crate::action::{AttackKind, Event};
 use crate::content::{ActionKind, Combat, Content, SpellId, Stance};
@@ -92,6 +95,8 @@ pub(in crate::world) enum Plan {
     Blink(Pos),
     /// Spin a web on this cell beside it (`spin.rs`).
     Spin(Pos),
+    /// Swing at this cell beside it, where it heard someone and sees no one (`swing.rs`).
+    Swing(Pos),
     /// Cast a spell of its list on someone (`creature_cast.rs`).
     Cast {
         spell: SpellId,
@@ -124,6 +129,8 @@ pub(in crate::world) enum Stepped {
     Opened(i64),
     /// Unlocked the locked door in the way with its key, and opened it, for this energy price.
     Unlocked(i64),
+    /// Bumped into one it does not see on the cell, for the step's price (`swing.rs`).
+    Bumped(i64),
     Blocked,
 }
 
@@ -212,6 +219,7 @@ impl World {
             Plan::Gaze(target) => self.creature_gazes(id, target, events),
             Plan::Blink(at) => self.creature_blinks(id, at, events),
             Plan::Spin(at) => self.creature_spins(id, at, events),
+            Plan::Swing(_) => self.swings_at_air(id),
             Plan::Cast { spell, on } => self.creature_casts(id, (spell, on), events),
             Plan::Step(dir) => self.step_or_wait(id, dir, events).1,
             Plan::Patrol => self.patrol(id, events),
@@ -239,7 +247,10 @@ impl World {
     ) -> (Stepped, i64) {
         let stepped = self.creature_steps(id, dir, events);
         let price = match stepped {
-            Stepped::Moved(price) | Stepped::Opened(price) | Stepped::Unlocked(price) => price,
+            Stepped::Moved(price)
+            | Stepped::Opened(price)
+            | Stepped::Unlocked(price)
+            | Stepped::Bumped(price) => price,
             // Struck down by a free blow as it turned to go, it is gone: nothing to price.
             Stepped::Blocked if !self.state.actors.contains_key(&id) => 0,
             Stepped::Blocked => self.price_of(id, ActionKind::Wait),
@@ -266,8 +277,12 @@ impl World {
                 self.lurker_waits(id, self.fight(id, target, at))
             }
             None => {
-                // One that hunts goes to the player as to a noise (`unseen.rs`).
+                // Newest knowledge wins (`swing.rs`): what it hears now replaces where it last
+                // saw someone. One that hunts goes to the player as to a noise (`unseen.rs`).
                 let at = self.noise_to_look_into(id, heard);
+                if at.is_some() {
+                    mind.last_seen = None;
+                }
                 if let Some(at) = at.or_else(|| self.hunted(id)) {
                     mind.noise = Some(at);
                     mind.post.get_or_insert(pos);
@@ -451,9 +466,14 @@ impl World {
     /// Steps 3 to 5: with no hostile in sight, go to where one was last seen, then to where a
     /// noise was heard, then back to the post, then carry on.
     fn search_or_return(&self, id: ActorId, mind: &mut Mind) -> Plan {
-        for spot in [&mut mind.last_seen, &mut mind.noise] {
+        for (spot, heard) in [(&mut mind.last_seen, false), (&mut mind.noise, true)] {
             let Some(at) = *spot else { continue };
-            match self.go_look(id, at) {
+            match self.go_look(id, at, heard) {
+                // A swing at empty air spends the square (`swing.rs`).
+                Some(plan @ Plan::Swing(_)) => {
+                    *spot = None;
+                    return plan;
+                }
                 Some(plan) => return plan,
                 None => *spot = None,
             }
@@ -476,19 +496,19 @@ impl World {
         Plan::Patrol
     }
 
-    /// The way to cell `spot`, to look there; `None` once there, or if it cannot get there.
-    /// A hostile it does not see for its being invisible on the spot, beside it, it strikes at.
-    /// When someone it cannot see stands on the spot (perhaps the one it lost in the dark), or
-    /// no one can stand there (a door shut or kicked at), next to it will do.
-    fn go_look(&self, id: ActorId, spot: Pos) -> Option<Plan> {
-        // One it does not see for its being invisible, it strikes at (`unseen.rs`).
-        if let Some(strike) = self.strike_at_heard(id, spot) {
-            return Some(strike);
+    /// The way to cell `spot`, `heard` there or last seen there, to look there; `None` once
+    /// there, or if it cannot get there. Beside it, it swings at it (`swing.rs`): at one it does
+    /// not see there, and at a heard cell even if no one is there. A heard cell, someone on the
+    /// spot (perhaps the one it lost in the dark), or one no one can stand on (a door shut or
+    /// kicked at): next to it will do.
+    fn go_look(&self, id: ActorId, spot: Pos, heard: bool) -> Option<Plan> {
+        if let Some(swing) = self.swing_at(id, spot, heard) {
+            return Some(swing);
         }
         let taken = self.state.actor_at(&self.state.current_level, spot);
         let solid = (self.state.current().terrain.get(spot))
             .is_none_or(|t| !self.open_to(id, self.content.terrain(*t)));
-        let reach = i32::from(solid || taken.is_some_and(|a| a.id != id));
+        let reach = i32::from(heard || solid || taken.is_some_and(|a| a.id != id));
         match self.route(id, spot, reach, |q| q.chebyshev(spot) <= reach) {
             Route::Step(dir) => Some(Plan::Step(dir)),
             Route::Wait => Some(Plan::Wait),
@@ -516,7 +536,7 @@ impl World {
 
     /// How creature `id` gets to a cell `goal` accepts, all of which lie within `reach` of
     /// `target`: a shortest path over walkable cells (and closed doors, if it opens them) that
-    /// no one else stands on.
+    /// no one else it sees stands on: one it does not see is no obstacle (`swing.rs`).
     pub(in crate::world) fn route(
         &self,
         id: ActorId,
@@ -532,7 +552,7 @@ impl World {
         let phaseable = |p: Pos| phases && level.phaseable(&self.content, p);
         // Sorted once, searched for every cell the path search expands.
         let mut others: Vec<Pos> = (self.state.actors.on_level(&level.id))
-            .filter(|a| a.id != id)
+            .filter(|a| a.id != id && !unseen_by(&self.state, &self.content, me, a))
             .map(|a| a.pos)
             .collect();
         others.sort_unstable();
@@ -659,11 +679,12 @@ impl World {
         }
         // An overloaded creature cannot move: it waits.
         let overloaded = !self.load_of(id).penalty().can_move();
-        if !(self.open_to(id, def) || through)
-            || overloaded
-            || self.state.actor_at(&level.id, to).is_some()
-        {
+        if !(self.open_to(id, def) || through) || overloaded {
             return Stepped::Blocked;
+        }
+        if self.state.actor_at(&level.id, to).is_some() {
+            // One it does not see there, it bumps into (`swing.rs`).
+            return self.bumps(id, to).map_or(Stepped::Blocked, Stepped::Bumped);
         }
         let fleeing = self.flees(id, to);
         // Stepping away from beside a hostile opportunist, it is struck as it turns to go

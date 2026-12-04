@@ -29,9 +29,9 @@
 //! sneak-attacked by its blow, and neither frightened by its war cry nor its intimidation); but it
 //! hears it as ever (the hearing check, `world/turn/hearing.rs`: a noise whose maker it does not
 //! see), and goes to look where it placed it (`ai.rs::noise_to_look_into`), as at the cell it last
-//! saw it on. Come beside such a cell with
-//! a hostile it does not see on it, it strikes at it ([`World::strike_at_heard`], from
-//! `ai.rs::go_look`), at the same `[unseen]` `to_hit` as the player's blow at the unseen.
+//! saw it on. Beside the heard cell it swings at it, someone there or empty air; on its way it
+//! may bump into it; its paths ignore it (`swing.rs`). Its blow at one invisible to it is at the
+//! same `[unseen]` `to_hit` as the player's blow at the unseen.
 //!
 //! **Striking at the unseen** ([`World::at_the_unseen`]): a blow of the player's at a concealed
 //! creature (a move into its cell) is at the `[unseen]` `to_hit` of `data/rules/tuning.toml`, said
@@ -63,7 +63,6 @@ use crate::msg;
 use crate::noise::Act;
 use crate::status::Effect;
 use crate::world::combat::notice;
-use crate::world::creatures::ai::Plan;
 use crate::world::{Actor, ActorId, ActorKind, World, WorldState, smelt_within};
 
 impl Actor {
@@ -236,20 +235,6 @@ impl World {
             profile.to_hit += self.content.tuning().unseen.to_hit;
         }
         profile
-    }
-
-    /// Creature `id`, gone to look at cell `spot` (`ai.rs::go_look`): beside it with a hostile
-    /// it does not see for its being invisible on it, it strikes at it (the module docs).
-    pub(in crate::world) fn strike_at_heard(&self, id: ActorId, spot: Pos) -> Option<Plan> {
-        let me = self.state.actors.get(&id)?;
-        let them = self.state.actor_at(&self.state.current_level, spot)?;
-        (me.pos.chebyshev(spot) == 1
-            && invisible_to(&self.content, me, them)
-            && self.stance(id, them.id) == Stance::Hostile)
-            .then_some(Plan::Attack {
-                target: them.id,
-                kind: AttackKind::Melee,
-            })
     }
 
     /// A blow by `attacker` at `target` that `hit`: the player's at one unseen shows it for

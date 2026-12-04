@@ -177,8 +177,19 @@ know about, such as fighting you have been hearing for a few turns, does not.
 
 Your footsteps, the [doors](doors.md) you open and close, and your [attacks](combat.md#hitting)
 reach the creatures around you by the same rules, and each makes the same check. A creature with
-enemies that hears something it cannot see goes to have a look at the cell it placed it on. A
-sleeper in a [teeming den](special-rooms.md) wakes only when it hears a sound loud. Every step of
+enemies that hears something it cannot see goes to have a look at the cell it placed it on.
+
+Once beside that cell, it swings at it, whether or not anyone is there. If you stand on it, the
+blow is aimed at you, at −4 to hit if you are
+[invisible](creature-tricks.md#when-you-are-invisible). If no one is there, it swings at empty air.
+That takes it as long as a blow, makes as much noise as a blow (which may wake or draw others),
+and it is done with that cell: unless it hears something new, it goes back to where it came from.
+
+On its way, a creature does not walk around someone it cannot see. If it steps into you, it bumps
+into you: it loses the step, you both notice each other, and it knows exactly where you are, so
+its next move is a swing at you. "Something bumps into you."
+
+A sleeper in a [teeming den](special-rooms.md) wakes only when it hears a sound loud. Every step of
 yours a creature fails to hear trains your Stealth. Walk softly, and mind the doors. See
 [Creatures](creatures.md).
 
