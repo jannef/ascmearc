@@ -69,6 +69,7 @@ table on its page, or grep the built page: `grep -o 'id="status-[a-z-]*"' wiki/b
 | A use of the priest's prayer (disease, poison, wounds, release, mana, hunger, restoration) | `prayer.md#prayer-ID` | `prayer.md#prayer-wounds` |
 | A scroll | `scrolls.md#scroll-ID` | `scrolls.md#scroll-of-identify` |
 | A terrain | `terrain.md#terrain-ID` | `terrain.md#terrain-shallow-water` |
+| A land of the local areas (its springs, ponds, ruins) | `overworld.md#land-ID` | `overworld.md#land-dense-forest` |
 
 A term with a section of its own links to the section instead (Bleeding:
 `status-effects.md#bleeding`; Rage: `rage.md`; a class: `class-berserker.md`).
@@ -110,6 +111,7 @@ above.
 | Overworld, travel | `overworld.md#travel` |
 | Location, hidden location | `overworld.md#locations`, `overworld.md#hidden-locations` |
 | Local area | `overworld.md#local-areas` |
+| Stream, spring (in local areas) | `overworld.md#streams-and-springs` |
 | Encounter, meeting someone on the way, its chance | `encounters.md`, `encounters.md#the-chance-of-meeting-someone` |
 | Lookout, stalk, having the drop, ambushed, passing each other by | `encounters.md#who-sees-whom` |
 | Lying in wait, slipping past, giving them the slip, hailing, hunting | `encounters.md#deciding-what-to-do` |

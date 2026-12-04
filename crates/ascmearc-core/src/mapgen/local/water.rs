@@ -1,18 +1,19 @@
 //! Water in local areas: a river or a lake shore along the sides that border one on the
-//! overworld, ponds, and brooks. Running water gets a flow on every cell; along a stretch of
-//! river or brook it runs one way at one speed, turning only where the water bends.
+//! overworld, ponds, and streams. Running water (a river's) gets a flow on every cell; along a
+//! stretch of river it runs one way at one speed, turning only where the water bends. A stream is
+//! shallow water from its ports and its spring to a meeting place inside (`fall.rs` routes it).
 
 use super::Setting;
 use super::land::{Claim, Land};
 use super::noise::{self, World};
+use super::ports::{Port, PortKind};
 use crate::content::Flow;
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
 
-/// Flow speed of rivers and of brooks, in percent (brooks are narrower and quicker).
+/// Flow speed of rivers, in percent.
 const RIVER_SPEED: u16 = 100;
-const BROOK_SPEED: u16 = 150;
 /// A lake's still water deeper than this many columns in is deep water (not on the map's edge, so
 /// every side keeps its ways out), the shore three columns wide staying wadeable.
 const DEEP: i32 = 3;
@@ -246,15 +247,6 @@ pub(super) fn pond(land: &mut Land, rng: &mut Rng, size: (i32, i32)) {
     }
 }
 
-/// The 8-way direction closest to the vector `(dx, dy)` (in cells).
-fn heading(dx: i32, dy: i32) -> Dir {
-    let (ax, ay) = (dx.abs(), dy.abs());
-    // tan(22.5°) ≈ 5/12.
-    let sx = if ax * 12 > ay * 5 { dx.signum() } else { 0 };
-    let sy = if ay * 12 > ax * 5 { dy.signum() } else { 0 };
-    Dir::from_delta(sx, sy).unwrap_or(Dir::S)
-}
-
 /// Cells of the line from `a` to `b` (8-connected, both ends included).
 pub(super) fn line(a: Pos, b: Pos) -> Vec<Pos> {
     let (dx, dy) = ((b.x - a.x).abs(), -(b.y - a.y).abs());
@@ -323,69 +315,76 @@ pub(super) fn point_on(land: &Land, rng: &mut Rng, side: Dir, margin: i32) -> Po
     }
 }
 
-/// A brook running across the area from one side to another, one or two cells wide.
-///
-/// `road_ways` are the directions a road leaves the area (see `road.rs`). A brook never starts
-/// or ends on a side a road uses, so it crosses the road on a short bridge instead of running
-/// along it; with roads on every side there is no brook.
-pub(super) fn brook(land: &mut Land, rng: &mut Rng, road_ways: &[Dir]) {
-    let sides = [Dir::N, Dir::E, Dir::S, Dir::W];
-    let (from, to) = if road_ways.is_empty() {
-        let from = sides[rng.index(4)];
-        // Mostly across to the far side, sometimes round a corner.
-        let to = if rng.chance(70) {
-            from.opposite()
-        } else {
-            let i = sides.iter().position(|d| *d == from).unwrap_or(0);
-            sides[(i + if rng.chance(50) { 1 } else { 3 }) % 4]
-        };
-        (from, to)
-    } else {
-        // A diagonal road leaves through the corner: both of its sides are taken.
-        let taken = |side: Dir| {
-            road_ways.iter().any(|&way| {
-                let (dx, dy) = way.delta();
-                let (sx, sy) = side.delta();
-                (sx != 0 && sx == dx) || (sy != 0 && sy == dy)
-            })
-        };
-        let free: Vec<Dir> = sides.into_iter().filter(|&s| !taken(s)).collect();
-        match free.as_slice() {
-            [] => return,
-            [only] => (*only, *only),
-            _ => {
-                let from = free[rng.index(free.len())];
-                let to = if free.contains(&from.opposite()) {
-                    from.opposite()
-                } else {
-                    *free.iter().find(|&&s| s != from).unwrap_or(&from)
-                };
-                (from, to)
-            }
-        }
-    };
-    if from == to {
-        // One free side: a brook in and out of it would run along the road; leave it dry.
+/// How far a stream runs straight in from its port, square to the side.
+const STUB: i32 = 3;
+
+/// Lays the streams of the square: each stream port's stream (`ports`, its cells on the rim and
+/// a stub straight in) winding to a meeting place inside, as wide as at its port; a spring rises
+/// at the meeting place, and with `pond` (nowhere lower) the water stands there in a pond. All of
+/// it is shallow water, laid for good (a band's water, laid before, stays as it is), so a way is
+/// never blocked; the rim has a stream only at its ports. Draws from `rng` (the courses' stream)
+/// only where a stream runs.
+pub(super) fn streams(
+    land: &mut Land,
+    rng: &mut Rng,
+    ports: &[Port],
+    (spring, pond): (bool, bool),
+) {
+    let ports: Vec<Port> = (ports.iter().copied())
+        .filter(|p| p.kind == PortKind::Stream)
+        .collect();
+    if ports.is_empty() && !spring {
         return;
     }
-    let a = point_on(land, rng, from, 8);
-    let b = point_on(land, rng, to, 8);
-    let points = course(rng, a, b, 4, 10);
-    for pair in points.windows(2) {
-        let dir = heading(pair[1].x - pair[0].x, pair[1].y - pair[0].y);
-        let flow = Flow::new(dir, BROOK_SPEED);
-        // Two cells wide, the second beside the first across the way it runs, so the steps of
-        // a slanting stretch overlap.
-        let beside = if dir.delta().1 == 0 { (0, 1) } else { (1, 0) };
-        for p in line(pair[0], pair[1]) {
-            for q in [p, Pos::new(p.x + beside.0, p.y + beside.1)] {
-                if land.in_bounds(q) && land.claim(q) != Claim::Fixed {
-                    land.set_running(q, flow);
-                    land.set_claim(q, Claim::Fixed);
+    let (w, h) = (land.width(), land.height());
+    let meet = Pos::new(rng.range(w / 4, 3 * w / 4), rng.range(h / 3, 2 * h / 3));
+    let shallow = land.kit.shallow_water;
+    // The pond first: the streams run into it.
+    if pond {
+        let rx = rng.range(3, 5);
+        for p in land.blob(rng, meet, rx, (rx / 2).max(2), 250) {
+            wet(land, p, land.kit.water, false);
+        }
+    }
+    for port in ports {
+        let cells = port.cells((w, h));
+        let (ix, iy) = port.side.opposite().delta();
+        let inward = |p: Pos, k: i32| Pos::new(p.x + ix * k, p.y + iy * k);
+        for k in 0..=STUB {
+            for &p in &cells {
+                wet(land, inward(p, k), shallow, true);
+            }
+        }
+        // Across the way it runs: along the side, as its port's cells lie.
+        let beside = match port.side {
+            Dir::N | Dir::S => (1, 0),
+            _ => (0, 1),
+        };
+        let points = course(rng, inward(cells[0], STUB), meet, 2, 6);
+        for pair in points.windows(2) {
+            for p in line4(pair[0], pair[1]) {
+                for k in 0..port.width {
+                    wet(
+                        land,
+                        Pos::new(p.x + beside.0 * k, p.y + beside.1 * k),
+                        shallow,
+                        false,
+                    );
                 }
             }
         }
     }
+    wet(land, meet, shallow, false);
+}
+
+/// Lays `t` on `p` for good, unless it is off the map, already laid for good (a band, a pond),
+/// or on the rim and not `rim`.
+fn wet(land: &mut Land, p: Pos, t: crate::content::TerrainId, rim: bool) {
+    if !land.in_bounds(p) || (!rim && land.on_edge(p)) || land.claim(p) == Claim::Fixed {
+        return;
+    }
+    land.set(p, t);
+    land.set_claim(p, Claim::Fixed);
 }
 
 #[cfg(test)]
@@ -412,14 +411,6 @@ mod tests {
         assert_eq!(cells.first(), Some(&Pos::new(2, 1)));
         assert_eq!(cells.last(), Some(&Pos::new(9, -6)));
         assert!(cells.windows(2).all(|w| w[0].dist2(w[1]) == 1));
-    }
-
-    #[test]
-    fn headings_round_to_the_nearest_of_eight() {
-        assert_eq!(heading(10, 1), Dir::E);
-        assert_eq!(heading(10, 8), Dir::SE);
-        assert_eq!(heading(-1, -10), Dir::N);
-        assert_eq!(heading(-6, 5), Dir::SW);
     }
 
     #[test]

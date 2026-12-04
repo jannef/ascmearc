@@ -627,11 +627,12 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
   and opening), and a floor with seals one `seal N:` line per gate in the order they open: its
   mark, its cell with the side it opens from, and its stone (`--level grundleas:5 --campaign
   ascmearc`). It previews local areas of a campaign's overworld too, `--level
-  local:49,23`, `--campaign showcase` the default, with a `port SIDE KIND at OFFSET` line per
-  port (`mapgen/local/ports.rs`: where a road or a way crosses that side, the offset of its first
-  cell from the side's west or north end). `--edge "E:way@17,W:road@30"` replaces the routers'
+  local:49,23`, `--campaign showcase` the default, with a `port SIDE KIND at OFFSET, WIDTH wide` line
+  per port (`mapgen/local/ports.rs`: where a road, a way, or a stream crosses that side, the offset
+  of its first cell from the side's west or north end, and how many cells it takes). `--edge "E:way@17,W:road@30"` replaces the routers'
   ports on the sides it names (comma-separated `SIDE:KIND@OFFSET`; a side N, E, S, or W, a kind
-  `road` or `way`; the other sides keep theirs), to see how a square joins ports it is given.
+  `road`, `way`, or `stream`, a stream with its width after, `N:stream@40x2`, one to three cells,
+  one if not given; the other sides keep theirs), to see how a square joins ports it is given.
   Squares side by side, as one map: `ASCMEARC_AROUND=25,20 cargo test -p ascmearc-core --lib
   print_areas -- --ignored --nocapture` prints the 3×3 block of squares around a cell
   (docs/dev/overworld.md "Tune by eye").

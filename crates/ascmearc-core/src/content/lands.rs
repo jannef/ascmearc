@@ -1,10 +1,13 @@
 //! The lands of the overworld's local areas (`assets/data/lands.toml`; docs/dev/overworld.md):
 //! for each [`Landscape`] with a local area of its own, the generator that grows it and its
-//! numbers: its levels of the world fields (where woods, pines, rock, and pools stand), the chances of a pond, a brook, and ruins, the deer, the
-//! wild beast, and the glade kept clear around the middle. `mapgen/local/` builds by them.
+//! numbers: its levels of the world fields (where woods, pines, rock, and pools stand), its
+//! springs, the chances of a pond and ruins, the deer, the wild beast, and the glade kept clear
+//! around the middle. `mapgen/local/` builds by them.
 //!
 //! Every land has a table, and only lands: a road cell is made as the land of most of its
-//! neighbors, and river and lake cells have no local area. Without the file the lands are
+//! neighbors, and river and lake cells have no local area. One more table, `[mountains]`, holds
+//! only the springs of the cells that are neither walkable nor water (mountains, the volcano),
+//! which have no local area but where streams rise (`mapgen/local/fall.rs`). Without the file the lands are
 //! [`Lands::default`], the numbers the file held when it was made.
 
 use super::{ContentError, Landscape};
@@ -20,6 +23,9 @@ const LANDS: [Landscape; 6] = [
     Landscape::Hills,
     Landscape::Swamp,
 ];
+
+/// Springs per thousand mountain cells without the file.
+const MOUNTAIN_SPRINGS: u32 = 40;
 
 /// The landscapes that are not land: they get no table.
 const NOT_LANDS: [Landscape; 3] = [Landscape::Road, Landscape::River, Landscape::Lake];
@@ -87,8 +93,9 @@ pub struct LandDef {
     pub levels: FieldLevels,
     /// Percent chance of a pond.
     pub pond: u32,
-    /// Percent chance of a brook, where no river runs beside the area.
-    pub brook: u32,
+    /// Springs per thousand cells (`mapgen/local/fall.rs`): each a stream that runs down to the
+    /// water.
+    pub springs: u32,
     /// Percent chance of ruins (an outdoor vault).
     pub ruins: u32,
     /// How many deer graze, least and most.
@@ -102,6 +109,8 @@ pub struct LandDef {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Lands {
     lands: BTreeMap<Landscape, LandDef>,
+    /// Springs per thousand cells of mountains and the volcano.
+    mountains: u32,
 }
 
 impl Lands {
@@ -109,28 +118,36 @@ impl Lands {
     pub fn get(&self, landscape: Landscape) -> Option<&LandDef> {
         self.lands.get(&landscape)
     }
+
+    /// Springs per thousand cells that are neither walkable nor water (mountains, the volcano).
+    pub fn mountain_springs(&self) -> u32 {
+        self.mountains
+    }
 }
 
 impl Default for Lands {
     fn default() -> Self {
-        let land =
-            |kind, [canopy, age, height, wetness]: [i32; 4], (pond, brook, ruins), deer, glade| {
-                LandDef {
-                    kind,
-                    levels: FieldLevels {
-                        canopy,
-                        age,
-                        height,
-                        wetness,
-                    },
-                    pond,
-                    brook,
-                    ruins,
+        let land = |kind,
+                    [canopy, age, height, wetness]: [i32; 4],
+                    (pond, springs, ruins),
                     deer,
-                    beast: None,
-                    glade,
-                }
-            };
+                    glade| {
+            LandDef {
+                kind,
+                levels: FieldLevels {
+                    canopy,
+                    age,
+                    height,
+                    wetness,
+                },
+                pond,
+                springs,
+                ruins,
+                deer,
+                beast: None,
+                glade,
+            }
+        };
         let beast = |creature: &str| {
             Some(Beast {
                 creature: creature.to_string(),
@@ -141,14 +158,14 @@ impl Default for Lands {
             land(
                 LandKind::Plains,
                 [810, 675, 880, 1000],
-                (25, 10, 15),
+                (25, 8, 15),
                 (0, 1),
                 (4, 6),
             ),
             land(
                 LandKind::Grassland,
                 [720, 715, 920, 1000],
-                (45, 25, 15),
+                (45, 12, 15),
                 (1, 2),
                 (4, 6),
             ),
@@ -157,7 +174,7 @@ impl Default for Lands {
                 ..land(
                     LandKind::Forest,
                     [405, 590, 900, 1000],
-                    (25, 35, 15),
+                    (25, 15, 15),
                     (0, 2),
                     (7, 10),
                 )
@@ -167,7 +184,7 @@ impl Default for Lands {
                 ..land(
                     LandKind::DenseForest,
                     [320, 445, 900, 1000],
-                    (15, 25, 10),
+                    (15, 15, 10),
                     (0, 1),
                     (6, 8),
                 )
@@ -177,7 +194,7 @@ impl Default for Lands {
                 ..land(
                     LandKind::Hills,
                     [770, 410, 730, 1000],
-                    (15, 25, 30),
+                    (15, 30, 30),
                     (0, 0),
                     (4, 6),
                 )
@@ -192,6 +209,7 @@ impl Default for Lands {
         ];
         Self {
             lands: LANDS.into_iter().zip(lands).collect(),
+            mountains: MOUNTAIN_SPRINGS,
         }
     }
 }
@@ -202,12 +220,19 @@ struct LandSpec {
     generator: GeneratorSpec,
     levels: FieldLevels,
     pond: u32,
-    brook: u32,
+    springs: u32,
     ruins: u32,
     deer: (i32, i32),
     #[serde(default)]
     beast: Option<BeastSpec>,
     glade: (i32, i32),
+}
+
+/// The `[mountains]` table: only their springs.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MountainSpec {
+    springs: u32,
 }
 
 #[derive(Deserialize)]
@@ -229,10 +254,25 @@ impl Lands {
     /// creatures.
     fn parse(file: &str, text: &str, content: &super::Content) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);
-        let parsed: BTreeMap<String, LandSpec> =
+        let mut parsed: BTreeMap<String, toml::Value> =
             toml::from_str(text).map_err(|e| err(e.to_string()))?;
+        let mountains = match parsed.remove("mountains") {
+            Some(table) => {
+                let spec = MountainSpec::deserialize(table)
+                    .map_err(|e| err(format!("`[mountains]`: {e}")))?;
+                if spec.springs > 1000 {
+                    let n = spec.springs;
+                    return Err(err(format!(
+                        "`mountains.springs`: {n} is over 1000 per thousand"
+                    )));
+                }
+                spec.springs
+            }
+            None => MOUNTAIN_SPRINGS,
+        };
         let mut lands = BTreeMap::new();
         for (id, spec) in parsed {
+            let spec = LandSpec::deserialize(spec).map_err(|e| err(format!("`[{id}]`: {e}")))?;
             if let Some(not) = NOT_LANDS.iter().find(|l| l.id() == id) {
                 return Err(err(format!(
                     "`[{id}]`: a {} has no local area of its own, so no table",
@@ -253,6 +293,12 @@ impl Lands {
             let percent = |key: &str, n: u32| {
                 if n > 100 {
                     return Err(err(format!("`{id}.{key}`: {n} is over 100 percent")));
+                }
+                Ok(n)
+            };
+            let permille = |key: &str, n: u32| {
+                if n > 1000 {
+                    return Err(err(format!("`{id}.{key}`: {n} is over 1000 per thousand")));
                 }
                 Ok(n)
             };
@@ -288,7 +334,7 @@ impl Lands {
                 kind: spec.generator.kind,
                 levels: spec.levels,
                 pond: percent("pond", spec.pond)?,
-                brook: percent("brook", spec.brook)?,
+                springs: permille("springs", spec.springs)?,
                 ruins: percent("ruins", spec.ruins)?,
                 deer: range("deer", spec.deer)?,
                 beast,
@@ -302,7 +348,7 @@ impl Lands {
                 "`[{id}]` is missing: every land needs a table"
             )));
         }
-        Ok(Self { lands })
+        Ok(Self { lands, mountains })
     }
 }
 
@@ -343,7 +389,7 @@ mod tests {
             .expect("lands.toml")
             .to_string();
         let road = "[road]\ngenerator = { kind = \"plains\" }\npond = 0\n\
-                    brook = 0\nruins = 0\ndeer = [0, 0]\nglade = [4, 6]\n\
+                    springs = 0\nruins = 0\ndeer = [0, 0]\nglade = [4, 6]\n\
                     levels = { canopy = 0, age = 0, height = 0, wetness = 0 }\n";
         let cut = |land: &str| {
             let start = text.find(&format!("\n[{land}]\n")).expect(land);
@@ -373,6 +419,18 @@ mod tests {
             (
                 text.replacen("creature = \"boar\"", "creature = \"nobody\"", 1),
                 "`forest.beast.creature`: unknown creature `nobody`",
+            ),
+            (
+                text.replacen("springs = 8", "springs = 1008", 1),
+                "`plains.springs`: 1008 is over 1000",
+            ),
+            (
+                text.replacen("springs = 40", "springs = 4000", 1),
+                "`mountains.springs`: 4000 is over 1000",
+            ),
+            (
+                text.replacen("springs = 40", "springs = 4\nwells = 1", 1),
+                "`[mountains]`: unknown field `wells`",
             ),
             (
                 text.replacen("glade = [4, 6]", "glade = [6, 4]", 1),
