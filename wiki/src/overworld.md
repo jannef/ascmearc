@@ -98,8 +98,12 @@ cell:
   clearings, rocky hills with crags, [marsh](terrain.md#terrain-marsh) with pools and
   [reeds](terrain.md#terrain-reeds). There are roads, riverbanks, or lake shores along the sides
   where the overworld has them, and now and then ponds, brooks, ruins, or
-  [deer](creatures.md#creature-deer). Woods blend towards the neighbouring cells, so areas side by
-  side fit together.
+  [deer](creatures.md#creature-deer).
+- Areas side by side fit together. The woods, crags, and pools of all the areas are cut from one
+  big map, so a tree line or a line of crags that reaches the edge of one area carries on into the
+  next. Near a border between two lands the woods thin out or thicken halfway, and a riverbank or
+  lake shore runs on from one area into the next at the same width. The very edge of an area never
+  changes once the world is made.
 - A wood may hide a [boar](creatures.md#creature-boar), a deep wood a
   [lynx](creatures.md#creature-lynx), and the hills a [badger](creatures.md#creature-badger). These
   wild beasts leave you be unless you fall on them, and they are the kinds a ranger may keep as a
