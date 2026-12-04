@@ -188,7 +188,8 @@ pub(super) fn sneak_sources(content: &Content) -> String {
     let skills = content.weapon_skills();
     for (id, def) in skills.ids() {
         let mut had = 0;
-        for value in (10..=100).step_by(10) {
+        // Every value, so a step off the tens (a pair in data) has its row too.
+        for value in 1..=ascmearc_core::skills::MAX_VALUE {
             let step = skills.benefit(id, value).sneak;
             // Each row is one step, as the talents' are: daggers +1 at 30 and +1 more at 80.
             if step > had {

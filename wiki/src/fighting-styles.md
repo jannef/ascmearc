@@ -116,12 +116,13 @@ names.
 
 ## What a value gives
 
-As with weapon skills, the game never tells you in numbers what a value gives, and the benefits
-change every 10 of value (37 gives what 30 gives). These are the exact
-rules. A style's benefits add to those of the weapon skill you fight with:
+As with weapon skills, the game never tells you in numbers what a value gives. The table gives
+the benefits at every 10 of value, and between two rows they grow as a weapon skill's do (see
+[What a value gives](weapon-skills.md#what-a-value-gives)). These are the exact rules. A style's
+benefits add to those of the weapon skill you fight with:
 
 - **[To hit](combat.md#hitting)**, **[Damage](combat.md#damage)**, **Time**, **[Parry](combat.md#defence)**, **[Shield](combat.md#defence)**, and **Reload time** work as for
-  [weapon skills](weapon-skills.md#what-a-value-gives).
+  weapon skills.
 - **Critical damage**: a confirmed critical rolls its damage that many more times (×3 instead of
   ×2, ×4 at Great Weapon 100; see [Criticals](combat.md#criticals)).
 - **Main hand** and **Off hand**: the penalty to hit of each hand's blow with two weapons.

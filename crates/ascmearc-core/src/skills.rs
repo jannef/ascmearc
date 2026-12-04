@@ -584,8 +584,54 @@ pub enum Growth {
     /// the last of them (or past 0 without any).
     Steps { at: Vec<u16>, every: Option<u16> },
     /// A line through `points` (value, effect), ascending in value from 0, rounded down between
-    /// them and level after the last.
-    Curve(Vec<(u16, u16)>),
+    /// them and level after the last ([`Growth::curve`] checks them). Weapon skills' benefits
+    /// read the same (`content::weapon_skill`, #2839).
+    Curve(Vec<(u16, i32)>),
+}
+
+impl Growth {
+    /// A [`Growth::Curve`] through `points`, checked: at least two, the first at value 0, rising
+    /// in value (it interpolates between them). The error says what the points need.
+    pub(crate) fn curve(points: Vec<(u16, i32)>) -> Result<Growth, &'static str> {
+        if points.len() < 2 || points[0].0 != 0 {
+            return Err("needs at least two points, the first at value 0");
+        }
+        if points.windows(2).any(|w| w[0].0 >= w[1].0) {
+            return Err("has values that must rise from point to point");
+        }
+        Ok(Growth::Curve(points))
+    }
+
+    /// What it gives at value `value`.
+    pub fn at(&self, value: u16) -> i32 {
+        match self {
+            Growth::Steps { at, every } => {
+                let reached = at.iter().filter(|&&s| s <= value).count() as i32;
+                let last = at.last().copied().unwrap_or(0);
+                let more = match every {
+                    Some(every) if value > last => i32::from((value - last) / every),
+                    _ => 0,
+                };
+                reached + more
+            }
+            Growth::Curve(points) => {
+                let after = points.iter().position(|&(x, _)| x > value);
+                match after {
+                    // The first point is at 0, so a later one follows a reached one.
+                    Some(i) => {
+                        let ((x0, y0), (x1, y1)) = (points[i - 1], points[i]);
+                        let (x0, y0, x1, y1) =
+                            (i64::from(x0), i64::from(y0), i64::from(x1), i64::from(y1));
+                        // Rounded down, also where the curve falls or is below 0.
+                        let y = y0 + ((y1 - y0) * (i64::from(value) - x0)).div_euclid(x1 - x0);
+                        // Between two `i32`s, so within them.
+                        i32::try_from(y).unwrap_or_default()
+                    }
+                    None => points.last().map_or(0, |&(_, y)| y),
+                }
+            }
+        }
+    }
 }
 
 /// A passive effect of a skill and how it grows with the skill's value.
@@ -618,13 +664,8 @@ impl BenefitSpec {
                 if !self.steps.is_empty() || self.every.is_some() {
                     return Err("a benefit has `steps` and `every`, or a `curve`, not both".into());
                 }
-                if points.len() < 2 || points[0][0] != 0 {
-                    return Err("a `curve` needs at least two points, the first at value 0".into());
-                }
-                if points.windows(2).any(|w| w[0][0] >= w[1][0]) {
-                    return Err("a `curve`'s values must rise from point to point".into());
-                }
-                Growth::Curve(points.iter().map(|p| (p[0], p[1])).collect())
+                let points = points.iter().map(|p| (p[0], i32::from(p[1]))).collect();
+                Growth::curve(points).map_err(|e| format!("a `curve` {e}"))?
             }
             None => {
                 if self.steps.is_empty() && self.every.is_none() {
@@ -772,30 +813,7 @@ impl Effect {
 impl Benefit {
     /// What it gives at skill value `value`.
     pub fn at(&self, value: u16) -> i32 {
-        match &self.growth {
-            Growth::Steps { at, every } => {
-                let reached = at.iter().filter(|&&s| s <= value).count() as i32;
-                let last = at.last().copied().unwrap_or(0);
-                let more = match every {
-                    Some(every) if value > last => i32::from((value - last) / every),
-                    _ => 0,
-                };
-                reached + more
-            }
-            Growth::Curve(points) => {
-                let after = points.iter().position(|&(x, _)| x > value);
-                match after {
-                    // The first point is at 0, so a later one follows a reached one.
-                    Some(i) => {
-                        let ((x0, y0), (x1, y1)) = (points[i - 1], points[i]);
-                        let (x0, y0, x1, y1) =
-                            (i32::from(x0), i32::from(y0), i32::from(x1), i32::from(y1));
-                        y0 + (y1 - y0) * (i32::from(value) - x0) / (x1 - x0)
-                    }
-                    None => points.last().map_or(0, |&(_, y)| i32::from(y)),
-                }
-            }
-        }
+        self.growth.at(value)
     }
 }
 
