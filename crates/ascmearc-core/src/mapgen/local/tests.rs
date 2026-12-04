@@ -576,7 +576,13 @@ fn facing_rims_of_one_land_differ_no_more_than_rows_inside() {
         ((42, 19), (43, 19)),
     ];
     let (edge, inside) = edge_and_inside(&pairs, 0..6);
-    assert!(edge <= inside, "facing rims {edge}‰, rows inside {inside}‰");
+    // Measured at parity (152‰ against 155‰ here; 169‰ against 168‰ over seeds 6 to 30), so
+    // a little room keeps a tuning change from flipping it; rims made apart differ by about
+    // 400‰.
+    assert!(
+        edge <= inside * ONE_LAND / 100,
+        "facing rims {edge}‰, rows inside {inside}‰"
+    );
 }
 
 #[test]
@@ -594,6 +600,10 @@ fn facing_rims_of_two_lands_carry_on() {
         "facing rims {edge}‰, rows inside {inside}‰"
     );
 }
+
+/// How much more the facing rims of one land may differ than the lines next to them inside, in
+/// percent.
+const ONE_LAND: usize = 110;
 
 /// How much more the facing rims of two lands may differ than the lines next to them inside, in
 /// percent: measured at 101 (147‰ against 145‰; one land, 152‰ against 155‰), so a border
@@ -631,4 +641,3 @@ fn a_retry_never_changes_the_rim() {
     }
     assert!(compared > 50, "{compared}");
 }
-
