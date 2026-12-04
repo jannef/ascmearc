@@ -34,6 +34,13 @@ phrase = { text = "Sen iskut eivät päästä ääntä eivätkä vuodata verta."
 lore = { text = "Hän kantoi sitä kentälle ja toi kotiin laulun. Muut toivat kotiin haavat.", of = "2f6633" }
 phrase = { text = "Jokainen kuolema, jonka sen kantaja näkee, on hänen: niin maine kuin syykin.", of = "d5ca0b" }
 
+[ducal_ring]
+lore = { text = "Sen pinnassa on herttuoiden sinetti, kaiverrettu takaperin vahaa varten: torni tuhkan yllä. Renkaan sisällä se vala, jonka he sille vannoivat, on kulunut sileäksi, kaikki paitsi viimeinen sana: PIDÄ.", of = "695515" }
+phrase = { text = "Mikään kivi ei ota sen kantajaa.", of = "ac400f" }
+
+[ducal_ring.power]
+message = { text = "Kivi ei saa sinusta otetta.", of = "3f72d6" }
+
 [entbana]
 lore = { text = "Kivi, hihna ja vakaa silmä. Loput on lauluissa.", of = "6935f5" }
 phrase = { text = "Mitä suurempi vastus, sitä varmemmin ja kovemmin sen kivet siihen osuvat. Pieniä vastaan se on pelkkä linko.", of = "1b252e" }

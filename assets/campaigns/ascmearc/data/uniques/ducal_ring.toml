@@ -1,0 +1,20 @@
+# The Ducal Ring of Ascmearc (docs/design/first-victory.md §4; #2715): the seal of the dukes of the
+# march, which the last of them, undead in his hall in Heretogaburg, keeps as a trophy he carries
+# (data/creatures/last_duke.toml's gear). Finding it and carrying it out over Beorggeat is the
+# run's errand (data/endings/). A quest object (`quest = true`): once the player holds it, no
+# thief takes it, no keeper buys it, nothing harms it, no altar takes it, and a forgotten floor
+# hands it to the Mynster's altar step. There is no second one.
+#
+# A lord's ring of strong effects, written as designed (a unique follows no affix rule): a lord's
+# bearing and will, a guard of a lord's sort, the dead's cold kept off, and its one power: no
+# stone takes its wearer (a ward against Stiffening, the turning to stone). No curse.
+[[unique]]
+id = "ducal_ring"
+name = "the Ducal Ring of Ascmearc"
+object = "ducal_ring"
+quest = true
+affixes = ["of_the_lion=7", "of_the_sage=6", "hardened=3", "guarding=3"]
+level = 40
+resist = { necrotic = 50 }
+power = { ward = "stiffening", message = "The stone finds no hold on you.", phrase = "No stone takes its wearer." }
+lore = "Its face is the dukes' seal, cut backwards for the wax: a tower over the ash. Inside the band the oath they swore on it is worn smooth, all but the last word: KEEP."

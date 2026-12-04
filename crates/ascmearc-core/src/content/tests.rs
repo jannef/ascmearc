@@ -1142,6 +1142,7 @@ fn vaults_are_validated() {
             "crystal_garden",
             "crystal_hollow",
             "drakes_hoard",
+            "dukes_hall",
             "foremans_cabin",
             "gnaegans_midden",
             "grundwyrgens_mere",

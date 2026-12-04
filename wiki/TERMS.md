@@ -398,6 +398,8 @@ above.
 | The craftsperson's patron, a commission | `patron.md`, `patron.md#what-does-the-patron-want` |
 | The pedlar's offer, his wares | `npcs.md#the-pedlars-offer` |
 | Quest, quest log | `quests.md`, `quests.md#the-quest-log` |
+| The errand, the ducal ring, the last duke, Heretogaburg | `ascmearc.md#leaving-the-march` |
+| Ending, victory, leaving the march (Beorggeat) | `ascmearc.md#leaving-the-march` |
 | Sorts of creatures (a quest's), drawn quests | `quests.md#sorts-of-creatures`, `quests.md#drawn-quests` |
 | The Weyfarers' Gilde, bounties, ranks | `guild.md`, `guild.md#the-wanted`, `guild.md#ranks` |
 | **The game** | |

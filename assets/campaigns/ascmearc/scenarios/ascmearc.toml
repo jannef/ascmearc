@@ -1,10 +1,11 @@
 # The start of the Ascmearc (docs/design/campaign.md §5.1): on Beorggeat, the pass in the
-# western wall, on a November morning. Snow has closed the pass behind the player; the road
-# runs east to Cēaptūn, five road cells away.
+# western wall, on a November morning. Snow lies on the pass behind the player, but it can be
+# crossed: crossing back ends the run (data/endings/beorggeat.toml). The road runs east to
+# Cēaptūn, five road cells away.
 name = "The Ascmearc"
 description = "Come down through Beorggeat into the Ascmearc; the market town of Cēaptūn lies a short way east along the road."
 start_level = "ascmearc"
-arrival = "The pass opens on the Ascmearc. Far to the east, Fyrbeorg smokes."
+arrival = "The pass opens on the Ascmearc. Far to the east, Fyrbeorg smokes. Somewhere in the south-east the last duke keeps his ring."
 seed = 1
 character = { race = "human", gender = "female", class = "thief", name = "Eadgyth" }
 wield = ["lantern"]

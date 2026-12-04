@@ -296,6 +296,21 @@ Secret doors and [chests](chests.md) are commoner than elsewhere, and its rock g
 and gold for ore, so a [miner](mining.md) finds [gems](gems.md) more often. The eleventh floor's
 stairs down lead to [Gimmwīc](ascmearc.md#gimmwīc), the deep gnomes' town.
 
+## Heretogaburg
+
+**Heretogaburg**, the castle of the dukes of Ascmearc, stands on an island in Grægsæ in the
+south-east corner, at the end of a causeway from the lake's west shore. It is open from the start.
+Its eight floors are the most dangerous the march has outside the endless deep:
+[danger](dungeons.md#who-lives-there-and-how-many) 26 on the first floor and 2 more on each, 40
+on the eighth. The dead live there: ghoul lords, draugr lords, mummy lords, wraith lords, white
+ladies, and worse, and no one keeps a shop.
+
+The eighth floor holds the duke's hall: the last duke in his high seat, two of his housecarls at
+the dais, and a pale lady by the hearth. He carries the
+[ducal ring of Ascmearc](ascmearc.md#leaving-the-march), and he never leaves that floor. He is
+immune to poison and can never be turned to stone. His numbers are in the creature tables
+([the last duke](creatures.md#creature-last-duke)).
+
 ## Skeul Hir
 
 The **Skeul Hir** is their old way from

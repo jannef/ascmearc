@@ -27,6 +27,9 @@ arrival = { text = "Portaiden yläpuolelle on hakattu sanoja: mitkään portaat 
 [hellegeat]
 arrival = { text = "Kuumuus iskee kuin ovi. Ilma löyhkää tulikiveltä.", of = "192056" }
 
+[heretogaburg]
+arrival = { text = "Portissa kylmää ilmaa ja vanhan tuhkan haju. Jossain ylhäällä ovi sulkeutuu.", of = "6f81ae" }
+
 [lytelscraef]
 arrival = { text = "Luola haisee märältä kiveltä ja rotilta.", of = "316973" }
 

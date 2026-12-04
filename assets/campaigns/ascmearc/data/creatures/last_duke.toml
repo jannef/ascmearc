@@ -1,0 +1,67 @@
+# Campaign-owned (docs/design/campaign.md §3.6): the Ascmearc's own type, which only its files
+# may name.
+#
+# The last duke of Ascmearc (docs/design/first-victory.md §8; #2715): the last of his line, where
+# it counts. He betrayed his oaths and failed to keep the sacred order of the realm, and what was
+# sealed deep beneath the march now leaks up; he is cursed for it, a tragic undead lord bound to
+# his castle and his crimes, with a mind still in him. Once a run (`unique`), in no population:
+# only his hall (vaults/dukes_hall.toml) on Heretogaburg's last floor places him. He never leaves
+# his hall's floor (`budge = "never"`: no stair-follower). Immune to poison, as the undead are,
+# and to Stiffening: no stone takes him.
+#
+# He carries the ducal ring of Ascmearc as a trophy, not worn (so its ward is not his, and Steal
+# and the pilfering blows can lift it); his arms and armour are a duke's, rolled as gear is. His
+# numbers are the undead roster's formulas (#383) at level 40, a brute's, made a boss as the deep's
+# keepers are (xp_percent 200, a sure good drop).
+[[creature]]
+id = "last_duke"
+level = 40
+xp = 210
+xp_percent = 200
+rarity = "very_rare"
+loot = 100
+unique = true
+name = "the last duke"
+glyph = "Z"
+fg = "#d8b850"
+speed = 1050
+faction = "undead"
+tags = ["undead"]
+mind = true
+alignment = "evil"
+vision = "darkvision"
+sight = 12
+opens_doors = true
+footsteps = 100
+hearing = 12
+weight = 85000
+budge = "never"
+stats = { strength = 30, dexterity = 20, toughness = 32, intelligence = 24, willpower = 34, presence = 34 }
+base_hp = 180
+natural = { defence = 3, protection = 2, name = "dead flesh" }
+resist = { cold = 50 }
+immune = ["poison", "stiffening"]
+everlasting = true
+weapon_skills = { long_blades = 9, duelist = 4 }
+blood = "#302818"
+[creature.attack]
+damage = "4d8"
+damage_type = "bludgeoning"
+name = "gauntlet"
+verb = "strikes"
+to_hit = 10
+on_hit = [{ drain = "willpower", points = 1, chance = 15, difficulty = 20 }]
+[[creature.gear]]
+chance = 100
+one_of = ["long_sword"]
+keep = "wield"
+magic = 100
+[[creature.gear]]
+chance = 100
+one_of = ["plate_armour"]
+keep = "wear"
+magic = 100
+[[creature.gear]]
+chance = 100
+one_of = ["unique:ducal_ring"]
+keep = "carry"

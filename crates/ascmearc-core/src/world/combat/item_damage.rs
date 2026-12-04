@@ -87,7 +87,8 @@ impl World {
 
     /// The objects protected for the quests' sake: what a quest asks to be brought or
     /// delivered, a fixed quest's until it is done for good (before it is given too: the
-    /// chalice lies in its barrow first), a rolled quest's drawn object while it is active. A
+    /// chalice lies in its barrow first), a rolled quest's drawn object while it is active, and
+    /// the object of every unique marked `quest = true`, always (the ducal ring, #2715). A
     /// quest's reward is among them only when another quest asks for it.
     pub(in crate::world) fn quest_objects(&self) -> BTreeSet<ObjectId> {
         quest_objects(&self.content, &self.state.quests)
@@ -108,6 +109,7 @@ pub(crate) fn quest_objects(
             true => None,
         })
         .map(|(object, _)| object)
+        .chain(content.quest_unique_objects())
         .collect()
 }
 
