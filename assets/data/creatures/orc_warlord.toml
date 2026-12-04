@@ -21,7 +21,7 @@ weight = 130000
 stats = { strength = 28, dexterity = 15, toughness = 28, intelligence = 11, willpower = 17, presence = 16 }
 base_hp = 182
 on_eat = { message = "This orc meat is rank!", vomit = 30, train = { strength = 18 } }
-weapon_skills = { axes = 8, sword_and_board = 3 }
+weapon_skills = { axes = 80, sword_and_board = 30 }
 racial_weapon = "battle_axe"
 [[creature.gear]]
 chance = 80

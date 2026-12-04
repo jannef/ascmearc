@@ -984,15 +984,13 @@ impl World {
         let fair = profile.is_some() && !dummy;
         // Caught unawares (`surprise.rs`): a sneak attack, and the target aware after it.
         let missile = matches!(kind, AttackKind::Ranged | AttackKind::Thrown);
-        // A lurk's blow finds a creature not hunting the player unawares (`thief.rs`). A blow
-        // after the first of a multi-attack keeps what its first found (`ambush.rs`), and catches
-        // no one again.
+        // A blow after the first of a multi-attack keeps what its first found (`ambush.rs`), and
+        // catches no one again.
         let held = self.sequence_unaware(attacker, target);
         let unaware = match held {
             Some(unaware) => fair && unaware,
             None => {
-                let unaware =
-                    fair && (self.unaware(target, attacker) || self.lurked(attacker, target));
+                let unaware = fair && self.unaware(target, attacker);
                 self.hold_sequence(attacker, target, unaware);
                 unaware
             }
@@ -1118,7 +1116,7 @@ impl World {
             self.provoke_court(target);
             self.break_empathy(target);
         }
-        // An attack the player dodged (Dexterity or Dodge made it miss) trains tumbling.
+        // An attack the player dodged (Dexterity or Dodge made it miss) trains Dodging.
         let dodged = blow.is_some_and(|b| {
             matches!(
                 b.strike,
@@ -1263,7 +1261,7 @@ impl World {
             return false;
         };
         let me = self.player_mut();
-        let marks = rules.earned(success, level, me.weapon_skills.rank(skill));
+        let marks = rules.earned(success, level, me.weapon_skills.value(skill));
         let marks = (marks * percent + 50) / 100;
         // The stance: aggressive and frenzy ×1.25.
         let marks = content.stance_def(me.fought_as(&content)).marks(marks);
@@ -1274,7 +1272,7 @@ impl World {
         if marks > 0 {
             let old = me.weapon_skills.clone();
             if me.weapon_skills.train(table, skill, marks) {
-                // What the ranks taught before they rose, for the news of what they teach now.
+                // What the values taught before they rose, for the news of what they teach now.
                 let new = std::mem::replace(&mut self.player_mut().weapon_skills, old);
                 let before = self.state.player().weapon_abilities(&content);
                 self.player_mut().weapon_skills = new;
@@ -1285,8 +1283,8 @@ impl World {
         false
     }
 
-    /// The news of the player's weapon skill `risen` (a rank gained), and of the weapon abilities
-    /// the ranks teach that the player did not know `before`: "You feel more skilled with long
+    /// The news of the player's weapon skill `risen` (a step gained), and of the weapon abilities
+    /// the values teach that the player did not know `before`: "You feel more skilled with long
     /// blades. You have learned the deep cut."
     pub(super) fn ranks_news(
         &mut self,

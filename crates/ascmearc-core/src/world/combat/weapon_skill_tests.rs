@@ -13,7 +13,7 @@ use crate::combat::{Category, Strike};
 use crate::content::{ContentFiles, WeaponSkillId};
 use crate::equipment;
 use crate::replay::Replay;
-use crate::weapon_skills::{Training, WeaponSkills};
+use crate::weapon_skills::{Trained, WeaponSkills};
 use crate::world::*;
 
 const TERRAIN: &str = r##"
@@ -86,7 +86,7 @@ weight = 4000
 faction = "vermin"
 base_hp = 1000
 attack = { damage = "1d2", name = "bite", verb = "bites" }
-weapon_skills = { unarmed = 3 }
+weapon_skills = { unarmed = 30 }
 
 [[creature]]
 id = "deer"
@@ -287,17 +287,17 @@ fn skill(w: &World, name: &str) -> WeaponSkillId {
     w.content().weapon_skills().id(name).expect(name)
 }
 
-fn training(w: &World, name: &str) -> Training {
+fn training(w: &World, name: &str) -> Trained {
     w.state.player().weapon_skills.get(skill(w, name))
 }
 
-/// Sets the player's rank and marks in skill `name`.
-fn set(w: &mut World, name: &str, rank: u8, marks: u32) {
+/// Sets the player's value and marks in skill `name`.
+fn set(w: &mut World, name: &str, value: u16, marks: u32) {
     let id = skill(w, name);
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("the player");
     let mut skills = me.weapon_skills.clone();
-    skills.raise(id, rank);
+    skills.raise(id, value);
     skills.train(w.content.weapon_skills(), id, marks);
     me.weapon_skills = skills;
 }
@@ -323,21 +323,21 @@ fn blows_earn_marks_more_for_a_hit_and_fewer_as_the_rank_rises() {
         let outcome = w.apply(&Action::Move(Dir::E));
         let strike = players_strike(&w, &outcome).expect("the player struck");
         let after = training(&w, "long_blades");
-        let earned = rules.earned(strike.is_hit(), UNLEVELLED, before.rank);
+        let earned = rules.earned(strike.is_hit(), UNLEVELLED, before.value);
         if strike.is_hit() {
             hits += 1;
         } else {
             misses += 1;
         }
-        if after.rank == before.rank {
+        if after.value == before.value {
             assert_eq!(after.marks, before.marks + earned, "{strike:?}");
         } else {
             ranks += 1;
-            assert_eq!(after.rank, before.rank + 1);
+            assert_eq!(after.value, before.value + 10);
             let need = w
                 .content()
                 .weapon_skills()
-                .need(skill(&w, "long_blades"), before.rank);
+                .need(skill(&w, "long_blades"), before.value);
             assert_eq!(Some(before.marks + earned - after.marks), need);
         }
     }
@@ -348,12 +348,18 @@ fn blows_earn_marks_more_for_a_hit_and_fewer_as_the_rank_rises() {
     // A miss earns 1 mark, a hit 3; at rank 0 against level 1 no more (never above 100 %).
     assert_eq!(rules.earned(false, UNLEVELLED, 0), 1);
     assert_eq!(rules.earned(true, UNLEVELLED, 0), 3);
-    assert_eq!(rules.earned(true, UNLEVELLED, 1), 3);
-    // Against level-1 opponents a rank 6 sword learns nothing more.
-    set(&mut w, "long_blades", 6, 0);
+    assert_eq!(rules.earned(true, UNLEVELLED, 10), 3);
+    // Against level-1 opponents a value 60 sword learns nothing more.
+    set(&mut w, "long_blades", 60, 0);
     w.apply(&Action::Move(Dir::E));
     w.apply(&Action::Move(Dir::E));
-    assert_eq!(training(&w, "long_blades"), Training { rank: 6, marks: 0 });
+    assert_eq!(
+        training(&w, "long_blades"),
+        Trained {
+            value: 60,
+            marks: 0
+        }
+    );
     // The dummy fights the player, and creatures do not train.
     let dummy = &w.state.actors[&ActorId(1)];
     assert!(dummy.weapon_skills.is_empty());
@@ -379,10 +385,10 @@ fn an_aggressive_stance_counts_a_hits_marks_for_more() {
         let outcome = w.apply(&Action::Move(Dir::E));
         let strike = players_strike(&w, &outcome).expect("the player struck");
         let after = training(&w, "long_blades");
-        if after.rank != before.rank {
+        if after.value != before.value {
             continue;
         }
-        let earned = stance.marks(rules.earned(strike.is_hit(), UNLEVELLED, before.rank));
+        let earned = stance.marks(rules.earned(strike.is_hit(), UNLEVELLED, before.value));
         assert_eq!(after.marks, before.marks + earned, "{strike:?}");
         hits += i32::from(strike.is_hit());
     }
@@ -394,22 +400,22 @@ fn stronger_opponents_teach_no_more_than_the_full_marks() {
     // A level-6 golem against long blades 1: five levels above, still the plain marks (#1095).
     let mut w = world_on("#####\n#.@g#\n#####\n");
     arm(&mut w, &["sword"]);
-    set(&mut w, "long_blades", 1, 0);
+    set(&mut w, "long_blades", 10, 0);
     let rules = *w.content().weapon_skills().marks().expect("marks");
-    assert_eq!(rules.percent(6, 1), 100);
+    assert_eq!(rules.percent(6, 10), 100);
     let outcome = w.apply(&Action::Move(Dir::E));
     let strike = players_strike(&w, &outcome).expect("the player struck");
-    let earned = rules.earned(strike.is_hit(), 6, 1);
+    let earned = rules.earned(strike.is_hit(), 6, 10);
     assert_eq!(earned, if strike.is_hit() { 3 } else { 1 });
     assert_eq!(
         training(&w, "long_blades"),
-        Training {
-            rank: 1,
+        Trained {
+            value: 10,
             marks: earned
         }
     );
-    // A level-1 dummy at rank 1 teaches the plain marks.
-    assert_eq!(rules.earned(true, UNLEVELLED, 1), 3);
+    // A level-1 dummy at value 10 teaches the plain marks.
+    assert_eq!(rules.earned(true, UNLEVELLED, 10), 3);
 }
 
 #[test]
@@ -417,13 +423,13 @@ fn a_rank_gained_is_said_and_raises_no_other_skill() {
     let mut w = world_on(YARD);
     arm(&mut w, &["sword"]);
     // One mark short of long blades 3; short blades has marks of its own.
-    set(&mut w, "long_blades", 2, 189);
+    set(&mut w, "long_blades", 20, 189);
     set(&mut w, "short_blades", 0, 5);
     w.apply(&Action::Move(Dir::E));
-    assert_eq!(training(&w, "long_blades").rank, 3);
+    assert_eq!(training(&w, "long_blades").value, 30);
     // Related skills stay as they were: short blades keeps its marks, great blades untrained.
-    assert_eq!(training(&w, "short_blades"), Training { rank: 0, marks: 5 });
-    assert_eq!(training(&w, "great_blades"), Training::default());
+    assert_eq!(training(&w, "short_blades"), Trained { value: 0, marks: 5 });
+    assert_eq!(training(&w, "great_blades"), Trained::default());
     let said = messages(&w);
     let long = (said.iter())
         .position(|m| m == "You feel more skilled with long blades.")
@@ -539,12 +545,12 @@ fn a_shield_bash_is_a_blow_with_the_shield_that_trains_shield_bashing() {
             }
         }
         let after = training(&w, "shield_bash");
-        assert!(after.marks > before.marks || after.rank > before.rank);
+        assert!(after.marks > before.marks || after.value > before.value);
     }
     assert!(hit && missed);
     // Bashing trained shield bashing, and nothing of the sword's.
-    assert!(w.state.player().weapon_skills.get(bash) != Training::default());
-    assert_eq!(training(&w, "long_blades"), Training::default());
+    assert!(w.state.player().weapon_skills.get(bash) != Trained::default());
+    assert_eq!(training(&w, "long_blades"), Trained::default());
 }
 
 #[test]
@@ -556,7 +562,7 @@ fn ranks_change_to_hit_damage_threat_defence_and_cost() {
     let untrained = me(&w).melee(&content);
     let defence = w.perception().own_defence();
     // Long blades 8: +5 to hit, +5 damage, threat 20 → 19, and +4 parry with the sword.
-    set(&mut w, "long_blades", 8, 0);
+    set(&mut w, "long_blades", 80, 0);
     let trained = me(&w).melee(&content);
     assert_eq!(trained.to_hit, untrained.to_hit + 5);
     assert_eq!(trained.bonus, untrained.bonus + 5);
@@ -567,7 +573,7 @@ fn ranks_change_to_hit_damage_threat_defence_and_cost() {
     );
     assert_eq!(w.perception().own_defence(), defence + 4);
     // Sword and Board 2 adds 1 to the buckler's Shield bonus.
-    set(&mut w, "sword_and_board", 2, 0);
+    set(&mut w, "sword_and_board", 20, 0);
     assert_eq!(w.perception().own_defence(), defence + 5);
     let dv = w.defence_of(w.player_id());
     assert_eq!(
@@ -576,7 +582,7 @@ fn ranks_change_to_hit_damage_threat_defence_and_cost() {
     );
     // Crossbows 2: shots hit better and reloading takes a tenth less.
     let shot = me(&w).ranged(&content).expect("a crossbow");
-    set(&mut w, "crossbows", 2, 0);
+    set(&mut w, "crossbows", 20, 0);
     let trained_shot = me(&w).ranged(&content).expect("a crossbow");
     assert_eq!(trained_shot.to_hit, shot.to_hit + 1);
     let player = w.player_id();
@@ -596,7 +602,7 @@ fn ranks_change_to_hit_damage_threat_defence_and_cost() {
         w.attack_price(player, ActionKind::Melee, dagger, blow),
         6000
     );
-    set(&mut w, "daggers", 7, 0);
+    set(&mut w, "daggers", 70, 0);
     assert_eq!(
         w.attack_price(player, ActionKind::Melee, dagger, blow),
         5400
@@ -642,10 +648,10 @@ fn an_attack_is_priced_as_it_begins_so_a_rank_it_earns_quickens_only_the_next() 
         w.attack_price(player, ActionKind::Melee, me.weapon_item(&content), skills)
     };
     let need = content.weapon_skills().skill(skill(&w, "daggers")).need[6];
-    set(&mut w, "daggers", 6, need - 1);
+    set(&mut w, "daggers", 60, need - 1);
     let (was, start) = (blow_price(&w), energy(&w));
     w.apply(&Action::Move(Dir::E));
-    assert_eq!(training(&w, "daggers").rank, 7, "the blow made the rank");
+    assert_eq!(training(&w, "daggers").value, 70, "the blow made the value");
     let now = blow_price(&w);
     assert!(now < was, "rank 7 is quicker");
     assert_eq!(
@@ -671,11 +677,15 @@ fn an_attack_is_priced_as_it_begins_so_a_rank_it_earns_quickens_only_the_next() 
         shoot + w.reload_price(player, skills)
     };
     let need = content.weapon_skills().skill(skill(&w, "crossbows")).need[1];
-    set(&mut w, "crossbows", 1, need - 1);
+    set(&mut w, "crossbows", 10, need - 1);
     let dummy = Pos::new(3, 2);
     let (was, start) = (shot_price(&w), energy(&w));
     w.apply(&Action::Fire(dummy));
-    assert_eq!(training(&w, "crossbows").rank, 2, "the shot made the rank");
+    assert_eq!(
+        training(&w, "crossbows").value,
+        20,
+        "the shot made the value"
+    );
     let now = shot_price(&w);
     assert!(now < was, "rank 2 reloads quicker");
     assert_eq!(
@@ -693,8 +703,8 @@ fn creatures_fight_with_the_ranks_their_type_gives() {
     let w = world_on("#####\n#.@r#\n#####\n");
     let content = w.content().clone();
     let rat = &w.state.actors[&ActorId(1)];
-    assert_eq!(rat.weapon_skills.rank(skill(&w, "unarmed")), 3);
-    // Unarmed 3: +2 to hit and +1 damage on its bite.
+    assert_eq!(rat.weapon_skills.value(skill(&w, "unarmed")), 30);
+    // Unarmed 30: +2 to hit and +1 damage on its bite.
     let bite = content
         .creature(rat.creature)
         .attack
@@ -706,11 +716,11 @@ fn creatures_fight_with_the_ranks_their_type_gives() {
         (profile.to_hit, profile.bonus),
         (plain.to_hit + 2, plain.bonus + 1)
     );
-    // The built-in kobolds: spears 1, and the archer bows 1.
+    // The built-in kobolds: spears 10, and the archer bows 10.
     let builtin = builtin();
     let kobold = builtin.creature_id("kobold").expect("kobold");
     let spears = builtin.weapon_skills().id("spears").expect("spears");
-    assert_eq!(builtin.creature(kobold).weapon_skills.rank(spears), 1);
+    assert_eq!(builtin.creature(kobold).weapon_skills.value(spears), 10);
 }
 
 fn ranks_of(character: &str, seed: u64) -> WeaponSkills {
@@ -728,32 +738,32 @@ fn starting_ranks_come_from_race_and_class_and_never_move_the_stats() {
     // A human warrior: long blades 2, the same for the same seed.
     let warrior = ranks_of("human,male,warrior", 7);
     assert_eq!(warrior, ranks_of("human,male,warrior", 7));
-    assert_eq!(warrior.rank(id("long_blades")), 2);
+    assert_eq!(warrior.value(id("long_blades")), 20);
     // An elf ranger: bows 1 + 2, long blades 1 from the race, short blades 1 from the class
     // and nothing more.
     let ranger = ranks_of("elf,female,ranger", 3);
-    assert_eq!(ranger.rank(id("bows")), 3);
-    assert_eq!(ranger.rank(id("long_blades")), 1);
-    assert_eq!(ranger.rank(id("short_blades")), 1);
-    assert_eq!(ranger.rank(id("crossbows")), 0);
+    assert_eq!(ranger.value(id("bows")), 30);
+    assert_eq!(ranger.value(id("long_blades")), 10);
+    assert_eq!(ranger.value(id("short_blades")), 10);
+    assert_eq!(ranger.value(id("crossbows")), 0);
     // A thief: daggers 2 and thrown 1.
     let thief = ranks_of("human,female,thief", 1);
-    assert_eq!(thief.rank(id("daggers")), 2);
-    assert_eq!(thief.rank(id("thrown")), 1);
+    assert_eq!(thief.value(id("daggers")), 20);
+    assert_eq!(thief.value(id("thrown")), 10);
     // A berserker takes axes 2 or great blades 2, by the seed, never both.
     let (axes, great) = (id("axes"), id("great_blades"));
-    let picks: Vec<(u8, u8)> = (0..40)
+    let picks: Vec<(u16, u16)> = (0..40)
         .map(|seed| {
             let r = ranks_of("half_orc,male,berserker", seed);
-            (r.rank(axes), r.rank(great))
+            (r.value(axes), r.value(great))
         })
         .collect();
-    // Half-orcs have axes 1 of their own: 3 with the choice, else 1 (and great blades 2).
+    // Half-orcs have axes 10 of their own: 30 with the choice, else 10 (and great blades 20).
     assert!(
-        picks.iter().all(|&p| p == (3, 0) || p == (1, 2)),
+        picks.iter().all(|&p| p == (30, 0) || p == (10, 20)),
         "{picks:?}"
     );
-    assert!(picks.contains(&(3, 0)) && picks.contains(&(1, 2)));
+    assert!(picks.contains(&(30, 0)) && picks.contains(&(10, 20)));
     // Starting ranks roll from their own stream: without them the stats are the same.
     let mut files = ContentFiles::builtin();
     for table in ["races", "classes"] {
@@ -808,8 +818,8 @@ fn weapon_skills_are_saved_hashed_and_replayed() {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert!(training(&w, "long_blades") != Training::default());
-    assert!(training(&w, "shield_bash") != Training::default());
+    assert!(training(&w, "long_blades") != Trained::default());
+    assert!(training(&w, "shield_bash") != Trained::default());
     // The replay verifies, bashes and all.
     let replayed = Replay::from_json(&replay.to_json())
         .expect("json")
@@ -827,9 +837,9 @@ fn weapon_skills_are_saved_hashed_and_replayed() {
     let loaded = crate::save::decode(&bytes, content.clone()).expect("loads");
     assert_eq!(loaded.state(), w.state());
     assert_eq!(loaded.state_hash(), w.state_hash());
-    // A save with ranks this content cannot have is refused.
+    // A save with values this content cannot have (past 999) is refused.
     let mut broken = w.state().clone();
     let me = broken.actors.get_mut(&player).expect("the player");
-    me.weapon_skills = serde_json::from_str("[{\"rank\":11}]").expect("parses");
+    me.weapon_skills = serde_json::from_str("[{\"value\":1000}]").expect("parses");
     assert!(World::from_state(content.clone(), broken).is_err());
 }

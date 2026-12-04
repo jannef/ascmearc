@@ -2,7 +2,7 @@
 # text the talents screen shows: plain, exact, said to "sinä". The effects' lines are messages:
 # `bars_slot.<slot>.refused` (something put on in a barred slot), `reprieve.message` (saved from
 # death), `temperature_speed.bands.<n>.slower`/`.faster` (cold blood entering band n),
-# `take_up_skills.news` and `weapon_ranks.news` (what a class talent hands out). Game terms keep the screens' words,
+# `take_up_skills.news` and `weapon_values.news` (what a class talent hands out). Game terms keep the screens' words,
 # lowercase inside a sentence as `messages/describe.toml` writes them (suojaus +1, väistö,
 # kimmotus, torjunta, a skill's or a stat's word); another talent is named by its
 # `lexicon/talent.toml` name, capitalized ("Halkaisu-kyvyn"). "(a spell, paid in mana)" is
@@ -360,7 +360,7 @@ description = { text = "Harmaakääpiöiden synkkä lahja: voit hetkeksi haihtua
 description = { text = "Vaikea sairastua: myrkky jättää sinut pikemmin, ja karistat taudit helpommin.", of = "a839af" }
 
 [early_mastery]
-description = { text = "Mitä asetaitosi ja taistelutyylisi opettavat, tulee sinulle astetta aiemmin.", of = "aaf367" }
+description = { text = "Mitä asetaitosi ja taistelutyylisi opettavat, tulee sinulle kymmenen pistettä aiemmin.", of = "51d5af" }
 
 [elemental_ward]
 description = { text = "Karistat osan yhden alkuaineen vahingosta.", of = "2f465d" }
@@ -420,7 +420,7 @@ description = { text = "Kauhu purkautuu sinne, minne tähtäät (loitsu, maksaa 
 description = { text = "Ajatuksesi kulkevat nopeammin ja kylmemmin: olet ovelampi, manasi ulottuu syvemmälle, ja se palaa pikemmin.", of = "9f199e" }
 
 [fencing]
-description = { text = "Miekkailumestarisi opit pysyvät mukanasi: taistelet kaksintaistelijana astetta parempana kuin olet.", of = "2dfba3" }
+description = { text = "Miekkailumestarisi opit pysyvät mukanasi: taistelet kaksintaistelijana kymmenen pistettä parempana kuin olet.", of = "e497dd" }
 
 [ferocity]
 description = { text = "Örkkiveri on kuumaa: pahoin haavoittuneena lyöt kovempaa.", of = "9df2e2" }
@@ -692,7 +692,7 @@ description = { text = "Puolituisen onni: pahasti harhaan menevän iskun voi yri
 
 
 [lurk]
-description = { text = "Väijy (kyky): vihollinen, joka astuu viereesi, saa heti iskusi, yllätettynä, ellei se jo jahdannut sinua.", of = "25d9ca" }
+description = { text = "Väijyt: odottaessasi sinua on vaikeampi nähdä, ja vihollinen, joka astuu viereesi sinua huomaamatta, saa heti iskusi yllätettynä.", of = "3114fc" }
 
 [mage_armour]
 description = { text = "Voiman suojus ympärilläsi, kun et käytä haarniskaa: kimmotus +2 torjuntaasi.", of = "03514c" }
@@ -1066,6 +1066,9 @@ description = { text = "Askeliasi on vaikea kuulla, ja kuormattomana ne eivät p
 [skill_focus]
 description = { text = "Sinulla on erityinen lahja yhteen osaamaasi ammattiin: valitsemasi taito lasketaan korkeammaksi kuin pelkkä harjoitus antaisi, vaikka harjoitus ulottuisi kuinka pitkälle.", of = "4a72ea" }
 
+[skulk]
+description = { text = "Pysyttelet asioiden laidoilla, missä katseet liukuvat ohitsesi eivätkä askeleesi kuulu.", of = "fa415d" }
+
 [slayers_oath]
 description = { text = "Olet vannonut jahtaavasi olentolajia, jota vastaan olet vannoutunut: hyökkäyksesi niitä vastaan ovat yhä varmempia ja tappavampia, ja jokainen surmaamasi lasketaan valojesi hyväksi.", of = "926502" }
 
@@ -1249,7 +1252,7 @@ description = { text = "Viritat ansoja (kyky): nuolista laukaisulangan, puupölk
 [travelled_hands]
 description = { text = "Olet taistellut sillä, mitä käteen sattui, kaikilla tavoilla: tunnet vähän jokaista asetta ja jokaista tyyliä.", of = "c72296" }
 
-[travelled_hands.effects.weapon_ranks]
+[travelled_hands.effects.weapon_values]
 news = { text = "Kätesi tuntevat vähän jokaista asetta.", of = "8b59b6" }
 
 [treasure_hunter]
@@ -1349,7 +1352,7 @@ description = { text = "Olet harjoitellut yhdellä aselajilla, kunnes se osuu ma
 description = { text = "Hallitsemallasi lähitaisteluaseella iskusi löytävät ratkaisevan kohdan useammin.", of = "729bc9" }
 
 [weapon_specialization]
-description = { text = "Taistelet valitsemallasi aseella kuin olisit astetta harjaantuneempi kuin olet.", of = "d26925" }
+description = { text = "Taistelet valitsemallasi aseella kuin olisit kymmenen pistettä harjaantuneempi kuin olet.", of = "4eecae" }
 
 [whirling_charge]
 description = { text = "Rynnäkkösi raivaa kujan: jokainen vihollinen reittisi vieressä saa iskun ohittaessasi, kukin kerran, ennen kuin se, jota kohti ryntäät, saa omansa.", of = "b58c52" }

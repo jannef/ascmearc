@@ -10,10 +10,10 @@
 //! `words` and `use` lines say a prayer its own way (`world/faith/pray.rs`).
 //!
 //! A faith's **side** is good (a goodly faith), evil (a wicked one), or none: by its face (holy
-//! good, dark evil, none none) unless its file sets `side` (`good`, `evil`, or `unaligned`). An
-//! altar of its side is its faithful's own (`content/altar.rs`), and one of the other side is
-//! heresy (`world/faith/heresy.rs`). An altar a level names for it glows with its `glow` and is
-//! described by its `altar_description`.
+//! good, dark evil, none none) unless its file sets `side` (`good`, `evil`, or `unaligned`). Only
+//! an altar of the faith itself is its faithful's own (`content/altar.rs`); one of the other side
+//! is heresy (`world/faith/heresy.rs`), and any other faith's living altar refuses the prayer.
+//! An altar named for it glows with its `glow` and is described by its `altar_description`.
 //!
 //! The table is optional: without it nobody has a faith, and a race may not name one.
 
@@ -37,6 +37,8 @@ enum FaceSpec {
     Holy,
     /// The Dark and the powers under the hills.
     Dark,
+    /// The thing that hums at a crude altar (#2887): of no side.
+    Alien,
     /// Nothing that answers as a god does (the Frogs Beyond, the Big Ones).
     None,
 }
@@ -46,6 +48,7 @@ impl FaceSpec {
         match self {
             FaceSpec::Holy => Some(Face::Holy),
             FaceSpec::Dark => Some(Face::Dark),
+            FaceSpec::Alien => Some(Face::Alien),
             FaceSpec::None => None,
         }
     }
@@ -58,7 +61,7 @@ pub enum Listens {
     /// Anywhere.
     #[default]
     Anywhere,
-    /// Only beside a living altar, at the plain price (the Big Ones).
+    /// Only at its own living altar, at the plain price (the Big Ones).
     Altar,
 }
 
@@ -68,7 +71,8 @@ pub enum Listens {
 pub enum NeedsFace {
     /// A holy one (the paladin: a Light church's knight).
     Holy,
-    /// Any face but none (the priest serves a god).
+    /// A god's face, holy or dark (the priest serves a god); never none, and never the alien
+    /// face of a crude altar, which is no god a priest serves (#2887).
     Any,
 }
 
@@ -77,7 +81,7 @@ impl NeedsFace {
     pub fn allows(self, face: Option<Face>) -> bool {
         match self {
             NeedsFace::Holy => face == Some(Face::Holy),
-            NeedsFace::Any => face.is_some(),
+            NeedsFace::Any => matches!(face, Some(Face::Holy | Face::Dark)),
         }
     }
 }
@@ -116,7 +120,7 @@ pub struct FaithWords {
     /// Said when a heretic is taken in: the new god's.
     #[serde(default)]
     pub taken: Option<String>,
-    /// Pray's clause beside a living altar of its side.
+    /// Pray's clause beside a living altar of its own.
     #[serde(default)]
     pub near: Option<String>,
     /// Pray's clause beside a living altar of the other side: the warning.
@@ -265,7 +269,8 @@ pub struct FaithDef {
     /// Who answers it (the prayer's faces); `None`: nothing does as a god does.
     pub face: Option<Face>,
     /// Its side: good (a goodly faith), evil (a wicked one), neutral (an unaligned one), or
-    /// none. Every altar of its side is its faithful's own.
+    /// none. Heresy is between good and evil only; an altar of its side is still no altar of
+    /// its faithful's unless it is the faith's own.
     pub side: Option<Alignment>,
     /// The light of an altar named for it; `None`: its side's.
     pub glow: Option<LightId>,
@@ -368,7 +373,7 @@ impl Faiths {
                 (Some(side), _) => Some(side.side()),
                 (None, Some(Face::Holy)) => Some(Alignment::Good),
                 (None, Some(Face::Dark)) => Some(Alignment::Evil),
-                (None, None) => None,
+                (None, Some(Face::Alien) | None) => None,
             };
             defs.push(FaithDef {
                 id: spec.id,

@@ -3,9 +3,30 @@
 # being asked (its wrath), and tired (Pray's clause), heresy's wrath and its taking in, Pray's
 # clause beside an altar of each side, worship (said, given nothing more, done for the day, and
 # Pray's clause where a prayer is worship), an offering taken (gladly, some of it left, an insult, and
-# Pray's clause where offerings lie), each use answered, in the holy or the dark face's words,
+# Pray's clause where offerings lie), each use answered, in the holy, the dark, or the alien face's words,
 # and what Pray does at each band of favour. The dark face's twist (a cure passed on, a hex sent
 # back) is said as vaguely as English.
+
+[words.alien]
+nothing = { text = "Sinulla ei ole mitään pyydettävää siltä, mikä hurisee.", of = "f025d0" }
+pray = { text = "Polvistut. Kivet alkavat hurista.", of = "0f61a6" }
+stranger = { text = "Jokin täällä hurisee sinulle.", of = "975bed" }
+unheard = { text = "Kivet hurisevat, mutta eivät sinulle.", of = "f431d8" }
+tired = { text = "Se, mikä hurisee, on kuullut sinulta paljon viime aikoina.", of = "a6ecf2" }
+weary = { text = "Hurina muuttuu kitkeräksi.", of = "dbca32" }
+heresy = { text = "Jokin hurisee kaukana ja vaikenee.", of = "546cfe" }
+taken = { text = "Jokin hurisee nyt sinussa eikä lakkaa.", of = "b02d1f" }
+near = { text = "Täällä jokin hurisee.", of = "895623" }
+forsake = { text = "Tämä ei ole paikka, jossa rukoilet. Täällä rukoileminen on sen hylkäämistä, mikä hurisee sinulle.", of = "0f31d1" }
+worship = { text = "Huriset kivien mukana.", of = "5c1522" }
+worship_full = { text = "Se, mikä hurisee, on saanut palvonnastasi kaiken, mitä se haluaa.", of = "058846" }
+worship_today = { text = "Se, mikä hurisee, on jo saanut palvontasi tänään.", of = "75d243" }
+worship_here = { text = "Täällä voit hurista kivien mukana.", of = "df1eea" }
+sacrifice = { text = "Uhrilahjasi on poissa. Ilma maistuu tinalta.", of = "871575" }
+sacrifice_great = { text = "Uhrilahjasi on poissa, ja kivet hurisevat kovempaa.", of = "1aa985" }
+spurned = { text = "Osa siitä jää koskematta.", of = "6757ff" }
+offended = { text = "Hurina lakkaa. Uhrilahjasi on loukkaus.", of = "4b675d" }
+offerings_here = { text = "Alttarilla on uhrilahjoja.", of = "23a604" }
 
 [words.dark]
 nothing = { text = "Sinulla ei ole mitään pyydettävää pimeydeltä.", of = "e1a37c" }
@@ -50,38 +71,47 @@ offended = { text = "Uhrilahjasi on loukkaus.", of = "a86362" }
 offerings_here = { text = "Alttarilla on uhrilahjoja.", of = "23a604" }
 
 [use.disease]
+alien = { text = "Tauti jättää sinut, ja ihoasi kihelmöi.", of = "adcc9a" }
 dark = { text = "Tauti jättää sinut ja löytää toisen.", of = "4b88cc" }
 holy = { text = "Tauti jättää sinut.", of = "24fb3e" }
 
 [use.hunger]
+alien = { text = "Nälkäsi on poissa. Et muista syöneesi.", of = "4fa11c" }
 dark = { text = "Olet ähkyyn asti täynnä.", of = "af68db" }
 holy = { text = "Olet kylläinen.", of = "e09e62" }
 
 [use.mana]
+alien = { text = "Mielesi täyttyy matalasta hurinasta.", of = "395b6c" }
 dark = { text = "Mielesi täyttyy kylmällä selkeydellä.", of = "b4f45d" }
 holy = { text = "Mielesi täyttyy.", of = "61b9e5" }
 
 [use.poison]
+alien = { text = "Myrkky jättää sinut, ja ilma maistuu tinalta.", of = "d17d8d" }
 dark = { text = "Myrkky jättää sinut ja löytää toisen.", of = "3c78b1" }
 holy = { text = "Myrkky jättää sinut.", of = "8ac699" }
 
 [use.release]
+alien = { text = "Sinut päästetään irti, kuin sinua ei olisi koskaan pidelty.", of = "f80aef" }
 dark = { text = "Vapaudut, ja se palaa lähettäjälleen.", of = "a6d173" }
 holy = { text = "Vapaudut.", of = "9dae86" }
 
 [use.restoration]
+alien = { text = "Sinut palautetaan ennallesi. Sen tekee jokin, joka ei ole koskaan nähnyt sinua.", of = "58b53b" }
 dark = { text = "Se, mikä vietiin, otetaan takaisin.", of = "c08f77" }
 holy = { text = "Tunnet olevasi taas ehjä.", of = "8e9bce" }
 
 [use.wounds]
+alien = { text = "Haavasi sulkeutuvat, ja uusi iho hurisee.", of = "d30813" }
 dark = { text = "Haavasi sulkeutuvat, ja ne tuntuvat kylmiltä.", of = "211ca4" }
 holy = { text = "Haavasi sulkeutuvat.", of = "c2be56" }
 
 [use.curse]
+alien = { text = "Se, mikä sinua sitoi, putoaa pois, kuin se olisi unohtanut sinut.", of = "2e9bed" }
 dark = { text = "Se, mikä sinua sitoi, päästää irti vastahakoisesti.", of = "c0a10f" }
 holy = { text = "Se, mikä sinua sitoi, päästää irti.", of = "65bacd" }
 
 [use.identify]
+alien = { text = "Tiedät, mitä kannat, mutta et sitä, miten tiedät.", of = "0de29d" }
 dark = { text = "Pimeys kertoo sinulle, mitä kannat.", of = "bc4050" }
 holy = { text = "Näet kantamasi sellaisina kuin ne ovat.", of = "6e9540" }
 

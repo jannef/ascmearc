@@ -108,7 +108,10 @@ bard's enhancements on top, a replay), `content/song.rs`. Rules read a benefit t
 (the actor's skills plus what magic items' skill affixes and talents add, Skill focus's chosen
 skill and Master of none's every one, `Skills::effect_with`), never
 `Skills::effect` directly. Each effect is read in one place: Dodge in
-`Actor::defence`, quiet in the hearing check (`world/turn/hearing.rs`), listen in `Actor::listen`, burden in
+`Actor::defence`, sidestep (Dodging, #2829: points on the check that avoids a known trap) in
+`World::sidestep_modifier` (`world/skills/sidestep.rs`), fall (Dodging: points off a fall into a pit
+or through a collapsing floor, never below 1) in `World::broken_fall` (`world/skills/fall.rs`; tests
+`fall_tests.rs` and `world/fixtures/collapse_tests.rs`), quiet in the hearing check (`world/turn/hearing.rs`), listen in `Actor::listen`, burden in
 `World::burdened` (`Burden::slow_eased`), travel in `World::step_price`, bargain (Negotiation,
 #666) in `world/people/shop.rs`, identify (Appraise; trained at all, below) in
 `world/skills/appraise.rs`, kick (athletics: Strength for kicking a door in) in `World::kick_door`, speed
@@ -367,7 +370,16 @@ it, `Use::Climb` per climb out (Escape artist 100 %, Athletics 50 % and no effec
 #1032: a step into a neutral creature that keeps its post, an automatic Dexterity check against
 11 plus its Willpower modifier, one more `Use::Wriggle` at 50 %; tests `wriggle_tests.rs`).
 
-## Tumble: only real dodges
+## Dodging: three ladders, interleaved
+
+Dodging (`data/skills/dodging.toml`; Tumble until #2829) gives Dodge (+1 at 20, 40, 60, 80, 100,
+then every 25), sidestep (+1 at 10, 30, 50, 70, 90, then every 50), and fall (1 off at 15 and 65,
+then every 50): the owner asked for the minor bonuses on thresholds of their own, between Dodge's,
+so something improves often as the skill grows. The wiki's `skill-dodging.md` table lists every
+step in order. Tests: `world/skills/sidestep_tests.rs` (`dodging_adds_to_the_check_on_steps_of_its_own`),
+`world/skills/fall_tests.rs`, `world/fixtures/collapse_tests.rs`.
+
+### Only real dodges
 
 A blow at the player is a dodge, said "You dodge" and trained as `Use::Dodge`, only when
 `combat::strike` attributes the miss to the Dexterity or Dodge category (`Defence::why_missed`).

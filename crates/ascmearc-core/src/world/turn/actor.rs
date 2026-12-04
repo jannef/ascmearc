@@ -747,7 +747,7 @@ impl Actor {
     /// Its Defence: 10 plus its Dexterity modifier (capped by the worn
     /// armour that allows the least and by its `burden`, the burden it suffers: the lowest cap
     /// wins), the best armour, shield, and parry of what it wears and wields (each with what its
-    /// own affixes add), its natural armour ([`Actor::hide`]), the Dodge its skills give (tumble),
+    /// own affixes add), its natural armour ([`Actor::hide`]), the Dodge its skills give (dodging),
     /// and the Dodge, Deflection, and natural armour its magic items give. Weapon skills add:
     /// the wielded weapon's skill to its parry; and so does the fighting style its hands are in
     /// (a duelist's parry, sword and board's shield, added to a held
@@ -1078,7 +1078,8 @@ impl Actor {
     }
 
     /// Its Hide, on the hider's side of every noticing check against it
-    /// (`world/combat/notice.rs`): its Stealth's `hide` and its talents' `hide` (Shadow-wise).
+    /// (`world/combat/notice.rs`): its Stealth's `hide` and its talents' `hide` (Shadow-wise,
+    /// Skulk).
     /// A creature has no talents: its skill's alone.
     pub fn hiding(&self, content: &Content) -> i32 {
         self.skill_effect(content, Effect::Hide) + self.talent_mods(content).stealth.hide
@@ -1086,7 +1087,7 @@ impl Actor {
 
     /// Its Quiet, on the mover's side of the hearing checks of its steps and doors
     /// (`world/turn/hearing.rs`): its Stealth's `quiet` and its talents' `quiet` (Light step,
-    /// Silent tread, Heavy-footed).
+    /// Skulk, Silent tread, Heavy-footed).
     pub fn quiet(&self, content: &Content) -> i32 {
         self.skill_effect(content, Effect::Quiet) + self.talent_mods(content).stealth.quiet
     }
@@ -1138,23 +1139,23 @@ impl Actor {
         def.bash.as_ref().map(|a| (stack.object, a))
     }
 
-    /// What its rank in weapon skill `skill` gives (nothing for no skill).
+    /// What its value in weapon skill `skill` gives (nothing for no skill).
     pub fn benefit(&self, content: &Content, skill: Option<WeaponSkillId>) -> Benefit {
         let Some(id) = skill else {
             return Benefit::default();
         };
         let table = content.weapon_skills();
-        let rank = self.weapon_skills.rank(id);
+        let value = self.weapon_skills.value(id);
         if self.talents.is_empty() {
-            return table.benefit(id, rank);
+            return table.benefit(id, value);
         }
-        // Talents: Stylist reads a style's ranks higher, Weapon focus and
+        // Talents: Stylist reads a style's value higher, Weapon focus and
         // its kind add to the chosen skill's benefits, Deadly aim and its kind to a role's; a
         // free bash grows more likely only where there is one.
         let def = table.skill(id);
         let talents = self.talent_mods(content);
-        let (extra, ranks) = talents.offence.weapon_benefit(&def.id, def.role, rank);
-        let base = table.benefit(id, TalentMods::raised(rank, ranks));
+        let (extra, by) = talents.offence.weapon_benefit(&def.id, def.role, value);
+        let base = table.benefit(id, TalentMods::raised(value, by));
         let bash = if base.bash > 0 { extra.bash } else { 0 };
         let mut benefit = base.plus(Benefit { bash, ..extra });
         // Tempered (a Metal-born's pick): the weapon skill it knows best threatens lower.
@@ -1166,7 +1167,7 @@ impl Actor {
     }
 
     /// Whether weapon skill `id` is one it knows best (Tempered): a weapon skill, no fighting
-    /// style nor shield skill, held at a rank no other weapon skill of it beats.
+    /// style nor shield skill, held at a value no other weapon skill of it beats.
     pub fn knows_best(&self, content: &Content, id: WeaponSkillId) -> bool {
         let table = content.weapon_skills();
         let weapon = |w: WeaponSkillId| {
@@ -1175,11 +1176,11 @@ impl Actor {
                 Role::Melee | Role::Unarmed | Role::Launcher | Role::Thrown
             )
         };
-        let rank = self.weapon_skills.rank(id);
-        rank > 0
+        let value = self.weapon_skills.value(id);
+        value > 0
             && weapon(id)
             && (self.weapon_skills.trained())
-                .all(|(other, _)| !weapon(other) || self.weapon_skills.rank(other) <= rank)
+                .all(|(other, _)| !weapon(other) || self.weapon_skills.value(other) <= value)
     }
 
     /// The weapon skill of its melee blows: the wielded weapon's, else unarmed (bare hands and

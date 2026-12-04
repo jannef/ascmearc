@@ -62,30 +62,31 @@ pub(super) struct Switches {
 }
 
 impl Actor {
-    /// Its rank in weapon skill or style `skill` as weapon abilities read it: its own, raised by a
-    /// weapon talent's ranks (Stylist, Fencing) and by Early mastery; an untrained skill stays 0.
-    pub fn ability_rank(&self, content: &Content, skill: WeaponSkillId) -> u8 {
-        let rank = self.weapon_skills.rank(skill);
-        if rank == 0 || self.talents.is_empty() {
-            return rank;
+    /// Its value in weapon skill or style `skill` as weapon abilities read it: its own, raised
+    /// by a weapon talent's `value` (Stylist, Fencing) and by Early mastery; an untrained skill
+    /// stays 0.
+    pub fn ability_value(&self, content: &Content, skill: WeaponSkillId) -> u16 {
+        let value = self.weapon_skills.value(skill);
+        if value == 0 || self.talents.is_empty() {
+            return value;
         }
         let def = content.weapon_skills().skill(skill);
         let talents = self.talent_mods(content);
-        let (_, ranks) = talents.offence.weapon_benefit(&def.id, def.role, rank);
-        let raised = i32::from(TalentMods::raised(rank, ranks)) + talents.offence.ability_ranks;
-        u8::try_from(raised.max(0)).unwrap_or(u8::MAX)
+        let (_, by) = talents.offence.weapon_benefit(&def.id, def.role, value);
+        let raised = i32::from(TalentMods::raised(value, by)) + talents.offence.ability_value;
+        u16::try_from(raised.max(0)).unwrap_or(u16::MAX)
     }
 
     /// The weapon abilities it knows, each once, with the skill it is listed under (the first
-    /// of the ability's skills, in skill order, whose rank teaches it), in skill order, then
-    /// rank, then path order: the abilities menu's order.
+    /// of the ability's skills, in skill order, whose value teaches it), in skill order, then
+    /// value, then path order: the abilities menu's order.
     pub fn weapon_abilities(&self, content: &Content) -> Vec<(WeaponSkillId, WeaponAbilityId)> {
-        let mut known: Vec<(WeaponSkillId, u8, WeaponAbilityId)> = Vec::new();
+        let mut known: Vec<(WeaponSkillId, u16, WeaponAbilityId)> = Vec::new();
         for (skill, _) in self.weapon_skills.trained() {
-            let rank = self.ability_rank(content, skill);
-            for (id, ability) in content.weapon_abilities_for(skill, rank) {
+            let value = self.ability_value(content, skill);
+            for (id, ability) in content.weapon_abilities_for(skill, value) {
                 if !known.iter().any(|&(_, _, k)| k == id) {
-                    known.push((skill, ability.rank, id));
+                    known.push((skill, ability.value, id));
                 }
             }
         }
@@ -102,8 +103,8 @@ impl Actor {
     ) -> Vec<WeaponAbilityId> {
         let mut found: Vec<WeaponAbilityId> = (skills.trained())
             .flat_map(|skill| {
-                let rank = self.ability_rank(content, skill);
-                content.weapon_abilities_for(skill, rank).map(|(id, _)| id)
+                let value = self.ability_value(content, skill);
+                content.weapon_abilities_for(skill, value).map(|(id, _)| id)
             })
             .collect();
         found.sort();
@@ -624,10 +625,10 @@ impl World {
             .collect()
     }
 
-    /// The dev action `rank:SKILL:N` ([`crate::action::Action::SetRank`]): the player's rank in
-    /// weapon skill or style `skill` becomes `rank`, said as a rank risen is, with what the ranks
-    /// teach. Takes no time.
-    pub(in crate::world) fn set_rank_dev(&mut self, skill: &str, rank: u8) -> Spent {
+    /// The dev action `weapon:SKILL:N` ([`crate::action::Action::SetWeaponValue`]): the player's
+    /// value in weapon skill or style `skill` becomes `value`, said as a value risen is, with
+    /// what the values teach. Takes no time.
+    pub(in crate::world) fn set_weapon_value_dev(&mut self, skill: &str, value: u16) -> Spent {
         let content = self.content.clone();
         let table = content.weapon_skills();
         let Some(id) = table.id(skill) else {
@@ -635,7 +636,7 @@ impl World {
             return Spent::Nothing;
         };
         let before = self.state.player().weapon_abilities(&content);
-        self.player_mut().weapon_skills.raise(id, rank);
+        self.player_mut().weapon_skills.raise(id, value);
         self.ranks_news(id, &before);
         self.say_news();
         Spent::NoTime

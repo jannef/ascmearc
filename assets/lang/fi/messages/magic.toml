@@ -9,7 +9,7 @@ begin_to_write = { text = "Alat kirjoittaa.", of = "4e1c4d" }
 blank_scroll_gone = { text = "Tyhjä käärö on poissa.", of = "cf6703" }
 bolt_needs_a_way = { text = "Salama tarvitsee suunnan: `effect:ID@X,Y>X,Y`, ei seinään.", of = "be3143" }
 bolt_strikes_nothing = { text = "Salama ei osu mihinkään.", of = "38af4f" }
-cannot_cast_while = { text = "Olet {status:nom}: et voi loitsia nyt.", of = "5e9c8a" }
+cannot_cast_while = { text = "Et voi loitsia {spell:par}, kun olet {status:nom}.", of = "f087d8" }
 cannot_lead_more = { text = "Et voi johtaa useampia.", of = "bbc4bd" }
 cannot_make_sense = { text = "Et saa siitä selvää.", of = "1fdeee" }
 cannot_read = { text = "Et osaa lukea {what:counted_par}.", of = "709fa5" }

@@ -512,7 +512,7 @@ fn up_wedertorr_to_her_side_replays_exactly() {
         &mut replay,
         &format!(
             "quest_done:taken_under_the_hill quest_done:rowan_for_the_wizard \
-             quest_given:{QUARREL} xp:400000 levelup:auto rank:long_blades:10 rank:sword_and_board:10 use_tool"
+             quest_given:{QUARREL} xp:400000 levelup:auto weapon:long_blades:100 weapon:sword_and_board:100 use_tool"
         ),
     );
     let t = content.dungeon(BRANCH).expect("Wedertorr");

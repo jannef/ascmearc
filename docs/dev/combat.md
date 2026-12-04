@@ -38,7 +38,7 @@ after it. Healing and status ticks run as the scheduler moves the clock (`World:
 `World::fallen`, so their names and words still resolve). Data: objects `damage`, `threat`,
 `crit`, `to_hit`, `strength`, `finesse` (`Attack::finesse`: `Profile::melee` adds Dexterity to hit instead of Strength, the damage keeps Strength; thrown it changes nothing), `parry`, `armour`, `max_dex`, `shield` (`content/object.rs`);
 creatures `base_hp`, `attack` (`NaturalAttack`; its `to_hit`, `threat`, and `crit` set by role,
-`docs/dev/creatures.md` "Variance by role"; an armed type has no flat to-hit: its weapon skill's ranks aim its weapon, #1169), `natural` (`Hide`; a race's `natural` is the
+`docs/dev/creatures.md` "Variance by role"; an armed type has no flat to-hit: its weapon skill's value aims its weapon, #1169), `natural` (`Hide`; a race's `natural` is the
 player's instead, `Actor::hide(content, race)`, and a race's `resist` adds to the creature
 type's, `docs/dev/character-creation.md`); races and classes `hp`; a
 scenario without a character `hp`. Hit points live on `Actor` (`hp`, `hp_base`, `regen`;
@@ -180,10 +180,11 @@ cleave's next), `Leaves` (`World::opportunist`), `Approaches` (`World::gatekeepe
 hostile that steps up beside a gatekeeper, from `World::step_up(id, from)` at the end of
 `ai.rs::creature_steps`, after the trap; each gatekeeper it was not beside before strikes;
 `World::gatekeeper_odds` decides who is one and how often: `FreeBlows::gatekeeper` (a class
-switch, Brace, a lurk) every time, the Gatekeeper gift's `OffenceMods::gatekeeper_one_in` scaled by
+switch, Brace) every time, the Gatekeeper gift's `OffenceMods::gatekeeper_one_in` scaled by
 `StanceDef::gatekeeper` percent, capped at always, #1094; `gatekeeper_draw` draws once the blow
 would be struck, from the stream `gatekeeper/<keeper>/<mover>/<second>` derived on demand, so no
-other stream moves).
+other stream moves). The player lying in wait with Lurk (`thief.rs::lies_in_wait`: waiting, the
+mover has not noticed them, one a turn) strikes the mover as a gatekeeper does, with no draw.
 Callers: `World::attack` (creatures) and
 `player_attacks` run the first and second blows, then `World::after_attack(attacker, target,
 parried)`, which strikes the cleave or riposte and follows cleaves while `Cleaved` gives more;

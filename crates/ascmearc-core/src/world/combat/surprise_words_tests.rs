@@ -57,10 +57,8 @@ fn a_blow_on_a_sleeper_says_so_once() {
 
 #[test]
 fn a_blow_that_catches_the_awake_unawares_says_so_in_its_own_line() {
-    // Lying in wait (the thief's Lurk), the goblin not hunting them: no check, no other line.
+    // The goblin has not noticed the player: no check, no other line.
     let mut w = world(120, Rules::Shipped);
-    let id = goblin(&w, 2);
-    w.technique.lurk = Some(id);
     let said = strike(&mut w);
     assert_eq!(naming(&said, "unsuspecting").len(), 1, "{said:?}");
     assert!(
@@ -87,7 +85,6 @@ fn the_blow_after_the_sneak_attack_finds_it_aware() {
     let mut w = world(120, Rules::Shipped);
     let (player, id) = (w.state.player, goblin(&w, 2));
     w.state.actors.get_mut(&id).expect("goblin").hp = 10_000;
-    w.technique.lurk = Some(id);
     let blow = |w: &mut World| {
         let profile = w.state.player().melee(&w.content);
         let mut events = Vec::new();
@@ -95,7 +92,6 @@ fn the_blow_after_the_sneak_attack_finds_it_aware() {
         caught(&events)
     };
     assert_eq!(blow(&mut w), Some(Caught::Unaware));
-    w.technique.lurk = None;
     assert_eq!(blow(&mut w), None, "aware now: a plain blow");
 }
 
@@ -138,7 +134,7 @@ fn a_spell_that_rolls_to_hit_says_so_too() {
     let mut files = ContentFiles::builtin();
     files.insert(
         "data/spells/arcane_bolt.toml",
-        "[[spell]]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
+        "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
          level = 6\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n\
          shape = \"ray\"\nresolution = \"attack\"\nrange = 10\ndamage = \"3d6\"\n",
     );

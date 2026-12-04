@@ -1,12 +1,12 @@
 //! The weapon skills tables, from `data/weapon_skills.toml`: the
-//! skills and what trains them, the marks each rank asks for, and what each rank gives; the
-//! fighting styles: their configurations and what each rank gives (two-weapon penalties included); and the
-//! starting ranks of races and classes, as data writes them.
+//! skills and what trains them, the marks each step of value asks for, and what each value gives;
+//! the fighting styles: their configurations and what each value gives (two-weapon penalties
+//! included); and the starting values of races and classes, as data writes them.
 
 use super::order;
 use super::util::{Term, anchored, capital, link, thousands};
 use ascmearc_core::content::{
-    Benefit, ClassDef, Content, Grip, MAX_RANK, MOST_PERCENT, Role, TwoShields, TwoWeapons,
+    Benefit, ClassDef, Content, Grip, MOST_PERCENT, Role, STEP, TwoShields, TwoWeapons,
     WeaponSkillDef, WeaponSkillId, WeaponSkillTable,
 };
 use ascmearc_core::dice::Dice;
@@ -85,24 +85,26 @@ pub fn skills(content: &Content) -> String {
 }
 
 /// How marks are earned: what an attempt and a hit earn, how the opponent's level scales it,
-/// and the marks each rank asks for along each curve.
+/// and the marks each step of value asks for along each curve.
 pub fn marks(content: &Content) -> String {
     let table = content.weapon_skills();
     let Some(rules) = table.marks() else {
         return String::new();
     };
     let mut out = format!(
-        "Every attempt earns **{}** {}, and a hit **{}** more. Against an opponent below your \
-         rank you earn **{}%** less for each level between you, down to nothing; against one at \
-         your rank or above, the full marks (**{}%**, never more):\n\n",
+        "Every attempt earns **{}** {}, and a hit **{}** more. Your skill weighs against the \
+         opponent's level as one level for every **{}** of its value (rounded down: 57 is 5). \
+         Against an opponent below that you earn **{}%** less for each level between you, down \
+         to nothing; against one at it or above, the full marks (**{}%**, never more):\n\n",
         rules.attempt,
         if rules.attempt == 1 { "mark" } else { "marks" },
         rules.hit,
+        rules.level_value,
         rules.per_level,
         MOST_PERCENT
     );
     let differences: Vec<i32> = (-5..=5).collect();
-    out.push_str("| The opponent's level against your rank |");
+    out.push_str("| The opponent's level against your value's |");
     for d in &differences {
         let cell = match d {
             0 => "the same".to_string(),
@@ -114,9 +116,9 @@ pub fn marks(content: &Content) -> String {
     out.push_str("\n|---|");
     out.push_str(&":---:|".repeat(differences.len()));
     out.push('\n');
-    // The rank in the middle of the ladder, so the opponent's level can be anything around it.
-    let rank = 5u8;
-    let level = |d: i32| (i32::from(rank) + d) as u32;
+    // A value in the middle of the ladder, so the opponent's level can be anything around it.
+    let value = 5 * rules.level_value;
+    let level = |d: i32| (i32::from(value / rules.level_value) + d) as u32;
     for (label, row) in [
         ("Marks", None),
         ("A miss earns", Some(false)),
@@ -125,15 +127,15 @@ pub fn marks(content: &Content) -> String {
         let _ = write!(out, "| {label} |");
         for d in &differences {
             let cell = match row {
-                None => format!("{}%", rules.percent(level(*d), rank)),
-                Some(hit) => rules.earned(hit, level(*d), rank).to_string(),
+                None => format!("{}%", rules.percent(level(*d), value)),
+                Some(hit) => rules.earned(hit, level(*d), value).to_string(),
             };
             let _ = write!(out, " {cell} |");
         }
         out.push('\n');
     }
     let curves = table.curves();
-    out.push_str("\n| Rank |");
+    out.push_str("\n| Value |");
     for name in curves.keys() {
         let name = capital(name);
         let _ = write!(out, " {name} marks | {name}, in all |");
@@ -141,11 +143,11 @@ pub fn marks(content: &Content) -> String {
     out.push_str("\n|:---:|");
     out.push_str(&":---:|:---:|".repeat(curves.len()));
     out.push('\n');
-    for rank in 1..=MAX_RANK {
-        let _ = write!(out, "| {rank} |");
+    for step in 1..=need_steps(curves) {
+        let _ = write!(out, "| {} |", step * usize::from(STEP));
         for need in curves.values() {
-            let one = need[usize::from(rank - 1)];
-            let all: u32 = need[..usize::from(rank)].iter().sum();
+            let one = need[step - 1];
+            let all: u32 = need[..step].iter().sum();
             let _ = write!(out, " {} | {} |", thousands(one), thousands(all));
         }
         out.push('\n');
@@ -161,7 +163,7 @@ pub fn dummies(content: &Content) -> String {
         .collect();
     rows.sort_by(|a, b| a.0.name.cmp(&b.0.name));
     let mut out = String::from(
-        "| Dummy | Level | Marks | Blows, bashes, kicks, and throws up to rank | Shots up to rank \
+        "| Dummy | Level | Marks | Blows, bashes, kicks, and throws up to | Shots up to \
          | Missiles ruined |\n|---|:---:|:---:|:---:|:---:|:---:|\n",
     );
     for (c, t) in rows {
@@ -240,10 +242,20 @@ fn penalty(p: i32) -> String {
     }
 }
 
-/// A table of ranks 1 to 10 of skill `id`: the [`COLUMNS`] it has, and for a style that eases
-/// the two-weapon penalties the penalty of each hand at each rank.
+/// The values a benefit table has a row for: 10, 20, ..., 100 (each step of [`STEP`]).
+fn values() -> impl Iterator<Item = u16> {
+    (1..=10).map(|step| step * STEP)
+}
+
+/// How many steps a need curve has (all curves have as many).
+fn need_steps(curves: &std::collections::BTreeMap<String, [u32; 10]>) -> usize {
+    curves.values().next().map_or(0, |need| need.len())
+}
+
+/// A table of values 10 to 100 of skill `id`: the [`COLUMNS`] it has, and for a style that eases
+/// the two-weapon penalties the penalty of each hand at each value.
 pub(super) fn rank_table(table: &WeaponSkillTable, id: WeaponSkillId) -> String {
-    let ranks: Vec<Benefit> = (1..=MAX_RANK).map(|r| table.benefit(id, r)).collect();
+    let ranks: Vec<Benefit> = values().map(|v| table.benefit(id, v)).collect();
     let mut columns: Vec<(&str, Vec<String>)> = (COLUMNS.iter())
         .filter(|(_, get, _)| ranks.iter().any(|b| get(b) != 0))
         .map(|(name, get, show)| {
@@ -270,7 +282,7 @@ pub(super) fn rank_table(table: &WeaponSkillTable, id: WeaponSkillId) -> String 
             columns.push((name, cells));
         }
     }
-    // Two shields' banes at each rank (#611).
+    // Two shields' banes at each value (#611).
     let shields = table.two_shields();
     if ranks.iter().any(|b| b.ease_bash != 0) {
         let cells = (ranks.iter())
@@ -294,15 +306,15 @@ pub(super) fn rank_table(table: &WeaponSkillTable, id: WeaponSkillId) -> String 
             columns.push((name, cells));
         }
     }
-    let mut out = String::from("| Rank |");
+    let mut out = String::from("| Value |");
     for (name, _) in &columns {
         let _ = write!(out, " {name} |");
     }
     out.push_str("\n|:---:|");
     out.push_str(&":---:|".repeat(columns.len()));
     out.push('\n');
-    for r in 0..ranks.len() {
-        let _ = write!(out, "| {} |", r + 1);
+    for (r, value) in values().enumerate() {
+        let _ = write!(out, "| {value} |");
         for (_, cells) in &columns {
             let _ = write!(out, " {} |", cells[r]);
         }
@@ -311,7 +323,7 @@ pub(super) fn rank_table(table: &WeaponSkillTable, id: WeaponSkillId) -> String 
     out
 }
 
-/// What each rank of each weapon skill gives: a table per skill, ranks 1 to 10, with the
+/// What each value of each weapon skill gives: a table per skill, values 10 to 100, with the
 /// benefits it has.
 pub fn benefits(content: &Content) -> String {
     let table = content.weapon_skills();
@@ -373,15 +385,15 @@ pub fn styles(content: &Content) -> String {
     out
 }
 
-/// What each rank of each fighting style but the caster styles gives, a table per style; Twin
-/// Blades' shows the two-weapon penalty of each hand at each rank.
+/// What each value of each fighting style but the caster styles gives, a table per style; Twin
+/// Blades' shows the two-weapon penalty of each hand at each value.
 pub fn style_benefits(content: &Content) -> String {
     let table = content.weapon_skills();
     let two = table.two_weapons();
     let shields = table.two_shields();
     let mut out = format!(
-        "With a weapon in each hand and no rank in Twin Blades, the main hand strikes at **{}** \
-         to hit and the off hand at **{}**. With a shield in each hand and no rank in Two \
+        "With a weapon in each hand and no value in Twin Blades, the main hand strikes at **{}** \
+         to hit and the off hand at **{}**. With a shield in each hand and no value in Two \
          Shields, every bash is at **{}** to hit, every attack takes **{}%** longer, and a \
          spell you cast fails **{}%** of the time.\n\n",
         penalty(two.main),
@@ -403,7 +415,7 @@ pub(super) fn is_caster_style(table: &WeaponSkillTable, id: WeaponSkillId) -> bo
     (table.styles()).any(|(s, _, style)| s == id && style.grip.casts())
 }
 
-/// Starting ranks as data gives them: `Long blades 1, Bows 1d2`; `-` for none.
+/// Starting values as data gives them: `Long blades 10, Daggers 1d11+9`; `-` for none.
 pub fn ranks_text(content: &Content, ranks: &[(WeaponSkillId, Dice)]) -> String {
     let table = content.weapon_skills();
     let parts: Vec<String> = (ranks.iter())
@@ -429,19 +441,19 @@ pub fn ranks_text(content: &Content, ranks: &[(WeaponSkillId, Dice)]) -> String 
     }
 }
 
-/// A class's starting ranks in weapon skills: its own, then its choice (`Axes 2 or Great blades
-/// 2`).
+/// A class's starting values in weapon skills: its own, then its choice (`Axes 20 or Great
+/// blades 20`).
 pub fn class_ranks(content: &Content, class: &ClassDef) -> String {
     own_or_chosen(content, &class.weapon_skills, &class.weapon_skill_choice)
 }
 
-/// A class's starting ranks in fighting styles: its own, then its choice (`Twin Blades 1 or
-/// Duelist 1`).
+/// A class's starting values in fighting styles: its own, then its choice (`Twin Blades 10 or
+/// Duelist 10`).
 pub fn class_styles(content: &Content, class: &ClassDef) -> String {
     own_or_chosen(content, &class.styles, &class.style_choice)
 }
 
-/// Ranks `own`, then one of `choice`.
+/// Values `own`, then one of `choice`.
 fn own_or_chosen(
     content: &Content,
     own: &[(WeaponSkillId, Dice)],

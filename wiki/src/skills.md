@@ -1,6 +1,6 @@
 # Skills
 
-Skills are what you have trained in: moving quietly, tumbling out of harm's way, finding your way
+Skills are what you have trained in: moving quietly, dodging out of harm's way, finding your way
 through the wild. Your [race](races.md) and your [class](classes.md) train you in some of them when your character is made.
 You are **untrained** in the rest. Some skills also let you do something new, such as stealing or
 treating a wound; those uses are explained on [Using your skills](skill-uses.md).
@@ -109,7 +109,7 @@ mark**. The chance is in the table of skills above. Skills you use all the time,
 
 - **[Stealth](skills.md#skill-stealth)**: a step of yours that a [creature](creatures.md) nearby fails to [hear](hearing.md#the-hearing-check).
 - **[Listen](skills.md#skill-listen)**: [hearing](hearing.md) something new, and every turn spent [listening at a door](hearing.md#listening-at-a-door).
-- **[Tumble](skills.md#skill-tumble)**: dodging an attack ("You dodge the kobold's spear."), or stepping past a [trap](traps.md#finding-traps) you know
+- **[Dodging](skills.md#skill-dodging)**: dodging an attack ("You dodge the kobold's spear."), or stepping past a [trap](traps.md#finding-traps) you know
   of ("You deftly avoid the arrow trap."). It counts as a dodge only when your Dexterity or
   Dodge is why the blow missed (see [why an attack missed](combat.md#why-an-attack-missed)). A blow that would have missed
   anyone, or one your armour or shield stopped, is no dodge.

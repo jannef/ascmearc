@@ -242,7 +242,7 @@ above.
 | The bard, a bard's cap at 30, Travelled hands, Jack of all trades | `class-bard.md` |
 | Songs (Inspire, the Lullaby; Music's uses), singing, a song's degrees, shaking a song off, Rousing song, Virtuoso | `abilities.md#songs` |
 | Pray, the prayer (Bede, Orison, Prayer, Litany, Miracle), what it answers, what each standing mends | `prayer.md`, `prayer.md#what-it-answers` (a use: its row), `prayer.md#what-it-mends` |
-| The price of a prayer (piety it costs), half at an altar of your side | `prayer.md#the-price` |
+| The price of a prayer (piety it costs), half at an altar of your own faith | `prayer.md#the-price` |
 | Strain, a god tired of being asked | `prayer.md#strain` |
 | Divine wrath, the one table of a god's punishment | `prayer.md#divine-wrath`, a row: `prayer.md#wrath-ID` |
 | Who answers a prayer: the holy and the dark powers by faith, a god that scorns you, unheard | `prayer.md#who-answers` |
@@ -327,7 +327,7 @@ above.
 | Shot distance, long range, a shot from beside the target | `ranged.md#distance` |
 | Where a missile goes, missiles in flight | `ranged.md#where-a-missile-goes` |
 | Flaming arrows | `ranged.md#flaming-arrows` |
-| Weapon skill, rank, marks | `weapon-skills.md`, `weapon-skills.md#raising-a-weapon-skill` |
+| Weapon skill, its value, marks | `weapon-skills.md`, `weapon-skills.md#raising-a-weapon-skill` |
 | Target dummy, training dummy, the Gilde's yard | `weapon-skills.md#target-dummies`, `guild.md#the-yard` |
 | Fighting style | `fighting-styles.md` (a style: its row) |
 | Two-weapon fighting, off hand | `fighting-styles.md#two-weapons` |
@@ -350,6 +350,7 @@ above.
 | Ladder, rung, base | `magic.md#the-spells`, `spellcasting.md#how-a-spell-grows` |
 | What talents and items do to a spell (a rung, bigger dice, a bonus, a reroll, a rider) | `spellcasting.md#how-a-spell-grows` |
 | Spell shape (bolt, burst, cone, …) | `spellcasting.md#shapes` |
+| Spell components (verbal, somatic, material; words, a gesture), what stops each | `spellcasting.md#components` |
 | Spell type, what a spell of a damage type does beyond its damage | `spell-types.md` |
 | Arc, conducting through water, what an electricity spell does | `spell-types.md` |
 | Burning | `status-effects.md#burning` |

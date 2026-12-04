@@ -24,7 +24,7 @@ stats = { strength = 28, dexterity = 20, toughness = 28, intelligence = 17, will
 base_hp = 110
 resist = { poison = 25, cold = 10, fire = 25 }
 on_eat = { message = "Tough and sour, and it tastes of iron.", vomit = 25, train = { toughness = 18 } }
-weapon_skills = { maces = 9, sword_and_board = 4 }
+weapon_skills = { maces = 90, sword_and_board = 40 }
 racial_weapon = "war_hammer"
 [[creature.gear]]
 chance = 90

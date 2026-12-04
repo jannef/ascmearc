@@ -2,32 +2,32 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Your athletics improves. (×118) You learn Deep lungs. You learn Healthy. You learn Brawn. You
- learn Mighty kic┌─ Abilities ──────────────────────────────────────── Page 1/2 ─┐You --more--
-                 │                                                               │
-                 │ Class                                                         │
-                 │ > a  Defile                                                   │
-                 │   b  Sanctuary                                                │
-                 │ Faith                                                         │
-                 │   c  Mutter                                                   │
-                 │ Spells                                                        │
-                 │   d  Mend         1d3 healed, 3 mana, aimed                   │
-                 │   e  Blessing     4 mana                                      │
-                 │   f  Cure wounds  2d6 healed, 3 mana, aimed                   │
-                 │   g  Fume         10 mana, aimed                              │
-                 │   h  Renewal      10 mana                                     │
-                 │   i  Silence      20 mana, aimed                              │
-                 │   j  Benison      2d6 healed, 22 mana                         │
-                 │   k  Rebuke       6d6 fire, burns one in four, 34 mana, aimed │
-                 │ Skills                                                        │
-                 │   l  Decipher     no unknown scroll                           │
-                 │   m  Heal         nothing to treat                            │
-                 │   n  Salvage      on something you carry                      │
-                 │                                                               │
-                 │ Work a dark rite for a minute (an ability, paid in mana).     │
-                 │ Beside an altar, it becomes your god's; an old or a hallowed  │
-                 │ one at a risk. Elsewhere, it curses the ground. Your god must │
-                 │ hear you.                                                     │
-                 │                                                               │
-                 │ a-n or Enter use   > < page   Esc close                       │
-                 └───────────────────────────────────────────────────────────────┘
+ Your athletics improves. (×118) You learn Deep lungs. You learn Healthy. You learn Iron will. You
+ learn Lean. You┌─ Abilities ─────────────────────────────────────────── Page 1/2 ─┐learn --more--
+                │                                                                  │
+                │ Class                                                            │
+                │ > a  Defile                                                      │
+                │   b  Sanctuary                                                   │
+                │ Faith                                                            │
+                │   c  Mutter                                                      │
+                │ Spells                                                           │
+                │   d  Mend VS         1d3 healed, 3 mana, aimed                   │
+                │   e  Blessing V      4 mana                                      │
+                │   f  Cure wounds VS  2d6 healed, 3 mana, aimed                   │
+                │   g  Fume VS         10 mana, aimed                              │
+                │   h  Renewal VS      10 mana                                     │
+                │   i  Silence S       20 mana, aimed                              │
+                │   j  Benison V       2d6 healed, 22 mana                         │
+                │   k  Rebuke VS       6d6 fire, burns one in four, 34 mana, aimed │
+                │ Skills                                                           │
+                │   l  Decipher        no unknown scroll                           │
+                │   m  Heal            nothing to treat                            │
+                │   n  Salvage         on something you carry                      │
+                │                                                                  │
+                │ Work a dark rite for a minute (an ability, paid in mana). Beside │
+                │ an altar, it becomes your god's; an old or a hallowed one at a   │
+                │ risk. Elsewhere, it curses the ground. Your god must hear you.   │
+                │                                                                  │
+                │                                                                  │
+                │ a-n or Enter use   > < page   Esc close                          │
+                └──────────────────────────────────────────────────────────────────┘

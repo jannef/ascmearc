@@ -224,6 +224,8 @@ impl World {
             match self.faith_scorns(d)? {
                 Face::Holy => Alignment::Good,
                 Face::Dark => Alignment::Evil,
+                // A church answered by the alien face has no side to scorn from.
+                Face::Alien => return None,
             }
         };
         let lines = match nature {

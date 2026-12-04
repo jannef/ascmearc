@@ -336,10 +336,10 @@ fn weapons_and_styles_read_the_talents_benefits() {
     let before_maces = w.state.player().benefit(w.content(), Some(maces));
     give(&mut w, "fencing");
     let duelist = &w.content().weapon_skills().skill(duelist).clone();
-    let (_, ranks) = mods(&w)
+    let (_, by) = mods(&w)
         .offence
         .weapon_benefit(&duelist.id, duelist.role, 0);
-    assert_eq!(ranks, 1, "Duelist reads a rank higher");
+    assert_eq!(by, 10, "Duelist reads 10 higher");
     give(&mut w, "big_hands");
     let maced = w.state.player().benefit(w.content(), Some(maces));
     assert_eq!(maced.damage, before_maces.damage + 1);

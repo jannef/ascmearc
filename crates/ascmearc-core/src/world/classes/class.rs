@@ -35,16 +35,16 @@ pub(in crate::world) fn hand_out(content: &Content, actor: &mut Actor, def: &Tal
     actor.grow_mana_base(content, mods.magic.mana_at(level));
     focus::hold(content, actor, &mods.resource.grants, level);
     for effect in &def.effects {
-        if let TalentEffect::Growth(GrowthEffect::WeaponRanks { to, skills, .. }) = effect {
-            raise_ranks(content, actor, *to, skills);
+        if let TalentEffect::Growth(GrowthEffect::WeaponValues { to, skills, .. }) = effect {
+            raise_values(content, actor, *to, skills);
         }
     }
 }
 
-/// A `weapon_ranks` hand-out (Travelled hands): every weapon skill and style `skills` names
+/// A `weapon_values` hand-out (Travelled hands): every weapon skill and style `skills` names
 /// (none: every row but the hidden styles, whatever the content holds)
-/// held below rank `to` rises to it, in file order.
-fn raise_ranks(content: &Content, actor: &mut Actor, to: u8, skills: &[String]) {
+/// held below value `to` rises to it, in file order.
+fn raise_values(content: &Content, actor: &mut Actor, to: u16, skills: &[String]) {
     let table = content.weapon_skills();
     let rows: Vec<_> = match skills.is_empty() {
         true => (table.ids())

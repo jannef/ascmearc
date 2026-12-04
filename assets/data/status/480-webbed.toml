@@ -6,6 +6,8 @@ max = 6
 stacking = "refresh"
 eases = 6
 blocks = ["step"]
+# Strands bind the arms: no spell that needs a gesture (the spell components design §4).
+denies = ["somatic"]
 escape = 13
 start = "Sticky strands hold you fast."
 end = "You tear free of the web."

@@ -13,7 +13,6 @@ use crate::noise::{self, Act};
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::draws;
-use crate::test_support::spoken;
 use crate::test_support::{CONTENT as BUILTIN, last, run, said};
 use crate::world::*;
 
@@ -153,15 +152,15 @@ fn the_three_tables_come_with_the_levels() {
             "Master hunter"
         ]
     );
-    // The thief: nothing of its class at 1, and no stamina until a weapon rank grants it.
+    // The thief: Skulk alone of its class at 1, and no stamina until a weapon rank grants it.
     let mut t = world("thief");
-    assert!(class_rows(&t).is_empty());
+    assert_eq!(class_rows(&t), ["Skulk"]);
     let stamina = t.content().resource_id("stamina").expect("stamina");
     assert!(
         t.state.player().resources.get(stamina).is_none(),
         "no stamina pool"
     );
-    run(&mut t, "rank:daggers:10");
+    run(&mut t, "weapon:daggers:100");
     assert!(
         t.state.player().resources.get(stamina).is_some(),
         "an active rank grants it"
@@ -181,11 +180,16 @@ fn travelled_hands_raises_every_weapon_skill_and_style_held_at_nothing_to_one() 
     let mut b = world("bard");
     let content = b.content().clone();
     let table = content.weapon_skills();
-    let rank = |w: &World, id: &str| w.state.player().weapon_skills.rank(table.id(id).expect(id));
+    let rank = |w: &World, id: &str| {
+        w.state
+            .player()
+            .weapon_skills
+            .value(table.id(id).expect(id))
+    };
     // The bard starts in short blades and Duelist, nothing else of a fighter's.
-    let held = |w: &World| -> Vec<u8> {
+    let held = |w: &World| -> Vec<u16> {
         (table.ids())
-            .map(|(id, _)| w.state.player().weapon_skills.rank(id))
+            .map(|(id, _)| w.state.player().weapon_skills.value(id))
             .collect()
     };
     let before = held(&b);
@@ -195,13 +199,13 @@ fn travelled_hands_raises_every_weapon_skill_and_style_held_at_nothing_to_one() 
     assert_eq!(held(&b), before, "nothing before level 6");
     reach(&mut b, 6);
     for ((id, skill), was) in table.ids().zip(&before) {
-        let now = b.state.player().weapon_skills.rank(id);
+        let now = b.state.player().weapon_skills.value(id);
         let left = skill.hidden;
         match left {
             // Hidden styles (Two Shields) are left out.
             true => assert_eq!(now, *was, "{} untouched", skill.id),
-            // Every other row at 1 at least; a rank held already is untouched.
-            false => assert_eq!(now, (*was).max(1), "{}", skill.id),
+            // Every other row at 10 at least; a value held already is untouched.
+            false => assert_eq!(now, (*was).max(10), "{}", skill.id),
         }
     }
     assert_eq!(rank(&b, "two_shields"), 0);
@@ -209,13 +213,13 @@ fn travelled_hands_raises_every_weapon_skill_and_style_held_at_nothing_to_one() 
     assert!(said(&b).contains(&"Your hands know every weapon a little.".to_string()));
     // Blessing is no longer the bard's: a priest's spell.
     assert!(!b.state.player().talents.has("blessing"));
-    // The rank is real: a restored run keeps it, and marks carry it on.
+    // The value is real: a restored run keeps it, and marks carry it on.
     let restored = World::from_state(content.clone(), b.state().clone()).expect("restored");
-    assert_eq!(rank(&restored, "long_blades"), 1);
+    assert_eq!(rank(&restored, "long_blades"), 10);
 }
 
 #[test]
-fn weapon_ranks_walks_the_content_or_the_rows_it_names() {
+fn weapon_values_walks_the_content_or_the_rows_it_names() {
     // A weapon skill the content adds later is the bard's too: the hand-out reads the table.
     let mut files = ContentFiles::builtin();
     files.edit_table("weapon_skills", |text| {
@@ -229,7 +233,7 @@ fn weapon_ranks_walks_the_content_or_the_rows_it_names() {
         "data/talents/fixture_trade.toml",
         "[[talent]]\nid = \"fixture_trade\"\nname = \"Trade\"\ntree = \"class\"\n\
          granted = true\ndescription = \"x\"\nsystems = [\"weapon_skills\"]\n\
-         effects = [{ kind = \"weapon_ranks\", to = 3, skills = [\"bows\", \"duelist\"] }]\n",
+         effects = [{ kind = \"weapon_values\", to = 30, skills = [\"bows\", \"duelist\"] }]\n",
     );
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
     let table = content.weapon_skills();
@@ -237,14 +241,14 @@ fn weapon_ranks_walks_the_content_or_the_rows_it_names() {
     let mut b = World::from_state(content.clone(), state).expect("restores");
     let flails = table.id("flails").expect("flails");
     reach(&mut b, 6);
-    assert_eq!(b.state.player().weapon_skills.rank(flails), 1);
+    assert_eq!(b.state.player().weapon_skills.value(flails), 10);
     let mut actor = b.state.player().clone();
     actor.weapon_skills = Default::default();
     let book = content.talents();
     let trade = book.get(book.id("fixture_trade").expect("the fixture"));
     super::class::hand_out(&content, &mut actor, trade, 1);
     let ranked: Vec<&str> = (actor.weapon_skills.trained())
-        .filter(|(_, t)| t.rank == 3)
+        .filter(|(_, t)| t.value == 30)
         .map(|(id, _)| table.skill(id).id.as_str())
         .collect();
     assert_eq!(ranked, ["bows", "duelist"]);
@@ -349,6 +353,24 @@ fn rapid_shot_grants_focus() {
 }
 
 #[test]
+fn a_new_thief_skulks_hide_and_quiet_two_each() {
+    // Skulk (thief design §4.1): from the first level, +2 Hide and +2 Quiet past what Stealth
+    // gives; a class that is not the thief has neither.
+    let talents = |w: &World| {
+        let (me, content) = (w.state.player(), w.content());
+        let skill = |effect| me.skill_effect(content, effect);
+        (
+            me.hiding(content) - skill(crate::skills::Effect::Hide),
+            me.quiet(content) - skill(crate::skills::Effect::Quiet),
+        )
+    };
+    let thief = world("thief");
+    assert_eq!(class_rows(&thief), ["Skulk"]);
+    assert_eq!(talents(&thief), (2, 2));
+    assert_eq!(talents(&world("ranger")), (0, 0));
+}
+
+#[test]
 fn silent_tread_quiets_the_steps() {
     let step = |w: &World, burden| {
         let to = w.player_pos().step(Dir::E);
@@ -447,6 +469,7 @@ fn the_thiefs_skills_give_disarm_pick_lock_and_steal_from_the_first_level() {
     assert_eq!(
         class_rows(&w),
         [
+            "Skulk",
             "Lurk",
             "Practised feint",
             "Evasion",
@@ -482,91 +505,6 @@ fn a_save_holding_a_talent_the_content_no_longer_has_is_refused() {
             .is_some_and(|e| e.contains("talent `trapfinding`")),
         "{refused:?}"
     );
-}
-
-/// Moves creature `id` to `to` as a step and lets whoever it steps up beside answer
-/// ([`World::step_up`]); what the step brought.
-fn step_to(w: &mut World, id: ActorId, to: Pos) -> Vec<Event> {
-    let from = w.state.actors[&id].pos;
-    w.state.actors.get_mut(&id).expect("the creature").pos = to;
-    let mut events = Vec::new();
-    w.step_up(id, from, &mut events);
-    events
-}
-
-fn struck(events: &[Event], by: ActorId, at: ActorId) -> bool {
-    (events.iter()).any(|e| {
-        matches!(e, Event::Attacked { attacker, target, .. } if (*attacker, *target) == (by, at))
-    })
-}
-
-#[test]
-fn lurking_a_hostile_stepping_up_takes_the_thiefs_blow_unawares_unless_it_hunts_them() {
-    let mut w = world("thief");
-    let player = w.state.player;
-    let lurk = Ability::Class(ClassActive::Lurk);
-    assert_eq!(own(&w, lurk), None, "from level 6");
-    reach(&mut w, 6);
-    assert_eq!(own(&w, lurk), Some(None));
-    let here = w.player_pos();
-    let far = here.step(Dir::E).step(Dir::E);
-    let kobold = beside(&mut w, "kobold", 500, Dir::E);
-    w.state.actors.get_mut(&kobold).expect("kobold").pos = far;
-    // Nothing without the lurk: the thief is no gatekeeper.
-    assert!(!struck(
-        &step_to(&mut w, kobold, here.step(Dir::E)),
-        player,
-        kobold
-    ));
-    // Too late with a hostile beside: refused, no time.
-    let turn = w.state.turn;
-    run(&mut w, "use:lurk");
-    assert_eq!(last(&w), "Too late to lurk.");
-    assert_eq!(w.state.turn, turn);
-    assert!(!suffers(&w, "lurking"));
-    // From two cells off: a wait in ambush (the kobold comes on meanwhile; it is put back).
-    let ready = |w: &mut World, hunting: bool| {
-        let at = w.player_pos();
-        let k = w.state.actors.get_mut(&kobold).expect("kobold");
-        k.pos = far;
-        k.effects = Default::default();
-        k.mind = Default::default();
-        k.mind.last_seen = hunting.then_some(at);
-        // Hunting them, it has noticed them; else not (`notice.rs`).
-        k.noticed.clear();
-        if hunting {
-            k.noticed.insert(PLAYER_KEY.to_string(), 0);
-        }
-        w.news.clear();
-    };
-    ready(&mut w, false);
-    run(&mut w, "use:lurk");
-    assert_eq!(w.state.turn, turn + 1, "a wait's time");
-    assert!(said(&w).contains(&"You wait in ambush.".to_string()));
-    assert!(suffers(&w, "lurking"));
-    // A kobold that sees the thief but hunts nobody steps up: struck at once, unawares.
-    ready(&mut w, false);
-    let events = step_to(&mut w, kobold, here.step(Dir::E));
-    assert!(struck(&events, player, kobold));
-    let caught = |w: &World| {
-        (spoken(w, &w.news).iter())
-            .any(|m| m.contains("unsuspecting") || m.contains("whirls to face you"))
-    };
-    assert!(caught(&w), "{:?}", w.news);
-    // One that hunts them is struck, but not caught unawares.
-    ready(&mut w, true);
-    let events = step_to(&mut w, kobold, here.step(Dir::E));
-    assert!(struck(&events, player, kobold));
-    assert!(!caught(&w), "{:?}", w.news);
-    assert_eq!(
-        w.technique,
-        crate::world::combat::weapon_active::Technique::default()
-    );
-    // The next action ends it.
-    ready(&mut w, false);
-    w.state.actors.get_mut(&kobold).expect("kobold").pos = far.step(Dir::E);
-    run(&mut w, "wait");
-    assert!(!suffers(&w, "lurking"));
 }
 
 #[test]
@@ -627,7 +565,7 @@ fn the_burden_line_fast_healer_and_jack_of_all_trades() {
         .resting_percent;
     assert_eq!(after, before + 50, "Fast healer");
     // Jack of all trades: every trained skill's benefits read 5 higher.
-    let id = content.skill_id("tumble").expect("tumble");
+    let id = content.skill_id("dodging").expect("dodging");
     let effect = content
         .skill(id)
         .benefits
@@ -820,37 +758,6 @@ fn the_new_actives_replay_and_parse() {
 }
 
 #[test]
-fn the_thiefs_actives_replay_and_parse() {
-    let spec: CharacterSpec = "human,male,thief".parse().expect("a character");
-    let mut w = World::start_run(
-        BUILTIN.clone(),
-        "showcase",
-        Some(7),
-        Some(&spec),
-        None,
-        true,
-    )
-    .expect("world");
-    let mut replay = Replay::new(&w);
-    let text = "xp:100000 levelup:auto use:lurk wait";
-    for action in parse_actions(text).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(BUILTIN.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
-    let action = Action::Use(ClassActive::Lurk, None);
-    assert_eq!(
-        parse_actions("use:lurk").expect("parses"),
-        std::slice::from_ref(&action)
-    );
-    assert_eq!(action.to_string(), "use:lurk");
-}
-
-#[test]
 fn a_master_thief_with_daggers_and_ambusher_sneaks_at_seven() {
     // Thief design §4.3: ×2 everyone's, +2 daggers at rank 8, +1 Ambusher, +1 Improved sneak
     // attack, +1 Master thief: ×7, and a ×2 dagger's sneak critical rolls 14 times.
@@ -858,7 +765,7 @@ fn a_master_thief_with_daggers_and_ambusher_sneaks_at_seven() {
     let content = w.content().clone();
     let player = w.state.player;
     let daggers = content.weapon_skills().id("daggers").expect("daggers");
-    w.player_mut().weapon_skills.raise(daggers, 8);
+    w.player_mut().weapon_skills.raise(daggers, 80);
     reach(&mut w, 59);
     if !w.state.player().talents.has("ambusher") {
         w.player_mut().talents.take("ambusher", None);

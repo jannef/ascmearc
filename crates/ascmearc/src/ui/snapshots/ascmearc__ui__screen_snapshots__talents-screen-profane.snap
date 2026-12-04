@@ -1,5 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
+assertion_line: 212
 expression: shown
 ---
 ┌─ Talents ────────────────────────────────────────────────────────────────────────────────────────┐
@@ -29,7 +30,7 @@ expression: shown
 │     Bedrock                                                                                      │
 │         Needs: level 12, to be Earth-born                                                        │
 │     Tentacles                                                                                    │
-│         Needs: Twin Blades 3, to be born in the year of the Kraken                               │
+│         Needs: Twin Blades 30, to be born in the year of the Kraken                              │
 │   Heritage                                                                                       │
 │     Family wealth                                                                                │
 │         Needs: to be a new character                                                             │

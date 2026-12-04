@@ -10,8 +10,8 @@ alignment = -200
 skills = { heal = "2d6+10", spellcraft = "2d6+10", decipher_script = "2d6+10", alchemy = "2d6+10", concentration = "2d4+4", herbalism = "2d4+4", intimidate = "2d4+4" }
 known_for = ["decipher_script", "heal", "spellcraft"]
 optional_skills = { bluff = { chance = 25, dice = "2d4" }, enchanting = { chance = 20, dice = "2d4" }, handle_animal = { chance = 25, dice = "2d4" }, knowledge = { chance = 20, dice = "2d4" } }
-weapon_skills = { daggers = 1, staves = 1 }
-styles = { toucher = 1 }
+weapon_skills = { daggers = 10, staves = 10 }
+styles = { toucher = 10 }
 # A ritual knife, a charm that may be more than it seems, herbs, and an unlabelled potion.
 kit = [
     { wield = "dagger" },

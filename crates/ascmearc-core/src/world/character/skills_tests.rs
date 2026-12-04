@@ -1,4 +1,4 @@
-//! Skills in the world: what trained skills give (tumble, stealth, listen,
+//! Skills in the world: what trained skills give (dodging, stealth, listen,
 //! balance, survival), that untrained ones give nothing and are never perceived, training marks
 //! on use, saves, and replays.
 
@@ -173,12 +173,12 @@ fn the_player_perceives_only_their_own_trained_skills() {
         "untrained in everything"
     );
     set(&mut w, "stealth", Some(0));
-    set(&mut w, "tumble", Some(42));
+    set(&mut w, "dodging", Some(42));
     let own: Vec<(String, u16)> = (w.perception().own_skills().iter())
         .map(|s| (w.content().skill(s.skill).id.clone(), s.value))
         .collect();
     // Trained at 0 is shown (it is not untrained); in skill order.
-    assert_eq!(own, [("stealth".into(), 0), ("tumble".into(), 42)]);
+    assert_eq!(own, [("dodging".into(), 42), ("stealth".into(), 0)]);
     // For the abilities menu: passive skills have no active use (Knowledge among them, #1698);
     // a skill used as an action whose use exists is that ability (Open lock: Pick lock).
     use crate::ability::{Ability, OwnAbility};
@@ -231,14 +231,14 @@ fn the_player_perceives_only_their_own_trained_skills() {
 }
 
 #[test]
-fn tumble_adds_dodge_to_defence() {
+fn dodging_adds_dodge_to_defence() {
     let mut w = world("yard");
     assert_eq!(
         w.perception().own_defence(),
         10,
         "average Dexterity, nothing worn"
     );
-    for (tumble, defence) in [
+    for (dodging, defence) in [
         (None, 10),
         (Some(0), 10),
         (Some(19), 10),
@@ -248,8 +248,8 @@ fn tumble_adds_dodge_to_defence() {
         (Some(125), 16),
         (Some(150), 17),
     ] {
-        set(&mut w, "tumble", tumble);
-        assert_eq!(w.perception().own_defence(), defence, "tumble {tumble:?}");
+        set(&mut w, "dodging", dodging);
+        assert_eq!(w.perception().own_defence(), defence, "dodging {dodging:?}");
     }
     let defence = w.defence_of(w.state.player);
     assert_eq!(defence.bonus(crate::combat::Category::Dodge), 7);
@@ -550,15 +550,15 @@ fn disarming_and_searching_train_detect_traps_and_searching_trains_spot() {
 }
 
 #[test]
-fn dodging_attacks_trains_tumble() {
+fn dodging_attacks_trains_dodging() {
     let mut w = eager("pit");
     // Defence 31 against a giant rat: it misses but for a natural 24, and the misses that would
     // have hit an unarmoured, motionless target are dodges.
-    set(&mut w, "tumble", Some(500));
+    set(&mut w, "dodging", Some(500));
     for _ in 0..10 {
         w.apply(&Action::Wait);
     }
-    assert!(marks(&w, "tumble") > Some(0), "{:?}", marks(&w, "tumble"));
+    assert!(marks(&w, "dodging") > Some(0), "{:?}", marks(&w, "dodging"));
     // The dodges are said too.
     assert!(said(&w, "You dodge the giant rat's bite."));
 }
@@ -815,10 +815,10 @@ fn burdened_acts_and_journeys_train_athletics() {
 
 #[test]
 fn a_miss_dodge_had_no_part_in_is_no_dodge() {
-    // Average stats, Tumble 0, no armour: the player's Defence has no Dexterity or Dodge in it,
+    // Average stats, Dodging 0, no armour: the player's Defence has no Dexterity or Dodge in it,
     // so every miss is a plain one, never said as a dodge nor trained as one (#2575).
     let mut w = eager("pit");
-    set(&mut w, "tumble", Some(0));
+    set(&mut w, "dodging", Some(0));
     assert_eq!(w.perception().own_defence(), 10);
     let mut missed = false;
     for _ in 0..60 {
@@ -828,7 +828,7 @@ fn a_miss_dodge_had_no_part_in_is_no_dodge() {
     }
     assert!(missed, "the rat missed at least once");
     assert!(!said(&w, "You dodge the giant rat's bite."));
-    assert_eq!(marks(&w, "tumble"), Some(0));
+    assert_eq!(marks(&w, "dodging"), Some(0));
 }
 
 #[test]

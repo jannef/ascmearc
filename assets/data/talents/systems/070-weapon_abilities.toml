@@ -1,5 +1,5 @@
-# Weapon abilities (#561; the combat progression design §4): what weapon skill and style ranks
+# Weapon abilities (#561; the combat progression design §4): what weapon skill and style values
 # teach. It ships with Early mastery and Brace of steel.
 [[system]]
 id = "weapon_abilities"
-name = "Weapon abilities: what ranks teach"
+name = "Weapon abilities: what values teach"

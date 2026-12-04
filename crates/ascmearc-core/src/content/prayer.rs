@@ -83,11 +83,14 @@ impl PrayerUse {
     }
 }
 
-/// Who answers a prayer: the holy powers or the dark ones, by the faith's `face`.
+/// Who answers a prayer: the holy powers, the dark ones, or the alien thing that hums at a crude
+/// altar (#2887), by the faith's `face` (or the altar kind's, `data/altars.toml`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Face {
     Holy,
     Dark,
+    /// Neither holy nor dark: the crude altars' (the Big Ones'), with no twist of its own.
+    Alien,
 }
 
 impl Face {
@@ -96,8 +99,12 @@ impl Face {
         match self {
             Face::Holy => "holy",
             Face::Dark => "dark",
+            Face::Alien => "alien",
         }
     }
+
+    /// Every face, in the code's order.
+    pub const ALL: [Face; 3] = [Face::Holy, Face::Dark, Face::Alien];
 }
 
 /// A line for each face: a line of data (`content/data_line.rs::prayer_use`).
@@ -106,6 +113,7 @@ impl Face {
 pub struct Faced {
     pub holy: String,
     pub dark: String,
+    pub alien: String,
 }
 
 impl Faced {
@@ -114,6 +122,7 @@ impl Faced {
         match face {
             Face::Holy => &self.holy,
             Face::Dark => &self.dark,
+            Face::Alien => &self.alien,
         }
     }
 }
@@ -138,7 +147,7 @@ pub struct FaceWords {
     pub heresy: String,
     /// Said when a heretic is taken in, by the new god.
     pub taken: String,
-    /// Pray's clause beside a living altar of the player's side.
+    /// Pray's clause beside a living altar of the player's own faith.
     pub near: String,
     /// Pray's clause beside a living altar of the other side: the warning.
     pub forsake: String,
@@ -150,8 +159,8 @@ pub struct FaceWords {
     pub worship_full: String,
     /// Said after `worship` when the day's worships are done.
     pub worship_today: String,
-    /// Pray's clause beside a living altar of the player's side, in place of `near`, while their
-    /// god does not hear them: a prayer there is worship.
+    /// Pray's clause beside a living altar of the player's own faith, in place of `near`, while
+    /// their god does not hear them: a prayer there is worship.
     pub worship_here: String,
     /// Said for an offering taken (`world/faith/sacrifice.rs`).
     pub sacrifice: String,
@@ -161,7 +170,7 @@ pub struct FaceWords {
     pub spurned: String,
     /// Said for an offering that offends the god, before its wrath's own line.
     pub offended: String,
-    /// Pray's clause beside a living altar of the player's side, in place of `near` and
+    /// Pray's clause beside a living altar of the player's own faith, in place of `near` and
     /// `worship_here`, while something their god takes lies on it: a prayer there is a sacrifice.
     pub offerings_here: String,
 }
@@ -398,6 +407,7 @@ pub struct PrayerRules {
     /// Each face's own lines.
     pub holy_words: FaceWords,
     pub dark_words: FaceWords,
+    pub alien_words: FaceWords,
     /// The bands of favour, from `heard` up: one per answered standing.
     pub favour: Vec<Favour>,
     /// The rite's numbers.
@@ -430,6 +440,7 @@ struct PrayerFile {
 struct WordsFile {
     holy: FaceWords,
     dark: FaceWords,
+    alien: FaceWords,
 }
 
 #[derive(Deserialize)]
@@ -456,6 +467,7 @@ struct UseFile {
     id: String,
     holy: String,
     dark: String,
+    alien: String,
 }
 
 impl PrayerRules {
@@ -504,6 +516,7 @@ impl PrayerRules {
                 words: Faced {
                     holy: u.holy,
                     dark: u.dark,
+                    alien: u.alien,
                 },
             });
         }
@@ -519,6 +532,7 @@ impl PrayerRules {
             release,
             holy_words: parsed.words.holy,
             dark_words: parsed.words.dark,
+            alien_words: parsed.words.alien,
             favour,
             rite,
             uses,
@@ -530,6 +544,7 @@ impl PrayerRules {
         match face {
             Face::Holy => &self.holy_words,
             Face::Dark => &self.dark_words,
+            Face::Alien => &self.alien_words,
         }
     }
 

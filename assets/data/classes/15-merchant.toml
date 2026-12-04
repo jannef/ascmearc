@@ -6,7 +6,7 @@ stats = { intelligence = "1d2", presence = "1d3" }
 skills = { appraise = "2d6+10", negotiation = "2d6+10", knowledge = "2d4+4" }
 known_for = ["appraise", "negotiation"]
 optional_skills = { bluff = { chance = 40, dice = "2d4" }, decipher_script = { chance = 25, dice = "2d4" }, handle_animal = { chance = 20, dice = "2d4" }, jewelcraft = { chance = 20, dice = "2d4" }, listen = { chance = 15, dice = "2d4" } }
-weapon_skills = { daggers = 1 }
+weapon_skills = { daggers = 10 }
 # The level table: the tricks of the trade, one by one as the levels
 # come.
 abilities = [

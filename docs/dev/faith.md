@@ -76,11 +76,18 @@ Every altar is of a kind (`docs/design/prayer.md` §6, #2808), shown by its glow
 **crude** (a faith's of no side, the Big Ones' or the Frogs Beyond's: `Neutral` with a faith),
 or **old** (`Neutral`, no faith: no living faith's, the gamble). Every altar of the first three
 **belongs to one faith** (`Altar::faith`), its side the faith's (`Content::faith_altar`; a faith
-of no side's is `Neutral`), and shows its faith's `glow` and `altar_description` (every faith
-file has both; the lights in `lights.toml`). The data is `data/altars.toml` (the four kinds,
-each a `name`, an optional `description` and `glow`, and the `face` a prayer at it is answered
-in for a faith with no face: hallowed holy, unhallowed dark, crude dark; and the default
-weights) and the faith files' `glow`, `altar_description`, and `altar_weight`.
+of no side's is `Neutral`), and shows its faith's `glow` (else its kind's) and
+`altar_description` (the lights in `lights.toml`). The data is `data/altars.toml` (the four
+kinds, each a `name`, an optional `description` and `glow`, and the `face` a prayer at it is
+answered in for a faith with no face: hallowed holy, unhallowed dark, crude **alien**; and the
+default weights) and the faith files' `glow`, `altar_description`, and `altar_weight`.
+
+**Crude is alien** (#2887): a crude altar is neither holy nor dark. It glows `altar_alien`, a
+harsh radiation green (the kind's glow: the Big Ones and the Frogs Beyond name no glow of their
+own, so both faiths' altars share it), and a prayer the Big Ones hear at their own is answered in
+the third face, `Face::Alien` (`prayer.toml`'s `alien` words: a wordless hum, the plain fixes
+with no twist). No class's `faith` takes the alien face (`NeedsFace::Any` is holy or dark), and
+a faith whose `face` is `alien` has no side by it.
 
 - **The record**: one `Altar` per altar cell on the level, on the `altar` terrain or a
   `spent_altar` (the record stays, so a spent altar remembers what it was). It replaces the
@@ -131,7 +138,7 @@ the prayer (`docs/dev/prayer.md`). The **relation** is `Content::altar_relation(
 |---|---|---|
 | spent | the cell is `spent_altar` | refused, no time: "Whatever listened here has stopped." (`fixtures.altar_spent`) |
 | `Gamble` | the altar is old (no faith) | the dead gods' gamble, open to anyone, faith or none: `world/fixtures/pray.rs` (`docs/dev/special-rooms.md` "Altars and prayer"); no lean, no deed |
-| `Own` | the altar is the player's own faith's (a church's `home` altar too: `Altar::home` reads only for the rite and temples) | the prayer (`World::pray_to`) to their own god in their faith's words and face (a faith with no face, the Big Ones: the altar kind's `face`, crude dark), the standing asked, at `altar_price` percent of the price: `prayer.toml` `[place] own = 50`, rounded up, but the whole for a faith heard only at its altars (the Big Ones, as before); worship with nothing to mend or to a god that does not hear (`docs/dev/prayer.md` "Worship") |
+| `Own` | the altar is the player's own faith's (a church's `home` altar too: `Altar::home` reads only for the rite and temples) | the prayer (`World::pray_to`) to their own god in their faith's words and face (a faith with no face, the Big Ones: the altar kind's `face`, crude alien), the standing asked, at `altar_price` percent of the price: `prayer.toml` `[place] own = 50`, rounded up, but the whole for a faith heard only at its altars (the Big Ones, as before); worship with nothing to mend or to a god that does not hear (`docs/dev/prayer.md` "Worship") |
 | `Heresy` | a living altar of the other side (a faith of side good at an evil altar, or evil at a good one) | heresy (below): never refused for the standing or for nothing to answer |
 | `Other` | any other living altar: another faith's of the player's side, a crude one for a faith of a side, any but their own for a faith of no side | refused, no time: "This is not your god's altar." (`fixtures.altar_not_yours`); Pray's description says the same beside it (`pray_place`) |
 
@@ -214,9 +221,10 @@ faith's: the priest at 9; Finnish Häpäise), both in `world/classes/`, their sh
   `ClassActive::holy` gift.
 - **The altars** (`rite::altar_for`, shared by `World::rite_altar` and the question: on the
   player's cell, else the first beside them in `Dir::ALL` order), each a `Row`: **spent**
-  (woken), **own** (a living one of the player's side that is not their church's: a flip, free,
-  no deed, a home altar keeps `home`), **old** (an unaligned one), and **other** (a living one of
-  the other side, a home altar too). Never the player's own church's altar; without the
+  (woken), **own** (a living one of another church of the player's side: a flip, free, no risk,
+  no deed, a home altar keeps `home`; the deliberate way to make it their own, since a prayer
+  there is refused, the owner 2026-12-04: so for now), **old** (an unaligned one), and **other**
+  (a living one of the other side, or a crude one, a home altar too). Never the player's own church's altar; without the
   prayer's rules the two priced rows are not offered. `take_altar` writes `Altar { side, faith:
   Some(the player's), home }`, the `altar` terrain, the faith's glow, the line
   (`classes.altar_consecrated`, `classes.altar_defiled`), and, but for a flip,
@@ -294,7 +302,9 @@ quests, services, and prices are everyone's (Pious's half price unchanged). Test
 Every god designed so far is an aspect of one of two powers: the Light's five churches are one
 power seen five ways, and the Dark, the Howl, the Weaver, the Never-Full, the Reckoner, and the
 Old Scales are the other. That is why heresy is between the two sides only, and a priest's rite
-takes an altar of another church of its side for free ("The rite"). **This shows nowhere** (the owner): no player text, wiki page, dialogue,
+takes an altar of another church of its side for free ("The rite"): since a prayer there is
+refused (#2808), the rite is the deliberate way to make such an altar one's own, free and
+without risk (the owner, 2026-12-04: so for now). **This shows nowhere** (the owner): no player text, wiki page, dialogue,
 book, item or altar description, faith name, or line of data says or hints that the wicked gods
 are one, or that the two powers exist. The wiki states the rule as a rule and gives no reason;
 the in-world reason stays what each people believes. A reviewer refuses text that leaks it.

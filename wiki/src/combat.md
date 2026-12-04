@@ -11,7 +11,7 @@ You can also [bash](abilities.md#ability-shield-bash) it with your [shield](obje
 [Ranged combat](ranged.md)).
 
 Each attack trains the [weapon skill](weapon-skills.md) it uses and the [fighting style](fighting-styles.md) you fight in. Your
-[ranks](weapon-skills.md#raising-a-weapon-skill) in them help you hit, hurt, and defend. With a [weapon in each hand](fighting-styles.md#two-weapons), an attack up close is a
+[values](weapon-skills.md#raising-a-weapon-skill) in them help you hit, hurt, and defend. With a [weapon in each hand](fighting-styles.md#two-weapons), an attack up close is a
 blow with each. Creatures fight each other and you by the same rules (see [Creatures](creatures.md)), and
 casters cast the same [spells](magic.md#the-spells) you do (see [Spells](creature-tricks.md#spells)).
 
@@ -22,7 +22,7 @@ when that roll plus the attacker's bonus to hit reaches the target's **[Defence]
 
 - Up close, your **[Strength](stats.md#stat-strength)** helps you hit. When shooting, your **[Dexterity](stats.md#stat-dexterity)** does. With a
   [finesse weapon](#finesse-weapons) up close, Dexterity helps you hit and Strength does not, even if your Strength is
-  higher. Some weapons are easier to hit with than others, and your [rank](weapon-skills.md#raising-a-weapon-skill) in the weapon's
+  higher. Some weapons are easier to hit with than others, and your [value](weapon-skills.md#raising-a-weapon-skill) in the weapon's
   [skill](weapon-skills.md) helps more the more you have trained.
 - **Two ones always miss, and a roll of 22 or better always hits.** 22, 23, and 24 are 6 of the
   144 ways the dice can fall, about one blow in 24. However high a Defence climbs, some blows
@@ -37,17 +37,17 @@ Against an unarmoured, ordinary target (Defence 10), an attacker with no
 bonus hits three times in four.
 
 > **Example: a dwarf warrior against a kobold.** Thora, a level 1
-> [dwarf](races.md#race-dwarf) [warrior](class-warrior.md), has Strength 15 and rank 2 in
+> [dwarf](races.md#race-dwarf) [warrior](class-warrior.md), has Strength 15 and 20 in
 > [Long blades](weapon-skills.md#weapon-skill-long-blades), and swings a long sword (1d9, no bonus
 > to hit of its own) at a [kobold](creatures.md#creature-kobold) with no armour.
 >
-> - **Her bonus to hit:** +2 for Strength 15 ([modifiers](stats.md#modifiers)), +1 for rank 2 in
->   Long blades ([what a rank gives](weapon-skills.md#what-a-rank-gives)): **+3**. The character
+> - **Her bonus to hit:** +2 for Strength 15 ([modifiers](stats.md#modifiers)), +1 for 20 in
+>   Long blades ([what a value gives](weapon-skills.md#what-a-value-gives)): **+3**. The character
 >   screen shows "+3 to hit, 1d9+3 slashing or piercing".
 > - **What the dice must reach:** the kobold's Defence is 11 (10, and +1 for its Dexterity 13),
 >   so the dice need 11 − 3 = **8**.
 > - **Her chance to hit:** 123 of the 144 rolls make 8 or more: **85.4%**.
-> - **Her damage:** 1d9, +2 for Strength, +1 for her rank: **4 to 12**. The kobold has 6
+> - **Her damage:** 1d9, +2 for Strength, +1 for her skill: **4 to 12**. The kobold has 6
 >   [hit points](hit-points.md#hit-points), so seven hits in nine kill it outright.
 > - **A critical:** the long sword threatens on 20 to 24, 15 rolls in 144 (10.4%). The
 >   second roll needs 8 again, so 85.4% of those threats confirm, and the damage is rolled
@@ -61,7 +61,7 @@ attacks beside your stats:
 - the shot or throw of your [missile weapon](ranged.md#getting-ready), with its range in steps.
 
 Each shows its bonus to hit and its [damage](combat.md#damage) (`+4 to hit, 1d8+2 slashing`). These count
-everything that goes into the attack as you stand now: your [stats](stats.md), your ranks in its
+everything that goes into the attack as you stand now: your [stats](stats.md), your values in its
 weapon skill and in the [fighting style](fighting-styles.md) you hold it in, [two-weapon](fighting-styles.md#two-weapons) penalties, your [stance](stances.md#stances), your
 [talents](talents.md), and the magic you know about. A [magic item](magic-items.md)'s unknown powers count only once it is
 [identified](magic-items.md#unidentified-items). Anything that depends on the moment, such as striking from hiding or being
@@ -92,17 +92,17 @@ protects you. It comes in kinds:
   below), and so does a heavy load: at most +3 when you are [burdened](burden.md#burden-levels), +1 when strained,
   nothing when overloaded (see [Burden](burden.md)). The lower limit counts.
 - **Armour**: what you wear on your body.
-- **Shield**: a [shield](objects.md#class-shields) in your off hand. Your [rank](weapon-skills.md#raising-a-weapon-skill) in [Sword and Board](fighting-styles.md#style-sword-and-board) adds more, with a weapon
+- **Shield**: a [shield](objects.md#class-shields) in your off hand. Your [value](weapon-skills.md#raising-a-weapon-skill) in [Sword and Board](fighting-styles.md#style-sword-and-board) adds more, with a weapon
   in the other hand. In [Two Shields](fighting-styles.md#style-two-shields), you hold a shield in each.
-- **Parry**: a weapon that turns blows aside, such as the quarterstaff, plus your rank with the
-  weapon you wield (blades, spears, and staves), plus your rank in [Duelist](fighting-styles.md#style-duelist) or [Staff Fighter](fighting-styles.md#style-staff-fighter) while
+- **Parry**: a weapon that turns blows aside, such as the quarterstaff, plus your skill with the
+  weapon you wield (blades, spears, and staves), plus your value in [Duelist](fighting-styles.md#style-duelist) or [Staff Fighter](fighting-styles.md#style-staff-fighter) while
   you fight that way. Parry counts against blows only. An [arrow](ammunition.md), a bolt, or a thrown thing is not
-  parried, except by a duelist of rank 10 (Measure, see [Fighting styles](fighting-styles.md#what-a-rank-teaches)), and except
+  parried, except by a duelist at 100 (Measure, see [Fighting styles](fighting-styles.md#what-a-value-teaches)), and except
   against a shot from beside you ([Distance](ranged.md#distance)).
 - **Natural**: a creature's hide, shell, or scales. You have none, unless your [race](races.md) or a
   [magic item](magic-items.md) gives you some. Lizardfolk's scales soak blows but do not turn them (see
   [Races](races.md#the-evil-races)).
-- **Dodge**: training and magic. The [tumble](skill-benefits.md) skill adds to it, more the higher it is, and so do
+- **Dodge**: training and magic. The [Dodging](skill-benefits.md) skill adds to it, more the higher it is, and so do
   magic items that make you nimble.
 - **Deflection**: magic items that turn blows aside.
 - **Wall**: the stone around an incorporeal creature standing inside a wall
@@ -172,7 +172,7 @@ A hit does the weapon's damage dice, at least 1:
   drawn by strength, though: each point of Strength you lack below what the bow needs costs you a
   point to hit and a point of damage.
 - Creatures without a weapon bite, claw, or kick, each in its own way.
-- Your [rank](weapon-skills.md#raising-a-weapon-skill) in the weapon's [skill](weapon-skills.md) adds to the damage, and at higher ranks widens the
+- Your [value](weapon-skills.md#raising-a-weapon-skill) in the weapon's [skill](weapon-skills.md) adds to the damage, and at higher values widens the
   [critical range](combat.md#criticals).
 - A **[shield bash](abilities.md#ability-shield-bash)** does the shield's own damage (below) plus your Strength. It takes the time of a
   plain blow. Neither a slow great weapon's time nor a quick one's (nor its magic) changes that.

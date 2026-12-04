@@ -29,7 +29,7 @@ base_hp = 24
 skills = { concentration = 67, spellcraft = 72 }
 resist = { poison = 25, cold = 10 }
 on_eat = { message = "Tough and sour, and bitter as old incense.", vomit = 25, train = { willpower = 18 }, skills = { decipher_script = { gives = 6, up_to = 50 } } }
-weapon_skills = { maces = 3 }
+weapon_skills = { maces = 30 }
 racial_weapon = "mace"
 [[creature.gear]]
 chance = 70

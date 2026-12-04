@@ -58,7 +58,7 @@ diseases, the escapes from death), `hunger`, `magic` (mana, spells and their hoo
 scrolls, potions, Knock, Scribe), `senses`, `stealth` (noise, surprise, sneak attacks, the
 Pick lock, Steal, Throw your voice), `movement` (burden, travel, terrain,
 speed), `delving` (searching, traps, chests, rooms, doors, digging), `fortune` (stipend,
-investments, prices, gems, loot, what is handed down), `growth` (experience, picks, ranks,
+investments, prices, gems, loot, what is handed down), `growth` (experience, picks, weapon values,
 skills), `craft` (trades, salvage, tempering, fletching, the craftsperson's actives), `sign`
 (the birth signs' actives), `faith` (altars, temples, smites, rites, prayer, Retribution),
 `martial` (the warrior's, berserker's, ascetic's, and ranger's actives), `resource`, `song`,
@@ -144,7 +144,7 @@ wiki's effect text appends "while raging".
 | `xp_percent` | `grant_xp` (every gain: kills, discovery, quests, dev) |
 | `notice` | `search.rs`: `notices` (as if trained in Spot) and `search_modifier(Look::Passive)` |
 | `free_blow` | `World::free_blows_of`: `FreeBlows::either` of the actor's own switches and the talents' |
-| `weapon` | `Actor::benefit` (`OffenceMods::weapon_benefit`): the chosen skill's (`WeaponBonus::skill`, the choice) or a role's benefits; `ranks` raise a held rank (`TalentMods::raised`); `bash` only where the base has a chance. Every profile builder, Defence's parry and shield, `attack_price`, and `reload_price` read benefits, so they need no read of their own |
+| `weapon` | `Actor::benefit` (`OffenceMods::weapon_benefit`): the chosen skill's (`WeaponBonus::skill`, the choice) or a role's benefits; `value` raises a held value (`TalentMods::raised`); `bash` only where the base has a chance. Every profile builder, Defence's parry and shield, `attack_price`, and `reload_price` read benefits, so they need no read of their own |
 | `way` | `Actor::on_its_way` (`OffenceMods::way`): from `Actor::attack_benefit` for blows, bashes, shots, and throws (the weapon, shield, launcher, or thing thrown as the object; kicks read `benefit` alone and are not judged), and from `cast.rs::spell_attack` for a spell cast in a caster style (a flask's splash, in none, is not judged); the gain where the attack's weapon skill or style or object is the way's, the `else_` cost otherwise, each way that judges the attack's kind summed. Objects are checked once they load (`check_heirlooms`) |
 | `launcher_range`, `throw_range` | `Actor::launcher_range`, `Actor::throw_range` |
 | `max_dex`, `deflection` | `Actor::defence` (each worn armour's cap; on top of magic items' Deflection) |
@@ -174,7 +174,7 @@ wiki's effect text appends "while raging".
 | `burden_dex` | `Actor::defence` (the burden's cap) |
 | `sure_step`, `pit_proof` | `World::step_onto_trap` → `steps_lightly` (the player's steps only) |
 | `speed_percent` | `World::burdened`, the one place every price passes (`quicker`) |
-| `weapon` `crit`, `at_rank` | `OffenceMods::weapon_benefit` (the held rank passed in) |
+| `weapon` `crit`, `at_value` | `OffenceMods::weapon_benefit` (the held value passed in) |
 | `weapon_marks` | `World::practise` (`OffenceMods::marks`, rounded to the nearest by `TalentMods::scaled_nearest`: a blow's 1 to 3 marks; no `role`: every skill, Forge-born) |
 | `blaze` | `world/character/element_gifts.rs` (`Action::Gift`, `Ability::Sign` under `Source::Sign`): the burst, the fires, then its `cooldown` status |
 | `two_handed_crit`, `unarmed_die` | `Actor::melee` (and `kick` for the die, the bigger of it and `kick_die`); the ascetic's die grows by granted talents of its table, the biggest counting: Martial arts 1d6 at 1, Hardened hands 1d8 at 12, Iron hands 1d10 at 25, Adamant hands 1d12 at 40 (#1733) |
@@ -220,7 +220,7 @@ wiki's effect text appends "while raging".
 | `silent_unburdened`, `attack_noise_percent` | `noise::noise` (steps while Unburdened; attacks) |
 | `trap_ease` | `search.rs::finding` (searching and in passing; `difficulty_of`, which disarming reads, is unchanged) |
 | `pick_lock`, `steal`, `throw_voice` | `Ability::had_by` (and the actions' refusals: `lockpick.rs`, `steal.rs`, `voice.rs` ask it); no talent carries `pick_lock`, `steal`, or `trap_ease` (#684; the kinds stay) |
-| `lurk` | `world/classes/thief.rs` (`World::lurk`, `use_class`; `thief_may` refuses "Too late to lurk."); the status switches the gatekeeper's free blow on in `World::free_blows_of`; `World::step_up` → `lie_in_wait` flags the blow (`Technique::lurk`), `resolve` → `lurked` makes its target unaware unless `Mind::last_seen` is set |
+| `lurk { hide }` | `world/classes/thief.rs` (a passive, #2662): `lurk_hide` adds `hide` to stillness in `notice.rs::passive` on a wait turn (`Actor::waited`); `World::lies_in_wait` (the player waiting with it, the mover's set lacking them, no lurk blow yet this turn, `World::lurk_turn`) makes `World::step_up` strike at once, no draw; the mover is unaware, so `resolve` makes it a sneak attack |
 | `stillness { name, statuses }` (Stillness, on the ascetic's Still mind at 25, #850) | `World::stillness` (`world/classes/ascetic.rs`, its own section), from `use_class`: every listed status the player suffers is removed and `World::ended` says its `end` words, `Spent::NoTime`, two ki its talent's `resource`; `MartialMods::stillness: Option<Vec<StatusId>>`; `Unavailable::Still` (`ability.rs::still`) greys it and refuses it before the spend with none of them to end; `name` is the menu's (`TalentEffect::active_name`), as the talent's own is Still mind; each status id is checked at load |
 | `stunning_strike`, `quivering_palm` | `world/classes/ascetic.rs` (`World::stunning_strike`; `World::palm_blow`, the one body of both blows, Quivering palm's caller in `class_ability.rs`); `use_class` refuses either with a weapon in hand (`ClassActive::bare_handed`) or nobody hostile there before the ki is spent; `MartialMods::stunning_strike`/`quivering_palm: Option<PalmBlow>` |
 | `sneak_kill_status` | `World::resolve` → `World::vanishing_act` (`world/classes/thief.rs`), where a sneak attack's blow kills |
@@ -292,7 +292,7 @@ Sign-limited picks (#270; `world/character/sign_picks.rs`), and their hooks:
 | `wildfire { radius, damage }` | `World::blaze` (`element_gifts.rs`): radius and damage instead |
 | `second_rising` | `World::rise_from_ashes` (`stars.rs`): `risen_twice` after `risen` |
 | `off_hand_damage` | `Actor::off_hand_blow` |
-| `best_skill_threat` | `Actor::benefit` for a skill `Actor::knows_best` (a melee, unarmed, launcher, or thrown skill held at the top rank) |
+| `best_skill_threat` | `Actor::benefit` for a skill `Actor::knows_best` (a melee, unarmed, launcher, or thrown skill held at the top value) |
 | `eats_rotten` | `eat.rs::eat_rotten`: as a race that `eats_rotten` |
 | `wades_free` | `World::step_price` through `Actor::wades_free` (a status's too), beside `swimmer` (no disease immunity) |
 
@@ -488,7 +488,7 @@ repeated a number was dropped (Hardy, Thick skin, Deep well, Brawn, Quick, Keen 
 Pack mule, Elemental ward); Armour training's two steps were folded into `max_dex` 2. Those that did a
 different thing are follow-ups needing the first: Great cleave (Might; level 18), Breaker (Might;
 Strength 14; `kick_back`, `dig_percent` 25), Old hand (Delver; level 10), Weapon specialization
-(Weaponcraft; the same skill's Weapon focus, chosen at 5; `weapon { ranks = 1 }`, a weapon skill's
+(Weaponcraft; the same skill's Weapon focus, chosen at 5; `weapon { value = 10 }`, a weapon skill's
 only), Spell recall (Scholar; Intelligence 15, level 12), and the bard's Master of none (granted
 at 25). `needs = { talents = ["hardy"] }` is a list of ids (`Need::Talent(id)`, its words "Hardy"). The styles have no second-tier talents (no `rend_off_hand`) until weapon
 and style feats are reworked.
@@ -522,7 +522,7 @@ Second wind, which their tables hand out); the
 craftsperson's table is its design's (#1415: Time served and Eye for the make at 1). The
 warrior, berserker, paladin, and ascetic (I1) have theirs, in `world/classes/class_active_tests.rs`; the
 ranger, thief, and bard (I2, #244) theirs, in `world/classes/class_rogue_tests.rs` (the kill tally and
-Favoured prey, every passive, Volley and Inspire, the abilities the thief's skills give, Lurk,
+Favoured prey, every passive, Volley and Inspire, the abilities the thief's skills give,
 Vanishing act (#684), the thief's table without Trained wind (#1463), its Practised feint at 12, Spot and Listen, and ×7 at 60 (#2652), and a save holding a talent the content dropped); the priest, druid, wizard, and witch (I3, #245) theirs, in `world/magic/caster_tests.rs`. The I2 tables hand out two ordinary talents (Evasion,
 Lore; and the bard's Fast healer and the druid's Beast-friend, #790), so a creation pick
 or an ordinary pick may already have taken one; the table then gives a talent pick in its place at

@@ -152,8 +152,8 @@ fn a_level_brings_its_abilities_and_says_so() {
     assert_eq!(restored.state_hash(), w.state_hash());
     // A run on the scenario's own character has its class's too (the showcase's thief).
     let plain = World::new(BUILTIN.clone(), "showcase", Some(7)).expect("world");
-    // The thief gains its first at level 6 (Lurk): none at 1.
-    assert!(class_rows(&plain).is_empty());
+    // The thief's first comes at level 1 (Skulk).
+    assert_eq!(class_rows(&plain), ["Skulk"]);
 }
 
 #[test]

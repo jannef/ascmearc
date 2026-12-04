@@ -22,7 +22,7 @@ weight = 1200000
 stats = { strength = 32, dexterity = 18, toughness = 33, intelligence = 16, willpower = 16, presence = 14 }
 base_hp = 258
 natural = { defence = 3, protection = 3, name = "hide" }
-weapon_skills = { thrown = 1 }
+weapon_skills = { thrown = 10 }
 on_eat = { message = "Pale, and oddly light.", vomit = 30 }
 [creature.attack]
 damage = "3d12"

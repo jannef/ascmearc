@@ -313,7 +313,7 @@ impl ClassDef {
             }
         };
         let ranks = |data: &BTreeMap<String, Dice>, ranked| {
-            (weapon_table.starting_ranks(data, ranked))
+            (weapon_table.starting_values(data, ranked))
                 .map_err(|m| err(format!("class `{id}`: {m}")))
         };
         let choice = |sets: &[BTreeMap<String, Dice>], ranked| {
@@ -522,9 +522,6 @@ pub enum ClassActive {
     /// The companion set on a creature the player sees, savage, for focus (the ranger's Sic 'em,
     /// `world/allies/sic.rs`).
     Sic,
-    /// A wait in ambush: a hostile stepping up beside you takes your blow at once (the
-    /// thief's Lurk).
-    Lurk,
     /// A minute's prayer that lifts an unholy room's effect for good, or gives an altar to the
     /// player's goodly faith, for mana (the priest's and the paladin's Consecrate,
     /// `world/classes/rite.rs`).
@@ -580,7 +577,6 @@ impl ClassActive {
         ClassActive::Stillness,
         ClassActive::Volley,
         ClassActive::Sic,
-        ClassActive::Lurk,
         ClassActive::Consecrate,
         ClassActive::Defile,
         ClassActive::Sanctuary,
@@ -614,7 +610,6 @@ impl ClassActive {
             ClassActive::Stillness => "stillness",
             ClassActive::Volley => "volley",
             ClassActive::Sic => "sic",
-            ClassActive::Lurk => "lurk",
             ClassActive::Consecrate => "consecrate",
             ClassActive::Defile => "defile",
             ClassActive::Sanctuary => "sanctuary",
@@ -717,7 +712,6 @@ impl ClassActive {
             ClassActive::Rage
             | ClassActive::WarCry
             | ClassActive::VeteransWind
-            | ClassActive::Lurk
             | ClassActive::Sic
             // It takes no time (`takes_no_time`): none block a wait.
             | ClassActive::StepOfTheWind
@@ -840,8 +834,8 @@ mod tests {
         assert!(classes[0].stats[Stat::Strength].is_zero());
         assert!(classes[0].weapon_skills.is_empty() && classes[0].weapon_skill_choice.is_empty());
         let text = format!(
-            "{ONE}weapon_skills = {{ staves = 1 }}\n\
-             weapon_skill_choice = [{{ daggers = \"1d2\" }}, {{ slings = 1, thrown = 1 }}]\n"
+            "{ONE}weapon_skills = {{ staves = 10 }}\n\
+             weapon_skill_choice = [{{ daggers = \"1d11+9\" }}, {{ slings = 10, thrown = 10 }}]\n"
         );
         let wizard = &parse(&text).expect("valid")[0];
         assert_eq!(wizard.weapon_skills.len(), 1);
@@ -849,8 +843,8 @@ mod tests {
         assert_eq!(wizard.weapon_skill_choice[1].len(), 2);
         assert!(wizard.styles.is_empty() && wizard.style_choice.is_empty());
         let text = format!(
-            "{ONE}styles = {{ staff_fighter = 1 }}\n\
-             style_choice = [{{ duelist = \"1d2\" }}, {{ brawler = 1 }}]\n"
+            "{ONE}styles = {{ staff_fighter = 10 }}\n\
+             style_choice = [{{ duelist = \"1d11+9\" }}, {{ brawler = 10 }}]\n"
         );
         let wizard = &parse(&text).expect("valid")[0];
         assert_eq!(wizard.styles.len(), 1);
@@ -875,15 +869,15 @@ mod tests {
                 "class `wizard`: skills: unknown skill `necromancy`",
             ),
             (
-                format!("{ONE}weapon_skills = {{ wands = 1 }}\n"),
+                format!("{ONE}weapon_skills = {{ wands = 10 }}\n"),
                 "class `wizard`: unknown weapon skill `wands`",
             ),
             (
-                format!("{ONE}weapon_skills = {{ duelist = 1 }}\n"),
+                format!("{ONE}weapon_skills = {{ duelist = 10 }}\n"),
                 "`duelist` is a fighting style: classes give styles in `styles`",
             ),
             (
-                format!("{ONE}styles = {{ staves = 1 }}\n"),
+                format!("{ONE}styles = {{ staves = 10 }}\n"),
                 "`staves` is a weapon skill, not a fighting style",
             ),
         ] {

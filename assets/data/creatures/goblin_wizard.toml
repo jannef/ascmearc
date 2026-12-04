@@ -28,7 +28,7 @@ base_hp = 10
 mana = 28
 skills = { concentration = 30, spellcraft = 34 }
 on_eat = { message = "This goblin meat is rank, and tingles on the tongue.", vomit = 40, skills = { decipher_script = { gives = 4, up_to = 25 } } }
-weapon_skills = { staves = 1 }
+weapon_skills = { staves = 10 }
 racial_weapon = "quarterstaff"
 [[creature.gear]]
 chance = 60

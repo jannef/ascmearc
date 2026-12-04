@@ -21,7 +21,7 @@ ears = 1
 weight = 250000
 stats = { strength = 24, dexterity = 8, toughness = 21, intelligence = 6, willpower = 9, presence = 5 }
 base_hp = 81
-weapon_skills = { maces = 6 }
+weapon_skills = { maces = 60 }
 attack = { damage = "2d8", damage_type = "bludgeoning", name = "fist", verb = "pounds", to_hit = 3 }
 on_eat = { message = "Stringy, and it smells of the ogre.", vomit = 30, train = { strength = 40 }, widen = { strength = 2 } }
 racial_weapon = "maul"

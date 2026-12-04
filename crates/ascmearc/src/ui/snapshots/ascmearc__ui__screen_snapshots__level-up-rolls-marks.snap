@@ -9,14 +9,14 @@ expression: shown
   │   b  Bluff             7  ────  1d2+1                                    │
   │   c  Detect traps     14  ━───  1d5                                      │
   │   d  Disable device   18  ────  1d3                                      │
-  │   e  Escape artist     9  ────  1d2+1                                    │
-  │   f  Listen           10  ────  1d2+1                                    │
-  │   g  Negotiation       9  ────  1d2+1                                    │
-  │   h  Open lock        20  ────  1d3                                      │
-  │   i  Search           19  ━━──  2d4+1                                    │
-  │   j  Spot             17  ━───  1d5                                      │
-  │   k  Steal            12  ────  1d3                                      │
-  │   l  Stealth          16  ────  1d3                                      │
+  │   e  Dodging          18  ────  1d3                                      │
+  │   f  Escape artist    10  ────  1d2+1                                    │
+  │   g  Listen            9  ────  1d2+1                                    │
+  │   h  Negotiation       9  ────  1d2+1                                    │
+  │   i  Open lock        29  ────  1d3                                      │
+  │   j  Search           11  ━━──  2d4+1                                    │
+  │   k  Spot             12  ━───  1d5                                      │
+  │   l  Steal            16  ────  1d3                                      │
   │                                                                          │
   │ 3 skill rolls a level: base 2, race 1                                    │
   │                                                                          │

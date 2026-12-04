@@ -1,8 +1,9 @@
 # Engulfing (docs/design/monster-dread.md §5.7, G7): a hold with a tick. The charnel heap's mass,
 # a greater water elemental's drowning wave closes over its victim: no step, no shot, no throw,
-# no reading, and every tick inside costs hit points (a tick every 6 s a degree, so the more
-# turns the hold has left the faster it hurts). A blow and a spell still go: hack your way out,
-# or break free with the struggle (the hold's rules, world/health/hold.rs). Size makes no difference.
+# no reading, no spoken spell (a mass over the mouth: the spell components design §4), and every
+# tick inside costs hit points (a tick every 6 s a degree, so the more turns the hold has left the
+# faster it hurts). A blow and a spell of signs still go: hack your way out, or break free with
+# the struggle (the hold's rules, world/health/hold.rs). Size makes no difference.
 [[status]]
 id = "engulfed"
 name = "Engulfed"
@@ -13,6 +14,7 @@ eases = 6
 tick = 6
 damage = 2
 blocks = ["step", "shoot", "throw", "read"]
+denies = ["verbal"]
 hold = { check = "strength", difficulty = 14, turns = "2d4" }
 start = "It closes over you."
 end = "You tear yourself free."

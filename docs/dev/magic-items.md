@@ -500,7 +500,7 @@ id on another rarity than unique, and a unique without its id.
 - **Onrǣs** (#2123, `data/uniques/onraes.toml`): iron-shod boots, item level 30, Masterwork, of
   the drop pool, placed nowhere but the quarry: Fleet 10 (steps 10% faster), Hardened 2, of
   Steadiness 4, of the Ox 4, and its Onset power (below). The issue's `of_the_hare=10 (steps 10%
-  faster)` is Fleet: of the Hare is Tumble, Fleet the boots' step speed.
+  faster)` is Fleet: of the Hare is Dodging, Fleet the boots' step speed.
 - **Gār** (#2124, `data/uniques/gar.toml`): a spear, item level 32, Masterwork (its five past
   that make's capacity: a unique follows no affix rule), of the drop pool, placed nowhere but the quarry: Sharp 4, Heavy
   2d6, Guarding 2 (+2 Parry), of Precision 2, of the Bear 4, and its Thrust power (below). Its
@@ -596,8 +596,8 @@ id on another rarity than unique, and a unique without its id.
 - **Lēohtfōt, Fǣgerfōt, and the Friþwebbe** (#2116, #2128, #2129), in the shared
   `data/uniques/`, each `pool = true`, placed nowhere but the quarry. **Lēohtfōt** (`leohtfot`,
   leather boots, item level 20): Fleet 15 (the issue's "`of_the_hare=15` (steps 15% faster)":
-  of the Hare is Tumble, Fleet the step speed), Nimble 2, of Balance 6, and of the Hare 4 (the
-  issue's Tumble +4, its `supple=4`: Supple is a Dexterity limit), both below their ladders'
+  of the Hare is Dodging, Fleet the step speed), Nimble 2, of Balance 6, and of the Hare 4 (the
+  issue's Tumble (now Dodging) +4, its `supple=4`: Supple is a Dexterity limit), both below their ladders'
   first tier, as a unique may (#2152); its Momentum power. **Fǣgerfōt** (`faegerfot`, soft boots, clothing
   worn as `kind = "boots"`, item level 40): of the Lynx 6, of Evasion 3 (past its ladder's 2),
   of the Hare 40, Featherweight 50; its Gather power. **The Friþwebbe** (`frithwebbe`, item
@@ -610,7 +610,7 @@ id on another rarity than unique, and a unique without its id.
   Accurate 3, Supple 2 (as the design writes it: Supple is a Dexterity limit, which gloves do
   not have); the Pilfer power with the Steal contest, and the Daggers and knives
   skill. **The Stampers** (`stampers`, leather boots, item level 28): of Stealth 30, of the
-  Hare 10, Nimble 2, and of the Hare 4 (the design's "supple=4 (Tumble)": Supple is no Tumble,
+  Hare 10, Nimble 2, and of the Hare 4 (the design's "supple=4 (Tumble)": Supple is no Dodging,
   of the Hare is); the Approach power. **Snaffle** (`snaffle`, a dagger, item level 30): Sharp
   4, of Celerity 22, of the Lynx 4, of the Cutpurse 40 (off its bases by a unique's hand); the
   Pilfer power, 30 and a disarm of 10. The Fambles' Supple 2 (no effect on gloves) and the

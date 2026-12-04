@@ -4,7 +4,7 @@ Developer notes for working on this part of Ascmearc (#561, slice W2, and #564, 
 actives), of the combat progression design, `docs/design/combat-progression.md` §4, §6, §11);
 the rules it implements are in
 spec/12-character.md "Weapon abilities". Keep it current with the code, as CLAUDE.md says.
-Ranks, marks, and benefits are `docs/dev/weapon-skills.md`; free blows `docs/dev/combat.md`.
+Values, marks, and benefits are `docs/dev/weapon-skills.md`; free blows `docs/dev/combat.md`.
 
 ## Data
 
@@ -12,7 +12,7 @@ Ranks, marks, and benefits are `docs/dev/weapon-skills.md`; free blows `docs/dev
 content is one file per entity; `README.toml` has the format), read through
 `ContentFiles::table("weapon_abilities")`, so a campaign's `data/weapon_abilities/` adds more.
 `content/weapon_ability.rs` parses them after the talents (`Content::load`): `WeaponAbility`
-(`id`, `name`, `description`, `skills`, `rank`, `triggers`, `systems`, `effect: WeaponDoes`,
+(`id`, `name`, `description`, `skills`, `value` (a step's: 10 to 100), `triggers`, `systems`, `effect: WeaponDoes`,
 `active: Option<Active>`; `Active { aim: ActiveAim, stamina, action: ActionKind, percent,
 cooldown }`).
 `WeaponAbilityId` is the index in path order, in the content fingerprint, **never saved**:
@@ -40,21 +40,21 @@ may have others, so the loader does not). The shipped catalogue is in the wiki's
 and caster styles page, through the same `table`).
 
 Readers: `Content::weapon_abilities`, `weapon_ability(id)`, `weapon_ability_id(name)`, and
-`weapon_abilities_for(skill, rank)` (a lookup, no draw).
+`weapon_abilities_for(skill, value)` (a lookup, no draw).
 
 ## Who has one
 
-`Actor::ability_rank(content, skill)` is the rank abilities read: the actor's own, raised by a
-`weapon` talent's `ranks` (Stylist, Fencing; `OffenceMods::weapon_benefit`, as benefits read it)
-and by `ability_ranks` (Early mastery); an untrained skill stays 0. `Actor::weapon_abilities`
-lists what the ranks teach, each once, with the skill it is listed under (the first of its
-skills, in skill order, whose rank teaches it), in skill order, rank, path order: the menu's
-order. Creatures have ranks from their types (`weapon_skills` in creature data, animated
-objects' by their tier), so they have the abilities by the same rule. Since #1169 armed types hold more ranks
+`Actor::ability_value(content, skill)` is the value abilities read: the actor's own, raised by a
+`weapon` talent's `value` (Stylist, Fencing; `OffenceMods::weapon_benefit`, as benefits read it)
+and by `ability_value` (Early mastery); an untrained skill stays 0. `Actor::weapon_abilities`
+lists what the values teach, each once, with the skill it is listed under (the first of its
+skills, in skill order, whose value teaches it), in skill order, value, path order: the menu's
+order. Creatures have values from their types (`weapon_skills` in creature data, animated
+objects' by their tier), so they have the abilities by the same rule. Since #1169 armed types hold higher values
 (`docs/dev/creatures.md` "Variance by role"), so more of them have the triggered ones: Deep cut
-and Crushing blow (rank 5, a big hit's status), Brace (spears and staves 5, the gatekeeper's
-blow), and Riposte (Duelist 4). The AI uses no active (Lunge, Vital strike, Sunder, False lead,
-Mighty swing, Shield wall wait in the menu only), so a rank 9 brings a creature nothing new.
+and Crushing blow (50, a big hit's status), Brace (spears and staves 50, the gatekeeper's
+blow), and Riposte (Duelist 40). The AI uses no active (Lunge, Vital strike, Sunder, False lead,
+Mighty swing, Shield wall wait in the menu only), so a value of 90 brings a creature nothing new.
 
 What works now is what the actor fights with: `Actor::abilities_through(skills)` (private) reads
 the abilities of an attack's `AttackSkills` (weapon skill and style). So a style's ability works
@@ -78,7 +78,7 @@ a weapon ability (`gatekeeper` adds the to-hit, `step_up` the status on a hit).
 
 `World::weapon_trigger(by, Trigger, Fired { other, kind, skills, blow }, events)` is **the one
 place triggered abilities fire**: it skips at once when no ability has the trigger or the actor
-has no ranks, reads the abilities of `skills` with the trigger, and applies each effect in path
+has no values, reads the abilities of `skills` with the trigger, and applies each effect in path
 order. `Trigger` is closed (`Trigger::ALL`, the wiki's order; `defending()` marks those that fire
 for the one attacked). Where each is raised (a line that already marks the event):
 
@@ -109,7 +109,7 @@ than `per_turn` reflections this turn of its own; the count lives in the transie
 `docs/dev/spells.md` "Spell reflection"), and the two switches (nothing to do here).
 
 **Determinism**: deciding never draws (lookups, bits); an effect draws only as it lands
-(Pinning shot's turns, Rend's dice, a free shot's flight); fights with no qualifying rank keep
+(Pinning shot's turns, Rend's dice, a free shot's flight); fights with no qualifying value keep
 their draws and hashes (`no_draws_while_no_rank_qualifies` runs a fight with and without the
 abilities' data and compares every hash).
 
@@ -179,7 +179,7 @@ to the shield's own instead of competing with it) and `attack_cost = 125`
 the player without it when the abilities they now know include an active they did not before;
 the line "You learn to pace your breath." follows that active's "You have learned the lunge."
 
-## The menu, the news, the dev rank
+## The menu, the news, the dev value
 
 `Ability::Weapon(skill, id)` (`ability.rs`), one row per (skill, ability) pair in `every`, had
 only through the first skill that teaches it, so each ability is one row; its name is the skill's
@@ -187,11 +187,12 @@ and the ability's ("Long blades: Deep cut"); a triggered one is `Unavailable::Fi
 ("fires by itself"), no action, no aim; an active one has its data's aim and action (above), and
 the menu row shows its stamina first ("3 stamina, in a direction"). The abilities screen widens
 its panel to fit such rows.
-`World::ranks_news(risen, before)` (`fight.rs`) says a rank risen ("You feel more skilled with
+`World::ranks_news(risen, before)` (`fight.rs`) says a step risen ("You feel more skilled with
 long blades.") with what it taught appended to that line ("You have learned the deep
 cut."); `practise` computes `before` only
-when a rank rose. The dev action `rank:SKILL:N`
-(`Action::SetRank`, `World::set_rank_dev`) sets a rank as a rank risen would, said the same way.
+when a value rose. The dev action `weapon:SKILL:N`
+(`Action::SetWeaponValue`, `World::set_weapon_value_dev`) sets a value as a step risen would,
+said the same way.
 
 The school abilities (Thunderstruck, Wasting, Aegis, Lulling) and their `spell_lands` trigger
 were removed with the schools of magic as trained skills (#1263).
@@ -209,7 +210,7 @@ warrior's class ability Drillmaster (level 25: `weapon_stamina` 1, read in
 `content/weapon_ability.rs` (the shipped catalogue, its systems, no "aimed" names, every
 refusal, the actives' too), `world/combat/weapon_ability_tests.rs` (each triggered ability on a
 hand-made fight, the abuse rules, Spell reflection's cap, mark, shapes, Parry, mana, lifted dice,
-wand, and draws, creatures' Brace and Point-blank, no draws without a rank, the three talents,
+wand, and draws, creatures' Brace and Point-blank, no draws without a qualifying value, the three talents,
 the menu and the news), `world/combat/weapon_active_tests.rs` (each active, its costs and refusals, the
 greyed rows, Practised technique, Drillmaster, Armour-breaker, the pool granted, the action
 text), `ability.rs` (the menu's order), the screen snapshots `abilities-menu-weapon-skills`,

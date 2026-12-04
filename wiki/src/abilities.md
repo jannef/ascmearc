@@ -43,22 +43,16 @@ prayer on [Prayer](prayer.md), a skill's use on [Using your skills](skill-uses.m
 
 {{#include generated/abilities.md}}
 
-What the ranks of [weapon skills](weapon-skills.md) and [fighting styles](fighting-styles.md) teach is in the menu too, under *Weapon
+What the values of [weapon skills](weapon-skills.md) and [fighting styles](fighting-styles.md) teach is in the menu too, under *Weapon
 skills* after the skill's name ("Long blades: Deep cut"). These are greyed with `fires by itself`:
 you never choose them, they work by themselves as you fight. They have their own tables on
-[Weapon skills](weapon-skills.md#what-a-rank-teaches) and [Fighting styles](fighting-styles.md#what-a-rank-teaches).
+[Weapon skills](weapon-skills.md#what-a-value-teaches) and [Fighting styles](fighting-styles.md#what-a-value-teaches).
 
 - **Throw your voice**: a voice sounds at a place you choose, one you see and that is not solid,
   within 6 cells. You pick it with the [aiming](controls-prompts.md#aiming) cursor, as for a shot. It is as loud there as
   someone talking, and it is made there, not where you stand. So [creatures](creatures.md) that hear it and cannot
   see that spot go to have a look (see [Hearing](hearing.md#throwing-your-voice)). It takes a normal action. [Bards](class-bard.md) learn it
   at level 16 (see [Classes](classes.md)).
-- **Lurk**: the [thief](class-thief.md)'s, from level 6. You wait in ambush, in the time of a wait, and are
-  [Lurking](status-list.md#status-lurking) until your next action. A hostile that steps up beside you meanwhile takes
-  your blow at once, as a [free blow](stances.md#free-blows). Unless it was already hunting you, it is caught unawares:
-  the blow is a [sneak attack](sneak-attacks.md), struck without its Dexterity
-  and Dodge, and it is aware of you after it. You cannot lurk with a hostile you see already beside you ("Too late to lurk.", no
-  time). It costs nothing and has no cooldown.
 - **[Pray](abilities.md#ability-pray)**, under Faith: everyone with a [faith](character.md#your-faith)
   has it. You pray to your god in the time of a spell, and what ails you is mended. The menu
   names it by your [standing](piety.md#your-standing) with your god, which decides how much a

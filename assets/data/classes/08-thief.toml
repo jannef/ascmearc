@@ -7,11 +7,11 @@ alignment = -200
 # Detect traps and Disable device are known for, and Search is raised, in place of the
 # Trapfinding class ability that only replicated them (#684). Spot (known for) and Listen make
 # the thief the class that sees and hears the hidden (thief design §4.4).
-skills = { open_lock = "2d6+10", steal = "2d6+10", stealth = "2d6+10", tumble = "2d6+10", appraise = "2d4+4", bluff = "2d4+4", detect_traps = "2d6+10", negotiation = "2d4+4", disable_device = "2d6+10", escape_artist = "2d4+4", search = "2d6+4", spot = "2d6+10", listen = "2d4+4" }
-known_for = ["detect_traps", "disable_device", "open_lock", "spot", "steal", "stealth", "tumble"]
+skills = { open_lock = "2d6+10", steal = "2d6+10", stealth = "2d6+10", dodging = "2d6+10", appraise = "2d4+4", bluff = "2d4+4", detect_traps = "2d6+10", negotiation = "2d4+4", disable_device = "2d6+10", escape_artist = "2d4+4", search = "2d6+4", spot = "2d6+10", listen = "2d4+4" }
+known_for = ["detect_traps", "disable_device", "dodging", "open_lock", "spot", "steal", "stealth"]
 optional_skills = { balance = { chance = 20, dice = "2d4" } }
-weapon_skills = { daggers = 2, thrown = 1 }
-style_choice = [{ twin_blades = 1 }, { duelist = 1 }]
+weapon_skills = { daggers = 20, thrown = 10 }
+style_choice = [{ twin_blades = 10 }, { duelist = 10 }]
 # A dagger (two, for Twin Blades; a stiletto up the sleeve for the Duelist), dark leathers, and
 # a purse that was someone else's.
 kit = [
@@ -27,9 +27,11 @@ kit = [
 # The level table. Evasion is the Finesse talent, given. Every sneak attack is everyone's
 # (`data/surprise.toml`); the thief's are many because it is unseen often, and Improved sneak
 # attack and Master thief raise their multiplier. Practised feint (the bard's too) helps the
-# feint every thief makes with Bluff. Lurk and Vanishing act hold the slots of Trapfinding and
+# feint every thief makes with Bluff. Skulk (+2 Hide, +2 Quiet) keeps it unseen and unheard
+# more often from the first level. Lurk and Vanishing act hold the slots of Trapfinding and
 # Light fingers, which only gave what the class's skills give (#684).
 abilities = [
+    { level = 1, talent = "skulk" },
     { level = 6, talent = "lurk" },
     { level = 12, talent = "practised_feint" },
     { level = 18, talent = "evasion" },

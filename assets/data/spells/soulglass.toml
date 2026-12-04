@@ -10,6 +10,7 @@ school = "necromancy"
 kind = "damage"
 shape = "ray"
 resolution = "attack"
+components = ["verbal", "somatic"]
 damage_type = "necrotic"
 range = 6
 damage = "3d6"

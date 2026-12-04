@@ -7,7 +7,7 @@ did before you set out. Your class:
 - adds to your [hit points](hit-points.md#hit-points);
 - trains you in a handful of [skills](skills.md#which-skills-you-start-with), and sets how many skill rolls
   each level gives and which skills it is known for (see [Improving a skill](skills.md#improving-a-skill));
-- gives you your first ranks in a few [weapon skills](weapon-skills.md) (a berserker has learned
+- gives you your first values in a few [weapon skills](weapon-skills.md) (a berserker has learned
   one of two) and [fighting styles](fighting-styles.md) (a thief or an ascetic one of two);
 - decides most of your [starting kit](starting-kit.md), its garb among it (a wizard's robe, a
   priest's habit).

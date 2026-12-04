@@ -548,8 +548,8 @@ impl CharacterSpec {
 }
 
 impl CharacterSpec {
-    /// The starting ranks in weapon skills of this character in a run with `seed` (see the
-    /// module docs), and the weapon skills and styles the class trained: its fixed ranks and the
+    /// The starting values in weapon skills of this character in a run with `seed` (see the
+    /// module docs), and the weapon skills and styles the class trained: its fixed values and the
     /// sets of its choices that were picked (what a kit's `trained` asks). Content without
     /// races or classes gives none.
     fn weapon_skills(&self, content: &Content, seed: u64) -> (WeaponSkills, Vec<WeaponSkillId>) {
@@ -557,30 +557,34 @@ impl CharacterSpec {
             return (WeaponSkills::default(), Vec::new());
         };
         let mut rng = Rng::stream(seed, &format!("character/weapon-skills/{self}"));
-        let mut ranks = Vec::new();
-        weapon_skills::roll_ranks(&race.weapon_skills, &mut rng, &mut ranks);
+        let mut values = Vec::new();
+        weapon_skills::roll_values(&race.weapon_skills, &mut rng, &mut values);
         let mut trained: Vec<WeaponSkillId> = Vec::new();
         let mut train = |set: &[(WeaponSkillId, crate::dice::Dice)]| {
             trained.extend(set.iter().map(|&(id, _)| id));
         };
         train(&class.weapon_skills);
-        weapon_skills::roll_ranks(&class.weapon_skills, &mut rng, &mut ranks);
-        let mut choose = |rng: &mut Rng, choice: &[weapon_skills::RankDice], ranks: &mut Vec<_>| {
-            if !choice.is_empty() {
-                let picked = &choice[rng.index(choice.len())];
-                train(picked);
-                weapon_skills::roll_ranks(picked, rng, ranks);
-            }
-        };
-        choose(&mut rng, &class.weapon_skill_choice, &mut ranks);
+        weapon_skills::roll_values(&class.weapon_skills, &mut rng, &mut values);
+        let mut choose =
+            |rng: &mut Rng, choice: &[weapon_skills::ValueDice], values: &mut Vec<_>| {
+                if !choice.is_empty() {
+                    let picked = &choice[rng.index(choice.len())];
+                    train(picked);
+                    weapon_skills::roll_values(picked, rng, values);
+                }
+            };
+        choose(&mut rng, &class.weapon_skill_choice, &mut values);
         let mut rng = Rng::stream(seed, &format!("character/styles/{self}"));
-        weapon_skills::roll_ranks(&class.styles, &mut rng, &mut ranks);
-        choose(&mut rng, &class.style_choice, &mut ranks);
+        weapon_skills::roll_values(&class.styles, &mut rng, &mut values);
+        choose(&mut rng, &class.style_choice, &mut values);
         trained.extend(class.styles.iter().map(|&(id, _)| id));
-        let ranks = ranks
-            .into_iter()
-            .map(|(id, rank)| (id, rank.clamp(0, i32::from(crate::content::MAX_RANK)) as u8));
-        let skills = WeaponSkills::from_ranks(ranks);
+        let values = values.into_iter().map(|(id, value)| {
+            (
+                id,
+                value.clamp(0, i32::from(weapon_skills::MAX_VALUE)) as u16,
+            )
+        });
+        let skills = WeaponSkills::from_values(values);
         (skills, trained)
     }
 }

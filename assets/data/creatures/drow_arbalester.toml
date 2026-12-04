@@ -23,7 +23,7 @@ ears = -2
 weight = 60000
 stats = { strength = 25, dexterity = 24, toughness = 25, intelligence = 24, willpower = 24, presence = 24 }
 base_hp = 76
-weapon_skills = { thrown = 5 }
+weapon_skills = { thrown = 50 }
 resist = { poison = 25 }
 on_eat = { message = "Lean and bitter, with an aftertaste of old poisons.", vomit = 40 }
 [creature.attack]

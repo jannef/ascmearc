@@ -9,6 +9,7 @@ school = "evocation"
 kind = "damage"
 shape = "cone"
 resolution = "area"
+components = ["verbal", "somatic"]
 damage_type = "cold"
 length = 4
 damage = "4d6"

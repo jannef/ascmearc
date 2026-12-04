@@ -68,9 +68,9 @@
 #   creation_bonus  `{ count = 2, trees = ["crafts"] }`: that many bonus talent picks at
 #                 creation (1 to 8), from those trees, spent before the ordinary ones (the
 #                 craftsperson's two trades; default none)
-#   weapon_skills starting ranks in weapon skills, by skill id in
-#                 weapon_skills.toml, a number or dice (every result within 0 to 10), added to the
-#                 race's (at most 10)
+#   weapon_skills starting values in weapon skills, by skill id in
+#                 weapon_skills.toml, a number or dice (every result within 0 to 999, 100 a
+#                 master), added to the race's (at most 999)
 #   weapon_skill_choice  two or more such sets, of which one is picked at random when the
 #                 character is made (the berserker's axes or great blades)
 #   styles, style_choice  the same for fighting styles (the styles in

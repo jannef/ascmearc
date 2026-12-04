@@ -11,7 +11,7 @@ things:
 - It sets how much [experience](experience.md#levels) each level needs.
 - It trains you in a [skill](skills.md) or two. [Humans](races.md#race-human) instead get a little
   more in one of their class's skills (see [Skills](skills.md#which-skills-you-start-with)).
-- It may give you a rank in a [weapon skill](weapon-skills.md) or two, on top of your class's.
+- It may give you a value in a [weapon skill](weapon-skills.md) or two, on top of your class's.
 - It adds a few things to your [starting kit](starting-kit.md): an [elf](races.md#race-elf)'s
   waybread, a [dwarf](races.md#race-dwarf)'s pick-axe, a [halfling](races.md#race-halfling)'s pipe. It also gives the everyday clothes and shoes of
   your folk where your class gives none ([halflings](races.md#race-halfling) go barefoot).
@@ -131,7 +131,7 @@ Invisibility is in the menu's Racial group. It takes no time and no mana, but it
 chant is. You are [Invisible](status-list.md#status-invisible) for two minutes: no creature that
 needs eyes sees you, though they still hear you. Then you cannot fade again for five minutes from
 the moment you faded, and the status bar shows `Invisibility spent` while you wait. While you are
-[Silenced](status-list.md#status-silenced) you cannot fade at all.
+[Raging](status-list.md#status-raging) you cannot fade at all.
 
 Gnomes may also pick *Gnomish illusionist* (below), which makes illusion spells cost a quarter less
 mana.

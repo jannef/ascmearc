@@ -24,7 +24,7 @@ natural = { defence = 1, protection = 3, name = "chitin", body = "bony" }
 attack = { damage = "3d8", damage_type = "slashing", name = "claws", verb = "claws", to_hit = 5 }
 resist = { fire = 50, cold = 50, electricity = 50 }
 immune = ["acid", "poison"]
-weapon_skills = { spears = 7, duelist = 3 }
+weapon_skills = { spears = 70, duelist = 30 }
 corpse = false
 blood = "#3a4020"
 # Its gear: the trident it is paid to carry.

@@ -107,13 +107,13 @@ fn combat_a_dwarf_warrior_against_a_kobold() {
     let st_mod = stats::modifier(i32::from(strength));
     let skills = content.weapon_skills();
     let blades = skills.id("long_blades").expect("long blades");
-    let rank = view.own_weapon_skills().rank(blades);
-    let benefit = skills.benefit(blades, rank);
+    let value = view.own_weapon_skills().value(blades);
+    let benefit = skills.benefit(blades, value);
     let sword = content.object(content.object_id("long_sword").expect("long sword"));
     let weapon = sword.attack.as_ref().expect("a weapon");
     says(
         &block,
-        &format!("has Strength {strength} and rank {rank} in Long blades"),
+        &format!("has Strength {strength} and {value} in Long blades"),
     );
     says(
         &block,
@@ -140,7 +140,7 @@ fn combat_a_dwarf_warrior_against_a_kobold() {
     );
     says(
         &block,
-        &format!("{} for rank {rank} in Long blades", signed(benefit.to_hit)),
+        &format!("{} for {value} in Long blades", signed(benefit.to_hit)),
     );
     says(&block, &format!("**{}**", signed(blow.to_hit)));
     says(
@@ -201,7 +201,7 @@ fn combat_a_dwarf_warrior_against_a_kobold() {
     says(
         &block,
         &format!(
-            "{weapon_dice}, {} for Strength, {} for her rank: **{} to {}**",
+            "{weapon_dice}, {} for Strength, {} for her skill: **{} to {}**",
             signed(st_mod),
             signed(benefit.damage),
             damage.min(),
@@ -555,6 +555,80 @@ fn skills_a_thief_creeps_up_on_a_goblin() {
             pct(made)
         ),
     );
+}
+
+#[test]
+fn sneak_attacks_an_ambush_from_waiting() {
+    let content = content();
+    let block = example("sneak-attacks.md", "an ambush from waiting");
+    let rules = (content.surprise())
+        .and_then(|r| r.notice)
+        .expect("noticing");
+    let (dexterity, stealth) = (12, 17);
+    says(
+        &block,
+        &format!("Dexterity {dexterity} and Stealth {stealth}"),
+    );
+    let lurk: i32 = (content
+        .talents()
+        .id("lurk")
+        .map(|id| content.talents().get(id)))
+    .into_iter()
+    .flat_map(|def| def.effects.iter())
+    .filter_map(|e| match e {
+        ascmearc_core::content::TalentEffect::Stealth(
+            ascmearc_core::talent::StealthEffect::Lurk { hide },
+        ) => Some(*hide),
+        _ => None,
+    })
+    .sum();
+    let dx = stats::modifier(dexterity);
+    let hide = skill_gives(&content, "stealth", Effect::Hide, stealth);
+    let dark = rules.light(0, 40, false);
+    let passive = |cells: i32| dx + hide + rules.distance(cells, false) + dark + rules.still + lurk;
+    says(
+        &block,
+        &format!(
+            "{} for Dexterity, {} for Stealth, {} for the distance, {} for the dark, {} for \
+             stillness, and {} for Lurk: {}",
+            signed(dx),
+            signed(hide),
+            signed(rules.distance(2, false)),
+            signed(dark),
+            signed(rules.still),
+            signed(lurk),
+            signed(passive(2))
+        ),
+    );
+    let goblin = content.creature(content.creature_id("goblin").expect("goblin"));
+    let willpower = goblin.stats.score(Stat::Willpower);
+    let modifier = stats::modifier(i32::from(willpower));
+    says(
+        &block,
+        &format!("Willpower {willpower}, a {} modifier", signed(modifier)),
+    );
+    let dice = rules.base + passive(2) - modifier;
+    says(
+        &block,
+        &format!(
+            "{} + {} + {} = {dice} or more",
+            rules.base,
+            passive(2),
+            -modifier
+        ),
+    );
+    let made = check::ways(modifier, rules.base + passive(2));
+    let plural = if made == 1 { "" } else { "s" };
+    says(&block, &format!("{made} of the 144 roll{plural}"));
+    // Its looks from 3 to 5 cells (darkvision's reach) cannot notice her.
+    for cells in 3..=5 {
+        assert_eq!(
+            check::ways(modifier, rules.base + passive(cells)),
+            0,
+            "{cells}"
+        );
+    }
+    says(&block, &format!("**{}**", pct(144 - made)));
 }
 
 #[test]

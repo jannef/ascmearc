@@ -6,9 +6,9 @@ stats = { strength = "1d3+1", dexterity = 1, toughness = "1d3" }
 skills = { athletics = "2d6+10", survival = "2d6+10", intimidate = "2d4+4", listen = "2d4+4", swim = "2d4+4" }
 known_for = ["athletics", "survival"]
 optional_skills = { handle_animal = { chance = 20, dice = "2d4" }, spot = { chance = 30, dice = "2d4" } }
-weapon_skills = { unarmed = 1 }
-weapon_skill_choice = [{ axes = 2 }, { great_blades = 2 }]
-styles = { great_weapon = 1 }
+weapon_skills = { unarmed = 10 }
+weapon_skill_choice = [{ axes = 20 }, { great_blades = 20 }]
+styles = { great_weapon = 10 }
 # The wild lands' arms: a great weapon of the kind the berserker learned, and furs.
 kit = [
     { wield = "great_axe", trained = "axes" },

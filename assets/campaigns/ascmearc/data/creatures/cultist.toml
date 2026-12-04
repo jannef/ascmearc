@@ -24,7 +24,7 @@ ears = 0
 weight = 70000
 stats = { strength = 12, dexterity = 14, toughness = 12, intelligence = 11, willpower = 12, presence = 10 }
 base_hp = 10
-weapon_skills = { daggers = 2 }
+weapon_skills = { daggers = 20 }
 racial_weapon = "dagger"
 [[creature.gear]]
 chance = 15

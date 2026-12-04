@@ -4,7 +4,9 @@
 //! `PerceptionView::abilities` (the one registry, `ascmearc_core::ability`) as the one paged list
 //! (`paged_list`), grouped by where each comes from under a header per source, lettered down each
 //! page from `a`. Each row has the ability's name and what it asks for ("in a direction"); a
-//! spell's says the roll it makes now and what it costs the player first, as the character
+//! spell's name has its components after it, dim ("VS": words and a gesture; the spell
+//! components design §12), and its state says the roll it makes now and what it costs the
+//! player first, as the character
 //! screen says a weapon's ("4d6 fire, 26 mana, aimed"; the spell scaling design decision 11),
 //! an active weapon ability its stamina ("3 stamina, in a direction"; never its time). One that
 //! cannot be used now is greyed out with why ("you hold no shield"), and choosing it says so
@@ -57,6 +59,8 @@ const OUTSIDE: i32 = 2;
 struct Entry {
     ability: Ability,
     name: String,
+    /// A spell's components ("VS"), shown dim after its name; empty for any other ability.
+    tag: String,
     /// Its name as a sentence says it: `ability:<id>`, or the name shown where the menu gives it
     /// one of its own (the priest's prayer by its tier's title).
     said: Arg,
@@ -162,6 +166,7 @@ impl AbilitiesScreen {
                     let entry = Entry {
                         ability: a,
                         name: label(said.clone()),
+                        tag: components(view, a),
                         said,
                         description: describe(view, a),
                         state,
@@ -254,7 +259,10 @@ impl AbilitiesScreen {
                 .max()
                 .unwrap_or(0) as i32
         };
-        let wide = longest(|e| &e.name) + longest(|e| &e.state) + ROW_EXTRA;
+        let named = (self.entries.iter().map(Entry::named_len))
+            .max()
+            .unwrap_or(0) as i32;
+        let wide = named + longest(|e| &e.state) + ROW_EXTRA;
         wide.clamp(WIDTH, (cols as i32).max(WIDTH))
     }
 
@@ -286,9 +294,9 @@ impl AbilitiesScreen {
         if self.entries.is_empty() && fits(top) {
             console.print_in(x + 2, top, &ui(T::NONE), TEXT_DIM, panel.inner_w() - 2);
         }
-        // The name column: the longest name on any page, so turning the page keeps it.
-        let name_w = (self.entries.iter())
-            .map(|e| e.name.chars().count())
+        // The name column: the longest name (with its tag) on any page, so turning the page
+        // keeps it.
+        let name_w = (self.entries.iter().map(Entry::named_len))
             .max()
             .unwrap_or(0) as i32;
         let cursor = self.entries.cursor();
@@ -319,6 +327,10 @@ impl AbilitiesScreen {
                 console.print(x, y, ">", ACCENT);
             }
             console.print(x + 2, y, &format!("{letter}  {}", entry.name), color);
+            if !entry.tag.is_empty() {
+                let tag_x = x + 5 + entry.name.chars().count() as i32 + 1;
+                console.print(tag_x, y, &entry.tag, TEXT_DIM);
+            }
             let state_x = x + 5 + name_w + 2;
             let room = panel.x + panel.w - 2 - state_x;
             console.print_in(state_x, y, &entry.state, TEXT_DIM, room);
@@ -372,6 +384,33 @@ impl AbilitiesScreen {
     }
 }
 
+impl Entry {
+    /// Columns its name and its tag take.
+    fn named_len(&self) -> usize {
+        let tag = self.tag.chars().count();
+        self.name.chars().count() + if tag > 0 { tag + 1 } else { 0 }
+    }
+}
+
+/// A spell's components as its row's tag, a letter each in the order V, S, M ("VS"; the spell
+/// components design §12): spell data the player sees. A corpse spell's corpse is its M. Empty
+/// for any other ability.
+fn components(view: &PerceptionView<'_>, ability: Ability) -> String {
+    use ascmearc_core::content::Component;
+    let Ability::Spell(spell) = ability else {
+        return String::new();
+    };
+    let Some(def) = view.content().spell_of(spell) else {
+        return String::new();
+    };
+    let letters = (def.components.iter()).map(|c| match c {
+        Component::Verbal => ui(T::COMPONENT_VERBAL),
+        Component::Somatic => ui(T::COMPONENT_SOMATIC),
+    });
+    let material = def.aims_corpse().then(|| ui(T::COMPONENT_MATERIAL));
+    letters.chain(material).collect()
+}
+
 /// `text` in lines of at most `width` characters, broken between words.
 fn wrap(text: &str, width: i32) -> Vec<String> {
     let words: Vec<String> = text.split(' ').map(String::from).collect();
@@ -392,7 +431,7 @@ fn describe(view: &PerceptionView<'_>, ability: Ability) -> String {
     if let (Ability::Pray, Some(clause)) = (ability, view.pray_clause()) {
         text += &format!(" {}", ui_msg(clause));
     }
-    // Beside an altar of the player's side, with their god's nearness (at the other side's,
+    // Beside an altar of the player's own faith, with their god's nearness (at the other side's,
     // heresy's warning is the description itself, `pray_description`).
     let place = view
         .pray_place()

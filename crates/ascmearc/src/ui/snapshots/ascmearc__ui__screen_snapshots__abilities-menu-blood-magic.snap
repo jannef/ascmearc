@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You spend 20 mana (dev).
+ You spend 16 mana (dev).
  You give you┌─ Abilities ───────────────────────────────────────────────── Page 1/2 ─┐
              │                                                                        │
              │ Birth sign                                                             │
@@ -13,11 +13,11 @@ expression: shown
              │ Faith                                                                  │
              │   d  Bede                                                              │
              │ Spells                                                                 │
-             │   e  Burning hands      2d6 fire, burns one in four, 6 mana, aimed     │
-             │   f  Ray of frost       2d6 cold, numbs, 4 mana, aimed                 │
-             │   g  Magic missile      4d4 force, 4 mana, aimed                       │
-             │   h  Blink              6 mana                                         │
-             │   i  Shatter            6d6 force, shoves on a big hit, 14 mana, aimed │
+             │   e  Burning hands VS   2d6 fire, burns one in four, 5 mana, aimed     │
+             │   f  Ray of frost VS    2d6 cold, numbs, 3 mana, aimed                 │
+             │   g  Magic missile VS   4d4 force, 3 mana, aimed                       │
+             │   h  Blink S            5 mana                                         │
+             │   i  Shatter VS         6d6 force, shoves on a big hit, 11 mana, aimed │
              │ Talents                                                                │
              │   j  Blood magic                                                       │
              │ Skills                                                                 │

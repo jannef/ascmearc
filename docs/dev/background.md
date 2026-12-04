@@ -131,7 +131,7 @@ written), effects exactly with the line's worth, and the tags and words it sets.
 `take_creation`): the character (spec, sign, birth date), the age at the start date, a lucky day,
 the starting band (before the story's nudges), the trained skills, the talents held (creation
 picks, Random ones too, the sign's gifts, the race's and the class's level 1 grants), the weapon
-skills with a rank (what `prefer_trained` prefers), the campaign, and the type of the companion
+skills with a value (what `prefer_trained` prefers), the campaign, and the type of the companion
 at their side (`World::companion()`, made in `begin` before the story). `background::tell` then, per chapter in order, from its own stream:
 
 0. a chapter whose `when` does not fit the witness (the companion's, for one without a beast) is
@@ -159,7 +159,7 @@ whatever tier was drawn, so the heritage talents always force their lines.
 | gold | coins joining the pack (`object::add_to_inventory`), or taken from the last stack back, down to none (emptied stacks removed, `Equipment::after_removal`) |
 | item | the kit's way: a `Pack` of the player's inventory and equipment, `Pack::put`, `Pack::equip` for `wear`/`wield` (a free slot, else carried); food made now (`rot::made_at`); a scroll or potion joins `known_scrolls` |
 | skill | `Skills::add` (trained at the roll, or raised) |
-| weapon marks | `WeaponSkills::add_marks` (never a rank: stops one short of the next); `best` is the weapon skill (not a style) at the highest rank, ties by data order, none without a rank |
+| weapon marks | `WeaponSkills::add_marks` (never a step: stops one short of the next); `best` is the weapon skill (not a style) at the highest value, ties by data order, none without a value |
 | alignment | `Score::new(score + by)`: the start's fourth term, never `shift_alignment` |
 | talent, flaw | `World::bestow(id, choice)` (`world/fixtures/boons.rs`, the body of the altar's Chosen and Forsaken with the id fixed, now `pub(super)`): `Talents::take`, `class::hand_out` (Hardy's hit points), `Actor::boons`, `stars::grant`'s order; no message (the story is shown, never told) |
 

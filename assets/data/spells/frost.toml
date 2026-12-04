@@ -8,6 +8,7 @@ school = "evocation"
 kind = "damage"
 shape = "burst"
 resolution = "area"
+components = ["verbal", "somatic"]
 damage_type = "cold"
 range = 10
 radius = 2

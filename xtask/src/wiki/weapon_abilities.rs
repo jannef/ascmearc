@@ -53,16 +53,16 @@ pub(super) fn caster_style_abilities(content: &Content) -> String {
 }
 
 /// The abilities of the weapon skills, the styles, or the caster styles (`taught`),
-/// by their first skill in file order, then rank, then name.
+/// by their first skill in file order, then value, then name.
 pub(super) fn table(content: &Content, taught: Taught) -> String {
     let skills = content.weapon_skills();
-    let mut rows: Vec<(WeaponSkillId, u8, &WeaponAbility)> = (content.weapon_abilities().iter())
+    let mut rows: Vec<(WeaponSkillId, u16, &WeaponAbility)> = (content.weapon_abilities().iter())
         .filter(|a| (a.skills.first()).is_some_and(|&s| Taught::of(skills, s) == taught))
-        .map(|a| (a.skills[0], a.rank, a))
+        .map(|a| (a.skills[0], a.value, a))
         .collect();
     rows.sort_by(|a, b| (a.0, a.1, &a.2.name).cmp(&(b.0, b.1, &b.2.name)));
     let mut out = String::from(
-        "| Ability | Taught by | Rank | Kind | Fires on | What it does | Stamina | Time |\n\
+        "| Ability | Taught by | Value | Kind | Fires on | What it does | Stamina | Time |\n\
          |---|---|---:|---|---|---|---:|---|\n",
     );
     let (term, skill_term) = match taught {
@@ -70,7 +70,7 @@ pub(super) fn table(content: &Content, taught: Taught) -> String {
         Taught::Styles => (Term::StyleAbility, Term::Style),
         Taught::CasterStyles => (Term::CasterStyleAbility, Term::CasterStyle),
     };
-    for (_, rank, a) in rows {
+    for (_, value, a) in rows {
         let taught: Vec<String> = (a.skills.iter())
             .map(|&s| skills.skill(s))
             .map(|s| link(skill_term, &s.id, &s.name))
@@ -90,7 +90,7 @@ pub(super) fn table(content: &Content, taught: Taught) -> String {
             };
             let _ = writeln!(
                 out,
-                "| {name} | {} | {rank} | active | {aim} | {} | {} | {}% of {action} |",
+                "| {name} | {} | {value} | active | {aim} | {} | {} | {}% of {action} |",
                 taught.join(", "),
                 table_text(&does(content, a)),
                 active.stamina,
@@ -106,7 +106,7 @@ pub(super) fn table(content: &Content, taught: Taught) -> String {
         };
         let _ = writeln!(
             out,
-            "| {name} | {} | {rank} | triggered | {} | {} | — | none (free and instant) |",
+            "| {name} | {} | {value} | triggered | {} | {} | — | none (free and instant) |",
             taught.join(", "),
             table_text(&fires),
             table_text(&does(content, a)),

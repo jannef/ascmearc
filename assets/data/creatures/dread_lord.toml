@@ -25,7 +25,7 @@ base_hp = 148
 natural = { defence = 4, protection = 0, name = "dead flesh" }
 resist = { cold = 50 }
 immune = ["poison"]
-weapon_skills = { long_blades = 8, great_blades = 10 }
+weapon_skills = { long_blades = 80, great_blades = 100 }
 on_eat = { message = "Cold meat in a rusted shell.", vomit = 80, harm = "1d4" }
 blood = "#1a1c28"
 [creature.attack]

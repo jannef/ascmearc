@@ -928,7 +928,7 @@ mod tests {
         assert!(ornaments.contains("| Rings | as its setting, in its gem's colour | 35% |"));
         assert!(ornaments.contains("as their tip instead: ironwood staves, quarterstaves."));
         assert!(text("objects.md").contains("| Gem | `*` | gems | its gem | 1–4 g | its gem's |"));
-        // Fighting styles: their configurations, ranks, and the classes' starting ones.
+        // Fighting styles: their configurations, values, and the classes' starting ones.
         let styles = text("styles.md");
         for row in [
             "| Duelist | A one-handed weapon, the other hand empty | any | melee |",
@@ -941,26 +941,26 @@ mod tests {
         let benefits = text("style-benefits.md");
         assert!(benefits.contains("main hand strikes at **−4** to hit and the off hand at **−8**"));
         assert!(
-            benefits.contains("| 1 | - | −3 | −7 |")
-                && benefits.contains("| 9 | +2 | none | none |")
+            benefits.contains("| 10 | - | −3 | −7 |")
+                && benefits.contains("| 90 | +2 | none | none |")
         );
         assert!(
-            benefits.contains("| 8 | +6 | +1 roll | 15% less |"),
+            benefits.contains("| 80 | +6 | +1 roll | 15% less |"),
             "{benefits}"
         );
-        assert!(text("classes.md").contains("| Twin Blades 1 or Duelist 1 |"));
+        assert!(text("classes.md").contains("| Twin Blades 10 or Duelist 10 |"));
         // Weapon abilities: the weapon skills' and the styles' apart, exactly.
         let weapon = text("weapon-abilities.md");
         assert!(
             weapon.contains(
-                "| Deep cut | Daggers and knives, Short blades, Long blades, Great blades | 5 |"
+                "| Deep cut | Daggers and knives, Short blades, Long blades, Great blades | 50 |"
             ),
             "{weapon}"
         );
         assert!(!weapon.contains("| Rend |"));
         let style = text("style-abilities.md");
         assert!(
-            style.contains("| Rend | Twin Blades | 4 | triggered |"),
+            style.contains("| Rend | Twin Blades | 40 | triggered |"),
             "{style}"
         );
         assert!(style.contains("| Pinned on the one you struck, 1d3 degrees (one roll) |"));
@@ -969,13 +969,13 @@ mod tests {
         assert!(!style.contains("Spell guard") && !styles.contains("Sniper"));
         let casters = text("caster-style-benefits.md");
         assert!(
-            casters.contains("| 5 | +2 | +2 | 1 wider | +1 cell |")
-                && casters.contains("| 4 | +2 | - | - | +1 |"),
+            casters.contains("| 50 | +2 | +2 | 1 wider | +1 cell |")
+                && casters.contains("| 40 | +2 | - | - | +1 |"),
             "{casters}"
         );
         let caster_abilities = text("caster-style-abilities.md");
         assert!(
-            caster_abilities.contains("| Spell guard | Battle caster | 4 | triggered |")
+            caster_abilities.contains("| Spell guard | Battle caster | 40 | triggered |")
                 && !caster_abilities.contains("Sniper"),
             "{caster_abilities}"
         );
@@ -1188,8 +1188,8 @@ mod tests {
         let skills = text("skills.md");
         assert!(
             skills.contains(
-                "| Tumble | passive | Rolling, diving, and twisting out of harm's way. | a Dodge \
-                 bonus to Defence | dodging an attack or a known trap (40%) |"
+                "| Dodging | passive | Rolling, diving, and twisting out of harm's way. | a Dodge \
+                 bonus to Defence; avoiding a known trap you step onto; a softer fall into a pit or through a floor | dodging an attack or a known trap (40%) |"
             ),
             "{skills}"
         );
@@ -1249,7 +1249,7 @@ mod tests {
         assert_eq!(benefit("100", "Negotiation: prices"), "20% better");
         assert_eq!(benefit("100", "Decipher script: learning"), "30");
         assert_eq!(benefit("100", "Swim: wading's extra cost"), "\u{2212}60%");
-        assert_eq!(benefit("100", "Tumble: Dodge"), "+5");
+        assert_eq!(benefit("100", "Dodging: Dodge"), "+5");
         assert_eq!(benefit("200", "Appraise: identifying, each hour"), "20%");
         assert_eq!(
             benefit("200", "Balance: rough ground's extra cost"),
@@ -1258,7 +1258,34 @@ mod tests {
         assert_eq!(benefit("200", "Bluff: your feint roll"), "+5");
         assert_eq!(benefit("200", "Bluff: talking past's difficulty"), "+12");
         assert_eq!(benefit("200", "Decipher script: reading scrolls"), "+12");
-        assert_eq!(benefit("200", "Tumble: Dodge"), "+9");
+        assert_eq!(benefit("200", "Dodging: Dodge"), "+9");
+        assert_eq!(benefit("50", "Dodging: avoiding a known trap"), "+3");
+        assert_eq!(benefit("100", "Dodging: avoiding a known trap"), "+5");
+        assert_eq!(benefit("200", "Dodging: avoiding a known trap"), "+7");
+        assert_eq!(benefit("10", "Dodging: a fall's damage"), "—");
+        assert_eq!(benefit("50", "Dodging: a fall's damage"), "\u{2212}1");
+        assert_eq!(benefit("200", "Dodging: a fall's damage"), "\u{2212}4");
+        // Dodging's steps one by one, interleaved (#2829).
+        let dodging = text("skill-dodging.md");
+        let rows: Vec<&str> = (dodging.lines())
+            .filter(|l| {
+                l.strip_prefix("| ")
+                    .is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit()))
+            })
+            .collect();
+        assert_eq!(
+            rows[..6],
+            [
+                "| 10 | avoiding a known trap | +1 |",
+                "| 15 | a fall's damage | \u{2212}1 |",
+                "| 20 | Dodge | +1 |",
+                "| 30 | avoiding a known trap | +2 |",
+                "| 40 | Dodge | +2 |",
+                "| 50 | avoiding a known trap | +3 |",
+            ]
+        );
+        assert_eq!(rows.len(), 20, "{dodging}");
+        assert_eq!(rows.last(), Some(&"| 200 | Dodge | +9 |"));
         // Treating oneself: the difficulty and odds of each ailment.
         let heal = text("heal-targets.md");
         assert!(

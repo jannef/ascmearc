@@ -279,7 +279,7 @@ mod tests {
         // Their own trained skills by skill id, with their values: no marks, nothing untrained.
         assert_eq!(
             value["skills"],
-            json!({ "appraise": 11, "bluff": 7, "detect_traps": 14, "disable_device": 18, "escape_artist": 9, "listen": 10, "negotiation": 9, "open_lock": 16, "search": 19, "spot": 17, "steal": 12, "stealth": 16, "tumble": 15 })
+            json!({ "appraise": 11, "bluff": 7, "detect_traps": 14, "disable_device": 18, "dodging": 18, "escape_artist": 10, "listen": 9, "negotiation": 9, "open_lock": 25, "search": 11, "spot": 12, "steal": 16, "stealth": 15 })
         );
         assert!(json(&world, &[], false).get("state").is_none());
     }
@@ -294,15 +294,15 @@ mod tests {
                 "Bluff 7",
                 "Detect traps 14",
                 "Disable device 18",
-                "Escape artist 9",
-                "Listen 10",
+                "Dodging 18",
+                "Escape artist 10",
+                "Listen 9",
                 "Negotiation 9",
-                "Open lock 16",
-                "Search 19",
-                "Spot 17",
-                "Steal 12",
-                "Stealth 16",
-                "Tumble 15",
+                "Open lock 25",
+                "Search 11",
+                "Spot 12",
+                "Steal 16",
+                "Stealth 15",
             ]
         );
         assert_eq!(
@@ -383,7 +383,7 @@ mod tests {
         // Every actor's stats, then its trained skills with their marks and the ladder's die.
         assert!(
             actors[0].contains(
-                "stats St 10/24 Dx 13/24 To 10/24 In 12/24 Wi 12/24 Pr 9/24; skills appraise 11 (0 1d2), bluff 7 (0 1d2), detect_traps 14 (0 1d2), disable_device 18 (0 1d2), escape_artist 9 (0 1d2), listen 10 (0 1d2), negotiation 9 (0 1d2), open_lock 16 (0 1d2), search 19 (0 1d2), spot 17 (0 1d2), steal 12 (0 1d2), stealth 16 (0 1d2), tumble 15 (0 1d2); \
+                "stats St 10/24 Dx 13/24 To 10/24 In 12/24 Wi 12/24 Pr 9/24; skills appraise 11 (0 1d2), bluff 7 (0 1d2), detect_traps 14 (0 1d2), disable_device 18 (0 1d2), dodging 18 (0 1d2), escape_artist 10 (0 1d2), listen 9 (0 1d2), negotiation 9 (0 1d2), open_lock 25 (0 1d2), search 11 (0 1d2), spot 12 (0 1d2), steal 16 (0 1d2), stealth 15 (0 1d2); \
                  nutrition 3600 (not_hungry)"
             ),
             "{}",
@@ -401,30 +401,30 @@ mod tests {
 
     #[test]
     fn weapon_skills_show_the_players_ranks_and_progress_and_actors_show_everyones() {
-        // The showcase thief: daggers 2 and thrown 1 from the class, and (the seed's pick)
-        // Duelist 1. With nothing in their hands they fight as a brawler.
+        // The showcase thief: daggers 20 and thrown 10 from the class, and (the seed's pick)
+        // Duelist 10. With nothing in their hands they fight as a brawler.
         let mut world = showcase();
         let rows = layer_rows(&world, Layer::WeaponSkills);
         assert_eq!(rows.len(), 26);
-        assert_eq!(rows[0], "Daggers and knives 2 (0%)");
-        assert_eq!(rows[15], "Duelist 1 (0%)");
+        assert_eq!(rows[0], "Daggers and knives 20 (0%)");
+        assert_eq!(rows[15], "Duelist 10 (0%)");
         assert_eq!(rows[21], "Brawler 0 (0%), in use");
         assert!(
-            rows.contains(&"Thrown weapons 1 (0%)".to_string()),
+            rows.contains(&"Thrown weapons 10 (0%)".to_string()),
             "{rows:#?}"
         );
         assert!(rows.contains(&"Long blades 0 (0%)".to_string()));
         let actors = layer_rows(&world, Layer::Actors);
         assert!(
             actors[0].contains(
-                "; weapon skills daggers 2 (0/190), thrown 1 (0/30), duelist 1 (0/45); stats"
+                "; weapon skills daggers 20 (0/190), thrown 10 (0/30), duelist 10 (0/45); stats"
             ),
             "{}",
             actors[0]
         );
         let kobold = actors.iter().find(|a| a.contains(" kobold at "));
-        assert!(kobold.is_some_and(|k| k.contains("weapon skills spears 1 (0/45)")));
-        // Marks show as a share of the next rank.
+        assert!(kobold.is_some_and(|k| k.contains("weapon skills spears 10 (0/45)")));
+        // Marks show as a share of the next step.
         let content = world.content().clone();
         let table = content.weapon_skills();
         let daggers = table.id("daggers").expect("daggers");
@@ -434,13 +434,13 @@ mod tests {
         world = World::from_state(content.clone(), state).expect("valid");
         assert_eq!(
             layer_rows(&world, Layer::WeaponSkills)[0],
-            "Daggers and knives 2 (40%)"
+            "Daggers and knives 20 (40%)"
         );
         let value = json(&world, &[], false);
-        assert_eq!(value["weapon_skills"]["daggers"]["rank"], 2);
+        assert_eq!(value["weapon_skills"]["daggers"]["value"], 20);
         assert_eq!(value["weapon_skills"]["daggers"]["progress"], 40);
-        assert_eq!(value["weapon_skills"]["bows"]["rank"], 0);
-        assert_eq!(value["weapon_skills"]["duelist"]["rank"], 1);
+        assert_eq!(value["weapon_skills"]["bows"]["value"], 0);
+        assert_eq!(value["weapon_skills"]["duelist"]["value"], 10);
         assert_eq!(value["styles_in_use"], json!(["brawler"]));
         assert!(!Layer::WeaponSkills.is_dev_only());
     }

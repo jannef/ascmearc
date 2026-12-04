@@ -705,6 +705,8 @@ pub struct World {
     /// The player's weapon active under way (not saved): what its attack does beyond a plain
     /// one, read where that is resolved (`weapon_active.rs`).
     technique: combat::weapon_active::Technique,
+    /// The turn of the player's last lurk blow (not saved; Lurk, `classes/thief.rs`): one a turn.
+    lurk_turn: Option<u64>,
     /// What the action under way did toward a unique's momentum (not saved: `gather.rs`).
     footwork: combat::gather::Underway,
     /// What an overworld encounter has under way within the action (not saved:
@@ -1282,6 +1284,7 @@ impl World {
             dozing: 0,
             reflection: Default::default(),
             technique: combat::weapon_active::Technique::default(),
+            lurk_turn: None,
             footwork: combat::gather::Underway::default(),
             encounter: Default::default(),
         }
@@ -1782,7 +1785,9 @@ impl World {
             Action::LevelUpAuto => return self.level_up_auto(),
             Action::GrantXp(xp) => return self.grant_xp_dev(*xp),
             Action::SetPiety(score) => return self.set_piety_dev(*score),
-            Action::SetRank { skill, rank } => return self.set_rank_dev(skill, *rank),
+            Action::SetWeaponValue { skill, value } => {
+                return self.set_weapon_value_dev(skill, *value);
+            }
         };
         self.took(done, kind)
     }

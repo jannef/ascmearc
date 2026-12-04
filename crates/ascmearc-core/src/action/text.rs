@@ -148,7 +148,7 @@ impl fmt::Display for Action {
             Action::LevelUpAuto => f.write_str("levelup:auto"),
             Action::GrantXp(xp) => write!(f, "xp:{xp}"),
             Action::SetPiety(score) => write!(f, "piety:{score}"),
-            Action::SetRank { skill, rank } => write!(f, "rank:{skill}:{rank}"),
+            Action::SetWeaponValue { skill, value } => write!(f, "weapon:{skill}:{value}"),
             Action::SetVision(id) => write!(f, "vision:{id}"),
             Action::SkipTime(d) => write!(f, "skip:{d}"),
             Action::SetWeather(w) => write!(f, "weather:{}", w.id()),
@@ -339,7 +339,7 @@ static VERBS: &[(&str, Shape)] = &[
     ("levelup", Shape::Own(level_up)),
     ("xp", Shape::Own(xp)),
     ("piety", Shape::Own(piety)),
-    ("rank", Shape::Own(rank)),
+    ("weapon", Shape::Own(weapon_value)),
     ("freeze", Shape::Own(freeze)),
     ("thaw", Shape::Own(thaw)),
     ("web", Shape::Own(web)),
@@ -1001,17 +1001,17 @@ fn piety(words: &Words) -> Result<Action, String> {
     }
 }
 
-/// `rank:SKILL:N`: the skill id keeps its case.
-fn rank(words: &Words) -> Result<Action, String> {
+/// `weapon:SKILL:N`: the skill id keeps its case.
+fn weapon_value(words: &Words) -> Result<Action, String> {
     match words.raw.unwrap_or_default().split_once(':') {
-        Some((skill, rank)) if !skill.is_empty() => match rank.parse::<u8>() {
-            Ok(rank) if rank <= crate::content::MAX_RANK => Ok(Action::SetRank {
+        Some((skill, value)) if !skill.is_empty() => match value.parse::<u16>() {
+            Ok(value) if value <= crate::skills::MAX_VALUE => Ok(Action::SetWeaponValue {
                 skill: skill.to_string(),
-                rank,
+                value,
             }),
-            _ => Err("`rank` is 0 to 10, e.g. `rank:long_blades:5`".into()),
+            _ => Err("`weapon` is 0 to 999, e.g. `weapon:long_blades:50`".into()),
         },
-        _ => Err("`rank` needs a weapon skill and a rank, e.g. `rank:long_blades:5`".into()),
+        _ => Err("`weapon` needs a weapon skill and a value, e.g. `weapon:long_blades:50`".into()),
     }
 }
 
@@ -1392,9 +1392,9 @@ mod tests {
             Action::GrantXp(2500),
             Action::SetPiety(400),
             Action::SetPiety(-60),
-            Action::SetRank {
+            Action::SetWeaponValue {
                 skill: "twin_blades".into(),
-                rank: 4,
+                value: 40,
             },
             Action::Freeze {
                 at: Pos::new(40, 12),
@@ -2111,8 +2111,8 @@ mod tests {
                     .boxed(),
                 (1..=u32::MAX).prop_map(Action::GrantXp).boxed(),
                 any::<i32>().prop_map(Action::SetPiety).boxed(),
-                (cased(), 0..=crate::content::MAX_RANK)
-                    .prop_map(|(skill, rank)| Action::SetRank { skill, rank })
+                (cased(), 0..=crate::skills::MAX_VALUE)
+                    .prop_map(|(skill, value)| Action::SetWeaponValue { skill, value })
                     .boxed(),
                 (cell(), 0..=MAX_BURST, any::<bool>())
                     .prop_map(|(at, radius, freeze)| match freeze {

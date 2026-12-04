@@ -307,8 +307,8 @@ The disarming blow (#1166). **Data**: `disarms = { chance, difficulty }` on a ty
 on the player that leaves them alive, a weapon in the first hand slot; one `chance` draw, then
 the open cells beside the player in row order (`is_walkable`, not `swim`, not a closed door, no
 actor; none: nothing more drawn), then the Dexterity check (`check::check`, two draws) with
-`knock_away::hold` (Dexterity modifier and talent checks, the weapon's skill rank, the grip:
-`[knock_away]`'s `two_handed` or `shield` (`data/rules/tuning.toml`), or the `OneWeapon` style's rank), then `index(n)` for the cell
+`knock_away::hold` (Dexterity modifier and talent checks, a tenth of the weapon's skill value (`[knock_away] skill_per`), the grip:
+`[knock_away]`'s `two_handed` or `shield` (`data/rules/tuning.toml`), or the `OneWeapon` style's value over `skill_per`), then `index(n)` for the cell
 with two or more. A cursed weapon (`bound`) stays. The stack leaves the pack (`after_removal`)
 onto the cell's pile. No noise of its own (the fight's is heard).
 **Words**: "The ultroloth knocks your long sword from your hand!", "It lands beside you.".
@@ -593,14 +593,14 @@ test holds the data to them (the data author decides):
 - **to-hit** of the natural attack: a striker (quick, assassin) `L/4 + L/8` (at most the data's
   20), a brute, shambler, or caster `L/4 − L/8`, everyone else `L/4`, each part rounded down. An
   armed type (a wielded weapon in its gear, the racial weapon too) keeps `L/4`: its spread is
-  the gear's and the weapon skill's. **Armed types aim by their ranks, never a flat to-hit**
+  the gear's and the weapon skill's. **Armed types aim by their weapon skill values, never a flat to-hit**
   (#1169): the weapon's
   skill (and Duelist, for a one-handed weapon fought with no shield in the gear) is raised to
-  the fewest ranks whose to-hit reaches `L/4` (a caster, a type with spells, `L/4 − L/8`), no
-  rank past what a trained warrior of the level holds (2 at level
-  1, 7 at 15–22, 10 from 42); a heavy weapon (great blades, axes, polearms: their ranks give
+  the least value (a step of 10) whose to-hit reaches `L/4` (a caster, a type with spells,
+  `L/4 − L/8`), no value past what a trained warrior of the level holds (20 at level
+  1, 70 at 15–22, 100 from 42); a heavy weapon (great blades, axes, polearms: their values give
   damage first) may stay below and holds the most the cap gives. A new armed type takes its
-  ranks by the same rule.
+  values by the same rule.
 - **threat and crit** of the natural attack: a striker `threat = 19` (crit ×2), a brute
   `threat = 24`, `crit = 3`, everyone else the defaults (22, ×2). The mean of the dice is the
   rosters' as before.
@@ -631,8 +631,8 @@ wave, #335 the delf wave): content only, on the fields above. A wave adds
   bosses in `campaigns/<id>/data/creatures/` (numbered after the shared block, only that
   campaign's files may name them; `docs/dev/campaign.md`), the Ascmearc's in
   `campaigns/ascmearc/data/creatures/`. Each file starts with a comment naming its wave; `xp` follows
-  `5 × level + 10`; a humanoid has `racial_weapon` with a rank in its skill and `[[creature.gear]]`
-  lines (a second weapon of another skill wants a rank there too, so it benefits);
+  `5 × level + 10`; a humanoid has `racial_weapon` with a value in its skill and `[[creature.gear]]`
+  lines (a second weapon of another skill wants a value there too, so it benefits);
 - its factions in `data/factions/`, inserted by group (after the kobolds), never at the end.
   Four test fixtures write their own neutral factions file over the shipped one
   (`world/{equip,magic,object,read}_tests.rs`): every shipped faction id must be listed there

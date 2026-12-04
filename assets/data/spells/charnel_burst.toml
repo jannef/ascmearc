@@ -10,6 +10,7 @@ school = "necromancy"
 kind = "damage"
 shape = "burst"
 resolution = "area"
+components = ["verbal", "somatic"]
 damage_type = "necrotic"
 range = 8
 radius = 1

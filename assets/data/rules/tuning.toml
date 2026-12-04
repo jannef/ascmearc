@@ -84,10 +84,12 @@ to_hit = -4
 to_hit = -2
 
 # Holding on to a weapon a blow would knock away: what the grip adds, both hands on the hilt
-# (`two_handed`) or a shield on the other arm (`shield`). 0 to 20.
+# (`two_handed`) or a shield on the other arm (`shield`), 0 to 20; and the hold's one point per
+# `skill_per` of value in the weapon's skill (and the style's), 1 to 100.
 [knock_away]
 two_handed = 2
 shield = 1
+skill_per = 10
 
 # Reading a scroll: talents cut a read's price to no less than `least_percent`. 1 to
 # 100.

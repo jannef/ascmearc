@@ -39,11 +39,12 @@ Each time one of their blows [hits](combat.md#hitting) you up close and leaves y
 weapon in your main hand, the chance below decides whether it tries to knock the weapon away. If
 it tries, you make a [Dexterity](stats.md#stat-dexterity) check against the difficulty below: 2d12
 plus your Dexterity [modifier](stats.md#modifiers) and your [talents](talents.md) for Dexterity
-checks. To that you add your rank in the weapon's [skill](weapon-skills.md) and your grip:
+checks. To that you add a tenth of your value in the weapon's [skill](weapon-skills.md) (rounded
+down: 37 adds 3) and your grip:
 
 - +2 with both hands on a two-handed weapon;
 - +1 with a shield on the other arm;
-- your rank in [Duelist](fighting-styles.md#style-duelist) with the weapon alone in your hands.
+- a tenth of your value in [Duelist](fighting-styles.md#style-duelist) with the weapon alone in your hands.
 
 Fail, and the weapon flies from your hand to a random open cell beside you: floor, no deep water,
 no closed door, no one standing there. [Pick it up](equipment.md#what-fits-where) and wield it
@@ -179,7 +180,8 @@ A spell that rolls to hit adds a quarter of the caster's level to the roll, as i
 
 Each cast costs the [mana](mana.md#how-much-mana-you-have) below from the caster's pool, which comes back as
 slowly as anyone's. So a caster casts a handful of spells and then fights with whatever it holds.
-One that cannot cast ([silenced](status-list.md#status-silenced)) fights the same way.
+One that cannot cast its spells fights the same way: a [silenced](status-list.md#status-silenced)
+one casts only the spells it needs no words for (see [Components](spellcasting.md#components)).
 
 A caster casts the first spell on its list that it has the mana for and that would do something
 from where it stands:

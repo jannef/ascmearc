@@ -9,6 +9,7 @@ school = "divination"
 kind = "buff"
 shape = "self"
 resolution = "auto"
+components = ["verbal", "somatic"]
 effect = { status = "seeing" }
 
 # What rereading its grimoire adds, rank by rank (README.toml `[spell.ranks]`). Seeing holds one

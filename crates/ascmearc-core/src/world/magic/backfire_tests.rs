@@ -110,6 +110,7 @@ fn a_buff_takes_hold_of_the_nearest_hostile() {
 /// Two kobolds called, three at once.
 const KOBOLDS: &str = r#"
 [[spell]]
+components = ["verbal", "somatic"]
 id = "zz_call_kobolds"
 name = "Call kobolds"
 description = "x"

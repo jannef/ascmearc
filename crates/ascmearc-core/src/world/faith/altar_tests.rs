@@ -296,6 +296,19 @@ fn the_big_ones_pray_only_at_their_own_altar_at_the_plain_price() {
 }
 
 #[test]
+fn the_big_ones_are_answered_at_their_crude_altar_in_the_alien_face() {
+    // A goblin at the Big Ones' own crude altar: neither holy nor dark answers, but the crude
+    // altar's alien face (#2887), in its words, with no dark twist.
+    let mut w = at(&named("big_ones", false), "warrior", Some("big_ones"));
+    assert!(pray(&mut w) > 0);
+    assert!(healed(&w));
+    assert!(said(&w, "You kneel. The stones begin to hum."));
+    assert!(said(&w, "Your wounds close, and the new skin hums."));
+    assert!(!said(&w, "You whisper to the dark."));
+    assert!(!said(&w, "Your wounds close, cold to the touch."));
+}
+
+#[test]
 fn the_frogs_altar_takes_no_prayer_not_even_a_frogs_believers() {
     // Their own altar: the Frogs do not answer (the faith's rule), refused free.
     let mut w = at(&named("frogs", false), "warrior", Some("frogs"));

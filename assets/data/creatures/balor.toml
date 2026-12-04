@@ -31,7 +31,7 @@ loot = 100
 natural = { defence = 5, protection = 10, name = "hide" }
 resist = { cold = 25, electricity = 25 }
 immune = ["fire", "poison"]
-weapon_skills = { great_blades = 10 }
+weapon_skills = { great_blades = 100 }
 corpse = false
 blood = "#4a1a0a"
 innate = ["fire_cloaked"]

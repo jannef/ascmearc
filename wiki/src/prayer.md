@@ -13,8 +13,7 @@ god. The better your god thinks of you, the more it mends (see [What it mends](#
 Your class and level do not matter. A [priest](class-priest.md) prays as everyone does, and pays
 the same price.
 
-You cannot pray while [raging](status-list.md#status-raging) or
-[silenced](status-list.md#status-silenced). A prayer with nothing to answer is refused ("You
+You cannot pray while [raging](status-list.md#status-raging). A prayer with nothing to answer is refused ("You
 have nothing to pray for.") and costs nothing: no time and no regard. At an altar of your own
 kind you [worship](piety.md#worship) instead. A [disease](diseases.md)
 still brewing in you does not count yet, so a prayer tells you nothing of one.
@@ -69,7 +68,7 @@ nothing.
 {{#include generated/prayer-price.md}}
 
 So a character with no good [deeds](piety.md#what-pleases-your-god) to their name has one
-prayer in hand, two at an altar of their side. After that, only deeds bring their god back:
+prayer in hand, two at an altar of their own faith. After that, only deeds bring their god back:
 time mends nothing.
 
 > **Example: a priest's first prayers.** A priest starts at 20 piety. Her first prayer is
@@ -132,8 +131,10 @@ dark. A Miracle is a Miracle for both.
 Two faiths answer no prayer away from an altar. The Frogs Beyond never answer at all, so for a
 lizardfolk of that faith Pray stays greyed out ("the Frogs do not answer"), even at an altar. The
 goblins' Big Ones listen only at their own crude altars ("nothing big is listening"): there a
-goblin prays to them at the full [price](#the-price), never half, and the dark powers' way
-answers (see [Altars](altars-forges-springs.md#an-altar-of-your-own-faith)). The Big Ones count
+goblin prays to them at the full [price](#the-price), never half. Neither the holy nor the dark
+powers answer there, but something else: the stones hum, and the prayer is answered without a
+word and with no [twist](#the-dark-powers-answers) (see
+[Altars](altars-forges-springs.md#an-altar-of-your-own-faith)). The Big Ones count
 no deeds, so a goblin has the one prayer they start with, and then only
 [worship](piety.md#worship) at an altar wins them back.
 
@@ -174,7 +175,7 @@ Besides the prayer, the priest's table has three rites of holy and unholy ground
   them (Heard or better; see
   [Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith)).
 - Its dark twin, [Communion with the dark](class-priest.md#talent-communion), works only for a
-  priest of a dark faith. In an unholy place their prayers cost half the price, as at an altar of their side, and
+  priest of a dark faith. In an unholy place their prayers cost half the price, as at an altar of their own faith, and
   the place's drain never touches them.
 - [Sanctuary](abilities.md#ability-sanctuary) works for either. The dark powers' ground reads
   "dreaded" instead of "hallowed", and works the same (see

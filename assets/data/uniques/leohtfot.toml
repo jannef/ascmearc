@@ -4,9 +4,9 @@
 # hand or a kick, nothing wielded) spends it: +1d6 damage a point, and at 3 the one struck is
 # driven a cell back and a flurry's blow costs no ki (its Momentum power,
 # `world/combat/gather.rs`). 15% faster steps (Fleet: the issue named `of_the_hare`, which is
-# Tumble), +2 Dodge (Nimble). Every value set by hand (docs/dev/magic-items.md "Unique items").
-# The issue's +6 Balance (`of_balance=6`) and +4 Tumble (its `supple=4`: Supple is a Dexterity
-# limit, `of_the_hare` the Tumble affix), below their ladders' first tier, as a unique may
+# Dodging), +2 Dodge (Nimble). Every value set by hand (docs/dev/magic-items.md "Unique items").
+# The issue's +6 Balance (`of_balance=6`) and +4 Dodging (its `supple=4`: Supple is a Dexterity
+# limit, `of_the_hare` the Dodging affix), below their ladders' first tier, as a unique may
 # (#2152).
 [[unique]]
 id = "leohtfot"

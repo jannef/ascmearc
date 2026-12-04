@@ -48,7 +48,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## Sneak attacks
 
 - An attack that rolls to hit on a target unaware of its attacker, or Stunned, is a sneak attack, for everyone: any actor, any weapon, creatures too. A blow counts at any reach; a shot, a throw, or an attack spell (by exactly a shot's rules) only within a short reach.
-- A sneak attack rolls its damage the attacker's sneak multiplier times (2, plus a few steps: talents, the attack's weapon skill at some ranks (daggers, short blades), a few creatures' own) and adds them; Protection comes off once, after. A confirmed critical stacks: crit × sneak rolls. Nothing caps either.
+- A sneak attack rolls its damage the attacker's sneak multiplier times (2, plus a few steps: talents, the attack's weapon skill at some values (daggers, short blades), a few creatures' own) and adds them; Protection comes off once, after. A confirmed critical stacks: crit × sneak rolls. Nothing caps either.
 - A sneak attack is flat-footed: the target's Dexterity and Dodge do not count.
 - Every blow of a multi-attack (both hands, a flurry, a creature's several attacks) takes the multiplier; unaware is asked once, before the first blow.
 - Against a target without vitals the sneak and critical multipliers are each one less, never below ×1; a threat is still confirmed.
@@ -60,6 +60,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - An ambushing party on the overworld acts before the player has noticed it, for turns enough (in data) that each member closes and strikes: each member's first attack is a sneak attack, with no check; its later ones are not.
 - A creature is unaware of an attacker it does not see now: not noticed, or out of its sight (the dark beyond its darkvision, invisible), whatever it hunts. So an invisible player sneak-attacks a creature with every blow, and so does one in the dark beyond a creature's darkvision that had noticed them and lost sight of them.
 - Noticing: every actor notices every other by one check, per pair, every look. The watcher rolls 2d12 + Willpower + Notice (Spot and talents) against a base plus the hider's passive: Dexterity, Hide (Stealth and talents), distance, the light on its cell but its own, its own light as a beacon, a busy watcher, stillness after a wait. No automatic results. A non-hostile is noticed with no check; an attacker is noticed by its target and by every hostile in sight of it. A noticed actor unseen for some turns is forgotten. A creature's Hide and Quiet come from its type's Stealth, its Notice from its Spot, and its Listen from its Listen and ears (data; most types untrained, a few lurkers and stalkers sneaky).
+- Lurk, the thief's, is passive: no ability, no status. While the thief waits (a wait, each turn of a search or a rest) they are harder to notice, more than stillness alone, and a hostile that steps up beside them without having noticed them takes their blow at once, a sneak attack. At most one such blow a turn, whatever the thief's talents. The blow makes its target notice them and ends a search or a rest.
 - How an attack found its target is told after the fact, in the attack's own words, never as a roll.
 - Stalker's eye shows which creatures are unaware. That is computed only for a player who has it, so nothing leaks.
 
@@ -79,7 +80,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Trap kinds: shot, strike, burst, bolt, pit, alarm, teleport. Bursts and bolts use the spells' code.
 - Trap damage grows with the level's danger. At low danger a trap never kills a full-health first-level character in one go. The owner: "we can't make them too dead right away".
 - A plain trap's kill is no one's: it pays no experience and counts for no quest.
-- The player may try to sidestep a known trap they step onto deliberately: a check of their dodge against the trap's difficulty (#2582). A hidden trap gives no such chance.
+- The player may try to sidestep a known trap they step onto deliberately: a check of their dodge, plus what the Dodging skill adds to it (#2829), against the trap's difficulty (#2582). A hidden trap gives no such chance. Dodging also takes a little off a fall into a pit or through a collapsing floor, never below 1.
 - A trap on a door or a chest goes off when it is opened or kicked, never when someone walks past. Pits never sit on doors or chests.
 - Disarming needs Disable device (or Tinkerer). Failing badly sets the trap off. There is no limit on trying again and no memory of failed tries.
 - Rigging (the craftsperson): a rigged trap is known to the player, and its kills are the player's.

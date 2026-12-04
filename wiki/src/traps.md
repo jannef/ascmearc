@@ -33,23 +33,25 @@ lightly over the pit, or deftly past the pressure plate before the arrow flies (
 the arrow trap.", "You step lightly over the pit."). The trap stays where it is, still armed, and
 the step takes its usual time. If you fail, it goes off as usual.
 
-It is a check: you roll 2d12, add your **[dodge](combat.md#defence)** and **2**, and need to
+It is a check: you roll 2d12, add your **[dodge](combat.md#defence)**, **2**, and what the
+[Dodging](skills.md#skill-dodging) skill adds to this check, and need to
 reach the trap's **difficulty**, the same one [disarming](#disarming-traps) it is against. Your dodge is your
 [Dexterity](stats.md#stat-dexterity) modifier as your armour and [burden](burden.md#burden-levels) leave
 it (heavy armour and a heavy load cap it, as in [combat](combat.md)), plus every Dodge bonus you
-have: from the [Tumble](skills.md#skill-tumble) skill, [talents](talents.md), [magic](magic-items.md),
+have: from Dodging, [talents](talents.md), [magic](magic-items.md),
 your [stance](stances.md#stances), and your state. A pit (13) is easy to step round, a teleport
 trap (18) hard. Nothing is certain at the middle of the range, but a trap far below your dodge
 never catches you, and one far above it always does.
 
-How often you step past each trap, by your dodge:
+How often you step past each trap, by your dodge. Add what Dodging gives this check to your
+dodge before you read the table: both count the same.
 
 {{#include generated/trap-avoid.md}}
 
 Only a trap you know of gives this check; you do not know to step lightly round one you have not
 found. Neither does a step you did not choose, such as being turned back at a [shop's](shops.md)
 door, and creatures never try. Avoiding a trap counts as [dodging](combat.md#defence) for training
-[Tumble](skills.md#skill-tumble) and [Dexterity](stats.md#stat-dexterity). A door's trap is not
+Dodging and [Dexterity](stats.md#stat-dexterity). A door's trap is not
 stepped on: it goes off when the door opens (see [Trapped doors](#trapped-doors)).
 
 The [Light step](talents-body.md#talent-light-step) talent's chance comes on top. If you fail to avoid a
@@ -91,6 +93,7 @@ The column is the danger the step starts at.
     [cold](damage-types.md#damage-cold). It [freezes](temperature.md#water-freezes) the water it
     reaches at once, into ice that holds a laden person (see [Temperature and ice](temperature.md)).
 - **[A pit](traps.md#trap-pit)** hurts you in the fall, and you lose your next action climbing out.
+  [Dodging](skills.md#skill-dodging) takes a little off the fall, but it always hurts at least 1.
   Trained in [Escape artist](skills.md#skill-escape-artist), the climb takes half that from 50 and
   nothing from 100. Each climb trains Escape artist, and half the time
   [Athletics](skills.md#skill-athletics) too, though Athletics does not shorten it.

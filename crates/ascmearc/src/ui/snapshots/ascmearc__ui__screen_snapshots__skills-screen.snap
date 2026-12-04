@@ -12,15 +12,15 @@ expression: shown
 │   Bluff               7  ────                                                                    │
 │   Detect traps       14  ────                                                                    │
 │   Disable device     18  ────                                                                    │
-│   Escape artist       9  ────                                                                    │
-│   Listen             10  ────                                                                    │
+│   Dodging            18  ────                                                                    │
+│   Escape artist      10  ────                                                                    │
+│   Listen              9  ────                                                                    │
 │   Negotiation         9  ────                                                                    │
-│   Open lock          16  ────                                                                    │
-│   Search             19  ────                                                                    │
-│   Spot               17  ────                                                                    │
-│   Steal              12  ────                                                                    │
-│   Stealth            16  ────                                                                    │
-│   Tumble             15  ────                                                                    │
+│   Open lock          25  ────                                                                    │
+│   Search             11  ────                                                                    │
+│   Spot               12  ────                                                                    │
+│   Steal              16  ────                                                                    │
+│   Stealth            15  ────                                                                    │
 │                                                                                                  │
 │ Judging what a thing is worth and what it is made of.                                            │
 │                                                                                                  │

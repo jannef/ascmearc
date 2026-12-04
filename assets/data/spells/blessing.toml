@@ -8,6 +8,7 @@ school = "abjuration"
 kind = "buff"
 shape = "self"
 resolution = "auto"
+components = ["verbal"]
 effect = { status = "blessed" }
 
 [spell.grows]

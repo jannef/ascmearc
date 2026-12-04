@@ -615,7 +615,7 @@ fn the_rise_and_corpse_fields_are_checked_at_load() {
     let spell = |effect: &str, kind: &str, shape: &str| {
         let mut files = files();
         let text = format!(
-            "[[spell]]\nid = \"zz\"\nname = \"Z\"\ndescription = \"x\"\nlevel = 1\n\
+            "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"zz\"\nname = \"Z\"\ndescription = \"x\"\nlevel = 1\n\
              school = \"necromancy\"\nkind = \"{kind}\"\nshape = \"{shape}\"\n\
              resolution = \"{}\"\neffect = {effect}\n",
             if shape == "self" { "auto" } else { "touch" },

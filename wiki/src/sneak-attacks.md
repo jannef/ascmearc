@@ -142,13 +142,35 @@ long again.
 
 - Usually only the first attack of a fight finds the foe unaware: after it, the foe is aware
   of you.
-- The thief's [Lurk](class-thief.md#talent-lurk) waits in ambush: a hostile that steps up beside
-  you takes your blow at once, caught unawares unless it was already hunting you.
+- The thief's [Lurk](class-thief.md#talent-lurk) needs no key: while you wait (a wait, or each
+  turn of a [search](searching.md#how-to-search) or a [rest](resting.md#how-resting-works)), you
+  are [harder to notice](skill-uses.md#being-noticed), and a hostile that steps up
+  beside you without having noticed you takes your blow at once. Unnoticing, it is
+  [unaware](#unaware), so the blow is a sneak attack. At most one such blow a turn (from one of
+  your actions to the next), whatever your talents; a hostile that had noticed you gets none. The blow makes it notice you, and it ends a
+  search or a rest.
 - [Vanishing act](class-thief.md#talent-vanishing-act) leaves you light on your feet after a sneak
   attack that kills.
 - Two weapon abilities trigger on a sneak attack that hits, anyone's:
   [Knife in the dark](weapon-skills.md#weapon-ability-knife-in-the-dark) and
   [Hunter's shot](fighting-styles.md#style-ability-hunters-shot).
+
+How often a foe walking straight up to a waiting thief gets beside them unnoticed, so takes
+Lurk's blow. Each column gives it three ways: the thief moving, waiting without Lurk, and
+waiting with Lurk. The foe looks once a cell on the way, from 5 cells in the dark (its
+[darkvision](vision.md#the-four-types)'s reach) or 6 in light, down to 2; it steps beside the thief before it looks again.
+The thief has Dexterity 12; Stealth 17 is a level-1 thief's. A thief's
+[Skulk](class-thief.md#talent-skulk) (+2 Hide) is left out, so a real thief does a little better.
+
+{{#include generated/lurk-ambush.md}}
+
+> **Example: an ambush from waiting.** A thief with Dexterity 12 and Stealth 17 waits with Lurk
+> in the dark, and a goblin (Willpower 8, a −1 modifier) walks straight up to her. At 2 cells,
+> its last look before it steps beside her, her passive is +1 for Dexterity, +12 for Stealth,
+> −2 for the distance, +2 for the dark, +2 for stillness, and +4 for Lurk: +19. The goblin must
+> roll 4 + 19 + 1 = 24 or more on 2d12: 1 of the 144 rolls. From 3 to 5 cells it cannot notice
+> her at all. So it arrives beside her unnoticed **99.3%** of the time, and takes her blow, a
+> sneak attack.
 
 ## The skills
 

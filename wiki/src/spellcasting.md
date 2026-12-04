@@ -15,11 +15,43 @@ Some classes give spells: the [priest](class-priest.md), [druid](class-druid.md)
 [What your class gives](magic.md#what-your-class-gives)). You cast them from the
 [abilities menu](abilities.md#the-abilities-menu) as **spells**. Each costs
 [mana](mana.md#spending-it) by its [spell level](magic.md#spell-levels) and your armour. It is
-greyed out ("too little") while you have less mana; there is no other wait.
+greyed out ("too little") while you have less mana, or while a status stops one of its
+[components](#components); there is no other wait.
 
 - A [burst](#shapes) flies and goes off as a [scroll](scrolls.md)'s does.
 - A [line](#shapes) runs through everyone on it; its blows and kills are yours.
 - A [hex](#shapes) falls on a [hostile](creatures.md#factions) you see within its reach.
+
+## Components
+
+Each spell needs **words**, a **gesture**, or both. In the abilities menu a spell's name is
+followed by its components, dimmed: **V** for words (verbal), **S** for a gesture (somatic), and
+**M** for a material. Most spells need both words and a gesture (VS).
+
+- **Words only (V):** the blessings and the paladin's spells, and Fear.
+- **A gesture only (S):** the signs and looks: Blink, Evil eye, Mesmerise, Silence, and
+  Thunderclap.
+- **Material (M):** the three spells aimed at a [corpse](food.md#corpses) use it as their
+  material (see [What your class gives](magic.md#what-your-class-gives)).
+
+A status can take one away:
+
+- Words: you cannot speak while [Silenced](status-list.md#status-silenced) or
+  [Engulfed](status-list.md#status-engulfed).
+- A gesture: strands bind your arms while [Webbed](status-list.md#status-webbed).
+- Every spell: nothing is free while [Swallowed](status-list.md#status-swallowed), and a
+  [rage](status-list.md#status-raging) is too wild for any spell.
+
+A spell that needs what you lack is greyed out in the menu with the status as the reason. Trying
+it says so ("You cannot cast Spark while silenced.") and takes no time and no mana. A silenced
+caster can still cast a spell of gestures alone, and a webbed one a spell of words alone.
+Creatures follow the same rules: a silenced caster casts only its silent spells, and with none
+left it fights hand to hand.
+
+[Scrolls](scrolls.md), [wands, and rods](wands-and-rods.md) have no components: their magic is
+the item's. A scroll is still read aloud, so you cannot read one while silenced.
+
+{{#include generated/spell-components.md}}
 
 ## Shapes
 

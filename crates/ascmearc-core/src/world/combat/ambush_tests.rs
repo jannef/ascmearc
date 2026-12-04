@@ -292,7 +292,7 @@ fn both_hands_strike_a_sleeper_as_sneak_attacks() {
         // Sure hands, so both blows land often enough.
         for name in ["long_blades", "daggers", "twin_blades"] {
             let skill = content.weapon_skills().id(name).expect(name);
-            me.weapon_skills.raise(skill, 10);
+            me.weapon_skills.raise(skill, 100);
         }
     }
     assert!(
@@ -394,7 +394,7 @@ fn a_spell_that_rolls_to_hit_sneak_attacks_as_a_shot_does() {
     let mut files = ContentFiles::builtin();
     files.insert(
         "data/spells/arcane_bolt.toml",
-        "[[spell]]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
+        "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
          level = 6\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n\
          shape = \"ray\"\nresolution = \"attack\"\nrange = 10\ndamage = \"3d6\"\n",
     );

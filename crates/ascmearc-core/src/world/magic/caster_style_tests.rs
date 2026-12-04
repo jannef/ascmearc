@@ -18,7 +18,7 @@ use crate::world::*;
 fn content_with_bolt(body: &str) -> Arc<Content> {
     let mut files = super::caster_tests::files();
     let text = format!(
-        "[[spell]]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
+        "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
          level = 6\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n{body}\n"
     );
     files.insert("data/spells/arcane_bolt.toml", &text);
@@ -46,14 +46,14 @@ fn skill(w: &World, name: &str) -> WeaponSkillId {
     w.content().weapon_skills().id(name).expect(name)
 }
 
-/// The player's ranks set to exactly `ranks` (everything else untrained).
-fn ranks(w: &mut World, ranks: &[(&str, u8)]) {
+/// The player's values set to exactly `values` (everything else untrained).
+fn values(w: &mut World, values: &[(&str, u16)]) {
     let content = w.content().clone();
     let table = content.weapon_skills();
-    let ids: Vec<(WeaponSkillId, u8)> = (ranks.iter())
-        .map(|&(name, rank)| (table.id(name).expect(name), rank))
+    let ids: Vec<(WeaponSkillId, u16)> = (values.iter())
+        .map(|&(name, value)| (table.id(name).expect(name), value))
         .collect();
-    w.player_mut().weapon_skills = WeaponSkills::from_ranks(ids);
+    w.player_mut().weapon_skills = WeaponSkills::from_values(ids);
 }
 
 /// The player casts Arcane bolt at `target`, `(tx, ty)` from them, `n` times, their ranks and
@@ -121,21 +121,21 @@ fn the_classes_that_cast_start_on_the_ladder_and_warriors_do_not() {
         .expect("world")
     };
     for (class, expect) in [
-        ("wizard", [("sniper", 1)]),
-        ("witch", [("toucher", 1)]),
-        ("priest", [("toucher", 1)]),
-        ("druid", [("sniper", 1)]),
-        ("paladin", [("battle_caster", 1)]),
+        ("wizard", [("sniper", 10)]),
+        ("witch", [("toucher", 10)]),
+        ("priest", [("toucher", 10)]),
+        ("druid", [("sniper", 10)]),
+        ("paladin", [("battle_caster", 10)]),
         ("bard", [("sniper", 0)]),
         ("ranger", [("sniper", 0)]),
         ("warrior", [("battle_caster", 0)]),
     ] {
         let w = start(class);
-        for (name, rank) in expect {
+        for (name, value) in expect {
             let id = skill(&w, name);
             assert_eq!(
-                w.state.player().weapon_skills.rank(id),
-                rank,
+                w.state.player().weapon_skills.value(id),
+                value,
                 "{class} {name}"
             );
         }
@@ -152,14 +152,14 @@ fn marks(w: &World, name: &str) -> u32 {
     .map_or(0, |(m, _)| m)
 }
 
-/// The marks a cast earns in a caster style at `rank`: a `success` or an attempt, against
+/// The marks a cast earns in a caster style at `value`: a `success` or an attempt, against
 /// `level`, with the player's talents.
-fn style_earned(w: &World, success: bool, level: u32, rank: u8) -> u32 {
+fn style_earned(w: &World, success: bool, level: u32, value: u16) -> u32 {
     let rules = w.content().weapon_skills().marks().expect("marks");
     let talents = w.state.player().talent_mods(w.content());
     talents
         .offence
-        .marks(Role::Style, rules.earned(success, level, rank))
+        .marks(Role::Style, rules.earned(success, level, value))
 }
 
 fn level_of(w: &World, id: ActorId) -> u32 {
@@ -203,33 +203,33 @@ fn a_ray_trains_sniper_wherever_it_is_aimed_and_an_area_no_style() {
     let mut w = ray_wizard();
     let target = kobold(&mut w, 5, 10_000);
     // A burst rolls no attack: no style trains.
-    ranks(&mut w, &[("sniper", 1)]);
+    values(&mut w, &[("sniper", 10)]);
     cast(&mut w, "fireball", Some((5, 0)));
     assert!(trained_styles(&w).is_empty());
     // Nor does a bolt that never misses.
     cast(&mut w, "magic_missile", Some((5, 0)));
     assert!(trained_styles(&w).is_empty());
     // The ray at the kobold beside the caster: a Sniper's all the same, landed or not.
-    ranks(&mut w, &[("sniper", 1)]);
+    values(&mut w, &[("sniper", 10)]);
     let (strikes, _) = casts(&mut w, target, (1, 0), 1);
     assert_eq!(strikes.len(), 1);
     assert_eq!(trained_styles(&w), ["sniper"]);
     let level = level_of(&w, target);
     let landed = strikes[0].is_hit();
-    assert_eq!(marks(&w, "sniper"), style_earned(&w, landed, level, 1));
+    assert_eq!(marks(&w, "sniper"), style_earned(&w, landed, level, 10));
     // At an empty cell it is an attempt against one's own level.
     w.state.actors.remove(&target);
-    ranks(&mut w, &[("sniper", 1)]);
+    values(&mut w, &[("sniper", 10)]);
     cast(&mut w, "arcane_bolt", Some((3, 0)));
     let own = u32::from(w.player_level());
     assert_eq!(trained_styles(&w), ["sniper"]);
-    assert_eq!(marks(&w, "sniper"), style_earned(&w, false, own, 1));
+    assert_eq!(marks(&w, "sniper"), style_earned(&w, false, own, 10));
 }
 
 #[test]
 fn a_spell_on_oneself_out_of_armour_trains_no_style() {
     let mut w = ray_wizard();
-    ranks(&mut w, &[("sniper", 1), ("toucher", 1)]);
+    values(&mut w, &[("sniper", 10), ("toucher", 10)]);
     cast(&mut w, "blessing", None);
     assert!(trained_styles(&w).is_empty());
     // A heal laid on oneself is on oneself, a touch or not.
@@ -244,11 +244,11 @@ fn a_touch_that_rolls_to_hit_trains_toucher_and_a_touch_heal_no_style() {
     let target = kobold(&mut w, 1, 10_000);
     // A heal laid on the creature beside: a touch, but no attack roll.
     w.state.actors.get_mut(&target).expect("there").hp = 1;
-    ranks(&mut w, &[]);
+    values(&mut w, &[]);
     cast(&mut w, "cure_wounds", Some((1, 0)));
     assert!(trained_styles(&w).is_empty());
     // The touch that rolls to hit: a Toucher's, landed or not.
-    ranks(&mut w, &[]);
+    values(&mut w, &[]);
     let (strikes, _) = casts(&mut w, target, (1, 0), 1);
     assert_eq!(strikes.len(), 1);
     assert_eq!(trained_styles(&w), ["toucher"]);
@@ -268,19 +268,22 @@ fn in_hindering_armour_every_spell_trains_battle_caster_with_full_marks() {
     in_plate(&mut w);
     let own = u32::from(w.player_level());
     // A buff on oneself: a success against one's own level.
-    ranks(&mut w, &[("battle_caster", 1)]);
+    values(&mut w, &[("battle_caster", 10)]);
     cast(&mut w, "blessing", None);
     assert_eq!(trained_styles(&w), ["battle_caster"]);
-    assert_eq!(marks(&w, "battle_caster"), style_earned(&w, true, own, 1));
+    assert_eq!(marks(&w, "battle_caster"), style_earned(&w, true, own, 10));
     // A spell that never rolls to hit, from afar: a success against the one it struck.
     let target = kobold(&mut w, 3, 10_000);
-    ranks(&mut w, &[("battle_caster", 1)]);
+    values(&mut w, &[("battle_caster", 10)]);
     cast(&mut w, "magic_missile", Some((3, 0)));
     assert_eq!(trained_styles(&w), ["battle_caster"]);
     let level = level_of(&w, target);
-    assert_eq!(marks(&w, "battle_caster"), style_earned(&w, true, level, 1));
+    assert_eq!(
+        marks(&w, "battle_caster"),
+        style_earned(&w, true, level, 10)
+    );
     // And at the one beside: Battle caster still, wherever it is aimed.
-    ranks(&mut w, &[("battle_caster", 1)]);
+    values(&mut w, &[("battle_caster", 10)]);
     let here = w.player_pos();
     w.state.actors.get_mut(&target).expect("there").pos = Pos::new(here.x + 1, here.y);
     cast(&mut w, "magic_missile", Some((1, 0)));
@@ -293,25 +296,25 @@ fn snipers_reach_a_cell_farther_from_rank_five() {
     let content = w.content().clone();
     let ray = content.spell(sp("arcane_bolt"));
     let missile = content.spell(sp("magic_missile"));
-    let range = |w: &mut World, spell, rank: u8| {
-        ranks(w, &[("sniper", rank)]);
+    let range = |w: &mut World, spell, value: u16| {
+        values(w, &[("sniper", value)]);
         (w.state.player().spell_reach(&content, spell).range).expect("a range")
     };
     let base = range(&mut w, ray, 0);
-    assert_eq!(range(&mut w, ray, 4), base);
-    assert_eq!(range(&mut w, ray, 5), base + 1);
-    assert_eq!(range(&mut w, ray, 9), base + 2);
+    assert_eq!(range(&mut w, ray, 40), base);
+    assert_eq!(range(&mut w, ray, 50), base + 1);
+    assert_eq!(range(&mut w, ray, 90), base + 2);
     // A bolt that never misses is no Sniper's: no cell.
     let bare = range(&mut w, missile, 0);
-    assert_eq!(range(&mut w, missile, 10), bare);
+    assert_eq!(range(&mut w, missile, 100), bare);
     // The cast reaches it: a cell one past the base range is refused at rank 4 and goes off at
     // rank 5 (an open row of floor east of the showcase's start).
     let at = Some(Pos::new(w.player_pos().x + base + 1, w.player_pos().y));
     w.player_mut().spells.insert(sp("arcane_bolt"), 1);
     w.player_mut().mana = 60;
-    ranks(&mut w, &[("sniper", 4)]);
+    values(&mut w, &[("sniper", 40)]);
     assert!(!w.apply(&Action::Cast("arcane_bolt".into(), at)).took_turn);
-    ranks(&mut w, &[("sniper", 5)]);
+    values(&mut w, &[("sniper", 50)]);
     assert!(
         w.apply(&Action::Cast("arcane_bolt".into(), at)).took_turn,
         "{:?}",
@@ -319,7 +322,7 @@ fn snipers_reach_a_cell_farther_from_rank_five() {
     );
     // In armour that hinders casting a spell is a Battle caster's: no Sniper's cell.
     in_plate(&mut w);
-    assert_eq!(range(&mut w, ray, 10), base);
+    assert_eq!(range(&mut w, ray, 100), base);
 }
 
 #[test]
@@ -329,7 +332,7 @@ fn a_touch_reaches_the_cell_beside_and_no_farther() {
     for school in ["evocation", "necromancy", "restoration"] {
         w.player_mut().talents.take("school_focus", Some(school));
     }
-    ranks(&mut w, &[("toucher", 10), ("sniper", 10)]);
+    values(&mut w, &[("toucher", 100), ("sniper", 100)]);
     let me = w.state.player();
     for id in [
         "arcane_bolt",
@@ -347,19 +350,19 @@ fn a_touch_reaches_the_cell_beside_and_no_farther() {
 fn touchers_bonus_reaches_a_touch_that_rolls_to_hit_from_rank_four() {
     let mut w = touch_wizard();
     let content = w.content().clone();
-    // The roll of `id` as the menu shows it, with Toucher at `rank`.
-    let shown = |w: &mut World, id: &str, rank: u8| {
-        ranks(w, &[("toucher", rank)]);
+    // The roll of `id` as the menu shows it, with Toucher at `value`.
+    let shown = |w: &mut World, id: &str, value: u16| {
+        values(w, &[("toucher", value)]);
         let spell = content.spell(sp(id));
         let roll = w.state.player().spell_roll(&content, spell, CastBy::Own);
         roll.expect("a roll").to_string()
     };
     let bare = shown(&mut w, "arcane_bolt", 0);
-    assert_eq!(shown(&mut w, "arcane_bolt", 3), bare);
-    assert_ne!(shown(&mut w, "arcane_bolt", 4), bare);
+    assert_eq!(shown(&mut w, "arcane_bolt", 30), bare);
+    assert_ne!(shown(&mut w, "arcane_bolt", 40), bare);
     // A touch heal rolls no attack: no Toucher's point.
     assert_eq!(
-        shown(&mut w, "cure_wounds", 10),
+        shown(&mut w, "cure_wounds", 100),
         shown(&mut w, "cure_wounds", 0)
     );
 }
@@ -386,9 +389,9 @@ fn toucher_ranks_raise_the_hit_chance_and_the_critical_range() {
         crate::stats::PerStat::splat(10),
         crate::stats::PerStat::splat(10),
     );
-    ranks(&mut w, &[]);
+    values(&mut w, &[]);
     let (untrained, _) = casts(&mut w, target, (1, 0), 400);
-    ranks(&mut w, &[("toucher", 10)]);
+    values(&mut w, &[("toucher", 100)]);
     let (trained, _) = casts(&mut w, target, (1, 0), 400);
     assert_eq!((untrained.len(), trained.len()), (400, 400));
     // +5 to hit: about a fifth of the 2d12 range more of the rolls land.
@@ -411,7 +414,7 @@ fn toucher_ranks_raise_the_hit_chance_and_the_critical_range() {
 fn sniper_aims_better_at_range_five_and_more() {
     let mut w = ray_wizard();
     let target = kobold(&mut w, 2, 10_000);
-    ranks(&mut w, &[("sniper", 10)]);
+    values(&mut w, &[("sniper", 100)]);
     let (near, _) = casts(&mut w, target, (4, 0), 400);
     let (far, _) = casts(&mut w, target, (6, 0), 400);
     // +3 to hit and a critical range 2 wider from five cells.
@@ -428,7 +431,7 @@ fn sniper_aims_better_at_range_five_and_more() {
 fn a_touch_critical_is_said_and_never_passes_the_cap() {
     let mut w = touch_wizard();
     let target = kobold(&mut w, 1, 10_000);
-    ranks(&mut w, &[("toucher", 10)]);
+    values(&mut w, &[("toucher", 100)]);
     let mut seen_critical = false;
     let mut most = 0;
     for _ in 0..200 {
@@ -495,7 +498,7 @@ fn in_armour_battle_caster_is_the_style_and_eases_the_armours_cost() {
         Some(skill(&w, "battle_caster"))
     );
     assert_eq!(me.armour_spell_cost(&content), 40);
-    ranks(&mut w, &[("battle_caster", 10)]);
+    values(&mut w, &[("battle_caster", 100)]);
     assert_eq!(w.state.player().worn_spell_cost(&content), 40);
     assert_eq!(w.state.player().armour_spell_cost(&content), 20, "half off");
 }
@@ -512,7 +515,7 @@ fn spell_guard_wards_a_battle_caster_whose_spell_lands() {
     let target = kobold(&mut w, 3, 10_000);
     let ward = content.status_id("spell_ward").expect("a status");
     let defence = |w: &World| w.defence_of(w.state.player).total();
-    ranks(&mut w, &[("battle_caster", 4)]);
+    values(&mut w, &[("battle_caster", 40)]);
     let bare = defence(&w);
     let warded = (0..20).any(|_| {
         let (strikes, _) = casts(&mut w, target, (3, 0), 1);

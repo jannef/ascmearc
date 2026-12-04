@@ -13,9 +13,9 @@ expression: shown
                │ Faith                                                              │
                │   c  Bede                                                          │
                │ Spells                                                             │
-               │   d  Burning hands      2d6 fire, burns one in four, 6 mana, aimed │
-               │   e  Ray of frost       2d6 cold, numbs, 4 mana, aimed             │
-               │   f  Magic missile      4d4 force, 4 mana, aimed                   │
+               │   d  Burning hands VS   2d6 fire, burns one in four, 6 mana, aimed │
+               │   e  Ray of frost VS    2d6 cold, numbs, 4 mana, aimed             │
+               │   f  Magic missile VS   4d4 force, 4 mana, aimed                   │
                │ Skills                                                             │
                │   g  Alchemy…                                                      │
                │   h  Decipher           no unknown scroll                          │

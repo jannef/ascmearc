@@ -11,7 +11,7 @@ use crate::content::{ContentFiles, Grip, ObjectId, WeaponSkillId};
 use crate::equipment;
 use crate::replay::Replay;
 use crate::test_support::CONTENT as BUILTIN;
-use crate::weapon_skills::{Training, WeaponSkills};
+use crate::weapon_skills::{Trained, WeaponSkills};
 use crate::world::*;
 
 const TERRAIN: &str = r##"
@@ -307,16 +307,16 @@ fn id(w: &World, name: &str) -> WeaponSkillId {
     w.content().weapon_skills().id(name).expect(name)
 }
 
-fn training(w: &World, name: &str) -> Training {
+fn training(w: &World, name: &str) -> Trained {
     w.state.player().weapon_skills.get(id(w, name))
 }
 
-/// Sets the player's rank in skill or style `name`.
-fn set(w: &mut World, name: &str, rank: u8) {
+/// Sets the player's value in skill or style `name`.
+fn set(w: &mut World, name: &str, value: u16) {
     let skill = id(w, name);
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("the player");
-    me.weapon_skills.raise(skill, rank);
+    me.weapon_skills.raise(skill, value);
 }
 
 /// The style the player fights in for a blow, by its id.
@@ -402,9 +402,9 @@ fn styles_train_only_in_their_configuration() {
     for _ in 0..5 {
         w.apply(&Action::Move(Dir::E));
     }
-    assert!(training(&w, "duelist") != Training::default());
-    assert!(training(&w, "long_blades") != Training::default());
-    assert_eq!(training(&w, "sword_and_board"), Training::default());
+    assert!(training(&w, "duelist") != Trained::default());
+    assert!(training(&w, "long_blades") != Trained::default());
+    assert_eq!(training(&w, "sword_and_board"), Trained::default());
     // Its marks are the weapon's: the same rules, the same curve.
     assert_eq!(training(&w, "duelist"), training(&w, "long_blades"));
     // With a buckler beside it: sword and board, not duelist; a bash trains it too.
@@ -413,15 +413,15 @@ fn styles_train_only_in_their_configuration() {
     for action in ["move:E", "move:E", "bash:E", "bash:E"] {
         w.apply(&parse_actions(action).expect("an action")[0]);
     }
-    assert!(training(&w, "sword_and_board") != Training::default());
-    assert_eq!(training(&w, "duelist"), Training::default());
+    assert!(training(&w, "sword_and_board") != Trained::default());
+    assert_eq!(training(&w, "duelist"), Trained::default());
     // A buckler alone is no style: bashing trains shield bashing only.
     let mut w = yard();
     arm(&mut w, &["buckler"]);
     for _ in 0..4 {
         w.apply(&parse_actions("bash:E").expect("a bash")[0]);
     }
-    assert!(training(&w, "shield_bash") != Training::default());
+    assert!(training(&w, "shield_bash") != Trained::default());
     let styles: Vec<_> = (w.state.player().weapon_skills.trained())
         .filter(|(s, _)| w.content().weapon_skills().skill(*s).is_style())
         .collect();
@@ -431,12 +431,12 @@ fn styles_train_only_in_their_configuration() {
     for _ in 0..3 {
         w.apply(&Action::Move(Dir::E));
     }
-    assert!(training(&w, "brawler") != Training::default());
+    assert!(training(&w, "brawler") != Trained::default());
     let mut w = yard();
     arm(&mut w, &["crossbow", "bolt"]);
     w.apply(&parse_actions("fire:3,2").expect("a shot")[0]);
-    assert!(training(&w, "marksman") != Training::default());
-    assert_eq!(training(&w, "brawler"), Training::default());
+    assert!(training(&w, "marksman") != Trained::default());
+    assert_eq!(training(&w, "brawler"), Trained::default());
     // A rank gained in a style is said after the blow, like a weapon's.
     let mut w = yard();
     arm(&mut w, &["staff"]);
@@ -448,7 +448,7 @@ fn styles_train_only_in_their_configuration() {
     me.weapon_skills
         .train(&table, staff, need.expect("a need") - 1);
     w.apply(&Action::Move(Dir::E));
-    assert_eq!(training(&w, "staff_fighter").rank, 1);
+    assert_eq!(training(&w, "staff_fighter").value, 10);
     let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
     assert!(
         said.contains(&"You feel more skilled at fighting with a staff.".to_string()),
@@ -464,7 +464,7 @@ fn style_ranks_add_to_attacks_defence_and_prices() {
     arm(&mut w, &["sword"]);
     let content = w.content().clone();
     let (blow, dv) = (player(&w).melee(&content), w.perception().own_defence());
-    set(&mut w, "duelist", 10);
+    set(&mut w, "duelist", 100);
     let trained = player(&w).melee(&content);
     assert_eq!(trained.to_hit, blow.to_hit + 5);
     assert_eq!(w.perception().own_defence(), dv + 7);
@@ -473,8 +473,8 @@ fn style_ranks_add_to_attacks_defence_and_prices() {
     // Sword and Board 10: +6 to the buckler's Shield; Duelist's parry is gone with it.
     let mut w = yard();
     arm(&mut w, &["sword", "buckler"]);
-    set(&mut w, "duelist", 10);
-    set(&mut w, "sword_and_board", 10);
+    set(&mut w, "duelist", 100);
+    set(&mut w, "sword_and_board", 100);
     let dv = w.defence_of(w.player_id());
     assert_eq!(
         (dv.bonus(Category::Shield), dv.bonus(Category::Parry)),
@@ -488,7 +488,7 @@ fn style_ranks_add_to_attacks_defence_and_prices() {
     let blow = player(&w).attack_skills(&content, AttackKind::Melee, None);
     let sword = player(&w).weapon_item(&content);
     let price = w.attack_price(me, ActionKind::Melee, sword, blow);
-    set(&mut w, "great_weapon", 10);
+    set(&mut w, "great_weapon", 100);
     let great = player(&w).melee(&content);
     assert_eq!(
         (great.bonus, great.crit),
@@ -501,21 +501,21 @@ fn style_ranks_add_to_attacks_defence_and_prices() {
     let mut w = yard();
     arm(&mut w, &["staff"]);
     let plain = player(&w).melee(&content);
-    set(&mut w, "great_weapon", 10);
-    assert_eq!(training(&w, "staff_fighter").rank, 0);
+    set(&mut w, "great_weapon", 100);
+    assert_eq!(training(&w, "staff_fighter").value, 0);
     let great = player(&w).melee(&content);
     assert_eq!(
         (great.to_hit, great.bonus, great.crit),
         (plain.to_hit, plain.bonus, plain.crit),
         "the staff is no great weapon"
     );
-    set(&mut w, "staff_fighter", 10);
+    set(&mut w, "staff_fighter", 100);
     assert_eq!(player(&w).melee(&content).to_hit, plain.to_hit + 5);
     assert_eq!(w.defence_of(w.player_id()).bonus(Category::Parry), 7);
     // Brawler 10: +5 to hit, +10 damage with bare hands.
     let mut w = yard();
     let plain = player(&w).melee(&content);
-    set(&mut w, "brawler", 10);
+    set(&mut w, "brawler", 100);
     let fists = player(&w).melee(&content);
     assert_eq!(
         (fists.to_hit, fists.bonus),
@@ -525,7 +525,7 @@ fn style_ranks_add_to_attacks_defence_and_prices() {
     let mut w = yard();
     arm(&mut w, &["crossbow", "bolt"]);
     let shot = player(&w).ranged(&content).expect("a crossbow");
-    set(&mut w, "marksman", 10);
+    set(&mut w, "marksman", 100);
     let aimed = player(&w).ranged(&content).expect("a crossbow");
     assert_eq!(aimed.to_hit, shot.to_hit + 6);
     let shoot = player(&w).attack_skills(&content, AttackKind::Ranged, None);
@@ -545,7 +545,7 @@ fn style_ranks_add_to_attacks_defence_and_prices() {
     let thrown = player(&w).attack_skills(&content, AttackKind::Thrown, Some(rock));
     // Twenty rocks are a burden: a throw takes 7.5 s.
     assert_eq!(w.attack_price(me, ActionKind::Throw, None, thrown), 7500);
-    set(&mut w, "skirmisher", 10);
+    set(&mut w, "skirmisher", 100);
     let skirmish = player(&w)
         .thrown(item, &content)
         .expect("a throwing weapon");
@@ -557,7 +557,7 @@ fn style_ranks_add_to_attacks_defence_and_prices() {
     // A style's rank never helps another configuration: Duelist 10 with nothing in hand.
     let mut w = yard();
     let plain = player(&w).melee(&content);
-    set(&mut w, "duelist", 10);
+    set(&mut w, "duelist", 100);
     assert_eq!(player(&w).melee(&content), plain);
 }
 
@@ -585,12 +585,12 @@ fn two_weapons_strike_twice_at_penalties_twin_blades_eases() {
     assert_eq!(off_blow.to_hit, dagger_alone.to_hit - 8);
     assert_eq!(off_blow.damage, dagger_alone.damage);
     // Twin Blades eases them: rank 4 by 2 and 3, rank 10 to nothing at all, and adds +2 to hit.
-    set(&mut w, "twin_blades", 4);
+    set(&mut w, "twin_blades", 40);
     let me = w.state.player().clone();
     assert_eq!(me.melee(&content).to_hit, single.to_hit - 2);
     let (_, eased) = me.off_hand_blow(&content).expect("an off hand");
     assert_eq!(eased.to_hit, dagger_alone.to_hit - 5);
-    set(&mut w, "twin_blades", 10);
+    set(&mut w, "twin_blades", 100);
     let me = w.state.player().clone();
     assert_eq!(me.melee(&content).to_hit, single.to_hit + 2);
     let (_, full) = me.off_hand_blow(&content).expect("an off hand");
@@ -613,9 +613,9 @@ fn two_weapons_strike_twice_at_penalties_twin_blades_eases() {
         w.apply(&Action::Move(Dir::E));
     }
     for skill in ["long_blades", "daggers", "twin_blades"] {
-        assert!(training(&w, skill) != Training::default(), "{skill}");
+        assert!(training(&w, skill) != Trained::default(), "{skill}");
     }
-    assert_eq!(training(&w, "duelist"), Training::default());
+    assert_eq!(training(&w, "duelist"), Trained::default());
     // The off hand's blow is made with the dagger, and worded so ("parries your dagger").
     let me = w.state.player();
     let words = super::fight::Words::of(me, AttackKind::Melee, Some(dagger), None, &content);
@@ -695,7 +695,7 @@ fn sword_and_board_follows_a_hit_with_a_shield_bash() {
         assert_eq!(players_attacks(&w, &outcome), [None]);
     }
     // Sword and Board 10: a quarter of the hits bring a bash, never a miss.
-    set(&mut w, "sword_and_board", 10);
+    set(&mut w, "sword_and_board", 100);
     let (mut bashes, mut hits) = (0, 0);
     for _ in 0..120 {
         let outcome = w.apply(&Action::Move(Dir::E));
@@ -721,7 +721,7 @@ fn sword_and_board_follows_a_hit_with_a_shield_bash() {
         }
     }
     assert!(bashes > 0 && bashes < hits, "{bashes} of {hits}");
-    assert!(training(&w, "shield_bash") != Training::default());
+    assert!(training(&w, "shield_bash") != Trained::default());
 }
 
 #[test]
@@ -734,24 +734,24 @@ fn starting_styles_come_from_the_class_and_move_no_other_roll() {
             .start(&BUILTIN, seed, start)
             .expect("starts")
             .weapon_skills;
-        skills.rank(table.id(style).expect(style))
+        skills.value(table.id(style).expect(style))
     };
-    assert_eq!(rank("human,male,warrior", 7, "sword_and_board"), 1);
-    assert_eq!(rank("half_orc,male,berserker", 3, "great_weapon"), 1);
-    assert_eq!(rank("elf,female,ranger", 3, "marksman"), 1);
+    assert_eq!(rank("human,male,warrior", 7, "sword_and_board"), 10);
+    assert_eq!(rank("half_orc,male,berserker", 3, "great_weapon"), 10);
+    assert_eq!(rank("elf,female,ranger", 3, "marksman"), 10);
     assert_eq!(rank("human,male,wizard", 3, "staff_fighter"), 0);
     // A thief is a twin blade or a duelist, by the seed, never both; the same for the same seed.
-    let picks: Vec<(u8, u8)> = (0..40)
+    let picks: Vec<(u16, u16)> = (0..40)
         .map(|seed| {
             let c = "human,female,thief";
             (rank(c, seed, "twin_blades"), rank(c, seed, "duelist"))
         })
         .collect();
     assert!(
-        picks.iter().all(|&p| p == (1, 0) || p == (0, 1)),
+        picks.iter().all(|&p| p == (10, 0) || p == (0, 10)),
         "{picks:?}"
     );
-    assert!(picks.contains(&(1, 0)) && picks.contains(&(0, 1)));
+    assert!(picks.contains(&(10, 0)) && picks.contains(&(0, 10)));
     assert_eq!(
         rank("human,female,thief", 5, "duelist"),
         rank("human,female,thief", 5, "duelist")
@@ -780,7 +780,7 @@ fn starting_styles_come_from_the_class_and_move_no_other_roll() {
             let plain = spec.start(&without, seed, start).expect("starts");
             assert_eq!(with.stats, plain.stats, "{character} {seed}");
             assert_eq!(with.skills, plain.skills);
-            let weapons = |s: &WeaponSkills| -> Vec<(WeaponSkillId, Training)> {
+            let weapons = |s: &WeaponSkills| -> Vec<(WeaponSkillId, Trained)> {
                 (s.trained())
                     .filter(|(id, _)| !table.skill(*id).is_style())
                     .collect()
@@ -806,7 +806,7 @@ fn styles_and_two_weapons_are_saved_hashed_and_replayed() {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert!(training(&w, "twin_blades") != Training::default());
+    assert!(training(&w, "twin_blades") != Trained::default());
     let replayed = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(content.clone())
@@ -814,7 +814,7 @@ fn styles_and_two_weapons_are_saved_hashed_and_replayed() {
     assert_eq!(replayed.state_hash(), w.state_hash());
     // The hash covers a style's rank and marks.
     let mut other = w.clone();
-    set(&mut other, "twin_blades", 5);
+    set(&mut other, "twin_blades", 50);
     assert_ne!(other.state_hash(), w.state_hash());
     // A save keeps them, and the off hand's weapon.
     let bytes = crate::save::encode(&w);

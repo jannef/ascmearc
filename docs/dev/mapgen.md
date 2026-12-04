@@ -133,7 +133,9 @@ wall either side) and digs the rock beyond it; every door is added to its room's
 `lock_rooms`, shops, and `treasury::fits_room` count it (a looped room is no dead end, never
 locked); `tunnels` bores a squeeze of plain floor, one wide, through up to 12 cells of rock (its caverns lie farther apart than
 rooms: with the design's one or two cells, a loop opened on 2 floors of 12). `rooms`' order of steps is the design's:
-vaults and rooms; the spanning tree's corridors (the random extra links are gone); the `<`
+vaults and rooms; the spanning tree's corridors (the random extra links are gone), then a
+passage from each vault entrance the tree left facing rock to the nearest corridor
+(`rooms::join_entrances`, #2772: no entrance opens onto rock); the `<`
 (`rooms::place_up`); the loops; the `>` by walking distance on the looped floor
 (`rooms::place_down`); light, patrols; locks; special rooms, shops. `tunnels` places its `<`
 (`caves::place_up`) after the pools, then the loops, then its `>` (`caves::place_down`; the caves

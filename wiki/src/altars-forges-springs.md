@@ -19,11 +19,12 @@ you which side that faith is on:
   [the Howl](character.md#faith-howl), [the Weaver](character.md#faith-weaver), [the Never-Full](character.md#faith-never-full),
   [the Reckoner](character.md#faith-reckoner), or [the Old Scales](character.md#faith-old-scales);
 - a **crude altar** belongs to a faith of no side: [the Big Ones](character.md#faith-big-ones)
-  or [the Frogs Beyond](character.md#faith-frogs);
+  or [the Frogs Beyond](character.md#faith-frogs). It glows a harsh, unnatural green, unlike any
+  god's light;
 - an **old altar** glows grey. It is worn stone, its carvings rubbed smooth, its god's name long
   lost, and it is no living faith's.
 
-Each faith's altar glows in that faith's own colour, and [looking](controls-prompts.md#look-mode)
+Each god's altar glows in that faith's own colour, and [looking](controls-prompts.md#look-mode)
 at it tells you whose it is: the Mynster's has a lamp burning before it, the Spark's an anvil
 carved into its face. The Mynster in Cēaptūn and the Glimmering in Gimmwīc keep their churches'
 own altars, and more stand in chapels and crypts across the land.
@@ -80,7 +81,8 @@ Praying at your own altar never spends it, and never moves your
 [alignment](alignment.md#what-moves-you).
 
 The [Big Ones](character.md#faith-big-ones) hear a goblin only at their own crude altars, and
-there at the full price, never half. The [Frogs Beyond](character.md#faith-frogs) answer no one,
+there at the full price, never half. What answers there is neither holy nor dark: the stones hum,
+and the prayer is answered without a word. The [Frogs Beyond](character.md#faith-frogs) answer no one,
 at their own altar too.
 
 ### Offerings
@@ -183,7 +185,8 @@ it is gone in 16 hours 40 minutes:
 {{#include generated/heresy-road.md}}
 
 Another church's altar of your own side never takes you in: praying there does nothing. There
-is no moving between the churches of one side.
+is no moving between the churches of one side. To make such an altar yours, a priest or a
+paladin takes it by the [rite](#giving-an-altar-to-your-faith).
 
 The [Big Ones](character.md#faith-big-ones) and the [Frogs Beyond](character.md#faith-frogs)
 have no side. A goblin of the Big Ones never commits heresy, and no crude altar is anyone's
@@ -257,8 +260,9 @@ moment, costs no mana, and nothing happens. Your alignment does not matter.
 Which altars a rite takes:
 
 - **A spent altar**, whatever it was. It wakes as your god's.
-- **An altar of another church of your own side.** This costs nothing more and moves nothing:
-  no deed, no anger. A church's home altar stays a home altar.
+- **An altar of another church of your own side.** This is how you make such an altar your
+  own, since you cannot pray there. It costs nothing more, always works, and moves nothing: no
+  deed, no anger. A church's home altar stays a home altar.
 - **An old altar that still answers.** It always becomes your god's, but what lived in it
   answers once: one roll of [divine wrath](prayer.md#divine-wrath).
 - **An altar of the other side, or a crude altar**, a church's home altar too. This is an attempt, and it may
@@ -284,7 +288,7 @@ trading, and anyone of the town who comes there later is hostile too. Your own s
 allies, what you summoned, a servant of yours), and the town's dogs and cats do not care. The town never forgives: it stays hostile for the rest of the
 run. [Defile](abilities.md#ability-defile) cursing the town's ground turns it
 the same way (see [Defiled ground](cursed-and-hallowed.md#defiled-ground)). Taking a spent altar,
-an old altar, or an altar of your own side turns no one.
+an old altar, or another church's altar of your own side turns no one.
 
 When it is done, the altar is your church's ("The altar is the Mynster's now."). It glows in your
 church's colour. From then on it is [your own altar](#an-altar-of-your-own-faith), and no one else's. It is

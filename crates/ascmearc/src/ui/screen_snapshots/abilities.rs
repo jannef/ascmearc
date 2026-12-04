@@ -8,7 +8,7 @@ cases! {
     // under the Weapon skills group as firing by themselves, each after its skill's name.
     abilities_menu_weapon_skills: Case {
         name: "abilities-menu-weapon-skills",
-        actions: "rank:long_blades:5 rank:sword_and_board:4 rank:shield_bash:5",
+        actions: "weapon:long_blades:50 weapon:sword_and_board:40 weapon:shield_bash:50",
         screen: Some("abilities"),
         ..BASE
     },
@@ -18,7 +18,7 @@ cases! {
         name: "abilities-menu-weapon-actives",
         character: Some("human,male,warrior"),
         kit: true,
-        actions: "rank:long_blades:9 rank:sword_and_board:9 rank:spears:9",
+        actions: "weapon:long_blades:90 weapon:sword_and_board:90 weapon:spears:90",
         screen: Some("abilities"),
         ..BASE
     },
@@ -27,7 +27,7 @@ cases! {
         name: "abilities-menu-weapon-actives-short",
         character: Some("human,male,warrior"),
         kit: true,
-        actions: "rank:long_blades:9 rank:sword_and_board:9 rank:spears:9 \
+        actions: "weapon:long_blades:90 weapon:sword_and_board:90 weapon:spears:90 \
                   use:shield_wall use:shield_wall",
         screen: Some("abilities"),
         ..BASE
@@ -334,8 +334,8 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A thief of level 12 (#684): Lurk ready; Disarm, Pick lock, and Steal from the class's
-    // skills.
+    // A thief of level 12 (#684): no class group (Lurk is passive, #2662); Disarm, Pick lock,
+    // and Steal from the class's skills.
     abilities_menu_thief: Case {
         name: "abilities-menu-thief",
         character: Some("human,female,thief"),
@@ -363,6 +363,16 @@ cases! {
         actions: "xp:508878 levelup:auto afflict:keen",
         screen: Some("abilities"),
         keys: Some("Down Down Down Down"),
+        ..BASE
+    },
+    // A silenced witch (the spell components design §4, §12): each spell's components dim after
+    // its name ("VS", "S"), the spoken ones greyed out while silenced, Evil eye, a look, still
+    // cast; the row of a spoken one chosen says why.
+    abilities_menu_silenced: Case {
+        name: "abilities-menu-silenced",
+        character: Some("human,female,witch"),
+        actions: "xp:66667 levelup:auto afflict:silenced",
+        screen: Some("abilities"),
         ..BASE
     },
     // A bard past level 40 with too little mana (#244): Throw your voice aimed at a place; the

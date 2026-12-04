@@ -35,7 +35,7 @@ skills = { concentration = 30, spellcraft = 35 }
 attack = { damage = "1d6", damage_type = "cold", name = "touch", verb = "touches", to_hit = 1 }
 resist = { cold = 50 }
 immune = ["poison"]
-weapon_skills = { long_blades = 1 }
+weapon_skills = { long_blades = 10 }
 corpse = false
 blood = "none"
 [[creature.gear]]
