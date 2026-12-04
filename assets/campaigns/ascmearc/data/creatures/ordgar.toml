@@ -37,7 +37,7 @@ skills = { concentration = 55, spellcraft = 65, decipher_script = 70 }
 # every literate caster's does: for whoever would have it
 # before the quarrel pays it.
 on_eat = { skills = { spellcraft = { gives = 5, up_to = 40 }, decipher_script = { gives = 5, up_to = 40 } } }
-weapon_skills = { staves = 3 }
+weapon_skills = { staves = 30 }
 [[creature.gear]]
 chance = 100
 one_of = ["quarterstaff"]

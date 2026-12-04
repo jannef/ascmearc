@@ -8,10 +8,10 @@ use crate::combat::Profile;
 use crate::dice::Dice;
 use crate::world::*;
 
-/// The player's rank in weapon skill `name` set to `rank`.
-fn rank(w: &mut World, name: &str, rank: u8) -> crate::content::WeaponSkillId {
+/// The player's value in weapon skill `name` set to `value`.
+fn rank(w: &mut World, name: &str, value: u16) -> crate::content::WeaponSkillId {
     let id = (w.content().weapon_skills().id(name)).expect(name);
-    w.player_mut().weapon_skills.raise(id, rank);
+    w.player_mut().weapon_skills.raise(id, value);
     id
 }
 
@@ -64,20 +64,20 @@ fn harm(w: &mut World, (attacker, target): (ActorId, ActorId), profile: Profile)
 fn daggers_step_at_three_and_eight_short_blades_at_six() {
     let mut w = world(true);
     let player = w.state.player;
-    let daggers = rank(&mut w, "daggers", 2);
+    let daggers = rank(&mut w, "daggers", 20);
     assert_eq!(w.sneak_multiplier(player, Some(daggers)), 2, "daggers 2");
-    rank(&mut w, "daggers", 3);
+    rank(&mut w, "daggers", 30);
     assert_eq!(w.sneak_multiplier(player, Some(daggers)), 3, "daggers 3");
-    rank(&mut w, "daggers", 7);
+    rank(&mut w, "daggers", 70);
     assert_eq!(w.sneak_multiplier(player, Some(daggers)), 3, "daggers 7");
-    rank(&mut w, "daggers", 8);
+    rank(&mut w, "daggers", 80);
     assert_eq!(w.sneak_multiplier(player, Some(daggers)), 4, "daggers 8");
-    let short = rank(&mut w, "short_blades", 5);
+    let short = rank(&mut w, "short_blades", 50);
     assert_eq!(w.sneak_multiplier(player, Some(short)), 2, "short blades 5");
-    rank(&mut w, "short_blades", 6);
+    rank(&mut w, "short_blades", 60);
     assert_eq!(w.sneak_multiplier(player, Some(short)), 3, "short blades 6");
     // Another skill's attack takes none of the daggers' steps.
-    let long = rank(&mut w, "long_blades", 10);
+    let long = rank(&mut w, "long_blades", 100);
     assert_eq!(w.sneak_multiplier(player, Some(long)), 2, "long blades 10");
     assert_eq!(w.sneak_multiplier(player, None), 2, "no skill");
     // Ambusher stacks on the daggers' two: ×5.
@@ -93,7 +93,7 @@ fn daggers_step_at_three_and_eight_short_blades_at_six() {
 fn the_step_is_the_attacks_skill_a_thrown_dagger_none() {
     let mut w = world(true);
     let player = w.state.player;
-    rank(&mut w, "daggers", 8);
+    rank(&mut w, "daggers", 80);
     wield(&mut w, "dagger");
     let dagger = w.content().object_id("dagger").expect("dagger");
     assert_eq!(
@@ -119,7 +119,7 @@ fn a_dagger_blow_on_a_sleeper_rolls_three_times_from_rank_three() {
     let mut base = world(true);
     let goblin = one(&base, "goblin");
     base.state.actors.get_mut(&goblin).expect("goblin").pos = Pos::new(2, 1);
-    rank(&mut base, "daggers", 3);
+    rank(&mut base, "daggers", 30);
     wield(&mut base, "dagger");
     let player = base.state.player;
     for seed in 0..8u64 {

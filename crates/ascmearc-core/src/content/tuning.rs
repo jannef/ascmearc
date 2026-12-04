@@ -161,6 +161,8 @@ pub struct KnockAway {
     pub two_handed: i32,
     /// A shield on the other arm to turn the blow.
     pub shield: i32,
+    /// The value in the weapon's skill (and the one-weapon style's) that adds one to the hold.
+    pub skill_per: i32,
 }
 
 /// The least a price may be cut to, in percent.
@@ -227,6 +229,7 @@ impl Default for Tuning {
             knock_away: KnockAway {
                 two_handed: 2,
                 shield: 1,
+                skill_per: 10,
             },
             read: Floor { least_percent: 25 },
             weapon_active: Floor { least_percent: 50 },
@@ -288,6 +291,7 @@ impl Tuning {
         }
         within("knock_away.two_handed", t.knock_away.two_handed, 0, 20)?;
         within("knock_away.shield", t.knock_away.shield, 0, 20)?;
+        within("knock_away.skill_per", t.knock_away.skill_per, 1, 100)?;
         within("read.least_percent", t.read.least_percent, 1, 100)?;
         let floor = t.weapon_active.least_percent;
         within("weapon_active.least_percent", floor, 1, 100)?;

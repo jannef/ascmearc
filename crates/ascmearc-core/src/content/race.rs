@@ -377,8 +377,9 @@ impl Races {
                     FACTORS.end()
                 )));
             }
-            let weapon_skills = (weapon_table.starting_ranks(&spec.weapon_skills, Ranked::Weapons))
-                .map_err(|m| err(format!("race `{id}`: {m}")))?;
+            let weapon_skills = (weapon_table
+                .starting_values(&spec.weapon_skills, Ranked::Weapons))
+            .map_err(|m| err(format!("race `{id}`: {m}")))?;
             list.push(RaceDef {
                 id: spec.id,
                 name: spec.name,
@@ -564,14 +565,14 @@ mod tests {
         );
         assert!(human.weapon_skills.is_empty());
         let elf = parse(&format!(
-            "{ONE}weapon_skills = {{ long_blades = 1, bows = \"1d2\" }}\n"
+            "{ONE}weapon_skills = {{ long_blades = 10, bows = \"1d11+9\" }}\n"
         ))
         .expect("valid");
         let ranks: Vec<String> = (elf.list[0].weapon_skills.iter())
             .map(|(id, dice)| format!("{} {dice}", id.0))
             .collect();
         // In skill order: long blades (2) before bows (10).
-        assert_eq!(ranks, ["2 +1", "10 1d2"]);
+        assert_eq!(ranks, ["2 +10", "10 1d11+9"]);
     }
 
     #[test]
@@ -601,7 +602,7 @@ mod tests {
                 "race `human`: skills: unknown skill `luck`",
             ),
             (
-                format!("{ONE}weapon_skills = {{ whips = 1 }}\n"),
+                format!("{ONE}weapon_skills = {{ whips = 10 }}\n"),
                 "race `human`: unknown weapon skill `whips`",
             ),
             (

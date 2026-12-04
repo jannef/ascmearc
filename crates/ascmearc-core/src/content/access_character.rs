@@ -168,15 +168,15 @@ impl Content {
         (self.weapon_abilities.iter().position(|a| a.id == name)).map(|i| WeaponAbilityId(i as u16))
     }
 
-    /// The weapon abilities a rank of `rank` in weapon skill or style `skill` teaches, in path
+    /// The weapon abilities a value of `value` in weapon skill or style `skill` teaches, in path
     /// order: a lookup, no draw.
     pub fn weapon_abilities_for(
         &self,
         skill: WeaponSkillId,
-        rank: u8,
+        value: u16,
     ) -> impl Iterator<Item = (WeaponAbilityId, &WeaponAbility)> {
         (self.weapon_abilities.iter().enumerate())
-            .filter(move |(_, a)| rank >= a.rank && a.skills.contains(&skill))
+            .filter(move |(_, a)| value >= a.value && a.skills.contains(&skill))
             .map(|(i, a)| (WeaponAbilityId(i as u16), a))
     }
 

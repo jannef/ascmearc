@@ -21,7 +21,7 @@ weight = 800000
 stats = { strength = 29, dexterity = 16, toughness = 30, intelligence = 14, willpower = 14, presence = 12 }
 base_hp = 207
 natural = { defence = 2, protection = 2, name = "hide" }
-weapon_skills = { thrown = 1 }
+weapon_skills = { thrown = 10 }
 resist = { cold = -50 }
 immune = ["fire"]
 on_eat = { message = "It is still warm, and tastes of soot.", vomit = 30 }

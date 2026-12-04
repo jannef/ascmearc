@@ -38,7 +38,7 @@ after it. Healing and status ticks run as the scheduler moves the clock (`World:
 `World::fallen`, so their names and words still resolve). Data: objects `damage`, `threat`,
 `crit`, `to_hit`, `strength`, `finesse` (`Attack::finesse`: `Profile::melee` adds Dexterity to hit instead of Strength, the damage keeps Strength; thrown it changes nothing), `parry`, `armour`, `max_dex`, `shield` (`content/object.rs`);
 creatures `base_hp`, `attack` (`NaturalAttack`; its `to_hit`, `threat`, and `crit` set by role,
-`docs/dev/creatures.md` "Variance by role"; an armed type has no flat to-hit: its weapon skill's ranks aim its weapon, #1169), `natural` (`Hide`; a race's `natural` is the
+`docs/dev/creatures.md` "Variance by role"; an armed type has no flat to-hit: its weapon skill's value aims its weapon, #1169), `natural` (`Hide`; a race's `natural` is the
 player's instead, `Actor::hide(content, race)`, and a race's `resist` adds to the creature
 type's, `docs/dev/character-creation.md`); races and classes `hp`; a
 scenario without a character `hp`. Hit points live on `Actor` (`hp`, `hp_base`, `regen`;

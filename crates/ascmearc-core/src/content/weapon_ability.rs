@@ -1,5 +1,5 @@
 //! Weapon abilities (the combat progression design
-//! §4): what a rank in a weapon skill or a fighting style teaches. One `[[weapon_ability]]` a
+//! §4): what a value in a weapon skill or a fighting style teaches. One `[[weapon_ability]]` a
 //! file in `data/weapon_abilities/` (a campaign's may add more), read in path order:
 //! [`WeaponAbilityId`] is an index in that order, in the content fingerprint, and never saved.
 //!
@@ -9,7 +9,7 @@
 //! name = "Rend"
 //! description = "When both your blades bite in one attack, ..."
 //! skills = ["twin_blades"]   # one or more weapon skills or styles
-//! rank = 4
+//! value = 40
 //! kind = "triggered"
 //! trigger = "both_hands_hit" # or a list of triggers
 //! systems = ["weapon_abilities", "styles"]
@@ -363,10 +363,10 @@ pub struct WeaponAbility {
     pub name: String,
     /// What it does, in the game's words (the abilities menu's line): no number.
     pub description: String,
-    /// The weapon skills, or the fighting styles, whose rank teaches it, in skill order.
+    /// The weapon skills, or the fighting styles, whose value teaches it, in skill order.
     pub skills: Vec<WeaponSkillId>,
-    /// The rank in one of them that teaches it (1 to 10).
-    pub rank: u8,
+    /// The value in one of them that teaches it (a step's, 10 to 100: what was rank 1 to 10).
+    pub value: u16,
     /// What it fires on; empty for a switch.
     pub triggers: Vec<Trigger>,
     /// The systems it touches (the wiki's): ids of the talent table's systems (the shipped
@@ -398,7 +398,7 @@ struct WeaponAbilitySpec {
     name: String,
     description: String,
     skills: Vec<String>,
-    rank: u8,
+    value: u16,
     kind: String,
     trigger: Option<OneOrMany>,
     // An active's: refused on a triggered ability.
@@ -582,7 +582,7 @@ fn resolve(spec: WeaponAbilitySpec, content: &Content) -> Result<WeaponAbility, 
         name: spec.name,
         description: spec.description,
         skills,
-        rank: spec.rank,
+        value: spec.value,
         triggers,
         systems: spec.systems,
         effect,
@@ -839,8 +839,8 @@ mod tests {
         let twin = content.weapon_skills().id("twin_blades").expect("twin");
         assert_eq!(rend.skills, [twin]);
         assert_eq!(
-            (rend.rank, rend.triggers.as_slice()),
-            (4, &[Trigger::BothHandsHit][..])
+            (rend.value, rend.triggers.as_slice()),
+            (40, &[Trigger::BothHandsHit][..])
         );
         assert_eq!(
             rend.effect,
@@ -861,8 +861,8 @@ mod tests {
             .id("sword_and_board")
             .expect("style");
         assert_eq!(
-            (reflection.skills.as_slice(), reflection.rank),
-            (&[board][..], 10)
+            (reflection.skills.as_slice(), reflection.value),
+            (&[board][..], 100)
         );
         assert_eq!(reflection.triggers, [Trigger::SpellBlocked]);
         assert_eq!(reflection.effect, WeaponDoes::ReflectSpell { per_turn: 1 });
@@ -876,10 +876,10 @@ mod tests {
         assert_eq!(
             (
                 knife.skills.as_slice(),
-                knife.rank,
+                knife.value,
                 knife.triggers.as_slice()
             ),
-            (&[daggers][..], 5, &[Trigger::SneakAttack][..])
+            (&[daggers][..], 50, &[Trigger::SneakAttack][..])
         );
         assert_eq!(
             knife.effect,
@@ -896,10 +896,10 @@ mod tests {
         assert_eq!(
             (
                 hunter.skills.as_slice(),
-                hunter.rank,
+                hunter.value,
                 hunter.triggers.as_slice()
             ),
-            (&[marksman][..], 6, &[Trigger::SneakAttack][..])
+            (&[marksman][..], 60, &[Trigger::SneakAttack][..])
         );
         assert!(matches!(
             hunter.effect,
@@ -945,94 +945,94 @@ mod tests {
         let base = "[[weapon_ability]]\nid = \"x\"\nname = \"X\"\ndescription = \"x\"\n";
         let cases = [
             (
-                "skills = [\"nunchaku\"]\nrank = 4\nkind = \"triggered\"\ntrigger = \"hit\"\n\
+                "skills = [\"nunchaku\"]\nvalue = 40\nkind = \"triggered\"\ntrigger = \"hit\"\n\
                  [weapon_ability.effect]\nkind = \"parry_missiles\"",
                 "unknown weapon skill",
             ),
             (
-                "skills = [\"conjuration\"]\nrank = 10\nkind = \"triggered\"\n\
+                "skills = [\"conjuration\"]\nvalue = 100\nkind = \"triggered\"\n\
                  trigger = \"hit\"\n[weapon_ability.effect]\nkind = \"status\"\n\
                  status = \"staggered\"",
                 "unknown weapon skill `conjuration`",
             ),
             (
-                "skills = [\"spears\"]\nrank = 9\nkind = \"active\"\ntrigger = \"hit\"\n\
+                "skills = [\"spears\"]\nvalue = 90\nkind = \"active\"\ntrigger = \"hit\"\n\
                  aim = \"direction\"\n[weapon_ability.effect]\nkind = \"parry_missiles\"",
                 "an active ability has no `trigger`",
             ),
             (
-                "skills = [\"spears\"]\nrank = 9\nkind = \"active\"\naim = \"direction\"\n\
+                "skills = [\"spears\"]\nvalue = 90\nkind = \"active\"\naim = \"direction\"\n\
                  stamina = 3\nenergy = { action = \"melee\", percent = 100 }\n\
                  [weapon_ability.effect]\nkind = \"parry_missiles\"",
                 "a triggered ability's",
             ),
             (
-                "skills = [\"spears\"]\nrank = 9\nkind = \"active\"\naim = \"direction\"\n\
+                "skills = [\"spears\"]\nvalue = 90\nkind = \"active\"\naim = \"direction\"\n\
                  stamina = 3\n[weapon_ability.effect]\nkind = \"reach_blow\"\nreach = 2",
                 "an active needs `energy`",
             ),
             (
-                "skills = [\"spears\"]\nrank = 9\nkind = \"active\"\naim = \"cell\"\n\
+                "skills = [\"spears\"]\nvalue = 90\nkind = \"active\"\naim = \"cell\"\n\
                  stamina = 3\nenergy = { action = \"melee\", percent = 100 }\n\
                  [weapon_ability.effect]\nkind = \"reach_blow\"\nreach = 2",
                 "aims at direction",
             ),
             (
-                "skills = [\"spears\"]\nrank = 9\nkind = \"triggered\"\ntrigger = \"hit\"\n\
+                "skills = [\"spears\"]\nvalue = 90\nkind = \"triggered\"\ntrigger = \"hit\"\n\
                  [weapon_ability.effect]\nkind = \"sure_critical\"",
                 "an active's",
             ),
             (
-                "skills = [\"spears\"]\nrank = 9\nkind = \"active\"\naim = \"nothing\"\n\
+                "skills = [\"spears\"]\nvalue = 90\nkind = \"active\"\naim = \"nothing\"\n\
                  stamina = 3\nenergy = { action = \"wait\", percent = 100 }\n\
                  [weapon_ability.effect]\nkind = \"buff\"\nstatus = \"blessed\"\nreach = 2",
                 "a `buff` effect has no `reach`",
             ),
             (
-                "skills = [\"duelist\"]\nrank = 4\nkind = \"triggered\"\ntrigger = \"hit\"\n\
+                "skills = [\"duelist\"]\nvalue = 40\nkind = \"triggered\"\ntrigger = \"hit\"\n\
                  stamina = 3\n[weapon_ability.effect]\nkind = \"status\"\nstatus = \"staggered\"",
                 "has no `stamina`",
             ),
             (
-                "skills = [\"duelist\"]\nrank = 4\nkind = \"triggered\"\ntrigger = \"hit\"\n\
+                "skills = [\"duelist\"]\nvalue = 40\nkind = \"triggered\"\ntrigger = \"hit\"\n\
                  energy = { action = \"melee\", percent = 100 }\n[weapon_ability.effect]\n\
                  kind = \"status\"\nstatus = \"staggered\"",
                 "has no `energy`",
             ),
             (
-                "skills = [\"duelist\"]\nrank = 4\nkind = \"triggered\"\ntrigger = \"hit\"\n\
+                "skills = [\"duelist\"]\nvalue = 40\nkind = \"triggered\"\ntrigger = \"hit\"\n\
                  [weapon_ability.effect]\nkind = \"status\"\nstatus = \"staggered\"\n\
                  dice = \"1d6\"",
                 "a `status` effect has no `dice`",
             ),
             (
-                "skills = [\"duelist\"]\nrank = 4\nkind = \"triggered\"\ntrigger = \"hit\"\n\
+                "skills = [\"duelist\"]\nvalue = 40\nkind = \"triggered\"\ntrigger = \"hit\"\n\
                  [weapon_ability.effect]\nkind = \"free_blow\"\ntrigger = \"riposte\"",
                 "is a switch",
             ),
             (
-                "skills = [\"duelist\"]\nrank = 4\nkind = \"triggered\"\n\
+                "skills = [\"duelist\"]\nvalue = 40\nkind = \"triggered\"\n\
                  [weapon_ability.effect]\nkind = \"status\"\nstatus = \"staggered\"",
                 "needs a `trigger`",
             ),
             (
-                "skills = [\"duelist\"]\nrank = 4\nkind = \"triggered\"\ntrigger = \"wink\"\n\
+                "skills = [\"duelist\"]\nvalue = 40\nkind = \"triggered\"\ntrigger = \"wink\"\n\
                  [weapon_ability.effect]\nkind = \"status\"\nstatus = \"staggered\"",
                 "unknown trigger",
             ),
             (
-                "skills = [\"bows\"]\nrank = 4\nkind = \"triggered\"\ntrigger = \"hit\"\n\
+                "skills = [\"bows\"]\nvalue = 40\nkind = \"triggered\"\ntrigger = \"hit\"\n\
                  [weapon_ability.effect]\nkind = \"free_shot\"",
                 "fires on `approaches`",
             ),
             (
-                "skills = [\"sword_and_board\"]\nrank = 10\nkind = \"triggered\"\n\
+                "skills = [\"sword_and_board\"]\nvalue = 100\nkind = \"triggered\"\n\
                  trigger = \"blocked\"\n[weapon_ability.effect]\nkind = \"reflect_spell\"\n\
                  per_turn = 1",
                 "fires on `spell_blocked`",
             ),
             (
-                "skills = [\"sword_and_board\"]\nrank = 10\nkind = \"triggered\"\n\
+                "skills = [\"sword_and_board\"]\nvalue = 100\nkind = \"triggered\"\n\
                  trigger = \"spell_blocked\"\n[weapon_ability.effect]\nkind = \"status\"\n\
                  status = \"staggered\"\nper_turn = 1",
                 "a `status` effect has no `per_turn`",
@@ -1047,7 +1047,7 @@ mod tests {
         // `use:ID` reads a spell first: an active never takes a spell's id.
         let err = load_with(
             "[[weapon_ability]]\nid = \"blessing\"\nname = \"X\"\ndescription = \"x\"\n\
-             skills = [\"spears\"]\nrank = 9\nkind = \"active\"\naim = \"nothing\"\n\
+             skills = [\"spears\"]\nvalue = 90\nkind = \"active\"\naim = \"nothing\"\n\
              stamina = 3\nenergy = { action = \"wait\", percent = 100 }\n\
              [weapon_ability.effect]\nkind = \"buff\"\nstatus = \"blessed\"\n",
         )

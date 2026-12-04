@@ -28,7 +28,7 @@ mana = 110
 skills = { concentration = 88, spellcraft = 98 }
 # Its corpse teaches something of its letters.
 on_eat = { skills = { decipher_script = { gives = 8, up_to = 60 } } }
-weapon_skills = { staves = 6 }
+weapon_skills = { staves = 60 }
 racial_weapon = "quarterstaff"
 [[creature.gear]]
 chance = 70

@@ -295,8 +295,8 @@ mod tests {
     fn thieves_with(picked: &str, other: &str) -> Vec<u64> {
         (0..40)
             .filter(|&seed| {
-                let ranks = start(&CONTENT, "human,female,thief", seed).weapon_skills;
-                ranks.rank(style(picked)) > ranks.rank(style(other))
+                let values = start(&CONTENT, "human,female,thief", seed).weapon_skills;
+                values.value(style(picked)) > values.value(style(other))
             })
             .collect()
     }
@@ -338,11 +338,11 @@ mod tests {
             match weapon.0.as_str() {
                 "great_axe" => {
                     seen[0] = true;
-                    assert!(s.weapon_skills.rank(axes) >= 2);
+                    assert!(s.weapon_skills.value(axes) >= 20);
                 }
                 "great_sword" => {
                     seen[1] = true;
-                    assert!(s.weapon_skills.rank(blades) >= 2);
+                    assert!(s.weapon_skills.value(blades) >= 20);
                 }
                 other => panic!("{other}"),
             }

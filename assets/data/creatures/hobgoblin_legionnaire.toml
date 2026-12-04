@@ -20,7 +20,7 @@ weight = 80000
 stats = { strength = 16, dexterity = 13, toughness = 17, intelligence = 11, willpower = 14, presence = 11 }
 base_hp = 30
 on_eat = { message = "This hobgoblin meat is rank!", vomit = 35 }
-weapon_skills = { spears = 5, sword_and_board = 2 }
+weapon_skills = { spears = 50, sword_and_board = 20 }
 racial_weapon = "spear"
 [[creature.gear]]
 chance = 70

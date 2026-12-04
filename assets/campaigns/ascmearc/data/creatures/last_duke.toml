@@ -42,7 +42,7 @@ natural = { defence = 3, protection = 2, name = "dead flesh" }
 resist = { cold = 50 }
 immune = ["poison", "stiffening"]
 everlasting = true
-weapon_skills = { long_blades = 9, duelist = 4 }
+weapon_skills = { long_blades = 90, duelist = 40 }
 blood = "#302818"
 [creature.attack]
 damage = "4d8"

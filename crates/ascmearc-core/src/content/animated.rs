@@ -159,11 +159,11 @@ pub struct Tier {
     /// The chance in percent by level that a piece is at least magic, and that it is rare.
     pub magic: Option<Ramp>,
     pub rare: Option<Ramp>,
-    /// Its ranks by level in the weapon skill of what it wields.
-    pub weapon_rank: Option<Ramp>,
-    /// Its ranks by level in the fighting style of a weapon and a shield (Sword and board),
+    /// Its value by level in the weapon skill of what it wields.
+    pub weapon_value: Option<Ramp>,
+    /// Its value by level in the fighting style of a weapon and a shield (Sword and board),
     /// while it holds both.
-    pub shield_rank: Option<Ramp>,
+    pub shield_value: Option<Ramp>,
     /// A family's own blow, its dice by the tier's formula (hollow armour's gauntlets); none:
     /// it wields what it fights with.
     pub attack: Option<BodyAttack>,

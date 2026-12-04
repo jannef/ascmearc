@@ -269,12 +269,12 @@ fn arrows(w: &mut World, count: u32) {
         .put(&equipment::slots_taken(&content, arrow, slot), item);
 }
 
-/// The player's ranks are exactly `ranks`.
-fn ranks(w: &mut World, ranks: &[(&str, u8)]) {
+/// The player's values are exactly `values`.
+fn values(w: &mut World, values: &[(&str, u16)]) {
     let content = w.content().clone();
     let table = content.weapon_skills();
-    let ranks = ranks.iter().map(|&(s, r)| (table.id(s).expect(s), r));
-    w.player_mut().weapon_skills = WeaponSkills::from_ranks(ranks);
+    let values = values.iter().map(|&(s, v)| (table.id(s).expect(s), v));
+    w.player_mut().weapon_skills = WeaponSkills::from_values(values);
 }
 
 fn at(w: &World, x: i32, y: i32) -> ActorId {
@@ -326,7 +326,7 @@ fn strikes(outcome: &Outcome, kind: AttackKind) -> Vec<Option<Strike>> {
 fn lunge_reaches_over_an_empty_pace_and_is_refused_over_a_door_or_a_friend() {
     let mut w = world("######\n#@.p.#\n######\n");
     give(&mut w, "wt_spear");
-    ranks(&mut w, &[("spears", 9)]);
+    values(&mut w, &[("spears", 90)]);
     let post = at(&w, 3, 1);
     let price = w.active_price(
         w.content().weapon_ability_id("lunge").unwrap(),
@@ -347,7 +347,7 @@ fn lunge_reaches_over_an_empty_pace_and_is_refused_over_a_door_or_a_friend() {
     ] {
         let mut w = world(map);
         give(&mut w, "wt_spear");
-        ranks(&mut w, &[("spears", 9)]);
+        values(&mut w, &[("spears", 90)]);
         let before = (stamina(&w), w.state_hash());
         let outcome = use_(&mut w, "use:lunge:E");
         assert!(!outcome.took_turn, "{map}: {:#?}", said(&w));
@@ -356,7 +356,7 @@ fn lunge_reaches_over_an_empty_pace_and_is_refused_over_a_door_or_a_friend() {
     // A foe right beside is struck as any blow.
     let mut w = world("######\n#@p..#\n######\n");
     give(&mut w, "wt_spear");
-    ranks(&mut w, &[("spears", 9)]);
+    values(&mut w, &[("spears", 90)]);
     let outcome = use_(&mut w, "use:lunge:E");
     assert_eq!(strikes(&outcome, AttackKind::Melee).len(), 1);
 }
@@ -368,7 +368,7 @@ fn piercing_shot_flies_on_to_the_next() {
         let mut w = world("#########\n#@.p.p..#\n#########\n");
         give(&mut w, "wt_bow");
         arrows(&mut w, 5);
-        ranks(&mut w, &[("bows", 9)]);
+        values(&mut w, &[("bows", 90)]);
         let outcome = use_(&mut w, "use:piercing_shot:3,1");
         assert!(outcome.took_turn, "{:#?}", said(&w));
         assert_eq!(stamina(&w), 12 - 4);
@@ -387,7 +387,7 @@ fn sunder_and_gap_shot_are_not_soaked() {
     // The axe does 20 a hit; the plates soak 4 to 8 of it, but not of a sunder.
     let mut w = world("#####\n#@P.#\n#####\n");
     give(&mut w, "wt_axe");
-    ranks(&mut w, &[("axes", 9)]);
+    values(&mut w, &[("axes", 90)]);
     let plate = at(&w, 2, 1);
     let outcome = use_(&mut w, "use:sunder:E");
     let hit = strikes(&outcome, AttackKind::Melee)[0].expect("a roll");
@@ -397,7 +397,7 @@ fn sunder_and_gap_shot_are_not_soaked() {
     let lost = |sunder: bool| {
         let mut w = world("#####\n#@P.#\n#####\n");
         give(&mut w, "wt_axe");
-        ranks(&mut w, &[("axes", 9)]);
+        values(&mut w, &[("axes", 90)]);
         let plate = at(&w, 2, 1);
         if sunder {
             use_(&mut w, "use:sunder:E");
@@ -411,7 +411,7 @@ fn sunder_and_gap_shot_are_not_soaked() {
     let mut w = world("#######\n#@.P..#\n#######\n");
     give(&mut w, "wt_bow");
     arrows(&mut w, 5);
-    ranks(&mut w, &[("bows", 1), ("marksman", 7)]);
+    values(&mut w, &[("bows", 10), ("marksman", 70)]);
     let plate = at(&w, 3, 1);
     let outcome = use_(&mut w, "use:gap_shot:3,1");
     assert_eq!(stamina(&w), 12 - 4);
@@ -425,7 +425,7 @@ fn shield_wall_costs_a_wait_and_walls() {
     let mut w = world("#####\n#@p.#\n#####\n");
     give(&mut w, "wt_knife");
     give(&mut w, "wt_shield");
-    ranks(&mut w, &[("long_blades", 1), ("sword_and_board", 9)]);
+    values(&mut w, &[("long_blades", 10), ("sword_and_board", 90)]);
     let player = w.player_id();
     let before = w.defence_of(player).bonus(Category::Shield);
     let attack = blow_price(&w);
@@ -449,7 +449,7 @@ fn shield_wall_costs_a_wait_and_walls() {
     // Without a shield it is not so held.
     let mut w = world("#####\n#@p.#\n#####\n");
     give(&mut w, "wt_knife");
-    ranks(&mut w, &[("long_blades", 1), ("sword_and_board", 9)]);
+    values(&mut w, &[("long_blades", 10), ("sword_and_board", 90)]);
     let outcome = use_(&mut w, "use:shield_wall");
     assert!(!outcome.took_turn);
     assert!(
@@ -465,7 +465,7 @@ fn whirl_and_staff_sweep_strike_all_around() {
     let mut w = world(map);
     give(&mut w, "wt_knife");
     give(&mut w, "wt_knife");
-    ranks(&mut w, &[("long_blades", 1), ("twin_blades", 7)]);
+    values(&mut w, &[("long_blades", 10), ("twin_blades", 70)]);
     let base = blow_price(&w);
     let id = w.content().weapon_ability_id("whirl").unwrap();
     let mut events = Vec::new();
@@ -491,14 +491,14 @@ fn whirl_and_staff_sweep_strike_all_around() {
     // Staff sweep.
     let mut w = world(map);
     give(&mut w, "wt_staff");
-    ranks(&mut w, &[("staves", 1), ("staff_fighter", 7)]);
+    values(&mut w, &[("staves", 10), ("staff_fighter", 70)]);
     let outcome = use_(&mut w, "use:staff_sweep");
     assert!(strikes(&outcome, AttackKind::Melee).len() >= 8);
     assert_eq!(stamina(&w), 12 - 5);
     // Nobody beside: refused.
     let mut w = world("#####\n#.@.#\n#####\n");
     give(&mut w, "wt_staff");
-    ranks(&mut w, &[("staves", 1), ("staff_fighter", 7)]);
+    values(&mut w, &[("staves", 10), ("staff_fighter", 70)]);
     assert!(!use_(&mut w, "use:staff_sweep").took_turn);
     assert_eq!(stamina(&w), 12);
 }
@@ -508,11 +508,11 @@ fn shield_rush_and_hip_throw_knock_back_but_not_into_a_wall() {
     let rush = |map: &str, hip: bool| {
         let mut w = world(map);
         if hip {
-            ranks(&mut w, &[("unarmed", 1), ("brawler", 7)]);
+            values(&mut w, &[("unarmed", 10), ("brawler", 70)]);
         } else {
             give(&mut w, "wt_knife");
             give(&mut w, "wt_shield");
-            ranks(&mut w, &[("long_blades", 1), ("sword_and_board", 7)]);
+            values(&mut w, &[("long_blades", 10), ("sword_and_board", 70)]);
         }
         let post = at(&w, 2, 1);
         let text = if hip {
@@ -657,7 +657,7 @@ fn false_lead_rolls_without_parry_and_shield() {
     let count = |lead: bool| {
         let mut w = world("#####\n#@g.#\n#####\n");
         give(&mut w, "wt_knife");
-        ranks(&mut w, &[("long_blades", 1), ("duelist", 7)]);
+        values(&mut w, &[("long_blades", 10), ("duelist", 70)]);
         let mut hits = 0;
         for _ in 0..60 {
             let outcome = use_(&mut w, if lead { "use:false_lead:E" } else { "move:E" });
@@ -679,7 +679,7 @@ fn false_lead_rolls_without_parry_and_shield() {
 fn vital_strike_on_a_thing_without_vitals_is_a_plain_blow_and_says_so() {
     let mut w = world("#####\n#@b.#\n#####\n");
     give(&mut w, "wt_knife");
-    ranks(&mut w, &[("long_blades", 9)]);
+    values(&mut w, &[("long_blades", 90)]);
     for _ in 0..20 {
         let outcome = use_(&mut w, "use:vital_strike:E");
         let strike = strikes(&outcome, AttackKind::Melee)[0].expect("rolled");
@@ -701,7 +701,7 @@ fn vital_strike_on_a_thing_without_vitals_is_a_plain_blow_and_says_so() {
 fn vital_strike_hits_are_criticals_and_mighty_swing_rolls_twice() {
     let mut w = world("#####\n#@p.#\n#####\n");
     give(&mut w, "wt_knife");
-    ranks(&mut w, &[("long_blades", 9)]);
+    values(&mut w, &[("long_blades", 90)]);
     let outcome = use_(&mut w, "use:vital_strike:E");
     let strike = strikes(&outcome, AttackKind::Melee)[0].expect("rolled");
     assert!(
@@ -713,7 +713,7 @@ fn vital_strike_hits_are_criticals_and_mighty_swing_rolls_twice() {
     let lost = |mighty: bool| {
         let mut w = world("#####\n#@p.#\n#####\n");
         give(&mut w, "wt_greatsword");
-        ranks(&mut w, &[("great_blades", 1), ("great_weapon", 7)]);
+        values(&mut w, &[("great_blades", 10), ("great_weapon", 70)]);
         let post = at(&w, 2, 1);
         for _ in 0..10 {
             let outcome = use_(
@@ -740,7 +740,7 @@ fn vital_strike_hits_are_criticals_and_mighty_swing_rolls_twice() {
 fn a_short_pool_and_the_wrong_grip_grey_the_row_and_refuse() {
     let mut w = world("######\n#@.p.#\n######\n");
     give(&mut w, "wt_spear");
-    ranks(&mut w, &[("spears", 9)]);
+    values(&mut w, &[("spears", 90)]);
     let content = w.content().clone();
     let lunge = content.weapon_ability_id("lunge").unwrap();
     let row = |w: &World| {
@@ -767,7 +767,7 @@ fn a_short_pool_and_the_wrong_grip_grey_the_row_and_refuse() {
     // A knife is no spear: not so held.
     let mut w = world("######\n#@.p.#\n######\n");
     give(&mut w, "wt_knife");
-    ranks(&mut w, &[("spears", 9), ("long_blades", 1)]);
+    values(&mut w, &[("spears", 90), ("long_blades", 10)]);
     assert_eq!(row(&w).unavailable, Some(Unavailable::NotSoHeld));
     assert!(!use_(&mut w, "use:lunge:E").took_turn);
     assert_eq!(
@@ -786,7 +786,7 @@ fn a_short_pool_and_the_wrong_grip_grey_the_row_and_refuse() {
 fn practised_technique_cuts_the_time_and_drillmaster_the_stamina() {
     let mut w = world("######\n#@.p.#\n######\n");
     give(&mut w, "wt_spear");
-    ranks(&mut w, &[("spears", 9)]);
+    values(&mut w, &[("spears", 90)]);
     let lunge = w.content().weapon_ability_id("lunge").unwrap();
     let base = blow_price(&w);
     w.player_mut().talents.take("practised_technique", None);
@@ -814,9 +814,9 @@ fn the_first_active_rank_grants_the_pool() {
     let mut w = world("#####\n#@p.#\n#####\n");
     let stamina_id = w.content().resource_id(STAMINA).unwrap();
     w.player_mut().resources.remove(stamina_id);
-    w.apply(&Action::SetRank {
+    w.apply(&Action::SetWeaponValue {
         skill: "spears".into(),
-        rank: 9,
+        value: 90,
     });
     assert!(
         said(&w)
@@ -827,9 +827,9 @@ fn the_first_active_rank_grants_the_pool() {
     );
     assert!(w.state.player().resources.get(stamina_id).is_some());
     // Once: another active says nothing of breath.
-    w.apply(&Action::SetRank {
+    w.apply(&Action::SetWeaponValue {
         skill: "axes".into(),
-        rank: 9,
+        value: 90,
     });
     assert!(!said(&w).last().expect("news").contains("breath"));
 }

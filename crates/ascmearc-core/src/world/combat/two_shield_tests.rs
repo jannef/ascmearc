@@ -39,12 +39,12 @@ fn two_shields(w: &mut World) {
     }
 }
 
-/// The player's ranks are exactly `ranks`.
-fn ranks(w: &mut World, ranks: &[(&str, u8)]) {
+/// The player's values are exactly `values`.
+fn values(w: &mut World, values: &[(&str, u16)]) {
     let content = w.content().clone();
     let table = content.weapon_skills();
-    let ranks = ranks.iter().map(|&(s, r)| (table.id(s).expect(s), r));
-    w.player_mut().weapon_skills = WeaponSkills::from_ranks(ranks);
+    let values = values.iter().map(|&(s, v)| (table.id(s).expect(s), v));
+    w.player_mut().weapon_skills = WeaponSkills::from_values(values);
 }
 
 fn style(w: &World) -> crate::content::WeaponSkillId {
@@ -59,7 +59,7 @@ fn priest() -> World {
     let mut w = world_with(builtin(), "priest");
     reach(&mut w, 3);
     two_shields(&mut w);
-    ranks(&mut w, &[]);
+    values(&mut w, &[]);
     w
 }
 
@@ -124,20 +124,20 @@ fn a_bump_with_two_shields_is_a_bash_and_trains_the_style_which_then_shows() {
 #[test]
 fn the_other_shield_follows_a_hit_by_the_styles_chance() {
     let mut most = 0;
-    for (rank, follows) in [(0, false), (10, true)] {
+    for (value, follows) in [(0, false), (100, true)] {
         let mut w = priest();
-        ranks(&mut w, &[("two_shields", rank), ("shield_bash", 10)]);
+        values(&mut w, &[("two_shields", value), ("shield_bash", 100)]);
         kobold(&mut w, 1, 100_000);
         let mut twice = 0;
         for _ in 0..80 {
             // The ranks put back each time: the bashes train the style.
-            ranks(&mut w, &[("two_shields", rank), ("shield_bash", 10)]);
+            values(&mut w, &[("two_shields", value), ("shield_bash", 100)]);
             let out = w.apply(&Action::Move(Dir::E));
             let n = bashes(&w, &out.events);
             most = most.max(n);
             twice += usize::from(n == 2);
         }
-        assert_eq!(twice > 0, follows, "rank {rank}: {twice} follow-ups");
+        assert_eq!(twice > 0, follows, "value {value}: {twice} follow-ups");
     }
     assert_eq!(most, 2, "never more than both shields");
 }
@@ -153,10 +153,10 @@ fn the_banes_shrink_with_the_rank_to_nothing_at_nine() {
     };
     let raw = banes(&w);
     assert_eq!((raw.to_hit, raw.slow, raw.spell_failure), (-6, 50, 75));
-    ranks(&mut w, &[("two_shields", 5)]);
+    values(&mut w, &[("two_shields", 50)]);
     let mid = banes(&w);
     assert!(mid.to_hit > raw.to_hit && mid.slow < raw.slow && mid.spell_failure < 75);
-    ranks(&mut w, &[("two_shields", 9)]);
+    values(&mut w, &[("two_shields", 90)]);
     let top = banes(&w);
     assert_eq!((top.to_hit, top.slow, top.spell_failure), (0, 0, 0));
     // A shield and an empty hand: no banes, no style.
@@ -177,16 +177,16 @@ fn the_slowness_makes_every_attack_dearer_until_the_rank_eases_it() {
         w.attack_price(w.player_id(), ActionKind::Melee, with, skills)
     };
     let slow = price(&w);
-    ranks(&mut w, &[("two_shields", 9)]);
+    values(&mut w, &[("two_shields", 90)]);
     let eased = price(&w);
     assert_eq!(slow, eased * 3 / 2, "50 % dearer untrained");
 }
 
 #[test]
 fn spells_fail_by_the_banes_chance_costing_mana_and_time_until_rank_nine() {
-    let count = |rank: u8| {
+    let count = |value: u16| {
         let mut w = priest();
-        ranks(&mut w, &[("two_shields", rank)]);
+        values(&mut w, &[("two_shields", value)]);
         let mut failed = 0;
         for _ in 0..200 {
             w.player_mut().mana = 40;
@@ -213,7 +213,7 @@ fn spells_fail_by_the_banes_chance_costing_mana_and_time_until_rank_nine() {
     };
     let untrained = count(0);
     assert!((110..=190).contains(&untrained), "about 75 %: {untrained}");
-    assert_eq!(count(9), 0, "never from rank 9");
+    assert_eq!(count(90), 0, "never from value 90");
 }
 
 #[test]

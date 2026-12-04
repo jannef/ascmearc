@@ -5,7 +5,7 @@ id = "weapon_specialization"
 name = "Weapon specialization"
 tree = "weaponcraft"
 choice = "weapon_skill"
-description = "You fight with your chosen weapon as one a rank more practised than you are."
-needs = { talents = ["weapon_focus"], chosen = 5 }
-effects = [{ kind = "weapon", ranks = 1 }]
+description = "You fight with your chosen weapon as one ten points more practised than you are."
+needs = { talents = ["weapon_focus"], chosen = 50 }
+effects = [{ kind = "weapon", value = 10 }]
 systems = ["combat", "weapon_skills"]

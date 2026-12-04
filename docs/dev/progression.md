@@ -58,7 +58,7 @@ diseases, the escapes from death), `hunger`, `magic` (mana, spells and their hoo
 scrolls, potions, Knock, Scribe), `senses`, `stealth` (noise, surprise, sneak attacks, the
 Pick lock, Steal, Throw your voice), `movement` (burden, travel, terrain,
 speed), `delving` (searching, traps, chests, rooms, doors, digging), `fortune` (stipend,
-investments, prices, gems, loot, what is handed down), `growth` (experience, picks, ranks,
+investments, prices, gems, loot, what is handed down), `growth` (experience, picks, weapon values,
 skills), `craft` (trades, salvage, tempering, fletching, the craftsperson's actives), `sign`
 (the birth signs' actives), `faith` (altars, temples, smites, rites, prayer, Retribution),
 `martial` (the warrior's, berserker's, ascetic's, and ranger's actives), `resource`, `song`,
@@ -144,7 +144,7 @@ wiki's effect text appends "while raging".
 | `xp_percent` | `grant_xp` (every gain: kills, discovery, quests, dev) |
 | `notice` | `search.rs`: `notices` (as if trained in Spot) and `search_modifier(Look::Passive)` |
 | `free_blow` | `World::free_blows_of`: `FreeBlows::either` of the actor's own switches and the talents' |
-| `weapon` | `Actor::benefit` (`OffenceMods::weapon_benefit`): the chosen skill's (`WeaponBonus::skill`, the choice) or a role's benefits; `ranks` raise a held rank (`TalentMods::raised`); `bash` only where the base has a chance. Every profile builder, Defence's parry and shield, `attack_price`, and `reload_price` read benefits, so they need no read of their own |
+| `weapon` | `Actor::benefit` (`OffenceMods::weapon_benefit`): the chosen skill's (`WeaponBonus::skill`, the choice) or a role's benefits; `value` raises a held value (`TalentMods::raised`); `bash` only where the base has a chance. Every profile builder, Defence's parry and shield, `attack_price`, and `reload_price` read benefits, so they need no read of their own |
 | `way` | `Actor::on_its_way` (`OffenceMods::way`): from `Actor::attack_benefit` for blows, bashes, shots, and throws (the weapon, shield, launcher, or thing thrown as the object; kicks read `benefit` alone and are not judged), and from `cast.rs::spell_attack` for a spell cast in a caster style (a flask's splash, in none, is not judged); the gain where the attack's weapon skill or style or object is the way's, the `else_` cost otherwise, each way that judges the attack's kind summed. Objects are checked once they load (`check_heirlooms`) |
 | `launcher_range`, `throw_range` | `Actor::launcher_range`, `Actor::throw_range` |
 | `max_dex`, `deflection` | `Actor::defence` (each worn armour's cap; on top of magic items' Deflection) |
@@ -174,7 +174,7 @@ wiki's effect text appends "while raging".
 | `burden_dex` | `Actor::defence` (the burden's cap) |
 | `sure_step`, `pit_proof` | `World::step_onto_trap` → `steps_lightly` (the player's steps only) |
 | `speed_percent` | `World::burdened`, the one place every price passes (`quicker`) |
-| `weapon` `crit`, `at_rank` | `OffenceMods::weapon_benefit` (the held rank passed in) |
+| `weapon` `crit`, `at_value` | `OffenceMods::weapon_benefit` (the held value passed in) |
 | `weapon_marks` | `World::practise` (`OffenceMods::marks`, rounded to the nearest by `TalentMods::scaled_nearest`: a blow's 1 to 3 marks; no `role`: every skill, Forge-born) |
 | `blaze` | `world/character/element_gifts.rs` (`Action::Gift`, `Ability::Sign` under `Source::Sign`): the burst, the fires, then its `cooldown` status |
 | `two_handed_crit`, `unarmed_die` | `Actor::melee` (and `kick` for the die, the bigger of it and `kick_die`); the ascetic's die grows by granted talents of its table, the biggest counting: Martial arts 1d6 at 1, Hardened hands 1d8 at 12, Iron hands 1d10 at 25, Adamant hands 1d12 at 40 (#1733) |
@@ -292,7 +292,7 @@ Sign-limited picks (#270; `world/character/sign_picks.rs`), and their hooks:
 | `wildfire { radius, damage }` | `World::blaze` (`element_gifts.rs`): radius and damage instead |
 | `second_rising` | `World::rise_from_ashes` (`stars.rs`): `risen_twice` after `risen` |
 | `off_hand_damage` | `Actor::off_hand_blow` |
-| `best_skill_threat` | `Actor::benefit` for a skill `Actor::knows_best` (a melee, unarmed, launcher, or thrown skill held at the top rank) |
+| `best_skill_threat` | `Actor::benefit` for a skill `Actor::knows_best` (a melee, unarmed, launcher, or thrown skill held at the top value) |
 | `eats_rotten` | `eat.rs::eat_rotten`: as a race that `eats_rotten` |
 | `wades_free` | `World::step_price` through `Actor::wades_free` (a status's too), beside `swimmer` (no disease immunity) |
 
@@ -488,7 +488,7 @@ repeated a number was dropped (Hardy, Thick skin, Deep well, Brawn, Quick, Keen 
 Pack mule, Elemental ward); Armour training's two steps were folded into `max_dex` 2. Those that did a
 different thing are follow-ups needing the first: Great cleave (Might; level 18), Breaker (Might;
 Strength 14; `kick_back`, `dig_percent` 25), Old hand (Delver; level 10), Weapon specialization
-(Weaponcraft; the same skill's Weapon focus, chosen at 5; `weapon { ranks = 1 }`, a weapon skill's
+(Weaponcraft; the same skill's Weapon focus, chosen at 5; `weapon { value = 10 }`, a weapon skill's
 only), Spell recall (Scholar; Intelligence 15, level 12), and the bard's Master of none (granted
 at 25). `needs = { talents = ["hardy"] }` is a list of ids (`Need::Talent(id)`, its words "Hardy"). The styles have no second-tier talents (no `rend_off_hand`) until weapon
 and style feats are reworked.

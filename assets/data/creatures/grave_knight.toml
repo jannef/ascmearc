@@ -24,7 +24,7 @@ base_hp = 55
 natural = { defence = 1, protection = 0, name = "dead flesh" }
 attack = { damage = "3d8", damage_type = "bludgeoning", name = "slam", verb = "slams", to_hit = 5 }
 immune = ["poison"]
-weapon_skills = { long_blades = 7, sword_and_board = 2 }
+weapon_skills = { long_blades = 70, sword_and_board = 20 }
 on_eat = { message = "Old meat, kept too long in iron.", vomit = 80, harm = "1d4" }
 blood = "#3a3030"
 # Its gear: the arms it was buried in.

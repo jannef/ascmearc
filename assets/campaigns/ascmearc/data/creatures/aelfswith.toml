@@ -37,7 +37,7 @@ weight = 61000
 stats = { strength = 9, dexterity = 14, toughness = 13, intelligence = 18, willpower = 19, presence = 16 }
 base_hp = 26
 skills = { concentration = 80, spellcraft = 70, decipher_script = 45 }
-weapon_skills = { staves = 3 }
+weapon_skills = { staves = 30 }
 on_eat = { skills = { spellcraft = { gives = 10, up_to = 60 }, decipher_script = { gives = 7, up_to = 50 } } }
 [[creature.gear]]
 chance = 100

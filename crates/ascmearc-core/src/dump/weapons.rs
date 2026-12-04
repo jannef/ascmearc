@@ -28,10 +28,10 @@ pub(super) fn ranked_rows(
     (table.ids())
         .filter(|&(id, _)| pick(id) && skills.shows(table, id))
         .map(|(id, def)| {
-            let rank = skills.rank(id);
+            let value = skills.value(id);
             let row = match progress_percent(view, id) {
-                Some(percent) => format!("{} {rank} ({percent}%)", def.name),
-                None => format!("{} {rank}", def.name),
+                Some(percent) => format!("{} {value} ({percent}%)", def.name),
+                None => format!("{} {value}", def.name),
             };
             if in_use.contains(&id) {
                 format!("{row}, in use")

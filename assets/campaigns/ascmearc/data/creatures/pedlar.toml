@@ -27,7 +27,7 @@ weight = 70000
 stats = { strength = 12, dexterity = 12, toughness = 13, intelligence = 12, willpower = 12, presence = 13 }
 base_hp = 10
 skills = { appraise = 30, negotiation = 30 }
-weapon_skills = { staves = 1 }
+weapon_skills = { staves = 10 }
 
 [[creature.gear]]
 chance = 90

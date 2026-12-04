@@ -26,7 +26,7 @@ stats = { strength = 13, dexterity = 12, toughness = 16, intelligence = 15, will
 base_hp = 12
 skills = { concentration = 40, spellcraft = 45 }
 on_eat = { message = "It tastes rank, and of smoke and bitter herbs.", vomit = 30, train = { willpower = 18 }, skills = { decipher_script = { gives = 4, up_to = 30 } } }
-weapon_skills = { staves = 2 }
+weapon_skills = { staves = 20 }
 racial_weapon = "quarterstaff"
 
 [[creature.gear]]

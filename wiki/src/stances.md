@@ -35,7 +35,7 @@ does. The game never shows what a stance adds. You feel it in the fight.
 
 A stance changes how long every attack takes: a blow, a [shield bash](abilities.md#ability-shield-bash), a [kick](doors.md#kicking-a-door-open), a [shot](ranged.md#shooting-and-throwing), or a
 throw. It does not change reloading or kicking a [door](doors.md). Each attack takes the time it would
-as you begin it, so a rank of skill it earns you makes the next attack quicker, not that one.
+as you begin it, so a rise of skill it earns you makes the next attack quicker, not that one.
 
 What each stance gives and costs:
 
@@ -47,8 +47,8 @@ weapon already gives. Creatures do not take stances yet.
 ## Free blows
 
 Some fighters get a blow in for free, at no cost in time. [Talents](talents.md), [class abilities](classes.md#levels), and the
-ranks of weapon skills and fighting styles teach them (see
-[What a rank teaches](weapon-skills.md#what-a-rank-teaches)).
+values of weapon skills and fighting styles teach them (see
+[What a value teaches](weapon-skills.md#what-a-value-teaches)).
 
 - **[Cleave](talents-body.md#talent-cleave)**: when your attack kills, you strike another [hostile](creatures.md#factions) creature next to you. It is the
   next one round from where your victim stood, going clockwise. This happens once per attack, or,
@@ -67,7 +67,7 @@ ranks of weapon skills and fighting styles teach them (see
   beside you from out of your reach may take a blow as it comes, after its step. The chance
   depends on your [stance](#stances): one time in 4 when neutral, twice that when aggressive, half that when
   defensive, a quarter as a coward, and every time in a frenzy (the *Gatekeeper's blow* column of
-  the stances table). [Brace](weapon-skills.md#weapon-ability-brace), a rank's blow of the same kind, strikes every time. A [thief](class-thief.md)
+  the stances table). [Brace](weapon-skills.md#weapon-ability-brace), a weapon skill's blow of the same kind, strikes every time. A [thief](class-thief.md)
   waiting with [Lurk](class-thief.md#talent-lurk) strikes such a hostile too, every time, if it
   has not noticed them: one such blow a turn (see
   [Sneak attacks](sneak-attacks.md#ambushes-and-the-thief)).
@@ -80,7 +80,7 @@ A free blow is a blow like any other. It can miss, wound, and kill, and it train
 **Stamina** is the breath a fighter has for weapon feats. It is a [resource](resources.md), shown as
 `Sta 7/12` on the status bar. Every [warrior](class-warrior.md) has it from
 [level](experience.md#levels) 1 ([Charge](class-warrior.md#talent-charge) spends it). Anyone else,
-of any class, gets it, full, from the first [weapon rank](weapon-skills.md#what-a-rank-teaches)
+of any class, gets it, full, from the first [weapon skill value](weapon-skills.md#what-a-value-teaches)
 that teaches an active ability. Its maximum is
 
 > 10 + your [Toughness](stats.md#stat-toughness) [modifier](stats.md#modifiers) + 1 per 10 levels, at least 5
@@ -97,7 +97,7 @@ for every [melee](combat.md) blow of theirs that hits, and 1 more for every foe 
 killing blow gives 2 in all. It never goes past the maximum. Shots, throws, and spells give none.
 
 The active weapon abilities spend it (see
-What a rank teaches). Some talents make those abilities
+What a value teaches). Some talents make those abilities
 cheaper:
 
 - [Drillmaster](class-warrior.md#talent-drillmaster) (the warrior's, at level 25) takes a point off every active's cost.

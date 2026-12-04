@@ -11,7 +11,7 @@ experience = 90
 skills = { appraise = "2d4+4", negotiation = "2d4+4" }
 optional_skills = { athletics = { chance = 25, dice = "2d4" }, search = { chance = 20, dice = "2d4" } }
 rolls = 3
-weapon_skills = { axes = 1 }
+weapon_skills = { axes = 10 }
 # Two bonus picks at creation, of the Crafts tree: the character's two trades.
 creation_bonus = { count = 2, trees = ["crafts"] }
 # The level table (the craftsperson design §6): the trades' start and

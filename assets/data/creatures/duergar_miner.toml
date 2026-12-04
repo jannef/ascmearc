@@ -23,7 +23,7 @@ weight = 65000
 stats = { strength = 16, dexterity = 11, toughness = 16, intelligence = 10, willpower = 12, presence = 7 }
 base_hp = 16
 resist = { poison = 25, cold = 10 }
-weapon_skills = { axes = 2, maces = 1, duelist = 1 }
+weapon_skills = { axes = 20, maces = 10, duelist = 10 }
 attack = { damage = "1d4", damage_type = "bludgeoning", name = "fist", verb = "punches", to_hit = 2 }
 on_eat = { message = "Tough and sour, like old leather.", vomit = 25 }
 racial_weapon = "hand_axe"

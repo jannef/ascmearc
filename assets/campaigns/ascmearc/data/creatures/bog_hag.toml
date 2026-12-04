@@ -33,7 +33,7 @@ base_hp = 26
 skills = { concentration = 50, spellcraft = 60 }
 attack = { damage = "1d8", damage_type = "slashing", name = "claws", verb = "claws", to_hit = 2 }
 resist = { poison = 50, cold = 25 }
-weapon_skills = { staves = 2 }
+weapon_skills = { staves = 20 }
 on_eat = { message = "Bitter as the fen.", vomit = 60, harm = "1d4", skills = { decipher_script = { gives = 5, up_to = 30 } } }
 blood = "#3a5a2a"
 [[creature.gear]]

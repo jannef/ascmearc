@@ -260,8 +260,8 @@ fn a_pick_nothing_can_be_spent_on_is_dropped() {
             "tree = \"might\"\nneeds = { race = \"elf\" }\ndescription = \"Every kill of yours gives you back",
         )
         .replace(
-            "needs = { level = 9 }\neffects = [{ kind = \"ability_ranks\"",
-            "needs = { level = 9, race = \"elf\" }\neffects = [{ kind = \"ability_ranks\"",
+            "needs = { level = 9 }\neffects = [{ kind = \"ability_value\"",
+            "needs = { level = 9, race = \"elf\" }\neffects = [{ kind = \"ability_value\"",
         )
         .replace(
             "tree = \"scholar\"\ndescription = \"What you drink teaches",

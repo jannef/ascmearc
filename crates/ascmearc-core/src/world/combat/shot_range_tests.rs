@@ -5,7 +5,7 @@
 //! with a to-hit strikes as one at a clean distance with that to-hit plus the penalty.
 
 use super::shoot::Flight;
-use super::weapon_ability_tests::{at, give, ranks, world};
+use super::weapon_ability_tests::{at, give, values, world};
 use crate::action::AttackKind;
 use crate::combat::{Category, Profile, Strike};
 use crate::world::*;
@@ -190,11 +190,11 @@ fn a_throw_takes_no_penalty_at_any_distance() {
 
 /// How many of an archer's shots from `cells` east are parried by the player with the test foil,
 /// with `kind`, Duelist at `duelist`.
-fn parried(cells: i32, kind: AttackKind, duelist: u8) -> usize {
+fn parried(cells: i32, kind: AttackKind, duelist: u16) -> usize {
     let mut w = corridor('a', cells);
     let player = w.player_id();
     give(&mut w, player, "wa_foil");
-    ranks(&mut w, player, &[("long_blades", 1), ("duelist", duelist)]);
+    values(&mut w, player, &[("long_blades", 10), ("duelist", duelist)]);
     let archer = at(&w, 1 + cells, 1);
     let at = w.player_pos();
     (strikes(&w, archer, at, kind, 0).iter())
@@ -208,15 +208,15 @@ fn parried(cells: i32, kind: AttackKind, duelist: u8) -> usize {
 
 #[test]
 fn parry_counts_against_a_shot_from_beside_and_with_measure_from_afar() {
-    assert!(parried(1, AttackKind::Ranged, 9) > 0, "beside the shooter");
-    assert_eq!(parried(2, AttackKind::Ranged, 9), 0, "two cells off");
-    assert_eq!(parried(CLEAN, AttackKind::Ranged, 9), 0, "from afar");
-    assert!(parried(1, AttackKind::Ranged, 10) > 0, "Measure, beside");
-    assert!(parried(CLEAN, AttackKind::Ranged, 10) > 0, "Measure, afar");
+    assert!(parried(1, AttackKind::Ranged, 90) > 0, "beside the shooter");
+    assert_eq!(parried(2, AttackKind::Ranged, 90), 0, "two cells off");
+    assert_eq!(parried(CLEAN, AttackKind::Ranged, 90), 0, "from afar");
+    assert!(parried(1, AttackKind::Ranged, 100) > 0, "Measure, beside");
+    assert!(parried(CLEAN, AttackKind::Ranged, 100) > 0, "Measure, afar");
 }
 
 #[test]
 fn a_throw_from_beside_is_parried_only_with_measure() {
-    assert_eq!(parried(1, AttackKind::Thrown, 9), 0);
-    assert!(parried(1, AttackKind::Thrown, 10) > 0);
+    assert_eq!(parried(1, AttackKind::Thrown, 90), 0);
+    assert!(parried(1, AttackKind::Thrown, 100) > 0);
 }

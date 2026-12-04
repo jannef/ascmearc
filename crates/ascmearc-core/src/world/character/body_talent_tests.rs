@@ -420,21 +420,21 @@ fn a_prerequisite_may_ask_for_any_of_several_weapon_skills() {
     let factor = Factor::of(w.content(), spec);
     let need = w.content().experience().threshold_for(3, factor);
     run(&mut w, &format!("xp:{need}"));
-    // A warrior starts with some weapon skills; none of them at 3 yet.
+    // A warrior starts with some weapon skills; none of them at 30 yet.
     let table = w.content().weapon_skills().clone();
     w.player_mut().weapon_skills = Default::default();
     run(&mut w, "talent:cleave");
     assert_eq!(
         last(&w),
-        "You cannot take Cleave: you need a melee or unarmed weapon skill 3."
+        "You cannot take Cleave: you need a melee or unarmed weapon skill 30."
     );
     run(&mut w, "talent:crusher");
     assert_eq!(
         last(&w),
-        "You cannot take Crusher: you need Maces and clubs or Unarmed 3."
+        "You cannot take Crusher: you need Maces and clubs or Unarmed 30."
     );
     let axes = table.id("axes").expect("axes");
-    w.player_mut().weapon_skills.raise(axes, 3);
+    w.player_mut().weapon_skills.raise(axes, 30);
     run(&mut w, "talent:cleave");
     assert_eq!(last(&w), "You learn Cleave.");
 }

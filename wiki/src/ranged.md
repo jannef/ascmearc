@@ -78,7 +78,7 @@ beside them, even with a weapon so short that the cell lies beyond a share of it
 
 A target beside the shooter also keeps the [Parry](combat.md#defence) of the weapon it holds, and
 may parry the missile. From anywhere else a shot ignores Parry, unless the target has learned
-Measure (see [Fighting styles](fighting-styles.md#what-a-rank-teaches)). This applies to a
+Measure (see [Fighting styles](fighting-styles.md#what-a-value-teaches)). This applies to a
 [Point-blank](weapon-skills.md#weapon-ability-point-blank) shot too: it is free, but the foe is
 beside you.
 

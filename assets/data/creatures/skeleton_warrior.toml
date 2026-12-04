@@ -22,7 +22,7 @@ base_hp = 18
 attack = { damage = "1d10", damage_type = "slashing", name = "claw", verb = "claws", to_hit = 1 }
 resist = { piercing = 50, bludgeoning = -50 }
 immune = ["poison"]
-weapon_skills = { long_blades = 2, spears = 1 }
+weapon_skills = { long_blades = 20, spears = 10 }
 corpse = false
 blood = "none"
 # Its gear: the arms it was buried with.

@@ -22,7 +22,7 @@ base_hp = 38
 attack = { damage = "3d6", damage_type = "slashing", name = "claw", verb = "claws", to_hit = 3 }
 resist = { piercing = 50, bludgeoning = -50 }
 immune = ["poison"]
-weapon_skills = { maces = 4, duelist = 1 }
+weapon_skills = { maces = 40, duelist = 10 }
 corpse = false
 blood = "none"
 # Its gear: the hammer and helm it died in.

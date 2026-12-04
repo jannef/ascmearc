@@ -22,7 +22,7 @@ stats = { strength = 24, dexterity = 10, toughness = 27, intelligence = 7, willp
 base_hp = 100
 regen = 400
 natural = { defence = 1, protection = 2, name = "hide" }
-weapon_skills = { maces = 6 }
+weapon_skills = { maces = 60 }
 resist = { fire = -50 }
 on_eat = { message = "Tough as boot leather, and it smells of peat.", vomit = 50 }
 blood = "#2a4a20"

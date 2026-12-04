@@ -12,8 +12,8 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Starting scores are 10 plus the race's, gender's, class's, and birth sign's adjustments, kept within 1 to 40. Male raises Strength, female Dexterity, other one random stat.
 - Adjustments are fixed numbers or dice. Races are mostly fixed numbers (their identity); classes roll their key stats and never lower one (#1800: no negative adjustment, no dice that can roll below zero). The player sees only the final scores; the creation screens and the wiki show the adjustments as written.
 - Potentials are hidden: a base plus the race's adjustment, never below the starting score. Classes, genders, and signs do not change them.
-- The race sets the player's eyes, size, hit points, mana, hunger, experience pace, starting skills and weapon ranks, and any racial gifts (natural armour, resistances, disease checks, eating rotten food, noticing in passing, light-blindness).
-- The class adjusts scores, gives hit points and mana, sets the experience pace, trains skills, gives weapon ranks and fighting styles, gives a starting kit, adds to the starting alignment, and through a level table gives class abilities and bonus talent picks.
+- The race sets the player's eyes, size, hit points, mana, hunger, experience pace, starting skills and weapon skill values, and any racial gifts (natural armour, resistances, disease checks, eating rotten food, noticing in passing, light-blindness).
+- The class adjusts scores, gives hit points and mana, sets the experience pace, trains skills, gives weapon skill values and fighting styles, gives a starting kit, adds to the starting alignment, and through a level table gives class abilities and bonus talent picks.
 - Every roll of character creation draws from its own stream keyed by the choices, so one choice never moves another's rolls. The same seed, choices, name, and start date always make the same character.
 - **Balance is deliberately not a goal.** Some combinations are poor (a halfling commoner). Kits are unfair on purpose: the aristocrat sets out rich, the commoner with a stick, two turnips, and bread.
 - The starting kit is the class's kit, then the race's items (a lantern for races without darkvision; a race's everyday clothes where the class gave none), then a caster's few random spell scrolls.
@@ -159,7 +159,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - One pick every third level. **Nothing is banked**: every other action is refused until the pick is made. A pick nothing can be spent on is dropped.
 - A chosen character also picks at creation (more for some races and classes); a craftsperson's first two creation picks are its trades.
 - Heritage talents are offered only at creation and hand out their gift once.
-- Prerequisites are checked only at the pick, never again: stored scores, skill values, weapon ranks, level, race, class, eyes, sign, other talents, or any one of several. Never an alignment band.
+- Prerequisites are checked only at the pick, never again: stored scores, skill values, weapon skill values, level, race, class, eyes, sign, other talents, or any one of several. Never an alignment band.
 - Refusals are said in words ("You cannot take Dodge: you need Dexterity 13.").
 - Granted talents (class abilities, sign gifts, racial grants) are never on a pick list. One already held when its level comes gives a pick in its place.
 - An effect may count only while its holder suffers a named status.
@@ -184,27 +184,27 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Weapon skills
 
-- ADOM-like categories of weapons. Ranks run 0 to 10. A rank comes only from the skill's own training, starting ranks, and talents: no skill raises another.
-- Only the player trains. Every attack on someone trains its skill, a hit more. Marks shrink against weaker foes and as the rank rises; nothing rolls for marks. Bonuses to marks (the stance, Weapon drill, Forge-born) round to the nearest mark.
-- Ranks 1 to 5 grow slowly and 6 to 10 much faster in benefit (to-hit, damage, threat, speed, Parry). Ranks 7 to 10 take most of a career.
-- Target dummies train only the first ranks, at half pace, and never die. No daily cap.
-- A rank gained is said in words; benefits are never shown, though the character screen's attack line shows the totals.
+- ADOM-like categories of weapons. A weapon skill has a value 0 to 999 on the regular skills' scale (100 a master; docs/design/skill-scale.md); benefits and training go by steps of 10. A value comes only from the skill's own training, starting values, and talents: no skill raises another.
+- Only the player trains. Every attack on someone trains its skill, a hit more. Marks shrink against weaker foes and as the value rises; nothing rolls for marks. Bonuses to marks (the stance, Weapon drill, Forge-born) round to the nearest mark.
+- Values 10 to 50 grow slowly and 60 to 100 much faster in benefit (to-hit, damage, threat, speed, Parry); a value reads its step's benefits (37 as 30), past 100 the last. 70 to 100 take most of a career.
+- Target dummies train only the first values (20, shots 40), at half pace, and never die. No daily cap.
+- A step gained is said in words; benefits are never shown, though the character screen's attack line shows the totals.
 
 ## Fighting styles
 
-- How weapons are held, as skills with the weapon skills' ranks, marks, and benefits (after AD&D 2e's *Complete Fighter's Handbook*). One grip is at most one style.
+- How weapons are held, as skills with the weapon skills' values, marks, and benefits (after AD&D 2e's *Complete Fighter's Handbook*). One grip is at most one style.
 - The styles: Duelist, Twin Blades, Great Weapon, Sword and Board, Two Shields (hidden until practised), Marksman, Skirmisher, Brawler, Staff Fighter, and the caster styles Sniper, Toucher, and Battle caster.
 - The spell decides the caster style: in armour that hinders casting, Battle caster; otherwise a spell that rolls to hit is a Toucher's when a touch, a Sniper's else. Every other spell is in no style.
 - A style's benefits add to the weapon skill's, only in the style's grip. Every attack trains both.
 - Two weapons: both hands strike, each at a penalty that Twin Blades eases, as one action.
 - Kicks are fought in no style.
-- Never shown: a benefit, a penalty, a chance, or a creature's ranks.
+- Never shown: a benefit, a penalty, a chance, or a creature's weapon skill values.
 
 ## Weapon abilities
 
-- A rank in a weapon skill or style teaches abilities, the same for the player and for creatures.
+- A value in a weapon skill or style teaches abilities, the same for the player and for creatures.
 - They work only through what the actor fights with.
 - Triggered abilities fire by themselves on one combat event each, are free, and never draw when no one qualifies.
 - Actives are used from the abilities menu, paid in stamina and a share of the action's time, one per action. Creatures use no actives.
-- The first active rank grants stamina to a character without it.
-- Shown: the line that teaches one, and the menu row (greyed "fires by itself" for triggered ones). Never a rank threshold or a chance.
+- The first value that teaches an active grants stamina to a character without it.
+- Shown: the line that teaches one, and the menu row (greyed "fires by itself" for triggered ones). Never a value threshold or a chance.

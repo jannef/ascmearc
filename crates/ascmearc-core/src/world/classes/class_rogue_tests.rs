@@ -160,7 +160,7 @@ fn the_three_tables_come_with_the_levels() {
         t.state.player().resources.get(stamina).is_none(),
         "no stamina pool"
     );
-    run(&mut t, "rank:daggers:10");
+    run(&mut t, "weapon:daggers:100");
     assert!(
         t.state.player().resources.get(stamina).is_some(),
         "an active rank grants it"
@@ -180,11 +180,16 @@ fn travelled_hands_raises_every_weapon_skill_and_style_held_at_nothing_to_one() 
     let mut b = world("bard");
     let content = b.content().clone();
     let table = content.weapon_skills();
-    let rank = |w: &World, id: &str| w.state.player().weapon_skills.rank(table.id(id).expect(id));
+    let rank = |w: &World, id: &str| {
+        w.state
+            .player()
+            .weapon_skills
+            .value(table.id(id).expect(id))
+    };
     // The bard starts in short blades and Duelist, nothing else of a fighter's.
-    let held = |w: &World| -> Vec<u8> {
+    let held = |w: &World| -> Vec<u16> {
         (table.ids())
-            .map(|(id, _)| w.state.player().weapon_skills.rank(id))
+            .map(|(id, _)| w.state.player().weapon_skills.value(id))
             .collect()
     };
     let before = held(&b);
@@ -194,13 +199,13 @@ fn travelled_hands_raises_every_weapon_skill_and_style_held_at_nothing_to_one() 
     assert_eq!(held(&b), before, "nothing before level 6");
     reach(&mut b, 6);
     for ((id, skill), was) in table.ids().zip(&before) {
-        let now = b.state.player().weapon_skills.rank(id);
+        let now = b.state.player().weapon_skills.value(id);
         let left = skill.hidden;
         match left {
             // Hidden styles (Two Shields) are left out.
             true => assert_eq!(now, *was, "{} untouched", skill.id),
-            // Every other row at 1 at least; a rank held already is untouched.
-            false => assert_eq!(now, (*was).max(1), "{}", skill.id),
+            // Every other row at 10 at least; a value held already is untouched.
+            false => assert_eq!(now, (*was).max(10), "{}", skill.id),
         }
     }
     assert_eq!(rank(&b, "two_shields"), 0);
@@ -208,13 +213,13 @@ fn travelled_hands_raises_every_weapon_skill_and_style_held_at_nothing_to_one() 
     assert!(said(&b).contains(&"Your hands know every weapon a little.".to_string()));
     // Blessing is no longer the bard's: a priest's spell.
     assert!(!b.state.player().talents.has("blessing"));
-    // The rank is real: a restored run keeps it, and marks carry it on.
+    // The value is real: a restored run keeps it, and marks carry it on.
     let restored = World::from_state(content.clone(), b.state().clone()).expect("restored");
-    assert_eq!(rank(&restored, "long_blades"), 1);
+    assert_eq!(rank(&restored, "long_blades"), 10);
 }
 
 #[test]
-fn weapon_ranks_walks_the_content_or_the_rows_it_names() {
+fn weapon_values_walks_the_content_or_the_rows_it_names() {
     // A weapon skill the content adds later is the bard's too: the hand-out reads the table.
     let mut files = ContentFiles::builtin();
     files.edit_table("weapon_skills", |text| {
@@ -228,7 +233,7 @@ fn weapon_ranks_walks_the_content_or_the_rows_it_names() {
         "data/talents/fixture_trade.toml",
         "[[talent]]\nid = \"fixture_trade\"\nname = \"Trade\"\ntree = \"class\"\n\
          granted = true\ndescription = \"x\"\nsystems = [\"weapon_skills\"]\n\
-         effects = [{ kind = \"weapon_ranks\", to = 3, skills = [\"bows\", \"duelist\"] }]\n",
+         effects = [{ kind = \"weapon_values\", to = 30, skills = [\"bows\", \"duelist\"] }]\n",
     );
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
     let table = content.weapon_skills();
@@ -236,14 +241,14 @@ fn weapon_ranks_walks_the_content_or_the_rows_it_names() {
     let mut b = World::from_state(content.clone(), state).expect("restores");
     let flails = table.id("flails").expect("flails");
     reach(&mut b, 6);
-    assert_eq!(b.state.player().weapon_skills.rank(flails), 1);
+    assert_eq!(b.state.player().weapon_skills.value(flails), 10);
     let mut actor = b.state.player().clone();
     actor.weapon_skills = Default::default();
     let book = content.talents();
     let trade = book.get(book.id("fixture_trade").expect("the fixture"));
     super::class::hand_out(&content, &mut actor, trade, 1);
     let ranked: Vec<&str> = (actor.weapon_skills.trained())
-        .filter(|(_, t)| t.rank == 3)
+        .filter(|(_, t)| t.value == 30)
         .map(|(id, _)| table.skill(id).id.as_str())
         .collect();
     assert_eq!(ranked, ["bows", "duelist"]);
@@ -779,7 +784,7 @@ fn a_master_thief_with_daggers_and_ambusher_sneaks_at_seven() {
     let content = w.content().clone();
     let player = w.state.player;
     let daggers = content.weapon_skills().id("daggers").expect("daggers");
-    w.player_mut().weapon_skills.raise(daggers, 8);
+    w.player_mut().weapon_skills.raise(daggers, 80);
     reach(&mut w, 59);
     if !w.state.player().talents.has("ambusher") {
         w.player_mut().talents.take("ambusher", None);

@@ -14,8 +14,8 @@ Ki and Inspiration (R4), and the resource talents (R5) (below).
   held keeps its value). Called from `class::hand_out` (a talent taken or given) and
   `World::grant_class` (so a restored run gets one its talents grant), the only two places so
   far. `hold` takes the character level (the maximum a pool starts at may depend on it). The
-  third grant place (#564): `World::ranks_news` (`fight.rs::grant_stamina`, where every rank the
-  player gains is said) holds stamina for a player without it when a rank first teaches an
+  third grant place (#564): `World::ranks_news` (`fight.rs::grant_stamina`, where every step the
+  player gains is said) holds stamina for a player without it when a value first teaches an
   active weapon ability, said "You learn to pace your breath." after the ability's line
   (`weapon_active_tests::the_first_active_rank_grants_the_pool`).
 - **Focus** (R2, #250; `world/classes/focus.rs`): Rapid shot grants it. `MartialEffect::RapidShot {
@@ -197,7 +197,7 @@ statuses).
   The warrior's granted talent `charge` (`grants_resource`, beside its `charge` effect; #1466,
   which removed Trained wind) is in the level-1 row of the warrior's table (`data/classes/`), so
   `class::grant` holds it at creation and `World::grant_class` on load; every other character
-  gets it from the first weapon active a rank teaches (`fight.rs::grant_stamina`). The weapon
+  gets it from the first weapon active a value teaches (`fight.rs::grant_stamina`). The weapon
   actives spend it (#564, `world/combat/weapon_active.rs::pay_active`, through `spend_resource`, after
   their refusals), and so does Charge (`world/classes/charge.rs`: its talent's `resource`, 1, plus
   `per_cell` times 1, 2, 3, ... for the cells moved (#2108, `charge_price`), checked and spent by

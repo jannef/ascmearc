@@ -26,7 +26,7 @@ size = "small"
 stats = { strength = 10, dexterity = 14, toughness = 8, intelligence = 9, willpower = 8, presence = 6 }
 base_hp = 8
 on_eat = { message = "This goblin meat is rank, and singed!", vomit = 40 }
-weapon_skills = { maces = 1, thrown = 2 }
+weapon_skills = { maces = 10, thrown = 20 }
 racial_weapon = "club"
 [creature.throw]
 object = "flask_of_fire"
