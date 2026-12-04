@@ -1,0 +1,26 @@
+# The showcase's test castle (#2694): a branch of the castle generator (docs/dev/mapgen.md "The
+# castle"; docs/design/level-generators.md §3.1), built and tested here before the last duke's
+# seat takes it (#2695). Four floors of one size, the same curtain, towers, and gatehouse on every
+# one; each floor's way on in a tower a long walk round the curtain from its way in; the
+# castle strong-room in the plot on the last.
+
+[[dungeon]]
+id = "castle"
+name = "The Test Castle"
+depth = 4
+
+[dungeon.level]
+generator = { kind = "castle" }
+size = [120, 48]
+creatures = ["kobold", "rat"]
+traps = ["arrow", "spear", "alarm"]
+secret_doors = [0, 1]
+loot = [4, 8]
+key = "rusty_key"
+danger = 3
+population = ["rat", "bat", "kobold", "goblin"]
+population_count = { per_1000 = 15, least = 15, most = 40 }
+
+[[dungeon.levels]]
+from = 4
+vaults = ["castle_strongroom"]

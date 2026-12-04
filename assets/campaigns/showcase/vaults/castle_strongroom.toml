@@ -1,0 +1,17 @@
+# Vault: the test castle's strong-room (#2694), named on its last floor
+# (data/dungeons/castle.toml) and stamped in the castle's plot (docs/dev/mapgen.md "The castle"):
+# four locked chests in alcoves, one trapped, two guards drawn from the floor's folk.
+name = "Castle strong-room"
+map = '''
+#########
+#C#T#C#C#
+#.......#
+#.g.g.g.#
+#.......#
+####+####
+'''
+
+[legend]
+"C" = { terrain = "chest", locked = true }
+"T" = { terrain = "chest", locked = true, trap = "arrow" }
+"g" = { terrain = "floor", monsters = { pool = "level", count = 2 } }

@@ -270,3 +270,122 @@ open_door_odds = 20
 # `lit_side` long or longer one more (in its corners, then the middles of its long sides).
 lit_area = 40
 lit_side = 14
+
+# A castle, built from the outside in (`mapgen/castle/`, docs/design/level-generators.md §3.1): the
+# curtain (a wall, a passage inside it, a wall), its towers, and its gatehouse are the branch's
+# site, the same on every floor (`mapgen/castle/site.rs`); each floor lays the great hall and the
+# ward along the middle, the ranges of rooms between them and the curtain, and the rooms' roles by
+# how many doors they lie from the way in. No corridors anywhere.
+[castle]
+# How far it has fallen: walls between rooms fallen to rubble, heaps, the wall passage blocked in
+# places (`mapgen/ruin.rs`). From the branch's first castle floor to its last.
+ruin = [5, 50]
+# Chance that one or two corners of the curtain are cut, and how far a cut reaches along each side.
+cut_chance = 35
+cut = [6, 9]
+# Chance (of the rest) that one long side is bowed out, and how far.
+bow_chance = 30
+bow = [3, 4]
+# One more tower per this many cells of a long side, besides the corners'.
+tower_every = 30
+# Chance that the castle's towers are round (else square).
+round_chance = 50
+# How deep a range of rooms is.
+range_depth = [5, 8]
+# The fewest rows the great hall and the ward have, and the share of their length the hall takes.
+great_least = 7
+hall_share = [55, 65]
+# A range is cut by cross walls into rooms: at least `room_least` long; a stretch longer than
+# `room_side` cut by `split_odds` percent, one longer than `hall_side` always.
+room_least = 4
+room_side = 9
+hall_side = 14
+split_odds = 60
+# Doors from each run of a range onto its great space, and from the wall passage into the rooms.
+great_doors = [1, 3]
+wall_doors = [2, 4]
+# Of the doors between rooms, percent closed and open; the rest are bare doorways.
+closed_door_odds = 40
+open_door_odds = 30
+# The ward is pillared past the first floor: a pillar every this many cells each way.
+pillar_every = 3
+# Chance that a room other than the arrival's has sconces.
+lit_chance = 75
+# One block of fallen masonry in the wall passage per this much ruin.
+block_per_ruin = 25
+# The most rooms a floor locks (with the branch's key).
+max_locked = 1
+# Doors cut after the castle's own where they save a long walk (`mapgen/loops.rs`): at most two.
+loops = { most = 2, min_detour = 15, gap = 10, reach = 3 }
+
+# The rooms of the ranges, by depth: doors counted from the floor's way in, in percent of the
+# floor's deepest range room. In this order each takes `count` rooms among those that suit (its
+# band, at least `least` floor cells, a door to a room of `beside`); the rest stay plain, for the
+# special rooms and shops. A role is its room effect where one fits, else its furniture.
+[[castle.roles]]
+id = "guardroom"
+depth = [0, 30]
+least = 12
+count = [1, 2]
+furniture = { terrain = "weapon_rack", per_cells = 14, most = 2 }
+
+[[castle.roles]]
+id = "kitchen"
+depth = [0, 100]
+least = 16
+count = [1, 1]
+beside = "hall"
+effect = "hearth"
+furniture = { terrain = "table", per_cells = 12, most = 2 }
+
+[[castle.roles]]
+id = "stores"
+depth = [0, 40]
+least = 10
+count = [1, 2]
+furniture = { terrain = "barrel", per_cells = 6, most = 6 }
+
+[[castle.roles]]
+id = "chapel"
+depth = [35, 70]
+least = 16
+count = [1, 1]
+effect = "shrine"
+
+[[castle.roles]]
+id = "armoury"
+depth = [35, 75]
+least = 16
+count = [1, 1]
+effect = "armoury"
+furniture = { terrain = "weapon_rack", per_cells = 8, most = 4 }
+
+[[castle.roles]]
+id = "smithy"
+depth = [30, 70]
+least = 16
+count = [0, 1]
+effect = "forge"
+
+[[castle.roles]]
+id = "library"
+depth = [40, 85]
+least = 16
+count = [0, 1]
+effect = "scriptorium"
+furniture = { terrain = "shelves", per_cells = 8, most = 4 }
+
+[[castle.roles]]
+id = "lords_chambers"
+depth = [70, 100]
+least = 20
+count = [1, 2]
+furniture = { terrain = "bed", per_cells = 16, most = 2 }
+
+[[castle.roles]]
+id = "strongroom"
+depth = [80, 100]
+least = 9
+count = [1, 1]
+effect = "treasury"
+furniture = { terrain = "shelves", per_cells = 8, most = 3 }

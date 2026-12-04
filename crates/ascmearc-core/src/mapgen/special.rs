@@ -94,17 +94,20 @@ pub(super) fn pick(
     fits: impl Fn(&RoomEffectDef) -> bool,
 ) -> Option<(RoomEffectId, bool)> {
     let effects = canvas.content.room_effects();
-    let below = canvas.below;
-    let peopled = |e: &RoomEffectDef| {
-        (e.swarm.as_ref())
-            .is_none_or(|s| super::den::peopled(canvas.content, s, canvas.population, canvas.least))
-    };
     let id = draw(effects, canvas.room_odds, rng, |e| {
-        e.eligible(cells, below) && peopled(e) && fits(e)
+        suits(canvas, e, cells) && fits(e)
     })?;
     let chance = effects.get(id).level_chance;
     let whole = chance > 0 && canvas.pervading.is_none() && rng.chance(u32::from(chance));
     Some((id, whole))
+}
+
+/// Whether effect `e` may make a room of `cells` floor cells on this level special: its own
+/// rules (`RoomEffectDef::eligible`) and, for a teeming den, folk of the level to fill it.
+pub(super) fn suits(canvas: &Canvas, e: &RoomEffectDef, cells: usize) -> bool {
+    let peopled = (e.swarm.as_ref())
+        .is_none_or(|s| super::den::peopled(canvas.content, s, canvas.population, canvas.least));
+    e.eligible(cells, canvas.below) && peopled
 }
 
 /// Makes `room` special as [`pick`] decided: it covers the level when `whole`, else it is
@@ -141,7 +144,7 @@ pub(super) fn place(
     if let Some(dressing) = dressing
         && let Some(room) = canvas.rooms.last().cloned()
     {
-        super::dress::dress(canvas, rng, &room, dressing);
+        super::dress::dress(canvas, rng, &room.cells(), dressing);
     }
     true
 }
@@ -171,7 +174,7 @@ pub(super) fn make(canvas: &mut Canvas, mut room: SpecialRoom) -> bool {
         return false;
     }
     // A room with dressing and no wall to stand it by (a cave chamber in the open) stays plain.
-    if effect.dressing.is_some() && super::dress::spots(canvas, &room).is_empty() {
+    if effect.dressing.is_some() && super::dress::spots(canvas, &room.cells()).is_empty() {
         return false;
     }
     let feature = match effect.feature {

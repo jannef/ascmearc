@@ -1157,6 +1157,7 @@ fn vaults_are_validated() {
             "unhallowed_chapel",
             "waelcyrges_field",
             "wealafs_hall",
+            "castle_strongroom",
             "crown_cell",
             "crown_stone",
         ]

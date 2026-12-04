@@ -6,9 +6,14 @@
 //! the `>`, a vault, any other), or a **corridor**, one 8-connected run of walkable ground outside
 //! every room (corridors dug for different pairs of rooms that meet or cross are one). A **link**
 //! joins a room to a corridor at a cell of the room's wall, and says what stands there: a gap (a
-//! plain doorway), a door, a seal gate, or a secret door. Rooms never touch (`gap` rock between
-//! them), so every way between two rooms runs room, link, corridor, link, room, and a link's
-//! cell, walled up, cuts that way and no other.
+//! plain doorway), a door, a seal gate, or a secret door. On a rooms floor rooms never touch
+//! (`gap` rock between them), so every way between two rooms runs room, link, corridor, link,
+//! room, and a link's cell, walled up, cuts that way and no other.
+//!
+//! A castle (`castle/`) has no corridors: it makes its plan itself, every room joined to the next
+//! through the wall they share, so a link's `corridor` is there the room beyond, and its wall
+//! passage is its corridor. A room may carry the kind's own name for it (`label`: a castle
+//! room's role), and [`Plan::depths`] counts the links from a room to every other.
 //!
 //! Rooms are numbered as the kind made them, corridors after them in row order of their first
 //! cell, links in the rooms' order and each room's doors' order, so a walk of the graph is
@@ -56,6 +61,11 @@ pub struct Room {
     /// The region a seal plan put it in (0: the arrival's side of every gate); `None` without
     /// one.
     pub region: Option<u8>,
+    /// The kind's own name for it, if it gives one (a castle room's role: `ascmearc-cli gen`).
+    pub label: Option<String>,
+    /// The links from the way in the kind counted it at, if it counts them (a castle's, for its
+    /// roles: before its ruin and its loops).
+    pub depth: Option<u32>,
 }
 
 /// A link: a room joined to a corridor at a cell of the room's wall.
@@ -133,6 +143,8 @@ impl Plan {
                     cells,
                     role,
                     region: None,
+                    label: None,
+                    depth: None,
                 }
             })
             .collect();
@@ -161,6 +173,8 @@ impl Plan {
                 cells,
                 role: Role::Corridor,
                 region: None,
+                label: None,
+                depth: None,
             });
         }
         let mut links = Vec::new();
@@ -235,6 +249,23 @@ impl Plan {
         }
         way.reverse();
         Some(way)
+    }
+
+    /// The fewest links from `from` to each room (`u32::MAX`: not reached), over every link.
+    pub fn depths(&self, from: usize) -> Vec<u32> {
+        let mut depth = vec![u32::MAX; self.rooms.len()];
+        depth[from] = 0;
+        let mut queue = VecDeque::from([from]);
+        while let Some(n) = queue.pop_front() {
+            for l in self.links_of(n) {
+                let m = self.links[l].other(n);
+                if depth[m] == u32::MAX {
+                    depth[m] = depth[n] + 1;
+                    queue.push_back(m);
+                }
+            }
+        }
+        depth
     }
 
     /// The rooms reached from `from` over links `usable` lets through, never entering a room

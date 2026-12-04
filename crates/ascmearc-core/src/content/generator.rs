@@ -44,6 +44,9 @@ pub enum GeneratorKind {
     /// A tower's floor: a ring wall with windows round a winding hall (`mapgen/tower.rs`); only
     /// a tower's ([`super::tower`]).
     Tower,
+    /// A castle built from the outside in: its curtain and towers the same on every floor, the
+    /// great hall and the ward in the middle, ranges of rooms round them (`mapgen/castle/`).
+    Castle,
 }
 
 impl GeneratorKind {
@@ -58,6 +61,9 @@ impl GeneratorKind {
             GeneratorKind::Mines => ([40, 20], [400, 300]),
             // A tower's floors are its clearing's size, which a hand-made level may have.
             GeneratorKind::Tower => ([1, 1], [400, 300]),
+            // The curtain, its towers, two ranges, and the great spaces between them; never
+            // taller than wide, so the long axis runs east and west.
+            GeneratorKind::Castle => ([100, 40], [200, 100]),
         }
     }
 
@@ -84,6 +90,7 @@ impl GeneratorKind {
             GeneratorKind::Minster => "minster",
             GeneratorKind::Mines => "mines",
             GeneratorKind::Tower => "tower",
+            GeneratorKind::Castle => "castle",
         }
     }
 }
@@ -99,6 +106,7 @@ pub enum Generator {
     Minster(MinsterParams),
     Mines(MinesParams),
     Tower(TowerParams),
+    Castle(CastleParams),
 }
 
 impl Generator {
@@ -115,6 +123,7 @@ impl Generator {
             Generator::Caves(p) if p.seeds == 0 || p.tip_weight == 0 => {
                 Err("`seeds` and `tip_weight` are at least 1".into())
             }
+            Generator::Castle(p) => p.spec.check(),
             _ => self.hidden_caves().map_or(Ok(()), HiddenCaves::check),
         }
     }
@@ -138,6 +147,7 @@ impl Generator {
             Generator::Minster(_) => GeneratorKind::Minster,
             Generator::Mines(_) => GeneratorKind::Mines,
             Generator::Tower(_) => GeneratorKind::Tower,
+            Generator::Castle(_) => GeneratorKind::Castle,
         }
     }
 }
@@ -153,6 +163,7 @@ pub(super) enum GeneratorSpec {
     Minster(MinsterOver),
     Mines(MinesOver),
     Tower(TowerOver),
+    Castle(CastleOver),
 }
 
 impl GeneratorSpec {
@@ -165,6 +176,7 @@ impl GeneratorSpec {
             GeneratorSpec::Minster(_) => GeneratorKind::Minster,
             GeneratorSpec::Mines(_) => GeneratorKind::Mines,
             GeneratorSpec::Tower(_) => GeneratorKind::Tower,
+            GeneratorSpec::Castle(_) => GeneratorKind::Castle,
         }
     }
 
@@ -180,6 +192,7 @@ impl GeneratorSpec {
             (Minster(a), Minster(b)) => Minster(a.over(b)),
             (Mines(a), Mines(b)) => Mines(a.over(b)),
             (Tower(a), Tower(b)) => Tower(a.over(b)),
+            (Castle(a), Castle(b)) => Castle(a.over(b)),
             (a, _) => a.clone(),
         }
     }
@@ -196,6 +209,7 @@ impl GeneratorSpec {
             GeneratorSpec::Minster(o) => Generator::Minster(o.resolve(&defaults.minster).at(place)),
             GeneratorSpec::Mines(o) => Generator::Mines(o.resolve(&defaults.mines).at(place)),
             GeneratorSpec::Tower(o) => Generator::Tower(o.resolve(&defaults.tower)),
+            GeneratorSpec::Castle(o) => Generator::Castle(o.resolve(&defaults.castle).at(place)),
         }
     }
 }
@@ -211,6 +225,7 @@ pub struct GeneratorDefaults {
     pub minster: MinsterSpec,
     pub mines: MinesSpec,
     pub tower: TowerParams,
+    pub castle: CastleSpec,
 }
 
 impl GeneratorDefaults {
@@ -232,6 +247,7 @@ impl GeneratorDefaults {
                     ("ruin", defaults.minster.ruin),
                 ],
             ),
+            ("castle", vec![("ruin", defaults.castle.ruin)]),
         ] {
             for (field, ramp) in ramps {
                 ramp.check_percent()
@@ -876,6 +892,160 @@ params! {
         lit_side: i32,
     }
 }
+
+params! {
+    /// The castle generator's (`mapgen/castle/`) as data gives them: `ruin` is a [`ParamRamp`]
+    /// over the branch's castle floors; [`CastleSpec::at`] gives a floor its [`CastleParams`].
+    /// A range is `[least, most]`, inclusive; a chance is in percent.
+    CastleSpec / CastleOver {
+        /// How far the castle has fallen, 0 to 100: walls between rooms fallen to rubble, heaps,
+        /// the wall passage blocked in places (`mapgen/ruin.rs`).
+        ruin: ParamRamp,
+        /// Chance that the curtain has one or two corners cut, and how far a cut reaches along
+        /// each side, in cells.
+        cut_chance: u32,
+        cut: [i32; 2],
+        /// Chance (of the rest) that one long side is bowed out, and how far, in cells.
+        bow_chance: u32,
+        bow: [i32; 2],
+        /// A long side gets one more tower per this many cells of it, besides its corners'.
+        tower_every: i32,
+        /// Chance that the towers are round (else square): one draw for the castle.
+        round_chance: u32,
+        /// How deep a range of rooms is, in cells.
+        range_depth: [i32; 2],
+        /// The fewest rows the great hall and the ward have.
+        great_least: i32,
+        /// The share of the great spaces' length the hall takes, in percent.
+        hall_share: [i32; 2],
+        /// A range is cut by cross walls into rooms (`mapgen/tower.rs`'s rule, one way): a room
+        /// is at least `room_least` cells long; a stretch longer than `room_side` is cut by
+        /// `split_odds` percent, one longer than `hall_side` always.
+        room_least: i32,
+        room_side: i32,
+        hall_side: i32,
+        split_odds: u32,
+        /// Doors from each run of a range onto its great space.
+        great_doors: [i32; 2],
+        /// Doors from the wall passage into the rooms behind it.
+        wall_doors: [i32; 2],
+        /// Of the doors between rooms, percent closed and open; the rest are bare doorways.
+        closed_door_odds: u32,
+        open_door_odds: u32,
+        /// The ward is pillared past the first floor: a pillar every this many cells each way.
+        pillar_every: i32,
+        /// Chance that a room other than the arrival's has sconces.
+        lit_chance: u32,
+        /// One block in the wall passage per this much ruin.
+        block_per_ruin: i32,
+        /// The most rooms a floor locks (with the branch's key).
+        max_locked: usize,
+        /// Doors cut where they save a long walk, after the castle's own (`mapgen/loops.rs`).
+        loops: Loops,
+        /// What the rooms of the ranges are, by how many doors they lie from the way in.
+        roles: Vec<CastleRole>,
+    }
+}
+
+/// A room's role in a castle (docs/design/level-generators.md §3.1): where it may lie, how big,
+/// what it needs beside it, and how it is dressed.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CastleRole {
+    /// Its name in `ascmearc-cli gen` (no player sees it).
+    pub id: String,
+    /// The band of depth it takes, in percent of the floor's deepest range room (doors from the
+    /// way in), inclusive.
+    pub depth: [u32; 2],
+    /// The fewest floor cells its room has.
+    pub least: usize,
+    /// How many rooms take it, fewest and most (fewer if too few rooms suit).
+    pub count: [usize; 2],
+    /// A door must join its room to a room of this: `"hall"`, `"ward"`, or another role's id.
+    #[serde(default)]
+    pub beside: Option<String>,
+    /// The room effect it is made, where one fits (`room_effects/`).
+    #[serde(default)]
+    pub effect: Option<String>,
+    /// Else (or with no effect) the furniture stood along its walls (`mapgen/dress.rs`).
+    #[serde(default)]
+    pub furniture: Option<Furniture>,
+}
+
+/// Pieces of a terrain stood along a room's walls: one per `per_cells` floor cells, at least one
+/// and at most `most` (as a room effect's `dressing`).
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Furniture {
+    pub terrain: String,
+    pub per_cells: u16,
+    pub most: u8,
+}
+
+/// A castle floor's parameters: [`CastleSpec`] with its ramp read at the floor's place.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CastleParams {
+    /// 0–100: how far the castle has fallen ([`CastleSpec::ruin`]).
+    pub ruin: i32,
+    pub spec: CastleSpec,
+}
+
+impl CastleSpec {
+    /// What its numbers must agree on: each range in order, the sizes it cuts with sound.
+    fn check(&self) -> Result<(), String> {
+        let ranges = [
+            ("cut", self.cut),
+            ("bow", self.bow),
+            ("range_depth", self.range_depth),
+            ("hall_share", self.hall_share),
+            ("great_doors", self.great_doors),
+            ("wall_doors", self.wall_doors),
+        ];
+        if let Some((name, _)) = ranges.iter().find(|(_, [a, b])| a > b || *a < 0) {
+            return Err(format!("`{name}` is [least, most], from 0"));
+        }
+        if self.range_depth[0] < 3 || self.room_least < 3 || self.great_least < 3 {
+            return Err("`range_depth`, `room_least`, and `great_least` are at least 3".into());
+        }
+        if self.tower_every < 10 || self.pillar_every < 2 || self.block_per_ruin < 1 {
+            return Err(
+                "`tower_every` is at least 10, `pillar_every` 2, `block_per_ruin` 1".into(),
+            );
+        }
+        for r in &self.roles {
+            if r.count[0] > r.count[1] || r.depth[0] > r.depth[1] || r.depth[1] > 100 {
+                return Err(format!(
+                    "role `{}`: `count` and `depth` are [least, most], `depth` to 100",
+                    r.id
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// The parameters of the floor at `place` among the branch's castle floors.
+    pub fn at(&self, place: (u32, u32)) -> CastleParams {
+        CastleParams {
+            ruin: self.ruin.at(place).clamp(0, 100),
+            spec: self.clone(),
+        }
+    }
+}
+
+impl CastleParams {
+    /// Whether the plot of a castle floor of `size` holds named vaults of `vault`'s size (side
+    /// by side, a cell of rock between them): no wider than a third of the floor, and leaving a
+    /// range of the least depth, the great spaces, and their walls in the rows inside the
+    /// curtain (`mapgen/castle/site.rs`).
+    pub fn plot_holds(&self, (vw, vh): (i32, i32), (w, h): (i32, i32)) -> bool {
+        let s = &self.spec;
+        let rows = h - 2 * CASTLE_INSET - 6;
+        vw + 2 <= w / 3 && vh.max(s.range_depth[0]) + s.great_least + s.range_depth[0] + 2 <= rows
+    }
+}
+
+/// Cells from a castle floor's edge to its curtain's outer wall: room for a tower outside it.
+pub const CASTLE_INSET: i32 = 5;
 
 #[cfg(test)]
 mod tests {

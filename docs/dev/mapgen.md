@@ -181,7 +181,8 @@ blocking (traps, secret doors that `hide_secrets` validates itself, loot, creatu
 hoards, the vaults' chest contents, gear, and veins, which turn rock into rock); a local area's
 blocking features are grown before `local::reach::join` opens every pocket. The minster's
 fittings (statues, tombs, a chapter house's pillar) stand through this step from its central
-room, before its stairs exist; the mines' own are still laid in their recipe and caught by
+room, before its stairs exist, and the castle's furniture, ward pillars, and passage blocks from
+its `<`; the mines' own are still laid in their recipe and caught by
 `connect::validate`, which stays the final check everywhere; a recipe that adds a blocking thing
 places it through this step. Hand-authored content (vault interiors, hand-made levels) is exempt.
 A seal gate counts as a way (the order gates open in is the seal validator's), and the four cells
@@ -259,7 +260,8 @@ clearing. Saves are unaffected: plans are derived at load.
 is a table with its `kind` (`GeneratorSpec`, a serde internally tagged enum, `deny_unknown_fields`,
 no `flatten`) and any of the kind's parameters, each optional (`RoomsOver`, `CavesOver`, ...,
 made by the `params!` macro beside the full structs `RoomsParams`, `CavesParams`, `TunnelsParams`,
-`PassageParams`, `TowerParams`, and the mines' and minster's `MinesSpec`/`MinsterSpec`).
+`PassageParams`, `TowerParams`, and the mines', minster's, and castle's
+`MinesSpec`/`MinsterSpec`/`CastleSpec`).
 `data/generators.toml` gives every kind's full table (`GeneratorDefaults`, every field required);
 a dungeon file's table overrides just the fields it names; a row's generator of the template's
 kind layers over the template's field by field (`GeneratorSpec::over`), one of another kind starts
@@ -599,6 +601,77 @@ Generation takes a few milliseconds a floor (`dev-cli sweep --time`). Tests:
 stairs without a swim, as a proptest; the central room and its four corridors joined dry; the
 altar's faith by floor; the sunken crypt whole and in one quarter; water and ruin rising with
 depth; the parameters' line), `mapgen/fennmynster_tests.rs`.
+
+**The castle** (#2694, D3 of docs/design/level-generators.md §3.1; `mapgen/castle/` (`mod.rs`
+the floor, `site.rs` its site, `roles.rs` the roles), tests `mapgen/castle/tests.rs`; the
+showcase's test castle `campaigns/showcase/data/dungeons/castle.toml`, four floors of 120×48, its strong-room `campaigns/showcase/vaults/castle_strongroom.toml` on the last, scenario
+`castle`; the last duke's seat, D4 #2695, takes it next): a built place laid from the outside in,
+rooms opening into rooms, no corridors. Sizes from 100×40 to 200×100 (never taller than wide, so
+the long axis runs east and west); every castle floor of a branch has one size, which the load
+checks (`check_castle`, `content/load_world.rs`, with the plot's room for the named vaults,
+`CastleParams::plot_holds`, and the roles' effects and terrain). `CastleSpec` (`content/generator.rs`,
+the `[castle]` table and its `[[castle.roles]]` of `data/generators.toml`) drives it; `ruin` is a ramp
+(`[5, 50]`). *The site* (`castle/site.rs`, `site::draw` from `site/<branch id>/<n>`, the same on every
+floor and attempt, never saved): the curtain set in `CASTLE_INSET` (5) cells from the edge, a
+rectangle with one or two corners cut at 45° (`cut_chance` 35 %, `cut` 6 to 9 cells) or else one
+long side bowed out (`bow_chance` 30 %, `bow` 3 to 4 cells, its middle stretch with 45° flanks);
+every cell inside is ringed by its distance (eight ways) from the outside: outer wall, wall passage,
+inner wall, bailey. The towers (`round_chance` 50: round or square for the castle), 7×7, one at each
+corner (on a cut corner, centred on the passage at the cut's middle), one more per `tower_every` (30)
+cells of a long side (on a bowed side none on the flanks and one on the crown), their inner face
+flush with the inner wall where the side is straight; the gatehouse (7×9) in the middle of the
+west or east side; the passage runs through each by doorways (`openings`), and each has a face
+toward the bailey and a stair cell off the passage. The plot for the branch's named vaults (the
+levels' and a layer boss's lair, side by side, a cell apart) lies under the inner wall of one long
+side (not a bowed one), a room's length clear of the bailey's ends. The stairs' walk: floor 1's
+`<` on the gatehouse's stair cell, floor *n*'s `>` and floor *n + 1*'s `<` on the stair cell of
+tower *t(n)*, each *t(n + 1)* drawn among the towers at least a third of the passage's length
+(walked through the towers) from *t(n)*. The check: towers inside the floor and apart, each with
+two ways in from the passage; the passage one piece; a walk for every floor of the branch; the
+plot in the bailey clear of the towers with rows left for a range and the great spaces. *A floor*
+(`castle/mod.rs`; the module docs list the steps): the named vaults stamped in the plot (a drawn
+place in its slack), the masonry from them to the great wall; the range depths (`range_depth` 5 to
+8, the plot's side as deep as its vaults, shrunk while the great spaces would have fewer than
+`great_least` rows); the two great walls; the hall (`hall_share` 55 to 65 % of the length, so the
+largest room) and the ward, west or east by a draw; cross walls cutting each range by
+`tower.rs`'s rule one way (`room_least` 4, `room_side` 9, `hall_side` 14, `split_odds` 60), the
+vaults' sides first; every walled-off piece of floor a room (a piece of a range under twice
+`room_least` cells walled in). Doors: the towers' doorways onto the passage, a door from each
+tower's face into the bailey (none from a corner tower whose faces meet the bailey only at a
+corner), the ranges' enfilade (each cross wall's door on the row nearest the curtain), one to
+three doors (`great_doors`) from each run of a range onto its great space, one or two between the
+hall and the ward, two to four (`wall_doors`) from the passage into the rooms behind it, each
+vault entrance cut through to the room beyond; then any room not joined to the gatehouse a door
+to a joined neighbour (the first such wall in row order), or the attempt fails. Doors are closed
+40 %, open 30 %, bare doorways the rest. Then the stairs; the plan (`graph::Plan`, links room to
+room, the passage a corridor) and each room's depth, links from the `<` (`Plan::depths`); the
+roles (`castle/roles.rs`): in the table's order each takes `count` drawn rooms of the ranges
+among those in its band (percent of the deepest range room), of `least` cells, with a door to its
+`beside` (the kitchen's: the hall), each made its room effect where one fits (a box room, the
+effect not banned, `special::suits`, a treasury where `treasury::fits_room`; `special::place`),
+else stood with its furniture (`dress.rs`). The roles in data: guardroom (0–30 %, weapon racks),
+kitchen (beside the hall, hearth, else tables), stores (0–40 %, barrels), chapel (35–70 %, shrine),
+armoury (35–75 %), smithy (30–70 %, forge), library (40–85 %, scriptorium, else shelves), lord's
+chambers (70–100 %, beds), strongroom (80–100 %, treasure room, else shelves). Past the first floor
+the ward is pillared (every `pillar_every` (3) cells, through `place::blocking`, dropped where it
+would cut). The ruin (`ruin.rs`) over the ranges, the great spaces, and the towers but the two of
+this floor's stairs (so "a tower broken open" is a fallen wall of one), never the passage, the
+gatehouse, or a vault: pillars fallen, walls fallen into the next room (each then a link of the
+plan), heaps; no fen (no courts, no outer room); then `ruin / block_per_ruin` (25) blocks of
+fallen masonry in the passage, each through `place::blocking` within four cells. Then loops
+(`loops.rs`, `loops = { most = 2, ..., reach = 3 }`, only through the inner wall and walls
+between rooms), sconces (one a 40 cells, one to six, corners first, none by a door, each where
+`place::cuts` finds it cuts nothing; a lamp where none stands; the arrival's room always,
+others `lit_chance` 75 %), patrols (one walks the passage's lap where it is whole, up to two
+back and forth across rooms), up to `max_locked` dead ends of a range locked with the branch's key
+(the key in a room not locked), and the special rooms and a shop on the plain box rooms of the
+ranges. `Canvas::plan` keeps the plan; `ascmearc-cli gen` prints each room's label (its role, else
+its kind) and depth. Tests: snapshots of seed 1's floors 1, 2, and 4; over eight seeds one hall
+(the largest room) and one ward, every room reached, a cycle; floors made in either order the
+same, each `>` under the next floor's `<`, in different towers, floor 1's `<` in the gatehouse;
+the site the same on every draw and its outer wall whole on every floor; the strong-room's chests
+in the plot; every role within its band. Generation takes about 5 ms a floor of 120×48 (release,
+`dev-cli sweep --time`).
 
 **Meyn Bew** (#1446; `campaigns/ascmearc/data/dungeons/meynbew.toml`): a pocket of the plane of
 earth under Gimmwīc, entered only through the crystal portal Ysella the Binder's quest reveals
