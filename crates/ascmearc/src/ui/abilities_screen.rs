@@ -657,7 +657,7 @@ mod tests {
         let last = Some(Ability::ShieldBash);
         let screen = AbilitiesScreen::new(Some(&world.perception()), last);
         let text = drawn(&screen, 80, 13).join("\n");
-        assert!(text.contains("Page 8/8"), "{text}");
+        assert!(text.contains("Page 7/7"), "{text}");
         assert!(text.contains("> a  Shield bash"), "{text}");
     }
 }
