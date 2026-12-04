@@ -69,7 +69,7 @@ pub enum Power {
     /// }`, Sindertread's, #2142; worn armour). Read in `world/levels/firewalk.rs`.
     Firewalk(Firewalk),
     /// Every melee or missile attack that misses its wearer adds +1 to their Dodge, without a
-    /// cap, until one lands; being Surprised or taking it off loses it all (`{ gather = "dodge"
+    /// cap, until one lands; a sneak attack landing or taking it off loses it all (`{ gather = "dodge"
     /// }`, Fǣgerfōt's, #2128). The count is the wearer's [`crate::world::Gathered`], read where
     /// Dodge is summed (`Actor::defence`) and kept where a blow is resolved
     /// (`world/combat/gather.rs`).

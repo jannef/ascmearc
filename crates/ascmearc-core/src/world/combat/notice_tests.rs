@@ -1,6 +1,6 @@
 //! Noticing (`world/combat/notice.rs`): the check's dice exactly, each term of the passive, the
 //! sets per pair, noticing with no check (the not hostile, an attack), forgetting, the unseen
-//! blow and its initiative check, Stalker's eye, saves and replays, and no draw without the rules.
+//! blow (no check: #2650), Stalker's eye, saves and replays, and no draw without the rules.
 
 use super::notice::{self, Look};
 use crate::action::parse_actions;
@@ -176,8 +176,10 @@ fn rig(w: &mut World, id: ActorId, other: ActorId, made: bool) {
     crate::test_support::rig(w, &label, |rng| check::check(rng, modifier, needed) == made);
 }
 
+/// Whether actor `id` has noticed actor `other` (its set holds it), whether or not it sees it.
 fn noticed(w: &World, id: ActorId, other: ActorId) -> bool {
-    w.has_noticed(id, other)
+    let actors = &w.state.actors;
+    (actors.get(&id)).is_some_and(|me| me.noticed.contains_key(actors.key(other).as_ref()))
 }
 
 #[test]
@@ -474,10 +476,10 @@ fn the_unseen_blow_finds_one_that_lost_sight_unaware() {
     me.noticed.insert(key, turn);
     me.mind.last_seen = Some(Pos::new(11, 1));
     assert!(w.unaware(k, player), "hunting, but it does not see them");
-    // The player's blow at it makes no initiative check: it had noticed them.
+    // The player's blow at it is a sneak attack all the same, and draws nothing of its own.
     let before = draws(&w);
-    let caught = w.caught_by(player, k, true, &mut Vec::new());
-    assert_eq!(caught, Some(None), "not newly Surprised");
+    let caught = w.caught_by(player, k, true);
+    assert_eq!(caught, Some(crate::action::Caught::Unaware));
     assert_eq!(draws(&w), before, "no check");
     // Seen, it is aware.
     let mut w = world_with(120, true, "normal");

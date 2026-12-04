@@ -78,7 +78,6 @@ hit = "{actor:The} {verb:bare} {target:the}."
 hit_hard = "{actor:The} {verb:bare} {target:the} hard!"
 hit_no_harm = "{actor:The} {verb:bare} {target:the} but {actor:does} no harm."
 in_the_way = "Something is in the way."
-keep_wits = "You keep your wits about you."
 # `what`: the player's weapon, knocked away by `who`.
 knocked_from_hand = "{who:The} knock{who:s} {what:the} from your hand!"
 lands_beside_you = "It lands beside you."
@@ -153,7 +152,6 @@ verb_shoot = "shoot"
 verb_shoots = "shoots"
 where = "Where?"
 which_way = "Which way?"
-whirls = "{who:The} whirls to face you."
 you_die = "You die..."
 
 [parries]

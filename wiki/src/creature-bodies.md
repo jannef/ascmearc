@@ -216,7 +216,7 @@ See also: [Creature powers](creature-powers.md), [Creature tricks](creature-tric
 
 ## Minds and eyes
 
-Some creatures have **no mind**. [Fear](status-effects.md#stunned-frightened-drowsy-surprised)
+Some creatures have **no mind**. [Fear](status-effects.md#stunned-frightened-drowsy)
 does not touch them, so you cannot [intimidate](skill-uses.md#intimidating) them, and a
 [war cry](abilities.md#ability-war-cry), a roar, a frightening blow, or the
 [Fear](magic.md#spell-fear) spell does not frighten them. Only

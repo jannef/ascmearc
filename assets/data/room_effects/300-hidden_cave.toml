@@ -1,0 +1,25 @@
+# A hidden cave (docs/design/level-generators.md §4): a small cave sealed in the rock beside a
+# caves, tunnels, or mines floor, now and then a chain of them, made by its own step
+# (`mapgen/hidden_cave.rs`; how often in generators.toml's `hidden_caves`), never drawn for a
+# room. Nothing leads to it but one thin wall, which sounds hollow to a searcher, and a vein of
+# ore along the cave's wall that ends there. The dead wait inside: the spirits and skeletons of
+# miners and adventurers buried there long ago.
+#
+#   cave      finds: loot cells per pocket, [least, most], the first pocket's a grade better
+#             than the floor's (magic), each further one a grade better again (rare); veins: ore
+#             veins started in its walls besides the led one, [least, most], their ore drawn
+#             `richer` dangers deeper than the floor's; fungus: percent of its floor laid as
+#             glowing fungus; crystals: light crystals at the dead ends of its passages
+#   dwellers  the dead: `count` [least, most], each drawn by weight among `types` at or under
+#             the floor's danger (a branch's `hidden_caves.dead` swaps the list)
+#   treasure  the chest (and purse) in the last pocket of a chain; a lone cave has none
+[[effect]]
+id = "hidden_cave"
+name = "hidden cave"
+mark = "C"
+enter = "The air here has not stirred in a long age. Others found this place before you."
+weight = 0
+sealed = "dig"
+treasure = { chests = "1", purse = { coins = { chance = 60, heaps = "1d2", dice = "3d6", each = 5 }, gems = { chance = 40, dice = "1d2" } } }
+cave = { finds = [1, 2], veins = [1, 2], richer = 6, fungus = 15, crystals = [0, 2] }
+dwellers = { count = [1, 3], types = [["skeleton", 6], ["skeleton_warrior", 3], ["skeleton_archer", 3], ["ghost", 2]] }

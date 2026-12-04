@@ -1140,15 +1140,12 @@ impl World {
                     })
                     .unwrap_or_default()
                     .at_distance(here.chebyshev(to), spells);
-                // Caught unawares (`surprise.rs`): the initiative check, before the roll; a
-                // sneak attack within reach exactly as a shot's (`ambush.rs`): its multiplier.
+                // Caught unawares (`surprise.rs`): aware after the spell, no check; a sneak
+                // attack within reach exactly as a shot's (`ambush.rs`): its multiplier.
                 let unaware = self.unaware(target, by);
                 let unseen = self.sneaks(by, target, unaware || dark.is_some(), missile);
-                // Hair trigger's blow may cut the caster down before the spell lands; how the
-                // spell found its target is told in its words (`surprise.rs`).
-                let Some(caught) = self.caught_by(by, target, unaware, made) else {
-                    return (Strike::Missed { by: None }, 0);
-                };
+                // How the spell found its target is told in its words (`surprise.rs`).
+                let caught = self.caught_by(by, target, unaware);
                 self.attack_noticed(by, target);
                 let struck = self.target_against(target, missile);
                 let struck = self.flat_footed(target, unaware, struck);

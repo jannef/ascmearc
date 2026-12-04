@@ -101,4 +101,44 @@ you remember everything you have seen ([Sight and memory](sight.md)). Dust rises
 ([The Ascmearc](ascmearc.md)), is a mine and the place to try digging. Its foreman's cabin keeps a
 spare [pick-axe](#digging) behind a plank wall.
 
+## Hidden caves
+
+Some floors hide small caves sealed in the rock beside them. Nothing leads to them: the only way
+in is through a wall. They are there for whoever digs.
+
+**Where.** On cavern, tunnel, and mine floors of a [dungeon](dungeons.md) only. A cavern or tunnel
+floor has them 30% of the time, a mine floor 35%. A floor that has them tries for one or two. Each
+cave is 12 to 60 cells of thin, twisting passage, at least two cells of solid rock from anything you
+can walk to. Only the short passage out to its thin wall comes closer: one cell of rock.
+
+**Chains.** One cave in four (25%) is a chain: one to three more caves lie behind the first, deeper
+in the rock, each joined to the one before by a gap one cell wide.
+
+**Finding one.** One wall of every hidden cave is thin: it lies between the cave and a passage you
+can reach, one cell thick. [Search](searching.md#how-to-search) beside it (as for a
+[secret door](doors.md#secret-doors), at the same difficulty) and *the wall here sounds hollow*.
+A [vein](mining.md#veins) of ore always runs along the cavern wall next to that thin wall, so
+whoever follows the ore ends there. The cave's own walls hold one or two more veins, of richer ore:
+drawn as if the floor were 6 [danger levels](dungeons.md#who-lives-there-and-how-many) deeper.
+Nothing tells you a hidden cave is on the level. Dig through the thin wall, blast it, or dig in
+anywhere else if you guess well.
+
+**What waits inside.** The dead: the spirits and skeletons of miners and adventurers buried there
+long ago. Each cave holds one to three of them, drawn among those no stronger than the floor's
+danger: a [skeleton](creatures.md#creature-skeleton) 6 times in 14, a
+[skeleton warrior](creatures.md#creature-skeleton-warrior) 3 in 14, a
+[skeleton archer](creatures.md#creature-skeleton-archer) 3 in 14, and a
+[ghost](creatures.md#creature-ghost) 2 in 14, when the floor is dangerous enough for all of them;
+those too strong for it are left out. In [Fyrdelf](dungeon-guide.md#fyrdelf) they are the
+duergar's own dead: a [duergar skeleton](creatures.md#creature-duergar-skeleton) 4 times in 10, a
+skeleton 3 in 10, a skeleton warrior 2 in 10, and a ghost 1 in 10. A ghost drifts through walls and
+may come out to meet you; the skeletons wait.
+
+**What lies inside.** One or two finds in each cave of a chain: in the first, a
+[magic item](magic-items.md#rarity) at least; in each one further in, a rare one. The last cave of a
+chain holds a [chest](chests.md) of the level's depth, and with 60% one or two heaps of three
+six-sided dice times five gold coins (15 to 90 a heap), and with 40% one or two loose gems. A lone
+cave has no chest. About 15% of a cave's floor is glowing fungus, and up to two light crystals
+stand at the ends of its passages.
+
 See also: [Terrain](terrain.md), [Mining](mining.md), and [Searching](searching.md).

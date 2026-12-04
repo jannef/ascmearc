@@ -16,7 +16,6 @@ effects = [
         "pinned",
         "staggered",
         "stunned",
-        "surprised",
         "transfixed",
         "frightened",
         "drowsy",

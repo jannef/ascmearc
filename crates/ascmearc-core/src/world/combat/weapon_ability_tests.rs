@@ -402,18 +402,18 @@ fn deep_cut_bleeds_more_on_a_big_hit_up_to_the_max() {
     assert_eq!(bled(5, 5), 5, "never past bleeding's max");
 }
 
-/// Actor `target` is Surprised (a sneak attack's second door: it need not be unaware).
-fn surprise(w: &mut World, target: ActorId) {
-    let surprised = w.content().status_id("surprised").expect("surprised");
-    w.afflict(target, surprised, 1, None, &mut Vec::new());
+/// Actor `target` is Stunned (a sneak attack's second door: it need not be unaware).
+fn stun(w: &mut World, target: ActorId) {
+    let stunned = w.content().status_id("stunned").expect("stunned");
+    w.afflict(target, stunned, 1, None, &mut Vec::new());
 }
 
 /// The player, with `ranks`, attacks the post `ahead` by `action` (a blow or a shot), the post
-/// Surprised before each attack when `surprised`, until one hits: the post's `status` then.
+/// Stunned before each attack when `stunned`, until one hits: the post's `status` then.
 fn sneak_status(
     (map, ahead): (&str, (i32, i32)),
     ranks_of: &[(&str, u8)],
-    (action, surprised, status): (Action, bool, &str),
+    (action, stunned, status): (Action, bool, &str),
 ) -> u16 {
     let mut w = world(map);
     let (player, post) = (w.player_id(), at(&w, ahead.0, ahead.1));
@@ -437,8 +437,8 @@ fn sneak_status(
         _ => AttackKind::Melee,
     };
     for _ in 0..40 {
-        if surprised {
-            surprise(&mut w, post);
+        if stunned {
+            stun(&mut w, post);
         }
         let outcome = w.apply(&action);
         if hits(&outcome, player, kind) == 1 {
@@ -450,10 +450,10 @@ fn sneak_status(
 
 #[test]
 fn knife_in_the_dark_bleeds_a_foe_a_dagger_sneak_attacks() {
-    let bled = |rank: u8, surprised: bool| {
+    let bled = |rank: u8, stunned: bool| {
         let fight = ("#####\n#@p.#\n#####\n", (2, 1));
         let ranks = [("daggers", rank)];
-        sneak_status(fight, &ranks, (Action::Move(Dir::E), surprised, "bleeding"))
+        sneak_status(fight, &ranks, (Action::Move(Dir::E), stunned, "bleeding"))
     };
     // Anyone's dagger sneak attack: no skill needed for it.
     assert_eq!(bled(5, true), bled(4, true) + 1, "the vein found");
@@ -463,13 +463,13 @@ fn knife_in_the_dark_bleeds_a_foe_a_dagger_sneak_attacks() {
 
 #[test]
 fn hunters_shot_pins_a_foe_a_shot_sneak_attacks() {
-    let pinned = |rank: u8, surprised: bool| {
+    let pinned = |rank: u8, stunned: bool| {
         let fight = ("#######\n#@..p.#\n#######\n", (4, 1));
         let ranks = [("bows", 1), ("marksman", rank)];
         sneak_status(
             fight,
             &ranks,
-            (Action::Fire(Pos::new(4, 1)), surprised, "pinned"),
+            (Action::Fire(Pos::new(4, 1)), stunned, "pinned"),
         )
     };
     let landed = pinned(6, true);
@@ -490,7 +490,7 @@ fn the_sneak_attack_trigger_draws_nothing_without_the_rank() {
         ranks(&mut w, player, &[("daggers", 4)]);
         let mut hashes = Vec::new();
         for _ in 0..6 {
-            surprise(&mut w, post);
+            stun(&mut w, post);
             w.apply(&Action::Move(Dir::E));
             hashes.push(w.state_hash());
         }

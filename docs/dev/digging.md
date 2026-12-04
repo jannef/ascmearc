@@ -79,3 +79,9 @@ rule, and blasts giving nothing are unchanged; `dig.rs` is untouched. Placement 
 
 A greater treasure room (#618) is reached only by breaking a wall: its breach, a found one a
 hollow wall that `set_terrain` forgets once broken (`docs/dev/special-rooms.md`).
+
+Hidden caves (#2688, `mapgen/hidden_cave.rs`) are sealed rooms of the same kind on caves, tunnels,
+and mines floors: one breach each, found and broken as a greater treasure room's, with a vein led
+along the main cave's wall beside it and richer veins in their own walls (`vein.rs`). Digging in
+anywhere else is fine too (sequence breaks are allowed: the owner). Nothing in the digging rules
+changes for them (`docs/dev/mapgen.md` "Hidden caves", `docs/dev/special-rooms.md`).

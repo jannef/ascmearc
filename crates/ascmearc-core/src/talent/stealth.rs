@@ -1,5 +1,5 @@
 //! The stealth talents (#1495): what a talent does to the holder's stealth and surprise: noise,
-//! initiative, sneak attacks, the thief's exploits, the feint, and the rogue's skill abilities.
+//! sneak attacks, the thief's exploits, the feint, and the rogue's skill abilities.
 //! [`StealthEffect`] is the data (a talent's `[[effect]]` of one of [`StealthEffect::KINDS`]),
 //! [`StealthMods`] the sum every rule reads (`TalentMods::stealth`). A new effect of the area is a
 //! variant here, its field and its arm in [`StealthMods::add`] here, its wiki text in
@@ -20,15 +20,6 @@ pub enum StealthEffect {
     /// This much added to its sneak multiplier (Ambusher, Improved sneak attack;
     /// `World::sneak_multiplier`, `world/combat/ambush.rs`).
     SneakStep { value: u32 },
-    /// This much added to its initiative check when it is caught unawares (Wary;
-    /// `World::startle`, `world/combat/surprise.rs`).
-    InitiativeBonus { value: i32 },
-    /// This percent of the extra cost of the action it takes Surprised is spared (Cool head:
-    /// 100, none; `World::surprise_cost`).
-    SurpriseEase { value: i32 },
-    /// Those it catches unawares find their initiative check this much harder (the thief's
-    /// Sneak attack; `World::startle`'s craft).
-    SurpriseDifficulty { value: i32 },
     /// Its shots, throws, and attack spells sneak-attack this many cells farther than the
     /// rules' `missile_reach` (Long reach; `World::sneaks`).
     SneakReach { value: i32 },
@@ -83,7 +74,7 @@ pub enum StealthEffect {
 impl StealthEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`StealthEffect`]).
-    pub const KINDS: [&'static str; 24] = [
+    pub const KINDS: [&'static str; 21] = [
         "ambush_threat",
         "attack_noise_percent",
         "exploit",
@@ -94,7 +85,6 @@ impl StealthEffect {
         "fade",
         "feint",
         "footsteps_percent",
-        "initiative_bonus",
         "lurk",
         "pick_lock",
         "sees_unaware",
@@ -104,8 +94,6 @@ impl StealthEffect {
         "sneak_reach",
         "sneak_step",
         "steal",
-        "surprise_difficulty",
-        "surprise_ease",
         "throw_voice",
         "thrown_exploit",
     ];
@@ -121,13 +109,6 @@ pub struct StealthMods {
     pub silent_doors: bool,
     /// Added to its sneak multiplier (Ambusher, Improved sneak attack).
     pub sneak_step: u32,
-    /// Added to its initiative check when it is caught unawares (Wary).
-    pub initiative_bonus: i32,
-    /// Percent of the extra cost of its action taken Surprised that is spared (Cool head).
-    pub surprise_ease: i32,
-    /// Added to the initiative check's difficulty of those it catches unawares (the thief's
-    /// Sneak attack).
-    pub surprise_difficulty: i32,
     /// Cells farther its shots, throws, and attack spells sneak-attack (Long reach).
     pub sneak_reach: i32,
     /// The status a sneak attack of its that kills leaves it (Vanishing act).
@@ -168,9 +149,6 @@ impl StealthMods {
             StealthEffect::FootstepsPercent { value } => self.footsteps_percent += value,
             StealthEffect::SilentDoors => self.silent_doors = true,
             StealthEffect::SneakStep { value } => self.sneak_step += value,
-            StealthEffect::InitiativeBonus { value } => self.initiative_bonus += value,
-            StealthEffect::SurpriseEase { value } => self.surprise_ease += value,
-            StealthEffect::SurpriseDifficulty { value } => self.surprise_difficulty += value,
             StealthEffect::SneakReach { value } => self.sneak_reach += value,
             StealthEffect::SeesUnaware => self.sees_unaware = true,
             StealthEffect::SneakKillStatus { status } => {

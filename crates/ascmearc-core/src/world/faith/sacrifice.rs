@@ -193,8 +193,8 @@ impl World {
         (!spared && (ours || self.helpless(actor.id))).then_some(actor.id)
     }
 
-    /// Whether actor `id` cannot act against what is done to it: asleep, flat-footed (Stunned,
-    /// Surprised: `surprise.rs`), or held where it stands ([`crate::status::Effects::helpless`]).
+    /// Whether actor `id` cannot act against what is done to it: asleep, flat-footed (Stunned:
+    /// `surprise.rs`), or held where it stands ([`crate::status::Effects::helpless`]).
     fn helpless(&self, id: ActorId) -> bool {
         (self.state.actors.get(&id)).is_some_and(|a| a.effects.helpless(&self.content))
     }

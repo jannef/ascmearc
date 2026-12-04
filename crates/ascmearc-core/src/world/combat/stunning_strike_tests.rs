@@ -1,7 +1,7 @@
 //! The ascetic's Stunning strike and the Stunned status (the ki tricks design §6, #848): the trick
 //! comes at level 12, is refused (no time, no ki) before the spend, spends a point of ki on a
 //! bare-handed blow, and a wounding hit leaves the foe Stunned: flat-footed by the status's
-//! `flat_footed` field (as Surprised is), no free blows, a sneak attack, and its next action is
+//! `flat_footed` field, no free blows, a sneak attack, and its next action is
 //! slowed and ends it.
 
 use crate::ability::{Ability, Unavailable};
@@ -129,14 +129,12 @@ fn a_wounding_strike_stuns_for_a_point_of_ki() {
 }
 
 #[test]
-fn stunned_is_flat_footed_by_the_field_as_surprised_is() {
+fn stunned_is_flat_footed_by_the_field() {
     let mut w = world("thief");
     let content = w.content().clone();
-    for id in ["stunned", "surprised"] {
-        let def = content.status(content.status_id(id).expect(id));
-        assert!(def.flat_footed, "{id}");
-        assert!(def.per_action && def.cost == 150, "{id}");
-    }
+    let def = content.status(content.status_id("stunned").expect("stunned"));
+    assert!(def.flat_footed);
+    assert!(def.per_action && def.cost == 150);
     let player = w.state.player;
     let kobold = beside(&mut w, "kobold", 500);
     w.state

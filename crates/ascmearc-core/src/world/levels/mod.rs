@@ -2,6 +2,7 @@
 //! temperature.md, fire.md, webs.md).
 
 pub(in crate::world) mod depart;
+mod edge_exit;
 mod edge_leave;
 pub(in crate::world) mod encounter;
 mod encounter_area;
@@ -28,6 +29,7 @@ cfg_if! {
         mod beside_tests;
         mod branch_tests;
         mod depart_tests;
+        mod edge_exit_tests;
         mod edge_leave_tests;
         mod encounter_tests;
         mod endless_tests;

@@ -616,7 +616,7 @@ fn own_power(content: &Content, u: &UniqueDef) -> String {
         Some(Power::Gather) => "every melee or missile attack that misses its wearer gives \
              them +1 Dodge, with no cap, until one hits (even one their armour soaks whole): \
              then it is all lost. Spells, breath, blasts, and traps neither add nor break it. It \
-             lasts between fights; being surprised or taking it off loses it all"
+             lasts between fights; a sneak attack that lands, or taking them off, loses it all"
             .into(),
         Some(Power::Parley(parley)) => {
             let unless = parley.unless.join(", ");

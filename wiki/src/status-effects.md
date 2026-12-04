@@ -42,12 +42,12 @@ paces and the creatures that cause it.
 - **They can kill.** If a status effect takes your last hit point, you die of it, and the death
   screen says so: "Bled to death".
 
-## Stunned, frightened, drowsy, surprised
+## Stunned, frightened, drowsy
 
-These four come up in most fights. None of them costs hit points; each costs you time or aim.
+These three come up in most fights. None of them costs hit points; each costs you time or aim.
 
 - **Stunned.** A heavy blow rings your head. Your next action takes half again as long, and until
-  then you are [flat-footed](sneak-attacks.md#caught-unawares): your Dexterity and Dodge do not help
+  then you are [flat-footed](sneak-attacks.md#what-makes-a-sneak-attack): your Dexterity and Dodge do not help
   your [Defence](combat.md#defence), you make no free blow, and a
   blow on you is a [sneak attack](sneak-attacks.md). A creature's blow or an ascetic's
   [Stunning strike](class-ascetic.md#talent-stunning-strike) can do it (see [Stunned](sneak-attacks.md#stunned)).
@@ -56,8 +56,6 @@ These four come up in most fights. None of them costs hit points; each costs you
 - **Drowsy.** Everything you do takes three times as long. The bard's
   [lullaby](abilities.md#ability-lullaby) and some creatures cause it. It eases a degree every 12
   seconds.
-- **Surprised.** You were caught unawares and failed the initiative
-  check. You are flat-footed, and your next action takes half again as long.
 
 **Resisting fear:** all fear works the same way, whoever causes it and whoever it falls on, you
 included. A creature with no [mind](creature-bodies.md#minds-and-eyes) pays it no heed, and so

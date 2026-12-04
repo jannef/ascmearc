@@ -121,3 +121,12 @@
 #            cell of the room. Never the whole level
 #   arrive   said on every arrival on a level holding such a room the player has not entered
 #            yet (one line for all such rooms of one effect). Never the whole level
+#   cave     a hidden cave (with `dwellers` and `sealed`, all three): never drawn for a room; its
+#            own step digs it into the rock of a caves, tunnels, or mines floor (generators.toml's
+#            `hidden_caves`; mapgen/hidden_cave.rs). { finds, veins, richer, fungus, crystals }:
+#            `finds` [least, most] loot cells per pocket (magic in the first, rare further on);
+#            `veins` [least, most] ore veins in its walls, their ore drawn `richer` dangers
+#            deeper; `fungus` percent of its floor as glowing fungus; `crystals` [least, most]
+#            light crystals at dead ends. Its `treasure` lies in the last pocket of a chain only
+#   dwellers the dead a hidden cave holds: { count = [least, most], types = [[creature,
+#            weight], ...] }, each drawn by weight among the types at or under the floor's danger

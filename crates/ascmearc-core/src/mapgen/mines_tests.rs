@@ -84,7 +84,10 @@ fn every_floor_is_whole_with_its_stairs_clear_of_lava_and_more_lava_deeper() {
                         def.walkable || def.is_closed_door()
                     })
             };
-            let sealed = |p: Pos| (floor.rooms.iter()).any(|r| r.breach.is_some() && r.contains(p));
+            let sealed = |p: Pos| {
+                (floor.rooms.iter())
+                    .any(|r| CONTENT.room_effect(r.effect).sealed.is_some() && r.contains(p))
+            };
             let up = floor.player_start.expect("an arrival");
             let reached = flood(w, h, up, open);
             for (p, _) in floor.terrain.iter() {
@@ -283,10 +286,15 @@ fn every_stope_is_joined_to_the_shaft_and_the_way_down_is_in_one() {
                     })
             };
             let reached = flood(w, h, site.shaft, open);
+            // A hidden cave may lie across a lode: it is entered by digging, not a stope.
+            let sealed = |p: Pos| {
+                (floor.rooms.iter())
+                    .any(|r| CONTENT.room_effect(r.effect).sealed.is_some() && r.contains(p))
+            };
             let mut worked = 0;
             for lode in &site.lodes {
                 for (p, _) in &lode.band {
-                    if CONTENT.terrain(floor.terrain[*p]).walkable {
+                    if CONTENT.terrain(floor.terrain[*p]).walkable && !sealed(*p) {
                         worked += 1;
                         assert!(reached[*p], "seed {seed} depth {depth}: {p:?}");
                     }
@@ -305,13 +313,22 @@ fn every_stope_is_joined_to_the_shaft_and_the_way_down_is_in_one() {
     }
 }
 
-/// With veins on every floor, every vein cell of a mines floor lies on one of its lodes.
+/// With veins on every floor, every vein cell of a mines floor lies on one of its lodes (without
+/// hidden caves, whose veins lie in their own walls and lead to them: `vein.rs`).
 #[test]
 fn every_vein_lies_on_a_lode() {
     let mut files = ContentFiles::builtin();
     let mining = include_str!("../../../../assets/data/mining.toml")
         .replace("[veins]\nchance = 20\n", "[veins]\nchance = 100\n");
     files.insert("data/mining.toml", &mining);
+    let path = "campaigns/ascmearc/data/dungeons/fyrdelf.toml";
+    let fyrdelf = include_str!("../../../../assets/campaigns/ascmearc/data/dungeons/fyrdelf.toml");
+    let no_caves = fyrdelf.replace(
+        "hidden_caves = { chance = 35,",
+        "hidden_caves = { chance = 0,",
+    );
+    assert_ne!(no_caves, fyrdelf);
+    files.insert(path, &no_caves);
     let content = Content::load(&files).expect("content");
     let rules = content.mining().expect("mining rules");
     let mut veins = 0;
@@ -345,8 +362,8 @@ fn a_named_vault_too_big_for_the_plot_is_refused() {
     let mut files = ContentFiles::builtin();
     let text = include_str!("../../../../assets/campaigns/ascmearc/data/dungeons/fyrdelf.toml")
         .replace(
-            "generator = { kind = \"mines\" }",
-            "generator = { kind = \"mines\", plot = 20 }",
+            "generator = { kind = \"mines\", ",
+            "generator = { kind = \"mines\", plot = 20, ",
         );
     files.insert(path, &text);
     let err = Content::load(&files).expect_err("refused").message;
@@ -365,8 +382,8 @@ fn named_vaults_too_big_together_for_the_plot_are_refused() {
     let mut files = ContentFiles::builtin();
     let text = include_str!("../../../../assets/campaigns/ascmearc/data/dungeons/fyrdelf.toml")
         .replace(
-            "generator = { kind = \"mines\" }",
-            "generator = { kind = \"mines\", plot = 35 }",
+            "generator = { kind = \"mines\", ",
+            "generator = { kind = \"mines\", plot = 35, ",
         )
         .replace(
             "vaults = [\"foremans_cabin\"]",

@@ -13,13 +13,13 @@ expression: shown
         │   Talents   chosen by chance                                                     │
         │                                                                                  │
         │   Age 34 · born 29 Greenleaf 1410 · year of the Water Basilisk                   │
-        │   St  Strength      10    Appraise        11   Open lock       16                │
-        │   Dx  Dexterity     13    Bluff            7   Search          19                │
+        │                                                                                  │
+        │   St  Strength      10    Appraise        11   Open lock       17                │
+        │   Dx  Dexterity     13    Bluff            7   Search          10                │
         │   To  Toughness     10    Detect traps    14   Spot             9                │
-        │   In  Intelligence  12    Disable device  18   Steal           12                │
-        │   Wi  Willpower     12    Escape artist    9   Stealth         16                │
-        │   Pr  Presence       9    Initiative      10   Tumble          15                │
-        │                           Negotiation      9                                     │
+        │   In  Intelligence  12    Disable device  27   Steal           17                │
+        │   Wi  Willpower     12    Escape artist    9   Stealth         12                │
+        │   Pr  Presence       9    Negotiation     10   Tumble          16                │
         │   Kit       a dagger (wielded), a stiletto, a leather jerkin (being worn),       │
         │             a wool cloak (being worn), a pair of leather gloves (being worn),    │
         │             3 loaves of bread, 30 gold coins, a lantern (in use),                │

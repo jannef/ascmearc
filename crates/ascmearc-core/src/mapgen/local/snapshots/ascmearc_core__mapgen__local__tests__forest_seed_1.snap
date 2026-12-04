@@ -6,7 +6,7 @@ Forest (local:25,20) 80x40
 edges -> overworld at (25, 20)
 flow speeds {}
 o.....%....PPPT.......b..,,,,,,,,,,,,TTTTTTb.bTTTPPb.,,,,,,,,,,,,,,,,,*,,,,,,,,,
-T..bPPPPPP...%%bTT....TT.,,,,,,,,,,,,,TTTT..TTT.T...,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+T..bPPPPPP...%%b......TT.,,,,,,,,,,,,,TTTT..TTT.T...,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 Tbb.PPPPPPPPPTTTTTT.TT...,,,,,,,,,,,,,,..T..T....,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 PPPPPPPPPPPPPTTTTTTTTTTTT..,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 PPPPPPPPPPPPPPPPTTTTTTTT.....,,,,,,,,,***,,,,,,,,,,,,,,,,,*,,..b.,*,,,,o,,,,,,,,
@@ -21,8 +21,8 @@ T..TPP..PP.b..,,,,,,.TTT..,,,,,,,,,...TTTTTTTTTTTTTTTTTb....TT.TTTTb,,,,,,,,,,,,
 Tb..TPPPPPPPP.,,,,,.TTTTT.....,,,,,....TTTTTTTTT.TTTTTT..TPPP..PTTTT,,,,,,,,,,,,
 ..TTTT.b.b.bP......TTTTTTT..,,,,,,,........TTTT..PPP%bP.P.........bTT..,,,,,,,,,
 ....TTP.....PP.TTTTTTTTTb..,,,,,,,,,,..b....TTTT.PPPbb...PPPb.....TTTTTTTTTTT...
-TTT...........TTTTTTTTTbb..,,,,,*****,,,,,.b,,,..TP.b..PPPPPPbPPTTTTTTTTTTTTTTT.
-T..b.......PP.TTTTTTTTTT.T...,,,*,,,,,,,,,,.bTTT..T..bPPPPPPPP.b..TTTTTTb.....b.
+..T...........TTTTTTTTTbb..,,,,,*****,,,,,.b,,,..TP.b..PPPPPPbPPTTTTTTTTTTTTTTT.
+...b.......PP.TTTTTTTTTT.T...,,,*,,,,,,,,,,.bTTT..T..bPPPPPPPP.b..TTTTTTb.....b.
 TT.TP..PPPPPPTTTTT...TTT.TTTT...,,,,,,,,,,,,,,,.TT..TTPPPPPPPPPbbTPPPP....b...b.
 b.P..b.b...TTTTTTTTT.TTTT.....*,%,*,,,,,,,,,,,oTTT..TTT.PPPPPPPb..bPPPPPP...bbT.
 bbb.......TTTTTTTTbb..TTTTT...b,,,,,,,,,@,,,,,,,TTT........PPPP..P.PPP...b....T.
@@ -37,11 +37,11 @@ PPPPPPPPPPPPPPPPPTTTTTTTTb.TTTTTb.TTbT.,,,,,,,*%.PPPPPPPPPPP......PPP.PTTTTTTTTT
 ..PPTTTTTTT.TTTT.TTTT.TTATTTTTTTT..,,,,,,,,,*,,,,....b.PPP..b..PP.PPbT.....b..Tb
 ......TTTTT..,,,,,,,...AAA,,,,,,,,,,,,,,,,,,,,,,.TTTTTTTTTT....bTTPP....TT.bbbb.
 PP.P..TTT.,,,,,,,,,,,,,,A,,,,,,,,,,,,,,,,,,,,,,...TTTb.bTTPP...TTTTPPTT.....bb..
-...PP.PTT,,,,,,,,,,,,,,,A,,,,,,,,,*,,,,,,,,,,,,,..T..bTTTTPPb.PTTTTTTTTTTTTT.T.,
-P..PP....,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,..T.TTTTTT...TPPPPPPPPb..T..bT,
+...PP.PTT,,,,,,,,,,,,,,,A,,,,,,,,,*,,,,,,,,,,,,,..T..bTTTTPPb.PTTTTTTTTTTTTT.T..
+P..PP....,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,..T.TTTTTT...TPPPPPPPPb..T..b..
 .PPP......,,*,,,,,,,,,,,,,,,,,,,,,*,,,,,,,,,,,,,,,,...TTTTTTTb...PPPPPP...PTT.b.
 ....%..T...,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,.T..TTTTTTbTb..P...P...TTTTT,
 PPPPTT.T.TTTT.TT..,,,,,,,,,,,,,,,,,,*,,,,,,,,,,,*,,,.TTTTTTTT.T.bb...b..T.b.T..,
 PPPPPT.TTTTTT.TTTTTT,,,,,,,,,,,,%b%,,,,,,,,,,,,,,****.TTTTTTTT....b.P..PPbTT..,,
 TTPPPT.TTTTTT.TTTTTTTT.b........P%%..,,,,,,,,,,,,,,,,,..TTTT.b.,,,....bbP.TTTb,,
-TTTTTT.TTTTTTbTTTTTTTT....PPPPPPPP%..,,,,,,,,,,,,,,,,,,,...b.,,,,,,,....TTTTT..,
+TTTTTT.TTTTTTbTTTTTTTT....PPPPPPPP%..,,,,,,..,,,,,,,,,,,...b.,,,,,,,....TTTTT..,

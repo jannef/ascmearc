@@ -188,6 +188,7 @@ mod rig;
 mod rod;
 #[cfg(test)]
 mod room_burden_tests;
+mod room_cave;
 #[cfg(test)]
 mod room_collapse_tests;
 mod room_effect;
@@ -376,9 +377,9 @@ pub use gem::{
     Cut, CutId, Cutting, GemDef, GemSize, GemSizeId, Gems, Ornament, ROUGH_SATURATION, dull,
 };
 pub use generator::{
-    Bore, CavesParams, Curve, Generator, GeneratorDefaults, GeneratorKind, Growth, MinesParams,
-    MinesSpec, MinsterParams, MinsterSpec, ParamRamp, PassageParams, RampCurve, RoomsParams,
-    TowerParams, TunnelsParams,
+    Bore, CavesParams, Curve, Generator, GeneratorDefaults, GeneratorKind, Growth, HiddenCaves,
+    MinesParams, MinesSpec, MinsterParams, MinsterSpec, ParamRamp, PassageParams, RampCurve,
+    RoomsParams, TowerParams, TunnelsParams,
 };
 pub use guild::{GuildDef, RankBy, RankDef};
 pub use herbs::{Herb, HerbRules};
@@ -468,6 +469,7 @@ pub use resource::{Build, MAX_RESOURCE, MaxFrom, OverTime, ResourceDef, Resource
 pub use restock::{InvestScale, RestockRules};
 pub use rig::{RigDef, RigId, RigRules, RigTakes};
 pub use rod::{Rod, RodDoes, RodEffect, RodShape};
+pub use room_cave::{Cave, Dwellers};
 pub use room_effect::{
     Collapse, Dressing, Here, Hoard, Mirrors, Offer, RoomEffectDef, RoomEffectId, RoomEffects,
     SpecialRoom, Swarm, Themes, Treasure,
@@ -741,7 +743,7 @@ pub struct Content {
     /// without the file.
     steal: Option<StealRules>,
     /// The numbers of being caught unawares (`data/surprise.toml`); none without the file, when
-    /// nobody is surprised.
+    /// nothing is a sneak attack.
     surprise: Option<SurpriseRules>,
     /// What holy wrath falls hardest on, and the pool a sin empties (`data/rules/smite.toml`); none
     /// without the file, when nothing is unholy.

@@ -207,7 +207,7 @@ description = { text = "Näkemäsi ruumis räjähtää siinä, missä se makaa, 
 description = { text = "Tunnet jokaisen arkun konnankoukun: lukitun erotat lukitsemattomasta yhdellä silmäyksellä, ansoitetun katsoessasi sitä, ja läheltä matkijan siksi, mikä se on. Matkijan liima ei koskaan pidä sinua.", of = "9afda3" }
 
 [choosers_quickness]
-description = { text = "Hän toimi kahdesti, kun muut kerran; nyt teet sinäkin, melkein: olet paljon nopeampi ja notkeampi, toimit ensin ja haavasi umpeutuvat nopeasti, mutta nälkä kalvaa sinua enemmän.", of = "db08b7" }
+description = { text = "Hän toimi kahdesti, kun muut kerran; nyt teet sinäkin, melkein: olet paljon nopeampi ja notkeampi, ja haavasi umpeutuvat nopeasti, mutta nälkä kalvaa sinua enemmän.", of = "b98271" }
 
 [clawed]
 description = { text = "Kynnet: mitkään käsineet eivät mahdu, mutta paljaat kätesi repivät, ja niiden jättämät haavat vuotavat verta.", of = "3f04a2" }
@@ -259,9 +259,6 @@ description = { text = "Salama tuntee kätesi: sähköloitsusi kaareutuvat joka 
 
 [consecrate]
 description = { text = "Polvistu ja rukoile minuutti kirotussa, imevässä tai kummittelevassa paikassa (kyky, maksaa manaa): sen kirous poistuu lopullisesti, koko tason kirous, jos se lepää koko tason yllä. Alttarin vierellä alttari siirtyy jumalallesi, vanha tai epäpyhä vaaran uhalla. Jumalasi täytyy kuulla sinua.", of = "2fa7dd" }
-
-[cool_head]
-description = { text = "Yllätetyksi tultuasi et menetä siihen aikaa: yllättyneenä mikään tekemisesi ei hidastu.", of = "36f08a" }
 
 [craven]
 description = { text = "Jokin sinussa säpsähtää: pelko pitää sinua pidempään, ja tahtosi pettää helpommin.", of = "b8dde5" }
@@ -518,9 +515,6 @@ description = { text = "Kerran elämässäsi kuolema ohittaa sinut hintaa vastaa
 [hags_bargain.effects.reprieve]
 message = { text = "Jokin vanha ottaa hintansa, etkä kuole.", of = "1ca3d7" }
 
-[hair_trigger]
-description = { text = "Mikä käy kimppuusi yllättäen mutta ei saa sinua varomattomana, kohtaa ensin terääsi: lyöt heti takaisin.", of = "e918bf" }
-
 [hardened]
 description = { text = "Tästä lähtien jokainen taso lisää taas osumapisteitäsi, ja vähän enemmän.", of = "c08b67" }
 
@@ -564,7 +558,7 @@ description = { text = "Leveät hartiat: olet vahvempi kuin ennen.", of = "e5511
 description = { text = "Löytämäsi ja surmaamasi on useammin rikkaampaa, ja jalokiviä tulee vastaasi useammin.", of = "26e663" }
 
 [hollow_of_the_night]
-description = { text = "Jotakin sinusta ei ole enää aivan tässä: näet pimeässä, toimit ensin, et pelkää mitään, ja terät ja iskut kulkevat osin lävitsesi, mutta olet hauraampi, ja muut tuntevat puutteen.", of = "8a84cd" }
+description = { text = "Jotakin sinusta ei ole enää aivan tässä: näet pimeässä, et pelkää mitään, ja terät ja iskut kulkevat osin lävitsesi, mutta olet hauraampi, ja muut tuntevat puutteen.", of = "c2697b" }
 
 [hollowed]
 description = { text = "Terät ja iskut kulkevat puoliksi lävitsesi, mutta haavasi umpeutuvat hitaasti, ja muut tuntevat sinussa puutteen.", of = "6bb5d4" }
@@ -678,7 +672,7 @@ description = { text = "Ruumiisi pitää kiinni siitä, mitä juoma sille antaa:
 description = { text = "Kosketuksesi parantaa (kyky, maksaa intoa): osumapisteitä takaisin sen mukaan, kuinka kokenut olet.", of = "9bc596" }
 
 [lead_footed]
-description = { text = "Raskaat jalat: askeleesi kuuluvat kovempaa, ja toimit hitaammin, kun taistelu yllättää sinut valmistautumattomana.", of = "72b539" }
+description = { text = "Raskaat jalat: askeleesi kuuluvat kovempaa.", of = "a8e74c" }
 
 [lean]
 description = { text = "Nälkä tulee sinulle hitaammin, eikä ponnistelu maksa sinulle mitään.", of = "6285d8" }
@@ -732,7 +726,7 @@ description = { text = "Tekemäsi kantaa merkkiäsi: tekemäsi aseet, haarniskat
 description = { text = "Noitumasi olento kärsii enemmän iskuistasi ja loitsuistasi, ja kun se kuolee noituutesi alla, noituus palaa sinulle manana.", of = "f2d2b5" }
 
 [many_eyed]
-description = { text = "Silmiä aukeaa kaikkialle ihollesi: näet ne, jotka eivät ole nähneet sinua, eikä taistelu juuri yllätä sinua valmistautumattomana, mutta kukaan ei kestä katsoa sinua, eikä kukaan väisty tieltäsi.", of = "b4151c" }
+description = { text = "Silmiä aukeaa kaikkialle ihollesi: näet ne, jotka eivät ole nähneet sinua, mutta kukaan ei kestä katsoa sinua, eikä kukaan väisty tieltäsi.", of = "f3481d" }
 
 [many_fingered]
 description = { text = "Kuudes sormi kummassakin kädessä: tilaa yhdelle sormukselle lisää, vaikka kätesi ovat kömpelömmät.", of = "d9a558" }
@@ -870,7 +864,7 @@ description = { text = "Kannat kymmenesosan enemmän, ja kuorma hidastaa sinua j
 description = { text = "Sinä ja toverisi metsästätte yhtenä: kaikki, mikä seisoo teidän molempien vierellä, joutuu ahdistetuksi kahdelta puolelta, ja kumpikin teistä lyö sitä varmemmin; toverisi tuntee mielisaaliisi yhtä hyvin kuin sinä.", of = "10d858" }
 
 [palsied]
-description = { text = "Kätesi vapisevat: olet kömpelömpi kuin ennen ja toimit hitaammin taistelun alkaessa.", of = "9d0e6d" }
+description = { text = "Kätesi vapisevat: olet kömpelömpi kuin ennen.", of = "ea854d" }
 
 [paper_skinned]
 description = { text = "Ihosi on ohut kuin paperi: raskaat iskut haavoittavat sinua syvemmin, ja ansat satuttavat sinua enemmän.", of = "f6f7cc" }
@@ -1101,7 +1095,7 @@ description = { text = "Pyhän vihan isku yhteen suuntaan (kyky, maksaa intoa): 
 description = { text = "Olit sepän oppipoikana: aloitat metallityöhön koulutettuna, mukanasi kolme teräsharkkoa, ja sepäntaitosi kasvaa niin kuin sepän.", of = "a04254" }
 
 [sneak_attack]
-description = { text = "Löydät ratkaisevan kohdan vihollisesta, joka ei ole nähnyt sinun tulevan (salahyökkäys), ja yllättämäsi kokoavat ajatuksensa hitaammin; jokainen osuva salahyökkäys antaa sinulle avauksen (avaukset: ne haihtuvat ajan myötä).", of = "961a10" }
+description = { text = "Löydät ratkaisevan kohdan vihollisesta, joka ei ole nähnyt sinun tulevan (salahyökkäys); jokainen osuva salahyökkäys antaa sinulle avauksen (avaukset: ne haihtuvat ajan myötä).", of = "c73f19" }
 
 [soft_footed]
 description = { text = "Paksut, äänettömät anturat: askeleesi ovat hiljaisempia.", of = "a77b6a" }
@@ -1336,9 +1330,6 @@ description = { text = "Karjaise raivosi (kyky, raivotessasi): viholliset, jotka
 
 [warden_of_the_gate]
 description = { text = "Kukaan ei poistu viereltäsi rankaisematta: vihollinen, joka astuu pois vierestäsi, saa iskun lähtiessään. Suojaus +1, ja mitä vaivasi vievät ominaisuuksistasi, puolittuu.", of = "61ce8c" }
-
-[wary]
-description = { text = "Odotat pahinta jokaisesta pimeästä nurkasta: näkymättömissä kimppuusi käyvä yllättää sinut harvemmin.", of = "952cfb" }
 
 [waste_not]
 description = { text = "Käsissäsi ei mene hukkaan mitään paitsi aika: purkamasi antaa enemmän takaisin, epäonnistunut työ ei menetä aineksiaan, eikä epäonnistunut karkaisu pilaa mitään.", of = "4d9445" }

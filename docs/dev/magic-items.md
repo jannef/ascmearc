@@ -864,7 +864,7 @@ id on another rarity than unique, and a unique without its id.
   `sight::light` with the normal eye, bounce too) is asked in `World::resolve` (a fair blow, shot,
   or throw) and `cast.rs::spell_attack` (`attack` and `touch` resolutions): `to_hit` added,
   `World::caught_in_light` takes Dexterity and Dodge off the target's Defence (`surprise.rs`'s
-  `FLAT_FOOTED`), and `sneaks` is asked as if unaware; no initiative check, no Surprised. No
+  `FLAT_FOOTED`), and `sneaks` is asked as if unaware; nothing else of surprise. No
   draw.
   `Power::Tally { cap_per_level }` (`{ tally = 3 }`, a weapon; #2109) and `Power::Grudge {
   per_hit }` (`{ grudge = 2 }`, a weapon; #2131) share one record and one module,
@@ -954,7 +954,8 @@ id on another rarity than unique, and a unique without its id.
   `tilt_knock` (`drive_back`, "is driven back"); any attack ends the attacker's stepping (a
   charge). `gather_on` in `resolve` (after `caught_shot`) adds a point for a miss of a
   melee, shot, or thrown attack on the wearer and empties it on a hit (soaked or resisted too);
-  `startle` empties it when the check fails (`lose_gathering`); `Actor::gathered_dodge` joins the
+  `ambush.rs::ambushed` empties it when a sneak attack (a spell's too) lands (`lose_gathering`);
+  `Actor::gathered_dodge` joins the
   magic Dodge in `Actor::defence`. `PerceptionView::own_gathered` (`OwnGathered`) gives the
   status bar "One step", "Two steps", "Full tilt", or "Gathered N" (`ui/mod.rs::conditions`).
   `Power::Parley(Parley { stat, difficulty, tag, unless })` (`{ parley = "presence", difficulty
