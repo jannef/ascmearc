@@ -27,11 +27,18 @@ key = "rusty_key"
 # Cool, as cellars are, and colder deeper down (never freezing).
 temperature = 10
 
-# Depths 3 to 5 are caverns.
+# Depths 3 to 5 are caverns: the automata's rounded halls on 3 and 4, branching passages on 5.
 [[dungeon.levels]]
 from = 3
-to = 5
+to = 4
 generator = { kind = "caves" }
+size = [120, 60]
+temperature = 8
+
+[[dungeon.levels]]
+from = 5
+to = 5
+generator = { kind = "caves", growth = "branching" }
 size = [120, 60]
 temperature = 8
 

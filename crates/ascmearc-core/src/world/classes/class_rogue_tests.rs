@@ -391,19 +391,25 @@ fn sneak_attacks_step_up_and_master_thief_threatens_sooner() {
     // At level 1 the thief's multiplier is everyone's (the class passive has no step).
     let mods = w.state.player().talent_mods(&content);
     assert_eq!(mods.stealth.sneak_step, 0);
-    assert_eq!(w.sneak_multiplier(player), 2);
+    assert_eq!(w.sneak_multiplier(player, None), 2);
     // Improved sneak attack's step adds to it.
     reach(&mut w, 32);
-    assert_eq!(w.sneak_multiplier(player), 3);
+    assert_eq!(w.sneak_multiplier(player, None), 3);
     let profile = w.state.player().melee(&content);
     assert_eq!(w.sneak_threat(player, true, profile.clone()), profile);
-    assert_eq!(w.sneak_profile(player, true, profile.clone()).sneak, 3);
+    assert_eq!(
+        w.sneak_profile(player, (None, true), profile.clone()).sneak,
+        3
+    );
     reach(&mut w, 60);
     let profile = w.state.player().melee(&content);
     let sneaking = w.sneak_threat(player, true, profile.clone());
     assert_eq!(sneaking.threat, profile.threat - 2);
     assert_eq!(w.sneak_threat(player, false, profile.clone()), profile);
-    assert_eq!(w.sneak_profile(player, false, profile.clone()), profile);
+    assert_eq!(
+        w.sneak_profile(player, (None, false), profile.clone()),
+        profile
+    );
     // A hit, unseen or not, draws nothing of its own.
     let hit = Some(Blow {
         strike: Strike::Hit { critical: false },
@@ -537,8 +543,7 @@ fn lurking_a_hostile_stepping_up_takes_the_thiefs_blow_unawares_unless_it_hunts_
     assert_eq!(w.state.turn, turn + 1, "a wait's time");
     assert!(said(&w).contains(&"You wait in ambush.".to_string()));
     assert!(suffers(&w, "lurking"));
-    // A kobold that sees the thief but hunts nobody steps up: struck at once, unawares (the
-    // initiative check said one way or the other).
+    // A kobold that sees the thief but hunts nobody steps up: struck at once, unawares.
     ready(&mut w, false);
     let events = step_to(&mut w, kobold, here.step(Dir::E));
     assert!(struck(&events, player, kobold));

@@ -63,6 +63,7 @@ pub fn describe(view: &PerceptionView<'_>, p: Pos, blood: bool) -> String {
     };
     lines.extend(described.map(Arg::said));
     lines.extend(view.epitaph(p).cloned());
+    lines.extend(view.seal_sign(p));
     // The run's content renders it: the names nested in it are its lines of data.
     let msg = Msg::new(MessageId::new(T::LINES.id)).role("lines", Arg::List(lines));
     ui_msg_in(view.content(), msg)

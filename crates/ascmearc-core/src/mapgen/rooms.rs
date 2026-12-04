@@ -8,20 +8,23 @@
 //!    plus a few extra corridors for loops. A corridor is the cheapest path from a door spot on one
 //!    room to a door spot on the other: bends cost extra and existing corridors are cheap to
 //!    reuse. Its ends become closed doors, open doors, or plain doorways.
-//! 4. The up staircase goes in one room, the down staircase in a room far from it.
+//! 4. The up staircase goes in one room, the down staircase in another among the farthest third
+//!    of the walk from it (`connect::farthest`, docs/design/level-generators.md §2.4).
 //! 5. Wall torches (sconces) in room corners light most rooms, always the arrival room.
 //! 6. A few creatures walk laps or back and forth in rooms.
 //! 7. With the branch's key, up to two rooms with a single door get it locked, and the key
-//!    lies in a room that is not locked.
+//!    lies in a room that is not locked, at least a third of the floor's longest walk from each
+//!    locked door.
 //! 8. Now and then a room other than the arrival room is special (`special.rs`): the room with
 //!    its walls and doors.
 //! 8. Rarely, a room with a single door becomes a shop (`shop.rs`).
 
-use super::connect::cheapest_path;
+use super::connect::{band, cheapest_path, farthest, longest_walk, walks};
 use super::{Canvas, Needs, shop, special, vault};
 use crate::content::{ObjectId, RoomEffectDef, RoomsParams, SpecialRoom, StairsDir, Vault};
 use crate::door::{Key, Lock};
 use crate::geom::{Dir, Pos};
+use crate::grid::Grid;
 use crate::object::Stack;
 use crate::rng::Rng;
 use std::collections::BTreeMap;
@@ -108,6 +111,20 @@ pub(super) fn build(
     needs: Needs,
     p: &RoomsParams,
 ) -> Option<()> {
+    let rooms = lay_out(canvas, rng, needs, p)?;
+    let up_room = place_stairs(canvas, rng, &rooms, needs)?;
+    light_rooms(canvas, rng, &rooms, up_room, p.lit_chance);
+    patrols(canvas, rng, &rooms, up_room, needs);
+    if let Some(key) = needs.key {
+        lock_rooms(canvas, rng, &rooms, up_room, (key, p.max_locked));
+    }
+    special_rooms(canvas, rng, &rooms, up_room);
+    shops(canvas, rng, &rooms, up_room);
+    Some(())
+}
+
+/// Steps 1 to 3: the vaults, the rooms, and the corridors joining them.
+fn lay_out(canvas: &mut Canvas, rng: &mut Rng, needs: Needs, p: &RoomsParams) -> Option<Vec<Room>> {
     let mut rooms = Vec::new();
     for v in vault::named(canvas, needs.vaults) {
         place_named(canvas, rng, &mut rooms, v)?;
@@ -138,20 +155,13 @@ pub(super) fn build(
             return None;
         }
     }
-    let up_room = place_stairs(canvas, rng, &rooms, needs)?;
-    light_rooms(canvas, rng, &rooms, up_room, p.lit_chance);
-    patrols(canvas, rng, &rooms, up_room, needs);
-    if let Some(key) = needs.key {
-        lock_rooms(canvas, rng, &rooms, up_room, (key, p.max_locked));
-    }
-    special_rooms(canvas, rng, &rooms, up_room);
-    shops(canvas, rng, &rooms, up_room);
-    Some(())
+    Some(rooms)
 }
 
 /// Locks the door of up to `max_locked` rooms that have only one (not the arrival room, not a
 /// room with stairs, not a vault) with the lock `key` opens, and leaves the key on a free spot
-/// in a room that is not locked, so the player can always reach it. A
+/// in a room that is not locked, so the player can always reach it, and at least a third of the
+/// floor's longest walk from every locked door (none locked if no spot is that far). A
 /// doorway or an open door becomes a closed door to be locked. Whatever lies or walks in a
 /// locked room stays there.
 fn lock_rooms(
@@ -178,16 +188,26 @@ fn lock_rooms(
     rng.shuffle(&mut dead_ends);
     let count = rng.range(0, max_locked as i32) as usize;
     let locked: Vec<usize> = dead_ends.into_iter().take(count).collect();
-    let open: Vec<usize> = (0..rooms.len())
-        .filter(|i| !rooms[*i].vault && !locked.contains(i))
-        .collect();
-    if locked.is_empty() {
+    let Some(up) = canvas.up.filter(|_| !locked.is_empty()) else {
         return;
+    };
+    let (w, h) = (canvas.width(), canvas.height());
+    let passable = |p: Pos| canvas.is_passable(p);
+    let walks: Vec<Grid<u32>> = (locked.iter())
+        .map(|&i| walks(w, h, rooms[i].doors[0].0, passable))
+        .collect();
+    // The least walk from a locked door to each free spot of an open room.
+    let mut apart = Grid::new(w, h, u32::MAX);
+    for (i, room) in rooms.iter().enumerate() {
+        if room.vault || locked.contains(&i) {
+            continue;
+        }
+        for p in spots(canvas, room) {
+            apart[p] = walks.iter().map(|walk| walk[p]).min().unwrap_or(u32::MAX);
+        }
     }
-    let Some(at) = rng
-        .pick(&open)
-        .and_then(|&i| free_spot(canvas, rng, &rooms[i]))
-    else {
+    let least = longest_walk(w, h, up, passable).div_ceil(3);
+    let Some(&at) = rng.pick(&band(&apart, least, u32::MAX)) else {
         return;
     };
     canvas.objects.insert(at, vec![Stack::one(key)]);
@@ -439,7 +459,16 @@ fn free_spot(canvas: &Canvas, rng: &mut Rng, room: &Room) -> Option<Pos> {
         .find(|p| canvas.is_free_floor(*p) && room.door_fronts().all(|f| f != *p))
 }
 
-/// Up stairs in a random room; down stairs (if needed) in a room among the farthest third.
+/// The free interior cells of `room` not just inside a door, in row order.
+fn spots<'c>(canvas: &'c Canvas, room: &'c Room) -> impl Iterator<Item = Pos> + 'c {
+    let (x0, y0, x1, y1) = room.interior();
+    (y0..=y1)
+        .flat_map(move |y| (x0..=x1).map(move |x| Pos::new(x, y)))
+        .filter(|p| canvas.is_free_floor(*p) && room.door_fronts().all(|f| f != *p))
+}
+
+/// Up stairs in a random room; down stairs (if needed) on a free spot of another room, among the
+/// farthest third of the walk from the `<` that such spots reach (`connect::walks`, `farthest`).
 /// Returns the index of the arrival room.
 fn place_stairs(canvas: &mut Canvas, rng: &mut Rng, rooms: &[Room], needs: Needs) -> Option<usize> {
     let plain: Vec<usize> = (0..rooms.len()).filter(|i| !rooms[*i].vault).collect();
@@ -449,12 +478,15 @@ fn place_stairs(canvas: &mut Canvas, rng: &mut Rng, rooms: &[Room], needs: Needs
     if !needs.down {
         return Some(up_room);
     }
-    let from = rooms[up_room].center();
-    let mut others: Vec<usize> = plain.into_iter().filter(|i| *i != up_room).collect();
-    others.sort_by_key(|i| (-manhattan(from, rooms[*i].center()), *i));
-    let far = &others[..others.len().div_ceil(3)];
-    let down_room = *rng.pick(far)?;
-    let down = free_spot(canvas, rng, &rooms[down_room])?;
+    let (w, h) = (canvas.width(), canvas.height());
+    let walk = walks(w, h, up, |p| canvas.is_passable(p));
+    let mut reach = Grid::new(w, h, u32::MAX);
+    for i in plain.into_iter().filter(|i| *i != up_room) {
+        for p in spots(canvas, &rooms[i]) {
+            reach[p] = walk[p];
+        }
+    }
+    let down = *rng.pick(&farthest(&reach, (1, 3)))?;
     canvas.place_stairs(down, StairsDir::Down);
     Some(up_room)
 }
@@ -535,3 +567,7 @@ fn patrols(canvas: &mut Canvas, rng: &mut Rng, rooms: &[Room], up_room: usize, n
         canvas.add_patrol(creature, start, route);
     }
 }
+
+#[cfg(test)]
+#[path = "rooms_tests.rs"]
+mod tests;

@@ -1454,23 +1454,19 @@ pub(super) fn creature_size(content: &Content) -> String {
 }
 
 /// The creatures with a craft for surprise, by name: their Spot against slipping past (read
-/// through the rules' own `Actor::skill_effect`) and whether they lurk. Every creature
-/// sneak-attacks as the player does (`surprise::surprise_rules`).
+/// through `Actor::skill_effect`), whether they lurk, and their sneak multiplier when their own
+/// `sneak` raises it. Every creature sneak-attacks as the player does
+/// (`surprise::surprise_rules`).
 pub(super) fn creature_surprise(content: &Content) -> String {
     let mut out = String::from(
-        "| Creature | Spot | Against slipping past | Lurks |\n\
-         |---|---:|---:|:---:|\n",
+        "| Creature | Spot | Against slipping past | Lurks | Sneak attack |\n\
+         |---|---:|---:|:---:|:---:|\n",
     );
-    let value = |c: &CreatureDef, skill: &str| {
-        (content.skill_id(skill)).map_or(0, |s| c.skills.value(s).unwrap_or(0))
-    };
-    let points = |n: i32| match n {
-        0 => "-".to_string(),
-        n => signed(n),
-    };
+    // Everyone's sneak multiplier, which a creature's own `sneak` adds to.
+    let everyone = content.surprise().map_or(1, |r| r.multiplier);
     for (id, c) in listed(content) {
-        let spot = value(c, "spot");
-        if spot == 0 && !c.lurks {
+        let spot = skill_value(content, c, "spot");
+        if spot == 0 && !c.lurks && c.sneak == 0 {
             continue;
         }
         let actor = bare(content, id);
@@ -1478,15 +1474,32 @@ pub(super) fn creature_surprise(content: &Content) -> String {
             0 => "-".to_string(),
             v => v.to_string(),
         };
+        let sneak = match c.sneak {
+            0 => "-".to_string(),
+            n => format!("×{}", everyone.saturating_add(n)),
+        };
         let _ = writeln!(
             out,
-            "| {} | {shown} | {} | {} |",
+            "| {} | {shown} | {} | {} | {sneak} |",
             link(Term::Creature, &c.id, &capital(&c.name)),
             points(actor.skill_effect(content, Effect::Spot)),
             yes(c.lurks),
         );
     }
     out
+}
+
+/// Creature `c`'s value in skill `skill` (0 untrained).
+fn skill_value(content: &Content, c: &CreatureDef, skill: &str) -> u16 {
+    (content.skill_id(skill)).map_or(0, |s| c.skills.value(s).unwrap_or(0))
+}
+
+/// Points a skill adds, signed, or "-" for none.
+fn points(n: i32) -> String {
+    match n {
+        0 => "-".to_string(),
+        n => signed(n),
+    }
 }
 
 /// A pace in percent of the normal as a factor: "four times" for 400, else "×1.5".

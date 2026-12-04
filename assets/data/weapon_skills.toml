@@ -81,6 +81,9 @@ far = 5
 #   reload  launcher: percent off the cost of reloading (a crossbow)
 #   shield  a shield style (sword_and_board, two_shields): added to the held shield's Shield
 #           bonus to Defence
+#   sneak   not a style: added to the sneak multiplier (surprise.toml's `[sneak]`) of attacks
+#           made with this skill, the attack's own (a thrown dagger is a Thrown attack, and gets
+#           no dagger step); thief design §3
 # Rank 10 is where later active or triggered abilities will hang.
 
 # Melee
@@ -95,6 +98,7 @@ damage = [0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 5]
 threat = [0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3]
 speed = [0, 0, 0, 0, 0, 5, 5, 10, 15, 20, 30]
 parry = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4]
+sneak = [0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2]
 
 [[skill]]
 id = "short_blades"
@@ -107,6 +111,7 @@ damage = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5]
 threat = [0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 3]
 speed = [0, 0, 0, 0, 0, 0, 5, 10, 15, 20, 25]
 parry = [0, 0, 1, 1, 1, 2, 2, 3, 4, 4, 5]
+sneak = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1]
 
 [[skill]]
 id = "long_blades"

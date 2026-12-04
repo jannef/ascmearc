@@ -39,12 +39,21 @@ level_again = { text = "Olet taas tasolla {level:bare}.", of = "7dd10c" }
 lock_springs = { text = "Lukko napsahtaa auki.", of = "37f711" }
 no_lock_to_spring = { text = "Siellä ei ole avattavaa lukkoa.", of = "aa5d60" }
 no_spring = { text = "Täällä ei ole lähdettä, josta juoda.", of = "01576c" }
+no_teleport_here = { text = "Ilma lepää täällä raskaana ja liikkumattomana, kuin se pitäisi kaiken paikallaan.", of = "1c99e7" }
 pray = { text = "Polvistut alttarin eteen ja rukoilet.", of = "4fd715" }
 prayer_broken = { text = "Rukouksesi keskeytyy.", of = "ccd966" }
 prayer_broken_by = { text = "{came:bare}; rukouksesi keskeytyy.", of = "8e00b9" }
 prayer_unheard = { text = "Rukouksesi jää kuulematta.", of = "fb6e47" }
+seal_gate_holds = { text = "Portti ei liikahda. Siinä on {mark:gen} merkki.", of = "1590ce" }
+seal_gate_holds_bare = { text = "Portti ei liikahda.", of = "b3231e" }
+seal_gate_opens = { text = "Tältä puolelta portti aukeaa ja jää auki.", of = "670afb" }
+seal_sign = { text = "Siinä on {mark:gen} merkki.", of = "df91f4" }
+seal_stone_spent = { text = "Kiveä on jo lyöty; mikään ei enää liiku.", of = "79563d" }
+seal_stone_struck = { text = "Lyöt kiveä, jossa on {mark:gen} merkki. Kivi narskuu kiveä vasten.", of = "578471" }
 step_lightly_off = { text = "Astut kevyesti pois {trap:counted_gen} päältä.", of = "afdb13" }
 stop_drinking = { text = "Lopetat juomisen.", of = "9abb38" }
+teleport_fails = { text = "Jokin tämän paikan ilmassa pitää sinut paikallasi.", of = "743719" }
+teleport_fails_who = { text = "{who:Nom} värähtää mutta pysyy paikallaan.", of = "ee49f9" }
 too_little_mana = { text = "Sinulla on liian vähän manaa.", of = "8acd3a" }
 # A grave's `death` when the graveyard does not tell it.
 untold_death = { text = "lähti ennen aikaansa", of = "f8e759" }

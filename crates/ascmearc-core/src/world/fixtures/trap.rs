@@ -229,7 +229,9 @@ impl World {
                 return climb;
             }
             TrapEffect::Alarm => {}
-            TrapEffect::Teleport => self.teleport(victim, at, events),
+            TrapEffect::Teleport => {
+                self.teleport(victim, at, events);
+            }
         }
         0
     }
@@ -485,11 +487,20 @@ impl World {
     /// Moves `victim` from the teleport trap on `at` to a free cell of the level that one could
     /// walk to from where the level is entered ([`World::foot_reach`]; module docs). Every
     /// random landing but the blink's and a fall's comes here: a trap, a potion of blinking, a
-    /// spell's or a lesson's mishap, an unstable room's warp, a rod.
-    pub(in crate::world) fn teleport(&mut self, victim: ActorId, at: Pos, events: &mut Vec<Event>) {
+    /// spell's or a lesson's mishap, an unstable room's warp, a rod. On a level where teleports
+    /// fail (`no_teleport`, `seal.rs`) it is said and nothing moves: `false`.
+    pub(in crate::world) fn teleport(
+        &mut self,
+        victim: ActorId,
+        at: Pos,
+        events: &mut Vec<Event>,
+    ) -> bool {
+        if self.teleport_barred(victim) {
+            return false;
+        }
         let state = &self.state;
         let Some(from) = state.actors.get(&victim).map(|a| a.pos) else {
-            return;
+            return true;
         };
         let level = state.current();
         let taken: BTreeSet<Pos> = (state.actors.values())
@@ -503,7 +514,7 @@ impl World {
             .filter(|p| reach[*p] && self.lands_on(*p) && !taken.contains(p))
             .collect();
         if free.is_empty() {
-            return;
+            return true;
         }
         let mut key = state.seed.to_le_bytes().to_vec();
         key.extend_from_slice(level.id.as_bytes());
@@ -513,6 +524,7 @@ impl World {
         key.extend_from_slice(&at.y.to_le_bytes());
         let to = free[(fnv1a(&key) % free.len() as u64) as usize];
         self.teleport_to(victim, (from, to), events);
+        true
     }
 
     /// Whether a teleport may land on cell `p` of the current level, someone standing there

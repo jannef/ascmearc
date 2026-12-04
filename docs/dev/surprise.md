@@ -62,8 +62,10 @@ Keep it current with the code, as CLAUDE.md says.
 - `world/combat/ambush.rs`, the sneak attack: `World::sneaks(attacker, target, unaware,
   missile)` (unaware or `off_guard`: Stunned; a missile within `missile_reach` +
   `sneak_reach`, Chebyshev; never without the rules; no draw, vitals not asked),
-  `sneak_multiplier` (`[sneak] multiplier` + the talents' `sneak_step`, saturating, no cap; 1
-  without the rules), `sneak_profile` (sets `Profile::sneak` and Master thief's
+  `sneak_multiplier(id, skill)` (`[sneak] multiplier` + the talents' `sneak_step` + the
+  creature type's `sneak` + the attack's weapon skill's `Benefit::sneak` at its rank as
+  `Actor::benefit` reads it (`weapon_skills.toml`'s `sneak`: daggers at 3 and 8, short blades at
+  6; a thrown dagger's skill is Thrown), saturating, no cap; 1 without the rules), `sneak_profile` (sets `Profile::sneak` and Master thief's
   `sneak_threat`, never raising a threat an exploit lowered), `ambushed` (after the strike, no
   draw: a hit builds `Build::SneakAttack`, a marked pool only on the attacker's mark,
   `mark.rs::builds_on`; it loses what the target's boots gathered, `gather.rs::lose_gathering`,
@@ -97,20 +99,21 @@ Keep it current with the code, as CLAUDE.md says.
 - `xtask/src/wiki/surprise.rs`, the player wiki's tables (#688; `wiki/src/sneak-attacks.md`,
   under Combat): `surprise-rules.md` (`multiplier`, `no_vitals_less`, `missile_reach` with Long
   reach, `memory_turns`, `slip_turns`, Lurking),
-  `sneak-sources.md` (everyone's multiplier and each talent's `sneak_step`),
+  `sneak-sources.md` (everyone's multiplier, each weapon skill's steps by rank, each talent's
+  `sneak_step`, and each creature's `sneak`),
   `surprise-ladders.md` (Stealth's slip benefit by value through `Benefit::at`),
   `surprise-vitals.md` (every type
   `Content::has_vitals` refuses, and why). The page
-  also includes `slipping-past.md` (`skills.rs`) and `creature-surprise.md` (`creatures.rs`).
+  also includes `slipping-past.md` (`skills.rs`) and `creature-surprise.md` (`creatures.rs`: Spot, Lurks, and the creatures' `sneak`).
 
 ## The hooks (one line each)
 
 | Where | What |
 |---|---|
-| `fight.rs::resolve` | `unaware` asked of every attack with a profile (no draw), once a multi-attack (`sequence_unaware`, `hold_sequence`; later blows call no `caught_by` of their own); `sneaks` (`ambush.rs`) decides on unaware **or flat-footed** (`off_guard`: Stunned) and a missile within reach; `caught_by` (the target aware after it) before the mimic is found out; `sneak_profile` (the multiplier, Master thief's threat) and `flat_footed` before the strike; `ambushed` after |
+| `fight.rs::resolve` | `unaware` asked of every attack with a profile (no draw), once a multi-attack (`sequence_unaware`, `hold_sequence`; later blows call no `caught_by` of their own); `sneaks` (`ambush.rs`) decides on unaware **or flat-footed** (`off_guard`: Stunned) and a missile within reach; `caught_by` (the target aware after it) before the mimic is found out; `sneak_profile` (the multiplier with the attack's `skills.skill`, Master thief's threat) and `flat_footed` before the strike; `ambushed` after |
 | `fight.rs::attack` (melee), `player_attacks` | `open_sequence` before the first blow, `close_sequence` after the last of the action's (before the free blows of its end) |
 | `fight.rs::target_of`, `Actor::target` | `vitals_less` from `Content::vitals_less` |
-| `cast.rs::spell_attack` | a spell that rolls to hit (an own cast, a scroll's, a wand's, a reflected one), exactly as a shot: `unaware`, `sneaks` (a missile unless a touch), `caught_by`, `flat_footed`, `sneak_profile` before its roll; `ambushed` after |
+| `cast.rs::spell_attack` | a spell that rolls to hit (an own cast, a scroll's, a wand's, a reflected one), exactly as a shot: `unaware`, `sneaks` (a missile unless a touch), `caught_by`, `flat_footed`, `sneak_profile` (no weapon skill: no step) before its roll; `ambushed` after |
 | `fight.rs::resolve`, `cast.rs::spell_attack` | `sneak_trigger` (`ambush.rs`) after `resolve_triggers` (`spell_practised`): a sneak attack that hit, anyone's, fires the `sneak_attack` weapon abilities of the attack's skills (#685; docs/dev/weapon-abilities.md) |
 | `weapon_active.rs::active_blow`, `openings.rs::exploit` | `no_vital_spot_for` before, `no_vital_spot` after a sure critical's blow (or an exploit's) |
 | `free_blow.rs::free_blows_of` | flat-footed (`off_guard`: Stunned): no riposte, opportunist, gatekeeper (its own attack's cleave, flurry, and second blow stay) |

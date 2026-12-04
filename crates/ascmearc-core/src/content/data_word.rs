@@ -25,6 +25,7 @@
 //! | `weapon_role:<role>` | a weapon skill role as a talent's need says it ("melee", "missile") |
 //! | `quest_what:<quest>` | what a kill quest calls its quarry, its `what` ("bandits") |
 //! | `seal_family:<category>` | a crystal family's word (`data/crystals.toml`, "fire") |
+//! | `seal_mark:<id>` | a seal's mark, its sign's `name` (`data/seals.toml`, "hand") |
 //! | `crystal:<colour>` | a crystal colour's `name` ("ruby") |
 //! | `material_group:<group>` | a material group as the data names it ("metal") |
 //! | `stock_group:<group>` | one piece of a stock group, its group and form word ("wood billet") |
@@ -132,6 +133,7 @@ pub(super) fn word(content: &Content, kind: &str, key: &str) -> Option<LexWord> 
             let table = content.crystals()?;
             table.family_word(key).unwrap_or(key).to_string()
         }
+        "seal_mark" => content.seals()?.mark(key)?.name.clone(),
         "crystal" => {
             let table = content.crystals()?;
             table.colours.iter().find(|c| c.id == key)?.name.clone()

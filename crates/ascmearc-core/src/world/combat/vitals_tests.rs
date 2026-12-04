@@ -1,6 +1,6 @@
 //! Vitals (`Content::has_vitals`, `ambush.rs`): against what has none the critical and the
 //! sneak multipliers are each one less, never below ×1 (a threat still confirmed), but it is
-//! surprised like anyone; without the surprise rules everything has them.
+//! sneak-attacked like anyone; without the surprise rules everything has them.
 
 use crate::action::{AttackKind, Event};
 use crate::combat::Strike;

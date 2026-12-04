@@ -106,7 +106,7 @@ fn a_sneak_critical_rolls_crit_times_sneak_and_nothing_caps_it() {
     };
     let (mut w, _) = beside();
     both(&mut w);
-    assert_eq!(w.sneak_multiplier(w.state.player), 4);
+    assert_eq!(w.sneak_multiplier(w.state.player, None), 4);
     for (plain, sneak) in plain_and_sneak(both, |w| fixed(w, player(w), 10, (3, true))) {
         assert_eq!(sneak - plain, 90, "{plain} {sneak}");
     }
@@ -116,20 +116,24 @@ fn a_sneak_critical_rolls_crit_times_sneak_and_nothing_caps_it() {
 fn the_multiplier_is_the_rules_and_the_talents_steps() {
     let (mut w, goblin) = beside();
     let player = w.state.player;
-    assert_eq!(w.sneak_multiplier(player), 2, "everyone's");
-    assert_eq!(w.sneak_multiplier(goblin), 2, "a creature's too");
+    assert_eq!(w.sneak_multiplier(player, None), 2, "everyone's");
+    assert_eq!(w.sneak_multiplier(goblin, None), 2, "a creature's too");
     w.player_mut().talents.take("ambusher", None);
-    assert_eq!(w.sneak_multiplier(player), 3);
+    assert_eq!(w.sneak_multiplier(player, None), 3);
     // An attack that is no sneak attack keeps ×1.
     let profile = fixed(&w, player, 1, (2, false));
-    assert_eq!(w.sneak_profile(player, false, profile.clone()).sneak, 1);
-    assert_eq!(w.sneak_profile(player, true, profile).sneak, 3);
+    assert_eq!(
+        w.sneak_profile(player, (None, false), profile.clone())
+            .sneak,
+        1
+    );
+    assert_eq!(w.sneak_profile(player, (None, true), profile).sneak, 3);
     // Without the surprise rules nothing is a sneak attack.
     let mut bare = world(false);
     let player = bare.state.player;
     let goblin = one(&bare, "goblin");
     lull(&mut bare, goblin);
-    assert_eq!(bare.sneak_multiplier(player), 1);
+    assert_eq!(bare.sneak_multiplier(player, None), 1);
     assert!(!bare.sneaking(player, goblin, false));
 }
 

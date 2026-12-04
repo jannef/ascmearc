@@ -3,7 +3,8 @@
 //! what has no vitals. The slip contest's odds are `skills::slipping_past`, the creatures' craft
 //! `creatures::creature_surprise`.
 
-use super::util::{Term, link};
+use super::util::{Term, capital, link};
+use ascmearc_core::content::MAX_RANK;
 use ascmearc_core::content::{Content, CreatureDef, CreatureId, TalentEffect};
 use ascmearc_core::skills::Effect;
 use ascmearc_core::talent::StealthEffect;
@@ -99,14 +100,32 @@ pub(super) fn surprise_rules(content: &Content) -> String {
     out
 }
 
-/// What raises the sneak multiplier, from data: everyone's start, then each talent's (and
-/// profane gift's) `sneak_step`, by name.
+/// What raises the sneak multiplier, from data: everyone's start, each weapon skill's `sneak`
+/// from each rank it steps at (one row a step), each talent's (and profane gift's)
+/// `sneak_step` by name, and each creature's own `sneak` by name.
 pub(super) fn sneak_sources(content: &Content) -> String {
     let Some(rules) = content.surprise() else {
         return "Nothing is a sneak attack.\n".into();
     };
     let mut out = String::from("| Source | Multiplier |\n|---|---:|\n");
     let _ = writeln!(out, "| Everyone | ×{} |", rules.multiplier);
+    let skills = content.weapon_skills();
+    for (id, def) in skills.ids() {
+        let mut had = 0;
+        for rank in 1..=MAX_RANK {
+            let step = skills.benefit(id, rank).sneak;
+            // Each row is one step, as the talents' are: daggers +1 at 3 and +1 more at 8.
+            if step > had {
+                let name = link(Term::WeaponSkill, &def.id, &def.name);
+                let _ = writeln!(
+                    out,
+                    "| {name} from rank {rank} (attacks with the skill) | +{} |",
+                    step - had
+                );
+            }
+            had = step;
+        }
+    }
     let mut rows: Vec<(&str, String)> = Vec::new();
     for (_, def) in content.talents().iter() {
         for effect in &def.effects {
@@ -119,6 +138,13 @@ pub(super) fn sneak_sources(content: &Content) -> String {
     rows.sort_by(|a, b| a.0.cmp(b.0));
     for (_, row) in rows {
         let _ = writeln!(out, "{row}");
+    }
+    // The creatures' own steps, by name.
+    for (_, c) in super::order::creatures(content) {
+        if c.sneak > 0 {
+            let name = link(Term::Creature, &c.id, &capital(&c.name));
+            let _ = writeln!(out, "| {name} (a creature) | +{} |", c.sneak);
+        }
     }
     out
 }

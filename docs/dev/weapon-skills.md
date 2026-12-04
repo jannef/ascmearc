@@ -24,7 +24,8 @@ picked (`AttackSkills`: the weapon skill and the fighting style); `Profile::with
 `Actor::melee`/`ranged`/`thrown`/`bash`/`kick` apply to-hit, damage, and threat; `Actor::defence` adds
 parry, and the style's `shield` (Sword and Board, Two Shields) to a held shield's (there is no
 shield blocking skill, #1093); `World::attack_price` takes `speed` off the cost and
-`World::reload_price` `reload` (`World::attack_cost`: with the weapon's `attack_cost` and magic
+`World::reload_price` `reload`; `World::sneak_multiplier` (`ambush.rs`) adds the attack's weapon skill's `sneak` (never a
+style's: the loader refuses it on one; `docs/dev/surprise.md`) (`World::attack_cost`: with the weapon's `attack_cost` and magic
 items' speed; a shield bash costs a blow with the shield, never the wielded weapon's cost);
 `World::resolve` (`fight.rs`) earns the player's marks (`practise`, through `practise_at`: the
 earned marks, a dummy's share, the stance's `weapon_mark` (`StanceDef::marks`, rounded to the

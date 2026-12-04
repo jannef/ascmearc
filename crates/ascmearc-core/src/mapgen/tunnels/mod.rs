@@ -70,7 +70,7 @@ pub(super) fn build(
     let shuffled = vault::shuffled(canvas, rng);
     caves::place_vaults(canvas, rng, &shuffled, vaults, p.max_tunnel);
     caves::pools(canvas, rng);
-    let up = caves::place_stairs(canvas, rng, needs)?;
+    let up = caves::place_stairs(canvas, rng, needs, |c, q| c.is_open_area(q))?;
     caves::light(canvas, rng, up, p.lamp_block);
     caves::patrols(canvas, rng, up, needs);
     special::cave_rooms(canvas, rng, up);

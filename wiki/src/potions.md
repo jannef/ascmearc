@@ -63,7 +63,8 @@ Four potions do one useful thing at once:
   drunk even when there is nothing to restore ("You feel whole.").
 - The **potion of blinking** moves you at once to a random free cell of the level, as a
   [teleport trap](traps.md#trap-teleport) does: anywhere, in sight or not, near danger or far
-  from it. On the [overworld](overworld.md) it does nothing.
+  from it. On the [overworld](overworld.md) it does nothing, and on a level where
+  [teleports fail](doors.md#levels-where-teleports-fail) it fails.
 - The **potion of clear head** ends at once what clouds the mind or numbs the body:
   [Frightened](status-list.md#status-frightened), [Drowsy](status-list.md#status-drowsy),
   [Sluggish](status-list.md#status-sluggish), [Stunned](status-list.md#status-stunned),
