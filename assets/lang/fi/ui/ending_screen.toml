@@ -36,6 +36,10 @@ text = "Muistetaan hautausmaalla."
 of = "681ef7"
 text = "Seikkailusi on ohi; sen tallennus on poissa."
 
+[scroll]
+of = "4401ee"
+text = "{up_down:bare} vieritä"
+
 [turns]
 of = "08fd48"
 by = "n.number"
