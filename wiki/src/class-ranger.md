@@ -39,7 +39,7 @@ shots, throws, or spells). Pack tactics adds +2 to that, so +3 in all. With Pack
 companion's attacks at your favoured prey also carry your favoured prey bonus to hit and damage
 ([Master hunter](#talent-master-hunter)'s too).
 
-**[Wild kinship](class-druid.md#talent-wild-kinship)** (level 1) pays you your allies' kills in full
+**[Wild kinship](#talent-wild-kinship)** (level 1) pays you your allies' kills in full
 ([Allies](allies.md#experience)).
 
 **[Sic 'em](abilities.md#ability-sic)** sets your companion on a creature you see, for 5
