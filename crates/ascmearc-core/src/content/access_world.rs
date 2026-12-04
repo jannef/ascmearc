@@ -214,6 +214,13 @@ impl Content {
         (self.spawning(id)).map_or(0, |(rule, depth, _)| rule.at(depth, player_level).into())
     }
 
+    /// The weather always on level `id`, whatever the day's: a climbing castle's roof's
+    /// `roof_weather` (#2695); `None` anywhere else.
+    pub fn level_weather(&self, id: &str) -> Option<crate::weather::Weather> {
+        let (def, depth) = self.branch_level(id)?;
+        def.roof_weather.filter(|_| def.is_roof(depth))
+    }
+
     /// Whether `id` is a floor that is gone when it is left (`world/levels/endless.rs`): an endless
     /// branch's, made anew from a stream of its own on every arrival, or a Pit's, made the same
     /// again from its id.

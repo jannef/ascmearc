@@ -363,8 +363,8 @@ into `Content::errands`): the quest log's first entry (`docs/dev/quests.md` "The
   (`data/creatures/last_duke.toml`: unique, faction `undead`, `immune = ["poison",
   "stiffening"]`, `budge = "never"`, the ring carried) is placed only by `vaults/dukes_hall.toml`,
   pinned on the eighth floor of **Heretogaburg** (`data/dungeons/heretogaburg.toml`: eight
-  `castle` floors of 120×48, danger `{ base = 26, per_depth = 2 }`, the hall in the castle's
-  plot, #2695; `docs/dev/mapgen.md` "The castle"), whose way in is `K` at (113, 56) on an island in Grægsæ, reached by a road causeway
+  `castle` floors of 120×48 that climb from the gate, danger `{ base = 26, per_depth = 2 }`, the
+  eighth the roof under the open sky in heavy rain, the hall in the castle's plot, #2695; `docs/dev/mapgen.md` "The castle"), whose way in is `K` at (113, 56) on an island in Grægsæ, reached by a road causeway
   from (99, 51), open from the start. Tests: `world/campaigns/ascmearc_tests.rs` (the rows by
   their conditions, the castle and causeway), `world/campaigns/ducal_ring_tests.rs`.
 - The showcase's place is the quarry's cart road (`campaigns/showcase/data/endings/quarry.toml`,

@@ -607,8 +607,9 @@ the floor, `site.rs` its site, `roles.rs` the roles), tests `mapgen/castle/tests
 showcase's test castle `campaigns/showcase/data/dungeons/castle.toml`, four floors of 120×48, its strong-room `campaigns/showcase/vaults/castle_strongroom.toml` on the last, scenario
 `castle`; the last duke's seat, Heretogaburg (#2695,
 `campaigns/ascmearc/data/dungeons/heretogaburg.toml`): eight floors of 120×48, danger 26 to 40,
-the duke's hall, `campaigns/ascmearc/vaults/dukes_hall.toml`, in the plot on the eighth, counted
-down as every branch but a tower's, tests `mapgen/castle/heretogaburg_tests.rs`): a built place laid from the outside in,
+climbing (`climbs`), the eighth floor the roof in heavy rain (`roof_weather`) with the duke's hall,
+`campaigns/ascmearc/vaults/dukes_hall.toml`, in its plot, tests `mapgen/castle/heretogaburg_tests.rs`
+and `world/campaigns/ascmearc_tests.rs`): a built place laid from the outside in,
 rooms opening into rooms, no corridors. Sizes from 100×40 to 200×100 (never taller than wide, so
 the long axis runs east and west); every castle floor of a branch has one size, which the load
 checks (`check_castle`, `content/load_world.rs`, with the plot's room for the named vaults,
@@ -675,6 +676,22 @@ same, each `>` under the next floor's `<`, in different towers, floor 1's `<` in
 the site the same on every draw and its outer wall whole on every floor; the strong-room's chests
 in the plot; every role within its band. Generation takes about 5 ms a floor of 120×48 (release,
 `dev-cli sweep --time`).
+
+*A castle that climbs* (`climbs = true` on the branch, #2695; `DungeonDef::climbs`, every floor a
+castle's, refused beside a tower, `endless`, `portal`, `below`, or `bottom`): the floors are made
+as above, the site's walk unchanged (a way on and the next floor's way back share a cell in either
+direction), and `mapgen::generate_for` turns the stairs: past the gate floor the way in is a `>`
+back down and every way on a `<` up, the gate's way out staying a `<` (so the gate floor has two
+`<`). The player starts on the way in, which `connect::validate` takes for the flood whatever its
+direction. Its top floor is the roof (`DungeonDef::is_roof`; `castle/roof.rs`), an `Outdoor`
+level with no temperature of its own: the site's curtain with its outer wall as the parapet, the
+passage, the inner wall, and the bailey one open roof of the palette's floor, the towers turrets
+of `tower_floor` (roofed) open onto it at their `openings` and `faces`, the named vaults stamped in
+the plot (their entrances straight onto the roof), the way in on its tower's stair cell and a lamp
+in that turret; no rooms, roles, ruin, loops, patrols, or locks. `roof_weather` (with `climbs`)
+holds the roof's weather at every hour: `Content::level_weather` gives it, and
+`WorldState::weather_over` makes it the override for the sky, the perceived weather, fire, and ice
+on that level (a spell's or the dev override changes nothing there).
 
 **Meyn Bew** (#1446; `campaigns/ascmearc/data/dungeons/meynbew.toml`): a pocket of the plane of
 earth under Gimmwīc, entered only through the crystal portal Ysella the Binder's quest reveals

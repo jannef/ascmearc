@@ -265,6 +265,8 @@ pub(super) fn dungeon_floors(content: &Content) -> String {
             any = true;
             let danger = rule.at(depth, 1);
             let generator = plan.generator.kind().name();
+            // A climbing castle's top floor is its open roof.
+            let roof = if d.is_roof(depth) { " (roof)" } else { "" };
             let mut kinds: Vec<_> = (s.population.iter())
                 .map(|&c| {
                     let def = content.creature(c);
@@ -283,7 +285,7 @@ pub(super) fn dungeon_floors(content: &Content) -> String {
             let scaled = if rule.scales() { " (at level 1)" } else { "" };
             let _ = writeln!(
                 out,
-                "| {} | {generator} | {}×{} | {danger}{scaled} | {} |",
+                "| {} | {generator}{roof} | {}×{} | {danger}{scaled} | {} |",
                 d.level_name(depth),
                 plan.width,
                 plan.height,

@@ -21,8 +21,13 @@ impl World {
     pub(super) fn weather_now(&self) -> Option<Weather> {
         let state = &self.state;
         state.current().kind.is_sky_exposed().then(|| {
-            let over = state.weather_override.as_ref();
-            weather::weather_at(state.seed, state.time, self.content.climate(), over)
+            let over = state.weather_over(&self.content, &state.current_level);
+            weather::weather_at(
+                state.seed,
+                state.time,
+                self.content.climate(),
+                over.as_ref(),
+            )
         })
     }
 

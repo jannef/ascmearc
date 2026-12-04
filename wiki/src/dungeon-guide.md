@@ -318,23 +318,27 @@ stairs down lead to [Gimmwīc](ascmearc.md#gimmwīc), the deep gnomes' town.
 south-east corner, at the end of a causeway from the lake's west shore. It is open from the start.
 Its eight floors are the most dangerous the march has outside the endless deep:
 [danger](dungeons.md#who-lives-there-and-how-many) 26 on the first floor and 2 more on each, 40
-on the eighth. The dead live there: ghoul lords, draugr lords, mummy lords, wraith lords, white
+on the eighth, the roof. The dead live there: ghoul lords, draugr lords, mummy lords, wraith lords, white
 ladies, and worse, and no one keeps a shop.
 
-Every floor is the same castle, 120 by 48, inside one thick curtain wall. A narrow passage runs
-inside that wall all the way round, through a tower at each corner and more along the long sides.
-You come in at the gatehouse on the first floor. Each floor's stairs down stand in a tower, a
-long walk round the walls from where you came in, and arrive in the same tower on the floor below.
-Inside the walls are the great hall, the largest room, and a wide flagged ward, pillared below the
-first floor, with ranges of rooms around them. There are no corridors: rooms open into rooms. The
-further a room is from the floor's stairs up, the more private it is: guardrooms and stores near
-them, the kitchen beside the hall, the chapel, armoury, smithy, and library in the middle, the lord's
-chambers and the strongroom deepest. The castle is more broken the deeper you go, with fallen
-walls, heaps of rubble, and the wall passage blocked in places.
+Heretogaburg climbs. You come in at the gatehouse on the first floor, and every floor above it
+is reached by stairs up. Every floor is the same castle, 120 by 48, inside one thick curtain wall.
+A narrow passage runs inside that wall all the way round, through a tower at each corner and more
+along the long sides. Each floor's stairs up stand in a tower, a long walk round the walls from
+where you came in, and arrive in the same tower on the floor above. Inside the walls are the great
+hall, the largest room, and a wide flagged ward, pillared above the first floor, with ranges of
+rooms around them. There are no corridors: rooms open into rooms. The further a room is from the
+stairs you came in by, the more private it is: guardrooms and stores near them, the kitchen
+beside the hall, the chapel, armoury, smithy, and library in the middle, the lord's chambers and
+the strongroom deepest. The castle is more broken the higher you climb, with fallen walls, heaps of
+rubble, and the wall passage blocked in places.
 
-The eighth floor holds the duke's hall: the last duke in his high seat, two of his housecarls at
-the dais, and a pale lady by the hearth. He carries the
-[ducal ring of Ascmearc](ascmearc.md#leaving-the-march), and he never leaves that floor. He is
+The eighth floor is the roof, open to the sky, and it is always in
+[heavy rain](weather.md#how-the-weather-changes), whatever the weather elsewhere. The battlements
+run round it, the towers stand on it as roofed turrets, and the stairs down are in one of them.
+The duke's hall stands on the roof, its own roof long gone: the last duke in his high seat, two
+of his housecarls at the dais, and a pale lady by the hearth. He carries the
+[ducal ring of Ascmearc](ascmearc.md#leaving-the-march), and he never leaves the roof. He is
 immune to poison and can never be turned to stone. His numbers are in the creature tables
 ([the last duke](creatures.md#creature-last-duke)).
 

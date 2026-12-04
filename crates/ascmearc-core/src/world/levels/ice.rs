@@ -228,14 +228,15 @@ impl WorldState {
         time: GameTime,
     ) -> Temperature {
         level.temperature.unwrap_or_else(|| {
-            let over = self.weather_override.as_ref();
-            temperature::outdoors(self.seed, time, content.climate(), over)
+            let over = self.weather_over(content, &level.id);
+            temperature::outdoors(self.seed, time, content.climate(), over.as_ref())
         })
     }
 
     /// Brings the ice on the current level up to the clock.
     pub(crate) fn update_ice(&mut self, content: &Content) {
-        let (seed, over, now) = (self.seed, self.weather_override, self.time);
+        let over = self.weather_over(content, &self.current_level);
+        let (seed, now) = (self.seed, self.time);
         if let Some(level) = self.levels.get_mut(&self.current_level) {
             advance(level, content, now, seed, over.as_ref());
         }
@@ -245,7 +246,7 @@ impl WorldState {
     /// its water froze and thawed with it. So has one with a hot or a cold room (a cold room's
     /// pool is frozen when one first comes upon it).
     pub(crate) fn pre_roll_ice(&mut self, content: &Content, id: &str) {
-        let (seed, over, now) = (self.seed, self.weather_override, self.time);
+        let (seed, over, now) = (self.seed, self.weather_over(content, id), self.time);
         let Some(level) = self.levels.get_mut(id) else {
             return;
         };

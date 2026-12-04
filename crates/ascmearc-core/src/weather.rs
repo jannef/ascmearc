@@ -197,6 +197,16 @@ impl Override {
         Self::lasting(weather, now, OVERRIDE)
     }
 
+    /// `weather` at every moment: a level's own (a castle's roof's `roof_weather`), which no
+    /// spell or dev override changes there.
+    pub fn always(weather: Weather) -> Self {
+        Self {
+            weather,
+            since: GameTime::from_seconds(0),
+            until: GameTime::from_seconds(u64::MAX),
+        }
+    }
+
     /// `weather` for `length` from `now` (a spell's: Cloudburst's hour).
     pub fn lasting(weather: Weather, now: GameTime, length: Duration) -> Self {
         Self {

@@ -4,17 +4,20 @@
 # duke keeps his hall on its eighth floor with the ducal ring on him. Open from the start.
 #
 # A castle (#2695; the `castle` generator, docs/dev/mapgen.md "The castle"): eight floors of
-# 120×48 under one curtain, its towers and gatehouse the same on every floor, the gate floor
-# entered at the gatehouse and each floor's way on in a tower a long walk round the curtain;
-# ruin the kind's ramp, low at the gate. Danger 26 at the gate to 40 in the hall (the
-# level-generators design's numbers, #2642 §3.1). Its floors are counted down, as every branch
-# but a tower's (a branch climbs only as `kind = "tower"`, from a clearing).
+# 120×48 under one curtain, its towers and gatehouse the same on every floor. It climbs (`climbs`,
+# the owner on #2695): the gate floor is entered at the gatehouse, each floor's way up stands in a
+# tower a long walk round the curtain, and the eighth floor is the roof, under the open sky, in
+# heavy rain whatever the day's weather, the duke's hall standing on it. Ruin the kind's ramp,
+# low at the gate. Danger 26 at the gate to 40 on the roof (the level-generators design's numbers,
+# #2642 §3.1).
 
 [[dungeon]]
 id = "heretogaburg"
 name = "Heretogaburg"
 arrival = "Cold air in the gate, and a smell of old ash. Somewhere above, a door closes."
 depth = 8
+climbs = true
+roof_weather = "heavy_rain"
 
 [dungeon.level]
 generator = { kind = "castle" }
@@ -39,7 +42,7 @@ stray_pool = "populations"
 # No one trades in the dead duke's castle.
 shops = { chance = 0 }
 
-# The last floor: the duke's hall, in the castle's plot; no way on.
+# The roof: the duke's hall, in the castle's plot, open to the sky; no way on.
 [[dungeon.levels]]
 from = 8
 vaults = ["dukes_hall"]
