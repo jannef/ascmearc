@@ -14,12 +14,14 @@ pub(super) fn text(content: &Content, effect: &SensesEffect) -> String {
     match effect.clone() {
         SensesEffect::Notice { value } => format!(
             "[Notice](skill-uses.md#hide-quiet-notice-listen) {}: you notice those keeping \
-             out of sight sooner",
-            signed(value)
+             out of sight {}",
+            signed(value),
+            if value < 0 { "later" } else { "sooner" }
         ),
         SensesEffect::Listen { value } => format!(
-            "[Listen](skill-uses.md#hide-quiet-notice-listen) {}: you hear fainter sounds",
-            signed(value)
+            "[Listen](skill-uses.md#hide-quiet-notice-listen) {}: you hear {} sounds",
+            signed(value),
+            if value < 0 { "only louder" } else { "fainter" }
         ),
         SensesEffect::ThresholdPercent { value } => {
             format!("the light your eyes need {}", percent(value))

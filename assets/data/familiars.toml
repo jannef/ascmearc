@@ -23,7 +23,7 @@ call_turns = 600
 bargain_kinds = ["imp"]
 bargain_level = 30
 
-# How far a familiar's nose reaches for its master once she has Familiar's sight (#932), when its
+# How far a familiar's nose reaches for its master once she has Familiar's senses (#932), when its
 # kind's own `nose` reaches less or it has none: most of the old craft's beasts hunt by eye, and
 # this gives them no scent of their own to hunt by.
 nose = 6
