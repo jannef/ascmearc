@@ -101,6 +101,7 @@ above.
 | Memory, remembered cells | `sight.md#memory` |
 | Vision type (Normal, Low-light, Darkvision, UV sight), light-blind | `vision.md#the-four-types` |
 | Hearing, noise, loudness | `hearing.md#what-makes-noise`, `hearing.md#how-loud` |
+| The hearing check, Listen, Quiet, ears, faint, clear, loud, a guessed square | `hearing.md#the-hearing-check` |
 | Footsteps | `hearing.md#what-makes-noise` |
 | Throwing your voice | `hearing.md#throwing-your-voice` |
 | Weather (clear, overcast, rain, heavy rain) | `weather.md#how-the-weather-changes` |

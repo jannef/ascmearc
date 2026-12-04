@@ -105,7 +105,7 @@ In short: **using a skill builds up practice, and each new level turns that prac
 mark**. The chance is in the table of skills above. Skills you use all the time, such as
 [balance](skills.md#skill-balance), earn marks rarely, so they do not race ahead.
 
-- **[Stealth](skills.md#skill-stealth)**: a step that a [creature](creatures.md) nearby could have heard if you had not stepped softly.
+- **[Stealth](skills.md#skill-stealth)**: a step of yours that a [creature](creatures.md) nearby fails to [hear](hearing.md#the-hearing-check).
 - **[Listen](skills.md#skill-listen)**: [hearing](hearing.md) something new, and every turn spent [listening at a door](hearing.md#listening-at-a-door).
 - **[Tumble](skills.md#skill-tumble)**: dodging an attack ("You dodge the kobold's spear."), or stepping past a [trap](traps.md#finding-traps) you know
   of ("You deftly avoid the arrow trap."). It counts as a dodge only when your Dexterity or

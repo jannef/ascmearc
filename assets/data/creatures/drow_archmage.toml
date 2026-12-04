@@ -22,7 +22,7 @@ spells = ["haste", "web", "chain_lightning", "fireball"]
 mana = 130
 opens_doors = true
 footsteps = 60
-hearing = 14
+ears = -1
 weight = 55000
 stats = { strength = 24, dexterity = 22, toughness = 27, intelligence = 30, willpower = 30, presence = 30 }
 base_hp = 50

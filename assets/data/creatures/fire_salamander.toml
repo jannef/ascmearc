@@ -17,7 +17,7 @@ vision = "normal"
 light = "lava"
 glow = 0.35
 footsteps = 50
-hearing = 10
+ears = 1
 weight = 60000
 stats = { strength = 17, dexterity = 14, toughness = 16, intelligence = 3, willpower = 12, presence = 4 }
 base_hp = 28

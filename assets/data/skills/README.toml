@@ -11,9 +11,8 @@
 #                 calls for it)
 #   mark          when it earns training marks: a list of { on = USE, chance = PERCENT }, a mark
 #                 with that chance (1 to 100) on each such use, so skills used often do not race
-#                 ahead. Uses: "sneak" (a step within earshot of a creature that could hear it,
-#                 before stealth made it quieter, or a creature's look you stay unnoticed by,
-#                 surprise.toml [notice]), "hear" (hearing something new: a sound that is
+#                 ahead. Uses: "sneak" (a step a creature's hearing check misses, or a
+#                 creature's look you stay unnoticed by, surprise.toml [notice], [heard]), "hear" (hearing something new: a sound that is
 #                 news), "search" (a turn spent searching, whatever it finds), "spot" (noticing
 #                 something hidden in passing, not a trap), "find_trap" (finding a hidden trap,
 #                 searching or in passing), "disarm" (an attempt to disarm a trap, whatever
@@ -48,9 +47,9 @@
 #                 by `steps` (one for each value reached, then one more for every `every` points
 #                 past the last) or by a `curve` of [value, effect] points from value 0 (straight
 #                 between them, rounded down, level after the last). Effects: "dodge" (Defence in
-#                 the Dodge category, whose bonuses add up), "quiet" (percent less noise from your
-#                 steps and doors), "hearing" (you hear sounds this much fainter: your hearing
-#                 threshold, lower), "search" (points added to searching for hidden features, not
+#                 the Dodge category, whose bonuses add up), "quiet" (Quiet: points on your side
+#                 of a listener's hearing check for your steps and doors, surprise.toml
+#                 [heard]), "listen" (Listen: points added to your own hearing checks), "search" (points added to searching for hidden features, not
 #                 traps; at most 20), "search_reach" (cells farther a search reaches than the cells
 #                 around you; at most 2), "spot" (points added to noticing hidden features in
 #                 passing, not traps, at most 20; trained, a skill with it lets you notice them at

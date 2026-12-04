@@ -1200,11 +1200,11 @@ the shape too and refuses each field off its kind and shape).
   without the open sky when `open_sky`. A wet kind (rain, heavy rain) then puts out every fire on
   an unroofed cell of a sky-exposed level and quenches (`World::quench`) everyone on one.
 - **`senses = { reach, kind }`** on a status (Quick-sensed, Sense the quick's buff; `reach` 1 to 20):
-  `World::heartbeats` at the end of `run_turn` pushes a `Heard` of `kind` at the player's own
-  hearing threshold (so faint: up to 2 cells off) for every creature on the level within `reach`
+  `World::heartbeats` at the end of `run_turn` pushes a `Heard` of `kind`, faint, with no
+  hearing check, on a cell `World::guess` picks among the creature's and the 8 around it, for
+  every creature on the level within `reach`
   that is not undead, a construct, an elemental (by tag), or an animated thing. Perception's `noise::perceive`
-  leaves out the ones the player sees and places the rest roughly; `Exact::All` (Tracker) never
-  places a heartbeat exactly. The deaf feel nothing. `SoundKind::Heartbeat`, "a heartbeat", `q` in
+  leaves out the ones the player sees. The deaf feel nothing. `SoundKind::Heartbeat`, "a heartbeat", `q` in
   the sound layer. Its status glows (`data/spell_glow.toml`, divination).
 - **See invisible** (divination, level 7, a buff on `self`): Seeing (`seeing`, five minutes),
   a status that `sees_unseen`: while it lasts `world::unseen_by_player` hides no one, the

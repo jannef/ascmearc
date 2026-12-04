@@ -332,10 +332,10 @@ fn each_talent_changes_the_rule_it_names() {
     take(&mut w, 12, "brawn");
     assert_eq!(player(&w).melee(&content).bonus, bonus + 1);
 
-    // Keen ears: sounds 2 fainter.
-    let hearing = player(&w).hearing(&content).expect("the player hears");
+    // Keen ears: Listen +2.
+    let listen = player(&w).listen(&content).expect("the player hears");
     take(&mut w, 15, "keen_ears");
-    assert_eq!(player(&w).hearing(&content), Some(hearing - 2));
+    assert_eq!(player(&w).listen(&content), Some(listen + 2));
 
     // Pack mule: a tenth more carrying, kept a multiple of 3 grams.
     let limit = w.load_of(id).limit;

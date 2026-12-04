@@ -20,7 +20,7 @@ spells = ["cure_wounds", "rime", "lightning_bolt"]
 mana = 80
 opens_doors = true
 footsteps = 180
-hearing = 10
+ears = 1
 weight = 600000
 stats = { strength = 27, dexterity = 17, toughness = 26, intelligence = 28, willpower = 19, presence = 17 }
 base_hp = 45

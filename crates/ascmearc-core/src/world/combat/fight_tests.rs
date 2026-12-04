@@ -1148,7 +1148,7 @@ fn a_cowards_flight_makes_half_the_noise() {
         // Footsteps are silent in the test creatures: give the player some, and the brute ears.
         let creatures = CREATURES
             .replace("weight = 70000", "weight = 70000\nfootsteps = 100")
-            .replace("base_hp = 20\n", "base_hp = 20\nhearing = 10\n");
+            .replace("base_hp = 20\n", "base_hp = 20\nears = 1\n");
         let mut files = files(
             "#######\n#.....#\n#..@k.#\n#.....#\n#######\n",
             "ambient = [255, 255, 255, 0]",

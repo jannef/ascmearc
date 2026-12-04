@@ -256,7 +256,7 @@ fn tumble_adds_dodge_to_defence() {
 }
 
 #[test]
-fn stealth_makes_steps_and_doors_quieter() {
+fn stealth_is_quiet_on_the_hearing_check_and_no_part_of_a_noise() {
     let mut w = world("yard");
     let loud = |w: &World, act| {
         let state = &w.state;
@@ -269,30 +269,26 @@ fn stealth_makes_steps_and_doors_quieter() {
         )
         .map_or(0, |n| n.loudness)
     };
+    let quiet =
+        |w: &World| (w.state.player()).skill_effect(&w.content, crate::skills::Effect::Quiet);
     let step = Act::Step(Pos::new(2, 1));
-    let door = Act::OpenDoor(Pos::new(0, 0));
     let fight = Act::Attack(crate::action::AttackKind::Melee);
-    // The player's footsteps are 60 on stone floor; a wall makes no door noise, so a door's
-    // 60 is checked through the closed door's own terrain below.
-    for (stealth, steps) in [(None, 60), (Some(0), 60), (Some(50), 42), (Some(100), 24)] {
+    // The player's footsteps are 60 on stone floor, whatever their Stealth: its Quiet is a term
+    // of the listener's check (`world/turn/hearing.rs`), on the `hide` curve.
+    for (stealth, points) in [
+        (None, 0),
+        (Some(0), 0),
+        (Some(5), 4),
+        (Some(15), 12),
+        (Some(100), 16),
+        (Some(200), 20),
+    ] {
         set(&mut w, "stealth", stealth);
-        assert_eq!(loud(&w, step), steps, "stealth {stealth:?}");
+        assert_eq!(loud(&w, step), 60, "stealth {stealth:?}");
         assert_eq!(loud(&w, fight), 60, "attacks are as loud as ever");
-        assert_eq!(loud(&w, door), 0);
+        assert_eq!(quiet(&w), points, "stealth {stealth:?}");
     }
-    set(&mut w, "stealth", Some(150));
-    assert_eq!(loud(&w, step), 15, "75% quieter far past 100");
-    // Without stealth the step is as loud as ever: the plain noise.
-    let state = &w.state;
-    let plain = noise::plain_noise(
-        &w.content,
-        state.current(),
-        state.player(),
-        Burden::Unburdened,
-        step,
-    );
-    assert_eq!(plain.map(|n| n.loudness), Some(60));
-    // A door: the hub's closed doors open with 60.
+    // A door: the hub's closed doors open with 60, Stealth or not.
     let mut hub = World::new(content(false), "showcase", None).expect("world");
     let player = hub.state.player;
     hub.state.actors.get_mut(&player).expect("player").skills = Default::default();
@@ -305,48 +301,32 @@ fn stealth_makes_steps_and_doors_quieter() {
         .expect("a closed door");
     assert_eq!(loud(&hub, Act::OpenDoor(closed)), 60);
     set(&mut hub, "stealth", Some(100));
-    assert_eq!(loud(&hub, Act::OpenDoor(closed)), 24);
+    assert_eq!(loud(&hub, Act::OpenDoor(closed)), 60);
 }
 
 #[test]
-fn listen_lowers_the_hearing_threshold() {
+fn listen_adds_to_the_hearing_check_with_the_ears() {
     let mut w = world("yard");
-    let threshold = |w: &World| w.state.player().hearing(&w.content);
-    for (listen, heard) in [
-        (None, 10),
-        (Some(9), 10),
-        (Some(10), 9),
+    let listen = |w: &World| w.state.player().listen(&w.content);
+    // The player's ears are +1; Listen's `listen` is +8 at 100 and +12 at 200.
+    for (skill, points) in [
+        (None, 1),
         (Some(50), 5),
-        (Some(MAX_VALUE), 1),
+        (Some(100), 9),
+        (Some(200), 13),
+        (Some(MAX_VALUE), 13),
     ] {
-        set(&mut w, "listen", listen);
-        assert_eq!(threshold(&w), Some(heard), "listen {listen:?}");
+        set(&mut w, "listen", skill);
+        assert_eq!(listen(&w), Some(points), "listen {skill:?}");
     }
-    // A sound 6 loud where the player stands: unheard by plain ears, heard with listen 50.
-    let rat = (w.state.actors.values())
-        .find(|a| a.kind == ActorKind::Creature)
-        .expect("rat")
-        .id;
-    let faint = Noise {
-        kind: SoundKind::Footsteps,
-        at: Pos::new(1, 1),
-        loudness: 6,
-        maker: Some(rat),
-    };
-    set(&mut w, "listen", None);
-    w.spread_noise(faint);
-    assert!(w.state.player().heard.is_empty());
-    set(&mut w, "listen", Some(50));
-    w.spread_noise(faint);
-    assert_eq!(w.state.player().heard.len(), 1);
-    // The deer lists listen 30: it hears 3 fainter than its type's 5.
+    // The deer lists listen 30 (+2) over its ears of +3.
     let content = content(false);
     let deer = content.creature_id("deer").expect("deer");
-    assert_eq!(content.creature(deer).hearing, Some(5));
+    assert_eq!(content.creature(deer).ears, Some(3));
     let mut actor = w.state.player().clone();
     actor.creature = deer;
     actor.skills = content.creature(deer).skills.clone();
-    assert_eq!(actor.hearing(&content), Some(2));
+    assert_eq!(actor.listen(&content), Some(5));
 }
 
 #[test]
@@ -422,13 +402,17 @@ fn sneaking_within_earshot_trains_stealth_and_untrained_skills_never_train() {
     set(&mut w, "stealth", Some(0));
     w.apply(&Action::Move(Dir::E));
     assert_eq!(marks(&w, "stealth"), Some(0));
-    // Within earshot: a mark, which raises nothing by itself and is not said.
-    w.state.actors.get_mut(&w.state.player).expect("player").pos = Pos::new(10, 4);
+    // Within earshot of a rat that does not see the player (the dark room), a master of Stealth's
+    // step it fails to hear: a mark, which raises nothing by itself and is not said.
+    let mut w = eager("dark");
+    set(&mut w, "stealth", Some(200));
+    let nimble = crate::stats::PerStat::splat(20);
+    w.player_mut().stats = crate::stats::Stats::new(nimble, nimble);
     w.apply(&Action::Move(Dir::E));
     assert_eq!(marks(&w, "stealth"), Some(1));
     assert_eq!(
         value(&w, "stealth"),
-        Some(0),
+        Some(200),
         "marks wait for a level-up roll"
     );
     assert!(!said(&w, "Your stealth improves."));
@@ -666,9 +650,10 @@ fn skills_and_marks_survive_a_save_and_replays_reproduce_training() {
     let plain = World::new(content.clone(), "yard", None).expect("world");
     assert!(plain.state.player().skills.is_empty());
     let spec: CharacterSpec = "halfling,female,thief".parse().expect("a character");
-    let mut a = World::with_character(content.clone(), "yard", None, Some(&spec)).expect("world");
+    // In the dark room, near the pacing rat that cannot see her: steps it fails to hear.
+    let mut a = World::with_character(content.clone(), "dark", None, Some(&spec)).expect("world");
     let mut replay = Replay::new(&a);
-    let actions = "move:E*9 move:S*3 move:E*2 wait move:W";
+    let actions = "move:E*3 move:S move:E*2 wait move:W move:E move:W";
     for action in parse_actions(actions).expect("actions") {
         a.apply(&action);
         replay.push(&action, &a);
@@ -867,44 +852,31 @@ fn spending_mana_marks_spellcraft_only_when_trained() {
     assert_eq!(marks(&w, "spellcraft"), None);
 }
 
-/// A sound made beyond the doorway's door at `loudness` (nobody's), heard or not by the player.
-fn made_beyond_door(w: &mut World, loudness: u16) -> usize {
-    w.player_mut().heard.clear();
-    w.spread_noise(Noise {
+/// Whether a sound made at `at` (nobody's, 62 loud) reaches the player by the door they listen
+/// at.
+fn by_door(w: &World, at: Pos) -> bool {
+    let made = Noise {
         kind: SoundKind::Footsteps,
-        at: Pos::new(4, 1),
-        loudness,
+        at,
+        loudness: 62,
         maker: None,
-    });
-    w.state.player().heard.len()
+    };
+    let reached = noise::hearers(&w.state, &w.content, made);
+    reached.iter().any(|r| r.id == w.state.player && r.by_door)
 }
 
 #[test]
-fn listening_at_a_door_hears_through_it_what_plain_ears_miss() {
+fn listening_at_a_door_helps_the_check_for_what_comes_by_it() {
     let mut w = world("doorway");
-    set(&mut w, "listen", Some(50));
-    // The player's threshold is 5 with Listen 50; at their cell this sound is 2 loud.
-    assert_eq!(made_beyond_door(&mut w, 62), 0, "plain ears");
+    let beyond = Pos::new(4, 1);
+    assert!(!by_door(&w, beyond), "not listening");
     w.state.listening = Some(crate::noise::Listening {
         at: Pos::new(2, 1),
-        keener: 5 + w.content().tuning().listen.keener,
+        keener: i32::from(w.content().tuning().listen.keener),
     });
-    assert_eq!(made_beyond_door(&mut w, 62), 1, "ears to the door");
-    // Too faint even so.
-    assert_eq!(made_beyond_door(&mut w, 55), 0);
-    // Only what comes by the door is helped: a sound made on the player's side is unchanged.
-    w.state.listening = Some(crate::noise::Listening {
-        at: Pos::new(2, 1),
-        keener: 20,
-    });
-    w.player_mut().heard.clear();
-    w.spread_noise(Noise {
-        kind: SoundKind::Footsteps,
-        at: Pos::new(1, 1),
-        loudness: 0,
-        maker: None,
-    });
-    assert!(w.state.player().heard.is_empty());
+    assert!(by_door(&w, beyond), "ears to the door");
+    // Only what comes by the door is helped: a sound made on the player's side is not.
+    assert!(!by_door(&w, Pos::new(1, 1)));
 }
 
 #[test]

@@ -2,8 +2,9 @@
 //! the world"): a performer (a creature type a cue of `music/cues.toml` names) plays its piece
 //! while it stands beside its instrument going about its routine, and the player hears it as
 //! they hear any noise ([`crate::noise`]): the cue's `loudness` at the instrument, carried by
-//! [`noise::propagate`] round corners and through doors, against the player's hearing
-//! ([`crate::world::Actor::hearing`]). A [`Played`] is what the player perceives of it: which
+//! [`noise::propagate`] round corners and through doors, at the stage the hearing check's terms
+//! give it with the middle roll of the dice ([`noise::steady`]: a steady sound, no draw). A
+//! [`Played`] is what the player perceives of it: which
 //! piece, the instrument's cell, how loud, and whether they see the instrument.
 //!
 //! Presentation only: no rule reads it, it makes no noise anyone else hears, it wakes no one,
@@ -28,7 +29,7 @@ pub struct Played {
     pub piece: usize,
     /// The instrument's cell: where the music comes from.
     pub at: Pos,
-    /// How loud it is to the player, by how far it is above their hearing.
+    /// The stage the player hears it at ([`noise::steady`]).
     pub volume: Volume,
     /// Whether the player sees the instrument's cell.
     pub seen: bool,
@@ -53,9 +54,10 @@ pub(super) fn played(v: &Viewing, seeing: &Seeing) -> Vec<Played> {
     if music.performers().is_empty() {
         return Vec::new();
     }
-    let Some(threshold) = state.player().hearing(content) else {
+    let me = state.player();
+    if me.listen(content).is_none() {
         return Vec::new();
-    };
+    }
     let mut heard: Vec<(u16, Played)> = Vec::new();
     for actor in state.actors.on_level(&v.level.id) {
         let Some((performer, piece)) = music.performed_by(actor.creature) else {
@@ -71,17 +73,17 @@ pub(super) fn played(v: &Viewing, seeing: &Seeing) -> Vec<Played> {
         if at.chebyshev(viewer) > i32::from(performer.loudness / noise::STEP_LOSS) {
             continue;
         }
-        let field = noise::propagate(v.level, content, at, performer.loudness, threshold);
+        let field = noise::propagate(v.level, content, at, performer.loudness, 1);
         let loudness = field.at(viewer);
-        if loudness < threshold.max(1) {
+        let Some(volume) = noise::steady(content, me, performer.loudness, loudness) else {
             continue;
-        }
+        };
         heard.push((
             loudness,
             Played {
                 piece,
                 at,
-                volume: Volume::of(loudness, threshold),
+                volume,
                 seen: seeing.sight.get(at) == Some(&Sight::Seen),
             },
         ));

@@ -17,7 +17,7 @@ vision = "low_light"
 sight = 14
 opens_doors = true
 footsteps = 210
-hearing = 10
+ears = 1
 weight = 1200000
 stats = { strength = 32, dexterity = 18, toughness = 33, intelligence = 16, willpower = 16, presence = 14 }
 base_hp = 258

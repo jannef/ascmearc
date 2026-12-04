@@ -1083,14 +1083,13 @@ impl Actor {
         }
     }
 
-    /// The faintest loudness it hears: its creature type's `hearing`, lower
-    /// by what its skills give (listen), never below 1; `None`: deaf.
-    pub fn hearing(&self, content: &Content) -> Option<u16> {
-        let threshold = content.creature(self.creature).hearing?;
-        // Its skills (listen), then its talents (Keen ears).
-        let keener =
-            self.skill_effect(content, Effect::Hearing) + self.talent_mods(content).senses.hearing;
-        Some((i32::from(threshold) - keener).max(1) as u16)
+    /// Its Listen, added to its hearing checks (`world/turn/hearing.rs`): its Listen skill's
+    /// `listen`, its creature type's `ears`, and its talents' `hearing` (Keen ears); `None`:
+    /// deaf.
+    pub fn listen(&self, content: &Content) -> Option<i32> {
+        let ears = content.creature(self.creature).ears?;
+        let talents = self.talent_mods(content).senses.hearing;
+        Some(ears + self.skill_effect(content, Effect::Listen) + talents)
     }
 
     /// Where in its inventory the weapon it wields is, if any: the first hand that holds one.

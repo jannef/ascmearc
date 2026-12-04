@@ -4,5 +4,5 @@ name = "Listen"
 description = "Hearing what others miss: faint steps, a door far off."
 kind = "passive"
 mark = [{ on = "hear", chance = 30 }, { on = "overhear", chance = 5 }, { on = "listen", chance = 100 }]
-# One fainter for every 10 points.
-benefit = [{ effect = "hearing", every = 10 }]
+# Listen, on your side of the hearing check (data/surprise.toml `[heard]`): +8 at 100, +12 at 200.
+benefit = [{ effect = "listen", curve = [[0, 0], [100, 8], [200, 12]] }]

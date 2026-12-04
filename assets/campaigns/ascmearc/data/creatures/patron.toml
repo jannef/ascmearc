@@ -14,6 +14,6 @@ faction = "peaceful"
 grades = false
 alignment = "neutral"
 footsteps = 40
-hearing = 12
+ears = 0
 weight = 80000
 stats = { intelligence = 12, presence = 13 }

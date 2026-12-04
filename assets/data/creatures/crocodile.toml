@@ -14,7 +14,7 @@ alignment = "neutral"
 vision = "low_light"
 sight = 8
 footsteps = 50
-hearing = 12
+ears = 0
 weight = 200000
 swims = true
 stats = { strength = 18, dexterity = 9, toughness = 16, intelligence = 2, willpower = 10, presence = 3 }

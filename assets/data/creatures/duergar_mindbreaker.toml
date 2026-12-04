@@ -23,7 +23,7 @@ spells = ["fear", "bind", "flay"]
 mana = 60
 opens_doors = true
 footsteps = 90
-hearing = 12
+ears = 0
 weight = 65000
 stats = { strength = 21, dexterity = 17, toughness = 24, intelligence = 19, willpower = 25, presence = 13 }
 base_hp = 36

@@ -12,6 +12,6 @@ grades = false
 alignment = "neutral"
 race = "human"
 footsteps = 50
-hearing = 10
+ears = 1
 weight = 66000
 stats = { strength = 10, toughness = 11, intelligence = 14, presence = 12 }

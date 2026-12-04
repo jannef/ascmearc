@@ -819,7 +819,8 @@ impl World {
     /// lead that has them miss them (`unseen.rs::invisible_to`; nobody on the road is Seeing), so
     /// the party keeps watch by ear alone, as the resting player does
     /// ([`World::sleepers_lookout`], the sides swapped): the lead's Willpower modifier + its
-    /// Listen's `hearing` (at most [`crate::skills::MAX_ENCOUNTER_BONUS`]; none for a deaf type)
+    /// Listen (its type's `ears` and its Listen's `listen`, at most
+    /// [`crate::skills::MAX_ENCOUNTER_BONUS`]; none for a deaf type)
     /// against `difficulty` + the player's `stalk` + rain. An eyeless lead watches as ever.
     pub(in crate::world) fn their_lookout(&self, lead: CreatureId) -> Option<(i32, i32)> {
         let content = &self.content;
@@ -837,11 +838,10 @@ impl World {
         let willpower = def.stats.modifier(Stat::Willpower);
         let invisible = player.invisible(content);
         if invisible && content.has_eyes(lead) {
-            let ears = match def.hearing {
-                Some(_) => (def.skills.effect(content, Effect::Hearing))
-                    .clamp(0, crate::skills::MAX_ENCOUNTER_BONUS),
-                None => 0,
-            };
+            let ears = def.ears.map_or(0, |ears| {
+                (ears + def.skills.effect(content, Effect::Listen))
+                    .min(crate::skills::MAX_ENCOUNTER_BONUS)
+            });
             return Some((willpower + ears, c.difficulty + stalk + rain));
         }
         let darkvision =
@@ -862,8 +862,8 @@ impl World {
     }
 
     /// The resting player's lookout (gameplay stream, two draws; #807): whether they wake in
-    /// time. By ear alone: Willpower modifier + talents' Willpower checks + their hearing
-    /// (Listen's `hearing` and Keen ears, as [`crate::world::Actor::hearing`] reads them, at most
+    /// time. By ear alone: Willpower modifier + talents' Willpower checks + their Listen
+    /// ([`crate::world::Actor::listen`]: Listen's `listen`, their ears, and Keen ears; at most
     /// [`crate::skills::MAX_ENCOUNTER_BONUS`]; none for the deaf) + Alert's `notice`, against
     /// `difficulty` + the lead type's `stalk` + the rain (neither cover nor the dark hides a
     /// sound). Marks Listen's `hear`.
@@ -879,11 +879,8 @@ impl World {
         let lead = content.creature(lead);
         let player = self.state.player();
         let talents = player.talent_mods(&content);
-        let ears = match player.hearing(&content) {
-            Some(_) => (player.skill_effect(&content, Effect::Hearing) + talents.senses.hearing)
-                .clamp(0, crate::skills::MAX_ENCOUNTER_BONUS),
-            None => 0,
-        };
+        let ears =
+            (player.listen(&content)).map_or(0, |l| l.min(crate::skills::MAX_ENCOUNTER_BONUS));
         let rain = match here.weather {
             Weather::Rain => c.rain,
             Weather::HeavyRain => c.heavy_rain,

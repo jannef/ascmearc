@@ -23,7 +23,7 @@ spells = ["fire_cloak", "chain_lightning", "fireball", "magic_missile"]
 mana = 130
 opens_doors = true
 footsteps = 40
-hearing = 16
+ears = -2
 weight = 70000
 stats = { strength = 26, dexterity = 22, toughness = 30, intelligence = 32, willpower = 36, presence = 32 }
 base_hp = 58

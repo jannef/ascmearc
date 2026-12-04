@@ -26,7 +26,7 @@ spells = ["glamour", "mesmerise", "flame", "lightning_bolt"]
 mana = 130
 opens_doors = true
 footsteps = 30
-hearing = 18
+ears = -3
 weight = 80000
 stats = { strength = 29, dexterity = 23, toughness = 33, intelligence = 35, willpower = 38, presence = 35 }
 base_hp = 65

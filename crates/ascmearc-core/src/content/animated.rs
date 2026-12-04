@@ -81,7 +81,7 @@ pub struct Common {
     pub tags: Vec<String>,
     pub vision: String,
     pub sight: i32,
-    pub hearing: u16,
+    pub ears: i32,
     /// Status ids it never suffers (`diseased`: every disease).
     #[serde(default)]
     pub immune: Vec<String>,
@@ -521,7 +521,7 @@ impl Animated {
             tags: self.creature.tags.clone(),
             vision: self.creature.vision.clone(),
             sight: self.creature.sight,
-            hearing: Some(self.creature.hearing),
+            ears: Some(self.creature.ears),
             footsteps: tier.footsteps,
             stats: numbers.stats.clone(),
             base_hp: numbers.base_hp,

@@ -15,7 +15,7 @@ alignment = "neutral"
 vision = "low_light"
 sight = 8
 footsteps = 20
-hearing = 15
+ears = -2
 weight = 1500
 size = "small"
 stats = { strength = 6, dexterity = 16, toughness = 4, intelligence = 2, willpower = 10, presence = 4 }

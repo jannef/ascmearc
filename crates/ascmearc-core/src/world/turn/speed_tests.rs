@@ -134,7 +134,7 @@ weight = 1000
 grades = false
 faction = "foes"
 sight = 1
-hearing = 1
+ears = 5
 speed = 2000
 
 [[creature]]
@@ -146,7 +146,7 @@ weight = 1000
 grades = false
 faction = "foes"
 sight = 1
-hearing = 1
+ears = 5
 speed = 900
 "##;
 

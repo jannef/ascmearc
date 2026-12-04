@@ -12,8 +12,10 @@ around you hear too.
 - **[Doors](doors.md).** Opening a door makes noise, and closing one is louder still. Kicking a
   door is louder than either. The bang comes from the door itself and is heard on both sides,
   whether the door holds or breaks (see [Doors](doors.md)).
-- **Stealth.** The [stealth](skill-benefits.md) skill makes your footsteps and the doors
-  you open and close quieter, the more the higher it is. Your attacks are as loud as ever.
+- **Stealth.** The [stealth](skill-benefits.md) skill does not make your steps any quieter.
+  It makes them harder to hear: it counts against everyone's [hearing
+  check](#the-hearing-check) for your footsteps and the doors you open and close. Your attacks
+  are as loud as ever.
 - **Fighting.** Attacks are noisy. You may hear fighting, a
   [bowstring](ranged.md#shooting-and-throwing), or chanting (a [spell](magic.md#the-spells)) where
   you cannot see it. A [throw](ranged.md#shooting-and-throwing) sounds like fighting, but quieter.
@@ -58,12 +60,11 @@ The [overworld](overworld.md#travel) is silent: its steps are journeys, not foot
 ### How loud
 
 The game only ever tells you that a sound is faint, clear, or loud. Behind that, every noise has
-a **loudness** where it is made. The table says how far you hear each one in the open, with the
-hearing you start with; the [listen](skill-benefits.md) skill makes your hearing keener.
+a **loudness** where it is made. The table says how far each one carries in the open: as far as
+any loudness is left.
 
-A load makes your footsteps louder (above, and [Burden](burden.md)),
-[stealth](skill-benefits.md) takes its share off your steps and doors, and a special room
-multiplies everything made in it. Creatures' footsteps and hearing are on [Creatures in numbers](creature-numbers.md#pace-senses-and-size).
+A load makes your footsteps louder (above, and [Burden](burden.md)), and a special room
+multiplies everything made in it. Creatures' footsteps and Listen are on [Creatures in numbers](creature-numbers.md#pace-senses-and-size).
 
 {{#include generated/noises.md}}
 
@@ -83,6 +84,38 @@ What muffles sound:
 
 {{#include generated/muffling.md}}
 
+## The hearing check
+
+Hearing works the same way as [being noticed](skill-uses.md#being-noticed), for you and for
+every creature. When a sound reaches someone who does not see who made it, they roll 2d12, add
+their [Willpower](stats.md#stat-willpower) [modifier](stats.md#modifiers) and their **Listen**,
+and hear it if they reach the number needed. Nothing is automatic: a faint step may be heard and
+a loud one missed. Someone who sees who made the sound simply hears it.
+
+Your **Listen** is what your [Listen](skills.md#skill-listen) skill gives, plus your ears (+1
+for you; each creature type has its own), plus talents such as [Keen
+ears](talents-exploring.md#talent-keen-ears). The sound's side is called its passive. The mover's
+**Quiet**, what their [Stealth](skills.md#skill-stealth) gives, counts on steps and doors only.
+Distance counts the cells the sound travelled, so a closed door's muffling counts as 3 more
+cells:
+
+{{#include generated/hearing-check.md}}
+
+How much the roll beats the number decides how well the sound is placed. Of the cells the stage
+allows, the listener picks one at random that sound passes. It never picks its own cell, or a
+cell where it sees someone standing. A cell that only looks empty can still be picked. So a loud
+sound is placed exactly, and a faint one only roughly.
+
+> **Example: a goblin hears a step.** An untrained fighter steps 3 cells from a goblin. Their
+> passive is 0 for Dexterity, 0 for Stealth, 0 for the distance, and 0 for a step's loudness of
+> 60. The goblin, with Willpower 8 (a −1 modifier) and ears of 0, must roll 4 + 0 + 1 = 5 or more
+> on 2d12: 138 of the 144 rolls, so it hears the step **95.8%** of the time. It places it exactly
+> on a 15 or more: 55 rolls, **38.2%**.
+
+The chance a step is heard, and in brackets heard loud, straight across open floor:
+
+{{#include generated/hearing-chances.md}}
+
 ## What you hear
 
 You only notice sounds whose source you cannot see. If you see the creature walking, you see
@@ -91,9 +124,9 @@ around corners, and behind [doors](doors.md).
 
 A sound you hear shows on the map as a faint dotted ring, `◌`, until your next turn:
 
-- It marks roughly where the sound came from, not exactly. A loud sound is placed where it was
-  made; a clear one up to a cell off; a faint one up to two cells off. A marker is never put on a
-  cell you can see.
+- It marks the cell your [hearing check](#the-hearing-check) placed it on: exactly for a loud
+  sound, one of the cells beside it for a clear one, one of the cells around it for a faint one.
+  That cell may be one you can see that looks empty.
 - Fainter sounds have fainter markers.
 - It never tells you what made the sound.
 - With glyph animation on, a ring ripples out of the marker when you hear it. With reduced
@@ -122,8 +155,8 @@ Anyone trained in [Listen](skills.md#skill-listen) can stop at a closed [door](d
 them and listen. Choose **Listen at a door** in the [abilities](abilities.md) menu, then a
 direction. It takes a turn, as waiting does.
 
-For that turn, a sound that reaches you through that door counts as louder. Your hearing threshold
-for it is lower by what Listen gives (one for every 10 points), and by 2 more. Every sound you hear
+For that turn, your [hearing check](#the-hearing-check) for a sound that comes to you through
+that door gets 1 more, on top of your Listen. Every sound you hear
 that turn is told, new or not, with its marker on the map as usual. If there is none, you are told
 you hear nothing beyond the door. Listening always earns a training mark in Listen, whatever you
 hear.
@@ -139,9 +172,11 @@ know about, such as fighting you have been hearing for a few turns, does not.
 ## Creatures hear you
 
 Your footsteps, the [doors](doors.md) you open and close, and your [attacks](combat.md#hitting)
-reach the creatures around you by the same rules. The [listen](skill-benefits.md) skill
-lets you, or a creature, hear fainter sounds. A creature with enemies that hears something it
-cannot see goes to have a look. Walk softly, and mind the doors. See [Creatures](creatures.md).
+reach the creatures around you by the same rules, and each makes the same check. A creature with
+enemies that hears something it cannot see goes to have a look at the cell it placed it on. A
+sleeper in a [teeming den](special-rooms.md) wakes only when it hears a sound loud. Every step of
+yours a creature fails to hear trains your Stealth. Walk softly, and mind the doors. See
+[Creatures](creatures.md).
 
 ## Throwing your voice
 

@@ -294,7 +294,7 @@ Hound's nose, and Gatekeeper (their effect kinds and hooks: `docs/dev/progressio
 the ashes is the one gift with state: `Progress::once` keeps `risen` (`stars::RISEN`); the rising
 itself is `World::rise_from_ashes` in `stars.rs`, with the `ashen` status, the `phoenix_fire`
 effect, and Inner light's `ember` light preset in data. Tests: `world/character/stars_roc_tests.rs`, the
-gatekeeper's in `world/combat/free_blow_tests.rs`, Watchful's placing in `noise/tests.rs`, the screen
+gatekeeper's in `world/combat/free_blow_tests.rs`, the screen
 case `eat-screen-smell` (seed 21, a Barghest).
 
 The element gifts (#268): Kindled is `lantern_light` (Lamplighter's preset; the two do not

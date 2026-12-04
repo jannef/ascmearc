@@ -62,7 +62,7 @@ pub(super) fn animated_tiers(content: &Content) -> String {
         .collect();
     let _ = write!(
         out,
-        "\nEvery animated type: faction **{}**, tags {}, {} eyes (sight {} cells), hearing {}, \
+        "\nEvery animated type: faction **{}**, tags {}, {} eyes (sight {} cells), ears {}, \
          immune to {}; no corpse and no blood. What it is made of falls whole with **{} %**, \
          else it breaks into its parts: gems loose, **{} %** of each other part's weight in \
          pieces of its material (one at least), nothing of paper or wax.\n",
@@ -82,7 +82,7 @@ pub(super) fn animated_tiers(content: &Content) -> String {
             .vision(&common.vision)
             .map_or(common.vision.clone(), |v| v.name.to_lowercase()),
         common.sight,
-        common.hearing,
+        super::util::signed_or_zero(common.ears),
         immune.join(", ").to_lowercase(),
         animated.drops.intact,
         animated.drops.pieces,

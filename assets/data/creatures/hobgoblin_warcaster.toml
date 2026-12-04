@@ -21,7 +21,7 @@ spells = ["frost", "arcane_bolt", "magic_missile"]
 mana = 40
 opens_doors = true
 footsteps = 110
-hearing = 12
+ears = 0
 weight = 70000
 stats = { strength = 14, dexterity = 14, toughness = 18, intelligence = 16, willpower = 18, presence = 12 }
 base_hp = 17

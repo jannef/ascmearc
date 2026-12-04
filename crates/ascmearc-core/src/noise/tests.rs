@@ -68,7 +68,7 @@ glyph = "@"
 fg = "#ffffff"
 weight = 70000
 footsteps = 50
-hearing = 10
+ears = 1
 
 [[creature]]
 id = "mouse"
@@ -360,47 +360,30 @@ fn solid_terrain_blocks_sound_unless_it_muffles() {
 }
 
 #[test]
-fn rough_places_are_near_the_source_and_never_where_the_player_sees() {
+fn a_stage_s_cells_are_the_source_and_its_neighbours_that_pass_sound() {
     let content = content("###########\n#.........#\n#.........#\n#.........#\n###########\n");
     let level = level(&content);
-    let source = Pos::new(5, 2);
-    let seen = Pos::new(4, 2);
-    let hidden = |p: Pos| p != seen;
-    let place = |volume, turn| rough_place(&level, &content, source, volume, turn, hidden);
-    for turn in 0..50 {
-        assert_eq!(place(Volume::Loud, turn), source);
-        let clear = place(Volume::Clear, turn);
-        assert!(clear.chebyshev(source) <= 1 && clear != seen, "{clear}");
-        let faint = place(Volume::Faint, turn);
-        assert!(faint.chebyshev(source) <= 2 && faint != seen, "{faint}");
-        assert_eq!(place(Volume::Faint, turn), faint, "deterministic");
-    }
-    // Faint places vary from turn to turn, and are not always the source.
-    let places: std::collections::BTreeSet<Pos> =
-        (0..50).map(|turn| place(Volume::Faint, turn)).collect();
-    assert!(places.len() > 5, "{places:?}");
-    // Never in a wall, nor through a door.
+    let at = Pos::new(5, 2);
+    assert_eq!(guess_cells(&level, &content, at, Volume::Loud), [at]);
+    let clear = guess_cells(&level, &content, at, Volume::Clear);
+    assert_eq!(clear.len(), 5, "the plus: {clear:?}");
+    assert!(clear.iter().all(|p| p.x == at.x || p.y == at.y));
+    let faint = guess_cells(&level, &content, at, Volume::Faint);
+    assert_eq!(faint.len(), 9, "the 3×3: {faint:?}");
+    assert!(faint.iter().all(|p| p.chebyshev(at) <= 1));
+    // Never a wall, nor a closed door's cell.
     let content = self::content("#######\n#..+..#\n#######\n");
     let level = self::level(&content);
-    for turn in 0..50 {
-        let p = rough_place(
-            &level,
-            &content,
-            Pos::new(2, 1),
-            Volume::Faint,
-            turn,
-            |_| true,
-        );
-        assert!(p.y == 1 && (1..=2).contains(&p.x), "{p}");
-    }
+    let faint = guess_cells(&level, &content, Pos::new(2, 1), Volume::Faint);
+    assert_eq!(faint, [Pos::new(2, 1), Pos::new(1, 1)]);
 }
 
 #[test]
-fn volume_follows_the_margin_over_the_threshold() {
-    assert_eq!(Volume::of(10, 10), Volume::Faint);
-    assert_eq!(Volume::of(19, 10), Volume::Faint);
-    assert_eq!(Volume::of(20, 10), Volume::Clear);
-    assert_eq!(Volume::of(40, 10), Volume::Loud);
+fn stages_are_named_and_ordered() {
+    assert!(Volume::Faint < Volume::Clear && Volume::Clear < Volume::Loud);
+    let names = Volume::ALL.map(|v| Volume::from_name(v.name()));
+    assert_eq!(names, Volume::ALL.map(Some));
+    assert_eq!(Volume::from_name("roaring"), None);
 }
 
 #[test]
@@ -555,53 +538,39 @@ mod props {
 fn creature_ids_in_test_content() {
     let content = content(ROOM);
     assert_eq!(content.creature_id("mouse"), Some(CreatureId(1)));
-    assert_eq!(content.creature(CreatureId(1)).hearing, None, "deaf");
+    assert_eq!(content.creature(CreatureId(1)).ears, None, "deaf");
 }
 
 #[test]
-fn a_watchful_listener_places_faint_footsteps_exactly_and_other_sounds_roughly() {
-    let content = content(ROOM);
-    let level = level(&content);
-    let faint = |kind| Heard {
-        kind,
-        at: Pos::new(5, 2),
+fn the_player_perceives_a_sound_on_its_guessed_cell_at_its_stage() {
+    let heard = [Heard {
+        kind: SoundKind::Footsteps,
+        at: Pos::new(4, 2),
+        source: Pos::new(5, 2),
         loudness: 11,
-    };
-    let heard = [faint(SoundKind::Footsteps)];
-    let door = [faint(SoundKind::DoorOpened)];
-    let places = |heard: &[Heard], exact: Exact| -> Vec<Pos> {
-        (0..30)
-            .flat_map(|turn| perceive(&level, &content, (heard, 10, exact), turn, |_| true))
-            .map(|s| s.pos)
-            .collect()
-    };
-    let at = Pos::new(5, 2);
-    assert!(
-        places(&heard, Exact::No).iter().any(|&p| p != at),
-        "faint: rough"
+        volume: Volume::Faint,
+        seen: false,
+    }];
+    let sounds = perceive(&heard, |_| true);
+    assert_eq!(sounds.len(), 1);
+    assert_eq!(
+        (sounds[0].pos, sounds[0].volume),
+        (Pos::new(4, 2), Volume::Faint)
     );
-    assert!(
-        places(&heard, Exact::Footsteps).iter().all(|&p| p == at),
-        "watchful: exact"
-    );
-    assert!(
-        places(&door, Exact::Footsteps).iter().any(|&p| p != at),
-        "a door stays rough"
-    );
-    assert!(
-        places(&door, Exact::All).iter().all(|&p| p == at),
-        "a tracker: every sound exact"
-    );
+    // Whether the player sees the source decides, not the guessed cell.
+    assert!(perceive(&heard, |p| p != Pos::new(5, 2)).is_empty());
+    assert_eq!(perceive(&heard, |p| p != Pos::new(4, 2)).len(), 1);
 }
 
 #[test]
 fn a_quick_walker_s_steps_in_one_turn_are_one_sound() {
-    let content = content(ROOM);
-    let level = level(&content);
     let step = |x, y| Heard {
         kind: SoundKind::Footsteps,
         at: Pos::new(x, y),
+        source: Pos::new(x, y),
         loudness: 40,
+        volume: Volume::Loud,
+        seen: false,
     };
     // Two steps a cell apart, then a door and footsteps far off.
     let heard = [
@@ -613,7 +582,7 @@ fn a_quick_walker_s_steps_in_one_turn_are_one_sound() {
         },
         step(7, 2),
     ];
-    let sounds = perceive(&level, &content, (&heard, 10, Exact::No), 5, |_| true);
+    let sounds = perceive(&heard, |_| true);
     let kinds: Vec<_> = sounds.iter().map(|s| s.kind).collect();
     assert_eq!(
         kinds,
@@ -623,14 +592,8 @@ fn a_quick_walker_s_steps_in_one_turn_are_one_sound() {
             SoundKind::Footsteps
         ]
     );
-    assert_eq!(sounds[0].pos, Pos::new(3, 1), "the later step, loud: exact");
+    assert_eq!(sounds[0].pos, Pos::new(3, 1), "the later step");
     // Sources the player sees are not perceived at all.
-    let unseen = perceive(&level, &content, (&heard, 10, Exact::No), 5, |p| p.x > 5);
+    let unseen = perceive(&heard, |p| p.x > 5);
     assert_eq!(unseen.len(), 1);
-}
-
-#[test]
-fn a_heartbeat_is_rough_even_to_ears_that_place_every_sound() {
-    assert!(Exact::All.places(SoundKind::Footsteps));
-    assert!(!Exact::All.places(SoundKind::Heartbeat));
 }

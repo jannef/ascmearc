@@ -19,7 +19,7 @@ sight = 12
 light = "torch"
 glow = 0.3
 footsteps = 80
-hearing = 15
+ears = -2
 weight = 500000
 stats = { strength = 19, dexterity = 20, toughness = 19, intelligence = 18, willpower = 23, presence = 18 }
 base_hp = 26

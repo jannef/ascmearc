@@ -147,21 +147,37 @@ pub(super) fn sneak_sources(content: &Content) -> String {
 /// The skill values the ladders show.
 const LADDER_VALUES: [u16; 13] = [1, 10, 25, 50, 75, 100, 125, 150, 175, 200, 250, 300, 400];
 
-/// What Stealth's hide gives by value: Hide on the noticing check.
+/// What Stealth and Listen give by value: Hide on the noticing check, Quiet and Listen on the
+/// hearing check.
 pub(super) fn surprise_ladders(content: &Content) -> String {
-    let Some((id, name, b)) = benefit(content, Effect::Hide) else {
-        return "No skill helps you stay unnoticed.\n".into();
-    };
-    let mut out = format!(
-        "| Value | {}: Hide |\n|---:|:---:|\n",
-        link(Term::Skill, id, name)
-    );
+    let columns: Vec<_> = [
+        (Effect::Hide, "Hide"),
+        (Effect::Quiet, "Quiet"),
+        (Effect::Listen, "Listen"),
+    ]
+    .into_iter()
+    .filter_map(|(e, what)| benefit(content, e).map(|b| (what, b)))
+    .collect();
+    if columns.is_empty() {
+        return "No skill helps you stay unnoticed or unheard.\n".into();
+    }
+    let mut out = String::from("| Value |");
+    for (what, (id, name, _)) in &columns {
+        let _ = write!(out, " {}: {what} |", link(Term::Skill, id, name));
+    }
+    out.push_str("\n|---:|");
+    out.push_str(&":---:|".repeat(columns.len()));
+    out.push('\n');
     for value in LADDER_VALUES {
-        let cell = match b.at(value) {
-            0 => "—".to_string(),
-            n => format!("+{n}"),
-        };
-        let _ = writeln!(out, "| {value} | {cell} |");
+        let _ = write!(out, "| {value} |");
+        for (_, (_, _, b)) in &columns {
+            let cell = match b.at(value) {
+                0 => "—".to_string(),
+                n => format!("+{n}"),
+            };
+            let _ = write!(out, " {cell} |");
+        }
+        out.push('\n');
     }
     out
 }

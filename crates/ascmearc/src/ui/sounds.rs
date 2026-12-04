@@ -1,5 +1,5 @@
 //! Heard sounds on the map: a faint marker on the free-glyph layer at
-//! the rough place of each sound the player heard during the last turn from a source they do not
+//! the placed cell of each sound the player heard during the last turn from a source they do not
 //! see (`PerceptionView::sounds`). It lasts until the next turn. The player's own voice, thrown
 //! to a cell they see (`Event::VoiceThrown`), is marked where it sounded the
 //! same way, as a loud sound: they made it, so they hear nothing, but they know where it went.

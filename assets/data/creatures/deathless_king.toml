@@ -24,7 +24,7 @@ spells = ["haste", "fear", "sunfire", "grave_spear", "chain_lightning"]
 mana = 300
 opens_doors = true
 footsteps = 30
-hearing = 15
+ears = -2
 weight = 30000
 stats = { strength = 34, dexterity = 26, toughness = 38, intelligence = 40, willpower = 40, presence = 40 }
 weapon_skills = { long_blades = 8, duelist = 7 }

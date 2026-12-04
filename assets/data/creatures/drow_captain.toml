@@ -18,7 +18,7 @@ race = "drow"
 vision = "darkvision"
 opens_doors = true
 footsteps = 80
-hearing = 14
+ears = -1
 weight = 65000
 stats = { strength = 28, dexterity = 21, toughness = 28, intelligence = 25, willpower = 25, presence = 25 }
 base_hp = 102

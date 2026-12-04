@@ -18,7 +18,7 @@ sight = 8
 # A lurker: it waits where it stands for its prey to come
 # beside it, and hunts only once hurt.
 lurks = true
-hearing = 8
+ears = 2
 weight = 2000
 size = "small"
 stats = { strength = 8, dexterity = 16, toughness = 5, intelligence = 1, willpower = 10, presence = 3 }

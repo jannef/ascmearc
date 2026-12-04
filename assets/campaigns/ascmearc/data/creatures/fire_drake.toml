@@ -26,7 +26,7 @@ combat = "dragon"
 light = "lava"
 glow = 0.35
 footsteps = 160
-hearing = 15
+ears = -2
 weight = 2000000
 stats = { strength = 26, dexterity = 12, toughness = 26, intelligence = 16, willpower = 20, presence = 20 }
 base_hp = 90

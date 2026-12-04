@@ -12,9 +12,8 @@ pub(super) fn text(content: &Content, effect: &SensesEffect) -> String {
         (content.status_id(id)).map_or_else(|| id.to_string(), |s| content.status(s).name.clone())
     };
     match effect.clone() {
-        SensesEffect::Hearing { value } => format!("hears sounds {value} fainter"),
-        SensesEffect::ExactFootsteps => {
-            "footsteps you hear are placed at the cell they came from, not roughly".to_string()
+        SensesEffect::Hearing { value } => {
+            format!("Listen {} on your hearing checks", signed(value))
         }
         SensesEffect::ThresholdPercent { value } => {
             format!("the light your eyes need {}", percent(value))
@@ -47,9 +46,6 @@ pub(super) fn text(content: &Content, effect: &SensesEffect) -> String {
                 "your lantern burns brighter: its light reaches {} cells",
                 reach(&light)
             )
-        }
-        SensesEffect::ExactSounds => {
-            "every sound you hear is placed at the cell it came from, not roughly".to_string()
         }
     }
 }
