@@ -378,7 +378,7 @@ fn fixture(view: &PerceptionView<'_>, p: Pos, t: TerrainId, blood: bool) -> (Phr
         .fold(phrase, |phrase, adjective| {
             phrase.with(Modifier::Adjective(adjective))
         });
-    // Stairs and locations name where they lead: "a staircase down, leading to The Depths 1";
+    // Stairs and locations name where they lead: "a staircase down, leading to the Depths 1";
     // a wall in sight that was dug into says so: "a stone wall, partly dug"; a named place its
     // name: "a volcano, Fyrbeorg".
     let place = match view.leads_to(p) {
@@ -401,7 +401,7 @@ fn lit_altar(view: &PerceptionView<'_>, p: Pos, t: TerrainId) -> Option<Altar> {
 }
 
 /// The room clause after the ground's name ([`room`]): after a comma where the ground leads
-/// somewhere ("a staircase down, leading to The Vast Caverns, in a sanctuary"); none for none.
+/// somewhere ("a staircase down, leading to the Vast Caverns, in a sanctuary"); none for none.
 fn room_after(view: &PerceptionView<'_>, p: Pos) -> Arg {
     match (room(view, p), view.leads_to(p)) {
         (Some(room), Some(_)) => clause(T::ROOM_AFTER_COMMA, [("room", room)]),
@@ -1098,7 +1098,7 @@ mod tests {
         // The stairs nook is a sanctuary, which the player knows once they have been in it.
         assert_eq!(
             text,
-            "A staircase down, leading to The Vast Caverns, in a sanctuary."
+            "A staircase down, leading to the Vast Caverns, in a sanctuary."
         );
         let here = describe(&view, w.player_pos(), true);
         assert_eq!(here, "You, on stone floor in a sanctuary.");

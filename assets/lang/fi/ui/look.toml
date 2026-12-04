@@ -105,7 +105,7 @@ of = "48a80b"
 text = "Tiedät, että {who:nom} on {parts:and}."
 
 [leading_to]
-of = "9a217f"
+of = "c88397"
 text = ", tie {to:ill}"
 
 [lines]
@@ -133,7 +133,7 @@ of = "fd8b7c"
 text = ", osin kaivettu"
 
 [place]
-of = "ccad9a"
+of = "6d717d"
 text = ", {place:bare}"
 
 [ready]

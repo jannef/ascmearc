@@ -94,7 +94,12 @@ fn a_pit_is_hot_red_lit_and_full_of_fiends() {
         let floor = level(5, pit, 1, None);
         assert_eq!(floor.name, "Hellegeat 1");
         assert!(!floor.creatures.is_empty(), "Pit {pit} is inhabited");
-        for c in &floor.creatures {
+        // A hidden cave's dead are its own (`hidden_cave.rs`).
+        let hidden = |p: Pos| {
+            (floor.rooms.iter())
+                .any(|r| CONTENT.room_effect(r.effect).cave.is_some() && r.contains(p))
+        };
+        for c in floor.creatures.iter().filter(|c| !hidden(c.pos)) {
             let def = CONTENT.creature(c.creature);
             assert!(
                 CONTENT.has_tag(c.creature, "fiend"),

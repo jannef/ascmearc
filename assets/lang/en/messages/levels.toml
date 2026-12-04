@@ -4,7 +4,8 @@
 # lines"), the plain ones first, then the tables.
 #
 # Roles: `who` is the creature a line is about; `pack` the player's allies, a list ("Snel and your
-# wolves"); `what` a thing or a terrain; `place` a place by its name ("Ceaptun", "the Barrow");
+# wolves"); `what` a thing or a terrain; `place` a place by its name, said `the` in a
+# sentence ("Ceaptun", "the Barrow", "the Ascmearc" of "The Ascmearc");
 # `party` an encounter's party as its data names it, article and all ("a band of footpads");
 # `fire` the burning terrain. `verb` is a damage type's verb and `seen` how a status looks
 # ("caught in a web"), English words from the data, text until that data's text is converted.
@@ -24,13 +25,13 @@ cannot_leave = "You cannot leave this way ({error:bare})."
 cannot_swim = "You cannot swim."
 climb_out_onto_ice = "You climb out onto the ice."
 # `place`: the level's name.
-climb_out_to = "You climb out to {place:bare}."
-climb_to = "You climb the stairs to {place:bare}."
+climb_out_to = "You climb out to {place:the}."
+climb_to = "You climb the stairs to {place:the}."
 come_upon = "You come upon {party:bare}."
-descend_to = "You descend the stairs to {place:bare}."
+descend_to = "You descend the stairs to {place:the}."
 dive_in = "You dive into the deep water."
 enemies_about = "You cannot slip away with enemies about."
-enter_place = "You enter {place:bare}."
+enter_place = "You enter {place:the}."
 # `what`: the terrain of the overworld cell ("forest").
 explore = "You explore {what:the}."
 # `fire`: the burning terrain; `who`: the creature it burns; `verb`: how the damage type says it
@@ -63,7 +64,7 @@ lose_them_woods = "You lose them in the woods."
 # branch and on its way to the campaign's lost and found (`world/levels/forgotten.rs`).
 lost_turns_up_holy = "You have a feeling {what:the} will turn up again, somewhere holy."
 # `place`: the hidden location found on the way out.
-mark_found = "You mark {place:bare} on your map."
+mark_found = "You mark {place:the} on your map."
 # A dev action's: `place`, the hidden location.
 marked_dev = "{place:Bare} is marked on your map (dev)."
 meet_on_way = "You meet {party:bare} on the way."
@@ -82,13 +83,13 @@ not_fooled = "They are not fooled."
 nothing_to_decide = "There is nothing to decide."
 nothing_to_explore = "There is nothing to explore here."
 # A dev action's: `place`, the level arrived on.
-on_dev = "You are on {place:bare} (dev)."
+on_dev = "You are on {place:the} (dev)."
 onto_you = "They are onto you."
 pending_refused = "You must decide what to do about them."
 pit_shudders = "The Pit shudders. Far above, stone grinds on stone."
 plunge = "The ice cracks beneath you and you plunge into the freezing water!"
 # `place`: the overworld the player walked back onto.
-return_to = "You return to {place:bare}."
+return_to = "You return to {place:the}."
 run_you_down = "They run you down."
 see_each_other = "You and {party:bare} see each other at the same moment."
 # `what`: what lies on the cell the player entered, one stack; `price` its price, for sale.
@@ -133,7 +134,7 @@ wake_upon_you = "You wake with {party:bare} upon you!"
 # `what`: the terrain in the way.
 way_blocked = "{what:The} blocks your way."
 # `place`: the overworld location a way down leads into, by its name.
-way_into_here = "The way into {place:bare} is here."
+way_into_here = "The way into {place:the} is here."
 # `who`: the one a web caught; `seen`: how the web's status looks.
 web_caught = "{who:The} {who:is} {seen:bare}."
 web_caught_plain = "{who:The} {who:is} caught in a web."

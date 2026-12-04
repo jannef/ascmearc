@@ -22,6 +22,7 @@ door_closed = "suljettu/1*C ovi/7"
 door_open = "avoin/33 ovi/7"
 dusty_floor = "pölyinen/38 lattia/12"
 fence = "aita/9*F"
+flagged_floor = "laatta|lattia/12"
 flagstones = "kivetty/1*C polku/1*D"
 floor = "kivi|lattia/12"
 flowers = { word = "keto|kukka/10*A", many = true }

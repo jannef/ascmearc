@@ -10,15 +10,19 @@
 //!   numbers; a road cell takes the land of most of its neighbors;
 //! - a **river** or **lake** next to the cell runs or lies along that side (or corner) of the
 //!   area (`water.rs`), the river flowing the way the overworld's does;
-//! - on a road cell the **road** runs from near the middle out towards every neighboring road,
-//!   bridge, or location (`road.rs`);
+//! - on a road cell the **road** runs from near the middle out to its port on every side with a
+//!   neighboring road, bridge, or location, and to the corner of every diagonal one (`road.rs`);
+//! - every side between two walkable cells has a **way**, two cells of open ground on the rim;
+//!   a road's or a way's place on a side is its **port** (`ports.rs`), a function of the world
+//!   both squares of the edge compute alike, so the road and the way meet across it;
 //! - the land's shape (woods, pines, crags, pools) is read from **world fields**, noise over the
 //!   whole world sampled at each cell's world coordinates (`noise.rs`, `fields.rs`), against the
 //!   land's levels, which blend towards the neighbors' near each side, so a tree line or a crag
 //!   line runs on into the next square.
 //!
 //! Each attempt lays the courses first: the river and lake bands (world functions), the brook and
-//! the road (from the area's `courses/<id>` stream, the same in every attempt). Then the rim is
+//! the road (from the area's `courses/<id>` stream, the same in every attempt), and the ways, the
+//! road's and the ways' rim cells at their ports. Then the rim is
 //! sealed (`land.rs`, the rim rule: the outermost row and column come only from fields and
 //! courses, so a retry never changes an edge). Then it keeps a glade clear around the middle (the
 //! arrival when the player did not come from a side), adds a pond and sometimes ruins (outdoor
@@ -32,12 +36,14 @@ mod fields;
 mod kit;
 mod land;
 mod noise;
+mod ports;
 mod reach;
 mod road;
 mod water;
 
 pub(crate) use kit::Kit;
-pub use reach::arrival;
+pub use ports::{Port, PortKind};
+pub use reach::{arrival, arrival_opposite};
 
 use super::{GenError, MAX_ATTEMPTS, out_and_back};
 use crate::content::{
@@ -170,12 +176,13 @@ impl Setting {
 
 /// Generates the local area `id` (`local:x,y`) for the run with `seed`, its loot rolled with the
 /// finder's talents (Treasure hunter, Hoard sense) and the drop pool's uniques found, as `visit` has
-/// them.
+/// them; the sides `requested` names have its ports instead of the routers' (`gen --edge`).
 pub(super) fn generate(
     content: &Content,
     (campaign, seed): (&str, u64),
     id: &str,
     (visit, effort): (&super::Visit, &mut super::Effort),
+    requested: &[Port],
 ) -> Result<LevelTemplate, GenError> {
     effort.size = SIZE;
     let area = content
@@ -183,6 +190,7 @@ pub(super) fn generate(
         .ok_or_else(|| GenError::NotAGeneratedLevel(id.to_string()))?;
     let kit = Kit::resolve(content).map_err(GenError::Content)?;
     let setting = Setting::read(content, &area, seed);
+    let ports = ports::overridden(ports::route(content, &area, &setting), requested);
     let def = (content.lands().get(setting.landscape))
         .ok_or_else(|| GenError::Content(format!("no land `{}`", setting.landscape.id())))?;
     let beast = match &def.beast {
@@ -197,7 +205,8 @@ pub(super) fn generate(
         effort.attempts = attempt + 1;
         let mut rng = Rng::map(seed, id, attempt);
         let streams = (&mut courses(seed, id), &mut rng);
-        let Some((land, start)) = build(content, kit, (&setting, def, beast), streams) else {
+        let Some((land, start)) = build(content, kit, (&setting, def, beast), &ports, streams)
+        else {
             continue;
         };
         let mut template = LevelTemplate {
@@ -246,7 +255,7 @@ pub(super) fn generate(
             seals: Default::default(),
             no_teleport: false,
         };
-        if reach::validate(&template, content).is_ok() {
+        if reach::validate(&template, content, &ports).is_ok() {
             // Ruins may hold loot; the land holds none of its own.
             let mut loot = super::Loot::new(seed, &template.id, visit);
             super::place_loot(&mut template, content, &mut loot, &land.loot, (None, visit));
@@ -256,6 +265,17 @@ pub(super) fn generate(
         }
     }
     Err(GenError::Exhausted(MAX_ATTEMPTS))
+}
+
+/// The ports the routers give the local area `id` (`local:x,y`) of campaign `campaign`'s
+/// overworld for the run with `seed` (`ports.rs`), side by side in the order N, E, S, W; none if
+/// there is no such area.
+pub fn ports(content: &Content, (campaign, seed): (&str, u64), id: &str) -> Vec<Port> {
+    let Some(area) = content.local_area(campaign, id) else {
+        return Vec::new();
+    };
+    let setting = Setting::read(content, &area, seed);
+    ports::route(content, &area, &setting)
 }
 
 /// The stream of the area's courses (its brook and road): the same in every attempt, since they
@@ -268,11 +288,13 @@ fn courses(seed: u64, id: &str) -> Rng {
 type Roaming = (CreatureId, (i32, i32));
 
 /// One attempt, its courses drawn from `courses` (the same stream in every attempt) and the rest
-/// from `rng` (the attempt's): the land and its start (the middle, for arrivals not from a side).
+/// from `rng` (the attempt's), its road and ways crossing the sides at `ports`: the land and its
+/// start (the middle, for arrivals not from a side).
 fn build<'c>(
     content: &'c Content,
     kit: Kit,
     (setting, features, beast): (&Setting, &LandDef, Option<Roaming>),
+    ports: &[Port],
     (courses, rng): (&mut Rng, &mut Rng),
 ) -> Option<(Land<'c>, Pos)> {
     let mut land = Land::new(content, kit, setting.world, setting.ground, SIZE);
@@ -280,7 +302,8 @@ fn build<'c>(
     if setting.rivers.is_empty() && courses.chance(features.brook) {
         water::brook(&mut land, courses, &setting.roads);
     }
-    road::lay(&mut land, courses, &setting.roads);
+    road::lay(&mut land, courses, &setting.roads, ports);
+    ports::lay(&mut land, ports);
     land.seal_rim();
     glade(&mut land, rng, features.kind, features.glade);
     if rng.chance(features.pond) {

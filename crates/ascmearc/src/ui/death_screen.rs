@@ -303,6 +303,6 @@ mod tests {
         let shown = text(&console);
         assert!(shown.contains("Here lies Tamsin,"), "{shown}");
         assert!(shown.contains("starved to death,"), "{shown}");
-        assert!(shown.contains("in The Hub,"), "{shown}");
+        assert!(shown.contains("in the Hub,"), "{shown}");
     }
 }
