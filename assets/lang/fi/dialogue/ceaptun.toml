@@ -30,6 +30,7 @@ mutter = [
     { text = "Mun polvet ennustaa lunta.", of = "4e4aa7" },
     { text = "Kummuilla oli valoja viime yönä. Mä näin ne ite.", of = "39537b" },
     { text = "Kärryt myöhässä. Kärryt on aina myöhässä.", of = "e5e22f" },
+    { text = "Joku kundi Holtwīcissä väittää, et sen isomutsi oli herttuan äpärä. Väittää sen kolmannen kaljan jälkeen.", of = "3e7416" },
 ]
 
 [ascmearc.villager.economy]
@@ -144,6 +145,7 @@ marsh = { text = "Etelään ja itään maa pehmenee: Micelfenn, suuri suo, mist�
 mines = { text = "Cēaptūn rikastu Fyrbeorgin alla olevien kukkuloiden malmilla mun mummon aikaan. Sit kaivokset hiljeni, ja ne kundit, jotka meni tsiigaamaan miks, ei koskaan tullu takas. Wulfrun pitää yhä tilikirjoja. Kysy siltä, mut älä silloin ku se laskee.", of = "bbd937" }
 volcano = { text = "Fyrbeorg, tulivuori, savuttaa rajamaan koillisosan yllä, ja on savuttanu niin kauan ku kukaan muistaa. Sieltä se tuhka tulee: harmaata lumella, harmaata joessa. Vanhat sanoo, et kukkuloiden alla olevat jutut tottelee sitä. Mä sanon: pistä ikkuna kiinni.", of = "17b95f" }
 pass = { text = "Beorggeat, vuoriportti. Sä tulit sitä alas, veikkaan, niinku kaikki. Siel on lunta melkein ympäri vuoden, mut yli pääsee, jos on asiaa. Harva menee takas, kyllä. Mikä niit tänne toi, se niit myös täällä pitää. Tervetuloa.", of = "ef4057" }
+seat = { text = "Heretogaburg, kulta, saarellaan Grægsæssä, ihan kaakkonurkassa. Länsirannalta menee sinne pengertie. Herttuat piti siellä hoviaan, silloin ku herttuoita vielä oli. Kukaan ei oo nähny siellä valoo mun elinaikana, ja ne kundit, jotka on lähteny sitä pengertietä pitkin, ei oo tullu takas. Jos sä meet, ja sä näytät siltä et meet, niin syö ensin.", of = "f0e925" }
 
 # Reeve Leofric: kirjakieli.
 [ascmearc.leofric]
@@ -163,6 +165,7 @@ lines = [
 [ascmearc.leofric.topic]
 town = { text = "Cēaptūn, markkinakaupunki. Solatie kohtaa täällä jokitiet, joten käymme kauppaa: villaa, malmia silloin kun sitä oli, ja mitä tahansa vuorten yli tuleekin. Sekatavarapuoti, paja, haarniskaseppä, muonakauppa, Mynsteri ja Godgifun majatalo. Ja muuri solan puolella.", of = "ab66ac" }
 barrow = { text = "Kylmä kumpu, itään päin tietä nummilla. Ikivanha, eivätkä vainajat lepää siellä rauhassa. Sieltä nousee nykyään öisin kaikenlaista, joka vuosi enemmän. Jonakin päivänä tarvitsen jonkun menemään sinne alas ottamaan selvää, miksi.", of = "6fcc2c" }
+duke = { text = "Ascmearcissa ei ole ollut herttuaa isoisäni aikana eikä hänen isoisänsäkään. Suvun viimeinen rikkoi jokaisen valansa ja antoi rajamaan vanhan järjestyksen rapistua, ja se, mikä ennen pidettiin alhaalla allamme, on siitä asti hiipinyt ylöspäin. Siksi täällä on vouti, ja minä pidän rauhaa ei kenenkään nimissä, mikä ei ole helppoa. Silloin tällöin joku tulee solan yli sukupuu ja lainattu miekka mukanaan ja kutsuu itseään perilliseksi. Herttuan linnan lähelle en mene. Älä sinäkään mene, vaikka arvelen, että juuri sen takia tulit.", of = "303a91" }
 
 # Factor Wulfrun: kirjakieli, saying "te".
 [ascmearc.wulfrun]
@@ -300,10 +303,12 @@ marsh = { text = "Suo", of = "0e0881" }
 mines = { text = "Kaivokset", of = "165180" }
 volcano = { text = "Tulivuori", of = "4dd4f9" }
 pass = { text = "Sola", of = "0b7050" }
+seat = { text = "Herttuan linna", of = "03f86a" }
 
 [ascmearc.leofric.topic_name]
 town = { text = "Cēaptūn", of = "5d84f5" }
 barrow = { text = "Cealdhlāw", of = "d947ba" }
+duke = { text = "Herttua", of = "4c1a7a" }
 
 [ascmearc.wulfrun.topic_name]
 diggings = { text = "Vanhat kaivokset", of = "cee860" }

@@ -53,8 +53,8 @@ fn the_built_in_stories_load_with_every_effect_kind_and_tier() {
         ]
     );
     let road: Vec<&str> = b.chapters_for("ascmearc").map(|c| c.id.as_str()).collect();
-    assert_eq!(road.len(), 9);
-    assert_eq!(road.last(), Some(&"road"));
+    assert_eq!(road.len(), 10);
+    assert_eq!(road[8..], ["road", "errand"]);
     assert_eq!(
         b.chapters_for("").count(),
         8,
@@ -305,11 +305,8 @@ fn the_epilogue_is_a_second_chapter_list() {
     let b = CONTENT.background().expect("stories");
     let ids: Vec<&str> = b.epilogue_for("showcase").map(|c| c.id.as_str()).collect();
     assert_eq!(ids, ["crossing", "remembered"]);
-    assert_eq!(
-        b.epilogue_for("ascmearc").count(),
-        0,
-        "V6 writes the Ascmearc's"
-    );
+    let ascmearc: Vec<&str> = b.epilogue_for("ascmearc").map(|c| c.id.as_str()).collect();
+    assert_eq!(ascmearc, ["crossing", "after", "remembered"]);
     assert!(b.chapters_for("showcase").all(|c| !c.epilogue));
     let crossing = b
         .epilogue_chapter("showcase", "crossing")

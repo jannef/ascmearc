@@ -1,0 +1,44 @@
+# The Ascmearc's epilogue, its first paragraph: how you went over Beorggeat, a set of lines for
+# each way of leaving there (data/endings/beorggeat.toml), so every ending is told something.
+# The format is the background's chapters' (docs/dev/background.md "The epilogue"): no `tier`,
+# `effects`, or `set`; `when` may also ask `ending`, `outcome`, `slain`, and `faith`.
+[chapter]
+id = "crossing"
+name = "The crossing"
+paragraph = 1
+
+[[line]]
+id = "like_a_door"
+weight = 4
+text = "You went up over Beorggeat with nothing of the duke's, and the march closed behind you like a door."
+when = { ending = ["the_road_home"] }
+
+[[line]]
+id = "a_grey_smudge"
+weight = 2
+text = "You left the Ascmearc the way you had come, over Beorggeat in the snow, and did not look back until the march was a grey smudge under the ash."
+when = { ending = ["the_road_home"] }
+
+[[line]]
+id = "something_knew"
+weight = 4
+text = "You went over Beorggeat by night with the ring under your shirt, and far behind you, in a dark hall in the south-east, something knew it."
+when = { ending = ["the_ring_in_exile"] }
+
+[[line]]
+id = "at_the_snow_line"
+weight = 2
+text = "You crossed Beorggeat with the ring in your fist, and all the way up you heard something following far below, until it stopped at the snow line and waited."
+when = { ending = ["the_ring_in_exile"] }
+
+[[line]]
+id = "dead_at_last"
+weight = 4
+text = "You crossed Beorggeat with the ring of a dead line, and its last lord dead at last behind you."
+when = { ending = ["over_beorggeat"] }
+
+[[line]]
+id = "the_ash_stayed"
+weight = 2
+text = "You went over Beorggeat with the ring on a cord about your neck, and for the first time since you came down into the march, the ash did not follow you."
+when = { ending = ["over_beorggeat"] }

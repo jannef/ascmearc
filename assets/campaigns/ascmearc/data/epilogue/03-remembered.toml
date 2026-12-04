@@ -1,0 +1,71 @@
+# The Ascmearc's epilogue, its third paragraph: one deed of the run or one thread from the
+# opening story, or the short plain line.
+[chapter]
+id = "remembered"
+name = "Remembered"
+paragraph = 3
+
+[[line]]
+id = "the_ash_most_of_all"
+weight = 2
+text = "The march stayed with you a long time, the ash most of all."
+
+[[line]]
+id = "the_spinners_song"
+weight = 4
+text = "The singers beyond the mountains made a song of Āttorcoppe's end. They got it wrong, and you let them."
+when = { slain = ["attorcoppe"] }
+
+[[line]]
+id = "nobody_believed_the_drake"
+weight = 4
+text = "In the lowlands nobody believed you had seen a drake under Fyrbeorg, let alone watched it die, and after a while you stopped telling it."
+when = { slain = ["fire_drake"] }
+
+[[line]]
+id = "a_tenth_for_hild"
+weight = 3
+text = "At the first house of the Mynster you came to, you gave a tenth of all you had carried out, as Sister Hild would have wanted."
+when = { faith = ["mynster"] }
+
+[[line]]
+id = "the_cold_fire"
+weight = 4
+text = "You found the old woman's fire again at the top of the pass, cold now, and left the last of your bread beside it."
+when = { tags = ["foretold"] }
+
+[[line]]
+id = "still_looking"
+weight = 4
+text = "Some nights you still woke with Fyrbeorg's ash in your mouth, and the feeling that it had not stopped looking for you."
+when = { tags = ["fire_marked"] }
+
+[[line]]
+id = "told_the_road"
+weight = 3
+text = "There was nobody to tell when you came out of the march, so you told the road instead, and it did not mind."
+when = { tags = ["orphan"] }
+
+[[line]]
+id = "some_days_sorry"
+weight = 6
+text = "The one you had served put on the ring and called himself duke. Some days you were sorry."
+when = { tags = ["pretender"], ending = ["over_beorggeat"] }
+
+[[line]]
+id = "never_asked"
+weight = 6
+text = "The man in the good coat never got his ring. You did not tell him you had it, and he did not live long enough to ask."
+when = { tags = ["pretender"], ending = ["the_ring_in_exile"] }
+
+[[line]]
+id = "keep_it_ring_and_all"
+weight = 6
+text = "The man in the good coat wanted his money back. You told him the duke could keep it, ring and all, and went your way."
+when = { tags = ["pretender"], outcome = "loss" }
+
+[[line]]
+id = "she_had_been_right"
+weight = 6
+text = "You took the ring to your grandmother's grave and told her she had been right. Then you went to see about the rest of the inheritance."
+when = { tags = ["claimant"], ending = ["over_beorggeat"] }

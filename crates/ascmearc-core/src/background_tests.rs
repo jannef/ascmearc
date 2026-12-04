@@ -475,7 +475,7 @@ fn the_same_seed_tells_the_same_story_and_another_seed_another() {
     let stories: Vec<Story> = (0..10).map(|seed| tell(&CONTENT, seed, &w)).collect();
     for (seed, story) in stories.iter().enumerate() {
         assert_eq!(*story, tell(&CONTENT, seed as u64, &w));
-        assert_eq!(story.told.len(), 8, "every chapter tells a line");
+        assert_eq!(story.told.len(), 9, "every chapter tells a line");
     }
     let distinct: BTreeSet<Vec<String>> = stories.iter().map(ids).collect();
     assert!(distinct.len() > 5, "{distinct:?}");
@@ -516,7 +516,7 @@ fn the_samples_read_as_written() {
     // Each sample's story as the player reads it, pinned: a pool edit that moves which line a
     // seed tells shows here (pick new seeds with `find_samples` and read the new stories).
     let expected: [&[&str]; 3] = [
-        // Common: eight common lines, three of them plain.
+        // Common: nine common lines, three of them plain.
         &[
             "Your parents were plain folk who worked, ate, slept, and did not talk about it. You \
              were born without sign or omen, which your family counted a mercy.",
@@ -527,7 +527,9 @@ fn the_samples_read_as_written() {
              learned what every shilling was worth. Fortune never found your door; whatever you \
              have, you got yourself.",
             "You grew too big for home, and home said so. You came over the Grægweall with the \
-             last cart before the snow, and paid for the ride with work.",
+             last cart before the snow, and paid for the ride with work. You owed money to the \
+             wrong people beyond the mountains, and they said they would take the ring of the \
+             last duke of the Ascmearc instead, if you could fetch it.",
         ],
         // With a rare line: an heirloom, a magic weapon of the kind she trains (Fortune).
         &[
@@ -542,7 +544,10 @@ fn the_samples_read_as_written() {
              name cut into it.",
             "You left because the stories were all somewhere else. The snow caught you on the \
              high road and took your pack; you came down the far side of Beorggeat with what you \
-             stood in and a new respect for weather.",
+             stood in and a new respect for weather. A buyer beyond the mountains who would not \
+             give a name paid you half in advance for the ring of the dead dukes of the \
+             Ascmearc; the last of them, it was said, kept it still, somewhere in the south-east \
+             of the march.",
         ],
         // Grim: a foundling, bullied, maimed, with nobody to leave.
         &[
@@ -557,7 +562,9 @@ fn the_samples_read_as_written() {
              about patience than any person did.",
             "There was nothing to hold you, and nobody to say goodbye to, and so you did not. You \
              came over the Grægweall with the last cart before the snow, and paid for the ride \
-             with work.",
+             with work. You owed money to the wrong people beyond the mountains, and they said \
+             they would take the ring of the last duke of the Ascmearc instead, if you could \
+             fetch it.",
         ],
     ];
     for ((character, name, seed), want) in SAMPLES.into_iter().zip(expected) {

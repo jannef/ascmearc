@@ -34,6 +34,7 @@ mutter = { chance = 2, lines = [
     "My knees say snow.",
     "Lights on the barrows last night. Saw 'em meself.",
     "Cart's late. Cart's always late.",
+    "Some lad in Holtwīc says 'is great-gran was the duke's by-blow. Says it after 'is third ale.",
 ] }
 
 # The town's trade (#1735; data/towns/ceaptun.toml `[town.restock]`): hard times while nothing
@@ -209,6 +210,12 @@ name = "The pass"
 reply = "Beorggeat, the mountain gate. You came down it, I expect, like everyone. There's snow on it most of the year, but a body can get over if they've a mind to. Not many go back, mind. Whatever brought them here keeps them here. Welcome."
 route = [[18, 28], [12, 28]]
 
+[[dialogue.topic]]
+id = "seat"
+name = "The duke's seat"
+reply = "Heretogaburg, love, out on its island in Grægsæ, right down in the south-east corner. There's a causeway to it off the west shore. The dukes 'eld court there, back when there was dukes. Nobody's seen a light in it in my lifetime, an' them as walks out along that causeway don't walk back. If yer goin', and yer've the look of someone who is, eat first."
+route = [[18, 28], [94, 28], [99, 51], [108, 51], [112, 55], [113, 56]]
+
 # Reeve Leofric: the town's peace and its coin. The town's first man, so posh.
 [[dialogue]]
 npc = "leofric"
@@ -236,6 +243,11 @@ reply = "Cēaptūn, the market town. The pass road meets the river roads here, s
 id = "barrow"
 name = "Cealdhlāw"
 reply = "The cold barrow, east along the road in the downs. Old as the hills, and the dead in it don't lie quiet. Things come up out of it at night now, more each year. One day I'll need someone to go down there and see why."
+
+[[dialogue.topic]]
+id = "duke"
+name = "The duke"
+reply = "There has been no duke in the Ascmearc in my grandfather's time, nor in his grandfather's. The last of the line broke every oath he swore and let the old order of the march go to ruin, and what was kept down beneath us has been creeping up ever since. So there is a reeve instead, and I keep the peace in no one's name, which is a hard thing to do. Now and then some fellow comes over the pass with a family tree and a borrowed sword, calling himself the heir. I do not go near the seat. Nor should you; though I suspect that is why you came."
 
 # Factor Wulfrun: the old mines and their trade. A person of means, so posh.
 [[dialogue]]

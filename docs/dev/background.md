@@ -51,10 +51,11 @@ the built-in content without it, for tests of what a story would add to).
 ## The pools (B3, #704)
 
 The shared chapters (`assets/data/background/01-parents.toml` to `08-companion.toml`) and the
-Ascmearc's `road` hold 141 lines, written by the implementers (decision 13 of the design; the
+Ascmearc's `road` held 141 lines, written by the implementers (decision 13 of the design; the
 owner reviews the texts after the wave): Parents 18, Birth 12, Childhood 17, Youth 27, The trial
 15, Fortune 15, Leaving 15, The companion 24 (#916, #931: told only with a starting beast, one `only`
-line a beast, `companion = [...]` for a ranger's and `familiar = [...]` for a witch's, and the plain line; `docs/dev/companion.md`), the road 7. Of them 17 are uncommon, 11 rare, and 5
+line a beast, `companion = [...]` for a ranger's and `familiar = [...]` for a witch's, and the plain line; `docs/dev/companion.md`), the road 7; the
+Ascmearc's `errand` (first victory V6, #2716; `09-errand.toml`) adds 17, all common. Of them 17 are uncommon, 11 rare, and 5
 fateful (`the_comet`, `the_master`, `the_flux`, `the_named_blade`, `the_hollow_tree`). How
 they are spread:
 
@@ -78,6 +79,11 @@ they are spread:
   `strong`) and nudges the alignment.
 - **The road** (the Ascmearc's) is the one chapter naming the march's places; the showcase's
   two-line `road` stays the tests' chapter.
+- **The errand** (the Ascmearc's, after the road, paragraph 4; `docs/design/first-victory.md`
+  §3.1) is why the character came for the ducal ring: two plain lines, a line for each class but
+  the commoner (weighted 6 against the plain 4 and 2), a kind heart's and a cruel one's (`band`),
+  and a pretender's agent (any character, weight 3) that sets `pretender`; the aristocrat's
+  grandmother's claim sets `claimant`. No effects. The epilogue answers both tags.
 
 `when.tags` holds when **every** tag is set (only earlier chapters' lines set them, so a tag of
 the same chapter never holds): a line meant for "an orphan or
@@ -101,7 +107,7 @@ it); every race's own childhood; ids never change (saves name them).
 
 **The samples** (`background::tests::the_samples_read_as_written`): three kitted runs on
 Beorggeat (`World::start_run`, so the witness is the real one, picks and all), their stories
-pinned as text: Edwin (human commoner, seed 85, eight common lines; 72 until B4's talents moved his Random pick), Brakka (dwarf warrior,
+pinned as text: Edwin (human commoner, seed 85, nine common lines since the errand, V6; 72 until B4's talents moved his Random pick), Brakka (dwarf warrior,
 seed 24, the rare heirloom), Tamsin (halfling thief, seed 21, a grim one). A pool edit that
 moves a sample's lines fails it: pick new seeds from `find_samples` (ignored; `cargo test -p
 ascmearc-core find_samples -- --ignored --nocapture` prints 300 stories of each with every
@@ -112,7 +118,7 @@ line's kind and worth) and read the new stories before pinning them.
 `xtask/src/wiki/background.rs`, one function a table, registered in its `TABLES`:
 `background-tiers.md` (each kind's odds per chapter, at least one and the expected count in a
 story of the Ascmearc's eight chapters, its worth band, whether it may take),
-`background-points.md` (`[points]` in words), and `background-<chapter>.md` for the nine
+`background-points.md` (`[points]` in words), and `background-<chapter>.md` for the ten
 chapters of a story in the Ascmearc (never the showcase's road; the companion's is told only
 with a starting beast): every line, commonest first
 then by weight, with its kind (and `only`), weight, conditions in words, text (slots as
@@ -239,13 +245,20 @@ epilogue: the same machinery a second time.
   sets them; the `story` dump layer after the story, JSON `epilogue` and
   `ending.told`.
 - **Content**: the showcase's `crossing` (a line per cart-road ending) and `remembered` (Master
-  Brasswright slain, the Mynster's tithe, an orphan's, and a plain line with `{home}`); the
-  Ascmearc's chapters are V6's. The wiki's tables (`epilogue-crossing.md`, `epilogue-after.md`,
-  `epilogue-remembered.md`, the Ascmearc's) come from `xtask/src/wiki/background.rs`.
+  Brasswright slain, the Mynster's tithe, an orphan's, and a plain line with `{home}`). The
+  Ascmearc's (V6, #2716; `campaigns/ascmearc/data/epilogue/`): `crossing` (two lines for each
+  Beorggeat row), `after` (a plain line for each row or outcome, and lines by band and class),
+  and `remembered` (Āttorcoppe or the fire drake slain, the Mynster's faith, the opening's
+  `foretold`, `fire_marked`, `orphan`, `pretender` by row, `claimant` with the duke slain, and
+  a short plain line). Every chapter keeps a line asking only the row, so each row is told
+  every chapter (`every_epilogue_chapter_tells_something_for_each_beorggeat_row`). The wiki's
+  tables (`epilogue-crossing.md`, `epilogue-after.md`, `epilogue-remembered.md`, the
+  Ascmearc's) come from `xtask/src/wiki/background.rs`, included in `wiki/src/background.md`.
 - **Tests**: `content/background_tests.rs` (the list, every refusal both ways),
   `background_tests.rs` (`the_epilogue_reads_what_the_end_did`,
   `the_epilogue_starts_from_the_opening_story`), `world/levels/depart_tests.rs` (a pinned sample
-  per outcome, a replay and a save).
+  per outcome, a replay and a save), `world/campaigns/ascmearc_tests.rs` (a pinned sample per
+  Beorggeat row, `the_epilogue_samples_read_as_written`).
 
 ## Dumps
 

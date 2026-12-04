@@ -494,7 +494,17 @@ mod tests {
                 assert!(table.contains(&format!("| `{}` |", line.id)), "{}", line.id);
             }
         }
-        assert!(text("tiers").contains("| Uncommon | 12% | 64% | 0.96 | +1 to +3 | yes |"));
+        // The epilogue's chapters too.
+        for chapter in b.epilogue_for("ascmearc") {
+            let file = format!("epilogue-{}.md", chapter.id);
+            let table = &(files.iter().find(|(n, _)| *n == file))
+                .unwrap_or_else(|| panic!("{file}"))
+                .1;
+            for line in &chapter.lines {
+                assert!(table.contains(&format!("| `{}` |", line.id)), "{}", line.id);
+            }
+        }
+        assert!(text("tiers").contains("| Uncommon | 12% | 68.4% | 1.08 | +1 to +3 | yes |"));
         assert!(text("childhood").contains("[Strength](stats.md#stat-strength) +1 (worth +2)"));
         assert!(
             text("parents")

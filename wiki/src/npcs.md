@@ -11,7 +11,7 @@ business, talk when you talk to them, and now and then mutter to themselves. In
   [rest](resting.md#how-resting-works) on the Mynster's floor, which is a sanctuary;
 - **[Godgifu](creatures.md#creature-innkeeper)**, who keeps the Gæsthūs, the inn. She hears every
   rumour in the march, and the bread by her counter is free to travellers. Ask her about a place
-  (the barrows, the marsh, the mines, the volcano, the pass) and she tells you the way. You mark
+  (the barrows, the marsh, the mines, the volcano, the pass, the duke's seat) and she tells you the way. You mark
   it on your map ("You mark the way on your map."), as much of the country as you would have seen
   walking that way by day (see [The overworld](overworld.md#rumoured-ways));
 - the Gæsthūs's **[organist](creatures.md#creature-organist)**, who plays the portative organ in
@@ -24,7 +24,7 @@ business, talk when you talk to them, and now and then mutter to themselves. In
   [stunned](status-list.md#status-stunned), [surprised](status-list.md#status-surprised), or
   [held](held.md) where he stands), and for good if he dies;
 - **[Reeve Leofric](creatures.md#creature-reeve)**, who keeps the town's peace and its coin, at
-  home south of the square;
+  home south of the square. Ask him about the duke, and he tells you why the march has a reeve;
 - **[Factor Wulfrun](creatures.md#creature-mine-factor)**, in her office. She bought and sold the
   ore of mines that have now gone quiet.
 

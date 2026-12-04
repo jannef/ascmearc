@@ -1,0 +1,127 @@
+# Why you came into the Ascmearc: the campaign's second chapter, after the road (the first
+# victory's errand, docs/design/first-victory.md §3.1). Every line is a reason to want the ducal
+# ring, told for who the character is; none gives anything (the errand is the run's, not a gift).
+# A pretender's agent sets `pretender` and a claimant of the old blood `claimant`, which the
+# epilogue answers (data/epilogue/).
+[chapter]
+id = "errand"
+name = "The errand"
+paragraph = 4
+
+[[line]]
+id = "the_nameless_buyer"
+tier = "common"
+weight = 4
+text = "A buyer beyond the mountains who would not give a name paid you half in advance for the ring of the dead dukes of the Ascmearc; the last of them, it was said, kept it still, somewhere in the south-east of the march."
+
+[[line]]
+id = "the_wrong_people"
+tier = "common"
+weight = 2
+text = "You owed money to the wrong people beyond the mountains, and they said they would take the ring of the last duke of the Ascmearc instead, if you could fetch it."
+
+[[line]]
+id = "the_broken_oath"
+tier = "common"
+weight = 6
+text = "Your order sent you for the ring of the last duke, who broke the oaths he swore before its altar; it was to come home and hang where they were sworn, a warning to every lord who kneels there after him."
+when = { class = ["paladin"] }
+
+[[line]]
+id = "the_one_prize"
+tier = "common"
+weight = 6
+text = "Every fence you knew said the same: there was one thing in the Ascmearc worth the climb, and it was the dukes' ring, still in the keeping of the last of them."
+when = { class = ["thief"] }
+
+[[line]]
+id = "the_seal_of_the_march"
+tier = "common"
+weight = 6
+text = "You had read, in a book nobody had opened for a century, that the dukes' ring was the seal of the march, and that the oaths of its line once held shut whatever lies beneath it. You wanted to see the ring for yourself."
+when = { class = ["wizard"] }
+
+[[line]]
+id = "the_sacred_order"
+tier = "common"
+weight = 6
+text = "Word had come to your elders that the sacred order of the march was broken and something was rising through the cracks; they sent you to bring back the last duke's ring, so that someone might learn at last what he had sworn and to whom."
+when = { class = ["priest"] }
+
+[[line]]
+id = "the_old_debts"
+tier = "common"
+weight = 6
+text = "Your partners had bought up the old debts of the duchy for almost nothing, and the ring was the one thing left worth collecting; you were sent to collect it."
+when = { class = ["merchant"] }
+
+[[line]]
+id = "grandmothers_claim"
+tier = "common"
+weight = 6
+text = "Your grandmother always said there was ducal blood in the family, from a match with the house of Ascmearc that nobody else remembered; when she died, you went to fetch the ring she said was yours by right."
+when = { class = ["aristocrat"] }
+tags = ["claimant"]
+
+[[line]]
+id = "the_company_that_never_formed"
+tier = "common"
+weight = 6
+text = "A captain of sellswords was raising a company to go into the march for the last duke's ring; the company never formed, but you went anyway."
+when = { class = ["warrior", "berserker"] }
+
+[[line]]
+id = "the_unsung_song"
+tier = "common"
+weight = 6
+text = "You wanted a song nobody had sung yet, and there was none bigger than the ring of the last duke of the Ascmearc and whoever would carry it out."
+when = { class = ["bard"] }
+
+[[line]]
+id = "the_sick_country"
+tier = "common"
+weight = 6
+text = "For years the beasts had come down out of the Ascmearc wrong, and the old folk said the rot began when its last duke broke his oaths; you went to find what was left of him, and of his ring."
+when = { class = ["ranger", "druid"] }
+
+[[line]]
+id = "what_a_ring_binds"
+tier = "common"
+weight = 6
+text = "The cunning folk say a ring that bound a lord to his oaths will bind other things too, once he is past keeping them; you went to learn which things."
+when = { class = ["witch"] }
+
+[[line]]
+id = "no_living_hand"
+tier = "common"
+weight = 6
+text = "A goldsmith beyond the mountains showed you a drawing of the dukes' ring and swore no living hand could make its like; you went to see whether that was true."
+when = { class = ["craftsperson"] }
+
+[[line]]
+id = "carried_without_wanting"
+tier = "common"
+weight = 6
+text = "Your teacher said a thing is mastered only when you can hold what you most want and not want it; you went for the one thing in the march every greedy hand reaches for."
+when = { class = ["ascetic"] }
+
+[[line]]
+id = "the_first_thread"
+tier = "common"
+weight = 3
+text = "You had heard that the last duke's crimes kept the whole march sick, and that his ring was the first thread to pull. Someone had to pull it."
+when = { band = { min = "good" } }
+
+[[line]]
+id = "no_heir"
+tier = "common"
+weight = 3
+text = "You had heard that the last duke of the Ascmearc still kept the ring of his line, and that he had no heir to leave it to. It seemed a waste."
+when = { band = { max = "evil" } }
+
+[[line]]
+id = "the_man_in_the_good_coat"
+tier = "common"
+weight = 3
+text = "A man in a good coat, who said he was the true heir of the dukes of Ascmearc and could prove it, paid you to bring him their ring, so that the proving might go easier."
+tags = ["pretender"]
