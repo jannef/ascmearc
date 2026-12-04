@@ -14,7 +14,12 @@
 //!   neighboring road, bridge, or location, and to the corner of every diagonal one (`road.rs`);
 //! - every side between two walkable cells has a **way**, two cells of open ground on the rim;
 //!   a road's or a way's place on a side is its **port** (`ports.rs`), a function of the world
-//!   both squares of the edge compute alike, so the road and the way meet across it;
+//!   both squares of the edge compute alike, so the road and the way meet across it. A side
+//!   whose neighbour cannot be walked (mountains, water, the map's rim) has none, unless a
+//!   walkable corner neighbour asks for one at that end, or the square would have no way out;
+//! - a diagonal road crosses at the corner, whose three rim cells every square meeting there
+//!   opens alike (the corner rule, `road.rs`); at a corner the four squares' levels meet at a
+//!   quarter each (`fields.rs`); mountains raise the rock towards their side;
 //! - the land's shape (woods, pines, crags, pools) is read from **world fields**, noise over the
 //!   whole world sampled at each cell's world coordinates (`noise.rs`, `fields.rs`), against the
 //!   land's levels, which blend towards the neighbors' near each side, so a tree line or a crag
@@ -26,7 +31,7 @@
 //! sealed (`land.rs`, the rim rule: the outermost row and column come only from fields and
 //! courses, so a retry never changes an edge). Then it keeps a glade clear around the middle (the
 //! arrival when the player did not come from a side), adds a pond and sometimes ruins (outdoor
-//! vaults), grows the land, makes sure every side's rim has ways out, then joins every walkable
+//! vaults), grows the land (a road that ends here runs on as a trail), then joins every walkable
 //! pocket to the middle (`reach.rs`); deer may graze, and a wild beast of the land roam (a
 //! forest's boar, a dense forest's lynx, the hills' badger). An attempt that fails validation is
 //! discarded and the next attempt's stream used. Integer-only; no hash-map iteration.
@@ -47,8 +52,8 @@ pub use reach::{arrival, arrival_opposite};
 
 use super::{GenError, MAX_ATTEMPTS, out_and_back};
 use crate::content::{
-    Content, CreatureId, CreatureSpawn, EdgeExit, LandDef, LandKind, Landscape, LevelKind,
-    LevelTemplate, LocalArea, TerrainId,
+    Content, CreatureId, CreatureSpawn, EdgeExit, FieldLevels, LandDef, LandKind, Landscape,
+    LevelKind, LevelTemplate, LocalArea, TerrainId,
 };
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
@@ -72,10 +77,39 @@ pub(super) struct Setting {
     pub rivers: Vec<(Dir, Dir)>,
     /// Sides with a lake beside them.
     pub lakes: Vec<Dir>,
-    /// The land of the neighboring cells (a road cell's: the land it is made as).
-    pub neighbors: Vec<(Dir, Landscape)>,
+    /// The field levels of the neighboring cells' land (a road cell's: the land it is made as;
+    /// a cell with no land of its own, the mountains: its terrain's `levels`).
+    pub neighbors: Vec<(Dir, FieldLevels)>,
+    /// The corners of the square a diagonal road crosses (from this cell to the diagonal one, or
+    /// between the two cells beside that corner): the corner rule opens them (`road.rs`).
+    pub crossings: Vec<Dir>,
     /// Where the area lies in the world: the run seed and its top-left cell's world coordinates.
     pub world: World,
+}
+
+/// Whether the overworld's road runs diagonally from cell `p` to cell `q`: `p` is a road cell
+/// with a local area, whose road runs to that corner (`road.rs`), and `q` a road, a bridge, or a
+/// location.
+fn road_to(content: &Content, overworld: &LevelTemplate, p: Pos, q: Pos) -> bool {
+    let def = |at: Pos| overworld.terrain.get(at).map(|t| content.terrain(*t));
+    def(p).is_some_and(|d| d.landscape == Some(Landscape::Road) && d.local.is_some())
+        && def(q).is_some_and(|d| d.stairs.is_some() || d.landscape == Some(Landscape::Road))
+}
+
+/// The corners of the square of overworld cell `pos` a diagonal road crosses: from the cell to
+/// the diagonal one, or between the two cells beside that corner, either way.
+fn crossings(content: &Content, overworld: &LevelTemplate, pos: Pos) -> Vec<Dir> {
+    [Dir::NE, Dir::SE, Dir::SW, Dir::NW]
+        .into_iter()
+        .filter(|corner| {
+            let (dx, dy) = corner.delta();
+            let at = |x: i32, y: i32| Pos::new(pos.x + x, pos.y + y);
+            let pairs = [(at(0, 0), at(dx, dy)), (at(dx, 0), at(0, dy))];
+            (pairs.iter()).any(|(a, b)| {
+                road_to(content, overworld, *a, *b) || road_to(content, overworld, *b, *a)
+            })
+        })
+        .collect()
 }
 
 /// The land a road cell at `pos` of `overworld` is made as, and its ground: the land of most of
@@ -118,16 +152,22 @@ impl Setting {
             rivers: Vec::new(),
             lakes: Vec::new(),
             neighbors: Vec::new(),
+            crossings: crossings(content, area.overworld, area.pos),
             world: World {
                 seed,
                 origin: Pos::new(area.pos.x * w, area.pos.y * h),
             },
         };
+        let levels = |land: Landscape| content.lands().get(land).map(|d| d.levels);
         for dir in Dir::ALL {
             let Some(t) = area.neighbor(dir) else {
                 continue;
             };
             let def = content.terrain(t);
+            // Mountains raise the height towards their side, so crags close most of it.
+            if let Some(l) = def.levels {
+                setting.neighbors.push((dir, l));
+            }
             if def.stairs.is_some() {
                 setting.roads.push(dir);
             }
@@ -136,8 +176,9 @@ impl Setting {
                     setting.roads.push(dir);
                     // Its land, as its own area is made, so the levels meet at the edge.
                     if let Some((land, _)) = road_land(content, area.overworld, area.pos.step(dir))
+                        && let Some(l) = levels(land)
                     {
-                        setting.neighbors.push((dir, land));
+                        setting.neighbors.push((dir, l));
                     }
                 }
                 Some(Landscape::River) => {
@@ -146,7 +187,7 @@ impl Setting {
                     setting.rivers.push((dir, flow));
                 }
                 Some(Landscape::Lake) => setting.lakes.push(dir),
-                Some(land) => setting.neighbors.push((dir, land)),
+                Some(land) => setting.neighbors.extend(levels(land).map(|l| (dir, l))),
                 None => {}
             }
         }
@@ -302,7 +343,8 @@ fn build<'c>(
     if setting.rivers.is_empty() && courses.chance(features.brook) {
         water::brook(&mut land, courses, &setting.roads);
     }
-    road::lay(&mut land, courses, &setting.roads, ports);
+    let junction = road::lay(&mut land, courses, &setting.roads, ports);
+    road::open_corners(&mut land, &setting.crossings);
     ports::lay(&mut land, ports);
     land.seal_rim();
     glade(&mut land, rng, features.kind, features.glade);
@@ -313,7 +355,13 @@ fn build<'c>(
         ruins(&mut land, rng);
     }
     cover::grow(&mut land, setting, features.kind, rng);
-    reach::open_rim(&mut land);
+    // A road that ends here thins to a trail past its junction (design §7.5).
+    if let Some(junction) = junction
+        && let Some(side) = road::dead_end(&setting.roads, ports)
+    {
+        reach::trail(&mut land, rng, junction, side);
+    }
+    reach::close_corners(&mut land);
     let start = reach::start(&land)?;
     reach::join(&mut land, start)?;
     let deer = rng.range(features.deer.0, features.deer.1);
@@ -447,3 +495,5 @@ fn graze(land: &mut Land, rng: &mut Rng, creature: CreatureId, count: i32, start
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod ways_tests;

@@ -101,6 +101,7 @@ impl Content {
                 travel_minutes: spec.travel_minutes,
                 local: resolve(file, &spec.local)?,
                 landscape: spec.landscape,
+                levels: spec.levels,
                 opens_to: resolve(file, &spec.opens_to)?,
                 closes_to: resolve(file, &spec.closes_to)?,
                 kicked_in: spec.sturdiness.filter(|_| spec.opens_to.is_some()),
@@ -195,6 +196,27 @@ impl Content {
         {
             return Err(err(format!(
                 "terrain `{}`: its local area ground must be walkable",
+                def.id
+            )));
+        }
+        if let Some(def) = defs.iter().find(|d| {
+            d.levels.is_some_and(|l| {
+                [l.canopy, l.age, l.height, l.wetness]
+                    .iter()
+                    .any(|n| !(0..=1000).contains(n))
+            })
+        }) {
+            return Err(err(format!(
+                "terrain `{}`: its `levels` run from 0 to 1000",
+                def.id
+            )));
+        }
+        if let Some(def) = defs
+            .iter()
+            .find(|d| d.levels.is_some() && d.local.is_some())
+        {
+            return Err(err(format!(
+                "terrain `{}` has a local area of its own: its levels are its land's (data/lands.toml)",
                 def.id
             )));
         }

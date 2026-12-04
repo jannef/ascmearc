@@ -107,7 +107,12 @@ cell:
 - Roads and paths meet across the edge. A road that leaves one area by its east side enters the
   next area's west side at the same place. Every side that borders another walkable cell has a
   gap of open ground two cells wide, and the next area has its gap at the same place. Neither
-  lies under a river or a lake.
+  lies under a river or a lake. A road that runs off diagonally crosses at the corner, and the
+  corner is open in every area that meets there. A road that ends in an area runs on as a trail.
+- Not every side has a way out. Towards mountains the ground rises into crags that close most of
+  that side, and the edge of the map has no way out at all. A side whose diagonal neighbour can be
+  walked keeps a gap at that end, so you can always leave towards a cell you can step to. Every
+  area has at least one way out.
 - A wood may hide a [boar](creatures.md#creature-boar), a deep wood a
   [lynx](creatures.md#creature-lynx), and the hills a [badger](creatures.md#creature-badger). These
   wild beasts leave you be unless you fall on them, and they are the kinds a ranger may keep as a

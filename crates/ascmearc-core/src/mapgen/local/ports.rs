@@ -13,7 +13,8 @@
 //!
 //! The **map** router decides which edges a course crosses from the hand-made overworld: a road
 //! port where both cells are road (or one a location), and a way, two cells of open ground, on
-//! every edge between two walkable cells.
+//! every edge between two walkable cells, and towards a walkable corner neighbour, so every square
+//! keeps a way out ([`route`]).
 
 use super::land::{Claim, Land};
 use super::water::Bands;
@@ -108,57 +109,104 @@ fn edge_key(pos: Pos, side: Dir) -> (u32, (i32, i32)) {
     (across, (first.x, first.y))
 }
 
+/// The straight sides, in the order ports are listed.
+const SIDES: [Dir; 4] = [Dir::N, Dir::E, Dir::S, Dir::W];
+
+/// The two corners of side `side`: the one at its west or north end, then the other.
+fn corners(side: Dir) -> [Dir; 2] {
+    match side {
+        Dir::N => [Dir::NW, Dir::NE],
+        Dir::S => [Dir::SW, Dir::SE],
+        Dir::W => [Dir::NW, Dir::SW],
+        _ => [Dir::NE, Dir::SE],
+    }
+}
+
+/// The offsets along a side where a way may start: anywhere (`None`), or within the quarter of
+/// the side at its west or north end (`Some(false)`) or its other end (`Some(true)`).
+type End = Option<bool>;
+
 /// The ports the routers give the square of `area` (whose overworld `setting` describes) on its
 /// four straight sides, side by side in the order N, E, S, W.
+///
+/// **Which sides keep a way out** (docs/design/level-generators.md §7.5), in order: (1) a way on
+/// every side whose neighbour is walkable; (2) a way on every other side one of whose corner
+/// neighbours is walkable, at that corner's end of the side (the overworld is walked diagonally
+/// too); (3) if that leaves none, one way on one side, chosen by a hash of the cell. A way on a
+/// side with no square across it is plain open ground on the rim, placed by the same hash. The
+/// map's rim has none.
 pub(super) fn route(content: &Content, area: &LocalArea<'_>, setting: &Setting) -> Vec<Port> {
     let seed = setting.world.seed;
     let bands = Bands::of(setting, SIZE);
-    let mut ports = Vec::new();
-    for side in [Dir::N, Dir::E, Dir::S, Dir::W] {
-        // The map's rim: no cell beyond, no port.
-        let Some(t) = area.neighbor(side) else {
-            continue;
+    let walkable = |d: Dir| (area.neighbor(d)).is_some_and(|t| content.terrain(t).walkable);
+    // The bands over each side, this square's and its neighbour's on the facing rim.
+    let covered: Vec<(Dir, Vec<bool>)> = (SIDES.iter())
+        .filter(|side| area.neighbor(**side).is_some())
+        .map(|&side| {
+            let theirs = (content.local_area_at(area.overworld, area.pos.step(side)))
+                .map(|beside| Setting::read(content, &beside, seed));
+            let theirs = theirs.as_ref().map(|s| Bands::of(s, SIZE));
+            let under = (0..length(SIZE, side))
+                .map(|o| {
+                    bands.covers(rim_cell(SIZE, side, o))
+                        || (theirs.as_ref())
+                            .is_some_and(|b| b.covers(rim_cell(SIZE, side.opposite(), o)))
+                })
+                .collect();
+            (side, under)
+        })
+        .collect();
+    let on = |side: Dir, kinds: &[PortKind], end: End| {
+        let Some((_, under)) = covered.iter().find(|(s, _)| *s == side) else {
+            return Vec::new();
         };
+        let key = edge_key(area.pos, side);
+        let covered = |o: i32| under.get(o as usize).copied().unwrap_or(true);
+        place(seed, key, (side, length(SIZE, side)), kinds, (covered, end))
+    };
+    let mut ports = Vec::new();
+    for side in SIDES {
         let mut kinds = Vec::new();
         if setting.roads.contains(&side) {
             kinds.push(PortKind::Road);
         }
-        if content.terrain(t).walkable {
+        if walkable(side) {
             kinds.push(PortKind::Way);
         }
-        if kinds.is_empty() {
-            continue;
+        ports.extend(on(side, &kinds, None));
+        if !walkable(side) {
+            for (end, corner) in corners(side).into_iter().enumerate() {
+                if walkable(corner) {
+                    ports.extend(on(side, &[PortKind::Way], Some(end == 1)));
+                }
+            }
         }
-        // The neighbour's bands, as its own square lays them, on its facing rim.
-        let theirs = (content.local_area_at(area.overworld, area.pos.step(side)))
-            .map(|beside| Setting::read(content, &beside, seed));
-        let theirs = theirs.as_ref().map(|s| Bands::of(s, SIZE));
-        let covered = |o: i32| {
-            bands.covers(rim_cell(SIZE, side, o))
-                || (theirs.as_ref()).is_some_and(|b| b.covers(rim_cell(SIZE, side.opposite(), o)))
-        };
-        let key = edge_key(area.pos, side);
-        ports.extend(place(
-            seed,
-            key,
-            (side, length(SIZE, side)),
-            &kinds,
-            covered,
-        ));
     }
+    if !ports.iter().any(|p| p.kind == PortKind::Way) {
+        let (x, y) = (area.pos.x, area.pos.y);
+        let first = crate::rng::lattice(seed, "way_out", 2, (x, y)) % 4;
+        if let Some(way) = (0..4)
+            .map(|i| SIDES[((first + i) % 4) as usize])
+            .find_map(|side| on(side, &[PortKind::Way], None).pop())
+        {
+            ports.push(way);
+        }
+    }
+    ports.sort_by_key(|p| SIDES.iter().position(|s| *s == p.side));
     ports
 }
 
 /// Places `kinds` (in [`PortKind::ALL`]'s order) on side `side`, `len` cells long, of the edge
 /// `key`: each among the offsets whose cells `covered` says no band covers, at least [`END`]
-/// from the side's ends and [`GAP`] from the ports before it, drawn by a hash of the seed, the
-/// edge, and the kind. A road keeps to the middle half of the side where it can.
+/// from the side's ends and [`GAP`] from the ports before it, a way within the quarter of the
+/// side at `end` if it names one, drawn by a hash of the seed, the edge, and the kind. A road
+/// keeps to the middle half of the side where it can.
 fn place(
     seed: u64,
     (across, cell): (u32, (i32, i32)),
     (side, len): (Dir, i32),
     kinds: &[PortKind],
-    covered: impl Fn(i32) -> bool,
+    (covered, end): (impl Fn(i32) -> bool, End),
 ) -> Vec<Port> {
     let mut placed: Vec<Port> = Vec::new();
     for kind in PortKind::ALL.into_iter().filter(|k| kinds.contains(k)) {
@@ -168,8 +216,13 @@ fn place(
                 .iter()
                 .all(|q| o + width + GAP <= q.at || q.at + q.kind.width() + GAP <= o)
         };
+        let at_end = |o: i32| match end {
+            None => true,
+            Some(false) => o < len / 4,
+            Some(true) => o + width > len - len / 4,
+        };
         let open: Vec<i32> = (END..=len - END - width)
-            .filter(|o| (*o..*o + width).all(|i| !covered(i)) && apart(*o))
+            .filter(|o| (*o..*o + width).all(|i| !covered(i)) && apart(*o) && at_end(*o))
             .collect();
         let middle: Vec<i32> = (open.iter().copied())
             .filter(|o| kind == PortKind::Road && *o >= len / 4 && *o + width <= len - len / 4)
@@ -226,7 +279,7 @@ mod tests {
         // A band over the side's first 15 cells.
         let kinds = [PortKind::Way, PortKind::Road];
         for cell in 0..200 {
-            let ports = place(3, (0, (cell, 9)), (Dir::E, 40), &kinds, |o| o < 15);
+            let ports = place(3, (0, (cell, 9)), (Dir::E, 40), &kinds, (|o| o < 15, None));
             assert_eq!(ports.len(), 2, "{ports:?}");
             assert_eq!(ports[0].kind, PortKind::Road, "roads first");
             for p in &ports {
@@ -236,7 +289,31 @@ mod tests {
             assert!(a + 2 + GAP <= b || b + 2 + GAP <= a, "{ports:?}");
         }
         // No room at all: no port.
-        assert!(place(3, (0, (1, 1)), (Dir::N, 80), &kinds, |_| true).is_empty());
+        assert!(place(3, (0, (1, 1)), (Dir::N, 80), &kinds, (|_| true, None)).is_empty());
+        // At one end: within its quarter.
+        for cell in 0..100 {
+            let way = [PortKind::Way];
+            let west = place(
+                3,
+                (1, (cell, 2)),
+                (Dir::N, 80),
+                &way,
+                (|_| false, Some(false)),
+            );
+            assert!(
+                west.len() == 1 && (END..20).contains(&west[0].at),
+                "{west:?}"
+            );
+            let east = place(
+                3,
+                (1, (cell, 2)),
+                (Dir::N, 80),
+                &way,
+                (|_| false, Some(true)),
+            );
+            assert!(east.len() == 1 && east[0].at + 2 > 60, "{east:?}");
+            assert!(east[0].at + 2 <= 80 - END, "{east:?}");
+        }
     }
 
     #[test]

@@ -1,9 +1,10 @@
 //! Getting around a local area: game trails, joining every walkable pocket to the rest (small
-//! ones are grown over instead), ways out on every side, and the checks every area must pass.
+//! ones are grown over instead), and the checks every area must pass.
 //!
-//! The rim is the world's (`land.rs`, the rim rule): nothing here clears a rim cell. A side's
-//! ways out are the walkable cells the rim already has ([`open_rim`] makes sure of enough, from
-//! hashes of their world cells), each joined to the inside by a way cleared inside.
+//! The rim is the world's (`land.rs`, the rim rule): nothing here clears a rim cell. The ways out
+//! are the walkable cells the rim already has: the way ports (`ports.rs`, which keep a way out on
+//! the sides §7.5 of docs/design/level-generators.md names) and whatever the fields leave open,
+//! each joined to the inside by a way cleared inside.
 
 use super::super::connect::{cheapest_path, flood};
 use super::land::{Claim, Land};
@@ -14,9 +15,6 @@ use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
 use std::collections::BTreeMap;
-
-/// Walkable cells every side must have at least, so the player can always walk off it.
-pub(super) const MIN_WAYS_OUT: usize = 3;
 
 /// Pockets this small are grown over rather than joined to the rest.
 const SMALL_POCKET: usize = 12;
@@ -78,8 +76,7 @@ pub(super) fn start(land: &Land) -> Option<Pos> {
 
 /// Makes every walkable cell reachable from `start` (4-connected, stricter than the player's
 /// 8-way steps): small pockets are grown over with what surrounds them, larger ones and any on
-/// the rim get a way cleared to the rest. Fails if a pocket cannot be joined, or a side is left
-/// with too few ways out.
+/// the rim get a way cleared to the rest. Fails if a pocket cannot be joined.
 pub(super) fn join(land: &mut Land, start: Pos) -> Option<()> {
     let (w, h) = (land.width(), land.height());
     for _ in 0..200 {
@@ -101,34 +98,13 @@ pub(super) fn join(land: &mut Land, start: Pos) -> Option<()> {
         let path = cheapest_path(w, h, &starts, |p| clearing_cost(land, p), |p| main[p], 2)?;
         clear(land, &path);
     }
-    let walkable = |p: Pos| land.is_walkable(p);
-    let short = [Dir::N, Dir::E, Dir::S, Dir::W]
-        .into_iter()
-        .any(|side| ways_out(w, h, side, walkable) < MIN_WAYS_OUT);
-    (!short).then_some(())
+    Some(())
 }
 
-/// Makes sure every side's rim has [`MIN_WAYS_OUT`] walkable cells besides its corners, opening
-/// the blocked ones no course laid with the lowest hash of their world cell; and closes a corner
-/// whose two rim neighbors are blocked, which nothing could join. A field pass: what it opens
-/// depends on the rim alone, so every attempt opens the same.
-pub(super) fn open_rim(land: &mut Land) {
+/// Closes a corner whose two rim neighbours are blocked, which nothing could join (a field
+/// pass: it depends on the rim alone, so every attempt closes the same).
+pub(super) fn close_corners(land: &mut Land) {
     let (w, h) = (land.width(), land.height());
-    for side in [Dir::N, Dir::E, Dir::S, Dir::W] {
-        let cells: Vec<Pos> = side_cells(w, h, side)
-            .into_iter()
-            .filter(|p| !corner(w, h, *p))
-            .collect();
-        let open = cells.iter().filter(|p| land.is_walkable(**p)).count();
-        let mut shut: Vec<(i32, Pos)> = (cells.iter())
-            .filter(|p| !land.is_walkable(**p) && land.claim(**p) == Claim::Rim)
-            .map(|p| (land.world.hash("rim_way", *p, 1 << 30), *p))
-            .collect();
-        shut.sort_unstable();
-        for (_, p) in shut.into_iter().take(MIN_WAYS_OUT.saturating_sub(open)) {
-            land.set_by_field(p, land.ground);
-        }
-    }
     for p in [
         Pos::new(0, 0),
         Pos::new(w - 1, 0),
@@ -148,11 +124,6 @@ pub(super) fn open_rim(land: &mut Land) {
             land.set_by_field(p, t);
         }
     }
-}
-
-/// Whether `p` is a corner of a `w`×`h` map.
-fn corner(w: i32, h: i32, p: Pos) -> bool {
-    (p.x == 0 || p.x == w - 1) && (p.y == 0 || p.y == h - 1)
 }
 
 /// The most common obstacle bordering `pocket` (the area's leafy tree if none).
@@ -187,19 +158,13 @@ fn side_cells(w: i32, h: i32, side: Dir) -> Vec<Pos> {
     }
 }
 
-/// Walkable cells on side `side`.
-fn ways_out(w: i32, h: i32, side: Dir, walkable: impl Fn(Pos) -> bool) -> usize {
-    (side_cells(w, h, side).into_iter())
-        .filter(|p| walkable(*p))
-        .count()
-}
-
 /// Why a generated local area is not acceptable.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Invalid {
     NoStart,
     Unreachable(Pos),
-    NoWayOut(Dir),
+    /// No walkable cell on the rim: no way out.
+    NoWayOut,
     BadFlow(Pos),
     BadPatrol(String),
     /// A port's rim cell is not what its port says.
@@ -209,8 +174,9 @@ pub(super) enum Invalid {
 }
 
 /// Checks a generated local area: the start is walkable; every walkable cell is reachable from it
-/// (4-connected); every side has ways out; every port's rim cells are what the port says (road
-/// or a bridge for a road, the area's open ground for a way) and joined to the inside; running
+/// (4-connected), so a walkable rim cell, which there must be, is joined to every arrival (§7.5:
+/// a way out); every port's rim cells are what the port says (road or a bridge for a road, the
+/// area's open ground for a way) and joined to the inside; running
 /// water and only running water has a flow; and patrols stay on walkable terrain and loop.
 pub(super) fn validate(
     level: &LevelTemplate,
@@ -228,10 +194,9 @@ pub(super) fn validate(
     if let Some((p, _)) = terrain.iter().find(|(p, _)| walkable(*p) && !reached[*p]) {
         return Err(Invalid::Unreachable(p));
     }
-    for side in [Dir::N, Dir::E, Dir::S, Dir::W] {
-        if ways_out(w, h, side, walkable) < MIN_WAYS_OUT {
-            return Err(Invalid::NoWayOut(side));
-        }
+    let on_rim = |p: Pos| p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1;
+    if !terrain.iter().any(|(p, _)| on_rim(p) && walkable(p)) {
+        return Err(Invalid::NoWayOut);
     }
     let road = super::Kit::resolve(content)
         .map(|k| [k.road, k.bridge])

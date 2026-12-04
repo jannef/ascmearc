@@ -1,7 +1,9 @@
 //! The road through a local area of a road cell: from a junction near the middle out to every
 //! road port (`ports.rs`: the place where the road crosses that side, which the square across
 //! computes alike) and to the corner of every diagonal neighbouring road or location, two cells
-//! wide, in gentle bends. Where it crosses water it becomes a bridge.
+//! wide, in gentle bends. Where it crosses water it becomes a bridge. A diagonal road crosses at
+//! the corner's three rim cells and nowhere else on the rim, and every square meeting at that
+//! corner opens them alike ([`open_corners`]).
 
 use super::land::{Claim, Land};
 use super::ports::{Port, PortKind};
@@ -40,17 +42,67 @@ pub(super) fn lay(land: &mut Land, rng: &mut Rng, ways: &[Dir], ports: &[Port]) 
             }
         }
     }
-    // A diagonal road keeps crossing at the corner cell.
+    // A diagonal road keeps crossing at the corner: it winds to the cell inside the corner, and
+    // the corner's three rim cells are road (the corner rule, [`open_corners`]).
     for way in corners {
-        let end = match way {
-            Dir::NE => Pos::new(w - 2, 0),
-            Dir::SE => Pos::new(w - 2, h - 1),
-            Dir::SW => Pos::new(0, h - 1),
-            _ => Pos::new(0, 0),
-        };
-        wind(land, rng, junction, end, true);
+        let (dx, dy) = way.delta();
+        let x = if dx < 0 { 1 } else { w - 2 };
+        let y = if dy < 0 { 1 } else { h - 2 };
+        wind(land, rng, junction, Pos::new(x, y), false);
+        for p in corner_cells((w, h), way) {
+            pave(land, p, true);
+        }
     }
     Some(junction)
+}
+
+/// The corner `corner` (NE, SE, SW, or NW) of a `w`×`h` square, and the rim cell beside it on
+/// each of its two sides: where a diagonal road crosses.
+fn corner_cells((w, h): (i32, i32), corner: Dir) -> [Pos; 3] {
+    let (dx, dy) = corner.delta();
+    let (x, y) = (
+        if dx < 0 { 0 } else { w - 1 },
+        if dy < 0 { 0 } else { h - 1 },
+    );
+    [Pos::new(x, y), Pos::new(x - dx, y), Pos::new(x, y - dy)]
+}
+
+/// **The corner rule** (docs/design/level-generators.md §7.3): where a diagonal road crosses a
+/// corner of the square (`crossed`, from the overworld: between this cell and the diagonal one,
+/// or between the two cells beside that corner), the corner's three rim cells are open in every
+/// square meeting there, so the rims facing each other carry on: the road's own square paves
+/// them (`lay`), the others lay open ground. Nothing else of a diagonal road reaches the rim.
+pub(super) fn open_corners(land: &mut Land, crossed: &[Dir]) {
+    let size = (land.width(), land.height());
+    for &corner in crossed {
+        for p in corner_cells(size, corner) {
+            if land.claim(p) != Claim::Fixed {
+                land.set(p, land.ground);
+                land.set_claim(p, Claim::Fixed);
+            }
+        }
+        let (dx, dy) = corner.delta();
+        let [c, ..] = corner_cells(size, corner);
+        land.claim_at_least(Pos::new(c.x - dx, c.y - dy), Claim::Clear);
+    }
+}
+
+/// The side a road that ends in the square runs on towards as a trail, past its junction: the
+/// one opposite its only way out (`ways`, directions on the overworld, and its road `ports`); a
+/// road with several ways out or none has none.
+pub(super) fn dead_end(ways: &[Dir], ports: &[Port]) -> Option<Dir> {
+    let corners = ways.iter().filter(|d| d.delta().0 != 0 && d.delta().1 != 0);
+    let sides = (ports.iter().filter(|p| p.kind == PortKind::Road)).map(|p| p.side);
+    let exits: Vec<Dir> = corners.copied().chain(sides).collect();
+    let [only] = exits[..] else {
+        return None;
+    };
+    let (dx, dy) = only.delta();
+    if dx != 0 && dy != 0 {
+        Dir::from_delta(-dx, 0)
+    } else {
+        Some(only.opposite())
+    }
 }
 
 /// A road from `from` to `to` in gentle bends, two cells wide; on the rim only if `rim`.
