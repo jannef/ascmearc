@@ -1,7 +1,8 @@
 //! The caster style a spell is cast in (#571, #1251): decided by the
 //! spell and the caster's armour, never by where it is aimed.
 //!
-//! Any spell cast in **armour that hinders casting** (`Actor::worn_spell_cost` above 0) is a
+//! Any spell cast in **armour that hinders casting** past the armoured grip's threshold
+//! ([`Actor::in_armoured_grip`]: `[somatic] grip_at`, before any ease; `hindrance.rs`) is a
 //! Battle caster's. Out of such armour, a spell that rolls to hit ([`SpellData::rolls_to_hit`])
 //! is a Toucher's when its shape is `touch` and a Sniper's otherwise (a ray, a bolt); every other
 //! spell (an area, a bolt that never misses, a heal, a buff, a hex) is cast in **no style**. The
@@ -17,7 +18,7 @@ impl Actor {
     /// The grip of the caster style its cast of `spell` is made in (module docs); `None` for
     /// none.
     pub fn spell_grip(&self, content: &Content, spell: &SpellData) -> Option<Grip> {
-        if self.worn_spell_cost(content) > 0 {
+        if self.in_armoured_grip(content) {
             Some(Grip::ArmouredSpell)
         } else if !spell.rolls_to_hit() {
             None

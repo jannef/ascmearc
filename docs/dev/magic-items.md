@@ -169,8 +169,8 @@ items' bonus counts) in the module `skill_reader` names; the shops' bargain read
 Vicious), `extra_damage` (an extra die: Heavy and the suffix of Wounding), and one per element
 (`fire_damage`, ...); the one-per-category rule stands. **The spell hooks** (A1, #629; `world/items/affix_spell_tests.rs`): `mana_cost` in
 `Actor::mana_cost` (joins Frugal caster's percent, 50 off at most), `spell_ease` in
-`Actor::worn_spell_cost` (each piece less its own, never below 0: a fully eased piece leaves the
-armoured grip), `spell_to_hit` in `Actor::spell_to_hit` (`world/magic/spell_rung.rs`), the spell
+`Actor::worn_spell_cost` (each piece's weight share less its own, never below 0; the armoured
+grip reads the hindrance before any ease, #2820), `spell_to_hit` in `Actor::spell_to_hit` (`world/magic/spell_rung.rs`), the spell
 hooks' items in `Actor::spell_mods` (`world/magic/spell_mods.rs`, beside the talents': `spell_rungs`,
 `spell_bonus` (Potent, +1 to +5 at item levels 3 to 40), `spell_sides`, `spell_dice`,
 `spell_reroll`, `wand_rungs`, `spell_reach` as cells of range or length beside School focus's,
@@ -180,8 +180,9 @@ an own cast only, `reflect::Shot::threat`). **The potion and wand hooks** (E2, #
 plus the worn, held to `[potion_kept] most` 50 (`data/rules/tuning.toml`) unless the talent alone is above it; `take_draught`
 draws only above 0), `wand_rungs` (of Wands) in `Actor::spell_mods` (beside Wand mastery's). Each hook's tests bring fixture affix files
 (`ContentFiles::insert("data/affixes/zz_fixture.toml", ...)`, as `magic/tests.rs` does).
-`spell_ease` is an item effect (local: the piece's own `spell_cost_percent`), allowed on body
-armour, helmets, and shields, and `may_roll` keeps it to objects with a `spell_cost_percent`.
+`spell_ease` is an item effect (local: whole points off the piece's own hindrance share, its
+weight's, `world/magic/hindrance.rs`), allowed on body armour, helmets, and shields, and
+`may_roll` keeps it to objects with a weight (every one of those hinders, #2820).
 **Pooled effects** (`Effect::is_pooled`: the four resource ones) name their pool in data
 (`resource = "stamina"`, `AffixDef::resource`), refused without one or with an unknown one, and
 left out when content has no resources (as skill affixes without skills; `content::affix::Lookups`
@@ -460,9 +461,9 @@ id on another rarity than unique, and a unique without its id.
   drop pool (`pool = true`), placed nowhere but the quarry. Mithril, of no better make (a make would add Defence and Protection past the owner's). Featherweight 70 stacks on mithril's own half (`Stack::weight`:
   `variant::weight`, then the affix), so it weighs 1,650 g, 15% of a steel shirt's 11,000;
   of Warding 5 (+5 Defence, as Deflection) and Hardened 5 (+5 Protection), both past their
-  ladders; Mage-wrought 10 takes all of chain mail's `spell_cost_percent` 10 off
-  (`Actor::worn_spell_cost`), the one way armour hinders casting (its cost, the miscast
-  difficulty, the armoured grip), so it hinders none. Its power is Negate 50. No new affix: the
+  ladders; Mage-wrought 10 takes all of its 1,650 g's 3.3 % hindrance off
+  (`Actor::worn_spell_cost`, #2820), the one way armour hinders casting (a somatic spell's cost
+  and miscast difficulty), so it hinders none, and 3 % is short of the armoured grip. Its power is Negate 50. No new affix: the
   four are the rollable ones with a unique's hand-set values, so no rollable pool changes.
   Tests: `world/combat/negate_tests.rs` (the weight, Defence and Protection, casting, a negated
   hit, a miss never rolling, loot never making one).

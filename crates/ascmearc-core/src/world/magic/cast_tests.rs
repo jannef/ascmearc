@@ -269,10 +269,11 @@ fn armour_makes_spells_dearer() {
     me.inventory.push(crate::object::Stack::new(plate, 1));
     let item = me.inventory.len() - 1;
     run(&mut w, &format!("equip:body:{item}"));
-    assert_eq!(w.state.player().armour_spell_cost(&content), 40);
-    // 6 × 1.8 × 1.4 = 15.12.
-    assert_eq!(w.state.player().spell_cost(&content, bolt), 15);
-    assert_eq!(w.perception().own_spell_cost(sp("arcane_bolt")), Some(15));
+    // 22 kg at 2 % a kilogram (#2820).
+    assert_eq!(w.state.player().armour_spell_cost(&content), 44);
+    // 6 × 1.8 × 1.44 = 15.55.
+    assert_eq!(w.state.player().spell_cost(&content, bolt), 16);
+    assert_eq!(w.perception().own_spell_cost(sp("arcane_bolt")), Some(16));
 }
 
 #[test]

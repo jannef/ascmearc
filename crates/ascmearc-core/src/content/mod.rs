@@ -235,6 +235,7 @@ mod skill;
 mod sky;
 mod slot;
 mod smite;
+mod somatic;
 mod song;
 pub mod sound;
 mod spell;
@@ -503,6 +504,7 @@ pub use skill::{OptionalSkill, SkillBook, SkillDef};
 pub use sky::{MoonDef, PHASE_ONE, STANDARD_SIZE};
 pub use slot::{MAX_SLOTS, SlotDef, SlotId};
 pub use smite::SmiteRules;
+pub use somatic::Somatic;
 pub use song::{SongCost, SongDef, SongId, Songs};
 pub use sound::{SoundLimits, SoundMap, SoundMix, Sounds, UiAct};
 pub use spell::{Bolt, Burst, BurstIce};
@@ -1221,6 +1223,13 @@ impl Content {
         content.room_effects.check_factions(&content.factions)?;
         // Objects before creatures: an animated type is generated from its body's object.
         content.load_objects(files)?;
+        // The armour hindrance (`[somatic]` of the spells' cost table) after the item classes.
+        if let Some(text) = files.get_optional("data/spells.toml") {
+            let somatic = somatic::parse("data/spells.toml", text, &content)?;
+            if let Some(rules) = content.spell_rules.as_mut() {
+                rules.somatic = somatic;
+            }
+        }
         // Stock after objects and skills: its rows name material groups and skills.
         content.stock = content.load_or_default(files)?;
         // The doors' pieces after the materials and the piece object.

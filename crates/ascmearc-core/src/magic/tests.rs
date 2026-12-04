@@ -736,11 +736,17 @@ fn system_effects_sum_and_pooled_ones_by_their_resource() {
             "{phrase} in {words:?}"
         );
     }
-    // Mage-wrought rolls only on a piece that hinders casting.
+    // Mage-wrought rolls only on a piece that hinders casting: every one with a weight, light
+    // armour too (#2820).
     let a = c.affixes().get("fixture_mage_wrought").expect("fixture");
     let body = |id: &str| c.object(object(&c, id));
     assert!(may_roll(a, ItemKind::Body, body("chain_mail")));
-    assert!(!may_roll(a, ItemKind::Body, body("leather_jerkin")));
+    assert!(may_roll(a, ItemKind::Body, body("leather_jerkin")));
+    let weightless = crate::content::ObjectDef {
+        weight: 0,
+        ..body("leather_jerkin").clone()
+    };
+    assert!(!may_roll(a, ItemKind::Body, &weightless));
 }
 
 /// The flat roll: evenly among every tier the item level reaches, tier 1 to the highest; past
@@ -855,8 +861,8 @@ fn reader(effect: Effect) -> (&'static str, &'static str) {
         Effect::Carry => ("burden.rs", include_str!("../burden.rs")),
         Effect::Stealth => ("noise.rs", include_str!("../noise.rs")),
         Effect::SpellEase => (
-            "world/magic/cast.rs",
-            include_str!("../world/magic/cast.rs"),
+            "world/magic/hindrance.rs",
+            include_str!("../world/magic/hindrance.rs"),
         ),
         Effect::SpellToHit | Effect::SpellThreat => (
             "world/magic/spell_rung.rs",

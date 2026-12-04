@@ -194,7 +194,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 - How weapons are held, as skills with the weapon skills' values, marks, and benefits (after AD&D 2e's *Complete Fighter's Handbook*). One grip is at most one style.
 - The styles: Duelist, Twin Blades, Great Weapon, Sword and Board, Two Shields (hidden until practised), Marksman, Skirmisher, Brawler, Staff Fighter, and the caster styles Sniper, Toucher, and Battle caster.
-- The spell decides the caster style: in armour that hinders casting, Battle caster; otherwise a spell that rolls to hit is a Toucher's when a touch, a Sniper's else. Every other spell is in no style.
+- The spell decides the caster style: in armour heavy enough to hinder casting past the armoured grip's threshold, Battle caster; otherwise a spell that rolls to hit is a Toucher's when a touch, a Sniper's else. Every other spell is in no style.
 - A style's benefits add to the weapon skill's, only in the style's grip. Every attack trains both.
 - Two weapons: both hands strike, each at a penalty that Twin Blades eases, as one action.
 - Kicks are fought in no style.

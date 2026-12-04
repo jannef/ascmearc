@@ -161,8 +161,11 @@ cast path shares.
   design left open are under "Choices" below):
   - **Cost**, the one hook `Actor::spell_cost(content, spell)` (decisions 1 and 10): `SpellRules::mana` (`max(floor, level)`, or the spell's own `mana`, ×
     `shape_cost(shape, its own radius)` × the resolution's `cost` ×
-    (100 + `Actor::armour_spell_cost`, the summed `spell_cost_percent` of what is worn, each
-    piece's less its own Mage-wrought `spell_ease`, never below 0: `Actor::worn_spell_cost`) / 100³,
+    (100 + `Actor::spell_hindrance`: for a spell with a somatic component the armour hindrance,
+    `Actor::armour_spell_cost`, else 0; `world/magic/hindrance.rs`, #2820: each worn or held
+    piece of a `[somatic] classes` item class hinders `per_kg` tenths of a percent a kilogram
+    of its real weight, less its own Mage-wrought `spell_ease` in whole points, never below 0,
+    summed and rounded down once, `Actor::worn_spell_cost`, then Battle caster's ease) / 100³,
     rounded to the nearest once, at least 1), then `MagicMods::spell_mana_with`:
     `spell_mana_percent` (Archmage −50, Empower −10) plus School focus's cost for a spell of
     its tag (`MagicMods::spell_mods(tags)`) and the rank's `mana_off` (the `cost` field of
@@ -302,7 +305,7 @@ cast path shares.
     draws are keyed by name (`miscast/check/{key}`, `miscast/total/{key}`).
   - **The check** (`Actor::cast_bonus`, `Actor::cast_difficulty`, `check::roll`): the stat's
     modifier + `VigourMods::check(stat)` + `skill_effect(Effect::Cast)`, against
-    `MiscastRules::difficulty(level, armour_spell_cost, rank)`, `rank` the caster's
+    `MiscastRules::difficulty(level, spell_hindrance, rank)` (a spoken-only spell's hindrance is 0), `rank` the caster's
     `Actor::spell_rank` (1 for a spell it does not hold: a creature's), less `rank_ease` a rank
     above the first. No sure ends (`check::makes`, #2578): a bonus that reaches the difficulty on a natural 2
     never miscasts.

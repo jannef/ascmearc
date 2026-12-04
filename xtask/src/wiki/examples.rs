@@ -1,5 +1,5 @@
 //! The worked examples on the wiki's pages (`> **Example: ...**` boxes on Combat, Stats, Burden,
-//! Skills, Mana, Enchanting, Food, Piety, Fire, and Sneak attacks; #1578, #1669, #1825) are hand-written. These tests rebuild
+//! Skills, Mana, Enchanting, Food, Piety, Fire, Spellcasting, and Sneak attacks; #1578, #1669, #1825) are hand-written. These tests rebuild
 //! each example's character through `ascmearc-core`, as `ascmearc-cli dump --character ...
 //! --layers stats,attacks` does, or its hypothetical one through the same rules, and check that every
 //! number the box states is the number the game computes: each check is a phrase the box must
@@ -1113,4 +1113,54 @@ fn fire_a_tree_in_the_rain() {
         &block,
         &format!("only those {} seconds, short of its {wait}", grass.burns),
     );
+}
+
+#[test]
+fn spellcasting_a_paladins_kit() {
+    let content = content();
+    let block = example("spellcasting.md", "a paladin's kit");
+    let world = run(&content, "human,male,paladin");
+    let view = world.perception();
+    let rules = (content.spell_rules().and_then(|r| r.somatic.as_ref())).expect("[somatic]");
+    let mut tenths = 0;
+    let mut grams = 0;
+    for (object, said) in [
+        ("leather_jerkin", "hardened leather jerkin"),
+        ("iron_helm", "iron helm"),
+        ("gauntlets", "gauntlets"),
+        ("small_shield", "small shield"),
+    ] {
+        let id = content.object_id(object).expect(object);
+        let worn = (view.equipment().items().into_iter())
+            .map(|(_, i)| &view.inventory()[i])
+            .find(|s| s.object == id)
+            .unwrap_or_else(|| panic!("the paladin wears a {object}"));
+        assert!(rules.hinders(content.object(id)), "{object}");
+        let weight = worn.weight(&content);
+        grams += weight;
+        tenths += rules.share(weight);
+        says(&block, &format!("{said} ({})", format_weight(weight)));
+    }
+    let hindrance = u32::try_from(tenths / 10).expect("a percent");
+    says(
+        &block,
+        &format!("{}, a hindrance of {hindrance} %", format_weight(grams)),
+    );
+    says(&block, &format!("costs up to {hindrance} % more"));
+    // Battle caster's ease at the paladin's start (value 10, a few percent off) leaves 10 to 19.
+    let spark = content.spell(content.spell_id("spark").expect("spark"));
+    let miscast = content.miscast_rules().expect("miscast.toml");
+    let harder =
+        miscast.difficulty(spark.level, hindrance, 1) - miscast.difficulty(spark.level, 0, 1);
+    says(&block, &format!("is {harder} harder to cast cleanly"));
+    let blessing = content.spell(content.spell_id("blessing").expect("blessing"));
+    assert!(
+        !(blessing.components).contains(&ascmearc_core::content::Component::Somatic),
+        "Blessing is words alone"
+    );
+    says(&block, "Blessing, words alone, costs the same");
+    assert!(hindrance >= rules.grip_at);
+    let battle = (content.weapon_skills().id("battle_caster")).expect("Battle caster");
+    assert!(view.own_styles_in_use().contains(&battle));
+    says(&block, "is a Battle caster's");
 }

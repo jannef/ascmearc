@@ -9,8 +9,9 @@
 # a spell of a level may do: its own data does.
 #
 # A cast's mana (the one cost, magic design §5): the spell's base mana, × its shape's percent (a
-# burst's at its radius), × its resolution's `cost` percent, × (100 + the `spell_cost_percent` of
-# the armour worn) %, rounded to the nearest and at least 1; then the talents (Archmage, Empower,
+# burst's at its radius), × its resolution's `cost` percent, × (100 + the hindrance of the armour
+# worn, `[somatic]` below, for a spell with a somatic component) %, rounded to the nearest and at
+# least 1; then the talents (Archmage, Empower,
 # Brimming, School focus, Frugal caster), the spell's rank (spells/README.toml `[spell.ranks]`,
 # `mana_off`), and the items (of Thrift). A spell's own `mana` (Identify's)
 # stands in for its level, shape, and resolution: a known spell costs the same whoever casts it,
@@ -52,6 +53,20 @@ touch = { cost = 70 }
 
 [mana]
 floor = 4
+
+# [somatic]: how the armour worn hinders a spell's gestures (the spell components design §5,
+# #2820). The caster's **hindrance**, in percent: for each worn piece of an item class in
+# `classes`, its share is its weight in grams × `per_kg` ÷ 1000 tenths of a percent (its real
+# weight: a mithril piece hinders half as much as steel), less its own Mage-wrought `spell_ease`
+# (whole points, never below 0); the shares summed and rounded down once to whole percent, then
+# Battle caster's `armour` ease. Only a spell with a somatic component pays it: its mana cost ×
+# (100 + hindrance) %, and its miscast difficulty + 1 per `armour_percent` (miscast.toml). From
+# `grip_at` percent, read before any ease (the armour you stand in, not how well you wear it),
+# every spell, verbal or somatic, is cast in the armoured grip (Battle caster).
+[somatic]
+classes = ["body_armour", "helmets", "gloves", "boots", "shields"]
+per_kg = 20     # tenths of a percent per kilogram worn (2 %)
+grip_at = 10    # the hindrance (before any ease) from which spells are cast in the armoured grip
 
 # [types]: what every spell of a damage type does beyond its damage, whether cast from mana, a
 # scroll, or a wand (the spell types design docs/design/spell-types-and-new-spells.md §3, §4). It

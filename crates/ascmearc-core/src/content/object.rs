@@ -24,8 +24,8 @@
 //! `armour` bonus and the most Dexterity bonus it allows (`max_dex`), and its `protection` (the
 //! damage it soaks off every hit, which adds up across what is worn); a shield its `shield` bonus,
 //! and the `bash` dice of a blow with it (the shield bash). A weapon or
-//! a missile may have `penetration`: that much of a target's Protection it ignores. Armour and
-//! shields may have `spell_cost_percent`: worn, a spell costs that much more mana (what is worn adds up).
+//! a missile may have `penetration`: that much of a target's Protection it ignores. Worn armour
+//! hinders a spell's gestures by its weight (`[somatic]` of `data/spells.toml`).
 //!
 //! Damage types: every weapon (and a shield that bashes) names the
 //! kind of damage it does (`damage_type`, an id in `data/damage_types.toml`, or two: a sword's
@@ -215,9 +215,6 @@ pub(super) struct ObjectSpec {
     /// Damage it soaks off every hit while worn (Protection; armour, never a shield).
     #[serde(default)]
     pub protection: i32,
-    /// Percent more mana a spell costs while it is worn (heavy armour, a big shield).
-    #[serde(default)]
-    pub spell_cost_percent: u16,
     /// Defence while held (the Shield category).
     #[serde(default)]
     pub shield: i32,
@@ -362,8 +359,6 @@ pub struct ObjectDef {
     /// While worn, the damage it soaks off every hit: its Protection, which adds up with the
     /// rest of what is worn.
     pub protection: i32,
-    /// While worn, percent more mana a spell costs; what is worn adds up.
-    pub spell_cost_percent: u16,
     /// Defence while held: its Shield bonus.
     pub shield: i32,
     /// What a bash with it does, if it is a shield one can bash with.
@@ -527,7 +522,6 @@ impl ObjectDef {
             armour: 0,
             max_dex: None,
             protection: 0,
-            spell_cost_percent: 0,
             shield: 0,
             bash: None,
             penetration: 0,
@@ -884,7 +878,6 @@ impl ObjectSpec {
             armour: self.armour,
             max_dex: self.max_dex,
             protection: self.protection,
-            spell_cost_percent: self.spell_cost_percent,
             shield: self.shield,
             bash,
             penetration: self.penetration,
@@ -1159,14 +1152,11 @@ impl ObjectSpec {
         Ok(())
     }
 
-    /// Protection and `spell_cost_percent` are for things worn (`slot`), and penetration for
+    /// Protection is for things worn (`slot`), and penetration for
     /// weapons and ammunition.
     fn check_protection(&self) -> Result<(), String> {
         if self.protection != 0 && self.slot.is_none() {
             return Err("`protection` is for armour worn (`slot`)".into());
-        }
-        if self.spell_cost_percent > 0 && self.slot.is_none() {
-            return Err("`spell_cost_percent` is for things worn (`slot`)".into());
         }
         if self.penetration != 0 && self.damage.is_none() && self.ammo.is_none() {
             return Err("`penetration` is for weapons (`damage`) and ammunition (`ammo`)".into());
@@ -1312,7 +1302,6 @@ mod tests {
             armour: 0,
             max_dex: None,
             protection: 0,
-            spell_cost_percent: 0,
             shield: 0,
             bash: None,
             penetration: 0,

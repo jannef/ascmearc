@@ -300,7 +300,8 @@ pub(crate) fn may_roll_on(a: &AffixDef, def: &ObjectDef) -> bool {
         Effect::MaxDex => def.max_dex.is_some(),
         Effect::Armour => def.armour > 0,
         Effect::Shield => def.shield > 0,
-        Effect::SpellEase => def.spell_cost_percent > 0,
+        // Every piece with a weight hinders casting by it (`world/magic/hindrance.rs`).
+        Effect::SpellEase => def.weight > 0,
         _ => true,
     }
 }

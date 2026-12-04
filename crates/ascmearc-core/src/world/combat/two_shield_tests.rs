@@ -86,7 +86,12 @@ fn a_shield_fits_either_hand_and_goes_to_the_off_hand_first() {
     let w = priest();
     let me = w.state.player();
     assert_eq!(me.grip(w.content()).map(|g| g.0), Some(Grip::TwoShields));
-    assert_eq!(me.styles_in_use(w.content()), vec![style(&w)]);
+    // Two small shields weigh 5 kg: a hindrance of 10 %, the armoured grip's (#2820), so Battle
+    // caster is in use beside them.
+    let battle = (w.content().weapon_skills().id("battle_caster")).expect("Battle caster");
+    let mut both = vec![style(&w), battle];
+    both.sort_unstable();
+    assert_eq!(me.styles_in_use(w.content()), both);
 }
 
 #[test]

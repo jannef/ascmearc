@@ -84,11 +84,17 @@ fn shares_follow_the_weights_and_tiers_roll_flat() {
             }
         }
         // The flat roll: each tier reached within four standard deviations of an even share of
-        // the affix's picks (binomial, one in the number reached).
+        // the affix's picks (binomial, one in the number reached). The normal bound holds only
+        // where a tier expects at least 5 picks: below that (a bane's tier 6 of 11 picks at
+        // level 32) the binomial's tail is far wider than four deviations, and any change to the
+        // loot stream could trip it by chance alone (#2820).
         for (id, picks) in &tiers {
             let n = f64::from(picks.iter().sum::<u32>());
             let p = 1.0 / picks.len() as f64;
             let expected = n * p;
+            if expected < 5.0 {
+                continue;
+            }
             let slack = 4.0 * (n * p * (1.0 - p)).sqrt() + 1.0;
             for (i, got) in picks.iter().enumerate() {
                 if (f64::from(*got) - expected).abs() > slack {
