@@ -82,7 +82,8 @@ impl CharactersScreen {
     /// summary's campaign known, `In Cēaptūn (The Ascmearc).`
     fn place(&self, summary: &Summary) -> String {
         let name = self.places.get(self.selected).cloned().unwrap_or_default();
-        let place = ("place", Arg::text(name));
+        // A proper name, so a sentence lowers its own article ("In the Hub.").
+        let place = ("place", Phrase::literal(name).into());
         if self.campaigns && !summary.campaign.is_empty() {
             let campaign = ("campaign", Arg::text(summary.campaign.as_str()));
             ui_with(T::PLACE_CAMPAIGN, &[place, campaign])

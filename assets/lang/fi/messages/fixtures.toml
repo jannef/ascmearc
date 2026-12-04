@@ -23,7 +23,7 @@ doors_slam = { text = "Ovet paiskautuvat kiinni!", of = "fbe0a5" }
 drink = { text = "Kauhot vettä kämmeniisi ja juot lähteestä.", of = "416421" }
 drink_broken_by = { text = "{came:bare}; lopetat juomisen.", of = "8279a7" }
 epitaph = { text = "Tässä lepää {name:bare}, {death:bare}.", of = "3bcf2d" }
-fall_to = { text = "Putoat alas {place:ill}.", of = "be4ea0" }
+fall_to = { text = "Putoat alas {place:ill}.", of = "17dd90" }
 # Existential ("täällä on …"): one thing in the nominative, a mass and a plural word in the
 # partitive ("nuolia").
 feature_here = { text = "Täällä on {what:counted_nom}.", of = "3a3888" }

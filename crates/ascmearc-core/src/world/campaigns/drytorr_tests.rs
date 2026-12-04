@@ -367,7 +367,7 @@ fn from_holtwic_to_the_top_and_the_hand_in_replays_exactly() {
     }
     act(&mut w, &mut replay, "ascend");
     assert_eq!(w.perception().level_id(), "drytorr_top");
-    assert!(heard(&w, "You climb the stairs to The Top of Drȳtorr."));
+    assert!(heard(&w, "You climb the stairs to the Top of Drȳtorr."));
     walk_to(&mut w, &mut replay, ORDGAR.step(Dir::W));
     act(&mut w, &mut replay, &format!("ask:E:quest-{ROWAN}"));
     assert_eq!(stage(&w, ROWAN), Some(Stage::Done));

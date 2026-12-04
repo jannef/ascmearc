@@ -119,7 +119,7 @@ text = "You know {who:the} {who:is} {parts:and}."
 
 # The ground's way on: `to`, where the stairs or the location lead.
 [leading_to]
-text = ", leading to {to:bare}"
+text = ", leading to {to:the}"
 
 # The line said as one: the cell's sentence, `far_below`, and the data's notes after it, each
 # said in turn.
@@ -148,7 +148,7 @@ text = ", partly dug"
 
 # A named place's name after its ground: `place`.
 [place]
-text = ", {place:bare}"
+text = ", {place:the}"
 
 # What a creature has ready: `what`, the stacks.
 [ready]

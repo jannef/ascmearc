@@ -50,7 +50,7 @@ fn leaves(w: &mut World) {
     assert_eq!(act(w, "ascend"), [true]);
     assert_eq!(w.state.current_level, "ascmearc");
     assert_eq!(w.player_pos(), TOWN_CELL);
-    assert_eq!(last(w), "You return to The Ascmearc.");
+    assert_eq!(last(w), "You return to the Ascmearc.");
 }
 
 #[test]

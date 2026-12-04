@@ -577,8 +577,10 @@ impl Morphology for En {
             }
         };
         // A definite name is one of its kind: a sentence's "a" is its "the" ("You pick up the
-        // Grim Bite"); a list's count says it bare ("Grim Bite, a long sword").
-        let a = || match phrase.definite && phrase.owner.is_none() {
+        // Grim Bite"); a list's count says it bare ("Grim Bite, a long sword"). A name, like
+        // its "the", lowers its own capital article in a sentence ("You see the Hounds").
+        let name = w.proper && phrase.count == 1;
+        let a = || match (phrase.definite || name) && phrase.owner.is_none() {
             true => the(),
             false => counted(),
         };
@@ -883,6 +885,10 @@ mod tests {
         assert_eq!(form(&march, "the"), "the Ascmearc");
         assert_eq!(form(&march, "poss"), "the Ascmearc's");
         assert_eq!(form(&march, "bare"), "The Ascmearc");
+        // `a` is a sentence's form too; `counted`, a list row's, says it as written.
+        assert_eq!(form(&march, "a"), "the Ascmearc");
+        assert_eq!(form(&march, "counted"), "The Ascmearc");
+        assert_eq!(form(&Phrase::literal("Agnes"), "a"), "Agnes");
     }
 
     #[test]

@@ -50,7 +50,7 @@ stand_fast = { text = "Seisot lujana paikallasi.", of = "0121fd" }
 tread_over_trap = { text = "Astut {trap:counted_gen} yli, eikä se laukea.", of = "a32251" }
 
 # The Ring power (#2127, the Kettle Hat): a blow lands on the helm's wearer.
-rings_helm = { text = "{who:Gen} kypärä kumahtaa kuin lyöty pata!", of = "101ada" }
+rings_helm = { text = "{who:Gen} kypärä kumahtaa kuin lyöty pata!", of = "fea53a" }
 rings_your_helm = { text = "Kypäräsi kumahtaa kuin lyöty pata!", of = "8dc87f" }
 
 # The Scars power (#2137, Scarhide): a critical hit on the player scars what they wear.
