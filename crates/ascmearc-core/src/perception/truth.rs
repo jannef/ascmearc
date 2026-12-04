@@ -47,7 +47,7 @@ enum AltarPrayer {
     Spent,
     /// An old altar: the gamble, open to anyone.
     Gamble,
-    /// A living altar: theirs, the other side's (heresy), or one a faith of no side prays at.
+    /// A living altar: theirs, the other side's (heresy), or another faith's (refused).
     Living(crate::content::Relation),
 }
 

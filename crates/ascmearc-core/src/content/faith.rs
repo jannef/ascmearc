@@ -12,9 +12,8 @@
 //! A faith's **side** is good (a goodly faith), evil (a wicked one), or none: by its face (holy
 //! good, dark evil, none none) unless its file sets `side` (`good`, `evil`, or `unaligned`). Only
 //! an altar of the faith itself is its faithful's own (`content/altar.rs`); one of the other side
-//! is heresy (`world/faith/heresy.rs`), and any other faith's, of its side or crude, refuses the
-//! prayer. An altar named for it glows with its `glow` and is described by its
-//! `altar_description`.
+//! is heresy (`world/faith/heresy.rs`), and any other faith's living altar refuses the prayer.
+//! An altar named for it glows with its `glow` and is described by its `altar_description`.
 //!
 //! The table is optional: without it nobody has a faith, and a race may not name one.
 
@@ -59,7 +58,7 @@ pub enum Listens {
     /// Anywhere.
     #[default]
     Anywhere,
-    /// Only beside a living altar, at the plain price (the Big Ones).
+    /// Only at its own living altar, at the plain price (the Big Ones).
     Altar,
 }
 
