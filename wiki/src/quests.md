@@ -161,12 +161,13 @@ What a quest asks you to bring or deliver can never be taken from you. A
 [Divine wrath](prayer.md#divine-wrath) and an [altar](altars-forges-springs.md)'s curse that
 take your most precious thing take the next most precious instead. No harm reaches such an item
 either (see [Protected items](materials.md#protected-items)). Food a quest asks for never
-[rots](food.md#food-spoils) away in your pack, though it does go rotten, and a beast you
-[tame](companions.md#taming) is never fed it.
+[rots](food.md#food-spoils) away, in your pack or where you dropped it, though it does go
+rotten, and a beast you [tame](companions.md#taming) is never fed it.
 
 Nor can you lose it by a slip of the keys. A [shop](shops.md#selling) will not buy it or make an
-offer for it, and you cannot throw it, [shoot](ranged.md#shooting-and-throwing) it, or hand it to
-anyone: "You keep a silver chalice for a quest." You can still drop it, and pick it up again.
+offer for it, and you cannot throw it, [shoot](ranged.md#shooting-and-throwing) it, hand it to
+anyone, or use it up [making something](crafting.md): "You keep a silver chalice for a quest."
+You can still drop it, and pick it up again.
 
 This holds until the quest is done for good.
 

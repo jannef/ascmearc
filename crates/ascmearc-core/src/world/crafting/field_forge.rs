@@ -3,7 +3,8 @@
 //! (`use:field_forge:E`).
 //!
 //! - **Takes**: one ingot of any metal carried (a [`crate::piece`] of a material of the `metal`
-//!   group, the first such stack in the pack that is not unpaid goods), spent at the end.
+//!   group, the first such stack in the pack that is not unpaid goods), spent at the end; a
+//!   quest's object refused ("You keep an iron ingot for a quest.", `untakeable.rs`).
 //! - **The cell**: the one the way named, beside the player: open ground ([`open_ground`]:
 //!   walkable floor that is no door, chest, stairs, grave, water, ice, glowing fungus, or shop
 //!   floor), with nobody on it, no trap the player knows of, and nothing lying there; a cell of
@@ -153,8 +154,8 @@ impl World {
     }
 
     /// The player begins to set an ingot on a heap of stones the way `dir`; refused, taking no
-    /// time, without the talent, on the overworld, without an ingot, or where the ground will not
-    /// take it (module docs).
+    /// time, without the talent, on the overworld, without an ingot, with a quest's object as the
+    /// ingot, or where the ground will not take it (module docs).
     pub(in crate::world) fn start_field_forge(&mut self, dir: Dir) -> Spent {
         let content = self.content.clone();
         let Some(seconds) = self.state.player().talent_mods(&content).craft.field_forge else {
@@ -164,8 +165,12 @@ impl World {
             self.say(msg::crafting::CANNOT_FORGE_OUT_HERE);
             return Spent::Nothing;
         }
-        if self.ingot().is_none() {
+        let Some(item) = self.ingot() else {
             self.say(msg::crafting::NO_INGOT);
+            return Spent::Nothing;
+        };
+        // A quest's object is never used up (`untakeable.rs`): "You keep … for a quest."
+        if self.keeps_for_quest(item) {
             return Spent::Nothing;
         }
         let at = self.player_pos().step(dir);
