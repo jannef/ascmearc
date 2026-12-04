@@ -241,12 +241,13 @@ fn the_other_sides_altar_and_an_old_one_take_no_worship() {
 
 #[test]
 fn the_big_ones_worship_only_at_their_own_altar() {
-    // Their one prayer spent, below 0: worship at their own altar, in its kind's face (the dark).
+    // Their one prayer spent, below 0: worship at their own altar, in its kind's face (the alien
+    // one, #2887; it was the dark's before).
     let mut w = at(&own("big_ones"), "big_ones", -50);
     let worship = rules(&w);
     hurt(&mut w);
     pray(&mut w);
-    assert!(said(&w, "You bow to the dark."));
+    assert!(said(&w, "You hum with the stones."));
     assert_eq!(piety(&w), -50 + worship.piety);
     // Another faith's altar takes none (#2808).
     let mut w = at(&own("mynster"), "big_ones", -50);
