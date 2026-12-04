@@ -163,8 +163,9 @@ cases! {
         ..BASE
     },
     // A priest at level 60 (#886): the prayer still the Bede, for the level gives it nothing
-    // (#2204: the standing does), chosen, in the Faith group after the class's Consecrate and
-    // Sanctuary (#2179).
+    // (#2204: the standing does), chosen, in the Faith group after the class's rite and
+    // Sanctuary (#2179). Their birth star starts them at -75, so the rite is Defile though they
+    // are of the Mynster: the sign of the alignment, not the faith, holds it (#2924).
     abilities_priest_60: Case {
         name: "abilities-priest-60",
         character: Some("human,male,priest"),
@@ -176,8 +177,8 @@ cases! {
         ..BASE
     },
     // A drow priestess of the Weaver, a wicked faith, at level 60 (#2197): Defile in
-    // Consecrate's place, chosen, its description below; a priest holds the rite of their
-    // faith's side only.
+    // Consecrate's place, chosen, its description below; a priest holds the rite of the side
+    // their alignment leans to only.
     abilities_priest_dark_60: Case {
         name: "abilities-priest-dark-60",
         character: Some("drow,female,priest"),

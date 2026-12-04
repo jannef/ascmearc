@@ -17,8 +17,8 @@ than 6. For example, Presence 12 holds 11 at level 1, and Presence 16 holds 16 a
   wrath and mercy are paid from the one pool.
 - The blow that hits you builds its point first, so 3 zeal is enough for Retribution to answer it.
   With [Zealot](talents-body.md#talent-zealot) you need 2, and every blow that hits you builds 2.
-- A holy gift that does not answer (because you are not Kind or better, see
-  [Alignment](alignment.md)) spends none.
+- A holy power is gone while your alignment is 0 or below (see
+  [Alignment](alignment.md#what-it-changes)), so it spends none.
 - **A deed that moves you toward evil** (see [Alignment](alignment.md)) empties the pool at once:
   "Your zeal deserts you."
 

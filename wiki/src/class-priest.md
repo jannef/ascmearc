@@ -12,8 +12,7 @@ You fight with mace and buckler and heal yourself. Your
 what it can mend follows your [standing](piety.md#your-standing) with your god, not your level
 (see [What it mends](prayer.md#what-it-mends)). You start with no
 [faith](character.md#your-faith): take one up at its [altar](altars-forges-springs.md#taking-up-a-faith)
-first, and until then your prayer, Consecrate, Defile, and Sanctuary wait. Your spells work from
-the start. Every answer costs some of your god's regard (the
+first, and until then your prayer waits. Your spells and Sanctuary work from the start. Every answer costs some of your god's regard (the
 [price](prayer.md#the-price)), and a god asked too often grows wrathful. Save your mana for [Mend](magic.md#spell-mend) and, from level 3, [Cure wounds](#talent-cure-wounds) and [Blessing](#talent-blessing).
 
 ## Levels
@@ -40,8 +39,9 @@ who sins against their faith prays in silence (see [Who answers](prayer.md#who-a
 [the dark powers' answers](prayer.md#the-dark-powers-answers).
 
 **[Consecrate](abilities.md#ability-consecrate)** or **[Defile](abilities.md#ability-defile)**
-comes at level 9, by your god's side: a priest of a good god gets Consecrate, a priest of a dark
-god Defile. The [paladin](class-paladin.md) gets Consecrate at 12. Either rite works only while
+comes at level 9, by the side your [alignment](alignment.md#what-it-changes) leans to, not your
+god's: at a score of 1 or more you hold Consecrate, at −1 or less Defile, and at exactly 0
+neither. The [paladin](class-paladin.md) gets Consecrate at 12. Either rite works only while
 your god hears you: your [standing](piety.md#your-standing) must be Heard or better. Consecrate
 is a minute's prayer, for 15 [mana](mana.md#spending-it), that lifts a cursed, draining, or
 haunted room's curse for good (see [Special rooms](cursed-and-hallowed.md#cursed-rooms)); Defile

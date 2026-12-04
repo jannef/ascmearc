@@ -11,7 +11,6 @@ use super::{
     ActionKind, Content, ContentError, ItemKind, ResourceId, Role, StatusId, WeaponSkillId,
     duplicate_id,
 };
-use crate::alignment::Requirement;
 use crate::lang::{Arg, Msg, Phrase};
 use crate::skills::SkillId;
 use crate::stats::{PerStat, Stat};
@@ -483,17 +482,6 @@ impl TalentEffect {
             }) => Some(name),
             _ => None,
         }
-    }
-
-    /// Whether it is a passive that works only within its talent's `alignment` bands (Communion
-    /// with the dark, Retribution; `docs/dev/alignment.md`), as a holy active's gift does.
-    #[cfg(test)]
-    pub fn band_gated(&self) -> bool {
-        matches!(
-            self,
-            TalentEffect::Faith(FaithEffect::Communion)
-                | TalentEffect::Faith(FaithEffect::Retribution { .. })
-        )
     }
 
     /// Whether it is handed down once as it is taken (`world/character/heirloom.rs`): Family wealth's gold
@@ -1148,14 +1136,10 @@ pub struct TalentDef {
     /// What using its class active costs of an alternative resource:
     /// `resource = { id = "focus", cost = 6 }` (0 asks only that it is held), if anything.
     pub resource: Option<ResourceCost>,
-    /// The alignment bands its class active works for (`alignment = { min
-    /// = "kind" }` in data: the paladin's holy gifts), or its band-gated passive (Communion), if
-    /// any. It bars nothing: the ability is had, listed, and used whatever the band, and outside
-    /// these bands it does nothing (`World::answered`, `World::communes`).
-    pub alignment: Option<Requirement>,
-    /// The side it is held for (`side = "evil"`: Defile; `docs/design/defile.md` §3): held
-    /// only while its holder's faith is of this side ([`TalentDef::held_for`]); taken, it stays
-    /// taken, so a faith of the side turned to hands it back. `None`: held whatever the faith.
+    /// The side it is held for (`side = "good"`: the paladin's holy powers and Consecrate;
+    /// `side = "evil"`: Defile): held only while its holder leans to this side, by the sign of
+    /// their alignment ([`TalentDef::held_for`]); taken, it stays taken, so turning back to the
+    /// side hands it back. `None`: held whatever the alignment.
     pub side: Option<crate::alignment::Alignment>,
 }
 
@@ -1169,10 +1153,10 @@ pub struct ResourceCost {
 }
 
 impl TalentDef {
-    /// Whether it is held by a holder whose faith is of side `faith` (`None`: no faith, or one
-    /// of no side): always without a `side` of its own.
-    pub fn held_for(&self, faith: Option<crate::alignment::Alignment>) -> bool {
-        self.side.is_none_or(|side| faith == Some(side))
+    /// Whether `holder` holds it: always without a `side` of its own, else while they lean to
+    /// that side ([`crate::world::Actor::leans`]: the sign of their alignment, never their faith).
+    pub fn held_for(&self, holder: &crate::world::Actor) -> bool {
+        self.side.is_none_or(|side| holder.leans(side))
     }
 
     /// Whether anyone may take it: no prerequisites at all.
@@ -1379,7 +1363,6 @@ struct TalentSpec {
     #[serde(default)]
     flaw: bool,
     resource: Option<CostSpec>,
-    alignment: Option<Requirement>,
     side: Option<crate::alignment::Alignment>,
 }
 
@@ -1818,7 +1801,6 @@ pub(super) fn parse<'a>(
             granted: spec.granted,
             flaw: spec.flaw,
             resource,
-            alignment: spec.alignment,
             side: spec.side,
         });
     }

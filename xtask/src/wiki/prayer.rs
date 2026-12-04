@@ -341,22 +341,22 @@ pub(super) fn prayer_rites(content: &Content) -> String {
                     }
                     _ => continue,
                 };
-                // A rite is held by its side's priests and answered while their god hears them.
-                let works = match (def.side, def.alignment) {
-                    (Some(side), _) => {
+                // A rite is held by those who lean to its side and answered while their god
+                // hears them.
+                let works = match def.side {
+                    Some(side) => {
                         let least = content.prayer().map(|r| r.rite.standing);
                         let least = least.map_or("heard", |s| s.id());
-                        let god = match side {
-                            ascmearc_core::alignment::Alignment::Evil => "dark",
-                            _ => "good",
+                        let lean = match side {
+                            ascmearc_core::alignment::Alignment::Evil => "evil (−1 or less)",
+                            _ => "good (1 or more)",
                         };
                         format!(
-                            "a priest of a {god} god, [{}](piety.md#your-standing) or better",
+                            "a priest whose [alignment](alignment.md) is {lean}, [{}](piety.md#your-standing) or better with their god",
                             capital(least)
                         )
                     }
-                    (None, Some(a)) => a.words(content),
-                    (None, None) => "any".to_string(),
+                    None => "any".to_string(),
                 };
                 if out.is_empty() {
                     out.push_str(

@@ -8,7 +8,7 @@ expression: shown
               │ Birth sign                                                          │
               │   a  Transfixing stare  at a place you see                          │
               │ Class                                                               │
-              │   b  Consecrate                                                     │
+              │   b  Defile                                                         │
               │   c  Sanctuary                                                      │
               │ Faith                                                               │
               │ > d  Bede                                                           │
@@ -22,12 +22,12 @@ expression: shown
               │   k  Rebuke VS          8d6 fire, burns one in four, 34 mana, aimed │
               │ Skills                                                              │
               │   l  Decipher           no unknown scroll                           │
+              │   m  Heal               nothing to treat                            │
               │                                                                     │
               │ Pray to your god (a cast's time, no mana): your wounds close. Each  │
               │ answer costs some of your god's regard, and a god asked too often   │
               │ answers with its wrath as well.                                     │
               │                                                                     │
               │                                                                     │
-              │                                                                     │
-              │ a-l or Enter use   > < page   Esc close                             │
+              │ a-m or Enter use   > < page   Esc close                             │
               └─────────────────────────────────────────────────────────────────────┘

@@ -4,8 +4,8 @@
 
 use super::util::word;
 use super::util::{capital, signed, signed_or_zero};
-use ascmearc_core::alignment::{Band, Score};
-use ascmearc_core::content::{AlignmentRules, ClassActive, Content};
+use ascmearc_core::alignment::{Alignment, Band, Score};
+use ascmearc_core::content::{AlignmentRules, Content};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -182,23 +182,26 @@ pub(super) fn alignment_quests(content: &Content) -> String {
     out
 }
 
-/// The holy gifts that work only for some bands (a talent's `alignment`), by name: they are had
-/// and used whatever the band, and do nothing outside it.
+/// The powers held for a side (a talent's `side`), by name: held only while your score leans
+/// that way, 1 or more for the good, -1 or less for the evil; exactly 0 holds neither.
 pub(super) fn alignment_gifts(content: &Content) -> String {
-    let mut gifts: Vec<_> = (ClassActive::ALL.iter())
-        .filter_map(|&a| content.class_active(a))
-        .filter_map(|def| {
-            def.alignment
-                .map(|bands| (def.name.as_str(), bands.words(content)))
+    let mut sided: Vec<_> = (content.talents().iter())
+        .filter_map(|(_, def)| {
+            let side = match def.side? {
+                Alignment::Good => "good: 1 or more",
+                Alignment::Evil => "evil: −1 or less",
+                Alignment::Neutral => "exactly 0",
+            };
+            Some((def.name.as_str(), side))
         })
         .collect();
-    gifts.sort();
-    if gifts.is_empty() {
+    sided.sort();
+    if sided.is_empty() {
         return "Every ability works whatever your alignment.\n".into();
     }
-    let mut out = String::from("| Ability | Works for |\n|---|---|\n");
-    for (name, bands) in gifts {
-        let _ = writeln!(out, "| {name} | {bands} |");
+    let mut out = String::from("| Ability or talent | Held while your score is |\n|---|---|\n");
+    for (name, side) in sided {
+        let _ = writeln!(out, "| {name} | {side} |");
     }
     out
 }

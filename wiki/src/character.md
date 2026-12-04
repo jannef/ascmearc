@@ -93,8 +93,8 @@ faith, the only way to change it is to turn heretic (see
 [Heresy](altars-forges-springs.md#heresy-the-other-sides-altar)).
 
 Until you have a faith, no god hears you. Pray away from an altar does nothing and costs
-nothing ("You cannot: you have no god yet."). The gifts a god gives through a priest or a
-paladin wait too: see [the paladin](class-paladin.md) and [the priest](class-priest.md).
+nothing ("You cannot: you have no god yet."). A priest's or a paladin's powers do not wait for a
+faith: see [the paladin](class-paladin.md) and [the priest](class-priest.md).
 
 Two classes need a certain kind of faith, so they are closed to peoples whose own faith is the
 wrong kind. A [paladin](class-paladin.md) is a knight of a church of the Light, and may take up

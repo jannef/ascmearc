@@ -527,7 +527,7 @@ fn blood_frenzy_and_unstoppable_keep_the_rage() {
 }
 
 #[test]
-fn lay_on_hands_smite_and_radiance_work_for_the_good_side_only() {
+fn lay_on_hands_smite_and_radiance_are_held_by_the_good_only() {
     let mut w = world("paladin");
     let content = w.content().clone();
     let zeal = content.resource_id("zeal").expect("zeal");
@@ -543,22 +543,19 @@ fn lay_on_hands_smite_and_radiance_work_for_the_good_side_only() {
         own(&w, ClassActive::LayOnHands),
         Some(Some(Unavailable::Short(zeal)))
     );
-    // Neutral: nothing bars it, and it does nothing: a cast's time, no healing, no zeal spent.
+    // Exactly 0: not held (`side = "good"` in its data), so not listed and refused free.
     set_zeal(&mut w, 6);
     w.player_mut().alignment = Some(crate::alignment::Score::new(0));
-    assert_eq!(own(&w, ClassActive::LayOnHands), Some(None), "usable");
+    assert_eq!(own(&w, ClassActive::LayOnHands), None, "not listed");
     w.player_mut().hp = 1;
     let turn = w.state.turn;
     run(&mut w, "use:lay_on_hands");
-    assert_eq!(
-        last(&w),
-        "You lay on your hands, but no warmth flows from them."
-    );
-    assert_eq!(w.state.turn, turn + 1, "it takes its time");
+    assert_eq!(last(&w), "You have no such ability.");
+    assert_eq!(w.state.turn, turn, "no time");
     assert_eq!(w.state.player().hp, 1, "nothing healed");
     assert_eq!(zeal_of(&w), Some(6), "no zeal spent");
-    // Kind is enough (`alignment = { min = "kind" }` in its data).
-    w.player_mut().alignment = Some(crate::alignment::Score::new(200));
+    // One point toward good is enough.
+    w.player_mut().alignment = Some(crate::alignment::Score::new(1));
     run(&mut w, "use:lay_on_hands");
     assert!(said(&w).contains(&"Warmth flows from your hands.".to_string()));
     // Smite (`smite_tests.rs` has its numbers): a blow with more dice, for three zeal.
@@ -582,18 +579,15 @@ fn lay_on_hands_smite_and_radiance_work_for_the_good_side_only() {
     set_zeal(&mut w, 2);
     run(&mut w, "use:smite:E");
     assert_eq!(last(&w), "Your zeal is not enough.");
-    // Callous: the smite is still used, and no wrath answers it: no blow, no zeal spent.
+    // Callous: the smite is not held: refused free, no blow, no zeal spent.
     set_zeal(&mut w, 3);
     w.player_mut().alignment = Some(crate::alignment::Score::new(-200));
     let (turn, hp) = (w.state.turn, w.state.actors[&kobold].hp);
     run(&mut w, "use:smite:E");
-    assert!(said(&w).contains(&"You call for holy wrath, but none answers.".to_string()));
-    assert_eq!(w.state.turn, turn + 1);
+    assert_eq!(last(&w), "You have no such ability.");
+    assert_eq!(w.state.turn, turn);
     assert_eq!(w.state.actors[&kobold].hp, hp, "no blow");
-    assert!(
-        zeal_of(&w) >= Some(3),
-        "no zeal spent (the kobold's blows may build it)"
-    );
+    assert_eq!(zeal_of(&w), Some(3), "no zeal spent");
     w.state.actors.remove(&kobold);
     // Holy radiance: a light of the paladin's own, on and off.
     reach(&mut w, 40);
@@ -604,16 +598,16 @@ fn lay_on_hands_smite_and_radiance_work_for_the_good_side_only() {
     };
     run(&mut w, "use:holy_radiance");
     assert!(!lit(&w), "no light for the callous");
-    assert!(said(&w).contains(&"You will a holy light, but none comes.".to_string()));
+    assert_eq!(last(&w), "You have no such ability.");
     w.player_mut().alignment = Some(crate::alignment::Score::new(800));
     run(&mut w, "use:holy_radiance");
     assert!(lit(&w));
     assert!(said(&w).contains(&"A soft light shines about you.".to_string()));
-    // Fallen to Wicked while it shines: nothing tracks it, and putting it out still works.
+    // Fallen to Wicked while it shines: it is no longer held, and the light shines on.
     w.player_mut().alignment = Some(crate::alignment::Score::new(-900));
     run(&mut w, "use:holy_radiance");
-    assert!(!lit(&w));
-    assert_eq!(last(&w), "Your light fades.");
+    assert!(lit(&w));
+    assert_eq!(last(&w), "You have no such ability.");
 }
 
 #[test]

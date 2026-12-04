@@ -749,30 +749,6 @@ impl ClassActive {
         self.aimed() && !matches!(self, ClassActive::Knock | ClassActive::FieldForge)
     }
 
-    /// Whether a god gives it, so it waits for a faith (#2810): the holy gifts, the rite, and
-    /// Sanctuary; refused free while the player has none (`Unavailable::Faithless`).
-    pub const fn faith_bound(self) -> bool {
-        self.holy()
-            || matches!(
-                self,
-                ClassActive::Consecrate | ClassActive::Defile | ClassActive::Sanctuary
-            )
-    }
-
-    /// Whether it is a holy gift that may be given an `alignment` in its data: used outside those
-    /// bands, it does nothing (`World::unanswered`).
-    pub const fn holy(self) -> bool {
-        matches!(
-            self,
-            ClassActive::LayOnHands
-                | ClassActive::Smite
-                | ClassActive::BrandingSmite
-                | ClassActive::WrathfulSmite
-                | ClassActive::BanishingSmite
-                | ClassActive::HolyRadiance
-        )
-    }
-
     /// Whether it asks for a cell before it is used (`use:volley:12,5`, `use:sic:12,5`,
     /// `use:charge:12,5`).
     pub const fn aims_cell(self) -> bool {

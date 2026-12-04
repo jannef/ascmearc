@@ -220,7 +220,7 @@ are. From Neutral at 0, one meal takes you to −300, which is Callous. A Saintl
 falls to 700, still Good, and an Evil one at −500 only to −650.
 
 A [paladin](class-paladin.md)'s [zeal](zeal.md) empties at the meal, as it does at any sin. Once
-you fall below Kind, a priest's holy gifts stop working (see
+your score falls to 0 or below, a paladin's holy powers are gone (see
 [What it changes](alignment.md#what-it-changes)).
 
 See also: [Food and corpses](food.md), [The dungeons one by one](dungeon-guide.md), and

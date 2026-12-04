@@ -12,7 +12,7 @@ Alignment is good against evil, ADOM's law and chaos turned. Three modules:
   Saintly, ordered so `>=` is "as good or better"; `ALL` best first; `side`, `scorned_by`),
   `Alignment` (a creature's fixed good, neutral, or evil; `band` for where a band is asked),
   `Requirement` (`{ min, max }` bands, `allows`, `check`, `words`: what a quest's
-  `requires_alignment` and a holy gift's `alignment` deserialize to). A race's, a class's, and a
+  `requires_alignment` deserializes to). A race's, a class's, and a
   birth animal's part of the start are plain numbers, the sum kept on the scale (`Score::new`).
 - `content/alignment.rs`: `AlignmentRules` from `data/alignment.toml` (optional;
   `Content::alignment()`): the seven `[[band]]`s with `from`, `description` (the wiki), and the
@@ -60,28 +60,21 @@ dump's `alignment` (the band id). The dev `actors` layer shows the score (`align
 and every creature's nature (`alignment evil`). Never show the score or a creature's alignment in
 play.
 
-**Alignment bars nothing (#642).** No class, talent, or ability asks for a band: nothing is
-greyed out, refused, or taken away by alignment, and no state remembers a drop in band (the
-paladin's class `alignment` of 550 is only where they start).
-A holy gift (`ClassActive::holy`: Lay on hands, Smite and its modes, Holy radiance) may name the
-bands it works for, `alignment = { min = "kind" }` on its talent (`TalentDef::alignment`, checked
-on load: only a holy active's talent or a band-gated passive's may have one). Its function in `world/classes/class_ability.rs`
-(`smite.rs` for Smite) asks `World::answered(active)` after its free refusals (nobody
-there); one paid in a resource (Smite and Lay on hands, zeal) is asked by
-`use_class` before the cost is spent; outside the bands `World::unanswered(active)` says the gift's line
-("You call for holy wrath, but none answers.") and takes the time of a cast, spending no cooldown,
-mana, or resource. Putting Holy radiance out always works. Without alignment rules every gift
-works. A **band-gated passive** (`TalentEffect::band_gated`: Communion with the dark, the
-priest's 9, `alignment = { max = "callous" }`) is read the same way, by band at the moment of
-use: `World::communes` (`world/faith/dark_face.rs`) asks the talent's bands (and the Dark prayer face)
-where it would act, and outside them the passive does nothing, saying nothing
-(`docs/dev/prayer.md`). Retribution (the paladin's at 25, `alignment = { min = "kind" }`, #912) is
-the other: `World::retribution` (`world/classes/smite.rs`) asks its talent's bands at each blow it would
-answer, and outside them answers none, saying nothing and spending no zeal. No other talent reads
-the band: the alignment talents once proposed (Righteous fury, Hardened heart, The middle way)
-were never built and sit on the deferred list, #196; one would work the same way, by band at the
-moment of use, hooking into `attack_with` (the target's `nature`), `shift_alignment` (by
-`cause`), or `Actor::defence`/`check`. Mana reads nothing of alignment.
+**Alignment bars nothing but a side (#642; #2924).** No class, talent, or ability asks for a
+band, and no state remembers a drop in band (the paladin's class `alignment` of 550 is only where
+they start). A power may be **held for a side** instead, by the sign of the score
+(`docs/design/faithless-priest-paladin.md` "The rule"): `side = "good"` or `"evil"` on its talent
+(`TalentDef::side`), held only while `Actor::leans(side)`: a score of 1 or more is good, −1 or
+less evil, and exactly 0 holds neither; without alignment rules (no score) every sided power is
+held. Faith plays no part. The good ones are the paladin's Smite and its modes, Lay on hands, Holy
+radiance, Retribution and Holy wrath; Consecrate is good and Defile evil. `TalentDef::held_for`
+decides it: an active not held is not had (`Ability::had_by`), so it is off the abilities menu
+and `use:` refuses it free ("You have no such ability."); the talent list and the level-up news
+leave it out too (`perception/truth.rs`, `world/classes/class.rs`); the passives Retribution and
+Holy wrath (`world/classes/smite.rs`) ask it where they fire and do nothing, saying nothing, while
+it is not held. Taken, a sided talent stays taken, so leaning back hands it back. No other talent
+reads the score: the alignment talents once proposed (Righteous fury, Hardened heart, The middle
+way) were never built and sit on the deferred list, #196. Mana reads nothing of alignment.
 
 **A sin empties zeal** (#910, the paladin design §4.3): `World::shift_alignment`, after the score
 moves, calls `sin_empties_zeal` when the player's score went down (a deed toward evil that
@@ -112,8 +105,9 @@ ate N sapient, summoned N fiend`. No screen shows them yet; nothing else reads t
 evil starting Good under the worst animal (#317: the class's 550 is set for it), each deed, diminishing in play, notes
 after the deed that do not count as said, cold greetings, quest gating (`requires_alignment`
 only: a scorning giver still offers a good quest) and shifts, a good keeper's
-prices, eating kin (the profane meal's deed, full and diminished, and the zeal it empties: `eat_tests.rs`), a paladin's start inside their gifts' bands under any star, save and
-replay), `class_active_tests.rs` and `curse_tests.rs` (the holy gifts unanswered outside their
-bands: their time, nothing spent, no effect; Holy radiance put out after a fall),
-`dark_face_tests.rs` (Communion doing nothing for a priest the holy powers answer). The wiki's tables are
+prices, eating kin (the profane meal's deed, full and diminished, and the zeal it empties: `eat_tests.rs`), a paladin of a race not evil starting good under any star, save and
+replay), `class_active_tests.rs`, `smite_tests.rs` and `smite_wrath_tests.rs` (the holy powers
+held by the sign alone: listed and used at +1 without a faith, not listed and refused free at 0
+and −1; Holy wrath and Retribution only for the good), `dark_face_tests.rs` (Communion doing
+nothing for a priest the holy powers answer). The wiki's tables are
 `xtask/src/wiki/alignment.rs`.

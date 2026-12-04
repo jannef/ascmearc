@@ -45,9 +45,14 @@ fn priest(altar: &str, faith: &str) -> World {
     let mut w = World::new(content, "test_chapel", None).expect("world");
     let faith = id(&w, faith);
     w.state.progress.piety.insert(faith, Piety::new(0));
+    // Leaning one point to the faith's side: the rite is held by the sign of the alignment.
+    let lean = match w.content.faith(faith).side {
+        Some(crate::alignment::Alignment::Evil) => -1,
+        _ => 1,
+    };
     let me = w.player_mut();
     me.faith = Some(faith);
-    me.alignment = Some(Score::new(0));
+    me.alignment = Some(Score::new(lean));
     me.talents.take("consecrate", None);
     me.talents.take("defile", None);
     me.mana_base = 40;
@@ -63,8 +68,14 @@ fn had(w: &World, active: ClassActive) -> bool {
     Ability::Class(active).had_by(w.state.player(), &w.content)
 }
 
+/// How far the score has moved from the priest's start, a point to their faith's side.
 fn score(w: &World) -> i32 {
-    w.state.player().alignment.map_or(0, i32::from)
+    let me = w.state.player();
+    let lean = match me.faith.and_then(|f| w.content.faith(f).side) {
+        Some(crate::alignment::Alignment::Evil) => -1,
+        _ => 1,
+    };
+    me.alignment.map_or(0, i32::from) - lean
 }
 
 fn piety(w: &World, faith: &str) -> i32 {
@@ -150,7 +161,8 @@ fn a_spent_altar_is_woken_for_either_side() {
         );
         // The deed: piety by the side's table, alignment by `dedicated_good` / `dedicated_evil`.
         assert_eq!(piety(&w, faith), piety_worth, "{faith}");
-        assert_eq!(score(&w), shift, "{faith}");
+        // From the priest's point to the side, diminished by a thousandth, rounded toward 0.
+        assert_eq!(score(&w), shift - i32::signum(shift), "{faith}");
         // Their own church's now: Consecrate is refused free; Defile curses the ground instead
         // (`defile_ground_tests.rs`), the altar left as it is.
         let (turn, mana) = (w.state.turn, w.state.player().mana);
@@ -213,7 +225,7 @@ fn bare_ground_is_refused_free_to_consecrate() {
 }
 
 #[test]
-fn the_rite_is_answered_from_heard_whatever_the_alignment() {
+fn the_rite_is_answered_from_heard() {
     for (faith, rite, unheard) in [
         (
             "mynster",
@@ -231,11 +243,8 @@ fn the_rite_is_answered_from_heard_whatever_the_alignment() {
         assert!(said(&w, unheard), "{faith}: {:?}", w.messages());
         assert_eq!((w.state.turn, w.state.player().mana), (turn + 1, mana));
         assert_eq!(altar(&w), None);
-        // At 0 (Heard) it is answered, and alignment bars nothing: a Callous priest of the
-        // Mynster consecrates, a Kind priestess of the Dark defiles.
+        // At 0 (Heard) it is answered.
         w.state.progress.piety.insert(f, Piety::new(0));
-        let band = if faith == "mynster" { -200 } else { 200 };
-        w.player_mut().alignment = Some(Score::new(band));
         run(&mut w, &format!("use:{rite}"));
         assert_eq!(altar(&w).and_then(|a| a.faith), Some(f), "{faith}");
     }

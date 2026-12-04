@@ -1,6 +1,6 @@
 //! Retribution (`world/classes/smite.rs::retribution`; the
 //! paladin design P3, #912): a hostile's blow that lands is answered by the paladin's smite for
-//! four zeal, never as well as a riposte, not outside the bands, and deterministically.
+//! four zeal, never as well as a riposte, only for the good (its `side`), and deterministically.
 
 use crate::action::AttackKind;
 use crate::content::ResourceId;
@@ -140,7 +140,7 @@ fn not_for_a_neutral_paladin_and_not_said() {
     assert!(w.second_blow(kobold, player, hit, &mut events).is_none());
     assert_eq!(held(&w), 10, "nothing spent");
     assert!(w.news.is_empty() && events.is_empty(), "no line");
-    // Kind again, it answers.
+    // Good again, it answers.
     w.player_mut().alignment = Some(crate::alignment::Score::new(200));
     let blow = w.second_blow(kobold, player, hit, &mut events);
     assert_eq!(blow.map(|b| b.kind), Some(Free::Retribution));

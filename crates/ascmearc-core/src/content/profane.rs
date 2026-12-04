@@ -277,7 +277,6 @@ pub(super) fn parse<'a>(
             granted: true,
             flaw: spec.kind == GiftKind::Bane,
             resource: None,
-            alignment: None,
             side: None,
         });
         table.by_talent.insert(talent, table.gifts.len());

@@ -316,10 +316,10 @@ actives (`rage`, `veterans_wind`, `lay_on_hands`, `smite`, `radiance`,
 `war_cry { status, severity, difficulty }`, #844, `world/classes/war_cry.rs`, paid in rage by its
 talent's `resource`) are effects that `TalentEffect::active` maps to a `ClassActive`;
 `Content::class_active` finds the talent that has one, whose name and description the abilities
-menu shows; a holy gift's talent may name the bands it works for (`alignment`; outside them it
-is used and does nothing, `docs/dev/alignment.md`). No talent deepens the Faith group's Pray:
-what it mends is the standing's (`docs/dev/prayer.md`, #2204), the same for every class. Communion with the dark (`communion`, #884) is a band-gated passive beside Consecrate: its
-`alignment` (`max = "callous"`) is read where it acts (`World::communes`), as a holy gift's is.
+menu shows; a holy power's talent may be held for a side (`side`, by the sign of the
+alignment: not held, it is not had, `docs/dev/alignment.md`). No talent deepens the Faith group's Pray:
+what it mends is the standing's (`docs/dev/prayer.md`, #2204), the same for every class. Communion with the dark (`communion`, #884) is a passive beside Consecrate, read where it acts
+(`World::communes`: the Dark prayer face).
 A shared entry is one talent the tables
 name alike (`purity_of_body`, the paladin's and the ascetic's, #790); Dodge missiles (`deflect_missiles`) is the
 ordinary Finesse talent, not on the ascetic's table (Stunning strike is its 12, #848). A talent cut,
@@ -474,7 +474,7 @@ light ids after it). A run without talents content (fixtures) never has a pick d
 ## Tests
 
 `world/classes/class_active_tests.rs` (the adventurers' tables: abilities by level, bonus picks, every
-passive's rule, the actives and their cooldowns, the holy gifts unanswered outside their bands, replays);
+passive's rule, the actives and their cooldowns, the holy powers held only by the good, replays);
 `content/talent.rs` (loading, the well-formedness refusals, choices' options), `talent.rs`
 (summing, ranks per choice, serialization), `world/character/talent_arms_tests.rs` (the Weaponcraft and Guard hooks, the role need's words), `world/character/damage_talent_tests.rs` (Elemental ward and Crusher), `world/character/land_talent_tests.rs` (the Shadow and Wayfarer hooks), `world/character/talent_tests.rs` (dues and refusals,
 prerequisites in words, Hardy's growth, several levels at once and `levelup:auto`,

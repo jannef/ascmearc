@@ -7,4 +7,4 @@ description = "A smite that sends the summoned back whence they came (an ability
 effects = [{ kind = "smite_mode", mode = "banish" }]
 resource = { id = "zeal", cost = 6 }
 systems = ["combat", "resources"]
-alignment = { min = "kind" }
+side = "good"

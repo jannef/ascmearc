@@ -183,12 +183,10 @@ A faith of no side is never left once taken (no heresy reaches it): player-made,
 description says what the prayer does.
 
 **The faithless elsewhere**: Pray away from an altar is refused free (`Unavailable::Faithless`,
-"You cannot: you have no god yet."; greyed in the menu). The faith-bound class actives
-(`ClassActive::faith_bound`: the holy gifts Smite, its three modes, Lay on hands, and Holy
-radiance; Consecrate, Defile, and Sanctuary) are refused free with the same reason
-(`Ability::unavailable`), Retribution and Holy wrath do nothing (`smite.rs`), Communion has no
-dark face to read, and the rite is not even listed (its `side` is held for a faith's side
-only: "The rite"). Spells (the priest's Mend, Cure wounds, ...; the paladin's Blessing, Brand,
+"You cannot: you have no god yet."; greyed in the menu). No class power waits for a faith
+(#2924): the holy powers and the rite are held by the sign of the alignment
+(`docs/dev/alignment.md`), Sanctuary works, Communion has no dark face to read, and the rite is
+used and unheard without a god ("The rite": the gate). Spells (the priest's Mend, Cure wounds, ...; the paladin's Blessing, Brand,
 Unbinding) and the other passives work from the start. The piety of a god is 0 until a deed or
 a prayer moves it (`docs/dev/piety.md`). Shrines, temples, and deeds already read a missing
 faith ("Shrines", "Temples"; no god judges a deed).
@@ -213,9 +211,9 @@ draw but the wrath's.
 
 Nothing else follows a conversion: deeds are judged by the faith on the actor from then on,
 the old score stays where it ended, the standing shown is the new god's, and a priest's spells
-are untouched. A priest's rite follows the new side with nothing written: both stay taken and
-each talent's `side` hands over the other ("The rite" below; test
-`heresy_tests.rs::a_converted_priest_holds_the_other_sides_rite_from_then`).
+are untouched. A priest's rite does not follow the faith: both stay taken and each talent's
+`side` is held by the sign of the alignment alone ("The rite" below; test
+`heresy_tests.rs::a_converted_priest_keeps_the_rite_of_their_alignments_side`).
 
 The abilities menu (`PerceptionView::prayer_altar`, by what the player sees and remembers):
 at an old altar Pray is named "Pray" with its own description and greyed only by a status that
@@ -238,17 +236,18 @@ faith's: the priest at 9; Finnish Häpäise), both in `world/classes/`, their sh
 
 - **Who holds which**: the priest's table gives both talents at 9; each carries a `side`
   (`TalentDef::side`, `side = "good"` on `consecrate`, `"evil"` on `defile`), held only while
-  the holder's faith is of that side (`TalentDef::held_for`, `Actor::faith_side`). The side is
+  the holder leans to that side by the sign of their alignment, never by their faith
+  (`TalentDef::held_for`, `Actor::leans`: 1 or more good, −1 or less evil). The side is
   read where the talent shows: `Ability::had_by` (the abilities menu and `use:`),
   `PerceptionView::own_talents` (the talent list), and the level's news
-  (`World::grant_class`). Taken, both stay taken, so a conversion to the other side hands the
+  (`World::grant_class`). Taken, both stay taken, so leaning to the other side hands the
   other rite over with nothing written. The paladin's table names only Consecrate.
 - **The gate** (`World::rite_heard`): answered only while the player's god holds them at
   `[rite] standing` (`data/prayer.toml`, `RiteRules`; `heard`, piety 0 or more) or better
   (`Standing::at_least`). Below it, or without a faith, it is used and does nothing
   (`rite_unheard`): the faith's `unheard` words (its own, else its face's), a cast's time, no
-  mana. No alignment bars it: Consecrate's `alignment` band is gone, and it is no longer a
-  `ClassActive::holy` gift.
+  mana. Which rite is held is the alignment's sign ("Who holds which"); the gate asks only the
+  god.
 - **The altars** (`rite::altar_for`, shared by `World::rite_altar` and the question: on the
   player's cell, else the first beside them in `Dir::ALL` order), each a `Row`: **spent**
   (woken), **own** (a living one of another church of the player's side: a flip, free, no risk,
