@@ -585,7 +585,7 @@ from item level 20.
 ## 16. Choices made along the way
 
 - **Tiers named for handling, not for skills** (§4): skills mix heft.
-- **Hand-set costs, banded**, not a weight formula (§4).
+- **Hand-set costs, banded**, not a weight formula across weapons; weight decides only the material's swing (§4).
 - **Great band 1300–1400**, not 1450–1500: §12's value-0 numbers.
 - **Material by weight, 30 % share, ±15 %, may cross the band** (§4): no new per-material
   number; clamping to the band would give the great weapons nothing.
