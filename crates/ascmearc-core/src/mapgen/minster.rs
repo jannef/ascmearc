@@ -1,43 +1,54 @@
-//! The minster (#1837; `docs/dev/mapgen.md` "The minster"): the cellars and crypts under a great
-//! church, built to a plan and then drowned. Order at the top, the fen winning at the bottom.
+//! The minster (#1837, #2690; `docs/dev/mapgen.md` "The minster"): the cellars and crypts of a
+//! house built round one room, falling to ruin and drowning deeper down.
 //!
-//! 1. **The plan**, on an east–west axis through the middle row: a long pillared crypt under the
-//!    nave (the hall, three bays across, pillars in two rows), an aisle either side with an arch
-//!    into it every other bay, side chapels off the aisles (widths, depths, and doors mirrored
-//!    north and south, their kinds mostly too), the crossing (a passage across the plan), the
-//!    chancel crypt with its rounded apse, and its own chapels. West of it the monastic cellars:
-//!    a vaulted undercroft behind the west door, the cloister walk round its garth (an arcade of
-//!    pillars), the chapter house over the cloister, the ossuary under it, and ranges of stores
-//!    and tombs. A few more doors join neighbouring rooms, for loops.
-//! 2. **Vaults**: those the floor names, and on one floor in five a random one, stamped among
-//!    the side rooms (never near the hall, aisles, crossing, chancel, cloister, or undercroft);
-//!    the side rooms they cover are left out, and a passage joins each entrance to the plan.
-//! 3. **Fittings**: statues in chapels (now and then an altar, at most one a floor, its side by
-//!    the level's altar weights: drawn only when they give more than one side),
-//!    sarcophagi in rows in the tombs, the ossuary's walls of bones, the chapter house's pillar
-//!    and statues, the apse's tomb or statue.
-//! 4. **Ruin** ([`MinsterParams::ruin`]): pillars fallen to rubble, walls fallen into the next
-//!    room, heaps of rubble, and the fen pushing through: marsh and reeds in the garth and where
-//!    an outer wall broke.
-//! 5. **Flood** ([`MinsterParams::flood`]): one end of the plan lies lower than the other, and
+//! 1. **The central room** near the middle (a drawn half-height, its half-width twice that and
+//!    one more, a drawn offset of a few cells), round or square by a draw, and **four
+//!    corridors** from it, three cells wide, straight north, east, south, and west to within a
+//!    few cells of the edge (the east and west ones end far enough in for a sunk drain).
+//! 2. **The four quarters**, the rectangles between the corridors, each laid out by itself: the
+//!    floor's named vaults first (each stamped in a drawn quarter that holds it, and that
+//!    quarter divided round it); then the quarter draws its **grain** (the least and most width
+//!    of a room; a quarter draws another grain than the one before it, but one time in five)
+//!    and, if large enough, a **garth** (an open court with an arcade of pillars and a cloister
+//!    walk round it); the rest is cut by recursive division, both ways, down to the grain, round
+//!    the central room, the vaults, and the garth.
+//! 3. **A random vault** on one floor in five, clear of the core (the central room, the
+//!    corridors, the cloisters); the rooms near it are left out.
+//! 4. **Doors**: a spanning tree over the rooms that share a wall, in a drawn order; one to three
+//!    doors from each quarter onto each corridor beside it; a door onto the core for a part a
+//!    vault cut off (a part that cannot have one is left as rock); and now and then a door
+//!    between neighbours, for loops. A room with a door onto a corridor is mostly a chapel,
+//!    else tombs, a store, or an ossuary; one inside mostly a store, else tombs or an ossuary;
+//!    the largest inner room of a quarter is a chapter house one time in two. A door is the
+//!    kind of the room it leads into from the core: stores shut, tombs shut or open, chapels
+//!    open or a bare arch. Each vault entrance is joined to the nearest floor through the rock.
+//! 5. **Fittings**: the floor's altar in the middle of the central room (its side and church by
+//!    the level's `altars` and `altar_faith`), statues at the back of chapels, sarcophagi in
+//!    rows in the tombs (more open the more ruin), the ossuaries' walls of bones, the chapter
+//!    houses' pillar and statues. Each blocking one stands through `place::blocking`, its ways
+//!    counted from the central room.
+//! 6. **Ruin** (`ruin.rs`, [`MinsterParams::ruin`]): the arcade's pillars fallen, walls fallen
+//!    into the next room, heaps of rubble, the fen in the garths and through outer walls.
+//! 7. **Flood** ([`MinsterParams::flood`]): one end of the floor (east or west) lies lower, and
 //!    each room a little higher or lower than its place on that slope. Shallow water stands
-//!    where the floor lies low enough; deep water where it lies lower still, never in an aisle,
-//!    the cloister walk, a store, or at a shore; a culvert of running water down the hall's
-//!    axis toward the low end, ending in a sunk drain; and broken drains (deep pits) in chapels
-//!    and tombs. Then every walkable cell is joined again without deep water: where deep water
-//!    cut something off, the cheapest way through it is made shallow, so a path between the
-//!    stairs never needs a swim.
-//! 6. The stairs (up in a room at the high end, down among the rooms farthest from it), a few
-//!    lights (candles, sconces, lamps: few, and fewer as the water rises; the arrival room always
-//!    lit), patrols, locked stores (the branch's key), and last the special rooms
+//!    where the floor lies low enough; deep water where it lies lower still, only in chapels,
+//!    tombs, and garths and never at a shore; a culvert of running water down the east–west
+//!    corridor toward the low end, ending in a sunk drain past its end; and broken drains (deep
+//!    pits) in chapels and tombs. The central room and the corridors never hold deep water.
+//!    Then everything walkable is joined again without deep water (`rejoin`), so a path
+//!    between the stairs never needs a swim.
+//! 8. The stairs (up in a room at the high end, down on a free cell of another room among the
+//!    farthest third of the walk from it, `connect::farthest`), a few lights (the arrival room
+//!    always lit, candles by the altar, lamps over the central room), patrols, locked stores (the branch's key), and last the special rooms
 //!    (`special.rs`), as the rooms generator does.
 //!
 //! Everything draws from the level's map stream, in that order. The parameters are
-//! [`MinsterParams`] (`content/generator.rs`, `data/generators.toml`, #1834): the flood and the ruin
-//! run from the branch's first minster floor to its last.
+//! [`MinsterParams`] (`content/generator.rs`, `data/generators.toml`): the flood and the ruin run
+//! from the branch's first minster floor to its last.
 
-use super::connect::{cheapest_path, flood};
-use super::{CARDINALS, Canvas, Needs, special, treasury, vault};
+use super::connect::{cheapest_path, farthest, flood, walks};
+use super::place::{self, Ways};
+use super::{Canvas, Needs, ruin, special, treasury, vault};
 use crate::content::{
     Flow, MinsterParams, ObjectId, RoomEffectDef, SpecialRoom, StairsDir, TerrainId, Vault,
 };
@@ -47,32 +58,22 @@ use crate::grid::Grid;
 use crate::object::Stack;
 use crate::rng::Rng;
 
-// The tunables are [`MinsterParams`]; the plan's dimensions below are not.
-
-/// The cloister's side, walk and garth (odd, so its arcade has a pillar at each corner).
-const CLOISTER: i32 = 15;
-/// The deepest a chapel reaches from its aisle, and a range from its walk.
-const CHAPEL_DEPTH: i32 = 7;
-const RANGE_DEPTH: i32 = 9;
-/// The chancel's length, its apse included.
-const CHANCEL: i32 = 16;
-/// The plan's rooms that are always there, first in [`Plan::rooms`] in this order.
-const HALL: usize = 0;
-const AISLE_N: usize = 1;
-const AISLE_S: usize = 2;
-const CROSSING: usize = 3;
-const CHANCEL_ROOM: usize = 4;
-const CLOISTER_ROOM: usize = 5;
-const UNDERCROFT: usize = 6;
+/// The cloister walk's interior, columns and rows (odd, so its arcade has a pillar at each
+/// corner). The plan's other dimensions are [`MinsterParams`].
+const CLOISTER: (i32, i32) = (15, 11);
+/// The plan's spine, first in [`Plan::rooms`] in this order.
+const CENTRE: usize = 0;
+const NORTH: usize = 1;
+const EAST: usize = 2;
+const SOUTH: usize = 3;
+const WEST: usize = 4;
 
 /// The terrain the minster is built of besides the palette's.
 #[derive(Clone, Copy, Debug)]
 struct Stones {
     shallow: TerrainId,
     running: TerrainId,
-    rubble: TerrainId,
-    marsh: TerrainId,
-    reeds: TerrainId,
+    ruin: ruin::Stones,
     bones: TerrainId,
     tomb: TerrainId,
     open_tomb: TerrainId,
@@ -87,9 +88,11 @@ impl Stones {
         Some(Self {
             shallow: t("shallow_water")?,
             running: t("running_water")?,
-            rubble: t("rubble")?,
-            marsh: t("marsh")?,
-            reeds: t("reeds")?,
+            ruin: ruin::Stones {
+                rubble: t("rubble")?,
+                marsh: t("marsh")?,
+                reeds: t("reeds")?,
+            },
             bones: t("bone_wall")?,
             tomb: t("sarcophagus")?,
             open_tomb: t("open_sarcophagus")?,
@@ -102,12 +105,9 @@ impl Stones {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
-    Hall,
-    Aisle,
-    Crossing,
-    Chancel,
+    Centre,
+    Corridor,
     Cloister,
-    Undercroft,
     ChapterHouse,
     Chapel,
     Tomb,
@@ -116,26 +116,20 @@ enum Kind {
 }
 
 impl Kind {
-    /// The church's and the cloister's spaces: vaults keep away from them, and they are never
-    /// special, locked, or left out.
-    fn is_core(self) -> bool {
-        matches!(
-            self,
-            Kind::Hall
-                | Kind::Aisle
-                | Kind::Crossing
-                | Kind::Chancel
-                | Kind::Cloister
-                | Kind::Undercroft
-        )
+    /// The central room and the corridors: joined to each other from the start.
+    fn is_spine(self) -> bool {
+        matches!(self, Kind::Centre | Kind::Corridor)
     }
 
-    /// Where water may stand deep: not a passage, nor a store kept dry.
+    /// The spine and the cloisters: vaults keep away from them, and they are never special,
+    /// locked, furnished, or left out.
+    fn is_core(self) -> bool {
+        self.is_spine() || self == Kind::Cloister
+    }
+
+    /// Where water may stand deep (a garth's court too, `Plan::in_garth`).
     fn basin(self) -> bool {
-        !matches!(
-            self,
-            Kind::Aisle | Kind::Store | Kind::ChapterHouse | Kind::Ossuary | Kind::Cloister
-        )
+        matches!(self, Kind::Chapel | Kind::Tomb)
     }
 }
 
@@ -145,8 +139,10 @@ struct Room {
     min: Pos,
     max: Pos,
     kind: Kind,
-    /// A side room's main door: the way out (north or south) and its column.
-    gate: Option<(Dir, i32)>,
+    /// The quarter it lies in (none for the spine).
+    quarter: Option<usize>,
+    /// Round: only the ellipse inside its box is floor (the central room, by a draw).
+    round: bool,
     /// Its doors (and doorways, arches, breaches), each with the direction leading out.
     doors: Vec<(Pos, Dir)>,
     /// A wall of it fell: it is open some other way than its doors.
@@ -154,31 +150,42 @@ struct Room {
 }
 
 impl Room {
-    fn new(kind: Kind, (x0, y0): (i32, i32), (x1, y1): (i32, i32)) -> Self {
+    fn new(kind: Kind, (min, max): (Pos, Pos)) -> Self {
         Self {
-            min: Pos::new(x0, y0),
-            max: Pos::new(x1, y1),
+            min,
+            max,
             kind,
-            gate: None,
+            quarter: None,
+            round: false,
             doors: Vec::new(),
             breached: false,
         }
     }
 
-    fn side(kind: Kind, (x0, y0): (i32, i32), (x1, y1): (i32, i32), gate: (Dir, i32)) -> Self {
-        Self {
-            gate: Some(gate),
-            ..Self::new(kind, (x0, y0), (x1, y1))
-        }
+    fn bounds(&self) -> (Pos, Pos) {
+        (self.min, self.max)
     }
 
     fn contains(&self, p: Pos) -> bool {
-        (self.min.x..=self.max.x).contains(&p.x) && (self.min.y..=self.max.y).contains(&p.y)
+        inside(self.bounds(), p)
+    }
+
+    /// Whether `p` is laid as its floor: in its box, and in a round room inside the ellipse.
+    fn floor(&self, p: Pos) -> bool {
+        if !self.contains(p) {
+            return false;
+        }
+        if !self.round {
+            return true;
+        }
+        let c = self.center();
+        let (a, b) = (2 * (c.x - self.min.x) + 1, 2 * (c.y - self.min.y) + 1);
+        let (dx, dy) = (2 * (p.x - c.x), 2 * (p.y - c.y));
+        dx * dx * b * b + dy * dy * a * a <= a * a * b * b
     }
 
     fn cells(&self) -> impl Iterator<Item = Pos> + use<> {
-        let (min, max) = (self.min, self.max);
-        (min.y..=max.y).flat_map(move |y| (min.x..=max.x).map(move |x| Pos::new(x, y)))
+        cells(self.bounds())
     }
 
     fn center(&self) -> Pos {
@@ -194,12 +201,15 @@ impl Room {
         self.doors.iter().map(|(d, out)| d.step(out.opposite()))
     }
 
-    /// Whether its interior, grown by `ring`, overlaps the box `min..=max`.
-    fn touches(&self, (min, max): (Pos, Pos), ring: i32) -> bool {
-        self.min.x - ring <= max.x
-            && min.x <= self.max.x + ring
-            && self.min.y - ring <= max.y
-            && min.y <= self.max.y + ring
+    /// The middle of the wall facing its first door, and the way along that wall.
+    fn back(&self) -> (Pos, Dir) {
+        let c = self.center();
+        match self.doors.first().map(|&(_, out)| out) {
+            Some(Dir::N) => (Pos::new(c.x, self.max.y), Dir::E),
+            Some(Dir::E) => (Pos::new(self.min.x, c.y), Dir::S),
+            Some(Dir::W) => (Pos::new(self.max.x, c.y), Dir::S),
+            _ => (Pos::new(c.x, self.min.y), Dir::E),
+        }
     }
 
     /// The wall cells between it and `other` when one cell of wall parts them, each with the
@@ -225,17 +235,36 @@ impl Room {
     }
 }
 
+fn inside((min, max): (Pos, Pos), p: Pos) -> bool {
+    (min.x..=max.x).contains(&p.x) && (min.y..=max.y).contains(&p.y)
+}
+
+fn cells((min, max): (Pos, Pos)) -> impl Iterator<Item = Pos> + use<> {
+    (min.y..=max.y).flat_map(move |y| (min.x..=max.x).map(move |x| Pos::new(x, y)))
+}
+
+/// The box `(min, max)` grown by `ring` cells each way.
+fn grown((min, max): (Pos, Pos), ring: i32) -> (Pos, Pos) {
+    (
+        Pos::new(min.x - ring, min.y - ring),
+        Pos::new(max.x + ring, max.y + ring),
+    )
+}
+
+fn overlaps(a: (Pos, Pos), b: (Pos, Pos)) -> bool {
+    a.0.x <= b.1.x && b.0.x <= a.1.x && a.0.y <= b.1.y && b.0.y <= a.1.y
+}
+
 /// The plan of a floor and what was decided about it.
 struct Plan {
     rooms: Vec<Room>,
-    /// Pillars: single cells of wall standing in a hall or the cloister's arcade.
+    /// Pillars: single cells of wall standing in a cloister's arcade.
     pillars: Vec<Pos>,
-    /// The cloister's garth, corners inclusive.
-    garth: (Pos, Pos),
-    /// The axis's row.
-    axis: i32,
-    /// The apse's easternmost column.
-    east: i32,
+    /// The cloisters' garths, corners inclusive.
+    garths: Vec<(Pos, Pos)>,
+    /// The middle of the central room, where its altar stands.
+    centre: Pos,
+    width: i32,
     /// The entrances of the vaults stamped, each with the way out.
     vault_doors: Vec<(Pos, Dir)>,
     /// Whether the east end lies lower (else the west end).
@@ -248,18 +277,22 @@ impl Plan {
         let x = if self.low_east {
             p.x
         } else {
-            self.east + 2 - p.x
+            self.width - 1 - p.x
         };
-        (x * 100 / (self.east + 2)).clamp(0, 100)
+        (x * 100 / (self.width - 1)).clamp(0, 100)
     }
 
     fn room_at(&self, p: Pos) -> Option<usize> {
         self.rooms.iter().position(|r| r.contains(p))
     }
 
+    /// Whether `p` is laid as floor: a room's, not a pillar.
+    fn floor_at(&self, p: Pos) -> bool {
+        self.rooms.iter().any(|r| r.floor(p)) && !self.pillars.contains(&p)
+    }
+
     fn in_garth(&self, p: Pos) -> bool {
-        let (min, max) = self.garth;
-        (min.x..=max.x).contains(&p.x) && (min.y..=max.y).contains(&p.y)
+        self.garths.iter().any(|g| inside(*g, p))
     }
 }
 
@@ -270,18 +303,18 @@ pub(super) fn build(
     p: &MinsterParams,
 ) -> Option<()> {
     let stones = Stones::resolve(canvas)?;
-    let mut plan = lay_out(canvas, rng, p)?;
-    for v in vault::named(canvas, needs.vaults) {
-        place_named(canvas, rng, &mut plan, v)?;
-    }
+    let mut plan = lay_out(canvas, rng, needs, p)?;
     if rng.chance(p.vault_chance) {
         place_random(canvas, rng, &mut plan);
     }
+    let doors = join_plan(canvas, rng, &mut plan, p);
     carve(canvas, &plan);
-    join_rooms(canvas, rng, &mut plan, p);
+    for (a, b, at, door) in doors {
+        open_as(canvas, &mut plan, (a, b), at, door);
+    }
     join_vaults(canvas, &mut plan)?;
     furnish(canvas, rng, &plan, stones, p);
-    ruin(canvas, rng, &mut plan, stones, p.ruin);
+    fall(canvas, rng, &mut plan, stones, p.ruin);
     plan.low_east = rng.chance(50);
     drown(canvas, rng, &plan, stones, p);
     rejoin(canvas, &plan, stones)?;
@@ -295,153 +328,212 @@ pub(super) fn build(
     Some(())
 }
 
-/// Splits the columns `x0..=x1` into spans `least` to `most` wide with a wall between (the last
-/// one wider when what is left is too little for two).
-fn split(rng: &mut Rng, (x0, x1): (i32, i32), (least, most): (i32, i32)) -> Vec<(i32, i32)> {
-    let mut spans = Vec::new();
-    let mut a = x0;
-    while x1 - a + 1 >= least {
-        let left = x1 - a + 1;
-        let w = if left <= most || left - least - 1 < least {
-            left
-        } else {
-            rng.range(least, most.min(left - least - 1))
-        };
-        spans.push((a, a + w - 1));
-        a += w + 1;
-    }
-    spans
-}
-
-/// The plan of a floor the size of `canvas` (module docs, step 1); `None` when it is too small
-/// for one.
-fn lay_out(canvas: &Canvas, rng: &mut Rng, p: &MinsterParams) -> Option<Plan> {
+/// The central room, the corridors, the named vaults, and the quarters' rooms (module docs,
+/// steps 1 and 2); `None` when the floor is too small or a named vault fits no quarter.
+fn lay_out(canvas: &mut Canvas, rng: &mut Rng, needs: Needs, p: &MinsterParams) -> Option<Plan> {
     let (w, h) = (canvas.width(), canvas.height());
-    let cy = h / 2;
-    let east = w - 3;
-    let ch0 = east - CHANCEL + 1;
-    let cx = ch0 - 4;
-    let (c0, c1) = (3, 3 + CLOISTER - 1);
-    let u0 = c1 + 2;
-    let x0 = (w * 34 / 100).max(u0 + 10);
-    if cx - x0 < 20 || cy < 16 || h - 3 < cy + 12 {
+    let [least, most] = p.centre;
+    let b = rng.range(least, most);
+    let a = 2 * b + 1;
+    let [ox, oy] = p.centre_offset;
+    let (cx, cy) = (w / 2 + rng.range(-ox, ox), h / 2 + rng.range(-oy, oy));
+    let round = rng.chance(50);
+    let (top, bottom) = (2 + rng.range(1, 3), h - 3 - rng.range(1, 3));
+    let (west, east) = (2 + rng.range(3, 5), w - 3 - rng.range(3, 5));
+    if top + 3 > cy - b || bottom - 3 < cy + b || west + 3 > cx - a || east - 3 < cx + a {
         return None;
     }
+    let centre = (Pos::new(cx - a, cy - b), Pos::new(cx + a, cy + b));
     let mut rooms = vec![
-        Room::new(Kind::Hall, (x0, cy - 4), (cx - 2, cy + 4)),
-        Room::new(Kind::Aisle, (x0, cy - 7), (cx - 2, cy - 6)),
-        Room::new(Kind::Aisle, (x0, cy + 6), (cx - 2, cy + 7)),
+        Room {
+            round,
+            ..Room::new(Kind::Centre, centre)
+        },
         Room::new(
-            Kind::Crossing,
-            (cx, (cy - 11).max(2)),
-            (cx + 2, (cy + 11).min(h - 3)),
+            Kind::Corridor,
+            (Pos::new(cx - 1, top), Pos::new(cx + 1, cy)),
         ),
-        Room::new(Kind::Chancel, (ch0, cy - 3), (east, cy + 3)),
-        Room::new(Kind::Cloister, (c0, cy - 7), (c1, cy + 7)),
-        Room::new(Kind::Undercroft, (u0, cy - 4), (x0 - 2, cy + 4)),
-    ];
-    let mut pillars = Vec::new();
-    for x in (x0 + 2..=cx - 4).step_by(3) {
-        pillars.extend([Pos::new(x, cy - 2), Pos::new(x, cy + 2)]);
-    }
-    for x in (u0 + 2..=x0 - 4).step_by(3) {
-        pillars.extend([Pos::new(x, cy - 2), Pos::new(x, cy + 2)]);
-    }
-    for x in (ch0 + 2..=east - 5).step_by(3) {
-        pillars.push(Pos::new(x, cy));
-    }
-    // The cloister's arcade: a ring of pillars every other cell between the walk and the garth.
-    let (r0, r1) = (Pos::new(c0 + 2, cy - 5), Pos::new(c1 - 2, cy + 5));
-    for y in r0.y..=r1.y {
-        for x in r0.x..=r1.x {
-            let rim = x == r0.x || x == r1.x || y == r0.y || y == r1.y;
-            if rim && (x - r0.x + y - r0.y) % 2 == 0 {
-                pillars.push(Pos::new(x, y));
-            }
-        }
-    }
-    let garth = (Pos::new(r0.x + 1, r0.y + 1), Pos::new(r1.x - 1, r1.y - 1));
-    // The nave's chapels, mirrored north and south.
-    for (a, b) in split(rng, (x0, cx - 2), (4, 7)) {
-        let depth = rng.range(3, CHAPEL_DEPTH);
-        let door = rng.range(a, b);
-        let north = chapel_kind(rng);
-        let south = match rng.chance(p.mirror_chance) {
-            true => north,
-            false => chapel_kind(rng),
-        };
-        let (top, bottom) = ((cy - 8 - depth).max(2), (cy + 8 + depth).min(h - 3));
-        rooms.push(Room::side(north, (a, top), (b, cy - 9), (Dir::S, door)));
-        rooms.push(Room::side(south, (a, cy + 9), (b, bottom), (Dir::N, door)));
-    }
-    // The chancel's chapels, short of the apse.
-    for (a, b) in split(rng, (ch0, east - 4), (4, 7)) {
-        let depth = rng.range(3, CHAPEL_DEPTH);
-        let door = rng.range(a, b);
-        let kind = match rng.chance(50) {
-            true => Kind::Chapel,
-            false => Kind::Tomb,
-        };
-        let (top, bottom) = ((cy - 4 - depth).max(2), (cy + 4 + depth).min(h - 3));
-        rooms.push(Room::side(kind, (a, top), (b, cy - 5), (Dir::S, door)));
-        rooms.push(Room::side(kind, (a, cy + 5), (b, bottom), (Dir::N, door)));
-    }
-    // The ranges over and under the cloister (the chapter house over it, the ossuary under it)
-    // and the undercroft: stores mostly, some tombs, now and then more bones.
-    let ranges = [
-        ((c0, c1), ((cy - 8 - RANGE_DEPTH).max(2), cy - 9), Dir::S),
-        (
-            (c0, c1),
-            (cy + 9, (cy + 8 + RANGE_DEPTH).min(h - 3)),
-            Dir::N,
+        Room::new(
+            Kind::Corridor,
+            (Pos::new(cx, cy - 1), Pos::new(east, cy + 1)),
         ),
-        (
-            (u0, x0 - 2),
-            ((cy - 5 - RANGE_DEPTH).max(2), cy - 6),
-            Dir::S,
+        Room::new(
+            Kind::Corridor,
+            (Pos::new(cx - 1, cy), Pos::new(cx + 1, bottom)),
         ),
-        (
-            (u0, x0 - 2),
-            (cy + 6, (cy + 5 + RANGE_DEPTH).min(h - 3)),
-            Dir::N,
+        Room::new(
+            Kind::Corridor,
+            (Pos::new(west, cy - 1), Pos::new(cx, cy + 1)),
         ),
     ];
-    for (i, (cols, (y0, y1), out)) in ranges.into_iter().enumerate() {
-        let spans = split(rng, cols, (4, 8));
-        let widest = (0..spans.len()).max_by_key(|&k| (spans[k].1 - spans[k].0, usize::MAX - k));
-        for (k, (a, b)) in spans.into_iter().enumerate() {
-            let kind = match i {
-                0 if Some(k) == widest => Kind::ChapterHouse,
-                1 if Some(k) == widest => Kind::Ossuary,
-                _ => match rng.below(10) {
-                    0..6 => Kind::Store,
-                    6..9 => Kind::Tomb,
-                    _ => Kind::Ossuary,
-                },
-            };
-            let door = rng.range(a, b);
-            rooms.push(Room::side(kind, (a, y0), (b, y1), (out, door)));
-        }
+    let quarters = [
+        (Pos::new(2, 2), Pos::new(cx - 3, cy - 3)),
+        (Pos::new(cx + 3, 2), Pos::new(w - 3, cy - 3)),
+        (Pos::new(cx + 3, cy + 3), Pos::new(w - 3, h - 3)),
+        (Pos::new(2, cy + 3), Pos::new(cx - 3, h - 3)),
+    ];
+    // What the division goes round, per quarter: the central room with its walls first.
+    let mut holes: Vec<Vec<(Pos, Pos)>> = vec![vec![grown(centre, 1)]; 4];
+    let mut vault_doors = Vec::new();
+    for v in vault::named(canvas, needs.vaults) {
+        let all = vault::spots(canvas, v);
+        let spots: Vec<Vec<Pos>> = (0..4)
+            .map(|q| {
+                (all.iter().copied())
+                    .filter(|at| {
+                        let room = grown(bounds(v, *at), 1);
+                        inside(quarters[q], room.0)
+                            && inside(quarters[q], room.1)
+                            && !holes[q].iter().any(|h| overlaps(*h, room))
+                    })
+                    .collect()
+            })
+            .collect();
+        let holding: Vec<usize> = (0..4).filter(|&q| !spots[q].is_empty()).collect();
+        let q = *rng.pick(&holding)?;
+        let at = *rng.pick(&spots[q])?;
+        vault_doors.extend(vault::stamp(canvas, v, at));
+        holes[q].push(grown(bounds(v, at), 1));
     }
-    Some(Plan {
-        rooms,
-        pillars,
-        garth,
-        axis: cy,
-        east,
-        vault_doors: Vec::new(),
+    let mut plan = Plan {
+        rooms: Vec::new(),
+        pillars: Vec::new(),
+        garths: Vec::new(),
+        centre: Pos::new(cx, cy),
+        width: w,
+        vault_doors,
         low_east: false,
-    })
+    };
+    let mut last = None;
+    for (q, quarter) in quarters.into_iter().enumerate() {
+        let mut g = rng.index(p.grains.len());
+        if last == Some(g) && p.grains.len() > 1 && !rng.chance(20) {
+            g = (g + 1 + rng.index(p.grains.len() - 1)) % p.grains.len();
+        }
+        last = Some(g);
+        if let Some(cloister) = garth(rng, quarter, &holes[q], p.garth_chance) {
+            lay_cloister(&mut plan, &mut rooms, cloister, q);
+            holes[q].push(grown(cloister, 1));
+        }
+        let mut boxes = Vec::new();
+        divide(rng, quarter, p.grains[g], &holes[q], &mut boxes);
+        rooms.extend(boxes.into_iter().map(|b| Room {
+            quarter: Some(q),
+            ..Room::new(Kind::Store, b)
+        }));
+    }
+    plan.rooms = rooms;
+    Some(plan)
 }
 
-/// What a nave chapel is: mostly a chapel, else tombs, a store, or an ossuary.
-fn chapel_kind(rng: &mut Rng) -> Kind {
-    match rng.below(20) {
-        0..9 => Kind::Chapel,
-        9..15 => Kind::Tomb,
-        15..18 => Kind::Store,
-        _ => Kind::Ossuary,
+/// Where a garth's cloister lies in `quarter`, if the quarter is large enough and draws one: a
+/// random spot with its walls clear of `holes`.
+fn garth(
+    rng: &mut Rng,
+    quarter: (Pos, Pos),
+    holes: &[(Pos, Pos)],
+    chance: u32,
+) -> Option<(Pos, Pos)> {
+    let (cw, ch) = CLOISTER;
+    let (min, max) = quarter;
+    let spots: Vec<(Pos, Pos)> = (min.y..=max.y - ch + 1)
+        .flat_map(|y| (min.x..=max.x - cw + 1).map(move |x| Pos::new(x, y)))
+        .map(|at| (at, Pos::new(at.x + cw - 1, at.y + ch - 1)))
+        .filter(|b| !holes.iter().any(|h| overlaps(*h, grown(*b, 1))))
+        .collect();
+    if spots.is_empty() || !rng.chance(chance) {
+        return None;
     }
+    rng.pick(&spots).copied()
+}
+
+/// The cloister walk `walk` in quarter `q`: the arcade, a ring of pillars every other cell two
+/// in from its walls, round the garth.
+fn lay_cloister(plan: &mut Plan, rooms: &mut Vec<Room>, walk: (Pos, Pos), q: usize) {
+    let (r0, r1) = grown(walk, -2);
+    for p in cells((r0, r1)) {
+        let rim = p.x == r0.x || p.x == r1.x || p.y == r0.y || p.y == r1.y;
+        if rim && (p.x - r0.x + p.y - r0.y) % 2 == 0 {
+            plan.pillars.push(p);
+        }
+    }
+    plan.garths.push(grown(walk, -3));
+    rooms.push(Room {
+        quarter: Some(q),
+        ..Room::new(Kind::Cloister, walk)
+    });
+}
+
+/// Cuts `area` into rooms by recursive division: round each of `holes` (boxes the rooms keep
+/// out of, walls included) by cuts along its edges, then by random cuts until the rooms are
+/// within the grain (`least` to `most` columns wide; rows about half, at least three). A piece
+/// under three cells either way is left as rock.
+fn divide(
+    rng: &mut Rng,
+    (min, max): (Pos, Pos),
+    [least, most]: [i32; 2],
+    holes: &[(Pos, Pos)],
+    out: &mut Vec<(Pos, Pos)>,
+) {
+    let (w, h) = (max.x - min.x + 1, max.y - min.y + 1);
+    if w < 3 || h < 3 {
+        return;
+    }
+    let cut = if let Some(&(h0, h1)) = holes.iter().find(|hole| overlaps(**hole, (min, max))) {
+        let cuts: Vec<(bool, i32)> = [
+            (min.x < h0.x, (true, h0.x)),
+            (h1.x < max.x, (true, h1.x)),
+            (min.y < h0.y, (false, h0.y)),
+            (h1.y < max.y, (false, h1.y)),
+        ]
+        .into_iter()
+        .filter_map(|(may, cut)| may.then_some(cut))
+        .collect();
+        // A cut runs across the whole piece: one that leaves a side under three cells thick
+        // would leave that strip as rock beyond the hole too, cutting rooms off; take one that
+        // does not, if there is one.
+        let thick = |&(vertical, at): &(bool, i32)| match vertical {
+            true => at - min.x >= 3 && max.x - at >= 3,
+            false => at - min.y >= 3 && max.y - at >= 3,
+        };
+        let good: Vec<(bool, i32)> = cuts.iter().copied().filter(thick).collect();
+        let cuts = if good.is_empty() { cuts } else { good };
+        // Nothing to cut: the piece lies in the hole.
+        let Some(&cut) = rng.pick(&cuts) else {
+            return;
+        };
+        cut
+    } else {
+        let (rows_least, rows_most) = (((least + 1) / 2 + 1).max(3), (most / 2 + 1).max(3));
+        let across = w > most && w > 2 * least;
+        let down = h > rows_most && h > 2 * rows_least;
+        let vertical = match (across, down) {
+            (false, false) => {
+                out.push((min, max));
+                return;
+            }
+            // The way it is further over its grain.
+            (true, true) => w * rows_most >= h * most,
+            (across, _) => across,
+        };
+        let at = match vertical {
+            true => rng.range(min.x + least, max.x - least),
+            false => rng.range(min.y + rows_least, max.y - rows_least),
+        };
+        (vertical, at)
+    };
+    let (a, b) = match cut {
+        (true, at) => (
+            (min, Pos::new(at - 1, max.y)),
+            (Pos::new(at + 1, min.y), max),
+        ),
+        (false, at) => (
+            (min, Pos::new(max.x, at - 1)),
+            (Pos::new(min.x, at + 1), max),
+        ),
+    };
+    divide(rng, a, [least, most], holes, out);
+    divide(rng, b, [least, most], holes, out);
 }
 
 /// The box `v` covers with its top-left corner at `at`.
@@ -450,30 +542,15 @@ fn bounds(v: &Vault, at: Pos) -> (Pos, Pos) {
 }
 
 /// Whether `v` at `at` keeps two cells away from the plan's core.
-fn clear_of_core(plan: &Plan, v: &Vault, at: Pos) -> bool {
-    !(plan.rooms.iter()).any(|r| r.kind.is_core() && r.touches(bounds(v, at), 2))
+fn clear_of_core(rooms: &[Room], v: &Vault, at: Pos) -> bool {
+    let b = grown(bounds(v, at), 2);
+    !rooms
+        .iter()
+        .any(|r| r.kind.is_core() && overlaps(r.bounds(), b))
 }
 
-/// Stamps `v` at `at` and leaves out the side rooms it comes within two cells of.
-fn stamp(canvas: &mut Canvas, plan: &mut Plan, v: &Vault, at: Pos) {
-    let covered = bounds(v, at);
-    (plan.rooms).retain(|r| r.kind.is_core() || !r.touches(covered, 2));
-    let doors = vault::stamp(canvas, v, at);
-    plan.vault_doors.extend(doors);
-}
-
-/// Stamps `v`, which the floor names, on a random spot among all where it fits clear of the
-/// core; `None` if there is none.
-fn place_named(canvas: &mut Canvas, rng: &mut Rng, plan: &mut Plan, v: &Vault) -> Option<()> {
-    let spots: Vec<Pos> = (vault::spots(canvas, v).into_iter())
-        .filter(|at| clear_of_core(plan, v, *at))
-        .collect();
-    let at = *rng.pick(&spots)?;
-    stamp(canvas, plan, v, at);
-    Some(())
-}
-
-/// Stamps one random vault at a random spot, if it fits there clear of the core.
+/// Stamps one random vault at a random spot, if it fits there clear of the core, and leaves out
+/// the rooms it comes within two cells of.
 fn place_random(canvas: &mut Canvas, rng: &mut Rng, plan: &mut Plan) {
     for v in vault::shuffled(canvas, rng) {
         let v = vault::turned(v, rng);
@@ -485,26 +562,246 @@ fn place_random(canvas: &mut Canvas, rng: &mut Rng, plan: &mut Plan) {
             continue;
         }
         let at = Pos::new(rng.range(2, max_x), rng.range(2, max_y));
-        if vault::fits(canvas, &v, at) && clear_of_core(plan, &v, at) {
-            stamp(canvas, plan, &v, at);
+        if vault::fits(canvas, &v, at) && clear_of_core(&plan.rooms, &v, at) {
+            let covered = grown(bounds(&v, at), 2);
+            (plan.rooms).retain(|r| r.kind.is_core() || !overlaps(r.bounds(), covered));
+            let doors = vault::stamp(canvas, &v, at);
+            plan.vault_doors.extend(doors);
             return;
         }
     }
 }
 
-/// Lays the rooms' floors (the apse rounded), leaving the pillars standing.
-fn carve(canvas: &mut Canvas, plan: &Plan) {
-    let (floor, void) = (canvas.pal.floor, canvas.pal.void);
-    let (cy, east) = (plan.axis, plan.east);
-    for room in &plan.rooms {
-        for p in room.cells() {
-            // The apse: a half round of radius 3½ at the chancel's east end.
-            let dx = p.x - (east - 3);
-            let apse = room.kind == Kind::Chancel && dx > 0;
-            if apse && dx * dx + (p.y - cy) * (p.y - cy) > 12 {
+/// A door the plan decided: the two rooms, the wall cell with the way from the first into the
+/// second, and what stands in it.
+type Door = (usize, usize, (Pos, Dir), TerrainId);
+
+/// Two rooms one wall apart, with the cells a door between them may take.
+type Pair = (usize, usize, Vec<(Pos, Dir)>);
+
+/// Decides the doors (module docs, step 4), leaves out the rooms no door can join to the core,
+/// and gives each room in a quarter its kind.
+fn join_plan(canvas: &Canvas, rng: &mut Rng, plan: &mut Plan, p: &MinsterParams) -> Vec<Door> {
+    let n = plan.rooms.len();
+    let spine = |i: usize| plan.rooms[i].kind.is_spine();
+    // Every pair of rooms (not both of the spine) one wall apart, with the cells a door may take.
+    let mut pairs: Vec<Pair> = Vec::new();
+    for i in 0..n {
+        for j in i + 1..n {
+            if spine(i) && spine(j) {
                 continue;
             }
-            canvas.set(p, floor);
+            let spots: Vec<(Pos, Dir)> = (plan.rooms[i].shared_wall(&plan.rooms[j]).into_iter())
+                .filter(|&(at, out)| {
+                    !plan.floor_at(at)
+                        && plan.floor_at(at.step(out))
+                        && plan.floor_at(at.step(out.opposite()))
+                })
+                .collect();
+            if !spots.is_empty() {
+                pairs.push((i, j, spots));
+            }
+        }
+    }
+    let mut sets: Vec<usize> = (0..n).map(|i| if spine(i) { CENTRE } else { i }).collect();
+    let mut doors: Vec<(usize, usize, (Pos, Dir))> = Vec::new();
+    let join = |sets: &mut Vec<usize>, k: usize, rng: &mut Rng| {
+        let (i, j, ref spots) = pairs[k];
+        let at = spots[rng.index(spots.len())];
+        let (a, b) = (root(sets, i), root(sets, j));
+        sets[a.max(b)] = a.min(b);
+        (i, j, at)
+    };
+    // The spanning tree within the quarters.
+    let mut order: Vec<usize> = (0..pairs.len())
+        .filter(|&k| !spine(pairs[k].0) && !spine(pairs[k].1))
+        .collect();
+    rng.shuffle(&mut order);
+    for k in order {
+        let (i, j, _) = pairs[k];
+        if root(&mut sets, i) != root(&mut sets, j) {
+            doors.push(join(&mut sets, k, rng));
+        }
+    }
+    // One to three doors from each quarter onto each corridor beside it.
+    for q in 0..4 {
+        for c in [NORTH, EAST, SOUTH, WEST] {
+            let mut onto: Vec<usize> = (0..pairs.len())
+                .filter(|&k| pairs[k].0 == c && plan.rooms[pairs[k].1].quarter == Some(q))
+                .collect();
+            rng.shuffle(&mut onto);
+            for k in onto.into_iter().take(rng.range(1, 3) as usize) {
+                doors.push(join(&mut sets, k, rng));
+            }
+        }
+    }
+    // A part cut off from the core (by a vault, a garth, or the central room) gets a door onto
+    // it if it can; else it is left as rock.
+    let mut kept = vec![true; n];
+    for i in 0..n {
+        if root(&mut sets, i) == CENTRE {
+            continue;
+        }
+        let part = root(&mut sets, i);
+        let ways: Vec<usize> = (0..pairs.len())
+            .filter(|&k| {
+                let (a, b) = (root(&mut sets, pairs[k].0), root(&mut sets, pairs[k].1));
+                (a == part && b == CENTRE) || (a == CENTRE && b == part)
+            })
+            .collect();
+        if let Some(&k) = rng.pick(&ways) {
+            doors.push(join(&mut sets, k, rng));
+        } else {
+            for (j, keep) in kept.iter_mut().enumerate() {
+                if root(&mut sets, j) == part {
+                    *keep = false;
+                }
+            }
+        }
+    }
+    // Loops: now and then a door between two rooms of a quarter that have none.
+    for &(i, j, ref spots) in &pairs {
+        if spine(i) || spine(j) || !kept[i] || !kept[j] {
+            continue;
+        }
+        if doors.iter().any(|&(a, b, _)| (a, b) == (i, j)) {
+            continue;
+        }
+        let near_door = |at: Pos| {
+            (doors.iter()).any(|&(a, b, (d, _))| {
+                [a, b].iter().any(|r| [i, j].contains(r)) && d.chebyshev(at) <= 1
+            })
+        };
+        let free: Vec<(Pos, Dir)> = (spots.iter().copied())
+            .filter(|(at, _)| !near_door(*at))
+            .collect();
+        if free.is_empty() || !rng.chance(p.loop_chance) {
+            continue;
+        }
+        doors.push((i, j, free[rng.index(free.len())]));
+    }
+    // Leave out what was cut off, and number the rest again.
+    let mut index = vec![usize::MAX; n];
+    let mut rooms = Vec::new();
+    for (i, room) in std::mem::take(&mut plan.rooms).into_iter().enumerate() {
+        if kept[i] {
+            index[i] = rooms.len();
+            rooms.push(room);
+        }
+    }
+    plan.rooms = rooms;
+    // (A part left out takes its own doors, and a cloister its arcade and garth, with it: a
+    // pillar left in the rock would fall to rubble no way reaches.)
+    let rooms = &plan.rooms;
+    (plan.pillars).retain(|p| rooms.iter().any(|r| r.contains(*p)));
+    (plan.garths).retain(|g| rooms.iter().any(|r| r.contains(g.0)));
+    let doors: Vec<(usize, usize, (Pos, Dir))> = (doors.into_iter())
+        .filter(|&(a, b, _)| kept[a] && kept[b])
+        .map(|(a, b, at)| (index[a], index[b], at))
+        .collect();
+    let depth = depths(plan.rooms.len(), &doors);
+    name_rooms(rng, plan, &doors);
+    // A door is of the room it leads into from the core.
+    (doors.into_iter())
+        .map(|(a, b, at)| {
+            let into = match (depth[a], depth[b]) {
+                (da, db) if da > db => a,
+                (da, db) if db > da => b,
+                _ if plan.rooms[a].kind.is_core() => b,
+                _ => a,
+            };
+            (a, b, at, door_for(canvas, rng, plan.rooms[into].kind))
+        })
+        .collect()
+}
+
+/// The set `i` belongs to (a union–find root), halving the path.
+fn root(sets: &mut [usize], mut i: usize) -> usize {
+    while sets[i] != i {
+        sets[i] = sets[sets[i]];
+        i = sets[i];
+    }
+    i
+}
+
+/// Doors from the spine (the first five rooms) to each room, by `doors`.
+fn depths(n: usize, doors: &[(usize, usize, (Pos, Dir))]) -> Vec<u32> {
+    let mut depth = vec![u32::MAX; n];
+    let mut queue = std::collections::VecDeque::new();
+    for (i, d) in depth.iter_mut().enumerate().take(WEST + 1) {
+        *d = 0;
+        queue.push_back(i);
+    }
+    while let Some(i) = queue.pop_front() {
+        for &(a, b, _) in doors {
+            let next = match (a == i, b == i) {
+                (true, _) => b,
+                (_, true) => a,
+                _ => continue,
+            };
+            if depth[next] == u32::MAX {
+                depth[next] = depth[i] + 1;
+                queue.push_back(next);
+            }
+        }
+    }
+    depth
+}
+
+/// The kinds of a quarter's rooms (module docs, step 4): by their doors onto a corridor and
+/// their size.
+fn name_rooms(rng: &mut Rng, plan: &mut Plan, doors: &[(usize, usize, (Pos, Dir))]) {
+    let onto_spine = |i: usize| {
+        (doors.iter()).any(|&(a, b, _)| {
+            (a == i && plan.rooms[b].kind.is_spine()) || (b == i && plan.rooms[a].kind.is_spine())
+        })
+    };
+    let outer: Vec<bool> = (0..plan.rooms.len()).map(onto_spine).collect();
+    let mut halls = [None; 4];
+    for (i, room) in plan.rooms.iter().enumerate() {
+        let (w, h) = room.size();
+        let Some(q) = room.quarter else { continue };
+        if room.kind == Kind::Cloister || outer[i] || w < 7 || h < 5 {
+            continue;
+        }
+        if halls[q].is_none_or(|j: usize| w * h > plan.rooms[j].size().0 * plan.rooms[j].size().1) {
+            halls[q] = Some(i);
+        }
+    }
+    let halls: Vec<usize> = (halls.into_iter().flatten())
+        .filter(|_| rng.chance(50))
+        .collect();
+    for (i, room) in plan.rooms.iter_mut().enumerate() {
+        if room.quarter.is_none() || room.kind == Kind::Cloister {
+            continue;
+        }
+        room.kind = if halls.contains(&i) {
+            Kind::ChapterHouse
+        } else if outer[i] {
+            match rng.below(20) {
+                0..9 => Kind::Chapel,
+                9..15 => Kind::Tomb,
+                15..18 => Kind::Store,
+                _ => Kind::Ossuary,
+            }
+        } else {
+            match rng.below(10) {
+                0..6 => Kind::Store,
+                6..9 => Kind::Tomb,
+                _ => Kind::Ossuary,
+            }
+        };
+    }
+}
+
+/// Lays the rooms' floors (the central room round if it is), leaving the pillars standing.
+fn carve(canvas: &mut Canvas, plan: &Plan) {
+    let (floor, void) = (canvas.pal.floor, canvas.pal.void);
+    for room in &plan.rooms {
+        for p in room.cells() {
+            if room.floor(p) {
+                canvas.set(p, floor);
+            }
         }
     }
     for p in &plan.pillars {
@@ -513,10 +810,6 @@ fn carve(canvas: &mut Canvas, plan: &Plan) {
 }
 
 /// Opens `at` (a wall cell) between rooms `a` and `b` as `terrain`, `out` the way from `a`.
-fn open(canvas: &mut Canvas, plan: &mut Plan, (a, b): (usize, usize), (at, out): (Pos, Dir)) {
-    open_as(canvas, plan, (a, b), (at, out), canvas.pal.floor);
-}
-
 fn open_as(
     canvas: &mut Canvas,
     plan: &mut Plan,
@@ -529,8 +822,8 @@ fn open_as(
     plan.rooms[b].doors.push((at, out.opposite()));
 }
 
-/// The door a side room of `kind` has: stores shut (where the monks hid things: the branch's
-/// secret doors and locks), tombs shut or open, chapels open or a bare arch.
+/// The door a room of `kind` has: stores shut (where the monks hid things: the branch's secret
+/// doors and locks), tombs shut or open, chapels open or a bare arch.
 fn door_for(canvas: &Canvas, rng: &mut Rng, kind: Kind) -> TerrainId {
     let pal = canvas.pal;
     match kind {
@@ -539,106 +832,6 @@ fn door_for(canvas: &Canvas, rng: &mut Rng, kind: Kind) -> TerrainId {
         Kind::Tomb | Kind::ChapterHouse => pal.door_open,
         Kind::Chapel if rng.chance(50) => pal.door_open,
         _ => pal.floor,
-    }
-}
-
-/// Joins the plan: the core's arches and doorways, each side room's door onto the core space
-/// it faces, and a few doors between neighbours for loops.
-fn join_rooms(canvas: &mut Canvas, rng: &mut Rng, plan: &mut Plan, p: &MinsterParams) {
-    let cy = plan.axis;
-    let hall = plan.rooms[HALL].clone();
-    let (x0, x1) = (hall.min.x, hall.max.x);
-    // The west door, from the undercroft; the hall's east end and the aisles onto the crossing.
-    open(
-        canvas,
-        plan,
-        (HALL, UNDERCROFT),
-        (Pos::new(x0 - 1, cy), Dir::W),
-    );
-    for y in cy - 1..=cy + 1 {
-        open(
-            canvas,
-            plan,
-            (HALL, CROSSING),
-            (Pos::new(x1 + 1, y), Dir::E),
-        );
-        let chancel = plan.rooms[CHANCEL_ROOM].min.x;
-        open(
-            canvas,
-            plan,
-            (CHANCEL_ROOM, CROSSING),
-            (Pos::new(chancel - 1, y), Dir::W),
-        );
-    }
-    for (aisle, rows) in [(AISLE_N, [cy - 7, cy - 6]), (AISLE_S, [cy + 6, cy + 7])] {
-        for y in rows {
-            open(
-                canvas,
-                plan,
-                (aisle, CROSSING),
-                (Pos::new(x1 + 1, y), Dir::E),
-            );
-        }
-    }
-    // An arch every other bay, between the pillars, the same both sides.
-    for x in (x0 + 3..=x1 - 1).step_by(6) {
-        open(canvas, plan, (HALL, AISLE_N), (Pos::new(x, cy - 5), Dir::N));
-        open(canvas, plan, (HALL, AISLE_S), (Pos::new(x, cy + 5), Dir::S));
-    }
-    let cloister = plan.rooms[CLOISTER_ROOM].max.x;
-    open(
-        canvas,
-        plan,
-        (CLOISTER_ROOM, UNDERCROFT),
-        (Pos::new(cloister + 1, cy), Dir::E),
-    );
-    // Each side room onto the core space before its gate.
-    let mut joined: Vec<(usize, usize)> = Vec::new();
-    for i in 0..plan.rooms.len() {
-        let Some((out, x)) = plan.rooms[i].gate else {
-            continue;
-        };
-        let room = &plan.rooms[i];
-        let at = match out {
-            Dir::S => Pos::new(x, room.max.y + 1),
-            _ => Pos::new(x, room.min.y - 1),
-        };
-        let Some(parent) = plan.room_at(at.step(out)) else {
-            continue;
-        };
-        let door = door_for(canvas, rng, room.kind);
-        open_as(canvas, plan, (i, parent), (at, out), door);
-        joined.push((i.min(parent), i.max(parent)));
-    }
-    // Loops: now and then a door through a wall two rooms share, a side room at least one.
-    for i in 0..plan.rooms.len() {
-        for j in i + 1..plan.rooms.len() {
-            let (a, b) = (&plan.rooms[i], &plan.rooms[j]);
-            if (a.kind.is_core() && b.kind.is_core()) || joined.contains(&(i, j)) {
-                continue;
-            }
-            let near_door =
-                |p: Pos| (a.doors.iter().chain(&b.doors)).any(|(d, _)| d.chebyshev(p) <= 1);
-            let spots: Vec<(Pos, Dir)> = (a.shared_wall(b).into_iter())
-                .filter(|(p, out)| {
-                    !near_door(*p)
-                        && canvas.get(*p) == canvas.pal.void
-                        && canvas.is_walkable(p.step(*out))
-                        && canvas.is_walkable(p.step(out.opposite()))
-                })
-                .collect();
-            if spots.is_empty() || !rng.chance(p.loop_chance) {
-                continue;
-            }
-            let spot = spots[rng.index(spots.len())];
-            let kind = match a.kind.is_core() {
-                true => b.kind,
-                false => a.kind,
-            };
-            let door = door_for(canvas, rng, kind);
-            open_as(canvas, plan, (i, j), spot, door);
-            joined.push((i, j));
-        }
     }
 }
 
@@ -695,53 +888,61 @@ fn lay_altar(canvas: &mut Canvas, rng: &mut Rng, at: Pos) {
     canvas.altars.insert(at, altar);
 }
 
-/// The fittings (module docs, step 3); more tombs stand open the more ruin.
+/// The canvas before its stairs, its ways counted from the central room (`place.rs`).
+struct FromCentre<'a, 'c>(&'a Canvas<'c>, Pos);
+
+impl Ways for FromCentre<'_, '_> {
+    fn size(&self) -> (i32, i32) {
+        Ways::size(self.0)
+    }
+    fn arrival(&self) -> Option<Pos> {
+        Some(self.1)
+    }
+    fn passable(&self, p: Pos) -> bool {
+        Ways::passable(self.0, p)
+    }
+    fn has_locks(&self) -> bool {
+        Ways::has_locks(self.0)
+    }
+    fn unlocked(&self, p: Pos) -> bool {
+        Ways::unlocked(self.0, p)
+    }
+    fn kept(&self, p: Pos) -> bool {
+        Ways::kept(self.0, p)
+    }
+}
+
+/// Stands `terrain` (a blocking fitting) at `at` in `room`, or the nearest free cell of the room
+/// where it cuts no way (`place::blocking`); nowhere if there is none.
+fn stand(canvas: &mut Canvas, plan: &Plan, room: &Room, at: Pos, terrain: TerrainId) {
+    if !canvas.is_free_floor(at) {
+        return;
+    }
+    let allowed =
+        |q: Pos| room.contains(q) && canvas.is_free_floor(q) && room.door_fronts().all(|f| f != q);
+    if let Some(to) = place::blocking(&FromCentre(canvas, plan.centre), at, allowed) {
+        canvas.set(to, terrain);
+    }
+}
+
+/// The fittings (module docs, step 5); more tombs stand open the more ruin.
 fn furnish(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, stones: Stones, p: &MinsterParams) {
     let ruin = p.ruin;
-    let (cy, east) = (plan.axis, plan.east);
-    // At most one altar a floor: in a chapel, or in the apse.
-    let mut shrines: Vec<Option<usize>> = vec![None];
-    shrines.extend(
-        (0..plan.rooms.len())
-            .filter(|&i| plan.rooms[i].kind == Kind::Chapel)
-            .map(Some),
-    );
-    let altar = rng
-        .chance(p.altar_chance)
-        .then(|| shrines[rng.index(shrines.len())]);
-    let apse = Pos::new(east, cy);
-    canvas.set(
-        apse,
-        match (altar, rng.below(10)) {
-            (Some(None), _) => stones.altar,
-            (_, 0..6) => stones.tomb,
-            _ => stones.statue,
-        },
-    );
-    if altar == Some(None) {
-        lay_altar(canvas, rng, apse);
+    if rng.chance(p.altar_chance) {
+        canvas.set(plan.centre, stones.altar);
+        lay_altar(canvas, rng, plan.centre);
     }
-    for (i, room) in plan.rooms.iter().enumerate() {
+    for room in &plan.rooms {
         if room.kind.is_core() {
             continue;
         }
-        let back = match room.gate {
-            Some((Dir::S, _)) => room.min.y,
-            _ => room.max.y,
-        };
         let (w, h) = room.size();
+        let (back, along) = room.back();
         let clear = |p: Pos| room.door_fronts().all(|f| f != p);
         match room.kind {
             Kind::Chapel => {
-                let at = Pos::new(room.center().x, back);
-                if !clear(at) {
-                    continue;
-                }
-                if altar == Some(Some(i)) {
-                    canvas.set(at, stones.altar);
-                    lay_altar(canvas, rng, at);
-                } else if rng.chance(60) {
-                    canvas.set(at, stones.statue);
+                if clear(back) && rng.chance(60) {
+                    stand(canvas, plan, room, back, stones.statue);
                 }
             }
             Kind::Tomb => {
@@ -750,31 +951,34 @@ fn furnish(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, stones: Stones, p: &
                     let row = dx % 2 == 1 && dy % 2 == 1 && dx < w - 1 && dy < h - 1;
                     if row && room.door_fronts().all(|f| f.chebyshev(p) > 1) {
                         let open = rng.chance((20 + ruin / 2) as u32);
-                        canvas.set(p, if open { stones.open_tomb } else { stones.tomb });
+                        let tomb = if open { stones.open_tomb } else { stones.tomb };
+                        stand(canvas, plan, room, p, tomb);
                     }
                 }
             }
             Kind::Ossuary => {
-                let (min, max) = (room.min, room.max);
-                for y in min.y - 1..=max.y + 1 {
-                    for x in min.x - 1..=max.x + 1 {
-                        let p = Pos::new(x, y);
-                        if !room.contains(p)
-                            && canvas.get(p) == canvas.pal.void
-                            && !canvas.is_stamped(p)
-                        {
-                            canvas.set(p, stones.bones);
-                        }
+                let (min, max) = grown(room.bounds(), 1);
+                for p in cells((min, max)) {
+                    if !room.contains(p)
+                        && canvas.get(p) == canvas.pal.void
+                        && !canvas.is_stamped(p)
+                    {
+                        canvas.set(p, stones.bones);
                     }
                 }
             }
             Kind::ChapterHouse => {
                 if w >= 5 && h >= 5 && clear(room.center()) {
-                    canvas.set(room.center(), canvas.pal.void);
+                    stand(canvas, plan, room, room.center(), canvas.pal.void);
                 }
-                for x in [room.min.x, room.max.x] {
-                    if clear(Pos::new(x, back)) {
-                        canvas.set(Pos::new(x, back), stones.statue);
+                // Statues at the two ends of its back wall.
+                let ends = match along {
+                    Dir::E => [Pos::new(room.min.x, back.y), Pos::new(room.max.x, back.y)],
+                    _ => [Pos::new(back.x, room.min.y), Pos::new(back.x, room.max.y)],
+                };
+                for at in ends {
+                    if clear(at) {
+                        stand(canvas, plan, room, at, stones.statue);
                     }
                 }
             }
@@ -783,213 +987,65 @@ fn furnish(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, stones: Stones, p: &
     }
 }
 
-/// Grows a blob of up to `size` cells from `start` over cells `may` allows, 4-connected, and
-/// lays `terrain` on it.
-fn blob(
-    canvas: &mut Canvas,
-    rng: &mut Rng,
-    (start, size): (Pos, usize),
-    may: impl Fn(&Canvas, Pos) -> bool,
-    terrain: TerrainId,
-) {
-    let mut frontier = vec![start];
-    let mut laid = 0;
-    while laid < size && !frontier.is_empty() {
-        let p = frontier.swap_remove(rng.index(frontier.len()));
-        if !may(canvas, p) {
-            continue;
-        }
-        canvas.set(p, terrain);
-        laid += 1;
-        frontier.extend(CARDINALS.map(|d| p.step(d)));
-    }
-}
-
-/// The ruin (module docs, step 4).
-fn ruin(canvas: &mut Canvas, rng: &mut Rng, plan: &mut Plan, stones: Stones, ruin: i32) {
-    let floor = canvas.pal.floor;
-    for p in &plan.pillars {
-        if rng.chance((ruin / 2) as u32) {
-            canvas.set(*p, stones.rubble);
-        }
-    }
-    // Walls fallen into the next room.
-    let wall = |canvas: &Canvas, p: Pos| {
-        canvas.is_inner(p)
-            && canvas.get(p) == canvas.pal.void
-            && !canvas.is_stamped(p)
-            && plan.room_at(p).is_none()
+/// The ruin (module docs, step 6; `ruin.rs`): a room a wall of which fell is open some other
+/// way than its doors.
+fn fall(canvas: &mut Canvas, rng: &mut Rng, plan: &mut Plan, stones: Stones, ruin: i32) {
+    let rooms: Vec<(Pos, Pos)> = plan.rooms.iter().map(Room::bounds).collect();
+    let outer: Vec<bool> = plan.rooms.iter().map(|r| !r.kind.is_core()).collect();
+    let site = ruin::Site {
+        rooms: &rooms,
+        outer: &outer,
+        pillars: &plan.pillars,
+        courts: &plan.garths,
     };
-    let mut falls: Vec<(Pos, usize, usize)> = Vec::new();
-    for p in canvas.cells() {
-        if !wall(canvas, p) {
-            continue;
-        }
-        for d in [Dir::E, Dir::S] {
-            let (a, b) = (p.step(d.opposite()), p.step(d));
-            let dry = |q: Pos| canvas.get(q) == floor && !canvas.is_stamped(q);
-            if let (true, true, Some(i), Some(j)) =
-                (dry(a), dry(b), plan.room_at(a), plan.room_at(b))
-                && i != j
-            {
-                falls.push((p, i, j));
-            }
-        }
-    }
-    let count = ruin / 20 + i32::from(rng.chance(((ruin % 20) * 5) as u32));
-    for _ in 0..count {
-        if falls.is_empty() {
-            break;
-        }
-        let (p, i, j) = falls.swap_remove(rng.index(falls.len()));
-        canvas.set(p, stones.rubble);
-        plan.rooms[i].breached = true;
-        plan.rooms[j].breached = true;
-        falls.retain(|(q, _, _)| q.chebyshev(p) > 2);
-    }
-    // Heaps where the vaults came down.
-    for _ in 0..ruin / 8 {
-        let i = rng.index(plan.rooms.len());
-        let cells: Vec<Pos> = (plan.rooms[i].cells())
-            .filter(|p| canvas.is_free_floor(*p))
-            .collect();
-        let Some(&start) = rng.pick(&cells) else {
-            continue;
-        };
-        let size = rng.range(2, 3 + ruin / 6) as usize;
-        let free = |c: &Canvas, p: Pos| c.is_free_floor(p);
-        blob(canvas, rng, (start, size), free, stones.rubble);
-    }
-    // The fen in the garth.
-    let (min, max) = plan.garth;
-    for y in min.y..=max.y {
-        for x in min.x..=max.x {
-            let p = Pos::new(x, y);
-            if canvas.get(p) == floor && rng.chance(ruin as u32) {
-                let reeds = rng.chance((ruin - 30).max(0) as u32);
-                canvas.set(p, if reeds { stones.reeds } else { stones.marsh });
-            }
-        }
-    }
-    // The fen through an outer wall.
-    if ruin >= 35 {
-        fen_breaches(canvas, rng, plan, stones, 1 + (ruin - 35) / 30);
+    let breached = ruin::lay(canvas, rng, &site, stones.ruin, ruin);
+    for (room, fell) in plan.rooms.iter_mut().zip(breached) {
+        room.breached |= fell;
     }
 }
 
-/// `count` outer walls the fen broke through: the wall marsh, a pocket of reeds and marsh
-/// beyond it in the rock, and marsh spilling into the room.
-fn fen_breaches(canvas: &mut Canvas, rng: &mut Rng, plan: &mut Plan, stones: Stones, count: i32) {
-    let (w, h) = (canvas.width(), canvas.height());
-    let deep_rock = |canvas: &Canvas, p: Pos| {
-        (2..w - 2).contains(&p.x)
-            && (2..h - 2).contains(&p.y)
-            && Dir::ALL.iter().all(|d| {
-                let q = p.step(*d);
-                canvas.get(q) == canvas.pal.void && !canvas.is_stamped(q)
-            })
-            && canvas.get(p) == canvas.pal.void
-            && !canvas.is_stamped(p)
-    };
-    let mut spots: Vec<(Pos, Dir, usize)> = Vec::new();
-    for (i, room) in plan.rooms.iter().enumerate() {
-        if room.kind.is_core() {
-            continue;
-        }
-        let (min, max) = (room.min, room.max);
-        let rims = (min.x..=max.x)
-            .flat_map(|x| {
-                [
-                    (Pos::new(x, min.y - 1), Dir::N),
-                    (Pos::new(x, max.y + 1), Dir::S),
-                ]
-            })
-            .chain((min.y..=max.y).flat_map(|y| {
-                [
-                    (Pos::new(min.x - 1, y), Dir::W),
-                    (Pos::new(max.x + 1, y), Dir::E),
-                ]
-            }));
-        for (p, out) in rims {
-            let inside = p.step(out.opposite());
-            if canvas.get(p) == canvas.pal.void
-                && canvas.get(inside) == canvas.pal.floor
-                && deep_rock(canvas, p.step(out))
-                && deep_rock(canvas, p.step(out).step(out))
-            {
-                spots.push((p, out, i));
-            }
-        }
-    }
-    for _ in 0..count {
-        if spots.is_empty() {
-            return;
-        }
-        let (p, out, i) = spots.swap_remove(rng.index(spots.len()));
-        spots.retain(|(_, _, j)| *j != i);
-        canvas.set(p, stones.marsh);
-        let mut q = p;
-        for _ in 0..rng.range(1, 2) {
-            q = q.step(out);
-            canvas.set(
-                q,
-                if rng.chance(60) {
-                    stones.reeds
-                } else {
-                    stones.marsh
-                },
-            );
-        }
-        plan.rooms[i].breached = true;
-        let start = p.step(out.opposite());
-        let size = rng.range(3, 8) as usize;
-        let free = |c: &Canvas, p: Pos| c.is_free_floor(p);
-        blob(canvas, rng, (start, size), free, stones.marsh);
-    }
-}
-
-/// The flood (module docs, step 5).
+/// The flood (module docs, step 7).
 fn drown(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, stones: Stones, p: &MinsterParams) {
     let flood = p.flood;
     let (culvert_flood, drain_flood, deep_margin) = (p.culvert_flood, p.drain_flood, p.deep_margin);
     let (floor, deep) = (canvas.pal.floor, canvas.pal.deep_water);
-    let cy = plan.axis;
-    let hall = &plan.rooms[HALL];
-    let (h0, h1) = (hall.min.x, hall.max.x);
     // How low each cell of a room lies: its place on the slope, its room's tilt, a little
     // unevenness.
     let mut low: Grid<Option<(i32, bool)>> = Grid::new(canvas.width(), canvas.height(), None);
     for room in &plan.rooms {
         let tilt = rng.range(-12, 12);
-        for p in room.cells() {
+        for p in room.cells().filter(|p| room.floor(*p)) {
             let basin = room.kind.basin() || plan.in_garth(p);
             low.set(p, Some((plan.slope(p) + tilt + rng.range(0, 6), basin)));
         }
     }
-    // The culvert down the hall's axis to the low end, and the sunk drain it ends in.
+    // The culvert down the east–west corridor to the low end, and the sunk drain past its end.
     if flood >= culvert_flood {
-        let length = ((h1 - h0 + 1) * (flood - 20) / 80).clamp(4, h1 - h0 + 1);
-        let (from, to, dir) = match plan.low_east {
-            true => (h1 - length + 1, h1, Dir::E),
-            false => (h0, h0 + length - 1, Dir::W),
+        let (cx, cy) = (plan.centre.x, plan.centre.y);
+        let (end, dir) = match plan.low_east {
+            true => (plan.rooms[EAST].max.x, Dir::E),
+            false => (plan.rooms[WEST].min.x, Dir::W),
         };
-        for x in from..=to {
-            let p = Pos::new(x, cy);
+        let (step, _) = dir.delta();
+        let arm = (end - cx).abs();
+        let length = (arm * (flood - 20) / 80).clamp(4, arm);
+        for k in 0..length {
+            let p = Pos::new(end - step * k, cy);
             if canvas.get(p) == floor {
                 canvas.set(p, stones.running);
                 canvas.flow.insert(p, Flow::new(dir, 100));
             }
         }
         if flood >= drain_flood {
-            let sump = match plan.low_east {
-                true => h1 - 3..=h1 - 1,
-                false => h0 + 1..=h0 + 3,
-            };
-            for x in sump {
+            for k in 1..=3 {
                 for y in cy - 1..=cy + 1 {
-                    let p = Pos::new(x, y);
-                    canvas.flow.remove(&p);
-                    canvas.set(p, deep);
+                    let p = Pos::new(end + step * k, y);
+                    if canvas.is_inner(p)
+                        && canvas.get(p) == canvas.pal.void
+                        && !canvas.is_stamped(p)
+                    {
+                        canvas.set(p, deep);
+                    }
                 }
             }
         }
@@ -1042,14 +1098,12 @@ fn drown(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, stones: Stones, p: &Mi
     }
 }
 
-/// Joins again every walkable cell (module docs, step 5): while one is cut off from the hall
-/// without swimming, the cheapest way to it through deep water is made shallow. `None` if
+/// Joins again every walkable cell (module docs, step 7): while one is cut off from the central
+/// room without swimming, the cheapest way to it through deep water is made shallow. `None` if
 /// something stays cut off.
 fn rejoin(canvas: &mut Canvas, plan: &Plan, stones: Stones) -> Option<()> {
     let (w, h) = (canvas.width(), canvas.height());
-    let root = (plan.rooms[HALL].cells())
-        .chain(plan.rooms[CLOISTER_ROOM].cells())
-        .find(|p| canvas.is_passable(*p))?;
+    let root = (plan.rooms[CENTRE].cells()).find(|p| canvas.is_passable(*p))?;
     for _ in 0..64 {
         let reached = flood(w, h, root, |p| canvas.is_passable(p));
         let cut = |p: Pos| canvas.is_passable(p) && !reached[p];
@@ -1081,7 +1135,9 @@ fn rejoin(canvas: &mut Canvas, plan: &Plan, stones: Stones) -> Option<()> {
 }
 
 /// Up stairs in a room at the high end (among the highest third with free floor), down stairs
-/// (if needed) in one among the farthest third from it. Returns the arrival room.
+/// (if needed) on a free cell of another room, among the farthest third of the walk from the `<`
+/// that such cells reach (`connect::walks`, `farthest`, as on a rooms floor). Returns the arrival
+/// room.
 fn place_stairs(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, needs: Needs) -> Option<usize> {
     let mut dry: Vec<usize> = (0..plan.rooms.len())
         .filter(|&i| !free_cells(canvas, &plan.rooms[i]).is_empty())
@@ -1093,24 +1149,22 @@ fn place_stairs(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, needs: Needs) -
     if !needs.down {
         return Some(up_room);
     }
-    let from = plan.rooms[up_room].center();
-    let far = |i: usize| {
-        let c = plan.rooms[i].center();
-        (c.x - from.x).abs() + (c.y - from.y).abs()
-    };
-    let mut others: Vec<usize> = (dry.into_iter())
-        .filter(|&i| i != up_room && !free_cells(canvas, &plan.rooms[i]).is_empty())
-        .collect();
-    others.sort_by_key(|&i| (-far(i), i));
-    let down_room = *rng.pick(&others[..others.len().div_ceil(3)])?;
-    let down = *rng.pick(&free_cells(canvas, &plan.rooms[down_room]))?;
+    let (w, h) = (canvas.width(), canvas.height());
+    let walk = walks(w, h, up, |q| canvas.is_passable(q));
+    let mut reach = Grid::new(w, h, u32::MAX);
+    for i in dry.into_iter().filter(|&i| i != up_room) {
+        for c in free_cells(canvas, &plan.rooms[i]) {
+            reach[c] = walk[c];
+        }
+    }
+    let down = *rng.pick(&farthest(&reach, (1, 3)))?;
     canvas.place_stairs(down, StairsDir::Down);
     Some(up_room)
 }
 
-/// A few lights: the arrival room's, candles by some chapels' fittings and the apse's, a sconce
+/// A few lights: the arrival room's, candles by some chapels' statues and the altar, a sconce
 /// in a corner of a few side rooms (fewer the higher the water), and a lamp or two over the
-/// hall's dry floor.
+/// central room's dry floor. A candlestick or sconce stands only where it cuts no way.
 fn light(
     canvas: &mut Canvas,
     rng: &mut Rng,
@@ -1120,7 +1174,12 @@ fn light(
 ) {
     let flood = p.flood;
     let lit = (p.lit_chance - flood / 3).max(5) as u32;
-    let (cy, east) = (plan.axis, plan.east);
+    let free = |canvas: &Canvas, room: &Room, at: Pos| {
+        room.contains(at)
+            && canvas.is_free_floor(at)
+            && room.door_fronts().all(|d| d != at)
+            && !place::cuts(canvas, at)
+    };
     for (i, room) in plan.rooms.iter().enumerate() {
         if room.kind.is_core() && i != up_room {
             continue;
@@ -1128,19 +1187,19 @@ fn light(
         if i != up_room && !rng.chance(lit) {
             continue;
         }
-        // Candles beside a chapel's statue or altar; else a sconce in a corner; else a lamp.
+        // Candles beside a chapel's statue; else a sconce in a corner; else a lamp.
         let fitting = (room.kind == Kind::Chapel)
-            .then(|| {
-                (room.cells()).find(|p| {
-                    let t = canvas.get(*p);
-                    t == stones.statue || t == stones.altar
-                })
-            })
+            .then(|| (room.cells()).find(|p| canvas.get(*p) == stones.statue))
             .flatten();
         let beside = fitting.and_then(|f| {
-            [f.step(Dir::W), f.step(Dir::E)].into_iter().find(|p| {
-                room.contains(*p) && canvas.is_free_floor(*p) && room.door_fronts().all(|d| d != *p)
-            })
+            [
+                f.step(Dir::W),
+                f.step(Dir::E),
+                f.step(Dir::N),
+                f.step(Dir::S),
+            ]
+            .into_iter()
+            .find(|p| free(canvas, room, *p))
         });
         if let Some(p) = beside {
             canvas.set(p, stones.candles);
@@ -1155,26 +1214,26 @@ fn light(
         let first = rng.index(4);
         let corner = (0..4)
             .map(|k| corners[(first + k) % 4])
-            .find(|c| canvas.is_free_floor(*c) && room.door_fronts().all(|d| d != *c));
+            .find(|c| free(canvas, room, *c));
         if let Some(c) = corner {
             canvas.set(c, canvas.pal.sconce);
         } else if let Some(&p) = rng.pick(&free_cells(canvas, room)) {
             canvas.lights.insert(p, canvas.pal.lamp);
         }
     }
-    // Candles in the apse, by its tomb or statue.
-    if rng.chance(lit * 2) {
-        for p in [Pos::new(east - 2, cy - 3), Pos::new(east - 2, cy + 3)] {
-            if canvas.is_free_floor(p) {
+    // Candles either side of the altar.
+    let centre = &plan.rooms[CENTRE];
+    if canvas.altars.contains_key(&plan.centre) && rng.chance(lit * 2) {
+        for p in [plan.centre.step(Dir::W), plan.centre.step(Dir::E)] {
+            if free(canvas, centre, p) {
                 canvas.set(p, stones.candles);
             }
         }
     }
-    // A lamp or two over the hall's dry floor.
-    let hall = &plan.rooms[HALL];
+    // A lamp or two over the central room's dry floor.
     let lamps = if flood < 50 { 2 } else { 1 };
-    let dry: Vec<Pos> = (hall.cells())
-        .filter(|p| (p.y - cy).abs() <= 1 && canvas.is_free_floor(*p))
+    let dry: Vec<Pos> = (centre.cells())
+        .filter(|p| centre.floor(*p) && canvas.is_free_floor(*p))
         .collect();
     for _ in 0..lamps {
         if let Some(&p) = rng.pick(&dry) {

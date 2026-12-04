@@ -37,7 +37,7 @@ pub enum GeneratorKind {
     /// One long hewn way from the stairs up at one end to the stairs down at the other, with no
     /// second route: the tunnels' linear mode, for shortcuts (`mapgen/tunnels/passage.rs`).
     Passage,
-    /// The cellars and crypts under a great church, drowning deeper (`mapgen/minster.rs`).
+    /// Cellars and crypts built round a central room, drowning deeper (`mapgen/minster.rs`).
     Minster,
     /// A worked mine that opens up and grows lava the deeper it lies (`mapgen/mines.rs`).
     Mines,
@@ -633,27 +633,38 @@ params! {
     /// [`MinsterParams`].
     MinsterSpec / MinsterOver {
         /// How high the water stands, 0 to 100: low, only the low points hold shallow water;
-        /// high, whole aisles stand in it, with deep water in the sunk end and its drains.
+        /// high, whole rooms stand in it, with deep water in the low chapels and tombs and the
+        /// drains.
         flood: ParamRamp,
         /// How far the plan has fallen, 0 to 100: rubble, fallen pillars and walls, the fen
-        /// pushing in.
+        /// pushing in (`mapgen/ruin.rs`).
         ruin: ParamRamp,
         /// Chance (percent) that a floor gets a random vault, as on a rooms floor.
         vault_chance: u32,
         /// Chance (percent) of a door between two neighbouring rooms that have none, for loops.
         loop_chance: u32,
-        /// Chance (percent) that a south nave chapel is of its northern mirror's kind.
-        mirror_chance: u32,
-        /// Chance (percent) that a floor has an old altar (in a chapel or the apse).
+        /// Chance (percent) that the central room holds the floor's altar (its side and church
+        /// the level's `altars` and `altar_faith`).
         altar_chance: u32,
+        /// The central room's half-height in rows, least and most; its half-width is twice
+        /// that and one more.
+        centre: [i32; 2],
+        /// How far the central room may lie from the middle: columns, rows.
+        centre_offset: [i32; 2],
+        /// The quarters' grains: the least and most width of a room, in columns (heights are
+        /// about half, at least three rows). Each quarter draws one.
+        grains: Vec<[i32; 2]>,
+        /// Chance (percent) that a quarter large enough has a garth: an open court with a
+        /// cloister walk round it.
+        garth_chance: u32,
         /// Chance (percent) that a side room is lit, less a third of the flood.
         lit_chance: i32,
         /// The most stores and tombs a floor locks (with the branch's key).
         max_locked: usize,
         /// Water stands deep where the floor lies this much lower than where it stands shallow.
         deep_margin: i32,
-        /// The hall's culvert runs from this flood up; the sunk drain at its end and the broken
-        /// drains from `drain_flood`.
+        /// The culvert down the east–west corridor runs from this flood up; the sunk drain at
+        /// its end and the broken drains from `drain_flood`.
         culvert_flood: i32,
         drain_flood: i32,
     }
@@ -668,8 +679,11 @@ pub struct MinsterParams {
     pub ruin: i32,
     pub vault_chance: u32,
     pub loop_chance: u32,
-    pub mirror_chance: u32,
     pub altar_chance: u32,
+    pub centre: [i32; 2],
+    pub centre_offset: [i32; 2],
+    pub grains: Vec<[i32; 2]>,
+    pub garth_chance: u32,
     pub lit_chance: i32,
     pub max_locked: usize,
     pub deep_margin: i32,
@@ -685,8 +699,11 @@ impl MinsterSpec {
             ruin: self.ruin.at(place).clamp(0, 100),
             vault_chance: self.vault_chance,
             loop_chance: self.loop_chance,
-            mirror_chance: self.mirror_chance,
             altar_chance: self.altar_chance,
+            centre: self.centre,
+            centre_offset: self.centre_offset,
+            grains: self.grains.clone(),
+            garth_chance: self.garth_chance,
             lit_chance: self.lit_chance,
             max_locked: self.max_locked,
             deep_margin: self.deep_margin,

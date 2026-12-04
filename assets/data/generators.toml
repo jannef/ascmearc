@@ -178,11 +178,13 @@ lava_stairs = 2
 # Features of lava a level tries.
 lava_tries = 60
 
-# The cellars and crypts under a great church, drowning deeper (`mapgen/minster.rs`).
+# The cellars and crypts of a minster, drowning deeper (`mapgen/minster.rs`).
 [minster]
-# How high the water stands: low, only the low points hold shallow water; high, whole aisles
-# stand in it, with deep water in the sunk end and its drains. From the first minster floor to
-# the last.
+# A floor is a central room, four corridors from it to the north,
+# east, south, and west, and the four quarters between them, each divided into rooms of its own.
+# How high the water stands: low, only the low points hold shallow water; high, whole rooms
+# stand in it, with deep water in the low chapels and tombs and their drains. From the first
+# minster floor to the last.
 flood = [10, 85]
 # How far the plan has fallen: rubble, fallen pillars and walls, the fen pushing in.
 ruin = [5, 70]
@@ -190,19 +192,26 @@ ruin = [5, 70]
 vault_chance = 20
 # Chance of a door between two neighbouring rooms that have none, for loops.
 loop_chance = 20
-# Chance that a south nave chapel is of its northern mirror's kind.
-mirror_chance = 70
-# Chance that a floor has an altar (in a chapel or the apse); its side and church are the
-# dungeon level's `altars` and `altar_faith` (dungeons.toml).
-altar_chance = 35
+# Chance that the central room holds the floor's altar; its side and church are the dungeon
+# level's `altars` and `altar_faith` (dungeons.toml).
+altar_chance = 100
+# The central room's half-height in rows, least and most (its half-width is twice that and one
+# more), and how far it may lie from the middle, in columns and rows.
+centre = [2, 4]
+centre_offset = [4, 2]
+# The grains a quarter draws from: the least and most width of its rooms, in columns (their
+# heights are about half that, at least three rows). A few halls or many small rooms.
+grains = [[3, 6], [4, 9], [6, 14]]
+# Chance that a quarter large enough has a garth: an open court with a cloister walk round it.
+garth_chance = 40
 # Chance that a side room is lit, less a third of the flood.
 lit_chance = 35
 # The most stores and tombs a floor locks (with the branch's key).
 max_locked = 2
 # Water stands deep where the floor lies this much lower than where it stands shallow.
 deep_margin = 45
-# The hall's culvert runs from this flood up; the sunk drain at its end and the broken drains
-# from `drain_flood`.
+# The culvert down the east-west corridor runs from this flood up; the sunk drain at its end and
+# the broken drains from `drain_flood`.
 culvert_flood = 30
 drain_flood = 50
 

@@ -29,13 +29,18 @@ fn level(seed: u64, depth: u32) -> LevelTemplate {
 }
 
 /// Where `level`'s sunken crypt has its altar, if it holds one: an altar two steps from shallow
-/// water (the shared shrine's altar stands on dry floor, and a flooded room has no altar).
+/// water with the crypt's wall behind it (the shared shrine's altar stands on dry floor, a
+/// flooded room has no altar, and the central room's altar has floor or candles each side).
 fn crypt_altar(level: &LevelTemplate) -> Option<Pos> {
     let altar = CONTENT.terrain_id("altar").expect("an altar");
     let water = CONTENT.terrain_id("shallow_water").expect("shallow water");
+    let candles = CONTENT.terrain_id("candles").expect("candles");
     let wet = |p: Pos| level.terrain.get(p) == Some(&water);
+    let wall = |p: Pos| {
+        (level.terrain.get(p)).is_some_and(|t| *t != candles && !CONTENT.terrain(*t).walkable)
+    };
     (level.terrain.iter())
-        .find(|(p, t)| **t == altar && wet(Pos::new(p.x - 2, p.y)))
+        .find(|(p, t)| **t == altar && wet(Pos::new(p.x - 2, p.y)) && wall(p.step(Dir::E)))
         .map(|(p, _)| p)
 }
 

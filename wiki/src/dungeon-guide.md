@@ -93,23 +93,30 @@ Micelfenn: eight floors of its cellars and crypts, at 6 °C. No road leads there
 cannot be found by looking. Sister Hild marks it on your map as you take up her
 [quest](quests.md) **The fen minster**, the one after she has her chalice back.
 
-Every floor is built to the same church plan. A long crypt with two rows of pillars runs east to
-west down the middle, with a narrow aisle on each side and chapels off the aisles. A passage
-crosses the plan near the east end, and past it the chancel ends in a rounded apse. West of the
-crypt lie the monks' cellars: a pillared undercroft, a cloister walk round an open garth, the
-chapter house, an ossuary walled with bones, tombs of [sarcophagi](terrain.md#terrain-sarcophagus),
-and stores. Some chapels hold a statue, and now and then one holds an
-[altar](altars-forges-springs.md#altars): on the upper floors a hallowed altar of the Mynster,
-on the drowned floors from the fifth down an unhallowed altar of the Dark.
+Every floor is built round one central room, round or square, near the middle of the floor. It
+holds the floor's [altar](altars-forges-springs.md#altars): on the first four floors a hallowed
+altar of the Mynster, from the fifth down an unhallowed altar of the Dark. Four corridors, three
+cells wide, run straight from it to the north, east, south, and west, almost to the edge of the
+floor.
+
+The four quarters between the corridors are each laid out on their own, so no two floors, and
+seldom two quarters, look alike. A quarter may hold a few big halls or many small rooms, and a
+large one sometimes a cloister: a walk round a ring of pillars and an open court. Each quarter
+opens onto both of its corridors by one to three doors, so there is usually a way round the
+centre as well as through it. The rooms are chapels with a statue at the back, tombs of
+[sarcophagi](terrain.md#terrain-sarcophagus), ossuaries walled with bones, stores, and now and
+then a chapter house with a pillar in its middle.
 
 One end of each floor lies lower than the other, and the water gathers there. On the first floor
 only the lowest corners stand in [shallow water](terrain.md#terrain-shallow-water). Each floor
 down, the water rises: from the third floor a channel of
-[running water](terrain.md#terrain-running-water) runs down the middle of the crypt, and from
-about the fifth the low end holds [deep water](terrain.md#deep-water), with broken drains as deep pits.
-The plan falls apart as you go down too: pillars and walls lie in
-[rubble](terrain.md#terrain-rubble), and the fen pushes in, with [marsh](terrain.md#terrain-marsh)
-and [reeds](terrain.md#terrain-reeds) in the garth and where an outer wall gave way. However deep
+[running water](terrain.md#terrain-running-water) runs down the east or west corridor toward the
+low end, and from about the fifth the low chapels and tombs hold
+[deep water](terrain.md#deep-water), with a deep drain past the channel's end and broken drains as
+deep pits. The central room and the corridors never hold deep water. The floors fall apart as
+you go down too: pillars and walls lie in [rubble](terrain.md#terrain-rubble), and the fen pushes
+in, with [marsh](terrain.md#terrain-marsh) and [reeds](terrain.md#terrain-reeds) in the cloisters'
+courts and where an outer wall gave way. However deep
 the water, there is always a way between the stairs that needs no swimming, though you may have
 to wade.
 
@@ -129,10 +136,10 @@ How high the water stands and how far each floor has fallen, on a scale of 0 to 
 Along a floor, the ground sinks from 0 at its high end to 100 at its low end. Each room sits up
 to 12 higher or lower than that, and each spot up to 5 lower still. Floor stands in shallow water
 where it lies lower than 100 less the floor's water. Where it lies lower than 145 less the water,
-the water is deep, but only away from every edge, and only in the crypt, the crossing, the
-chancel, the undercroft, the chapels, the tombs, and the garth: never in an aisle, the cloister
-walk, a store, the chapter house, or the ossuary. The channel starts on floors with water 30 or
-more and ends in a deep drain from 50.
+the water is deep, but only away from every edge, and only in the chapels, the tombs, and the
+cloisters' courts: never in the central room, a corridor, a cloister walk, a store, a chapter
+house, or an ossuary. The channel starts on floors with water 30 or more and ends in a deep drain
+from 50.
 
 The fen seeps into its rooms. One room in four is out of the ordinary (most floors have one or
 two): [flooded](special-rooms.md#room-flooded) ankle-deep, slow and loud to wade,
