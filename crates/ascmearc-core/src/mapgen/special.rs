@@ -55,6 +55,8 @@ pub(crate) fn draw(
 ) -> Option<RoomEffectId> {
     let open: Vec<RoomEffectId> = (0..effects.defs().len())
         .filter_map(|i| u8::try_from(i).ok().map(RoomEffectId))
+        // A hidden cave is made by its own step (`hidden_cave.rs`), never drawn for a room.
+        .filter(|&id| effects.get(id).cave.is_none())
         .filter(|&id| !odds.bans(id) && eligible(effects.get(id)))
         .collect();
     let favoured: Vec<(RoomEffectId, u32)> = (open.iter())

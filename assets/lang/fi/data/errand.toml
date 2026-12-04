@@ -1,0 +1,8 @@
+# Lines of data: each campaign's errand (`errand:<campaign>.<field>`), the quest log's first
+# entry: why the player came.
+
+[ascmearc]
+objective = { text = "Etsi Ascmearcin herttuan sormus, jota viimeinen herttua pitää hallussaan, ja vie se pois Beorggeatin yli.", of = "d8b3be" }
+where = { text = "Herttuan linna seisoo rajamaan kaakkoiskulmassa.", of = "31c26f" }
+seeking = { text = "Et ole löytänyt sormusta.", of = "aceb60" }
+bearing = { text = "Kannat sormusta. Beorggeat on avoinna lännessä.", of = "f3f54f" }

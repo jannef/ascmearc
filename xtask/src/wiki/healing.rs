@@ -326,18 +326,6 @@ fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
             }
         }
     }
-    // Being caught unawares (the surprise rules).
-    if let Some(rules) = content
-        .surprise()
-        .filter(|r| usize::from(r.status.0) == status)
-    {
-        causes.push(format!(
-            "being caught unawares (an attack by someone you have not seen, or a hidden trap \
-             springing under you) and failing the initiative check: 2d12 + your Dexterity \
-             modifier against {}; a sleeper or a mimic in disguise always",
-            rules.difficulty
-        ));
-    }
     let ending = (content.status_defs().iter())
         .filter(|s| s.follows.is_some_and(|f| usize::from(f.0) == status))
         .map(|s| format!("the end of {}", s.name));

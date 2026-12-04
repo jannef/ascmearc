@@ -169,7 +169,9 @@ offer for it, and you cannot throw it, [shoot](ranged.md#shooting-and-throwing) 
 anyone, or use it up [making something](crafting.md): "You keep a silver chalice for a quest."
 You can still drop it, and pick it up again.
 
-This holds until the quest is done for good.
+This holds until the quest is done for good. The
+[ducal ring of Ascmearc](ascmearc.md#leaving-the-march), which your errand is after, is such an
+item from the moment you hold it, for the whole run.
 
 ## Handing in
 

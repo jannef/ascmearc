@@ -230,9 +230,9 @@ pub(super) enum Invalid {
 /// and at least one cell emits light. The one exception to reaching every cell: a sealed room (a
 /// greater treasure room, `sealed = "dig"`), whose cells are reached by breaking its breach,
 /// provided the breach opens it ([`breach_fault`]); nothing the level needs (stairs, a key, a
-/// creature) is ever inside one; a mimic in a chest's place may be. A seal gate counts as a
-/// way here; on a level with seals, `seals::validate` checks that they open in order and that
-/// every cell has a way out.
+/// creature) is ever inside one; a mimic in a chest's place may be, and a hidden cave's dead. A
+/// seal gate counts as a way here; on a level with seals, `seals::validate` checks that they open
+/// in order and that every cell has a way out.
 pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), Invalid> {
     let terrain = &level.terrain;
     let up = level
@@ -302,10 +302,13 @@ pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), I
     }
     for spawn in &level.creatures {
         validate_route(level, content, spawn).map_err(Invalid::BadPatrol)?;
-        // A mimic standing in for a sealed room's chest is found with the room: the level never
-        // needs it.
+        // A mimic standing in for a sealed room's chest is found with the room, and so are a
+        // hidden cave's dead (its effect's `dwellers`, placed by `hidden_cave.rs`): the level
+        // never needs them.
         let sealed_mimic = walled(spawn.pos) && content.is_mimic(spawn.creature);
-        if !reached[spawn.pos] && !sealed_mimic {
+        let dweller = (sealed.iter())
+            .any(|r| r.contains(spawn.pos) && content.room_effect(r.effect).dwellers.is_some());
+        if !reached[spawn.pos] && !sealed_mimic && !dweller {
             return Err(Invalid::Unreachable(spawn.pos));
         }
     }

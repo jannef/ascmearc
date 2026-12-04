@@ -42,6 +42,7 @@
 //!
 //! Without the file there are no special rooms.
 
+use super::room_cave::{Cave, Dwellers, DwellersSpec};
 use super::room_lore::{LootSpec, LoreNames, RoomLoot};
 use super::room_shrine::{Shrine, ShrineSpec};
 use super::room_treasury::{Sealed, SecretDoors, Treasury};
@@ -152,6 +153,8 @@ struct RoomEffectSpec {
     sealed: Option<Sealed>,
     treasure: Option<Treasury>,
     arrive: Option<String>,
+    cave: Option<Cave>,
+    dwellers: Option<DwellersSpec>,
 }
 
 /// `dressing = { terrain = "weapon_rack", per_cells = 10, most = 4 }`.
@@ -517,6 +520,11 @@ pub struct RoomEffectDef {
     /// Said on every arrival on a level with such a room the player has not entered yet (one
     /// line per effect; `world/fixtures/treasury.rs`).
     pub arrive: Option<String>,
+    /// A hidden cave's: what the hidden cave step lays inside (`mapgen/hidden_cave.rs`). No
+    /// generator draws such an effect for a room.
+    pub cave: Option<Cave>,
+    /// A hidden cave's dead (`content/room_cave.rs`).
+    pub dwellers: Option<Dwellers>,
 }
 
 impl RoomEffectDef {
@@ -555,6 +563,7 @@ impl RoomEffectDef {
             && self.sealed.is_none()
             && self.treasure.is_none()
             && self.arrive.is_none()
+            && self.cave.is_none()
             && self.pervade.is_some()
     }
 
@@ -808,6 +817,19 @@ impl RoomEffects {
         creature: impl Fn(&str) -> Option<(super::CreatureId, bool)>,
     ) -> Result<(), ContentError> {
         for def in &mut self.defs {
+            if let Some(dwellers) = &mut def.dwellers {
+                let mut types = Vec::new();
+                for (name, weight) in &dwellers.names {
+                    let (id, _) = creature(name).ok_or_else(|| {
+                        ContentError::new(
+                            "data/room_effects/",
+                            format!("effect `{}`: dweller `{name}` is unknown", def.id),
+                        )
+                    })?;
+                    types.push((id, *weight));
+                }
+                dwellers.types = types;
+            }
             let Some(swarm) = &mut def.swarm else {
                 continue;
             };
@@ -898,6 +920,22 @@ impl RoomEffects {
             if let Some(treasure) = &spec.treasure {
                 treasure.check().map_err(bad)?;
             }
+            if let Some(cave) = &spec.cave {
+                cave.check().map_err(bad)?;
+            }
+            if spec.cave.is_some() != spec.dwellers.is_some()
+                || (spec.cave.is_some() && spec.sealed.is_none())
+            {
+                return Err(bad(
+                    "a hidden cave has `cave`, `dwellers`, and `sealed = \"dig\"`, all three"
+                        .into(),
+                ));
+            }
+            let dwellers = spec
+                .dwellers
+                .map(DwellersSpec::resolve)
+                .transpose()
+                .map_err(bad)?;
             if spec.sealed.is_some() && spec.secret_doors.is_some() {
                 return Err(bad(
                     "a `sealed` room has no door to hide: not both `sealed` and `secret_doors`"
@@ -1042,6 +1080,8 @@ impl RoomEffects {
                 sealed: spec.sealed,
                 treasure: spec.treasure,
                 arrive: spec.arrive,
+                cave: spec.cave,
+                dwellers,
             };
             if def.level_chance > 0 && !def.can_pervade() {
                 return Err(err(format!(

@@ -61,7 +61,7 @@ Before the attack, so its sneak attack builds in the new mark's pool:
   scroll's bolt too). Bursts, cones, and other area spells touch nothing.
 
 `free_blow_at`: `free_blow.rs::strike_free` (riposte, opportunist, a lurk's gatekeeper blow,
-hair trigger, retribution, a cleave) and `weapon_ability.rs`'s free shot (Point-blank shot).
+retribution, a cleave) and `weapon_ability.rs`'s free shot (Point-blank shot).
 Whirling charge's blows on the way (`charge.rs::whirl`) go through `strike_free` too.
 
 Vanishing act stays where a sneak attack's blow kills, in `fight.rs::resolve` (`unseen` is
@@ -76,7 +76,7 @@ The thief's one active for openings from level 1 (`ClassActive::Exploit`, the cl
 |---|---|---|
 | Refusals, no time, nothing spent | `use_class`: `may_use_class` (greyed `Unavailable::Short`, "you have no opening": Openings' `lacking`), "Which way?", then `thief.rs::thief_may` → `openings.rs::exploit_may` | "There is no one there." (no hostile that way); `off_mark` ("Your openings are in the kobold's guard."); "It has no vital spot." for a foe the player **sees** without vitals (`Content::has_vitals`; an unseen one is struck and told so after, as any blow, so nothing leaks) |
 | The price | `ability::class_cost` | the talent's `resource` cost (1) is the least it needs; for Exploit the cost is **every opening held** (n), spent by `use_class` and handed to `World::exploit` |
-| The blow | `World::exploit` | a melee attack's price and exertion; the words by n ("You strike at the opening." 1, "You press your openings." 2–4, "You tear into every opening!" 5+); `exploit_profile(n, melee)` (`ExploitMods::profile`: +n × `to_hit`, the threat n × `threat` lower, never below 2, `Profile::sure_critical` from `sure_at` spent; the sneak attack's own lower threat, `ambush.rs::sneak_threat`, never raises it back); `Technique::sneak` (a sneak attack whatever the foe knows: its damage multiplied, the foe keeps its Defence and is not Surprised) and `Technique::exploit = n`; `player_blow_with` (which runs `choose_mark`) |
+| The blow | `World::exploit` | a melee attack's price and exertion; the words by n ("You strike at the opening." 1, "You press your openings." 2–4, "You tear into every opening!" 5+); `exploit_profile(n, melee)` (`ExploitMods::profile`: +n × `to_hit`, the threat n × `threat` lower, never below 2, `Profile::sure_critical` from `sure_at` spent; the sneak attack's own lower threat, `ambush.rs::sneak_threat`, never raises it back); `Technique::sneak` (a sneak attack whatever the foe knows: its damage multiplied, the foe keeps its Defence) and `Technique::exploit = n`; `player_blow_with` (which runs `choose_mark`) |
 | The ladder's dice | `fight.rs::resolve` → `openings.rs::exploited` → `land_exploit(n, blow)` | after `ambush.rs::ambushed`, on a sneak attack's hit: n × `ExploitMods::dice` from its keyed stream, after Protection, never multiplied |
 | No build | `ambush.rs::ambushed` asks `exploiting(attacker)` | an exploit's sneak attack builds no opening (it spends them) |
 | After | `World::exploit` | `unmark(target)`: the mark goes with the pool unless the blow killed it (then `mark_dies` cleared it and `mark_kill` gave one); on a hit at a foe still standing, a degree of `ExploitMods::status` (Low blow's Stunned); then `after_attack`. Vanishing act fires on a kill as on any sneak kill |

@@ -1,9 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Welcome to the Ascmearc. Press ? for controls. The pass opens on the Ascmearc. Far to the east,
- Fyrbeorg smokes.
+ Fyrbeorg smokes. Somewhere in the south-east the last duke keeps his ring.
 
 
 

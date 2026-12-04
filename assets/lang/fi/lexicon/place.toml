@@ -13,6 +13,7 @@
 "dungeon.fyrdelf" = { word = "Fyrdelf", proper = true }
 "dungeon.grundleas" = { word = "Grundlēas", proper = true }
 "dungeon.hellegeat" = { word = "Hellegeat", proper = true }
+"dungeon.heretogaburg" = { word = "Heretogaburg", proper = true }
 "dungeon.lytelscraef" = { word = "Lytelscræf", proper = true }
 "dungeon.meynbew" = { word = "Meyn Bew", proper = true }
 "dungeon.skeul_hir" = { word = "Skeul Hir", proper = true }
@@ -37,6 +38,7 @@
 "level.ascmearc.legend.8" = { word = "Lytelscræf", proper = true }
 "level.ascmearc.legend.9" = { word = "Grundlēas", proper = true }
 "level.ascmearc.legend.D" = { word = "Dēopgang", proper = true }
+"level.ascmearc.legend.K" = { word = "Heretogaburg", proper = true }
 "level.ascmearc.legend.P" = { word = "Beorggeat", proper = true }
 "level.ascmearc.legend.T" = { word = "Cēaptūn", proper = true }
 "level.ascmearc.legend.V" = { word = "Holtwīc", proper = true }

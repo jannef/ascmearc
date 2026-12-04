@@ -35,7 +35,17 @@ fn fails(text: &str, says: &str) {
 fn the_showcase_rows_load() {
     let content = load("").expect("valid");
     let ids: Vec<&str> = content.endings().iter().map(|e| e.id.as_str()).collect();
-    assert_eq!(ids, ["the_cart_road", "stonebiters_road"]);
+    // The Ascmearc's three over Beorggeat (#2715), then the showcase's two.
+    assert_eq!(
+        ids,
+        [
+            "the_road_home",
+            "the_ring_in_exile",
+            "over_beorggeat",
+            "the_cart_road",
+            "stonebiters_road"
+        ]
+    );
     let road = content.ending("stonebiters_road").expect("a row");
     assert_eq!(road.carries.as_deref(), Some("stonebiter"));
     assert_eq!(

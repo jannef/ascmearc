@@ -12,7 +12,8 @@ arrival = "The galleries smell of sulphur."
 depth = 12
 
 [dungeon.level]
-generator = { kind = "mines" }
+# Its hidden caves hold the duergar's own dead (generators.toml's `hidden_caves`, restated whole).
+generator = { kind = "mines", hidden_caves = { chance = 35, count = [1, 2], size = [12, 60], system = 25, tip_weight = 3, dead = [["duergar_skeleton", 4], ["skeleton", 3], ["skeleton_warrior", 2], ["ghost", 1]] } }
 size = [100, 36]
 traps = ["arrow", "spear", "fireball", "lightning_bolt", "alarm"]
 # The duergar's halls: their altars old or the deep powers', never hallowed.

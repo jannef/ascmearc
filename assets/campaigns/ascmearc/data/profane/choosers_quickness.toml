@@ -7,12 +7,11 @@ kind = "mixed"
 tier = "dire"
 weight = 0
 only = "waelcyrge"
-description = "She acted twice to anyone's once; now so do you, nearly: you are much quicker and nimbler, act first, and your wounds close fast, but you hunger more."
+description = "She acted twice to anyone's once; now so do you, nearly: you are much quicker and nimbler, and your wounds close fast, but you hunger more."
 line = "Lean and bitter. Your heart beats faster, and keeps the pace."
 effects = [
     { kind = "speed_percent", value = 15 },
     { kind = "stat", stat = "dexterity", value = 3 },
-    { kind = "initiative_bonus", value = 6 },
     { kind = "clotting" },
     { kind = "hunger_percent", value = 25 },
 ]

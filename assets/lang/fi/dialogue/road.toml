@@ -15,7 +15,7 @@ lines = [
     { text = "Rosvoja taas nummitiellä. Dallaa päivällä, se on mun neuvo.", of = "d8b0f7" },
     { text = "Fennhāmissa satoi kolme päivää. Kurassa polvia myöten, eikä yhtään kundia ostamassa.", of = "e2e09b" },
     { text = "Hiisiä on tullu alas kukkuloilta. Röyhkeitä ku mitkä, ne.", of = "fe43e4" },
-    { text = "Lunta solas. Kukaan ei tuu sisään, kukaan ei pääse ulos. Huono bisnekselle.", of = "c9545e" },
+    { text = "Lunta solas. Tuskin kukaan tulee sisään, ja jotka tulee, ei lähde. Huono bisnekselle.", of = "85173f" },
     { text = "Valoja suolla öisin. Mä en mee tsiigaamaan, eikä sunkaan pitäis.", of = "d6532a" },
     { text = "Kuskit sanoo, et kahlaamo on akseleita myöten. Kato miten meet yli.", of = "4470b4" },
     { text = "Fyrbeorg yskii taas tuhkaa. Pilaa nauhat, se.", of = "6cd665" },

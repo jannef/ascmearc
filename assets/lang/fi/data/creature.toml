@@ -1893,6 +1893,10 @@ you = { text = "puret", of = "624b7b" }
 [large_spider.on_eat]
 message = { text = "Karvasta, eikä se sovi vatsallesi.", of = "e0e6dc" }
 
+[last_duke.attack.0]
+verb = { text = "lyö", of = "6fdbe3" }
+you = { text = "lyöt", of = "b4af6a" }
+
 [lemure.attack.0]
 verb = { text = "kynsii", of = "46f960" }
 you = { text = "kynsit", of = "25052a" }

@@ -300,6 +300,24 @@ fn a_uniques_corpse_is_named_by_its_proper_name() {
 }
 
 #[test]
+fn only_a_name_with_its_own_the_puts_the_corpse_first() {
+    // #2715: "the last duke" leaves "a corpse of the last duke"; every other creature's corpse
+    // keeps its name before "corpse".
+    let content = content_with(&[]);
+    let w = pantry(&content);
+    let duke = content.object_id("last_duke_corpse").expect("a corpse");
+    assert_eq!(
+        Stack::corpse(duke, w.time()).describe(&content),
+        "a corpse of the last duke"
+    );
+    let first: Vec<&str> = (content.object_defs().iter())
+        .filter(|o| o.id.ends_with("_corpse") && o.name.starts_with("corpse"))
+        .map(|o| o.id.as_str())
+        .collect();
+    assert_eq!(first, ["last_duke_corpse"]);
+}
+
+#[test]
 fn skill_gifts_without_words_are_refused() {
     let necromancer = "on_eat = { skills = { decipher_script = { gives = 6, up_to = 45 } } }";
     let refused = |files: ContentFiles| Content::load(&files).expect_err("refused").to_string();

@@ -393,7 +393,6 @@ fn sneak_attacks_step_up_and_master_thief_threatens_sooner() {
     // At level 1 the thief's multiplier is everyone's (the class passive has no step).
     let mods = w.state.player().talent_mods(&content);
     assert_eq!(mods.stealth.sneak_step, 0);
-    assert_eq!(mods.stealth.surprise_difficulty, 2);
     assert_eq!(w.sneak_multiplier(player, None), 2);
     // Improved sneak attack's step adds to it.
     reach(&mut w, 32);
@@ -551,8 +550,7 @@ fn lurking_a_hostile_stepping_up_takes_the_thiefs_blow_unawares_unless_it_hunts_
     assert_eq!(w.state.turn, turn + 1, "a wait's time");
     assert!(said(&w).contains(&"You wait in ambush.".to_string()));
     assert!(suffers(&w, "lurking"));
-    // A kobold that sees the thief but hunts nobody steps up: struck at once, unawares (the
-    // initiative check said one way or the other).
+    // A kobold that sees the thief but hunts nobody steps up: struck at once, unawares.
     ready(&mut w, false);
     let events = step_to(&mut w, kobold, here.step(Dir::E));
     assert!(struck(&events, player, kobold));
