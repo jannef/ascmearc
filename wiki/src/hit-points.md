@@ -7,13 +7,14 @@ health back is on [Healing](healing.md).
 
 ## Hit points
 
-Your **hit points** are your [Toughness](stats.md#stat-toughness) plus what your [race](races.md) and your
-[class](classes.md) give:
+Your **hit points** are your [Toughness](stats.md#stat-toughness) plus what your [race](races.md)
+gives; your [class](classes.md) adds nothing. Each [level](experience.md#levelling-up) up to 50 adds
+half your race's hit points again, plus your Toughness's share:
 
 {{#include generated/hit-points.md}}
 
-A [dwarf](races.md#race-dwarf) [berserker](class-berserker.md) with Toughness 16 has 6 + 8 + 16 = 30 hit points. An [elf](races.md#race-elf) [wizard](class-wizard.md) with Toughness
-8 has 10. You start every run unhurt. The [status bar](the-screen.md#the-screen) shows your hit points (`HP 18/24`), and so
+A [dwarf](races.md#race-dwarf) with Toughness 16 starts with 7 + 16 = 23 hit points, whatever
+their class. An [elf](races.md#race-elf) with Toughness 8 starts with 11. You start every run unhurt. The [status bar](the-screen.md#the-screen) shows your hit points (`HP 18/24`), and so
 does the character screen.
 
 Creatures have hit points too, but the game never shows their numbers. They are listed on

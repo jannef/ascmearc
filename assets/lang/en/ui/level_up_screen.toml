@@ -124,8 +124,8 @@ other = "{total:bare} skill rolls a level: {from:bare}"
 [source]
 text = "{source:bare} {n:bare}"
 
-[source_class]
-text = "class"
+[source_base]
+text = "base"
 
 [source_intelligence]
 text = "Intelligence"

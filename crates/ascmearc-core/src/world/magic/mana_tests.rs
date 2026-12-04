@@ -203,11 +203,11 @@ fn the_maximum_is_the_base_and_the_mental_stats() {
     );
     let none = world_as("stats = { intelligence = 3 }");
     assert_eq!(none.perception().own_mana(), (0, 0), "never below 0");
-    // A character's comes from their race and class: the built-in data's.
+    // A character's comes from their race alone (#2807): the built-in data's.
     let content = content_with("", &[]);
     let spec: CharacterSpec = "elf,female,wizard".parse().expect("spec");
     let w = World::with_character(content.clone(), "hall", None, Some(&spec)).expect("world");
-    let base = spec.race(&content).expect("race").mana + spec.class(&content).expect("class").mana;
+    let base = spec.race(&content).expect("race").mana;
     let me = w.state().player();
     let mental = crate::mana::mental_modifier(&me.effective_stats(&content));
     assert_eq!(me.mana_base, base);

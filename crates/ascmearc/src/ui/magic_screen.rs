@@ -375,7 +375,7 @@ mod tests {
         // #1910: Arcane bolt's detail was cut after a 24-column name column at 80 columns.
         let world = world("showcase", "human,female,wizard", LEVELLED);
         let screen = MagicScreen::new(Some(&world.perception()));
-        let bolt = "6d6 force, shoves on a big hit, 9 mana, aimed";
+        let bolt = "6d6 force, shoves on a big hit, 11 mana, aimed";
         let wide = drawn(&screen, 120, 50);
         let row = find(&wide, "Arcane bolt");
         assert!(

@@ -13,8 +13,8 @@ is one entry), `world/character/train.rs` (marks for the player only, each throu
 level-up rolls, below).
 
 **Growth is skill rolls only** (design `docs/design/progression.md` §5): a level's, and the
-automatic one (#1328). Marks are a reservoir: `World::level_up` (`world/character/talent.rs`) puts `World::level_rolls()` rolls (class
-`rolls` + race `rolls` + `RollRules::for_intelligence` of the raised Intelligence; 0 when the
+automatic one (#1328). Marks are a reservoir: `World::level_up` (`world/character/talent.rs`) puts `World::level_rolls()` rolls (everyone's
+`[rolls] base`, 2, whatever the class, #2807 + race `rolls` + `RollRules::for_intelligence` of the raised Intelligence; 0 when the
 player is trained in nothing) into each level's `Due::rolls`; `refuse_due` refuses everything
 else ("You have skill rolls to spend."); `advance:SKILL` (`World::advance_skill`) throws
 `Ladder::die(step(marks) + known_for)` from `levels_rng` (made on the first draw; a Crafts trade,
@@ -42,7 +42,7 @@ not hold it back. The ladder's marks are percent of the skill's `auto_at` (`Ladd
 the regular skills' 100 reads them as written, a weapon skill's curve of thousands, #2840). The
 Skills screen's meter (`skills::progress`) is the ladder step in quarters.
 Tests: `skills.rs` (ladder, rolls, meter), `content/skill.rs`, `content/class.rs`
-(`known_for`, `rolls`), `world/character/skill_roll_tests.rs` (counts, refusals, dice and affinities,
+(`known_for`; `rolls` refused), `world/character/skill_roll_tests.rs` (counts, refusals, dice and affinities,
 streams, saves and replays), `world/character/skills_tests.rs` (marks by use). Race and class grants are dice rolled in `character.rs` after every
 other roll, so they never move a score. A class's **optional skills** (#662,
 `ClassDef::optional_skills`, `content::OptionalSkill { skill, chance, dice }`; the loader checks

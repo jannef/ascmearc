@@ -530,6 +530,8 @@ fn remove_disease_ends_diseases_and_poison() {
 fn hexes_fall_on_a_foe_the_witch_sees_within_reach() {
     let mut w = world("witch");
     reach(&mut w, 32);
+    // Frugal caster, which `levelup:auto` took with the witch's bonus picks before #2807.
+    w.player_mut().talents.take("frugal_caster", None);
     let near = kobold(&mut w, 3, 50);
     let here = w.player_pos();
     let cell = |dx: i32| Pos::new(here.x + dx, here.y);
@@ -602,6 +604,8 @@ fn bolts_and_bursts_strike_as_scrolls_do_and_cost_mana() {
     );
     // Fireball, learned, at 40: a burst.
     reach(&mut w, 40);
+    // Frugal caster, which `levelup:auto` took with the wizard's bonus picks before #2807.
+    w.player_mut().talents.take("frugal_caster", None);
     w.player_mut().spells.insert(sp("fireball"), 1);
     let far = Pos::new(here.x + 2, here.y);
     let before = w.state.actors[&target].hp;
@@ -609,7 +613,7 @@ fn bolts_and_bursts_strike_as_scrolls_do_and_cost_mana() {
     assert!(w.state.actors[&target].hp < before);
     assert!(w.state.player().talents.has("frugal_caster"));
     // Level 11 × 2.4 for a burst of radius 2, less Empower's tenth (23), less Frugal caster's
-    // fifth (18; `levelup:auto` took it).
+    // fifth (18).
     assert_eq!(w.state.player().mana, 22);
 }
 
@@ -726,6 +730,8 @@ fn a_called_wolf_fights_as_yours_and_slips_back_into_the_dark() {
 fn blight_poisons_everyone_it_reaches() {
     let mut w = world("witch");
     reach(&mut w, 40);
+    // Frugal caster, which `levelup:auto` took with the witch's bonus picks before #2807.
+    w.player_mut().talents.take("frugal_caster", None);
     let target = kobold(&mut w, 3, 500);
     let here = w.player_pos();
     w.apply(&Action::Cast(
@@ -734,7 +740,7 @@ fn blight_poisons_everyone_it_reaches() {
     ));
     assert!(suffers(&w, target, "poisoned"));
     assert!(w.state.player().talents.has("frugal_caster"));
-    // Level 7 × 2.4 (17), less Frugal caster's fifth (`levelup:auto` took it).
+    // Level 7 × 2.4 (17), less Frugal caster's fifth.
     assert_eq!(w.state.player().mana, 26, "14");
 }
 

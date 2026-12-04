@@ -122,9 +122,9 @@ other = "{total:bare} taitoheittoa tasoa kohden: {from:bare}"
 of = "103c7f"
 text = "{source:bare} {n:bare}"
 
-[source_class]
-of = "c658a1"
-text = "luokka"
+[source_base]
+of = "69201e"
+text = "perus"
 
 [source_intelligence]
 of = "f32a56"

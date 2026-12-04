@@ -19,9 +19,9 @@ rounded to the nearest, a half up, clamped to 1..=40), never below the score. Fl
 `data/races.toml` (`content/race.rs`: `Races` with `base_potential`, `RaceDef` with `vision`,
 `age`, `stats`, `potential`, `potential_percent`, `marks_percent`, `skill_marks_percent` (a
 race's growth, percents 1..=1000 per stat or race-wide, default 100; the marks ones are applied in
-play, docs/dev/stats.md and skills.md; the wiki table `race-growth.md`), `hp`, `natural`, `resist`, `light_blind`, `disease_check`,
+play, docs/dev/stats.md and skills.md; the wiki table `race-growth.md`), `hp`, `mana` (a character's alone: a class adds none, #2807), `natural`, `resist`, `light_blind`, `disease_check`,
 `eats_rotten`, `alignment`, `rolls`), `data/classes/` (`content/class.rs`:
-`ClassDef` with `stats`, `hp`, `alignment`, `known_for`, `optional_skills` (#662, rolled from
+`ClassDef` with `stats`, `alignment`, `known_for`, `optional_skills` (#662, rolled from
 their own stream `character/optional-skills/<spec>`, so adding or changing one moves no other
 roll; a race's `optional_skills`, #682, come after the class's from the same stream;
 `docs/dev/skills.md`; `skill_choice`, #1406, `ClassDef::skill_choice`: one of its skills
@@ -33,9 +33,11 @@ like an optional skill it gets no class bonus on a level-up roll; Decipher scrip
 `docs/dev/spells.md` "Learning": wizard, witch, priest, druid `2d6+10` in `skills`, bard,
 paladin, ranger `2d4+4`, aristocrat `{ chance = 35, dice = "2d4+4" }`, ascetic `{ chance = 20,
 dice = "2d4" }`, and merchant `{ chance = 25, dice = "2d4" }` in `optional_skills`; Spellcraft,
-which only casting trains, keeps the dice it had, #987), `rolls`, and the level table's
-`abilities` and `bonus_talents` (`docs/dev/progression.md` "Class tables"; level 1's are given
-in `start_run`); one file per class, `NN-id.toml` in the order offered; `Start::hp` is their sum, and `Start::alignment` the
+which only casting trains, keeps the dice it had, #987), and the level table's
+`abilities` (`docs/dev/progression.md` "Class tables"; level 1's are given
+in `start_run`); no `hp`, `mana`, `experience`, `rolls`, or `bonus_talents`, which the loader
+refuses (#2807); one file per class, `NN-id.toml` in the order offered; `Start::hp` and
+`Start::mana` are the race's, and `Start::alignment` the
 sum of their `alignment`s and the birth animal's, the starting score, `docs/dev/alignment.md`),
 and `data/horoscope.toml` (`content/horoscope.rs`: `Horoscope` with `anchor_year`, `animals`,
 `elements`, `sign_of_year`, `great_cycle` (60), `name` ("Fire Manticore"), `alignment(sign)`

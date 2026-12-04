@@ -6,8 +6,8 @@
 
 You fight best before the foe knows you are there. Hit a creature that has not noticed you and
 your blow is a [sneak attack](sneak-attacks.md): its damage is rolled twice, and the foe cannot
-dodge it. Anyone can do that; you get the most chances. Your blades are light and your hit points
-few, so sneak ([Stealth](skills.md#skill-stealth)) and strike first. Your
+dodge it. Anyone can do that; you get the most chances. Your blades and your armour are light,
+so sneak ([Stealth](skills.md#skill-stealth)) and strike first. Your
 [Spot](skills.md#skill-spot) and [Listen](skills.md#skill-listen) are sharp from the start, so you
 are the one who sees and [hears](hearing.md#the-hearing-check) what hides.
 [Skulk](#talent-skulk), yours from level 1, adds 2 to your

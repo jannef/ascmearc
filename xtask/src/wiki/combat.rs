@@ -625,15 +625,12 @@ pub(super) fn health(_content: &Content) -> String {
     out
 }
 
-/// What each race and each class adds to the hit points.
+/// What each race adds to the hit points, and what each level up to `hp_level` adds of it
+/// (half, before the Toughness modifier).
 pub(super) fn hit_points(content: &Content) -> String {
-    let mut out = String::from("| Race | Hit points |\n|---|:---:|\n");
+    let mut out = String::from("| Race | Hit points | Each level adds |\n|---|:---:|:---:|\n");
     for r in &content.races().list {
-        let _ = writeln!(out, "| {} | {} |", r.name, r.hp);
-    }
-    out.push_str("\n| Class | Hit points |\n|---|:---:|\n");
-    for c in content.classes() {
-        let _ = writeln!(out, "| {} | {} |", c.name, c.hp);
+        let _ = writeln!(out, "| {} | {} | {} |", r.name, r.hp, r.hp / 2);
     }
     out
 }

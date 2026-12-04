@@ -7,8 +7,8 @@ See also: [Inspiration](inspiration.md) and [Songs](abilities.md#songs).
 ## How to play
 
 You can do a little of everything, and nothing best. You start with a blade, a lute, the spell
-[Mend](#talent-mend), and four
-[skill rolls](skills.md#improving-a-skill) a level. Your hit points are few, so pick your fights.
+[Mend](#talent-mend), and one more [talent](talents.md) at character creation than anyone else.
+You wear little armour, so pick your fights.
 [Travelled hands](#talent-travelled-hands) at level 6 makes you a beginner with every weapon, and
 you sing from the start: you begin with a lot of [Music](skills.md#skill-music). Your Bluff lets you
 [feint](skill-uses.md#feinting) with every attack, and

@@ -15,19 +15,19 @@ expression: shown
 
 ┌─ Magic ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                             │
-│ Mana 170/176                                                                                                │
+│ Mana 76/82                                                                                                  │
 │                                                                                                             │
 │ Caster styles                                                                                               │
 │   Sniper                  50  ──────────                                                                    │
 │   Toucher                 30  ──────────                                                                    │
 │                                                                                                             │
 │ Spells                                                                                                      │
-│   Burning hands           rank 1  2d6 fire, burns one in four, 5 mana, aimed                                │
-│   Ray of frost            rank 1  2d6 cold, numbs, 3 mana, aimed                                            │
-│   Magic missile           rank 1  4d4 force, 3 mana, aimed                                                  │
-│   Arcane bolt             rank 1  6d6 force, shoves on a big hit, 9 mana, aimed                             │
-│   Blink                   rank 1  5 mana                                                                    │
-│   Shatter                 rank 1  6d6 force, shoves on a big hit, 11 mana, aimed                            │
+│   Burning hands           rank 1  2d6 fire, burns one in four, 6 mana, aimed                                │
+│   Ray of frost            rank 1  2d6 cold, numbs, 4 mana, aimed                                            │
+│   Magic missile           rank 1  4d4 force, 4 mana, aimed                                                  │
+│   Arcane bolt             rank 1  6d6 force, shoves on a big hit, 11 mana, aimed                            │
+│   Blink                   rank 1  6 mana                                                                    │
+│   Shatter                 rank 1  6d6 force, shoves on a big hit, 14 mana, aimed                            │
 │                                                                                                             │
 │ Esc close                                                                                                   │
 └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Weapons · 6 Magic · 7 Quests · 8 Talents · 9 Story ─┘

@@ -32,9 +32,9 @@ pub(super) fn progress_rows(world: &World) -> Vec<String> {
     let count = view.roll_count();
     if count.total() > 0 {
         rows.push(format!(
-            "rolls a level {} (class {}, race {}, intelligence {}, talents {})",
+            "rolls a level {} (base {}, race {}, intelligence {}, talents {})",
             count.total(),
-            count.class,
+            count.base,
             count.race,
             count.intelligence,
             count.talents

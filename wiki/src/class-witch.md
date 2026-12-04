@@ -6,7 +6,7 @@ See also: [Familiars](familiars.md), the witch's familiar in full.
 
 ## How to play
 
-You have almost no hit points of your own, so keep your distance. Lay
+You wear no armour, so keep your distance. Lay
 [Evil eye](#talent-evil-eye) on a foe and strike with [Grave breath](#talent-grave-breath), from
 the [abilities menu](abilities.md#the-abilities-menu) (`a`). Your [familiar](familiars.md), with you
 from the first turn, goes for what you have hexed, and its touch lays your evil eye.

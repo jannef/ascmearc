@@ -19,10 +19,12 @@
 #                 one more, drawn per mark (125: a mark counts twice one time in four)
 #   skill_marks_percent  the same for every skill training mark (default 100)
 #   hp            hit points (default 0): a character's maximum is their
-#                 Toughness plus their race's and their class's (classes/)
+#                 Toughness plus their race's (a class adds none); each level up to experience.toml's
+#                 hp_level adds half of it plus the Toughness modifier (at least 1)
 #   mana          mana (default 0, at most 1000): a character's maximum is
-#                 their race's and their class's plus the modifiers of their Intelligence,
-#                 Willpower, and Presence
+#                 their race's plus the modifiers of their Intelligence, Willpower, and Presence (a
+#                 class adds none); each level up to experience.toml's mana_level adds half of it
+#                 plus the better of the Intelligence and Willpower modifiers (at least 0)
 #   natural       natural armour, as a creature's (creatures/README.toml): { defence = 0,
 #                 protection = 1, name = "scales" }: Defence in the Natural category and
 #                 Protection, each 0 to 20 (not both 0), added to what the character wears; the
@@ -67,7 +69,8 @@
 #                 trains too, or `skills` does, sums the two (default none; the drow's Sneak attack)
 #   class_skill  dice added to one of the class's skills, picked from the run seed when the
 #                 character is made (default none; humans: one extra class skill)
-#   rolls         skill rolls each level gives beyond the class's (default 0; humans 1). A level-up
+#   rolls         skill rolls each level gives beyond everyone's (skills.toml `[rolls] base`;
+#                 default 0; humans 1). A level-up
 #                 roll on a skill the race trains (`skills`)
 #                 adds 1 (classes/README.toml)
 #   talents       talents the race grants, by id: `granted` talents of the
@@ -79,10 +82,10 @@
 #                 the craftsperson's own: held once, never given twice).
 #                 The race's other talents are picks that ask for the race
 #   hunger       how much the character needs to eat, in percent of a human (default 100): game time
-#   burns their nutrition this much faster experience    how much experience a level needs, in
-#                 percent (at
-#                 most 200, default 100): multiplied with the class's onto every threshold in
-#                 experience.toml. Long-lived races pay more, short-lived ones less
+#                 burns their nutrition this much faster
+#   experience    how much experience a level needs, in percent (at most 200, default 100),
+#                 onto every threshold in experience.toml (a class changes nothing). Long-lived
+#                 races pay more, short-lived ones less
 #   weapon_skills starting values in weapon skills, by skill id in
 #                 weapon_skills.toml: a number or dice, every result within 0 to 999 (100 a
 #                 master); added to the class's (at most 999)
@@ -125,8 +128,8 @@ vision = "low_light"
 age = [90, 300]
 stats = { strength = -1, dexterity = "1d2+1", toughness = -2, intelligence = 1, presence = 1 }
 potential = { strength = -2, dexterity = 3, toughness = -3, intelligence = 2, willpower = 1, presence = 1 }
-hp = 2
-mana = 3
+hp = 3
+mana = 9
 alignment = 50
 size = "medium"
 skills = { listen = "1d6+4", spot = "1d6+4" }
@@ -161,8 +164,8 @@ stats = { dexterity = 1, presence = "1d2" }
 potential = { dexterity = 1, toughness = -1, intelligence = 1, presence = 2 }
 # The mental stats grow far: half as much again.
 potential_percent = { intelligence = 150, willpower = 150, presence = 150 }
-hp = 3
-mana = 2
+hp = 5
+mana = 6
 size = "medium"
 skills = { spot = "1d4+2" }
 optional_skills = { bluff = { chance = 40, dice = "1d4+2" } }
@@ -195,8 +198,8 @@ potential = { strength = "1d2", dexterity = "1d2", toughness = "1d2", intelligen
 potential_percent = { strength = 150, dexterity = 150, toughness = 150, intelligence = 150, willpower = 150, presence = 150 }
 marks_percent = { strength = 125, dexterity = 125, toughness = 125, intelligence = 125, willpower = 125, presence = 125 }
 skill_marks_percent = 125
-hp = 4
-mana = 1
+hp = 5
+mana = 5
 size = "medium"
 # One extra class skill: one of the class's skills, picked when the character is made.
 class_skill = "2d4+4"
@@ -225,7 +228,8 @@ vision = "darkvision"
 age = [40, 120]
 stats = { strength = 1, dexterity = -1, toughness = "1d2+2", willpower = 1, presence = -2 }
 potential = { strength = 2, dexterity = -2, toughness = 4, willpower = 1, presence = -2 }
-hp = 6
+hp = 7
+mana = 2
 size = "medium"
 skills = { metalcraft = "1d6+4", mining = "1d6+4", search = "1d6+4" }
 optional_skills = { jewelcraft = { chance = 20, dice = "2d4" } }
@@ -263,8 +267,8 @@ vision = "normal"
 age = [20, 50]
 stats = { strength = -3, dexterity = 3, willpower = 1 }
 potential = { strength = -4, dexterity = 3, willpower = 1, presence = 1 }
-hp = 2
-mana = 1
+hp = 3
+mana = 3
 alignment = 50
 size = "small"
 skills = { herbalism = "1d4+2", listen = "1d6+4", stealth = "1d6+4" }
@@ -297,8 +301,8 @@ vision = "low_light"
 age = [40, 150]
 stats = { strength = -2, toughness = 1, intelligence = "1d2+1", willpower = -1 }
 potential = { strength = -3, dexterity = 1, toughness = 1, intelligence = 3 }
-hp = 3
-mana = 3
+hp = 5
+mana = 8
 size = "small"
 skills = { appraise = "1d6+4", jewelcraft = "1d6+4", listen = "1d6+4" }
 # Every gnome knows the Glamour spell (talents/gnomish_glamour.toml).
@@ -331,7 +335,8 @@ potential = { strength = 4, toughness = 2, intelligence = -3, presence = -3 }
 potential_percent = { strength = 250, dexterity = 250, toughness = 250 }
 marks_percent = { strength = 125, dexterity = 125, toughness = 125, intelligence = 125, willpower = 125, presence = 125 }
 skill_marks_percent = 125
-hp = 6
+hp = 7
+mana = 2
 alignment = -50
 size = "medium"
 skills = { intimidate = "1d6+4" }
@@ -362,7 +367,8 @@ vision = "darkvision"
 age = [10, 30]
 stats = { strength = -2, dexterity = 1, toughness = -1 }
 potential = { strength = -3, dexterity = 2, toughness = -2, intelligence = -1 }
-hp = 2
+hp = 3
+mana = 2
 alignment = -200
 size = "small"
 # Sneaking and hiding are one skill: Stealth.
@@ -387,7 +393,8 @@ vision = "darkvision"
 age = [100, 400]
 stats = { dexterity = "1d2+1", toughness = -2, intelligence = 1, presence = 1 }
 potential = { strength = -1, dexterity = 3, toughness = -3, intelligence = 2, willpower = 1, presence = 1 }
-hp = 2
+hp = 3
+mana = 7
 resist = { poison = 25 }
 # Light-blind: in strong light (the sun well up, a bright fire close by) they see no farther
 # than ten cells, and fight a little worse.
@@ -426,7 +433,8 @@ vision = "darkvision"
 age = [6, 20]
 stats = { strength = -3, toughness = -1, presence = -1 }
 potential = { strength = -4, dexterity = 1, toughness = -2, intelligence = 1, presence = -2 }
-hp = 1
+hp = 2
+mana = 3
 alignment = -200
 size = "small"
 skills = { detect_traps = "1d4+2", disable_device = "1d6+4", mining = "1d4+2" }
@@ -460,6 +468,7 @@ age = [12, 50]
 stats = { strength = 1, toughness = "1d2+1", intelligence = -1, presence = -2 }
 potential = { strength = 2, toughness = 3, intelligence = -2, presence = -3 }
 hp = 5
+mana = 2
 # Scaly hide: natural armour, as a creature's.
 natural = { protection = 1, name = "scales" }
 alignment = -200
@@ -489,7 +498,8 @@ vision = "darkvision"
 age = [40, 300]
 stats = { toughness = 2, willpower = 1, presence = -2 }
 potential = { strength = 1, toughness = 3, willpower = 2, presence = -3 }
-hp = 6
+hp = 7
+mana = 3
 alignment = -450
 size = "medium"
 skills = { metalcraft = "1d6+4", mining = "1d6+4", stealth = "1d4+2" }
@@ -520,7 +530,8 @@ vision = "low_light"
 age = [8, 40]
 stats = { strength = -2, dexterity = "1d2+1", presence = -1 }
 potential = { strength = -3, dexterity = 3, toughness = 1, presence = -2 }
-hp = 2
+hp = 3
+mana = 2
 alignment = -200
 size = "small"
 skills = { listen = "1d4+2", stealth = "1d6+4" }

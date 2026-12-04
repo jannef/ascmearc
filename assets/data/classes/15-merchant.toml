@@ -3,16 +3,12 @@ id = "merchant"
 name = "Merchant"
 description = "A trader who knows the price of everything: shrewd and persuasive, softened by years behind a counter."
 stats = { intelligence = "1d2", presence = "1d3" }
-hp = 2
-mana = 2
-experience = 90
 skills = { appraise = "2d6+10", negotiation = "2d6+10", knowledge = "2d4+4" }
 known_for = ["appraise", "negotiation"]
 optional_skills = { bluff = { chance = 40, dice = "2d4" }, decipher_script = { chance = 25, dice = "2d4" }, handle_animal = { chance = 20, dice = "2d4" }, jewelcraft = { chance = 20, dice = "2d4" }, listen = { chance = 15, dice = "2d4" } }
-rolls = 2
 weapon_skills = { daggers = 10 }
 # The level table: the tricks of the trade, one by one as the levels
-# come; bonus talents from Delver and Scholar.
+# come.
 abilities = [
     { level = 1, talent = "haggler" },
     { level = 1, talent = "invest" },
@@ -20,7 +16,6 @@ abilities = [
     { level = 6, talent = "pack_mule" },
     { level = 12, talent = "merchants_eye" },
 ]
-bonus_talents = { levels = [10, 20, 30, 45, 55], trees = ["delver", "scholar"] }
 # Goods and gems: a purse, two stones to trade, and a pack of wares (cloaks, candles, rope,
 # dried meat, and a scroll of identify for appraising), heavy enough to slow the weaker.
 kit = [

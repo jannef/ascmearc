@@ -163,6 +163,13 @@ fn a_death_under_her_hex_pays_half_its_level() {
         let player = w.state.player;
         let target = foe(&mut w, creature, 2);
         lay(&mut w, target, "ill_wished", Some(player));
+        // Midway through level 30, so the kill's experience brings no level and its mana
+        // (a human's 100 % reaches level 2 with the elemental since #2807).
+        let content = w.content().clone();
+        let factor = crate::content::Factor::of(&content, w.character().map(|c| &c.spec));
+        let rules = content.experience();
+        w.state.experience =
+            (rules.threshold_for(30, factor) + rules.threshold_for(31, factor)) / 2;
         w.player_mut().mana = 0;
         spell(&mut w, target, 500);
         assert!(!w.state.actors.contains_key(&target), "slain");

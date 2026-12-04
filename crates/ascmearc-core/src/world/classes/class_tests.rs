@@ -1,6 +1,6 @@
 //! Class abilities (#246): the level tables of the everyday folk
 //! (aristocrat, commoner, craftsperson, merchant) give their talents as the levels come, at
-//! creation, and again on a restore; bonus picks come from the class's trees; and each ability
+//! creation, and again on a restore; every class gets the same picks to level 60 (#2807); and each ability
 //! changes the one rule it names.
 
 use crate::ability::Ability;
@@ -11,8 +11,8 @@ use crate::content::{Factor, MAX_FAVOUR};
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::rng::Rng;
-use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, last, said};
+use crate::stats::Stat;
+use crate::test_support::{CONTENT as BUILTIN, said};
 use crate::world::*;
 
 /// A human of `class` in the showcase.
@@ -117,8 +117,8 @@ fn level_one_abilities_come_with_the_character_and_others_with_their_levels() {
 fn a_talent_already_picked_is_not_given_again_but_brings_a_pick_in_its_place() {
     let mut w = world("commoner");
     give(&mut w, "second_wind");
-    // Level 32 brings no pick of its own (picks come every third level and at the bonus
-    // levels): only the one in Second wind's place (#790).
+    // Level 32 brings no pick of its own (picks come every third level): only the one in
+    // Second wind's place (#790).
     arrive(&mut w, 32);
     assert!(w.state.player().talents.holds("second_wind", None));
     assert!(!said(&w).contains(&"You gain Second wind.".to_string()));
@@ -248,82 +248,6 @@ fn a_restore_gives_what_a_grown_table_gives_and_nothing_else_changes() {
         assert!(holds(&back, id), "{id}");
     }
     let _ = hash;
-}
-
-#[test]
-fn bonus_picks_come_from_the_class_trees_before_the_ordinary_ones() {
-    let mut w = world("aristocrat");
-    arrive(&mut w, 10);
-    let due = w.due().expect("level 10 is due");
-    assert_eq!((due.level, due.talents, due.bonus), (10, 0, 1));
-    // Vigour is no tree of the aristocrat's.
-    run(&mut w, "talent:healthy");
-    assert_eq!(
-        last(&w),
-        "You must choose a talent of Weaponcraft or Delver."
-    );
-    assert!(w.due().is_some());
-    run(&mut w, "talent:far_shot");
-    assert_eq!(last(&w), "You learn Far shot.");
-    assert_eq!(w.due(), None);
-    let rows = dump::layer_rows(&w, Layer::Progress);
-    assert!(!rows.iter().any(|r| r.starts_with("due")), "{rows:?}");
-}
-
-#[test]
-fn a_level_with_both_picks_spends_the_bonus_on_a_talent_of_its_trees() {
-    let mut w = world("aristocrat");
-    // Scores and ranks high enough that picks never run out on the way.
-    w.player_mut().stats = Stats::new(PerStat::splat(18), PerStat::splat(40));
-    let table = BUILTIN.weapon_skills();
-    for skill in ["long_blades", "duelist", "bows"] {
-        let id = table.id(skill).expect(skill);
-        w.player_mut().weapon_skills.raise(id, 90);
-    }
-    arrive(&mut w, 30);
-    // Two ordinary picks: a human's Versatile adds one at level 30.
-    let due = w.due().expect("level 30 is due");
-    assert_eq!((due.talents, due.bonus), (2, 1));
-    let rows = dump::layer_rows(&w, Layer::Progress);
-    assert!(
-        rows.contains(&"due level 30: 2 talents, 1 bonus talent".to_string()),
-        "{rows:?}"
-    );
-    // A talent of no bonus tree fills the ordinary pick; the bonus waits for its trees.
-    let trees = w.bonus_trees_at(30).expect("the aristocrat's trees");
-    let book = BUILTIN.talents();
-    for _ in 0..2 {
-        let (other, _) = (crate::talent::offers(w.content(), &w.candidate()).into_iter())
-            .find(|(t, ways)| !trees.contains(&book.get(*t).tree) && ways == &[None])
-            .expect("a talent of another tree");
-        let other = book.get(other).id.clone();
-        run(&mut w, &format!("talent:{other}"));
-    }
-    let due = w.due().expect("the bonus is left");
-    assert_eq!((due.talents, due.bonus), (0, 1), "{:?}", said(&w));
-    let (fits, ways) = (crate::talent::offers(w.content(), &w.candidate()).into_iter())
-        .find(|(t, _)| trees.contains(&book.get(*t).tree))
-        .expect("a talent of the aristocrat's trees");
-    let fits = book.get(fits).id.clone();
-    match ways.into_iter().next().flatten() {
-        Some(choice) => run(&mut w, &format!("talent:{fits}:{choice}")),
-        None => run(&mut w, &format!("talent:{fits}")),
-    }
-    assert_eq!(w.due(), None, "{:?}", said(&w));
-}
-
-#[test]
-fn the_commoners_bonus_picks_come_from_any_tree() {
-    let mut w = world("commoner");
-    arrive(&mut w, 10);
-    assert_eq!(w.due().map(|d| d.bonus), Some(1));
-    let pick = if holds(&w, "healthy") {
-        "lean"
-    } else {
-        "healthy"
-    };
-    run(&mut w, &format!("talent:{pick}"));
-    assert_eq!(w.due(), None, "{:?}", said(&w));
 }
 
 #[test]
@@ -528,4 +452,32 @@ fn magic_sword(content: &Content) -> Stack {
         })
         .find(|s| !s.is_identified() && s.own_parts().is_none())
         .expect("a magic sword")
+}
+
+/// No class brings picks of its own past creation (#2807): sixty levels bring a character of
+/// any class the same talent picks, the shared ones every `talent_every` levels (and a human's
+/// Versatile).
+#[test]
+fn every_class_gets_the_same_picks_to_level_sixty() {
+    let mut seen = std::collections::BTreeMap::new();
+    for class in BUILTIN.classes() {
+        let mut w = world(&class.id);
+        // Nothing due from creation, so the dues counted are the levels' own.
+        while w.due().is_some() {
+            run(&mut w, "levelup:auto");
+        }
+        let spec = w.state.character.as_ref().map(|c| &c.spec);
+        let factor = Factor::of(w.content(), spec);
+        let need = w.content().experience().threshold_for(60, factor);
+        let more = need - w.player_xp();
+        run(&mut w, &format!("xp:{more}"));
+        assert_eq!(w.player_level(), 60, "{}", class.id);
+        let picks: u32 = (w.state.progress.due.iter())
+            .map(|d| u32::from(d.talents) + u32::from(d.bonus) + u32::from(d.free))
+            .sum();
+        seen.entry(picks)
+            .or_insert_with(Vec::new)
+            .push(class.id.clone());
+    }
+    assert_eq!(seen.len(), 1, "{seen:?}");
 }

@@ -74,6 +74,11 @@ fn town(seed: Option<u64>) -> World {
         let object = CONTENT.object_id(object).expect(object);
         (w.state.actors.get_mut(&id).expect("player").inventory).push(Stack::new(object, 1));
     }
+    // The hit points a warrior's class gave before #2807 (7, and 1 more a level to 50), so the
+    // bot that fights its way down is as hardy as the hunt was written for.
+    let me = w.state.actors.get_mut(&id).expect("player");
+    me.hp_base += 56;
+    me.hp += 56;
     w
 }
 

@@ -22,7 +22,7 @@ expression: shown
             │   e  Negotiation    1  ────  1d2                                         │
             │   f  Swim          18  ────  1d2+1                                       │
             │                                                                          │
-            │ 3 skill rolls a level: class 2, race 1                                   │
+            │ 3 skill rolls a level: base 2, race 1                                    │
             │                                                                          │
             │ Rolls 1d3: practice (no marks) gives 1d2, one die up to 1d3 as your      │
             │ class's own skill. Running, jumping, climbing, and kicking: strength put │

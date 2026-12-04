@@ -3,13 +3,9 @@ id = "ranger"
 name = "Ranger"
 description = "A hunter and tracker of the borderlands: sharp-eyed, sure-footed, and easier with beasts than people."
 stats = { dexterity = "1d3", toughness = 1, willpower = "1d2" }
-hp = 5
-mana = 2
-experience = 105
 skills = { spot = "2d6+10", survival = "2d6+10", woodcraft = "2d6+10", athletics = "2d4+4", decipher_script = "2d4+4", handle_animal = "2d6+10", listen = "2d4+4", spellcraft = "2d4+4", swim = "2d4+4" }
 known_for = ["spot", "survival", "woodcraft"]
 optional_skills = { heal = { chance = 15, dice = "2d4" }, herbalism = { chance = 30, dice = "2d4" }, search = { chance = 20, dice = "2d4" }, stealth = { chance = 30, dice = "2d4" } }
-rolls = 3
 weapon_skills = { bows = 20, short_blades = 10 }
 styles = { marksman = 10 }
 # Bow and quiver, a short sword, leathers for the borderlands, and a knife to make more arrows.
@@ -25,8 +21,6 @@ kit = [
 ]
 # Spell scrolls more, each a random spell below spell level 10 (#1104).
 random_scrolls = { count = "1d2", below_level = 10 }
-# Bonus talents from Weaponcraft and Wayfarer.
-bonus_talents = { levels = [10, 20, 30, 45, 55], trees = ["weaponcraft", "wayfarer"] }
 # The level table. Evasion is the Finesse talent, given; Stalker's
 # eye is the ranger's own (#788). Rapid shot and Volley move onto a Focus pool with the
 # alternative resources (#225). Animal companion is the pet class's signature (#916): a beast
