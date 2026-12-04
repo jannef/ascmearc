@@ -521,6 +521,20 @@ fn every_epilogue_chapter_tells_something_for_each_beorggeat_row() {
             });
             assert!(plain, "{} tells nothing for {}", chapter.id, row.id);
         }
+        // The errand's tags are answered by `remembered` whichever way the character leaves.
+        let remembered = chapters.iter().find(|c| c.id == "remembered").unwrap();
+        for tag in ["pretender", "claimant"] {
+            let answered = remembered.lines.iter().any(|line| {
+                let d = &line.when.deeds;
+                line.weight > 0
+                    && line.when.tags == [tag]
+                    && d.slain.is_empty()
+                    && d.faith.is_empty()
+                    && (d.ending.is_empty() || d.ending.contains(&row.id))
+                    && d.outcome.is_none_or(|o| o == row.outcome)
+            });
+            assert!(answered, "nothing answers {tag} for {}", row.id);
+        }
     }
 }
 

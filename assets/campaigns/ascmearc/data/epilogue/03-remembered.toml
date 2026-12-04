@@ -69,3 +69,15 @@ id = "she_had_been_right"
 weight = 6
 text = "You took the ring to your grandmother's grave and told her she had been right. Then you went to see about the rest of the inheritance."
 when = { tags = ["claimant"], ending = ["over_beorggeat"] }
+
+[[line]]
+id = "never_worn"
+weight = 6
+text = "The ring your grandmother promised you was yours at last, and you never once wore it where anyone could see."
+when = { tags = ["claimant"], ending = ["the_ring_in_exile"] }
+
+[[line]]
+id = "the_rest_of_the_family"
+weight = 6
+text = "You never spoke of your grandmother's claim again, and the rest of the family were glad of it."
+when = { tags = ["claimant"], outcome = "loss" }

@@ -16,7 +16,7 @@ the_ash_stayed = { text = "Menit Beorggeatin yli sormus nyörissä kaulallasi, j
 a_better_duke = { text = "Vuorten takaiset kaupungit kuulivat, mitä olit tehnyt, ja aikanaan niiden neuvosto lähetti sormuksen takaisin sinulle kruunun kera. Olit Ascmearcin ensimmäinen herttua miesmuistiin, ja aioit olla parempi.", of = "5e7e8f" }
 sold_and_stolen_back = { text = "Myit sormuksen sille, joka oli maksanut siitä, ja varastit sen sitten takaisin, koska herttuakunta on arvokkaampi kuin kukkaro.", of = "4ed908" }
 a_duke_again = { text = "Palasit keväällä vuorten yli palkattujen miekkojen ja sormus sormessasi, ja Ascmearcilla oli taas herttua. Ei se siitä paremmaksi tullut.", of = "b775d2" }
-a_great_many_drinks = { text = "Tulit alas alankomaille Ascmearcin herttuoiden sormus mukanasi ja huomasit, että hyvin moni halusi tarjota sinulle juoman ja muutama ostaa sormuksen. Annoit heidän tehdä ensimmäisen.", of = "b7980c" }
+a_great_many_drinks = { text = "Tulit alas alangoille Ascmearcin herttuoiden sormus mukanasi ja huomasit, että hyvin moni halusi tarjota sinulle juoman ja muutama ostaa sormuksen. Annoit heidän tehdä ensimmäisen.", of = "b7980c" }
 never_two_nights = { text = "Herttuan palvelijat löysivät jälkesi ennen kevättä. Et ole sen jälkeen nukkunut kahta yötä saman katon alla etkä koskaan tule nukkumaan; mutta sormus on sinun, ja niin on tiekin.", of = "ad6b2c" }
 not_in_your_room = { text = "Herttuan palvelijat tulivat lopulta hakemaan sinua alankojen majatalosta eräänä sateisena yönä. Et ollut huoneessasi. Et ole koskaan.", of = "6fe44e" }
 where_the_oath_was_sworn = { text = "Veljeskuntasi ripusti sormuksen sinne, missä herttuan valat oli vannottu, ja hänen palvelijansa tulivat hakemaan sitä sieltä ja löysivät veljeskunnan odottamassa. Sinut lähetettiin itään ennen taistelua, etkä koskaan saanut tietää, miten se päättyi.", of = "6de89c" }
@@ -27,12 +27,14 @@ the_first_honest_thing = { text = "Kerroit kätkijöille käyneesi Ascmearcissa 
 [ascmearc.remembered]
 the_ash_most_of_all = { text = "Rajamaa pysyi mielessäsi pitkään, tuhka kaikkein pisimpään.", of = "f20cba" }
 the_spinners_song = { text = "Vuorten takaiset laulajat tekivät laulun Āttorcoppen lopusta. He lauloivat sen väärin, ja sinä annoit heidän laulaa.", of = "f19058" }
-nobody_believed_the_drake = { text = "Alankomailla kukaan ei uskonut, että olit nähnyt tulidraakin Fyrbeorgin alla, saati katsonut sen kuolevan, ja jonkin ajan päästä lakkasit kertomasta siitä.", of = "1a0a67" }
+nobody_believed_the_drake = { text = "Alangoilla kukaan ei uskonut, että olit nähnyt tulidraakin Fyrbeorgin alla, saati katsonut sen kuolevan, ja jonkin ajan päästä lakkasit kertomasta siitä.", of = "1a0a67" }
 a_tenth_for_hild = { text = "Ensimmäiselle Mynsterin talolle, johon tulit, annoit kymmenyksen kaikesta mukanasi tuomasta, niin kuin sisar Hild olisi tahtonut.", of = "9b3db5" }
 the_cold_fire = { text = "Löysit vanhan naisen nuotiopaikan taas solan huipulta, nyt kylmänä, ja jätit viimeisen leipäsi sen viereen.", of = "510b07" }
 still_looking = { text = "Joinakin öinä heräsit yhä Fyrbeorgin tuhkan maku suussasi ja tunne siitä, ettei se ollut lakannut etsimästä sinua.", of = "d6c0d8" }
 told_the_road = { text = "Kun tulit pois rajamaasta, ei ollut ketään, jolle kertoa, joten kerroit tielle, eikä se pannut pahakseen.", of = "802115" }
 some_days_sorry = { text = "Se, jota olit palvellut, pani sormuksen sormeensa ja kutsui itseään herttuaksi. Joinakin päivinä kadutti.", of = "947c1d" }
-never_asked = { text = "Hyvätakkinen mies ei koskaan saanut sormustaan. Et kertonut hänelle, että se oli sinulla, eikä hän elänyt tarpeeksi kauan kysyäkseen.", of = "c75c5a" }
-keep_it_ring_and_all = { text = "Hyvätakkinen mies vaati rahojaan takaisin. Sanoit, että herttua saa pitää ne, sormuksineen päivineen, ja jatkoit matkaasi.", of = "18f911" }
+never_asked = { text = "Hyvään takkiin pukeutunut mies ei koskaan saanut sormustaan. Et kertonut hänelle, että se oli sinulla, eikä hän elänyt tarpeeksi kauan kysyäkseen.", of = "c75c5a" }
+keep_it_ring_and_all = { text = "Hyvään takkiin pukeutunut mies vaati rahojaan takaisin. Sanoit, että herttua saa pitää ne, sormuksineen päivineen, ja jatkoit matkaasi.", of = "18f911" }
 she_had_been_right = { text = "Veit sormuksen isoäitisi haudalle ja kerroit hänelle, että hän oli ollut oikeassa. Sitten lähdit katsomaan, mitä muuta perintöön kuului.", of = "4fbeb1" }
+never_worn = { text = "Isoäitisi lupaama sormus oli viimein sinun, etkä kertaakaan pitänyt sitä sormessasi siellä, missä kukaan olisi voinut sen nähdä.", of = "943c48" }
+the_rest_of_the_family = { text = "Et enää koskaan puhunut isoäitisi vaateesta, ja muu suku oli siitä iloinen.", of = "5d942b" }

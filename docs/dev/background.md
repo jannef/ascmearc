@@ -249,9 +249,10 @@ epilogue: the same machinery a second time.
   Ascmearc's (V6, #2716; `campaigns/ascmearc/data/epilogue/`): `crossing` (two lines for each
   Beorggeat row), `after` (a plain line for each row or outcome, and lines by band and class),
   and `remembered` (Āttorcoppe or the fire drake slain, the Mynster's faith, the opening's
-  `foretold`, `fire_marked`, `orphan`, `pretender` by row, `claimant` with the duke slain, and
-  a short plain line). Every chapter keeps a line asking only the row, so each row is told
-  every chapter (`every_epilogue_chapter_tells_something_for_each_beorggeat_row`). The wiki's
+  `foretold`, `fire_marked`, `orphan`, `pretender` and `claimant` each by row, and a short
+  plain line). Every chapter keeps a line asking only the row, so each row is told every
+  chapter, and each errand tag has a line for every row
+  (`every_epilogue_chapter_tells_something_for_each_beorggeat_row`). The wiki's
   tables (`epilogue-crossing.md`, `epilogue-after.md`, `epilogue-remembered.md`, the
   Ascmearc's) come from `xtask/src/wiki/background.rs`, included in `wiki/src/background.md`.
 - **Tests**: `content/background_tests.rs` (the list, every refusal both ways),
