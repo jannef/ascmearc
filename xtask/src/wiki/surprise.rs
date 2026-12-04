@@ -1,7 +1,7 @@
 //! Surprise and sneak attacks (`data/surprise.toml`): the
 //! rules' numbers and the two statuses, the sneak multiplier's sources, the skill ladders, the
 //! initiative check's odds, and what has no vitals. The slip contest's odds are `skills::slipping_past`, the creatures' craft
-//! `creatures::creature_surprise`.
+//! `creatures::creature_initiative` and `creatures::creature_surprise`.
 
 use super::util::{Term, capital, link, percent_of};
 use ascmearc_core::check;
@@ -114,7 +114,7 @@ pub(super) fn surprise_rules(content: &Content) -> String {
 }
 
 /// What raises the sneak multiplier, from data: everyone's start, each weapon skill's `sneak`
-/// from the rank it steps at (what it adds there in all), each talent's (and profane gift's)
+/// from each rank it steps at (one row a step), each talent's (and profane gift's)
 /// `sneak_step` by name, and each creature's own `sneak` by name.
 pub(super) fn sneak_sources(content: &Content) -> String {
     let Some(rules) = content.surprise() else {
@@ -127,11 +127,13 @@ pub(super) fn sneak_sources(content: &Content) -> String {
         let mut had = 0;
         for rank in 1..=MAX_RANK {
             let step = skills.benefit(id, rank).sneak;
+            // Each row is one step, as the talents' are: daggers +1 at 3 and +1 more at 8.
             if step > had {
                 let name = link(Term::WeaponSkill, &def.id, &def.name);
                 let _ = writeln!(
                     out,
-                    "| {name} from rank {rank} (attacks with the skill) | +{step} |"
+                    "| {name} from rank {rank} (attacks with the skill) | +{} |",
+                    step - had
                 );
             }
             had = step;

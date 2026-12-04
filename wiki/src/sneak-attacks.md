@@ -195,6 +195,12 @@ A few creatures **lurk**. One that sees you waits where it stands instead of com
 attacks once you come beside it. If it can shoot or cast, it does that from where it stands. Once
 it is hurt, it hunts like any other.
 
+The creatures with an Initiative of their own, and what it gives them:
+
+{{#include generated/creature-initiative.md}}
+
+The creatures with a sharp eye, those that lurk, and those whose sneak attack is more than everyone's:
+
 {{#include generated/creature-surprise.md}}
 
 See also: [the thief](class-thief.md), [Openings](openings.md), and [Hearing](hearing.md).

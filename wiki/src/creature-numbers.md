@@ -118,6 +118,12 @@ These are the creatures with a craft for [surprise](status-list.md#status-surpri
 Every other creature has none of this. Its initiative check is its Dexterity alone, and its sneak
 attack is everyone's.
 
+The creatures with an Initiative of their own, and what it gives them:
+
+{{#include generated/creature-initiative.md}}
+
+The creatures with a sharp eye, those that lurk, and those whose sneak attack is more than everyone's:
+
 {{#include generated/creature-surprise.md}}
 
 ## Pace, senses, and size

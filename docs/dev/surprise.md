@@ -112,7 +112,7 @@ Keep it current with the code, as CLAUDE.md says.
   prices it),
   `surprise-check.md` (`check::ways` by edge and craft), `surprise-vitals.md` (every type
   `Content::has_vitals` refuses, and why). The page
-  also includes `slipping-past.md` (`skills.rs`) and `creature-surprise.md` (`creatures.rs`).
+  also includes `slipping-past.md` (`skills.rs`) and `creature-initiative.md` and `creature-surprise.md` (`creatures.rs`: Initiative, then Spot, Lurks, and the creatures' `sneak`).
 
 ## The hooks (one line each)
 
