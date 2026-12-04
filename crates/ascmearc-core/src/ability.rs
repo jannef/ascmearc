@@ -1582,6 +1582,8 @@ mod tests {
                 "jewelcraft",
                 "listen",
                 "metalcraft",
+                "inspire",
+                "lullaby",
                 "pick_lock",
                 "steal",
                 "forage",

@@ -1,7 +1,7 @@
 # The songs (data/rules/songs.toml): Music's uses, as the abilities menu describes them.
 
 [inspire]
-description = { text = "Laula itsellesi rohkeutta, maksaa innoitusta, jota omat tappoisi kasvattavat ja aika kuluttaa: hetken osut varmemmin ja väistät nopeammin, sitä pidempään, mitä paremmin laulat.", of = "" }
+description = { text = "Laula itsellesi rohkeutta, maksaa innoitusta, jota omat tappoisi kasvattavat ja aika kuluttaa: hetken osut varmemmin ja väistät nopeammin, sitä pidempään, mitä paremmin laulat.", of = "ed9487" }
 
 [lullaby]
-description = { text = "Hidas laulu niille, jotka tahtovat sinulle pahaa, maksaa manaa: jokainen vihollinen, joka kuulee sen eikä pysty karistamaan sitä, käy hetkeksi uniseksi ja hitaaksi kaikessa, mitä tekee.", of = "" }
+description = { text = "Hidas laulu niille, jotka tahtovat sinulle pahaa, maksaa manaa: jokainen vihollinen, joka kuulee sen eikä pysty karistamaan sitä, käy hetkeksi uniseksi ja hitaaksi kaikessa, mitä tekee.", of = "0ac6ae" }

@@ -992,7 +992,7 @@ description = { text = "Kieppuva potku (kyky) kahdella ki-pisteellä ja yhden po
 description = { text = "Näkemäsi ruumis nousee sellaisena kuin se oli taistelemaan hetken rinnallasi. Silloin tällöin se nousee kaikkea vastaan, myös sinua (loitsu, maksaa manaa).", of = "300f5e" }
 
 [rousing_song]
-description = { text = "Innoitus maksaa sinulle pisteen vähemmän innoitusta.", of = "" }
+description = { text = "Innoitus maksaa sinulle pisteen vähemmän innoitusta.", of = "33eebc" }
 
 [salt_of_the_earth]
 description = { text = "Paranet kuin maalaisväki, josta olet lähtöisin: haavasi paranevat nopeammin, ja levätessä vielä nopeammin.", of = "b0ba7e" }

@@ -1325,6 +1325,7 @@ mod tests {
                 choice: Some("Mixed".into()),
             },
             Action::Advance("stealth".into()),
+            Action::Sing("inspire".into()),
             Action::Pray,
             Action::Forage,
             Action::Craft {
@@ -1952,9 +1953,10 @@ mod tests {
             ];
             let by_positions: [fn(Positions) -> Action; 4] =
                 [Action::PickUp, Action::Drop, Action::Sell, Action::Identify];
-            let by_cased: [fn(String) -> Action; 13] = [
+            let by_cased: [fn(String) -> Action; 14] = [
                 Action::Remove,
                 Action::Advance,
+                Action::Sing,
                 Action::SetVision,
                 Action::Afflict,
                 Action::Resource,
