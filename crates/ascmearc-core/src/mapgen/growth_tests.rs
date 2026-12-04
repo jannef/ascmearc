@@ -105,7 +105,8 @@ proptest! {
 }
 
 /// A branching cave's `cover` above five ninths is refused at load (#2749): no 3×3 square holds
-/// more than five cells of the grown cave, so the growth never covers more; five ninths is not.
+/// more than five cells of the grown cave, so away from the edges the growth never covers more;
+/// five ninths is not refused.
 #[test]
 fn a_branching_cover_the_growth_cannot_reach_is_refused() {
     let with = |cover: i32| {

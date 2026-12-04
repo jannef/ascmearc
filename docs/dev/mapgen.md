@@ -302,7 +302,8 @@ cells among its eight neighbours; so passages stay one wide, branches keep rock 
 they fork only at their tips. If the frontier runs out first the cave is too small and the attempt
 fails, as an automata cave below `min_cave` does; a `cover` above
 `MAX_BRANCHING_COVER` (`content/generator.rs`; 55, five ninths: no 3×3 square holds more than five grown cells,
-the last of them having seen at most four others in its 5×5 block) is refused at load (#2749). Exactly one draw per
+the last of them having seen at most four others in its 5×5 block, so five ninths away from the
+edges, which loosen it a little on paper; in practice the growth stalls below two fifths) is refused at load (#2749). Exactly one draw per
 cell added, no rejection loop; the weights sit in a Fenwick tree in row order (a draw and its
 update cost a logarithm of the area). Every piece is then joined to the largest by
 `connect::cheapest_path` (`caves::join_pieces`, no draws), and the steps after are the
