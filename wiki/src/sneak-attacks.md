@@ -49,7 +49,8 @@ What it does:
 
 ## Growing the multiplier
 
-Everyone starts at ×2. Each of these adds one more roll, for good:
+Everyone starts at ×2. Each of these adds more rolls, for good. A weapon skill's step counts
+only for attacks made with that skill: a dagger you throw is a throw, and gets no dagger step.
 
 {{#include generated/sneak-sources.md}}
 
@@ -116,8 +117,7 @@ trap springing beside you does not.
   you, you strike it at once, before its attack is rolled.
 - **Failed**: "You are taken by surprise!" (or, for your attack, "You hit the unsuspecting
   kobold."). The target is
-  [Surprised](status-list.md#status-surprised) until it next acts (after a
-  [feint](skill-uses.md#feinting), for one action more). While Surprised:
+  [Surprised](status-list.md#status-surprised) until it next acts. While Surprised:
   - it stays flat-footed, with no Dexterity and no Dodge in its Defence;
   - it makes no free blow: no riposte, no blow at a foe stepping up or away, no
     [Point-blank shot](weapon-skills.md#weapon-ability-point-blank);
@@ -193,6 +193,12 @@ their own, or a sharp eye against your slipping past.
 A few creatures **lurk**. One that sees you waits where it stands instead of coming at you, and
 attacks once you come beside it. If it can shoot or cast, it does that from where it stands. Once
 it is hurt, it hunts like any other.
+
+The creatures with an Initiative of their own, and what it gives them:
+
+{{#include generated/creature-initiative.md}}
+
+The creatures with a sharp eye, those that lurk, and those whose sneak attack is more than everyone's:
 
 {{#include generated/creature-surprise.md}}
 

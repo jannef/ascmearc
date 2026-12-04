@@ -29,7 +29,7 @@
 #                 "appraise" (something you carry told for what it is: "identify" below),
 #                 "judged" (food whose freshness you could tell, eaten: "freshness" below),
 #                 "intimidate" (a war cry roared or a foe threatened, whatever comes of it),
-#                 "feint" (a feint at a foe, whatever comes of it),
+#                 "feint" (a roll of the feint rider on a weapon attack, made or not),
 #                 "talk_past" (a try at talking past a party met on the overworld, whatever
 #                 comes of it),
 #                 "rough_step" (a step onto ground that slows and is not water: bush, reeds,
@@ -83,9 +83,11 @@
 #                 treating your bleeding, poison, or a disease, at most 20; trained, a skill with
 #                 it lets you treat them at all: the Heal ability), "pick" (points added to
 #                 picking a lock, at most 20; trained, a skill with it
-#                 lets you pick locks at all: the Pick lock ability), "feint" (points added to the difficulty of a
-#                 feint's Willpower check, at most 20; trained, a skill with it lets you feint at
-#                 all: rules/feint.toml), "intimidate" (points added to
+#                 lets you pick locks at all: the Pick lock ability), "feint" (points added to the feint
+#                 rider's roll, at most 20; trained, a skill with it lets you feint as you attack
+#                 at all: rules/feint.toml), "talk_past" (points added to the difficulty of the
+#                 Willpower check a party's leader makes when you talk past them, at most 20),
+#                 "intimidate" (points added to
 #                 the difficulty of the Willpower check your war cry asks of those who hear and
 #                 see you, at most 20), "song_degrees" (degrees added to what your songs give,
 #                 up to the status's own most, at most 10), "song_craft" (points added to the

@@ -207,6 +207,7 @@ pub use fixtures::mirrors::Image;
 pub(crate) use health::heal::allies_beside;
 pub(crate) use items::body_slots::has_slot;
 pub use items::loot::Identified;
+pub(crate) use items::untakeable::untakeable_in;
 pub use items::wish_dev::MAX_DEV_WISH;
 pub use levels::depart::Ending;
 pub use levels::encounter::{
@@ -657,6 +658,9 @@ pub struct World {
     /// Statuses with `per_action` given to an actor during its own action (not saved): that
     /// action does not ease them (`weapon_ability.rs`).
     fresh: Vec<(ActorId, StatusId)>,
+    /// The price of the turns the player sleeps on through this turn (not saved; `den.rs`
+    /// `World::doze`): 0 when they do not; a blow before they are ready gives back what is left.
+    dozing: i64,
     /// Spell reflection's counts a turn and the reflector chosen (not saved; `reflect.rs`).
     reflection: combat::reflect::Reflections,
     /// The player's weapon active under way (not saved): what its attack does beyond a plain
@@ -1223,6 +1227,7 @@ impl World {
             stood_on,
             acting: Some(player),
             fresh: Vec::new(),
+            dozing: 0,
             reflection: Default::default(),
             technique: combat::weapon_active::Technique::default(),
             footwork: combat::gather::Underway::default(),
@@ -1609,7 +1614,6 @@ impl World {
             Action::Chat(dir) => return self.chat(*dir, events),
             Action::Ask { dir, topic } => return self.ask(*dir, topic, events),
             Action::Steal(dir) => return self.steal(*dir),
-            Action::Feint(dir) => return self.feint(*dir, events),
             Action::Tame(dir) => return self.start_tame(*dir),
             Action::Intimidate(at) => return self.intimidate(*at, events),
             Action::ThrowVoice(at) => return self.throw_voice(*at, events),

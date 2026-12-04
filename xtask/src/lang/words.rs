@@ -93,6 +93,9 @@ pub fn word_ids(content: &Content) -> BTreeSet<String> {
         }
         (horoscope.elements.iter()).for_each(|e| add("sign_element", &e.id));
     }
+    if let Some(seals) = content.seals() {
+        (seals.marks.iter()).for_each(|m| add("seal_mark", &m.id));
+    }
     content
         .dialogues()
         .iter()

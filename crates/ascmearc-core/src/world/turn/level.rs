@@ -8,8 +8,8 @@ use crate::chest::Chest;
 use crate::color::Rgb;
 use crate::content::{
     Altar, CharColors, Content, EdgeExit, Flow, Here, HiddenLocation, LevelKind, LevelTemplate,
-    LightId, Place, RoomEffectId, Secret, SpecialRoom, StairsLink, TerrainDef, TerrainId, Trap,
-    TrapId,
+    LightId, Place, RoomEffectId, Seals, Secret, SpecialRoom, StairsLink, TerrainDef, TerrainId,
+    Trap, TrapId,
 };
 use crate::door::Lock;
 use crate::geom::Pos;
@@ -150,6 +150,14 @@ pub struct LevelState {
     /// the wall is broken.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) hollows: BTreeSet<Pos>,
+    /// Its seal gates and seal-stones, by cell (`world/fixtures/seal.rs`): each gate's mark and
+    /// inner side, each stone's mark and whether it was struck. Ground truth; the player sees a
+    /// gate's and a stone's sign ([`crate::perception`]).
+    #[serde(default, skip_serializing_if = "Seals::is_empty")]
+    pub(crate) seals: Seals,
+    /// Whether every teleport that starts or would end here fails (`world/fixtures/seal.rs`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) no_teleport: bool,
     /// Blood on cells, by position. Presentation-only: no rule reads it.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
     pub(crate) blood: BTreeMap<Pos, Stain>,
@@ -298,6 +306,8 @@ impl LevelState {
                 None => template.places.clone(),
             },
             hollows: BTreeSet::new(),
+            seals: template.seals.clone(),
+            no_teleport: template.no_teleport,
             blood: BTreeMap::new(),
             blood_memory: BTreeMap::new(),
             scorch: BTreeMap::new(),

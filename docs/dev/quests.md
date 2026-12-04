@@ -47,7 +47,11 @@ heat, and a failed temper alike (`world/combat/item_damage.rs`, #1170; docs/dev/
 "Protection"); a quest's reward is an ordinary item unless another quest's `hand_in` names it.
 Nothing takes such an object from the player against their will either (#2672,
 `World::untakeable` in `world/items/untakeable.rs`, the one check every taking makes: a thief's
-snatch, an outcome's tithe and lost coins).
+snatch, an outcome's tithe and lost coins, food rotting away in the pack, the food a beast is
+fed as it is tamed), nor does the player part with it by their own hand (#2708, the same check:
+`shop.rs::deal` neither offers for nor sells it, `World::may_loose` refuses a throw, a shot, a
+collar, an escort's gift, or a craft's use of it, each with "You keep … for a quest."; the
+module docs list the paths).
 A reward's `skills` (#1329, `Reward::skills`, a `SkillReward` each: Grave goods teaches Heal)
 are applied in `complete_saying` after the items, by `World::teach_skills`: a skill the player is
 untrained in is trained at `start` (`Skills::add`, rolled on `levels_rng`, the stream background
@@ -139,6 +143,19 @@ patron"): not a `QuestDef`; while one is open `PerceptionView::quests` lists it 
 quests (`PerceptionView::commission`: id `commission`, `QuestKind::Commission`, which a quest file
 cannot name, `#[serde(skip_deserializing)]`). It has no `QuestRecord`, so nothing that tallies
 quests (experience, guild rank, the Invest bonus, goodwill, `completed`) sees it.
+**The errand** (#2714, `content/errand.rs`, `world/people/errand.rs`; `docs/design/first-victory.md`
+§3.3): why the player came, the quest log's first entry from the first turn while the run lasts.
+Like the commission it is not a `QuestDef`: `PerceptionView::quests` lists it before the active
+quests (`PerceptionView::errand`: id `errand`, `QuestKind::Errand`, which a quest file cannot
+name, `#[serde(skip_deserializing)]`), with no giver (`QuestView::giver` is `None`; the log shows
+no words) and no `QuestRecord`, so nothing that tallies quests sees it. It comes from the run's
+campaign's one `[errand]` table, in a file of its `data/endings/` (beside the ending rows; the
+showcase's `endings/errand.toml`): `carries` (a unique item, `unique:ID`, checked at load),
+`objective` and `where` (the log's objective, one after the other), and the status, `seeking`
+while the player does not carry that unique and `bearing` while they do, in the pack or worn.
+Each text is a line of data `errand:<campaign>.<field>`; the name is `people.errand_name`. Tests:
+`world/people/errand_tests.rs`, `content/errand.rs`; the `quests` dump shows it as `Your errand
+(errand): …`.
 **Escort quests** (#1139, `world/people/escort.rs`): `Goal::Escort { escort, level, joins }`
 (`type = "escort"`, `target` a level as `reach` names one, `escort` a speaker that must be
 `Speaker::Npc`, `joins` a reply; never rolled; `escort` and

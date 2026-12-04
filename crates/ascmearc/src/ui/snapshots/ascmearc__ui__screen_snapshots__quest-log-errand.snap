@@ -1,0 +1,24 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ You see here a dagger (unique).
+ You pick up a dagger (unique).
+
+
+
+
+
+
+
+┌─ Quests ─────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                  │
+│ Active                                                                                           │
+│ > Your errand                                                                                    │
+│                                                                                                  │
+│ Find Stonebiter, the quarry's notched dagger, and carry it out by the cart road. It lies in the  │
+│ quarry, beside the pick-axe.                                                                     │
+│ You carry Stonebiter. The cart road lies open.                                                   │
+│                                                                                                  │
+│ ↑↓ choose   q or Esc close                                                                       │
+└─ 1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Weap · 6 Mag · 7 Qst · 8 Tal · 9 Story ──────────────────────┘

@@ -163,7 +163,8 @@ potential_percent = { intelligence = 150, willpower = 150, presence = 150 }
 hp = 3
 mana = 2
 size = "medium"
-skills = { bluff = "1d4+2", spot = "1d4+2" }
+skills = { spot = "1d4+2" }
+optional_skills = { bluff = { chance = 40, dice = "1d4+2" } }
 hunger = 90
 experience = 105
 weapon_skills = { bows = 1 }

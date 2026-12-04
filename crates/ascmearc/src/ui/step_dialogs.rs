@@ -1,7 +1,8 @@
 //! The dialogs and screens input opens before an action: what a step asks first
 //! (deep water, leaving a shop owing, a known trap, a hungry journey, an offer, an anvil's
 //! screen), selling what is dropped in a shop, the Heal ability's choice, a burst that may
-//! catch the reader, and the rite on a priced altar. `input` decides when to ask; these say what, in the words of
+//! catch the reader, the rite on a priced altar, and leaving the campaign by an ending.
+//! `input` decides when to ask; these say what, in the words of
 //! `assets/lang/en/ui/step_dialogs.toml`.
 
 use super::text::{step_dialogs as T, ui, ui_msg, ui_with, word};
@@ -23,6 +24,22 @@ pub(crate) fn step_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog>
         .or_else(|| trap_dialog(view, dir))
         .or_else(|| hunger_dialog(view, dir))
         .or_else(|| offer_dialog(view, dir))
+}
+
+/// The dialog `<` asks where an ending is offered ([`PerceptionView::departure`];
+/// docs/design/first-victory.md §5.3): titled by the place's name, asking the row's `ask`;
+/// leave (`y`: `Action::Depart`, which ends the run) or stay (`n`, Esc; selected first). None
+/// where no ending is offered: `<` is a plain ascent there.
+pub(crate) fn depart_dialog(view: &PerceptionView<'_>) -> Option<Dialog> {
+    let row = view.departure()?;
+    let content = view.content();
+    let code = super::text::language_code();
+    let title = ascmearc_core::messages::arg_in(content, &code, &row.place.clone().into(), "Bare");
+    let level = ascmearc_core::content::place_word::level(&row.level);
+    let leave = ui_with(T::DEPART_LEAVE, &[("place", level.into())]);
+    let ask = super::text::data_line(row.line("ask"));
+    let stay = ui(T::DEPART_STAY);
+    Some(Dialog::yes_no(title, ask, leave, Action::Depart, stay))
 }
 
 /// A shop's sign, its dialogs' title, in the language shown: "Grimbold's General Store".

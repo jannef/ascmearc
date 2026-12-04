@@ -3,7 +3,8 @@
 //! [`World::off_guard`]), is a sneak attack, by anyone with anything: a blow at any reach; a shot,
 //! a throw, or an attack spell within the rules' `missile_reach` cells (Long reach's farther). Its
 //! damage is rolled the attacker's sneak multiplier times (the rules' `multiplier` plus its
-//! talents' `sneak_step`s: Ambusher, Improved sneak attack), before Protection, which comes off
+//! talents' `sneak_step`s: Ambusher, Improved sneak attack; a creature's own `sneak`; the
+//! attack's weapon skill's `sneak` at its rank: daggers, short blades), before Protection, which comes off
 //! once, and a confirmed critical stacks on it ([`Profile::sneak`], `combat::strike`). Against a
 //! target with no vitals ([`World::has_vitals`], `Content::vitals_less`) the sneak and critical
 //! multipliers are each one less, never below ×1. No cap. It is asked before the strike (no
@@ -16,7 +17,7 @@
 use super::weapon_ability::Fired;
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Profile};
-use crate::content::{Build, Trigger};
+use crate::content::{Build, Trigger, WeaponSkillId};
 use crate::skills::Use;
 use crate::world::{ActorId, AttackSkills, World};
 
@@ -105,30 +106,40 @@ impl World {
         }
     }
 
-    /// Actor `id`'s sneak multiplier: the rules' `multiplier` and its talents' `sneak_step`s,
-    /// added, uncapped; 1 (none) without the surprise rules.
-    pub(in crate::world) fn sneak_multiplier(&self, id: ActorId) -> u32 {
+    /// Actor `id`'s sneak multiplier for an attack made with weapon skill `skill` (the attack's
+    /// own: a thrown dagger's is Thrown): the rules' `multiplier`, its talents' `sneak_step`s,
+    /// its creature type's `sneak`, and the skill's `sneak` at its rank, added, uncapped; 1
+    /// (none) without the surprise rules.
+    pub(in crate::world) fn sneak_multiplier(
+        &self,
+        id: ActorId,
+        skill: Option<WeaponSkillId>,
+    ) -> u32 {
         let (Some(a), Some(rules)) = (self.state.actors.get(&id), self.content.surprise()) else {
             return 1;
         };
-        let steps = a.talent_mods(&self.content).stealth.sneak_step;
-        rules.multiplier.saturating_add(steps)
+        let talents = a.talent_mods(&self.content).stealth.sneak_step;
+        let own = self.content.creature(a.creature).sneak;
+        let weapon = u32::from(a.benefit(&self.content, skill).sneak);
+        (rules.multiplier.saturating_add(talents))
+            .saturating_add(own)
+            .saturating_add(weapon)
     }
 
-    /// `profile` of an attack by `attacker`, `unseen` (it is [`World::sneaks`]): its damage
-    /// rolled the attacker's sneak multiplier times ([`Profile::sneak`]), and with Master
-    /// thief's lower threat (never below 3).
+    /// `profile` of an attack by `attacker` with weapon skill `skill`, `unseen` (it is
+    /// [`World::sneaks`]): its damage rolled the attacker's sneak multiplier times
+    /// ([`Profile::sneak`]), and with Master thief's lower threat (never below 3).
     pub(in crate::world) fn sneak_profile(
         &self,
         attacker: ActorId,
-        unseen: bool,
+        (skill, unseen): (Option<WeaponSkillId>, bool),
         profile: Profile,
     ) -> Profile {
         if !unseen {
             return profile;
         }
         let profile = Profile {
-            sneak: self.sneak_multiplier(attacker),
+            sneak: self.sneak_multiplier(attacker, skill),
             ..profile
         };
         self.sneak_threat(attacker, unseen, profile)

@@ -710,6 +710,11 @@ pub struct LevelTemplate {
     pub below: Option<String>,
     /// How many storeys above `below` it stands (the blur's strength); 0 without a `below`.
     pub storey: u8,
+    /// Its seal gates and seal-stones (`world/fixtures/seal.rs`); none in a level file yet.
+    pub seals: super::Seals,
+    /// Whether every teleport that starts or would end here fails (a branch plan's
+    /// `no_teleport`); `false` in a level file.
+    pub no_teleport: bool,
 }
 
 impl LevelTemplate {
@@ -1345,6 +1350,8 @@ pub(super) fn parse_level(
         burial,
         below: parsed.below,
         storey: parsed.storey,
+        seals: Default::default(),
+        no_teleport: false,
     };
     for spawn in &template.creatures {
         validate_route(&template, content, spawn).map_err(err)?;

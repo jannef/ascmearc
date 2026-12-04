@@ -69,8 +69,10 @@ Keep it current with the code, as CLAUDE.md says.
 - `world/combat/ambush.rs`, the sneak attack: `World::sneaks(attacker, target, unaware,
   missile)` (unaware or `off_guard`: Surprised, Stunned; a missile within `missile_reach` +
   `sneak_reach`, Chebyshev; never without the rules; no draw, vitals not asked),
-  `sneak_multiplier` (`[sneak] multiplier` + the talents' `sneak_step`, saturating, no cap; 1
-  without the rules), `sneak_profile` (sets `Profile::sneak` and Master thief's
+  `sneak_multiplier(id, skill)` (`[sneak] multiplier` + the talents' `sneak_step` + the
+  creature type's `sneak` + the attack's weapon skill's `Benefit::sneak` at its rank as
+  `Actor::benefit` reads it (`weapon_skills.toml`'s `sneak`: daggers at 3 and 8, short blades at
+  6; a thrown dagger's skill is Thrown), saturating, no cap; 1 without the rules), `sneak_profile` (sets `Profile::sneak` and Master thief's
   `sneak_threat`, never raising a threat an exploit lowered), `ambushed` (after the strike, no
   draw: a hit builds `Build::SneakAttack`, a marked pool only on the attacker's mark,
   `mark.rs::builds_on`; the player's `Use::SneakAttack`, Dexterity, training stream),
@@ -103,22 +105,23 @@ Keep it current with the code, as CLAUDE.md says.
 - `xtask/src/wiki/surprise.rs`, the player wiki's tables (#688; `wiki/src/sneak-attacks.md`,
   under Combat): `surprise-rules.md` (`difficulty`, `multiplier`, `no_vitals_less`,
   `missile_reach` with Long reach, `memory_turns`, `slip_turns`, Surprised's `cost`, Lurking),
-  `sneak-sources.md` (everyone's multiplier and each talent's `sneak_step`),
+  `sneak-sources.md` (everyone's multiplier, each weapon skill's steps by rank, each talent's
+  `sneak_step`, and each creature's `sneak`),
   `surprise-ladders.md` (Initiative's and Stealth's slip benefits by value through
   `Benefit::at`, and what the Surprised action costs after the ease, as `World::status_cost`
   prices it),
   `surprise-check.md` (`check::ways` by edge and craft), `surprise-vitals.md` (every type
   `Content::has_vitals` refuses, and why). The page
-  also includes `slipping-past.md` (`skills.rs`) and `creature-surprise.md` (`creatures.rs`).
+  also includes `slipping-past.md` (`skills.rs`) and `creature-initiative.md` and `creature-surprise.md` (`creatures.rs`: Initiative, then Spot, Lurks, and the creatures' `sneak`).
 
 ## The hooks (one line each)
 
 | Where | What |
 |---|---|
-| `fight.rs::resolve` | `unaware` asked of every attack with a profile (no draw), once a multi-attack (`sequence_unaware`, `hold_sequence`; later blows `startle` no one); `sneaks` (`ambush.rs`) decides on unaware **or flat-footed** (`off_guard`: Surprised, Stunned) and a missile within reach; `startle` before the mimic is found out and before the strike's draws; `sneak_profile` (the multiplier, Master thief's threat) and `flat_footed` before the strike; `ambushed` after |
+| `fight.rs::resolve` | `unaware` asked of every attack with a profile (no draw), once a multi-attack (`sequence_unaware`, `hold_sequence`; later blows `startle` no one); `sneaks` (`ambush.rs`) decides on unaware **or flat-footed** (`off_guard`: Surprised, Stunned) and a missile within reach; `startle` before the mimic is found out and before the strike's draws; `sneak_profile` (the multiplier with the attack's `skills.skill`, Master thief's threat) and `flat_footed` before the strike; `ambushed` after |
 | `fight.rs::attack` (melee), `player_attacks` | `open_sequence` before the first blow, `close_sequence` after the last of the action's (before the free blows of its end) |
 | `fight.rs::target_of`, `Actor::target` | `vitals_less` from `Content::vitals_less` |
-| `cast.rs::spell_attack` | a spell that rolls to hit (an own cast, a scroll's, a wand's, a reflected one), exactly as a shot: `unaware`, `sneaks` (a missile unless a touch), `startle`, `flat_footed`, `sneak_profile` before its roll; `ambushed` after |
+| `cast.rs::spell_attack` | a spell that rolls to hit (an own cast, a scroll's, a wand's, a reflected one), exactly as a shot: `unaware`, `sneaks` (a missile unless a touch), `startle`, `flat_footed`, `sneak_profile` (no weapon skill: no step) before its roll; `ambushed` after |
 | `fight.rs::resolve`, `cast.rs::spell_attack` | `sneak_trigger` (`ambush.rs`) after `resolve_triggers` (`spell_practised`): a sneak attack that hit, anyone's, fires the `sneak_attack` weapon abilities of the attack's skills (#685; docs/dev/weapon-abilities.md) |
 | `weapon_active.rs::active_blow`, `openings.rs::exploit` | `no_vital_spot_for` before, `no_vital_spot` after a sure critical's blow (or an exploit's) |
 | `trap.rs::step_onto_trap` | a hidden trap (any trap for a creature, an unknown one for the player) that sprang (`World::sprung` moved) `startle`s its victim, after the trap's own draws; nobody beside |
@@ -130,7 +133,6 @@ Keep it current with the code, as CLAUDE.md says.
 | the player's chosen attacks (#1461): `fight.rs::player_attacks`, `player_blow_with`, `player_kicks`, `bash`; `weapon_active.rs::rush`, `sweep` (the aimed one); `shoot.rs::fire`, `throw`, `weapon_active.rs::active_shot`, `volley.rs` (`choose_at_cell`); `cast.rs::cast_single` (the player's spell that rolls to hit) | `choose_mark` (`mark.rs`) before the attack: the mark rule, so its sneak attack builds in the new mark's pool (docs/dev/openings.md) |
 | `free_blow.rs::strike_free`, `weapon_ability.rs` (a free shot) (#1461) | `free_blow_at` (`mark.rs`): sets a mark when none stands, never moves one |
 | `free_blow.rs::free_blows_of`, `step_up` (#684) | Lurking switches the gatekeeper's blow on; `lie_in_wait` flags the player's blow from a lurk (`Technique::lurk`, cleared after) |
-| `feint.rs::feint` (#1016) | Bluff's use: a failed Willpower check is `afflict(surprised)` with no initiative check, and on `World::fresh`, so the foe's first action in that turn does not ease it (`docs/dev/skills.md`) |
 | `perceive.rs::perceive` | `mark_noticed` |
 | `perception/actors.rs::seen` (#687) | `SeenActor::unaware` from `creature_unaware` for each creature in view, only with `sees_unaware` (Stalker's eye); false for all otherwise |
 | `ui/look.rs`, `ui/glyphs.rs` (#687) | "unaware of you" after the seen statuses; the unaware mark (`unaware_tint`, `unaware_mix`; docs/dev/rendering.md) |

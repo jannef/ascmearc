@@ -467,6 +467,30 @@ impl<'a> PerceptionView<'a> {
             .flatten()
     }
 
+    /// The mark of the seal gate or seal-stone at `p` (`world/fixtures/seal.rs`), where the
+    /// player sees or remembers one: the sign it bears, which the map draws in its colour and
+    /// look mode names. `None` elsewhere, or on one with no mark.
+    pub fn seal_mark(&self, p: Pos) -> Option<&'a crate::content::SealMark> {
+        let terrain = match self.cell(p) {
+            CellView::Visible(t) | CellView::Remembered(t) => t,
+            CellView::Unknown => return None,
+        };
+        let rules = self.content.seals()?;
+        if !rules.holds(terrain) {
+            return None;
+        }
+        rules.mark(self.level.seals.mark_at(p)?)
+    }
+
+    /// What look mode says of the seal at `p` ([`Self::seal_mark`]): "It bears the sign of the
+    /// hand."
+    pub fn seal_sign(&self, p: Pos) -> Option<Arg> {
+        let mark = self.seal_mark(p)?;
+        let phrase = crate::lang::Phrase::id(format!("seal_mark:{}", mark.id));
+        let line = crate::lang::Msg::new(crate::msg::fixtures::SEAL_SIGN).role("mark", phrase);
+        Some(line.into())
+    }
+
     /// Whom the statue at `p` is of, where it bears a past character's name from the graveyard
     /// (`world/fixtures/graveyard.rs`), whose name and race the look line says ("Brakka the
     /// dwarf"). `None` where they know no statue there, or it bears no name.
@@ -1699,6 +1723,10 @@ impl<'a> PerceptionView<'a> {
         for (i, stack) in inventory.iter().enumerate() {
             let own = part_of(stack, stack.count - parts[i]);
             if !(all || positions.contains(i)) || own.count == 0 {
+                continue;
+            }
+            // A quest's object is kept, never sold (`untakeable.rs`).
+            if crate::world::untakeable_in(self.content, self.quests, &own) {
                 continue;
             }
             if let Some(offer) = view.offer(&own) {

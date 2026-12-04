@@ -243,6 +243,8 @@ pub(super) fn generate(
             burial: None,
             below: None,
             storey: 0,
+            seals: Default::default(),
+            no_teleport: false,
         };
         if reach::validate(&template, content).is_ok() {
             // Ruins may hold loot; the land holds none of its own.

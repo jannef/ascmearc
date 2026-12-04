@@ -1,0 +1,54 @@
+# The end screen (`crates/ascmearc/src/ui/ending_screen.rs`): the run ended by an ending, a
+# victory or a loss. Ids alphabetical.
+#
+# The heading is by the ending's outcome; the ending's own words (its title, its coda) are its
+# lines of data. The epitaph is lines the screen centres, in the death screen's form: each is
+# one line of it, in the order read. The screen fits each text to its panel
+# (docs/dev/localization.md "UI text").
+
+# The epitaph's lines: `age`, the character's age as the run ended.
+[aged]
+text = "aged {age:bare},"
+
+# The footer: `confirm`, the key that leaves.
+[footer]
+text = "{confirm:bare} or Esc  main menu"
+
+# `level`, the experience level reached.
+[level]
+text = "You had reached level {level:bare}."
+
+# The heading of a loss.
+[loss]
+text = "Your road ends"
+
+# `name`, the titled name.
+[name]
+text = "{name:bare},"
+
+[nothing]
+text = "Nothing has ended."
+
+# `race`, `class`, by their names (`race:<id>`, `class:<id>`).
+[race_class]
+text = "{race:a}, {class:a},"
+
+[remembered]
+text = "Remembered in the graveyard."
+
+[run_over]
+text = "Your run is over; its save is gone."
+
+# `n`, the turns the run lasted.
+[turns]
+by = "n.number"
+one = "after 1 turn."
+other = "after {n:bare} turns."
+
+# The heading of a victory.
+[victory]
+text = "Victory"
+
+# `date` and `time`, when the run ended.
+[when]
+text = "on {date:bare}, at {time:bare},"

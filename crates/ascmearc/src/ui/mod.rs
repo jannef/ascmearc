@@ -48,6 +48,7 @@ mod dying;
 mod effects;
 mod embers;
 pub(crate) mod encounter;
+mod ending_screen;
 mod equipment_screen;
 mod fields;
 mod files_screen;
@@ -225,8 +226,9 @@ pub(crate) fn draw(shown: &Shown, drawn: &mut Drawn, console: &mut Console) {
         || overlays_changed;
     if changed {
         console.clear();
-        // Behind the death screen the world is the death scene's: no message line, no status.
-        if let Some(game) = game.filter(|_| !stack.shows_death()) {
+        // Behind the death screen the world is the death scene's, and behind the end screen
+        // the world as the player left it: no message line, no status.
+        if let Some(game) = game.filter(|_| !stack.shows_end()) {
             draw_game(
                 console,
                 game,
@@ -498,6 +500,8 @@ fn draw_map(
             let stain = view.blood(p).filter(|_| show_blood);
             let char = view.scorch(p).filter(|_| show_blood);
             let zone = view.zone_at(p);
+            // A seal gate or stone in its mark's colour (`content/seal.rs`).
+            let mark = view.seal_mark(p).map(|m| m.fg);
             let glyph = |t| {
                 let def = content.terrain(t);
                 let (ch, fg) = match (trap, top) {
@@ -505,7 +509,10 @@ fn draw_map(
                     // Known stairs keep their glyph over a pile, in the top object's colour.
                     (None, Some((_, fg))) if def.stairs.is_some() => (def.glyph_at(p), fg),
                     (None, Some(o)) => o,
-                    (None, None) => (def.glyph_at(p), band.map_or(def.fg, |b| b.fg)),
+                    (None, None) => (
+                        def.glyph_at(p),
+                        band.map(|b| b.fg).or(mark).unwrap_or(def.fg),
+                    ),
                 };
                 // An object or a trap lies in the blood: only the background takes it.
                 let over = top.is_some() || trap.is_some();

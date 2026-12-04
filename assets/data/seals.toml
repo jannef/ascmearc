@@ -1,0 +1,43 @@
+# Seals (docs/design/level-generators.md §5.2; `content/seal.rs`, `world/fixtures/seal.rs`): the
+# marks a seal gate and a seal-stone bear. Striking a stone opens every gate of its mark, for
+# good. Optional: without this file no level has a seal; with it, the terrains `seal_gate`,
+# `seal_gate_open`, and `seal_stone` must exist.
+#
+# [[mark]]  in file order, which is the order a level's planner hands them out in (each gate of a
+#           floor takes the next `level` mark, so no two share a sign):
+#   id     the mark's id
+#   name   its sign as the player reads it, a lexicon word (`seal_mark:<id>`; Finnish in
+#          `lang/fi/lexicon/seal_mark.toml`): "It bears the sign of the hand."
+#   fg     the colour its gates and stones are drawn in
+#   scope  "level" (its stone and its gates on one floor, the strike kept there) or "run" (a stone
+#          in one place, gates anywhere, the strike kept for the run: #2693)
+
+[[mark]]
+id = "hand"
+name = "hand"
+fg = "#d8b070"
+scope = "level"
+
+[[mark]]
+id = "eye"
+name = "eye"
+fg = "#70b0d8"
+scope = "level"
+
+[[mark]]
+id = "wheel"
+name = "wheel"
+fg = "#d87070"
+scope = "level"
+
+[[mark]]
+id = "tree"
+name = "tree"
+fg = "#80c070"
+scope = "level"
+
+[[mark]]
+id = "serpent"
+name = "serpent"
+fg = "#b080d0"
+scope = "level"

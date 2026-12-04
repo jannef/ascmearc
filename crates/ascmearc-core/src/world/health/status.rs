@@ -147,8 +147,9 @@ impl World {
             return;
         };
         let added = actor.effects.add(status, def, severity, by);
-        // One given during the sufferer's own action is not eased by it (`weapon_ability.rs`).
-        if def.per_action && self.acting == Some(id) {
+        // One given during the sufferer's own action is not eased by it (`weapon_ability.rs`),
+        // nor does a sleep that comes over the player then end with it.
+        if (def.per_action || def.sleeps) && self.acting == Some(id) {
             self.fresh.push((id, status));
         }
         // The degree step: a status that kills at its max does (Stiffening, to stone), and one
@@ -477,7 +478,7 @@ impl World {
             && actor.damage.is_none()
             && actor.resources.is_empty()
             && actor.satiation.is_none()
-            && rot::until_rots(&actor.inventory, content, start).is_none()
+            && rot::until_rots(&actor.inventory, content, start, &Default::default()).is_none()
             && self
                 .until_birthday_turns(id, start)
                 .is_none_or(|b| b >= seconds)
@@ -508,6 +509,8 @@ impl World {
         if id == self.state.player {
             self.appraise_carried(seconds);
         }
+        // What never rots away from its pack (`untakeable.rs`).
+        let kept = self.untakeable_of(id);
         let mut passed = 0;
         while passed < seconds {
             let now = start + Duration::seconds(passed);
@@ -532,6 +535,7 @@ impl World {
                 &actor.inventory,
                 &content,
                 start + Duration::seconds(passed),
+                &kept,
             );
             if actor.effects.is_empty()
                 && hungrier.is_none()

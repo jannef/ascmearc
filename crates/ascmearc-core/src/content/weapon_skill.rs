@@ -352,6 +352,9 @@ pub struct Benefit {
     pub bonus: i32,
     /// A Sniper's spells (a ray or a bolt that rolls to hit): cells farther (the reach hook).
     pub cells: i32,
+    /// Added to the sneak multiplier of attacks with it (a weapon skill's, never a style's;
+    /// `World::sneak_multiplier`).
+    pub sneak: u8,
 }
 
 impl Benefit {
@@ -377,6 +380,7 @@ impl Benefit {
             armour: self.armour.saturating_add(other.armour).min(100),
             bonus: self.bonus + other.bonus,
             cells: self.cells + other.cells,
+            sneak: self.sneak.saturating_add(other.sneak),
         }
     }
 
@@ -535,6 +539,7 @@ struct SkillSpec {
     armour: Option<Vec<i32>>,
     bonus: Option<Vec<i32>>,
     cells: Option<Vec<i32>>,
+    sneak: Option<Vec<i32>>,
     #[serde(default)]
     hidden: bool,
 }
@@ -586,6 +591,7 @@ impl SkillSpec {
         let armour = small_ranks("armour", &self.armour)?;
         let spell_bonus = ranks("bonus", &self.bonus)?;
         let cells = ranks("cells", &self.cells)?;
+        let sneak = small_ranks("sneak", &self.sneak)?;
         let grip = self.grip;
         let is = |g: Grip| grip == Some(g);
         // A caster style never quickens a cast (a caster grip).
@@ -623,6 +629,8 @@ impl SkillSpec {
             // The caster styles: a ray's or a bolt's reach (Sniper), a touch's roll (Toucher).
             ("bonus", &self.bonus, is(Grip::TouchSpell)),
             ("cells", &self.cells, is(Grip::RangedSpell)),
+            // The attack's weapon skill steps the sneak multiplier, never its style.
+            ("sneak", &self.sneak, role != Role::Style),
         ];
         if let Some((field, ..)) = unused
             .iter()
@@ -653,6 +661,7 @@ impl SkillSpec {
             armour: armour[r],
             bonus: spell_bonus[r],
             cells: cells[r],
+            sneak: sneak[r],
         }))
     }
 }
@@ -1138,6 +1147,13 @@ mod tests {
                 "a fighting style needs its `grip`",
             ),
             (
+                format!(
+                    "{MARKS}{}",
+                    style("a", "one_weapon", &format!("sneak = {eleven}"))
+                ),
+                "`sneak` does nothing for a style of grip `one_weapon`",
+            ),
+            (
                 format!("{MARKS}{}", skill("a", "melee", "grip = \"one_weapon\"")),
                 "`grip` is for fighting styles",
             ),
@@ -1301,6 +1317,27 @@ mod tests {
     }
 
     #[test]
+    fn the_sneak_steps_are_the_daggers_and_the_short_blades() {
+        // Thief design §3: daggers +1 at rank 3 and +1 more at 8, short blades +1 at 6, and no
+        // other skill a step (a missing list is all 0).
+        let text = include_str!("../../../../assets/data/weapon_skills.toml");
+        let table = WeaponSkillTable::parse("weapon_skills.toml", text).expect("valid");
+        let steps = |name: &str| {
+            let id = table.id(name).expect(name);
+            (0..=MAX_RANK)
+                .map(|r| table.benefit(id, r).sneak)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(steps("daggers"), [0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2]);
+        assert_eq!(steps("short_blades"), [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1]);
+        for (_, def) in table.ids() {
+            if !matches!(def.id.as_str(), "daggers" | "short_blades") {
+                assert!(def.benefits.iter().all(|b| b.sneak == 0), "{}", def.id);
+            }
+        }
+    }
+
+    #[test]
     fn bad_tables_are_refused() {
         let ok = skill("a", "melee", "");
         let eleven = "[0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]";
@@ -1309,6 +1346,10 @@ mod tests {
             (
                 format!("{MARKS}{}", skill("a", "melee", "to_hit = [0, 1]")),
                 "`to_hit` needs 11 numbers",
+            ),
+            (
+                format!("{MARKS}{}", skill("a", "melee", "sneak = [0, 0, 1]")),
+                "`sneak` needs 11 numbers",
             ),
             (
                 format!(

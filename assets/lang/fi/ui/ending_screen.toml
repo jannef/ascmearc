@@ -1,0 +1,51 @@
+# The end screen (`crates/ascmearc/src/ui/ending_screen.rs`).
+
+[aged]
+of = "92f1fa"
+text = "{age:bare}-vuotiaana,"
+
+[footer]
+of = "459d3e"
+text = "{confirm:bare} tai Esc  päävalikko"
+
+[level]
+of = "260c2c"
+text = "Olit ehtinyt tasolle {level:bare}."
+
+[loss]
+of = "834430"
+text = "Tiesi päättyy"
+
+[name]
+of = "9593f4"
+text = "{name:bare},"
+
+[nothing]
+of = "cc013f"
+text = "Mikään ei ole päättynyt."
+
+[race_class]
+of = "41cf54"
+text = "{race:counted_nom}, {class:counted_nom},"
+
+[remembered]
+of = "db8ef8"
+text = "Muistetaan hautausmaalla."
+
+[run_over]
+of = "681ef7"
+text = "Seikkailusi on ohi; sen tallennus on poissa."
+
+[turns]
+of = "08fd48"
+by = "n.number"
+one = "1 vuoron jälkeen."
+other = "{n:bare} vuoron jälkeen."
+
+[victory]
+of = "286307"
+text = "Voitto"
+
+[when]
+of = "5c07d1"
+text = "{date:bare} kello {time:bare},"

@@ -32,7 +32,7 @@
 //!   class's (each in skill order), then the race's extra class skill (`class_skill`, humans):
 //!   one of the class's skills picked uniformly, then its dice. A skill both train sums the two.
 //!   Every other skill is untrained, but for the class's and then the race's **optional skills**
-//!   (ADOM-like; the drow's Sneak attack): each comes with its chance, then its dice, in skill
+//!   (ADOM-like; the half-elf's Bluff): each comes with its chance, then its dice, in skill
 //!   order, from their own stream, `character/optional-skills/<race>,<gender>,<class>`, the
 //!   class's first, so no other roll moves (a race's draws come after every class's); a skill
 //!   the race or the class trains too sums the two. The race's extra class skill picks among
@@ -1478,11 +1478,24 @@ mod tests {
                 .iter()
                 .all(|c| !c.optional_skills.is_empty())
         );
+        // Per owner and skill: how often it came, and of how many characters. A skill both the
+        // class and the race may add (a half-elf merchant's Bluff) counts for neither: which one
+        // added it can't be told.
         let mut came: BTreeMap<(String, SkillId), u32> = BTreeMap::new();
+        let mut rolled: BTreeMap<(String, SkillId), u32> = BTreeMap::new();
         const SEEDS: u64 = 200;
         for race in &content.races().list {
             for class in content.classes() {
                 let spec = CharacterSpec::new(&race.id, Gender::Female, &class.id);
+                let shared = |id| {
+                    (class.optional_skills.iter()).any(|o| o.skill == id)
+                        && (race.optional_skills.iter()).any(|o| o.skill == id)
+                };
+                let owned = (class.optional_skills.iter().map(|o| (&class.id, o.skill)))
+                    .chain(race.optional_skills.iter().map(|o| (&race.id, o.skill)));
+                for (owner, id) in owned.filter(|&(_, id)| !shared(id)) {
+                    *rolled.entry((owner.clone(), id)).or_default() += SEEDS as u32;
+                }
                 for seed in 0..SEEDS {
                     let with = spec.start(&content, seed, start_date()).expect("starts");
                     let without = spec.start(&plain, seed, start_date()).expect("starts");
@@ -1507,7 +1520,9 @@ mod tests {
                                 let both = of_class.and(of_race).map_or(0, |r| r.dice.max());
                                 let most = o.dice.max() + both;
                                 assert!((o.dice.min()..=most).contains(&added), "{spec} {id}");
-                                *came.entry((owner.clone(), id)).or_default() += 1;
+                                if !shared(id) {
+                                    *came.entry((owner.clone(), id)).or_default() += 1;
+                                }
                             }
                             Some(_) => assert_eq!(added, 0),
                         }
@@ -1519,33 +1534,23 @@ mod tests {
             }
         }
         // Each comes about as often as its chance says, for some characters and not others.
-        let rolled = content.races().list.len() as f64 * SEEDS as f64;
-        for class in content.classes() {
-            for o in &class.optional_skills {
-                let n = came.get(&(class.id.clone(), o.skill)).copied().unwrap_or(0);
-                let share = f64::from(n) / rolled * 100.0;
-                let chance = f64::from(o.chance);
-                assert!(
-                    (share - chance).abs() < 6.0,
-                    "{} {}: {share:.1}% for a {chance}% chance",
-                    class.id,
-                    o.skill
-                );
-            }
-        }
-        let rolled = content.classes().len() as f64 * SEEDS as f64;
-        for race in &content.races().list {
-            for o in &race.optional_skills {
-                let n = came.get(&(race.id.clone(), o.skill)).copied().unwrap_or(0);
-                let share = f64::from(n) / rolled * 100.0;
-                let chance = f64::from(o.chance);
-                assert!(
-                    (share - chance).abs() < 6.0,
-                    "{} {}: {share:.1}% for a {chance}% chance",
-                    race.id,
-                    o.skill
-                );
-            }
+        let optional = (content.classes().iter())
+            .flat_map(|c| c.optional_skills.iter().map(move |o| (&c.id, o)))
+            .chain(
+                (content.races().list.iter())
+                    .flat_map(|r| r.optional_skills.iter().map(move |o| (&r.id, o))),
+            );
+        for (owner, o) in optional {
+            let key = (owner.clone(), o.skill);
+            let n = came.get(&key).copied().unwrap_or(0);
+            let of = rolled.get(&key).copied().expect("rolled for someone");
+            let share = f64::from(n) / f64::from(of) * 100.0;
+            let chance = f64::from(o.chance);
+            assert!(
+                (share - chance).abs() < 6.0,
+                "{owner} {}: {share:.1}% for a {chance}% chance",
+                o.skill
+            );
         }
         // The same seed and choices, the same skills.
         let one = start(&content, "elf,male,commoner", 7);
@@ -1626,14 +1631,22 @@ mod tests {
                         assert_eq!(with.skills, before.skills, "{spec} seed {seed}");
                         continue;
                     }
-                    assert_eq!(race.id, "dwarf", "the one race with an optional skill");
+                    // Only the race's own optional skills move (the half-elf's Bluff too),
+                    // each within its dice.
                     for (id, t) in with.skills.iter() {
                         let was = before.skills.value(id).unwrap_or(0);
-                        if id != jewelcraft {
-                            assert_eq!(t.value, was, "{spec} seed {seed} {id}");
-                        } else if t.value > was {
-                            assert!((2..=8).contains(&(t.value - was)), "{spec} seed {seed}");
-                            came += 1;
+                        let own = (race.optional_skills.iter()).find(|o| o.skill == id);
+                        match own {
+                            None => assert_eq!(t.value, was, "{spec} seed {seed} {id}"),
+                            Some(o) if t.value > was => {
+                                let added = i32::from(t.value - was);
+                                let dice = o.dice.min()..=o.dice.max();
+                                assert!(dice.contains(&added), "{spec} seed {seed} {id}");
+                                if id == jewelcraft {
+                                    came += 1;
+                                }
+                            }
+                            Some(_) => {}
                         }
                     }
                 }
@@ -1646,6 +1659,50 @@ mod tests {
             share.abs_diff(chance) <= 12,
             "{share}% of dwarves, {chance}%"
         );
+    }
+
+    #[test]
+    fn bluff_is_always_the_thiefs_and_by_chance_the_merchants_and_the_half_elfs() {
+        // The thief design's Bluff access (#2649, `docs/design/thief.md` §4.2).
+        let content = content();
+        let bluff = content.skill_id("bluff").expect("the skill");
+        let spot = content.skill_id("spot").expect("the skill");
+        let thief = content.class("thief").expect("thief");
+        assert!(thief.optional_skills.iter().all(|o| o.skill != bluff));
+        assert!(!thief.known_for.contains(&bluff));
+        let merchant = content.class("merchant").expect("merchant");
+        assert!(merchant.skills.iter().all(|&(id, _)| id != bluff));
+        assert!(!merchant.known_for.contains(&bluff));
+        let half_elf = content.race("half_elf").expect("half-elf");
+        assert!(half_elf.skills.iter().all(|&(id, _)| id != bluff));
+        let (mut with, mut without) = (BTreeSet::new(), BTreeSet::new());
+        for seed in 0..40 {
+            // A thief always, at 2d4+4 (an elf: a human's extra class skill may add to it).
+            let s = start(&content, "elf,male,thief", seed);
+            let value = s.skills.value(bluff).expect("a thief is trained in Bluff");
+            assert!((6..=12).contains(&value), "seed {seed}: {value}");
+            // A merchant sometimes, at 2d4.
+            let s = start(&content, "elf,male,merchant", seed);
+            match s.skills.value(bluff) {
+                Some(v) => {
+                    assert!((2..=8).contains(&v), "seed {seed}: {v}");
+                    with.insert("merchant");
+                }
+                None => _ = without.insert("merchant"),
+            }
+            // A half-elf: Spot always, Bluff sometimes, at 1d4+2 (a warrior has none of its own).
+            let s = start(&content, "half_elf,male,warrior", seed);
+            assert!(s.skills.value(spot).is_some(), "seed {seed}");
+            match s.skills.value(bluff) {
+                Some(v) => {
+                    assert!((3..=6).contains(&v), "seed {seed}: {v}");
+                    with.insert("half-elf");
+                }
+                None => _ = without.insert("half-elf"),
+            }
+        }
+        assert_eq!(with.len(), 2, "{with:?}");
+        assert_eq!(without.len(), 2, "{without:?}");
     }
 
     #[test]

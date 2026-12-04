@@ -1,5 +1,6 @@
 //! People: talk, quests, shops, guilds (docs/dev/npcs.md, quests.md, shops.md, guild.md).
 
+mod errand;
 pub(in crate::world) mod escort;
 pub(in crate::world) mod escort_waits;
 mod goodwill;
@@ -18,6 +19,7 @@ pub(in crate::world) mod town_outrage;
 pub(in crate::world) mod wares;
 cfg_if! {
     if #[cfg(test)] {
+        mod errand_tests;
         mod escort_tests;
         mod goodwill_tests;
         mod guild_tests;

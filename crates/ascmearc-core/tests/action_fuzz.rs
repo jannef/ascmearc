@@ -201,7 +201,8 @@ fn text(vocab: &Vocab, (v, a, b, c): (usize, u32, u32, u32)) -> String {
         29 => format!("gather:{d}"),
         30 => format!("wedge:{d}"),
         31 => format!("heal:{}:{d}", one(&vocab.statuses, c)),
-        32 => format!("feint:{d}"),
+        // A bump at whoever stands there: an attack, and its feint (the old `feint` verb's slot).
+        32 => format!("move:{d}"),
         33 => format!("intimidate:{at}"),
         34 => "pray".into(),
         35 => format!("temper:{s}"),
