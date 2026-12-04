@@ -604,6 +604,10 @@ pub struct World {
     /// The sleeper the player's attack now under way found asleep (not saved; `surprise.rs`):
     /// its waking is said after the attack's own line ("You hit the sleeping goblin.").
     sleeper_struck: Option<ActorId>,
+    /// The (watcher, hider) pairs whose noticing check the current creature action has failed
+    /// (not saved; `notice.rs`): a second look in the same action (an ally's or a familiar's
+    /// several, `ally.rs`, `familiar.rs`) makes no second check. Cleared as each creature acts.
+    missed_looks: Vec<(ActorId, ActorId)>,
     /// Whether the missile that just reached someone was caught (not saved; Diamond soul,
     /// `ascetic.rs`): its flight ends there, and it falls.
     caught: bool,
@@ -960,6 +964,8 @@ impl World {
             energy: 0,
             heard: Vec::new(),
             mind: Mind::default(),
+            noticed: Default::default(),
+            waited: false,
             inventory: pack.items,
             equipment: pack.equipment,
             stats,
@@ -1213,6 +1219,7 @@ impl World {
             notes: Vec::new(),
             held: None,
             sleeper_struck: None,
+            missed_looks: Vec::new(),
             caught: false,
             glassing: None,
             thrusting: None,
@@ -1424,6 +1431,12 @@ impl World {
         // A spell's flash lasts until the player's next action (`world/magic/flash.rs`).
         let flashes = self.take_flashes();
         let spent = self.player_acts(action, &mut events);
+        // A wait, a search, or a rest is still (`notice.rs`): every turn of it, until the next
+        // action that takes time.
+        if !matches!(spent, Spent::Nothing | Spent::NoTime) {
+            let still = matches!(spent, Spent::Search(_) | Spent::Rest(..));
+            self.set_waited(self.state.player, still);
+        }
         let mut flashes = Some(flashes);
         if matches!(spent, Spent::Nothing | Spent::NoTime) {
             self.give_back_flashes(flashes.take().unwrap_or_default());

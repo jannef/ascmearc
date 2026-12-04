@@ -175,6 +175,7 @@ mod tests {
             radius: 6,
             hooded: None,
             hollow: false,
+            beacon: None,
             stability,
             fade: 0.0,
         }

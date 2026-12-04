@@ -4,7 +4,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Behaviour
 
-- Creature AI is deterministic and outplayable by design. Deciding what to do draws nothing at random. The one roll is the player's contest to slip past a creature in the dark.
+- Creature AI is deterministic and outplayable by design. Deciding what to do draws nothing at random. The one roll is its noticing check, made at each look for each hostile its sight reaches and it has not noticed.
 - Each action runs in this order: look (the nearest hostile it sees is its target), fight, search where it last saw a foe, listen (go to the newest unseen noise), return to its post and patrol.
 - Melee creatures close in and strike. Ranged creatures and casters keep to where they have a clear line and their target is in range, and fall back to melee when they have nothing to shoot or cast.
 - Special attacks come first, in a fixed order, whenever they are ready: summon, gaze, throw, breath, spell.

@@ -748,6 +748,8 @@ pub(in crate::world) fn make_creature(
         energy: 0,
         heard: Vec::new(),
         mind: Mind::default(),
+        noticed: Default::default(),
+        waited: false,
         inventory: carry,
         equipment,
         stats: def.stats,

@@ -76,8 +76,8 @@ pub const MAX_LEARNING: i32 = crate::content::MAX_SPELL_LEVEL as i32;
 /// The most cells farther a search may reach than the cells around the searcher.
 pub const MAX_SEARCH_REACH: i32 = 2;
 
-/// The most a skill adds to slipping past a creature unseen.
-pub const MAX_SLIP_BONUS: i32 = 20;
+/// The most a skill adds to a hider's side of a watcher's noticing check (Hide).
+pub const MAX_HIDE_BONUS: i32 = 20;
 /// The most a skill adds to an overworld encounter's lookout, stalk, or evade.
 pub const MAX_ENCOUNTER_BONUS: i32 = 20;
 /// The most a skill adds to stealing from someone.
@@ -226,9 +226,9 @@ pub enum Effect {
     /// (Enchanting; `world/skills/appraise.rs`); only a skill with it, trained, gives
     /// it.
     IdentifyMagic,
-    /// Points added to the player's side of slipping past a creature that would see them by
-    /// darkvision alone (`world/combat/slip.rs`).
-    Slip,
+    /// Points added to the hider's side of a watcher's noticing check, its Hide
+    /// (`world/combat/notice.rs`).
+    Hide,
     /// Points added to the player's lookout for a party on the overworld
     /// (`world/levels/encounter.rs`), and a creature's Spot to the party's.
     Lookout,
@@ -350,7 +350,7 @@ impl Effect {
             Effect::Ward => MAX_WARD_BONUS,
             Effect::Learn => MAX_LEARNING,
             Effect::Decipher => MAX_DECIPHER_BONUS,
-            Effect::Slip => MAX_SLIP_BONUS,
+            Effect::Hide => MAX_HIDE_BONUS,
             Effect::Lookout | Effect::Stalk | Effect::Evade => MAX_ENCOUNTER_BONUS,
             Effect::Steal => MAX_STEAL_BONUS,
             Effect::Feint => MAX_FEINT_BONUS,
@@ -502,7 +502,10 @@ impl Use {
     /// How the wiki says it.
     pub const fn describe(self) -> &'static str {
         match self {
-            Use::Sneak => "a step within earshot of a creature that could hear it",
+            Use::Sneak => {
+                "a step within earshot of a creature that could hear it, or a creature's look you \
+                 stay unnoticed by"
+            }
             Use::Hear => "hearing something new",
             Use::Search => "a turn spent searching",
             Use::Spot => "noticing something hidden in passing",
@@ -730,7 +733,7 @@ impl Effect {
             Effect::Identify => "identify",
             Effect::IdentifyPotion => "identify_potion",
             Effect::IdentifyMagic => "identify_magic",
-            Effect::Slip => "slip",
+            Effect::Hide => "hide",
             Effect::Lookout => "lookout",
             Effect::Stalk => "stalk",
             Effect::Evade => "evade",

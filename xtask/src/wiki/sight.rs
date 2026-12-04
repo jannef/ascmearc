@@ -1,7 +1,7 @@
 //! Sight on the overworld: by daylight, twilight, moonlight, and weather.
 
 use super::util::word;
-use ascmearc_core::content::Content;
+use ascmearc_core::content::{Content, LightId};
 use ascmearc_core::daylight::{
     MOONLIGHT_PER_CELL, SIGHT_DAY, SIGHT_MOONLIT, SIGHT_NIGHT, SIGHT_TWILIGHT, overworld_sight,
 };
@@ -12,7 +12,39 @@ use ascmearc_core::weather::{Clouds, Conditions, Weather};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
-pub(super) const TABLES: &[(&str, super::Table)] = &[("overworld-sight.md", overworld_sight_table)];
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("overworld-sight.md", overworld_sight_table),
+    ("light-beacons.md", light_beacons),
+];
+
+/// What a light its bearer gives off takes off their passive against a watcher's noticing check
+/// (`data/lights.toml` `beacon`, `data/surprise.toml` `[notice] beacon` for the rest), the least
+/// first.
+pub(super) fn light_beacons(content: &Content) -> String {
+    let Some(rules) = content.surprise().and_then(|r| r.notice) else {
+        return "Nobody hides from anyone, light or no light.\n".into();
+    };
+    // Named as the player knows them (`vision.rs`): by what gives the light.
+    let mut beacons: Vec<(i32, String)> = (content.light_presets().iter().enumerate())
+        .filter_map(|(i, l)| {
+            let id = LightId(i as u16);
+            let name = (super::vision::your_light(content, id))
+                .unwrap_or_else(|| super::vision::light_name(content, id));
+            l.beacon.map(|b| (b, name))
+        })
+        .collect();
+    beacons.sort();
+    let mut out = String::from("| Light you give off | Off your passive |\n|---|:---:|\n");
+    for (beacon, name) in beacons {
+        let _ = writeln!(out, "| {name} | \u{2212}{beacon} |");
+    }
+    let _ = writeln!(
+        out,
+        "| any other: a spell's glow, glowing gear, burning, Inner light | \u{2212}{} |",
+        rules.beacon
+    );
+    out
+}
 
 /// A share of full light (255) in whole percent, rounded.
 pub(super) fn percent_of_full(luma: u16) -> u32 {

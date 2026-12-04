@@ -65,7 +65,7 @@ pub(super) fn lights(content: &Content) -> String {
 /// What a player calls a light: the terrain that gives it ("Wall torch"), what carries it ("Torch
 /// carried by a kobold"), their own lantern (a carried light ready in the Tool slot), a crystal by its color ("Light crystal (red)" for a
 /// `crystal_red` the levels place on crystal pedestals), else its id in words ("Lamp").
-fn light_name(content: &Content, id: LightId) -> String {
+pub(super) fn light_name(content: &Content, id: LightId) -> String {
     let preset = &content.light_presets()[usize::from(id.0)];
     let words = |id: &str| id.replace('_', " ").replace("uv", "UV");
     let terrain: Vec<&str> = (content.terrain_defs().iter())
@@ -87,30 +87,8 @@ fn light_name(content: &Content, id: LightId) -> String {
             carriers.join(" or ")
         );
     }
-    // A carried light (a lantern ready in the Tool slot), lit or hooded: by its object's name.
-    let carried = |hooded: bool| {
-        (content.object_defs().iter()).find(|o| {
-            o.carried_light.is_some_and(|l| match hooded {
-                false => l == id,
-                true => content.light(l).hooded.as_deref() == Some(preset.id.as_str()),
-            })
-        })
-    };
-    if let Some(object) = carried(false) {
-        return format!("Your {}", object.name);
-    }
-    if let Some(object) = carried(true) {
-        return format!("Your {}, hooded", object.name);
-    }
-    let tended: Vec<&str> = (content.talents().iter())
-        .filter(|(_, t)| {
-            (t.effects.iter())
-                .any(|e| matches!(e, TalentEffect::Senses(SensesEffect::LanternLight { light }) if *light == preset.id))
-        })
-        .map(|(_, t)| t.name.as_str())
-        .collect();
-    if !tended.is_empty() {
-        return format!("Your lantern ({})", tended.join(", "));
+    if let Some(name) = your_light(content, id) {
+        return name;
     }
     let statuses: Vec<&str> = (content.status_defs().iter())
         .filter(|s| s.light == Some(id))
@@ -156,4 +134,36 @@ pub(super) fn glow_word(radius: i32) -> &'static str {
         3 => "glowing",
         _ => "brightly glowing",
     }
+}
+
+/// What a player calls a light of their own: their lantern (a carried light ready in the Tool
+/// slot) by its object's name, lit or hooded, or as a talent makes it burn; `None` for any other.
+pub(super) fn your_light(content: &Content, id: LightId) -> Option<String> {
+    let preset = &content.light_presets()[usize::from(id.0)];
+    // A carried light (a lantern ready in the Tool slot), lit or hooded: by its object's name.
+    let carried = |hooded: bool| {
+        (content.object_defs().iter()).find(|o| {
+            o.carried_light.is_some_and(|l| match hooded {
+                false => l == id,
+                true => content.light(l).hooded.as_deref() == Some(preset.id.as_str()),
+            })
+        })
+    };
+    if let Some(object) = carried(false) {
+        return Some(format!("Your {}", object.name));
+    }
+    if let Some(object) = carried(true) {
+        return Some(format!("Your {}, hooded", object.name));
+    }
+    let tended: Vec<&str> = (content.talents().iter())
+        .filter(|(_, t)| {
+            (t.effects.iter())
+                .any(|e| matches!(e, TalentEffect::Senses(SensesEffect::LanternLight { light }) if *light == preset.id))
+        })
+        .map(|(_, t)| t.name.as_str())
+        .collect();
+    if !tended.is_empty() {
+        return Some(format!("Your lantern ({})", tended.join(", ")));
+    }
+    None
 }
