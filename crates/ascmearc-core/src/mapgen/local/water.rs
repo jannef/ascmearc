@@ -6,8 +6,8 @@ use super::Setting;
 use super::land::{Claim, Land};
 use super::noise::{self, World};
 use crate::content::Flow;
-use crate::grid::Grid;
 use crate::geom::{Dir, Pos};
+use crate::grid::Grid;
 use crate::rng::Rng;
 
 /// Flow speed of rivers and of brooks, in percent (brooks are narrower and quicker).

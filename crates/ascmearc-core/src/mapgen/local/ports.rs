@@ -138,7 +138,13 @@ pub(super) fn route(content: &Content, area: &LocalArea<'_>, setting: &Setting) 
                 || (theirs.as_ref()).is_some_and(|b| b.covers(rim_cell(SIZE, side.opposite(), o)))
         };
         let key = edge_key(area.pos, side);
-        ports.extend(place(seed, key, (side, length(SIZE, side)), &kinds, covered));
+        ports.extend(place(
+            seed,
+            key,
+            (side, length(SIZE, side)),
+            &kinds,
+            covered,
+        ));
     }
     ports
 }
@@ -158,9 +164,9 @@ fn place(
     for kind in PortKind::ALL.into_iter().filter(|k| kinds.contains(k)) {
         let width = kind.width();
         let apart = |o: i32| {
-            placed.iter().all(|q| {
-                o + width + GAP <= q.at || q.at + q.kind.width() + GAP <= o
-            })
+            placed
+                .iter()
+                .all(|q| o + width + GAP <= q.at || q.at + q.kind.width() + GAP <= o)
         };
         let open: Vec<i32> = (END..=len - END - width)
             .filter(|o| (*o..*o + width).all(|i| !covered(i)) && apart(*o))

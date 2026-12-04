@@ -662,7 +662,8 @@ fn around(seed: u64, at: Pos) -> String {
         for dx in -1..=1 {
             let cell = Pos::new(at.x + dx, at.y + dy);
             let id = local_area_id(cell);
-            let made = (CONTENT.local_area("showcase", &id).is_some()).then(|| area(seed, cell.x, cell.y));
+            let made =
+                (CONTENT.local_area("showcase", &id).is_some()).then(|| area(seed, cell.x, cell.y));
             let map = made.as_ref().map(debug_map).unwrap_or_default();
             let mut lines = map.lines();
             for y in 0..h {
@@ -709,14 +710,33 @@ fn ports_meet(seed: u64, cell: Pos, side: Dir) -> Result<(), TestCaseError> {
     let key = |ps: &[Port]| ps.iter().map(|p| (p.kind, p.at)).collect::<Vec<_>>();
     prop_assert_eq!(key(&mine), key(&theirs), "{} {} seed {}", cell, side, seed);
     // Two walkable cells always share a way.
-    prop_assert!(mine.iter().any(|p| p.kind == PortKind::Way), "{} {}", cell, side);
+    prop_assert!(
+        mine.iter().any(|p| p.kind == PortKind::Way),
+        "{} {}",
+        cell,
+        side
+    );
     let (la, lb) = (area(seed, cell.x, cell.y), area(seed, other.x, other.y));
     for (port, there) in mine.iter().zip(&theirs) {
         let (ca, cb) = (port.cells(SIZE), there.cells(SIZE));
         prop_assert_eq!(ca.len(), cb.len());
         for (p, q) in ca.into_iter().zip(cb) {
-            prop_assert!(port_cell_ok(&la, port, p), "{} {}: {:?} at {}", cell, side, port, p);
-            prop_assert!(port_cell_ok(&lb, there, q), "{} {}: {:?} at {}", other, side, there, q);
+            prop_assert!(
+                port_cell_ok(&la, port, p),
+                "{} {}: {:?} at {}",
+                cell,
+                side,
+                port,
+                p
+            );
+            prop_assert!(
+                port_cell_ok(&lb, there, q),
+                "{} {}: {:?} at {}",
+                other,
+                side,
+                there,
+                q
+            );
         }
     }
     Ok(())
@@ -738,7 +758,15 @@ proptest! {
 fn ports_meet_by_roads_rivers_and_lakes() {
     // A road west to east; a road by the river; plains by the river and the lake; and their
     // neighbours along the water, whose bands lie over the ends of the edge between them.
-    let cells = [(40, 23), (61, 21), (57, 12), (57, 11), (65, 28), (65, 27), (25, 20)];
+    let cells = [
+        (40, 23),
+        (61, 21),
+        (57, 12),
+        (57, 11),
+        (65, 28),
+        (65, 27),
+        (25, 20),
+    ];
     for seed in 0..4 {
         for (x, y) in cells {
             for side in [Dir::N, Dir::E, Dir::S, Dir::W] {
@@ -758,7 +786,10 @@ fn ports_keep_off_the_bands() {
             let level = area(seed, x, y);
             for port in ports(&CONTENT, ("showcase", seed), &local_area_id(Pos::new(x, y))) {
                 for p in port.cells(SIZE) {
-                    assert!(!water.contains(&level.terrain[p]), "{x},{y} seed {seed}: {port:?}");
+                    assert!(
+                        !water.contains(&level.terrain[p]),
+                        "{x},{y} seed {seed}: {port:?}"
+                    );
                 }
             }
         }
@@ -796,7 +827,9 @@ fn arriving_opposite_takes_the_same_offset_or_the_nearest_joined_rim_cell() {
     let (_, h) = SIZE;
     let start = level.player_start;
     // A walkable west rim cell: that very cell.
-    let open = (0..h).find(|y| walkable(Pos::new(0, *y))).expect("a way in");
+    let open = (0..h)
+        .find(|y| walkable(Pos::new(0, *y)))
+        .expect("a way in");
     let got = arrival_opposite(terrain, &CONTENT, (Dir::W, open), start);
     assert_eq!(got, Some(Pos::new(0, open)));
     // A blocked one: the nearest walkable cell of that side.
@@ -814,5 +847,8 @@ fn arriving_opposite_takes_the_same_offset_or_the_nearest_joined_rim_cell() {
     let got = arrival_opposite(terrain, &CONTENT, (Dir::W, 500), start).expect("a cell");
     assert_eq!(got.x, 0);
     // Only the four straight sides.
-    assert_eq!(arrival_opposite(terrain, &CONTENT, (Dir::NE, 3), start), None);
+    assert_eq!(
+        arrival_opposite(terrain, &CONTENT, (Dir::NE, 3), start),
+        None
+    );
 }

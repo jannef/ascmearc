@@ -233,7 +233,9 @@ pub(super) fn validate(
             return Err(Invalid::NoWayOut(side));
         }
     }
-    let road = super::Kit::resolve(content).map(|k| [k.road, k.bridge]).ok();
+    let road = super::Kit::resolve(content)
+        .map(|k| [k.road, k.bridge])
+        .ok();
     for port in ports {
         for p in port.cells((w, h)) {
             let t = terrain.get(p).copied();
@@ -283,7 +285,9 @@ pub fn arrival_opposite(
     if walkable(target) {
         return Some(target);
     }
-    let joined = start.filter(|s| walkable(*s)).map(|s| flood(w, h, s, walkable));
+    let joined = start
+        .filter(|s| walkable(*s))
+        .map(|s| flood(w, h, s, walkable));
     let along = |p: &Pos| match side {
         Dir::N | Dir::S => p.x,
         _ => p.y,

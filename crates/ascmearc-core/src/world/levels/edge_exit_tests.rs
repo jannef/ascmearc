@@ -79,10 +79,18 @@ fn leaving_east_then_stepping_east_arrives_opposite() {
     assert_eq!(w.state.edge_exit, Some((Dir::E, port.at + 1)));
     act(&mut w, Action::Move(Dir::E));
     assert_eq!(w.player_pos(), east);
-    assert_eq!(w.state.edge_exit, Some((Dir::E, port.at + 1)), "kept by the step");
+    assert_eq!(
+        w.state.edge_exit,
+        Some((Dir::E, port.at + 1)),
+        "kept by the step"
+    );
     act(&mut w, Action::Descend);
     assert_eq!(w.state.current_level, local_area_id(east));
-    assert_eq!(w.player_pos(), Pos::new(0, port.at + 1), "opposite the way out");
+    assert_eq!(
+        w.player_pos(),
+        Pos::new(0, port.at + 1),
+        "opposite the way out"
+    );
     assert_eq!(w.state.edge_exit, None, "used");
 }
 
@@ -125,6 +133,8 @@ fn the_edge_exit_survives_a_save() {
     let offset = way(&world(), WEST, Dir::E).at;
     let mut a = world();
     leave_east_at(&mut a, offset);
+    let saved = |w: &World| serde_json::to_value(w.state()).expect("serializes");
+    assert!(saved(&a).get("edge_exit").is_some(), "saved");
     let mut b = crate::save::decode(&crate::save::encode(&a), a.content.clone()).expect("decodes");
     assert_eq!(b.state.edge_exit, Some((Dir::E, offset)));
     assert_eq!(a.state(), b.state());
@@ -135,6 +145,5 @@ fn the_edge_exit_survives_a_save() {
     assert_eq!(a.state(), b.state());
     assert_eq!(b.player_pos(), Pos::new(0, offset));
     // Left out of a save when empty.
-    let saved = crate::save::encode(&b);
-    assert!(!format!("{saved:?}").contains("edge_exit"));
+    assert!(saved(&b).get("edge_exit").is_none());
 }
