@@ -46,3 +46,5 @@ shops = { chance = 0 }
 [[dungeon.levels]]
 from = 8
 vaults = ["dukes_hall"]
+# One open roof, where everything on it can see you: fewer than a floor of rooms holds.
+population_count = { per_1000 = 8, least = 12, most = 30 }
