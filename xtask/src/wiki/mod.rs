@@ -506,7 +506,21 @@ mod tests {
                 assert!(table.contains(&format!("| `{}` |", line.id)), "{}", line.id);
             }
         }
-        assert!(text("tiers").contains("| Uncommon | 12% | 68.4% | 1.08 | +1 to +3 | yes |"));
+        // Per kind, only the chapters that hold a sentence of it (#2773): the errand's are all
+        // common, and a fateful roll in a chapter without a fateful sentence draws a rare one.
+        let tiers = text("tiers");
+        assert!(
+            tiers.contains("| Uncommon | 12% | 64% | 0.96 | +1 to +3 | yes |"),
+            "{tiers}"
+        );
+        assert!(
+            tiers.contains("| Rare | 3% | 23.2% | 0.26 | +3 to +5 | no |"),
+            "{tiers}"
+        );
+        assert!(
+            tiers.contains("| Fateful | 0.5% | 2% | 0.02 | +5 to +8 | no |"),
+            "{tiers}"
+        );
         assert!(text("childhood").contains("[Strength](stats.md#stat-strength) +1 (worth +2)"));
         assert!(
             text("parents")
