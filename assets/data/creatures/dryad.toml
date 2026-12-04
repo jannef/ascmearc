@@ -22,7 +22,7 @@ spells = ["barkskin", "bind", "acid_arrow"]
 mana = 30
 opens_doors = true
 footsteps = 20
-hearing = 18
+ears = -3
 weight = 50000
 stats = { strength = 16, dexterity = 15, toughness = 20, intelligence = 22, willpower = 22, presence = 24 }
 base_hp = 24

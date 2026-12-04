@@ -131,8 +131,9 @@ The design's §14 Q3 default, which the owner widened to foraging (§15 Q3).
   `meet`), the detour's `step` the price of a plain step onto the cell's terrain (as the dev
   `meet`'s), the side the opposite of the last overworld step, as ever.
 - **The sleeper's lookout** (`World::sleepers_lookout`, a hostile entry met during a rest): one
-  check, Willpower modifier + talents' Willpower checks + the player's hearing (Listen's `hearing`
-  plus Keen ears' `hearing`, at most `MAX_ENCOUNTER_BONUS`; 0 for a deaf player) + Alert's
+  check, Willpower modifier + talents' Willpower checks + the player's Listen (`Actor::listen`:
+  their ears, Listen's `listen`, and Keen ears' `hearing`, at most `MAX_ENCOUNTER_BONUS`; 0 for a
+  deaf player) + Alert's
   `notice`, against `difficulty` + the lead's `stalk` + the rain (no cover, no dark: those hide
   from eyes). The party always finds the camp: made, **met** (woken in time); failed,
   **ambushed**. Never the drop, never pass by. Marks `Use::Hear` (Listen), not `Use::Lookout`.
@@ -170,7 +171,7 @@ made on the first chat (or ask), on its own stream, so the encounter rolls are u
   twilight. An invisible player (`Actor::invisible`) sheds no light, so no `light`
   (`docs/design/stealth.md` §7.1), and a lead type with eyes (`Content::has_eyes`) misses them:
   the party's check is then by ear alone, the resting player's sides swapped (the lead's
-  Willpower modifier + its Listen `hearing`, capped, none if deaf, against `difficulty` + the
+  Willpower modifier + its Listen (its `ears` and Listen's `listen`), capped, none if deaf, against `difficulty` + the
   player's `stalk` + rain; `World::their_lookout`, #2729).
 - Evade: Dexterity modifier + talents' Dexterity checks + `evade` (+ `stalk` from the drop)
   against `[evade] difficulty` + pursuit (`(lead speed − 1000) / pursuit_per`) + `aware` when met.

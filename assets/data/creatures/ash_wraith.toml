@@ -24,7 +24,7 @@ spells = ["scorching_ray", "grave_breath"]
 mana = 24
 opens_doors = true
 footsteps = 10
-hearing = 15
+ears = -2
 weight = 20000
 stats = { strength = 14, dexterity = 15, toughness = 16, intelligence = 16, willpower = 20, presence = 16 }
 base_hp = 22

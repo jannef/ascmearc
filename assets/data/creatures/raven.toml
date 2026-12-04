@@ -14,7 +14,7 @@ faction = "wildlife"
 tags = ["beast", "breathing"]
 alignment = "neutral"
 sight = 12
-hearing = 8
+ears = 2
 weight = 1200
 size = "small"
 stats = { strength = 2, dexterity = 16, toughness = 4, intelligence = 2, willpower = 12, presence = 6 }

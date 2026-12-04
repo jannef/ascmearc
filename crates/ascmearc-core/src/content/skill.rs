@@ -193,7 +193,7 @@ mod tests {
             "[ladder]\ndice = [1, \"1d3\"]\nmarks = [0, 4]\n\
              [rolls]\nintelligence_from = 12\nintelligence_every = 3\nspend = 40\nsoft_cap = 50\nauto_at = 30\n{ONE}\
              mark = [{{ on = \"sneak\", chance = 20 }}]\n\
-             benefit = [{{ effect = \"quiet\", curve = [[0, 0], [100, 60]] }}]\n"
+             benefit = [{{ effect = \"quiet\", curve = [[0, 0], [100, 16]] }}]\n"
         ))
         .expect("valid");
         assert_eq!(book.ladder.die(book.ladder.step(4)).to_string(), "1d3");
@@ -210,7 +210,7 @@ mod tests {
             }]
         );
         assert_eq!(stealth.benefits[0].effect, Effect::Quiet);
-        assert_eq!(stealth.benefits[0].at(50), 30);
+        assert_eq!(stealth.benefits[0].at(50), 8);
         assert_eq!(book.id("stealth"), Some(SkillId(0)));
         assert_eq!(book.id("listen"), None);
         // Speed (Athletics, #548): a percent, up to the cap on speed.

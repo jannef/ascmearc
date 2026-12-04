@@ -22,7 +22,7 @@ spells = ["curse_of_sloth", "mesmerise", "blight"]
 mana = 45
 opens_doors = true
 footsteps = 20
-hearing = 18
+ears = -3
 weight = 60000
 stats = { strength = 15, dexterity = 14, toughness = 19, intelligence = 21, willpower = 26, presence = 21 }
 base_hp = 23

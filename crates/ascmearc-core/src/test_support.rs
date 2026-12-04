@@ -213,6 +213,13 @@ pub(crate) fn ungrade(world: &mut World) {
     }
 }
 
+/// `world` with every actor but the player gone: no one hears (and draws for) what the player
+/// does, for a test that counts a rule's draws.
+pub(crate) fn alone(world: &mut World) {
+    let player = world.state().player;
+    world.state_mut().actors.retain(|id, _| *id == player);
+}
+
 /// How many keyed draws `world` has made (`rng.rs`, "Keys"): a test sees a rule draw nothing.
 pub(crate) fn draws(world: &World) -> u64 {
     world.state().draws.total()

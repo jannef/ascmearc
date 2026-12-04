@@ -233,7 +233,7 @@ fn the_cackle_is_a_voice_sixty_loud_and_heard() {
     let at = w.player_pos();
     let _ = w.cackle(&mut Vec::new());
     assert!(
-        (w.state.actors[&foe].heard.iter()).any(|h| h.kind == SoundKind::Voice && h.at == at),
+        (w.state.actors[&foe].heard.iter()).any(|h| h.kind == SoundKind::Voice && h.source == at),
         "heard where she stands"
     );
 }

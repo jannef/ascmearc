@@ -1360,17 +1360,17 @@ pub(super) fn creature_grade_words(content: &Content) -> String {
 }
 
 /// Each creature's speed and how long a normal action takes it, how far and with which eyes it
-/// sees, how faint a sound it hears (its listen skill included), and how loud its steps are; its
+/// sees, its Listen (its ears and its listen skill), and how loud its steps are; its
 /// body is [`creature_size`] (#1668).
 pub(super) fn creature_senses(content: &Content) -> String {
     let mut out = String::from(
-        "| Creature | Speed | Sight | Hearing | Footsteps |\n|---|---:|---|:---:|:---:|\n",
+        "| Creature | Speed | Sight | Listen | Footsteps |\n|---|---:|---|:---:|:---:|\n",
     );
     for (id, c) in listed(content) {
         let actor = bare(content, id);
         let hearing = actor
-            .hearing(content)
-            .map_or_else(|| "deaf".to_string(), |h| h.to_string());
+            .listen(content)
+            .map_or_else(|| "deaf".to_string(), signed_or_zero);
         let footsteps = match c.footsteps {
             0 => "silent".to_string(),
             n => n.to_string(),

@@ -20,7 +20,7 @@ vision = "darkvision"
 opens_doors = true
 # Clumsy and loud, and not the best listener.
 footsteps = 80
-hearing = 15
+ears = -2
 stats = { strength = 9, dexterity = 13, toughness = 6, intelligence = 10, willpower = 9, presence = 8 }
 on_eat = { message = "This kobold meat tastes terrible!", vomit = 40 }
 weapon_skills = { spears = 1 }

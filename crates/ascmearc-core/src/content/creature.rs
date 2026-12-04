@@ -241,8 +241,8 @@ pub(super) struct CreatureSpec {
     /// How loud its steps are; none: it moves silently.
     #[serde(default)]
     pub footsteps: u16,
-    /// The faintest loudness it hears; none: it is deaf.
-    pub hearing: Option<u16>,
+    /// What its ears add to its Listen in the hearing check; none: it is deaf.
+    pub ears: Option<i32>,
     /// Its scores by stat; a missing one is average.
     #[serde(default)]
     pub stats: BTreeMap<Stat, u8>,
@@ -461,7 +461,7 @@ impl Default for CreatureSpec {
             attack_cost: None,
             light: None,
             footsteps: 0,
-            hearing: None,
+            ears: None,
             stats: BTreeMap::new(),
             potential: BTreeMap::new(),
             base_hp: 0,
@@ -881,7 +881,7 @@ impl CreatureSpec {
             attack_cost: self.attack_cost,
             light: r.light,
             footsteps: self.footsteps,
-            hearing: self.hearing,
+            ears: self.ears,
             stats: r.stats,
             skills: r.skills,
             base_hp: i32::from(self.base_hp),
@@ -1065,9 +1065,9 @@ pub struct CreatureDef {
     /// Gameplay: the loudness of its steps on terrain with a `step_noise` of 100
     /// ([`crate::noise::noise`]); 0 moves silently. At most [`crate::noise::MAX_LOUDNESS`].
     pub footsteps: u16,
-    /// Gameplay: the faintest loudness it hears; `None` is
-    /// deaf.
-    pub hearing: Option<u16>,
+    /// Gameplay: what its ears add to its Listen in the hearing check (`world/turn/hearing.rs`);
+    /// `None` is deaf.
+    pub ears: Option<i32>,
     /// Gameplay: the scores and potentials a creature of this type starts with. Rules only: a
     /// creature's stats are never shown to the player. The player's come from the scenario instead
     /// ([`super::ScenarioDef::player_stats`]); theirs are average.

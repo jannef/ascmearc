@@ -164,12 +164,11 @@ fn hoard_sense_finds_magic_and_gems_more_often_from_the_same_draws() {
 }
 
 #[test]
-fn watchful_hears_fainter_and_places_footsteps_exactly() {
+fn watchful_listens_keener() {
     let w = born_under("griffin", "fire");
-    let m = mods(&w);
-    assert!(m.senses.exact_footsteps);
-    let threshold = |w: &World| w.state.player().hearing(w.content()).expect("hears");
-    assert_eq!(threshold(&w), threshold(&unborn()) - 3);
+    assert_eq!(mods(&w).senses.hearing, 3);
+    let listen = |w: &World| w.state.player().listen(w.content()).expect("hears");
+    assert_eq!(listen(&w), listen(&unborn()) + 3);
 }
 
 #[test]

@@ -564,7 +564,7 @@ impl Ability {
     fn use_of(def: &SkillDef, content: &Content) -> Option<Ability> {
         let gives = |effect| def.benefits.iter().any(|b| b.effect == effect);
         (gives(Effect::Disarm).then_some(Ability::Disarm))
-            .or_else(|| gives(Effect::Hearing).then_some(Ability::Listen))
+            .or_else(|| gives(Effect::Listen).then_some(Ability::Listen))
             .or_else(|| gives(Effect::Pick).then_some(Ability::PickLock))
             .or_else(|| gives(Effect::Heal).then_some(Ability::Heal))
             .or_else(|| {
@@ -660,7 +660,7 @@ impl Ability {
                 actor.skills.trains_effect(content, Effect::Disarm)
                     || actor.talent_mods(content).delving.disarm
             }
-            Ability::Listen => actor.skills.trains_effect(content, Effect::Hearing),
+            Ability::Listen => actor.skills.trains_effect(content, Effect::Listen),
             Ability::Wedge => actor.skills.trains_effect(content, Effect::Wedge),
             // A talent with the `pick_lock` or `steal` effect gives them without the skills.
             Ability::PickLock => {

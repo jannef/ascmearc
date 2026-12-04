@@ -22,7 +22,7 @@ vision = "darkvision"
 sight = 8
 rooted = true
 budge = "never"
-hearing = 8
+ears = 2
 weight = 400000
 stats = { strength = 12, dexterity = 8, toughness = 18, intelligence = 2, willpower = 16, presence = 2 }
 base_hp = 25

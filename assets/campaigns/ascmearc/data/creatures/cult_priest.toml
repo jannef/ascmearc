@@ -23,7 +23,7 @@ spells = ["mend", "evil_eye", "grave_breath"]
 mana = 10
 opens_doors = true
 footsteps = 80
-hearing = 14
+ears = -1
 weight = 70000
 stats = { strength = 11, dexterity = 13, toughness = 13, intelligence = 15, willpower = 17, presence = 15 }
 base_hp = 16

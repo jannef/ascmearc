@@ -20,7 +20,7 @@ range = 6
 spells = ["cure_wounds", "silence", "leech"]
 opens_doors = true
 footsteps = 70
-hearing = 14
+ears = -1
 weight = 56000
 stats = { strength = 18, dexterity = 18, toughness = 21, intelligence = 24, willpower = 24, presence = 24 }
 base_hp = 30

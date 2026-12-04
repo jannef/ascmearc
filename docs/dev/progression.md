@@ -110,8 +110,8 @@ wiki's effect text appends "while raging".
 | `mana_resting_percent` | `World::mana_rate`, on resting's pace (Meditation) |
 | `mana_cost_percent` | `World::spend_mana` through `Actor::mana_cost` (`MagicMods::mana_cost`: rounded to the nearest, at least 1; Frugal caster) |
 | `blood_magic` | `world/magic/mana.rs::blood_magic` (`Action::UseTalent`, `use:blood_magic`, `Ability::BloodMagic` under `Source::Talent`): hit points for mana, no cooldown |
-| `footsteps_percent`, `silent_doors` | `noise::noise` (after the stealth skill and affixes; a silent door is no noise at all) |
-| `hearing` | `Actor::hearing`, with the listen skill |
+| `footsteps_percent`, `silent_doors` | `noise::noise` (after the stealth affixes; a silent door is no noise at all) |
+| `hearing` | `Actor::listen`: flat Listen points on the hearing check, with the listen skill and the type's `ears` |
 | `vision` | `WorldState::base_vision` (`world/turn/eyes.rs`): the first such talent's profile in place of the race's `WorldState::vision`, for `eyes`, the glare of light-blind eyes, and an overworld encounter's dark; the dev `vision:` override still wins (Deep-eyed) |
 | `threshold_percent`, `darkvision` | `WorldState::eyes` (`world/turn/eyes.rs`, the design's B4): the base profile (`WorldState::vision`) as the talents change it; `Perception::compute` reads it, so the view's `vision()` is the effective eye (id and name the base's). Creatures keep their types' profiles |
 | `scent` | `Perception::compute`: a creature suffering the status, in line of sight within the radius (not on the overworld), has its cell seen as darkvision would |
@@ -215,7 +215,6 @@ wiki's effect text appends "while raging".
 | `merchants_eye` | `world/classes/merchants_eye.rs` (`Action::UseOn`, `World::use_class_on`; `ClassActive::aims_item`, `Aim::Item`, `Ability::action_on`; the UI opens the identify list, `IdentifyBy::Class`) |
 | `favoured_prey` | `World::resolve` → `World::favoured` (`world/combat/ambush.rs`), against `Quests::prey` |
 | `sneak_step` (summed), `ambush_threat` | `World::resolve` → `World::sneaks` (before the strike), `sneak_profile` (`sneak_multiplier`, `sneak_threat`) |
-| `exact_sounds` | `Perception::compute` → `noise::perceive` (`noise::Exact::All`) |
 | `silent_unburdened`, `attack_noise_percent` | `noise::noise` (steps while Unburdened; attacks) |
 | `trap_ease` | `search.rs::finding` (searching and in passing; `difficulty_of`, which disarming reads, is unchanged) |
 | `pick_lock`, `steal`, `throw_voice` | `Ability::had_by` (and the actions' refusals: `lockpick.rs`, `steal.rs`, `voice.rs` ask it); no talent carries `pick_lock`, `steal`, or `trap_ease` (#684; the kinds stay) |
@@ -272,7 +271,6 @@ Birth sign gifts, the Roc to the Barghest (#267), and their hooks:
 | Effect | Read by |
 |---|---|
 | `day_sight` | `perception/seeing.rs`, the overworld range by day (`night_sight` at night) |
-| `exact_footsteps` | `noise::perceive` (footsteps at their own cell, never `rough_place`) |
 | `stance_costs` | `World::set_stance`: a wait's price instead of no time |
 | `max_hp_percent` | `Actor::max_hp`, `lasting_max_hp` (`Actor::frail`, at least 1) |
 | `rise_from_ashes` | `World::hurt` → `World::rise_from_ashes` (`world/character/stars.rs`): the player at 0 hit points of anything but `Harm::Starving` (choking never passes `hurt`), while `Progress::once` lacks `risen`; sets it, afflicts the status, hit points to the share (of the maximum with it), `Event::Spell` over `burst_cells`, one gameplay roll of the damage for every creature reached (`spell_hurts`), `shock(Heat)` |

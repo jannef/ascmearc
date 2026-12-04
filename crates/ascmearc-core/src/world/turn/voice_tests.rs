@@ -44,7 +44,7 @@ name = "you"
 glyph = "@"
 fg = "#ffffff"
 weight = 1000
-hearing = 10
+ears = 1
 
 [[creature]]
 id = "rat"
@@ -54,7 +54,7 @@ fg = "#806040"
 weight = 1000
 base_hp = 500
 faction = "vermin"
-hearing = 5
+ears = 3
 
 [[creature]]
 id = "deer"
@@ -64,7 +64,7 @@ fg = "#c09060"
 weight = 1000
 base_hp = 500
 faction = "wildlife"
-hearing = 5
+ears = 3
 "##;
 
 const LEGEND: &str = r##"

@@ -98,7 +98,7 @@ glyph = "@"
 fg = "#ffffff"
 weight = 70000
 footsteps = 60
-hearing = 10
+ears = 1
 
 [[creature]]
 id = "walker"
@@ -109,7 +109,7 @@ weight = 20000
 size = "small"
 faction = "wildlife"
 footsteps = 60
-hearing = 10
+ears = 1
 stats = { strength = 10, toughness = 10 }
 "##;
 

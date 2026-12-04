@@ -61,9 +61,11 @@ These are gameplay rules in the core: deterministic, integer math, independent o
 
 ## Hearing
 
-- Actions make noise. Noise spreads around corners, never through walls, and is muffled by doors.
-- Creatures with enemies hear and go to look. Wildlife does not care.
-- The player hears only sounds whose source they cannot see: the kind, how loud, and roughly where, never who made them. Only news gets a message. News stops a rest unless it is a calm sound (footsteps, a door, a heartbeat), told without stopping it whoever made it.
+- Actions make noise. Noise spreads around corners, never through walls, and is muffled by doors. A sound arrives wherever some loudness is left.
+- Hearing works exactly like noticing, for the player and creatures alike: everyone a noise arrives at who does not see who made it rolls 2d12 + Willpower + Listen against the noticing check's base + the noise's passive (the mover's Dexterity and Quiet, on steps and doors; the cells the sound travelled, a closed door's muffle counted as cells; how loud it was where it was made; a busy listener). No automatic results. Listen is the Listen skill plus the type's ears plus talents; Quiet is what Stealth gives. A listener that sees who made it hears it as it is.
+- How much the roll is made by is the stage: faint (the listener places the sound on its cell or one of the 8 around it), clear (one of the 4 beside it), or loud (its cell). The place is picked at random among those that pass sound, but the listener's own and any where it sees someone standing. The kind of sound is known; who made it, never.
+- Creatures with enemies go to look where they placed what they heard. Wildlife does not care. A sleeper in a den wakes only on a loud hearing.
+- The player hears only sounds whose source they cannot see: the kind, the stage, and the place they put it, never who made them. Only news gets a message. News stops a rest unless it is a calm sound (footsteps, a door, a heartbeat), told without stopping it whoever made it.
 
 ## The perception snapshot
 

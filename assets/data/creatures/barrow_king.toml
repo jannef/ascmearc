@@ -25,7 +25,7 @@ spells = ["fear", "grave_spear", "rime"]
 mana = 110
 opens_doors = true
 footsteps = 40
-hearing = 15
+ears = -2
 weight = 55000
 stats = { strength = 25, dexterity = 20, toughness = 29, intelligence = 31, willpower = 35, presence = 31 }
 base_hp = 52

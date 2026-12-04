@@ -32,7 +32,7 @@ mana = 420
 opens_doors = true
 glow = 0.2
 footsteps = 40
-hearing = 14
+ears = -1
 weight = 70000
 stats = { strength = 18, dexterity = 26, toughness = 30, intelligence = 40, willpower = 38, presence = 32 }
 base_hp = 200

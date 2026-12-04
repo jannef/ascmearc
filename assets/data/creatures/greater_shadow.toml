@@ -20,7 +20,7 @@ tags = ["undead", "spirit"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12
-hearing = 15
+ears = -2
 weight = 100
 stats = { strength = 21, dexterity = 21, toughness = 21, intelligence = 22, willpower = 27, presence = 22 }
 base_hp = 46

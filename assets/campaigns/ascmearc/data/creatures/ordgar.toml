@@ -28,7 +28,7 @@ spells = ["magic_missile", "web", "haste", "silence"]
 mana = 24
 opens_doors = true
 footsteps = 60
-hearing = 14
+ears = -1
 weight = 68000
 stats = { strength = 9, dexterity = 12, toughness = 12, intelligence = 19, willpower = 18, presence = 15 }
 base_hp = 22

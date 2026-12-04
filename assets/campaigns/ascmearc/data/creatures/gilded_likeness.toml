@@ -22,7 +22,7 @@ alignment = "neutral"
 vision = "darkvision"
 sight = 8
 footsteps = 80
-hearing = 8
+ears = 2
 weight = 350000
 stray = false
 stats = { strength = 20, dexterity = 8, toughness = 21, intelligence = 3, willpower = 16, presence = 2 }

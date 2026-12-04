@@ -16,7 +16,7 @@ tags = ["troll", "sapient", "breathing"]
 alignment = "evil"
 vision = "darkvision"
 footsteps = 150
-hearing = 10
+ears = 1
 weight = 300000
 stats = { strength = 22, dexterity = 10, toughness = 26, intelligence = 5, willpower = 10, presence = 4 }
 base_hp = 88

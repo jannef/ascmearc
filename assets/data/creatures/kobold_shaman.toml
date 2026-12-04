@@ -22,7 +22,7 @@ spells = ["mend", "spark"]
 mana = 2
 opens_doors = true
 footsteps = 60
-hearing = 10
+ears = 1
 weight = 18000
 size = "small"
 stats = { strength = 7, dexterity = 11, toughness = 6, intelligence = 12, willpower = 14, presence = 10 }

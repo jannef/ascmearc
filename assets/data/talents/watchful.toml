@@ -3,6 +3,6 @@ id = "watchful"
 name = "Watchful"
 tree = "stars"
 granted = true
-description = "You hear fainter sounds, and you know exactly where footsteps fall."
-effects = [{ kind = "hearing", value = 3 }, { kind = "exact_footsteps" }]
+description = "Your ears are sharp: you hear what others miss."
+effects = [{ kind = "hearing", value = 3 }]
 systems = ["hearing"]

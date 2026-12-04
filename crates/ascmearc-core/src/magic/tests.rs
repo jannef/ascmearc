@@ -948,8 +948,11 @@ fn skill_reader(effect: crate::skills::Effect) -> (&'static str, &'static str) {
         include_str!("../world/turn/schedule.rs"),
     );
     match effect {
-        S::Dodge | S::Hearing | S::Speed => ACTOR,
-        S::Quiet => ("noise.rs", include_str!("../noise.rs")),
+        S::Dodge | S::Listen | S::Speed => ACTOR,
+        S::Quiet => (
+            "world/turn/hearing.rs",
+            include_str!("../world/turn/hearing.rs"),
+        ),
         S::Search | S::SearchReach | S::Spot | S::DetectTraps => SEARCH,
         S::Study | S::Learn => (
             "world/magic/learn.rs",

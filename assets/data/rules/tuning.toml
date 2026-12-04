@@ -99,10 +99,10 @@ least_percent = 25
 [weapon_active]
 least_percent = 50
 
-# Listening at a door (the Listen ability): the hearing threshold falls by Listen's `hearing` and
-# `keener` besides. 0 to 20.
+# Listening at a door (the Listen ability): the hearing check (surprise.toml [heard]) for a sound
+# that comes by the door gets `keener` more, besides Listen. 0 to 20.
 [listen]
-keener = 2
+keener = 1
 
 # A potion drunk is kept (not used up) with a chance in percent: a talent's (Thrifty drinker) plus
 # the worn items' (of the Alchemist), held to `most` unless the talent's alone is above it. 0 to

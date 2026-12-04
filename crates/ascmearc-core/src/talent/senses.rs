@@ -11,11 +11,9 @@ use serde::Deserialize;
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum SensesEffect {
-    /// The actor hears sounds this much fainter (its hearing threshold, lower).
+    /// Points added to the actor's Listen, on its side of every hearing check
+    /// (`world/turn/hearing.rs`).
     Hearing { value: i32 },
-    /// It places the footsteps it hears exactly, at the cell they came from, never roughly
-    /// (Watchful).
-    ExactFootsteps,
     /// Its eyes need this percent more light to see by (negative: less; Night eyes), on the
     /// vision profile's threshold ([`crate::world::WorldState::eyes`]).
     ThresholdPercent { value: i32 },
@@ -34,8 +32,6 @@ pub enum SensesEffect {
     /// It sheds light `light` (an id in `data/lights.toml`) wherever it is, always (Inner
     /// light): it sees by it, and so does everything else.
     InnerLight { light: String },
-    /// It places every sound it hears where it was made (Tracker).
-    ExactSounds,
     /// Its eyes are vision profile `profile` (an id in `data/vision.toml`), not its race's
     /// (Deep-eyed; [`crate::world::WorldState::eyes`]); the first such talent's.
     Vision { profile: String },
@@ -44,11 +40,9 @@ pub enum SensesEffect {
 impl SensesEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`SensesEffect`]).
-    pub const KINDS: [&'static str; 11] = [
+    pub const KINDS: [&'static str; 9] = [
         "darkvision",
         "day_sight",
-        "exact_footsteps",
-        "exact_sounds",
         "hearing",
         "inner_light",
         "lantern_light",
@@ -63,10 +57,8 @@ impl SensesEffect {
 /// rule each.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SensesMods {
-    /// How much fainter it hears (its hearing threshold, lower).
+    /// Points added to its Listen.
     pub hearing: i32,
-    /// It places the footsteps it hears exactly.
-    pub exact_footsteps: bool,
     /// Percent more light its eyes need (negative: less).
     pub threshold_percent: i32,
     /// Cells farther its darkvision reaches.
@@ -82,8 +74,6 @@ pub struct SensesMods {
     pub lantern_light: Option<LightId>,
     /// The light it sheds wherever it is, if any.
     pub inner_light: Option<LightId>,
-    /// It places every sound it hears exactly (Tracker).
-    pub exact_sounds: bool,
     /// The vision profile its eyes are, if not its race's (an index into
     /// `Content::vision_profiles`).
     pub vision: Option<usize>,
@@ -94,7 +84,6 @@ impl SensesMods {
     pub(crate) fn add(&mut self, content: &Content, effect: SensesEffect) {
         match effect {
             SensesEffect::Hearing { value } => self.hearing += value,
-            SensesEffect::ExactFootsteps => self.exact_footsteps = true,
             SensesEffect::ThresholdPercent { value } => self.threshold_percent += value,
             SensesEffect::Darkvision { value } => self.darkvision += value,
             SensesEffect::Scent { status, radius } => {
@@ -110,7 +99,6 @@ impl SensesMods {
             SensesEffect::InnerLight { light } => {
                 self.inner_light = content.light_id(&light).or(self.inner_light);
             }
-            SensesEffect::ExactSounds => self.exact_sounds = true,
             SensesEffect::Vision { profile } => {
                 self.vision = self.vision.or(content.vision_index(&profile));
             }

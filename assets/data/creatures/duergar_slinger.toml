@@ -20,7 +20,7 @@ combat = "ranged"
 range = 8
 opens_doors = true
 footsteps = 90
-hearing = 12
+ears = 0
 weight = 60000
 stats = { strength = 15, dexterity = 15, toughness = 15, intelligence = 11, willpower = 14, presence = 8 }
 base_hp = 20

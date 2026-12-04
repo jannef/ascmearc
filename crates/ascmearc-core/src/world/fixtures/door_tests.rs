@@ -101,7 +101,7 @@ fg = "#806040"
 weight = 1000
 base_hp = 500
 faction = "vermin"
-hearing = 5
+ears = 3
 
 [[creature]]
 id = "kobold"

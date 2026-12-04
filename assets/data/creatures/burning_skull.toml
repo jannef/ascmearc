@@ -17,7 +17,7 @@ tags = ["undead", "fire-thing"]
 alignment = "evil"
 vision = "darkvision"
 sight = 10
-hearing = 12
+ears = 0
 weight = 1500
 size = "small"
 stats = { strength = 12, dexterity = 17, toughness = 13, intelligence = 15, willpower = 20, presence = 15 }

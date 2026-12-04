@@ -1242,7 +1242,7 @@ description = { text = "Palvelit kisälliaikasi ammatissa: jokainen ammatti, jon
 description = { text = "Maahisen näppärät sormet: voit purkaa tietämiäsi ansoja (kyky), koulutettuna tai ilman.", of = "00e752" }
 
 [tracker]
-description = { text = "Korvasi ovat metsästäjän: kuulet heikompia ääniä ja tiedät, mistä jokainen kuulemasi ääni lähti.", of = "8dbdae" }
+description = { text = "Korvasi ovat metsästäjän: kuulet sen, minkä muut ohittavat.", of = "3423fc" }
 
 [trailblazer]
 description = { text = "Matkasi maailmankartalla taittuvat nopeammin, eivätkä metsät, kukkulat ja suot hidasta sinua enempää kuin tasangot.", of = "20db84" }
@@ -1335,7 +1335,7 @@ description = { text = "Kukaan ei poistu viereltäsi rankaisematta: vihollinen, 
 description = { text = "Käsissäsi ei mene hukkaan mitään paitsi aika: purkamasi antaa enemmän takaisin, epäonnistunut työ ei menetä aineksiaan, eikä epäonnistunut karkaisu pilaa mitään.", of = "4d9445" }
 
 [watchful]
-description = { text = "Kuulet heikompia ääniä, ja tiedät tarkalleen, mihin askeleet osuvat.", of = "b25c7d" }
+description = { text = "Korvasi ovat tarkat: kuulet sen, minkä muut ohittavat.", of = "842356" }
 
 [water_walking]
 description = { text = "Vesi kantaa sinua hetken (loitsu, maksaa manaa): kahlaaminen ei maksa sinulle enempää kuin askel kuivalla maalla, eikä jää koskaan petä allasi.", of = "cd1418" }

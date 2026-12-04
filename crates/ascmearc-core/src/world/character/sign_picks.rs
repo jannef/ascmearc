@@ -20,7 +20,7 @@
 //! cooldown lasts, at the player's own cell, out of range, and on the overworld.
 //!
 //! **Hound's bay** is a howl ([`Act::Howl`], [`crate::noise::HOWL_NOISE`]): every hostile that
-//! hears it (the hearing rules of every noise, its threshold and the walls between) and whose
+//! it reaches (its sound arrives, the walls between; no hearing check: no draw) and whose
 //! creature level is below the player's suffers its status (Frightened, one that `flees`),
 //! caused by the player; then its cooldown. No draw: no check (the owner's "unfair"; the
 //! horoscope design), so it is not the fear rule's (`fear.rs`): the mindless flee too, and only
@@ -116,7 +116,7 @@ impl World {
         self.make_noise(player, Act::Howl);
         let mine = self.player_level();
         let mut fled = Vec::new();
-        for (id, _) in heard {
+        for id in heard.into_iter().map(|r| r.id) {
             let Some(them) = self.state.actors.get(&id) else {
                 continue;
             };

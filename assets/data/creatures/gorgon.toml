@@ -21,7 +21,7 @@ vision = "darkvision"
 sight = 10
 combat = "dragon"
 footsteps = 150
-hearing = 12
+ears = 0
 weight = 1000000
 stats = { strength = 30, dexterity = 10, toughness = 28, intelligence = 3, willpower = 18, presence = 10 }
 base_hp = 112

@@ -13,6 +13,6 @@ grades = false
 alignment = "good"
 race = "human"
 footsteps = 50
-hearing = 10
+ears = 1
 weight = 70000
 stats = { strength = 11, toughness = 11 }

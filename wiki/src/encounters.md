@@ -44,7 +44,8 @@ against the number it needs, as in [hitting](combat.md#hitting).
   twilight takes a good deal off what they need.
 - **If you are [invisible](creature-tricks.md#when-you-are-invisible),** your lantern gives no
   light, and a leader with eyes cannot see you. They can only hear you: their edge is the
-  leader's Willpower modifier plus what its [Listen](skills.md#skill-listen) gives, and they need
+  leader's Willpower modifier plus its [Listen](hearing.md#the-hearing-check) (its ears and its
+  [Listen](skills.md#skill-listen) skill), and they need
   the difficulty plus your stalk plus the rain. Cover and the dark do not hide a sound. A leader
   without eyes keeps its usual lookout.
 
@@ -126,7 +127,7 @@ needs no enemy within three cells of you.
 [Resting](resting.md#how-resting-works) on the overworld is not safe either. Each hour of rest has
 a quarter of the chance an hour's travel on that land has. Asleep, you keep no watch but your
 ears. Your check is your [Willpower](stats.md#stat-willpower) [modifier](stats.md#modifiers) plus
-your [hearing](hearing.md) ([Listen](skills.md#skill-listen) and
+your [Listen](hearing.md#the-hearing-check) (your ears, the [Listen](skills.md#skill-listen) skill, and
 [Keen ears](talents-exploring.md#talent-keen-ears)) plus [Alert](talents-exploring.md#talent-alert). It needs the
 difficulty plus their stalk plus the rain; neither cover nor the dark hides a sound.
 

@@ -41,7 +41,7 @@ glyph = "@"
 fg = "#ffffff"
 weight = 70000
 footsteps = 50
-hearing = 10
+ears = 1
 
 [[creature]]
 id = "sage"
@@ -541,18 +541,55 @@ fn mutters_are_heard_with_their_words_and_seen_with_the_speaker() {
         "a seen voice is no sound"
     );
     assert_eq!(w.state().actors[&ActorId(1)].talk.muttered, 4);
-    // Four cells off it is faint: no words.
+    // Four cells off it still arrives; this content has no hearing check, so it is heard loud,
+    // words and all (a faint hearing loses them: `talk.rs::say_mutters`).
     let (_, said) = mutters("faint", 1);
     assert_eq!(said.len(), 1, "{said:?}");
-    assert!(
-        said[0].starts_with("You faintly hear a voice to the "),
-        "{said:?}"
-    );
-    assert!(said[0].ends_with('.') && !said[0].contains('"'));
+    assert!(said[0].starts_with("You hear a voice to the "), "{said:?}");
+    assert!(said[0].contains('"'), "{said:?}");
     // Six cells off, beyond earshot, nobody mutters.
     let (w, said) = mutters("far", 5);
     assert!(said.is_empty(), "{said:?}");
     assert_eq!(w.state().actors[&ActorId(1)].talk.muttered, 0);
+}
+
+/// The crone's mutter messages after a wait four cells off in the dark, under a hearing check
+/// that is always made and heard at the stage `stage` names (`[heard]` set so every margin is it).
+fn mutters_heard_at(stage: &str) -> Vec<String> {
+    let (clear, loud) = match stage {
+        "faint" => (1000, 2000),
+        "clear" => (-1000, 1000),
+        _ => (-2000, -1000),
+    };
+    let mut files = files();
+    // The built-in rules, a check always made (`base` far down), every margin at `stage`.
+    let rules = include_str!("../../../../../assets/data/surprise.toml")
+        .replace("base = 4", "base = -100")
+        .replace("clear = 5", &format!("clear = {clear}"))
+        .replace("loud = 10", &format!("loud = {loud}"));
+    files.insert("data/surprise.toml", &rules);
+    let content = Arc::new(Content::load(&files).expect("test content is valid"));
+    assert!(content.surprise().and_then(|s| s.heard).is_some());
+    let mut w = World::new(content, "faint", None).expect("world");
+    run(&mut w, "wait");
+    texts(&w)
+        .into_iter()
+        .filter(|t| t.contains("voice"))
+        .collect()
+}
+
+#[test]
+fn a_mutter_heard_faint_loses_its_words_clear_and_loud_keep_them() {
+    let said = mutters_heard_at("faint");
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(said[0].starts_with("You faintly hear a voice"), "{said:?}");
+    assert!(!said[0].contains('"'), "no words: {said:?}");
+    for stage in ["clear", "loud"] {
+        let said = mutters_heard_at(stage);
+        assert_eq!(said.len(), 1, "{stage}: {said:?}");
+        assert!(said[0].starts_with("You hear a voice"), "{stage}: {said:?}");
+        assert!(said[0].contains('"'), "{stage}: the words: {said:?}");
+    }
 }
 
 #[test]

@@ -16,7 +16,7 @@ alignment = "neutral"
 vision = "normal"
 sight = 10
 footsteps = 40
-hearing = 10
+ears = 1
 weight = 30000
 stats = { strength = 15, dexterity = 12, toughness = 16, intelligence = 2, willpower = 19, presence = 2 }
 base_hp = 23

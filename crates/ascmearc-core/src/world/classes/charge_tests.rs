@@ -31,7 +31,7 @@ weight = 60000
 faction = "vermin"
 speed = 100
 base_hp = 1000
-hearing = 1
+ears = 5
 
 [[creature]]
 id = "ch_friend"

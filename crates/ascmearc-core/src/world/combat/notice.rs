@@ -175,14 +175,7 @@ pub(in crate::world) fn passive(
         sight::light_but(state, content, lights, p, eye, true, Some(other))
     };
     let brightness = i32::from(eye.perceive(cell).brightness());
-    // Another hostile it saw lately (the player's set holds the not hostile too).
-    let busy = (me.noticed.iter()).any(|(key, &seen)| {
-        *key != them.key
-            && state.turn.saturating_sub(seen) <= rules.busy_turns
-            && (state.actors.on_level(&me.level))
-                .find(|a| a.key == *key)
-                .is_none_or(|a| hostile(state, content, me, a))
-    });
+    let busy = busy(state, content, rules, me, Some(&them.key));
     them.effective_stats(content).modifier(Stat::Dexterity)
         + them.skill_effect(content, Effect::Hide)
         + rules.distance(me.pos.chebyshev(p), beacon.is_some())
@@ -190,6 +183,25 @@ pub(in crate::world) fn passive(
         - beacon.unwrap_or(0)
         + if busy { rules.busy } else { 0 }
         + if them.waited { rules.still } else { 0 }
+}
+
+/// Whether watcher `me` is busy: it saw a hostile it noticed, other than `but`, within
+/// `busy_turns` turns (the player's set holds the not hostile too). Noticing's and hearing's
+/// `busy` term.
+pub(in crate::world) fn busy(
+    state: &WorldState,
+    content: &Content,
+    rules: &NoticeRules,
+    me: &Actor,
+    but: Option<&str>,
+) -> bool {
+    (me.noticed.iter()).any(|(key, &seen)| {
+        Some(key.as_str()) != but
+            && state.turn.saturating_sub(seen) <= rules.busy_turns
+            && (state.actors.on_level(&me.level))
+                .find(|a| a.key == *key)
+                .is_none_or(|a| hostile(state, content, me, a))
+    })
 }
 
 /// At the start of actor `id`'s look: the entries of its set not refreshed for

@@ -91,7 +91,7 @@ name = "you"
 glyph = "@"
 fg = "#ffffff"
 weight = 70000
-hearing = 10
+ears = 1
 
 [[creature]]
 id = "haunt"
@@ -307,7 +307,7 @@ fn innate_statuses_come_back_each_turn_and_never_show() {
 }
 
 /// A world with the snake (at `speed`) behind a closed door: its hiss 75 loud there comes to
-/// the player at 5, under their hearing of 10.
+/// the player at 5 (this content has no hearing check: whatever arrives is heard loud).
 fn snake_behind_a_door(speed: u32) -> World {
     let map = "#######\n#@+..s#\n#######\n";
     let content = Arc::new(Content::load(&files(SIGHT, speed, map)).expect("content"));
@@ -319,22 +319,14 @@ fn hears_a_hiss(w: &World) -> bool {
 }
 
 #[test]
-fn a_cry_is_heard_by_the_hearing_rules_through_a_door_and_at_listen() {
+fn a_cry_is_heard_by_the_hearing_rules_through_a_door() {
     let mut w = snake_behind_a_door(1000);
     w.apply(&Action::Wait);
-    assert!(!hears_a_hiss(&w), "too faint through the door");
-    // Pressed to the door: the threshold 6 lower for what comes by it.
-    let mut w = snake_behind_a_door(1000);
-    w.state.listening = Some(Listening {
-        at: Pos::new(2, 1),
-        keener: 6,
-    });
-    w.apply(&Action::Wait);
-    assert!(hears_a_hiss(&w));
+    assert!(hears_a_hiss(&w), "5 is left of it through the door");
     assert!(
         texts(&w)
             .iter()
-            .any(|m| m == "You faintly hear a hiss to the east."),
+            .any(|m| m == "You hear a hiss to the east."),
         "{:?}",
         texts(&w)
     );

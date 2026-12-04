@@ -198,8 +198,8 @@ fn a_threat_takes_a_turn_speaks_aloud_and_marks_the_skill() {
     let kobold = foe_at(&mut w, "kobold", at, 3);
     w.perceive(&mut Vec::new());
     let _ = w.intimidate(at, &mut Vec::new());
-    let heard =
-        (w.state.actors[&kobold].heard.iter()).any(|h| h.kind == SoundKind::Voice && h.at == me);
+    let heard = (w.state.actors[&kobold].heard.iter())
+        .any(|h| h.kind == SoundKind::Voice && h.source == me);
     assert!(heard, "a voice where the player stands");
 }
 

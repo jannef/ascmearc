@@ -18,7 +18,7 @@ race = "duergar"
 vision = "darkvision"
 opens_doors = true
 footsteps = 90
-hearing = 12
+ears = 0
 weight = 65000
 stats = { strength = 16, dexterity = 11, toughness = 16, intelligence = 10, willpower = 12, presence = 7 }
 base_hp = 16

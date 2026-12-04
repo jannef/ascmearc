@@ -95,6 +95,8 @@ fn the_rite_hallows_the_ground_for_its_mana_and_a_minute() {
     let ability = Ability::Class(ClassActive::Sanctuary);
     assert!(ability.had_by(w.state.player(), w.content()));
     assert!(!ability.had_by(priest_on("showcase", 49).state.player(), w.content()));
+    // Nobody about to hear the prayer (a hearing check draws).
+    crate::test_support::alone(&mut w);
     let (mana, time, rng) = (w.state.player().mana, w.state.time, draws(&w));
     let cost = w.state.player().mana_cost(w.content(), 30);
     run(&mut w, "use:sanctuary");
