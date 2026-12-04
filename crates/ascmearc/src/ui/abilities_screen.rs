@@ -538,7 +538,8 @@ mod tests {
             "Birth sign",
             "> a  Transfixing stare  at a place you see",
             "Faith",
-            "  b  Bede",
+            // Everyone starts faithless (#2810): Pray is greyed with why.
+            "  b  Pray",
             "Skills",
             "  c  Disarm a trap      no known trap beside you",
             "  d  Pick lock          no lock beside you",
@@ -642,8 +643,8 @@ mod tests {
     fn every_description_shows_whole() {
         // Exalted and the god tired: the prayer's description is the longest there is (#2219).
         let world = thief_after(
-            "piety:1000 afflict:poisoned pray afflict:poisoned pray afflict:poisoned pray \
-             piety:400",
+            "profess:mynster piety:1000 afflict:poisoned pray afflict:poisoned pray afflict:poisoned pray \
+             piety:2000",
         );
         let mut screen = AbilitiesScreen::new(Some(&world.perception()), None);
         let flat = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");

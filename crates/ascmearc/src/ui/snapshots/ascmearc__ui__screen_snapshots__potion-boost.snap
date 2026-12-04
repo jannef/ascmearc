@@ -4,6 +4,8 @@ expression: shown
 ---
  You feel stronger.
  Your eyes open wide to the dark.
+
+
 ┌─ Character ──────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                  │
 │ Tamsin                                                                                           │
@@ -28,10 +30,6 @@ expression: shown
 │ Dv  Defence       11      Pv  Protection  0                                                      │
 │     Stance        Neutral                                                                        │
 │     Alignment     Callous                                                                        │
-│     Faith         the Mynster                                                                    │
-│                   The humans' church of the Light: mercy, burial, and the sick, and penance      │
-│                   before healing.                                                                │
-│     Standing      Heard                                                                          │
 │     Status        Fortified, Owl-eyed                                                            │
 │                                                                                                  │
 │ Weight 70.4 kg (you 70 kg, carrying 400 g)                                                       │
@@ -39,6 +37,8 @@ expression: shown
 │                                                                                                  │
 │ @ or Esc close   A skills                                                                        │
 └─ 1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Weap · 6 Mag · 7 Qst · 8 Tal · 9 Story ──────────────────────┘
+
+
 
 
  The Hub  HP 15/15  MP 6/6  Fortified  Owl-eyed  Lv 1  08:00                             ? controls

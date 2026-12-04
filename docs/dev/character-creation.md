@@ -90,14 +90,14 @@ a replay, and a save are never checked. Tests: `character.rs`
 `ascmearc-cli`'s `characters_are_race_gender_class`, the text snapshots `class-screen-drow-male`
 and `class-screen-dwarf`; the wiki's `class-limits.md` (`xtask/src/wiki/character.rs`).
 
-**Faith** (#2179, #2566, `docs/dev/faith.md`): no step chooses it. Every character starts with
-the faith of their people, the race's `faith` in `races.toml` (`CharacterSpec::faith`),
-`Start::faith` carries it to `Actor::faith`. A class whose `faith` (the paladin a holy one, the
-priest any with a face) the race's own fails is closed to the race (`ClassDef::closed_by_faith`,
-refused by `ClassDef::refuses`): no goblin or lizardfolk priest. The summary shows the faith on
-a line of its own after Alignment (no row goes back to a step for it); the character screen
-shows it after Alignment. Tests: `character.rs`
-(`the_faith_is_the_races_and_a_class_its_faith_fails_is_closed_to_them`), `chargen_screen.rs`
+**Faith** (#2179, #2566, #2810, `docs/dev/faith.md`): no step chooses it, and every character
+starts with none (`Actor::faith` is `None` when the run begins; the faith is taken up at an
+altar, `docs/dev/faith.md` "Taking up a faith"). The race's `faith` in `races.toml` is the faith
+of their people. A class whose `faith` (the paladin a holy one, the priest any with a face) the
+race's own fails is closed to the race (`ClassDef::closed_by_faith`, refused by
+`ClassDef::refuses`): no goblin or lizardfolk priest. The summary shows no faith; the character
+screen shows one after Alignment once it is held. Tests: `character.rs`
+(`a_class_its_peoples_faith_fails_is_closed_to_them`), `chargen_screen.rs`
 (`a_class_their_peoples_faith_fails_is_not_offered`), the text snapshot `class-screen-goblin`.
 
 **Races in the rules** (#255). `WorldState::race_of(content, actor)` is the one lookup of the

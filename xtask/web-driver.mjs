@@ -99,11 +99,18 @@ export async function open({ chrome, dir, out, profile, ok, expected = [], flags
   // Software rendering is slow to start: allow it a while, but not forever.
   const soft = process.platform !== 'darwin';
   const LOAD_MS = soft ? 20000 : 12000;
-  // A key a frame at least: two in one software-rendered frame could be read as one.
+  // A key a frame at least: keys that reach the game in one frame are read in that frame, the
+  // second by the screen the first left (the `y` that saves and leaves the run, then the Enter
+  // meant for the main menu: the pause menu takes it). A fixed pause is no frame: software
+  // rendering's animation frames can come seconds apart. So each key waits for the page's next
+  // two animation frames, of which the host's tick (`host/web.rs`) that reads it is one, and
+  // then the pause the steps' own waits are counted in. At most 30 s: a hidden page has none.
   const KEY_MS = soft ? 1500 : 600;
+  const read = 'new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 30000); })';
   const key = async (k, code, vk) => {
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk });
+    await send('Runtime.evaluate', { expression: read, awaitPromise: true });
     await sleep(KEY_MS);
   };
   const screenshot = async () => {

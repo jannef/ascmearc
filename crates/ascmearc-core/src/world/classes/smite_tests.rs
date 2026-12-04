@@ -146,7 +146,7 @@ fn a_replay_of_a_smite_verifies() {
     )
     .expect("world");
     let mut replay = Replay::new(&w);
-    let actions = "use:smite:E wait*12 use:lay_on_hands wait";
+    let actions = "profess:mynster use:smite:E wait*12 use:lay_on_hands wait";
     for action in crate::action::parse_actions(actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);

@@ -46,8 +46,8 @@ smokes over it all.
 - **People to meet.** Towns with shops, inns, temples, and a guild; folk to talk to, quests to
   take, and companions and familiars to keep at your side.
 - **Gods and altars.** Thirteen faiths, hallowed, wicked, and of no side, each with altars of
-  its own. You start in your people's faith: pray, make offerings and sacrifices at its altars,
-  and beware the wrath of a god you ask too much of.
+  its own. You start with no god: find an altar and take up a faith, then pray, make offerings
+  and sacrifices at its altars, and beware the wrath of a god you ask too much of.
 - **Stealth, light, and sound.** What you see depends on your eyes and the light around you.
   A foe must be noticed before you see it, and you must be noticed before it sees you: keep to
   the dark, tread quietly, and listen. Footsteps and fights carry around corners.

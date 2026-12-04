@@ -4,6 +4,8 @@ expression: shown
 ---
  You pick up a leather jerkin, a dagger, and 2 wax candles.
  36 gold coins do not go there.
+
+
 ┌─ Character ──────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                  │
 │ Garrick                                                                                          │
@@ -29,10 +31,6 @@ expression: shown
 │ Dv  Defence       12      Pv  Protection  1                                                      │
 │     Stance        Neutral                                                                        │
 │     Alignment     Neutral                                                                        │
-│     Faith         the Mynster                                                                    │
-│                   The humans' church of the Light: mercy, burial, and the sick, and penance      │
-│                   before healing.                                                                │
-│     Standing      Heard                                                                          │
 │     Resistant to  acid                                                                           │
 │                                                                                                  │
 │ Weight 83.4 kg (you 70 kg, carrying 13.4 kg)                                                     │

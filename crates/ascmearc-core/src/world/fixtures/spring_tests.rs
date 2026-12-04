@@ -45,7 +45,10 @@ fn world(kobold: bool) -> World {
          character = { race = \"human\", gender = \"female\", class = \"priest\" }\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test_spring", None).expect("world")
+    let mut w = World::new(content, "test_spring", None).expect("world");
+    // Everyone starts faithless (#2810); a prayer here is the Mynster's.
+    crate::test_support::profess(&mut w, "mynster");
+    w
 }
 
 fn table(w: &World) -> OutcomeTable {

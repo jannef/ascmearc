@@ -16,11 +16,11 @@ decide who you are, one step at a time, before you set out into [the Ascmearc](a
    gender, class, and talents; your age, birthday, and [birth sign](horoscope.md#what-a-sign-does);
    the [stats](stats.md) you start with, and beside them the [skills](skills.md) you are trained
    in; your [starting kit](starting-kit.md) item by item; the [alignment](alignment.md) you start
-   in; your [faith](#your-faith); your [vision](vision.md#the-four-types); and where you start.
+   in; your [vision](vision.md#the-four-types); and where you start.
    **Start the run** begins it. **Name**, **Race**, **Gender**, **Class**, and **Talents** take
    you back to that step.
 
-You do not choose a faith: you start with the faith of your people (below).
+You do not choose a faith: you start with none (see [Your faith](#your-faith)).
 
 Each step lists its options with a short description. Races and classes also show how they change
 your stats. Move with the arrow keys (or `j` and `k`), press `Enter` to choose and go on, and
@@ -84,22 +84,29 @@ short-lived ones level quickly. Your race also sets your hit points and mana; yo
 
 ## Your faith
 
-Every people has its own faith, and every new character starts with the faith of their people.
-There is no choosing it when you make your character. To change it, you must turn heretic in
-play (see [Heresy](altars-forges-springs.md#heresy-the-other-sides-altar)), and only a church
-open to your people can take you in.
+Every new character starts with no faith, priests and paladins too. To take one up, find a
+living [altar](altars-forges-springs.md#altars) of a faith open to you and
+[pray](abilities.md#ability-pray) there (see
+[Taking up a faith](altars-forges-springs.md#taking-up-a-faith)). The faith of your people is
+always open to you, and some peoples have others besides (the table below). Once you have a
+faith, the only way to change it is to turn heretic (see
+[Heresy](altars-forges-springs.md#heresy-the-other-sides-altar)).
 
-Two classes need a certain kind of faith, so they are closed to peoples whose faith is the wrong
-kind. A [paladin](class-paladin.md) is a knight of a church of the Light. A
-[priest](class-priest.md) serves a god of the Light or of the dark, so no goblin or lizardfolk
-can be a priest: the Big Ones and the Frogs Beyond are neither. Every other class takes any
-faith.
+Until you have a faith, no god hears you. Pray away from an altar does nothing and costs
+nothing ("You cannot: you have no god yet."). The gifts a god gives through a priest or a
+paladin wait too: see [the paladin](class-paladin.md) and [the priest](class-priest.md).
+
+Two classes need a certain kind of faith, so they are closed to peoples whose own faith is the
+wrong kind. A [paladin](class-paladin.md) is a knight of a church of the Light, and may take up
+only a faith of the Light. A [priest](class-priest.md) serves a god of the Light or of the dark,
+so no goblin or lizardfolk can be a priest: the Big Ones and the Frogs Beyond are neither. Every
+other class may take up any faith open to its people.
 
 Your faith changes none of your stats, skills, or rolls. It decides who hears your
 [prayers](prayer.md#who-answers): the Light, the dark powers, or nothing at all. A faith that
 nothing answers leaves you with no prayer away from an altar.
 
-Each people's own faith, and the other churches that may take one of them in:
+Each people's own faith, and the other churches open to them:
 
 {{#include generated/race-faiths.md}}
 

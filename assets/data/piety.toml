@@ -1,7 +1,7 @@
 # Piety (docs/dev/piety.md): what each god thinks of the player, a hidden score per faith. The
-# type holds -100000 to 100000, but play happens within -`normal` to `normal`: every move (a deed)
-# stops at those ends; what lies beyond is kept for something rare later. Every number
-# is hidden in the game and stated in the wiki.
+# type holds -100000 to 100000, but play happens within `least` to `most` (-200 to 5000, #2812):
+# every move (a deed) stops at those ends; what lies beyond is kept for something rare later.
+# Every number is hidden in the game and stated in the wiki.
 #
 # A score starts at 0, or for the player's own faith at their class's `piety` (classes/: the
 # priest's 20, the paladin's 40). Deeds move it by their worth, whole (no diminishing): each
@@ -16,7 +16,8 @@
 # docs/dev/localization.md "Lines of data"); a faith may say each standing its own way
 # (`[faith.piety.words]`). `rise` is said when the score rises into the band, `fall` when it falls
 # into it; `words` is the abilities menu's clause on Pray while the band is not `heard`.
-normal = 1000
+least = -200
+most = 5000
 heresy = 300
 
 # Worship (world/faith/worship.rs, the design docs/design/sacrifice.md §2.5): a prayer at a living
@@ -43,7 +44,7 @@ daily = 1
 # things are worth in gold (`Stack::value`: magic not counted; a coin of `coins` at that many to a
 # gold coin; a corpse `corpse` gold a level of its creature, a living one `living`), each times
 # its row's `worth` percent; it buys a point of piety per `gold` (rounded down, never past
-# `normal`) and eases the prayer strain by `ease` percent of that (never below 0). From `great`
+# `most`) and eases the prayer strain by `ease` percent of that (never below 0). From `great`
 # piety up it is taken gladly (prayer.toml's `sacrifice_great`). It takes a prayer's time; no
 # price, no strain added, no wrath.
 #
@@ -63,14 +64,14 @@ coins = { copper_coin = 10 }
 # starts at 0; prayer.toml).
 [[band]]
 id = "chosen"
-from = 650
+from = 3250
 description = "Your god holds you above all others: it answers your prayers."
 words = "Your god holds you above all others."
 rise = "You feel your god's gaze rest upon you."
 
 [[band]]
 id = "exalted"
-from = 350
+from = 1750
 description = "Your god holds you high: it answers your prayers."
 words = "Your god holds you high."
 rise = "You feel your god lift you up."
@@ -78,7 +79,7 @@ fall = "You feel your god's gaze move from you."
 
 [[band]]
 id = "blessed"
-from = 150
+from = 750
 description = "Your god is pleased with you: it answers your prayers."
 words = "Your god is pleased with you."
 rise = "You feel your god's blessing upon you."
@@ -86,7 +87,7 @@ fall = "You feel your god's regard dim."
 
 [[band]]
 id = "favoured"
-from = 50
+from = 250
 description = "Your god hears you gladly: it answers your prayers."
 words = "Your god hears you gladly."
 rise = "You feel your god's regard warm."
@@ -102,7 +103,7 @@ fall = "You feel your god's regard cool."
 
 [[band]]
 id = "unheard"
-from = -250
+from = -50
 description = "Your god is silent: a prayer takes its time and nothing answers, and nothing is taken."
 words = "Your god is far from you."
 rise = "You feel your god's anger ease."

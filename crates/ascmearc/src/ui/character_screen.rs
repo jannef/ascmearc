@@ -776,9 +776,13 @@ mod tests {
     use ascmearc_core::{Action, Dir, Positions, World};
     use std::sync::Arc;
 
+    /// The showcase's thief, professing the Mynster (everyone starts faithless, #2810: the
+    /// sheet's faith rows come with one held).
     fn showcase() -> World {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
-        World::new(content, "showcase", None).expect("world")
+        let mut world = World::new(content, "showcase", None).expect("world");
+        world.apply(&Action::Profess("mynster".into()));
+        world
     }
 
     fn text(console: &Console) -> Vec<String> {

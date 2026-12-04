@@ -22,7 +22,7 @@
 //! - **An offering**: worth its things' worth in gold (`[sacrifice]`, [`SacrificeRules::worth`]:
 //!   a stack's value, magic not counted, a coin of `coins` at its rate, a corpse `corpse` gold a
 //!   level of its creature; a living creature `living` gold a level), each times its row's
-//!   percent; it buys a point of piety per `gold` (never past the normal range) and eases the
+//!   percent; it buys a point of piety per `gold` (never past the play range) and eases the
 //!   strain by `ease` percent of that. The `sacrifice` line (`sacrifice_great` from `great`
 //!   piety), then `spurned` if anything was left; a band crossed says its note. No price, no
 //!   strain added, no wrath, no draw.
@@ -154,7 +154,7 @@ impl World {
             self.divine_wrath(Trigger::Offence, line, offence.least, events);
             return Some(spent);
         }
-        let gained = rules.piety(worth, piety.normal);
+        let gained = rules.piety(worth, piety.most);
         let line = match gained >= rules.great {
             true => "sacrifice_great",
             false => "sacrifice",

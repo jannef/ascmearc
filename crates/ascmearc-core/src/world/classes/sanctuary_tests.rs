@@ -26,6 +26,8 @@ fn priest_on(scenario: &str, level: u8) -> World {
     let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
     w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
     w.player_mut().alignment = Some(Score::new(0));
+    // Everyone starts faithless (#2810), and Sanctuary waits for a faith.
+    crate::test_support::profess(&mut w, "mynster");
     reach(&mut w, level);
     w
 }
@@ -263,7 +265,7 @@ fn sanctuary_saves_and_replays_the_same() {
     let mut replay = Replay::new(&w);
     let factor = Factor::of(w.content(), Some(&spec));
     let need = w.content().experience().threshold_for(50, factor);
-    let actions = format!("xp:{need} levelup:auto use:sanctuary wait*5");
+    let actions = format!("profess:mynster xp:{need} levelup:auto use:sanctuary wait*5");
     for action in parse_actions(&actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);

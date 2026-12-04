@@ -2,7 +2,7 @@
 # greyed-out row and in a refusal's `reason` ("Et voi: {reason:bare}."). Roles as in English:
 # `status` a status, `skill` a skill, `name` a resource (phrases); `words` a line of data.
 
-faithless = { text = "et tunnusta mitään uskoa", of = "8cfb01" }
+faithless = { text = "sinulla ei ole vielä jumalaa", of = "e61e57" }
 familiar_lives = { text = "apurieläimesi elää yhä", of = "f835df" }
 fires_by_itself = { text = "laukeaa itsestään", of = "40aaf5" }
 have_companion = { text = "sinulla on jo seuralainen", of = "52a637" }

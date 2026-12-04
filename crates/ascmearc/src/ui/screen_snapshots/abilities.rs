@@ -151,8 +151,8 @@ cases! {
         keys: Some("Down"),
         ..BASE
     },
-    // A priest at level 1 (#886): the prayer by the band of favour of the start's standing,
-    // Heard (Bede), in the Faith group (#2179), chosen, its description below (#2204).
+    // A priest at level 1 (#886), faithless as everyone starts (#2810): Pray in the Faith group
+    // (#2179), greyed with why ("you have no god yet"), chosen, its description below (#2204).
     abilities_priest_1: Case {
         name: "abilities-priest-1",
         character: Some("human,male,priest"),
@@ -169,7 +169,8 @@ cases! {
         name: "abilities-priest-60",
         character: Some("human,male,priest"),
         kit: true,
-        actions: "xp:20000000 levelup:auto",
+        // Of the Mynster, as if taken up at its altar (#2810: everyone starts faithless).
+        actions: "profess:mynster xp:20000000 levelup:auto",
         screen: Some("abilities"),
         keys: Some("Down Down Down"),
         ..BASE
@@ -181,7 +182,7 @@ cases! {
         name: "abilities-priest-dark-60",
         character: Some("drow,female,priest"),
         kit: true,
-        actions: "xp:20000000 levelup:auto",
+        actions: "profess:weaver xp:20000000 levelup:auto",
         screen: Some("abilities"),
         ..BASE
     },
@@ -192,7 +193,7 @@ cases! {
         scenario: "shrine",
         character: Some("drow,female,priest"),
         kit: true,
-        actions: "xp:20000000 levelup:auto move:S move:S",
+        actions: "profess:weaver xp:20000000 levelup:auto move:S move:S",
         screen: Some("abilities"),
         keys: Some("Enter"),
         ..BASE
@@ -204,7 +205,7 @@ cases! {
         scenario: "shrine",
         character: Some("drow,female,priest"),
         kit: true,
-        actions: "xp:20000000 levelup:auto move:S move:S use:defile use:defile move:N move:N move:N open:N move:N*3",
+        actions: "profess:weaver xp:20000000 levelup:auto move:S move:S use:defile use:defile move:N move:N move:N open:N move:N*3",
         screen: Some("abilities"),
         keys: Some("Enter"),
         ..BASE
@@ -223,7 +224,7 @@ cases! {
     abilities_menu_heresy: Case {
         name: "abilities-menu-heresy",
         scenario: "shrine",
-        actions: "move:E*9 move:N open:N move:N*3",
+        actions: "profess:mynster move:E*9 move:N open:N move:N*3",
         screen: Some("abilities"),
         keys: Some("Down"),
         ..BASE
@@ -236,8 +237,8 @@ cases! {
         scenario: "shrine",
         character: Some("human,male,priest"),
         kit: true,
-        actions: "piety:1000 afflict:poisoned pray afflict:poisoned pray afflict:poisoned pray \
-                  piety:400 move:W*9 move:N open:N move:N*3",
+        actions: "profess:mynster piety:1000 afflict:poisoned pray afflict:poisoned pray afflict:poisoned pray \
+                  piety:2000 move:W*9 move:N open:N move:N*3",
         screen: Some("abilities"),
         keys: Some("Down"),
         ..BASE
@@ -330,7 +331,8 @@ cases! {
         character: Some("human,male,paladin"),
         // Seed 12: a Unicorn-born paladin (#272: Good, and a Birth sign gift in the menu).
         seed: Some(12),
-        actions: "xp:66667 levelup:auto use:lay_on_hands",
+        // Of the Mynster, as if taken up at its altar (#2810: everyone starts faithless).
+        actions: "profess:mynster xp:66667 levelup:auto use:lay_on_hands",
         screen: Some("abilities"),
         ..BASE
     },

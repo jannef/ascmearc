@@ -16,7 +16,9 @@
 //!    corridors, the cloisters); the rooms near it are left out.
 //! 4. **Doors**: a spanning tree over the rooms that share a wall, in a drawn order; one to three
 //!    doors from each quarter onto each corridor beside it; a door onto the core for a part a
-//!    vault cut off (a part that cannot have one is left as rock); and now and then a door
+//!    vault cut off (a part that cannot have one is joined to the nearest room that is by a
+//!    passage through the rock, as a vault entrance is; one shut in by vaults and the edge is
+//!    left as rock); and now and then a door
 //!    between neighbours, for loops. A room with a door onto a corridor is mostly a chapel,
 //!    else tombs, a store, or an ossuary; one inside mostly a store, else tombs or an ossuary;
 //!    the largest inner room of a quarter is a chapter house one time in two. A door is the
@@ -267,6 +269,9 @@ struct Plan {
     width: i32,
     /// The entrances of the vaults stamped, each with the way out.
     vault_doors: Vec<(Pos, Dir)>,
+    /// Passages through the rock, each from a part no door could join to the core into a room
+    /// joined to it (`join_plan`), cell by cell.
+    tunnels: Vec<Vec<Pos>>,
     /// Whether the east end lies lower (else the west end).
     low_east: bool,
 }
@@ -312,6 +317,7 @@ pub(super) fn build(
     for (a, b, at, door) in doors {
         open_as(canvas, &mut plan, (a, b), at, door);
     }
+    dig(canvas, &mut plan);
     join_vaults(canvas, &mut plan)?;
     furnish(canvas, rng, &plan, stones, p);
     fall(canvas, rng, &mut plan, stones, p.ruin);
@@ -402,6 +408,7 @@ fn lay_out(canvas: &mut Canvas, rng: &mut Rng, needs: Needs, p: &MinsterParams) 
         centre: Pos::new(cx, cy),
         width: w,
         vault_doors,
+        tunnels: Vec::new(),
         low_east: false,
     };
     let mut last = None;
@@ -636,8 +643,10 @@ fn join_plan(canvas: &Canvas, rng: &mut Rng, plan: &mut Plan, p: &MinsterParams)
         }
     }
     // A part cut off from the core (by a vault, a garth, or the central room) gets a door onto
-    // it if it can; else it is left as rock.
+    // it if it can; else a passage through the rock into the nearest room joined to it; else
+    // (shut in by vaults and the edge) it is left as rock.
     let mut kept = vec![true; n];
+    let mut tunnels = Vec::new();
     for i in 0..n {
         if root(&mut sets, i) == CENTRE {
             continue;
@@ -651,6 +660,9 @@ fn join_plan(canvas: &Canvas, rng: &mut Rng, plan: &mut Plan, p: &MinsterParams)
             .collect();
         if let Some(&k) = rng.pick(&ways) {
             doors.push(join(&mut sets, k, rng));
+        } else if let Some(path) = tunnel(canvas, plan, &mut sets, part) {
+            tunnels.push(path);
+            sets[part] = CENTRE;
         } else {
             for (j, keep) in kept.iter_mut().enumerate() {
                 if root(&mut sets, j) == part {
@@ -690,6 +702,7 @@ fn join_plan(canvas: &Canvas, rng: &mut Rng, plan: &mut Plan, p: &MinsterParams)
         }
     }
     plan.rooms = rooms;
+    plan.tunnels = tunnels;
     // (A part left out takes its own doors, and a cloister its arcade and garth, with it: a
     // pillar left in the rock would fall to rubble no way reaches.)
     let rooms = &plan.rooms;
@@ -713,6 +726,33 @@ fn join_plan(canvas: &Canvas, rng: &mut Rng, plan: &mut Plan, p: &MinsterParams)
             (a, b, at, door_for(canvas, rng, plan.rooms[into].kind))
         })
         .collect()
+}
+
+/// The cheapest passage through the rock from the floor of `part` (a set of `sets`) into a room
+/// joined to the core, as a vault entrance's (`join_vaults`); `None` if there is none.
+fn tunnel(canvas: &Canvas, plan: &Plan, sets: &mut [usize], part: usize) -> Option<Vec<Pos>> {
+    let of: Vec<usize> = (0..plan.rooms.len()).map(|j| root(sets, j)).collect();
+    let floors = |set: usize| {
+        (plan.rooms.iter().zip(&of))
+            .filter(move |(_, s)| **s == set)
+            .flat_map(|(r, _)| r.cells())
+            .filter(|p| plan.floor_at(*p))
+    };
+    let starts: Vec<(Pos, u32)> = floors(part).map(|p| (p, 0)).collect();
+    let cost = |p: Pos| {
+        if !canvas.is_inner(p) || canvas.is_stamped(p) {
+            None
+        } else if plan.floor_at(p) {
+            Some(1)
+        } else {
+            Some(3)
+        }
+    };
+    let goal = |p: Pos| {
+        plan.floor_at(p) && (plan.rooms.iter().zip(&of)).any(|(r, s)| *s == CENTRE && r.floor(p))
+    };
+    let (w, h) = (canvas.width(), canvas.height());
+    cheapest_path(w, h, &starts, cost, goal, 2)
 }
 
 /// The set `i` belongs to (a union–find root), halving the path.
@@ -832,6 +872,33 @@ fn door_for(canvas: &Canvas, rng: &mut Rng, kind: Kind) -> TerrainId {
         Kind::Tomb | Kind::ChapterHouse => pal.door_open,
         Kind::Chapel if rng.chance(50) => pal.door_open,
         _ => pal.floor,
+    }
+}
+
+/// Digs the plan's passages through the rock (`join_plan`): where one leaves or comes into a
+/// room is one of its doors.
+fn dig(canvas: &mut Canvas, plan: &mut Plan) {
+    let (floor, void) = (canvas.pal.floor, canvas.pal.void);
+    for path in plan.tunnels.clone() {
+        for pair in path.windows(2) {
+            let [from, to] = [pair[0], pair[1]];
+            if canvas.get(to) == void {
+                canvas.set(to, floor);
+            }
+            let Some(way) = Dir::ALL.into_iter().find(|d| from.step(*d) == to) else {
+                continue;
+            };
+            if let Some(i) = plan.room_at(from)
+                && !plan.rooms[i].contains(to)
+            {
+                plan.rooms[i].doors.push((to, way));
+            }
+            if let Some(i) = plan.room_at(to)
+                && !plan.rooms[i].contains(from)
+            {
+                plan.rooms[i].doors.push((from, way.opposite()));
+            }
+        }
     }
 }
 
@@ -1345,3 +1412,7 @@ fn special_rooms(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, up_room: usize
         special::place(canvas, rng, SpecialRoom::rect(effect, min, max), whole);
     }
 }
+
+#[cfg(test)]
+#[path = "minster_plan_tests.rs"]
+mod plan_tests;

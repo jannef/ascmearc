@@ -7,7 +7,8 @@
 # (`skill:<id>`), `name` a resource's (`resource:<id>`); `words` a resource's `lacking`, a line of
 # data (`resources:resource.<id>.lacking`, "you have not the rage for it").
 
-faithless = "you profess nothing"
+# Pray and the faith-bound gifts (Smite, Lay on hands, ...) without a faith (#2810).
+faithless = "you have no god yet"
 familiar_lives = "your familiar lives"
 fires_by_itself = "fires by itself"
 have_companion = "you already have a companion"

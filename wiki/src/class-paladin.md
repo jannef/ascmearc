@@ -13,6 +13,12 @@ Spend it from the [abilities menu](abilities.md#the-abilities-menu) (`a`) on
 [Lay on hands](#talent-lay-on-hands), hit points back at once. Your few spells come from level 6.
 A deed that moves you toward evil empties your zeal (see [Alignment](alignment.md)).
 
+You start with no [faith](character.md#your-faith), and your god's gifts wait for one. Until you
+take up a faith of the Light at its [altar](altars-forges-springs.md#taking-up-a-faith), the
+smites, Lay on hands, and Holy radiance cannot be used ("You cannot: you have no god yet."),
+Retribution and Holy wrath do nothing, and [Consecrate](abilities.md#ability-consecrate) is not
+even listed. Your spells and the rest of your gifts work from the start.
+
 ## Levels
 
 {{#include generated/class-levels.md:paladin}}

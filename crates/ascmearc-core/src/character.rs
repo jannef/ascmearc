@@ -60,9 +60,7 @@
 //! (and its replay) is reproduced by its scenario, seed, and character.
 
 use crate::alignment::Score;
-use crate::content::{
-    ClassDef, Content, CreatureId, FaithId, RaceDef, ScenarioDef, Sign, WeaponSkillId,
-};
+use crate::content::{ClassDef, Content, CreatureId, RaceDef, ScenarioDef, Sign, WeaponSkillId};
 use crate::kit::{self, Pack};
 use crate::lang::Arg;
 use crate::rng::Rng;
@@ -417,8 +415,6 @@ pub struct Start {
     /// The starting alignment score: the race's plus the class's plus the
     /// birth animal's nudge, kept on the scale.
     pub alignment: Score,
-    /// The faith the character professes (`None` without faiths).
-    pub faith: Option<FaithId>,
     pub character: Character,
     /// The starting kit: what the class, the race, and the sign give (a scenario may add to it
     /// or leave it out, [`kit::starting_pack`]).
@@ -445,12 +441,6 @@ impl CharacterSpec {
     pub fn with_talents(mut self, talents: Vec<String>) -> Self {
         self.talents = talents;
         self
-    }
-
-    /// The faith the character starts with: the faith of their people, the race's `faith`
-    /// (#2566; `None` without faiths). An error for an unknown race.
-    pub fn faith(&self, content: &Content) -> Result<Option<FaithId>, String> {
-        Ok(self.race(content)?.faith)
     }
 
     /// The race, or why there is none.
@@ -492,7 +482,6 @@ impl CharacterSpec {
     pub fn start(&self, content: &Content, seed: u64, today: GameTime) -> Result<Start, String> {
         let race = self.race(content)?;
         let class = self.class(content)?;
-        let faith = self.faith(content)?;
         let raised = self.gender.raises(seed);
         let born = birth(race, seed, today);
         let horoscope = content.horoscope();
@@ -540,7 +529,6 @@ impl CharacterSpec {
                     .saturating_add(class.alignment)
                     .saturating_add(nudge),
             ),
-            faith,
             kit: kit::roll(content, &character, &trained, seed),
             character,
         })
@@ -1241,17 +1229,8 @@ mod tests {
     }
 
     #[test]
-    fn the_faith_is_the_races_and_a_class_its_faith_fails_is_closed_to_them() {
+    fn a_class_its_peoples_faith_fails_is_closed_to_them() {
         let content = content();
-        let faith = |text: &str| {
-            let id = spec(text).faith(&content).expect("known").expect("a faith");
-            content.faith(id).id.clone()
-        };
-        // Everyone starts with the faith of their people (#2566), whatever the class.
-        assert_eq!(faith("human,male,warrior"), "mynster");
-        assert_eq!(faith("drow,female,priest"), "weaver");
-        assert_eq!(faith("goblin,male,warrior"), "big_ones");
-        assert_eq!(faith("dwarf,male,paladin"), "spark");
         // A class whose `faith` the race's own fails is closed to the race: the Big Ones and the
         // Frogs have no face, so no goblin or lizardfolk priest.
         let refused = |text: &str| spec(text).check_open(&content).err();
@@ -1280,9 +1259,8 @@ mod tests {
                 }
             }
         }
-        // The start carries it.
+        // The start carries no faith (#2810: everyone starts faithless), nor does the spec.
         let start = start(&content, "human,male,priest", 3);
-        assert_eq!(content.faith(start.faith.expect("a faith")).id, "mynster");
         let json = serde_json::to_string(&start.character.spec).expect("serializes");
         assert!(!json.contains("faith"), "{json}");
     }

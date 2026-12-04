@@ -208,7 +208,8 @@ impl World {
     }
 
     /// `blow` by `attacker` on `target` with Holy wrath's die added when it hit and its holder's
-    /// wrath falls there (the unholy; with Avatar, any target): of the blow's kind, resisted but
+    /// wrath falls there (the unholy; with Avatar, any target), while its holder has a faith: of
+    /// the blow's kind, resisted but
     /// never soaked, as an `extra_damage`'s, and no zeal.
     pub(in crate::world) fn holy_wrathed(
         &mut self,
@@ -225,7 +226,8 @@ impl World {
         ) else {
             return blow;
         };
-        if by.talents.is_empty() {
+        // A god's gift: nothing without a faith (#2810).
+        if by.talents.is_empty() || by.faith.is_none() {
             return blow;
         }
         let mods = by.talent_mods(&self.content);
@@ -275,7 +277,7 @@ impl World {
 impl World {
     /// Retribution (the paladin design §6.4; `Cue::Attacked`, `free_blow.rs`): hostile
     /// `attacker`'s melee attack on `target` is over and landed a blow (`hit`). When `target` is
-    /// the player, holding Retribution and its cost, within its bands, not off guard, and the
+    /// the player, with a faith, holding Retribution and its cost, within its bands, not off guard, and the
     /// attacker still stands beside them, the cost is spent and their smite (the dice, the aim,
     /// the unholy die; no mode's rider) answers it, free but for one exertion. Unanswered, it is
     /// silent: no line, nothing spent. No draw while deciding.
@@ -292,6 +294,8 @@ impl World {
         }
         let content = self.content.clone();
         let (me, them) = (self.state.player(), self.state.actors.get(&attacker)?);
+        // A god's gift: silent without a faith (#2810).
+        me.faith?;
         let cost = me.talent_mods(&content).faith.retribution?;
         let beside = me.level == them.level && me.pos.chebyshev(them.pos) == 1;
         let hostile = self.stance(player, attacker) == crate::content::Stance::Hostile;

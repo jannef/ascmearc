@@ -433,6 +433,18 @@ fn step_toward(w: &mut World, replay: &mut Replay, to: Pos) {
     let me = w.state.player();
     let seen = (w.perception().actors().iter())
         .any(|a| a.id != player && w.stance(player, a.id) == Stance::Hostile);
+    // Hurt with a foe in sight: a potion of full healing, while there is one.
+    let potion = content
+        .object_id("potion_of_full_healing")
+        .expect("the potion");
+    let flask = (me.inventory.iter()).position(|s: &Stack| s.object == potion);
+    if let Some(i) = flask.filter(|_| seen && me.hp * 10 < me.max_hp(&content) * 4) {
+        let text = format!("eat:{}", crate::action::position_text(i));
+        let action = parse_actions(&text).expect("eat").remove(0);
+        w.apply(&action);
+        replay.push(&action, w);
+        return;
+    }
     if !seen && me.hp * 10 < me.max_hp(&content) * 7 {
         let action = parse_actions("rest:1h").expect("rest").remove(0);
         w.apply(&action);
@@ -494,7 +506,9 @@ fn play(w: &mut World, replay: &mut Replay, actions: &str) {
 }
 
 /// The start of both replays: on the plain with the quarrel given (`quest_given`, as Ordgar would
-/// give it), a fighter strong enough for the stair, the lantern lit.
+/// give it), a fighter strong enough for the stair, the lantern lit, and potions of full healing
+/// for the wizards' missiles (since #2807 the class adds no hit points, and the walker died to
+/// Ordgar's; wished for, an action, so it replays).
 fn ready() -> (World, Replay) {
     let mut w = World::new(builtin(), "steorratorr", None).expect("the plain");
     let mut replay = Replay::new(&w);
@@ -504,7 +518,7 @@ fn ready() -> (World, Replay) {
         &format!(
             "quest_done:taken_under_the_hill quest_done:rowan_for_the_wizard \
              quest_given:{QUARREL} xp:600000 levelup:auto weapon:long_blades:100 \
-             weapon:sword_and_board:100 use_tool"
+             weapon:sword_and_board:100 wish:potion_of_full_healing:5 use_tool"
         ),
     );
     (w, replay)

@@ -26,10 +26,10 @@
 #                 own character, for development and tests (default false)
 #   faith         the face the character's faith must have (../faiths/): "holy" (the
 #                 paladin) or "any", any face but none (the priest); default none, any faith.
-#                 Everyone starts with the faith of their people (../races.toml), so the class is
-#                 closed to every race whose own faith fails it, as if `races_not` named the race
-#                 (no goblin or lizardfolk priest), and a heretic is taken in only by a church
-#                 that fits
+#                 Everyone starts faithless and takes up a faith open to their people
+#                 (../races.toml) at its altar; the class is closed to every race whose own faith
+#                 fails it, as if `races_not` named the race (no goblin or lizardfolk priest), and
+#                 only a church that fits takes the character in (at its altar or by heresy)
 #   stats        adjustments to the starting scores by stat id (strength, dexterity, toughness,
 #                 intelligence, willpower, presence; a missing one 0): a number (`1`) or
 #                 dice (`"1d3+1"`), rolled in the background when the character is made,
@@ -42,8 +42,6 @@
 #   alignment     the class's part of a new character's hidden alignment score (alignment.toml;
 #                 -1000 evil to 1000 good, default 0), added to the
 #                 race's: paladins start Good, thieves and witches Callous, everyone else Neutral
-#   piety         where the character's hidden piety with their own faith starts
-#                 (../piety.toml; default 0): the priest's 20, the paladin's 40
 #   skills        the skills the class trains (skills/), by skill id: dice
 #                 (`"2d6+10"`) or a number, rolled when the character is made; added to the
 #                 race's. Each class has a few skills it is known

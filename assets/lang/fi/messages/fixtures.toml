@@ -1,6 +1,7 @@
 # The fixtures of a level (`world/fixtures/`); the roles as in `en/messages/fixtures.toml`.
 # `verb` is a damage type's verb, a line of data taking a partitive object.
 
+altar_closed = { text = "Tämä jumala ei ota sinua omakseen.", of = "d0829e" }
 altar_fire_harmless = { text = "Alttarin tuli huuhtoo ylitsesi vahingoittamatta.", of = "c2264b" }
 altar_fire_hits = { text = "Alttarin tuli {verb:bare} {who:counted_par}.", of = "37789a" }
 altar_fire_hits_you = { text = "Alttarin tuli {verb:bare} sinua.", of = "58e8ae" }
@@ -8,6 +9,7 @@ altar_gutters = { text = "Alttarin hehku lepattaa ja sammuu.", of = "3ec4df" }
 altar_not_yours = { text = "Tämä ei ole jumalasi alttari.", of = "9c1549" }
 altar_slay = { text = "Surmaat {who:acc} alttarilla.", of = "e18325" }
 altar_spent = { text = "Mikä täällä kuunteli, on lakannut kuuntelemasta.", of = "3570a9" }
+altar_take_up = { text = "Rukoilla tässä on ottaa tämän jumalan usko omaksesi.", of = "cd4b72" }
 bear_the_mark = { text = "Kannat merkkiä {talent:bare}.", of = "f0e96a" }
 blow_meets_glass = { text = "Iskusi osuu vain lasiin.", of = "98fec5" }
 chest_blown_apart = { text = "{chest:Nom} räjähtää kappaleiksi!", of = "167ce3" }

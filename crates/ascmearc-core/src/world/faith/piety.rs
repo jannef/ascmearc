@@ -1,13 +1,12 @@
 //! Piety's rules (#2181, `docs/dev/piety.md`): what the player's god thinks of them.
 //!
 //! - **The score**: `Progress::piety`, a [`Piety`] per faith, saved and left out while empty; an
-//!   entry appears the first time a god has an opinion (the player's own at the start when their
-//!   class gives it a starting value: [`World::vow`]). A score with no entry is where it
-//!   starts.
+//!   entry appears the first time a god has an opinion. A score with no entry is 0, where every
+//!   score starts (#2810: no class starts with a vow).
 //! - **Deeds**: [`World::please`] (from `player_did`, `quest_done`) and [`World::please_kill`]
 //!   (from `judge_kill`) add the deed's worth to the player's faith's score: its merged table
 //!   (`content/piety.rs`: the side's base and the faith's own), linearly, stopped at the ends of
-//!   the normal range ([`PietyRules::moved`]). A band crossed says its line as a note.
+//!   the play range ([`PietyRules::moved`]). A band crossed says its line as a note.
 //! - **Prayer**: an answered prayer pays its price ([`World::pay_piety`], `pray.rs`), the same
 //!   way; worship (`worship.rs`) adds a little, up to its cap.
 //! - **Nothing else moves it**: no time passing, no drift back toward the start (the owner,
@@ -27,8 +26,7 @@ use crate::world::{Spent, World};
 use std::collections::BTreeMap;
 
 /// Where the player stands with `faith` by the scores `piety`: its band; `heard` without the
-/// rules or for a faith that notices nothing (a missing score is 0, or where it starts: a vow's
-/// start is written when the run begins).
+/// rules or for a faith that notices nothing (a missing score is 0).
 pub(crate) fn standing_of(
     content: &Content,
     piety: &BTreeMap<FaithId, Piety>,
@@ -71,34 +69,11 @@ pub struct PietyRow {
 }
 
 impl World {
-    /// Where the player's score with `faith` starts: their class's `piety` for their own faith,
-    /// 0 for any other god.
-    pub(in crate::world) fn piety_start(&self, faith: FaithId) -> i32 {
-        if self.state.player().faith != Some(faith) {
-            return 0;
-        }
-        (self.state.character.as_ref())
-            .and_then(|c| self.content.class(&c.spec.class))
-            .map_or(0, |c| c.piety)
-    }
-
-    /// The player's score with `faith`: its entry, else where it starts.
+    /// The player's score with `faith`: its entry, else 0, where every score starts (#2810: no
+    /// class starts with a vow).
     fn piety_of(&self, faith: FaithId) -> Piety {
         let saved = self.state.progress.piety.get(&faith).copied();
-        saved.unwrap_or_else(|| Piety::new(self.piety_start(faith)))
-    }
-
-    /// A run begins: the player's own faith's score is written where it starts, if their class
-    /// gives it a starting value (a vow) and the faith notices anything.
-    pub(in crate::world) fn vow(&mut self) {
-        let Some(faith) = self.state.player().faith else {
-            return;
-        };
-        let noticed = (self.content.piety()).is_some_and(|r| r.table(faith).is_some());
-        let start = self.piety_start(faith);
-        if noticed && start != 0 {
-            self.state.progress.piety.insert(faith, Piety::new(start));
-        }
+        saved.unwrap_or(Piety::new(0))
     }
 
     /// The player did `deed`: their god adds its worth to its opinion (module docs).
@@ -126,13 +101,13 @@ impl World {
         });
     }
 
-    /// The player's score with `faith` now (where it starts without an entry).
-    pub(super) fn piety_score(&self, faith: FaithId) -> i32 {
+    /// The player's score with `faith` now (0 without an entry).
+    pub(in crate::world) fn piety_score(&self, faith: FaithId) -> i32 {
         self.piety_of(faith).value()
     }
 
     /// An answered prayer's price (`world/faith/pray.rs`): `price` taken off the player's score
-    /// with `faith`, whole, below 0 too, stopped only at the end of the normal range. Nothing for
+    /// with `faith`, whole, below 0 too, stopped only at the end of the play range. Nothing for
     /// a faith that notices nothing.
     pub(super) fn pay_piety(&mut self, faith: FaithId, price: i32) {
         self.please_god(faith, |_| -price);

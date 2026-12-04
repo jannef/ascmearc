@@ -89,7 +89,10 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   page's own save-on-hide listener, `storage.rs`, writes the run's latest turn) before and after
   the key and comparing the save (a synthetic `pagehide` would not do: winit takes it as the page
   unloading and stops the game). Each walk fails with a
-  message after a bounded number of tries. Then four more turns (turn 5), a reload, Continue,
+  message after a bounded number of tries. Each key waits for the page's next two animation
+  frames, so the game has read it before the next is pressed (`xtask/web-driver.mjs`: on
+  SwiftShader a frame can take longer than any fixed pause, and two keys read in one frame go to
+  one screen). Then four more turns (turn 5), a reload, Continue,
   and a check that the run resumed at turn 5 (the game's log line `resumed <id> at turn 5`);
   then Save and quit to menu from the pause menu (the web's has no Quit, #2590), and Continue again. Writes
   `target/xtask/web-smoke.png` and the browser's console log `target/xtask/web-smoke.log`; fails
@@ -937,7 +940,7 @@ wedge:DIR heal[:ID[:DIR]] intimidate:X,Y pray forage temper:LETTER whittle:LETTE
 salvage:LETTER rig:ID:DIR decipher:LETTER drink use:ID[:DIR|:X,Y] chat:DIR ask:DIR:TOPIC
 steal:DIR tame:DIR sing:ID throw_voice:X,Y order:follow|stay|hunt:X,Y rest:GOAL encounter:CHOICE
 parting:CHOICE stance:NAME vision:PROFILE talent:ID[:CHOICE] advance:SKILL levelup:auto xp:N piety:N
-call:ID weapon:SKILL:N skip:DURATION weather:KIND spawn ally:CREATURE[:N[:DURATION]]
+profess:ID call:ID weapon:SKILL:N skip:DURATION weather:KIND spawn ally:CREATURE[:N[:DURATION]]
 summon:CREATURE[@X,Y][:N] wish:ITEM[:N] meet:ENTRY[:OUTCOME]
 effect:ID@X,Y[>X,Y] zone:KIND@X,Y,R identify[:LETTERS] afflict:STATUS drain:N resource:ID
 infect:DISEASE reveal:ID lure:ID quest_done:ID quest_given:ID travel:LEVEL gift:ID rescind:ID quest_roll:ID:TARGET freeze:X,Y,R
@@ -1237,9 +1240,13 @@ None takes game time unless said.
 - `levelup:auto` spends every choice due with the first the player may take.
 - `xp:2500` grants experience with the levels it brings (`xp:461` brings a 100 % character to
   level 3).
-- `piety:400` sets the player's piety with their own faith to that score, negative too (a band
-  of favour without the deeds: 400 is Exalted, `docs/dev/piety.md`), with no band note;
+- `piety:2000` sets the player's piety with their own faith to that score, negative too (a band
+  of favour without the deeds: 2000 is Exalted, `docs/dev/piety.md`), with no band note;
   refused without a faith.
+- `profess:mynster` makes the player profess that faith (an id in `data/faiths/`) from now on,
+  as if taken up at its altar (#2810: everyone starts faithless), their score with it untouched;
+  refused for an unknown faith. For a test, replay, or capture of prayer or a god's gifts without
+  walking to an altar.
 - `weapon:long_blades:50`: a weapon skill or style at that value, 0 to 999, and saying what it
   teaches, as a step risen would (docs/dev/weapon-abilities.md).
 - `skip:DURATION` skips hours of game time (the dev hour skip; F6 records `skip:1h`).

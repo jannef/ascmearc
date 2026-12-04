@@ -323,7 +323,7 @@ fn a_closed_church_or_a_paladin_is_never_taken_in_but_pays_the_hit_and_the_roll(
 #[test]
 fn heresy_asks_nothing_and_is_never_refused_free() {
     // Unhurt (nothing to pray for), Unheard, or tired: each still the act, a cast's time.
-    for (piety, strain) in [(500, 0), (-100, 0), (500, 400)] {
+    for (piety, strain) in [(500, 0), (-20, 0), (500, 400)] {
         let mut w = at(&closed("evil"), "warrior", "mynster", piety);
         if strain > 0 {
             let time = w.state.time;
@@ -341,9 +341,9 @@ fn heresy_asks_nothing_and_is_never_refused_free() {
 
 #[test]
 fn a_fall_into_shunned_by_sin_rolls_nothing() {
-    let mut w = at(&darks(), "warrior", "mynster", -230);
+    let mut w = at(&darks(), "warrior", "mynster", -46);
     let before = draws(&w);
     w.player_did(Deed::EatProfane);
-    assert!(piety(&w, "mynster") < -250, "Shunned");
+    assert!(piety(&w, "mynster") < -50, "Shunned");
     assert_eq!((w.state.progress.wrath, draws(&w)), (0, before));
 }
