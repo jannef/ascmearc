@@ -1,5 +1,5 @@
 //! The Ascmearc's overworld (#332; docs/design/campaign.md §5): the campaign and its map, its
-//! regions, the start on Beorggeat (a closed way back) with its arrival line, the town five
+//! regions, the start on Beorggeat (the way out, which ends the run) with its arrival line, the town five
 //! road cells east, the named locations, the two hidden entrances (nothing of them reaches
 //! perception before a reveal), the rivers crossed only at the bridge and the ford, the travel
 //! budget, and the legend's `name` and `note`.
@@ -36,6 +36,10 @@ const GROUNDLESS: Pos = Pos::new(52, 52);
 /// Dēopgang's way in, the south-west corner against Grægweall (#1434).
 const DEOPGANG: Pos = Pos::new(18, 57);
 const FENNMYNSTER: Pos = Pos::new(70, 48);
+/// Heretogaburg, the last duke's seat (#2715): on its island in Grægsæ, the south-east corner.
+const CASTLE: Pos = Pos::new(113, 56);
+/// Where the causeway to it leaves the lake's east shore.
+const SHORE: Pos = Pos::new(99, 51);
 const FYRDELF: Pos = Pos::new(97, 21);
 /// The four lairs of the wanted (the guild design §8), hidden on reserved sites.
 const LAIRS: [(&str, Pos); 4] = [
@@ -161,13 +165,14 @@ fn a_run_starts_on_beorggeat_with_its_arrival_line() {
     );
     assert_eq!(
         lines[1],
-        "The pass opens on the Ascmearc. Far to the east, Fyrbeorg smokes."
+        "The pass opens on the Ascmearc. Far to the east, Fyrbeorg smokes. Somewhere in the \
+         south-east the last duke keeps his ring."
     );
     let place = w.perception().place(PASS).expect("Beorggeat is named");
     assert_eq!(place.name, "Beorggeat");
     assert_eq!(
         place.note.as_deref(),
-        Some("The way you came; snow has closed it behind you.")
+        Some("The way you came, and the way out. Snow lies on it, but it can be crossed.")
     );
     // The starter cave is in sight from the first turn (#792).
     assert!(w.perception().is_visible(CAVE));
@@ -178,7 +183,7 @@ fn a_run_starts_on_beorggeat_with_its_arrival_line() {
 }
 
 #[test]
-fn beorggeat_is_a_closed_way_back() {
+fn beorggeat_leads_nowhere_but_out_of_the_march() {
     let map = overworld();
     assert!(map.stairs.iter().all(|s| s.pos != PASS), "no way out");
     let open: Vec<Pos> = (Dir::ALL.iter())
@@ -193,6 +198,7 @@ fn beorggeat_is_a_closed_way_back() {
     let mut w = start();
     let before = w.time();
     act(&mut w, "descend move:W move:NW move:SW");
+    // `<` on it is leaving (`depart`), never a level behind it: `ending_tests` below.
     assert_eq!(w.player_pos(), PASS);
     assert!(texts(&w).contains(&"There is nothing to explore here.".to_string()));
     assert!(
@@ -238,6 +244,7 @@ fn the_locations_are_named_and_six_cells_apart() {
             (BARROW, ("barrow", "Cealdhlāw".to_string())),
             (DEOPGANG, ("dungeon_entrance", "Dēopgang".to_string())),
             (GROUNDLESS, ("dungeon_entrance", "Grundlēas".to_string())),
+            (CASTLE, ("dungeon_entrance", "Heretogaburg".to_string())),
             (TOWN, ("town", "Cēaptūn".to_string())),
             (YARD, ("graveyard", "Līctūn".to_string())),
             (VILLAGE, ("town", "Holtwīc".to_string()))
@@ -264,6 +271,7 @@ fn the_locations_are_named_and_six_cells_apart() {
         PASS,
         TOWN,
         BARROW,
+        CASTLE,
         FENNMYNSTER,
         FYRDELF,
         VILLAGE,
@@ -395,7 +403,7 @@ fn a_run_of_the_ascmearc_replays_exactly() {
 
 #[test]
 fn the_legend_names_places_and_a_note_needs_a_name() {
-    let pass = r#""P" = { terrain = "mountain_pass", spawn = "player", name = "Beorggeat", note = "The way you came; snow has closed it behind you." }"#;
+    let pass = r#""P" = { terrain = "mountain_pass", spawn = "player", name = "Beorggeat", note = "The way you came, and the way out. Snow lies on it, but it can be crossed." }"#;
     assert!(LEVEL.contains(pass), "the pass's legend line");
     let with = |line: &str| {
         let mut files = ContentFiles::builtin();
@@ -408,4 +416,75 @@ fn the_legend_names_places_and_a_note_needs_a_name() {
     let line = r#""P" = { terrain = "mountain_pass", spawn = "player", note = "A note." }"#;
     let error = with(line);
     assert!(error.contains("a `note` needs a `name`"), "{line}: {error}");
+}
+
+#[test]
+fn the_dukes_castle_stands_on_its_island_at_the_end_of_the_causeway() {
+    assert_eq!(terrain_at(CASTLE), "dungeon_entrance");
+    assert_eq!(terrain_at(SHORE), "plains");
+    assert!(CASTLE.chebyshev(STEORRATORR) > 6, "clear of Steorratorr");
+    // The causeway: road from the shore to the island, lake on either side of it.
+    let road: Vec<Pos> = (100..=108)
+        .map(|x| Pos::new(x, 51))
+        .chain((0..4).map(|i| Pos::new(109 + i, 52 + i)))
+        .collect();
+    assert_eq!(road.len(), 13);
+    for p in &road {
+        assert_eq!(terrain_at(*p), "road", "{p}");
+    }
+    let mut w = start();
+    assert_eq!(w.perception().region(), Some("Grægweall"));
+    put_player(&mut w, CASTLE);
+    assert_eq!(w.perception().region(), Some("Grægsæ"));
+    let place = w.perception().place(CASTLE).expect("named");
+    assert_eq!(place.name, "Heretogaburg");
+    assert_eq!(
+        place.note.as_deref(),
+        Some("The seat of the dukes of Ascmearc. No banner has flown on it in living memory.")
+    );
+    // Open from the start, leading to its first floor; the duke's hall on its eighth.
+    act(&mut w, "descend");
+    assert_eq!(w.perception().level_id(), "heretogaburg:1");
+    let branch = CONTENT
+        .dungeon("heretogaburg")
+        .expect("the castle's branch");
+    assert_eq!(branch.depth, 8);
+    w.travel("heretogaburg:8", None).expect("its last floor");
+    let duke = CONTENT.creature_id("last_duke").expect("the duke");
+    assert!(
+        (w.state.actors.values()).any(|a| a.level == "heretogaburg:8" && a.creature == duke),
+        "the duke keeps his hall on the eighth floor"
+    );
+}
+
+/// The rows Beorggeat offers, best first, with the player on it carrying the ring or not and the
+/// duke slain or not.
+fn offered(ring: bool, slain: bool) -> Vec<String> {
+    let mut w = start();
+    if ring {
+        act(&mut w, "wish:unique:ducal_ring");
+    }
+    if slain {
+        w.state.quests.slay("last_duke");
+    }
+    w.perceive(&mut Vec::new());
+    assert_eq!(w.player_pos(), PASS);
+    w.ending_here().iter().map(|e| e.id.clone()).collect()
+}
+
+#[test]
+fn beorggeat_offers_the_road_home_the_ring_in_exile_and_over_beorggeat() {
+    assert_eq!(offered(false, false), ["the_road_home"]);
+    assert_eq!(offered(false, true), ["the_road_home"]);
+    assert_eq!(offered(true, false), ["the_ring_in_exile", "the_road_home"]);
+    assert_eq!(offered(true, true), ["over_beorggeat", "the_road_home"]);
+    // Off the pass, nothing: a step east onto the road.
+    let mut w = start();
+    act(&mut w, "move:E");
+    assert!(w.ending_here().is_empty());
+    // Leaving ends the run there and then, with the best row met.
+    let mut w = start();
+    act(&mut w, "wish:unique:ducal_ring depart");
+    assert_eq!(w.ending().map(|e| e.id.as_str()), Some("the_ring_in_exile"));
+    assert!(w.run_over() && w.death().is_none());
 }

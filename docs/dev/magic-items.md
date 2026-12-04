@@ -405,6 +405,16 @@ id on another rarity than unique, and a unique without its id.
   the quests that pay one (`rewarded_by`): Sigeric's Star (gold ring, item level 12, #1787) is
   placed only by Master Sigeric's pay in the wizards' quarrel (`docs/dev/towers.md`
   "Steorratorr").
+- **A quest unique** (`quest = true`, `UniqueDef::quest`, #2715): its object is a quest object
+  always (`Content::quest_unique_objects`, read by `World::quest_objects` and the gear
+  condition's `quest_objects`), so every quest-object rule covers it once the player holds it
+  (`world/items/untakeable.rs`, item damage, sacrifice, forgotten floors). The one is **the
+  Ducal Ring of Ascmearc** (`campaigns/ascmearc/data/uniques/ducal_ring.toml`; its own object
+  `ducal_ring`, `frequency = 0`, `value = 0`, so loot never rolls it and #2696's filter keeps it):
+  item level 40, Presence, Willpower, Protection, Parry, necrotic resistance, and a `ward` of
+  Stiffening (no curse); placed only by the last duke's gear line (`keep = "carry"`), the run's
+  errand and the Beorggeat victories' `carries` (`docs/dev/campaign.md` "Endings"). Tests:
+  `world/campaigns/ducal_ring_tests.rs`.
 - **The pedlar's three** (#808): the Brosinga Mene (gold amulet, a flawless ruby), the Eorcanstān
   (gold ring, a flawless sapphire),
   and Grendles Grāpe (gauntlets), `campaigns/ascmearc/data/uniques/`, each item level 12 with five or six

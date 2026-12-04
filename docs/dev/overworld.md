@@ -144,7 +144,9 @@ The Ascmearc (#332; the campaign design §5): `assets/campaigns/ascmearc/levels/
 the first real campaign's overworld, 120×60, drawn from the design's 1:2 sketch by a throwaway
 script and then edited by hand (no generator: edit the file). Its legend's `P` is Beorggeat, the
 start (`mountain_pass`: no stairs, no local area, mountains on three sides, so the road east is
-the only way on); `T` Cēaptūn (`town`) leads into the town's level `ceaptun` (#336, `docs/dev/campaign.md`
+the only way on; its `<` leaves the march by an ending, `docs/dev/campaign.md` "Endings"); `K`
+Heretogaburg (`dungeon_entrance` at (113, 56), on an island in Grægsæ at the end of a road
+causeway from (99, 51)) leads to `heretogaburg:1`, the last duke's castle (#2715); `T` Cēaptūn (`town`) leads into the town's level `ceaptun` (#336, `docs/dev/campaign.md`
 "Cēaptūn"), `1` Cealdhlāw (`barrow`) leads to `cealdhlaw:1` (#337, `docs/dev/mapgen.md`), and
 `8` Lytelscræf (`cave_mouth`, at (14, 27), two cells from the pass and in its first sight; the
 one location closer than six cells to another, on purpose) leads to `lytelscraef:1` (#792); `2` Fennmynster and `3` Fyrdelf are hidden, and so is `0` Ūtgang (#1117, above). The rivers are two

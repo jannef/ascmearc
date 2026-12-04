@@ -39,6 +39,7 @@ mod drops;
 mod dungeons;
 mod enchanting;
 mod encounters;
+mod ending;
 #[cfg(test)]
 mod examples;
 mod experience;
@@ -199,6 +200,7 @@ const TOPICS: &[&[(&str, Table)]] = &[
     dungeons::TABLES,
     enchanting::TABLES,
     encounters::TABLES,
+    ending::TABLES,
     experience::TABLES,
     faiths::TABLES,
     familiars::TABLES,

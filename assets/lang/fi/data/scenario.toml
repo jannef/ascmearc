@@ -1,7 +1,7 @@
 # Lines of data: scenarios (`scenario:<id>.<field>`).
 
 [ascmearc]
-arrival = { text = "Sola avautuu Ascmearciin. Kaukana idässä Fyrbeorg savuaa.", of = "a9f341" }
+arrival = { text = "Sola avautuu Ascmearciin. Kaukana idässä Fyrbeorg savuaa. Jossain kaakossa viimeinen herttua pitää sormustaan.", of = "410637" }
 description = { text = "Laskeudu Beorggeatin kautta Ascmearciin; Cēaptūnin markkinakaupunki on lyhyen matkan päässä itään tietä pitkin.", of = "8367d2" }
 
 [ceaptun]

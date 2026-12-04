@@ -3,8 +3,9 @@
 The Ascmearc is the world you play in. Every new run starts there. **New run**
 goes straight on to creating your character (see [Your character](character.md)), and the run
 begins at eight in the morning on **Beorggeat**, the pass in the mountain wall on the march's
-western edge: "The pass opens on the Ascmearc. Far to the east, Fyrbeorg smokes." Snow closes the
-pass behind you. There is no way back, and nothing to explore there.
+western edge: "The pass opens on the Ascmearc. Far to the east, Fyrbeorg smokes. Somewhere in the
+south-east the last duke keeps his ring." Snow lies on the pass, but it can be crossed: going back
+over it ends your run (see [Leaving the march](#leaving-the-march)).
 
 It is an old, plain-spoken land of farmers and barrow-diggers. A market town lives off the pass, a
 cold barrow lies in the downs, a minster lies drowned in the fen, and a fire mountain smokes over
@@ -258,11 +259,55 @@ hidden too, and no one tells of it: you find its mouth by climbing out of it. So
 holly wood near Holtwīc, a fairy mound hides **[Ælfhām](dungeon-guide.md#ælfhām)**, the hall of
 the dark court of the fey.
 
+In the south-east corner, on an island in the grey lake of Grægsæ, stands
+**[Heretogaburg](#leaving-the-march)**, the castle of the dukes of Ascmearc. A causeway of road
+runs out to it from the lake's east shore. It is not hidden. It has eight floors, [danger](dungeons.md#who-lives-there-and-how-many) 26
+on the first and 2 more on every floor, 40 on the eighth (see
+[Heretogaburg](dungeon-guide.md#heretogaburg)).
+
 In the south-west corner, at the foot of Grægweall, steps cut into the mountain lead down into
-**[Dēopgang](dungeon-guide.md#dēopgang)**, the deepest and most dangerous dungeon of the march. It
-is not hidden. At its bottom is [Gimmwīc](#gimmwīc), the deep gnomes' town.
+**[Dēopgang](dungeon-guide.md#dēopgang)**, the deepest dungeon of the march. It is not hidden. At its bottom is [Gimmwīc](#gimmwīc), the deep gnomes' town.
 
 The map below shows them all anyway. A few places lead "nowhere yet": `>` there says so.
+
+## Leaving the march
+
+You came for the **ducal ring of Ascmearc**. The [quest log](quests.md) lists this errand first,
+and says whether you carry the ring yet.
+
+The ring is kept by **the last duke**, the last of his line. He broke his oaths and failed to keep
+the old order of the realm, and evil now leaks up from deep under the march. He is undead, and he
+sits in his hall at the top of Heretogaburg with his dead household about him. He never leaves
+that floor. He carries the ring, but he does not wear it.
+
+**To leave, stand on Beorggeat and press `<`.** The game asks first, and you can say no. Leaving
+always ends the run, but how it ends depends on what you carry:
+
+- **With the ring, the last duke slain**: a victory. It does not matter who killed him.
+- **With the ring, the last duke still alive**: a victory too, but a lesser one. You got away
+  with it, and his servants will hunt you.
+- **Without the ring**: a loss. Your character lives on, but the errand has failed.
+
+Your story then ends with an [epilogue](background.md#the-epilogue), told for how you left.
+
+The ring only has to be in your pack or worn when you leave. He carries it rather than wearing
+it, so a blow that picks pockets can take it off him while he still fights.
+
+The ways out of the march, the best first. Where several are met, leaving takes the best:
+
+{{#include generated/endings.md}}
+
+**The ring itself** is a [unique item](magic-items.md#unique-items) (see its row in the table there). Its power is
+that its wearer can never be turned to stone:
+[Stiffening](status-list.md#status-stiffening) never takes hold. The duke cannot be turned to
+stone either. Once you hold it, the ring is a [quest's item](quests.md#nothing-takes-a-quests-item):
+no thief takes it from you, no shop buys it, nothing damages it, you cannot throw it or hand it
+over, and no altar accepts it. If you leave it on a floor that is then forgotten, it turns up on
+the altar step of the Mynster in Cēaptūn
+([what a quest still needs](dungeon-guide.md#what-a-quest-still-needs)). You can still drop it.
+If you lose it, leaving is still open to you, but without the ring.
+
+There is only one ring. Other endings will come later.
 
 ## The places
 

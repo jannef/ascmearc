@@ -1,0 +1,10 @@
+# The Ascmearc's errand (docs/design/first-victory.md §3.3): why the player came, the quest log's
+# first entry while the run lasts. No quest: nobody gave it, and nothing that counts quests counts
+# it. The field reference is assets/data/endings.toml.
+
+[errand]
+carries = "unique:ducal_ring"
+objective = "Find the ducal ring of Ascmearc, which the last duke keeps, and carry it out over Beorggeat."
+where = "The duke's seat stands in the south-east of the march."
+seeking = "You have not found the ring."
+bearing = "You carry the ring. Beorggeat lies open to the west."

@@ -32,8 +32,8 @@ pub const CURSOR_BG: Rgb = Rgb::new(0xe0, 0xc0, 0x70);
 /// above the ground, what is far below ([`far_below`]). Blood they know of there
 /// reads before the terrain ("on blood-stained stone floor"), and char before that ("on charred
 /// stone floor"), if `blood` is shown. A named place
-/// with a note adds it after: "A mountain pass, Beorggeat. The way you came; snow has closed it
-/// behind you."; so does terrain with a description (a spent altar's), an altar's kind's or its
+/// with a note adds it after: "A mountain pass, Beorggeat. The way you came, and the way out.
+/// Snow lies on it, but it can be crossed."; so does terrain with a description (a spent altar's), an altar's kind's or its
 /// church's ("A hallowed altar. Its light is warm."), and then a
 /// gravestone's inscription.
 pub fn describe(view: &PerceptionView<'_>, p: Pos, blood: bool) -> String {
@@ -766,7 +766,7 @@ mod tests {
         let pass = w.player_pos();
         assert_eq!(
             describe(&w.perception(), pass, true),
-            "You, on mountain pass, Beorggeat. The way you came; snow has closed it behind you."
+            "You, on mountain pass, Beorggeat. The way you came, and the way out. Snow lies on it, but it can be crossed."
         );
         for _ in 0..3 {
             w.apply(&Action::Move(Dir::E));
@@ -778,7 +778,7 @@ mod tests {
         );
         assert_eq!(
             describe(&w.perception(), pass, true),
-            "A mountain pass, Beorggeat. The way you came; snow has closed it behind you."
+            "A mountain pass, Beorggeat. The way you came, and the way out. Snow lies on it, but it can be crossed."
         );
     }
 

@@ -55,6 +55,16 @@ const UNIQUES: &[Written] = &[
         &[("of_the_lion", 4), ("hale", 20), ("of_breath", 20)],
     ),
     (
+        "ducal_ring",
+        40,
+        &[
+            ("of_the_lion", 7),
+            ("of_the_sage", 6),
+            ("hardened", 3),
+            ("guarding", 3),
+        ],
+    ),
+    (
         "entbana",
         40,
         &[

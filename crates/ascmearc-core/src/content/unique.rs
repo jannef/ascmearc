@@ -461,6 +461,11 @@ pub struct UniqueDef {
     /// Whether it is of the drop pool (`pool = true`): a rare find may be it instead, once a run
     /// ([`crate::magic::drop_pool`]).
     pub pool: bool,
+    /// Whether it is a quest object (`quest = true`, the ducal ring, #2715): its object is among
+    /// `World::quest_objects` always, so every quest-object rule protects it once the player
+    /// holds it (no harm, no craft, no altar, no sale or throw, no theft, a forgotten floor's
+    /// pile).
+    pub quest: bool,
     /// Its dice families that roll other dice than their tier (`"heavy=6d6"`, #2091;
     /// `"heavy=2d6"`, #2152), by affix id with the count: the item's affix holds the sides, and
     /// this the count.
@@ -532,6 +537,9 @@ struct UniqueSpec {
     /// Of the drop pool (#2103).
     #[serde(default)]
     pool: bool,
+    /// A quest object (#2715).
+    #[serde(default)]
+    quest: bool,
     object: String,
     /// The kind its affixes work as, for a base with none (clothing).
     kind: Option<String>,
@@ -915,6 +923,7 @@ fn resolve(spec: UniqueSpec, content: &Content) -> Result<UniqueDef, String> {
         lore,
         campaign: None,
         pool: spec.pool,
+        quest: spec.quest,
         dice,
         lights,
     })

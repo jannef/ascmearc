@@ -258,6 +258,7 @@ fn a_unique_is_made_from_its_table_rare_with_its_name_and_affixes() {
             ("wrecend", "grudge"),
             ("wyrtruma", "root"),
             ("brosinga_mene", "ward"),
+            ("ducal_ring", "ward"),
             ("eorcanstan", "ward"),
             ("grendles_grape", "ward"),
             ("high_toby", "inflict"),
@@ -873,8 +874,9 @@ fn every_unique_is_of_its_own_rarity_and_only_uniques_are() {
     // (#2110), Gorthak (#2136), and the Dōmgeorn (#2130); the three launchers (#2114, #2134,
     // #2118); the Fambles, the Stampers, and Snaffle (#2119, #2120, #2138); Twifeald, Smitte,
     // and the Sonneles (#2121, #2122, #2140); Lēohtfōt, Fǣgerfōt, and the Friþwebbe (#2116,
-    // #2128, #2129); the Fyrwit, Sindertread, the Dierne, and Gorb (#2135, #2142, #2143, #2144).
-    assert_eq!(ids.len(), 52, "{ids:?}");
+    // #2128, #2129); the Fyrwit, Sindertread, the Dierne, and Gorb (#2135, #2142, #2143, #2144);
+    // the Ducal Ring of Ascmearc (#2715).
+    assert_eq!(ids.len(), 53, "{ids:?}");
     let widowmaker = unique(&w, "widowmaker");
     let magic = widowmaker.magic().expect("magic");
     let stiletto = content.object(widowmaker.object);
