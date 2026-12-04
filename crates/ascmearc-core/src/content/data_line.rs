@@ -339,7 +339,7 @@ fn describe_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
 // --- What screens and the look line show of the data (#2035) -----------------------------------
 
 /// The data's words the screens and the look line show as written: a race's, a class's, a
-/// faith's, a talent's, a skill's, a scenario's, and a birth sign animal's and element's `description`, a
+/// faith's, a talent's, a skill's, a song's, a scenario's, and a birth sign animal's and element's `description`, a
 /// lucky day's, a terrain's, an altar kind's, a named altar's faith's (`altar_description`), and a
 /// chest band's `description` (the look line and a feature underfoot), an animated body's `moves`, a status's `death` (the death
 /// and graveyard screens: "Bled to death"), and a resource's `short` (the status bar).
@@ -369,6 +369,9 @@ fn shown_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     }
     for def in content.skills() {
         add(description("skill", &def.id), &def.description);
+    }
+    for (_, def) in content.songs().iter() {
+        add(description("song", &def.id), &def.description);
     }
     for def in content.terrain_defs() {
         if let Some(text) = &def.description {

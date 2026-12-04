@@ -20,7 +20,7 @@ the flask's `noise`, `SHATTER_NOISE` 30 by default, made on the cell where it br
 maker; the thrower's own action spends what they hear, so an unseen break of their own is told
 "You hear a crash of glass."); `SoundKind::Heartbeat`, "a heartbeat", `q`, is no noise: Sense the quick's
 `senses` status pushes it straight onto the player's heard list, faint, with no check,
-`world/magic/spell_rule.rs::heartbeats`, docs/dev/spells.md "Small rules"), `SONG_NOISE` (80) for `Act::Sing` (a song, `world/classes/song.rs`, #870: a
+`world/magic/spell_rule.rs::heartbeats`, docs/dev/spells.md "Small rules"), `SONG_NOISE` (80) for `Act::Sing` (a song, `world/skills/song.rs`, #870: a
 voice where the singer stands, untouched by stealth; the Lullaby, #873, asks
 `World::heard_by(Act::Sing)` before the noise is made, as War cry does, and checks the hostile
 hearers), the talent's `noise` (60) for `Act::Cackle` (the witch's Cackle, `world/classes/witch.rs`,

@@ -225,7 +225,7 @@ miscast's or mishap's `status` (`content/learning.rs`). A unique's Spread (`spre
 `spread`) passes a hex of fear on by the rule too, at the difficulty of the hex spell that lays
 it (Fear's). Tests: `world/health/fear_tests.rs`, `world/health/fear_sources_tests.rs`, and each source's. A status that blocks `cast` also refuses spending
 mana (`World::spend_mana`) and greys out a class active that costs mana (`Ability::unavailable`).
-Silenced also blocks `song` (the bard's songs, `world/classes/song.rs`, #870). A song's statuses
+Silenced also blocks `song` (Music's songs, `world/skills/song.rs`, #870). A song's statuses
 (`inspired`, `inspired_greatly`) are `max = 3`, `stacking = "refresh"`: Music adds degrees, and
 degrees are time, the combat bonus stays. The Lullaby (#873) gives `drowsy` (`max = 3`,
 `stacking = "refresh"`) to the hostile hearers who fail its check, caused by the singer.

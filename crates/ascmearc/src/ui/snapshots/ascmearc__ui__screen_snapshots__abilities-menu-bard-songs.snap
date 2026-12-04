@@ -1,0 +1,33 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ You learn Sworn foe (orc).
+ You spend┌─ Abilities ────────────────────────────────────────────────────── Page 2/2 ─┐
+          │                                                                             │
+          │ Skills                                                                      │
+          │ > a  Heal               nothing to treat                                    │
+          │   b  Intimidate         at a place you see                                  │
+          │   c  Jewelcraft…                                                            │
+          │   d  Metalcraft…                                                            │
+          │   e  Inspire            not enough inspiration                              │
+          │   f  Lullaby            you have too little mana                            │
+          │   g  Pick lock          no lock beside you                                  │
+          │   h  Steal              no one beside you to rob                            │
+          │   i  Forage             not usable here                                     │
+          │   j  Woodcraft…                                                             │
+          │   k  Salvage            on something you carry                              │
+          │ Weapon skills                                                               │
+          │   l  Shield bash        you hold no shield                                  │
+          │                                                                             │
+          │                                                                             │
+          │                                                                             │
+          │                                                                             │
+          │                                                                             │
+          │ Tend your own hurts or an ally's beside you: bind a bleeding wound, or try  │
+          │ to ease a poison or a disease (once each).                                  │
+          │                                                                             │
+          │                                                                             │
+          │                                                                             │
+          │ a-l or Enter use   > < page   Esc close                                     │
+          └─────────────────────────────────────────────────────────────────────────────┘

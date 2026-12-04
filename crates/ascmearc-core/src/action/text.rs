@@ -82,6 +82,7 @@ impl fmt::Display for Action {
             Action::Ask { dir, topic } => write!(f, "ask:{dir}:{topic}"),
             Action::Steal(d) => write!(f, "steal:{d}"),
             Action::Tame(d) => write!(f, "tame:{d}"),
+            Action::Sing(id) => write!(f, "sing:{id}"),
             Action::Intimidate(at) => write!(f, "intimidate:{},{}", at.x, at.y),
             Action::ThrowVoice(at) => write!(f, "throw_voice:{},{}", at.x, at.y),
             Action::Order(Command::Heel) => f.write_str("order:follow"),
@@ -285,6 +286,7 @@ static VERBS: &[(&str, Shape)] = &[
     ("ask", Shape::Own(ask)),
     ("steal", Shape::Dir(Action::Steal)),
     ("tame", Shape::Dir(Action::Tame)),
+    ("sing", Shape::Id(Action::Sing, "a song's id, e.g. `sing:inspire`")),
     ("intimidate", Shape::Cell(Action::Intimidate)),
     ("throw_voice", Shape::Cell(Action::ThrowVoice)),
     ("order", Shape::Own(order)),
@@ -1323,6 +1325,7 @@ mod tests {
                 choice: Some("Mixed".into()),
             },
             Action::Advance("stealth".into()),
+            Action::Sing("inspire".into()),
             Action::Pray,
             Action::Forage,
             Action::Craft {
@@ -1950,9 +1953,10 @@ mod tests {
             ];
             let by_positions: [fn(Positions) -> Action; 4] =
                 [Action::PickUp, Action::Drop, Action::Sell, Action::Identify];
-            let by_cased: [fn(String) -> Action; 13] = [
+            let by_cased: [fn(String) -> Action; 14] = [
                 Action::Remove,
                 Action::Advance,
+                Action::Sing,
                 Action::SetVision,
                 Action::Afflict,
                 Action::Resource,

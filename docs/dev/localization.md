@@ -416,7 +416,7 @@ choice a `weapon_skill:`, `skill:`, `damage_type:`, or `school:` phrase (a kind 
 `weapon_skill_phrase:<id>` (its `phrase`, "with long blades", `combat.skill_risen`); a weapon
 ability `weapon_ability:<id>` (lower case, `combat.learned_ability`); an ability
 `ability:<id>`, by `Ability::id` (a weapon ability's `<weapon skill>.<id>`), the abilities menu's name ("Shield bash"); a song `song:<id>`
-(its talent's name in lower case); a birth sign `sign:<element>.<animal>` ("Fire Manticore",
+(its name in `data/rules/songs.toml` in lower case); a birth sign `sign:<element>.<animal>` ("Fire Manticore",
 `Character::sign_arg`); a class and a stance `class:<id>`,
 `stance:<id>` (lower case, as `race:<id>`); a faith `faith:<id>` (#2179, a proper name with its
 own article, "the Mynster", its label as written). The chargen name question is `class:` with a `race:`

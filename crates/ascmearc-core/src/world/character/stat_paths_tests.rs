@@ -493,10 +493,11 @@ fn the_first_chat_with_someone_trains_presence_twice_and_later_ones_once() {
 #[test]
 fn inspiring_song_trains_presence() {
     let mut w = yard();
-    w.player_mut().talents.take("inspire", None);
+    crate::world::combat::vitals_tests::train(&mut w, "music", 10);
+    run(&mut w, "wait");
     let pool = w.content().resource_id("inspiration").expect("inspiration");
     w.player_mut().resources.set(pool, 3);
-    let got = earned(&mut w, |w| run(w, "use:inspire"));
+    let got = earned(&mut w, |w| run(w, "sing:inspire"));
     assert_eq!(got[Stat::Presence], 1, "{:#?}", w.messages());
 }
 

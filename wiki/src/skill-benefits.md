@@ -14,7 +14,7 @@ The passive skills help you more the higher they are:
   ([bush](terrain.md#terrain-bush), [reeds](terrain.md#terrain-reeds), [rubble](terrain.md#terrain-rubble), ice): 60 % of the extra at 100, all of it at 200. Water and marsh
   are Swim's, not Balance's. And it saves part of the extra time a [staggered](status-list.md#status-staggered) action costs: half at
   100, three quarters at 200.
-- **[Music](skills.md#skill-music)** makes your [songs](abilities.md#songs) last longer: a degree more at 50, at 100, and every 100 after. It
+- **[Music](skills.md#skill-music)** lets you sing the [songs](abilities.md#songs), and makes them last longer: a degree more at 50, at 100, and every 100 after. It
   also makes them harder for those they are sung against to shake off: +4 to their difficulty at
   100, +8 at 200. Its two rows in the table below are its ladders. Every song trains it.
 - **[Athletics](skills.md#skill-athletics)** makes you quicker in everything you do: a twentieth at 100 and a tenth at 200. It

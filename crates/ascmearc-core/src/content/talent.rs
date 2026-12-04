@@ -235,7 +235,7 @@ pub enum TalentEffect {
     Martial(MartialEffect),
     /// What the holder's alternative resources get ([`ResourceEffect`], `talent/resource.rs`).
     Resource(ResourceEffect),
-    /// The bard's songs ([`SongEffect`], `talent/song.rs`).
+    /// What makes the songs, Music's uses, better ([`SongEffect`], `talent/song.rs`).
     Song(SongEffect),
     /// What the holder's allies get ([`AllyEffect`], `talent/ally.rs`).
     Ally(AllyEffect),
@@ -319,7 +319,7 @@ impl SmiteRiderKind {
     }
 }
 
-/// Whom a song is sung on ([`SongEffect::Song`]).
+/// Whom a song is sung on ([`super::SongDef::on`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SongOn {
@@ -460,9 +460,6 @@ impl TalentEffect {
             TalentEffect::Martial(MartialEffect::Volley { .. }) => A::Volley,
             TalentEffect::Ally(AllyEffect::Sic { .. }) => A::Sic,
             TalentEffect::Stealth(StealthEffect::Lurk { .. }) => A::Lurk,
-            TalentEffect::Song(SongEffect::Song { id, .. }) => {
-                return A::from_id(id).filter(|a| a.sings());
-            }
             TalentEffect::Faith(FaithEffect::Consecrate { .. }) => A::Consecrate,
             TalentEffect::Faith(FaithEffect::Defile { .. }) => A::Defile,
             TalentEffect::Faith(FaithEffect::Sanctuary { .. }) => A::Sanctuary,
@@ -620,20 +617,11 @@ impl TalentEffect {
             | TalentEffect::Offence(OffenceEffect::CriticalStatus { status: id })
             | TalentEffect::Offence(OffenceEffect::Grip { status: id })
             | TalentEffect::Vigour(VigourEffect::Reprieve { status: id, .. }) => status(id),
-            TalentEffect::Song(SongEffect::Song {
-                id,
-                status: status_id,
-                resource: pool,
-                ..
-            }) => {
-                if (super::ClassActive::from_id(id)).is_none_or(|a| !a.sings()) {
-                    return Err(format!("`song`: `{id}` is no song's active"));
-                }
-                if let Some(pool) = pool {
-                    resource(pool)?;
-                }
-                status(status_id)
-            }
+            // A song a talent cheapens is checked as the songs load (`content/song.rs`).
+            TalentEffect::Song(SongEffect::CheaperSong { by, .. }) => match by {
+                1..=100 => Ok(()),
+                _ => Err("`cheaper_song`: `by` is 1 to 100".into()),
+            },
             // A status or a damage type, as a creature's `immune` list (`creature::immunities`).
             TalentEffect::Vigour(VigourEffect::Immune { to }) => {
                 if content.status_ids().next().is_none() && content.damage_types().is_empty() {
@@ -1990,34 +1978,6 @@ systems = ["hit_points"]
             ))
             .contains("only for an effect the talents' sum reads")
         );
-    }
-
-    #[test]
-    fn a_song_names_a_song_and_what_it_costs() {
-        let song = |fields: &str| {
-            let text = format!(
-                "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\n\
-                 description = \"d\"\nsystems = [\"hit_points\"]\n\
-                 effects = [{{ kind = \"song\", status = \"inspired\", {fields} }}]\n"
-            );
-            load(
-                SETTINGS,
-                &[("healthy", HEALTHY), ("hardy", HARDY), ("x", &text)],
-            )
-        };
-        let inspire = "id = \"inspire\", on = \"self\"";
-        song(&format!("{inspire}, resource = \"inspiration\", cost = 3")).expect("a pool");
-        song(&format!("{inspire}, mana = 6")).expect("mana");
-        let refused = |fields: &str| err(song(fields));
-        assert!(refused("id = \"rage\", on = \"self\", mana = 6").contains("no song"));
-        assert!(
-            refused(&format!("{inspire}, resource = \"nerve\", cost = 3"))
-                .contains("unknown resource `nerve`")
-        );
-        song(
-            "id = \"inspire\", on = \"hearers\", mana = 6, check = \"willpower\", difficulty = 13",
-        )
-        .expect("data-ready for the Lullaby");
     }
 
     #[test]

@@ -608,8 +608,6 @@ description = { text = "Ki-voimaasi mahtuu enintään 2 enemmän, ja se palaa no
 [inner_light]
 description = { text = "Himmeä valo loistaa ympärilläsi, missä oletkin: näet pimeässä sen, mikä on vierelläsi, ja niin näkee kaikki muukin.", of = "4bc7d4" }
 
-[inspire]
-description = { text = "Saat innoitusta, jota omat tappoisi kasvattavat ja aika kuluttaa. Laula itsellesi rohkeutta (kyky, maksaa innoitusta, ja kuuluu): hetken osut varmemmin ja väistät nopeammin, sitä pidempään, mitä paremmin laulat.", of = "8a09e1" }
 
 [invest]
 description = { text = "Liikekumppanisi kaupungissa panee kultasi töihin. Viikko viikolta se kasvaa tai silloin tällöin kutistuu; mitä enemmän kaupunki on sinulle velkaa, sitä paremmin sille käy.", of = "7103c1" }
@@ -692,8 +690,6 @@ description = { text = "Erämaa on sinun käskettävissäsi: kutsumasi pysyy vie
 [lucky]
 description = { text = "Puolituisen onni: pahasti harhaan menevän iskun voi yrittää uudestaan.", of = "554618" }
 
-[lullaby]
-description = { text = "Hidas laulu niille, jotka tahtovat sinulle pahaa (kyky, maksaa manaa, ja kuuluu): jokainen vihollinen, joka kuulee sen eikä pysty karistamaan sitä, käy hetkeksi uniseksi ja hitaaksi kaikessa, mitä tekee.", of = "caccfd" }
 
 [lurk]
 description = { text = "Väijy (kyky): vihollinen, joka astuu viereesi, saa heti iskusi, yllätettynä, ellei se jo jahdannut sinua.", of = "25d9ca" }
@@ -994,6 +990,9 @@ description = { text = "Kieppuva potku (kyky) kahdella ki-pisteellä ja yhden po
 
 [rouse_the_dead]
 description = { text = "Näkemäsi ruumis nousee sellaisena kuin se oli taistelemaan hetken rinnallasi. Silloin tällöin se nousee kaikkea vastaan, myös sinua (loitsu, maksaa manaa).", of = "300f5e" }
+
+[rousing_song]
+description = { text = "Innoitus maksaa sinulle pisteen vähemmän innoitusta.", of = "33eebc" }
 
 [salt_of_the_earth]
 description = { text = "Paranet kuin maalaisväki, josta olet lähtöisin: haavasi paranevat nopeammin, ja levätessä vielä nopeammin.", of = "b0ba7e" }

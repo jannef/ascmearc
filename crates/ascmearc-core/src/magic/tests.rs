@@ -1030,8 +1030,8 @@ fn skill_reader(effect: crate::skills::Effect) -> (&'static str, &'static str) {
             include_str!("../world/classes/war_cry.rs"),
         ),
         S::SongDegrees | S::SongCraft => (
-            "world/classes/song.rs",
-            include_str!("../world/classes/song.rs"),
+            "world/skills/song.rs",
+            include_str!("../world/skills/song.rs"),
         ),
         S::Escape => (
             "world/health/hold.rs",

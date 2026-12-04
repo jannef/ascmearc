@@ -195,20 +195,14 @@ fn quivering_palm_costs_five_ki_and_no_cooldown() {
 
 #[test]
 fn inspire_spends_inspiration() {
+    // Music from the class: Inspire, and its pool, empty, from level 1 (#2792).
     let mut w = fresh("bard");
-    reach(&mut w, 17);
-    assert_eq!(
-        held(&w, "inspiration"),
-        None,
-        "no inspiration before Inspire"
-    );
-    reach(&mut w, 18);
     assert_eq!(
         held(&w, "inspiration"),
         Some(0),
         "Inspire: Inspiration, empty"
     );
-    let inspire = Ability::Class(ClassActive::Inspire);
+    let inspire = Ability::Song(w.content().songs().id("inspire").expect("Inspire"));
     // A kill of the bard's own builds a point.
     let player = w.state.player;
     w.gain_resource(player, Build::Kill);
@@ -218,7 +212,7 @@ fn inspire_spends_inspiration() {
     w.player_mut().mana = 0;
     assert_eq!(own(&w, inspire), Some(None));
     let turn = w.state.turn;
-    run(&mut w, "use:inspire");
+    run(&mut w, "sing:inspire");
     assert!(w.state.turn > turn, "a chat's time");
     assert_eq!(
         (held(&w, "inspiration"), w.state.player().mana),
@@ -234,7 +228,7 @@ fn inspire_spends_inspiration() {
     reach(&mut w, 60);
     set(&mut w, "inspiration", 5);
     w.player_mut().mana = 0;
-    run(&mut w, "use:inspire");
+    run(&mut w, "sing:inspire");
     assert!(suffers(&w, w.state.player, "inspired_greatly"));
     assert_eq!(held(&w, "inspiration"), Some(5));
 }
@@ -248,7 +242,7 @@ fn ki_and_inspiration_replay() {
         ),
         (
             "bard",
-            "xp:3000000 levelup:auto use:inspire wait*40 use:inspire",
+            "xp:3000000 levelup:auto sing:inspire wait*40 sing:inspire",
         ),
     ] {
         let mut w = fresh(class);

@@ -299,7 +299,7 @@ pub enum Act {
     /// Cries, where it stands: its type's idle `cry` of this kind (`world/creatures/aura.rs`), as loud as
     /// the cry says.
     Cry(SoundKind),
-    /// Sings a song, where it stands (the bard's songs, `world/classes/song.rs`): a voice.
+    /// Sings a song, where it stands (Music's songs, `world/skills/song.rs`): a voice.
     Sing,
     /// Calls an order to its allies, where it stands: a voice, as loud as
     /// `[orders] noise` of `data/allies.toml` says.

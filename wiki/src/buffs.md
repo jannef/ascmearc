@@ -48,7 +48,7 @@ The [potions](potions.md) that last a while give:
 - resistances: [Fire-proof](status-list.md#status-warmed), [Chill-proof](status-list.md#status-chill-proof),
   [Earthed](status-list.md#status-earthed), and [Proof against poison](status-list.md#status-poison-proof).
 
-The bard's [songs](abilities.md#songs) give three more. [Inspired](status-list.md#status-inspired) (and a
+The [songs](abilities.md#songs) give three more. [Inspired](status-list.md#status-inspired) (and a
 [virtuoso](class-bard.md#talent-virtuoso)'s [Greatly inspired](status-list.md#status-inspired-greatly)) lifts the singer.
 [Drowsy](status-list.md#status-drowsy), from the [lullaby](abilities.md#ability-lullaby), slows those who fail to
 shake it off. Each goes up to three degrees, as many as the singer's [Music](skills.md#skill-music)

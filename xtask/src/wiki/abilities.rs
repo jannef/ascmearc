@@ -6,12 +6,12 @@ use super::util::{Term, anchored, at_normal_pace, link, percent_of, word};
 use ascmearc_core::ability::{Ability, Aim, Source};
 use ascmearc_core::check;
 use ascmearc_core::content::{
-    ActionKind, BASE_TURN, ClassActive, Content, Offer, SignActive, SongOn, TalentDef,
+    ActionKind, BASE_TURN, ClassActive, Content, Offer, SignActive, SongCost, SongOn, TalentDef,
     TalentEffect, price,
 };
 use ascmearc_core::skills::Effect;
 use ascmearc_core::stats::Stat;
-use ascmearc_core::talent::{FaithEffect, MagicEffect, SongEffect, StealthEffect};
+use ascmearc_core::talent::{FaithEffect, MagicEffect, StealthEffect};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -69,6 +69,10 @@ pub(super) fn abilities(content: &Content) -> String {
                  see [Taming](companions.md#taming))"
                     .into()
             }
+            Ability::Song(id) => match content.songs().get(id).least {
+                0 => "everyone trained in Music, at any level".into(),
+                least => format!("everyone with Music {least} or more, at any level"),
+            },
             Ability::Intimidate => "everyone trained in Intimidate".into(),
             Ability::Decipher => {
                 "everyone trained in Decipher script (usable with a scroll of a kind they have not \
@@ -253,7 +257,7 @@ fn read_more(content: &Content, a: Ability) -> String {
                 )
             },
         ),
-        Ability::Class(ClassActive::Inspire | ClassActive::Lullaby) => page("Songs", "#songs"),
+        Ability::Song(_) => page("Songs", "#songs"),
         Ability::Class(ClassActive::CallFamiliar) => page("Familiars", "familiars.md"),
         Ability::Class(ClassActive::FieldForge) => page(
             "The makeshift anvil",
@@ -443,70 +447,56 @@ fn aim(aim: Aim) -> &'static str {
     }
 }
 
-/// The songs (the bard's songs): every talent with a `song` effect,
-/// by name, with who sings it, what it is paid in, whom it is sung over, the status it brings,
-/// and the check its hearers make.
+/// The songs (Music's uses, `data/rules/songs.toml`): by name, the Music each asks for, what it is
+/// paid in, whom it is sung over, the status it brings, and the check its hearers make.
 pub(super) fn songs(content: &Content) -> String {
     let mut rows: Vec<(String, String)> = Vec::new();
-    for (_, def) in content.talents().iter() {
-        for effect in &def.effects {
-            let TalentEffect::Song(SongEffect::Song {
-                id,
-                on,
-                status,
-                severity,
-                resource,
-                cost,
-                mana,
-                check,
-                difficulty,
-            }) = effect
-            else {
-                continue;
-            };
-            let who = table_holders(
-                content,
-                |e| matches!(e, TalentEffect::Song(SongEffect::Song { id: other, .. }) if other == id),
-            );
-            let paid = match resource {
-                Some(r) => {
-                    let name = (content.resource_id(r))
-                        .map_or(r.as_str(), |r| content.resource(r).name.as_str());
-                    format!("{cost} {}", link(Term::Resource, r, &name.to_lowercase()))
-                }
-                None => format!("{mana} [mana](mana.md#spending-it)"),
-            };
-            let status_name = (content.status_id(status))
-                .map_or(status.as_str(), |s| content.status(s).name.as_str());
-            let brings = format!(
-                "{} at {severity}",
-                link(Term::Status, status, &status_name.to_lowercase())
-            );
-            let (over, against) = match (on, check) {
-                (SongOn::Singer, _) => ("you".to_string(), "—".to_string()),
-                (SongOn::Hearers, Some(stat)) => (
-                    "every hostile creature that hears it".to_string(),
-                    format!(
-                        "{} against {difficulty} + Music's",
-                        link(Term::Stat, stat.id(), &stat_name(stat))
-                    ),
+    for (_, def) in content.songs().iter() {
+        let least = match def.least {
+            0 => "trained".to_string(),
+            least => least.to_string(),
+        };
+        let paid = match def.cost {
+            SongCost::Resource(cost) => {
+                let r = content.resource(cost.resource);
+                format!(
+                    "{} {}",
+                    cost.amount,
+                    link(Term::Resource, &r.id, &r.name.to_lowercase())
+                )
+            }
+            SongCost::Mana(mana) => format!("{mana} [mana](mana.md#spending-it)"),
+        };
+        let status = content.status(def.status);
+        let brings = format!(
+            "{} at {}",
+            link(Term::Status, &status.id, &status.name.to_lowercase()),
+            def.severity
+        );
+        let (over, against) = match (def.on, def.check) {
+            (SongOn::Singer, _) => ("you".to_string(), "—".to_string()),
+            (SongOn::Hearers, Some((stat, difficulty))) => (
+                "every hostile creature that hears it".to_string(),
+                format!(
+                    "{} against {difficulty} + Music's",
+                    link(Term::Stat, stat.id(), &stat_name(stat))
                 ),
-                (SongOn::Hearers, None) => ("its hearers".to_string(), "—".to_string()),
-            };
-            let row = format!(
-                "| {} | {who} | {paid} | {over} | {brings} | {against} |",
-                link(Term::Ability, id, &def.name)
-            );
-            rows.push((def.name.clone(), row));
-        }
+            ),
+            (SongOn::Hearers, None) => ("its hearers".to_string(), "—".to_string()),
+        };
+        let row = format!(
+            "| {} | {least} | {paid} | {over} | {brings} | {against} |",
+            link(Term::Ability, &def.id, &def.name)
+        );
+        rows.push((def.name.clone(), row));
     }
     if rows.is_empty() {
         return "Nobody sings yet.\n".into();
     }
     rows.sort();
     let mut out = String::from(
-        "| Song | Who sings it | Paid in | Sung over | Brings (degrees) | Their check |\n\
-         |---|---|---|---|---|---|\n",
+        "| Song | Music needed | Paid in | Sung over | Brings (degrees) | Their check |\n\
+         |---|---:|---|---|---|---|\n",
     );
     for (_, row) in rows {
         out.push_str(&row);
@@ -558,20 +548,13 @@ pub(super) fn song_odds(content: &Content) -> String {
     let values: Vec<u16> = (MUSIC_VALUES.into_iter())
         .filter(|v| v % 100 == 0)
         .collect();
-    let mut songs: Vec<(&str, Stat, i32)> = Vec::new();
-    for (_, def) in content.talents().iter() {
-        for effect in &def.effects {
-            if let TalentEffect::Song(SongEffect::Song {
-                on: SongOn::Hearers,
-                check: Some(stat),
-                difficulty,
-                ..
-            }) = effect
-            {
-                songs.push((def.name.as_str(), *stat, *difficulty));
-            }
-        }
-    }
+    let mut songs: Vec<(&str, Stat, i32)> = (content.songs().iter())
+        .filter(|(_, s)| s.on == SongOn::Hearers)
+        .filter_map(|(_, s)| {
+            s.check
+                .map(|(stat, difficulty)| (s.name.as_str(), stat, difficulty))
+        })
+        .collect();
     songs.sort_by_key(|s| s.0);
     let mut out = String::new();
     for (name, stat, difficulty) in songs {
@@ -629,7 +612,7 @@ mod tests {
             songs.contains("[Inspire](abilities.md#ability-inspire)"),
             "{songs}"
         );
-        assert!(songs.contains("bards from level 40"), "{songs}");
+        assert!(songs.contains("| 50 | 6 [mana]"), "{songs}");
         assert!(songs.contains("6 [mana]"), "{songs}");
         let music = song_music(&content);
         assert!(music.contains("| 100 | +2 | +4 |"), "{music}");

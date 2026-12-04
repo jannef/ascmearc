@@ -26,11 +26,11 @@ use crate::content::{
     ActionKind, ActiveAim, ClassActive, Content, Offer, ResourceCost, ResourceId, SignActive,
     SkillDef, SpellId, StatusId, TalentActive, TalentEffect, WeaponAbilityId, WeaponSkillId,
 };
+use crate::content::{SongCost, SongId};
 use crate::geom::{Dir, Pos};
 use crate::item_list::ItemList;
 use crate::lang::{Arg, Msg};
 use crate::skills::{Effect, SkillId};
-use crate::talent::SongCost;
 use crate::talent::{MagicEffect, StealthEffect, VigourEffect};
 use crate::world::{Actor, LevelState};
 use std::borrow::Cow;
@@ -81,6 +81,12 @@ pub enum Ability {
     /// whoever is trained in it; listed only while a closed door not wedged already is beside
     /// them (the owner, #1327; [`crate::beside`]).
     Wedge,
+    /// Sing a song (`world/skills/song.rs`; #2792): [`Action::Sing`], a use of Music (the skill
+    /// with the `song_degrees` benefit), each song of `data/rules/songs.toml` listed in its place
+    /// in file order. Had by whoever is trained in it and holds the song's `least` of it, at any
+    /// level and of any class (a talent only enhances a song); unavailable while it cannot be
+    /// paid for (its resource or its mana) or a status blocks it (Silenced).
+    Song(SongId),
     /// Tame a beast next to you (Tame; `world/allies/tame.rs`): [`Action::Tame`],
     /// Handle animal's use (the skill with the `tame` benefit, listed as this in its place while
     /// `data/companions.toml` and `data/allies.toml` exist). Had by whoever is trained in it, at
@@ -462,14 +468,30 @@ impl Ability {
         // recipe directory, else as its use once that is in the game, and a passive skill with a
         // use of its own (Survival's Forage) as that use.
         let professions = content.recipes().professions();
-        let skills = (content.skills().iter().enumerate()).filter_map(|(i, def)| {
-            let id = u8::try_from(i).map(SkillId).ok()?;
+        // Music's (the `song_degrees` benefit's) are its songs, each in file order.
+        let skills = (content.skills().iter().enumerate()).flat_map(|(i, def)| {
+            let Ok(id) = u8::try_from(i).map(SkillId) else {
+                return Vec::new();
+            };
             if professions.contains(&id) {
-                return Some(Ability::Profession(id));
+                return vec![Ability::Profession(id)];
+            }
+            if def.benefits.iter().any(|b| b.effect == Effect::SongDegrees)
+                && content.songs().iter().next().is_some()
+            {
+                return content
+                    .songs()
+                    .iter()
+                    .map(|(s, _)| Ability::Song(s))
+                    .collect();
             }
             match Ability::use_of(def, content) {
-                Some(ability) => Some(ability),
-                None => def.is_active().then_some(Ability::Skill(id)),
+                Some(ability) => vec![ability],
+                None => def
+                    .is_active()
+                    .then_some(Ability::Skill(id))
+                    .into_iter()
+                    .collect(),
             }
         });
         // Woodcraft's second use: wedging a door, while some skill gives it.
@@ -671,6 +693,18 @@ impl Ability {
             Ability::Forage => actor.skills.trains_effect(content, Effect::Forage),
             Ability::Decipher => actor.skills.trains_effect(content, Effect::Decipher),
             Ability::Tame => actor.skills.trains_effect(content, Effect::Tame),
+            // Trained in Music, at the song's `least` (0: trained at all).
+            Ability::Song(id) => {
+                let least = content.songs().get(id).least;
+                actor.skills.trains_effect(content, Effect::SongDegrees)
+                    && (least == 0
+                        || (actor.skills).stands_above(
+                            content,
+                            Effect::SongDegrees,
+                            &[],
+                            least - 1,
+                        ))
+            }
             Ability::Heal => actor.skills.trains_effect(content, Effect::Heal),
             Ability::Intimidate => actor.skills.trains_effect(content, Effect::Intimidate),
             Ability::SecondWind => actor.talent_mods(content).vigour.second_wind.is_some(),
@@ -707,6 +741,7 @@ impl Ability {
             Ability::Steal => "steal",
             Ability::Wedge => "wedge",
             Ability::Tame => "tame",
+            Ability::Song(id) => &content.songs().get(id).id,
             Ability::Intimidate => "intimidate",
             Ability::Forage => "forage",
             Ability::Salvage => "salvage",
@@ -754,6 +789,7 @@ impl Ability {
             Ability::Steal => "Steal",
             Ability::Wedge => "Wedge a door",
             Ability::Tame => "Tame",
+            Ability::Song(id) => &content.songs().get(id).name,
             Ability::Intimidate => "Intimidate",
             Ability::Forage => "Forage",
             Ability::Salvage => "Salvage",
@@ -779,6 +815,7 @@ impl Ability {
         match self {
             Ability::Sign(active) => content.sign_active(active).map_or("", |a| &a.description),
             Ability::Class(active) => content.class_active(active).map_or("", |a| &a.description),
+            Ability::Song(id) => &content.songs().get(id).description,
             Ability::Spell(spell) => content.spell_of(spell).map_or("", |s| &s.description),
             Ability::Skill(id) => &content.skill(id).description,
             Ability::Profession(id) => {
@@ -892,6 +929,7 @@ impl Ability {
             | Ability::Steal
             | Ability::Wedge
             | Ability::Tame
+            | Ability::Song(_)
             | Ability::Intimidate
             | Ability::Forage
             | Ability::Profession(_)
@@ -957,6 +995,7 @@ impl Ability {
                 Some(ActiveAim::Nothing) | None => Aim::Nothing,
             },
             Ability::Class(_)
+            | Ability::Song(_)
             | Ability::Skill(_)
             | Ability::SecondWind
             | Ability::BloodMagic
@@ -1001,6 +1040,7 @@ impl Ability {
             // A wedging is a turn of work.
             Ability::Wedge => Some(ActionKind::Wait),
             Ability::Tame => Some(ActionKind::Tame),
+            Ability::Song(_) => Some(ActionKind::Song),
             Ability::Intimidate => Some(ActionKind::Intimidate),
             Ability::Forage => Some(ActionKind::Forage),
             Ability::Salvage => Some(ActionKind::Salvage),
@@ -1111,6 +1151,7 @@ impl Ability {
                 | Ability::ShieldBash,
                 None,
             ) => None,
+            (Ability::Song(id), _) => Some(Action::Sing(content.songs().get(id).id.clone())),
             (Ability::Pray, _) => Some(Action::Pray),
             (Ability::Drink, _) => Some(Action::Drink),
             (Ability::Forage, _) => Some(Action::Forage),
@@ -1165,6 +1206,7 @@ impl Ability {
             | Ability::Steal
             | Ability::Wedge
             | Ability::Tame
+            | Ability::Song(_)
             | Ability::Forage
             | Ability::Profession(_)
             | Ability::Salvage
@@ -1192,20 +1234,6 @@ impl Ability {
                     .or_else(|| class_short(actor, content, class_cost(actor, content, active)?))
                     .or_else(|| still(actor, content, active))
                     .or_else(|| {
-                        // A song costs one thing (a Virtuoso's nothing): its resource
-                        // (Inspire's inspiration), or its mana, which a status that blocks
-                        // casting (Raging) keeps from being spent.
-                        let song = (active.sings())
-                            .then(|| actor.talent_mods(content).song.song(active))
-                            .flatten();
-                        let (pool, mana) = match song.and_then(|s| s.cost) {
-                            Some(SongCost::Resource(cost)) => (Some(cost), 0),
-                            Some(SongCost::Mana(mana)) => (None, mana),
-                            None => (None, 0),
-                        };
-                        if let Some(short) = pool.and_then(|cost| short_of(actor, cost)) {
-                            return Some(short);
-                        }
                         // Consecrate and Defile cost their mana.
                         let mods = actor.talent_mods(content);
                         let rite = match active {
@@ -1213,7 +1241,7 @@ impl Ability {
                             ClassActive::Defile => mods.faith.defile,
                             _ => None,
                         };
-                        let mana = mana + rite.map_or(0, |c| c.mana);
+                        let mana = rite.map_or(0, |c| c.mana);
                         // Sanctuary costs its mana.
                         let sanctuary = (active == ClassActive::Sanctuary)
                             .then(|| actor.talent_mods(content).faith.sanctuary)
@@ -1247,6 +1275,7 @@ impl Ability {
             }
             // Its mana is asked by [`spell_unavailable`].
             Ability::Spell(_) => None,
+            Ability::Song(id) => song_unavailable(actor, content, id),
             Ability::Sign(active) => (actor.talent_mods(content).sign.sign_cooldown(active))
                 .filter(|&cooldown| actor.effects.has(cooldown))
                 .map(Unavailable::While),
@@ -1304,6 +1333,22 @@ impl Ability {
     }
 }
 
+/// Why `actor` cannot sing song `id` now: it costs one thing (a Virtuoso's nothing), its
+/// resource (Inspire's inspiration), or its mana, which a status that blocks casting (Raging)
+/// keeps from being spent. A status that blocks the `song` action (Silenced) is asked after.
+fn song_unavailable(actor: &Actor, content: &Content, id: SongId) -> Option<Unavailable> {
+    match actor.song(content, id)?.cost? {
+        SongCost::Resource(cost) => short_of(actor, cost),
+        SongCost::Mana(mana) => {
+            let cost = actor.mana_cost(content, mana);
+            let blocked = (cost > 0)
+                .then(|| actor.effects.blocking(content, ActionKind::Cast))
+                .flatten();
+            (blocked.map(Unavailable::While)).or((actor.mana < cost).then_some(Unavailable::NoMana))
+        }
+    }
+}
+
 /// Whether some special room's feature offers `offer` (a spring's Drink, an altar's Pray).
 fn offered(content: &Content, offer: Offer) -> bool {
     (content.room_effects().defs().iter())
@@ -1341,8 +1386,6 @@ fn class_cooldown(actor: &Actor, content: &Content, active: ClassActive) -> Opti
         | ClassActive::StepOfTheWind
         | ClassActive::Stillness
         | ClassActive::Lurk
-        | ClassActive::Inspire
-        | ClassActive::Lullaby
         | ClassActive::Consecrate
         | ClassActive::Defile
         | ClassActive::Sanctuary
@@ -1541,6 +1584,8 @@ mod tests {
                 "jewelcraft",
                 "listen",
                 "metalcraft",
+                "inspire",
+                "lullaby",
                 "pick_lock",
                 "steal",
                 "forage",
