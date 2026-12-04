@@ -94,7 +94,7 @@ departed_epitaphs = [
     { text = "{name:bare}, joka oli varma tiestä kotiin, jos ei muusta.", of = "b9eb34" },
     { text = "Cēaptūn pystytti tämän kiven: {name:bare}, joka tuli hakemaan herttuan sormusta ja vei kotiin vain ehjän nahkansa.", of = "fb16a3" },
     { text = "{name:bare} katsoi rajamaata silmiin ja sitten kotitietä.", of = "8ee956" },
-    { text = "{name:bare}, joka ei pitänyt pintaansa rajamaalla. Kivenä hän pitää, tahtoi tai ei.", of = "db7d6b" },
+    { text = "{name:bare}, joka ei pitänyt pintaansa rajamaalla. Kivenä hän pitää pintansa, tahtoi tai ei.", of = "db7d6b" },
 ]
 
 [lictun.legend.1]
