@@ -39,9 +39,10 @@
 //!    true, and the open-from-inside rule never lets a gate be skipped from the front.
 //! 3. With every gate passable from its inner side only, every walkable cell reaches the `<`: the
 //!    way out, from anywhere.
-//! 4. A `run` gate (a vault's, #2693) never opens in check 1: what lies behind it is an extra, its
-//!    cells exempt from being reached (`connect::validate` reaches them through the gate), but
-//!    no stair, creature, or `level` stone may be among them.
+//! 4. A `run` gate (a vault's or a hand-made level's, `content/seal_run.rs`) never opens in check
+//!    1: what lies behind it is an extra, its cells exempt from being reached (`connect::validate`
+//!    reaches them through the gate), but no stair, creature, `level` stone, or key to a door's
+//!    lock may be among them, and its inner side is the side the flood did not reach.
 
 use super::Canvas;
 use super::connect::{flood, walks};
@@ -281,8 +282,11 @@ pub(super) enum Fault {
     /// A stair, a creature, or a `level` stone not reached by opening the gates in order
     /// (checks 1 and 4).
     Behind(Pos),
-    /// A gate whose inner side was reached before it opened (check 2).
+    /// A gate whose inner side was reached before it opened (check 2), or a `run` gate's
+    /// reached at all (check 4).
     Skipped(Pos),
+    /// A door's lock whose key lies behind a `run` gate (check 4), at the lock.
+    NoKey(Pos),
     /// A walkable cell with no way out to the `<` (check 3).
     NoWayOut(Pos),
 }
@@ -351,6 +355,25 @@ pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), F
             .find(|(p, _)| !beside(&reached.cells, **p));
         if let Some((p, _)) = unstruck {
             return Err(Fault::Behind(*p));
+        }
+        // A `run` gate stays shut: its inner side is the side not reached.
+        let run = (level.seals.gates.iter())
+            .filter(|(_, g)| scope(&g.mark) == Some(SealScope::Run))
+            .find(|(p, g)| reached.cells.get(p.step(g.inner)) == Some(&true));
+        if let Some((p, _)) = run {
+            return Err(Fault::Skipped(*p));
+        }
+        // A key to every door's lock, reached without a key or a search (`connect::validate`'s
+        // rule), with every `run` gate shut.
+        if strict {
+            let chest =
+                |p: Pos| (terrain.get(p)).is_some_and(|t| content.terrain(*t).is_shut_chest());
+            let keyless = (level.locks.iter()).find(|(p, lock)| {
+                !chest(**p) && !level.has_key_for(content, lock, |q| reached.cells[q])
+            });
+            if let Some((p, _)) = keyless {
+                return Err(Fault::NoKey(*p));
+            }
         }
     }
     let out = way_out(level, up, &passable);

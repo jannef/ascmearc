@@ -16,7 +16,7 @@ temperature = -2
 ambient = [36, 42, 58, 0]
 map = '''
 ############################################
-#<....l.........l.........l.........l......#
+#<.S..l.........l.........l.........l......#
 #..........................................#
 #.r...TTTTTTTTTTTiiiiiiiiitttttttt~~.......#
 #....TTTTTTTTTTTTiiiiiiiiittttttt~~~~←←←←←←#
@@ -29,10 +29,14 @@ map = '''
 '''
 
 [legend]
-"<" = { terrain = "stairs_up", to = "hub" }
+# A run of the scenario `far_seal` starts on the stairs.
+"<" = { terrain = "stairs_up", to = "hub", spawn = "player" }
 "l" = { terrain = "floor", light = "lamp" }
 "r" = { terrain = "floor", objects = ["rock*40"] }
 "T" = { terrain = "water", ice = 200 }
 "i" = { terrain = "water", ice = 55 }
 "t" = { terrain = "water", ice = 25 }
 "*" = { terrain = "water", ice = 25, objects = ["silver_ring"] }
+# A seal-stone of the crown, a mark of the run (#2693): striking it opens the Crown cell's gate
+# on the sixth floor of the Depths, another dungeon, once the player arrives there.
+"S" = { terrain = "seal_stone", mark = "crown" }

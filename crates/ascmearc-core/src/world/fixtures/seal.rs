@@ -11,6 +11,10 @@
 //! - **A stone** (`seal_stone`) is struck by walking into it, for good: every shut gate of its
 //!   mark on the level opens there and then, and the strike is kept on the stone
 //!   ([`crate::content::SealStone::struck`]), so a second blow does nothing.
+//! - **A mark of the run** (`content/seal_run.rs`): its stone's strike is kept for the run too
+//!   ([`WorldState::seals_struck`]), and its gates elsewhere open as the player arrives on their
+//!   level ([`World::open_struck_gates`], `travel.rs`), never as a level is made. A strike that
+//!   opens nothing on the level is heard as from afar, the place unnamed.
 //! - **`no_teleport`**: on such a level every teleport fails and says so, the check made in the
 //!   one function the random ones call ([`World::teleport`]: a trap, a potion of blinking, a
 //!   spell's or a lesson's mishap, a feature's outcome, a warp, a rod) and by the two that land
@@ -21,7 +25,7 @@
 //! Nothing here draws at random.
 
 use crate::action::Event;
-use crate::content::{ActionKind, Stance};
+use crate::content::{ActionKind, SealScope, Stance};
 use crate::geom::Pos;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
@@ -74,6 +78,7 @@ impl World {
             return Some(Spent::Nothing);
         };
         let id = seal.mark.clone();
+        let run = rules.mark(&id).is_some_and(|m| m.scope == SealScope::Run);
         let player = self.state.player;
         let price = self.price_of(player, ActionKind::OpenDoor);
         let opens: Vec<Pos> = (level.seals.gates.iter())
@@ -83,13 +88,42 @@ impl World {
         if let Some(s) = self.state.current_mut().seals.stones.get_mut(&to) {
             s.struck = true;
         }
+        // Nothing opens here: a mark of the run's gates stand elsewhere, heard from afar.
+        let far = run && opens.is_empty();
         for p in opens {
             self.set_terrain(p, gate_open);
             events.push(Event::DoorOpened { pos: p });
         }
         self.make_noise(player, Act::OpenDoor(to));
-        self.say(Msg::new(msg::fixtures::SEAL_STONE_STRUCK).role("mark", mark(&id)));
+        let line = match far {
+            true => msg::fixtures::SEAL_STONE_FAR,
+            false => msg::fixtures::SEAL_STONE_STRUCK,
+        };
+        self.say(Msg::new(line).role("mark", mark(&id)));
+        if run {
+            self.state.seals_struck.insert(id);
+        }
         Some(Spent::Turn(price))
+    }
+
+    /// On arrival on a level (`travel.rs`): each shut gate there whose mark of the run has been
+    /// struck opens, for good, with no word. A level is made from the seed alone, so one made
+    /// before the strike and one made after are the same once entered.
+    pub(in crate::world) fn open_struck_gates(&mut self) {
+        let Some(rules) = self.content.seals() else {
+            return;
+        };
+        let (gate, gate_open) = (rules.gate, rules.gate_open);
+        let level = self.state.current();
+        let opens: Vec<Pos> = (level.seals.gates.iter())
+            .filter(|(p, g)| {
+                level.terrain[**p] == gate && self.state.seals_struck.contains(&g.mark)
+            })
+            .map(|(p, _)| *p)
+            .collect();
+        for p in opens {
+            self.set_terrain(p, gate_open);
+        }
     }
 
     /// Whether teleports fail on the current level (`no_teleport`): if so, a teleport of

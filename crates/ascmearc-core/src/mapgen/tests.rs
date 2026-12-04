@@ -204,9 +204,14 @@ fn check(level: &LevelTemplate, depth: u32) -> Result<(), TestCaseError> {
         (level.rooms.iter())
             .any(|r| content.room_effect(r.effect).sealed.is_some() && r.contains(p))
     };
+    // Nor what a seal gate of the run keeps, an extra the floor never needs (`seals.rs`).
+    let kept: Vec<Grid<bool>> = (level.seals.gates.iter())
+        .map(|(g, gate)| player_reach(level, g.step(gate.inner)))
+        .collect();
+    let behind_gate = |p: Pos| kept.iter().any(|k| k[p]);
     for (p, t) in terrain.iter() {
         let def = content.terrain(*t);
-        if (def.walkable || def.is_closed_door()) && !sealed(p) {
+        if (def.walkable || def.is_closed_door()) && !sealed(p) && !behind_gate(p) {
             prop_assert!(reach[p], "{} unreachable in {}", p, level.id);
         }
         let edge =
