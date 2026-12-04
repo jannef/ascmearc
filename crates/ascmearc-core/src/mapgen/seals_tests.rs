@@ -185,24 +185,31 @@ fn the_validator_refuses_seals_out_of_order() {
     assert_eq!(validate(&unknown, &CONTENT), Err(Fault::Unknown(stone.0)));
 }
 
-/// Check 3 alone: a gate that opens from neither side (its inner side turned into its own wall)
-/// still opens to its stone, but whoever is past it has no way out.
+/// Check 3 alone: a gate whose inner side faces its own wall. No cell across its line on that
+/// side is ground but one in front of it, so whoever is past it has no way out, though nothing
+/// else on the level is wrong. (A gate turned sideways in a wall is no such trap: its inner side
+/// then takes a diagonal bump from either side, `SealGate::from_inside`, #2914.)
 #[test]
 fn every_cell_has_a_way_out_through_a_gate_from_inside() {
-    let level = puzzle(5);
-    let (order, _) = play(&level);
-    let (last, _) = *order.last().expect("a gate");
-    let mut walled = level.clone();
-    let gate = walled.seals.gates.get_mut(&last).expect("the gate");
-    gate.inner = match gate.inner {
-        Dir::N | Dir::S => Dir::E,
-        _ => Dir::N,
-    };
-    assert!(!ground(&walled, last.step(walled.seals.gates[&last].inner)));
-    assert!(matches!(
+    let rows = [
+        "#########",
+        "#<..#####",
+        "#...G..##",
+        "#...#####",
+        "#########",
+    ];
+    let sound = hand_built(&rows);
+    assert_eq!(validate(&sound, &CONTENT), Ok(()));
+    let g = Pos::new(4, 2);
+    let mut walled = sound.clone();
+    let gate = walled.seals.gates.get_mut(&g).expect("the gate");
+    gate.inner = Dir::N;
+    let none = BTreeSet::new();
+    assert!(!walk(&walled, g.step(Dir::E), &none, true)[up(&walled)]);
+    assert_eq!(
         validate(&walled, &CONTENT),
-        Err(Fault::NoWayOut(_))
-    ));
+        Err(Fault::NoWayOut(Pos::new(5, 2)))
+    );
 }
 
 #[test]
@@ -385,4 +392,77 @@ fn check_4_refuses_a_loop_past_a_run_gate() {
         tried += 1;
     }
     assert!(tried >= 4, "only {tried} floors with a passage to dig");
+}
+
+/// A level built by hand from `rows` on the crown floor's content (#2914): `#` adamant, `.`
+/// floor, `<` the floor's up stair, `G` a gate of the crown with its inner side to the east;
+/// nothing else on it.
+fn hand_built(rows: &[&str]) -> LevelTemplate {
+    let mut level = crown_floor(0);
+    let up = up(&level);
+    let stair = level.terrain[up];
+    let floor = CONTENT.terrain_id("floor").expect("floor");
+    let wall = CONTENT.terrain_id("adamant").expect("adamant");
+    let gate = CONTENT.seals().expect("seals").gate;
+    let (w, h) = (rows[0].len() as i32, rows.len() as i32);
+    level.terrain = Grid::new(w, h, wall);
+    level.stairs.retain(|s| s.dir == StairsDir::Up);
+    level.seals.gates.clear();
+    level.seals.stones.clear();
+    level.creatures.clear();
+    level.objects.clear();
+    level.monsters.clear();
+    level.locks.clear();
+    level.secrets.clear();
+    level.hidden.clear();
+    for (y, row) in rows.iter().enumerate() {
+        for (x, c) in row.chars().enumerate() {
+            let p = Pos::new(x as i32, y as i32);
+            level.terrain[p] = match c {
+                '.' => floor,
+                '<' => {
+                    level.stairs[0].pos = p;
+                    stair
+                }
+                'G' => {
+                    let mark = "crown".into();
+                    let inner = Dir::E;
+                    level.seals.gates.insert(p, SealGate { mark, inner });
+                    gate
+                }
+                _ => wall,
+            };
+        }
+    }
+    level
+}
+
+/// A diagonal gap past a `run` gate (#2914): the player walks eight ways, so ground the `<`
+/// reaches diagonally beside a cell behind the gate, the two cells between them wall, is a way
+/// past it. Without the gap the level is sound; with it the validator refuses it.
+#[test]
+fn check_4_refuses_a_diagonal_gap_past_a_run_gate() {
+    let sound = hand_built(&[
+        "#########",
+        "#<..#####",
+        "#...#..##",
+        "#...G..##",
+        "#...#####",
+        "#.......#",
+        "#########",
+    ]);
+    assert_eq!(validate(&sound, &CONTENT), Ok(()));
+    let gap = hand_built(&[
+        "#########",
+        "#<..#####",
+        "#...#..##",
+        "#...G..##",
+        "#...###.#",
+        "#.......#",
+        "#########",
+    ]);
+    let (g, gate) = (Pos::new(4, 3), Dir::E);
+    let walked = walk(&gap, up(&gap), &BTreeSet::new(), false);
+    assert!(walked[g.step(gate)], "the player walks past the gate");
+    assert_eq!(validate(&gap, &CONTENT), Err(Fault::Skipped(g)));
 }

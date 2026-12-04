@@ -214,10 +214,11 @@ the arrival's, the `>`'s, a vault, or a room with a stone), on a drawn free spot
 `place::blocking`. Too few candidates or no room fails the attempt. A room with a gate in a door
 or a stone in it is never locked, special, or a shop (`rooms.rs::sealed`). `seals::validate`
 reads the finished grid (doors, locks, and secret doors as `connect::validate` reads them):
-check 1, a flood from the `<` with shut gates walls, opening each `level` gate whose stone is
+check 1, a flood from the `<` with shut gates walls, eight ways as the player walks (a diagonal
+between two walls too: `connect::reach`, not the 4-way `flood`, #2914), opening each `level` gate whose stone is
 beside the flood, until all are open and the stairs and creatures reached, again with locks and
 secret doors walls; check 2, a gate's inner cell not in the flood before it opens; check 3, a
-walk back from the `<` entering a shut gate only from its inner cell reaches every walkable cell;
+walk back from the `<`, eight ways, entering a shut gate only from its inner side reaches every walkable cell;
 check 4, a `run` gate never opens there, what is behind it is no stair, creature, `level` stone, or
 key to a door's lock (`Fault::NoKey`, the lock's cell), and its inner side is the side the flood did
 not reach (`Fault::Skipped`). A `run` gate comes from a vault (`content/seal_run.rs`, stamped with
