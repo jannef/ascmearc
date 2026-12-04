@@ -243,3 +243,58 @@ fn mountains_close_most_of_their_side() {
     assert!(toward / cells > 450, "{} permille", toward / cells);
     assert!(toward > 3 * away, "{toward} {away}");
 }
+
+/// A stream that runs off a square towards a mountain (mountains carry water, so about one stream
+/// in seventy does, #2771's review) leaves through a side the mountains' levels raise crags
+/// along: most of that rim, and most of it within 8 cells of the stream's port, is crags, so the
+/// stream mostly runs into rock rather than off into open ground. (Not all: in 4 of the 74 cases
+/// below the fields leave the rim beside the port open; the PR names them.)
+#[test]
+fn a_stream_towards_the_mountains_runs_into_crags() {
+    let mountains = id("mountains");
+    let crag = id("crag");
+    let (mut side_share, mut near_share, mut found) = (0, 0, 0);
+    for campaign in ["ascmearc", "showcase"] {
+        let map = CONTENT.overworld_of(campaign).expect("an overworld");
+        for seed in 0..4 {
+            let fall = super::fall::Fall::of(&CONTENT, map, seed);
+            for y in 0..map.terrain.height() {
+                for x in 0..map.terrain.width() {
+                    let cell = Pos::new(x, y);
+                    let Some((side, _)) = fall.at(cell).out else {
+                        continue;
+                    };
+                    if map.terrain.get(cell.step(side)) != Some(&mountains)
+                        || CONTENT.local_area(campaign, &local_area_id(cell)).is_none()
+                    {
+                        continue;
+                    }
+                    found += 1;
+                    let level = area(campaign, seed, cell);
+                    let routed = ports(&CONTENT, (campaign, seed), &local_area_id(cell));
+                    let on_side = || routed.iter().filter(|p| p.side == side);
+                    let ported: Vec<Pos> = on_side().flat_map(|p| p.cells(SIZE)).collect();
+                    let stream = (on_side().find(|p| p.kind == PortKind::Stream))
+                        .unwrap_or_else(|| panic!("{campaign} {seed} {cell}: no stream port"));
+                    let rim: Vec<(i32, Pos)> = (0..ports::length(SIZE, side))
+                        .map(|o| (o, ports::rim_cell(SIZE, side, o)))
+                        .filter(|(_, p)| !ported.contains(p))
+                        .collect();
+                    let near = |o: i32| o >= stream.at - 8 && o < stream.at + stream.width + 8;
+                    let crags = |cells: Vec<&(i32, Pos)>| {
+                        let n = cells
+                            .iter()
+                            .filter(|(_, p)| level.terrain[*p] == crag)
+                            .count();
+                        n * 1000 / cells.len()
+                    };
+                    side_share += crags(rim.iter().collect());
+                    near_share += crags(rim.iter().filter(|(o, _)| near(*o)).collect());
+                }
+            }
+        }
+    }
+    assert!(found >= 20, "{found} streams towards the mountains");
+    assert!(side_share / found > 450, "{} permille", side_share / found);
+    assert!(near_share / found > 450, "{} permille", near_share / found);
+}
