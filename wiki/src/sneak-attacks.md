@@ -79,13 +79,15 @@ vampires, mummies) do have vitals.
   creature that lost sight of you in the dark, or cannot see you while you are invisible, is
   unaware of you even as it searches. A sleeper is always unaware, and so is a
   [mimic](mimics.md) still in disguise.
-- **You are unaware of a creature** you do not see now and have not seen for a while. The table
-  above says how long you stay aware of one.
+- **You are unaware of a creature** you have not noticed, or have forgotten: creatures sneak up
+  on you too. Each turn you make the noticing check for every foe you could see; the table above
+  says how long you keep one in mind once it is out of sight.
 - **Struck, anyone is aware.** A sneak attack shows its target who made it (see
-  [After a sneak attack](#after-a-sneak-attack)). So a creature you cannot see sneak-attacks you
-  with its first blow only, until you have forgotten it again. A creature you strike notices you
-  and hunts you from then on; but while it still cannot see you (you are in the dark beyond its
-  eyes, or invisible), each blow catches it unawares again.
+  [After a sneak attack](#after-a-sneak-attack)), and any attack on you makes you notice its
+  attacker. So a creature you cannot see sneak-attacks you with its first blow only, until you
+  have forgotten it again. A creature you strike notices you and hunts you from then on; but while
+  it still cannot see you (you are in the dark beyond its eyes, or invisible), each blow catches
+  it unawares again.
 - **Invisible**: a creature's eyes do not see you while you are
   [Invisible](status-list.md#status-invisible), unless it is Seeing or has no
   [eyes](creature-bodies.md#minds-and-eyes) ([When you are invisible](creature-tricks.md#when-you-are-invisible)).

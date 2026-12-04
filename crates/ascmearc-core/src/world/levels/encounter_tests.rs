@@ -700,9 +700,8 @@ fn an_invisible_players_lantern_gives_them_away_to_no_party() {
     let def = w.content.status(invisible).clone();
     w.player_mut().effects.add(invisible, &def, 50, None);
     let lead = w.content.creature(kobold);
-    let ears = lead
-        .skills
-        .effect(&w.content, crate::skills::Effect::Hearing);
+    let ears = lead.ears.expect("it hears")
+        + (lead.skills).effect(&w.content, crate::skills::Effect::Listen);
     let edge = lead.stats.modifier(crate::stats::Stat::Willpower) + ears;
     let stalk = (w.state.player()).skill_effect(&w.content, crate::skills::Effect::Stalk);
     let by_ear = (edge, checks.difficulty + stalk);

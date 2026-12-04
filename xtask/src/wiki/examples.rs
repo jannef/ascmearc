@@ -560,6 +560,64 @@ fn skills_a_thief_creeps_up_on_a_goblin() {
 }
 
 #[test]
+fn hearing_a_goblin_hears_a_step() {
+    let content = content();
+    let block = example("hearing.md", "a goblin hears a step");
+    let surprise = content.surprise();
+    let rules = surprise.and_then(|r| r.notice).expect("noticing");
+    let heard = surprise.and_then(|r| r.heard).expect("hearing");
+    let step = content
+        .creature(content.creature_id("player").expect("player"))
+        .footsteps;
+    let (distance, loudness) = (rules.distance(3, false), heard.loudness(i32::from(step)));
+    let passive = distance + loudness;
+    says(
+        &block,
+        &format!(
+            "0 for Dexterity, 0 for Stealth, {distance} for the distance, and {loudness} for a step's loudness of {step}"
+        ),
+    );
+    let goblin = content.creature(content.creature_id("goblin").expect("goblin"));
+    let willpower = goblin.stats.score(Stat::Willpower);
+    let ears = goblin.ears.expect("it hears");
+    let modifier = stats::modifier(i32::from(willpower)) + ears;
+    says(
+        &block,
+        &format!(
+            "Willpower {willpower} (a {} modifier) and ears of {ears}",
+            signed(stats::modifier(i32::from(willpower)))
+        ),
+    );
+    let needed = rules.base + passive;
+    says(
+        &block,
+        &format!(
+            "{} + {passive} + {} = {} or more",
+            rules.base,
+            -modifier,
+            needed - modifier
+        ),
+    );
+    let made = check::ways(modifier, needed);
+    says(
+        &block,
+        &format!(
+            "{made} of the 144 rolls, so it hears the step **{}**",
+            pct(made)
+        ),
+    );
+    let loud = check::ways(modifier, needed + heard.loud);
+    says(
+        &block,
+        &format!(
+            "on a {} or more: {loud} rolls, **{}**",
+            needed + heard.loud - modifier,
+            pct(loud)
+        ),
+    );
+}
+
+#[test]
 fn mana_an_elf_wizards_mana() {
     let content = content();
     let block = example("mana.md", "an elf wizard's mana");

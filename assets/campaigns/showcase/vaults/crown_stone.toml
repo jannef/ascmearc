@@ -1,0 +1,17 @@
+# Vault: the showcase's second stone of the crown, a mark of the run (#2693; docs/dev/doors.md
+# "Seal gates"). A run started in the Depths (scenario `depths`) has no way out of them, so the
+# Crown cell's gate on the sixth floor needs a stone the Depths themselves reach: this one, a
+# floor below it. The cross-dungeon stone is in the Frost Grotto, down from the hub
+# (levels/frost_grotto.toml). Stamped on the seventh floor of the Depths
+# (data/dungeons/showcase.toml).
+name = "Crown stone"
+map = '''
+#####
+#...#
+#.S.#
+#...#
+##+##
+'''
+
+[legend]
+"S" = { terrain = "seal_stone", mark = "crown" }

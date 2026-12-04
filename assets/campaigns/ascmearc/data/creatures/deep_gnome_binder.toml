@@ -19,7 +19,7 @@ alignment = "good"
 vision = "darkvision"
 size = "small"
 footsteps = 30
-hearing = 10
+ears = 1
 weight = 34000
 stats = { strength = 8, dexterity = 12, toughness = 11, intelligence = 17, willpower = 18, presence = 14 }
 skills = { jewelcraft = 60 }

@@ -71,7 +71,7 @@ fg = "#c08040"
 weight = 30000
 faction = "kobolds"
 stats = { strength = 3, dexterity = 3, toughness = 3 }
-hearing = 15
+ears = -2
 base_hp = 1
 level = 2
 xp = 20
@@ -419,7 +419,7 @@ fn orders_take_no_time_make_a_voice_and_are_refused_without_allies() {
     assert!(
         heard
             .iter()
-            .any(|h| h.kind == SoundKind::Voice && h.at == me),
+            .any(|h| h.kind == SoundKind::Voice && h.source == me),
         "the kobold hears the shout where the player stands: {heard:?}"
     );
     run(&mut w, "order:hunt:10,3");

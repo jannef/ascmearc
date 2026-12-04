@@ -18,7 +18,7 @@ race = "drow"
 vision = "darkvision"
 opens_doors = true
 footsteps = 60
-hearing = 15
+ears = -2
 weight = 60000
 attack_cost = 600
 stats = { strength = 22, dexterity = 24, toughness = 21, intelligence = 21, willpower = 21, presence = 21 }

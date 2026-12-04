@@ -210,6 +210,9 @@ pub(crate) struct Perception {
     /// Those on the level the player does not see for being unseen (`world/creatures/unseen.rs`), in
     /// actor id order.
     concealed: Vec<crate::world::Concealed>,
+    /// The actors the player's own eyes reach, noticed or not, in actor id order: whom their
+    /// look is at (`world/combat/notice.rs`, `World::player_looks`).
+    reached: Vec<ActorId>,
     /// An unseen shadowy creature is within the `[unseen]` draught of `data/rules/tuning.toml`
     /// of the player: they feel
     /// its cold.
@@ -318,30 +321,19 @@ fn stained(v: &Viewing, seeing: &Seeing, stains: &BTreeMap<Pos, Stain>) -> Vec<P
         .collect()
 }
 
-/// Sounds the player heard whose source they do not see, placed roughly.
+/// Sounds the player heard whose source they do not see, each on the cell their hearing check
+/// placed it (`world/turn/hearing.rs`).
 fn heard(
     v: &Viewing,
     seeing: &Seeing,
     concealed: &[crate::world::Concealed],
 ) -> Vec<PerceivedSound> {
-    let (content, talents, viewer) = (v.content, v.talents, v.viewer);
-    let player = v.state.player();
-    let Some(threshold) = player.hearing(content) else {
-        return Vec::new();
-    };
+    let viewer = v.viewer;
     let hidden = |p: Pos| {
         p != viewer
             && (seeing.sight.get(p) == Some(&Sight::Hidden) || concealed.iter().any(|c| c.pos == p))
     };
-    // Watchful: footsteps placed exactly; the ranger's Tracker: every
-    // sound.
-    let exact = match (talents.senses.exact_sounds, talents.senses.exact_footsteps) {
-        (true, _) => noise::Exact::All,
-        (false, true) => noise::Exact::Footsteps,
-        (false, false) => noise::Exact::No,
-    };
-    let heard = (&player.heard[..], threshold, exact);
-    noise::perceive(v.level, content, heard, v.state.turn, hidden)
+    noise::perceive(&v.state.player().heard, hidden)
 }
 
 impl Perception {
@@ -409,6 +401,7 @@ impl Perception {
             averted: seen.averted,
             disguises: seen.disguises,
             concealed: seen.concealed,
+            reached: seen.reached,
             draught: seen.draught,
             zones,
             allies: allies_of(state, content),
@@ -493,14 +486,6 @@ impl Perception {
         self.sight.get(p).is_some_and(|s| *s != Sight::Hidden)
     }
 
-    /// Whether the player does not see `p`, a cell of the level that is not their own: where
-    /// they may place a sound they hear ([`noise::rough_place`]). The cell of one unseen
-    /// (`world/creatures/unseen.rs`) is such a cell.
-    pub(crate) fn hides(&self, p: Pos) -> bool {
-        p != self.viewer
-            && (self.sight.get(p) == Some(&Sight::Hidden) || self.concealed_at(p).is_some())
-    }
-
     /// The one the player does not see for being unseen at `p`, if any.
     fn concealed_at(&self, p: Pos) -> Option<&crate::world::Concealed> {
         self.concealed.iter().find(|c| c.pos == p)
@@ -509,6 +494,11 @@ impl Perception {
     /// Whether actor `id` is one the player does not see for being unseen (`world/creatures/unseen.rs`).
     pub(crate) fn conceals(&self, id: ActorId) -> bool {
         self.concealed.iter().any(|c| c.id == id)
+    }
+
+    /// The actors the player's own eyes reach, noticed or not (`world/combat/notice.rs`).
+    pub(crate) fn reached(&self) -> &[ActorId] {
+        &self.reached
     }
 
     /// Whether an unseen shadowy creature is near enough for the player to feel its draught.

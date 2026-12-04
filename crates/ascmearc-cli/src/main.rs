@@ -212,13 +212,14 @@ struct GenArgs {
     #[arg(long, default_value = "showcase")]
     campaign: String,
     /// A local area's ports instead of the routers' on the sides named, e.g.
-    /// `E:way@17,W:road@30`: a side (N, E, S, W), a kind (`road`, `way`), and the offset of its
-    /// first cell along the side (from its west or north end).
+    /// `E:way@17,W:road@30,N:stream@40x2`: a side (N, E, S, W), a kind (`road`, `way`, `stream`),
+    /// and the offset of its first cell along the side (from its west or north end); a stream may
+    /// add its width, one to three cells (`x2`; one if not given).
     #[arg(long)]
     edge: Option<String>,
 }
 
-/// Parses `gen --edge`: comma-separated `SIDE:KIND@OFFSET`.
+/// Parses `gen --edge`: comma-separated `SIDE:KIND@OFFSET`, a stream's with `xWIDTH` after.
 fn parse_edges(text: &str) -> Result<Vec<mapgen::local::Port>, String> {
     let mut ports = Vec::new();
     for item in text.split(',').map(str::trim).filter(|s| !s.is_empty()) {
@@ -230,9 +231,25 @@ fn parse_edges(text: &str) -> Result<Vec<mapgen::local::Port>, String> {
             return Err(format!("bad port `{item}`: a side is N, E, S, or W"));
         }
         let kind = mapgen::local::PortKind::parse(kind)
-            .ok_or_else(|| format!("bad port `{item}`: a kind is `road` or `way`"))?;
+            .ok_or_else(|| format!("bad port `{item}`: a kind is `road`, `way`, or `stream`"))?;
+        let (at, width) = match at.split_once('x') {
+            Some((at, width)) if kind == mapgen::local::PortKind::Stream => {
+                let width: i32 = width.parse().map_err(|_| bad())?;
+                if !(1..=3).contains(&width) {
+                    return Err(format!("bad port `{item}`: a stream is 1 to 3 cells wide"));
+                }
+                (at, width)
+            }
+            Some(_) => return Err(format!("bad port `{item}`: only a stream has a width")),
+            None => (at, kind.width()),
+        };
         let at = at.parse().map_err(|_| bad())?;
-        ports.push(mapgen::local::Port { side, kind, at });
+        ports.push(mapgen::local::Port {
+            side,
+            kind,
+            at,
+            width,
+        });
     }
     Ok(ports)
 }
@@ -500,7 +517,13 @@ fn gen_command(content: &Content, args: &GenArgs) -> Result<(), String> {
         None => mapgen::local::ports(content, at, &args.level),
     };
     for port in ports {
-        println!("port {} {} at {}", port.side, port.kind.id(), port.at);
+        println!(
+            "port {} {} at {}, {} wide",
+            port.side,
+            port.kind.id(),
+            port.at,
+            port.width
+        );
     }
     if let Some(id) = level.pervading {
         println!("pervading {}", content.room_effect(id).name);
@@ -755,9 +778,19 @@ mod tests {
             ..local
         };
         assert!(gen_command(&content, &asked).is_ok());
-        for bad in ["E:way", "Q:way@3", "NE:way@3", "E:river@3"] {
+        for bad in [
+            "E:way",
+            "Q:way@3",
+            "NE:way@3",
+            "E:river@3",
+            "E:way@3x2",
+            "E:stream@3x4",
+        ] {
             assert!(parse_edges(bad).is_err(), "{bad}");
         }
+        let streams = parse_edges("N:stream@40x2,S:stream@9").expect("streams");
+        let widths: Vec<i32> = streams.iter().map(|p| p.width).collect();
+        assert_eq!(widths, [2, 1]);
         let local = GenArgs {
             edge: None,
             ..asked

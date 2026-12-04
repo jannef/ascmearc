@@ -198,9 +198,14 @@ fn hushfoot_rewards_bare_feet_only() {
     let (noisy, plain_dodge) = (loud(&w), dodge(&w));
     let stack = unique(&w, "hushfoot");
     wear_on(&mut w, me, "body", stack);
-    // Shod, a waistcoat: its Stealth (of Shadows 40) quiets a step, no more.
-    assert!(loud(&w) < noisy, "shod: its Stealth only");
-    assert!(loud(&w) > 0);
+    // Shod, a waistcoat: its Stealth (of Shadows 40) is Quiet on a listener's check, no more;
+    // the step is as loud as ever.
+    let quiet = w
+        .state
+        .player()
+        .skill_effect(&content, crate::skills::Effect::Quiet);
+    assert!(quiet > 0, "shod: its Stealth only");
+    assert_eq!(loud(&w), noisy);
     assert_eq!(dodge(&w), plain_dodge, "shod: no Dodge");
     run(&mut w, "move:E");
     // What the player may notice in passing aside (their own skills), the feet's sense alone.

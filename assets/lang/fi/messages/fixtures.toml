@@ -49,6 +49,7 @@ seal_gate_holds_bare = { text = "Portti ei liikahda.", of = "b3231e" }
 seal_gate_opens = { text = "Tältä puolelta portti aukeaa ja jää auki.", of = "670afb" }
 seal_sign = { text = "Siinä on {mark:gen} merkki.", of = "df91f4" }
 seal_stone_spent = { text = "Kiveä on jo lyöty; mikään ei enää liiku.", of = "79563d" }
+seal_stone_far = { text = "Lyöt kiveä, jossa on {mark:gen} merkki. Jossain kaukana kivi narskuu kiveä vasten.", of = "9772b6" }
 seal_stone_struck = { text = "Lyöt kiveä, jossa on {mark:gen} merkki. Kivi narskuu kiveä vasten.", of = "578471" }
 step_lightly_off = { text = "Astut kevyesti pois {trap:counted_gen} päältä.", of = "afdb13" }
 stop_drinking = { text = "Lopetat juomisen.", of = "9abb38" }

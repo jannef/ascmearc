@@ -13,7 +13,9 @@
 //! level, disguised, carrying the `objects`,
 //! traps: `trap = "fireball"`, hidden unless `known = true`, a bolt trap's
 //! direction with `dir`, and secret doors: `secret = true` or `secret = N` (a
-//! difficulty) on a closed door, which looks like the wall around it until it is found, and on the
+//! difficulty) on a closed door, which looks like the wall around it until it is found, seal
+//! gates and seal-stones of a mark of the run: `mark = "crown"` on `seal_gate` or `seal_stone`
+//! (`seal_run.rs`, which finds each gate's inner side and checks that it holds), and on the
 //! overworld hidden locations: `hidden = { id, terrain, to, name }` on a plain cell, which shows
 //! that cell until a quest reveals it). Characters not in the level's legend fall back to the
 //! shared default legend (`assets/data/legend.toml`, which has arrows for running water). Objects
@@ -416,6 +418,9 @@ pub(super) struct LegendDetail {
     /// This cell is the burial ground's way down: the stairs terrain it becomes once every
     /// place is filled (`burial_stairs = "stairs_down"`).
     burial_stairs: Option<String>,
+    /// The mark of the run the seal gate or seal-stone on this cell bears (`mark = "crown"`, a
+    /// `run` mark of `data/seals.toml`; `seal_run.rs`).
+    mark: Option<String>,
 }
 
 /// A legend entry's chest: its level, or its band by id.
@@ -710,7 +715,9 @@ pub struct LevelTemplate {
     pub below: Option<String>,
     /// How many storeys above `below` it stands (the blur's strength); 0 without a `below`.
     pub storey: u8,
-    /// Its seal gates and seal-stones (`world/fixtures/seal.rs`); none in a level file yet.
+    /// Its seal gates and seal-stones (`world/fixtures/seal.rs`): a generated floor's planned
+    /// (`mapgen/seals.rs`) and its vaults', a level file's or a vault file's of the run, by their
+    /// legends' `mark` (`seal_run.rs`).
     pub seals: super::Seals,
     /// Whether every teleport that starts or would end here fails (a branch plan's
     /// `no_teleport`); `false` in a level file.
@@ -819,6 +826,8 @@ pub(super) fn parse_level(
     let mut hidden = BTreeMap::new();
     let mut places = BTreeMap::new();
     let mut marks = super::burial::Marks::default();
+    // The seal gates and stones placed, with their marks (`seal_run.rs`).
+    let mut sealed: Vec<(Pos, String)> = Vec::new();
 
     for (y, row) in rows.iter().enumerate() {
         for x in 0..width as usize {
@@ -844,6 +853,12 @@ pub(super) fn parse_level(
                     )));
                 }
                 ground.insert(pos, plain_ground(&format!("legend `{ch}`"), name)?);
+            }
+            let mark = detail.and_then(|d| d.mark.as_deref());
+            if let Some(mark) = super::seal_run::legend_mark(content, terrain, mark)
+                .map_err(|m| err(format!("legend `{ch}`: {m}")))?
+            {
+                sealed.push((pos, mark));
             }
             let running = content.terrain(terrain).flows();
             if let Some(f) = parse_flow(ch, entry, running, pos).map_err(err)? {
@@ -1312,7 +1327,7 @@ pub(super) fn parse_level(
     if parsed.below.as_deref() == Some(id) {
         return Err(err("`below` names the level itself".into()));
     }
-    let template = LevelTemplate {
+    let mut template = LevelTemplate {
         id: id.to_string(),
         name: parsed.name,
         arrival: parsed.arrival,
@@ -1353,6 +1368,8 @@ pub(super) fn parse_level(
         seals: Default::default(),
         no_teleport: false,
     };
+    template.seals =
+        super::seal_run::place(&template, content, kind == "vault", &sealed).map_err(err)?;
     for spawn in &template.creatures {
         validate_route(&template, content, spawn).map_err(err)?;
     }

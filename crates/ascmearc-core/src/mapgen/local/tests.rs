@@ -62,6 +62,7 @@ fn debug_map(level: &LevelTemplate) -> String {
         ("standing_stone", 'O'),
         ("reeds", '|'),
         ("water", '~'),
+        ("shallow_water", '≈'),
         ("dirt_road", '='),
         ("bridge", 'H'),
         ("wall", '#'),
@@ -250,7 +251,7 @@ fn check(level: &LevelTemplate, cell: Pos) -> Result<(), TestCaseError> {
         prop_assert!(on, "arrival {} not on side {}", p, side);
     }
 
-    // Running water, and only running water, flows; one speed per area (a river or a brook).
+    // Running water, and only running water, flows; one speed per area (a river's).
     for (p, t) in terrain.iter() {
         prop_assert_eq!(
             content.terrain(*t).flows(),
@@ -501,7 +502,7 @@ fn lakes_have_deep_water_and_a_wadeable_shore() {
                 .collect();
             assert!(ringed, "seed {seed}: {p:?} {around:?}");
         }
-        // Ponds, rivers, and brooks stay wadeable.
+        // Ponds, rivers, and streams stay wadeable.
         for (x, y) in [(42, 19), (57, 12), (60, 44)] {
             let other = area(seed, x, y);
             assert!(
@@ -518,7 +519,7 @@ fn class(t: TerrainId) -> u8 {
     match CONTENT.terrain(t).id.as_str() {
         "tree" | "pine" | "dead_tree" | "bush" => 1,
         "crag" | "boulder" | "standing_stone" => 2,
-        "water" | "deep_water" | "running_water" => 3,
+        "water" | "deep_water" | "running_water" | "shallow_water" => 3,
         _ => 0,
     }
 }
@@ -630,11 +631,13 @@ fn a_retry_never_changes_the_rim() {
             let kit = Kit::resolve(&CONTENT).expect("kit");
             let setting = Setting::read(&CONTENT, &area, seed);
             let def = CONTENT.lands().get(setting.landscape).expect("a land");
-            let ports = ports::route(&CONTENT, &area, &setting);
+            let streams = fall::Fall::of(&CONTENT, area.overworld, seed).at(area.pos);
+            let ports = ports::route(&CONTENT, &area, &setting, &streams);
             let attempt = |k| {
                 let mut rng = crate::rng::Rng::map(seed, &id, k);
-                let streams = (&mut courses(seed, &id), &mut rng);
-                let made = build(&CONTENT, kit, (&setting, def, None), &ports, streams);
+                let draws = (&mut courses(seed, &id), &mut rng);
+                let course = (&ports[..], (streams.spring, streams.pond));
+                let made = build(&CONTENT, kit, (&setting, def, None), course, draws);
                 made.map(|(l, _)| l.terrain)
             };
             let Some(first) = attempt(0) else { continue };
@@ -681,12 +684,13 @@ fn around(seed: u64, at: Pos) -> String {
 }
 
 /// What a port's rim cell must be in `level`: a road (or its bridge) for a road, the area's open
-/// ground for a way.
+/// ground for a way, shallow water for a stream (or a band's water, where it runs into one).
 fn port_cell_ok(level: &LevelTemplate, port: &Port, p: Pos) -> bool {
     let t = level.terrain[p];
     match port.kind {
         PortKind::Road => t == id("dirt_road") || t == id("bridge"),
         PortKind::Way => Some(t) == level.floor,
+        PortKind::Stream => [id("shallow_water"), id("water"), id("running_water")].contains(&t),
     }
 }
 
@@ -707,7 +711,11 @@ fn ports_meet(seed: u64, cell: Pos, side: Dir) -> Result<(), TestCaseError> {
     let theirs: Vec<Port> = (ports(&CONTENT, at, &b).into_iter())
         .filter(|p| p.side == side.opposite())
         .collect();
-    let key = |ps: &[Port]| ps.iter().map(|p| (p.kind, p.at)).collect::<Vec<_>>();
+    let key = |ps: &[Port]| {
+        ps.iter()
+            .map(|p| (p.kind, p.at, p.width))
+            .collect::<Vec<_>>()
+    };
     prop_assert_eq!(key(&mine), key(&theirs), "{} {} seed {}", cell, side, seed);
     // Two walkable cells always share a way.
     prop_assert!(
@@ -779,12 +787,13 @@ fn ports_meet_by_roads_rivers_and_lakes() {
 #[test]
 fn ports_keep_off_the_bands() {
     // Along the river (east of the plains at 57,12) its band covers the rims' ends near it: no
-    // port lies on water there.
+    // road or way port lies on water there (a stream's may: it runs into the band).
     let water = [id("water"), id("deep_water"), id("running_water")];
     for seed in 0..6 {
         for (x, y) in [(57, 12), (57, 11), (57, 13), (65, 28), (65, 27)] {
             let level = area(seed, x, y);
-            for port in ports(&CONTENT, ("showcase", seed), &local_area_id(Pos::new(x, y))) {
+            let ports = ports(&CONTENT, ("showcase", seed), &local_area_id(Pos::new(x, y)));
+            for port in ports.iter().filter(|p| p.kind != PortKind::Stream) {
                 for p in port.cells(SIZE) {
                     assert!(
                         !water.contains(&level.terrain[p]),
@@ -851,4 +860,104 @@ fn arriving_opposite_takes_the_same_offset_or_the_nearest_joined_rim_cell() {
         arrival_opposite(terrain, &CONTENT, (Dir::NE, 3), start),
         None
     );
+}
+
+/// The cells of `level` reached from `from` over the terrain `wet`, 4-connected.
+fn flood_over(level: &LevelTemplate, from: &[Pos], wet: &[TerrainId]) -> Grid<bool> {
+    let terrain = &level.terrain;
+    let mut seen = Grid::new(terrain.width(), terrain.height(), false);
+    let mut queue: VecDeque<Pos> = VecDeque::new();
+    for &p in from {
+        if wet.contains(&terrain[p]) && !seen[p] {
+            seen[p] = true;
+            queue.push_back(p);
+        }
+    }
+    while let Some(p) = queue.pop_front() {
+        for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
+            let q = p.step(d);
+            if terrain.get(q).is_some_and(|t| wet.contains(t)) && !seen[q] {
+                seen[q] = true;
+                queue.push_back(q);
+            }
+        }
+    }
+    seen
+}
+
+/// The stream port of `ports` on side `side`.
+fn stream_port(ports: &[Port], side: Dir) -> Port {
+    *(ports.iter())
+        .find(|p| p.kind == PortKind::Stream && p.side == side)
+        .unwrap_or_else(|| panic!("a stream port on {side}: {ports:?}"))
+}
+
+/// A stream followed from its spring down, square by square: its port on each edge the same on
+/// both sides (the edge test), and inside each square the water joined from where it comes in to
+/// where it goes out; without a river or lake beside the square, joined over shallow water (and
+/// a road's bridge over it) alone, with no running water anywhere: a stream is shallow along its
+/// whole length. It ends in the water, a swamp, or a pond.
+#[test]
+fn streams_run_on_from_spring_to_water() {
+    let overworld = CONTENT.overworld_of("showcase").expect("an overworld");
+    let (shallow, bridge) = (id("shallow_water"), id("bridge"));
+    let any_water = [
+        shallow,
+        bridge,
+        id("water"),
+        id("running_water"),
+        id("deep_water"),
+    ];
+    let mut squares = 0;
+    for seed in 0..3 {
+        let fall = fall::Fall::of(&CONTENT, overworld, seed);
+        let springs: Vec<Pos> = (overworld.terrain.iter())
+            .map(|(p, _)| p)
+            .filter(|p| CONTENT.local_area_at(overworld, *p).is_some() && fall.at(*p).spring)
+            .collect();
+        assert!(springs.len() > 5, "seed {seed}: {} springs", springs.len());
+        for &spring in springs.iter().step_by(springs.len() / 3) {
+            let (mut cell, mut came) = (spring, None::<Dir>);
+            loop {
+                let streams = fall.at(cell);
+                let name = local_area_id(cell);
+                let level = area(seed, cell.x, cell.y);
+                let ports = ports(&CONTENT, ("showcase", seed), &name);
+                squares += 1;
+                let Some((down, _)) = streams.out else {
+                    let land = CONTENT.local_area_at(overworld, cell).expect("an area");
+                    assert!(streams.pond || land.landscape == Landscape::Swamp, "{cell}");
+                    if streams.pond {
+                        assert!(level.terrain.cells().contains(&id("water")), "{cell}");
+                    }
+                    break;
+                };
+                let out = stream_port(&ports, down).cells(SIZE);
+                if let Some(side) = came {
+                    let into = stream_port(&ports, side).cells(SIZE);
+                    let joined = flood_over(&level, &into, &any_water);
+                    assert!(out.iter().any(|p| joined[*p]), "seed {seed}: {cell}");
+                    let setting = Setting::read(
+                        &CONTENT,
+                        &CONTENT.local_area_at(overworld, cell).expect("an area"),
+                        seed,
+                    );
+                    if setting.rivers.is_empty() && setting.lakes.is_empty() {
+                        let joined = flood_over(&level, &into, &[shallow, bridge]);
+                        assert!(out.iter().all(|p| joined[*p]), "seed {seed}: {cell}");
+                        let running = id("running_water");
+                        assert!(!level.terrain.cells().contains(&running), "{cell}");
+                    }
+                }
+                let next = cell.step(down);
+                if CONTENT.local_area_at(overworld, next).is_none() {
+                    // The water, or a mountain it runs into.
+                    break;
+                }
+                ports_meet(seed, cell, down).expect("the stream's port meets");
+                (cell, came) = (next, Some(down.opposite()));
+            }
+        }
+    }
+    assert!(squares > 15, "{squares} squares followed");
 }

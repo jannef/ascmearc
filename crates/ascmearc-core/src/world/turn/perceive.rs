@@ -76,12 +76,11 @@ impl World {
         let dazzled = self.perception.dazzled();
         let averted = self.perception.averted();
         let draught = self.perception.draught();
-        *self.perception = Perception::compute(&self.state, &self.content, &mut self.lights);
+        self.look_round();
         // An unseen shadow come near (`unseen.rs`).
         if !draught && self.perception.draught() {
             self.say(msg::creatures::COLD_DRAUGHT);
         }
-        self.mark_noticed();
         self.glare_news(dazzled);
         self.avert_news(averted);
         self.learn_traps(events);
@@ -99,6 +98,7 @@ impl World {
         }
         self.birthday_news(then);
         let reports = self.perceive_events(events);
+        self.struck_unnoticed.clear();
         for (text, stops_rest) in reports {
             if stops_rest {
                 self.say(text);
@@ -111,6 +111,16 @@ impl World {
         self.say_news();
         // A dread thing seen for the first time (`first_sight.rs`).
         self.first_sight();
+    }
+
+    /// Computes the snapshot with the player's look (`notice.rs`, [`World::player_looks`]): the
+    /// look is at whom the snapshot's eyes reach, and the snapshot leaves out whom the player has
+    /// not noticed, so it is computed again when the look changed whom they have noticed.
+    pub(in crate::world) fn look_round(&mut self) {
+        *self.perception = Perception::compute(&self.state, &self.content, &mut self.lights);
+        if self.player_looks() {
+            *self.perception = Perception::compute(&self.state, &self.content, &mut self.lights);
+        }
     }
 
     /// A long action's `end`, done after its last turn was perceived (a prayer answered and its
@@ -185,8 +195,12 @@ impl World {
             // A spell effect is light itself too (`spell.rs`).
             if let Event::Spell { origin, cast, .. } = event {
                 // Who cast it is known only to one who sees them cast it.
+                let unnoticed = &self.struck_unnoticed;
                 let seen = |c: &crate::action::SpellCast| {
-                    c.by == player || (perception.shows(c.by) && perception.sees_actors_at(*origin))
+                    c.by == player
+                        || (perception.shows(c.by)
+                            && perception.sees_actors_at(*origin)
+                            && !unnoticed.contains(&c.by))
                 };
                 if cast.as_ref().is_some_and(|c| !seen(c)) {
                     *cast = None;
@@ -277,8 +291,11 @@ impl World {
                 natural,
                 ..
             } => {
+                // One the player noticed only by its blow on them is told as unseen (`notice.rs`).
                 let sees_attacker = attacker == player
-                    || (perception.sees_actors_at(from) && !perception.conceals(attacker));
+                    || (perception.sees_actors_at(from)
+                        && !perception.conceals(attacker)
+                        && !self.struck_unnoticed.contains(&attacker));
                 let sees_target = target == player || perception.sees_actors_at(to);
                 let creature = (self.actor_or_fallen(attacker)).map(|a| a.creature);
                 let by = creature.filter(|_| sees_attacker);

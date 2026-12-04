@@ -3,7 +3,7 @@
 
 use crate::action::parse_actions;
 use crate::content::ContentFiles;
-use crate::noise::{Act, Heard, RECALL_TURNS, SoundKind};
+use crate::noise::{Act, Heard, RECALL_TURNS, SoundKind, Volume};
 use crate::replay::Replay;
 use crate::test_support::builtin;
 use crate::world::*;
@@ -59,7 +59,7 @@ glyph = "@"
 fg = "#ffffff"
 weight = 70000
 footsteps = 50
-hearing = 10
+ears = 1
 
 [[creature]]
 id = "rat"
@@ -68,14 +68,14 @@ glyph = "r"
 fg = "#806040"
 weight = 4000
 footsteps = 80
-hearing = 5
+ears = 3
 
 [[creature]]
 id = "mole"
 name = "mole"
 glyph = "m"
 fg = "#806040"
-hearing = 5
+ears = 3
 weight = 1000
 "##;
 
@@ -150,6 +150,13 @@ fn heard(world: &World, id: u32) -> &[Heard] {
     &world.state.actors[&ActorId(id)].heard
 }
 
+/// What actor `id` heard: the kind, the cell it placed it on, and how loud it was there.
+fn heard_as(world: &World, id: u32) -> Vec<(SoundKind, Pos, u16)> {
+    (heard(world, id).iter())
+        .map(|h| (h.kind, h.at, h.loudness))
+        .collect()
+}
+
 fn hearing_messages(world: &World) -> Vec<String> {
     world
         .messages()
@@ -190,13 +197,11 @@ fn creatures_hear_noises_until_they_act() {
     // The player's step at (2, 1) is 4 cells from the mole (#1): 50 - 40 = 10 there.
     w.make_noise(w.player_id(), Act::Step(Pos::new(2, 1)));
     assert_eq!(
-        heard(&w, 1),
-        [Heard {
-            kind: SoundKind::Footsteps,
-            at: Pos::new(2, 1),
-            loudness: 10
-        }]
+        heard_as(&w, 1),
+        [(SoundKind::Footsteps, Pos::new(2, 1), 10)]
     );
+    // Without the hearing check's rules (this content has none) it is heard loud.
+    assert_eq!(heard(&w, 1)[0].volume, Volume::Loud);
     // The maker does not hear itself.
     assert!(heard(&w, 0).is_empty());
     // As the mole acts (it only sits), what it heard is spent; the rats' steps after it are new.
@@ -205,18 +210,19 @@ fn creatures_hear_noises_until_they_act() {
 }
 
 #[test]
-fn a_listener_hears_what_reaches_its_threshold_and_nothing_fainter() {
-    for (hearing, hears) in [(10, true), (11, false)] {
-        let mole = CREATURES.replace(
-            "glyph = \"m\"\nfg = \"#806040\"\nhearing = 5",
-            &format!("glyph = \"m\"\nfg = \"#806040\"\nhearing = {hearing}"),
-        );
-        let content = Arc::new(Content::load(&files(&mole)).expect("content"));
-        let mut w = World::new(content, "yard", None).expect("world");
-        // 10 at the mole, as above.
-        w.make_noise(w.player_id(), Act::Step(Pos::new(2, 1)));
-        assert_eq!(!heard(&w, 1).is_empty(), hears, "hearing {hearing}");
-    }
+fn a_sound_is_heard_where_it_arrives_and_never_by_the_deaf() {
+    let mut w = world("yard");
+    // 50 loud at (1, 1): nothing left 5 cells off, where the mole sits.
+    w.make_noise(w.player_id(), Act::Step(Pos::new(1, 1)));
+    assert!(heard(&w, 1).is_empty(), "{:?}", heard(&w, 1));
+    let deaf = CREATURES.replace(
+        "fg = \"#806040\"\nears = 3\nweight = 1000",
+        "fg = \"#806040\"\nweight = 1000",
+    );
+    let content = Arc::new(Content::load(&files(&deaf)).expect("content"));
+    let mut w = World::new(content, "yard", None).expect("world");
+    w.make_noise(w.player_id(), Act::Step(Pos::new(2, 1)));
+    assert!(heard(&w, 1).is_empty(), "the mole is deaf");
 }
 
 #[test]
@@ -230,14 +236,7 @@ fn creatures_hear_those_that_act_after_them() {
         w.state.actors[&ActorId(3)].pos,
     );
     assert_eq!((upper, lower), (Pos::new(4, 3), Pos::new(4, 4)));
-    assert_eq!(
-        heard(&w, 2),
-        [Heard {
-            kind: SoundKind::Footsteps,
-            at: lower,
-            loudness: 70
-        }]
-    );
+    assert_eq!(heard_as(&w, 2), [(SoundKind::Footsteps, lower, 70)]);
     assert!(heard(&w, 3).is_empty());
     // The mole heard both, the player too (but sees them, so perceives none).
     assert_eq!(heard(&w, 1).len(), 2);
@@ -276,7 +275,7 @@ fn the_player_perceives_an_unseen_patrol_roughly_and_never_who() {
 
 #[test]
 fn a_deaf_player_hears_nothing() {
-    let deaf = CREATURES.replacen("hearing = 10\n", "", 1);
+    let deaf = CREATURES.replacen("ears = 1\n", "", 1);
     let content = Arc::new(Content::load(&files(&deaf)).expect("content"));
     let mut w = World::new(content, "closet", None).expect("world");
     assert!(audible_turns(&mut w, 60).is_empty());
@@ -352,7 +351,7 @@ fn doors_are_heard_by_creatures() {
     assert!(
         rat.heard
             .iter()
-            .any(|h| h.kind == SoundKind::DoorOpened && h.at == Pos::new(13, 2)),
+            .any(|h| h.kind == SoundKind::DoorOpened && h.source == Pos::new(13, 2)),
         "{:?}",
         rat.heard
     );

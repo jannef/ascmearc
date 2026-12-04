@@ -148,6 +148,17 @@ fn a_roar_at_an_empty_room_spends_its_turn_and_four_rage() {
     assert_eq!(last(&w), "You roar your fury!");
 }
 
+/// Creature `id` trained in Listen to 200 (+12 on its hearing checks): it hears a howl on any
+/// roll.
+fn sharp_eared(w: &mut World, id: ActorId) {
+    let listen = w.content().skill_id("listen").expect("listen");
+    let trained = Trained {
+        value: 200,
+        marks: 0,
+    };
+    w.state.actors.get_mut(&id).expect("it").skills = [(listen, trained)].into_iter().collect();
+}
+
 #[test]
 fn the_roar_is_a_howl_heard_far() {
     let mut w = crier(30);
@@ -157,7 +168,7 @@ fn the_roar_is_a_howl_heard_far() {
     let me = w.player_pos();
     let level = w.state.current().clone();
     let heard_howl = |w: &World, id: ActorId| {
-        (w.state.actors[&id].heard.iter()).any(|h| h.kind == SoundKind::Howl && h.at == me)
+        (w.state.actors[&id].heard.iter()).any(|h| h.kind == SoundKind::Howl && h.source == me)
     };
     let far = (-30..30)
         .flat_map(|y| (-30..30).map(move |x| Pos::new(me.x + x, me.y + y)))
@@ -165,12 +176,14 @@ fn the_roar_is_a_howl_heard_far() {
         .find(|&p| {
             let mut probing = w.clone();
             let probe = foe_at(&mut probing, "kobold", p, 3);
+            sharp_eared(&mut probing, probe);
             let unseeing = !probing.sees_now(probe, player);
             let _ = probing.war_cry(&mut Vec::new());
             unseeing && heard_howl(&probing, probe)
         })
         .expect("a cell out of sight and within earshot");
     let kobold = foe_at(&mut w, "kobold", far, 3);
+    sharp_eared(&mut w, kobold);
     let _ = w.war_cry(&mut Vec::new());
     assert!(heard_howl(&w, kobold));
     assert!(

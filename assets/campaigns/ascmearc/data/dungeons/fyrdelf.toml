@@ -73,8 +73,8 @@ population = [
     "draugr", "barghest", "hand_of_glory", "vampire_spawn", "gallows_dead",
 ]
 # How many: the default, 35 a thousand walkable cells, 25 to 80. A gallery floor (about 600 cells)
-# gets the least, 25, as Cealdhlāw's passages do; the deep workings open up from about 1 600 cells
-# on the fifth floor (about 60) to about 2 900 at the bottom (the ceiling, 80).
+# gets the least, 25, as Cealdhlāw's passages do; the deep workings open up from about 1 450 cells
+# on the fifth floor (about 50) to about 3 000 at the bottom (the ceiling, 80).
 
 # The duergar smiths' armouries (#487, animated objects A5): a fifth of the special rooms, racks of
 # their old work that wakes. An armoury draws its sleepers four dangers deeper than the floor, so

@@ -249,7 +249,7 @@ location's plain terrain, so nothing hidden leaks (`docs/dev/overworld.md`); not
 read or written (no objects, traps, or stairs links; no time; no stream; no new saved state).
 Why waypoints and not a computed path: the way is the speaker's words, drawn by hand along the
 roads, and checking it is a load-time walk over its cells; a pathfinder would need its own costs
-and could drift off the road with any map edit. Godgifu's five topics carry routes from the town
+and could drift off the road with any map edit. Godgifu's six topics carry routes from the town
 cell (18, 28). Tests: `world/people/rumour_tests.rs` (marks after the ask and not before, a corridor and
 not the map, idempotent, no time, hidden locations stay hidden while Cealdhlāw shows, the
 `memory` and `locations` layers back on the map, a replay, the validation).

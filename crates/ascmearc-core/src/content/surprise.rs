@@ -21,8 +21,6 @@ pub struct SurpriseRules {
     /// How much less the sneak multiplier and the critical multiplier are against a target
     /// with no vitals, each never below ×1 (`[sneak]`, `combat::Target::vitals_less`).
     pub no_vitals_less: u32,
-    /// How many turns the player stays aware of a creature they have seen.
-    pub memory_turns: u64,
     /// The tags of what has no vitals to find: its sneak and critical multipliers are
     /// `no_vitals_less` lower ([`Content::has_vitals`]).
     pub no_vitals: Vec<String>,
@@ -30,6 +28,9 @@ pub struct SurpriseRules {
     /// its sight reaches; `None` when nobody hides from anyone (no table, or `enabled = false`):
     /// whoever sight reaches is seen.
     pub notice: Option<NoticeRules>,
+    /// The hearing check's stages and loudness term (`[heard]`, `world/turn/hearing.rs`): read
+    /// only with `notice` (whose `base`, distance, and `busy` it shares); `None` with it.
+    pub heard: Option<HeardRules>,
 }
 
 /// The numbers of the noticing check (`[notice]`; `docs/dev/surprise.md` "Noticing"): the
@@ -69,6 +70,40 @@ pub struct NoticeRules {
     pub memory_turns: u64,
 }
 
+/// The numbers only the hearing check has (`[heard]`; `docs/dev/hearing.md` "The hearing
+/// check"): the listener rolls 2d12 + its Willpower modifier + its Listen against `[notice]
+/// base` + the noise's passive, and the margin it makes it by is the stage it hears at.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HeardRules {
+    /// The least margin heard clear (under it: faint).
+    pub clear: i32,
+    /// The least margin heard loud.
+    pub loud: i32,
+    /// The loudness at the source that adds nothing to the passive.
+    pub reference: i32,
+    /// Every this much quieter than `reference` adds 1 (louder takes 1 off), rounded down.
+    pub per_loudness: i32,
+}
+
+impl HeardRules {
+    /// The loudness term for a noise `loudness` loud at its source: `(reference − loudness) /
+    /// per_loudness`, rounded down.
+    pub fn loudness(&self, loudness: i32) -> i32 {
+        (self.reference - loudness).div_euclid(self.per_loudness.max(1))
+    }
+
+    /// The stage a hearing check made by `margin` (0 or more) is heard at.
+    pub fn stage(&self, margin: i32) -> crate::noise::Volume {
+        use crate::noise::Volume;
+        match crate::check::band(margin, &[self.clear, self.loud]) {
+            0 => Volume::Faint,
+            1 => Volume::Clear,
+            _ => Volume::Loud,
+        }
+    }
+}
+
 fn yes() -> bool {
     true
 }
@@ -99,6 +134,8 @@ struct SurpriseFile {
     sneak: SneakTable,
     #[serde(default)]
     notice: Option<NoticeRules>,
+    #[serde(default)]
+    heard: Option<HeardRules>,
 }
 
 #[derive(Deserialize)]
@@ -112,7 +149,6 @@ struct SneakTable {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SurpriseTable {
-    memory_turns: u64,
     #[serde(default)]
     no_vitals: Vec<String>,
 }
@@ -130,9 +166,11 @@ impl SurpriseRules {
             missile_reach: parsed.sneak.missile_reach,
             multiplier: parsed.sneak.multiplier,
             no_vitals_less: parsed.sneak.no_vitals_less,
-            memory_turns: table.memory_turns,
             no_vitals: table.no_vitals.clone(),
             notice: (parsed.notice).filter(|n| n.enabled),
+            heard: parsed
+                .heard
+                .filter(|_| parsed.notice.is_some_and(|n| n.enabled)),
         })
     }
 }
@@ -184,10 +222,23 @@ mod tests {
         let rules = content.surprise().expect("surprise is in the game");
         assert_eq!(rules.missile_reach, 6);
         assert_eq!((rules.multiplier, rules.no_vitals_less), (2, 1));
-        assert_eq!(rules.memory_turns, 20);
         assert!(rules.no_vitals.iter().any(|t| t == "skeleton"));
         let notice = rules.notice.expect("noticing is in the game");
         assert_eq!((notice.base, notice.memory_turns, notice.still), (4, 20, 2));
+        let heard = rules.heard.expect("hearing is in the game");
+        assert_eq!((heard.clear, heard.loud), (5, 10));
+    }
+
+    #[test]
+    fn the_loudness_term_and_the_stages_are_the_designs() {
+        use crate::noise::Volume;
+        let content = crate::test_support::builtin();
+        let heard = content.surprise().and_then(|r| r.heard).expect("hearing");
+        // A darkling's 15, a step's 60, a fighter in mail's 75, a goblin's 120.
+        assert_eq!([15, 60, 75, 120].map(|l| heard.loudness(l)), [4, 0, -2, -6]);
+        let stages = [0, 4, 5, 9, 10, 20].map(|m| heard.stage(m));
+        use Volume::{Clear, Faint, Loud};
+        assert_eq!(stages, [Faint, Faint, Clear, Clear, Loud, Loud]);
     }
 
     #[test]

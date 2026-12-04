@@ -24,11 +24,11 @@
 //!    A blinker whose way to it is blocked blinks to its side (`blink.rs`).
 //!    On a turn it would idle (wait or patrol), a spider may spin a web beside it (`spin.rs`).
 //! 3. **Search**: with no hostile in sight, it goes to where it last saw one.
-//! 4. **Listen**: failing that, to where it last heard a noise whose source it could not see
-//!    ([`crate::noise`]; what it heard since it last acted, the newest first). Only creatures
-//!    with enemies (a faction hostile to someone) go to look; wildlife does not care. A noise
-//!    from the cell of one it does not see for its being invisible is one to look into, and
-//!    beside that cell (or the one it last saw it on) it strikes at it (`unseen.rs`).
+//! 4. **Listen**: failing that, to the cell it placed the last noise on whose maker it did not
+//!    see (its hearing check's guess, `world/turn/hearing.rs`; what it heard since it last acted,
+//!    the newest first). Only creatures with enemies (a faction hostile to someone) go to look;
+//!    wildlife does not care. Beside that cell (or the one it last saw one it does not see for
+//!    its being invisible on) it strikes at one there (`unseen.rs`).
 //! 5. **Return**: then back to its post (waiting beside it while someone stands on it), and
 //!    carries on with its patrol route (or waits). A creature the player swapped places with
 //!    (`talk.rs`) has its old cell as its post, so it steps back onto its route.
@@ -281,61 +281,18 @@ impl World {
         plan
     }
 
-    /// Step 4: where creature `id` goes to look into what it heard: the newest noise whose source
-    /// it does not see (by the rules of sight), if it has enemies at all. Line of sight is
-    /// computed lazily, as [`World::nearest_in_sight`] does: only out to the noise being checked,
-    /// widened only when a farther one must be, and not at all for a noise beyond its sight or
-    /// from where one it does not see stands.
-    pub(super) fn noise_to_look_into(&mut self, id: ActorId, heard: &[Heard]) -> Option<Pos> {
-        let World {
-            state,
-            content,
-            lights,
-            ..
-        } = self;
-        let me = &state.actors[&id];
-        let def = content.creature(me.creature);
+    /// Step 4: where creature `id` goes to look into what it heard: the cell it placed the
+    /// newest noise on whose maker it did not see (its hearing check's guess, `world/turn/hearing.rs`;
+    /// [`Heard::seen`]), if it has enemies at all.
+    pub(super) fn noise_to_look_into(&self, id: ActorId, heard: &[Heard]) -> Option<Pos> {
+        let me = &self.state.actors[&id];
         let has_enemies = me
-            .faction(content)
-            .is_some_and(|f| content.factions().has_enemies(f));
-        if heard.is_empty() || !has_enemies {
+            .faction(&self.content)
+            .is_some_and(|f| self.content.factions().has_enemies(f));
+        if !has_enemies {
             return None;
         }
-        let radius = sight::sight_radius(state, content, def.sight).max(0);
-        let reach2 = radius2(radius);
-        let from = me.pos;
-        let eye = me.eyes(content, &content.vision_profiles()[def.vision]);
-        // A noise from where one it does not see stands is one to look into: an invisible one
-        // (`unseen.rs`), or a hostile it has not noticed (`notice.rs`).
-        let unseen: Vec<Pos> = (state.actors.on_level(&me.level))
-            .filter(|a| a.id != id)
-            .filter(|a| invisible_to(content, me, a) || !notice::knows(state, content, me, a))
-            .map(|a| a.pos)
-            .collect();
-        let mut los: Option<LineOfSight> = None;
-        for at in heard.iter().rev().map(|h| h.at) {
-            if unseen.contains(&at) {
-                return Some(at);
-            }
-            let d2 = at.dist2(from);
-            // Beyond its sight radius no line of sight reaches: it does not see the cell.
-            if d2 > reach2 {
-                return Some(at);
-            }
-            let reach = LineOfSight::radius_for(d2).min(radius);
-            let los = match los.take() {
-                Some(l) if l.radius() >= reach => los.insert(l),
-                _ => {
-                    let level = state.current();
-                    let stops = level.sight_stops(content, from, state.time);
-                    los.insert(LineOfSight::compute(from, reach, stops))
-                }
-            };
-            if !sight::sees(state, content, lights, los, &eye, at) {
-                return Some(at);
-            }
-        }
-        None
+        heard.iter().rev().find(|h| !h.seen).map(|h| h.at)
     }
 
     /// The nearest hostile actor creature `id` sees (ties: the lower id), and where it stands.

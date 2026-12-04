@@ -122,9 +122,9 @@ fn caves_snapshot() {
 /// drawn as the effect's mark.
 #[test]
 fn special_room_snapshots() {
-    let flooded = level(29, 2);
+    let flooded = level(3, 2);
     assert_eq!(flooded.rooms.len(), 1);
-    insta::assert_snapshot!("rooms_seed_29_depth_2_flooded", describe(&flooded));
+    insta::assert_snapshot!("rooms_seed_3_depth_2_flooded", describe(&flooded));
     let shadowed = level(18, 4);
     assert_eq!(shadowed.rooms.len(), 1);
     insta::assert_snapshot!("caves_seed_18_depth_4_shadowed", describe(&shadowed));
@@ -204,9 +204,14 @@ fn check(level: &LevelTemplate, depth: u32) -> Result<(), TestCaseError> {
         (level.rooms.iter())
             .any(|r| content.room_effect(r.effect).sealed.is_some() && r.contains(p))
     };
+    // Nor what a seal gate of the run keeps, an extra the floor never needs (`seals.rs`).
+    let kept: Vec<Grid<bool>> = (level.seals.gates.iter())
+        .map(|(g, gate)| player_reach(level, g.step(gate.inner)))
+        .collect();
+    let behind_gate = |p: Pos| kept.iter().any(|k| k[p]);
     for (p, t) in terrain.iter() {
         let def = content.terrain(*t);
-        if (def.walkable || def.is_closed_door()) && !sealed(p) {
+        if (def.walkable || def.is_closed_door()) && !sealed(p) && !behind_gate(p) {
             prop_assert!(reach[p], "{} unreachable in {}", p, level.id);
         }
         let edge =
@@ -368,7 +373,9 @@ fn check(level: &LevelTemplate, depth: u32) -> Result<(), TestCaseError> {
 
 /// Rooms levels hide a door or two from a stream of their own: with its
 /// secret doors opened, a level is the one generated without any, and every one of them hides a
-/// way the level can do without (`check`).
+/// way the level can do without (`check`). A treasure room's doors are hidden either way (its
+/// effect's `secret_doors`, `treasury.rs`), not by the stream: the level generated without the
+/// stream has them too, the same.
 #[test]
 fn rooms_levels_hide_a_few_doors_of_their_own() {
     let text = include_str!("../../../../assets/campaigns/showcase/data/dungeons/showcase.toml");
@@ -389,15 +396,20 @@ fn rooms_levels_hide_a_few_doors_of_their_own() {
             let level = level(seed, depth);
             let id = format!("depths:{depth}");
             let bare = generate(&plain, ("showcase", seed), &id, Some("vast")).expect("generates");
-            assert!(bare.secrets.is_empty());
+            for (p, secret) in &bare.secrets {
+                assert_eq!(level.secrets.get(p), Some(secret), "{id}, seed {seed}");
+            }
+            let hidden: Vec<_> = (level.secrets.iter())
+                .filter(|(p, _)| !bare.secrets.contains_key(p))
+                .collect();
             let mut opened = level.terrain.clone();
-            for (p, secret) in &level.secrets {
-                opened.set(*p, secret.door);
+            for (p, secret) in &hidden {
+                opened.set(**p, secret.door);
             }
             assert_eq!(opened, bare.terrain, "{id}, seed {seed}");
-            assert!(level.secrets.len() <= most as usize);
-            levels += usize::from(!level.secrets.is_empty());
-            doors += level.secrets.len();
+            assert!(hidden.len() <= most as usize);
+            levels += usize::from(!hidden.is_empty());
+            doors += hidden.len();
         }
     }
     assert!(
@@ -481,7 +493,10 @@ proptest! {
 /// have a special room, every effect turns up, and rooms levels and caves levels both get them.
 #[test]
 fn special_rooms_come_about_three_levels_in_five() {
-    let seeds = 0..250;
+    // Enough levels that the rarest effect (a greater treasure room, weight 2) is counted well
+    // clear of `common`'s floor: at 250 seeds it came 11 times, and 8 once the Depths' sixth and
+    // seventh floors stamped a vault each (a room fewer that may be special); at 400, 17.
+    let seeds = 0..400;
     let mut levels = 0;
     let mut special = 0;
     let mut by_effect = vec![0; CONTENT.room_effects().defs().len()];

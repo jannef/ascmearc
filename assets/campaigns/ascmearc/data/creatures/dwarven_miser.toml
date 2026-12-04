@@ -18,7 +18,7 @@ alignment = "neutral"
 race = "dwarf"
 vision = "darkvision"
 footsteps = 55
-hearing = 12
+ears = 0
 weight = 64000
 stats = { strength = 15, dexterity = 12, toughness = 17, intelligence = 12, willpower = 14, presence = 7 }
 skills = { mining = 150, appraise = 80 }

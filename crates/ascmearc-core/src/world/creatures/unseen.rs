@@ -27,8 +27,9 @@
 //! eyes"). The shadowy hide from the player's eyes only. Not seen, the actor is no one to look at
 //! (`ai.rs::nearest_in_sight`), and the creature is unaware of it ([`World::sees_now`], so
 //! sneak-attacked by its blow, and neither frightened by its war cry nor its intimidation); but it
-//! hears it as ever, and a noise from the cell of one it does not see is one to look into
-//! (`ai.rs::noise_to_look_into`), as is the cell it last saw it on. Come beside such a cell with
+//! hears it as ever (the hearing check, `world/turn/hearing.rs`: a noise whose maker it does not
+//! see), and goes to look where it placed it (`ai.rs::noise_to_look_into`), as at the cell it last
+//! saw it on. Come beside such a cell with
 //! a hostile it does not see on it, it strikes at it ([`World::strike_at_heard`], from
 //! `ai.rs::go_look`), at the same `[unseen]` `to_hit` as the player's blow at the unseen.
 //!
@@ -61,6 +62,7 @@ use crate::lang::Msg;
 use crate::msg;
 use crate::noise::Act;
 use crate::status::Effect;
+use crate::world::combat::notice;
 use crate::world::creatures::ai::Plan;
 use crate::world::{Actor, ActorId, ActorKind, World, WorldState, smelt_within};
 
@@ -103,34 +105,52 @@ pub(crate) struct Concealed {
     pub shadowy: bool,
 }
 
+/// Whether the player's eyes miss actor `a` (the module docs): `Some(false)` for its being
+/// invisible, `Some(true)` for its being shadowy on a cell `dim` to them and not beside them;
+/// `None` when they would see it, and always for the player who is Seeing.
+pub(crate) fn eyes_miss(
+    content: &Content,
+    player: &Actor,
+    a: &Actor,
+    dim: &dyn Fn(Pos) -> bool,
+) -> Option<bool> {
+    if player.effects.sees_unseen(content) {
+        return None;
+    }
+    if a.invisible(content) {
+        return Some(false);
+    }
+    (content.creature(a.creature).shadowy && a.pos.chebyshev(player.pos) > 1 && dim(a.pos))
+        .then_some(true)
+}
+
 /// The actors on the player's level they do not see for being shadowy on a cell `dim` to their
-/// eyes, or invisible, after what shows them (the module docs); `scented` are those Blood scent
-/// finds.
+/// eyes, invisible, or hostile and not noticed by them (`world/combat/notice.rs`), after what
+/// shows them (the module docs); `scented` are those Blood scent finds, `known` the unnoticed
+/// that the bond's beast shows them (its eyes' noticed, its nose's).
 pub(crate) fn unseen_by_player(
     state: &WorldState,
     content: &Content,
     dim: &dyn Fn(Pos) -> bool,
     scented: &[ActorId],
+    known: &[ActorId],
 ) -> Vec<Concealed> {
     let player = state.player();
-    if player.effects.sees_unseen(content) {
-        return Vec::new();
-    }
-    let (viewer, turn) = (player.pos, state.turn);
+    let seeing = player.effects.sees_unseen(content);
+    let turn = state.turn;
     let mut hidden: Vec<Concealed> = (state.actors.on_level(&player.level))
         .filter(|a| a.id != player.id && !a.in_retinue())
         .filter(|a| !scented.contains(&a.id))
         .filter(|a| !a.mind.glimpsed.is_some_and(|t| t + 1 >= turn))
         .filter_map(|a| {
-            let invisible = a.invisible(content);
-            let shadowy = !invisible
-                && content.creature(a.creature).shadowy
-                && a.pos.chebyshev(viewer) > 1
-                && dim(a.pos);
-            (invisible || shadowy).then_some(Concealed {
+            let missed = eyes_miss(content, player, a, dim);
+            // Seeing shows the unnoticed too: a sense beyond sight shows what it shows.
+            let unnoticed =
+                !seeing && !known.contains(&a.id) && !notice::knows(state, content, player, a);
+            (missed.is_some() || unnoticed).then_some(Concealed {
                 id: a.id,
                 pos: a.pos,
-                shadowy,
+                shadowy: missed == Some(true),
             })
         })
         .collect();

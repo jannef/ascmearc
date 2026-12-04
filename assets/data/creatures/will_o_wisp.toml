@@ -26,7 +26,7 @@ combat = "caster"
 range = 5
 spells = ["spark"]
 mana = 1
-hearing = 12
+ears = 0
 weight = 100
 size = "small"
 stats = { strength = 3, dexterity = 20, toughness = 8, intelligence = 12, willpower = 16, presence = 14 }

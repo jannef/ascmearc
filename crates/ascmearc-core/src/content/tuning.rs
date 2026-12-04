@@ -174,7 +174,7 @@ pub struct Floor {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ListenRules {
-    /// What it adds to the hearing threshold's fall, besides the skill's.
+    /// What it adds to the hearing check for a sound that comes by the door.
     pub keener: u16,
 }
 
@@ -230,7 +230,7 @@ impl Default for Tuning {
             },
             read: Floor { least_percent: 25 },
             weapon_active: Floor { least_percent: 50 },
-            listen: ListenRules { keener: 2 },
+            listen: ListenRules { keener: 1 },
             potion_kept: PotionKept { most: 50 },
         }
     }

@@ -20,7 +20,7 @@ range = 6
 spells = ["hex_of_weakness", "leech", "blight"]
 opens_doors = true
 footsteps = 80
-hearing = 14
+ears = -1
 weight = 70000
 stats = { strength = 15, dexterity = 14, toughness = 19, intelligence = 17, willpower = 19, presence = 12 }
 base_hp = 23

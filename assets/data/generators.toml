@@ -5,12 +5,13 @@
 # `generator` of the template's kind layers over the template's field by field; one of another
 # kind starts from that kind's table here.
 #
-# A range is `[least, most]`, inclusive. A chance is in percent. The mines' `openness` and `lava`
-# and the minster's `flood` and `ruin` are ramps over the branch's floors of that kind, from its
-# first such floor to its last: `[first, last]` on a line (rounded toward zero), `{ from, to,
+# A range is `[least, most]`, inclusive. A chance is in percent. The mines' `openness`, `lava`, and
+# `worked` and the minster's `flood` and `ruin` are ramps over the branch's floors of that kind,
+# from its first such floor to its last: `[first, last]` on a line (rounded toward zero), `[first,
+# middle, last]` on two lines meeting at the middle floor, `{ from, to,
 # curve = "square" }` by the square of the way down in whole percent (`t = along × 100 / span`,
 # then `from + (to − from) × (t² / 100) / 100`), and a plain number pins the value on every floor
-# (a row may pin one: `generator = { kind = "mines", lava = 0 }`). Every ramp's ends are 0 to 100.
+# (a row may pin one: `generator = { kind = "mines", lava = 0 }`). Every ramp's values are 0 to 100.
 
 # Rooms joined by corridors, with doors at room entrances (`mapgen/rooms.rs`).
 [rooms]
@@ -22,6 +23,11 @@ max_locked = 2
 vault_chance = 20
 # Chance that a room other than the arrival room has torches.
 lit_chance = 80
+# Doors cut after the corridors where they save a long walk (`mapgen/loops.rs`): at most `most`,
+# each only where the walk between its two sides is at least `min_detour` percent of the floor's
+# longest walk more than through it, at least `gap` steps from the one cut before, and through
+# at most `reach` cells of rock in a straight line (a door in each room's wall it crosses).
+loops = { most = 4, min_detour = 15, gap = 10, reach = 10 }
 # On a floor with seals (a level's `seals`, `mapgen/seals.rs`): the chance that a gate's stone
 # stands in an earlier region than the one just before its gate, so the player walks back for it.
 backtrack = 25
@@ -86,12 +92,9 @@ min_cavern = 8
 carve_tries = 3
 # Fewest caverns a level needs.
 min_caverns = 3
-# Chance that a pair of caverns not on the spanning tree is linked too, if near: at most this
-# percent of the longest spanning-tree link apart, and at most one loop per `caverns_per_loop`
-# caverns (and one at least).
-loop_chance = 45
-loop_reach = 110
-caverns_per_loop = 3
+# Squeezes bored after the `<` where they save a long walk (as the rooms' `loops`), each through
+# at most `reach` cells of rock: the caverns lie farther apart than rooms do.
+loops = { most = 2, min_detour = 20, gap = 10, reach = 12 }
 # How far (percent of a stretch's length) a tunnel's midpoint is pushed aside; stretches no
 # longer than `bend_segment` are not bent further.
 bend = 50
@@ -148,7 +151,10 @@ random_vaults = [0, 0]
 max_tunnel = 40
 lamp_block = 16
 
-# A worked mine that opens up and grows lava the deeper it lies (`mapgen/mines.rs`).
+# A worked mine read from the ore, opening up and growing lava the deeper it lies
+# (`mapgen/mines.rs`): the branch's shaft, lodes, and plot are the same on every floor
+# (`mapgen/site.rs`); the haulage runs from the shaft to each lode, stopes follow the lodes, and
+# what is left of a lode stays in the rock as veins.
 [mines]
 # How open a floor is: tight galleries and small worked chambers at 0; wide galleries, wide
 # stopes, and big natural hollows at 100. Evenly from the first mines floor to the last.
@@ -156,14 +162,33 @@ openness = [0, 100]
 # How much lava: none at 0; pools, then channels, more and wider, up to 100. By the square of the
 # way down, so it comes late and grows fast (Fyrdelf: 0, 0, 3, 7, 12, 20, 29, 39, 51, 65, 81, 100).
 lava = { from = 0, to = 100, curve = "square" }
-# Rows per drive: a level gets one drive for each this many rows.
-drive_every = 12
+# How much of each lode is worked into stopes (percent of its length; the rest stays in the rock as
+# veins): more down to the middle floors, less at the bottom, where they stopped (Fyrdelf: 30, 39,
+# 48, 57, 66, 75, 77, 70, 62, 55, 48, 40).
+worked = [30, 80, 40]
+# The branch's lodes, fewest and most (each in a strip of the floor of its own: a strip where none
+# fits is left without), and a lode's width in cells, fewest and most (odd).
+lodes = [3, 5]
+lode_width = [3, 5]
+# The most cells a lode moves across itself per floor down, so it leans as it goes.
+lean = 1
+# The shaft station's floor, width and height: the way in stands in its middle on every floor.
+station = [7, 5]
+# The most of a floor's width and of its height (percent) the plot for the branch's named vaults
+# takes; a named vault that would need more, its ring of rock counted, is refused at load.
+plot = 50
+# The haulage's width at openness 0 and at 100.
+haulage = [2, 3]
+# Cross-cuts between two neighbouring lodes, fewest and most.
+cross_cuts = [2, 4]
+# A pillar of rock stands about every this many cells along a stope three or more wide.
+pillar_every = 5
 # The dearness of a bend in a gallery (a cell of rock costs 3): galleries run straight.
 turn = 12
 # Cells of level per worked chamber tried for (more, less this per point of openness).
-chamber_area = 160
+chamber_area = 80
 # Cells of level per hollow at openness 100 (fewer, the less open).
-hollow_area = 800
+hollow_area = 300
 # Percent of cells that start as rock in a hollow's caverns, and the smoothing passes.
 hollow_rock = 44
 smoothing = 4

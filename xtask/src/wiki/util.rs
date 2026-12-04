@@ -212,6 +212,8 @@ pub(super) enum Term {
     Faith,
     Herb,
     ItemClass,
+    /// A land of the overworld's local areas: on the overworld page.
+    Land,
     Potion,
     /// A use of the priest's prayer (disease, wounds, ...): on the prayer page.
     PrayerUse,
@@ -251,6 +253,7 @@ impl Term {
             Term::Faith => ("character.md", "faith"),
             Term::Herb => ("herbs.md", "herb"),
             Term::ItemClass => ("objects.md", "class"),
+            Term::Land => ("overworld.md", "land"),
             Term::Potion => ("potions.md", "potion"),
             Term::PrayerUse => ("prayer.md", "prayer"),
             Term::Race => ("races.md", "race"),

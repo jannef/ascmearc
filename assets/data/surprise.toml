@@ -2,12 +2,11 @@
 #
 # Unaware: a creature that does not see the attacker now, by its sight and its noticing
 # (`[notice]` below), whatever it hunts (asleep, or a mimic in disguise, whatever it sees); the
-# player, of a creature they do not see now and have not seen within `memory_turns` turns. An
+# player, of a creature they have not noticed (`[notice]`: their own look each turn). An
 # attack that finds its target unaware is a sneak attack (`[sneak]` below) and is rolled without
 # the target's Dexterity and Dodge; afterwards the target is aware of the attacker (the thief
 # design, #2562): no check of its own, no status.
 [surprise]
-memory_turns = 20         # how many turns the player stays aware of a creature they have seen
 # What has no vitals to find (#682): an incorporeal creature, an animated object, a type carrying
 # one of these tags, or one that says `vitals = false`. Against it the sneak multiplier and the
 # critical multiplier are each `[sneak] no_vitals_less` lower, never below ×1.
@@ -39,6 +38,11 @@ missile_reach = 6         # how far a shot, a throw, or an attack spell is still
 #           − the strongest light it gives off: that light's `beacon` (lights.toml), else `beacon`
 #           + `busy` if the watcher saw another hostile it noticed within `busy_turns` turns
 #           + `still` if the hider's last action was a wait
+# Hearing: for each noise that reaches a listener that does not see its source, the listener
+# rolls 2d12 + Willpower modifier + Listen (the Listen skill's `listen` + its type's `ears` +
+# talents); it hears on `base` + the passive or more, the passive being noticing's with Quiet
+# (Stealth's `quiet`, on steps and doors only) for Hide, the cells the sound travelled for the
+# distance, and [heard] `loudness` for the light terms. No automatic results.
 # Attacking the watcher, or anyone while the watcher's sight reaches you, is noticed with no
 # check. A noticed actor not seen for `memory_turns` turns is forgotten.
 [notice]
@@ -56,3 +60,13 @@ busy = 4
 busy_turns = 5
 still = 2
 memory_turns = 20
+
+# The stage a noise is heard at, by how much the hearing check was made: under `clear` faint
+# (the source's cell and its 8 neighbours), under `loud` clear (and its 4 orthogonal
+# neighbours), else loud (the source's cell). The loudness term: (`reference` − loudness at the
+# source) / `per_loudness`, rounded down.
+[heard]
+clear = 5
+loud = 10
+reference = 60
+per_loudness = 10

@@ -2,7 +2,7 @@
 //! which cells later passes may still change.
 //!
 //! **The rim rule** (docs/design/level-generators.md §7.1): the outermost row and column are made
-//! only from world fields and courses. Courses (a river's or lake's band, the brook, the road) are
+//! only from world fields and courses. Courses (a river's or lake's band, a stream, the road) are
 //! laid first; then [`Land::seal_rim`] claims every other rim cell [`Claim::Rim`], and from then
 //! on [`Land::set`] leaves every rim cell as it is: only the field passes write a `Rim` cell
 //! ([`Land::set_by_field`]), each from world fields and hashes of the cell's world coordinates,
@@ -203,7 +203,8 @@ impl<'a> Land<'a> {
 
     pub fn is_water(&self, p: Pos) -> bool {
         self.get(p).is_some_and(|t| {
-            t == self.kit.water || t == self.kit.deep_water || t == self.kit.running_water
+            let k = &self.kit;
+            [k.water, k.deep_water, k.running_water, k.shallow_water].contains(&t)
         })
     }
 

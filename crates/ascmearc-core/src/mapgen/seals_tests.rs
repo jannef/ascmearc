@@ -233,3 +233,77 @@ fn a_sealed_floor_snapshot() {
         ascii(&puzzle(1), &CONTENT)
     );
 }
+
+/// The showcase's sixth floor of the Depths, with the Crown cell: a vault behind a `run` gate.
+fn crown_floor(seed: u64) -> LevelTemplate {
+    generate(&CONTENT, ("showcase", seed), "depths:6", None).expect("the floor generates")
+}
+
+/// The floor's gate of the crown.
+fn crown_gate(level: &LevelTemplate) -> (Pos, SealGate) {
+    let gates: Vec<_> = (level.seals.gates.iter())
+        .filter(|(_, g)| g.mark == "crown")
+        .map(|(p, g)| (*p, g.clone()))
+        .collect();
+    assert_eq!(gates.len(), 1, "{:?}", level.seals);
+    gates[0].clone()
+}
+
+#[test]
+fn a_run_gate_keeps_an_extra_the_floor_never_needs() {
+    for seed in 0..8 {
+        let level = crown_floor(seed);
+        let (g, gate) = crown_gate(&level);
+        assert_eq!(CONTENT.terrain(level.terrain[g]).id, "seal_gate", "{seed}");
+        let up = up(&level);
+        let shut = walk(&level, up, &BTreeSet::new(), false);
+        assert!(!shut[g.step(gate.inner)], "{seed}: the cell is behind it");
+        for s in &level.stairs {
+            assert!(shut[s.pos], "{seed}: a stair at {}", s.pos);
+        }
+        for c in &level.creatures {
+            assert!(shut[c.pos], "{seed}: a creature at {}", c.pos);
+        }
+        let out = walk(&level, g.step(gate.inner), &BTreeSet::new(), true);
+        assert!(out[up], "{seed}: from the cell, the way out");
+        assert_eq!(validate(&level, &CONTENT), Ok(()), "{seed}");
+    }
+}
+
+#[test]
+fn check_4_refuses_a_key_behind_a_run_gate() {
+    let mut level = crown_floor(1);
+    let (g, gate) = crown_gate(&level);
+    let key = CONTENT.object_id("skeleton_key").expect("a skeleton key");
+    let up = up(&level);
+    let lock = crate::door::Lock::new(None);
+    let keyed = |level: &LevelTemplate, at: Pos, door: Pos| {
+        let mut l = level.clone();
+        l.locks.insert(door, lock.clone());
+        l.objects.insert(at, vec![crate::object::Stack::one(key)]);
+        l
+    };
+    // A door the floor may lock with its key by the `<`.
+    let doors: Vec<Pos> = (level.terrain.iter())
+        .filter(|(p, t)| CONTENT.terrain(**t).is_closed_door() && !level.secrets.contains_key(p))
+        .map(|(p, _)| p)
+        .collect();
+    let door = (doors.into_iter())
+        .find(|d| validate(&keyed(&level, up, *d), &CONTENT).is_ok())
+        .expect("a door that may be locked");
+    level = keyed(&level, g.step(gate.inner), door);
+    assert_eq!(validate(&level, &CONTENT), Err(Fault::NoKey(door)));
+}
+
+#[test]
+fn check_4_refuses_a_run_gate_reached_from_its_inner_side() {
+    let mut level = crown_floor(2);
+    let (g, gate) = crown_gate(&level);
+    // Turned about, the gate's inner side is the antechamber the `<` reaches.
+    let back = SealGate {
+        inner: gate.inner.opposite(),
+        ..gate
+    };
+    level.seals.gates.insert(g, back);
+    assert_eq!(validate(&level, &CONTENT), Err(Fault::Skipped(g)));
+}

@@ -379,6 +379,9 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
 
 - `showcase`: the hub.
 - `depths`: in the generated dungeon.
+- `far_seal`: in the Frost Grotto, two cells west of a seal-stone of the crown, a mark of the run
+  (#2693); its gate shuts the Crown cell on the Depths' sixth floor (`gen --level depths:6` prints
+  where). `move:E move:E` strikes the stone, and `travel:depths:6` finds the gate open.
 - `courtyard`: in the sunlit courtyard at 06:30.
 - `winter`: the courtyard on a Frostmere dawn, about −11 °C: the breath in the cold
   (`data/particles/breath.toml`) of the player and of the gardener and bard when near.
@@ -626,11 +629,12 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
   and opening), and a floor with seals one `seal N:` line per gate in the order they open: its
   mark, its cell with the side it opens from, and its stone (`--level grundleas:5 --campaign
   ascmearc`). It previews local areas of a campaign's overworld too, `--level
-  local:49,23`, `--campaign showcase` the default, with a `port SIDE KIND at OFFSET` line per
-  port (`mapgen/local/ports.rs`: where a road or a way crosses that side, the offset of its first
-  cell from the side's west or north end). `--edge "E:way@17,W:road@30"` replaces the routers'
+  local:49,23`, `--campaign showcase` the default, with a `port SIDE KIND at OFFSET, WIDTH wide` line
+  per port (`mapgen/local/ports.rs`: where a road, a way, or a stream crosses that side, the offset
+  of its first cell from the side's west or north end, and how many cells it takes). `--edge "E:way@17,W:road@30"` replaces the routers'
   ports on the sides it names (comma-separated `SIDE:KIND@OFFSET`; a side N, E, S, or W, a kind
-  `road` or `way`; the other sides keep theirs), to see how a square joins ports it is given.
+  `road`, `way`, or `stream`, a stream with its width after, `N:stream@40x2`, one to three cells,
+  one if not given; the other sides keep theirs), to see how a square joins ports it is given.
   Squares side by side, as one map: `ASCMEARC_AROUND=25,20 cargo test -p ascmearc-core --lib
   print_areas -- --ignored --nocapture` prints the 3×3 block of squares around a cell
   (docs/dev/overworld.md "Tune by eye").
@@ -688,7 +692,7 @@ and are **dev-only**.
   traps over them.
 - `light`: perceived brightness of visible cells as a digit, `0` dark to `9` fully lit or
   brighter.
-- `sound`: heard sounds at their rough places over the view: `f` footsteps, `o`/`c` a door
+- `sound`: heard sounds on the cells the player's hearing checks placed them, over the view: `f` footsteps, `o`/`c` a door
   opening/closing, `x` fighting, `b` a bowstring, `m` chanting, `k` banging (a door kicked), `d`
   digging, `v` a voice, `h` a howl, `r` a roar (a dragon's breath), a creature's cries `z`
   buzzing, `g` giggling, `s` a hiss, `l` a rattle, `y` a scream, `w` a wail, `j` a crash of
@@ -976,8 +980,8 @@ thaw:X,Y,R web:X,Y,R`
   door flag in the save; refused, with no time, without the skill, a closed door that way, or a
   door already wedged; `docs/dev/doors.md`).
 - `listen:E` listens at the closed door east of the player for a turn (the Listen ability, for
-  those trained in Listen: what comes through that door is heard at a threshold lower by
-  Listen's `hearing` and 2; every sound of the turn is told, or that none was; marks Listen;
+  those trained in Listen: the hearing check for what comes by that door gets `[listen]
+  keener` more; every sound of the turn is told, or that none was; marks Listen;
   refused, with no time, without the skill or a closed door that way; `docs/dev/hearing.md`).
 - `ascend`, `descend` take the stairs.
 - `depart` leaves the campaign on an ending's place: the run ends there with the best ending met

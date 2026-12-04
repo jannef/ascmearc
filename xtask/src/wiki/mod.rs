@@ -56,6 +56,7 @@ mod horoscope;
 mod hunger;
 mod install;
 mod kits;
+mod lands;
 mod learning;
 mod links;
 mod loot_sources;
@@ -218,6 +219,7 @@ const TOPICS: &[&[(&str, Table)]] = &[
     learning::TABLES,
     loot_sources::TABLES,
     magic::TABLES,
+    lands::TABLES,
     mana::TABLES,
     materials::TABLES,
     mimics::TABLES,
@@ -494,7 +496,17 @@ mod tests {
                 assert!(table.contains(&format!("| `{}` |", line.id)), "{}", line.id);
             }
         }
-        assert!(text("tiers").contains("| Uncommon | 12% | 64% | 0.96 | +1 to +3 | yes |"));
+        // The epilogue's chapters too.
+        for chapter in b.epilogue_for("ascmearc") {
+            let file = format!("epilogue-{}.md", chapter.id);
+            let table = &(files.iter().find(|(n, _)| *n == file))
+                .unwrap_or_else(|| panic!("{file}"))
+                .1;
+            for line in &chapter.lines {
+                assert!(table.contains(&format!("| `{}` |", line.id)), "{}", line.id);
+            }
+        }
+        assert!(text("tiers").contains("| Uncommon | 12% | 68.4% | 1.08 | +1 to +3 | yes |"));
         assert!(text("childhood").contains("[Strength](stats.md#stat-strength) +1 (worth +2)"));
         assert!(
             text("parents")
@@ -555,17 +567,17 @@ mod tests {
         );
         has(
             "creature-senses.md",
-            "| Cave bat | 2000 (3 seconds) | 8 cells, Darkvision | 3 | silent |",
+            "| Cave bat | 2000 (3 seconds) | 8 cells, Darkvision | +4 | silent |",
         );
         has("creature-size.md", "| Cave bat | 500 g | Small |");
         has(
             "creature-senses.md",
-            "| Deer | 1300 (4.6 seconds) | 12 cells, Normal | 2 | 50 |",
+            "| Deer | 1300 (4.6 seconds) | 12 cells, Normal | +5 | 50 |",
         );
         // The companion's nose and the growth table through the rules.
         has(
             "creature-senses.md",
-            "| Hound | 1200 (5 seconds) | 10 cells, Low-light | 20 | 40 |",
+            "| Hound | 1200 (5 seconds) | 10 cells, Low-light | \u{2212}4 | 40 |",
         );
         has("creature-size.md", "| yes, nose 6 cells |");
         has("companion-starts.md", "| Human | hound (1), boar (2) |");
@@ -633,14 +645,20 @@ mod tests {
             "| Presence | being caught stealing | 20 marks |",
         );
         has("stat-losses.md", "| 14 | 75 | −19 |");
-        // Hearing: loudness where made and how far you hear it, how sound fades, what muffles.
+        // Hearing: loudness where made and how far it carries, how sound fades, what muffles,
+        // the check, and its chances (the design's §5.1 examples).
         has(
             "noises.md",
-            "| Your step onto normal ground | footsteps | 60 | 5 cells (3 diagonally) |",
+            "| Your step onto normal ground | footsteps | 60 | 5 cells (4 diagonally) |",
         );
         has(
             "noises.md",
-            "| An alarm trap going off | a bell ring | 300 | 29 cells (20 diagonally) |",
+            "| An alarm trap going off | a bell ring | 300 | 29 cells (21 diagonally) |",
+        );
+        has("hearing-check.md", "| 10 or more | loud | its cell |");
+        has(
+            "hearing-chances.md",
+            "| Untrained (60) | 100% (68.8%) | 95.8% (38.2%) |",
         );
         has("noises.md", "| Kicking a door | banging | 100 |");
         has("sound-travel.md", "loses 10 loudness for every cell");

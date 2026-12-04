@@ -319,14 +319,12 @@ fn favoured_prey_hits_its_prey_surer_and_harder() {
 }
 
 #[test]
-fn tracker_hears_fainter_and_places_sounds_exactly() {
+fn tracker_listens_keener() {
     let mut w = world("ranger");
     let content = w.content().clone();
-    let before = w.state.player().hearing(&content).expect("hears");
+    let before = w.state.player().listen(&content).expect("hears");
     reach(&mut w, 6);
-    let mods = w.state.player().talent_mods(&content);
-    assert!(mods.senses.exact_sounds);
-    assert_eq!(w.state.player().hearing(&content), Some(before - 3));
+    assert_eq!(w.state.player().listen(&content), Some(before + 3));
 }
 
 #[test]

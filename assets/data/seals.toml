@@ -9,8 +9,10 @@
 #   name   its sign as the player reads it, a lexicon word (`seal_mark:<id>`; Finnish in
 #          `lang/fi/lexicon/seal_mark.toml`): "It bears the sign of the hand."
 #   fg     the colour its gates and stones are drawn in
-#   scope  "level" (its stone and its gates on one floor, the strike kept there) or "run" (a stone
-#          in one place, gates anywhere, the strike kept for the run: #2693)
+#   scope  "level" (its stone and its gates on one floor, the strike kept there; the planner
+#          places them) or "run" (a stone in one place, gates anywhere, the strike kept for the
+#          run; placed by content, a `mark` in a vault's or a hand-made level's legend:
+#          `content/seal_run.rs`)
 
 [[mark]]
 id = "hand"
@@ -41,3 +43,12 @@ id = "serpent"
 name = "serpent"
 fg = "#b080d0"
 scope = "level"
+
+# Marks of the run. The showcase's pair bears the crown (its test tower's top holds the stone, a
+# vault on the sixth floor of the Depths the gate); which the game's own dungeons get is their
+# story's (docs/design/level-generators.md §5.6).
+[[mark]]
+id = "crown"
+name = "crown"
+fg = "#e8d060"
+scope = "run"

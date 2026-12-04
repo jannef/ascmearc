@@ -14,7 +14,7 @@ grades = false
 alignment = "neutral"
 race = "human"
 footsteps = 50
-hearing = 10
+ears = 1
 weight = 88000
 budge = "off_post"
 stats = { strength = 14, toughness = 14, intelligence = 11, presence = 11 }

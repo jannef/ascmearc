@@ -33,7 +33,7 @@ spells = ["fireball", "bind", "arcane_bolt", "haste"]
 mana = 36
 opens_doors = true
 footsteps = 60
-hearing = 14
+ears = -1
 weight = 74000
 stats = { strength = 10, dexterity = 13, toughness = 14, intelligence = 19, willpower = 18, presence = 19 }
 base_hp = 30

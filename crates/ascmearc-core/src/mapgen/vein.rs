@@ -25,6 +25,11 @@
 //! among the walls on from its tip that touch the main cave, each farther from the breach), so
 //! whoever follows the ore ends at the hollow wall; then the cave's own veins (`cave.veins`), each
 //! of an ore drawn `cave.richer` dangers deeper, started in one of its walls and grown as any.
+//!
+//! A mines floor (`mines.rs`, #2689) lays its own veins along its lodes, where they are left in
+//! the rock: a vein starts on a wall of a lode and grows only through the lode's cells, so the ore
+//! lies at the ends and the sides of the stopes, where a miner would look. The draws are the same;
+//! a hidden cave's veins are laid as on any floor.
 
 use super::hidden_cave::{Hollow, Hollows};
 use super::{CARDINALS, Palette};
@@ -44,7 +49,7 @@ pub(super) fn lay(
     content: &Content,
     (seed, pal): (u64, Palette),
     (plan, danger): (&LevelPlan, u32),
-    (stamped, hollows): (&Grid<bool>, Option<&Hollows>),
+    (stamped, lodes, hollows): (&Grid<bool>, &[Pos], Option<&Hollows>),
 ) {
     // A floor of walls nothing breaks has none (`walls`, docs/design/level-generators.md §5.1).
     let Some(rules) = content.mining().filter(|_| plan.walls.is_none()) else {
@@ -82,6 +87,14 @@ pub(super) fn lay(
             && !secrets.contains_key(&p)
             && !near_room(p)
     };
+    // On a mines floor its own veins lie only in its lodes.
+    let mut lode = Grid::new(w, h, lodes.is_empty());
+    for p in lodes {
+        lode.set(*p, true);
+    }
+    let floor_rock = |terrain: &Grid<TerrainId>, p: Pos| {
+        lode.get(p).copied().unwrap_or(false) && rock(terrain, p)
+    };
     let terrain = &mut template.terrain;
     if rng.chance(u32::from(veins.chance)) {
         let table = rules.vein_table(danger, ores);
@@ -91,9 +104,9 @@ pub(super) fn lay(
                 // A vein starts in a wall, where it shows.
                 let starts: Vec<Pos> = (0..h)
                     .flat_map(|y| (0..w).map(move |x| Pos::new(x, y)))
-                    .filter(|&p| terrain[p] == pal.wall && rock(terrain, p))
+                    .filter(|&p| terrain[p] == pal.wall && floor_rock(terrain, p))
                     .collect();
-                if !grow(terrain, &mut rng, (rules, &table), &starts, &rock) {
+                if !grow(terrain, &mut rng, (rules, &table), &starts, &floor_rock) {
                     break;
                 }
             }

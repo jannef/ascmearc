@@ -29,7 +29,7 @@ use crate::fov::radius2;
 use crate::geom::{Dir, Pos};
 use crate::lang::Msg;
 use crate::msg;
-use crate::noise::Heard;
+use crate::noise::{Heard, Volume};
 use crate::rng::draw;
 use crate::weather::{Override, Weather};
 use crate::world::{Actor, ActorId, World};
@@ -323,30 +323,37 @@ impl World {
     }
 
     /// The end of a turn, for a player whose status `senses`: every living creature within its
-    /// reach is on their heard list, faint (perception places it roughly, and only where they do
-    /// not see; the deaf hear nothing). A lookup and no more without such a status.
+    /// reach is on their heard list, faint, with no hearing check, on a cell picked as a faint
+    /// sound's is (`World::guess`; perception shows it only where they do not see the creature;
+    /// the deaf hear nothing). A lookup and no more without such a status.
     pub(in crate::world) fn heartbeats(&mut self) {
         let content = self.content.clone();
         let me = self.state.player();
         let senses = (me.effects.iter())
             .filter_map(|e| content.status(e.status).senses)
             .max_by_key(|s| s.reach);
-        let (Some(senses), Some(loudness)) = (senses, me.hearing(&content)) else {
+        let (Some(senses), Some(_)) = (senses, me.listen(&content)) else {
             return;
         };
         let (here, player) = (me.pos, me.id);
         let level = self.state.current_level.clone();
-        let beats: Vec<Heard> = (self.state.actors.values())
+        let at: Vec<Pos> = (self.state.actors.values())
             .filter(|a| a.level == level && a.id != player && !a.in_retinue())
             .filter(|a| a.pos.dist2(here) <= radius2(senses.reach))
             .filter(|a| living(&content, a))
-            .map(|a| Heard {
-                kind: senses.kind,
-                at: a.pos,
-                loudness,
-            })
+            .map(|a| a.pos)
             .collect();
-        self.player_mut().heard.extend(beats);
+        for source in at {
+            let beat = Heard {
+                kind: senses.kind,
+                at: self.guess(player, source, Volume::Faint),
+                source,
+                loudness: 1,
+                volume: Volume::Faint,
+                seen: false,
+            };
+            self.player_mut().heard.push(beat);
+        }
     }
 }
 

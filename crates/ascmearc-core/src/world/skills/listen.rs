@@ -1,10 +1,10 @@
 //! Listening at a door (#1026): the use of the Listen skill, the Listen
 //! ability ([`crate::ability::Ability::Listen`], [`crate::Action::Listen`]).
 //!
-//! The player stops at a closed door next to them for a turn. During it their hearing threshold
-//! for a sound that reaches them by way of that door is lower by what Listen gives (its
-//! `hearing` effect, one per 10 points) and the `[listen]` `keener` of `data/rules/tuning.toml`
-//! besides (`noise::hearers`, which reads [`crate::noise::Listening`]). What is heard comes as
+//! The player stops at a closed door next to them for a turn. During it their hearing check for
+//! a sound whose loudest path reaches them by way of that door gets the `[listen]` `keener` of
+//! `data/rules/tuning.toml` (`noise::hearers` says which, `world/turn/hearing.rs` adds it; their
+//! Listen counts as in every check). What is heard comes as
 //! ever: sound markers in the perception, and every sound of the turn told in words, or that
 //! nothing was heard. Every listen marks Listen, whatever is heard. Refused, taking no time,
 //! without the skill or a closed door that way.
@@ -14,7 +14,7 @@ use crate::content::ActionKind;
 use crate::geom::Dir;
 use crate::msg;
 use crate::noise::Listening;
-use crate::skills::{Effect, Use};
+use crate::skills::Use;
 use crate::world::{Spent, World};
 
 impl World {
@@ -35,12 +35,7 @@ impl World {
             self.say(msg::skills::NO_DOOR_TO_LISTEN_AT);
             return Spent::Nothing;
         }
-        let skill = self
-            .state
-            .player()
-            .skill_effect(&self.content, Effect::Hearing);
-        let more = self.content.tuning().listen.keener;
-        let keener = u16::try_from(skill.max(0)).unwrap_or(u16::MAX) + more;
+        let keener = i32::from(self.content.tuning().listen.keener);
         self.state.listening = Some(Listening { at, keener });
         if self.trains(Use::Listen) {
             self.train(Use::Listen);

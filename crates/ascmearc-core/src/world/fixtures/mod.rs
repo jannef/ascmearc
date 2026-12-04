@@ -43,6 +43,7 @@ cfg_if! {
         mod mirrors_tests;
         mod outcome_tests;
         mod room_tests;
+        mod seal_run_tests;
         mod seal_tests;
         mod shrine_tests;
         mod spring_tests;

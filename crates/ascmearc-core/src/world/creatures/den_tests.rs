@@ -1,6 +1,6 @@
 //! Teeming dens (`world/creatures/den.rs`, `mapgen/den.rs`): sleepers take no
-//! turn and never wake by time, a quiet noise wakes no one, a loud one wakes the near ones and
-//! their cries the rest, a blow wakes, sneak attacks land on sleepers, Hush-foot, sleepers count
+//! turn and never wake by time, a den's sleeper wakes only on a loud hearing, a loud one wakes
+//! the near ones and their cries the rest, a blow wakes, sneak attacks land on sleepers, Hush-foot, sleepers count
 //! toward the spawn cap, and a generated den's sleepers and hoard.
 
 use crate::content::{ContentFiles, StatusId};
@@ -9,13 +9,13 @@ use crate::world::combat::fight::Harm;
 use crate::world::*;
 
 /// A hall, 25 wide: its east part (x 4 on, walls included) a teeming den. Hostile kobolds lie at
-/// `a`, `b`, and `c`, three cells apart (a cry carries to the next), and at `d`, five cells past
+/// `a`, `b`, and `c`, three cells apart (a cry carries to the next), and at `d`, seven cells past
 /// `c` (none reaches it).
 const HALL: &str = "\
 #########################
 #.......................#
 #.......................#
-#@.....a..b..c....d.....#
+#@.....a..b..c......d...#
 #.......................#
 #.......................#
 #########################
@@ -74,7 +74,7 @@ fn sleeps(w: &World, x: i32) -> bool {
 
 /// Which of the four kobolds (a, b, c, d) sleep.
 fn sleeping(w: &World) -> [bool; 4] {
-    [7, 10, 13, 18].map(|x| sleeps(w, x))
+    [7, 10, 13, 20].map(|x| sleeps(w, x))
 }
 
 /// A voice of `loudness` made by the player at `(x, 3)`.
@@ -99,7 +99,7 @@ fn asleep_is_a_status_that_sleeps_and_a_den_is_data() {
     let def = w.content.room_effect(teeming);
     assert_eq!(def.min_cells, 16);
     let swarm = def.swarm.clone().expect("a swarm");
-    assert_eq!((swarm.wake, swarm.cry), (200, 60));
+    assert_eq!((swarm.wake, swarm.cry), (crate::noise::Volume::Loud, 60));
     assert_eq!(swarm.sleepers(36), 9);
     assert_eq!(swarm.sleepers(10), 4, "at least four");
     assert_eq!(swarm.sleepers(200), 16, "at most sixteen");
@@ -111,14 +111,14 @@ fn asleep_is_a_status_that_sleeps_and_a_den_is_data() {
 #[test]
 fn bad_swarms_are_refused() {
     let shipped = ContentFiles::builtin().table_text("room_effects");
-    let good = "swarm = { per_cells = 4, min = 4, max = 16, wake = 200, cry = 60, loot_level = 1, per_sleepers = 4, \
+    let good = "swarm = { per_cells = 4, min = 4, max = 16, wake = \"loud\", cry = 60, loot_level = 1, per_sleepers = 4, \
                 themes = { kind = 10, faction = 20 }, purse = { gems = { chance = 12 } } }";
     assert!(shipped.contains(good), "the shipped den");
     for bad in [
-        "swarm = { per_cells = 0, min = 4, max = 16, wake = 200, cry = 60, loot_level = 1, per_sleepers = 4 }",
-        "swarm = { per_cells = 4, min = 8, max = 4, wake = 200, cry = 60, loot_level = 1, per_sleepers = 4 }",
-        "swarm = { per_cells = 4, min = 4, max = 16, wake = 200, cry = 900, loot_level = 1, per_sleepers = 4 }",
-        "swarm = { per_cells = 4, min = 4, max = 16, wake = 200, cry = 60, loot_level = 1, per_sleepers = 0 }",
+        "swarm = { per_cells = 0, min = 4, max = 16, wake = \"loud\", cry = 60, loot_level = 1, per_sleepers = 4 }",
+        "swarm = { per_cells = 4, min = 8, max = 4, wake = \"loud\", cry = 60, loot_level = 1, per_sleepers = 4 }",
+        "swarm = { per_cells = 4, min = 4, max = 16, wake = \"loud\", cry = 900, loot_level = 1, per_sleepers = 4 }",
+        "swarm = { per_cells = 4, min = 4, max = 16, wake = \"loud\", cry = 60, loot_level = 1, per_sleepers = 0 }",
     ] {
         let mut files = ContentFiles::builtin();
         files.replace_table("room_effects", &shipped.replace(good, bad));
@@ -129,14 +129,14 @@ fn bad_swarms_are_refused() {
 #[test]
 fn sleepers_take_no_turn_and_never_wake_by_time() {
     let mut w = world("");
-    let before: Vec<Pos> = [7, 10, 13, 18]
+    let before: Vec<Pos> = [7, 10, 13, 20]
         .map(|x| w.state.actors[&at(&w, x)].pos)
         .into();
     for _ in 0..200 {
         w.apply(&Action::Wait);
     }
     assert_eq!(sleeping(&w), [true; 4]);
-    let after: Vec<Pos> = [7, 10, 13, 18]
+    let after: Vec<Pos> = [7, 10, 13, 20]
         .map(|x| w.state.actors[&at(&w, x)].pos)
         .into();
     assert_eq!(before, after, "nobody moved");
@@ -147,17 +147,44 @@ fn sleepers_take_no_turn_and_never_wake_by_time() {
     assert_eq!(sleeping(&w), [true; 4]);
 }
 
+/// Every kobold sharp of ear (Willpower 40, Listen 200: +25 on its hearing checks), so whatever
+/// reaches it near is heard loud on any roll.
+fn keen(w: &mut World) {
+    let listen = w.content.skill_id("listen").expect("listen");
+    let player = w.state.player;
+    for actor in w.state.actors.values_mut().filter(|a| a.id != player) {
+        let mut scores = crate::stats::PerStat::splat(crate::stats::AVERAGE);
+        for s in crate::stats::Stat::ALL {
+            scores[s] = actor.stats.score(s);
+        }
+        scores[crate::stats::Stat::Willpower] = 40;
+        actor.stats = crate::stats::Stats::new(scores, scores);
+        let trained = crate::skills::Trained {
+            value: 200,
+            marks: 0,
+        };
+        actor.skills = [(listen, trained)].into_iter().collect();
+    }
+}
+
 #[test]
-fn a_quiet_noise_wakes_no_one_a_loud_one_the_near_and_their_cries_the_rest() {
+fn a_den_sleeper_wakes_only_on_a_loud_hearing() {
+    use crate::noise::Volume;
     let mut w = world("");
-    // Beside `a` (hearing 15): 15 there is heard, but a den wakes at twice that.
-    w.spread_noise(noise(&w, 6, 25));
-    assert_eq!(sleeping(&w), [true; 4]);
-    assert!(
-        !w.state.actors[&at(&w, 7)].heard.is_empty(),
-        "heard all the same"
-    );
-    // 30 there wakes `a`; its cry wakes `b`, whose cry wakes `c`; `d` is too far.
+    let a = at(&w, 7);
+    assert!(!w.wakes_to(a, Volume::Faint) && !w.wakes_to(a, Volume::Clear));
+    assert!(w.wakes_to(a, Volume::Loud));
+    // Outside a den any hearing wakes a sleeper.
+    w.state.actors.get_mut(&a).expect("a").pos = Pos::new(2, 1);
+    assert!(w.wakes_to(a, Volume::Faint));
+}
+
+#[test]
+fn a_loud_noise_wakes_the_near_and_their_cries_the_rest() {
+    let mut w = world("");
+    keen(&mut w);
+    // A voice of 40 beside `a`: heard loud, it wakes; its cry wakes `b`, whose cry wakes `c`;
+    // `d` is too far for any.
     w.spread_noise(noise(&w, 6, 40));
     assert_eq!(sleeping(&w), [false, false, false, true]);
 }
@@ -165,6 +192,7 @@ fn a_quiet_noise_wakes_no_one_a_loud_one_the_near_and_their_cries_the_rest() {
 #[test]
 fn a_door_kicked_beside_the_den_wakes_it() {
     let mut w = world("");
+    keen(&mut w);
     // A kick's bang (100) two cells from `a`.
     let kick = Noise {
         kind: SoundKind::Banging,
@@ -181,12 +209,12 @@ fn a_door_kicked_beside_the_den_wakes_it() {
 #[test]
 fn a_blow_wakes_the_one_struck() {
     let mut w = world("");
-    let id = at(&w, 18);
+    let id = at(&w, 20);
     let player = w.state.player;
     let mut events = Vec::new();
     w.hurt(id, 1, Harm::Actor(player), &mut events);
-    assert!(!sleeps(&w, 18), "struck awake");
-    // Its cry reaches no one (five cells to `c`).
+    assert!(!sleeps(&w, 20), "struck awake");
+    // Its cry reaches no one (seven cells to `c`).
     assert_eq!(sleeping(&w), [true, true, true, false]);
 }
 
@@ -209,7 +237,7 @@ fn sleepers_are_unaware_so_sneak_attacks_land() {
 fn a_waking_sleeper_is_seen_waking() {
     let mut w = world("");
     w.apply(&Action::Wait);
-    let id = at(&w, 18);
+    let id = at(&w, 20);
     w.wake(id);
     assert!(
         w.messages()
@@ -232,10 +260,14 @@ fn sleepers_count_toward_the_spawn_cap() {
 #[test]
 fn a_plain_step_beside_a_sleeper_wakes_it() {
     let mut w = world("");
+    keen(&mut w);
     w.player_mut().pos = Pos::new(5, 2);
     w.apply(&Action::Move(Dir::E));
     assert_eq!(w.state.player().pos, Pos::new(6, 2));
-    assert!(!sleeps(&w, 7), "footsteps of 60, 50 beside it: awake");
+    assert!(
+        !sleeps(&w, 7),
+        "footsteps of 60 beside a sharp ear: heard loud, awake"
+    );
 }
 
 #[test]

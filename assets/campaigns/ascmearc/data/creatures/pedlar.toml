@@ -22,7 +22,7 @@ race = "human"
 opens_doors = true
 sight = 12
 footsteps = 60
-hearing = 12
+ears = 0
 weight = 70000
 stats = { strength = 12, dexterity = 12, toughness = 13, intelligence = 12, willpower = 12, presence = 13 }
 base_hp = 10

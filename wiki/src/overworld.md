@@ -72,7 +72,8 @@ lies. Hearing of it a second time changes nothing.
 ### Rumoured ways
 
 Some people tell you the way to a place when you ask them about it. Godgifu at the inn in Cēaptūn
-knows the way to the barrows, the marsh, the mines, the volcano, and the pass. You mark the way on
+knows the way to the barrows, the marsh, the mines, the volcano, the pass, and the duke's seat,
+Heretogaburg. You mark the way on
 your map at once, wherever you are, and it takes no time.
 
 Every cell you would have seen walking that way from the town [by day](time.md#days) goes on your
@@ -97,8 +98,8 @@ cell:
 - What it looks like follows the terrain of the cell and its neighbours: meadows, woods with
   clearings, rocky hills with crags, [marsh](terrain.md#terrain-marsh) with pools and
   [reeds](terrain.md#terrain-reeds). There are roads, riverbanks, or lake shores along the sides
-  where the overworld has them, and now and then ponds, brooks, ruins, or
-  [deer](creatures.md#creature-deer).
+  where the overworld has them, [streams](#streams-and-springs) where water runs down to them,
+  and now and then ponds, ruins, or [deer](creatures.md#creature-deer).
 - Areas side by side fit together. The woods, crags, and pools of all the areas are cut from one
   big map, so a tree line or a line of crags that reaches the edge of one area carries on into the
   next. Near a border between two lands the woods thin out or thicken halfway, and a riverbank or
@@ -126,6 +127,29 @@ cell:
   overworld. At night only the [moon](sun.md#moonlight) lights it. Under a bright moon and a clear
   sky you can dimly make out the open ground; otherwise it is dark, so bring your
   [lantern](lantern.md).
+
+## Streams and springs
+
+Streams in the wild follow the lie of the land on the overworld map. Water runs from every cell
+towards the nearest river or lake, by the shortest way over land, roads, and mountains. It never
+runs through a town, a dungeon's mouth, or any other location, nor across a bridge, a ford, or the
+pass.
+
+- A **spring** rises in some cells, more often in hills and mountains than on the plains (the table
+  below). Its stream runs down from cell to cell until it reaches a river or a lake.
+- A stream crosses from one area into the next at the same place on both sides of the edge,
+  through the middle of a side, never at a corner. It can come down out of the mountains into an
+  area, and it runs into a river or lake along an area's side.
+- Where streams meet they grow: a stream is as many cells wide as there are springs above it, at
+  most three.
+- A stream is always [shallow water](terrain.md#terrain-shallow-water), so you can wade it
+  anywhere. A road crosses it on a bridge.
+- A swamp swallows every stream that reaches it. A stream that finds no lower ground ends in a pond.
+
+The chance of a spring in one cell of each land, and of a pond or ruins in one of its areas
+(a pond of its own, besides any a stream ends in):
+
+{{#include generated/overworld-lands.md}}
 
 ## Leaving an area
 

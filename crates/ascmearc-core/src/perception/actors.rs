@@ -24,6 +24,8 @@ pub(super) struct Seen {
     pub(super) disguises: Vec<Disguise>,
     pub(super) concealed: Vec<Concealed>,
     pub(super) draught: bool,
+    /// The actors the player's own eyes reach, noticed or not: whom their look is at.
+    pub(super) reached: Vec<ActorId>,
 }
 
 /// Who the player sees on the cells `seeing` shows, by `light` (the shadowy hide in the dim).
@@ -35,15 +37,25 @@ pub(super) fn seen(
 ) -> Seen {
     let (state, content, level, viewer) = (v.state, v.content, v.level, v.viewer);
     let sight = &seeing.sight;
-    // The unseen (`world/creatures/unseen.rs`): the shadowy on cells dim to the player's eyes, and the
-    // invisible.
+    // The unseen (`world/creatures/unseen.rs`): the shadowy on cells dim to the player's eyes, the
+    // invisible, and the hostiles the player has not noticed.
     let dim = |p: Pos| !v.overworld && light.get(p).is_some_and(|l| v.eye.dim(*l));
-    let concealed = world::unseen_by_player(state, content, &dim, &seeing.scented);
+    let concealed =
+        world::unseen_by_player(state, content, &dim, &seeing.scented, &seeing.bond_known);
     let near = content.tuning().unseen.draught;
     let draught = (concealed.iter()).any(|c| c.shadowy && c.pos.chebyshev(viewer) <= near);
     let unseen = |a: &Actor| concealed.iter().any(|c| c.id == a.id);
     let disguises = disguises(v, sight);
     let hidden = |a: &Actor| disguises.iter().any(|d| d.pos == a.pos);
+    // Whom the player's look reaches (`world/combat/notice.rs`): those on the cells their own
+    // eyes see that their eyes do not miss, noticed or not.
+    let player = state.player();
+    let reached: Vec<ActorId> = (state.actors.on_level(&level.id))
+        .filter(|a| a.id != player.id && !a.in_retinue() && !hidden(a))
+        .filter(|a| seeing.by_eye.get(a.pos) == Some(&true))
+        .filter(|a| world::eyes_miss(content, player, a, &dim).is_none())
+        .map(|a| a.id)
+        .collect();
     let seen: Vec<&Actor> = state
         .actors
         .values()
@@ -113,6 +125,7 @@ pub(super) fn seen(
         disguises,
         concealed,
         draught,
+        reached,
     }
 }
 

@@ -14,7 +14,7 @@ tags = ["beast", "breathing"]
 alignment = "neutral"
 sight = 12
 footsteps = 50
-hearing = 5
+ears = 3
 weight = 80000
 stats = { strength = 14, dexterity = 15, toughness = 5, intelligence = 2, willpower = 12, presence = 5 }
 base_hp = 2

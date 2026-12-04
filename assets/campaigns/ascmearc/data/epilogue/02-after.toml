@@ -1,0 +1,66 @@
+# The Ascmearc's epilogue, its second paragraph: what became of you, by the ending and by who you
+# are. Each ending keeps a line that asks nothing else, so every one is told something.
+[chapter]
+id = "after"
+name = "After"
+paragraph = 2
+
+[[line]]
+id = "a_better_duke"
+weight = 6
+text = "The towns beyond the mountains heard what you had done, and in time their council sent the ring back to you with a crown. You were the first duke of Ascmearc in living memory, and you meant to be a better one."
+when = { ending = ["over_beorggeat"], band = { min = "good" } }
+
+[[line]]
+id = "sold_and_stolen_back"
+weight = 6
+text = "You sold the ring to the one who had paid for it, then stole it back, because a duchy is worth more than a purse."
+when = { ending = ["over_beorggeat"], class = ["thief"] }
+
+[[line]]
+id = "a_duke_again"
+weight = 6
+text = "You went back over the mountains in the spring with hired swords and the ring on your hand, and the Ascmearc had a duke again. It was no better for it."
+when = { ending = ["over_beorggeat"], band = { max = "evil" } }
+
+[[line]]
+id = "a_great_many_drinks"
+weight = 3
+text = "You came down into the lowlands with the ring of the dukes of Ascmearc, and found that a great many people wanted to buy you a drink, and a few wanted to buy the ring. You let them do the first."
+when = { ending = ["over_beorggeat"] }
+
+[[line]]
+id = "never_two_nights"
+weight = 3
+text = "The duke's servants found your trail before the spring. You have not slept two nights under one roof since, and you never will; but the ring is yours, and so is the road."
+when = { ending = ["the_ring_in_exile"] }
+
+[[line]]
+id = "not_in_your_room"
+weight = 6
+text = "The duke's servants came for you at last, in a lowland inn, on a night of rain. You were not in your room. You never are."
+when = { ending = ["the_ring_in_exile"], band = { max = "callous" } }
+
+[[line]]
+id = "where_the_oath_was_sworn"
+weight = 6
+text = "Your order hung the ring where the duke's oaths had been sworn, and his servants came for it there, and found the order waiting. They sent you east before the fighting, and you never learned how it ended."
+when = { ending = ["the_ring_in_exile"], class = ["paladin"] }
+
+[[line]]
+id = "few_believed"
+weight = 3
+text = "You told the lowland towns you had been in the Ascmearc. Few believed you, and you did not much care: you had lived, which is more than many who went there can say."
+when = { outcome = "loss" }
+
+[[line]]
+id = "would_anyone_go_back"
+weight = 6
+text = "You went home poorer than you came, and some nights you thought of the march under its ash, and of the people of Cēaptūn, and wondered whether anyone would ever go back for them."
+when = { outcome = "loss", band = { min = "good" } }
+
+[[line]]
+id = "the_first_honest_thing"
+weight = 6
+text = "You told the fences you had been to the Ascmearc and come back with nothing. They laughed. It was the first honest thing you had ever told them."
+when = { outcome = "loss", class = ["thief"] }

@@ -530,14 +530,12 @@ impl World {
         let mutters = std::mem::take(&mut self.mutters);
         let player = self.state.player();
         let viewer = player.pos;
-        let threshold = player.hearing(&self.content);
         let voices: Vec<Heard> = (player.heard.iter())
             .filter(|h| h.kind == SoundKind::Voice)
             .copied()
             .collect();
         for m in mutters {
-            let heard = voices.iter().find(|h| h.at == m.at).zip(threshold);
-            let Some((heard, threshold)) = heard else {
+            let Some(heard) = voices.iter().find(|h| h.source == m.at) else {
                 continue;
             };
             let said = match self.state.actors.get(&m.actor) {
@@ -546,14 +544,8 @@ impl World {
                     .role("verb", m.verb)
                     .role("line", m.line),
                 _ => {
-                    let volume = Volume::of(heard.loudness, threshold);
-                    let level = self.state.current();
-                    let turn = self.state.turn;
-                    let hidden = |p: Pos| self.perception.hides(p);
-                    let place =
-                        noise::rough_place(level, &self.content, m.at, volume, turn, hidden);
-                    let dir = Dir::toward(viewer, place);
-                    match (volume, dir) {
+                    let dir = Dir::toward(viewer, heard.at);
+                    match (heard.volume, dir) {
                         (Volume::Faint, None) => Msg::new(msg::talk::VOICE_FAINT),
                         (Volume::Faint, Some(d)) => {
                             Msg::new(msg::talk::VOICE_FAINT_FROM).role("dir", d.compass_word())

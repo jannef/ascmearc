@@ -67,6 +67,7 @@ table on its page, or grep the built page: `grep -o 'id="status-[a-z-]*"' wiki/b
 | A use of the priest's prayer (disease, poison, wounds, release, mana, hunger, restoration) | `prayer.md#prayer-ID` | `prayer.md#prayer-wounds` |
 | A scroll | `scrolls.md#scroll-ID` | `scrolls.md#scroll-of-identify` |
 | A terrain | `terrain.md#terrain-ID` | `terrain.md#terrain-shallow-water` |
+| A land of the local areas (its springs, ponds, ruins) | `overworld.md#land-ID` | `overworld.md#land-dense-forest` |
 
 A term with a section of its own links to the section instead (Bleeding:
 `status-effects.md#bleeding`; Rage: `rage.md`; a class: `class-berserker.md`).
@@ -98,6 +99,7 @@ above.
 | Memory, remembered cells | `sight.md#memory` |
 | Vision type (Normal, Low-light, Darkvision, UV sight), light-blind | `vision.md#the-four-types` |
 | Hearing, noise, loudness | `hearing.md#what-makes-noise`, `hearing.md#how-loud` |
+| The hearing check, Listen, Quiet, ears, faint, clear, loud, a guessed square | `hearing.md#the-hearing-check` |
 | Footsteps | `hearing.md#what-makes-noise` |
 | Throwing your voice | `hearing.md#throwing-your-voice` |
 | Weather (clear, overcast, rain, heavy rain) | `weather.md#how-the-weather-changes` |
@@ -108,6 +110,7 @@ above.
 | Overworld, travel | `overworld.md#travel` |
 | Location, hidden location | `overworld.md#locations`, `overworld.md#hidden-locations` |
 | Local area | `overworld.md#local-areas` |
+| Stream, spring (in local areas) | `overworld.md#streams-and-springs` |
 | Encounter, meeting someone on the way, its chance | `encounters.md`, `encounters.md#the-chance-of-meeting-someone` |
 | Lookout, stalk, having the drop, ambushed, passing each other by | `encounters.md#who-sees-whom` |
 | Lying in wait, slipping past, giving them the slip, hailing, hunting | `encounters.md#deciding-what-to-do` |
@@ -265,7 +268,7 @@ above.
 | Skills, trained and untrained | `skills.md` (a skill: its row); what each gives: `skill-benefits.md` |
 | Skill rolls, skill marks | `skills.md#improving-a-skill` |
 | A skill's ladder (what it gives by value: Music's song degrees and difficulty, …) | `skill-benefits.md` |
-| Noticing, being noticed, Hide, stillness, a busy watcher | `skill-uses.md#being-noticed` |
+| Noticing (by creatures and by you), being noticed, Hide, stillness, a busy watcher | `skill-uses.md#being-noticed` |
 | Beacon (the light you give off, against noticing) | `light.md#your-light-gives-you-away` |
 | Stealing | `skill-uses.md#stealing` |
 | Feinting (a lie in combat, Bluff's use) | `skill-uses.md#feinting` |

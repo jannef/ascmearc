@@ -100,7 +100,7 @@ whatever it does; Music is `kind = "rules"` (no abilities-menu row). Tests:
 (the actor's skills plus what magic items' skill affixes and talents add, Skill focus's chosen
 skill and Master of none's every one, `Skills::effect_with`), never
 `Skills::effect` directly. Each effect is read in one place: Dodge in
-`Actor::defence`, quiet in `noise::noise`, hearing in `Actor::hearing`, burden in
+`Actor::defence`, quiet in the hearing check (`world/turn/hearing.rs`), listen in `Actor::listen`, burden in
 `World::burdened` (`Burden::slow_eased`), travel in `World::step_price`, bargain (Negotiation,
 #666) in `world/people/shop.rs`, identify (Appraise; trained at all, below) in
 `world/skills/appraise.rs`, kick (athletics: Strength for kicking a door in) in `World::kick_door`, speed
@@ -133,8 +133,8 @@ trap found), `World::disarm` for
 `World::trade` (a sale) in `world/people/shop.rs` for `deal`, `World::appraise` for `appraise`, `world/crafting/temper.rs::tempered` for `temper`, `world/crafting/craft_make.rs::crafted` for `craft` (a recipe's work that ran its time), and `World::sidesteps` for a known trap avoided,
 `dodge`, besides `fight.rs::resolve`). Listen at a door (#1026) is `Use::Listen`, 100 % per
 `listen:DIR` (`world/skills/listen.rs`, `hearing.md`). Marks from plain play (#1014,
-`docs/design/skill-uses.md` 6.8, 6.9, 6.11): `Use::Sight` (Spot) in `surprise.rs::mark_noticed`, the
-first sighting of a creature that has not noticed the player; `Use::Sprung` (Detect traps) in
+`docs/design/skill-uses.md` 6.8, 6.9, 6.11): `Use::Sight` (Spot) in `notice.rs::player_looks`, each
+creature the player notices by the noticing check (#2657); `Use::Sprung` (Detect traps) in
 `trap.rs::train_from_sprung`, a hidden trap going off under the player, or (half the time, a
 training-stream draw) under a creature they see; `Use::Overhear` (Listen) in `perceive.rs::hear`, a
 sound that is no news heard while resting or waiting (`World::waiting` is set around the player's
@@ -347,7 +347,7 @@ Overworld encounters (#804; `docs/dev/encounters.md`): Spot's and Survival's `lo
 Stealth's `stalk`, and Survival's `evade` are read in `world/levels/encounter.rs` only (the player's
 through `Actor::skill_effect`, a party's lead type's through `Skills::effect`); `Use::Lookout`
 (Spot and Survival) is reported on every lookout there. A resting player's lookout (#807) reads
-Listen's `hearing` (with Keen ears, capped at `MAX_ENCOUNTER_BONUS`) instead and reports
+the player's Listen (`Actor::listen`, capped at `MAX_ENCOUNTER_BONUS`) instead and reports
 `Use::Hear`.
 
 Escape artist (#1015) has no action and no ability row. `Effect::Escape` is read in

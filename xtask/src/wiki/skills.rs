@@ -2,7 +2,7 @@
 //! it, the provisional increase curve, the odds of stealing, how long an
 //! intimidated foe flees (Intimidate), and what foraging finds.
 
-use super::util::{Term, anchored, capital, factor, link, percent_of};
+use super::util::{Term, anchored, capital, factor, link, percent, percent_of};
 use ascmearc_core::burden::Burden;
 use ascmearc_core::check::{CONTEST_WAYS, contest_ways, ways};
 use ascmearc_core::content::{Content, OptionalSkill, RecipeCount, TalentEffect};
@@ -106,8 +106,8 @@ pub(super) fn gated(skill: &ascmearc_core::content::SkillDef) -> bool {
 fn effect_name(effect: Effect) -> &'static str {
     match effect {
         Effect::Dodge => "a Dodge bonus to Defence",
-        Effect::Quiet => "quieter steps and doors",
-        Effect::Hearing => "keener hearing",
+        Effect::Quiet => "steps and doors harder to hear (Quiet)",
+        Effect::Listen => "keener hearing (Listen)",
         Effect::Search => "finding hidden things when you search, not traps",
         Effect::SearchReach => "searching farther around you",
         Effect::Spot => "noticing hidden things in passing, not traps",
@@ -200,8 +200,8 @@ pub(super) fn skill_benefits(content: &Content) -> String {
 fn benefit_words(effect: Effect) -> &'static str {
     match effect {
         Effect::Dodge => "Dodge",
-        Effect::Quiet => "noise",
-        Effect::Hearing => "hears fainter by",
+        Effect::Quiet => "Quiet",
+        Effect::Listen => "Listen",
         Effect::Search => "searching",
         Effect::SearchReach => "search reaches",
         Effect::Spot => "noticing",
@@ -265,6 +265,8 @@ fn benefit_cell(b: &ascmearc_core::skills::Benefit, value: u16) -> String {
         | Effect::Cast
         | Effect::Decipher
         | Effect::Hide
+        | Effect::Quiet
+        | Effect::Listen
         | Effect::Lookout
         | Effect::Stalk
         | Effect::Evade
@@ -290,7 +292,7 @@ fn benefit_cell(b: &ascmearc_core::skills::Benefit, value: u16) -> String {
         }
         Effect::SearchReach => format!("+{n} cell{}", if n == 1 { "" } else { "s" }),
         Effect::Kick => format!("+{n} Strength"),
-        Effect::Quiet | Effect::Travel => format!("\u{2212}{n}%"),
+        Effect::Travel => format!("\u{2212}{n}%"),
         Effect::Ward => format!("\u{2212}{n}"),
         Effect::Bargain => format!("{n}% better"),
         Effect::Forage => format!("+{n}%"),
@@ -302,7 +304,7 @@ fn benefit_cell(b: &ascmearc_core::skills::Benefit, value: u16) -> String {
         Effect::Dig => format!("+{n}%"),
         Effect::Speed | Effect::ManaRegen => format!("+{n}%"),
         Effect::MaxMana => format!("+{n} mana"),
-        Effect::Hearing | Effect::Learn => n.to_string(),
+        Effect::Learn => n.to_string(),
         Effect::EnchantLevel => format!("item level {n}"),
         Effect::Burden => {
             let slowed = |b: Burden| factor(b.slow_eased(100, n));
@@ -633,6 +635,43 @@ pub(super) fn noticing(content: &Content) -> String {
                 .to_vec();
             let _ = writeln!(out, "| {name} | {} |", cells.join(" | "));
         }
+    }
+    // The other way round (the design's §4.7, last table): a creature walking straight at a
+    // level-1 player (Willpower and Spot 0, normal eyes) from 6 cells in a lit room, one look a
+    // turn at 6, 5, ..., 1 cells.
+    let lit = n.light(100, 40, false);
+    out.push_str(
+        "
+A creature walking straight at you from 6 cells in a lit room (100), you with \
+         Willpower and Spot 0 and normal eyes: your chance to notice it at one look, and its \
+         chance to arrive beside you still unnoticed (one look a turn, at 6, 5, 4, 3, 2, and 1 \
+         cells).
+
+\
+         | The creature | 6 cells | 3 cells | 1 cell | Arrives unnoticed |\n\
+         |---|:---:|:---:|:---:|:---:|\n",
+    );
+    for (name, dexterity, stealth) in [
+        ("Untrained, Dexterity +1 (a goblin, a kobold)", 1, 0),
+        ("Dexterity +3, Stealth 50", 3, 50),
+        ("Dexterity +4, Stealth 60", 4, 60),
+        ("Dexterity +3, Stealth 100", 3, 100),
+        ("Dexterity +7, Stealth 160", 7, 160),
+    ] {
+        let needed =
+            |cells: i32| n.base + dexterity + hide(stealth) + n.distance(cells, false) + lit;
+        let look = |cells: i32| percent_of(ways(0, needed(cells)), 144);
+        let missed: f64 = (1..=6)
+            .map(|c| f64::from(144 - ways(0, needed(c))) / 144.0)
+            .product();
+        let _ = writeln!(
+            out,
+            "| {name} | {} | {} | {} | {} |",
+            look(6),
+            look(3),
+            look(1),
+            percent(missed * 100.0)
+        );
     }
     out
 }

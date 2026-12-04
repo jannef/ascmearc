@@ -453,7 +453,8 @@ fn the_director_over_the_arenas_brawl() {
     insta::assert_snapshot!(lines.join("\n"));
 }
 
-// A storm giant walks the hall behind the closed door, nearer and farther: heard, never seen.
+// A goblin walks the hall behind the closed door, nearer and farther: heard, never seen, at the
+// stage each hearing check makes (a storm giant's tread is loud on any roll).
 const PATROL: &str = r##"
 name = "Patrol"
 ambient = [200, 200, 200, 0]
@@ -467,13 +468,13 @@ map = '''
 "." = "floor"
 "+" = "door_closed"
 "@" = { terrain = "floor", spawn = "player" }
-"G" = { terrain = "floor", creature = "storm_giant", route = "E12 W12" }
+"G" = { terrain = "floor", creature = "goblin", route = "E12 W12" }
 "##;
 
-/// The patrol's game, with the giant at `x` in the hall, or with none.
-fn patrol(giant: Option<usize>) -> Game {
+/// The patrol's game, with the goblin at `x` in the hall, or with none.
+fn patrol(walker: Option<usize>) -> Game {
     let mut level = PATROL.to_string();
-    if let Some(x) = giant {
+    if let Some(x) = walker {
         let row = "#@.+.....................#";
         let mut walked = row.to_string();
         walked.replace_range(x..=x, "G");
@@ -481,7 +482,9 @@ fn patrol(giant: Option<usize>) -> Game {
     }
     let mut files: ContentFiles = ascmearc_assets::files();
     files.insert("levels/patrol.toml", &level);
-    let scenario = "name = \"Patrol\"\nstart_level = \"patrol\"\nseed = 7\n";
+    // Dull of ear (Willpower 3): the goblin's steps are heard at every stage.
+    let scenario =
+        "name = \"Patrol\"\nstart_level = \"patrol\"\nseed = 7\nstats = { willpower = 3 }\n";
     files.insert("scenarios/patrol.toml", scenario);
     let content = Arc::new(Content::load(&files).expect("the patrol loads"));
     let world = World::new(content, "patrol", None).expect("the patrol");
@@ -491,7 +494,7 @@ fn patrol(giant: Option<usize>) -> Game {
 #[test]
 fn a_patrol_behind_a_door_is_heard_as_core_tells_it_at_three_volumes() {
     // What is heard is what the perception snapshot says was heard (its kind, its volume, its
-    // rough place), never more; each volume plays its muffle class's rendering at its gain.
+    // placed cell), never more; each volume plays its muffle class's rendering at its gain.
     let mut game = patrol(Some(8));
     let content = game.world.content().clone();
     let packed = Packed::of(&content);
@@ -501,7 +504,7 @@ fn a_patrol_behind_a_door_is_heard_as_core_tells_it_at_three_volumes() {
     let (mut known, mut count) = (Known::new(), 0);
     let mut lines = Vec::new();
     let mut volumes = std::collections::BTreeSet::new();
-    for turn in 0..26 {
+    for turn in 0..40 {
         game.apply(&Action::Wait);
         let view = game.world.perception();
         let viewer = view.viewer();
@@ -513,7 +516,7 @@ fn a_patrol_behind_a_door_is_heard_as_core_tells_it_at_three_volumes() {
                 place: Some((s.pos.x - viewer.x, s.pos.y - viewer.y)),
             })
             .collect();
-        // Nothing of the giant is seen: the turn's happenings are the lines it tells ("You
+        // Nothing of the goblin is seen: the turn's happenings are the lines it tells ("You
         // hear footsteps to the east") and what it heard.
         let seen = happenings(&game, true, &mut known);
         let seen: Vec<Perceived> = (seen.into_iter())

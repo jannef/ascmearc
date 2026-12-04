@@ -488,3 +488,153 @@ fn beorggeat_offers_the_road_home_the_ring_in_exile_and_over_beorggeat() {
     assert_eq!(w.ending().map(|e| e.id.as_str()), Some("the_ring_in_exile"));
     assert!(w.run_over() && w.death().is_none());
 }
+
+#[test]
+fn every_epilogue_chapter_tells_something_for_each_beorggeat_row() {
+    // Each chapter keeps a line that asks nothing but the way out (or nothing at all), so whoever
+    // leaves by any row is told every chapter (design §7.3).
+    let b = CONTENT.background().expect("stories");
+    let chapters: Vec<_> = b.epilogue_for("ascmearc").collect();
+    assert_eq!(
+        chapters.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(),
+        ["crossing", "after", "remembered"]
+    );
+    let rows: Vec<_> = (CONTENT.endings().iter())
+        .filter(|e| e.campaign == "ascmearc")
+        .collect();
+    assert_eq!(rows.len(), 3);
+    for row in rows {
+        for chapter in &chapters {
+            assert!(chapter.when.deeds.is_empty(), "{}", chapter.id);
+            let plain = chapter.lines.iter().any(|line| {
+                let d = &line.when.deeds;
+                let rest = crate::content::When {
+                    deeds: Default::default(),
+                    ..line.when.clone()
+                };
+                line.weight > 0
+                    && rest.is_empty()
+                    && d.slain.is_empty()
+                    && d.faith.is_empty()
+                    && (d.ending.is_empty() || d.ending.contains(&row.id))
+                    && d.outcome.is_none_or(|o| o == row.outcome)
+            });
+            assert!(plain, "{} tells nothing for {}", chapter.id, row.id);
+        }
+        // The errand's tags are answered by `remembered` whichever way the character leaves.
+        let remembered = chapters.iter().find(|c| c.id == "remembered").unwrap();
+        for tag in ["pretender", "claimant"] {
+            let answered = remembered.lines.iter().any(|line| {
+                let d = &line.when.deeds;
+                line.weight > 0
+                    && line.when.tags == [tag]
+                    && d.slain.is_empty()
+                    && d.faith.is_empty()
+                    && (d.ending.is_empty() || d.ending.contains(&row.id))
+                    && d.outcome.is_none_or(|o| o == row.outcome)
+            });
+            assert!(answered, "nothing answers {tag} for {}", row.id);
+        }
+    }
+}
+
+/// A kitted run of `character` (a chosen one, with a story) on Beorggeat with `seed`, which
+/// takes the ring (`ring`), sees the duke slain (`slain`), and departs: the ending's id and its
+/// epilogue as the player reads it.
+fn departed(character: &str, seed: u64, ring: bool, slain: bool) -> (String, Vec<String>) {
+    let spec: crate::character::CharacterSpec = character.parse().expect("a character");
+    let mut w = World::start_run(
+        crate::test_support::CONTENT.clone(),
+        "ascmearc",
+        Some(seed),
+        Some(&spec),
+        Some("Wynn"),
+        true,
+    )
+    .expect("a run");
+    if ring {
+        act(&mut w, "wish:unique:ducal_ring");
+    }
+    if slain {
+        w.state.quests.slay("last_duke");
+    }
+    act(&mut w, "depart");
+    let ending = w.ending().expect("ended");
+    let c = w.state.character.as_ref().expect("a character");
+    let told = crate::background::retell_epilogue(&w.content, w.campaign(), c, &ending.told);
+    (ending.id.clone(), told)
+}
+
+/// A pinned epilogue: the character, the seed, the ring taken, the duke slain, the row, and the
+/// three paragraphs.
+type Sample = (
+    &'static str,
+    u64,
+    bool,
+    bool,
+    &'static str,
+    [&'static str; 3],
+);
+
+#[test]
+fn the_epilogue_samples_read_as_written() {
+    // A pinned sample per Beorggeat row, as the player reads it: a pool edit that moves a line
+    // fails here (read the new epilogue before pinning it).
+    let samples: [Sample; 3] = [
+        // A loss, told to a pretender's agent.
+        (
+            "human,male,commoner",
+            8,
+            false,
+            false,
+            "the_road_home",
+            [
+                "You went up over Beorggeat with nothing of the duke's, and the march closed \
+                 behind you like a door.",
+                "You told the lowland towns you had been in the Ascmearc. Few believed you, and \
+                 you did not much care: you had lived, which is more than many who went there \
+                 can say.",
+                "The man in the good coat wanted his money back. You told him the duke could keep \
+                 it, ring and all, and went your way.",
+            ],
+        ),
+        // The exile, told to a callous orphan.
+        (
+            "halfling,female,thief",
+            5,
+            true,
+            false,
+            "the_ring_in_exile",
+            [
+                "You went over Beorggeat by night with the ring under your shirt, and far behind \
+                 you, in a dark hall in the south-east, something knew it.",
+                "The duke's servants came for you at last, in a lowland inn, on a night of rain. \
+                 You were not in your room. You never are.",
+                "There was nobody to tell when you came out of the march, so you told the road \
+                 instead, and it did not mind.",
+            ],
+        ),
+        // The duke slain, told to a good paladin who served the pretender.
+        (
+            "human,female,paladin",
+            9,
+            true,
+            true,
+            "over_beorggeat",
+            [
+                "You crossed Beorggeat with the ring of a dead line, and its last lord dead at last \
+                 behind you.",
+                "The towns beyond the mountains heard what you had done, and in time their \
+                 council sent the ring back to you with a crown. You were the first duke of \
+                 Ascmearc in living memory, and you meant to be a better one.",
+                "The one you had served put on the ring and called himself duke. Some days you \
+                 were sorry.",
+            ],
+        ),
+    ];
+    for (character, seed, ring, slain, row, want) in samples {
+        let (ending, told) = departed(character, seed, ring, slain);
+        assert_eq!(ending, row, "{character}");
+        assert_eq!(told, want, "{character} {seed}");
+    }
+}

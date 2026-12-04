@@ -190,6 +190,12 @@ pub(super) struct Seeing {
     pub(super) dazzled: bool,
     /// The creatures Blood scent finds, in actor id order.
     pub(super) scented: Vec<ActorId>,
+    /// The open cells the player's own eyes see (not Blood scent's, not the bond's), and their
+    /// own: where their look reaches (`world/combat/notice.rs`).
+    pub(super) by_eye: Window<bool>,
+    /// The hostiles the bond's beast shows the player though they have not noticed them: those
+    /// its eyes see that it has noticed itself, and those its nose finds (noticed or not).
+    pub(super) bond_known: Vec<ActorId>,
 }
 
 impl Seeing {
@@ -217,6 +223,8 @@ impl Seeing {
             reach2: radius2(dazzled.map_or(range, |blind| range.min(blind.sight))),
             dazzled: dazzled.is_some(),
             scented: Vec::new(),
+            by_eye: Window::new(width, height, los.bounds.0, los.bounds.1, false),
+            bond_known: Vec::new(),
         };
 
         // Transparent cells: visible with enough light or within darkvision; the viewer's own
@@ -227,6 +235,7 @@ impl Seeing {
             let by_eye = seeing.sees(v, light[p], p.dist2(viewer)) && !smoke_hides(p);
             if by_eye || p == viewer {
                 seeing.show(p);
+                seeing.by_eye[p] = true;
             }
             if by_eye {
                 seen.push(p);
@@ -327,11 +336,27 @@ impl Seeing {
         let smelt = bond.nose.map_or_else(Vec::new, |nose| {
             world::smelt_within(state, content, bond.beast, nose, &hostile)
         });
-        for (_, p) in smelt {
+        for &(id, p) in &smelt {
+            self.bond_known.push(id);
             if self.sight.get(p) == Some(&Sight::Hidden) {
                 self.show(p);
             }
         }
+        // Through its eyes the player sees the hostiles it has noticed, not more (noticing,
+        // `world/combat/notice.rs`).
+        let beast = bond.beast;
+        let noticed = (state.actors.on_level(&beast.level))
+            .filter(|a| beast.noticed.contains_key(&a.key) && hostile(state, content, beast, a))
+            .filter(|a| !world::invisible_to(content, beast, a))
+            .filter(|a| bond.los.contains(a.pos))
+            .filter(|a| {
+                sight::sees_by(state, content, lights, &bond.los, &bond.eye, a.pos).is_some()
+            })
+            .map(|a| a.id)
+            .collect::<Vec<_>>();
+        self.bond_known.extend(noticed);
+        self.bond_known.sort_unstable();
+        self.bond_known.dedup();
         bond_seen
     }
 }

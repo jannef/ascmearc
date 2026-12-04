@@ -20,7 +20,7 @@ alignment = "evil"
 race = "human"
 opens_doors = true
 footsteps = 70
-hearing = 13
+ears = -1
 weight = 70000
 stats = { strength = 13, dexterity = 15, toughness = 13, intelligence = 10, willpower = 10, presence = 9 }
 base_hp = 12

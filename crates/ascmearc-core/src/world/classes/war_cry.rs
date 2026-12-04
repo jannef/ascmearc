@@ -64,8 +64,9 @@ impl World {
         threat(self.state.player(), &self.content, base)
     }
 
-    /// Who would hear the noise of the player's `act`, asked before it is made: in actor-id
-    /// order.
+    /// Who the noise of the player's `act` would reach, asked before it is made
+    /// ([`noise::hearers`]: it arrives where they stand and they are not deaf; no hearing check):
+    /// in actor-id order.
     pub(in crate::world) fn heard_by(&self, act: Act) -> Vec<ActorId> {
         let content = &self.content;
         let me = self.state.player();
@@ -73,7 +74,7 @@ impl World {
         let noise = noise::noise(content, self.state.current(), me, burden, act);
         let mut heard: Vec<_> = noise.map_or_else(Vec::new, |n| {
             (noise::hearers(&self.state, content, n).into_iter())
-                .map(|(id, _)| id)
+                .map(|r| r.id)
                 .collect()
         });
         heard.sort_unstable();

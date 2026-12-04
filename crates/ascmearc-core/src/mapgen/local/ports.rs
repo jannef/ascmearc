@@ -6,15 +6,19 @@
 //! kind, and the river and lake bands that lie along the edge's ends. Both squares of an edge
 //! compute the same ports and neither generates the other: the bands come first (each square
 //! asks the world what its own and its neighbour's band cover of the edge, `water::Bands`), then
-//! each kind's port is drawn by a hash among the edge's cells no band covers, the kinds in a
-//! fixed order ([`PortKind::ALL`]), each keeping [`GAP`] cells from those before it. Each square
-//! lays its ports on its rim first ([`lay`] for ways, `road.rs` for roads), then joins them the
-//! way it does.
+//! each kind's port is drawn by a hash among the edge's cells no band covers (a stream's among
+//! all of them: it may run into a band), the kinds in a fixed order ([`PortKind::ALL`]), each
+//! keeping [`GAP`] cells from those before it. Each square lays its ports on its rim first
+//! ([`lay`] for ways, `road.rs` for roads, `water::streams` for streams), then joins them the way
+//! it does.
 //!
 //! The **map** router decides which edges a course crosses from the hand-made overworld: a road
 //! port where both cells are road (or one a location), and a way, two cells of open ground, on
-//! every edge between two walkable cells.
+//! every edge between two walkable cells. The **fall** router (`fall.rs`) decides the streams:
+//! a stream port, one to three cells of shallow water, on every edge a stream crosses on its way
+//! down, also towards a mountain it comes out of and a river or lake it runs into.
 
+use super::fall::Streams;
 use super::land::{Claim, Land};
 use super::water::Bands;
 use super::{SIZE, Setting};
@@ -28,17 +32,21 @@ pub enum PortKind {
     Road,
     /// A way: two cells of open ground, on every edge between two walkable cells.
     Way,
+    /// A stream: one to three cells of shallow water, as many as springs above it.
+    Stream,
 }
 
 impl PortKind {
-    /// Every kind, in the order they are placed on an edge.
-    pub const ALL: [PortKind; 2] = [PortKind::Road, PortKind::Way];
+    /// Every kind, in the order they are placed on an edge: a stream last, since it may lie
+    /// under a band and so always finds room.
+    pub const ALL: [PortKind; 3] = [PortKind::Road, PortKind::Way, PortKind::Stream];
 
-    /// The kind's name in `gen --edge` (`road`, `way`).
+    /// The kind's name in `gen --edge` (`road`, `way`, `stream`).
     pub fn id(self) -> &'static str {
         match self {
             PortKind::Road => "road",
             PortKind::Way => "way",
+            PortKind::Stream => "stream",
         }
     }
 
@@ -47,25 +55,29 @@ impl PortKind {
         Self::ALL.into_iter().find(|k| k.id() == id)
     }
 
-    /// How many rim cells its port takes.
+    /// How many rim cells its port takes, unless it says otherwise (a stream: one to three).
     pub fn width(self) -> i32 {
-        2
+        match self {
+            PortKind::Road | PortKind::Way => 2,
+            PortKind::Stream => 1,
+        }
     }
 }
 
-/// A course crossing side `side` (N, E, S, or W) of a square: its cells along that side start
-/// `at` cells from the side's west or north end.
+/// A course crossing side `side` (N, E, S, or W) of a square: its `width` cells along that side
+/// start `at` cells from the side's west or north end.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Port {
     pub side: Dir,
     pub kind: PortKind,
     pub at: i32,
+    pub width: i32,
 }
 
 impl Port {
     /// The port's cells on the rim of a `size` square, in order along the side.
     pub fn cells(self, size: (i32, i32)) -> Vec<Pos> {
-        (self.at..self.at + self.kind.width())
+        (self.at..self.at + self.width)
             .map(|o| rim_cell(size, self.side, o))
             .collect()
     }
@@ -108,9 +120,14 @@ fn edge_key(pos: Pos, side: Dir) -> (u32, (i32, i32)) {
     (across, (first.x, first.y))
 }
 
-/// The ports the routers give the square of `area` (whose overworld `setting` describes) on its
-/// four straight sides, side by side in the order N, E, S, W.
-pub(super) fn route(content: &Content, area: &LocalArea<'_>, setting: &Setting) -> Vec<Port> {
+/// The ports the routers give the square of `area` (whose overworld `setting` describes, and
+/// whose streams `streams` are) on its four straight sides, side by side in the order N, E, S, W.
+pub(super) fn route(
+    content: &Content,
+    area: &LocalArea<'_>,
+    setting: &Setting,
+    streams: &Streams,
+) -> Vec<Port> {
     let seed = setting.world.seed;
     let bands = Bands::of(setting, SIZE);
     let mut ports = Vec::new();
@@ -121,10 +138,16 @@ pub(super) fn route(content: &Content, area: &LocalArea<'_>, setting: &Setting) 
         };
         let mut kinds = Vec::new();
         if setting.roads.contains(&side) {
-            kinds.push(PortKind::Road);
+            kinds.push((PortKind::Road, PortKind::Road.width()));
         }
         if content.terrain(t).walkable {
-            kinds.push(PortKind::Way);
+            kinds.push((PortKind::Way, PortKind::Way.width()));
+        }
+        let stream = (streams.inflow.iter().copied())
+            .chain(streams.out)
+            .find(|(d, _)| *d == side);
+        if let Some((_, width)) = stream {
+            kinds.push((PortKind::Stream, width));
         }
         if kinds.is_empty() {
             continue;
@@ -149,27 +172,31 @@ pub(super) fn route(content: &Content, area: &LocalArea<'_>, setting: &Setting) 
     ports
 }
 
-/// Places `kinds` (in [`PortKind::ALL`]'s order) on side `side`, `len` cells long, of the edge
-/// `key`: each among the offsets whose cells `covered` says no band covers, at least [`END`]
-/// from the side's ends and [`GAP`] from the ports before it, drawn by a hash of the seed, the
-/// edge, and the kind. A road keeps to the middle half of the side where it can.
+/// Places `kinds` (each with its width, in [`PortKind::ALL`]'s order) on side `side`, `len`
+/// cells long, of the edge `key`: each among the offsets whose cells `covered` says no band
+/// covers (a stream's among all of them), at least [`END`] from the side's ends and [`GAP`] from
+/// the ports before it, drawn by a hash of the seed, the edge, and the kind. A road keeps to the
+/// middle half of the side where it can.
 fn place(
     seed: u64,
     (across, cell): (u32, (i32, i32)),
     (side, len): (Dir, i32),
-    kinds: &[PortKind],
+    kinds: &[(PortKind, i32)],
     covered: impl Fn(i32) -> bool,
 ) -> Vec<Port> {
     let mut placed: Vec<Port> = Vec::new();
-    for kind in PortKind::ALL.into_iter().filter(|k| kinds.contains(k)) {
-        let width = kind.width();
+    for kind in PortKind::ALL {
+        let Some(&(_, width)) = kinds.iter().find(|(k, _)| *k == kind) else {
+            continue;
+        };
         let apart = |o: i32| {
             placed
                 .iter()
-                .all(|q| o + width + GAP <= q.at || q.at + q.kind.width() + GAP <= o)
+                .all(|q| o + width + GAP <= q.at || q.at + q.width + GAP <= o)
         };
+        let dry = |o: i32| kind == PortKind::Stream || (o..o + width).all(|i| !covered(i));
         let open: Vec<i32> = (END..=len - END - width)
-            .filter(|o| (*o..*o + width).all(|i| !covered(i)) && apart(*o))
+            .filter(|o| dry(*o) && apart(*o))
             .collect();
         let middle: Vec<i32> = (open.iter().copied())
             .filter(|o| kind == PortKind::Road && *o >= len / 4 && *o + width <= len - len / 4)
@@ -181,7 +208,12 @@ fn place(
         let name = format!("port_{}", kind.id());
         let h = crate::rng::lattice(seed, &name, across, cell);
         let at = pool[(h % pool.len() as u64) as usize];
-        placed.push(Port { side, kind, at });
+        placed.push(Port {
+            side,
+            kind,
+            at,
+            width,
+        });
     }
     placed
 }
@@ -224,7 +256,7 @@ mod tests {
     #[test]
     fn ports_keep_off_bands_and_apart() {
         // A band over the side's first 15 cells.
-        let kinds = [PortKind::Way, PortKind::Road];
+        let kinds = [(PortKind::Way, 2), (PortKind::Road, 2)];
         for cell in 0..200 {
             let ports = place(3, (0, (cell, 9)), (Dir::E, 40), &kinds, |o| o < 15);
             assert_eq!(ports.len(), 2, "{ports:?}");
@@ -237,6 +269,23 @@ mod tests {
         }
         // No room at all: no port.
         assert!(place(3, (0, (1, 1)), (Dir::N, 80), &kinds, |_| true).is_empty());
+        // A stream may lie under the band, and keeps apart from the rest.
+        let kinds = [(PortKind::Stream, 3), (PortKind::Way, 2)];
+        let mut under = 0;
+        for cell in 0..200 {
+            let ports = place(3, (0, (cell, 9)), (Dir::E, 40), &kinds, |o| o < 15);
+            let kinds: Vec<_> = ports.iter().map(|p| (p.kind, p.width)).collect();
+            assert_eq!(kinds, [(PortKind::Way, 2), (PortKind::Stream, 3)]);
+            let (way, stream) = (ports[0], ports[1]);
+            assert!(way.at + 2 + GAP <= stream.at || stream.at + 3 + GAP <= way.at);
+            assert!(stream.at >= END && stream.at + 3 <= 40 - END, "{stream:?}");
+            under += usize::from(stream.at < 15);
+        }
+        assert!(under > 20, "{under} of 200 streams under the band");
+        // Under a band all along: the stream still crosses.
+        let ports = place(3, (0, (1, 1)), (Dir::N, 80), &kinds, |_| true);
+        assert_eq!(ports.len(), 1);
+        assert_eq!(ports[0].kind, PortKind::Stream);
     }
 
     #[test]
@@ -245,12 +294,14 @@ mod tests {
             side,
             kind: PortKind::Way,
             at,
+            width: 2,
         };
         let routed = vec![way(Dir::N, 10), way(Dir::E, 20)];
         let asked = [Port {
             side: Dir::E,
             kind: PortKind::Road,
             at: 5,
+            width: 2,
         }];
         let ports = overridden(routed, &asked);
         assert_eq!(ports, vec![way(Dir::N, 10), asked[0]]);

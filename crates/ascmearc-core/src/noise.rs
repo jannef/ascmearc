@@ -13,8 +13,8 @@
 //! ([`VOICE_NOISE`]), and so is the player's voice thrown to a cell they see (#235): there, not
 //! where they stand. A special room scales every noise made inside it by its effect's `noise`
 //! percent (an echoing hall doubles it, a hushed chamber takes it down to two fifths). [`noise`] is
-//! the one function that decides how loud an action is: the actor's skills (stealth) make its steps
-//! and doors quieter there ([`plain_noise`] is the noise without them). A trap going off makes
+//! the one function that decides how loud an action is (the mover's Stealth is no part of it: its
+//! Quiet is a term of the hearing check). A trap going off makes
 //! its own noise on its cell, as its data says (an alarm's bell, a fireball's explosion, a
 //! lightning bolt's thunderclap), heard by everyone in earshot (no actor made it).
 //! Loudness is an integer, at most [`MAX_LOUDNESS`]; a creature or door without the field is
@@ -28,22 +28,21 @@
 //! for mods; #2480), and a diagonal step needs one of the two cells beside it to let sound through unmuffled, so
 //! sound goes around corners but never through walls or past a closed door's corner. The
 //! loudness at a cell is that of its loudest path (integer Dijkstra, so the result does not
-//! depend on search order). The search stops below the quietest threshold of the listeners in
-//! reach and never leaves the square `loudness / STEP_LOSS` cells around the noise, so its cost
-//! follows the loudness, not the level size. The overworld is silent: its steps are journeys.
+//! depend on search order). The search never leaves the square `loudness / STEP_LOSS` cells
+//! around the noise, so its cost follows the loudness, not the level size. A sound arrives where
+//! loudness is left (above 0). The overworld is silent: its steps are journeys.
 //!
-//! **Listeners**: every actor whose creature type has `hearing` (the faintest loudness it hears;
-//! the player too; its skills, listen, lower it: [`Actor::hearing`]) hears a noise made by another
-//! actor on its level when the loudness at its cell is at least that. It keeps what it heard
-//! ([`Heard`]: kind, where, how loud) in [`crate::world::Actor::heard`] until it next acts: a
-//! creature as its turn starts (the input the creature AI reads, #77), the player when the next
-//! turn starts passing. `World::spread_noise` (`world/creatures/den.rs`) keeps them, and wakes the sleepers a
-//! noise is loud enough for (teeming dens).
+//! **Listeners**: every actor whose creature type has `ears` (the player too; none: deaf) that a
+//! noise made by another actor on its level arrives at ([`hearers`]) makes the hearing check
+//! for it, unless it sees who made it (`world/turn/hearing.rs`): heard, it keeps what it heard
+//! ([`Heard`]: kind, the cell it places it on, the stage) in [`crate::world::Actor::heard`] until
+//! it next acts: a creature as its turn starts (the input the creature AI reads, #77), the player
+//! when the next turn starts passing.
 //!
 //! **The player** perceives heard sounds whose source they do not see through
-//! [`crate::perception::PerceptionView::sounds`]: the kind, how loud ([`Volume`]), and roughly
-//! where ([`rough_place`]); never who made them. [`Recent`] sounds decide which are news worth a
-//! message (and so stop a rest).
+//! [`crate::perception::PerceptionView::sounds`]: the kind, the stage ([`Volume`]), and the cell
+//! their check placed it on; never who made them. [`Recent`] sounds decide which are news worth
+//! a message (and so stop a rest).
 
 use crate::action::AttackKind;
 use crate::burden::Burden;
@@ -52,9 +51,8 @@ use crate::content::{Content, TerrainId};
 use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg};
 use crate::msg;
-use crate::skills::Effect;
 use crate::talent::TalentMods;
-use crate::world::{Actor, ActorId, LevelState, WorldState, fnv1a};
+use crate::world::{Actor, ActorId, LevelState, WorldState};
 use serde::{Deserialize, Serialize};
 use std::collections::BinaryHeap;
 
@@ -71,8 +69,8 @@ pub const MAX_REACH: i32 = (MAX_LOUDNESS / STEP_LOSS) as i32;
 
 /// Turns a perceived sound stays in the player's mind ([`Recent`]).
 pub const RECALL_TURNS: u64 = 10;
-/// How far apart (Chebyshev) two rough places of the same sound can be, on the same turn, and
-/// still be the same sound: two rough places up to 2 cells off each.
+/// How far apart (Chebyshev) two places of the same sound can be, on the same turn, and still be
+/// the same sound: two guessed cells up to 2 cells off each.
 const SAME_PLACE: i64 = 4;
 /// How far a sound's source may have moved per turn and still be the same sound: a quick
 /// creature takes up to two steps a turn (speed 2000).
@@ -323,26 +321,36 @@ pub struct Noise {
     pub maker: Option<ActorId>,
 }
 
-/// A noise an actor heard (see [`crate::world::Actor::heard`]).
+/// A noise an actor heard (see [`crate::world::Actor::heard`]), as its hearing check left it
+/// (`world/turn/hearing.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Heard {
     pub kind: SoundKind,
-    /// Where the noise was made (exact: creatures may go there to investigate; the player
-    /// perceives only a rough place).
+    /// The cell the listener places it on: where it was made when the listener saw who made it
+    /// or heard it loud, else the cell its check picked among those its stage allows (what a
+    /// creature goes to look into, where the player's marker is drawn).
     pub at: Pos,
-    /// How loud it was at the listener: at least its hearing threshold.
+    /// Where the noise was made. Only rules read it: the perception asks whether the player sees
+    /// it, never shows it.
+    pub source: Pos,
+    /// How loud it was at the listener (above 0).
     pub loudness: u16,
+    /// The stage it was heard at (loud when the listener saw who made it).
+    pub volume: Volume,
+    /// The listener saw who made it: heard as it was, with no check.
+    pub seen: bool,
 }
 
-/// How loud a sound is to the player, by how far it is above their hearing threshold.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+/// The stage a sound is heard at: how much the listener's hearing check was made by
+/// (`[heard]` of `data/surprise.toml`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Volume {
-    /// Less than a cell's worth of loudness above the threshold: placed up to 2 cells off.
+    /// Made by less than `clear`: placed on the source's cell or one of its 8 neighbours.
     Faint,
-    /// Placed up to a cell off.
+    /// Placed on the source's cell or one of its 4 orthogonal neighbours.
     Clear,
-    /// Three cells' worth above the threshold or more: placed where it was made.
+    /// Made by `loud` or more: placed where it was made.
     Loud,
 }
 
@@ -359,21 +367,9 @@ impl Volume {
         Volume::NAMES[self as usize]
     }
 
-    pub(crate) fn of(loudness: u16, threshold: u16) -> Self {
-        match loudness.saturating_sub(threshold) {
-            m if m >= 3 * STEP_LOSS => Volume::Loud,
-            m if m >= STEP_LOSS => Volume::Clear,
-            _ => Volume::Faint,
-        }
-    }
-
-    /// How many cells off its rough place may be.
-    fn blur(self) -> i32 {
-        match self {
-            Volume::Faint => 2,
-            Volume::Clear => 1,
-            Volume::Loud => 0,
-        }
+    /// The stage named `name` (`faint`, `clear`, `loud`).
+    pub fn from_name(name: &str) -> Option<Self> {
+        Volume::ALL.into_iter().find(|v| v.name() == name)
     }
 }
 
@@ -381,7 +377,7 @@ impl Volume {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct PerceivedSound {
     pub kind: SoundKind,
-    /// Roughly where it came from ([`rough_place`]): a cell the player does not see.
+    /// The cell the player's hearing check placed it on ([`Heard::at`]).
     pub pos: Pos,
     pub volume: Volume,
 }
@@ -399,11 +395,10 @@ pub struct Recent {
 
 /// How loud `act` by `actor` is on `level`, `burden` being the burden it suffers
 /// ([`crate::burden::Load::penalty`]), in the special room where it is made, if any
-/// ([`plain_noise`]): the one place an action's noise is decided. The actor's skills (stealth,
-/// [`Effect::Quiet`]) take their percent off its steps and doors (not its attacks or its voice,
-/// thrown or not), rounded down, and the stealth affixes of what it wears off its steps, rounded
-/// down; then its talents' percents (attacks too: Hide in plain sight).
-/// `None` if it is silent.
+/// ([`plain_noise`]): the one place an action's noise is decided. The stealth affixes of what it
+/// wears take their part off its steps, rounded down; then its talents' percents (attacks too:
+/// Hide in plain sight). Its Stealth is no part of it: Quiet is a term of the listener's
+/// hearing check (`world/turn/hearing.rs`). `None` if it is silent.
 pub fn noise(
     content: &Content,
     level: &LevelState,
@@ -434,8 +429,7 @@ pub fn noise(
     ) {
         return Some(plain);
     }
-    let quiet = actor.skill_effect(content, Effect::Quiet).clamp(0, 100) as u16;
-    let loudness = u32::from(plain.loudness) * u32::from(100 - quiet) / 100;
+    let loudness = u32::from(plain.loudness);
     // Then its talents (Light step's quieter steps and silent doors,
     // Lockbreaker's quieter kicks).
     let talents = actor.talent_mods(content);
@@ -461,9 +455,8 @@ pub fn noise(
     (loudness > 0).then_some(Noise { loudness, ..plain })
 }
 
-/// How loud `act` by `actor` would be without its skills: what [`noise`] makes of it before
-/// stealth, a special room's effect included. Training reads it (a creature that could hear the
-/// step).
+/// How loud `act` by `actor` is before what it wears and its talents: what [`noise`] makes of
+/// it, a special room's effect included.
 pub fn plain_noise(
     content: &Content,
     level: &LevelState,
@@ -640,56 +633,90 @@ pub fn propagate(
     field
 }
 
-/// Whether anyone but its maker on the current level would hear `noise`.
-pub(crate) fn heard_by_anyone(state: &WorldState, content: &Content, noise: Noise) -> bool {
-    !hearers(state, content, noise).is_empty()
+/// An actor a noise arrives at ([`hearers`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Reached {
+    pub id: ActorId,
+    /// How loud it is where the actor stands (above 0).
+    pub loudness: u16,
+    /// The player is listening at a door ([`Listening`]) and the sound comes by it: their check
+    /// gets the door's `keener`.
+    pub by_door: bool,
 }
 
-/// The actors on the current level, but its maker, that `noise` reaches at least at their
-/// hearing threshold ([`Actor::hearing`]), with how loud it is where each stands. None on the
-/// overworld, which is silent.
-pub(crate) fn hearers(state: &WorldState, content: &Content, noise: Noise) -> Vec<(ActorId, u16)> {
+/// The actors on the current level, but its maker, that `noise` arrives at (loudness left above
+/// 0 where each stands) and that are not deaf ([`Actor::listen`]): who makes the hearing check.
+/// None on the overworld, which is silent.
+pub(crate) fn hearers(state: &WorldState, content: &Content, noise: Noise) -> Vec<Reached> {
     let level = state.current();
     if level.kind == crate::content::LevelKind::Overworld {
         return Vec::new();
     }
     let reach = i32::from(noise.loudness / STEP_LOSS);
-    // The player listening at a door hears fainter sounds that come through it.
-    let listening = state.listening;
-    let listeners: Vec<(ActorId, Pos, u16)> = (state.actors.on_level(&level.id))
+    let listeners: Vec<(ActorId, Pos)> = (state.actors.on_level(&level.id))
         .filter(|a| Some(a.id) != noise.maker)
         .filter(|a| a.pos.chebyshev(noise.at) <= reach)
-        .filter_map(|a| {
-            let threshold = a.hearing(content)?;
-            let keener = listening
-                .filter(|_| a.id == state.player)
-                .map_or(0, |l| l.keener);
-            let threshold = threshold.saturating_sub(keener).max(1);
-            (threshold <= noise.loudness).then_some((a.id, a.pos, threshold))
-        })
+        .filter(|a| content.creature(a.creature).ears.is_some())
+        .map(|a| (a.id, a.pos))
         .collect();
-    let Some(floor) = listeners.iter().map(|&(_, _, t)| t).min() else {
+    if listeners.is_empty() {
         return Vec::new();
-    };
-    let field = propagate(level, content, noise.at, noise.loudness, floor);
+    }
+    let field = propagate(level, content, noise.at, noise.loudness, 1);
+    // The player listening at a door: the sound whose loudest path comes by it.
+    let listening = state.listening;
     (listeners.into_iter())
-        .filter_map(|(id, pos, threshold)| {
-            let direct = field.at(pos);
-            let plain = state.actors.get(&id).and_then(|a| a.hearing(content))?;
-            if direct >= plain {
-                return Some((id, direct));
-            }
-            // Only the sound that comes by the door is helped.
-            let door = listening.filter(|_| id == state.player)?;
-            let step = if door.at.x != pos.x && door.at.y != pos.y {
-                DIAGONAL_LOSS
-            } else {
-                STEP_LOSS
-            };
-            let through = field.at(door.at).saturating_sub(step);
-            (through >= threshold && field.at(door.at) > 0).then_some((id, through))
+        .filter_map(|(id, pos)| {
+            let loudness = field.at(pos);
+            let by_door = listening
+                .filter(|_| id == state.player)
+                .is_some_and(|door| {
+                    let step = if door.at.x != pos.x && door.at.y != pos.y {
+                        DIAGONAL_LOSS
+                    } else {
+                        STEP_LOSS
+                    };
+                    field.at(door.at) > 0 && field.at(door.at).saturating_sub(step) >= loudness
+                });
+            (loudness > 0).then_some(Reached {
+                id,
+                loudness,
+                by_door,
+            })
         })
         .collect()
+}
+
+/// The middle of 2d12: the roll a steady sound is heard by ([`steady`]).
+const EVEN_ROLL: i32 = 13;
+
+/// The stage `listener` hears a steady sound at (a performance, `perception/played.rs`): one
+/// `at_source` loud where it is made and `at_listener` where the listener stands, by the hearing
+/// check's terms with the middle roll of 2d12 for the dice, no maker and nobody busy (no draw:
+/// the perception reads it). `None`: not heard (deaf, out of reach, or the even roll misses);
+/// loud without the rules.
+pub(crate) fn steady(
+    content: &Content,
+    listener: &Actor,
+    at_source: u16,
+    at_listener: u16,
+) -> Option<Volume> {
+    let listen = listener.listen(content)?;
+    if at_listener == 0 {
+        return None;
+    }
+    let surprise = content.surprise();
+    let (Some(rules), Some(heard)) = (
+        surprise.and_then(|s| s.notice),
+        surprise.and_then(|s| s.heard),
+    ) else {
+        return Some(Volume::Loud);
+    };
+    let cells = i32::from(at_source.saturating_sub(at_listener) / STEP_LOSS);
+    let needed = rules.base + rules.distance(cells, false) + heard.loudness(i32::from(at_source));
+    let will = (listener.effective_stats(content)).modifier(crate::stats::Stat::Willpower);
+    let margin = crate::check::margin(EVEN_ROLL, will + listen, needed);
+    (margin >= 0).then(|| heard.stage(margin))
 }
 
 /// A player listening at a closed door for a turn (`world/skills/listen.rs`).
@@ -697,109 +724,54 @@ pub(crate) fn hearers(state: &WorldState, content: &Content, noise: Noise) -> Ve
 pub struct Listening {
     /// The door's cell.
     pub at: Pos,
-    /// How much lower the hearing threshold is for a sound that comes through it.
-    pub keener: u16,
+    /// What the player's hearing check gets for a sound that comes by it.
+    pub keener: i32,
 }
 
-/// Which sounds a listener places where they were made, not roughly ([`perceive`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Exact {
-    /// None: every sound at its rough place.
-    No,
-    /// Footsteps (a birth sign's Watchful).
-    Footsteps,
-    /// Every sound (the ranger's Tracker).
-    All,
-}
-
-impl Exact {
-    fn places(self, kind: SoundKind) -> bool {
-        match self {
-            Exact::No => false,
-            Exact::Footsteps => kind == SoundKind::Footsteps,
-            // A heartbeat is felt, not heard: rough however sharp the ears.
-            Exact::All => kind != SoundKind::Heartbeat,
-        }
-    }
-}
-
-/// The sounds in `heard` (the player's during one turn, with hearing `threshold`) the player
-/// perceives: those whose source cell is not visible, each placed at its [`rough_place`], or at
-/// their own cell for the kinds an `exact` listener places so (Watchful, Tracker). A sound
-/// followed by one of the same kind within [`ONE_SOURCE`] cells is the same walker's earlier step
-/// and is left out.
-pub(crate) fn perceive(
-    level: &LevelState,
-    content: &Content,
-    (heard, threshold, exact): (&[Heard], u16, Exact),
-    turn: u64,
-    hidden: impl Fn(Pos) -> bool,
-) -> Vec<PerceivedSound> {
+/// The sounds in `heard` (the player's during one turn) the player perceives: those whose
+/// source cell is `hidden` from them, each on the cell their hearing check placed it and at its
+/// stage. A sound followed by one of the same kind made within [`ONE_SOURCE`] cells is the same
+/// walker's earlier step and is left out.
+pub(crate) fn perceive(heard: &[Heard], hidden: impl Fn(Pos) -> bool) -> Vec<PerceivedSound> {
     let followed = |i: usize| {
         let h = &heard[i];
         heard[i + 1..]
             .iter()
-            .any(|l| l.kind == h.kind && l.at.chebyshev(h.at) <= ONE_SOURCE)
+            .any(|l| l.kind == h.kind && l.source.chebyshev(h.source) <= ONE_SOURCE)
     };
     heard
         .iter()
         .enumerate()
-        .filter(|&(i, h)| hidden(h.at) && !followed(i))
-        .map(|(_, h)| {
-            let volume = Volume::of(h.loudness, threshold);
-            let pos = if exact.places(h.kind) {
-                h.at
-            } else {
-                rough_place(level, content, h.at, volume, turn, &hidden)
-            };
-            PerceivedSound {
-                kind: h.kind,
-                pos,
-                volume,
-            }
+        .filter(|&(i, h)| hidden(h.source) && !followed(i))
+        .map(|(_, h)| PerceivedSound {
+            kind: h.kind,
+            pos: h.at,
+            volume: h.volume,
         })
         .collect()
 }
 
-/// Where the player places a sound made at `at`: a cell up to [`Volume`]'s blur steps from it (0
-/// for loud sounds) through cells that pass sound unmuffled, which the player does not see (they
-/// would see that nothing is there). Which one is picked by a hash of the source and the turn:
-/// deterministic, the same for the same turn, and not the source more often than any other.
-pub fn rough_place(
-    level: &LevelState,
-    content: &Content,
-    at: Pos,
-    volume: Volume,
-    turn: u64,
-    hidden: impl Fn(Pos) -> bool,
-) -> Pos {
-    // Breadth-first, `blur` steps out; the cells in the order found.
-    let mut found = vec![at];
-    let mut frontier = vec![at];
-    for _ in 0..volume.blur() {
-        let mut next = Vec::new();
-        for &p in &frontier {
-            for dir in Dir::ALL {
-                let q = p.step(dir);
-                let (dx, dy) = dir.delta();
-                let diagonal_ok = dx == 0 || dy == 0 || corner_open(level, content, p, dx, dy);
-                if diagonal_ok && muffle(level, content, q) == Some(0) && !found.contains(&q) {
-                    found.push(q);
-                    next.push(q);
-                }
-            }
+/// The cells a sound made at `at` and heard at stage `volume` may be placed on (the hearing
+/// check's pick, `world/turn/hearing.rs`): the source's cell, and for a clear sound its 4
+/// orthogonal neighbours, for a faint one its 8 neighbours, of those that pass sound unmuffled
+/// (never a wall; a diagonal one only round an open corner), in the order of [`Dir::ALL`].
+pub fn guess_cells(level: &LevelState, content: &Content, at: Pos, volume: Volume) -> Vec<Pos> {
+    let mut cells = vec![at];
+    if volume == Volume::Loud {
+        return cells;
+    }
+    for dir in Dir::ALL {
+        let q = at.step(dir);
+        let (dx, dy) = dir.delta();
+        let diagonal = dx != 0 && dy != 0;
+        if diagonal && (volume == Volume::Clear || !corner_open(level, content, at, dx, dy)) {
+            continue;
         }
-        frontier = next;
+        if muffle(level, content, q) == Some(0) {
+            cells.push(q);
+        }
     }
-    let candidates: Vec<Pos> = found.into_iter().filter(|&p| hidden(p)).collect();
-    if candidates.is_empty() {
-        return at;
-    }
-    let mut key = [0u8; 16];
-    key[..4].copy_from_slice(&at.x.to_le_bytes());
-    key[4..8].copy_from_slice(&at.y.to_le_bytes());
-    key[8..].copy_from_slice(&turn.to_le_bytes());
-    candidates[(fnv1a(&key) % candidates.len() as u64) as usize]
+    cells
 }
 
 /// The sounds of `sounds` (perceived on `turn`) that are news: no sound of the same kind was

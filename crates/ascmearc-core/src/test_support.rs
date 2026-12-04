@@ -13,7 +13,7 @@ use crate::content::Content;
 use crate::lang::{Entry, Msg, written_key};
 use crate::messages::english;
 use crate::rng::Rng;
-use crate::world::World;
+use crate::world::{ActorId, World};
 use std::sync::{Arc, LazyLock};
 
 /// The built-in content (`assets/`), loaded once for every test that shares it.
@@ -170,17 +170,34 @@ pub(crate) fn noticing(mut world: World) -> World {
     world
 }
 
-/// Every other actor in `world` has noticed the player now (`world/combat/notice.rs`): a test
-/// whose creatures should know the player is there from the start, as if each had looked.
+/// Every other actor in `world` has noticed the player now, and the player them
+/// (`world/combat/notice.rs`): a test whose creatures and player should know each other is there
+/// from the start, as if each had looked. The snapshot is left as it was: the next perception
+/// shows them.
 pub(crate) fn noticed(world: &mut World) {
     let state = world.state_mut();
     let (player, turn) = (state.player, state.turn);
     let key = state.actors[&player].key.clone();
+    let others: Vec<String> = (state.actors.values())
+        .filter(|a| a.id != player)
+        .map(|a| a.key.clone())
+        .collect();
     for actor in state.actors.values_mut() {
         if actor.id != player {
             actor.noticed.insert(key.clone(), turn);
         }
     }
+    let me = state.actors.get_mut(&player).expect("the player");
+    me.noticed.extend(others.into_iter().map(|k| (k, turn)));
+}
+
+/// The player has noticed actor `id` now (`world/combat/notice.rs`), as if their look had found
+/// it: a test that places a foe the player should know is there. Its own set is left alone.
+pub(crate) fn known(world: &mut World, id: ActorId) {
+    let state = world.state_mut();
+    let (player, turn, key) = (state.player, state.turn, state.actors[&id].key.clone());
+    let me = state.actors.get_mut(&player).expect("the player");
+    me.noticed.insert(key, turn);
 }
 
 /// Makes every creature of `world` neither greater nor lesser (`grade` 0, at full hit points): a
@@ -194,6 +211,13 @@ pub(crate) fn ungrade(world: &mut World) {
             actor.hp = actor.max_hp(&content);
         }
     }
+}
+
+/// `world` with every actor but the player gone: no one hears (and draws for) what the player
+/// does, for a test that counts a rule's draws.
+pub(crate) fn alone(world: &mut World) {
+    let player = world.state().player;
+    world.state_mut().actors.retain(|id, _| *id == player);
 }
 
 /// How many keyed draws `world` has made (`rng.rs`, "Keys"): a test sees a rule draw nothing.
