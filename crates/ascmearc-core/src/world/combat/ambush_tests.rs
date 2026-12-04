@@ -272,9 +272,9 @@ fn every_blow_of_a_multi_attack_keeps_what_its_first_found() {
 
 #[test]
 fn both_hands_strike_a_sleeper_as_sneak_attacks() {
-    // Two weapons at the sleeping goblin: both blows land doubled; the same attack at it awake
-    // does less (each blow on its own stream, so a blow that hits both draws its first damage
-    // roll alike, and the sneak attack's second on top).
+    // Two weapons at the goblin, both blows rigged to land: asleep, both are sneak attacks and
+    // take more than the same blows at it awake (each blow on its own stream, so a blow draws
+    // its first damage roll alike, and the sneak attack's second on top).
     let (mut base, goblin) = beside();
     let content = base.content().clone();
     let player = base.state.player;
@@ -289,7 +289,7 @@ fn both_hands_strike_a_sleeper_as_sneak_attacks() {
             let slots = crate::equipment::slots_taken(&content, object, slot);
             me.equipment.put(&slots, item);
         }
-        // Sure hands, so both blows land often enough.
+        // Sure hands: only a fumble misses.
         for name in ["long_blades", "daggers", "twin_blades"] {
             let skill = content.weapon_skills().id(name).expect(name);
             me.weapon_skills.raise(skill, 100);
@@ -299,6 +299,16 @@ fn both_hands_strike_a_sleeper_as_sneak_attacks() {
         base.state.player().off_hand_blow(&content).is_some(),
         "two weapons"
     );
+    let label = format!(
+        "fight/strike/{}/{}",
+        base.state.actors.key(player),
+        base.state.actors.key(goblin)
+    );
+    crate::test_support::rig_all(&mut base, [&label, &label], |[mut a, mut b]| {
+        let lands =
+            |r: &mut crate::rng::Rng| crate::combat::roll_natural(r) != crate::combat::FUMBLE;
+        lands(&mut a) && lands(&mut b)
+    });
     let strikes = |w: &mut World| {
         let before = w.state.actors[&goblin].hp;
         let mut events = Vec::new();
@@ -312,19 +322,11 @@ fn both_hands_strike_a_sleeper_as_sneak_attacks() {
         let after = w.state.actors.get(&goblin).map_or(0, |a| a.hp);
         (before - after, hits)
     };
-    let mut doubled = 0;
-    for seed in 0..40u64 {
-        let mut awake = base.clone();
-        awake.state.seed = seed;
-        let mut asleep = awake.clone();
-        lull(&mut asleep, goblin);
-        let ((plain, a), (sneak, b)) = (strikes(&mut awake), strikes(&mut asleep));
-        if (a, b) == (2, 2) && plain > 0 {
-            assert!(sneak > plain, "{plain} {sneak}");
-            doubled += 1;
-        }
-    }
-    assert!(doubled > 0, "some attack hit with both hands");
+    let mut asleep = base.clone();
+    lull(&mut asleep, goblin);
+    let ((plain, a), (sneak, b)) = (strikes(&mut base), strikes(&mut asleep));
+    assert_eq!((a, b), (2, 2), "both hands land");
+    assert!(sneak > plain, "{plain} {sneak}");
 }
 
 #[test]
@@ -399,25 +401,25 @@ fn a_spell_that_rolls_to_hit_sneak_attacks_as_a_shot_does() {
          shape = \"ray\"\nresolution = \"attack\"\nrange = 10\ndamage = \"3d6\"\n",
     );
     let content = Arc::new(Content::load(&files).expect("the spell loads"));
-    let mut w = world_with(content, "wizard");
-    reach(&mut w, 18);
-    let target = kobold(&mut w, 3, 10_000);
-    // Asleep six cells off, the bolt's 3d6 are rolled twice; seven off, beyond the reach, once;
-    // with Long reach, seven is near enough again.
-    let total = |w: &mut World, dx: i32| -> i32 {
-        (0..40)
-            .map(|_| {
-                lull(w, target);
-                cast_at(w, (dx, 0), (target, (dx, 0))).1
-            })
-            .sum()
+    let mut base = world_with(content, "wizard");
+    reach(&mut base, 18);
+    let target = kobold(&mut base, 3, 10_000);
+    // The bolt at the sleeping kobold `dx` cells off, rigged to hit with a 21 (no threat): its
+    // 3d6 are rolled twice six cells off, once seven off (beyond the reach), and twice again
+    // seven off with Long reach. The same draws: the second roll comes on top of the first.
+    let harm = |w: &World, dx: i32| -> i32 {
+        let mut w = w.clone();
+        lull(&mut w, target);
+        let label = format!(
+            "cast/strike/{}/{}",
+            w.state.actors.key(w.state.player),
+            w.state.actors.key(target)
+        );
+        crate::test_support::rig(&mut w, &label, |r| crate::combat::roll_natural(r) == 21);
+        cast_at(&mut w, (dx, 0), (target, (dx, 0))).1
     };
-    let (near, far) = (total(&mut w, 6), total(&mut w, 7));
-    assert!(
-        near * 2 > far * 3,
-        "the multiplier near: {near} against {far}"
-    );
-    w.player_mut().talents.take("long_reach", None);
-    let reached = total(&mut w, 7);
-    assert!(reached * 2 > far * 3, "Long reach: {reached} against {far}");
+    let (near, far) = (harm(&base, 6), harm(&base, 7));
+    assert!(near >= far + 3, "the multiplier near: {near} against {far}");
+    base.player_mut().talents.take("long_reach", None);
+    assert_eq!(harm(&base, 7), near, "Long reach");
 }

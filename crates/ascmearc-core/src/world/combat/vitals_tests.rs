@@ -156,25 +156,39 @@ fn what_has_no_vitals_by_rule_and_by_data() {
 
 #[test]
 fn a_critical_on_a_thing_without_vitals_is_one_less() {
-    // A ×2 critical comes to ×1 on the skeleton: a plain hit; a ×3 one to ×2, still a critical.
-    let mut w = world(true);
+    // A ×2 critical comes to ×1 on the skeleton: a plain hit; a ×3 one to ×2, still a critical;
+    // the goblin has vitals. Sure criticals and confirmed ones alike (the roll and its
+    // confirmation both 12).
+    let w = world(true);
     let (goblin, skeleton) = (one(&w, "goblin"), one(&w, "skeleton"));
+    let struck = |target: ActorId, sure: bool, crit: u8| {
+        let mut w = w.clone();
+        let label = format!(
+            "fight/strike/{}/{}",
+            w.state.actors.key(w.state.player),
+            w.state.actors.key(target)
+        );
+        crate::test_support::rig(&mut w, &label, |r| {
+            crate::combat::roll_natural(r) == 12 && crate::combat::roll_natural(r) == 12
+        });
+        blow(&mut w, target, sure, crit)
+    };
     for sure in [true, false] {
-        let (mut criticals, mut bone) = (0, 0);
-        for _ in 0..40 {
-            match blow(&mut w, skeleton, sure, 2) {
-                Strike::Hit { critical } => assert!(!critical, "a plain hit"),
-                other => assert!(!other.is_hit()),
-            }
-            if blow(&mut w, skeleton, sure, 3) == (Strike::Hit { critical: true }) {
-                bone += 1;
-            }
-            if blow(&mut w, goblin, sure, 2) == (Strike::Hit { critical: true }) {
-                criticals += 1;
-            }
-        }
-        assert!(criticals > 20, "the goblin has vitals: {criticals}");
-        assert!(bone > 20, "a ×3 critical is ×2 on bone: {bone}");
+        assert_eq!(
+            struck(skeleton, sure, 2),
+            Strike::Hit { critical: false },
+            "a plain hit"
+        );
+        assert_eq!(
+            struck(skeleton, sure, 3),
+            Strike::Hit { critical: true },
+            "×2 on bone"
+        );
+        assert_eq!(
+            struck(goblin, sure, 2),
+            Strike::Hit { critical: true },
+            "vitals"
+        );
     }
 }
 

@@ -11,6 +11,7 @@ use crate::content::{ContentFiles, Grip, ObjectId, WeaponSkillId};
 use crate::equipment;
 use crate::replay::Replay;
 use crate::test_support::CONTENT as BUILTIN;
+use crate::test_support::{Rolled, rig_each};
 use crate::weapon_skills::{Trained, WeaponSkills};
 use crate::world::*;
 
@@ -684,80 +685,112 @@ fn creatures_fight_with_two_weapons_too() {
     assert!(w.state.actors[&kobold].weapon_skills.is_empty());
 }
 
-#[test]
-fn sword_and_board_follows_a_hit_with_a_shield_bash() {
+/// The player (a sword and a buckler, Sword and Board at `value`) bumps the dummy, the blow
+/// rigged to `rolled` and the follow-up bash's chance (`fight/bash/player`) to be made or not:
+/// the world and what each of the player's attacks was made with.
+fn bump(value: u16, rolled: Rolled, bashes: bool) -> (World, Vec<Option<ObjectId>>) {
     let mut w = yard();
     arm(&mut w, &["sword", "buckler"]);
-    let buckler = object(&w, "buckler");
-    // Untrained: never.
-    for _ in 0..20 {
-        let outcome = w.apply(&Action::Move(Dir::E));
-        assert_eq!(players_attacks(&w, &outcome), [None]);
-    }
-    // Sword and Board 10: a quarter of the hits bring a bash, never a miss.
-    set(&mut w, "sword_and_board", 100);
-    let (mut bashes, mut hits) = (0, 0);
-    for _ in 0..120 {
-        let outcome = w.apply(&Action::Move(Dir::E));
-        let attacks = players_attacks(&w, &outcome);
-        let first = outcome.events.iter().find_map(|e| match e {
-            Event::Attacked {
-                attacker,
-                strike: Some(s),
-                ..
-            } if *attacker == w.player_id() => Some(*s),
-            _ => None,
-        });
-        let hit = first.is_some_and(|s| s.is_hit());
-        hits += usize::from(hit);
-        match attacks.as_slice() {
-            [None] => {}
-            [None, Some(shield)] => {
-                assert!(hit, "a bash follows only a hit");
-                assert_eq!(*shield, buckler);
-                bashes += 1;
-            }
-            other => panic!("{other:?}"),
-        }
-    }
-    assert!(bashes > 0 && bashes < hits, "{bashes} of {hits}");
-    assert!(training(&w, "shield_bash") != Trained::default());
+    set(&mut w, "sword_and_board", value);
+    let player = w.player_id();
+    let dummy = w
+        .state
+        .actor_at(&w.state.current().id, Pos::new(3, 2))
+        .expect("dummy")
+        .id;
+    let blow = crate::test_support::blow_label(&w, player, dummy);
+    let rolls = |rng: &mut crate::rng::Rng| rolled.rolls(rng);
+    let odds = (w
+        .state
+        .player()
+        .attack_benefit(w.content(), AttackKind::Melee, None))
+    .bash;
+    let chance = |rng: &mut crate::rng::Rng| rng.chance(u32::from(odds)) == bashes;
+    rig_each(&mut w, &[(&blow, &rolls), ("fight/bash/player", &chance)]);
+    let outcome = w.apply(&Action::Move(Dir::E));
+    let attacks = players_attacks(&w, &outcome);
+    (w, attacks)
 }
 
 #[test]
-fn starting_styles_come_from_the_class_and_move_no_other_roll() {
+fn untrained_sword_and_board_never_bashes() {
+    // No chance, so no draw: what the rig asks of it does not matter.
+    let (_, attacks) = bump(0, Rolled::Hit, false);
+    assert_eq!(attacks, [None]);
+}
+
+#[test]
+fn sword_and_board_follows_a_hit_with_a_shield_bash_by_its_chance() {
+    let (w, attacks) = bump(100, Rolled::Hit, true);
+    assert_eq!(attacks, [None, Some(object(&w, "buckler"))]);
+}
+
+#[test]
+fn sword_and_board_bashes_not_when_its_chance_is_missed() {
+    let (_, attacks) = bump(100, Rolled::Hit, false);
+    assert_eq!(attacks, [None]);
+}
+
+#[test]
+fn sword_and_board_never_follows_a_miss() {
+    let (_, attacks) = bump(100, Rolled::Miss, true);
+    assert_eq!(attacks, [None]);
+}
+
+#[test]
+fn sword_and_boards_bash_trains_shield_bashing() {
+    let (w, _) = bump(100, Rolled::Hit, true);
+    assert!(training(&w, "shield_bash") != Trained::default());
+}
+
+/// Character `character`'s starting value in style `style` in a run with `seed`.
+fn rank(character: &str, seed: u64, style: &str) -> u16 {
     let table = BUILTIN.weapon_skills();
-    let rank = |character: &str, seed: u64, style: &str| {
-        let spec: CharacterSpec = character.parse().expect("a character");
-        let start = BUILTIN.scenario("showcase").expect("showcase").start;
-        let skills = spec
-            .start(&BUILTIN, seed, start)
-            .expect("starts")
-            .weapon_skills;
-        skills.value(table.id(style).expect(style))
-    };
+    let spec: CharacterSpec = character.parse().expect("a character");
+    let start = BUILTIN.scenario("showcase").expect("showcase").start;
+    let skills = spec
+        .start(&BUILTIN, seed, start)
+        .expect("starts")
+        .weapon_skills;
+    skills.value(table.id(style).expect(style))
+}
+
+#[test]
+fn starting_styles_come_from_the_class() {
     assert_eq!(rank("human,male,warrior", 7, "sword_and_board"), 10);
     assert_eq!(rank("half_orc,male,berserker", 3, "great_weapon"), 10);
     assert_eq!(rank("elf,female,ranger", 3, "marksman"), 10);
     assert_eq!(rank("human,male,wizard", 3, "staff_fighter"), 0);
-    // A thief is a twin blade or a duelist, by the seed, never both; the same for the same seed.
-    let picks: Vec<(u16, u16)> = (0..40)
-        .map(|seed| {
-            let c = "human,female,thief";
-            (rank(c, seed, "twin_blades"), rank(c, seed, "duelist"))
-        })
-        .collect();
-    assert!(
-        picks.iter().all(|&p| p == (10, 0) || p == (0, 10)),
-        "{picks:?}"
-    );
-    assert!(picks.contains(&(10, 0)) && picks.contains(&(0, 10)));
+}
+
+#[test]
+fn a_thief_starts_a_twin_blade_or_a_duelist_by_the_draw_never_both() {
+    // The thief's styles are the choice alone: the first draw of their stream picks.
+    let c = "human,female,thief";
+    for (picked, want) in [(0, (10, 0)), (1, (0, 10))] {
+        let seed = (0..1000u64)
+            .find(|&seed| {
+                let mut rng = crate::rng::Rng::stream(seed, &format!("character/styles/{c}"));
+                rng.index(2) == picked
+            })
+            .expect("a seed");
+        let got = (rank(c, seed, "twin_blades"), rank(c, seed, "duelist"));
+        assert_eq!(got, want, "pick {picked}, seed {seed}");
+    }
+}
+
+#[test]
+fn the_same_seed_gives_the_same_starting_style() {
     assert_eq!(
         rank("human,female,thief", 5, "duelist"),
         rank("human,female,thief", 5, "duelist")
     );
-    // Styles roll from their own stream: without them the stats and the weapon skills are the
-    // same.
+}
+
+#[test]
+fn starting_styles_roll_from_their_own_stream_and_move_no_other_roll() {
+    // Without them the stats and the weapon skills are the same.
+    let table = BUILTIN.weapon_skills();
     let mut files = ContentFiles::builtin();
     files.edit_table("classes", |text| {
         // Kit lines that go with what a class trains go too (some would name a style the class
@@ -795,28 +828,44 @@ fn starting_styles_come_from_the_class_and_move_no_other_roll() {
     }
 }
 
-#[test]
-fn styles_and_two_weapons_are_saved_hashed_and_replayed() {
+/// A sword and a dagger picked up and wielded, two bumps at the dummy with both: the content,
+/// the world, and its replay.
+fn twin_blades() -> (Arc<Content>, World, Replay) {
     let pile = "[[pile]]\nat = [2, 2]\nobjects = [\"sword\", \"dagger\"]\n";
     let content = content_with(YARD, pile);
     let mut w = World::new(content.clone(), "yard", None).expect("world");
     let mut replay = Replay::new(&w);
-    let actions = "pickup equip:main_hand:a equip:off_hand:b move:E*8";
+    let actions = "pickup equip:main_hand:a equip:off_hand:b move:E*2";
     for action in parse_actions(actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
+    // Every blow earns marks, hit or miss.
     assert!(training(&w, "twin_blades") != Trained::default());
+    (content, w, replay)
+}
+
+#[test]
+fn a_fight_with_two_weapons_replays_exactly() {
+    let (content, w, replay) = twin_blades();
     let replayed = Replay::from_json(&replay.to_json())
         .expect("json")
-        .run(content.clone())
+        .run(content)
         .expect("the replay verifies");
     assert_eq!(replayed.state_hash(), w.state_hash());
-    // The hash covers a style's rank and marks.
+}
+
+#[test]
+fn the_hash_covers_a_styles_rank() {
+    let (_, w, _) = twin_blades();
     let mut other = w.clone();
     set(&mut other, "twin_blades", 50);
     assert_ne!(other.state_hash(), w.state_hash());
-    // A save keeps them, and the off hand's weapon.
+}
+
+#[test]
+fn a_save_keeps_the_styles_and_the_off_hands_weapon() {
+    let (content, w, _) = twin_blades();
     let bytes = crate::save::encode(&w);
     let loaded = crate::save::decode(&bytes, content.clone()).expect("loads");
     assert_eq!(loaded.state(), w.state());

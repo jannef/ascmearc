@@ -5,9 +5,10 @@
 
 use super::corrode::chance;
 use crate::action::AttackKind;
+use crate::content::ItemHarm;
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
-use crate::test_support::last;
+use crate::test_support::{Rolled, last, rig_each};
 use crate::world::classes::class_active_tests::{beside, world};
 use crate::world::*;
 
@@ -59,46 +60,106 @@ fn count(w: &World, line: &str) -> usize {
         .count()
 }
 
-/// Hits of `attacker` on `target` until `done` holds (at most 400).
-fn hit_until(w: &mut World, who: (ActorId, ActorId), done: impl Fn(&World) -> bool) {
-    for _ in 0..400 {
-        if done(w) {
-            return;
-        }
-        hits(w, who, 1);
-    }
-    assert!(done(w), "it never came");
+/// The chance in percent the player's piece at pack position `item` withstands `kind` by its
+/// material (`item_damage.rs`).
+fn withstands(w: &World, item: Option<usize>, kind: ItemHarm) -> u32 {
+    let content = w.content();
+    let stack = item.and_then(|i| w.state.player().inventory.get(i));
+    let main = stack.and_then(|s| s.parts(content).first().map(|p| p.material));
+    main.map_or(0, |m| u32::from(content.material(m).resists().of(kind)))
+}
+
+/// Rigs the next corroding hit of creature `bearer`'s (on or by the player): the chance made or
+/// not, the piece at `index` of those it may reach drawn among `of`, and that piece (at pack
+/// position `piece`) failing its material's chance to withstand.
+fn rig_corrode(
+    w: &mut World,
+    bearer: ActorId,
+    made: bool,
+    (index, of): (usize, usize),
+    piece: Option<usize>,
+) {
+    let content = w.content().clone();
+    let creature = content.creature(w.state.actors[&bearer].creature);
+    let harm = creature.corrodes.expect("it corrodes");
+    let resistance = (content.damage_type_id(harm.kind.id()))
+        .map_or(0, |t| w.resistances_of(w.state.player).get(Some(t)));
+    let odds = chance(harm.chance, resistance);
+    let label = format!("corrode/{}", w.state.actors.key(bearer));
+    let roll = move |rng: &mut crate::rng::Rng| {
+        rng.chance(odds) == made && (!made || rng.index(of) == index)
+    };
+    let holds = withstands(w, piece, harm.kind);
+    // A sure withstanding (100) draws nothing.
+    let fails = move |rng: &mut crate::rng::Rng| holds >= 100 || !rng.chance(holds);
+    rig_each(
+        w,
+        &[(&label, &roll), ("item_damage/withstands/player", &fails)],
+    );
 }
 
 #[test]
-fn the_hezrou_damages_worn_mail_then_eats_it_away() {
+fn a_hezrous_hit_that_makes_the_chance_eats_at_worn_mail() {
     let mut w = world("warrior");
     let player = w.state.player;
     let mail = dressed(&mut w, &[("chain_mail", "body", None)])[0];
     let hezrou = beside(&mut w, "hezrou", 500);
-    hit_until(&mut w, (hezrou, player), |w| damaged(w, mail));
+    rig_corrode(&mut w, hezrou, true, (0, 1), Some(mail));
+    hits(&mut w, (hezrou, player), 1);
+    assert!(damaged(&w, mail));
     assert_eq!(last(&w), "The acid eats at your chain mail shirt.");
     let worked = w.state.player().inventory[mail].worked().cloned();
     assert_eq!(
         worked.and_then(|w| w.by),
         Some(crate::content::ItemHarm::Acid)
     );
-    hit_until(&mut w, (hezrou, player), |w| {
-        w.state.player().inventory.is_empty()
-    });
+}
+
+#[test]
+fn a_hezrous_hit_that_misses_the_chance_eats_nothing() {
+    let mut w = world("warrior");
+    let player = w.state.player;
+    let mail = dressed(&mut w, &[("chain_mail", "body", None)])[0];
+    let hezrou = beside(&mut w, "hezrou", 500);
+    rig_corrode(&mut w, hezrou, false, (0, 1), Some(mail));
+    hits(&mut w, (hezrou, player), 1);
+    assert!(!damaged(&w, mail));
+}
+
+#[test]
+fn a_hezrous_hit_on_damaged_mail_eats_it_away() {
+    let mut w = world("warrior");
+    let player = w.state.player;
+    let mail = dressed(&mut w, &[("chain_mail", "body", None)])[0];
+    let hezrou = beside(&mut w, "hezrou", 500);
+    rig_corrode(&mut w, hezrou, true, (0, 1), Some(mail));
+    hits(&mut w, (hezrou, player), 1);
+    assert!(damaged(&w, mail));
+    rig_corrode(&mut w, hezrou, true, (0, 1), Some(mail));
+    hits(&mut w, (hezrou, player), 1);
     assert_eq!(last(&w), "The acid eats your chain mail shirt away.");
+    assert!(w.state.player().inventory.is_empty());
     assert!(
         w.state.player().equipment.items().is_empty(),
         "nothing worn"
     );
-    // Its armour acid eats nothing of the player's when they strike it.
+}
+
+#[test]
+fn a_blow_at_the_hezrou_draws_for_no_acid() {
+    // Its armour acid eats nothing of the player's when they strike it: not even a draw.
+    let mut w = world("warrior");
+    let player = w.state.player;
     let sword = dressed(&mut w, &[("long_sword", "main_hand", None)])[0];
-    hits(&mut w, (player, hezrou), 200);
+    let hezrou = beside(&mut w, "hezrou", 500);
+    let draws = crate::test_support::draws(&w);
+    hits(&mut w, (player, hezrou), 1);
+    assert_eq!(crate::test_support::draws(&w), draws);
     assert!(!damaged(&w, sword));
 }
 
 #[test]
-fn the_draw_takes_any_piece_and_its_material_decides() {
+fn the_draw_may_take_a_piece_besides_the_body_armour() {
     let mut w = world("warrior");
     let player = w.state.player;
     let at = dressed(
@@ -109,15 +170,32 @@ fn the_draw_takes_any_piece_and_its_material_decides() {
         ],
     );
     let hezrou = beside(&mut w, "hezrou", 500);
-    let runs_off = "The acid runs off your adamantium chain mail shirt.";
-    hit_until(&mut w, (hezrou, player), |w| {
-        damaged(w, at[1]) && count(w, runs_off) >= 1
-    });
+    // The body armour comes first among the two: the helm is the second.
+    rig_corrode(&mut w, hezrou, true, (1, 2), Some(at[1]));
+    hits(&mut w, (hezrou, player), 1);
+    assert!(damaged(&w, at[1]), "the helm");
+    assert!(!damaged(&w, at[0]));
+}
+
+#[test]
+fn the_draw_may_take_the_body_armour_whose_material_withstands() {
+    let mut w = world("warrior");
+    let player = w.state.player;
+    let at = dressed(
+        &mut w,
+        &[
+            ("chain_mail", "body", Some("adamantium")),
+            ("iron_helm", "head", None),
+        ],
+    );
+    let hezrou = beside(&mut w, "hezrou", 500);
+    rig_corrode(&mut w, hezrou, true, (0, 2), Some(at[0]));
+    hits(&mut w, (hezrou, player), 1);
     assert!(!damaged(&w, at[0]), "adamantium withstands acid");
+    assert!(!damaged(&w, at[1]), "the draw took the mail alone");
     assert_eq!(
-        count(&w, "The acid runs off your adamantium chain mail shirt."),
-        1,
-        "the draw came to the mail too, and said so once"
+        last(&w),
+        "The acid runs off your adamantium chain mail shirt."
     );
 }
 
@@ -127,18 +205,26 @@ fn acid_runs_off_adamantium_and_says_so_once_in_a_life() {
     let player = w.state.player;
     let mail = dressed(&mut w, &[("chain_mail", "body", Some("adamantium"))])[0];
     let hezrou = beside(&mut w, "hezrou", 500);
-    hits(&mut w, (hezrou, player), 300);
+    for _ in 0..2 {
+        rig_corrode(&mut w, hezrou, true, (0, 1), Some(mail));
+        hits(&mut w, (hezrou, player), 1);
+    }
     assert!(!damaged(&w, mail));
     assert_eq!(
         count(&w, "The acid runs off your adamantium chain mail shirt."),
         1
     );
     assert!(w.state.progress.happened("acid_runs_off"));
-    // Nothing worn at all: nothing to say.
+}
+
+#[test]
+fn acid_on_one_who_wears_nothing_says_nothing() {
     let mut w = world("warrior");
+    let player = w.state.player;
     dressed(&mut w, &[]);
     let hezrou = beside(&mut w, "hezrou", 500);
-    hits(&mut w, (hezrou, player), 100);
+    rig_corrode(&mut w, hezrou, true, (0, 1), None);
+    hits(&mut w, (hezrou, player), 1);
     assert!(!w.state.progress.happened("acid_runs_off"));
 }
 
@@ -175,48 +261,79 @@ fn the_ember_beetles_blood_pits_the_weapon_that_strikes_it() {
     let player = w.state.player;
     let sword = dressed(&mut w, &[("long_sword", "main_hand", None)])[0];
     let beetle = beside(&mut w, "ember_beetle", 500);
-    hit_until(&mut w, (player, beetle), |w| damaged(w, sword));
+    rig_corrode(&mut w, beetle, true, (0, 1), Some(sword));
+    hits(&mut w, (player, beetle), 1);
+    assert!(damaged(&w, sword));
     assert_eq!(last(&w), "Your long sword comes away pitted.");
-    // Its blows on the player eat nothing (its acid is in its blood).
-    let mail = dressed(&mut w, &[("chain_mail", "body", None)])[0];
-    hits(&mut w, (beetle, player), 200);
-    assert!(!damaged(&w, mail));
 }
 
 #[test]
-fn the_rust_monster_rusts_both_ways_and_never_cloth() {
-    // #1138: `what = "both"`, the worn mail by its hits and the sword that strikes it.
+fn the_ember_beetles_blows_draw_for_no_acid() {
+    // Its acid is in its blood: its blows on the player eat nothing, and draw nothing.
     let mut w = world("warrior");
     let player = w.state.player;
+    let mail = dressed(&mut w, &[("chain_mail", "body", None)])[0];
+    let beetle = beside(&mut w, "ember_beetle", 500);
+    let draws = crate::test_support::draws(&w);
+    hits(&mut w, (beetle, player), 1);
+    assert_eq!(crate::test_support::draws(&w), draws);
+    assert!(!damaged(&w, mail));
+}
+
+/// The player in chain mail with a long sword (mail first), a rust monster beside them.
+fn against_rust(w: &mut World) -> (Vec<usize>, ActorId) {
     let at = dressed(
-        &mut w,
+        w,
         &[
             ("chain_mail", "body", None),
             ("long_sword", "main_hand", None),
         ],
     );
-    let rust = beside(&mut w, "rust_monster", 500);
-    hit_until(&mut w, (rust, player), |w| damaged(w, at[0]));
+    (at, beside(w, "rust_monster", 500))
+}
+
+#[test]
+fn the_rust_monsters_hit_rusts_worn_mail_and_never_the_wielded_sword() {
+    // #1138: `what = "both"`; its hits reach what is worn alone, the mail the one piece.
+    let mut w = world("warrior");
+    let player = w.state.player;
+    let (at, rust) = against_rust(&mut w);
+    rig_corrode(&mut w, rust, true, (0, 1), Some(at[0]));
+    hits(&mut w, (rust, player), 1);
+    assert!(damaged(&w, at[0]));
     assert_eq!(last(&w), "Rust spreads over your chain mail shirt.");
     assert!(!damaged(&w, at[1]), "its hits eat no wielded sword");
-    hit_until(&mut w, (player, rust), |w| damaged(w, at[1]));
-    assert_eq!(last(&w), "Your long sword comes away rusted.");
-    // Leather takes no rust, and acid resistance does not help against it.
+}
+
+#[test]
+fn a_blow_at_the_rust_monster_rusts_the_sword() {
     let mut w = world("warrior");
+    let player = w.state.player;
+    let (at, rust) = against_rust(&mut w);
+    rig_corrode(&mut w, rust, true, (0, 1), Some(at[1]));
+    hits(&mut w, (player, rust), 1);
+    assert!(damaged(&w, at[1]));
+    assert!(!damaged(&w, at[0]));
+    assert_eq!(last(&w), "Your long sword comes away rusted.");
+}
+
+#[test]
+fn leather_takes_no_rust_and_says_so_once_in_a_life() {
+    let mut w = world("warrior");
+    let player = w.state.player;
     let leather = dressed(&mut w, &[("chain_mail", "body", Some("leather"))])[0];
     let rust = beside(&mut w, "rust_monster", 500);
-    hits(&mut w, (rust, player), 200);
+    for _ in 0..2 {
+        rig_corrode(&mut w, rust, true, (0, 1), Some(leather));
+        hits(&mut w, (rust, player), 1);
+    }
     assert!(!damaged(&w, leather));
     assert_eq!(count(&w, "Your leather chain mail shirt takes no rust."), 1);
 }
-/// #1975: acid and rust never harm a unique, worn or struck with: the Turncoat (banded mail)
-/// and Widowmaker (a steel stiletto), through a hezrou's acid, an acid spell, and a rust
-/// monster both ways, kept whole and as they were; the once-a-life withstood line is all that
-/// is said, as for any piece that withstands.
-#[test]
-fn acid_and_rust_never_harm_a_unique() {
-    let mut w = world("warrior");
-    let player = w.state.player;
+
+/// The player wearing the Turncoat (banded mail) and wielding Widowmaker (a steel stiletto),
+/// and nothing else.
+fn wearing_uniques(w: &mut World) {
     let content = w.content().clone();
     let me = w.player_mut();
     me.inventory.clear();
@@ -228,25 +345,53 @@ fn acid_and_rust_never_harm_a_unique() {
         let slot = content.slot_id(slot).expect(slot);
         w.player_mut().equipment.put(&[slot], item);
     }
+}
+
+fn said_starting(w: &World, start: &str) -> usize {
+    (w.messages().iter())
+        .filter(|m| m.display().starts_with(start))
+        .count()
+}
+
+/// #1975: acid and rust never harm a unique, worn or struck with; the once-a-life withstood
+/// line is all that is said, as for any piece that withstands.
+#[test]
+fn a_hezrous_acid_and_an_acid_spell_never_harm_a_unique() {
+    let mut w = world("warrior");
+    let player = w.state.player;
+    wearing_uniques(&mut w);
     let before = w.state.player().inventory.clone();
     let hezrou = beside(&mut w, "hezrou", 500);
-    hits(&mut w, (hezrou, player), 200);
-    for _ in 0..50 {
-        w.spell_eats_gear();
-    }
+    rig_corrode(&mut w, hezrou, true, (0, 1), Some(0));
+    hits(&mut w, (hezrou, player), 1);
+    w.spell_eats_gear();
+    w.spell_eats_gear();
+    assert_eq!(w.state.player().inventory, before, "untouched");
+    assert_eq!(
+        said_starting(&w, "The acid runs off your"),
+        1,
+        "once in a life"
+    );
+    assert_eq!(said_starting(&w, "The acid eats"), 0);
+}
+
+#[test]
+fn rust_never_harms_a_unique_worn_or_struck_with() {
+    let mut w = world("warrior");
+    let player = w.state.player;
+    wearing_uniques(&mut w);
+    let before = w.state.player().inventory.clone();
     let rust = beside(&mut w, "rust_monster", 500);
-    hits(&mut w, (rust, player), 200);
-    hits(&mut w, (player, rust), 200);
+    rig_corrode(&mut w, rust, true, (0, 1), Some(0));
+    hits(&mut w, (rust, player), 1);
+    rig_corrode(&mut w, rust, true, (0, 1), Some(1));
+    hits(&mut w, (player, rust), 1);
     assert_eq!(w.state.player().inventory, before, "untouched");
     assert!(!damaged(&w, 0) && !damaged(&w, 1));
-    let said = |start: &str| {
-        (w.messages().iter())
-            .filter(|m| m.display().starts_with(start))
-            .count()
-    };
-    assert_eq!(said("The acid runs off your"), 1, "once in a life");
-    assert_eq!(said("The acid eats"), 0);
-    assert_eq!(said("Rust spreads"), 0);
+    assert_eq!(said_starting(&w, "Rust spreads"), 0);
+    let said = w.messages();
+    let struck = (said.iter()).filter(|m| m.display().contains("comes away"));
+    assert_eq!(struck.count(), 0);
 }
 
 #[test]
@@ -258,21 +403,26 @@ fn a_hit_that_lands_corrodes_through_the_blow() {
     w.player_mut().hp = 100_000;
     let kind = (AttackKind::Melee, None, AttackSkills::default());
     let profile = w.state.actors[&hezrou].melee(w.content());
-    for _ in 0..200 {
-        let mut events = Vec::new();
-        w.resolve(
-            hezrou,
-            player,
-            kind,
-            Some(profile.clone()),
-            false,
-            &mut events,
-        );
-        if damaged(&w, mail) {
-            return;
-        }
-    }
-    panic!("no blow of the hezrou's ate at the mail");
+    let content = w.content().clone();
+    let harm = content.creature(w.state.actors[&hezrou].creature).corrodes;
+    let odds = chance(harm.expect("it corrodes").chance, 0);
+    let blow = crate::test_support::blow_label(&w, hezrou, player);
+    let corrode = format!("corrode/{}", w.state.actors.key(hezrou));
+    let hit = |rng: &mut crate::rng::Rng| Rolled::Hit.rolls(rng);
+    let made = |rng: &mut crate::rng::Rng| rng.chance(odds);
+    let holds = withstands(&w, Some(mail), ItemHarm::Acid);
+    let never = |rng: &mut crate::rng::Rng| !rng.chance(holds);
+    rig_each(
+        &mut w,
+        &[
+            (&blow, &hit),
+            (&corrode, &made),
+            ("item_damage/withstands/player", &never),
+        ],
+    );
+    let mut events = Vec::new();
+    w.resolve(hezrou, player, kind, Some(profile), false, &mut events);
+    assert!(damaged(&w, mail));
 }
 
 #[test]

@@ -102,10 +102,30 @@ fn at_its_feet(w: &World) -> Vec<String> {
         .collect()
 }
 
-#[test]
-fn snaffle_takes_the_coins_first_or_the_weapon_from_the_hand_by_its_chances() {
+/// Rigs the player's next blow at the kobold to land and its draw of the Pilfer power (`stream`
+/// after the blow's) to satisfy `wanted`.
+fn rig_pilfer(w: &mut World, mut wanted: impl FnMut(&mut crate::rng::Rng) -> bool) {
+    let foe = kobold(w);
+    let me = w.state.actors.key(w.state.player).into_owned();
+    let them = w.state.actors.key(foe).into_owned();
+    let blow = format!("fight/strike/{me}/{them}");
+    let pilfer = format!("unique/pilfer/{them}");
+    crate::test_support::rig_all(w, [&blow, &pilfer], |[mut b, mut p]| {
+        crate::combat::roll_natural(&mut b) != crate::combat::FUMBLE && wanted(&mut p)
+    });
+}
+
+/// The player wields Snaffle at a kobold that will not die of it.
+fn snaffling() -> World {
     let mut w = world();
     equip(&mut w, &[("main_hand", unique("snaffle"))]);
+    let foe = kobold(&w);
+    w.state.actors.get_mut(&foe).expect("kobold").hp = 10_000;
+    w
+}
+
+#[test]
+fn snaffle_pilfers_three_in_ten_and_disarms_one_in_ten() {
     assert_eq!(
         CONTENT.unique("snaffle").and_then(|u| u.power.clone()),
         Some(Power::Pilfer(Pilfer {
@@ -115,79 +135,78 @@ fn snaffle_takes_the_coins_first_or_the_weapon_from_the_hand_by_its_chances() {
             skill: None,
         }))
     );
+}
+
+#[test]
+fn a_pilfer_roll_below_the_disarm_plucks_the_weapon_from_the_hand() {
+    let mut w = snaffling();
     let foe = kobold(&w);
-    w.state.actors.get_mut(&foe).expect("kobold").hp = 10_000;
-    let (me, them) = (w.state.player().clone(), w.state.actors[&foe].clone());
-    let (mut took, mut plucked, mut lines) = (0, 0, Vec::new());
-    for seed in 0..1000 {
-        w.state.seed = seed;
-        w.state.actors.insert(w.state.player, me.clone());
-        w.state.actors.insert(foe, them.clone());
-        let at = them.pos;
-        w.state.current_mut().set_pile(at, Vec::new());
-        w.state.messages = Default::default();
-        strike(&mut w);
-        let coins = carried(&w, "gold_coin");
-        let sword = at_its_feet(&w).contains(&"short_sword".to_string());
-        assert!(!(coins > 0 && sword), "one or the other");
-        if coins > 0 {
-            // The coins first, all of them; never the apples while there are coins.
-            assert_eq!(coins, 5);
-            assert_eq!(carried(&w, "apple"), 0);
-            took += 1;
-        }
-        if sword {
-            let kobold = &w.state.actors[&foe];
-            assert!(kobold.weapon_item(&CONTENT).is_none(), "its hand is empty");
-            plucked += 1;
-        }
-        if lines.len() < 2 && (coins > 0 || sword) {
-            lines.push(said(&w).last().cloned().unwrap_or_default());
-        }
-    }
-    // 30 and 10 in a hundred, within four standard deviations.
-    assert!((240..=360).contains(&took), "took {took} of 1000");
-    assert!((60..=140).contains(&plucked), "plucked {plucked} of 1000");
+    rig_pilfer(&mut w, |r| r.below(100) == 9);
+    strike(&mut w);
+    assert!(at_its_feet(&w).contains(&"short_sword".to_string()));
     assert!(
-        lines
-            .iter()
-            .any(|l| l == "Your blade comes away with 5 gold coins!")
-            || lines
-                .iter()
-                .any(|l| l == "Your blade plucks the short sword from the kobold's hand!"),
-        "{lines:?}"
+        w.state.actors[&foe].weapon_item(&CONTENT).is_none(),
+        "its hand is empty"
+    );
+    assert_eq!(carried(&w, "gold_coin"), 0, "one or the other");
+    assert_eq!(
+        said(&w).last().map(String::as_str),
+        Some("Your blade plucks the short sword from the kobold's hand!")
     );
 }
 
 #[test]
-fn snaffle_takes_whatever_is_left_once_the_coins_are_gone_and_nothing_from_empty_pockets() {
-    let mut w = world();
-    equip(&mut w, &[("main_hand", unique("snaffle"))]);
-    let foe = kobold(&w);
-    let kobold = w.state.actors.get_mut(&foe).expect("kobold");
-    kobold.hp = 10_000;
-    // Only the apples left loose.
-    kobold
-        .inventory
-        .retain(|s| CONTENT.object(s.object).id != "gold_coin");
-    let (me, them) = (w.state.player().clone(), w.state.actors[&foe].clone());
-    let mut apples = 0;
-    for seed in 0..200 {
-        w.state.seed = seed;
-        w.state.actors.insert(w.state.player, me.clone());
-        w.state.actors.insert(foe, them.clone());
+fn a_pilfer_roll_within_the_chance_takes_all_the_coins_first() {
+    // Past the disarm (10) and below it and the chance together (40).
+    for roll in [10, 39] {
+        let mut w = snaffling();
+        rig_pilfer(&mut w, |r| r.below(100) == roll);
         strike(&mut w);
-        apples += u32::from(carried(&w, "apple") == 2);
+        assert_eq!(carried(&w, "gold_coin"), 5, "roll {roll}");
+        assert_eq!(
+            carried(&w, "apple"),
+            0,
+            "never the apples while there are coins"
+        );
+        assert!(!at_its_feet(&w).contains(&"short_sword".to_string()));
+        assert_eq!(
+            said(&w).last().map(String::as_str),
+            Some("Your blade comes away with 5 gold coins!")
+        );
     }
-    assert!(apples > 20, "the apples come away: {apples}");
-    // Nothing loose and nothing in hand: only a blow, and nothing said of it.
+}
+
+#[test]
+fn a_pilfer_roll_past_the_chance_takes_nothing() {
+    let mut w = snaffling();
+    rig_pilfer(&mut w, |r| r.below(100) == 40);
+    strike(&mut w);
+    assert_eq!(carried(&w, "gold_coin"), 0);
+    assert!(at_its_feet(&w).is_empty());
+}
+
+#[test]
+fn snaffle_takes_whatever_is_left_once_the_coins_are_gone() {
+    let mut w = snaffling();
+    let foe = kobold(&w);
+    // Only the apples left loose.
+    (w.state.actors.get_mut(&foe).expect("kobold").inventory)
+        .retain(|s| CONTENT.object(s.object).id != "gold_coin");
+    rig_pilfer(&mut w, |r| r.below(100) == 10);
+    strike(&mut w);
+    assert_eq!(carried(&w, "apple"), 2, "the apples come away");
+}
+
+#[test]
+fn snaffle_takes_nothing_from_empty_pockets_and_says_nothing() {
+    let mut w = snaffling();
+    let foe = kobold(&w);
     let kobold = w.state.actors.get_mut(&foe).expect("kobold");
     kobold.inventory.clear();
     kobold.equipment = Default::default();
-    let empty = w.state.actors[&foe].clone();
-    for seed in 0..100 {
-        w.state.seed = seed;
-        w.state.actors.insert(foe, empty.clone());
+    // A roll that would disarm and one that would take: nothing in hand, nothing loose.
+    for roll in [0, 10] {
+        rig_pilfer(&mut w, |r| r.below(100) == roll);
         w.state.messages = Default::default();
         strike(&mut w);
         assert!(w.state.actors[&foe].inventory.is_empty());
@@ -196,64 +215,61 @@ fn snaffle_takes_whatever_is_left_once_the_coins_are_gone_and_nothing_from_empty
     }
 }
 
-#[test]
-fn the_fambles_steal_with_a_knife_only() {
+/// The player in the Fambles, deft (18), with `weapon` in hand, at a dull kobold (Willpower 3)
+/// that will not die of the cut.
+fn in_the_fambles(weapon: &str) -> World {
     let mut w = world();
-    let player = w.state.player;
     w.player_mut().stats = Stats::new(PerStat::splat(18), PerStat::splat(40));
     let foe = kobold(&w);
     let kobold = w.state.actors.get_mut(&foe).expect("kobold");
     kobold.hp = 10_000;
     kobold.stats = Stats::new(PerStat::splat(3), PerStat::splat(40));
-    let them = w.state.actors[&foe].clone();
-    let gloves = ("hands", unique("fambles"));
-    // A short sword is no knife: never.
     equip(
         &mut w,
-        &[gloves.clone(), ("main_hand", object("short_sword"))],
+        &[("hands", unique("fambles")), ("main_hand", object(weapon))],
     );
-    let sworded = w.state.player().clone();
-    for seed in 0..100 {
-        w.state.seed = seed;
-        w.state.actors.insert(player, sworded.clone());
-        w.state.actors.insert(foe, them.clone());
-        strike(&mut w);
-        assert_eq!(carried(&w, "gold_coin"), 0);
-    }
-    // A dagger: the contest, mostly won against so dull a kobold.
-    equip(&mut w, &[gloves, ("main_hand", object("dagger"))]);
-    let me = w.state.player().clone();
-    let mut won = 0;
-    for seed in 0..100 {
-        w.state.seed = seed;
-        w.state.actors.insert(player, me.clone());
-        w.state.actors.insert(foe, them.clone());
-        w.state.messages = Default::default();
-        strike(&mut w);
-        if carried(&w, "gold_coin") == 5 {
-            won += 1;
-            let said = said(&w);
-            assert!(
-                said.iter()
-                    .any(|l| l == "You lift 5 gold coins from the kobold."),
-                "{said:?}"
-            );
-        }
-        assert!(at_its_feet(&w).is_empty(), "the Fambles never disarm");
-    }
-    assert!(won > 60, "won {won} of 100");
-    // A Willpower to match: the contest is lost more often.
-    let mut sharp = them.clone();
-    sharp.stats = Stats::new(PerStat::splat(18), PerStat::splat(40));
-    let mut lost = 0;
-    for seed in 0..100 {
-        w.state.seed = seed;
-        w.state.actors.insert(player, me.clone());
-        w.state.actors.insert(foe, sharp.clone());
-        strike(&mut w);
-        lost += u32::from(carried(&w, "gold_coin") == 0);
-    }
-    assert!(lost > 100 - won, "lost {lost} against a sharp kobold");
+    w
+}
+
+/// Rigs the next cut to land and the Fambles' contest (after its roll, which their chance of
+/// 100 always passes) to be `won`.
+fn rig_contest(w: &mut World, won: bool) {
+    let judge = w.clone();
+    let foe = kobold(w);
+    rig_pilfer(w, |r| {
+        r.below(100);
+        judge.steal_contest(foe, r) == won
+    });
+}
+
+#[test]
+fn the_fambles_never_steal_with_a_sword() {
+    let mut w = in_the_fambles("short_sword");
+    rig_contest(&mut w, true);
+    strike(&mut w);
+    assert_eq!(carried(&w, "gold_coin"), 0);
+}
+
+#[test]
+fn the_fambles_with_a_knife_take_when_the_contest_is_won() {
+    let mut w = in_the_fambles("dagger");
+    rig_contest(&mut w, true);
+    strike(&mut w);
+    assert_eq!(carried(&w, "gold_coin"), 5);
+    assert!(crate::test_support::said_text(
+        &w,
+        "You lift 5 gold coins from the kobold."
+    ));
+    assert!(at_its_feet(&w).is_empty(), "the Fambles never disarm");
+}
+
+#[test]
+fn the_fambles_take_nothing_when_the_contest_is_lost() {
+    let mut w = in_the_fambles("dagger");
+    rig_contest(&mut w, false);
+    strike(&mut w);
+    assert_eq!(carried(&w, "gold_coin"), 0);
+    assert!(at_its_feet(&w).is_empty(), "the Fambles never disarm");
 }
 
 #[test]

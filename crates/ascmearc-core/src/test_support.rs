@@ -184,11 +184,128 @@ pub(crate) fn rig(world: &mut World, label: &str, mut wanted: impl FnMut(&mut Rn
     state.seed = seed;
 }
 
+/// [`rig`] for several draws at once: sets `world`'s run seed to the first one (from 0) under
+/// which the next keyed draws of `labels`, at the world's clock, satisfy `wanted` together (a
+/// blow that must land and the draw it brings, say); a label named twice is its next two
+/// draws. Panics after a million seeds.
+pub(crate) fn rig_all<const N: usize>(
+    world: &mut World,
+    labels: [&str; N],
+    wanted: impl FnMut([Rng; N]) -> bool,
+) {
+    let now = world.state().time.seconds();
+    rig_all_at(world, now, labels, wanted);
+}
+
+/// [`rig_all`] for draws made at `second` of the clock, not now: a creature's blow made in the
+/// turn a `wait` passes, say.
+pub(crate) fn rig_all_at<const N: usize>(
+    world: &mut World,
+    second: u64,
+    labels: [&str; N],
+    mut wanted: impl FnMut([Rng; N]) -> bool,
+) {
+    // A label named again is its next draw after the one before.
+    let ahead: [u32; N] =
+        std::array::from_fn(|i| labels[..i].iter().filter(|&&l| l == labels[i]).count() as u32);
+    let state = world.state_mut();
+    state.seed = first_seed(1_000_000, |seed| {
+        let mut i = 0;
+        wanted(labels.map(|label| {
+            let rng = state.draws.peek_ahead(seed, second, label, ahead[i]);
+            i += 1;
+            rng
+        }))
+    });
+}
+
+/// The first run seed (from 0, below `most`) that `rigs`: the search of [`rig_all_at`] and
+/// [`rig_each`].
+fn first_seed(most: u64, mut rigs: impl FnMut(u64) -> bool) -> u64 {
+    (0..most)
+        .find(|&seed| rigs(seed))
+        .unwrap_or_else(|| panic!("no seed below {most} rigs it"))
+}
+
 /// The stream the next keyed draw of `label` in `world` would take, at its clock (`Draws::peek`):
 /// a test mirrors a rule's roll with it.
 pub(crate) fn peek(world: &World, label: &str) -> Rng {
     let state = world.state();
     state.draws.peek(state.seed, state.time.seconds(), label)
+}
+
+/// A draw's label and what its stream must satisfy ([`rig_each`]).
+pub(crate) type Wanted<'a> = (&'a str, &'a dyn Fn(&mut Rng) -> bool);
+
+/// [`rig`] for several draws at once: the run seed of `world` becomes the first one (from 0)
+/// under which the next keyed draw of each label satisfies its own predicate. Panics after a
+/// million seeds.
+pub(crate) fn rig_each(world: &mut World, wanted: &[Wanted<'_>]) {
+    let state = world.state_mut();
+    let second = state.time.seconds();
+    state.seed = first_seed(1_000_000, |seed| {
+        (wanted.iter()).all(|(label, ok)| ok(&mut state.draws.peek(seed, second, label)))
+    });
+}
+
+/// What a rigged attack roll comes to (`combat::strike_with`, whatever the attack and its target):
+/// a miss (a natural 2), a hit that is no critical (a sure hit, its confirmation, if any, a
+/// natural 2), or a confirmed critical (a natural 24, confirmed by a sure hit).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Rolled {
+    Miss,
+    Hit,
+    Critical,
+}
+
+impl Rolled {
+    /// Whether the attack roll drawn from `rng` comes to this.
+    pub(crate) fn rolls(self, rng: &mut Rng) -> bool {
+        use crate::combat::{FUMBLE, HIGHEST, SURE_HIT, roll_natural};
+        let natural = roll_natural(rng);
+        match self {
+            Rolled::Miss => natural == FUMBLE,
+            Rolled::Hit => natural >= SURE_HIT && roll_natural(rng) == FUMBLE,
+            Rolled::Critical => natural == HIGHEST && roll_natural(rng) >= SURE_HIT,
+        }
+    }
+}
+
+/// Rigs the next blow (a melee or missile attack, `fight/strike/<attacker>/<target>`) of
+/// `attacker` at `target`, struck at the world's clock, to come to `rolled`.
+pub(crate) fn rig_blow(world: &mut World, (attacker, target): (ActorId, ActorId), rolled: Rolled) {
+    let label = blow_label(world, attacker, target);
+    rig_each(world, &[(&label, &|rng: &mut Rng| rolled.rolls(rng))]);
+}
+
+/// The key of the blows of `attacker` at `target` (`fight/strike/<attacker>/<target>`).
+pub(crate) fn blow_label(world: &World, attacker: ActorId, target: ActorId) -> String {
+    let actors = &world.state().actors;
+    format!(
+        "fight/strike/{}/{}",
+        actors.key(attacker),
+        actors.key(target)
+    )
+}
+
+/// Sets `world`'s run seed to the first one (from 0) under which a copy of it that `act`s shows
+/// `premise`: a test rigs an outcome the whole rule decides over several draws (a blow a
+/// shield blocks, one a creature takes in its own turn), then acts on `world` itself and
+/// checks what comes of it. Panics after 2 000 seeds.
+pub(crate) fn rig_trial<T>(
+    world: &mut World,
+    mut act: impl FnMut(&mut World) -> T,
+    mut premise: impl FnMut(&World, T) -> bool,
+) {
+    let seed = (0..2_000u64)
+        .find(|&seed| {
+            let mut copy = world.clone();
+            copy.state_mut().seed = seed;
+            let made = act(&mut copy);
+            premise(&copy, made)
+        })
+        .unwrap_or_else(|| panic!("no seed shows the premise"));
+    world.state_mut().seed = seed;
 }
 
 /// `world`, every other actor in it having noticed the player ([`noticed`]).

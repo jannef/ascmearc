@@ -7,6 +7,7 @@ use crate::combat::Strike;
 use crate::content::{ContentFiles, Role};
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
+use crate::test_support::{Rolled, rig_blow};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -180,90 +181,121 @@ fn protection_adds_up_across_what_is_worn_and_the_hide() {
     assert_eq!((hide.defence, hide.protection), (1, 3));
 }
 
+/// The player beside the tortoise, which has noticed them (no surprise, `notice.rs`), their
+/// next blow at it rigged to `rolled`: the tortoise.
+fn at_the_tortoise(w: &mut World, rolled: Rolled) -> ActorId {
+    let tortoise = actor_of(w, "tortoise");
+    crate::test_support::noticed(w);
+    let player = w.state.player;
+    rig_blow(w, (player, tortoise), rolled);
+    tortoise
+}
+
+/// The player's bare-handed blow at the tortoise: what came of it.
+fn punch(w: &mut World, tortoise: ActorId) -> Option<Strike> {
+    let mut events = Vec::new();
+    w.state.messages = Default::default();
+    w.player_attacks(tortoise, true, &mut events);
+    events.iter().find_map(|e| match e {
+        Event::Attacked { strike, .. } => *strike,
+        _ => None,
+    })
+}
+
 #[test]
-fn a_hit_soaked_to_nothing_does_nothing_else_but_still_trains() {
+fn a_bare_handed_hit_on_the_carapace_glances_off_it() {
     let mut w = world();
-    let tortoise = actor_of(&w, "tortoise");
-    // It has noticed the player: no surprise (`notice.rs`).
-    crate::test_support::noticed(&mut w);
+    let tortoise = at_the_tortoise(&mut w, Rolled::Hit);
+    // Bare hands do at most 3 against a soak of 10 to 20.
+    assert_eq!(punch(&mut w, tortoise), Some(Strike::Soaked));
+    let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
+    assert_eq!(
+        said.first().map(String::as_str),
+        Some("Your fist glances off the iron tortoise's carapace."),
+        "{said:?}"
+    );
+}
+
+#[test]
+fn even_a_bare_handed_critical_is_soaked_by_the_carapace() {
+    let mut w = world();
+    let tortoise = at_the_tortoise(&mut w, Rolled::Critical);
+    assert_eq!(punch(&mut w, tortoise), Some(Strike::Soaked));
+}
+
+#[test]
+fn a_hit_soaked_to_nothing_trains_as_a_hit_does() {
+    let mut w = world();
+    let tortoise = at_the_tortoise(&mut w, Rolled::Hit);
     let unarmed = (CONTENT.weapon_skills().of_role(Role::Unarmed)).expect("unarmed fighting");
-    let (mut soaked, mut marks) = (0, 0);
-    for _ in 0..40 {
-        let before = w.state.player().weapon_skills.get(unarmed);
-        let mut events = Vec::new();
-        w.state.messages = Default::default();
-        w.player_attacks(tortoise, true, &mut events);
-        let strike = events.iter().find_map(|e| match e {
-            Event::Attacked { strike, .. } => *strike,
-            _ => None,
-        });
-        let after = w.state.player().weapon_skills.get(unarmed);
-        if strike == Some(Strike::Soaked) {
-            soaked += 1;
-            // Bare hands do at most 6 against a soak of 10 to 20: every hit glances off.
-            let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
-            assert_eq!(
-                said.first().map(String::as_str),
-                Some("Your fist glances off the iron tortoise's carapace."),
-                "{said:?}"
-            );
-            // The blow landed: it trains as a hit does.
-            assert!(after.marks > before.marks || after.value > before.value);
-            marks += 1;
-        }
-        assert!(
-            !matches!(strike, Some(Strike::Hit { .. })),
-            "nothing gets through"
-        );
-    }
-    assert!(soaked > 10 && marks == soaked, "{soaked} soaked");
-    // No damage, no blood, no wound.
+    let before = w.state.player().weapon_skills.get(unarmed);
+    assert_eq!(punch(&mut w, tortoise), Some(Strike::Soaked));
+    let after = w.state.player().weapon_skills.get(unarmed);
+    assert!(after.marks > before.marks || after.value > before.value);
+}
+
+#[test]
+fn a_hit_soaked_to_nothing_does_no_damage_and_draws_no_blood_nor_wound() {
+    let mut w = world();
+    let tortoise = at_the_tortoise(&mut w, Rolled::Hit);
+    assert_eq!(punch(&mut w, tortoise), Some(Strike::Soaked));
     let shell = &w.state.actors[&tortoise];
     assert_eq!(shell.hp, shell.max_hp(w.content()));
     assert!(shell.effects.is_empty());
     assert!(w.state().current().blood.is_empty());
 }
 
+/// The tortoise bites the player, the bite rigged to hit, the player in a leather jerkin
+/// (Protection 1, soaking exactly the bite's 1) when `armoured`: the world and the blow.
+fn bitten(armoured: bool) -> (World, crate::combat::Blow) {
+    let mut w = world();
+    if armoured {
+        wear(&mut w, &[(one("leather_jerkin"), "body")]);
+    }
+    let player = w.state.player;
+    let tortoise = actor_of(&w, "tortoise");
+    rig_blow(&mut w, (tortoise, player), Rolled::Hit);
+    let blow = w.attack(tortoise, player, AttackKind::Melee, &mut Vec::new());
+    (w, blow.expect("a blow"))
+}
+
 #[test]
-fn a_soaked_bite_does_not_poison_and_says_what_it_glanced_off() {
-    // Unarmoured, the tortoise's bite hurts and poisons; in a leather jerkin (Protection 1,
-    // soaking exactly 1) it glances off, every time.
-    let tortoise_bites = |armoured: bool| {
-        let mut w = world();
-        if armoured {
-            wear(&mut w, &[(one("leather_jerkin"), "body")]);
-        }
-        let player = w.state.player;
-        let tortoise = actor_of(&w, "tortoise");
-        let mut landed = 0;
-        for _ in 0..30 {
-            let mut events = Vec::new();
-            if let Some(blow) = w.attack(tortoise, player, AttackKind::Melee, &mut events)
-                && blow.strike.is_hit()
-            {
-                landed += 1;
-                assert_eq!(blow.strike == Strike::Soaked, armoured);
-            }
-        }
-        let me = w.state.player();
-        (
-            landed,
-            me.hp < me.max_hp(w.content()),
-            !me.effects.is_empty(),
-        )
-    };
-    let (landed, hurt, poisoned) = tortoise_bites(false);
-    assert!(landed > 0 && hurt && poisoned);
-    let (landed, hurt, poisoned) = tortoise_bites(true);
-    assert!(landed > 0 && !hurt && !poisoned, "landed {landed}");
+fn an_unsoaked_bite_hurts_and_poisons() {
+    let (w, blow) = bitten(false);
+    assert!(matches!(blow.strike, Strike::Hit { .. }), "{blow:?}");
+    let me = w.state.player();
+    assert!(me.hp < me.max_hp(w.content()), "hurt");
+    assert!(!me.effects.is_empty(), "poisoned");
+}
+
+#[test]
+fn a_soaked_bite_neither_hurts_nor_poisons() {
+    let (w, blow) = bitten(true);
+    assert_eq!(blow.strike, Strike::Soaked);
+    let me = w.state.player();
+    assert_eq!(me.hp, me.max_hp(w.content()), "unhurt");
+    assert!(me.effects.is_empty(), "not poisoned");
+}
+
+#[test]
+fn a_soaked_bite_is_said_to_glance_off_what_soaked_it() {
     // As the turn is perceived: "The iron tortoise's bite glances off your leather jerkin."
     let mut w = world();
     wear(&mut w, &[(one("leather_jerkin"), "body")]);
-    let mut said = Vec::new();
-    for _ in 0..30 {
-        w.apply(&Action::Wait);
-        said.extend(w.messages().iter().map(|m| m.display()));
-    }
+    let tortoise = actor_of(&w, "tortoise");
+    // The bite comes in the tortoise's own turn: rigged by trying the wait.
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| w.apply(&Action::Wait),
+        |_, out| {
+            (out.events.iter()).any(|e| {
+                matches!(e, Event::Attacked { attacker, strike: Some(Strike::Soaked), .. }
+                    if *attacker == tortoise)
+            })
+        },
+    );
+    w.apply(&Action::Wait);
+    let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
     let glanced = "The iron tortoise's bite glances off your leather jerkin.";
     assert!(said.iter().any(|m| m == glanced), "{said:#?}");
     assert!(!said.iter().any(|m| m == "The iron tortoise bites you."));
@@ -330,23 +362,33 @@ fn weapons_and_missiles_carry_their_penetration() {
     assert_eq!(throw.penetration, 2);
 }
 
-#[test]
-fn fights_against_protection_replay_exactly() {
-    let play = || {
-        let mut w = world();
+/// A fight with the tortoise and its replay: the run's seed the first (from 0) under which the
+/// player's first blow glances off its carapace, so the replay starts from the same seed.
+fn fight() -> (World, crate::replay::Replay) {
+    let play = |seed: u64| {
+        let mut w = World::new(CONTENT.clone(), "pvtest", Some(seed)).expect("world");
         let mut replay = crate::replay::Replay::new(&w);
-        for action in crate::action::parse_actions("move:E*12 wait*6").expect("actions") {
+        for action in crate::action::parse_actions("move:E*3").expect("actions") {
             w.apply(&action);
             replay.push(&action, &w);
         }
         (w, replay)
     };
-    let (a, replay) = play();
-    let (b, _) = play();
+    let glanced = |w: &World| (w.messages().iter()).any(|m| m.display().contains("glances off"));
+    let seed = (0..1000).find(|&s| glanced(&play(s).0)).expect("a seed");
+    play(seed)
+}
+
+#[test]
+fn a_fight_against_protection_plays_the_same_twice() {
+    let ((a, _), (b, _)) = (fight(), fight());
     assert_eq!(a.state_hash(), b.state_hash());
     assert_eq!(a.messages(), b.messages());
-    let said: Vec<String> = a.messages().iter().map(|m| m.display()).collect();
-    assert!(said.iter().any(|m| m.contains("glances off")), "{said:#?}");
+}
+
+#[test]
+fn a_fight_against_protection_replays_exactly() {
+    let (a, replay) = fight();
     let verified = (crate::replay::Replay::from_json(&replay.to_json()))
         .expect("json")
         .run(CONTENT.clone())

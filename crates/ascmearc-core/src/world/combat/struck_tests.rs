@@ -5,12 +5,13 @@ use crate::action::AttackKind;
 use crate::combat::{Blow, Category, Strike};
 use crate::content::{ContentFiles, Power};
 use crate::magic::loot::LootGrade;
+use crate::magic::scars::Scar;
 use crate::magic::{Rarity, worn_powers};
 use crate::noise::SoundKind;
 use crate::object::Stack;
 use crate::rng::Rng;
 use crate::stats::Stat;
-use crate::test_support::english_of;
+use crate::test_support::{Rolled, english_of, rig_blow};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -160,27 +161,33 @@ fn haersceorp_is_no_body_armour_and_turns_nothing() {
     assert!(w.state.player().wears_body_armour(&CONTENT));
 }
 
+/// Rigs the east adder's next bite at the player to `rolled`.
+fn rig_bite(w: &mut World, rolled: Rolled) {
+    let (foe, player) = (adders(w)[1], w.state.player);
+    rig_blow(w, (foe, player), rolled);
+}
+
 #[test]
-fn pain_pays_ki_for_every_blow_that_lands_and_more_for_a_critical() {
-    let (mut plain, mut crits) = (0, 0);
-    for seed in 0..200 {
-        let mut w = world(seed);
-        wear(&mut w, "body", unique("haersceorp"));
-        let max = hold_ki(&mut w, 0);
-        let blow = bite(&mut w, 100);
-        assert!(
-            blow.strike.is_hit() && blow.damage > 0,
-            "a sure hit does harm"
-        );
-        let want = if critical(&blow) { 2 } else { 1 };
-        assert_eq!(ki(&w), Some(want.min(max)), "seed {seed}");
-        if critical(&blow) {
-            crits += 1;
-        } else {
-            plain += 1;
-        }
-    }
-    assert!(plain > 0 && crits > 0, "{plain} {crits}");
+fn pain_pays_a_point_of_ki_for_a_blow_that_lands() {
+    let mut w = world(0);
+    wear(&mut w, "body", unique("haersceorp"));
+    hold_ki(&mut w, 0);
+    rig_bite(&mut w, Rolled::Hit);
+    let blow = bite(&mut w, 100);
+    assert_eq!(blow.strike, Strike::Hit { critical: false });
+    assert!(blow.damage > 0, "a hit that does harm");
+    assert_eq!(ki(&w), Some(1));
+}
+
+#[test]
+fn pain_pays_two_points_of_ki_for_a_critical() {
+    let mut w = world(0);
+    wear(&mut w, "body", unique("haersceorp"));
+    let max = hold_ki(&mut w, 0);
+    rig_bite(&mut w, Rolled::Critical);
+    let blow = bite(&mut w, 100);
+    assert!(critical(&blow));
+    assert_eq!(ki(&w), Some(2.min(max)));
 }
 
 #[test]
@@ -206,36 +213,84 @@ fn pain_stops_at_the_pool_s_most_and_gives_none_without_a_pool() {
     assert_eq!(ki(&w), None);
 }
 
-#[test]
-fn the_kettle_hat_rings_far_and_staggers_those_beside_it_never_its_wearer() {
-    let (mut dazed, mut stood) = (0, 0);
-    for seed in 0..60 {
-        let mut w = world(seed);
-        wear(&mut w, "head", unique("kettle_hat"));
-        let [west, east, far] = adders(&w);
-        let blow = bite(&mut w, 100);
-        assert!(blow.strike.is_hit());
-        assert!(told(&w, "Your helm rings"), "seed {seed}");
-        assert!(!staggered(&w, w.state.player), "never its wearer");
-        assert!(!staggered(&w, far), "only those beside it");
-        // Heard down the hall, 17 cells off.
-        let heard = |id: ActorId| {
-            w.state.actors[&id]
-                .heard
-                .iter()
-                .any(|h| h.kind == SoundKind::Clang)
-        };
-        assert!(heard(far) && heard(west), "seed {seed}");
-        for id in [west, east] {
-            if staggered(&w, id) {
-                dazed += 1;
-            } else {
-                stood += 1;
-            }
+/// The player in the Kettle Hat, the east adder's next bite rigged to hit, and the Toughness
+/// check of the adder west of the player and of the one east (`drain/resist/<key>`) rigged to
+/// be made or not, as `made` says of each.
+fn ringing(made: [bool; 2]) -> World {
+    let mut w = world(0);
+    wear(&mut w, "head", unique("kettle_hat"));
+    let [west, east, _] = adders(&w);
+    let player = w.state.player;
+    let Some(Power::Ring { difficulty, .. }) = CONTENT.unique("kettle_hat").expect("hat").power
+    else {
+        panic!("the Kettle Hat rings");
+    };
+    // The check the rule makes (`World::resists_on`), on a copy of the world.
+    let probe = std::cell::RefCell::new(w.clone());
+    let check = |id: ActorId, made: bool| {
+        let probe = &probe;
+        move |rng: &mut Rng| {
+            (probe.borrow_mut()).resists_on(rng, id, Some(player), Stat::Toughness, difficulty, 0)
+                == made
         }
-    }
-    // A Toughness check against 15 at Toughness 10: most fail, some hold.
-    assert!(dazed > stood && stood > 0, "{dazed} {stood}");
+    };
+    let (west_made, east_made) = (check(west, made[0]), check(east, made[1]));
+    let hit = |rng: &mut Rng| crate::test_support::Rolled::Hit.rolls(rng);
+    let labels = [
+        crate::test_support::blow_label(&w, east, player),
+        format!("drain/resist/{}", w.state.actors.key(west)),
+        format!("drain/resist/{}", w.state.actors.key(east)),
+    ];
+    crate::test_support::rig_each(
+        &mut w,
+        &[
+            (&labels[0], &hit),
+            (&labels[1], &west_made),
+            (&labels[2], &east_made),
+        ],
+    );
+    w
+}
+
+fn heard_clang(w: &World, id: ActorId) -> bool {
+    (w.state.actors[&id].heard.iter()).any(|h| h.kind == SoundKind::Clang)
+}
+
+#[test]
+fn the_kettle_hat_rings_when_struck_and_is_heard_down_the_hall() {
+    let mut w = ringing([true, true]);
+    let [west, _, far] = adders(&w);
+    let blow = bite(&mut w, 100);
+    assert!(blow.strike.is_hit());
+    assert!(told(&w, "Your helm rings"));
+    // Heard down the hall, 17 cells off.
+    assert!(heard_clang(&w, far) && heard_clang(&w, west));
+}
+
+#[test]
+fn the_kettle_hats_ring_staggers_those_beside_it_that_fail_toughness() {
+    let mut w = ringing([false, false]);
+    let [west, east, _] = adders(&w);
+    bite(&mut w, 100);
+    assert!(staggered(&w, west) && staggered(&w, east));
+}
+
+#[test]
+fn the_kettle_hats_ring_spares_those_beside_it_that_make_toughness() {
+    let mut w = ringing([true, false]);
+    let [west, east, _] = adders(&w);
+    bite(&mut w, 100);
+    assert!(!staggered(&w, west), "made the check");
+    assert!(staggered(&w, east), "failed it");
+}
+
+#[test]
+fn the_kettle_hats_ring_never_staggers_its_wearer_or_one_not_beside_it() {
+    let mut w = ringing([false, false]);
+    let [_, _, far] = adders(&w);
+    bite(&mut w, 100);
+    assert!(!staggered(&w, w.state.player), "never its wearer");
+    assert!(!staggered(&w, far), "only those beside it");
 }
 
 #[test]
@@ -253,61 +308,84 @@ fn without_the_kettle_hat_nothing_rings() {
     assert!(!staggered(&w, west));
 }
 
+/// The player in Scarhide, the east adder's next bite rigged to `rolled` and the scar it may
+/// leave to `scar`.
+fn scarring(rolled: Rolled, scar: Scar) -> World {
+    let mut w = world(0);
+    wear(&mut w, "body", unique("scarhide"));
+    let (foe, player) = (adders(&w)[1], w.state.player);
+    let blow = crate::test_support::blow_label(&w, foe, player);
+    let rolls = |rng: &mut Rng| rolled.rolls(rng);
+    let scars = |rng: &mut Rng| Scar::ALL[rng.below(Scar::ALL.len() as u32) as usize] == scar;
+    crate::test_support::rig_each(&mut w, &[(&blow, &rolls), ("unique/scar/player", &scars)]);
+    w
+}
+
+/// The player's Armour bonus, maximum hit points, and Toughness.
+fn hardiness(w: &World) -> (i32, i32, u8) {
+    let me = w.state.player();
+    (
+        w.defence_of(w.state.player).bonus(Category::Armour),
+        me.max_hp(&CONTENT),
+        me.effective_stats(&CONTENT).score(Stat::Toughness),
+    )
+}
+
 #[test]
-fn a_critical_scars_scarhide_and_the_scar_counts_for_its_next_wearer() {
-    let mut scarred = [false; 3];
-    for seed in 0..400 {
-        let mut w = world(seed);
-        let player = w.state.player;
-        wear(&mut w, "body", unique("scarhide"));
-        let before = (
-            w.defence_of(player).bonus(Category::Armour),
-            w.state.player().max_hp(&CONTENT),
-            w.state
-                .player()
-                .effective_stats(&CONTENT)
-                .score(Stat::Toughness),
-        );
-        let blow = bite(&mut w, 100);
-        let me = w.state.player();
-        let scars = me.inventory[0].scars().copied();
-        if !critical(&blow) {
-            assert_eq!(scars, None, "only a critical scars it");
-            continue;
-        }
-        let scars = scars.expect("a critical scars it");
-        assert_eq!(scars.count(), 1);
-        let after = (
-            w.defence_of(player).bonus(Category::Armour),
-            me.max_hp(&CONTENT),
-            me.effective_stats(&CONTENT).score(Stat::Toughness),
-        );
-        if scars.armour == 1 {
-            scarred[0] = true;
-            assert_eq!((after.0, after.2), (before.0 + 1, before.2));
-        } else if scars.max_hp == 1 {
-            scarred[1] = true;
-            assert_eq!(
-                (after.0, after.1, after.2),
-                (before.0, before.1 + 1, before.2)
-            );
-        } else {
-            scarred[2] = true;
-            assert_eq!((after.0, after.2), (before.0, before.2 + 1));
-        }
-        assert!(told(&w, "scar"));
-        // Kept on the item: worn by another, a save and back, it bears the scar.
-        let stack = w.state.player().inventory[0].clone();
-        assert!(stack.is_valid_for(&CONTENT));
-        let json = serde_json::to_string(&w.state).expect("save");
-        let back: WorldState = serde_json::from_str(&json).expect("load");
-        assert_eq!(back.hash(), w.state.hash());
-        assert_eq!(back.actors[&player].inventory[0].scars(), Some(&scars));
-        if scarred.iter().all(|&s| s) {
-            return;
-        }
-    }
-    panic!("not every kind of scar in 400 seeds: {scarred:?}");
+fn a_hit_that_is_no_critical_leaves_scarhide_unscarred() {
+    let mut w = scarring(Rolled::Hit, Scar::Armour);
+    let blow = bite(&mut w, 100);
+    assert!(blow.strike.is_hit() && !critical(&blow));
+    assert_eq!(w.state.player().inventory[0].scars(), None);
+}
+
+#[test]
+fn a_critical_scars_scarhide_and_says_so() {
+    let mut w = scarring(Rolled::Critical, Scar::Armour);
+    bite(&mut w, 100);
+    let scars = w.state.player().inventory[0].scars().copied();
+    assert_eq!(scars.map(|s| s.count()), Some(1));
+    assert!(told(&w, "scar"));
+}
+
+#[test]
+fn a_scar_of_armour_adds_a_point_of_armour() {
+    let mut w = scarring(Rolled::Critical, Scar::Armour);
+    let (armour, _, toughness) = hardiness(&w);
+    bite(&mut w, 100);
+    let after = hardiness(&w);
+    assert_eq!((after.0, after.2), (armour + 1, toughness));
+}
+
+#[test]
+fn a_scar_of_hit_points_adds_a_maximum_hit_point() {
+    let mut w = scarring(Rolled::Critical, Scar::MaxHp);
+    let (armour, hp, toughness) = hardiness(&w);
+    bite(&mut w, 100);
+    assert_eq!(hardiness(&w), (armour, hp + 1, toughness));
+}
+
+#[test]
+fn a_scar_of_toughness_adds_a_point_of_toughness() {
+    let mut w = scarring(Rolled::Critical, Scar::Toughness);
+    let (armour, _, toughness) = hardiness(&w);
+    bite(&mut w, 100);
+    let after = hardiness(&w);
+    assert_eq!((after.0, after.2), (armour, toughness + 1));
+}
+
+#[test]
+fn a_scar_stays_on_the_item_through_a_save() {
+    let mut w = scarring(Rolled::Critical, Scar::MaxHp);
+    let player = w.state.player;
+    bite(&mut w, 100);
+    let scars = *w.state.player().inventory[0].scars().expect("scarred");
+    let stack = w.state.player().inventory[0].clone();
+    assert!(stack.is_valid_for(&CONTENT));
+    let json = serde_json::to_string(&w.state).expect("save");
+    let back: WorldState = serde_json::from_str(&json).expect("load");
+    assert_eq!(back.hash(), w.state.hash());
+    assert_eq!(back.actors[&player].inventory[0].scars(), Some(&scars));
 }
 
 #[test]

@@ -805,23 +805,44 @@ mod tests {
         }
     }
 
+    /// The first stream (from seed 0) whose draws, played on a copy, satisfy `wanted`: the one
+    /// roll a test is about, rigged, as `test_support::rig` rigs a world's draw.
+    fn stream_where(mut wanted: impl FnMut(&mut Rng) -> bool) -> Rng {
+        (0..100_000)
+            .map(|seed| Rng::stream(seed, "combat-test"))
+            .find(|rng| wanted(&mut rng.clone()))
+            .expect("a stream rigs it")
+    }
+
+    /// A stream whose attack roll is `natural` and, when `then` is given, whose next roll (a
+    /// critical's confirmation) is `then`.
+    fn rolling(natural: i32, then: Option<i32>) -> Rng {
+        stream_where(|rng| {
+            roll_natural(rng) == natural && then.is_none_or(|t| roll_natural(rng) == t)
+        })
+    }
+
+    /// The Defence of nothing at all: everything but a natural 2 hits.
+    fn defenceless() -> Defence {
+        Defence::from_bonuses([(Category::Dexterity, -10)])
+    }
+
     #[test]
     fn extra_dice_roll_after_the_weapons_own() {
-        let dv = Defence::from_bonuses([(Category::Dexterity, -10)]);
+        // A plain hit (12 hits Defence 0, threat 24 is out of reach): the weapon's 1d6, then the
+        // extra 1d4, and nothing after.
         let p = Profile {
             extra: Some(Dice::of(1, 4)),
             ..profile(0, "1d6", 24, 2)
         };
-        let mut rng = Rng::stream(5, "combat-test");
-        let mut seen = std::collections::BTreeSet::new();
-        for _ in 0..1000 {
-            let blow = strike(&p, &Target::bare(dv), &mut rng);
-            if blow.strike == (Strike::Hit { critical: false }) {
-                assert!((2..=10).contains(&blow.damage), "{}", blow.damage);
-                seen.insert(blow.damage);
-            }
-        }
-        assert_eq!(seen.len(), 9, "1d6 + 1d4 falls 2 to 10");
+        let mut rng = rolling(12, None);
+        let mut expected = rng.clone();
+        roll_natural(&mut expected);
+        let damage = p.damage.roll(&mut expected, 0) + Dice::of(1, 4).roll(&mut expected);
+        let blow = strike(&p, &Target::bare(defenceless()), &mut rng);
+        assert_eq!(blow.strike, Strike::Hit { critical: false });
+        assert_eq!(blow.damage, damage);
+        assert_eq!(rng, expected, "the extra die is the last draw");
     }
 
     #[test]
@@ -831,19 +852,15 @@ mod tests {
             (ways(2), ways(13), ways(24), ways(1), ways(25)),
             (1, 12, 1, 0, 0)
         );
-        // The roll draws two dice, each 1 to 12: every sum comes up about as often as it should.
+    }
+
+    #[test]
+    fn the_natural_roll_is_two_draws_of_a_twelve_sided_die() {
         let mut rng = Rng::stream(1, "combat-test");
-        let mut seen = BTreeMap::new();
-        for _ in 0..144_000 {
-            *seen.entry(roll_natural(&mut rng)).or_insert(0u32) += 1;
-        }
-        for (n, count) in seen {
-            let expected = ways(n) * 1000;
-            assert!(
-                count.abs_diff(expected) < expected / 5 + 150,
-                "{n}: {count}"
-            );
-        }
+        let mut expected = rng.clone();
+        let dice = expected.range(1, DIE) + expected.range(1, DIE);
+        assert_eq!(roll_natural(&mut rng), dice);
+        assert_eq!(rng, expected);
     }
 
     /// The table in #113: the hit chance by what the roll needs (Defence − to-hit).
@@ -977,77 +994,64 @@ mod tests {
         assert!((confirmed(22) - 3.125).abs() < 0.01);
         assert!((confirmed(19) - 10.94).abs() < 0.01);
         assert!((confirmed(20) - 7.81).abs() < 0.01);
-        // A roll in the threat range that misses (a high Defence) threatens nothing; against
-        // Defence 40 only a natural 22 or better hits (6 in 144), and it confirms only on
-        // another.
-        let mut rng = Rng::stream(2, "combat-test");
-        let hard = Defence::from_bonuses([(Category::Armour, 30)]);
-        let (mut hit, mut missed) = (0, 0);
-        for _ in 0..2000 {
-            match strike(&profile(0, "1d4", 2, 2), &Target::bare(hard), &mut rng).strike {
-                Strike::Hit { .. } | Strike::Soaked | Strike::Resisted => hit += 1,
-                Strike::Missed { .. } => missed += 1,
-            }
-        }
-        assert!(
-            (40..140).contains(&hit) && hit + missed == 2000,
-            "{hit} hits"
-        );
     }
 
     #[test]
-    fn a_sure_critical_makes_every_hit_a_critical_without_a_confirmation_roll() {
-        // Against a Defence a 12 just reaches, a sure critical's every hit is a critical, and it
-        // draws no confirmation: the same seed leaves the stream where a plain blow that does not
-        // threaten (threat 24 is out of reach of most hits) leaves it, hit for hit.
-        let dv = Defence::from_bonuses([(Category::Dexterity, 2)]);
+    fn a_roll_in_the_threat_range_that_misses_threatens_nothing() {
+        // Against Defence 40 at +0 only a natural 22 or better hits (6 ways in 144), whatever
+        // the threat range (2: every roll); the hit confirms only on another such roll.
+        let hard = Target::bare(Defence::from_bonuses([(Category::Armour, 30)]));
+        let p = profile(0, "1d4", 2, 2);
+        assert_eq!(hit_ways(0, hard.defence.total()), 6);
+        let missed = strike(&p, &hard, &mut rolling(21, None)).strike;
+        assert!(matches!(missed, Strike::Missed { .. }), "{missed:?}");
+        let plain = strike(&p, &hard, &mut rolling(22, Some(21))).strike;
+        assert_eq!(plain, Strike::Hit { critical: false });
+        let critical = strike(&p, &hard, &mut rolling(22, Some(22))).strike;
+        assert_eq!(critical, Strike::Hit { critical: true });
+    }
+
+    /// A sure critical against a Defence a 12 just reaches: 3 a roll, ×3.
+    fn sure_critical() -> (Profile, Target) {
         let sure = Profile {
             sure_critical: true,
             bonus: 3,
             ..profile(0, "+0", 24, 3)
         };
-        let mut rng = Rng::stream(5, "combat-test");
-        let (mut hits, mut crits) = (0, 0);
-        for _ in 0..2000 {
-            let blow = strike(&sure, &Target::bare(dv), &mut rng);
-            if let Strike::Hit { critical } = blow.strike {
-                hits += 1;
-                crits += i32::from(critical);
-                assert_eq!(blow.damage, 9, "the damage rolled three times");
-            }
-        }
-        assert!(hits > 500 && hits < 2000, "{hits} hits");
-        assert_eq!(crits, hits, "every hit a critical");
-        // A missed sure critical is a miss: it needs the hit.
-        let mut one = Rng::stream(9, "combat-test");
-        let mut two = Rng::stream(9, "combat-test");
-        let plain = Profile {
-            sure_critical: false,
-            threat: 25,
-            ..sure.clone()
-        };
-        for _ in 0..200 {
-            let a = strike(&sure, &Target::bare(dv), &mut one);
-            let b = strike(&plain, &Target::bare(dv), &mut two);
-            assert_eq!(a.strike.is_hit(), b.strike.is_hit(), "no draw of its own");
-        }
+        (
+            sure,
+            Target::bare(Defence::from_bonuses([(Category::Dexterity, 2)])),
+        )
+    }
+
+    #[test]
+    fn a_sure_critical_makes_every_hit_a_critical_without_a_confirmation_roll() {
+        let (sure, target) = sure_critical();
+        let mut rng = rolling(12, None);
+        let mut expected = rng.clone();
+        roll_natural(&mut expected);
+        let blow = strike(&sure, &target, &mut rng);
+        assert_eq!(blow.strike, Strike::Hit { critical: true });
+        assert_eq!(blow.damage, 9, "the damage rolled three times");
+        assert_eq!(rng, expected, "the attack roll is its only draw");
+    }
+
+    #[test]
+    fn a_missed_sure_critical_is_a_miss() {
+        let (sure, target) = sure_critical();
+        let blow = strike(&sure, &target, &mut rolling(11, None));
+        assert!(matches!(blow.strike, Strike::Missed { .. }), "{blow:?}");
     }
 
     #[test]
     fn a_target_without_vitals_has_each_multiplier_one_less() {
-        // Every hit threatens (threat 2) and against Defence 0 nearly all confirm; 1d1 is not
-        // dice, so a fixed bonus of 3 shows the multiplier. Without vitals (one less) a ×3
-        // critical is ×2, a ×2 one a plain hit (its confirmation still drawn), a ×2 sneak attack
-        // ×1, and a ×2 sneak critical ×1.
-        let dv = Defence::from_bonuses([(Category::Dexterity, -10)]);
-        let fixed = |crit, sneak| Profile {
-            bonus: 3,
-            sneak,
-            ..profile(0, "+0", 2, crit)
-        };
+        // A confirmed critical (threat 2, both rolls 12 against Defence 0); 1d1 is not dice, so
+        // a fixed bonus of 3 shows the multiplier. Without vitals (one less) a ×3 critical is
+        // ×2, a ×2 one a plain hit (its confirmation still drawn), a ×2 sneak attack ×1, and a
+        // ×2 sneak critical ×1.
         let less = Target {
             vitals_less: 1,
-            ..Target::bare(dv)
+            ..Target::bare(defenceless())
         };
         for (crit, sneak, with, without, critical) in [
             (3, 1, 9, 6, true),
@@ -1056,113 +1060,112 @@ mod tests {
             (3, 3, 27, 12, true),
             (2, 6, 36, 15, false),
         ] {
-            let attack = fixed(crit, sneak);
-            let mut one = Rng::stream(3, "combat-test");
-            let mut two = Rng::stream(3, "combat-test");
-            let mut seen = std::collections::BTreeSet::new();
-            for _ in 0..300 {
-                let a = strike(&attack, &Target::bare(dv), &mut one);
-                let b = strike(&attack, &less, &mut two);
-                assert_eq!(a.strike.is_hit(), b.strike.is_hit(), "the same draws");
-                if let Strike::Hit { critical: true } = a.strike {
-                    seen.insert((a.damage, b.damage, b.strike));
-                }
-            }
+            let attack = Profile {
+                bonus: 3,
+                sneak,
+                ..profile(0, "+0", 2, crit)
+            };
+            let mut one = rolling(12, Some(12));
+            let mut two = one.clone();
+            let a = strike(&attack, &Target::bare(defenceless()), &mut one);
+            let b = strike(&attack, &less, &mut two);
+            assert_eq!(a.strike, Strike::Hit { critical: true });
             assert_eq!(
-                seen.into_iter().collect::<Vec<_>>(),
-                [(with, without, Strike::Hit { critical })],
+                (a.damage, b.damage, b.strike),
+                (with, without, Strike::Hit { critical }),
                 "×{crit} crit, ×{sneak} sneak"
             );
+            assert_eq!(one, two, "the same draws");
         }
     }
 
     #[test]
     fn a_sneak_attack_rolls_the_damage_sneak_times_and_stacks_with_a_critical() {
         // A fixed bonus of 3 against Defence 0: a hit does 3 a roll. A ×2 sneak attack doubles
-        // a plain hit, and a ×2 critical on it rolls 4 times; ×3 sneak on ×3 crit, 9 times.
-        // Protection comes off once, after.
-        let dv = Defence::from_bonuses([(Category::Dexterity, -10)]);
+        // a plain hit (its confirmation a 2), and a ×2 critical on it rolls 4 times; ×3 sneak
+        // on ×3 crit, 9 times.
         for (crit, sneak, plain, critical) in [(2, 2, 6, 12), (3, 3, 9, 27), (2, 1, 3, 6)] {
-            // A plain hit when the confirmation fumbles.
             let attack = Profile {
                 bonus: 3,
                 sneak,
                 ..profile(0, "+0", 2, crit)
             };
-            let mut rng = Rng::stream(5, "combat-test");
-            let mut criticals = 0;
-            for _ in 0..300 {
-                let blow = strike(&attack, &Target::bare(dv), &mut rng);
-                let expected = match blow.strike {
-                    Strike::Missed { .. } => 0,
-                    Strike::Hit { critical: false } => plain,
-                    Strike::Hit { critical: true } => {
-                        criticals += 1;
-                        critical
-                    }
-                    other => panic!("{other:?}"),
-                };
-                assert_eq!(blow.damage, expected, "×{crit} crit, ×{sneak} sneak");
-            }
-            assert!(criticals > 200, "nearly every hit confirms: {criticals}");
+            let target = Target::bare(defenceless());
+            let unconfirmed = strike(&attack, &target, &mut rolling(12, Some(FUMBLE)));
+            assert_eq!(
+                (unconfirmed.strike, unconfirmed.damage),
+                (Strike::Hit { critical: false }, plain),
+                "×{crit} crit, ×{sneak} sneak"
+            );
+            let confirmed = strike(&attack, &target, &mut rolling(12, Some(12)));
+            assert_eq!(
+                (confirmed.strike, confirmed.damage),
+                (Strike::Hit { critical: true }, critical),
+                "×{crit} crit, ×{sneak} sneak"
+            );
         }
-        // Protection 4 comes off once: ⌈4/2⌉..=4 from the 6 of a ×2 sneak attack's plain hit.
+    }
+
+    #[test]
+    fn a_sneak_attacks_damage_is_soaked_once() {
+        // Protection 4 comes off once, after: ⌈4/2⌉..=4 from the 6 of a ×2 sneak attack's
+        // plain hit (threat 25: no critical).
         let attack = Profile {
             bonus: 3,
             sneak: 2,
             ..profile(0, "+0", 25, 2)
         };
-        let mut rng = Rng::stream(5, "combat-test");
-        let mut seen = std::collections::BTreeSet::new();
-        for _ in 0..300 {
-            let blow = strike(&attack, &Target::protected(dv, 4), &mut rng);
-            if blow.strike.is_hit() {
-                seen.insert(blow.damage);
-            }
-        }
-        assert_eq!(seen.into_iter().collect::<Vec<_>>(), [2, 3, 4]);
+        let mut rng = rolling(12, None);
+        let mut expected = rng.clone();
+        roll_natural(&mut expected);
+        let soaked = soak(4, &mut expected);
+        let blow = strike(&attack, &Target::protected(defenceless(), 4), &mut rng);
+        assert_eq!(blow.damage, 6 - soaked);
+        assert_eq!(rng, expected);
     }
 
     #[test]
     fn a_confirmed_critical_rolls_the_damage_crit_times() {
-        // Against Defence 0 everything but a natural 2 hits and confirms; a threat of 2 makes
-        // every hit threaten. 1d1 is not dice, so a fixed bonus shows the multiplier.
-        let dv = Defence::from_bonuses([(Category::Dexterity, -10)]);
-        let fixed = |crit| Profile {
+        // Against Defence 0 everything but a natural 2 hits; a threat of 2 makes every hit
+        // threaten. 1d1 is not dice, so a fixed bonus shows the multiplier.
+        let fixed = Profile {
             bonus: 3,
-            ..profile(0, "+0", 2, crit)
+            ..profile(0, "+0", 2, 3)
         };
-        let mut rng = Rng::stream(3, "combat-test");
-        let mut seen = BTreeMap::new();
-        for _ in 0..2000 {
-            let blow = strike(&fixed(3), &Target::bare(dv), &mut rng);
-            *seen.entry((blow.strike, blow.damage)).or_insert(0) += 1;
-        }
-        let keys: Vec<_> = seen.keys().copied().collect();
+        let target = Target::bare(defenceless());
+        let outcome = |natural, then| {
+            let blow = strike(&fixed, &target, &mut rolling(natural, then));
+            (blow.strike, blow.damage)
+        };
+        assert_eq!(outcome(FUMBLE, None), (Strike::Missed { by: None }, 0));
         assert_eq!(
-            keys,
-            [
-                (Strike::Missed { by: None }, 0),
-                (Strike::Hit { critical: false }, 3),
-                (Strike::Hit { critical: true }, 9),
-            ],
-            "a normal hit once, a critical three times; misses (fumbles) do nothing"
+            outcome(12, Some(FUMBLE)),
+            (Strike::Hit { critical: false }, 3),
+            "a normal hit once"
         );
-        // Each roll is the dice plus the bonus: 2 × (1d4 + 1) lies in 4 ..= 10.
+        assert_eq!(
+            outcome(12, Some(12)),
+            (Strike::Hit { critical: true }, 9),
+            "a critical three times"
+        );
+    }
+
+    #[test]
+    fn each_roll_of_a_critical_is_the_dice_plus_the_bonus() {
+        // ×2 of 1d4 + 1: two rolls of the die, the bonus on each.
         let p = Profile {
             bonus: 1,
             ..profile(0, "1d4", 2, 2)
         };
-        for _ in 0..500 {
-            let blow = strike(&p, &Target::bare(dv), &mut rng);
-            match blow.strike {
-                Strike::Hit { critical: true } => assert!((4..=10).contains(&blow.damage)),
-                Strike::Hit { critical: false } => assert!((2..=5).contains(&blow.damage)),
-                Strike::Missed { .. } | Strike::Soaked | Strike::Resisted => {
-                    assert_eq!(blow.damage, 0)
-                }
-            }
-        }
+        let mut rng = rolling(12, Some(12));
+        let mut expected = rng.clone();
+        roll_natural(&mut expected);
+        roll_natural(&mut expected);
+        let rolled = p.damage.roll(&mut expected, 0) + p.damage.roll(&mut expected, 0);
+        let blow = strike(&p, &Target::bare(defenceless()), &mut rng);
+        assert_eq!(blow.strike, Strike::Hit { critical: true });
+        assert_eq!(blow.damage, rolled + 2);
+        assert_eq!(rng, expected);
     }
 
     #[test]
@@ -1182,7 +1185,7 @@ mod tests {
     }
 
     #[test]
-    fn strikes_are_deterministic_and_draw_in_order() {
+    fn strikes_are_deterministic() {
         let dv = Defence::from_bonuses([(Category::Armour, 4), (Category::Dexterity, 2)]);
         let p = profile(1, "2d6", 20, 2);
         let run = |seed| {
@@ -1193,33 +1196,40 @@ mod tests {
         };
         assert_eq!(run(5), run(5));
         assert_ne!(run(5), run(6));
-        let mut rng = Rng::stream(7, "combat-test");
+    }
+
+    #[test]
+    fn a_plain_miss_draws_the_attack_roll_alone() {
+        // Far out of reach, anything below a natural 22 is a plain miss: two draws.
+        let mut rng = rolling(15, None);
+        let mut expected = rng.clone();
+        roll_natural(&mut expected);
+        let blow = strike(
+            &profile(-20, "1d4", 22, 2),
+            &Target::bare(defenceless()),
+            &mut rng,
+        );
+        assert_eq!(blow.strike, Strike::Missed { by: None });
+        assert_eq!(rng, expected, "two draws");
+    }
+
+    #[test]
+    fn a_miss_for_a_reason_draws_the_reason_after_the_roll() {
+        // Against a high Defence a roll of 10 or more misses for a reason: one draw more, in
+        // the reasons' weight (Armour 20).
         let hard = Defence::from_bonuses([(Category::Armour, 20)]);
-        for _ in 0..200 {
-            // Far out of reach, everything but a natural 22 or better is a plain miss: two draws.
-            let mut expected = rng.clone();
-            let natural = roll_natural(&mut expected);
-            let blow = strike(&profile(-20, "1d4", 22, 2), &Target::bare(dv), &mut rng);
-            if natural < SURE_HIT {
-                assert_eq!(blow.strike, Strike::Missed { by: None });
-                assert_eq!(rng, expected, "two draws");
-            }
-            // Against a high Defence a roll of 10 or more misses for a reason: one draw more.
-            let mut expected = rng.clone();
-            let natural = roll_natural(&mut expected);
-            let blow = strike(&profile(0, "1d4", 22, 2), &Target::bare(hard), &mut rng);
-            if (BASE_DEFENCE..SURE_HIT).contains(&natural) {
-                expected.below(20);
-                let armour = Some(Category::Armour);
-                assert_eq!(blow.strike, Strike::Missed { by: armour });
-                assert_eq!(rng, expected, "three draws");
-            }
-        }
+        let mut rng = rolling(15, None);
+        let mut expected = rng.clone();
+        roll_natural(&mut expected);
+        expected.below(20);
+        let blow = strike(&profile(0, "1d4", 22, 2), &Target::bare(hard), &mut rng);
+        let armour = Some(Category::Armour);
+        assert_eq!(blow.strike, Strike::Missed { by: armour });
+        assert_eq!(rng, expected, "three draws");
     }
 
     #[test]
     fn protection_soaks_half_to_all_of_it_evenly() {
-        // Exhaustive: every Pv's range, and each value in it as often as the others.
         assert_eq!(soaks(0), 0..=0);
         assert_eq!(soaks(-3), 0..=0);
         assert_eq!(soaks(1), 1..=1);
@@ -1227,93 +1237,88 @@ mod tests {
         assert_eq!(soaks(3), 2..=3);
         assert_eq!(soaks(6), 3..=6);
         assert_eq!(soaks(7), 4..=7);
+        // Every Pv's soak is one uniform draw over its range: ⌈Pv/2⌉ plus a draw below the
+        // range's size.
         for pv in 1..=20 {
             let range = soaks(pv);
             assert_eq!(*range.start(), (pv + 1) / 2, "⌈{pv}/2⌉");
             let mut rng = Rng::stream(pv as u64, "soak-test");
-            let mut seen = BTreeMap::new();
-            let n = 4000;
-            for _ in 0..n {
-                let mut one = rng.clone();
-                let soaked = soak(pv, &mut rng);
-                one.below(1);
-                assert_eq!(rng, one, "one draw at Pv {pv}");
-                *seen.entry(soaked).or_insert(0u32) += 1;
-            }
-            let values: Vec<i32> = seen.keys().copied().collect();
-            assert_eq!(values, range.clone().collect::<Vec<_>>(), "Pv {pv}");
-            let even = n / range.count() as u32;
-            for (value, count) in seen {
-                assert!(
-                    count.abs_diff(even) < even / 4,
-                    "Pv {pv}: {value} {count} times"
-                );
-            }
+            let mut expected = rng.clone();
+            let span = (range.end() - range.start() + 1) as u32;
+            let drawn = range.start() + expected.below(span) as i32;
+            assert_eq!(soak(pv, &mut rng), drawn, "Pv {pv}");
+            assert_eq!(rng, expected, "one draw at Pv {pv}");
         }
-        // No Protection: no draw at all.
+    }
+
+    #[test]
+    fn no_protection_soaks_nothing_and_draws_nothing() {
         let mut rng = Rng::stream(1, "soak-test");
         let before = rng.clone();
         assert_eq!((soak(0, &mut rng), soak(-2, &mut rng)), (0, 0));
         assert_eq!(rng, before);
     }
 
-    #[test]
-    fn the_soak_comes_after_the_damage_once_and_penetration_ignores_some() {
-        // Against Defence 0 everything but a natural 2 hits; threat 2 makes every hit a threat,
-        // and a fixed 3 a roll shows what came off.
-        let dv = Defence::from_bonuses([(Category::Dexterity, -10)]);
-        let fixed = |crit, penetration| Profile {
+    /// A fixed 3 a roll that threatens on every hit, against Defence 0.
+    fn fixed(crit: u8, penetration: i32) -> Profile {
+        Profile {
             bonus: 3,
             penetration,
             ..profile(0, "+0", 2, crit)
-        };
-        let mut rng = Rng::stream(8, "combat-test");
-        let mut seen = std::collections::BTreeSet::new();
-        for _ in 0..2000 {
-            // Pv 4 soaks 2 to 4: a normal hit of 3 does 1 or nothing; a ×3 critical's 9 does
-            // 5 to 7, the soak taken once.
-            let mut expected = rng.clone();
-            let natural = roll_natural(&mut expected);
-            let blow = strike(&fixed(3, 0), &Target::protected(dv, 4), &mut rng);
-            seen.insert((blow.strike, blow.damage));
-            if natural != FUMBLE {
-                // The confirmation, the damage (fixed: no draws), then one for the soak.
-                roll_natural(&mut expected);
-                let soaked = soak(4, &mut expected);
-                assert_eq!(rng, expected, "the soak is the last draw");
-                let raw = if blow.strike == (Strike::Hit { critical: true }) {
-                    9
-                } else {
-                    3
-                };
-                assert_eq!(blow.damage, (raw - soaked).max(0));
-            }
         }
-        let outcomes: Vec<_> = seen.into_iter().collect();
+    }
+
+    /// A stream whose attack roll is 12 (a hit), whose confirmation is `then`, and whose soak of
+    /// `pv` that follows is `soaked`.
+    fn soaking(then: i32, pv: i32, soaked: i32) -> Rng {
+        stream_where(|rng| {
+            roll_natural(rng) == 12 && roll_natural(rng) == then && soak(pv, rng) == soaked
+        })
+    }
+
+    #[test]
+    fn the_soak_comes_after_the_damage_once() {
+        // Pv 4 soaks 2 to 4: a normal hit of 3 does 1 or nothing; a ×3 critical's 9 does 5 to 7,
+        // the soak taken once, as the last draw.
+        let mail = Target::protected(defenceless(), 4);
+        let outcome = |then, soaked| {
+            let mut rng = soaking(then, 4, soaked);
+            let mut expected = rng.clone();
+            roll_natural(&mut expected);
+            roll_natural(&mut expected);
+            soak(4, &mut expected);
+            let blow = strike(&fixed(3, 0), &mail, &mut rng);
+            assert_eq!(rng, expected, "the soak is the last draw");
+            (blow.strike, blow.damage)
+        };
+        assert_eq!(outcome(FUMBLE, 2), (Strike::Hit { critical: false }, 1));
+        assert_eq!(outcome(FUMBLE, 3), (Strike::Soaked, 0));
+        assert_eq!(outcome(12, 2), (Strike::Hit { critical: true }, 7));
+        assert_eq!(outcome(12, 4), (Strike::Hit { critical: true }, 5));
+    }
+
+    #[test]
+    fn penetration_lowers_the_protection_met() {
+        // Penetration 2 against Pv 4 leaves Pv 2: a normal hit of 3 soaked by 2 does 1.
+        let mail = Target::protected(defenceless(), 4);
+        let blow = strike(&fixed(2, 2), &mail, &mut soaking(FUMBLE, 2, 2));
         assert_eq!(
-            outcomes,
-            [
-                (Strike::Missed { by: None }, 0),
-                (Strike::Hit { critical: false }, 1),
-                (Strike::Hit { critical: true }, 5),
-                (Strike::Hit { critical: true }, 6),
-                (Strike::Hit { critical: true }, 7),
-                (Strike::Soaked, 0),
-            ]
+            (blow.strike, blow.damage),
+            (Strike::Hit { critical: false }, 1)
         );
-        // Penetration 2 against Pv 4 leaves Pv 2 (soaks 1 or 2); penetration 4 leaves none, and
-        // no draw: the blow draws as against an unprotected target.
-        for _ in 0..500 {
-            let blow = strike(&fixed(2, 2), &Target::protected(dv, 4), &mut rng);
-            if blow.strike == (Strike::Hit { critical: false }) {
-                assert!(matches!(blow.damage, 1 | 2), "{}", blow.damage);
-            }
+    }
+
+    #[test]
+    fn penetration_through_all_the_protection_draws_as_against_none() {
+        // Penetration 4 against Pv 4 leaves none, and no soak draw; 9 is past it as well.
+        let mail = Target::protected(defenceless(), 4);
+        for penetration in [4, 9] {
+            let mut rng = rolling(12, Some(FUMBLE));
             let mut bare = rng.clone();
-            let through = strike(&fixed(2, 4), &Target::protected(dv, 4), &mut rng);
-            assert_eq!(through, strike(&fixed(2, 0), &Target::bare(dv), &mut bare));
-            assert_eq!(rng, bare);
-            let past = strike(&fixed(2, 9), &Target::protected(dv, 4), &mut rng);
-            assert_ne!(past.strike, Strike::Soaked);
+            let through = strike(&fixed(2, penetration), &mail, &mut rng);
+            let unarmoured = strike(&fixed(2, 0), &Target::bare(defenceless()), &mut bare);
+            assert_eq!(through, unarmoured, "penetration {penetration}");
+            assert_eq!(rng, bare, "penetration {penetration}");
         }
     }
 
@@ -1321,27 +1326,26 @@ mod tests {
     fn a_criticals_own_penetration_counts_only_on_a_critical() {
         // Armour-breaker: critical penetration 4 against Pv 4 makes a critical draw as against
         // an unprotected target, while a normal hit is soaked as before.
-        let dv = Defence::from_bonuses([(Category::Dexterity, -10)]);
         let breaker = Profile {
             bonus: 3,
             critical_penetration: 4,
             ..profile(0, "+0", 2, 3)
         };
-        let mut rng = Rng::stream(9, "combat-test");
-        let mut seen = std::collections::BTreeSet::new();
-        for _ in 0..2000 {
-            let blow = strike(&breaker, &Target::protected(dv, 4), &mut rng);
-            seen.insert((blow.strike, blow.damage));
-        }
-        let outcomes: Vec<_> = seen.into_iter().collect();
+        let mail = Target::protected(defenceless(), 4);
+        let mut rng = rolling(12, Some(12));
+        let mut expected = rng.clone();
+        roll_natural(&mut expected);
+        roll_natural(&mut expected);
+        let critical = strike(&breaker, &mail, &mut rng);
         assert_eq!(
-            outcomes,
-            [
-                (Strike::Missed { by: None }, 0),
-                (Strike::Hit { critical: false }, 1),
-                (Strike::Hit { critical: true }, 9),
-                (Strike::Soaked, 0),
-            ]
+            (critical.strike, critical.damage),
+            (Strike::Hit { critical: true }, 9)
+        );
+        assert_eq!(rng, expected, "no soak drawn");
+        let plain = strike(&breaker, &mail, &mut soaking(FUMBLE, 4, 2));
+        assert_eq!(
+            (plain.strike, plain.damage),
+            (Strike::Hit { critical: false }, 1)
         );
     }
 
@@ -1366,131 +1370,144 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_blow_does_the_better_of_its_kinds_and_elements_meet_no_armour() {
-        let (slash, pierce, fire) = (DamageTypeId(0), DamageTypeId(1), DamageTypeId(2));
-        let sword = Profile {
+    /// A plain sword hit of 3 that slashes or pierces (threat 24: a 12 hits, never threatens).
+    fn sword() -> Profile {
+        Profile {
             bonus: 3,
-            kinds: Kinds::of(&[slash, pierce]).expect("two kinds"),
+            kinds: Kinds::of(&[DamageTypeId(0), DamageTypeId(1)]).expect("two kinds"),
             ..profile(0, "+0", 24, 2)
-        };
-        let mut rng = Rng::stream(11, "combat-test");
-        // Mail that stands +1 against slashing: the sword stabs, through Pv 2 (soaks 1 or 2).
-        let mail = typed_target(2, &[(0, 1)], &[]);
-        for _ in 0..200 {
-            let blow = strike(&sword, &mail, &mut rng);
-            if blow.strike.is_hit() {
-                assert_eq!(blow.kind, Some(pierce));
-            }
-            if blow.strike == (Strike::Hit { critical: false }) {
-                assert!(blow.damage <= 2, "{}", blow.damage);
-            }
         }
-        // A target that resists piercing: the sword slashes, whatever the armour says.
-        let tough = typed_target(2, &[(0, 1)], &[(1, 50)]);
-        for _ in 0..50 {
-            let blow = strike(&sword, &tough, &mut rng);
-            if blow.strike.is_hit() {
-                assert_eq!(blow.kind, Some(slash));
-            }
-        }
-        // A fiery blow meets no Protection at all, and the resistance comes off after: 3 at
-        // 50 % is 2 (half up); at 100 % it is resisted, not soaked, and does nothing.
-        let torch = Profile {
-            kinds: Kinds::one(fire),
-            ..sword.clone()
-        };
-        let plated = typed_target(20, &[], &[(2, 50)]);
-        let immune = typed_target(20, &[], &[(2, IMMUNE)]);
-        let mut seen = std::collections::BTreeSet::new();
-        for _ in 0..100 {
-            let mut bare = rng.clone();
-            let blow = strike(&torch, &plated, &mut rng);
-            // No soak draw: the same draws as against nobody's armour.
-            let unarmoured = strike(&torch, &typed_target(0, &[], &[(2, 50)]), &mut bare);
-            assert_eq!(blow, unarmoured);
-            assert_eq!(rng, bare);
-            seen.insert((blow.strike, blow.damage));
-            let shrugged = strike(&torch, &immune, &mut rng);
-            if shrugged.strike.is_hit() {
-                assert_eq!((shrugged.strike, shrugged.damage), (Strike::Resisted, 0));
-            }
-        }
-        assert!(
-            seen.contains(&(Strike::Hit { critical: false }, 2)),
-            "{seen:?}"
-        );
-        assert!(!seen.iter().any(|(s, _)| *s == Strike::Soaked));
     }
 
     #[test]
-    fn riders_roll_after_the_weapons_dice_and_are_resisted_on_their_own() {
-        let (pierce, fire) = (DamageTypeId(1), DamageTypeId(2));
-        let arrow = Profile {
+    fn a_blow_does_the_kind_the_armour_stands_least_against() {
+        // Mail that stands +1 against slashing: the sword stabs, through Pv 2 (soaked 2: 1).
+        let mail = typed_target(2, &[(0, 1)], &[]);
+        let mut rng = stream_where(|r| roll_natural(r) == 12 && soak(2, r) == 2);
+        let blow = strike(&sword(), &mail, &mut rng);
+        assert_eq!(blow.kind, Some(DamageTypeId(1)));
+        assert_eq!(
+            (blow.strike, blow.damage),
+            (Strike::Hit { critical: false }, 1)
+        );
+    }
+
+    #[test]
+    fn a_kind_the_target_resists_is_passed_over_whatever_the_armour() {
+        let tough = typed_target(2, &[(0, 1)], &[(1, 50)]);
+        let blow = strike(&sword(), &tough, &mut rolling(12, None));
+        assert_eq!(blow.kind, Some(DamageTypeId(0)));
+    }
+
+    #[test]
+    fn an_element_meets_no_protection_and_is_resisted_after() {
+        // A fiery blow meets no Protection at all (no soak draw: the same draws as against no
+        // armour), and the resistance comes off after: 3 at 50 % is 2 (half up).
+        let torch = Profile {
+            kinds: Kinds::one(DamageTypeId(2)),
+            ..sword()
+        };
+        let mut rng = rolling(12, None);
+        let mut bare = rng.clone();
+        let blow = strike(&torch, &typed_target(20, &[], &[(2, 50)]), &mut rng);
+        let unarmoured = strike(&torch, &typed_target(0, &[], &[(2, 50)]), &mut bare);
+        assert_eq!(blow, unarmoured);
+        assert_eq!(rng, bare);
+        assert_eq!(
+            (blow.strike, blow.damage),
+            (Strike::Hit { critical: false }, 2)
+        );
+    }
+
+    #[test]
+    fn an_element_the_target_is_immune_to_is_resisted_not_soaked() {
+        let torch = Profile {
+            kinds: Kinds::one(DamageTypeId(2)),
+            ..sword()
+        };
+        let immune = typed_target(20, &[], &[(2, IMMUNE)]);
+        let blow = strike(&torch, &immune, &mut rolling(12, None));
+        assert_eq!((blow.strike, blow.damage), (Strike::Resisted, 0));
+    }
+
+    /// A fixed 2 of piercing with a 1d4 fire rider, threatening only on a 24.
+    fn fire_arrow() -> Profile {
+        Profile {
             bonus: 2,
-            kinds: Kinds::one(pierce),
+            kinds: Kinds::one(DamageTypeId(1)),
             riders: vec![Rider {
-                kind: fire,
+                kind: DamageTypeId(2),
                 dice: Dice::of(1, 4),
             }],
             ..profile(0, "+0", 24, 2)
-        };
-        let mut rng = Rng::stream(12, "combat-test");
+        }
+    }
+
+    #[test]
+    fn a_rider_is_drawn_after_the_weapons_damage_on_every_roll_of_it() {
+        // The attack roll, (on a natural 24, its threat, the confirmation,) then for each roll
+        // of the damage (a fixed 2, no draw) the fire die, nothing else.
         let plain = typed_target(0, &[], &[]);
-        for _ in 0..200 {
-            // The attack roll, (on a natural 24, its threat, the confirmation,) then for each roll of the
-            // damage (a fixed 2, no draw) the fire die, nothing else.
+        for (natural, then, times) in [(12, None, 1), (HIGHEST, Some(12), 2)] {
+            let mut rng = rolling(natural, then);
             let mut expected = rng.clone();
-            let natural = roll_natural(&mut expected);
-            let blow = strike(&arrow, &plain, &mut rng);
-            if natural != FUMBLE {
-                let critical = natural == HIGHEST && roll_natural(&mut expected) != FUMBLE;
-                let times = if critical { 2 } else { 1 };
-                let fire: i32 = (0..times).map(|_| Dice::of(1, 4).roll(&mut expected)).sum();
-                assert_eq!(rng, expected, "the rider is the last draw");
-                assert_eq!(blow.damage, 2 * times + fire);
-                assert_eq!(blow.kind, Some(pierce));
+            roll_natural(&mut expected);
+            if then.is_some() {
+                roll_natural(&mut expected);
             }
+            let fire: i32 = (0..times).map(|_| Dice::of(1, 4).roll(&mut expected)).sum();
+            let blow = strike(&fire_arrow(), &plain, &mut rng);
+            assert_eq!(rng, expected, "the rider is the last draw");
+            assert_eq!(blow.damage, 2 * times + fire);
+            assert_eq!(blow.kind, Some(DamageTypeId(1)));
         }
-        // Mail of Pv 4 soaks the point (2 to 4 off the 2: nothing left) but never the flame:
-        // the blow still burns for the fire die alone, and is a hit, not soaked.
+    }
+
+    #[test]
+    fn a_rider_is_never_soaked() {
+        // Mail of Pv 4 soaking 2 takes the point's 2 but never the flame: the blow burns for
+        // the fire die alone, and is a hit, not soaked.
         let mail = typed_target(4, &[], &[]);
-        let mut burnt = 0;
-        for _ in 0..200 {
-            let blow = strike(&arrow, &mail, &mut rng);
-            if blow.strike == (Strike::Hit { critical: false }) {
-                assert!((1..=4).contains(&blow.damage), "{}", blow.damage);
-                burnt += 1;
+        let mut rng = stream_where(|r| {
+            roll_natural(r) == 12 && {
+                Dice::of(1, 4).roll(r);
+                soak(4, r) == 2
             }
-            assert_ne!(blow.strike, Strike::Soaked, "the flame is never soaked");
-        }
-        assert!(burnt > 100);
-        // Against a target immune to fire the point alone counts; one immune to both is
-        // resisted, not soaked (there was damage to resist).
+        });
+        let mut expected = rng.clone();
+        roll_natural(&mut expected);
+        let fire = Dice::of(1, 4).roll(&mut expected);
+        let blow = strike(&fire_arrow(), &mail, &mut rng);
+        assert_eq!(
+            (blow.strike, blow.damage),
+            (Strike::Hit { critical: false }, fire)
+        );
+    }
+
+    #[test]
+    fn a_rider_is_resisted_on_its_own() {
+        // Immune to fire, the point alone counts; immune to both, the blow is resisted, not
+        // soaked (there was damage to resist).
         let fireproof = typed_target(0, &[], &[(2, IMMUNE)]);
+        let blow = strike(&fire_arrow(), &fireproof, &mut rolling(12, None));
+        assert_eq!(
+            (blow.strike, blow.damage),
+            (Strike::Hit { critical: false }, 2)
+        );
         let unhurt = typed_target(0, &[], &[(1, IMMUNE), (2, IMMUNE)]);
-        for _ in 0..50 {
-            let blow = strike(&arrow, &fireproof, &mut rng);
-            if blow.strike == (Strike::Hit { critical: false }) {
-                assert_eq!(blow.damage, 2);
-            }
-            let blow = strike(&arrow, &unhurt, &mut rng);
-            if blow.strike.is_hit() {
-                assert_eq!((blow.strike, blow.damage), (Strike::Resisted, 0));
-            }
-        }
-        // A blow soaked to nothing with no rider is still soaked, not resisted.
+        let blow = strike(&fire_arrow(), &unhurt, &mut rolling(12, None));
+        assert_eq!((blow.strike, blow.damage), (Strike::Resisted, 0));
+    }
+
+    #[test]
+    fn a_blow_soaked_to_nothing_without_a_rider_is_soaked() {
         let point = Profile {
             riders: Vec::new(),
-            ..arrow
+            ..fire_arrow()
         };
-        let mut soaked = false;
-        for _ in 0..100 {
-            let blow = strike(&point, &mail, &mut rng);
-            soaked |= blow.strike == Strike::Soaked;
-            assert_ne!(blow.strike, Strike::Resisted);
-        }
-        assert!(soaked);
+        let mail = typed_target(4, &[], &[]);
+        let blow = strike(&point, &mail, &mut rolling(12, None));
+        assert_eq!((blow.strike, blow.damage), (Strike::Soaked, 0));
     }
 
     #[test]
