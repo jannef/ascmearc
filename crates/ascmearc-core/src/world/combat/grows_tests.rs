@@ -162,6 +162,8 @@ fn a_creature_wielding_it_strikes_at_its_own_level() {
 
 #[test]
 fn a_hit_rolls_the_rungs_dice() {
+    // At level 20 the stick's rung is 1d12: a plain hit (a 12, threat 24) whose die comes up 12
+    // does more than the club's 1d6 ever could.
     let mut w = world();
     let player = w.state.player;
     wield(&mut w, player, stick());
@@ -171,25 +173,27 @@ fn a_hit_rolls_the_rungs_dice() {
     profile.to_hit += 100;
     profile.bonus = 0;
     profile.threat = 24;
-    let mut seen = std::collections::BTreeSet::new();
-    for _ in 0..200 {
-        let hp = w.state.actors[&foe].max_hp(w.content());
-        w.state.actors.get_mut(&foe).expect("the kobold").hp = hp + 100;
-        let blow = w.attack_with(
-            player,
-            foe,
-            AttackKind::Melee,
-            Some(profile.clone()),
-            &mut Vec::new(),
-        );
-        // A plain hit (no critical, nothing soaked): the rung's dice alone.
-        if let Some(b) = blow.filter(|b| b.strike == Strike::Hit { critical: false }) {
-            seen.insert(b.damage);
-        }
-    }
-    // 1d12 at level 20, never the club's 1d6 alone.
-    assert!(seen.iter().all(|d| (1..=12).contains(d)), "{seen:?}");
-    assert!(seen.iter().any(|&d| d > 6), "{seen:?}");
+    let grown = blow(&w, player);
+    let label = format!(
+        "fight/strike/{}/{}",
+        w.state.actors.key(player),
+        w.state.actors.key(foe)
+    );
+    crate::test_support::rig(&mut w, &label, |r| {
+        crate::combat::roll_natural(r) == 12 && grown.damage.roll(r, 0) == 12
+    });
+    let hp = w.state.actors[&foe].max_hp(w.content());
+    w.state.actors.get_mut(&foe).expect("the kobold").hp = hp + 100;
+    let blow = w.attack_with(
+        player,
+        foe,
+        AttackKind::Melee,
+        Some(profile),
+        &mut Vec::new(),
+    );
+    let blow = blow.expect("a blow");
+    assert_eq!(blow.strike, Strike::Hit { critical: false });
+    assert!((7..=12).contains(&blow.damage), "{}", blow.damage);
 }
 
 #[test]

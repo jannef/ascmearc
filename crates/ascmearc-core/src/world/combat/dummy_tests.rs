@@ -6,7 +6,7 @@ use super::fight::Harm;
 use crate::action::AttackKind;
 use crate::content::WeaponSkillId;
 use crate::object::Stack;
-use crate::test_support::{CONTENT, run as act};
+use crate::test_support::{CONTENT, Rolled, rig, rig_blow, run as act};
 use crate::world::*;
 
 /// The dummy at the west end of the shooting lane, and one of the three below it.
@@ -78,25 +78,47 @@ fn arrows_around(world: &World, at: Pos) -> (u32, u32) {
     (on, beside)
 }
 
+/// The player north of the post, their next blow at it rigged to `rolled`; the post.
+fn at_the_post(w: &mut World, rolled: Rolled) -> ActorId {
+    let post = dummy_at(w, POST);
+    put_player(w, POST.step(Dir::N));
+    let player = w.state.player;
+    rig_blow(w, (player, post), rolled);
+    post
+}
+
 #[test]
-fn a_dummy_never_acts_never_dies_and_pays_nothing() {
+fn a_blow_that_hits_a_dummy_hurts_and_moves_nothing_and_is_told() {
     let mut w = town();
-    let post = dummy_at(&w, POST);
+    let post = at_the_post(&mut w, Rolled::Hit);
     let hp = w.state.actors[&post].hp;
-    put_player(&mut w, POST.step(Dir::N));
-    let before = w.player_xp();
-    act(&mut w, "move:S*200");
+    act(&mut w, "move:S");
     let dummy = &w.state.actors[&post];
     assert_eq!((dummy.pos, dummy.hp), (POST, hp), "unmoved and unhurt");
-    assert_eq!(w.player_xp(), before, "no experience");
-    assert!(w.state.death.is_none());
     assert_eq!(w.player_pos(), POST.step(Dir::N), "it never makes way");
-    // Every blow is told.
     let said: Vec<String> = w.messages().iter().map(|m| m.text.clone()).collect();
     assert!(
         said.iter().any(|m| m.contains("training dummy")),
         "{said:?}"
     );
+}
+
+#[test]
+fn a_dummy_never_acts() {
+    let mut w = town();
+    let post = dummy_at(&w, POST);
+    put_player(&mut w, POST.step(Dir::N));
+    let hp = w.state.player().hp;
+    act(&mut w, "wait*5");
+    assert_eq!(w.state.actors[&post].pos, POST);
+    assert_eq!(w.state.player().hp, hp, "no blow of its own");
+}
+
+#[test]
+fn a_dummy_never_dies_and_pays_no_experience() {
+    let mut w = town();
+    let post = dummy_at(&w, POST);
+    let before = w.player_xp();
     // Not even a deadly harm kills it.
     let player = w.state.player;
     assert!(!w.hurt(post, 10_000, Harm::Actor(player), &mut Vec::new()));
@@ -106,25 +128,47 @@ fn a_dummy_never_acts_never_dies_and_pays_nothing() {
 }
 
 #[test]
-fn blows_train_slowly_up_to_rank_two_and_no_stat() {
+fn a_hit_at_a_dummy_pays_no_experience() {
     let mut w = town();
-    dummy_at(&w, POST);
-    put_player(&mut w, POST.step(Dir::N));
-    let marks = w.state.player().stat_marks;
-    // Bare-handed: unarmed fighting and the brawler's style.
+    at_the_post(&mut w, Rolled::Hit);
+    let before = w.player_xp();
+    act(&mut w, "move:S");
+    assert_eq!(w.player_xp(), before);
+}
+
+#[test]
+fn a_blow_at_a_dummy_brings_skill_and_style_to_rank_two_and_says_so_once_each() {
+    let mut w = town();
+    at_the_post(&mut w, Rolled::Hit);
+    // Bare-handed: unarmed fighting and the brawler's style, a mark short of rank 2 each.
     nearly(&mut w, "unarmed", 10);
     nearly(&mut w, "brawler", 10);
-    act(&mut w, "move:S*60");
+    act(&mut w, "move:S");
     assert_eq!(value(&w, "unarmed"), 20, "value 20 reached");
     assert_eq!(value(&w, "brawler"), 20);
     let log = w.messages();
     let learned = (log.iter()).filter(|m| m.text.contains(super::dummy::LEARNED_ALL));
     assert_eq!(learned.count(), 2, "said once for each");
-    // From rank 2 nothing more is learned here.
+}
+
+#[test]
+fn a_blow_at_a_dummy_from_rank_two_teaches_nothing() {
+    let mut w = town();
+    at_the_post(&mut w, Rolled::Hit);
+    nearly(&mut w, "unarmed", 20);
     let unarmed = skill(&w, "unarmed");
     let at_two = w.state.player().weapon_skills.get(unarmed);
-    act(&mut w, "move:S*40");
+    act(&mut w, "move:S");
     assert_eq!(w.state.player().weapon_skills.get(unarmed), at_two);
+}
+
+#[test]
+fn a_blow_at_a_dummy_trains_no_stat() {
+    let mut w = town();
+    at_the_post(&mut w, Rolled::Hit);
+    nearly(&mut w, "unarmed", 10);
+    let marks = w.state.player().stat_marks;
+    act(&mut w, "move:S");
     assert_eq!(w.state.player().stat_marks, marks, "no stat trains");
 }
 
@@ -145,34 +189,78 @@ fn a_dummy_teaches_fewer_marks_than_a_level_one_foe() {
     assert_eq!((rules.earned(true, 1, 0) * percent + 50) / 100, 2);
 }
 
+/// An archer with `arrows` arrows four cells east of the lane's dummy, bows a mark short of
+/// `bows`; the dummy.
+fn on_the_lane(w: &mut World, arrows: u32, bows: u16) -> ActorId {
+    let dummy = dummy_at(w, LANE);
+    archer(w, arrows);
+    put_player(w, LANE.step(Dir::E).step(Dir::E).step(Dir::E).step(Dir::E));
+    nearly(w, "bows", bows);
+    dummy
+}
+
+fn shoot(w: &mut World) {
+    act(w, &format!("fire:{},{}", LANE.x, LANE.y));
+}
+
 #[test]
-fn shots_train_to_rank_four_and_arrows_drop_beside_it_or_break() {
+fn a_shot_at_a_dummy_brings_bows_to_rank_four() {
     let mut w = town();
-    dummy_at(&w, LANE);
-    archer(&mut w, 400);
-    put_player(
-        &mut w,
-        LANE.step(Dir::E).step(Dir::E).step(Dir::E).step(Dir::E),
-    );
-    nearly(&mut w, "bows", 30);
-    let shots = 300;
-    act(&mut w, &format!("fire:{},{}*{shots}", LANE.x, LANE.y));
+    let dummy = on_the_lane(&mut w, 10, 30);
+    let player = w.state.player;
+    rig_blow(&mut w, (player, dummy), Rolled::Hit);
+    shoot(&mut w);
     assert_eq!(value(&w, "bows"), 40, "value 40 reached");
+}
+
+#[test]
+fn a_shot_at_a_dummy_from_rank_four_teaches_nothing() {
+    let mut w = town();
+    let dummy = on_the_lane(&mut w, 10, 40);
+    let player = w.state.player;
+    rig_blow(&mut w, (player, dummy), Rolled::Hit);
     let bows = skill(&w, "bows");
-    // The shot that reached rank 4 may leave a spare mark (Forge-born's half again, rounded
-    // to the nearest, #1704); none after it adds any.
     let at_four = w.state.player().weapon_skills.get(bows);
-    let left = (w.state.player().inventory.iter())
-        .find(|s| s.object == w.content().object_id("arrow").expect("arrow"))
-        .map_or(0, |s| s.count);
-    assert_eq!(left, 400 - shots);
-    let (on, beside) = arrows_around(&w, LANE);
-    assert_eq!(on, 0, "none on the dummy's own cell");
-    let broke = shots - beside;
-    // A quarter breaks: 75 expected of 300.
-    assert!((50..=100).contains(&broke), "{broke} of {shots} broke");
-    act(&mut w, &format!("fire:{},{}*10", LANE.x, LANE.y));
+    shoot(&mut w);
     assert_eq!(w.state.player().weapon_skills.get(bows), at_four, "no more");
+}
+
+/// Rigs the dummy's catch of the next missile: broken by its chance, or not.
+fn rig_catch(w: &mut World, dummy: ActorId, breaks: bool) {
+    let chance = w.dummy(dummy).expect("a dummy").breaks;
+    let label = format!("dummy/catch/{}", w.state.actors.key(dummy));
+    rig(w, &label, |rng| rng.chance(chance) == breaks);
+}
+
+fn quiver(w: &World) -> u32 {
+    let arrow = w.content().object_id("arrow").expect("arrow");
+    (w.state.player().inventory.iter())
+        .find(|s| s.object == arrow)
+        .map_or(0, |s| s.count)
+}
+
+#[test]
+fn an_arrow_a_dummy_does_not_break_drops_beside_it() {
+    let mut w = town();
+    let dummy = on_the_lane(&mut w, 10, 30);
+    rig_catch(&mut w, dummy, false);
+    shoot(&mut w);
+    assert_eq!(quiver(&w), 9);
+    assert_eq!(
+        arrows_around(&w, LANE),
+        (0, 1),
+        "beside it, none on its cell"
+    );
+}
+
+#[test]
+fn an_arrow_a_dummy_breaks_is_gone() {
+    let mut w = town();
+    let dummy = on_the_lane(&mut w, 10, 30);
+    rig_catch(&mut w, dummy, true);
+    shoot(&mut w);
+    assert_eq!(quiver(&w), 9);
+    assert_eq!(arrows_around(&w, LANE), (0, 0));
 }
 
 #[test]

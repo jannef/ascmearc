@@ -7,8 +7,8 @@ use crate::action::{AttackKind, Event};
 use crate::content::{Grip, ObjectId};
 use crate::dump::{self, Layer};
 use crate::equipment::{self, Equipment};
-use crate::test_support::draws;
 use crate::test_support::said;
+use crate::test_support::{Rolled, draws, rig_each};
 use crate::weapon_skills::WeaponSkills;
 use crate::world::magic::caster_tests::{kobold, reach, world_with};
 use crate::world::*;
@@ -121,25 +121,49 @@ fn a_bump_with_two_shields_is_a_bash_and_trains_the_style_which_then_shows() {
     );
 }
 
+/// A priest at Two Shields `value` (shield bashing 10) bumps a kobold, the opening bash rigged to
+/// `rolled` and the follow-up's chance (`two_shields/bash/player`) to be made or not: how many
+/// bashes the bump made.
+fn bump(value: u16, rolled: Rolled, follows: bool) -> usize {
+    let mut w = priest();
+    values(&mut w, &[("two_shields", value), ("shield_bash", 100)]);
+    let kobold = kobold(&mut w, 1, 100_000);
+    let player = w.player_id();
+    let blow = crate::test_support::blow_label(&w, player, kobold);
+    let opening = |rng: &mut crate::rng::Rng| rolled.rolls(rng);
+    let odds = (w
+        .state
+        .player()
+        .attack_benefit(w.content(), AttackKind::Melee, None))
+    .bash;
+    let chance = |rng: &mut crate::rng::Rng| rng.chance(u32::from(odds)) == follows;
+    rig_each(
+        &mut w,
+        &[(&blow, &opening), ("two_shields/bash/player", &chance)],
+    );
+    let out = w.apply(&Action::Move(Dir::E));
+    bashes(&w, &out.events)
+}
+
 #[test]
-fn the_other_shield_follows_a_hit_by_the_styles_chance() {
-    let mut most = 0;
-    for (value, follows) in [(0, false), (100, true)] {
-        let mut w = priest();
-        values(&mut w, &[("two_shields", value), ("shield_bash", 100)]);
-        kobold(&mut w, 1, 100_000);
-        let mut twice = 0;
-        for _ in 0..80 {
-            // The ranks put back each time: the bashes train the style.
-            values(&mut w, &[("two_shields", value), ("shield_bash", 100)]);
-            let out = w.apply(&Action::Move(Dir::E));
-            let n = bashes(&w, &out.events);
-            most = most.max(n);
-            twice += usize::from(n == 2);
-        }
-        assert_eq!(twice > 0, follows, "value {value}: {twice} follow-ups");
-    }
-    assert_eq!(most, 2, "never more than both shields");
+fn the_other_shield_follows_a_hit_when_the_styles_chance_is_made() {
+    assert_eq!(bump(100, Rolled::Hit, true), 2);
+}
+
+#[test]
+fn the_other_shield_does_not_follow_when_the_styles_chance_is_missed() {
+    assert_eq!(bump(100, Rolled::Hit, false), 1);
+}
+
+#[test]
+fn the_other_shield_never_follows_a_miss() {
+    assert_eq!(bump(100, Rolled::Miss, true), 1);
+}
+
+#[test]
+fn untrained_the_other_shield_never_follows() {
+    // No chance, so no draw: what the rig asks of it does not matter.
+    assert_eq!(bump(0, Rolled::Hit, false), 1);
 }
 
 #[test]
@@ -182,38 +206,58 @@ fn the_slowness_makes_every_attack_dearer_until_the_rank_eases_it() {
     assert_eq!(slow, eased * 3 / 2, "50 % dearer untrained");
 }
 
+/// A priest at Two Shields `value`, 40 mana, casts Blessing, the shields' spoiling of it
+/// (`two_shields/fumble/player`) rigged to be made or not: the world and what the cast spent.
+fn bless(value: u16, spoiled: bool) -> (World, Spent) {
+    let mut w = priest();
+    values(&mut w, &[("two_shields", value)]);
+    w.player_mut().mana = 40;
+    let banes = w
+        .state
+        .player()
+        .shield_banes(w.content())
+        .expect("two shields");
+    let rolled = |rng: &mut crate::rng::Rng| rng.chance(banes.spell_failure) == spoiled;
+    rig_each(&mut w, &[("two_shields/fumble/player", &rolled)]);
+    let spent = w.cast_spell("blessing", None, &mut Vec::new());
+    (w, spent)
+}
+
+fn fumbled(w: &World) -> bool {
+    (w.messages().iter()).any(|m| m.text == super::two_shields::FUMBLED)
+}
+
 #[test]
-fn spells_fail_by_the_banes_chance_costing_mana_and_time_until_rank_nine() {
-    let count = |value: u16| {
-        let mut w = priest();
-        values(&mut w, &[("two_shields", value)]);
-        let mut failed = 0;
-        for _ in 0..200 {
-            w.player_mut().mana = 40;
-            let tally = |w: &World| {
-                (w.messages().iter().rev().take(1))
-                    .filter(|m| m.text == super::two_shields::FUMBLED)
-                    .map(|m| (w.messages().len(), m.count))
-                    .next()
-            };
-            let before = tally(&w);
-            let mut events = Vec::new();
-            let spent = w.cast_spell("blessing", None, &mut events);
-            assert!(
-                matches!(spent, Spent::Turn(_)),
-                "a cast always takes its time"
-            );
-            // Said again and again, the line is counted on: "... (×2)".
-            if tally(&w).is_some() && tally(&w) != before {
-                failed += 1;
-                assert!(w.state.player().mana < 40, "the mana is spent");
-            }
-        }
-        failed
-    };
-    let untrained = count(0);
-    assert!((110..=190).contains(&untrained), "about 75 %: {untrained}");
-    assert_eq!(count(90), 0, "never from value 90");
+fn untrained_two_shields_spoil_three_spells_in_four() {
+    let w = priest();
+    let banes = w.state.player().shield_banes(w.content());
+    assert_eq!(banes.map(|b| b.spell_failure), Some(75));
+}
+
+#[test]
+fn a_spell_the_shields_spoil_costs_its_mana_and_time_and_is_said() {
+    let (w, spent) = bless(0, true);
+    assert!(matches!(spent, Spent::Turn(_)), "a cast takes its time");
+    assert!(fumbled(&w));
+    assert!(w.state.player().mana < 40, "the mana is spent");
+}
+
+#[test]
+fn a_spell_the_shields_do_not_spoil_is_not_said_to_be_spoiled() {
+    let (w, spent) = bless(0, false);
+    assert!(matches!(spent, Spent::Turn(_)));
+    assert!(!fumbled(&w));
+}
+
+#[test]
+fn from_value_90_the_shields_spoil_no_spell() {
+    let mut w = priest();
+    values(&mut w, &[("two_shields", 90)]);
+    let banes = w.state.player().shield_banes(w.content());
+    assert_eq!(banes.map(|b| b.spell_failure), Some(0));
+    w.player_mut().mana = 40;
+    w.cast_spell("blessing", None, &mut Vec::new());
+    assert!(!fumbled(&w));
 }
 
 #[test]

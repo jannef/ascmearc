@@ -206,32 +206,44 @@ fn a_block_from_range_or_a_hit_casts_nothing() {
     assert_eq!(crate::test_support::draws(&w), before);
 }
 
-/// A creature's blows on the bearer, played out: every one the shield blocks brings the fire.
+/// The bearer of the sure-fire shield beside the kobold, and the outcome of the first turn,
+/// over run seeds from 0, in which the kobold's blow comes out as `wanted` says; and the kobold.
+fn the_turn_where(wanted: impl Fn(Option<Strike>) -> bool) -> (World, Outcome, ActorId) {
+    let mut base = world();
+    wear(&mut base, "off_hand", "test_sure_fire");
+    let kobold = kobold_at(&base, Pos::new(3, 2));
+    (0..1000)
+        .find_map(|seed| {
+            let mut w = base.clone();
+            w.state.seed = seed;
+            let outcome = w.apply(&Action::Wait);
+            let strike = (outcome.events.iter()).find_map(|e| match *e {
+                Event::Attacked {
+                    attacker, strike, ..
+                } if attacker == kobold => Some(strike),
+                _ => None,
+            });
+            strike.filter(|&s| wanted(s)).map(|_| (w, outcome, kobold))
+        })
+        .expect("such a turn")
+}
+
 #[test]
 fn a_creatures_blocked_blow_brings_the_fire_in_play() {
-    let mut w = world();
-    let player = w.player_id();
-    wear(&mut w, "off_hand", "test_sure_fire");
-    let kobold = kobold_at(&w, Pos::new(3, 2));
     let blocked = Strike::Missed {
         by: Some(Category::Shield),
     };
-    for _ in 0..60 {
-        if !w.state.actors.contains_key(&kobold) || w.death().is_some() {
-            break;
-        }
-        let outcome = w.apply(&Action::Wait);
-        let block = (outcome.events.iter()).any(|e| {
-            matches!(*e, Event::Attacked { attacker, strike: Some(s), .. }
-                if attacker == kobold && s == blocked)
-        });
-        if block {
-            assert!(spell_blows(&outcome.events, player).contains(&kobold));
-            return;
-        }
-        assert!(spell_blows(&outcome.events, player).is_empty());
-    }
-    panic!("the kobold's blows were never blocked");
+    let (w, outcome, kobold) = the_turn_where(|s| s == Some(blocked));
+    assert!(spell_blows(&outcome.events, w.player_id()).contains(&kobold));
+}
+
+#[test]
+fn a_creatures_blow_the_shield_did_not_block_brings_nothing() {
+    let blocked = Strike::Missed {
+        by: Some(Category::Shield),
+    };
+    let (w, outcome, _) = the_turn_where(|s| s != Some(blocked));
+    assert!(spell_blows(&outcome.events, w.player_id()).is_empty());
 }
 
 /// A bash with it casts the spell at the one bashed, and adds its bonus to the bash's damage.

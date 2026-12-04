@@ -703,24 +703,41 @@ fn defence_stacks_by_category_and_armour_caps_dexterity() {
     );
 }
 
-#[test]
-fn a_creature_killed_drops_what_it_carried_and_is_gone() {
-    // A brute next to a frail rat that wields a sword and carries coins.
+/// Rigs the next blow `attacker` strikes at `target`, `after` seconds from now (0: the player's
+/// own action; a turn's 6: a creature's in the `wait` that passes it), to roll `natural`.
+fn rig_blow(w: &mut World, (attacker, target): (ActorId, ActorId), after: u64, natural: i32) {
+    let label = format!(
+        "fight/strike/{}/{}",
+        w.state.actors.key(attacker),
+        w.state.actors.key(target)
+    );
+    let at = w.state.time.seconds() + after;
+    crate::test_support::rig_all_at(w, at, [&label], |[mut r]| {
+        crate::combat::roll_natural(&mut r) == natural
+    });
+}
+
+/// A brute next to a rat of 1 hit point that wields a sword and carries coins; the player
+/// across the room. The brute's next blow at the rat is a sure hit.
+fn the_brute_and_the_rat() -> World {
     let mut w = world_on("######\n#@...#\n#..kr#\n######\n", "hp = 1000");
     let (brute, rat) = (ActorId(1), ActorId(2));
-    let mut died = None;
-    for _ in 0..20 {
-        let out = w.apply(&Action::Wait);
-        if let Some(at) = out.events.iter().find_map(|e| match *e {
-            Event::Died { actor, at, .. } if actor == rat => Some(at),
-            _ => None,
-        }) {
-            died = Some(at);
-            break;
-        }
-    }
-    let at = died.expect("the brute killed the rat");
-    assert_eq!(at, Pos::new(4, 2));
+    w.state.actors.get_mut(&rat).expect("the rat").hp = 1;
+    rig_blow(&mut w, (brute, rat), 6, 24);
+    w
+}
+
+#[test]
+fn a_creature_killed_drops_what_it_carried_and_is_gone() {
+    let mut w = the_brute_and_the_rat();
+    let (brute, rat) = (ActorId(1), ActorId(2));
+    let out = w.apply(&Action::Wait);
+    let at = out.events.iter().find_map(|e| match *e {
+        Event::Died { actor, at, .. } if actor == rat => Some(at),
+        _ => None,
+    });
+    assert_eq!(at, Some(Pos::new(4, 2)), "the brute killed the rat");
+    let at = Pos::new(4, 2);
     assert!(actor(&w, rat.0).is_none(), "it is gone");
     assert!(actor(&w, brute.0).is_some());
     let content = w.content().clone();
@@ -729,23 +746,26 @@ fn a_creature_killed_drops_what_it_carried_and_is_gone() {
         .collect();
     assert_eq!(pile, ["7 coins", "a sword"]);
     let shown = messages(&w);
+    let i = shown.iter().position(|m| m == "The giant rat dies.");
+    let i = i.expect("its death was said");
     assert!(
-        shown.iter().any(|m| m == "The giant rat dies."),
-        "{shown:?}"
-    );
-    assert!(
-        shown
-            .iter()
-            .any(|m| m.starts_with("The kobold brute hits the giant rat")),
+        shown[i - 1].starts_with("The kobold brute hits the giant rat"),
         "{shown:?}"
     );
     // The pile is seen, and remembered.
     assert_eq!(w.perception().objects(at).len(), 2);
-    // Nothing more comes from the dead rat; the brute turns on the player.
-    let mut later = Vec::new();
-    for out in run(&mut w, "wait*5") {
-        later.extend(out.events);
-    }
+}
+
+#[test]
+fn nothing_more_comes_from_a_dead_creature() {
+    let mut w = the_brute_and_the_rat();
+    let rat = ActorId(2);
+    run(&mut w, "wait");
+    assert!(actor(&w, rat.0).is_none());
+    let later: Vec<Event> = run(&mut w, "wait*5")
+        .into_iter()
+        .flat_map(|out| out.events)
+        .collect();
     assert!(
         later
             .iter()
@@ -753,21 +773,21 @@ fn a_creature_killed_drops_what_it_carried_and_is_gone() {
     );
 }
 
+/// The player beside a rat of 1 hit point that wields a sword and carries coins, their next
+/// blow at it a sure hit.
+fn beside_the_rat() -> World {
+    let mut w = world_on("#####\n#@r.#\n#####\n", "hp = 1000");
+    let (player, rat) = (w.state.player, ActorId(1));
+    w.state.actors.get_mut(&rat).expect("the rat").hp = 1;
+    rig_blow(&mut w, (player, rat), 0, 24);
+    w
+}
+
 #[test]
 fn the_player_kills_what_they_hit_and_hears_of_it_at_once() {
-    // The frail rat next to the player, who is strong.
-    let mut w = world_on(
-        "#####\n#@r.#\n#####\n",
-        "hp = 1000\nstats = { strength = 30 }",
-    );
-    let rat = ActorId(1);
-    for _ in 0..20 {
-        if actor(&w, rat.0).is_none() {
-            break;
-        }
-        w.apply(&Action::Move(Dir::E));
-    }
-    assert!(actor(&w, rat.0).is_none(), "the rat died");
+    let mut w = beside_the_rat();
+    w.apply(&Action::Move(Dir::E));
+    assert!(actor(&w, 1).is_none(), "the rat died");
     let shown = messages(&w);
     let i = shown.iter().position(|m| m == "The giant rat dies.");
     let i = i.expect("its death was said");
@@ -775,8 +795,12 @@ fn the_player_kills_what_they_hit_and_hears_of_it_at_once() {
         shown[i - 1].starts_with("You hit the giant rat"),
         "{shown:?}"
     );
-    // Its sword and coins lie where it fell; the player steps there and sees them.
-    w.apply(&Action::Move(Dir::E));
+}
+
+#[test]
+fn stepping_onto_what_a_kill_left_tells_of_it() {
+    let mut w = beside_the_rat();
+    run(&mut w, "move:E move:E");
     assert_eq!(w.player_pos(), Pos::new(2, 1));
     assert_eq!(
         messages(&w).last().map(String::as_str),
@@ -814,31 +838,33 @@ fn hit_points_come_back_with_time_by_toughness() {
     assert_eq!(w.state().player().hp, 4);
 }
 
-/// The player, weak and with few hit points, next to the brute.
+/// The player, weak and with few hit points, next to the brute, whose next blow (in the turn a
+/// `wait` passes) is a sure hit.
 fn doomed() -> World {
-    world_on("#####\n#@k.#\n#####\n", "hp = 0\nstats = { toughness = 1 }")
+    let mut w = world_on("#####\n#@k.#\n#####\n", "hp = 0\nstats = { toughness = 1 }");
+    let player = w.state.player;
+    rig_blow(&mut w, (ActorId(1), player), 6, 24);
+    w
+}
+
+/// [`doomed`], killed by the brute: and the outcome of the turn it died in.
+fn dead() -> (World, Outcome) {
+    let mut w = doomed();
+    let out = w.apply(&Action::Wait);
+    assert!(w.death().is_some(), "the brute killed the player");
+    (w, out)
 }
 
 #[test]
-fn the_players_death_ends_the_run() {
-    let mut w = doomed();
-    let mut outs = Vec::new();
-    for _ in 0..50 {
-        let out = w.apply(&Action::Wait);
-        let done = w.death().is_some();
-        outs.push(out);
-        if done {
-            break;
-        }
-    }
-    let death = w.death().expect("the brute killed the player").clone();
+fn the_players_death_is_recorded_with_its_place_time_and_killer() {
+    let (w, out) = dead();
+    let death = w.death().expect("dead").clone();
     assert_eq!(crate::test_support::place_text(&w, &death.place), "The Pit");
     assert_eq!(death.turn, w.turn());
     assert_eq!(death.time, w.time());
     let brute = w.content().creature_id("brute");
     assert_eq!(death.by, brute, "seen");
-    let last = outs.last().expect("a turn");
-    assert!(last.events.contains(&Event::Died {
+    assert!(out.events.contains(&Event::Died {
         actor: w.player_id(),
         at: Pos::new(1, 1),
         of: None
@@ -846,16 +872,25 @@ fn the_players_death_ends_the_run() {
     assert_eq!(messages(&w).last().map(String::as_str), Some("You die..."));
     assert!(w.state().player().hp <= 0);
     assert_eq!(w.perception().own_hp().0, 0);
-    // Nothing more happens: every action is refused, and no time passes.
+}
+
+#[test]
+fn after_death_every_action_is_refused_and_no_time_passes() {
+    let (mut w, _) = dead();
     let (turn, time, hash) = (w.turn(), w.time(), w.state_hash());
     for action in parse_actions("wait move:E rest:1h skip:1h").expect("actions") {
         assert_eq!(w.apply(&action), Outcome::default());
     }
     assert_eq!((w.turn(), w.time(), w.state_hash()), (turn, time, hash));
-    // A save of it still loads, dead (a dev tool may keep one; the game deletes it).
+}
+
+#[test]
+fn a_save_of_a_dead_run_loads_dead() {
+    // A dev tool may keep one; the game deletes it.
+    let (w, _) = dead();
     let bytes = crate::save::encode(&w);
     let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(loaded.death(), Some(&death));
+    assert_eq!(loaded.death(), w.death());
 }
 
 #[test]
@@ -868,13 +903,9 @@ fn something_unseen_kills_the_player_in_the_dark() {
     );
     let content = Arc::new(Content::load(&files).expect("content"));
     let mut w = World::new(content, "fight", None).expect("world");
-    let mut last = Outcome::default();
-    for _ in 0..50 {
-        last = w.apply(&Action::Wait);
-        if w.death().is_some() {
-            break;
-        }
-    }
+    let player = w.state.player;
+    rig_blow(&mut w, (ActorId(1), player), 6, 24);
+    let last = w.apply(&Action::Wait);
     assert_eq!(w.death().map(|d| d.by), Some(None));
     let shown = messages(&w);
     assert!(
@@ -891,45 +922,48 @@ fn something_unseen_kills_the_player_in_the_dark() {
     assert!(last.events.iter().any(|e| matches!(e, Event::Died { .. })));
 }
 
+/// The brute-and-rat fight, `n` waits of it, with its replay.
+fn a_fight(n: usize) -> (World, Replay) {
+    let mut w = world_on("######\n#@...#\n#..kr#\n######\n", "hp = 1000");
+    let mut replay = Replay::new(&w);
+    for _ in 0..n {
+        w.apply(&Action::Wait);
+        replay.push(&Action::Wait, &w);
+    }
+    (w, replay)
+}
+
 #[test]
-fn fights_replay_exactly_and_survive_a_save() {
-    let content = {
-        let w = world_on("######\n#@...#\n#..kr#\n######\n", "hp = 1000");
-        w.content().clone()
-    };
-    let play = |n: usize| {
-        let mut w = World::new(content.clone(), "fight", None).expect("world");
-        let mut replay = Replay::new(&w);
-        for _ in 0..n {
-            w.apply(&Action::Wait);
-            replay.push(&Action::Wait, &w);
-        }
-        (w, replay)
-    };
-    let (a, replay) = play(12);
-    let (b, _) = play(12);
+fn fights_replay_exactly() {
+    let (a, replay) = a_fight(12);
+    let (b, _) = a_fight(12);
     assert_eq!(a.state_hash(), b.state_hash());
     assert_eq!(a.messages(), b.messages());
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
-        .run(content.clone())
+        .run(a.content().clone())
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), a.state_hash());
-    // Saved mid-fight (hurt actors, banked regeneration) and loaded, it goes on the same.
-    let (mut a, _) = play(3);
+}
+
+#[test]
+fn a_fight_saved_midway_goes_on_the_same() {
+    // Hurt actors, banked regeneration.
+    let (mut a, _) = a_fight(3);
     let bytes = crate::save::encode(&a);
-    let mut loaded = crate::save::decode(&bytes, content.clone()).expect("loads");
+    let mut loaded = crate::save::decode(&bytes, a.content().clone()).expect("loads");
     assert_eq!(loaded.state(), a.state());
     run(&mut a, "wait*8");
     run(&mut loaded, "wait*8");
     assert_eq!(loaded.state_hash(), a.state_hash());
 }
 
-#[test]
-fn creatures_shoot_with_the_bow_they_have_ready() {
-    // A brute with a bow and arrows ready, the player across the room: its shots are rolled.
+/// The archer test world on `map` (`a`: a kobold archer with a bow and 9 arrows ready, `b`:
+/// with the bow alone), the player with hit points to spare.
+fn archery(map: &str) -> World {
     let legend = "\"a\" = { terrain = \"floor\", creature = \"archer\", carry = [\"bow\", \
-                  \"arrow*9\"], wield = [\"bow\", \"arrow\"] }\n";
+                  \"arrow*9\"], wield = [\"bow\", \"arrow\"] }\n\"b\" = { terrain = \"floor\", \
+                  creature = \"archer\", carry = [\"bow\"], wield = \"bow\" }\n";
     let mut files = ContentFiles::default();
     files.insert(
         "data/item_classes.toml",
@@ -940,6 +974,7 @@ fn creatures_shoot_with_the_bow_they_have_ready() {
          fg = \"#a0a040\"\nweight = 20000\nfaction = \"kobolds\"\ncombat = \"ranged\"\n\
          range = 6\nstats = {{ strength = 8, dexterity = 16 }}\n"
     );
+    let level = format!("name = \"S\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n");
     for (path, text) in [
         ("data/terrain.toml", TERRAIN),
         ("data/factions.toml", FACTIONS),
@@ -952,10 +987,7 @@ fn creatures_shoot_with_the_bow_they_have_ready() {
             "[[material]]\nid = \"steel\"\nname = \"steel\"\n",
         ),
         ("data/legend.toml", &format!("{LEGEND}{legend}")),
-        (
-            "levels/shot.toml",
-            "name = \"S\"\nambient = [255, 255, 255, 0]\nmap = '''\n#######\n#@...a#\n#######\n'''\n",
-        ),
+        ("levels/shot.toml", level.as_str()),
         (
             "scenarios/shot.toml",
             "name = \"S\"\nstart_level = \"shot\"\nhp = 1000\n",
@@ -964,53 +996,68 @@ fn creatures_shoot_with_the_bow_they_have_ready() {
         files.insert(path, text);
     }
     let content = Arc::new(Content::load(&files).expect("content"));
-    let mut w = World::new(content.clone(), "shot", None).expect("world");
-    let archer = ActorId(1);
-    let profile = actor(&w, 1)
-        .and_then(|a| a.ranged(&content))
-        .expect("a bow");
-    // Dexterity 16 (+3), 6 Strength short of the bow's 14: −6 to hit and to damage.
-    assert_eq!((profile.to_hit, profile.bonus, profile.crit), (-3, -6, 3));
-    let mut strikes = Vec::new();
-    let mut blows = 0;
-    for _ in 0..30 {
-        for e in w.apply(&Action::Wait).events {
-            match e {
-                Event::Attacked {
-                    attacker,
-                    kind: AttackKind::Ranged,
-                    strike,
-                    with,
-                    ..
-                } if attacker == archer => {
-                    assert_eq!(with, content.object_id("arrow"), "an arrow flies");
-                    strikes.push(strike);
-                }
-                Event::Attacked {
-                    attacker,
-                    kind: AttackKind::Melee,
-                    ..
-                } if attacker == archer => blows += 1,
-                _ => {}
+    World::new(content, "shot", None).expect("world")
+}
+
+/// The archer across the room from the player, its next shot rigged to roll `natural`.
+fn shot_at(natural: i32) -> World {
+    let mut w = archery("#######\n#@...a#\n#######\n");
+    let player = w.state.player;
+    rig_blow(&mut w, (ActorId(1), player), 6, natural);
+    w
+}
+
+/// The shots the archer loosed in `out`.
+fn shots(w: &World, out: &Outcome) -> Vec<Option<Strike>> {
+    let arrow = w.content().object_id("arrow");
+    (out.events.iter())
+        .filter_map(|e| match *e {
+            Event::Attacked {
+                attacker: ActorId(1),
+                kind: AttackKind::Ranged,
+                strike,
+                with,
+                ..
+            } => {
+                assert_eq!(with, arrow, "an arrow flies");
+                Some(strike)
             }
-        }
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_creatures_bow_is_rolled_with_its_dexterity_and_its_strength_short() {
+    // Dexterity 16 (+3), 6 Strength short of the bow's 14: −6 to hit and to damage.
+    let w = archery("#######\n#@...a#\n#######\n");
+    let profile = actor(&w, 1)
+        .and_then(|a| a.ranged(w.content()))
+        .expect("a bow");
+    assert_eq!((profile.to_hit, profile.bonus, profile.crit), (-3, -6, 3));
+}
+
+#[test]
+fn a_creature_with_a_bow_ready_shoots_and_its_arrow_comes_down_at_the_target() {
+    // Hit or miss, the arrow falls where the player stands (the wall is behind them).
+    for natural in [24, 2] {
+        let mut w = shot_at(natural);
+        let out = w.apply(&Action::Wait);
+        let shot = shots(&w, &out);
+        assert_eq!(shot.len(), 1, "one shot");
+        assert_eq!(shot[0].is_some_and(Strike::is_hit), natural == 24);
+        let arrow = w.content().object_id("arrow").expect("arrow");
+        let (level, _) = w.ground_truth();
+        assert_eq!(level.objects_at(Pos::new(1, 1)), [Stack::new(arrow, 1)]);
     }
-    // Nine arrows, nine shots, then it comes to fight with its fists.
-    assert!(
-        strikes.len() == 9 && strikes.iter().all(Option::is_some),
-        "{strikes:?}"
-    );
-    assert!(strikes.iter().any(|s| s.is_some_and(Strike::is_hit)));
-    assert!(blows > 0, "out of arrows, it fights in melee");
-    let archer_now = actor(&w, 1).expect("the archer");
-    assert!(archer_now.ammunition(&content).is_none());
-    assert_eq!(archer_now.inventory.len(), 1, "the bow is all it has left");
-    // Every arrow came down where the player stands, hit or miss (the wall is behind them).
-    let (level, _) = w.ground_truth();
-    let arrow = content.object_id("arrow").expect("arrow");
-    assert_eq!(level.objects_at(Pos::new(1, 1)), [Stack::new(arrow, 9)]);
-    let hurt = w.state().player().hp < w.state().player().max_hp(&content);
-    assert!(hurt, "an arrow found its mark");
+}
+
+#[test]
+fn an_arrow_that_hits_hurts_and_is_told() {
+    let mut w = shot_at(24);
+    w.apply(&Action::Wait);
+    let content = w.content().clone();
+    assert!(w.state().player().hp < w.state().player().max_hp(&content));
     let shown = messages(&w);
     assert!(
         shown
@@ -1018,6 +1065,24 @@ fn creatures_shoot_with_the_bow_they_have_ready() {
             .any(|m| m.starts_with("The kobold archer shoots you.")
                 || m.starts_with("The kobold archer shoots you hard!")),
         "{shown:?}"
+    );
+}
+
+#[test]
+fn a_creature_out_of_arrows_fights_in_melee() {
+    let mut w = archery("#######\n#@b...#\n#######\n");
+    let out = w.apply(&Action::Wait);
+    assert!(
+        out.events.iter().any(|e| matches!(
+            e,
+            Event::Attacked {
+                attacker: ActorId(1),
+                kind: AttackKind::Melee,
+                ..
+            }
+        )),
+        "{:?}",
+        out.events
     );
 }
 
@@ -1179,7 +1244,7 @@ fn a_cowards_flight_makes_half_the_noise() {
 }
 
 #[test]
-fn taking_a_stance_takes_no_time_says_so_and_is_recorded_and_saved() {
+fn taking_a_stance_takes_no_time_and_says_so() {
     let mut w = world_on("######\n#@.kr#\n######\n", "hp = 1000");
     let (turn, time, energy) = (w.state.turn, w.state.time, w.state().player().energy);
     let outcome = run(&mut w, "stance:aggressive").remove(0);
@@ -1200,57 +1265,80 @@ fn taking_a_stance_takes_no_time_says_so_and_is_recorded_and_saved() {
         run(&mut w, text);
         assert_eq!(messages(&w).last().map(String::as_str), Some(said));
     }
-    assert!("stance:brave".parse::<Action>().is_err());
-    // Recorded in a replay, which verifies; and saved with the world.
-    let content = w.content().clone();
-    let mut fresh = World::new(content.clone(), "fight", None).expect("world");
-    let mut replay = Replay::new(&fresh);
-    for action in parse_actions("stance:aggressive wait stance:coward wait").expect("actions") {
-        fresh.apply(&action);
-        replay.push(&action, &fresh);
-    }
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(content.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), fresh.state_hash());
-    assert_eq!(verified.state().player().stance, CombatStance::Coward);
-    let loaded = crate::save::decode(&crate::save::encode(&fresh), content).expect("loads");
-    assert_eq!(loaded.state(), fresh.state());
-    assert_eq!(loaded.perception().own_stance(), CombatStance::Coward);
-    // The stance is part of the hash: the same actions without it differ.
-    let mut other = World::new(fresh.content().clone(), "fight", None).expect("world");
-    run(&mut other, "wait wait");
-    assert_ne!(other.state_hash(), fresh.state_hash());
 }
 
 #[test]
-fn an_aggressive_player_hits_more_and_a_coward_less() {
-    // Over many blows at the same Defence, to-hit shows in the hit count.
-    let hits = |stance| {
-        let mut w = world_on(
-            "#####\n#@t.#\n#####\n",
+fn an_unknown_stance_is_no_action() {
+    assert!("stance:brave".parse::<Action>().is_err());
+}
+
+/// A run that takes two stances and waits after each, with its replay.
+fn stances_taken() -> (World, Replay) {
+    let mut w = world_on("######\n#@.kr#\n######\n", "hp = 1000");
+    let mut replay = Replay::new(&w);
+    for action in parse_actions("stance:aggressive wait stance:coward wait").expect("actions") {
+        w.apply(&action);
+        replay.push(&action, &w);
+    }
+    (w, replay)
+}
+
+#[test]
+fn stances_are_recorded_in_a_replay() {
+    let (w, replay) = stances_taken();
+    let verified = Replay::from_json(&replay.to_json())
+        .expect("json")
+        .run(w.content().clone())
+        .expect("the replay verifies");
+    assert_eq!(verified.state_hash(), w.state_hash());
+    assert_eq!(verified.state().player().stance, CombatStance::Coward);
+}
+
+#[test]
+fn a_stance_survives_a_save() {
+    let (w, _) = stances_taken();
+    let loaded = crate::save::decode(&crate::save::encode(&w), w.content().clone()).expect("loads");
+    assert_eq!(loaded.state(), w.state());
+    assert_eq!(loaded.perception().own_stance(), CombatStance::Coward);
+}
+
+#[test]
+fn the_stance_is_part_of_the_state_hash() {
+    // The same actions without the stances differ.
+    let (w, _) = stances_taken();
+    let mut other = world_on("######\n#@.kr#\n######\n", "hp = 1000");
+    run(&mut other, "wait wait");
+    assert_ne!(other.state_hash(), w.state_hash());
+}
+
+#[test]
+fn the_stances_to_hit_counts_in_the_attack_roll() {
+    // Exhaustive over the attack roll at the rat: every roll that lands at neutral lands
+    // aggressive, and one more does; every roll that lands defensive lands at neutral, and
+    // neutral lands more. (A coward's blow is slower, so it is struck at another moment; its −4
+    // is the stance's data, `each_stance_changes_to_hit_damage_and_defence_as_its_data_says`.)
+    let lands = |stance| {
+        let mut base = world_on(
+            "#####\n#@r.#\n#####\n",
             "hp = 1000\nstats = { strength = 10 }",
         );
-        take(&mut w, stance);
-        let mut hit = 0;
-        for _ in 0..150 {
-            let outcome = run(&mut w, "move:E").remove(0);
-            hit += outcome
-                .events
-                .iter()
-                .filter(|e| matches!(e, Event::Attacked { strike: Some(s), .. } if s.is_hit()))
-                .count();
-        }
-        hit
+        take(&mut base, stance);
+        let (player, rat) = (base.state.player, ActorId(1));
+        (2..=24)
+            .filter(|&natural| {
+                let mut w = base.clone();
+                rig_blow(&mut w, (player, rat), 0, natural);
+                let out = run(&mut w, "move:E").remove(0);
+                (out.events.iter())
+                    .any(|e| matches!(e, Event::Attacked { strike: Some(s), .. } if s.is_hit()))
+            })
+            .collect::<Vec<i32>>()
     };
-    let (aggressive, neutral, coward) = (
-        hits(CombatStance::Aggressive),
-        hits(CombatStance::Neutral),
-        hits(CombatStance::Coward),
+    let (aggressive, neutral, defensive) = (
+        lands(CombatStance::Aggressive),
+        lands(CombatStance::Neutral),
+        lands(CombatStance::Defensive),
     );
-    assert!(
-        aggressive > neutral && neutral > coward,
-        "{aggressive} {neutral} {coward}"
-    );
+    assert!(neutral.iter().all(|n| aggressive.contains(n)) && aggressive.len() > neutral.len());
+    assert!(defensive.iter().all(|n| neutral.contains(n)) && neutral.len() > defensive.len());
 }

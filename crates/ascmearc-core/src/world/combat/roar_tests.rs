@@ -96,12 +96,14 @@ fn a_kill_with_it_roars_and_frightens_the_foes_who_see_it() {
     let mut w = world();
     let (kobold, rat, skeleton, far) = (at(&w, 2, 1), at(&w, 4, 1), at(&w, 3, 2), at(&w, 13, 2));
     w.state.actors.get_mut(&kobold).expect("kobold").hp = 1;
-    for _ in 0..40 {
-        if !w.state.actors.contains_key(&kobold) {
-            break;
-        }
-        w.apply(&Action::Move(Dir::E));
-    }
+    // The blow at the kobold of 1 hit point lands (a 24).
+    let label = format!(
+        "fight/strike/{}/{}",
+        w.state.actors.key(w.state.player),
+        w.state.actors.key(kobold)
+    );
+    crate::test_support::rig(&mut w, &label, |r| crate::combat::roll_natural(r) == 24);
+    w.apply(&Action::Move(Dir::E));
     assert!(!w.state.actors.contains_key(&kobold), "the kobold is dead");
     let said = texts(&w);
     assert!(

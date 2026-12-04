@@ -309,37 +309,44 @@ fn a_sneak_attack_that_lands_loses_the_gathering() {
     assert_eq!(gathered(&w), None);
 }
 
+/// The adder's bite at the player in Fǣgerfōt, its attack roll rigged to `natural` (2: a
+/// fumble, a miss; 24: a hit): how many points of Dodge are gathered after it.
+fn bitten(w: &mut World, natural: i32) -> u16 {
+    let (foe, player) = (adder_beside(w), w.state.player);
+    let label = format!(
+        "fight/strike/{}/{}",
+        w.state.actors.key(foe),
+        w.state.actors.key(player)
+    );
+    crate::test_support::rig(w, &label, |r| crate::combat::roll_natural(r) == natural);
+    let profile = w.state.actors[&foe].melee(w.content());
+    let blow = (w.attack_with(
+        foe,
+        player,
+        AttackKind::Melee,
+        Some(profile),
+        &mut Vec::new(),
+    ))
+    .expect("a blow");
+    assert_eq!(blow.strike.is_hit(), natural == 24);
+    gathered(w).map_or(0, |g| match g {
+        Gathered::Dodge(n) => n,
+        Gathered::Momentum(_) => panic!("Fǣgerfōt gathers no momentum"),
+    })
+}
+
 #[test]
-fn bites_that_miss_gather_and_one_that_lands_resets_in_play() {
+fn a_bite_that_misses_gathers_a_point_of_dodge() {
     let mut w = world(5);
     wear(&mut w, unique("faegerfot"));
-    let foe = adder_beside(&mut w);
-    let player = w.state.player;
-    let mut expected = 0u16;
-    let mut both = (false, false);
-    for _ in 0..80 {
-        let mut profile = w.state.actors[&foe].melee(w.content());
-        profile.to_hit -= 2;
-        let blow = (w.attack_with(
-            foe,
-            player,
-            AttackKind::Melee,
-            Some(profile),
-            &mut Vec::new(),
-        ))
-        .expect("a blow");
-        if blow.strike.is_hit() {
-            expected = 0;
-            both.1 = true;
-        } else {
-            expected += 1;
-            both.0 = true;
-        }
-        let now = gathered(&w).map_or(0, |g| match g {
-            Gathered::Dodge(n) => n,
-            Gathered::Momentum(_) => panic!("Fǣgerfōt gathers no momentum"),
-        });
-        assert_eq!(now, expected);
-    }
-    assert_eq!(both, (true, true), "both a miss and a hit came");
+    assert_eq!(bitten(&mut w, 2), 1);
+    assert_eq!(bitten(&mut w, 2), 2);
+}
+
+#[test]
+fn a_bite_that_lands_resets_what_was_gathered() {
+    let mut w = world(5);
+    wear(&mut w, unique("faegerfot"));
+    bitten(&mut w, 2);
+    assert_eq!(bitten(&mut w, 24), 0);
 }

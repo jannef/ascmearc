@@ -141,13 +141,34 @@ passes. A bug fix's test reproduces the bug.
   show them), content and text-only data, docs and the wiki, and pure refactors, which keep the
   existing tests green and unchanged.
 
+## What a test is (anyone who writes or changes a test)
+
+The owner, 2026-12-04 (#2931): "one test tests one thing", and no "suite full of flaky tests".
+Every test:
+
+1. **Checks one behaviour.** A scripted run that asserts a quest's lines, its sides, its pay, and
+   its replay is four tests. Determinism is its own short replay `--create`/`--verify`.
+2. **Reaches its state by direct setup or dev actions**, never by playing through (walking,
+   fighting, resting, levelling, generating floor after floor) unless that is the behaviour under
+   test: `travel:`, `quest_given:`, `summon:`, `wish:`, `xp:`, `afflict:`, ... (`docs/dev/cli.md`
+   "Dev actions"), a world built in Rust, and `test_support::rig` for the one draw that matters.
+3. **Asserts only what holds by construction**: no statistical or threshold bounds over random
+   draws ("over 2000 seeds the share is 30–70 %", "survival raises the chance"). Assert the
+   formula (call the chance function, compare with the computed value) or the exact outcome of
+   one rigged draw. A check that cannot be put that way is dropped, not kept loose.
+4. **Is deterministic**: no wall clock, thread timing, or unordered iteration decides it.
+
+A property that holds for every input (a proptest that it never panics or round-trips, every
+hand-made level loading) is by construction; keep its case count modest. A short suite is a
+consequence of these, not the goal.
+
 ## Building a PR (feature agents and the engineer's BUILD)
 
 1. Read every issue in full with its comments (`gh issue view N --comments`): the issue bodies
    are the approved plan. Where one leaves a detail open, decide it the way the issue's intent
    and the existing code suggest, and say so in the PR. Start from `origin/main`, unless the
    integrator has you continue an existing branch.
-2. Write the failing tests first ("Test first"), then the code.
+2. Write the failing tests first ("Test first"; each one as "What a test is" says), then the code.
 3. Verify per CLAUDE.md "Verification": `cargo fmt --all`, `cargo clippy --workspace
    --all-targets -- -D warnings`, `cargo test --workspace`, `cargo xtask docs-check`, `cargo
    xtask hygiene`, `cargo xtask wiki` (then read the pages you changed; `--check-links` when the
@@ -229,7 +250,8 @@ its code part can be wrong.
    factions, no save shims); needless complexity, bespoke code where an existing system
    (factions, data, the ability registry, one parameterized dialog) already does the job; missing
    tests for new rules; a behaviour change with no test named as seen failing first ("Test
-   first"); an existing test loosened, re-seeded, or given a wider bound in the same PR without a
+   first"); a test that breaks "What a test is" (several behaviours, a play-through, a statistical
+   bound); an existing test loosened, re-seeded, or given a wider bound in the same PR without a
    stated reason that holds. Check what the PR claims (numbers, "matches X", test coverage) against
    an independent computation where you can. Style nits are out of scope.
 3. Verify each finding before reporting it (read the code, run a test, a `dev-cli dump`, a

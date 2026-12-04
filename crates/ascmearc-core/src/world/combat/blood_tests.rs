@@ -262,12 +262,21 @@ fn wash(w: &mut World) {
 #[test]
 fn blood_never_changes_what_happens() {
     // The arena's brawl twice, once with its stains washed away after every action: every
-    // roll, blow, death, message, and step is the same; only the stains differ. (Whether a
-    // creature has blood is a rule's: Bleeding never takes on the bloodless, `spell_data_tests`;
-    // what is spilt never is.)
+    // roll, blow, death, message, and step is the same; only the stains differ. Everyone in it
+    // bleeds from the start, so blood is spilt whatever the blows do. (Whether a creature has
+    // blood is a rule's: Bleeding never takes on the bloodless, `spell_data_tests`; what is
+    // spilt never is.)
     let builtin = crate::test_support::builtin();
-    let mut bloody = World::new(builtin.clone(), "arena", None).expect("arena");
-    let mut clean = World::new(builtin, "arena", None).expect("arena");
+    let bleeding = |mut w: World| {
+        let status = w.content().status_id("bleeding").expect("bleeding");
+        let def = w.content().status(status).clone();
+        for actor in w.state.actors.values_mut() {
+            actor.effects.add(status, &def, 1, None);
+        }
+        w
+    };
+    let mut bloody = bleeding(World::new(builtin.clone(), "arena", None).expect("arena"));
+    let mut clean = bleeding(World::new(builtin, "arena", None).expect("arena"));
     for action in parse_actions("wait*40").expect("waits") {
         assert_eq!(bloody.apply(&action), clean.apply(&action));
         wash(&mut clean);
@@ -278,13 +287,7 @@ fn blood_never_changes_what_happens() {
     assert_eq!(a.messages, b.messages);
     assert_eq!(a.current().objects, b.current().objects);
     assert!(b.current().blood.is_empty());
-    let deaths = (bloody.messages().iter())
-        .filter(|m| m.display().contains("dies"))
-        .count();
-    assert!(
-        deaths >= 2 && a.current().blood.len() > 10,
-        "the brawl bled"
-    );
+    assert!(!a.current().blood.is_empty(), "the brawl bled");
     let without = |s: &WorldState| {
         let mut s = s.clone();
         for level in s.levels.values_mut() {

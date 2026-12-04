@@ -320,8 +320,10 @@ fn rend_fires_once_an_attack_with_both_blades_and_never_on_a_bash() {
     assert!(!said(&w).iter().any(|m| m.contains("rend")));
 }
 
-#[test]
-fn staggering_block_staggers_the_striker_and_only_refreshes() {
+/// The player (a knife and a shield, Sword and Board at `value`) beside the brute, the seed
+/// rigged so that the brute's blow in the next wait is blocked by the shield: the world and
+/// the brute.
+fn blocking(value: u16) -> (World, ActorId) {
     let mut w = world("#####\n#@b.#\n#####\n");
     let (player, brute) = (w.player_id(), at(&w, 2, 1));
     give(&mut w, player, "wa_knife");
@@ -329,38 +331,58 @@ fn staggering_block_staggers_the_striker_and_only_refreshes() {
     values(
         &mut w,
         player,
-        &[("long_blades", 10), ("sword_and_board", 40)],
+        &[("long_blades", 10), ("sword_and_board", value)],
     );
-    for _ in 0..12 {
-        w.apply(&Action::Wait);
-        assert!(severity(&w, brute, "staggered") <= 1, "one degree at most");
-    }
-    let blocked = (said(&w).iter())
-        .filter(|m| m.starts_with("You block"))
-        .count();
-    let staggers = (said(&w).iter())
-        .filter(|m| *m == "The brute staggers from your shield.")
-        .count();
-    assert!(blocked > 0 && staggers == blocked, "{:#?}", said(&w));
-    // Twice in one action: still one degree, kept for one slowed action.
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| w.apply(&Action::Wait),
+        |_, out| {
+            (out.events.iter()).any(|e| {
+                matches!(e, Event::Attacked { attacker, strike: Some(Strike::Missed { by: Some(Category::Shield) }), .. }
+                    if *attacker == brute)
+            })
+        },
+    );
+    (w, brute)
+}
+
+#[test]
+fn staggering_block_staggers_the_striker_one_degree() {
+    let (mut w, brute) = blocking(40);
+    w.apply(&Action::Wait);
+    assert_eq!(severity(&w, brute, "staggered"), 1);
+}
+
+#[test]
+fn staggering_block_is_said() {
+    let (mut w, _) = blocking(40);
+    w.apply(&Action::Wait);
+    let said = said(&w);
+    assert!(said.iter().any(|m| m.starts_with("You block")), "{said:#?}");
+    assert!(
+        said.iter()
+            .any(|m| m == "The brute staggers from your shield."),
+        "{said:#?}"
+    );
+}
+
+#[test]
+fn staggered_twice_in_one_action_is_one_degree() {
+    // Kept for one slowed action: a second only refreshes it.
+    let mut w = world("#####\n#@b.#\n#####\n");
+    let (player, brute) = (w.player_id(), at(&w, 2, 1));
     let staggered = w.content().status_id("staggered").expect("staggered");
     let mut events = Vec::new();
     w.afflict(brute, staggered, 1, Some(player), &mut events);
     w.afflict(brute, staggered, 1, Some(player), &mut events);
     assert_eq!(severity(&w, brute, "staggered"), 1);
-    // Without the style's rank: never.
-    let mut w = world("#####\n#@b.#\n#####\n");
-    give(&mut w, player, "wa_knife");
-    give(&mut w, player, "wa_shield");
-    values(
-        &mut w,
-        player,
-        &[("long_blades", 10), ("sword_and_board", 30)],
-    );
-    for _ in 0..12 {
-        w.apply(&Action::Wait);
-        assert_eq!(severity(&w, brute, "staggered"), 0);
-    }
+}
+
+#[test]
+fn without_the_styles_rank_a_block_never_staggers() {
+    let (mut w, brute) = blocking(30);
+    w.apply(&Action::Wait);
+    assert_eq!(severity(&w, brute, "staggered"), 0);
 }
 
 #[test]
@@ -409,11 +431,12 @@ fn stun(w: &mut World, target: ActorId) {
 }
 
 /// The player, with `values_of`, attacks the post `ahead` by `action` (a blow or a shot), the post
-/// Stunned before each attack when `stunned`, until one hits: the post's `status` then.
+/// Stunned first when `stunned`, the attack rigged to hit and a status's turns, if it rolls
+/// any, to `turns` (a 1d2): the post's `status` then.
 fn sneak_status(
     (map, ahead): (&str, (i32, i32)),
     values_of: &[(&str, u16)],
-    (action, stunned, status): (Action, bool, &str),
+    (action, stunned, status, turns): (Action, bool, &str, i32),
 ) -> u16 {
     let mut w = world(map);
     let (player, post) = (w.player_id(), at(&w, ahead.0, ahead.1));
@@ -436,46 +459,70 @@ fn sneak_status(
         Action::Fire(_) => AttackKind::Ranged,
         _ => AttackKind::Melee,
     };
-    for _ in 0..40 {
-        if stunned {
-            stun(&mut w, post);
-        }
-        let outcome = w.apply(&action);
-        if hits(&outcome, player, kind) == 1 {
-            return severity(&w, post, status);
-        }
+    if stunned {
+        stun(&mut w, post);
     }
-    panic!("no hit in forty attacks");
+    let blow = crate::test_support::blow_label(&w, player, post);
+    let status_turns = format!(
+        "weapon_ability/status/{}/{}",
+        w.state.actors.key(player),
+        w.state.actors.key(post)
+    );
+    let hit = |r: &mut crate::rng::Rng| crate::test_support::Rolled::Hit.rolls(r);
+    let rolled = |r: &mut crate::rng::Rng| r.range(1, 2) == turns;
+    crate::test_support::rig_each(&mut w, &[(&blow, &hit), (&status_turns, &rolled)]);
+    let outcome = w.apply(&action);
+    assert_eq!(hits(&outcome, player, kind), 1, "rigged to hit");
+    severity(&w, post, status)
+}
+
+/// The bleeding of the post after a dagger's blow by one at daggers `value`.
+fn bled(value: u16, stunned: bool) -> u16 {
+    let fight = ("#####\n#@p.#\n#####\n", (2, 1));
+    let values = [("daggers", value)];
+    sneak_status(
+        fight,
+        &values,
+        (Action::Move(Dir::E), stunned, "bleeding", 1),
+    )
 }
 
 #[test]
-fn knife_in_the_dark_bleeds_a_foe_a_dagger_sneak_attacks() {
-    let bled = |value: u16, stunned: bool| {
-        let fight = ("#####\n#@p.#\n#####\n", (2, 1));
-        let values = [("daggers", value)];
-        sneak_status(fight, &values, (Action::Move(Dir::E), stunned, "bleeding"))
-    };
-    // Anyone's dagger sneak attack: no skill needed for it.
+fn knife_in_the_dark_bleeds_a_foe_a_dagger_sneak_attacks_a_degree_more() {
+    // Anyone's dagger sneak attack: no skill needed for it; the same blows else.
     assert_eq!(bled(50, true), bled(40, true) + 1, "the vein found");
-    // Only on a sneak attack: not on a foe that is ready.
+}
+
+#[test]
+fn knife_in_the_dark_does_not_bleed_a_foe_that_is_ready() {
     assert_eq!(bled(50, false), bled(40, false));
 }
 
+/// The pinning of the post after a shot by one at Marksman `value`, the turns rolled `turns`.
+fn pinned(value: u16, stunned: bool, turns: i32) -> u16 {
+    let fight = ("#######\n#@..p.#\n#######\n", (4, 1));
+    let values = [("bows", 10), ("marksman", value)];
+    sneak_status(
+        fight,
+        &values,
+        (Action::Fire(Pos::new(4, 1)), stunned, "pinned", turns),
+    )
+}
+
 #[test]
-fn hunters_shot_pins_a_foe_a_shot_sneak_attacks() {
-    let pinned = |value: u16, stunned: bool| {
-        let fight = ("#######\n#@..p.#\n#######\n", (4, 1));
-        let values = [("bows", 10), ("marksman", value)];
-        sneak_status(
-            fight,
-            &values,
-            (Action::Fire(Pos::new(4, 1)), stunned, "pinned"),
-        )
-    };
-    let landed = pinned(60, true);
-    assert!((1..=2).contains(&landed), "pinned a turn or two: {landed}");
-    assert_eq!(pinned(50, true), 0, "not below the value");
-    assert_eq!(pinned(60, false), 0, "not on a foe that is ready");
+fn hunters_shot_pins_a_foe_a_shot_sneak_attacks_for_the_turns_it_rolls() {
+    assert_eq!(pinned(60, true, 1), 1, "a turn");
+    assert_eq!(pinned(60, true, 2), 2, "or two");
+}
+
+#[test]
+fn below_marksman_six_hunters_shot_pins_nothing() {
+    assert_eq!(pinned(50, true, 2), 0);
+}
+
+#[test]
+fn hunters_shot_pins_no_foe_that_is_ready() {
+    assert_eq!(pinned(60, false, 2), 0);
 }
 
 #[test]
@@ -566,18 +613,23 @@ fn riposte_from_the_style_and_a_switch_together_is_one() {
     give(&mut w, player, "wa_foil");
     values(&mut w, player, &[("long_blades", 10), ("duelist", 40)]);
     w.player_mut().free_blows.riposte = true;
-    let mut answered = 0;
-    for _ in 0..12 {
-        let outcome = w.apply(&Action::Wait);
-        // Each parried attack of the brute's earns one blow back, never two.
-        let parried = (outcome.events.iter())
+    // The brute's blow in the next wait turned by the player's Parry.
+    let parried = move |out: &Outcome| {
+        (out.events.iter())
             .filter(|e| matches!(e, Event::Attacked { attacker, strike: Some(Strike::Missed { by: Some(Category::Parry) }), .. } if *attacker == brute))
-            .count();
-        let back = attacks(&outcome, player, AttackKind::Melee);
-        assert!(back <= parried, "{back} blows back for {parried} parries");
-        answered += back;
-    }
-    assert!(answered > 0, "{:#?}", said(&w));
+            .count()
+    };
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| w.apply(&Action::Wait),
+        |_, out| parried(&out) == 1,
+    );
+    let outcome = w.apply(&Action::Wait);
+    assert_eq!(
+        attacks(&outcome, player, AttackKind::Melee),
+        1,
+        "one blow back"
+    );
 }
 
 #[test]
@@ -854,52 +906,82 @@ const BLOCKED: Strike = Strike::Missed {
     by: Some(Category::Shield),
 };
 
-#[test]
-fn a_blocked_spell_is_turned_back_once_a_turn_of_the_reflectors() {
+type Blows = Vec<(ActorId, ActorId, Strike)>;
+
+/// Rigs the seed so that the player's `action` at the kobold ([`cast_at_kobold`]) comes to
+/// spell blows of which `premise` holds (tried on a copy).
+fn rig_cast(w: &mut World, kobold: ActorId, action: &str, premise: impl Fn(&Blows) -> bool) {
+    crate::test_support::rig_trial(
+        w,
+        |w| cast_at_kobold(w, kobold, action),
+        |_, blows| premise(&blows),
+    );
+}
+
+/// Whether the first blow is the player's spell, blocked by the kobold's shield.
+fn blocked_first(blows: &Blows) -> bool {
+    blows.first().is_some_and(|b| b.2 == BLOCKED)
+}
+
+fn turned_back(blows: &Blows, kobold: ActorId) -> usize {
+    blows.iter().filter(|b| b.0 == kobold).count()
+}
+
+/// The arcane bolt cast at the reflecting kobold (Sword and Board 10), the seed rigged to have
+/// its shield block it: the world, the kobold, and the spell blows.
+fn blocked_bolt() -> (World, ActorId, Blows) {
     let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 100);
-    let player = w.player_id();
-    let (mut blocked, mut turned) = (0, 0);
-    for _ in 0..40 {
-        let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
-        assert_eq!(blows[0].0, player, "{blows:?}");
-        let back = blows.iter().filter(|b| b.0 == kobold).count();
-        // The kobold never acts: one reflection, then none until its turn.
-        if turned == 0 && blows[0].2 == BLOCKED {
-            assert_eq!(back, 1, "turned back: {blows:?}");
-            assert_eq!((blows[1].1, blows.len()), (player, 2), "at its caster");
-            assert!(
-                (said(&w).iter())
-                    .any(|m| m == "The kobold's shield turns your arcane bolt back at you."),
-                "{:#?}",
-                said(&w)
-            );
-        } else {
-            assert_eq!(back, 0, "once a turn: {blows:?}");
-        }
-        if blows[0].2 == BLOCKED {
-            blocked += 1;
-        }
-        turned += back;
-    }
-    assert!(blocked > 1 && turned == 1, "{blocked} {turned}");
-    // Its action spent, it turns the next blocked one back again.
-    w.spend_actions(kobold, &mut Vec::new());
-    let mut again = 0;
-    for _ in 0..40 {
-        let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
-        again += blows.iter().filter(|b| b.0 == kobold).count();
-    }
-    assert_eq!(again, 1);
-    // A rank short: never.
-    let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 90);
-    for _ in 0..20 {
-        let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
-        assert!(blows.iter().all(|b| b.0 != kobold));
-    }
+    rig_cast(&mut w, kobold, "use:arcane_bolt", blocked_first);
+    let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
+    (w, kobold, blows)
 }
 
 #[test]
-fn a_reflected_spell_is_never_reflected_again() {
+fn a_blocked_spell_is_turned_back_at_its_caster() {
+    let (w, kobold, blows) = blocked_bolt();
+    let player = w.player_id();
+    assert_eq!(blows.len(), 2, "{blows:?}");
+    assert_eq!((blows[1].0, blows[1].1), (kobold, player), "at its caster");
+}
+
+#[test]
+fn a_spell_turned_back_is_said() {
+    let (w, _, _) = blocked_bolt();
+    assert!(
+        (said(&w).iter()).any(|m| m == "The kobold's shield turns your arcane bolt back at you."),
+        "{:#?}",
+        said(&w)
+    );
+}
+
+#[test]
+fn a_second_blocked_spell_in_the_reflectors_turn_is_not_turned_back() {
+    // The kobold never acts: one reflection, then none until its turn.
+    let (mut w, kobold, _) = blocked_bolt();
+    rig_cast(&mut w, kobold, "use:arcane_bolt", blocked_first);
+    let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
+    assert_eq!(turned_back(&blows, kobold), 0, "once a turn: {blows:?}");
+}
+
+#[test]
+fn its_action_spent_the_reflector_turns_a_blocked_spell_back_again() {
+    let (mut w, kobold, _) = blocked_bolt();
+    w.spend_actions(kobold, &mut Vec::new());
+    rig_cast(&mut w, kobold, "use:arcane_bolt", blocked_first);
+    let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
+    assert_eq!(turned_back(&blows, kobold), 1, "{blows:?}");
+}
+
+#[test]
+fn a_rank_short_a_blocked_spell_is_never_turned_back() {
+    let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 90);
+    rig_cast(&mut w, kobold, "use:arcane_bolt", blocked_first);
+    let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
+    assert_eq!(turned_back(&blows, kobold), 0, "{blows:?}");
+}
+
+#[test]
+fn a_reflected_spell_the_casters_shield_blocks_is_never_reflected_again() {
     let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 100);
     let player = w.player_id();
     // The player blocks with a shield and the same rank.
@@ -911,23 +993,14 @@ fn a_reflected_spell_is_never_reflected_again() {
         player,
         &[("long_blades", 10), ("sword_and_board", 100)],
     );
-    let mut blocked_back = 0;
-    for _ in 0..60 {
-        w.spend_actions(kobold, &mut Vec::new());
-        w.spend_actions(player, &mut Vec::new());
-        let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
-        assert!(blows.len() <= 2, "no third flight: {blows:?}");
-        if let [_, (by, at, strike)] = blows[..] {
-            assert_eq!((by, at), (kobold, player));
-            if strike == BLOCKED {
-                blocked_back += 1;
-            }
-        }
-    }
-    assert!(
-        blocked_back > 0,
-        "the player's shield blocked a reflected one"
-    );
+    rig_cast(&mut w, kobold, "use:arcane_bolt", |blows| {
+        blocked_first(blows)
+            && blows
+                .get(1)
+                .is_some_and(|b| b.0 == kobold && b.2 == BLOCKED)
+    });
+    let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
+    assert_eq!(blows.len(), 2, "no third flight: {blows:?}");
 }
 
 #[test]
@@ -956,9 +1029,10 @@ fn bursts_cones_lines_and_hexes_are_never_turned_back() {
     assert_eq!(severity(&w, w.player_id(), "weakened"), 0, "nothing back");
 }
 
-#[test]
-fn a_miss_by_parry_is_not_turned_back() {
-    // A touch (Parry counts against it), at a kobold with a foil and a shield.
+/// A touch (Parry counts against it) cast by the player at the reflecting kobold beside them,
+/// with a foil and a shield, the seed rigged to have its first blow come to `missed`: how many
+/// blows the kobold turned back.
+fn touched(missed: Strike) -> usize {
     let touch = "shape = \"touch\"\nresolution = \"touch\"\ndamage = \"1d6\"";
     let (mut w, kobold) = reflector(spell_content(touch, true), "wizard", 100);
     let content = w.content().clone();
@@ -967,69 +1041,101 @@ fn a_miss_by_parry_is_not_turned_back() {
     me.equipment = Default::default();
     give(&mut w, kobold, "wa_foil");
     give(&mut w, kobold, "wa_shield");
-    let (mut parried, mut blocked) = (0, 0);
-    for _ in 0..80 {
-        // Beside the player every time (a bolt turned back may drive them off).
-        let here = w.player_pos();
-        w.state.actors.get_mut(&kobold).expect("kobold").pos = Pos::new(here.x + 1, here.y);
-        *w.perception = crate::perception::Perception::compute(&w.state, &content, &mut w.lights);
-        w.spend_actions(kobold, &mut Vec::new());
-        let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
-        let back = blows.iter().filter(|b| b.0 == kobold).count();
-        match blows[0].2 {
-            BLOCKED => {
-                blocked += 1;
-                assert_eq!(back, 1, "{blows:?}");
-            }
-            Strike::Missed {
-                by: Some(Category::Parry),
-            } => {
-                parried += 1;
-                assert_eq!(back, 0, "{blows:?}");
-            }
-            _ => assert_eq!(back, 0, "{blows:?}"),
-        }
-    }
-    assert!(parried > 0 && blocked > 0, "{parried} {blocked}");
+    let here = w.player_pos();
+    w.state.actors.get_mut(&kobold).expect("kobold").pos = Pos::new(here.x + 1, here.y);
+    *w.perception = crate::perception::Perception::compute(&w.state, &content, &mut w.lights);
+    rig_cast(&mut w, kobold, "use:arcane_bolt", |blows| {
+        blows.first().is_some_and(|b| b.2 == missed)
+    });
+    let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
+    turned_back(&blows, kobold)
 }
 
 #[test]
-fn a_reflection_spends_no_more_mana_and_keeps_the_casters_climbed_dice() {
+fn a_touch_missed_by_parry_is_not_turned_back() {
+    let parried = Strike::Missed {
+        by: Some(Category::Parry),
+    };
+    assert_eq!(touched(parried), 0);
+}
+
+#[test]
+fn a_touch_blocked_by_the_shield_is_turned_back() {
+    assert_eq!(touched(BLOCKED), 1);
+}
+
+/// The reflecting kobold and a wizard of Intelligence 18 and Willpower 14.
+fn clever_caster() -> (World, ActorId) {
     let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 100);
     let mut all = crate::stats::PerStat::splat(10);
     all[crate::stats::Stat::Intelligence] = 18;
     all[crate::stats::Stat::Willpower] = 14;
     w.player_mut().stats = crate::stats::Stats::new(all, crate::stats::PerStat::splat(40));
+    (w, kobold)
+}
+
+#[test]
+fn the_casters_dice_climb_a_rung_at_intelligence_sixteen() {
+    let (w, _) = clever_caster();
     let content = w.content().clone();
     let bolt = content.spell(content.spell_id("arcane_bolt").expect("bolt"));
-    let me = w.state.player();
-    let cost = me.spell_cost(&content, bolt);
-    let roll = me.spell_roll(&content, bolt, crate::world::CastBy::Own);
+    let roll = (w.state.player()).spell_roll(&content, bolt, crate::world::CastBy::Own);
     assert_eq!(
         roll.map(|r| r.to_string()).as_deref(),
         Some("4d6"),
         "a rung up from 3d6"
     );
-    let mut most = 0;
-    let (home, spot) = (w.player_pos(), w.state.actors[&kobold].pos);
-    for _ in 0..400 {
-        // A force spell's critical drives either back (`spell_type.rs`).
-        w.player_mut().pos = home;
-        w.state.actors.get_mut(&kobold).expect("kobold").pos = spot;
-        w.spend_actions(kobold, &mut Vec::new());
-        let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
-        // Paid once (a turn's regeneration may come back already).
-        let mana = w.state.player().mana;
-        assert!(
-            mana >= 40 - cost && mana < 40,
-            "paid once: {mana} {blows:?}"
-        );
-        if blows.iter().any(|b| b.0 == kobold) {
-            let hurt = 10_000 - w.state.player().hp;
-            most = most.max(hurt);
-        }
-    }
-    assert!(most > 18, "past the unlifted dice: {most}");
+}
+
+#[test]
+fn a_reflection_spends_no_more_mana() {
+    let (mut w, kobold) = clever_caster();
+    let content = w.content().clone();
+    let bolt = content.spell(content.spell_id("arcane_bolt").expect("bolt"));
+    let cost = w.state.player().spell_cost(&content, bolt);
+    rig_cast(&mut w, kobold, "use:arcane_bolt", |blows| {
+        turned_back(blows, kobold) == 1
+    });
+    let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
+    assert_eq!(turned_back(&blows, kobold), 1);
+    // Paid once (a turn's regeneration may come back already).
+    let mana = w.state.player().mana;
+    assert!(mana >= 40 - cost && mana < 40, "paid once: {mana}");
+}
+
+#[test]
+fn a_reflected_bolt_rolls_the_casters_climbed_dice() {
+    // The way back is rigged to hit (a natural 22 or better, a threat not confirmed) and its
+    // four dice to come to more than the 18 the unlifted 3d6 could do; among the seeds that
+    // rig it, the first under which the kobold's shield blocks the bolt.
+    let (mut w, kobold) = clever_caster();
+    let player = w.player_id();
+    let back = format!(
+        "cast/strike/{}/{}",
+        w.state.actors.key(kobold),
+        w.state.actors.key(player)
+    );
+    let draws = w.state().draws.clone();
+    let second = w.state().time.seconds();
+    let high = |seed: u64| {
+        let mut r = draws.peek(seed, second, &back);
+        crate::combat::roll_natural(&mut r) >= crate::combat::SURE_HIT
+            && crate::combat::roll_natural(&mut r) == crate::combat::FUMBLE
+            && (0..4).map(|_| r.range(1, 6)).sum::<i32>() > 18
+    };
+    let seed = (0..10_000_000u64)
+        .filter(|&seed| high(seed))
+        .find(|&seed| {
+            let mut copy = w.clone();
+            copy.state_mut().seed = seed;
+            blocked_first(&cast_at_kobold(&mut copy, kobold, "use:arcane_bolt"))
+        })
+        .expect("a seed");
+    w.state_mut().seed = seed;
+    let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
+    assert_eq!(turned_back(&blows, kobold), 1, "{blows:?}");
+    let hurt = 10_000 - w.state.player().hp;
+    assert!(hurt > 18, "past the unlifted dice: {hurt}");
 }
 
 #[test]
@@ -1074,10 +1180,11 @@ fn reflection_draws_nothing_without_a_qualifying_rank() {
     assert_eq!(run(true), run(false));
 }
 
-#[test]
-fn a_creature_turns_the_players_wand_back_and_the_replay_verifies() {
-    // A champion with a knife, a shield, and Sword and Board 10, who fights; the player zaps a
-    // wand of scorching ray at it.
+/// A champion with a knife, a shield, and Sword and Board 10, who fights, four cells east of
+/// the player and their wand of scorching ray, readied; the player zaps it. The run's seed is
+/// the first (from 0) under which the champion's shield blocks the zap, so a replay starts from
+/// the same seed: the content, the world, and its replay.
+fn champion() -> (Arc<Content>, World, crate::replay::Replay) {
     let mut files = crate::world::magic::caster_tests::files();
     files.insert("data/objects/zz_wa_test.toml", OBJECTS);
     files.insert(
@@ -1099,28 +1206,42 @@ fn a_creature_turns_the_players_wand_back_and_the_replay_verifies() {
          carry = [\"wand_of_scorching_ray\"]\n",
     );
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut w = World::new(content.clone(), "wa_range", Some(5)).expect("world");
-    let champion = at(&w, 5, 1);
-    let mut replay = crate::replay::Replay::new(&w);
-    let mut apply = |w: &mut World, text: &str| {
-        for action in crate::action::parse_actions(text).expect("actions") {
-            w.apply(&action);
-            replay.push(&action, w);
+    let play = |seed: u64| {
+        let mut w = World::new(content.clone(), "wa_range", Some(seed)).expect("world");
+        let (player, champion) = (w.player_id(), at(&w, 5, 1));
+        let mut replay = crate::replay::Replay::new(&w);
+        let mut blocked = false;
+        for action in
+            crate::action::parse_actions("equip:missile_weapon:a fire:5,1").expect("actions")
+        {
+            let out = w.apply(&action);
+            replay.push(&action, &w);
+            blocked |= (out.events.iter()).any(|e| {
+                matches!(e, Event::Attacked { attacker, target, kind: AttackKind::Spell, strike: Some(BLOCKED), .. }
+                    if *attacker == player && *target == champion)
+            });
         }
+        (w, replay, blocked)
     };
-    apply(&mut w, "equip:missile_weapon:a");
-    for _ in 0..10 {
-        let Some(at) = w.state.actors.get(&champion).map(|a| a.pos) else {
-            break;
-        };
-        apply(&mut w, &format!("fire:{},{}", at.x, at.y));
-    }
+    let seed = (0..2000).find(|&s| play(s).2).expect("a seed");
+    let (w, replay, _) = play(seed);
+    (content, w, replay)
+}
+
+#[test]
+fn a_creature_turns_the_players_wand_back() {
+    let (_, w, _) = champion();
     assert!(
         (said(&w).iter())
             .any(|m| m == "The champion's shield turns your scorching ray back at you."),
         "{:#?}",
         said(&w)
     );
+}
+
+#[test]
+fn a_fight_with_a_reflection_replays_exactly() {
+    let (content, w, replay) = champion();
     let verified = crate::replay::Replay::from_json(&replay.to_json())
         .expect("json")
         .run(content)

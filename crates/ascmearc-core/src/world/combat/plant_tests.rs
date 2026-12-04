@@ -77,7 +77,7 @@ fn it_is_a_tower_shield_with_the_power() {
 }
 
 #[test]
-fn every_turn_in_place_adds_one_protection_without_cap_and_a_step_loses_it_all() {
+fn every_turn_in_place_adds_one_protection() {
     let mut w = world();
     bear(&mut w, eorthfaest());
     let base = protection(&w);
@@ -88,16 +88,37 @@ fn every_turn_in_place_adds_one_protection_without_cap_and_a_step_loses_it_all()
     run(&mut w, "wait*3");
     assert_eq!(turns(&w), Some(3));
     assert_eq!(protection(&w), base + 3);
-    // No cap.
-    run(&mut w, "wait*60");
+}
+
+#[test]
+fn the_protection_of_turns_in_place_has_no_cap() {
+    let mut w = world();
+    bear(&mut w, eorthfaest());
+    let base = protection(&w);
+    run(&mut w, "wait");
+    w.player_mut().planted.as_mut().expect("planted").turns = 62;
+    run(&mut w, "wait");
     assert_eq!(protection(&w), base + 63);
-    // A step: nothing.
+}
+
+#[test]
+fn a_step_loses_the_turns_in_place() {
+    let mut w = world();
+    bear(&mut w, eorthfaest());
+    let base = protection(&w);
+    run(&mut w, "wait*4");
     run(&mut w, "move:E");
     assert_eq!(turns(&w), Some(0));
     assert_eq!(protection(&w), base);
     run(&mut w, "wait");
     assert_eq!(protection(&w), base + 1);
-    // Put down, it is gone.
+}
+
+#[test]
+fn put_down_it_plants_nothing() {
+    let mut w = world();
+    bear(&mut w, eorthfaest());
+    run(&mut w, "wait*2");
     w.player_mut().equipment = Default::default();
     run(&mut w, "wait");
     assert_eq!(turns(&w), None);

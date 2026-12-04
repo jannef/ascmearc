@@ -288,17 +288,31 @@ fn out_of_range_or_with_someone_in_between_it_closes_in() {
 
 #[test]
 fn a_boulder_kills_and_the_player_who_sees_it_is_told() {
+    // The kobold of 1 hit point; the giant's throw at it, in the turn a wait passes, a 24.
     let mut w = world("##########\n#@.k...D.#\n##########\n");
-    let mut killed = false;
-    for _ in 0..10 {
-        run(&mut w, "wait");
-        let (_, mut actors) = w.ground_truth();
-        if !actors.any(|a| a.pos == Pos::new(3, 1)) {
-            killed = true;
-            break;
-        }
-    }
-    assert!(killed, "the kobold was crushed");
+    let kobold = (w.state.actors.values())
+        .find(|a| a.pos == Pos::new(3, 1))
+        .map(|a| a.id)
+        .expect("the kobold");
+    let giant = (w.state.actors.values())
+        .find(|a| a.pos == Pos::new(7, 1))
+        .map(|a| a.id)
+        .expect("the giant");
+    w.state.actors.get_mut(&kobold).expect("the kobold").hp = 1;
+    let label = format!(
+        "fight/strike/{}/{}",
+        w.state.actors.key(giant),
+        w.state.actors.key(kobold)
+    );
+    let at = w.state.time.seconds() + 6;
+    crate::test_support::rig_all_at(&mut w, at, [&label], |[mut r]| {
+        crate::combat::roll_natural(&mut r) == 24
+    });
+    run(&mut w, "wait");
+    assert!(
+        !w.state.actors.contains_key(&kobold),
+        "the kobold was crushed"
+    );
     let said = said(&w);
     let at = said
         .iter()
