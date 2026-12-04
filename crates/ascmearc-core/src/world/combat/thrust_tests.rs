@@ -60,6 +60,7 @@ static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
 /// The hall `level` (its scenario's name too) of seed `seed`, nobody but the player acting.
 fn world(level: &str, seed: u64) -> World {
     let mut w = World::new(CONTENT.clone(), level, Some(seed)).expect("world");
+    crate::test_support::noticed(&mut w);
     let player = w.player_id();
     for actor in w.state.actors.values_mut() {
         if actor.id != player {

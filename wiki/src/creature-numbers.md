@@ -105,8 +105,7 @@ and 950 to 1050 for the rank and file of a people (orcs, hobgoblins, drow, duerg
 These are the creatures with a craft for surprise.
 
 - Every creature makes [sneak attacks](sneak-attacks.md) as you do: it needs no skill for them.
-- Their **[spot](skills.md#skill-spot)** counts against you when you
-  [slip past](skill-uses.md#slipping-past) them in the dark.
+- Their **[spot](skills.md#skill-spot)** helps them [notice](skill-uses.md#being-noticed) you.
 - A creature that **lurks** waits where it stands for you to come beside it, until it is hurt (see
   [How creatures behave](creature-behaviour.md#what-they-do)).
 - A few creatures hit harder than anyone when they catch you unawares: their **sneak attack**

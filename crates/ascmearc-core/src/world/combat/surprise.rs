@@ -2,9 +2,9 @@
 //! found it unaware made aware of the attacker (the thief design, #2562: no initiative check, no
 //! status).
 //!
-//! - [`World::unaware`] is the one definition. A creature is unaware of an actor when it hunts
-//!   no one it has seen ([`crate::world::Mind::last_seen`] unset) and its eyes, by creature sight
-//!   ([`crate::sight`]), do not see the actor's cell now; asleep or disguised, whatever it sees.
+//! - [`World::unaware`] is the one definition. A creature is unaware of an actor when it does
+//!   not see it now ([`World::sees_now`]: its sight does not reach it, or it has not noticed it,
+//!   `notice.rs`), whatever it hunts; asleep or disguised, whatever it sees.
 //!   The player is unaware of a creature their last perception did not see and they have not
 //!   seen within `memory_turns` turns ([`crate::world::Mind::noticed`], set by [`World::mark_noticed`] in
 //!   the turn pipeline, and by [`World::caught_by`] for an attacker that caught them unawares: its
@@ -36,9 +36,9 @@ use crate::world::{ActorId, ActorKind, World, WorldState};
 pub(in crate::world) const FLAT_FOOTED: [Category; 2] = [Category::Dexterity, Category::Dodge];
 
 /// Creature `id`'s half of [`World::unaware`], of actor `other`: asleep or disguised, whatever
-/// it sees; else it hunts no one it has seen and has been slipped past, or its eyes do not see
-/// `other`'s cell now. False for anyone not a creature. A function of state (and the light
-/// masks), so the perception snapshot asks it too (Stalker's eye, `SeenActor::unaware`).
+/// it sees; else it does not see `other` now ([`sees_now`]), whatever it hunts. False for anyone
+/// not a creature. A function of state (and the light masks), so the perception snapshot asks it
+/// too (Stalker's eye, `SeenActor::unaware`).
 pub(crate) fn creature_unaware(
     state: &WorldState,
     content: &Content,
@@ -58,14 +58,28 @@ pub(crate) fn creature_unaware(
     if asleep || me.effects.hides(content) {
         return true;
     }
-    // Slipped past (`slip.rs`), it does not see the player though its darkvision would.
-    me.mind.last_seen.is_none()
-        && (super::slip::slipped(state, content, id, other)
-            || !sees_now(state, content, lights, id, other))
+    !sees_now(state, content, lights, id, other)
 }
 
-/// Whether creature `id`'s eyes see actor `other`'s cell now ([`World::sees_now`]).
+/// Whether creature `id` sees actor `other` now ([`World::sees_now`]): its sight reaches it and
+/// it knows it is there (`notice.rs::knows`: noticed, or not hostile).
 fn sees_now(
+    state: &WorldState,
+    content: &Content,
+    lights: &mut LightCache,
+    id: ActorId,
+    other: ActorId,
+) -> bool {
+    let (Some(me), Some(them)) = (state.actors.get(&id), state.actors.get(&other)) else {
+        return false;
+    };
+    super::notice::knows(state, content, me, them)
+        && sight_reaches(state, content, lights, id, other)
+}
+
+/// Whether creature `id`'s eyes see actor `other`'s cell now, by the rules of sight alone
+/// ([`World::sight_reaches`]).
+fn sight_reaches(
     state: &WorldState,
     content: &Content,
     lights: &mut LightCache,
@@ -131,9 +145,11 @@ impl World {
             .is_none_or(|turn| self.state.turn.saturating_sub(turn) > rules.memory_turns)
     }
 
-    /// Whether creature `id`'s eyes see actor `other`'s cell now, by creature sight
-    /// ([`crate::sight`]): within its sight radius, in its line of sight, light enough for its
-    /// eyes (the Transfixing stare asks it). Never for the player.
+    /// Whether creature `id` sees actor `other` now: its eyes see `other`'s cell by creature
+    /// sight ([`crate::sight`]: within its sight radius, in its line of sight, light enough for
+    /// its eyes) and it has noticed `other` or `other` is not hostile to it (`notice.rs`). Every
+    /// rule that asks whether a creature sees someone asks this (the Transfixing stare, a war
+    /// cry, ...). Never for the player.
     pub(in crate::world) fn sees_now(&mut self, id: ActorId, other: ActorId) -> bool {
         let World {
             state,
@@ -142,6 +158,18 @@ impl World {
             ..
         } = self;
         sees_now(state, content, lights, id, other)
+    }
+
+    /// Whether creature `id`'s eyes see actor `other`'s cell now by creature sight alone,
+    /// noticed or not: what an attack in its view needs to be noticed (`notice.rs`).
+    pub(in crate::world) fn sight_reaches(&mut self, id: ActorId, other: ActorId) -> bool {
+        let World {
+            state,
+            content,
+            lights,
+            ..
+        } = self;
+        sight_reaches(state, content, lights, id, other)
     }
 
     /// The player has just perceived the world: every creature they see now is one they have
@@ -248,8 +276,9 @@ impl World {
     /// (being struck reveals the attacker): the player has noticed `by` this turn, so its next
     /// attacks find them aware until the memory lapses ([`World::player_unaware`]); a creature
     /// hunts `by` from where it stands ([`crate::world::Mind::last_seen`]), leaving its routine
-    /// as it does when it sees a hostile (`ai.rs`). Asleep or disguised, the blow itself wakes
-    /// or reveals it (`den.rs`, `mimic.rs`).
+    /// as it does when it sees a hostile (`ai.rs`); it notices `by` by the attack itself
+    /// (`notice.rs::attack_noticed`). Asleep or disguised, the blow itself wakes or reveals it
+    /// (`den.rs`, `mimic.rs`).
     fn aware_of(&mut self, target: ActorId, by: ActorId) {
         let turn = self.state.turn;
         let Some(at) = self.state.actors.get(&by).map(|a| a.pos) else {

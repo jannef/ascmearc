@@ -279,7 +279,7 @@ mod tests {
         // Their own trained skills by skill id, with their values: no marks, nothing untrained.
         assert_eq!(
             value["skills"],
-            json!({ "appraise": 11, "detect_traps": 14, "disable_device": 14, "escape_artist": 10, "listen": 6, "negotiation": 9, "open_lock": 19, "search": 19, "spot": 9, "steal": 16, "stealth": 17, "tumble": 12 })
+            json!({ "appraise": 11, "bluff": 7, "detect_traps": 14, "disable_device": 27, "escape_artist": 9, "negotiation": 10, "open_lock": 17, "search": 10, "spot": 9, "steal": 17, "stealth": 12, "tumble": 16 })
         );
         assert!(json(&world, &[], false).get("state").is_none());
     }
@@ -291,17 +291,17 @@ mod tests {
             layer_rows(&world, Layer::Skills),
             [
                 "Appraise 11",
+                "Bluff 7",
                 "Detect traps 14",
-                "Disable device 14",
-                "Escape artist 10",
-                "Listen 6",
-                "Negotiation 9",
-                "Open lock 19",
-                "Search 19",
+                "Disable device 27",
+                "Escape artist 9",
+                "Negotiation 10",
+                "Open lock 17",
+                "Search 10",
                 "Spot 9",
-                "Steal 16",
-                "Stealth 17",
-                "Tumble 12"
+                "Steal 17",
+                "Stealth 12",
+                "Tumble 16",
             ]
         );
         assert_eq!(
@@ -382,7 +382,7 @@ mod tests {
         // Every actor's stats, then its trained skills with their marks and the ladder's die.
         assert!(
             actors[0].contains(
-                "stats St 10/24 Dx 13/24 To 10/24 In 12/24 Wi 12/24 Pr 9/24; skills appraise 11 (0 1d2), detect_traps 14 (0 1d2), disable_device 14 (0 1d2), escape_artist 10 (0 1d2), listen 6 (0 1d2), negotiation 9 (0 1d2), open_lock 19 (0 1d2), search 19 (0 1d2), spot 9 (0 1d2), steal 16 (0 1d2), stealth 17 (0 1d2), tumble 12 (0 1d2); \
+                "stats St 10/24 Dx 13/24 To 10/24 In 12/24 Wi 12/24 Pr 9/24; skills appraise 11 (0 1d2), bluff 7 (0 1d2), detect_traps 14 (0 1d2), disable_device 27 (0 1d2), escape_artist 9 (0 1d2), negotiation 10 (0 1d2), open_lock 17 (0 1d2), search 10 (0 1d2), spot 9 (0 1d2), steal 17 (0 1d2), stealth 12 (0 1d2), tumble 16 (0 1d2); \
                  nutrition 3600 (not_hungry)"
             ),
             "{}",
@@ -497,13 +497,14 @@ mod tests {
             json!({"id": "steal", "source": "skill", "aim": "a direction",
                    "unavailable": "no_target:mark"})
         );
-        // Below the hall's door: Listen is listed, and Pick lock may be used, in a direction.
+        // Below the hall's door: Pick lock may be used, in a direction (Listen too, for one
+        // trained in it: not this thief).
         for action in crate::action::parse_actions("move:N*3").expect("actions") {
             world.apply(&action);
         }
         let rows = layer_rows(&world, Layer::Abilities);
-        assert_eq!(rows[4], "Listen at a door (skill): a direction");
-        assert_eq!(rows[5], "Pick lock (skill): a direction");
+        assert_eq!(rows[4], "Pick lock (skill): a direction");
+        assert!(!rows.iter().any(|r| r.starts_with("Listen")), "{rows:?}");
         // The storeroom's small shield in hand: with no foe beside, there is nobody to bash.
         let walk = "open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*2 move:N \
                     pickup:a equip:off_hand:b";

@@ -283,6 +283,35 @@ fn a_quests_food_never_rots_away_from_the_pack() {
     );
 }
 
+/// #2739: nor from the floor: a quest's food dropped lies there, rotten, to be picked up again,
+/// while other food beside it rots away.
+#[test]
+fn a_quests_food_never_rots_away_from_the_floor() {
+    let mut files = files_with(&[]);
+    files.replace_in_table("quests", "target = \"apple\"", "target = \"bread\"");
+    let content = Arc::new(Content::load(&files).expect("test content is valid"));
+    let mut w = larder(&content);
+    run(&mut w, "pickup");
+    let bread = object(&w, "bread");
+    let at = (w.state.player().inventory.iter())
+        .position(|s| s.object == bread)
+        .expect("bread carried");
+    let letter = crate::action::letter(at).expect("a letter");
+    run(&mut w, &format!("drop:{letter}"));
+    assert!(find(&w, &underfoot(&w), "bread").is_some(), "dropped");
+    // Past the bread's ten days: still lying there, rotten.
+    run(&mut w, "skip:24h*11");
+    let pile = underfoot(&w);
+    let lying = find(&w, &pile, "bread").expect("still lying there");
+    assert_eq!(lying.count, 2);
+    assert_eq!(w.stage(lying), Some(Age::Gone));
+    run(&mut w, "pickup");
+    assert!(
+        find(&w, &w.state.player().inventory, "bread").is_some(),
+        "picked up again"
+    );
+}
+
 #[test]
 fn stacks_of_food_keep_the_oldest_age_when_they_join() {
     let (mut w, _) = carrying();
@@ -308,7 +337,11 @@ fn stacks_of_food_keep_the_oldest_age_when_they_join() {
 
 #[test]
 fn rotted_food_leaves_the_piles_of_other_levels_when_the_player_comes() {
-    let content = content();
+    // The showcase gardener's quest asks for a dagger in place of apples: a quest's apples would
+    // never rot away (#2739).
+    let mut files = files_with(&[]);
+    files.replace_in_table("quests", "target = \"apple\"", "target = \"dagger\"");
+    let content = Arc::new(Content::load(&files).expect("test content is valid"));
     let mut w = larder(&content);
     run(&mut w, "move:E*6");
     let arrived = w.time();

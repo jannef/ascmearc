@@ -23,7 +23,7 @@ weight = 55000
 stats = { strength = 19, dexterity = 22, toughness = 18, intelligence = 18, willpower = 18, presence = 18 }
 base_hp = 24
 # A scout's craft: it opens the throat of the unwary, and its sharp eye finds those who
-# would slip past it in the dark.
+# would creep past it unseen.
 skills = { spot = 50 }
 # Its blow on the unwary cuts one step deeper than anyone's (thief design §8.4).
 sneak = 1

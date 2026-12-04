@@ -228,6 +228,7 @@ mod tests {
             radius,
             hooded: None,
             hollow: false,
+            beacon: None,
             stability: Default::default(),
             fade: 0.0,
         }

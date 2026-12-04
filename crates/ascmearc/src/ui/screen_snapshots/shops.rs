@@ -64,7 +64,7 @@ cases! {
         scenario: "arena",
         // Pip's birth sign has gifts (#265): seed 3 is one where the fight still ends in his death.
         seed: Some(3),
-        actions: "use_tool wait*27",
+        actions: "use_tool wait*60",
         ..BASE
     },
     // The death remembered in the graveyard (#1137).
@@ -72,7 +72,7 @@ cases! {
         name: "death-screen-graveyard",
         scenario: "arena",
         seed: Some(3),
-        actions: "use_tool wait*27",
+        actions: "use_tool wait*60",
         graveyard: Some(GRAVEYARD),
         ..BASE
     },

@@ -196,3 +196,119 @@ fn the_save_keeps_the_ending() {
     assert!(back.run_over());
     assert_eq!(back.state_hash(), w.state_hash());
 }
+
+/// A kitted run of `character` (a chosen one, with a story) in the quarry with `seed`.
+fn kitted_quarry(character: &str, seed: u64) -> World {
+    let spec: crate::character::CharacterSpec = character.parse().expect("a character");
+    World::start_run(
+        crate::test_support::CONTENT.clone(),
+        "quarry",
+        Some(seed),
+        Some(&spec),
+        Some("Wulf"),
+        true,
+    )
+    .expect("a run")
+}
+
+/// The epilogue told as `w` ended, as the player reads it.
+fn epilogue(w: &World) -> Vec<String> {
+    let c = w.state.character.as_ref().expect("a character");
+    let told = &w.ending().expect("ended").told;
+    crate::background::retell_epilogue(&w.content, w.campaign(), c, told)
+}
+
+#[test]
+fn leaving_tells_the_epilogue() {
+    // A pinned sample per outcome: a loss on the cart road, and Stonebiter's victory. A pool
+    // edit that moves a line fails here: read the new epilogue before pinning it.
+    let mut w = kitted_quarry("dwarf,male,warrior", 3);
+    put_player(&mut w, ROAD);
+    w.apply(&Action::Depart);
+    let ids: Vec<String> = w
+        .ending()
+        .expect("ended")
+        .told
+        .iter()
+        .map(|t| t.id())
+        .collect();
+    assert_eq!(ids, ["crossing/empty_handed", "remembered/no_one_waiting"]);
+    assert_eq!(
+        epilogue(&w),
+        [
+            "You walked out of the quarry by the cart road with nothing to show for it, and \
+             nobody stopped you.",
+            // The opening story's `orphan` tag holds in the epilogue.
+            "Nobody waited for you at the end of the road, as nobody had at its start.",
+        ]
+    );
+    assert_eq!(w.perception().epilogue().len(), 2, "two paragraphs");
+    let mut w = kitted_quarry("dwarf,male,warrior", 3);
+    run(&mut w, "move:W pickup move:W move:W move:W move:W");
+    w.apply(&Action::Depart);
+    assert_eq!(w.ending().map(|e| e.id.as_str()), Some("stonebiters_road"));
+    assert_eq!(
+        epilogue(&w),
+        [
+            "You walked out of the quarry by the cart road with Stonebiter on your shoulder, and \
+             the carters stood aside.",
+            "Nobody waited for you at the end of the road, as nobody had at its start.",
+        ]
+    );
+    // The scenario's own character, without a story, is told the epilogue too (no opening tags,
+    // the chapters' default words).
+    let mut plain = quarry_at(ROAD);
+    assert!(
+        plain
+            .state
+            .character
+            .as_ref()
+            .is_some_and(|c| c.story.is_empty())
+    );
+    plain.apply(&Action::Depart);
+    let told: Vec<String> = plain
+        .ending()
+        .expect("ended")
+        .told
+        .iter()
+        .map(|t| t.id())
+        .collect();
+    assert_eq!(told, ["crossing/empty_handed", "remembered/plain"]);
+    assert_eq!(
+        epilogue(&plain)[1],
+        "Of home you said little, and of the quarry less."
+    );
+}
+
+#[test]
+fn a_replay_and_a_save_keep_the_epilogue() {
+    let mut w = kitted_quarry("human,female,thief", 9);
+    let mut replay = crate::replay::Replay::new(&w);
+    for action in crate::action::parse_actions("move:W pickup move:W move:W move:W move:W depart")
+        .expect("actions")
+    {
+        w.apply(&action);
+        replay.push(&action, &w);
+    }
+    let told = w.ending().expect("ended").told.clone();
+    assert!(!told.is_empty());
+    let (again, divergence) = replay
+        .play(crate::test_support::CONTENT.clone())
+        .expect("plays");
+    assert!(divergence.is_none(), "{divergence:?}");
+    assert_eq!(again.ending().map(|e| &e.told), Some(&told));
+    assert_eq!(again.state_hash(), w.state_hash());
+    let bytes = crate::save::encode(&w);
+    let back = crate::save::decode(&bytes, w.content.clone()).expect("loads");
+    assert_eq!(back.ending().map(|e| &e.told), Some(&told));
+    // A save naming an epilogue line the content lacks is refused (saves are pinned).
+    let mut files = ContentFiles::builtin();
+    let id = format!("id = \"{}\"", told[0].line);
+    files.edit_table("epilogue", |t| t.replace(&id, "id = \"renamed_line\""));
+    let renamed = Arc::new(Content::load(&files).expect("valid"));
+    let refused = crate::save::decode(&bytes, renamed)
+        .err()
+        .map(|e| e.to_string());
+    let why = format!("story line `{}` is not in this content", told[0].id());
+    assert!(refused.is_some_and(|e| e.contains(&why)));
+}

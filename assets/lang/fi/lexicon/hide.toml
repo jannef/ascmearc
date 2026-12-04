@@ -50,6 +50,7 @@
 "creature.beetle" = "kuori/26"
 "creature.bheur_hag" = "jään|kova/10 iho/1"
 "creature.black_gate" = "loitsittu/1*C reuna/9"
+"creature.black_pudding" = "virtaava/10 ruumis/41"
 "creature.black_shuck" = "kuollut/47 liha/9"
 "creature.bodach" = "kuihtunut/47 nahka/9*D"
 "creature.boggle" = "öljyinen/38 nahka/9*D"
@@ -85,6 +86,7 @@
 "creature.dread_wraith" = "aineeton/34*C hahmo/1"
 "creature.dread_wyrm" = { word = "luu/18", many = true }
 "creature.drowned_king" = "kuollut/47 liha/9"
+"creature.dryad" = "keijujen sulous/40"
 "creature.duergar_hulk" = "harmaa/17 nahka/9*D"
 "creature.dust_devil" = "kohiseva/10 tuuli/26"
 "creature.earth_elemental" = "kivi|ruumis/41"

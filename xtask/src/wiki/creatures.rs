@@ -1453,13 +1453,13 @@ pub(super) fn creature_size(content: &Content) -> String {
     by_family(content, &out)
 }
 
-/// The creatures with a craft for surprise, by name: their Spot against slipping past (read
+/// The creatures with a craft for surprise, by name: their Spot on their noticing check (read
 /// through `Actor::skill_effect`), whether they lurk, and their sneak multiplier when their own
 /// `sneak` raises it. Every creature sneak-attacks as the player does
 /// (`surprise::surprise_rules`).
 pub(super) fn creature_surprise(content: &Content) -> String {
     let mut out = String::from(
-        "| Creature | Spot | Against slipping past | Lurks | Sneak attack |\n\
+        "| Creature | Spot | To notice | Lurks | Sneak attack |\n\
          |---|---:|---:|:---:|:---:|\n",
     );
     // Everyone's sneak multiplier, which a creature's own `sneak` adds to.

@@ -267,7 +267,8 @@ above.
 | Skills, trained and untrained | `skills.md` (a skill: its row); what each gives: `skill-benefits.md` |
 | Skill rolls, skill marks | `skills.md#improving-a-skill` |
 | A skill's ladder (what it gives by value: Music's song degrees and difficulty, …) | `skill-benefits.md` |
-| Slipping past (a creature with darkvision, unlit) | `skill-uses.md#slipping-past` |
+| Noticing, being noticed, Hide, stillness, a busy watcher | `skill-uses.md#being-noticed` |
+| Beacon (the light you give off, against noticing) | `light.md#your-light-gives-you-away` |
 | Stealing | `skill-uses.md#stealing` |
 | Feinting (a lie in combat, Bluff's use) | `skill-uses.md#feinting` |
 | Intimidating (a threat at one foe) | `skill-uses.md#intimidating` |

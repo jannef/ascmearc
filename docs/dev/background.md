@@ -13,7 +13,7 @@ effects B5 (#707). Keep it current with the code, as CLAUDE.md says.
 | `content/background.rs` | The data: `Background { tiers, points, chapters }`, `Chapter` (with `ChapterWhen`, a chapter's own condition), `Line` (`StoryLine` outside), `When`, `Effect` (`StoryEffect`), `Marks`, `Tier` (`StoryTier`), `Tiers::of(roll, percent)`, `slots_of`; `Content::load_background` (after the kits: races, classes, skills, weapon skills, talents, objects, slots, the horoscope, and the campaigns are known) and every check. Tests: `content/background_tests.rs`. |
 | `background.rs` | The roll, pure: `Witness` (what conditions read) and `Witness::fits`, `tell(content, seed, &witness) -> Story { told, effects }`, `Rolled` (an effect with its dice rolled), `Told { chapter, line }` (saved), `retold` and `lines` (the story again from the content, each line a line of data, `story:<scope>.<chapter>.<line>`, with its slot words as `story_word:` lexicon ids, so it is told in the language shown; `docs/dev/localization.md` "Lines of data", #2062), `retell` (the same in English, the dumps' and tests'), `missing` (log lines for ids the content lost). Tests: `background_tests.rs`. |
 | `world/character/background.rs` | `World::tell_background` (from `start_run`), `apply_story` (one arm per effect kind), `story_gold`, `story_item`. Tests: `world/character/background_tests.rs`. |
-| `rng.rs` | `Rng::background(seed, spec, chapter)`: `background/<race>,<gender>,<class>/<chapter>`. |
+| `rng.rs` | `Rng::background(seed, spec, chapter)`: `background/<race>,<gender>,<class>/<chapter>`; `Rng::epilogue(seed, spec, chapter)`: `epilogue/<race>,<gender>,<class>/<chapter>`. |
 | `dump/story.rs`, `dump/json.rs` | The `story` layer, JSON `story` and `character.story`, the `actors` layer's `story …`. |
 | `crates/ascmearc/src/ui/chargen_screen.rs` | The summary's dim line under the kit, `FATE`: "Fate will have its say when you set out." (only with content that tells stories). |
 
@@ -24,7 +24,7 @@ common the rest) and `[points]` (what each effect kind is worth: only for the ti
 and the wiki; nothing counts a story's total). Its comments document every field.
 `assets/data/background/NN-<chapter>.toml` is one chapter a file in file-name order (`[chapter]`
 `id`, `name`, `paragraph` 1 to 4, slot `defaults`, and `when = { companion = true }` for a chapter
-told only to a witness with a kept beast, a companion or a familiar (`Witness::kept`; `false`: without one; a line's `when.familiar` reads `Witness::familiar`, the familiar's type, as `companion` reads the companion's; `Chapter::when`, `ChapterWhen::fits`);
+told only to a witness with a kept beast, a companion or a familiar (`Witness::kept`; `false`: without one; a line's `when.familiar` reads `Witness::familiar`, the familiar's type, as `companion` reads the companion's; `Chapter::when`, `Witness::fits_chapter`);
 `[[line]]`s), then a campaign's own in
 `assets/campaigns/<id>/data/background/` (read by `ContentFiles::table("background")` after the
 shared ones; `Chapter::campaign` from the path). A story told in campaign `c` is the shared
@@ -203,6 +203,48 @@ it is info page 9, "Story" ("Your story is not written." without one). No saved 
 no new `KeyCommand` (`Page(9)` exists). `--screen story` captures the opening screen. The
 character screen, the death screen, and the Characters screen show nothing of it (decision 6).
 Details: `docs/dev/screens.md`, "The story".
+
+## The epilogue (first victory V3, #2713; design `docs/design/first-victory.md` §7)
+
+A run that ends by an ending (`Action::Depart`, `docs/dev/campaign.md` "Endings") is told an
+epilogue: the same machinery a second time.
+
+- **Data**: `data/epilogue/NN-<chapter>.toml` and a campaign's `campaigns/<id>/data/epilogue/`,
+  the chapter format above, read through `ContentFiles::table("epilogue")` by the same parser
+  (`Content::load_epilogue`, after the endings, which its `when` names) into
+  `Background::epilogue` (`epilogue_for(campaign)`, `epilogue_chapter`; `Chapter::epilogue`).
+  Nothing without `data/background.toml`. An epilogue's line has **no `tier`** (drawn by weight
+  alone: every line is common), **no `effects`** (the run is over), and **no `set`**, and its
+  chapter no `defaults` (the words are the opening story's); an opening line must have its `tier`.
+- **The end's `when` keys** (`DeedsWhen`, on `When::deeds` and `ChapterWhen::deeds`, so a whole
+  chapter may ask them): `ending = [...]` (the row taken, any), `outcome = "victory"|"loss"`,
+  `slain = [...]` (unique creature types slain at any hand, `Quests::slain`, every one),
+  `faith = [...]` (`Actor::faith` at the end, any). Checked at load (a known ending, a unique
+  creature, a known faith) and refused in an opening chapter. `Witness::deeds` (`Deeds`) answers
+  them; `None` while the opening story is told, so none holds then.
+- **Told** by `background::tell_epilogue(content, seed, &witness, &opening)` from
+  `World::tell_epilogue` (in `depart`, before the ending is kept): the chapters drawn as `tell`
+  draws (`draw`, shared), each from `Rng::epilogue`; the witness is the character as the run ends
+  (age by the clock, band, skills, talents, kept beasts) with the end's `Deeds`, and the **tags the
+  opening story's lines set** (recomputed from `Character::story`) hold from the start. Told for
+  any run with a character (a scenario's own too: no tags, the chapters' default words). The ids
+  are saved as `Ending::told` (left out of saves and hashes while empty), so a replay's hashes and
+  `replay --verify` check them; `World::from_state` refuses a saved line the content lacks
+  (`background::unknown_epilogue_line`).
+- **Retold** by `background::epilogue_lines` (and `retold_epilogue`, `retell_epilogue`): each a
+  line of data `epilogue:<scope>.<line>`, its slot words the opening story's as its last chapter
+  left them (`Words`, the walk `lines` makes). Finnish in `assets/lang/fi/data/epilogue.toml`.
+- **Shown**: `PerceptionView::epilogue()` (paragraphs, as `story()`), for the end screen (#2711)
+  to set as the story screen does; the `story` dump layer after the story, JSON `epilogue` and
+  `ending.told`.
+- **Content**: the showcase's `crossing` (a line per cart-road ending) and `remembered` (Master
+  Brasswright slain, the Mynster's tithe, an orphan's, and a plain line with `{home}`); the
+  Ascmearc's chapters are V6's. The wiki's tables (`epilogue-crossing.md`, `epilogue-after.md`,
+  `epilogue-remembered.md`, the Ascmearc's) come from `xtask/src/wiki/background.rs`.
+- **Tests**: `content/background_tests.rs` (the list, every refusal both ways),
+  `background_tests.rs` (`the_epilogue_reads_what_the_end_did`,
+  `the_epilogue_starts_from_the_opening_story`), `world/levels/depart_tests.rs` (a pinned sample
+  per outcome, a replay and a save).
 
 ## Dumps
 

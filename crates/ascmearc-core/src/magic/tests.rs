@@ -1000,9 +1000,9 @@ fn skill_reader(effect: crate::skills::Effect) -> (&'static str, &'static str) {
             "world/fixtures/door.rs",
             include_str!("../world/fixtures/door.rs"),
         ),
-        S::Slip => (
-            "world/combat/slip.rs",
-            include_str!("../world/combat/slip.rs"),
+        S::Hide => (
+            "world/combat/notice.rs",
+            include_str!("../world/combat/notice.rs"),
         ),
         S::Lookout | S::Stalk | S::Evade => (
             "world/levels/encounter.rs",

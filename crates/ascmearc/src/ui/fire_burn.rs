@@ -21,20 +21,21 @@
 //!   as its burning terrain, then from its release as what the fire leaves; the mask paints
 //!   only what lies between. The fire's light and its embers' particles follow the game at once.
 //! - **The looks** are the data's colours: each burning terrain's background (the paint) and
-//!   glyph colour (the heat), the fire damage type's char (the scorching and the soot).
+//!   glyph colour (the heat), the fire damage type's char (the scorching and the soot). The
+//!   flames are not painted: they are glyph dabs over the paint (`fire_dabs.rs`, #2604), read
+//!   from the same field and clock ([`Fire::flaming`], [`Fire::texel`], [`Fire::now`]).
 //!
 //! Display only, from the perception only. With `motion` off, or without the file, there is no
 //! field: cells change whole at the turn's end, as the game has them. With `glow` off nothing
 //! glows (the front's heat, the embers); the colours stay.
 
-use super::flames;
 use crate::client::watch::Tracked;
 use crate::frontend::{
     BURN_LOOKS, Burn, BurnField, BurnLook, BurnMode, BurnParams, MAP_SPAN_MOST, MapTexel,
 };
 use crate::game::Game;
 use crate::render::grid::MapGrid;
-use crate::render::particles::{gradient, linear};
+use crate::render::particles::linear;
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Palette, Role};
 use ascmearc_core::content::{Content, FireLook, TerrainId};
@@ -88,6 +89,19 @@ impl Entry {
     fn release(&self) -> f64 {
         (self.out - self.before_out).max(self.hold())
     }
+}
+
+/// A burning cell of the field (`Fire::flaming`): where, what it burns as, and its moments
+/// (game seconds): it catches, holds (has caught all over), is released (shows what the fire
+/// leaves), and burns out.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Flaming {
+    pub(super) p: Pos,
+    pub(super) burning: TerrainId,
+    pub(super) catch: f64,
+    pub(super) out: f64,
+    pub(super) hold: f64,
+    pub(super) release: f64,
 }
 
 /// The display clock (game seconds): from `from` to `to` over `catch_up` real seconds from
@@ -217,6 +231,45 @@ impl Fire {
     /// each is drawn as.
     pub(super) fn shown(&self) -> &[(Pos, TerrainId)] {
         &self.shown
+    }
+
+    /// The shown time this frame (game seconds).
+    pub(super) fn now(&self) -> f64 {
+        self.d
+    }
+
+    /// Sets the shown time, as the clock would.
+    #[cfg(test)]
+    pub(super) fn set_now(&mut self, d: f64) {
+        self.d = d;
+    }
+
+    /// The burning cells of the field (burnt out and cooling too), for their flames' dabs.
+    pub(super) fn flaming(&self) -> impl Iterator<Item = Flaming> + '_ {
+        self.cells.iter().filter_map(|(&p, e)| match e.kind {
+            Kind::Burning { burning, .. } => Some(Flaming {
+                p,
+                burning,
+                catch: e.catch,
+                out: e.out,
+                hold: e.hold(),
+                release: e.release(),
+            }),
+            _ => None,
+        })
+    }
+
+    /// What the mask's texel at `p` holds: when it catches and burns out, and whether it is
+    /// fire (a burning cell or its next), not soot or a cell beside the fire (which hold
+    /// moments later than the fire's beside them, so the fire never leaks into them).
+    pub(super) fn texel(&self, p: Pos) -> (f64, f64, bool) {
+        match self.cells.get(&p) {
+            Some(e) => (e.catch, e.out, e.kind != Kind::Soot),
+            None => {
+                let (catch, out) = self.beside.get(&p).copied().unwrap_or((self.g, self.g));
+                (catch, out, false)
+            }
+        }
     }
 
     /// How much of its standing flames (`flames.rs`) a cell in sight shows, 0 or 1: none on
@@ -526,9 +579,9 @@ impl Fire {
         };
     }
 
-    /// The looks: each burning terrain's paint (its background), heat (its glyph colour), and
-    /// flame (its flames'), over the fire damage type's char; then soot's, on a floor and on a
-    /// wall's face.
+    /// The looks: each burning terrain's paint (its background) and heat (its glyph colour), over
+    /// the fire damage type's char, and no flame (its flames are dabs: `fire_dabs.rs`); then
+    /// soot's, on a floor and on a wall's face.
     fn table(
         &self,
         content: &Content,
@@ -553,12 +606,7 @@ impl Fire {
             to.paint = rgb(def.bg, Role::Bg);
             to.hot = rgb(def.fg, Role::Fg);
             to.glow = def.glow;
-            // Its flames' colour at their heat (`flames.rs`), as they draw it.
-            if let Some(flames) = (def.flames.as_deref()).and_then(|id| content.effect(id)) {
-                let paint = |c| palette.apply(c, Role::Fg);
-                let c = gradient(&flames.colors, 1.0 - flames::HEAT, paint);
-                to.flame = [c.red, c.green, c.blue].map(|v| v * look.flame);
-            }
+            // No flame painted: the flames are dabs (`fire_dabs.rs`, #2604).
         }
         table[usize::from(SOOT)].soot = look.soot;
         table[usize::from(SOOT_WALL)].soot = look.soot_wall;

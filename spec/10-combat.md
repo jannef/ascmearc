@@ -58,8 +58,8 @@ Part of the design document; the index is [`specification.md`](../specification.
 - "Unaware" has one definition and is asked of every attack.
 - Then aware: the target of a sneak attack is aware of its attacker afterwards (being struck reveals the attacker); a multi-attack, after its last blow. There is no initiative check and no Surprised status, and a hidden trap surprises nobody.
 - An ambushing party on the overworld acts before the player has noticed it: each member's first attack is a sneak attack, with no check.
-- An invisible player sneak-attacks a creature that was not already hunting them; struck, it hunts them.
-- Slipping past: a creature that would see the player only by darkvision makes one contest against them, once. If the player wins, it treats them as unseen until the light, an attack, harm, or time ends the slip.
+- A creature is unaware of an attacker it does not see now: not noticed, or out of its sight (the dark beyond its darkvision, invisible), whatever it hunts. So an invisible player sneak-attacks a creature with every blow, and so does one in the dark beyond a creature's darkvision that had noticed them and lost sight of them.
+- Noticing: every actor notices every other by one check, per pair, every look. The watcher rolls 2d12 + Willpower + Notice against a base plus the hider's passive: Dexterity, Hide, distance, the light on its cell but its own, its own light as a beacon, a busy watcher, stillness after a wait. No automatic results. A non-hostile is noticed with no check; an attacker is noticed by its target and by every hostile in sight of it. A noticed actor unseen for some turns is forgotten.
 - How an attack found its target is told after the fact, in the attack's own words, never as a roll.
 - Stalker's eye shows which creatures are unaware. That is computed only for a player who has it, so nothing leaks.
 

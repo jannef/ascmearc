@@ -82,7 +82,10 @@ fn world_of(f: &Fixture) -> World {
         "name = \"T\"\nstart_level = \"test_top\"\nhp = 100\n",
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test_top", None).expect("world")
+    let mut w = World::new(content, "test_top", None).expect("world");
+    // Each creature has looked and noticed the player (`notice.rs`).
+    crate::test_support::noticed(&mut w);
+    w
 }
 
 fn world() -> World {
@@ -221,12 +224,11 @@ fn a_slowed_one_follows_and_pays_for_it() {
 }
 
 #[test]
-fn one_that_was_slipped_past_stays() {
+fn one_that_has_not_noticed_the_player_stays() {
     let mut w = world();
     let k = beside(&w);
-    let turn = w.state.turn;
     let actor = w.state.actors.get_mut(&k).expect("kobold");
-    actor.mind.missed = Some(turn);
+    actor.noticed.clear();
     actor.mind.last_seen = None;
     run(&mut w, "descend");
     assert_eq!(w.state.actors[&k].level, "test_top");

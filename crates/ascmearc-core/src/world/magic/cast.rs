@@ -1146,7 +1146,7 @@ impl World {
                 let unseen = self.sneaks(by, target, unaware || dark.is_some(), missile);
                 // How the spell found its target is told in its words (`surprise.rs`).
                 let caught = self.caught_by(by, target, unaware);
-                self.attacked_near(by, target);
+                self.attack_noticed(by, target);
                 let struck = self.target_against(target, missile);
                 let struck = self.flat_footed(target, unaware, struck);
                 let struck = World::caught_in_light(dark, struck);

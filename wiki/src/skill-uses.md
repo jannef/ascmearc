@@ -1,33 +1,56 @@
 # Using your skills
 
 Some [skills](skills.md) do more than add to a roll: they let you do something. This page explains those
-uses: slipping past a creature in the dark, stealing, feinting, threatening, treating wounds and
+uses: staying unnoticed, stealing, feinting, threatening, treating wounds and
 poison, making arrows, whittling a better bow, and foraging for food. Most are used from the
 [abilities menu](abilities.md) (`a`); a feint comes with your attacks. Where a section says "the benefits table", it means the table under
 [What skills give](skill-benefits.md).
 
-## Slipping past
+## Being noticed
 
-Most [creatures](creatures.md) see a few cells into any darkness ([darkvision](vision.md#the-four-types)), so standing unlit beside one is
-no hiding place by itself. But the first time a creature that is not hunting you would see you
-**only** by its darkvision, it does not notice you at once. That means your cell is too dark for
-its eyes: no [lantern](lantern.md), no fire, no sky lighting you. You get one try to slip past it.
+A [creature](creatures.md) sees you only once it has **noticed** you. Every time it looks
+around (each of its actions, every turn), it makes a check for each foe it could see that it has
+not noticed yet. The same rule works for everyone: a creature looks for its other foes, and for
+your allies, exactly as it looks for you.
 
-It is a contest with the same dice on both sides. You roll 2d12 plus your [Dexterity](stats.md#stat-dexterity) [modifier](stats.md#modifiers) plus
-what your [Stealth](skills.md#skill-stealth) gives (the benefits table). The creature rolls 2d12 plus its [Willpower](stats.md#stat-willpower) modifier
-plus its [Spot](skills.md#skill-spot), if it has any. A tie is yours. Your **edge** is the difference between the two sides:
+The watcher rolls 2d12, adds its [Willpower](stats.md#stat-willpower) [modifier](stats.md#modifiers) and
+what its [Spot](skills.md#skill-spot) gives, and notices you if the total reaches a small base number plus your
+**passive**. No roll is sure either way: only the numbers decide. Your passive adds up:
 
-{{#include generated/slipping-past.md}}
+- your [Dexterity](stats.md#stat-dexterity) modifier and your **Hide**: what your
+  [Stealth](skills.md#skill-stealth) gives (the benefits table);
+- **distance**: nothing at 3 cells, less up close, more farther off;
+- **the light on your cell**, from every light but your own, as the watcher's
+  [eyes](vision.md#the-four-types) take it: a little help in the dark, more and more against you the
+  brighter it is;
+- **your own light**: a [lantern](lantern.md), a torch, a glowing thing, a spell's glow makes you a
+  **beacon**. It takes points off, and while you give off light you get neither the dark's help nor
+  the distance's;
+- **a busy watcher**: one that has seen another foe it noticed in the last few turns is easier to
+  creep past;
+- **stillness**: if your last action was a wait (`s`, and every turn of searching `S` or
+  [resting](resting.md) `b`), you are harder to notice.
 
-- **Unseen**: it does not see you while you stay in the dark. It goes about its business, walks
-  past, or comes to look into the [footsteps](hearing.md#what-makes-noise) it heard and arrives beside you none the wiser. It has
-  not seen you, so your first blow at it is a [sneak attack](sneak-attacks.md). It notices you when you step into
-  light it can see by (or light your [lantern](lantern.md)), when you attack it or anything else while it can see
-  you, when it is hurt, or when the time in the table has passed.
-- **Seen**: it hunts you as any creature would. You get no second try until it gives up the hunt.
+{{#include generated/noticing.md}}
 
-Nothing tells you which it was: a creature that did not notice you gives no sign. Creatures never
-slip past you.
+Untrained, you are seen almost at once: the base is low, so it takes Stealth to hide. A creature
+that fails the check does not see you this time, and looks again at its next action. Once it has
+noticed you it keeps you in mind while it sees you, and forgets you some turns after it last saw
+you.
+
+It notices you with no check when you attack it, or attack anyone while it can see you. Being
+hurt by anything else (a [trap](traps.md), a third foe) reveals no one. While it has not noticed
+you, it is unaware of you: your blow at it is a [sneak attack](sneak-attacks.md#unaware).
+
+Nothing tells you whether a creature has noticed you, unless you have
+[Stalker's eye](class-ranger.md#talent-stalkers-eye). Each look you stay unnoticed by trains your
+Stealth.
+
+> **Example: a thief creeps up on a goblin.** A thief with Dexterity 12 and Stealth 17 stands
+> beside a goblin in the dark. Her passive is +1 for Dexterity, +12 for Stealth, −4 for being
+> beside it, and +2 for the dark: +11. The goblin, with Willpower 8 (a −1 modifier), must roll
+> 4 + 11 + 1 = 16 or more on 2d12: 45 of the 144 rolls, so it notices her **31.2%** of the
+> time, at each of its looks.
 
 ## Stealing
 

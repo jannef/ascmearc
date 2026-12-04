@@ -6,7 +6,7 @@
 //! **Who** ([`World::stair_followers`], asked before the player leaves: awareness reads the
 //! level's light and walls): a creature at Chebyshev distance 1, hostile to the player and not
 //! befriended ([`World::stance`], `beast_friend.rs`), not unaware of them (`surprise.rs`: asleep,
-//! disguised, slipped past, or not seeing them). Never one the rules keep still or out of action,
+//! disguised, or not seeing them: not noticed, `notice.rs`). Never one the rules keep still or out of action,
 //! read from its statuses' data: one that `sleeps` (Asleep), `hides` (Disguised), `blocks` steps
 //! (Held, Webbed, Pinned), is `flat_footed` (Stunned), or `flees` (Frightened). Never
 //! one of a type that keeps its place: `budge` other than `always` (`off_post`, a shopkeeper,

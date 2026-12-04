@@ -145,8 +145,8 @@ and `PerceptionView::stance`; `docs/dev/progression.md`). The AI is `world/creat
 (look → fight → search the last seen spot → look into the newest unseen noise → back to the post →
 patrol), paths `world/creatures/path.rs` (A*, fixed tie-breaks), and per-creature memory `Mind` on `Actor`
 (saved, hashed; its `noticed` is the player's half of awareness, set by perception, not the AI:
-docs/dev/surprise.md; its `missed`, the turn the player slipped past it, is set at the look by
-`slip::looks_at`, the AI's one random draw, docs/dev/surprise.md). Creature sight is `sight.rs`: the player's rules computed per creature, only for
+docs/dev/surprise.md). Beside it, `Actor::noticed`, the actors it has noticed, filled at the look by
+`notice::looks_at`'s check, the AI's one random draw (docs/dev/surprise.md "Noticing"). Creature sight is `sight.rs`: the player's rules computed per creature, only for
 cells where hostiles stand (nearest first, line of sight only out to that distance, darkvision
 before light, bounce light only when needed); it must stay equal to the player's perception —
 `light_tests::check_creature_sight` compares `sight::light` with the perceived light on every

@@ -287,10 +287,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
             let talk = if a.id == player {
                 talk
             } else {
-                // Slipped past in the dark (`slip.rs`): when, while it lasts.
-                let aware = if probe.slipped_past(a.id, player) {
-                    "slipped past"
-                } else if probe.unaware(a.id, player) {
+                let aware = if probe.unaware(a.id, player) {
                     "unaware of player"
                 } else {
                     "aware"
@@ -305,10 +302,22 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
                 } else {
                     aware
                 };
-                match a.mind.missed {
-                    Some(turn) => format!("{talk}; {aware}, missed turn {turn}"),
-                    None => format!("{talk}; {aware}"),
-                }
+                format!("{talk}; {aware}")
+            };
+            // Whom it has noticed, and the turn it last saw each (`notice.rs`); whether it is
+            // still (its last action a wait).
+            let talk = if a.noticed.is_empty() {
+                talk
+            } else {
+                let seen: Vec<String> = (a.noticed.iter())
+                    .map(|(key, turn)| format!("{key} turn {turn}"))
+                    .collect();
+                format!("{talk}; noticed {}", seen.join(", "))
+            };
+            let talk = if a.waited {
+                format!("{talk}; still")
+            } else {
+                talk
             };
             // The player's background story by ids.
             let talk = match world.state().character.as_ref().filter(|_| a.id == player) {

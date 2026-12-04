@@ -1,0 +1,20 @@
+# The test world's epilogue (never shipped): told as a run leaves by the quarry's cart road
+# (`data/endings/quarry.toml`), so tests, dumps, and replays see an epilogue. The format is the
+# background's chapters' (docs/dev/background.md "The epilogue"): no `tier`, `effects`, or `set`;
+# `when` may also ask `ending`, `outcome`, `slain`, and `faith`.
+[chapter]
+id = "crossing"
+name = "The crossing"
+paragraph = 1
+
+[[line]]
+id = "empty_handed"
+weight = 1
+text = "You walked out of the quarry by the cart road with nothing to show for it, and nobody stopped you."
+when = { outcome = "loss" }
+
+[[line]]
+id = "with_stonebiter"
+weight = 1
+text = "You walked out of the quarry by the cart road with Stonebiter on your shoulder, and the carters stood aside."
+when = { ending = ["stonebiters_road"] }

@@ -1,6 +1,6 @@
 //! Surprise and sneak attacks (`data/surprise.toml`): the
-//! rules' numbers and the Lurking status, the sneak multiplier's sources, the slip ladder, and
-//! what has no vitals. The slip contest's odds are `skills::slipping_past`, the creatures' craft
+//! rules' numbers and the Lurking status, the sneak multiplier's sources, Stealth's Hide ladder,
+//! and what has no vitals. The noticing check's odds are `skills::noticing`, the creatures' craft
 //! `creatures::creature_surprise`.
 
 use super::util::{Term, capital, link};
@@ -47,8 +47,8 @@ fn talents_with(content: &Content, pick: impl Fn(&TalentEffect) -> Option<i32>) 
 }
 
 /// The rules' numbers: how much a sneak attack multiplies, how far a missile still
-/// sneak-attacks, how long the player stays aware of a creature, how long a slip lasts, and
-/// Lurking.
+/// sneak-attacks, how long the player stays aware of a creature and a creature keeps them
+/// noticed, and Lurking.
 pub(super) fn surprise_rules(content: &Content) -> String {
     let Some(rules) = content.surprise() else {
         return "Nothing is a sneak attack.\n".into();
@@ -82,14 +82,13 @@ pub(super) fn surprise_rules(content: &Content) -> String {
         "| How long you stay aware of a creature you have seen | {} turns |",
         rules.memory_turns
     );
-    let stalk = match rules.slip_turns {
-        Some(turns) => format!("{turns} turns at most"),
-        None => "nobody slips past anyone".into(),
-    };
-    let _ = writeln!(
-        out,
-        "| How long a creature you slipped past stays blind to you | {stalk} |"
-    );
+    if let Some(notice) = rules.notice {
+        let _ = writeln!(
+            out,
+            "| How long a creature keeps you in mind once it no longer sees you | {} turns |",
+            notice.memory_turns
+        );
+    }
     if let Some(lurking) = content.status_id("lurking").map(|id| content.status(id)) {
         let _ = writeln!(
             out,
@@ -152,13 +151,13 @@ pub(super) fn sneak_sources(content: &Content) -> String {
 /// The skill values the ladders show.
 const LADDER_VALUES: [u16; 13] = [1, 10, 25, 50, 75, 100, 125, 150, 175, 200, 250, 300, 400];
 
-/// What Stealth's slip gives by value: the slip contest's bonus.
+/// What Stealth's hide gives by value: Hide on the noticing check.
 pub(super) fn surprise_ladders(content: &Content) -> String {
-    let Some((id, name, b)) = benefit(content, Effect::Slip) else {
-        return "No skill helps you slip past.\n".into();
+    let Some((id, name, b)) = benefit(content, Effect::Hide) else {
+        return "No skill helps you stay unnoticed.\n".into();
     };
     let mut out = format!(
-        "| Value | {}: slipping past |\n|---:|:---:|\n",
+        "| Value | {}: Hide |\n|---:|:---:|\n",
         link(Term::Skill, id, name)
     );
     for value in LADDER_VALUES {
@@ -214,7 +213,7 @@ mod tests {
     fn the_ladders_and_rules_read_the_data() {
         let content = ascmearc_assets::content().expect("content");
         let ladders = surprise_ladders(&content);
-        assert!(ladders.contains("| 100 | +8 |"), "{ladders}");
+        assert!(ladders.contains("| 100 | +16 |"), "{ladders}");
         let sources = sneak_sources(&content);
         assert!(sources.contains("| Everyone | ×2 |"), "{sources}");
         assert!(

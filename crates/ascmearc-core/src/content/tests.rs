@@ -445,6 +445,7 @@ fn builtin_skills_and_who_trains_them() {
         class("thief"),
         [
             "appraise",
+            "bluff",
             "detect_traps",
             "disable_device",
             "escape_artist",

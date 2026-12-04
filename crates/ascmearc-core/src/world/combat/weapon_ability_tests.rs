@@ -211,6 +211,7 @@ fn content(map: &str, abilities: bool) -> Arc<Content> {
 /// (what they do comes of the triggers alone).
 pub(super) fn world(map: &str) -> World {
     let mut w = World::new(content(map, true), "wa_yard", None).expect("world");
+    crate::test_support::noticed(&mut w);
     let content = w.content().clone();
     for actor in w.state.actors.values_mut() {
         if content.creature(actor.creature).speed == 100 {

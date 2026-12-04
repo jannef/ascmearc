@@ -162,7 +162,7 @@ made on the first chat (or ask), on its own stream, so the encounter rolls are u
 - The player's lookout: Willpower modifier + talents' Willpower checks + `lookout` + Alert's
   `notice`, against `difficulty` + the lead type's `stalk` + cover + the dark (night or twilight,
   halved for a player with darkvision) + rain. Willpower, not the design's Intelligence: the
-  passive notice (`search.rs::notice_hidden`) and the slip contest are Willpower in the code,
+  passive notice (`search.rs::notice_hidden`) and the noticing check are Willpower in the code,
   and Alert needs Willpower 12.
 - The party's: the lead type's Willpower modifier + its `lookout` (Spot's), against
   `difficulty` + the player's `stalk` + cover + the dark only for a lead without darkvision +
@@ -185,8 +185,8 @@ ambushed `ambushed` around them, the lead toward the edge; a failed evade `close
 edge. Every cell is the nearest free one to its mark among those reachable on foot from A
 (walkable, not water). The party is made by `make_creature` (`rolls_gear`: `gear/<actor id>`)
 and recorded as a `Party` (`WorldState::parties`). Awareness: a fight, a failed evade, ambushed:
-`Mind::last_seen` the player's cell; lying in wait: `Mind::missed` the turn (slipped past: unaware
-until hurt, the slip lapses, or their eyes find the player lit, `slip.rs`) and one normal
+`Mind::last_seen` the player's cell and `Actor::noticed` the player; lying in wait: nothing
+noticed (unaware until a look of theirs notices the player, `notice.rs`) and one normal
 action of energy debt; every member's `Mind::noticed` the turn, so the player is never caught
 unawares by one of them later. Ambushed: no member is `noticed` and nothing is perceived until
 `run_turn` of one normal action (the party's head start) is done, so each member's first attack

@@ -172,22 +172,21 @@ mod tests {
         let world = showcase();
         let screen = SkillsScreen::new(Some(&world.perception()));
         let text = drawn(&screen, 80, 30).join("\n");
-        // The showcase's human thief: the class's skills, one of them raised by being human, and
-        // Listen, one the class may start with.
+        // The showcase's human thief: the class's skills, one of them raised by being human.
         for expected in [
             " Skills ",
             "> Appraise           11  ────",
+            "  Bluff               7  ────",
             "  Detect traps       14  ────",
-            "  Disable device     14  ────",
-            "  Escape artist      10  ────",
-            "  Listen              6  ────",
-            "  Negotiation         9  ────",
-            "  Open lock          19  ────",
-            "  Search             19  ────",
+            "  Disable device     27  ────",
+            "  Escape artist       9  ────",
+            "  Negotiation        10  ────",
+            "  Open lock          17  ────",
+            "  Search             10  ────",
             "  Spot                9  ────",
-            "  Steal              16  ────",
-            "  Stealth            17  ────",
-            "  Tumble             12  ────",
+            "  Steal              17  ────",
+            "  Stealth            12  ────",
+            "  Tumble             16  ────",
             "Judging what a thing is worth and what it is",
             "made of.",
             "↑↓ choose   A or Esc close",
@@ -195,7 +194,7 @@ mod tests {
             assert!(text.contains(expected), "{expected:?} in\n{text}");
         }
         // Untrained skills are not there; neither is a number but the values.
-        for hidden in ["Bluff", "Athletics", "Swim", "marks", "%", "+"] {
+        for hidden in ["Listen", "Athletics", "Swim", "marks", "%", "+"] {
             assert!(!text.contains(hidden), "{hidden:?} in\n{text}");
         }
     }

@@ -26,7 +26,17 @@ const ROOM: &str = "\
 /// The built-in content with [`ROOM`]; the player (a witch) carries nothing and has Alchemy at
 /// `value`.
 fn world(value: u16) -> World {
+    world_asking(value, None)
+}
+
+/// [`world`], the showcase gardener's quest asking for `asking` in place of apples when given (a
+/// fixed quest: its object is kept from the start, `untakeable.rs`).
+fn world_asking(value: u16, asking: Option<&str>) -> World {
     let mut files = ContentFiles::builtin();
+    if let Some(object) = asking {
+        let target = format!("target = \"{object}\"");
+        files.replace_in_table("quests", "target = \"apple\"", &target);
+    }
     files.insert(
         "levels/test_still.toml",
         &format!(
@@ -395,6 +405,19 @@ fn a_brew_is_refused_with_no_time_without_the_herbs_or_beyond_skill() {
         .collect();
     w.player_mut().skills = rest.into_iter().collect();
     assert!(w.perception().recipes(id).is_empty());
+}
+
+/// #2739: a recipe never uses up a quest's object (`untakeable.rs`): the brew is refused with no
+/// time, the herbs kept.
+#[test]
+fn a_quests_herbs_are_never_brewed() {
+    let mut w = world_asking(20, Some("moonwort"));
+    give(&mut w, "moonwort", 2);
+    let start = w.state.time;
+    apply(&mut w, "craft:potion_of_healing");
+    assert_eq!(said(&w, 0), "You keep 2 sprigs of moonwort for a quest.");
+    assert_eq!(w.state.time, start);
+    assert_eq!(pack(&w), ["2 sprigs of moonwort"]);
 }
 
 #[test]

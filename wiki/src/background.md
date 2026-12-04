@@ -161,4 +161,21 @@ witch's start.
 
 {{#include generated/background-road.md}}
 
+## The epilogue
+
+A run that ends by leaving, not by death, is told an epilogue: a few more sentences, one for each
+of its chapters, about what became of you. It is shown on the screen that ends the run.
+
+Each sentence is chosen as the story's are, by [weight](#every-sentence) among those that fit, but
+it has no kind: none is rarer than another, and none gives you anything. Besides what the story's
+sentences ask, an epilogue's sentence may ask how the run ended:
+
+- which way you left, and whether that was a victory or a loss;
+- which unique creatures were slain, by your hand or another's;
+- the [faith](character.md#your-faith) you follow at the end.
+
+It reads you as you are at the end: your age, your alignment, your skills and talents then. It
+also remembers your story. The tags your youth set still hold, so an epilogue can answer how you
+began, and `{guardian}`, `{home}`, and `{trade}` are the words your story chose.
+
 See also: [Horoscope](horoscope.md), [Starting kit](starting-kit.md), and [Talents](talents.md).

@@ -12,7 +12,8 @@
 #   mark          when it earns training marks: a list of { on = USE, chance = PERCENT }, a mark
 #                 with that chance (1 to 100) on each such use, so skills used often do not race
 #                 ahead. Uses: "sneak" (a step within earshot of a creature that could hear it,
-#                 before stealth made it quieter), "hear" (hearing something new: a sound that is
+#                 before stealth made it quieter, or a creature's look you stay unnoticed by,
+#                 surprise.toml [notice]), "hear" (hearing something new: a sound that is
 #                 news), "search" (a turn spent searching, whatever it finds), "spot" (noticing
 #                 something hidden in passing, not a trap), "find_trap" (finding a hidden trap,
 #                 searching or in passing), "disarm" (an attempt to disarm a trap, whatever
@@ -77,8 +78,8 @@
 #                 hour, of telling in words how fresh a corpse or food is; the skills' add up,
 #                 trained only), "kick"
 #                 (points added to the Strength a kick at a closed door is rolled against, at most
-#                 40), "slip" (points added to slipping past a creature that would see you by
-#                 darkvision alone, at most 20: surprise.toml [slip]), "steal" (points added to stealing from someone, at most 20; trained, a
+#                 40), "hide" (points added to the hider's side of a watcher's noticing check, at
+#                 most 20: surprise.toml [notice]), "steal" (points added to stealing from someone, at most 20; trained, a
 #                 skill with it lets you steal at all: rules/steal.toml), "heal" (points added to
 #                 treating your bleeding, poison, or a disease, at most 20; trained, a skill with
 #                 it lets you treat them at all: the Heal ability), "pick" (points added to

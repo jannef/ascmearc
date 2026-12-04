@@ -41,7 +41,7 @@ not come if it is:
   [webbed](status-list.md#status-webbed), [pinned](status-list.md#status-pinned),
   [stunned](status-list.md#status-stunned), or
   [frightened](status-list.md#status-frightened);
-- [slipped past](skill-uses.md#slipping-past) or otherwise unaware of you;
+- one that has not [noticed](skill-uses.md#being-noticed) you, or is otherwise unaware of you;
 - a [mimic](mimics.md), a creature that [lurks](creature-behaviour.md#what-they-do) and has not been hurt,
   one rooted to its place, a [shopkeeper](shops.md), or someone you can [talk](npcs.md) to by name;
 - out of room. Only the cells right beside where you arrive will do, your

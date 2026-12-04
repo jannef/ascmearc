@@ -1,10 +1,11 @@
 # Surprise (#681). Optional: without it nothing is a sneak attack and the player is never unaware.
 #
-# Unaware: a creature that hunts no one and does not see the attacker now (asleep, or a mimic in
-# disguise, whatever it sees); the player, of a creature they do not see now and have not seen
-# within `memory_turns` turns. An attack that finds its target unaware is a sneak attack
-# (`[sneak]` below) and is rolled without the target's Dexterity and Dodge; afterwards the target
-# is aware of the attacker (the thief design, #2562): no check of its own, no status.
+# Unaware: a creature that does not see the attacker now, by its sight and its noticing
+# (`[notice]` below), whatever it hunts (asleep, or a mimic in disguise, whatever it sees); the
+# player, of a creature they do not see now and have not seen within `memory_turns` turns. An
+# attack that finds its target unaware is a sneak attack (`[sneak]` below) and is rolled without
+# the target's Dexterity and Dodge; afterwards the target is aware of the attacker (the thief
+# design, #2562): no check of its own, no status.
 [surprise]
 memory_turns = 20         # how many turns the player stays aware of a creature they have seen
 # What has no vitals to find (#682): an incorporeal creature, an animated object, a type carrying
@@ -25,12 +26,33 @@ multiplier = 2            # how many times a sneak attack rolls its damage, befo
 no_vitals_less = 1        # less to the sneak and the critical multiplier on a thing without vitals
 missile_reach = 6         # how far a shot, a throw, or an attack spell is still a sneak attack
 
-# Slipping past (#683): a creature that hunts no one and would first see the player by its
-# darkvision alone (their cell too dark for its eyes) makes a contest, once a stalk: 2d12 + the
-# player's Dexterity modifier + their Stealth's `slip` against 2d12 + its Willpower modifier + its
-# Spot. The player made it: the creature does not see them while they stay in the dark, until
-# they step into light it can see by, attack it or anything it sees, it is hurt, or
-# `lasts_turns` turns pass. Lost: it sees them, and rolls no more until it gives up the hunt.
-[slip]
-enabled = true            # false: nobody slips past anyone
-lasts_turns = 60          # how long a creature slipped past stays blind to the player
+# Noticing (#2552): one check, every look, for every actor. At each of its looks a creature goes
+# over the hostile actors its sight reaches and has not noticed, and for each rolls 2d12 + its
+# Willpower modifier + Notice (Spot's `spot`); it notices the hider on `base` + the hider's
+# passive or more. No automatic results. One not hostile to it is noticed with no check.
+#   passive = Dexterity modifier + Hide (Stealth's `hide`)
+#           + distance: (cells − `neutral`) × `per_cell`, from `least` to `most`
+#             (no bonus while the hider gives off light)
+#           + light on its cell from all sources but its own, to the watcher's eyes: `dark` under
+#             the eye's threshold (not while it gives off light), else −1 per `light_step` over
+#             the threshold, at most −`light_most`
+#           − the strongest light it gives off: that light's `beacon` (lights.toml), else `beacon`
+#           + `busy` if the watcher saw another hostile it noticed within `busy_turns` turns
+#           + `still` if the hider's last action was a wait
+# Attacking the watcher, or anyone while the watcher's sight reaches you, is noticed with no
+# check. A noticed actor not seen for `memory_turns` turns is forgotten.
+[notice]
+enabled = true            # false: nobody hides from anyone (sight alone decides)
+base = 4
+neutral = 3
+per_cell = 2
+least = -4
+most = 6
+dark = 2
+light_step = 20
+light_most = 10
+beacon = 4
+busy = 4
+busy_turns = 5
+still = 2
+memory_turns = 20
