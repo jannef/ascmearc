@@ -980,13 +980,9 @@ mod tests {
         assert_eq!(at(18), ["family_wealth", "stipend", "fencing", "riposte"]);
         assert!(at(60).contains(&"peerless") && !at(60).contains(&"iron_will"));
         assert_eq!(at(60).len(), 5);
-        for (edit, why) in [(
-            ("\"fencing\"", "\"fencin\""),
-            "abilities: unknown talent `fencin`",
-        )] {
-            let e = with_aristocrat(|t| t.replacen(edit.0, edit.1, 1)).unwrap_err();
-            assert!(e.message.contains(why), "{why}: {}", e.message);
-        }
+        let e = with_aristocrat(|t| t.replacen("\"fencing\"", "\"fencin\"", 1)).unwrap_err();
+        let why = "abilities: unknown talent `fencin`";
+        assert!(e.message.contains(why), "{why}: {}", e.message);
         // Rows out of order are read by level, lowest first.
         let content = with_aristocrat(|t| t.replacen("level = 50,", "level = 2,", 1))
             .expect("rows in any order");

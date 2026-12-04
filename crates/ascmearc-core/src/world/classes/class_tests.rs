@@ -11,8 +11,8 @@ use crate::content::{Factor, MAX_FAVOUR};
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::rng::Rng;
-use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, last, said};
+use crate::stats::Stat;
+use crate::test_support::{CONTENT as BUILTIN, said};
 use crate::world::*;
 
 /// A human of `class` in the showcase.
