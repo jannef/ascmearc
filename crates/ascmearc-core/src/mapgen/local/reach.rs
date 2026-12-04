@@ -7,6 +7,7 @@
 
 use super::super::connect::{cheapest_path, flood};
 use super::land::{Claim, Land};
+use super::ports::{Port, PortKind};
 use super::water::{course, line4, point_on};
 use crate::content::{Content, LevelTemplate, validate_route};
 use crate::geom::{Dir, Pos};
@@ -201,12 +202,21 @@ pub(super) enum Invalid {
     NoWayOut(Dir),
     BadFlow(Pos),
     BadPatrol(String),
+    /// A port's rim cell is not what its port says.
+    BadPort(Pos),
+    /// A port's rim cell is not joined to the inside.
+    PortCutOff(Pos),
 }
 
 /// Checks a generated local area: the start is walkable; every walkable cell is reachable from it
-/// (4-connected); every side has ways out; running water and only running water has a flow; and
-/// patrols stay on walkable terrain and loop.
-pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), Invalid> {
+/// (4-connected); every side has ways out; every port's rim cells are what the port says (road
+/// or a bridge for a road, the area's open ground for a way) and joined to the inside; running
+/// water and only running water has a flow; and patrols stay on walkable terrain and loop.
+pub(super) fn validate(
+    level: &LevelTemplate,
+    content: &Content,
+    ports: &[Port],
+) -> Result<(), Invalid> {
     let terrain = &level.terrain;
     let (w, h) = (terrain.width(), terrain.height());
     let walkable = |p: Pos| terrain.get(p).is_some_and(|t| content.terrain(*t).walkable);
@@ -223,6 +233,24 @@ pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), I
             return Err(Invalid::NoWayOut(side));
         }
     }
+    let road = super::Kit::resolve(content)
+        .map(|k| [k.road, k.bridge])
+        .ok();
+    for port in ports {
+        for p in port.cells((w, h)) {
+            let t = terrain.get(p).copied();
+            let right = match port.kind {
+                PortKind::Road => t.is_some_and(|t| road.is_some_and(|r| r.contains(&t))),
+                PortKind::Way => t.is_some() && t == level.floor,
+            };
+            if !right {
+                return Err(Invalid::BadPort(p));
+            }
+            if !reached[p] {
+                return Err(Invalid::PortCutOff(p));
+            }
+        }
+    }
     for (p, t) in terrain.iter() {
         if content.terrain(*t).flows() != level.flow.contains_key(&p) {
             return Err(Invalid::BadFlow(p));
@@ -232,6 +260,41 @@ pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), I
         validate_route(level, content, spawn).map_err(Invalid::BadPatrol)?;
     }
     Ok(())
+}
+
+/// Where a player arrives on side `side` (N, E, S, or W) who left the square across that edge
+/// `offset` cells along it (from its west or north end): the rim cell at the same offset if it is
+/// walkable, else the walkable rim cell on that side nearest it that is joined to `start` (the
+/// level's start, if any), else none (then [`arrival`]). The two facing rims are neighbouring
+/// rows of the world, not the same cells: at a way or a road both are open; elsewhere a tree may
+/// face a gap.
+pub fn arrival_opposite(
+    terrain: &Grid<crate::content::TerrainId>,
+    content: &Content,
+    (side, offset): (Dir, i32),
+    start: Option<Pos>,
+) -> Option<Pos> {
+    let (w, h) = (terrain.width(), terrain.height());
+    if !matches!(side, Dir::N | Dir::E | Dir::S | Dir::W) {
+        return None;
+    }
+    let walkable = |p: Pos| terrain.get(p).is_some_and(|t| content.terrain(*t).walkable);
+    let cells = side_cells(w, h, side);
+    let i = offset.clamp(0, cells.len() as i32 - 1);
+    let target = *cells.get(i as usize)?;
+    if walkable(target) {
+        return Some(target);
+    }
+    let joined = start
+        .filter(|s| walkable(*s))
+        .map(|s| flood(w, h, s, walkable));
+    let along = |p: &Pos| match side {
+        Dir::N | Dir::S => p.x,
+        _ => p.y,
+    };
+    (cells.iter().copied())
+        .filter(|p| walkable(*p) && joined.as_ref().is_none_or(|g| g[*p]))
+        .min_by_key(|p| ((along(p) - i).abs(), along(p)))
 }
 
 /// Where a player walking in from side `side` (any of the 8 directions; a corner allows either
