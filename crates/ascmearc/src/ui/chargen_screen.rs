@@ -1244,7 +1244,7 @@ mod tests {
         }
         // More than six skills take two columns; a narrow panel lists them below the scores.
         let thief = drawn(&summary("halfling,male,thief", 2));
-        for expected in ["Appraise", "Tumble", "Listen"] {
+        for expected in ["Appraise", "Dodging", "Listen"] {
             assert!(thief.contains(expected), "{expected:?} in\n{thief}");
         }
         let mut console = Console::default();

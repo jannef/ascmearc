@@ -9,6 +9,7 @@ school = "evocation"
 kind = "buff"
 shape = "self"
 resolution = "auto"
+components = ["verbal", "somatic"]
 effect = { status = "lit" }
 
 [spell.grows]

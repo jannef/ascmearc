@@ -1,6 +1,6 @@
 //! Sidestepping a known trap (#476): a willing step onto a trap the player
 //! knows of may avoid it, by a check of their dodge (Dexterity capped by armour, plus Dodge) against
-//! the trap's difficulty (#2582); a hidden trap, a step the player did not choose, and creatures keep the old
+//! the trap's difficulty (#2582), and what Dodging adds to it (#2829); a hidden trap, a step the player did not choose, and creatures keep the old
 //! rules; an avoided trap stays, trains Dodge, and replays.
 
 use crate::action::parse_actions;
@@ -64,7 +64,7 @@ fn sprung(out: &Outcome) -> bool {
 fn ways(world: &World) -> u32 {
     let kind = world.state.current().traps[&EAST].kind;
     let difficulty = world.content().trap(kind).difficulty;
-    (world.content().trap_avoid()).ways(world.trap_dodge(), difficulty)
+    crate::check::ways(world.sidestep_modifier(), i32::from(difficulty))
 }
 
 /// Rigs the seed so that the next sidestep's check against the trap east avoids it (`avoid`) or
@@ -72,7 +72,7 @@ fn ways(world: &World) -> u32 {
 fn rig(world: &mut World, avoid: bool) {
     let kind = world.state.current().traps[&EAST].kind;
     let difficulty = i32::from(world.content().trap(kind).difficulty);
-    let modifier = world.content().trap_avoid().modifier(world.trap_dodge());
+    let modifier = world.sidestep_modifier();
     crate::test_support::rig(world, "sidestep/player", |rng| {
         crate::check::makes(crate::combat::roll_natural(rng), modifier, difficulty) == avoid
     });
@@ -91,10 +91,10 @@ fn avoided(map: &str, stats: &str, tries: u64) -> u64 {
         .count() as u64
 }
 
-fn tumble(world: &World) -> SkillId {
+fn dodging(world: &World) -> SkillId {
     let i = (world.content().skills().iter())
-        .position(|s| s.id == "tumble")
-        .expect("Tumble");
+        .position(|s| s.id == "dodging")
+        .expect("Dodging");
     SkillId(u8::try_from(i).expect("few skills"))
 }
 
@@ -178,16 +178,50 @@ fn dodge_sets_the_odds_and_armour_caps_it() {
         .put(&[content.slot_id("body").expect("body")], 0);
     assert_eq!(w.trap_dodge(), 1);
     assert_eq!(ways(&w), 99);
-    // The Dodge skill adds: Tumble 40 is +2 more.
-    let id = tumble(&w);
+    // The Dodge skill adds: Dodging 40 is +2 Dodge more, and +2 to the check besides (its
+    // sidestep, #2829): 2 + 3 + 2 = 7, 129.
+    let id = dodging(&w);
     w.player_mut().skills.add(id, 40);
     assert_eq!(w.trap_dodge(), 3);
-    assert_eq!(ways(&w), 116);
+    assert_eq!(ways(&w), 129);
     // On many streams, the odds show; the agile sometimes still sets it off.
     let agile = avoided(map, AGILE, 200);
     let clumsy = avoided(map, CLUMSY, 200);
     assert!((150..195).contains(&agile), "{agile} of 200 at 123 of 144");
     assert!((50..105).contains(&clumsy), "{clumsy} of 200 at 55 of 144");
+}
+
+#[test]
+fn dodging_adds_to_the_check_on_steps_of_its_own() {
+    // Dexterity 10, no armour: no dodge but Dodging's. The check's modifier is the `[avoid]`
+    // bonus (2), the Dodge Dodging gives (20, 40, 60, 80, 100, then every 25), and its sidestep
+    // (10, 30, 50, 70, 90, then every 50), interleaved.
+    let fresh = world("####\n#@a#\n####\n", AVERAGE);
+    let id = dodging(&fresh);
+    let at = |value: i32| {
+        let mut w = fresh.clone();
+        w.player_mut().skills.add(id, value);
+        (w.trap_dodge(), w.sidestep_modifier())
+    };
+    assert_eq!(
+        [0, 9, 10, 19, 20, 29, 30, 50, 90, 100, 139, 140, 190, 999].map(at),
+        [
+            (0, 2),
+            (0, 2),
+            (0, 3),
+            (0, 3),
+            (1, 4),
+            (1, 4),
+            (1, 5),
+            (2, 7),
+            (4, 11),
+            (5, 12),
+            (6, 13),
+            (6, 14),
+            (8, 17),
+            (40, 65),
+        ]
+    );
 }
 
 #[test]
@@ -210,7 +244,7 @@ fn a_step_not_chosen_and_a_doors_trap_get_no_chance() {
 #[test]
 fn avoiding_a_trap_may_train_dodge() {
     let mut w = world("#####\n#@a.#\n#####\n", AVERAGE);
-    let id = tumble(&w);
+    let id = dodging(&w);
     w.player_mut().skills.add(id, 10);
     assert!(w.trains(Use::Dodge));
     rig(&mut w, true);

@@ -121,7 +121,7 @@ id = "the_climber"
 tier = "uncommon"
 weight = 2
 text = "You climbed everything there was to climb around {home}, and fell off most of it, and learned at last how to land."
-effects = [{ skill = { tumble = "2d4", athletics = "1d4" } }]
+effects = [{ skill = { dodging = "2d4", athletics = "1d4" } }]
 
 [[line]]
 id = "wolf_in_the_yard"

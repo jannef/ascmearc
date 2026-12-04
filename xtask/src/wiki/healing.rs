@@ -395,6 +395,12 @@ fn also(content: &Content, def: &StatusDef) -> Vec<String> {
         };
         parts.push(format!("you cannot {list}"));
     }
+    if !def.denies.is_empty() {
+        let needs = super::spells::needs(&def.denies, "or");
+        parts.push(format!(
+            "you cannot cast a [spell](spellcasting.md#components) that needs {needs}"
+        ));
+    }
     if def.flees {
         parts.push(
             "a creature suffering it runs from whoever gave it while a step takes it farther \
@@ -560,6 +566,7 @@ impl StatusGroup {
             || def.regen < 100
             || def.mana_regen < 100
             || !def.blocks.is_empty()
+            || !def.denies.is_empty()
             || def.flat_footed
             || def.hold.is_some()
             || def.sleeps

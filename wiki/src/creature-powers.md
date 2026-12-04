@@ -50,7 +50,8 @@ Each summoning costs the summoner [mana](mana.md#how-much-mana-you-have), and th
 it can summon again. A few summoners, the breeders, pay no mana. A summoner never has more of its
 summoned alive at once than the last column says. Its mana comes back as anyone's does (see
 [Mana](mana.md)), so one that has spent itself summons again only much later. A summoner that
-cannot cast ([silenced](status-list.md#status-silenced)) cannot summon.
+cannot cast at all ([swallowed](status-list.md#status-swallowed)) cannot summon; a
+[silenced](status-list.md#status-silenced) one still can.
 
 A breeder calls up its own brood while it fights, as the
 [wormlord](creatures.md#creature-wormlord) calls its grave worms. Kill it first, or the fight gets

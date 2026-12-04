@@ -1277,8 +1277,11 @@ impl Ability {
                             .map(Unavailable::While)
                     })
             }
-            // Its mana is asked by [`spell_unavailable`].
-            Ability::Spell(_) => None,
+            // A status that denies a component it needs (Silenced a spoken one; the spell
+            // components design §4). Its mana is asked by [`spell_unavailable`].
+            Ability::Spell(spell) => (content.spell_of(spell))
+                .and_then(|def| actor.effects.denying(content, &def.components))
+                .map(Unavailable::While),
             Ability::Song(id) => song_unavailable(actor, content, id),
             Ability::Sign(active) => (actor.talent_mods(content).sign.sign_cooldown(active))
                 .filter(|&cooldown| actor.effects.has(cooldown))

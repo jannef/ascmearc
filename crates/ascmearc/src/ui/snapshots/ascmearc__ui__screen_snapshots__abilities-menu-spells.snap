@@ -10,11 +10,11 @@ expression: shown
                     │ Faith                                                    │
                     │   b  Pray               you have no god yet              │
                     │ Spells                                                   │
-                    │   c  Mend               1d4 healed, 3 mana, aimed        │
-                    │   d  Blessing           4 mana                           │
-                    │   e  Cure wounds        3d6 healed, 3 mana, aimed        │
-                    │   f  Renewal            10 mana                          │
-                    │   g  Silence            20 mana: you have 14             │
+                    │   c  Mend VS            1d4 healed, 3 mana, aimed        │
+                    │   d  Blessing V         4 mana                           │
+                    │   e  Cure wounds VS     3d6 healed, 3 mana, aimed        │
+                    │   f  Renewal VS         10 mana                          │
+                    │   g  Silence S          20 mana: you have 14             │
                     │ Skills                                                   │
                     │   h  Decipher           no unknown scroll                │
                     │   i  Heal               nothing to treat                 │

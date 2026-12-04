@@ -3,31 +3,31 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Dandy grows stronger.
- Your alchemy┌─ Abilities ───────────────────────────────────────────────── Page 1/2 ─┐
-             │                                                                        │
-             │ Birth sign                                                             │
-             │ > a  Transfixing stare  at a place you see                             │
-             │ Class                                                                  │
-             │   b  Cackle                                                            │
-             │   c  Call familiar      your familiar lives                            │
-             │ Faith                                                                  │
-             │   d  Pray               you have no god yet                            │
-             │ Spells                                                                 │
-             │   e  Evil eye           4 mana, aimed                                  │
-             │   f  Grave breath       2d7 necrotic, bites the wounded, 6 mana, aimed │
-             │   g  Hex of weakness    4 mana, aimed                                  │
-             │   h  Flay               2d5 necrotic, bites the wounded, 8 mana, aimed │
-             │ Skills                                                                 │
-             │   i  Alchemy…                                                          │
-             │   j  Decipher           no unknown scroll                              │
-             │   k  Heal               nothing to treat                               │
-             │   l  Intimidate         at a place you see                             │
-             │   m  Forage             not usable here                                │
-             │                                                                        │
-             │ The basilisk's stare: a foe nearby that sees you slows to a crawl a    │
-             │ moment; your eyes then rest two hours.                                 │
-             │                                                                        │
-             │                                                                        │
-             │                                                                        │
-             │ a-m or Enter use   > < page   Esc close                                │
-             └────────────────────────────────────────────────────────────────────────┘
+ Your alchem┌─ Abilities ────────────────────────────────────────────────── Page 1/2 ─┐
+            │                                                                         │
+            │ Birth sign                                                              │
+            │ > a  Transfixing stare   at a place you see                             │
+            │ Class                                                                   │
+            │   b  Cackle                                                             │
+            │   c  Call familiar       your familiar lives                            │
+            │ Faith                                                                   │
+            │   d  Pray                you have no god yet                            │
+            │ Spells                                                                  │
+            │   e  Evil eye S          4 mana, aimed                                  │
+            │   f  Grave breath VS     2d7 necrotic, bites the wounded, 6 mana, aimed │
+            │   g  Hex of weakness VS  4 mana, aimed                                  │
+            │   h  Flay VS             2d5 necrotic, bites the wounded, 8 mana, aimed │
+            │ Skills                                                                  │
+            │   i  Alchemy…                                                           │
+            │   j  Decipher            no unknown scroll                              │
+            │   k  Heal                nothing to treat                               │
+            │   l  Intimidate          at a place you see                             │
+            │   m  Forage              not usable here                                │
+            │                                                                         │
+            │ The basilisk's stare: a foe nearby that sees you slows to a crawl a     │
+            │ moment; your eyes then rest two hours.                                  │
+            │                                                                         │
+            │                                                                         │
+            │                                                                         │
+            │ a-m or Enter use   > < page   Esc close                                 │
+            └─────────────────────────────────────────────────────────────────────────┘

@@ -180,8 +180,10 @@ fn a_blink_lands_on_a_free_cell_within_reach_by_the_draw() {
 }
 
 #[test]
-fn a_blink_out_of_being_held_webbed_or_pinned_ends_each() {
-    for name in ["held", "webbed", "pinned"] {
+fn a_blink_out_of_being_held_or_pinned_ends_each() {
+    // Webbed denies gestures, and Blink is one (the spell components design §4): refused there
+    // (`component_tests.rs`); a scroll's blink still ends a web.
+    for name in ["held", "pinned"] {
         let mut w = hall(3);
         let player = w.state.player;
         let id = status(&w, name);

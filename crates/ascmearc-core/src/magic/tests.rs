@@ -968,6 +968,14 @@ fn skill_reader(effect: crate::skills::Effect) -> (&'static str, &'static str) {
             "world/skills/disarm.rs",
             include_str!("../world/skills/disarm.rs"),
         ),
+        S::Sidestep => (
+            "world/skills/sidestep.rs",
+            include_str!("../world/skills/sidestep.rs"),
+        ),
+        S::Fall => (
+            "world/skills/fall.rs",
+            include_str!("../world/skills/fall.rs"),
+        ),
         S::Burden | S::Travel | S::Wade | S::Footing => SCHEDULE,
         S::Forage => (
             "world/skills/forage.rs",

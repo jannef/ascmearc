@@ -554,10 +554,11 @@ fn a_faith_that_answers_nothing_greys_pray_and_spends_nothing() {
 }
 
 #[test]
-fn a_silenced_priest_cannot_pray() {
+fn a_swallowed_priest_cannot_pray() {
+    // A status that blocks casting; Silenced no longer does (the spell components design §4).
     let mut w = priest(1);
     hurt(&mut w);
-    run(&mut w, "afflict:silenced");
+    run(&mut w, "afflict:swallowed");
     let turn = w.state.turn;
     run(&mut w, "pray");
     assert_eq!(w.state.turn, turn, "refused");

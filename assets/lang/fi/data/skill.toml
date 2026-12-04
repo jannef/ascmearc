@@ -28,6 +28,9 @@ description = { text = "Kätkettyjen ansojen löytäminen, ennen kuin ne löytä
 [disable_device]
 description = { text = "Ansojen ja koneistojen purkaminen laukaisematta niitä.", of = "e393be" }
 
+[dodging]
+description = { text = "Kieriminen, syöksyminen ja kiertyminen pois vahingon tieltä.", of = "21f845" }
+
 [enchanting]
 description = { text = "Taian sitominen esineisiin ja sen lukeminen, mitä niihin on sidottu.", of = "f8d307" }
 
@@ -90,9 +93,6 @@ description = { text = "Eläminen maan antimilla ja helpoimman tien löytäminen
 
 [swim]
 description = { text = "Pinnalla pysyminen ja eteneminen syvässä vedessä.", of = "0ab9ee" }
-
-[tumble]
-description = { text = "Kieriminen, syöksyminen ja kiertyminen pois vahingon tieltä.", of = "21f845" }
 
 [woodcraft]
 description = { text = "Puun työstäminen: veistäminen, puusepäntyö sekä jousten, nuolten ja varsijousen nuolten tekeminen.", of = "95e3aa" }

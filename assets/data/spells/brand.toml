@@ -8,6 +8,7 @@ school = "transmutation"
 kind = "buff"
 shape = "self"
 resolution = "auto"
+components = ["verbal"]
 effect = { status = "branded_blade" }
 
 [spell.grows]

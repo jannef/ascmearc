@@ -207,15 +207,19 @@ A [silent vault](special-rooms.md#room-silent) swallows every sound. While you s
 for ten seconds after you leave, you are **Silenced** ("The silence closes around you."). You
 cannot:
 
-- cast a [spell](magic.md#the-spells), or spend [mana](mana.md#spending-it) on anything;
+- cast a [spell](magic.md#the-spells) that needs words (its [components](spellcasting.md#components)
+  show V); a spell of gestures alone, such as Blink, still works;
 - read a [scroll](scrolls.md);
 - sing a song ([inspire](abilities.md#ability-inspire), the [lullaby](abilities.md#ability-lullaby));
 - [throw your voice](hearing.md#throwing-your-voice).
 
 Trying takes no time. Out of the vault, sound comes back: "Sound returns."
 
+Only spoken spells are stopped. What else you pay for in [mana](mana.md#spending-it) still works:
+your prayers and class abilities, a rod, fading from sight.
+
 Creatures inside are silenced just as you are, and you can see it on them ("silenced"). A caster
-that cannot cast closes in to fight hand to hand.
+casts only the spells it needs no words for; with none it closes in to fight hand to hand.
 
 ## Unwelcome
 

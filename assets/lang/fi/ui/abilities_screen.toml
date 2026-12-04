@@ -48,6 +48,18 @@ text = "Esc sulje"
 of = "2a7cbf"
 text = "{own:bare} tai Esc sulje"
 
+[component_material]
+of = "a9caf1"
+text = "A"
+
+[component_somatic]
+of = "a9babd"
+text = "E"
+
+[component_verbal]
+of = "a9c2d5"
+text = "S"
+
 [cost_aim]
 of = "a79a2a"
 text = "{cost:bare}, {aim:bare}"

@@ -279,7 +279,7 @@ mod tests {
         // Their own trained skills by skill id, with their values: no marks, nothing untrained.
         assert_eq!(
             value["skills"],
-            json!({ "appraise": 11, "bluff": 7, "detect_traps": 14, "disable_device": 18, "escape_artist": 9, "listen": 10, "negotiation": 9, "open_lock": 16, "search": 19, "spot": 17, "steal": 12, "stealth": 16, "tumble": 15 })
+            json!({ "appraise": 11, "bluff": 7, "detect_traps": 14, "disable_device": 18, "dodging": 18, "escape_artist": 10, "listen": 9, "negotiation": 9, "open_lock": 25, "search": 11, "spot": 12, "steal": 16, "stealth": 15 })
         );
         assert!(json(&world, &[], false).get("state").is_none());
     }
@@ -294,15 +294,15 @@ mod tests {
                 "Bluff 7",
                 "Detect traps 14",
                 "Disable device 18",
-                "Escape artist 9",
-                "Listen 10",
+                "Dodging 18",
+                "Escape artist 10",
+                "Listen 9",
                 "Negotiation 9",
-                "Open lock 16",
-                "Search 19",
-                "Spot 17",
-                "Steal 12",
-                "Stealth 16",
-                "Tumble 15",
+                "Open lock 25",
+                "Search 11",
+                "Spot 12",
+                "Steal 16",
+                "Stealth 15",
             ]
         );
         assert_eq!(
@@ -389,7 +389,7 @@ mod tests {
         // Every actor's stats, then its trained skills with their marks and the ladder's die.
         assert!(
             actors[0].contains(
-                "stats St 10/24 Dx 13/24 To 10/24 In 12/24 Wi 12/24 Pr 9/24; skills appraise 11 (0 1d2), bluff 7 (0 1d2), detect_traps 14 (0 1d2), disable_device 18 (0 1d2), escape_artist 9 (0 1d2), listen 10 (0 1d2), negotiation 9 (0 1d2), open_lock 16 (0 1d2), search 19 (0 1d2), spot 17 (0 1d2), steal 12 (0 1d2), stealth 16 (0 1d2), tumble 15 (0 1d2); \
+                "stats St 10/24 Dx 13/24 To 10/24 In 12/24 Wi 12/24 Pr 9/24; skills appraise 11 (0 1d2), bluff 7 (0 1d2), detect_traps 14 (0 1d2), disable_device 18 (0 1d2), dodging 18 (0 1d2), escape_artist 10 (0 1d2), listen 9 (0 1d2), negotiation 9 (0 1d2), open_lock 25 (0 1d2), search 11 (0 1d2), spot 12 (0 1d2), steal 16 (0 1d2), stealth 15 (0 1d2); \
                  nutrition 3600 (not_hungry)"
             ),
             "{}",

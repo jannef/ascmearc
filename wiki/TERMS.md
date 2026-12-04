@@ -351,6 +351,7 @@ above.
 | Ladder, rung, base | `magic.md#the-spells`, `spellcasting.md#how-a-spell-grows` |
 | What talents and items do to a spell (a rung, bigger dice, a bonus, a reroll, a rider) | `spellcasting.md#how-a-spell-grows` |
 | Spell shape (bolt, burst, cone, …) | `spellcasting.md#shapes` |
+| Spell components (verbal, somatic, material; words, a gesture), what stops each | `spellcasting.md#components` |
 | Spell type, what a spell of a damage type does beyond its damage | `spell-types.md` |
 | Arc, conducting through water, what an electricity spell does | `spell-types.md` |
 | Burning | `status-effects.md#burning` |

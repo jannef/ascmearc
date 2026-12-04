@@ -2,8 +2,13 @@
 
 The passive skills help you more the higher they are:
 
-- **[Tumble](skills.md#skill-tumble)** adds to the **[Dodge](combat.md#defence)** part of your Defence, the one kind whose
-  bonuses add up.
+- **[Dodging](skills.md#skill-dodging)** adds to the **[Dodge](combat.md#defence)** part of your Defence, the one kind whose
+  bonuses add up. It also helps in two smaller ways, each on steps of its own between Dodge's,
+  so something gets better every few points. It adds to the check that lets you
+  [step past a known trap](traps.md#stepping-past-a-known-trap). And it takes a little off the damage
+  of a fall into a [pit](traps.md#trap-pit) or through a [collapsing floor](special-rooms.md#room-collapsed),
+  though a fall always hurts at least 1. [Dodging step by step](#dodging-step-by-step) lists
+  every step.
 - **[Stealth](skills.md#skill-stealth)** gives your Quiet, which makes your [footsteps](hearing.md#what-makes-noise), and the [doors](doors.md) you open and close, harder to [hear](hearing.md#the-hearing-check).
   They are as loud as ever, and so are your attacks. It also gives your Hide, which helps you stay [unnoticed](skill-uses.md#being-noticed) by a [creature](creatures.md).
   Both are +12 at 15, +16 at 100, +20 at 200. Talents add to both: see
@@ -117,6 +122,14 @@ never down. "—" means it gives nothing yet at that value.
 {{#include generated/skill-benefits.md}}
 
 {{#include generated/skill-resist.md}}
+
+### Dodging step by step
+
+Dodging's three gains each have their own steps, so the table above skips most of them. Here is
+every step up to 200, in order. "Now" is the whole gain at that value. Past 200, Dodge keeps rising
+by 1 every 25 points, the trap check by 1 every 50, and a fall softens by 1 more every 50.
+
+{{#include generated/skill-dodging.md}}
 
 See also: [Using your skills](skill-uses.md), [Abilities](abilities.md), and
 [Experience and levelling up](experience.md).

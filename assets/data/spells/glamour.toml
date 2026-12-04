@@ -10,6 +10,7 @@ school = "illusion"
 kind = "buff"
 shape = "self"
 resolution = "auto"
+components = ["verbal", "somatic"]
 effect = { status = "glamoured" }
 
 [spell.grows]

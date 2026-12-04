@@ -11,6 +11,7 @@ school = "enchantment"
 kind = "hex"
 shape = "ray"
 resolution = "auto"
+components = ["verbal", "somatic"]
 range = 6
 effect = { charm = { minutes = 5, message = "takes you for a friend", ends = "shakes off the charm" } }
 

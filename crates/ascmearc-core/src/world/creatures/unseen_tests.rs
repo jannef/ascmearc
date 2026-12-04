@@ -318,11 +318,13 @@ fn a_duergar_fades_and_fights_in_the_same_turn_and_is_said_to() {
 }
 
 #[test]
-fn a_silenced_duergar_does_not_fade() {
-    let (mut w, duergar) = room_with('d', Pos::new(6, 2), 255);
+fn a_silenced_duergar_still_fades() {
+    // Fading is no spell: Silenced denies spoken spells only (the spell components design §4).
+    let mut w = world_with(ROOM, 255);
+    let duergar = only_creature(&w);
     afflict(&mut w, duergar, "silenced");
     run(&mut w, "wait");
-    assert!(!has(&w, duergar, "invisible"));
+    assert!(has(&w, duergar, "silenced") && has(&w, duergar, "invisible"));
 }
 
 #[test]

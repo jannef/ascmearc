@@ -22,6 +22,12 @@
 #   resolution    how it finds its targets (../spells.toml [resolution]): `area` for the area
 #                 shapes and only them; `touch` only with the touch shape; `attack` with a ray
 #                 or a bolt; `auto` with any single target
+#   components    what casting it needs, required, at least one, each once: `"verbal"` (words:
+#                 Silenced and Engulfed refuse it) and `"somatic"` (a gesture: Webbed refuses
+#                 it); a status's `denies` names those it refuses (../status/README.toml). Most
+#                 spells are `["verbal", "somatic"]`; the blessings and the paladin's are words
+#                 only, the signs and looks gestures only (the spell components design §3.1). A
+#                 spell with `corpse` is shown with M: the corpse is its material
 #   range, radius, length   its base reach, what anyone who casts it reaches: `range` for a ray,
 #                 a bolt, and a burst (the farthest cell it reaches or is centred on; casting
 #                 holds it to 20), `radius` for a burst (casting holds it to the length of

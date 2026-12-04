@@ -15,6 +15,7 @@
 
 use super::effect::EffectShape;
 use super::spell::{Burst, BurstIce, SpellFields, check_effect, default_verb};
+use super::spell_component::{Component, checked};
 use super::spell_ladder::{Ladder, RungValue, Unit};
 use super::spell_type::SpellType;
 use super::trap::TrapNoise;
@@ -439,6 +440,8 @@ struct SpellSpec {
     kind: SpellPurpose,
     shape: Shape,
     resolution: Resolution,
+    /// What casting it needs (required: `["verbal", "somatic"]`, the spell components design §3).
+    components: Vec<Component>,
     damage_type: Option<String>,
     range: Option<u8>,
     radius: Option<u8>,
@@ -846,6 +849,9 @@ pub struct SpellData {
     pub kind: SpellPurpose,
     pub shape: Shape,
     pub resolution: Resolution,
+    /// What casting it needs, in [`Component::ALL`]'s order (at least one): a status that
+    /// `denies` one of them refuses it (`spell_component.rs`).
+    pub components: Vec<Component>,
     /// The kind of harm a `damage` spell does (a tag too).
     pub damage_type: Option<DamageTypeId>,
     /// Its base reach: a ray's, bolt's, or burst's range, a burst's radius, a cone's or a
@@ -1042,6 +1048,7 @@ fn base_roll(name: &str, text: &str) -> Result<Roll, String> {
 /// One spell, checked.
 fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<SpellData, String> {
     let level = spec.level;
+    let components = checked(spec.components, "components", true)?;
     if !spec.resolution.fits(spec.shape) {
         return Err(format!(
             "a `{}` cannot resolve as `{}`",
@@ -1212,6 +1219,7 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
         kind: spec.kind,
         shape,
         resolution: spec.resolution,
+        components,
         damage_type,
         range,
         radius,
@@ -1704,6 +1712,7 @@ mod tests {
     /// The magic design's first spell list (§7), as data, at the spell scaling design's levels.
     const FIRST_LIST: &str = r#"
 [[spell]]
+components = ["verbal", "somatic"]
 id = "ray_of_frost"
 name = "Ray of frost"
 description = "A thin beam of cold."
@@ -1717,6 +1726,7 @@ range = 6
 damage = "1d4"
 
 [[spell]]
+components = ["verbal", "somatic"]
 id = "spark"
 name = "Spark"
 description = "A snap of lightning."
@@ -1730,6 +1740,7 @@ range = 5
 damage = "1d4"
 
 [[spell]]
+components = ["verbal", "somatic"]
 id = "mend"
 name = "Mend"
 description = "Closes a scratch."
@@ -1741,6 +1752,7 @@ resolution = "touch"
 effect = { heal = "1d3" }
 
 [[spell]]
+components = ["verbal", "somatic"]
 id = "magic_missile"
 name = "Magic missile"
 description = "A dart of force that never misses."
@@ -1754,6 +1766,7 @@ range = 8
 damage = "1d4"
 
 [[spell]]
+components = ["verbal", "somatic"]
 id = "burning_hands"
 name = "Burning hands"
 description = "A fan of flame."
@@ -1767,6 +1780,7 @@ length = 3
 damage = "1d4"
 
 [[spell]]
+components = ["verbal", "somatic"]
 id = "cause_wounds"
 name = "Cause wounds"
 description = "A touch that opens wounds."
@@ -1779,6 +1793,7 @@ damage_type = "necrotic"
 damage = "1d6"
 
 [[spell]]
+components = ["verbal", "somatic"]
 id = "cure_wounds"
 name = "Cure wounds"
 description = "Heals."
@@ -1790,6 +1805,7 @@ resolution = "touch"
 effect = { heal = "2d6" }
 
 [[spell]]
+components = ["verbal", "somatic"]
 id = "bless"
 name = "Bless"
 description = "A boon."
@@ -1801,6 +1817,7 @@ resolution = "auto"
 effect = { status = "blessed" }
 
 [[spell]]
+components = ["verbal", "somatic"]
 id = "scorching_ray"
 name = "Scorching ray"
 description = "Rays of fire."
@@ -1814,6 +1831,7 @@ range = 8
 damage = "1d6"
 
 [[spell]]
+components = ["verbal", "somatic"]
 id = "fireball"
 name = "Fireball"
 description = "A ball of fire."
@@ -1832,6 +1850,7 @@ damage = "intelligence 13 3d6, 16 4d6, 19 5d6, 25 5d6+2"
 range = "willpower 14 9, 18 10"
 
 [[spell]]
+components = ["verbal", "somatic"]
 id = "lightning_bolt"
 name = "Lightning bolt"
 description = "A stroke of lightning."
@@ -1989,7 +2008,7 @@ damage = "2d6"
                 _ => "auto",
             };
             format!(
-                "[[spell]]\nid = \"x\"\nname = \"X\"\ndescription = \"x\"\nlevel = 5\n\
+                "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"x\"\nname = \"X\"\ndescription = \"x\"\nlevel = 5\n\
                  school = \"evocation\"\nkind = \"{kind}\"\nshape = \"{shape}\"\n\
                  resolution = \"{resolution}\"\n{rest}\n"
             )
@@ -2111,7 +2130,7 @@ damage = "2d6"
     fn malformed_spells_are_refused() {
         let fireball = |body: &str| {
             format!(
-                "[[spell]]\nid = \"fireball\"\nname = \"Fireball\"\ndescription = \"x\"\n\
+                "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"fireball\"\nname = \"Fireball\"\ndescription = \"x\"\n\
                  school = \"evocation\"\nkind = \"damage\"\n{body}\n"
             )
         };
@@ -2213,7 +2232,7 @@ damage = "2d6"
     fn ladders_are_checked_against_the_base_and_the_engine() {
         let spell = |body: &str, grows: &str| {
             format!(
-                "[[spell]]\nid = \"s\"\nname = \"S\"\ndescription = \"x\"\nlevel = 3\n\
+                "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"s\"\nname = \"S\"\ndescription = \"x\"\nlevel = 3\n\
                  school = \"evocation\"\n{body}\n\n[spell.grows]\n{grows}\n"
             )
         };

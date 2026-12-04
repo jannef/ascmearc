@@ -11,6 +11,7 @@ school = "necromancy"
 kind = "damage"
 shape = "cone"
 resolution = "area"
+components = ["verbal", "somatic"]
 damage_type = "necrotic"
 length = 3
 damage = "2d4"

@@ -9,6 +9,7 @@ school = "necromancy"
 kind = "summon"
 shape = "self"
 resolution = "auto"
+components = ["verbal", "somatic"]
 study_difficulty = 8
 effect = { rise = { most = 2, minutes = 10, hit_points = 50, berserk = 10, berserk_faction = "berserk", berserk_message = "The dead thing stands, and it knows no one." }, corpse = "consumed" }
 
