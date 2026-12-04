@@ -612,9 +612,6 @@ pub enum ClassActive {
     /// The companion set on a creature the player sees, savage, for focus (the ranger's Sic 'em,
     /// `world/allies/sic.rs`).
     Sic,
-    /// A wait in ambush: a hostile stepping up beside you takes your blow at once (the
-    /// thief's Lurk).
-    Lurk,
     /// A minute's prayer that lifts an unholy room's effect for good, or gives an altar to the
     /// player's goodly faith, for mana (the priest's and the paladin's Consecrate,
     /// `world/classes/rite.rs`).
@@ -670,7 +667,6 @@ impl ClassActive {
         ClassActive::Stillness,
         ClassActive::Volley,
         ClassActive::Sic,
-        ClassActive::Lurk,
         ClassActive::Consecrate,
         ClassActive::Defile,
         ClassActive::Sanctuary,
@@ -704,7 +700,6 @@ impl ClassActive {
             ClassActive::Stillness => "stillness",
             ClassActive::Volley => "volley",
             ClassActive::Sic => "sic",
-            ClassActive::Lurk => "lurk",
             ClassActive::Consecrate => "consecrate",
             ClassActive::Defile => "defile",
             ClassActive::Sanctuary => "sanctuary",
@@ -817,7 +812,6 @@ impl ClassActive {
             ClassActive::Rage
             | ClassActive::WarCry
             | ClassActive::VeteransWind
-            | ClassActive::Lurk
             | ClassActive::Sic
             // It takes no time (`takes_no_time`): none block a wait.
             | ClassActive::StepOfTheWind

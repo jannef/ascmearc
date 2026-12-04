@@ -275,6 +275,7 @@ impl Altars {
 enum FaceSpec {
     Holy,
     Dark,
+    Alien,
 }
 
 #[derive(Deserialize)]
@@ -330,6 +331,7 @@ impl Content {
                     face: spec.face.map(|f| match f {
                         FaceSpec::Holy => Face::Holy,
                         FaceSpec::Dark => Face::Dark,
+                        FaceSpec::Alien => Face::Alien,
                     }),
                 };
             }

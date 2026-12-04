@@ -220,7 +220,7 @@ wiki's effect text appends "while raging".
 | `silent_unburdened`, `attack_noise_percent` | `noise::noise` (steps while Unburdened; attacks) |
 | `trap_ease` | `search.rs::finding` (searching and in passing; `difficulty_of`, which disarming reads, is unchanged) |
 | `pick_lock`, `steal`, `throw_voice` | `Ability::had_by` (and the actions' refusals: `lockpick.rs`, `steal.rs`, `voice.rs` ask it); no talent carries `pick_lock`, `steal`, or `trap_ease` (#684; the kinds stay) |
-| `lurk` | `world/classes/thief.rs` (`World::lurk`, `use_class`; `thief_may` refuses "Too late to lurk."); the status switches the gatekeeper's free blow on in `World::free_blows_of`; `World::step_up` → `lie_in_wait` flags the blow (`Technique::lurk`), `resolve` → `lurked` makes its target unaware unless `Mind::last_seen` is set |
+| `lurk { hide }` | `world/classes/thief.rs` (a passive, #2662): `lurk_hide` adds `hide` to stillness in `notice.rs::passive` on a wait turn (`Actor::waited`); `World::lies_in_wait` (the player waiting with it, the mover's set lacking them, no lurk blow yet this turn, `World::lurk_turn`) makes `World::step_up` strike at once, no draw; the mover is unaware, so `resolve` makes it a sneak attack |
 | `stillness { name, statuses }` (Stillness, on the ascetic's Still mind at 25, #850) | `World::stillness` (`world/classes/ascetic.rs`, its own section), from `use_class`: every listed status the player suffers is removed and `World::ended` says its `end` words, `Spent::NoTime`, two ki its talent's `resource`; `MartialMods::stillness: Option<Vec<StatusId>>`; `Unavailable::Still` (`ability.rs::still`) greys it and refuses it before the spend with none of them to end; `name` is the menu's (`TalentEffect::active_name`), as the talent's own is Still mind; each status id is checked at load |
 | `stunning_strike`, `quivering_palm` | `world/classes/ascetic.rs` (`World::stunning_strike`; `World::palm_blow`, the one body of both blows, Quivering palm's caller in `class_ability.rs`); `use_class` refuses either with a weapon in hand (`ClassActive::bare_handed`) or nobody hostile there before the ki is spent; `MartialMods::stunning_strike`/`quivering_palm: Option<PalmBlow>` |
 | `sneak_kill_status` | `World::resolve` → `World::vanishing_act` (`world/classes/thief.rs`), where a sneak attack's blow kills |
@@ -522,7 +522,7 @@ Second wind, which their tables hand out), and bonus picks at 10, 20, 30, 45, 55
 craftsperson's table is its design's (#1415: Time served and Eye for the make at 1). The
 warrior, berserker, paladin, and ascetic (I1) have theirs, in `world/classes/class_active_tests.rs`; the
 ranger, thief, and bard (I2, #244) theirs, in `world/classes/class_rogue_tests.rs` (the kill tally and
-Favoured prey, every passive, Volley and Inspire, the abilities the thief's skills give, Lurk,
+Favoured prey, every passive, Volley and Inspire, the abilities the thief's skills give,
 Vanishing act (#684), the thief's table without Trained wind (#1463), its Practised feint at 12, Spot and Listen, and ×7 at 60 (#2652), and a save holding a talent the content dropped); the priest, druid, wizard, and witch (I3, #245) theirs, in `world/magic/caster_tests.rs`. The I2 tables hand out two ordinary talents (Evasion,
 Lore; and the bard's Fast healer and the druid's Beast-friend, #790), so a creation pick
 or a bonus pick may already have taken one; the table then gives a talent pick in its place at

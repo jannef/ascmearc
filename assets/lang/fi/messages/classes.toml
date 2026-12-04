@@ -1,5 +1,5 @@
 # The classes: class actives and their refusals, ki, Charge, Consecrate, talents given,
-# the business partner's stake, the prayer, Sanctuary, smites, songs, the stipend, Rage, Lurk,
+# the business partner's stake, the prayer, Sanctuary, smites, songs, the stipend, Rage,
 # Volley, War cry, Cackle. Roles as in the English file: `who` a creature, `keeper` a shopkeeper,
 # `missile` what flew, `what` a stack or a list or an object type; `status`, `name`, `talent`,
 # `song`, `faith` phrases; `reason`, `came` nested messages;
@@ -90,7 +90,6 @@ stop_rite_came = { text = "{came:bare}; keskeytät rituaalin.", of = "fc4bd3" }
 stop_the_rite = { text = "Keskeytät rituaalin.", of = "4b4e6c" }
 stop_your_prayer = { text = "Keskeytät rukouksesi.", of = "b20d16" }
 stun = { text = "Tainnutat {who:acc}.", of = "8022ac" }
-too_late_to_lurk = { text = "Liian myöhäistä väijyä.", of = "802ac6" }
 too_little_mana = { text = "Sinulla on liian vähän manaa.", of = "8acd3a" }
 too_little_resource = { text = "Sinulla on liian vähän {name:par}.", of = "71c47b" }
 too_little_to_sing = { text = "Voimasi eivät riitä sen laulamiseen.", of = "ab2807" }

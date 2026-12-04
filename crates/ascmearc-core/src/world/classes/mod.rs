@@ -18,7 +18,7 @@ pub(in crate::world) mod rite;
 pub(in crate::world) mod sanctuary;
 mod smite;
 pub(in crate::world) mod stipend;
-mod thief;
+pub(in crate::world) mod thief;
 mod volley;
 pub(in crate::world) mod war_cry;
 mod witch;
@@ -28,6 +28,7 @@ cfg_if! {
         mod charge_tests;
         pub(in crate::world) mod class_active_tests;
         mod class_rogue_tests;
+        mod lurk_passive_tests;
         mod class_tests;
         mod consecrate_tests;
         mod defile_ground_tests;

@@ -19,11 +19,12 @@ you which side that faith is on:
   [the Howl](character.md#faith-howl), [the Weaver](character.md#faith-weaver), [the Never-Full](character.md#faith-never-full),
   [the Reckoner](character.md#faith-reckoner), or [the Old Scales](character.md#faith-old-scales);
 - a **crude altar** belongs to a faith of no side: [the Big Ones](character.md#faith-big-ones)
-  or [the Frogs Beyond](character.md#faith-frogs);
+  or [the Frogs Beyond](character.md#faith-frogs). It glows a harsh, unnatural green, unlike any
+  god's light;
 - an **old altar** glows grey. It is worn stone, its carvings rubbed smooth, its god's name long
   lost, and it is no living faith's.
 
-Each faith's altar glows in that faith's own colour, and [looking](controls-prompts.md#look-mode)
+Each god's altar glows in that faith's own colour, and [looking](controls-prompts.md#look-mode)
 at it tells you whose it is: the Mynster's has a lamp burning before it, the Spark's an anvil
 carved into its face. The Mynster in Cēaptūn and the Glimmering in Gimmwīc keep their churches'
 own altars, and more stand in chapels and crypts across the land.
@@ -82,7 +83,8 @@ Praying at your own altar never spends it, and never moves your
 [alignment](alignment.md#what-moves-you).
 
 The [Big Ones](character.md#faith-big-ones) hear a goblin only at their own crude altars, and
-there at the full price, never half. The [Frogs Beyond](character.md#faith-frogs) answer no one,
+there at the full price, never half. What answers there is neither holy nor dark: the stones hum,
+and the prayer is answered without a word. The [Frogs Beyond](character.md#faith-frogs) answer no one,
 at their own altar too.
 
 ### Offerings

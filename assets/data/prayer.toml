@@ -38,7 +38,10 @@
 # `sacrifice_great` (one that buys `great` piety or more), then `spurned` (things left lying),
 # `offended` (an offering that offends the god, said before its wrath's own line), and
 # `offerings_here` (Pray's clause beside a living altar of the player's own faith in place of `near`
-# and `worship_here` while something their god takes lies on it). The words (`[words]` and each use's `holy` and `dark`) are lines of data, said by
+# and `worship_here` while something their god takes lies on it). Each face has its own: `holy`
+# the Light's, `dark` the dark powers', `alien` the wordless hum that answers at a crude altar
+# (altars.toml, #2887), with no twist of its own. The words (`[words]` and each use's `holy`,
+# `dark`, and `alien`) are lines of data, said by
 # their keys (`prayer:words.<face>.<field>`, `prayer:use.<id>.<face>`; docs/dev/localization.md
 # "Lines of data"): plain text, naming no role.
 strain = 100                         # added by every answered prayer
@@ -74,32 +77,32 @@ release = [
 [[favour]]
 standing = "heard"
 uses = ["wounds"]
-title = { holy = "Bede", dark = "Mutter" }
+title = { holy = "Bede", dark = "Mutter", alien = "Hum" }
 description = "Pray to your god (a cast's time, no mana): your wounds close. Each answer costs some of your god's regard, and a god asked too often answers with its wrath as well."
 
 [[favour]]
 standing = "favoured"
 uses = ["hunger", "disease", "poison"]
-title = { holy = "Orison", dark = "Whisper" }
+title = { holy = "Orison", dark = "Whisper", alien = "Drone" }
 description = "Pray to your god (a cast's time, no mana): it answers the first thing that ails you of sickness, poison, your wounds, and hunger. Each answer costs some of your god's regard, and a god asked too often answers with its wrath as well."
 
 [[favour]]
 standing = "blessed"
 uses = ["release", "curse"]
-title = { holy = "Prayer", dark = "Invocation" }
+title = { holy = "Prayer", dark = "Invocation", alien = "Throb" }
 description = "Pray to your god (a cast's time, no mana): it answers the first thing that ails you of sickness, poison, your wounds, hexes and holds, hunger, and the cursed things that bind you. Each answer costs some of your god's regard, and a god asked too often answers with its wrath as well."
 
 [[favour]]
 standing = "exalted"
 uses = ["mana", "restoration", "identify"]
 answers = 2
-title = { holy = "Litany", dark = "Rite" }
+title = { holy = "Litany", dark = "Rite", alien = "Chorus" }
 description = "Pray to your god (a cast's time, no mana): it answers the first two things that ail you of sickness, poison, your wounds, hexes and holds, your mana, hunger, what was taken from you, the cursed things that bind you, and what you carry but do not know. Each answer costs some of your god's regard, and a god asked too often answers with its wrath as well."
 
 [[favour]]
 standing = "chosen"
 all = true
-title = { holy = "Miracle", dark = "Miracle" }
+title = { holy = "Miracle", dark = "Miracle", alien = "Miracle" }
 description = "Pray to your god (a cast's time, no mana): everything that ails you is answered at once, and your mana and every pool you hold are filled. Each answer costs some of your god's regard, and a god asked too often answers with its wrath as well."
 
 # The percent of the price paid where the place is the player's god's: a living altar of their
@@ -138,6 +141,7 @@ reach = 4
 [words]
 holy = { pray = "You kneel and pray.", nothing = "You have nothing to pray for.", unheard = "You pray, but nothing knows you.", stranger = "Nothing here knows you.", weary = "You have asked too much.", heresy = "Your god sees where you kneel.", taken = "You are the Light's now.", near = "Your god is near here.", forsake = "This is not your god's altar. To pray here is to forsake your god.", tired = "Your god has heard much from you of late.", worship = "You worship.", worship_full = "Your god has all it wants of your worship.", worship_today = "Your god has had your worship today.", worship_here = "You may worship here.", sacrifice = "Your offering is taken.", sacrifice_great = "Your offering is taken, gladly.", spurned = "Some of it lies untouched.", offended = "Your offering is an insult.", offerings_here = "Offerings lie on the altar." }
 dark = { pray = "You whisper to the dark.", nothing = "You have nothing to ask of the dark.", unheard = "The dark does not know you.", stranger = "Something here notices you.", weary = "The dark tires of your asking.", heresy = "The dark sees where you kneel.", taken = "You belong to the dark now.", near = "The dark is near here.", forsake = "This is not the dark's altar. To pray here is to forsake the dark.", tired = "The dark has heard much from you of late.", worship = "You bow to the dark.", worship_full = "The dark has all it wants of your worship.", worship_today = "The dark has had your worship today.", worship_here = "You may bow to the dark here.", sacrifice = "The dark takes what you brought.", sacrifice_great = "The dark takes it, and wants more.", spurned = "Some of it lies untouched.", offended = "Your offering is an insult.", offerings_here = "Offerings lie on the altar." }
+alien = { pray = "You kneel. The stones begin to hum.", nothing = "You have nothing to ask of what hums.", unheard = "The stones hum, but not for you.", stranger = "Something here hums at you.", weary = "The humming turns sour.", heresy = "Something hums, far off, and stops.", taken = "Something hums in you now, and does not stop.", near = "Something hums here.", forsake = "This is not where you pray. To pray here is to forsake what hums for you.", tired = "What hums has heard much from you of late.", worship = "You hum with the stones.", worship_full = "What hums has all it wants of your worship.", worship_today = "What hums has had your worship today.", worship_here = "You may hum with the stones here.", sacrifice = "Your offering is gone. The air tastes of tin.", sacrifice_great = "Your offering is gone, and the stones hum louder.", spurned = "Some of it lies untouched.", offended = "The humming stops. Your offering is an insult.", offerings_here = "Offerings lie on the altar." }
 
 # The order is the priority: the first that ails the player is answered first. Each use at most
 # once (one left out is never answered). The curse and identify uses come last, so that a prayer
@@ -151,43 +155,52 @@ dark = { pray = "You whisper to the dark.", nothing = "You have nothing to ask o
 id = "disease"
 holy = "The sickness leaves you."
 dark = "The sickness leaves you, and finds another."
+alien = "The sickness leaves you, and your skin prickles."
 
 [[use]]
 id = "poison"
 holy = "The poison leaves you."
 dark = "The poison leaves you, and finds another."
+alien = "The poison leaves you, and the air tastes of tin."
 
 [[use]]
 id = "wounds"
 holy = "Your wounds close."
 dark = "Your wounds close, cold to the touch."
+alien = "Your wounds close, and the new skin hums."
 
 [[use]]
 id = "release"
 holy = "You are released."
 dark = "You are released, and it is returned."
+alien = "You are let go, as if you had never been held."
 
 [[use]]
 id = "mana"
 holy = "Your mind is filled."
 dark = "Your mind is filled with a cold clarity."
+alien = "Your mind fills with a low hum."
 
 [[use]]
 id = "hunger"
 holy = "You feel fed."
 dark = "You feel glutted."
+alien = "Your hunger is gone. You do not remember eating."
 
 [[use]]
 id = "restoration"
 holy = "You feel whole again."
 dark = "What was taken is taken back."
+alien = "You are put back as you were, by something that has never seen you."
 
 [[use]]
 id = "curse"
 holy = "What bound you lets go."
 dark = "What bound you lets go, unwilling."
+alien = "What bound you falls away, as if it forgot you."
 
 [[use]]
 id = "identify"
 holy = "You see what you carry for what it is."
 dark = "The dark tells you what you carry."
+alien = "You know what you carry, and not how you know."

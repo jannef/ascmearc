@@ -336,8 +336,8 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A thief of level 12 (#684): Lurk ready; Disarm, Pick lock, and Steal from the class's
-    // skills.
+    // A thief of level 12 (#684): no class group (Lurk is passive, #2662); Disarm, Pick lock,
+    // and Steal from the class's skills.
     abilities_menu_thief: Case {
         name: "abilities-menu-thief",
         character: Some("human,female,thief"),

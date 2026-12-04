@@ -134,8 +134,10 @@ dark. A Miracle is a Miracle for both.
 Two faiths answer no prayer away from an altar. The Frogs Beyond never answer at all, so for a
 lizardfolk of that faith Pray stays greyed out ("the Frogs do not answer"), even at an altar. The
 goblins' Big Ones listen only at their own crude altars ("nothing big is listening"): there a
-goblin prays to them at the full [price](#the-price), never half, and the dark powers' way
-answers (see [Altars](altars-forges-springs.md#an-altar-of-your-own-faith)). The Big Ones count
+goblin prays to them at the full [price](#the-price), never half. Neither the holy nor the dark
+powers answer there, but something else: the stones hum, and the prayer is answered without a
+word and with no [twist](#the-dark-powers-answers) (see
+[Altars](altars-forges-springs.md#an-altar-of-your-own-faith)). The Big Ones count
 no deeds, so a goblin has the one prayer they start with, and then only
 [worship](piety.md#worship) at an altar wins them back.
 

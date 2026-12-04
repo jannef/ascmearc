@@ -459,7 +459,6 @@ impl TalentEffect {
             TalentEffect::Martial(MartialEffect::Stillness { .. }) => A::Stillness,
             TalentEffect::Martial(MartialEffect::Volley { .. }) => A::Volley,
             TalentEffect::Ally(AllyEffect::Sic { .. }) => A::Sic,
-            TalentEffect::Stealth(StealthEffect::Lurk { .. }) => A::Lurk,
             TalentEffect::Faith(FaithEffect::Consecrate { .. }) => A::Consecrate,
             TalentEffect::Faith(FaithEffect::Defile { .. }) => A::Defile,
             TalentEffect::Faith(FaithEffect::Sanctuary { .. }) => A::Sanctuary,
@@ -602,7 +601,6 @@ impl TalentEffect {
             | TalentEffect::Vigour(VigourEffect::RaisePercent { status: id, .. })
             | TalentEffect::Martial(MartialEffect::VeteransWind { cooldown: id, .. })
             | TalentEffect::Vigour(VigourEffect::SecondWind { cooldown: id, .. })
-            | TalentEffect::Stealth(StealthEffect::Lurk { status: id })
             | TalentEffect::Stealth(StealthEffect::SneakKillStatus { status: id })
             | TalentEffect::Martial(MartialEffect::WindStep { status: id })
             | TalentEffect::Martial(MartialEffect::QuiveringPalm { status: id, .. })

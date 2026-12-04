@@ -54,7 +54,6 @@ keen = "nokkela/12"
 latched = "kiinni tarttunut/47"
 light_footed = "kevyt|jalkainen/38"
 lit = "hehkuva/10"
-lurking = { word = "väijytys/39", forms = { nom = "väijyksissä", ill = "väijyksissä", tra = "väijyksiin", label = "Väijyksissä" } }
 moth_eyed = "koi|silmäinen/38"
 nimble = "ketterä/10"
 owl_eyed = "pöllö|silmäinen/38"

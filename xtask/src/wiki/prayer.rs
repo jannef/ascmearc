@@ -114,24 +114,26 @@ pub(super) fn prayer_wrath(content: &Content) -> String {
     out
 }
 
-/// The uses in the priority order: what ails you, how each face answers, in its words, and the
-/// standing from which a prayer can mend it.
+/// The uses in the priority order: what ails you, how each face answers, in its words (the crude
+/// altar's alien face as the holy one does, with no twist, #2887), and the standing from which a
+/// prayer can mend it.
 pub(super) fn prayer_uses(content: &Content) -> String {
     let Some(rules) = content.prayer() else {
         return "There is no prayer.\n".into();
     };
     let mut out = String::from(
-        "| Order | Use | What ails you | The holy powers | The dark powers | From |\n\
-         |:---:|---|---|---|---|---|\n",
+        "| Order | Use | What ails you | The holy powers | The dark powers | At a crude altar | From |\n\
+         |:---:|---|---|---|---|---|---|\n",
     );
     for (i, u) in (1..).zip(&rules.uses) {
         let (ails, holy, dark) = use_text(content, rules, u.id);
         let _ = writeln!(
             out,
-            "| {i} | {} | {ails} | {holy}: \"{}\" | {dark}: \"{}\" | {} |",
+            "| {i} | {} | {ails} | {holy}: \"{}\" | {dark}: \"{}\" | {holy}: \"{}\" | {} |",
             anchored(Term::PrayerUse, u.id.id(), &capital(u.id.id())),
             u.words.holy,
             u.words.dark,
+            u.words.alien,
             held_from(rules, u.id),
         );
     }
