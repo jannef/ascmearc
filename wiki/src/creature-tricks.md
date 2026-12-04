@@ -137,6 +137,9 @@ there, it strikes at you at −4 to hit. It does the same at the cell where it l
 drinking the potion in the middle of a fight does not stop a blow from the one beside you. Step
 away quietly.
 
+On the [overworld](overworld.md), a band you come upon can only hear you, too, unless its leader
+has no eyes (see [Who sees whom](encounters.md#who-sees-whom)).
+
 {{#include generated/creature-unseen.md}}
 
 ## Warning signs

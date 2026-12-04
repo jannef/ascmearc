@@ -167,7 +167,11 @@ made on the first chat (or ask), on its own stream, so the encounter rolls are u
 - The party's: the lead type's Willpower modifier + its `lookout` (Spot's), against
   `difficulty` + the player's `stalk` + cover + the dark only for a lead without darkvision +
   rain − `light` while the player carries a lit light (`WorldState::carried_light`) at night or
-  twilight.
+  twilight. An invisible player (`Actor::invisible`) sheds no light, so no `light`
+  (`docs/design/stealth.md` §7.1), and a lead type with eyes (`Content::has_eyes`) misses them:
+  the party's check is then by ear alone, the resting player's sides swapped (the lead's
+  Willpower modifier + its Listen `hearing`, capped, none if deaf, against `difficulty` + the
+  player's `stalk` + rain; `World::their_lookout`, #2729).
 - Evade: Dexterity modifier + talents' Dexterity checks + `evade` (+ `stalk` from the drop)
   against `[evade] difficulty` + pursuit (`(lead speed − 1000) / pursuit_per`) + `aware` when met.
 - Marks (training stream): `Use::Lookout` on every lookout; `Use::Sneak` when the party missed
