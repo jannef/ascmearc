@@ -53,7 +53,7 @@ Only enemies have these; the player never does.
 - There are three orders: Come to heel, Hold here, Set on. They are abilities with no key of their own, take no time, and go to every ally at once.
 - There is no sending an ally away. A summon departs when its time runs out or when it is slain.
 - Allies near the player follow across levels. On the overworld they wait in the retinue. The number of allies on one level is capped.
-- Experience (the owner): "pet classes get 100% of xp share, but others get 50%". "Credit is still shared fully for quests."
+- Experience (the owner): "pet classes get 100% of xp share, but others get 50%". "Credit is still shared fully for quests." The full share is a talent's (#2793): the ranger's and the druid's Wild kinship, and Beast-bond for anyone with the Handle animal.
 - The risen (Rouse the dead) are summons. One in ten rises berserk instead, hostile to everyone.
 - A charmed creature is an ally for a time. It never leaves its level with the player.
 - Taming: a beast is tamed by a check after several turns beside it. Failing costs only time, and the player may try again.
@@ -62,6 +62,7 @@ Only enemies have these; the player never does.
 
 - The ranger's companion and the witch's familiar are the player's for good, from the first turn.
 - A kept beast is named, grows with its master's level, always comes along, wears one collar item, and leaves a corpse.
+- The companion's talents (Pack tactics, Hunter's bond, Sic 'em) are anyone's with Handle animal and the level: a companion is anyone's by taming. The ranger is given them, starts with a companion and more Handle animal, and its Animal companion flanks with the beast from the first turn (#2793).
 - A familiar's touch lays its mistress's hexes. A familiar called back after death is the same one, with the same kind and name.
 
 ## What creatures are made of

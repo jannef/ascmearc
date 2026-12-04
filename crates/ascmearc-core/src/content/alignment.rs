@@ -102,7 +102,8 @@ pub struct Shifts {
     /// Consuming a magic crystal (docs/design/enchanting.md §5), a crystal.
     #[serde(default)]
     pub consume_crystal: i32,
-    /// A thinking creature holding its hand under the player's Parley (the Friþwebbe, #2129).
+    /// Peace made: a thinking creature holding its hand under the player's Parley (the
+    /// Friþwebbe, #2129), an overworld party talked past, or a beast tamed (#2813).
     #[serde(default)]
     pub make_peace: i32,
     /// A heretic prayer at a hallowed altar (`world/faith/heresy.rs`).

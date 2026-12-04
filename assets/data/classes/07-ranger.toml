@@ -3,8 +3,7 @@ id = "ranger"
 name = "Ranger"
 description = "A hunter and tracker of the borderlands: sharp-eyed, sure-footed, and easier with beasts than people."
 stats = { dexterity = "1d3", toughness = 1, willpower = "1d2" }
-ally_share = 100  # a pet class: an ally's kill pays in full (allies.toml's ally_percent for others)
-skills = { spot = "2d6+10", survival = "2d6+10", woodcraft = "2d6+10", athletics = "2d4+4", decipher_script = "2d4+4", handle_animal = "2d4+4", listen = "2d4+4", spellcraft = "2d4+4", swim = "2d4+4" }
+skills = { spot = "2d6+10", survival = "2d6+10", woodcraft = "2d6+10", athletics = "2d4+4", decipher_script = "2d4+4", handle_animal = "2d6+10", listen = "2d4+4", spellcraft = "2d4+4", swim = "2d4+4" }
 known_for = ["spot", "survival", "woodcraft"]
 optional_skills = { heal = { chance = 15, dice = "2d4" }, herbalism = { chance = 30, dice = "2d4" }, search = { chance = 20, dice = "2d4" }, stealth = { chance = 30, dice = "2d4" } }
 weapon_skills = { bows = 2, short_blades = 1 }
@@ -25,10 +24,12 @@ random_scrolls = { count = "1d2", below_level = 10 }
 # The level table. Evasion is the Finesse talent, given; Stalker's
 # eye is the ranger's own (#788). Rapid shot and Volley move onto a Focus pool with the
 # alternative resources (#225). Animal companion is the pet class's signature (#916): a beast
-# from the first turn.
+# from the first turn. Pack tactics, Hunter's bond, and Sic 'em are Wayfarer picks for anyone
+# with a companion and the Handle animal (#2793): the ranger is given them, asking nothing.
 abilities = [
     { level = 1, talent = "fletcher" },
     { level = 1, talent = "animal_companion" },
+    { level = 1, talent = "wild_kinship" },
     { level = 1, talent = "favoured_prey" },
     { level = 2, talent = "stalkers_eye" },
     { level = 6, talent = "tracker" },

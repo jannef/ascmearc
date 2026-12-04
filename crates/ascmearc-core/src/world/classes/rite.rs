@@ -17,7 +17,8 @@
 //!   mark;
 //! - an **old** one (unaligned) that still answers: taken for certain, a deed, then `[rite] old`
 //!   strain and one roll of divine wrath (`world/faith/wrath.rs`, [`Trigger::Rite`]);
-//! - a living one **of the other side**, a home altar too: an attempt, won `[rite] turn` percent
+//! - a living one **of the other side**, or a crude one (a faith of no side's, #2808), a home
+//!   altar too: an attempt, won `[rite] turn` percent
 //!   of the time (one draw, `rite/turn/<x>,<y>`); won, it is the player's church's, a deed, its
 //!   home mark gone; lost, it stands as it was. Won or lost, `[rite] other` strain and one roll of
 //!   divine wrath, and on a town's level the town turns on the player
@@ -77,7 +78,8 @@ pub(crate) enum Row {
     Own,
     /// An old altar that still answers: taken, then a wrath roll.
     Old,
-    /// A living altar of the other side: an attempt, then a wrath roll, won or lost.
+    /// A living altar of the other side, or a crude one: an attempt, then a wrath roll, won or
+    /// lost.
     Other,
 }
 
@@ -120,7 +122,9 @@ pub(crate) fn altar_for(
         }
         let record = *level.altar_at(at)?;
         match record.side {
-            Alignment::Neutral => priced.then(|| taking(mine, Row::Old)),
+            _ if record.kind() == crate::content::AltarKindId::Old => {
+                priced.then(|| taking(mine, Row::Old))
+            }
             s if s == side && record.faith == Some(faith) => None,
             s if s == side => Some(taking(
                 Altar {

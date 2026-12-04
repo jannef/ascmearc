@@ -235,6 +235,7 @@ mod skill;
 mod sky;
 mod slot;
 mod smite;
+mod song;
 pub mod sound;
 mod spell;
 mod spell_def;
@@ -301,7 +302,9 @@ pub use affix::{
 };
 pub use alignment::{AlignmentRules, BandDef, ByAlignment, Shifts};
 pub use ally::AllyRules;
-pub use altar::{Altar, AltarKind, AltarWeights, Altars, Relation, side_id as altar_side_id};
+pub use altar::{
+    Altar, AltarKind, AltarKindId, AltarWeights, Altars, Relation, pick_altar, table_total,
+};
 pub use anim::GlyphAnim;
 pub use animated::{Animated, AnimatedDef, Body, ID_PREFIX, Line, Numbers, Ramp, SlotLine};
 pub use aura::{Aura, CRY_TURN, Cry, TOUCH_SOURCE, touch_key};
@@ -499,6 +502,7 @@ pub use skill::{OptionalSkill, SkillBook, SkillDef};
 pub use sky::{MoonDef, PHASE_ONE, STANDARD_SIZE};
 pub use slot::{MAX_SLOTS, SlotDef, SlotId};
 pub use smite::SmiteRules;
+pub use song::{SongCost, SongDef, SongId, Songs};
 pub use sound::{SoundLimits, SoundMap, SoundMix, Sounds, UiAct};
 pub use spell::{Bolt, Burst, BurstIce};
 pub use spell_def::{
@@ -811,6 +815,8 @@ pub struct Content {
     /// The numbers of intimidating (`data/rules/intimidate.toml`: Intimidate);
     /// none without the file, when nobody intimidates.
     intimidate: Option<IntimidateRules>,
+    /// The songs, Music's uses (`data/rules/songs.toml`); none without the file.
+    songs: Songs,
     /// The two laws, what breaks them and what is said the first time (`data/rules/laws.toml`);
     /// none without the file, when nothing is counted.
     laws: Option<LawRules>,
@@ -1349,6 +1355,7 @@ impl Content {
         content.magic_worth = content.load_optional(files)?;
         content.restock = content.load_optional(files)?;
         content.intimidate = content.load_optional(files)?;
+        content.songs = content.load_or_default(files)?;
         content.laws = content.load_optional(files)?;
         content.craving = content.load_optional(files)?;
         content.oaths = content.load_optional(files)?;

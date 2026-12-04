@@ -22,10 +22,10 @@ still brewing in you does not count yet, so a prayer tells you nothing of one.
 The menu names the prayer by your standing: Bede, Orison, Prayer, Litany, and Miracle, as the
 [table below](#what-it-mends) gives them, and says what it can mend now. On or beside an
 [altar](altars-forges-springs.md#praying-at-an-altar) you pray
-there instead: at an altar of your own faith's kind, it is the same prayer at half the
-[price](#the-price); at one of the other kind it is
-[heresy](altars-forges-springs.md#heresy-the-other-sides-altar); at an old altar it is just
-Pray, the old altar's gamble.
+there instead: at an altar of your own faith, it is the same prayer at half the
+[price](#the-price); at one of the other side it is
+[heresy](altars-forges-springs.md#heresy-the-other-sides-altar); at any other faith's altar
+nothing happens; at an old altar it is just Pray, the old altar's gamble.
 
 ## What it answers
 
@@ -131,16 +131,16 @@ dark. A Miracle is a Miracle for both.
 
 Two faiths answer no prayer away from an altar. The Frogs Beyond never answer at all, so for a
 lizardfolk of that faith Pray stays greyed out ("the Frogs do not answer"), even at an altar. The
-goblins' Big Ones listen only at an altar ("nothing big is listening"): there a goblin prays to
-them at any living altar, hallowed or unhallowed, at the full [price](#the-price), in the altar's
-own way (see [Heresy](altars-forges-springs.md#heresy-the-other-sides-altar)). The Big Ones count
+goblins' Big Ones listen only at their own crude altars ("nothing big is listening"): there a
+goblin prays to them at the full [price](#the-price), never half, and the dark powers' way
+answers (see [Altars](altars-forges-springs.md#an-altar-of-your-own-faith)). The Big Ones count
 no deeds, so a goblin has the one prayer they start with, and then only
 [worship](piety.md#worship) at an altar wins them back.
 
 Your god hears you by your [standing](piety.md#your-standing) with it: at Heard or better it
 answers, below it is silent ("You pray, but the Light does not know you."). An unheard prayer
 takes its time and answers nothing, but costs nothing and adds no strain either. At an altar
-of your own kind such a prayer is [worship](piety.md#worship), which slowly wins your god back.
+of your own faith such a prayer is [worship](piety.md#worship), which slowly wins your god back.
 Your
 [alignment](alignment.md) does not reach your god: only your deeds do, and time mends nothing
 (see [What pleases your god](piety.md#what-pleases-your-god)).

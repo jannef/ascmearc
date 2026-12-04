@@ -98,6 +98,9 @@ do nothing else, except pick what a new level brings or change your
   past (the [benefits table](skill-benefits.md)). If it falls short, "You talk your way
   past.": they let you go, and it took as long as a word with someone. Otherwise "They are not
   fooled.", and the fight starts as if you had stood to fight. Every try trains Bluff.
+  Talking your way past counts as making peace: a little good for your
+  [alignment](alignment.md#what-moves-you), and it pleases or angers your god as its
+  [deeds](piety.md#what-pleases-your-god) say. A failed try counts for nothing.
 - **Stand and fight.** You go to meet them in the cell's [local area](overworld.md#local-areas).
 - **Hail them** or **Pass by** (travellers who mean you no harm). If you hail them, you meet them
   in the local area, where you can [talk](npcs.md#chatting) to them as to anyone.

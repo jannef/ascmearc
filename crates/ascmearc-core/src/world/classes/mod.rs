@@ -17,7 +17,6 @@ mod rage;
 pub(in crate::world) mod rite;
 pub(in crate::world) mod sanctuary;
 mod smite;
-mod song;
 pub(in crate::world) mod stipend;
 mod thief;
 mod volley;
@@ -35,7 +34,6 @@ cfg_if! {
         mod focus_tests;
         mod invest_tests;
         mod ki_tests;
-        mod lullaby_tests;
         mod merchants_eye_tests;
         mod oath_paid_tests;
         mod rite_price_tests;
@@ -44,7 +42,6 @@ cfg_if! {
         mod smite_mode_tests;
         mod smite_tests;
         mod smite_wrath_tests;
-        mod song_tests;
         mod stipend_tests;
         pub(in crate::world) mod war_cry_tests;
         mod witch_tests;

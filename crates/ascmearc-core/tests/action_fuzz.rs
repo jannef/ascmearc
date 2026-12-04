@@ -95,7 +95,7 @@ fn cell(a: u32, b: u32) -> String {
     }
 }
 
-const ABILITIES: [&str; 22] = [
+const ABILITIES: [&str; 20] = [
     "rage",
     "second_wind",
     "blood_magic",
@@ -104,8 +104,6 @@ const ABILITIES: [&str; 22] = [
     "smite",
     "holy_radiance",
     "quivering_palm",
-    "inspire",
-    "lullaby",
     "cackle",
     "knock",
     "field_forge",
@@ -281,12 +279,13 @@ fn text(vocab: &Vocab, (v, a, b, c): (usize, u32, u32, u32)) -> String {
         75 => format!("quest_roll:{NOTHING}:{}", one(&vocab.creatures, c)),
         76 => format!("reveal:{NOTHING}"),
         77 => format!("lure:{NOTHING}"),
+        78 => format!("sing:{}", one(&["inspire", "lullaby", NOTHING], c)),
         _ => format!("move:{d}"),
     }
 }
 
 /// How many verbs [`text`] knows.
-const VERBS: usize = 78;
+const VERBS: usize = 79;
 
 /// Nearly every word [`text`] makes parses (the rest are refused by the parser, `move:X`), so
 /// the fuzz applies actions, not parse errors.

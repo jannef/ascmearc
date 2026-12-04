@@ -1001,14 +1001,16 @@ impl<'a> PerceptionView<'a> {
 
     /// Pray's description as the menu says it away from an old altar, a line of data in the
     /// player's language (its band of favour's, `prayer:favour.<standing>.description`); beside
-    /// an altar of the other side heresy's warning alone, for a prayer there mends nothing
-    /// ([`PerceptionView::pray_place`]); `None` where [`PerceptionView::ability_description`]
+    /// an altar of the other side heresy's warning alone, for a prayer there mends nothing, and
+    /// beside another faith's that it is not theirs ([`PerceptionView::pray_place`]); `None` where [`PerceptionView::ability_description`]
     /// gives Pray its own line.
     pub fn pray_description(&self) -> Option<crate::lang::Msg> {
         use crate::content::Relation;
         match self.prayer_altar() {
             Some(AltarPrayer::Gamble) => return None,
-            Some(AltarPrayer::Living(Relation::Heresy)) => return self.pray_place(),
+            Some(AltarPrayer::Living(Relation::Heresy | Relation::Other)) => {
+                return self.pray_place();
+            }
             _ => {}
         }
         let (_, band) =
@@ -1460,7 +1462,8 @@ impl<'a> PerceptionView<'a> {
     /// The line Pray's description ends with beside a living altar, saying what a prayer there
     /// is, which the player sees by its glow and knows by their faith: at one of their side
     /// "Your god is near here.", at one of the other side the warning ("This is not your god's
-    /// altar. To pray here is to forsake your god.", `world/faith/heresy.rs`); their faith's own
+    /// altar. To pray here is to forsake your god.", `world/faith/heresy.rs`), at another
+    /// faith's that it is not theirs ("This is not your god's altar.", #2808); their faith's own
     /// words, else its face's; at one of their side, while their god does not hear them, what a
     /// prayer there is ("You may worship here.", `worship_here`), and before that, while they
     /// know something their god takes or is offended by to lie on it, or see an ally of theirs
@@ -1481,6 +1484,9 @@ impl<'a> PerceptionView<'a> {
             AltarPrayer::Living(Relation::Own) if self.worships_here(faith) => "worship_here",
             AltarPrayer::Living(Relation::Own) => "near",
             AltarPrayer::Living(Relation::Heresy) => "forsake",
+            AltarPrayer::Living(Relation::Other) => {
+                return Some(crate::lang::Msg::new(crate::msg::fixtures::ALTAR_NOT_YOURS));
+            }
             _ => return None,
         };
         let def = self.content.faith(faith);

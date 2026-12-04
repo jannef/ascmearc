@@ -38,8 +38,10 @@ file, which checks it and the names the same way (#1567).
 ## Gaining one: the starting beast
 
 **Animal companion** (`assets/data/talents/animal_companion.toml`: tree `class`, `granted`,
-effects `companion` and `tame = 2`, system `allies`) is the ranger's level 1
-(`data/classes/07-ranger.toml`). `BeastEffect::Companion` → `BeastMods::companion`;
+effects `companion`, `tame = 2`, and `pack_tactics` with `to_hit = 1`, the ranger's stronger
+bond, #2793; systems `allies`, `combat`) is the ranger's level 1
+(`data/classes/07-ranger.toml`), with Wild kinship (the full share of an ally's kill,
+`docs/dev/allies.md` "Experience"). `BeastEffect::Companion` → `BeastMods::companion`;
 `BeastEffect::Tame { bonus }` → `BeastMods::tame`, read by the Tame skill ability ("Taming" below). The
 check: a `tame` bonus of 1 to 10.
 
@@ -89,7 +91,7 @@ stack, `first_food`; an interrupted try eats none), `tame_odds`, `check::check` 
 stream `tame/<beast key>` (two draws), the mark (`Use::Handle`, made or failed), `wake`, and `World::adopt`
 (`companion.rs`: the player's faction as `faction_override`, `Mind` cleared, `Ally` with
 `Companion(CompanionData)`, the grade and the risen hit points, the name's one draw on its own
-stream) or the snap. Failed and hostile, the beast's `Mind::last_seen` is set, which is what
+stream; then `player_did(Deed::MadePeace)` once, the peace a tamed beast is, #2813) or the snap (no deed). Failed and hostile, the beast's `Mind::last_seen` is set, which is what
 `creature_unaware` reads (the design said `noticed`; that field is when the player last perceived the creature, and
 does not refuse a try), so it may not be tried again until it loses the player. No state beyond
 the actors; no cooldown. Tests: `world/allies/tame_tests.rs`; the odds in the wiki,
@@ -210,10 +212,25 @@ sending it, "Give it to which side?" in the message line, and a direction sends 
 (`input.rs::tend_way`), so a player with nothing for a neck is never asked. A way with no kept beast
 is the rules' to refuse, no time: "No beast of yours stands that way."
 
+## Handle animal's talents (#2793)
+
+The companion is anyone's (Tame, above), and so are the talents that work with it: **Pack
+tactics**, **Hunter's bond**, and **Sic 'em** are Wayfarer picks (`tree = "wayfarer"`, not
+`granted`) asking Handle animal and a level: `needs = { skills = { handle_animal = 20 }, level =
+18 }`, `25` and `25`, `30` and `40` (Beast-bond, `handle_animal = 20`, is the precedent). The
+ranger enhances them: its table gives each at that same level asking nothing (a pick made
+earlier brings a pick in its place, `class.rs::held_already`, #790), it starts with a companion
+and Handle animal `2d6+10`, and Animal companion's own `pack_tactics` +1 adds to Pack tactics' +2.
+Every rule below reads only the player's talents and `World::companion()`, never the class.
+Tests: `world/allies/handle_animal_tests.rs` (the needs; a commoner with a tamed wolf flanks,
+shares its sight, and sets it on a kobold for stamina; the share by talent; the ranger's
+stacking).
+
 ## Pack tactics (C4, #919)
 
-The ranger's level 18 (`assets/data/talents/pack_tactics.toml`: tree `class`, `granted`, effects
-`pack_tactics` with `to_hit = 2` and `shares_favoured_prey`, systems `combat` and `allies`).
+The ranger's level 18 and anyone's pick (`assets/data/talents/pack_tactics.toml`: tree
+`wayfarer`, effects `pack_tactics` with `to_hit = 2` and `shares_favoured_prey`, systems `combat`
+and `allies`).
 `BeastEffect::PackTactics { to_hit }` (checked 1 to 10) → `BeastMods::pack_tactics`;
 `BeastEffect::SharesFavouredPrey` → `BeastMods::shares_favoured_prey`. One hook,
 `World::pack_blow` in `world/allies/pack.rs`, called in `fight.rs::resolve` after `ally_blow` (Beast-bond):
@@ -234,8 +251,8 @@ flanked too, and another type nothing).
 
 ## Hunter's bond (C5, #920)
 
-The ranger's level 25 (`assets/data/talents/hunters_bond.toml`: tree `class`, `granted`, effects
-`shared_sight` and `shared_buffs`, systems `vision`, `allies`, `status`). Two separate effects, so
+The ranger's level 25 and anyone's pick (`assets/data/talents/hunters_bond.toml`: tree
+`wayfarer`, effects `shared_sight` and `shared_buffs`, systems `vision`, `allies`, `status`). Two separate effects, so
 the witch's familiar takes the sight and the nose without the buffs (`BeastEffect::FamiliarSenses`,
 the same viewpoint, `docs/dev/familiar.md` "Familiar's senses"; `shared_sight` itself reads only the
 companion).
@@ -277,15 +294,17 @@ table's row.
 
 ## Sic 'em (C6, #921)
 
-The ranger's level 40 (`assets/data/talents/sic.toml`: tree `class`, `granted`, effect `sic` with
-`status = "savage"`, `blows = 3`, `range = 10`, `resource = { id = "focus", cost = 5 }`, systems
-`combat`, `resources`, `allies`). `AllyEffect::Sic` (checked: a known status with
+The ranger's level 40 and anyone's pick (`assets/data/talents/sic.toml`: tree `wayfarer`, effects
+`grants_resource` stamina and `sic` with `status = "savage"`, `blows = 3`, `range = 10`,
+`resource = { id = "stamina", cost = 5 }`, systems `combat`, `stamina`, `allies`; #2793 moved
+its cost off the ranger's focus onto stamina, which the talent grants full, as Charge does). It is
+listed in the abilities menu's Allies group with the orders (`Ability::source`). `AllyEffect::Sic` (checked: a known status with
 `auto_critical` and no tick, `blows` 1 to its `max`, `range` 1 to 20) → `AllyMods::sic`;
 `ClassActive::Sic` (`aims_cell`, so `Aim::Cell` and `use:sic:12,5`, through `World::use_class_at`;
 the cost a wait's). `Content::sic_range` is `Ability::reach` for the aiming mode. The code is
 `world/allies/sic.rs`:
 
-- **Refused**, no time, nothing spent: short of focus (`may_use_class`); no companion on the level
+- **Refused**, no time, nothing spent: short of stamina (`may_use_class`); no companion on the level
   or it is in the retinue ("You have no companion here."; the menu's `Unavailable::NoCompanion`,
   "no companion here", read from `AllyView` in `PerceptionView::abilities`); out of reach; no
   creature the player sees on the cell (a disguised mimic is none; nor is the beast); one not
@@ -294,8 +313,8 @@ the cost a wait's). `Content::sic_range` is `Ability::reach` for the aiming mode
   `World::quarry_sensed` first: the quarry by `senses` (sight, then the nose), so it goes for that
   creature before a nearer one. The hunt's cell follows it **where the player sees that cell**:
   the dumps print the order's cell (`allies`, `companion`), and hidden information cannot leak, so
-  an unseen quarry's cell stays the last the player saw. (A ranger of this level has Hunter's bond,
-  so they see what the beast senses and the gate rarely bites.) Lost, it is the ordinary hunt: what
+  an unseen quarry's cell stays the last the player saw. (With Hunter's bond they see what the
+  beast senses, and the gate rarely bites.) Lost, it is the ordinary hunt: what
   is near the last cell, then "looks back at you". `set_order` clears the quarry, so any order, and
   the hunt's own end, end it.
 - **Savage** (`data/status/`): degrees 3, `refresh`, `eases` 60, `cost` 67 (half again as fast;
@@ -313,9 +332,9 @@ if it has none), for nothing and without the talent; each melee hit of the compa
 quarry pays the player a point of Focus.
 
 **Hunter's bond** never carries Savage to the ranger: its door (`bond.rs::is_buff`) passes only
-what a buff spell or a potion lends, and Savage is neither. It reads only on the companion's blows and is the price of Focus.
+what a buff spell or a potion lends, and Savage is neither. It reads only on the companion's blows and is the price of stamina.
 
-Tests: `world/allies/sic_tests.rs` (the table's row and data; the set-on, its focus and time; the
+Tests: `world/allies/sic_tests.rs` (the table's row and data; the set-on, its stamina and time; the
 refusals; a neutral creature; the menu; every hit a critical and a degree, gone at three; speed;
 easing by the minute; the quarry before a nearer foe, the cell following only where seen, the nose
 through a door; a new order and a dead quarry; no crossing; a save and a replay).

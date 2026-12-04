@@ -91,6 +91,9 @@
 #                                 lasts `duration_percent` (0 to 500) longer, `lasting = true`
 #                                 calls stay until slain, `most` (0 to 6) more of each spell's
 #                                 kept at once; any may be left out, not all
+#   ally_share { percent }        what an ally's kill pays the holder, in percent of their own kill
+#                                 (the highest held; never below allies.toml's
+#                                 `[xp] ally_percent`)
 #   summon_bias { tag, weight }   a creature of a summon spell's pool carrying the tag is that
 #                                 many times as likely to come (0: never while another may; 2 to
 #                                 100 otherwise)
@@ -656,18 +659,9 @@
 #   familiar_senses               it sees what its familiar sees, by the familiar's eyes and nose
 #                                 (Familiar's senses; familiars.toml's `nose` at the least); no buff
 #                                 crosses
-#   song { id, on, status, severity, resource, cost, mana, check, difficulty }   a song (the bard's songs): the class active `id`
-#                                 (`use:inspire`, `use:lullaby`; an active that sings), sung aloud (heard as a
-#                                 voice, louder than a chat) for the time of a `song`, refused on
-#                                 the overworld and while Silenced. It costs ONE thing: `cost`
-#                                 of `resource` (unusable while short) or `mana` (1 to 100); no
-#                                 cooldown, the cost is the price. `on = "self"`: the singer
-#                                 suffers `status` at `severity` (default 1, 1 to 10) degrees
-#                                 plus the singer's Music's song degrees (skills/), at most
-#                                 the status's `max`. `on = "hearers"`: each hostile creature
-#                                 that hears it rolls `check` (a stat) against `difficulty` (0 to
-#                                 30) plus the singer's Music's song craft, and failed, suffers
-#                                 the status so (the Lullaby); a song on the singer has neither
+#   cheaper_song { song, by }     song `song` (rules/songs.toml: the songs are the Music skill's
+#                                 uses, never a talent's) costs `by` (1 to 100) less of its
+#                                 resource or mana, never below 1 (Rousing song: Inspire)
 #   virtuoso { status }           every song costs nothing and gives a degree more, and a song
 #                                 on the singer gives that status instead
 #   consecrate { mana, time }     the active Consecrate: standing in an unholy special room (or

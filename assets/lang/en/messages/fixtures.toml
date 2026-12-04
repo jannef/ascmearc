@@ -20,6 +20,9 @@ altar_fire_hits = "The altar's fire {verb:bare} {who:a}."
 # `verb`: the fire's damage type's verb ("burns").
 altar_fire_hits_you = "The altar's fire {verb:bare} you."
 altar_gutters = "The altar's glow gutters and dies."
+# Pray at a living altar of another faith than the player's (`world/faith/altar.rs`, #2808):
+# refused, no time; also Pray's description beside one.
+altar_not_yours = "This is not your god's altar."
 # A living creature taken on an altar (`world/faith/sacrifice.rs`): `who`, it, by its type.
 altar_slay = "You slay {who:the} on the altar."
 # Pray at a spent altar: refused, no time.

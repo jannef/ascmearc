@@ -167,11 +167,6 @@ fn a_spent_altar_is_woken_for_either_side() {
 fn a_flip_within_the_side_is_free_of_deeds_and_keeps_a_home_altar_home() {
     for (record, faith, rite) in [
         (
-            "{ terrain = \"altar\", side = \"good\" }",
-            "mynster",
-            "consecrate",
-        ),
-        (
             "{ terrain = \"altar\", faith = \"spark\" }",
             "mynster",
             "consecrate",
@@ -181,7 +176,11 @@ fn a_flip_within_the_side_is_free_of_deeds_and_keeps_a_home_altar_home() {
             "dark",
             "defile",
         ),
-        ("{ terrain = \"altar\", side = \"evil\" }", "dark", "defile"),
+        (
+            "{ terrain = \"altar\", faith = \"weaver\" }",
+            "dark",
+            "defile",
+        ),
     ] {
         let mut w = priest(record, faith);
         let before = altar(&w).expect("a record");

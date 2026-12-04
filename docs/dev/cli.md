@@ -408,8 +408,9 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
 - `chests`: in the chest hall (every kind of chest, a mimic, and both treasure rooms).
 - `hellegeat`: on the first floor of Pit 1 of Hellegeat, the fiends' branch a `portal` miscast
   opens (its record made at the start: its `<` climbs out to the hub).
-- `shrine`: before three altars, hallowed, old, and unhallowed, to pray at; south, three named
-  for the Mynster, the Hearth, and the Howl, between a good and an evil shrine.
+- `shrine`: before three altars, the Mynster's (hallowed), an old one, and the Weaver's
+  (unhallowed), to pray at; south, three of the Mynster, the Hearth, and the Howl, between a good
+  and an evil shrine.
 - `mausoleum`: in a stone house of twelve plinths and four grave plots (its own burial chain):
   the departed of `--departed` stand on the plinths, the dead of `--fallen` lie in the plots
   (docs/dev/graves.md).
@@ -934,7 +935,7 @@ fire:X,Y throw:LETTER:X,Y eat:LETTER eat:floor:LETTER craft:ID[:POS,...] give:LE
 read:LETTER[:X,Y|:LETTER] scribe:SPELL dig:DIR search search:N disarm:DIR listen:DIR gather:DIR
 wedge:DIR heal[:ID[:DIR]] intimidate:X,Y pray forage temper:LETTER whittle:LETTER
 salvage:LETTER rig:ID:DIR decipher:LETTER drink use:ID[:DIR|:X,Y] chat:DIR ask:DIR:TOPIC
-steal:DIR tame:DIR throw_voice:X,Y order:follow|stay|hunt:X,Y rest:GOAL encounter:CHOICE
+steal:DIR tame:DIR sing:ID throw_voice:X,Y order:follow|stay|hunt:X,Y rest:GOAL encounter:CHOICE
 parting:CHOICE stance:NAME vision:PROFILE talent:ID[:CHOICE] advance:SKILL levelup:auto xp:N piety:N
 call:ID rank:SKILL:N skip:DURATION weather:KIND spawn ally:CREATURE[:N[:DURATION]]
 summon:CREATURE[@X,Y][:N] wish:ITEM[:N] meet:ENTRY[:OUTCOME]
@@ -1074,6 +1075,9 @@ thaw:X,Y,R web:X,Y,R`
 - `tame:N` tames the beast north of the player (the Tame ability, for those trained in Handle
   animal: ten turns beside it, then a Willpower check; refused, with no time, with a companion
   already or no beast there that may be tamed now; docs/dev/companion.md "Taming").
+- `sing:inspire`, `sing:lullaby` sings a song (an id in `assets/data/rules/songs.toml`: Music's
+  uses, for whoever is trained in Music and holds the song's `least`; refused, with no time,
+  without it, short of its price, while Silenced, or on the overworld; docs/dev/skills.md).
 
 ### Crafting
 

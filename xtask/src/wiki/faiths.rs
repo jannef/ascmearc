@@ -20,18 +20,17 @@ fn answered_by(content: &Content, id: FaithId) -> &'static str {
     match def.face {
         Some(Face::Holy) => "the Light",
         Some(Face::Dark) => "the dark powers",
-        None if def.listens == Listens::Altar => "whoever's altar is nearest",
+        None if def.listens == Listens::Altar => "whoever listens at its altars",
         None => "nothing",
     }
 }
 
-/// Which altars are a faith's own, by its side: hallowed (goodly), unhallowed (wicked), old.
+/// The kind of a faith's altars, by its side: hallowed (goodly), unhallowed (wicked), crude.
 fn altars(content: &Content, id: FaithId) -> &'static str {
     match content.faith(id).side {
         Some(Alignment::Good) => "hallowed (goodly)",
         Some(Alignment::Evil) => "unhallowed (wicked)",
-        Some(Alignment::Neutral) => "old",
-        None => "—",
+        Some(Alignment::Neutral) | None => "crude",
     }
 }
 

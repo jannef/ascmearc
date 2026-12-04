@@ -110,6 +110,8 @@ no talking out of being caught anywhere (B2), and "be careful what to flag".
   and the try takes a `chat` action's price. Made: "They are not fooled.", the fight opens as
   `fight` opens it (`How::Fight`, the `stairs` price, the same positions).
 - **Marks**: `Use::Bluffed` (`talk_past`), 100 % per try on Bluff, whatever comes of it.
+- **Peace made**: a party talked past is `player_did(Deed::MadePeace)` once (alignment's
+  `make_peace`, each faith's worth; `docs/dev/piety.md`, #2813); a party not fooled, nothing.
 - **Flagged** (the Ascmearc, `ascmearc_encounter_tests.rs` checks exactly these):
   `road_footpads`, `road_footpads_night`, `woods_footpads`, `vale_footpad`, `ascdun_duergar`,
   `fen_cultists`. Not Wystan's archers, kobolds, goblins, orcs, beasts, the dead, the fen's

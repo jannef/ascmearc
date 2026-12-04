@@ -362,8 +362,8 @@ fn built_in_as(character: &str) -> World {
 
 #[test]
 fn the_pet_classes_take_an_allys_kill_in_full_and_everyone_else_half() {
-    // The share by class (design ranger-companion.md §9): the ranger's and the druid's 100,
-    // everyone else's `[xp] ally_percent`, 50.
+    // The share (design ranger-companion.md §9): the ranger's and the druid's 100 (their Wild
+    // kinship, a talent since #2793), everyone else's `[xp] ally_percent`, 50.
     for (character, share) in [
         ("human,female,druid", 100),
         ("human,female,ranger", 100),

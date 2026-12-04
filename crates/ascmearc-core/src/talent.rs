@@ -49,6 +49,7 @@ mod slots;
 mod song;
 mod stealth;
 mod vigour;
+pub use crate::content::SongCost;
 pub use ally::{AllyEffect, AllyMods, Sic};
 pub use beast::{BeastEffect, BeastMods};
 pub use craft::{CraftEffect, CraftMods, Fletcher, MakeDo};
@@ -66,7 +67,7 @@ pub use resource::{ResourceEffect, ResourceMods};
 pub use senses::{SensesEffect, SensesMods};
 pub use sign::{Blaze, FireBreath, HornsGrace, HoundsBay, SignEffect, SignMods, Stare};
 pub use slots::{Barred, SlotEffect, SlotMods};
-pub use song::{Song, SongCost, SongEffect, SongMods};
+pub use song::{Song, SongEffect, SongMods};
 pub use stealth::{StealthEffect, StealthMods};
 pub use vigour::{Reprieve, Rise, VigourEffect, VigourMods};
 
@@ -369,7 +370,7 @@ pub struct TalentMods {
     pub martial: MartialMods,
     /// What the holder's alternative resources get ([`ResourceMods`], `talent/resource.rs`).
     pub resource: ResourceMods,
-    /// The bard's songs ([`SongMods`], `talent/song.rs`).
+    /// What makes the songs, Music's uses, better ([`SongMods`], `talent/song.rs`).
     pub song: SongMods,
     /// What the holder's allies get ([`AllyMods`], `talent/ally.rs`).
     pub ally: AllyMods,
@@ -423,7 +424,6 @@ impl TalentMods {
             A::FieldForge => self.craft.field_forge.is_some(),
             A::MakeDo => self.craft.make_do.is_some(),
             A::Rig => self.craft.rigs,
-            A::Inspire | A::Lullaby => self.song.songs.iter().any(|s| s.active == active),
             A::CallFamiliar => self.beast.familiar,
             A::Consecrate => self.faith.consecrate.is_some(),
             A::Defile => self.faith.defile.is_some(),

@@ -1,7 +1,7 @@
 //! Altars in generated levels (`special.rs`): one altar a room at the free floor nearest its
-//! middle, never beside a door, the room still whole; its record's side drawn by the level's
-//! altar weights (one good to two unaligned to one evil by default), shown by its kind's light,
-//! and a dungeon's `altar_faith` naming those of its church's side.
+//! middle, never beside a door, the room still whole; its record's kind and faith drawn by the
+//! level's altar weights (every faith alike by default, #2808), shown by its faith's light, and
+//! a dungeon's `altar_faith` alone in its kind.
 
 use super::*;
 use crate::alignment::Alignment;
@@ -22,11 +22,11 @@ fn content() -> Content {
 }
 
 #[test]
-fn altars_stand_inside_their_rooms_with_their_sides_lights() {
+fn altars_stand_inside_their_rooms_with_their_faiths_lights() {
     let content = content();
     let altar = content.terrain_id("altar").expect("altar");
     let effect = content.room_effects().id("altar").expect("altar room");
-    let mut sides = [0u32; 3];
+    let mut kinds = [0u32; 4];
     for seed in 0..160 {
         let level = generate(&content, ("showcase", seed), "depths:2", None).expect("level");
         for room in level.rooms.iter().filter(|r| r.effect == effect) {
@@ -43,30 +43,37 @@ fn altars_stand_inside_their_rooms_with_their_sides_lights() {
                     "seed {seed}: no door beside it"
                 );
             }
-            // The side is the altar's record's, not the room's; unnamed, as generated.
+            // The side is the altar's record's, not the room's; a faith's, never a home.
             assert_eq!(room.side, None, "seed {seed}");
             let record = level.altars.get(&at).copied().expect("a record");
-            assert_eq!((record.faith, record.home), (None, false), "seed {seed}");
-            let side = record.side;
-            sides[Alignment::ALL
-                .iter()
-                .position(|&a| a == side)
-                .expect("side")] += 1;
+            assert!(record.faith.is_some() && !record.home, "seed {seed}");
+            kinds[record.kind() as usize] += 1;
             assert_eq!(
                 level.lights.get(&at).copied(),
-                content.altars().kind(side).glow,
+                content.altar_glow(&record),
                 "seed {seed}"
             );
         }
         assert!(connect::validate(&level, &content).is_ok(), "seed {seed}");
     }
-    let total: u32 = sides.iter().sum();
-    assert!(total >= 60, "{sides:?}");
-    // One good to two neutral to one evil.
+    let total: u32 = kinds.iter().sum();
+    assert!(total >= 60, "{kinds:?}");
+    // Five hallowed to six unhallowed to two crude, no old.
     let share = |n: u32| n * 100 / total;
-    assert!(share(sides[0]).abs_diff(25) <= 12, "{sides:?}");
-    assert!(share(sides[1]).abs_diff(50) <= 12, "{sides:?}");
-    assert!(share(sides[2]).abs_diff(25) <= 12, "{sides:?}");
+    use crate::content::AltarKindId as K;
+    assert_eq!(kinds[K::Old as usize], 0, "{kinds:?}");
+    assert!(
+        share(kinds[K::Good as usize]).abs_diff(38) <= 12,
+        "{kinds:?}"
+    );
+    assert!(
+        share(kinds[K::Evil as usize]).abs_diff(46) <= 12,
+        "{kinds:?}"
+    );
+    assert!(
+        share(kinds[K::Crude as usize]).abs_diff(15) <= 10,
+        "{kinds:?}"
+    );
 }
 
 /// A dungeon level's own weights draw only the sides they give, and its `altar_faith` names the
@@ -106,9 +113,33 @@ fn a_dungeons_weights_and_church_name_its_altars() {
     }
     assert!(seen.iter().all(|&n| n > 0), "{seen:?}");
     // Cealdhlāw's are old altars only.
-    let weights = content
+    let plan = content
         .dungeon("cealdhlaw")
         .and_then(|d| d.plan(3))
-        .map(|p| p.altars);
-    assert_eq!(weights.map(|w| w.only()), Some(Some(Alignment::Neutral)));
+        .expect("plan");
+    assert_eq!(
+        content.altar_table(&plan.altars, plan.altar_faith),
+        vec![(Altar::of(Alignment::Neutral), 1)]
+    );
+}
+
+/// Every generated altar anywhere a dungeon draws by default belongs to a faith, and over the
+/// seeds every one of the thirteen faiths has some, of its own kind (#2808).
+#[test]
+fn generated_altars_belong_to_every_faith() {
+    let content = content();
+    let mut seen = std::collections::BTreeSet::new();
+    for seed in 0..400 {
+        let level = generate(&content, ("showcase", seed), "depths:2", None).expect("level");
+        for altar in level.altars.values() {
+            let faith = altar.faith.expect("every free altar is a faith's");
+            let side = content.faith(faith).side.unwrap_or(Alignment::Neutral);
+            assert_eq!(altar.side, side, "seed {seed}");
+            seen.insert(faith);
+        }
+        if seen.len() == content.faiths().list().count() {
+            return;
+        }
+    }
+    panic!("only {} faiths seen", seen.len());
 }

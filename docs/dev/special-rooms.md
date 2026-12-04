@@ -409,14 +409,14 @@ nothing, so none of them asks.
 
 Generation (`mapgen/special.rs`): `place` draws the side only for an effect with `sides` (one
 draw from the map stream: a shrine's `below(2)`, else `below(total)` of the level's altar
-weights, `AltarWeights::pick`: 1:2:1 reads 0 good, 1 and 2 unaligned, 3 evil), then `make` finds the feature's
+weights, `special::roll_altar` over `Content::altar_table`: the altar's kind and faith, #2808), then `make` finds the feature's
 cell (`feature_cell`: plain free floor nearest the box's middle, nothing on it or on a patrol,
 no door among its eight neighbours, and the room's walkable cells still 4-connected without it;
 none, and the room is not made), lays it, and puts the side's light on it (`canvas.lights`); an
-altar's side goes to its record instead (`generated_altar`: named for the level's
-`altar_faith` when of that church's side), with its glow, and the room keeps none.
-Level files: `[[room]] side = "..."` (only for an effect with `sides`; default neutral) and, in
-an altar room, `faith`; a shrine's side's light on each feature cell the level draws in the
+altar's kind and faith go to its record instead (`docs/dev/faith.md` "Altars"), with its glow,
+and the room keeps none.
+Level files: `[[room]] side = "..."` (only for an effect with `sides`; default neutral; an
+altar room's only `unaligned`, an old altar) and, in an altar room, `faith`; a shrine's side's light on each feature cell the level draws in the
 room, an altar room's record on each of its altars (`content/level.rs`).
 
 The gamble (`world/fixtures/pray.rs`): `Ability::Pray` (`Source::Faith`, the Faith group's one
@@ -455,9 +455,9 @@ seen creature's line, `Harm::Place`), and `becomes` (the placed light removed, `
 What is saved: the altar's record (`LevelState::altars`), and the terrain says a spent or a
 blown altar. The `rooms` dev layer adds a shrine's `, side good`, `, spent`/`, destroyed`
 (`dump/truth.rs::feature_state`), and a line per altar. The showcase's `shrine` scenario has a
-hallowed, an old, and an unhallowed altar side by side, and south of them altars named for the
-Mynster, the Hearth, and the Howl: a Mynster priestess's own, home-less hallowed altar, the
-Hearth's that hears strangers, and the Howl's bane.
+hallowed (the Mynster's), an old, and an unhallowed (the Weaver's) altar side by side, and south of
+them altars of the Mynster, the Hearth, and the Howl: a Mynster priestess's own, home-less
+hallowed altar, the Hearth's that is not hers, and the Howl's bane.
 
 The great outcomes (#407, `world/fixtures/boons.rs`; tests `world/fixtures/boons_tests.rs`) are five more hooks,
 applied after `becomes`: `gift` (`Stats::gift` on a random stat), `wrath` (`Stats::lessen`,

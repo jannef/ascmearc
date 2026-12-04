@@ -92,11 +92,19 @@ made or not. Bluff is a `rules` skill now: no row in the abilities menu. Its oth
 (`world/levels/talk_past.rs`, with `FeintRules::talk_past_difficulty`, 10) and the Parley
 (`world/creatures/parley.rs`). No caught-out check: `World::steal` and the shops read nothing of
 Bluff. Tests: `world/skills/feint_tests.rs`, `content/feint.rs`. Music's
-`song_degrees` (#870) is read in `World::sing` (`world/classes/song.rs`): the degrees a song adds to its
-status, capped by the status's `max`; `song_craft`, the difficulty a song on its hearers adds to
-their check, is read there too (the Lullaby's, #873). Its use `song` is marked once a song,
-whatever it does; Music is `kind = "rules"` (no abilities-menu row). Tests:
-`world/classes/song_tests.rs`, `world/classes/lullaby_tests.rs`. Rules read a benefit through `Actor::skill_effect`
+uses are the songs (#2792, as Tame is Handle animal's): `data/rules/songs.toml` (`content/song.rs`,
+`Content::songs`; optional, none without it) lists them, each an `Ability::Song` listed in the
+place of the skill with the `song_degrees` benefit, had by whoever is trained in it and holds the
+song's `least` (the Lullaby's 50), sung as `Action::Sing` (`sing:inspire`) by `World::sing`
+(`world/skills/song.rs`); a class only enhances a song through its talents (`talent/song.rs`:
+`cheaper_song`, Rousing song; `virtuoso`). The pool a song is paid in is held from the moment the
+player may sing it (`World::hold_song_pools`, after every action and as a run begins). `song_degrees`
+(#870) is read in `World::sing`: the degrees a song adds to its status, capped by the status's
+`max`; `song_craft`, the difficulty a song on its hearers adds to their check, is read there too
+(the Lullaby's, #873). Its use `song` is marked once a song, whatever it does; Music is
+`kind = "rules"`. Tests: `world/skills/song_tests.rs`, `world/skills/lullaby_tests.rs`,
+`world/skills/music_tests.rs` (a warrior trained in Music sings each song, the untrained none, the
+bard's enhancements on top, a replay), `content/song.rs`. Rules read a benefit through `Actor::skill_effect`
 (the actor's skills plus what magic items' skill affixes and talents add, Skill focus's chosen
 skill and Master of none's every one, `Skills::effect_with`), never
 `Skills::effect` directly. Each effect is read in one place: Dodge in

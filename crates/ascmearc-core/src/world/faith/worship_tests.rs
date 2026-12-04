@@ -56,9 +56,14 @@ fn at(altar: &str, faith: &str, piety: i32) -> World {
     w
 }
 
-/// An altar of `side`, unnamed.
+/// An altar of `side`, unnamed (`unaligned`: an old altar).
 fn side(side: &str) -> String {
     format!("{{ terrain = \"altar\", side = \"{side}\" }}")
+}
+
+/// An altar of faith `faith`.
+fn own(faith: &str) -> String {
+    format!("{{ terrain = \"altar\", faith = \"{faith}\" }}")
 }
 
 /// The player's piety with their own faith now.
@@ -96,7 +101,7 @@ fn rules(w: &World) -> crate::content::WorshipRules {
 
 #[test]
 fn nothing_to_mend_at_your_altar_is_worship_and_costs_nothing() {
-    let mut w = at(&side("good"), "mynster", 0);
+    let mut w = at(&own("mynster"), "mynster", 0);
     let worship = rules(&w);
     assert!(pray(&mut w) > 0, "a prayer's time");
     assert!(said(&w, "You worship."));
@@ -104,7 +109,7 @@ fn nothing_to_mend_at_your_altar_is_worship_and_costs_nothing() {
     assert_eq!(piety(&w), worship.piety);
     assert_eq!(w.state.progress.prayer, None, "no strain");
     // A dark faith at an unhallowed altar, in the dark's words.
-    let mut w = at(&side("evil"), "howl", 0);
+    let mut w = at(&own("howl"), "howl", 0);
     pray(&mut w);
     assert!(said(&w, "You bow to the dark."));
     assert_eq!(piety(&w), worship.piety);
@@ -112,7 +117,7 @@ fn nothing_to_mend_at_your_altar_is_worship_and_costs_nothing() {
 
 #[test]
 fn an_ailment_your_standing_mends_is_the_prayer_not_worship() {
-    let mut w = at(&side("good"), "mynster", 0);
+    let mut w = at(&own("mynster"), "mynster", 0);
     hurt(&mut w);
     pray(&mut w);
     assert!(healed(&w));
@@ -123,7 +128,7 @@ fn an_ailment_your_standing_mends_is_the_prayer_not_worship() {
 
 #[test]
 fn worship_stops_at_the_cap_and_says_so() {
-    let mut w = at(&side("good"), "mynster", 0);
+    let mut w = at(&own("mynster"), "mynster", 0);
     let worship = rules(&w);
     // At one below the cap: one point, never past it.
     w.state.progress.piety.clear();
@@ -141,7 +146,7 @@ fn worship_stops_at_the_cap_and_says_so() {
     assert!(said(&w, "Your god has all it wants of your worship."));
     assert_eq!(piety(&w), worship.cap);
     // Above it (deeds took it there): the same.
-    let mut w = at(&side("good"), "mynster", 300);
+    let mut w = at(&own("mynster"), "mynster", 300);
     pray(&mut w);
     assert!(said(&w, "Your god has all it wants of your worship."));
     assert_eq!(piety(&w), 300);
@@ -149,7 +154,7 @@ fn worship_stops_at_the_cap_and_says_so() {
 
 #[test]
 fn worship_counts_once_a_day_and_again_after_the_dawn() {
-    let mut w = at(&side("good"), "mynster", 0);
+    let mut w = at(&own("mynster"), "mynster", 0);
     let worship = rules(&w);
     assert_eq!(worship.daily, 1);
     pray(&mut w);
@@ -177,7 +182,7 @@ fn worship_counts_once_a_day_and_again_after_the_dawn() {
 #[test]
 fn a_god_that_does_not_hear_you_takes_your_worship_at_its_altar() {
     // Unheard and hurt: no silence at its altar, but worship, and a climb back.
-    let mut w = at(&side("good"), "mynster", -15);
+    let mut w = at(&own("mynster"), "mynster", -15);
     let worship = rules(&w);
     hurt(&mut w);
     assert!(pray(&mut w) > 0);
@@ -195,7 +200,7 @@ fn a_god_that_does_not_hear_you_takes_your_worship_at_its_altar() {
     );
     assert!(said(&w, "The Light hears you."), "the band's note");
     // From the bottom: Shunned, the same, a day at a time.
-    let mut w = at(&side("good"), "mynster", -1000);
+    let mut w = at(&own("mynster"), "mynster", -1000);
     pray(&mut w);
     assert_eq!(piety(&w), -1000 + worship.piety);
 }
@@ -203,14 +208,14 @@ fn a_god_that_does_not_hear_you_takes_your_worship_at_its_altar() {
 #[test]
 fn away_from_an_altar_nothing_changes() {
     // Nothing to pray for: refused free.
-    let mut w = at(&side("good"), "mynster", 0);
+    let mut w = at(&own("mynster"), "mynster", 0);
     let player = w.state.player;
     w.state.actors.get_mut(&player).expect("player").pos = AWAY;
     assert_eq!(pray(&mut w), 0);
     assert!(said(&w, "You have nothing to pray for."));
     assert_eq!(piety(&w), 0);
     // Unheard and hurt: silence.
-    let mut w = at(&side("good"), "mynster", -15);
+    let mut w = at(&own("mynster"), "mynster", -15);
     w.state.actors.get_mut(&player).expect("player").pos = AWAY;
     hurt(&mut w);
     assert!(pray(&mut w) > 0);
@@ -222,7 +227,7 @@ fn away_from_an_altar_nothing_changes() {
 #[test]
 fn the_other_sides_altar_and_an_old_one_take_no_worship() {
     // The other side's: heresy, as ever.
-    let mut w = at(&side("evil"), "mynster", 400);
+    let mut w = at(&own("dark"), "mynster", 400);
     pray(&mut w);
     assert!(!said(&w, "You worship."));
     assert!(said(&w, "Your god sees where you kneel."));
@@ -235,26 +240,29 @@ fn the_other_sides_altar_and_an_old_one_take_no_worship() {
 }
 
 #[test]
-fn the_big_ones_worship_at_either_sides_altar() {
-    for (altar, line) in [("good", "You worship."), ("evil", "You bow to the dark.")] {
-        // Their one prayer spent, below 0: worship, not silence.
-        let mut w = at(&side(altar), "big_ones", -50);
-        let worship = rules(&w);
-        hurt(&mut w);
-        pray(&mut w);
-        assert!(said(&w, line), "{altar}");
-        assert_eq!(piety(&w), -50 + worship.piety, "{altar}");
-    }
+fn the_big_ones_worship_only_at_their_own_altar() {
+    // Their one prayer spent, below 0: worship at their own altar, in its kind's face (the dark).
+    let mut w = at(&own("big_ones"), "big_ones", -50);
+    let worship = rules(&w);
+    hurt(&mut w);
+    pray(&mut w);
+    assert!(said(&w, "You bow to the dark."));
+    assert_eq!(piety(&w), -50 + worship.piety);
+    // Another faith's altar takes none (#2808).
+    let mut w = at(&own("mynster"), "big_ones", -50);
+    pray(&mut w);
+    assert!(!said(&w, "You worship."));
+    assert_eq!((piety(&w), w.state.progress.worship), (-50, None));
 }
 
 #[test]
 fn pray_says_you_may_worship_at_your_altar_while_your_god_does_not_hear() {
     let text = |w: &World| (w.perception().pray_place()).map(|m| english_of(w.content(), &m));
-    let w = at(&side("good"), "mynster", 0);
+    let w = at(&own("mynster"), "mynster", 0);
     assert_eq!(text(&w).as_deref(), Some("Your god is near here."));
-    let w = at(&side("good"), "mynster", -15);
+    let w = at(&own("mynster"), "mynster", -15);
     assert_eq!(text(&w).as_deref(), Some("You may worship here."));
-    let w = at(&side("evil"), "howl", -15);
+    let w = at(&own("howl"), "howl", -15);
     assert_eq!(text(&w).as_deref(), Some("You may bow to the dark here."));
     // Pray stays available there.
     let why = (w.perception().abilities().into_iter())
@@ -265,7 +273,7 @@ fn pray_says_you_may_worship_at_your_altar_while_your_god_does_not_hear() {
 
 #[test]
 fn the_days_worship_saves_and_loads() {
-    let mut w = at(&side("good"), "mynster", 0);
+    let mut w = at(&own("mynster"), "mynster", 0);
     assert!(w.state.progress.is_empty() || w.state.progress.worship.is_none());
     pray(&mut w);
     assert!(w.state.progress.worship.is_some());

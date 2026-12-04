@@ -32,7 +32,7 @@ Each class's own pool has a page of its own, beside its class:
 - [Rage](rage.md): the [berserker](class-berserker.md)'s fury, from the Rage ability.
 - [Focus](focus.md): the [ranger](class-ranger.md)'s, for quicker shots and volleys.
 - [Ki](ki.md): the [ascetic](class-ascetic.md)'s, for flurries and the open-hand arts.
-- [Inspiration](inspiration.md): the [bard](class-bard.md)'s, for the Inspire song.
+- [Inspiration](inspiration.md): for the Inspire song, held by whoever can sing it.
 - [Zeal](zeal.md): the [paladin](class-paladin.md)'s, for smites and laying on hands.
 
 Stamina is no one class's: it is the pool of anyone who fights with a weapon's active abilities.
@@ -83,7 +83,7 @@ which pool:
   the rage lasts.
 - **Focus:** a [ranger](class-ranger.md) from level 12.
 - **Ki:** an [ascetic](class-ascetic.md) from level 1.
-- **Inspiration:** a [bard](class-bard.md) from level 9.
+- **Inspiration:** anyone trained in [Music](skills.md#skill-music), a [bard](class-bard.md) from level 1.
 
 A ring of rage on a [wizard](class-wizard.md) is dead weight. [Creatures](creatures.md) never hold
 a pool, so such gear does nothing for them, only for whoever takes it from them.

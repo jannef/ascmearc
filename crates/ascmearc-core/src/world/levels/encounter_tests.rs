@@ -646,6 +646,31 @@ fn talking_past_is_made_or_failed_by_chance_and_takes_time_either_way() {
     assert!(past(30, 200) > past(3, 1), "Presence and Bluff help");
 }
 
+/// #2813: a party talked past is peace made (`Deed::MadePeace`), once: a Hearth follower's +8
+/// and alignment's `make_peace`; a party not fooled raises nothing.
+#[test]
+fn a_party_talked_past_is_peace_made_and_one_not_fooled_is_not() {
+    let (mut made, mut failed) = (0, 0);
+    for seed in 0..40 {
+        let mut w = talker(seed, 16, Some(50));
+        let hearth = w.content().faiths().id("hearth").expect("the Hearth");
+        w.player_mut().faith = Some(hearth);
+        w.player_mut().alignment = Some(crate::alignment::Score::new(0));
+        act(&mut w, "meet:talkers:met encounter:bluff");
+        let piety = w.state.progress.piety.get(&hearth).map(|p| p.value());
+        let alignment = w.state.player().alignment.map(|s| s.value());
+        if said(&w, "You talk your way past.") {
+            made += 1;
+            let peace = w.content().alignment().expect("rules").shift.make_peace;
+            assert_eq!((piety, alignment), (Some(8), Some(peace)), "seed {seed}");
+        } else {
+            failed += 1;
+            assert_eq!((piety, alignment), (None, Some(0)), "seed {seed}");
+        }
+    }
+    assert!(made > 0 && failed > 0, "both ways: {made} {failed}");
+}
+
 #[test]
 fn every_try_at_talking_past_marks_bluff() {
     let mut w = talker(3, 14, Some(50));

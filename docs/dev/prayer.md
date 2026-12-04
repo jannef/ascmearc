@@ -9,7 +9,7 @@ nothing in their place. Who answers is the player's faith's face (`docs/dev/fait
 twists (§6.2) and Communion with the dark (§6.3) came with #884; Sanctuary (§6.4, #885), the
 priest's 50, is hallowed ground: `docs/dev/special-rooms.md` "Hallowed ground". On or beside an
 altar the same ability prays at the altar instead: the prayer below at an altar of the
-player's side, heresy at the other side's (`world/faith/heresy.rs`, T4), the gamble at an old
+player's own faith, heresy at the other side's, refused at another faith's (#2808) (`world/faith/heresy.rs`, T4), the gamble at an old
 one (`world/faith/altar.rs`, `docs/dev/faith.md` "Praying at an altar" and "Heresy").
 
 ## Modules
@@ -101,7 +101,7 @@ On or beside an altar with a record (`World::prayer_altar`) it is the altar's pr
    fixes raise are dropped: the prayer's line covers them (a status that `follows` still begins).
 7. **The price** (`prayer_price`), of the piety the prayer found: `Price::at(piety)` (`least`, or
    `percent` of it rounded down, whichever is more), times the place's percent rounded up
-   (`Hearer::percent`: 100 away from an altar, `[place] own` at an altar of the player's side;
+   (`Hearer::percent`: 100 away from an altar, `[place] own` at an altar of the player's own faith, but 100 for a faith heard only at its altars, the Big Ones;
    for one who `communing_here()`, no more than `own`), taken by `World::pay_piety`: whole, below
    0 too, stopped only at the normal range's end; the band crossed says its note
    (`docs/dev/piety.md`). Then the strain becomes the strain found plus `strain`, at the current
@@ -152,7 +152,7 @@ stance changes, no alignment moves (a kill is judged as any kill of the player's
 ## Worship (`world/faith/worship.rs`)
 
 K1 of `docs/design/sacrifice.md` (§2.1 step 3, §2.5; #2207). `Hearer::worships` is set at an
-`Own` or a `Plain` living altar (`altar.rs`) and away from one for a player `communing_here()`;
+`Own` living altar (`altar.rs`: the player's own faith's) and away from one for a player `communing_here()`;
 `takes_worship` also asks `piety.toml`'s `[worship]` and a table for the faith asked. Such a
 prayer with no problem among the uses held, or to a standing below `Heard` whatever ails the
 player, is worship: a cast's time; the `worship` line; then, by the score with the faith asked
@@ -162,9 +162,9 @@ player, is worship: a cast's time; the `worship` line; then, by the score with t
 past `cap` (`please_god`, so a band crossed says its note), and `Progress::worship` written
 (`at` now, the day's count plus one). It works from any depth below the cap. No price, no
 strain, no wrath, no draw, no alignment. Every other place is unchanged: the free refusal and
-the silence away from these, heresy at the other side's altar, the gamble at an old one.
+the silence away from these, heresy at the other side's altar, the refusal at another faith's (#2808), the gamble at an old one.
 
-Pray's description beside an altar of the player's side ends with `worship_here` in place of
+Pray's description beside an altar of the player's own faith ends with `worship_here` in place of
 `near` while their god (with a table, and `[worship]` in the rules) does not hear them
 (`PerceptionView::pray_place`): the standing is felt. Whether something ails them is not asked
 there, since the curse use reads what the player may not know.
@@ -172,7 +172,7 @@ there, since the curse use reads what the player may not know.
 ## Sacrifice (`world/faith/sacrifice.rs`)
 
 K2 and K3 of `docs/design/sacrifice.md` (§2.1 step 1, §2.2 to §2.4; #2207). `pray_at_altar`
-builds the `Hearer` of an `Own` or `Plain` living altar (after `living_refusal`), then asks
+builds the `Hearer` of an `Own` living altar (after `living_refusal`), then asks
 `World::sacrifice(at, hearer, events)` before `pray_to`: so the design's step 1 comes before the prayer
 and the worship as built, at any standing and whatever ails the player. Communion's prayer
 (`World::prayer`, away from an altar), heresy, and the gamble never reach it, and touch nothing
@@ -208,7 +208,7 @@ anything was left. No price, no strain added, no wrath, no draw, no alignment, n
 identified. `Stack::value` prices a copper coin at 0 (its object's `value`: junk to shops), so
 `[sacrifice] coins` gives the face value of coins other than the gold coin (10 copper to a gold).
 
-Pray's description beside an altar of the player's side ends with `offerings_here` in place of
+Pray's description beside an altar of the player's own faith ends with `offerings_here` in place of
 `near` and `worship_here` while the pile as the player knows it (`PerceptionView::objects`)
 holds something wanted or offensive, or an ally of theirs they see on the altar (not a summoned
 one, `PerceptionView::altar_ally`) is wanted or offensive (`offerings_lie`, the quests read from
@@ -316,12 +316,12 @@ Ebbing in a draining one; worship in communion and not outside it.
 strain, in each face's words; an ailment the standing mends is the prayer; the cap (at 99, at
 100 and above, the hint); once a day and again after the dawn; worship for an Unheard god with an
 ailment and from −1000; nothing changed away from an altar, at the other side's or an old one;
-the Big Ones at both sides' altars; Pray's `worship_here`; the day saved.
+the Big Ones at their own altar; Pray's `worship_here`; the day saved.
 `world/faith/sacrifice_tests.rs`: gold at face value and the glad line, copper at its rate (a
 shop's 0), the offering before an ailment and the worship, a class row at a stack's value and a
 faith's row over its side's, unwanted things left (only them: the worship), a unique and a
 quest's object never taken, the strain eased and stopped at 0, piety at 1000, an Unheard god
-taking it, nothing at the other side's or an old altar, the Big Ones at both, Pray's
+taking it, nothing at the other side's or an old altar, the Big Ones at their own, Pray's
 `offerings_here`, save. `world/faith/sacrifice_living_tests.rs`: a corpse by its creature's
 level and a faith's 0 over its side's; an ally slain with no corpse, the kill the player's, what
 it carried left; a sleeping foe taken, an awake one not; the summoned, the unique, and the

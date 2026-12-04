@@ -1,0 +1,8 @@
+[[talent]]
+id = "rousing_song"
+name = "Rousing song"
+tree = "class"
+granted = true
+description = "Your Inspire costs you a point of inspiration less."
+effects = [{ kind = "cheaper_song", song = "inspire", by = 1 }]
+systems = ["resources"]

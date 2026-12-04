@@ -1,25 +1,27 @@
-//! The Lullaby (the bard's songs; #873; `world/classes/song.rs`): the bard's
-//! song at 40, for 6 mana and a song's time; every hostile that hears it, seen or not, checks
+//! The Lullaby (Music's songs; #873, #2792; `world/skills/song.rs`): a
+//! song for whoever holds Music 50, for 6 mana and a song's time; every hostile that hears it, seen or not, checks
 //! Willpower against 13 plus Music's craft, and the failed are Drowsy; friends and the peaceful
 //! draw nothing; sung to an empty room all the same.
 
-use super::class_active_tests::{reach, suffers};
-use super::war_cry_tests::foe_at;
 use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::check;
-use crate::content::ClassActive;
 use crate::noise::Act;
 use crate::replay::Replay;
 use crate::skills::Effect;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::draws;
 use crate::test_support::{builtin, last, run};
+use crate::world::classes::class_active_tests::{reach, suffers};
+use crate::world::classes::war_cry_tests::foe_at;
 use crate::world::combat::vitals_tests::train;
 use crate::world::*;
 
-const LULLABY: Ability = Ability::Class(ClassActive::Lullaby);
+/// The Lullaby, the song.
+fn lullaby(w: &World) -> Ability {
+    Ability::Song(w.content().songs().id("lullaby").expect("the Lullaby"))
+}
 
 /// A human bard (seed 7) with their kit, every score 14, born under no sign.
 fn bard_at(level: u8) -> World {
@@ -44,9 +46,10 @@ fn bard_at(level: u8) -> World {
     w
 }
 
-/// A bard of 40 with the Lullaby and 20 mana, alone on the level.
+/// A bard of 40 with Music 50 (the Lullaby's), 20 mana, alone on the level.
 fn singer() -> World {
     let mut w = bard_at(40);
+    train(&mut w, "music", 50);
     let player = w.state.player;
     w.state.actors.retain(|&id, _| id == player);
     w.player_mut().mana = 20;
@@ -55,7 +58,7 @@ fn singer() -> World {
 
 fn own(w: &World) -> Option<Option<Unavailable>> {
     (w.perception().abilities().into_iter())
-        .find(|a| a.ability == LULLABY)
+        .find(|a| a.ability == lullaby(w))
         .map(|a| a.unavailable)
 }
 
@@ -75,22 +78,12 @@ fn drowsy(w: &World, id: ActorId) -> u16 {
 }
 
 fn sing(w: &mut World) -> Outcome {
-    w.apply(&Action::Use(ClassActive::Lullaby, None))
+    w.apply(&Action::Sing("lullaby".into()))
 }
 
 #[test]
-fn the_lullaby_comes_at_40_and_wants_mana() {
-    let mut w = bard_at(39);
-    assert_eq!(own(&w), None, "not before 40");
-    reach(&mut w, 40);
-    assert!(said(&w, "You gain Lullaby."), "{}", last(&w));
-    let rows: Vec<_> = (w.perception().abilities().into_iter())
-        .filter_map(|a| match a.ability {
-            Ability::Class(active) => Some(active),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(rows, [ClassActive::Inspire, ClassActive::Lullaby]);
+fn the_lullaby_wants_mana() {
+    let mut w = singer();
     w.player_mut().mana = 5;
     assert_eq!(own(&w), Some(Some(Unavailable::NoMana)));
     let time = w.state.time;
@@ -114,7 +107,7 @@ fn sung_to_an_empty_room_it_spends_its_mana_and_its_time() {
     chatted.player_mut().mana = 20;
     let inspiration = w.content().resource_id("inspiration").expect("inspiration");
     chatted.player_mut().resources.set(inspiration, 3);
-    run(&mut chatted, "use:inspire");
+    run(&mut chatted, "sing:inspire");
     assert_eq!(w.state.time, chatted.state.time, "a song's time");
 }
 
@@ -147,8 +140,8 @@ fn the_weak_willed_grow_drowsy_and_the_strong_shake_it_off() {
 #[test]
 fn the_check_is_willpower_against_13_and_musics_craft_two_draws_a_hearer() {
     for (music, score) in [
-        (10, 10),
-        (10, 14),
+        (50, 10),
+        (50, 14),
         (100, 14),
         (100, 20),
         (200, 20),
@@ -166,7 +159,7 @@ fn the_check_is_willpower_against_13_and_musics_craft_two_draws_a_hearer() {
         let expected_craft = match music {
             200 => 8,
             100 => 4,
-            _ => 0,
+            _ => 2,
         };
         assert_eq!(craft, expected_craft, "Music {music}");
         let will = crate::stats::modifier(i32::from(score));
@@ -237,7 +230,7 @@ fn a_lullaby_replays_and_restores() {
     let mut w =
         World::start_run(content, "showcase", Some(7), Some(&spec), None, true).expect("world");
     let mut replay = Replay::new(&w);
-    let actions = "xp:3000000 levelup:auto use:lullaby wait use:lullaby";
+    let actions = "xp:3000000 advance:music*60 levelup:auto sing:lullaby wait sing:lullaby";
     for action in parse_actions(actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);

@@ -146,9 +146,9 @@ above.
 | Hellegeat, a Pit | `pits.md`, `pits.md#how-a-pit-opens`, `pits.md#floors-that-forget` |
 | A Pit's warden, a sealed Pit | `pits.md#the-warden` |
 | Special room | `special-rooms.md` (a room: its row) |
-| Altars: hallowed, old, unhallowed; a church's altar | `altars-forges-springs.md#altars` |
+| Altars: hallowed, unhallowed, crude, old; whose an altar is | `altars-forges-springs.md#altars` |
 | Praying at an altar, a spent altar | `altars-forges-springs.md#praying-at-an-altar` |
-| Your own altar, a home altar | `altars-forges-springs.md#an-altar-of-your-own-kind` |
+| Your own altar, a home altar | `altars-forges-springs.md#an-altar-of-your-own-faith` |
 | Heresy, apostasy, conversion: praying at the other side's altar | `altars-forges-springs.md#heresy-the-other-sides-altar` |
 | An old altar, the gamble | `altars-forges-springs.md#old-altars` |
 | Re-dedicating an altar, the rite (Consecrate, Defile at an altar) | `altars-forges-springs.md#giving-an-altar-to-your-faith` |
@@ -240,7 +240,7 @@ above.
 | A talent tree (Vigour, Shadow, Delver, …) | its heading, `talents-exploring.md#delver` |
 | Class abilities | `classes.md#levels`, `abilities.md` |
 | The bard, a bard's cap at 30, Travelled hands, Jack of all trades | `class-bard.md` |
-| Songs (Inspire, the Lullaby), singing, a song's degrees, shaking a song off, Virtuoso | `abilities.md#songs` |
+| Songs (Inspire, the Lullaby; Music's uses), singing, a song's degrees, shaking a song off, Rousing song, Virtuoso | `abilities.md#songs` |
 | Pray, the prayer (Bede, Orison, Prayer, Litany, Miracle), what it answers, what each standing mends | `prayer.md`, `prayer.md#what-it-answers` (a use: its row), `prayer.md#what-it-mends` |
 | The price of a prayer (piety it costs), half at an altar of your side | `prayer.md#the-price` |
 | Strain, a god tired of being asked | `prayer.md#strain` |
@@ -389,6 +389,8 @@ above.
 | Familiar, a familiar's touch, what it goes for, calling one | `familiars.md#familiars`, `familiars.md#the-touch`, `familiars.md#what-it-goes-for`, `familiars.md#call-familiar` |
 | Familiar's senses | `familiars.md#familiars-senses` |
 | Hunter's bond, shared sight, shared buffs | `companions.md#hunters-bond` |
+| The companion's talents (Pack tactics, Hunter's bond, Sic 'em) for anyone with Handle animal | `companions.md#hunting-with-your-companion` |
+| Wild kinship, an ally's kill paid in full | `allies.md#experience` (the talent: `class-druid.md#talent-wild-kinship`) |
 | People, townsfolk, chatting, topics, cold greetings (by alignment; a temple by faith) | `npcs.md#chatting` |
 | Services (cure, mending, identification, freedom from a curse, training) | `npcs.md#services` |
 | Alberich (teaches Mining) | `npcs.md#alberich` |

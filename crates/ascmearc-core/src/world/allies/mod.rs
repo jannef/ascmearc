@@ -18,6 +18,7 @@ cfg_if! {
         mod bond_tests;
         mod charm_tests;
         mod collar_tests;
+        mod handle_animal_tests;
         mod pack_tests;
         mod quarry_tests;
         mod root_tests;

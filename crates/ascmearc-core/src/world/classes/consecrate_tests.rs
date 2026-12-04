@@ -162,11 +162,13 @@ fn a_wicked_or_unaligned_faith_takes_no_altar() {
 
 #[test]
 fn an_unhallowed_altar_is_an_attempt() {
-    // A hallowed one is a flip within the side (`rite_tests.rs`); across the sides the rite is
-    // an attempt, won or lost, with a roll of divine wrath (`rite_price_tests.rs`).
+    // A hallowed one is a flip within the side (`rite_tests.rs`); across the sides, or at a crude
+    // altar, the rite is an attempt, won or lost, with a roll of divine wrath (`rite_price_tests.rs`).
     for altar in [
-        "{ terrain = \"altar\", side = \"evil\" }",
+        "{ terrain = \"altar\", faith = \"howl\" }",
         "{ terrain = \"altar\", faith = \"dark\" }",
+        // A crude altar, the Big Ones' (#2808): a god of no side, not the priest's.
+        "{ terrain = \"altar\", faith = \"big_ones\" }",
     ] {
         let mut w = priest(altar, "mynster", false);
         let mana = w.state.player().mana;

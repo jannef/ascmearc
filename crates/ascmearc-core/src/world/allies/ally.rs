@@ -33,8 +33,8 @@
 //! removed silently where they are not: on return to its level, or as the retinue steps out.
 //!
 //! **Experience** ([`World::ally_share`], `fight.rs::dies`): an ally's kill pays its master's
-//! experience, the first-kill bonus too, at their class's `ally_share` (the ranger's and the
-//! druid's 100), else `[xp] ally_percent` (50); the quest tally, Favoured prey, the named
+//! experience, the first-kill bonus too, at the highest `ally_share` of their talents (Beast-bond,
+//! and the ranger's and the druid's Wild kinship: 100), never below `[xp] ally_percent` (50); the quest tally, Favoured prey, the named
 //! monsters slain, the alignment, and the resources a kill builds are credited in full. The
 //! ally gets nothing.
 //!
@@ -232,14 +232,15 @@ impl World {
     }
 
     /// What an ally's kill pays the player, in percent of their own kill (design
-    /// ranger-companion.md §9): their class's `ally_share` (the pet classes' 100), else
-    /// `[xp] ally_percent` (50), else, with no allies data, in full. The rule is the master's
-    /// class, whatever the ally's source.
+    /// ranger-companion.md §9; #2793): the highest `ally_share` of their talents (Beast-bond, Wild
+    /// kinship: 100), never below `[xp] ally_percent` (50); with no allies data, in full. The rule
+    /// is the master's talents, whatever the ally's source.
     pub(in crate::world) fn ally_share(&self) -> u8 {
-        let class = (self.state.character.as_ref()).and_then(|c| self.content.class(&c.spec.class));
-        (class.and_then(|c| c.ally_share))
-            .or_else(|| self.content.allies().map(|r| r.ally_percent))
-            .unwrap_or(100)
+        let Some(rules) = self.content.allies() else {
+            return 100;
+        };
+        let talent = self.state.player().talent_mods(&self.content).ally.share;
+        talent.map_or(rules.ally_percent, |t| t.max(rules.ally_percent))
     }
 
     /// Makes an ally of type `creature` for the player at `at` on the current level, following,

@@ -22,4 +22,4 @@ most = 8            # the player's allies on one level at most, every source
 
 [xp]
 ally_percent = 50   # what an ally's kill pays its master, of the master's own kill, for a
-                    # master whose class has no `ally_share` (classes/: the ranger's and the druid's 100)
+                    # master with no talent's `ally_share` that pays more (Beast-bond, Wild kinship: 100)

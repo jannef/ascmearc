@@ -130,7 +130,7 @@ pub(super) fn alignment_deeds(content: &Content) -> String {
             s.dedicated_evil,
         ),
         (
-            "A thinking creature holding back from you, by the [Friþwebbe](magic-items.md#unique-items)",
+            "Making peace: talking past a party, taming a beast, or a thinking creature holding back from you by the [Friþwebbe](magic-items.md#unique-items)",
             s.make_peace,
         ),
         (

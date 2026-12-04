@@ -10,7 +10,7 @@ You can do a little of everything, and nothing best. You start with a blade, a l
 [Mend](#talent-mend), and one more [talent](talents.md) at character creation than anyone else.
 You wear little armour, so pick your fights.
 [Travelled hands](#talent-travelled-hands) at level 6 makes you a beginner with every weapon, and
-your [songs](abilities.md#songs) come at 18 and 40. Your Bluff lets you
+you sing from the start: you begin with a lot of [Music](skills.md#skill-music). Your Bluff lets you
 [feint](skill-uses.md#feinting) with every attack, and
 [Practised feint](#talent-practised-feint) at level 12 fools foes more often.
 
@@ -20,22 +20,22 @@ your [songs](abilities.md#songs) come at 18 and 40. Your Bluff lets you
 
 ## Abilities
 
-The bard's [inspire](abilities.md#ability-inspire) spends
-[inspiration](inspiration.md).
-
 The bard knows a little of everything and masters nothing. They are a wandering singer who has
 handled every weapon once and picked up every trade a little.
 
-The bard has two **[songs](abilities.md#songs)**:
+The **[songs](abilities.md#songs)** belong to the Music skill, not to the bard: anyone trained in
+Music sings them. The bard starts with Music at 2d6+10, so it sings from level 1, and its level table
+makes the songs better:
 
-- **[Inspire](abilities.md#ability-inspire)** (level 18) lifts you. It is paid in
-  [inspiration](inspiration.md).
-- The **[lullaby](abilities.md#ability-lullaby)** (level 40) makes [hostile](creatures.md#factions)
-  hearers [drowsy](status-list.md#status-drowsy). It is paid in [mana](mana.md#spending-it).
+- **[Inspire](abilities.md#ability-inspire)** lifts you. It is paid in
+  [inspiration](inspiration.md), which you hold from level 1.
+  [Rousing song](#talent-rousing-song) (level 18) makes it cost 2 instead of 3.
+- The **[lullaby](abilities.md#ability-lullaby)** makes [hostile](creatures.md#factions)
+  hearers [drowsy](status-list.md#status-drowsy). It is paid in [mana](mana.md#spending-it), and needs Music 50.
+- A [virtuoso](#talent-virtuoso) (level 60) sings every song for nothing, a degree longer.
 
 [Songs](abilities.md#songs) tells them in full: what they cost, how far they are heard, how
-[Music](skills.md#skill-music) lengthens them, and the odds of shaking the lullaby off. A
-[virtuoso](#talent-virtuoso) (level 60) sings for nothing, a degree longer.
+Music lengthens them, and the odds of shaking the lullaby off.
 
 **[Travelled hands](#talent-travelled-hands)** (level 6) raises, once, every
 [weapon skill](weapon-skills.md) and [fighting style](fighting-styles.md) the bard has at rank 0 to

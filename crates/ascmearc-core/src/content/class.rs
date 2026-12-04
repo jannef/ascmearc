@@ -73,7 +73,6 @@ struct ClassSpec {
     random_scrolls: Option<RandomScrollsSpec>,
     #[serde(default)]
     abilities: Vec<AbilitySpec>,
-    ally_share: Option<u8>,
     #[serde(default)]
     races_not: Vec<String>,
     #[serde(default)]
@@ -216,10 +215,6 @@ pub struct ClassDef {
     /// Its class abilities: at each level, the talent it gives, by
     /// id, ascending by level.
     pub abilities: Vec<(u8, String)>,
-    /// What an ally's kill pays a character of the class, in percent of their own kill: the pet
-    /// classes' 100 (the ranger, the druid); `None` for `[xp] ally_percent` of `data/allies.toml`,
-    /// everyone else's.
-    pub ally_share: Option<u8>,
     /// The races that may not take it, by id (no goblin paladin).
     pub races_not: Vec<String>,
     /// The races that may take it only with some genders (a drow priest is a woman).
@@ -373,7 +368,6 @@ impl ClassDef {
             random_scrolls_spec: spec.random_scrolls,
             random_scrolls: None,
             abilities,
-            ally_share: spec.ally_share,
             races_not: spec.races_not,
             only: spec.only,
             hidden: spec.hidden,
@@ -531,12 +525,6 @@ pub enum ClassActive {
     /// A wait in ambush: a hostile stepping up beside you takes your blow at once (the
     /// thief's Lurk).
     Lurk,
-    /// A song that lifts the player's fighting a while, for inspiration (the bard's Inspire,
-    /// `world/classes/song.rs`).
-    Inspire,
-    /// A song that leaves the foes who hear it and cannot shake it off drowsy, for mana (the
-    /// bard's Lullaby, `world/classes/song.rs`).
-    Lullaby,
     /// A minute's prayer that lifts an unholy room's effect for good, or gives an altar to the
     /// player's goodly faith, for mana (the priest's and the paladin's Consecrate,
     /// `world/classes/rite.rs`).
@@ -593,8 +581,6 @@ impl ClassActive {
         ClassActive::Volley,
         ClassActive::Sic,
         ClassActive::Lurk,
-        ClassActive::Inspire,
-        ClassActive::Lullaby,
         ClassActive::Consecrate,
         ClassActive::Defile,
         ClassActive::Sanctuary,
@@ -629,8 +615,6 @@ impl ClassActive {
             ClassActive::Volley => "volley",
             ClassActive::Sic => "sic",
             ClassActive::Lurk => "lurk",
-            ClassActive::Inspire => "inspire",
-            ClassActive::Lullaby => "lullaby",
             ClassActive::Consecrate => "consecrate",
             ClassActive::Defile => "defile",
             ClassActive::Sanctuary => "sanctuary",
@@ -694,12 +678,6 @@ impl ClassActive {
         )
     }
 
-    /// Whether it is a song (`world/classes/song.rs`): a talent's `song` effect names it, and it is
-    /// sung aloud.
-    pub const fn sings(self) -> bool {
-        matches!(self, ClassActive::Inspire | ClassActive::Lullaby)
-    }
-
     /// Whether it asks for a cell before it is used (`use:volley:12,5`, `use:sic:12,5`,
     /// `use:charge:12,5`).
     pub const fn aims_cell(self) -> bool {
@@ -761,7 +739,6 @@ impl ClassActive {
             ClassActive::Volley => ActionKind::Shoot,
             // A run of steps: what blocks a step blocks it (the blow at its end comes free).
             ClassActive::Charge => ActionKind::Step,
-            ClassActive::Inspire | ClassActive::Lullaby => ActionKind::Song,
             ClassActive::MerchantsEye => ActionKind::Read,
             // A turn of it; setting the block takes the talent's seconds (`world/crafting/field_forge.rs`).
             ClassActive::FieldForge => ActionKind::Craft,

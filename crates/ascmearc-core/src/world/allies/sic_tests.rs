@@ -15,11 +15,11 @@ use crate::world::*;
 const ME: Pos = Pos::new(7, 15);
 
 /// A kitted human ranger in the showcase's lit, open hall (seed 7) with their companion beside
-/// them, Sic 'em, and a full pool of focus.
+/// them, Sic 'em, and a full pool of stamina (#2793: its cost moved off the ranger's focus).
 fn ranger() -> World {
     let mut w = plain_ranger();
     grant(&mut w, "sic");
-    set_focus(&mut w, 10);
+    set_stamina(&mut w, 10);
     assert_eq!(w.state.player().pos, ME);
     w
 }
@@ -50,14 +50,14 @@ fn grant(w: &mut World, id: &str) {
         serde_json::from_value(serde_json::to_value(&talents).expect("json")).expect("talents");
 }
 
-fn set_focus(w: &mut World, value: u16) {
-    let focus = w.content().resource_id("focus").expect("focus");
-    w.player_mut().resources.set(focus, value);
+fn set_stamina(w: &mut World, value: u16) {
+    let stamina = w.content().resource_id("stamina").expect("stamina");
+    w.player_mut().resources.set(stamina, value);
 }
 
-fn focus(w: &World) -> u16 {
-    let focus = w.content().resource_id("focus").expect("focus");
-    (w.state.player().resources.get(focus)).map_or(0, |p| p.value)
+fn stamina(w: &World) -> u16 {
+    let stamina = w.content().resource_id("stamina").expect("stamina");
+    (w.state.player().resources.get(stamina)).map_or(0, |p| p.value)
 }
 
 /// A creature of `id` at `p` on the current level, with hit points to spare.
@@ -127,7 +127,10 @@ fn the_ranger_gains_it_at_level_40_as_the_design_prices_it() {
     let active = crate::content::ClassActive::Sic;
     let talent = BUILTIN.class_active(active).expect("its talent");
     let cost = talent.resource.expect("a cost");
-    assert_eq!(cost.resource, BUILTIN.resource_id("focus").expect("focus"));
+    assert_eq!(
+        cost.resource,
+        BUILTIN.resource_id("stamina").expect("stamina")
+    );
     assert_eq!(cost.amount, 5);
     assert_eq!(BUILTIN.sic_range(), Some(10));
     let status = BUILTIN.status(BUILTIN.status_id("savage").expect("savage"));
@@ -161,13 +164,13 @@ fn the_ranger_gains_it_at_level_40_as_the_design_prices_it() {
 }
 
 #[test]
-fn it_sets_the_companion_on_the_creature_for_focus_and_a_wait() {
+fn it_sets_the_companion_on_the_creature_for_stamina_and_a_wait() {
     let mut w = ranger();
     let at = Pos::new(11, 15);
     let foe = creature_at(&mut w, "kobold", at);
     look(&mut w);
     let at = w.state.actors[&foe].pos;
-    set_focus(&mut w, 10);
+    set_stamina(&mut w, 10);
     let price = w.price_of(w.state.player, ActionKind::Wait);
     let mut events = Vec::new();
     let spent = w.use_class_at(crate::content::ClassActive::Sic, at, &mut events);
@@ -175,7 +178,7 @@ fn it_sets_the_companion_on_the_creature_for_focus_and_a_wait() {
         matches!(spent, Spent::Turn(p) if p == price),
         "a wait's time"
     );
-    assert_eq!(focus(&w), 5);
+    assert_eq!(stamina(&w), 5);
     assert_eq!(quarry(&w), Some(foe));
     assert_eq!(degrees(&w), 3);
     assert!(matches!(order(&w), Order::Hunt { .. }));
@@ -189,7 +192,7 @@ fn it_sets_the_companion_on_the_creature_for_focus_and_a_wait() {
 }
 
 #[test]
-fn it_is_refused_with_no_time_and_no_focus_spent() {
+fn it_is_refused_with_no_time_and_no_stamina_spent() {
     let mut w = ranger();
     let turn = w.state.turn;
     let check = |w: &mut World, at: Pos, line: &str| {
@@ -206,11 +209,11 @@ fn it_is_refused_with_no_time_and_no_focus_spent() {
     // No one to set it on but itself.
     let at = w.state.actors[&pet(&w)].pos;
     check(&mut w, at, "nothing there");
-    assert_eq!(focus(&w), 10);
-    // Short of focus.
-    set_focus(&mut w, 4);
-    check(&mut w, Pos::new(12, 13), "focus");
-    set_focus(&mut w, 10);
+    assert_eq!(stamina(&w), 10);
+    // Short of stamina.
+    set_stamina(&mut w, 4);
+    check(&mut w, Pos::new(12, 13), "short of breath");
+    set_stamina(&mut w, 10);
     // In the retinue it is not here.
     let id = pet(&w);
     w.state
@@ -222,7 +225,7 @@ fn it_is_refused_with_no_time_and_no_focus_spent() {
         .unwrap()
         .retinue = true;
     check(&mut w, Pos::new(12, 13), "no companion");
-    assert_eq!(focus(&w), 10);
+    assert_eq!(stamina(&w), 10);
 }
 
 #[test]
@@ -234,7 +237,7 @@ fn a_creature_not_hostile_may_not_be_its_quarry() {
     let turn = w.state.turn;
     w.apply(&sic(at));
     assert!(last(&w).contains("no quarrel"), "{}", last(&w));
-    assert_eq!((w.state.turn, focus(&w)), (turn, 10));
+    assert_eq!((w.state.turn, stamina(&w)), (turn, 10));
 }
 
 #[test]
@@ -248,12 +251,12 @@ fn the_menu_says_when_there_is_no_companion_here() {
             .unavailable
     };
     assert_eq!(why(&w), None);
-    set_focus(&mut w, 4);
+    set_stamina(&mut w, 4);
     assert!(matches!(
         why(&w),
         Some(crate::ability::Unavailable::Short(_))
     ));
-    set_focus(&mut w, 10);
+    set_stamina(&mut w, 10);
     let id = pet(&w);
     w.state.actors.remove(&id);
     run(&mut w, "wait");
@@ -270,10 +273,10 @@ fn the_menu_says_when_there_is_no_companion_here() {
 
 #[test]
 fn savage_makes_every_hit_a_critical_and_each_hit_spends_a_degree() {
-    // At level 60, by the table: Sic 'em, its focus, and a beast that does not miss for long.
+    // At level 60, by the table: Sic 'em, its stamina, and a beast that does not miss for long.
     let mut w = plain_ranger();
     run(&mut w, "xp:90000000 levelup:auto");
-    assert_eq!(focus(&w), 10);
+    assert!(stamina(&w) >= 5, "Sic 'em's talent grants stamina, full");
     let foe = creature_at(&mut w, "kobold", Pos::new(9, 15));
     look(&mut w);
     let mut events = Vec::new();

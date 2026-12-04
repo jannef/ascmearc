@@ -86,6 +86,10 @@ fn yes() -> bool {
     true
 }
 
+fn one() -> u32 {
+    1
+}
+
 /// A faith's own words for its prayers (`[faith.words]`), each optional: the face's
 /// (`prayer.toml`'s `[words]`) where it says none. Lines of data, `faith:<id>.words.<field>`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
@@ -228,6 +232,9 @@ pub(super) struct FaithSpec {
     glow: Option<String>,
     /// What look mode says of an altar named for it.
     altar_description: Option<String>,
+    /// How often a generated altar of its kind is its, beside the kind's other faiths (#2808).
+    #[serde(default = "one")]
+    altar_weight: u32,
     #[serde(default = "yes")]
     answers: bool,
     #[serde(default)]
@@ -265,6 +272,9 @@ pub struct FaithDef {
     /// What look mode says of an altar named for it: the line of data
     /// `faith:<id>.altar_description`.
     pub altar_description: Option<String>,
+    /// How often a generated altar of its kind is its, beside the kind's other faiths
+    /// (`Content::altar_table`); 0: never.
+    pub altar_weight: u32,
     /// Whether it answers prayer at all (the Frogs Beyond do not).
     pub answers: bool,
     pub listens: Listens,
@@ -368,6 +378,7 @@ impl Faiths {
                 side,
                 glow,
                 altar_description: spec.altar_description,
+                altar_weight: spec.altar_weight,
                 answers: spec.answers,
                 listens: spec.listens,
                 words: spec.words,

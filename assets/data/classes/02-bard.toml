@@ -23,10 +23,12 @@ kit = [
 # Spell scrolls more, each a random spell below spell level 10 (#1104).
 random_scrolls = { count = "1d4", below_level = 10 }
 # The level table (the bard design's cadence, 1, 6, 12, 18, 25, 32, 40, 50, 60). Fast healer is
-# the Vigour talent, given (#790: a table names the pickable, never a clone). Inspire is a song
-# paid in Inspiration (#870). Travelled hands takes Blessing's place (Blessing is a priest's
-# abjuration, off the bard's schools). Jack of all trades takes every skill up at 25, and Master
-# of none raises every skill 5 at 50 (#872). The Lullaby, the song against foes, at 40 (#873).
+# the Vigour talent, given (#790: a table names the pickable, never a clone). The songs are Music's
+# uses (rules/songs.toml, #2792), had by anyone trained in it: the bard, its Music high, sings
+# Inspire from level 1, and the table only enhances the songs: Rousing song at 18 makes Inspire a
+# point cheaper, Virtuoso at 60 every song free and a degree greater. Travelled hands takes
+# Blessing's place (Blessing is a priest's abjuration, off the bard's schools). Jack of all trades takes every skill up at 25, and Master
+# of none raises every skill 5 at 50 (#872).
 # Practised feint (+4 to the feint rider, rules/feint.toml) beside Fast healer at 12, as the
 # thief's (the thief design §4.2).
 abilities = [
@@ -35,13 +37,12 @@ abilities = [
     { level = 12, talent = "fast_healer" },
     { level = 12, talent = "practised_feint" },
     { level = 16, talent = "mesmerise" },
-    { level = 18, talent = "inspire" },
+    { level = 18, talent = "rousing_song" },
     { level = 25, talent = "thunderclap" },
     { level = 25, talent = "jack_of_all_trades" },
     { level = 32, talent = "throw_voice" },
     { level = 32, talent = "bind" },
     { level = 40, talent = "sense_the_quick" },
-    { level = 40, talent = "lullaby" },
     { level = 50, talent = "master_of_none" },
     { level = 60, talent = "virtuoso" },
 ]

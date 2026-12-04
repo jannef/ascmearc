@@ -39,9 +39,6 @@
 #   affinity      the class's affinity with the schools of magic: a table of
 #                 school = points (-10 to 10), taken off the difficulty of studying a spell of
 #                 that school (a malus when negative); schools left out are 0
-#   ally_share    what an ally's kill pays a character of the class, in percent
-#                 of their own kill, 0 to 100: the pet classes' 100 (the ranger, the druid);
-#                 default `[xp] ally_percent` of ../allies.toml (50)
 #   alignment     the class's part of a new character's hidden alignment score (alignment.toml;
 #                 -1000 evil to 1000 good, default 0), added to the
 #                 race's: paladins start Good, thieves and witches Callous, everyone else Neutral

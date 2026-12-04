@@ -12,7 +12,7 @@ use ascmearc_core::dice::Dice;
 use ascmearc_core::hunger::Hunger;
 use ascmearc_core::stats;
 use ascmearc_core::status::MAGICAL_HEALING;
-use ascmearc_core::talent::{FaithEffect, MartialEffect, SignEffect, SongEffect};
+use ascmearc_core::talent::{FaithEffect, MartialEffect, SignEffect};
 use ascmearc_core::time::Duration;
 use std::fmt::Write as _;
 
@@ -303,27 +303,18 @@ fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
             }
         }
     }
-    // The songs sung over their hearers (the bard's Lullaby): a check failed.
-    for (_, t) in content.talents().iter() {
-        for e in &t.effects {
-            if let ascmearc_core::content::TalentEffect::Song(SongEffect::Song {
-                on: ascmearc_core::content::SongOn::Hearers,
-                status: s,
-                check: Some(stat),
-                difficulty,
-                ..
-            }) = e
-                && content
-                    .status_id(s)
-                    .is_some_and(|s| usize::from(s.0) == status)
-            {
-                causes.push(format!(
-                    "hearing {} (a class ability's song) and failing the check: 2d12 + the \
-                     {} modifier against {difficulty} plus the singer's Music",
-                    t.name,
-                    stat_name(stat)
-                ));
-            }
+    // The songs sung over their hearers (the Lullaby): a check failed.
+    for (_, song) in content.songs().iter() {
+        if let (ascmearc_core::content::SongOn::Hearers, Some((stat, difficulty))) =
+            (song.on, song.check)
+            && usize::from(song.status.0) == status
+        {
+            causes.push(format!(
+                "hearing {} (a song, Music's use) and failing the check: 2d12 + the {} \
+                 modifier against {difficulty} plus the singer's Music",
+                song.name,
+                stat_name(stat)
+            ));
         }
     }
     let ending = (content.status_defs().iter())

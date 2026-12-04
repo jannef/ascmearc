@@ -43,9 +43,10 @@ as the player's with no branch of their own. Two reads needed a line: `talk.rs::
 `assets/data/allies.toml` → `content/ally.rs::AllyRules` (`Content::allies()`, `None` without
 the file: then no ally can be made, and fixtures without it hash as before): `[follow] heel`
 (2), `leash` (8), `comes_along` (3; the owner's Q5), `[stay] reach` (1), `[hunt] reach` (3),
-`[orders] noise` (60), `[allies] most` (8), `[xp] ally_percent` (50: what a master whose class
-has no `ally_share` is paid; the ranger's and the druid's `ally_share = 100` in
-`data/classes/`, `ClassDef::ally_share`; #915). Every field is needed; the numbers are the
+`[orders] noise` (60), `[allies] most` (8), `[xp] ally_percent` (50: what a master with no
+talent's `ally_share` paying more is paid; #915. Beast-bond, anyone's pick, and Wild kinship, the
+ranger's and the druid's level 1, pay 100: `AllyEffect::AllyShare`, `AllyMods::share`; #2793
+moved it off the class). Every field is needed; the numbers are the
 author's (#1205).
 
 ## Its mind
@@ -250,8 +251,8 @@ apart from a full caster's four to six spells).
 
 `fight.rs::dies`: the killer's master, if the killer is an ally of the player's, is credited as
 the player would be: `World::earn_kill_at(creature, percent)` at `World::ally_share()` (the
-player's class's `ally_share`, else `[xp] ally_percent`, else 100 without the file; the rule is
-the master's class, never the ally's source) of what the player's own blow pays (the first-kill bonus and the level scaling included; `earn_kill` is
+highest `ally_share` of the player's talents, never below `[xp] ally_percent`, else 100 without
+the file; the rule is the master's talents, never the ally's source) of what the player's own blow pays (the first-kill bonus and the level scaling included; `earn_kill` is
 the test-only 100 % form), `tally_kill` (the quest log and Favoured prey's record), `judge_kill`
 (alignment), `gain_resource(master, Build::Kill)`, and a Handle animal mark, all in full.
 **Tending**: the Heal ability treats an ally beside the player (`world/health/heal.rs::allies_beside`,

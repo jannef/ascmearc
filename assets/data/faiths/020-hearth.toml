@@ -6,6 +6,7 @@ description = "The halflings' Light, the fire in the middle of the house: the ta
 face = "holy"
 glow = "altar_hearth"
 altar_description = "It is the Hearth's: a kettle hangs over a small fire beside it."
+altar_weight = 1
 
 [faith.words]
 pray = "You say the words over the table."

@@ -14,7 +14,7 @@
 //! | `gem_size:<id>`, `gem_cut:<id>` | the size's and the cut's `name` |
 //! | `stock:<material id>` | the form word a piece of the material is called by ("ingot", "lump") |
 //! | `race:<id>` | its `name` in lower case ("halfling") |
-//! | `altar:<side>` | an altar kind's `name` by its side, `good`, `unaligned`, or `evil` ("hallowed altar", `data/altars.toml`) |
+//! | `altar:<kind>` | an altar kind's `name`, `good`, `unaligned`, `evil`, or `crude` ("hallowed altar", `data/altars.toml`) |
 //! | `faith:<id>` | its `name` as written, a proper name with its own article ("the Mynster"), and its `label` the same |
 //! | `resource:<id>` | its `name` in lower case ("rage") |
 //! | `room:<id>` | a special room's `name` ("echoing hall", `data/room_effects/`) |
@@ -50,9 +50,7 @@
 //! a literal is one thing ("The Hounds quails", "the incubus's"). Only `word:` guesses.
 
 use super::Content;
-use super::{
-    Choice, CombatStance, Sign, TalentDef, TalentId, TreeId, WeaponAbilityId, WeaponSkillId,
-};
+use super::{Choice, CombatStance, Sign, TalentId, TreeId, WeaponAbilityId, WeaponSkillId};
 use super::{ResourceId, StatusId};
 use crate::ability::Ability;
 use crate::lang::{Arg, LexWord, Lexicon, Msg, Phrase};
@@ -123,9 +121,8 @@ impl Lexicon for Content {
             // A race is a common noun in a sentence ("a halfling"); its `name` is a label.
             "race" => Some(labelled(&self.race(key)?.name)),
             "altar" => {
-                let side = (crate::alignment::Alignment::ALL.into_iter())
-                    .find(|&s| super::altar::side_id(s) == key)?;
-                Some(LexWord::new(&self.altars().kind(side).name))
+                let kind = super::AltarKindId::from_id(key)?;
+                Some(LexWord::new(&self.altars().kind(kind).name))
             }
             // A faith is a proper name, said and shown as written ("the Mynster").
             "faith" => {
@@ -222,7 +219,7 @@ impl Content {
             "ability" => (Ability::every(self).into_iter())
                 .find(|&a| self.ability_key(a) == key)
                 .map(|a| LexWord::new(a.name(self))),
-            "song" => lower(&book.get(book.id(key)?).name),
+            "song" => lower(&self.songs().get(self.songs().id(key)?).name),
             "sign" => {
                 let (element, animal) = key.split_once('.')?;
                 let sign = Sign {
@@ -327,9 +324,10 @@ impl Content {
         }
     }
 
-    /// A song by its name: `song:<id>`, its talent's id ("You sing a {song:bare}.").
-    pub fn song_phrase(&self, talent: &TalentDef) -> Phrase {
-        Phrase::id(format!("song:{}", talent.id))
+    /// A song by its name: `song:<id>`, its id in `data/rules/songs.toml` ("You sing a
+    /// {song:bare}.").
+    pub fn song_phrase(&self, id: &str) -> Phrase {
+        Phrase::id(format!("song:{id}"))
     }
 
     /// A birth sign by its name: `sign:<element>.<animal>` ("the year of the {sign:bare}").

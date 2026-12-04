@@ -124,7 +124,12 @@ fn the_three_tables_come_with_the_levels() {
     let mut w = world("ranger");
     assert_eq!(
         class_rows(&w),
-        ["Fletcher", "Animal companion", "Favoured prey"]
+        [
+            "Fletcher",
+            "Animal companion",
+            "Wild kinship",
+            "Favoured prey"
+        ]
     );
     reach(&mut w, 60);
     assert_eq!(
@@ -132,6 +137,7 @@ fn the_three_tables_come_with_the_levels() {
         [
             "Fletcher",
             "Animal companion",
+            "Wild kinship",
             "Favoured prey",
             "Stalker's eye",
             "Tracker",
@@ -733,37 +739,6 @@ fn a_restored_bard_past_50_is_given_both_and_a_skill_added_later_is_taken_up() {
 }
 
 #[test]
-fn inspire_costs_inspiration_and_virtuoso_sings_longer_for_none() {
-    let mut w = world("bard");
-    let inspire = Ability::Class(ClassActive::Inspire);
-    assert_eq!(own(&w, inspire), None);
-    reach(&mut w, 18);
-    let pool = w.content().resource_id("inspiration").expect("inspiration");
-    assert_eq!(own(&w, inspire), Some(Some(Unavailable::Short(pool))));
-    run(&mut w, "use:inspire");
-    assert_eq!(last(&w), "You have too little inspiration.");
-    w.player_mut().resources.set(pool, 3);
-    w.player_mut().mana = 10;
-    let turn = w.state.turn;
-    run(&mut w, "use:inspire");
-    assert!(w.state.turn > turn, "a song's time");
-    assert_eq!(w.state.player().mana, 10);
-    assert!(suffers(&w, "inspired"));
-    let content = w.content().clone();
-    let me = w.state.player();
-    let profile = me.melee(&content);
-    assert_eq!(
-        me.effects.sharpen(&content, profile.clone()).to_hit,
-        profile.to_hit + 1
-    );
-    reach(&mut w, 60);
-    w.player_mut().resources.set(pool, 0);
-    assert_eq!(own(&w, inspire), Some(None), "Virtuoso: free");
-    run(&mut w, "use:inspire");
-    assert!(suffers(&w, "inspired_greatly"));
-}
-
-#[test]
 fn throw_your_voice_is_the_bards_alone() {
     let mut w = world("warrior");
     assert_eq!(own(&w, Ability::ThrowVoice), None);
@@ -839,8 +814,8 @@ fn the_new_actives_replay_and_parse() {
         "a volley needs a cell"
     );
     assert_eq!(
-        parse_actions("use:inspire").expect("parses"),
-        [Action::Use(ClassActive::Inspire, None)]
+        parse_actions("sing:inspire").expect("parses"),
+        [Action::Sing("inspire".into())]
     );
 }
 

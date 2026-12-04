@@ -26,14 +26,24 @@ The ranger's **favoured prey** is the kind of [creature](creatures.md) you have 
 counted over every [level](experience.md#levels). When two are tied, the one that got there first
 stays favoured until another is killed more often.
 
-**[Pack tactics](#talent-pack-tactics)** (level 18) makes you and your
-[companion](companions.md#companions) hunt as one. A creature standing beside you both is
-**flanked**. Your melee attacks and your companion's at it get +2 [to hit](combat.md#hitting) (not
-shots, throws, or spells). Your companion's attacks at your favoured prey also carry your favoured
-prey bonus to hit and damage ([Master hunter](#talent-master-hunter)'s too).
+Your companion's talents, [Pack tactics](talents-exploring.md#talent-pack-tactics) (level 18),
+[Hunter's bond](talents-exploring.md#talent-hunters-bond) (level 25), and
+[Sic 'em](talents-exploring.md#talent-sic) (level 40), are open to anyone with enough
+[Handle animal](skills.md#skill-handle-animal) ([Hunting with your companion](companions.md#hunting-with-your-companion)).
+You are given each at its level for free. You also start with more Handle animal than most, and
+with your [Animal companion](#talent-animal-companion) at your side.
 
-**[Sic 'em](abilities.md#ability-sic)** (level 40) sets your companion on a creature you see, for 5
-[focus](focus.md). It [hunts that creature, savage](companions.md#companions).
+**Animal companion** also strengthens your bond. A creature standing beside you both is
+**flanked**: your melee attacks and your companion's at it get +1 [to hit](combat.md#hitting) (not
+shots, throws, or spells). Pack tactics adds +2 to that, so +3 in all. With Pack tactics your
+companion's attacks at your favoured prey also carry your favoured prey bonus to hit and damage
+([Master hunter](#talent-master-hunter)'s too).
+
+**[Wild kinship](class-druid.md#talent-wild-kinship)** (level 1) pays you your allies' kills in full
+([Allies](allies.md#experience)).
+
+**[Sic 'em](abilities.md#ability-sic)** sets your companion on a creature you see, for 5
+[stamina](resources.md#resource-stamina). It [hunts that creature, savage](companions.md#companions).
 
 A **[volley](abilities.md#ability-volley)** looses three shots of your
 [readied missile weapon](ranged.md#getting-ready) at the place you [aim](controls-prompts.md#aiming) at, one

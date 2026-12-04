@@ -132,6 +132,10 @@ pub enum Action {
     /// Willpower; caught, it turns on them. Takes the time of `steal`; refused (no time) when the
     /// player sees no one there, or someone hostile.
     Steal(Dir),
+    /// Sing song `id` (an id in `data/rules/songs.toml`; Music's use, `world/skills/song.rs`):
+    /// takes the time of `song`. Refused (no time) without it (untrained in Music, too little of
+    /// it, or no such song), short of its price, while Silenced, and on the overworld.
+    Sing(String),
     /// Tame the beast in a direction (Tame; `world/allies/tame.rs`): `[tame] turns`
     /// actions beside it (`data/companions.toml`), each the time of `tame`, then a Willpower
     /// check; made, it is the player's companion. Refused (no time) untrained, with a companion

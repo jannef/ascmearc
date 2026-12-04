@@ -44,14 +44,14 @@ explanation is `wiki/src/piety.md`. Heresy is T4.
   owner, 2026-11-29). `greet_dawn`, the last thing `daily_stat_check` does (06:00), is only the
   `dawn_sky` deed on a level under the open sky (`LevelKind::is_sky_exposed`). Alignment never
   reaches piety except through the deeds both read. No draw, no wall clock.
-- **Worship** (`world/faith/worship.rs`): a prayer at a living altar of the player's side (any
-  living altar for a faith of no side; an unholy place in communion) with nothing to mend, or to
+- **Worship** (`world/faith/worship.rs`): a prayer at a living altar of the player's own faith (an
+  unholy place in communion) with nothing to mend, or to
   a god that does not hear them, adds `[worship] piety` (10) to the score with their god, never
   past `cap` (100), the first `daily` (1) time between dawns (06:00); from any depth below, so it
   is the road back from silence. Free of price, strain, and wrath; at the cap or done for the
   day, a line says so (`docs/dev/prayer.md` "Worship").
-- **Offerings** (`world/faith/sacrifice.rs`): a prayer at a living altar of the player's side
-  (any living altar for a faith of no side) while something their god takes lies on it, before
+- **Offerings** (`world/faith/sacrifice.rs`): a prayer at a living altar of the player's own faith
+  while something their god takes lies on it, before
   the prayer and the worship and at any standing: the things wanted (the faith's merged
   `offerings`; never a unique or a quest's object), and for a dark god the ally or helpless
   creature standing there, are consumed and buy a point per `[sacrifice] gold` (10) gold of
