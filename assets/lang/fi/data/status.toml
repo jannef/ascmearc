@@ -253,10 +253,6 @@ made = { text = "Hierot jäykkyyttä osittain pois.", of = "44bee7" }
 end = { text = "Pääsi selkenee.", of = "4426be" }
 start = { text = "Olet pökerryksissä.", of = "38dc33" }
 
-[surprised]
-end = { text = "Kokoat ajatuksesi.", of = "1f5f7c" }
-start = { text = "Sinut yllätetään!", of = "d07a87" }
-
 [swallowed]
 death = { text = "Nielaistiin kokonaan", of = "0b18ab" }
 dies = { text = "sulatetaan", of = "91e3a0" }

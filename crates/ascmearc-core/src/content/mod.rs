@@ -737,7 +737,7 @@ pub struct Content {
     /// without the file.
     steal: Option<StealRules>,
     /// The numbers of being caught unawares (`data/surprise.toml`); none without the file, when
-    /// nobody is surprised.
+    /// nothing is a sneak attack.
     surprise: Option<SurpriseRules>,
     /// What holy wrath falls hardest on, and the pool a sin empties (`data/rules/smite.toml`); none
     /// without the file, when nothing is unholy.

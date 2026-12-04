@@ -708,8 +708,7 @@ impl World {
     ///   Retribution (on a hit), else its riposte;
     /// - [`Cue::Cleaved`]: another cleave, with great cleave, after one that killed `target`;
     /// - [`Cue::Leaves`]: `target` steps away from beside `striker`: the opportunist's blow;
-    /// - [`Cue::Approaches`]: `target` stepped up beside `striker`: the gatekeeper's blow;
-    /// - [`Cue::Startled`]: `target`'s attack did not catch `striker` off guard: Hair trigger's.
+    /// - [`Cue::Approaches`]: `target` stepped up beside `striker`: the gatekeeper's blow.
     ///
     /// Only the second blow may draw while deciding, and only the flurry (its ki) and
     /// Retribution (its zeal, and an exertion) spend; the other free blows do neither.
@@ -752,7 +751,6 @@ impl World {
             Cue::Cleaved => self.cleave(striker, target, true),
             Cue::Leaves => self.opportunist(striker, target),
             Cue::Approaches => self.gatekeeper(striker, target),
-            Cue::Startled => self.startled(striker, target),
         }
     }
 
@@ -986,7 +984,7 @@ impl World {
         // minds, nothing is heard.
         let dummy = self.dummy(target).is_some();
         let fair = profile.is_some() && !dummy;
-        // Caught unawares (`surprise.rs`): the initiative check, before the strike's draws.
+        // Caught unawares (`surprise.rs`): a sneak attack, and the target aware after it.
         let missile = matches!(kind, AttackKind::Ranged | AttackKind::Thrown);
         // A lurk's blow finds a creature not hunting the player unawares (`thief.rs`); an
         // exploit is a sneak attack whatever the target knows (`openings.rs`). A blow after the
@@ -1016,10 +1014,10 @@ impl World {
         });
         let unseen =
             fair && self.sneaks(attacker, target, unaware || low || dark.is_some(), missile);
-        // Hair trigger's blow may cut the attacker down before it strikes (`free_blow.rs`); how
-        // the blow found its target is told in its words (`surprise.rs`).
+        // How the blow found its target is told in its words; unaware, it is aware after the
+        // attack (`surprise.rs`): every blow of a sequence keeps what the first found.
         let caught = match profile {
-            Some(_) => self.caught_by(attacker, target, unaware && held.is_none(), events)?,
+            Some(_) => self.caught_by(attacker, target, unaware && held.is_none()),
             None => None,
         };
         if !dummy {

@@ -126,8 +126,8 @@ the moment you can be seen. Until then you see only by the light around you and 
 A creature that does not see you:
 
 - does not come after you or shoot at you;
-- is [unaware](sneak-attacks.md#unaware) of you, if it was not already after you, so your blow may
-  [surprise](sneak-attacks.md#caught-unawares) it;
+- is [unaware](sneak-attacks.md#unaware) of you, if it was not already after you, so your blow is
+  a [sneak attack](sneak-attacks.md#what-makes-a-sneak-attack);
 - is not frightened by your [War cry](abilities.md#ability-war-cry) or by
   [intimidating](skill-uses.md#intimidating), which need it to see you.
 

@@ -55,7 +55,7 @@ at no cost.
 Without the skill, the struggle is of Strength alone, against a hold, a web, or a pin.
 
 Being slowed in mind or body is not a bond, and the skill does nothing for it:
-[Staggered](status-list.md#status-staggered), [Stunned](status-list.md#status-stunned), [Surprised](status-list.md#status-surprised),
+[Staggered](status-list.md#status-staggered), [Stunned](status-list.md#status-stunned),
 [Transfixed](status-list.md#status-transfixed), [Sluggish](status-list.md#status-sluggish), and [Drowsy](status-list.md#status-drowsy).
 
 ## When a hold ends

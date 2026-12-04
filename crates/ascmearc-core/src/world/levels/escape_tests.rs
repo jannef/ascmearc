@@ -122,14 +122,7 @@ fn the_skill_gives_what_the_design_says_and_no_ability() {
         assert_eq!(w.content().status(status(&w, id)).escape, Some(13), "{id}");
     }
     assert!(w.content().status(status(&w, "held")).hold.is_some());
-    for id in [
-        "staggered",
-        "stunned",
-        "surprised",
-        "transfixed",
-        "sluggish",
-        "drowsy",
-    ] {
+    for id in ["staggered", "stunned", "transfixed", "sluggish", "drowsy"] {
         assert_eq!(w.content().status(status(&w, id)).escape, None, "{id}");
     }
 }
@@ -502,9 +495,7 @@ fn a_climb_marks_escape_artist_always_and_athletics_half_the_time_with_no_effect
     // 99 climbs: the 100th mark would roll Escape artist by itself (`[rolls] auto_at`).
     for _ in 0..99 {
         w.player_mut().pos = start;
-        // Hidden again, with no surprise left from the last: the player cannot sidestep it.
-        let surprised = status(&w, "surprised");
-        w.player_mut().effects.remove(surprised);
+        // Hidden again: the player cannot sidestep it.
         let at = start.step(Dir::E);
         (w.state.current_mut().traps.get_mut(&at).expect("the pit")).known = false;
         let out = w.apply(&Action::Move(Dir::E));

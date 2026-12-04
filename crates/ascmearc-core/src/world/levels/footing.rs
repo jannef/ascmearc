@@ -4,12 +4,12 @@
 //!   off the overworld (bush, reeds, rubble, ice), pays less of what it adds by
 //!   [`Effect::Footing`] (read in `World::step_price`) and marks [`Use::RoughStep`].
 //! - **Staggered**: the status's extra cost is eased by [`Effect::SteadyEase`] (read in
-//!   `World::status_cost`, as Initiative's is for Surprised), and each action the player takes
-//!   Staggered marks [`Use::Staggered`] (from `World::spend_actions`).
+//!   [`World::status_cost`]), and each action the player takes Staggered marks [`Use::Staggered`]
+//!   (from `World::spend_actions`).
 
-use crate::content::{LevelKind, TerrainDef, TerrainId};
-use crate::skills::Use;
-use crate::world::World;
+use crate::content::{LevelKind, StatusId, TerrainDef, TerrainId};
+use crate::skills::{Effect, Use};
+use crate::world::{ActorId, World};
 
 impl World {
     /// Whether a step onto `to` on the current level is onto rough ground: off the overworld,
@@ -26,6 +26,21 @@ impl World {
         if self.rough_step(terrain) && self.trains(Use::RoughStep) {
             self.train(Use::RoughStep);
         }
+    }
+
+    /// The `cost` percent status `status` puts on actor `id`'s actions: its data's, but
+    /// Staggered's extra eased by the actor's Balance ([`Effect::SteadyEase`]), at most all of it.
+    pub(in crate::world) fn status_cost(&self, id: ActorId, status: StatusId) -> u32 {
+        let cost = self.content.status(status).cost;
+        if cost <= 100 || self.content.ids().staggered != Some(status) {
+            return cost;
+        }
+        let Some(actor) = self.state.actors.get(&id) else {
+            return cost;
+        };
+        let ease = actor.skill_effect(&self.content, Effect::SteadyEase);
+        let ease = u32::try_from(ease.clamp(0, 100)).unwrap_or(0);
+        100 + (cost - 100) * (100 - ease) / 100
     }
 
     /// The player took an action Staggered.

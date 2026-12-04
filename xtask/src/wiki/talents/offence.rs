@@ -23,11 +23,6 @@ pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
         OffenceEffect::RerollFumble => {
             "a natural 2 on the attack roll is rolled again, once".into()
         }
-        OffenceEffect::StartledBlow => "when something beside you attacks you unawares and you \
-                                       make the initiative check, you strike it at once with \
-                                       what you wield, before its attack lands (a free blow, \
-                                       once per surprise; it brings no free blows of its own)"
-            .to_string(),
         OffenceEffect::FreeBlow {
             trigger: ascmearc_core::content::FreeBlowTrigger::Gatekeeper,
             one_in: Some(n),

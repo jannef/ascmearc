@@ -306,7 +306,7 @@ above.
 | Protection | `combat.md#protection` |
 | Sneak attack, sneak multiplier | `sneak-attacks.md#what-makes-a-sneak-attack`, `sneak-attacks.md#growing-the-multiplier` |
 | Unaware, noticed | `sneak-attacks.md#unaware` |
-| Caught unawares, flat-footed, the initiative check | `sneak-attacks.md#caught-unawares` |
+| After a sneak attack (aware), flat-footed | `sneak-attacks.md#after-a-sneak-attack`, `sneak-attacks.md#what-makes-a-sneak-attack` |
 | No vitals | `sneak-attacks.md#no-vitals` |
 | Resistance, resists, immune, vulnerable | `damage-types.md#armour-and-resistance` |
 | Big hit | `combat.md#damage` |
@@ -373,7 +373,7 @@ above.
 | Grades: a greater or lesser creature (big, scrawny, ancient, withered) | `creature-grades.md` |
 | A creature's gear and its condition (rusted, Fine) | `creature-gear.md` |
 | A creature's numbers (stats, hit points, attacks) | `creature-numbers.md` (the tables: its family's page, `creature-numbers-FAMILY.md`) |
-| A creature's craft for surprise (its initiative, spot) | `creature-numbers.md#surprise` |
+| A creature's craft for surprise (its spot, lurking) | `creature-numbers.md#surprise` |
 | Animated object | `animated.md` |
 | Mimic | `mimics.md` |
 | Ally, your wolf, orders (Come to heel, Hold here, Set on) | `allies.md`, `allies.md#orders` |

@@ -1174,7 +1174,7 @@ mod tests {
             "{skills}"
         );
         assert!(skills.contains("| Swim | read by rules |"));
-        assert_eq!(skills.matches("\n| ").count(), 1 + 33, "{skills}");
+        assert_eq!(skills.matches("\n| ").count(), 1 + 32, "{skills}");
         // Checked by skill, benefit, and value column, so a row added elsewhere changes nothing.
         let benefits = text("skill-benefits.md");
         let benefit = |value: &str, column: &str| -> String {

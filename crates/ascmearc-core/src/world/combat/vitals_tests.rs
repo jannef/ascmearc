@@ -178,7 +178,7 @@ fn a_critical_on_a_thing_without_vitals_is_one_less() {
 }
 
 #[test]
-fn a_thing_without_vitals_is_sneak_attacked_and_surprised_like_anyone() {
+fn a_thing_without_vitals_is_sneak_attacked_like_anyone() {
     // It is a sneak attack all the same: its multiplier is one less (`combat.rs`).
     let mut w = world(true);
     let player = w.state.player;
@@ -187,13 +187,4 @@ fn a_thing_without_vitals_is_sneak_attacked_and_surprised_like_anyone() {
         lull(&mut w, them);
         assert!(w.sneaking(player, them, false), "{id}");
     }
-    // The skeleton is caught unawares all the same: a sleeper wakes Surprised.
-    let skeleton = one(&w, "skeleton");
-    let mut events = Vec::new();
-    w.startle(skeleton, Some(player), &mut events);
-    assert!(w.surprised(skeleton));
-    assert!(
-        w.sneaking(player, skeleton, false),
-        "Surprised: flat-footed"
-    );
 }

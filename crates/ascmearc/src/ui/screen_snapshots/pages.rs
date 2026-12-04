@@ -102,14 +102,6 @@ cases! {
         size: (100, 40),
         ..BASE
     },
-    // Taken by surprise (#681): the status's line in the message line, Surprised in the status
-    // bar, never a number.
-    status_surprised: Case {
-        name: "status-surprised",
-        status_bar: true,
-        actions: "afflict:surprised",
-        ..BASE
-    },
     // The whole status bar in a wide window, as a player sees it (#1666): the character's
     // status, the time, the date, the moon, the weather, the temperature; no turn, position,
     // light, vision, or seed (the developer segments).

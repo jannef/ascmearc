@@ -139,8 +139,6 @@
 #                                 as that light preset (../lights.toml), not while hooded
 #   inner_light { light }         it always sheds that light preset where it stands; everyone
 #                                 sees by it
-#   surprise_difficulty { value } those it catches unawares make their initiative check that
-#                                 much harder (-20 to 20, not 0)
 #   sneak_reach { value }         its shots, throws, and attack spells sneak-attack that many
 #                                 cells beyond surprise.toml's missile_reach
 #   sneak_step { value }          that much added to its sneak multiplier (surprise.toml's
@@ -150,12 +148,6 @@
 #   sees_unaware                  it sees which creatures in view have not noticed it: look
 #                                 mode says "unaware of you", and their glyphs carry the
 #                                 unaware mark (Stalker's eye)
-#   startled_blow                 an initiative check it makes against a hostile attacker
-#                                 beside it is answered with a free blow at once (Hair trigger)
-#   initiative_bonus { value }    that much added to its initiative check when it is caught unawares
-#                                 (Wary)
-#   surprise_ease { value }       that percent of the extra cost of an action it takes Surprised is
-#                                 spared (Cool head: 100, none)
 #   carry_percent { value }       carrying limit, that percent more
 #   ignore_burdened               being Burdened costs it nothing, as a dwarf's burden
 #   weightless_coins              coins it carries weigh nothing

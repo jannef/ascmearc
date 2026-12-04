@@ -1,5 +1,5 @@
 //! Sneak attacks (`docs/dev/surprise.md`): an attack that rolls to hit on a target that has not
-//! seen its attacker ([`World::unaware`], `surprise.rs`), or is flat-footed (Surprised, Stunned:
+//! seen its attacker ([`World::unaware`], `surprise.rs`), or is flat-footed (Stunned:
 //! [`World::off_guard`]), is a sneak attack, by anyone with anything: a blow at any reach; a shot,
 //! a throw, or an attack spell within the rules' `missile_reach` cells (Long reach's farther). Its
 //! damage is rolled the attacker's sneak multiplier times (the rules' `multiplier` plus its
@@ -36,7 +36,7 @@ impl World {
 
     /// Whether `attacker`'s attack on `target`, a blow or (`missile`) a shot, a throw, or an
     /// attack spell, is a sneak attack, with whether `target` is `unaware` of it already asked:
-    /// the target is unaware or flat-footed (Surprised, Stunned: [`World::off_guard`]), and a
+    /// the target is unaware or flat-footed (Stunned: [`World::off_guard`]), and a
     /// missile flies no farther than the rules' `missile_reach` plus the attacker's Long reach.
     /// Never without the surprise rules.
     pub(in crate::world) fn sneaks(
@@ -188,7 +188,8 @@ impl World {
     }
 
     /// `blow` by `attacker` at `target` was `unseen` (it is [`World::sneaks`], its damage
-    /// already multiplied): a hit builds the attacker's resources and marks the player's
+    /// already multiplied): a hit builds the attacker's resources, loses what the target's
+    /// boots gathered (Fǣgerfōt, `gather.rs`, a sneak spell's too), and marks the player's
     /// Dexterity (training stream). No draw of its own.
     pub(in crate::world) fn ambushed(
         &mut self,
@@ -206,6 +207,7 @@ impl World {
             let marked = self.builds_on(attacker, target);
             self.build_resources(attacker, Build::SneakAttack, marked);
         }
+        self.lose_gathering(target);
         if attacker == self.state.player && self.trains(Use::SneakAttack) {
             self.train(Use::SneakAttack);
         }

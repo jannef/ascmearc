@@ -36,7 +36,7 @@ hag too (unique, so the population and spawns bring her once a run); the sunken 
 bottom adds two drowned standing guard in its water.
 
 The barrow spider sneak-attacks (as everyone does) and lurks (#686):
-`initiative = 20` and `lurks = true` (`world/combat/lurk.rs`): one that
+`lurks = true` (`world/combat/lurk.rs`): one that
 sees the player waits in its passage until they come beside it or it is hurt, so Cealdhlāw's
 dark holds a thing that waits rather than one that comes.
 `bestiary_tests::the_surprise_creatures_carry_their_craft_and_some_lurk` checks the numbers.

@@ -27,8 +27,8 @@ radius 2 and length 12; keep a burst within 1 to 5 and a bolt within 1 to 40). T
 victim)` in `world/fixtures/trap.rs` is the one way a trap goes off: stepping onto a cell calls it through
 `World::step_onto_trap` (the player in `player_moves`, creatures in `ai.rs::creature_steps`, one
 who makes way for the player onto their old cell in `talk.rs::swap_places`, its pit's climb taken
-off its energy), and returns the extra energy a pit costs; a hidden trap (any for a creature, an
-unknown one for the player) that sprang then `startle`s its victim alone (docs/dev/surprise.md). **Sidestepping** (#476) is `world/skills/sidestep.rs`: `player_moves` calls `World::step_willingly` instead (not when
+off its energy), and returns the extra energy a pit costs; a hidden trap surprises nobody (no
+check, no status since #2650; docs/dev/surprise.md). **Sidestepping** (#476) is `world/skills/sidestep.rs`: `player_moves` calls `World::step_willingly` instead (not when
 `turned_back` changed the cell), which first gives a **known** trap off a door a check (#2582,
 `check::check`, two draws of its keyed stream `sidestep/player`) of `World::trap_dodge` (the
 Dexterity plus Dodge categories of `defence_of`, so armour, burden, talents, magic, stance, and

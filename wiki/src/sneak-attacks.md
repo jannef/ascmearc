@@ -65,8 +65,8 @@ Some things have no vitals to find. Against them the sneak multiplier is one les
 [critical](combat.md#criticals)'s, each never below ×1. So a ×2 sneak attack and a ×2 critical do
 nothing extra to a skeleton, but a ×3 critical is ×2 there. A threat on them is still confirmed.
 [Vital strike](weapon-skills.md#weapon-ability-vital-strike), or a master thief's sure critical,
-that comes to ×1 there is a plain blow ("It has no vital spot."). They can still be surprised
-like anyone, and still be struck flat-footed. The fleshy undead (draugr, ghouls, the drowned,
+that comes to ×1 there is a plain blow ("It has no vital spot."). They are still struck
+flat-footed like anyone. The fleshy undead (draugr, ghouls, the drowned,
 vampires, mummies) do have vitals.
 
 {{#include generated/surprise-vitals.md}}
@@ -77,10 +77,11 @@ vampires, mummies) do have vitals.
   has seen. A sleeper is always unaware, and so is a [mimic](mimics.md) still in disguise. A
   creature still searching for someone it lost sight of is not unaware.
 - **You are unaware of a creature** you do not see now and have not seen for a while. The table
-  above says how long you stay aware of one. An attack that catches you unawares counts as seeing
-  its attacker. So a creature you cannot see surprises you with its first blow only, until you
-  have forgotten it again. A creature struck from the dark, on the other hand, stays unaware of
-  whoever struck it, so each shot from the dark catches it unawares again.
+  above says how long you stay aware of one.
+- **Struck, anyone is aware.** A sneak attack shows its target who made it (see
+  [After a sneak attack](#after-a-sneak-attack)). So a creature you cannot see sneak-attacks you
+  with its first blow only, until you have forgotten it again; and a creature you strike from
+  the dark hunts you from then on.
 - **Invisible**: a creature's eyes do not see you while you are
   [Invisible](status-list.md#status-invisible), unless it is Seeing or has no
   [eyes](creature-bodies.md#minds-and-eyes) ([When you are invisible](creature-tricks.md#when-you-are-invisible)).
@@ -95,77 +96,46 @@ Nothing tells you which creatures have not noticed you, unless you have
 "unaware of you", and such creatures are drawn with a slow, faint shimmer.
 
 After you attack, though, the attack's own message tells you how it found a target you see (see
-[What the attack says](#what-the-attack-says)).
+[After a sneak attack](#after-a-sneak-attack)).
 
-## Caught unawares
+## After a sneak attack
 
-An attack that finds its target unaware **surprises** it. That covers a blow, a shot, a throw, or
-a [spell](magic.md) that rolls to hit. A hidden [trap](traps.md) also surprises whoever it springs
-under: you, if you had not found it, or a creature, since creatures never know where traps are. A
-trap springing beside you does not.
+The target takes the one attack and is **aware of the attacker** afterwards: no roll, no lost
+turn. Your next blow at it is a plain one, unless it is [Stunned](#stunned) or loses track of you
+again. A multi-attack counts as one: the target is aware after its last blow.
 
-- The attack itself is struck **flat-footed**: the target's [Dexterity](stats.md#stat-dexterity)
-  and its Dodge count for nothing in its [Defence](combat.md#defence).
-- Then comes the **initiative check**. The target rolls 2d12 plus its Dexterity modifier, plus
-  what [Wary](talents-exploring.md#talent-wary) and the [Initiative](skills.md#skill-initiative) skill add.
-  It must reach 13 plus the attacker's **craft**: 2 for the thief's
-  [Sneak attack](class-thief.md#talent-sneak-attack) talent, else none. A trap has no craft. A sleeper or a mimic
-  in disguise makes no check: it is always surprised.
-- **Made**: "You keep your wits about you." (or "The kobold whirls to face you."). Nothing more
-  happens. With [Hair trigger](talents-body.md#talent-hair-trigger), if the attacker is a hostile beside
-  you, you strike it at once, before its attack is rolled.
-- **Failed**: "You are taken by surprise!" (or, for your attack, "You hit the unsuspecting
-  kobold."). The target is
-  [Surprised](status-list.md#status-surprised) until it next acts. While Surprised:
-  - it stays flat-footed, with no Dexterity and no Dodge in its Defence;
-  - it makes no free blow: no riposte, no blow at a foe stepping up or away, no
-    [Point-blank shot](weapon-skills.md#weapon-ability-point-blank);
-  - its next action takes half as long again. The [Initiative](skills.md#skill-initiative)
-    skill saves part of that extra time, and [Cool head](talents-body.md#talent-cool-head) saves all of
-    it. That action ends the surprise: "You recover your wits."
-
-{{#include generated/surprise-check.md}}
-
-Your **edge** is your Dexterity modifier plus what Wary and Initiative add. The columns are the
-attacker's craft and the difficulty it makes.
-
-### Stunned
-
-The ascetic's [Stunning strike](class-ascetic.md#talent-stunning-strike) leaves a foe it wounds
-[Stunned](status-list.md#status-stunned) until it next acts. Stunned is flat-footed just like
-Surprised: no Dexterity and no Dodge in Defence, no free blow, and every attack on it is a
-[sneak attack](#what-makes-a-sneak-attack). Staggered is not. Its next action also takes half as long again, but
-neither [Initiative](skills.md#skill-initiative) nor [Cool head](talents-body.md#talent-cool-head)
-saves any of that time. They help against surprise, not against a blow to the head.
-
-### What the attack says
+A hidden [trap](traps.md) that springs under you hurts you as it always does, but it is no sneak
+attack: nothing about it catches you off guard.
 
 Your own attack that rolls to hit (a blow, a shot, a throw, or a [spell](magic.md)) names its
-target by how it caught it, in the attack's own line, hit or miss:
+target by how it found it, in the attack's own line, hit or miss:
 
 | The target was | The message |
 |---|---|
 | asleep | "You hit the sleeping kobold." |
-| unaware of you, and failed its [initiative check](#caught-unawares) (or a mimic in disguise) | "You hit the unsuspecting kobold." |
-| already [Surprised](status-list.md#status-surprised) | "You hit the surprised kobold." |
+| unaware of you (or a mimic in disguise) | "You hit the unsuspecting kobold." |
 | [Stunned](status-list.md#status-stunned) | "You miss the stunned kobold." |
 
-These are exactly the times your attack can be a [sneak attack](#what-makes-a-sneak-attack),
-except one: an unaware
-target that makes its check whirls to face you ("The kobold whirls to face you."), and that line
-is all you are told, though the attack was still struck flat-footed. Nothing is said of a target
-you do not see, and never a number. A creature's attack on you says nothing of the kind: "You
-are taken by surprise!" already tells it.
+These are exactly the times your attack is a [sneak attack](#what-makes-a-sneak-attack).
+Nothing is said of a target you do not see, and never a number. A creature's attack on you says
+nothing of the kind.
+
+### Stunned
+
+The ascetic's [Stunning strike](class-ascetic.md#talent-stunning-strike) leaves a foe it wounds
+[Stunned](status-list.md#status-stunned) until it next acts. Stunned is flat-footed: no
+Dexterity and no Dodge in Defence, no free blow (no riposte, no blow at a foe stepping up or away,
+no [Point-blank shot](weapon-skills.md#weapon-ability-point-blank)), and every attack on it is a
+[sneak attack](#what-makes-a-sneak-attack). Staggered is not. Its next action also takes half as
+long again.
 
 ## Ambushes and the thief
 
-- Usually only the first attack of a fight finds the foe unaware. A foe that failed its
-  [initiative check](#caught-unawares) is still Surprised, and so flat-footed, for your next
-  blow. One that made it is not.
+- Usually only the first attack of a fight finds the foe unaware: after it, the foe is aware
+  of you.
 - The thief's [Lurk](class-thief.md#talent-lurk) waits in ambush: a hostile that steps up beside
   you takes your blow at once, caught unawares unless it was already hunting you.
-- [Exploit](openings.md#exploit) is a sneak attack whatever the foe knows, but it does not
-  surprise the foe.
+- [Exploit](openings.md#exploit) is a sneak attack whatever the foe knows.
 - [Vanishing act](class-thief.md#talent-vanishing-act) leaves you light on your feet after a sneak
   attack that kills.
 - Every sneak attack that hits gives the thief an [opening](resources.md#resource-openings), if
@@ -176,18 +146,14 @@ are taken by surprise!" already tells it.
 
 ## The skills
 
-This table shows what [Initiative](skills.md#skill-initiative) and
-[Stealth](skills.md#skill-stealth)'s slipping past give at each value. Warriors, rangers,
-ascetics, berserkers, bards, and thieves train Initiative (see
-[Which skills you start with](skills.md#which-skills-you-start-with)).
+This table shows what [Stealth](skills.md#skill-stealth)'s slipping past gives at each value.
 
 {{#include generated/surprise-ladders.md}}
 
 ## Creatures
 
 Creatures make sneak attacks by the same rules: a barrow spider biting you before you have
-noticed it does twice the harm. Some are good at surprise besides: they may have an Initiative of
-their own, or a sharp eye against your slipping past.
+noticed it does twice the harm. Some have a sharp eye against your slipping past.
 
 A few creatures **lurk**. One that sees you waits where it stands instead of coming at you, and
 attacks once you come beside it. If it can shoot or cast, it does that from where it stands. Once

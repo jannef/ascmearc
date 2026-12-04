@@ -1,6 +1,6 @@
 //! Sneak attacks (`ambush.rs`): everyone's ×2 on the unaware and the Stunned, Protection once,
 //! criticals stacking, no cap, the talents' steps, the reach of missiles and Long reach, every
-//! blow of a multi-attack, creatures, the spell path, the marks, and Initiative in the check.
+//! blow of a multi-attack, creatures, the spell path, and the marks.
 
 use super::vitals_tests::{lull, one, world};
 use crate::action::{AttackKind, Event};
@@ -342,7 +342,7 @@ fn a_blow_counts_at_any_reach_a_missile_within_six_and_long_reach_three_more() {
 }
 
 #[test]
-fn a_surprised_foe_is_sneak_attacked_though_it_sees_you() {
+fn a_stunned_foe_is_sneak_attacked_though_it_sees_you() {
     let mut w = world(true);
     let player = w.state.player;
     let goblin = one(&w, "goblin");
@@ -354,10 +354,10 @@ fn a_surprised_foe_is_sneak_attacked_though_it_sees_you() {
         .mind
         .last_seen = Some(Pos::new(1, 1));
     assert!(!w.sneaking(player, goblin, false));
-    let surprised = w.content.status_id("surprised").expect("surprised");
-    let def = w.content.status(surprised).clone();
+    let stunned = w.content.status_id("stunned").expect("stunned");
+    let def = w.content.status(stunned).clone();
     let actor = w.state.actors.get_mut(&goblin).expect("goblin");
-    actor.effects.add(surprised, &def, 1, None);
+    actor.effects.add(stunned, &def, 1, None);
     assert!(w.sneaking(player, goblin, false));
 }
 
@@ -416,30 +416,4 @@ fn a_spell_that_rolls_to_hit_sneak_attacks_as_a_shot_does() {
     w.player_mut().talents.take("long_reach", None);
     let reached = total(&mut w, 7);
     assert!(reached * 2 > far * 3, "Long reach: {reached} against {far}");
-}
-
-#[test]
-fn initiative_eases_the_check() {
-    // Initiative 200 (+12) keeps the goblin's wits far more often.
-    let made = |initiative: u16| {
-        let mut base = world(true);
-        let player = base.state.player;
-        let goblin = one(&base, "goblin");
-        if initiative > 0 {
-            let id = base.content.skill_id("initiative").expect("the skill");
-            let actor = base.state.actors.get_mut(&goblin).expect("goblin");
-            actor.skills.add(id, i32::from(initiative));
-        }
-        let mut made = 0;
-        for seed in 0..200u64 {
-            let mut w = base.clone();
-            w.state.seed = seed;
-            let mut events = Vec::new();
-            w.startle(goblin, Some(player), &mut events);
-            made += i32::from(!w.surprised(goblin));
-        }
-        made
-    };
-    let (plain, eased) = (made(0), made(200));
-    assert!(eased > plain + 40, "{eased} of 200 against {plain}");
 }

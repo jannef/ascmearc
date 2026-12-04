@@ -22,7 +22,6 @@ weight = 100
 stats = { strength = 26, dexterity = 24, toughness = 26, intelligence = 27, willpower = 31, presence = 27 }
 base_hp = 64
 # The host out of the night: it falls hard on the unwary.
-skills = { initiative = 60 }
 natural = { defence = 6, protection = 0, name = "insubstantial form", body = "none" }
 incorporeal = { wall_defence = 6 }
 resist = { slashing = 50, piercing = 50, bludgeoning = 50, cold = 50 }

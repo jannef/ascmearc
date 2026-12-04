@@ -1,9 +1,9 @@
 //! How the player's attack found its target, told in the attack's own words
-//! (`surprise.rs::caught_by`, `caught_word`): asleep, unaware and surprised by it, already
-//! Surprised or Stunned, the blow after the surprise, a shot and a spell; nothing for an aware
-//! target or one the player does not see, and one line an attack.
+//! (`surprise.rs::caught_by`, `caught_word`): asleep, unaware, Stunned, the blow after the sneak
+//! attack (aware: nothing), a shot and a spell; nothing for an aware target or one the player
+//! does not see, and one line an attack.
 
-use super::surprise_tests::{Rules, goblin, lull, surprised_status, world};
+use super::surprise_tests::{Rules, goblin, lull, world};
 use crate::action::{AttackKind, Caught};
 use crate::content::ContentFiles;
 use crate::test_support::texts;
@@ -27,7 +27,7 @@ fn naming<'a>(said: &'a [String], word: &str) -> Vec<&'a String> {
 
 /// Whether any line of `said` tells how the attack found the goblin.
 fn told(said: &[String]) -> bool {
-    ["sleeping", "unsuspecting", "surprised", "stunned"]
+    ["sleeping", "unsuspecting", "stunned"]
         .iter()
         .any(|word| !naming(said, word).is_empty())
         || said.iter().any(|t| t.contains("unawares"))
@@ -43,7 +43,7 @@ fn caught(events: &[Event]) -> Option<Caught> {
 
 #[test]
 fn a_blow_on_a_sleeper_says_so_once() {
-    let mut w = world(120, Rules::Difficulty(1));
+    let mut w = world(120, Rules::Shipped);
     let id = goblin(&w, 2);
     lull(&mut w, id);
     let said = strike(&mut w);
@@ -57,43 +57,32 @@ fn a_blow_on_a_sleeper_says_so_once() {
 
 #[test]
 fn a_blow_that_catches_the_awake_unawares_says_so_in_its_own_line() {
-    // Lying in wait (the thief's Lurk), the goblin not hunting them: it fails its check.
-    let mut w = world(120, Rules::Difficulty(40));
+    // Lying in wait (the thief's Lurk), the goblin not hunting them: no check, no other line.
+    let mut w = world(120, Rules::Shipped);
     let id = goblin(&w, 2);
     w.technique.lurk = Some(id);
     let said = strike(&mut w);
     assert_eq!(naming(&said, "unsuspecting").len(), 1, "{said:?}");
     assert!(
-        said.iter().all(|t| !t.contains("unawares")),
+        said.iter()
+            .all(|t| !t.contains("unawares") && !t.contains("whirls")),
         "one telling: {said:?}"
     );
-    // It makes its check: it whirls to face them, and the blow says nothing more.
-    let mut w = world(120, Rules::Difficulty(1));
+}
+
+#[test]
+fn a_blow_on_the_stunned_says_so() {
+    let mut w = world(120, Rules::Shipped);
     let id = goblin(&w, 2);
-    w.technique.lurk = Some(id);
+    let status = w.content.status_id("stunned").expect("the status");
+    w.afflict(id, status, 1, None, &mut Vec::new());
     let said = strike(&mut w);
-    assert_eq!(
-        said.first().map(String::as_str),
-        Some("The goblin whirls to face you.")
-    );
-    assert!(naming(&said, "unsuspecting").is_empty(), "{said:?}");
+    assert_eq!(naming(&said, "stunned").len(), 1, "{said:?}");
 }
 
 #[test]
-fn a_blow_on_the_surprised_or_stunned_says_so() {
-    for (status, word) in [("surprised", "surprised"), ("stunned", "stunned")] {
-        let mut w = world(120, Rules::Difficulty(1));
-        let id = goblin(&w, 2);
-        let status = w.content.status_id(status).expect("the status");
-        w.afflict(id, status, 1, None, &mut Vec::new());
-        let said = strike(&mut w);
-        assert_eq!(naming(&said, word).len(), 1, "{said:?}");
-    }
-}
-
-#[test]
-fn the_blow_after_the_surprise_finds_it_surprised() {
-    let mut w = world(120, Rules::Difficulty(40));
+fn the_blow_after_the_sneak_attack_finds_it_aware() {
+    let mut w = world(120, Rules::Shipped);
     let (player, id) = (w.state.player, goblin(&w, 2));
     w.state.actors.get_mut(&id).expect("goblin").hp = 10_000;
     w.technique.lurk = Some(id);
@@ -104,14 +93,14 @@ fn the_blow_after_the_surprise_finds_it_surprised() {
         caught(&events)
     };
     assert_eq!(blow(&mut w), Some(Caught::Unaware));
-    let surprised = surprised_status(&w);
-    assert_eq!(blow(&mut w), Some(Caught::OffGuard(surprised)));
+    w.technique.lurk = None;
+    assert_eq!(blow(&mut w), None, "aware now: a plain blow");
 }
 
 #[test]
 fn a_shot_from_out_of_sight_finds_it_unaware_and_a_creatures_attack_is_not_marked() {
     // Behind the wall the goblin has not seen the player: the shot catches it unawares.
-    let mut w = world(120, Rules::Difficulty(40));
+    let mut w = world(120, Rules::Shipped);
     let (player, far) = (w.state.player, goblin(&w, 8));
     w.state.actors.get_mut(&far).expect("goblin").hp = 10_000;
     let profile = w.state.player().melee(&w.content);
@@ -130,11 +119,11 @@ fn a_shot_from_out_of_sight_finds_it_unaware_and_a_creatures_attack_is_not_marke
 
 #[test]
 fn nothing_is_told_of_an_aware_target_or_one_unseen() {
-    let mut w = world(120, Rules::Difficulty(1));
+    let mut w = world(120, Rules::Shipped);
     let said = strike(&mut w);
     assert!(!told(&said), "aware: {said:?}");
     // In the dark the player sees nothing of the sleeper they strike.
-    let mut w = world(0, Rules::Difficulty(1));
+    let mut w = world(0, Rules::Shipped);
     let id = goblin(&w, 2);
     lull(&mut w, id);
     let said = strike(&mut w);

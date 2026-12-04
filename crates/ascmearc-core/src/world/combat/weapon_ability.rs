@@ -441,7 +441,7 @@ impl World {
             .filter(|other| other.id != mover && other.level == me.level)
             .filter(|other| other.pos.chebyshev(me.pos) == 1 && other.pos.chebyshev(from) > 1)
             .filter(|other| !other.weapon_skills.is_empty())
-            // Flat-footed (Surprised, Stunned), it fires nothing out of its turn
+            // Flat-footed (Stunned), it fires nothing out of its turn
             // (`surprise.rs`).
             .filter(|other| !self.off_guard(other.id))
             .filter(|other| self.stance(mover, other.id) == Stance::Hostile)
@@ -561,7 +561,7 @@ impl World {
     }
 
     /// Actor `id`'s action is taken (its price paid): each of its statuses with `per_action`
-    /// eases a degree (gone at none, an [`Event::Status`] end: "You recover your wits."), but
+    /// eases a degree (gone at none, an [`Event::Status`] end: "You find your feet again."), but
     /// those given during that action.
     pub(in crate::world) fn spend_actions(&mut self, id: ActorId, events: &mut Vec<Event>) {
         let fresh: Vec<StatusId> = (self.fresh.iter())
@@ -578,8 +578,6 @@ impl World {
             .map(|e| e.status)
             .filter(|&s| content.status(s).per_action && !fresh.contains(&s))
             .collect();
-        let surprise = content.surprise().map(|s| s.status);
-        let mut steadied = false;
         let was_staggered = (content.ids().staggered).is_some_and(|s| spent.contains(&s));
         for status in spent {
             let left = (actor.effects.get_mut(status)).map_or(0, |e| {
@@ -588,7 +586,6 @@ impl World {
             });
             if left == 0 {
                 actor.effects.remove(status);
-                steadied |= Some(status) == surprise;
                 events.push(Event::Status {
                     actor: id,
                     status,
@@ -599,10 +596,6 @@ impl World {
         // An action taken Staggered trains Balance.
         if was_staggered && id == self.state.player {
             self.train_staggered();
-        }
-        // Recovering one's wits after a surprise trains Willpower.
-        if steadied && id == self.state.player {
-            self.train_stat(crate::content::StatUse::Steadied);
         }
     }
 

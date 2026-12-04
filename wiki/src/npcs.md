@@ -21,8 +21,7 @@ business, talk when you talk to them, and now and then mutter to themselves. In
   cannot see the organ. He plays all day whether anyone listens or not, so you come in partway
   through a tune. He stops whenever he leaves his organ or is drawn off by trouble, while he
   cannot act ([asleep](status-list.md#status-asleep),
-  [stunned](status-list.md#status-stunned), [surprised](status-list.md#status-surprised), or
-  [held](held.md) where he stands), and for good if he dies;
+  [stunned](status-list.md#status-stunned), or [held](held.md) where he stands), and for good if he dies;
 - **[Reeve Leofric](creatures.md#creature-reeve)**, who keeps the town's peace and its coin, at
   home south of the square;
 - **[Factor Wulfrun](creatures.md#creature-mine-factor)**, in her office. She bought and sold the

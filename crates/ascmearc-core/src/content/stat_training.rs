@@ -79,8 +79,6 @@ pub enum StatUse {
     Disarmed,
     /// A theft attempted, whatever came of it (Pick pocket's use).
     Stole,
-    /// An initiative check of the player's made: not surprised.
-    KeptWits,
     /// An attack spell of the player's that hits (a ray, a bolt, a touch).
     Aimed,
     /// A blow that costs the player hit points.
@@ -148,8 +146,6 @@ pub enum StatUse {
     Consumed,
     /// A check against a drain of the player's stats made.
     HeldOut,
-    /// Recovering one's wits after a surprise: Surprised ending with the player's next action.
-    Steadied,
     /// A chat (asking about a topic takes no time, so it trains nothing).
     Chat,
     /// A purchase paid for or a sale made.
@@ -228,7 +224,6 @@ impl StatUse {
             StatUse::Picked => "a try at picking a lock",
             StatUse::Disarmed => "a try at disarming a trap",
             StatUse::Stole => "a theft attempted",
-            StatUse::KeptWits => "keeping your wits when something tries to take you by surprise",
             StatUse::Aimed => "an attack spell of yours that hits (a ray, a bolt, a touch)",
             StatUse::Hurt => "a blow that costs you hit points",
             StatUse::BigHit => "a big hit or a critical on you",
@@ -273,7 +268,6 @@ impl StatUse {
             StatUse::Prayed => "praying at an old altar",
             StatUse::Consumed => "consuming a magic crystal",
             StatUse::HeldOut => "holding out against something that drains your stats",
-            StatUse::Steadied => "recovering your wits after a surprise",
             StatUse::Chat => "chatting with someone",
             StatUse::Trade => "paying for goods, or selling",
             StatUse::Quest => "completing a quest",

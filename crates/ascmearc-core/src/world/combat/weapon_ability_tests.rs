@@ -401,14 +401,14 @@ fn deep_cut_bleeds_more_on_a_big_hit_up_to_the_max() {
     assert_eq!(bled(5, 5), 5, "never past bleeding's max");
 }
 
-/// Actor `target` is Surprised (a sneak attack's second door: it need not be unaware).
-fn surprise(w: &mut World, target: ActorId) {
-    let surprised = w.content().status_id("surprised").expect("surprised");
-    w.afflict(target, surprised, 1, None, &mut Vec::new());
+/// Actor `target` is Stunned (a sneak attack's second door: it need not be unaware).
+fn stun(w: &mut World, target: ActorId) {
+    let stunned = w.content().status_id("stunned").expect("stunned");
+    w.afflict(target, stunned, 1, None, &mut Vec::new());
 }
 
 /// The player, with `ranks`, attacks the post `ahead` by `action` (a blow or a shot), the post
-/// Surprised before each attack when `surprised`, until one hits: the post's `status` then.
+/// Stunned before each attack when `surprised`, until one hits: the post's `status` then.
 fn sneak_status(
     (map, ahead): (&str, (i32, i32)),
     ranks_of: &[(&str, u8)],
@@ -437,7 +437,7 @@ fn sneak_status(
     };
     for _ in 0..40 {
         if surprised {
-            surprise(&mut w, post);
+            stun(&mut w, post);
         }
         let outcome = w.apply(&action);
         if hits(&outcome, player, kind) == 1 {
@@ -489,7 +489,7 @@ fn the_sneak_attack_trigger_draws_nothing_without_the_rank() {
         ranks(&mut w, player, &[("daggers", 4)]);
         let mut hashes = Vec::new();
         for _ in 0..6 {
-            surprise(&mut w, post);
+            stun(&mut w, post);
             w.apply(&Action::Move(Dir::E));
             hashes.push(w.state_hash());
         }

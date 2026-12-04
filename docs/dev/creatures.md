@@ -102,8 +102,8 @@ says "You strike at something." first. **Creature sight** (#1699): `unseen::invi
 the one test: a creature does not see an invisible actor (the player under the potion of the
 unseen, an invisible duergar to the player's allies) unless it is Seeing (`sees_unseen`) or
 has no eyes (`Content::has_eyes`); the shadowy hide from the player only. It is read by
-`ai.rs::nearest_in_sight` (no one to look at), `surprise.rs::sees_now` (so unaware: surprised by
-the blow, not frightened by a war cry or intimidation), and `ai.rs::noise_to_look_into` (a noise
+`ai.rs::nearest_in_sight` (no one to look at), `surprise.rs::sees_now` (so unaware: a sneak attack
+for the blow, not frightened by a war cry or intimidation), and `ai.rs::noise_to_look_into` (a noise
 from such an actor's cell is looked into though the cell is in sight). `ai.rs::go_look` asks
 `World::strike_at_heard` first: beside the spot it looks into (a noise's, or where it last saw
 them) with a hostile it does not see on it, it attacks it in melee, and `at_the_unseen` puts the

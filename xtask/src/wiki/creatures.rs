@@ -1453,15 +1453,13 @@ pub(super) fn creature_size(content: &Content) -> String {
     by_family(content, &out)
 }
 
-/// The creatures with a craft for surprise, by name: their Initiative (the points it adds to
-/// their own check and the share of the dear action's extra time it spares), their Spot against
-/// slipping past, and whether they lurk; each read through the rules' own `Actor::skill_effect`.
-/// Every creature sneak-attacks as the player does (`surprise::surprise_rules`).
+/// The creatures with a craft for surprise, by name: their Spot against slipping past (read
+/// through the rules' own `Actor::skill_effect`) and whether they lurk. Every creature
+/// sneak-attacks as the player does (`surprise::surprise_rules`).
 pub(super) fn creature_surprise(content: &Content) -> String {
     let mut out = String::from(
-        "| Creature | Initiative | To keep wits | Extra time spared | Spot | Against slipping \
-         past | Lurks |\n\
-         |---|---:|---:|---:|---:|---:|:---:|\n",
+        "| Creature | Spot | Against slipping past | Lurks |\n\
+         |---|---:|---:|:---:|\n",
     );
     let value = |c: &CreatureDef, skill: &str| {
         (content.skill_id(skill)).map_or(0, |s| c.skills.value(s).unwrap_or(0))
@@ -1471,28 +1469,20 @@ pub(super) fn creature_surprise(content: &Content) -> String {
         n => signed(n),
     };
     for (id, c) in listed(content) {
-        let (initiative, spot) = (value(c, "initiative"), value(c, "spot"));
-        if initiative == 0 && spot == 0 && !c.lurks {
+        let spot = value(c, "spot");
+        if spot == 0 && !c.lurks {
             continue;
         }
         let actor = bare(content, id);
-        let effect = |e| actor.skill_effect(content, e);
-        let spared = match effect(Effect::SurpriseEase) {
-            0 => "-".to_string(),
-            n => format!("{n}%"),
-        };
-        let shown = |v: u16| match v {
+        let shown = match spot {
             0 => "-".to_string(),
             v => v.to_string(),
         };
         let _ = writeln!(
             out,
-            "| {} | {} | {} | {spared} | {} | {} | {} |",
+            "| {} | {shown} | {} | {} |",
             link(Term::Creature, &c.id, &capital(&c.name)),
-            shown(initiative),
-            points(effect(Effect::Initiative)),
-            shown(spot),
-            points(effect(Effect::Spot)),
+            points(actor.skill_effect(content, Effect::Spot)),
             yes(c.lurks),
         );
     }

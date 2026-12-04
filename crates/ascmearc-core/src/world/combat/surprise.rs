@@ -1,38 +1,34 @@
-//! Surprise (`docs/dev/surprise.md`): who is unaware of
-//! whom, the initiative check, and the Surprised status, both ways round.
+//! Surprise (`docs/dev/surprise.md`): who is unaware of whom, and the target of an attack that
+//! found it unaware made aware of the attacker (the thief design, #2562: no initiative check, no
+//! status).
 //!
 //! - [`World::unaware`] is the one definition. A creature is unaware of an actor when it hunts
 //!   no one it has seen ([`crate::world::Mind::last_seen`] unset) and its eyes, by creature sight
 //!   ([`crate::sight`]), do not see the actor's cell now; asleep or disguised, whatever it sees.
 //!   The player is unaware of a creature their last perception did not see and they have not
 //!   seen within `memory_turns` turns ([`crate::world::Mind::noticed`], set by [`World::mark_noticed`] in
-//!   the turn pipeline, and by [`World::startle`] for an attacker that caught them unawares: its
-//!   first blow surprises, the next ones do not). It draws nothing.
-//! - [`World::startle`] is the one place anyone is surprised: by an attack that finds its target
-//!   unaware (`fight.rs::resolve`, `cast.rs::spell_attack`), or by a hidden trap springing under
-//!   its victim (`trap.rs::step_onto_trap`). A sleeper or a disguised mimic is Surprised with no
-//!   check; anyone else makes the initiative check (two gameplay draws) and suffers Surprised if
-//!   it fails.
-//! - Surprised (and unaware, for the surprising attack itself) is flat-footed
-//!   ([`World::flat_footed`]), as is any status with `flat_footed` in data (Stunned, the
-//!   ascetic's Stunning strike; read by the field, [`World::off_guard`], never the id); it
-//!   makes no free blow out of its turn
-//!   (`free_blow.rs::free_blows_of`, `weapon_ability.rs::approached`); its next action is priced
-//!   by [`World::status_cost`].
+//!   the turn pipeline, and by [`World::caught_by`] for an attacker that caught them unawares: its
+//!   first attack is a sneak attack, the next ones are not). It draws nothing.
+//! - [`World::caught_by`] is the one place an attack that found its target unaware makes it
+//!   aware of the attacker (`fight.rs::resolve`, `cast.rs::spell_attack`): a creature hunts the
+//!   attacker from then on, the player knows it is there. A multi-attack asks unaware once, before
+//!   its first blow (`ambush.rs`), so every blow of it finds the target as the first did. It draws
+//!   nothing; how the attack found its target is told in the attack's words ([`Caught`]).
+//! - An attack on a target unaware of the attacker is rolled flat-footed ([`World::flat_footed`]),
+//!   as is one on an actor under any status with `flat_footed` in data (Stunned, the ascetic's
+//!   Stunning strike; read by the field, [`World::off_guard`], never the id), which also makes no
+//!   free blow out of its turn (`free_blow.rs::free_blows_of`, `weapon_ability.rs::approached`).
 //!
-//! Without `data/surprise.toml` nobody is surprised: no check, no status, no strip, and the
-//! player is never unaware (a creature's half still decides sneak attacks, `ambush.rs`).
+//! Without `data/surprise.toml` the player is never unaware (a creature's half still decides
+//! sneak attacks, `ambush.rs`).
 
 use crate::action::{Caught, Event};
-use crate::check;
 use crate::combat::{Category, Target};
-use crate::content::{Content, StatusId};
+use crate::content::Content;
 use crate::fov::radius2;
 use crate::light::LightCache;
-use crate::rng::draw;
 use crate::sight::{self, LineOfSight};
-use crate::skills::{Effect, Use};
-use crate::stats::Stat;
+use crate::skills::Use;
 use crate::world::creatures::unseen::invisible_to;
 use crate::world::{ActorId, ActorKind, World, WorldState};
 
@@ -187,21 +183,7 @@ impl World {
         })
     }
 
-    /// The Surprised status, if surprise is in the game.
-    fn surprise_status(&self) -> Option<StatusId> {
-        self.content.surprise().map(|r| r.status)
-    }
-
-    /// Whether actor `id` is Surprised now.
-    pub(super) fn surprised(&self, id: ActorId) -> bool {
-        let Some(status) = self.surprise_status() else {
-            return false;
-        };
-        (self.state.actors.get(&id)).is_some_and(|a| a.effects.has(status))
-    }
-
-    /// Whether actor `id` suffers a flat-footed status now (`flat_footed` in data: Surprised,
-    /// Stunned). The one read of the field: Defence ([`World::flat_footed`]), free blows
+    /// Whether actor `id` suffers a flat-footed status now (`flat_footed` in data: Stunned). The one read of the field: Defence ([`World::flat_footed`]), free blows
     /// (`free_blow.rs`, `weapon_ability.rs::approached`), and sneak attacks (`ambush.rs::sneaks`).
     pub(in crate::world) fn off_guard(&self, id: ActorId) -> bool {
         (self.state.actors.get(&id)).is_some_and(|a| a.effects.flat_footed(&self.content))
@@ -209,7 +191,7 @@ impl World {
 
     /// `struck`, actor `target`'s Defence against an attack, flat-footed (nothing of its
     /// Dexterity or Dodge) when it is `unaware` of the attacker (but planted, `plant.rs`) or
-    /// suffers a flat-footed status (Surprised, Stunned: [`World::off_guard`]).
+    /// suffers a flat-footed status (Stunned: [`World::off_guard`]).
     pub(in crate::world) fn flat_footed(
         &self,
         target: ActorId,
@@ -226,116 +208,30 @@ impl World {
         }
     }
 
-    /// Actor `target` is caught unawares, by actor `by`'s attack or (`None`) a hidden trap
-    /// springing under it: a sleeper or a disguised mimic is Surprised with no check; anyone
-    /// else makes the initiative check (two gameplay draws: its Dexterity modifier, its checks'
-    /// talent bonus, and Wary's against the rules' difficulty) and is Surprised if it fails.
-    /// The player is told what came of it (after the fact, never the roll). A check made
-    /// against an attacker beside it may be answered with Hair trigger's blow at once
-    /// (`free_blow.rs`); returns whether `by` still stands to make its attack (true for a trap).
-    pub(in crate::world) fn startle(
-        &mut self,
-        target: ActorId,
-        by: Option<ActorId>,
-        events: &mut Vec<Event>,
-    ) -> bool {
-        let Some(rules) = self.content.surprise() else {
-            return true;
-        };
-        let (status, difficulty) = (rules.status, rules.difficulty);
-        let Some(me) = self.state.actors.get(&target) else {
-            return true;
-        };
-        if self.state.death.is_some() {
-            return true;
-        }
-        let content = &self.content;
-        let (pos, them) = (
-            me.pos,
-            super::fight::creature(content.creature(me.creature)),
-        );
-        let helpless =
-            me.kind == ActorKind::Creature && (self.asleep(target) || self.disguised(target));
-        let talents = me.talent_mods(content);
-        let modifier = me.check_modifier(content, Stat::Dexterity)
-            + talents.stealth.initiative_bonus
-            + me.skill_effect(content, Effect::Initiative);
-        let difficulty = difficulty + by.map_or(0, |by| self.craft(by));
-        let made = !helpless
-            && check::check(
-                &mut draw!(
-                    self,
-                    "surprise/initiative/{}/{}",
-                    me.key,
-                    self.state.actors.key(target)
-                ),
-                modifier,
-                difficulty,
-            );
-        if !made {
-            self.afflict(target, status, 1, by, events);
-            // Flat-footed, what unique boots gathered is lost (`gather.rs`).
-            self.lose_gathering(target);
-        }
-        let player = self.state.player;
-        // A check made, whatever came of it, marks the player's Initiative (training stream).
-        if target == player && !helpless && self.trains(Use::Surprise) {
-            self.train(Use::Surprise);
-        }
-        // Struck once, the player knows the attacker is there, seen or not: its next blows find
-        // them aware until the memory lapses (`player_unaware`).
-        if target == player
-            && let Some(attacker) = by.and_then(|a| self.state.actors.get_mut(&a))
-        {
-            attacker.mind.noticed = Some(self.state.turn);
-        }
-        if target == player && made {
-            self.train_stat(crate::content::StatUse::KeptWits);
-            let text = crate::msg::combat::KEEP_WITS;
-            // A trap's own line is said with the turn's reports: this one after it.
-            match by {
-                Some(_) => self.say(text),
-                None => self.news.push(text.into()),
-            }
-        } else if by == Some(player) && made && self.perception.sees_actors_at(pos) {
-            // Failed, it is told in the attack's own words ([`World::caught_by`]).
-            self.say(crate::lang::Msg::new(crate::msg::combat::WHIRLS).role("who", them));
-        }
-        // Hair trigger: one blow per surprise, after the check's word.
-        match by {
-            Some(attacker) if made => self.hair_trigger(target, attacker, events),
-            _ => true,
-        }
-    }
-
     /// Actor `attacker`'s attack that rolls to hit, finding `target` `unaware` of it or not:
-    /// the initiative check if it was ([`World::startle`]), and how the attack found it, for
-    /// its words when the attacker is the player ([`Caught`]): asleep; unaware and Surprised by
-    /// it now (the check failed, or a disguised mimic); else already flat-footed (Surprised,
-    /// Stunned). A check made is said by itself ("The kobold whirls to face you."), so is not
-    /// told again. `None` when Hair trigger's blow cut the attacker down.
+    /// if it was, `target` is aware of `attacker` from now on ([`World::aware_of`]); and how the
+    /// attack found it, for its words when the attacker is the player ([`Caught`]): asleep;
+    /// unaware; else flat-footed by a status (Stunned). Draws nothing.
     pub(in crate::world) fn caught_by(
         &mut self,
         attacker: ActorId,
         target: ActorId,
         unaware: bool,
-        events: &mut Vec<Event>,
-    ) -> Option<Option<Caught>> {
+    ) -> Option<Caught> {
         let player = attacker == self.state.player;
         let asleep = player && self.asleep(target);
         if player {
             self.sleeper_struck = asleep.then_some(target);
         }
-        let before = player && self.surprised(target);
-        if unaware && !self.startle(target, Some(attacker), events) {
-            return None;
+        if unaware {
+            self.aware_of(target, attacker);
         }
         if !player {
-            return Some(None);
+            return None;
         }
-        let caught = if asleep {
+        if asleep {
             Some(Caught::Asleep)
-        } else if unaware && !before && self.surprised(target) {
+        } else if unaware {
             Some(Caught::Unaware)
         } else {
             (self.state.actors.get(&target))
@@ -345,39 +241,33 @@ impl World {
                         .find(|e| self.content.status(e.status).flat_footed)
                 })
                 .map(|e| Caught::OffGuard(e.status))
-        };
-        Some(caught)
-    }
-
-    /// Actor `id`'s craft at catching others unawares: what it adds to the difficulty of their
-    /// initiative check, its talents' (the thief's Sneak attack).
-    fn craft(&self, id: ActorId) -> i32 {
-        (self.state.actors.get(&id)).map_or(0, |a| {
-            a.talent_mods(&self.content).stealth.surprise_difficulty
-        })
-    }
-
-    /// The `cost` percent status `status` puts on actor `id`'s actions: its data's, but
-    /// Surprised's extra eased by the actor's Initiative skill and talents (Cool head), and
-    /// Staggered's by its Balance ([`Effect::SteadyEase`]), together at most all of it.
-    pub(in crate::world) fn status_cost(&self, id: ActorId, status: StatusId) -> u32 {
-        let cost = self.content.status(status).cost;
-        if cost <= 100 {
-            return cost;
         }
-        let Some(actor) = self.state.actors.get(&id) else {
-            return cost;
+    }
+
+    /// Actor `target`, struck by actor `by`'s attack while unaware of it, is aware of it now
+    /// (being struck reveals the attacker): the player has noticed `by` this turn, so its next
+    /// attacks find them aware until the memory lapses ([`World::player_unaware`]); a creature
+    /// hunts `by` from where it stands ([`crate::world::Mind::last_seen`]), leaving its routine
+    /// as it does when it sees a hostile (`ai.rs`). Asleep or disguised, the blow itself wakes
+    /// or reveals it (`den.rs`, `mimic.rs`).
+    fn aware_of(&mut self, target: ActorId, by: ActorId) {
+        let turn = self.state.turn;
+        let Some(at) = self.state.actors.get(&by).map(|a| a.pos) else {
+            return;
         };
-        let ease = if self.surprise_status() == Some(status) {
-            actor.talent_mods(&self.content).stealth.surprise_ease
-                + actor.skill_effect(&self.content, Effect::SurpriseEase)
-        } else if self.content.ids().staggered == Some(status) {
-            actor.skill_effect(&self.content, Effect::SteadyEase)
-        } else {
-            return cost;
-        };
-        let ease = u32::try_from(ease.clamp(0, 100)).unwrap_or(0);
-        100 + (cost - 100) * (100 - ease) / 100
+        if target == self.state.player {
+            if let Some(attacker) = self.state.actors.get_mut(&by) {
+                attacker.mind.noticed = Some(turn);
+            }
+            return;
+        }
+        if let Some(me) = self.state.actors.get_mut(&target)
+            && me.kind == ActorKind::Creature
+        {
+            let pos = me.pos;
+            me.mind.last_seen = Some(at);
+            me.mind.post.get_or_insert(pos);
+        }
     }
 }
 

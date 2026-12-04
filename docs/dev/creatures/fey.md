@@ -43,9 +43,8 @@ them). Teleport, illusions, flight, charm, tree-binding, a death burst, poisoned
 missiles, oil, stone shaping, captive transformation, and a woodland place for the rest are
 follow-ups.
 
-Surprise (#686): four of the Unseelie's kin have a craft for it,
-by their `skills`: the quickling `initiative = 150` (it is nearly never caught off guard), the
-darkling 50, the redcap 40, the meenlock 30; they sneak-attack as everyone does. The meenlock **lurks** (`lurks = true`,
+Surprise (#686): the quickling, the darkling, the redcap, and the meenlock strike the unwary;
+they sneak-attack as everyone does (their Initiative went with #2650). The meenlock **lurks** (`lurks = true`,
 `world/combat/lurk.rs`): a hostile it sees, it waits for where it stands until it comes beside it or
 the meenlock is hurt. `bestiary_tests::the_surprise_creatures_carry_their_craft_and_some_lurk` checks the numbers.
 

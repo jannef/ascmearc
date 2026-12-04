@@ -40,7 +40,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Free blows
 
-- Free blows are blows beyond an attack's first, all decided in one place: cleave, great cleave, riposte, opportunist, gatekeeper, the startled blow, and Retribution.
+- Free blows are blows beyond an attack's first, all decided in one place: cleave, great cleave, riposte, opportunist, gatekeeper, and Retribution.
 - A free blow is a real blow (it trains and kills) but costs no time. Deciding one draws nothing.
 - Free blows never chain. Only a cleave may follow a cleave.
 - A blow struck in another's turn is told after what it answers.
@@ -56,11 +56,11 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## Surprise
 
 - "Unaware" has one definition and is asked of every attack.
-- An attack on an unaware target forces an initiative check. A sleeper or a disguised mimic gets no check and is simply surprised.
-- Surprised is flat-footed: no Dexterity or Dodge in Defence, no free blows, and a slower next action.
-- An invisible player can surprise a creature with every blow, unless that creature was already hunting them.
+- Then aware: the target of a sneak attack is aware of its attacker afterwards (being struck reveals the attacker); a multi-attack, after its last blow. There is no initiative check and no Surprised status, and a hidden trap surprises nobody.
+- An ambushing party on the overworld acts before the player has noticed it: each member's first attack is a sneak attack, with no check.
+- An invisible player sneak-attacks a creature that was not already hunting them; struck, it hunts them.
 - Slipping past: a creature that would see the player only by darkvision makes one contest against them, once. If the player wins, it treats them as unseen until the light, an attack, harm, or time ends the slip.
-- Surprise is told after the fact, in words, never as a roll.
+- How an attack found its target is told after the fact, in the attack's own words, never as a roll.
 - Stalker's eye shows which creatures are unaware. That is computed only for a player who has it, so nothing leaks.
 
 ## Ranged combat

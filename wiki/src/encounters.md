@@ -111,8 +111,8 @@ you, the nearer you are to the edge you came from.
 
 {{#include generated/encounter-positions.md}}
 
-Ambushed, you are [caught unawares](sneak-attacks.md#caught-unawares) unless you keep your wits about
-you. To get away, [leave the area](overworld.md#leaving-an-area) as you would any other, which
+Ambushed, the party acts before you have noticed it: each one's first attack on you is a
+[sneak attack](sneak-attacks.md), with no roll to keep your wits. To get away, [leave the area](overworld.md#leaving-an-area) as you would any other, which
 needs no enemy within three cells of you.
 
 ## Camping and foraging

@@ -292,21 +292,21 @@ fn misses_gather_dodge_without_a_cap_until_a_blow_lands() {
 }
 
 #[test]
-fn surprised_the_gathering_is_lost() {
-    // Seeds until the initiative check fails.
-    for seed in 0..200 {
-        let mut w = world(seed);
-        wear(&mut w, unique("faegerfot"));
-        let player = w.state.player;
-        w.player_mut().gathered = Some(Gathered::Dodge(7));
-        w.startle(player, None, &mut Vec::new());
-        if w.surprised(player) {
-            assert_eq!(gathered(&w), None);
-            return;
-        }
-        assert_eq!(gathered(&w), Some(Gathered::Dodge(7)), "made: kept");
-    }
-    panic!("no seed fails the initiative check");
+fn a_sneak_attack_that_lands_loses_the_gathering() {
+    let mut w = world(1);
+    wear(&mut w, unique("faegerfot"));
+    let player = w.state.player;
+    let adder = adder_beside(&mut w);
+    w.player_mut().gathered = Some(Gathered::Dodge(7));
+    // A sneak attack that misses keeps it; a plain hit is `gather_on`'s.
+    let missed = Blow::missed(Some(Category::Dodge));
+    w.ambushed((adder, player), true, Some(missed));
+    assert_eq!(gathered(&w), Some(Gathered::Dodge(7)), "missed: kept");
+    w.ambushed((adder, player), false, Some(hit(3)));
+    assert_eq!(gathered(&w), Some(Gathered::Dodge(7)), "not a sneak attack");
+    // One that lands (a spell's too: `ambushed` is the shared path) loses it all.
+    w.ambushed((adder, player), true, Some(hit(3)));
+    assert_eq!(gathered(&w), None);
 }
 
 #[test]

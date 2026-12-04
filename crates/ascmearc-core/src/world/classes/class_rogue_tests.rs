@@ -391,7 +391,6 @@ fn sneak_attacks_step_up_and_master_thief_threatens_sooner() {
     // At level 1 the thief's multiplier is everyone's (the class passive has no step).
     let mods = w.state.player().talent_mods(&content);
     assert_eq!(mods.stealth.sneak_step, 0);
-    assert_eq!(mods.stealth.surprise_difficulty, 2);
     assert_eq!(w.sneak_multiplier(player), 2);
     // Improved sneak attack's step adds to it.
     reach(&mut w, 32);

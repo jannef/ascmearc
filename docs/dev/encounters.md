@@ -188,9 +188,10 @@ and recorded as a `Party` (`WorldState::parties`). Awareness: a fight, a failed 
 `Mind::last_seen` the player's cell; lying in wait: `Mind::missed` the turn (slipped past: unaware
 until hurt, the slip lapses, or their eyes find the player lit, `slip.rs`) and one normal
 action of energy debt; every member's `Mind::noticed` the turn, so the player is never caught
-unawares by one of them later. Ambushed: `World::startle(player, lead)` once, then `run_turn`
-of one normal action (the party's head start; the Surprised status is fresh, so it is spent by
-the player's next action, not by this one), then perception.
+unawares by one of them later. Ambushed: no member is `noticed` and nothing is perceived until
+`run_turn` of one normal action (the party's head start) is done, so each member's first attack
+finds the player unaware, a sneak attack with no check (#2650); then every member is `noticed`
+and the player perceives.
 
 ## Saved state and hashes
 
@@ -234,7 +235,7 @@ level's picks, which `refuse_due` asks first, show over it. The messages are the
 each refusal; #1017: `talk_past_is_only_for_a_hostile_group`); `world/levels/encounter_tests.rs` (no draws without tables or while pending, a certain
 roll, the choices by outcome, pass by makes nothing, the positions and awareness by outcome and
 their order from the edge, the ambushing party unaware and in debt, the ambushed player
-startled once, evade both ways, the known party, a save mid-question, replays through every
+struck with no check, evade both ways, the known party, a save mid-question, replays through every
 outcome, the dumps; #807: no draws resting without tables, a share, or the overworld, a rest stopped
 and never the drop for a sleeper, met and ambushed, a forage cut short, camping replays; #1017:
 talking past offered only when flagged, met, and trained, made and failed by chance, time, marks,

@@ -102,18 +102,15 @@ and 950 to 1050 for the rank and file of a people (orcs, hobgoblins, drow, duerg
 
 ## Surprise
 
-These are the creatures with a craft for [surprise](status-list.md#status-surprised).
+These are the creatures with a craft for surprise.
 
 - Every creature makes [sneak attacks](sneak-attacks.md) as you do: it needs no skill for them.
-- Their **initiative** helps them keep their wits when you catch them unawares, and saves them
-  time if they do not.
 - Their **[spot](skills.md#skill-spot)** counts against you when you
   [slip past](skill-uses.md#slipping-past) them in the dark.
 - A creature that **lurks** waits where it stands for you to come beside it, until it is hurt (see
   [How creatures behave](creature-behaviour.md#what-they-do)).
 
-Every other creature has none of this. Its initiative check is its Dexterity alone, and it strikes
-the unwary with no extra dice.
+Every other creature has none of this, and strikes the unwary as anyone does.
 
 {{#include generated/creature-surprise.md}}
 

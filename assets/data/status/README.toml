@@ -83,7 +83,7 @@
 #              while it lasts (a will-o'-wisp's goes out), and is heard as ever
 #   sees_unseen true: its bearer, the player, sees the unseen and the shadowy while it lasts
 #              (Seeing)
-#   flat_footed true: its sufferer is flat-footed while it lasts (Surprised, Stunned): its
+#   flat_footed true: its sufferer is flat-footed while it lasts (Stunned): its
 #              Dexterity and Dodge count nothing toward its Defence, it makes no free blow out
 #              of its turn, and an attack on it is a sneak attack
 #   auto_critical  true: its sufferer's blows that hit are criticals without the confirmation
@@ -115,7 +115,7 @@
 #              only slows them (world/health/hold.rs). Needs `blocks` or a `cost` above 100 (else
 #              it is never struggled against); its `seen` ("You struggle, but you are still caught in a
 #              web.") is said of a failed try; not on a hold, whose
-#              grip counts the same way. Slowed minds and bodies (Staggered, Stunned, Surprised,
+#              grip counts the same way. Slowed minds and bodies (Staggered, Stunned,
 #              Transfixed, Sluggish, Drowsy) are no bonds and take none
 #   light      a light of lights.toml its sufferer sheds while it lasts (Lit); the
 #              brightest of several

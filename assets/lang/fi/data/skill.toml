@@ -43,9 +43,6 @@ description = { text = "Haavojen sitominen ja sairaiden hoitaminen.", of = "8d93
 [herbalism]
 description = { text = "Kasvien tunteminen: mikä parantaa, mikä vahingoittaa ja missä se kasvaa.", of = "fd50a8" }
 
-[initiative]
-description = { text = "Mielenmaltin säilyttäminen, kun jokin hyökkää kimppuusi huomaamatta.", of = "f6a246" }
-
 [intimidate]
 description = { text = "Toisten saaminen perääntymään katseella tai uhkauksella.", of = "54aeb5" }
 

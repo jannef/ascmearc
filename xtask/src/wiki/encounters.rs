@@ -277,7 +277,7 @@ pub(super) fn positions(content: &Content) -> String {
                 "around you, {} cells off, the leader on the side of the edge",
                 p.ambushed
             ),
-            "they do: one action before you, and you may be surprised",
+            "they do: one action before you, each first blow a sneak attack",
         ),
     ];
     for (how, percent, party, first) in rows {
