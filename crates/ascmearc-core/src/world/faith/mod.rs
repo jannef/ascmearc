@@ -2,6 +2,7 @@
 //! it, praying at an altar, the dark face's twists, and what the player's god thinks of them.
 
 pub(in crate::world) mod altar;
+pub(in crate::world) mod convert;
 pub(in crate::world) mod dark_face;
 mod heresy;
 pub(in crate::world) mod piety;
@@ -14,6 +15,7 @@ pub(in crate::world) mod wrath;
 cfg_if! {
     if #[cfg(test)] {
         mod altar_tests;
+        mod convert_tests;
         mod dark_face_tests;
         mod favour_tests;
         mod heresy_tests;

@@ -62,10 +62,9 @@ fn faith(w: &World, id: &str) -> crate::content::FaithId {
     w.content.faiths().id(id).expect("a faith")
 }
 
-/// The player's score with faith `id`: its entry, else where it starts.
+/// The player's score with faith `id`.
 fn piety(w: &World, id: &str) -> i32 {
-    let f = faith(w, id);
-    (w.state.progress.piety.get(&f)).map_or_else(|| w.piety_start(f), |p| p.value())
+    w.piety_score(faith(w, id))
 }
 
 #[test]

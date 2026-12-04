@@ -3,6 +3,8 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Wat One-Eye says: "There's a price on a goblin, see. Bring the beast down, wherever you find it,
+ an' the Gilde pays. Counts from today, mind: what you done before's your own business. --more--
+
 ┌─ Character ──────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                  │
 │ Wulfstan                                                                                         │
@@ -28,10 +30,6 @@ expression: shown
 │     Stance        Neutral                                                                        │
 │     Stamina       10/10                                                                          │
 │     Alignment     Neutral                                                                        │
-│     Faith         the Mynster                                                                    │
-│                   The humans' church of the Light: mercy, burial, and the sick, and penance      │
-│                   before healing.                                                                │
-│     Standing      Heard                                                                          │
 │     Guild         Tin of the Weyfarers' Gilde                                                    │
 │     Resistant to  fire                                                                           │
 │                                                                                                  │

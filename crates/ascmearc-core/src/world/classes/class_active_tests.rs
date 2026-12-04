@@ -15,7 +15,8 @@ use crate::world::*;
 
 /// A human of `class` in the showcase (seed 7), with their kit, every score 14.
 /// A human of `class` in the showcase, born under no sign, so a sign's gifts (Rise from the
-/// ashes among them) leave the class's rules as the tests rig them.
+/// ashes among them) leave the class's rules as the tests rig them, professing the Mynster (as if
+/// taken up at its altar: everyone starts faithless, #2810, and a god's gifts wait for a faith).
 pub(in crate::world) fn world(class: &str) -> World {
     let spec: CharacterSpec = format!("human,male,{class}").parse().expect("a character");
     // Creation picks that no test here reads (a human's three: Versatile adds one).
@@ -35,6 +36,7 @@ pub(in crate::world) fn world(class: &str) -> World {
     w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
     let max = w.state.player().max_hp(w.content());
     w.player_mut().hp = max;
+    crate::test_support::profess(&mut w, "mynster");
     w
 }
 

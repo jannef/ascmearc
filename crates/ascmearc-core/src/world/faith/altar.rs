@@ -8,9 +8,10 @@
 //!   test level's prop) is no altar to pray at.
 //! - **Spent**: refused, taking no time ("Whatever listened here has stopped.").
 //! - **Old** (the gamble, `world/fixtures/pray.rs`): open to everyone, faith or none.
-//! - **Every living altar** asks a faith whose god answers: refused without one, or with one
-//!   that answers nothing (the Frogs Beyond, at their own altar too), and while a status blocks
-//!   casting.
+//! - **Every living altar** is refused to a faith that answers nothing (the Frogs Beyond, at
+//!   their own altar too), and while a status blocks casting.
+//! - **Convert** (the faithless at a living altar): taking up its faith, if their race and class
+//!   may hold it, else refused, no time (`convert.rs`, #2810).
 //! - **Own** (an altar of the player's own faith, their church's home altar no different): the
 //!   plain prayer (`pray.rs`) to their own god, in their faith's words and face (a faith with no
 //!   face, the Big Ones: the altar kind's), its standing asked, at the place's share of the price
@@ -73,6 +74,9 @@ impl World {
             self.say(refusal);
             return Spent::Nothing;
         }
+        if relation == Relation::Convert {
+            return self.take_up(altar);
+        }
         let Some(faith) = faith else {
             return Spent::Nothing;
         };
@@ -96,7 +100,7 @@ impl World {
                     worships: true,
                 }
             }
-            Relation::Gamble => return Spent::Nothing,
+            Relation::Gamble | Relation::Convert => return Spent::Nothing,
         };
         if let Some(spent) = self.sacrifice(at, &hearer, events) {
             return spent;
@@ -105,12 +109,12 @@ impl World {
     }
 }
 
-/// Why a living altar will not take the player's prayer, if it will not: without a faith, with
-/// one that answers nothing (the Frogs Beyond), or while a status blocks casting.
+/// Why a living altar will not take the player's prayer, if it will not: with a faith that
+/// answers nothing (the Frogs Beyond), or while a status blocks casting. The faithless may pray
+/// at one: it is where they take up a faith (`convert.rs`).
 pub(crate) fn living_refusal(me: &crate::world::Actor, content: &Content) -> Option<Unavailable> {
-    let refusal = match me.faith {
-        None => Some(Unavailable::Faithless),
-        Some(faith) => (!content.faith(faith).answers).then_some(Unavailable::Unanswered(faith)),
-    };
+    let refusal = (me.faith)
+        .filter(|&faith| !content.faith(faith).answers)
+        .map(Unavailable::Unanswered);
     refusal.or_else(|| (me.effects.blocking(content, ActionKind::Cast)).map(Unavailable::While))
 }

@@ -61,8 +61,6 @@ struct ClassSpec {
     #[serde(default)]
     alignment: i32,
     #[serde(default)]
-    piety: i32,
-    #[serde(default)]
     mana: u16,
     #[serde(default)]
     affinity: BTreeMap<super::spell_def::School, i8>,
@@ -230,9 +228,6 @@ pub struct ClassDef {
     /// Its part of a new character's alignment score, added to the
     /// race's: a paladin starts Good.
     pub alignment: i32,
-    /// Where its character's piety with their own faith rests and starts (`data/piety.toml`,
-    /// `docs/dev/piety.md`): a vow's standing regard; 0 for most.
-    pub piety: i32,
     /// The skills it trains, each by dice rolled when the character is made,
     /// in skill order; added to the race's.
     pub skills: Vec<(SkillId, Dice)>,
@@ -428,7 +423,6 @@ impl ClassDef {
             affinity: spec.affinity,
             experience: spec.experience,
             alignment: spec.alignment,
-            piety: spec.piety,
             skills,
             known_for,
             optional_skills,
@@ -753,6 +747,16 @@ impl ClassActive {
     /// there); Knock is aimed at a lock instead, Field forge at open ground.
     pub const fn strikes(self) -> bool {
         self.aimed() && !matches!(self, ClassActive::Knock | ClassActive::FieldForge)
+    }
+
+    /// Whether a god gives it, so it waits for a faith (#2810): the holy gifts, the rite, and
+    /// Sanctuary; refused free while the player has none (`Unavailable::Faithless`).
+    pub const fn faith_bound(self) -> bool {
+        self.holy()
+            || matches!(
+                self,
+                ClassActive::Consecrate | ClassActive::Defile | ClassActive::Sanctuary
+            )
     }
 
     /// Whether it is a holy gift that may be given an `alignment` in its data: used outside those

@@ -4,6 +4,8 @@ expression: shown
 ---
  You feel sick.
  You are bleeding.
+
+
 ┌─ Character ──────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                  │
 │ Tamsin                                                                                           │
@@ -28,10 +30,6 @@ expression: shown
 │ Dv  Defence       11      Pv  Protection  0                                                      │
 │     Stance        Neutral                                                                        │
 │     Alignment     Callous                                                                        │
-│     Faith         the Mynster                                                                    │
-│                   The humans' church of the Light: mercy, burial, and the sick, and penance      │
-│                   before healing.                                                                │
-│     Standing      Heard                                                                          │
 │     Status        Bleeding, Poisoned                                                             │
 │                                                                                                  │
 │ Weight 70.4 kg (you 70 kg, carrying 400 g)                                                       │

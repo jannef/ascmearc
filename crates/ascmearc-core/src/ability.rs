@@ -360,7 +360,7 @@ pub enum Unavailable {
     /// One aimed in a direction with nothing beside the player it may act on, as they know it
     /// (#1327, [`crate::beside`]): "no lock beside you".
     NoTarget(crate::beside::Target),
-    /// Pray without a faith.
+    /// Pray, or a god's gift ([`crate::content::ClassActive::faith_bound`]), without a faith.
     Faithless,
     /// Pray with a faith whose god answers nothing here: the Frogs Beyond anywhere, the Big Ones
     /// away from an altar.
@@ -1229,6 +1229,10 @@ impl Ability {
     /// status of the actor's that blocks the kind of action it costs ([`Unavailable::While`]).
     pub(crate) fn unavailable(self, actor: &Actor, content: &Content) -> Option<Unavailable> {
         let own = match self {
+            // A god's gift waits for a faith (#2810).
+            Ability::Class(active) if active.faith_bound() && actor.faith.is_none() => {
+                Some(Unavailable::Faithless)
+            }
             Ability::Class(active) => {
                 (class_cooldown(actor, content, active).map(Unavailable::While))
                     .or_else(|| class_short(actor, content, class_cost(actor, content, active)?))

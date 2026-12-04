@@ -27,7 +27,7 @@
 # `[words]`: `pray`, `nothing`, `unheard`, `stranger` (what an altar of the other side says to a
 # heretic it does not take in, in the altar's face), `weary` (said before the wrath of a prayer
 # that asked too much), `heresy` (said before the wrath of a heretic prayer, by the god
-# forsaken), `taken` (said when a heretic is taken in, by the new god), `near` and `forsake`
+# forsaken), `taken` (said when a heretic or the faithless is taken in, by the new god), `near` and `forsake`
 # (Pray's clause beside a living altar of the player's own faith, and of the other side), and `tired`
 # (Pray's clause while the strain is above the patience); worship's (world/faith/worship.rs,
 # piety.toml's `[worship]`): `worship` (said for every worship), then `worship_full` (it gives

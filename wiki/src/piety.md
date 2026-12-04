@@ -67,16 +67,17 @@ The Howl counts only kills made while [Raging](status-list.md#status-raging).
 
 ## Where you start
 
-Your god's opinion of you starts at 0, unless your class has taken vows:
+You start with no [faith](character.md#your-faith), so no god has an opinion of you yet. When
+you take up a faith, your new god's opinion starts at 0, for a priest or a paladin too:
 
 {{#include generated/piety-start.md}}
 
 Waiting changes nothing. A god you have angered stays angry until you do what it likes, and a
 god you have pleased stays pleased until you do what it hates.
 
-> **Example: a priest of the Mynster.** A human priest starts at 20, and the Light is glad of
-> them from 50: 30 points away. Each consecration of an unholy place is worth 10 to the
-> Mynster, so three consecrations bring them there.
+> **Example: a priest of the Mynster.** A human priest takes up the Mynster's faith and starts
+> at 0, and the Light is glad of them from 50: 50 points away. Each consecration of an unholy
+> place is worth 10 to the Mynster, so five consecrations bring them there.
 
 > **Example: a warrior who sins.** A warrior of the Mynster starts at 0. She eats the flesh of
 > a thinking creature, which the Mynster counts -12, and she is Unheard. Waiting does not help.

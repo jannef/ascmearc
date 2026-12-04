@@ -1,4 +1,4 @@
-//! Piety (`world/faith/piety.rs`, `data/piety.toml`; the piety design §3, §4.1–§4.4): the start
+//! Piety (`world/faith/piety.rs`, `data/piety.toml`; the piety design §3, §4.1–§4.4): no start
 //! by class, the base tables by side and each faith's own over them, the kills by tag and
 //! status, linearity within the normal range, the dawn that moves nothing, the band notes, the
 //! standing prayer reads, the craving left alone, and saves.
@@ -18,6 +18,17 @@ fn world_of(who: &str) -> World {
     let mut w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     w.player_mut().alignment = Some(Score::new(0));
+    // Everyone starts faithless (#2810): of the faith of their people, as if taken up.
+    let race = w
+        .state
+        .character
+        .as_ref()
+        .expect("a character")
+        .spec
+        .race
+        .clone();
+    let own = w.content().race(&race).and_then(|r| r.faith);
+    w.player_mut().faith = own;
     w
 }
 
@@ -58,15 +69,18 @@ fn creature(w: &World, id: &str) -> crate::content::CreatureId {
 }
 
 #[test]
-fn a_vowed_class_starts_where_its_score_rests_and_others_have_none() {
-    let w = world_of("human,female,priest");
-    assert_eq!(score(&w, "mynster"), Some(20));
-    assert_eq!(standing(&w, "mynster"), Standing::Heard);
-    let w = world_of("human,male,paladin");
-    assert_eq!(score(&w, "mynster"), Some(40));
-    let w = world_of("human,male,warrior");
-    assert!(w.state.progress.piety.is_empty(), "nothing written");
-    assert_eq!(standing(&w, "mynster"), Standing::Heard);
+fn no_class_starts_with_a_vow() {
+    // #2810 removed the class `piety` (the priest's 20, the paladin's 40): every score starts at
+    // 0, nothing written, the priest's and the paladin's too.
+    for who in [
+        "human,female,priest",
+        "human,male,paladin",
+        "human,male,warrior",
+    ] {
+        let w = world_of(who);
+        assert!(w.state.progress.piety.is_empty(), "{who}: nothing written");
+        assert_eq!(standing(&w, "mynster"), Standing::Heard, "{who}");
+    }
 }
 
 #[test]
@@ -383,10 +397,11 @@ fn piety_saves_and_loads() {
     let state = serde_json::from_str(&json).expect("loads");
     let back = World::from_state(BUILTIN.clone(), state).expect("restores");
     assert_eq!(back.state.progress.piety, w.state.progress.piety);
-    assert_eq!(score(&back, "mynster"), Some(30));
+    // From 0 (#2810: no class starts with a vow), the consecration's 10.
+    assert_eq!(score(&back, "mynster"), Some(10));
     assert_eq!(back.state_hash(), w.state_hash());
     // A score off the scale does not load.
-    let bad = json.replace("\"piety\":{\"0\":30", "\"piety\":{\"0\":100001");
+    let bad = json.replace("\"piety\":{\"0\":10", "\"piety\":{\"0\":100001");
     assert_ne!(bad, json, "{json}");
     assert!(serde_json::from_str::<crate::world::WorldState>(&bad).is_err());
 }
@@ -428,9 +443,7 @@ fn the_player_sees_a_word_and_pray_says_why_it_will_fail() {
     set(&mut w, "dark", -6);
     let progress = crate::dump::layer_rows(&w, crate::dump::Layer::Progress);
     assert!(
-        progress
-            .iter()
-            .any(|r| r == "piety mynster 20 (heard), dark -6 (unheard)"),
+        progress.iter().any(|r| r == "piety dark -6 (unheard)"),
         "{progress:?}"
     );
 }

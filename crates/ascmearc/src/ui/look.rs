@@ -1031,7 +1031,8 @@ mod tests {
         .expect("world");
         let factor = ascmearc_core::content::Factor::of(&content, Some(&spec));
         let need = content.experience().threshold_for(50, factor);
-        let actions = format!("xp:{need} levelup:auto use:sanctuary");
+        // Everyone starts faithless (#2810), and Sanctuary waits for a faith.
+        let actions = format!("profess:mynster xp:{need} levelup:auto use:sanctuary");
         for action in ascmearc_core::action::parse_actions(&actions).expect("actions") {
             w.apply(&action);
         }

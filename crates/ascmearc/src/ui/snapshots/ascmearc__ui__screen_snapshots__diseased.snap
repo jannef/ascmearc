@@ -4,6 +4,8 @@ expression: shown
 ---
  You feel weak from hunger. You should eat soon. You stop resting after 12 hours. --more--
 
+
+
 ┌─ Character ──────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                  │
 │ Tamsin                                                                                           │
@@ -28,10 +30,6 @@ expression: shown
 │ Dv  Defence       11      Pv  Protection  0                                                      │
 │     Stance        Neutral                                                                        │
 │     Alignment     Callous                                                                        │
-│     Faith         the Mynster                                                                    │
-│                   The humans' church of the Light: mercy, burial, and the sick, and penance      │
-│                   before healing.                                                                │
-│     Standing      Heard                                                                          │
 │     Status        Diseased, Weak                                                                 │
 │     Diseased      The shakes                                                                     │
 │                                                                                                  │

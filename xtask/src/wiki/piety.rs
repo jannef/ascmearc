@@ -210,23 +210,17 @@ pub(super) fn piety_kills(content: &Content) -> String {
     out
 }
 
-/// Where a score starts, by class, and the normal range every deed stops at.
+/// Where a score starts (0 for every god and class, #2810), and the normal range every deed
+/// stops at.
 pub(super) fn piety_start(content: &Content) -> String {
     let Some(rules) = rules(content) else {
         return "No god keeps an opinion.\n".into();
     };
-    let mut out = String::from("| Who | Your own god's opinion starts at |\n|---|:---:|\n");
-    for class in content.classes().iter().filter(|c| c.piety != 0) {
-        let _ = writeln!(out, "| A {} | {} |", class.name.to_lowercase(), class.piety);
-    }
-    let _ = writeln!(out, "| Every other class | 0 |");
     let n = rules.normal;
-    let _ = writeln!(
-        out,
-        "\nEvery other god's opinion starts at 0. No deed takes a score above {n} or below \
-         \u{2212}{n}."
-    );
-    out
+    format!(
+        "Every god's opinion of you starts at 0, whatever your class, your own god's too when you \
+         take up its faith. No deed takes a score above {n} or below \u{2212}{n}.\n"
+    )
 }
 
 /// Worship's numbers: what one adds, the score it stops at, how many count a day.
@@ -287,8 +281,10 @@ mod tests {
             "{kills}"
         );
         let start = piety_start(&content);
-        assert!(start.contains("| A priest | 20 |"), "{start}");
-        assert!(start.contains("| A paladin | 40 |"), "{start}");
+        assert!(
+            start.contains("starts at 0, whatever your class"),
+            "{start}"
+        );
         assert!(start.contains("above 1000"), "{start}");
     }
 }

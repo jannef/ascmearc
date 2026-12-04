@@ -73,7 +73,8 @@ On or beside an altar with a record (`World::prayer_altar`) it is the altar's pr
 (`docs/dev/faith.md` "Praying at an altar"). Anywhere else:
 
 1. Refused, no time and nothing taken: what `Ability::Pray.unavailable` says (no faith, "you
-   profess nothing"; a faith that does not hear anywhere, its `silent` words; Raging, Silenced);
+   have no god yet": everyone starts faithless and takes up a faith at an altar, #2810,
+   `docs/dev/faith.md` "Taking up a faith"; a faith that does not hear anywhere, its `silent` words; Raging, Silenced);
    no `prayer.toml` or nothing held ("You have nothing to pray for."); no problem among the uses
    held (the `nothing` line).
 2. **Held** (`held_prayer`): the band of favour of the player's standing with their faith
@@ -282,8 +283,8 @@ standing's piety, what it adds, its answers, its names), and `prayer-rites` (the
 communes with the dark: its Consecrate, Communion, and Sanctuary with their bands
 and numbers); and from `xtask/src/wiki/outcomes.rs::divine_wrath`, `divine-wrath` (every row
 by tier: its chance in its tier, what it does, its lines; each row anchored `wrath-ID`). A use's
-row anchors as `prayer-ID` (`text::Term::PrayerUse`). The worked example "a priest's first
-prayers" is `xtask/src/wiki/examples.rs::prayer_a_priests_first_prayers`. Worship's numbers
+row anchors as `prayer-ID` (`text::Term::PrayerUse`). The worked example "a new
+convert's first prayers" is `xtask/src/wiki/examples.rs::prayer_a_new_converts_first_prayers`. Worship's numbers
 are `wiki/src/piety.md`'s `piety-worship` (`xtask/src/wiki/piety.rs::piety_worship`), its
 example "a warrior who worships" `examples.rs::piety_a_warrior_who_worships`. The offerings are
 `wiki/src/altars-forges-springs.md`'s `offerings` (every god's merged rows by share), `offences`

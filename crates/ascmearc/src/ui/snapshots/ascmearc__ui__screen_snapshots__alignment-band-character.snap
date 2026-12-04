@@ -2,8 +2,10 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You miss the shopkeeper. "You will pay for that!" shouts Grimbold. You feel your heart harden. The
- Light is far from you. You block the shopkeeper's spear with your shield.
+ You miss the shopkeeper. "You will pay for that!" shouts Grimbold. You feel your heart harden. You
+ block the shopkeeper's spear with your shield.
+
+
 ┌─ Character ──────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                  │
 │ Aldric                                                                                           │
@@ -29,10 +31,6 @@ expression: shown
 │     Stance        Neutral                                                                        │
 │     Stamina       12/12                                                                          │
 │     Alignment     Callous                                                                        │
-│     Faith         the Mynster                                                                    │
-│                   The humans' church of the Light: mercy, burial, and the sick, and penance      │
-│                   before healing.                                                                │
-│     Standing      Unheard                                                                        │
 │     Resistant to  acid                                                                           │
 │                                                                                                  │
 │ Weight 86.2 kg (you 70 kg, carrying 16.2 kg)                                                     │

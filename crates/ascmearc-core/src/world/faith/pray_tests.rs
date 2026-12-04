@@ -545,12 +545,12 @@ fn a_faith_that_answers_nothing_greys_pray_and_spends_nothing() {
     w.player_mut().faith = None;
     hurt(&mut w);
     assert!(
-        pray_row(&w).starts_with("Pray (faith): you profess nothing"),
+        pray_row(&w).starts_with("Pray (faith): you have no god yet"),
         "{}",
         pray_row(&w)
     );
     run(&mut w, "pray");
-    assert_eq!(last(&w), "You cannot: you profess nothing.");
+    assert_eq!(last(&w), "You cannot: you have no god yet.");
 }
 
 #[test]
@@ -579,15 +579,15 @@ fn prayers_save_and_replay_the_same() {
     )
     .expect("world");
     let mut replay = Replay::new(&w);
-    let actions = "afflict:bleeding*3 wait*20 pray afflict:bleeding*3 wait*20 pray \
+    let actions = "profess:mynster afflict:bleeding*3 wait*20 pray afflict:bleeding*3 wait*20 pray \
                    pray";
     for action in parse_actions(actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
     assert!(strain(&w).is_some());
-    // The first answered from the start of 20, the rest unheard.
-    assert_eq!(piety(&w), -30);
+    // The first answered from 0 (#2810: no class starts with a vow), the rest unheard.
+    assert_eq!(piety(&w), -50);
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(BUILTIN.clone())

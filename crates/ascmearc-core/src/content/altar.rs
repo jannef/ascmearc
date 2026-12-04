@@ -114,6 +114,9 @@ pub enum Relation {
     Heresy,
     /// An old altar: the dead gods' gamble, open to everyone.
     Gamble,
+    /// A living altar, to the faithless: taking up its faith, if their race and class may hold
+    /// it (`world/faith/convert.rs`, #2810).
+    Convert,
 }
 
 /// An altar's side as data writes it: `good`, `unaligned`, or `evil`.
@@ -406,12 +409,13 @@ impl Content {
     /// What a prayer of a faithful of `faith` (`None`: the faithless) is at `altar` (#2808,
     /// `world/faith/altar.rs`): an old altar is the gamble; an altar of their own faith is their
     /// own; a living one of the other side (good and evil) is heresy; any other is not theirs.
+    /// To the faithless every living altar is one to take up a faith at (#2810).
     pub fn altar_relation(&self, faith: Option<FaithId>, altar: &Altar) -> Relation {
         if altar.kind() == AltarKindId::Old {
             return Relation::Gamble;
         }
         let Some(faith) = faith else {
-            return Relation::Other;
+            return Relation::Convert;
         };
         if altar.faith == Some(faith) {
             return Relation::Own;

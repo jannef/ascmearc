@@ -2,6 +2,7 @@ name = "Shrine"
 description = "Three altars, hallowed, old, and unhallowed, to pray at: stand beside one and choose Pray from the abilities menu. South, a chapel of altars named for the Mynster, the Hearth, and the Howl, between a good and an evil shrine."
 start_level = "shrine"
 seed = 1
-# A priestess come to see what still listens.
+# A priestess come to see what still listens, faithless as everyone starts (#2810): her first
+# prayer at a named altar takes up its faith.
 character = { race = "human", gender = "female", class = "priest", name = "Aldgyth" }
 wield = ["lantern"]

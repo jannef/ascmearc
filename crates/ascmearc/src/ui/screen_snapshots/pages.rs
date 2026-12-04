@@ -6,7 +6,8 @@ cases! {
     // The character's pages.
     character_screen: Case {
         name: "character-screen",
-        actions: "move:SW*2 pickup",
+        // Everyone starts faithless (#2810): the sheet's faith rows come with one held.
+        actions: "profess:mynster move:SW*2 pickup",
         screen: Some("character"),
         size: (100, 40),
         ..BASE
@@ -15,7 +16,7 @@ cases! {
     character_screen_fi: Case {
         name: "character-screen-fi",
         lang: Some("fi"),
-        run: true,
+        actions: "profess:mynster",
         screen: Some("character"),
         size: (100, 40),
         ..BASE

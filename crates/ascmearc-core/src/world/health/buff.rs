@@ -143,6 +143,7 @@ impl World {
             | Action::LevelUpAuto
             | Action::GrantXp(_)
             | Action::SetPiety(_)
+            | Action::Profess(_)
             | Action::SetWeaponValue { .. }
             | Action::Freeze { .. }
             | Action::Thaw { .. }

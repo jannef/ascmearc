@@ -97,10 +97,11 @@
 #                 none): a `wield` or `wear` line's item for one is left out (halflings go
 #                 barefoot, `bare = ["feet"]`)
 #   faith         the faith of their people, by id in faiths/ (required when there are faiths):
-#                 every new character of the race starts with it, and a class whose `faith` it
-#                 fails (classes/README.toml) is closed to the race
+#                 always open to them (every new character starts faithless and may take it up
+#                 at its altar), and a class whose `faith` it fails (classes/README.toml) is
+#                 closed to the race
 #   faiths        the other faiths open to them, by id (default none): the churches that may take
-#                 one of them in when they turn heretic (a church whose face their class's `faith`
+#                 one of them in, faithless or turned heretic (a church whose face their class's `faith`
 #                 allows)
 #
 # A new character's score in each stat is 10 (the average), plus the race's adjustment, plus the

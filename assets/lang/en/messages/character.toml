@@ -88,6 +88,8 @@ learn_talent = "You learn {talent:bare}."
 means_no_harm = "{who:The} mean{who:s} you no harm."
 # A dev action's.
 no_faith_dev = "You follow no god (dev)."
+# A dev action's.
+no_faith_id = "There is no faith `{id:bare}`."
 no_one_to_stare_at = "You see no one there to stare at."
 # A dev action's.
 no_profane_gift = "There is no profane gift `{id:bare}`."
@@ -111,6 +113,8 @@ one_way_now = "Your hands know only one way now."
 one_way_to_fight = "You know only one way to fight now."
 # A dev action's: `score`, the player's piety with their own faith now.
 piety_dev = "Your god's opinion of you is {score:bare} (dev)."
+# A dev action's (`profess:ID`, #2810): `faith`, the faith the player now professes.
+profess_dev = "You are {faith:poss} now (dev)."
 # Rises in a stat (`stat_training.rs`).
 rise_dexterity = "You feel quicker."
 rise_from_ashes = "You burst into flame and rise from your ashes!"

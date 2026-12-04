@@ -62,6 +62,8 @@ fn world_with(side: &str, kobold: bool, table: Option<&str>) -> World {
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
+    // Everyone starts faithless (#2810); a prayer away from the altar is the Mynster's.
+    crate::test_support::profess(&mut w, "mynster");
     w
 }
 

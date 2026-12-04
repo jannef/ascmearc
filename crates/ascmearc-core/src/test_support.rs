@@ -56,6 +56,17 @@ pub(crate) fn plain_marks(world: &mut World) {
     }
 }
 
+/// The player professes faith `id`, as if taken up at its altar: every character starts
+/// faithless (#2810), and a test of prayer or of a god's gifts, not of taking up a faith, starts
+/// from one held.
+pub(crate) fn profess(world: &mut World, id: &str) {
+    let faith = world.content().faiths().id(id).expect("a faith");
+    let player = world.state().player;
+    if let Some(me) = world.state_mut().actors.get_mut(&player) {
+        me.faith = Some(faith);
+    }
+}
+
 /// Applies action text (`move:N wait*3`) to `world`, returning each action's outcome.
 pub(crate) fn run(world: &mut World, actions: &str) -> Vec<Outcome> {
     (parse_actions(actions).expect("actions").iter())
