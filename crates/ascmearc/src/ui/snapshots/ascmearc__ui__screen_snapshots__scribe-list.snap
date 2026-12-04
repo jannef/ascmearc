@@ -2,8 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: "render(case, content.clone())"
 ---
- Your concentration improves. (×68) You learn Blood magic. You learn Clear mind. You learn Deep
- well. You learn Frugal caster. You learn Petrifying gaze. You learn Undertow. You learn --more--
+ Your concentration improves. (×68) You learn Petrifying gaze. You learn Undertow. You learn Deep
+ lungs. You learn Healthy. You learn Mighty kick. You learn Opportunist.
 
 
 
@@ -14,13 +14,13 @@ expression: "render(case, content.clone())"
                   │   You carry no blank scroll to write on.                     │
                   │                                                              │
                   │ Evocation                                                    │
-                  │ > a - Burning hands             14 mana    about 12 minutes  │
-                  │   b - Ray of frost              10 mana    about 12 minutes  │
-                  │   c - Magic missile             10 mana    about 16 minutes  │
-                  │   d - Arcane bolt               26 mana    about 22 minutes  │
-                  │   e - Shatter                   34 mana    about 26 minutes  │
+                  │ > a - Burning hands             18 mana    about 12 minutes  │
+                  │   b - Ray of frost              12 mana    about 12 minutes  │
+                  │   c - Magic missile             12 mana    about 16 minutes  │
+                  │   d - Arcane bolt               33 mana    about 22 minutes  │
+                  │   e - Shatter                   42 mana    about 26 minutes  │
                   │ Transmutation                                                │
-                  │   f - Blink                     14 mana    about 22 minutes  │
+                  │   f - Blink                     18 mana    about 22 minutes  │
                   │                                                              │
                   │ a-f or Enter write   Esc back                                │
                   └──────────────────────────────────────────────────────────────┘

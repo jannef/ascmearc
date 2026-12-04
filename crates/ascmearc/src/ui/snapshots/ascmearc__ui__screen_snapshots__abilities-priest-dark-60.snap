@@ -2,8 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Your athletics improves. (×118) You learn Deep lungs. You learn Healthy. You learn Iron will. You
- learn Lean. You ┌─ Abilities ──────────────────────────────────────── Page 1/2 ─┐u learn --more--
+ Your athletics improves. (×118) You learn Deep lungs. You learn Healthy. You learn Brawn. You
+ learn Mighty kic┌─ Abilities ──────────────────────────────────────── Page 1/2 ─┐You --more--
                  │                                                               │
                  │ Class                                                         │
                  │ > a  Defile                                                   │

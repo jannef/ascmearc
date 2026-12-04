@@ -831,14 +831,14 @@ mod tests {
             "In  Intelligence  12",
             "Wi  Willpower     12",
             "Pr  Presence       9",
-            // Toughness 10 and a human's 4 and a thief's 4; Defence 10 and Dexterity's share,
-            // and no Protection beside it.
-            // Beside them a human's 1 mana and a thief's 1, and the mental stats' +1, +1, and -1.
-            "HP  Hit points    18/18   MP  Mana       3/3",
+            // Toughness 10 and a human's 5 (a class adds none, #2807); Defence 10 and
+            // Dexterity's share, and no Protection beside it.
+            // Beside them a human's 5 mana, and the mental stats' +1, +1, and -1.
+            "HP  Hit points    15/15   MP  Mana       6/6",
             "Dv  Defence       11      Pv  Protection  0",
             "Lv  Level         1",
-            // A human thief's level 2: 192 × 95 %.
-            "XP  Experience    0 / 122",
+            // A human thief's level 2: 128 × a human's 100 %.
+            "XP  Experience    0 / 128",
             // A thief starts Callous: the band, never the score.
             "    Alignment     Callous",
         ] {

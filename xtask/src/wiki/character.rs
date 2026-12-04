@@ -402,9 +402,7 @@ pub(super) fn classes(content: &Content) -> String {
     for c in &classes {
         let _ = writeln!(out, "| {} |{}", c.name, stat_cells(&c.stats));
     }
-    out.push_str(
-        "\n| Class | Weapon skills | Fighting styles |\n|---|---|---|\n",
-    );
+    out.push_str("\n| Class | Weapon skills | Fighting styles |\n|---|---|---|\n");
     for c in &classes {
         let _ = writeln!(
             out,

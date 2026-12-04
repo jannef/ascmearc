@@ -168,7 +168,8 @@ fn a_death_under_her_hex_pays_half_its_level() {
         let content = w.content().clone();
         let factor = crate::content::Factor::of(&content, w.character().map(|c| &c.spec));
         let rules = content.experience();
-        w.state.experience = (rules.threshold_for(30, factor) + rules.threshold_for(31, factor)) / 2;
+        w.state.experience =
+            (rules.threshold_for(30, factor) + rules.threshold_for(31, factor)) / 2;
         w.player_mut().mana = 0;
         spell(&mut w, target, 500);
         assert!(!w.state.actors.contains_key(&target), "slain");

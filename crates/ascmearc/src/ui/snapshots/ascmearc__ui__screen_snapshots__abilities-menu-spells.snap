@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You feel blessed.
- You spend 101 mana ┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
+ You spend 76 mana (┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Transfixing stare  at a place you see               │

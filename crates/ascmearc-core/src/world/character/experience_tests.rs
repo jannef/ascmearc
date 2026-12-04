@@ -536,14 +536,23 @@ fn hit_points_and_mana_are_the_races_whatever_the_class() {
             let Ok(start) = spec.start(&content, 7, date) else {
                 continue; // a pair character creation does not offer
             };
-            let Ok(mut w) = World::with_character(content.clone(), "showcase", Some(7), Some(&spec))
+            let Ok(mut w) =
+                World::with_character(content.clone(), "showcase", Some(7), Some(&spec))
             else {
                 continue;
             };
             let scores = crate::stats::PerStat::splat(10);
-            w.player_mut().stats = crate::stats::Stats::new(scores, crate::stats::PerStat::splat(40));
-            let got = (start.hp, start.mana, w.level_hp(&content), w.level_mana(&content));
-            seen.entry(got).or_insert_with(Vec::new).push(class.id.clone());
+            w.player_mut().stats =
+                crate::stats::Stats::new(scores, crate::stats::PerStat::splat(40));
+            let got = (
+                start.hp,
+                start.mana,
+                w.level_hp(&content),
+                w.level_mana(&content),
+            );
+            seen.entry(got)
+                .or_insert_with(Vec::new)
+                .push(class.id.clone());
         }
         assert_eq!(seen.len(), 1, "{}: {seen:?}", race.id);
         let (hp, mana, _, _) = *seen.keys().next().expect("a class");

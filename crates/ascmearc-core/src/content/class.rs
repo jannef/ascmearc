@@ -18,8 +18,8 @@ use super::race::RaceDef;
 use super::skill::{OptionalSkill, OptionalSpec};
 use super::weapon_skill::Ranked;
 use super::{
-    ActionKind, ContentError, TalentBook, TalentId, TreeId, WeaponSkillId,
-    WeaponSkillTable, duplicate_id,
+    ActionKind, ContentError, TalentBook, TalentId, TreeId, WeaponSkillId, WeaponSkillTable,
+    duplicate_id,
 };
 use crate::character::Gender;
 use crate::dice::Dice;
@@ -931,7 +931,10 @@ mod tests {
                 Ok(_) => panic!("`{line}` is accepted"),
                 Err(e) => e.to_string(),
             };
-            assert!(err.contains(&format!("unknown field `{field}`")), "{line}: {err}");
+            assert!(
+                err.contains(&format!("unknown field `{field}`")),
+                "{line}: {err}"
+            );
         }
     }
 
@@ -977,12 +980,10 @@ mod tests {
         assert_eq!(at(18), ["family_wealth", "stipend", "fencing", "riposte"]);
         assert!(at(60).contains(&"peerless") && !at(60).contains(&"iron_will"));
         assert_eq!(at(60).len(), 5);
-        for (edit, why) in [
-            (
-                ("\"fencing\"", "\"fencin\""),
-                "abilities: unknown talent `fencin`",
-            ),
-        ] {
+        for (edit, why) in [(
+            ("\"fencing\"", "\"fencin\""),
+            "abilities: unknown talent `fencin`",
+        )] {
             let e = with_aristocrat(|t| t.replacen(edit.0, edit.1, 1)).unwrap_err();
             assert!(e.message.contains(why), "{why}: {}", e.message);
         }

@@ -58,7 +58,7 @@ cases! {
         name: "abilities-menu-war-cry",
         character: Some("human,male,berserker"),
         kit: true,
-        actions: "xp:233334 levelup:auto",
+        actions: "xp:235345 levelup:auto",
         screen: Some("abilities"),
         ..BASE
     },
@@ -96,7 +96,7 @@ cases! {
     scribe_list: Case {
         name: "scribe-list",
         character: Some("human,female,wizard"),
-        actions: "xp:133334 levelup:auto",
+        actions: "xp:105209 levelup:auto",
         screen: Some("scribe"),
         ..BASE
     },
@@ -348,7 +348,7 @@ cases! {
     abilities_menu_spells: Case {
         name: "abilities-menu-spells",
         character: Some("human,female,priest"),
-        actions: "xp:66667 levelup:auto use:blessing drain:101",
+        actions: "xp:66667 levelup:auto use:blessing drain:76",
         screen: Some("abilities"),
         ..BASE
     },
@@ -358,7 +358,7 @@ cases! {
     abilities_menu_spells_grown: Case {
         name: "abilities-menu-spells-grown",
         character: Some("gnome,male,wizard"),
-        actions: "xp:666667 levelup:auto afflict:keen",
+        actions: "xp:508878 levelup:auto afflict:keen",
         screen: Some("abilities"),
         keys: Some("Down Down Down Down"),
         ..BASE

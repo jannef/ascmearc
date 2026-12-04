@@ -475,7 +475,9 @@ fn every_class_gets_the_same_picks_to_level_sixty() {
         let picks: u32 = (w.state.progress.due.iter())
             .map(|d| u32::from(d.talents) + u32::from(d.bonus) + u32::from(d.free))
             .sum();
-        seen.entry(picks).or_insert_with(Vec::new).push(class.id.clone());
+        seen.entry(picks)
+            .or_insert_with(Vec::new)
+            .push(class.id.clone());
     }
     assert_eq!(seen.len(), 1, "{seen:?}");
 }

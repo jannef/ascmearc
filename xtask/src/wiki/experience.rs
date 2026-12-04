@@ -24,7 +24,8 @@ fn extremes(content: &Content) -> Option<[(String, Factor); 2]> {
     let races = &content.races().list;
     let slow = races.iter().max_by_key(|r| r.experience)?;
     let quick = races.iter().min_by_key(|r| r.experience)?;
-    let named = |race: &ascmearc_core::content::RaceDef| (race.name.clone(), Factor::new(Some(race)));
+    let named =
+        |race: &ascmearc_core::content::RaceDef| (race.name.clone(), Factor::new(Some(race)));
     Some([named(quick), named(slow)])
 }
 

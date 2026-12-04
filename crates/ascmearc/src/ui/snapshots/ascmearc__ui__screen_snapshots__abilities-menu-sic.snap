@@ -2,8 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Your appraise improves. (×236) You learn Early mastery. You learn Far shot. You learn Steady hand.
- You learn Sworn foe┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐oe --more--
+ Your appraise improves. (×177) You learn Petrifying gaze. You learn Undertow. You learn Hardy. You
+ learn Healthy. You ┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐earn Light --more--
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Transfixing stare  at a place you see               │
