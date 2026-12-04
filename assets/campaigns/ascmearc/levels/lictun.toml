@@ -10,12 +10,18 @@
 # the altar between two lamps, and a back door onto a flagged path that ends in a slab among the
 # flowers. Ten old graves of Cēaptūn's own stand by the chapel (1-0); forty plots kept for graves
 # lie in four rows of ten, two north of the chapel and two south. Old Dudda the sexton (K) walks
-# his rounds between them.
+# his rounds between them, past the mausoleum's door.
+#
+# East of the chapel, against the yard wall, the mausoleum (#2759; docs/design/first-victory.md
+# §5.6): a roofed stone house, its door open (D) towards the chapel, two torches in each side
+# wall, and nineteen plinths (S) in five rows. Those who left the Ascmearc by an ending that was a
+# loss (over Beorggeat without the ring) stand on them as statues, the oldest first, row by row;
+# the dead are never there, and these never in a grave.
 #
 # The burial ground (`docs/dev/graves.md`): the top of the chain `lictun`, its
 # crypts below (`lictun_crypt_01`, ...). Every one of the graveyard's dead but the petrified gets a
 # plot, the oldest death first; once all forty are filled the slab at the end of the flagged path
-# (v) opens as the stairs down to the first crypt.
+# (v) opens as the stairs down to the first crypt. The plinths never open it.
 name = "Līctūn"
 kind = "outdoor"
 arrival = "Līctūn, Cēaptūn's churchyard: rows of plots in the grass, and a little chapel."
@@ -29,17 +35,17 @@ map = '''
 .,..#.............................................#.
 .,..#....P...P...P...P...P...P...P...P...P...P....#.
 .,..#................1..2..3..4...................#.
-.,..#...K.........................................#.
-.,..#..............WWWWWWWWWWWWW..................#.
-.,..#.......*......WpppppppppppW...........*......#.
-.,..#..............WpsspsspsplpW...*.*............#.
-.,..#..............ŧpppppppppppW.......9..........#.
-.,@:'::::::::::::::+ppppppppp_p+::::v.............#.
-.,..#..............ŧpppppppppppW.......0..........#.
-.,..#..............WpsspsspsplpW...*.*............#.
-.,..#.......*......WpppppppppppW...........*......#.
-.,..#..............WWWWWWWWWWWWW..................#.
-.,..#.............................................#.
+.,..#...K................................WWWWWWWWW#.
+.,..#..............WWWWWWWWWWWWW.........WSmSmSmSW#.
+.,..#.......*......WpppppppppppW.........jmmmmmmmj#.
+.,..#..............WpsspsspsplpW...*.*...WSmSmSmSW#.
+.,..#..............ŧpppppppppppW.......9.WmmmmmmmW#.
+.,@:'::::::::::::::+ppppppppp_p+::::v....DmmSmSmSW#.
+.,..#..............ŧpppppppppppW.......0.WmmmmmmmW#.
+.,..#..............WpsspsspsplpW...*.*...WSmSmSmSW#.
+.,..#.......*......WpppppppppppW.........jmmmmmmmj#.
+.,..#..............WWWWWWWWWWWWW.........WSmSmSmSW#.
+.,..#....................................WWWWWWWWW#.
 .,..#................5..6..7..8...................#.
 .,..#....P...P...P...P...P...P...P...P...P...P....#.
 .,..#.............................................#.
@@ -54,6 +60,17 @@ map = '''
 chain = "lictun"
 depth = 0
 epitaph = "Here lies {name}, {death}."
+# The words under the departed's statues, the n-th (the oldest first) taking line n modulo six:
+# the town's plain voice, mocking them a little. `{ending}` is the ending's record ("left the
+# Ascmearc over Beorggeat without the ring.").
+departed_epitaphs = [
+    "Here standeth {name}, braver in stone than ever in the flesh.",
+    "{name}, who {ending} The town raised this stone. It does not run.",
+    "{name}, who was sure of the road home, if of nothing else.",
+    "Set up by Cēaptūn for {name}, who came for the duke's ring and took home a whole skin instead.",
+    "{name} looked the march in the eye, and then at the road home.",
+    "{name}, who would not make a stand in the march. The town has made one for them.",
+]
 
 [legend]
 "." = "grass"
@@ -76,8 +93,13 @@ epitaph = "Here lies {name}, {death}."
 "@" = { terrain = "dirt_road", spawn = "player" }
 # The way down to the first crypt: a flagstone until every plot is filled.
 "v" = { terrain = "flagstones", burial_stairs = "stairs_down" }
+# The mausoleum: its flagged floor and torches under the roof, its open door, its plinths.
+"m" = "flagged_floor"
+"j" = { terrain = "wall_sconce", ground = "flagged_floor" }
+"S" = { terrain = "empty_plinth", ground = "flagged_floor" }
+"D" = { terrain = "door_open", ground = "flagged_floor", name = "the mausoleum", note = "Those who came for the ring and went home without it. The town keeps them here, where it can look at them." }
 # Old Dudda, the sexton, on his rounds of the stones (campaigns/ascmearc/data/dialogue/lictun.toml).
-"K" = { terrain = "grass", creature = "sexton", npc = "dudda", route = "E36 S10 W36 N10" }
+"K" = { terrain = "grass", creature = "sexton", npc = "dudda", route = "E32 S10 W32 N10" }
 # Cēaptūn's own dead, by the chapel: one entry each, the words as they are cut.
 "1" = { terrain = "gravestone", epitaph = "Here lies Ælfric atte Welle, reeve of Cēaptūn, 1361–1419. He kept the peace and the tally both." }
 "2" = { terrain = "gravestone", epitaph = "Here lieth Eadgyth Webbe, 1372–1430. Her cloth went as far as Holtwīc." }
