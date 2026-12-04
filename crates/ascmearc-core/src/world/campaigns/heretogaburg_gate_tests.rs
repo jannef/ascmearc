@@ -86,3 +86,20 @@ fn running_to_the_stairs_up_makes_for_the_way_on() {
     }
     assert_eq!(w.player_pos(), on, "{}", last(&w));
 }
+
+/// A tower's last floor's `<` climbs on to its hand-made top, a level of no branch: the way on,
+/// not a way out (#2815's review).
+#[test]
+fn a_towers_stair_to_its_top_is_not_a_way_out() {
+    let mut w = World::new(builtin(), "ascmearc", None).expect("a run of the Ascmearc");
+    act(&mut w, "travel:drytorr_tower:2 levelup:auto");
+    let up = (w.state.current().stairs.iter())
+        .find(|s| s.dir == StairsDir::Up)
+        .map(|s| s.pos)
+        .expect("the stair up to the top");
+    step_onto(&mut w, up);
+    assert_eq!(
+        last(&w),
+        "There is a staircase up here, leading to the Top of Drȳtorr."
+    );
+}

@@ -81,7 +81,7 @@ walk to the nearest cell the player knows as terrain whose `stairs` is that way
 (`toward_stairs`), found again after every perceived step, so a creature seen in the way is
 walked round and nearer stairs come into view are made for. A dungeon's way out
 (`PerceptionView::way_out`, `Content::is_way_out`: stairs up from a branch floor to a level of
-no branch) is the last choice: the search is made first for the other stairs that way, so on a
+no branch, but for a tower's stair up to its top) is the last choice: the search is made first for the other stairs that way, so on a
 climbing castle's gate floor `run:<` makes for the way on, from the way out too, and for the way
 out only when no walk to a way on is known (#2815). The search is Dijkstra over the
 perception (`cost`: known walkable ground 1, a known closed door 2, a known trap more than any
