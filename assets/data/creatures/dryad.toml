@@ -27,6 +27,7 @@ weight = 50000
 stats = { strength = 16, dexterity = 15, toughness = 20, intelligence = 22, willpower = 22, presence = 24 }
 base_hp = 24
 skills = { concentration = 67, spellcraft = 72 }
+natural = { defence = 0, protection = 0, name = "fey grace", body = "none" }
 blood = "#6a8a2a"
 [creature.attack]
 damage = "3d6"
