@@ -296,10 +296,7 @@ fn set(w: &mut World, name: &str, value: u16, marks: u32) {
     let id = skill(w, name);
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("the player");
-    let mut skills = me.weapon_skills.clone();
-    skills.raise(id, value);
-    skills.train(w.content.weapon_skills(), id, marks);
-    me.weapon_skills = skills;
+    me.weapon_skills.set(id, Trained { value, marks });
 }
 
 /// What came of the player's attack in `outcome`.
@@ -313,10 +310,11 @@ fn players_strike(w: &World, outcome: &Outcome) -> Option<Strike> {
 }
 
 #[test]
-fn blows_earn_marks_more_for_a_hit_and_fewer_as_the_rank_rises() {
+fn blows_earn_marks_more_for_a_hit_and_fewer_as_the_value_rises() {
     let mut w = world_on(YARD);
     arm(&mut w, &["sword"]);
     let rules = *w.content().weapon_skills().marks().expect("marks");
+    let rolls = w.content().skill_rolls().clone();
     let (mut hits, mut misses, mut ranks) = (0, 0, 0);
     for _ in 0..60 {
         let before = training(&w, "long_blades");
@@ -329,20 +327,25 @@ fn blows_earn_marks_more_for_a_hit_and_fewer_as_the_rank_rises() {
         } else {
             misses += 1;
         }
+        // The first mark adds the skill at value 1 (#2840).
+        let before = Trained {
+            value: before.value.max(1),
+            ..before
+        };
+        let total = before.marks + earned;
+        let auto_at = (w.content().weapon_skills()).auto_at(skill(&w, "long_blades"), before.value);
         if after.value == before.value {
-            assert_eq!(after.marks, before.marks + earned, "{strike:?}");
+            assert!(total < auto_at, "{before:?} {after:?}");
+            assert_eq!(after.marks, total, "{strike:?}");
         } else {
+            // Marks reaching `auto_at` roll by themselves, spending half.
             ranks += 1;
-            assert_eq!(after.value, before.value + 10);
-            let need = w
-                .content()
-                .weapon_skills()
-                .need(skill(&w, "long_blades"), before.value);
-            assert_eq!(Some(before.marks + earned - after.marks), need);
+            assert!(total >= auto_at && after.value > before.value);
+            assert_eq!(after.marks, total - rolls.spent(total));
         }
     }
     assert!(
-        hits > 0 && misses > 0 && ranks >= 2,
+        hits > 0 && misses > 0 && ranks >= 1,
         "{hits} {misses} {ranks}"
     );
     // A miss earns 1 mark, a hit 3; at rank 0 against level 1 no more (never above 100 %).
@@ -419,16 +422,23 @@ fn stronger_opponents_teach_no_more_than_the_full_marks() {
 }
 
 #[test]
-fn a_rank_gained_is_said_and_raises_no_other_skill() {
+fn a_roll_is_said_and_raises_no_other_skill() {
     let mut w = world_on(YARD);
     arm(&mut w, &["sword"]);
-    // One mark short of long blades 3; short blades has marks of its own.
-    set(&mut w, "long_blades", 20, 189);
-    set(&mut w, "short_blades", 0, 5);
+    // One mark short of long blades' automatic roll at 20; short blades has marks of its own.
+    let auto_at = (w.content().weapon_skills()).auto_at(skill(&w, "long_blades"), 20);
+    set(&mut w, "long_blades", 20, auto_at - 1);
+    set(&mut w, "short_blades", 10, 5);
     w.apply(&Action::Move(Dir::E));
-    assert_eq!(training(&w, "long_blades").value, 30);
-    // Related skills stay as they were: short blades keeps its marks, great blades untrained.
-    assert_eq!(training(&w, "short_blades"), Trained { value: 0, marks: 5 });
+    assert!(training(&w, "long_blades").value > 20);
+    // Related skills stay as they were: short blades keeps its marks, great blades not held.
+    assert_eq!(
+        training(&w, "short_blades"),
+        Trained {
+            value: 10,
+            marks: 5
+        }
+    );
     assert_eq!(training(&w, "great_blades"), Trained::default());
     let said = messages(&w);
     let long = (said.iter())
@@ -647,11 +657,16 @@ fn an_attack_is_priced_as_it_begins_so_a_rank_it_earns_quickens_only_the_next() 
         let skills = me.attack_skills(&content, AttackKind::Melee, None);
         w.attack_price(player, ActionKind::Melee, me.weapon_item(&content), skills)
     };
-    let need = content.weapon_skills().skill(skill(&w, "daggers")).need[6];
-    set(&mut w, "daggers", 60, need - 1);
+    let auto_at = content.weapon_skills().auto_at(skill(&w, "daggers"), 60);
+    set(&mut w, "daggers", 60, auto_at - 1);
     let (was, start) = (blow_price(&w), energy(&w));
     w.apply(&Action::Move(Dir::E));
-    assert_eq!(training(&w, "daggers").value, 70, "the blow made the value");
+    // A roll at 60 adds at least 2 (3d4 at a full reservoir, halved): speed 5 % becomes 6 % or
+    // more.
+    assert!(
+        training(&w, "daggers").value >= 62,
+        "the blow made the value"
+    );
     let now = blow_price(&w);
     assert!(now < was, "rank 7 is quicker");
     assert_eq!(
@@ -676,14 +691,13 @@ fn an_attack_is_priced_as_it_begins_so_a_rank_it_earns_quickens_only_the_next() 
         );
         shoot + w.reload_price(player, skills)
     };
-    let need = content.weapon_skills().skill(skill(&w, "crossbows")).need[1];
-    set(&mut w, "crossbows", 10, need - 1);
+    let auto_at = content.weapon_skills().auto_at(skill(&w, "crossbows"), 10);
+    set(&mut w, "crossbows", 10, auto_at - 1);
     let dummy = Pos::new(3, 2);
     let (was, start) = (shot_price(&w), energy(&w));
     w.apply(&Action::Fire(dummy));
-    assert_eq!(
-        training(&w, "crossbows").value,
-        20,
+    assert!(
+        training(&w, "crossbows").value >= 13,
         "the shot made the value"
     );
     let now = shot_price(&w);

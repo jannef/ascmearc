@@ -36,6 +36,10 @@ text = ", +1 luokkasi koulutuksesta"
 of = "d34457"
 text = "; arvosta {cap:bare} alkaen taito nousee puolella, ylöspäin pyöristäen"
 
+[explain_divided]
+of = "6e7e66"
+text = "; arvosta {cap:bare} alkaen taito nousee heiton tuloksella jaettuna luvulla {by:bare}, ylöspäin pyöristäen"
+
 [explain_own]
 of = "2d1716"
 text = ", yksi noppa enintään {die:bare} luokkasi omana taitona"

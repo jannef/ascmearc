@@ -736,8 +736,8 @@ and are **dev-only**.
   any, then `Diseases filth fever`, the diseases they know they have, then what they resist in words,
   `Resistant to cold`, `Vulnerable to fire`, `Immune to poison`.
 - `skills`: the player's trained skills in skill order, `Stealth 17`.
-- `weapon_skills`: the player's weapon skills and fighting styles in file order with their value
-  and progress toward the next step, `Long blades 20 (40%)` (from 100 the value alone), the caster
+- `weapon_skills`: the player's weapon skills and fighting styles they hold, in file order, with
+  their value and their marks as a share of the skill's `auto_at`, `Long blades 20 (40%)`, the caster
   styles among them, `Sniper 20 (10%)` (JSON `caster_styles` has those alone), those in use
   marked `Duelist 10 (0%), in use`.
 - `attacks`: the player's ready attacks as the character screen shows them: `Main hand long
@@ -807,7 +807,7 @@ On a level with a danger, `truth` and `actors` start with `danger 3 population 2
   spear`; magic items as they truly are, `an iron ring of the Bear (unidentified)`, a wand's rung
   `(rung 2)`, an anvil's work `(attempts 2: die to_hit)`), what its magic items do to it by
   effect id (`magic strength +1 light item_glow`), its burden and carrying limit (`unburdened
-  (limit 31.5 kg)`), its weapon skills with value and marks (`weapon skills spears 10 (0/45)`), its
+  (limit 31.5 kg)`), its weapon skills with value and marks against `auto_at` (`weapon skills spears 10 (marks 0/135)`), its
   stats as score/potential (`St 12/15`), its trained skills with their marks toward the next
   point (`skills stealth 17 (2/5)`), its status effects with severities (`effects bleeding 2`),
   its diseases (progressions, checks won in a row, or `incubating`, and time to their next turn,
@@ -899,7 +899,7 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
   `known_locations` (`[{pos, name}]`), `chests` (seen or remembered: `pos`, `band`, `state`,
   `locked` with Chest-wise, else null).
 - `stats` (scores by stat id), `skills` (trained skills by skill id with their values),
-  `weapon_skills` (by skill id: `value`, `progress`, the progress a percent or null from 100),
+  `weapon_skills` (by held skill id: `value`, `progress`, the marks a percent of `auto_at`),
   `caster_styles` (the caster styles alone), `styles_in_use` (style ids), `attacks` (`source`,
   `kind`, `name`, `to_hit`, `damage` (the text), `range`).
 - `talents` (in the order taken: `id`, `name`, `choice`, `class`, `granted`, `flaw`, and

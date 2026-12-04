@@ -6,23 +6,18 @@ expression: shown
  You shoot an arrow. (×2) You ready 4 flaming arrows in your quiver.
 
 
+
+
+
+
+
 ┌─ Weapon skills ──────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                  │
-│ Melee                                       Shields                                              │
-│   Daggers and knives      20  ──────────      Shield bashing           0  ──────────             │
-│   Short blades             0  ──────────                                                         │
-│   Long blades              0  ──────────    Fighting styles                 • in use             │
-│   Great blades             0  ──────────      Duelist                  0  ──────────             │
-│   Axes                     0  ──────────      Twin Blades             10  ──────────             │
-│   Maces and clubs          0  ──────────      Great Weapon             0  ──────────             │
-│   Spears                   0  ──────────      Sword and Board          0  ──────────             │
-│   Polearms                 0  ──────────    • Marksman                 0  ━━━───────             │
-│   Staves                   0  ──────────      Skirmisher               0  ──────────             │
-│   Unarmed                  0  ──────────    • Brawler                  0  ──────────             │
-│                                               Staff Fighter            0  ──────────             │
+│ Melee                                       Fighting styles                 • in use             │
+│   Daggers and knives      20  ──────────      Twin Blades             10  ──────────             │
+│                                             • Marksman                 1  ──────────             │
 │ Missile and thrown                                                                               │
-│   Bows                     0  ━━━───────                                                         │
-│   Crossbows                0  ──────────                                                         │
+│   Bows                     1  ──────────                                                         │
 │   Slings                  10  ──────────                                                         │
 │   Thrown weapons          10  ──────────                                                         │
 │                                                                                                  │

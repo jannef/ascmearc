@@ -146,10 +146,11 @@ fn each_effect_lands_where_it_should() {
     let gained = is.skills.value(heal).unwrap_or(0) - was.skills.value(heal).unwrap_or(0);
     assert!((2..=8).contains(&gained), "{gained}");
     let spears = BUILTIN.weapon_skills().id("spears").expect("spears");
+    // Marks through the one hook (#2840): a skill not held appears at 1, too few to roll.
     assert_eq!(
         is.weapon_skills.value(spears),
-        was.weapon_skills.value(spears),
-        "never a rank"
+        was.weapon_skills.value(spears).max(1),
+        "no roll"
     );
     assert_eq!(
         is.weapon_skills.get(spears).marks,

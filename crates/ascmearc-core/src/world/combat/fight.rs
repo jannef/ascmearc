@@ -1239,15 +1239,15 @@ impl World {
     }
 
     /// The player used weapon skill `skill` against an opponent of `level`: a `success` (a hit,
-    /// a blow blocked) or not. It earns its marks ([`crate::content::MarkRules`]), and a rank
-    /// gained waits in `news` to be said after the attack's own messages: "You feel more skilled
-    /// with long blades." No numbers.
+    /// a blow blocked) or not. It earns its marks ([`crate::content::MarkRules`],
+    /// [`World::mark_weapon`]), and a roll they make waits in `news` to be said after the
+    /// attack's own messages: "You feel more skilled with long blades." No numbers.
     pub(in crate::world) fn practise(&mut self, skill: WeaponSkillId, success: bool, level: u32) {
         self.practise_at(skill, success, level, 100);
     }
 
     /// [`World::practise`] for `percent` of the marks (a target dummy's, `dummy.rs`). Returns
-    /// whether a rank was gained.
+    /// whether the skill rolled.
     pub(in crate::world) fn practise_at(
         &mut self,
         skill: WeaponSkillId,
@@ -1269,24 +1269,13 @@ impl World {
         let marks = (me.talent_mods(&content))
             .offence
             .marks(table.skill(skill).role, marks);
-        if marks > 0 {
-            let old = me.weapon_skills.clone();
-            if me.weapon_skills.train(table, skill, marks) {
-                // What the values taught before they rose, for the news of what they teach now.
-                let new = std::mem::replace(&mut self.player_mut().weapon_skills, old);
-                let before = self.state.player().weapon_abilities(&content);
-                self.player_mut().weapon_skills = new;
-                self.ranks_news(skill, &before);
-                return true;
-            }
-        }
-        false
+        marks > 0 && self.mark_weapon(skill, marks)
     }
 
     /// The news of the player's weapon skill `risen` (a step gained), and of the weapon abilities
     /// the values teach that the player did not know `before`: "You feel more skilled with long
     /// blades. You have learned the deep cut."
-    pub(super) fn ranks_news(
+    pub(in crate::world) fn ranks_news(
         &mut self,
         risen: WeaponSkillId,
         before: &[(WeaponSkillId, crate::content::WeaponAbilityId)],

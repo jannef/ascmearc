@@ -71,5 +71,6 @@ cfg_if! {
         mod talent_tests;
         mod talent_wits_tests;
         mod waste_not_tests;
+        mod weapon_roll_tests;
     }
 }

@@ -30,8 +30,9 @@ text = "a or {confirm:bare} choose"
 
 # A skill's roll explained, one sentence: `dice`, what it adds; `marks`, the practice words;
 # `practice`, the die the practice gives; `known`, `explain_own` or `explain_trade` when one
-# applies; `trained`, `explain_class` or `explain_race`; `halved`, `explain_halved`. Each of those
-# is empty when it does not apply, and starts with its own punctuation when it does.
+# applies; `trained`, `explain_class` or `explain_race`; `halved`, `explain_halved` or
+# `explain_divided`. Each of those is empty when it does not apply, and starts with its own
+# punctuation when it does.
 [explain]
 text = "Rolls {dice:bare}: practice ({marks:bare}) gives {practice:bare}{known:bare}{trained:bare}{halved:bare}."
 
@@ -42,6 +43,11 @@ text = ", +1 as your class trains it"
 # The roll's halving, `cap`, the value the skill rises by half from.
 [explain_halved]
 text = "; from {cap:bare} on the skill rises by half, rounded up"
+
+# The roll's division where it is more than halving (a weapon skill's, #2840): `cap`, the value
+# it is divided from; `by`, what by.
+[explain_divided]
+text = "; from {cap:bare} on the skill rises by the roll divided by {by:bare}, rounded up"
 
 # `die`, the biggest die.
 [explain_own]

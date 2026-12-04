@@ -1,9 +1,10 @@
 # Weapon skills
 
 The more you fight with a kind of weapon, the better you get with it. Every kind of weapon is a
-**weapon skill** with a **value**, the same scale as your other [skills](skills.md): 0 is untrained
-and 100 is a master. Each attack you make earns **marks** in the skill it uses. When you have
-enough marks the value rises by 10: "You feel more skilled with long blades." A [shield](objects.md#class-shields) has a skill too, for [bashing](weapon-skills.md#weapon-skill-shield-bash) with it.
+**weapon skill** with a **value**, the same scale as your other [skills](skills.md): 100 is a
+master. Each attack you make earns **marks** in the skill it uses, and the skill grows by
+[skill rolls](skills.md#improving-a-skill), as your other skills do: "You feel more skilled with long
+blades." A [shield](objects.md#class-shields) has a skill too, for [bashing](weapon-skills.md#weapon-skill-shield-bash) with it.
 
 Each skill grows only by its own use. Someone who is good with a
 [long sword](weapon-skills.md#weapon-skill-long-blades) is still a beginner with a short one until
@@ -34,11 +35,12 @@ by casting, and a spell that rolls to hit aims with its caster style's value. Th
 
 ## Seeing your skills
 
-`W` opens the **weapon skills screen**. It lists every skill by kind (melee, missile and thrown,
-shields), then your [fighting styles](fighting-styles.md). Each shows your value and a faint bar of your marks
-toward the next rise. A `•` marks the styles you fight in now. Opening it takes no time.
+`W` opens the **weapon skills screen**. It lists the skills you have by kind (melee, missile and
+thrown, shields), then your [fighting styles](fighting-styles.md). Each shows your value and a faint bar of your marks
+toward the skill's next roll of its own. A `•` marks the styles you fight in now. Opening it takes no time.
 
-Skills you know stand out, and untrained ones are dimmer. In a wide window the list is in two
+A skill you have never used is not listed: your first attack with it gives you the skill at 1,
+which does nothing yet. In a wide window the list is in two
 columns. In a small one it scrolls (↑↓). It is page 5 of the [info pages](the-screen.md#info-pages), right after your
 [skills](skills.md) and before the [Magic page](schools.md#the-magic-page) (`6`, named on its bottom line), where the
 [caster styles](schools.md#caster-styles) are listed.
@@ -54,21 +56,29 @@ whose [level](experience.md#levels) is below that teaches you less, and eventual
 all. One at it or above teaches you the full marks, but never more. From 60, a
 [giant rat](creatures.md#creature-rat) (level 1) teaches you nothing. To become a master you need masterful foes.
 
-{{#include generated/weapon-marks.md}}
-
 The [aggressive](stances.md#stance-aggressive) stance and the berserker's
 [frenzy](stances.md#stance-frenzy) count the marks of every attack for a quarter more, rounded to the nearest: a hit earns 4 marks instead of 3, a miss still 1.
-
-Marks you earn beyond what a rise needs count toward the next one. The first rises come within a
-few levels. From 70 on, each rise asks for far more, and the last ones take most of a career.
-Training stops at 100.
-Missile weapons need fewer marks than weapons up close. The caster styles, trained by casting,
-follow a gentler curve of their own (the Caster columns). You start every skill with no
-marks.
 
 Talents that make you learn faster count each attack's marks for more, rounded to the nearest.
 The warrior's [Weapon drill](class-warrior.md#talent-weapon-drill) (a quarter more in melee
 skills) makes a hit worth 4 marks instead of 3, while a miss stays at 1.
+
+Marks gather, and they grow the skill in two ways, both the
+[skill roll](skills.md#improving-a-skill) your other skills use:
+
+- **A roll of its own.** When a skill's marks reach the number in the table below for its value,
+  it rolls at once, by itself, and spends half its marks. These numbers are large, and they grow
+  fast from 50 on, so fighting alone raises a skill slowly.
+- **Your level's skill rolls.** You may spend any of your level's rolls on a weapon skill or a
+  fighting style you have, instead of another skill. The more marks it has gathered, the bigger
+  the die (the [ladder](skills.md#improving-a-skill), read as a share of the skill's number below:
+  half of it throws `3d3`). A weapon or style your class or race starts you in adds 1.
+
+As a skill nears mastery, a roll adds only part of what it shows (the last column). Missile
+weapons need fewer marks than weapons up close. The caster styles, trained by casting, follow a
+gentler curve of their own (the Caster column). You start every skill with no marks.
+
+{{#include generated/weapon-marks.md}}
 
 ## Target dummies
 

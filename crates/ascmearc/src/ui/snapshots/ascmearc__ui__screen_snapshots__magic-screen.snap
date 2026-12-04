@@ -1,9 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
+
 
 
 
@@ -21,8 +21,6 @@ expression: shown
 │                                                                                                             │
 │ Caster styles                                                                                               │
 │   Sniper                  10  ──────────                                                                    │
-│   Toucher                  0  ──────────                                                                    │
-│   Battle caster            0  ──────────                                                                    │
 │                                                                                                             │
 │ Spells                                                                                                      │
 │   Burning hands           rank 1  2d6 fire, burns one in four, 6 mana, aimed                                │

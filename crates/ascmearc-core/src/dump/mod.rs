@@ -406,37 +406,38 @@ mod tests {
     }
 
     #[test]
-    fn weapon_skills_show_the_players_ranks_and_progress_and_actors_show_everyones() {
+    fn weapon_skills_show_the_players_values_and_progress_and_actors_show_everyones() {
         // The showcase thief: daggers 20 and thrown 10 from the class, and (the seed's pick)
-        // Duelist 10. With nothing in their hands they fight as a brawler.
+        // Duelist 10. With nothing in their hands they fight as a brawler, a style they do not
+        // hold yet: not listed (#2840).
         let mut world = showcase();
         let rows = layer_rows(&world, Layer::WeaponSkills);
-        assert_eq!(rows.len(), 26);
-        assert_eq!(rows[0], "Daggers and knives 20 (0%)");
-        assert_eq!(rows[15], "Duelist 10 (0%)");
-        assert_eq!(rows[21], "Brawler 0 (0%), in use");
-        assert!(
-            rows.contains(&"Thrown weapons 10 (0%)".to_string()),
-            "{rows:#?}"
+        assert_eq!(
+            rows,
+            [
+                "Daggers and knives 20 (0%)",
+                "Thrown weapons 10 (0%)",
+                "Duelist 10 (0%)"
+            ]
         );
-        assert!(rows.contains(&"Long blades 0 (0%)".to_string()));
         let actors = layer_rows(&world, Layer::Actors);
         assert!(
             actors[0].contains(
-                "; weapon skills daggers 20 (0/190), thrown 10 (0/30), duelist 10 (0/45); stats"
+                "; weapon skills daggers 20 (marks 0/570), thrown 10 (marks 0/90), duelist 10 (marks \
+                 0/135); stats"
             ),
             "{}",
             actors[0]
         );
         let kobold = actors.iter().find(|a| a.contains(" kobold at "));
-        assert!(kobold.is_some_and(|k| k.contains("weapon skills spears 10 (0/45)")));
-        // Marks show as a share of the next step.
+        assert!(kobold.is_some_and(|k| k.contains("weapon skills spears 10 (marks 0/135)")));
+        // Marks show as a share of the skill's `auto_at` (570 at 20).
         let content = world.content().clone();
         let table = content.weapon_skills();
         let daggers = table.id("daggers").expect("daggers");
         let mut state = world.state().clone();
         let me = state.actors.get_mut(&world.player_id()).expect("player");
-        me.weapon_skills.train(table, daggers, 76);
+        me.weapon_skills.add_marks(daggers, 228);
         world = World::from_state(content.clone(), state).expect("valid");
         assert_eq!(
             layer_rows(&world, Layer::WeaponSkills)[0],
@@ -445,7 +446,7 @@ mod tests {
         let value = json(&world, &[], false);
         assert_eq!(value["weapon_skills"]["daggers"]["value"], 20);
         assert_eq!(value["weapon_skills"]["daggers"]["progress"], 40);
-        assert_eq!(value["weapon_skills"]["bows"]["value"], 0);
+        assert!(value["weapon_skills"]["bows"].is_null(), "not held");
         assert_eq!(value["weapon_skills"]["duelist"]["value"], 10);
         assert_eq!(value["styles_in_use"], json!(["brawler"]));
         assert!(!Layer::WeaponSkills.is_dev_only());

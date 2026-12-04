@@ -110,7 +110,7 @@ fn shown(character: &str, id: &str, value: u16, marks: u32) -> SkillRoll {
 fn the_screen_shows_the_dice_the_rule_rolls_and_where_the_rolls_come_from() {
     let dice = |c: &str, id: &str, value: u16, marks: u32| {
         let roll = shown(c, id, value, marks);
-        (roll.dice().to_string(), roll.bonus, roll.halved)
+        (roll.dice().to_string(), roll.bonus, roll.divisor == 2)
     };
     let w = "human,male,warrior";
     assert_eq!(dice(w, "stealth", 10, 0), ("1d2".into(), None, false));
@@ -133,7 +133,7 @@ fn the_screen_shows_the_dice_the_rule_rolls_and_where_the_rolls_come_from() {
     for (id, value, marks) in [("athletics", 10, 50), ("stealth", 100, 800)] {
         let roll = shown(w, id, value, marks);
         let (mut low, mut high) = (roll.dice().min(), roll.dice().max());
-        if roll.halved {
+        if roll.divisor == 2 {
             (low, high) = ((low + 1) / 2, (high + 1) / 2);
         }
         let (got_low, got_high) = gains(w, id, value, marks, 12);

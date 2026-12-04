@@ -55,7 +55,10 @@
 #                 for (2d6+10) and a few more (2d4+4); every other skill is untrained
 #   known_for     the skills the class is known for (its 2d6+10 ones; each one of `skills`): a
 #                 level-up roll on one throws the die one step up the skill ladder (skills.toml
-#                 `[ladder]`); a roll on one of the class's other skills adds 1 (default none)
+#                 `[ladder]`); a roll on one of the class's other skills adds 1 (default none).
+#                 It may name weapon skills and styles too (weapon_skills.toml, #2840): a roll
+#                 on one throws a step up; one the class starts in (`weapon_skills`, `styles`,
+#                 their choices) adds 1 otherwise
 #   optional_skills  skills a new character may or may not start with (ADOM-like), by skill id:
 #                 `{ chance = 30, dice = "2d4" }`, the chance in percent that it comes,
 #                 rolled once when the character is made (from its own stream, so no other roll

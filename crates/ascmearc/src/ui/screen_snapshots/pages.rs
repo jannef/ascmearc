@@ -188,6 +188,8 @@ cases! {
         screen: Some("skills"),
         ..BASE
     },
+    // Bows and Marksman appear at 1 with their first shot's marks (#2840); Brawler, in use
+    // before the bow is drawn, is not held.
     weapon_skills_screen: Case {
         name: "weapon-skills-screen",
         scenario: "arena",
@@ -204,8 +206,8 @@ cases! {
         screen: Some("weapon-skills"),
         ..BASE
     },
-    // Two Shields (#611), hidden until its first marks: here at the rank the dev action sets,
-    // listed among the styles.
+    // Two Shields (#611), listed once held (as every skill, #2840): here at the value the dev
+    // action sets, among the styles.
     weapon_skills_screen_two_shields: Case {
         name: "weapon-skills-screen-two-shields",
         actions: "weapon:two_shields:10",

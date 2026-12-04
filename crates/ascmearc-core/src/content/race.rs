@@ -266,6 +266,12 @@ pub struct RaceDef {
 }
 
 impl RaceDef {
+    /// Whether every one of the race starts in weapon skill `id` (its `weapon_skills`; a
+    /// level-up roll on it adds 1, #2840).
+    pub fn starts_in(&self, id: WeaponSkillId) -> bool {
+        self.weapon_skills.iter().any(|&(w, _)| w == id)
+    }
+
     /// Whether every one of the race has `skill` (its `skills`, never a chance of
     /// `optional_skills` nor a human's `class_skill`).
     pub fn teaches(&self, skill: SkillId) -> bool {

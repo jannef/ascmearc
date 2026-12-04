@@ -1,10 +1,10 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
  You are burdened.
  You take off a hardened leather jerkin. You put on a chain mail shirt.
+
 
 
 
@@ -21,8 +21,6 @@ expression: shown
 │ Mana 8/8                                                                                                    │
 │                                                                                                             │
 │ Caster styles                              • the style you cast in now                                      │
-│   Sniper                   0  ──────────                                                                    │
-│   Toucher                  0  ──────────                                                                    │
 │ • Battle caster           10  ──────────                                                                    │
 │                                                                                                             │
 │ Spells                                                                                                      │

@@ -1,5 +1,6 @@
 //! The weapon skills tables, from `data/weapon_skills.toml`: the
-//! skills and what trains them, the marks each step of value asks for, and what each value gives;
+//! skills and what trains them, the marks at which each rolls by itself and what a roll adds, and
+//! what each value gives;
 //! the fighting styles: their configurations and what each value gives (two-weapon penalties
 //! included); and the starting values of races and classes, as data writes them.
 
@@ -85,7 +86,8 @@ pub fn skills(content: &Content) -> String {
 }
 
 /// How marks are earned: what an attempt and a hit earn, how the opponent's level scales it,
-/// and the marks each step of value asks for along each curve.
+/// and, by value, the marks at which a skill of each curve rolls by itself and what a roll adds
+/// (`[auto_at]`, `[rolls] gain`).
 pub fn marks(content: &Content) -> String {
     let table = content.weapon_skills();
     let Some(rules) = table.marks() else {
@@ -134,25 +136,43 @@ pub fn marks(content: &Content) -> String {
         }
         out.push('\n');
     }
-    let curves = table.curves();
-    out.push_str("\n| Value |");
+    let curves = table.auto_at_curves();
+    let gain = table.gain();
+    out.push_str(
+        "\nA skill rolls by itself when its marks reach the number below for its value (straight \
+         between the rows, the same as 100 above it), and a roll adds what its dice show, \
+         divided as the last column says (rounded up, at least 1):\n\n| Value |",
+    );
     for name in curves.keys() {
-        let name = capital(name);
-        let _ = write!(out, " {name} marks | {name}, in all |");
+        let _ = write!(out, " {} |", capital(name));
     }
-    out.push_str("\n|:---:|");
-    out.push_str(&":---:|:---:|".repeat(curves.len()));
-    out.push('\n');
-    for step in 1..=need_steps(curves) {
-        let _ = write!(out, "| {} |", step * usize::from(STEP));
-        for need in curves.values() {
-            let one = need[step - 1];
-            let all: u32 = need[..step].iter().sum();
-            let _ = write!(out, " {} | {} |", thousands(one), thousands(all));
+    out.push_str(" A roll adds |\n|:---:|");
+    out.push_str(&":---:|".repeat(curves.len()));
+    out.push_str(":---:|\n");
+    for value in (0..=100).step_by(usize::from(STEP)) {
+        let _ = write!(out, "| {value} |");
+        for curve in curves.values() {
+            let _ = write!(out, " {} |", thousands(curve.at(value) as u32));
         }
-        out.push('\n');
+        let adds = match gain.divisor(value) {
+            1 => "all of it".to_string(),
+            2 => "half".to_string(),
+            d => format!("a {}", ordinal_part(d)),
+        };
+        let _ = writeln!(out, " {adds} |");
     }
     out
+}
+
+/// A divisor as a part: 4 "quarter", 5 "fifth", 10 "tenth".
+fn ordinal_part(d: u16) -> String {
+    match d {
+        3 => "third".into(),
+        4 => "quarter".into(),
+        5 => "fifth".into(),
+        10 => "tenth".into(),
+        d => format!("{d}th"),
+    }
 }
 
 /// The target dummies: every creature type with a
@@ -250,11 +270,6 @@ fn values(table: &WeaponSkillTable, id: WeaponSkillId) -> Vec<u16> {
     values.sort_unstable();
     values.dedup();
     values
-}
-
-/// How many steps a need curve has (all curves have as many).
-fn need_steps(curves: &std::collections::BTreeMap<String, [u32; 10]>) -> usize {
-    curves.values().next().map_or(0, |need| need.len())
 }
 
 /// A table of values 10 to 100 of skill `id` ([`values`]): the [`COLUMNS`] it has, and for a

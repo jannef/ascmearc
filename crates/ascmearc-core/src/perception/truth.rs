@@ -764,11 +764,12 @@ impl<'a> PerceptionView<'a> {
     /// creature's skills, a mark, or a benefit.
     pub fn own_skills(&self) -> Vec<OwnSkill> {
         let ladder = self.content.ladder();
+        let auto_at = self.content.skill_rolls().auto_at;
         (self.player.skills.iter())
             .map(|(skill, trained)| OwnSkill {
                 skill,
                 value: trained.value,
-                progress: skills::progress(trained, ladder),
+                progress: skills::progress(trained, ladder, auto_at),
             })
             .collect()
     }
@@ -1287,7 +1288,7 @@ impl<'a> PerceptionView<'a> {
             self.content,
             self.character,
             &trades,
-            skill,
+            world::SkillRef::Skill(skill),
             trained,
         ))
     }
@@ -1393,7 +1394,7 @@ impl<'a> PerceptionView<'a> {
         let table = content.weapon_skills();
         let found = |def: &crate::content::TalentDef| {
             (def.needs.iter()).all(|n| match n {
-                Need::WeaponSkill(id, _) => who.weapon_skills.shows(table, id),
+                Need::WeaponSkill(id, _) => !table.skill(id).hidden || who.weapon_skills.holds(id),
                 _ => true,
             })
         };
