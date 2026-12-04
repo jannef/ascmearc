@@ -1396,6 +1396,7 @@ arrays named by the id that tells it apart. Every kind of line of data, the thre
 | `quest:<id>.binding.words.<n>`, `.binding.shatters`, `.binding.reforms` | a lure quest's creature bound, killed unbound, and formed anew |
 | `quest:<id>.reward.skills.<skill>.taught`, `.more`; `quest:<id>.taker.<npc>.reward.skills.…`, `quest:<id>.on_accept.skills.…` | a quest's reward (or a taker's, or its `on_accept`'s) teaching a skill |
 | `town:<id>.told` | a town's goodwill rising |
+| `errand:<campaign>.objective`, `.where`, `.seeking`, `.bearing` | a campaign's errand in the quest log (`data/endings/errand.toml`'s `[errand]`; `content/errand.rs`) |
 | `level:<id>.hidden.<location>.opens` | a hidden location opening as a quest reveals it |
 | `dialogue:<scope>.silent` | a speaker turning away one outside its `speaks_to` |
 | `level:<id>.legend.<char>.note`, `vault:<id>.legend.<char>.note` | a named place's note (its name is the lexicon word `place:<key>`, #2062; "Reasons core composes (#1949)") |

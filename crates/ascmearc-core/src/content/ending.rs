@@ -9,12 +9,13 @@
 //! worn), `slain` and `lives` (unique creature types slain at any hand, or not yet,
 //! [`crate::world::Quests::slain`]). A row with no condition is always met, and at every place
 //! the lowest-ranked rows have none, so leaving there always ends the run, never strands it.
+//! A file may also hold its campaign's `[errand]` (`errand.rs`), the quest log's first entry.
 //! No Rust names an ending: [`crate::world::World::ending_here`] finds the rows met where the
 //! player stands, and `Action::Depart` ends the run with the best.
 
 use super::level::Place;
 use super::unique::UNIQUE;
-use super::{Content, ContentError};
+use super::{Content, ContentError, ErrandDef};
 use crate::geom::Pos;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -79,6 +80,9 @@ impl EndingDef {
 struct EndingFile {
     #[serde(default)]
     ending: Vec<EndingSpec>,
+    /// The campaign's errand, the quest log's first entry (`errand.rs`): one in all its files.
+    #[serde(default)]
+    errand: Option<super::errand::ErrandSpec>,
 }
 
 #[derive(Deserialize)]
@@ -114,18 +118,26 @@ impl Content {
     }
 }
 
-/// Reads and checks the `endings` table's files (`ContentFiles::table("endings")`).
+/// Reads and checks the `endings` table's files (`ContentFiles::table("endings")`): the ending
+/// rows, and each campaign's errand (`errand.rs`).
 pub(super) fn parse<'a>(
     table: impl Iterator<Item = (&'a str, &'a str)>,
     content: &Content,
-) -> Result<Vec<EndingDef>, ContentError> {
+) -> Result<(Vec<EndingDef>, Vec<ErrandDef>), ContentError> {
     let mut endings: Vec<EndingDef> = Vec::new();
+    let mut errands: Vec<ErrandDef> = Vec::new();
     let mut seen: BTreeMap<String, &str> = BTreeMap::new();
     // The file each place's rows are in, for the error of a place without a sure row.
     let mut files: BTreeMap<(String, Pos), &str> = BTreeMap::new();
     for (file, text) in table {
         let err = |m: String| ContentError::new(file, m);
         let parsed: EndingFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+        if let Some(spec) = parsed.errand {
+            let campaign = super::campaign::of_path(file);
+            let def = super::errand::resolve(spec, campaign, &errands, content)
+                .map_err(|m| err(format!("errand: {m}")))?;
+            errands.push(def);
+        }
         for spec in parsed.ending {
             let id = spec.id.clone();
             if let Some(first) = seen.insert(id.clone(), file) {
@@ -155,7 +167,7 @@ pub(super) fn parse<'a>(
             ));
         }
     }
-    Ok(endings)
+    Ok((endings, errands))
 }
 
 /// One row as written, checked against `content`; `campaign` is the one whose table it is in.

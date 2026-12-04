@@ -328,7 +328,9 @@ in the pack or worn), `slain` and `lives` (unique creature types in `Quests::sla
 **The load checks**: the level is the campaign's and holds exactly one place of that name;
 `carries` names a unique item; `slain`/`lives` name unique creatures; ids are unique and
 id-shaped; every text is there; a row is a campaign's; at every place the lowest-ranked rows have
-no condition, so leaving there always ends the run. No Rust names an ending.
+no condition, so leaving there always ends the run. No Rust names an ending. A file of the
+table may also hold the campaign's one `[errand]` (`content/errand.rs`, read by `ending::parse`
+into `Content::errands`): the quest log's first entry (`docs/dev/quests.md` "The errand").
 
 - `World::ending_here()`: the rows of the run's campaign at the player's cell whose conditions
   hold, the highest `rank` first. `PerceptionView::departure` is its first while the run goes

@@ -838,6 +838,12 @@ pub fn quest_skill(quest: &str, reward: &str, skill: &str, taught: bool) -> Stri
     self::quest(quest, &format!("{reward}.skills.{skill}.{field}"))
 }
 
+/// Campaign `campaign`'s errand's line `field` (`objective`, `where`, `seeking`, `bearing`;
+/// [`super::ERRAND_TEXTS`]), its `data/endings/errand.toml`'s `[errand]`.
+pub fn errand(campaign: &str, field: &str) -> String {
+    format!("errand:{campaign}.{field}")
+}
+
 /// Town `id`'s `told` line, said as its goodwill rises.
 pub fn town_told(id: &str) -> String {
     format!("town:{id}.told")
@@ -849,7 +855,7 @@ pub fn hidden_opens(level: &str, id: &str) -> String {
 }
 
 /// The narrator's lines of `world/people/`: a lure quest's binding, a reward's skills, a town's
-/// `told`, and a hidden location's `opens`.
+/// `told`, a campaign's errand, and a hidden location's `opens`.
 fn people_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     for def in content.quests() {
         let id = &def.id;
@@ -881,6 +887,11 @@ fn people_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     }
     for town in content.towns() {
         add(town_told(&town.id), &town.told);
+    }
+    for def in content.errands() {
+        for (field, text) in super::ERRAND_TEXTS.iter().zip(&def.texts) {
+            add(errand(&def.campaign, field), text);
+        }
     }
     for level in content.levels.values() {
         for hidden in level.hidden.values() {

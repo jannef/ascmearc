@@ -198,7 +198,7 @@ impl PerceptionView<'_> {
             active: true,
             failed: false,
             completed: 0,
-            giver: giver(),
+            giver: Some(giver()),
             offer: open.offer.clone(),
             objective,
             target: Some(content.object(object).id.clone()),

@@ -81,6 +81,10 @@ pub enum QuestKind {
     /// one is open, and counted as no quest (no experience, rank, or record).
     #[serde(skip_deserializing)]
     Commission,
+    /// A campaign's errand (`content/errand.rs`): never in a quest file, listed first in the log
+    /// while the run lasts, and counted as no quest (no giver, experience, rank, or record).
+    #[serde(skip_deserializing)]
+    Errand,
 }
 
 impl QuestKind {
@@ -94,6 +98,7 @@ impl QuestKind {
             QuestKind::Escort => "escort",
             QuestKind::Lure => "lure",
             QuestKind::Commission => "commission",
+            QuestKind::Errand => "errand",
         }
     }
 }
@@ -987,6 +992,7 @@ fn resolve(
         }
         // Never read from a file (`skip_deserializing`).
         QuestKind::Commission => return Err("a commission is no quest of a file".into()),
+        QuestKind::Errand => return Err("an errand is no quest of a file".into()),
     };
     let reward = reward(&spec.reward, content)?;
     let on_accept = spec

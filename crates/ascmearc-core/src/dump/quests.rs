@@ -1,9 +1,9 @@
-//! The `quests` layer: the quest log, active first.
+//! The `quests` layer: the quest log, the errand first, then the active quests.
 
 use super::*;
 
-/// The player's quest log, one quest a line: its name, whether it is active or done, its giver,
-/// what it asks, and how far it has got.
+/// The player's quest log, one quest a line: its name, whether it is active or done, its giver
+/// (the errand's: `errand`, nobody's), what it asks, and how far it has got.
 pub(super) fn quest_rows(view: &PerceptionView<'_>, code: &str) -> Vec<String> {
     let content = view.content();
     let said = |msg| crate::messages::msg_in(content, code, msg);
@@ -27,10 +27,19 @@ pub(super) fn quest_rows(view: &PerceptionView<'_>, code: &str) -> Vec<String> {
                 true => String::new(),
                 false => format!(" [{}]", sides.join(", ")),
             };
+            // The errand (`world/people/errand.rs`): no quest, nobody's.
+            let from = match &q.giver {
+                Some(giver) => {
+                    format!(
+                        "{stage}, from {}",
+                        crate::messages::arg_in(content, code, giver, "the")
+                    )
+                }
+                None => q.kind.id().to_string(),
+            };
             format!(
-                "{} ({stage}, from {}): {}{status}{sides}",
+                "{} ({from}): {}{status}{sides}",
                 crate::messages::arg_in(content, code, &q.name, "bare"),
-                crate::messages::arg_in(content, code, &q.giver, "the"),
                 said(&q.objective)
             )
         })
@@ -38,8 +47,8 @@ pub(super) fn quest_rows(view: &PerceptionView<'_>, code: &str) -> Vec<String> {
 }
 
 /// The player's quest log: `[{"id", "name", "kind", "active", "completed", "giver",
-/// "objective", "target", "status"}]`, active quests first (`target`: what a rolled quest drew,
-/// else null).
+/// "objective", "target", "status"}]`, the errand first, then active quests (`target`: what a
+/// rolled quest drew, else null; `giver` null for the errand).
 pub(super) fn quests_json(view: &PerceptionView<'_>, code: &str) -> Value {
     let content = view.content();
     let said = |msg| crate::messages::msg_in(content, code, msg);
@@ -52,7 +61,8 @@ pub(super) fn quests_json(view: &PerceptionView<'_>, code: &str) -> Value {
                 "active": q.active,
                 "failed": q.failed,
                 "completed": q.completed,
-                "giver": crate::messages::arg_in(content, code, &q.giver, "the"),
+                "giver": (q.giver.as_ref())
+                    .map(|g| crate::messages::arg_in(content, code, g, "the")),
                 "objective": said(&q.objective),
                 "target": q.target,
                 "status": said(&q.status),
