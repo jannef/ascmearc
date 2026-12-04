@@ -662,9 +662,8 @@ fn the_delf_humanoids_wield_their_weapons() {
     }
 }
 
-/// The creatures of surprise (#686): the eight that
-/// sneak-attack, with their Initiative and, for the drow, a sharp eye for those who would slip
-/// past them; and the two that lurk, the only ones.
+/// The creatures of surprise (#686): the drow's sharp eye for those who would slip past them,
+/// no Initiative anywhere (#2650), and the ones that lurk, the only ones.
 #[test]
 fn the_surprise_creatures_carry_their_craft_and_some_lurk() {
     let skill = |def: &crate::content::CreatureDef, id: &str| {
@@ -674,22 +673,20 @@ fn the_surprise_creatures_carry_their_craft_and_some_lurk() {
     };
     // Every creature sneak-attacks (`ambush.rs`); these keep their craft at the rest of
     // surprise.
-    assert!(
-        CONTENT.skill_id("sneak_attack").is_none(),
-        "no skill for it"
-    );
-    for (id, initiative, spot, lurks) in [
-        ("drow_assassin", 100, 40, false),
-        ("drow_stalker", 60, 50, false),
-        ("quickling", 150, 0, false),
-        ("darkling", 50, 0, false),
-        ("meenlock", 30, 0, true),
-        ("redcap", 40, 0, false),
-        ("sluagh", 60, 0, false),
-        ("barrow_spider", 20, 0, true),
+    for retired in ["sneak_attack", "initiative"] {
+        assert!(CONTENT.skill_id(retired).is_none(), "no skill {retired}");
+    }
+    for (id, spot, lurks) in [
+        ("drow_assassin", 40, false),
+        ("drow_stalker", 50, false),
+        ("quickling", 0, false),
+        ("darkling", 0, false),
+        ("meenlock", 0, true),
+        ("redcap", 0, false),
+        ("sluagh", 0, false),
+        ("barrow_spider", 0, true),
     ] {
         let def = CONTENT.creature(CONTENT.creature_id(id).expect(id));
-        assert_eq!(skill(def, "initiative"), initiative, "{id}");
         assert_eq!(skill(def, "spot"), spot, "{id}");
         assert_eq!(def.lurks, lurks, "{id}");
     }

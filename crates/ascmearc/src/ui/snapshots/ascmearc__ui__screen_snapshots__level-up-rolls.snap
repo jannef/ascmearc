@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
  You gain 461 experience (dev). You feel more experienced. Welcome to level 3.
@@ -15,13 +15,12 @@ expression: "render(case, content.clone())"
             ┌─ Level 2 · Skill rolls 3 ────────────────────────────────────────────────┐
             │                                                                          │
             │ Skills                                                                   │
-            │ > a  Athletics     26  ────  1d3                                         │
+            │ > a  Athletics     18  ────  1d3                                         │
             │   b  Balance        9  ────  1d2+1                                       │
             │   c  Heal           8  ────  1d2                                         │
-            │   d  Initiative     8  ────  1d2+1                                       │
-            │   e  Intimidate    11  ────  1d2+1                                       │
-            │   f  Negotiation    1  ────  1d2                                         │
-            │   g  Swim          10  ────  1d2+1                                       │
+            │   d  Intimidate     8  ────  1d2+1                                       │
+            │   e  Negotiation    1  ────  1d2                                         │
+            │   f  Swim          18  ────  1d2+1                                       │
             │                                                                          │
             │ 3 skill rolls a level: class 2, race 1                                   │
             │                                                                          │
@@ -30,5 +29,5 @@ expression: "render(case, content.clone())"
             │ to use.                                                                  │
             │                                                                          │
             │                                                                          │
-            │ a-g or Enter roll   Level 3 next                                         │
+            │ a-f or Enter roll   Level 3 next                                         │
             └──────────────────────────────────────────────────────────────────────────┘

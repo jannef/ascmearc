@@ -16,7 +16,7 @@ pedlar's offer: "The pedlar's offer" below). Keep it current with the code, as C
   `night`, `twilight`, `rain`, `heavy_rain`, `light`), `[positions]` (`player = { ambush, fight,
   close, ambushed }` in percent of the way from the arrival edge to the area's middle; `fight`,
   `ambush`, `ambushed`, `close` in cells from the player), `[evade]` (`difficulty`,
-  `detour_percent`, `aware`, `pursuit_per`), `[ambush] wait_seconds`, `[rest] rate_percent` (25: a
+  `detour_percent`, `aware`, `pursuit_per`), `[ambush]` (`wait_seconds`; `owed_turns`, 2: the turns an ambushed player owes, #2650), `[rest] rate_percent` (25: a
   quarter of the rate an hour of rest). The seven tables are all given or none (none: nobody meets anybody).
 - `campaigns/<id>/data/encounters/*.toml`: `[[table]]` (`id`, `when`, `rate_percent`,
   `replaces`, `[[table.entry]]`: `id`, `name`, `weight`, `when`, `group = [{ creature, count }]`,
@@ -188,9 +188,12 @@ and recorded as a `Party` (`WorldState::parties`). Awareness: a fight, a failed 
 `Mind::last_seen` the player's cell and `Actor::noticed` the player; lying in wait: nothing
 noticed (unaware until a look of theirs notices the player, `notice.rs`) and one normal
 action of energy debt; every member's `Mind::noticed` the turn, so the player is never caught
-unawares by one of them later. Ambushed: `World::startle(player, lead)` once, then `run_turn`
-of one normal action (the party's head start; the Surprised status is fresh, so it is spent by
-the player's next action, not by this one), then perception.
+unawares by one of them later. Ambushed: no member is `noticed` and nothing is perceived until
+`[ambush] owed_turns` `run_turn`s of one normal action each (the party's head start, long enough
+for a member `ambushed` cells off to close and strike) are done, so each member's first attack
+finds the player unaware, a sneak attack with no check, and makes the player aware of that member
+(`caught_by`), so its later attacks are plain (#2650); then every member is `noticed` and the
+player perceives.
 
 ## Saved state and hashes
 
@@ -234,7 +237,7 @@ level's picks, which `refuse_due` asks first, show over it. The messages are the
 each refusal; #1017: `talk_past_is_only_for_a_hostile_group`); `world/levels/encounter_tests.rs` (no draws without tables or while pending, a certain
 roll, the choices by outcome, pass by makes nothing, the positions and awareness by outcome and
 their order from the edge, the ambushing party unaware and in debt, the ambushed player
-startled once, evade both ways, the known party, a save mid-question, replays through every
+struck with no check, evade both ways, the known party, a save mid-question, replays through every
 outcome, the dumps; #807: no draws resting without tables, a share, or the overworld, a rest stopped
 and never the drop for a sleeper, met and ambushed, a forage cut short, camping replays; #1017:
 talking past offered only when flagged, met, and trained, made and failed by chance, time, marks,

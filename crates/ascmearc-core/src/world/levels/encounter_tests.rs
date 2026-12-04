@@ -270,7 +270,7 @@ fn an_ambushing_party_is_unaware_and_owes_an_action() {
 }
 
 #[test]
-fn an_ambushed_player_is_surprised_at_most_once() {
+fn an_ambushed_player_is_struck_before_noticing_them_with_no_check() {
     let mut w = world(false);
     let turn = w.turn();
     let out = w.apply(&"meet:kobolds:ambushed".parse::<Action>().unwrap());
@@ -280,19 +280,24 @@ fn an_ambushed_player_is_surprised_at_most_once() {
         last(&w)
     );
     assert_eq!(w.state.current().kind, LevelKind::Outdoor);
+    let owed = w.content().meetings().expect("meetings").owed_turns;
     assert_eq!(
         w.turn(),
-        turn + 1,
-        "the party took the player's lost action"
+        turn + u64::from(owed),
+        "the party took the player's owed turns"
     );
-    let surprised = w.content.surprise().unwrap().status;
-    let begun = (out.events.iter())
-        .filter(|e| {
-            matches!(e, crate::action::Event::Status { actor, status, began: true }
-            if *actor == w.state.player && *status == surprised)
-        })
-        .count();
-    assert!(begun <= 1);
+    // No check and no status: what the party's attacks did aside, nothing begins on the player.
+    let flat = (out.events.iter()).any(|e| {
+        matches!(e, crate::action::Event::Status { actor, status, began: true }
+            if *actor == w.state.player && w.content.status(*status).flat_footed)
+    });
+    assert!(!flat);
+    let said = crate::test_support::texts(&w);
+    assert!(
+        said.iter()
+            .all(|t| !t.contains("surprise") && !t.contains("wits")),
+        "{said:?}"
+    );
     let player = w.state.player;
     for m in party(&w) {
         assert!(!w.unaware(player, m), "the player knows them all");

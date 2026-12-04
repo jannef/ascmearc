@@ -1,22 +1,17 @@
 //! Surprise (`assets/data/surprise.toml`): the numbers of
 //! being caught unawares.
 //!
-//! The rule itself lives in `world/combat/surprise.rs`: who is unaware of whom, the initiative check,
-//! and the status a failed check brings; the sneak attack's multiplier (`[sneak]`) in
-//! `world/combat/ambush.rs`. The file is optional: without it nobody is surprised and nothing is a
-//! sneak attack (fixtures).
+//! The rule itself lives in `world/combat/surprise.rs`: who is unaware of whom, and the target
+//! made aware of its attacker; the sneak attack's multiplier (`[sneak]`) in
+//! `world/combat/ambush.rs`. The file is optional: without it the player is never unaware and
+//! nothing is a sneak attack (fixtures).
 
-use super::{Content, ContentError, CreatureId, StatusId};
+use super::{Content, ContentError, CreatureId};
 use serde::Deserialize;
 
 /// The rules of surprise that live in data.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SurpriseRules {
-    /// The status an actor caught unawares suffers when it fails its initiative check (and a
-    /// sleeper or a disguised mimic with no check): `per_action`, one degree (Surprised).
-    pub status: StatusId,
-    /// The initiative check's difficulty before the attacker's craft.
-    pub difficulty: i32,
     /// How far a shot, a throw, or an attack spell is still a sneak attack, in cells
     /// (`[sneak]`, `World::sneaks`).
     pub missile_reach: i32,
@@ -117,27 +112,21 @@ struct SneakTable {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SurpriseTable {
-    status: String,
-    difficulty: i32,
     memory_turns: u64,
     #[serde(default)]
     no_vitals: Vec<String>,
 }
 
 impl SurpriseRules {
-    /// Parses `data/surprise.toml`: the status must be known, and each tag of the tag form.
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
+    /// Parses `data/surprise.toml`: each tag of the tag form.
+    pub(super) fn parse(file: &str, text: &str, _content: &Content) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);
         let parsed: SurpriseFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         let table = &parsed.surprise;
-        let status = (content.status_id(&table.status))
-            .ok_or_else(|| err(format!("unknown status `{}`", table.status)))?;
         for tag in &table.no_vitals {
             super::tag::check(tag).map_err(|m| err(format!("`no_vitals`: {m}")))?;
         }
         Ok(Self {
-            status,
-            difficulty: table.difficulty,
             missile_reach: parsed.sneak.missile_reach,
             multiplier: parsed.sneak.multiplier,
             no_vitals_less: parsed.sneak.no_vitals_less,
@@ -193,8 +182,6 @@ mod tests {
     fn the_shipped_rules_parse() {
         let content = crate::test_support::builtin();
         let rules = content.surprise().expect("surprise is in the game");
-        assert_eq!(content.status(rules.status).id, "surprised");
-        assert_eq!(rules.difficulty, 13);
         assert_eq!(rules.missile_reach, 6);
         assert_eq!((rules.multiplier, rules.no_vitals_less), (2, 1));
         assert_eq!(rules.memory_turns, 20);
@@ -209,16 +196,11 @@ mod tests {
             .get(PATH)
             .expect("shipped")
             .to_string();
-        for (from, to, why) in [
-            ("\"surprised\"", "\"nothing\"", "unknown status `nothing`"),
-            ("\"skeleton\"", "\"skel eton\"", "a word without"),
-        ] {
-            assert!(good.contains(from), "{from}");
-            let mut files = ContentFiles::builtin();
-            files.insert(PATH, &good.replacen(from, to, 1));
-            let err = Content::load(&files).expect_err(to);
-            assert!(err.message.contains(why), "{to}: {}", err.message);
-        }
+        assert!(good.contains("\"skeleton\""));
+        let mut files = ContentFiles::builtin();
+        files.insert(PATH, &good.replacen("\"skeleton\"", "\"skel eton\"", 1));
+        let err = Content::load(&files).expect_err("a bad tag");
+        assert!(err.message.contains("a word without"), "{}", err.message);
         let mut files = ContentFiles::builtin();
         files.insert(PATH, &good.replacen("enabled = true", "enabled = false", 1));
         let content = Content::load(&files).expect("noticing switched off");

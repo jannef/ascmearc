@@ -256,19 +256,19 @@ pub(super) fn positions(content: &Content) -> String {
                 "{} cells further in, walking toward you and past you, unaware of you",
                 p.ambush
             ),
-            "you, and they owe one action besides",
+            "you, and they owe one action besides".into(),
         ),
         (
             "You stand and fight, or hail or hunt them",
             p.player.fight,
             format!("{} cells further in, spread across the way", p.fight),
-            "whoever is quicker",
+            "whoever is quicker".into(),
         ),
         (
             "You fail to slip away",
             p.player.close,
             format!("{} cells back toward the edge, between you and it", p.close),
-            "whoever is quicker",
+            "whoever is quicker".into(),
         ),
         (
             "You are ambushed",
@@ -277,7 +277,10 @@ pub(super) fn positions(content: &Content) -> String {
                 "around you, {} cells off, the leader on the side of the edge",
                 p.ambushed
             ),
-            "they do: one action before you, and you may be surprised",
+            format!(
+                "they do: your first {} turns, each one's first attack a sneak attack",
+                m.owed_turns
+            ),
         ),
     ];
     for (how, percent, party, first) in rows {

@@ -19,19 +19,6 @@ pub(super) fn text(content: &Content, effect: &StealthEffect) -> String {
              more",
             if value == 1 { "" } else { "s" }
         ),
-        StealthEffect::InitiativeBonus { value } => format!(
-            "{} to the initiative check when something catches you unawares (see Status effects: \
-             Surprised)",
-            signed(value)
-        ),
-        StealthEffect::SurpriseEase { value } => format!(
-            "{value}% of the extra time the action you take Surprised costs is spared (at 100%, \
-             it costs no more than any other)"
-        ),
-        StealthEffect::SurpriseDifficulty { value } => format!(
-            "those you catch unawares make their initiative check at {} difficulty",
-            signed(value)
-        ),
         StealthEffect::SneakReach { value } => {
             format!("your shots, throws, and attack spells sneak-attack {value} cells farther")
         }
@@ -78,7 +65,7 @@ pub(super) fn text(content: &Content, effect: &StealthEffect) -> String {
         StealthEffect::Exploit => "active (the time of a melee attack), in a direction: every \
                                   opening you hold spent on one blow that is a sneak attack \
                                   whatever the foe knows (its damage multiplied; the foe \
-                                  is not surprised and keeps its Defence); refused with no \
+                                  keeps its Defence); refused with no \
                                   opening, at another than the creature your openings are in, \
                                   and at a thing you see without vitals"
             .to_string(),
