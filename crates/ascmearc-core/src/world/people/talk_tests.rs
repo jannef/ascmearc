@@ -553,6 +553,50 @@ fn mutters_are_heard_with_their_words_and_seen_with_the_speaker() {
     assert_eq!(w.state().actors[&ActorId(1)].talk.muttered, 0);
 }
 
+/// The crone's mutter messages after a wait four cells off in the dark, under a hearing check
+/// that is always made and heard at the stage `stage` names (`[heard]` set so every margin is it).
+fn mutters_heard_at(stage: &str) -> Vec<String> {
+    let (clear, loud) = match stage {
+        "faint" => (1000, 2000),
+        "clear" => (-1000, 1000),
+        _ => (-2000, -1000),
+    };
+    let mut files = files();
+    files.insert(
+        "data/surprise.toml",
+        &format!(
+            "[surprise]\nmemory_turns = 20\nno_vitals = []\n\
+             [sneak]\nmultiplier = 2\nno_vitals_less = 1\nmissile_reach = 6\n\
+             [notice]\nbase = -100\nneutral = 3\nper_cell = 2\nleast = -4\nmost = 6\ndark = 2\n\
+             light_step = 20\nlight_most = 10\nbeacon = 4\nbusy = 4\nbusy_turns = 5\nstill = 2\n\
+             memory_turns = 20\n\
+             [heard]\nclear = {clear}\nloud = {loud}\nreference = 60\nper_loudness = 10\n"
+        ),
+    );
+    let content = Arc::new(Content::load(&files).expect("test content is valid"));
+    assert!(content.surprise().and_then(|s| s.heard).is_some());
+    let mut w = World::new(content, "faint", None).expect("world");
+    run(&mut w, "wait");
+    texts(&w)
+        .into_iter()
+        .filter(|t| t.contains("voice"))
+        .collect()
+}
+
+#[test]
+fn a_mutter_heard_faint_loses_its_words_clear_and_loud_keep_them() {
+    let said = mutters_heard_at("faint");
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(said[0].starts_with("You faintly hear a voice"), "{said:?}");
+    assert!(!said[0].contains('"'), "no words: {said:?}");
+    for stage in ["clear", "loud"] {
+        let said = mutters_heard_at(stage);
+        assert_eq!(said.len(), 1, "{stage}: {said:?}");
+        assert!(said[0].starts_with("You hear a voice"), "{stage}: {said:?}");
+        assert!(said[0].contains('"'), "{stage}: the words: {said:?}");
+    }
+}
+
 #[test]
 fn mutters_never_stop_a_rest_nor_draw_on_the_gameplay_stream() {
     let mut w = world("hall");
