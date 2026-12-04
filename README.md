@@ -6,7 +6,7 @@
 **[Download](https://github.com/jannef/ascmearc/releases/latest)** ·
 **[Read the wiki](https://ascmearc.com/wiki/)**
 
-![Cēaptūn's market square at seven in the evening: torches and braziers light the square, the lanes beyond fade into the dark](docs/screenshots/ceaptun-night.png)
+![The title screen: a night skyline painted in small glyphs, the moon over the mountain wall on the left, Cēaptūn's lit windows on the shore, and Fyrbeorg smoking red on the right, with the main menu in the middle](docs/screenshots/title.gif)
 
 Ascmearc is a classic roguelike in the spirit of ADOM: every turn is yours to think about, the
 world is full of things to find, and death is permanent. It looks like an old terminal game, but
@@ -16,38 +16,53 @@ stays crisp and readable.
 
 ## The game
 
-You come over the mountains into **the Ascmearc**, the ash march, through a pass that snows shut
-behind you. There is no way home. Ahead lie a market town, a village at the end of the north road,
-cold barrows, a drowned minster, a hidden fey hall, and a fire mountain that smokes over it all.
+You come over the mountains into **the Ascmearc**, the ash march, through a snowy pass. You came
+for the ducal ring, which the last duke, undead, keeps in his castle on an island in the
+south-east. Between the pass and the castle lie a market town, a village at the end of the north
+road, cold barrows, a drowned minster, a duergar mine, a hidden fey hall, and a fire mountain that
+smokes over it all.
 
+- **A way out.** Bring the ring back over the pass and the run ends in victory; kill the duke
+  first for the greater one. Leave without it and the errand has failed. Either way your story
+  ends with an epilogue told for how you left, and the churchyard of Līctūn keeps a grave for
+  every character who died on the way.
 - **A living world.** The overworld has day and night, waxing and waning moons, weather, and
-  seasons. Its wilds are made as you walk them, and parties of creatures roam the roads.
-- **Deep dungeons.** Hand-made levels and levels made anew for every run, with vaults, traps,
-  locked doors, secret doors, chests, special rooms, and bosses who guard the way down.
-- **Your character.** Thirteen races, each with its own eyes, and fifteen classes, from
-  berserker and wizard to witch, thief, and craftsperson. Your birth sign, your background
-  story, and the talents you pick make every character different. They are not balanced, on
-  purpose.
+  seasons. Its wilds are made as you walk them: streams rise in the hills and run downhill to the
+  rivers and lakes, and parties of creatures roam the roads.
+- **Dungeons, each built its own way.** A barrow's passages and the caves under the hill, the
+  drowned minster's floors laid out round a central room, a mine dug along its lodes, caves
+  hidden behind thin walls, and the dukes' castle, climbing floor by floor to its roof in the
+  rain. Hand-made vaults are set into levels made anew for every run, with traps, locked and
+  secret doors, seal gates that only a stone of their sign opens, special rooms, and bosses.
+- **Your character.** Thirteen races, each with its own eyes, and fifteen classes for what you
+  did before you set out, from berserker and wizard to witch, thief, and craftsperson. Your
+  birth sign, your background story, and the talents you pick make every character different.
+  They are not balanced, on purpose.
 - **Grow by doing.** Experience levels, skills and weapon skills that improve with use,
-  fighting styles, and spells to learn and deepen.
+  fighting styles, and spells to learn and deepen. Anyone can learn to sing with Music or to tame
+  a beast for a companion with Handle animal.
 - **Things to make.** Forge swords at an anvil, brew potions, cut and set gems, fletch arrows,
   and enchant your gear with magic crystals.
-- **People to meet.** Towns with shops, inns, a temple, and a guild; folk to talk to, quests to
+- **People to meet.** Towns with shops, inns, temples, and a guild; folk to talk to, quests to
   take, and companions and familiars to keep at your side.
-- **Gods and altars.** Serve a hallowed or a wicked god: pray at altars, make offerings and
-  sacrifices, consecrate or defile altars, and beware the wrath of a god you ask too much of.
-- **Light, sight, and sound.** What you see depends on your eyes and the light around you.
-  Footsteps and fights carry around corners, and creatures hear you too.
+- **Gods and altars.** Thirteen faiths, hallowed, wicked, and of no side, each with altars of
+  its own. You start in your people's faith: pray, make offerings and sacrifices at its altars,
+  and beware the wrath of a god you ask too much of.
+- **Stealth, light, and sound.** What you see depends on your eyes and the light around you.
+  A foe must be noticed before you see it, and you must be noticed before it sees you: keep to
+  the dark, tread quietly, and listen. Footsteps and fights carry around corners.
 - **One life.** The game saves as you play, and when you die, your save is gone.
 
 ## Screenshots
 
 | | |
 |---|---|
-| ![The fire drake breathes fire across its lava hall](docs/screenshots/fire-drake.png) | ![Ælfhām, the fey hall under the mound, in its pale light](docs/screenshots/aelfham.png) |
-| The fire drake breathes. | Ælfhām, the hidden fey hall. |
-| ![Heavy rain over the village of Holtwīc](docs/screenshots/holtwic-rain.png) | ![A knot of skeletons meets you on the road at night](docs/screenshots/overworld-encounter.png) |
-| Heavy rain over Holtwīc. | Night on the road: fight, or give them the slip? |
+| ![The roof of Heretogaburg in heavy rain: grey flagstones streaked with rain, the dead standing about, the stair tower lit by a lantern below](docs/screenshots/heretogaburg-roof.png) | ![A grass fire at night: a burning swath of tiny flame glyphs with a glowing edge, cut by a stream and a road](docs/screenshots/fire-night.png) |
+| The roof of Heretogaburg, in the rain that never stops there. | Fire in the grass at night. |
+| ![Cēaptūn's market square at seven in the evening: torches and braziers light the square, the lanes beyond fade into the dark](docs/screenshots/ceaptun-night.png) | ![The fire drake breathes fire across its lava hall](docs/screenshots/fire-drake.png) |
+| Cēaptūn's square at dusk. | The fire drake breathes. |
+| ![Ælfhām, the fey hall under the mound, in its pale light](docs/screenshots/aelfham.png) | ![A knot of skeletons meets you on the road at night](docs/screenshots/overworld-encounter.png) |
+| Ælfhām, the hidden fey hall. | Night on the road: fight, or give them the slip? |
 
 ![The character sheet of Brakka, a dwarf warrior](docs/screenshots/character-sheet.png)
 
