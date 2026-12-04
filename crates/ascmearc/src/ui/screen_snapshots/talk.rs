@@ -146,10 +146,12 @@ cases! {
         screen: Some("dialogue"),
         ..BASE
     },
+    // The hermit's quest, below the showcase's errand (#2714), chosen.
     quest_log: Case {
         name: "quest-log",
         actions: concat!(hermit!(), " ask:SE:quest-rats"),
         screen: Some("quests"),
+        keys: Some("Down"),
         ..BASE
     },
     // A rolled quest's first breadcrumb, filled.
@@ -157,6 +159,15 @@ cases! {
         name: "quest-log-rolled",
         scenario: "courtyard",
         actions: "move:E*9 move:NE*6 wait*12 move:E ask:N:quest-slug_charm",
+        screen: Some("quests"),
+        keys: Some("Down"),
+        ..BASE
+    },
+    // The errand (#2714): first in the log, no giver's words, borne once Stonebiter is picked up.
+    quest_log_errand: Case {
+        name: "quest-log-errand",
+        scenario: "quarry",
+        actions: "move:W pickup",
         screen: Some("quests"),
         ..BASE
     },

@@ -23,13 +23,21 @@ vault_chance = 20
 # Chance that a room other than the arrival room has torches.
 lit_chance = 80
 
-# Cellular-automata caverns (`mapgen/caves.rs`).
+# Caverns (`mapgen/caves.rs`).
 [caves]
-# Percent of inner cells that start as rock, and the smoothing passes with the 4-5 rule.
+# How the cave grows: "automata" (noise smoothed into rounded halls) or "branching" (thin,
+# forking passages one wide with many dead ends, grown from a few seeds; `mapgen/growth.rs`).
+growth = "automata"
+# Automata: percent of inner cells that start as rock, and the smoothing passes with the 4-5 rule.
 rock = 45
 smoothing = 5
-# The kept cave must cover at least this percent of the inner area.
+# Automata: the kept cave must cover at least this percent of the inner area.
 min_cave = 30
+# Branching: the percent of the inner area the cave grows to, the cells it starts from, and how
+# many times the cell straight ahead of a branch's tip weighs one where it turns or forks.
+cover = 20
+seeds = 4
+tip_weight = 3
 # Side of the blocks lamps are scattered over.
 lamp_block = 16
 # Chance that a cave level gets a vault (besides the ones its branch level names), and that one

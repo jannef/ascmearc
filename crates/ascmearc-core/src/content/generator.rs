@@ -112,6 +112,9 @@ impl Generator {
             Generator::Tunnels(p) if p.cavern_kinds.is_empty() => {
                 Err("`cavern_kinds` names at least one kind".into())
             }
+            Generator::Caves(p) if p.seeds == 0 || p.tip_weight == 0 => {
+                Err("`seeds` and `tip_weight` are at least 1".into())
+            }
             _ => Ok(()),
         }
     }
@@ -369,12 +372,21 @@ params! {
 params! {
     /// The caves generator's (`mapgen/caves.rs`).
     CavesParams / CavesOver {
-        /// Percent of inner cells that start as rock.
+        /// How the cave grows: the automata's rounded halls, or thin forking branches.
+        growth: Growth,
+        /// Percent of inner cells that start as rock (automata).
         rock: u32,
-        /// Smoothing passes with the 4-5 rule.
+        /// Smoothing passes with the 4-5 rule (automata).
         smoothing: usize,
-        /// The kept cave must cover at least this percent of the inner area.
+        /// The kept cave must cover at least this percent of the inner area (automata).
         min_cave: i32,
+        /// The percent of the inner area a branching cave grows to.
+        cover: i32,
+        /// The cells a branching cave starts from.
+        seeds: usize,
+        /// The weight of the cell straight ahead of a branch's tip, against 1 where it turns or
+        /// forks (branching).
+        tip_weight: u32,
         /// Side of the blocks lamps are scattered over.
         lamp_block: i32,
         /// Chance (percent) that a cave level gets a vault (besides the ones its branch level
@@ -385,6 +397,17 @@ params! {
         /// Longest tunnel from a vault entrance to the cave.
         max_tunnel: usize,
     }
+}
+
+/// How a cave grows (`mapgen/caves.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Growth {
+    /// Noise smoothed by the 4-5 rule: rounded halls.
+    Automata,
+    /// A few seeds grown one cell at a time, tips before flanks (`mapgen/growth.rs`): thin,
+    /// forking passages with many dead ends (#2687).
+    Branching,
 }
 
 /// How a tunnel is carved along its line (`mapgen/tunnels/`).

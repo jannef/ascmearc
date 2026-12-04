@@ -68,7 +68,9 @@ seen, no trap known); `ways_on(at, from)` groups the open cells (walkable or a c
 way on (exactly one group, one or two cells wide; wider is a room). The first step lands in a
 corridor when `way_on` has one there: the run follows it (the way's steppable cell nearest the
 heading, orthogonal on a tie) and stops at an intersection, a dead end, or a room; else it holds
-its direction until the next cell is not `steppable`. A first step that is not `steppable` is a
+its direction until the next cell is not `steppable`. Every run (to the stairs too) stops on a step
+back onto a cell it has run over (`keep_running`'s `visited`; #2674): round a ring corridor with no
+way off it known, it would go on for ever. A first step that is not `steppable` is a
 plain `Move` (`start_running`); the client asks the step's dialogs first (`ui/step_dialogs.rs::step_dialog`).
 A creature coming close says "{came}; you stop running."; a run's end trains no Willpower
 (`World::running`). Tests: `world/turn/run_tests.rs`.

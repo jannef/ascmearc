@@ -69,6 +69,10 @@
 //! ambient = [0, 0, 0, 0]        # optional
 //! temperature = 9               # °C; default the dungeon default (10)
 //! key = "rusty_key"             # optional: rooms levels lock a few rooms with its lock
+//! walls = "adamant"             # optional: a wall terrain nothing breaks, in place of the
+//!                               # generators' (no veins, no sealed rooms; not beside `ores`)
+//! no_teleport = true            # optional: every teleport there fails, and no teleport trap is
+//!                               # laid (`world/fixtures/seal.rs`); default false
 //! danger = 4                    # required on every floor (`super::danger`): the
 //! population = ["rat"]          # level's danger, who lives there, how many, and how they
 //! population_count = 40         # come back; the danger is also its loot's item level
@@ -236,6 +240,11 @@ struct LevelSpec {
     locks_danger_percent: Option<u16>,
     /// The only ores its walls give a miner (`data/mining.toml`); none: every ore.
     ores: Option<Vec<String>>,
+    /// The wall terrain it is built with, one with no `hardness` (`"adamant"`); none: the
+    /// generators' own.
+    walls: Option<String>,
+    /// Whether every teleport that starts or would end there fails (`world/fixtures/seal.rs`).
+    no_teleport: Option<bool>,
     /// How dangerous its floors are, and their loot's item level; every floor needs one.
     danger: Option<DangerSpec>,
     /// The creature types that live there; default: `creatures`.
@@ -296,6 +305,8 @@ impl LevelSpec {
             hidden_danger_percent: self.hidden_danger_percent.or(under.hidden_danger_percent),
             locks_danger_percent: self.locks_danger_percent.or(under.locks_danger_percent),
             ores: self.ores.clone().or_else(|| under.ores.clone()),
+            walls: self.walls.clone().or_else(|| under.walls.clone()),
+            no_teleport: self.no_teleport.or(under.no_teleport),
             danger: self.danger.or(under.danger),
             population: self.population.clone().or_else(|| under.population.clone()),
             population_count: self.population_count.or(under.population_count),
@@ -665,6 +676,12 @@ pub struct LevelPlan {
     /// The only ores (metal ids) its walls give a miner (`world/crafting/mine.rs`;
     /// checked against `data/mining.toml`'s ore rows); `None`: every ore of the table.
     pub ores: Option<Vec<String>>,
+    /// The wall terrain (an id) it is built with in place of the generators' wall, one nothing
+    /// breaks; such a floor has no veins and no sealed rooms ([`DungeonDef::check_walls`]).
+    /// `None`: the generators' own.
+    pub walls: Option<String>,
+    /// Whether teleports fail on it, and no teleport trap is laid there.
+    pub no_teleport: bool,
     /// How many items of loot lie on its floor, fewest and most (item level: its danger,
     /// `Content::item_level`).
     pub loot: [u8; 2],
@@ -744,6 +761,47 @@ impl DungeonDef {
     fn row(&self, depth: u32) -> Option<usize> {
         let i = usize::try_from(depth.checked_sub(1)?).ok()?;
         Some(if self.endless.is_some() { 0 } else { i })
+    }
+
+    /// Checks every plan's `walls` (docs/design/level-generators.md §5.1): a solid, opaque
+    /// terrain nothing breaks (`breaks`, the burn), on a floor with no veins and no sealed rooms.
+    /// `ores` beside it, or a favoured sealed room, is refused; the sealed rooms are banned from
+    /// its draws, and its veins are never laid (`mapgen/vein.rs`).
+    pub(super) fn check_walls(&mut self, content: &super::Content) -> Result<(), String> {
+        let rooms = &content.room_effects;
+        let wall = |id: &str| content.terrain_id(id).map(|t| content.terrain(t));
+        let sealed: Vec<RoomEffectId> = (0..rooms.defs().len())
+            .map(|i| RoomEffectId(i as u8))
+            .filter(|&r| rooms.get(r).sealed.is_some())
+            .collect();
+        for plan in self.plans_mut() {
+            let Some(id) = &plan.walls else {
+                continue;
+            };
+            let def = wall(id).ok_or_else(|| format!("`walls`: unknown terrain `{id}`"))?;
+            if def.walkable || def.transparent || def.breaks.is_some() || def.burn.is_some() {
+                return Err(format!(
+                    "`walls = \"{id}\"`: a solid, opaque terrain nothing breaks or burns"
+                ));
+            }
+            if plan.ores.is_some() {
+                return Err("`walls` has no veins: not both `walls` and `ores`".into());
+            }
+            if let Some(&(r, _)) =
+                (plan.room_odds.favoured.iter()).find(|(r, _)| sealed.contains(r))
+            {
+                return Err(format!(
+                    "`walls` has no sealed room: `{}` is favoured",
+                    rooms.get(r).id
+                ));
+            }
+            for &r in &sealed {
+                if !plan.room_odds.banned.contains(&r) {
+                    plan.room_odds.banned.push(r);
+                }
+            }
+        }
+        Ok(())
     }
 
     /// The plan for level `depth` (1-based), if the branch has that level. On an endless branch
@@ -1013,6 +1071,7 @@ impl LevelSpec {
             ("secret_doors", self.secret_doors.is_some()),
             ("key", self.key.is_some()),
             ("ores", self.ores.is_some()),
+            ("walls", self.walls.is_some()),
             ("temperature", self.temperature.is_some()),
             ("vaults", self.vaults.is_some()),
             ("hidden", self.hidden.is_some()),
@@ -1165,6 +1224,8 @@ impl LevelSpec {
             } else {
                 self.ores.clone()
             },
+            walls: self.walls.clone(),
+            no_teleport: self.no_teleport.unwrap_or(false),
             loot,
             purse: self.purse,
             chests,

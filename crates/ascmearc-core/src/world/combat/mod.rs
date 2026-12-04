@@ -79,6 +79,7 @@ cfg_if! {
         mod silent_blow_tests;
         mod silent_tests;
         mod slip_tests;
+        mod sneak_steps_tests;
         mod spread_tests;
         mod struck_tests;
         mod stunning_strike_tests;

@@ -105,7 +105,8 @@ anvil is never withstood, except by adamantium. Fighting bare-handed or with a s
 
 Some items no harm reaches at all: not acid, rust, or fire, not a failed attempt at an
 [anvil](altars-forges-springs.md#forges) or with the knife, and not a spell's
-[ruin](spell-types.md#what-lies-in-its-way) of what lies on the floor. They are:
+[ruin](spell-types.md#what-lies-in-its-way) of what lies on the floor, and not a
+[chest](chests.md) breaking around them. They are:
 
 - [unique items](magic-items.md#unique-items);
 - items of the [of Proof](affixes.md#suffixes) affix, whether or not you have identified it;
@@ -113,7 +114,7 @@ Some items no harm reaches at all: not acid, rust, or fire, not a failed attempt
   What a quest gives you as its reward is an ordinary item, unless another quest asks for it.
 
 **Adamantium** is never harmed either: no acid, rust, or fire damages it, a failed attempt at
-an anvil only fails to improve it, a spell's ruin leaves it be, and a creature's adamantium gear
+an anvil only fails to improve it, a spell's ruin and a breaking chest leave it be, and a creature's adamantium gear
 is never found damaged. Unlike the items above, you can still take it apart or set a gem in it.
 
 ## Items of other materials

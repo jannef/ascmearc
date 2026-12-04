@@ -37,16 +37,16 @@
 //!    pits) in chapels and tombs. The central room and the corridors never hold deep water.
 //!    Then everything walkable is joined again without deep water (`rejoin`), so a path
 //!    between the stairs never needs a swim.
-//! 8. The stairs (up in a room at the high end, down in one among the farthest third from it
-//!    by walking), a few lights (the arrival room always lit, candles by the altar, lamps over
-//!    the central room), patrols, locked stores (the branch's key), and last the special rooms
+//! 8. The stairs (up in a room at the high end, down on a free cell of another room among the
+//!    farthest third of the walk from it, `connect::farthest`), a few lights (the arrival room
+//!    always lit, candles by the altar, lamps over the central room), patrols, locked stores (the branch's key), and last the special rooms
 //!    (`special.rs`), as the rooms generator does.
 //!
 //! Everything draws from the level's map stream, in that order. The parameters are
 //! [`MinsterParams`] (`content/generator.rs`, `data/generators.toml`): the flood and the ruin run
 //! from the branch's first minster floor to its last.
 
-use super::connect::{cheapest_path, distances, flood};
+use super::connect::{cheapest_path, farthest, flood, walks};
 use super::place::{self, Ways};
 use super::{Canvas, Needs, ruin, special, treasury, vault};
 use crate::content::{
@@ -1122,7 +1122,9 @@ fn rejoin(canvas: &mut Canvas, plan: &Plan, stones: Stones) -> Option<()> {
 }
 
 /// Up stairs in a room at the high end (among the highest third with free floor), down stairs
-/// (if needed) in one among the third farthest from it by walking. Returns the arrival room.
+/// (if needed) on a free cell of another room, among the farthest third of the walk from the `<`
+/// that such cells reach (`connect::walks`, `farthest`, as on a rooms floor). Returns the arrival
+/// room.
 fn place_stairs(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, needs: Needs) -> Option<usize> {
     let mut dry: Vec<usize> = (0..plan.rooms.len())
         .filter(|&i| !free_cells(canvas, &plan.rooms[i]).is_empty())
@@ -1135,20 +1137,14 @@ fn place_stairs(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, needs: Needs) -
         return Some(up_room);
     }
     let (w, h) = (canvas.width(), canvas.height());
-    let walk = distances(w, h, up, |q| canvas.is_passable(q));
-    let far = |i: usize| {
-        (free_cells(canvas, &plan.rooms[i]).into_iter())
-            .map(|c| walk[c])
-            .filter(|&d| d != u32::MAX)
-            .min()
-    };
-    let mut others: Vec<(u32, usize)> = (dry.into_iter())
-        .filter(|&i| i != up_room)
-        .filter_map(|i| Some((far(i)?, i)))
-        .collect();
-    others.sort_by_key(|&(d, i)| (std::cmp::Reverse(d), i));
-    let &(_, down_room) = rng.pick(&others[..others.len().div_ceil(3)])?;
-    let down = *rng.pick(&free_cells(canvas, &plan.rooms[down_room]))?;
+    let walk = walks(w, h, up, |q| canvas.is_passable(q));
+    let mut reach = Grid::new(w, h, u32::MAX);
+    for i in dry.into_iter().filter(|&i| i != up_room) {
+        for c in free_cells(canvas, &plan.rooms[i]) {
+            reach[c] = walk[c];
+        }
+    }
+    let down = *rng.pick(&farthest(&reach, (1, 3)))?;
     canvas.place_stairs(down, StairsDir::Down);
     Some(up_room)
 }

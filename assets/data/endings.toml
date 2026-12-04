@@ -21,3 +21,12 @@
 #   lives      unique creature types, none of them slain yet
 #
 # At every place the lowest-ranked rows have no condition, so leaving there always ends the run.
+#
+# A campaign may also have one [errand] in a file of its data/endings/ (the showcase's:
+# campaigns/showcase/data/endings/errand.toml): why the player came, the quest log's first entry
+# while the run lasts. It is no quest: nobody gave it, and nothing that counts quests counts it.
+#   carries    the unique item it is after, "unique:ID"
+#   objective  what it asks
+#   where      where to look
+#   seeking    its status while the player does not carry that item
+#   bearing    its status while they do, in the pack or worn

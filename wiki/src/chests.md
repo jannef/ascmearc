@@ -108,8 +108,8 @@ talent add to your Strength for this, as for a door. A chest that holds says
 
 A chest that breaks is **smashed**: `The coffer bursts apart!` Its lock is gone, and **each
 [stack](objects.md#piles) inside has an even chance to break**, one after another. The rest lies in
-the splinters. **Coins, loose [gems](gems.md), and [unique items](magic-items.md#unique-items)
-never break** under a boot. The
+the splinters. **Coins, loose [gems](gems.md), [protected items](materials.md#protected-items),
+and adamantium never break** under a boot. The
 [Lockbreaker](talents-exploring.md#talent-lockbreaker) talent (Strength 12) halves the chance.
 
 ```
@@ -126,7 +126,8 @@ A [blast](digging.md#explosions), such as a [fireball trap's](traps.md#trap-fire
 [scroll of fireball](scrolls.md#scroll-of-fireball)'s, **blows apart** a shut chest it reaches if
 it is stronger than the chest's **hardness** (the last column above): `The coffer is blown apart!`
 Each [stack](objects.md#piles) inside breaks with the same even chance, and **nothing is spared**
-but a [unique item](magic-items.md#unique-items): the coins and the [gems](gems.md) break too. A fireball's blast (1000) blows apart anything up to a
+but [protected items](materials.md#protected-items) and adamantium: the coins and the
+[gems](gems.md) break too. A fireball's blast (1000) blows apart anything up to a
 strongbox; the great chests outlast it.
 
 {{#include generated/chest-breaking.md}}
@@ -155,8 +156,8 @@ past never sets it off.
 
 A **[fireball](traps.md#trap-fireball) or [frost trap](traps.md#trap-frost) goes off inside the
 box** and **blows the chest apart**, however it was set off: `The coffer is blown apart!` Each
-[stack](objects.md#piles) inside breaks with an even chance, and **nothing is spared**, coins and
-[gems](gems.md) included, as in a blast. The other traps leave the chest as they found it: open if
+[stack](objects.md#piles) inside breaks with an even chance, and **nothing is spared** but what a
+blast spares: coins and [gems](gems.md) break too. The other traps leave the chest as they found it: open if
 you opened it, smashed if you kicked it.
 
 ```

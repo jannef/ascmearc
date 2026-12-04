@@ -323,12 +323,16 @@ place; the field reference is `assets/data/endings.toml`, which holds no entry),
 `ContentFiles::table("endings")` into `Content::endings` (`EndingDef`; `Content::ending(id)`).
 A row has an `id`, a `rank`, an `outcome` (`victory`, `loss`), its place (`level`, a hand-made
 level of the campaign, and `at`, a legend's `name` there, resolved to `EndingDef::pos`), its
-words (`title`, `ask`, `record`, optional `coda`), and its conditions: `carries` (a `unique:ID`
+words (`title`, `ask`, `record`, optional `coda`; each a line of data `ending:<id>.<field>`,
+English as written, a translation's in `assets/lang/<code>/data/ending.toml`; the place's name
+is `EndingDef::place`, its `place:` word), and its conditions: `carries` (a `unique:ID`
 in the pack or worn), `slain` and `lives` (unique creature types in `Quests::slain`, or not).
 **The load checks**: the level is the campaign's and holds exactly one place of that name;
 `carries` names a unique item; `slain`/`lives` name unique creatures; ids are unique and
 id-shaped; every text is there; a row is a campaign's; at every place the lowest-ranked rows have
-no condition, so leaving there always ends the run. No Rust names an ending.
+no condition, so leaving there always ends the run. No Rust names an ending. A file of the
+table may also hold the campaign's one `[errand]` (`content/errand.rs`, read by `ending::parse`
+into `Content::errands`): the quest log's first entry (`docs/dev/quests.md` "The errand").
 
 - `World::ending_here()`: the rows of the run's campaign at the player's cell whose conditions
   hold, the highest `rank` first. `PerceptionView::departure` is its first while the run goes
@@ -341,7 +345,9 @@ no condition, so leaving there always ends the run. No Rust names an ending.
 - `World::run_over()` (death or ending) is the one test of "is the run still going": `apply`'s
   refusal, the dumps, and the client's seams (`save.rs::save_run` and `park`,
   `ui/parting.rs`, `ui/encounter.rs`, `screens::on_run_start` and `on_level_up`). What means the
-  death itself (the death screen, the graveyard, `on_death`) reads `death()`.
+  death itself (the death screen, the graveyard's `[[fallen]]`, `on_death`) reads `death()`;
+  the client's side of an ending (the dialog `<` asks, `screens::on_ending`, the end screen, the
+  `[[departed]]` record) is `docs/dev/screens.md` "Leaving by an ending".
 - The showcase's place is the quarry's cart road (`campaigns/showcase/data/endings/quarry.toml`,
   `O` in `levels/quarry.toml`): a loss, and a victory carrying Stonebiter. Tests:
   `content/ending_tests.rs` (the load checks), `world/levels/depart_tests.rs`.

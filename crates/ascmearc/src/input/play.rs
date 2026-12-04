@@ -3,7 +3,7 @@
 
 use super::{Gameplay, InputMode, KeyCommand, Pressed};
 use crate::game::PlayerAction;
-use crate::ui::step_dialogs::{step_dialog, step_screen};
+use crate::ui::step_dialogs::{depart_dialog, step_dialog, step_screen};
 use crate::ui::{Aim, AimKind, ScreenAction, ScreenName, quit_dialog};
 use ascmearc_core::ability::Ability;
 use ascmearc_core::beside::Beside;
@@ -96,8 +96,15 @@ impl Gameplay<'_> {
                 self.actions.write(PlayerAction(Action::Descend));
                 InputMode::Normal
             }
+            // On an ending's place, `<` asks first whether to leave the campaign (the dialog's
+            // "leave" sends `Action::Depart`); elsewhere it climbs.
             KeyCommand::Ascend => {
-                self.actions.write(PlayerAction(Action::Ascend));
+                match depart_dialog(&game.world.perception()) {
+                    Some(dialog) => open = Some(ScreenAction::from(dialog)),
+                    None => {
+                        self.actions.write(PlayerAction(Action::Ascend));
+                    }
+                }
                 InputMode::Normal
             }
             KeyCommand::PickUp => {

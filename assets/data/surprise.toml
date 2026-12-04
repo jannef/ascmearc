@@ -26,7 +26,8 @@ no_vitals = ["elemental", "skeleton", "spirit", "construct"]
 # Strength, rank, magic, riders) is rolled the attacker's sneak multiplier times and added, and
 # Protection comes off once, after, as for a critical; a confirmed critical stacks (crit × sneak
 # rolls). The multiplier is `multiplier` + the attacker's `sneak_step` talents (Ambusher, Improved
-# sneak attack). No cap. Every blow of a multi-attack (both hands, a flurry) takes it.
+# sneak attack) + a creature's own `sneak` (creatures/) + the `sneak` of the attack's weapon skill
+# at its rank (weapon_skills.toml: daggers, short blades). No cap. Every blow of a multi-attack (both hands, a flurry) takes it.
 [sneak]
 multiplier = 2            # how many times a sneak attack rolls its damage, before the steps
 no_vitals_less = 1        # less to the sneak and the critical multiplier on a thing without vitals

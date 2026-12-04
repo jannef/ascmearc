@@ -144,7 +144,9 @@ autosave, quitting, and closing the window cannot bring it back, and the web bui
 for the page being hidden. A run that ended by an ending (`WorldState::ending`, an
 `Ending { turn, time, place, id }` beside `death`, saved and hashed, left out while none;
 `docs/dev/campaign.md` "Endings") is over the same way: these seams read `World::run_over()`
-(death or ending), never `death()` alone.
+(death or ending), never `death()` alone. `screens::on_ending` (after `on_death` in the frame's
+follow) deletes that character's files as `on_death` does and opens the end screen
+(`docs/dev/screens.md`); there is no "keep playing".
 
 **The graveyard** (#1137, `crates/ascmearc/src/graveyard.rs`, design `monster-dread.md` §9.5):
 `on_death` also appends the character to `graveyard.toml` beside `settings.toml` (the config
@@ -153,10 +155,21 @@ folder; portable mode's `ascmearc-data/config`; the web's `localStorage` key
 `level`, `xp` (the experience total at death, #1252; 0 in older entries), `cause` (`stone`, a status id, `starved`, a trap's id, a creature's id, ...),
 `killer`, `place`, `turn`, `age`, `when`, `version`, `gifts` (the profane gifts held at death by talent id, #1809; left out when none; `cause = "profane"` is a character the thirteenth gift took)), through `Backend::append`: the file is
 never rewritten, and the death screen says "Remembered in the graveyard." when the entry went in.
+An ending (`on_ending`) appends a **`[[departed]]`** table instead (`graveyard::Departed`: the
+`[[fallen]]` fields that apply, `name`, `race`, `gender`, `class`, `level`, `xp`, `place`,
+`turn`, `age`, `when`, `version`, and `ending`, the row's id), for a victory and a loss alike
+(design `first-victory.md` §5.5): **the departed are never buried** (`GraveyardStore::dead` reads
+only the fallen) nor named on a statue. The Graveyard screen lists the departed whose row's
+`outcome` is `loss` among the fallen (`graveyard::losses`), each with the row's `record` line;
+winners are kept for their own gallery (#2678), and the end screen says "Remembered in the
+graveyard." only for a loss. A reader from before `[[departed]]` cut the file only at
+`[[fallen]]`, so a departed table fell into the fallen entry before it, which still reads, and
+was ignored (`an_older_reader_ignores_the_departed`).
 Captures and replays keep none unless `--config-dir` names one. **This file is the one
 deliberate exception to version pinning**: its reader (`graveyard::parse`)
 ignores unknown fields, defaults missing ones, and skips an entry it cannot read (each
-`[[fallen]]` table is parsed alone, so half an entry a crashed append left costs only that entry,
+`[[fallen]]` or `[[departed]]` table is parsed alone, the file cut at both headers,
+`graveyard::parse` and `parse_departed`; so half an entry a crashed append left costs only that entry,
 #1573; `a_torn_append_skips_only_its_own_entry`); a field is
 never renamed or re-meant; no format number, no migration. `a_fixture_written_by_0_11_reads`
 pins it, and `the_experience_field_reads_and_defaults` pins `xp` beside it. The main menu's

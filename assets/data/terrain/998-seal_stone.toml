@@ -1,0 +1,13 @@
+# A seal-stone (`world/fixtures/seal.rs`): walking into it strikes it, for good, and every shut
+# seal gate of its mark on the level opens. Solid, as an altar is; no `hardness`. Drawn in its
+# mark's colour.
+[[terrain]]
+id = "seal_stone"
+name = "seal-stone"
+description = "A waist-high block of smooth stone, a sign cut deep into its face."
+announce = true
+stone = true
+glyph = "◉"
+fg = "#c8c0b0"
+ground = "floor"
+walkable = false

@@ -438,7 +438,9 @@ impl World {
                 let lost = (me.mana.max(0) * i32::from(percent) + 99) / 100;
                 me.mana = (me.mana - lost).max(0);
             }
-            MishapEffect::Teleport => self.teleport(player, here, events),
+            MishapEffect::Teleport => {
+                self.teleport(player, here, events);
+            }
             MishapEffect::LoseMark => {
                 let marked: Vec<Stat> = (Stat::ALL.iter().copied())
                     .filter(|&s| self.state.player().stat_marks[s] > 0)
