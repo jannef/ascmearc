@@ -44,7 +44,8 @@ against the number it needs, as in [hitting](combat.md#hitting).
   twilight takes a good deal off what they need.
 - **If you are [invisible](creature-tricks.md#when-you-are-invisible),** your lantern gives no
   light, and a leader with eyes cannot see you. They can only hear you: their edge is the
-  leader's Willpower modifier plus what its [Listen](skills.md#skill-listen) gives, and they need
+  leader's Willpower modifier plus its [Listen](hearing.md#the-hearing-check) (its ears and its
+  [Listen](skills.md#skill-listen) skill), and they need
   the difficulty plus your stalk plus the rain. Cover and the dark do not hide a sound. A leader
   without eyes keeps its usual lookout.
 

@@ -978,8 +978,8 @@ thaw:X,Y,R web:X,Y,R`
   door flag in the save; refused, with no time, without the skill, a closed door that way, or a
   door already wedged; `docs/dev/doors.md`).
 - `listen:E` listens at the closed door east of the player for a turn (the Listen ability, for
-  those trained in Listen: what comes through that door is heard at a threshold lower by
-  Listen's `hearing` and 2; every sound of the turn is told, or that none was; marks Listen;
+  those trained in Listen: the hearing check for what comes by that door gets `[listen]
+  keener` more; every sound of the turn is told, or that none was; marks Listen;
   refused, with no time, without the skill or a closed door that way; `docs/dev/hearing.md`).
 - `ascend`, `descend` take the stairs.
 - `depart` leaves the campaign on an ending's place: the run ends there with the best ending met

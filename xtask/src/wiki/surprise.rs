@@ -154,10 +154,14 @@ const LADDER_VALUES: [u16; 13] = [1, 10, 25, 50, 75, 100, 125, 150, 175, 200, 25
 /// What Stealth and Listen give by value: Hide on the noticing check, Quiet and Listen on the
 /// hearing check.
 pub(super) fn surprise_ladders(content: &Content) -> String {
-    let columns: Vec<_> = [(Effect::Hide, "Hide"), (Effect::Quiet, "Quiet"), (Effect::Listen, "Listen")]
-        .into_iter()
-        .filter_map(|(e, what)| benefit(content, e).map(|b| (what, b)))
-        .collect();
+    let columns: Vec<_> = [
+        (Effect::Hide, "Hide"),
+        (Effect::Quiet, "Quiet"),
+        (Effect::Listen, "Listen"),
+    ]
+    .into_iter()
+    .filter_map(|(e, what)| benefit(content, e).map(|b| (what, b)))
+    .collect();
     if columns.is_empty() {
         return "No skill helps you stay unnoticed or unheard.\n".into();
     }

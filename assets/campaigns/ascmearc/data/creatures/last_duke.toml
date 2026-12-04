@@ -33,7 +33,7 @@ vision = "darkvision"
 sight = 12
 opens_doors = true
 footsteps = 100
-hearing = 12
+ears = 0
 weight = 85000
 budge = "never"
 stats = { strength = 30, dexterity = 20, toughness = 32, intelligence = 24, willpower = 34, presence = 34 }

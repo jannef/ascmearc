@@ -348,7 +348,7 @@ Overworld encounters (#804; `docs/dev/encounters.md`): Spot's and Survival's `lo
 Stealth's `stalk`, and Survival's `evade` are read in `world/levels/encounter.rs` only (the player's
 through `Actor::skill_effect`, a party's lead type's through `Skills::effect`); `Use::Lookout`
 (Spot and Survival) is reported on every lookout there. A resting player's lookout (#807) reads
-Listen's `hearing` (with Keen ears, capped at `MAX_ENCOUNTER_BONUS`) instead and reports
+the player's Listen (`Actor::listen`, capped at `MAX_ENCOUNTER_BONUS`) instead and reports
 `Use::Hear`.
 
 Escape artist (#1015) has no action and no ability row. `Effect::Escape` is read in

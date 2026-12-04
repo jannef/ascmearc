@@ -819,7 +819,8 @@ impl World {
     /// lead that has them miss them (`unseen.rs::invisible_to`; nobody on the road is Seeing), so
     /// the party keeps watch by ear alone, as the resting player does
     /// ([`World::sleepers_lookout`], the sides swapped): the lead's Willpower modifier + its
-    /// Listen's `hearing` (at most [`crate::skills::MAX_ENCOUNTER_BONUS`]; none for a deaf type)
+    /// Listen (its type's `ears` and its Listen's `listen`, at most
+    /// [`crate::skills::MAX_ENCOUNTER_BONUS`]; none for a deaf type)
     /// against `difficulty` + the player's `stalk` + rain. An eyeless lead watches as ever.
     pub(in crate::world) fn their_lookout(&self, lead: CreatureId) -> Option<(i32, i32)> {
         let content = &self.content;
@@ -837,11 +838,10 @@ impl World {
         let willpower = def.stats.modifier(Stat::Willpower);
         let invisible = player.invisible(content);
         if invisible && content.has_eyes(lead) {
-            let ears = match def.hearing {
-                Some(_) => (def.skills.effect(content, Effect::Hearing))
-                    .clamp(0, crate::skills::MAX_ENCOUNTER_BONUS),
-                None => 0,
-            };
+            let ears = def.ears.map_or(0, |ears| {
+                (ears + def.skills.effect(content, Effect::Listen))
+                    .min(crate::skills::MAX_ENCOUNTER_BONUS)
+            });
             return Some((willpower + ears, c.difficulty + stalk + rain));
         }
         let darkvision =
