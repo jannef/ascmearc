@@ -1,269 +1,189 @@
-# Ascmearc — The faithless priest and paladin: gifts of a god, a head start at the altar
+# The faithless priest and paladin (#2811)
 
-Design document for the owner's review (#2811, 2026-12-04), written against `origin/main` at
-a2f1af4bd, after #2810 (PR #2892: every character starts faithless) and assuming the piety scale
-of #2812 (PR #2915: −200 … 0 … 5000; Favoured from 250, Blessed 750, Exalted 1750, Chosen 3250).
-Part of epic #2791 (classes enhance shared systems; the thief, `docs/design/thief.md`, is the
-model). Nothing here is built; §9 cuts it into slices. Every number is data, hidden in the game,
-and stated in the wiki.
+Status: draft for the owner's approval (merging this PR approves it). Part of #2791. A rewrite:
+the first draft added a gift system nobody asked for and was rejected.
 
-**The owner** (2026-12-04, #2810): "for now they start faithless, but we need to think about it".
-The faithless start stays. This design answers what the priest and the paladin do before an
-altar, whether they get a head start, how their faith-bound powers become a shared system, and
-what a faith their class does not fit does to them.
+**Direction (the owner, 2026-12-04):** "just make all baseline abilities work regardless of
+faith. we go back to abilities being bound to good and evil. we will move religion specific stuff
+into gifts from god open to all classes. Basically we want to redesign stuff out of classes, not
+make them more convoluted. remember our goal. classes as backgrounds much like DCSS." And: "paladin
+and priest might have a little too many abilities in their classes going forward. we can just let
+them be whatever and remove troublesome ones."
 
-## Contents
+This design removes code. Faith becomes a choice any character makes at an altar, and the class
+has no part in it.
 
-1. Summary
-2. What is true today
-3. Before the altar
-4. The head start
-5. The gods' gifts: one shared rule
-6. A faith the class does not fit
-7. Backgrounds
-8. Data, language, wiki, docs
-9. Build slices
-10. Open questions for the owner
+## What #2810 added, and what this takes back
 
-## 1. Summary
+#2810 (`957b0a523`) made everyone start faithless. To do that it tied four powers to having a
+faith. Before #2810 everyone had a faith, so only alignment limited these powers:
 
-| Piece | Today (#2810) | Proposed |
+- `ClassActive::faith_bound` (`content/class.rs:754`) and its check in `Ability::unavailable`
+  (`ability.rs:1233`). Without a faith it refuses the paladin's Smite and its three modes, Lay on
+  hands, Holy radiance, Consecrate, Defile and Sanctuary ("you have no god yet").
+- Holy wrath: `holy_wrathed` returns early without a faith (`world/classes/smite.rs:230`).
+- Retribution: `me.faith?` (`smite.rs:298`).
+
+The good-and-evil binding is still in place. The holy gifts' talents carry
+`alignment = { min = "kind" }` (`talents/smite.toml`, `lay_on_hands.toml`, `holy_radiance.toml`,
+the three smite modes, `retribution.toml`). Below Kind, `World::answered`
+(`world/classes/class_ability.rs:323`) makes them do nothing. Retribution checks its own bands
+(`smite.rs:305`). This stays.
+
+## 1. What a faithless priest or paladin can do
+
+**Everything left in their level table** (the trim below). Remove the four faith checks. Each
+power is then limited by alignment only, as before #2810. There is no "Smite of the Dark": an evil
+paladin's Smite goes unanswered, as it always has.
+
+**Consecrate and Defile** are the one entangled case (`world/classes/rite.rs`). Each has a
+**ground half** (lift an unholy room or level; curse the ground) and an **altar half** (make an
+altar your church's). The altar half needs a church by its nature.
+
+Today the faith decides which of the two a character holds (`TalentDef::held_for`,
+`Actor::faith_side`, `rite.rs:146`). It would read the alignment band's side instead
+(`Actor::band(content).side()`, `alignment.rs:162`): Consecrate for Kind or better, Defile for
+Callous or worse, neither for Neutral. Three call sites change: `ability.rs:674`,
+`world/classes/class.rs:134` and `perception/truth.rs:1341`.
+
+What becomes of the altar half is **Q1**.
+
+## The trim
+
+Each class ability is kept or removed, by this rule:
+
+- **Keep** what works faithless with no change, or is sided by alignment already.
+- **Remove** anything faith-entangled or overlapping.
+
+| Ability | Class, level | Verdict |
 |---|---|---|
-| The start | Faithless, every class | **Unchanged** |
-| Before an altar | Priest: spells work, nothing faith-bound before level 9. Paladin: Smite and Lay on hands refused, so a fighter with no class actives | The same, plus Pray's description says how to take up a faith (§3), and the elf, dwarf and gnome paladins get an altar near the start (§3.3) |
-| Head start | None: every score starts at 0 | **At the altar, not at the start**: the faithless priest who takes up a faith starts its score at 200, the paladin at 100. A class's `piety`, read once, by the take-up only (§4) |
-| Faith-bound powers | A hard-coded list (`ClassActive::faith_bound`), the priest's and paladin's alone | **Gifts of a god**: one talent field, `gift = "<standing>"`, beside the built `side`. Anyone with a faith of the gift's side is given it when their standing with their god first reaches that band. The priest and paladin **enhance** it: their level tables give the same talents by level, at any standing (§5) |
-| A faith the class does not fit | Refused at the altar ("This god will not take you in."); goblin and lizardfolk priests closed | **Taken in.** The gifts follow the faith's side: a paladin of the Dark holds no holy gift, a priest of the Big Ones no rite. The class's `faith` field and `closed_by_faith` go (§6) |
-| Backgrounds | — | Always faithless; a head start belongs to the class (later the background) and is paid at the altar (§7) |
+| Mend, Blessing, Cure wounds, Renewal, Silence | priest 1–12 | keep: spells, never read faith |
+| Rebuke, Benison | priest 18, 24 | keep: mana actives, no faith check |
+| Sanctuary | priest 50 | keep: only `faith_bound` tied it to faith |
+| **Communion** | priest 9 | **remove**: it reads the faith (a dark faith's prayers at half price in unholy places, `world/faith/dark_face.rs`). It is religion, and the priest's later prayer discount (below) replaces it |
+| Consecrate, Defile | priest 9, paladin 12 | keep, sided by alignment; the altar half is Q1 |
+| Smite and its three modes, Lay on hands, Retribution | paladin 1–50 | keep: alignment-banded already |
+| Divine grace, Bulwark, Avatar, Holy wrath | paladin | keep: plain passives (Holy wrath falls on the unholy, as before #2810) |
+| Blessing, Brand, Unbinding | paladin | keep: spells |
+| **Purity of body** | paladin 18 | **remove from the paladin**: it overlaps Divine grace (disease). The ascetic keeps it (`classes/05-ascetic.toml:39`) |
+| **Holy radiance** | paladin 40 | **remove**: a light toggle with its own code (`class_ability.rs:244`, `world/creatures/unseen_light_tests.rs`) that overlaps Brand's light, the scroll of light, and Branding smite's mark |
 
-## 2. What is true today
+**Removed:** 3 abilities. Communion's talent, Holy radiance's talent and its `ClassActive`
+variant go; Purity of body loses only its paladin row. Removed powers may return later as god
+gifts.
 
-Checked against code and data at a2f1af4bd.
+## 2. Head start, and steering to faiths
 
-| Fact | Where |
-|---|---|
-| Every run begins faithless; `World::begin` writes `Actor::faith: None` | `docs/dev/faith.md` "The rule" |
-| Praying at a living altar of a faith open to the player takes it up for a cast's time; a closed one is refused free | `world/faith/convert.rs` (`take_up`, `convert`, `takes_in`) |
-| Open faiths: the race's own and its `faiths`, filtered by the class's `faith` (`NeedsFace`: paladin `holy`, priest `any` = holy or dark) | `Content::faiths_open` in `content/faith.rs`; `classes/03-priest.toml`, `06-paladin.toml` |
-| A class the race's own faith fails is closed (no goblin priest: the Big Ones; no lizardfolk priest: the Frogs Beyond) | `close_classes`, `ClassDef::closed_by_faith` |
-| Faith-bound actives (Smite and its three modes, Lay on hands, Holy radiance, Consecrate, Defile, Sanctuary) are refused free while faithless: "You cannot: you have no god yet." | `ClassActive::faith_bound` (`content/class.rs`), `ability.rs` (`Unavailable::Faithless`) |
-| Retribution and Holy wrath do nothing while faithless | `world/classes/smite.rs` (`by.faith.is_none()`, `me.faith?`) |
-| The rite is held only while the faith is of its side, and unlisted otherwise | `TalentDef::side`, `held_for` (`content/talent.rs`); `consecrate.toml` `side = "good"`, `defile.toml` `side = "evil"` |
-| Smite, its modes, Lay on hands and Holy radiance also carry an alignment band (`{ min = "kind" }`): outside it they are used and do nothing | the talent files; `World::answered` (`world/classes/class_ability.rs`) |
-| The priest's levels 1–8 are spells (Mend 1, Blessing and Cure wounds 3), which work faithless | `classes/03-priest.toml`; `talents/mend.toml` (`kind = "spell"`) |
-| The paladin's level 1 is Smite and Lay on hands; nothing else until Divine grace and Blessing at 6 | `classes/06-paladin.toml` |
-| No class piety: #2810 removed the priest's 20 and the paladin's 40 | `docs/dev/piety.md` "The rules" |
-| An answered prayer costs `least = 50` piety (or 5 %); worship gives 10 a day, capped at 100 | `data/prayer.toml`, `data/piety.toml` |
-| Fixed altars: the Mynster's in Cēaptūn (home), Līctūn and two of its crypt floors, the sunken crypt vault; the Glimmering's in Gimmwīc (Dēopgang's 11th floor); the Dark's in the unhallowed chapel vault and Fennmynster below depth 4. Everything else is the free roll (one in thirteen generated altars for each faith) | `levels/*.toml`, `vaults/*.toml`, `data/dungeons/*.toml`, `data/altars.toml` |
-| The level-up table grants a talent at a level; the oath tree grants talents as a count reaches a band (a precedent for granting by a score) | `World::grant_class`; `talents/trees/190-oath.toml` |
-| Piety's band notes are pushed in one place | `World::set_piety` (`world/faith/piety.rs`) |
+**No head start, and no steering.** The class `piety` field went in #2810 and stays gone. The class
+`faith` field ("holy" for the paladin, "any" for the priest, `classes/README.toml`) is removed too.
+With it go:
 
-## 3. Before the altar
+- `NeedsFace`;
+- `ClassDef::closed_by_faith` and `close_classes` (`content/faith.rs:443`);
+- the class argument of `Content::faiths_open` and `convert::takes_in`.
 
-### 3.1 The priest
+Each race then decides what its characters may take up (`races.toml` `faith` and `faiths`), as for
+every class. Two things follow:
 
-Nothing is missing. The priest's first eight levels are spells paid in mana (Mend, Blessing,
-Cure wounds), a mace and buckler, Heal and Knowledge. Its faith-bound talents start at level 9
-(Consecrate, Defile, Communion) and 50 (Sanctuary). A faithless priest plays as it did with a
-faith, minus Pray, which every faithless character lacks.
+- A paladin may take up the Dark where their race allows it, and their Smite still answers only
+  to a Kind heart.
+- The goblin and the lizardfolk can be priests again (**Q2**).
 
-### 3.2 The paladin
+**Removed:**
 
-The paladin loses its two level-1 actives until it kneels. What carries it meanwhile is shared
-and already there: long sword and small shield, hardened leathers, iron helm, gauntlets, Long
-blades 20, Shield bash 10, Intimidate. That is a sound fighter for the walk to an altar. Nothing
-new is added to the class: the fix is that the altar is near (§3.3) and that the game says how
-to take up a faith.
+- 1 class field;
+- 1 type;
+- 1 generated field and its fill;
+- 1 parameter in two functions;
+- `faith_bound` and its check;
+- 2 faith checks in `smite.rs`;
+- 3 abilities (the trim).
 
-### 3.3 Finding the altar
+**Added:** nothing. The rite's side reads the band instead of the faith.
 
-For four of the paladin's seven races the Mynster is near: Cēaptūn is a short walk east of the
-start, and the Mynster is open to the human, the half-elf, the halfling and the half-orc. Three
-are not:
+## 3. May a background start with a faith?
 
-| Race (paladin) | Open faiths | Nearest fixed altar today |
-|---|---|---|
-| Elf | the Elder Light | none: the free roll only |
-| Dwarf | the Spark, the Glimmering | Gimmwīc, Dēopgang's 11th floor |
-| Gnome | the Glimmering, the Spark | Gimmwīc, Dēopgang's 11th floor |
+**No.** Everyone starts faithless (#2810). A faith is taken up by Pray at an altar, and only there.
+Background chapters (`data/background/`) have no faith effect, and none is added.
 
-Proposed: **one fixed altar each for the Elder Light and the Spark in a hand-made level of the
-first hours** (suggested: the Elder Light's at the wood's edge in Holtwīc, the Spark's in
-Cēaptūn; the slice's PR shows the places). This is content, not a rule: the gnome reaches the
-Spark (it is open to them), so two altars cover all three races.
+## 4. Pointing them at an altar
 
-Priests of the dark races (drow, kobold, duergar, ratfolk) are left to the free roll and the
-unhallowed altars of Fyrdelf, Dēopgang and Ūtgang. Their faith-bound talents start at level 9,
-so the wait costs them nothing early.
+**No change.** No class power waits for a faith now, so the priest and the paladin need no push.
+What exists already:
 
-### 3.4 Saying how
+- Pray is listed for everyone, greyed for the faithless.
+- Beside an altar they may take up, Pray says "To pray here is to take up this god's faith."
+  (`fixtures.altar_take_up`).
+- Cēaptūn (`levels/ceaptun.toml:82`) and Līctūn's chapel (`levels/lictun.toml:91`) have the
+  Mynster's altars.
 
-Pray's description, while faithless, becomes one line of data shared by everyone:
-"You have no god yet. Pray at an altar to take up its faith." (`prayer:faithless.description`,
-en and fi). The refusal reason ("you have no god yet") is unchanged. Beside an altar, the built
-`altar_take_up` / `altar_closed` descriptions stand. The class pages in the wiki name, per race,
-the faiths open to it and where their fixed altars are (generated, §8).
+The elf, dwarf and gnome altar gap is still real:
 
-## 4. The head start
+- No fixed altar is the Elder Light's or the Spark's.
+- The Glimmering's is only at Gimmwīc, Dēopgang's bottom (depth 11).
+- Each generated altar is any one faith's one time in thirteen (`altars.toml`).
 
-**The priest and paladin get a head start, paid when they first take up a faith**, not at the
-start. The class's `piety` (back in the class files, new meaning) is the score written for the
-faith taken up by the faithless (`World::take_up`), in place of the 0 it writes now. It is read
-once, because no one becomes faithless again. Heresy's conversion writes the score as it stands,
-as built: a head start there would reward changing gods. The dev action `profess:ID` stays as it
-is.
+It is now a gap in prayer for those races, not in a class. It belongs to the gifts design, not to
+#2811.
 
-| Class | `piety` | What it buys |
-|---|---:|---|
-| Priest | 200 | Five answered prayers (at 200, 150, 100, 50 and 0) before the god falls silent, against one for anyone else; and the road to Favoured (250) is short |
-| Paladin | 100 | Three answered prayers (at 100, 50 and 0) before the god falls silent (a prayer costs 50; a prayer is answered from 0, Unheard starts at −1) |
-| Every other class | 0 | As now (the field defaults to 0) |
+## Later (named, not designed)
 
-Why these numbers: the priest's identity is prayer, so its head start is in prayer. The
-paladin's identity is the smite, which its level table gives at once (§5.3), so its head start
-is small. Both stay below Favoured (250), the first gift band (§5.2): at 250 a holy priest
-would be given Smite and Lay on hands at the altar, and the priest stays weak in a fight
-(`docs/design/priest.md`). No class steers toward a faith: the head start counts for any faith
-taken up.
+- **Gifts from a god**, open to all classes: the religion-specific powers. Candidates are the
+  rite's altar half (if Q1 moves it), Communion, Holy radiance, and anything else that reads
+  `Actor::faith`.
+- **The class enhancers of the shared religion system** (#2791), designed with the gifts:
+  - the priest's prayers cost less, so asking for interventions delays gifts less;
+  - the paladin gains piety some percent faster.
 
-## 5. The gods' gifts: one shared rule
+## Build slices
 
-### 5.1 The rule
+1. **Faith-free powers.** Remove `faith_bound` and its check and the two `smite.rs` checks. Rewrite
+   the faithless cases #2810 added (`convert_tests::the_faith_bound_gifts_wait_for_a_faith`, and
+   the others). Red tests:
+   - `a_faithless_paladin_smites_and_lays_on_hands`: a Kind faithless paladin's Smite hits with
+     its bonus and spends zeal.
+   - `holy_wrath_and_retribution_answer_the_faithless`.
+   - The existing below-Kind "unanswered" cases stay green, as the guard.
 
-A talent may be a **gift**: its file says `gift = "<standing>"` (a band id of `piety.toml`).
-Together with the built `side` (`"good"`, `"evil"`, or none):
+   Wiki: `class-paladin.md`, `prayer.md`.
+2. **The trim.** Remove Communion and Holy radiance (their talents, `ClassActive::HolyRadiance`,
+   their language keys in en and fi, and their tests) and the paladin's Purity of body row. Red
+   test: `the_paladin_and_priest_tables_hold_no_removed_ability`, a content test over
+   `classes/03-priest.toml` and `06-paladin.toml`. Wiki: the class pages and the generated
+   talent tables (`cargo xtask wiki`).
+3. **The rite by alignment.** `held_for` reads the band's side. Red tests:
+   - `a_faithless_kind_priest_lifts_an_unholy_room`;
+   - `a_callous_priest_holds_defile_not_consecrate`;
+   - `a_neutral_priest_holds_neither_rite`;
+   - for Q1, `a_faithless_priest_cannot_take_an_altar` (option a) or `no_rite_takes_an_altar`
+     (option b).
 
-1. **Given**: anyone whose faith is of the gift's side (any faith when it has no side) is given
-   the talent the first time their standing with their god reaches `gift` or better: at a band
-   crossing (`World::set_piety`, where the band note is pushed) and when a faith is taken up or
-   changed (`World::convert`, so a head start at or above a gift's band gives it at once). It is
-   added to the actor's talents as a granted talent of a new tree, `gift` ("What your god has
-   given you."), and said: "Your god gives you {talent}." (`faith.gift_given`, en and fi; a
-   faith may say it its own way in `[faith.words]`).
-2. **Kept**: once given, it stays taken. A standing that falls does not take it back (the bands
-   of favour already answer for that in prayer).
-3. **Held** (built, `TalentDef::held_for`, extended to passives): only while the faith is of
-   its side. A conversion to the other side keeps it taken and stops it, as the rite does now.
-   Passives (Retribution, Holy wrath, Communion) do nothing then: `talent_mods` skips a talent
-   not held.
-4. **Faithless**: a gift the player has taken (only the class route gives one before a faith,
-   §5.3) is listed and refused free with the reason "you have no god yet"; its passive does
-   nothing. A faith of another side: not listed (as the rite is now). This replaces
-   `ClassActive::faith_bound` and the two `faith.is_none()` checks in `smite.rs`: a talent with
-   a `side` or a `gift` is faith-bound, and nothing else is.
+   Docs: `docs/dev/faith.md` "The rite", `rite.rs`'s module docs. Wiki: `class-priest.md`.
+4. **No class in faith.** Remove the class `faith` field, `NeedsFace`, `closed_by_faith`,
+   `close_classes`, and the class argument of `faiths_open` and `takes_in`. Rewrite
+   `convert_tests::an_altar_of_a_faith_closed_to_them_refuses_free` as a race case, and update
+   `heresy.rs`'s docs and `xtask/src/wiki/character.rs`. Red tests:
+   - `a_human_paladin_takes_up_the_dark`;
+   - `a_goblin_may_be_a_priest`.
 
-The alignment bands the holy gifts carry (`{ min = "kind" }`) stay as built: another gate,
-shared already, and not this design's.
+   Docs: `classes/README.toml`, `docs/dev/faith.md`. Wiki: `character.md`.
 
-### 5.2 The rows
+Order: 1 first; 2, 3 and 4 in any order after it. No piety number changes (#2915).
 
-Every faith-bound talent of #2810, as data (the talent files):
+## Open questions for the owner
 
-| Talent | `side` | `gift` (everyone) | Class route (level table, kept) |
-|---|---|---|---|
-| Smite (brings the zeal pool) | good | favoured | paladin 1 |
-| Lay on hands | good | favoured | paladin 1 |
-| Branding smite | good | blessed | paladin 12 |
-| Holy radiance | good | blessed | paladin 40 |
-| Retribution | good | exalted | paladin 25 |
-| Wrathful smite | good | exalted | paladin 32 |
-| Holy wrath | good | exalted | paladin 40 |
-| Banishing smite | good | chosen | paladin 50 |
-| Avatar | good | chosen | paladin 60 |
-| Consecrate | good (built) | blessed | priest 9, paladin 12 |
-| Defile | evil (built) | blessed | priest 9 |
-| Communion with the dark | evil | blessed | priest 9 |
-| Sanctuary | none (any faith) | chosen | priest 50 |
+- **Q1. The rite's altar half.** Making an altar your church's is religion, and needs a faith.
+  - (a) Keep it in Consecrate and Defile for those with a faith, behind today's standing gate.
+    The faithless get the ground half only. No content is lost.
+  - (b) Remove it now. The rite becomes ground-only; `altar_for`, the rite's altar rows, their
+    strain and wrath go. Converting an altar returns as a god gift later.
 
-So a thief of the Mynster who climbs to Favoured smites with zeal, and one of the Howl who
-reaches Blessed may Defile. Zealot (Grit, `needs.talents = ["smite"]`) and the Oath unique read
-the talent, so they open to anyone given Smite. The rows are a starting point: #2796 (priest) and
-#2799 (paladin) may move a row, and the piety retune after #2812 may move the bands.
-
-### 5.3 What the classes enhance
-
-| Class | Enhancement | Like the thief's |
-|---|---|---|
-| Paladin | Its level table gives the holy gifts **by level, at any standing**, from the day it takes up a holy faith; everyone else waits on piety. The head start of 100 | "a better starting rank" |
-| Priest | Its level table gives the rite, Communion and Sanctuary by level. The head start of 200 | "a cheaper version" (prayer) |
-
-No mechanic is the class's alone: every talent above is reachable by anyone of a faith of its
-side, and zeal is everyone's who is given Smite.
-
-## 6. A faith the class does not fit
-
-Proposed: **the class no longer closes a faith.** The class files' `faith` field
-(`NeedsFace`), `ClassDef::closed_by_faith` and `close_classes` go. `faiths_open(race)` is the
-race's own and its `faiths`, for every class; take-up and heresy read it. What a faith gives
-follows from §5's `side`, so a misfit is not refused, it simply holds less:
-
-| Faith taken | Priest holds (faith-bound) | Paladin holds (faith-bound) |
-|---|---|---|
-| Holy (good side: the five Light churches) | Consecrate, Sanctuary | every holy gift by level |
-| Dark (evil side: the Dark and the five dark ones) | Defile, Communion, Sanctuary | none: the holy gifts are taken but **not held**; a fallen knight, a fighter with spells |
-| No side, alien (the Big Ones, the Frogs Beyond) | Sanctuary only (and the Frogs never answer) | nothing |
-
-Who can reach which, with the shipped races: a human paladin may take up the Dark (the human's
-`faiths`), a half-orc paladin the Howl; the goblin and lizardfolk become possible priests (their
-own faiths are of no side); no paladin race has a faith of no side. Spells, Divine grace,
-Purity of body, Bulwark, Blessing, Brand and Unbinding are not faith-bound and work under any
-faith or none. The paladin's `races_not` is untouched (race limits are #2807's).
-
-Heresy: a paladin at the other side's altar now converts like anyone (built today: "none ... for
-a paladin", because no dark church was open to it). Its holy gifts then stop, and it may later
-heresy back.
-
-Why not refuse: refusing is a class-only rule on a shared system. Letting the gifts follow the
-side is the same rule for everyone, and the paladin's choice to fall is a real one.
-
-## 7. Backgrounds
-
-Every character starts faithless, whatever the class or background; no background names a
-faith. The background story may still speak of a minster (`temple_years`, `sent`): a building,
-not a creed (#2810). When classes become backgrounds (0.29.0), a head start moves with the
-`piety` field and is still paid at the altar.
-
-## 8. Data, language, wiki, docs
-
-- **Data**: `classes/03-priest.toml` `piety = 200`, `06-paladin.toml` `piety = 100`
-  (`classes/README.toml` documents the field: written when the faithless take up a faith);
-  the class `faith` field removed; `gift` and `side` on the talent files of §5.2
-  (`talents/README.toml` documents `gift`); the `gift` tree (`talents/trees/`); two fixed
-  altars (§3.3).
-- **Language** (en and fi): `prayer:faithless.description`; `faith.gift_given`; the tree's
-  name and description.
-- **Wiki**: `prayer.md` and `piety.md` (the head start, the gifts by standing), a generated
-  table of the gifts (`xtask/src/wiki/faiths.rs`: talent, side, standing), `class-priest.md`
-  and `class-paladin.md` (the class route, the head start, what a misfit faith holds),
-  `altars-forges-springs.md` "Taking up a faith" (no class refusal), the generated piety start
-  table (now 200 and 100), `TERMS.md` (gift).
-- **Docs**: `docs/dev/faith.md` ("The rule", "Taking up a faith", "Heresy"), `docs/dev/piety.md`
-  (the head start, the gifts), `docs/dev/prayer.md`, the spec sections they name.
-- **Saves**: pinned to the version, no shim.
-
-## 9. Build slices
-
-Each slice is one PR, test-first (`ops/agents/rules.md` "Test first"). S2 comes before S3 and
-S4; S1, S5 and S6 stand alone. S1 needs #2915 merged (its numbers are on that scale).
-
-| Slice | What | Red test (fails on main) |
-|---|---|---|
-| **S1** The head start | Class `piety`, written by `World::take_up` for the faithless; not by heresy or `profess` | `convert_tests::a_priest_takes_up_a_faith_at_their_class_piety` (score 0, wanted 200) and `…a_paladin_…` (0, wanted 100); `heresy_tests::a_conversion_gives_no_head_start`. Replaces `a_priest_or_paladin_converts_with_no_head_start`, whose premise this design changes |
-| **S2** Faith-bound by data | `side = "good"` on the holy gifts, `"evil"` on Communion; faith-bound = has `side` or `gift`; `ClassActive::faith_bound` and the `faith.is_none()` checks go; `talent_mods` skips a talent not held; faithless lists and refuses (§5.1.4) | `class_active_tests::a_holy_gift_is_not_had_under_a_dark_faith`: a paladin with `profess:dark` still has Smite today; `smite_tests::retribution_is_silent_under_a_dark_faith` (it strikes today) |
-| **S3** Gifts by standing | The `gift` field and tree; given at a band crossing and at conversion; kept; said | `gift_tests::a_thief_of_the_mynster_is_given_smite_at_favoured` (no Smite today); `…a_gift_stays_when_the_standing_falls`; `…a_head_start_at_a_gifts_band_gives_it_at_the_altar`; a replay with `piety:` rising, created and verified |
-| **S4** No class closes a faith | Remove the class `faith`, `NeedsFace`, `closed_by_faith`; `faiths_open(race)`; heresy converts a paladin | `convert_tests::a_human_paladin_takes_up_the_dark_and_holds_no_holy_gift` (refused today); `heresy_tests::a_paladin_converts_at_the_other_sides_altar`; `character.rs` goblin priest allowed (refused today). Changes `chargen_screen.rs::a_class_their_peoples_faith_fails_is_not_offered`, whose premise goes |
-| **S5** Saying how | Pray's faithless description | Text only (not test-first): a text snapshot case in `ui/screen_snapshots.rs`, `abilities-faithless` |
-| **S6** Near altars | The Elder Light's and the Spark's fixed altars | `content` test `every_paladin_race_has_an_open_faiths_altar_off_the_dungeons`: fails today for the elf, the dwarf and the gnome |
-
-## 10. Open questions for the owner
-
-1. **The head start: priest 200, paladin 100, paid at the first altar?**
-   Recommendation: yes, as §4.
-2. **Should a class stop closing faiths (§6)?** That lets a human paladin take up the Dark and
-   lose its holy gifts, a paladin turn heretic, and opens the goblin and lizardfolk priests.
-   Recommendation: yes. It is the one rule for everyone that #2791 asks for, and it removes code.
-3. **Once given, does a gift stay when the standing falls (§5.1.2)?** Recommendation: yes,
-   kept while the faith's side holds. Taking it back would make every price paid in prayer cost
-   a power too.
-4. **Two fixed altars near the start, the Elder Light's (Holtwīc) and the Spark's (Cēaptūn)
-   (§3.3)?** Recommendation: yes. Otherwise an elf paladin may play a whole run without Smite.
+  **Recommendation: (a)** until the gifts design lands, then move it. It is the owner's earlier
+  "Consecrate and Defile as they are", and nothing is lost in between.
+- **Q2. The goblin and lizardfolk priest.** This follows from removing `close_classes`.
+  **Recommendation: accept it**, since a class is a background, not a creed. Otherwise add both
+  to the priest's `races_not`, which is one line of data.
+- **Q3. The Neutral character's rite.** With the side read from alignment, a Neutral priest holds
+  neither rite, and a human priest starts Neutral (the priest has no class `alignment`).
+  **Recommendation: accept it**, since it is "bound to good and evil" taken literally, and deeds
+  move a priest off Neutral before level 9. The alternative is that Neutral holds Consecrate.
