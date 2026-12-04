@@ -489,6 +489,15 @@ fn divide(
         .into_iter()
         .filter_map(|(may, cut)| may.then_some(cut))
         .collect();
+        // A cut runs across the whole piece: one that leaves a side under three cells thick
+        // would leave that strip as rock beyond the hole too, cutting rooms off; take one that
+        // does not, if there is one.
+        let thick = |&(vertical, at): &(bool, i32)| match vertical {
+            true => at - min.x >= 3 && max.x - at >= 3,
+            false => at - min.y >= 3 && max.y - at >= 3,
+        };
+        let good: Vec<(bool, i32)> = cuts.iter().copied().filter(thick).collect();
+        let cuts = if good.is_empty() { cuts } else { good };
         // Nothing to cut: the piece lies in the hole.
         let Some(&cut) = rng.pick(&cuts) else {
             return;
@@ -681,7 +690,11 @@ fn join_plan(canvas: &Canvas, rng: &mut Rng, plan: &mut Plan, p: &MinsterParams)
         }
     }
     plan.rooms = rooms;
-    // (A part left out takes its own doors with it.)
+    // (A part left out takes its own doors, and a cloister its arcade and garth, with it: a
+    // pillar left in the rock would fall to rubble no way reaches.)
+    let rooms = &plan.rooms;
+    (plan.pillars).retain(|p| rooms.iter().any(|r| r.contains(*p)));
+    (plan.garths).retain(|g| rooms.iter().any(|r| r.contains(g.0)));
     let doors: Vec<(usize, usize, (Pos, Dir))> = (doors.into_iter())
         .filter(|&(a, b, _)| kept[a] && kept[b])
         .map(|(a, b, at)| (index[a], index[b], at))

@@ -201,6 +201,21 @@ fn the_central_room_holds_the_floors_altar_and_four_corridors_run_from_it() {
     }
 }
 
+/// Every floor is made on its first attempt: a cloister left out as rock takes its arcade with
+/// it (a pillar left behind fell to rubble that no way reaches, and `rejoin` refused the floor).
+#[test]
+fn every_floor_is_made_on_its_first_attempt() {
+    for seed in 1..=12 {
+        for depth in 1..=8 {
+            let id = format!("fennmynster:{depth}");
+            let at = ("ascmearc", seed);
+            let (made, effort) = generate_measured(&CONTENT, at, &id, Default::default());
+            assert!(made.is_ok(), "seed {seed} depth {depth}");
+            assert_eq!(effort.attempts, 1, "seed {seed} depth {depth}");
+        }
+    }
+}
+
 /// The sunken crypt on the bottom, cell for cell as its file draws it (it may not turn).
 #[test]
 fn the_sunken_crypt_is_stamped_whole_on_the_bottom() {

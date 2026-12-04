@@ -389,14 +389,16 @@ was laid first with the vaults fitted beside it. Each quarter draws a **grain** 
 another grain than the one before it, but one time in five) and, with `garth_chance` where it is
 large enough, a **garth**: a cloister walk (15×11 inside) round an arcade of pillars every other
 cell and the open court. The rest is cut by recursive division (`divide`): round each hole (the
-central room, a vault, a garth, walls included) by cuts along its edges, then by random cuts,
+central room, a vault, a garth, walls included) by cuts along its edges (one that leaves both
+sides at least three cells thick when there is one: a cut runs across the whole piece, and a
+thinner strip would stay rock beyond the hole and cut rooms off), then by random cuts,
 across the way the piece is further over its grain, until it is within it; a piece under three
 cells either way stays rock. Then a random vault one floor in five (`vault_chance`), at least two
 cells off the core (the central room, the corridors, the cloisters), the rooms within two cells
 of it left out. **Doors** (`join_plan`): a spanning tree over the rooms of a quarter that share a
 wall (union–find over the pairs in a drawn order), one to three doors from each quarter onto each
 corridor beside it, a door onto the core for a part a vault or the central room cut off (a part
-with none is left as rock), and a door between neighbours without one `loop_chance` % of the
+with none is left as rock, with a cloister's arcade and garth), and a door between neighbours without one `loop_chance` % of the
 time. A room with a door onto a corridor is a chapel 9 in 20, else tombs 6, a store 3, an ossuary
 2; an inner one a store 6 in 10, tombs 3, an ossuary 1; the largest inner room of a quarter (at
 least 7×5) a chapter house one time in two. A door is of the room it leads into from the core
