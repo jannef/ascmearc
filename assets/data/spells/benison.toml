@@ -9,6 +9,7 @@ school = "restoration"
 kind = "heal"
 shape = "burst"
 resolution = "area"
+components = ["verbal"]
 range = 0
 radius = 1
 casts = 2

@@ -8,6 +8,7 @@ school = "necromancy"
 kind = "damage"
 shape = "burst"
 resolution = "area"
+components = ["verbal", "somatic"]
 damage_type = "poison"
 range = 8
 radius = 2

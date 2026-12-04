@@ -9,6 +9,7 @@ school = "restoration"
 kind = "heal"
 shape = "touch"
 resolution = "touch"
+components = ["verbal", "somatic"]
 effect = { heal = "1d3" }
 
 [spell.grows]

@@ -8,6 +8,7 @@ school = "abjuration"
 kind = "buff"
 shape = "self"
 resolution = "auto"
+components = ["verbal", "somatic"]
 effect = { status = "fire_cloaked" }
 
 [spell.grows]

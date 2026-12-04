@@ -107,9 +107,10 @@ where a dungeon favours or bans nothing. "Only" says where it can come at all.
   hundredth as loud, so a fight there is barely heard even next door (see [Hearing](hearing.md)).
   Everyone inside, you and creatures alike, is [Silenced](status-list.md#status-silenced) (see
   [Status effects](status-effects.md)) for as long as they stay and ten seconds after they leave.
-  No [spell](magic.md#the-spells) can be cast, no [scroll](scrolls.md) read, and no
+  No [spell](magic.md#the-spells) that needs words can be cast (a spell of gestures alone still
+  can; see [Components](spellcasting.md#components)), no [scroll](scrolls.md) read, and no
   [voice](hearing.md#throwing-your-voice) thrown. A [wizard](class-wizard.md) and a
-  [kobold shaman](creatures.md#creature-kobold-shaman) fight with sticks in it; a
+  [kobold shaman](creatures.md#creature-kobold-shaman) mostly fight with sticks in it; a
   [thief](class-thief.md) walks through unheard.
 - **Heavy hall.** The stones pull at whatever you carry. Inside, your
   [carrying limit](burden.md#how-much-you-can-carry) is half what it is anywhere else, so a load

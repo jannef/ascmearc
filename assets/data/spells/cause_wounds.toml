@@ -9,6 +9,7 @@ school = "necromancy"
 kind = "damage"
 shape = "touch"
 resolution = "touch"
+components = ["verbal", "somatic"]
 damage_type = "necrotic"
 damage = "2d6"
 

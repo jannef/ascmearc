@@ -10,6 +10,7 @@ school = "enchantment"
 kind = "summon"
 shape = "self"
 resolution = "auto"
+components = ["verbal", "somatic"]
 study_difficulty = 8
 effect = { summon = { creatures = ["wolf"], count = "1", most = 1, minutes = 5 } }
 

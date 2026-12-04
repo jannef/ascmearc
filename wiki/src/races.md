@@ -129,7 +129,7 @@ Invisibility is in the menu's Racial group. It takes no time and no mana, but it
 chant is. You are [Invisible](status-list.md#status-invisible) for two minutes: no creature that
 needs eyes sees you, though they still hear you. Then you cannot fade again for five minutes from
 the moment you faded, and the status bar shows `Invisibility spent` while you wait. While you are
-[Silenced](status-list.md#status-silenced) you cannot fade at all.
+[Raging](status-list.md#status-raging) you cannot fade at all.
 
 Gnomes may also pick *Gnomish illusionist* (below), which makes illusion spells cost a quarter less
 mana.

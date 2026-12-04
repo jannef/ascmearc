@@ -9,6 +9,7 @@ school = "restoration"
 kind = "buff"
 shape = "self"
 resolution = "auto"
+components = ["verbal", "somatic"]
 effect = { status = "renewing" }
 
 [spell.grows]

@@ -36,7 +36,11 @@
 #   attack_cost  what every attack costs while it lasts, in percent of its price, on top of
 #              `cost` (above 0; default 100): 125 a quarter slower. Several multiply
 #   blocks     the actions refused while it lasts, by their ids in actions.toml: ["read"]; an
-#              ability that costs one cannot be used either; "cast" also refuses spending mana
+#              ability that costs one cannot be used either; "cast" refuses every spell and
+#              spending mana
+#   denies     the spell components refused while it lasts, `verbal` or `somatic` (each at most
+#              once): a spell that needs one cannot be cast, the player's or a creature's
+#              (Silenced ["verbal"], Webbed ["somatic"]; the spell components design §4)
 #   flees      true: a creature suffering it runs from the one who gave it (else the nearest foe
 #              it sees) while a step takes it farther away, and fights only when cornered
 #   follows    a status that begins (at one degree) as this one ends, worn off or cured: a rage's

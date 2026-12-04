@@ -23,8 +23,9 @@ blank_scroll_gone = "The blank scroll is gone."
 # A dev action's.
 bolt_needs_a_way = "A bolt needs a way to go: `effect:ID@X,Y>X,Y`, not into a wall."
 bolt_strikes_nothing = "The bolt strikes nothing."
-# `status`: the status that blocks the cast, by its name (`status:<id>`).
-cannot_cast_while = "You are {status:bare}: you cannot cast now."
+# `spell`: the spell refused; `status`: the status that refuses it (one that denies a component
+# the spell needs, or blocks casting), by its name (`status:<id>`).
+cannot_cast_while = "You cannot cast {spell:Bare} while {status:bare}."
 cannot_lead_more = "You cannot lead more than this."
 cannot_make_sense = "You cannot make sense of it."
 # `what`: the item, one of the stack, as the player knows it.

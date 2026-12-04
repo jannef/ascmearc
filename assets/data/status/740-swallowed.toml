@@ -1,4 +1,5 @@
-# Swallowed: engulfing's worst, the nightworm's (§6), twice the harm of a tick.
+# Swallowed: engulfing's worst, the nightworm's (§6), twice the harm of a tick; nothing in a maw is
+# free to cast any spell (the spell components design §4).
 [[status]]
 id = "swallowed"
 name = "Swallowed"
@@ -8,7 +9,7 @@ stacking = "highest"
 eases = 6
 tick = 6
 damage = 4
-blocks = ["step", "shoot", "throw", "read"]
+blocks = ["step", "shoot", "throw", "read", "cast"]
 hold = { check = "strength", difficulty = 14, turns = "2d4" }
 start = "It swallows you whole."
 end = "You cut your way out."

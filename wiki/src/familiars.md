@@ -50,7 +50,7 @@ It is refused, for no time:
 - while her familiar lives, wherever it is;
 - with a hostile in her sight;
 - while a [status](status-effects.md) keeps her from casting
-  ([Silenced](status-list.md#status-silenced), [Raging](status-list.md#status-raging)).
+  ([Raging](status-list.md#status-raging), [Swallowed](status-list.md#status-swallowed)).
 
 A creature coming into view, a blow, or any news breaks the sitting off. The time spent is spent,
 and she may begin again. At its end **the familiar she lost comes back**: the same kind of beast

@@ -9,6 +9,7 @@ school = "evocation"
 kind = "damage"
 shape = "burst"
 resolution = "area"
+components = ["verbal", "somatic"]
 damage_type = "fire"
 range = 10
 radius = 2

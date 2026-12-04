@@ -11,6 +11,7 @@ school = "evocation"
 kind = "damage"
 shape = "cone"
 resolution = "area"
+components = ["verbal", "somatic"]
 damage_type = "fire"
 length = 3
 damage = "2d4"

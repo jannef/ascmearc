@@ -461,7 +461,7 @@ verb = { text = "runtelee", of = "69fc23" }
 you = { text = "runtelet", of = "135124" }
 
 [silence]
-description = { text = "Hiljaisuus laskeutuu sinne, minne tähtäät: kukaan, johon se ulottuu, ei hetkeen voi loitsia, lukea eikä laulaa.", of = "cad866" }
+description = { text = "Hiljaisuus laskeutuu sinne, minne tähtäät: kukaan, johon se ulottuu, ei hetkeen voi lausua loitsua, lukea eikä laulaa.", of = "b59986" }
 
 [silence.cast]
 verb = { text = "lyö", of = "b8fdd1" }

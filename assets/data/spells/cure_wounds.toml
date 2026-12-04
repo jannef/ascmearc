@@ -8,6 +8,7 @@ school = "restoration"
 kind = "heal"
 shape = "touch"
 resolution = "touch"
+components = ["verbal", "somatic"]
 casts = 2
 effect = { heal = "2d6" }
 

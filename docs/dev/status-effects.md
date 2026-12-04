@@ -102,7 +102,7 @@ Buffs, hexes, and cooldowns (#227, design
 (`StatusDef`): `combat` (`CombatBonus { to_hit, damage, dodge, parry }`, the stances' numbers),
 `cost` (percent of every price, above 0, a price of 0 being no time at all: below 100 only a spell's buff on
 its caster may be (and the potion of quickness's Hasted on the player, and Sic 'em's Savage on a companion), `spell_def` refusing a hex's or a damage spell's, so creatures that disturb a rest are never
-hastened and `World::out_of_view_for` stays exact), `auto_critical` (hits are criticals with no confirmation, a degree each: Savage, `world/allies/sic.rs`), `blocks` (`Vec<ActionKind>`, ids from `data/actions.toml`),
+hastened and `World::out_of_view_for` stays exact), `auto_critical` (hits are criticals with no confirmation, a degree each: Savage, `world/allies/sic.rs`), `blocks` (`Vec<ActionKind>`, ids from `data/actions.toml`), `denies` (`Vec<Component>`, the spell components it refuses, `content/spell_component.rs`: Silenced and Engulfed `verbal`, Webbed `somatic`; `Effects::denying`, asked by `Ability::unavailable` for a spell and by `World::affords` for a creature's; the spell components design §4),
 and `follows` (`Option<StatusId>`, resolved after the whole file, `resolve_follows`: no chain back
 to itself; a status with it must end; nothing follows into or out of the disease status,
 checked in `Content::load_diseases`), and `light` (`Option<LightId>`, a light of
@@ -177,7 +177,8 @@ converted into attempt to break free"), trained or not, without Knowledge: `Worl
 `slipping(Strength)` trained, else plain `check_modifier(Strength)`, against `escape`. Made, it
 is removed and `ended` says its `end`, and `None` lets the action go on; failed,
 `Spent::Turn(price_of(kind))` and "You struggle, but you are still {seen}.". Waiting is no
-struggle: bonds ease as their status does. For a blocking status that is neither (Raging, Silenced),
+struggle: bonds ease as their status does. A spell a bond's `denies` refuses (Webbed's gestured
+spells, Blink among them) is no struggle either: it is refused at no time, as a blocked one. For a blocking status that is neither (Raging, Silenced),
 `struggle` returns `None` with no draw and `refuse_blocked` refuses at no time. A creature
 struggles by the same check (#2582): `World::held_back` (`ai.rs::creature_turn`), when its plan
 would step and no hostile holder stands beside it to fight, asks `World::creature_struggles`
@@ -223,9 +224,13 @@ creature's rider that names none has Frightened's `rider_check` by then, Willpow
 (`content/spell_def.rs`), a rod effect (`content/rod.rs`), a drink (`content/potion.rs`), and a
 miscast's or mishap's `status` (`content/learning.rs`). A unique's Spread (`spread.rs`,
 `spread`) passes a hex of fear on by the rule too, at the difficulty of the hex spell that lays
-it (Fear's). Tests: `world/health/fear_tests.rs`, `world/health/fear_sources_tests.rs`, and each source's. A status that blocks `cast` also refuses spending
-mana (`World::spend_mana`) and greys out a class active that costs mana (`Ability::unavailable`).
-Silenced also blocks `song` (Music's songs, `world/skills/song.rs`, #870). A song's statuses
+it (Fear's). Tests: `world/health/fear_tests.rs`, `world/health/fear_sources_tests.rs`, and each source's. A status that blocks `cast` (Raging, Swallowed) refuses every spell, also refuses spending
+mana (`World::spend_mana`), and greys out a class active that costs mana (`Ability::unavailable`).
+Silenced blocks no `cast` (#2818): it denies `verbal`, so only spoken spells are refused, and
+what else is paid in mana goes on while silenced (the dev drain, Knock, Sanctuary, Consecrate and
+Defile, Scribe, Call familiar, the class actives priced as a cast (Lay on hands, Holy radiance,
+Cackle), the sign breaths and Blaze, Pray and an altar's prayer, a rod, Fade, and a creature's
+summons and fading). Silenced blocks `song` (Music's songs, `world/skills/song.rs`, #870). A song's statuses
 (`inspired`, `inspired_greatly`) are `max = 3`, `stacking = "refresh"`: Music adds degrees, and
 degrees are time, the combat bonus stays. The Lullaby (#873) gives `drowsy` (`max = 3`,
 `stacking = "refresh"`) to the hostile hearers who fail its check, caused by the singer.

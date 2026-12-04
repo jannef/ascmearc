@@ -9,6 +9,7 @@ school = "transmutation"
 kind = "hex"
 shape = "burst"
 resolution = "area"
+components = ["verbal", "somatic"]
 range = 8
 radius = 1
 effect = { zone = { kind = "slick", turns = 20 } }

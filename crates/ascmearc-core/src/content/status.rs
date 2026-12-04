@@ -7,7 +7,7 @@
 //! every `eases` seconds), how fast hit points come back while it lasts (`regen`), what it does to
 //! stats from some severity on ([`Penalty`]: a penalty, or a raise), what it does to its
 //! fighting while it lasts ([`CombatBonus`]), how much slower it makes every action (`cost`),
-//! which actions it refuses (`blocks`), the status that follows it as it ends (`follows`), what
+//! which actions it refuses (`blocks`) and which spell components (`denies`), the status that follows it as it ends (`follows`), what
 //! causes it (big hits and criticals, [`Wound`]; a creature's attack, [`OnHit`]), what cures it
 //! (`cured_by`), the light its bearer sheds while it lasts (`light`: Lit), the eyes it lends
 //! (`vision`: a potion's Owl-eyed) and what it makes its sufferer resist (`resist`: a potion's
@@ -523,6 +523,8 @@ struct StatusSpec {
     #[serde(default)]
     blocks: Vec<String>,
     #[serde(default)]
+    denies: Vec<super::Component>,
+    #[serde(default)]
     flees: bool,
     #[serde(default)]
     sleeps: bool,
@@ -647,6 +649,10 @@ pub struct StatusDef {
     /// The actions refused while it lasts, by their kind (`read`: a raging berserker cannot
     /// read); an ability that costs one of them cannot be used.
     pub blocks: Vec<ActionKind>,
+    /// The spell components refused while it lasts (Silenced: `verbal`): a spell needing one of
+    /// them cannot be cast, the player's or a creature's (`spell_component.rs`); `blocks =
+    /// ["cast"]` refuses every spell.
+    pub denies: Vec<super::Component>,
     /// A creature suffering it runs from the one who gave it, or from the nearest foe it sees,
     /// instead of fighting, while a step takes it farther away (Frightened; Hound's bay).
     pub flees: bool,
@@ -773,6 +779,7 @@ impl StatusDef {
             && self.cost == 100
             && self.attack_cost == 100
             && self.blocks.is_empty()
+            && self.denies.is_empty()
             && !self.flees
             && !self.sleeps
             && self.player_turns == 0
@@ -922,6 +929,7 @@ fn resolve(
         return Err("player_turns: only a status that `sleeps` has them".into());
     }
     let blocks = blocks(&spec.blocks)?;
+    let denies = super::spell_component::checked(spec.denies, "denies", false)?;
     let kind = |name: &str| damage(name).ok_or_else(|| format!("unknown damage type `{name}`"));
     let wound = match spec.wound {
         None => None,
@@ -1015,6 +1023,7 @@ fn resolve(
         cost: spec.cost,
         attack_cost: spec.attack_cost,
         blocks,
+        denies,
         flees: spec.flees,
         sleeps: spec.sleeps,
         player_turns: spec.player_turns,

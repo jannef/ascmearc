@@ -187,12 +187,14 @@ fn it_is_refused_without_the_ability_and_while_casting_is_blocked() {
     let mut w = witch("fcall_room", 3);
     lose_familiar(&mut w);
     assert_eq!(reason(&w), None);
-    let silenced = w.content().status_id("silenced").expect("silenced");
+    // A status that blocks casting (Swallowed; Silenced denies only spoken spells, the spell
+    // components design §4).
+    let swallowed = w.content().status_id("swallowed").expect("swallowed");
     let (time, player) = (w.state.time, w.state.player);
-    w.afflict(player, silenced, 1, None, &mut Vec::new());
-    assert_eq!(reason(&w), Some(Unavailable::While(silenced)));
+    w.afflict(player, swallowed, 1, None, &mut Vec::new());
+    assert_eq!(reason(&w), Some(Unavailable::While(swallowed)));
     run(&mut w, "use:call_familiar");
-    assert_eq!(last(&w), "You are still silenced.");
+    assert_eq!(last(&w), "You are still swallowed.");
     assert_eq!(w.state.time, time);
 }
 
