@@ -53,6 +53,7 @@ mod equipment_screen;
 mod fields;
 mod files_screen;
 mod fire_burn;
+mod fire_dabs;
 mod flames;
 mod flinch;
 pub(crate) mod frosted;
