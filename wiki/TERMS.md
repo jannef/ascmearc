@@ -146,9 +146,9 @@ above.
 | Hellegeat, a Pit | `pits.md`, `pits.md#how-a-pit-opens`, `pits.md#floors-that-forget` |
 | A Pit's warden, a sealed Pit | `pits.md#the-warden` |
 | Special room | `special-rooms.md` (a room: its row) |
-| Altars: hallowed, old, unhallowed; a church's altar | `altars-forges-springs.md#altars` |
+| Altars: hallowed, unhallowed, crude, old; whose an altar is | `altars-forges-springs.md#altars` |
 | Praying at an altar, a spent altar | `altars-forges-springs.md#praying-at-an-altar` |
-| Your own altar, a home altar | `altars-forges-springs.md#an-altar-of-your-own-kind` |
+| Your own altar, a home altar | `altars-forges-springs.md#an-altar-of-your-own-faith` |
 | Heresy, apostasy, conversion: praying at the other side's altar | `altars-forges-springs.md#heresy-the-other-sides-altar` |
 | An old altar, the gamble | `altars-forges-springs.md#old-altars` |
 | Re-dedicating an altar, the rite (Consecrate, Defile at an altar) | `altars-forges-springs.md#giving-an-altar-to-your-faith` |

@@ -408,8 +408,9 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
 - `chests`: in the chest hall (every kind of chest, a mimic, and both treasure rooms).
 - `hellegeat`: on the first floor of Pit 1 of Hellegeat, the fiends' branch a `portal` miscast
   opens (its record made at the start: its `<` climbs out to the hub).
-- `shrine`: before three altars, hallowed, old, and unhallowed, to pray at; south, three named
-  for the Mynster, the Hearth, and the Howl, between a good and an evil shrine.
+- `shrine`: before three altars, the Mynster's (hallowed), an old one, and the Weaver's
+  (unhallowed), to pray at; south, three of the Mynster, the Hearth, and the Howl, between a good
+  and an evil shrine.
 - `mausoleum`: in a stone house of twelve plinths and four grave plots (its own burial chain):
   the departed of `--departed` stand on the plinths, the dead of `--fallen` lie in the plots
   (docs/dev/graves.md).

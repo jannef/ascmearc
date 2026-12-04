@@ -160,7 +160,7 @@ color = [220, 180, 90, 0]
 radius = 5
 
 # Altars (data/altars.toml): steady like every magical light; the colour shows the altar's side
-# (gold hallowed, grey old, red unhallowed), placed on its cell.
+# (gold hallowed, grey old, red unhallowed), placed on its cell where its faith has no glow.
 [[light]]
 id = "altar_good"
 color = [240, 190, 80, 0]
@@ -176,8 +176,7 @@ id = "altar_evil"
 color = [240, 50, 40, 0]
 radius = 4
 
-# The churches' altars (data/faiths/ `glow`): an altar a level names for a church glows as that
-# church; the Mynster's is the good altar's gold, the Howl's the evil altar's red.
+# The faiths' altars (data/faiths/ `glow`): an altar of a faith glows as that faith; the Mynster's is the good altar's gold, the Howl's the evil altar's red.
 [[light]]
 id = "altar_hearth"
 color = [250, 140, 70, 0]
@@ -221,6 +220,16 @@ radius = 4
 [[light]]
 id = "altar_old_scales"
 color = [90, 150, 80, 0]
+radius = 4
+
+[[light]]
+id = "altar_frogs"
+color = [170, 210, 150, 0]
+radius = 4
+
+[[light]]
+id = "altar_big_ones"
+color = [190, 110, 60, 0]
 radius = 4
 
 # Light hall crystals: steady colored light.

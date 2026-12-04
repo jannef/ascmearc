@@ -9,52 +9,67 @@ stand beside them. An altar you can stand on: pray there with
 
 ## Altars
 
-Every altar is one of three kinds, and its glow tells which:
+Almost every altar belongs to one [faith](character.md#your-faith). Its glow and its kind tell
+you which side that faith is on:
 
-- a **hallowed altar** glows gold. It is the altar of the goodly [faiths](character.md#your-faith):
+- a **hallowed altar** belongs to one of the goodly faiths:
   [the Mynster](character.md#faith-mynster), [the Hearth](character.md#faith-hearth), [the Spark](character.md#faith-spark),
-  [the Glimmering](character.md#faith-glimmering), and [the Elder Light](character.md#faith-elder-light);
-- an **unhallowed altar** glows red. It is the altar of the wicked faiths: [the Dark](character.md#faith-dark),
+  [the Glimmering](character.md#faith-glimmering), or [the Elder Light](character.md#faith-elder-light);
+- an **unhallowed altar** belongs to one of the wicked faiths: [the Dark](character.md#faith-dark),
   [the Howl](character.md#faith-howl), [the Weaver](character.md#faith-weaver), [the Never-Full](character.md#faith-never-full),
-  [the Reckoner](character.md#faith-reckoner), and [the Old Scales](character.md#faith-old-scales);
+  [the Reckoner](character.md#faith-reckoner), or [the Old Scales](character.md#faith-old-scales);
+- a **crude altar** belongs to a faith of no side: [the Big Ones](character.md#faith-big-ones)
+  or [the Frogs Beyond](character.md#faith-frogs);
 - an **old altar** glows grey. It is worn stone, its carvings rubbed smooth, its god's name long
   lost, and it is no living faith's.
 
-[Look](controls-prompts.md#look-mode) at an altar and the game names its kind. A few altars belong to one church:
-they glow in that church's own colour, and looking at one tells you whose it is. The Mynster in
-Cēaptūn and the Glimmering in Gimmwīc keep their churches' own altars, and more stand in chapels
-and crypts across the land.
+Each faith's altar glows in that faith's own colour, and [looking](controls-prompts.md#look-mode)
+at it tells you whose it is: the Mynster's has a lamp burning before it, the Spark's an anvil
+carved into its face. The Mynster in Cēaptūn and the Glimmering in Gimmwīc keep their churches'
+own altars, and more stand in chapels and crypts across the land.
 
-An altar room's altar belongs to no church. Most dungeons draw its kind as below; a few have
-altars of their own:
+An altar room's altar is drawn by chance: first its kind, then its faith among the faiths of
+that kind. Anywhere else every faith is as likely as any other, and no altar room is old. A few
+dungeons draw their own:
 
 {{#include generated/altar-places.md}}
+
+And so, faith by faith, the share of altar rooms that are that faith's. In a dungeon that draws
+its own, a faith not named in its row never has an altar room there:
+
+{{#include generated/altar-faiths.md}}
+
+Nothing promises you an altar of your own faith in a run. A faith with few believers' altars
+nearby may mean a long search, or none at all.
 
 ## Praying at an altar
 
 Stand on an altar, or beside it, and choose [Pray](abilities.md#ability-pray) from the
-[abilities menu](abilities.md#the-abilities-menu). What happens depends on the altar's kind and
+[abilities menu](abilities.md#the-abilities-menu). What happens depends on whose altar it is and
 your [faith](character.md#your-faith):
 
-- a hallowed altar is the altar of every goodly faith, and an unhallowed altar the altar of every
-  wicked faith. There it is [your own altar](#an-altar-of-your-own-kind);
-- to pray at an altar of the other kind is [heresy](#heresy-the-other-sides-altar);
+- at an altar of your own faith you pray to [your own god](#an-altar-of-your-own-faith);
+- at an altar of the other side it is [heresy](#heresy-the-other-sides-altar): a goodly faith's
+  follower at an unhallowed altar, or a wicked faith's at a hallowed one;
+- at any other faith's altar nothing happens ("This is not your god's altar."). It costs
+  nothing. That is another church of your own side, a crude altar if your faith has a side, or
+  any altar but your own if it has none;
 - an [old altar](#old-altars) is no living faith's: it is a gamble, for anyone.
 
 Beside a living altar, Pray in the menu tells you which it is: "Your god is near here." at your
-own kind, and a warning at the other kind.
+own faith's, a warning at the other side's, and "This is not your god's altar." at any other.
 
 A **spent** altar has gone cold. Pray there and nothing happens ("Whatever listened here has
 stopped."). It costs nothing. A priest or a paladin can wake it for their own faith (see
 [Giving an altar to your faith](#giving-an-altar-to-your-faith)).
 
-### An altar of your own kind
+### An altar of your own faith
 
-At an altar of your own kind you pray to your own god, in your faith's own words, as anywhere
+At an altar of your own faith you pray to your own god, in your faith's own words, as anywhere
 else (see [Prayer](prayer.md)). It takes the time of a spell, and the god answers what ails you
 as it always does. But the altar brings you nearer: the prayer costs only half its
-[price](prayer.md#the-price). A dwarf of the Spark and a sister of the Mynster kneel at the same
-hallowed altar, and each is heard by their own god.
+[price](prayer.md#the-price). A dwarf of the Spark kneels at the Spark's altar, a sister of the
+Mynster at the Mynster's.
 
 Your [standing](piety.md#your-standing) still counts. A god that has gone silent mends nothing
 at its altars either, Shunned or Unheard alike. But there it takes your
@@ -64,9 +79,13 @@ wins back a little of your god's regard, once a day.
 Praying at your own altar never spends it, and never moves your
 [alignment](alignment.md#what-moves-you).
 
+The [Big Ones](character.md#faith-big-ones) hear a goblin only at their own crude altars, and
+there at the full price, never half. The [Frogs Beyond](character.md#faith-frogs) answer no one,
+at their own altar too.
+
 ### Offerings
 
-Drop things on an altar of your own kind and pray there: your god takes what it wants, and its
+Drop things on an altar of your own faith and pray there: your god takes what it wants, and its
 opinion of you rises. Every god takes coin. Each takes other things too, its own.
 
 While something your god takes lies on the altar, Pray there is the offering, not a prayer and
@@ -94,7 +113,7 @@ of a prayer. It costs nothing, adds no [strain](prayer.md#strain), and never bri
 [divine wrath](prayer.md#divine-wrath).
 
 > **Example: a dwarf's offering.** A dwarf of the Spark lays a long sword, 300 copper coins, and
-> a ring on a hallowed altar. The Spark takes the sword, worth 80 gold, and the coins, worth 30.
+> a ring on the Spark's altar. The Spark takes the sword, worth 80 gold, and the coins, worth 30.
 > The 110 gold buys 11 piety and eases 11 strain. The ring lies untouched.
 
 #### The living
@@ -109,7 +128,7 @@ A summoned creature is worth nothing, and no god takes it. No god takes a unique
 named one, or one you escort for a quest. A god that takes no living thing leaves a creature on
 its altar alone.
 
-> **Example: the Howl's due.** A warrior of the Howl finds a kobold asleep on an unholy altar
+> **Example: the Howl's due.** A warrior of the Howl finds a kobold asleep on the Howl's altar
 > and prays beside it. A kobold is level 2, so it is worth 60 gold alive. The Howl counts the
 > living at 150 %: 90 gold, which buys 9 piety.
 
@@ -125,14 +144,13 @@ menu still says "Offerings lie on the altar.": it does not warn you. What offend
 
 A slain spider still counts as a kill against the Weaver, as anywhere.
 
-The Big Ones take their offerings at any living altar, hallowed or unhallowed. They have no side,
-so they take only their own: coins and food. Nothing is taken at the other kind's altar or an
-old one, and a dark priest's [communion](class-priest.md#talent-communion) has no stone to lay
-things on.
+The Big Ones take their offerings only at their own altar. They have no side, so they take only
+their own: coins and food. Nothing is taken at another faith's altar or an old one, and a dark
+priest's [communion](class-priest.md#talent-communion) has no stone to lay things on.
 
 ### Heresy: the other side's altar
 
-To pray at an altar of the other kind is to betray your god: a goodly faith's follower at an
+To pray at an altar of the other side is to betray your god: a goodly faith's follower at an
 unhallowed altar, or a wicked faith's at a hallowed one. Nobody asks whether you are sure. Pray
 there and it is done, whatever your [standing](piety.md#your-standing) and whether or not
 anything ails you. It takes the time of a spell, and nothing is mended. Then, every time:
@@ -147,11 +165,11 @@ anything ails you. It takes the time of a spell, and nothing is mended. Then, ev
 5. If you live, and your god's opinion of you is now 0 or less, the altar's church takes you in.
    Your faith is that church's from then on ("You belong to the dark now.").
 
-Only an altar named for a church can take you in, and only if that church is open to you: it
+Only a church's altar can take you in, and only if that church is open to you: it
 must be your people's own or one of the others open to them (see
 [Your faith](character.md#your-faith)), and your class must allow it. A
 [paladin](class-paladin.md) serves only the Light, so no unhallowed altar ever takes one. Pray at
-any other altar of the other kind and you suffer all the rest, but you keep your god ("Something
+any other altar of the other side and you suffer all the rest, but you keep your god ("Something
 here notices you.").
 
 Your new god thinks of you whatever it thought before: nothing, if you never served it. Your old
@@ -164,15 +182,15 @@ it is gone in 16 hours 40 minutes:
 
 {{#include generated/heresy-road.md}}
 
-An altar of your own kind never takes you in, even one named for another church of your side.
-There is no moving between the churches of one side.
+Another church's altar of your own side never takes you in: praying there does nothing. There
+is no moving between the churches of one side.
 
-The [Big Ones](character.md#faith-big-ones) have no side. At any living altar, hallowed or
-unhallowed, a goblin of the Big Ones prays to them at the full [price](prayer.md#the-price), and
-never commits heresy.
+The [Big Ones](character.md#faith-big-ones) and the [Frogs Beyond](character.md#faith-frogs)
+have no side. A goblin of the Big Ones never commits heresy, and no crude altar is anyone's
+heresy: away from their own altar, nothing happens.
 
-If your faith has no god that answers at all (the [Frogs Beyond](character.md#faith-frogs)), or
-you have no faith, no living altar will take your prayer.
+If your faith has no god that answers at all (the Frogs Beyond), or you have no faith, no living
+altar will take your prayer.
 
 ### Old altars
 
@@ -239,12 +257,11 @@ moment, costs no mana, and nothing happens. Your alignment does not matter.
 Which altars a rite takes:
 
 - **A spent altar**, whatever it was. It wakes as your god's.
-- **An altar of your own side**, of another church or of none. All good gods are one, and all
-  dark gods are one, so this costs nothing more and moves nothing: no deed, no anger. A church's
-  home altar stays a home altar.
+- **An altar of another church of your own side.** This costs nothing more and moves nothing:
+  no deed, no anger. A church's home altar stays a home altar.
 - **An old altar that still answers.** It always becomes your god's, but what lived in it
   answers once: one roll of [divine wrath](prayer.md#divine-wrath).
-- **An altar of the other side**, a church's home altar too. This is an attempt, and it may
+- **An altar of the other side, or a crude altar**, a church's home altar too. This is an attempt, and it may
   fail. Won, the altar is your god's and is no one's home any more; lost, it stands as it was,
   and the mana and the minute are gone. Either way its god strikes back with one roll of divine
   wrath.
@@ -270,8 +287,8 @@ the same way (see [Defiled ground](cursed-and-hallowed.md#defiled-ground)). Taki
 an old altar, or an altar of your own side turns no one.
 
 When it is done, the altar is your church's ("The altar is the Mynster's now."). It glows in your
-church's colour. From then on it is [your own altar](#an-altar-of-your-own-kind), and every faith
-of its side treats it as theirs. It is never a gamble again.
+church's colour. From then on it is [your own altar](#an-altar-of-your-own-faith), and no one else's. It is
+never a gamble again.
 
 Waking a spent altar, taking an old one, or winning one from the other side is a deed: good by
 Consecrate, evil by Defile (see

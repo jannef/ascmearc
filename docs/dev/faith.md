@@ -4,10 +4,11 @@ What a character professes (#2179, slice S1 of `docs/design/prayer.md` §11.1; t
 `docs/design/religions.md`). A new character starts with the faith of their people, the race's
 `faith` (#2566: creation has no faith step), and keeps it on the character. Prayer
 reads it (S2, `docs/dev/prayer.md`): who answers is the faith's face, whether the god hears
-anywhere is its `answers` and `listens`, and it may say the prayer's lines its own way. Its
-**side** says which altars are its faithful's own ("Altars" below, S3), and praying at an altar
-reads the side and the altar's name ("Praying at an altar", S4): at the other side's altar it is
-heresy, which may change the faith in play ("Heresy", T4 of `docs/design/prayer-streamlined.md`).
+anywhere is its `answers` and `listens`, and it may say the prayer's lines its own way. Every
+living altar but an old one **belongs to one faith** ("Altars" below, #2808), and a prayer at an
+altar is answered only at one's own faith's ("Praying at an altar"): at the other side's it is
+heresy, which may change the faith in play ("Heresy", T4 of `docs/design/prayer-streamlined.md`),
+and at any other faith's it is refused.
 The rite, Consecrate for a goodly faith and Defile for a wicked one, gives an altar to the
 player's faith ("The rite", #2197), and a shrine regards the player by their faith's side
 ("Shrines", S5). A temple's speaker greets a faith of the
@@ -24,7 +25,7 @@ other face coldly ("Temples", S6).
 | `world/turn/actor.rs` | `Actor::faith: Option<FaithId>`: set in `World::begin` from `Start::faith`, and changed in play only by heresy's conversion (`world/faith/heresy.rs`); `None` for every creature; saved and hashed, left out while `None` |
 | `perception/truth.rs` | `PerceptionView::own_faith` (the player knows their faith) |
 | `content/lexicon.rs`, `content/data_line.rs` | `faith:<id>`, the name (a proper name with its own article, its label as written: "the Mynster"), and the lines of data `faith:<id>.description`, `faith:<id>.words.<field>`, and `faith:<id>.use.<use>` |
-| `content/altar.rs` | `Altar` (`side`, `faith`, `home`), `Altars` (`data/altars.toml`: `terrain`, `spent`, `weights`, `kind(side)`, `holds`), `AltarKind` (`name`, `description`, `glow`), `AltarWeights` (`pick`, `only`, `of`), `Relation` (own, plain, heresy, gamble), `side_id`; `Content::load_altars`, `altars`, `altar_glow`, `altar_phrase`, `altar_description`, `altar_relation(faith, altar)`, `altar_price(relation)`, `altar_face` |
+| `content/altar.rs` | `Altar` (`side`, `faith`, `home`; `kind`), `AltarKindId` (good, old, evil, crude; `id`), `Altars` (`data/altars.toml`: `terrain`, `spent`, `weights`, `kind`, `kind_of`, `holds`), `AltarKind` (`name`, `description`, `glow`, `face`), `AltarWeights` (`of`), `Relation` (own, other, heresy, gamble), `pick_altar`, `table_total`, `side_id`; `Content::load_altars`, `altars`, `faith_altar`, `altar_table(weights, fixed)`, `altar_glow`, `altar_phrase`, `altar_description`, `altar_relation(faith, altar)`, `altar_price(faith, relation)`, `altar_face` |
 | `content/level.rs` | a legend's `side`, `faith`, `home` (`parse_altar`) and a `[[room]]`'s `faith` on an altar room (`room_altar`): `LevelTemplate::altars`; the record's glow as a placed light |
 | `content/dungeon.rs` | a level's `altars` (weights) and `altar_faith`: `LevelPlan::altars`, `altar_faith` |
 | `content/validate.rs` | `check_altars`: every altar a non-test campaign's level or a vault places has a record |
@@ -69,70 +70,91 @@ a known faith of its own and known others, never its own among them nor one twic
 
 ## Altars
 
-Every altar has a side (`docs/design/prayer.md` §6): **hallowed** (good), **old** (unaligned,
-`Alignment::Neutral`), or **unhallowed** (evil), shown by its glow and named by its kind
-(`altar:<side>` in the lexicon, `altar:<side>.description` for look mode and the feature
-line). A faith's side follows its face (holy good, dark evil, none none) unless its file sets
-`side`; every altar of a faith's side is its faithful's own. The data is `data/altars.toml`
-(the three kinds, the default weights 1:2:1) and the faith files' `glow` and
-`altar_description` (the look of an altar named for the church; a light each in
-`lights.toml`, the Mynster's the hallowed gold, the Howl's the unhallowed red).
+Every altar is of a kind (`docs/design/prayer.md` §6, #2808), shown by its glow and named by it
+(`altar:<kind>` in the lexicon, `altar:<kind>.description` for look mode and the feature line):
+**hallowed** (a goodly faith's, `Alignment::Good`), **unhallowed** (a wicked faith's, `Evil`),
+**crude** (a faith's of no side, the Big Ones' or the Frogs Beyond's: `Neutral` with a faith),
+or **old** (`Neutral`, no faith: no living faith's, the gamble). Every altar of the first three
+**belongs to one faith** (`Altar::faith`), its side the faith's (`Content::faith_altar`; a faith
+of no side's is `Neutral`), and shows its faith's `glow` and `altar_description` (every faith
+file has both; the lights in `lights.toml`). The data is `data/altars.toml` (the four kinds,
+each a `name`, an optional `description` and `glow`, and the `face` a prayer at it is answered
+in for a faith with no face: hallowed holy, unhallowed dark, crude dark; and the default
+weights) and the faith files' `glow`, `altar_description`, and `altar_weight`.
 
 - **The record**: one `Altar` per altar cell on the level, on the `altar` terrain or a
   `spent_altar` (the record stays, so a spent altar remembers what it was). It replaces the
   altar room's side: the room keeps none (`SpecialRoom::side` is the shrine's alone).
 - **Where it comes from**, the first that speaks: a legend entry's `faith` (its side is the
-  faith's; `home` marks its church's own altar) or `side` (`good`, `unaligned`, `evil`); an
-  altar room's `[[room]] side` and `faith` in a level file; a generated altar room's side,
-  drawn by the dungeon level's `altars` weights (one `below(total)` from the map stream, the
-  draw the room always made: 1:2:1 reads a roll as before), named for the level's
-  `altar_faith` when that church is of the side drawn; the minster generator's altar the same
-  way, drawing only when the weights give more than one side (Fennmynster's give one: hallowed
-  and the Mynster's to depth 4, unhallowed and the Dark's below). Load refuses a faith with no
-  side on an altar, a `side` that is not the faith's, `home` without `faith`, a record off an
-  altar terrain, an `altar_faith` whose side the weights never draw, and (`check_altars`) a
-  bare altar in a vault or a non-test campaign's level: the showcase's water garden keeps a
-  record-less prop with the terrain's own `altar_glow`.
-- **The light**: the record's glow (its church's, else its kind's) is placed on the cell
+  faith's; `home` marks its church's own altar) or `side = "unaligned"` (an old altar); an
+  altar room's `[[room]] faith` (or no `faith` and no `side`: an old altar) in a level file; a
+  generated altar room's altar, drawn by `Content::altar_table` (below; one `below(total)` from
+  the map stream, the one draw the room always made); the minster generator's altar the same
+  way, drawing only when the table has more than one entry (Fennmynster's has one: the Mynster's
+  to depth 4, the Dark's below). Load refuses a hallowed or unhallowed altar with no `faith`
+  (`room_altar`: every such altar is a faith's), a `side` that is not the faith's, `home`
+  without `faith`, a record off an altar terrain, an `altar_faith` whose kind the weights never
+  draw, and (`check_altars`) a bare altar in a vault or a non-test campaign's level: the
+  showcase's water garden keeps a record-less prop with the terrain's own `altar_glow`.
+- **The roll** (`Content::altar_table(weights, fixed)`): the kind is drawn by the weights (the
+  dungeon level's `altars`, else `data/altars.toml`'s: hallowed 5, unhallowed 6, crude 2, old
+  0, so each of the thirteen faiths has one free altar in thirteen and no free altar is old),
+  then the faith among the kind's faiths by their `altar_weight` (a faith file's, default 1; 0
+  never), the level's `altar_faith` alone where it is of the kind drawn; an old altar is the
+  kind's only entry. One table, so one roll draws both: an entry weighs its kind's weight times
+  its own times every other drawn kind's sum (cut by their greatest common divisor). The
+  dungeons keep their altars as before: Fennmynster `{ good = 1 }` and the Mynster to depth 4,
+  `{ evil = 1 }` and the Dark below; Cealdhlāw `{ unaligned = 1 }` (old only); Dēopgang,
+  Fyrdelf, and Ūtgang `{ unaligned = 1, evil = 1 }` (old or one of the six wicked faiths).
+  The wiki's `altar-places.md` and `altar-faiths.md` are made from the same table
+  (`xtask/src/wiki/altars.rs`). No faith is promised an altar in a run (the owner, #2808: "do
+  not worry about softlocks here"); the odds are the wiki's.
+- **The light**: the record's glow (its faith's, else its kind's) is placed on the cell
   unless the legend lights it; a spent altar gives none.
 - **What it does**: every altar with a record offers Pray (`LevelState::offer_at`), and what a
   prayer there is follows from the relation ("Praying at an altar" below); one with no record
   (a test level's prop) offers nothing. Altars are walkable: Pray works on one or beside it,
   and a step onto one asks nothing (`ui/step_dialogs.rs`).
-- **Shown**: look mode and the arrival line name an altar by its kind and add its church's
-  `altar_description` when named, else its kind's (`ui/look.rs::lit_altar`,
-  `world/fixtures/feature.rs`); the `rooms` dev layer lists every record (`altar at (x, y):
-  good, mynster, home, spent`).
+- **Shown**: look mode and the arrival line name an altar by its kind and add its faith's
+  `altar_description` (the carvings say whose it is: the player knows an altar's faith by
+  seeing it), else its kind's (`ui/look.rs::lit_altar`, `world/fixtures/feature.rs`); the
+  `rooms` dev layer lists every record (`altar at (x, y): good, mynster, home, spent`).
 
 ### Praying at an altar
 
-S4, the design's §7 (`world/faith/altar.rs`). The Faith group's Pray (`World::pray_action`)
-prays at the altar the player stands on, else the first around them in `Dir::ALL` order, with
-a record, living or spent (`World::prayer_altar`); anywhere else it is the prayer
-(`docs/dev/prayer.md`). The **relation** is `Content::altar_relation(faith, altar)`:
+S4, the design's §7, narrowed by #2808 (`world/faith/altar.rs`). The Faith group's Pray
+(`World::pray_action`) prays at the altar the player stands on, else the first around them in
+`Dir::ALL` order, with a record, living or spent (`World::prayer_altar`); anywhere else it is
+the prayer (`docs/dev/prayer.md`). The **relation** is `Content::altar_relation(faith, altar)`:
 
 | Relation | When | What a prayer does |
 |---|---|---|
 | spent | the cell is `spent_altar` | refused, no time: "Whatever listened here has stopped." (`fixtures.altar_spent`) |
-| `Gamble` | the altar is old (`side` neutral) and the faith's side is not unaligned (no shipped faith's is) | the dead gods' gamble, open to anyone, faith or none: `world/fixtures/pray.rs` (`docs/dev/special-rooms.md` "Altars and prayer"); no lean, no deed |
-| `Own` | the faith's side is the altar's (named for any church of the side, a church's `home` altar too: `Altar::home` reads only for the rite and temples) | the prayer (`World::pray_to`) to their own god in their faith's words and face, the standing asked, at `altar_price(Own)` percent of the price (`prayer.toml` `[place] own = 50`, rounded up); worship with nothing to mend or to a god that does not hear (`docs/dev/prayer.md` "Worship") |
-| `Plain` | a living altar to a faith of no side (the Big Ones), or to no faith | the prayer to their own god in the altar's face (`altar_face`: hallowed holy, unhallowed dark), the standing asked, at the whole price, or worship as at `Own`; the faithless and the Frogs are refused first |
+| `Gamble` | the altar is old (no faith) | the dead gods' gamble, open to anyone, faith or none: `world/fixtures/pray.rs` (`docs/dev/special-rooms.md` "Altars and prayer"); no lean, no deed |
+| `Own` | the altar is the player's own faith's (a church's `home` altar too: `Altar::home` reads only for the rite and temples) | the prayer (`World::pray_to`) to their own god in their faith's words and face (a faith with no face, the Big Ones: the altar kind's `face`, crude dark), the standing asked, at `altar_price` percent of the price: `prayer.toml` `[place] own = 50`, rounded up, but the whole for a faith heard only at its altars (the Big Ones, as before); worship with nothing to mend or to a god that does not hear (`docs/dev/prayer.md` "Worship") |
 | `Heresy` | a living altar of the other side (a faith of side good at an evil altar, or evil at a good one) | heresy (below): never refused for the standing or for nothing to answer |
+| `Other` | any other living altar: another faith's of the player's side, a crude one for a faith of a side, any but their own for a faith of no side | refused, no time: "This is not your god's altar." (`fixtures.altar_not_yours`); Pray's description says the same beside it (`pray_place`) |
 
 Before any living altar's prayer: `living_refusal` (no faith, `Unavailable::Faithless`; a faith
-that `answers = false`, `Unanswered`; a status that blocks casting). At `Own` and `Plain`,
-first, while something the god takes or is offended by lies on the altar's cell (or, for a dark
-god that takes the living, stands on it: an ally or a helpless creature), the prayer is a
-**sacrifice** (`world/faith/sacrifice.rs`, `docs/dev/prayer.md` "Sacrifice"; K2 and K3 of
-`docs/design/sacrifice.md`): at any standing, whatever ails the player. Heresy and the gamble
-touch nothing on the altar. Then, with nothing among the uses held to answer (`World::prayer_problems` over `held_prayer`, the
-band of favour of the player's standing, held wherever the player is heard, so the Big Ones
-hold their Bede at an altar), or at a standing below `heard`, the prayer is **worship**
-(`world/faith/worship.rs`, `docs/dev/prayer.md` "Worship"; K1 of `docs/design/sacrifice.md`):
-never the free refusal or the silence there. The Big Ones have an empty `[faith.piety]`, so a
-score that only prayer, worship, and offerings move: their one prayer at the start of 0, then worship
-back. No living altar is ever spent by a
-prayer.
+that `answers = false`, `Unanswered`, the Frogs Beyond at their own altar too; a status that
+blocks casting). At `Own`, first, while something the god takes or is offended by lies on the
+altar's cell (or, for a dark god that takes the living, stands on it: an ally or a helpless
+creature), the prayer is a **sacrifice** (`world/faith/sacrifice.rs`, `docs/dev/prayer.md`
+"Sacrifice"; K2 and K3 of `docs/design/sacrifice.md`): at any standing, whatever ails the
+player. Heresy and the gamble touch nothing on the altar. Then, with nothing among the uses held
+to answer (`World::prayer_problems` over `held_prayer`, the band of favour of the player's
+standing, held wherever the player is heard, so the Big Ones hold their Bede at their altar), or
+at a standing below `heard`, the prayer is **worship** (`world/faith/worship.rs`,
+`docs/dev/prayer.md` "Worship"; K1 of `docs/design/sacrifice.md`): never the free refusal or the
+silence there. The Big Ones have an empty `[faith.piety]`, so a score that only prayer, worship,
+and offerings move: their one prayer at the start of 0, then worship back. No living altar is
+ever spent by a prayer.
+
+**Finding one's faith's altar**: the churches' own altars (Cēaptūn's and Līctūn's the
+Mynster's, Gimmwīc's the Glimmering's), the vaults that bring one (the shrine and the reliquary
+the Mynster's, the conventicle the Dark's), Fennmynster's, and the free roll. A convert finds
+the church that takes them in the same way: every hallowed and unhallowed altar is named, so
+heresy at any of the other side's altars of a church open to them converts ("Heresy").
 
 ### Heresy
 
@@ -271,8 +293,8 @@ quests, services, and prices are everyone's (Pious's half price unchanged). Test
 
 Every god designed so far is an aspect of one of two powers: the Light's five churches are one
 power seen five ways, and the Dark, the Howl, the Weaver, the Never-Full, the Reckoner, and the
-Old Scales are the other. That is why one hallowed altar hears five churches and one unhallowed
-altar hears six gods. **This shows nowhere** (the owner): no player text, wiki page, dialogue,
+Old Scales are the other. That is why heresy is between the two sides only, and a priest's rite
+takes an altar of another church of its side for free ("The rite"). **This shows nowhere** (the owner): no player text, wiki page, dialogue,
 book, item or altar description, faith name, or line of data says or hints that the wicked gods
 are one, or that the two powers exist. The wiki states the rule as a rule and gives no reason;
 the in-world reason stays what each people believes. A reviewer refuses text that leaks it.
@@ -295,12 +317,16 @@ the race's faith, the closed classes, `check_open`, the spec's JSON without a fa
 `specs_parse_and_print_as_race_gender_class`: a fourth word refused), `ui/chargen_screen.rs`
 (`a_class_their_peoples_faith_fails_is_not_offered`), the dump
 test `stats_show_the_players_scores_and_actors_show_everyones`. Altars: `content/altar_tests.rs`
-(the kinds and weights load, the legend's and the rooms' records and their refusals, a bare
-altar refused in a campaign), `mapgen/altar_tests.rs` (generated records by the weights, a
-dungeon's own weights and `altar_faith`), `world/faith/altar_tests.rs` (own and home by side in
-each faith's words, the half price, the Frogs and the faithless refused at a living altar and
-gambling at an old one, the Big Ones at the plain price and never heretics, the standing at
-one's own altar (worship, not silence), a spent altar, the menu's name and `pray_place`),
+(the kinds, faces, and weights load, the altar table (every faith alike by default, a fixed
+faith alone in its kind, one roll read in order), the legend's and the rooms' records and their
+refusals (an unnamed hallowed or unhallowed altar among them), a bare altar refused in a
+campaign), `mapgen/altar_tests.rs` (generated records by the weights and every faith's light,
+all thirteen faiths over the seeds, a dungeon's own weights and `altar_faith`),
+`world/faith/altar_tests.rs` (own and home by faith in each faith's words, the half price,
+another faith's altar of one's side refused free, the Big Ones only at their own and at the
+plain price, the Frogs refused at their own, the Frogs and the faithless refused at a living
+altar and gambling at an old one, the standing at one's own altar (worship, not silence), a
+spent altar, the menu's name and `pray_place`),
 `world/faith/worship_tests.rs` (worship: `docs/dev/prayer.md` "Tests"), `world/faith/heresy_tests.rs`
 (the 300 down to 0 and never below, 200 strain and one roll in the strain's tier, the alignment
 deed once a prayer, no conversion while regard is left, conversion at 0 and from below with the

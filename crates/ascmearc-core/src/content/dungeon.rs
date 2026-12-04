@@ -97,9 +97,10 @@
 //! temperature = 7
 //! danger = { base = 9, per_depth = 2 }
 //! room_effects = { chance = 40 } # field by field over the template's (below)
-//! altars = { good = 1 }         # the weights an altar room's side is drawn by (good,
-//!                               # unaligned, evil; each default 0); default data/altars.toml's
-//! altar_faith = "mynster"       # the church every generated altar of its side is named for
+//! altars = { good = 1 }         # the weights a generated altar's kind is drawn by (good,
+//!                               # unaligned (old), evil, crude; each default 0); default
+//!                               # data/altars.toml's (content/altar.rs)
+//! altar_faith = "mynster"       # the faith every generated altar of its kind belongs to
 //! dread_one_in = 50
 //! hidden = { id = "way", terrain = "stairs_down", to = "town", name = "The Way" }
 //!                               # a row of one level only: a hidden location on a cell of
@@ -714,9 +715,9 @@ pub struct LevelPlan {
     pub room_odds: RoomOdds,
     /// Its shop odds; `None` without `shops.toml`.
     pub shop_odds: Option<ShopOdds>,
-    /// The weights its altar rooms draw their altar's side by (good, unaligned, evil).
+    /// The weights its generated altars draw their kind by (good, unaligned, evil, crude).
     pub altars: AltarWeights,
-    /// The church its generated altars of that church's side are named for.
+    /// The faith its generated altars of that faith's kind belong to.
     pub altar_faith: Option<FaithId>,
     /// The vaults (ids) it stamps for certain (checked against the vaults by
     /// `Content::load_dungeons`).
@@ -1274,10 +1275,20 @@ impl LevelSpec {
             Some(name) => {
                 let id = (look.faiths.id(name))
                     .ok_or_else(|| format!("`altar_faith`: unknown faith `{name}`"))?;
-                let side = look.faiths.get(id).side;
-                if side.is_none_or(|side| altars.of(side) == 0) {
+                let side = look
+                    .faiths
+                    .get(id)
+                    .side
+                    .unwrap_or(crate::alignment::Alignment::Neutral);
+                let kind = super::Altar {
+                    side,
+                    faith: Some(id),
+                    home: false,
+                }
+                .kind();
+                if altars.of(kind) == 0 {
                     return Err(format!(
-                        "`altar_faith = \"{name}\"`: no altar of its side is drawn here"
+                        "`altar_faith = \"{name}\"`: no altar of its kind is drawn here"
                     ));
                 }
                 Some(id)

@@ -1,28 +1,37 @@
-# Altars (content/altar.rs; docs/dev/faith.md "Altars"): every altar has a side, the kind the
-# player sees by its glow and its words. A hallowed altar (good) is every goodly faith's own, an
-# unhallowed one (evil) every wicked faith's, and an old one (unaligned) nobody's: the old gods'
-# gamble. A level or a vault may name an altar for a church (a legend's `faith`; its side is the
-# faith's), which then glows and reads as that church's (data/faiths/: `glow`,
-# `altar_description`). Every generated altar is unnamed, but where a dungeon level's
-# `altar_faith` names those of its church's side.
+# Altars (content/altar.rs; docs/dev/faith.md "Altars", #2808): every altar but an old one belongs
+# to one faith, and its kind, seen by its glow and named by its words, follows the faith's side: a
+# hallowed altar (good) is a goodly faith's, an unhallowed one (evil) a wicked faith's, a crude one
+# a faith's of no side (the Big Ones, the Frogs Beyond). An old altar (unaligned) is no living
+# faith's: the old gods' gamble. A faith's altar glows and reads as that faith's (data/faiths/:
+# `glow`, `altar_description`).
+#
+# A generated altar draws its kind by the weights below (a dungeon level's `altars` sets its own),
+# then its faith among the faiths of that kind by their `altar_weight` (data/faiths/; a dungeon
+# level's `altar_faith` alone where it is of the kind drawn). An old altar has no faith to draw.
 #
 # Fields:
-#   weights       the weights a generated altar's side is drawn by, good, unaligned, evil (each
-#                 default 0; a dungeon level's `altars` sets its own)
-#   [good], [unaligned], [evil]   the kinds, by side:
+#   weights       the weights a generated altar's kind is drawn by, good, unaligned (old), evil,
+#                 crude (each default 0). Here: five hallowed to six unhallowed to two crude, the
+#                 number of faiths of each, so every faith's altar is as likely; no free altar is
+#                 old
+#   [good], [unaligned], [evil], [crude]   the kinds:
 #     name          how the game names it ("hallowed altar")
-#     description   what look mode says after its name (optional)
-#     glow          the light it gives (lights.toml; default the altar terrain's own)
+#     description   what look mode says after its name where its faith says none (optional)
+#     glow          the light it gives where its faith has none (lights.toml; default the altar
+#                   terrain's own)
+#     face          who answers a prayer at it for a faith with no face of its own (the Big Ones at
+#                   their altar), "holy" or "dark"; none on an old altar
 #
-# A prayer at a living altar of the player's faith's side is their own god's, at half price; at
-# one of the other side it is heresy (prayer.toml); at an old one, the gamble
-# (outcomes/dead_altar.toml).
-weights = { good = 1, unaligned = 2, evil = 1 }
+# A prayer at a living altar of the player's own faith is their own god's, at half price; at one
+# of the other side it is heresy (prayer.toml); at another faith's it is refused; at an old one,
+# the gamble (outcomes/dead_altar.toml).
+weights = { good = 5, evil = 6, crude = 2 }
 
 [good]
 name = "hallowed altar"
 description = "Its light is warm."
 glow = "altar_good"
+face = "holy"
 
 [unaligned]
 name = "old altar"
@@ -33,3 +42,8 @@ glow = "altar_neutral"
 name = "unhallowed altar"
 description = "Its light is the red of old coals."
 glow = "altar_evil"
+face = "dark"
+
+[crude]
+name = "crude altar"
+face = "dark"

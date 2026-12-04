@@ -2,7 +2,7 @@
 //! tests): the regard torn down to 0 and never below, the strain and one wrath roll on every
 //! heretic prayer in the tier the strain gives, the alignment deed once a prayer, no conversion
 //! while regard is left, conversion at 0 and from below on the first prayer, none for the dead,
-//! none at an unnamed altar or for a paladin, no refusal free of time on the way, no roll on a
+//! none at a church closed to them or for a paladin, no refusal free of time on the way, no roll on a
 //! fall into Shunned by sin, and a converted priest's rite swapped by side (`docs/design/defile.md`
 //! §3).
 
@@ -65,8 +65,12 @@ fn darks() -> String {
     "{ terrain = \"altar\", faith = \"dark\" }".into()
 }
 
-fn unnamed(side: &str) -> String {
-    format!("{{ terrain = \"altar\", side = \"{side}\" }}")
+/// An altar of the side `side` of a church no human may hold (the Howl's, the Spark's): it takes
+/// nobody in, so each prayer shows the hit alone. Every hallowed and unhallowed altar is a
+/// church's (#2808).
+fn closed(side: &str) -> String {
+    let faith = if side == "evil" { "howl" } else { "spark" };
+    format!("{{ terrain = \"altar\", faith = \"{faith}\" }}")
 }
 
 fn id(w: &World, faith: &str) -> FaithId {
@@ -108,7 +112,7 @@ fn the_numbers_are_the_files() {
 
 #[test]
 fn the_regard_is_torn_by_300_down_to_0_and_never_below() {
-    // At an unnamed unhallowed altar nobody takes her in, so each prayer shows the hit alone.
+    // At the Howl's altar nobody takes her in, so each prayer shows the hit alone.
     for (from, to) in [
         (1000, 700),
         (650, 350),
@@ -117,20 +121,20 @@ fn the_regard_is_torn_by_300_down_to_0_and_never_below() {
         (0, 0),
         (-80, -80),
     ] {
-        let mut w = at(&unnamed("evil"), "warrior", "mynster", from);
+        let mut w = at(&closed("evil"), "warrior", "mynster", from);
         pray(&mut w);
         assert_eq!(piety(&w, "mynster"), to, "from {from}");
         assert_eq!(
             faith_of(&w),
             Some("mynster"),
-            "an unnamed altar takes nobody"
+            "a closed church takes nobody"
         );
     }
 }
 
 #[test]
 fn every_heretic_prayer_adds_200_strain_and_one_roll_in_the_tier_the_strain_gives() {
-    let mut w = at(&unnamed("evil"), "warrior", "mynster", 1000);
+    let mut w = at(&closed("evil"), "warrior", "mynster", 1000);
     let rows = |w: &World, tier: OutcomeTier| -> Vec<OutcomeDef> {
         let table = w.content.divine_wrath().expect("the wrath table");
         (table.outcomes.iter())
@@ -168,7 +172,7 @@ fn every_heretic_prayer_adds_200_strain_and_one_roll_in_the_tier_the_strain_give
 
 #[test]
 fn the_alignment_deed_follows_the_altar_once_a_prayer_and_no_price_is_taken() {
-    let mut w = at(&unnamed("evil"), "warrior", "mynster", 1000);
+    let mut w = at(&closed("evil"), "warrior", "mynster", 1000);
     pray(&mut w);
     assert_eq!(alignment(&w), -10);
     rested(&mut w);
@@ -177,7 +181,7 @@ fn the_alignment_deed_follows_the_altar_once_a_prayer_and_no_price_is_taken() {
     // Only the 300 a prayer: no prayer's price on top.
     assert_eq!(piety(&w, "mynster"), 400);
     // A wicked heretic at a hallowed altar bends a little toward good.
-    let mut w = at(&unnamed("good"), "warrior", "dark", 50);
+    let mut w = at(&closed("good"), "warrior", "dark", 50);
     pray(&mut w);
     assert_eq!(alignment(&w), 5);
     assert_eq!(piety(&w, "dark"), 0);
@@ -302,12 +306,12 @@ fn a_heretic_the_wrath_kills_is_not_converted() {
 }
 
 #[test]
-fn an_unnamed_altar_or_a_paladin_is_never_taken_in_but_pays_the_hit_and_the_roll() {
-    let mut w = at(&unnamed("evil"), "warrior", "mynster", 0);
+fn a_closed_church_or_a_paladin_is_never_taken_in_but_pays_the_hit_and_the_roll() {
+    let mut w = at(&closed("evil"), "warrior", "mynster", 0);
     pray(&mut w);
     assert_eq!(faith_of(&w), Some("mynster"));
     assert_eq!((w.strain_now(), w.state.progress.wrath), (200, 1));
-    assert!(said_text(&w, "Something here notices you."));
+    assert!(said_text(&w, "Something here growls, and wants you gone."));
     // A paladin holds only a holy faith: the Dark's altar cannot have her.
     let mut w = at(&darks(), "paladin", "mynster", 300);
     pray(&mut w);
@@ -320,7 +324,7 @@ fn an_unnamed_altar_or_a_paladin_is_never_taken_in_but_pays_the_hit_and_the_roll
 fn heresy_asks_nothing_and_is_never_refused_free() {
     // Unhurt (nothing to pray for), Unheard, or tired: each still the act, a cast's time.
     for (piety, strain) in [(500, 0), (-100, 0), (500, 400)] {
-        let mut w = at(&unnamed("evil"), "warrior", "mynster", piety);
+        let mut w = at(&closed("evil"), "warrior", "mynster", piety);
         if strain > 0 {
             let time = w.state.time;
             w.state.progress.prayer = Some(super::pray::Strain {

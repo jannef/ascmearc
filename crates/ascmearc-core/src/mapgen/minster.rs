@@ -22,7 +22,7 @@
 //!    the largest inner room of a quarter is a chapter house one time in two. A door is the
 //!    kind of the room it leads into from the core: stores shut, tombs shut or open, chapels
 //!    open or a bare arch. Each vault entrance is joined to the nearest floor through the rock.
-//! 5. **Fittings**: the floor's altar in the middle of the central room (its side and church by
+//! 5. **Fittings**: the floor's altar in the middle of the central room (its kind and faith by
 //!    the level's `altars` and `altar_faith`), statues at the back of chapels, sarcophagi in
 //!    rows in the tombs (more open the more ruin), the ossuaries' walls of bones, the chapter
 //!    houses' pillar and statues. Each blocking one stands through `place::blocking`, its ways
@@ -876,12 +876,16 @@ fn free_cells(canvas: &Canvas, room: &Room) -> Vec<Pos> {
         .collect()
 }
 
-/// The record of the altar laid at `at`: its side by the level's weights (a draw only when they
-/// give more than one), named for the level's `altar_faith` when of its side; and its glow.
+/// The record of the altar laid at `at`: its kind and faith by the level's weights and
+/// `altar_faith` (a draw only when they give more than one altar, `special::roll_altar`); and
+/// its glow.
 fn lay_altar(canvas: &mut Canvas, rng: &mut Rng, at: Pos) {
-    let (weights, _) = canvas.altar_odds;
-    let side = (weights.only()).unwrap_or_else(|| weights.pick(rng.below(weights.total())));
-    let altar = super::special::generated_altar(canvas, side);
+    let (weights, faith) = canvas.altar_odds;
+    let table = canvas.content.altar_table(&weights, faith);
+    let altar = match table.as_slice() {
+        [(only, _)] => *only,
+        _ => super::special::roll_altar(canvas, rng),
+    };
     if let Some(glow) = canvas.content.altar_glow(&altar) {
         canvas.lights.insert(at, glow);
     }

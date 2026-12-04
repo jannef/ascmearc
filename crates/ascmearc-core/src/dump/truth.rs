@@ -275,7 +275,8 @@ pub(super) fn room_rows(world: &World) -> Vec<String> {
             feature_state(level, content, room)
         ));
     }
-    // Every altar: its side, the church it is named for, its church's own, spent.
+    // Every altar: its kind (`good`, `unaligned`, `evil`, `crude`), its faith, its church's own,
+    // spent.
     for (p, altar) in level.altars() {
         let faith = (altar.faith).map_or(String::new(), |f| format!(", {}", content.faith(f).id));
         let home = if altar.home { ", home" } else { "" };
@@ -284,7 +285,7 @@ pub(super) fn room_rows(world: &World) -> Vec<String> {
             .map_or("", |_| ", spent");
         out.push(format!(
             "altar at {p}: {}{faith}{home}{spent}",
-            crate::content::altar_side_id(altar.side)
+            altar.kind().id()
         ));
     }
     out

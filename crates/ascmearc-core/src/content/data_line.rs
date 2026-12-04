@@ -359,9 +359,9 @@ fn shown_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
             add(faith_altar(&def.id), text);
         }
     }
-    for side in crate::alignment::Alignment::ALL {
-        if let Some(text) = &content.altars().kind(side).description {
-            add(description("altar", super::altar::side_id(side)), text);
+    for kind in super::AltarKindId::ALL {
+        if let Some(text) = &content.altars().kind(kind).description {
+            add(description("altar", kind.id()), text);
         }
     }
     for (_, def) in content.talents().iter() {

@@ -6,6 +6,7 @@ description = "The Light's fallen servant under the black water, says the Mynste
 face = "dark"
 glow = "altar_dark"
 altar_description = "It is the Dark's: a sun half under water is carved on it."
+altar_weight = 1
 
 # The fiends its priests bargain with, and its rooms lifted, which it hates above all.
 [faith.piety]

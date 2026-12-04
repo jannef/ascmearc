@@ -1418,28 +1418,28 @@ fn parse_altar(
     Ok(Some(altar))
 }
 
-/// The altar named for `faith` (an id) and of `side`: a faith's side is the altar's, and a
-/// `side` given beside it must be the same; with neither, an old altar.
+/// The altar of `faith` (an id) and of `side`: a faith's side is the altar's (a faith of no
+/// side's is unaligned, a crude altar), and a `side` given beside it must be the same; with
+/// neither, or `side = "unaligned"` alone, an old altar. A hallowed or unhallowed altar names its
+/// faith (#2808: every living altar but an old one is a faith's).
 fn room_altar(
     content: &Content,
     faith: Option<&str>,
     side: Option<Alignment>,
 ) -> Result<Altar, String> {
     let Some(name) = faith else {
-        return Ok(Altar::of(side.unwrap_or_default()));
+        return match side.unwrap_or_default() {
+            Alignment::Neutral => Ok(Altar::of(Alignment::Neutral)),
+            _ if content.faiths().is_empty() => Ok(Altar::of(side.unwrap_or_default())),
+            _ => Err("a hallowed or unhallowed altar names its `faith`".into()),
+        };
     };
     let id = (content.faiths().id(name)).ok_or_else(|| format!("unknown faith `{name}`"))?;
-    let Some(own) = content.faith(id).side else {
-        return Err(format!("faith `{name}` has no side: no altar is its"));
-    };
-    if side.is_some_and(|s| s != own) {
+    let altar = content.faith_altar(id);
+    if side.is_some_and(|s| s != altar.side) {
         return Err(format!("faith `{name}` is not of the `side` given"));
     }
-    Ok(Altar {
-        side: own,
-        faith: Some(id),
-        home: false,
-    })
+    Ok(altar)
 }
 
 /// A legend entry's named place (`name`, and `note` with it), if it has one; `key` is the

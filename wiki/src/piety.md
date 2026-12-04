@@ -31,8 +31,8 @@ The Frogs Beyond keep no opinion. The Big Ones keep one, but count no deeds: a g
 starts Heard, and once their prayer is spent only [worship](#worship) and
 [offerings](altars-forges-springs.md#offerings) bring them back.
 
-If your god's opinion of you is gone, 0 or less, and you pray at an altar of the other kind
-named for a church that would have you, you leave your god for that church (see
+If your god's opinion of you is gone, 0 or less, and you pray at an altar of the other side
+of a church that would have you, you leave your god for that church (see
 [Heresy](altars-forges-springs.md#heresy-the-other-sides-altar)). Its opinion of you is then
 the one that counts.
 
@@ -84,7 +84,7 @@ god you have pleased stays pleased until you do what it hates.
 
 ## Worship
 
-Pray at an [altar of your own kind](altars-forges-springs.md#an-altar-of-your-own-kind) when
+Pray at an [altar of your own faith](altars-forges-springs.md#an-altar-of-your-own-faith) when
 nothing ails you that your god would mend, and you worship instead ("You worship."). You also
 worship there when your god has gone silent, [Unheard or Shunned](#your-standing): it mends
 nothing, but it takes your worship.
@@ -102,7 +102,7 @@ Above the cap only deeds raise it.
 Worship works however far your god has turned from you. It is the way back from silence, a day
 at a time.
 
-A goblin of the Big Ones worships at any living altar, hallowed or unhallowed. A dark priest in
+A goblin of the Big Ones worships at the Big Ones' own crude altars. A dark priest in
 [communion](class-priest.md#talent-communion) worships in an unholy place too. Anywhere else, a
 prayer with nothing to answer is still refused, and a silent god still says nothing.
 

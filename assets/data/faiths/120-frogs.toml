@@ -5,6 +5,9 @@ name = "the Frogs Beyond"
 description = "The lizardfolk's: the stars are the eyes of great frogs beyond the sky. The Frogs do not notice anyone."
 face = "none"
 answers = false
+glow = "altar_frogs"
+altar_description = "It is the Frogs Beyond's: round eyes are scratched all over it, like stars."
+altar_weight = 1
 
 [faith.words]
 silent = "the Frogs do not answer"

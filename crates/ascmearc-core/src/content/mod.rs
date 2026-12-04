@@ -301,7 +301,9 @@ pub use affix::{
 };
 pub use alignment::{AlignmentRules, BandDef, ByAlignment, Shifts};
 pub use ally::AllyRules;
-pub use altar::{Altar, AltarKind, AltarWeights, Altars, Relation, side_id as altar_side_id};
+pub use altar::{
+    Altar, AltarKind, AltarKindId, AltarWeights, Altars, Relation, pick_altar, table_total,
+};
 pub use anim::GlyphAnim;
 pub use animated::{Animated, AnimatedDef, Body, ID_PREFIX, Line, Numbers, Ramp, SlotLine};
 pub use aura::{Aura, CRY_TURN, Cry, TOUCH_SOURCE, touch_key};

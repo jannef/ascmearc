@@ -1,7 +1,7 @@
 # The shrine: three altars to pray at (the Pray ability, beside one or on it). West a hallowed
-# altar (its glow gold), in the middle an old one (grey), east an unhallowed one (red): each
-# takes its side from its altar room, and the glow shows it. Each prayer takes a minute and may
-# spend its altar; data/outcomes/ has what a prayer draws. South of the hall, a chapel of three
+# altar, the Mynster's (its glow gold), in the middle an old one (grey), east an unhallowed one,
+# the Weaver's (violet): each takes its faith from its altar room, and the glow shows it. A
+# prayer at the old one takes a minute and may spend it; data/outcomes/ has what it draws. South of the hall, a chapel of three
 # altars named for churches, each glowing as its church: the Mynster's (gold), the Hearth's
 # (red-gold), and the Howl's (red). Beside it two shrines of a side (no prayer; they treat
 # whoever stands in them by their side): west a good one (gold), east an evil one (red).
@@ -37,7 +37,7 @@ map = '''
 [[room]]
 effect = "altar"
 area = [0, 0, 8, 6]
-side = "good"
+faith = "mynster"
 
 [[room]]
 effect = "altar"
@@ -46,7 +46,7 @@ area = [9, 0, 17, 6]
 [[room]]
 effect = "altar"
 area = [18, 0, 26, 6]
-side = "evil"
+faith = "weaver"
 
 [[room]]
 effect = "shrine"

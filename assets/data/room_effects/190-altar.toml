@@ -1,6 +1,6 @@
-# An altar room: an altar in its middle, hallowed (good), old (unaligned), or unhallowed (evil),
-# its side drawn by the dungeon level's `altars` weights (data/altars.toml's by default) and shown
-# by its glow (data/altars.toml; `sides` marks that it has one). Pray on or beside any altar
+# An altar room: an altar in its middle, a faith's (hallowed, unhallowed, or crude) or an old one,
+# its kind drawn by the dungeon level's `altars` weights (data/altars.toml's by default), then its
+# faith (data/faiths/ `altar_weight`), and shown by its glow (`sides` marks that it has one). Pray on or beside any altar
 # (world/faith/altar.rs): data/outcomes/dead_altar.toml has what a prayer at an old one draws.
 [[effect]]
 id = "altar"

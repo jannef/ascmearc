@@ -1,4 +1,5 @@
-# Altars by their kind (`altar:<side>`, data/altars.toml): hallowed, old, unhallowed.
+# Altars by their kind (`altar:<kind>`, data/altars.toml): hallowed, old, unhallowed, crude.
+crude = "karkea/15 alttari/6"
 evil = "epä|pyhä/10 alttari/6"
 good = "pyhitetty/1*C alttari/6"
 unaligned = "vanha/9 alttari/6"
