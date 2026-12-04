@@ -136,3 +136,60 @@ fn rooms_floors_are_joined_and_deterministic_and_looped() {
     }
     assert!(looped >= 6, "{looped} floors of 12 with a loop");
 }
+
+/// Every door of a rooms floor opens onto ground, a vault's entrances too (#2772): a vault
+/// stamped on each floor (its chance made certain), laid out with its loops, from showcase
+/// depths:1 to depths:8 over many seeds. With only the spanning tree's corridor joining the
+/// vault, its other entrances opened onto solid rock.
+#[test]
+fn every_door_opens_onto_ground_a_vaults_entrances_too() {
+    let depths = CONTENT.dungeon("depths").expect("depths");
+    let pal = Palette::resolve(&CONTENT).expect("palette");
+    let mut vaults_seen = 0;
+    for depth in 1..=8 {
+        let plan = depths.plan(depth).expect("a floor");
+        let Generator::Rooms(p) = &plan.generator else {
+            continue;
+        };
+        let p = RoomsParams {
+            vault_chance: 100,
+            ..p.clone()
+        };
+        let id = format!("depths:{depth}");
+        let odds = depths.room_odds(depth).expect("odds");
+        let vaults: Vec<&Vault> = (CONTENT.vaults().iter())
+            .filter(|v| !v.pinned && v.stamps_on(depths, depth))
+            .collect();
+        for seed in 0..40 {
+            let size = (plan.width, plan.height);
+            let mut canvas = Canvas::new(&CONTENT, pal, (odds, None), vaults.clone(), size);
+            let needs = Needs {
+                down: true,
+                creatures: &[],
+                key: None,
+                vaults: &[],
+                seals: [0, 0],
+            };
+            let mut rng = crate::rng::Rng::map(seed, &id, 0);
+            let Some(mut rooms) = lay_out(&mut canvas, &mut rng, needs, &p) else {
+                continue;
+            };
+            let Some((_, up)) = place_up(&mut canvas, &mut rng, &rooms) else {
+                continue;
+            };
+            cut_loops(&mut canvas, &mut rng, &mut rooms, up, &p);
+            vaults_seen += rooms.iter().filter(|r| r.vault).count();
+            for (i, room) in rooms.iter().enumerate() {
+                for &(door, out) in &room.doors {
+                    let beyond = door.step(out);
+                    assert!(
+                        canvas.is_passable(beyond),
+                        "{id} seed {seed}: room {i} (vault: {}) has a door at {door} onto rock at {beyond}",
+                        room.vault
+                    );
+                }
+            }
+        }
+    }
+    assert!(vaults_seen >= 100, "only {vaults_seen} vaults stamped");
+}

@@ -9,7 +9,8 @@
 //! 2. Join the rooms along a minimum spanning tree of their centers, so everything is connected,
 //!    and nothing more. A corridor is the cheapest path from a door spot on one room to a door
 //!    spot on the other: bends cost extra and existing corridors are cheap to reuse. Its ends
-//!    become closed doors, open doors, or plain doorways.
+//!    become closed doors, open doors, or plain doorways. A vault entrance the tree left facing
+//!    rock is then joined to the nearest corridor the same way, so none opens onto rock.
 //! 3. The up staircase goes in one room.
 //! 4. Loops, measured from the `<` (`loops.rs`): a short straight passage (up to `loops.reach`
 //!    cells of rock) with a door in each room wall it crosses, where it saves a long walk,
@@ -232,7 +233,39 @@ fn lay_out(canvas: &mut Canvas, rng: &mut Rng, needs: Needs, p: &RoomsParams) ->
             return None;
         }
     }
+    join_entrances(canvas, &rooms)?;
     Some(rooms)
+}
+
+/// Joins each vault entrance the spanning tree left facing rock to the nearest corridor by the
+/// cheapest passage through the rock (#2772), so no entrance opens onto rock; `None` if one
+/// cannot be.
+fn join_entrances(canvas: &mut Canvas, rooms: &[Room]) -> Option<()> {
+    let (floor, void) = (canvas.pal.floor, canvas.pal.void);
+    for room in rooms.iter().filter(|r| r.vault) {
+        for &(door, out) in &room.doors {
+            let start = door.step(out);
+            if canvas.get(start) == floor {
+                continue;
+            }
+            let free = |p: Pos| {
+                canvas.is_inner(p) && !canvas.is_stamped(p) && !rooms.iter().any(|r| r.contains(p))
+            };
+            let cost = |p: Pos| match canvas.get(p) {
+                _ if !free(p) => None,
+                t if t == floor => Some(1),
+                t if t == void => Some(3),
+                _ => None,
+            };
+            let goal = |p: Pos| free(p) && canvas.get(p) == floor;
+            let (w, h) = (canvas.width(), canvas.height());
+            let path = cheapest_path(w, h, &[(start, 0)], cost, goal, 2)?;
+            for p in path {
+                canvas.set(p, floor);
+            }
+        }
+    }
+    Some(())
 }
 
 /// Locks the door of up to `max_locked` rooms that have only one (not the arrival room, not a
