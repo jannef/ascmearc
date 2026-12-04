@@ -54,6 +54,7 @@ mod place;
 mod population;
 mod room_loot;
 mod rooms;
+mod ruin;
 mod shop;
 mod special;
 mod tower;

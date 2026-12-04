@@ -72,9 +72,22 @@ fn altars_stand_inside_their_rooms_with_their_sides_lights() {
 /// A dungeon level's own weights draw only the sides they give, and its `altar_faith` names the
 /// altars of its church's side: Fennmynster's upper floors hallowed and the Mynster's, the
 /// drowned ones unhallowed and the Dark's (its minster generator's altar and its altar rooms).
+/// The vaults that bring an altar of their own church are left out: a random one may fall on any
+/// floor.
 #[test]
 fn a_dungeons_weights_and_church_name_its_altars() {
-    let content = crate::test_support::builtin();
+    let mut files = ContentFiles::builtin();
+    for vault in [
+        "conventicle",
+        "dark_chapel",
+        "reliquary",
+        "ruined_chapel",
+        "shrine",
+        "stone_circle",
+    ] {
+        files.remove(&format!("vaults/{vault}.toml"));
+    }
+    let content = Content::load(&files).expect("content without the altar vaults");
     let faith = |id: &str| content.faiths().id(id);
     let mut seen = [0u32; 2];
     for seed in 0..40 {

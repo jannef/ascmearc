@@ -8,6 +8,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Each level is made from its own random stream. Traps, secret doors, loot, population, dens, and treasure each have a stream of their own, so a level's map is the same whatever is laid on it.
 - Every walkable cell, stair, and door can be reached from the arrival. No level needs a key it does not give. A secret door only hides a way the player can do without. Nothing a generator stands in the way (a chest, a statue, a room's dressing or feature) cuts a way: one that would is moved to the nearest place where it cuts none, or left out. A level that fails these checks is made again.
 - A branch may climb out to the overworld from another branch's floor, or end in a hand-made level.
+- A minster floor is built round one central room, which holds the floor's altar, with four corridors from it to the north, east, south, and west and four quarters of rooms between them, each quarter laid out on its own; a vault the floor names lies in one quarter. Its water rises and its walls fall deeper down, but the central room and the corridors never hold deep water, and the stairs are always joined without a swim.
 - A tower is a branch whose floors go up: from a hand-made clearing, its ground floor, to a hand-made top. Every floor stands on the clearing's footprint, the same stair running through it, divided into rooms and halls between its stairs, and kept by the tower's own folk, who stray nowhere else; danger rises floor by floor (docs/design/wizard-tower.md §8).
 
 ## Vaults

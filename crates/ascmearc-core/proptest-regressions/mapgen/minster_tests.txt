@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc d0d237020134a28488c5d3a3a4f291bd555201e472ac4f11d6ef661c3eaffd0b # shrinks to seed = 17458953790496236220
+cc 3135a7992f09cbda141473630f91cb3d5f1a91445c2aaa03ee5558948cd3c34f # shrinks to seed = 348825187979508773
