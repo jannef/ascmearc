@@ -38,7 +38,7 @@
 #                 "song" (a song sung, whatever it does), "wade" (a step wading through water
 #                 or marsh), "swim" (a Swim check, whatever comes of it), "stroke" (a step in deep
 #                 water, whatever comes of it), "sight" (a creature
-#                 seen for the first time that has not noticed you), "sprung" (a hidden trap
+#                 you notice by the noticing check), "sprung" (a hidden trap
 #                 going off under you, or under a creature you see, half as often), "overhear"
 #                 (a sound that is no news heard while resting or waiting), "listen" (a turn
 #                 spent listening at a closed door, whatever is heard), "dug" (a wall you dig

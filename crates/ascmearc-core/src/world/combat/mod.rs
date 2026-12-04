@@ -24,7 +24,7 @@ mod lurk;
 mod natural;
 mod negate;
 pub(in crate::world) mod nightside;
-pub(in crate::world) mod notice;
+pub(crate) mod notice;
 mod pilfer;
 pub(in crate::world) mod plant;
 pub(in crate::world) mod reflect;
@@ -70,6 +70,7 @@ cfg_if! {
         mod notice_tests;
         mod pilfer_tests;
         mod plant_tests;
+        mod player_look_tests;
         mod protection_tests;
         mod roar_tests;
         mod sear_tests;

@@ -508,6 +508,8 @@ fn unnoticed_it_is_unaware_and_stalkers_eye_says_so() {
     w.apply(&Action::SetVision("darkvision".to_string()));
     put(&mut w, player, 9);
     w.state.actors.get_mut(&k).expect("kobold").noticed.clear();
+    // The player has noticed it: it is shown.
+    crate::test_support::known(&mut w, k);
     assert!(
         w.unaware(k, player),
         "its sight reaches them, but it has not noticed them"

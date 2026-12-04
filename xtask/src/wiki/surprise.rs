@@ -85,15 +85,11 @@ pub(super) fn surprise_rules(content: &Content) -> String {
         out,
         "| How far a shot, a throw, or an attack spell is still a sneak attack | {far} |"
     );
-    let _ = writeln!(
-        out,
-        "| How long you stay aware of a creature you have seen | {} turns |",
-        rules.memory_turns
-    );
     if let Some(notice) = rules.notice {
         let _ = writeln!(
             out,
-            "| How long a creature keeps you in mind once it no longer sees you | {} turns |",
+            "| How long you, or a creature, keep in mind one noticed once out of sight | {} \
+             turns |",
             notice.memory_turns
         );
     }

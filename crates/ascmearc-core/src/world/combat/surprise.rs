@@ -4,10 +4,8 @@
 //! - [`World::unaware`] is the one definition. A creature is unaware of an actor when it does
 //!   not see it now ([`World::sees_now`]: its sight does not reach it, or it has not noticed it,
 //!   `notice.rs`), whatever it hunts; asleep or disguised, whatever it sees.
-//!   The player is unaware of a creature their last perception did not see and they have not
-//!   seen within `memory_turns` turns ([`crate::world::Mind::noticed`], set by [`World::mark_noticed`] in
-//!   the turn pipeline, and by [`World::startle`] for an attacker that caught them unawares: its
-//!   first blow surprises, the next ones do not). It draws nothing.
+//!   The player is unaware of a creature exactly when their noticed set lacks it (`notice.rs`:
+//!   their look, and the blows they strike and suffer). It draws nothing.
 //! - [`World::startle`] is the one place anyone is surprised: by an attack that finds its target
 //!   unaware (`fight.rs::resolve`, `cast.rs::spell_attack`), or by a hidden trap springing under
 //!   its victim (`trap.rs::step_onto_trap`). A sleeper or a disguised mimic is Surprised with no
@@ -131,22 +129,14 @@ impl World {
         creature_unaware(state, content, lights, id, other)
     }
 
-    /// Whether the player has not seen creature `other`: their last perception did not see it,
-    /// and they have not seen it within `memory_turns` turns. Never without the surprise rules.
+    /// Whether the player has not noticed creature `other`: their set lacks it (`notice.rs`).
+    /// Never without the noticing rules.
     fn player_unaware(&self, other: ActorId) -> bool {
-        let Some(rules) = self.content.surprise() else {
-            return false;
-        };
-        let Some(them) = self.state.actors.get(&other) else {
-            return false;
-        };
-        if them.kind != ActorKind::Creature
-            || self.perception().actors().iter().any(|a| a.id == other)
-        {
-            return false;
-        }
-        (them.mind.noticed)
-            .is_none_or(|turn| self.state.turn.saturating_sub(turn) > rules.memory_turns)
+        let (state, content) = (&self.state, &self.content);
+        (state.actors.get(&other)).is_some_and(|them| {
+            them.kind == ActorKind::Creature
+                && !super::notice::knows(state, content, state.player(), them)
+        })
     }
 
     /// Whether creature `id` sees actor `other` now: its eyes see `other`'s cell by creature
@@ -174,45 +164,6 @@ impl World {
             ..
         } = self;
         sight_reaches(state, content, lights, id, other)
-    }
-
-    /// The player has just perceived the world: every creature they see now is one they have
-    /// noticed this turn. Called from `perceive` in the turn pipeline only, never when the
-    /// snapshot is recomputed from a saved state.
-    pub(in crate::world) fn mark_noticed(&mut self) {
-        if self.content.surprise().is_none() {
-            return;
-        }
-        let turn = self.state.turn;
-        let player = self.state.player;
-        let in_view = self.creatures_in_view();
-        // Sighting a creature that has not noticed the player trains Spot, once per sighting.
-        if self.trains(Use::Sight) {
-            let mut first = false;
-            for &id in &in_view {
-                first |= self.player_unaware_before(id) && self.unaware(id, player);
-            }
-            if first {
-                self.train(Use::Sight);
-            }
-        }
-        for id in in_view {
-            if let Some(actor) = self.state.actors.get_mut(&id) {
-                actor.mind.noticed = Some(turn);
-            }
-        }
-    }
-
-    /// Whether the player had not noticed creature `other` before this turn's perception: not
-    /// within `memory_turns` turns (what `noticed` keeps of [`World::player_unaware`]).
-    fn player_unaware_before(&self, other: ActorId) -> bool {
-        let Some(rules) = self.content.surprise() else {
-            return false;
-        };
-        (self.state.actors.get(&other)).is_some_and(|them| {
-            (them.mind.noticed)
-                .is_none_or(|turn| self.state.turn.saturating_sub(turn) > rules.memory_turns)
-        })
     }
 
     /// The Surprised status, if surprise is in the game.
@@ -309,13 +260,6 @@ impl World {
         // A check made, whatever came of it, marks the player's Initiative (training stream).
         if target == player && !helpless && self.trains(Use::Surprise) {
             self.train(Use::Surprise);
-        }
-        // Struck once, the player knows the attacker is there, seen or not: its next blows find
-        // them aware until the memory lapses (`player_unaware`).
-        if target == player
-            && let Some(attacker) = by.and_then(|a| self.state.actors.get_mut(&a))
-        {
-            attacker.mind.noticed = Some(self.state.turn);
         }
         if target == player && made {
             self.train_stat(crate::content::StatUse::KeptWits);

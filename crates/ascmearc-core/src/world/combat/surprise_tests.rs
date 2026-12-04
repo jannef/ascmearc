@@ -31,6 +31,8 @@ pub(super) enum Rules {
     /// The shipped file with this difficulty: 40 fails all but a natural 24, 1 makes all but a
     /// natural 2.
     Difficulty(i32),
+    /// The same with noticing on: the player is unaware of what they have not noticed.
+    Noticing(i32),
     /// No file: nobody is surprised.
     Without,
 }
@@ -41,6 +43,13 @@ pub(super) fn world(ambient: u8, rules: Rules) -> World {
     let path = "data/surprise.toml";
     match rules {
         Rules::Shipped => {}
+        Rules::Noticing(d) => {
+            let text = include_str!("../../../../../assets/data/surprise.toml");
+            files.insert(
+                path,
+                &text.replacen("difficulty = 13", &format!("difficulty = {d}"), 1),
+            );
+        }
         Rules::Difficulty(d) => {
             let text = include_str!("../../../../../assets/data/surprise.toml");
             // Nobody slips past anyone here (`slip_tests.rs`): a creature in the dark sees.
@@ -104,39 +113,45 @@ fn after_a_check(w: &World) -> u64 {
 }
 
 #[test]
-fn the_player_is_unaware_of_what_they_have_not_seen_lately() {
+fn the_player_is_unaware_of_what_they_have_not_noticed() {
     let mut w = world(120, Rules::Shipped);
     let player = w.state.player;
     let far = goblin(&w, 8);
     for id in [goblin(&w, 2), far] {
         lull(&mut w, id);
     }
+    let key = w.state.actors[&far].key.clone();
     assert!(w.unaware(player, far), "behind the wall, never seen");
-    assert!(!w.unaware(player, goblin(&w, 2)), "in plain sight");
-    // Brought into view, it is noticed this turn.
+    assert!(
+        !w.unaware(player, goblin(&w, 2)),
+        "beside them in the light: noticed at their first look"
+    );
+    // Brought into view in the light, 2 cells off, it is noticed this turn: needed 4 + 1 − 2 − 4
+    // (Dexterity, distance, light 120), under the least throw.
     w.state.actors.get_mut(&far).expect("goblin").pos = Pos::new(3, 1);
     w.apply(&Action::Wait);
     let turn = w.state.turn;
-    assert_eq!(w.state.actors[&far].mind.noticed, Some(turn));
-    // Out of sight again, it is remembered for `memory_turns` turns, and no longer.
+    assert_eq!(w.state.player().noticed.get(&key), Some(&turn));
+    // Out of sight again, it is kept for `memory_turns` turns, and forgotten at the next look.
     w.state.actors.get_mut(&far).expect("goblin").pos = Pos::new(8, 2);
     w.apply(&Action::Wait);
     assert_eq!(
-        w.state.actors[&far].mind.noticed,
-        Some(turn),
+        w.state.player().noticed.get(&key),
+        Some(&turn),
         "not seen again"
     );
-    assert!(!w.unaware(player, far), "seen a turn ago");
-    w.state.turn = turn + 20;
+    assert!(!w.unaware(player, far), "noticed a turn ago");
+    w.state.turn = turn + 19;
+    w.apply(&Action::Wait);
     assert!(!w.unaware(player, far), "twenty turns ago");
-    w.state.turn = turn + 21;
+    w.apply(&Action::Wait);
     assert!(w.unaware(player, far), "forgotten");
     // Without the rules the player is never unaware, and notices nothing.
     let mut w = world(120, Rules::Without);
     let far = goblin(&w, 8);
     assert!(!w.unaware(player, far));
     w.apply(&Action::Wait);
-    assert!(w.state.actors.values().all(|a| a.mind.noticed.is_none()));
+    assert!(w.state.player().noticed.is_empty());
 }
 
 #[test]
@@ -212,7 +227,7 @@ fn sleepers_and_mimics_are_surprised_with_no_check_and_no_word() {
 #[test]
 fn a_creature_out_of_the_dark_takes_the_player_by_surprise() {
     // In the dark the goblin sees the player (darkvision) and the player sees nothing.
-    let mut w = world(0, Rules::Difficulty(40));
+    let mut w = world(0, Rules::Noticing(40));
     w.apply(&Action::Wait);
     let said = texts(&w);
     let at = said.iter().position(|t| t == "You are taken by surprise!");
@@ -232,7 +247,7 @@ fn a_creature_out_of_the_dark_takes_the_player_by_surprise() {
         w.surprised(player)
     );
     // Made, the player keeps their wits, said before the attack's line.
-    let mut w = world(0, Rules::Difficulty(1));
+    let mut w = world(0, Rules::Noticing(1));
     w.apply(&Action::Wait);
     let said = texts(&w);
     let at = said
@@ -372,7 +387,7 @@ fn an_attack_on_the_unaware_is_rolled_flat_footed_and_surprises() {
 fn an_unseen_archer_surprises_once_until_the_memory_lapses() {
     // In the dark the player never sees the goblin (asleep: it takes no turn of its own); its
     // shots are struck at them straight.
-    let mut w = world(0, Rules::Difficulty(40));
+    let mut w = world(0, Rules::Noticing(40));
     let (player, archer) = (w.state.player, goblin(&w, 2));
     lull(&mut w, archer);
     let surprise = surprised_status(&w);
@@ -395,15 +410,18 @@ fn an_unseen_archer_surprises_once_until_the_memory_lapses() {
     assert!(w.unaware(player, archer));
     assert!(shoot(&mut w), "the first shot out of the dark");
     let turn = w.state.turn;
+    let key = w.state.actors[&archer].key.clone();
     assert_eq!(
-        w.state.actors[&archer].mind.noticed,
-        Some(turn),
+        w.state.player().noticed.get(&key),
+        Some(&turn),
         "struck, they know"
     );
     assert!(!shoot(&mut w), "the next shot finds them aware");
-    w.state.turn = turn + 20;
-    assert!(!shoot(&mut w), "twenty turns on, still");
-    w.state.turn = turn + 21;
+    // Unseen in the dark, it lapses at the look `memory_turns` turns on.
+    w.state.turn = turn + 19;
+    w.apply(&Action::Wait);
+    assert!(!w.unaware(player, archer), "twenty turns on, still");
+    w.apply(&Action::Wait);
     assert!(w.unaware(player, archer), "forgotten");
     assert!(shoot(&mut w), "surprised again");
 }
@@ -432,7 +450,6 @@ fn no_draws_while_nothing_is_unaware() {
     // Only what the player noticed differs.
     let mut state = with.state.clone();
     for actor in state.actors.values_mut() {
-        actor.mind.noticed = None;
         actor.noticed.clear();
     }
     assert_eq!(state.hash(), without.state.hash());
@@ -489,7 +506,7 @@ fn struck_in_the_dark(w: &mut World, hair_trigger: bool) -> Vec<ActorId> {
 
 #[test]
 fn hair_trigger_answers_a_made_check_with_a_blow() {
-    let mut w = world(0, Rules::Difficulty(1));
+    let mut w = world(0, Rules::Noticing(1));
     let (player, id) = (w.state.player, goblin(&w, 2));
     assert_eq!(struck_in_the_dark(&mut w, true), [id], "its attack goes on");
     assert!(!w.surprised(player), "the check was made");
@@ -514,17 +531,17 @@ fn hair_trigger_answers_a_made_check_with_a_blow() {
 #[test]
 fn no_blow_without_the_talent_a_made_check_or_an_attacker_beside() {
     // Without Hair trigger.
-    let mut w = world(0, Rules::Difficulty(1));
+    let mut w = world(0, Rules::Noticing(1));
     let id = goblin(&w, 2);
     assert_eq!(struck_in_the_dark(&mut w, false), [id]);
     assert_eq!(answers(&w), 0);
     // The check failed: the player is Surprised and strikes nothing.
-    let mut w = world(0, Rules::Difficulty(40));
+    let mut w = world(0, Rules::Noticing(40));
     assert_eq!(struck_in_the_dark(&mut w, true), [id]);
     assert!(w.surprised(w.state.player));
     assert_eq!(answers(&w), 0);
     // An archer behind the wall: not beside.
-    let mut w = world(0, Rules::Difficulty(1));
+    let mut w = world(0, Rules::Noticing(1));
     let (player, far) = (w.state.player, goblin(&w, 8));
     w.player_mut().talents.take("hair_trigger", None);
     let profile = w.state.actors[&far].melee(&w.content);
@@ -546,7 +563,7 @@ fn no_blow_without_the_talent_a_made_check_or_an_attacker_beside() {
 fn hair_trigger_may_cut_the_attacker_down_before_it_strikes() {
     // Some fate fells the goblin with the answering blow: its own attack is never rolled.
     let felled = (0..200).find_map(|seed| {
-        let mut w = world(0, Rules::Difficulty(1));
+        let mut w = world(0, Rules::Noticing(1));
         w.state.seed = seed;
         let (player, id) = (w.state.player, goblin(&w, 2));
         w.player_mut().talents.take("hair_trigger", None);

@@ -264,8 +264,9 @@ impl World {
                 }
                 How::Hail | How::Hunt => {}
             }
-            // The player knows they are there, seen or not.
-            x.mind.noticed = Some(turn);
+            // The player knows they are there, seen or not (their noticed set, `notice.rs`).
+            let key = x.key.clone();
+            self.player_mut().noticed.insert(key, turn);
         }
         self.perceive(events);
         if how == How::Ambushed {

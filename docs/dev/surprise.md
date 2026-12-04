@@ -9,7 +9,7 @@ Keep it current with the code, as CLAUDE.md says.
 ## Modules and data
 
 - `assets/data/surprise.toml`, `content/surprise.rs`: `SurpriseRules` (`[surprise]`'s `status`,
-  `difficulty`, `memory_turns`, `no_vitals`; `[sneak]`'s `multiplier`, `no_vitals_less`,
+  `difficulty`, `no_vitals`; `[sneak]`'s `multiplier`, `no_vitals_less`,
   `missile_reach`; `notice`), `Content::surprise()`. `[notice]` is `NoticeRules` (`None` with
   `enabled = false`: nobody hides), with the two pure terms the wiki reads too:
   `distance(cells, beacon)` and `light(brightness, threshold, beacon)`. Optional: without it
@@ -36,12 +36,8 @@ Keep it current with the code, as CLAUDE.md says.
     ability at level 2 since #788). `World::sees_now(id, other)` is the rules of sight
     (`sight_reaches`, `World::sight_reaches`) and `notice::knows` (noticed, or not hostile);
     every rule that asks whether a creature sees someone asks it. The player
-    (`player_unaware`): the attacker is not among `perception().actors()` and its
-    `Mind::noticed` is `None` or more than `memory_turns` turns before `WorldState::turn`;
-    never without the rules.
-  - `World::mark_noticed`: called from `perceive` right after `Perception::compute`, sets
-    `noticed = Some(turn)` on each creature in view. Never from `from_state` (a loaded save's
-    perception is recomputed without writing state). Before it sets `noticed`, a creature in view that the player had not noticed within `memory_turns` and that is `unaware` of the player marks Spot once (`Use::Sight`).
+    (`player_unaware`, #2657): exactly when the player's own `Actor::noticed` lacks the
+    creature (`notice::knows`); never without the rules.
   - `World::startle(target, by, events)`: the one place anyone is surprised. A sleeper or a
     disguised mimic: `afflict(surprised)` with no check and no word. Else the initiative check
     (`check::check`: Dexterity modifier + `talents.check(Dexterity)` + `initiative_bonus` + the
@@ -53,9 +49,8 @@ Keep it current with the code, as CLAUDE.md says.
     whether the attacker still stands, and `resolve` and `spell_attack` stop when it does not.
     `caught_by` startles only a target that had not noticed the attacker (`World::has_noticed`;
     a sleeper and a disguised mimic always): one that had and only lost sight of it is struck
-    unaware with no check (the design's §7.2, until the thief design retires the check). When the player is the one
-    caught, the attacker's `noticed` becomes the turn (the second place it is set; never on
-    load). The messages (below).
+    unaware with no check (the design's §7.2, until the thief design retires the check). The
+    messages (below).
   - `World::off_guard(id)`: whether the actor suffers a status with `flat_footed = true` in
     data (`StatusDef::flat_footed`, `Effects::flat_footed`; Surprised and Stunned, the ascetic's
     Stunning strike, #848). Every flat-footed hook reads this field, never the id `surprised`:
@@ -83,8 +78,22 @@ Keep it current with the code, as CLAUDE.md says.
   `forget` (at each look: lapsed entries, `memory_turns`, and keys not on the level go),
   `World::has_noticed`, `World::attack_noticed` (from `fight.rs::resolve` and
   `cast.rs::spell_attack`: the target notices the attacker, and every hostile creature whose
-  sight reaches it), `World::set_waited`. The player's own look and set are the next slice's
-  (#2657): here the player is a hider only.
+  sight reaches it; the player's half, `player_notices_attack`: the player notices whom they
+  attack, who attacks them, and an attacker in `Perception::reached`; one they noticed only by
+  its blow on them goes in `World::struck_unnoticed`, not saved, and `perceive_events` tells its
+  blow and its spell as unseen, "Something hits you.", cleared after), `World::set_waited`.
+  **The player's look** (#2657), `World::player_looks`, from `perceive.rs::look_round`: after
+  `Perception::compute`, `forget`, then each actor in `Perception::reached` (on a cell the
+  player's own eyes see, `Seeing::by_eye`, not Blood scent's or the bond's, and not missed by
+  their eyes, `unseen::eyes_miss`) is refreshed if noticed, put in the set with no check if not
+  hostile (so a shopkeeper who turns on the player stays in view; `passive`'s busy term counts
+  hostile entries only), else checked for with the player's `state.eyes` (once a turn for each:
+  `World::player_missed`, not saved, holds the turn and those missed, so a no-time action's
+  perception makes no second check); each noticed by the check marks Spot (`Use::Sight`).
+  When the set's keys changed, the snapshot is computed again (it leaves out the unnoticed,
+  `unseen.rs::unseen_by_player`). `World::begin` makes the first look; `from_state` makes none
+  (a loaded save's snapshot reads the saved set and draws nothing). An encounter's party is put
+  in the player's set (`encounter_area.rs`: the player knows they are there).
 - `world/combat/ambush.rs`, the sneak attack: `World::sneaks(attacker, target, unaware,
   missile)` (unaware or `off_guard`: Surprised, Stunned; a missile within `missile_reach` +
   `sneak_reach`, Chebyshev; never without the rules; no draw, vitals not asked),
@@ -123,7 +132,7 @@ Keep it current with the code, as CLAUDE.md says.
 
 - `xtask/src/wiki/surprise.rs`, the player wiki's tables (#688; `wiki/src/sneak-attacks.md`,
   under Combat): `surprise-rules.md` (`difficulty`, `multiplier`, `no_vitals_less`,
-  `missile_reach` with Long reach, `memory_turns`, `[notice] memory_turns`, Surprised's `cost`,
+  `missile_reach` with Long reach, `[notice] memory_turns`, Surprised's `cost`,
   Lurking), `sneak-sources.md` (everyone's multiplier, each weapon skill's steps by rank, each
   talent's `sneak_step`, and each creature's `sneak`),
   `surprise-ladders.md` (Initiative's and Stealth's hide benefits by value through
@@ -155,18 +164,18 @@ Keep it current with the code, as CLAUDE.md says.
 | the player's chosen attacks (#1461): `fight.rs::player_attacks`, `player_blow_with`, `player_kicks`, `bash`; `weapon_active.rs::rush`, `sweep` (the aimed one); `shoot.rs::fire`, `throw`, `weapon_active.rs::active_shot`, `volley.rs` (`choose_at_cell`); `cast.rs::cast_single` (the player's spell that rolls to hit) | `choose_mark` (`mark.rs`) before the attack: the mark rule, so its sneak attack builds in the new mark's pool (docs/dev/openings.md) |
 | `free_blow.rs::strike_free`, `weapon_ability.rs` (a free shot) (#1461) | `free_blow_at` (`mark.rs`): sets a mark when none stands, never moves one |
 | `free_blow.rs::free_blows_of`, `step_up` (#684) | Lurking switches the gatekeeper's blow on; `lie_in_wait` flags the player's blow from a lurk (`Technique::lurk`, cleared after) |
-| `perceive.rs::perceive` | `mark_noticed` |
+| `perceive.rs::perceive` | `look_round`: `Perception::compute`, `player_looks`, and again when the player's set changed (#2657) |
 | `perception/actors.rs::seen` (#687) | `SeenActor::unaware` from `creature_unaware` for each creature in view, only with `sees_unaware` (Stalker's eye); false for all otherwise |
 | `ui/look.rs`, `ui/glyphs.rs` (#687) | "unaware of you" after the seen statuses; the unaware mark (`unaware_tint`, `unaware_mix`; docs/dev/rendering.md) |
 | `free_blow.rs::startled` (#687) | Hair trigger's blow (`Cue::Startled`, `Free::Startled`: noisy, out of turn, so held into the news) |
-| `dump/actors.rs` | the `actors` layer: `unaware of player` / `aware`, `noticed turn N`; JSON seen actors' `unaware` (Stalker's eye only) |
+| `dump/actors.rs` | the `actors` layer: `unaware of player` / `aware`; the player's own set on the player's line (`noticed <key> turn N`); JSON seen actors' `unaware` (Stalker's eye only) |
 | `ai.rs::decide` (#686) | `lurker_waits` (`lurk.rs`) on the plan `fight` returns for a hostile in sight |
 | `dump/actors.rs` (#686) | the `actors` layer: `lurks` after the awareness of a lurking type |
 
 Overworld encounters (#804; `docs/dev/encounters.md`) use both doors: a party the player lies in
 wait for is placed with nothing noticed and one action behind; a party that fights or meets the
-player has noticed them (`Actor::noticed`); an ambushed player is `startle`d once by the party's
-lead, every member already `noticed`.
+player has noticed them (`Actor::noticed`); the player has noticed every member, whatever the
+door; an ambushed player is `startle`d once by the party's lead.
 
 Noticing's hooks (#2656): `ai.rs::nearest_in_sight` calls `notice::forget` and then
 `notice::looks_at` for every candidate (not only up to the first seen), and trains Stealth's
@@ -199,10 +208,12 @@ so after a trap's line and before a creature's attack line); made: "You keep you
 you." (`say` for an attack, before its line; `news` for a trap, after its line). Look mode shows
 "surprised" (`seen`); the status bar shows Surprised.
 
-An unseen creature (`world/creatures/unseen.rs`: invisible, or shadowy in the dim) is never in the
-player's perception, so `Mind::noticed` is never set for it: its blow finds the player unaware
-as any unnoticed creature's does. A blow the player lands on one shows it for the turn
-(`Mind::glimpsed`), and it is noticed then. The other way round, a creature's eyes miss an
+An unseen creature (`world/creatures/unseen.rs`: invisible, or shadowy in the dim) is never
+reached by the player's look, so the player notices it only by a blow, theirs or its: its first
+blow finds the player unaware as any unnoticed creature's does. A blow the player lands on one
+shows it for the turn (`Mind::glimpsed`). An unnoticed creature (#2657) is unseen to the player
+in every way (`docs/dev/creatures.md` "The unseen"); its blow that made the player notice it is
+told as unseen that turn ("Something hits you.", `World::struck_unnoticed`). The other way round, a creature's eyes miss an
 invisible player (`unseen::invisible_to`, in `sees_now`), so a creature that has not been
 hunting them is unaware of them and their blow may surprise it.
 
@@ -212,13 +223,11 @@ hunting them is unaware of them and their blow may surprise it.
 - The check is two keyed draws, only when an attack finds its target unaware or a hidden trap
   springs on someone awake; `unaware`, `flat_footed`, and the free-blow and cost hooks draw
   nothing, so a fight in plain sight draws as before (`no_draws_while_nothing_is_unaware`).
-- `Mind::noticed` is the player's half of awareness on the creature: saved and hashed (left out
-  while `None`; `Mind::is_empty` decides the actor's `mind` is left out, `Mind::is_calm` ignores
-  it). A replay whose player sees a creature hashes differently from main from that step; one
-  whose first attack finds a creature unaware also draws two more.
-- An unseen attacker surprises the player with its first blow only (integrator, #693): `startle`
-  sets the attacker's `noticed` to the turn whatever the check gave, so its next blows find them
-  aware until `memory_turns` pass. Only the player's side: a creature struck by someone it does
+- The player's half of awareness is their own `Actor::noticed` (#2657), saved and hashed as
+  every actor's.
+- An unseen attacker surprises the player with its first blow only (integrator, #693): its blow
+  puts it in the player's set (`attack_noticed`) whatever the check gave, so its next blows find
+  them aware until `[notice] memory_turns` pass without a look reaching it. Only the player's side: a creature struck by someone it does
   not see notices them (`attack_noticed`) but stays unaware while it cannot see them, so each of
   an unseen thief's shots is a sneak attack on it, flat-footed, and only the first makes it check
   its initiative (`caught_by`).
@@ -228,8 +237,9 @@ hunting them is unaware of them and their blow may surprise it.
 - Hair trigger draws only as the blow it is, after the check's two draws and before the
   attack's; one per surprise because the check notices the attacker.
 
-- One place anyone notices by the check: `notice::looks_at`, one keyed draw for each hostile a
-  creature's sight reaches and it has not noticed, at each of its looks. `Actor::noticed` and
+- One place anyone notices by the check: `notice::notices`, one keyed draw for each hostile a
+  watcher's sight reaches and it has not noticed, at each of its looks (`looks_at` for a
+  creature, `World::player_looks` for the player, once a turn). `Actor::noticed` and
   `Actor::waited` are saved and hashed (left out while empty and false).
 
 ## Tests
@@ -248,9 +258,21 @@ surprised); `world/classes/class_rogue_tests.rs`
 `[notice]` off, the terms); `world/combat/notice_tests.rs` (the design's two examples exactly, no
 automatic results, each term of the passive, per pair and creature against creature, the not
 hostile, forgetting, being hurt and attacks, the unseen blow and its skipped check, Stalker's eye,
-training, no draws without the rules, saves and replays); `ui/look.rs` (`stalkers_eye_tells_a_creature_unaware_of_you`),
+training, no draws without the rules, saves and replays); `world/combat/player_look_tests.rs`
+(#2657: the unnoticed left out of the snapshot and a friend never, the player's needed numbers,
+"Something hits you." and the blow at the unseen noticing, the senses beyond sight, the
+familiar's eyes, Spot's training, one check a turn, a saved snapshot drawing nothing, a replay);
+`ui/look.rs` (`stalkers_eye_tells_a_creature_unaware_of_you`),
 `ui/glyphs.rs` (the tint at both ends of the breath and under reduced effects);
 the screen snapshot `status-surprised`; `xtask/src/wiki/surprise.rs` (the tables read the data).
+
+## Hashes that move (#2657)
+
+Every run: the player's look draws the noticing check for each hostile their eyes reach that they
+have not noticed (none when the outcome is sure either way, for any watcher), from the first
+look as the run begins; the player's own `Actor::noticed` is saved and hashed; `Mind::noticed`
+is gone. Tests that place a foe the player should know use `test_support::known` (the player's
+half) or `test_support::noticed` (both halves).
 
 ## Hashes that move (#2656)
 

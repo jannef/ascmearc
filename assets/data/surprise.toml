@@ -4,7 +4,7 @@
 # the attacker surprises it, and so does a hidden trap springing under the one it springs on.
 # Unaware: a creature that does not see the attacker now, by its sight and its noticing
 # (`[notice]` below), whatever it hunts (asleep, or a mimic in disguise, whatever it sees); the
-# player, of a creature they do not see now and have not seen within `memory_turns` turns. The
+# player, of a creature they have not noticed (`[notice]`: their own look each turn). The
 # one surprised makes an initiative check (not a creature that had noticed the attacker but
 # cannot see it now): 2d12 + its Dexterity modifier (+ Wary's bonus, + its Initiative skill's)
 # against `difficulty` plus the attacker's craft (the thief's Sneak attack's 2); a sleeper or a
@@ -15,7 +15,6 @@
 [surprise]
 status = "surprised"      # the status an actor caught unawares suffers (status/)
 difficulty = 13           # the initiative check's difficulty before the attacker's craft
-memory_turns = 20         # how many turns the player stays aware of a creature they have seen
 # What has no vitals to find (#682): an incorporeal creature, an animated object, a type carrying
 # one of these tags, or one that says `vitals = false`. Against it the sneak multiplier and the
 # critical multiplier are each `[sneak] no_vitals_less` lower, never below ×1; it is surprised
