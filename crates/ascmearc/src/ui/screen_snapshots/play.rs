@@ -38,15 +38,16 @@ fn looking_with_knowledge() {
 }
 
 /// #2692: look mode over a seal gate the planner set on Grundlēas's fifth floor (the
-/// `seal_puzzle` scenario: the first gate stands three cells west and one north of the `<`) names the gate and
-/// its sign.
+/// `seal_puzzle` scenario at seed 2, whose `<` sees a gate six cells east and three north)
+/// names the gate and its sign.
 #[test]
 fn looking_at_a_seal_gate() {
     let case = Case {
         name: "look-seal-gate",
         scenario: "seal_puzzle",
+        seed: Some(2),
         run: true,
-        keys: Some("l Left Left Left Up"),
+        keys: Some("l Right Right Right Right Right Right Up Up Up"),
         ..BASE
     };
     check(&case);
