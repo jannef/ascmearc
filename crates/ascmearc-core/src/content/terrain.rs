@@ -107,6 +107,9 @@ pub(super) struct TerrainSpec {
     /// A place for one of the run's dead (`content/burial.rs`): the grave
     /// terrain it becomes when one is laid there.
     pub burial: Option<String>,
+    /// Who a place with `burial` is for: `fallen` (the default, the dead) or `departed` (those
+    /// who left by an ending that was a loss, `world/fixtures/graves.rs`).
+    pub holds: Option<super::burial::Holds>,
     pub stairs: Option<StairsDir>,
     /// Light preset the terrain emits (torch sconce, glowing fungus, rune). Opaque terrain (a wall
     /// torch set in its wall) sheds it from its cell into the open cells beside it.
@@ -364,6 +367,8 @@ pub struct TerrainDef {
     /// Presentation-only: a place for one of the run's dead (`content/burial.rs`), and the grave it
     /// becomes when one is laid there: the same in every rule (checked at load).
     pub burial: Option<TerrainId>,
+    /// Presentation-only: who a place (`burial`) is for, the fallen or the departed.
+    pub holds: super::burial::Holds,
     pub stairs: Option<StairsDir>,
     /// Light this terrain emits, if any. From an opaque cell (a wall torch) it shines into the
     /// open cells beside it, never through the cell itself (`light::cache::Mask::compute`).
