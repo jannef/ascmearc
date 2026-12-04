@@ -1100,8 +1100,12 @@ impl World {
                 .check(&content)
                 .map_err(|m| WorldError::InconsistentState(format!("character: {m}")))?;
         }
+        let epilogue = (state.ending.as_ref()).and_then(|e| {
+            crate::background::unknown_epilogue_line(&content, &state.campaign, &e.told)
+        });
         if let Some(line) = (state.character.as_ref())
             .and_then(|c| crate::background::unknown_line(&content, &state.campaign, c))
+            .or(epilogue)
         {
             return Err(WorldError::InconsistentState(format!(
                 "story line `{line}` is not in this content"
@@ -1496,7 +1500,7 @@ impl World {
         // A merchant's stake takes every week's return begun meanwhile (`invest.rs`).
         self.tick_fund();
         self.encounter_tick(&mut events);
-        if self.state.death.is_none() {
+        if !self.run_over() {
             self.burden_news(burden);
             self.quest_news(&quests);
         }

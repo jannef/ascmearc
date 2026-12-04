@@ -301,8 +301,8 @@ pub use anim::GlyphAnim;
 pub use animated::{Animated, AnimatedDef, Body, ID_PREFIX, Line, Numbers, Ramp, SlotLine};
 pub use aura::{Aura, CRY_TURN, Cry, TOUCH_SOURCE, touch_key};
 pub use background::{
-    AgeRange, Background, Chapter, ChapterWhen, Effect as StoryEffect, Line as StoryLine, Marks,
-    Points, SET_SLOTS, Tier as StoryTier, Tiers, When, story_template,
+    AgeRange, Background, Chapter, ChapterWhen, DeedsWhen, Effect as StoryEffect,
+    Line as StoryLine, Marks, Points, SET_SLOTS, Tier as StoryTier, Tiers, When, story_template,
 };
 pub use blood::BloodRules;
 pub use breath::Breath;
@@ -1532,6 +1532,8 @@ impl Content {
         content.guilds = guild::parse(files.table("guilds"), &content)?;
         content.towns = town::parse(files.table("towns"), &content)?;
         (content.endings, content.errands) = ending::parse(files.table("endings"), &content)?;
+        // The epilogue's chapters name endings, unique creatures, and faiths.
+        content.load_epilogue(files)?;
 
         content.encounter_tables = encounter::parse(files.table("encounters"), &content)?;
         // The particle masks name terrains, the placements creature tags.

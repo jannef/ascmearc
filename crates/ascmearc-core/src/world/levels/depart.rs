@@ -2,7 +2,8 @@
 //! "Endings"). The rows are data (`content/ending.rs`); here they are met and taken:
 //! [`World::ending_here`] (the rows met where the player stands, best first, which the
 //! perception offers as `departure`), `Action::Depart` (ends the run with the best), and
-//! [`World::run_over`], the one test of whether the run still goes on.
+//! [`World::run_over`], the one test of whether the run still goes on. Leaving tells the
+//! epilogue (`World::tell_epilogue`, docs/dev/background.md "The epilogue"), saved on the ending.
 
 use crate::content::EndingDef;
 use crate::lang::Arg;
@@ -23,6 +24,10 @@ pub struct Ending {
     pub place: Arg,
     /// The ending row taken ([`crate::content::Content::ending`]).
     pub id: String,
+    /// The epilogue told as the run ended, by ids (`crate::background::tell_epilogue`); empty
+    /// without a character or epilogue chapters, and left out of saves and hashes while empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub told: Vec<crate::background::Told>,
 }
 
 impl World {
@@ -64,8 +69,9 @@ impl World {
     }
 
     /// `Action::Depart`: the run ends with the best ending met at the player's cell, there and
-    /// then (no time passes, no creature acts after it). Refused, taking no time, where no row's
-    /// place is the player's cell, or while their load keeps them from moving (as stairs are).
+    /// then (no time passes, no creature acts after it), and its epilogue told. Refused, taking no
+    /// time, where no row's place is the player's cell, or while their load keeps them from moving
+    /// (as stairs are).
     pub(in crate::world) fn depart(&mut self) -> Spent {
         let Some(id) = self.ending_here().first().map(|e| e.id.clone()) else {
             self.say(msg::levels::NO_WAY_UP);
@@ -74,11 +80,13 @@ impl World {
         if !self.can_move() {
             return Spent::Nothing;
         }
+        let told = self.tell_epilogue(&id);
         self.state.ending = Some(Ending {
             turn: self.state.turn,
             time: self.state.time,
             place: self.state.current().name.clone(),
             id,
+            told,
         });
         Spent::NoTime
     }
