@@ -372,3 +372,48 @@ fn a_quests_food_is_never_fed_to_a_beast() {
     assert_eq!(count(&w, "apple"), 3, "the apples kept");
     assert_eq!(count(&w, "dried_meat"), 1, "the meat fed");
 }
+
+/// The player a Hearth follower at alignment 0: the Hearth's score, `None` before it has one,
+/// and the alignment.
+fn hearths(w: &mut World) -> impl Fn(&World) -> (Option<i32>, i32) + use<> {
+    let hearth = w.content().faiths().id("hearth").expect("the Hearth");
+    w.player_mut().faith = Some(hearth);
+    w.player_mut().alignment = Some(crate::alignment::Score::new(0));
+    move |w: &World| {
+        let piety = w.state.progress.piety.get(&hearth).map(|p| p.value());
+        let alignment = w.state.player().alignment.map_or(0, |s| s.value());
+        (piety, alignment)
+    }
+}
+
+/// #2813: a beast tamed is peace made (`Deed::MadePeace`), once: a Hearth follower's +8 and
+/// alignment's `make_peace`; a failed try raises nothing.
+#[test]
+fn a_beast_tamed_is_peace_made_and_a_failed_try_is_not() {
+    let mut w = world_with("hound", None, "commoner", "\"dried_meat\"");
+    train(&mut w, Some(200));
+    let read = hearths(&mut w);
+    tame(&mut w);
+    assert!(w.companion().is_some(), "{:?}", texts(&w));
+    let made = w.content().alignment().expect("rules").shift.make_peace;
+    assert_eq!(made, 5);
+    assert_eq!(
+        read(&w),
+        (Some(8), made),
+        "once: the Hearth's 8, alignment's 5"
+    );
+    // A bear at Handle animal 0 mostly snaps: each failure moves nothing.
+    let mut w = world("bear");
+    train(&mut w, Some(0));
+    let read = hearths(&mut w);
+    let mut failed = 0;
+    while failed < 3 && w.companion().is_none() {
+        tame(&mut w);
+        if w.companion().is_none() {
+            failed += 1;
+            assert_eq!(last(&w), "The bear snaps at you and backs away.");
+            assert_eq!(read(&w), (None, 0), "a failed try is no peace");
+        }
+    }
+    assert!(failed > 0, "a failure seen");
+}

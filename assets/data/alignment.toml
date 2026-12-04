@@ -46,8 +46,9 @@
 #                      §7.1); default 0
 #   consume_crystal    consuming a magic crystal (from the Consume list, `e`; crystals.toml), a
 #                      crystal; default 0
-#   make_peace         a thinking creature holding its hand under your Parley (the Friþwebbe,
-#                      a unique amulet); default 0
+#   make_peace         making peace: a thinking creature holding its hand under your Parley
+#                      (the Friþwebbe, a unique amulet), an overworld party talked past (Bluff),
+#                      or a beast tamed (Handle animal); once per act; default 0
 #   prayed_good        a heretic prayer at a hallowed altar (a wicked faith's follower, prayer.toml),
 #   prayed_evil        and at an unhallowed one (a goodly faith's); an old altar's gamble and a
 #                      prayer at an altar of your own side move nothing

@@ -40,7 +40,7 @@ pub(super) fn deed_words(deed: Deed) -> &'static str {
         Deed::DedicatedHoly => "Giving a spent or an old altar to a good god (Consecrate)",
         Deed::DedicatedDark => "Giving a spent or an old altar to a dark god (Defile)",
         Deed::ConsumedCrystal => "Consuming a magic crystal",
-        Deed::MadePeace => "Making peace (Parley)",
+        Deed::MadePeace => "Making peace: talking past a party, taming a beast, or a Parley",
         Deed::PrayedHoly => "A heretic's prayer at a hallowed altar",
         Deed::PrayedDark => "A heretic's prayer at an unhallowed altar",
         Deed::SummonedFiend => "Calling up a fiend",
