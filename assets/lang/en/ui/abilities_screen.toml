@@ -26,9 +26,6 @@ text = "a trap beside you"
 [aim_spell]
 text = "a scroll of a spell you know"
 
-[aim_throw]
-text = "something thrown at a place you see"
-
 # A spell that can be used now and is cast at a place. `cost`: what it rolls and costs
 # (`mana`, `roll_mana`).
 [aimed]

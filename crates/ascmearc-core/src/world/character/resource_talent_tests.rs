@@ -7,7 +7,6 @@
 use super::talent::Due;
 use crate::character::CharacterSpec;
 use crate::content::{Build, ContentFiles, ResourceId};
-use crate::light::Light;
 use crate::test_support::run;
 use crate::world::*;
 use std::sync::LazyLock;

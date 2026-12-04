@@ -437,7 +437,6 @@ fn aim(aim: Aim) -> &'static str {
         Aim::Corpse => "a corpse you see",
         Aim::Ailment => "what to treat, when there is more than one",
         Aim::Item(_) => "an item you carry",
-        Aim::Throw => "something to throw (never a flask), then a place you see",
         Aim::Rig => "a rig, from the list of them with what each takes, then a direction",
         Aim::Spell => "a spell you know, from the list of them with their prices",
         Aim::Recipes => "a recipe, from the profession's list",
