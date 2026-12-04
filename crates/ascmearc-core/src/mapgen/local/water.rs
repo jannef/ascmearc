@@ -4,9 +4,10 @@
 
 use super::Setting;
 use super::land::{Claim, Land};
-use super::noise;
+use super::noise::{self, World};
 use crate::content::Flow;
 use crate::geom::{Dir, Pos};
+use crate::grid::Grid;
 use crate::rng::Rng;
 
 /// Flow speed of rivers and of brooks, in percent (brooks are narrower and quicker).
@@ -16,10 +17,10 @@ const BROOK_SPEED: u16 = 150;
 /// every side keeps its ways out), the shore three columns wide staying wadeable.
 const DEEP: i32 = 3;
 
-/// How far `p` lies from side `side` of the map, in columns (a row counts as two: cells are
+/// How far `p` lies from side `side` of a `size` map, in columns (a row counts as two: cells are
 /// about twice as tall as wide); corners measure from the corner across the diagonal.
-fn from_side(land: &Land, p: Pos, side: Dir) -> i32 {
-    let (w, h) = (land.width() - 1, land.height() - 1);
+fn from_side(size: (i32, i32), p: Pos, side: Dir) -> i32 {
+    let (w, h) = (size.0 - 1, size.1 - 1);
     let (dx, dy) = side.delta();
     let across_x = match dx {
         -1 => p.x,
@@ -64,38 +65,100 @@ fn river_way(side: Dir, flow: Dir, all: (i32, i32)) -> Dir {
     if key(b) > key(a) { b } else { a }
 }
 
-/// Rivers and lake shores along the sides the overworld puts them on. Banks are kept clear.
-pub(super) fn sides(land: &mut Land, setting: &Setting, rng: &mut Rng) {
-    if setting.rivers.is_empty() && setting.lakes.is_empty() {
-        return;
+/// How far along side `side` the world cell of `p` lies, in columns (a row counts as two): what
+/// a band's width is a function of, so the band along one square's side meets the next one's.
+fn along_side(world: World, p: Pos, side: Dir) -> i32 {
+    let (x, y) = world.cell(p);
+    match side {
+        Dir::E | Dir::W => 2 * y,
+        _ => x,
     }
-    let (w, h) = (land.width(), land.height());
-    let meander = noise::field(rng, w, h, &[(8, 2), (3, 1)]);
-    let river_width = rng.range(11, 15);
-    let lake_width = rng.range(16, 22);
-    let all = setting.rivers.iter().fold((0, 0), |(x, y), (_, f)| {
-        let (dx, dy) = f.delta();
-        (x + dx, y + dy)
-    });
-    let mut middle = Vec::new();
-    for p in land.cells() {
+}
+
+/// A band's width at `p` along `side`: from `lo` to `hi` columns, wandering slowly along it.
+fn band_width(world: World, name: &str, p: Pos, side: Dir, (lo, hi): (i32, i32)) -> i32 {
+    let v = world.along(name, along_side(world, p, side), 48);
+    (lo + v * (hi - lo + 1) / (noise::MAX + 1)).min(hi)
+}
+
+/// The bands of a square: the world fields their banks wander by, read once per square.
+pub(super) struct Bands<'s> {
+    setting: &'s Setting,
+    world: World,
+    size: (i32, i32),
+    /// How far the banks wander in or out, per cell: the world field `bank`.
+    meander: Grid<i32>,
+    /// The sum of the rivers' flows on the overworld, which breaks a tie in a river's way.
+    all: (i32, i32),
+}
+
+impl<'s> Bands<'s> {
+    /// The bands of the square `setting` describes, `size` cells.
+    pub fn of(setting: &'s Setting, size: (i32, i32)) -> Self {
+        let world = setting.world;
+        let meander = world.field("bank", size.0, size.1, &[(8, 2), (3, 1)]);
+        let all = setting.rivers.iter().fold((0, 0), |(x, y), (_, f)| {
+            let (dx, dy) = f.delta();
+            (x + dx, y + dy)
+        });
+        Self {
+            setting,
+            world,
+            size,
+            meander,
+            all,
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.setting.rivers.is_empty() && self.setting.lakes.is_empty()
+    }
+
+    /// How deep into the water of a band `p` lies (positive: in it), and its flow if a river's;
+    /// none without a band. A pure function of the world: the square across an edge asks it of
+    /// this square's rim (`ports.rs`) and gets what this square lays.
+    pub fn depth(&self, p: Pos) -> Option<(i32, Option<Dir>)> {
         // Banks wander up to 8 columns in or out; the water never leaves its side.
-        let bend = ((meander[p] - noise::MAX / 2) * 30 / noise::MAX).clamp(-8, 8);
-        // How deep into the water `p` lies (positive: in it), and the flow if running.
+        let bend = ((self.meander[p] - noise::MAX / 2) * 30 / noise::MAX).clamp(-8, 8);
         let mut best: Option<(i32, Option<Dir>)> = None;
-        for &(side, flow) in &setting.rivers {
-            let depth = river_width + bend - from_side(land, p, side);
+        for &(side, flow) in &self.setting.rivers {
+            let width = band_width(self.world, "river_width", p, side, (11, 15));
+            let depth = width + bend - from_side(self.size, p, side);
             if best.is_none_or(|(d, _)| depth > d) {
-                best = Some((depth, Some(river_way(side, flow, all))));
+                best = Some((depth, Some(river_way(side, flow, self.all))));
             }
         }
-        for &side in &setting.lakes {
-            let depth = lake_width + bend - from_side(land, p, side);
+        for &side in &self.setting.lakes {
+            let width = band_width(self.world, "lake_width", p, side, (16, 22));
+            let depth = width + bend - from_side(self.size, p, side);
             if best.is_none_or(|(d, _)| depth > d) {
                 best = Some((depth, None));
             }
         }
-        let Some((depth, way)) = best else { continue };
+        best
+    }
+
+    /// Whether a band's water covers `p`.
+    pub fn covers(&self, p: Pos) -> bool {
+        self.depth(p).is_some_and(|(d, _)| d > 0)
+    }
+}
+
+/// Rivers and lake shores along the sides the overworld puts them on. Banks are kept clear.
+///
+/// A band is a course of the world: its bank wanders by a world field and its width by the
+/// world position along the side, never by a draw of the square's stream, so it is the same in
+/// every attempt and meets the band along the same side of the next square.
+pub(super) fn sides(land: &mut Land, setting: &Setting) {
+    let bands = Bands::of(setting, (land.width(), land.height()));
+    if bands.is_empty() {
+        return;
+    }
+    let mut middle = Vec::new();
+    for p in land.cells() {
+        let Some((depth, way)) = bands.depth(p) else {
+            continue;
+        };
         if depth > 0 {
             match way {
                 Some(dir) => land.set_running(p, Flow::new(dir, RIVER_SPEED)),
@@ -120,6 +183,38 @@ pub(super) fn sides(land: &mut Land, setting: &Setting, rng: &mut Rng) {
     for p in deep {
         land.set(p, land.kit.deep_water);
     }
+    // Shallows the deep water closes off (the banks wander along the side and across it) are
+    // deep too: every still water left is waded to from the shore.
+    if !middle.is_empty() {
+        let shore = shore_reach(land);
+        let cut_off: Vec<Pos> = (land.cells())
+            .filter(|p| wet(land, *p) && !shore[*p] && !land.on_edge(*p))
+            .collect();
+        for p in cut_off {
+            land.set(p, land.kit.deep_water);
+        }
+    }
+}
+
+/// The walkable cells reached (4-connected) from walkable ground that is not water.
+fn shore_reach(land: &Land) -> crate::grid::Grid<bool> {
+    let mut reached = crate::grid::Grid::new(land.width(), land.height(), false);
+    let mut queue: std::collections::VecDeque<Pos> = (land.cells())
+        .filter(|p| land.is_walkable(*p) && !land.is_water(*p))
+        .collect();
+    for p in &queue {
+        reached[*p] = true;
+    }
+    while let Some(p) = queue.pop_front() {
+        for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
+            let q = p.step(d);
+            if land.in_bounds(q) && !reached[q] && land.is_walkable(q) {
+                reached[q] = true;
+                queue.push_back(q);
+            }
+        }
+    }
+    reached
 }
 
 /// A pond of still water away from the middle of the area, if one fits on open land.

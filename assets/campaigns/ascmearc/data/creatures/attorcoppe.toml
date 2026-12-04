@@ -30,7 +30,7 @@ weight = 300000
 stats = { strength = 22, dexterity = 22, toughness = 22, intelligence = 8, willpower = 18, presence = 6 }
 base_hp = 118
 mana = 64
-skills = { initiative = 50, spot = 40 }
+skills = { spot = 40 }
 natural = { defence = 3, protection = 3, name = "chitin", body = "bony" }
 immune = ["poison"]
 everlasting = true

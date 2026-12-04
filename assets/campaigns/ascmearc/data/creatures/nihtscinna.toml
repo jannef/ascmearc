@@ -31,7 +31,7 @@ ears = -2
 weight = 100
 stats = { strength = 34, dexterity = 32, toughness = 36, intelligence = 30, willpower = 40, presence = 38 }
 base_hp = 260
-skills = { initiative = 120, spot = 90 }
+skills = { spot = 90 }
 natural = { defence = 9, protection = 0, name = "insubstantial form", body = "none" }
 incorporeal = { wall_defence = 10 }
 resist = { slashing = 50, piercing = 50, bludgeoning = 50, cold = 50 }

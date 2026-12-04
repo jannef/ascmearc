@@ -33,7 +33,7 @@ weight = 6000000
 stats = { strength = 40, dexterity = 22, toughness = 40, intelligence = 30, willpower = 38, presence = 36 }
 base_hp = 640
 mana = 200
-skills = { initiative = 150, spot = 100 }
+skills = { spot = 100 }
 natural = { defence = 5, protection = 16, name = "scales", body = "bony" }
 resist = { poison = 50, cold = -25 }
 immune = ["fire"]

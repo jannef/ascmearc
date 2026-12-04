@@ -188,6 +188,7 @@ mod rig;
 mod rod;
 #[cfg(test)]
 mod room_burden_tests;
+mod room_cave;
 #[cfg(test)]
 mod room_collapse_tests;
 mod room_effect;
@@ -306,7 +307,7 @@ pub use background::{
 };
 pub use blood::BloodRules;
 pub use breath::Breath;
-pub use burial::{Burial, BurialStairs, EPITAPH_ROLES};
+pub use burial::{Burial, BurialStairs, DEPARTED_EPITAPH_ROLES, EPITAPH_ROLES, Holds};
 pub use burst::{BurstWhen, CreatureBurst};
 pub use calendar::Calendar;
 pub use campaign::{CAMPAIGNS, CampaignDef, CampaignKind, LostAndFound};
@@ -376,9 +377,9 @@ pub use gem::{
     Cut, CutId, Cutting, GemDef, GemSize, GemSizeId, Gems, Ornament, ROUGH_SATURATION, dull,
 };
 pub use generator::{
-    Bore, CavesParams, Curve, Generator, GeneratorDefaults, GeneratorKind, Growth, MinesParams,
-    MinesSpec, MinsterParams, MinsterSpec, ParamRamp, PassageParams, RampCurve, RoomsParams,
-    TowerParams, TunnelsParams,
+    Bore, CavesParams, Curve, Generator, GeneratorDefaults, GeneratorKind, Growth, HiddenCaves,
+    MinesParams, MinesSpec, MinsterParams, MinsterSpec, ParamRamp, PassageParams, RampCurve,
+    RoomsParams, TowerParams, TunnelsParams,
 };
 pub use guild::{GuildDef, RankBy, RankDef};
 pub use herbs::{Herb, HerbRules};
@@ -394,7 +395,7 @@ pub use invest::InvestRules;
 pub(crate) use item_class::BUILTIN as BUILTIN_ITEM_CLASSES;
 pub use item_class::{ItemClassDef, ItemClassId, MAX_ITEM_CLASSES};
 pub use kit::{Keep, Kit, KitItem, KitLineSpec, RandomScrolls};
-pub use lands::{Beast, LandDef, LandKind, Lands};
+pub use lands::{Beast, FieldLevels, LandDef, LandKind, Lands};
 pub use laws::{Law, LawRules};
 pub use learning::{Band, Mishap, MishapEffect, StudyRules, drawn_among};
 pub use leaving::{Laid, Leaving};
@@ -468,6 +469,7 @@ pub use resource::{Build, MAX_RESOURCE, MaxFrom, OverTime, ResourceDef, Resource
 pub use restock::{InvestScale, RestockRules};
 pub use rig::{RigDef, RigId, RigRules, RigTakes};
 pub use rod::{Rod, RodDoes, RodEffect, RodShape};
+pub use room_cave::{Cave, Dwellers};
 pub use room_effect::{
     Collapse, Dressing, Here, Hoard, Mirrors, Offer, RoomEffectDef, RoomEffectId, RoomEffects,
     SpecialRoom, Swarm, Themes, Treasure,
@@ -741,7 +743,7 @@ pub struct Content {
     /// without the file.
     steal: Option<StealRules>,
     /// The numbers of being caught unawares (`data/surprise.toml`); none without the file, when
-    /// nobody is surprised.
+    /// nothing is a sneak attack.
     surprise: Option<SurpriseRules>,
     /// What holy wrath falls hardest on, and the pool a sin empties (`data/rules/smite.toml`); none
     /// without the file, when nothing is unholy.
@@ -1504,8 +1506,9 @@ impl Content {
             vault.danger = danger;
             content.vaults.push(vault);
         }
-        content.load_dungeons(files)?;
+        // Before the branches: a floor's `seals` are checked against its marks.
         content.seals = content.load_optional(files)?;
+        content.load_dungeons(files)?;
         // After the branches: their `ores` are checked against the table.
         let path = "data/mining.toml";
         if let Some(text) = files.get_optional(path) {

@@ -87,7 +87,9 @@ altar's lights, `shrine = { regen = 200, status = "unwelcome", ... }`, #413), ha
 `danger = 4`, #487), workshop (4, mark `W`, as the armoury with `workbench` and ten household
 types, #487), treasure room (4, `treasury`, mark `$`, `min_cells = 9`, `secret_doors = "all"`,
 `treasure`, `arrive`, #617), greater treasure room (2, `great_treasury`, mark `G`,
-`min_cells = 9`, `sealed = "dig"`, `treasure`, `arrive`, #618; the last effect). Draining (also `unholy`) and cursed are the ones with a `level_chance`. Fyrdelf
+`min_cells = 9`, `sealed = "dig"`, `treasure`, `arrive`, #618), hidden cave (`hidden_cave`, mark
+`C`, `sealed = "dig"`, `treasure`, `cave`, `dwellers`, #2688; the last effect, never drawn for a
+room: "Hidden caves" below). Draining (also `unholy`) and cursed are the ones with a `level_chance`. Fyrdelf
 favours the armoury at 20.
 
 A dungeon's `room_effects` (in a `[dungeon.level]` template or a `[[dungeon.levels]]` row;
@@ -334,6 +336,20 @@ out while 0/false, so other rooms hash as before. The `rooms` dev layer adds `, 
   (level `treasure_hall`, #619) has a hand-made treasure room behind a secret door and a greater
   one with its breach beside a pick-axe (`world/fixtures/chest_hall_tests.rs`).
 - **Dumps**: `rooms` adds `, breach (x, y)`; `truth` draws a standing breach `H`.
+- **Hidden caves** (#2688; `mapgen/hidden_cave.rs`, docs/dev/mapgen.md "Hidden caves"): the
+  `hidden_cave` effect is sealed too, a blob of cells (its floor and the walls round it) rather
+  than a box, made by its own step, never drawn. Its fields (`content/room_cave.rs`): `cave =
+  { finds, veins, richer, fungus, crystals }` and `dwellers = { count, types }` (resolved with
+  the dens' populations, `RoomEffects::resolve_populations`); an effect has `cave`, `dwellers`,
+  and `sealed` all three or none. Everything above holds for it: `breach_fault` and
+  `treasury::spots` read the room's cells (`SpecialRoom::contains`), so the blob's breach is
+  checked as a box's and no box is stamped over it; the hollow
+  search, the stone sense, digging and blasts, landing, dumps, and saves are unchanged.
+  Differences: `connect::validate` exempts the creatures inside a room whose effect has
+  `dwellers` (the dead the step placed) as it does a sealed room's mimic, and no other creature
+  is ever placed there (`population.rs` keeps out of every sealed room); `vein.rs` keeps only its
+  breach off, not its ring; `treasury::fill` leaves it to the step, whose chest stands in the last
+  pocket of a chain. It has no `arrive` line: nothing tells the player one is there.
 - `band_up` (the design's chests of the band above) is not done: a chest's band follows from its
   saved level alone, so it needs a saved band offset and touches `chest::lay`; the greater
   room's richer dice stand in for it.

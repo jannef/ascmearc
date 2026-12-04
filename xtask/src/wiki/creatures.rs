@@ -50,7 +50,6 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("creature-signs.md", creature_signs),
     ("creature-spells.md", creature_spells),
     ("creature-auras.md", creature_auras),
-    ("creature-initiative.md", creature_initiative),
     ("creature-surprise.md", creature_surprise),
     ("creature-senses.md", creature_senses),
     ("creature-size.md", creature_size),
@@ -1454,39 +1453,10 @@ pub(super) fn creature_size(content: &Content) -> String {
     by_family(content, &out)
 }
 
-/// The creatures with an Initiative of their own, by name: the points it adds to their own
-/// check and the share of the dear action's extra time it spares, each read through the rules'
-/// own `Actor::skill_effect`. Their other craft is [`creature_surprise`].
-pub(super) fn creature_initiative(content: &Content) -> String {
-    let mut out = String::from(
-        "| Creature | Initiative | To keep wits | Extra time spared |\n\
-         |---|---:|---:|---:|\n",
-    );
-    for (id, c) in listed(content) {
-        let initiative = skill_value(content, c, "initiative");
-        if initiative == 0 {
-            continue;
-        }
-        let actor = bare(content, id);
-        let effect = |e| actor.skill_effect(content, e);
-        let spared = match effect(Effect::SurpriseEase) {
-            0 => "-".to_string(),
-            n => format!("{n}%"),
-        };
-        let _ = writeln!(
-            out,
-            "| {} | {initiative} | {} | {spared} |",
-            link(Term::Creature, &c.id, &capital(&c.name)),
-            points(effect(Effect::Initiative)),
-        );
-    }
-    out
-}
-
-/// The creatures with a craft for surprise besides Initiative ([`creature_initiative`]), by
-/// name: their Spot on their noticing check (read through `Actor::skill_effect`), whether they
-/// lurk, and their sneak multiplier when their own `sneak` raises it. Every creature
-/// sneak-attacks as the player does (`surprise::surprise_rules`).
+/// The creatures with a craft for surprise, by name: their Spot on their noticing check (read
+/// through `Actor::skill_effect`), whether they lurk, and their sneak multiplier when their own
+/// `sneak` raises it. Every creature sneak-attacks as the player does
+/// (`surprise::surprise_rules`).
 pub(super) fn creature_surprise(content: &Content) -> String {
     let mut out = String::from(
         "| Creature | Spot | To notice | Lurks | Sneak attack |\n\

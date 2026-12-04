@@ -102,8 +102,8 @@ says "You strike at something." first. **Creature sight** (#1699): `unseen::invi
 the one test: a creature does not see an invisible actor (the player under the potion of the
 unseen, an invisible duergar to the player's allies) unless it is Seeing (`sees_unseen`) or
 has no eyes (`Content::has_eyes`); the shadowy hide from the player only. It is read by
-`ai.rs::nearest_in_sight` (no one to look at), `surprise.rs::sees_now` (so unaware: surprised by
-the blow, not frightened by a war cry or intimidation), and the hearing check (`world/turn/hearing.rs`:
+`ai.rs::nearest_in_sight` (no one to look at), `surprise.rs::sees_now` (so unaware: a sneak attack
+for the blow, not frightened by a war cry or intimidation), and the hearing check (`world/turn/hearing.rs`:
 a noise of such an actor's is not seen, so it is checked and placed, and `ai.rs::noise_to_look_into`
 looks into the cell it was placed on, in sight or not). `ai.rs::go_look` asks
 `World::strike_at_heard` first: beside the spot it looks into (a noise's, or where it last saw
@@ -573,7 +573,7 @@ the mind: the fear rule (`World::fearless`, `world/health/fear.rs`: every source
 berserk). Readers of the eyes: `gaze.rs::has_eyes`, `spell_rule.rs::sees_flash` (Flare's
 `only_sighted`), `unseen.rs::invisible_to`. Vitals (`Content::has_vitals`, `docs/dev/surprise.md`)
 are criticals and sneak attacks only. A creature's `sneak` (`CreatureDef::sneak`, default 0) adds to its sneak
-multiplier (`ambush.rs::sneak_multiplier`); the wiki's `creature_surprise` (Spot, Lurks, the sneak step; Initiative is `creature_initiative`'s) and `surprise::sneak_sources` list it. Wiki: `creature_minds` (`creature-minds.md`, "Minds and
+multiplier (`ambush.rs::sneak_multiplier`); the wiki's `creature_surprise` (Spot, Lurks, the sneak step) and `surprise::sneak_sources` list it. Wiki: `creature_minds` (`creature-minds.md`, "Minds and
 eyes" in `creature-bodies.md`). Tests: `content/mind_and_eyes.rs`, `intimidate_tests.rs`,
 `gaze_tests.rs`.
 

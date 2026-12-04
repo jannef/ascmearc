@@ -13,6 +13,7 @@ fn area(seed: u64, x: i32, y: i32) -> LevelTemplate {
         ("showcase", seed),
         &local_area_id(Pos::new(x, y)),
         (&Default::default(), &mut Default::default()),
+        &[],
     )
     .expect("generates")
 }
@@ -164,6 +165,9 @@ fn each_land_has_its_own_wild_beast() {
             let start = level.player_start.expect("start");
             for c in &level.creatures {
                 let id = CONTENT.creature(c.creature).id.as_str();
+                if id == "sprite" {
+                    continue; // a fairy ring's (ruins), in any land
+                }
                 assert!(allowed.contains(&id), "{id} in ({x}, {y}) seed {seed}");
                 let (dx, dy) = (c.pos.x - start.x, 2 * (c.pos.y - start.y));
                 assert!(dx * dx + dy * dy >= 20 * 20, "{id} too near the middle");
@@ -291,10 +295,12 @@ proptest! {
         let forest = area(seed, 25, 20);
         let dense = area(seed, 10, 20);
         prop_assert!(share(&plains, &trees) < 80);
-        prop_assert!((200..600).contains(&share(&forest, &trees)), "{}", share(&forest, &trees));
-        prop_assert!(share(&dense, &trees) > share(&forest, &trees));
+        // Each square is a different place of the world fields, so a forest square may be more
+        // open than a dense forest's; on average it is not (`dense_forests_are_denser`).
+        prop_assert!((200..650).contains(&share(&forest, &trees)), "{}", share(&forest, &trees));
+        prop_assert!(share(&dense, &trees) > 300, "{}", share(&dense, &trees));
         prop_assert!(share(&area(seed, 20, 40), &["crag"]) > 20);
-        prop_assert!(share(&area(seed, 60, 44), &["water"]) > 150);
+        prop_assert!(share(&area(seed, 60, 44), &["water"]) > 100);
         prop_assert!(share(&area(seed, 40, 23), &["dirt_road"]) > 30);
         let road = area(seed, 10, 25);
         prop_assert!(share(&road, &trees) > 150, "a road through the woods");
@@ -308,6 +314,17 @@ proptest! {
         let lake = area(seed, 65, 28);
         prop_assert_eq!(lake.terrain[Pos::new(east, 20)], id("water"));
     }
+}
+
+#[test]
+fn dense_forests_are_denser() {
+    let trees = ["tree", "pine"];
+    let (mut forest, mut dense) = (0, 0);
+    for seed in 0..16 {
+        forest += share(&area(seed, 25, 20), &trees);
+        dense += share(&area(seed, 10, 20), &trees);
+    }
+    assert!(dense > forest * 5 / 4, "dense {dense}, forest {forest}");
 }
 
 #[test]
@@ -334,10 +351,10 @@ fn neighboring_areas_blend_their_woods() {
             .count()
     };
     let (mut west, mut east) = (0, 0);
-    for seed in 0..12 {
+    for seed in 0..32 {
         let a = area(seed, 30, 19);
-        west += trees(&a, 0..20);
-        east += trees(&a, 60..80);
+        west += trees(&a, 0..14);
+        east += trees(&a, 66..80);
     }
     assert!(west > east * 3 / 2, "west {west}, east {east}");
 }
@@ -415,6 +432,7 @@ fn only_explorable_cells_have_areas() {
             ("showcase", 1),
             id,
             (&Default::default(), &mut Default::default()),
+            &[],
         )
         .unwrap_err()
     };
@@ -426,7 +444,8 @@ fn only_explorable_cells_have_areas() {
 
 /// Prints areas while tuning the generators: `ASCMEARC_AREAS="25,20 30,9" cargo test -p
 /// ascmearc-core --lib print_areas -- --ignored --nocapture` (seed from `ASCMEARC_SEED`, a number
-/// or a word; default 1).
+/// or a word; default 1). `ASCMEARC_AROUND=25,20` prints the 3×3 block of squares around that cell
+/// as one map instead, which is how a seam is seen (a cell with no area is blank).
 #[test]
 #[ignore = "a tuning aid, not a check"]
 fn print_areas() {
@@ -434,6 +453,12 @@ fn print_areas() {
         .ok()
         .and_then(|s| parse_seed(&s).ok())
         .unwrap_or(1);
+    if let Ok(cell) = std::env::var("ASCMEARC_AROUND") {
+        let (x, y) = cell.split_once(',').expect("x,y");
+        let at = Pos::new(x.parse().expect("x"), y.parse().expect("y"));
+        print!("{}", around(seed, at));
+        return;
+    }
     let list = std::env::var("ASCMEARC_AREAS").unwrap_or_else(|_| "25,20".into());
     for cell in list.split_whitespace() {
         let (x, y) = cell.split_once(',').expect("x,y");
@@ -485,4 +510,345 @@ fn lakes_have_deep_water_and_a_wadeable_shore() {
             );
         }
     }
+}
+
+/// The class of a terrain for the edge test (docs/design/level-generators.md §9): 0 open ground,
+/// 1 wood (trees, bushes), 2 rock (crags, boulders, stones), 3 water.
+fn class(t: TerrainId) -> u8 {
+    match CONTENT.terrain(t).id.as_str() {
+        "tree" | "pine" | "dead_tree" | "bush" => 1,
+        "crag" | "boulder" | "standing_stone" => 2,
+        "water" | "deep_water" | "running_water" => 3,
+        _ => 0,
+    }
+}
+
+/// How many of the cells of `a` and `b` (two lines of cells side by side) differ in class.
+fn differ(level_a: &LevelTemplate, a: &[Pos], level_b: &LevelTemplate, b: &[Pos]) -> usize {
+    (a.iter().zip(b))
+        .filter(|(p, q)| class(level_a.terrain[**p]) != class(level_b.terrain[**q]))
+        .count()
+}
+
+/// Column `x` (or row `y`, `across` false) of a local area.
+fn line(across: bool, i: i32) -> Vec<Pos> {
+    let (w, h) = SIZE;
+    if across {
+        (0..h).map(|y| Pos::new(i, y)).collect()
+    } else {
+        (0..w).map(|x| Pos::new(x, i)).collect()
+    }
+}
+
+/// Two neighboring overworld cells, the second east or south of the first.
+type Pair = ((i32, i32), (i32, i32));
+
+/// For `pairs` of neighboring cells (the second east or south of the first) over `seeds`: the
+/// permille of facing rim cells whose class differs, and of cells of neighboring lines inside
+/// either square (the lines parallel to the edge, the three next to each rim).
+fn edge_and_inside(pairs: &[Pair], seeds: std::ops::Range<u64>) -> (usize, usize) {
+    let (w, h) = SIZE;
+    let (mut edge, mut edge_cells, mut inside, mut inside_cells) = (0, 0, 0, 0);
+    for seed in seeds {
+        for &((ax, ay), (bx, by)) in pairs {
+            let (a, b) = (area(seed, ax, ay), area(seed, bx, by));
+            let across = bx != ax;
+            let last = if across { w - 1 } else { h - 1 };
+            let rim = line(across, last);
+            edge += differ(&a, &rim, &b, &line(across, 0));
+            edge_cells += rim.len();
+            // The lines next to the rims, inside: the same lands at the same levels, the glade
+            // and the deep inside far away.
+            let near = |i: i32| i < 4 || i >= last - 4;
+            for level in [&a, &b] {
+                for i in (1..last - 1).filter(|i| near(*i)) {
+                    let (l, m) = (line(across, i), line(across, i + 1));
+                    inside += differ(level, &l, level, &m);
+                    inside_cells += l.len();
+                }
+            }
+        }
+    }
+    (edge * 1000 / edge_cells, inside * 1000 / inside_cells)
+}
+
+#[test]
+fn facing_rims_of_one_land_differ_no_more_than_rows_inside() {
+    // Forest, dense forest, hills, swamp, grassland, plains: east and south neighbors.
+    let pairs = [
+        ((25, 20), (26, 20)),
+        ((25, 20), (25, 21)),
+        ((10, 20), (11, 20)),
+        ((20, 40), (21, 40)),
+        ((60, 44), (60, 45)),
+        ((40, 10), (41, 10)),
+        ((42, 19), (43, 19)),
+    ];
+    let (edge, inside) = edge_and_inside(&pairs, 0..6);
+    // Measured at parity (152‰ against 155‰ here; 169‰ against 168‰ over seeds 6 to 30), so
+    // a little room keeps a tuning change from flipping it; rims made apart differ by about
+    // 400‰.
+    assert!(
+        edge <= inside * ONE_LAND / 100,
+        "facing rims {edge}‰, rows inside {inside}‰"
+    );
+}
+
+#[test]
+fn facing_rims_of_two_lands_carry_on() {
+    // Forest by grassland, dense forest by forest, hills by grassland: the levels meet halfway,
+    // so the classes carry on, a little less closely than inside one land.
+    let pairs = [
+        ((31, 20), (32, 20)),
+        ((20, 20), (21, 20)),
+        ((33, 44), (34, 44)),
+    ];
+    let (edge, inside) = edge_and_inside(&pairs, 0..6);
+    assert!(
+        edge <= inside * BORDER / 100,
+        "facing rims {edge}‰, rows inside {inside}‰"
+    );
+}
+
+/// How much more the facing rims of one land may differ than the lines next to them inside, in
+/// percent.
+const ONE_LAND: usize = 110;
+
+/// How much more the facing rims of two lands may differ than the lines next to them inside, in
+/// percent: measured at 101 (147‰ against 145‰; one land, 152‰ against 155‰), so a border
+/// carries the classes on nearly as well as one land does.
+const BORDER: usize = 115;
+
+#[test]
+fn a_retry_never_changes_the_rim() {
+    let (w, h) = SIZE;
+    let mut compared = 0;
+    for seed in 0..4 {
+        for (what, x, y) in CELLS {
+            let id = local_area_id(Pos::new(x, y));
+            let area = CONTENT.local_area("showcase", &id).expect("an area");
+            let kit = Kit::resolve(&CONTENT).expect("kit");
+            let setting = Setting::read(&CONTENT, &area, seed);
+            let def = CONTENT.lands().get(setting.landscape).expect("a land");
+            let ports = ports::route(&CONTENT, &area, &setting);
+            let attempt = |k| {
+                let mut rng = crate::rng::Rng::map(seed, &id, k);
+                let streams = (&mut courses(seed, &id), &mut rng);
+                let made = build(&CONTENT, kit, (&setting, def, None), &ports, streams);
+                made.map(|(l, _)| l.terrain)
+            };
+            let Some(first) = attempt(0) else { continue };
+            for k in 1..3 {
+                let Some(other) = attempt(k) else { continue };
+                for p in first.iter().map(|(p, _)| p) {
+                    if p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1 {
+                        assert_eq!(first[p], other[p], "{what}, seed {seed}, attempt {k}: {p}");
+                    }
+                }
+                assert_ne!(first, other, "{what}: another attempt, another inside");
+                compared += 1;
+            }
+        }
+    }
+    assert!(compared > 50, "{compared}");
+}
+
+/// The 3×3 block of squares around overworld cell `at` as one map ([`debug_map`]'s characters;
+/// a cell with no area blank), for `print_areas`.
+fn around(seed: u64, at: Pos) -> String {
+    let (w, h) = SIZE;
+    let mut rows = vec![String::new(); 3 * h as usize];
+    for dy in -1..=1 {
+        for dx in -1..=1 {
+            let cell = Pos::new(at.x + dx, at.y + dy);
+            let id = local_area_id(cell);
+            let made =
+                (CONTENT.local_area("showcase", &id).is_some()).then(|| area(seed, cell.x, cell.y));
+            let map = made.as_ref().map(debug_map).unwrap_or_default();
+            let mut lines = map.lines();
+            for y in 0..h {
+                let line = lines.next().map_or(" ".repeat(w as usize), str::to_string);
+                rows[((dy + 1) * h + y) as usize].push_str(&line);
+            }
+        }
+    }
+    let mut out = format!("around {at}, seed {seed}\n");
+    for row in rows {
+        out.push_str(&row);
+        out.push('\n');
+    }
+    out
+}
+
+/// What a port's rim cell must be in `level`: a road (or its bridge) for a road, the area's open
+/// ground for a way.
+fn port_cell_ok(level: &LevelTemplate, port: &Port, p: Pos) -> bool {
+    let t = level.terrain[p];
+    match port.kind {
+        PortKind::Road => t == id("dirt_road") || t == id("bridge"),
+        PortKind::Way => Some(t) == level.floor,
+    }
+}
+
+/// The edge test for ports (docs/design/level-generators.md §9): for the square of `cell` and
+/// its neighbour on `side`, every port is on both facing rims at the same offset, kind, and
+/// width, what its kind says on both, and under no band (no water) on either.
+fn ports_meet(seed: u64, cell: Pos, side: Dir) -> Result<(), TestCaseError> {
+    let other = cell.step(side);
+    let (a, b) = (local_area_id(cell), local_area_id(other));
+    if CONTENT.local_area("showcase", &a).is_none() || CONTENT.local_area("showcase", &b).is_none()
+    {
+        return Ok(());
+    }
+    let at = ("showcase", seed);
+    let mine: Vec<Port> = (ports(&CONTENT, at, &a).into_iter())
+        .filter(|p| p.side == side)
+        .collect();
+    let theirs: Vec<Port> = (ports(&CONTENT, at, &b).into_iter())
+        .filter(|p| p.side == side.opposite())
+        .collect();
+    let key = |ps: &[Port]| ps.iter().map(|p| (p.kind, p.at)).collect::<Vec<_>>();
+    prop_assert_eq!(key(&mine), key(&theirs), "{} {} seed {}", cell, side, seed);
+    // Two walkable cells always share a way.
+    prop_assert!(
+        mine.iter().any(|p| p.kind == PortKind::Way),
+        "{} {}",
+        cell,
+        side
+    );
+    let (la, lb) = (area(seed, cell.x, cell.y), area(seed, other.x, other.y));
+    for (port, there) in mine.iter().zip(&theirs) {
+        let (ca, cb) = (port.cells(SIZE), there.cells(SIZE));
+        prop_assert_eq!(ca.len(), cb.len());
+        for (p, q) in ca.into_iter().zip(cb) {
+            prop_assert!(
+                port_cell_ok(&la, port, p),
+                "{} {}: {:?} at {}",
+                cell,
+                side,
+                port,
+                p
+            );
+            prop_assert!(
+                port_cell_ok(&lb, there, q),
+                "{} {}: {:?} at {}",
+                other,
+                side,
+                there,
+                q
+            );
+        }
+    }
+    Ok(())
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(24))]
+
+    /// Ports meet across every edge of random cells of the overworld, east and south.
+    #[test]
+    fn ports_meet_across_edges(seed: u64, x in 0..120i32, y in 0..60i32) {
+        for side in [Dir::E, Dir::S] {
+            ports_meet(seed, Pos::new(x, y), side)?;
+        }
+    }
+}
+
+#[test]
+fn ports_meet_by_roads_rivers_and_lakes() {
+    // A road west to east; a road by the river; plains by the river and the lake; and their
+    // neighbours along the water, whose bands lie over the ends of the edge between them.
+    let cells = [
+        (40, 23),
+        (61, 21),
+        (57, 12),
+        (57, 11),
+        (65, 28),
+        (65, 27),
+        (25, 20),
+    ];
+    for seed in 0..4 {
+        for (x, y) in cells {
+            for side in [Dir::N, Dir::E, Dir::S, Dir::W] {
+                ports_meet(seed, Pos::new(x, y), side).expect("ports meet");
+            }
+        }
+    }
+}
+
+#[test]
+fn ports_keep_off_the_bands() {
+    // Along the river (east of the plains at 57,12) its band covers the rims' ends near it: no
+    // port lies on water there.
+    let water = [id("water"), id("deep_water"), id("running_water")];
+    for seed in 0..6 {
+        for (x, y) in [(57, 12), (57, 11), (57, 13), (65, 28), (65, 27)] {
+            let level = area(seed, x, y);
+            for port in ports(&CONTENT, ("showcase", seed), &local_area_id(Pos::new(x, y))) {
+                for p in port.cells(SIZE) {
+                    assert!(
+                        !water.contains(&level.terrain[p]),
+                        "{x},{y} seed {seed}: {port:?}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn roads_cross_at_their_ports() {
+    // The road west to east: a road port on both sides, the road's rim cells only there.
+    for seed in 0..6 {
+        let level = area(seed, 40, 23);
+        let ports = ports(&CONTENT, ("showcase", seed), "local:40,23");
+        let roads: Vec<&Port> = ports.iter().filter(|p| p.kind == PortKind::Road).collect();
+        let sides: Vec<Dir> = roads.iter().map(|p| p.side).collect();
+        assert_eq!(sides, [Dir::E, Dir::W], "seed {seed}");
+        let (w, h) = SIZE;
+        let rim = |p: &Pos| p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1;
+        let on_rim: Vec<Pos> = (level.terrain.iter())
+            .filter(|(p, t)| rim(p) && (**t == id("dirt_road") || **t == id("bridge")))
+            .map(|(p, _)| p)
+            .collect();
+        let at_ports: Vec<Pos> = roads.iter().flat_map(|p| p.cells(SIZE)).collect();
+        for p in &on_rim {
+            assert!(at_ports.contains(p), "seed {seed}: road on the rim at {p}");
+        }
+        assert_eq!(on_rim.len(), at_ports.len(), "seed {seed}");
+    }
+}
+
+#[test]
+fn arriving_opposite_takes_the_same_offset_or_the_nearest_joined_rim_cell() {
+    let level = area(1, 25, 20);
+    let terrain = &level.terrain;
+    let walkable = |p: Pos| CONTENT.terrain(terrain[p]).walkable;
+    let (_, h) = SIZE;
+    let start = level.player_start;
+    // A walkable west rim cell: that very cell.
+    let open = (0..h)
+        .find(|y| walkable(Pos::new(0, *y)))
+        .expect("a way in");
+    let got = arrival_opposite(terrain, &CONTENT, (Dir::W, open), start);
+    assert_eq!(got, Some(Pos::new(0, open)));
+    // A blocked one: the nearest walkable cell of that side.
+    if let Some(shut) = (0..h).find(|y| !walkable(Pos::new(0, *y))) {
+        let got = arrival_opposite(terrain, &CONTENT, (Dir::W, shut), start).expect("a cell");
+        assert_eq!(got.x, 0);
+        assert!(walkable(got));
+        let nearest = (0..h)
+            .filter(|y| walkable(Pos::new(0, *y)))
+            .map(|y| (y - shut).abs())
+            .min();
+        assert_eq!(Some((got.y - shut).abs()), nearest);
+    }
+    // Off the end of the side: clamped to it.
+    let got = arrival_opposite(terrain, &CONTENT, (Dir::W, 500), start).expect("a cell");
+    assert_eq!(got.x, 0);
+    // Only the four straight sides.
+    assert_eq!(
+        arrival_opposite(terrain, &CONTENT, (Dir::NE, 3), start),
+        None
+    );
 }

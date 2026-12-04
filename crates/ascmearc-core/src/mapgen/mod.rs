@@ -43,8 +43,10 @@ mod connect;
 mod deep;
 mod den;
 mod dress;
+pub mod graph;
 mod growth;
 mod hidden;
+mod hidden_cave;
 mod hoard;
 mod leavings;
 pub mod local;
@@ -55,6 +57,8 @@ mod place;
 mod population;
 mod room_loot;
 mod rooms;
+mod ruin;
+mod seals;
 mod shop;
 mod special;
 mod tower;
@@ -68,8 +72,8 @@ use crate::chest::Chest;
 use crate::content::{
     Altar, AltarWeights, Content, CreatureId, CreatureSpawn, DungeonDef, FaithId, Flow, Generator,
     GeneratorKind, LevelKind, LevelPlan, LevelTemplate, LightId, ObjectId, Place, RoomEffectId,
-    RoomOdds, Secret, ShopOdds, ShopPlan, Spawning, SpecialRoom, StairsDir, StairsLink, TerrainId,
-    Trap, TrapEffect, TrapId, Vault, VaultMonsters, secret_look, sibling,
+    RoomOdds, Seals, Secret, ShopOdds, ShopPlan, Spawning, SpecialRoom, StairsDir, StairsLink,
+    TerrainId, Trap, TrapEffect, TrapId, Vault, VaultMonsters, secret_look, sibling,
 };
 use crate::door::Lock;
 use crate::geom::{Dir, Pos};
@@ -191,6 +195,8 @@ pub(crate) struct Needs<'a> {
     /// Vaults (ids) the level stamps for certain (its branch level's `vaults`): a generator
     /// that cannot fit one fails the attempt.
     pub vaults: &'a [String],
+    /// The seal gates the level asks for, fewest and most (`seals.rs`); `[0, 0]`: none.
+    pub seals: [u8; 2],
 }
 
 /// A level under construction.
@@ -259,6 +265,11 @@ pub(crate) struct Canvas<'a> {
     /// A layer boss's lair's hidden way down, stamped as floor: its cell and the stairs' terrain
     /// ([`Vault::down`], `world/levels/layer_boss.rs`).
     pub lair: Option<(Pos, TerrainId)>,
+    /// Its seal gates and stones (`seals.rs`).
+    pub seals: Seals,
+    /// Its room graph, as a kind that keeps one made it (`graph.rs`; `ascmearc-cli gen` prints
+    /// it).
+    pub plan: Option<graph::Plan>,
 }
 
 impl<'a> Canvas<'a> {
@@ -302,6 +313,8 @@ impl<'a> Canvas<'a> {
             up: None,
             down: None,
             lair: None,
+            seals: Seals::default(),
+            plan: None,
         }
     }
 
@@ -519,11 +532,13 @@ pub struct Visit<'a> {
 /// docs/dev/mapgen.md "Generation time"): the generator that made it (none for a local area of
 /// an overworld), the size it was asked for, and the attempts used, the failed ones included.
 /// Core counts; only the CLI reads the clock.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Effort {
     pub kind: Option<GeneratorKind>,
     pub size: (i32, i32),
     pub attempts: u32,
+    /// The room graph of the attempt that made it, if its kind keeps one (`graph.rs`).
+    pub plan: Option<graph::Plan>,
 }
 
 /// [`generate_with`], with what it took ([`Effort`]): the same level from the same draws.
@@ -539,6 +554,20 @@ pub fn generate_measured(
     };
     let mut effort = Effort::default();
     let made = generate_counting(content, (campaign, seed), id, None, (&visit, &mut effort));
+    (made, effort)
+}
+
+/// [`generate_measured`] for a local area whose sides have the ports `edges` names instead of
+/// the routers' (`ascmearc-cli gen --edge`; the sides it does not name keep theirs).
+pub fn generate_local_with_ports(
+    content: &Content,
+    (campaign, seed): (&str, u64),
+    id: &str,
+    edges: &[local::Port],
+) -> (Result<LevelTemplate, GenError>, Effort) {
+    let visit = Visit::default();
+    let mut effort = Effort::default();
+    let made = local::generate(content, (campaign, seed), id, (&visit, &mut effort), edges);
     (made, effort)
 }
 
@@ -569,7 +598,7 @@ fn generate_counting(
     (visit, effort): (&Visit, &mut Effort),
 ) -> Result<LevelTemplate, GenError> {
     if content.local_area(campaign, id).is_some() {
-        return local::generate(content, (campaign, seed), id, (visit, effort));
+        return local::generate(content, (campaign, seed), id, (visit, effort), &[]);
     }
     let (def, depth) = content
         .branch_level(id)
@@ -577,7 +606,7 @@ fn generate_counting(
     let plan = def
         .plan(depth)
         .ok_or_else(|| GenError::NotAGeneratedLevel(id.to_string()))?;
-    let plan = endless_plan(def, plan, seed, id);
+    let plan = endless_plan((def, depth), plan, seed, id);
     effort.kind = Some(plan.generator.kind());
     effort.size = (plan.width, plan.height);
     let pal = Palette::resolve(content).map_err(GenError::Content)?;
@@ -613,6 +642,7 @@ fn generate_counting(
         creatures: &plan.creatures,
         key: plan.key,
         vaults: boss.map_or(plan.vaults.as_slice(), |b| std::slice::from_ref(&b.vault)),
+        seals: plan.seals,
     };
     // A Pit's floors lead only to its own: the neighbours are the floor's
     // siblings, and its first floor's `<` is where it was entered from.
@@ -677,8 +707,14 @@ fn generate_counting(
             canvas.build_walls();
         }
         if let Some(wall) = walls {
+            // A vault's other walls that break go too (a dug one would bare the rock behind
+            // it, which shows as the plain wall): nothing on such a floor is dug.
+            let breaks = |t: TerrainId| {
+                let def = content.terrain(t);
+                def.breaks.is_some() && !def.walkable && !def.transparent
+            };
             let plain: Vec<Pos> = (canvas.terrain.iter())
-                .filter(|(_, t)| **t == plain_wall)
+                .filter(|(_, t)| **t == plain_wall || breaks(**t))
                 .map(|(p, _)| p)
                 .collect();
             plain.into_iter().for_each(|p| canvas.terrain[p] = wall);
@@ -772,7 +808,7 @@ fn generate_counting(
                 Some(_) => u8::try_from(depth).unwrap_or(u8::MAX),
                 None => 0,
             },
-            seals: Default::default(),
+            seals: canvas.seals,
             no_teleport: plan.no_teleport,
         };
         // A level that keeps a hidden way's far end picks its cell now (`hidden.rs`).
@@ -781,6 +817,9 @@ fn generate_counting(
                 .is_none_or(|h| hidden::place(t, content, (seed, pal), h, &canvas.stamped))
         };
         if connect::validate(&template, content).is_ok() && hides(&mut template) {
+            // From its own stream, so a floor without them is exactly its old self.
+            let mut hollows =
+                hidden_cave::place(&mut template, content, (seed, pal), plan, &canvas.stamped);
             treasury::seal(&mut template, content, pal);
             hide_traps(&mut template, content, pal, seed, plan);
             hide_secrets(&mut template, content, seed, plan, &canvas.stamped);
@@ -819,6 +858,11 @@ fn generate_counting(
             }
             population::leave_unborne(&mut template, content, &monsters);
             room_loot::fill(&mut template, content, pal, &mut loot);
+            if let Some(hollows) = &mut hollows {
+                hidden_cave::fill_loot(&mut template, content, hollows, (&mut loot, visit));
+                let danger = content.floor_danger(id, visit.player_level);
+                hidden_cave::fill_dead(&mut template, content, hollows, danger);
+            }
             let taken = &mut loot.taken;
             chest::fill_vaults(&mut template, content, (seed, visit), taken);
             chest::fill(
@@ -829,6 +873,10 @@ fn generate_counting(
                 &canvas.stamped,
             );
             treasury::fill(&mut template, content, (seed, visit, taken), (pal, plan));
+            if let Some(hollows) = &mut hollows {
+                let fill = (visit, &mut *taken);
+                hidden_cave::fill_treasure(&mut template, content, hollows, fill, (pal, plan));
+            }
             crate::gear::arm(&mut template, content, seed);
             crate::animated::arm(&mut template, content, seed);
             // Last, from its own stream: only walls change (`vein.rs`).
@@ -838,8 +886,9 @@ fn generate_counting(
                 content,
                 (seed, pal),
                 (plan, danger),
-                &canvas.stamped,
+                (&canvas.stamped, hollows.as_ref()),
             );
+            effort.plan = canvas.plan;
             return Ok(template);
         }
     }
@@ -870,7 +919,7 @@ fn layer_boss_stairs(
 /// its caves plan ([`DungeonDef::caves_plan`]), else `plan`, the template's. Any other branch's
 /// floor keeps `plan`.
 fn endless_plan<'a>(
-    def: &'a DungeonDef,
+    (def, depth): (&'a DungeonDef, u32),
     plan: &'a LevelPlan,
     seed: u64,
     id: &str,
@@ -878,6 +927,10 @@ fn endless_plan<'a>(
     let (Some(endless), Some(caves)) = (def.endless, def.caves_plan()) else {
         return plan;
     };
+    // A floor with a row of its own is made by it.
+    if def.pinned(depth) {
+        return plan;
+    }
     if Rng::stream(seed, &format!("floor_kind/{id}")).chance(endless.caves.into()) {
         caves
     } else {
@@ -1092,10 +1145,15 @@ pub(crate) fn place_loot(
     let spec =
         Spec::new(Origin::Floor, level).count(u32::try_from(rng.range(fewest, most)).unwrap_or(0));
     let count = loot::count(content, &spec, &visit.finder, rng);
+    // A hidden cave's floor holds its own finds (`hidden_cave.rs`).
+    let hidden: Vec<&SpecialRoom> = (template.rooms.iter())
+        .filter(|r| content.room_effect(r.effect).cave.is_some())
+        .collect();
     let mut free: Vec<Pos> = (template.terrain.iter())
         .map(|(p, _)| p)
         .filter(|&p| {
             template.terrain[p] == floor.terrain
+                && !hidden.iter().any(|r| r.contains(p))
                 && !template.objects.contains_key(&p)
                 && !template.lights.contains_key(&p)
                 && !template.stairs.iter().any(|s| s.pos == p)
@@ -1225,6 +1283,10 @@ mod fyrdelf_tests;
 mod growth_tests;
 #[cfg(test)]
 mod hellegeat_tests;
+#[cfg(test)]
+mod hidden_cave_tests;
+#[cfg(test)]
+pub(crate) use hidden_cave_tests::fixture as hidden_cave_fixture;
 #[cfg(test)]
 mod homes_tests;
 #[cfg(test)]

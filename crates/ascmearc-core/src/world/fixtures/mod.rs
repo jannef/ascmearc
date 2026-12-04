@@ -36,6 +36,7 @@ cfg_if! {
         mod graveyard_tests;
         mod haunt_tests;
         mod heavy_hall_tests;
+        mod hidden_cave_tests;
         mod hoard_tests;
         mod landing_tests;
         mod level_reach_tests;

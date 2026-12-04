@@ -35,7 +35,7 @@ weight = 320000
 stats = { strength = 36, dexterity = 21, toughness = 36, intelligence = 30, willpower = 34, presence = 32 }
 base_hp = 180
 mana = 60
-skills = { initiative = 40, spot = 40 }
+skills = { spot = 40 }
 natural = { defence = 3, protection = 10, name = "hide" }
 resist = { cold = 50 }
 immune = ["fire", "poison"]

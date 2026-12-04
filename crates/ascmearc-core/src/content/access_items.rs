@@ -209,6 +209,12 @@ impl Content {
         self.uniques.iter()
     }
 
+    /// The objects of the unique items marked `quest = true` ([`UniqueDef::quest`], the ducal
+    /// ring, #2715): quest objects always, given by no quest and completed by none.
+    pub fn quest_unique_objects(&self) -> impl Iterator<Item = ObjectId> + '_ {
+        (self.uniques.iter()).filter(|u| u.quest).map(|u| u.object)
+    }
+
     /// Unique item `id`.
     pub fn unique(&self, id: &str) -> Option<&UniqueDef> {
         self.uniques.get(id)

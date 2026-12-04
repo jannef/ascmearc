@@ -9,7 +9,7 @@
 //!   nothing; another living creature, the pool is emptied (said, when it held anything) and
 //!   the target becomes the mark.
 //! - [`World::free_blow_at`], before the player's free blows (a riposte, an opportunist's, a
-//!   lurk's, a hair trigger's, a cleave): sets the mark when none stands, never moves it.
+//!   lurk's, a cleave): sets the mark when none stands, never moves it.
 //! - [`World::builds_on`]: a marked pool builds on nobody but the mark (a sneak attack of a free
 //!   blow at a stranger builds nothing; `ambush.rs`).
 //! - The clears, the pool kept: the mark dies, by any hand ([`World::mark_dies`], in

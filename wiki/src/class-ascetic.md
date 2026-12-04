@@ -81,7 +81,6 @@ any grip, a staff too. With no foe beside you it is refused and costs nothing.
 - **Effect:** it ends at once whichever of these you suffer, so you act this very turn:
   [held](status-list.md#status-held), [pinned](status-list.md#status-pinned),
   [staggered](status-list.md#status-staggered), [stunned](status-list.md#status-stunned),
-  [surprised](status-list.md#status-surprised),
   [transfixed](status-list.md#status-transfixed),
   [frightened](status-list.md#status-frightened), [drowsy](status-list.md#status-drowsy),
   and [webbed](status-list.md#status-webbed).

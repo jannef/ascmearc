@@ -202,7 +202,7 @@ pub use faith::pray::PrayerState;
 pub(crate) use faith::pray::prayer_title;
 pub(crate) use faith::sacrifice::offerings_lie;
 pub use fixtures::curse::{Rising, rise_candidates, rises_as};
-pub use fixtures::graveyard::Fallen;
+pub use fixtures::graveyard::{Departed, Fallen, Graveyard};
 pub use fixtures::mirrors::Image;
 pub(crate) use health::heal::allies_beside;
 pub(crate) use items::body_slots::has_slot;
@@ -334,6 +334,12 @@ pub struct WorldState {
     /// then arrives on the side of the local area they came from. Cleared on any level change.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) overworld_step: Option<Dir>,
+    /// The side of an outdoor area the player last walked off (N, E, S, or W) and how far along
+    /// it (from its west or north end), kept while their next action is a step that way on the
+    /// overworld: `>` in the cell stepped into then arrives at the same place on the opposite
+    /// side (`world/levels/travel.rs`). Any other action drops it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) edge_exit: Option<(Dir, i32)>,
     /// The closed door the player listens at during the turn being taken, and how much fainter
     /// a sound they hear through it (`world/skills/listen.rs`). Set by the action, cleared as it ends:
     /// never in a save.
@@ -441,10 +447,11 @@ pub struct WorldState {
     /// they show by their names, the rest by their labels.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) known_scrolls: BTreeSet<ObjectId>,
-    /// The petrified dead of past runs, the most recent first, as the app gave them when the run
-    /// began (`world/fixtures/graveyard.rs`): statues' names, decoration out of the state hash.
-    #[serde(default, skip_serializing_if = "turn::hash::unhashed_vec")]
-    pub(crate) graveyard: Vec<Fallen>,
+    /// The dead and the departed of past runs, the most recent first, as the app gave them when
+    /// the run began (`world/fixtures/graveyard.rs`): statues' names, graves, and the departed's
+    /// statues, decoration out of the state hash.
+    #[serde(default, skip_serializing_if = "Graveyard::unhashed")]
+    pub(crate) graveyard: Graveyard,
     /// What a quest still needs, come off a forgotten floor, waiting for the campaign's lost and
     /// found level to be made (`world/levels/forgotten.rs`), top first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -620,6 +627,10 @@ pub struct World {
     /// The multi-attack under way (not saved; `ambush.rs`): its attacker and target, and
     /// whether its first blow found the target unaware (`None` before it is struck).
     sequence: Option<(ActorId, ActorId, Option<bool>)>,
+    /// Every attack that rolled to hit, as (attacker, target, sneak attack) (tests only;
+    /// `fight.rs::resolve`).
+    #[cfg(test)]
+    pub(crate) sneak_log: Vec<(ActorId, ActorId, bool)>,
     /// Traps sprung since this world was created or loaded (not saved): a rest perceives every
     /// turn in which one went off (a teleport moves someone farther than a step).
     sprung: u64,
@@ -925,6 +936,7 @@ impl World {
             character,
             kit: with_kit,
             overworld_step: None,
+            edge_exit: None,
             listening: None,
             encounters: None,
             encounter: None,
@@ -950,7 +962,7 @@ impl World {
             quests: Quests::default(),
             revealed: BTreeSet::new(),
             known_scrolls,
-            graveyard: Vec::new(),
+            graveyard: Graveyard::default(),
             lost: Vec::new(),
         };
         let mut player = Actor {
@@ -1224,6 +1236,8 @@ impl World {
             glassing: None,
             thrusting: None,
             sequence: None,
+            #[cfg(test)]
+            sneak_log: Vec::new(),
             sprung: 0,
             rigger: None,
             spawned: 0,
@@ -1431,6 +1445,7 @@ impl World {
         // A spell's flash lasts until the player's next action (`world/magic/flash.rs`).
         let flashes = self.take_flashes();
         let spent = self.player_acts(action, &mut events);
+        self.drop_edge_exit_after(action, &spent);
         // A wait, a search, or a rest is still (`notice.rs`): every turn of it, until the next
         // action that takes time.
         if !matches!(spent, Spent::Nothing | Spent::NoTime) {

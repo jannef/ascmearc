@@ -1,25 +1,16 @@
-# Surprise (#681). Optional: without it nobody is surprised and nothing is a sneak attack.
+# Surprise (#681). Optional: without it nothing is a sneak attack and the player is never unaware.
 #
-# An attack (a blow, a shot, a throw, a spell that rolls to hit) that finds its target unaware of
-# the attacker surprises it, and so does a hidden trap springing under the one it springs on.
 # Unaware: a creature that does not see the attacker now, by its sight and its noticing
 # (`[notice]` below), whatever it hunts (asleep, or a mimic in disguise, whatever it sees); the
-# player, of a creature they do not see now and have not seen within `memory_turns` turns. The
-# one surprised makes an initiative check (not a creature that had noticed the attacker but
-# cannot see it now): 2d12 + its Dexterity modifier (+ Wary's bonus, + its Initiative skill's)
-# against `difficulty` plus the attacker's craft (the thief's Sneak attack's 2); a sleeper or a
-# disguised mimic gets none. Failed, it suffers `status` (Surprised, status/): Dexterity and
-# Dodge count nothing toward its Defence, it makes no free blows, and its next action costs half
-# again as much (Initiative and Cool head ease it). The surprising attack itself is rolled
-# without its Dexterity and Dodge either way.
+# player, of a creature they do not see now and have not seen within `memory_turns` turns. An
+# attack that finds its target unaware is a sneak attack (`[sneak]` below) and is rolled without
+# the target's Dexterity and Dodge; afterwards the target is aware of the attacker (the thief
+# design, #2562): no check of its own, no status.
 [surprise]
-status = "surprised"      # the status an actor caught unawares suffers (status/)
-difficulty = 13           # the initiative check's difficulty before the attacker's craft
 memory_turns = 20         # how many turns the player stays aware of a creature they have seen
 # What has no vitals to find (#682): an incorporeal creature, an animated object, a type carrying
 # one of these tags, or one that says `vitals = false`. Against it the sneak multiplier and the
-# critical multiplier are each `[sneak] no_vitals_less` lower, never below ×1; it is surprised
-# like anyone.
+# critical multiplier are each `[sneak] no_vitals_less` lower, never below ×1.
 no_vitals = ["elemental", "skeleton", "spirit", "construct"]
 
 # Sneak attacks (the thief design, #2562): an attack that rolls to hit on a target unaware of the

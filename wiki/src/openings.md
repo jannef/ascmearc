@@ -40,8 +40,7 @@ direction, and you strike the hostile there with what you wield, in the time of 
 - **It spends every opening you hold**, from 1 to 5 (more with an item *of Guile*, see
   [Suffixes](affixes.md#suffixes); there is no cap). You choose how many by when you strike.
 - **It is a [sneak attack](sneak-attacks.md) whatever the foe knows.** Its damage is
-  multiplied as any sneak attack's. The foe is not [Surprised](status-list.md#status-surprised) and keeps
-  its whole Defence.
+  multiplied as any sneak attack's. The foe keeps its whole Defence.
 - **Each opening spent adds 1d6 damage** on a hit. It comes after
   [Protection](combat.md#protection), and no [critical](combat.md#criticals) or sneak multiplier
   doubles it.

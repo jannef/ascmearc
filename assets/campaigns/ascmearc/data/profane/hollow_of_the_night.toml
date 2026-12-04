@@ -7,11 +7,10 @@ kind = "mixed"
 tier = "dire"
 weight = 0
 only = "nihtscinna"
-description = "Something of you is no longer quite there: you see in the dark, act first, fear nothing, and blades and blows pass partly through you, but you are frailer, and others feel the lack."
+description = "Something of you is no longer quite there: you see in the dark, fear nothing, and blades and blows pass partly through you, but you are frailer, and others feel the lack."
 line = "The husk is nothing in the mouth. Afterwards the dark is a little less dark, and you are a little less here."
 effects = [
     { kind = "darkvision", value = 4 },
-    { kind = "initiative_bonus", value = 4 },
     { kind = "resist", damage = "slashing", value = 25 },
     { kind = "resist", damage = "piercing", value = 25 },
     { kind = "resist", damage = "bludgeoning", value = 25 },

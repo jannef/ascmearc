@@ -9,8 +9,15 @@
 #   generator   { kind = ID }: how the land grows (`mapgen/local/cover.rs`, one way per land:
 #               plains, grassland, forest, dense_forest, hills, swamp). A campaign that wants
 #               its plains grown another way changes this line
-#   wood_share  permille of the land under woods, 0 to 1000; near a side it blends halfway
-#               towards the neighboring cell's land
+#   levels      { canopy, age, height, wetness }: the land's level of each world field, 0 to
+#               1000. A world field is noise over the whole world (one unbroken field, so a tree
+#               line or a crag line runs from one square into the next); where it rises above the
+#               level, the class it stands for: woods (canopy), young pine stands rather than
+#               leafy trees (age), rock, crags (height), standing water, pools (wetness); 1000
+#               is never. Near a side a level blends halfway towards the neighboring cell's land.
+#               Every field is shaped alike, so about this share of the world lies above a
+#               level: 320: 84%, 405: 70%, 445: 62%, 505: 50%, 590: 30%, 605: 26%, 675: 15%,
+#               720: 11%, 740: 9%, 770: 6%, 810: 3%, 880: under 1%
 #   pond        percent chance of a pond
 #   brook       percent chance of a brook, where no river runs beside the area
 #   ruins       percent chance of ruins (an outdoor vault: vaults/ with `outdoor`)
@@ -22,7 +29,7 @@
 
 [plains]
 generator = { kind = "plains" }
-wood_share = 30
+levels = { canopy = 810, age = 675, height = 880, wetness = 1000 }
 pond = 25
 brook = 10
 ruins = 15
@@ -31,7 +38,7 @@ glade = [4, 6]
 
 [grassland]
 generator = { kind = "grassland" }
-wood_share = 110
+levels = { canopy = 720, age = 715, height = 920, wetness = 1000 }
 pond = 45
 brook = 25
 ruins = 15
@@ -40,7 +47,7 @@ glade = [4, 6]
 
 [forest]
 generator = { kind = "forest" }
-wood_share = 700
+levels = { canopy = 405, age = 590, height = 900, wetness = 1000 }
 pond = 25
 brook = 35
 ruins = 15
@@ -50,7 +57,7 @@ glade = [7, 10]
 
 [dense_forest]
 generator = { kind = "dense_forest" }
-wood_share = 840
+levels = { canopy = 320, age = 445, height = 900, wetness = 1000 }
 pond = 15
 brook = 25
 ruins = 10
@@ -60,7 +67,7 @@ glade = [6, 8]
 
 [hills]
 generator = { kind = "hills" }
-wood_share = 60
+levels = { canopy = 770, age = 410, height = 730, wetness = 1000 }
 pond = 15
 brook = 25
 ruins = 30
@@ -70,7 +77,7 @@ glade = [4, 6]
 
 [swamp]
 generator = { kind = "swamp" }
-wood_share = 90
+levels = { canopy = 740, age = 1000, height = 1000, wetness = 605 }
 pond = 0
 brook = 0
 ruins = 10

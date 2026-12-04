@@ -241,5 +241,5 @@ tier = "fateful"
 weight = 1
 text = "The finest fighter of the age lodged a season with {guardian}, saw something in you, and stayed until you had it too."
 when = { age = { min = 16 } }
-effects = [{ weapon_marks = { best = 6 } }, { stat = { dexterity = 1, strength = 1 } }, { skill = { initiative = "2d4" } }]
+effects = [{ weapon_marks = { best = 6 } }, { stat = { dexterity = 1, strength = 1 } }]
 tags = ["taught"]

@@ -10,27 +10,40 @@
 //!   numbers; a road cell takes the land of most of its neighbors;
 //! - a **river** or **lake** next to the cell runs or lies along that side (or corner) of the
 //!   area (`water.rs`), the river flowing the way the overworld's does;
-//! - on a road cell the **road** runs from near the middle out towards every neighboring road,
-//!   bridge, or location (`road.rs`);
-//! - the share of woods blends towards the neighbors' near each side, so areas side by side meet.
+//! - on a road cell the **road** runs from near the middle out to its port on every side with a
+//!   neighboring road, bridge, or location, and to the corner of every diagonal one (`road.rs`);
+//! - every side between two walkable cells has a **way**, two cells of open ground on the rim;
+//!   a road's or a way's place on a side is its **port** (`ports.rs`), a function of the world
+//!   both squares of the edge compute alike, so the road and the way meet across it;
+//! - the land's shape (woods, pines, crags, pools) is read from **world fields**, noise over the
+//!   whole world sampled at each cell's world coordinates (`noise.rs`, `fields.rs`), against the
+//!   land's levels, which blend towards the neighbors' near each side, so a tree line or a crag
+//!   line runs on into the next square.
 //!
-//! Each attempt lays water and the road, keeps a glade clear around the middle (the arrival when
-//! the player did not come from a side), adds ponds, a brook, and sometimes ruins (outdoor
-//! vaults), grows the land, then joins every walkable pocket to the middle and opens every side
-//! (`reach.rs`); deer may graze, and a wild beast of the land roam (a forest's boar, a dense
-//! forest's lynx, the hills' badger). An attempt that fails validation is discarded and the next
-//! attempt's stream used. Integer-only; no hash-map iteration.
+//! Each attempt lays the courses first: the river and lake bands (world functions), the brook and
+//! the road (from the area's `courses/<id>` stream, the same in every attempt), and the ways, the
+//! road's and the ways' rim cells at their ports. Then the rim is
+//! sealed (`land.rs`, the rim rule: the outermost row and column come only from fields and
+//! courses, so a retry never changes an edge). Then it keeps a glade clear around the middle (the
+//! arrival when the player did not come from a side), adds a pond and sometimes ruins (outdoor
+//! vaults), grows the land, makes sure every side's rim has ways out, then joins every walkable
+//! pocket to the middle (`reach.rs`); deer may graze, and a wild beast of the land roam (a
+//! forest's boar, a dense forest's lynx, the hills' badger). An attempt that fails validation is
+//! discarded and the next attempt's stream used. Integer-only; no hash-map iteration.
 
 mod cover;
+mod fields;
 mod kit;
 mod land;
 mod noise;
+mod ports;
 mod reach;
 mod road;
 mod water;
 
 pub(crate) use kit::Kit;
-pub use reach::arrival;
+pub use ports::{Port, PortKind};
+pub use reach::{arrival, arrival_opposite};
 
 use super::{GenError, MAX_ATTEMPTS, out_and_back};
 use crate::content::{
@@ -41,6 +54,7 @@ use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
 use crate::text::capitalized;
 use land::{Claim, Land};
+use noise::World;
 use std::collections::BTreeMap;
 
 /// Width and height of a local area.
@@ -58,12 +72,45 @@ pub(super) struct Setting {
     pub rivers: Vec<(Dir, Dir)>,
     /// Sides with a lake beside them.
     pub lakes: Vec<Dir>,
-    /// The land of the neighboring cells.
+    /// The land of the neighboring cells (a road cell's: the land it is made as).
     pub neighbors: Vec<(Dir, Landscape)>,
+    /// Where the area lies in the world: the run seed and its top-left cell's world coordinates.
+    pub world: World,
+}
+
+/// The land a road cell at `pos` of `overworld` is made as, and its ground: the land of most of
+/// its neighbors (sides count double), else none.
+fn road_land(
+    content: &Content,
+    overworld: &LevelTemplate,
+    pos: Pos,
+) -> Option<(Landscape, Option<TerrainId>)> {
+    let mut lands: BTreeMap<Landscape, (i32, Option<TerrainId>)> = BTreeMap::new();
+    for dir in Dir::ALL {
+        let Some(t) = overworld.terrain.get(pos.step(dir)) else {
+            continue;
+        };
+        let def = content.terrain(*t);
+        let Some(land) = def.landscape.filter(|l| content.lands().get(*l).is_some()) else {
+            continue;
+        };
+        let weight = if dir.delta().0 == 0 || dir.delta().1 == 0 {
+            2
+        } else {
+            1
+        };
+        let entry = lands.entry(land).or_insert((0, def.local));
+        entry.0 += weight;
+    }
+    lands
+        .into_iter()
+        .max_by_key(|(land, (weight, _))| (*weight, std::cmp::Reverse(*land)))
+        .map(|(l, (_, g))| (l, g))
 }
 
 impl Setting {
-    fn read(content: &Content, area: &LocalArea<'_>) -> Self {
+    fn read(content: &Content, area: &LocalArea<'_>, seed: u64) -> Self {
+        let (w, h) = SIZE;
         let mut setting = Setting {
             landscape: area.landscape,
             ground: area.ground,
@@ -71,9 +118,11 @@ impl Setting {
             rivers: Vec::new(),
             lakes: Vec::new(),
             neighbors: Vec::new(),
+            world: World {
+                seed,
+                origin: Pos::new(area.pos.x * w, area.pos.y * h),
+            },
         };
-        // Weight of each neighboring land, and its ground (first seen), for a road cell.
-        let mut lands: BTreeMap<Landscape, (i32, Option<TerrainId>)> = BTreeMap::new();
         for dir in Dir::ALL {
             let Some(t) = area.neighbor(dir) else {
                 continue;
@@ -83,23 +132,21 @@ impl Setting {
                 setting.roads.push(dir);
             }
             match def.landscape {
-                Some(Landscape::Road) => setting.roads.push(dir),
+                Some(Landscape::Road) => {
+                    setting.roads.push(dir);
+                    // Its land, as its own area is made, so the levels meet at the edge.
+                    if let Some((land, _)) = road_land(content, area.overworld, area.pos.step(dir))
+                    {
+                        setting.neighbors.push((dir, land));
+                    }
+                }
                 Some(Landscape::River) => {
                     let p = area.pos.step(dir);
                     let flow = area.overworld.flow.get(&p).map_or(Dir::S, |f| f.dir);
                     setting.rivers.push((dir, flow));
                 }
                 Some(Landscape::Lake) => setting.lakes.push(dir),
-                Some(land) => {
-                    setting.neighbors.push((dir, land));
-                    let weight = if dir.delta().0 == 0 || dir.delta().1 == 0 {
-                        2
-                    } else {
-                        1
-                    };
-                    let entry = lands.entry(land).or_insert((0, def.local));
-                    entry.0 += weight;
-                }
+                Some(land) => setting.neighbors.push((dir, land)),
                 None => {}
             }
         }
@@ -116,10 +163,8 @@ impl Setting {
         setting.rivers.retain(|(d, _)| counts(*d));
         setting.lakes.retain(|d| counts(*d));
         if area.landscape == Landscape::Road {
-            let most = lands
-                .into_iter()
-                .max_by_key(|(land, (weight, _))| (*weight, std::cmp::Reverse(*land)));
-            let (land, ground) = most.map_or((Landscape::Plains, None), |(l, (_, g))| (l, g));
+            let most = road_land(content, area.overworld, area.pos);
+            let (land, ground) = most.unwrap_or((Landscape::Plains, None));
             setting.landscape = land;
             setting.ground = ground.unwrap_or(area.ground);
         } else {
@@ -131,19 +176,21 @@ impl Setting {
 
 /// Generates the local area `id` (`local:x,y`) for the run with `seed`, its loot rolled with the
 /// finder's talents (Treasure hunter, Hoard sense) and the drop pool's uniques found, as `visit` has
-/// them.
+/// them; the sides `requested` names have its ports instead of the routers' (`gen --edge`).
 pub(super) fn generate(
     content: &Content,
     (campaign, seed): (&str, u64),
     id: &str,
     (visit, effort): (&super::Visit, &mut super::Effort),
+    requested: &[Port],
 ) -> Result<LevelTemplate, GenError> {
     effort.size = SIZE;
     let area = content
         .local_area(campaign, id)
         .ok_or_else(|| GenError::NotAGeneratedLevel(id.to_string()))?;
     let kit = Kit::resolve(content).map_err(GenError::Content)?;
-    let setting = Setting::read(content, &area);
+    let setting = Setting::read(content, &area, seed);
+    let ports = ports::overridden(ports::route(content, &area, &setting), requested);
     let def = (content.lands().get(setting.landscape))
         .ok_or_else(|| GenError::Content(format!("no land `{}`", setting.landscape.id())))?;
     let beast = match &def.beast {
@@ -157,7 +204,9 @@ pub(super) fn generate(
     for attempt in 0..MAX_ATTEMPTS {
         effort.attempts = attempt + 1;
         let mut rng = Rng::map(seed, id, attempt);
-        let Some((land, start)) = build(content, kit, (&setting, def, beast), &mut rng) else {
+        let streams = (&mut courses(seed, id), &mut rng);
+        let Some((land, start)) = build(content, kit, (&setting, def, beast), &ports, streams)
+        else {
             continue;
         };
         let mut template = LevelTemplate {
@@ -206,7 +255,7 @@ pub(super) fn generate(
             seals: Default::default(),
             no_teleport: false,
         };
-        if reach::validate(&template, content).is_ok() {
+        if reach::validate(&template, content, &ports).is_ok() {
             // Ruins may hold loot; the land holds none of its own.
             let mut loot = super::Loot::new(seed, &template.id, visit);
             super::place_loot(&mut template, content, &mut loot, &land.loot, (None, visit));
@@ -218,23 +267,44 @@ pub(super) fn generate(
     Err(GenError::Exhausted(MAX_ATTEMPTS))
 }
 
+/// The ports the routers give the local area `id` (`local:x,y`) of campaign `campaign`'s
+/// overworld for the run with `seed` (`ports.rs`), side by side in the order N, E, S, W; none if
+/// there is no such area.
+pub fn ports(content: &Content, (campaign, seed): (&str, u64), id: &str) -> Vec<Port> {
+    let Some(area) = content.local_area(campaign, id) else {
+        return Vec::new();
+    };
+    let setting = Setting::read(content, &area, seed);
+    ports::route(content, &area, &setting)
+}
+
+/// The stream of the area's courses (its brook and road): the same in every attempt, since they
+/// reach the rim.
+fn courses(seed: u64, id: &str) -> Rng {
+    Rng::stream(seed, &format!("courses/{id}"))
+}
+
 /// A land's wild beast, its creature looked up, and how many roam (least, most).
 type Roaming = (CreatureId, (i32, i32));
 
-/// One attempt: the land and its start (the middle, for arrivals not from a side).
+/// One attempt, its courses drawn from `courses` (the same stream in every attempt) and the rest
+/// from `rng` (the attempt's), its road and ways crossing the sides at `ports`: the land and its
+/// start (the middle, for arrivals not from a side).
 fn build<'c>(
     content: &'c Content,
     kit: Kit,
     (setting, features, beast): (&Setting, &LandDef, Option<Roaming>),
-    rng: &mut Rng,
+    ports: &[Port],
+    (courses, rng): (&mut Rng, &mut Rng),
 ) -> Option<(Land<'c>, Pos)> {
-    let (width, height) = SIZE;
-    let mut land = Land::new(content, kit, setting.ground, width, height);
-    water::sides(&mut land, setting, rng);
-    if setting.rivers.is_empty() && rng.chance(features.brook) {
-        water::brook(&mut land, rng, &setting.roads);
+    let mut land = Land::new(content, kit, setting.world, setting.ground, SIZE);
+    water::sides(&mut land, setting);
+    if setting.rivers.is_empty() && courses.chance(features.brook) {
+        water::brook(&mut land, courses, &setting.roads);
     }
-    road::lay(&mut land, rng, &setting.roads);
+    road::lay(&mut land, courses, &setting.roads, ports);
+    ports::lay(&mut land, ports);
+    land.seal_rim();
     glade(&mut land, rng, features.kind, features.glade);
     if rng.chance(features.pond) {
         water::pond(&mut land, rng, (4, 8));
@@ -243,6 +313,7 @@ fn build<'c>(
         ruins(&mut land, rng);
     }
     cover::grow(&mut land, setting, features.kind, rng);
+    reach::open_rim(&mut land);
     let start = reach::start(&land)?;
     reach::join(&mut land, start)?;
     let deer = rng.range(features.deer.0, features.deer.1);

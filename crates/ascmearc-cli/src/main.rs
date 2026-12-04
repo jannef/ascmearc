@@ -10,6 +10,7 @@
 //! ascmearc-cli replay --create --scenario showcase --actions "move:N wait" -o run.json
 //! ascmearc-cli replay --verify run.json
 //! ascmearc-cli gen --level depths:3 --seed ascmearc
+//! ascmearc-cli gen --level local:25,20 --edge "E:way@17,W:road@30"
 //! ascmearc-cli dump --mod mods/pride_month --scenario ceaptun --layers view
 //! ascmearc-cli content > content.txt
 //! ascmearc-cli sweep --seeds 3 --branches depths,fyrdelf
@@ -26,15 +27,17 @@ mod sweep;
 use ascmearc_assets::mods::{self, Mod};
 use ascmearc_core::action::parse_actions;
 use ascmearc_core::character::CharacterSpec;
-use ascmearc_core::content::Content;
+use ascmearc_core::content::{Content, data_line};
 use ascmearc_core::dump;
+use ascmearc_core::geom::Dir;
 use ascmearc_core::magic::loot::Finder;
 use ascmearc_core::mapgen;
+use ascmearc_core::messages::english_msg;
 use ascmearc_core::probe;
 use ascmearc_core::replay::{Replay, ReplayError};
 use ascmearc_core::rng::parse_seed;
 use ascmearc_core::talent::TalentMods;
-use ascmearc_core::world::Fallen;
+use ascmearc_core::world::{Departed, Fallen};
 use ascmearc_core::{Action, World};
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use std::path::{Path, PathBuf};
@@ -125,6 +128,12 @@ struct RunArgs {
     /// petrified, Līctūn's graves from the rest; out of the state hash.
     #[arg(long)]
     fallen: Option<String>,
+    /// Those who left by an ending, as the game's graveyard file gives a run those whose ending
+    /// was a loss, the most recent first: NAME:RACE:CLASS:ENDING separated by commas
+    /// (`Osk:halfling:rogue:the_cart_road`). They stand on burial grounds' plinths; out of the
+    /// state hash.
+    #[arg(long)]
+    departed: Option<String>,
     /// Actions as text, e.g. "move:E move:SE wait open:E close:W kick:N descend ascend pickup:ab
     /// drop:a bash:E chat:E ask:E:rooms".
     #[arg(long)]
@@ -202,6 +211,30 @@ struct GenArgs {
     /// The campaign whose overworld a local area is of.
     #[arg(long, default_value = "showcase")]
     campaign: String,
+    /// A local area's ports instead of the routers' on the sides named, e.g.
+    /// `E:way@17,W:road@30`: a side (N, E, S, W), a kind (`road`, `way`), and the offset of its
+    /// first cell along the side (from its west or north end).
+    #[arg(long)]
+    edge: Option<String>,
+}
+
+/// Parses `gen --edge`: comma-separated `SIDE:KIND@OFFSET`.
+fn parse_edges(text: &str) -> Result<Vec<mapgen::local::Port>, String> {
+    let mut ports = Vec::new();
+    for item in text.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+        let bad = || format!("bad port `{item}`: want SIDE:KIND@OFFSET, e.g. E:way@17");
+        let (side, rest) = item.split_once(':').ok_or_else(bad)?;
+        let (kind, at) = rest.split_once('@').ok_or_else(bad)?;
+        let side: Dir = side.parse().map_err(|_| bad())?;
+        if !matches!(side, Dir::N | Dir::E | Dir::S | Dir::W) {
+            return Err(format!("bad port `{item}`: a side is N, E, S, or W"));
+        }
+        let kind = mapgen::local::PortKind::parse(kind)
+            .ok_or_else(|| format!("bad port `{item}`: a kind is `road` or `way`"))?;
+        let at = at.parse().map_err(|_| bad())?;
+        ports.push(mapgen::local::Port { side, kind, at });
+    }
+    Ok(ports)
 }
 
 fn main() -> ExitCode {
@@ -289,7 +322,8 @@ fn start(content: Arc<Content>, args: &RunArgs) -> Result<World, String> {
         kit,
     )
     .map_err(|e| format!("cannot start scenario `{}`: {e}", args.scenario))?;
-    world.set_graveyard(fallen(args));
+    let departed = departed(args, world.content());
+    world.set_graveyard(fallen(args), departed);
     Ok(world)
 }
 
@@ -318,6 +352,28 @@ fn fallen(args: &RunArgs) -> Vec<Fallen> {
         .collect()
 }
 
+/// `--departed`'s, the most recent first: `Osk:halfling:rogue:the_cart_road` each, with the
+/// ending row's `record` in English, as the game gives it in the language shown.
+fn departed(args: &RunArgs, content: &Content) -> Vec<Departed> {
+    let text = args.departed.as_deref().unwrap_or("");
+    (text.split(',').map(str::trim).filter(|s| !s.is_empty()))
+        .map(|entry| {
+            let parts: Vec<&str> = entry.split(':').map(str::trim).collect();
+            let part = |i: usize| parts.get(i).copied().unwrap_or("").to_string();
+            let record = (content.ending(&part(3)))
+                .map(|row| english_msg(content, &data_line::said(row.line("record"))))
+                .unwrap_or_default();
+            Departed {
+                name: part(0),
+                race: part(1),
+                class: part(2),
+                ending: part(3),
+                record,
+            }
+        })
+        .collect()
+}
+
 fn dump_command(content: Arc<Content>, args: DumpArgs) -> Result<(), String> {
     let layers = dump::parse_layers(&args.layers)?;
     if content.language(&args.lang).is_none() {
@@ -333,7 +389,8 @@ fn dump_command(content: Arc<Content>, args: DumpArgs) -> Result<(), String> {
             let replay = read_replay(path)?;
             replay.check_mods(&content).map_err(|e| e.to_string())?;
             let mut start = replay.start(content).map_err(|e| e.to_string())?;
-            start.set_graveyard(fallen(&args.run));
+            let departed = departed(&args.run, start.content());
+            start.set_graveyard(fallen(&args.run), departed);
             match replay.play_from(start) {
                 (world, None) => world,
                 (_, Some(divergence)) => {
@@ -397,8 +454,15 @@ fn replay_command(content: Arc<Content>, args: ReplayArgs) -> Result<(), String>
 /// walkable cells of a special room show its effect's letter). On a branch's first level the up staircase leads nowhere here: it
 /// depends on where the player came from.
 fn gen_command(content: &Content, args: &GenArgs) -> Result<(), String> {
-    let level = mapgen::generate(content, (&args.campaign, args.seed), &args.level, None)
-        .map_err(|e| format!("cannot generate `{}`: {e}", args.level))?;
+    let at = (args.campaign.as_str(), args.seed);
+    let (made, effort) = match &args.edge {
+        Some(edges) => {
+            let edges = parse_edges(edges)?;
+            mapgen::generate_local_with_ports(content, at, &args.level, &edges)
+        }
+        None => mapgen::generate_measured(content, at, &args.level, Finder::NONE),
+    };
+    let level = made.map_err(|e| format!("cannot generate `{}`: {e}", args.level))?;
     println!(
         "{} ({}, {}x{}, seed {})",
         level.name,
@@ -424,6 +488,20 @@ fn gen_command(content: &Content, args: &GenArgs) -> Result<(), String> {
     if let Some(exit) = &level.exit {
         println!("edges -> {} at {}", exit.to, exit.pos);
     }
+    let ports = match &args.edge {
+        Some(edges) => {
+            let asked = parse_edges(edges)?;
+            let routed = mapgen::local::ports(content, at, &args.level);
+            let named = |side: Dir| asked.iter().any(|p| p.side == side);
+            let mut all: Vec<_> = routed.into_iter().filter(|p| !named(p.side)).collect();
+            all.extend(asked);
+            all
+        }
+        None => mapgen::local::ports(content, at, &args.level),
+    };
+    for port in ports {
+        println!("port {} {} at {}", port.side, port.kind.id(), port.at);
+    }
     if let Some(id) = level.pervading {
         println!("pervading {}", content.room_effect(id).name);
     }
@@ -441,8 +519,71 @@ fn gen_command(content: &Content, args: &GenArgs) -> Result<(), String> {
     for (p, secret) in &level.secrets {
         println!("secret door at {p} (difficulty {})", secret.difficulty);
     }
+    if let Some(plan) = &effort.plan {
+        print_graph(plan);
+    }
+    print_seals(content, &level);
     print!("{}", mapgen::ascii_with_rooms(&level, content));
     Ok(())
+}
+
+/// A generated level's room graph (`mapgen/graph.rs`): each room's role, its first cell, its
+/// size, and its region on a floor with seals, then its links.
+fn print_graph(plan: &mapgen::graph::Plan) {
+    println!(
+        "room graph: {} rooms, {} links",
+        plan.rooms.len(),
+        plan.links.len()
+    );
+    for (i, room) in plan.rooms.iter().enumerate() {
+        let first = room
+            .cells
+            .first()
+            .map_or("-".to_string(), |p| p.to_string());
+        let region = room
+            .region
+            .map_or(String::new(), |r| format!(", region {r}"));
+        let size = room.cells.len();
+        println!(
+            "  room {i}: {:?} at {first}, {size} cells{region}",
+            room.role
+        );
+    }
+    for link in &plan.links {
+        println!(
+            "  link {} - {} at {} ({:?})",
+            link.room, link.corridor, link.at, link.opening
+        );
+    }
+}
+
+/// A generated level's seals in the order they open: each gate's mark, cell, and inner side,
+/// and its stone's cell.
+fn print_seals(content: &Content, level: &ascmearc_core::content::LevelTemplate) {
+    let Some(rules) = content.seals() else {
+        return;
+    };
+    let seals = &level.seals;
+    for (n, mark) in rules.marks.iter().enumerate() {
+        let gates: Vec<String> = (seals.gates.iter())
+            .filter(|(_, g)| g.mark == mark.id)
+            .map(|(p, g)| format!("{p} (opens from {:?})", g.inner))
+            .collect();
+        let stones: Vec<String> = (seals.stones.iter())
+            .filter(|(_, s)| s.mark == mark.id)
+            .map(|(p, _)| p.to_string())
+            .collect();
+        if gates.is_empty() && stones.is_empty() {
+            continue;
+        }
+        println!(
+            "seal {}: {}, gate {}, stone {}",
+            n + 1,
+            mark.id,
+            gates.join(", "),
+            stones.join(", ")
+        );
+    }
 }
 
 /// What a finder with `talents` (ids, a choice after a colon ignored) brings to their finds.
@@ -601,6 +742,7 @@ mod tests {
             level: "depths:2".into(),
             seed: 1,
             campaign: "showcase".into(),
+            edge: None,
         };
         assert!(gen_command(&content, &args).is_ok());
         let local = GenArgs {
@@ -608,6 +750,18 @@ mod tests {
             ..args
         };
         assert!(gen_command(&content, &local).is_ok());
+        let asked = GenArgs {
+            edge: Some("E:way@17,W:road@20".into()),
+            ..local
+        };
+        assert!(gen_command(&content, &asked).is_ok());
+        for bad in ["E:way", "Q:way@3", "NE:way@3", "E:river@3"] {
+            assert!(parse_edges(bad).is_err(), "{bad}");
+        }
+        let local = GenArgs {
+            edge: None,
+            ..asked
+        };
         let bad = GenArgs {
             level: "hub".into(),
             ..local

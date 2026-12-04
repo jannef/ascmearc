@@ -182,7 +182,15 @@ impl Content {
     /// with a `local` ground, and not a location.
     pub fn local_area(&self, campaign: &str, id: &str) -> Option<LocalArea<'_>> {
         let pos = parse_local_area(id)?;
-        let overworld = self.overworld_of(campaign)?;
+        self.local_area_at(self.overworld_of(campaign)?, pos)
+    }
+
+    /// The local area of cell `pos` of `overworld`, as [`Content::local_area`].
+    pub fn local_area_at<'a>(
+        &'a self,
+        overworld: &'a LevelTemplate,
+        pos: Pos,
+    ) -> Option<LocalArea<'a>> {
         let terrain = *overworld.terrain.get(pos)?;
         let def = self.terrain(terrain);
         let ground = def.local.filter(|_| def.walkable && def.stairs.is_none())?;

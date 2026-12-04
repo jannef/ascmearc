@@ -195,13 +195,6 @@ pub(in crate::world) fn forget(state: &mut WorldState, content: &Content, id: Ac
 }
 
 impl World {
-    /// Whether actor `id` has noticed actor `other` (its set holds it), whether or not it sees
-    /// it now.
-    pub(in crate::world) fn has_noticed(&self, id: ActorId, other: ActorId) -> bool {
-        let actors = &self.state.actors;
-        (actors.get(&id)).is_some_and(|me| me.noticed.contains_key(actors.key(other).as_ref()))
-    }
-
     /// `attacker` attacked `target` (a blow, a shot, a throw, a spell that rolls to hit): the
     /// target notices it, and so does every creature hostile to it whose sight reaches it now,
     /// with no check (module docs). Nothing without the rules; the player's set is the next

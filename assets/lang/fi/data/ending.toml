@@ -1,0 +1,19 @@
+# Lines of data: endings (`ending:<id>.<field>`), the ways a run ends other than by death: the
+# Ascmearc's three over Beorggeat. `title` is the ending's name, `ask` what the dialog before
+# leaving asks, `coda` a line after the epilogue, `record` what the record of the run says.
+
+[over_beorggeat]
+title = { text = "Beorggeatin yli", of = "5697ea" }
+ask = { text = "Lähdetkö Ascmearcista Beorggeatin yli herttuan sormus mukanasi? Tiesi rajamaalla päättyy tähän.", of = "1f64f3" }
+coda = { text = "Mitä viimeinen herttua rikkoi, se pysyy rikki. Jonkun toisen on korjattava se.", of = "124d1b" }
+record = { text = "Lähti Ascmearcista Beorggeatin yli herttuan sormus mukanaan.", of = "4a7239" }
+
+[the_ring_in_exile]
+title = { text = "Sormus maanpaossa", of = "efd4e2" }
+ask = { text = "Lähdetkö Ascmearcista Beorggeatin yli herttuan sormus mukanasi, vaikka viimeinen herttua yhä pitää saliaan? Tiesi rajamaalla päättyy tähän.", of = "a5a04d" }
+record = { text = "Lähti Ascmearcista herttuan sormus mukanaan, viimeinen herttua yhä sen takana.", of = "a0772c" }
+
+[the_road_home]
+title = { text = "Tie kotiin", of = "8b3576" }
+ask = { text = "Lähdetkö Ascmearcista Beorggeatin yli ilman herttuan sormusta? Tehtäväsi epäonnistuu, ja tiesi rajamaalla päättyy tähän.", of = "d923ca" }
+record = { text = "Lähti Ascmearcista Beorggeatin yli ilman sormusta.", of = "2db7b8" }

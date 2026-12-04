@@ -32,7 +32,7 @@ stats = { strength = 34, dexterity = 40, toughness = 34, intelligence = 22, will
 base_hp = 300
 # A hit may knock the player's weapon from their hand (#1166; her spear-haft finds the hilt).
 disarms = { chance = 20, difficulty = 28 }
-skills = { initiative = 160, spot = 90 }
+skills = { spot = 90 }
 natural = { defence = 9, protection = 10, name = "feathers" }
 resist = { cold = 25, electricity = 25, necrotic = 50 }
 everlasting = true

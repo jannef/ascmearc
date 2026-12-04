@@ -16,7 +16,17 @@ the outdoor generator (`mapgen/local/`, below); the edge exit (`exit` in `LevelS
 walking off any edge return to the cell. `>` arrives on the side the player walked onto the cell
 from: `WorldState::overworld_step` (the last overworld step, cleared by any level change) picks
 the side and `mapgen::local::arrival` the edge cell (road first, then dry, open ground near the
-middle of the side); without a step, at the level's start (the middle).
+middle of the side); without a step, at the level's start (the middle). **Arriving opposite
+where you left** (#2698, `world/levels/edge_exit.rs`): walking off an outdoor area by one of its
+four straight sides records `WorldState::edge_exit`, the side and the offset along it (from its
+west or north end), after the level change's clear (not for a step off a corner, nor the quick
+leave); the next action keeps it only if it is the first overworld step since, the same way
+(`step_keeps_edge_exit`), and `>` in the cell stepped into then arrives at
+`mapgen::local::arrival_opposite`: the rim cell at that offset on the opposite side, else the
+nearest walkable rim cell on that side joined to the level's start, else `arrival` as before.
+Any other action that does something (`drop_edge_exit_after` in `World::apply`), a second step,
+or any level change drops it; saved, left out when empty. `overworld_step` is untouched (the
+encounters read it). Tests: `world/levels/edge_exit_tests.rs`.
 A hand-made `outdoor` level an overworld location leads into (stairs down or a hidden location's
 `to`, first in the overworld's order) gets the location as its `exit` when content loads
 (`content/overworld.rs::link_edge_exits`, called once after the levels are parsed; no level-file
@@ -49,7 +59,8 @@ inside a region; a test checks).
 
 Local areas are generated in `mapgen/local/`, each land by its table in `assets/data/lands.toml`
 (`content/lands.rs`, `Content::lands`, #2686): its `generator = { kind = ... }` (which of
-`cover.rs`'s functions grows it), its wood share, its chances of a pond, a brook, and ruins, its
+`cover.rs`'s functions grows it), its `levels` of the world fields (canopy, age, height, wetness),
+its chances of a pond, a brook, and ruins, its
 deer, its wild beast (`beast = { creature, count }`: a forest's boar, a dense forest's lynx, the
 hills' badger, none or one, grazed as the deer after them so the land and herd are unchanged), and
 its glade. Every land (plains, grassland, forest, dense forest, hills, swamp) needs a table and a
@@ -59,11 +70,42 @@ file's numbers. `mod.rs` (`Setting`: the cell's
 landscape and its neighbors' roads, rivers, lakes, and land, read from the overworld; the attempt
 loop, glade, ruins, deer, and the beast), `kit.rs` (the terrain and creature ids it
 builds with, checked when content with an overworld loads), `noise.rs` (integer value noise and
-quantiles: "this share of the area"), `land.rs` (the canvas with per-cell `Claim`s: `Fixed` water,
-roads, ruins; `Clear` glade, banks, roadsides, no obstacles; `Free`), `water.rs` (river and lake
-bands, ponds, brooks, winding courses; a lake's still water more than 3 columns in is `deep_water` where all eight neighbours are still water, so never on the map's edge and the shore stays wadeable; ponds, rivers and brooks have none; #1020), `road.rs`, `cover.rs` (one function per generator kind; the wood
-share blends towards the neighbors'), and `reach.rs` (trails, joining pockets, ways out,
-validation, `arrival`). Overworld terrain picks its land with `landscape` in
+quantiles: "this share of the area"; **world fields**, `World::field`, whose lattice values are
+`rng::lattice` hashes of the seed, the field's name, and the lattice point's world coordinates, a
+cell `(x, y)` of overworld cell `(cx, cy)`'s square sampling at `(cx × 80 + x, cy × 40 + y)`, so
+squares side by side read one unbroken field), `fields.rs` (the canopy, age, height, and wetness
+fields against the land's levels, blended halfway towards each land neighbour's over the nearest
+third, a road neighbour counting as the land it is made as: woods, pines, crags, pools), `land.rs`
+(the canvas with per-cell `Claim`s: `Rim` the rim, `Fixed` water, roads, ruins; `Clear` glade,
+banks, roadsides, no obstacles; `Free`; and **the rim rule**, #2697: the courses, the river and
+lake bands, the brook, and the road, are laid first, the bands as world functions and the brook
+and road from the area's `courses/<id>` stream, the same in every attempt; then `seal_rim` claims
+every other rim cell `Rim` and `Land::set` leaves the whole rim alone, so only the field passes,
+`set_by_field`, write it, from world fields and hashes of the world cell: a retry never changes
+an edge, and the join and trails never reach it), `water.rs` (river and lake
+bands, ponds, brooks, winding courses; a lake's still water more than 3 columns in is `deep_water` where all eight neighbours are still water, so never on the map's edge and the shore stays wadeable; ponds, rivers and brooks have none; #1020), `road.rs`, `cover.rs` (one function per generator kind on the fields: pools and crags, then the land's
+patches of ground cover from world fields, its woods clumped by a fine world field with a hashed
+jitter, then its own scattered trees, bushes, and boulders, and trails, inside the rim only), and
+`reach.rs` (trails; `open_rim`, which gives every side's rim three walkable cells besides the
+corners by the lowest hashes of their world cells and closes a corner nothing could join; joining
+pockets, a pocket on the rim always joined rather than grown over; validation, `arrival`,
+`arrival_opposite`), and `ports.rs` (**ports**, #2698, design §7.3: where a course crosses one of
+the four straight sides, a place along it and a width, a pure function of the seed, the edge's
+two cells, the kind, and the river and lake bands over the edge's ends, `water::Bands`, which
+each square asks of its own rim and its neighbour's; the **map** router gives a road port where
+the cell's `Setting::roads` has that side, and a **way**, two cells of open ground, on every
+edge between two walkable cells; kinds placed in the order road, way, each by an
+`rng::lattice` hash of the seed and the edge among the offsets no band covers, 3 cells from the
+side's ends and 4 from the ports before it, a road in the middle half where it can; ways laid by
+`ports::lay`, `Fixed`, before the rim is sealed; `road.rs` winds from its junction to a point
+three cells in from each road port, then straight out to the port, paving no other rim cell,
+while a diagonal road keeps crossing at the corner cell; `reach::validate` checks every port's
+rim cells are what it says, road or bridge, or the area's ground, and joined to the start).
+`mapgen/local/tests.rs` holds the edge test (the facing rims of neighbouring squares differ in
+class, open, wood, rock, water, no more than the lines next to them inside; across a border
+between two lands at most 115% of that; every port on both facing rims at the same offset, kind,
+and width, never on water: `ports_meet_across_edges` over random cells) and the retry test
+(attempts 0 to 2 lay the same rim). Overworld terrain picks its land with `landscape` in
 `data/terrain/`; outdoor vaults are vault files with `kind = "outdoor"` (nine: Burnt Steading,
 Drowned Mill, Fairy Ring, Hermit's Hut, Hoar-stone, Old Battle, Ruined chapel, Ruined tower, Stone
 circle; `docs/design/generic-vaults.md` §4). The generator joins what it cannot walk to, so a ruin
@@ -71,8 +113,11 @@ cannot hold a shut door (a closed door is not walkable: the Hermit's Hut's stand
 ruin's own water is laid for good (`cover::shores` leaves it, so a mill-pond keeps its shape).
 Tune by eye:
 `ASCMEARC_AREAS="25,20 60,44" cargo test -p ascmearc-core --lib print_areas -- --ignored
---nocapture` prints areas with one character per terrain (`ASCMEARC_SEED` for the seed), and the
-`forest` scenario or `--content-dir` scenarios with `start_level = "local:x,y"` capture them.
+--nocapture` prints areas with one character per terrain (`ASCMEARC_SEED` for the seed;
+`ASCMEARC_AROUND=25,20` instead prints the 3×3 block of squares around that cell as one map, to
+see a seam), `cargo dev-cli gen --level local:25,20 --edge "E:way@17"` one with ports of your
+own (docs/dev/cli.md), and the `forest` scenario or `--content-dir` scenarios with `start_level =
+"local:x,y"` capture them.
 
 Hidden locations (#327; the campaign design §8): a legend's `hidden =
 { id, terrain, to, name, opens }` on a plain overworld cell (or on a plain cell of a hand-made level, #1446:
@@ -144,7 +189,9 @@ The Ascmearc (#332; the campaign design §5): `assets/campaigns/ascmearc/levels/
 the first real campaign's overworld, 120×60, drawn from the design's 1:2 sketch by a throwaway
 script and then edited by hand (no generator: edit the file). Its legend's `P` is Beorggeat, the
 start (`mountain_pass`: no stairs, no local area, mountains on three sides, so the road east is
-the only way on); `T` Cēaptūn (`town`) leads into the town's level `ceaptun` (#336, `docs/dev/campaign.md`
+the only way on; its `<` leaves the march by an ending, `docs/dev/campaign.md` "Endings"); `K`
+Heretogaburg (`dungeon_entrance` at (113, 56), on an island in Grægsæ at the end of a road
+causeway from (99, 51)) leads to `heretogaburg:1`, the last duke's castle (#2715); `T` Cēaptūn (`town`) leads into the town's level `ceaptun` (#336, `docs/dev/campaign.md`
 "Cēaptūn"), `1` Cealdhlāw (`barrow`) leads to `cealdhlaw:1` (#337, `docs/dev/mapgen.md`), and
 `8` Lytelscræf (`cave_mouth`, at (14, 27), two cells from the pass and in its first sight; the
 one location closer than six cells to another, on purpose) leads to `lytelscraef:1` (#792); `2` Fennmynster and `3` Fyrdelf are hidden, and so is `0` Ūtgang (#1117, above). The rivers are two

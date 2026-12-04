@@ -85,8 +85,6 @@ pub const MAX_LISTEN_BONUS: i32 = 20;
 pub const MAX_ENCOUNTER_BONUS: i32 = 20;
 /// The most a skill adds to stealing from someone.
 pub const MAX_STEAL_BONUS: i32 = 20;
-/// The most a skill adds to the initiative check.
-pub const MAX_SURPRISE_BONUS: i32 = 20;
 /// The most a skill adds to the feint rider's roll (Bluff).
 pub const MAX_FEINT_BONUS: i32 = 20;
 /// The most a skill adds to the difficulty of the check a party's lead makes when the player
@@ -250,11 +248,6 @@ pub enum Effect {
     /// Points added to stealing from someone (`world/skills/steal.rs`); a skill
     /// with it, trained, lets the actor steal at all (the abilities menu's Steal).
     Steal,
-    /// Points added to the actor's own initiative check (`World::startle`).
-    Initiative,
-    /// Percent of the extra cost of the action the actor takes Surprised that is spared
-    /// (`World::status_cost`), with its talents' at most all of it.
-    SurpriseEase,
     /// Percent of the extra cost of the action the actor takes Staggered that is spared
     /// (`World::status_cost`).
     SteadyEase,
@@ -342,9 +335,7 @@ impl Effect {
             | Effect::IdentifyPotion
             | Effect::IdentifyMagic
             | Effect::Herbs
-            | Effect::Dig
-            | Effect::SurpriseEase => 100,
-            Effect::Initiative => MAX_SURPRISE_BONUS,
+            | Effect::Dig => 100,
             Effect::Kick => *crate::stats::SCORES.end() as i32,
             Effect::Search | Effect::Spot | Effect::DetectTraps => MAX_SEARCH_BONUS,
             Effect::Study => MAX_STUDY_BONUS,
@@ -432,8 +423,6 @@ pub enum Use {
     Bluffed,
     /// A sneak attack that hit.
     SneakAttack,
-    /// An initiative check made on being caught unawares, whatever comes of it.
-    Surprise,
     /// A try at treating oneself (Heal), whatever comes of it.
     Heal,
     /// An order given to one's allies, an ally's kill, or a try at taming a beast (Handle animal,
@@ -529,7 +518,6 @@ impl Use {
             Use::Feint => "a feint as you attack, made or not",
             Use::Bluffed => "trying to talk your way past a party met on the way",
             Use::SneakAttack => "a sneak attack that hits",
-            Use::Surprise => "being caught unawares (the initiative check, whatever comes of it)",
             Use::Heal => "trying to treat bleeding, poison, or a disease",
             Use::Handle => {
                 "giving your allies an order, a kill of theirs, or a try at taming a beast"
@@ -673,7 +661,6 @@ impl Use {
             Use::Feint => "feint",
             Use::Bluffed => "talk_past",
             Use::SneakAttack => "sneak_attack",
-            Use::Surprise => "surprise",
             Use::Heal => "heal",
             Use::Handle => "handle",
             Use::Intimidate => "intimidate",
@@ -743,8 +730,6 @@ impl Effect {
             Effect::Steal => "steal",
             Effect::Feint => "feint",
             Effect::TalkPast => "talk_past",
-            Effect::Initiative => "initiative",
-            Effect::SurpriseEase => "surprise_ease",
             Effect::Heal => "heal",
             Effect::Intimidate => "intimidate",
             Effect::Tame => "tame",
