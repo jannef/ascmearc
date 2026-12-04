@@ -42,7 +42,7 @@ becomes `PerceptionView::sounds()` (`noise::perceive`: those whose `source` cell
 see for being unseen counting as not seen: an invisible duergar's hobnails, the fighting where
 an unseen blow came from, `world/creatures/unseen.rs`; kind, stage, and the picked `at`, never the actor; a walker's several steps within one turn are one sound). In
 `noise::noise` the thief's talents (#244) quiet the player (the mover's Stealth is no part of
-the loudness: it is Quiet, a term of the check): Hide in plain sight's `silent_unburdened` (no footsteps while the burden is
+the loudness: it is Quiet, a term of the check): Silent tread's `silent_unburdened` (no footsteps while the burden is
 Unburdened) and `attack_noise_percent` (attacks, the one percent they take). `World::hear` logs news
 (`noise::news` against `WorldState::recent_sounds`) as messages, which stop a rest, but a calm
 kind's (`SoundKind::calm`: footsteps, a door opening or closing, a heartbeat; #1779, so walkers in a
@@ -83,9 +83,10 @@ on a fixture without the rules):
   (`sees_maker`: the player by `Perception::shows`, a creature awake by `World::sees_now`) hears
   it at the source, `Volume::Loud`, `seen`, with no check and no draw.
 - **The check** (`World::hearing_odds`, `World::hears`): 2d12 + Willpower modifier + `Actor::listen`
-  (`ears` + the Listen skill's `listen` + the talents' `hearing`, Keen ears, Tracker, Watchful) +
+  (`ears` + the Listen skill's `listen` + the talents' `listen`, Keen ears, Tracker) +
   the door's `keener` against `[notice] base` + the passive: the maker's Dexterity modifier (none
-  without a maker), its `Effect::Quiet` (Stealth's `quiet`) for `Footsteps`, `DoorOpened`,
+  without a maker), its Quiet (`Actor::quiet`: Stealth's `quiet` + the talents' `quiet`, Light step, Silent
+  tread, Heavy-footed) for `Footsteps`, `DoorOpened`,
   `DoorClosed` only, `NoticeRules::distance` of the cells travelled ((loudness at the source −
   at the listener) / 10: a closed door's muffle 30 is 3), `HeardRules::loudness` of the loudness
   at the source, and `busy` (`notice::busy`, the maker excepted). One keyed draw pair

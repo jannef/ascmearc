@@ -4,5 +4,5 @@ name = "Unblinking"
 tree = "stars"
 granted = true
 description = "You notice hidden things in passing, as if trained to spot them."
-effects = [{ kind = "notice", value = 2 }]
+effects = [{ kind = "notice_hidden", value = 2 }]
 systems = ["searching"]

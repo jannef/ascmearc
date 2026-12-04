@@ -15,7 +15,10 @@ around you hear too.
 - **Stealth.** The [stealth](skill-benefits.md) skill does not make your steps any quieter.
   It makes them harder to hear: it counts against everyone's [hearing
   check](#the-hearing-check) for your footsteps and the doors you open and close. Your attacks
-  are as loud as ever.
+  are as loud as ever. Talents work the same way: [Light step](talents-body.md#talent-light-step)
+  and [Silent tread](class-thief.md#talent-silent-tread) make your steps and doors harder to hear,
+  and [Heavy-footed](horoscope.md#talent-heavy-footed) easier (see
+  [Hide, Quiet, Notice, Listen](skill-uses.md#hide-quiet-notice-listen)).
 - **Fighting.** Attacks are noisy. You may hear fighting, a
   [bowstring](ranged.md#shooting-and-throwing), or chanting (a [spell](magic.md#the-spells)) where
   you cannot see it. A [throw](ranged.md#shooting-and-throwing) sounds like fighting, but quieter.
@@ -93,9 +96,10 @@ and hear it if they reach the number needed. Nothing is automatic: a faint step 
 a loud one missed. Someone who sees who made the sound simply hears it.
 
 Your **Listen** is what your [Listen](skills.md#skill-listen) skill gives, plus your ears (+1
-for you; each creature type has its own), plus talents such as [Keen
-ears](talents-exploring.md#talent-keen-ears). The sound's side is called its passive. The mover's
-**Quiet**, what their [Stealth](skills.md#skill-stealth) gives, counts on steps and doors only.
+for you; each creature type has its own), plus talents: [Keen ears](talents-exploring.md#talent-keen-ears) and
+[Tracker](class-ranger.md#talent-tracker). The sound's side is called its passive. The mover's
+**Quiet**, what their [Stealth](skills.md#skill-stealth) gives plus talents such as
+[Light step](talents-body.md#talent-light-step), counts on steps and doors only.
 Distance counts the cells the sound travelled, so a closed door's muffling counts as 3 more
 cells:
 

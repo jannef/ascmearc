@@ -1,6 +1,6 @@
 [[gift]]
-id = "blood_nosed"
-name = "Blood-nosed"
+id = "predators_senses"
+name = "Predator's senses"
 kind = "boon"
 tier = "greater"
 weight = 8
@@ -8,5 +8,5 @@ description = "You smell blood from far off, wherever it runs, and hear more kee
 line = "You smell blood from across the hall."
 effects = [
     { kind = "scent", status = "bleeding", radius = 8 },
-    { kind = "hearing", value = 2 },
+    { kind = "listen", value = 2 },
 ]

@@ -30,9 +30,11 @@ fn picked(world: &World) -> Vec<String> {
     let class =
         (world.state().character.as_ref()).and_then(|c| world.content().class(&c.spec.class));
     let given = |id: &str| class.is_some_and(|c| c.abilities.iter().any(|(_, t)| t == id));
+    // Nor a birth gift of a tree others pick from (the Griffin's Keen ears).
+    let sign = (world.state().character.as_ref()).map_or(Vec::new(), |c| c.grants(world.content()));
     (world.state().player().talents.iter())
         .filter(|t| book.id(&t.id).is_some_and(|id| !book.get(id).granted))
-        .filter(|t| !given(&t.id))
+        .filter(|t| !given(&t.id) && !sign.contains(&t.id.as_str()))
         .map(|t| crate::world::pick_text(&t.id, t.choice.as_deref()))
         .collect()
 }

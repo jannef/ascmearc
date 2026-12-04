@@ -22,7 +22,7 @@ pub(super) fn text(effect: &BeastEffect) -> String {
                                      sees, by its own eyes, and the foes its nose finds, \
                                      through the dark and closed doors"
             .into(),
-        BeastEffect::FamiliarSight => "you see what your [familiar](familiars.md#familiars-sight) \
+        BeastEffect::FamiliarSenses => "you see what your [familiar](familiars.md#familiars-senses) \
                                        sees, by its own eyes, and the foes its nose finds, \
                                        through the dark and closed doors"
             .into(),

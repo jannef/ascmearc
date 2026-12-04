@@ -64,9 +64,9 @@ start, which is hers from then on. From level 30 of her class, that draw may ans
 [imp](creatures.md#creature-imp), one more beast on her race's list. It stings and it poisons, and
 its touch is the same evil eye.
 
-## Familiar's sight
+## Familiar's senses
 
-From level 25, the witch's **[Familiar's sight](class-witch.md#talent-familiars-sight)** lets her share
+From level 25, the witch's **[Familiar's senses](class-witch.md#talent-familiars-senses)** lets her share
 what her familiar has. It works while the familiar stands on the same level, not while it rides with
 her across the overworld.
 

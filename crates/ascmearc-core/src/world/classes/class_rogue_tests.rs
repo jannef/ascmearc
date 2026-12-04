@@ -319,12 +319,14 @@ fn favoured_prey_hits_its_prey_surer_and_harder() {
 }
 
 #[test]
-fn tracker_listens_keener() {
+fn tracker_listens_and_notices_keener() {
     let mut w = world("ranger");
     let content = w.content().clone();
-    let before = w.state.player().listen(&content).expect("hears");
+    let listen = w.state.player().listen(&content).expect("hears");
+    let notice = w.state.player().notice(&content);
     reach(&mut w, 6);
-    assert_eq!(w.state.player().listen(&content), Some(before + 3));
+    assert_eq!(w.state.player().listen(&content), Some(listen + 2));
+    assert_eq!(w.state.player().notice(&content), notice + 2);
 }
 
 #[test]
@@ -360,7 +362,7 @@ fn rapid_shot_grants_focus() {
 }
 
 #[test]
-fn hide_in_plain_sight_quiets_the_steps() {
+fn silent_tread_quiets_the_steps() {
     let step = |w: &World, burden| {
         let to = w.player_pos().step(Dir::E);
         let a = w.state.player();
@@ -373,12 +375,23 @@ fn hide_in_plain_sight_quiets_the_steps() {
         noise::noise(w.content(), w.state.current(), a, Burden::Unburdened, act)
             .map_or(0, |n| n.loudness)
     };
-    // Hide in plain sight: silent while Unburdened, quieter attacks.
+    // Silent tread: silent while Unburdened, Quiet +4 (counted when burdened: an unburdened
+    // step makes no noise to hear), quieter attacks.
     let mut t = world("thief");
     let loud = attack(&t);
+    // Quiet past what Stealth gives (the levels' skill rolls raise that too).
+    let talents = |w: &World| {
+        let me = w.state.player();
+        me.quiet(w.content()) - me.skill_effect(w.content(), crate::skills::Effect::Quiet)
+    };
+    reach(&mut t, 49);
+    assert!(step(&t, Burden::Unburdened) > 0);
+    let quiet = talents(&t);
     reach(&mut t, 50);
+    assert!(said(&t).contains(&"You gain Silent tread.".to_string()));
     assert_eq!(step(&t, Burden::Unburdened), 0);
     assert!(step(&t, Burden::Burdened) > 0);
+    assert_eq!(talents(&t), quiet + 4);
     assert_eq!(attack(&t), loud / 2);
 }
 
@@ -454,7 +467,7 @@ fn the_thiefs_skills_give_disarm_pick_lock_and_steal_from_the_first_level() {
             "Porter",
             "Improved sneak attack",
             "Vanishing act",
-            "Hide in plain sight",
+            "Silent tread",
             "Master thief"
         ]
     );

@@ -268,7 +268,8 @@ above.
 | Skills, trained and untrained | `skills.md` (a skill: its row); what each gives: `skill-benefits.md` |
 | Skill rolls, skill marks | `skills.md#improving-a-skill` |
 | A skill's ladder (what it gives by value: Music's song degrees and difficulty, …) | `skill-benefits.md` |
-| Noticing (by creatures and by you), being noticed, Hide, stillness, a busy watcher | `skill-uses.md#being-noticed` |
+| Noticing (by creatures and by you), being noticed, stillness, a busy watcher | `skill-uses.md#being-noticed` |
+| Hide, Quiet, Notice, Listen (the four stealth and senses numbers) | `skill-uses.md#hide-quiet-notice-listen` |
 | Beacon (the light you give off, against noticing) | `light.md#your-light-gives-you-away` |
 | Stealing | `skill-uses.md#stealing` |
 | Feinting (a lie in combat, Bluff's use) | `skill-uses.md#feinting` |
@@ -386,7 +387,7 @@ above.
 | The collar, Give | `companions.md#the-collar` |
 | Tame, taming | `companions.md#taming` |
 | Familiar, a familiar's touch, what it goes for, calling one | `familiars.md#familiars`, `familiars.md#the-touch`, `familiars.md#what-it-goes-for`, `familiars.md#call-familiar` |
-| Familiar's sight | `familiars.md#familiars-sight` |
+| Familiar's senses | `familiars.md#familiars-senses` |
 | Hunter's bond, shared sight, shared buffs | `companions.md#hunters-bond` |
 | People, townsfolk, chatting, topics, cold greetings (by alignment; a temple by faith) | `npcs.md#chatting` |
 | Services (cure, mending, identification, freedom from a curse, training) | `npcs.md#services` |

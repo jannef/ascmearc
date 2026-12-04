@@ -62,9 +62,9 @@ Keep it current with the code, as CLAUDE.md says.
   creature, `Plan::Wait`). `rules` (`[notice]`), `hostile` (faction stance, Beast friend, Parley:
   the look's test), `knows`, `looks_at` (the creature's look, from `ai.rs::nearest_in_sight`, a
   `Look`: unseen, seen, or missed; noticed already, the entry's turn is refreshed; not hostile,
-  seen with no check; else `check::check` of Willpower + Spot's `spot` against `base` +
-  `passive`, one keyed draw `notice/<watcher>/<hider>`), `passive` (Dexterity + Stealth's `hide`
-  (`Effect::Hide`) + `NoticeRules::distance` (Chebyshev) + `NoticeRules::light` of
+  seen with no check; else `check::check` of Willpower + Notice (`Actor::notice`: Spot's `spot` + the talents' `notice`) against `base` +
+  `passive`, one keyed draw `notice/<watcher>/<hider>`), `passive` (Dexterity + Hide (`Actor::hiding`: Stealth's `hide`
+  + the talents' `hide`) + `NoticeRules::distance` (Chebyshev) + `NoticeRules::light` of
   `sight::light_but` (the cell's light without the hider's own sources,
   `light::carried_by`) − the strongest `beacon` of `LightCache::carried` (a preset's own, else
   `[notice] beacon`) + `busy` (another entry seen within `busy_turns`) + `still` (`waited`)),

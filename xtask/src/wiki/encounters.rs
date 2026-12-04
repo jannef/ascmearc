@@ -103,7 +103,7 @@ pub(super) fn checks(content: &Content) -> String {
     let alert: Vec<String> = (content.talents().iter())
         .flat_map(|(_, t)| t.effects.iter().map(move |e| (t, e)))
         .filter_map(|(t, e)| match e {
-            TalentEffect::Delving(DelvingEffect::Notice { value }) => Some(format!(
+            TalentEffect::Delving(DelvingEffect::NoticeHidden { value }) => Some(format!(
                 "{} ({})",
                 super::talents::talent_link(content, &t.id, &t.name),
                 signed(*value)

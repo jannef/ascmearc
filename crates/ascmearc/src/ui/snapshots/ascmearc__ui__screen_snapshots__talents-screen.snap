@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
 ┌─ Talents ────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                  │
@@ -11,10 +11,9 @@ expression: "render(case, content.clone())"
 │     Ungainly ashore  (birth sign)                                                                │
 │     Stone hide  (birth sign)                                                                     │
 │     Stonewise  (birth sign)                                                                      │
-│   Heritage                                                                                       │
-│     Family wealth                                                                                │
 │   Vigour                                                                                         │
 │     Hardy                                                                                        │
+│     Clotting                                                                                     │
 │   Weaponcraft                                                                                    │
 │     Sworn foe (ogre)                                                                             │
 │   Racial                                                                                         │
@@ -29,12 +28,13 @@ expression: "render(case, content.clone())"
 │     Tentacles                                                                                    │
 │         Needs: Twin Blades 3, to be born in the year of the Kraken                               │
 │   Heritage                                                                                       │
+│     Family wealth                                                                                │
+│         Needs: to be a new character                                                             │
 │     Father's sword                                                                               │
 │         Needs: Family wealth, to be a new character                                              │
 │     Landed noble                                                                                 │
 │         Needs: to be an aristocrat, to be a new character                                        │
 │   Crafts                                                                                         │
-│     Brewster                                                                                     │
 │                                                                                                ↓ │
 │ A weapon in each hand hampers you less, and with sword and shield your free bash comes more      │
 │ often.                                                                                           │

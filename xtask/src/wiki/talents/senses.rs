@@ -12,9 +12,17 @@ pub(super) fn text(content: &Content, effect: &SensesEffect) -> String {
         (content.status_id(id)).map_or_else(|| id.to_string(), |s| content.status(s).name.clone())
     };
     match effect.clone() {
-        SensesEffect::Hearing { value } => {
-            format!("Listen {} on your hearing checks", signed(value))
-        }
+        SensesEffect::Notice { value } => format!(
+            "[Notice](skill-uses.md#hide-quiet-notice-listen) {}: you notice those keeping \
+             out of sight {}",
+            signed(value),
+            if value < 0 { "later" } else { "sooner" }
+        ),
+        SensesEffect::Listen { value } => format!(
+            "[Listen](skill-uses.md#hide-quiet-notice-listen) {}: you hear {} sounds",
+            signed(value),
+            if value < 0 { "only louder" } else { "fainter" }
+        ),
         SensesEffect::ThresholdPercent { value } => {
             format!("the light your eyes need {}", percent(value))
         }
@@ -24,7 +32,8 @@ pub(super) fn text(content: &Content, effect: &SensesEffect) -> String {
             (content.vision(&profile)).map_or(profile.clone(), |v| v.name.to_lowercase())
         ),
         SensesEffect::Scent { status: id, radius } => format!(
-            "sees creatures that are {} in line of sight within {radius} cells, however dark",
+            "smells creatures that are {} in line of sight within {radius} cells, however dark: \
+             their cells are shown, though they are not noticed",
             status(&id).to_lowercase()
         ),
         SensesEffect::NightSight { value } => {

@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You gain Knock.
- Your alchemy improves. (×12) You learn Clotting.
+ Your alchemy improves. (×15) You learn Clotting.
                ┌─ Abilities ────────────────────────────────────────────────────────┐
                │                                                                    │
                │ Birth sign                                                         │

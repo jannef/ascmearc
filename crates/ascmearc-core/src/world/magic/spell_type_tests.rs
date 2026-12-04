@@ -36,7 +36,8 @@ pub(super) static HALL_CONTENT: LazyLock<Arc<Content>> =
 
 pub(in crate::world) fn start(content: Arc<Content>, seed: u64) -> World {
     let spec: CharacterSpec = "human,female,wizard".parse().expect("a character");
-    let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
+    // Not Keen ears: a Griffin (some seeds' sign) holds it from birth.
+    let spec = spec.with_talents(vec!["deep_lungs".into(), "lean".into(), "pious".into()]);
     let w = World::start_run(content.clone(), "hall", Some(seed), Some(&spec), None, true)
         .expect("world");
     let mut state = w.state().clone();

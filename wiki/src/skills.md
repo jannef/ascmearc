@@ -51,7 +51,9 @@ were trained at the item's bonus.
 
 A passive skill helps more the higher it is, and a skill used as an action works more often.
 What each one gives, skill by skill, with its exact numbers from 0 to 200, is on
-[What skills give](skill-benefits.md). Here is one of them at work.
+[What skills give](skill-benefits.md). Stealth, Spot, and Listen make four numbers that talents
+add to: [Hide, Quiet, Notice, and Listen](skill-uses.md#hide-quiet-notice-listen). Here is one
+of the skills at work.
 
 > **Example: a thief disarms an arrow trap.** A thief with Dexterity 14 and
 > [Disable device](skills.md#skill-disable-device) 25 tries to

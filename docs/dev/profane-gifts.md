@@ -136,7 +136,7 @@ breath 3d6 over 4 cells, 2 degrees of `drained`, cold resistance 25; excludes `e
 `bile_spitting` (Bile-spitting, mixed, 6: Bile spit 4d6 acid over 2 cells, range 4, 1 degree;
 hunger +25 %); dire `rot_breathed` (Rot-breathed, mixed, 6: Rot breath 5d8 necrotic over 6 cells,
 2 degrees; necrotic resistance 50, healing −25 %; excludes `quick_knit`), `many_eyed` (Many-eyed,
-mixed, 6: `sees_unaware`, Presence −2, `distrusted`; excludes `dim_eyed`),
+mixed, 6: `sees_unaware`, Notice +2, Presence −2, `distrusted`; excludes `dim_eyed`),
 `thunder_throated` (Thunder-throated, boon, 6: Thunder breath 6d8 electricity over 8 cells, 2
 degrees; electricity resistance 50). The breaths' looks are `data/effects.toml`'s `frost_breath`,
 `bile_spit`, `rot_breath` (Fire breath's gout in their colours, dimmer) and Thunder breath's

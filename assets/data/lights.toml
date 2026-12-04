@@ -294,6 +294,7 @@ stability.dips = { depth = 0.08, every = 15, length = 1.6 }
 id = "ember"
 color = [180, 110, 50, 0]
 radius = 1
+beacon = 1
 stability.intensity = { amount = 0.04, speed = 0.4 }
 stability.hue = { degrees = 3, speed = 0.2 }
 
@@ -303,6 +304,7 @@ stability.hue = { degrees = 3, speed = 0.2 }
 id = "ember_full"
 color = [200, 125, 60, 0]
 radius = 2
+beacon = 2
 stability.intensity = { amount = 0.04, speed = 0.4 }
 stability.hue = { degrees = 3, speed = 0.2 }
 
@@ -313,6 +315,7 @@ stability.hue = { degrees = 3, speed = 0.2 }
 id = "ember_glow"
 color = [170, 60, 35, 0]
 radius = 2
+beacon = 2
 stability.intensity = { amount = 0.03, speed = 0.3 }
 
 # Glowing magic items (affixes.toml: Radiant, of Light): their wearer carries a faint, cool,

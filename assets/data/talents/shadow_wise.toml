@@ -1,0 +1,7 @@
+[[talent]]
+id = "shadow_wise"
+name = "Shadow-wise"
+tree = "shadow"
+description = "You know how to keep to the shadows: eyes pass over you more easily."
+effects = [{ kind = "hide", value = 2 }]
+systems = ["stealth"]

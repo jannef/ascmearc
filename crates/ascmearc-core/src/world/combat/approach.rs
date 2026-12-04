@@ -12,7 +12,7 @@
 //!   knows, hunting them or not (`ambush.rs::sneaks`). Any attack of the player's spends the
 //!   count.
 //! - **Silent steps**: the wearer's steps make no sound while Unburdened (`noise::noise`, as
-//!   Hide in plain sight's).
+//!   Silent tread's).
 //!
 //! Nothing here draws.
 
