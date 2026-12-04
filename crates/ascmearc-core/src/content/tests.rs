@@ -404,6 +404,7 @@ fn builtin_skills_and_who_trains_them() {
             "decipher_script",
             "detect_traps",
             "disable_device",
+            "dodging",
             "enchanting",
             "escape_artist",
             "handle_animal",
@@ -425,7 +426,6 @@ fn builtin_skills_and_who_trains_them() {
             "stealth",
             "survival",
             "swim",
-            "tumble",
             "woodcraft"
         ]
     );
@@ -448,6 +448,7 @@ fn builtin_skills_and_who_trains_them() {
             "bluff",
             "detect_traps",
             "disable_device",
+            "dodging",
             "escape_artist",
             "listen",
             "negotiation",
@@ -455,8 +456,7 @@ fn builtin_skills_and_who_trains_them() {
             "search",
             "spot",
             "steal",
-            "stealth",
-            "tumble"
+            "stealth"
         ]
     );
     assert_eq!(

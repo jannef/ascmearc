@@ -2,8 +2,8 @@
 id = "of_the_hare"
 name = "of the Hare"
 effect = "skill"
-category = "tumble"
-skill = "tumble"
+category = "dodging"
+skill = "dodging"
 bases = ["body", "cloak", "boots", "amulet"]
 tiers = [
   { level = 1, min = 10, max = 15 },

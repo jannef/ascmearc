@@ -1118,7 +1118,7 @@ impl World {
             self.provoke_court(target);
             self.break_empathy(target);
         }
-        // An attack the player dodged (Dexterity or Dodge made it miss) trains tumbling.
+        // An attack the player dodged (Dexterity or Dodge made it miss) trains Dodging.
         let dodged = blow.is_some_and(|b| {
             matches!(
                 b.strike,
