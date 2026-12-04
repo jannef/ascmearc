@@ -66,7 +66,8 @@ of, or a cell you have never seen.
 
 **In a corridor** (your first step lands in one), you follow it around its bends. You stop where
 it branches (a side passage, or a closed door in its wall: a door counts as a way on), where it
-ends, and where it opens into a room.
+ends, and where it opens into a room. A corridor that runs round in a ring stops you where you come
+back to a cell you have already run over.
 
 A run also stops for everything that stops a [rest](resting.md#how-resting-works). A
 [hostile](creatures.md#factions) creature that comes within 5 steps in view stops it ("The kobold
