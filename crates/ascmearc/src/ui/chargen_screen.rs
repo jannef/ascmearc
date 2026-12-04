@@ -346,10 +346,7 @@ impl ChoiceScreen {
                 description: crate::ui::text::data_line(
                     ascmearc_core::content::data_line::description("class", &c.id),
                 ),
-                details: [adjustments(&c.stats)]
-                    .into_iter()
-                    .chain(pace_words(c.experience))
-                    .collect(),
+                details: vec![adjustments(&c.stats)],
             })
             .collect(),
             // The name is typed, on a screen of its own.

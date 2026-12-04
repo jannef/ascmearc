@@ -3,13 +3,9 @@ id = "berserker"
 name = "Berserker"
 description = "A warrior of the wild lands who fights in a fury: mighty and hardy, quicker to rage than to read."
 stats = { strength = "1d3+1", dexterity = 1, toughness = "1d3" }
-hp = 8
-mana = 1
-experience = 90
 skills = { athletics = "2d6+10", survival = "2d6+10", intimidate = "2d4+4", listen = "2d4+4", swim = "2d4+4" }
 known_for = ["athletics", "survival"]
 optional_skills = { handle_animal = { chance = 20, dice = "2d4" }, spot = { chance = 30, dice = "2d4" } }
-rolls = 2
 weapon_skills = { unarmed = 1 }
 weapon_skill_choice = [{ axes = 2 }, { great_blades = 2 }]
 styles = { great_weapon = 1 }
@@ -22,8 +18,6 @@ kit = [
     "dried_meat*3",
     "gold_coin*4",
 ]
-# Bonus talents from Might and Vigour.
-bonus_talents = { levels = [10, 20, 30, 45, 55], trees = ["might", "vigour"] }
 # The level table. The rage and the three that build on it move onto
 # a Rage pool with the alternative resources (#225).
 abilities = [

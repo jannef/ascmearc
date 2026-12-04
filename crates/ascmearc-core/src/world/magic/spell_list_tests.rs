@@ -215,8 +215,11 @@ fn every_class_has_mana_and_its_guaranteed_spells() {
     const FULL: [&str; 4] = ["druid", "priest", "witch", "wizard"];
     let content = builtin();
     let book = content.talents();
+    // Mana is the race's (#2807): every race has some, so every class can cast what it is given.
+    for race in &content.races().list {
+        assert!(race.mana >= 1, "{} has mana", race.id);
+    }
     for class in content.classes() {
-        assert!(class.mana >= 1, "{} has mana", class.id);
         let mut spells = Vec::new();
         for (level, talent) in &class.abilities {
             let def = book.get(book.id(talent).expect("a talent"));

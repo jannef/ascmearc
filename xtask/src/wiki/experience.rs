@@ -1,4 +1,4 @@
-//! Experience: the level curve in kills and XP with the race and class
+//! Experience: the level curve in kills and XP with the races'
 //! factors, the zero difference, kill XP scaling, an example, discovery, and the creatures'
 //! levels.
 
@@ -18,26 +18,19 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("experience-creatures.md", experience_creatures),
 ];
 
-/// The slowest and the quickest race and class: the characters whose thresholds are the
-/// highest and the lowest, by name, with their factors.
+/// The slowest and the quickest race: the characters whose thresholds are the highest and the
+/// lowest, by name, with their factors (a class changes nothing, #2807).
 fn extremes(content: &Content) -> Option<[(String, Factor); 2]> {
     let races = &content.races().list;
-    let classes = content.classes();
-    let slow_race = races.iter().max_by_key(|r| r.experience)?;
-    let quick_race = races.iter().min_by_key(|r| r.experience)?;
-    let slow_class = classes.iter().max_by_key(|c| c.experience)?;
-    let quick_class = classes.iter().min_by_key(|c| c.experience)?;
-    let named = |race: &ascmearc_core::content::RaceDef,
-                 class: &ascmearc_core::content::ClassDef| {
-        let name = format!("{} {}", race.name, class.name.to_lowercase());
-        (name, Factor::new(Some(race), Some(class)))
-    };
-    Some([named(quick_race, quick_class), named(slow_race, slow_class)])
+    let slow = races.iter().max_by_key(|r| r.experience)?;
+    let quick = races.iter().min_by_key(|r| r.experience)?;
+    let named = |race: &ascmearc_core::content::RaceDef| (race.name.clone(), Factor::new(Some(race)));
+    Some([named(quick), named(slow)])
 }
 
 /// The XP needed for each level, every level to the curve's top: the
 /// kills of the player's own level the level costs, its XP, the total for a character of 100 %,
-/// the totals for the quickest and the slowest race and class, and whether it grows hit points
+/// the totals for the quickest and the slowest race, and whether it grows hit points
 /// and mana.
 pub(super) fn experience_levels(content: &Content) -> String {
     let rules = content.experience();
@@ -74,7 +67,7 @@ pub(super) fn experience_levels(content: &Content) -> String {
     out
 }
 
-/// The race's and the class's experience factors, with what the game says of them.
+/// The races' experience factors, with what the game says of them.
 pub(super) fn experience_factors(content: &Content) -> String {
     // The game's English words (`assets/lang/en/ui/chargen_screen.toml`, `pace_slow`, `pace_quick`).
     let words = |percent: u16| match pace(percent) {
@@ -91,16 +84,6 @@ pub(super) fn experience_factors(content: &Content) -> String {
             r.name,
             r.experience,
             words(r.experience)
-        );
-    }
-    out.push_str("\n| Class | XP a level needs | When you choose it |\n|---|:---:|---|\n");
-    for c in content.classes() {
-        let _ = writeln!(
-            out,
-            "| {} | {} % | {} |",
-            c.name,
-            c.experience,
-            words(c.experience)
         );
     }
     out

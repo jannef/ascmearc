@@ -19,26 +19,23 @@ it half again as fast. A summoner pays for its summons from that larger pool.
 
 ## How much mana you have
 
-Your maximum mana is what your [race](races.md) and your [class](classes.md) give, plus what your
+Your maximum mana is what your [race](races.md) gives (your [class](classes.md) adds nothing), plus what your
 [Intelligence](stats.md#stat-intelligence), [Willpower](stats.md#stat-willpower), and
 [Presence](stats.md#stat-presence) add. High scores add to it and low ones take from it, but it
 never goes below zero.
 
-[Wizards](class-wizard.md) and [witches](class-witch.md) have the most, and
-[aristocrats](class-aristocrat.md) a surprising amount. Every class gives at least 1, and
-[warriors](class-warrior.md), [berserkers](class-berserker.md), [thieves](class-thief.md),
-[commoners](class-commoner.md), and [craftspeople](class-craftsperson.md) give no more than
-that. Only [elves](races.md#race-elf), [gnomes](races.md#race-gnome),
-[half-elves](races.md#race-half-elf), [halflings](races.md#race-halfling), and
-[humans](races.md#race-human) get any mana from their race.
+[Elves](races.md#race-elf), [gnomes](races.md#race-gnome), and [drow](races.md#race-drow) have the
+most. [Dwarves](races.md#race-dwarf), [half-orcs](races.md#race-half-orc),
+[lizardfolk](races.md#race-lizardfolk), [goblins](races.md#race-goblin), and
+[ratfolk](races.md#race-ratfolk) have the least. Every race gives at least 2.
 
 {{#include generated/mana.md}}
 
 Each [level](experience.md#levels) up to 60 raises your maximum, and the mana you have now, by
-half your class's mana plus what the best of your Intelligence, Willpower, and Presence adds (see
-[Experience](experience.md#levelling-up)). So a wizard keeps growing their mana after
-[hit points](hit-points.md#hit-points) stop at level 50, while a warrior
-with ordinary wits gains none.
+half your race's mana plus what the best of your Intelligence, Willpower, and Presence adds (see
+[Experience](experience.md#levelling-up)). So an elf keeps growing their mana after
+[hit points](hit-points.md#hit-points) stop at level 50, while a half-orc
+with ordinary wits gains little.
 
 [Magic items](magic-items.md) that add to it ("+5 to maximum mana") raise your maximum, not what
 you have now. The talent *[Deep well](talents-mind.md#talent-deep-well)* raises both: by 1 for every
@@ -54,10 +51,10 @@ when an item raises it (see [Skills](skills.md) for the table by value).
 > wizard, has Intelligence 15 (+2), Willpower 12 (+1), and Presence 10 (+0)
 > ([modifiers](stats.md#modifiers)).
 >
-> - **Her maximum:** 3 (elf) + 12 (wizard) + 2 + 1 + 0 = **18 mana**: three casts of
+> - **Her maximum:** 9 (elf) + 2 + 1 + 0 = **12 mana**: two casts of
 >   [Burning hands](magic.md#spell-burning-hands) at 6 mana each.
-> - **Each level:** half the wizard's 12, plus the best of her Intelligence, Willpower, and Presence
->   modifiers: 6 + 2 = **8 more**.
+> - **Each level:** half the elf's 9, plus the best of her Intelligence, Willpower, and Presence
+>   modifiers: 4 + 2 = **6 more**.
 > - **Coming back:** with Willpower 12, a point every 360 − 12 × 12 = 216 seconds (3 minutes and
 >   36 seconds) at the usual pace, so an empty pool fills in about an hour.
 

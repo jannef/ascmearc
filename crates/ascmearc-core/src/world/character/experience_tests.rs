@@ -402,24 +402,24 @@ fn showcase_as(character: &str) -> World {
 }
 
 #[test]
-fn race_and_class_factors_scale_the_thresholds() {
-    // An elf wizard needs 175 % of the XP (140 % × 125 %), a half-orc commoner 72 % (90 % ×
-    // 80 %): level 2 at 224 and at 92.
+fn race_factors_scale_the_thresholds() {
+    // The race's factor alone (#2807: a class has none): an elf wizard needs 140 % of the XP, a
+    // half-orc commoner 90 %: level 2 at 179 and at 115.
     let mut wizard = showcase_as("elf,male,wizard");
     let mut commoner = showcase_as("half_orc,female,commoner");
-    assert_eq!(wizard.perception().own_experience().next, Some(224));
-    assert_eq!(commoner.perception().own_experience().next, Some(92));
+    assert_eq!(wizard.perception().own_experience().next, Some(179));
+    assert_eq!(commoner.perception().own_experience().next, Some(115));
     for w in [&mut wizard, &mut commoner] {
-        w.grant_xp(200);
+        w.grant_xp(150);
     }
     assert_eq!(wizard.player_level(), 1);
     assert_eq!(commoner.player_level(), 2);
     let next = |w: &World| w.perception().own_experience().next;
-    assert_eq!(next(&commoner), Some(332), "461 × 72 %");
-    // The showcase's human thief: 95 %.
+    assert_eq!(next(&commoner), Some(415), "461 × 90 %");
+    // The showcase's human thief: a human's 100 %.
     assert_eq!(
         next(&World::new(BUILTIN.clone(), "showcase", None).expect("world")),
-        Some(122)
+        Some(128)
     );
 }
 
@@ -519,4 +519,34 @@ fn experience_survives_a_save_and_replays_exactly() {
     assert_eq!(loaded.state(), a.state());
     assert_eq!(loaded.player_xp(), a.player_xp());
     assert_eq!(loaded.player_level(), a.player_level());
+}
+
+/// Hit points and mana are the race's whatever the class (#2807): what the character starts
+/// with and what each level adds, for the same stats, are the same for every class a race may
+/// take, and the start is the race's own `hp` and `mana`.
+#[test]
+fn hit_points_and_mana_are_the_races_whatever_the_class() {
+    let content = BUILTIN.clone();
+    let date = content.scenario("world").expect("world").start;
+    for race in &content.races().list {
+        let mut seen = std::collections::BTreeMap::new();
+        for class in content.classes() {
+            let text = format!("{},female,{}", race.id, class.id);
+            let spec: CharacterSpec = text.parse().expect("a character");
+            let Ok(start) = spec.start(&content, 7, date) else {
+                continue; // a pair character creation does not offer
+            };
+            let Ok(mut w) = World::with_character(content.clone(), "showcase", Some(7), Some(&spec))
+            else {
+                continue;
+            };
+            let scores = crate::stats::PerStat::splat(10);
+            w.player_mut().stats = crate::stats::Stats::new(scores, crate::stats::PerStat::splat(40));
+            let got = (start.hp, start.mana, w.level_hp(&content), w.level_mana(&content));
+            seen.entry(got).or_insert_with(Vec::new).push(class.id.clone());
+        }
+        assert_eq!(seen.len(), 1, "{}: {seen:?}", race.id);
+        let (hp, mana, _, _) = *seen.keys().next().expect("a class");
+        assert_eq!((hp, mana), (race.hp, race.mana), "{}", race.id);
+    }
 }

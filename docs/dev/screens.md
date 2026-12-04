@@ -373,7 +373,7 @@ to open, read keys for, or draw one:
   player was told), `ui/text_field.rs` (`TextField`: the game's one text field, the Name step's
   and the Say field's), `ui/abilities_screen.rs` (`AbilitiesScreen`, below),
   `ui/level_up_screen.rs` (`LevelUpScreen`: the first `Due`'s step, rolls, then a bonus pick of
-  `PerceptionView::bonus_trees`, then the talent, each a `PagedList` whose letters are `Act`s; a
+  `PerceptionView::bonus_trees` (level 1's, the class's `creation_bonus` trees), then the talent, each a `PagedList` whose letters are `Act`s; a
   talent with several openings lists them in its place; Esc only says what is left, in the panel;
   the stack calls its `fit` before a press; the roll step, #543, shows each skill's dice from
   `PerceptionView::skill_roll` and a line of `roll_count`'s parts, three rows taller,

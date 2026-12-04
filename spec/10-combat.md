@@ -16,7 +16,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Added elemental damage is never soaked.
 - Resistance from every source adds up; at most 75 % counts. Immunity comes only from a creature type, never from gear.
 - A miss says why it missed (dodged, blocked, parried, glanced off), chosen by the bonus that made it miss.
-- Hit points rise linearly with Toughness, plus race and class (or the creature type). Rising hit points never run away.
+- Hit points rise linearly with Toughness, plus the race (or the creature type); a class adds none. Rising hit points never run away.
 - A big hit (a third of maximum hit points) or a confirmed critical opens bleeding wounds, only for slashing and piercing damage.
 - The player's death ends the run, records its cause, and deletes the save.
 - The player perceives their own numbers (hit points, Defence, Protection, their own attacks) and a creature's health in words. They never see a creature's numbers, a roll, or a modifier.
@@ -24,7 +24,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## Experience
 
 - The level curve is written in kills of the player's own level. The early levels are discounted.
-- Race and class scale how much experience a level needs, never what is earned.
+- The race scales how much experience a level needs, never what is earned; a class does not.
 - A kill pays by the level difference: grey kills pay nothing.
 - The first kill of each kind pays a bonus. Arriving on a new level pays by its danger, never its depth; a level without a danger pays nothing. Learning a spell from a book pays.
 - Only the player's own kills pay: melee, shots, throws, a wound they caused, or a trap they rigged. An ally's kill pays its master at the ally share. A plain trap's kill pays no one.

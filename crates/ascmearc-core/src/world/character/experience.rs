@@ -2,9 +2,9 @@
 //! with their own attacks (melee, shots, throws) are worth the creature type's XP scaled by the
 //! difference in levels ([`Experience::kill_xp`](crate::content::Experience::kill_xp)); kills by
 //! traps or by other creatures are worth nothing. The level follows from the total and the
-//! character's experience factor (thresholds in `data/experience.toml`, times their race's and
-//! their class's `experience`), so only the total is saved. Each level gained, up to the file's
-//! `hp_level`, adds `max(1, class hp ÷ 2 + the Toughness modifier)` to the player's maximum hit
+//! character's experience factor (thresholds in `data/experience.toml`, times their race's
+//! `experience`), so only the total is saved. Each level gained, up to the file's
+//! `hp_level`, adds `max(1, race hp ÷ 2 + the Toughness modifier)` to the player's maximum hit
 //! points and to their current ones, and each up to `mana_level` adds mana (`world/magic/mana.rs`).
 //!
 //! **Discovery** (`[discovery]`): the player's first kill of each creature type is worth the
@@ -146,8 +146,7 @@ impl World {
         self.state.experience
     }
 
-    /// The player's experience factor: their race's and their class's (100 % without a
-    /// character).
+    /// The player's experience factor: their race's (100 % without a character).
     pub(in crate::world) fn experience_factor(&self) -> Factor {
         let spec = self.state.character.as_ref().map(|c| &c.spec);
         Factor::of(&self.content, spec)
@@ -237,7 +236,7 @@ impl World {
 
     /// The player was at level `before` and their experience or their cap has changed: every
     /// level they have now reached beyond it comes, with its hit points (up to `hp_level`, each
-    /// by the class of the level), its mana, its news, and what the level hands out
+    /// [`World::level_hp`]), its mana, its news, and what the level hands out
     /// ([`World::level_up`]). Nothing when they are still at `before`.
     pub(in crate::world) fn rise_from(&mut self, before: u8) {
         let content = self.content.clone();
@@ -263,11 +262,12 @@ impl World {
         self.restock_shops();
     }
 
-    /// What a level adds to the player's hit points: half the hit points of their class (the
-    /// scenario's `hp` without a character) plus the Toughness modifier, at least 1.
+    /// What a level adds to the player's hit points: half the hit points of their race (the
+    /// scenario's `hp` without a character; a class adds none, #2807) plus the Toughness
+    /// modifier, at least 1.
     pub(in crate::world) fn level_hp(&self, content: &Content) -> i32 {
-        let class_hp = match &self.state.character {
-            Some(c) => c.spec.class(content).map_or(0, |class| class.hp),
+        let race_hp = match &self.state.character {
+            Some(c) => c.spec.race(content).map_or(0, |race| race.hp),
             None => content
                 .scenario(&self.state.scenario)
                 .map_or(0, |s| i32::from(s.hp)),
@@ -275,7 +275,7 @@ impl World {
         // Toughness as what the player wears raises it, but not as a status effect lowers it:
         // the penalty passes, these hit points stay.
         let toughness = (self.state.player().raised_stats(content)).modifier(Stat::Toughness);
-        (class_hp / 2 + toughness).max(1)
+        (race_hp / 2 + toughness).max(1)
     }
 
     /// Says what the player's kills earned them, after the attack's own messages, then the

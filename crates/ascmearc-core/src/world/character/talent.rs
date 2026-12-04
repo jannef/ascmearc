@@ -10,9 +10,9 @@
 //! so a level never waits for the impossible. The dev action `levelup:auto` spends every choice
 //! with the first the player may take.
 //!
-//! A level of the player's class's `bonus_talents` brings a **bonus pick** besides
-//! ([`Due::bonus`]), of a talent from the class's trees (any for the commoner); a talent from
-//! those trees spends a bonus pick before an ordinary one. A level a talent's `free_pick` names
+//! A class's `creation_bonus` (the craftsperson's two trades) brings level 1 **bonus picks**
+//! besides ([`Due::bonus`]), of talents from the class's trees; a talent from those trees spends
+//! a bonus pick before an ordinary one. No later level brings one (#2807). A level a talent's `free_pick` names
 //! brings a **free pick** ([`Due::free`]: the dwarves' Old grudges, a Sworn foe), of that talent
 //! alone, for a choice the player makes; it is spent before a bonus or an ordinary pick. The
 //! class abilities of a level are given as it comes (`world/classes/class.rs`).
@@ -94,19 +94,16 @@ impl World {
     }
 
     /// Levels `from + 1..=to` came: each hands out what it brings (its skill rolls, a talent
-    /// pick every `talent_every` levels, `data/experience.toml`, a bonus pick at the class's
-    /// levels for one, and the class abilities it gives), and the hit points and mana the
+    /// pick every `talent_every` levels, `data/experience.toml`, and the class abilities it
+    /// gives), and the hit points and mana the
     /// talents held grow by at each of them.
     pub(super) fn level_up(&mut self, from: u8, to: u8) {
         let content = self.content.clone();
         let every = content.experience().talent_every();
         let character = self.state.character.clone();
         for level in from.saturating_add(1)..=to {
-            // Its skill rolls, and the class's bonus pick.
+            // Its skill rolls.
             let rolls = self.level_rolls();
-            let bonus = (character.as_ref())
-                .and_then(|c| c.spec.class(&content).ok())
-                .map_or(0, |class| class.bonus_at(level));
             // Versatile (the humans'): one more pick at its levels.
             let more = self
                 .state
@@ -137,12 +134,12 @@ impl World {
                 .talent_mods(&content)
                 .growth
                 .free_picks_at(level);
-            if !again && (talents > 0 || rolls > 0 || bonus > 0 || free > 0) {
+            if !again && (talents > 0 || rolls > 0 || free > 0) {
                 (self.state.progress.due).push(Due {
                     level,
                     talents,
                     rolls,
-                    bonus,
+                    bonus: 0,
                     free,
                 });
             }

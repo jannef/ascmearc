@@ -43,7 +43,7 @@ skill ranks on the scale of [Weapon skills](weapon-skills.md).
 ## Hit points, Defence, and resistances
 
 A creature's [hit points](hit-points.md#hit-points) are its [Toughness](stats.md#stat-toughness)
-plus what its kind adds, just as yours are your Toughness plus what your race and class add.
+plus what its kind adds, just as yours are your Toughness plus what your race adds.
 
 The [Defence](combat.md#defence) shown is the creature's with nothing worn or wielded. It is 10,
 plus its [Dexterity](stats.md#stat-dexterity) [modifier](stats.md#modifiers), its natural armour,

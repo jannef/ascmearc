@@ -1,0 +1,28 @@
+---
+source: crates/ascmearc-core/src/dump/mod.rs
+assertion_line: 542
+expression: "snapshot(&world, &[Layer::Light])"
+---
+turn 0 time 1444-11-11 08:00:00 level hub viewer (7, 15) hp 15/15 mp 6/6 temperature 10.0 °C hash [redacted]
+== light ==
+
+
+
+
+
+
+
+
+
+
+
+7788999999988766
+7899999999999876
+8999999999999986
+9999999999999997
+9999999999999998
+9999999999999998
+9999999999999997
+8999999999999986
+7899999999999876
+7788999999988766

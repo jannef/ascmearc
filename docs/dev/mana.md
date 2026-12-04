@@ -81,10 +81,10 @@ issue how it interacts with mana**, and hooks in at the one place below.
   - `World::keep_mana_within_max` after every player action (in `World::apply`, beside
     `keep_hp_within_max`): down to the lasting maximum when something that raised it comes off.
     `World::disease_turn` cuts mana to the new maximum after mental stat damage, like hit points.
-  - `World::level_up_mana(before, after)` from `grant_xp`: `max(0, class mana ÷ 2 + the best
+  - `World::level_up_mana(before, after)` from `grant_xp`: `max(0, race mana ÷ 2 + the best
     of the raised Intelligence, Willpower, and Presence modifiers, `mana::MENTAL`)` (`mana::level_modifier`) per level up to
-    `mana_level` (60; `World::level_mana`; the scenario's `mana` without a character). The race
-    and class values and this formula are the progression design's (`docs/design/progression.md`
+    `mana_level` (60; `World::level_mana`; the scenario's `mana` without a character). The race's
+    value (a class adds none, #2807) and this formula are the progression design's (`docs/design/progression.md`
     §3.7). An ability short of mana is `Unavailable::NoMana` (a spell's through
     `ability::spell_unavailable`, which knows the spell's cost).
 - **Presentation**: `PerceptionView::own_mana()` (current clamped to the maximum, and the
@@ -119,7 +119,7 @@ issue how it interacts with mana**, and hooks in at the one place below.
   never reaches it; a summon's kill is the summon's. Creatures count the same. No draw; nothing
   worn, nothing changed. Tests: `world/items/siphon_tests.rs` (a blow, a shot at 3 and 4, a spell at
   3 and 4, an area's, poison, a trap, the maximum, a creature's kill, no pool, nothing worn).
-- **Wiki**: `xtask/src/wiki/mana.rs` (race and class mana, regeneration by Willpower, what
+- **Wiki**: `xtask/src/wiki/mana.rs` (each race's mana and what a level adds of it, regeneration by Willpower, what
   changes the pace) for `wiki/src/mana.md`; the special rooms table says the room's pace.
 - **Tests**: `mana.rs` (the formulas), `world/character/mana_talent_tests.rs` (the five talents, the
   `cast` training), `world/magic/mana_tests.rs` (maximum from data and stats,

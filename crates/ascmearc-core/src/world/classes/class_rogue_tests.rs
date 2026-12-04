@@ -1,6 +1,6 @@
 //! Class abilities in the world (#244): the ranger's, thief's, and
 //! bard's level tables, and the kill tally of every creature type that Favoured prey reads. A
-//! level brings its abilities, the bonus picks come from the class's trees, each passive changes
+//! level brings its abilities, each passive changes
 //! the rule it names, and the actives (Volley, Inspire) are used from the abilities menu.
 
 use crate::ability::{Ability, Unavailable};
@@ -242,25 +242,6 @@ fn weapon_ranks_walks_the_content_or_the_rows_it_names() {
         .map(|(id, _)| table.skill(id).id.as_str())
         .collect();
     assert_eq!(ranked, ["bows", "duelist"]);
-}
-
-#[test]
-fn the_thiefs_bonus_picks_start_at_four_from_shadow_finesse_and_delver() {
-    let mut w = world("thief");
-    reach(&mut w, 3);
-    let need = (w.content().experience()).threshold_for(
-        4,
-        Factor::of(w.content(), w.state.character.as_ref().map(|c| &c.spec)),
-    );
-    let more = need - w.player_xp();
-    run(&mut w, &format!("xp:{more}"));
-    let due = w.due().expect("a pick due");
-    assert_eq!((due.level, due.bonus), (4, 1));
-    run(&mut w, "talent:hardy");
-    assert_eq!(
-        last(&w),
-        "You must choose a talent of Finesse, Shadow, or Delver."
-    );
 }
 
 #[test]

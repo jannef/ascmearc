@@ -12,6 +12,11 @@ fn hall() -> World {
     for spell in ["flay", "bind", "renewal", "unbinding", "barkskin"] {
         w.player_mut().spells.insert(sp(spell), 1);
     }
+    // Mana enough for every cast here: a human's own is less than a wizard's was before
+    // #2807 took the class's away.
+    let me = w.player_mut();
+    me.mana_base += 50;
+    me.mana += 50;
     w
 }
 

@@ -7,7 +7,7 @@ See also: [Weapon skills](weapon-skills.md) and [Stances and stamina](stances.md
 ## How to play
 
 You fight up close and take the blows. Your sword, shield, jerkin, and helm make you hard
-to hurt, and only the berserker has more [hit points](hit-points.md#hit-points). Keep to one kind
+to hurt. Keep to one kind
 of weapon: [Weapon drill](#talent-weapon-drill) makes every melee
 [weapon skill](weapon-skills.md#raising-a-weapon-skill) rise faster with use: a hit
 earns 4 marks instead of 3.

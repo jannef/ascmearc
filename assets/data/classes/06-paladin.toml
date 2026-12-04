@@ -8,17 +8,13 @@ races_not = ["goblin", "drow", "kobold", "lizardfolk", "duergar", "ratfolk"]
 # A Light church's knight: only a holy faith (faiths/).
 faith = "holy"
 stats = { strength = "1d3", willpower = 1, presence = "1d3" }
-hp = 6
-mana = 3
 affinity = { restoration = 2, abjuration = 1, necromancy = -3 }
-experience = 110
 alignment = 550
 # A holy knight sworn to an oath: their god thinks a little well of them, and returns to it.
 piety = 40
 skills = { intimidate = "2d6+10", concentration = "2d4+4", decipher_script = "2d4+4", handle_animal = "2d4+4", heal = "2d4+4", spellcraft = "2d4+4" }
 known_for = ["intimidate"]
 optional_skills = { athletics = { chance = 25, dice = "2d4" }, knowledge = { chance = 25, dice = "2d4" } }
-rolls = 2
 weapon_skills = { long_blades = 2, shield_bash = 1 }
 styles = { sword_and_board = 1, battle_caster = 1 }
 # Sword and shield, the order's harness (a warrior's hardened leathers and iron helm, and
@@ -33,8 +29,6 @@ kit = [
     "dried_meat*2",
     "gold_coin*15",
 ]
-# Bonus talents from Guard and Vigour.
-bonus_talents = { levels = [10, 20, 30, 45, 55], trees = ["guard", "vigour"] }
 # The level table. The holy gifts used from the abilities menu work
 # only for the good side (their talents' `alignment`); they bar nothing. Smite grants zeal, the
 # pool Smite and Lay on hands are paid from (docs/design/paladin-smites.md).

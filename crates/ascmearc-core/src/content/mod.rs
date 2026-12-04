@@ -318,7 +318,7 @@ pub use campaign::{CAMPAIGNS, CampaignDef, CampaignKind, LostAndFound};
 pub use chest::{ChestBand, ChestLoot, ChestRules};
 #[cfg(test)]
 pub(crate) use class::strip_tables as strip_class_tables;
-pub use class::{BonusTalents, ClassActive, ClassDef};
+pub use class::{ClassActive, ClassDef};
 pub use companion::{
     CHAPTER as COMPANION_CHAPTER, CompanionRules, Growth as CompanionGrowth, TameRules,
 };

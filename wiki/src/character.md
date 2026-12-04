@@ -78,9 +78,9 @@ scores. Change a choice and the dice are rolled again.
 The choices are not balanced, and they are not meant to be. Some combinations are poor on
 purpose: a [halfling](races.md#race-halfling) [commoner](class-commoner.md) or a
 [gnome](races.md#race-gnome) [berserker](class-berserker.md) has a hard start. That is part of
-the fun. There is one consolation. Your race and class also set how much
-[experience](experience.md#levels) each level needs. Long-lived [races](races.md) and patient
-callings level slowly; short-lived races and everyday folk level quickly.
+the fun. There is one consolation. Your race also sets how much
+[experience](experience.md#levels) each level needs. Long-lived [races](races.md) level slowly;
+short-lived ones level quickly. Your race also sets your hit points and mana; your class adds none.
 
 ## Your faith
 
@@ -121,7 +121,7 @@ The character screen (`@`) shows:
   experience (see
   [Experience](experience.md));
 - your [hit points](hit-points.md#hit-points): your [Toughness](stats.md#stat-toughness) plus what
-  your race and class give;
+  your race gives;
 - your [mana](mana.md), [Defence](combat.md#defence), and [Protection](combat.md#protection);
 - each [resource](resources.md) you hold;
 - what ails you (see [Status effects](status-effects.md)) and the diseases you know you have (see

@@ -3,14 +3,10 @@ id = "wizard"
 name = "Wizard"
 description = "A scholar of the arcane who traded sunlight for candlelight: brilliant of mind, frail of body."
 stats = { intelligence = "2d2+1", willpower = 1 }
-hp = 0
-mana = 12
 affinity = { evocation = 2, abjuration = 1, transmutation = 1, enchantment = 1, divination = 1, illusion = 1, necromancy = 1, restoration = -2 }
-experience = 125
 skills = { concentration = "2d6+10", knowledge = "2d6+10", spellcraft = "2d6+10", decipher_script = "2d6+10" }
 known_for = ["concentration", "decipher_script", "knowledge", "spellcraft"]
 optional_skills = { alchemy = { chance = 25, dice = "2d4" }, appraise = { chance = 20, dice = "2d4" }, enchanting = { chance = 30, dice = "2d4+4" }, search = { chance = 15, dice = "2d4" } }
-rolls = 2
 weapon_skills = { staves = 1 }
 styles = { sniper = 1 }
 # A staff, candles for the long nights, and three scrolls: light, identify, and one spell to
@@ -29,8 +25,6 @@ kit = [
 ]
 # Spell scrolls more, each a random spell below spell level 10 (#1104).
 random_scrolls = { count = "1d3", below_level = 10 }
-# Bonus talents from Scholar.
-bonus_talents = { levels = [10, 20, 30, 45, 55], trees = ["scholar", "spellcraft"] }
 # The level table.
 # The spells: Ray of frost, Magic missile, Burning hands, and Arcane bolt are
 # the guaranteed spells, paid in mana; the rest come from scrolls.

@@ -24,7 +24,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Mana
 
-- Mana is a second pool beside hit points, built the same way: a maximum from race, class, the mental stats, items, and Concentration; it grows with levels past where hit points stop.
+- Mana is a second pool beside hit points, built the same way: a maximum from the race, the mental stats, items, and Concentration; it grows with levels past where hit points stop.
 - Spells, rods, and a summoner's summons spend it. Blood magic refills it from hit points.
 - Spending is one path: refused (nothing spent) when short. Talents and items may cut costs, never more than half together.
 - It regenerates by Willpower; slowed by statuses, rooms, and starving; quickened by resting, talents, items, and skill. Burden, temperature, and stances never touch it.

@@ -19,13 +19,11 @@ The game says "Welcome to level N." Some things come by themselves at once:
 
 Then the **level-up screen** opens by itself, and you make the level's choices in this order:
 
-1. your **[skill rolls](skills.md#improving-a-skill)**, every level: two for most classes, more for
-   some, spent on the skills you are trained in;
+1. your **[skill rolls](skills.md#improving-a-skill)**, every level: two for everyone, more for
+   some races and a high Intelligence, spent on the skills you are trained in;
 2. a **free Sworn foe**, for a [dwarf](races.md#the-dwarves-oaths) at levels 10, 20, 30, 40, and
    50;
-3. a **bonus talent**, at the levels your class names (see
-   [When you get a talent](talents.md#when-you-get-a-talent));
-4. a **[talent](talents.md)**, every third level: 3, 6, 9, and so on.
+3. a **[talent](talents.md)**, every third level: 3, 6, 9, and so on.
 
 The screen can't be closed until everything is chosen, and nothing can be saved for later. Your
 [weapon skills](weapon-skills.md#raising-a-weapon-skill) are not part of it: they rise with use,
@@ -119,17 +117,16 @@ higher, because weaker monsters are worth less and grey ones nothing. At your la
 still counts, but buys nothing more. Gaining a level says "You feel more experienced." and "Welcome
 to level N." One kill can bring several levels at once.
 
-Your **[race](races.md) and [class](classes.md)** change how much XP every level needs. Long-lived
-races and the patient callings need more; short-lived races and everyday folk need less. The two
-multiply, so an [elf](races.md#race-elf) [wizard](class-wizard.md) needs 175 % of the XP below,
-and a [half-orc](races.md#race-half-orc) [commoner](class-commoner.md) 72 %.
+Your **[race](races.md)** changes how much XP every level needs; your [class](classes.md) does
+not. Long-lived races need more, short-lived ones less: an [elf](races.md#race-elf) needs 140 % of
+the XP below, and a [kobold](races.md#race-kobold) 75 %.
 [Character creation](character.md) says "Levels come slowly." or "Levels come quickly." where it
 matters:
 
 {{#include generated/experience-factors.md}}
 
-The XP needed for each level, for a character of 100 % (a [human](races.md#race-human)
-[warrior](class-warrior.md), say) and for the quickest and the slowest race and class. The table
+The XP needed for each level, for a character of 100 % (a [human](races.md#race-human),
+say) and for the quickest and the slowest race. The table
 also shows what each level grows (see [Levelling up](#levelling-up)):
 
 {{#include generated/experience-levels.md}}
@@ -138,19 +135,18 @@ also shows what each level grows (see [Levelling up](#levelling-up)):
 
 **Hit points.** Each level up to 50 raises your maximum
 **[hit points](hit-points.md#hit-points)**, and the hit points you have now, by half your
-[class](classes.md)'s hit points plus your [Toughness](stats.md#stat-toughness)'s share, at least 1.
+[race](races.md)'s hit points plus your [Toughness](stats.md#stat-toughness)'s share, at least 1.
 From level 51 on, levels add no hit points, so hit point pools do not run away.
 
 **Stats.** Each level gives every [stat](stats.md) a chance to rise, by what you have done with it
 since (see [Stats](stats.md#raising-your-stats)).
 
-**Mana.** Up to level 60, each level raises your **[mana](mana.md#how-much-mana-you-have)** by half your class's
+**Mana.** Up to level 60, each level raises your **[mana](mana.md#how-much-mana-you-have)** by half your race's
 mana plus what the best of your [Intelligence](stats.md#stat-intelligence),
 [Willpower](stats.md#stat-willpower), and [Presence](stats.md#stat-presence) adds, if that comes to anything (see [Mana](mana.md)).
 
-**Skill rolls.** Every level gives **[skill rolls](skills.md#improving-a-skill)**: two for most classes,
-three for a [thief](class-thief.md) or a [ranger](class-ranger.md), four for a
-[bard](class-bard.md), one more for a [human](races.md#race-human), and more for a high
+**Skill rolls.** Every level gives **[skill rolls](skills.md#improving-a-skill)**: two for everyone,
+whatever the class, one more for a [human](races.md#race-human), and more for a high
 [Intelligence](stats.md#stat-intelligence). You spend them on your trained [skills](skills.md)
 before you do anything else. How much each roll adds depends on how much you have used the skill
 since its last roll (see [Skills](skills.md#improving-a-skill)).

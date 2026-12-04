@@ -24,12 +24,14 @@ trained for this, and it mostly shows. A new run offers all four.
 ## At a glance
 
 New to the game? The [warrior](class-warrior.md), the [berserker](class-berserker.md), and the
-[paladin](class-paladin.md) are the easiest to start with: plenty of hit points, armour or rage,
-and a plain way to fight. The everyday folk are the hardest, and two of them are a joke on purpose.
+[paladin](class-paladin.md) are the easiest to start with: armour or rage, and a plain way to
+fight. The everyday folk are the hardest, and two of them are a joke on purpose.
 
 The role says how the class fights, and the difficulty how forgiving it is while you learn the
-game. The key stats are the ones the class rolls dice to raise. Hit points and mana are what the
-class adds to yours at the start; each level adds half of that again, plus what your stats add
+game. The key stats are the ones the class rolls dice to raise. A class gives no hit points or mana:
+those are your [race](races.md)'s (see [Hit points](hit-points.md#hit-points) and
+[Mana](mana.md#how-much-mana-you-have)). Nor does it change how much experience a level needs, how
+many skill rolls a level gives, or how many talents you pick as you level: those are the same for every class
 (see [Levelling up](experience.md#levelling-up)). The spells given are those
 the class's level table hands you, and from which level.
 

@@ -509,7 +509,11 @@ fn a_debtor_who_cannot_pay_is_warned_once_then_walks_out_a_thief() {
     assert_eq!(shop(&w).status, ShopStatus::Open, "no theft yet");
     assert_eq!(w.stance(player, keeper), Stance::Neutral);
     assert!(w.perception().shop_here().expect("in the shop").warned());
-    // Out of the door anyway: theft, and the way out is open.
+    // Out of the door anyway: theft, and the way out is open. Hit points enough to outlast the
+    // keeper's stabs on the way (a human druid's 16 since #2807 does not).
+    let me = w.player_mut();
+    me.hp_base += 20;
+    me.hp += 20;
     apply(&mut w, "move:W");
     let out = apply(&mut w, "move:W");
     assert!(out.took_turn);

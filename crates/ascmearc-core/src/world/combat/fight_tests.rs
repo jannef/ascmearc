@@ -630,7 +630,7 @@ fn hit_points_are_toughness_plus_race_and_class_or_the_creatures_base() {
 }
 
 #[test]
-fn the_players_hit_points_come_from_toughness_race_and_class() {
+fn the_players_hit_points_come_from_toughness_and_race() {
     let content = builtin();
     let hp = |spec: &str| {
         let spec: crate::character::CharacterSpec = spec.parse().expect("a character");
@@ -645,11 +645,11 @@ fn the_players_hit_points_come_from_toughness_race_and_class() {
         );
         (player.hp_base, player.max_hp(&content) - toughness)
     };
-    // #113's tables: dwarf 6 + berserker 8; human 4 + warrior 7; elf 2 + wizard 0.
-    assert_eq!(hp("dwarf,male,berserker"), (14, 14));
-    assert_eq!(hp("human,female,warrior"), (11, 11));
-    assert_eq!(hp("elf,other,wizard"), (2, 2));
-    assert_eq!(hp("halfling,male,thief"), (6, 6));
+    // The race's alone (#2807: a class adds none): dwarf 7, human 5, elf 3, halfling 3.
+    assert_eq!(hp("dwarf,male,berserker"), (7, 7));
+    assert_eq!(hp("human,female,warrior"), (5, 5));
+    assert_eq!(hp("elf,other,wizard"), (3, 3));
+    assert_eq!(hp("halfling,male,thief"), (3, 3));
 }
 
 #[test]

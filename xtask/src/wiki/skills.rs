@@ -895,7 +895,7 @@ pub(super) fn skill_ladder(content: &Content) -> String {
     out
 }
 
-/// The skill rolls each class gives a level and the skills it is known for, then the races'
+/// Everyone's base skill rolls a level, the skills each class is known for, then the races'
 /// extra rolls, each by name; and what Intelligence adds.
 pub(super) fn skill_rolls(content: &Content) -> String {
     let names = |ids: &[SkillId]| -> String {
@@ -906,17 +906,16 @@ pub(super) fn skill_rolls(content: &Content) -> String {
             parts.join(", ")
         }
     };
-    let mut out = String::from("| Class | Rolls a level | Known for |\n|---|---:|---|\n");
+    let rules = content.skill_rolls();
+    let mut out = format!(
+        "Every character gets {} skill rolls a level, whatever their class.\n\n\
+         | Class | Known for |\n|---|---|\n",
+        rules.base
+    );
     let mut classes: Vec<_> = content.classes().iter().collect();
     classes.sort_by(|a, b| a.name.cmp(&b.name));
     for c in classes {
-        let _ = writeln!(
-            out,
-            "| {} | {} | {} |",
-            c.name,
-            c.rolls,
-            names(&c.known_for)
-        );
+        let _ = writeln!(out, "| {} | {} |", c.name, names(&c.known_for));
     }
     out.push_str("\n| Race | Extra rolls a level |\n|---|---:|\n");
     let mut races: Vec<_> = content.races().list.iter().collect();
@@ -924,7 +923,6 @@ pub(super) fn skill_rolls(content: &Content) -> String {
     for r in races {
         let _ = writeln!(out, "| {} | {} |", r.name, r.rolls);
     }
-    let rules = content.skill_rolls();
     let _ = writeln!(
         out,
         "\nIntelligence adds one roll at {} and one more for every {} points above it \

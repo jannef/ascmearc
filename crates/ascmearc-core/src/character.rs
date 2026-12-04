@@ -406,9 +406,9 @@ pub struct Start {
     pub stats: Stats,
     /// The player's vision profile: the race's.
     pub vision: String,
-    /// What the race and the class add to the hit points.
+    /// What the race adds to the hit points (a class adds none, #2807).
     pub hp: i32,
-    /// What the race and the class add to the mana.
+    /// What the race adds to the mana (a class adds none).
     pub mana: i32,
     /// The trained skills, with their starting values.
     pub skills: Skills,
@@ -531,8 +531,8 @@ impl CharacterSpec {
         Ok(Start {
             stats: starting_stats(race, by, potential, content.races().base_potential),
             vision: race.vision.clone(),
-            hp: race.hp + class.hp,
-            mana: race.mana + class.mana,
+            hp: race.hp,
+            mana: race.mana,
             skills,
             weapon_skills,
             alignment: Score::new(

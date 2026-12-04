@@ -3,13 +3,9 @@ id = "ascetic"
 name = "Ascetic"
 description = "A wandering ascetic of the old discipline, body and breath trained as one: quick, enduring, inward-turned."
 stats = { dexterity = "1d3", toughness = 1, willpower = "1d3" }
-hp = 5
-mana = 4
-experience = 120
 skills = { balance = "2d6+10", tumble = "2d6+10", athletics = "2d4+4", concentration = "2d4+4", escape_artist = "2d4+4", listen = "2d4+4" }
 known_for = ["balance", "tumble"]
 optional_skills = { decipher_script = { chance = 20, dice = "2d4" }, heal = { chance = 25, dice = "2d4" }, spellcraft = { chance = 20, dice = "2d4" }, stealth = { chance = 20, dice = "2d4" }, swim = { chance = 20, dice = "2d4" } }
-rolls = 2
 weapon_skills = { unarmed = 2, staves = 1 }
 style_choice = [{ brawler = 1 }, { staff_fighter = 1 }]
 # A vow of poverty: a staff or bound hands, alms in copper, and an apple or three.
@@ -22,8 +18,6 @@ kit = [
     "apple*3",
     "copper_coin*7",
 ]
-# Bonus talents from Finesse and Vigour.
-bonus_talents = { levels = [10, 20, 30, 45, 55], trees = ["finesse", "vigour"] }
 # The level table. Martial arts grants the Ki pool Flurry and
 # Quivering palm spend (the ki tricks design); its bare-hand die grows with
 # Hardened hands (1d8), Iron hands (1d10), and Adamant hands (1d12).

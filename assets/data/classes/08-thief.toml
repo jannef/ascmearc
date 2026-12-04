@@ -3,9 +3,6 @@ id = "thief"
 name = "Thief"
 description = "A cutpurse, burglar, and picker of locks who lives by nimble fingers and a quick wit."
 stats = { dexterity = "1d3+1", intelligence = "1d2-1" }
-hp = 4
-mana = 1
-experience = 95
 alignment = -200
 # Detect traps and Disable device are known for, and Search is raised, in place of the
 # Trapfinding class ability that only replicated them (#684). Spot (known for) and Listen make
@@ -13,7 +10,6 @@ alignment = -200
 skills = { open_lock = "2d6+10", steal = "2d6+10", stealth = "2d6+10", tumble = "2d6+10", appraise = "2d4+4", bluff = "2d4+4", detect_traps = "2d6+10", negotiation = "2d4+4", disable_device = "2d6+10", escape_artist = "2d4+4", search = "2d6+4", spot = "2d6+10", listen = "2d4+4" }
 known_for = ["detect_traps", "disable_device", "open_lock", "spot", "steal", "stealth", "tumble"]
 optional_skills = { balance = { chance = 20, dice = "2d4" } }
-rolls = 3
 weapon_skills = { daggers = 2, thrown = 1 }
 style_choice = [{ twin_blades = 1 }, { duelist = 1 }]
 # A dagger (two, for Twin Blades; a stiletto up the sleeve for the Duelist), dark leathers, and
@@ -28,8 +24,6 @@ kit = [
     "bread",
     "gold_coin*25",
 ]
-# Bonus talents from Shadow, Finesse, and Delver, every sixth level from 4.
-bonus_talents = { levels = [4, 10, 16, 22, 28, 34, 46, 58], trees = ["shadow", "finesse", "delver"] }
 # The level table. Evasion is the Finesse talent, given. Every sneak attack is everyone's
 # (`data/surprise.toml`); the thief's are many because it is unseen often, and Improved sneak
 # attack and Master thief raise their multiplier. Practised feint (the bard's too) helps the

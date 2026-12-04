@@ -1,4 +1,4 @@
-//! Mana: what races and classes give, how fast it comes back by Willpower, and
+//! Mana: what each race gives, how fast it comes back by Willpower, and
 //! what changes the pace.
 
 use super::healing::pace;
@@ -11,29 +11,21 @@ use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
 pub(super) const TABLES: &[(&str, super::Table)] = &[
-    ("mana.md", races_and_classes),
+    ("mana.md", races),
     ("mana-regeneration.md", regeneration),
     ("mana-paces.md", paces),
 ];
 
-/// What each race and each class adds to the mana, sorted by mana, most first, then by name.
-pub(super) fn races_and_classes(content: &Content) -> String {
+/// What each race adds to the mana, and what each level up to `mana_level` adds of it (half,
+/// before the mental stats' share), sorted by mana, most first, then by name.
+pub(super) fn races(content: &Content) -> String {
     let mut races: Vec<(&str, i32)> = (content.races().list.iter())
         .map(|r| (r.name.as_str(), r.mana))
         .collect();
-    let mut classes: Vec<(&str, i32)> = (content.classes().iter())
-        .map(|c| (c.name.as_str(), c.mana))
-        .collect();
-    let by_mana = |a: &(&str, i32), b: &(&str, i32)| b.1.cmp(&a.1).then(a.0.cmp(b.0));
-    races.sort_by(by_mana);
-    classes.sort_by(by_mana);
-    let mut out = String::from("| Race | Mana |\n|---|:---:|\n");
+    races.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+    let mut out = String::from("| Race | Mana | Each level adds |\n|---|:---:|:---:|\n");
     for (name, mana) in races {
-        let _ = writeln!(out, "| {name} | {mana} |");
-    }
-    out.push_str("\n| Class | Mana |\n|---|:---:|\n");
-    for (name, mana) in classes {
-        let _ = writeln!(out, "| {name} | {mana} |");
+        let _ = writeln!(out, "| {name} | {mana} | {} |", mana / 2);
     }
     out
 }

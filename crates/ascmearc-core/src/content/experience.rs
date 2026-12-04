@@ -1,11 +1,11 @@
 //! Experience (`assets/data/experience.toml`): the player's level
-//! thresholds (a curve written in kills of the player's own level, scaled by their race's and
-//! their class's experience factors), the hit points and mana a level gives, what a kill is worth
+//! thresholds (a curve written in kills of the player's own level, scaled by their race's
+//! experience factor), the hit points and mana a level gives, what a kill is worth
 //! at the player's level (classic World of Warcraft scaling), and the small rewards for discovery
 //! (the first kill of a creature type, the first arrival on a level). Without the file the player
 //! stays at level 1, kills are scaled by a zero difference of 5, and nothing is discovered.
 
-use super::{ClassDef, Content, ContentError, RaceDef};
+use super::{Content, ContentError, RaceDef};
 use crate::character::CharacterSpec;
 use serde::Deserialize;
 use std::ops::RangeInclusive;
@@ -16,7 +16,7 @@ pub const MAX_LEVEL: u8 = 100;
 pub const MAX_XP: u32 = 100_000;
 /// The largest number a field of `[kills]` or `[discovery]` may hold.
 const MAX_PARAM: u32 = 100_000;
-/// What a race's or a class's `experience` may be, in percent of the XP a level needs.
+/// What a race's `experience` may be, in percent of the XP a level needs.
 pub const FACTORS: RangeInclusive<u16> = 50..=200;
 /// The most a character's factor can scale a threshold: both factors at their highest, 400 %.
 /// The curve's last threshold must fit a `u32` this many times over.
@@ -143,54 +143,45 @@ pub struct SpellXp {
     pub per_level: u32,
 }
 
-/// A character's experience factor: their race's and their class's
-/// `experience`, in percent, which scale every threshold (Angband's `expfact`). 100 % each
-/// without a character.
+/// A character's experience factor: their race's `experience`, in percent, which scales every
+/// threshold (Angband's `expfact`); a class adds none (#2807). 100 % without a character.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Factor {
     pub race: u16,
-    pub class: u16,
 }
 
 impl Default for Factor {
     fn default() -> Self {
-        Self {
-            race: 100,
-            class: 100,
-        }
+        Self { race: 100 }
     }
 }
 
 impl Factor {
-    /// The factor of a race and a class (100 % for either missing).
-    pub fn new(race: Option<&RaceDef>, class: Option<&ClassDef>) -> Self {
+    /// The factor of a race (100 % without one).
+    pub fn new(race: Option<&RaceDef>) -> Self {
         Self {
             race: race.map_or(100, |r| r.experience),
-            class: class.map_or(100, |c| c.experience),
         }
     }
 
-    /// The factor of the character `spec` (100 % each without one).
+    /// The factor of the character `spec` (100 % without one).
     pub fn of(content: &Content, spec: Option<&CharacterSpec>) -> Self {
-        let race = spec.and_then(|s| s.race(content).ok());
-        let class = spec.and_then(|s| s.class(content).ok());
-        Self::new(race, class)
+        Self::new(spec.and_then(|s| s.race(content).ok()))
     }
 
-    /// `xp` scaled by the factor, rounded: `(xp × race × class + 5 000) ÷ 10 000`.
+    /// `xp` scaled by the factor, rounded: `(xp × race + 50) ÷ 100`.
     pub fn scale(self, xp: u32) -> u32 {
-        let product = u64::from(self.race) * u64::from(self.class);
-        let scaled = (u64::from(xp) * product + 5_000) / 10_000;
+        let scaled = (u64::from(xp) * u64::from(self.race) + 50) / 100;
         u32::try_from(scaled).unwrap_or(u32::MAX)
     }
 
-    /// The whole factor in percent, rounded: 175 for an elf wizard.
+    /// The whole factor in percent: 140 for an elf.
     pub fn percent(self) -> u32 {
-        (u32::from(self.race) * u32::from(self.class) + 50) / 100
+        u32::from(self.race)
     }
 }
 
-/// How fast levels come for a race's or a class's `experience`, as character creation tells it
+/// How fast levels come for a race's `experience`, as character creation tells it
 /// in words: slowly from 115 %, quickly to 95 %.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pace {
@@ -198,7 +189,7 @@ pub enum Pace {
     Quick,
 }
 
-/// The [`Pace`] of a race's or a class's `experience`, none between 96 and 114 %.
+/// The [`Pace`] of a race's `experience`, none between 96 and 114 %.
 pub fn pace(experience: u16) -> Option<Pace> {
     match experience {
         115.. => Some(Pace::Slow),
@@ -503,8 +494,8 @@ mod tests {
         Experience::parse("experience.toml", SHIPPED).expect("parses")
     }
 
-    fn factor(race: u16, class: u16) -> Factor {
-        Factor { race, class }
+    fn factor(race: u16) -> Factor {
+        Factor { race }
     }
 
     #[test]
@@ -594,25 +585,19 @@ mod tests {
         let x = builtin();
         let at = |f: Factor| [2, 10, 60].map(|l| x.threshold_for(l, f));
         assert_eq!(at(Factor::default()), [128, 19_811, 1_897_239]);
-        assert_eq!(at(factor(140, 125)), [224, 34_669, 3_320_168], "elf wizard");
-        assert_eq!(
-            at(factor(90, 80)),
-            [92, 14_264, 1_366_012],
-            "half-orc commoner"
-        );
-        assert_eq!(factor(140, 125).percent(), 175);
-        assert_eq!(factor(90, 80).percent(), 72);
-        assert_eq!(factor(115, 115).percent(), 132);
+        assert_eq!(at(factor(140)), [179, 27_735, 2_656_135], "an elf");
+        assert_eq!(at(factor(90)), [115, 17_830, 1_707_515], "a half-orc");
+        assert_eq!((factor(140).percent(), factor(90).percent()), (140, 90));
         // The level follows the character's own thresholds.
-        let wizard = factor(140, 125);
-        assert_eq!(x.level_for(223, wizard), 1);
-        assert_eq!(x.level_for(224, wizard), 2);
-        assert_eq!(x.level_for(331, factor(90, 80)), 2, "461 × 72 %: 332");
-        assert_eq!(x.level_for(332, factor(90, 80)), 3);
+        let elf = factor(140);
+        assert_eq!(x.level_for(178, elf), 1);
+        assert_eq!(x.level_for(179, elf), 2);
+        assert_eq!(x.level_for(414, factor(90)), 2, "461 × 90 %: 415");
+        assert_eq!(x.level_for(415, factor(90)), 3);
         // The steepest factor still counts to the top.
-        let steepest = factor(*FACTORS.end(), *FACTORS.end());
+        let steepest = factor(*FACTORS.end());
         assert_eq!(x.level_for(u32::MAX, steepest), 60);
-        assert_eq!(x.threshold_for(60, steepest), 4 * 1_897_239);
+        assert_eq!(x.threshold_for(60, steepest), 2 * 1_897_239);
     }
 
     #[test]
