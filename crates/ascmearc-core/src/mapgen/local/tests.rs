@@ -900,8 +900,9 @@ fn stream_port(ports: &[Port], side: Dir) -> Port {
 /// A stream followed from its spring down, square by square: its port on each edge the same on
 /// both sides (the edge test), and inside each square the water joined from where it comes in to
 /// where it goes out; without a river or lake beside the square, joined over shallow water (and
-/// a road's bridge over it) alone, with no running water anywhere: a stream is shallow along its
-/// whole length. It ends in the water, a swamp, or a pond.
+/// a road's bridge over it) alone, or through the pond of a filled hollow it runs on out of, with
+/// no running water anywhere: a stream is shallow along its whole length. It ends in the water, a
+/// swamp, or a pond.
 #[test]
 fn streams_run_on_from_spring_to_water() {
     let overworld = CONTENT.overworld_of("showcase").expect("an overworld");
@@ -948,7 +949,10 @@ fn streams_run_on_from_spring_to_water() {
                         seed,
                     );
                     if setting.rivers.is_empty() && setting.lakes.is_empty() {
-                        let joined = flood_over(&level, &into, &[shallow, bridge]);
+                        // A square in a filled hollow has a pond the stream runs through: its
+                        // still water joins the courses there (#2781).
+                        let still = if streams.pond { id("water") } else { shallow };
+                        let joined = flood_over(&level, &into, &[shallow, bridge, still]);
                         assert!(out.iter().all(|p| joined[*p]), "seed {seed}: {cell}");
                         let running = id("running_water");
                         assert!(!level.terrain.cells().contains(&running), "{cell}");
@@ -965,4 +969,56 @@ fn streams_run_on_from_spring_to_water() {
         }
     }
     assert!(squares > 15, "{squares} squares followed");
+}
+
+/// Water runs downhill (#2781): a stream that leaves a square never goes out on a side facing a
+/// mountain or the volcano, the highest ground, in either campaign. Streams may come down out of
+/// the mountains into a square; they never run back up into them.
+#[test]
+fn no_stream_leaves_a_square_towards_a_mountain() {
+    let mut out = 0;
+    for campaign in ["showcase", "ascmearc"] {
+        let overworld = CONTENT.overworld_of(campaign).expect("an overworld");
+        for seed in 0..4 {
+            let fall = fall::Fall::of(&CONTENT, overworld, seed);
+            for (cell, _) in overworld.terrain.iter() {
+                let Some(area) = CONTENT.local_area_at(overworld, cell) else {
+                    continue;
+                };
+                let streams = fall.at(cell);
+                let Some((side, _)) = streams.out else {
+                    continue;
+                };
+                let setting = Setting::read(&CONTENT, &area, seed);
+                let ports = ports::route(&CONTENT, &area, &setting, &streams);
+                stream_port(&ports, side);
+                out += 1;
+                let next = CONTENT.terrain(overworld.terrain[cell.step(side)]);
+                assert!(
+                    !["mountains", "volcano"].contains(&next.id.as_str()),
+                    "{campaign} seed {seed}: the stream of {cell} leaves {side} into {}",
+                    next.id
+                );
+            }
+        }
+    }
+    assert!(out > 200, "{out} streams leaving a square");
+    // The squares O4 (#2774) found with a stream leaving towards a mountain: none leaves one now.
+    for (campaign, seed, x, y) in [
+        ("ascmearc", 1, 13, 25),
+        ("ascmearc", 1, 17, 10),
+        ("ascmearc", 1, 17, 7),
+        ("showcase", 3, 7, 43),
+    ] {
+        let overworld = CONTENT.overworld_of(campaign).expect("an overworld");
+        let cell = Pos::new(x, y);
+        let fall = fall::Fall::of(&CONTENT, overworld, seed);
+        let streams = fall.at(cell);
+        let mountain = |d: Dir| {
+            let t = CONTENT.terrain(overworld.terrain[cell.step(d)]);
+            ["mountains", "volcano"].contains(&t.id.as_str())
+        };
+        let leaves = streams.out.is_some_and(|(d, _)| mountain(d));
+        assert!(!leaves, "{campaign} seed {seed} {cell}: {streams:?}");
+    }
 }

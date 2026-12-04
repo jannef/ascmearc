@@ -1,25 +1,39 @@
 //! The fall: where the overworld's water runs (docs/design/level-generators.md §7.4), the
 //! router of streams.
 //!
-//! Every overworld cell's **fall** is its steps to the nearest river or lake (or other water a
-//! swimmer crosses), a breadth-first walk over the hand-made map. Land and road cells carry
-//! water, and so do mountains and the volcano (cells neither walkable nor water); a location's
-//! cell (stairs), a bridge, a ford, and the pass do not. A cell's **down** is the orthogonal
-//! neighbour one step lower, ties by a hash of the seed and the cell, so streams cross sides,
-//! never corners.
+//! Water runs downhill. Every overworld cell has an **elevation**, integers: a river or a lake
+//! (or other water a swimmer crosses) 0; a land cell somewhere in its land's `elevation` range
+//! (`data/lands.toml`; a road cell's land is the one it is made as), rising away from the water:
+//! its place in the range is a slope summed along the shortest way over the land to the water,
+//! steeper or gentler by the world `elevation` field (octaves spanning many squares), so the
+//! ground rises smoothly from square to square and only a lower land walled in by a higher one
+//! makes a hollow; a mountain or the volcano the file's `[mountains]`
+//! elevation at the foot of its range (beside land or water), `rise` more for each cell further
+//! in, so above every land. A location's cell (stairs), a bridge, a ford, and the pass carry no
+//! water: it goes round them.
+//!
+//! The **fall** is a priority flood from the water: cells are taken lowest first (ties by a hash
+//! of the seed and the cell), each reached from the lowest of its neighbours, its water **level**
+//! the higher of its own elevation and that neighbour's level, so a dip fills to where it spills
+//! and its water runs on from there: a square in a filled hollow shows that standing water as a
+//! pond its stream runs through, so no stream is ever seen to climb. A cell's **down** is that neighbour, an orthogonal one, so
+//! streams cross sides, never corners, and water never runs to a higher level. Only from the
+//! land into the mountains does it never run: a valley walled in by them fills to a pond, where
+//! its streams end, as they do in a cell the water never reaches. So the mountains' water comes
+//! down onto the land and the land's never goes back up.
 //!
 //! Each carrying cell has a **spring** or not, by a hash of the seed and the cell against its
-//! land's `springs` per thousand (`data/lands.toml`; a road cell's land is the one it is made
-//! as, mountains the file's `[mountains]`). A stream runs from its spring down, cell to cell, to
-//! the water; its width on an edge is the number of springs above it, one to three cells. A
-//! swamp cell ends a stream (it spreads into the fen); a cell with nowhere lower ends it in a
-//! pond. It is all a pure function of the seed and the overworld, made again for every square
-//! (7,200 cells, one hash each), so both squares of an edge read the same stream there.
+//! land's `springs` per thousand (mountains the file's `[mountains]`). A stream runs from its
+//! spring down, cell to cell, to the water; its width on an edge is the number of springs above
+//! it, one to three cells. A swamp cell ends a stream (it spreads into the fen). It is all a pure
+//! function of the seed and the overworld, made again for every square (7,200 cells), so both
+//! squares of an edge read the same stream there.
 
 use crate::content::{Content, Landscape, LevelTemplate};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
-use std::collections::VecDeque;
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, VecDeque};
 
 /// The widest a stream gets, in cells: three springs above it, or more.
 pub(super) const WIDEST: i32 = 3;
@@ -29,7 +43,7 @@ pub(super) const WIDEST: i32 = 3;
 enum Ground {
     /// A river, a lake: where every stream goes. Its fall is 0.
     Water,
-    /// Land, a road, a mountain: water runs across it.
+    /// Land, a road, a mountain: water runs across it, downhill.
     Carries,
     /// A location, a bridge, a ford, the pass: water goes round.
     Blocked,
@@ -44,7 +58,8 @@ pub(crate) struct Streams {
     pub out: Option<(Dir, i32)>,
     /// A stream rises here.
     pub spring: bool,
-    /// The stream ends here in a pond: nowhere is lower.
+    /// The water stands here in a pond: the stream ends in it (nowhere is lower), or the square
+    /// lies in a hollow filled to where it spills and the stream runs through it and on out.
     pub pond: bool,
 }
 
@@ -59,9 +74,12 @@ impl Streams {
 /// The overworld's drainage for one run.
 pub(crate) struct Fall {
     ground: Grid<Ground>,
-    /// Steps to the nearest water; none if it never gets there.
-    #[cfg(test)]
-    steps: Grid<Option<u32>>,
+    /// Each cell's elevation: water 0, land above, mountains highest; none where it carries no
+    /// water.
+    elevation: Grid<Option<i32>>,
+    /// Each cell's water level: its elevation, or in a dip filled to where it spills, that.
+    level: Grid<Option<i32>>,
+    /// The neighbour the cell's water runs to, never higher; none where it ends in a pond.
     down: Grid<Option<Dir>>,
     spring: Grid<bool>,
     /// The cell ends every stream that reaches it (a swamp).
@@ -79,14 +97,20 @@ impl Fall {
         let terrain = &overworld.terrain;
         let (w, h) = (terrain.width(), terrain.height());
         let lands = content.lands();
+        let mountains = lands.mountains();
         let mut ground = Grid::new(w, h, Ground::Blocked);
-        // Each cell's springs per thousand, and whether it ends streams.
+        let mut elevation: Grid<Option<i32>> = Grid::new(w, h, None);
+        // Each cell's springs per thousand, whether it ends streams, and whether it is a
+        // mountain (its elevation from its range, below).
         let mut rate = Grid::new(w, h, 0u32);
         let mut ends = Grid::new(w, h, false);
+        let mut mountain = Grid::new(w, h, false);
+        let mut range: Grid<Option<(i32, i32)>> = Grid::new(w, h, None);
         for (p, t) in terrain.iter() {
             let def = content.terrain(*t);
             let landscape = def.landscape;
             let g = if matches!(landscape, Some(Landscape::River | Landscape::Lake)) || def.swim {
+                elevation[p] = Some(0);
                 Ground::Water
             } else if let Some(area) = content.local_area_at(overworld, p) {
                 let land = match area.landscape {
@@ -95,66 +119,123 @@ impl Fall {
                     l => l,
                 };
                 ends[p] = land == Landscape::Swamp;
-                rate[p] = lands.get(land).map_or(0, |d| d.springs);
+                let def = lands.get(land);
+                rate[p] = def.map_or(0, |d| d.springs);
+                range[p] = Some(def.map_or((1, 1), |d| d.elevation));
                 Ground::Carries
             } else if !def.walkable && def.stairs.is_none() {
-                rate[p] = lands.mountain_springs();
+                rate[p] = mountains.springs;
+                mountain[p] = true;
                 Ground::Carries
             } else {
                 Ground::Blocked
             };
             ground[p] = g;
         }
-        // Steps to the water, 4-connected, over the cells that carry it.
-        let mut steps: Grid<Option<u32>> = Grid::new(w, h, None);
+        // The land rises away from the water: each cell's place in its land's range is the
+        // slope summed along the shortest way to the water over the land, so every land cell
+        // has a neighbour on that way no higher in its own land and only a lower land walled in
+        // by a higher one makes a hollow. A cell the way never reaches stands at the top.
+        let mut rise: Grid<Option<i32>> = Grid::new(w, h, None);
         let mut queue = VecDeque::new();
         for (p, g) in ground.iter() {
             if *g == Ground::Water {
-                steps[p] = Some(0);
+                rise[p] = Some(0);
                 queue.push_back(p);
             }
         }
         while let Some(p) = queue.pop_front() {
-            let s = steps[p].unwrap_or(0);
-            for d in SIDES {
-                let q = p.step(d);
-                if ground.get(q) == Some(&Ground::Carries) && steps[q].is_none() {
-                    steps[q] = Some(s + 1);
+            let below = rise[p].unwrap_or(0);
+            for side in SIDES {
+                let q = p.step(side);
+                if range.get(q).is_some_and(|r| r.is_some()) && rise[q].is_none() {
+                    rise[q] = Some((below + slope(seed, q)).min(super::noise::MAX));
                     queue.push_back(q);
                 }
             }
         }
-        // Down: the neighbour one step lower, ties by a hash of the cell.
+        for (p, r) in range.iter() {
+            if let Some((lo, hi)) = *r {
+                let place = rise[p].unwrap_or(super::noise::MAX);
+                elevation[p] = Some(lo + (hi - lo) * place / super::noise::MAX);
+            }
+        }
+        // A range rises inwards: steps from the land or water beside it, over its cells. A
+        // mountain never reached (walled in by locations) carries nothing.
+        let mut queue = VecDeque::new();
+        for (p, e) in elevation.iter() {
+            if e.is_some() {
+                queue.push_back((p, 0));
+            }
+        }
+        while let Some((p, d)) = queue.pop_front() {
+            for side in SIDES {
+                let q = p.step(side);
+                if mountain.get(q) == Some(&true) && elevation[q].is_none() {
+                    elevation[q] = Some(mountains.elevation + mountains.rise * d);
+                    queue.push_back((q, d + 1));
+                }
+            }
+        }
+        for (p, m) in mountain.iter() {
+            if *m && elevation[p].is_none() {
+                ground[p] = Ground::Blocked;
+                rate[p] = 0;
+            }
+        }
+        // The priority flood from the water: lowest first, each cell reached from the lowest
+        // of its neighbours, its level never below theirs.
+        let tie = |p: Pos| crate::rng::lattice(seed, "fall_down", 0, (p.x, p.y));
+        let mut level: Grid<Option<i32>> = Grid::new(w, h, None);
+        let mut from: Grid<Option<Dir>> = Grid::new(w, h, None);
+        let mut heap = BinaryHeap::new();
+        for (p, g) in ground.iter() {
+            if *g == Ground::Water {
+                level[p] = Some(0);
+                heap.push(Reverse((0, tie(p), p.y, p.x)));
+            }
+        }
+        // Each cell's place in the flood: the order the springs are counted in.
+        let mut taken = Grid::new(w, h, 0usize);
+        let mut n = 0;
+        while let Some(Reverse((l, _, y, x))) = heap.pop() {
+            let p = Pos::new(x, y);
+            n += 1;
+            taken[p] = n;
+            for side in SIDES {
+                let q = p.step(side);
+                if ground.get(q) == Some(&Ground::Carries) && level[q].is_none() {
+                    let lq = l.max(elevation[q].unwrap_or(l));
+                    level[q] = Some(lq);
+                    from[q] = Some(side.opposite());
+                    heap.push(Reverse((lq, tie(q), q.y, q.x)));
+                }
+            }
+        }
+        // Down: the flood's way, which never climbs, except from the land up into the
+        // mountains: a valley walled in by them fills to a pond.
         let mut down: Grid<Option<Dir>> = Grid::new(w, h, None);
         let mut spring = Grid::new(w, h, false);
         for (p, g) in ground.iter() {
             if *g != Ground::Carries {
                 continue;
             }
-            let cell = (p.x, p.y);
-            if let Some(s) = steps[p] {
-                let lower: Vec<Dir> = (SIDES.into_iter())
-                    .filter(|d| steps.get(p.step(*d)).copied().flatten() == Some(s - 1))
-                    .collect();
-                if !lower.is_empty() {
-                    let k = crate::rng::lattice(seed, "fall_down", 0, cell) % lower.len() as u64;
-                    down[p] = Some(lower[k as usize]);
-                }
-            }
-            let roll = crate::rng::lattice(seed, "spring", 0, cell) % 1000;
+            down[p] = from[p].filter(|d| mountain[p] || !mountain[p.step(*d)]);
+            let roll = crate::rng::lattice(seed, "spring", 0, (p.x, p.y)) % 1000;
             spring[p] = !ends[p] && roll < u64::from(rate[p]);
         }
-        // Springs above each cell, from the highest cells down.
+        // Springs above each cell, the flood's last cells first: each runs to an earlier one.
         let mut springs = Grid::new(w, h, 0u32);
         for (p, s) in spring.iter() {
             if *s {
                 springs[p] = 1;
             }
         }
-        let mut order: Vec<(u32, Pos)> = (steps.iter())
-            .filter_map(|(p, s)| s.filter(|s| *s > 0).map(|s| (s, p)))
+        let mut order: Vec<(usize, Pos)> = (ground.iter())
+            .filter(|(_, g)| **g == Ground::Carries)
+            .map(|(p, _)| (taken[p], p))
             .collect();
-        order.sort_by_key(|(s, p)| (std::cmp::Reverse(*s), p.y, p.x));
+        order.sort_by_key(|(t, _)| Reverse(*t));
         for (_, p) in order {
             let n = springs[p];
             if n == 0 || ends[p] {
@@ -169,8 +250,8 @@ impl Fall {
         }
         Self {
             ground,
-            #[cfg(test)]
-            steps,
+            elevation,
+            level,
             down,
             spring,
             ends,
@@ -204,17 +285,33 @@ impl Fall {
         streams.spring = self.spring[p];
         if self.sends(p) {
             match self.down[p] {
-                Some(d) => streams.out = Some((d, self.width(p))),
+                Some(d) => {
+                    streams.out = Some((d, self.width(p)));
+                    streams.pond = self.filled(p);
+                }
                 None => streams.pond = true,
             }
         }
         streams
     }
 
-    /// The cell's steps to the nearest water, if it gets there.
+    /// Whether `p` lies in a filled hollow: its water level stands above its own ground, so the
+    /// water it sends on spills over a higher neighbour's ground.
+    fn filled(&self, p: Pos) -> bool {
+        matches!((self.level[p], self.elevation[p]), (Some(l), Some(e)) if l > e)
+    }
+
+    /// The cell's elevation, if it carries water or is water.
     #[cfg(test)]
-    pub fn steps(&self, p: Pos) -> Option<u32> {
-        self.steps.get(p).copied().flatten()
+    pub fn elevation(&self, p: Pos) -> Option<i32> {
+        self.elevation.get(p).copied().flatten()
+    }
+
+    /// The cell's water level (its elevation, a dip filled to where it spills), if water
+    /// reaches it from the rivers and lakes.
+    #[cfg(test)]
+    pub fn level(&self, p: Pos) -> Option<i32> {
+        self.level.get(p).copied().flatten()
     }
 
     /// The cell's way down, if it has one.
@@ -222,6 +319,27 @@ impl Fall {
     pub fn down(&self, p: Pos) -> Option<Dir> {
         self.down.get(p).copied().flatten()
     }
+}
+
+/// The world `elevation` field's octaves, lattice steps in squares (each a square tall and wide)
+/// and weights: spanning many squares, so the ground's steepness changes smoothly from one square
+/// to the next.
+const ELEVATION: &[(i32, i32)] = &[(6, 3), (3, 1)];
+
+/// How far up its land's range (in [`super::noise::MAX`]ths) the ground climbs from the
+/// neighbour nearer the water into overworld cell `p`: 20 to 104, steeper where the world
+/// `elevation` field at the middle of its square is high, so a land's ground reaches the top of
+/// its range some 10 to 50 squares from the water.
+fn slope(seed: u64, p: Pos) -> i32 {
+    let (w, h) = super::SIZE;
+    let world = super::noise::World {
+        seed,
+        origin: Pos::new(p.x * w + w / 2, p.y * h + h / 2),
+    };
+    // A lattice step is in rows, and spans twice as many columns: a square is `h` rows, `w = 2h`
+    // columns.
+    let octaves: Vec<(i32, i32)> = ELEVATION.iter().map(|&(s, k)| (s * h, k)).collect();
+    (world.field("elevation", 1, 1, &octaves)[Pos::new(0, 0)] + 250) / 12
 }
 
 #[cfg(test)]
@@ -260,7 +378,13 @@ mod tests {
                             };
                             assert!(out >= width && out <= WIDEST, "{q}: {out} after {width}");
                             let next = q.step(d);
-                            assert_eq!(fall.steps(next).map(|s| s + 1), fall.steps(q));
+                            // Water runs downhill: never into a higher cell (a dip it runs
+                            // through is filled to where it spills).
+                            let (from, to) = (fall.level(q), fall.level(next));
+                            assert!(
+                                to <= from,
+                                "{campaign} {seed}: {q} {from:?} to {next} {to:?}"
+                            );
                             if fall.ground[next] == Ground::Water {
                                 break;
                             }
@@ -289,7 +413,7 @@ mod tests {
                 assert_eq!(fall.ground[p], Ground::Carries, "{p}");
             }
             if def.id == "river" || def.id == "lake" {
-                assert_eq!(fall.steps(p), Some(0));
+                assert_eq!(fall.elevation(p), Some(0));
             }
         }
     }
@@ -302,7 +426,18 @@ mod tests {
         assert!(a.down == b.down && a.spring == b.spring && a.springs == b.springs);
         let differ = (overworld.terrain.iter()).filter(|(p, _)| a.down(*p) != c.down(*p));
         assert!(differ.count() > 50, "another seed breaks ties its own way");
-        assert!(a.steps == c.steps, "the fall itself is the map's");
+        // The land's elevation varies by the world `height` field, so by the seed too; the
+        // water and the mountains are the map's alone.
+        for (p, t) in overworld.terrain.iter() {
+            if CONTENT.local_area_at(overworld, p).is_none() {
+                assert_eq!(
+                    a.elevation(p),
+                    c.elevation(p),
+                    "{p} {}",
+                    CONTENT.terrain(*t).id
+                );
+            }
+        }
     }
 
     #[test]
@@ -329,6 +464,82 @@ mod tests {
                 "{campaign}: {wet} of {squares}"
             );
             assert!(wide > 0, "{campaign}: streams meet and grow");
+        }
+    }
+
+    /// Water only ever runs to lower ground (#2781): a stream that steps from one land square up
+    /// into a higher one does so only out of a filled hollow, a square whose water level stands
+    /// above its own ground, and that square shows the standing water as a pond the stream runs
+    /// through. The land's elevation follows a field spanning many squares, so such hollows are
+    /// rare: few steps climb at all.
+    #[test]
+    fn no_stream_climbs_but_out_of_a_pond() {
+        for campaign in ["showcase", "ascmearc"] {
+            let (mut steps, mut climbs) = (0, 0);
+            for seed in 0..4 {
+                let (fall, overworld) = fall(campaign, seed);
+                let area = |p: Pos| CONTENT.local_area_at(overworld, p).is_some();
+                for (q, _) in overworld.terrain.iter() {
+                    let at = fall.at(q);
+                    let Some((d, _)) = at.out else { continue };
+                    let next = q.step(d);
+                    if !area(q) || !area(next) {
+                        continue;
+                    }
+                    steps += 1;
+                    let (from, to) = (fall.elevation(q), fall.elevation(next));
+                    if to > from {
+                        climbs += 1;
+                        assert!(
+                            at.pond,
+                            "{campaign} {seed}: {q} {from:?} climbs to {next} {to:?} with no pond"
+                        );
+                    }
+                }
+            }
+            println!("{campaign}: {climbs} of {steps} land-to-land stream steps climb");
+            assert!(steps > 1000, "{campaign}: {steps} steps");
+            assert!(climbs * 10 < steps, "{campaign}: {climbs} of {steps} climb");
+        }
+    }
+
+    /// Every stream that rises in the mountains comes down onto the land, and from there runs
+    /// on downhill to the water, a swamp, or a pond in a land square; once on the land it never
+    /// climbs back into the mountains (#2781).
+    #[test]
+    fn mountain_springs_come_down_onto_the_land() {
+        for campaign in ["showcase", "ascmearc"] {
+            let mut down = 0;
+            for seed in 0..4 {
+                let (fall, overworld) = fall(campaign, seed);
+                let area = |p: Pos| CONTENT.local_area_at(overworld, p).is_some();
+                for (p, _) in overworld.terrain.iter() {
+                    if area(p) || fall.ground[p] != Ground::Carries || !fall.spring[p] {
+                        continue;
+                    }
+                    let (mut q, mut on_land) = (p, false);
+                    loop {
+                        on_land |= area(q);
+                        if fall.ends[q] {
+                            break;
+                        }
+                        let Some(d) = fall.down(q) else {
+                            let pond = area(q) && fall.at(q).pond;
+                            assert!(pond, "{campaign} {seed}: {p}'s stream stops at {q}");
+                            break;
+                        };
+                        let next = q.step(d);
+                        if fall.ground[next] == Ground::Water {
+                            break;
+                        }
+                        let back = on_land && !area(next);
+                        assert!(!back, "{campaign} {seed}: {p}'s stream climbs into {next}");
+                        q = next;
+                    }
+                    down += usize::from(on_land);
+                }
+            }
+            assert!(down > 0, "{campaign}: no mountain stream reached the land");
         }
     }
 }
