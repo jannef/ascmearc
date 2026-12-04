@@ -134,7 +134,8 @@ Keep it current with the code, as CLAUDE.md says.
   includes `creature-surprise.md` (`creatures.rs`: Stealth with its Hide, Spot with its Notice,
   Lurks, and the creatures' `sneak`); `skill-uses.md` "Being noticed" includes `noticing.md`
   (`skills.rs`: the terms, the distance and light by number, the per-look odds by `check::ways`,
-  and each type with Hide walking at the player, its passive from its data), and `light.md`
+  and each type with Hide hostile to the player walking at them, its passive from its data;
+  wildlife is left out, noticed with no check), and `light.md`
   `light-beacons.md` (`sight.rs`).
 
 ## The hooks (one line each)

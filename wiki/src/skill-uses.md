@@ -52,8 +52,9 @@ passive. Until you notice a foe it is not shown on the map at all (see
 [When you see a cell](sight.md#when-you-see-a-cell)). Each creature you notice by this check trains
 your Spot. The last table below shows a creature creeping up on you.
 
-Most creatures are untrained, and you see them as soon as they are in view. A few are sneaky. Cats,
-panthers, and barrow spiders creep up on you, and so do quicklings, darklings, and meenlocks. The
+Most creatures are untrained, and you see them as soon as they are in view. A few are sneaky. Barrow
+spiders creep up on you, and so do quicklings, darklings, and meenlocks. Cats and panthers are as
+sneaky, but they are wild animals: they leave you alone, and you notice them at once. The
 drow stalker and the drow assassin are the best at it, and the invisible stalker's steps are soft
 as well. In a lit room the sneakiest reach your side unnoticed about half the time, or more. In a
 dark room, a [lantern](lantern.md) of your own is your watchman: it lights them up as they come.

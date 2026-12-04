@@ -1288,6 +1288,17 @@ mod tests {
             noticing.contains("| Drow assassin (+25) | 0% | 0% | 4.2% | 95.2% |"),
             "{noticing}"
         );
+        // The darkling, hostile in one of the two courts it is drawn from, is listed.
+        assert!(
+            noticing.contains("| Darkling (+19) | 0% | 10.4% | 31.2% | 47.2% |"),
+            "{noticing}"
+        );
+        // Wildlife is not hostile to the player, who notices it with no check: the cat and the
+        // panther, sneaky as they are, never come at the player unnoticed.
+        assert!(
+            !noticing.contains("| Cat (") && !noticing.contains("| Panther ("),
+            "{noticing}"
+        );
         let stealing = text("stealing.md");
         assert!(stealing.contains("| +0 | 52.8% | 47.2% |"), "{stealing}");
         assert!(stealing.contains("| \u{2212}6 | 22% | 78% |"), "{stealing}");
