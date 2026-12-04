@@ -56,14 +56,24 @@ pub(super) fn emit(
     let Some(look) = content.fire_look().filter(|_| effects.motion) else {
         return;
     };
-    let glyphs: Vec<char> = look.dab_glyphs.chars().collect();
+    // The glyphs, at most 16 (checked at load), without allocating each frame.
+    let mut glyphs = ['^'; 16];
+    let mut count = 0;
+    for (slot, ch) in glyphs.iter_mut().zip(look.dab_glyphs.chars()) {
+        *slot = ch;
+        count += 1;
+    }
+    let glyphs = &glyphs[..count];
+    // No dab of a cell burns past this (`Dabs::strength`'s burn-out: at most `apart` past the
+    // cell's own, frayed by at most `fray`): such a cell, burnt out and cooling, is skipped.
+    let past = f64::from(look.apart + look.fray);
     let size = IVec2::new(grid.console.cols() as i32, grid.console.rows() as i32);
     // The flames' effect of each burning terrain, as last looked up.
     let mut flames_of: Vec<(TerrainId, Option<&EffectDef>)> = Vec::new();
     let mut put = |g: FreeGlyph| free.push(g);
     for cell in fire.flaming() {
         let c = grid.to_console(cell.p);
-        if c.cmplt(IVec2::ZERO).any() || c.cmpge(size).any() {
+        if c.cmplt(IVec2::ZERO).any() || c.cmpge(size).any() || fire.now() >= cell.out + past {
             continue;
         }
         let def = match flames_of.iter().find(|(t, _)| *t == cell.burning) {
@@ -80,7 +90,7 @@ pub(super) fn emit(
             look,
             fire,
             def,
-            glyphs: &glyphs,
+            glyphs,
             effects,
             palette,
             time: visual.seconds,
