@@ -1007,8 +1007,13 @@ impl World {
             p.to_hit += dark.unwrap_or(0);
             p
         });
-        let unseen =
-            fair && self.sneaks(attacker, target, unaware || approach || dark.is_some(), missile);
+        let unseen = fair
+            && self.sneaks(
+                attacker,
+                target,
+                unaware || approach || dark.is_some(),
+                missile,
+            );
         #[cfg(test)]
         if profile.is_some() {
             self.sneak_log.push((attacker, target, unseen));

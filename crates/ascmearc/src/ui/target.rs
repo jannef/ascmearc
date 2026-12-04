@@ -172,9 +172,7 @@ impl Aim {
             .filter(|(_, stance)| *stance == Stance::Hostile)
             .map(|(p, _)| p)
             .find(in_range);
-        let at = (last.now(view).filter(in_range))
-            .or(hostile)
-            .unwrap_or(me);
+        let at = (last.now(view).filter(in_range)).or(hostile).unwrap_or(me);
         Self { kind, at }
     }
 

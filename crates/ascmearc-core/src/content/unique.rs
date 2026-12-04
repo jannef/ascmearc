@@ -1064,11 +1064,7 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
     if p.roar.is_none() && p.status.is_some() {
         return Err("power: `status` belongs to `roar`".into());
     }
-    let pilfers = [
-        p.contest.is_some(),
-        p.disarm.is_some(),
-        p.skill.is_some(),
-    ];
+    let pilfers = [p.contest.is_some(), p.disarm.is_some(), p.skill.is_some()];
     if p.pilfer.is_none() && pilfers.iter().any(|&n| n) {
         return Err("power: `contest`, `disarm`, and `skill` belong to `pilfer`".into());
     }

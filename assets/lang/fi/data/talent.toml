@@ -606,7 +606,7 @@ description = { text = "Jokainen sinuun osuva isku tekee haarniskasi jälkeen va
 description = { text = "Tiedät, missä valitsemasi ase tekee eniten tuhoa, ja löydät sen kohdan useammin.", of = "179d72" }
 
 [improved_sneak_attack]
-description = { text = "Iskusi pahaa-aavistamattomaan viholliseen uppoavat vielä syvemmälle.", of = "073704" }
+description = { text = "Iskusi pahaa-aavistamattomaan viholliseen uppoavat vielä syvemmälle.", of = "4e7425" }
 
 [inner_calm]
 description = { text = "Ki-voimaasi mahtuu enintään 2 enemmän, ja se palaa nopeammin.", of = "3f4e9a" }
@@ -741,7 +741,7 @@ description = { text = "Jousesi ja varsijousesi löytävät ratkaisevan kohdan u
 description = { text = "Ei minkään mestari, mutta jokainen osaamasi ammatti käy hieman helpommin: jokainen taito, johon olet koulutettu, lasketaan korkeammaksi.", of = "720f89" }
 
 [master_thief]
-description = { text = "Salahyökkäyksesi löytävät ratkaisevan kohdan paljon useammin.", of = "aff38b" }
+description = { text = "Salahyökkäyksesi löytävät ratkaisevan kohdan paljon useammin.", of = "303ec0" }
 
 [masters_hand]
 description = { text = "Mestarin käsi: jokainen laatuaste ja jokainen hionta tulee aiemmin.", of = "baa63b" }

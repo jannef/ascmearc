@@ -94,9 +94,9 @@ impl World {
             Action::Listen(_) => ActionKind::Wait,
             Action::Wedge(_) => ActionKind::Wait,
             Action::Heal { .. } => ActionKind::Heal,
-            Action::Use(active, _)
-            | Action::UseAt(active, _)
-            | Action::UseOn(active, _) => active.cost(),
+            Action::Use(active, _) | Action::UseAt(active, _) | Action::UseOn(active, _) => {
+                active.cost()
+            }
             Action::Gift(active, _) => active.cost(),
             // A `use:ID` of a weapon active (no spell's id) is the action its energy names.
             Action::Cast(id, _) | Action::Act(id, _)

@@ -731,9 +731,7 @@ fn draw_messages(
         console.print_clipped(1, 0, &about, TEXT);
         let missile = match aim.kind {
             AimKind::Fire => view.ready_to_fire().map(|(_, item, _)| item),
-            AimKind::Throw(item)
-            | AimKind::Zap(item)
-            | AimKind::Read(item) => Some(item),
+            AimKind::Throw(item) | AimKind::Zap(item) | AimKind::Read(item) => Some(item),
             AimKind::Ability(_) => None,
         };
         let content = view.content();

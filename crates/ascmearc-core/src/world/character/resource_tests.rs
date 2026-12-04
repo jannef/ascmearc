@@ -285,10 +285,7 @@ fn events_build_what_is_held_up_to_its_maximum() {
         w.state.player().resources.is_empty(),
         "nothing held, nothing built"
     );
-    run(
-        &mut w,
-        "resource:inspiration resource:focus resource:rage",
-    );
+    run(&mut w, "resource:inspiration resource:focus resource:rage");
     w.gain_resource(player, Build::Kill);
     assert_eq!(
         held(&w, "inspiration"),

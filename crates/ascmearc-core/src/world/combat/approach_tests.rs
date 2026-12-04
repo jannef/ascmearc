@@ -112,7 +112,11 @@ fn the_blow_of_an_approach_is_a_sneak_attack_whatever_it_knows() {
         let sneak = w.sneak_log.last().map(|&(_, _, unseen)| unseen);
         (sneak, w.state.unseen_steps)
     };
-    assert_eq!(strike(&mut w, 2), (Some(false), 0), "two steps are no approach");
+    assert_eq!(
+        strike(&mut w, 2),
+        (Some(false), 0),
+        "two steps are no approach"
+    );
     assert_eq!(
         strike(&mut w, 3),
         (Some(true), 0),
