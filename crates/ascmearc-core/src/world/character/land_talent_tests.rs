@@ -3,7 +3,6 @@
 //! walker, Beast-friend. Each changes the one rule it names.
 
 use crate::action::AttackKind;
-use crate::combat::{Blow, Strike};
 use crate::content::{ContentFiles, Stance};
 use crate::light::Light;
 use crate::test_support::draws;
@@ -240,67 +239,28 @@ fn lamplighter_burns_the_lantern_brighter() {
 }
 
 #[test]
-fn ambusher_hurts_a_creature_that_has_not_seen_you() {
+fn ambusher_steps_up_the_sneak_attack_on_a_creature_that_has_not_seen_you() {
     let mut w = world("den");
     let (player, rat) = (w.player_id(), creature(&w));
-    let hit = Blow {
-        strike: Strike::Hit { critical: false },
-        damage: 2,
-        kind: None,
-    };
-    assert_eq!(
-        {
-            let unseen = w.sneaking(player, rat, false);
-            w.ambushed((player, player), unseen, hit)
-        },
-        hit,
-        "without the talent"
-    );
-    give(&mut w, "ambusher");
     assert!(
         w.unaware(rat, player),
         "in the dark, it does not see the player"
     );
-    let rng = draws(&w);
-    let missed = Blow::missed(None);
-    assert_eq!(
-        {
-            let unseen = w.sneaking(player, rat, false);
-            w.ambushed((player, player), unseen, missed)
-        },
-        missed,
-        "a miss"
-    );
-    assert_eq!(draws(&w), rng, "nothing drawn for a miss");
-    let ambushed = {
-        let unseen = w.sneaking(player, rat, false);
-        w.ambushed((player, player), unseen, hit)
-    }
-    .damage;
-    assert!((3..=8).contains(&ambushed), "{ambushed}");
+    assert!(w.sneaking(player, rat, false), "everyone sneak-attacks");
+    assert_eq!(w.sneak_multiplier(player), 2, "without the talent");
+    give(&mut w, "ambusher");
+    assert_eq!(w.sneak_multiplier(player), 3);
     // A creature hunting someone it has seen is no longer unaware.
     w.state.actors.get_mut(&rat).expect("rat").mind.last_seen = Some(Pos::new(1, 1));
     assert!(!w.unaware(rat, player));
-    assert_eq!(
-        {
-            let unseen = w.sneaking(player, rat, false);
-            w.ambushed((player, player), unseen, hit)
-        },
-        hit
-    );
+    assert!(!w.sneaking(player, rat, false));
     // Nor is one that sees the player, in the light.
     let mut lit = world("den");
     give(&mut lit, "ambusher");
     let rat = creature(&lit);
     lit.state.current_mut().ambient = Light::new(255, 255, 255, 0);
     assert!(!lit.unaware(rat, player));
-    assert_eq!(
-        {
-            let unseen = lit.sneaking(player, rat, false);
-            lit.ambushed((player, player), unseen, hit)
-        },
-        hit
-    );
+    assert!(!lit.sneaking(player, rat, false));
 }
 
 #[test]

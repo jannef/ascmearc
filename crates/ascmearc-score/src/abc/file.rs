@@ -10,6 +10,9 @@ use super::macros;
 use super::music;
 use super::source::{Ch, NO_MACRO, RawLine, Sink, chars_of};
 use super::state::{Place, State};
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 /// The version line of a file read strictly (§2.1).
 const VERSION_LINE: &str = "%abc-2.1";
@@ -138,7 +141,7 @@ fn blocks<'a>(lines: &[RawLine<'a>], sink: &mut Sink<'_>) -> Vec<Vec<Line<'a>>> 
         let content = trim_end(content);
         if content.is_empty() {
             if !had_comment && !block.is_empty() {
-                blocks.push(std::mem::take(&mut block));
+                blocks.push(core::mem::take(&mut block));
             }
             continue;
         }
@@ -500,7 +503,7 @@ pub(crate) fn parse(lines: &[RawLine<'_>], sink: &mut Sink<'_>) -> AbcFile {
     defaults.reading = reading;
     // The tunes without an `X:` (§10.5.1), and the reference numbers used (§3.1.1).
     let mut unnumbered = Vec::new();
-    let mut numbers = std::collections::BTreeSet::new();
+    let mut numbers = alloc::collections::BTreeSet::new();
     let mut tunes = 0;
     for (index, block) in blocks.iter().enumerate() {
         if sink.full() {

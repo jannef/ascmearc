@@ -53,7 +53,7 @@ every campaign, all branches open.
 Call the elements draws from the elemental roster (`elementals.md`): the greater earth (24),
 water (26), air (31), and fire (38) elementals. In the land (#922, the companion design's C7): the boar
 roams the forest local areas, the lynx the dense forest's, the badger the hills' (`mapgen/local`,
-`Features::beast`), and the Ascmearc's encounter tables meet them as wildlife: `woods_boar` by day
+`beast` in `data/lands.toml`), and the Ascmearc's encounter tables meet them as wildlife: `woods_boar` by day
 in the woods, `deep_lynx` at twilight in the deep woods, `vale_badger` on the vales' hills.
 Follow-up: a wolf-pack row in the Ascmearc's woods encounters as wildlife ("Hunt them" / "Let
 them be").

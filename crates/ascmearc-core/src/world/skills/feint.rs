@@ -10,7 +10,7 @@
 //! against the file's `difficulty` + the player's Presence modifier + Bluff's points
 //! ([`Effect::Feint`], read here and nowhere else). Failed, it suffers the file's status
 //! (Surprised), so the player's next blow finds it flat-footed ([`World::flat_footed`], and the
-//! sneak dice, `ambush.rs::sneaks`). Made, the turn is spent: "The kobold is not fooled."
+//! a sneak attack, `ambush.rs::sneaks`). Made, the turn is spent: "The kobold is not fooled."
 //!
 //! **Openings** (`docs/dev/openings.md`; #1462): a feint is a chosen attack, so the mark rule
 //! ([`World::choose_mark`]) runs after the refusals and before the check: a feint at a new foe

@@ -133,9 +133,13 @@
 //! with `arch` on and off; and the game's workspace fails a test when the `libm` it pins is no
 //! longer the one named here: read the new one against this paragraph, then name it.
 
+#![cfg_attr(not(feature = "std"), no_std)]
 #![deny(missing_docs)]
 // The tests' second opinion is the platform's own maths, within tolerances.
 #![cfg_attr(test, allow(clippy::disallowed_methods))]
+
+#[macro_use]
+extern crate alloc;
 
 pub mod bank;
 mod brass;

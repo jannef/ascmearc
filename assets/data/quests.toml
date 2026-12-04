@@ -78,7 +78,7 @@
 #   done       what whoever you hand it in to says: the recipient of a bring with `to` or a
 #              delivery, else the giver (an escort's: above)
 #   requires   a quest loaded before this one (earlier in the table), or a list of them
-#              (`["barrow_rats", "barrow_heart"]`), that must all be done first (optional)
+#              (`["barrow_rats", "barrow_heart"]`), that must all be done (or failed) first (optional)
 #   requires_alignment  the alignment bands you must be in for it to be offered (optional): { min =
 #              "kind" } is Kind or better, { max = "callous" }
 #              Callous or worse, or both; a quest taken up is done whatever you become

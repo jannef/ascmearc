@@ -1,6 +1,7 @@
 //! Keys (§3.1.14), pitches (§4.1, §4.2), and how far an accidental reaches (§11.3).
 
 use crate::abc::ast::{Accidental, Key, KeyAccidental, KeySignature, Mode, Propagate, Property};
+use alloc::vec::Vec;
 
 /// The letters in the order `C D E F G A B`, and their semitones above C.
 const STEPS: [i32; 7] = [0, 2, 4, 5, 7, 9, 11];

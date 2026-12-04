@@ -2,7 +2,7 @@
 //! response at the corner and either side of it, the same samples as a biquad of another form,
 //! a corner that moves, the DC blocker, and the end of a rendering.
 
-use std::f64::consts::{FRAC_1_SQRT_2, PI};
+use core::f64::consts::{FRAC_1_SQRT_2, PI};
 
 use crate::filter::{BAND_TOP, BandTop, Coeffs, DC_HZ, DcBlocker, Filter, Svf, TINY, TOP};
 use crate::loudness::Loudness;

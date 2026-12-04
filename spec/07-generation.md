@@ -6,7 +6,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 - A dungeon branch is a stack of generated levels. A level is made on its first visit and then kept, except on the endless branch and in the Pits, which forget floors.
 - Each level is made from its own random stream. Traps, secret doors, loot, population, dens, and treasure each have a stream of their own, so a level's map is the same whatever is laid on it.
-- Every walkable cell, stair, and door can be reached from the arrival. No level needs a key it does not give. A secret door only hides a way the player can do without. A level that fails these checks is made again.
+- Every walkable cell, stair, and door can be reached from the arrival. No level needs a key it does not give. A secret door only hides a way the player can do without. Nothing a generator stands in the way (a chest, a statue, a room's dressing or feature) cuts a way: one that would is moved to the nearest place where it cuts none, or left out. A level that fails these checks is made again.
 - Far means far to walk: what a level places far from something (a rooms level's `>` from its `<`, a locked room's key from its door, the first creatures from the stairs) is measured in steps on foot round walls, never in a straight line (docs/design/level-generators.md §2.4).
 - A branch may climb out to the overworld from another branch's floor, or end in a hand-made level.
 - A tower is a branch whose floors go up: from a hand-made clearing, its ground floor, to a hand-made top. Every floor stands on the clearing's footprint, the same stair running through it, divided into rooms and halls between its stairs, and kept by the tower's own folk, who stray nowhere else; danger rises floor by floor (docs/design/wizard-tower.md §8).
@@ -22,6 +22,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## The endless branch
 
 - The endless branch has no last floor. Every staircase leads to a new floor, and a floor left is gone with its memory.
+- A forgotten floor never takes what a quest still needs: a quest's own objects turn up at the campaign's lost and found (the Mynster's altar step in the Ascmearc), an escort catches up with the player, and a unique a kill quest names counts as slain.
 - A floor's danger rises with depth without end. Its draws stop rising at the top of the branch's roster.
 - Every tenth floor may have a layer boss whose lair hides the only way down until the boss is slain. A slain boss's depth is ordinary from then on.
 
@@ -44,6 +45,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## The overworld
 
 - One overworld per campaign. Every cell with local ground is a local area, made on its first visit and kept. Walking off its edge returns to the overworld cell.
+- How a land's local areas grow, and its numbers (woods, ponds, brooks, ruins, deer, its wild beast, the glade), are data, one table per land: plains, grassland, forest, dense forest, hills, swamp. A road cell is the land of most of its neighbours with the road through it; rivers and lakes have no local area.
 - Leaving an outdoor area by its edge, or by the stairs, is refused while hostiles are near. The refusal names no creature and takes no time.
 
 ## Encounters
@@ -58,7 +60,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - A shop is a room of goods with a named keeper by its door, ADOM-like. Everything traded that lies on its floor is for sale.
 - Picking goods up adds them to a debt. Paying takes no time.
 - What the player uses up, they have bought. Only paying, putting goods back, theft, and the keeper's death clear a debt.
-- Walking out of the door can never be theft. The keeper turns the player back, at a step's cost, and the game asks first: pay and leave, or go back.
+- Walking out of the door is never theft by accident. The keeper turns the player back, at a step's cost, and the game asks first: pay and leave, or go back. A player who owes more gold than they carry (goods used up cannot be put back) is turned back once more with the keeper's warning; after it, still short, a step out of the door goes through and is theft, asked first as any other way out. A debt never locks the player in a shop (#2669).
 - Leaving any other way while owing is theft, and the game always asks first, so theft is always the player's choice.
 - A keeper who is robbed, attacked, or catches the player stealing joins `outraged` and comes after them. That shop never trades again.
 - A dead keeper's shop is abandoned: its goods and purse are free.

@@ -22,8 +22,8 @@
 #   cooldown      (active, optional) a status given as it is used, while which
 #                 it is unavailable; none in the catalogue: the stamina pool is the limiter
 #   trigger       what it fires on, one or a list: hit, critical, big_hit, kill, sneak_attack
-#                 (the actor's blow, shot, or throw; sneak_attack: one that hits with the
-#                 sneak dice landing; the attack's skill and style count), struck, parried,
+#                 (the actor's blow, shot, or throw; sneak_attack: a sneak attack that hits,
+#                 anyone's (surprise.toml's [sneak]); the attack's skill and style count), struck, parried,
 #                 blocked, dodged (an attack on the actor: what it holds counts; parried,
 #                 blocked, and dodged are melee attacks), spell_blocked (a hostile's spell
 #                 that rolls an attack on the actor, a bolt, a ray, or a touch, misses by its

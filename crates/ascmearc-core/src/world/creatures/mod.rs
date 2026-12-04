@@ -59,6 +59,7 @@ cfg_if! {
         mod summon_tests;
         mod tag_tests;
         mod unique_tests;
+        mod unseen_light_tests;
         mod unseen_tests;
         mod variant_tests;
     }

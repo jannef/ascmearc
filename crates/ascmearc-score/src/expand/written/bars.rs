@@ -8,6 +8,9 @@ use crate::expand::Problem;
 use crate::expand::key::BarAccidentals;
 use crate::expand::timeline::Mark;
 use crate::time::Time;
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 impl Walker {
     pub(super) fn bar_rest(&mut self, bars: u32, span: Span) -> R<()> {
@@ -117,7 +120,7 @@ impl Walker {
         let i = self.current();
         let v = &mut self.voices[i];
         // Decorations waiting for a note are on the bar line (§4.14).
-        let pending = std::mem::take(&mut v.marks);
+        let pending = core::mem::take(&mut v.marks);
         let mut dropped = Vec::new();
         for (m, span) in pending {
             match &m {
@@ -387,7 +390,7 @@ impl VoiceWalk {
                     notes: Vec::new(),
                     rest: true,
                     marks: if k == 0 {
-                        std::mem::take(&mut self.marks)
+                        core::mem::take(&mut self.marks)
                             .into_iter()
                             .map(|(m, _)| m)
                             .collect()

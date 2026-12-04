@@ -1,10 +1,12 @@
 //! The Timeline: the music in the order it is played, every note at its time,
 //! with nothing of ABC's left in it. An importer of another format would produce it too.
 
-use std::fmt;
+use core::fmt;
 
 use crate::abc::ast::Span;
 use crate::time::Time;
+use alloc::string::String;
+use alloc::vec::Vec;
 
 /// A whole piece, unrolled.
 #[derive(Clone, Debug, PartialEq, Eq)]

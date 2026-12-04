@@ -268,12 +268,12 @@ impl LevelLights {
             preset,
         }));
         let own_light = state.carried_light(content);
-        for actor in state.actors.on_level(&level.id) {
+        // An invisible actor (by a status, its type, or a unique it wears) sheds no light of
+        // its own from any source while it lasts (`world/creatures/unseen.rs`).
+        let shining = (state.actors.on_level(&level.id)).filter(|a| !a.invisible(content));
+        for actor in shining {
             let id = u64::from(actor.id.0);
-            // An invisible creature sheds no light of its own (`world/creatures/unseen.rs`).
-            if let Some(preset) = content.creature(actor.creature).light
-                && !actor.effects.unseen(content)
-            {
+            if let Some(preset) = content.creature(actor.creature).light {
                 sources.push(Source {
                     key: CARRIED | id,
                     pos: actor.pos,

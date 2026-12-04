@@ -54,6 +54,12 @@
 #                 spell's on everyone it harms (a status of ../status/; severity default 1:
 #                 a buff's or a hex's base degrees; the status's `max` holds them). Only a
 #                 buff's status may hasten (creatures never step quicker than their type)
+#     difficulty  fear's (a hex's or a damage spell's `status` that flees), and fear's only:
+#                 the fear rule's Willpower check against it (docs/dev/status-effects.md "The
+#                 fear rule": the mindless pay it no heed), the same whoever casts it, a scroll,
+#                 or a flask. Required with fear
+#     takes_mindless  fear's: `true`, the mindless take it with no check (Rebuke's hold on the
+#                 mindless dead), where the fear rule passes them by
 #     cures, diseases   a `cleanse` ends these statuses, and with `diseases = true` every
 #                 disease
 #     identify    true: a `utility` spell on `self` that identifies one stack the caster carries

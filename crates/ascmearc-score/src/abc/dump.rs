@@ -5,9 +5,12 @@
 //! signed number, a length is `*3/2`, and every construct has its name. Spans are not in it;
 //! they have their own tests.
 
-use std::fmt::Write;
+use core::fmt::Write;
 
 use super::ast::*;
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 /// The whole file, one line a field, directive, or line of music.
 pub fn dump(file: &AbcFile) -> String {

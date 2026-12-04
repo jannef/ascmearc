@@ -25,9 +25,9 @@
 //! A reader given damaged bytes finds lengths that do not add up and refuses them
 //! ([`TimedScore::new`]); a record asked for by an index outside its table reads as nothing.
 
-use std::cmp::Reverse;
-use std::collections::BinaryHeap;
-use std::ops::Range;
+use alloc::collections::BinaryHeap;
+use core::cmp::Reverse;
+use core::ops::Range;
 
 use ascmearc_synth::cost::UNIT;
 use ascmearc_synth::level::Level;
@@ -42,6 +42,8 @@ use crate::packed::{
     BEND, GAIN, PAN, PITCH, PackedPiece, Ramp, RampParam, TIERS, hall_of, players_at, write_hall,
 };
 use crate::reading::Reading;
+use alloc::boxed::Box;
+use alloc::vec::Vec;
 
 /// The format's number. 4: the patches as a list of sounds (`ascmearc_synth::bank`) in place
 /// of a sound set, so the effects set's format is no longer this one's.
@@ -515,7 +517,7 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
         let b = self.bytes();
         hall_of(
             b[HALL_AT],
-            std::array::from_fn(|k| f64_at(b, HALL_AT + 1 + 8 * k)),
+            core::array::from_fn(|k| f64_at(b, HALL_AT + 1 + 8 * k)),
         )
     }
 
@@ -694,10 +696,12 @@ impl<B: AsRef<[u8]>> Tables for TimedScore<B> {
 
 impl TimedScore<Vec<u8>> {
     /// The same timed score with its bytes shared, for several streams of it: moved into an
-    /// `Arc`, not read or checked again.
-    pub fn shared(self) -> TimedScore<std::sync::Arc<[u8]>> {
+    /// `Arc`, not read or checked again. On a target with atomic pointers only (`Arc`'s own
+    /// condition: not on a processor without them, such as a Cortex-M0).
+    #[cfg(target_has_atomic = "ptr")]
+    pub fn shared(self) -> TimedScore<alloc::sync::Arc<[u8]>> {
         TimedScore {
-            bytes: std::sync::Arc::from(self.bytes),
+            bytes: alloc::sync::Arc::from(self.bytes),
             layout: self.layout,
         }
     }
@@ -875,7 +879,7 @@ impl<P: AsRef<[u8]>> TimedBuilder<P> {
     }
 
     fn advance(&mut self) -> Result<Option<TimedScore<Vec<u8>>>, Error> {
-        let phase = std::mem::replace(&mut self.phase, Phase::Done);
+        let phase = core::mem::replace(&mut self.phase, Phase::Done);
         if let Phase::Read(mut reading) = phase {
             self.phase = match reading.step(self.packed.as_ref())? {
                 Some(piece) => {
@@ -1431,7 +1435,7 @@ fn line(out: &mut Out, clock: &Clock, l: &Ramp, base: i64, offset: f64) -> Resul
     let cuts = clock.cuts(l.from, l.to);
     let mut a = l.from;
     let mut count = 0;
-    for &b in cuts.iter().chain(std::iter::once(&l.to)) {
+    for &b in cuts.iter().chain(core::iter::once(&l.to)) {
         write_ramp(
             out,
             clock.at(a)? - base,

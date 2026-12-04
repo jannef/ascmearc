@@ -14,7 +14,9 @@ pub use registry::Morphologies;
 use crate::lexicon::Lexicon;
 use crate::phrase::Phrase;
 use crate::register::Register;
-use std::fmt;
+use alloc::string::String;
+use alloc::vec::Vec;
+use core::fmt;
 
 /// The conjunction of a list: the two every language has, so a module matches on both.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,7 +43,7 @@ impl fmt::Display for FormError {
     }
 }
 
-impl std::error::Error for FormError {}
+impl core::error::Error for FormError {}
 
 /// Why a lexicon `word` entry is refused by a module: the entry and the reason ("class 9 takes
 /// a word ending in a or ä").
@@ -81,7 +83,7 @@ impl fmt::Display for ParseError {
     }
 }
 
-impl std::error::Error for ParseError {}
+impl core::error::Error for ParseError {}
 
 /// A language's grammar, as far as the renderer needs it.
 pub trait Morphology: fmt::Debug + Send + Sync {

@@ -1,7 +1,7 @@
 //! The ascetic's Stunning strike and the Stunned status (the ki tricks design §6, #848): the trick
 //! comes at level 12, is refused (no time, no ki) before the spend, spends a point of ki on a
 //! bare-handed blow, and a wounding hit leaves the foe Stunned: flat-footed by the status's
-//! `flat_footed` field (as Surprised is), no free blows, sneak dice land, and its next action is
+//! `flat_footed` field (as Surprised is), no free blows, a sneak attack, and its next action is
 //! slowed and ends it.
 
 use crate::ability::{Ability, Unavailable};
@@ -155,9 +155,8 @@ fn stunned_is_flat_footed_by_the_field_as_surprised_is() {
     // 10, and Dexterity 3, Dodge 4, Armour 2.
     assert_eq!(total(w.flat_footed(kobold, false, struck.clone())), 19);
     assert!(w.free_blows_of(&w.state.actors[&kobold]).riposte);
-    assert!(w.sneak_dice(player).is_some(), "a thief has sneak dice");
     assert!(!w.sneaks(player, kobold, false, false));
-    // Stunned: Dexterity and Dodge count nothing, no free blows, and the sneak dice land.
+    // Stunned: Dexterity and Dodge count nothing, no free blows, and it is a sneak attack.
     w.afflict(kobold, stunned(&w), 1, Some(player), &mut Vec::new());
     assert!(w.off_guard(kobold));
     assert_eq!(

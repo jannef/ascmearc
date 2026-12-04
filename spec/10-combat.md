@@ -45,13 +45,19 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Free blows never chain. Only a cleave may follow a cleave.
 - A blow struck in another's turn is told after what it answers.
 
-## Surprise and sneak attacks
+## Sneak attacks
+
+- An attack that rolls to hit on a target unaware of its attacker, or Stunned, is a sneak attack, for everyone: any actor, any weapon, creatures too. A blow counts at any reach; a shot, a throw, or an attack spell (by exactly a shot's rules) only within a short reach.
+- A sneak attack rolls its damage the attacker's sneak multiplier times (2, plus a few steps from talents) and adds them; Protection comes off once, after. A confirmed critical stacks: crit × sneak rolls. Nothing caps either.
+- A sneak attack is flat-footed: the target's Dexterity and Dodge do not count.
+- Every blow of a multi-attack (both hands, a flurry, a creature's several attacks) takes the multiplier; unaware is asked once, before the first blow.
+- Against a target without vitals the sneak and critical multipliers are each one less, never below ×1; a threat is still confirmed.
+
+## Surprise
 
 - "Unaware" has one definition and is asked of every attack.
 - An attack on an unaware target forces an initiative check. A sleeper or a disguised mimic gets no check and is simply surprised.
 - Surprised is flat-footed: no Dexterity or Dodge in Defence, no free blows, and a slower next action.
-- Sneak dice land on a hit against an unaware or flat-footed target. They come after Protection and are never multiplied by a critical. Missiles and spells count as sneak attacks only at short range.
-- Creatures without vitals take no sneak dice.
 - An invisible player can surprise a creature with every blow, unless that creature was already hunting them.
 - Slipping past: a creature that would see the player only by darkvision makes one contest against them, once. If the player wins, it treats them as unseen until the light, an attack, harm, or time ends the slip.
 - Surprise is told after the fact, in words, never as a roll.

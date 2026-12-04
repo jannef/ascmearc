@@ -69,6 +69,9 @@ mod elemental_roster_tests;
 mod encounter;
 #[cfg(test)]
 mod encounter_tests;
+mod ending;
+#[cfg(test)]
+mod ending_tests;
 mod english;
 mod experience;
 mod faction;
@@ -113,6 +116,7 @@ mod item_class;
 #[cfg(test)]
 mod item_level_tests;
 mod kit;
+mod lands;
 mod languages;
 mod laws;
 mod layer_boss;
@@ -301,7 +305,7 @@ pub use breath::Breath;
 pub use burial::{Burial, BurialStairs, EPITAPH_ROLES};
 pub use burst::{BurstWhen, CreatureBurst};
 pub use calendar::Calendar;
-pub use campaign::{CAMPAIGNS, CampaignDef, CampaignKind};
+pub use campaign::{CAMPAIGNS, CampaignDef, CampaignKind, LostAndFound};
 pub use chest::{ChestBand, ChestLoot, ChestRules};
 #[cfg(test)]
 pub(crate) use class::strip_tables as strip_class_tables;
@@ -345,6 +349,7 @@ pub use encounter::{
     Checks, Draw as EncounterDraw, EncounterEntry, EncounterRules, EncounterTable, EntryStance,
     Evade, Meetings, PhaseRates, PlayerPlaces, Positions, When as EncounterWhen,
 };
+pub use ending::{EndingDef, EndingOutcome};
 pub use experience::{
     Discovery, Experience, FACTORS, Factor, Guideline, Kills, Levels, MAX_LEVEL, MAX_XP, Pace, pace,
 };
@@ -384,6 +389,7 @@ pub use invest::InvestRules;
 pub(crate) use item_class::BUILTIN as BUILTIN_ITEM_CLASSES;
 pub use item_class::{ItemClassDef, ItemClassId, MAX_ITEM_CLASSES};
 pub use kit::{Keep, Kit, KitItem, KitLineSpec, RandomScrolls};
+pub use lands::{Beast, LandDef, LandKind, Lands};
 pub use laws::{Law, LawRules};
 pub use learning::{Band, Mishap, MishapEffect, StudyRules, drawn_among};
 pub use leaving::{Laid, Leaving};
@@ -748,6 +754,8 @@ pub struct Content {
     /// What foraging in the wild gives (`data/forage.toml`); none without
     /// the file.
     forage: Option<ForageRules>,
+    /// The lands of the local areas (`data/lands.toml`), else [`Lands::default`].
+    lands: Lands,
     /// What the glowing fungus gives a gatherer (`data/herbs.toml`: Herbalism);
     /// none without the file, when nobody gathers.
     herbs: Option<HerbRules>,
@@ -976,6 +984,9 @@ pub struct Content {
     languages: Vec<crate::lang::Language>,
     /// What people ask of the player (`data/quests.toml`), in file order.
     quests: Vec<QuestDef>,
+    /// The ways a run ends other than by death (each campaign's `data/endings/`), in table
+    /// order.
+    endings: Vec<EndingDef>,
     /// Guilds and their ranks (`data/guilds/`, each campaign's too), in table order.
     guilds: Vec<GuildDef>,
     /// Towns and the goodwill their quests earn (each campaign's `data/towns/`), in table order.
@@ -1307,6 +1318,7 @@ impl Content {
         content.salvage = content.load_optional(files)?;
         content.rigs = content.load_optional(files)?;
         content.forage = content.load_optional(files)?;
+        content.lands = content.load_or_default(files)?;
         content.herbs = content.load_optional(files)?;
         content.feint = content.load_optional(files)?;
         content.pipe = content.load_optional(files)?;
@@ -1507,6 +1519,7 @@ impl Content {
         content.quests = quest::parse(files.table("quests"), &content)?;
         content.guilds = guild::parse(files.table("guilds"), &content)?;
         content.towns = town::parse(files.table("towns"), &content)?;
+        content.endings = ending::parse(files.table("endings"), &content)?;
 
         content.encounter_tables = encounter::parse(files.table("encounters"), &content)?;
         // The particle masks name terrains, the placements creature tags.

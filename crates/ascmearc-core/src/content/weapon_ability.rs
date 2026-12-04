@@ -66,7 +66,7 @@ pub enum Trigger {
     BigHit,
     /// A blow, shot, or throw of the actor's kills.
     Kill,
-    /// A sneak attack of the actor's hits: its sneak dice land (`world/combat/ambush.rs`).
+    /// A sneak attack of the actor's hits (`world/combat/ambush.rs`).
     SneakAttack,
     /// The actor is hit.
     Struck,

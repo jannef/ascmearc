@@ -108,6 +108,7 @@ impl World {
             status: power.status,
             difficulty,
             degrees: Degrees::Rolled(power.turns),
+            mindless: false,
         };
         let fright = self.frighten(Some(wielder), id, fear, events);
         let Some(them) = self.state.actors.get_mut(&id) else {

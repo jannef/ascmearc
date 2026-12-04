@@ -7,6 +7,9 @@ use crate::inflect::{
     Grad, Grade, Harmony, Ill, Par, PlGen, PlIll, Spec, Stems, cut, ends_in_long_vowel, ends_with,
     is_vowel, strengthen, text, vowel_runs, weaken, with,
 };
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 /// The classes this module inflects. Not here: 31 (`kaksi`), 36 (`sisin`), 37 (`vasen`), 45
 /// (`kahdeksas`), 46 (`tuhat`), and the compound types 50 and 51; a word of those is refused with

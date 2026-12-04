@@ -1,7 +1,6 @@
 //! The unseen approach (`approach.rs`): the Stampers' steps counted (#2120), the blow that is a
 //! sneak attack whatever its target knows, its two openings, and the silent steps.
 
-use super::vitals_tests::train;
 use crate::action::AttackKind;
 use crate::content::{ContentFiles, Power};
 use crate::noise::{self, Act};
@@ -84,7 +83,6 @@ fn steps_unseen_count_to_the_power_s_three_and_a_step_seen_starts_again() {
 fn the_blow_of_an_approach_is_a_sneak_attack_whatever_it_knows_with_two_openings() {
     let mut w = world();
     shod(&mut w);
-    train(&mut w, "sneak_attack", 10);
     let player = w.state.player;
     let openings = CONTENT.resource_id("openings").expect("openings");
     w.grant_resource(player, openings);

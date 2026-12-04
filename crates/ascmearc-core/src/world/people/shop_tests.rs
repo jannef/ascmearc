@@ -352,7 +352,12 @@ fn turned_back_with_nowhere_to_go_the_player_stays() {
     assert!(out.took_turn, "a step's time, spent at the door");
     assert!(w.time() > time);
     assert_eq!(w.player_pos(), here);
-    assert_eq!(last(&w), "Orvald steps into your way: you haven't paid.");
+    // With no gold, the keeper warns.
+    assert!(
+        last(&w).starts_with("Orvald steps into your way: \"Pay or"),
+        "{}",
+        last(&w)
+    );
     assert_eq!(shop(&w).status, ShopStatus::Open);
 }
 
@@ -481,6 +486,113 @@ fn food_eaten_off_the_shop_floor_is_owed_for_and_walking_out_unpaid_is_theft() {
         "You leave without paying. \"Stop, thief!\" shouts Grimbold."
     ));
     assert_eq!(shop(&w).status, ShopStatus::Outraged);
+}
+
+/// Issue #2669's way in: straight to the shop with no purse (1 gold), the root eaten where it
+/// lies, the lantern sold, and out of the door: the keeper turns them back.
+const BROKE_DEBTOR: &str = "move:E*44 move:SE move:SE move:S move:S move:S open:E move:E move:E \
+                            move:E*7 move:SE eat:floor:a move:NW move:W*7 sell:a pay move:W";
+
+#[test]
+fn a_debtor_who_cannot_pay_is_warned_once_then_walks_out_a_thief() {
+    let mut w = courtyard();
+    let (player, keeper) = (w.player_id(), keeper(&w));
+    apply(&mut w, BROKE_DEBTOR);
+    assert!(said(&w, "You owe Grimbold 5 gold, but you have only 1."));
+    // Turned back, and warned: the eaten root cannot be put back.
+    assert_eq!(w.player_pos(), Pos::new(55, 14), "turned back one step");
+    assert_eq!(
+        last(&w),
+        "Grimbold steps into your way: \"Pay or put it back. Walk out again and you're a thief!\""
+    );
+    assert!(shop(&w).warned);
+    assert_eq!(shop(&w).status, ShopStatus::Open, "no theft yet");
+    assert_eq!(w.stance(player, keeper), Stance::Neutral);
+    assert!(w.perception().shop_here().expect("in the shop").warned());
+    // Out of the door anyway: theft, and the way out is open.
+    apply(&mut w, "move:W");
+    let out = apply(&mut w, "move:W");
+    assert!(out.took_turn);
+    assert_eq!(w.player_pos(), DOOR, "out of the door");
+    assert!(said(
+        &w,
+        "You leave without paying. \"Stop, thief!\" shouts Grimbold."
+    ));
+    assert_eq!(shop(&w).status, ShopStatus::Outraged);
+    assert!(shop(&w).unpaid.is_empty() && !shop(&w).warned);
+    assert_eq!(w.stance(player, keeper), Stance::Hostile);
+    // Away from the shop: nothing holds them now.
+    apply(&mut w, "move:W*3");
+    assert_eq!(w.player_pos(), Pos::new(50, 14));
+}
+
+#[test]
+fn putting_back_what_cannot_be_paid_for_clears_the_debt_and_the_warning() {
+    let mut w = in_shop();
+    let sword = object(&w, "short_sword");
+    assert!(price(&w, &sword) > 60, "more than the purse holds");
+    apply(
+        &mut w,
+        "move:E move:NE move:E move:E pickup move:W*3 move:SW move:W",
+    );
+    assert_eq!(w.player_pos(), Pos::new(55, 14), "turned back");
+    assert!(shop(&w).warned, "short of gold: warned");
+    // Dropped back on the floor, the sword is off the bill and the warning with it.
+    apply(&mut w, "move:W");
+    let carried = (w.perception().inventory().iter())
+        .position(|s| s.object == sword.object)
+        .expect("carried");
+    apply(
+        &mut w,
+        &format!("drop:{}", letter(carried).expect("a letter")),
+    );
+    assert_eq!(last(&w), "You put back a short sword.");
+    assert!(shop(&w).unpaid.is_empty());
+    assert!(!shop(&w).warned);
+    apply(&mut w, "move:W");
+    assert_eq!(w.player_pos(), DOOR, "out, owing nothing");
+    assert_eq!(shop(&w).status, ShopStatus::Open);
+    assert!(!said(&w, "Stop, thief!"));
+}
+
+#[test]
+fn a_debtor_with_the_gold_is_turned_back_every_time_and_pays() {
+    let mut w = in_shop();
+    apply(&mut w, "move:E move:NE pickup move:SW move:W");
+    for _ in 0..3 {
+        apply(&mut w, "move:W");
+        assert_eq!(w.player_pos(), Pos::new(55, 14), "turned back");
+        assert_eq!(last(&w), "Grimbold steps into your way: you haven't paid.");
+        assert!(!shop(&w).warned, "no warning: they can pay");
+        apply(&mut w, "move:W");
+    }
+    apply(&mut w, "pay:W");
+    assert_eq!(w.player_pos(), DOOR);
+    assert_eq!(shop(&w).status, ShopStatus::Open);
+}
+
+#[test]
+fn a_debtors_walk_out_saves_replays_and_hashes() {
+    let actions = format!("{BROKE_DEBTOR} move:W*2 move:W*3 wait*2");
+    let mut w = courtyard();
+    let mut replay = Replay::new(&w);
+    for action in parse_actions(&actions).expect("actions") {
+        w.apply(&action);
+        replay.push(&action, &w);
+    }
+    assert_eq!(shop(&w).status, ShopStatus::Outraged);
+    let (again, divergence) = replay.play(content()).expect("plays");
+    assert!(divergence.is_none(), "the replay verifies");
+    assert_eq!(again.state_hash(), w.state_hash());
+    // Warned, saved, and loaded: the warning holds.
+    let mut warned = courtyard();
+    apply(&mut warned, BROKE_DEBTOR);
+    let bytes = crate::save::encode_state(warned.state(), warned.fingerprint());
+    let mut loaded = crate::save::decode(&bytes, content()).expect("loads");
+    assert_eq!(loaded.state_hash(), warned.state_hash());
+    assert!(shop(&loaded).warned);
+    apply(&mut loaded, "move:W*2");
+    assert_eq!(shop(&loaded).status, ShopStatus::Outraged);
 }
 
 #[test]
@@ -777,4 +889,25 @@ fn a_shops_keeper_is_immune_to_wriggling_past() {
     }
     let trained = w.state.player().skills.get(id).expect("trained");
     assert_eq!(trained.marks, 0);
+}
+
+#[test]
+fn a_warned_debtors_run_stops_at_the_door() {
+    // A run, or one to the stairs, never carries a warned debtor out unasked (#2669).
+    for run in ["run:W", "run:>"] {
+        let mut w = courtyard();
+        apply(&mut w, BROKE_DEBTOR);
+        // The lantern picked up again, so nothing on the floor stops the run before the door.
+        apply(&mut w, "move:W pickup move:E move:E");
+        apply(&mut w, run);
+        assert!(
+            shop(&w).contains(w.player_pos()),
+            "{run}: still in the shop"
+        );
+        assert_eq!(shop(&w).status, ShopStatus::Open, "{run}: no theft");
+        assert!(!said(&w, "Stop, thief!"), "{run}");
+        // A step of their own still walks out.
+        apply(&mut w, &"move:W ".repeat(3));
+        assert_eq!(shop(&w).status, ShopStatus::Outraged, "{run}: then theft");
+    }
 }

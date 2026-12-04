@@ -29,6 +29,7 @@ use crate::check::Error;
 use crate::loudness::{self, Loudness, Momentary};
 use crate::sound::Sound;
 use crate::voice::{self, Rendering, Voice};
+use alloc::vec::Vec;
 
 /// The most frames one step works on, in every plane.
 pub const BLOCK: usize = 4096;
@@ -248,7 +249,7 @@ impl Finish {
             return None;
         }
         Some(Rendering {
-            samples: std::mem::take(&mut self.samples),
+            samples: core::mem::take(&mut self.samples),
             channels: self.channels,
             feed: self.feed,
             loudness: voice::Measured::of(self.loudness),
@@ -313,7 +314,7 @@ impl InSteps {
         let finish = match &mut self.finish {
             Some(finish) => finish,
             None => {
-                let samples = std::mem::take(&mut self.samples);
+                let samples = core::mem::take(&mut self.samples);
                 let finish = Finish::of(&self.voice, samples, self.sound, self.rate, &self.mix);
                 self.finish.insert(finish)
             }

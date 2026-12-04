@@ -35,7 +35,8 @@ All food **rots**, whether it lies on the floor or in your [pack](objects.md#you
 keeps for a while (the table above says how long), and it is old once half of that time has
 passed. Some time after it goes rotten, it rots away altogether. Food in your pack that rots
 away is gone, and you are told: "Your loaf of bread has rotted away." Food on the floor is
-simply gone when you next look.
+simply gone when you next look. Food a [quest](quests.md#nothing-takes-a-quests-item) asks for
+never rots away in your pack; it only goes rotten.
 
 Food does not show how old it is, unless you are trained in [Appraise](skills.md#skill-appraise)
 or [Survival](skills.md#skill-survival). Then, now and then, the eat list and a look say

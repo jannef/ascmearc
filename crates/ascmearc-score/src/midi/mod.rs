@@ -33,13 +33,15 @@ mod read;
 #[cfg(all(test, feature = "serde"))]
 mod smf_tests;
 
-use std::fmt;
+use core::fmt;
 
 use crate::expand::Bar;
 use crate::fixed::Fixed;
 use crate::score::{ChanParam, ChannelRamp, NoteId, NoteParam, NoteRamp, Score};
 use crate::time::{Time, lcm};
 
+use alloc::string::String;
+use alloc::vec::Vec;
 pub use clip::clip;
 pub use smf::smf;
 
@@ -111,7 +113,7 @@ impl fmt::Display for Error {
     }
 }
 
-impl std::error::Error for Error {}
+impl core::error::Error for Error {}
 
 /// A position in the score as the dump names it, by the bar map `bars`.
 fn place(score: &Score, bars: &[Bar], t: Time) -> String {

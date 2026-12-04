@@ -31,6 +31,8 @@ use crate::abc::ast::{AbcFile, FieldValue, HeaderLine, Section, Span, Tune};
 use crate::abc::{MAX_ERRORS, diagnostic};
 use crate::diagnostic::{Diagnostics, Severity};
 use crate::time::{Time, lcm};
+use alloc::string::String;
+use alloc::vec::Vec;
 
 /// What a piece may hold once unrolled, so that a hostile file cannot ask for unbounded
 /// memory or time: a few repeats can multiply a short text many times over.

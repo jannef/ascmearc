@@ -145,15 +145,21 @@ three times for the heavy ones, among them axes, hammers, [spears](weapon-skills
 each one's). The message says so: "The kobold hits you hard!" A confirmed critical also opens a
 [bleeding](status-effects.md#bleeding) wound (see [Status effects](status-effects.md)).
 
-Some things have **no vitals** to find, so they are **immune to criticals** and to
-[sneak attacks](skills.md#skill-sneak-attack). A threat on them is a plain hit, and
-[Vital strike](weapon-skills.md#weapon-ability-vital-strike) or a
-an [exploit](openings.md#exploit) of five at level 60 is only a plain blow ("It has no vital
+A critical on a [sneak attack](sneak-attacks.md) stacks with it: the damage is rolled the
+critical's multiplier times the sneak attack's, so a ×2 critical on a ×2 sneak attack rolls it
+four times. Protection still comes off once.
+
+Some things have **no vitals** to find. Against them a critical's multiplier is one less, never
+below ×1: a ×2 critical is a plain hit, a ×3 one rolls the damage twice. A
+sneak attack's multiplier is one less too. A threat on them is still
+confirmed. A sure critical that comes to ×1 there, from
+[Vital strike](weapon-skills.md#weapon-ability-vital-strike) or an
+[exploit](openings.md#exploit) of five at level 60, is only a plain blow ("It has no vital
 spot."). These are the [incorporeal](creature-bodies.md#incorporeal-creatures) (ghosts and wraiths),
 [animated objects](animated.md), and every [creature](creatures.md) tagged elemental, skeleton,
 spirit, or construct (the mud golem; [elementals](creature-bodies.md#elementals)). The fleshy undead
 (draugr, ghouls, the drowned, vampires, mummies) do have vitals. The full list is under
-[Surprise and sneak attacks](surprise.md#no-vitals).
+[Sneak attacks](sneak-attacks.md#no-vitals).
 
 {{#include generated/threats.md}}
 
@@ -224,4 +230,4 @@ In the game you never see a creature's Protection, only how its armour turns you
 numbers are on [Creatures in numbers](creature-numbers.md#hit-points-defence-and-resistances).
 
 See also: [Stances and stamina](stances.md), [Ranged combat](ranged.md), and
-[Surprise and sneak attacks](surprise.md).
+[Sneak attacks](sneak-attacks.md).

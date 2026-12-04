@@ -3,7 +3,7 @@
 //! the filter go.
 
 use crate::place::{GLIDE, Placer};
-use std::f64::consts::PI;
+use core::f64::consts::PI;
 
 const RATE: u32 = 48_000;
 

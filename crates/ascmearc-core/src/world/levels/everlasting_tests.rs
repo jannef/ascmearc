@@ -103,7 +103,12 @@ fn a_keepers_corpse_a_month_old_is_fresh_stays_put_and_is_judged_fresh() {
     w.rot_pack(player, later);
     assert_eq!(w.state.player().inventory, vec![corpse.clone()]);
     assert_eq!(
-        crate::world::health::rot::until_rots(&w.state.player().inventory, w.content(), later),
+        crate::world::health::rot::until_rots(
+            &w.state.player().inventory,
+            w.content(),
+            later,
+            &Default::default()
+        ),
         None
     );
     // A trained eye judges it fresh whenever its check passes, never anything else.

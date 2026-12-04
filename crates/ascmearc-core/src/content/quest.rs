@@ -32,7 +32,7 @@
 //! `xp`, and `skills` (by skill id: `start`, the dice an untrained skill is trained at, `marks`,
 //! the training marks a trained one gets, and `taught`/`more`, what is said of each), each
 //! optional. `requires` names a quest, or a list of them (loaded before this
-//! one), that must all be done before this one is offered, and `requires_alignment` the bands the player must be in for it
+//! one), that must all be done (or failed) before this one is offered, and `requires_alignment` the bands the player must be in for it
 //! to be offered; `min_level` the character level the player must have
 //! reached for it to be given, with `early`, what the giver says asked about it before then (the
 //! topic is listed; the quest is not given); `alignment` moves their score as it is completed;
@@ -485,7 +485,7 @@ pub struct QuestDef {
     /// What it gives as it is given; `None` for most quests.
     pub on_accept: Option<OnAccept>,
     pub texts: QuestTexts,
-    /// The quests that must all be done before this one is offered.
+    /// The quests that must all be done (or failed) before this one is offered.
     pub requires: Vec<QuestId>,
     /// The alignment the player must be of for it to be offered.
     pub requires_alignment: Option<Requirement>,

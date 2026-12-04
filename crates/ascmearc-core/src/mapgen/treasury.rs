@@ -21,7 +21,7 @@
 //! - [`fill`], after the floor's chests: from the level's treasure stream [`Rng::treasure`]
 //!   (`treasure/<level id>`), so the rest of the level, its other chests too, is the same with or
 //!   without a treasure room. Per room in order: the `chests` dice, then per chest its cell
-//!   (never where something lies) and [`super::chest::lay`]'s draws (a chest of the floor's item
+//!   (never where something lies; through the placement step, `place.rs`) and [`super::chest::lay`]'s draws (a chest of the floor's item
 //!   level: lock, trap, contents (a fork of its own), the mimic draw); then one fork, its
 //!   `purse` at the floor's item level for the finder ([`crate::wealth::purse_placed`]: each
 //!   heap's and each gem's cell drawn before it, on its kind's generator).
@@ -319,6 +319,13 @@ pub(super) fn fill(
                 .filter(|&p| super::special::joined(&walkable, p))
                 .collect();
             let Some(&at) = rng.pick(&fits) else { break };
+            let level = super::place::Level {
+                level: template,
+                content,
+            };
+            let Some(at) = super::place::blocking(&level, at, |q| fits.contains(&q)) else {
+                continue;
+            };
             free.retain(|&p| p != at);
             let chest = (&traps[..], visit, &mut *taken);
             super::chest::lay(template, content, &mut rng, (at, shut), chest);

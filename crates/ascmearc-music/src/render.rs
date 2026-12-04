@@ -9,6 +9,7 @@
 use crate::Error;
 use crate::stream::MusicStream;
 use crate::timed::{Quality, TimedScore};
+use alloc::vec::Vec;
 
 /// `packed` played on a device at `rate` Hz at `quality` for `frames` frames, or to its end if it ends
 /// first, in blocks of the sizes in `blocks` taken in turn (one of 512 frames when there are

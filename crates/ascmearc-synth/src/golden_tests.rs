@@ -9,7 +9,7 @@
 //! sound changed. Updated deliberately, with the change named in the PR, never to make a
 //! failing check pass.
 
-use std::fmt::Write;
+use core::fmt::Write;
 
 use crate::loudness::Loudness;
 use crate::stats::{Stats, hash};
@@ -47,7 +47,7 @@ fn the_numbers_of_a_known_signal() {
     // One second of a 1 kHz sine at half scale and a quarter of DC.
     let samples: Vec<f32> = (0..48000)
         .map(|n| {
-            (0.25 + 0.5 * (std::f64::consts::TAU * 1000.0 * f64::from(n) / 48000.0).sin()) as f32
+            (0.25 + 0.5 * (core::f64::consts::TAU * 1000.0 * f64::from(n) / 48000.0).sin()) as f32
         })
         .collect();
     let stats = Stats::of(&samples, 48000, 0.4);

@@ -347,6 +347,10 @@ A [craftsperson](class-craftsperson.md#field-forge) of level 32 can build an anv
 there, nothing lying there, no trap you know of, and no door, chest, stairs, grave, water, ice,
 glowing fungus, or shop floor. It cannot be done on the overworld map.
 
+The anvil also may not block the way. A cell is refused if an anvil there would cut off any part
+of the level you could otherwise walk to: the mouth of a corridor one cell wide, a gap in a wall
+between two rooms, or the only cell in front of a door. A cell with a way round it is fine.
+
 The work takes 1 hour. If something interrupts you, nothing is built and you keep the ingot. When
 the hour is up the ingot is used and the cell becomes a **makeshift anvil**. There is no roll: it
 always works.

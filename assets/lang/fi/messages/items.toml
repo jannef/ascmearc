@@ -33,6 +33,7 @@ falls_from_grip = { by = "what.number", one = "{what:Nom} putoaa otteesta, jota 
 holds_your_hand = { by = "what.number", one = "{what:Nom} ei jätä sinua, mutta {other:nom} pitää kätesi otteessaan.", other = "{what:Nom} eivät jätä sinua, mutta {other:nom} pitää kätesi otteessaan.", of = "9950bd" }
 it_is_cursed = { text = "Se on kirottu! Sitä ei saa irti.", of = "642c52" }
 it_would_sink = { text = "Se uppoaisi.", of = "74ef1b" }
+kept_for_quest = { text = "Pidät {what:counted_acc} tehtävää varten.", of = "bf4729" }
 # `what`: the light, the player's.
 light = { text = "Sytytät {what:acc}.", of = "6fa933" }
 # A stack as the item lists name it (`Lore::listed`): `what`, the stack; `numbers`,
