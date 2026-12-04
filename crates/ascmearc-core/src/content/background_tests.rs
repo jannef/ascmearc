@@ -94,6 +94,33 @@ fn the_built_in_stories_load_with_every_effect_kind_and_tier() {
 }
 
 #[test]
+fn no_story_teaches_bluff() {
+    // The thief design's Bluff access (#2649): the two lines that gave it give what their text
+    // names instead.
+    let b = CONTENT.background().expect("background stories");
+    let skill = |id: &str| CONTENT.skill_id(id).expect("the skill");
+    let skills_of = |chapter: &str, line: &str| -> Vec<SkillId> {
+        let c = (b.chapters.iter())
+            .find(|c| c.id == chapter)
+            .expect(chapter);
+        let l = (c.lines.iter()).find(|l| l.id == line).expect(line);
+        (l.effects.iter())
+            .filter_map(|e| match e {
+                Effect::Skill(id, _) => Some(*id),
+                _ => None,
+            })
+            .collect()
+    };
+    assert_eq!(skills_of("childhood", "house_games"), [skill("spot")]);
+    assert_eq!(skills_of("youth", "bad_company"), [skill("appraise")]);
+    let bluff = skill("bluff");
+    for line in b.chapters.iter().flat_map(|c| &c.lines) {
+        let teaches = |e: &Effect| matches!(e, Effect::Skill(id, _) if *id == bluff);
+        assert!(!line.effects.iter().any(teaches), "{}", line.id);
+    }
+}
+
+#[test]
 fn texts_hide_the_numbers() {
     // Words only (design §8.3): no stat's name, no number, nothing of how a story is drawn.
     let b = CONTENT.background().expect("background stories");
