@@ -30,6 +30,9 @@ falls_from_grip = "{what:The} falls from a grip that is no longer there."
 holds_your_hand = "{what:The} will not leave you, but {other:the} holds your hand."
 it_is_cursed = "It is cursed! It will not come off."
 it_would_sink = "It would sink."
+# `what`: what the player keeps rather than sell, throw, shoot, or hand over: a quest asks for it
+# (a stack, or a list of two or three, as `drop`).
+kept_for_quest = "You keep {what:a} for a quest."
 # `what`: the light, the player's.
 light = "You light {what:the}."
 # A stack as the item lists name it (`Lore::listed`): `what`, the stack; `numbers`,

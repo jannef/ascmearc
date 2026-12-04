@@ -52,6 +52,11 @@ const LASTS: u64 = 10 * 24;
 /// The built-in content with the test levels, and a player who burns a point of nutrition a day
 /// (so rests of weeks never starve them), with `data/hunger.toml` edited further by `edits`.
 fn content_with(edits: &[(&str, &str)]) -> Arc<Content> {
+    Arc::new(Content::load(&files_with(edits)).expect("test content is valid"))
+}
+
+/// The files of [`content_with`].
+fn files_with(edits: &[(&str, &str)]) -> ContentFiles {
     let mut files = ContentFiles::builtin();
     for (name, level) in [("larder", LARDER), ("cellar", CELLAR)] {
         files.insert(&format!("levels/{name}.toml"), level);
@@ -66,7 +71,7 @@ fn content_with(edits: &[(&str, &str)]) -> Arc<Content> {
         hunger = hunger.replace(from, to);
     }
     files.insert("data/hunger.toml", &hunger);
-    Arc::new(Content::load(&files).expect("test content is valid"))
+    files
 }
 
 fn content() -> Arc<Content> {
@@ -245,6 +250,37 @@ fn rests_of_any_length_lose_the_food_at_the_same_moment_without_being_stopped() 
         // The note did not stop the rest: every rest ran to its end.
         assert!(!texts(w).iter().any(|t| t.contains("You stop resting")));
     }
+}
+
+/// #2708: food a quest asks for never rots away from the player's pack (`untakeable.rs`): it
+/// stays, rotten, and no step of time ends at it.
+#[test]
+fn a_quests_food_never_rots_away_from_the_pack() {
+    let mut files = files_with(&[]);
+    // The showcase gardener's quest asks for bread in place of apples.
+    files.replace_in_table("quests", "target = \"apple\"", "target = \"bread\"");
+    let content = Arc::new(Content::load(&files).expect("test content is valid"));
+    let mut w = larder(&content);
+    run(&mut w, "pickup");
+    assert!(w.quest_objects().contains(&object(&w, "bread")));
+    let (player, from, seconds) = (w.state.player, w.time(), LASTS * 3600 * 2);
+    w.pass_time(std::iter::once(player), from, seconds, &mut Vec::new());
+    let later = from + Duration::seconds(seconds);
+    let bread = find(&w, &w.state.player().inventory, "bread").expect("kept");
+    assert_eq!(bread.count, 2);
+    assert_eq!(rot::stage(w.content(), bread, later), Some(Age::Gone));
+    assert_eq!(said(&w, "Your 2 loaves of bread have rotted away."), 0);
+    let kept = w.untakeable_of(player);
+    let inventory = &w.state.player().inventory;
+    assert_eq!(
+        crate::world::health::rot::until_rots(inventory, w.content(), later, &kept),
+        rot::gone_at(
+            w.content(),
+            find(&w, inventory, "ration").expect("a ration")
+        )
+        .map(|at| at.since(later).as_seconds()),
+        "only the ration's moment is waited for"
+    );
 }
 
 #[test]
