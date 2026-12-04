@@ -47,7 +47,7 @@ gate is walled up. The stairs down are past the last gate.
 
 Each gate's seal-stone is on your side of it. The gates cut the floor into stretches, one after
 another. The first gate's stone is in the stretch before it. A later gate's stone is in the
-stretch between it and the gate before it, or, one time in four, in a stretch further back. The
+stretch between it and the gate before it, or, {{#include generated/seal-backtrack.md:backtrack}}, in a stretch further back. The
 stone stands in the room of its stretch that is farthest to walk from the gate, off the straight
 way when there is such a room. So you meet each gate first, see through it, and go back to look
 for its stone. No two gates on the floor bear the same sign.

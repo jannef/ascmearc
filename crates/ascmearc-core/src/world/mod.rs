@@ -437,6 +437,10 @@ pub struct WorldState {
     /// overworld as it is made, if it was not yet when they were revealed.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) revealed: BTreeSet<String>,
+    /// The marks of the run struck so far, by id (`world/fixtures/seal.rs`): a shut seal gate of
+    /// one opens as the player arrives on its level. Left out while empty.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub(crate) seals_struck: BTreeSet<String>,
     /// The scroll types the player has identified ([`crate::scroll_label`]):
     /// they show by their names, the rest by their labels.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
@@ -949,6 +953,7 @@ impl World {
             progress: Progress::default(),
             quests: Quests::default(),
             revealed: BTreeSet::new(),
+            seals_struck: BTreeSet::new(),
             known_scrolls,
             graveyard: Vec::new(),
             lost: Vec::new(),

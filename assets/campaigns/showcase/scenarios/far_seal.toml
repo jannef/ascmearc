@@ -1,0 +1,12 @@
+# A dev scenario of the test world (#2693): a seal gate of a mark of the run. The sixth floor of
+# the Depths holds the Crown cell (vaults/crown_cell.toml), its gate of the crown shut; the
+# crown's stone stands on the top of the test tower, another dungeon (levels/tower_climb_top.toml,
+# beside its `>`). Strike it there (`travel:tower_climb_top move:N move:NW`), come back
+# (`travel:depths:6`), and the gate is open. `ascmearc-cli gen --level depths:6 --seed 1` prints
+# where the cell is.
+name = "Far seal"
+description = "The sixth floor of the Depths: a cell behind a seal gate, opened from another dungeon."
+start_level = "depths:6"
+seed = 1
+character = { race = "human", gender = "female", class = "warrior", name = "Æthelflæd" }
+wield = ["lantern"]

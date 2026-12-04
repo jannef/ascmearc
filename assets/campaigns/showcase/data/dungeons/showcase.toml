@@ -42,7 +42,14 @@ generator = { kind = "caves", growth = "branching" }
 size = [120, 60]
 temperature = 8
 
+# The sixth floor holds the Crown cell (vaults/crown_cell.toml): a seal gate of the crown, a
+# mark of the run, whose stone stands on the top of the test tower, another dungeon.
 [[dungeon.levels]]
 from = 6
+temperature = 6
+vaults = ["crown_cell"]
+
+[[dungeon.levels]]
+from = 7
 to = 8
 temperature = 6

@@ -218,6 +218,9 @@ mod scorch;
 mod scroll;
 mod scroll_label;
 mod seal;
+mod seal_run;
+#[cfg(test)]
+mod seal_run_tests;
 #[cfg(test)]
 mod seal_tests;
 mod search;
@@ -1397,6 +1400,9 @@ impl Content {
             content.generators =
                 Some(GeneratorDefaults::parse(text).map_err(|m| ContentError::new(path, m))?);
         }
+        // Before the levels, the vaults, and the branches: their seals are checked against the
+        // marks.
+        content.seals = content.load_optional(files)?;
         let mut seen: BTreeMap<String, &str> = BTreeMap::new();
         for (path, id, text) in files.in_dir("levels") {
             if let Some(first) = seen.insert(id.to_string(), path) {
@@ -1504,8 +1510,6 @@ impl Content {
             vault.danger = danger;
             content.vaults.push(vault);
         }
-        // Before the branches: a floor's `seals` are checked against its marks.
-        content.seals = content.load_optional(files)?;
         content.load_dungeons(files)?;
         // After the branches: their `ores` are checked against the table.
         let path = "data/mining.toml";
@@ -1516,6 +1520,8 @@ impl Content {
         for v in &content.vaults {
             (v.check_dungeons(&content)).map_err(|m| ContentError::new(&v.file(), m))?;
         }
+        // The marks of the run: each with a stone every run keeps, in order (`seal_run.rs`).
+        seal_run::check(&content)?;
         // A scenario outside every campaign (a test fixture) plays in its start level's.
         let loose: Vec<(String, Option<String>)> = (content.scenarios.values())
             .filter(|s| s.campaign.is_none())

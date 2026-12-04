@@ -112,5 +112,26 @@ is paid) and a miscast's swap ask it too; a creature's blink (`creatures/blink.r
 The arrival line is `seal.rs::arrive_line` (`fixtures.no_teleport_here`, `travel.rs`). The
 planner that places marks of the level on a `rooms` floor and the validator are
 `mapgen/seals.rs` (#2692, `docs/dev/mapgen.md` "The room graph and the seals"; Grundlēas 5);
-marks of the run are D9 (#2693). Tests: `world/fixtures/seal_tests.rs`,
-`content/seal_tests.rs`, `mapgen/seals_tests.rs`.
+**Marks of the run** (#2693, §5.5; `scope = "run"` in `data/seals.toml`) are placed by content,
+never planned: a legend's `mark` on `seal_gate` or `seal_stone` in a vault file or a hand-made
+level (`content/seal_run.rs`; a level's or vault's legend may place only marks of the run, and a
+seal terrain placed by hand needs one). The loader finds each gate's `inner` side (of the two open
+cells across it, the one whose 8-way flood through anything walkable, a door, anything that breaks,
+burns, or swims, and other seal gates never leads out: in a vault to its edge, in a level to its
+edge, a stair, a hidden way, or the start; the other side must lead out), so the walls round what
+a gate keeps are terrain nothing breaks; then, once the branches are loaded (`seal_run::check`),
+every mark with a gate needs a stone in its campaign where every run has and keeps it (a hand-made
+level, or a vault a bounded branch's level names in `vaults`; a stone anywhere else, or a seal of
+the run outside every campaign, is refused), and a stone behind a gate waits on that gate's mark:
+a stone behind its own gate, or a ring, is refused. A vault turns its gates' `inner` with it
+(`vault_turn.rs`) and the stamp copies them (`mapgen/vault.rs`); the validator's check 4 keeps
+such a gate shut (`docs/dev/mapgen.md`). Striking a stone of the run also adds its mark to
+`WorldState::seals_struck` (a sorted set, saved and hashed, left out while empty); with no gate of
+it on the level the line is `fixtures.seal_stone_far` ("Far off, stone grinds on stone", the place
+unnamed). `World::open_struck_gates` runs in `travel.rs::travel` as the player arrives on any level:
+each shut gate whose mark is struck opens, with no word. Generation never reads the run's state,
+so a level made before the strike and one made after are the same once entered. The showcase's
+pair: the crown, its gate in `campaigns/showcase/vaults/crown_cell.toml` (stamped on the Depths'
+sixth floor), its stone on `tower_climb_top` (scenario `far_seal`). Tests:
+`world/fixtures/seal_tests.rs`, `world/fixtures/seal_run_tests.rs`, `content/seal_tests.rs`,
+`content/seal_run_tests.rs`, `mapgen/seals_tests.rs`.

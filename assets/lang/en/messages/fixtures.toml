@@ -87,6 +87,9 @@ seal_gate_opens = "From this side the gate swings open, and stays open."
 seal_sign = "It bears the sign of {mark:the}."
 # A seal-stone already struck, walked into again.
 seal_stone_spent = "The stone has been struck; nothing more stirs."
+# A seal-stone of a mark of the run struck where no gate of its mark stands: `mark`, its sign's
+# name. Its gates are elsewhere; the place is not named.
+seal_stone_far = "You strike the stone with the sign of {mark:the}. Far off, stone grinds on stone."
 # A seal-stone struck: `mark`, its sign's name. Its gates open, near or far.
 seal_stone_struck = "You strike the stone with the sign of {mark:the}. Stone grinds on stone."
 # `trap`: the trap stepped off.

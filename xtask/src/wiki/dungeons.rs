@@ -3,7 +3,7 @@
 
 use super::util::{Term, link, percent};
 use ascmearc_core::content::danger::{self, Odds, StrayPool, TOO_WEAK};
-use ascmearc_core::content::{Content, Count, DangerRule, Spawning, Stance, TrapId};
+use ascmearc_core::content::{Content, Count, DangerRule, Generator, Spawning, Stance, TrapId};
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
@@ -19,7 +19,41 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("neutral-weight.md", neutral_weight),
     ("draw-odds.md", draw_odds),
     ("dread-draws.md", dread_draws),
+    ("seal-backtrack.md", seal_backtrack),
 ];
+
+/// How often a seal puzzle's stone stands further back than the stretch just before its gate,
+/// in words ("one time in four"), anchored `backtrack` for the dungeon guide's sentence: the
+/// `backtrack` of the floors with seals (`data/generators.toml`), which must all agree.
+pub(super) fn seal_backtrack(content: &Content) -> String {
+    let odds: BTreeSet<u32> = (content.dungeons())
+        .flat_map(|d| d.plans())
+        .filter(|p| p.seals[1] > 0)
+        .filter_map(|p| match &p.generator {
+            Generator::Rooms(rooms) => Some(rooms.backtrack),
+            _ => None,
+        })
+        .collect();
+    let [percent] = odds.iter().copied().collect::<Vec<_>>()[..] else {
+        panic!("the floors with seals draw their stones back by one `backtrack`, not {odds:?}");
+    };
+    let words = match percent {
+        0 => "never".to_string(),
+        100 => "always".to_string(),
+        p if 100 % p == 0 && 100 / p <= 10 => format!("one time in {}", in_words(100 / p)),
+        p => format!("{p} times in 100"),
+    };
+    // Between anchors, so the page includes the words inline, without the file's header.
+    format!("<!-- ANCHOR: backtrack -->\n{words}\n<!-- ANCHOR_END: backtrack -->\n")
+}
+
+/// A small number in words.
+fn in_words(n: u32) -> &'static str {
+    const WORDS: [&str; 11] = [
+        "no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+    ];
+    WORDS.get(n as usize).copied().unwrap_or("many")
+}
 
 /// A danger rule in words: `4`, `2 + 1 a floor down`, with a player-scaled part.
 fn rule_text(rule: DangerRule, branch: bool) -> String {

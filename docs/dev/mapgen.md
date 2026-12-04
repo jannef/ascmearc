@@ -181,7 +181,10 @@ check 1, a flood from the `<` with shut gates walls, opening each `level` gate w
 beside the flood, until all are open and the stairs and creatures reached, again with locks and
 secret doors walls; check 2, a gate's inner cell not in the flood before it opens; check 3, a
 walk back from the `<` entering a shut gate only from its inner cell reaches every walkable cell;
-check 4, a `run` gate never opens there and what is behind it is no stair, creature, or stone.
+check 4, a `run` gate never opens there, what is behind it is no stair, creature, `level` stone, or
+key to a door's lock (`Fault::NoKey`, the lock's cell), and its inner side is the side the flood did
+not reach (`Fault::Skipped`). A `run` gate comes from a vault (`content/seal_run.rs`, stamped with
+its seals by `vault::stamp`; `docs/dev/doors.md` "Seal gates").
 `connect::validate` treats a gate as a way and calls it on a level with seals, so `hide_secrets`
 keeps it too. On a plan with `walls`, every opaque terrain that breaks (a vault's other walls) is
 swapped for the floor's wall with the plain wall: a dug wall would bare the rock behind, which
