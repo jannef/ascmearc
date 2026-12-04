@@ -73,10 +73,12 @@ crystal = "valo|kristalli/5"
 crystal_portal = "kristalli|portti/5*C"
 deep_water = { word = "syvä/10 vesi/27", forms = { loc = "ine" } }
 dense_forest = { word = "tiheä/15 metsä/10", forms = { loc = "ine" } }
+departed_statue = "patsas/41"
 dry_grass = "kuiva/10 ruoho/1"
 drystone_wall = "kivi|aita/9*F"
 dungeon_entrance = "luolaston sisään|käynti/5*J"
 empty_niche = { word = "tyhjä/10 syvennys/39", forms = { loc = "ine" } }
+empty_plinth = "tyhjä/10 jalusta/13"
 ford = "kahlaamo/2"
 forest = { word = "metsä/10", forms = { loc = "ine" } }
 forest_floor = "metsän|pohja/10"

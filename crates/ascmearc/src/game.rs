@@ -159,8 +159,10 @@ impl Game {
                     eprintln!("ascmearc: warning: {}: {note}", path.display());
                 }
                 (replay.check_mods(&content)).map_err(|e| format!("{}: {e}", path.display()))?;
-                // The dead lie in its graves as in a run's (`graveyard.rs`), out of the hashes.
-                let dead = crate::graveyard::GraveyardStore::from_args(args).dead(&content);
+                // The dead lie in its graves as in a run's, and the departed stand on its plinths
+                // (`graveyard.rs`), out of the hashes.
+                let graves = crate::graveyard::GraveyardStore::from_args(args);
+                let dead = (graves.dead(&content), graves.departed(&content));
                 let (world, divergence, outcome, before) = play_replay(&replay, content, dead)
                     .map_err(|e| format!("{}: {e}", path.display()))?;
                 if let Some(divergence) = divergence {
@@ -196,9 +198,11 @@ impl Game {
                 let mut world =
                     World::start_run(content, scenario, args.seed, character, name, kit)
                         .map_err(|e| format!("cannot start scenario `{scenario}`: {e}"))?;
-                // The dead name its statues and gravestones (`graveyard.rs`).
-                let dead = crate::graveyard::GraveyardStore::from_args(args).dead(world.content());
-                world.set_graveyard(dead);
+                // The dead name its statues and gravestones, and the departed stand on its
+                // plinths (`graveyard.rs`).
+                let graves = crate::graveyard::GraveyardStore::from_args(args);
+                let dead = graves.dead(world.content());
+                world.set_graveyard(dead, graves.departed(world.content()));
                 if let Some(message) = failure {
                     world.notice(message);
                 }
@@ -285,10 +289,13 @@ fn unread_from(read: &MessageLog, log: &[&Entry]) -> usize {
 fn play_replay(
     replay: &Replay,
     content: Arc<Content>,
-    dead: Vec<ascmearc_core::world::Fallen>,
+    (dead, departed): (
+        Vec<ascmearc_core::world::Fallen>,
+        Vec<ascmearc_core::world::Departed>,
+    ),
 ) -> Result<(World, Option<Divergence>, Outcome, MessageLog), WorldError> {
     let mut start = replay.start(content)?;
-    start.set_graveyard(dead);
+    start.set_graveyard(dead, departed);
     let mut head = replay.clone();
     let Some(last) = head.steps.pop() else {
         let (world, divergence) = replay.play_from(start);
@@ -424,7 +431,7 @@ mod tests {
             replay.push(&action, &world);
         }
         let (played, divergence, outcome, _) =
-            play_replay(&replay, content.clone(), Vec::new()).expect("replay plays");
+            play_replay(&replay, content.clone(), Default::default()).expect("replay plays");
         assert_eq!(divergence, None);
         assert_eq!(played.state_hash(), world.state_hash());
         assert!(matches!(
@@ -434,11 +441,11 @@ mod tests {
 
         replay.steps.last_mut().expect("two steps").hash ^= 1;
         let (_, divergence, ..) =
-            play_replay(&replay, content.clone(), Vec::new()).expect("replay plays");
+            play_replay(&replay, content.clone(), Default::default()).expect("replay plays");
         assert_eq!(divergence.map(|d| d.step), Some(1));
         replay.steps.clear();
         let (_, _, outcome, _) =
-            play_replay(&replay, content, Vec::new()).expect("empty replay plays");
+            play_replay(&replay, content, Default::default()).expect("empty replay plays");
         assert_eq!(outcome, Outcome::default());
     }
 

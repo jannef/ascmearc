@@ -159,7 +159,10 @@ An ending (`on_ending`) appends a **`[[departed]]`** table instead (`graveyard::
 `[[fallen]]` fields that apply, `name`, `race`, `gender`, `class`, `level`, `xp`, `place`,
 `turn`, `age`, `when`, `version`, and `ending`, the row's id), for a victory and a loss alike
 (design `first-victory.md` §5.5): **the departed are never buried** (`GraveyardStore::dead` reads
-only the fallen) nor named on a statue. The Graveyard screen lists the departed whose row's
+only the fallen) nor named on a petrified statue: those whose row is a loss stand on burial
+grounds' plinths instead (`GraveyardStore::departed`, the losses the most recent first with the
+row's `record` in the language shown, given to `World::set_graveyard` beside the dead;
+docs/dev/graves.md). The Graveyard screen lists the departed whose row's
 `outcome` is `loss` among the fallen (`graveyard::losses`), each with the row's `record` line;
 winners are kept for their own gallery (#2678), and the end screen says "Remembered in the
 graveyard." only for a loss. A reader from before `[[departed]]` cut the file only at
@@ -181,9 +184,9 @@ where they died in the Graveyard screen's words (`graveyard_screen::death_words`
 kobold in Fyrdelf 3, The Ascmearc"); kept in `WorldState::graveyard` so a resumed run sees the
 list it began with. Statues are named from the petrified (`docs/dev/mapgen.md`), and the rest
 are laid in Līctūn's graves and crypts (`docs/dev/graves.md`; `set_graveyard` lays them again on
-the levels made already). The list, `Statue::name`, `LevelState::graves`, and
-`LevelState::buried` are left out of the state hash (`world/turn/hash.rs::unhashed_vec`/
-`unhashed_option`/`unhashed_map`, skipped while `WorldState::hash` serializes, and
+the levels made already). The lists (`Graveyard`: the fallen and the departed),
+`Statue::name`, `LevelState::graves`, and `LevelState::buried` are left out of the state hash
+(`unhashed.rs::unhashed_vec`/`unhashed_option`/`unhashed_map`, skipped while `WorldState::hash` serializes, and
 `hash.rs::levels`), so a replay verifies under any graveyard; saves keep them.
 `ascmearc-cli --fallen NAME:RACE[:CLASS][:stone],...` gives a dev run one.
 

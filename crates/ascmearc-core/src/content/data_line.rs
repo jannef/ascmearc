@@ -1036,6 +1036,12 @@ pub fn burial_epitaph(level: &str) -> String {
     format!("level:{level}.burial.epitaph")
 }
 
+/// Level `level`'s `n`-th line of words for one who left by an ending that was a loss
+/// (`[burial]`'s `departed_epitaphs`), which name them (`name`) and how they left (`ending`).
+pub fn departed_epitaph(level: &str, n: usize) -> String {
+    format!("level:{level}.burial.departed_epitaphs.{n}")
+}
+
 // ----- What is said of places (#1998): a legend's named place's note, said by its key so the
 // look line renders it in any language. The names of places are lexicon words
 // (`super::place_word`, #2062). -----
@@ -1092,6 +1098,10 @@ fn saved_names(content: &mut Content) -> Result<(), ContentError> {
         }
         for (glyph, words) in burial.epitaphs.values() {
             lines.push((grave(id, *glyph), words.clone(), &[]));
+        }
+        for (n, words) in burial.departed_epitaphs.iter().enumerate() {
+            let roles = &super::DEPARTED_EPITAPH_ROLES;
+            lines.push((departed_epitaph(id, n), words.clone(), roles));
         }
     }
     for (key, text, roles) in lines {
