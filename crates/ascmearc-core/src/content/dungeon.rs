@@ -33,8 +33,9 @@
 //! A branch with `endless` instead of `depth` has no last floor (`world/levels/endless.rs`): every
 //! staircase makes a new floor, only the current one exists, and each floor is drawn as it is
 //! made: the template's plan, or with `caves` percent the `caves_level` plan (the template with
-//! that table's fields over it). It has one plan, read at every depth, and so no
-//! `[[dungeon.levels]]`, and with them no pinned vault.
+//! that table's fields over it). Its `[[dungeon.levels]]` rows, if any, pin the floors of their
+//! depths (any depth down, `to` unbounded): such a floor is made by the row's fields over the
+//! template, never as a caves floor (Grundlēas's fifth, its seal puzzle). It names no vault.
 //!
 //! A branch of `kind = "tower"` goes up from a hand-made clearing instead of down
 //! (`super::tower`: `floors`, `clearing`, `top`, the `tower` generator, and what it refuses).
@@ -72,7 +73,11 @@
 //! walls = "adamant"             # optional: a wall terrain nothing breaks, in place of the
 //!                               # generators' (no veins, no sealed rooms; not beside `ores`)
 //! no_teleport = true            # optional: every teleport there fails, and no teleport trap is
-//!                               # laid (`world/fixtures/seal.rs`); default false
+//!                               # laid, nor a room that warps (`world/fixtures/seal.rs`);
+//!                               # default false
+//! seals = [2, 3]                # optional: seal gates, fewest and most, each with its stone
+//!                               # (`mapgen/seals.rs`); a `rooms` floor with `walls` and
+//!                               # `no_teleport` only; default none
 //! danger = 4                    # required on every floor (`super::danger`): the
 //! population = ["rat"]          # level's danger, who lives there, how many, and how they
 //! population_count = 40         # come back; the danger is also its loot's item level
@@ -153,7 +158,8 @@ use super::faith::{FaithId, Faiths};
 use super::generator::{GeneratorDefaults, GeneratorKind, GeneratorSpec};
 use super::level::{HiddenLocation, HiddenSpec};
 use super::object::ObjectId;
-use super::room_effect::{RoomEffectId, RoomEffects};
+use super::room_effect::{RoomEffectDef, RoomEffectId, RoomEffects};
+use super::seal::SealScope;
 use super::shop::{ShopId, Shops};
 use super::tower::{self, BranchKind, Tower};
 use super::trap::TrapId;
@@ -245,6 +251,8 @@ struct LevelSpec {
     walls: Option<String>,
     /// Whether every teleport that starts or would end there fails (`world/fixtures/seal.rs`).
     no_teleport: Option<bool>,
+    /// The seal gates its floors get, fewest and most (`mapgen/seals.rs`); none: no seals.
+    seals: Option<[u8; 2]>,
     /// How dangerous its floors are, and their loot's item level; every floor needs one.
     danger: Option<DangerSpec>,
     /// The creature types that live there; default: `creatures`.
@@ -307,6 +315,7 @@ impl LevelSpec {
             ores: self.ores.clone().or_else(|| under.ores.clone()),
             walls: self.walls.clone().or_else(|| under.walls.clone()),
             no_teleport: self.no_teleport.or(under.no_teleport),
+            seals: self.seals.or(under.seals),
             danger: self.danger.or(under.danger),
             population: self.population.clone().or_else(|| under.population.clone()),
             population_count: self.population_count.or(under.population_count),
@@ -682,6 +691,10 @@ pub struct LevelPlan {
     pub walls: Option<String>,
     /// Whether teleports fail on it, and no teleport trap is laid there.
     pub no_teleport: bool,
+    /// The seal gates it gets, fewest and most, each with its stone (`mapgen/seals.rs`; only a
+    /// `rooms` floor with `walls` and `no_teleport` asks, [`DungeonDef::check_walls`]); `[0, 0]`:
+    /// none.
+    pub seals: [u8; 2],
     /// How many items of loot lie on its floor, fewest and most (item level: its danger,
     /// `Content::item_level`).
     pub loot: [u8; 2],
@@ -748,19 +761,86 @@ pub struct DungeonDef {
     /// otherwise (a floor's own, a row's, is its plan's, [`LevelPlan::spawning`], which
     /// [`crate::content::Content::spawning`] reads); `None`: the template has no `danger`.
     pub spawning: Option<Spawning>,
-    /// One plan per depth, index `depth - 1`.
+    /// One plan per depth, index `depth - 1`; an endless branch's: its template's, then one per
+    /// `[[dungeon.levels]]` row (`rows`).
     plans: Vec<LevelPlan>,
+    /// An endless branch's rows' depths, first and last, one per plan after the template's.
+    rows: Vec<(u32, u32)>,
     /// An endless branch's caves floors' plan.
     caves_plan: Option<LevelPlan>,
     /// The campaign whose `data/dungeons/` it is in; `None` outside every campaign.
     pub campaign: Option<String>,
 }
 
+/// Refuses a plan's `seals` without what makes the puzzle hold (docs/design/level-generators.md
+/// §5.1, §5.3): a `rooms` floor (the one kind with the planner), `walls` nothing breaks,
+/// `no_teleport`, and enough marks of scope `level` (`marks`) for its most gates.
+fn check_seals(plan: &LevelPlan, marks: usize) -> Result<(), String> {
+    let [fewest, most] = plan.seals;
+    if most == 0 {
+        return Ok(());
+    }
+    if fewest == 0 || fewest > most {
+        return Err("`seals` is [fewest, most], at least 1".into());
+    }
+    if plan.generator.kind() != GeneratorKind::Rooms {
+        return Err("`seals` is planned on a `rooms` floor only".into());
+    }
+    if plan.walls.is_none() || !plan.no_teleport {
+        return Err("`seals` needs `walls` nothing breaks and `no_teleport = true`".into());
+    }
+    if usize::from(most) > marks {
+        return Err(format!(
+            "`seals` asks for {most} gates, and data/seals.toml has {marks} marks of the level"
+        ));
+    }
+    Ok(())
+}
+
+/// Bans the room effects `banned` from a plan's draws (`why` refuses one it favours).
+fn ban(
+    plan: &mut LevelPlan,
+    banned: &[RoomEffectId],
+    rooms: &RoomEffects,
+    why: &str,
+) -> Result<(), String> {
+    let odds = &mut plan.room_odds;
+    if let Some(&(r, _)) = odds.favoured.iter().find(|(r, _)| banned.contains(r)) {
+        return Err(format!("{why}: `{}` is favoured", rooms.get(r).id));
+    }
+    for &r in banned {
+        if !odds.banned.contains(&r) {
+            odds.banned.push(r);
+        }
+    }
+    Ok(())
+}
+
 impl DungeonDef {
-    /// The plan level `depth` (1-based) reads: an endless branch's one plan at every depth.
+    /// The plan level `depth` (1-based) reads: on an endless branch the plan of the row that
+    /// names the depth ([`DungeonDef::pinned`]), else the template's at every depth.
     fn row(&self, depth: u32) -> Option<usize> {
         let i = usize::try_from(depth.checked_sub(1)?).ok()?;
-        Some(if self.endless.is_some() { 0 } else { i })
+        if self.endless.is_none() {
+            return Some(i);
+        }
+        let row = self
+            .rows
+            .iter()
+            .position(|(from, to)| (from..=to).contains(&&depth));
+        Some(row.map_or(0, |r| r + 1))
+    }
+
+    /// The first floor of each of an endless branch's `[[dungeon.levels]]` rows; none for any
+    /// other branch.
+    pub fn pinned_floors(&self) -> Vec<u32> {
+        self.rows.iter().map(|(from, _)| *from).collect()
+    }
+
+    /// Whether an endless branch's floor at `depth` has a `[[dungeon.levels]]` row of its own:
+    /// it is made by that row's plan, never drawn as a caves floor.
+    pub fn pinned(&self, depth: u32) -> bool {
+        self.endless.is_some() && self.row(depth).is_some_and(|r| r > 0)
     }
 
     /// Checks every plan's `walls` (docs/design/level-generators.md §5.1): a solid, opaque
@@ -770,11 +850,26 @@ impl DungeonDef {
     pub(super) fn check_walls(&mut self, content: &super::Content) -> Result<(), String> {
         let rooms = &content.room_effects;
         let wall = |id: &str| content.terrain_id(id).map(|t| content.terrain(t));
-        let sealed: Vec<RoomEffectId> = (0..rooms.defs().len())
-            .map(|i| RoomEffectId(i as u8))
-            .filter(|&r| rooms.get(r).sealed.is_some())
-            .collect();
+        let effects = |keep: &dyn Fn(&RoomEffectDef) -> bool| -> Vec<RoomEffectId> {
+            (0..rooms.defs().len())
+                .map(|i| RoomEffectId(i as u8))
+                .filter(|&r| keep(rooms.get(r)))
+                .collect()
+        };
+        let sealed = effects(&|e| e.sealed.is_some());
+        // A room that warps would only say each time that it cannot.
+        let warps = effects(&|e| e.warp > 0);
+        let marks = (content.seals()).map_or(0, |s| {
+            s.marks
+                .iter()
+                .filter(|m| m.scope == SealScope::Level)
+                .count()
+        });
         for plan in self.plans_mut() {
+            check_seals(plan, marks)?;
+            if plan.no_teleport {
+                ban(plan, &warps, rooms, "`no_teleport` has no room that warps")?;
+            }
             let Some(id) = &plan.walls else {
                 continue;
             };
@@ -787,19 +882,7 @@ impl DungeonDef {
             if plan.ores.is_some() {
                 return Err("`walls` has no veins: not both `walls` and `ores`".into());
             }
-            if let Some(&(r, _)) =
-                (plan.room_odds.favoured.iter()).find(|(r, _)| sealed.contains(r))
-            {
-                return Err(format!(
-                    "`walls` has no sealed room: `{}` is favoured",
-                    rooms.get(r).id
-                ));
-            }
-            for &r in &sealed {
-                if !plan.room_odds.banned.contains(&r) {
-                    plan.room_odds.banned.push(r);
-                }
-            }
+            ban(plan, &sealed, rooms, "`walls` has no sealed room")?;
         }
         Ok(())
     }
@@ -1072,6 +1155,7 @@ impl LevelSpec {
             ("key", self.key.is_some()),
             ("ores", self.ores.is_some()),
             ("walls", self.walls.is_some()),
+            ("seals", self.seals.is_some()),
             ("temperature", self.temperature.is_some()),
             ("vaults", self.vaults.is_some()),
             ("hidden", self.hidden.is_some()),
@@ -1226,6 +1310,7 @@ impl LevelSpec {
             },
             walls: self.walls.clone(),
             no_teleport: self.no_teleport.unwrap_or(false),
+            seals: self.seals.unwrap_or_default(),
             loot,
             purse: self.purse,
             chests,
@@ -1316,26 +1401,40 @@ impl DungeonFile {
                     "a portal branch has neither `endless`, `below`, nor `bottom`".into(),
                 ));
             }
-            if spec.endless.is_some() && !spec.levels.is_empty() {
-                return Err(at("an endless branch has no `[[dungeon.levels]]`".into()));
-            }
+            // An endless branch's rows pin single floors, any depth down.
+            let last = match spec.endless {
+                Some(_) => u32::MAX,
+                None => depth_of,
+            };
             for l in &spec.levels {
                 let to = l.to.unwrap_or(l.from);
-                if l.from < 1 || to < l.from || to > depth_of {
+                if l.from < 1 || to < l.from || to > last {
                     return Err(at(format!(
                         "levels {}..={to} are outside 1..={depth_of}",
                         l.from
                     )));
                 }
             }
-            // Each depth's fields: its row's over the template's.
-            let layered: Vec<LevelSpec> = (1..=depth_of)
-                .map(|depth| {
-                    let row = (spec.levels.iter())
-                        .find(|l| (l.from..=l.to.unwrap_or(l.from)).contains(&depth));
-                    row.map_or_else(|| template.clone(), |l| l.level.over(&template))
-                })
-                .collect();
+            // Each depth's fields: its row's over the template's. An endless branch's: the
+            // template's, then each row's over it, read at the row's depths.
+            let layered: Vec<LevelSpec> = match spec.endless {
+                Some(_) => std::iter::once(template.clone())
+                    .chain(spec.levels.iter().map(|l| l.level.over(&template)))
+                    .collect(),
+                None => (1..=depth_of)
+                    .map(|depth| {
+                        let row = (spec.levels.iter())
+                            .find(|l| (l.from..=l.to.unwrap_or(l.from)).contains(&depth));
+                        row.map_or_else(|| template.clone(), |l| l.level.over(&template))
+                    })
+                    .collect(),
+            };
+            let pinned: Vec<(u32, u32)> = match spec.endless {
+                Some(_) => (spec.levels.iter())
+                    .map(|l| (l.from, l.to.unwrap_or(l.from)))
+                    .collect(),
+                None => Vec::new(),
+            };
             let caves_spec = (spec.endless.as_ref())
                 .and_then(|e| e.caves_level.as_ref())
                 .map(|c| c.over(&template));
@@ -1345,6 +1444,10 @@ impl DungeonFile {
                 .map(|l| l.generator.as_ref().map(GeneratorSpec::kind))
                 .collect();
             let place = |depth: u32| {
+                // An endless branch's plans are no ramp.
+                if spec.endless.is_some() {
+                    return (0, 0);
+                }
                 let kind = kinds[depth as usize - 1];
                 let mine = |d: &u32| kinds[*d as usize - 1] == kind;
                 let first = (1..=depth_of).find(mine).unwrap_or(depth);
@@ -1455,6 +1558,7 @@ impl DungeonFile {
                 tower,
                 spawning,
                 plans,
+                rows: pinned,
                 caves_plan,
                 campaign: None,
             });

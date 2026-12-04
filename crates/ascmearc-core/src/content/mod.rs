@@ -394,7 +394,7 @@ pub use invest::InvestRules;
 pub(crate) use item_class::BUILTIN as BUILTIN_ITEM_CLASSES;
 pub use item_class::{ItemClassDef, ItemClassId, MAX_ITEM_CLASSES};
 pub use kit::{Keep, Kit, KitItem, KitLineSpec, RandomScrolls};
-pub use lands::{Beast, LandDef, LandKind, Lands};
+pub use lands::{Beast, FieldLevels, LandDef, LandKind, Lands};
 pub use laws::{Law, LawRules};
 pub use learning::{Band, Mishap, MishapEffect, StudyRules, drawn_among};
 pub use leaving::{Laid, Leaving};
@@ -1504,8 +1504,9 @@ impl Content {
             vault.danger = danger;
             content.vaults.push(vault);
         }
-        content.load_dungeons(files)?;
+        // Before the branches: a floor's `seals` are checked against its marks.
         content.seals = content.load_optional(files)?;
+        content.load_dungeons(files)?;
         // After the branches: their `ores` are checked against the table.
         let path = "data/mining.toml";
         if let Some(text) = files.get_optional(path) {

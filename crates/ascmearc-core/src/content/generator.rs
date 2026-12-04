@@ -383,6 +383,9 @@ params! {
         vault_chance: u32,
         /// Chance (percent) that a room other than the arrival room has torches.
         lit_chance: u32,
+        /// On a floor with seals, the chance (percent) that a gate's stone stands in an earlier
+        /// region than the one just before the gate (`mapgen/seals.rs`).
+        backtrack: u32,
     }
 }
 

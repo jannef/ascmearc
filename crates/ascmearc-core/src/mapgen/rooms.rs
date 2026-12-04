@@ -10,16 +10,23 @@
 //!    reuse. Its ends become closed doors, open doors, or plain doorways.
 //! 4. The up staircase goes in one room, the down staircase in another among the farthest third
 //!    of the walk from it (`connect::farthest`, docs/design/level-generators.md §2.4).
-//! 5. Wall torches (sconces) in room corners light most rooms, always the arrival room.
-//! 6. A few creatures walk laps or back and forth in rooms.
-//! 7. With the branch's key, up to two rooms with a single door get it locked, and the key
+//! 5. On a floor that asks for seals, gates on the way from the `<` to the `>` and their stones
+//!    behind (`seals.rs`, on the room graph of `graph.rs`).
+//! 6. Wall torches (sconces) in room corners light most rooms, always the arrival room.
+//! 7. A few creatures walk laps or back and forth in rooms.
+//! 8. With the branch's key, up to two rooms with a single door get it locked, and the key
 //!    lies in a room that is not locked, at least a third of the floor's longest walk from each
 //!    locked door.
-//! 8. Now and then a room other than the arrival room is special (`special.rs`): the room with
+//! 9. Now and then a room other than the arrival room is special (`special.rs`): the room with
 //!    its walls and doors.
-//! 8. Rarely, a room with a single door becomes a shop (`shop.rs`).
+//! 10. Rarely, a room with a single door becomes a shop (`shop.rs`).
+//!
+//! A room with a seal gate in its door or a seal-stone in it is never locked, special, or a
+//! shop.
 
 use super::connect::{band, cheapest_path, farthest, longest_walk, walks};
+use super::graph::{Bounds, Plan};
+use super::seals::{self, Ask};
 use super::{Canvas, Needs, shop, special, vault};
 use crate::content::{ObjectId, RoomEffectDef, RoomsParams, SpecialRoom, StairsDir, Vault};
 use crate::door::{Key, Lock};
@@ -111,8 +118,9 @@ pub(super) fn build(
     needs: Needs,
     p: &RoomsParams,
 ) -> Option<()> {
-    let rooms = lay_out(canvas, rng, needs, p)?;
+    let mut rooms = lay_out(canvas, rng, needs, p)?;
     let up_room = place_stairs(canvas, rng, &rooms, needs)?;
+    seal(canvas, rng, &mut rooms, (needs, p))?;
     light_rooms(canvas, rng, &rooms, up_room, p.lit_chance);
     patrols(canvas, rng, &rooms, up_room, needs);
     if let Some(key) = needs.key {
@@ -121,6 +129,47 @@ pub(super) fn build(
     special_rooms(canvas, rng, &rooms, up_room);
     shops(canvas, rng, &rooms, up_room);
     Some(())
+}
+
+/// Step 6 of docs/design/level-generators.md §2.5: the room graph (`graph.rs`), kept on the
+/// canvas for `ascmearc-cli gen`, and on a floor that asks for seals the planner on it
+/// (`seals.rs`). The doors it walls up are no doors of their rooms any longer. `None` when the
+/// floor cannot take the seals asked.
+fn seal(
+    canvas: &mut Canvas,
+    rng: &mut Rng,
+    rooms: &mut [Room],
+    (needs, p): (Needs, &RoomsParams),
+) -> Option<()> {
+    let boxes: Vec<Bounds> = (rooms.iter())
+        .map(|r| Bounds {
+            min: Pos::new(r.x, r.y),
+            max: Pos::new(r.x + r.w - 1, r.y + r.h - 1),
+            doors: &r.doors,
+            vault: r.vault,
+        })
+        .collect();
+    let mut plan = Plan::of(canvas, &boxes);
+    if needs.seals[1] > 0 {
+        let ask = Ask {
+            count: needs.seals,
+            backtrack: p.backtrack,
+        };
+        let walled = seals::plan(canvas, rng, &mut plan, ask)?;
+        for room in rooms.iter_mut() {
+            room.doors.retain(|(d, _)| !walled.contains(d));
+        }
+    }
+    canvas.plan = Some(plan);
+    Some(())
+}
+
+/// Whether a seal gate stands in a door of `room` or a seal-stone in it: no lock, shop, or
+/// special room takes it.
+fn sealed(canvas: &Canvas, room: &Room) -> bool {
+    let seals = &canvas.seals;
+    room.doors.iter().any(|(d, _)| seals.gates.contains_key(d))
+        || seals.stones.keys().any(|p| room.contains(*p))
 }
 
 /// Steps 1 to 3: the vaults, the rooms, and the corridors joining them.
@@ -183,6 +232,7 @@ fn lock_rooms(
                 && !room.vault
                 && room.doors.len() == 1
                 && !stairs.iter().flatten().any(|p| room.contains(*p))
+                && !sealed(canvas, room)
         })
         .collect();
     rng.shuffle(&mut dead_ends);
@@ -222,7 +272,7 @@ fn lock_rooms(
 /// rarely and last of all (`shop.rs`).
 fn shops(canvas: &mut Canvas, rng: &mut Rng, rooms: &[Room], up_room: usize) {
     let candidates: Vec<shop::Candidate> = (rooms.iter().enumerate())
-        .filter(|(i, r)| !r.vault && *i != up_room && r.doors.len() == 1)
+        .filter(|(i, r)| !r.vault && *i != up_room && r.doors.len() == 1 && !sealed(canvas, r))
         .filter(|(_, r)| !canvas.locks.contains_key(&r.doors[0].0))
         .map(|(_, r)| {
             let (x0, y0, x1, y1) = r.interior();
@@ -242,7 +292,7 @@ fn shops(canvas: &mut Canvas, rng: &mut Rng, rooms: &[Room], up_room: usize) {
 /// with its walls and doors, its effect's floor over its own.
 fn special_rooms(canvas: &mut Canvas, rng: &mut Rng, rooms: &[Room], up_room: usize) {
     for (i, room) in rooms.iter().enumerate() {
-        if room.vault || i == up_room {
+        if room.vault || i == up_room || sealed(canvas, room) {
             continue;
         }
         if !special::roll(canvas, rng) {

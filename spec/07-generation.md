@@ -18,7 +18,10 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Lock-and-key goes only where walls cannot be broken (the owner). A floor may be built of walls nothing breaks (`walls`), with no veins and no sealed rooms.
 - A seal gate is a grille: seen through, never opened by a hand, a kick, a pick, Knock, digging, or a blast. Its key is a seal-stone of the same sign on the level, struck by walking into it, which opens every gate of its sign for good. The key is never an object.
 - A gate always opens from its far side, away from the level's `<`, to anyone. From any cell one can walk out to the `<`.
-- On a level marked `no_teleport` every teleport fails and says so (traps, potions, mishaps, warps, rods, the Blink spell), and no teleport trap is laid. A creature's blink to its target is no teleport. The player is told on arrival.
+- On a level marked `no_teleport` every teleport fails and says so (traps, potions, mishaps, warps, rods, the Blink spell), and no teleport trap or room that warps is laid. A creature's blink to its target is no teleport. The player is told on arrival.
+- A `rooms` floor may ask for seals (`seals = [fewest, most]`, only beside `walls` and `no_teleport`): gates stand on the way from the arrival room to the room of the `>`, where the fewest other ways cross, spread along it; those other ways are walled up. The gates cut the floor into regions in order, the `>` in the last; each gate's stone stands in a room of the region before it (now and then an earlier one), the farthest from the gate, so the player meets the gate first, sees through it, and goes looking. No two gates of a floor share a sign.
+- A floor with seals is checked on its finished map, not trusted to its plan: from the `<`, striking every stone reached opens the gates one after another until every one is open and every stair, creature, and walkable cell is reached, the same with locked and secret doors shut; no gate's far side is reached before it opens; and from every walkable cell, with gates passable from their far side only, the `<` is reached. A floor that fails is made again. Nothing on such a floor can be dug: every wall that would break is the floor's unbreakable wall.
+- Grundlēas's fifth floor is a seal puzzle: two or three gates, made anew at every visit.
 
 ## Vaults
 
@@ -54,7 +57,9 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## The overworld
 
 - One overworld per campaign. Every cell with local ground is a local area, made on its first visit and kept. Walking off its edge returns to the overworld cell.
-- How a land's local areas grow, and its numbers (woods, ponds, brooks, ruins, deer, its wild beast, the glade), are data, one table per land: plains, grassland, forest, dense forest, hills, swamp. A road cell is the land of most of its neighbours with the road through it; rivers and lakes have no local area.
+- How a land's local areas grow, and its numbers (its levels of the world fields, ponds, brooks, ruins, deer, its wild beast, the glade), are data, one table per land: plains, grassland, forest, dense forest, hills, swamp. A road cell is the land of most of its neighbours with the road through it; rivers and lakes have no local area.
+- The local areas are cut from one continuous world. Woods, pines, crags, and pools are where world fields (noise over the whole world, sampled at each cell's world position) rise above the land's levels, which blend halfway towards the neighbour's at an edge, so a tree line or a crag line runs on into the next square. A river's or lake's bank wanders and widens by the world position along it.
+- The rim rule: a local area's outermost row and column come only from the world fields and courses (river and lake bands, the brook, the road), never from the area's own draws; no later step (joining pockets, trails) changes them, so a retried attempt never changes an edge. Every side's rim keeps at least three walkable cells.
 - Leaving an outdoor area by its edge, or by the stairs, is refused while hostiles are near. The refusal names no creature and takes no time.
 
 ## Encounters

@@ -23,6 +23,9 @@ max_locked = 2
 vault_chance = 20
 # Chance that a room other than the arrival room has torches.
 lit_chance = 80
+# On a floor with seals (a level's `seals`, `mapgen/seals.rs`): the chance that a gate's stone
+# stands in an earlier region than the one just before its gate, so the player walks back for it.
+backtrack = 25
 
 # Caverns (`mapgen/caves.rs`).
 [caves]

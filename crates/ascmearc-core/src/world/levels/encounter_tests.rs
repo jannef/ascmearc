@@ -317,8 +317,9 @@ fn evading_takes_the_detour_and_a_failure_opens_the_fight_close() {
         } else {
             assert!(said(&w, "They run you down."));
             for m in party(&w) {
+                // 3 cells back, spread across, each on the free cell nearest its mark.
                 let d = w.state.actors[&m].pos.chebyshev(w.player_pos());
-                assert!(d <= 5, "close: {d}");
+                assert!(d <= 6, "close: {d}");
             }
         }
     }

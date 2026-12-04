@@ -37,6 +37,23 @@ is the last of them. Your [companion](companions.md#companions) or
 [familiar](familiars.md#familiars) is never left behind, wherever it stands. A
 [named creature](creatures.md) on a floor you leave has not met its end, and may turn up again.
 
+### The fifth floor: a seal puzzle
+
+The fifth floor of Grundlēas is always a puzzle of [seal gates](doors.md#seal-gates). It is made
+of rooms and corridors, never caves. Its walls cannot be dug or blasted, and
+[teleports fail there](doors.md#levels-where-teleports-fail). Two or three gates stand on the way
+from the stairs up to the stairs down, each in the doorway of a room, and every other way past a
+gate is walled up. The stairs down are past the last gate.
+
+Each gate's seal-stone is on your side of it. The gates cut the floor into stretches, one after
+another. The first gate's stone is in the stretch before it. A later gate's stone is in the
+stretch between it and the gate before it, or, one time in four, in a stretch further back. The
+stone stands in the room of its stretch that is farthest to walk from the gate, off the straight
+way when there is such a room. So you meet each gate first, see through it, and go back to look
+for its stone. No two gates on the floor bear the same sign.
+
+Like every floor here, the puzzle is new each time you come to the fifth floor.
+
 ### What a quest still needs
 
 A floor that forgets never takes what a [quest](quests.md) still needs. As you leave, three things
