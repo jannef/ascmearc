@@ -15,7 +15,7 @@ tags = ["fey", "breathing"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12
-hearing = 22
+ears = -5
 weight = 45000
 stats = { strength = 23, dexterity = 23, toughness = 23, intelligence = 22, willpower = 22, presence = 24 }
 base_hp = 39

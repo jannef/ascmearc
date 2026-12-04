@@ -14,7 +14,7 @@ vision = "low_light"
 sight = 8
 # Light on its feet, sharp of ear.
 footsteps = 50
-hearing = 5
+ears = 3
 weight = 4000
 size = "small"
 stats = { strength = 10, dexterity = 17, toughness = 5, intelligence = 1, willpower = 12, presence = 4 }

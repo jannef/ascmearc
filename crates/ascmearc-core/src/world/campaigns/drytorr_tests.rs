@@ -349,7 +349,7 @@ fn from_holtwic_to_the_top_and_the_hand_in_replays_exactly() {
         &mut replay,
         &format!(
             "move:N*8 move:E*11 move:NE move:N*3 move:E*11 quest_done:taken_under_the_hill \
-             ask:SE:quest-{ROWAN} xp:40000 levelup:auto"
+             ask:SE:quest-{ROWAN} xp:120000 levelup:auto"
         ),
     );
     assert_eq!(stage(&w, ROWAN), Some(Stage::Active));

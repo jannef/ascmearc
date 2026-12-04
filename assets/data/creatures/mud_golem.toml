@@ -14,7 +14,7 @@ tags = ["marsh-thing", "construct"]
 alignment = "neutral"
 sight = 6
 footsteps = 80
-hearing = 6
+ears = 3
 weight = 250000
 stats = { strength = 18, dexterity = 5, toughness = 20, intelligence = 1, willpower = 10, presence = 1 }
 base_hp = 18

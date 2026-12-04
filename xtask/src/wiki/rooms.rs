@@ -432,13 +432,13 @@ pub(super) fn teeming_dens(content: &Content) -> String {
         };
         let _ = writeln!(
             out,
-            "| {} | one per {} floor cells, {} to {} | {of} | {}% of the hearing threshold | {} \
+            "| {} | one per {} floor cells, {} to {} | {of} | a noise heard {} | {} \
              | {hoard} | {}% | {}% |",
             capital(&e.name),
             s.per_cells,
             s.min,
             s.max,
-            s.wake,
+            s.wake.name(),
             s.cry,
             s.themes.kind,
             s.themes.faction,

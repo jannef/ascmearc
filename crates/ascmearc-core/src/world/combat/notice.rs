@@ -149,9 +149,7 @@ pub(in crate::world) fn passive(
         sight::light_but(state, content, lights, p, eye, true, Some(other))
     };
     let brightness = i32::from(eye.perceive(cell).brightness());
-    let busy = (me.noticed.iter()).any(|(key, &seen)| {
-        *key != them.key && state.turn.saturating_sub(seen) <= rules.busy_turns
-    });
+    let busy = busy(state, rules, me, Some(&them.key));
     them.effective_stats(content).modifier(Stat::Dexterity)
         + them.skill_effect(content, Effect::Hide)
         + rules.distance(me.pos.chebyshev(p), beacon.is_some())
@@ -159,6 +157,19 @@ pub(in crate::world) fn passive(
         - beacon.unwrap_or(0)
         + if busy { rules.busy } else { 0 }
         + if them.waited { rules.still } else { 0 }
+}
+
+/// Whether watcher `me` is busy: it saw a hostile it noticed, other than `but`, within
+/// `busy_turns` turns. Noticing's and hearing's `busy` term.
+pub(in crate::world) fn busy(
+    state: &WorldState,
+    rules: &NoticeRules,
+    me: &Actor,
+    but: Option<&str>,
+) -> bool {
+    (me.noticed.iter()).any(|(key, &seen)| {
+        Some(key.as_str()) != but && state.turn.saturating_sub(seen) <= rules.busy_turns
+    })
 }
 
 /// At the start of creature `id`'s look: the entries of its set not refreshed for

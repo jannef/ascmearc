@@ -93,7 +93,7 @@ pub(super) fn mimic_bands(content: &Content) -> String {
              Dexterity {} + level ÷ 4, Willpower {} + 0.35 × level, rounded down; hit points {} × \
              level beyond Toughness; the slam one step up the dice ladder from the level's). The \
              first five levels are softer: Toughness and the hit points beyond it are {}, \
-             rounded. Every mimic: faction **{faction}**, speed {} (slow), sight {} cells in the dark, hearing \
+             rounded. Every mimic: faction **{faction}**, speed {} (slow), sight {} cells in the dark, ears \
              {}, intelligence and presence 2, never sleeps or is poisoned; its slam holds you by \
              the chance shown (Strength against the grip to break free), and its woody hide's \
              Protection is (level − 10) ÷ 8, rounded down (none below level 18). Experience by \
@@ -108,7 +108,7 @@ pub(super) fn mimic_bands(content: &Content) -> String {
             and_list(&cuts),
             def.speed,
             def.sight,
-            def.hearing.unwrap_or(0),
+            super::util::signed_or_zero(def.ears.unwrap_or(0)),
         );
     }
     out

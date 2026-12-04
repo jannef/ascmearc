@@ -27,8 +27,9 @@
 //! eyes"). The shadowy hide from the player's eyes only. Not seen, the actor is no one to look at
 //! (`ai.rs::nearest_in_sight`), and the creature is unaware of it ([`World::sees_now`], so
 //! surprised by its blow, and neither frightened by its war cry nor its intimidation); but it
-//! hears it as ever, and a noise from the cell of one it does not see is one to look into
-//! (`ai.rs::noise_to_look_into`), as is the cell it last saw it on. Come beside such a cell with
+//! hears it as ever (the hearing check, `world/turn/hearing.rs`: a noise whose maker it does not
+//! see), and goes to look where it placed it (`ai.rs::noise_to_look_into`), as at the cell it last
+//! saw it on. Come beside such a cell with
 //! a hostile it does not see on it, it strikes at it ([`World::strike_at_heard`], from
 //! `ai.rs::go_look`), at the same `[unseen]` `to_hit` as the player's blow at the unseen.
 //!

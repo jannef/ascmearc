@@ -20,7 +20,7 @@ range = 6
 spells = ["burning_hands", "spark"]
 opens_doors = true
 footsteps = 100
-hearing = 12
+ears = 0
 weight = 30000
 size = "small"
 stats = { strength = 11, dexterity = 12, toughness = 15, intelligence = 15, willpower = 16, presence = 10 }

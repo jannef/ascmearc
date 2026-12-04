@@ -24,7 +24,7 @@ spells = ["fear", "flame", "grave_spear"]
 mana = 130
 opens_doors = true
 footsteps = 70
-hearing = 12
+ears = 0
 weight = 50000
 stats = { strength = 30, dexterity = 24, toughness = 34, intelligence = 40, willpower = 36, presence = 36 }
 base_hp = 70

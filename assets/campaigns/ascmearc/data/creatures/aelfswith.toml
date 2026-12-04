@@ -32,7 +32,7 @@ spells = ["lightning_bolt", "frost", "rime", "magic_missile"]
 mana = 30
 opens_doors = true
 footsteps = 60
-hearing = 14
+ears = -1
 weight = 61000
 stats = { strength = 9, dexterity = 14, toughness = 13, intelligence = 18, willpower = 19, presence = 16 }
 base_hp = 26

@@ -23,7 +23,7 @@ sight = 4
 vitals = false
 mind = false
 footsteps = 10
-hearing = 6
+ears = 3
 weight = 400000
 stats = { strength = 22, dexterity = 6, toughness = 24, intelligence = 1, willpower = 10, presence = 1 }
 base_hp = 68

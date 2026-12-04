@@ -734,9 +734,10 @@ fn skill_affixes_raise_what_skills_give() {
     assert_eq!(before.1, 0, "no stealth trained");
     let boots = magic(&w, "leather_boots", &[("of_shadows", 30)], true);
     wear(&mut w, "feet", boots);
-    // Stealth at 30 (untrained, from 0) on its curve to 60 % at 100: 18 % quieter.
-    assert_eq!(quiet(&w), 18);
-    assert_eq!(loud(&w), before.0 * 82 / 100);
+    // Stealth at 30 (untrained, from 0) on its curve (+12 at 15, +16 at 100): Quiet +12, a
+    // term of the listener's hearing check; the step is as loud as ever.
+    assert_eq!(quiet(&w), 12);
+    assert_eq!(loud(&w), before.0);
     let stealth = w.content().skill_id("stealth").expect("stealth");
     assert_eq!(me(&w).mods(w.content()).skills(), [(stealth, 30)]);
     let item = me(&w).inventory.len() - 1;

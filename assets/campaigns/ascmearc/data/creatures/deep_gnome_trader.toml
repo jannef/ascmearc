@@ -26,7 +26,7 @@ budge = "off_post"
 sight = 12
 opens_doors = true
 footsteps = 35
-hearing = 10
+ears = 1
 weight = 40000
 stats = { strength = 18, dexterity = 17, toughness = 18, intelligence = 15, willpower = 15, presence = 13 }
 base_hp = 56

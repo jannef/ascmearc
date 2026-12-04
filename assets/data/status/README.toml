@@ -89,8 +89,8 @@
 #   auto_critical  true: its sufferer's blows that hit are criticals without the confirmation
 #              roll, and each such hit spends a degree (Savage, Sic 'em's)
 #   sleeps     true: a creature suffering it sleeps: it takes no turn and has seen no one (a
-#              sneak attack lands); noise at its hearing threshold times its den's `wake`, a
-#              blow, or a cry wakes it, which ends the status
+#              sneak attack lands); a noise it hears at its den's `wake` stage (any, outside a
+#              den), a blow, or a cry wakes it, which ends the status
 #   player_turns  with `sleeps`: the player asleep acts all the same, and then sleeps on for this
 #              many turns (a wait's price each) before they wake; a blow wakes them at once and
 #              gives back the turns not yet slept. 0 (default): that action wakes them

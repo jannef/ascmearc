@@ -26,7 +26,7 @@ spells = ["hex_of_weakness", "acid_arrow", "grave_breath"]
 mana = 18
 opens_doors = true
 footsteps = 50
-hearing = 18
+ears = -3
 weight = 55000
 stats = { strength = 14, dexterity = 12, toughness = 16, intelligence = 17, willpower = 20, presence = 16 }
 base_hp = 26

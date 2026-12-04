@@ -15,7 +15,7 @@ alignment = "neutral"
 vision = "darkvision"
 sight = 12
 footsteps = 60
-hearing = 10
+ears = 1
 weight = 6000000
 stats = { strength = 40, dexterity = 25, toughness = 40, intelligence = 36, willpower = 39, presence = 36 }
 base_hp = 427

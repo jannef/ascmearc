@@ -334,6 +334,8 @@ fn the_strain_passes_by_the_clock_however_it_is_cut() {
 fn three_quick_prayers_are_answered_without_a_draw_and_then_the_god_is_tired() {
     let mut w = priest(1);
     devout(&mut w, 1000);
+    // Nobody about to hear the prayers (a hearing check draws).
+    crate::test_support::alone(&mut w);
     let rng = draws(&w);
     for n in 1..=3 {
         hurt(&mut w);

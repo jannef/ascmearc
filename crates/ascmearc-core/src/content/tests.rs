@@ -516,8 +516,8 @@ fn creature_skills_must_exist_and_the_player_lists_none() {
             "creature `deer`: skills: unknown skill `tracking`",
         ),
         (
-            "hearing = 10\nweight = 70000",
-            "hearing = 10\nweight = 70000\nskills = { stealth = 5 }",
+            "ears = 1\nweight = 70000",
+            "ears = 1\nweight = 70000\nskills = { stealth = 5 }",
             "the player's skills come from their race and class",
         ),
     ] {

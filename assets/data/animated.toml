@@ -22,7 +22,7 @@ faction = "animated"
 tags = ["animated", "construct"]
 vision = "darkvision"
 sight = 8
-hearing = 10
+ears = 1
 # Nothing lives in it to sicken, no blood or breath to carry poison, no blood to bleed.
 immune = ["diseased", "poisoned", "bleeding"]
 

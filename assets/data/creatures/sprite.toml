@@ -15,7 +15,7 @@ vision = "low_light"
 sight = 12
 combat = "ranged"
 range = 8
-hearing = 14
+ears = -1
 weight = 1500
 size = "small"
 stats = { strength = 8, dexterity = 14, toughness = 5, intelligence = 11, willpower = 11, presence = 13 }

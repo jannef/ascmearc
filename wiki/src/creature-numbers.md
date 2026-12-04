@@ -133,8 +133,8 @@ The creatures with a sharp eye, those that lurk, and those whose sneak attack is
   normal action takes it.
 - **[Sight](sight.md)** is how far it sees, with which [vision](vision.md), under the same
   [light](light.md#what-light-is) as you.
-- **[Hearing](hearing.md)** is the faintest sound it notices. Lower hears more, and its
-  [listen skill](skills.md#skill-listen) is counted in.
+- **[Listen](hearing.md#the-hearing-check)** is what it adds to its hearing checks: its ears
+  plus its [listen skill](skills.md#skill-listen). Higher hears more. A deaf one hears nothing.
 - **[Footsteps](hearing.md#what-makes-noise)** is how loud its steps are on normal ground. Other
   terrain makes them louder or softer (see [Hearing](hearing.md)).
 - The second table gives its weight, its size, and its

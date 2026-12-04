@@ -21,7 +21,20 @@ fn content_with_bolt(body: &str) -> Arc<Content> {
          level = 6\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n{body}\n"
     );
     files.insert("data/spells/arcane_bolt.toml", &text);
+    // A deaf kobold: no hearing check draws on the stream counts.
+    let kobold = include_str!("../../../../../assets/data/creatures/kobold.toml");
+    files.insert(
+        "data/creatures/kobold.toml",
+        &kobold.replacen("ears = -2\n", "", 1),
+    );
     Arc::new(Content::load(&files).expect("the spell loads"))
+}
+
+/// Only the player and `target` (a deaf kobold) left on the level: no one else hears the casting
+/// (a hearing check draws).
+fn only(w: &mut World, target: ActorId) {
+    let player = w.state.player;
+    w.state.actors.retain(|&id, _| id == player || id == target);
 }
 
 /// A level-18 wizard (Arcane bolt) with `content`.
@@ -351,6 +364,7 @@ fn the_rung_is_the_count_of_rungs_the_score_reaches() {
 fn a_cast_at_every_rung_draws_the_dice_of_that_rung() {
     let mut w = wizard(content_with_bolt(LADDER_BOLT));
     let target = kobold(&mut w, 2, 10_000);
+    only(&mut w, target);
     for score in [10, 13, 16, 19] {
         scores(&mut w, &[(Stat::Intelligence, score)]);
         let roll: crate::dice::Roll = own_roll(&w).parse().expect("a roll");
@@ -409,6 +423,7 @@ fn a_reroll_draws_once_more_per_die_it_sends_back_and_never_twice() {
     w.player_mut().talents.take("sure_hand", None);
     scores(&mut w, &[(Stat::Intelligence, 13)]);
     let target = kobold(&mut w, 2, 10_000);
+    only(&mut w, target);
     let roll: crate::dice::Roll = own_roll(&w).parse().expect("a roll");
     let (mut ones, mut low) = (0, 0);
     for _ in 0..300 {

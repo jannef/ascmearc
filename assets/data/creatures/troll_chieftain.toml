@@ -18,7 +18,7 @@ vision = "darkvision"
 sight = 10
 opens_doors = true
 footsteps = 160
-hearing = 12
+ears = 0
 weight = 450000
 stats = { strength = 30, dexterity = 17, toughness = 31, intelligence = 11, willpower = 17, presence = 12 }
 base_hp = 245

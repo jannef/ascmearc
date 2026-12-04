@@ -8,12 +8,12 @@
 //! last turn, for one that died or stepped out of sight; asked of `SeenActor::has_tag`, so a
 //! reflection draws no breath), the terrain of a cell as the player sees or remembers it, where
 //! the player looks from, and the sounds the player heard from sources they do not see
-//! (`PerceptionView::sounds`: a kind, a volume, and a rough place, never who made it). There is
+//! (`PerceptionView::sounds`: a kind, a volume, and the cell the hearing check placed it on, never who made it). There is
 //! no trigger that reads the world, so nothing hidden can sound.
 //!
 //! **The places** are the cells the events name (where a step went, the door, where a blow
 //! landed, a spell's origin for its cast and its centre or its bolt's end after), and a heard
-//! sound's rough place, each as cells from where the player looks from.
+//! sound's placed cell, each as cells from where the player looks from.
 //!
 //! **The moments** are the presentation's (`ui/moments.rs`): a blow when it lands, a death with
 //! the blow that caused it, a launch when its missile leaves, a spell's phases at the starts of
@@ -91,8 +91,8 @@ pub fn happenings(game: &Game, motion: bool, known: &mut Known) -> Vec<Perceived
         }
     }
     if map.answers(Trigger::Heard) {
-        // What was heard from sources the player does not see: the kind, the volume, the rough
-        // place. When the turn is shown.
+        // What was heard from sources the player does not see: the kind, the volume, the placed
+        // cell. When the turn is shown.
         for sound in view.sounds() {
             let happening = (Happening::new(Trigger::Heard))
                 .word(Key::Heard, sound.kind.name())

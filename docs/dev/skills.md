@@ -103,7 +103,7 @@ whatever it does; Music is `kind = "rules"` (no abilities-menu row). Tests:
 (the actor's skills plus what magic items' skill affixes and talents add, Skill focus's chosen
 skill and Master of none's every one, `Skills::effect_with`), never
 `Skills::effect` directly. Each effect is read in one place: Dodge in
-`Actor::defence`, quiet in `noise::noise`, hearing in `Actor::hearing`, burden in
+`Actor::defence`, quiet in the hearing check (`world/turn/hearing.rs`), listen in `Actor::listen`, burden in
 `World::burdened` (`Burden::slow_eased`), travel in `World::step_price`, bargain (Negotiation,
 #666) in `world/people/shop.rs`, identify (Appraise; trained at all, below) in
 `world/skills/appraise.rs`, kick (athletics: Strength for kicking a door in) in `World::kick_door`, speed

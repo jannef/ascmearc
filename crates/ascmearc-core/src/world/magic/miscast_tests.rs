@@ -279,12 +279,15 @@ fn a_noise_is_heard_and_a_zone_is_laid() {
     let spell = c.spell_id("spark").expect("spark");
     let me = w.state.player().clone();
     let cast = super::cast::Cast::by_creature(&me, &c, (spell, c.spell(spell)));
-    w.state
-        .actors
-        .get_mut(&k)
-        .expect("the kobold")
-        .heard
-        .clear();
+    let listen = c.skill_id("listen").expect("listen");
+    let kobold = w.state.actors.get_mut(&k).expect("the kobold");
+    kobold.heard.clear();
+    // Sharp of ear: it hears the thunder on any roll.
+    let trained = crate::skills::Trained {
+        value: 200,
+        marks: 0,
+    };
+    kobold.skills = [(listen, trained)].into_iter().collect();
     let thunder = entry(&c, "thunder");
     w.miscast(player, &cast, Aim::Player(None), &thunder, &mut Vec::new());
     assert!(!w.state.actors[&k].heard.is_empty(), "the kobold heard it");

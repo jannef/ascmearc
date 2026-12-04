@@ -1348,10 +1348,10 @@ the effects' own law, the Music row still scaling it. Presentation only: no rule
   (alive, going about his routine, `Mind::is_calm`, able to act, not `Effects::helpless`:
   asleep, flat-footed, or held where he stands, #2489, and beside or on his instrument's terrain)
   is a noise of the cue's `loudness` at the instrument, carried by `noise::propagate` as any
-  noise (round corners, through doors' `muffle`, never through solid walls) and heard when it
-  reaches the player's cell at their hearing (`Actor::hearing`, the listen skill and Keen ears
-  counted). A `Played` is the piece, the instrument's cell, the `Volume` (as a heard sound's,
-  by how far it is above the hearing), and whether the player sees the instrument; the
+  noise (round corners, through doors' `muffle`, never through solid walls) and heard at the
+  stage `noise::steady` gives it (the hearing check's terms with the middle roll of 2d12, no
+  draw: `docs/dev/hearing.md` "The hearing check"). A `Played` is the piece, the instrument's
+  cell, that `Volume`, and whether the player sees the instrument; the
   loudest first. It makes no noise anyone else hears, wakes no one, gives no message, and stops
   no rest (`the_organ_is_no_news_and_changes_nothing`: the same run with the cue removed plays
   to the same state hash). Killed, gone off his post (no organ beside him), out of his

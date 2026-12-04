@@ -20,7 +20,7 @@ range = 7
 spells = ["haste", "fireball", "lightning_bolt", "magic_missile"]
 opens_doors = true
 footsteps = 80
-hearing = 14
+ears = -1
 weight = 70000
 stats = { strength = 18, dexterity = 16, toughness = 22, intelligence = 18, willpower = 21, presence = 14 }
 base_hp = 30

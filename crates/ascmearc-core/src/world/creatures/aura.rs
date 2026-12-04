@@ -86,7 +86,7 @@ impl World {
                 };
                 let hear = noise::hearers(&self.state, &content, voice);
                 (near.into_iter())
-                    .filter(|a| hear.iter().any(|(h, _)| h == a))
+                    .filter(|a| hear.iter().any(|h| h.id == *a))
                     .collect()
             }
             None => {

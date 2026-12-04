@@ -41,7 +41,7 @@ glyph = "@"
 fg = "#ffffff"
 weight = 70000
 footsteps = 50
-hearing = 10
+ears = 1
 
 [[creature]]
 id = "sage"
@@ -541,14 +541,12 @@ fn mutters_are_heard_with_their_words_and_seen_with_the_speaker() {
         "a seen voice is no sound"
     );
     assert_eq!(w.state().actors[&ActorId(1)].talk.muttered, 4);
-    // Four cells off it is faint: no words.
+    // Four cells off it still arrives; this content has no hearing check, so it is heard loud,
+    // words and all (a faint hearing loses them: `talk.rs::say_mutters`).
     let (_, said) = mutters("faint", 1);
     assert_eq!(said.len(), 1, "{said:?}");
-    assert!(
-        said[0].starts_with("You faintly hear a voice to the "),
-        "{said:?}"
-    );
-    assert!(said[0].ends_with('.') && !said[0].contains('"'));
+    assert!(said[0].starts_with("You hear a voice to the "), "{said:?}");
+    assert!(said[0].contains('"'), "{said:?}");
     // Six cells off, beyond earshot, nobody mutters.
     let (w, said) = mutters("far", 5);
     assert!(said.is_empty(), "{said:?}");

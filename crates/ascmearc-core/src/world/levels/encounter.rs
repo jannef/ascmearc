@@ -827,8 +827,8 @@ impl World {
     }
 
     /// The resting player's lookout (gameplay stream, two draws; #807): whether they wake in
-    /// time. By ear alone: Willpower modifier + talents' Willpower checks + their hearing
-    /// (Listen's `hearing` and Keen ears, as [`crate::world::Actor::hearing`] reads them, at most
+    /// time. By ear alone: Willpower modifier + talents' Willpower checks + their Listen
+    /// ([`crate::world::Actor::listen`]: Listen's `listen`, their ears, and Keen ears; at most
     /// [`crate::skills::MAX_ENCOUNTER_BONUS`]; none for the deaf) + Alert's `notice`, against
     /// `difficulty` + the lead type's `stalk` + the rain (neither cover nor the dark hides a
     /// sound). Marks Listen's `hear`.
@@ -844,11 +844,8 @@ impl World {
         let lead = content.creature(lead);
         let player = self.state.player();
         let talents = player.talent_mods(&content);
-        let ears = match player.hearing(&content) {
-            Some(_) => (player.skill_effect(&content, Effect::Hearing) + talents.senses.hearing)
-                .clamp(0, crate::skills::MAX_ENCOUNTER_BONUS),
-            None => 0,
-        };
+        let ears =
+            (player.listen(&content)).map_or(0, |l| l.min(crate::skills::MAX_ENCOUNTER_BONUS));
         let rain = match here.weather {
             Weather::Rain => c.rain,
             Weather::HeavyRain => c.heavy_rain,

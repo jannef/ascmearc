@@ -165,13 +165,16 @@ pub(super) fn sneak_sources(content: &Content) -> String {
 /// The skill values the ladders show.
 const LADDER_VALUES: [u16; 13] = [1, 10, 25, 50, 75, 100, 125, 150, 175, 200, 250, 300, 400];
 
-/// What Initiative and Stealth's hide give by value: the check's bonus, the extra time spared
-/// and what the Surprised action then costs, and Hide on the noticing check.
+/// What Initiative, Stealth, and Listen give by value: the check's bonus, the extra time spared
+/// and what the Surprised action then costs, Hide on the noticing check, Quiet and Listen on the
+/// hearing check.
 pub(super) fn surprise_ladders(content: &Content) -> String {
     let columns = [
         (Effect::Initiative, "your check"),
         (Effect::SurpriseEase, "extra time spared"),
         (Effect::Hide, "Hide"),
+        (Effect::Quiet, "Quiet"),
+        (Effect::Listen, "Listen"),
     ];
     let found: Vec<_> = (columns.iter())
         .filter_map(|&(e, what)| benefit(content, e).map(|b| (e, what, b)))

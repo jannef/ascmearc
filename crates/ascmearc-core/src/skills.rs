@@ -76,8 +76,11 @@ pub const MAX_LEARNING: i32 = crate::content::MAX_SPELL_LEVEL as i32;
 /// The most cells farther a search may reach than the cells around the searcher.
 pub const MAX_SEARCH_REACH: i32 = 2;
 
-/// The most a skill adds to a hider's side of a watcher's noticing check (Hide).
+/// The most a skill adds to a hider's side of a watcher's noticing check (Hide), or a mover's
+/// side of a listener's hearing check (Quiet).
 pub const MAX_HIDE_BONUS: i32 = 20;
+/// The most a skill adds to a listener's hearing check (Listen).
+pub const MAX_LISTEN_BONUS: i32 = 20;
 /// The most a skill adds to an overworld encounter's lookout, stalk, or evade.
 pub const MAX_ENCOUNTER_BONUS: i32 = 20;
 /// The most a skill adds to stealing from someone.
@@ -159,11 +162,11 @@ impl SkillKind {
 pub enum Effect {
     /// A bonus to Defence in the Dodge category, whose bonuses add up.
     Dodge,
-    /// Percent less noise from the actor's steps and doors (`noise::noise`).
+    /// Points on the mover's side of a listener's hearing check for its steps and doors (Quiet,
+    /// `world/turn/hearing.rs`).
     Quiet,
-    /// How much fainter a sound the actor hears: its hearing threshold, that much lower (never
-    /// below 1).
-    Hearing,
+    /// Points added to the actor's own hearing checks (Listen, `world/turn/hearing.rs`).
+    Listen,
     /// Points added to an active search for hidden features (`world/skills/search.rs`).
     Search,
     /// Cells farther a search reaches than the cells around the searcher.
@@ -327,9 +330,8 @@ impl Effect {
     /// The largest value a benefit of this effect may reach: the percent effects at most 100.
     pub const fn max(self) -> i32 {
         match self {
-            Effect::Dodge | Effect::Hearing => MAX_VALUE as i32,
-            Effect::Quiet
-            | Effect::Burden
+            Effect::Dodge => MAX_VALUE as i32,
+            Effect::Burden
             | Effect::Travel
             | Effect::Wade
             | Effect::Footing
@@ -350,7 +352,8 @@ impl Effect {
             Effect::Ward => MAX_WARD_BONUS,
             Effect::Learn => MAX_LEARNING,
             Effect::Decipher => MAX_DECIPHER_BONUS,
-            Effect::Hide => MAX_HIDE_BONUS,
+            Effect::Hide | Effect::Quiet => MAX_HIDE_BONUS,
+            Effect::Listen => MAX_LISTEN_BONUS,
             Effect::Lookout | Effect::Stalk | Effect::Evade => MAX_ENCOUNTER_BONUS,
             Effect::Steal => MAX_STEAL_BONUS,
             Effect::Feint => MAX_FEINT_BONUS,
@@ -590,7 +593,7 @@ pub struct Benefit {
 }
 
 /// A benefit as data writes it: `{ effect = "dodge", steps = [20, 40], every = 25 }` or
-/// `{ effect = "quiet", curve = [[0, 0], [100, 60]] }`.
+/// `{ effect = "listen", curve = [[0, 0], [100, 8]] }`.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct BenefitSpec {
@@ -710,7 +713,7 @@ impl Effect {
         match self {
             Effect::Dodge => "dodge",
             Effect::Quiet => "quiet",
-            Effect::Hearing => "hearing",
+            Effect::Listen => "listen",
             Effect::Search => "search",
             Effect::SearchReach => "search_reach",
             Effect::Spot => "spot",
@@ -1150,7 +1153,7 @@ mod tests {
             [0, 19, 20, 39, 40, 99, 100, 124, 125, 150, 200].map(at),
             [0, 0, 1, 1, 2, 4, 5, 5, 6, 7, 9]
         );
-        // Listen: one per 10.
+        // One per 10 points.
         let listen = steps(&[], Some(10));
         assert_eq!([0, 9, 10, 55, 100].map(|v| listen.at(v)), [0, 0, 1, 5, 10]);
         // Steps alone stop at the last.
@@ -1199,7 +1202,7 @@ mod tests {
                 "must rise",
             ),
             (
-                "{ effect = \"quiet\", curve = [[0, 0], [100, 120]] }",
+                "{ effect = \"burden\", curve = [[0, 0], [100, 120]] }",
                 "within 0 to 100",
             ),
             (

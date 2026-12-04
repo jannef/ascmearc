@@ -668,7 +668,7 @@ and are **dev-only**.
   traps over them.
 - `light`: perceived brightness of visible cells as a digit, `0` dark to `9` fully lit or
   brighter.
-- `sound`: heard sounds at their rough places over the view: `f` footsteps, `o`/`c` a door
+- `sound`: heard sounds on the cells the player's hearing checks placed them, over the view: `f` footsteps, `o`/`c` a door
   opening/closing, `x` fighting, `b` a bowstring, `m` chanting, `k` banging (a door kicked), `d`
   digging, `v` a voice, `h` a howl, `r` a roar (a dragon's breath), a creature's cries `z`
   buzzing, `g` giggling, `s` a hiss, `l` a rattle, `y` a scream, `w` a wail, `j` a crash of

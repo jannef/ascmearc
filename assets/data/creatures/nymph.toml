@@ -26,7 +26,7 @@ spells = ["mesmerise", "magic_missile"]
 mana = 25
 opens_doors = true
 footsteps = 15
-hearing = 18
+ears = -3
 weight = 50000
 stats = { strength = 17, dexterity = 16, toughness = 21, intelligence = 23, willpower = 23, presence = 25 }
 base_hp = 27

@@ -3,8 +3,8 @@
 //! takes no turn ([`World::slumbers`], at the top of `creature_turn`) and is unaware of everyone
 //! (`ambush.rs`: a sneak attack lands). Nothing wakes it with time; it wakes when
 //!
-//! - **a noise** reaches it ([`World::spread_noise`], where every noise is heard): at least its hearing
-//!   threshold × its den's `wake` percent (100 % outside a den) where it lies;
+//! - **a noise** it hears ([`World::spread_noise`], `world/turn/hearing.rs`, where every noise is
+//!   heard) at its den's `wake` stage or louder (`"loud"`; any stage outside a den);
 //! - **a blow** or any other harm leaves it alive (`fight.rs::hurt`);
 //! - a neighbour's **cry**: a sleeper that wakes cries out at once (a voice of its den's `cry`
 //!   loudness where it lies, through [`World::make_noise_at`]; none outside a den), which may
@@ -24,7 +24,7 @@
 use crate::content::ActionKind;
 use crate::lang::Msg;
 use crate::msg;
-use crate::noise::{self, Act, Heard, Noise, VOICE_NOISE};
+use crate::noise::{Act, VOICE_NOISE, Volume};
 use crate::world::combat::fight;
 use crate::world::{ActorId, World};
 
@@ -102,44 +102,18 @@ impl World {
         Some(wait.saturating_mul(times))
     }
 
-    /// `noise` is heard on the current level: everyone it reaches loudly enough keeps it in
-    /// their [`crate::world::Actor::heard`] list, and the sleepers it is loud enough for wake.
-    pub(in crate::world) fn spread_noise(&mut self, noise: Noise) {
-        let hearers = noise::hearers(&self.state, &self.content, noise);
-        let mut woken = Vec::new();
-        for (id, loudness) in hearers {
-            if let Some(actor) = self.state.actors.get_mut(&id) {
-                actor.heard.push(Heard {
-                    kind: noise.kind,
-                    at: noise.at,
-                    loudness,
-                });
-            }
-            if self.wakes_to(id, loudness) {
-                woken.push(id);
-            }
-        }
-        for id in woken {
-            self.wake(id);
-        }
-    }
-
-    /// Whether sleeper `id` wakes to a noise `loudness` loud where it lies: at least its
-    /// hearing threshold × its den's `wake` percent.
-    fn wakes_to(&self, id: ActorId, loudness: u16) -> bool {
+    /// Whether sleeper `id` wakes to a noise it heard at stage `volume`: at its den's `wake`
+    /// stage or louder (any stage outside a den).
+    pub(in crate::world) fn wakes_to(&self, id: ActorId, volume: Volume) -> bool {
         if !self.asleep(id) {
             return false;
         }
         let Some(actor) = self.state.actors.get(&id) else {
             return false;
         };
-        let Some(threshold) = actor.hearing(&self.content) else {
-            return false;
-        };
         let level = self.state.current();
         let here = level.effects_at(&self.content, actor.pos);
-        let percent = u64::from(here.swarm().map_or(100, |s| s.wake));
-        u64::from(loudness) * 100 >= u64::from(threshold) * percent
+        volume >= here.swarm().map_or(Volume::Faint, |s| s.wake)
     }
 
     /// Actor `id` wakes, if it sleeps: its sleep ends, the player is told if they see it, and it

@@ -796,17 +796,14 @@ fn listening_world(map: &str) -> World {
     let creatures = CREATURES
         .replacen(
             "fg = \"#ffffff\"",
-            "fg = \"#ffffff\"\nfootsteps = 60\nhearing = 10",
+            "fg = \"#ffffff\"\nfootsteps = 60\nears = 1",
             1,
         )
         .replace(
             "faction = \"vermin\"\n\n",
-            "faction = \"vermin\"\nhearing = 5\n\n",
+            "faction = \"vermin\"\nears = 3\n\n",
         )
-        .replace(
-            "faction = \"wildlife\"",
-            "faction = \"wildlife\"\nhearing = 5",
-        );
+        .replace("faction = \"wildlife\"", "faction = \"wildlife\"\nears = 3");
     let mut files = files();
     files.insert("data/creatures.toml", &creatures);
     files.insert(
@@ -846,69 +843,33 @@ fn creatures_with_enemies_go_to_look_where_they_heard_something_unseen() {
 }
 
 #[test]
-fn line_of_sight_to_noises_is_computed_lazily_with_the_same_answers() {
-    // A rat west of a pillar in a hall wider than its sight: noises near, far, hidden, and out
-    // of reach. Each answer is the one a full-radius line of sight gives, and a list of two is
-    // its newest noise if that one is to look into, else the older one (the sweep widened).
-    let mut w = listening_world(
-        "##########################\n#........................#\n\
-         #.r.#.@..................#\n#.d.#....................#\n\
-         #........................#\n##########################\n",
-    );
-    let rat = ActorId(1);
-    let (from, radius, cells) = {
-        let state = w.state();
-        let content = &w.content;
-        let me = &state.actors[&rat];
-        let radius =
-            crate::sight::sight_radius(state, content, content.creature(me.creature).sight);
-        let level = state.current();
-        let cells: Vec<Pos> = (0..level.height())
-            .flat_map(|y| (0..level.width()).map(move |x| Pos::new(x, y)))
-            .collect();
-        (me.pos, radius, cells)
-    };
-    let full = {
-        let level = w.state.current();
-        let stops = level.sight_stops(&w.content, from, w.state.time);
-        crate::sight::LineOfSight::compute(from, radius, stops)
-    };
-    let heard = |at| crate::noise::Heard {
+fn a_creature_looks_into_the_newest_noise_whose_maker_it_did_not_see() {
+    let w = listening_world("##########\n#.r..@...#\n#.d......#\n##########\n");
+    let (rat, deer) = (ActorId(1), ActorId(2));
+    let heard = |x, seen| crate::noise::Heard {
         kind: crate::noise::SoundKind::Footsteps,
-        at,
+        at: Pos::new(x, 1),
+        source: Pos::new(x + 1, 1),
         loudness: 1,
+        volume: crate::noise::Volume::Faint,
+        seen,
     };
-    let mut alone = Vec::new();
-    let (mut seen, mut beyond) = (0, 0);
-    for &at in &cells {
-        let got = w.noise_to_look_into(rat, &[heard(at)]);
-        let World {
-            state,
-            content,
-            lights,
-            ..
-        } = &mut w;
-        let me = &state.actors[&rat];
-        let eye = me.eyes(
-            content,
-            &content.vision_profiles()[content.creature(me.creature).vision],
-        );
-        let sees = crate::sight::sees(state, content, lights, &full, &eye, at);
-        assert_eq!(got, (!sees).then_some(at), "{at:?}");
-        seen += usize::from(sees);
-        beyond += usize::from(at.dist2(from) > crate::fov::radius2(radius));
-        alone.push(got);
-    }
-    assert!(
-        seen > 0 && beyond > 0,
-        "the hall has cells seen and out of reach"
+    // Its guessed cell, never the source.
+    assert_eq!(
+        w.noise_to_look_into(rat, &[heard(5, false)]),
+        Some(Pos::new(5, 1))
     );
-    for (i, &old) in cells.iter().enumerate() {
-        for (j, &new) in cells.iter().enumerate() {
-            let got = w.noise_to_look_into(rat, &[heard(old), heard(new)]);
-            assert_eq!(got, alone[j].or(alone[i]), "{old:?} then {new:?}");
-        }
-    }
+    // The newest unseen one; one whose maker it saw is nothing to look into.
+    let both = [heard(4, false), heard(6, false)];
+    assert_eq!(w.noise_to_look_into(rat, &both), Some(Pos::new(6, 1)));
+    let newest_seen = [heard(4, false), heard(6, true)];
+    assert_eq!(
+        w.noise_to_look_into(rat, &newest_seen),
+        Some(Pos::new(4, 1))
+    );
+    assert_eq!(w.noise_to_look_into(rat, &[heard(6, true)]), None);
+    // Wildlife does not care.
+    assert_eq!(w.noise_to_look_into(deer, &[heard(5, false)]), None);
 }
 
 #[test]
@@ -920,7 +881,7 @@ fn a_fight_out_of_sight_is_heard() {
     assert!(
         messages(&w)
             .iter()
-            .any(|m| m == "You hear fighting to the south."),
+            .any(|m| m.starts_with("You hear fighting to the south")),
         "{:?}",
         messages(&w)
     );

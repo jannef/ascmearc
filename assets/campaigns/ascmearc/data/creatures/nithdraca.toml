@@ -28,7 +28,7 @@ sight = 16
 combat = "dragon"
 glow = 0.35
 footsteps = 220
-hearing = 16
+ears = -2
 weight = 6000000
 stats = { strength = 40, dexterity = 22, toughness = 40, intelligence = 30, willpower = 38, presence = 36 }
 base_hp = 640

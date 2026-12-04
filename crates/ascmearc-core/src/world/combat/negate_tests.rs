@@ -40,7 +40,7 @@ fg = "#808080"
 faction = "vermin"
 vision = "normal"
 sight = 6
-hearing = 20
+ears = -4
 weight = 2000
 base_hp = 100
 stats = { strength = 10 }

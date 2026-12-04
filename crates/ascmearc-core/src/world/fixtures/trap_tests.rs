@@ -47,7 +47,7 @@ name = "you"
 glyph = "@"
 fg = "#ffffff"
 weight = 70000
-hearing = 10
+ears = 1
 
 [[creature]]
 id = "dummy"
@@ -65,7 +65,7 @@ glyph = "k"
 fg = "#60a040"
 weight = 20000
 faction = "kobolds"
-hearing = 5
+ears = 3
 sight = 3
 base_hp = 1000
 "##;

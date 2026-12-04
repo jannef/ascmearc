@@ -19,7 +19,7 @@ alignment = "evil"
 vision = "darkvision"
 sight = 10
 footsteps = 15
-hearing = 12
+ears = 0
 weight = 600
 size = "small"
 stats = { strength = 13, dexterity = 18, toughness = 14, intelligence = 16, willpower = 22, presence = 16 }

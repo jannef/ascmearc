@@ -103,8 +103,9 @@ the one test: a creature does not see an invisible actor (the player under the p
 unseen, an invisible duergar to the player's allies) unless it is Seeing (`sees_unseen`) or
 has no eyes (`Content::has_eyes`); the shadowy hide from the player only. It is read by
 `ai.rs::nearest_in_sight` (no one to look at), `surprise.rs::sees_now` (so unaware: surprised by
-the blow, not frightened by a war cry or intimidation), and `ai.rs::noise_to_look_into` (a noise
-from such an actor's cell is looked into though the cell is in sight). `ai.rs::go_look` asks
+the blow, not frightened by a war cry or intimidation), and the hearing check (`world/turn/hearing.rs`:
+a noise of such an actor's is not seen, so it is checked and placed, and `ai.rs::noise_to_look_into`
+looks into the cell it was placed on, in sight or not). `ai.rs::go_look` asks
 `World::strike_at_heard` first: beside the spot it looks into (a noise's, or where it last saw
 them) with a hostile it does not see on it, it attacks it in melee, and `at_the_unseen` puts the
 same `[unseen]` `to_hit` on that blow. **The player's fading**: a duergar character's racial

@@ -518,7 +518,7 @@ pub use steal::StealRules;
 pub use stipend::StipendRules;
 pub use stock::{Profession, Stock, StockGroup, StockMaterial};
 pub use summon::Summon;
-pub use surprise::{NoticeRules, SurpriseRules};
+pub use surprise::{HeardRules, NoticeRules, SurpriseRules};
 pub use sway::{Reel, SwayMotion, ViewSway, Waver};
 pub use swim::SwimRules;
 pub use tag::{TAG_TARGET, spoken};

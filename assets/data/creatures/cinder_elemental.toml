@@ -17,7 +17,7 @@ vision = "normal"
 light = "brazier"
 glow = 0.45
 footsteps = 60
-hearing = 10
+ears = 1
 weight = 100000
 stats = { strength = 20, dexterity = 14, toughness = 22, intelligence = 4, willpower = 16, presence = 10 }
 base_hp = 48

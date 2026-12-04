@@ -173,16 +173,17 @@ Sleep (`world/creatures/den.rs`): a creature whose effects include a status with
 - `creature_turn` first asks `World::slumbers`: a sleeper's turn is a wait (× `stride::STRIDE`
   while the player rests), its `heard` cleared; it never reaches `coarse_turn` or `decide`.
 - `World::unaware` (`ambush.rs`) is true for a sleeper whatever it sees: a sneak attack lands.
-- `World::spread_noise` is where every noise is heard (`make_noise_at` and `sound_at` call it;
-  `noise::hearers` decides who hears): each hearer keeps the `Heard`, then each sleeper among them
-  wakes when `loudness × 100 ≥ threshold × percent` (`wakes_to`): `percent` its den's `wake`
-  (`Here::swarm`, the room's only; 100 outside a den).
+- `World::spread_noise` (`world/turn/hearing.rs`) is where every noise is heard (`make_noise_at`
+  and `sound_at` call it; `noise::hearers` decides who it reaches, the hearing check who hears:
+  `docs/dev/hearing.md` "The hearing check"): each hearer keeps the `Heard`, then each sleeper among
+  them wakes when it heard it at its den's `wake` stage or louder (`wakes_to`; `Here::swarm`, the
+  room's only; any stage outside a den).
 - `World::hurt`: harm that leaves an actor alive (spared or not) wakes it.
 - `World::wake`: removes the sleep status (not through `ended`; the player woken is told the
   status's `end`, "You wake up."), says "The <creature> wakes up." if the player's last perception sees its
   cell, and cries: `make_noise_at(id, Act::Mutter, cry × 100 / VOICE_NOISE)` (a voice of `cry`,
   scaled by the room like any noise), which recurses into `spread_noise`. Each sleeper wakes once,
-  so the cascade ends; it is deterministic (hearers in actor order, no draws).
+  so the cascade ends; it is deterministic (hearers in actor order, each hearing check a keyed draw).
 
 Sleepers are ordinary hostile actors otherwise: `hostiles_here` counts them toward the spawn cap,
 a kill is `kill_hostile`, the status is saved and hashed with the actor. The `bench-turns` `delf`

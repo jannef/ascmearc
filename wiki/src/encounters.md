@@ -119,7 +119,7 @@ needs no enemy within three cells of you.
 [Resting](resting.md#how-resting-works) on the overworld is not safe either. Each hour of rest has
 a quarter of the chance an hour's travel on that land has. Asleep, you keep no watch but your
 ears. Your check is your [Willpower](stats.md#stat-willpower) [modifier](stats.md#modifiers) plus
-your [hearing](hearing.md) ([Listen](skills.md#skill-listen) and
+your [Listen](hearing.md#the-hearing-check) (your ears, the [Listen](skills.md#skill-listen) skill, and
 [Keen ears](talents-exploring.md#talent-keen-ears)) plus [Alert](talents-exploring.md#talent-alert). It needs the
 difficulty plus their stalk plus the rain; neither cover nor the dark hides a sound.
 

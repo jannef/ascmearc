@@ -39,7 +39,8 @@
 #            with sleepers (status/ `sleeps`: Asleep) drawn by the floor's danger from the
 #            branch's population (hostile types, no uniques), and their hoard.
 #            { per_cells, min, max }: one sleeper per `per_cells` floor cells, `min` to `max`;
-#            `wake`: a noise wakes a sleeper at this percent of its hearing threshold;
+#            `wake`: a noise wakes a sleeper heard at this stage or louder ("faint",
+#            "clear", "loud"; data/surprise.toml [heard]);
 #            `cry`: how loud a waking sleeper cries out, which may wake the next
 #            (at most 300, the loudest noise); `loot_level`: the hoard is this many item levels
 #            above the floor's; `per_sleepers`: the hoard holds one thing (an item, or a corpse

@@ -24,7 +24,7 @@ spells = ["curse_of_sloth", "rime", "frost"]
 mana = 70
 opens_doors = true
 footsteps = 30
-hearing = 18
+ears = -3
 weight = 60000
 stats = { strength = 25, dexterity = 20, toughness = 29, intelligence = 31, willpower = 35, presence = 31 }
 base_hp = 52

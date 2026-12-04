@@ -318,30 +318,19 @@ fn stained(v: &Viewing, seeing: &Seeing, stains: &BTreeMap<Pos, Stain>) -> Vec<P
         .collect()
 }
 
-/// Sounds the player heard whose source they do not see, placed roughly.
+/// Sounds the player heard whose source they do not see, each on the cell their hearing check
+/// placed it (`world/turn/hearing.rs`).
 fn heard(
     v: &Viewing,
     seeing: &Seeing,
     concealed: &[crate::world::Concealed],
 ) -> Vec<PerceivedSound> {
-    let (content, talents, viewer) = (v.content, v.talents, v.viewer);
-    let player = v.state.player();
-    let Some(threshold) = player.hearing(content) else {
-        return Vec::new();
-    };
+    let viewer = v.viewer;
     let hidden = |p: Pos| {
         p != viewer
             && (seeing.sight.get(p) == Some(&Sight::Hidden) || concealed.iter().any(|c| c.pos == p))
     };
-    // Watchful: footsteps placed exactly; the ranger's Tracker: every
-    // sound.
-    let exact = match (talents.senses.exact_sounds, talents.senses.exact_footsteps) {
-        (true, _) => noise::Exact::All,
-        (false, true) => noise::Exact::Footsteps,
-        (false, false) => noise::Exact::No,
-    };
-    let heard = (&player.heard[..], threshold, exact);
-    noise::perceive(v.level, content, heard, v.state.turn, hidden)
+    noise::perceive(&v.state.player().heard, hidden)
 }
 
 impl Perception {
@@ -491,14 +480,6 @@ impl Perception {
     /// Whether the cell's terrain is visible (in sight, or a completed wall).
     pub(crate) fn is_visible(&self, p: Pos) -> bool {
         self.sight.get(p).is_some_and(|s| *s != Sight::Hidden)
-    }
-
-    /// Whether the player does not see `p`, a cell of the level that is not their own: where
-    /// they may place a sound they hear ([`noise::rough_place`]). The cell of one unseen
-    /// (`world/creatures/unseen.rs`) is such a cell.
-    pub(crate) fn hides(&self, p: Pos) -> bool {
-        p != self.viewer
-            && (self.sight.get(p) == Some(&Sight::Hidden) || self.concealed_at(p).is_some())
     }
 
     /// The one the player does not see for being unseen at `p`, if any.

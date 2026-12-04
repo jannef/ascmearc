@@ -4,11 +4,10 @@ The passive skills help you more the higher they are:
 
 - **[Tumble](skills.md#skill-tumble)** adds to the **[Dodge](combat.md#defence)** part of your Defence, the one kind whose
   bonuses add up.
-- **[Stealth](skills.md#skill-stealth)** makes your [footsteps](hearing.md#what-makes-noise), and the [doors](doors.md) you open and close, quieter (see [Hearing](hearing.md)).
-  Your attacks are as loud as ever. It also gives your Hide, which helps you stay [unnoticed](skill-uses.md#being-noticed) by a [creature](creatures.md):
-  +12 at 15, +16 at 100, +20 at 200.
-- **[Listen](skills.md#skill-listen)** lets you hear fainter sounds. Your hearing threshold drops by the number shown,
-  but never below 1.
+- **[Stealth](skills.md#skill-stealth)** gives your Quiet, which makes your [footsteps](hearing.md#what-makes-noise), and the [doors](doors.md) you open and close, harder to [hear](hearing.md#the-hearing-check).
+  They are as loud as ever, and so are your attacks. It also gives your Hide, which helps you stay [unnoticed](skill-uses.md#being-noticed) by a [creature](creatures.md).
+  Both are +12 at 15, +16 at 100, +20 at 200.
+- **[Listen](skills.md#skill-listen)** adds to your Listen on every [hearing check](hearing.md#the-hearing-check): +8 at 100, +12 at 200.
 - **[Balance](skills.md#skill-balance)** takes away some of the slowdown of a heavy load (see [Burden](burden.md)). A [burdened](burden.md#burden-levels) master
   is slowed by a tenth, not a quarter. It also saves part of the time rough ground adds to a step
   ([bush](terrain.md#terrain-bush), [reeds](terrain.md#terrain-reeds), [rubble](terrain.md#terrain-rubble), ice): 60 % of the extra at 100, all of it at 200. Water and marsh

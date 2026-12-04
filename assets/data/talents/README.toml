@@ -124,7 +124,7 @@
 #                                 for mana mana, for the time of a wait
 #   footsteps_percent { value }   footsteps that percent louder (negative: quieter)
 #   silent_doors                  the doors it opens and closes make no sound
-#   hearing { value }             hears sounds that much fainter
+#   hearing { value }             that much Listen on its hearing checks
 #   threshold_percent { value }   its eyes need that percent more light (negative: less)
 #   darkvision { value }          its darkvision reaches that many cells farther (from none:
 #                                 that far)
@@ -603,9 +603,6 @@
 #                                 talent with `choice = "tag"`), that to-hit and damage
 #   sworn_foes { to_hit, damage }   against creature types carrying any tag it holds a
 #                                 sworn_foe for, that to-hit and damage (once, however many)
-#   exact_sounds                  every sound it hears is placed where it was made
-#   exact_footsteps               the footsteps it hears are placed exactly, at the cell they came
-#                                 from (Watchful)
 #   silent_unburdened             its steps make no sound while it is Unburdened
 #   attack_noise_percent { value }   its attacks that percent louder (negative: quieter)
 #   trap_ease { value }           hidden traps that much easier for it to find (not to disarm)

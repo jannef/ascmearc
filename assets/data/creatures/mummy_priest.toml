@@ -23,7 +23,7 @@ spells = ["fear", "cause_wounds", "blight"]
 mana = 60
 opens_doors = true
 footsteps = 60
-hearing = 12
+ears = 0
 weight = 40000
 stats = { strength = 16, dexterity = 15, toughness = 20, intelligence = 22, willpower = 27, presence = 22 }
 base_hp = 25

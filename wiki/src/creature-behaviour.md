@@ -32,8 +32,9 @@ a hostile faction), it goes for the nearest one:
 - When it loses sight of its target, it goes to where it last saw it. If someone it cannot see
   stands on that spot, it goes next to it instead. If it finds no one there, or cannot get there,
   it gives up.
-- When it **[hears](hearing.md#what-makes-noise)** something it cannot see, it goes to have a
-  look, as long as it has enemies at all. Wildlife does not bother. See [Hearing](hearing.md).
+- When it **[hears](hearing.md#the-hearing-check)** something it cannot see, it goes to have a
+  look where it placed the sound, as long as it has enemies at all. Wildlife does not bother.
+  See [Hearing](hearing.md).
 - With nothing left to chase, it walks back to where it left its routine and carries on.
 - If it is beside you when you take the [stairs](terrain.md#stairs), it comes along.
 

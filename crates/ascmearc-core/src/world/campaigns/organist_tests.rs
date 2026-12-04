@@ -103,25 +103,18 @@ fn outside_it_is_heard_unseen_as_the_noise_rules_carry_it() {
     assert_eq!(heard.len(), 1, "{heard:?}");
     assert!(!heard[0].seen);
     assert_eq!(heard[0].at, ORGAN);
-    // The organ's loudness, carried to the player, against their hearing.
+    // The organ's loudness, carried to the player, at the stage a steady sound is heard.
     let content = world.content();
     let performer = &content.music().performers()[0];
-    let threshold = world
-        .state
-        .player()
-        .hearing(content)
-        .expect("the player hears");
-    let field = crate::noise::propagate(
-        world.state.current(),
+    let field =
+        crate::noise::propagate(world.state.current(), content, ORGAN, performer.loudness, 1);
+    let volume = crate::noise::steady(
         content,
-        ORGAN,
+        world.state.player(),
         performer.loudness,
-        threshold,
+        field.at(OUTSIDE),
     );
-    assert_eq!(
-        heard[0].volume,
-        crate::noise::Volume::of(field.at(OUTSIDE), threshold)
-    );
+    assert_eq!(Some(heard[0].volume), volume);
 }
 
 #[test]
@@ -131,6 +124,13 @@ fn a_shut_door_muffles_it() {
     let mut world = town();
     put_player(&mut world, OUTSIDE);
     let shut = played(&world);
+    let loudness = |world: &World| {
+        let content = world.content();
+        let performer = &content.music().performers()[0];
+        crate::noise::propagate(world.state.current(), content, ORGAN, performer.loudness, 1)
+            .at(OUTSIDE)
+    };
+    let muffled = loudness(&world);
     let open = world
         .content()
         .terrain_id("door_open")
@@ -139,7 +139,8 @@ fn a_shut_door_muffles_it() {
     world.perceive(&mut Vec::new());
     let opened = played(&world);
     assert_eq!((shut.len(), opened.len()), (1, 1), "{shut:?} {opened:?}");
-    assert!(opened[0].volume > shut[0].volume, "{opened:?} {shut:?}");
+    assert!(loudness(&world) > muffled, "the door muffles it");
+    assert!(opened[0].volume >= shut[0].volume, "{opened:?} {shut:?}");
 }
 
 #[test]

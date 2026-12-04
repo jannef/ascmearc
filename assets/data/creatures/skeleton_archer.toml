@@ -17,7 +17,7 @@ sight = 12
 combat = "ranged"
 range = 8
 footsteps = 60
-hearing = 10
+ears = 1
 weight = 12000
 stats = { strength = 13, dexterity = 11, toughness = 11, intelligence = 2, willpower = 17, presence = 2 }
 base_hp = 8

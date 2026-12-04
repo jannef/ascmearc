@@ -304,8 +304,8 @@ pub struct Swarm {
     pub min: u16,
     /// ...and at most this many.
     pub max: u16,
-    /// A noise wakes a sleeper when it is this percent of its hearing threshold where it lies.
-    pub wake: u16,
+    /// A noise wakes a sleeper when it hears it at this stage or louder (`"loud"`).
+    pub wake: crate::noise::Volume,
     /// How loud a waking sleeper's cry is where it lies.
     pub cry: u16,
     /// The hoard's items are this many item levels above the floor's.

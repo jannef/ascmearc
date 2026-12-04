@@ -18,7 +18,7 @@ vision = "darkvision"
 sight = 12
 opens_doors = true
 footsteps = 130
-hearing = 10
+ears = 1
 weight = 250000
 swims = true
 stats = { strength = 36, dexterity = 21, toughness = 37, intelligence = 30, willpower = 34, presence = 30 }
