@@ -161,10 +161,14 @@ when the level is first entered: fresh then. `loot_level` is unused.
 Sleep (`world/creatures/den.rs`): a creature whose effects include a status with `sleeps` (Asleep:
 `data/status/`, `max = 1`, no `eases`, `seen = "asleep"`) — `World::asleep`:
 
-- The player asleep (a hex's backfire, a rod's cloud they stand in) acts as ever, helpless until
-  their next action wakes them: `World::spend_actions` ends the player's `sleeps` statuses as it
-  eases `per_action` ones, but one given during that action (`World::fresh`, #2674). A
-  creature's sleep never ends there.
+- The player asleep (a hex's backfire, a night hag's Slumber, a rod's cloud they stand in) acts
+  as ever, then sleeps on for the status's `player_turns` (Asleep: 3), helpless: `run_turn` adds
+  that many waits' price to the action's, as it adds a faint's (`World::doze`, kept in `dozing`;
+  not for a sleep given during that very action, `World::fresh`), and `World::doze_ends` wakes
+  them as the turn ends. A blow before then wakes them (`wake`), and at the top of the schedule's
+  next step `World::roused` gives back the lost turns not yet slept (never past ready). A sleep
+  with no `player_turns` ends at the action instead: `World::spend_actions` ends the player's
+  `sleeps` statuses as it eases `per_action` ones (#2674). A creature's sleep never ends there.
 
 - `creature_turn` first asks `World::slumbers`: a sleeper's turn is a wait (× `stride::STRIDE`
   while the player rests), its `heard` cleared; it never reaches `coarse_turn` or `decide`.

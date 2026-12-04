@@ -329,7 +329,7 @@ impl World {
     /// actors when the player is ready. As the clock moves, every actor on the level lives
     /// through the time ([`World::pass_time`]: status effects tick and ease, hit points come
     /// back, the player's nutrition burns). A player who faints from hunger as the turn begins
-    /// pays for the turns lost too ([`World::faint`]). A creature that dies leaves the schedule;
+    /// pays for the turns lost too ([`World::faint`]), and so does one asleep ([`World::doze`]). A creature that dies leaves the schedule;
     /// the player's death ends the turn there and then.
     pub(in crate::world) fn run_turn(&mut self, price: i64, events: &mut Vec<Event>) {
         let began = self.state.time;
@@ -343,6 +343,8 @@ impl World {
         // A turn in deep water is a Swim check (`swim.rs`).
         self.afloat(events);
         let price = price.saturating_add(self.faint());
+        // A player asleep sleeps on after their action (`den.rs`).
+        let price = price.saturating_add(self.doze());
         let player = self.state.player;
         let level = &self.state.current_level;
         let scheduled = |a: &Actor| Scheduled {
@@ -371,6 +373,8 @@ impl World {
         self.loosen_holds(events);
         // The player's death ends the turn, and the run, at once.
         while self.state.death.is_none() {
+            // A blow that woke the player from their doze gives back what is left of it.
+            schedule[0].energy = self.roused(schedule[0].energy);
             let (seconds, next) = schedule
                 .iter()
                 .enumerate()
@@ -418,6 +422,8 @@ impl World {
                 actor.energy = s.energy;
             }
         }
+        // The player's doze, slept to its end, ends in waking (`den.rs`).
+        self.doze_ends();
         // The player's next turn starts where they stand (`zone.rs`, `fire.rs`).
         if self.state.death.is_none() {
             self.zone_turn_start(player, events);

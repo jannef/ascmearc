@@ -563,7 +563,8 @@ impl World {
     /// Actor `id`'s action is taken (its price paid): each of its statuses with `per_action`
     /// eases a degree (gone at none, an [`Event::Status`] end: "You recover your wits."), but
     /// those given during that action. The player's sleep (Asleep, `den.rs`) ends so too: one
-    /// who acts is awake (#2674). A creature's sleep never ends by its turns.
+    /// who acts is awake (#2674), unless it has them sleep on (`World::doze`). A creature's
+    /// sleep never ends by its turns.
     pub(in crate::world) fn spend_actions(&mut self, id: ActorId, events: &mut Vec<Event>) {
         let fresh: Vec<StatusId> = (self.fresh.iter())
             .filter(|(a, _)| *a == id)
@@ -572,7 +573,8 @@ impl World {
         self.fresh.retain(|(a, _)| *a != id);
         self.reflections_spent(id);
         let content = self.content.clone();
-        let player = id == self.state.player;
+        // The player who dozes sleeps on (`den.rs`): `run_turn` wakes them.
+        let player = id == self.state.player && self.dozing == 0;
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };

@@ -91,6 +91,9 @@
 #   sleeps     true: a creature suffering it sleeps: it takes no turn and has seen no one (a
 #              sneak attack lands); noise at its hearing threshold times its den's `wake`, a
 #              blow, or a cry wakes it, which ends the status
+#   player_turns  with `sleeps`: the player asleep acts all the same, and then sleeps on for this
+#              many turns (a wait's price each) before they wake; a blow wakes them at once and
+#              gives back the turns not yet slept. 0 (default): that action wakes them
 #   per_action true: it eases a degree with each action its sufferer takes, instead of with
 #              time (no `eases`): at one degree it lasts until the next action, which is priced
 #              with it (its `cost`). One given during an action is not eased by that action

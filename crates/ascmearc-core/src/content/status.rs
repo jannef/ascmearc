@@ -527,6 +527,8 @@ struct StatusSpec {
     #[serde(default)]
     sleeps: bool,
     #[serde(default)]
+    player_turns: u8,
+    #[serde(default)]
     hides: bool,
     #[serde(default)]
     unseen: bool,
@@ -652,6 +654,10 @@ pub struct StatusDef {
     /// takes no turn and is unaware of everyone until noise, a blow, or a cry wakes it, which
     /// ends the status (`world/creatures/den.rs`).
     pub sleeps: bool,
+    /// With `sleeps`: the turns the player sleeps on through the action they take asleep, each
+    /// the price of a wait, before they wake; a blow wakes them at once (`World::doze`, #2674).
+    /// 0 (the default): that action wakes them.
+    pub player_turns: u8,
     /// A creature suffering it hides as something else (Disguised, a mimic's): it takes no turn, is
     /// unaware of everyone, no creature sets on it, and the perception snapshot shows a shut chest
     /// in its place, never it (`world/creatures/mimic.rs`). Nothing ends it but being found out.
@@ -769,6 +775,7 @@ impl StatusDef {
             && self.blocks.is_empty()
             && !self.flees
             && !self.sleeps
+            && self.player_turns == 0
             && !self.hides
             && !self.unseen
             && !self.sees_unseen
@@ -911,6 +918,9 @@ fn resolve(
     if spec.per_action && (spec.eases.is_some() || spec.tick.is_some()) {
         return Err("per_action: it eases by actions, so no `eases` and no `tick`".into());
     }
+    if spec.player_turns > 0 && !spec.sleeps {
+        return Err("player_turns: only a status that `sleeps` has them".into());
+    }
     let blocks = blocks(&spec.blocks)?;
     let kind = |name: &str| damage(name).ok_or_else(|| format!("unknown damage type `{name}`"));
     let wound = match spec.wound {
@@ -1007,6 +1017,7 @@ fn resolve(
         blocks,
         flees: spec.flees,
         sleeps: spec.sleeps,
+        player_turns: spec.player_turns,
         hides: spec.hides,
         unseen: spec.unseen,
         sees_unseen: spec.sees_unseen,
