@@ -12,14 +12,14 @@ expression: shown
         │   Class     Thief                                                                │
         │   Talents   Sworn foe (vermin), Lean, Wary                                       │
         │   Age 34 · born 29 Greenleaf 1410 · year of the Water Basilisk                   │
-        │   St  Strength      10    Appraise        12   Negotiation      7                │
-        │   Dx  Dexterity     14    Balance          5   Open lock       19                │
-        │   To  Toughness     10    Bluff            5   Search           9                │
-        │   In  Intelligence  12    Detect traps    20   Spot            10                │
-        │   Wi  Willpower     12    Disable device  17   Steal           18                │
-        │   Pr  Presence       9    Escape artist    9   Stealth         15                │
-        │                           Initiative      17   Tumble          18                │
-        │                           Listen           4                                     │
+        │   St  Strength      10    Appraise        12   Negotiation     11                │
+        │   Dx  Dexterity     14    Balance          5   Open lock       15                │
+        │   To  Toughness     10    Bluff           11   Search          12                │
+        │   In  Intelligence  12    Detect traps    17   Spot             9                │
+        │   Wi  Willpower     12    Disable device  18   Steal           25                │
+        │   Pr  Presence       9    Escape artist    8   Stealth         18                │
+        │                           Initiative       7   Tumble          14                │
+        │                           Listen           5                                     │
         │   Kit       a dagger (wielded), a dagger (in off hand),                          │
         │             a leather jerkin (being worn), a wool cloak (being worn),            │
         │             a pair of leather gloves (being worn), 3 loaves of bread,            │

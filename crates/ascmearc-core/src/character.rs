@@ -1631,14 +1631,22 @@ mod tests {
                         assert_eq!(with.skills, before.skills, "{spec} seed {seed}");
                         continue;
                     }
-                    assert_eq!(race.id, "dwarf", "the one race with an optional skill");
+                    // Only the race's own optional skills move (the half-elf's Bluff too),
+                    // each within its dice.
                     for (id, t) in with.skills.iter() {
                         let was = before.skills.value(id).unwrap_or(0);
-                        if id != jewelcraft {
-                            assert_eq!(t.value, was, "{spec} seed {seed} {id}");
-                        } else if t.value > was {
-                            assert!((2..=8).contains(&(t.value - was)), "{spec} seed {seed}");
-                            came += 1;
+                        let own = (race.optional_skills.iter()).find(|o| o.skill == id);
+                        match own {
+                            None => assert_eq!(t.value, was, "{spec} seed {seed} {id}"),
+                            Some(o) if t.value > was => {
+                                let added = i32::from(t.value - was);
+                                let dice = o.dice.min()..=o.dice.max();
+                                assert!(dice.contains(&added), "{spec} seed {seed} {id}");
+                                if id == jewelcraft {
+                                    came += 1;
+                                }
+                            }
+                            Some(_) => {}
                         }
                     }
                 }

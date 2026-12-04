@@ -14,13 +14,12 @@ expression: shown
                     │ Faith                                                    │
                     │   d  Bede                                                │
                     │ Skills                                                   │
-                    │   e  Feint              no foe beside you to fool        │
-                    │   f  Disarm a trap      no known trap beside you         │
-                    │   g  Pick lock          no lock beside you               │
-                    │   h  Steal              no one beside you to rob         │
-                    │   i  Salvage            on something you carry           │
+                    │   e  Disarm a trap      no known trap beside you         │
+                    │   f  Pick lock          no lock beside you               │
+                    │   g  Steal              no one beside you to rob         │
+                    │   h  Salvage            on something you carry           │
                     │ Weapon skills                                            │
-                    │   j  Shield bash        you hold no shield               │
+                    │   i  Shield bash        you hold no shield               │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
@@ -28,5 +27,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-j or Enter use   Esc close                             │
+                    │ a-i or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘
