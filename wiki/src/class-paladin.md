@@ -15,9 +15,9 @@ A deed that moves you toward evil empties your zeal (see [Alignment](alignment.m
 
 You start with no [faith](character.md#your-faith), and your god's gifts wait for one. Until you
 take up a faith of the Light at its [altar](altars-forges-springs.md#taking-up-a-faith), the
-smites, Lay on hands, Holy radiance, and [Consecrate](abilities.md#ability-consecrate) cannot be used ("You
-cannot: you have no god yet."), and Retribution and Holy wrath do nothing. Consecrate is not
-even listed until then. Your spells and the rest of your gifts work from the start.
+smites, Lay on hands, and Holy radiance cannot be used ("You cannot: you have no god yet."),
+Retribution and Holy wrath do nothing, and [Consecrate](abilities.md#ability-consecrate) is not
+even listed. Your spells and the rest of your gifts work from the start.
 
 ## Levels
 
