@@ -1,6 +1,6 @@
 //! Miscasts (#1271): the Spellcraft check's difficulty by spell
 //! level and its chance of a miscast by bonus, what Spellcraft gives it, and the whole miscast
-//! table with its exact ranges.
+//! table with its exact ranges, its fizzles marked (#2819).
 
 use super::util::stat_name;
 use ascmearc_core::check;
@@ -77,7 +77,8 @@ pub(super) fn table(content: &Content) -> String {
     let mut out = format!(
         "The total is {die} + {per} for each point the check missed by − what wards you. It is \
          never below 1. Results below {safe} (marked *protected*) cannot kill you: their harm \
-         always leaves you at least 1 hit point.\n\n\
+         always leaves you at least 1 hit point. A *fizzle* stops the spell: it never goes off, \
+         and its mana and time are spent.\n\n\
          | Total | What happens | You are told |\n|:---:|---|---|\n",
         die = rules.die,
         per = rules.per_margin,
@@ -94,12 +95,17 @@ pub(super) fn table(content: &Content) -> String {
             Some(to) => format!("{}–{to}", m.from),
             None => format!("{} or more", m.from),
         };
-        let _ = writeln!(
-            out,
-            "| {range} | {}{protected} | {} |",
-            effect_text(content, m.effect, rules.protects(m)),
-            m.message
-        );
+        let what = match (m.fizzle, m.effect) {
+            (true, MishapEffect::Nothing) => {
+                "the spell [fizzles](#fizzles), and nothing more".into()
+            }
+            (true, effect) => format!(
+                "the spell [fizzles](#fizzles), and {}",
+                effect_text(content, effect, rules.protects(m))
+            ),
+            (false, effect) => effect_text(content, effect, rules.protects(m)),
+        };
+        let _ = writeln!(out, "| {range} | {what}{protected} | {} |", m.message);
     }
     let stances: Vec<String> = (content.stances().all().iter())
         .filter(|s| s.miscast != 0)

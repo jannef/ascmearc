@@ -1,7 +1,7 @@
 [[miscast]]
 id = "withering"
-from = 73
-to = 74
+from = 77
+to = 78
 message = "The spell turns and feeds on you."
 seen = "A grey shadow passes over {who:the}."
 effect = { kind = "drain", stat = "random", points = 1, difficulty = 16 }

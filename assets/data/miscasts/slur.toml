@@ -1,7 +1,7 @@
 [[miscast]]
 id = "slur"
-from = 49
-to = 50
+from = 53
+to = 54
 message = "Your tongue stumbles, and no word of power will come."
 seen = "{who:The} mouths words, and nothing comes."
 effect = { kind = "status", status = "silenced", severity = 1 }

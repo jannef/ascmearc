@@ -1,7 +1,7 @@
 [[miscast]]
 id = "backlash"
-from = 71
-to = 72
+from = 75
+to = 76
 message = "The spell twists in your grip and turns on you!"
 seen = "{who:Poss} spell twists and turns on it!"
 effect = { kind = "backfire" }

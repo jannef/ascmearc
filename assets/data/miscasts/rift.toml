@@ -1,7 +1,7 @@
 [[miscast]]
 id = "rift"
-from = 75
-to = 76
+from = 79
+to = 80
 message = "A rift tears open beside you, and the stink of the Abyss pours out!"
 seen = "A rift tears open beside {who:the}!"
 effect = { kind = "summon", creature = "rift" }

@@ -21,7 +21,7 @@ fn content(base: i32, only: Option<&str>) -> Arc<Content> {
         "data/miscast.toml",
         &format!(
             "stat = \"intelligence\"\nbase = {base}\nper_level = 1\narmour_percent = 10\n\
-             rank_ease = 1\ndie = \"2d12\"\nper_margin = 5\nsafe_below = 71\nnear = 6\n"
+             rank_ease = 1\ndie = \"2d12\"\nper_margin = 5\nsafe_below = 75\nnear = 6\n"
         ),
     );
     if let Some(only) = only {
@@ -49,7 +49,7 @@ fn content(base: i32, only: Option<&str>) -> Arc<Content> {
 }
 
 /// A wizard (Spark, level 1) with `content`, mana topped up, a kobold `dx` east.
-fn wizard(content: Arc<Content>) -> (World, ActorId) {
+pub(super) fn wizard(content: Arc<Content>) -> (World, ActorId) {
     let mut w = world_with(content, "wizard");
     let spark = w.content.spell_id("spark").expect("spark");
     w.player_mut().spells.insert(spark, 1);
@@ -59,7 +59,7 @@ fn wizard(content: Arc<Content>) -> (World, ActorId) {
 
 /// The player casts Spark at the kobold `k`, mana and hit points topped up first; the messages
 /// it brought.
-fn spark(w: &mut World, k: ActorId) -> Vec<String> {
+pub(super) fn spark(w: &mut World, k: ActorId) -> Vec<String> {
     w.player_mut().mana = 40;
     let max = w.state.player().max_hp(w.content());
     w.player_mut().hp = max;
@@ -117,7 +117,7 @@ fn the_miss_carries_the_total() {
     let (mut w, _) = wizard(content(-1000, None));
     let rules = *w.content.miscast_rules().expect("rules");
     assert_eq!(rules.per_margin, 5);
-    // A miss of 10 lands from 52 to 74: the edge of the protected half.
+    // A miss of 10 lands from 52 to 74: the edge of the protected half, below 75.
     for _ in 0..200 {
         let total = w.miscast_total(w.state.player, rules.die, rules.per_margin * 10, 0);
         assert!((52..=74).contains(&total), "{total}");
@@ -183,7 +183,7 @@ fn a_starting_wizard_miscasts_a_first_spell_rarely_and_a_far_one_often() {
 fn every_entry_is_reached_by_its_totals_and_the_table_climbs() {
     let c = builtin();
     let table = c.miscasts();
-    assert_eq!(table.len(), 65, "the table ships its 65 rows");
+    assert_eq!(table.len(), 67, "the table ships its 67 rows");
     for m in table {
         assert_eq!(entry_for(table, m.from).map(|e| &e.id), Some(&m.id));
         if let Some(to) = m.to {
@@ -202,11 +202,11 @@ fn every_entry_is_reached_by_its_totals_and_the_table_climbs() {
         assert!(kinds.contains(&kind), "{kind} is on the table");
     }
     assert!(!kinds.contains(&"surge"), "Surge is gone");
-    // The protected half: 35 rows, the last ending at 70.
+    // The protected half: 37 rows, the last ending at 74.
     let rules = c.miscast_rules().expect("rules");
     let protected: Vec<&Miscast> = table.iter().filter(|m| rules.protects(m)).collect();
-    assert_eq!(protected.len(), 35);
-    assert_eq!(protected.last().and_then(|m| m.to), Some(70));
+    assert_eq!(protected.len(), 37);
+    assert_eq!(protected.last().and_then(|m| m.to), Some(74));
 }
 
 #[test]
@@ -229,7 +229,7 @@ fn a_protected_harm_never_kills() {
         assert!((1..=5).contains(&w.state.player().hp));
         assert!(w.state.death.is_none());
     }
-    // From 71 the harm may kill.
+    // From 75 the harm may kill.
     let rend = entry(&c, "rend");
     assert!(!c.miscast_rules().expect("rules").protects(&rend));
     w.player_mut().hp = 1;
@@ -258,7 +258,7 @@ fn the_loader_keeps_what_could_kill_off_the_protected_half() {
         "kind = \"zone\", zone = \"fire\", radius = 1, turns = 5",
         "kind = \"status\", status = \"bleeding\"",
     ] {
-        assert!(load(refused).is_err(), "{refused} is refused below 71");
+        assert!(load(refused).is_err(), "{refused} is refused below 75");
     }
     for allowed in [
         "kind = \"zone\", zone = \"smoke\", radius = 1, turns = 5",
@@ -266,7 +266,7 @@ fn the_loader_keeps_what_could_kill_off_the_protected_half() {
         "kind = \"status\", status = \"staggered\"",
         "kind = \"harm\", dice = \"3d6\"",
     ] {
-        assert!(load(allowed).is_ok(), "{allowed} is allowed below 71");
+        assert!(load(allowed).is_ok(), "{allowed} is allowed below 75");
     }
 }
 

@@ -1,0 +1,8 @@
+[[miscast]]
+id = "sputter"
+from = 19
+to = 20
+message = "The spell sputters, and a little of your power with it."
+seen = "{who:Poss} spell sputters."
+fizzle = true
+effect = { kind = "mana", percent = 10 }

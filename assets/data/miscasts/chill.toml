@@ -1,7 +1,7 @@
 [[miscast]]
 id = "chill"
-from = 61
-to = 62
+from = 65
+to = 66
 message = "Cold sinks into your limbs and slows them."
 seen = "{who:The} slows, as if wading."
 effect = { kind = "status", status = "sluggish", severity = 2 }

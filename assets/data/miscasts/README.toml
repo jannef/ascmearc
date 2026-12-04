@@ -1,9 +1,9 @@
 # The miscast table (#1271): what befalls a caster whose
-# Spellcraft check failed (miscast.toml), after the spell has gone off in full. One `[[miscast]]`
-# per file; a campaign's data/miscasts/ may add more. The total rolled (miscast.toml) picks the
-# one entry whose range holds it: higher is worse. Boons stop at 16; the rows ending below
-# miscast.toml's `safe_below` (71) are protected: their harm never takes the caster below 1 hit
-# point, and none of them may backfire, drain, forget, summon, open a Pit, lay a fire zone, or
+# Spellcraft check failed (miscast.toml), made as the cast is paid. One `[[miscast]]` per file; a
+# campaign's data/miscasts/ may add more. The total rolled (miscast.toml) picks the one entry
+# whose range holds it: higher is worse. Boons stop at 16, the fizzles (#2819) take 17 to 22; the
+# rows ending below miscast.toml's `safe_below` (75) are protected: their harm never takes the
+# caster below 1 hit point, and none of them may backfire, drain, forget, summon, open a Pit, lay a fire zone, or
 # put on a status that ticks harm or mana (the loader refuses it, a campaign's entries too).
 #
 # Fields:
@@ -14,6 +14,9 @@
 #   seen      said of a creature that miscast where the player sees it, `who` the caster:
 #             `{who:The}`, `{who:the}`, `{who:poss}` (full grammar: a line of data,
 #             docs/dev/localization.md "Lines of data")
+#   fizzle    true: the spell does not go off (its mana and time are spent), and the
+#             effect follows in its place. Default false: the spell goes off in full,
+#             then the effect. Only on a protected entry (the loader refuses it elsewhere)
 #   effect    what it does, by `kind` (the mishaps' kinds, mishaps/README.toml, and these):
 #             nothing
 #             status     `status` (an id of status/) on the caster at `severity` (default 1);

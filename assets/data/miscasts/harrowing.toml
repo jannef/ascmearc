@@ -1,7 +1,7 @@
 [[miscast]]
 id = "harrowing"
-from = 103
-to = 104
+from = 107
+to = 108
 message = "You are harrowed by your own power."
 seen = "{who:The} is harrowed by its own power!"
 effect = { kind = "harm", dice = "8d10", damage = "force" }

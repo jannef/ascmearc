@@ -34,8 +34,9 @@
 //! as a melee creature.
 //!
 //! **What** ([`World::creature_casts`]): the mana is spent, a harmful area spell's cooldown taken
-//! (its type's `area_cooldown`), the chanting heard (a spell's noise), and the cast said; then the spell does what the player's would. Then its Spellcraft
-//! check, as the player's: a failure miscasts (`miscast.rs`). An `attack` spell's
+//! (its type's `area_cooldown`), its Spellcraft check made as the player's is (`miscast.rs`), the
+//! chanting heard (a spell's noise), and the cast said; then the spell does what the player's
+//! would, unless it fizzled, and a failed check's miscast follows. An `attack` spell's
 //! roll adds its level's quarter, as its natural attacks do ([`World::creature_aim`]). A cast
 //! trains nothing. The action costs a `cast`.
 //!
@@ -271,6 +272,8 @@ impl World {
         if !self.spend_mana(id, me.spell_base(&content, def)) {
             return price;
         }
+        // Its Spellcraft check, as it is paid (`miscast.rs`): a fizzle stops the spell.
+        let fizzled = self.check_cast(id, &cast);
         if let Some((_, status, degrees)) = cooldown.filter(|_| harms_an_area(def)) {
             self.afflict(id, status, degrees, None, events);
         }
@@ -281,14 +284,16 @@ impl World {
         let far = on != self.state.player && !self.near_player(id) && !self.near_player(on);
         let outer = far.then(|| self.held.replace(Vec::new()));
         self.say_cast(id, def, on);
-        let from = events.len();
-        self.creature_spell_does((id, here), &cast, (on, at), events);
-        let by = crate::action::SpellCast {
-            by: id,
-            school: def.school,
-        };
-        crate::world::magic::spell::mark_cast(&mut events[from..], here, by);
-        // Gone off in full: now its Spellcraft check, and perhaps a miscast (`miscast.rs`).
+        if !fizzled {
+            let from = events.len();
+            self.creature_spell_does((id, here), &cast, (on, at), events);
+            let by = crate::action::SpellCast {
+                by: id,
+                school: def.school,
+            };
+            crate::world::magic::spell::mark_cast(&mut events[from..], here, by);
+        }
+        // The miscast its check drew, if any: in its place, or after it (`miscast.rs`).
         self.after_cast(
             id,
             &cast,

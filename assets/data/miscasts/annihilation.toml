@@ -1,7 +1,7 @@
 [[miscast]]
 id = "annihilation"
-from = 125
-to = 126
+from = 129
+to = 130
 message = "The power annihilates everything it touches, and it touches you."
 seen = "{who:The} is torn apart by its own power!"
 effect = { kind = "harm", dice = "15d10", damage = "force" }

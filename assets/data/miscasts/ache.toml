@@ -1,7 +1,7 @@
 [[miscast]]
 id = "ache"
-from = 55
-to = 56
+from = 59
+to = 60
 message = "A deep ache settles in your bones."
 seen = "{who:The} stoops."
 effect = { kind = "stat_damage", stat = "random", points = 1 }

@@ -1,7 +1,7 @@
 [[miscast]]
 id = "racked"
-from = 69
-to = 70
+from = 73
+to = 74
 message = "You are racked, and something of you is bent out of true."
 seen = "{who:The} is racked."
 effect = { kind = "stat_damage", stat = "random", points = 2 }

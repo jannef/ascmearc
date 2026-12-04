@@ -1,6 +1,6 @@
 [[miscast]]
 id = "oblivion"
-from = 129
+from = 133
 message = "Oblivion."
 seen = "{who:The} is unmade."
 effect = { kind = "harm", dice = "20d10", damage = "force" }

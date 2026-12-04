@@ -1,7 +1,7 @@
 [[miscast]]
 id = "drowse"
-from = 37
-to = 38
+from = 41
+to = 42
 message = "The spell drags at you as it goes."
 seen = "{who:Poss} eyes droop."
 effect = { kind = "status", status = "drowsy", severity = 1 }

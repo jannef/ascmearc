@@ -1,7 +1,13 @@
 //! Miscasts (#1271): every spell cast with the caster's own mana,
 //! the player's (`cast.rs`) or a creature's (`creature_cast.rs`), makes a **Spellcraft check**
-//! once it has gone off; a scroll, a wand, a flask, and a miscast's own echo make none.
+//! as it is paid ([`World::check_cast`]), before it goes off; a scroll, a wand, a flask, and a
+//! miscast's own echo make none.
 //!
+//! - **Fizzles** (#2819, the spell components design §6): a failure that lands on a `fizzle`
+//!   entry stops the spell there: it never goes off, its mana and its time are spent, and the
+//!   entry follows in its place. Any other entry follows the spell, which goes off in full
+//!   ([`World::after_cast`]). A fizzle trains what spending the mana trains, not the spell's
+//!   stats, school, or style.
 //! - **The check** ([`check::roll`]): 2d12 + [`Actor::cast_bonus`] (the modifier of
 //!   `data/miscast.toml`'s `stat`, what talents add to its checks, and Spellcraft's `cast`
 //!   points, [`Effect::Cast`]) against [`Actor::cast_difficulty`] (the rules' `base` +
@@ -30,8 +36,10 @@
 //!   `safe_below`): their harm takes the caster to 1 hit point at the least, nothing at 1; the
 //!   loader keeps every effect that could kill or cost for good off them.
 //!
-//! Determinism: the check's two draws, the table's die, then the effect's own draws, all from the
-//! gameplay stream, in that order; no draw without `data/miscast.toml`.
+//! Determinism: the check's two draws and the table's die as the cast is paid, before the spell's
+//! own draws; the effect's own draws after them (after the spell's, when it went off). Each is
+//! keyed by its name and the caster's key (`miscast/check/{key}`, `miscast/total/{key}`, ...), so
+//! moving the check before the spell moves no other stream; no draw without `data/miscast.toml`.
 
 use super::cast::Cast;
 use super::spell::Caster;
@@ -113,8 +121,39 @@ pub fn entry_for(table: &[Miscast], total: i32) -> Option<&Miscast> {
 }
 
 impl World {
-    /// `caster`'s cast `cast` went off, aimed by `aim`: its Spellcraft check, and on a failure
-    /// the miscast table's entry (module docs). Nothing for a dead caster.
+    /// `caster`'s Spellcraft check on paying for `cast` (module docs): on a failure, the entry
+    /// of the table its total lands on is kept on the cast ([`Cast::checked`]) for
+    /// [`World::after_cast`]. Whether it fizzled: the spell then does not go off. Nothing for a
+    /// dead caster, or without the rules.
+    pub(in crate::world) fn check_cast(&mut self, caster: ActorId, cast: &Cast<'_>) -> bool {
+        let content = self.content.clone();
+        let Some(rules) = content.miscast_rules().copied() else {
+            return false;
+        };
+        let Some(me) = self.state.actors.get(&caster).filter(|a| a.hp > 0) else {
+            return false;
+        };
+        let (bonus, ward) = (me.cast_bonus(&content), me.miscast_ward(&content));
+        let Some(difficulty) = me.cast_difficulty(&content, (cast.spell, cast.def)) else {
+            return false;
+        };
+        let Checked::Failed { by } = check::roll(
+            &mut draw!(self, "miscast/check/{}", me.key),
+            bonus,
+            difficulty,
+        ) else {
+            return false;
+        };
+        let total = self.miscast_total(caster, rules.die, rules.per_margin * by, ward);
+        let entry = entry_for(content.miscasts(), total).cloned();
+        let fizzled = entry.as_ref().is_some_and(|e| e.fizzle);
+        cast.checked.set(entry);
+        fizzled
+    }
+
+    /// The entry `caster`'s check drew for `cast` ([`World::check_cast`]), aimed by `aim`,
+    /// befalls it now: a fizzle in the spell's place, any other once the spell went off. Nothing
+    /// without one, or for a dead caster.
     pub(in crate::world) fn after_cast(
         &mut self,
         caster: ActorId,
@@ -122,31 +161,15 @@ impl World {
         aim: Aim,
         events: &mut Vec<Event>,
     ) {
-        let content = self.content.clone();
-        let Some(rules) = content.miscast_rules().copied() else {
+        let Some(entry) = cast.checked.take() else {
             return;
         };
         if self.state.death.is_some() && caster == self.state.player {
             return;
         }
-        let Some(me) = self.state.actors.get(&caster).filter(|a| a.hp > 0) else {
+        if !self.state.actors.get(&caster).is_some_and(|a| a.hp > 0) {
             return;
-        };
-        let (bonus, ward) = (me.cast_bonus(&content), me.miscast_ward(&content));
-        let Some(difficulty) = me.cast_difficulty(&content, (cast.spell, cast.def)) else {
-            return;
-        };
-        let Checked::Failed { by } = check::roll(
-            &mut draw!(self, "miscast/check/{}", me.key),
-            bonus,
-            difficulty,
-        ) else {
-            return;
-        };
-        let total = self.miscast_total(caster, rules.die, rules.per_margin * by, ward);
-        let Some(entry) = entry_for(content.miscasts(), total).cloned() else {
-            return;
-        };
+        }
         self.miscast(caster, cast, aim, &entry, events);
     }
 

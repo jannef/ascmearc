@@ -1,7 +1,7 @@
 [[miscast]]
 id = "shiver"
-from = 31
-to = 32
+from = 35
+to = 36
 message = "A shiver runs through you and leaves you weak."
 seen = "{who:The} shivers and sags."
 effect = { kind = "status", status = "weakened", severity = 1 }

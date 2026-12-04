@@ -1,7 +1,7 @@
 [[miscast]]
 id = "pit_roaring"
-from = 121
-to = 122
+from = 125
+to = 126
 message = "The floor splits with a roar, and a stair goes down into red dark. A dire gate stands at its head!"
 seen = "The floor splits beside {who:the} with a roar, and a dire gate stands at the stair's head!"
 effect = { kind = "portal", gate = "dire_gate" }

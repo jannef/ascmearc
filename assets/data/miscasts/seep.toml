@@ -1,7 +1,7 @@
 [[miscast]]
 id = "seep"
-from = 45
-to = 46
+from = 49
+to = 50
 message = "Half your power drains out through the broken weave."
 seen = "{who:The} dims."
 effect = { kind = "mana", percent = 50 }

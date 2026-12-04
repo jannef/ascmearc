@@ -1,7 +1,7 @@
 [[miscast]]
 id = "lords_gate"
-from = 123
-to = 124
+from = 127
+to = 128
 message = "A gate opens for a lord of the hells."
 seen = "A gate opens beside {who:the} for a lord of the hells!"
 effect = { kind = "summon", creature = "lords_gate" }

@@ -255,16 +255,17 @@ cast path shares.
   for creatures (refused at load, `content/creature_spells.rs`): zones, corpses, the open sky,
   pushes, charms, ground- or tag-bound hexes, heals not by touch, summons, cleansings, and
   utilities.
-- **Miscasts** (#1271, #1288; `world/magic/miscast.rs`, `content/miscast.rs`, tests
-  `world/magic/miscast_tests.rs`; the design
-  `docs/design/miscasts-review.md`, of which #1288 is §10 PR 1):
+- **Miscasts** (#1271, #1288; fizzles #2819; `world/magic/miscast.rs`, `content/miscast.rs`,
+  tests `world/magic/miscast_tests.rs`, `world/magic/fizzle_tests.rs`; the design
+  `docs/design/miscasts-review.md`, of which #1288 is §10 PR 1; fizzles: the spell components
+  design `docs/design/spell-components.md` §6):
   - **Data**: `data/miscast.toml` (`MiscastRules`: `stat`, `base`, `per_level`, `armour_percent`,
     `rank_ease`, `die` (a `Dice`, `"2d12"`), `per_margin`, `safe_below`; optional: without it
     no cast checks and nothing draws) and
     `data/miscasts/` (`Miscast`, one `[[miscast]]` a file, `README.toml` the format: `from`, `to`
     (left out on the last only), `message` (the player's), `seen` (a creature's, `who` the
     caster, `{who:The}`: a line of data keyed `miscast:<id>.seen`, `docs/dev/localization.md`
-    "Lines of data"), `effect`). The lines (#1292, the design §8) vary by row, never a number, and are
+    "Lines of data"), `fizzle` (default false), `effect`). The lines (#1292, the design §8) vary by row, never a number, and are
     said before the effect, so each stays true whether or not it lands (a drain resisted, a
     swap with no one near, a rank already 1): what was lost follows
     from the engine (a stat's `drop_news` or `drained_message`, a status's `start`, the
@@ -282,14 +283,23 @@ cast path shares.
     (`content/miscast.rs::check_protected`): an entry `MiscastRules::protects` (its `to` below
     `safe_below`) is refused with `backfire`, `drain`, `forget`, `summon`, `portal`, a `fire` zone (a
     `rank_loss` is allowed: it never forgets), or a `status` or
-    `boon` whose `StatusDef` has `damage` or `mana_damage`. Spellcraft's `cast` and `ward` benefits
+    `boon` whose `StatusDef` has `damage` or `mana_damage`; an entry it does not protect is
+    refused with `fizzle`. Spellcraft's `cast` and `ward` benefits
     (`skills::Effect::{Cast, Ward}`, `data/skills/`) and `StanceDef::miscast`
     (`data/stances.toml`).
-  - **The hooks**: `World::cast_spell` calls `World::after_cast(player, &cast,
-    Aim::Player(target))` after the spell went off and trained (`train_spell`, `practise_cast`);
-    `World::creature_casts` calls it with `Aim::Creature(on)` after `creature_spell_does` (its
-    kind's match, split out so the echo reuses it), inside the held lines of a far cast. A
-    scroll's (`read_cast`), a wand's (`wand_cast`), and a flask's casts never reach it.
+  - **The hooks**: the check is made as the cast is paid, before the spell's own draws:
+    `World::check_cast(caster, &cast)` rolls it and keeps the entry a failure lands on in
+    `Cast::checked`, returning whether it is a `fizzle`. The player's: `World::pay_cast`'s
+    `Pay::Mana` arm, after `spend_mana`; a fizzle returns false there, so the kind's code ends
+    the cast as a scroll that is not made out (time spent, `done`), and `World::cast_spell`
+    skips `train_spell` and `practise_cast` (`Cast::fizzled`). The creature's:
+    `World::creature_casts`, after `spend_mana`; a fizzle skips `creature_spell_does` (its kind's
+    match, split out so the echo reuses it). Then `World::after_cast(caster, &cast, aim)` takes
+    the entry and applies it (`Aim::Player(target)` after the spell went off and trained;
+    `Aim::Creature(on)` inside the held lines of a far cast), nothing for a dead caster. A
+    scroll's (`read_cast`), a wand's (`wand_cast`), a flask's, and an echo's casts (`Pay::Creature`
+    through `perform`) never check. Moving the check before the effect moved no stream: the
+    draws are keyed by name (`miscast/check/{key}`, `miscast/total/{key}`).
   - **The check** (`Actor::cast_bonus`, `Actor::cast_difficulty`, `check::roll`): the stat's
     modifier + `VigourMods::check(stat)` + `skill_effect(Effect::Cast)`, against
     `MiscastRules::difficulty(level, armour_spell_cost, rank)`, `rank` the caster's

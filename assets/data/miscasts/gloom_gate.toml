@@ -1,7 +1,7 @@
 [[miscast]]
 id = "gloom_gate"
-from = 79
-to = 80
+from = 83
+to = 84
 message = "A gate of gloom stands open where there was none, and something bays beyond it."
 seen = "A gate of gloom opens beside {who:the}."
 effect = { kind = "summon", creature = "gloom_gate" }

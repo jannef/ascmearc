@@ -1,7 +1,7 @@
 [[miscast]]
 id = "abyssal_gate"
-from = 87
-to = 88
+from = 91
+to = 92
 message = "A gate yawns open beside you, and the Abyss looks through!"
 seen = "A gate yawns open beside {who:the}!"
 effect = { kind = "summon", creature = "abyssal_gate" }

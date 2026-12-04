@@ -1,0 +1,8 @@
+[[miscast]]
+id = "gutter"
+from = 21
+to = 22
+message = "The spell gutters out with a crack."
+seen = "{who:Poss} spell gutters out with a crack."
+fizzle = true
+effect = { kind = "noise", loudness = 30 }

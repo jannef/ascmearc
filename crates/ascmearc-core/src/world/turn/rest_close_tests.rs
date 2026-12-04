@@ -9,7 +9,7 @@ use crate::combat::Strike;
 use crate::content::ContentFiles;
 use crate::hunger::Hunger;
 use crate::replay::Replay;
-use crate::test_support::{builtin, last_text as last, run};
+use crate::test_support::{builtin, last_text as last, run, said};
 use crate::world::*;
 
 /// The built-in content with `map`: the player at `@` (a ration and a pick-axe under them), a
@@ -151,11 +151,17 @@ fn rest_stops_at_the_first_attack(
     for seed in 0..40 {
         let fresh = world_seeded(map, them, seed);
         let caster = of(&fresh, them);
-        // The turn of its first attack on the player, waiting turn by turn.
+        // The turn of its first attack on the player, waiting turn by turn. A spell that
+        // fizzled (#2819) never went off, so it makes no `Attacked`, but its cast at the player
+        // stops a rest all the same: told by its fizzle's line.
         let mut waited = fresh.clone();
         let player = waited.state.player;
         let first = loop {
+            let before = said(&waited).len();
             let out = waited.apply(&Action::Wait);
+            let fizzled = said(&waited)[before..]
+                .iter()
+                .any(|l| fizzle_said(&fresh, l));
             let attacked = (out.events.iter()).find_map(|e| match e {
                 Event::Attacked {
                     attacker,
@@ -166,6 +172,7 @@ fn rest_stops_at_the_first_attack(
                 } if *attacker == caster && *target == player => Some((*kind, *strike)),
                 _ => None,
             });
+            let attacked = attacked.or(fizzled.then_some((AttackKind::Spell, None)));
             if attacked.is_some() || waited.turn() >= 200 {
                 break attacked;
             }
@@ -197,6 +204,15 @@ fn rest_stops_at_the_first_attack(
         attacks > 20 && found,
         "{attacks} attacks, none the attack wanted"
     );
+}
+
+/// Whether `line` is a fizzle's line of a creature seen (a built-in `fizzle` entry's `seen`,
+/// past the caster's name).
+fn fizzle_said(w: &World, line: &str) -> bool {
+    (w.content.miscasts().iter())
+        .filter(|m| m.fizzle)
+        .filter_map(|m| m.seen.split_once("} ").map(|(_, rest)| rest))
+        .any(|rest| line.ends_with(rest))
 }
 
 #[test]

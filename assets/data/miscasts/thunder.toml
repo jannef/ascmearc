@@ -1,7 +1,7 @@
 [[miscast]]
 id = "thunder"
-from = 39
-to = 40
+from = 43
+to = 44
 message = "The spell breaks with a clap of thunder."
 seen = "{who:Poss} spell breaks with a clap of thunder!"
 effect = { kind = "noise", loudness = 100 }

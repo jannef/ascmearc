@@ -32,6 +32,7 @@ fn befalls(w: &mut World, effect: MishapEffect) -> Vec<Event> {
         to: Some(2),
         message: "The weave slips.".into(),
         seen: "{who:The} slips.".into(),
+        fizzle: false,
         effect,
     };
     let mut events = Vec::new();

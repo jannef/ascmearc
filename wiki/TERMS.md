@@ -361,6 +361,7 @@ above.
 | Mishap | `learning-spells.md#learning-a-spell` |
 | Miscast, the Spellcraft check on casting, the miscast table | `miscasts.md#the-check`, `miscasts.md#the-miscast-table` |
 | Protected results, the protected half (a miscast that cannot kill) | `miscasts.md#the-protected-half` |
+| Fizzle (a miscast that stops the spell) | `miscasts.md#fizzles` |
 | Gate (a miscast's: rift, hellmouth, ... lords' gate), the loosed | `miscasts.md#gates` (a gate: `creatures.md#creature-ID`) |
 | A miscast's Pit stair | `miscasts.md#pits` |
 | Learning a spell from a grimoire, overreach | `learning-spells.md#learning-a-spell` |
