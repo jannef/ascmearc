@@ -415,7 +415,9 @@ feature is the map console's burn mask (`Frame::burn`, below).
   coming in at its own share of the band, browner and denser as the flames near, `heat` at
   the very front); a flame (`flame_glyphs` changing `flicker` times a second, each at its own
   beat, `flame` hot to cooling, brighter than its colour by `glow` so bloom takes it, leaping
-  a little above its place); char (`char_glyphs`, `smoulder` of them still glowing); and, for
+  a little above its place; `flame_dabs` of them to a dab of the lattice, on average: past
+  one, more dabs set about each lattice point, its own place and moment, that show only as
+  flames, so the flames are denser than the paper's other dabs, #2606); char (`char_glyphs`, `smoulder` of them still glowing); and, for
   `ash_dabs` of them, a flake of ash (`ash_glyphs`, `ash_color`) fading and drifting up.
 - **A moment** (`Sheet::look`): the light's saturation falls over `drain`; the cell eases to
   its paper and its light to its tone over `paper`. The fire on it is the burn mask's, pixel

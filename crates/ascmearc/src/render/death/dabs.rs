@@ -18,6 +18,7 @@ const DAB: u64 = 0x2f0e_1c3a_0000_000a;
 const FOX: u64 = 0x2f0e_1c3a_0000_000b;
 const CREASE: u64 = 0x2f0e_1c3a_0000_000e;
 const FLAME: u64 = 0x2f0e_1c3a_0000_0006;
+const MORE: u64 = 0x2f0e_1c3a_0000_000f;
 
 /// How much brighter than its colour a flame's dab is at its hottest (over 1 it blooms), per
 /// unit of the scene's `glow`.
@@ -48,6 +49,9 @@ pub(super) struct Dab {
     pub(super) turn: f32,
     pub(super) catches: f32,
     pub(super) grain: Option<Grain>,
+    /// Shown only as a flame: one of the more flames' dabs past one to a lattice point
+    /// (`flame_dabs`, #2606).
+    pub(super) flame_only: bool,
 }
 
 /// A mark of the paper's grain: a fibre, a spot of foxing, a crease. Its colour is the paper's
@@ -104,7 +108,30 @@ impl Sheet {
                     turn,
                     catches: self.front.catches(q).min(last),
                     grain: self.grain(scene, q, h, &folds_),
+                    flame_only: false,
                 });
+                // The more flames, each anywhere about the lattice point, its own moment.
+                let more = scene.flame_dabs - 1.0;
+                let n = more.floor() as u32 + u32::from(draw(h, 10) < more - more.floor());
+                for k in 0..n {
+                    let h = hash(self.seed ^ MORE ^ u64::from(k), IVec2::new(i, j));
+                    let stray = Vec2::new(draw(h, 1), draw(h, 2)) - 0.5;
+                    let at = (Vec2::new(i as f32, j as f32) - 0.5 + stray) * easel.pitch;
+                    let q = (at - self.origin) / self.cell;
+                    let Some(cell) = self.index(q.floor().as_ivec2()) else {
+                        continue;
+                    };
+                    dabs.push(Dab {
+                        at,
+                        cell,
+                        h,
+                        scale: easel.scale * (1.0 + (draw(h, 8) - 0.5) * 2.0 * brush.size),
+                        turn: (draw(h, 9) - 0.5) * 2.0 * brush.turn,
+                        catches: self.front.catches(q).min(last),
+                        grain: None,
+                        flame_only: true,
+                    });
+                }
             }
         }
         dabs.sort_by(|a, b| a.catches.total_cmp(&b.catches));
@@ -224,7 +251,8 @@ impl Sheet {
         FreeGlyph::upright(at - self.cell / 2.0, ch, color)
     }
 
-    /// The dab `d` on the fire at moment `m`, if it shows. Ahead of the front a mark of
+    /// The dab `d` on the fire at moment `m`, if it shows (one of the more flames only while
+    /// it is a flame). Ahead of the front a mark of
     /// scorching, browner and denser as the flames near; on the front a flame leaping and
     /// flickering, hot to cooling; behind it char, a few of its marks still smouldering; then a
     /// flake of ash (only `ash_dabs` of them), fading and drifting up as the night comes
@@ -243,6 +271,9 @@ impl Sheet {
         };
         let since = m.t - d.catches;
         let h = d.h;
+        if d.flame_only && !(0.0..self.burning).contains(&since) {
+            return None;
+        }
         if since < 0.0 {
             let k = 1.0 + since / self.scorching.max(1e-3);
             // Each dab comes in at its own share of the band: few at its leading edge.
