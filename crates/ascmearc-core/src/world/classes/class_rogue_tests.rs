@@ -874,11 +874,10 @@ fn the_thiefs_actives_replay_and_parse() {
         .run(BUILTIN.clone())
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
-    for (text, action) in [("use:lurk", Action::Use(ClassActive::Lurk, None))] {
-        assert_eq!(
-            parse_actions(text).expect("parses"),
-            std::slice::from_ref(&action)
-        );
-        assert_eq!(action.to_string(), text);
-    }
+    let action = Action::Use(ClassActive::Lurk, None);
+    assert_eq!(
+        parse_actions("use:lurk").expect("parses"),
+        std::slice::from_ref(&action)
+    );
+    assert_eq!(action.to_string(), "use:lurk");
 }

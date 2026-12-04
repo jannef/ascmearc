@@ -145,14 +145,6 @@ impl World {
         self.sneak_threat(attacker, unseen, profile)
     }
 
-    /// Whether actor `target` has vitals to find (`Content::has_vitals`).
-    pub(in crate::world) fn has_vitals(&self, target: ActorId) -> bool {
-        let Some(t) = self.state.actors.get(&target) else {
-            return true;
-        };
-        self.content.has_vitals(t.creature)
-    }
-
     /// Whether actor `target` has a mind to fear, fool, or charm (`Content::has_mind`); gone:
     /// yes.
     pub(in crate::world) fn has_mind(&self, target: ActorId) -> bool {
