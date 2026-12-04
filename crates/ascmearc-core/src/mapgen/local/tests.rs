@@ -999,4 +999,22 @@ fn no_stream_leaves_a_square_towards_a_mountain() {
         }
     }
     assert!(out > 200, "{out} streams leaving a square");
+    // The squares O4 (#2774) found with a stream leaving towards a mountain: none leaves one now.
+    for (campaign, seed, x, y) in [
+        ("ascmearc", 1, 13, 25),
+        ("ascmearc", 1, 17, 10),
+        ("ascmearc", 1, 17, 7),
+        ("showcase", 3, 7, 43),
+    ] {
+        let overworld = CONTENT.overworld_of(campaign).expect("an overworld");
+        let cell = Pos::new(x, y);
+        let fall = fall::Fall::of(&CONTENT, overworld, seed);
+        let streams = fall.at(cell);
+        let mountain = |d: Dir| {
+            let t = CONTENT.terrain(overworld.terrain[cell.step(d)]);
+            ["mountains", "volcano"].contains(&t.id.as_str())
+        };
+        let leaves = streams.out.is_some_and(|(d, _)| mountain(d));
+        assert!(!leaves, "{campaign} seed {seed} {cell}: {streams:?}");
+    }
 }

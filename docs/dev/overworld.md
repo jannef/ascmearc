@@ -122,10 +122,10 @@ class, open, wood, rock, water, no more than the lines next to them inside; acro
 between two lands at most 115% of that; every port on both facing rims at the same offset, kind,
 and width, a road or a way never on water: `ports_meet_across_edges` over random cells;
 `streams_run_on_from_spring_to_water` follows streams down square by square, their ports meeting
-and their water joined inside, shallow all the way) and the retry test (attempts 0 to 2 lay the
-same rim); `mapgen/local/ways_tests.rs` the ways out (the Ascmearc's four cells reached only
-diagonally, the map's rim, diagonal roads at the corners, mountains, and streams that run off
-towards a mountain, whose rim there is crags), and `mapgen/seeds_tests.rs`'s ignored
+and their water joined inside, shallow all the way; `no_stream_leaves_a_square_towards_a_mountain`
+over both campaigns), the retry test (attempts 0 to 2 lay the same rim); `mapgen/local/ways_tests.rs`
+the ways out (the Ascmearc's four cells reached only diagonally, the map's rim, diagonal roads at
+the corners, mountains), and `mapgen/seeds_tests.rs`'s ignored
 `every_local_area_generates_with_a_way_out` sweeps every local area of every overworld for three
 seeds. Overworld terrain picks its land with `landscape` in
 `data/terrain/`; outdoor vaults are vault files with `kind = "outdoor"` (nine: Burnt Steading,
