@@ -1,12 +1,12 @@
 //! Spells: the shapes' and resolutions' cost multipliers, the
-//! spell list by spell level, each spell's ranks, the classes' guaranteed spells, the armour
-//! that makes casting dearer, and the wands.
+//! spell list by spell level, each spell's components, each spell's ranks, the classes'
+//! guaranteed spells, the armour that makes casting dearer, and the wands.
 
 use super::util::ladder_words;
-use super::util::{Term, anchored, damage_link, link};
+use super::util::{Term, anchored, capital, damage_link, link};
 use ascmearc_core::content::{
-    BurstIce, Content, MAX_SPELL_RANK, Resolution, RodDoes, RodShape, RuinOf, Shape, SpellData,
-    SpellMods, SpellPurpose, TalentEffect, ZoneKind,
+    BurstIce, Component, Content, CorpseUse, MAX_SPELL_RANK, Resolution, RodDoes, RodShape, RuinOf,
+    Shape, SpellData, SpellMods, SpellPurpose, TalentEffect, ZoneKind,
 };
 use ascmearc_core::talent::MagicEffect;
 use std::fmt::Write as _;
@@ -16,6 +16,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("spell-shapes.md", shapes),
     ("spell-resolutions.md", resolutions),
     ("spell-list.md", list),
+    ("spell-components.md", components),
     ("spell-ranks.md", ranks),
     ("spell-types.md", types),
     ("spell-ruin.md", ruin),
@@ -239,6 +240,41 @@ pub(super) fn list(content: &Content) -> String {
         );
     }
     out
+}
+
+/// Every spell's components, by level then name: what casting it needs (words, a gesture), and
+/// its material (a corpse spell's corpse).
+pub(super) fn components(content: &Content) -> String {
+    let mut spells: Vec<&SpellData> = content.spells().iter().collect();
+    spells.sort_by(|a, b| a.level.cmp(&b.level).then(a.name.cmp(&b.name)));
+    let mut out = String::from("| Spell | Level | Needs | Material |\n|---|:---:|---|---|\n");
+    for spell in spells {
+        let material = match spell.effect.corpse {
+            Some(CorpseUse::Consumed) => "a corpse you see, used up",
+            Some(CorpseUse::Kept) => "a corpse you see, left lying",
+            None => "none",
+        };
+        let _ = writeln!(
+            out,
+            "| {} | {} | {} | {material} |",
+            link(Term::Spell, &spell.id, &spell.name),
+            spell.level,
+            capital(&needs(&spell.components, "and")),
+        );
+    }
+    out
+}
+
+/// What `components` asks of a caster, in words joined by `and` ("words and a gesture"); the
+/// status list says what a status denies with `or`.
+pub(super) fn needs(components: &[Component], and: &str) -> String {
+    let words: Vec<&str> = (components.iter())
+        .map(|c| match c {
+            Component::Verbal => "words",
+            Component::Somatic => "a gesture",
+        })
+        .collect();
+    words.join(&format!(" {and} "))
 }
 
 /// Every spell with a rank table (`[spell.ranks]`), by level then

@@ -8,6 +8,7 @@ school = "transmutation"
 kind = "buff"
 shape = "self"
 resolution = "auto"
+components = ["verbal", "somatic"]
 effect = { status = "barkskin" }
 
 [spell.grows]

@@ -60,6 +60,12 @@ pub const MAX_ESCAPE_BONUS: i32 = 20;
 /// The most a skill cuts a pit's climb: 1 halves it, 2 skips it (`world/fixtures/trap.rs`).
 pub const MAX_CLIMB_CUT: i32 = 2;
 
+/// The most a skill adds to the check that avoids a known trap (`world/skills/sidestep.rs`).
+pub const MAX_SIDESTEP_BONUS: i32 = 25;
+
+/// The most points a skill takes off a fall's damage (`world/skills/fall.rs`).
+pub const MAX_FALL_CUT: i32 = 20;
+
 /// The most a skill takes off the difficulty of studying a spell.
 pub const MAX_STUDY_BONUS: i32 = 20;
 
@@ -135,7 +141,7 @@ pub struct SkillId(pub u8);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SkillKind {
-    /// It works by itself, all the time (stealth, listen, tumble).
+    /// It works by itself, all the time (stealth, listen, dodging).
     Passive,
     /// It is used as an action (search, open lock, heal), once actions for it exist.
     Action,
@@ -283,6 +289,13 @@ pub enum Effect {
     /// How far a pit's climb is cut (`world/fixtures/trap.rs`): 1 halves it, 2 skips it.
     /// For those trained in the skill only.
     Climb,
+    /// Points added to the check that avoids a known trap the actor steps onto of its own will
+    /// (Dodging; `world/skills/sidestep.rs`), on top of its dodge.
+    Sidestep,
+    /// Points taken off the damage of a fall into a pit (`world/fixtures/trap.rs`) or through a
+    /// collapsing floor (`world/fixtures/collapse.rs`), never below 1 (Dodging;
+    /// `world/skills/fall.rs`).
+    Fall,
     /// Points added to picking a lock (`world/skills/lockpick.rs`); a skill with it,
     /// trained, lets the actor pick locks at all (the Pick lock ability).
     Pick,
@@ -357,6 +370,8 @@ impl Effect {
             Effect::Disarm => MAX_DISARM_BONUS,
             Effect::Escape => MAX_ESCAPE_BONUS,
             Effect::Climb => MAX_CLIMB_CUT,
+            Effect::Sidestep => MAX_SIDESTEP_BONUS,
+            Effect::Fall => MAX_FALL_CUT,
             Effect::Pick => MAX_PICK_BONUS,
             Effect::Forage => MAX_FORAGE_BONUS,
             Effect::Wedge => MAX_WEDGE_BONUS,
@@ -737,6 +752,8 @@ impl Effect {
             Effect::SongCraft => "song_craft",
             Effect::Escape => "escape",
             Effect::Climb => "climb",
+            Effect::Sidestep => "sidestep",
+            Effect::Fall => "fall",
             Effect::Kick => "kick",
             Effect::Dig => "dig",
             Effect::Pick => "pick",
@@ -1131,9 +1148,9 @@ mod tests {
 
     #[test]
     fn steps_count_the_thresholds_reached_then_every_so_many_points() {
-        // Tumble: +1 at 20, 40, 60, 80, 100, then +1 per 25 past 100.
-        let tumble = steps(&[20, 40, 60, 80, 100], Some(25));
-        let at = |v| tumble.at(v);
+        // Dodging's Dodge: +1 at 20, 40, 60, 80, 100, then +1 per 25 past 100.
+        let dodge = steps(&[20, 40, 60, 80, 100], Some(25));
+        let at = |v| dodge.at(v);
         assert_eq!(
             [0, 19, 20, 39, 40, 99, 100, 124, 125, 150, 200].map(at),
             [0, 0, 1, 1, 2, 4, 5, 5, 6, 7, 9]
@@ -1318,11 +1335,11 @@ mod tests {
 
     #[test]
     fn grants_resolve_and_roll_in_skill_order() {
-        let ids = ["appraise", "stealth", "tumble"];
+        let ids = ["appraise", "stealth", "swim"];
         let id = |name: &str| (ids.iter().position(|n| *n == name)).map(|i| SkillId(i as u8));
         let dice = |t: &str| t.parse::<Dice>().expect("dice");
         let data = BTreeMap::from([
-            ("tumble".to_string(), dice("2d6+10")),
+            ("swim".to_string(), dice("2d6+10")),
             ("appraise".to_string(), Dice::fixed(5)),
         ]);
         let resolved = grants(&data, id).expect("valid");

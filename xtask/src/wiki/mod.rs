@@ -1188,8 +1188,8 @@ mod tests {
         let skills = text("skills.md");
         assert!(
             skills.contains(
-                "| Tumble | passive | Rolling, diving, and twisting out of harm's way. | a Dodge \
-                 bonus to Defence | dodging an attack or a known trap (40%) |"
+                "| Dodging | passive | Rolling, diving, and twisting out of harm's way. | a Dodge \
+                 bonus to Defence; avoiding a known trap you step onto; a softer fall into a pit or through a floor | dodging an attack or a known trap (40%) |"
             ),
             "{skills}"
         );
@@ -1249,7 +1249,7 @@ mod tests {
         assert_eq!(benefit("100", "Negotiation: prices"), "20% better");
         assert_eq!(benefit("100", "Decipher script: learning"), "30");
         assert_eq!(benefit("100", "Swim: wading's extra cost"), "\u{2212}60%");
-        assert_eq!(benefit("100", "Tumble: Dodge"), "+5");
+        assert_eq!(benefit("100", "Dodging: Dodge"), "+5");
         assert_eq!(benefit("200", "Appraise: identifying, each hour"), "20%");
         assert_eq!(
             benefit("200", "Balance: rough ground's extra cost"),
@@ -1258,7 +1258,34 @@ mod tests {
         assert_eq!(benefit("200", "Bluff: your feint roll"), "+5");
         assert_eq!(benefit("200", "Bluff: talking past's difficulty"), "+12");
         assert_eq!(benefit("200", "Decipher script: reading scrolls"), "+12");
-        assert_eq!(benefit("200", "Tumble: Dodge"), "+9");
+        assert_eq!(benefit("200", "Dodging: Dodge"), "+9");
+        assert_eq!(benefit("50", "Dodging: avoiding a known trap"), "+3");
+        assert_eq!(benefit("100", "Dodging: avoiding a known trap"), "+5");
+        assert_eq!(benefit("200", "Dodging: avoiding a known trap"), "+7");
+        assert_eq!(benefit("10", "Dodging: a fall's damage"), "—");
+        assert_eq!(benefit("50", "Dodging: a fall's damage"), "\u{2212}1");
+        assert_eq!(benefit("200", "Dodging: a fall's damage"), "\u{2212}4");
+        // Dodging's steps one by one, interleaved (#2829).
+        let dodging = text("skill-dodging.md");
+        let rows: Vec<&str> = (dodging.lines())
+            .filter(|l| {
+                l.strip_prefix("| ")
+                    .is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit()))
+            })
+            .collect();
+        assert_eq!(
+            rows[..6],
+            [
+                "| 10 | avoiding a known trap | +1 |",
+                "| 15 | a fall's damage | \u{2212}1 |",
+                "| 20 | Dodge | +1 |",
+                "| 30 | avoiding a known trap | +2 |",
+                "| 40 | Dodge | +2 |",
+                "| 50 | avoiding a known trap | +3 |",
+            ]
+        );
+        assert_eq!(rows.len(), 20, "{dodging}");
+        assert_eq!(rows.last(), Some(&"| 200 | Dodge | +9 |"));
         // Treating oneself: the difficulty and odds of each ailment.
         let heal = text("heal-targets.md");
         assert!(

@@ -775,7 +775,7 @@ fn spell_content(bolt: &str, abilities: bool) -> Arc<Content> {
     let mut files = crate::world::magic::caster_tests::files();
     files.insert("data/objects/zz_wa_test.toml", OBJECTS);
     let text = format!(
-        "[[spell]]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
+        "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
          level = 6\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n{bolt}\n"
     );
     files.insert("data/spells/arcane_bolt.toml", &text);

@@ -51,6 +51,17 @@ cast path shares.
     minus `data/spells.toml` itself, so campaigns may add spells; a spell without the cost table
     is an error. Ids are `SpellId` indices in path order and enter the content fingerprint (saves
     name them: `Actor::spells`); a spell file added, removed, or renamed changes saves.
+  - **Components** (#2818; the spell components design §3, §4, §11, §12;
+    `content/spell_component.rs`, tests `world/magic/component_tests.rs`): every spell file has
+    a required `components` list of `"verbal"` and `"somatic"` (at least one, each once; sorted
+    into `SpellData::components`, `Component::ALL`'s order). A status's `denies` lists the
+    components it refuses (Silenced and Engulfed `verbal`, Webbed `somatic`;
+    docs/dev/status-effects.md); `Effects::denying(content, &def.components)` is the one
+    reading: `Ability::unavailable` gives `Unavailable::While(status)` for a spell (so
+    `World::cast_spell` refuses it at no time, "You cannot cast Spark while silenced.", and the
+    menu greys it), and `World::affords` skips it for a creature (its AI never picks it, nor
+    closes to its reach). `blocks = ["cast"]` still refuses every spell (Raging, Swallowed).
+    Scrolls, wands, and rods have none. A spell with `corpse` shows M (its corpse the material).
   - Arcane training, the wizard's, is `skill { decipher_script, 10 }` (#988, #1270).
   - `mana_level = 60` in `data/experience.toml` (the last level), and the
     damage types `force` and `necrotic` at the end of `data/damage_types.toml` (non-physical:
@@ -538,7 +549,9 @@ cast path shares.
 - **UI**: the abilities menu's **Spells** group (`Source::Spell`) with the roll now, its type,
   and the mana (`4d6 fire, 26 mana, aimed`; the spell scaling design decision 11, the owner's
   exception to hidden numbers; `ui/abilities_screen.rs`, snapshots `abilities-menu-spells` and
-  `abilities-menu-spells-grown`); a wand's description, once its type is known, its dice at the
+  `abilities-menu-spells-grown`); after a spell's name its components dim (`VS`, the letters
+  `component_*` in `abilities_screen.toml`; M for a corpse spell; snapshot
+  `abilities-menu-silenced`); a wand's description, once its type is known, its dice at the
   wand's rung and the user's wand rungs and its radius (`Holds Fireball: 4d6 fire, radius 2`,
   `describe::appraised_for` through `PerceptionView::describe`; snapshot `wand-description`);
   no "your spell grows" line anywhere: the menu shows the new dice when it next opens; the
@@ -861,7 +874,8 @@ cast path shares.
   roll, cost), `spell-list.md` (spell, level, school, shape and resolution,
   the base reach, what the base does, **Grows with**: each ladder in words, `grows_with`, the
   roll's first and unnamed: `Intelligence 13: 3d6, 16: 4d6; range Willpower 14: 11, 18: 12`,
-  mana, casts), `spell-armour.md`; `does` is shared with the talents' table) for
+  mana, casts), `spell-components.md` (spell, level, what it needs, material; `needs` is shared
+  with the status list's and the rooms' denies words), `spell-armour.md`; `does` is shared with the talents' table) for
   `wiki/src/magic.md`: the list by spell level, then name; `class-spells.md` "(level 11, from
   12)"; `scrolls.rs`'s "Casts at" (the roll at the scroll's rung); `talents.rs`'s
   `spell_mod_text` (each hook a talent uses, in the cast's order); `magic.rs`'s affix words and

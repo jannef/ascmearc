@@ -747,7 +747,7 @@ impl Actor {
     /// Its Defence: 10 plus its Dexterity modifier (capped by the worn
     /// armour that allows the least and by its `burden`, the burden it suffers: the lowest cap
     /// wins), the best armour, shield, and parry of what it wears and wields (each with what its
-    /// own affixes add), its natural armour ([`Actor::hide`]), the Dodge its skills give (tumble),
+    /// own affixes add), its natural armour ([`Actor::hide`]), the Dodge its skills give (dodging),
     /// and the Dodge, Deflection, and natural armour its magic items give. Weapon skills add:
     /// the wielded weapon's skill to its parry; and so does the fighting style its hands are in
     /// (a duelist's parry, sword and board's shield, added to a held

@@ -8,6 +8,7 @@ school = "necromancy"
 kind = "hex"
 shape = "ray"
 resolution = "auto"
+components = ["verbal", "somatic"]
 range = 6
 effect = { status = "weakened" }
 

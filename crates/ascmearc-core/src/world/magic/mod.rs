@@ -38,6 +38,7 @@ cfg_if! {
         pub(in crate::world) mod cast_tests;
         mod caster_style_tests;
         pub(in crate::world) mod caster_tests;
+        mod component_tests;
         mod concentration_tests;
         mod corpse_spell_tests;
         mod decipher_tests;

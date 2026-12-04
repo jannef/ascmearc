@@ -180,7 +180,8 @@ A spell that rolls to hit adds a quarter of the caster's level to the roll, as i
 
 Each cast costs the [mana](mana.md#how-much-mana-you-have) below from the caster's pool, which comes back as
 slowly as anyone's. So a caster casts a handful of spells and then fights with whatever it holds.
-One that cannot cast ([silenced](status-list.md#status-silenced)) fights the same way.
+One that cannot cast its spells fights the same way: a [silenced](status-list.md#status-silenced)
+one casts only the spells it needs no words for (see [Components](spellcasting.md#components)).
 
 A caster casts the first spell on its list that it has the mana for and that would do something
 from where it stands:

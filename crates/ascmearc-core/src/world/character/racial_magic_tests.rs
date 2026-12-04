@@ -166,17 +166,19 @@ fn a_duergar_fades_for_no_time_and_not_again_until_the_monsters_cooldown_is_off(
 }
 
 #[test]
-fn a_silenced_duergar_cannot_fade() {
+fn a_duergar_who_cannot_cast_cannot_fade() {
+    // A status that blocks casting (Swallowed); Silenced no longer does (the spell components
+    // design §4: it denies spoken spells only, and fading is no spell).
     let mut w = room();
-    let silenced = w.content().status_id("silenced").expect("status");
+    let swallowed = w.content().status_id("swallowed").expect("status");
     let player = w.state.player;
-    w.afflict(player, silenced, 1, None, &mut Vec::new());
+    w.afflict(player, swallowed, 1, None, &mut Vec::new());
     run(&mut w, "use:fade");
     assert!(!has(&w, "invisible"));
     let row = abilities(&w).into_iter().find(|(a, _)| *a == Ability::Fade);
     assert_eq!(
         row,
-        Some((Ability::Fade, Some(Unavailable::While(silenced))))
+        Some((Ability::Fade, Some(Unavailable::While(swallowed))))
     );
 }
 

@@ -102,7 +102,7 @@ tags = ["vermin", "marsh-thing", "eyeless", "kobold", "goblin", "archer"]
 families = [
     "poison_damage", "poison_resistance", "acid_damage", "acid_resistance", "dexterity", "dodge",
     "movement_speed", "attack_speed", "range", "max_dexterity", "natural_armour", "weight",
-    "stealth", "steal", "open_lock", "disable_device", "traps", "tumble", "balance",
+    "stealth", "steal", "open_lock", "disable_device", "traps", "dodging", "balance",
     "athletics", "survival", "search", "spot", "listen", "hunger", "disease", "potions",
 ]
 
@@ -182,6 +182,9 @@ word = "the ward against disease"
 [[family]]
 category = "dodge"
 word = "the dodge"
+[[family]]
+category = "dodging"
+word = "the sidestep"
 [[family]]
 category = "draw"
 word = "the steady draw"
@@ -359,9 +362,6 @@ word = "toughness"
 [[family]]
 category = "traps"
 word = "wariness of traps"
-[[family]]
-category = "tumble"
-word = "the tumble"
 [[family]]
 category = "wand_rungs"
 word = "wands"

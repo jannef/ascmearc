@@ -12,6 +12,7 @@ school = "enchantment"
 kind = "hex"
 shape = "burst"
 resolution = "area"
+components = ["verbal"]
 range = 8
 radius = 1
 effect = { status = "frightened", severity = 2, difficulty = 17 }

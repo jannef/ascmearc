@@ -670,7 +670,7 @@ fn the_burden_line_fast_healer_and_jack_of_all_trades() {
         .resting_percent;
     assert_eq!(after, before + 50, "Fast healer");
     // Jack of all trades: every trained skill's benefits read 5 higher.
-    let id = content.skill_id("tumble").expect("tumble");
+    let id = content.skill_id("dodging").expect("dodging");
     let effect = content
         .skill(id)
         .benefits

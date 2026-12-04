@@ -107,9 +107,10 @@ where a dungeon favours or bans nothing. "Only" says where it can come at all.
   hundredth as loud, so a fight there is barely heard even next door (see [Hearing](hearing.md)).
   Everyone inside, you and creatures alike, is [Silenced](status-list.md#status-silenced) (see
   [Status effects](status-effects.md)) for as long as they stay and ten seconds after they leave.
-  No [spell](magic.md#the-spells) can be cast, no [scroll](scrolls.md) read, and no
+  No [spell](magic.md#the-spells) that needs words can be cast (a spell of gestures alone still
+  can; see [Components](spellcasting.md#components)), no [scroll](scrolls.md) read, and no
   [voice](hearing.md#throwing-your-voice) thrown. A [wizard](class-wizard.md) and a
-  [kobold shaman](creatures.md#creature-kobold-shaman) fight with sticks in it; a
+  [kobold shaman](creatures.md#creature-kobold-shaman) mostly fight with sticks in it; a
   [thief](class-thief.md) walks through unheard.
 - **Heavy hall.** The stones pull at whatever you carry. Inside, your
   [carrying limit](burden.md#how-much-you-can-carry) is half what it is anywhere else, so a load
@@ -145,8 +146,9 @@ where a dungeon favours or bans nothing. "Only" says where it can come at all.
   level below and land somewhere open on it, never behind a
   [locked door](doors.md#locked-doors) or in a [shop](shops.md). You take 2d6
   [damage](combat.md#damage), which can kill you, and are
-  [Staggered](status-list.md#status-staggered). It is a quick way down, if you can take the
-  bruises. Creatures never fall through.
+  [Staggered](status-list.md#status-staggered). [Dodging](skills.md#skill-dodging) takes a little off
+  the fall, but never below 1. It is a quick way down, if you can take the bruises. Creatures
+  never fall through.
 - **Treasure room.** Wealth nobody has touched in a long time. Inside lie one or two chests of the
   level's depth (see [Chests](chests.md)), two to five heaps of [gold](shops.md#money) coins (three
   six-sided dice times two coins: 6 to 36 coins a heap), and one to three loose [gems](gems.md)

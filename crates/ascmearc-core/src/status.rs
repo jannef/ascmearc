@@ -382,6 +382,19 @@ impl Effects {
             .find(|&s| content.status(s).blocks.contains(&kind))
     }
 
+    /// The first (the most important) of its statuses that refuses one of `components` while it
+    /// lasts (`denies`: Silenced a spoken spell), if any.
+    pub fn denying(
+        &self,
+        content: &Content,
+        components: &[crate::content::Component],
+    ) -> Option<StatusId> {
+        (self.0.iter()).map(|e| e.status).find(|&s| {
+            let denies = &content.status(s).denies;
+            components.iter().any(|c| denies.contains(c))
+        })
+    }
+
     /// How fast hit points come back while these last on one whose own pace is `innate` (its
     /// creature type's `regen`: a troll's 400, everyone else's 100), in percent of normal: the
     /// slowest of their statuses' `regen` and `innate` while any slows it (below 100), else the

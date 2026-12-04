@@ -386,7 +386,7 @@ fn a_spells_zone_is_checked_as_it_loads() {
     let load = |effect: &str, rest: &str| {
         let mut files = super::caster_tests::files();
         let text = format!(
-            "[[spell]]\nid = \"test_zone\"\nname = \"Test\"\ndescription = \"T.\"\nlevel = 5\n\
+            "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"test_zone\"\nname = \"Test\"\ndescription = \"T.\"\nlevel = 5\n\
              school = \"evocation\"\n{rest}\neffect = {{ zone = {effect} }}\n"
         );
         files.insert("data/spells/test_zone.toml", &text);

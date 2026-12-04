@@ -102,7 +102,7 @@ protects you. It comes in kinds:
 - **Natural**: a creature's hide, shell, or scales. You have none, unless your [race](races.md) or a
   [magic item](magic-items.md) gives you some. Lizardfolk's scales soak blows but do not turn them (see
   [Races](races.md#the-evil-races)).
-- **Dodge**: training and magic. The [tumble](skill-benefits.md) skill adds to it, more the higher it is, and so do
+- **Dodge**: training and magic. The [Dodging](skill-benefits.md) skill adds to it, more the higher it is, and so do
   magic items that make you nimble.
 - **Deflection**: magic items that turn blows aside.
 - **Wall**: the stone around an incorporeal creature standing inside a wall

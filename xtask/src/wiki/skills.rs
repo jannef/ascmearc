@@ -18,6 +18,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("foraging.md", foraging),
     ("skills.md", skills),
     ("skill-benefits.md", skill_benefits),
+    ("skill-dodging.md", skill_dodging),
     ("skill-resist.md", skill_resist),
     ("skill-grants.md", skill_grants),
     ("skill-ladder.md", skill_ladder),
@@ -141,6 +142,8 @@ fn effect_name(effect: Effect) -> &'static str {
         Effect::Tame => "taming beasts at all, and better",
         Effect::Escape => "slipping bonds",
         Effect::Climb => "out of a pit quicker",
+        Effect::Sidestep => "avoiding a known trap you step onto",
+        Effect::Fall => "a softer fall into a pit or through a floor",
         Effect::Pick => "picking locks",
         Effect::Intimidate => {
             "your threats and your war cry are harder to stand against, and a threat frightens longer"
@@ -197,6 +200,31 @@ pub(super) fn skill_benefits(content: &Content) -> String {
     out
 }
 
+/// The highest value the Dodging table goes to.
+const DODGING_TO: u16 = 200;
+
+/// Every step of Dodging's benefits up to [`DODGING_TO`], in order of value: its ladders stand on
+/// thresholds of their own, interleaved (#2829), which the benefits table's columns skip.
+pub(super) fn skill_dodging(content: &Content) -> String {
+    let skill = (content.skills().iter())
+        .find(|s| s.id == "dodging")
+        .expect("Dodging");
+    let mut out = String::from("| Dodging | What improves | Now |\n|---:|---|---:|\n");
+    for value in 1..=DODGING_TO {
+        for b in &skill.benefits {
+            if b.at(value) != b.at(value - 1) {
+                let _ = writeln!(
+                    out,
+                    "| {value} | {} | {} |",
+                    benefit_words(b.effect),
+                    benefit_cell(b, value)
+                );
+            }
+        }
+    }
+    out
+}
+
 /// A benefit's name in the benefits table.
 fn benefit_words(effect: Effect) -> &'static str {
     match effect {
@@ -235,6 +263,8 @@ fn benefit_words(effect: Effect) -> &'static str {
         Effect::Tame => "taming",
         Effect::Escape => "slipping bonds",
         Effect::Climb => "a pit's climb",
+        Effect::Sidestep => "avoiding a known trap",
+        Effect::Fall => "a fall's damage",
         Effect::Pick => "picking locks",
         Effect::Intimidate => "threat's difficulty",
         Effect::SongDegrees => "song degrees",
@@ -285,6 +315,7 @@ fn benefit_cell(b: &ascmearc_core::skills::Benefit, value: u16) -> String {
         | Effect::Wedge
         | Effect::Craft
         | Effect::Swim
+        | Effect::Sidestep
         | Effect::Resist => format!("+{n}"),
         Effect::Climb if n == 1 => "halved".to_string(),
         Effect::Climb => "skipped".to_string(),
@@ -294,7 +325,7 @@ fn benefit_cell(b: &ascmearc_core::skills::Benefit, value: u16) -> String {
         Effect::SearchReach => format!("+{n} cell{}", if n == 1 { "" } else { "s" }),
         Effect::Kick => format!("+{n} Strength"),
         Effect::Travel => format!("\u{2212}{n}%"),
-        Effect::Ward => format!("\u{2212}{n}"),
+        Effect::Ward | Effect::Fall => format!("\u{2212}{n}"),
         Effect::Bargain => format!("{n}% better"),
         Effect::Forage => format!("+{n}%"),
         Effect::Freshness

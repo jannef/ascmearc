@@ -9,6 +9,7 @@ school = "abjuration"
 kind = "cleanse"
 shape = "self"
 resolution = "auto"
+components = ["verbal"]
 effect = { cures = ["ill_wished", "weakened", "sluggish", "drowsy", "webbed", "frightened", "transfixed", "pinned"] }
 
 # What rereading its grimoire adds, rank by rank (README.toml

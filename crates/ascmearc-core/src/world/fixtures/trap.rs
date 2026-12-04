@@ -217,7 +217,8 @@ impl World {
                 }
                 let climb = self.climb_price(victim);
                 let mut rng = draw!(self, "trap/pit/{}", self.state.actors.key(victim));
-                let fall = Damage::new(damage.roll(&mut rng, 0), *of);
+                // Dodging softens it (`world/skills/fall.rs`).
+                let fall = Damage::new(self.broken_fall(victim, damage.roll(&mut rng, 0)), *of);
                 let from = self.state.actors.get(&victim).map_or(at, |a| a.pos);
                 self.trap_hurts(kind, victim, (from, false), fall, events);
                 if victim == self.state.player {

@@ -365,6 +365,16 @@ cases! {
         keys: Some("Down Down Down Down"),
         ..BASE
     },
+    // A silenced witch (the spell components design §4, §12): each spell's components dim after
+    // its name ("VS", "S"), the spoken ones greyed out while silenced, Evil eye, a look, still
+    // cast; the row of a spoken one chosen says why.
+    abilities_menu_silenced: Case {
+        name: "abilities-menu-silenced",
+        character: Some("human,female,witch"),
+        actions: "xp:66667 levelup:auto afflict:silenced",
+        screen: Some("abilities"),
+        ..BASE
+    },
     // A bard past level 40 with too little mana (#244): Throw your voice aimed at a place; the
     // songs are under Skills in Music's place (#2792), on the second page
     // (`abilities-menu-bard-songs`).

@@ -12,8 +12,9 @@
 //!
 //! **When** ([`World::creature_spell`], asked in `ai.rs::fight` after a summoning, a throw,
 //! and a breath): the first spell of its list, in its order, that it may cast now (it has the
-//! mana, its casting is not blocked (Silenced, a silent vault), it is not on the overworld) and
-//! that goes from where it stands:
+//! mana, its casting is not blocked (Raging, a unique's hush), no status of its denies a
+//! component the spell needs (Silenced a spoken one, Webbed a gesture; the spell components
+//! design §11), it is not on the overworld) and that goes from where it stands:
 //! - a **buff** it does not have yet, on itself;
 //! - a **heal** by touch on itself or a friend beside it below half its hit points (itself first);
 //! - a **hex** at the hostile it fights, which does not have its status yet and whose type is
@@ -81,15 +82,18 @@ impl World {
             && !self.hushed(id)
     }
 
-    /// Whether creature `id` has the mana for `def`, and, a harmful area spell, its area
-    /// cooldown is off.
+    /// Whether creature `id` may cast `def` now: no status of its denies a component it needs
+    /// (Silenced a spoken one), it has the mana, and, a harmful area spell, its area cooldown
+    /// is off.
     fn affords(&self, id: ActorId, def: &SpellData) -> bool {
         let me = &self.state.actors[&id];
         let cooling = || {
             let cooldown = self.content.creature(me.creature).area_cooldown;
             harms_an_area(def) && cooldown.is_some_and(|(_, s, _)| me.effects.has(s))
         };
-        me.mana >= me.spell_cost(&self.content, def) && !cooling()
+        (me.effects.denying(&self.content, &def.components)).is_none()
+            && me.mana >= me.spell_cost(&self.content, def)
+            && !cooling()
     }
 
     /// The spell creature `id` casts now, fighting `target` on `at`, and on whom (module docs).

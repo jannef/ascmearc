@@ -5,7 +5,8 @@
 //! only while the level has a way down that leads somewhere. Old delver
 //! (`DelvingMods::collapse_proof`) skips the draw. The player falls to the level the way down leads
 //! to (generated as usual on a first visit, [`World::travel`]), landing on a random cell of it
-//! (another gameplay draw, [`landing`]), takes the effect's damage (`Harm::Fall`: it can kill,
+//! (another gameplay draw, [`landing`]), takes the effect's damage, less what Dodging takes off a
+//! fall (`world/skills/fall.rs`; `Harm::Fall`: it can kill,
 //! and a death by it is `Cause::Fall`; the generator leaves a sound rim round the cracks, so
 //! there is always a way round), and is Staggered unless it killed. Creatures never fall. Nothing
 //! new is saved: the fall is a level change like the stairs'.
@@ -75,7 +76,8 @@ impl World {
         let place = self.state.current().name.clone();
         self.say(Msg::new(msg::fixtures::FALL_TO).role("place", place));
         let id = self.state.player;
-        let damage = collapse.damage.roll(&mut rng).max(0);
+        // Dodging softens it (`world/skills/fall.rs`).
+        let damage = self.broken_fall(id, collapse.damage.roll(&mut rng).max(0));
         if self.hurt(id, damage, Harm::Fall, events) {
             return true;
         }

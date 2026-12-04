@@ -179,7 +179,7 @@ fn another_s_hex_and_one_out_of_sight_are_untouched() {
 }
 
 #[test]
-fn refused_with_no_time_without_it_without_a_hex_or_silenced() {
+fn refused_with_no_time_without_it_without_a_hex_or_swallowed() {
     // Without the ability.
     let mut w = world("witch");
     let time = w.state.time;
@@ -201,20 +201,24 @@ fn refused_with_no_time_without_it_without_a_hex_or_silenced() {
         !(w.state.actors[&foe].heard.iter()).any(|h| h.kind == SoundKind::Voice),
         "not a sound"
     );
-    // Silenced: a status that blocks a cast blocks it.
+    // Swallowed: a status that blocks a cast blocks it (Silenced blocks none since the spell
+    // components design §4: it denies spoken spells only).
     let player = w.state.player;
     hex(&mut w, foe, "weakened", 1, Some(player), 0);
-    run(&mut w, "afflict:silenced");
-    let silenced = status(&w, "silenced");
+    run(&mut w, "afflict:swallowed");
+    let swallowed = status(&w, "swallowed");
     assert_eq!(
         (w.perception().abilities().into_iter())
             .find(|a| a.ability == Ability::Class(CACKLE))
             .map(|a| a.unavailable),
-        Some(Some(Unavailable::While(silenced)))
+        Some(Some(Unavailable::While(swallowed)))
     );
-    let out = cackle(&mut w);
-    assert!(!out.took_turn);
-    assert_eq!(last(&w), "You cannot cast spells while silenced.");
+    // Its hold makes the try a struggle (`world/health/hold.rs`): time passes, no cackle.
+    cackle(&mut w);
+    assert!(
+        !(w.state.actors[&foe].heard.iter()).any(|h| h.kind == SoundKind::Voice),
+        "no cackle heard"
+    );
 }
 
 #[test]

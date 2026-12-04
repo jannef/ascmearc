@@ -9,6 +9,7 @@ school = "necromancy"
 kind = "heal"
 shape = "touch"
 resolution = "touch"
+components = ["verbal", "somatic"]
 effect = { heal = "2d6", corpse = "consumed", mana = "1d6" }
 
 [spell.grows]

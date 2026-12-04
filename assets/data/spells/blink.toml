@@ -9,6 +9,7 @@ school = "transmutation"
 kind = "utility"
 shape = "self"
 resolution = "auto"
+components = ["somatic"]
 effect = { blink = { cells = 5, ends = ["held", "webbed", "pinned"] } }
 
 [spell.cast]

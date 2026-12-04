@@ -29,6 +29,7 @@ fn call(id: &str, pool: &str) -> String {
     format!(
         r#"
 [[spell]]
+components = ["verbal", "somatic"]
 id = "{id}"
 name = "{id}"
 description = "x"

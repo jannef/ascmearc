@@ -1,9 +1,9 @@
 //! The silent vault (design §9.1): every noise inside at 1 %, and
-//! Silenced on everyone inside, which refuses casting, reading, and throwing one's voice, a
-//! creature's spells too; it eases soon after leaving.
+//! Silenced on everyone inside, which refuses spoken spells (the spell components design §4),
+//! reading, and throwing one's voice, a creature's spells too; it eases soon after leaving.
 
 use crate::action::Rest;
-use crate::content::{ActionKind, ContentFiles, StatusId};
+use crate::content::{ActionKind, Component, ContentFiles, StatusId};
 use crate::test_support::{last_text as last, run, said_text as said};
 use crate::time::Duration;
 use crate::world::*;
@@ -72,23 +72,24 @@ fn the_silent_vault_is_data_a_hush_and_a_status() {
     let status = w.content.status(silenced(&w));
     assert_eq!(
         status.blocks,
-        [
-            ActionKind::Cast,
-            ActionKind::Read,
-            ActionKind::Song,
-            ActionKind::ThrowVoice
-        ]
+        [ActionKind::Read, ActionKind::Song, ActionKind::ThrowVoice]
     );
+    assert_eq!(status.denies, [Component::Verbal]);
     assert_eq!(status.eases, Some(10));
     assert!(!status.touches_only_mana(), "creatures without mana too");
 }
 
 #[test]
-fn inside_the_player_cannot_cast_read_or_throw_their_voice_and_sound_returns_after() {
+fn inside_the_player_cannot_speak_a_spell_read_or_throw_their_voice_and_sound_returns_after() {
     let mut w = world(true, "kobold", "peaceful");
-    // Outside nothing is refused by a status (the spell is simply unknown).
-    run(&mut w, "use:blessing");
-    assert_ne!(last(&w), "You cannot cast spells while silenced.");
+    let spark = w.content.spell_id("spark").expect("spark");
+    w.player_mut().spells.insert(spark, 1);
+    w.player_mut().mana_base = 10;
+    w.player_mut().mana = 10;
+    // Outside nothing is refused by a status.
+    run(&mut w, "use:spark:8,3");
+    assert!(w.state.player().mana < 10, "cast");
+    w.player_mut().mana = 10;
     w.player_mut().pos = Pos::new(16, 3);
     run(&mut w, "wait");
     assert!(
@@ -97,7 +98,7 @@ fn inside_the_player_cannot_cast_read_or_throw_their_voice_and_sound_returns_aft
     );
     assert!(said(&w, "The silence closes around you."));
     for (action, line) in [
-        ("use:blessing", "You cannot cast spells while silenced."),
+        ("use:spark:8,3", "You cannot cast Spark while silenced."),
         ("read:a", "You cannot read while silenced."),
         (
             "throw_voice:18,2",
@@ -114,11 +115,10 @@ fn inside_the_player_cannot_cast_read_or_throw_their_voice_and_sound_returns_aft
         );
         assert_eq!(last(&w), line);
     }
-    // Spending mana is casting too: the dev drain is refused.
-    w.player_mut().mana_base = 10;
-    w.player_mut().mana = 10;
-    run(&mut w, "drain:1");
     assert_eq!(w.state.player().mana, 10, "no mana spent while silenced");
+    // Spending mana is no spoken spell: the dev drain goes (the spell components design §4).
+    run(&mut w, "drain:1");
+    assert_eq!(w.state.player().mana, 9, "spent while silenced");
     // A rest inside keeps it: it never lapses mid-rest.
     w.apply(&Action::Rest(Rest::For(Duration::minutes(5))));
     assert!(w.state.player().effects.has(silenced(&w)));
@@ -127,8 +127,9 @@ fn inside_the_player_cannot_cast_read_or_throw_their_voice_and_sound_returns_aft
     run(&mut w, "wait*3");
     assert!(!w.state.player().effects.has(silenced(&w)), "eased away");
     assert!(said(&w, "Sound returns."));
-    run(&mut w, "use:blessing");
-    assert_ne!(last(&w), "You cannot cast spells while silenced.");
+    let mana = w.state.player().mana;
+    run(&mut w, "use:spark:8,3");
+    assert!(w.state.player().mana < mana, "cast again");
 }
 
 #[test]

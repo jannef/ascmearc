@@ -12,6 +12,7 @@ school = "abjuration"
 kind = "damage"
 shape = "burst"
 resolution = "area"
+components = ["verbal", "somatic"]
 damage_type = "fire"
 range = 8
 radius = 2
