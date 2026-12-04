@@ -146,8 +146,9 @@ where a dungeon favours or bans nothing. "Only" says where it can come at all.
   level below and land somewhere open on it, never behind a
   [locked door](doors.md#locked-doors) or in a [shop](shops.md). You take 2d6
   [damage](combat.md#damage), which can kill you, and are
-  [Staggered](status-list.md#status-staggered). It is a quick way down, if you can take the
-  bruises. Creatures never fall through.
+  [Staggered](status-list.md#status-staggered). [Dodging](skills.md#skill-dodging) takes a little off
+  the fall, but never below 1. It is a quick way down, if you can take the bruises. Creatures
+  never fall through.
 - **Treasure room.** Wealth nobody has touched in a long time. Inside lie one or two chests of the
   level's depth (see [Chests](chests.md)), two to five heaps of [gold](shops.md#money) coins (three
   six-sided dice times two coins: 6 to 36 coins a heap), and one to three loose [gems](gems.md)

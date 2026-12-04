@@ -60,7 +60,7 @@ pub enum StatUse {
     Waded,
     /// A pick-up that lifts a stack of [`HAUL_GRAMS`] or more (a corpse, a load of ore).
     Hauled,
-    /// An attack on the player that missed because of their Dexterity or Dodge (Tumble's use).
+    /// An attack on the player that missed because of their Dexterity or Dodge (Dodging's use).
     Dodge,
     /// A blow on the player that their Parry turned.
     Parry,

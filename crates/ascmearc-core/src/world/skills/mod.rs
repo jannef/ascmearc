@@ -2,6 +2,7 @@
 
 mod appraise;
 mod disarm;
+mod fall;
 mod feint;
 pub(in crate::world) mod forage;
 pub(in crate::world) mod gather;
@@ -19,6 +20,7 @@ cfg_if! {
     if #[cfg(test)] {
         mod appraise_tests;
         mod disarm_tests;
+        mod fall_tests;
         mod feint_tests;
         mod forage_tests;
         mod gather_tests;

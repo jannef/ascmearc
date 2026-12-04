@@ -1,7 +1,8 @@
 //! The collapsed floor (design §9.13; `world/fixtures/collapse.rs`): a step of the
 //! player onto its cracked floor gives way with 15 % (doubled while Burdened), and they fall to
 //! the level below, hurt (a fall can kill) and Staggered; Old delver never falls; creatures
-//! never do; no draw anywhere else. A generated one keeps a sound rim round its cracks.
+//! never do; no draw anywhere else; Dodging softens the fall. A generated one keeps a sound rim
+//! round its cracks.
 
 use crate::burden::Burden;
 use crate::content::ContentFiles;
@@ -219,6 +220,46 @@ fn a_fall_lands_on_open_floor_below_hurt_and_staggered() {
     }));
     assert!(said(&w, "The floor gives way beneath you!"));
     assert!(said(&w, "You fall to Cellar."));
+}
+
+/// What the falls through the cracked floor on streams `0..streams` take off the player, at
+/// Dodging `dodging` (untrained at `None`): `None` for a step that did not give way.
+fn fall_losses(dodging: Option<i32>, streams: u64) -> Vec<Option<i32>> {
+    let fresh = world();
+    let skill = fresh.content().skill_id("dodging").expect("dodging");
+    (0..streams)
+        .map(|s| {
+            let mut w = fresh.clone();
+            w.state.seed = s;
+            back(&mut w, CRACKED);
+            if let Some(value) = dodging {
+                w.player_mut().skills.add(skill, value);
+            }
+            // Enough hit points that no 2d6 fall kills.
+            w.player_mut().hp = 100;
+            let before = w.state.player().hp;
+            let fell = w.collapse_step(CRACKED, &mut Vec::new());
+            fell.then(|| before - w.state.player().hp)
+        })
+        .collect()
+}
+
+#[test]
+fn dodging_takes_points_off_a_fall_never_below_one() {
+    // Dodging (#2829): a point off at 15, another at 65, then one every 50; never below 1. The
+    // same streams fall as often and roll the same 2d6.
+    let base = fall_losses(None, 120);
+    assert!(base.iter().flatten().count() >= 5, "{base:?}");
+    assert!(base.iter().flatten().all(|l| (2..=12).contains(l)));
+    for (dodging, cut) in [(14, 0), (15, 1), (65, 2), (115, 3), (999, 20)] {
+        let expected: Vec<Option<i32>> =
+            (base.iter()).map(|l| l.map(|l| (l - cut).max(1))).collect();
+        assert_eq!(
+            fall_losses(Some(dodging), 120),
+            expected,
+            "Dodging {dodging}"
+        );
+    }
 }
 
 #[test]

@@ -4,7 +4,7 @@
 # attack that misses its wearer adds +1 to their Dodge, without a cap, until one lands; a hit
 # (a sneak attack's too) or taking the boots off loses it all (its Gather power,
 # `world/combat/gather.rs`). +6 Dexterity (of the Lynx), +3 Dodge (of Evasion, past its
-# ladder's 2), +40 Tumble (of the Hare), Featherweight 50. Every value set by hand
+# ladder's 2), +40 Dodging (of the Hare), Featherweight 50. Every value set by hand
 # (docs/dev/magic-items.md "Unique items").
 [[unique]]
 id = "faegerfot"

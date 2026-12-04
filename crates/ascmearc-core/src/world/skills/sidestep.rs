@@ -1,8 +1,8 @@
 //! Sidestepping a known trap (#476): the player who steps onto a trap they know
 //! of, of their own will (a move onto it, not a step they were turned into), may avoid it. It is
 //! a check ([`crate::check`], #2582: the trap's difficulty counts, as for Sure step) of their
-//! dodge plus `[avoid]`'s `bonus` in `data/traps.toml` ([`crate::content::TrapAvoid`]) against
-//! the trap's `difficulty`. The dodge is the Dexterity and Dodge parts of their Defence
+//! dodge plus `[avoid]`'s `bonus` in `data/traps.toml` ([`crate::content::TrapAvoid`]) and what
+//! their skills give of [`Effect::Sidestep`] (Dodging, #2829) against the trap's `difficulty`. The dodge is the Dexterity and Dodge parts of their Defence
 //! ([`World::trap_dodge`]), so worn armour and burden cap its Dexterity as they do in combat, and
 //! whatever adds Dodge (the Dodge skill, talents, magic, the stance, statuses) adds here. Two
 //! draws of the gameplay stream, only when a known trap lies there. An avoided trap stays as it
@@ -18,7 +18,7 @@ use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;
-use crate::skills::Use;
+use crate::skills::{Effect, Use};
 use crate::world::World;
 
 impl World {
@@ -27,6 +27,14 @@ impl World {
     pub(crate) fn trap_dodge(&self) -> i32 {
         let defence = self.defence_of(self.state.player);
         defence.bonus(Category::Dexterity) + defence.bonus(Category::Dodge)
+    }
+
+    /// The modifier of the player's check against a known trap: their dodge
+    /// ([`World::trap_dodge`]), what their skills give of [`Effect::Sidestep`], and `[avoid]`'s
+    /// bonus.
+    pub(crate) fn sidestep_modifier(&self) -> i32 {
+        let skill = (self.state.player()).skill_effect(&self.content, Effect::Sidestep);
+        (self.content.trap_avoid()).modifier(self.trap_dodge().saturating_add(skill))
     }
 
     /// The player has just stepped onto `at` of their own will: a trap they know of there may be
@@ -52,7 +60,7 @@ impl World {
             return false;
         };
         let def = self.content.trap(kind);
-        let modifier = self.content.trap_avoid().modifier(self.trap_dodge());
+        let modifier = self.sidestep_modifier();
         let difficulty = i32::from(def.difficulty);
         if !check(&mut draw!(self, "sidestep/player"), modifier, difficulty) {
             return false;
