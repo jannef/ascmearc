@@ -246,7 +246,7 @@ fn text(vocab: &Vocab, (v, a, b, c): (usize, u32, u32, u32)) -> String {
         53 => "levelup:auto".into(),
         54 => format!("xp:{}", c % 5000),
         55 => format!("call:{}", one(&["hunter", "duelist", "archmage"], c)),
-        56 => format!("rank:{}:{}", one(&SKILLS, a), c % 12),
+        56 => format!("weapon:{}:{}", one(&SKILLS, a), c % 1100),
         57 => format!("skip:{}", one(&["30s", "10m"], c)),
         58 => format!(
             "weather:{}",

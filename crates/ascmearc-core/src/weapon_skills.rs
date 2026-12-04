@@ -7,7 +7,7 @@
 //! - **Marks**: each use of a skill earns marks ([`crate::content::MarkRules`]); when they reach
 //!   what the curve asks for the next step, the skill gains it, [`STEP`] more
 //!   ([`WeaponSkills::train`]), and the marks left over count toward the one after. A skill's
-//!   value comes only from its own training, starting values, talents, and the dev `rank:`
+//!   value comes only from its own training, starting values, talents, and the dev `weapon:`
 //!   action: no skill raises another.
 //!
 //! Every actor has values (the player's from their race and class, a creature's from its type);
