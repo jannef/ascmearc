@@ -218,7 +218,9 @@ pub(super) fn check(content: &Content) -> Result<(), ContentError> {
         }
         for depth in 1..=def.depth {
             for v in def.vaults(depth) {
-                let at = named.entry((def.campaign.as_deref(), v.as_str())).or_default();
+                let at = named
+                    .entry((def.campaign.as_deref(), v.as_str()))
+                    .or_default();
                 at.push(def.level_id(depth));
             }
         }
@@ -371,9 +373,10 @@ fn drawn_on(content: &Content, vault: &Vault) -> Vec<String> {
             false if every => on.extend((1..=def.depth).map(|d| def.level_id(d))),
             _ => {}
         }
-        let levels = vault.dungeons.iter().filter(|n| {
-            parse_branch_level(n).is_some_and(|(b, _)| b == def.id)
-        });
+        let levels = vault
+            .dungeons
+            .iter()
+            .filter(|n| parse_branch_level(n).is_some_and(|(b, _)| b == def.id));
         on.extend(levels.map(|n| walked(content, n)));
     }
     on

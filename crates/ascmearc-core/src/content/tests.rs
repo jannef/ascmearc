@@ -1158,6 +1158,7 @@ fn vaults_are_validated() {
             "waelcyrges_field",
             "wealafs_hall",
             "crown_cell",
+            "crown_stone",
         ]
     );
     let shrine = (content.vaults().iter()).find(|v| v.id() == "shrine");

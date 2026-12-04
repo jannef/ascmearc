@@ -351,13 +351,13 @@ fn a_branch_level_names_vaults_of_its_own_campaign() {
     let showcase =
         include_str!("../../../../assets/campaigns/showcase/data/dungeons/showcase.toml");
     let mut files = ContentFiles::builtin();
-    let text = showcase.replace("from = 7\n", "from = 7\nvaults = [\"foremans_cabin\"]\n");
+    let text = showcase.replace("from = 8\n", "from = 8\nvaults = [\"foremans_cabin\"]\n");
     files.insert(depths, &text);
     let err = Content::load(&files).expect_err("another campaign's vault");
     assert!(err.message.contains("is ascmearc's"), "{}", err.message);
     // A shared one is anyone's.
     let mut files = ContentFiles::builtin();
-    let text = showcase.replace("from = 7\n", "from = 7\nvaults = [\"shrine\"]\n");
+    let text = showcase.replace("from = 8\n", "from = 8\nvaults = [\"shrine\"]\n");
     files.insert(depths, &text);
     let content = Content::load(&files).expect("a shared vault");
     let shrine = (content.vaults().iter()).find(|v| v.id() == "shrine");

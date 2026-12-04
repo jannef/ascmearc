@@ -194,21 +194,28 @@ fn a_turned_vault_keeps_its_gates_inner_side() {
 fn a_stone_must_be_reached_from_the_campaigns_start() {
     // On the test tower's top: no stairs anywhere lead to the tower, so no run of the showcase
     // started in the hub ever gets there.
-    let tower = [(
-        TOWER_TOP,
-        TOWER_DOWN,
-        &*format!("{TOWER_DOWN}\n{STONE}\n"),
-    ), (
-        TOWER_TOP,
-        "--------------WppppppppppppppppppW--------------\n--------------|pppppppppppppppppp|--------------\n--------------Wsp",
-        "--------------WppppppppppppppppSpW--------------\n--------------|pppppppppppppppppp|--------------\n--------------Wsp",
-    )];
-    refused(&tower, &[], "is not reached from `showcase`'s start (scenario `showcase`, on `hub`)");
+    let tower = [
+        (TOWER_TOP, TOWER_DOWN, &*format!("{TOWER_DOWN}\n{STONE}\n")),
+        (
+            TOWER_TOP,
+            "--------------WppppppppppppppppppW--------------\n--------------|pppppppppppppppppp|--------------\n--------------Wsp",
+            "--------------WppppppppppppppppSpW--------------\n--------------|pppppppppppppppppp|--------------\n--------------Wsp",
+        ),
+    ];
+    refused(
+        &tower,
+        &[],
+        "is not reached from `showcase`'s start (scenario `showcase`, on `hub`)",
+    );
     // In a lair's vault: Wyrtholm's way in is a hidden location Wat's Wanted reveals in one run
     // in four, so three runs in four never reach its fourth floor's Still-room.
     let lair = [
         (LAIR, "#.............#\n#....k", "#..Z..........#\n#....k"),
-        (LAIR, "[legend]\n", "[legend]\n\"Z\" = { terrain = \"seal_stone\", mark = \"crown\" }\n"),
+        (
+            LAIR,
+            "[legend]\n",
+            "[legend]\n\"Z\" = { terrain = \"seal_stone\", mark = \"crown\" }\n",
+        ),
     ];
     refused(&lair, &[], "is not reached from `ascmearc`'s start");
 }
@@ -218,6 +225,9 @@ fn a_scenario_that_reaches_a_gate_reaches_a_stone_of_its_mark() {
     // Without the Depths' own stone, a run of the scenario `depths`, which starts on their first
     // floor with no way out, reaches the Crown cell's gate and no stone.
     let depths = [(SECOND, STONE, "\"S\" = \"floor\"")];
-    refused(&depths, &[], "is reached from scenario `depths` (on `depths:1`), but no stone");
+    refused(
+        &depths,
+        &[],
+        "is reached from scenario `depths` (on `depths:1`), but no stone",
+    );
 }
-

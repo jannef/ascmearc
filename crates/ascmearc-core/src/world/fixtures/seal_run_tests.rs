@@ -114,7 +114,10 @@ fn the_strike_is_saved_and_left_out_while_there_is_none() {
 fn a_run_over_the_pair_plays_the_same() {
     let play = || {
         let mut w = world("far_seal");
-        run(&mut w, &format!("wait {STRIKE_HERE} travel:{CELL_FLOOR} wait"));
+        run(
+            &mut w,
+            &format!("wait {STRIKE_HERE} travel:{CELL_FLOOR} wait"),
+        );
         assert_eq!(at(&w, CELL_FLOOR, gate(&w)), "seal_gate_open");
         w.state_hash()
     };
