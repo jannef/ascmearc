@@ -2,7 +2,7 @@
 # (`altar:<side>.description`, data/altars.toml).
 
 [crude]
-description = { text = "Sen valo on sairasta, kitkerää vihreää.", of = "" }
+description = "Sen valo on sairasta, kitkerää vihreää."
 
 [evil]
 description = { text = "Sen valo on vanhojen hiilten punaa.", of = "bc4a65" }
