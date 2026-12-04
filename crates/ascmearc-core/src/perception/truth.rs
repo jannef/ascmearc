@@ -24,8 +24,8 @@ use crate::burden::{self, Load};
 use crate::chest::{ChestLook, ChestState};
 use crate::color::Rgb;
 use crate::content::{
-    CombatStance, DamageTypeId, DiseaseId, Flow, LevelKind, ObjectId, Place, RoomEffectDef, Stance,
-    StatusId, TerrainId, TrapId, WeaponSkillId, ZoneKind,
+    CombatStance, DamageTypeId, DiseaseId, Flow, LevelKind, ObjectId, Place, RoomEffectDef,
+    StairsDir, Stance, StatusId, TerrainId, TrapId, WeaponSkillId, ZoneKind,
 };
 use crate::equipment::Equipment;
 use crate::geom::Pos;
@@ -153,6 +153,20 @@ impl<'a> PerceptionView<'a> {
         // A named location (a legend's `name`, a revealed hidden location's) goes by its own
         // name, even while it leads nowhere yet.
         (link.name.clone()).or_else(|| self.content.level_name_arg(link.to.as_deref()?))
+    }
+
+    /// Whether the stairs up at `p` are the way out of the dungeon, not its way on (#2815;
+    /// [`crate::content::Content::is_way_out`]) — only for cells the player sees or remembers,
+    /// as [`Self::leads_to`].
+    pub fn way_out(&self, p: Pos) -> bool {
+        if matches!(self.cell(p), CellView::Unknown) {
+            return false;
+        }
+        (self.level.stairs_at(p)).is_some_and(|link| {
+            link.dir == StairsDir::Up
+                && (link.to.as_deref())
+                    .is_some_and(|to| self.content.is_way_out(&self.level.id, to))
+        })
     }
 
     /// The named place at `p` (a legend's `name`: a location, a landmark), if the player sees

@@ -102,6 +102,27 @@ fn looking_at_a_seal_gate() {
     check(&case);
 }
 
+/// #2815: Heretogaburg's gate floor has two `<`; the one the player came in by is the way out,
+/// and says so on the message line as they step back onto it, and look mode on it names where
+/// it leads.
+#[test]
+fn the_way_out_of_heretogaburg() {
+    for (name, keys) in [
+        ("gate-way-out-step", None),
+        ("gate-way-out-look", Some("l")),
+    ] {
+        let case = Case {
+            name,
+            scenario: "ascmearc",
+            run: true,
+            actions: "travel:heretogaburg:1 levelup:auto move:N move:S",
+            keys,
+            ..BASE
+        };
+        check(&case);
+    }
+}
+
 /// #1781: look mode on a floor above the ground names what is far below an air cell: the ground
 /// seen through the west window ("Open air. Far below: grass."), the deer grazing there as it
 /// stood, and the dagger in the grass; over the window itself, the window.

@@ -25,7 +25,9 @@ closed.
 ## Stairs
 
 Stairs (`>` down, `<` up) join levels. Step onto them, then press `>` or `<` to use them. Using
-stairs is a normal action (6 seconds). [Dungeon](dungeons.md) levels are made on your first visit,
+stairs is a normal action (6 seconds). Stepping onto stairs up tells you where they lead. A
+dungeon's stairs back out to the land are its way out ("There is a way out here, to the
+Ascmearc."), so you can tell them from stairs up to another floor. [Dungeon](dungeons.md) levels are made on your first visit,
 and each level you visit is kept as you left it. When you return, it is exactly as it was.
 On a level of rooms and corridors, the way down is in a room far from where you arrive: it is at
 least two thirds as far to walk from the `<` as the farthest spot in any other room, counted in

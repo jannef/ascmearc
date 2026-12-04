@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- There is a staircase up here.
+ There is a staircase up here, leading to the Hub.
  You see here a Masterwork spear (unique).
 
 
