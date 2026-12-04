@@ -175,7 +175,7 @@ faith of their people or another of the race's, of a face the class allows (a pa
 holy, a priest any face). Open: a cast's time, then `World::convert` (shared with heresy): the
 faith's score written as it stands (0, never a class start: there is none), `Actor::faith` set,
 and its `taken` line (the faith's own, else its side's face's, else the altar's `face`: the Big
-Ones' crude altar answers "You belong to the dark now."). No price, strain, deed, wrath, draw, or
+Ones' crude altar answers "Something hums in you now, and does not stop."). No price, strain, deed, wrath, draw, or
 mending. Closed: refused, no time, "This god will not take you in." (`fixtures.altar_closed`).
 Pray's description beside the altar (`pray_place`) says which: `fixtures.altar_take_up` ("To
 pray here is to take up this god's faith.") or `altar_closed`; Pray is not greyed there.

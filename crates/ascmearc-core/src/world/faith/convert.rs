@@ -5,7 +5,7 @@
 //!
 //! - **Open**: a cast's time; the faith is theirs from now on, their score with it written as it
 //!   stands (0 for a god never served), and its `taken` line said (the faith's own, else its
-//!   side's face's, else the altar's face's: the Big Ones' crude altar answers in the dark's).
+//!   side's face's, else the altar's face's: the Big Ones' crude altar answers in its alien hum).
 //!   No price, no strain, no deed, no wrath, nothing mended, no draw.
 //! - **Closed**: refused, no time ("This god will not take you in."). Pray's description beside
 //!   the altar says which it is.

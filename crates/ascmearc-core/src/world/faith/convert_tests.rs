@@ -161,11 +161,11 @@ fn an_altar_of_a_faith_closed_to_them_refuses_free() {
 #[test]
 fn a_crude_altar_takes_its_people_in_its_altars_face() {
     // A goblin at the Big Ones' altar: the faith of her people, taken up; it has no face of its
-    // own, so the crude altar's (the dark) says it.
+    // own, so the crude altar's (the alien hum, #2887) says it.
     let mut w = at(&named("big_ones"), "goblin", "warrior");
     assert!(pray(&mut w) > 0);
     assert_eq!(w.state.player().faith, Some(faith(&w, "big_ones")));
-    assert!(said(&w, "You belong to the dark now."));
+    assert!(said(&w, "Something hums in you now, and does not stop."));
 }
 
 #[test]
