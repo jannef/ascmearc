@@ -1,7 +1,9 @@
 //! Running to the stairs (#1801): [`crate::action::Action::RunToStairs`], the run prefix then
 //! `<` or `>`. The player walks to the nearest stairs going that way that they know of, by the
 //! shortest walk over the level as they know it (the perception: what they see and remember,
-//! never ground truth), and stops on them without taking them.
+//! never ground truth), and stops on them without taking them. A dungeon's way out is the last
+//! choice: up, the run makes for the way on where the player knows a walk to one, as on a
+//! climbing castle's gate floor (#2815), and to the way out only where they know none.
 //!
 //! A run ([`World::keep_running`], `run.rs`), so it stops for whatever a run stops for; each step
 //! is the first of a cheapest walk found again from the perception after the last one
@@ -50,16 +52,23 @@ fn cost(view: &PerceptionView, p: Pos, trap: u64) -> Option<u64> {
 }
 
 /// The first step of the cheapest walk ([`cost`]) from `at` to the nearest stairs going `way`
-/// the player knows of; `None` when there is none to walk to (or `at` is on such stairs). The
-/// step may be onto a closed door (to open) or a known trap (not to be taken by a run). A
-/// search in cost order, ties in the order the cells were reached, the directions in their
-/// order: the same perception always gives the same step (with every cost one, a
-/// breadth-first search).
+/// the player knows of, the way on before the way out (see the module); `None` when there is
+/// none to walk to (or `at` is on such stairs). The step may be onto a closed door (to open) or
+/// a known trap (not to be taken by a run).
 pub(crate) fn toward_stairs(view: &PerceptionView, at: Pos, way: StairsDir) -> Option<Dir> {
+    toward(view, at, |p| stairs(view, p, way) && !view.way_out(p))
+        .or_else(|| toward(view, at, |p| stairs(view, p, way)))
+}
+
+/// The first step of the cheapest walk ([`cost`]) from `at` to the nearest cell that is
+/// `goal`; `None` when there is none to walk to (or `at` is one). A search in cost order, ties
+/// in the order the cells were reached, the directions in their order: the same perception
+/// always gives the same step (with every cost one, a breadth-first search).
+fn toward(view: &PerceptionView, at: Pos, goal: impl Fn(Pos) -> bool) -> Option<Dir> {
     let (width, height) = (view.width(), view.height());
     let index = |p: Pos| (p.y * width + p.x) as usize;
     let inside = |p: Pos| p.x >= 0 && p.y >= 0 && p.x < width && p.y < height;
-    if !inside(at) || stairs(view, at, way) {
+    if !inside(at) || goal(at) {
         return None;
     }
     let cells = (width * height).max(0) as usize;
@@ -98,7 +107,7 @@ pub(crate) fn toward_stairs(view: &PerceptionView, at: Pos, way: StairsDir) -> O
         }
         done[index(p)] = true;
         let (_, step) = best[index(p)]?;
-        if stairs(view, p, way) {
+        if goal(p) {
             return Some(step);
         }
         for d in Dir::ALL {
@@ -126,20 +135,24 @@ fn none_known(way: StairsDir, known: bool) -> MessageId {
 }
 
 impl World {
-    /// The player's run to the nearest stairs going `way` they know of: refused, taking no time,
-    /// with a plain message when they stand on such stairs, know of none on the level, know of
-    /// no walk to any, or the walk's next step is onto a known trap.
+    /// The player's run to the nearest stairs going `way` they know of (the way on first):
+    /// refused, taking no time, with a plain message when they stand on such stairs and know of
+    /// no better ones to walk to, know of none on the level, know of no walk to any, or the
+    /// walk's next step is onto a known trap.
     pub(in crate::world) fn start_running_to_stairs(&mut self, way: StairsDir) -> Spent {
         let view = self.perception();
         let at = self.player_pos();
-        if stairs(&view, at, way)
+        let toward = toward_stairs(&view, at, way);
+        // On the way out with a way on to walk to, the run goes there.
+        if toward.is_none()
+            && stairs(&view, at, way)
             && let Some(here) = terrain_at(&view, at)
         {
             let what = Phrase::id(format!("terrain:{}", view.content().terrain(here).id));
             self.say(Msg::new(msg::turn::ON_STAIRS_ALREADY).role("what", what));
             return Spent::Nothing;
         }
-        if let Some(step) = toward_stairs(&view, at, way) {
+        if let Some(step) = toward {
             // The walk goes on over a known trap: the player takes that step, not the run.
             if view.trap(at.step(step)).is_some() {
                 self.say(TRAP_IN_THE_WAY);

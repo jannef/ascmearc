@@ -112,6 +112,8 @@ spot_on_trail = "You spot {party:bare} on the trail ahead. They have not seen yo
 stair_crumbles = "The stair crumbles to rubble behind you."
 staircase_down_here = "There is a staircase down here."
 staircase_up_here = "There is a staircase up here."
+# `to`: the level a staircase up leads to, by its name, where it is not the way out (#2815).
+staircase_up_here_to = "There is a staircase up here, leading to {to:the}."
 stairs_blocked = "The stairs are blocked ({error:bare})."
 stairs_lead_nowhere = "These stairs lead nowhere yet."
 stand_ground = "You stand your ground."
@@ -135,6 +137,9 @@ wake_upon_you = "You wake with {party:bare} upon you!"
 way_blocked = "{what:The} blocks your way."
 # `place`: the overworld location a way down leads into, by its name.
 way_into_here = "The way into {place:the} is here."
+# A dungeon floor's stairs up that lead out of the dungeon (#2815); `to`, where to, by its name.
+way_out_here = "There is a way out here."
+way_out_here_to = "There is a way out here, to {to:the}."
 # `who`: the one a web caught; `seen`: how the web's status looks.
 web_caught = "{who:The} {who:is} {seen:bare}."
 web_caught_plain = "{who:The} {who:is} caught in a web."

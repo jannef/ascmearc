@@ -322,7 +322,8 @@ on the eighth, the roof. The dead live there: ghoul lords, draugr lords, mummy l
 ladies, and worse, and no one keeps a shop.
 
 Heretogaburg climbs. You come in at the gatehouse on the first floor, and every floor above it
-is reached by stairs up. Every floor is the same castle, 120 by 48, inside one thick curtain wall.
+is reached by stairs up. The first floor has two `<`: the one you came in by is the way out, back
+to the Ascmearc, and stepping onto either tells you which it is. Every floor is the same castle, 120 by 48, inside one thick curtain wall.
 A narrow passage runs inside that wall all the way round, through a tower at each corner and more
 along the long sides. Each floor's stairs up stand in a tower, a long walk round the walls from
 where you came in, and arrive in the same tower on the floor above. Inside the walls are the great

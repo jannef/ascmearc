@@ -17,6 +17,11 @@ avert_eyes = "You avert your eyes."
 blinks_beside = "{who:The} is suddenly beside {beside:the}."
 # `verb`: the breath as the data writes it ("breathes fire").
 breathes = "{who:The} {verb:bare}!"
+# `who`: a creature that stepped into one it did not see (the stealth design's bump), seen by
+# the player.
+bumps_into_something = "{who:The} bumps into something."
+# `who`: the creature that stepped into the player, "something" where they do not see it.
+bumps_into_you = "{who:The} bumps into you."
 # `verb`: the burst as the data writes it ("comes apart in flame").
 bursts = "{who:The} {verb:bare}!"
 # `spell`: the spell by its name (`spell:<id>`, lower case). Cast on itself, or at no one the
@@ -65,6 +70,8 @@ strike_at_something = "You strike at something."
 # `verb`: how the summoner summons, as the data writes it ("summons", "calls forth"); `what`:
 # the creatures that came, counted, a list, or "something".
 summons = "{who:The} {verb:bare} {what:counted}!"
+# `who`: a creature striking at the cell it heard someone on, where no one stands.
+swings_at_air = "{who:The} swings at empty air."
 # `who`: the gazer.
 tear_eyes_from = "You tear your eyes from {who:poss}."
 # `summons`'s `verb` for a type whose data gives none.

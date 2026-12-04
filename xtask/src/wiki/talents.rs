@@ -392,10 +392,10 @@ fn level_table(content: &Content, class: &ClassDef, out: &mut String) {
         let Some(talent) = book.id(id) else { continue };
         let def = book.get(talent);
         let effects = effects_text(content, def);
-        // A class ability's row is defined here, in its first table, at its first level
-        // (#1554); a later one links to it.
-        let home =
-            book.tree(def.tree).class && home_class(content, id).is_some_and(|c| c.id == class.id);
+        // A class ability's row is anchored in every class's table that gives it, at its first
+        // level there (#1554), so each class's page links its own row (#2854); the rest of the
+        // wiki links its first class's ([`talent_link`]). A later row of the same table names it.
+        let home = book.tree(def.tree).class;
         let ability = if home && !seen.contains(&id.as_str()) {
             anchored(Term::Talent, &def.id, &def.name)
         } else if home {

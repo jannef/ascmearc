@@ -1,10 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
- The giant rat dies.
- You shoot an arrow. (×3) You ready 4 flaming arrows in your quiver.
+ The kobold shaman swings at empty air.
+ You shoot an arrow. (×2) You ready 4 flaming arrows in your quiver.
 
 
 ┌─ Weapon skills ──────────────────────────────────────────────────────────────────────────────────┐

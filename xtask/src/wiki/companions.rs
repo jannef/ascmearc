@@ -1,13 +1,16 @@
 //! The animal companion (`data/companions.toml`): the starting beasts by race
 //! and the rares with their odds, the growth table at the cadence levels for every tameable
-//! beast, through the game's own code, and the rules in words.
+//! beast, through the game's own code, the talents a keeper picks by Handle animal (#2854), and
+//! the rules in words.
 
+use super::character::class_page;
 use super::creatures::bare;
 use super::order;
+use super::talents::talent_link;
 use super::util::{Term, damage_text, link, signed};
 use ascmearc_core::burden::Burden;
 use ascmearc_core::combat::Category;
-use ascmearc_core::content::{Content, CreatureId, RaceBeasts};
+use ascmearc_core::content::{Content, CreatureId, Need, RaceBeasts};
 use ascmearc_core::world::{Ally, AllySource, CompanionData, Order};
 use std::fmt::Write as _;
 
@@ -15,6 +18,7 @@ use std::fmt::Write as _;
 pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("companion-starts.md", starts),
     ("companion-growth.md", growth),
+    ("companion-talents.md", talents),
     ("companion-rules.md", rules),
     ("companion-taming.md", taming),
 ];
@@ -73,6 +77,65 @@ pub(super) fn starts_table(
         f64::from(start.rare_per_mille) / 10.0,
         rares.join(", ")
     );
+    out
+}
+
+/// The skill whose rank the companion's talents need.
+const HANDLE_ANIMAL: &str = "handle_animal";
+
+/// The companion's talents (#2854): every pickable talent that needs Handle animal and that a
+/// class's table also gives, in the first such class's level order, with its Handle animal, its
+/// level, and the classes given it for free at their table's level.
+pub(super) fn talents(content: &Content) -> String {
+    let book = content.talents();
+    let classes = content.classes();
+    let given = |id: &str| -> Vec<(u8, &str)> {
+        (classes.iter())
+            .filter_map(|c| {
+                let level = c.abilities.iter().find(|(_, a)| a == id)?.0;
+                Some((level, c.id.as_str()))
+            })
+            .collect()
+    };
+    // Each row with the level its first class gives it at, the order of the rows.
+    let mut rows: Vec<(u8, String)> = Vec::new();
+    for (_, def) in book.iter() {
+        if def.granted {
+            continue;
+        }
+        let handle = def.needs.iter().find_map(|n| match n {
+            Need::Skill(s, v) if content.skill(s).id == HANDLE_ANIMAL => Some(v),
+            _ => None,
+        });
+        let Some(handle) = handle else { continue };
+        let free = given(&def.id);
+        let Some(&(first, _)) = free.first() else {
+            continue;
+        };
+        let free: Vec<String> = (free.iter())
+            .map(|&(at, class)| {
+                let name = content.class(class).map_or(class, |c| c.name.as_str());
+                format!(
+                    "[{}]({}) at level {at}",
+                    name.to_lowercase(),
+                    class_page(class)
+                )
+            })
+            .collect();
+        let row = format!(
+            "| {} | {handle} | {} | {} |",
+            talent_link(content, &def.id, &def.name),
+            def.needs.level,
+            free.join(", ")
+        );
+        rows.push((first, row));
+    }
+    rows.sort_by_key(|r| r.0);
+    let mut out =
+        String::from("| Talent | Handle animal | Level | Given free to |\n|---|---:|---:|---|\n");
+    for (_, row) in rows {
+        let _ = writeln!(out, "{row}");
+    }
     out
 }
 
@@ -289,4 +352,35 @@ pub(super) fn taming(content: &Content) -> String {
         out.push('\n');
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The companion's talents are generated from their data (#2854): each row's Handle animal
+    /// and level are the talent's needs, so a retune moves the table with it.
+    #[test]
+    fn talents_table_reads_the_needs() {
+        let content = ascmearc_assets::content().expect("content");
+        let table = talents(&content);
+        let book = content.talents();
+        for id in ["pack_tactics", "hunters_bond", "sic"] {
+            let def = book.get(book.id(id).expect(id));
+            let handle = (def.needs.iter())
+                .find_map(|n| match n {
+                    Need::Skill(_, v) => Some(v),
+                    _ => None,
+                })
+                .expect("a Handle animal need");
+            let row = format!(
+                "{} | {handle} | {} | [ranger](class-ranger.md) at level {} |",
+                talent_link(&content, id, &def.name),
+                def.needs.level,
+                def.needs.level
+            );
+            assert!(table.contains(&row), "no row `{row}` in\n{table}");
+        }
+        assert_eq!(table.lines().count(), 5, "{table}");
+    }
 }

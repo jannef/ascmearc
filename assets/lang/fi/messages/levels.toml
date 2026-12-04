@@ -108,6 +108,7 @@ spot_on_trail = { text = "Polulla edessäpäin on {party:bare}. Sinua ei ole huo
 stair_crumbles = { text = "Portaat murenevat soraksi takanasi.", of = "d06c2a" }
 staircase_down_here = { text = "Täällä on portaat alas.", of = "858d21" }
 staircase_up_here = { text = "Täällä on portaat ylös.", of = "645f14" }
+staircase_up_here_to = { text = "Täällä on portaat ylös, tie {to:ill}.", of = "e33867" }
 stairs_blocked = { text = "Portaat ovat tukossa ({error:bare}).", of = "40b8ce" }
 stairs_lead_nowhere = { text = "Nämä portaat eivät vielä johda minnekään.", of = "6f106a" }
 stand_ground = { text = "Pidät pintasi.", of = "6e4248" }
@@ -131,6 +132,8 @@ wake_upon_you = { text = "Heräät, ja kimpussasi on {party:bare}!", of = "a86e8
 way_blocked = { by = "what.number", one = "{what:Nom} on tielläsi.", other = "{what:Nom} ovat tielläsi.", of = "8ca62d" }
 # `place`: the overworld location a way down leads into, by its name.
 way_into_here = { text = "Tästä pääsee {place:ill}.", of = "1fd45e" }
+way_out_here = { text = "Tästä pääsee ulos.", of = "18f0a8" }
+way_out_here_to = { text = "Tästä pääsee ulos {to:ill}.", of = "1d8de0" }
 # `who`: the one a web caught; `seen`: how the web's status looks.
 web_caught = { by = "who.person", you = "Olet {seen:bare}.", other = "{who:Nom} on {seen:bare}.", of = "714dc4" }
 web_caught_plain = { by = "who.person", you = "Olet juuttunut seittiin.", other = "{who:Nom} on juuttunut seittiin.", of = "93a0ac" }

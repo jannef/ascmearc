@@ -113,15 +113,25 @@ has no eyes (`Content::has_eyes`); the shadowy hide from the player only. It is 
 `ai.rs::nearest_in_sight` (no one to look at), `surprise.rs::sees_now` (so unaware: a sneak attack
 for the blow, not frightened by a war cry or intimidation), and the hearing check (`world/turn/hearing.rs`:
 a noise of such an actor's is not seen, so it is checked and placed, and `ai.rs::noise_to_look_into`
-looks into the cell it was placed on, in sight or not). `ai.rs::go_look` asks
-`World::strike_at_heard` first: beside the spot it looks into (a noise's, or where it last saw
-them) with a hostile it does not see on it, it attacks it in melee, and `at_the_unseen` puts the
-same `[unseen]` `to_hit` on that blow. **The player's fading**: a duergar character's racial
+looks into the cell it was placed on, in sight or not). **The heard square** (#2659,
+`world/creatures/swing.rs`, whose module docs are the rules; `docs/design/stealth.md` §6):
+`swing::unseen_by` (a hostile invisible to it or not noticed by it) is the one test of who a
+creature does not see, sight aside. `ai.rs::go_look` asks `World::swing_at` first: beside the
+heard cell (`Mind::noise`, walked to with reach 1) it attacks one it does not see there in
+melee (`at_the_unseen` puts the `[unseen]` `to_hit` on a blow at the invisible), or, no one
+there, swings at empty air (`Plan::Swing`, `World::swings_at_air`: a blow's price, a blow's noise,
+"The kobold swings at empty air." where shown; `search_or_return` clears the square); beside
+where it last saw them it strikes only at one there. `ai.rs::route` leaves the unseen out of its
+obstacles, and `creature_steps` asks `World::bumps` before a step into an occupied cell: one
+unseen there is bumped (`Stepped::Bumped`, the step's price, no move; both notice each other; its
+`Mind::noise` is that cell and `last_seen` goes; "Something bumps into you." / "The kobold bumps
+into something."). `ai.rs::decide` clears `last_seen` whenever it hears a noise to look into
+(newest knowledge wins). Tests: `swing_tests.rs`, with §2's invisible chase as a measured test. **The player's fading**: a duergar character's racial
 Invisibility (`data/talents/duergar_invisibility.toml`, the `fade` effect with the monsters'
 `cooldown`) resolves through the same `content::fading` (`Fading`, as `Invisible::Fades` holds)
 and fades through the same `World::fade`; `unseen::fade_refused` is the one test of whether
 either may (Invisible, the cooldown, a status that blocks casting; a creature also not while a
-status `hides` it). The tests are `unseen_tests.rs` and `world/character/racial_magic_tests.rs`.
+status `hides` it). The tests are `unseen_tests.rs`, `swing_tests.rs`, and `world/character/racial_magic_tests.rs`.
 
 Factions and creature behavior:
 `data/factions/` (`content/faction.rs`: `Factions`, symmetric hostility, `Stance`; optional,
