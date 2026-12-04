@@ -53,7 +53,7 @@ text = "Killed by something unseen"
 
 # A cause with its place: `cause`, `place`.
 [death_place]
-text = "{cause:bare} in {place:bare}"
+text = "{cause:bare} in {place:the}"
 
 # The death as a sentence: `death`.
 [death_line]

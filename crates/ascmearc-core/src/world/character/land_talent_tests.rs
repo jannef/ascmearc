@@ -149,6 +149,8 @@ fn dark_adaptation_sees_farther_in_the_dark() {
     let mut w = world("den");
     let rat = creature(&w);
     w.state.vision = "darkvision".into();
+    // The player has noticed it (`notice.rs`): what is asked here is whether their eyes reach it.
+    crate::test_support::noticed(&mut w);
     look(&mut w);
     assert!(!sees(&w, rat), "seven cells off, beyond darkvision");
     give(&mut w, "dark_adaptation");

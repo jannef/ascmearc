@@ -81,7 +81,7 @@ fn the_town_is_entered_from_its_overworld_cell_and_left_by_its_edge() {
     act(&mut w, "move:W");
     assert_eq!(w.state.current_level, "ascmearc");
     assert_eq!(w.player_pos(), TOWN_CELL);
-    assert_eq!(texts(&w).last().unwrap(), "You return to The Ascmearc.");
+    assert_eq!(texts(&w).last().unwrap(), "You return to the Ascmearc.");
 }
 
 #[test]

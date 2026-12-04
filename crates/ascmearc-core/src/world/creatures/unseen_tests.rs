@@ -61,8 +61,10 @@ fn room_with(glyph: char, at: Pos, ambient: u8) -> (World, ActorId) {
         .iter()
         .map(|l| l.iter().collect::<String>() + "\n")
         .collect();
-    let w = world_with(&map, ambient);
+    let mut w = world_with(&map, ambient);
     let id = only_creature(&w);
+    // The player has noticed it (`notice.rs`): what is under test is what their eyes miss.
+    crate::test_support::known(&mut w, id);
     (w, id)
 }
 
@@ -168,7 +170,7 @@ fn blood_scent_and_a_blow_that_found_it_show_the_unseen() {
     let (mut w, stalker) = room_with('i', Pos::new(5, 2), 255);
     let dim = |_: Pos| false;
     let unseen = |w: &World, scented: &[ActorId]| {
-        unseen_by_player(&w.state, &w.content, &dim, scented)
+        unseen_by_player(&w.state, &w.content, &dim, scented, &[])
             .iter()
             .any(|c| c.id == stalker)
     };

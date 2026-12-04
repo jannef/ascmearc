@@ -21,8 +21,6 @@ pub struct SurpriseRules {
     /// How much less the sneak multiplier and the critical multiplier are against a target
     /// with no vitals, each never below ×1 (`[sneak]`, `combat::Target::vitals_less`).
     pub no_vitals_less: u32,
-    /// How many turns the player stays aware of a creature they have seen.
-    pub memory_turns: u64,
     /// The tags of what has no vitals to find: its sneak and critical multipliers are
     /// `no_vitals_less` lower ([`Content::has_vitals`]).
     pub no_vitals: Vec<String>,
@@ -151,7 +149,6 @@ struct SneakTable {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SurpriseTable {
-    memory_turns: u64,
     #[serde(default)]
     no_vitals: Vec<String>,
 }
@@ -169,7 +166,6 @@ impl SurpriseRules {
             missile_reach: parsed.sneak.missile_reach,
             multiplier: parsed.sneak.multiplier,
             no_vitals_less: parsed.sneak.no_vitals_less,
-            memory_turns: table.memory_turns,
             no_vitals: table.no_vitals.clone(),
             notice: (parsed.notice).filter(|n| n.enabled),
             heard: parsed
@@ -226,7 +222,6 @@ mod tests {
         let rules = content.surprise().expect("surprise is in the game");
         assert_eq!(rules.missile_reach, 6);
         assert_eq!((rules.multiplier, rules.no_vitals_less), (2, 1));
-        assert_eq!(rules.memory_turns, 20);
         assert!(rules.no_vitals.iter().any(|t| t == "skeleton"));
         let notice = rules.notice.expect("noticing is in the game");
         assert_eq!((notice.base, notice.memory_turns, notice.still), (4, 20, 2));

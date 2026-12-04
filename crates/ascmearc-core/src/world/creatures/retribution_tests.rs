@@ -29,13 +29,8 @@ fn paladin_and_kobold() -> (World, ActorId) {
     assert!(w.state.player().talents.has("retribution"), "at 25");
     let kobold = beside(&mut w, "kobold", 5000);
     // The player has noticed it: its attacks never catch them unawares.
-    let turn = w.state.turn;
-    w.state
-        .actors
-        .get_mut(&kobold)
-        .expect("kobold")
-        .mind
-        .noticed = Some(turn);
+    let (turn, key) = (w.state.turn, w.state.actors[&kobold].key.clone());
+    w.player_mut().noticed.insert(key, turn);
     (w, kobold)
 }
 

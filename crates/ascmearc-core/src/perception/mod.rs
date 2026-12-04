@@ -210,6 +210,9 @@ pub(crate) struct Perception {
     /// Those on the level the player does not see for being unseen (`world/creatures/unseen.rs`), in
     /// actor id order.
     concealed: Vec<crate::world::Concealed>,
+    /// The actors the player's own eyes reach, noticed or not, in actor id order: whom their
+    /// look is at (`world/combat/notice.rs`, `World::player_looks`).
+    reached: Vec<ActorId>,
     /// An unseen shadowy creature is within the `[unseen]` draught of `data/rules/tuning.toml`
     /// of the player: they feel
     /// its cold.
@@ -398,6 +401,7 @@ impl Perception {
             averted: seen.averted,
             disguises: seen.disguises,
             concealed: seen.concealed,
+            reached: seen.reached,
             draught: seen.draught,
             zones,
             allies: allies_of(state, content),
@@ -490,6 +494,11 @@ impl Perception {
     /// Whether actor `id` is one the player does not see for being unseen (`world/creatures/unseen.rs`).
     pub(crate) fn conceals(&self, id: ActorId) -> bool {
         self.concealed.iter().any(|c| c.id == id)
+    }
+
+    /// The actors the player's own eyes reach, noticed or not (`world/combat/notice.rs`).
+    pub(crate) fn reached(&self) -> &[ActorId] {
+        &self.reached
     }
 
     /// Whether an unseen shadowy creature is near enough for the player to feel its draught.

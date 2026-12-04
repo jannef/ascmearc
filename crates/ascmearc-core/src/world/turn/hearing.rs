@@ -199,8 +199,15 @@ impl World {
                 }
         });
         let cells = i32::from(noise.loudness.saturating_sub(r.loudness) / noise::STEP_LOSS);
-        let busy = (self.state.actors.get(&r.id))
-            .is_some_and(|me| notice::busy(&self.state, rules, me, maker.map(|m| m.key.as_str())));
+        let busy = (self.state.actors.get(&r.id)).is_some_and(|me| {
+            notice::busy(
+                &self.state,
+                content,
+                rules,
+                me,
+                maker.map(|m| m.key.as_str()),
+            )
+        });
         mover
             + rules.distance(cells, false)
             + heard.loudness(i32::from(noise.loudness))

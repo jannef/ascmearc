@@ -134,8 +134,8 @@ trap found), `World::disarm` for
 `World::trade` (a sale) in `world/people/shop.rs` for `deal`, `World::appraise` for `appraise`, `world/crafting/temper.rs::tempered` for `temper`, `world/crafting/craft_make.rs::crafted` for `craft` (a recipe's work that ran its time), and `World::sidesteps` for a known trap avoided,
 `dodge`, besides `fight.rs::resolve`). Listen at a door (#1026) is `Use::Listen`, 100 % per
 `listen:DIR` (`world/skills/listen.rs`, `hearing.md`). Marks from plain play (#1014,
-`docs/design/skill-uses.md` 6.8, 6.9, 6.11): `Use::Sight` (Spot) in `surprise.rs::mark_noticed`, the
-first sighting of a creature that has not noticed the player; `Use::Sprung` (Detect traps) in
+`docs/design/skill-uses.md` 6.8, 6.9, 6.11): `Use::Sight` (Spot) in `notice.rs::player_looks`, each
+creature the player notices by the noticing check (#2657); `Use::Sprung` (Detect traps) in
 `trap.rs::train_from_sprung`, a hidden trap going off under the player, or (half the time, a
 training-stream draw) under a creature they see; `Use::Overhear` (Listen) in `perceive.rs::hear`, a
 sound that is no news heard while resting or waiting (`World::waiting` is set around the player's

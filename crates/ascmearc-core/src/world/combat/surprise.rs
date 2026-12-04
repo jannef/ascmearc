@@ -5,10 +5,10 @@
 //! - [`World::unaware`] is the one definition. A creature is unaware of an actor when it does
 //!   not see it now ([`World::sees_now`]: its sight does not reach it, or it has not noticed it,
 //!   `notice.rs`), whatever it hunts; asleep or disguised, whatever it sees.
-//!   The player is unaware of a creature their last perception did not see and they have not
-//!   seen within `memory_turns` turns ([`crate::world::Mind::noticed`], set by [`World::mark_noticed`] in
-//!   the turn pipeline, and by [`World::caught_by`] for an attacker that caught them unawares: its
-//!   first attack is a sneak attack, the next ones are not). It draws nothing.
+//!   The player is unaware of a creature exactly when their noticed set lacks it (`notice.rs`:
+//!   their look, and the attacks they make and suffer, [`World::caught_by`] among them: an
+//!   attacker's first attack that caught them unawares is a sneak attack, the next ones are
+//!   not). It draws nothing.
 //! - [`World::caught_by`] is the one place an attack that found its target unaware makes it
 //!   aware of the attacker (`fight.rs::resolve`, `cast.rs::spell_attack`): a creature hunts the
 //!   attacker from then on, the player knows it is there. A multi-attack asks unaware once, before
@@ -28,7 +28,6 @@ use crate::content::Content;
 use crate::fov::radius2;
 use crate::light::LightCache;
 use crate::sight::{self, LineOfSight};
-use crate::skills::Use;
 use crate::world::creatures::unseen::invisible_to;
 use crate::world::{ActorId, ActorKind, World, WorldState};
 
@@ -127,22 +126,14 @@ impl World {
         creature_unaware(state, content, lights, id, other)
     }
 
-    /// Whether the player has not seen creature `other`: their last perception did not see it,
-    /// and they have not seen it within `memory_turns` turns. Never without the surprise rules.
+    /// Whether the player has not noticed creature `other`: their set lacks it (`notice.rs`).
+    /// Never without the noticing rules.
     fn player_unaware(&self, other: ActorId) -> bool {
-        let Some(rules) = self.content.surprise() else {
-            return false;
-        };
-        let Some(them) = self.state.actors.get(&other) else {
-            return false;
-        };
-        if them.kind != ActorKind::Creature
-            || self.perception().actors().iter().any(|a| a.id == other)
-        {
-            return false;
-        }
-        (them.mind.noticed)
-            .is_none_or(|turn| self.state.turn.saturating_sub(turn) > rules.memory_turns)
+        let (state, content) = (&self.state, &self.content);
+        (state.actors.get(&other)).is_some_and(|them| {
+            them.kind == ActorKind::Creature
+                && !super::notice::knows(state, content, state.player(), them)
+        })
     }
 
     /// Whether creature `id` sees actor `other` now: its eyes see `other`'s cell by creature
@@ -170,45 +161,6 @@ impl World {
             ..
         } = self;
         sight_reaches(state, content, lights, id, other)
-    }
-
-    /// The player has just perceived the world: every creature they see now is one they have
-    /// noticed this turn. Called from `perceive` in the turn pipeline only, never when the
-    /// snapshot is recomputed from a saved state.
-    pub(in crate::world) fn mark_noticed(&mut self) {
-        if self.content.surprise().is_none() {
-            return;
-        }
-        let turn = self.state.turn;
-        let player = self.state.player;
-        let in_view = self.creatures_in_view();
-        // Sighting a creature that has not noticed the player trains Spot, once per sighting.
-        if self.trains(Use::Sight) {
-            let mut first = false;
-            for &id in &in_view {
-                first |= self.player_unaware_before(id) && self.unaware(id, player);
-            }
-            if first {
-                self.train(Use::Sight);
-            }
-        }
-        for id in in_view {
-            if let Some(actor) = self.state.actors.get_mut(&id) {
-                actor.mind.noticed = Some(turn);
-            }
-        }
-    }
-
-    /// Whether the player had not noticed creature `other` before this turn's perception: not
-    /// within `memory_turns` turns (what `noticed` keeps of [`World::player_unaware`]).
-    fn player_unaware_before(&self, other: ActorId) -> bool {
-        let Some(rules) = self.content.surprise() else {
-            return false;
-        };
-        (self.state.actors.get(&other)).is_some_and(|them| {
-            (them.mind.noticed)
-                .is_none_or(|turn| self.state.turn.saturating_sub(turn) > rules.memory_turns)
-        })
     }
 
     /// Whether actor `id` suffers a flat-footed status now (`flat_footed` in data: Stunned). The one read of the field: Defence ([`World::flat_footed`]), free blows
@@ -273,21 +225,19 @@ impl World {
     }
 
     /// Actor `target`, struck by actor `by`'s attack while unaware of it, is aware of it now
-    /// (being struck reveals the attacker): the player has noticed `by` this turn, so its next
-    /// attacks find them aware until the memory lapses ([`World::player_unaware`]); a creature
+    /// (being struck reveals the attacker): the player notices `by` by the attack itself
+    /// (`notice.rs::attack_noticed`), so its next attacks find them aware until the entry lapses; a creature
     /// hunts `by` from where it stands ([`crate::world::Mind::last_seen`]), leaving its routine
     /// as it does when it sees a hostile (`ai.rs`); it notices `by` by the attack itself
     /// (`notice.rs::attack_noticed`). Asleep or disguised, the blow itself wakes or reveals it
     /// (`den.rs`, `mimic.rs`).
     fn aware_of(&mut self, target: ActorId, by: ActorId) {
-        let turn = self.state.turn;
         let Some(at) = self.state.actors.get(&by).map(|a| a.pos) else {
             return;
         };
+        // The player notices it by the attack itself, told as unseen this once
+        // (`notice.rs::attack_noticed`, which every caller calls after this).
         if target == self.state.player {
-            if let Some(attacker) = self.state.actors.get_mut(&by) {
-                attacker.mind.noticed = Some(turn);
-            }
             return;
         }
         if let Some(me) = self.state.actors.get_mut(&target)

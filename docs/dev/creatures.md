@@ -82,8 +82,16 @@ sight it goes to the player's cell as to a noise: `World::hunted`, one line in `
 The status flags are `unseen` (Invisible: `Effects::unseen`, read by `Actor::invisible`, and by
 `light/cache.rs`, which skips every light of an invisible actor's: its type's, the player's
 lantern, glowing gear, Holy radiance, Inner light, and a status's; `unseen_light_tests.rs`) and `sees_unseen` (Seeing: See
-invisible's and the potion of seeing's). **Perception**: `Perception::compute` asks
-`world::unseen_by_player` once its light is final, with the dim test and Blood scent's finds; the
+invisible's and the potion of seeing's). **The unnoticed** (#2657): a hostile the player has not
+noticed (`world/combat/notice.rs`, the player's own `Actor::noticed`) is unseen exactly as these
+are: `unseen_by_player` gives it the reason (`notice::knows`), and everything below holds for it
+(left out, "something", the blow at `[unseen] to_hit`); the blow at it, hit or miss, and its blow
+on the player notice it (`World::attack_noticed`). What the bond's beast shows of the unnoticed
+(`Seeing::bond_known`: what its eyes see that it has noticed, what its nose finds) shows them
+too; the player's eyes alone miss the invisible and the shadowy (`unseen::eyes_miss`).
+**Perception**: `Perception::compute` asks
+`world::unseen_by_player` once its light is final, with the dim test, Blood scent's finds, and
+the bond's; the
 answer (`Concealed`, by id and cell) is left out of the actors, `sees_actors_at` is false on
 their cells, and `hides` (and the sound pass) counts their cells as hidden, so what they make is
 heard there (the `x` of an unseen blow at its cell, footsteps, a heartbeat to Quick-sensed). What

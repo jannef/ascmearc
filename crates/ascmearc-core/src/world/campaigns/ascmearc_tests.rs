@@ -160,7 +160,7 @@ fn a_run_starts_on_beorggeat_with_its_arrival_line() {
     assert_eq!(w.perception().region(), Some("Grægweall"));
     let lines = texts(&w);
     assert!(
-        lines[0].starts_with("Welcome to The Ascmearc."),
+        lines[0].starts_with("Welcome to the Ascmearc."),
         "{lines:?}"
     );
     assert_eq!(

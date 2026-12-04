@@ -31,7 +31,7 @@ text = "Here lies {name:bare},"
 text = "You had reached level {level:bare}."
 
 [epitaph_place]
-text = "in {place:bare},"
+text = "in {place:the},"
 
 [epitaph_turns]
 by = "n.number"

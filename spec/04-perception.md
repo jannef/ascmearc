@@ -70,4 +70,5 @@ These are gameplay rules in the core: deterministic, integer math, independent o
 ## The perception snapshot
 
 - Each turn the rules produce a perception snapshot of what the player knows. Rendering, the UI, and the dumps read it and nothing else, so hidden information cannot leak.
+- The player notices creatures by the same check as creatures do (spec/10-combat.md, "Surprise and sneak attacks"): each turn, before the snapshot, they look at every hostile their own eyes reach. The snapshot leaves out every hostile the player has not noticed, as it leaves out the invisible: no glyph, mark, or message, and its deeds are told as something's. Being struck by it, or striking at it, notices it. Senses beyond sight (Seeing, Blood scent, the companion's nose) show what they show; through a bond beast's eyes the player sees what it has noticed. A snapshot recomputed from a saved state reads the saved noticed set and draws nothing.
 - The only exception is an explicit developer reveal mode.
