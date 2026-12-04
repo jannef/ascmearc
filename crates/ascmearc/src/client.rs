@@ -300,9 +300,9 @@ impl Client {
         let (settings, content, run) = (&self.settings, &self.content, self.run.as_ref());
         let particles = (self.map).pack_particles(resend, shared, settings, content, run, dim);
         // The menu's window as frosted glass over the title scene (#2299), and the death
-        // screen's over the world where the run ended (#2391).
+        // screen's and the end screen's over the world where the run ended (#2391).
         let effects = &self.rendering.effects;
-        let playing = self.run.is_some() && !self.screens.shows_death();
+        let playing = self.run.is_some() && !self.screens.shows_end();
         let frost = crate::ui::frosted::frost(&self.content, effects, playing);
         let (console, grid) = (&mut self.console, &mut self.map.grid);
         let glass = frost.is_some();

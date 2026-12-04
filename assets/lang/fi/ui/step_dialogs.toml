@@ -25,6 +25,14 @@ text = "Sukellatko todella syvään veteen?"
 of = "4e33d3"
 text = "Syvä vesi"
 
+[depart_leave]
+of = "7360ae"
+text = "Lähde {place:ela}"
+
+[depart_stay]
+of = "90bd27"
+text = "Jää"
+
 [dive_in]
 of = "4e5c57"
 text = "Sukella"

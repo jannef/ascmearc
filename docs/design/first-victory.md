@@ -388,6 +388,9 @@ decided, though it is the rarer.
 
 The errand's log entry (§3.3) is the campaign's one `[errand]` table, in
 `data/endings/errand.toml`: `carries`, `objective`, `where`, `seeking`, `bearing`.
+Its texts are lines of data scoped by campaign, `errand:<campaign>.<field>` (V4, #2714; not
+`ending:errand.<field>`, which would collide once two campaigns have an errand), so V5's Finnish
+goes in `assets/lang/fi/data/errand.toml` under `[ascmearc]`, not in `ending.toml`.
 
 The English lives in the files as other data's does; the Finnish in
 `assets/lang/fi/data/ending.toml` with its `of` hashes (`docs/dev/localization.md`), each a

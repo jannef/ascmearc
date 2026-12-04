@@ -48,6 +48,7 @@ mod dying;
 mod effects;
 mod embers;
 pub(crate) mod encounter;
+mod ending_screen;
 mod equipment_screen;
 mod fields;
 mod files_screen;
@@ -225,8 +226,9 @@ pub(crate) fn draw(shown: &Shown, drawn: &mut Drawn, console: &mut Console) {
         || overlays_changed;
     if changed {
         console.clear();
-        // Behind the death screen the world is the death scene's: no message line, no status.
-        if let Some(game) = game.filter(|_| !stack.shows_death()) {
+        // Behind the death screen the world is the death scene's, and behind the end screen
+        // the world as the player left it: no message line, no status.
+        if let Some(game) = game.filter(|_| !stack.shows_end()) {
             draw_game(
                 console,
                 game,

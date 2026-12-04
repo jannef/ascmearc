@@ -73,6 +73,7 @@ mod ending;
 #[cfg(test)]
 mod ending_tests;
 mod english;
+mod errand;
 mod experience;
 mod faction;
 mod faith;
@@ -350,6 +351,7 @@ pub use encounter::{
     Evade, Meetings, PhaseRates, PlayerPlaces, Positions, When as EncounterWhen,
 };
 pub use ending::{EndingDef, EndingOutcome};
+pub use errand::{ERRAND_TEXTS, ErrandDef};
 pub use experience::{
     Discovery, Experience, FACTORS, Factor, Guideline, Kills, Levels, MAX_LEVEL, MAX_XP, Pace, pace,
 };
@@ -991,6 +993,8 @@ pub struct Content {
     guilds: Vec<GuildDef>,
     /// Towns and the goodwill their quests earn (each campaign's `data/towns/`), in table order.
     towns: Vec<TownDef>,
+    /// Each campaign's errand, the quest log's first entry (its `data/endings/`), in table order.
+    errands: Vec<ErrandDef>,
     /// Shops (`data/shops.toml`); none without the file.
     shops: Option<Shops>,
     /// The ids the engine names in code, resolved at load (`content/required.rs`).
@@ -1519,7 +1523,7 @@ impl Content {
         content.quests = quest::parse(files.table("quests"), &content)?;
         content.guilds = guild::parse(files.table("guilds"), &content)?;
         content.towns = town::parse(files.table("towns"), &content)?;
-        content.endings = ending::parse(files.table("endings"), &content)?;
+        (content.endings, content.errands) = ending::parse(files.table("endings"), &content)?;
 
         content.encounter_tables = encounter::parse(files.table("encounters"), &content)?;
         // The particle masks name terrains, the placements creature tags.
