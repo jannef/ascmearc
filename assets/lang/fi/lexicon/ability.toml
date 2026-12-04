@@ -104,7 +104,6 @@ listen = { word = "Ovi/7", forms = { bare = "Kuuntele ovella" } }
 "long_blades.deep_cut" = "Pitkät terät: Syvä/10 viilto/1*I"
 "long_blades.vital_strike" = "Pitkät terät: Kohtalokas/41*A isku/1"
 lullaby = "Kehto|laulu/1"
-lurk = "Väijyntä/9*J"
 "maces.crushing_blow" = "Nuijat ja kurikat: Murskaava/10 isku/1"
 "maces.sunder" = "Nuijat ja kurikat: Murto|isku/1"
 magic_missile = "Taika|nuoli/26"

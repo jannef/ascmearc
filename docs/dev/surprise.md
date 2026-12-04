@@ -106,9 +106,13 @@ Keep it current with the code, as CLAUDE.md says.
   blows (the off hand, a bash, a flurry, grown hands, more natural attacks) take it: the target is
   made aware by the first blow's `caught_by` and every later blow still finds it as the first
   did, so it is aware after the whole sequence.
-- `world/classes/thief.rs`, the thief's actives and passive on surprise (#684): Lurk (`lurking` in
-  `status/`: `per_action`, `max = 1`, `refresh`, "You wait in ambush.",
-  no `end`), Vanishing act (`sneak_kill_status`). The hooks are the rows marked #684 below.
+- `world/classes/thief.rs`, the thief's passives on surprise (#684, #2662): Lurk (`lurk { hide }`,
+  no ability, no status: `lurk_hide`, the Hide more on a wait turn, in `notice.rs::passive`;
+  `World::lies_in_wait`, the free blow at a hostile stepping up beside the waiting player
+  without having noticed them, struck by `free_blow.rs::step_up` with no draw, at most one a
+  turn: `World::lurk_turn`, not saved, against `WorldState::turn`; unnoticing, the mover is
+  unaware, so the blow is a sneak attack, flat-footed, and it notices the player after), Vanishing
+  act (`sneak_kill_status`). The hooks are the rows marked #684 and #2662 below.
 - `world/combat/lurk.rs`, lurking (#686): `World::lurker_waits` turns the step of `ai.rs::fight`'s plan
   into a wait for a type with `lurks = true` (`CreatureDef::lurks`) while its hit points are at
   their maximum; an attack (a blow beside it, a shot or cast from where it stands) and a summons
@@ -124,7 +128,9 @@ Keep it current with the code, as CLAUDE.md says.
 
 - `xtask/src/wiki/surprise.rs`, the player wiki's tables (#688; `wiki/src/sneak-attacks.md`,
   under Combat): `surprise-rules.md` (`multiplier`, `no_vitals_less`, `missile_reach` with Long
-  reach, `[notice] memory_turns`, Lurking), `sneak-sources.md` (everyone's
+  reach, `[notice] memory_turns`), `lurk-ambush.md` (§9.4's ambush table: the chance a creature walking
+  up to a waiting level-1 or trained thief arrives beside them unnoticed, moving, still, and with
+  Lurk, by `check::ways`), `sneak-sources.md` (everyone's
   multiplier, each weapon skill's steps by value, each talent's `sneak_step`, and each creature's
   `sneak`), `surprise-ladders.md` (Stealth's hide benefit by value through `Benefit::at`),
   `surprise-vitals.md` (every type `Content::has_vitals` refuses, and why). The page also
@@ -149,8 +155,9 @@ Keep it current with the code, as CLAUDE.md says.
 | `weapon_ability.rs::approached` | a flat-footed keeper fires no Point-blank shot |
 | `schedule.rs::burdened` | `Effects::slow_with(price, status_cost)`: the dear action |
 | `weapon_ability.rs::spend_actions` | a `per_action` status that ends pushes `Event::Status { began: false }` (its `end` line: Staggered's "You find your feet again.", Pinned's) |
-| `fight.rs::resolve` (#684) | `lurked` (a lurk's blow on a creature not hunting the player is unaware: a sneak attack, flat-footed, aware after it) and `approach_struck` (the Stampers' approach passes `sneaks` as unaware, `approach.rs`); `vanishing_act` on a sneak attack's blow that kills |
-| `free_blow.rs::free_blows_of`, `step_up` (#684) | Lurking switches the gatekeeper's blow on; `lie_in_wait` flags the player's blow from a lurk (`Technique::lurk`, cleared after) |
+| `fight.rs::resolve` (#684) | `approach_struck` (the Stampers' approach passes `sneaks` as unaware, `approach.rs`); `vanishing_act` on a sneak attack's blow that kills |
+| `free_blow.rs::step_up` (#2662) | `lies_in_wait` (Lurk): the player's blow at a mover that has not noticed them, struck with no draw, one a turn (`World::lurk_turn`) |
+| `notice.rs::passive` (#2662) | `thief::lurk_hide`: Lurk's Hide on top of `still` on a wait turn |
 | `perceive.rs::perceive` | `look_round`: `Perception::compute`, `player_looks`, and again when the player's set changed (#2657) |
 | `perception/actors.rs::seen` (#687) | `SeenActor::unaware` from `creature_unaware` for each creature in view, only with `sees_unaware` (Stalker's eye); false for all otherwise |
 | `ui/look.rs`, `ui/glyphs.rs` (#687) | "unaware of you" after the seen statuses; the unaware mark (`unaware_tint`, `unaware_mix`; docs/dev/rendering.md) |

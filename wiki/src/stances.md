@@ -67,8 +67,10 @@ values of weapon skills and fighting styles teach them (see
   beside you from out of your reach may take a blow as it comes, after its step. The chance
   depends on your [stance](#stances): one time in 4 when neutral, twice that when aggressive, half that when
   defensive, a quarter as a coward, and every time in a frenzy (the *Gatekeeper's blow* column of
-  the stances table). [Brace](weapon-skills.md#weapon-ability-brace), a weapon skill's blow of the same kind, strikes every time, and so does a
-  [thief](class-thief.md) who [lurks](abilities.md#ability-lurk).
+  the stances table). [Brace](weapon-skills.md#weapon-ability-brace), a weapon skill's blow of the same kind, strikes every time. A [thief](class-thief.md)
+  waiting with [Lurk](class-thief.md#talent-lurk) strikes such a hostile too, every time, if it
+  has not noticed them: one such blow a turn (see
+  [Sneak attacks](sneak-attacks.md#ambushes-and-the-thief)).
 
 A free blow is a blow like any other. It can miss, wound, and kill, and it trains your
 [weapon skill](weapon-skills.md). It never brings another free blow, except a cleave after a cleave.

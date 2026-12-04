@@ -48,9 +48,10 @@ pub enum StealthEffect {
     /// Its attacks on a creature that has not seen it threaten a critical this many points
     /// lower (Master thief).
     AmbushThreat { value: u8 },
-    /// The class active Lurk: a wait in ambush, a degree of `status` on it (Lurking: a hostile
-    /// stepping up beside it takes its blow at once; `world/classes/thief.rs`).
-    Lurk { status: String },
+    /// Lurk, a passive: on a wait turn this much more Hide (`world/combat/notice.rs`), and a
+    /// hostile stepping up beside it unnoticing takes its free sneak blow, one a turn
+    /// (`world/classes/thief.rs`).
+    Lurk { hide: i32 },
     /// The racial active Invisibility (the duergar's): it fades from sight as a creature with
     /// `[creature.invisible]` does, the same rule (`content::fading`): the Invisible status, and
     /// the cooldown status (Invisibility spent) for `cooldown` seconds, while which it cannot fade
@@ -113,8 +114,8 @@ pub struct StealthMods {
     pub feint: i32,
     /// Points lower its attacks on a creature that has not seen it threaten (Master thief).
     pub ambush_threat: u8,
-    /// The active Lurk: the status it waits in ambush under (Lurking).
-    pub lurk: Option<StatusId>,
+    /// Lurk: the Hide it adds on a wait turn; `Some` with Lurk, which brings the free blow.
+    pub lurk: Option<i32>,
     /// The racial active Invisibility, its fading resolved, if it has it.
     pub fade: Option<Fading>,
 }
@@ -139,9 +140,7 @@ impl StealthMods {
             StealthEffect::ThrowVoice => self.throw_voice = true,
             StealthEffect::Feint { value } => self.feint += value,
             StealthEffect::AmbushThreat { value } => self.ambush_threat += value,
-            StealthEffect::Lurk { status } => {
-                self.lurk = content.status_id(&status).or(self.lurk);
-            }
+            StealthEffect::Lurk { hide } => self.lurk = Some(self.lurk.unwrap_or(0) + hide),
             StealthEffect::Fade { cooldown } => {
                 self.fade = crate::content::fading(content, cooldown).ok().or(self.fade);
             }

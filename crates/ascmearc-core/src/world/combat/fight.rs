@@ -984,15 +984,13 @@ impl World {
         let fair = profile.is_some() && !dummy;
         // Caught unawares (`surprise.rs`): a sneak attack, and the target aware after it.
         let missile = matches!(kind, AttackKind::Ranged | AttackKind::Thrown);
-        // A lurk's blow finds a creature not hunting the player unawares (`thief.rs`). A blow
-        // after the first of a multi-attack keeps what its first found (`ambush.rs`), and catches
-        // no one again.
+        // A blow after the first of a multi-attack keeps what its first found (`ambush.rs`), and
+        // catches no one again.
         let held = self.sequence_unaware(attacker, target);
         let unaware = match held {
             Some(unaware) => fair && unaware,
             None => {
-                let unaware =
-                    fair && (self.unaware(target, attacker) || self.lurked(attacker, target));
+                let unaware = fair && self.unaware(target, attacker);
                 self.hold_sequence(attacker, target, unaware);
                 unaware
             }

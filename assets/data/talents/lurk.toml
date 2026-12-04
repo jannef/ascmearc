@@ -3,6 +3,8 @@ id = "lurk"
 name = "Lurk"
 tree = "class"
 granted = true
-description = "Wait in ambush (an ability): a foe that steps up beside you takes your blow at once, caught unawares unless it was already hunting you."
-effects = [{ kind = "lurk", status = "lurking" }]
+description = "You lie in wait: while you wait, you are harder to see, and a foe that steps up beside you without having noticed you takes your blow at once, caught off guard."
+# A passive (the stealth design §9.4, #2662): on a wait turn +`hide` Hide on top of stillness,
+# and one free sneak blow a turn at a hostile stepping up beside unnoticing (`thief.rs`).
+effects = [{ kind = "lurk", hide = 4 }]
 systems = ["sneak_attack", "awareness"]

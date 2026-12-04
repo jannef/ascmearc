@@ -692,7 +692,7 @@ description = { text = "Puolituisen onni: pahasti harhaan menevän iskun voi yri
 
 
 [lurk]
-description = { text = "Väijy (kyky): vihollinen, joka astuu viereesi, saa heti iskusi, yllätettynä, ellei se jo jahdannut sinua.", of = "25d9ca" }
+description = { text = "Väijyt: odottaessasi sinua on vaikeampi nähdä, ja vihollinen, joka astuu viereesi sinua huomaamatta, saa heti iskusi yllätettynä.", of = "3114fc" }
 
 [mage_armour]
 description = { text = "Voiman suojus ympärilläsi, kun et käytä haarniskaa: kimmotus +2 torjuntaasi.", of = "03514c" }

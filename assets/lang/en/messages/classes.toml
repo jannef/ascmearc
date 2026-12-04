@@ -1,7 +1,7 @@
 # The classes (`world/classes/`): the class actives and their refusals, the ascetic's ki tricks,
 # Charge, Consecrate, the classes' talents given, and the business partner's stake; the
 # merchant's eye, the prayer, Sanctuary, the smites, the songs, the
-# stipend, Rage, Lurk, Volley, War cry, and Cackle. Ids alphabetical (`docs/dev/localization.md`
+# stipend, Rage, Volley, War cry, and Cackle. Ids alphabetical (`docs/dev/localization.md`
 # "Literal lines"). The lines the data writes (a talent's handed-out `news`, a resource's
 # `lacking`, the prayer's words) are lines of data, said by their keys (`content/data_line.rs`).
 #
@@ -128,7 +128,6 @@ stop_the_rite = "You break off the rite."
 stop_your_prayer = "You stop your prayer."
 # `who`: the creature the player's palm stunned.
 stun = "You stun {who:the}."
-too_late_to_lurk = "Too late to lurk."
 too_little_mana = "You have too little mana."
 # `name`: the resource the player holds too little of ("ki").
 too_little_resource = "You have too little {name:bare}."
