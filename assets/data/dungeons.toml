@@ -68,6 +68,15 @@
 #              fields depth, below, bottom, endless, portal, and in the template or any row the
 #              level fields size, secret_doors, key, ores (nothing is mined: a tower has none), walls,
 #              temperature, vaults, hidden, and a generator of any other kind
+#   climbs = true  a castle that goes up (docs/dev/mapgen.md "The castle"; Heretogaburg): every
+#              level's generator is `{ kind = "castle" }`. Its first level is entered at the gate,
+#              whose `<` leads out; each level's way on is a `<` up to the next, and the next's way
+#              back a `>` down on the same cell; the deepest-numbered level is the roof, under the
+#              open sky, the castle's curtain and towers round an open roof with the level's
+#              `vaults` in the plot. Refused beside it: kind = "tower", endless, portal, below,
+#              bottom
+#     roof_weather  with `climbs`: the weather on the roof at every hour, whatever the day's
+#              ("clear", "overcast", "rain", "heavy_rain"; default the day's)
 #
 # Level fields ([dungeon.level], and each optional in a [[dungeon.levels]] row):
 #   generator  a table with its `kind` and any of the kind's parameters, which override

@@ -712,6 +712,9 @@ fn generate_counting(
                 .and_then(|site| mines::build(&mut canvas, &mut rng, (needs, site), p)),
             Generator::Tower(p) => (def.tower.as_ref())
                 .and_then(|t| tower::build(&mut canvas, &mut rng, (t, p), depth)),
+            // A climbing castle's top floor is its roof (`castle/roof.rs`).
+            Generator::Castle(_) if def.is_roof(depth) => (castle_site.as_ref())
+                .and_then(|site| castle::roof::build(&mut canvas, &mut rng, (needs, site, depth))),
             Generator::Castle(p) => (castle_site.as_ref())
                 .and_then(|site| castle::build(&mut canvas, &mut rng, (needs, site, depth), p)),
         };
@@ -750,16 +753,33 @@ fn generate_counting(
         if let Some(gone) = warden_gone {
             canvas.creatures.retain(|c| c.creature != gone);
         }
+        // A castle that climbs (`climbs`): past the gate floor its way in is a `>` back down,
+        // and every way on a `<` up.
+        let (in_dir, on_dir) = match (def.climbs, depth > 1) {
+            (true, true) => (StairsDir::Down, StairsDir::Up),
+            (true, false) => (StairsDir::Up, StairsDir::Up),
+            (false, _) => (StairsDir::Up, StairsDir::Down),
+        };
+        let stair_terrain = |dir| match dir {
+            StairsDir::Up => canvas.pal.stairs_up,
+            StairsDir::Down => canvas.pal.stairs_down,
+        };
+        let turned = [(Some(up), in_dir), (down, on_dir)];
+        for (pos, t) in turned.map(|(p, dir)| (p, stair_terrain(dir))) {
+            if let Some(pos) = pos {
+                canvas.terrain.set(pos, t);
+            }
+        }
         let mut stairs = vec![StairsLink {
             pos: up,
-            dir: StairsDir::Up,
+            dir: in_dir,
             to: up_to.clone(),
             name: None,
         }];
         if let Some(pos) = down {
             stairs.push(StairsLink {
                 pos,
-                dir: StairsDir::Down,
+                dir: on_dir,
                 to: down_to.clone(),
                 name: None,
             });
@@ -783,10 +803,11 @@ fn generate_counting(
             name: def.level_name(depth),
             arrival: None,
             ambient: plan.ambient,
-            // A tower's floors stand under the sky (docs/design/wizard-tower.md §7).
-            kind: match def.tower {
-                Some(_) => LevelKind::Outdoor,
-                None => LevelKind::Dungeon,
+            // A tower's floors stand under the sky (docs/design/wizard-tower.md §7), and so does a
+            // climbing castle's roof.
+            kind: match def.tower.is_some() || def.is_roof(depth) {
+                true => LevelKind::Outdoor,
+                false => LevelKind::Dungeon,
             },
             terrain: canvas.terrain,
             ground: canvas.ground,
@@ -818,7 +839,8 @@ fn generate_counting(
             // Its vaults' pools, until they are drawn: a key one carries counts (`connect.rs`).
             monsters: canvas.monsters,
             outside_cap: Default::default(),
-            temperature: plan.temperature,
+            // Under the open sky it is the weather's.
+            temperature: plan.temperature.filter(|_| !def.is_roof(depth)),
             ice: Default::default(),
             // Its branch's, asked of [`Content::spawning`].
             spawning: None,

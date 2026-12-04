@@ -493,10 +493,20 @@ impl WorldState {
     /// not under the open sky. The player's perception and creature sight both see this sky.
     pub(crate) fn sky(&self, content: &Content) -> Option<Sky> {
         self.current().kind.is_sky_exposed().then(|| {
-            let over = self.weather_override.as_ref();
-            let now = weather::conditions(self.seed, self.time, content.climate(), over);
+            let over = self.weather_over(content, &self.current_level);
+            let now = weather::conditions(self.seed, self.time, content.climate(), over.as_ref());
             Sky::at(self.time, content.moons(), now)
         })
+    }
+
+    /// What overrides the day's weather on level `id`: the level's own weather
+    /// ([`Content::level_weather`], a castle's roof's), else the dev override or a spell's while
+    /// it lasts.
+    pub(crate) fn weather_over(&self, content: &Content, id: &str) -> Option<weather::Override> {
+        match content.level_weather(id) {
+            Some(w) => Some(weather::Override::always(w)),
+            None => self.weather_override,
+        }
     }
 
     pub(crate) fn current(&self) -> &LevelState {
