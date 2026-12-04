@@ -35,7 +35,6 @@ Each question links to the place that answers it. New to the game? Start with
 
 - ...shoot a bow or throw a dagger? [Shooting and throwing](ranged.md#shooting-and-throwing)
 - ...make a sneak attack? [Sneak attacks](sneak-attacks.md)
-- ...use openings and Exploit, as a thief? [Exploit](openings.md#exploit)
 - ...rage, as a berserker? [Rage](rage.md)
 - ...fight more boldly or more carefully? [Stances](stances.md#stances)
 - ...train on something that can't hurt me? [Target dummies](weapon-skills.md#target-dummies)

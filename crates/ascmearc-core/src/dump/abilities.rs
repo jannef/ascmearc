@@ -52,7 +52,6 @@ pub(super) fn aim_word(aim: Aim) -> &'static str {
         Aim::Corpse => "a corpse you see",
         Aim::Ailment => "what to treat",
         Aim::Item(_) => "an item you carry",
-        Aim::Throw => "something to throw, then a target",
         Aim::Rig => "a rig and a direction",
         Aim::Spell => "a spell you know",
         Aim::Recipes => "a recipe",

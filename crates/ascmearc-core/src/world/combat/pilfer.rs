@@ -13,15 +13,14 @@
 //! same stream with two or more). With `contest`, the take must also win the Steal skill's
 //! contest against the target ([`World::steal_contest`], the same stream), but not on a blow
 //! that kills (it notices nothing any more); a lost contest is nothing more (the fight is
-//! already one). A take with `opening` builds the feint's openings ([`Build::Feint`]) on the
-//! mark, as a fooled foe does. Nothing to take, or nothing in its hand, is only a blow.
+//! already one). Nothing to take, or nothing in its hand, is only a blow.
 //!
 //! An animated thing carries only what it is, and a mimic what is inside it: neither is ever
 //! robbed. No deed: plunder taken in a fight is no theft (`steal.rs::got_away_with`).
 
 use crate::action::{AttackKind, Positions};
 use crate::combat::Blow;
-use crate::content::{Build, ObjectId, Pilfer, Power};
+use crate::content::{ObjectId, Pilfer, Power};
 use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::object;
@@ -118,11 +117,6 @@ impl World {
             None => Msg::new(msg::uniques::SNAFFLED),
         };
         self.say(line.role("what", what));
-        if p.opening {
-            let player = self.state.player;
-            let marked = self.builds_on(player, target);
-            self.build_resources(player, Build::Feint, marked);
-        }
     }
 
     /// `target`'s weapon (its first hand's) leaves its hand and falls on its cell, unless it is

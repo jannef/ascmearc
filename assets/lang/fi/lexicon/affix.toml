@@ -48,7 +48,6 @@ of_fury = { word = "raivo/1", forms = { gen = "raivon", bare = "raivon", label =
 of_giant_bane = { word = "jättiläisen|surma/10", forms = { gen = "jättiläisensurman", bare = "jättiläisensurman", label = "Jättiläisensurman" } }
 of_glass = { word = "lasi/5", forms = { gen = "lasin", bare = "lasin", label = "Lasin" } }
 of_goblin_bane = { word = "hiiden|surma/10", forms = { gen = "hiidensurman", bare = "hiidensurman", label = "Hiidensurman" } }
-of_guile = { word = "oveluus/40", forms = { gen = "oveluuden", bare = "oveluuden", label = "Oveluuden" } }
 of_hag_bane = { word = "syöjättären|surma/10", forms = { gen = "syöjättärensurman", bare = "syöjättärensurman", label = "Syöjättärensurman" } }
 of_haggling = { word = "tinkiminen/38", forms = { gen = "tinkimisen", bare = "tinkimisen", label = "Tinkimisen" } }
 of_health = { word = "terveys/40", forms = { gen = "terveyden", bare = "terveyden", label = "Terveyden" } }

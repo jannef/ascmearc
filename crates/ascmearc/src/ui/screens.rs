@@ -159,9 +159,6 @@ pub enum ScreenName {
     Drop,
     /// Choose what to throw (`t` in play, with no throwing weapon readied).
     Throw,
-    /// Choose what to throw in a thrown exploit (the thief's Thrown exploit): the throw list
-    /// less flasks, then the aiming mode.
-    ThrownExploit,
     /// Choose what to eat (`E` in play): food lying here, then food in the pack.
     Eat,
     /// Choose a scroll or grimoire to read (`r` in play): a spell scroll is aimed next, the
@@ -2597,11 +2594,11 @@ mod tests {
     #[test]
     fn picking_a_lock_acts_at_once_on_the_one_door_beside() {
         let mode = |app: &App| *app.mode();
-        // Below the hall's door, the showcase's thief (trained in Open lock): `a` `e` (Pick
-        // lock, after their birth sign's stare, Exploit, Bede, and Disarm) picks it at once,
-        // with no prompt (#1327).
+        // Below the hall's door, the showcase's thief (trained in Open lock): `a` `d` (Pick
+        // lock, after their birth sign's stare, Bede, and Disarm) picks it at once, with no
+        // prompt (#1327).
         let mut app = thief_after("move:N*3");
-        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyE, "e")]);
+        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyD, "d")]);
         assert!(names(&app).is_empty());
         assert_eq!(mode(&app), InputMode::Normal);
         assert_eq!(actions(&app), [Action::PickLock(Dir::N)]);
@@ -2710,20 +2707,20 @@ mod tests {
     #[test]
     fn stealing_acts_at_once_on_one_beside_and_asks_among_several() {
         let mode = |app: &App| *app.mode();
-        // The showcase's thief can steal; an ally beside is someone to rob: `a` `f` (Steal)
+        // The showcase's thief can steal; an ally beside is someone to rob: `a` `e` (Steal)
         // steals from it at once.
         let mut app = thief_after("ally:panther");
         let [one] = ways_to_creatures(&app)[..] else {
             panic!("one ally beside");
         };
-        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyF, "f")]);
+        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyE, "e")]);
         assert!(names(&app).is_empty());
         assert_eq!(mode(&app), InputMode::Normal);
         assert_eq!(actions(&app), [Action::Steal(one)]);
         // Two beside: it asks for a direction in the message line, and a direction steals.
         let mut app = thief_after("ally:panther:2");
         assert_eq!(ways_to_creatures(&app).len(), 2);
-        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyF, "f")]);
+        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyE, "e")]);
         assert_eq!(mode(&app), InputMode::Ability(Ability::Steal));
         frame(&mut app, &[EAST]);
         assert_eq!(actions(&app), [Action::Steal(Dir::E)]);
@@ -2766,22 +2763,22 @@ mod tests {
         const ABILITIES: (KeyCode, &str) = (KeyCode::KeyA, "a");
         const REPEAT: (KeyCode, &str) = (KeyCode::KeyX, "X");
         let mode = |app: &App| *app.mode();
-        // Without a shield: the menu opens on `a`; the shield bash (`h`) is greyed out, so its
+        // Without a shield: the menu opens on `a`; the shield bash (`g`) is greyed out, so its
         // letter only says why; Esc closes the menu, and no time passed.
         let mut app = app(true);
         frame(&mut app, &[ABILITIES]);
         assert_eq!(names(&app), [ScreenName::Abilities]);
-        frame(&mut app, &[(KeyCode::KeyH, "h")]);
+        frame(&mut app, &[(KeyCode::KeyG, "g")]);
         assert_eq!(names(&app), [ScreenName::Abilities]);
         frame(&mut app, &[ESC]);
         assert!(names(&app).is_empty() && actions(&app).is_empty());
         // The quick repeat with nothing used yet opens the menu.
         frame(&mut app, &[REPEAT]);
         assert_eq!(names(&app), [ScreenName::Abilities]);
-        // Two allies beside: `a` `f` closes the menu and asks for a direction; a direction
+        // Two allies beside: `a` `e` closes the menu and asks for a direction; a direction
         // steals.
         let mut app = thief_after("ally:panther:2");
-        frame(&mut app, &[ABILITIES, (KeyCode::KeyF, "f")]);
+        frame(&mut app, &[ABILITIES, (KeyCode::KeyE, "e")]);
         assert!(names(&app).is_empty());
         assert_eq!(mode(&app), InputMode::Ability(Ability::Steal));
         frame(&mut app, &[EAST]);

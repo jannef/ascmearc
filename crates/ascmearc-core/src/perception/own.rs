@@ -35,9 +35,6 @@ pub struct OwnResource {
     pub resource: ResourceId,
     pub value: u16,
     pub max: u16,
-    /// Its points are in one creature's guard (`marked` in data: Openings), the mark
-    /// [`PerceptionView::own_mark`] names.
-    pub marked: bool,
 }
 
 /// A grimoire the player could learn from: one teaching a spell

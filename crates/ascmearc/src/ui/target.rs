@@ -67,9 +67,6 @@ pub enum AimKind {
     Fire,
     /// A throw of inventory stack `usize` (`t`).
     Throw(usize),
-    /// A thrown exploit with inventory stack `usize` (the thief's Thrown exploit, from the
-    /// abilities menu through its item list).
-    ThrownExploit(usize),
     /// Reading the spell scroll of inventory stack `usize` at a cell (`r`).
     Read(usize),
     /// Using the wand or rod of inventory stack `usize`, ready in the missile weapon slot (`t`).
@@ -136,9 +133,7 @@ impl AimKind {
     /// for a shot, a throw, a zap, `r` for a scroll, `a` for an ability).
     pub fn confirm(self) -> KeyCommand {
         match self {
-            AimKind::Fire | AimKind::Zap(_) | AimKind::Throw(_) | AimKind::ThrownExploit(_) => {
-                KeyCommand::Missile
-            }
+            AimKind::Fire | AimKind::Zap(_) | AimKind::Throw(_) => KeyCommand::Missile,
             AimKind::Read(_) => KeyCommand::Read,
             AimKind::Ability(_) => KeyCommand::Abilities,
         }
@@ -154,9 +149,6 @@ impl Aim {
         match self.kind {
             AimKind::Fire | AimKind::Zap(_) => command == Missile,
             AimKind::Throw(_) => matches!(command, Missile | Throw),
-            AimKind::ThrownExploit(_) => {
-                matches!(command, Missile | Throw | Abilities | RepeatAbility)
-            }
             AimKind::Read(_) => command == Read,
             AimKind::Ability(ability) => {
                 matches!(command, Abilities | RepeatAbility)
@@ -180,14 +172,7 @@ impl Aim {
             .filter(|(_, stance)| *stance == Stance::Hostile)
             .map(|(p, _)| p)
             .find(in_range);
-        // A thrown exploit starts on the player's mark when they see it within reach.
-        let mark = (view.actors().iter())
-            .filter(|a| a.marked && matches!(kind, AimKind::ThrownExploit(_)))
-            .map(|a| a.pos)
-            .find(in_range);
-        let at = (mark.or_else(|| last.now(view).filter(in_range)))
-            .or(hostile)
-            .unwrap_or(me);
+        let at = (last.now(view).filter(in_range)).or(hostile).unwrap_or(me);
         Self { kind, at }
     }
 
@@ -230,8 +215,6 @@ impl Aim {
         match self.kind {
             AimKind::Fire => view.ready_to_fire().map(|(_, _, range)| range),
             AimKind::Throw(item) => view.throw_range(item),
-            // No farther than a missile sneak-attacks (`Actor::exploit_throw_range`).
-            AimKind::ThrownExploit(item) => view.exploit_throw_range(item),
             // A scroll of a spell reaches as far as the player casts it.
             AimKind::Read(_) => view
                 .own_spell_reach(spell_of(view, self.kind)?)
@@ -258,9 +241,6 @@ impl Aim {
         Some(match self.kind {
             AimKind::Fire | AimKind::Zap(_) => Action::Fire(self.at),
             AimKind::Throw(item) => Action::Throw { item, at: self.at },
-            AimKind::ThrownExploit(item) => {
-                Action::UseThrow(ClassActive::ThrownExploit, item, self.at)
-            }
             AimKind::Read(item) => Action::Read {
                 item,
                 target: Some(ReadTarget::Cell(self.at)),
@@ -396,7 +376,6 @@ impl Aim {
         let text = match self.kind {
             AimKind::Fire => T::PROMPT_FIRE,
             AimKind::Throw(_) => T::PROMPT_THROW,
-            AimKind::ThrownExploit(_) => T::PROMPT_EXPLOIT,
             AimKind::Read(_) => T::PROMPT_READ,
             AimKind::Zap(_) => T::PROMPT_ZAP,
             // `ready` names the ability ("Throw your voice").

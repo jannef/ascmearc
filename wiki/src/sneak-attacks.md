@@ -65,8 +65,8 @@ sooner.
 Some things have no vitals to find. Against them the sneak multiplier is one less, and so is the
 [critical](combat.md#criticals)'s, each never below ×1. So a ×2 sneak attack and a ×2 critical do
 nothing extra to a skeleton, but a ×3 critical is ×2 there. A threat on them is still confirmed.
-[Vital strike](weapon-skills.md#weapon-ability-vital-strike), or a master thief's sure critical,
-that comes to ×1 there is a plain blow ("It has no vital spot."). They are still struck
+[Vital strike](weapon-skills.md#weapon-ability-vital-strike), a sure critical, that comes to ×1
+there is a plain blow ("It has no vital spot."). They are still struck
 flat-footed like anyone. The fleshy undead (draugr, ghouls, the drowned,
 vampires, mummies) do have vitals.
 
@@ -144,11 +144,8 @@ long again.
   of you.
 - The thief's [Lurk](class-thief.md#talent-lurk) waits in ambush: a hostile that steps up beside
   you takes your blow at once, caught unawares unless it was already hunting you.
-- [Exploit](openings.md#exploit) is a sneak attack whatever the foe knows.
 - [Vanishing act](class-thief.md#talent-vanishing-act) leaves you light on your feet after a sneak
   attack that kills.
-- Every sneak attack that hits gives the thief an [opening](resources.md#resource-openings), if
-  it is on their [mark](openings.md#the-mark) or they have none.
 - Two weapon abilities trigger on a sneak attack that hits, anyone's:
   [Knife in the dark](weapon-skills.md#weapon-ability-knife-in-the-dark) and
   [Hunter's shot](fighting-styles.md#style-ability-hunters-shot).
@@ -172,4 +169,4 @@ The creatures with a sharp eye, those that lurk, and those whose sneak attack is
 
 {{#include generated/creature-surprise.md}}
 
-See also: [the thief](class-thief.md), [Openings](openings.md), and [Hearing](hearing.md).
+See also: [the thief](class-thief.md) and [Hearing](hearing.md).

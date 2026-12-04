@@ -2,9 +2,8 @@
 //! that is used from the abilities menu ([`crate::ability::Ability::Class`]) as [`Action::Use`]
 //! (`use:rage`, `use:smite:E`): Rage, War cry (for rage, `world/classes/war_cry.rs`), Veteran's wind, Lay on hands, Smite (for zeal, `world/classes/smite.rs`), Holy
 //! radiance, Roundhouse, Stunning strike, Quivering palm and Step of the wind (for ki, `world/classes/ascetic.rs`; the last takes no time), the songs (Inspire, for inspiration, `world/classes/song.rs`), the thief's
-//! Lurk (`world/classes/thief.rs`), Exploit and Thrown exploit (for openings,
-//! `world/classes/openings.rs`; the ranger's Volley, aimed at a cell, is `world/classes/volley.rs`, and the
-//! warrior's Charge, aimed at a creature, `world/classes/charge.rs`). The
+//! Lurk (`world/classes/thief.rs`; the ranger's Volley, aimed at a cell, is
+//! `world/classes/volley.rs`, and the warrior's Charge, aimed at a creature, `world/classes/charge.rs`). The
 //! abilities themselves are talents of the class tree, given as levels come (`world/classes/class.rs`)
 //! and read through `Actor::talent_mods`. Each active refuses, taking no time, without the
 //! ability, while its cooldown (or the rage and the exhaustion after it) lasts, and (an aimed
@@ -49,11 +48,6 @@ impl World {
             self.say(msg::classes::ASK_WHERE);
             return Spent::Nothing;
         }
-        // One that throws asks what and where (`use_class_throw` uses it, `openings.rs`).
-        if active.aims_throw() {
-            self.say(msg::classes::THROW_WHAT_WHERE);
-            return Spent::Nothing;
-        }
         let dir = match (active.aimed(), dir) {
             (true, None) => {
                 self.say(msg::classes::WHICH_WAY);
@@ -62,9 +56,9 @@ impl World {
             (_, dir) => dir,
         };
         // An aimed blow with nobody hostile there is refused before anything is spent, and so is
-        // a blow of the bare hand (Stunning strike, Quivering palm) with a weapon in hand, an
-        // exploit with nobody there or at a foe without vitals, and a lurk too late (`thief.rs`).
-        if !self.thief_may(active, dir) {
+        // a blow of the bare hand (Stunning strike, Quivering palm) with a weapon in hand, and
+        // a lurk too late (`thief.rs`).
+        if !self.thief_may(active) {
             return Spent::Nothing;
         }
         if active == ClassActive::StepOfTheWind && !self.may_wind_step() {
@@ -76,10 +70,6 @@ impl World {
         if dir.is_some_and(|d| active.strikes() && self.hostile_toward(d).is_none()) {
             return Spent::Nothing;
         }
-        // Openings spent on another than the creature they are in (`mark.rs`).
-        if self.off_mark(active, dir) {
-            return Spent::Nothing;
-        }
         if active.bare_handed() && self.state.player().weapon_item(&self.content).is_some() {
             self.say(msg::classes::HANDS_NOT_FREE);
             return Spent::Nothing;
@@ -89,7 +79,6 @@ impl World {
         // unanswered, it spends nothing.
         let player = self.state.player;
         let content = self.content.clone();
-        let mut spent = 0;
         // What an Oath takes in blood for what is short, once the ability is done (`oath_paid.rs`).
         let mut blood = 0;
         if let Some(cost) = crate::ability::class_cost(self.state.player(), &content, active) {
@@ -98,7 +87,6 @@ impl World {
             }
             let (paid, hp) = self.oath_short(cost);
             self.spend_resource(player, cost.resource, paid, events);
-            spent = cost.amount;
             blood = hp;
         }
         let done = match (active, dir) {
@@ -125,7 +113,6 @@ impl World {
             }
             (ClassActive::StunningStrike, Some(dir)) => self.stunning_strike(dir, events),
             (ClassActive::QuiveringPalm, Some(dir)) => self.quivering_palm(dir, events),
-            (ClassActive::Exploit, Some(dir)) => self.exploit(dir, spent, events),
             (ClassActive::Knock, Some(dir)) => self.knock(dir),
             (ClassActive::FieldForge, Some(dir)) => self.start_field_forge(dir),
             (
@@ -135,19 +122,12 @@ impl World {
                 | ClassActive::BanishingSmite
                 | ClassActive::StunningStrike
                 | ClassActive::QuiveringPalm
-                | ClassActive::Exploit
                 | ClassActive::Knock
                 | ClassActive::FieldForge,
                 None,
             ) => Spent::Nothing,
             // Asked where above.
-            (
-                ClassActive::Volley
-                | ClassActive::Sic
-                | ClassActive::Charge
-                | ClassActive::ThrownExploit,
-                _,
-            ) => Spent::Nothing,
+            (ClassActive::Volley | ClassActive::Sic | ClassActive::Charge, _) => Spent::Nothing,
             (ClassActive::MerchantsEye | ClassActive::MakeDo, _) => {
                 self.say(msg::classes::USE_IT_ON_WHAT);
                 Spent::Nothing

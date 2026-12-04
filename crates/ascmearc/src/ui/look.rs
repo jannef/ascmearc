@@ -513,8 +513,6 @@ fn creature(view: &PerceptionView<'_>, actor: &SeenActor) -> Arg {
         .map(Arg::from);
     // Stalker's eye: it has not noticed the player (never said without it).
     let unaware = actor.unaware.then(|| clause(T::UNAWARE, []));
-    // The creature the player's openings are in (`world/classes/mark.rs`).
-    let marked = actor.marked.then(|| clause(T::YOUR_MARK, []));
     // A called beast the Root power holds past its time (`world/allies/root.rs`).
     let rooted = (view.allies().iter())
         .any(|a| a.id == actor.id && a.rooted)
@@ -523,7 +521,7 @@ fn creature(view: &PerceptionView<'_>, actor: &SeenActor) -> Arg {
         .into_iter()
         .flatten()
         .chain(effects)
-        .chain([unaware, marked, rooted].into_iter().flatten())
+        .chain([unaware, rooted].into_iter().flatten())
         .collect();
     let state = joined(T::LISTED, state).unwrap_or_else(none);
     // What lives in it shows (docs/design/monster-dread.md §5.5): "writhing".
@@ -1648,52 +1646,6 @@ map = '''
             said[1],
             "A big deer (unhurt, unaware of you), on stone floor."
         );
-    }
-
-    #[test]
-    fn the_creature_your_openings_are_in_is_your_mark() {
-        // A dark hall: the dwarf thief's sling stone finds the deer unaware, a sneak attack
-        // that builds an opening in its guard.
-        let hall = r##"
-name = "Hall"
-ambient = [0, 0, 0, 0]
-map = '''
-#######
-#@..d.#
-#######
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"d" = { terrain = "floor", creature = "deer" }
-"##;
-        let mut files = ascmearc_assets::files();
-        files.insert("levels/hall.toml", hall);
-        files.insert(
-            "scenarios/hall.toml",
-            "name = \"Hall\"\nstart_level = \"hall\"\n",
-        );
-        let content = Arc::new(Content::load(&files).expect("content"));
-        let spec = "dwarf,male,thief"
-            .parse::<ascmearc_core::character::CharacterSpec>()
-            .expect("a character")
-            .with_talents(
-                ["sworn_foe:kobold", "healthy", "lean"]
-                    .map(String::from)
-                    .to_vec(),
-            );
-        let marked = (1..40).find_map(|seed| {
-            let mut w =
-                World::start_run(content.clone(), "hall", Some(seed), Some(&spec), None, true)
-                    .expect("starts");
-            w.apply(&"fire:4,1".parse::<Action>().expect("action"));
-            let view = w.perception();
-            let deer = (view.actors().iter()).find(|a| a.marked)?;
-            Some((describe(&view, deer.pos, true), view.own_mark()))
-        });
-        let (said, mark) = marked.expect("some stone lands a sneak attack");
-        // "A deer (badly wounded, bleeding, your mark), on blood-spattered stone floor; ..."
-        assert!(said.contains(", your mark), on "), "{said}");
-        assert_eq!(mark.as_deref(), Some("the deer"));
     }
 
     #[test]

@@ -10,29 +10,23 @@
 //! - **Vanishing act** (a class passive, `sneak_kill_status`): a sneak attack of theirs that
 //!   kills leaves them a degree of its status (Light-footed), read in `fight.rs::resolve` where
 //!   a sneak attack's blow kills.
-//! - The openings' active, Exploit, is `openings.rs`'s.
 //!
 //! Nothing here draws: the blows draw as any blow does.
 
 use crate::action::Event;
 use crate::content::{ActionKind, ClassActive};
-use crate::geom::Dir;
 use crate::msg;
 use crate::world::{Actor, ActorId, Spent, World};
 
 impl World {
-    /// The thief's refusals of class active `active` aimed `dir`, before anything is spent (no
-    /// time; said): a lurk with a hostile the player sees beside them, and Exploit's
-    /// ([`World::exploit_may`]). Every other active passes.
-    pub(super) fn thief_may(&mut self, active: ClassActive, dir: Option<Dir>) -> bool {
-        match (active, dir) {
-            (ClassActive::Lurk, _) if self.hostiles_beside().iter().any(|&(_, seen)| seen) => {
-                self.say(msg::classes::TOO_LATE_TO_LURK);
-                false
-            }
-            (ClassActive::Exploit, Some(dir)) => self.exploit_may(dir),
-            _ => true,
+    /// The thief's refusal of class active `active`, before anything is spent (no time; said):
+    /// a lurk with a hostile the player sees beside them. Every other active passes.
+    pub(super) fn thief_may(&mut self, active: ClassActive) -> bool {
+        if active == ClassActive::Lurk && self.hostiles_beside().iter().any(|&(_, seen)| seen) {
+            self.say(msg::classes::TOO_LATE_TO_LURK);
+            return false;
         }
+        true
     }
 
     /// Lurk: the player waits in ambush (a degree of the Lurking status), for the time of a
@@ -71,15 +65,6 @@ impl World {
         }
         let ambushed = self.technique.lurk.take() == Some(target);
         ambushed && (self.state.actors.get(&target)).is_some_and(|t| t.mind.last_seen.is_none())
-    }
-
-    /// Whether `attacker`'s attack on `target` is a sneak attack whatever its target knows (an
-    /// exploit's). The one place [`crate::world::combat::weapon_active::Technique::sneak`] is read, which this
-    /// attack takes, unless a thrown exploit is aimed at another creature (`openings.rs`).
-    pub(in crate::world) fn sneak_taken(&mut self, attacker: ActorId, target: ActorId) -> bool {
-        attacker == self.state.player
-            && self.technique.at.is_none_or(|at| at == target)
-            && std::mem::take(&mut self.technique.sneak)
     }
 
     /// Vanishing act: `attacker`'s sneak attack killed; it takes a degree of the status its

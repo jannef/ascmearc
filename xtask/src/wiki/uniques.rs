@@ -665,17 +665,14 @@ fn own_power(content: &Content, u: &UniqueDef) -> String {
                     p.disarm
                 ));
             }
-            if p.opening {
-                all.push("a take gives an opening, as a feint does".into());
-            }
             all.push("never from an animated thing or a mimic".into());
             all.join("; ")
         }
         Some(Power::Approach(steps)) => format!(
             "after {steps} steps in a row that no hostile creature sees (one asleep, or whose \
              eyes do not reach you, sees nothing), its wearer's next attack, if a melee blow, \
-             is a sneak attack whatever the target knows, and one that lands gives two \
-             openings, not one; any attack spends the steps; and its wearer's steps make no \
+             counts as unaware, a sneak attack whatever the target knows; any attack spends \
+             the steps; and its wearer's steps make no \
              sound while Unburdened"
         ),
     }

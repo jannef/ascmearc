@@ -51,7 +51,7 @@ docs the summary): a creature type's `training` table (`content/dummy.rs`, `Dumm
 `World::dummy(id)`. It is a creature so every attack reaches it through `World::resolve` as it
 reaches anyone; one hook each: `World::creature_turn` (waits), `World::hurt` and `World::dies`
 (nothing happens, so no XP, kill, loot, or quest credit), `travel.rs` (the player's bump strikes
-it though it is peaceful), `World::resolve` (no surprise, low blow, or sneak; no
+it though it is peaceful), `World::resolve` (no surprise, approach, or sneak; no
 `attacked_near`, noise, provoking, or `train_fight`; the marks go through `World::practise_on`,
 which calls `World::practise_at` with the dummy's percent below its cap, `melee` for every kind
 but `AttackKind::Ranged`, and pushes `dummy::LEARNED_ALL` when a rank reaches the cap), and

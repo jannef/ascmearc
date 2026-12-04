@@ -61,7 +61,7 @@
 #                 in the `racial` tree and named by races.toml's `talents`
 #   flaw          true: a birth sign's flaw (granted too): shown with "but" and dimmed, never
 #                 a prerequisite of another talent
-#   resource      `{ id = "openings", cost = 5 }`: what using its class active costs of an
+#   resource      `{ id = "ki", cost = 5 }`: what using its class active costs of an
 #                 alternative resource (data/resources.toml; at most its max; 0 asks only that
 #                 it is held): unavailable while short, spent when used
 #   alignment     `{ min = "kind" }`: the alignment bands (alignment.toml; `min` the worst, `max`
@@ -607,24 +607,6 @@
 #   lurk { status }               the active Lurk (`use:lurk`, a wait): that status (Lurking)
 #                                 until its next action; a hostile stepping up beside it takes
 #                                 its blow at once, caught unawares unless it was hunting it
-#   exploit                       the active Exploit, aimed in a direction
-#                                 (`use:exploit:E`): every opening held spent on one blow that
-#                                 is a sneak attack whatever the foe knows (its `resource` cost,
-#                                 1, the least it needs; refused at a foe without vitals)
-#   thrown_exploit                the active Thrown exploit, a stack then a cell
-#                                 (`use:thrown_exploit:c:12,5`): Exploit's blow as a throw at
-#                                 the creature there, within the throw's range and the sneak
-#                                 dice's reach (its `resource` cost as Exploit's)
-#   exploit_dice { dice }         an exploit that hits does `dice` more damage per opening spent,
-#                                 after Protection, never multiplied (dice of the same sides add
-#                                 up: two 1d6 are 2d6)
-#   exploit_to_hit { value }      an exploit is that much likelier to hit per opening spent
-#   exploit_status { status }     an exploit that hits leaves the foe a degree of that status
-#                                 (Low blow: Stunned)
-#   exploit_threat { value, sure_at }   an exploit threatens a critical `value` lower per
-#                                 opening spent (never below 2), and with `sure_at` or more spent
-#                                 is a critical whenever it hits, no confirmation roll (Master
-#                                 thief: 4 and 5; both at least 1)
 #   trained_skills { value }      every skill it is trained in counts that much higher
 #   grants_resource { resource }  it holds that alternative resource (data/resources.toml) from
 #                                 the moment it has the talent, at its start, for good

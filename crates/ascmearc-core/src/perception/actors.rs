@@ -82,7 +82,6 @@ pub(super) fn seen(
             health: a.health(content),
             shape: shape(a, content),
             unaware: false,
-            marked: a.id != state.player && state.player().mark == Some(a.id),
             ally: a.master() == Some(state.player),
             companion: a.master() == Some(state.player) && a.kept().is_some(),
             grade: a.graded(),

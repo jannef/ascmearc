@@ -8,7 +8,7 @@ Everyone has [hit points](hit-points.md#hit-points) and [mana](mana.md). Some ch
 - Some **come back** by themselves over time, up to their maximum.
 - Some **wear off** over time, down to nothing.
 - Some **build up** from what you do: a kill, a blow that hits, a [critical](combat.md#criticals),
-  being hit, a [sneak attack](class-thief.md#talent-sneak-attack).
+  being hit. A [sneak attack](sneak-attacks.md) builds nothing of its own.
 - Abilities may **spend** them. An ability that costs more than you have is greyed out in the
   [abilities menu](abilities.md) ("not enough focus").
 - Some **end** when they run out: the resource is gone, and its bar with it, until something gives
@@ -31,7 +31,6 @@ Each class's own pool has a page of its own, beside its class:
 
 - [Rage](rage.md): the [berserker](class-berserker.md)'s fury, from the Rage ability.
 - [Focus](focus.md): the [ranger](class-ranger.md)'s, for quicker shots and volleys.
-- [Openings](openings.md): the [thief](class-thief.md)'s gaps in a foe's guard, spent by Exploit.
 - [Ki](ki.md): the [ascetic](class-ascetic.md)'s, for flurries and the open-hand arts.
 - [Inspiration](inspiration.md): the [bard](class-bard.md)'s, for the Inspire song.
 - [Zeal](zeal.md): the [paladin](class-paladin.md)'s, for smites and laying on hands.
@@ -85,7 +84,6 @@ which pool:
 - **Focus:** a [ranger](class-ranger.md) from level 12.
 - **Ki:** an [ascetic](class-ascetic.md) from level 1.
 - **Inspiration:** a [bard](class-bard.md) from level 9.
-- **Openings:** a [thief](class-thief.md) from level 1.
 
 A ring of rage on a [wizard](class-wizard.md) is dead weight. [Creatures](creatures.md) never hold
 a pool, so such gear does nothing for them, only for whoever takes it from them.
@@ -94,10 +92,9 @@ a pool, so such gear does nothing for them, only for whoever takes it from them.
 
 ## Talents on resources
 
-Five [talents](talents.md) change a resource. Only the class that has the resource may take them,
+Four [talents](talents.md) change a resource. Only the class that has the resource may take them,
 as a pick from its trees. Each is on its resource's page:
 [Battle trance](rage.md#the-talent-on-it), [Inner calm](ki.md#the-talent-on-it),
-[Steady hand](focus.md#the-talent-on-it), [Patient blade](openings.md#the-talent-on-it), and
-[Zealot](zeal.md#the-talent-on-it).
+[Steady hand](focus.md#the-talent-on-it), and [Zealot](zeal.md#the-talent-on-it).
 
 See also: [Classes](classes.md), [Mana](mana.md), and [Stances and stamina](stances.md).

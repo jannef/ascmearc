@@ -28,10 +28,6 @@ text = "ansa viereesi"
 of = "a66323"
 text = "tuntemasi loitsun käärö"
 
-[aim_throw]
-of = "e7306d"
-text = "heitto näkemääsi paikkaan"
-
 [aimed]
 of = "82aee0"
 text = "{cost:bare}, tähdättävä"

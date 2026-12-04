@@ -208,7 +208,7 @@ pub enum TalentEffect {
     Magic(MagicEffect),
     /// What the holder's senses get ([`SensesEffect`], `talent/senses.rs`).
     Senses(SensesEffect),
-    /// What the holder's stealth, surprise, and exploits get ([`StealthEffect`],
+    /// What the holder's stealth and sneak attacks get ([`StealthEffect`],
     /// `talent/stealth.rs`).
     Stealth(StealthEffect),
     /// What the holder's movement and burden get ([`MovementEffect`], `talent/movement.rs`).
@@ -460,8 +460,6 @@ impl TalentEffect {
             TalentEffect::Martial(MartialEffect::Volley { .. }) => A::Volley,
             TalentEffect::Ally(AllyEffect::Sic { .. }) => A::Sic,
             TalentEffect::Stealth(StealthEffect::Lurk { .. }) => A::Lurk,
-            TalentEffect::Stealth(StealthEffect::Exploit) => A::Exploit,
-            TalentEffect::Stealth(StealthEffect::ThrownExploit) => A::ThrownExploit,
             TalentEffect::Song(SongEffect::Song { id, .. }) => {
                 return A::from_id(id).filter(|a| a.sings());
             }
@@ -609,7 +607,6 @@ impl TalentEffect {
             | TalentEffect::Vigour(VigourEffect::SecondWind { cooldown: id, .. })
             | TalentEffect::Stealth(StealthEffect::Lurk { status: id })
             | TalentEffect::Stealth(StealthEffect::SneakKillStatus { status: id })
-            | TalentEffect::Stealth(StealthEffect::ExploitStatus { status: id })
             | TalentEffect::Martial(MartialEffect::WindStep { status: id })
             | TalentEffect::Martial(MartialEffect::QuiveringPalm { status: id, .. })
             | TalentEffect::Martial(MartialEffect::StunningStrike { status: id, .. })
@@ -703,10 +700,6 @@ impl TalentEffect {
                     return Ok(());
                 }
                 super::fading(content, *cooldown).map(|_| ())
-            }
-            TalentEffect::Stealth(StealthEffect::ExploitThreat { value, sure_at }) => {
-                nonzero("exploit_threat", "value", u32::from(*value))?;
-                nonzero("exploit_threat", "sure_at", u32::from(*sure_at))
             }
             TalentEffect::Faith(FaithEffect::Smite {
                 per_levels, sides, ..
@@ -2093,20 +2086,6 @@ systems = ["hit_points"]
                 .contains("unknown status")
         );
         assert!(bad("effects = [{ kind = \"kick_die\", sides = 0 }]").contains("at least 1"));
-        // Exploit's ladder (#1463): a die that is no die, a status that does not exist.
-        assert!(!bad("effects = [{ kind = \"exploit_dice\", dice = \"lots\" }]").is_empty());
-        assert!(
-            bad("effects = [{ kind = \"exploit_status\", status = \"dazed\" }]")
-                .contains("unknown status")
-        );
-        // The ladder's top (#1464): a threat or a sure critical of nothing.
-        let threat = |fields: &str| {
-            bad(&format!(
-                "effects = [{{ kind = \"exploit_threat\", {fields} }}]"
-            ))
-        };
-        assert!(threat("value = 0, sure_at = 5").contains("at least 1"));
-        assert!(threat("value = 4, sure_at = 0").contains("at least 1"));
         let no_system = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
                          effects = [{ kind = \"dodge\", value = 1 }]\nsystems = [\"nope\"]\n";
         assert!(

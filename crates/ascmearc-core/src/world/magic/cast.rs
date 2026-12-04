@@ -1036,10 +1036,6 @@ impl World {
         }
         let last = path.last().copied();
         let target = struck.and_then(|p| self.state.actor_at(&level, p).map(|a| a.id));
-        // A spell of the player's that rolls to hit is an attack they chose (`mark.rs`).
-        if let Some(target) = target.filter(|_| caster == self.state.player && def.rolls_to_hit()) {
-            self.choose_mark(target);
-        }
         let Some(target) = target else {
             // Finding no one it flies on, but its nature falls where it was aimed, if it got
             // that far: Ray of frost builds a bridge a cell at a time.

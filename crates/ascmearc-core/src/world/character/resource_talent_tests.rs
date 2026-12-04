@@ -1,14 +1,12 @@
 //! The resource talents (#253): Battle trance's higher start
 //! and slower decay of rage, Inner calm's larger and quicker ki, Steady hand's quicker focus,
-//! Patient blade's slower openings and the second opening of a sneak attack that kills, and
-//! Zealot's second zeal a blow taken (#914).
+//! and Zealot's second zeal a blow taken (#914).
 //! Each reads the one hook it names: `Actor::resource_start`, `Actor::resource_max`,
 //! `World::resource_rate`, and `World::gain_resource`.
 
 use super::talent::Due;
 use crate::character::CharacterSpec;
 use crate::content::{Build, ContentFiles, ResourceId};
-use crate::light::Light;
 use crate::test_support::run;
 use crate::world::*;
 use std::sync::LazyLock;
@@ -130,69 +128,6 @@ fn steady_hand_brings_focus_back_faster_but_not_while_resting() {
 }
 
 #[test]
-fn patient_blade_slows_the_openings_and_the_marks_kill_gives_two() {
-    let mut w = world(1);
-    give(&mut w, "patient_blade");
-    let mut twin = plain(&w);
-    run(&mut w, "resource:openings");
-    run(&mut twin, "resource:openings");
-    set(&mut w, "openings", 4);
-    set(&mut twin, "openings", 4);
-    // A point every twenty base turns; half as fast, every forty.
-    run(&mut w, "wait*20");
-    run(&mut twin, "wait*20");
-    assert_eq!(held(&twin, "openings"), Some(3));
-    assert_eq!(held(&w, "openings"), Some(4));
-    run(&mut w, "wait*20");
-    assert_eq!(held(&w, "openings"), Some(3));
-    // The mark's kill: two with the talent, one without.
-    let player = w.state.player;
-    w.gain_resource(player, Build::MarkKill);
-    twin.gain_resource(player, Build::MarkKill);
-    assert_eq!(held(&w, "openings"), Some(5));
-    assert_eq!(held(&twin, "openings"), Some(4));
-}
-
-#[test]
-fn a_sneak_attack_that_kills_its_mark_builds_three_openings_with_patient_blade() {
-    let mut kills = 0;
-    for seed in 0..40 {
-        let mut w = world(seed);
-        give(&mut w, "ambusher");
-        give(&mut w, "patient_blade");
-        w.state.current_mut().ambient = Light::new(0, 0, 0, 0);
-        let mut twin = plain(&w);
-        twin.player_mut().talents.take("ambusher", None);
-        for w in [&mut w, &mut twin] {
-            run(w, "resource:openings");
-            let rat = (w.state.actors.values())
-                .find(|a| a.id != w.state.player)
-                .map(|a| a.id)
-                .expect("the rat");
-            w.state.actors.get_mut(&rat).expect("rat").hp = 1;
-            assert!(
-                w.unaware(rat, w.state.player),
-                "the rat has not seen the player"
-            );
-            run(w, "move:E");
-        }
-        if w.state.actors.len() > 1 {
-            continue; // the blow missed
-        }
-        kills += 1;
-        assert_eq!(
-            held(&w, "openings"),
-            Some(3),
-            "the hit's and the kill's two"
-        );
-        if twin.state.actors.len() == 1 {
-            assert_eq!(held(&twin, "openings"), Some(2), "the hit's and the kill's");
-        }
-    }
-    assert!(kills > 0, "some sneak attack killed");
-}
-
-#[test]
 fn zealot_builds_two_zeal_a_blow_taken_and_no_more_a_blow_given() {
     let spec: CharacterSpec = "human,male,paladin".parse().expect("a character");
     let mut w = World::with_character(CONTENT.clone(), "den", Some(1), Some(&spec)).expect("world");
@@ -267,8 +202,6 @@ fn the_resource_talents_need_their_class_and_level() {
     assert!(!pick("human,male,thief", 12, "steady_hand"));
     assert!(pick("human,male,ascetic", 18, "inner_calm"));
     assert!(!pick("human,male,ranger", 18, "inner_calm"));
-    assert!(pick("human,male,thief", 32, "patient_blade"));
-    assert!(!pick("human,male,thief", 31, "patient_blade"));
     assert!(pick("human,male,paladin", 6, "zealot"));
     assert!(!pick("human,male,paladin", 5, "zealot"), "too early");
     assert!(!pick("human,male,warrior", 6, "zealot"), "holds no Smite");

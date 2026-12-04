@@ -58,13 +58,12 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Resources
 
-- Integer pools beside hit points and mana (Rage, Focus, Openings, Ki, Inspiration, Zeal, Stamina), held once granted; any number at once. Creatures hold none.
+- Integer pools beside hit points and mana (Rage, Focus, Ki, Inspiration, Zeal, Stamina), held once granted; any number at once. Creatures hold none.
 - Mana is separate: nothing converts between them, and nothing is paid in one else the other.
-- A pool regenerates or decays over time, may end at zero, and is built by named events (kills, hits, criticals, being struck, sneak attacks, feints).
+- A pool regenerates or decays over time, may end at zero, and is built by named events (kills, hits, criticals, being struck).
 - A resource may bring a status that lasts exactly as long as the resource.
 - An ability that costs a resource is unavailable while short.
 - Items raise a pool's maximum or pace but never grant a pool.
-- The thief's Openings are in one creature's guard (the mark); attacking another empties them.
 - The player sees their own pools, never a creature's, never the pace.
 
 ## Checks
@@ -110,7 +109,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Gorthak (#2136), a unique great axe: each kill with it is a roar (noise 40); every foe within 6 cells who sees the wielder checks its nerve as against Intimidate and the failed flee Frightened, once a fight; the mindless (most of the undead among them) and the fearless pay no heed.
 - The Dōmgeorn (#2130), a unique gold amulet: every death its wearer sees, by any hand or harm, is credited to them as their own kill (experience, tallies, oaths, alignment), a peaceful's too.
 - Three unique launchers of the drop pool: Hagolscūr, a sling whose every stone, hit or miss, brings down hail (cold) on the cell it stops at and the eight about it, sparing only the slinger, and leaves those cells iced (rime) for a few turns; Entbana, a sling whose stones have a bane against every creature larger than Small; Fēolaga, a bow whose hit sets the archer's companion on the creature as Sic 'em does, for nothing, each bite on that quarry giving the archer Focus.
-- Uniques for the thief: the Fambles (#2119) and Snaffle (#2138) pick pockets with the blows that land (the Fambles with a knife, by the Steal contest, an opening for each take; Snaffle by a chance, or the weapon from the hand instead): the gold first, else one thing carried at random, before a killing blow's loot falls. The Stampers (#2120) make the first blow after three steps no hostile saw a sneak attack whatever its target knows, with two openings, and their steps silent while Unburdened.
+- Uniques for the thief: the Fambles (#2119) and Snaffle (#2138) pick pockets with the blows that land (the Fambles with a knife, by the Steal contest; Snaffle by a chance, or the weapon from the hand instead): the gold first, else one thing carried at random, before a killing blow's loot falls. The Stampers (#2120) make the first blow after three steps no hostile saw count as unaware, a sneak attack whatever its target knows, and their steps silent while Unburdened.
 - Unique boots and an amulet for the ascetic, the elves, and the half-elves: Lēohtfōt (#2116) builds a point of momentum with every step (to 3), lost to any other action, spent by the next bare-handed blow for +1d6 a point, and at 3 the one struck is knocked a cell back and a flurry's blow costs no ki; Fǣgerfōt (#2128) gives +1 Dodge for every melee or missile attack that misses its wearer, without a cap, lost to a hit (a sneak attack's too), or to taking it off; the Friþwebbe (#2129) has a hostile thinking creature (not a fiend, undead, or construct) that first becomes aware of its wearer check Willpower against their Presence and Bluff, and failing stand neutral to them and their allies until their side strikes, casts at, or steals from it; making peace is a little good.
 - The Fyrwit (#2135), a unique amulet, senses the objects within 12 cells its wearer does not see, through stone and dark: each pile, chest (a mimic as a chest), and magic item worn or wielded in plain view is a mark, the magic ones glinting; never a creature or what it keeps in its pack. An unidentified magic item or wand its wearer carries 200 turns is identified.
 - Sindertread (#2142), unique boots: lava is floor to its wearer, fire on the ground never burns them, their kicks burn (2d6 fire) and set a kicked door alight, and every cell they step off is left a weak fire.

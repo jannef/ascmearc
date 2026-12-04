@@ -29,20 +29,13 @@ kit = [
 ]
 # Bonus talents from Shadow, Finesse, and Delver, every sixth level from 4.
 bonus_talents = { levels = [4, 10, 16, 22, 28, 34, 46, 58], trees = ["shadow", "finesse", "delver"] }
-# The level table. Evasion is the Finesse talent, given. Sneak
-# attack, the class passive beside the skill, grants the Openings pool (data/resources.toml)
-# that sneak attacks build; Exploit (and from 18 Thrown exploit, the same blow as a throw)
-# spends every opening held at once, and Low blow, Improved
-# sneak attack, and Master thief add to it (the finisher, a sure critical at five). Lurk, Low blow, and Vanishing act hold the slots of
-# Trapfinding, Pick lock, and Light fingers, which only gave what the class's skills give
-# (#684).
+# The level table. Evasion is the Finesse talent, given. Every sneak attack is everyone's
+# (`data/surprise.toml`); the thief's are many because it is unseen often, and Improved sneak
+# attack and Master thief raise their multiplier. Lurk and Vanishing act hold the slots of
+# Trapfinding and Light fingers, which only gave what the class's skills give (#684).
 abilities = [
-    { level = 1, talent = "sneak_attack" },
-    { level = 1, talent = "exploit" },
     { level = 6, talent = "lurk" },
-    { level = 12, talent = "low_blow" },
     { level = 18, talent = "evasion" },
-    { level = 18, talent = "thrown_exploit" },
     { level = 25, talent = "pack_mule" },
     { level = 25, talent = "porter" },
     { level = 32, talent = "improved_sneak_attack" },

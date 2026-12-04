@@ -87,8 +87,7 @@ sure ends, #2578) with Bluff's `feint` points + `TalentMods::stealth.feint` (Pra
 talent kind `feint`) against `data/rules/feint.toml`'s `difficulty` (23) + the target's Willpower
 `check_modifier`. Made: `afflict(target, status)` (Staggered) and "falls for it" if the player sees
 the target; failed: nothing said. The player's roll marks `Use::Feint` (10 %, the training stream),
-made or not. It builds no openings (`Build::Feint` stays for the Fambles' take, `pilfer.rs`, until
-the openings go). Bluff is a `rules` skill now: no row in the abilities menu. Its other benefit,
+made or not. Bluff is a `rules` skill now: no row in the abilities menu. Its other benefit,
 `talk_past` (`Effect::TalkPast`, the old curve), is read by talking past
 (`world/levels/talk_past.rs`, with `FeintRules::talk_past_difficulty`, 10) and the Parley
 (`world/creatures/parley.rs`). No caught-out check: `World::steal` and the shops read nothing of

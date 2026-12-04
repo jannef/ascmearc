@@ -1,5 +1,5 @@
 //! Blows that pick pockets (`pilfer.rs`): Snaffle's own hits (#2138) and a knife's in the Fambles
-//! (#2119), the coins first, the disarm, the contest, the opening, a killing blow, and the load's
+//! (#2119), the coins first, the disarm, the contest, a killing blow, and the load's
 //! refusals.
 
 use crate::action::AttackKind;
@@ -113,7 +113,6 @@ fn snaffle_takes_the_coins_first_or_the_weapon_from_the_hand_by_its_chances() {
             contest: false,
             disarm: 10,
             skill: None,
-            opening: false,
         }))
     );
     let foe = kobold(&w);
@@ -198,11 +197,9 @@ fn snaffle_takes_whatever_is_left_once_the_coins_are_gone_and_nothing_from_empty
 }
 
 #[test]
-fn the_fambles_steal_with_a_knife_only_and_the_take_gives_an_opening() {
+fn the_fambles_steal_with_a_knife_only() {
     let mut w = world();
     let player = w.state.player;
-    let openings = CONTENT.resource_id("openings").expect("openings");
-    w.grant_resource(player, openings);
     w.player_mut().stats = Stats::new(PerStat::splat(18), PerStat::splat(40));
     let foe = kobold(&w);
     let kobold = w.state.actors.get_mut(&foe).expect("kobold");
@@ -233,18 +230,14 @@ fn the_fambles_steal_with_a_knife_only_and_the_take_gives_an_opening() {
         w.state.actors.insert(foe, them.clone());
         w.state.messages = Default::default();
         strike(&mut w);
-        let held = w.state.player().resources.get(openings).map(|p| p.value);
         if carried(&w, "gold_coin") == 5 {
             won += 1;
-            assert_eq!(held, Some(1), "a take gives an opening");
             let said = said(&w);
             assert!(
                 said.iter()
                     .any(|l| l == "You lift 5 gold coins from the kobold."),
                 "{said:?}"
             );
-        } else {
-            assert_eq!(held, Some(0), "a lost contest gives none");
         }
         assert!(at_its_feet(&w).is_empty(), "the Fambles never disarm");
     }

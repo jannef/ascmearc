@@ -38,9 +38,8 @@ pub const UNIQUE: &str = "unique:";
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Power {
     /// Its wearer's approach unseen (`{ approach = 3 }`, the Stampers', #2120): after this many
-    /// steps in a row taken unseen by every hostile creature, the wearer's first blow is a
-    /// sneak attack whatever its target knows, and one that lands builds the sneak attack's
-    /// openings twice; and the wearer's steps are silent while Unburdened. Read in
+    /// steps in a row taken unseen by every hostile creature, the wearer's first blow counts as
+    /// unaware, a sneak attack whatever its target knows; and the wearer's steps are silent while Unburdened. Read in
     /// `world/combat/approach.rs` (the steps counted, the blow) and `noise::noise` (the steps).
     Approach(u8),
     /// Every shot it looses ends in a burst of a damage spell's kind around the cell the missile
@@ -142,8 +141,8 @@ pub enum Power {
     /// (`world/creatures/parley.rs`).
     Parley(Parley),
     /// Its wielder's or wearer's blows take from what their target carries (`{ pilfer = 30,
-    /// disarm = 10 }`, Snaffle's, #2138; `{ pilfer = 100, contest = true, skill = "daggers",
-    /// opening = true }`, the Fambles', #2119): read where a blow lands (`world/combat/pilfer.rs`,
+    /// disarm = 10 }`, Snaffle's, #2138; `{ pilfer = 100, contest = true, skill = "daggers" }`,
+    /// the Fambles', #2119): read where a blow lands (`world/combat/pilfer.rs`,
     /// `World::resolve`), taking as the Steal skill does (`world/skills/steal.rs`).
     Pilfer(Pilfer),
     /// It shoots (or is thrown) this many times as far (`{ range = 2 }`, #1976): a multiplier on
@@ -355,8 +354,6 @@ pub struct Pilfer {
     /// A worn power's: the weapon skill of the blows it works with. `None`: the power is the
     /// weapon's own, and works with its blows.
     pub skill: Option<WeaponSkillId>,
-    /// Whether a take gives an opening (the feint's, `Build::Feint`), as a fooled foe does.
-    pub opening: bool,
 }
 
 /// A [`Power::Shrive`]: the prayer strain a hit takes off, and a critical hit.
@@ -446,7 +443,7 @@ pub struct UniqueDef {
     pub strain_decay: u16,
     /// What its wielder's events build besides, while it is wielded: `(resource, on, amount)`
     /// (`resource_build = { resource = "zeal", on = "melee_hit", amount = 1 }`, the Oath's,
-    /// #2117), as a talent's `resource_build` (read in `World::build_resources`).
+    /// #2117), as a talent's `resource_build` (read in `World::gain_resource`).
     pub resource_build: Option<(ResourceId, Build, u16)>,
     /// The power in words, for the item description ("Its every cut poisons.").
     pub phrase: Option<String>,
@@ -658,8 +655,6 @@ struct PowerSpec {
     disarm: Option<u8>,
     /// The weapon skill whose blows a worn power works with (`pilfer` only).
     skill: Option<String>,
-    /// Whether a take gives an opening (`pilfer` only).
-    opening: Option<bool>,
     /// How many steps unseen make an approach.
     approach: Option<u8>,
     /// The chance in a hundred that a death near its wearer is undone.
@@ -1000,7 +995,7 @@ fn off_tier(
 /// `hp_per_point`), each on a weapon, `root` (with a `renew`), `shrive` (perhaps with a
 /// `critical`, on a weapon), `wakes` (with `every` and a `resource`), `roar` (with `status`,
 /// `turns`, and `noise`, on a weapon), `credit`, `burst`, `feller`, and `quarry` (each on a
-/// launcher), `pilfer` (perhaps with `contest`, `disarm`, `skill`, and `opening`), `approach`,
+/// launcher), `pilfer` (perhaps with `contest`, `disarm`, and `skill`), `approach`,
 /// `fork` (with `percent`, on a weapon), `spread` (on a weapon), `nightside` (with `lit_from`
 /// and `to_hit`), `momentum` (with `die`, on worn armour), `gather`, `parley` (with `difficulty`,
 /// `tag`, and `unless`), `sense` (`"items"`, with a `radius` and perhaps `identify`), `silent`
@@ -1069,14 +1064,9 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
     if p.roar.is_none() && p.status.is_some() {
         return Err("power: `status` belongs to `roar`".into());
     }
-    let pilfers = [
-        p.contest.is_some(),
-        p.disarm.is_some(),
-        p.skill.is_some(),
-        p.opening.is_some(),
-    ];
+    let pilfers = [p.contest.is_some(), p.disarm.is_some(), p.skill.is_some()];
     if p.pilfer.is_none() && pilfers.iter().any(|&n| n) {
-        return Err("power: `contest`, `disarm`, `skill`, and `opening` belong to `pilfer`".into());
+        return Err("power: `contest`, `disarm`, and `skill` belong to `pilfer`".into());
     }
     if p.restore.is_none() && p.zone.is_none() && p.sense.is_none() && p.radius.is_some() {
         return Err("power: `radius` belongs to `restore`, `zone`, and `sense`".into());
@@ -1665,7 +1655,6 @@ fn pilfer(p: &PowerSpec, chance: u8, def: &ObjectDef, content: &Content) -> Resu
         contest: p.contest.unwrap_or(false),
         disarm,
         skill,
-        opening: p.opening.unwrap_or(false),
     })
 }
 

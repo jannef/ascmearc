@@ -2,16 +2,21 @@
 
 {{#include generated/class-card.md:thief}}
 
-See also: [Openings](openings.md).
-
 ## How to play
 
 You fight best before the foe knows you are there. Hit a creature that has not noticed you and
-your blow is a [sneak attack](sneak-attacks.md); each sneak attack that hits gives you an
-[opening](openings.md) in that one foe's guard. Spend them all on
-[Exploit](abilities.md#ability-exploit) (`a`), one deep blow. Keep to one foe at a time: attacking
-another loses your openings. Your blades are light and your hit points few, so sneak
-([Stealth](skills.md#skill-stealth)) and strike first.
+your blow is a [sneak attack](sneak-attacks.md): its damage is rolled twice, and the foe cannot
+dodge it. Anyone can do that; you get the most chances. Your blades are light and your hit points
+few, so sneak ([Stealth](skills.md#skill-stealth)) and strike first.
+
+After the first blow the foe knows you. To strike unseen again:
+
+- **Stun it.** A [Stunned](sneak-attacks.md#stunned) foe takes sneak attacks from anyone.
+- **Vanish and come back.** Break its line of sight or step into the dark. Once it has lost you,
+  your next blow is a sneak attack again. [Vanishing act](#talent-vanishing-act) makes the step
+  away easier after a sneak attack that kills.
+- **Wait for it.** [Lurk](#talent-lurk) waits in ambush: a foe that steps up beside you takes your
+  blow at once.
 
 ## Levels
 
@@ -19,12 +24,8 @@ another loses your openings. Your blades are light and your hit points few, so s
 
 ## Abilities
 
-The thief's [sneak attacks](#talent-sneak-attack) build
-[openings](openings.md). [Exploit](abilities.md#ability-exploit), theirs from
-level 1, spends every one they hold on a single sneak attack, deeper for each, and
-[Low blow](#talent-low-blow) at 12, [Improved sneak attack](#talent-improved-sneak-attack)
-at 32, and [Master thief](#talent-master-thief) at 60 add to it (see
-[Exploit](openings.md#exploit)). From level 18 [Thrown exploit](openings.md#thrown-exploit)
-makes the same blow with a thrown weapon, at a foe up to 6 cells away. The thief has no
+[Improved sneak attack](#talent-improved-sneak-attack) at 32 makes the thief's
+[sneak attacks](sneak-attacks.md) cut deeper, and [Master thief](#talent-master-thief) at 60
+finds the telling spot more often. The thief has no
 [stamina](resources.md#stamina) until a [weapon rank](weapon-skills.md#raising-a-weapon-skill) teaches an active
 ability.

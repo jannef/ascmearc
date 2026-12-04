@@ -627,12 +627,6 @@ pub enum ClassActive {
     /// A wait in ambush: a hostile stepping up beside you takes your blow at once (the
     /// thief's Lurk).
     Lurk,
-    /// Every opening held spent on a blow in a direction that is a sneak attack whatever the
-    /// foe knows (the thief's Exploit, `world/classes/openings.rs`).
-    Exploit,
-    /// Every opening held spent on a throw at a creature on a cell that is a sneak attack
-    /// whatever the foe knows (the thief's Thrown exploit, `world/classes/openings.rs`).
-    ThrownExploit,
     /// A song that lifts the player's fighting a while, for inspiration (the bard's Inspire,
     /// `world/classes/song.rs`).
     Inspire,
@@ -695,8 +689,6 @@ impl ClassActive {
         ClassActive::Volley,
         ClassActive::Sic,
         ClassActive::Lurk,
-        ClassActive::Exploit,
-        ClassActive::ThrownExploit,
         ClassActive::Inspire,
         ClassActive::Lullaby,
         ClassActive::Consecrate,
@@ -733,8 +725,6 @@ impl ClassActive {
             ClassActive::Volley => "volley",
             ClassActive::Sic => "sic",
             ClassActive::Lurk => "lurk",
-            ClassActive::Exploit => "exploit",
-            ClassActive::ThrownExploit => "thrown_exploit",
             ClassActive::Inspire => "inspire",
             ClassActive::Lullaby => "lullaby",
             ClassActive::Consecrate => "consecrate",
@@ -766,7 +756,6 @@ impl ClassActive {
                 | ClassActive::BanishingSmite
                 | ClassActive::StunningStrike
                 | ClassActive::QuiveringPalm
-                | ClassActive::Exploit
                 | ClassActive::Knock
                 | ClassActive::FieldForge
         )
@@ -822,12 +811,6 @@ impl ClassActive {
         matches!(self, ClassActive::MerchantsEye | ClassActive::MakeDo)
     }
 
-    /// Whether it asks for a stack the player may throw, then a cell, before it is used (the
-    /// thief's Thrown exploit, [`crate::action::Action::UseThrow`], `use:thrown_exploit:c:12,5`).
-    pub const fn aims_throw(self) -> bool {
-        matches!(self, ClassActive::ThrownExploit)
-    }
-
     /// Whether it asks for a rig, then a direction, before it is used (the craftsperson's
     /// Trapwright: [`crate::action::Action::Rig`], `rig:tripwire:E`).
     pub const fn aims_rig(self) -> bool {
@@ -862,8 +845,7 @@ impl ClassActive {
             | ClassActive::WrathfulSmite
             | ClassActive::BanishingSmite
             | ClassActive::StunningStrike
-            | ClassActive::QuiveringPalm
-            | ClassActive::Exploit => ActionKind::Melee,
+            | ClassActive::QuiveringPalm => ActionKind::Melee,
             ClassActive::Roundhouse => ActionKind::Kick,
             ClassActive::LayOnHands
             | ClassActive::HolyRadiance
@@ -873,7 +855,6 @@ impl ClassActive {
             | ClassActive::Cackle
             | ClassActive::Knock => ActionKind::Cast,
             ClassActive::Volley => ActionKind::Shoot,
-            ClassActive::ThrownExploit => ActionKind::Throw,
             // A run of steps: what blocks a step blocks it (the blow at its end comes free).
             ClassActive::Charge => ActionKind::Step,
             ClassActive::Inspire | ClassActive::Lullaby => ActionKind::Song,
