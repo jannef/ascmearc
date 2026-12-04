@@ -56,6 +56,7 @@ mod horoscope;
 mod hunger;
 mod install;
 mod kits;
+mod lands;
 mod learning;
 mod links;
 mod loot_sources;
@@ -218,6 +219,7 @@ const TOPICS: &[&[(&str, Table)]] = &[
     learning::TABLES,
     loot_sources::TABLES,
     magic::TABLES,
+    lands::TABLES,
     mana::TABLES,
     materials::TABLES,
     mimics::TABLES,

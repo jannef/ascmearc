@@ -210,7 +210,8 @@ pub(super) enum Invalid {
 
 /// Checks a generated local area: the start is walkable; every walkable cell is reachable from it
 /// (4-connected); every side has ways out; every port's rim cells are what the port says (road
-/// or a bridge for a road, the area's open ground for a way) and joined to the inside; running
+/// or a bridge for a road, the area's open ground for a way, shallow water for a stream, or a
+/// band's water where it runs into one) and joined to the inside; running
 /// water and only running water has a flow; and patrols stay on walkable terrain and loop.
 pub(super) fn validate(
     level: &LevelTemplate,
@@ -233,15 +234,16 @@ pub(super) fn validate(
             return Err(Invalid::NoWayOut(side));
         }
     }
-    let road = super::Kit::resolve(content)
-        .map(|k| [k.road, k.bridge])
-        .ok();
+    let kit = super::Kit::resolve(content).ok();
+    let road = kit.map(|k| [k.road, k.bridge]);
+    let stream = kit.map(|k| [k.shallow_water, k.water, k.running_water]);
     for port in ports {
         for p in port.cells((w, h)) {
             let t = terrain.get(p).copied();
             let right = match port.kind {
                 PortKind::Road => t.is_some_and(|t| road.is_some_and(|r| r.contains(&t))),
                 PortKind::Way => t.is_some() && t == level.floor,
+                PortKind::Stream => t.is_some_and(|t| stream.is_some_and(|s| s.contains(&t))),
             };
             if !right {
                 return Err(Invalid::BadPort(p));

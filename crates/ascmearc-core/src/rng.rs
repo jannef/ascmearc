@@ -64,7 +64,7 @@
 //! | Gravestones (and which fallen they name) | `graves/<level id>`, `graves/<level id>/fallen` |
 //! | Which petrified dead name its statues | `statue-names/<level id>` |
 //! | A Pit's seed | `pit/<integer>` (a seed, not a stream) |
-//! | A local area's road and brook (the same for every attempt, so a retry never moves its rim) | `courses/<level id>` |
+//! | A local area's streams and road (the same for every attempt, so a retry never moves its rim) | `courses/<level id>` |
 //! | A world field's lattice value, a rim cell's tree or boulder (a hash, not a stream: [`lattice`]) | the field's or the rule's name and the world cell |
 //!
 //! Per actor or object (derived on demand, never kept; `<actor key>` as above):
