@@ -207,7 +207,7 @@ cases! {
     // listed among the styles.
     weapon_skills_screen_two_shields: Case {
         name: "weapon-skills-screen-two-shields",
-        actions: "rank:two_shields:1",
+        actions: "weapon:two_shields:10",
         screen: Some("weapon-skills"),
         ..BASE
     },
@@ -225,7 +225,7 @@ cases! {
     magic_screen_trained: Case {
         name: "magic-screen-trained",
         character: Some("human,female,wizard"),
-        actions: "xp:133334 levelup:auto rank:sniper:5 rank:toucher:3",
+        actions: "xp:133334 levelup:auto weapon:sniper:50 weapon:toucher:30",
         screen: Some("magic"),
         size: (112, 40),
         ..BASE

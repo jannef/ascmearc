@@ -102,10 +102,10 @@ body or family pieces; a family creature that carries anything already is not ro
 by `arm` and `travel::make_creature`. `animated::weapon_skills` (no draws) gives it the tier's
 `weapon_rank` at L in the skill of each wielded weapon, and, holding a weapon and a shield
 (`shield > 0`), the tier's `shield_rank` at L in the style `style_for(WeaponAndShield, ..)`
-gives (Sword and Board) (`WeaponSkills::from_ranks`), set as `Actor::weapon_skills` in
-`make_creature`. None without ranks (hollow armour wields nothing).
+gives (Sword and Board) (`WeaponSkills::from_values`), set as `Actor::weapon_skills` in
+`make_creature`. None without values (hollow armour wields nothing).
 
-No new save state: the body and the pieces are ordinary inventory stacks, the ranks ordinary
+No new save state: the body and the pieces are ordinary inventory stacks, the values ordinary
 weapon skills.
 
 ## Families: the four reads
@@ -203,9 +203,9 @@ broken bodies as their parts with the break line, a loose gem and a book's leath
 saves and a replay), `world/creatures/animated_dread_tests.rs` (the rug's engulfing at a point a tick against no one's two,
 letting go as it dies; the bellows' rider; the lantern's burst on the player beside it with its
 line; the blades' grades and words and no other animated type's), `world/creatures/animated_blade_tests.rs` (the family's ids and numbers, a
-blade's weapon, rank, stream, odds, and fight, first kills, quests, and the tag objective
+blade's weapon, value, stream, odds, and fight, first kills, quests, and the tag objective
 counting the family once, saves), `world/creatures/animated_panoply_tests.rs` (the composites' ids and
-numbers, slot lines by `from` and `count`, the two-handed rule, ranks, shape, stream, the
+numbers, slot lines by `from` and `count`, the two-handed rule, values, shape, stream, the
 inherited powers by `fight`: a Flaming sword, rings of the Bear and the Ox, a resistance, a
 glowing ring; populations, saves), `content/danger.rs` (a family candidate's weight and member,
 out of depth too), `ui/look.rs` (the look lines, a blade's and the composites',

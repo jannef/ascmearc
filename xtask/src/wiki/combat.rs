@@ -450,9 +450,9 @@ pub(super) fn to_hit(content: &Content) -> String {
         signed(combat::IMPROVISED_TO_HIT)
     );
     out.push_str(
-        "| Rank in the weapon skill ([table](weapon-skills.md#what-a-rank-gives)) | to hit, \
+        "| Rank in the weapon skill ([table](weapon-skills.md#what-a-value-gives)) | to hit, \
          damage, critical range | the same | the same |\n\
-         | Rank in the fighting style ([table](fighting-styles.md#what-a-rank-gives)) | the same, \
+         | Rank in the fighting style ([table](fighting-styles.md#what-a-value-gives)) | the same, \
          and more | the same | the same |\n",
     );
     let _ = writeln!(

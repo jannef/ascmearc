@@ -20,6 +20,7 @@ fn answered_by(content: &Content, id: FaithId) -> &'static str {
     match def.face {
         Some(Face::Holy) => "the Light",
         Some(Face::Dark) => "the dark powers",
+        Some(Face::Alien) => "something that hums at crude altars",
         None if def.listens == Listens::Altar => "whoever listens at its altars",
         None => "nothing",
     }

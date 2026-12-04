@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// An actor's weapon skills (ground truth): `daggers 2 (13/30), thrown 1 (0/10)`, the trained
+/// An actor's weapon skills (ground truth): `daggers 20 (13/190), thrown 10 (0/30)`, the trained
 /// ones only; `None` without any.
 pub(super) fn actor_weapon_skills(
     content: &crate::content::Content,
@@ -10,9 +10,9 @@ pub(super) fn actor_weapon_skills(
 ) -> Option<String> {
     let table = content.weapon_skills();
     let skills: Vec<String> = (a.weapon_skills.trained())
-        .map(|(id, t)| match table.need(id, t.rank) {
-            Some(need) => format!("{} {} ({}/{need})", table.skill(id).id, t.rank, t.marks),
-            None => format!("{} {}", table.skill(id).id, t.rank),
+        .map(|(id, t)| match table.need(id, t.value) {
+            Some(need) => format!("{} {} ({}/{need})", table.skill(id).id, t.value, t.marks),
+            None => format!("{} {}", table.skill(id).id, t.value),
         })
         .collect();
     (!skills.is_empty()).then(|| skills.join(", "))

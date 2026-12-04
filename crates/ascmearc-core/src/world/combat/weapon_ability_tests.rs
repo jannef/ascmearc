@@ -142,7 +142,7 @@ weight = 60000
 faction = "vermin"
 speed = 100
 base_hp = 1000
-weapon_skills = { spears = 5 }
+weapon_skills = { spears = 50 }
 
 [[creature]]
 id = "wa_novice"
@@ -153,7 +153,7 @@ weight = 60000
 faction = "vermin"
 speed = 100
 base_hp = 1000
-weapon_skills = { spears = 4 }
+weapon_skills = { spears = 40 }
 
 [[creature]]
 id = "wa_archer"
@@ -164,7 +164,7 @@ weight = 60000
 faction = "vermin"
 speed = 100
 base_hp = 1000
-weapon_skills = { bows = 5 }
+weapon_skills = { bows = 50 }
 "##;
 
 fn level(map: &str) -> String {
@@ -233,16 +233,16 @@ pub(super) fn give(w: &mut World, id: ActorId, object: &str) {
         .put(&equipment::slots_taken(&content, object, slot), item);
 }
 
-/// Actor `id`'s ranks are exactly `ranks`.
-pub(super) fn ranks(w: &mut World, id: ActorId, ranks: &[(&str, u8)]) {
+/// Actor `id`'s values are exactly `values`.
+pub(super) fn values(w: &mut World, id: ActorId, values: &[(&str, u16)]) {
     let content = w.content().clone();
     let table = content.weapon_skills();
-    let ranks = ranks.iter().map(|&(s, r)| (table.id(s).expect(s), r));
+    let values = values.iter().map(|&(s, v)| (table.id(s).expect(s), v));
     w.state
         .actors
         .get_mut(&id)
         .expect("the actor")
-        .weapon_skills = WeaponSkills::from_ranks(ranks);
+        .weapon_skills = WeaponSkills::from_values(values);
 }
 
 pub(super) fn at(w: &World, x: i32, y: i32) -> ActorId {
@@ -278,7 +278,7 @@ fn rend_fires_once_an_attack_with_both_blades_and_never_on_a_bash() {
     let (player, post) = (w.player_id(), at(&w, 2, 1));
     give(&mut w, player, "wa_knife");
     give(&mut w, player, "wa_knife");
-    ranks(&mut w, player, &[("long_blades", 1), ("twin_blades", 4)]);
+    values(&mut w, player, &[("long_blades", 10), ("twin_blades", 40)]);
     for _ in 0..4 {
         let before = said(&w).len();
         let hp = w.state.actors[&post].hp;
@@ -296,7 +296,7 @@ fn rend_fires_once_an_attack_with_both_blades_and_never_on_a_bash() {
     let mut w = world("#####\n#@p.#\n#####\n");
     give(&mut w, player, "wa_knife");
     give(&mut w, player, "wa_knife");
-    ranks(&mut w, player, &[("long_blades", 1), ("twin_blades", 3)]);
+    values(&mut w, player, &[("long_blades", 10), ("twin_blades", 30)]);
     for _ in 0..3 {
         w.apply(&Action::Move(Dir::E));
     }
@@ -305,13 +305,13 @@ fn rend_fires_once_an_attack_with_both_blades_and_never_on_a_bash() {
     let mut w = world("#####\n#@p.#\n#####\n");
     give(&mut w, player, "wa_knife");
     give(&mut w, player, "wa_shield");
-    ranks(
+    values(
         &mut w,
         player,
         &[
-            ("long_blades", 1),
-            ("twin_blades", 10),
-            ("sword_and_board", 10),
+            ("long_blades", 10),
+            ("twin_blades", 100),
+            ("sword_and_board", 100),
         ],
     );
     for _ in 0..6 {
@@ -326,10 +326,10 @@ fn staggering_block_staggers_the_striker_and_only_refreshes() {
     let (player, brute) = (w.player_id(), at(&w, 2, 1));
     give(&mut w, player, "wa_knife");
     give(&mut w, player, "wa_shield");
-    ranks(
+    values(
         &mut w,
         player,
-        &[("long_blades", 1), ("sword_and_board", 4)],
+        &[("long_blades", 10), ("sword_and_board", 40)],
     );
     for _ in 0..12 {
         w.apply(&Action::Wait);
@@ -352,10 +352,10 @@ fn staggering_block_staggers_the_striker_and_only_refreshes() {
     let mut w = world("#####\n#@b.#\n#####\n");
     give(&mut w, player, "wa_knife");
     give(&mut w, player, "wa_shield");
-    ranks(
+    values(
         &mut w,
         player,
-        &[("long_blades", 1), ("sword_and_board", 3)],
+        &[("long_blades", 10), ("sword_and_board", 30)],
     );
     for _ in 0..12 {
         w.apply(&Action::Wait);
@@ -385,11 +385,11 @@ fn pinned_keeps_the_longer_and_blocks_a_step() {
 
 #[test]
 fn deep_cut_bleeds_more_on_a_big_hit_up_to_the_max() {
-    let bled = |rank: u8, before: u16| {
+    let bled = |value: u16, before: u16| {
         let mut w = world("#####\n#@p.#\n#####\n");
         let (player, post) = (w.player_id(), at(&w, 2, 1));
         give(&mut w, player, "wa_cleaver");
-        ranks(&mut w, player, &[("long_blades", rank)]);
+        values(&mut w, player, &[("long_blades", value)]);
         if before > 0 {
             let bleeding = w.content().status_id("bleeding").expect("bleeding");
             w.afflict(post, bleeding, before, None, &mut Vec::new());
@@ -398,8 +398,8 @@ fn deep_cut_bleeds_more_on_a_big_hit_up_to_the_max() {
         assert_eq!(hits(&outcome, player, AttackKind::Melee), 1);
         severity(&w, post, "bleeding")
     };
-    assert_eq!(bled(5, 0), bled(4, 0) + 1, "a degree more");
-    assert_eq!(bled(5, 5), 5, "never past bleeding's max");
+    assert_eq!(bled(50, 0), bled(40, 0) + 1, "a degree more");
+    assert_eq!(bled(50, 5), 5, "never past bleeding's max");
 }
 
 /// Actor `target` is Stunned (a sneak attack's second door: it need not be unaware).
@@ -408,11 +408,11 @@ fn stun(w: &mut World, target: ActorId) {
     w.afflict(target, stunned, 1, None, &mut Vec::new());
 }
 
-/// The player, with `ranks`, attacks the post `ahead` by `action` (a blow or a shot), the post
+/// The player, with `values_of`, attacks the post `ahead` by `action` (a blow or a shot), the post
 /// Stunned before each attack when `stunned`, until one hits: the post's `status` then.
 fn sneak_status(
     (map, ahead): (&str, (i32, i32)),
-    ranks_of: &[(&str, u8)],
+    values_of: &[(&str, u16)],
     (action, stunned, status): (Action, bool, &str),
 ) -> u16 {
     let mut w = world(map);
@@ -431,7 +431,7 @@ fn sneak_status(
     } else {
         give(&mut w, player, "dagger");
     }
-    ranks(&mut w, player, ranks_of);
+    values(&mut w, player, values_of);
     let kind = match action {
         Action::Fire(_) => AttackKind::Ranged,
         _ => AttackKind::Melee,
@@ -450,32 +450,32 @@ fn sneak_status(
 
 #[test]
 fn knife_in_the_dark_bleeds_a_foe_a_dagger_sneak_attacks() {
-    let bled = |rank: u8, stunned: bool| {
+    let bled = |value: u16, stunned: bool| {
         let fight = ("#####\n#@p.#\n#####\n", (2, 1));
-        let ranks = [("daggers", rank)];
-        sneak_status(fight, &ranks, (Action::Move(Dir::E), stunned, "bleeding"))
+        let values = [("daggers", value)];
+        sneak_status(fight, &values, (Action::Move(Dir::E), stunned, "bleeding"))
     };
     // Anyone's dagger sneak attack: no skill needed for it.
-    assert_eq!(bled(5, true), bled(4, true) + 1, "the vein found");
+    assert_eq!(bled(50, true), bled(40, true) + 1, "the vein found");
     // Only on a sneak attack: not on a foe that is ready.
-    assert_eq!(bled(5, false), bled(4, false));
+    assert_eq!(bled(50, false), bled(40, false));
 }
 
 #[test]
 fn hunters_shot_pins_a_foe_a_shot_sneak_attacks() {
-    let pinned = |rank: u8, stunned: bool| {
+    let pinned = |value: u16, stunned: bool| {
         let fight = ("#######\n#@..p.#\n#######\n", (4, 1));
-        let ranks = [("bows", 1), ("marksman", rank)];
+        let values = [("bows", 10), ("marksman", value)];
         sneak_status(
             fight,
-            &ranks,
+            &values,
             (Action::Fire(Pos::new(4, 1)), stunned, "pinned"),
         )
     };
-    let landed = pinned(6, true);
+    let landed = pinned(60, true);
     assert!((1..=2).contains(&landed), "pinned a turn or two: {landed}");
-    assert_eq!(pinned(5, true), 0, "not below the rank");
-    assert_eq!(pinned(6, false), 0, "not on a foe that is ready");
+    assert_eq!(pinned(50, true), 0, "not below the value");
+    assert_eq!(pinned(60, false), 0, "not on a foe that is ready");
 }
 
 #[test]
@@ -487,7 +487,7 @@ fn the_sneak_attack_trigger_draws_nothing_without_the_rank() {
         let mut w = World::new(content, "wa_yard", None).expect("world");
         let (player, post) = (w.player_id(), at(&w, 2, 1));
         give(&mut w, player, "dagger");
-        ranks(&mut w, player, &[("daggers", 4)]);
+        values(&mut w, player, &[("daggers", 40)]);
         let mut hashes = Vec::new();
         for _ in 0..6 {
             stun(&mut w, post);
@@ -505,13 +505,13 @@ fn crushing_blow_stunning_bash_stunning_fist_and_trip_land_their_statuses() {
     let mut w = world("#####\n#@p.#\n#####\n");
     let (player, post) = (w.player_id(), at(&w, 2, 1));
     give(&mut w, player, "wa_axe");
-    ranks(&mut w, player, &[("axes", 5)]);
+    values(&mut w, player, &[("axes", 50)]);
     w.apply(&Action::Move(Dir::E));
     assert_eq!(severity(&w, post, "staggered"), 1);
     // Staggering bash: a bash that hits.
     let mut w = world("#####\n#@p.#\n#####\n");
     give(&mut w, player, "wa_shield");
-    ranks(&mut w, player, &[("shield_bash", 5)]);
+    values(&mut w, player, &[("shield_bash", 50)]);
     let mut landed = false;
     for _ in 0..8 {
         let outcome = w.apply(&Action::Bash(Dir::E));
@@ -532,19 +532,19 @@ fn crushing_blow_stunning_bash_stunning_fist_and_trip_land_their_statuses() {
         blow: None,
     };
     let mut w = world("#####\n#@p.#\n#####\n");
-    ranks(&mut w, player, &[("brawler", 4)]);
+    values(&mut w, player, &[("brawler", 40)]);
     let f = fired(&w, "unarmed", "brawler");
     w.weapon_trigger(player, Trigger::Critical, f, &mut Vec::new());
     assert_eq!(severity(&w, post, "staggered"), 1);
     let mut w = world("#####\n#@p.#\n#####\n");
-    ranks(&mut w, player, &[("staff_fighter", 4)]);
+    values(&mut w, player, &[("staff_fighter", 40)]);
     let f = fired(&w, "staves", "staff_fighter");
     w.weapon_trigger(player, Trigger::Critical, f, &mut Vec::new());
     assert_eq!(severity(&w, post, "pinned"), 1, "a turn");
     // Trip through a real critical: a staff that threatens on every roll.
     let mut w = world("#####\n#@p.#\n#####\n");
     give(&mut w, player, "wa_staff");
-    ranks(&mut w, player, &[("staves", 1), ("staff_fighter", 4)]);
+    values(&mut w, player, &[("staves", 10), ("staff_fighter", 40)]);
     let mut pinned = false;
     for _ in 0..6 {
         w.apply(&Action::Move(Dir::E));
@@ -553,7 +553,7 @@ fn crushing_blow_stunning_bash_stunning_fist_and_trip_land_their_statuses() {
     assert!(pinned);
     // Pinning shot: 1 to 3 turns, one draw.
     let mut w = world("#####\n#@p.#\n#####\n");
-    ranks(&mut w, player, &[("marksman", 4)]);
+    values(&mut w, player, &[("marksman", 40)]);
     let f = fired(&w, "bows", "marksman");
     w.weapon_trigger(player, Trigger::Critical, f, &mut Vec::new());
     assert!((1..=3).contains(&severity(&w, post, "pinned")));
@@ -564,7 +564,7 @@ fn riposte_from_the_style_and_a_switch_together_is_one() {
     let mut w = world("#####\n#@b.#\n#####\n");
     let (player, brute) = (w.player_id(), at(&w, 2, 1));
     give(&mut w, player, "wa_foil");
-    ranks(&mut w, player, &[("long_blades", 1), ("duelist", 4)]);
+    values(&mut w, player, &[("long_blades", 10), ("duelist", 40)]);
     w.player_mut().free_blows.riposte = true;
     let mut answered = 0;
     for _ in 0..12 {
@@ -598,7 +598,7 @@ fn brace_of_steel_staggers_a_braced_foe() {
     let mut w = world("#######\n#@..b.#\n#######\n");
     let (player, brute) = (w.player_id(), at(&w, 4, 1));
     give(&mut w, player, "spear");
-    ranks(&mut w, player, &[("spears", 5)]);
+    values(&mut w, player, &[("spears", 50)]);
     w.player_mut().talents.take("brace_of_steel", None);
     let mut staggered = false;
     for _ in 0..4 {
@@ -630,7 +630,7 @@ fn hit_and_run_halves_the_next_action_once() {
     let mut w = world("########\n#@...p.#\n########\n");
     let player = w.player_id();
     give(&mut w, player, "javelin");
-    ranks(&mut w, player, &[("thrown", 1), ("skirmisher", 4)]);
+    values(&mut w, player, &[("thrown", 10), ("skirmisher", 40)]);
     let target = Pos::new(5, 1);
     let mut light = false;
     for _ in 0..6 {
@@ -662,11 +662,11 @@ fn hit_and_run_halves_the_next_action_once() {
 
 #[test]
 fn measure_parries_shots_and_throws() {
-    let parry = |rank: u8| {
+    let parry = |value: u16| {
         let mut w = world("#####\n#@p.#\n#####\n");
         let player = w.player_id();
         give(&mut w, player, "wa_foil");
-        ranks(&mut w, player, &[("long_blades", 1), ("duelist", rank)]);
+        values(&mut w, player, &[("long_blades", 10), ("duelist", value)]);
         (
             w.target_against(player, false)
                 .defence
@@ -676,10 +676,10 @@ fn measure_parries_shots_and_throws() {
                 .bonus(Category::Parry),
         )
     };
-    let (blows, missiles) = parry(9);
+    let (blows, missiles) = parry(90);
     assert!(blows > 0);
     assert_eq!(missiles, 0, "a blade parries no arrow");
-    let (blows, missiles) = parry(10);
+    let (blows, missiles) = parry(100);
     assert!(blows > 0);
     assert_eq!(missiles, blows, "Measure: it does");
 }
@@ -692,10 +692,10 @@ fn no_draws_while_no_rank_qualifies() {
         let player = w.player_id();
         give(&mut w, player, "wa_knife");
         give(&mut w, player, "wa_shield");
-        ranks(
+        values(
             &mut w,
             player,
-            &[("long_blades", 4), ("sword_and_board", 3)],
+            &[("long_blades", 40), ("sword_and_board", 30)],
         );
         let mut hashes = Vec::new();
         for action in [Action::Move(Dir::E), Action::Wait, Action::Bash(Dir::E)] {
@@ -709,11 +709,26 @@ fn no_draws_while_no_rank_qualifies() {
     assert_eq!(run(true), run(false));
 }
 
+/// Skill scale (#2838): Brace (old rank 5) needs spears value 50.
+#[test]
+fn brace_needs_spears_value_50() {
+    let mut w = world("#####\n#@p.#\n#####\n");
+    let player = w.player_id();
+    let content = w.content().clone();
+    let brace = content.weapon_ability_id("brace").expect("brace");
+    let knows =
+        |w: &World| (w.state.player().weapon_abilities(&content).iter()).any(|(_, a)| *a == brace);
+    values(&mut w, player, &[("spears", 49)]);
+    assert!(!knows(&w), "spears 49 is short of Brace");
+    values(&mut w, player, &[("spears", 50)]);
+    assert!(knows(&w), "spears 50 teaches Brace");
+}
+
 #[test]
 fn early_mastery_teaches_a_rank_sooner() {
     let mut w = world("#####\n#@p.#\n#####\n");
     let player = w.player_id();
-    ranks(&mut w, player, &[("long_blades", 4)]);
+    values(&mut w, player, &[("long_blades", 40)]);
     let content = w.content().clone();
     let deep = content.weapon_ability_id("deep_cut").expect("deep cut");
     let knows =
@@ -727,9 +742,9 @@ fn early_mastery_teaches_a_rank_sooner() {
 fn the_menu_lists_what_ranks_teach_greyed_as_firing_by_itself() {
     let mut w = world("#####\n#@p.#\n#####\n");
     let content = w.content().clone();
-    w.apply(&Action::SetRank {
+    w.apply(&Action::SetWeaponValue {
         skill: "long_blades".into(),
-        rank: 5,
+        value: 50,
     });
     assert!(
         (said(&w).iter())
@@ -781,18 +796,18 @@ const RAY: &str = "shape = \"ray\"\nresolution = \"attack\"\nrange = 6\n\
                    damage = \"intelligence 16 4d6\"";
 
 /// A level-18 `class` (a wizard: Arcane bolt) with `content`, and a kobold two cells east,
-/// holding a knife and a shield, with Sword and Board at `rank`; the kobold's id. No creature
+/// holding a knife and a shield, with Sword and Board at `value`; the kobold's id. No creature
 /// acts.
-fn reflector(content: Arc<Content>, class: &str, rank: u8) -> (World, ActorId) {
+fn reflector(content: Arc<Content>, class: &str, value: u16) -> (World, ActorId) {
     let mut w = crate::world::magic::caster_tests::world_with(content, class);
     crate::world::magic::caster_tests::reach(&mut w, 18);
     let kobold = crate::world::magic::caster_tests::kobold(&mut w, 2, 10_000);
     give(&mut w, kobold, "wa_knife");
     give(&mut w, kobold, "wa_shield");
-    ranks(
+    values(
         &mut w,
         kobold,
-        &[("long_blades", 1), ("sword_and_board", rank)],
+        &[("long_blades", 10), ("sword_and_board", value)],
     );
     (w, kobold)
 }
@@ -841,7 +856,7 @@ const BLOCKED: Strike = Strike::Missed {
 
 #[test]
 fn a_blocked_spell_is_turned_back_once_a_turn_of_the_reflectors() {
-    let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 10);
+    let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 100);
     let player = w.player_id();
     let (mut blocked, mut turned) = (0, 0);
     for _ in 0..40 {
@@ -876,7 +891,7 @@ fn a_blocked_spell_is_turned_back_once_a_turn_of_the_reflectors() {
     }
     assert_eq!(again, 1);
     // A rank short: never.
-    let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 9);
+    let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 90);
     for _ in 0..20 {
         let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
         assert!(blows.iter().all(|b| b.0 != kobold));
@@ -885,16 +900,16 @@ fn a_blocked_spell_is_turned_back_once_a_turn_of_the_reflectors() {
 
 #[test]
 fn a_reflected_spell_is_never_reflected_again() {
-    let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 10);
+    let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 100);
     let player = w.player_id();
     // The player blocks with a shield and the same rank.
     w.player_mut().equipment = Default::default();
     give(&mut w, player, "wa_knife");
     give(&mut w, player, "wa_shield");
-    ranks(
+    values(
         &mut w,
         player,
-        &[("long_blades", 1), ("sword_and_board", 10)],
+        &[("long_blades", 10), ("sword_and_board", 100)],
     );
     let mut blocked_back = 0;
     for _ in 0..60 {
@@ -925,14 +940,14 @@ fn bursts_cones_lines_and_hexes_are_never_turned_back() {
         "shape = \"line\"\nresolution = \"area\"\nlength = 4\n\
          damage = \"1d2\"",
     ] {
-        let (mut w, kobold) = reflector(spell_content(shape, true), "wizard", 10);
+        let (mut w, kobold) = reflector(spell_content(shape, true), "wizard", 100);
         for _ in 0..10 {
             let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
             assert!(!blows.is_empty(), "{shape}: it reached the kobold");
             assert!(blows.iter().all(|b| b.0 != kobold), "{shape}: {blows:?}");
         }
     }
-    let (mut w, kobold) = reflector(spell_content(RAY, true), "witch", 10);
+    let (mut w, kobold) = reflector(spell_content(RAY, true), "witch", 100);
     for _ in 0..5 {
         let blows = cast_at_kobold(&mut w, kobold, "use:hex_of_weakness");
         assert!(blows.iter().all(|b| b.0 != kobold));
@@ -945,7 +960,7 @@ fn bursts_cones_lines_and_hexes_are_never_turned_back() {
 fn a_miss_by_parry_is_not_turned_back() {
     // A touch (Parry counts against it), at a kobold with a foil and a shield.
     let touch = "shape = \"touch\"\nresolution = \"touch\"\ndamage = \"1d6\"";
-    let (mut w, kobold) = reflector(spell_content(touch, true), "wizard", 10);
+    let (mut w, kobold) = reflector(spell_content(touch, true), "wizard", 100);
     let content = w.content().clone();
     let me = w.state.actors.get_mut(&kobold).expect("kobold");
     me.inventory.clear();
@@ -980,7 +995,7 @@ fn a_miss_by_parry_is_not_turned_back() {
 
 #[test]
 fn a_reflection_spends_no_more_mana_and_keeps_the_casters_climbed_dice() {
-    let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 10);
+    let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 100);
     let mut all = crate::stats::PerStat::splat(10);
     all[crate::stats::Stat::Intelligence] = 18;
     all[crate::stats::Stat::Willpower] = 14;
@@ -1019,7 +1034,7 @@ fn a_reflection_spends_no_more_mana_and_keeps_the_casters_climbed_dice() {
 
 #[test]
 fn a_wands_bolt_is_turned_back() {
-    let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 10);
+    let (mut w, kobold) = reflector(spell_content(RAY, true), "wizard", 100);
     let player = w.player_id();
     let content = w.content().clone();
     let wand = content.object_id("wand_of_scorching_ray").expect("a wand");
@@ -1048,7 +1063,7 @@ fn a_wands_bolt_is_turned_back() {
 #[test]
 fn reflection_draws_nothing_without_a_qualifying_rank() {
     let run = |abilities: bool| {
-        let (mut w, kobold) = reflector(spell_content(RAY, abilities), "wizard", 9);
+        let (mut w, kobold) = reflector(spell_content(RAY, abilities), "wizard", 90);
         let mut hashes = Vec::new();
         for _ in 0..20 {
             cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
@@ -1069,7 +1084,7 @@ fn a_creature_turns_the_players_wand_back_and_the_replay_verifies() {
         "data/creatures/zz_wa_champion.toml",
         "[[creature]]\nid = \"wa_champion\"\nname = \"champion\"\nglyph = \"C\"\n\
          fg = \"#806040\"\nweight = 60000\nfaction = \"vermin\"\nspeed = 1000\nbase_hp = 1000\n\
-         weapon_skills = { long_blades = 1, sword_and_board = 10 }\n",
+         weapon_skills = { long_blades = 10, sword_and_board = 100 }\n",
     );
     files.insert(
         "levels/wa_range.toml",

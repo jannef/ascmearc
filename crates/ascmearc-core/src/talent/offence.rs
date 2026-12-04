@@ -47,11 +47,11 @@ pub enum OffenceEffect {
         #[serde(default)]
         one_in: Option<u32>,
     },
-    /// What attacks with some weapon skills gain, as their ranks give it
+    /// What attacks with some weapon skills gain, as their values give it
     /// ([`crate::content::Benefit`]): the weapon skill or style `skill` names, else the chosen
-    /// one's (no `role`; the talent takes a choice), else every skill of `role`'s. `ranks`: its
-    /// benefits read that many ranks higher (a rank held, never past [`crate::content::MAX_RANK`]);
-    /// `bash` only where a free bash is had already.
+    /// one's (no `role`; the talent takes a choice), else every skill of `role`'s. `value`: its
+    /// benefits read that much value higher (a skill held, never past
+    /// [`crate::skills::MAX_VALUE`]); `bash` only where a free bash is had already.
     Weapon {
         #[serde(default)]
         role: Option<Role>,
@@ -65,7 +65,7 @@ pub enum OffenceEffect {
         #[serde(default)]
         threat: u8,
         #[serde(default)]
-        ranks: u8,
+        value: u16,
         #[serde(default)]
         speed: u8,
         #[serde(default)]
@@ -79,9 +79,9 @@ pub enum OffenceEffect {
         /// Added to a confirmed critical's multiplier (never past ×5).
         #[serde(default)]
         crit: u8,
-        /// Only for a skill held at this rank at least (0: any).
+        /// Only for a skill held at this value at least (0: any).
         #[serde(default)]
-        at_rank: u8,
+        at_value: u16,
     },
     /// The marks its attacks earn in the weapon skills of `role`, this percent more (Weapon
     /// drill); without a `role`, in every weapon skill and fighting style (Forge-born).
@@ -137,9 +137,9 @@ pub enum OffenceEffect {
     Grip { status: String },
     /// Added to the roll that confirms its criticals (every attack).
     CriticalConfirm { value: i32 },
-    /// Its weapon abilities come this many ranks sooner (Early mastery; the combat progression
-    /// design §11): their thresholds read its ranks that much higher.
-    AbilityRanks { value: i32 },
+    /// Its weapon abilities come this much value sooner (Early mastery; the combat progression
+    /// design §11): their thresholds read its values that much higher.
+    AbilityValue { value: i32 },
     /// Its weapon actives take this percent more time (negative: less; Practised technique),
     /// never below half the action's price (#564).
     WeaponEnergyPercent { value: i32 },
@@ -219,7 +219,7 @@ impl OffenceEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`OffenceEffect`]).
     pub const KINDS: [&'static str; 33] = [
-        "ability_ranks",
+        "ability_value",
         "attack_price_percent",
         "best_skill_threat",
         "brace",
@@ -306,8 +306,8 @@ pub struct OffenceMods {
     pub grip: Option<StatusId>,
     /// Added to the roll that confirms its criticals.
     pub critical_confirm: i32,
-    /// Ranks more its weapon abilities' thresholds read (Early mastery).
-    pub ability_ranks: i32,
+    /// Value more its weapon abilities' thresholds read (Early mastery).
+    pub ability_value: i32,
     /// Percent more time its weapon actives take (Practised technique: -25).
     pub weapon_energy_percent: i32,
     /// Stamina points less every weapon active of its costs (Drillmaster).
@@ -386,14 +386,14 @@ impl OffenceMods {
                 to_hit,
                 damage,
                 threat,
-                ranks,
+                value,
                 speed,
                 reload,
                 ease,
                 bash,
                 shield,
                 crit,
-                at_rank,
+                at_value,
             } => self.weapon.push(WeaponBonus {
                 skill: skill.or_else(|| {
                     role.is_none()
@@ -413,8 +413,8 @@ impl OffenceMods {
                     crit,
                     ..Benefit::default()
                 },
-                ranks,
-                at_rank,
+                value,
+                at_value,
             }),
             OffenceEffect::LauncherRange { value, skill: None } => self.launcher_range += value,
             OffenceEffect::LauncherRange {
@@ -436,7 +436,7 @@ impl OffenceMods {
                 self.critical_status = content.status_id(&status).or(self.critical_status);
             }
             OffenceEffect::CriticalConfirm { value } => self.critical_confirm += value,
-            OffenceEffect::AbilityRanks { value } => self.ability_ranks += value,
+            OffenceEffect::AbilityValue { value } => self.ability_value += value,
             OffenceEffect::WeaponEnergyPercent { value } => self.weapon_energy_percent += value,
             OffenceEffect::WeaponStamina { value, abilities } if abilities.is_empty() => {
                 self.weapon_stamina += value;
@@ -565,22 +565,22 @@ impl OffenceMods {
             .sum()
     }
 
-    /// What attacks with weapon skill `id` of `role` gain beyond its ranks, and how many ranks
-    /// higher its benefits read.
-    pub fn weapon_benefit(&self, id: &str, role: Role, rank: u8) -> (Benefit, u8) {
+    /// What attacks with weapon skill `id` of `role` held at `value` gain beyond its value, and
+    /// how much higher its benefits read.
+    pub fn weapon_benefit(&self, id: &str, role: Role, value: u16) -> (Benefit, u16) {
         let mut benefit = Benefit::default();
-        let mut ranks = 0u8;
+        let mut raised = 0u16;
         for bonus in &self.weapon {
             let applies = match &bonus.skill {
                 Some(skill) => skill == id,
                 None => bonus.role == Some(role),
-            } && rank >= bonus.at_rank;
+            } && value >= bonus.at_value;
             if applies {
                 benefit = benefit.plus(bonus.benefit);
-                ranks = ranks.saturating_add(bonus.ranks);
+                raised = raised.saturating_add(bonus.value);
             }
         }
-        (benefit, ranks)
+        (benefit, raised)
     }
 
     /// Cells farther a launcher of weapon skill `skill` (its id) shoots, by every talent.
@@ -600,10 +600,10 @@ pub struct WeaponBonus {
     pub skill: Option<String>,
     pub role: Option<Role>,
     pub benefit: Benefit,
-    /// Ranks higher its benefits read.
-    pub ranks: u8,
-    /// Only for a skill held at this rank at least (0: any).
-    pub at_rank: u8,
+    /// Value higher its benefits read.
+    pub value: u16,
+    /// Only for a skill held at this value at least (0: any).
+    pub at_value: u16,
 }
 
 /// One narrow way of attacking ([`OffenceEffect::Way`]), its ids resolved.

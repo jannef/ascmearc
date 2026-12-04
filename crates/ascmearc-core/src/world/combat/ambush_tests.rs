@@ -292,7 +292,7 @@ fn both_hands_strike_a_sleeper_as_sneak_attacks() {
         // Sure hands, so both blows land often enough.
         for name in ["long_blades", "daggers", "twin_blades"] {
             let skill = content.weapon_skills().id(name).expect(name);
-            me.weapon_skills.raise(skill, 10);
+            me.weapon_skills.raise(skill, 100);
         }
     }
     assert!(

@@ -20,7 +20,8 @@
 #     glow          the light it gives where its faith has none (lights.toml; default the altar
 #                   terrain's own)
 #     face          who answers a prayer at it for a faith with no face of its own (the Big Ones at
-#                   their altar), "holy" or "dark"; none on an old altar
+#                   their altar), "holy", "dark", or "alien" (the crude altar's: neither holy nor
+#                   dark, a wordless hum, #2887); none on an old altar
 #
 # A prayer at a living altar of the player's own faith is their own god's, at half price; at one
 # of the other side it is heresy (prayer.toml); at another faith's it is refused; at an old one,
@@ -46,4 +47,6 @@ face = "dark"
 
 [crude]
 name = "crude altar"
-face = "dark"
+description = "Its light is a sick, harsh green."
+glow = "altar_alien"
+face = "alien"

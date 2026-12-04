@@ -1785,7 +1785,9 @@ impl World {
             Action::LevelUpAuto => return self.level_up_auto(),
             Action::GrantXp(xp) => return self.grant_xp_dev(*xp),
             Action::SetPiety(score) => return self.set_piety_dev(*score),
-            Action::SetRank { skill, rank } => return self.set_rank_dev(skill, *rank),
+            Action::SetWeaponValue { skill, value } => {
+                return self.set_weapon_value_dev(skill, *value);
+            }
         };
         self.took(done, kind)
     }

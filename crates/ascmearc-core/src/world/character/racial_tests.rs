@@ -95,7 +95,7 @@ fn half_elves_may_take_the_elves_talents_but_humans_and_drow_may_not() {
         let mut w = world(&format!("{race},male,ranger"));
         w.player_mut().stats = Stats::new(PerStat::splat(18), PerStat::splat(40));
         let bows = CONTENT.weapon_skills().id("bows").expect("bows");
-        w.player_mut().weapon_skills.raise(bows, 3);
+        w.player_mut().weapon_skills.raise(bows, 30);
         let book = w.content().talents();
         let mut who = w.candidate();
         who.level = 9;

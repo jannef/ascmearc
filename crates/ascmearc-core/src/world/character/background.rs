@@ -111,11 +111,11 @@ impl World {
         }
     }
 
-    /// The player's weapon skills and styles with a rank: what an item line's `prefer_trained`
+    /// The player's weapon skills and styles with a value: what an item line's `prefer_trained`
     /// prefers.
     fn trained_weapon_skills(&self) -> Vec<WeaponSkillId> {
         (self.state.player().weapon_skills.trained())
-            .filter(|(_, t)| t.rank > 0)
+            .filter(|(_, t)| t.value > 0)
             .map(|(id, _)| id)
             .collect()
     }
@@ -198,20 +198,20 @@ impl World {
     }
 }
 
-/// The weapon skill (not a style) held at the highest rank, ties by data order; `None` when no
-/// weapon skill has a rank.
+/// The weapon skill (not a style) held at the highest value, ties by data order; `None` when no
+/// weapon skill has a value.
 fn best_weapon_skill(
     content: &Content,
     skills: &crate::weapon_skills::WeaponSkills,
 ) -> Option<WeaponSkillId> {
     let table = content.weapon_skills();
-    let mut best: Option<(WeaponSkillId, u8)> = None;
+    let mut best: Option<(WeaponSkillId, u16)> = None;
     for (id, t) in skills.trained() {
-        if table.skill(id).is_style() || t.rank == 0 {
+        if table.skill(id).is_style() || t.value == 0 {
             continue;
         }
-        if best.is_none_or(|(_, rank)| t.rank > rank) {
-            best = Some((id, t.rank));
+        if best.is_none_or(|(_, value)| t.value > value) {
+            best = Some((id, t.value));
         }
     }
     best.map(|(id, _)| id)

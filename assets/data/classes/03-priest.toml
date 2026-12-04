@@ -17,8 +17,8 @@ skills = { heal = "2d6+10", knowledge = "2d6+10", concentration = "2d4+4", decip
 known_for = ["heal", "knowledge"]
 optional_skills = { listen = { chance = 15, dice = "2d4" } }
 rolls = 2
-weapon_skills = { maces = 2 }
-styles = { sword_and_board = 1, toucher = 1 }
+weapon_skills = { maces = 20 }
+styles = { sword_and_board = 10, toucher = 10 }
 # Mace and buckler, the holy symbol, and candles for the rites.
 kit = [
     { wield = "mace" },

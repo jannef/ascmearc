@@ -24,7 +24,7 @@ base_hp = 8
 attack = { damage = "1d8", damage_type = "slashing", name = "claw", verb = "claws", to_hit = 1 }
 resist = { piercing = 50, bludgeoning = -50 }
 immune = ["poison"]
-weapon_skills = { bows = 1 }
+weapon_skills = { bows = 10 }
 corpse = false
 blood = "none"
 # Its gear: the short bow it was buried with, as a rule, and arrows.

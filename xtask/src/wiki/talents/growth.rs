@@ -35,18 +35,18 @@ pub(super) fn text(content: &Content, effect: &GrowthEffect) -> String {
             };
             format!("a free {link} of your choosing {at}, besides your other talents")
         }
-        GrowthEffect::WeaponRanks { to, skills, .. } if skills.is_empty() => format!(
+        GrowthEffect::WeaponValues { to, skills, .. } if skills.is_empty() => format!(
             "every [weapon skill](weapon-skills.md) and [fighting style](fighting-styles.md) \
-             (not a hidden style) below rank {to} rises to rank {to}, \
+             (not a hidden style) below {to} rises to {to}, \
              once, as it is given"
         ),
-        GrowthEffect::WeaponRanks { to, skills, .. } => {
+        GrowthEffect::WeaponValues { to, skills, .. } => {
             let table = content.weapon_skills();
             let names: Vec<String> = (skills.iter())
                 .filter_map(|s| table.id(s).map(|id| table.skill(id).name.clone()))
                 .collect();
             format!(
-                "{} below rank {to} rise to rank {to}, once, as it is given",
+                "{} below {to} rise to {to}, once, as it is given",
                 names.join(", ")
             )
         }

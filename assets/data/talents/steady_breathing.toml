@@ -3,6 +3,6 @@ id = "steady_breathing"
 name = "Steady breathing"
 tree = "weaponcraft"
 description = "Your stamina comes back faster."
-needs = { any_weapon_skill = { roles = ["melee", "unarmed", "launcher", "thrown"], rank = 5 } }
+needs = { any_weapon_skill = { roles = ["melee", "unarmed", "launcher", "thrown"], value = 50 } }
 effects = [{ kind = "resource_rate", resource = "stamina", value = 50 }]
 systems = ["stamina"]

@@ -289,16 +289,16 @@ fn ranks_in_the_weapons_skill_and_in_sword_and_board_beside_a_shield() {
         let weapon = (pack.equipment.iter())
             .find_map(|(_, i)| content.object(pack.items[i].object).skill)
             .expect("a weapon");
-        // 1 + 0.35 L, at most 10 (#1169); L/15 in the style beside a shield.
-        assert_eq!(skills.rank(weapon), 10);
+        // 10 + 3.5 L, at most 100 (#1169); 10 L/15 in the style beside a shield.
+        assert_eq!(skills.value(weapon), 100);
         let shield = (pack.equipment.iter())
             .any(|(_, i)| content.object(pack.items[i].object).class == shields);
         if shield {
             with += 1;
-            assert_eq!(skills.rank(board), 4);
+            assert_eq!(skills.value(board), 40);
         } else {
             without += 1;
-            assert_eq!(skills.rank(board), 0);
+            assert_eq!(skills.value(board), 0);
         }
     }
     assert!(with > 0 && without > 0);

@@ -305,7 +305,11 @@ proptest! {
         // open than a dense forest's; on average it is not (`dense_forests_are_denser`).
         prop_assert!((200..650).contains(&share(&forest, &trees)), "{}", share(&forest, &trees));
         prop_assert!(share(&dense, &trees) > 300, "{}", share(&dense, &trees));
-        prop_assert!(share(&area(seed, 20, 40), &["crag"]) > 20);
+        // Crags are where the world's height field rises above the hills' rock level, so a
+        // square in a low stretch of it has fewer: 7.4% on average, but down to 1.5% over 40,000
+        // seeds. Some crags are always there.
+        let crags = share(&area(seed, 20, 40), &["crag"]);
+        prop_assert!(crags > 5, "{}", crags);
         prop_assert!(share(&area(seed, 60, 44), &["water"]) > 100);
         prop_assert!(share(&area(seed, 40, 23), &["dirt_road"]) > 30);
         let road = area(seed, 10, 25);

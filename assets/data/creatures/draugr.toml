@@ -25,7 +25,7 @@ base_hp = 80
 attack = { damage = "3d6", damage_type = "bludgeoning", name = "slam", verb = "slams", to_hit = 3 }
 resist = { cold = 50 }
 immune = ["poison"]
-weapon_skills = { axes = 6 }
+weapon_skills = { axes = 60 }
 on_eat = { message = "Grave-cold meat, long gone bad.", vomit = 80, harm = "1d4" }
 blood = "#2a3440"
 # Its gear: the axe it was laid in the mound with.

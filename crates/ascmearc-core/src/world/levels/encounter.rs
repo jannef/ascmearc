@@ -929,7 +929,7 @@ impl World {
                 | A::QuestRoll { .. }
                 | A::GrantXp(_)
                 | A::SetPiety(_)
-                | A::SetRank { .. }
+                | A::SetWeaponValue { .. }
                 | A::Effect { .. }
         );
         if free {

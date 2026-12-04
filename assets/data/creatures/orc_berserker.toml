@@ -22,5 +22,5 @@ weight = 110000
 stats = { strength = 22, dexterity = 11, toughness = 22, intelligence = 9, willpower = 13, presence = 8 }
 base_hp = 80
 on_eat = { message = "This orc meat is rank!", vomit = 30, train = { strength = 12 } }
-weapon_skills = { axes = 6, great_weapon = 1 }
+weapon_skills = { axes = 60, great_weapon = 10 }
 racial_weapon = "great_axe"

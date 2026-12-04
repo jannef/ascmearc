@@ -144,11 +144,11 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
     let weapon_skills: serde_json::Map<String, Value> = (table.ids())
         .filter(|&(id, _)| view.own_weapon_skills().shows(table, id))
         .map(|(id, def)| {
-            let rank = view.own_weapon_skills().rank(id);
+            let value = view.own_weapon_skills().value(id);
             let progress = progress_percent(&view, id);
             (
                 def.id.clone(),
-                json!({ "rank": rank, "progress": progress }),
+                json!({ "value": value, "progress": progress }),
             )
         })
         .collect();
@@ -157,7 +157,7 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
         let def = table.skill(id);
         json!({
             "id": def.id,
-            "rank": view.own_weapon_skills().rank(id),
+            "value": view.own_weapon_skills().value(id),
             "progress": progress_percent(&view, id),
         })
     };

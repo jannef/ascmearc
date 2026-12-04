@@ -28,7 +28,7 @@ impl Seen {
             held.take(t, None);
         }
         let trained = (start.weapon_skills.trained())
-            .filter(|(_, t)| t.rank > 0)
+            .filter(|(_, t)| t.value > 0)
             .map(|(id, _)| id)
             .collect();
         Self {

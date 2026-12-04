@@ -1,9 +1,9 @@
 # Weapon skills
 
 The more you fight with a kind of weapon, the better you get with it. Every kind of weapon is a
-**weapon skill** with a **rank** from 0 (untrained) to 10. Each attack you make earns **marks** in
-the skill it uses. When you have enough marks you gain a rank: "You feel more skilled with long
-blades." A [shield](objects.md#class-shields) has a skill too, for [bashing](weapon-skills.md#weapon-skill-shield-bash) with it.
+**weapon skill** with a **value**, the same scale as your other [skills](skills.md): 0 is untrained
+and 100 is a master. Each attack you make earns **marks** in the skill it uses. When you have
+enough marks the value rises by 10: "You feel more skilled with long blades." A [shield](objects.md#class-shields) has a skill too, for [bashing](weapon-skills.md#weapon-skill-shield-bash) with it.
 
 Each skill grows only by its own use. Someone who is good with a
 [long sword](weapon-skills.md#weapon-skill-long-blades) is still a beginner with a short one until
@@ -29,28 +29,29 @@ direction. It has no key of its own by default. You can give it one in the
 [Controls screen](controls-rebinding.md) ("Bash with your shield").
 
 Spells have their own page. The [caster styles](schools.md#caster-styles) are trained the same way,
-by casting, and a spell that rolls to hit aims with its caster style's rank. They are on the
+by casting, and a spell that rolls to hit aims with its caster style's value. They are on the
 [Magic page](schools.md#the-magic-page), page 6.
 
 ## Seeing your skills
 
 `W` opens the **weapon skills screen**. It lists every skill by kind (melee, missile and thrown,
-shields), then your [fighting styles](fighting-styles.md). Each shows your rank and a faint bar of your marks
-toward the next rank. A `•` marks the styles you fight in now. Opening it takes no time.
+shields), then your [fighting styles](fighting-styles.md). Each shows your value and a faint bar of your marks
+toward the next rise. A `•` marks the styles you fight in now. Opening it takes no time.
 
 Skills you know stand out, and untrained ones are dimmer. In a wide window the list is in two
 columns. In a small one it scrolls (↑↓). It is page 5 of the [info pages](the-screen.md#info-pages), right after your
 [skills](skills.md) and before the [Magic page](schools.md#the-magic-page) (`6`, named on its bottom line), where the
 [caster styles](schools.md#caster-styles) are listed.
 
-The game never tells you in numbers what a rank gives you. You see your ranks, and you feel the
+The game never tells you in numbers what a value gives you. You see your values, and you feel the
 difference in a fight. The tables below are the exact rules.
 
 ## Raising a weapon skill
 
 You earn marks for every attack, and more for a hit. How much you learn depends on whom you
-fight. An opponent whose [level](experience.md#levels) is below your rank teaches you less, and eventually nothing at
-all. One at your rank or above teaches you the full marks, but never more. Past rank 5, a
+fight. Your skill counts as one level for every 10 of its value (57 counts as 5). An opponent
+whose [level](experience.md#levels) is below that teaches you less, and eventually nothing at
+all. One at it or above teaches you the full marks, but never more. From 60, a
 [giant rat](creatures.md#creature-rat) (level 1) teaches you nothing. To become a master you need masterful foes.
 
 {{#include generated/weapon-marks.md}}
@@ -58,8 +59,9 @@ all. One at your rank or above teaches you the full marks, but never more. Past 
 The [aggressive](stances.md#stance-aggressive) stance and the berserker's
 [frenzy](stances.md#stance-frenzy) count the marks of every attack for a quarter more, rounded to the nearest: a hit earns 4 marks instead of 3, a miss still 1.
 
-Marks you earn beyond what a rank needs count toward the next one. The first ranks come within a
-few levels. From rank 7 on, each rank asks for far more, and the last ranks take most of a career.
+Marks you earn beyond what a rise needs count toward the next one. The first rises come within a
+few levels. From 70 on, each rise asks for far more, and the last ones take most of a career.
+Training stops at 100.
 Missile weapons need fewer marks than weapons up close. The caster styles, trained by casting,
 follow a gentler curve of their own (the Caster columns). You start every skill with no
 marks.
@@ -78,9 +80,9 @@ you beating it. It is never [unaware](sneak-attacks.md#unaware), and no attack o
 
 A dummy teaches only the weapon skill and [fighting style](fighting-styles.md) of the attack,
 never a [stat](stats.md#raising-your-stats), and slowly: half the marks a level-1 opponent would give, rounded
-(2 for a hit and 1 for a miss at rank 0). It teaches blows, shield bashes, kicks, and throws up to
-**rank 2**, and shots with a bow, crossbow, or sling (and their style) up to **rank 4**. When a
-skill reaches that rank there, you are told "You have learned all the dummy can teach you.", and
+(2 for a hit and 1 for a miss at 0). It teaches blows, shield bashes, kicks, and throws up to
+**20**, and shots with a bow, crossbow, or sling (and their style) up to **40**. When a
+skill reaches that value there, you are told "You have learned all the dummy can teach you.", and
 it learns nothing more there. There is no daily limit: the time it takes is the price.
 
 Missiles shot or thrown at a dummy stop there, hit or miss. One in four (25 %) is ruined; the
@@ -89,9 +91,10 @@ never ruined.
 
 {{#include generated/target-dummies.md}}
 
-## What a rank gives
+## What a value gives
 
-Each skill has its own benefits per rank, which apply while you fight with it:
+Each skill has its own benefits, which apply while you fight with it. They change every 10 of
+value: 37 gives what 30 gives, and anything past 100 what 100 gives.
 
 - **[To hit](combat.md#hitting)** and **[Damage](combat.md#damage)** add to every attack with the skill. Damage is added to every roll
   of the dice, so a critical gets it twice or more.
@@ -102,25 +105,25 @@ Each skill has its own benefits per rank, which apply while you fight with it:
 - **[Parry](combat.md#defence)** adds to the Parry part of your [Defence](combat.md#defence) while you wield a weapon of the skill.
 - **[Shield](combat.md#defence)** adds to the Shield part of your Defence while you hold a shield.
 - **Sneak attack** adds that many rolls to a [sneak attack](sneak-attacks.md#growing-the-multiplier)
-  made with the skill. Daggers have it at ranks 3 and 8, short blades at rank 6. A thrown dagger
+  made with the skill. Daggers have it at 30 and 80, short blades at 60. A thrown dagger
   is a throw, so it gets none.
 
-Rank 0 gives nothing. The first five ranks grow slowly. Ranks 6 to 10 grow much faster, above all
-in damage, with a wider critical range, quicker attacks, and more Parry. To hit rises only a little
-more. Rank 10 is mastery.
+Untrained (0) gives nothing. Up to 50 the benefits grow slowly. From 60 to 100 they grow much
+faster, above all in damage, with a wider critical range, quicker attacks, and more Parry. To hit
+rises only a little more. 100 is mastery.
 
 {{#include generated/weapon-benefits.md}}
 
-## What a rank teaches
+## What a value teaches
 
-Ranks can also **teach an ability**. You are told so with the rank ("You feel more skilled with
+A value can also **teach an ability**. You are told so as it rises ("You feel more skilled with
 long blades. You have learned the deep cut."). The [abilities menu](abilities.md) (`a`) then lists it
 under *Weapon skills*, after the skill that taught it ("Long blades: Deep cut").
 
 Most of these **fire by themselves**. They cost nothing, take no time, and work whenever you fight
 with a weapon of the skill, so the menu shows them greyed with "fires by itself". An ability names
-its skills: [Deep cut](weapon-skills.md#weapon-ability-deep-cut) belongs to any blade, at rank 5 in that blade's skill. Creatures with the
-rank have the abilities too, by the same rules: a spearman of rank 5 braces against you as you
+its skills: [Deep cut](weapon-skills.md#weapon-ability-deep-cut) belongs to any blade, at 50 in that blade's skill. Creatures with the
+value have the abilities too, by the same rules: a spearman with spears at 50 braces against you as you
 come.
 
 **Active abilities** (marked *active* in the table) are used, not fired. You pick one from the
@@ -139,7 +142,7 @@ A style's actives need its grip: [Shield wall](fighting-styles.md#style-ability-
 
 Each active is its own action. Three in three turns cost all three together, and the empty pool is
 the price. With a pool of 12 that comes back a point every 12 seconds, a 5-point active comes at
-best once every ten turns. A character without stamina gets a full pool from the first rank that
+best once every ten turns. A character without stamina gets a full pool from the first value that
 teaches an active ("You learn to pace your breath."). Creatures use no actives.
 
 - **[Lunge](weapon-skills.md#weapon-ability-lunge)** strikes the first foe within 2 cells in the direction. The cell between must be empty
@@ -155,7 +158,7 @@ teaches an active ("You learn to pace your breath."). Creatures use no actives.
 
 {{#include generated/weapon-abilities.md}}
 
-The [Early mastery](talents-fighting.md#talent-early-mastery) talent teaches every one of them a rank sooner. So do the talents that
+The [Early mastery](talents-fighting.md#talent-early-mastery) talent teaches every one of them 10 sooner. So do the talents that
 make you fight as someone more practised ([Stylist](talents-fighting.md#talent-stylist), [Fencing](class-aristocrat.md#talent-fencing)). A status these abilities leave,
 such as [Bleeding](status-effects.md#bleeding) or [Staggered](status-list.md#status-staggered), is a [status effect](status-effects.md) like any other: a [staggered](status-list.md#status-staggered) foe's next
 action takes half again as long. A brace and a point-blank shot are [free blows](stances.md#free-blows), so they bring
@@ -164,9 +167,9 @@ no free blows of their own.
 ## Where your skills come from
 
 You start with some skills from your [race](races.md) and your [class](classes.md). A [warrior](class-warrior.md) knows [long blades](weapon-skills.md#weapon-skill-long-blades),
-a [ranger](class-ranger.md) knows [bows](weapon-skills.md#weapon-skill-bows), and a [thief](class-thief.md) knows [daggers](weapon-skills.md#weapon-skill-daggers). Some starting ranks are dice (`1d2` is one or two),
+a [ranger](class-ranger.md) knows [bows](weapon-skills.md#weapon-skill-bows), and a [thief](class-thief.md) knows [daggers](weapon-skills.md#weapon-skill-daggers). Some starting values are dice (`1d11+9` is 10 to 20),
 rolled when you start. A [berserker](class-berserker.md) has learned either [axes](weapon-skills.md#weapon-skill-axes) or great blades, and the dice decide
-which. Your race's and your class's ranks add up.
+which. Your race's and your class's values add up.
 
 Creatures have skills too: the [kobolds](creatures.md#creature-kobold) of the war band know their [spears](weapon-skills.md#weapon-skill-spears) and [bows](weapon-skills.md#weapon-skill-bows). They do not
 get better (yet).

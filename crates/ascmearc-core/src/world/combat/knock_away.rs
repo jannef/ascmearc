@@ -38,18 +38,19 @@ use crate::stats::Stat;
 use crate::world::{ActorId, World};
 
 /// The modifier `who` holds on to its main-hand weapon `weapon` with (module docs): its
-/// Dexterity modifier and its talents' Dexterity checks, its rank in the weapon's skill, and
-/// its grip: the `[knock_away]` numbers of `data/rules/tuning.toml` for a two-handed weapon and
-/// with a shield, its
-/// rank in the style of one weapon alone (Duelist) when the other hand is empty.
+/// Dexterity modifier and its talents' Dexterity checks, its value in the weapon's skill over
+/// `[knock_away] skill_per` (rounded down), and its grip: the `[knock_away]` numbers of
+/// `data/rules/tuning.toml` for a two-handed weapon and with a shield, its value in the style
+/// of one weapon alone (Duelist) over `skill_per` when the other hand is empty.
 pub fn hold(content: &Content, who: &crate::world::Actor, weapon: crate::content::ObjectId) -> i32 {
     let dexterity = who.check_modifier(content, Stat::Dexterity);
-    let skill = (content.object(weapon).skill).map_or(0, |s| i32::from(who.weapon_skills.rank(s)));
+    let tuning = content.tuning().knock_away;
+    let of = |skill| i32::from(who.weapon_skills.value(skill)) / tuning.skill_per;
+    let skill = (content.object(weapon).skill).map_or(0, of);
     let grip = match who.grip(content) {
-        Some((Grip::TwoHanded, _)) => content.tuning().knock_away.two_handed,
-        Some((Grip::WeaponAndShield, _)) => content.tuning().knock_away.shield,
-        Some((Grip::OneWeapon, _)) => (who.style(content, AttackKind::Melee, None))
-            .map_or(0, |style| i32::from(who.weapon_skills.rank(style))),
+        Some((Grip::TwoHanded, _)) => tuning.two_handed,
+        Some((Grip::WeaponAndShield, _)) => tuning.shield,
+        Some((Grip::OneWeapon, _)) => (who.style(content, AttackKind::Melee, None)).map_or(0, of),
         _ => 0,
     };
     dexterity + skill + grip

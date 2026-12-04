@@ -38,8 +38,8 @@ makes the songs better:
 Music lengthens them, and the odds of shaking the lullaby off.
 
 **[Travelled hands](#talent-travelled-hands)** (level 6) raises, once, every
-[weapon skill](weapon-skills.md) and [fighting style](fighting-styles.md) the bard has at rank 0 to
-rank 1. It never raises a hidden style. The bard is a point
+[weapon skill](weapon-skills.md) and [fighting style](fighting-styles.md) the bard has at 0 to
+10. It never raises a hidden style. The bard is a point
 surer with whatever comes to hand.
 
 **[Jack of all trades](#talent-jack-of-all-trades)** (level 25) trains every

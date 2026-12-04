@@ -26,7 +26,7 @@ weight = 68000
 stats = { strength = 11, dexterity = 16, toughness = 12, intelligence = 10, willpower = 10, presence = 9 }
 base_hp = 11
 skills = { stealth = 20, spot = 25 }
-weapon_skills = { bows = 2, daggers = 1 }
+weapon_skills = { bows = 20, daggers = 10 }
 racial_weapon = "short_bow"
 [[creature.gear]]
 chance = 95

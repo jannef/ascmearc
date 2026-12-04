@@ -72,7 +72,7 @@ first), in range, `clear_shot`), `World::creature_hurls` prices the throw
 (`attack_price` of `throw`, which `Content::action_cost` gives the throw's `cost`), makes the
 noise, and flies a `shoot::Flight` with `lands: None` and `breaks: 0` through `World::fly`, the
 flight `loose` uses (so no keyed draw beyond the attacks' and nothing comes down).
-`Actor::hurled` is its profile (`Profile::thrown`, the `thrown` rank, affixes, stance);
+`Actor::hurled` is its profile (`Profile::thrown`, the `thrown` value, affixes, stance);
 `status.rs::on_hit_of` gives a creature's thrown attacks its throw's `on_hit`. The flight is an
 `Event::Missile` of the throw's object (the `boulder`, which nothing else places), shown like an
 arrow; `perceive_events` says the throw through `hurl::throw_messages` (the thrower's announcement,

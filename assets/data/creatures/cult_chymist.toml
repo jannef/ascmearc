@@ -26,7 +26,7 @@ base_hp = 10
 # Used to his own fumes.
 resist = { poison = 25 }
 on_eat = { message = "It tastes of brimstone and worse.", vomit = 60 }
-weapon_skills = { daggers = 2, thrown = 2 }
+weapon_skills = { daggers = 20, thrown = 20 }
 racial_weapon = "dagger"
 [creature.throw]
 object = "stinking_flask"

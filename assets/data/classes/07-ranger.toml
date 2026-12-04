@@ -10,8 +10,8 @@ skills = { spot = "2d6+10", survival = "2d6+10", woodcraft = "2d6+10", athletics
 known_for = ["spot", "survival", "woodcraft"]
 optional_skills = { heal = { chance = 15, dice = "2d4" }, herbalism = { chance = 30, dice = "2d4" }, search = { chance = 20, dice = "2d4" }, stealth = { chance = 30, dice = "2d4" } }
 rolls = 3
-weapon_skills = { bows = 2, short_blades = 1 }
-styles = { marksman = 1 }
+weapon_skills = { bows = 20, short_blades = 10 }
+styles = { marksman = 10 }
 # Bow and quiver, a short sword, leathers for the borderlands, and a knife to make more arrows.
 kit = [
     { wield = "short_bow" },

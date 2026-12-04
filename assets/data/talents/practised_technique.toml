@@ -3,6 +3,6 @@ id = "practised_technique"
 name = "Practised technique"
 tree = "weaponcraft"
 description = "Your weapon feats have become second nature: they take you less time."
-needs = { any_weapon_skill = { roles = ["melee", "unarmed", "launcher", "thrown"], rank = 7 } }
+needs = { any_weapon_skill = { roles = ["melee", "unarmed", "launcher", "thrown"], value = 70 } }
 effects = [{ kind = "weapon_energy_percent", value = -25 }]
 systems = ["weapon_abilities", "speed"]

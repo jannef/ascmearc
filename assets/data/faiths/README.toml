@@ -14,12 +14,13 @@
 #                 proper name with its own article ("the Mynster")
 #   description   one line, shown when choosing
 #   face          who answers its prayers: "holy" (the Light, every church of it), "dark" (the
-#                 Dark and the powers under the hills), or "none" (nothing answers as a god
-#                 does); a faith with no face says how it does not answer, with `answers` or
-#                 `listens`, and at its own altar is answered in the crude altar's face
-#                 (data/altars.toml)
+#                 Dark and the powers under the hills), "alien" (the wordless hum of the crude
+#                 altars, of no side, a face no class's `faith` takes), or "none" (nothing
+#                 answers as a god does); a faith with no face says how it does not answer, with
+#                 `answers` or `listens`, and at its own altar is answered in the crude altar's
+#                 face, the alien one (data/altars.toml)
 #   side          its side where it is not its face's: "good", "evil", or "unaligned" (default:
-#                 a holy face good, a dark one evil, none none). Its altars are of its side
+#                 a holy face good, a dark one evil, an alien one or none none). Its altars are of its side
 #                 (hallowed, unhallowed, or crude for none: data/altars.toml); its faithful pray
 #                 only at its own, and one of the other side is heresy (prayer.toml); the game
 #                 calls good faiths goodly, evil ones wicked

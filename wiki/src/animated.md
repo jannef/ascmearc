@@ -28,7 +28,7 @@ is three to six pieces of cutlery at once.
 **wields** itself as anyone would wield it. It strikes with the weapon's
 [damage](combat.md#damage), [threat](combat.md#criticals), and any [magic](magic-items.md) on it (a
 flaming blade burns), with the blade's [Strength](stats.md#stat-strength) and a
-[rank](weapon-skills.md#raising-a-weapon-skill) in the weapon's skill that grows with its level. The
+[value](weapon-skills.md#raising-a-weapon-skill) in the weapon's skill that grows with its level. The
 deeper it is met, the likelier its weapon is magic, and from level 15 it is now and then
 [rare](magic-items.md#rarity).
 
@@ -58,8 +58,8 @@ coat".
 Animated armour has no weapon: it slams with its gauntlets. Both are [slow](turns.md#speed) and
 [loud](hearing.md#how-loud), and both [open doors](doors.md#creatures-and-doors). Animated armour
 shrugs off some of a thrust, which passes through the hollow. A panoply holds a
-[rank](weapon-skills.md#raising-a-weapon-skill) in its weapon's skill as a blade does, and with a shield
-it has ranks in [Sword and Board](fighting-styles.md#style-sword-and-board).
+[value](weapon-skills.md#raising-a-weapon-skill) in its weapon's skill as a blade does, and with a shield
+it has a value in [Sword and Board](fighting-styles.md#style-sword-and-board).
 
 **One kind each.** All blades count as one kind of creature in every way that matters. You learn
 of animated blades once, and a [quest](quests.md) to kill them counts every one. They are drawn
@@ -203,15 +203,15 @@ is. Then:
 - otherwise it is plain, of a [material](materials.md#materials) drawn as a monster's gear is.
 
 A magic or rare weapon is made at an [item level](affixes.md#base-items) equal to the blade's.
-The blade's [rank](weapon-skills.md#raising-a-weapon-skill) in the weapon's skill is 1 + level / 10, at
-most 8.
+The blade's [value](weapon-skills.md#raising-a-weapon-skill) in the weapon's skill is 10 + 3.5 × level,
+rounded down, at most 100.
 
 Animated armour and a panoply draw each of their pieces the same way, slot by slot in the order
 below. Each line is tried at its chance, from the level it names, as many times as it says (a ring
 for each hand). A slot already taken is skipped, such as the off hand beside a two-handed weapon.
 Animated armour's gauntlets strike with the dice of its level, and its
-[Strength](stats.md#stat-strength) is the role's. A panoply's rank in
-[Sword and Board](fighting-styles.md#style-sword-and-board) beside a shield is level / 15.
+[Strength](stats.md#stat-strength) is the role's. A panoply's value in
+[Sword and Board](fighting-styles.md#style-sword-and-board) beside a shield is 0.667 × level, rounded down.
 
 {{#include generated/animated-families.md}}
 

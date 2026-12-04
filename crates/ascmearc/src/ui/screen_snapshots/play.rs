@@ -48,8 +48,8 @@ fn an_unnoticed_creature_in_view_draws_nothing() {
         .replacen("light = \"torch\"\n", "", 1)
         .replacen("dexterity = 13", "dexterity = 25", 1)
         .replacen(
-            "weapon_skills = { spears = 1 }",
-            "skills = { stealth = 200 }\nweapon_skills = { spears = 1 }",
+            "weapon_skills = { spears = 10 }",
+            "skills = { stealth = 200 }\nweapon_skills = { spears = 10 }",
             1,
         );
     files.insert("data/creatures/kobold.toml", &kobold);

@@ -30,7 +30,7 @@ stats = { strength = 11, dexterity = 17, toughness = 13, intelligence = 16, will
 base_hp = 24
 skills = { stealth = 60, heal = 50 }
 immune = ["poison"]
-weapon_skills = { daggers = 4, duelist = 1 }
+weapon_skills = { daggers = 40, duelist = 10 }
 [[creature.gear]]
 chance = 100
 one_of = ["unique:widowmaker"]

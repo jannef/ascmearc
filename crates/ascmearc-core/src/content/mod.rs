@@ -571,7 +571,7 @@ pub use weapon_ability::{
     WeaponAbilityId, WeaponDoes,
 };
 pub use weapon_skill::{
-    Benefit, Grip, MAX_RANK, MOST_PERCENT, MarkRules, RANKS, Role, Section, SpellAttacks, Style,
+    Benefit, Grip, MOST_PERCENT, MarkRules, Role, STEP, STEPS, Section, SpellAttacks, Style,
     TwoShields, TwoWeapons, WeaponSkillDef, WeaponSkillId, WeaponSkillTable,
 };
 pub use weather::{Climate, MILD, MILD_SWING, WeatherDef};

@@ -32,8 +32,8 @@ fn content(ambient: u8, lurker: bool) -> Arc<Content> {
     let mut kobold = kobold.replacen("light = \"torch\"\n", "", 1);
     if lurker {
         kobold = (kobold.replacen("dexterity = 13", "dexterity = 16", 1)).replacen(
-            "weapon_skills = { spears = 1 }",
-            "skills = { stealth = 100 }\nweapon_skills = { spears = 1 }",
+            "weapon_skills = { spears = 10 }",
+            "skills = { stealth = 100 }\nweapon_skills = { spears = 10 }",
             1,
         );
     }

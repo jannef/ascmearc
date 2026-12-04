@@ -21,7 +21,7 @@ weight = 750000
 stats = { strength = 27, dexterity = 15, toughness = 28, intelligence = 12, willpower = 14, presence = 12 }
 base_hp = 182
 natural = { defence = 1, protection = 2, name = "hide" }
-weapon_skills = { thrown = 1 }
+weapon_skills = { thrown = 10 }
 resist = { cold = 75, fire = -50 }
 on_eat = { message = "It is cold to the core.", vomit = 30 }
 [creature.attack]

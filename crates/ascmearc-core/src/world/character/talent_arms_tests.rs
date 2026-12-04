@@ -6,7 +6,7 @@
 
 use crate::character::CharacterSpec;
 use crate::combat::Category;
-use crate::content::{Benefit, CombatStance, Factor, MAX_RANK, WeaponSkillId};
+use crate::content::{Benefit, CombatStance, Factor, WeaponSkillId};
 use crate::equipment::{free_slot, slots_taken};
 use crate::object::Stack;
 use crate::stats::{PerStat, Stats};
@@ -41,10 +41,10 @@ fn skill(w: &World, name: &str) -> WeaponSkillId {
     w.content().weapon_skills().id(name).expect(name)
 }
 
-/// Sets the player's rank in weapon skill or style `name`.
-fn set_rank(w: &mut World, name: &str, rank: u8) {
+/// Sets the player's value in weapon skill or style `name`.
+fn set_rank(w: &mut World, name: &str, value: u16) {
     let id = skill(w, name);
-    w.player_mut().weapon_skills.raise(id, rank);
+    w.player_mut().weapon_skills.raise(id, value);
 }
 
 /// What the player's ranks (and talents) in `name` give.
@@ -101,20 +101,24 @@ fn weapon_specialization_reads_the_chosen_skill_a_rank_higher_but_never_past_the
     let table = w.content().weapon_skills().clone();
     let blades = skill(&w, "long_blades");
     let axes = skill(&w, "axes");
-    set_rank(&mut w, "long_blades", 5);
-    set_rank(&mut w, "axes", 5);
+    set_rank(&mut w, "long_blades", 50);
+    set_rank(&mut w, "axes", 50);
     give(&mut w, "weapon_specialization", Some("long_blades"));
-    assert_eq!(benefit(&w, "long_blades"), table.benefit(blades, 6));
-    assert_eq!(benefit(&w, "axes"), table.benefit(axes, 5), "another skill");
-    set_rank(&mut w, "long_blades", MAX_RANK);
-    assert_eq!(benefit(&w, "long_blades"), table.benefit(blades, MAX_RANK));
+    assert_eq!(benefit(&w, "long_blades"), table.benefit(blades, 60));
+    assert_eq!(
+        benefit(&w, "axes"),
+        table.benefit(axes, 50),
+        "another skill"
+    );
+    set_rank(&mut w, "long_blades", 100);
+    assert_eq!(benefit(&w, "long_blades"), table.benefit(blades, 100));
 }
 
 #[test]
 fn weapon_specialization_asks_for_weapon_focus_in_the_same_skill_and_for_rank_5() {
     let mut w = world();
     reach(&mut w, 3);
-    set_rank(&mut w, "long_blades", 5);
+    set_rank(&mut w, "long_blades", 50);
     give(&mut w, "weapon_focus", Some("axes"));
     run(&mut w, "talent:weapon_specialization:long_blades");
     assert!(
@@ -123,10 +127,10 @@ fn weapon_specialization_asks_for_weapon_focus_in_the_same_skill_and_for_rank_5(
         last(&w)
     );
     give(&mut w, "weapon_focus", Some("long_blades"));
-    set_rank(&mut w, "long_blades", 4);
+    set_rank(&mut w, "long_blades", 40);
     run(&mut w, "talent:weapon_specialization:long_blades");
     assert!(last(&w).contains("5"), "{}", last(&w));
-    set_rank(&mut w, "long_blades", 5);
+    set_rank(&mut w, "long_blades", 50);
     run(&mut w, "talent:weapon_specialization:long_blades");
     assert_eq!(last(&w), "You learn Weapon specialization (long blades).");
 }
@@ -140,14 +144,11 @@ fn stylist_reads_a_style_one_rank_higher_but_never_past_the_top() {
     give(&mut w, "stylist", Some("duelist"));
     assert_eq!(benefit(&w, "duelist"), table.benefit(duelist, 0));
     let style = skill(&w, "sword_and_board");
-    set_rank(&mut w, "sword_and_board", 3);
+    set_rank(&mut w, "sword_and_board", 30);
     give(&mut w, "stylist", Some("sword_and_board"));
-    assert_eq!(benefit(&w, "sword_and_board"), table.benefit(style, 4));
-    set_rank(&mut w, "sword_and_board", MAX_RANK);
-    assert_eq!(
-        benefit(&w, "sword_and_board"),
-        table.benefit(style, MAX_RANK)
-    );
+    assert_eq!(benefit(&w, "sword_and_board"), table.benefit(style, 40));
+    set_rank(&mut w, "sword_and_board", 100);
+    assert_eq!(benefit(&w, "sword_and_board"), table.benefit(style, 100));
 }
 
 #[test]
@@ -181,14 +182,14 @@ fn role_talents_add_to_every_skill_of_their_role() {
     let long_blades = w
         .content()
         .weapon_skills()
-        .benefit(skill(&w, "long_blades"), 2);
+        .benefit(skill(&w, "long_blades"), 20);
     assert_eq!(benefit(&w, "long_blades"), long_blades, "no launcher");
     // Shield expert's free bash: more likely only where there is one.
-    set_rank(&mut w, "sword_and_board", 1);
+    set_rank(&mut w, "sword_and_board", 10);
     assert_eq!(benefit(&w, "sword_and_board").bash, 0);
-    set_rank(&mut w, "sword_and_board", 3);
+    set_rank(&mut w, "sword_and_board", 30);
     let table = w.content().weapon_skills().clone();
-    let base = table.benefit(skill(&w, "sword_and_board"), 3).bash;
+    let base = table.benefit(skill(&w, "sword_and_board"), 30).bash;
     assert!(base > 0);
     assert_eq!(benefit(&w, "sword_and_board").bash, base + 10);
     // And the shield turns more blows: Shield +1 in Defence while one is held with a weapon.
@@ -317,7 +318,7 @@ fn prerequisites_of_the_trees_are_said_in_words() {
     run(&mut w, "talent:deadly_aim");
     assert_eq!(
         last(&w),
-        "You cannot take Deadly aim: you need Dexterity 13 and a missile weapon skill 3."
+        "You cannot take Deadly aim: you need Dexterity 13 and a missile weapon skill 30."
     );
     // Weapon specialization asks for more of the chosen skill than Weapon focus.
     w.player_mut()
@@ -326,12 +327,12 @@ fn prerequisites_of_the_trees_are_said_in_words() {
     run(&mut w, "talent:weapon_specialization:long_blades");
     assert_eq!(
         last(&w),
-        "You cannot take Weapon specialization (long blades): you need the chosen one at 5.",
+        "You cannot take Weapon specialization (long blades): you need the chosen one at 50.",
     );
     w.player_mut().talents.forget("weapon_focus");
-    // A launcher at 3 meets "a missile weapon skill 3".
+    // A launcher at 30 meets "a missile weapon skill 30".
     w.player_mut().stats = Stats::new(PerStat::splat(13), PerStat::splat(13));
-    set_rank(&mut w, "slings", 3);
+    set_rank(&mut w, "slings", 30);
     run(&mut w, "talent:deadly_aim");
     assert_eq!(last(&w), "You learn Deadly aim.");
     // The level's skill rolls come first, or the next level cannot be reached.

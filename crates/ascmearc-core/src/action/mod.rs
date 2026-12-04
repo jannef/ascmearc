@@ -493,13 +493,13 @@ pub enum Action {
     /// favour in the abilities menu). Refused without a faith. Takes no game time; recorded in
     /// replays.
     SetPiety(i32),
-    /// Dev command: the player's rank in weapon skill or fighting style `skill` (an id in
-    /// `data/weapon_skills.toml`) becomes `rank` (0 to 10), its marks starting from 0, as a
-    /// rank risen would (the skills it raises by default rise too, and what the ranks teach is
-    /// said). For tests and captures. Takes no game time; recorded in replays.
-    SetRank {
+    /// Dev command: the player's value in weapon skill or fighting style `skill` (an id in
+    /// `data/weapon_skills.toml`) becomes `value` (0 to 999), its marks starting from 0, as a
+    /// value risen would (what the values teach is said). For tests and captures. Takes no game
+    /// time; recorded in replays.
+    SetWeaponValue {
         skill: String,
-        rank: u8,
+        value: u16,
     },
     /// Dev command: an instant frost: the water within `radius` of cell `at`, in
     /// its line of sight, freezes at once to ice that holds a laden person

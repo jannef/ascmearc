@@ -26,7 +26,7 @@ stats = { strength = 18, dexterity = 16, toughness = 22, intelligence = 24, will
 base_hp = 30
 natural = { defence = 1, protection = 1, name = "dead flesh" }
 immune = ["poison"]
-weapon_skills = { long_blades = 8, duelist = 3 }
+weapon_skills = { long_blades = 80, duelist = 30 }
 corpse = false
 blood = "none"
 [creature.attack]

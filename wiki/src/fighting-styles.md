@@ -4,8 +4,8 @@ A sword is one thing; how you hold it is another. A **fighting style** is the wa
 one blade and a free hand, a weapon in each hand, a great two-handed weapon, behind a shield, with
 a bow, by throwing, with your fists, or with a staff.
 
-Each style is a skill like a [weapon skill](weapon-skills.md). It has a **rank** from 0 (untrained) to 10, **marks**
-toward the next rank, and benefits per rank that add to your weapon skill's.
+Each style is a skill like a [weapon skill](weapon-skills.md). It has a **value** from 0 (untrained) to 100 (a master) and
+more, **marks** toward its next rise of 10, and benefits that add to your weapon skill's.
 
 ## The styles
 
@@ -54,7 +54,7 @@ time of one. If the first blow kills, there is no second.
 
 {{#include generated/light-weapons.md}}
 
-[Twin Blades](fighting-styles.md#style-twin-blades) eases both penalties. From rank 7 it adds to hit as well, and from rank 9 neither
+[Twin Blades](fighting-styles.md#style-twin-blades) eases both penalties. From 70 it adds to hit as well, and from 90 neither
 hand has any penalty: a full attack with each. Creatures that hold two weapons fight with both too.
 
 ## Two shields
@@ -68,7 +68,7 @@ not choose Shield bash from the abilities menu. It draws on and trains both [shi
 Two Shields. After a bash that hits, the other shield may follow with a bash of its own, more often
 as the style rises.
 
-The style protects well (its Shield adds to your shields'), and it hits harder. From rank 4, a blow
+The style protects well (its Shield adds to your shields'), and it hits harder. From 40, a blow
 your shields turn [staggers](status-list.md#status-staggered) its striker (*[Staggering block](fighting-styles.md#style-ability-staggering-block)*). But two shields are clumsy:
 
 - every bash is at a penalty to hit;
@@ -76,7 +76,7 @@ your shields turn [staggers](status-list.md#status-staggered) its striker (*[Sta
 - a spell you cast with your own [mana](mana.md#how-much-mana-you-have) may fail, because your hands are full of shields. The
   mana and the time are spent all the same.
 
-The style eases all three, and from rank 9 none is left. A [scroll](scrolls.md) you read or a [wand](wands-and-rods.md#wands) you use never
+The style eases all three, and from 90 none is left. A [scroll](scrolls.md) you read or a [wand](wands-and-rods.md#wands) you use never
 fails this way.
 
 ## More than two hands
@@ -114,15 +114,16 @@ tail. All of them are one attack, in the time of one. If a blow kills, the rest 
 The [character screen](character.md) lists the third hand's and the tail's blows under their own
 names.
 
-## What a rank gives
+## What a value gives
 
-As with weapon skills, the game never tells you in numbers what a rank gives. These are the exact
+As with weapon skills, the game never tells you in numbers what a value gives, and the benefits
+change every 10 of value (37 gives what 30 gives). These are the exact
 rules. A style's benefits add to those of the weapon skill you fight with:
 
 - **[To hit](combat.md#hitting)**, **[Damage](combat.md#damage)**, **Time**, **[Parry](combat.md#defence)**, **[Shield](combat.md#defence)**, and **Reload time** work as for
-  [weapon skills](weapon-skills.md#what-a-rank-gives).
+  [weapon skills](weapon-skills.md#what-a-value-gives).
 - **Critical damage**: a confirmed critical rolls its damage that many more times (×3 instead of
-  ×2, ×4 at Great Weapon 10; see [Criticals](combat.md#criticals)).
+  ×2, ×4 at Great Weapon 100; see [Criticals](combat.md#criticals)).
 - **Main hand** and **Off hand**: the penalty to hit of each hand's blow with two weapons.
 - **Shield bash after a hit**: the chance that a blow that hits is followed by a free bash with your
   shield. With two shields, it is the chance that a bash that hits is followed by one with the
@@ -133,18 +134,18 @@ rules. A style's benefits add to those of the weapon skill you fight with:
 
 {{#include generated/style-benefits.md}}
 
-Rank 0 gives nothing. The first five ranks grow slowly, and ranks 6 to 10 grow much faster. Rank
-10 is mastery.
+Untrained (0) gives nothing. Up to 50 the benefits grow slowly, and from 60 to 100 much faster.
+100 is mastery.
 
-## What a rank teaches
+## What a value teaches
 
-A style's rank teaches abilities the same way a weapon skill's does (see
-[What a rank teaches](weapon-skills.md#what-a-rank-teaches)). You are told with the rank, and the [abilities menu](abilities.md) lists them after the
+A style's value teaches abilities the same way a weapon skill's does (see
+[What a value teaches](weapon-skills.md#what-a-value-teaches)). You are told as it rises, and the [abilities menu](abilities.md) lists them after the
 style's name. Most fire by themselves, free and instant, but only while you fight in the style. A
 duelist's [riposte](fighting-styles.md#style-ability-riposte) needs one weapon and an empty hand. [Staggering block](fighting-styles.md#style-ability-staggering-block) needs a weapon and a shield.
 
 The *active* ones are used from the menu for [stamina](stances.md#stamina) and time, like a weapon skill's (see
-[What a rank teaches](weapon-skills.md#what-a-rank-teaches)), and only in the style's grip:
+[What a value teaches](weapon-skills.md#what-a-value-teaches)), and only in the style's grip:
 
 - **[False lead](fighting-styles.md#style-ability-false-lead)** is one blow rolled as if the foe had no Parry and no Shield.
 - **[Whirl](fighting-styles.md#style-ability-whirl)** and **[Staff sweep](fighting-styles.md#style-ability-staff-sweep)** strike every foe beside you, clockwise from the north. Each blow is at
@@ -171,7 +172,7 @@ Two abilities that do the same thing never add up:
 
 ## Where your styles come from
 
-Your [class](classes.md) starts you with a rank in a style or two. A [warrior](class-warrior.md) fights with
+Your [class](classes.md) starts you with a value in a style or two. A [warrior](class-warrior.md) fights with
 [sword and board](fighting-styles.md#style-sword-and-board), a [berserker](class-berserker.md) with a [great weapon](fighting-styles.md#style-great-weapon), and a [ranger](class-ranger.md) is a [marksman](fighting-styles.md#style-marksman). A [thief](class-thief.md) has learned
 either [Twin Blades](fighting-styles.md#style-twin-blades) or [Duelist](fighting-styles.md#style-duelist), and an [ascetic](class-ascetic.md) either [Brawler](fighting-styles.md#style-brawler) or [Staff Fighter](fighting-styles.md#style-staff-fighter); the dice decide. The
 [weapon skills screen](weapon-skills.md#seeing-your-skills) (`W`) lists your styles below your weapon skills, and marks the ones you
