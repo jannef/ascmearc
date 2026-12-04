@@ -724,7 +724,11 @@ mod tests {
         assert_eq!(mynster.worth(Deed::Theft), -5, "the base's");
         let dark = rules.table(id("dark")).expect("a table");
         assert_eq!(dark.worth(Deed::MadePeace), 0, "cancelled");
-        assert_eq!(dark.tags.get("fiend"), Some(&-1));
+        assert_eq!(
+            dark.tags.get("fiend"),
+            None,
+            "the Dark minds no fiend's death (#2814)"
+        );
         let howl = rules.table(id("howl")).expect("a table");
         assert_eq!(howl.statuses.len(), 1);
         assert!(rules.table(id("frogs")).is_none());

@@ -285,7 +285,7 @@ changed):
 | **the Spark** | crafted 2; mined 1; oath_kill 1 | pay_debt 5; theft −10 and attack_shopkeeper −10 (a debt unpaid is a wrong remembered) |
 | **the Glimmering** | gem_cut 3; gem_set 3; crafted 2 | — |
 | **the Elder Light** | dawn_sky 1 (the sky seen; patience); kill_beast −1 (a death with no need) | make_peace 5; kill_peaceful −15 |
-| **the Dark** | summon_fiend 10 ("the hells the dark wizards bargain with"); stranger_prayed 3; kills: fiend −1 | consecrate −15 (its rooms lifted); make_peace 0 |
+| **the Dark** | summon_fiend 10 ("the hells the dark wizards bargain with"); stranger_prayed 3 | consecrate −15 (its rooms lifted); make_peace 0 |
 | **the Howl** | kills while Raging 1 (§4.3) | make_peace −10 (patience is deafness) |
 | **the Weaver** | theft 4 ("taking what another had"); summon_fiend 10; pay_debt −3; kills: spider −5 | make_peace −10; consecrate −10 |
 | **the Never-Full** | eat_sapient 3; eat_kin 5; eat_profane 25; craving_threshold 12; craving_gift 12; offerings (§4.7) | consecrate −10 |
@@ -303,7 +303,7 @@ Mynster warrior who does none of it stays heard, which is the plain case and cos
 `hostile`, `beast` are the three deeds above (listed here for the loader's one place);
 **`tags = { undead = 1, fiend = 2 }`** adds the worth of every listed tag the victim carries (the
 goodly base: `undead` 1, `fiend` 2, so a devil, a demon, and a yugoloth count as fiends by their
-shared tag; the Dark: `fiend` −1, the demons its priests trade; the Weaver: `spider` −5; the Old
+shared tag; the Dark: none, a fiend's death is nothing to it, #2814; the Weaver: `spider` −5; the Old
 Scales: `dragon` −250, apostasy in one blow: from the resting 0 straight into shunned);
 **`raging = 1`** (the Howl) adds for a hostile kill made while the player is Raging. One kill,
 every key that applies, summed, then moved once. Only the player's own kills (the rule
