@@ -24,16 +24,17 @@ const ROOMS: &str = "\
 #########################
 ";
 
-/// The built-in content with `map` in full light; the meenlock lurks if `lurks`.
+/// The built-in content with `map` in full light; the meenlock lurks if `lurks`. Its Stealth
+/// is taken away: lurking is about a hostile it sees, so these meenlocks notice each other at
+/// once (with their Stealth, one may miss the other and walk into its blow, `notice_tests.rs`).
 fn world_with(map: &str, lurks: bool) -> World {
     let mut files = ContentFiles::builtin();
+    let meenlock = include_str!("../../../../../assets/data/creatures/meenlock.toml");
+    let mut meenlock = meenlock.replacen("skills = { stealth = 100 }\n", "", 1);
     if !lurks {
-        let meenlock = include_str!("../../../../../assets/data/creatures/meenlock.toml");
-        files.insert(
-            "data/creatures/meenlock.toml",
-            &meenlock.replacen("lurks = true\n", "", 1),
-        );
+        meenlock = meenlock.replacen("lurks = true\n", "", 1);
     }
+    files.insert("data/creatures/meenlock.toml", &meenlock);
     files.insert(
         "levels/test_lurk.toml",
         &format!(

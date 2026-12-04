@@ -52,6 +52,15 @@ passive. Until you notice a foe it is not shown on the map at all (see
 [When you see a cell](sight.md#when-you-see-a-cell)). Each creature you notice by this check trains
 your Spot. The last table below shows a creature creeping up on you.
 
+Most creatures are untrained, and you see them as soon as they are in view. A few are sneaky. Barrow
+spiders creep up on you, and so do quicklings, darklings, and meenlocks. Cats and panthers are as
+sneaky, but they are wild animals: they leave you alone, and you notice them at once. The
+drow stalker and the drow assassin are the best at it, and the invisible stalker's steps are soft
+as well. In a lit room the sneakiest reach your side unnoticed about half the time, or more. In a
+dark room, a [lantern](lantern.md) of your own is your watchman: it lights them up as they come.
+The two drow also have a sharp eye for anyone creeping up on them. Each creature's numbers are in
+[Creature numbers](creature-numbers.md#surprise).
+
 > **Example: a thief creeps up on a goblin.** A thief with Dexterity 12 and Stealth 17 stands
 > beside a goblin in the dark. Her passive is +1 for Dexterity, +12 for Stealth, −4 for being
 > beside it, and +2 for the dark: +11. The goblin, with Willpower 8 (a −1 modifier), must roll
