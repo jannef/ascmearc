@@ -266,7 +266,7 @@ pub enum Effect {
     /// ability).
     Tame,
     /// Degrees added to what a song gives (the bard's songs;
-    /// `world/classes/song.rs`), before the status's `max`.
+    /// `world/skills/song.rs`), before the status's `max`.
     SongDegrees,
     /// Points added to the difficulty of the check a song asks of those who hear it against them
     /// (the bard's songs: the Lullaby's, #873).

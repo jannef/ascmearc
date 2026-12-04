@@ -627,12 +627,6 @@ pub enum ClassActive {
     /// A wait in ambush: a hostile stepping up beside you takes your blow at once (the
     /// thief's Lurk).
     Lurk,
-    /// A song that lifts the player's fighting a while, for inspiration (the bard's Inspire,
-    /// `world/classes/song.rs`).
-    Inspire,
-    /// A song that leaves the foes who hear it and cannot shake it off drowsy, for mana (the
-    /// bard's Lullaby, `world/classes/song.rs`).
-    Lullaby,
     /// A minute's prayer that lifts an unholy room's effect for good, or gives an altar to the
     /// player's goodly faith, for mana (the priest's and the paladin's Consecrate,
     /// `world/classes/rite.rs`).
@@ -689,8 +683,6 @@ impl ClassActive {
         ClassActive::Volley,
         ClassActive::Sic,
         ClassActive::Lurk,
-        ClassActive::Inspire,
-        ClassActive::Lullaby,
         ClassActive::Consecrate,
         ClassActive::Defile,
         ClassActive::Sanctuary,
@@ -725,8 +717,6 @@ impl ClassActive {
             ClassActive::Volley => "volley",
             ClassActive::Sic => "sic",
             ClassActive::Lurk => "lurk",
-            ClassActive::Inspire => "inspire",
-            ClassActive::Lullaby => "lullaby",
             ClassActive::Consecrate => "consecrate",
             ClassActive::Defile => "defile",
             ClassActive::Sanctuary => "sanctuary",
@@ -790,12 +780,6 @@ impl ClassActive {
         )
     }
 
-    /// Whether it is a song (`world/classes/song.rs`): a talent's `song` effect names it, and it is
-    /// sung aloud.
-    pub const fn sings(self) -> bool {
-        matches!(self, ClassActive::Inspire | ClassActive::Lullaby)
-    }
-
     /// Whether it asks for a cell before it is used (`use:volley:12,5`, `use:sic:12,5`,
     /// `use:charge:12,5`).
     pub const fn aims_cell(self) -> bool {
@@ -857,7 +841,6 @@ impl ClassActive {
             ClassActive::Volley => ActionKind::Shoot,
             // A run of steps: what blocks a step blocks it (the blow at its end comes free).
             ClassActive::Charge => ActionKind::Step,
-            ClassActive::Inspire | ClassActive::Lullaby => ActionKind::Song,
             ClassActive::MerchantsEye => ActionKind::Read,
             // A turn of it; setting the block takes the talent's seconds (`world/crafting/field_forge.rs`).
             ClassActive::FieldForge => ActionKind::Craft,

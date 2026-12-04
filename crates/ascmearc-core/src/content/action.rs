@@ -128,7 +128,7 @@ pub enum ActionKind {
     Heal,
     /// Chatting with a creature: a short action.
     Chat,
-    /// Singing a song (the bard's songs; `world/classes/song.rs`): Inspire.
+    /// Singing a song (Music's songs; `world/skills/song.rs`): Inspire, the Lullaby.
     Song,
     /// Trying to steal from a creature, whatever comes of it.
     Steal,

@@ -170,6 +170,12 @@ impl Content {
         self.restock.as_ref()
     }
 
+    /// The songs, Music's uses (`data/rules/songs.toml`; `content/song.rs`): none without the
+    /// file.
+    pub fn songs(&self) -> &super::Songs {
+        &self.songs
+    }
+
     /// The numbers of intimidating (Intimidate; `data/rules/intimidate.toml`);
     /// `None` without the file, when nobody intimidates.
     pub fn intimidate(&self) -> Option<&IntimidateRules> {

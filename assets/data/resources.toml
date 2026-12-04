@@ -81,7 +81,8 @@ max_from = { stat = "willpower", per_levels = 6, least = 3 }
 regenerates = 18
 lacking = "your ki is spent"
 
-# The bard's inspiration: built by the bard's own kills, a point lost every 30 base turns.
+# Inspiration: Inspire's price (rules/songs.toml), held by whoever may sing Inspire (#2792), built by
+# their own kills, a point lost every 30 base turns.
 [[resource]]
 id = "inspiration"
 name = "Inspiration"

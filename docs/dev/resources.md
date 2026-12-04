@@ -163,11 +163,13 @@ statuses).
   `World::caught` stops the flight there (`fly`, `trap_shot`) so the missile falls on that
   cell; the player is told through `news`, after the attack's own words. Tests:
   `world/classes/ki_tests.rs`, `world/classes/ascetic_tests.rs`.
-- **Inspiration** (R4, #252): Inspire grants it, and its `song` effect (#870) costs `cost` of
-  it and nothing else (`talent::SongCost::Resource`; Virtuoso's `TalentMods::song` clears the
-  cost, so its songs are free). `World::sing` (`world/classes/song.rs`) spends it (`spend_resource`);
+- **Inspiration** (R4, #252; #2792): the song Inspire (Music's use, `data/rules/songs.toml`)
+  costs `cost` of it and nothing else (`content::SongCost::Resource`; Rousing song makes it a
+  point less, Virtuoso's `TalentMods::song` clears it). Whoever may sing Inspire holds the pool
+  from then on (`World::hold_song_pools`, `world/skills/song.rs`: after every action and as a run
+  begins, at its start), so no talent grants it. `World::sing` spends it (`spend_resource`);
   `Ability::unavailable` greys it out `Unavailable::Short` while short. Tests:
-  `world/classes/ki_tests.rs`, `world/classes/song_tests.rs`.
+  `world/classes/ki_tests.rs`, `world/skills/song_tests.rs`, `world/skills/music_tests.rs`.
 - **Zeal** (P1, #910; `docs/design/paladin-smites.md` §4): the last entry of `resources.toml`.
   The paladin's Smite (level 1) grants it (`grants_resource`) at `start = 5`; `max = 10`,
   `max_from = { stat = "presence", per_levels = 10, least = 6 }`, `regenerates = 60` (resting

@@ -62,7 +62,7 @@ description = { text = "Metallin työstäminen: takominen sekä aseiden ja haarn
 description = { text = "Malmin löytäminen kalliosta ja sen irrottaminen: kaivaminen käy helpommin.", of = "89bce4" }
 
 [music]
-description = { text = "Laulaminen: kuinka syvälle sydämeen laulusi kantavat ja kuinka kauan ne siellä viipyvät.", of = "e11f4c" }
+description = { text = "Laulaminen: laulut, joita laulat, kuinka syvälle sydämeen ne kantavat ja kuinka kauan ne siellä viipyvät.", of = "e11f4c" }
 
 [negotiation]
 description = { text = "Tinkiminen, kaupoista sopiminen ja sen tietäminen, milloin on aika lähteä.", of = "16cdb2" }

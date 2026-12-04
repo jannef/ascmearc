@@ -1,16 +1,16 @@
-//! Songs (the bard's songs; #870): Inspire paid in inspiration alone
+//! Songs (Music's uses; #870, #2792): Inspire paid in inspiration alone
 //! and refused without it, its degrees by Music, the noise, the overworld and Silenced refused,
 //! Virtuoso on every song, Music's marks, and a replay.
 
-use super::class_active_tests::reach;
 use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
-use crate::content::{ClassActive, ResourceId};
+use crate::content::ResourceId;
 use crate::noise::{self, Act, SONG_NOISE, SoundKind};
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::{builtin, last, run};
+use crate::world::classes::class_active_tests::reach;
 use crate::world::combat::vitals_tests::train;
 use crate::world::*;
 
@@ -30,7 +30,10 @@ fn bard_in(scenario: &str) -> World {
     w
 }
 
-const INSPIRE: Ability = Ability::Class(ClassActive::Inspire);
+/// Inspire, the song.
+fn inspire(w: &World) -> Ability {
+    Ability::Song(w.content().songs().id("inspire").expect("Inspire"))
+}
 
 fn inspiration(w: &World) -> ResourceId {
     w.content().resource_id("inspiration").expect("inspiration")
@@ -48,7 +51,7 @@ fn set(w: &mut World, value: u16) {
 /// Why the player cannot use Inspire now, as the abilities menu has it; `None` without it.
 fn own(w: &World) -> Option<Option<Unavailable>> {
     (w.perception().abilities().into_iter())
-        .find(|a| a.ability == INSPIRE)
+        .find(|a| a.ability == inspire(w))
         .map(|a| a.unavailable)
 }
 
@@ -58,10 +61,10 @@ fn degrees(w: &World, id: &str) -> u16 {
     (w.state.player().effects.get(status)).map_or(0, |e| e.severity)
 }
 
-/// A bard of level 18 (Inspire's), holding three inspiration and some mana.
+/// A bard of level 1 (Music from the class: Inspire, at its full price), holding three
+/// inspiration and some mana.
 fn bard() -> World {
     let mut w = bard_in("showcase");
-    reach(&mut w, 18);
     set(&mut w, 3);
     w.player_mut().mana = 10;
     w
@@ -70,14 +73,13 @@ fn bard() -> World {
 #[test]
 fn inspire_is_paid_in_inspiration_alone() {
     let mut w = bard_in("showcase");
-    reach(&mut w, 18);
     w.player_mut().mana = 10;
     let pool = inspiration(&w);
     assert_eq!(held(&w), Some(0));
     // Short of inspiration, plenty of mana: no song (no fallback on mana).
     assert_eq!(own(&w), Some(Some(Unavailable::Short(pool))));
     let turn = w.state.turn;
-    run(&mut w, "use:inspire");
+    run(&mut w, "sing:inspire");
     assert_eq!(last(&w), "You have too little inspiration.");
     assert_eq!(
         (w.state.turn, w.state.player().mana),
@@ -88,7 +90,7 @@ fn inspire_is_paid_in_inspiration_alone() {
     // With three, those are spent and the mana is left alone.
     set(&mut w, 3);
     assert_eq!(own(&w), Some(None));
-    run(&mut w, "use:inspire");
+    run(&mut w, "sing:inspire");
     assert!(w.state.turn > turn, "a song's time");
     assert_eq!((held(&w), w.state.player().mana), (Some(0), 10));
     assert!(degrees(&w, "inspired") >= 1);
@@ -99,7 +101,7 @@ fn music_lengthens_the_song_up_to_the_status_max() {
     for (music, expected) in [(10, 1), (49, 1), (50, 2), (99, 2), (100, 3), (300, 3)] {
         let mut w = bard();
         train(&mut w, "music", music);
-        run(&mut w, "use:inspire");
+        run(&mut w, "sing:inspire");
         assert_eq!(degrees(&w, "inspired"), expected, "Music {music}");
     }
     // The bonus is the status's, whatever the degrees: degrees are time.
@@ -125,7 +127,7 @@ fn a_song_is_heard_as_a_voice() {
     assert!(mutter.iter().all(|id| sing.contains(id)));
     // A creature beside the bard hears it (the world's hearing, not the bard's perception).
     let mut w = bard();
-    let kobold = super::class_active_tests::beside(&mut w, "kobold", 10);
+    let kobold = crate::world::classes::class_active_tests::beside(&mut w, "kobold", 10);
     assert!(w.heard_by(Act::Sing).contains(&kobold));
 }
 
@@ -136,15 +138,14 @@ fn silence_and_the_overworld_refuse_a_song() {
     let silenced = w.content().status_id("silenced").expect("silenced");
     assert_eq!(own(&w), Some(Some(Unavailable::While(silenced))));
     let turn = w.state.turn;
-    run(&mut w, "use:inspire");
+    run(&mut w, "sing:inspire");
     assert_eq!(last(&w), "You cannot sing while silenced.");
     assert_eq!((w.state.turn, held(&w)), (turn, Some(3)));
     // On the overworld, which is silent.
     let mut w = bard_in("world");
-    reach(&mut w, 18);
     set(&mut w, 3);
     let turn = w.state.turn;
-    run(&mut w, "use:inspire");
+    run(&mut w, "sing:inspire");
     assert_eq!(last(&w), "You cannot do that on the overworld.");
     assert_eq!((w.state.turn, held(&w)), (turn, Some(3)));
 }
@@ -157,7 +158,7 @@ fn a_virtuoso_sings_greater_for_nothing() {
     set(&mut w, 0);
     w.player_mut().mana = 0;
     assert_eq!(own(&w), Some(None), "free");
-    run(&mut w, "use:inspire");
+    run(&mut w, "sing:inspire");
     assert_eq!(degrees(&w, "inspired"), 0);
     assert_eq!(degrees(&w, "inspired_greatly"), 2, "a degree more");
     assert_eq!(held(&w), Some(0));
@@ -169,7 +170,7 @@ fn a_song_marks_music() {
     train(&mut w, "music", 20);
     let music = w.content().skill_id("music").expect("music");
     let marks = |w: &World| (w.state.player().skills.get(music)).map_or(0, |t| t.marks);
-    run(&mut w, "use:inspire");
+    run(&mut w, "sing:inspire");
     assert_eq!(marks(&w), 1, "every song");
 }
 
@@ -180,7 +181,7 @@ fn a_song_replays() {
     let mut w =
         World::start_run(content, "showcase", Some(7), Some(&spec), None, true).expect("world");
     let mut replay = Replay::new(&w);
-    for action in parse_actions("xp:3000000 levelup:auto use:inspire wait").expect("actions") {
+    for action in parse_actions("xp:3000000 levelup:auto sing:inspire wait").expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }

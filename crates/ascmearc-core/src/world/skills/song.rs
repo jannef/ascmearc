@@ -1,13 +1,20 @@
-//! Songs (the bard's songs; #870): the one place a song is sung.
+//! Songs (the Music skill's uses; #870, #2792): the one place a song is sung.
 //!
-//! A song is a class active ([`ClassActive::sings`]) that a talent's `song` effect names
-//! ([`crate::talent::Song`]), used from the abilities menu (`use:inspire`). [`World::sing`]
-//! pays its one cost (its resource, Inspire's Inspiration, or its mana; a Virtuoso's nothing),
+//! A song is a `[[song]]` of `data/rules/songs.toml` ([`crate::content::SongDef`]), sung from
+//! the abilities menu ([`Ability::Song`], `sing:inspire`) by whoever is trained in Music (the
+//! skill with the `song_degrees` benefit) and holds the song's `least` of it, as Tame is
+//! Handle animal's. A talent only enhances it ([`crate::talent::SongMods`]: the bard's Rousing
+//! song makes Inspire cheaper, Virtuoso every song free and a degree greater).
+//! [`World::sing`] pays its one cost (its resource, Inspire's Inspiration, or its mana),
 //! makes its noise ([`Act::Sing`], a voice of [`crate::noise::SONG_NOISE`] where the singer
 //! stands: those who hear it and do not see the singer come to look, as for any noise), then
 //! gives its status: a song on the singer (Inspire) gives it `severity` degrees plus what the
 //! singer's Music adds ([`Effect::SongDegrees`]), at most the status's `max`. Then the Presence
 //! mark ([`StatUse::Inspired`]) and Music's ([`Use::Song`]), and the time of a `song`.
+//!
+//! **The pool.** The player holds the alternative resource a song they may sing is paid in from
+//! the moment they may sing it ([`World::hold_song_pools`], after every action and as a run
+//! begins): Inspiration comes with Inspire, at its start (0), and their kills build it.
 //!
 //! A song on its hearers ([`SongOn::Hearers`], the Lullaby, #873) is sung over every creature
 //! that **hears** it (the Sing noise's hearers, asked before it is made, as War cry asks them:
@@ -20,31 +27,60 @@
 //! see took it. A song with no hostile to hear it is sung all the same (the cost, the noise,
 //! the marks): who hears is the world's, never the player's to know.
 //!
-//! Refused, taking no time and nothing spent, on the overworld (it is silent) and, by the
-//! `song` action's `blocks` (`data/status/`), while Silenced. Nothing is drawn but the
-//! training marks and a hearers song's checks.
+//! Refused, taking no time and nothing spent: a song they may not sing (untrained, too little
+//! Music, or no such song), one that is unavailable ([`Ability::unavailable`]: too little to pay
+//! it, or a status that blocks the `song` action, Silenced), and on the overworld (it is
+//! silent). Nothing is drawn but the training marks and a hearers song's checks.
 
+use crate::ability::Ability;
 use crate::action::Event;
 use crate::check;
-use crate::content::{ActionKind, ClassActive, SongOn, Stance, StatUse, StatusId};
+use crate::content::{ActionKind, SongCost, SongId, SongOn, Stance, StatUse, StatusId};
 use crate::lang::Msg;
 use crate::msg;
 use crate::noise::Act;
 use crate::rng::draw;
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
-use crate::talent::SongCost;
-use crate::world::{ActorId, Spent, World};
+use crate::world::classes::focus::hold;
+use crate::world::{Actor, ActorId, Spent, World};
+
+impl Actor {
+    /// Song `id` as this actor sings it, if it may ([`Ability::Song`]'s holder): the data's,
+    /// enhanced by its talents.
+    pub fn song(
+        &self,
+        content: &crate::content::Content,
+        id: SongId,
+    ) -> Option<crate::talent::Song> {
+        if !Ability::Song(id).had_by(self, content) {
+            return None;
+        }
+        let def = content.songs().get(id);
+        Some(self.talent_mods(content).song.song(id, def))
+    }
+}
 
 impl World {
-    /// The player sings song `active` (see the module docs); [`World::may_use_class`] has
-    /// asked whether they may.
-    pub(super) fn sing(&mut self, active: ClassActive, events: &mut Vec<Event>) -> Spent {
+    /// `sing:ID` ([`crate::action::Action::Sing`]): the player sings song `id` (see the module
+    /// docs).
+    pub(in crate::world) fn sing(&mut self, id: &str, events: &mut Vec<Event>) -> Spent {
         let content = self.content.clone();
         let player = self.state.player;
-        let Some(song) = self.state.player().talent_mods(&content).song.song(active) else {
+        let Some(id) = content.songs().id(id) else {
+            self.say(msg::classes::NO_SUCH_ABILITY);
             return Spent::Nothing;
         };
+        let ability = Ability::Song(id);
+        let Some(song) = self.state.player().song(&content, id) else {
+            self.say(msg::classes::NO_SUCH_ABILITY);
+            return Spent::Nothing;
+        };
+        if let Some(why) = ability.unavailable(self.state.player(), &content) {
+            let refusal = self.unavailable_msg(why);
+            self.say(refusal);
+            return Spent::Nothing;
+        }
         if !self.can_loose_here() {
             return Spent::Nothing;
         }
@@ -68,9 +104,8 @@ impl World {
         let heard = match song.on {
             SongOn::Singer => Vec::new(),
             SongOn::Hearers => {
-                if let Some(def) = content.class_active(active) {
-                    self.say(Msg::new(msg::classes::SING_A).role("song", content.song_phrase(def)));
-                }
+                let phrase = content.song_phrase(&content.songs().get(id).id);
+                self.say(Msg::new(msg::classes::SING_A).role("song", phrase));
                 self.heard_by(Act::Sing)
             }
         };
@@ -95,6 +130,27 @@ impl World {
             self.train(Use::Song);
         }
         Spent::Turn(price)
+    }
+
+    /// The player holds every alternative resource a song they may sing is paid in, from now on
+    /// (at its start; one held already is left as it is): Inspire's Inspiration comes with
+    /// Inspire. Called after every action and as a run begins, so whatever trained Music (a
+    /// class, a background, a level's roll) brings the pool with the song.
+    pub(in crate::world) fn hold_song_pools(&mut self) {
+        let content = self.content.clone();
+        let level = self.player_level();
+        let me = self.state.player();
+        let pools: Vec<_> = (content.songs().iter())
+            .filter_map(|(id, _)| me.song(&content, id))
+            .filter_map(|song| match song.cost {
+                Some(SongCost::Resource(cost)) => Some(cost.resource),
+                _ => None,
+            })
+            .filter(|&r| me.resources.get(r).is_none())
+            .collect();
+        if !pools.is_empty() {
+            hold(&content, self.player_mut(), &pools, level);
+        }
     }
 
     /// Hearer `id` checks `stat` against a song of `difficulty`, two gameplay draws: its

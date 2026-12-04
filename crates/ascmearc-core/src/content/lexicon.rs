@@ -50,9 +50,7 @@
 //! a literal is one thing ("The Hounds quails", "the incubus's"). Only `word:` guesses.
 
 use super::Content;
-use super::{
-    Choice, CombatStance, Sign, TalentDef, TalentId, TreeId, WeaponAbilityId, WeaponSkillId,
-};
+use super::{Choice, CombatStance, Sign, TalentId, TreeId, WeaponAbilityId, WeaponSkillId};
 use super::{ResourceId, StatusId};
 use crate::ability::Ability;
 use crate::lang::{Arg, LexWord, Lexicon, Msg, Phrase};
@@ -222,7 +220,7 @@ impl Content {
             "ability" => (Ability::every(self).into_iter())
                 .find(|&a| self.ability_key(a) == key)
                 .map(|a| LexWord::new(a.name(self))),
-            "song" => lower(&book.get(book.id(key)?).name),
+            "song" => lower(&self.songs().get(self.songs().id(key)?).name),
             "sign" => {
                 let (element, animal) = key.split_once('.')?;
                 let sign = Sign {
@@ -327,9 +325,10 @@ impl Content {
         }
     }
 
-    /// A song by its name: `song:<id>`, its talent's id ("You sing a {song:bare}.").
-    pub fn song_phrase(&self, talent: &TalentDef) -> Phrase {
-        Phrase::id(format!("song:{}", talent.id))
+    /// A song by its name: `song:<id>`, its id in `data/rules/songs.toml` ("You sing a
+    /// {song:bare}.").
+    pub fn song_phrase(&self, id: &str) -> Phrase {
+        Phrase::id(format!("song:{id}"))
     }
 
     /// A birth sign by its name: `sign:<element>.<animal>` ("the year of the {sign:bare}").

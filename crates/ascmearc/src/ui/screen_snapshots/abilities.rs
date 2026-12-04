@@ -363,9 +363,9 @@ cases! {
         keys: Some("Down Down Down Down"),
         ..BASE
     },
-    // A bard past level 40 with too little mana (#244): Throw your voice aimed at a place, Inspire
-    // greyed out for inspiration (a song costs one thing, #870), the Lullaby for mana (#873),
-    // Music no row (read by rules).
+    // A bard past level 40 with too little mana (#244): Throw your voice aimed at a place; the
+    // songs under Skills in Music's place (#2792), Inspire greyed out for inspiration (a song
+    // costs one thing, #870), the Lullaby for mana (#873) once Music reaches 50.
     abilities_menu_bard: Case {
         name: "abilities-menu-bard",
         character: Some("human,female,bard"),

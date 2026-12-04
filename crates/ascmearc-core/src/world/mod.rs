@@ -1098,6 +1098,8 @@ impl World {
         // `familiar.rs`), before the story knows them.
         world.bring_companion();
         world.bring_familiar();
+        // Music's songs bring the pools they are paid in (Inspire's inspiration).
+        world.hold_song_pools();
         // A vowed class's god thinks a little well of them from the start (`faith/piety.rs`).
         world.vow();
         world.settle_in();
@@ -1487,6 +1489,8 @@ impl World {
         self.keep_hp_within_max(self.state.player);
         self.keep_mana_within_max(self.state.player);
         self.keep_resources_within_max(self.state.player);
+        // A song newly sung brings the pool it is paid in (`world/skills/song.rs`).
+        self.hold_song_pools();
         self.burden_news(burden);
         self.quest_news(&quests);
         // Acting (not waiting or searching, `Spent::Search`) under a load that slows the player
@@ -1672,6 +1676,7 @@ impl World {
             Action::Ask { dir, topic } => return self.ask(*dir, topic, events),
             Action::Steal(dir) => return self.steal(*dir),
             Action::Tame(dir) => return self.start_tame(*dir),
+            Action::Sing(id) => return self.sing(id, events),
             Action::Intimidate(at) => return self.intimidate(*at, events),
             Action::ThrowVoice(at) => return self.throw_voice(*at, events),
             Action::Order(command) => return self.order(*command, events),

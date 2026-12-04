@@ -2,7 +2,8 @@
 
 Some [skills](skills.md) do more than add to a roll: they let you do something. This page explains those
 uses: staying unnoticed, stealing, feinting, threatening, treating wounds and
-poison, making arrows, whittling a better bow, and foraging for food. Most are used from the
+poison, making arrows, whittling a better bow, and foraging for food. Music's songs are on
+[Songs](abilities.md#songs), and taming a beast with Handle animal on [Companions](companions.md#taming). Most are used from the
 [abilities menu](abilities.md) (`a`); a feint comes with your attacks. Where a section says "the benefits table", it means the table under
 [What skills give](skill-benefits.md).
 

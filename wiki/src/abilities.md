@@ -72,11 +72,11 @@ you never choose them, they work by themselves as you fight. They have their own
 - **Skill uses**: a [skill](skills.md) that lets you do something puts its ability in the menu,
   in the skill's place among the Skills, once you are trained in it. These are **Disarm a trap**,
   **Listen at a door**, **Pick lock**, **Steal**, **Intimidate**, **Heal**, **Wedge a door**,
-  **Forage**, **Tame**, and the professions' rows (**Metalcraft…**, **Woodcraft…**,
+  **Forage**, **Tame**, the [songs](#songs) (Music's), and the professions' rows (**Metalcraft…**, **Woodcraft…**,
   **Jewelcraft…**). Bluff has no row: you [feint](skill-uses.md#feinting) as you attack. How each works is on [Using your skills](skill-uses.md), or on the page the
   table's last column links. A skill whose use is not in the game yet is listed too, greyed out
   (`not usable yet`).
-- **[Class abilities](classes.md#levels)** ([Rage](abilities.md#ability-rage), [War cry](abilities.md#ability-war-cry), [Charge](abilities.md#ability-charge), [Lullaby](abilities.md#ability-lullaby), [Cackle](abilities.md#ability-cackle), [Veteran's wind](abilities.md#ability-veterans-wind), [Lay on hands](abilities.md#ability-lay-on-hands), [Smite](abilities.md#ability-smite), [Holy radiance](abilities.md#ability-holy-radiance),
+- **[Class abilities](classes.md#levels)** ([Rage](abilities.md#ability-rage), [War cry](abilities.md#ability-war-cry), [Charge](abilities.md#ability-charge), [Cackle](abilities.md#ability-cackle), [Veteran's wind](abilities.md#ability-veterans-wind), [Lay on hands](abilities.md#ability-lay-on-hands), [Smite](abilities.md#ability-smite), [Holy radiance](abilities.md#ability-holy-radiance),
   [Step of the wind](abilities.md#ability-step-of-the-wind), [Stunning strike](abilities.md#ability-stunning-strike), [Roundhouse](abilities.md#ability-roundhouse), [Stillness](abilities.md#ability-stillness), [Quivering palm](abilities.md#ability-quivering-palm), [Consecrate](abilities.md#ability-consecrate), [Sanctuary](abilities.md#ability-sanctuary), [Knock](abilities.md#ability-knock)) come
   from your [class](classes.md)'s level table (see [Classes](classes.md#levels)). Each is under Class from the level that brings
   it.
@@ -123,7 +123,7 @@ you never choose them, they work by themselves as you fight. They have their own
     holds on 12 or more, so it flees 38 % of the time. At Intimidate 100 it flees 90 %.
   - A roar with nobody near is still a roar: the turn, the rage, and the noise are spent.
   - Every cry trains Intimidate.
-- **[Inspire](abilities.md#ability-inspire)** and the **[Lullaby](abilities.md#ability-lullaby)**, the [bard](class-bard.md)'s at levels 9 and 20, are songs: see [Songs](#songs) below.
+- **[Inspire](abilities.md#ability-inspire)** and the **[Lullaby](abilities.md#ability-lullaby)** are songs, the uses of the Music skill: see [Songs](#songs) below.
 - **Allies** ([Come to heel](abilities.md#ability-heel), [Hold here](abilities.md#ability-hold), [Set on](abilities.md#ability-set-on)): once a creature fights on your side (a druid's call, a
   ranger's companion; see [Allies](allies.md)), the Allies group appears. Its three orders tell every ally of
   yours on the level what to do at once:
@@ -143,8 +143,15 @@ you never choose them, they work by themselves as you fight. They have their own
 
 ## Songs
 
-A [bard](class-bard.md) sings two songs, both from the menu under Class: **[Inspire](abilities.md#ability-inspire)**, sung to yourself, and the
+Anyone trained in [Music](skills.md#skill-music) can sing, whatever their class. There are two songs, both
+in the menu under Skills, in Music's place: **[Inspire](abilities.md#ability-inspire)**, sung to yourself, and the
 **[Lullaby](abilities.md#ability-lullaby)**, sung against your foes.
+
+- **Who sings what.** Inspire is yours as soon as you are trained in Music. The Lullaby needs
+  Music 50. A [bard](class-bard.md) starts with a lot of Music and only makes the songs better (below);
+  an [aristocrat](class-aristocrat.md) sometimes starts with a little, and anyone else can be trained in it later.
+- **Inspiration comes with Inspire.** From the moment you can sing Inspire you hold
+  [inspiration](inspiration.md), starting empty. Your own kills fill it.
 
 - **Price.** Each song costs one thing. Inspire costs 3 [inspiration](resources.md#resource-inspiration), and the Lullaby 6 [mana](mana.md#spending-it). With
   less, the song is greyed out ("not enough inspiration", "you have too little mana"), and choosing
@@ -163,7 +170,9 @@ A [bard](class-bard.md) sings two songs, both from the menu under Class: **[Insp
   peaceful creatures only hear it. There is no level cut: a troll checks as a kobold does, only
   with more nerve. A song with nobody to hear it is still sung: its price and its time are spent,
   and the noise is made.
-- **[Virtuoso](class-bard.md#talent-virtuoso)** (the bard's at 30): every song costs nothing at all and brings one degree more.
+- **The bard makes songs better.** [Rousing song](class-bard.md#talent-rousing-song) (level 18) makes Inspire cost 2
+  inspiration instead of 3.
+  [Virtuoso](class-bard.md#talent-virtuoso) (level 60) goes further: every song costs nothing at all and brings one degree more.
   Inspire also lifts you higher: [greatly inspired](status-list.md#status-inspired-greatly) (+2 to hit and +2 [Dodge](combat.md#defence), 10 minutes a degree)
   instead of [inspired](status-list.md#status-inspired) (+1 and +1, 5 minutes a degree).
 

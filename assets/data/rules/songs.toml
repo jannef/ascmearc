@@ -1,0 +1,51 @@
+# Songs (#870, #873, #2792; Music): the Music skill's uses, chosen from the abilities menu (`a`),
+# listed in Music's place among the skills (`sing:<id>` in replays).
+#
+# Whoever is trained in Music (skills/: the skill with the `song_degrees` benefit) sings every song
+# below whose `least` their Music has reached, whatever their class; and holds the resource a song
+# they may sing is paid in from then on (Inspire's inspiration, resources.toml, at its start: their
+# own kills build it). A class only enhances a song, by talents (talents/: the bard's Rousing song
+# makes Inspire cheaper, Virtuoso makes every song free and a degree greater).
+#
+# A song is sung aloud (heard as a voice, louder than a chat, noise.rs's SONG_NOISE) for the time of
+# a `song` (actions.toml), refused on the overworld and while Silenced (its `blocks`), and trains
+# Music (skills/music.toml's `song` mark) and Presence. It costs ONE thing, no cooldown: the cost is
+# the price. Music adds degrees to every song and difficulty to a song against its hearers
+# (skills/music.toml).
+#
+# [[song]]
+#   id           the song: its name in other languages is the lexicon's `ability:<id>`, its words
+#                `song:<id>` ("You sing a lullaby.")
+#   name, description
+#   least        the Music it asks for (0, the default: trained at all; at most 200)
+#   on           "self": the singer suffers `status`; "hearers": each hostile creature that hears it
+#                rolls `check` (a stat) against `difficulty` (0 to 30) plus the singer's Music's song
+#                craft, and failed, suffers `status`
+#   status       a status (status/), at `severity` degrees (default 1, 1 to 10) plus the singer's
+#                Music's song degrees, at most the status's `max`
+#   resource, cost   what it costs: `cost` (1 to 100) of an alternative `resource`, unusable while
+#                short; or
+#   mana         `mana` (1 to 100), unusable while short or while a status blocks casting
+
+# A song to yourself: a while surer to hit and quicker to dodge. Paid in inspiration.
+[[song]]
+id = "inspire"
+name = "Inspire"
+description = "Sing yourself to courage, paid in inspiration, which your own kills build and time wears away: a while surer to hit and quicker to dodge, longer the better you sing."
+on = "self"
+status = "inspired"
+resource = "inspiration"
+cost = 3
+
+# A slow song for your foes: those that hear it and fail grow drowsy. Paid in mana, and asks for
+# Music 50.
+[[song]]
+id = "lullaby"
+name = "Lullaby"
+description = "A slow song for those who mean you harm, paid in mana: every foe that hears it and cannot shake it off grows drowsy, slow in all it does, a while."
+least = 50
+on = "hearers"
+status = "drowsy"
+mana = 6
+check = "willpower"
+difficulty = 13

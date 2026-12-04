@@ -1,10 +1,11 @@
 [[skill]]
 id = "music"
 name = "Music"
-description = "Singing: how far your songs carry into a heart, and how long they stay there."
+description = "Singing: the songs you sing, how far they carry into a heart, and how long they stay there."
 kind = "rules"
 mark = [{ on = "song", chance = 100 }]
-# A song's degrees (the bard's songs): one more at 50 and at 100,
+# Its uses are the songs (rules/songs.toml, #2792): whoever is trained in it sings each song whose
+# `least` their Music has reached, from the abilities menu. A song's degrees: one more at 50 and at 100,
 # then one more for every 100 past it, up to what the status takes. And how hard those who hear a
 # song against them find it to resist: +4 to the check's difficulty at 100, +8 at 200.
 benefit = [
