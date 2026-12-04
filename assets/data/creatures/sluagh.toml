@@ -23,6 +23,8 @@ stats = { strength = 26, dexterity = 24, toughness = 26, intelligence = 27, will
 base_hp = 64
 # The host out of the night: it falls hard on the unwary.
 skills = { initiative = 60 }
+# It falls one step harder than anyone on the unwary (thief design §8.4).
+sneak = 1
 natural = { defence = 6, protection = 0, name = "insubstantial form", body = "none" }
 incorporeal = { wall_defence = 6 }
 resist = { slashing = 50, piercing = 50, bludgeoning = 50, cold = 50 }

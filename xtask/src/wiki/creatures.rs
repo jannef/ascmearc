@@ -50,6 +50,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("creature-signs.md", creature_signs),
     ("creature-spells.md", creature_spells),
     ("creature-auras.md", creature_auras),
+    ("creature-initiative.md", creature_initiative),
     ("creature-surprise.md", creature_surprise),
     ("creature-senses.md", creature_senses),
     ("creature-size.md", creature_size),
@@ -1453,26 +1454,17 @@ pub(super) fn creature_size(content: &Content) -> String {
     by_family(content, &out)
 }
 
-/// The creatures with a craft for surprise, by name: their Initiative (the points it adds to
-/// their own check and the share of the dear action's extra time it spares), their Spot against
-/// slipping past, and whether they lurk; each read through the rules' own `Actor::skill_effect`.
-/// Every creature sneak-attacks as the player does (`surprise::surprise_rules`).
-pub(super) fn creature_surprise(content: &Content) -> String {
+/// The creatures with an Initiative of their own, by name: the points it adds to their own
+/// check and the share of the dear action's extra time it spares, each read through the rules'
+/// own `Actor::skill_effect`. Their other craft is [`creature_surprise`].
+pub(super) fn creature_initiative(content: &Content) -> String {
     let mut out = String::from(
-        "| Creature | Initiative | To keep wits | Extra time spared | Spot | Against slipping \
-         past | Lurks |\n\
-         |---|---:|---:|---:|---:|---:|:---:|\n",
+        "| Creature | Initiative | To keep wits | Extra time spared |\n\
+         |---|---:|---:|---:|\n",
     );
-    let value = |c: &CreatureDef, skill: &str| {
-        (content.skill_id(skill)).map_or(0, |s| c.skills.value(s).unwrap_or(0))
-    };
-    let points = |n: i32| match n {
-        0 => "-".to_string(),
-        n => signed(n),
-    };
     for (id, c) in listed(content) {
-        let (initiative, spot) = (value(c, "initiative"), value(c, "spot"));
-        if initiative == 0 && spot == 0 && !c.lurks {
+        let initiative = skill_value(content, c, "initiative");
+        if initiative == 0 {
             continue;
         }
         let actor = bare(content, id);
@@ -1481,22 +1473,63 @@ pub(super) fn creature_surprise(content: &Content) -> String {
             0 => "-".to_string(),
             n => format!("{n}%"),
         };
-        let shown = |v: u16| match v {
+        let _ = writeln!(
+            out,
+            "| {} | {initiative} | {} | {spared} |",
+            link(Term::Creature, &c.id, &capital(&c.name)),
+            points(effect(Effect::Initiative)),
+        );
+    }
+    out
+}
+
+/// The creatures with a craft for surprise besides Initiative ([`creature_initiative`]), by
+/// name: their Spot against slipping past (read through `Actor::skill_effect`), whether they
+/// lurk, and their sneak multiplier when their own `sneak` raises it. Every creature
+/// sneak-attacks as the player does (`surprise::surprise_rules`).
+pub(super) fn creature_surprise(content: &Content) -> String {
+    let mut out = String::from(
+        "| Creature | Spot | Against slipping past | Lurks | Sneak attack |\n\
+         |---|---:|---:|:---:|:---:|\n",
+    );
+    // Everyone's sneak multiplier, which a creature's own `sneak` adds to.
+    let everyone = content.surprise().map_or(1, |r| r.multiplier);
+    for (id, c) in listed(content) {
+        let spot = skill_value(content, c, "spot");
+        if spot == 0 && !c.lurks && c.sneak == 0 {
+            continue;
+        }
+        let actor = bare(content, id);
+        let shown = match spot {
             0 => "-".to_string(),
             v => v.to_string(),
         };
+        let sneak = match c.sneak {
+            0 => "-".to_string(),
+            n => format!("×{}", everyone.saturating_add(n)),
+        };
         let _ = writeln!(
             out,
-            "| {} | {} | {} | {spared} | {} | {} | {} |",
+            "| {} | {shown} | {} | {} | {sneak} |",
             link(Term::Creature, &c.id, &capital(&c.name)),
-            shown(initiative),
-            points(effect(Effect::Initiative)),
-            shown(spot),
-            points(effect(Effect::Spot)),
+            points(actor.skill_effect(content, Effect::Spot)),
             yes(c.lurks),
         );
     }
     out
+}
+
+/// Creature `c`'s value in skill `skill` (0 untrained).
+fn skill_value(content: &Content, c: &CreatureDef, skill: &str) -> u16 {
+    (content.skill_id(skill)).map_or(0, |s| c.skills.value(s).unwrap_or(0))
+}
+
+/// Points a skill adds, signed, or "-" for none.
+fn points(n: i32) -> String {
+    match n {
+        0 => "-".to_string(),
+        n => signed(n),
+    }
 }
 
 /// A pace in percent of the normal as a factor: "four times" for 400, else "×1.5".
