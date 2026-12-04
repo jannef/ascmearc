@@ -43,7 +43,8 @@ your [stance](stances.md#stances), and your state. A pit (13) is easy to step ro
 trap (18) hard. Nothing is certain at the middle of the range, but a trap far below your dodge
 never catches you, and one far above it always does.
 
-How often you step past each trap, by your dodge:
+How often you step past each trap, by your dodge. Add what Dodging gives this check to your
+dodge before you read the table: both count the same.
 
 {{#include generated/trap-avoid.md}}
 
