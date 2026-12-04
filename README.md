@@ -57,8 +57,8 @@ smokes over it all.
 
 | | |
 |---|---|
-| ![The roof of Heretogaburg in heavy rain: grey flagstones streaked with rain, the dead standing about, the stair tower lit by a lantern below](docs/screenshots/heretogaburg-roof.png) | ![A wizard at the edge of a grass fire in the morning: a patch of grassland burns in tiny flame glyphs with a glowing edge, green grass, a pond, and bushes all around](docs/screenshots/fire-grass.png) |
-| The roof of Heretogaburg, in the rain that never stops there. | A wizard's Burning hands sets the grass alight. |
+| ![The roof of Heretogaburg in heavy rain: grey flagstones streaked with rain, the dead standing about, the stair tower lit by a lantern below](docs/screenshots/heretogaburg-roof.png) | ![A wizard casts Burning hands into the grass in the morning and walks away; the fire spreads into a ring of flame glyphs with a glowing edge around a dark burnt-out middle](docs/screenshots/fire-grass.gif) |
+| The roof of Heretogaburg, in the rain that never stops there. | A wizard's Burning hands sets the grass alight, and the fire spreads. |
 | ![Cēaptūn's market square at seven in the evening: torches and braziers light the square, the lanes beyond fade into the dark](docs/screenshots/ceaptun-night.png) | ![The fire drake breathes fire across its lava hall](docs/screenshots/fire-drake.png) |
 | Cēaptūn's square at dusk. | The fire drake breathes. |
 | ![Ælfhām, the fey hall under the mound, in its pale light](docs/screenshots/aelfham.png) | ![A knot of skeletons meets you on the road at night](docs/screenshots/overworld-encounter.png) |
