@@ -128,13 +128,23 @@ jobs:
             echo "abc=$(hits '^(tools/abc-oracle|crates/ascmearc-score|assets/music|tests/music/abcjs)/|^xtask/src/(abc_oracle|main)\.rs$')"
           } >> "$GITHUB_OUTPUT"
 
-  # The job's name is a required check of main's branch protection: renaming it means updating
-  # the protection in the same step.
-  linux:
-    name: Linux (fmt, clippy, test)
+  # The tests in parallel shards (#CI-speed): each shard builds what one whole `cargo test` builds
+  # (the same packages, so the same features and the same binaries) and runs a part of the tests
+  # by name (`.github/scripts/test-shard.sh`, which says how every test runs at least once).
+  # `rest` also runs fmt and clippy; `music` is the music check (the golden hashes), which needs
+  # xtask in release and nothing of the test build. The `Linux (fmt, clippy, test)` job below
+  # gathers them under the required check's name.
+  linux-shard:
+    name: Linux test (${{ matrix.shard }})
     needs: changes
     if: ${{ !cancelled() && !inputs.update_golden && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [core-1, core-2, engine, rest, music]
+    env:
+      PACKAGES: ${{ needs.changes.outputs.packages || '--workspace' }}
     steps:
       - uses: actions/checkout@v5
       - name: Install system dependencies
@@ -143,34 +153,81 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             pkg-config libwayland-dev libxkbcommon-dev \
             mesa-vulkan-drivers libvulkan1 libasound2-dev
+      - name: Runner
+        run: |
+          nproc
+          lscpu | grep 'Model name' || true
       - name: Install pinned toolchain
         run: rustup toolchain install
+      # The test shards build the same dependencies: one cache, saved by `rest` (which also has
+      # clippy's). The music check builds them in release: a cache of its own.
       - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ${{ matrix.shard == 'music' && 'music' || 'linux' }}
+          save-if: ${{ matrix.shard == 'rest' || matrix.shard == 'music' }}
       - name: Format
+        if: matrix.shard == 'rest'
         run: cargo fmt --all --check
       # Clippy and the tests cover `needs.changes.outputs.packages`: the whole workspace, or on a
       # pull request the crates it can affect (`none`: both are skipped).
       - name: Clippy
-        if: needs.changes.outputs.packages != 'none'
+        if: matrix.shard == 'rest' && needs.changes.outputs.packages != 'none'
         run: cargo clippy $PACKAGES --all-targets --locked -- -D warnings
-        env:
-          PACKAGES: ${{ needs.changes.outputs.packages || '--workspace' }}
       # Plain `cargo test`, not nextest: nextest runs every test in a process of its own, and each
       # re-parses the shared content, so the step took 21 min against about 13.5 (#1612).
       - name: Test
-        if: needs.changes.outputs.packages != 'none'
-        run: cargo test $PACKAGES --locked
+        if: matrix.shard != 'music' && needs.changes.outputs.packages != 'none'
+        run: .github/scripts/test-shard.sh "$SHARD"
         env:
-          PACKAGES: ${{ needs.changes.outputs.packages || '--workspace' }}
+          SHARD: ${{ matrix.shard }}
           # insta lists every snapshot file a test reads here, for the orphan check (#1537).
-          INSTA_SNAPSHOT_REFERENCES_FILE: ${{ runner.temp }}/insta-references.txt
+          INSTA_SNAPSHOT_REFERENCES_FILE: ${{ runner.temp }}/insta-references-${{ matrix.shard }}.txt
           # The engine's renderer tests draw on Mesa's software Vulkan (lavapipe), and fail
           # rather than pass unrun when there is no adapter (`renderer/tests.rs`).
           WGPU_BACKEND: vulkan
           ASCMEARC_GPU_TESTS: required
+      - uses: actions/upload-artifact@v4
+        if: matrix.shard != 'music' && needs.changes.outputs.packages != 'none'
+        with:
+          name: insta-references-${{ matrix.shard }}
+          path: ${{ runner.temp }}/insta-references-${{ matrix.shard }}.txt
+          if-no-files-found: ignore
+          retention-days: 1
+      # The built-in pieces as the game loads them, and their golden hashes made on macOS: the
+      # same bits here (docs/design/music.md §15.6, docs/dev/music.md "The check"). In release:
+      # the renders take about a minute. Run when xtask's crates may have changed (every music,
+      # synth, score, core, and assets change reaches xtask; an assets or tests change runs all).
+      - name: The music check (golden hashes)
+        if: matrix.shard == 'music' && (needs.changes.outputs.packages == '' || contains(needs.changes.outputs.packages, '--workspace') || contains(needs.changes.outputs.packages, '-p xtask '))
+        run: cargo run --release --package xtask -- music --check
+
+  # The job's name is a required check of main's branch protection: renaming it means updating
+  # the protection in the same step. It passes when every shard above passed, and checks that
+  # every committed snapshot file was read by some shard's tests.
+  linux:
+    name: Linux (fmt, clippy, test)
+    needs: [changes, linux-shard]
+    if: ${{ !cancelled() && !inputs.update_golden && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every shard passed
+        if: needs.linux-shard.result != 'success'
+        run: |
+          echo "::error::A test shard did not pass: ${{ needs.linux-shard.result }}"
+          exit 1
+      - uses: actions/checkout@v5
+        if: needs.changes.outputs.packages != 'none'
+      - uses: actions/download-artifact@v4
+        if: needs.changes.outputs.packages != 'none'
+        with:
+          pattern: insta-references-*
+          path: ${{ runner.temp }}/insta
+          merge-multiple: true
       - name: No orphan snapshot files
         if: needs.changes.outputs.packages != 'none'
-        run: .github/scripts/orphan-snapshots.sh "$RUNNER_TEMP/insta-references.txt" $CRATE_DIRS
+        run: |
+          cat "$RUNNER_TEMP"/insta/*.txt > "$RUNNER_TEMP/insta-references.txt" 2>/dev/null || true
+          .github/scripts/orphan-snapshots.sh "$RUNNER_TEMP/insta-references.txt" $CRATE_DIRS
         env:
           CRATE_DIRS: ${{ needs.changes.outputs.crate_dirs }}
 
@@ -204,13 +261,6 @@ jobs:
       # (`--strict fi`; docs/dev/localization.md "The checker").
       - name: The language files are sound
         run: cargo xtask lang --check --strict fi
-      # The built-in pieces as the game loads them, and their golden hashes made on macOS: the
-      # same bits here (docs/design/music.md §15.6, docs/dev/music.md "The check"). In release:
-      # the renders take about a minute. Run when xtask's crates may have changed (every music,
-      # synth, score, core, and assets change reaches xtask; an assets or tests change runs all).
-      - name: The music check (golden hashes)
-        if: needs.changes.outputs.packages == '' || contains(needs.changes.outputs.packages, '--workspace') || contains(needs.changes.outputs.packages, '-p xtask ')
-        run: cargo run --release --package xtask -- music --check
       # The player wiki (wiki/, mdBook): its tables are generated here from the game data (they are
       # not committed), the book must build, and every link in it must lead to a page and anchor.
       - name: Install mdBook
@@ -382,12 +432,10 @@ jobs:
 
   # The web build played in headless Chromium (#2234): a run made, five turns, a reload and Quit
   # both resumed (`xtask/web-smoke.mjs`; docs/dev/cli.md "Web smoke test"). After `web`, from its
-  # artifact, so on pushes to main (and manual runs) only, never on PRs. Non-blocking for now: it is not a required check, and a
-  # failure leaves the run green. WebGPU on SwiftShader (no GPU on the runner). It runs the
-  # one command `cargo xtask web-smoke` runs (the script serves the build), without building xtask.
-  # Then the engine's web host (#2227; docs/dev/cli.md "The engine's web host"), whatever the
-  # game's run did: `cargo xtask engine-web` builds its example, and `xtask/engine-web-smoke.mjs`
-  # drives it as `cargo xtask engine-web-smoke` does.
+  # artifact, so on pushes to main (and manual runs) only, never on PRs. Non-blocking for now: it
+  # is not a required check, and a failure leaves the run green. WebGPU on SwiftShader (no GPU on
+  # the runner). It runs the one command `cargo xtask web-smoke` runs (the script serves the
+  # build), without building xtask.
   web-smoke:
     name: Web smoke test (headless Chromium)
     needs: web
@@ -410,27 +458,45 @@ jobs:
           node xtask/web-smoke.mjs "$(command -v google-chrome)" target/web \
             target/xtask/web-smoke.png "$RUNNER_TEMP/web-smoke-profile" 2>&1 | tee target/xtask/web-smoke-output.txt
           exit "${PIPESTATUS[0]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-smoke
+          path: target/xtask/
+          if-no-files-found: ignore
+
+  # The engine's web host (#2227; docs/dev/cli.md "The engine's web host") in headless Chromium:
+  # `cargo xtask engine-web` builds its example, and `xtask/engine-web-smoke.mjs` drives it as
+  # `cargo xtask engine-web-smoke` does. When the web build runs, beside it (it needs nothing of
+  # it), and non-blocking as the game's web smoke test is.
+  engine-web-smoke:
+    name: Engine web host smoke test (headless Chromium)
+    needs: changes
+    if: ${{ !cancelled() && ((github.event_name == 'push' && needs.changes.outputs.web != 'false') || (github.event_name == 'workflow_dispatch' && !inputs.update_golden)) }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # The script needs Node's built-in WebSocket (22 or later).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       # xtask builds the engine's audio output for `sfx --play`: cpal needs ALSA's headers.
       - name: Install system dependencies
-        if: ${{ !cancelled() }}
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev
       - name: Install pinned toolchain
-        if: ${{ !cancelled() }}
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
-        if: ${{ !cancelled() }}
       # As the `web` job installs them: the engine's page is built as the game's is.
       - name: Install wasm-bindgen-cli
-        if: ${{ !cancelled() }}
         run: |
           version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
           if ! wasm-bindgen --version 2>/dev/null | grep -q " $version\$"; then
             cargo install wasm-bindgen-cli --version "$version" --locked
           fi
       - name: Install binaryen
-        if: ${{ !cancelled() }}
         run: |
           version=133
           archive="binaryen-version_${version}-x86_64-linux.tar.gz"
@@ -439,10 +505,8 @@ jobs:
           tar -xzf "$archive"
           echo "$PWD/binaryen-version_${version}/bin" >> "$GITHUB_PATH"
       - name: Build the engine's web host
-        if: ${{ !cancelled() }}
         run: cargo xtask engine-web
       - name: Drive the engine's web host
-        if: ${{ !cancelled() }}
         run: |
           mkdir -p target/xtask
           node xtask/engine-web-smoke.mjs "$(command -v google-chrome)" target/engine-web \
@@ -451,7 +515,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: web-smoke
+          name: engine-web-smoke
           path: target/xtask/
           if-no-files-found: ignore
 
