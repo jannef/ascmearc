@@ -1,6 +1,6 @@
 //! The lands of the overworld's local areas (`assets/data/lands.toml`; docs/dev/overworld.md):
 //! for each [`Landscape`] with a local area of its own, the generator that grows it and its
-//! numbers: how much of it is wooded, the chances of a pond, a brook, and ruins, the deer, the
+//! numbers: its levels of the world fields (where woods, pines, rock, and pools stand), the chances of a pond, a brook, and ruins, the deer, the
 //! wild beast, and the glade kept clear around the middle. `mapgen/local/` builds by them.
 //!
 //! Every land has a table, and only lands: a road cell is made as the land of most of its
@@ -51,12 +51,40 @@ pub struct Beast {
     pub count: (i32, i32),
 }
 
+/// A land's level of each world field (`mapgen/local/noise.rs`, docs/design/level-generators.md
+/// §7.2), from 0 to 1000: where the field rises above it, the class it stands for (1000: never).
+/// Near a side the levels blend halfway towards the neighbor's, so the classes run on across.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FieldLevels {
+    /// Woods above it.
+    pub canopy: i32,
+    /// Young stands of pines above it (leafy trees below).
+    pub age: i32,
+    /// Rock (crags) above it.
+    pub height: i32,
+    /// Standing water (pools) above it.
+    pub wetness: i32,
+}
+
+impl FieldLevels {
+    /// Each level `f` of `self` and `other`'s together, in a field-by-field fold.
+    pub fn zip(self, other: Self, f: impl Fn(i32, i32) -> i32) -> Self {
+        Self {
+            canopy: f(self.canopy, other.canopy),
+            age: f(self.age, other.age),
+            height: f(self.height, other.height),
+            wetness: f(self.wetness, other.wetness),
+        }
+    }
+}
+
 /// One land: its generator and its numbers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LandDef {
     pub kind: LandKind,
-    /// Permille of the land under woods (blended towards the neighbors' near each side).
-    pub wood_share: i32,
+    /// Its levels of the world fields.
+    pub levels: FieldLevels,
     /// Percent chance of a pond.
     pub pond: u32,
     /// Percent chance of a brook, where no river runs beside the area.
@@ -85,16 +113,24 @@ impl Lands {
 
 impl Default for Lands {
     fn default() -> Self {
-        let land = |kind, wood_share, (pond, brook, ruins), deer, glade| LandDef {
-            kind,
-            wood_share,
-            pond,
-            brook,
-            ruins,
-            deer,
-            beast: None,
-            glade,
-        };
+        let land =
+            |kind, [canopy, age, height, wetness]: [i32; 4], (pond, brook, ruins), deer, glade| {
+                LandDef {
+                    kind,
+                    levels: FieldLevels {
+                        canopy,
+                        age,
+                        height,
+                        wetness,
+                    },
+                    pond,
+                    brook,
+                    ruins,
+                    deer,
+                    beast: None,
+                    glade,
+                }
+            };
         let beast = |creature: &str| {
             Some(Beast {
                 creature: creature.to_string(),
@@ -102,21 +138,57 @@ impl Default for Lands {
             })
         };
         let lands = [
-            land(LandKind::Plains, 30, (25, 10, 15), (0, 1), (4, 6)),
-            land(LandKind::Grassland, 110, (45, 25, 15), (1, 2), (4, 6)),
+            land(
+                LandKind::Plains,
+                [810, 675, 880, 1000],
+                (25, 10, 15),
+                (0, 1),
+                (4, 6),
+            ),
+            land(
+                LandKind::Grassland,
+                [720, 715, 920, 1000],
+                (45, 25, 15),
+                (1, 2),
+                (4, 6),
+            ),
             LandDef {
                 beast: beast("boar"),
-                ..land(LandKind::Forest, 700, (25, 35, 15), (0, 2), (7, 10))
+                ..land(
+                    LandKind::Forest,
+                    [405, 590, 900, 1000],
+                    (25, 35, 15),
+                    (0, 2),
+                    (7, 10),
+                )
             },
             LandDef {
                 beast: beast("lynx"),
-                ..land(LandKind::DenseForest, 840, (15, 25, 10), (0, 1), (6, 8))
+                ..land(
+                    LandKind::DenseForest,
+                    [320, 445, 900, 1000],
+                    (15, 25, 10),
+                    (0, 1),
+                    (6, 8),
+                )
             },
             LandDef {
                 beast: beast("badger"),
-                ..land(LandKind::Hills, 60, (15, 25, 30), (0, 0), (4, 6))
+                ..land(
+                    LandKind::Hills,
+                    [770, 410, 730, 1000],
+                    (15, 25, 30),
+                    (0, 0),
+                    (4, 6),
+                )
             },
-            land(LandKind::Swamp, 90, (0, 0, 10), (0, 0), (4, 6)),
+            land(
+                LandKind::Swamp,
+                [740, 1000, 1000, 605],
+                (0, 0, 10),
+                (0, 0),
+                (4, 6),
+            ),
         ];
         Self {
             lands: LANDS.into_iter().zip(lands).collect(),
@@ -128,7 +200,7 @@ impl Default for Lands {
 #[serde(deny_unknown_fields)]
 struct LandSpec {
     generator: GeneratorSpec,
-    wood_share: i32,
+    levels: FieldLevels,
     pond: u32,
     brook: u32,
     ruins: u32,
@@ -184,11 +256,18 @@ impl Lands {
                 }
                 Ok(n)
             };
-            if !(0..=1000).contains(&spec.wood_share) {
-                let n = spec.wood_share;
-                return Err(err(format!(
-                    "`{id}.wood_share`: {n} is not a permille from 0 to 1000"
-                )));
+            let l = spec.levels;
+            for (key, n) in [
+                ("canopy", l.canopy),
+                ("age", l.age),
+                ("height", l.height),
+                ("wetness", l.wetness),
+            ] {
+                if !(0..=1000).contains(&n) {
+                    return Err(err(format!(
+                        "`{id}.levels.{key}`: {n} is not a level from 0 to 1000"
+                    )));
+                }
             }
             let beast = match spec.beast {
                 Some(b) => {
@@ -207,7 +286,7 @@ impl Lands {
             };
             let def = LandDef {
                 kind: spec.generator.kind,
-                wood_share: spec.wood_share,
+                levels: spec.levels,
                 pond: percent("pond", spec.pond)?,
                 brook: percent("brook", spec.brook)?,
                 ruins: percent("ruins", spec.ruins)?,
@@ -263,8 +342,9 @@ mod tests {
             .get("data/lands.toml")
             .expect("lands.toml")
             .to_string();
-        let road = "[road]\ngenerator = { kind = \"plains\" }\nwood_share = 0\npond = 0\n\
-                    brook = 0\nruins = 0\ndeer = [0, 0]\nglade = [4, 6]\n";
+        let road = "[road]\ngenerator = { kind = \"plains\" }\npond = 0\n\
+                    brook = 0\nruins = 0\ndeer = [0, 0]\nglade = [4, 6]\n\
+                    levels = { canopy = 0, age = 0, height = 0, wetness = 0 }\n";
         let cut = |land: &str| {
             let start = text.find(&format!("\n[{land}]\n")).expect(land);
             let end = text[start + 2..]
@@ -297,6 +377,10 @@ mod tests {
             (
                 text.replacen("glade = [4, 6]", "glade = [6, 4]", 1),
                 "`plains.glade`",
+            ),
+            (
+                text.replacen("canopy = 810", "canopy = 1810", 1),
+                "`plains.levels.canopy`: 1810 is not a level",
             ),
         ] {
             let mut files = ContentFiles::builtin();

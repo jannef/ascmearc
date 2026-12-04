@@ -1,9 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Welcome to Forest. Press ? for controls.
- Beald, your hound, pads at your heel.
+ Lēof, your hound, pads at your heel.
 
 
 

@@ -56,7 +56,9 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## The overworld
 
 - One overworld per campaign. Every cell with local ground is a local area, made on its first visit and kept. Walking off its edge returns to the overworld cell.
-- How a land's local areas grow, and its numbers (woods, ponds, brooks, ruins, deer, its wild beast, the glade), are data, one table per land: plains, grassland, forest, dense forest, hills, swamp. A road cell is the land of most of its neighbours with the road through it; rivers and lakes have no local area.
+- How a land's local areas grow, and its numbers (its levels of the world fields, ponds, brooks, ruins, deer, its wild beast, the glade), are data, one table per land: plains, grassland, forest, dense forest, hills, swamp. A road cell is the land of most of its neighbours with the road through it; rivers and lakes have no local area.
+- The local areas are cut from one continuous world. Woods, pines, crags, and pools are where world fields (noise over the whole world, sampled at each cell's world position) rise above the land's levels, which blend halfway towards the neighbour's at an edge, so a tree line or a crag line runs on into the next square. A river's or lake's bank wanders and widens by the world position along it.
+- The rim rule: a local area's outermost row and column come only from the world fields and courses (river and lake bands, the brook, the road), never from the area's own draws; no later step (joining pockets, trails) changes them, so a retried attempt never changes an edge. Every side's rim keeps at least three walkable cells.
 - Leaving an outdoor area by its edge, or by the stairs, is refused while hostiles are near. The refusal names no creature and takes no time.
 
 ## Encounters

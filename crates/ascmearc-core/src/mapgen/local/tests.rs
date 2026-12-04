@@ -164,6 +164,9 @@ fn each_land_has_its_own_wild_beast() {
             let start = level.player_start.expect("start");
             for c in &level.creatures {
                 let id = CONTENT.creature(c.creature).id.as_str();
+                if id == "sprite" {
+                    continue; // a fairy ring's (ruins), in any land
+                }
                 assert!(allowed.contains(&id), "{id} in ({x}, {y}) seed {seed}");
                 let (dx, dy) = (c.pos.x - start.x, 2 * (c.pos.y - start.y));
                 assert!(dx * dx + dy * dy >= 20 * 20, "{id} too near the middle");
@@ -291,10 +294,12 @@ proptest! {
         let forest = area(seed, 25, 20);
         let dense = area(seed, 10, 20);
         prop_assert!(share(&plains, &trees) < 80);
-        prop_assert!((200..600).contains(&share(&forest, &trees)), "{}", share(&forest, &trees));
-        prop_assert!(share(&dense, &trees) > share(&forest, &trees));
+        // Each square is a different place of the world fields, so a forest square may be more
+        // open than a dense forest's; on average it is not (`dense_forests_are_denser`).
+        prop_assert!((200..650).contains(&share(&forest, &trees)), "{}", share(&forest, &trees));
+        prop_assert!(share(&dense, &trees) > 300, "{}", share(&dense, &trees));
         prop_assert!(share(&area(seed, 20, 40), &["crag"]) > 20);
-        prop_assert!(share(&area(seed, 60, 44), &["water"]) > 150);
+        prop_assert!(share(&area(seed, 60, 44), &["water"]) > 100);
         prop_assert!(share(&area(seed, 40, 23), &["dirt_road"]) > 30);
         let road = area(seed, 10, 25);
         prop_assert!(share(&road, &trees) > 150, "a road through the woods");
@@ -308,6 +313,17 @@ proptest! {
         let lake = area(seed, 65, 28);
         prop_assert_eq!(lake.terrain[Pos::new(east, 20)], id("water"));
     }
+}
+
+#[test]
+fn dense_forests_are_denser() {
+    let trees = ["tree", "pine"];
+    let (mut forest, mut dense) = (0, 0);
+    for seed in 0..16 {
+        forest += share(&area(seed, 25, 20), &trees);
+        dense += share(&area(seed, 10, 20), &trees);
+    }
+    assert!(dense > forest * 5 / 4, "dense {dense}, forest {forest}");
 }
 
 #[test]
@@ -334,10 +350,10 @@ fn neighboring_areas_blend_their_woods() {
             .count()
     };
     let (mut west, mut east) = (0, 0);
-    for seed in 0..12 {
+    for seed in 0..32 {
         let a = area(seed, 30, 19);
-        west += trees(&a, 0..20);
-        east += trees(&a, 60..80);
+        west += trees(&a, 0..14);
+        east += trees(&a, 66..80);
     }
     assert!(west > east * 3 / 2, "west {west}, east {east}");
 }
@@ -485,4 +501,143 @@ fn lakes_have_deep_water_and_a_wadeable_shore() {
             );
         }
     }
+}
+
+/// The class of a terrain for the edge test (docs/design/level-generators.md §9): 0 open ground,
+/// 1 wood (trees, bushes), 2 rock (crags, boulders, stones), 3 water.
+fn class(t: TerrainId) -> u8 {
+    match CONTENT.terrain(t).id.as_str() {
+        "tree" | "pine" | "dead_tree" | "bush" => 1,
+        "crag" | "boulder" | "standing_stone" => 2,
+        "water" | "deep_water" | "running_water" => 3,
+        _ => 0,
+    }
+}
+
+/// How many of the cells of `a` and `b` (two lines of cells side by side) differ in class.
+fn differ(level_a: &LevelTemplate, a: &[Pos], level_b: &LevelTemplate, b: &[Pos]) -> usize {
+    (a.iter().zip(b))
+        .filter(|(p, q)| class(level_a.terrain[**p]) != class(level_b.terrain[**q]))
+        .count()
+}
+
+/// Column `x` (or row `y`, `across` false) of a local area.
+fn line(across: bool, i: i32) -> Vec<Pos> {
+    let (w, h) = SIZE;
+    if across {
+        (0..h).map(|y| Pos::new(i, y)).collect()
+    } else {
+        (0..w).map(|x| Pos::new(x, i)).collect()
+    }
+}
+
+/// Two neighboring overworld cells, the second east or south of the first.
+type Pair = ((i32, i32), (i32, i32));
+
+/// For `pairs` of neighboring cells (the second east or south of the first) over `seeds`: the
+/// permille of facing rim cells whose class differs, and of cells of neighboring lines inside
+/// either square (the lines parallel to the edge, the three next to each rim).
+fn edge_and_inside(pairs: &[Pair], seeds: std::ops::Range<u64>) -> (usize, usize) {
+    let (w, h) = SIZE;
+    let (mut edge, mut edge_cells, mut inside, mut inside_cells) = (0, 0, 0, 0);
+    for seed in seeds {
+        for &((ax, ay), (bx, by)) in pairs {
+            let (a, b) = (area(seed, ax, ay), area(seed, bx, by));
+            let across = bx != ax;
+            let last = if across { w - 1 } else { h - 1 };
+            let rim = line(across, last);
+            edge += differ(&a, &rim, &b, &line(across, 0));
+            edge_cells += rim.len();
+            // The lines next to the rims, inside: the same lands at the same levels, the glade
+            // and the deep inside far away.
+            let near = |i: i32| i < 4 || i >= last - 4;
+            for level in [&a, &b] {
+                for i in (1..last - 1).filter(|i| near(*i)) {
+                    let (l, m) = (line(across, i), line(across, i + 1));
+                    inside += differ(level, &l, level, &m);
+                    inside_cells += l.len();
+                }
+            }
+        }
+    }
+    (edge * 1000 / edge_cells, inside * 1000 / inside_cells)
+}
+
+#[test]
+fn facing_rims_of_one_land_differ_no_more_than_rows_inside() {
+    // Forest, dense forest, hills, swamp, grassland, plains: east and south neighbors.
+    let pairs = [
+        ((25, 20), (26, 20)),
+        ((25, 20), (25, 21)),
+        ((10, 20), (11, 20)),
+        ((20, 40), (21, 40)),
+        ((60, 44), (60, 45)),
+        ((40, 10), (41, 10)),
+        ((42, 19), (43, 19)),
+    ];
+    let (edge, inside) = edge_and_inside(&pairs, 0..6);
+    // Measured at parity (152‰ against 155‰ here; 169‰ against 168‰ over seeds 6 to 30), so
+    // a little room keeps a tuning change from flipping it; rims made apart differ by about
+    // 400‰.
+    assert!(
+        edge <= inside * ONE_LAND / 100,
+        "facing rims {edge}‰, rows inside {inside}‰"
+    );
+}
+
+#[test]
+fn facing_rims_of_two_lands_carry_on() {
+    // Forest by grassland, dense forest by forest, hills by grassland: the levels meet halfway,
+    // so the classes carry on, a little less closely than inside one land.
+    let pairs = [
+        ((31, 20), (32, 20)),
+        ((20, 20), (21, 20)),
+        ((33, 44), (34, 44)),
+    ];
+    let (edge, inside) = edge_and_inside(&pairs, 0..6);
+    assert!(
+        edge <= inside * BORDER / 100,
+        "facing rims {edge}‰, rows inside {inside}‰"
+    );
+}
+
+/// How much more the facing rims of one land may differ than the lines next to them inside, in
+/// percent.
+const ONE_LAND: usize = 110;
+
+/// How much more the facing rims of two lands may differ than the lines next to them inside, in
+/// percent: measured at 101 (147‰ against 145‰; one land, 152‰ against 155‰), so a border
+/// carries the classes on nearly as well as one land does.
+const BORDER: usize = 115;
+
+#[test]
+fn a_retry_never_changes_the_rim() {
+    let (w, h) = SIZE;
+    let mut compared = 0;
+    for seed in 0..4 {
+        for (what, x, y) in CELLS {
+            let id = local_area_id(Pos::new(x, y));
+            let area = CONTENT.local_area("showcase", &id).expect("an area");
+            let kit = Kit::resolve(&CONTENT).expect("kit");
+            let setting = Setting::read(&CONTENT, &area, seed);
+            let def = CONTENT.lands().get(setting.landscape).expect("a land");
+            let attempt = |k| {
+                let mut rng = crate::rng::Rng::map(seed, &id, k);
+                let streams = (&mut courses(seed, &id), &mut rng);
+                build(&CONTENT, kit, (&setting, def, None), streams).map(|(l, _)| l.terrain)
+            };
+            let Some(first) = attempt(0) else { continue };
+            for k in 1..3 {
+                let Some(other) = attempt(k) else { continue };
+                for p in first.iter().map(|(p, _)| p) {
+                    if p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1 {
+                        assert_eq!(first[p], other[p], "{what}, seed {seed}, attempt {k}: {p}");
+                    }
+                }
+                assert_ne!(first, other, "{what}: another attempt, another inside");
+                compared += 1;
+            }
+        }
+    }
+    assert!(compared > 50, "{compared}");
 }

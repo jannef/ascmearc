@@ -1,10 +1,19 @@
 //! A local area under construction: terrain, the flow of running water, what is placed on it, and
 //! which cells later passes may still change.
+//!
+//! **The rim rule** (docs/design/level-generators.md §7.1): the outermost row and column are made
+//! only from world fields and courses. Courses (a river's or lake's band, the brook, the road) are
+//! laid first; then [`Land::seal_rim`] claims every other rim cell [`Claim::Rim`], and from then
+//! on [`Land::set`] leaves every rim cell as it is: only the field passes write a `Rim` cell
+//! ([`Land::set_by_field`]), each from world fields and hashes of the cell's world coordinates,
+//! never from a draw of the square's stream. So a retry (another attempt's stream) changes the
+//! inside and never the edge, and the join, trails, and ruins never reach it.
 
 use super::kit::Kit;
+use super::noise::World;
 use crate::content::{Content, CreatureSpawn, Flow, LightId, TerrainId};
 use crate::door::Lock;
-use crate::geom::{Dir, Pos};
+use crate::geom::Pos;
 use crate::grid::Grid;
 use crate::magic::LootCell;
 use crate::object::Stack;
@@ -21,12 +30,18 @@ pub(super) enum Claim {
     Clear,
     /// Laid for good: water, roads, ruins.
     Fixed,
+    /// On the rim, not laid by a course: only the field passes write it.
+    Rim,
 }
 
 #[derive(Clone, Debug)]
 pub(super) struct Land<'a> {
     pub content: &'a Content,
     pub kit: Kit,
+    /// Where the square lies in the world, for world fields and hashes.
+    pub world: World,
+    /// Whether the rim is sealed ([`Land::seal_rim`]).
+    sealed: bool,
     /// The area's own ground.
     pub ground: TerrainId,
     pub terrain: Grid<TerrainId>,
@@ -47,10 +62,18 @@ pub(super) struct Land<'a> {
 }
 
 impl<'a> Land<'a> {
-    pub fn new(content: &'a Content, kit: Kit, ground: TerrainId, width: i32, height: i32) -> Self {
+    pub fn new(
+        content: &'a Content,
+        kit: Kit,
+        world: World,
+        ground: TerrainId,
+        (width, height): (i32, i32),
+    ) -> Self {
         Self {
             content,
             kit,
+            world,
+            sealed: false,
             ground,
             terrain: Grid::new(width, height, ground),
             under: BTreeMap::new(),
@@ -93,9 +116,47 @@ impl<'a> Land<'a> {
         self.claim.get(p).copied().unwrap_or(Claim::Fixed)
     }
 
+    /// Whether `p` is a rim cell no step but the field passes may change any more.
+    fn kept(&self, p: Pos) -> bool {
+        self.sealed && self.on_edge(p)
+    }
+
+    /// Claims every rim cell no course has laid [`Claim::Rim`]; from now on only
+    /// [`Land::set_by_field`] changes a rim cell, and only a `Rim` one.
+    pub fn seal_rim(&mut self) {
+        for p in self
+            .cells()
+            .filter(|p| self.on_edge(*p))
+            .collect::<Vec<_>>()
+        {
+            if self.claim(p) != Claim::Fixed {
+                self.claim.set(p, Claim::Rim);
+            }
+        }
+        self.sealed = true;
+    }
+
     /// Sets the terrain of `p` (dropping a flow it no longer has); a feature or a door laid on
-    /// plain ground keeps it under it (`crate::ground::keep`).
+    /// plain ground keeps it under it (`crate::ground::keep`). Once the rim is sealed, a rim cell
+    /// is left as it is.
     pub fn set(&mut self, p: Pos, t: TerrainId) {
+        if self.kept(p) {
+            return;
+        }
+        self.put(p, t);
+    }
+
+    /// Sets the terrain of `p` from the world fields: as [`Land::set`], and also on a [`Claim::Rim`]
+    /// cell. Only what a pure function of the world fields, the land's levels, and hashes of the
+    /// cell's world coordinates decides goes through here.
+    pub fn set_by_field(&mut self, p: Pos, t: TerrainId) {
+        if self.kept(p) && self.claim(p) != Claim::Rim {
+            return;
+        }
+        self.put(p, t);
+    }
+
+    fn put(&mut self, p: Pos, t: TerrainId) {
         if let Some(&old) = self.terrain.get(p) {
             let ground = (&mut self.under, Some(self.ground));
             crate::ground::keep(self.content, ground, p, (old, t));
@@ -105,21 +166,30 @@ impl<'a> Land<'a> {
         }
     }
 
-    /// Lays running water flowing `flow` on `p`.
+    /// Lays running water flowing `flow` on `p` (not on a sealed rim).
     pub fn set_running(&mut self, p: Pos, flow: Flow) {
+        if self.kept(p) {
+            return;
+        }
         if self.terrain.set(p, self.kit.running_water) {
             self.flow.insert(p, flow);
         }
     }
 
+    /// Sets the claim on `p` (not on a sealed rim).
     pub fn set_claim(&mut self, p: Pos, claim: Claim) {
-        self.claim.set(p, claim);
+        if !self.kept(p) {
+            self.claim.set(p, claim);
+        }
     }
 
     /// Raises the claim on `p` to at least `claim`.
     pub fn claim_at_least(&mut self, p: Pos, claim: Claim) {
+        if self.kept(p) {
+            return;
+        }
         let raised = match (self.claim(p), claim) {
-            (Claim::Fixed, _) | (_, Claim::Free) => return,
+            (Claim::Fixed | Claim::Rim, _) | (_, Claim::Free) => return,
             (Claim::Clear, Claim::Clear) => return,
             (_, c) => c,
         };
@@ -150,9 +220,19 @@ impl<'a> Land<'a> {
         self.claim(p) == Claim::Free
     }
 
-    /// Whether ground cover (grass, flowers) may go on `p`.
+    /// Whether ground cover (grass, flowers) may go on `p`; on the rim, only from a field.
     pub fn may_cover(&self, p: Pos) -> bool {
         self.claim(p) != Claim::Fixed
+    }
+
+    /// Whether a field may put an obstacle on `p`: a free cell, or a rim cell no course laid.
+    pub fn field_may_block(&self, p: Pos) -> bool {
+        matches!(self.claim(p), Claim::Free | Claim::Rim)
+    }
+
+    /// Laid for good, by a course or the fields: no later step clears it.
+    pub fn is_laid(&self, p: Pos) -> bool {
+        matches!(self.claim(p), Claim::Fixed | Claim::Rim)
     }
 
     /// Every cell, row by row.
@@ -185,13 +265,5 @@ impl<'a> Land<'a> {
             }
         }
         cells
-    }
-
-    /// Number of the 8 neighbors of `p` with terrain `t`.
-    pub fn count_around(&self, p: Pos, t: TerrainId) -> usize {
-        Dir::ALL
-            .iter()
-            .filter(|d| self.get(p.step(**d)) == Some(t))
-            .count()
     }
 }

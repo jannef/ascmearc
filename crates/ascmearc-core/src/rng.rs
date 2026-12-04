@@ -64,6 +64,8 @@
 //! | Gravestones (and which fallen they name) | `graves/<level id>`, `graves/<level id>/fallen` |
 //! | Which petrified dead name its statues | `statue-names/<level id>` |
 //! | A Pit's seed | `pit/<integer>` (a seed, not a stream) |
+//! | A local area's road and brook (the same for every attempt, so a retry never moves its rim) | `courses/<level id>` |
+//! | A world field's lattice value, a rim cell's tree or boulder (a hash, not a stream: [`lattice`]) | the field's or the rule's name and the world cell |
 //!
 //! Per actor or object (derived on demand, never kept; `<actor key>` as above):
 //!
@@ -418,6 +420,24 @@ pub fn weight_sum(weights: impl IntoIterator<Item = u32>) -> Option<u32> {
 
 /// A loader's words for a table whose weights overflow ([`weight_sum`]).
 pub const WEIGHTS_OVERFLOW: &str = "the weights add up to more than 4294967295";
+
+/// A hash of the run seed, `name`, a `layer` (a field's octave), and the world point `(x, y)`:
+/// [`stream_key`]'s FNV-1a over the seed, the name, the layer, and the point's little-endian
+/// bytes, then mixed (SplitMix64's finalizer) so every bit depends on every input. A world field's
+/// lattice value and a rim cell's tree are this, never a draw of a square's stream, so two
+/// squares side by side read one unbroken world (`mapgen/local/noise.rs`; docs/design/level-generators.md §7.2).
+pub fn lattice(run_seed: u64, name: &str, layer: u32, (x, y): (i32, i32)) -> u64 {
+    let mut key = Key::new(run_seed);
+    key.bytes(name.as_bytes());
+    key.bytes(&[0xff]);
+    key.bytes(&layer.to_le_bytes());
+    key.bytes(&x.to_le_bytes());
+    key.bytes(&y.to_le_bytes());
+    let mut z = key.0;
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    z ^ (z >> 31)
+}
 
 /// The 64-bit key of stream `label` in the run with `run_seed`: FNV-1a over the seed's
 /// little-endian bytes, a `0xff` separator, and the label's UTF-8 bytes.
