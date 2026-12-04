@@ -53,7 +53,7 @@ Its dark twin is **[Communion with the dark](#talent-communion)** (the priest's 
 9). It works only for a priest of a dark faith. While you stand in a
 [cursed](special-rooms.md#room-cursed), [draining](special-rooms.md#room-draining), or
 [haunted](special-rooms.md#room-haunted) room, or on a level such a curse lies over, your prayers
-cost half the price, as at an altar of your side, and the place's drain
+cost half the price, as at an altar of your own faith, and the place's drain
 ([Ebbing](status-list.md#status-ebbing)) never touches you.
 
 The priest's **[Sanctuary](abilities.md#ability-sanctuary)** (level 50) costs 30

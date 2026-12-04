@@ -1078,7 +1078,8 @@ impl Actor {
     }
 
     /// Its Hide, on the hider's side of every noticing check against it
-    /// (`world/combat/notice.rs`): its Stealth's `hide` and its talents' `hide` (Shadow-wise).
+    /// (`world/combat/notice.rs`): its Stealth's `hide` and its talents' `hide` (Shadow-wise,
+    /// Skulk).
     /// A creature has no talents: its skill's alone.
     pub fn hiding(&self, content: &Content) -> i32 {
         self.skill_effect(content, Effect::Hide) + self.talent_mods(content).stealth.hide
@@ -1086,7 +1087,7 @@ impl Actor {
 
     /// Its Quiet, on the mover's side of the hearing checks of its steps and doors
     /// (`world/turn/hearing.rs`): its Stealth's `quiet` and its talents' `quiet` (Light step,
-    /// Silent tread, Heavy-footed).
+    /// Skulk, Silent tread, Heavy-footed).
     pub fn quiet(&self, content: &Content) -> i32 {
         self.skill_effect(content, Effect::Quiet) + self.talent_mods(content).stealth.quiet
     }

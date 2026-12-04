@@ -72,7 +72,7 @@ nothing.
 {{#include generated/prayer-price.md}}
 
 So a character with no good [deeds](piety.md#what-pleases-your-god) to their name has one
-prayer in hand, two at an altar of their side. After that, only deeds bring their god back:
+prayer in hand, two at an altar of their own faith. After that, only deeds bring their god back:
 time mends nothing.
 
 > **Example: a new convert's first prayers.** A priest takes up the Mynster's faith at 0 piety.
@@ -177,7 +177,7 @@ Besides the prayer, the priest's table has three rites of holy and unholy ground
   them (Heard or better; see
   [Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith)).
 - Its dark twin, [Communion with the dark](class-priest.md#talent-communion), works only for a
-  priest of a dark faith. In an unholy place their prayers cost half the price, as at an altar of their side, and
+  priest of a dark faith. In an unholy place their prayers cost half the price, as at an altar of their own faith, and
   the place's drain never touches them.
 - [Sanctuary](abilities.md#ability-sanctuary) works for either. The dark powers' ground reads
   "dreaded" instead of "hallowed", and works the same (see

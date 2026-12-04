@@ -244,9 +244,10 @@ faith's: the priest at 9; Finnish Häpäise), both in `world/classes/`, their sh
   `ClassActive::holy` gift.
 - **The altars** (`rite::altar_for`, shared by `World::rite_altar` and the question: on the
   player's cell, else the first beside them in `Dir::ALL` order), each a `Row`: **spent**
-  (woken), **own** (a living one of the player's side that is not their church's: a flip, free,
-  no deed, a home altar keeps `home`), **old** (an unaligned one), and **other** (a living one of
-  the other side, a home altar too). Never the player's own church's altar; without the
+  (woken), **own** (a living one of another church of the player's side: a flip, free, no risk,
+  no deed, a home altar keeps `home`; the deliberate way to make it their own, since a prayer
+  there is refused, the owner 2026-12-04: so for now), **old** (an unaligned one), and **other**
+  (a living one of the other side, or a crude one, a home altar too). Never the player's own church's altar; without the
   prayer's rules the two priced rows are not offered. `take_altar` writes `Altar { side, faith:
   Some(the player's), home }`, the `altar` terrain, the faith's glow, the line
   (`classes.altar_consecrated`, `classes.altar_defiled`), and, but for a flip,
@@ -324,7 +325,9 @@ quests, services, and prices are everyone's (Pious's half price unchanged). Test
 Every god designed so far is an aspect of one of two powers: the Light's five churches are one
 power seen five ways, and the Dark, the Howl, the Weaver, the Never-Full, the Reckoner, and the
 Old Scales are the other. That is why heresy is between the two sides only, and a priest's rite
-takes an altar of another church of its side for free ("The rite"). **This shows nowhere** (the owner): no player text, wiki page, dialogue,
+takes an altar of another church of its side for free ("The rite"): since a prayer there is
+refused (#2808), the rite is the deliberate way to make such an altar one's own, free and
+without risk (the owner, 2026-12-04: so for now). **This shows nowhere** (the owner): no player text, wiki page, dialogue,
 book, item or altar description, faith name, or line of data says or hints that the wicked gods
 are one, or that the two powers exist. The wiki states the rule as a rule and gives no reason;
 the in-world reason stays what each people believes. A reviewer refuses text that leaks it.

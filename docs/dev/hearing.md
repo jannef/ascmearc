@@ -85,8 +85,8 @@ on a fixture without the rules):
 - **The check** (`World::hearing_odds`, `World::hears`): 2d12 + Willpower modifier + `Actor::listen`
   (`ears` + the Listen skill's `listen` + the talents' `listen`, Keen ears, Tracker) +
   the door's `keener` against `[notice] base` + the passive: the maker's Dexterity modifier (none
-  without a maker), its Quiet (`Actor::quiet`: Stealth's `quiet` + the talents' `quiet`, Light step, Silent
-  tread, Heavy-footed) for `Footsteps`, `DoorOpened`,
+  without a maker), its Quiet (`Actor::quiet`: Stealth's `quiet` + the talents' `quiet`, Light step, Skulk,
+  Silent tread, Heavy-footed) for `Footsteps`, `DoorOpened`,
   `DoorClosed` only, `NoticeRules::distance` of the cells travelled ((loudness at the source −
   at the listener) / 10: a closed door's muffle 30 is 3), `HeardRules::loudness` of the loudness
   at the source, and `busy` (`notice::busy`, the maker excepted). One keyed draw pair

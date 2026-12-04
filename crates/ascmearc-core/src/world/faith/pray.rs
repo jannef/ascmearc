@@ -1,20 +1,20 @@
-//! The one Pray (`docs/dev/prayer.md`; the design `docs/design/prayer-streamlined.md` §2.2):
-//! the Faith group's ability, `pray`, had by everyone with a faith. On or beside an altar it
-//! prays at the altar (`altar.rs`: the prayer below at an altar of the player's side, heresy at
-//! the other side's, `heresy.rs`, the gamble at an old one); anywhere else it is the prayer
-//! below. A prayer answers what ails the player most among the uses they hold, in the priority
-//! order of `data/prayer.toml`: the **band of favour** of their standing with their god
-//! ([`held_prayer`]; `prayer.toml`'s `[[favour]]`, the design §2.3, the same for everyone,
-//! whatever their class), which also names Pray and says what it does ([`prayer_title`]). It is
-//! paid for in the god's regard (piety), and a hidden **strain** ([`Strain`]) that every answered
-//! prayer raises and time lowers tells whether the god is tired of being asked.
+//! The one Pray (`docs/dev/prayer.md`; the design `docs/design/prayer-streamlined.md` §2.2): the
+//! Faith group's ability, `pray`, had by everyone with a faith. On or beside an altar it prays at
+//! the altar (`altar.rs`: the prayer below at an altar of the player's own faith, heresy at the
+//! other side's, `heresy.rs`, the gamble at an old one, refused at any other); anywhere else it is
+//! the prayer below. A prayer answers what ails the player most among the uses they hold, in the
+//! priority order of `data/prayer.toml`: the **band of favour** of their standing with their god
+//! ([`held_prayer`]; `prayer.toml`'s `[[favour]]`, the design §2.3, the same for everyone, whatever
+//! their class), which also names Pray and says what it does ([`prayer_title`]). It is paid for in
+//! the god's regard (piety), and a hidden **strain** ([`Strain`]) that every answered prayer raises
+//! and time lowers tells whether the god is tired of being asked.
 //!
 //! - **The face**: the player's faith's ([`Actor::prayer_face`]): the holy powers or the dark
 //!   ones, each with its own words and titles; the faith may say any line its own way
 //!   ([`World::prayer_line`]). The dark powers answer the same problems with a twist
 //!   (`dark_face.rs`: a plague and a poison passed on, a hex turned back, a meal to the brim).
 //! - **Refused** (no time, nothing taken): without a faith, with a faith whose god answers
-//!   nothing here (the Frogs Beyond; the Big Ones away from an altar), while a status blocks
+//!   nothing here (the Frogs Beyond; the Big Ones away from their altar), while a status blocks
 //!   casting, without the file, or with nothing among the uses held to answer (the `nothing`
 //!   line; below `heard` the uses judged are the lowest band's). A disease still brewing is no
 //!   problem of its own, so a prayer tells the player nothing of one.
@@ -27,16 +27,16 @@
 //!   on every stack not known), which name each thing: their line comes first.
 //!   Then the **price** is taken off the player's piety with their god
 //!   (`Price::at` of the piety the prayer found, times the place's percent, rounded up:
-//!   `[place] own` at an altar of their side), whole even below 0; and the strain rises by
+//!   `[place] own` at an altar of their own faith), whole even below 0; and the strain rises by
 //!   `strain`. A prayer that found the strain above `patience` asked too much: after all that,
 //!   the god's wrath falls (`wrath.rs`, [`Trigger::Weary`], the face's `weary` line).
 //!
-//! - **Worship** (`worship.rs`): where the god is near (a living altar of the player's side, any
-//!   living altar for a faith of no side, communion with the dark), a prayer with nothing to
-//!   answer, or one its god does not hear, is worship instead of the refusal or the silence.
+//! - **Worship** (`worship.rs`): where the god is near (a living altar of the player's own faith,
+//!   the Big Ones' crude one for them, communion with the dark), a prayer with nothing to answer,
+//!   or one its god does not hear, is worship instead of the refusal or the silence.
 //!
 //! Communion with the dark (`dark_face.rs`): standing in an unholy place, a priest of a dark
-//! faith prays at the place's share of the price, as at an altar of their side, and may worship
+//! faith prays at the place's share of the price, as at their own faith's altar, and may worship
 //! there.
 //!
 //! The strain is lazy: its value at a moment, less a point for every `decay` since; reading it
@@ -136,8 +136,8 @@ pub(super) struct Hearer {
     pub(super) asks: Option<FaithId>,
     /// The percent of the price the place takes (100 away from an altar).
     pub(super) percent: u16,
-    /// Whether the place takes worship (`worship.rs`): a living altar of the player's side, any
-    /// living altar for a faith of no side, an unholy place in communion with the dark.
+    /// Whether the place takes worship (`worship.rs`): a living altar of the player's own faith
+    /// (the Big Ones' crude one for them), an unholy place in communion with the dark.
     pub(super) worships: bool,
 }
 
@@ -346,7 +346,7 @@ impl World {
 
     /// What a prayer to `faith` costs now at the place's `percent` (module docs): the price of
     /// the piety it finds, the place's share of it rounded up; in an unholy place, for one who
-    /// communes with the dark, no more than an altar of their side's share.
+    /// communes with the dark, no more than their own faith's altar's share.
     fn prayer_price(&self, rules: &PrayerRules, faith: FaithId, percent: u16) -> i32 {
         let percent = match self.communing_here() {
             true => percent.min(rules.place.own),

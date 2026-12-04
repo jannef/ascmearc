@@ -10,10 +10,10 @@
 //! `words` and `use` lines say a prayer its own way (`world/faith/pray.rs`).
 //!
 //! A faith's **side** is good (a goodly faith), evil (a wicked one), or none: by its face (holy
-//! good, dark evil, none none) unless its file sets `side` (`good`, `evil`, or `unaligned`). An
-//! altar of its side is its faithful's own (`content/altar.rs`), and one of the other side is
-//! heresy (`world/faith/heresy.rs`). An altar a level names for it glows with its `glow` and is
-//! described by its `altar_description`.
+//! good, dark evil, none none) unless its file sets `side` (`good`, `evil`, or `unaligned`). Only
+//! an altar of the faith itself is its faithful's own (`content/altar.rs`); one of the other side
+//! is heresy (`world/faith/heresy.rs`), and any other faith's living altar refuses the prayer.
+//! An altar named for it glows with its `glow` and is described by its `altar_description`.
 //!
 //! The table is optional: without it nobody has a faith, and a race may not name one.
 
@@ -58,7 +58,7 @@ pub enum Listens {
     /// Anywhere.
     #[default]
     Anywhere,
-    /// Only beside a living altar, at the plain price (the Big Ones).
+    /// Only at its own living altar, at the plain price (the Big Ones).
     Altar,
 }
 
@@ -116,7 +116,7 @@ pub struct FaithWords {
     /// Said when a heretic is taken in: the new god's.
     #[serde(default)]
     pub taken: Option<String>,
-    /// Pray's clause beside a living altar of its side.
+    /// Pray's clause beside a living altar of its own.
     #[serde(default)]
     pub near: Option<String>,
     /// Pray's clause beside a living altar of the other side: the warning.
@@ -265,7 +265,8 @@ pub struct FaithDef {
     /// Who answers it (the prayer's faces); `None`: nothing does as a god does.
     pub face: Option<Face>,
     /// Its side: good (a goodly faith), evil (a wicked one), neutral (an unaligned one), or
-    /// none. Every altar of its side is its faithful's own.
+    /// none. Heresy is between good and evil only; an altar of its side is still no altar of
+    /// its faithful's unless it is the faith's own.
     pub side: Option<Alignment>,
     /// The light of an altar named for it; `None`: its side's.
     pub glow: Option<LightId>,

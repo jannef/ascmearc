@@ -8,34 +8,36 @@
 # or better, piety.toml); below it the god is silent (the `unheard` line, a cast's time, nothing
 # taken). An answered prayer costs piety: `price.least`, or `price.percent` of the piety it finds,
 # whichever is more (rounded down), taken whole even when it takes the score below 0; at a living
-# altar of the player's side (or in an unholy place, for one who communes with the dark) only the
-# `[place] own` percent of it (rounded up). A prayer with nothing to answer is refused and costs
-# nothing.
+# altar of the player's own faith (or in an unholy place, for one who communes with the dark) only
+# the `[place] own` percent of it (rounded up; the Big Ones pay the whole at theirs). A prayer with
+# nothing to answer is refused and costs nothing; so is one at another faith's living altar that
+# is not heresy ("This is not your god's altar."), taking no time.
 #
 # Every answered prayer adds `strain`, and a point passes every `decay`. A prayer that finds the
 # strain above `patience` asks too much: it is answered at its usual price, adds its strain, and
 # then the god's wrath falls (data/outcomes/divine_wrath.toml), its tier by the strain after the
 # prayer (`[wrath]`: from `moderate` moderate, from `great` great, minor below).
 #
-# A prayer at a living altar of the other side is heresy (world/faith/heresy.rs): whatever the
-# standing and whatever ails the player, it takes a cast's time, tears `heresy` piety from their
-# god (piety.toml), adds `heresy_strain`, and brings the god's wrath, every time; at a piety of 0
-# or less the altar's church takes them in, if their race and class may hold it.
+# A prayer at a living altar of the other side (good against evil only: no crude altar is anyone's
+# heresy) is heresy (world/faith/heresy.rs): whatever the standing and whatever ails the player,
+# it takes a cast's time, tears `heresy` piety from their god (piety.toml), adds `heresy_strain`,
+# and brings the god's wrath, every time; at a piety of 0 or less the altar's church takes them
+# in, if their race and class may hold it.
 #
 # `[words]`: `pray`, `nothing`, `unheard`, `stranger` (what an altar of the other side says to a
 # heretic it does not take in, in the altar's face), `weary` (said before the wrath of a prayer
 # that asked too much), `heresy` (said before the wrath of a heretic prayer, by the god
 # forsaken), `taken` (said when a heretic or the faithless is taken in, by the new god), `near` and `forsake`
-# (Pray's clause beside a living altar of the player's side, and of the other side), and `tired`
+# (Pray's clause beside a living altar of the player's own faith, and of the other side), and `tired`
 # (Pray's clause while the strain is above the patience); worship's (world/faith/worship.rs,
 # piety.toml's `[worship]`): `worship` (said for every worship), then `worship_full` (it gives
 # nothing more: the score is at the cap) or `worship_today` (the day's worships are done), and
-# `worship_here` (Pray's clause beside a living altar of the player's side in place of `near`
+# `worship_here` (Pray's clause beside a living altar of the player's own faith in place of `near`
 # while their god does not hear them, where a prayer is worship); the sacrifice's
 # (world/faith/sacrifice.rs, piety.toml's `[sacrifice]`): `sacrifice` (an offering taken), or
 # `sacrifice_great` (one that buys `great` piety or more), then `spurned` (things left lying),
 # `offended` (an offering that offends the god, said before its wrath's own line), and
-# `offerings_here` (Pray's clause beside a living altar of the player's side in place of `near`
+# `offerings_here` (Pray's clause beside a living altar of the player's own faith in place of `near`
 # and `worship_here` while something their god takes lies on it). The words (`[words]` and each use's `holy` and `dark`) are lines of data, said by
 # their keys (`prayer:words.<face>.<field>`, `prayer:use.<id>.<face>`; docs/dev/localization.md
 # "Lines of data"): plain text, naming no role.

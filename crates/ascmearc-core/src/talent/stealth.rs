@@ -15,11 +15,11 @@ pub enum StealthEffect {
     /// Footsteps this percent louder (negative: quieter): the noise itself, which every listener
     /// hears alike (the profane feet, the of Stealth affix).
     FootstepsPercent { value: i32 },
-    /// Points added to its Hide, on its side of every noticing check against it (Shadow-wise;
-    /// `Actor::hiding`, `world/combat/notice.rs`).
+    /// Points added to its Hide, on its side of every noticing check against it (Shadow-wise,
+    /// Skulk; `Actor::hiding`, `world/combat/notice.rs`).
     Hide { value: i32 },
     /// Points added to its Quiet, on its side of the hearing checks of its steps and doors
-    /// (Light step, Silent tread, Heavy-footed; `Actor::quiet`, `world/turn/hearing.rs`).
+    /// (Light step, Skulk, Silent tread, Heavy-footed; `Actor::quiet`, `world/turn/hearing.rs`).
     Quiet { value: i32 },
     /// This much added to its sneak multiplier (Ambusher, Improved sneak attack;
     /// `World::sneak_multiplier`, `world/combat/ambush.rs`).
@@ -87,9 +87,9 @@ impl StealthEffect {
 pub struct StealthMods {
     /// Percent louder footsteps (negative: quieter).
     pub footsteps_percent: i32,
-    /// Points added to its Hide (Shadow-wise).
+    /// Points added to its Hide (Shadow-wise, Skulk).
     pub hide: i32,
-    /// Points added to its Quiet (Light step, Silent tread; negative: Heavy-footed).
+    /// Points added to its Quiet (Light step, Skulk, Silent tread; negative: Heavy-footed).
     pub quiet: i32,
     /// Added to its sneak multiplier (Ambusher, Improved sneak attack).
     pub sneak_step: u32,

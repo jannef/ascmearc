@@ -74,8 +74,8 @@ Four numbers decide the noticing and hearing checks. Each is a flat bonus to one
 
 | Number | Whose side | Made of |
 |---|---|---|
-| **Hide** | yours, when someone tries to notice you | what [Stealth](skills.md#skill-stealth) gives, plus [Shadow-wise](talents-exploring.md#talent-shadow-wise) (+2) |
-| **Quiet** | yours, when someone tries to hear your steps or the doors you open and close | what Stealth gives, plus [Light step](talents-body.md#talent-light-step) (+2) and [Silent tread](class-thief.md#talent-silent-tread) (+4), minus [Heavy-footed](horoscope.md#talent-heavy-footed) (−2) |
+| **Hide** | yours, when someone tries to notice you | what [Stealth](skills.md#skill-stealth) gives, plus [Shadow-wise](talents-exploring.md#talent-shadow-wise) (+2) and [Skulk](class-thief.md#talent-skulk) (+2) |
+| **Quiet** | yours, when someone tries to hear your steps or the doors you open and close | what Stealth gives, plus [Light step](talents-body.md#talent-light-step) (+2), [Skulk](class-thief.md#talent-skulk) (+2), and [Silent tread](class-thief.md#talent-silent-tread) (+4), minus [Heavy-footed](horoscope.md#talent-heavy-footed) (−2) |
 | **Notice** | yours, when you try to notice someone | what [Spot](skills.md#skill-spot) gives, plus [Sharp-eyed](talents-exploring.md#talent-sharp-eyed), [Tracker](class-ranger.md#talent-tracker), and the profane gift [Many-eyed](profane-gifts.md#talent-many-eyed) (+2 each) |
 | **Listen** | yours, when you try to hear a sound | what [Listen](skills.md#skill-listen) gives, your ears, plus [Keen ears](talents-exploring.md#talent-keen-ears), Tracker, and the profane gift [Predator's senses](profane-gifts.md#talent-predators-senses) (+2 each) |
 
