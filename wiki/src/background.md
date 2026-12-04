@@ -30,6 +30,7 @@ The chapters, in order:
 | Leaving | why you left |
 | The companion | how the beast at your side came to be yours: told only to one who begins with a [companion](companions.md#companions) or a [familiar](familiars.md#familiars) |
 | The road | how you came to where the run begins: [the Ascmearc](ascmearc.md)'s own chapter |
+| The errand | why you came: the Ascmearc's other chapter, the reason you want [the ducal ring](ascmearc.md#leaving-the-march) |
 
 Each sentence fits the character it is told of. A line may ask for any of these:
 
@@ -88,8 +89,8 @@ next commoner kind is drawn; every chapter has a plain common sentence that fits
 - **Fateful**: once in a life.
 
 The odds of each kind, for every chapter as it is drawn, and what a sentence of each kind is worth.
-The expected counts are for a story in [the Ascmearc](ascmearc.md), whose road is the eighth
-chapter.
+The expected counts are for a story in [the Ascmearc](ascmearc.md), whose road and errand are
+its last two chapters.
 
 {{#include generated/background-tiers.md}}
 
@@ -161,6 +162,15 @@ witch's start.
 
 {{#include generated/background-road.md}}
 
+### The errand
+
+The Ascmearc's other chapter: why you came for the ring. There is a sentence for most classes, one
+for a kind heart and one for a cruel one, and two that fit anyone. Any character may also be the
+agent of a man who says he is the dukes' heir; the epilogue remembers that, and an aristocrat's
+claim to the ring.
+
+{{#include generated/background-errand.md}}
+
 ## The epilogue
 
 A run that ends by leaving, not by death, is told an epilogue: a few more sentences, one for each
@@ -177,5 +187,27 @@ sentences ask, an epilogue's sentence may ask how the run ended:
 It reads you as you are at the end: your age, your alignment, your skills and talents then. It
 also remembers your story. The tags your youth set still hold, so an epilogue can answer how you
 began, and `{guardian}`, `{home}`, and `{trade}` are the words your story chose.
+
+[The Ascmearc](ascmearc.md)'s epilogue has three chapters. Each has a sentence for every
+[way of leaving](ascmearc.md#leaving-the-march) over Beorggeat, so it always tells something: how
+you crossed, what became of you, and one thing you remembered.
+
+### The crossing
+
+How you went over the pass: a pair of sentences for each way of leaving.
+
+{{#include generated/epilogue-crossing.md}}
+
+### After
+
+What became of you, by how you left and by who you are.
+
+{{#include generated/epilogue-after.md}}
+
+### Remembered
+
+One deed of the run, or one thread from your story. The short plain sentence fits anyone.
+
+{{#include generated/epilogue-remembered.md}}
 
 See also: [Horoscope](horoscope.md), [Starting kit](starting-kit.md), and [Talents](talents.md).

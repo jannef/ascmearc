@@ -22,6 +22,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("background-leaving.md", leaving),
     ("background-companion.md", companion),
     ("background-road.md", road),
+    ("background-errand.md", errand),
     ("epilogue-crossing.md", crossing),
     ("epilogue-after.md", after),
     ("epilogue-remembered.md", remembered),
@@ -174,7 +175,7 @@ fn lines_table(content: &Content, chapter: Option<&Chapter>) -> String {
             "| `{}` | {kind} | {} | {} | {} | {} | {} |",
             line.id,
             line.weight,
-            when_text(content, line),
+            when_text(content, line, chapter.epilogue),
             table_text(&line.text),
             effects_text(content, line),
             dash(tags.join(", "))
@@ -187,8 +188,9 @@ fn dash(s: String) -> String {
     if s.is_empty() { "—".into() } else { s }
 }
 
-/// A line's conditions in words, each one a clause: "Dwarf or Duergar; aged 14 or more".
-fn when_text(content: &Content, line: &StoryLine) -> String {
+/// A line's conditions in words, each one a clause: "Dwarf or Duergar; aged 14 or more". An
+/// epilogue's line reads the alignment as the run ends, an opening line the starting one.
+fn when_text(content: &Content, line: &StoryLine, epilogue: bool) -> String {
     let w = &line.when;
     let mut parts = Vec::new();
     let races: Vec<String> = (w.race.iter())
@@ -231,15 +233,16 @@ fn when_text(content: &Content, line: &StoryLine) -> String {
         Some(false) => parts.push("not born on a lucky day".into()),
         None => {}
     }
+    let when = if epilogue { "ending" } else { "starting" };
     if let Some(band) = w.band {
         parts.push(match (band.min, band.max) {
             (Some(min), Some(max)) => format!(
-                "starting {} to {}",
+                "{when} {} to {}",
                 word(min.name(), "Bare"),
                 word(max.name(), "Bare")
             ),
-            (Some(min), None) => format!("starting {} or better", word(min.name(), "Bare")),
-            (None, Some(max)) => format!("starting {} or worse", word(max.name(), "Bare")),
+            (Some(min), None) => format!("{when} {} or better", word(min.name(), "Bare")),
+            (None, Some(max)) => format!("{when} {} or worse", word(max.name(), "Bare")),
             (None, None) => String::new(),
         });
     }
@@ -439,6 +442,10 @@ pub(super) fn leaving(content: &Content) -> String {
 
 pub(super) fn road(content: &Content) -> String {
     chapter(content, "road")
+}
+
+pub(super) fn errand(content: &Content) -> String {
+    chapter(content, "errand")
 }
 
 pub(super) fn companion(content: &Content) -> String {

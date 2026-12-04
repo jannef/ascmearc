@@ -79,7 +79,10 @@ fn each_giver_offers_the_first_quest_of_their_chain() {
             "decurse"
         ]
     );
-    assert_eq!(topics(&w, LEOFRIC), ["quest-barrow_rats", "town", "barrow"]);
+    assert_eq!(
+        topics(&w, LEOFRIC),
+        ["quest-barrow_rats", "town", "barrow", "duke"]
+    );
     // Wulfrun's chain waits for the barrow's heart.
     assert_eq!(
         topics(&w, WULFRUN),
@@ -88,7 +91,7 @@ fn each_giver_offers_the_first_quest_of_their_chain() {
     // Godgifu gives none.
     assert_eq!(
         topics(&w, GODGIFU),
-        ["barrows", "marsh", "mines", "volcano", "pass"]
+        ["barrows", "marsh", "mines", "volcano", "pass", "seat"]
     );
     // Each chain goes on once its quest before is done.
     let mut w = town();

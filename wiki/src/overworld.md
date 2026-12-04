@@ -72,7 +72,8 @@ lies. Hearing of it a second time changes nothing.
 ### Rumoured ways
 
 Some people tell you the way to a place when you ask them about it. Godgifu at the inn in Cēaptūn
-knows the way to the barrows, the marsh, the mines, the volcano, and the pass. You mark the way on
+knows the way to the barrows, the marsh, the mines, the volcano, the pass, and the duke's seat,
+Heretogaburg. You mark the way on
 your map at once, wherever you are, and it takes no time.
 
 Every cell you would have seen walking that way from the town [by day](time.md#days) goes on your
