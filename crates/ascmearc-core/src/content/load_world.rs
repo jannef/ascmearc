@@ -55,6 +55,12 @@ impl Content {
             check_terrain_noise(spec).map_err(|m| err(format!("terrain `{}`: {m}", spec.id)))?;
             check_terrain_ice(spec).map_err(|m| err(format!("terrain `{}`: {m}", spec.id)))?;
             check_kicking(spec).map_err(|m| err(format!("terrain `{}`: {m}", spec.id)))?;
+            if spec.holds.is_some() && spec.burial.is_none() {
+                return Err(err(format!(
+                    "terrain `{}`: `holds` is for a place (`burial`)",
+                    spec.id
+                )));
+            }
             let breaks = match (spec.hardness, &spec.becomes) {
                 (None, None) => None,
                 (Some(hardness), Some(_)) => Some(Breakable {
@@ -104,6 +110,7 @@ impl Content {
                 statue: spec.sturdiness.filter(|_| spec.statue),
                 grave: spec.grave,
                 burial: resolve(file, &spec.burial)?,
+                holds: spec.holds.unwrap_or_default(),
                 stairs: spec.stairs,
                 light,
                 bounce: spec.bounce,

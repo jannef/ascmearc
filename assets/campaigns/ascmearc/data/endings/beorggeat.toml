@@ -1,0 +1,43 @@
+# The Ascmearc's ending place: Beorggeat, the pass the player came down (levels/ascmearc.toml's
+# `P`; docs/design/first-victory.md §5, §6). It can be crossed, and crossing it ends the run: with
+# the ducal ring a victory, without it a loss (the character lives on). The field reference is
+# assets/data/endings.toml.
+
+# Over the pass without the ring: the errand failed, the run over. Always met here.
+[[ending]]
+id = "the_road_home"
+rank = 0
+outcome = "loss"
+level = "ascmearc"
+at = "Beorggeat"
+title = "The road home"
+ask = "Leave the Ascmearc over Beorggeat without the ducal ring? Your errand fails, and your road in the march ends here."
+record = "Left the Ascmearc over Beorggeat without the ring."
+
+# With the ring while the duke still keeps his hall: the special victory, a life in exile. It ranks
+# below the duke slain (the owner, 2026-12-03), though it is the rarer.
+[[ending]]
+id = "the_ring_in_exile"
+rank = 1
+outcome = "victory"
+level = "ascmearc"
+at = "Beorggeat"
+carries = "unique:ducal_ring"
+lives = ["last_duke"]
+title = "The ring in exile"
+ask = "Leave the Ascmearc over Beorggeat with the ducal ring, while the last duke still keeps his hall? Your road in the march ends here."
+record = "Left the Ascmearc with the ducal ring, the last duke still behind it."
+
+# With the ring and the duke slain, at any hand.
+[[ending]]
+id = "over_beorggeat"
+rank = 2
+outcome = "victory"
+level = "ascmearc"
+at = "Beorggeat"
+carries = "unique:ducal_ring"
+slain = ["last_duke"]
+title = "Over Beorggeat"
+ask = "Leave the Ascmearc over Beorggeat with the ducal ring? Your road in the march ends here."
+coda = "What the last duke broke stays broken. Someone else will have to mend it."
+record = "Left the Ascmearc over Beorggeat with the ducal ring."

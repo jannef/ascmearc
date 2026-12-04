@@ -479,6 +479,7 @@ pub struct Burning {
 impl ObjectDef {
     /// The corpse of creature type `creature` (id `id`): "kobold corpse", a unique's by its
     /// proper name as an owner, said without an article ("Gnægan the Rat King's corpse"; #1660),
+    /// one with its own "the" after it ("corpse of the last duke"),
     /// `%` in its color, made of `material` and weighing what it does, feeding as `food` (its
     /// size's).
     pub(super) fn corpse_of(
@@ -488,16 +489,24 @@ impl ObjectDef {
         material: MaterialId,
         food: Food,
     ) -> Self {
-        let whose = match super::is_proper(&creature.name) {
-            true => super::possessive(&creature.name),
-            false => creature.name.clone(),
+        // A name with its own "the" ("the last duke", #2715) keeps it after the corpse: "corpse
+        // of the last duke".
+        let (name, plural) = if crate::lang::en::own_article(&creature.name).is_some() {
+            let of = &creature.name;
+            (format!("corpse of {of}"), format!("corpses of {of}"))
+        } else {
+            let whose = match super::is_proper(&creature.name) {
+                true => super::possessive(&creature.name),
+                false => creature.name.clone(),
+            };
+            (format!("{whose} corpse"), format!("{whose} corpses"))
         };
         Self {
             id: format!("{}_corpse", creature.id),
-            name: format!("{whose} corpse"),
-            plural: format!("{whose} corpses"),
-            written_name: format!("{whose} corpse"),
-            written_plural: format!("{whose} corpses"),
+            name: name.clone(),
+            plural: plural.clone(),
+            written_name: name,
+            written_plural: plural,
             glyph: '%',
             fg: creature.fg,
             class,

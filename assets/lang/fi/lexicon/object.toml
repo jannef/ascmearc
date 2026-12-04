@@ -122,6 +122,7 @@ drow_warrior_corpse = { word = "tummahaltiasoturin ruumis/41", forms = { materia
 drowned_corpse = { word = "hukkuneen raato/1*F", forms = { material = "lihainen" } }
 drowned_king_corpse = { word = "hukkuneen kuninkaan raato/1*F", forms = { material = "lihainen" } }
 dryad_corpse = { word = "puunneidon ruumis/41", forms = { material = "lihainen" } }
+ducal_ring = { word = "raskas/41 kulta|sormus/39", forms = { material = "kultainen" } }
 duergar_crossbowman_corpse = { word = "harmaakääpiövarsijousimiehen ruumis/41", forms = { material = "lihainen" } }
 duergar_hulk_corpse = { word = "harmaakääpiöjärkäleen ruumis/41", forms = { material = "lihainen" } }
 duergar_king_corpse = { word = "harmaakääpiökuninkaan ruumis/41", forms = { material = "lihainen" } }
@@ -274,6 +275,7 @@ ladle = { word = "kauha/9", forms = { material = "rautainen" } }
 lantern = { word = "lyhty/1*F", forms = { material = "rautainen" } }
 large_shield = { word = "suuri/26 kilpi/7*E", forms = { material = "puinen" } }
 large_spider_corpse = { word = "suuren hämähäkin raato/1*F", forms = { material = "lihainen" } }
+last_duke_corpse = { word = "viimeisen herttuan ruumis/41", forms = { material = "lihainen" } }
 lead_key = { word = "lyijy|avain/33", forms = { material = "lyijyinen" } }
 leather_apron = { word = "nahka|esiliina/9", forms = { material = "nahkainen" } }
 leather_boots = { word = "nahka|saapas/41*B", plural_only = true, forms = { material = "nahkainen" } }

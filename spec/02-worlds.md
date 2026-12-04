@@ -21,7 +21,8 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 - The Ascmearc is the world a release plays. A release holds no other campaign.
 - In a release, New run has one start, so it skips the scenario list and opens on character creation. Esc goes back to the main menu.
-- The run starts at Beorggeat, a pass through the western wall. The way back is closed: the player can only go forward into the march.
+- The run starts at Beorggeat, a pass through the western wall. The player came for the ducal ring of Ascmearc. Beorggeat can be crossed back, and crossing it ends the run: with the ring a victory (the greater with the last duke slain, the lesser while he lives), without it a loss. The ring is a quest's item from the moment the player holds it, and there is only one.
+- The last duke, the last of his line and undead, keeps his hall at the top of his castle, Heretogaburg, on an island in the south-east corner, reached by a causeway and open from the start. He carries the ring, never leaves his floor, and cannot be turned to stone, nor can the ring's wearer.
 - The market town Cēaptūn lies a few road cells east. It is the safe hub: shops, a temple that heals for gold, an inn whose rumours mark places on the map but never reveal hidden ones, a guild hall, and quest givers. Everyone in it is peaceful.
 - Under Līctūn, Cēaptūn's churchyard, lie twenty crypts named "Līctūn crypt 1" to "Līctūn crypt 20", each older and rougher than the one above, the twentieth the first grave. The dead of past runs fill the churchyard's plots, then each crypt's places in turn. No danger and nobody is there.
 - Dungeon branches rise in danger. Some are hidden until a quest reveals them.

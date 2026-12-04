@@ -1,0 +1,29 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+              ┌──────────────────────────────────────────────────┐
+              │                                                  │
+              │                     Victory                      │
+              │                     ═══════                      │
+              │                                                  │
+              │                Stonebiter's road                 │
+              │                                                  │
+              │   You walked out of the quarry by the cart       │
+              │   road with Stonebiter on your shoulder, and     │
+              │   the carters stood aside.                       │
+              │                                                  │
+              │   Of home you said little, and of the quarry     │
+              │   less.                                          │
+              │                                                  │
+              │   The quarry walls stay notched; someone else    │
+              │              will have to cut them.              │
+              │                                                  │
+              │                      Bram,                       │
+              │             a dwarf, a craftsperson,             │
+              │                    aged 101,                     │
+              │      on 11 Darkening, Year 1444, at 08:00,       │
+              │                  after 6 turns.                ↓ │
+              │                                                  │
+              │ ↑↓ scroll   Enter or Esc  main menu              │
+              └──────────────────────────────────────────────────┘
