@@ -17,16 +17,19 @@ packages=${PACKAGES:---workspace}
 # The filtered shards: their patterns (libtest filters, substrings of a test's path), and the
 # crate whose tests they split (a shard is left out when that crate is not among PACKAGES). Split
 # by how long the tests ran on CI (`docs/dev/merging.md`); rebalance by moving a pattern.
-declare -A patterns=(
-  [core-1]="mapgen world::allies world::campaigns world::character world::classes world::combat world::crafting"
-  [core-2]="world::creatures world::faith world::fixtures world::health world::items world::levels world::magic world::people world::skills world::turn"
-  [engine]="renderer::"
-)
-declare -A crate=(
-  [core-1]=ascmearc-core
-  [core-2]=ascmearc-core
-  [engine]=ascmearc-engine
-)
+patterns() {
+  case $1 in
+    core-1) echo "mapgen world::allies world::campaigns world::character world::classes world::combat world::crafting" ;;
+    core-2) echo "world::creatures world::faith world::fixtures world::health world::items world::levels world::magic world::people world::skills world::turn" ;;
+    engine) echo "renderer::" ;;
+  esac
+}
+crate() {
+  case $1 in
+    core-1 | core-2) echo ascmearc-core ;;
+    engine) echo ascmearc-engine ;;
+  esac
+}
 filtered=(core-1 core-2 engine)
 
 selected() {
@@ -38,21 +41,21 @@ case $shard in
   rest)
     skips=()
     for s in "${filtered[@]}"; do
-      if selected "${crate[$s]}"; then
-        for p in ${patterns[$s]}; do skips+=(--skip "$p"); done
+      if selected "$(crate "$s")"; then
+        for p in $(patterns "$s"); do skips+=(--skip "$p"); done
       fi
     done
-    exec cargo test $packages --locked -- "${skips[@]}" "${@:2}"
+    exec cargo test $packages --locked -- ${skips[@]+"${skips[@]}"} "${@:2}"
     ;;
   *)
-    if [ -z "${patterns[$shard]+x}" ]; then
+    if [ -z "$(patterns "$shard")" ]; then
       echo "unknown shard: $shard" >&2
       exit 2
     fi
-    if ! selected "${crate[$shard]}"; then
-      echo "${crate[$shard]} is not among the crates tested: nothing to run."
+    if ! selected "$(crate "$shard")"; then
+      echo "$(crate "$shard") is not among the crates tested: nothing to run."
       exit 0
     fi
-    exec cargo test $packages --locked -- ${patterns[$shard]} "${@:2}"
+    exec cargo test $packages --locked -- $(patterns "$shard") "${@:2}"
     ;;
 esac
