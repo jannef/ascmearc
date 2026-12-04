@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You learn Sworn foe (orc).
+ You learn Sworn foe (goblin).
  You spend┌─ Abilities ────────────────────────────────────────────────────── Page 1/2 ─┐
           │                                                                             │
           │ Birth sign                                                                  │
@@ -13,10 +13,10 @@ expression: shown
           │   c  Bede                                                                   │
           │ Spells                                                                      │
           │   d  Mend               1d3 healed, 2 mana, aimed                           │
-          │   e  Mesmerise          5 mana: you have 4                                  │
-          │   f  Sense the quick    5 mana: you have 4                                  │
-          │   g  Thunderclap        4d6 force, shoves on a big hit, 13 mana: you have 4 │
-          │   h  Bind               9 mana: you have 4                                  │
+          │   e  Mesmerise          5 mana: you have 3                                  │
+          │   f  Sense the quick    5 mana: you have 3                                  │
+          │   g  Thunderclap        4d6 force, shoves on a big hit, 13 mana: you have 3 │
+          │   h  Bind               9 mana: you have 3                                  │
           │ Skills                                                                      │
           │   i  Alchemy…                                                               │
           │   j  Decipher           no unknown scroll                                   │
