@@ -1008,7 +1008,7 @@ impl<'a> PerceptionView<'a> {
         use crate::content::Relation;
         match self.prayer_altar() {
             Some(AltarPrayer::Gamble) => return None,
-            Some(AltarPrayer::Living(Relation::Heresy | Relation::Other)) => {
+            Some(AltarPrayer::Living(Relation::Heresy | Relation::Other | Relation::Convert)) => {
                 return self.pray_place();
             }
             _ => {}
@@ -1468,13 +1468,23 @@ impl<'a> PerceptionView<'a> {
     /// prayer there is ("You may worship here.", `worship_here`), and before that, while they
     /// know something their god takes or is offended by to lie on it, or see an ally of theirs
     /// (not a summoned one) such a god takes stand on it, that a prayer there is a sacrifice
-    /// ("Offerings lie on the altar.", `offerings_here`, `world/faith/sacrifice.rs`). `None`
+    /// ("Offerings lie on the altar.", `offerings_here`, `world/faith/sacrifice.rs`). To the
+    /// faithless, whether a prayer there takes up its faith ("To pray here is to take up this
+    /// god's faith.") or it will not take them in (`world/faith/convert.rs`). `None`
     /// elsewhere. A description, never a prompt; the menu
     /// shows the warning in place of the band's description ([`PerceptionView::pray_description`]).
     pub fn pray_place(&self) -> Option<crate::lang::Msg> {
         use crate::content::{Relation, data_line};
-        let faith = self.player.faith?;
         let (at, prayer) = self.prayer_altar_at()?;
+        if prayer == AltarPrayer::Living(Relation::Convert) {
+            let altar = self.altar_at(at)?;
+            let open = crate::world::takes_in(self.content, self.character, &altar).is_some();
+            return Some(crate::lang::Msg::new(match open {
+                true => crate::msg::fixtures::ALTAR_TAKE_UP,
+                false => crate::msg::fixtures::ALTAR_CLOSED,
+            }));
+        }
+        let faith = self.player.faith?;
         let offered = || {
             let living = self.altar_ally(at);
             crate::world::offerings_lie(self.content, self.quests, faith, self.objects(at), living)

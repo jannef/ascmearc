@@ -150,6 +150,7 @@ above.
 | Praying at an altar, a spent altar | `altars-forges-springs.md#praying-at-an-altar` |
 | Your own altar, a home altar | `altars-forges-springs.md#an-altar-of-your-own-faith` |
 | Heresy, apostasy, conversion: praying at the other side's altar | `altars-forges-springs.md#heresy-the-other-sides-altar` |
+| Taking up a faith, the faithless at a living altar | `altars-forges-springs.md#taking-up-a-faith` |
 | An old altar, the gamble | `altars-forges-springs.md#old-altars` |
 | Re-dedicating an altar, the rite (Consecrate, Defile at an altar) | `altars-forges-springs.md#giving-an-altar-to-your-faith` |
 | Forge, tempering, Fine, Marvellous, Masterwork, damaged items | `altars-forges-springs.md#forges` |

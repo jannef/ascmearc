@@ -71,7 +71,8 @@ On or beside an altar with a record (`World::prayer_altar`) it is the altar's pr
 (`docs/dev/faith.md` "Praying at an altar"). Anywhere else:
 
 1. Refused, no time and nothing taken: what `Ability::Pray.unavailable` says (no faith, "you
-   profess nothing"; a faith that does not hear anywhere, its `silent` words; Raging, Silenced);
+   have no god yet": everyone starts faithless and takes up a faith at an altar, #2810,
+   `docs/dev/faith.md` "Taking up a faith"; a faith that does not hear anywhere, its `silent` words; Raging, Silenced);
    no `prayer.toml` or nothing held ("You have nothing to pray for."); no problem among the uses
    held (the `nothing` line).
 2. **Held** (`held_prayer`): the band of favour of the player's standing with their faith

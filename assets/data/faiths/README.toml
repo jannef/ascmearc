@@ -1,6 +1,6 @@
 # Faiths: what a character professes, one file per faith holding one `[[faith]]`. A new
-# character starts with the faith of their people (races.toml: `faith`); a heretic may be taken
-# in by another open to their race (`faiths`); a class's `faith` closes it to a race whose own
+# character starts with none and takes up, at its altar, the faith of their people (races.toml:
+# `faith`) or another open to their race (`faiths`), as a heretic may be taken in; a class's `faith` closes it to a race whose own
 # faith lacks the face (classes/README.toml). The design is docs/design/prayer.md (§3, §10.1), the lore
 # docs/design/religions.md. This file holds only the notes below: a file of comments defines
 # nothing.
@@ -38,7 +38,7 @@
 #                 `stranger` (what an altar named for it says to a heretic it does not take in),
 #                 `weary` (said before the wrath of a prayer that asked too much), `heresy`
 #                 (said before the wrath of a heretic prayer, by the god forsaken), `taken`
-#                 (said when a heretic is taken in, by the new god), `near` and `forsake`
+#                 (said when a heretic or the faithless is taken in, by the new god), `near` and `forsake`
 #                 (Pray's clause beside its own altar, and one of the other side),
 #                 `tired` (Pray's clause while its god is tired of being asked), `worship`,
 #                 `worship_full`, `worship_today` (worship said, and why it gave nothing),

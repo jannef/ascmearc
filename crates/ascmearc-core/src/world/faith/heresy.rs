@@ -14,15 +14,15 @@
 //!    altar's church takes them in, if the altar is named for one and their race and class may
 //!    hold it ([`Content::faiths_open`]: the race's faiths, the class's face): their faith is
 //!    that church's from now on (its `taken` line), and their score with it is what it was (0
-//!    for a god they never served). The old god's score stays where it ended.
+//!    for a god they never served; `convert.rs`). The old god's score stays where it ended.
 //! 6. Otherwise the altar's `stranger` line (its church's, else its face's).
 //!
 //! Nothing is mended and no price is taken beyond the regard. The only draws are the wrath's.
 
+use super::convert::{own_face, takes_in};
 use super::wrath::Trigger;
 use crate::action::Event;
-use crate::content::{ActionKind, Altar, Content, FaithId, OutcomeTier};
-use crate::piety::Piety;
+use crate::content::{ActionKind, Altar, FaithId, OutcomeTier};
 use crate::world::character::alignment::Deed;
 use crate::world::{Spent, World};
 
@@ -55,11 +55,9 @@ impl World {
         if self.state.death.is_some() || self.state.player().hp <= 0 {
             return spent;
         }
-        match self
-            .church_taking_in(&altar)
-            .filter(|_| self.piety_score(faith) <= 0)
-        {
-            Some(church) => self.convert(church),
+        let character = self.state.character.as_ref();
+        match takes_in(&content, character, &altar).filter(|_| self.piety_score(faith) <= 0) {
+            Some(church) => self.convert(church, &altar),
             None => {
                 if let Some(face) = content.altar_face(&altar) {
                     self.say(self.prayer_line(altar.faith, face, "stranger"));
@@ -68,38 +66,4 @@ impl World {
         }
         spent
     }
-
-    /// The church that would take the player in at `altar`: the one it is named for, if their
-    /// race and class may hold it ([`Content::faiths_open`]); `None` at an unnamed altar.
-    fn church_taking_in(&self, altar: &Altar) -> Option<FaithId> {
-        let church = altar.faith?;
-        let character = self.state.character.as_ref()?;
-        let race = self.content.race(&character.spec.race)?;
-        let class = self.content.class(&character.spec.class)?;
-        (self.content.faiths_open(race, class))
-            .contains(&church)
-            .then_some(church)
-    }
-
-    /// The player's faith becomes `church` (apostasy): its score kept as it is (0 for a god they
-    /// never served, never their class's start), its `taken` line said.
-    fn convert(&mut self, church: FaithId) {
-        let content = self.content.clone();
-        let score = self.state.progress.piety.get(&church).copied();
-        let noticed = (content.piety()).is_some_and(|r| r.table(church).is_some());
-        if noticed {
-            (self.state.progress.piety).insert(church, score.unwrap_or(Piety::new(0)));
-        }
-        self.player_mut().faith = Some(church);
-        if let Some(face) = own_face(&content, church) {
-            self.say(self.prayer_line(Some(church), face, "taken"));
-        }
-    }
-}
-
-/// The face `faith`'s words are said in: its own, else its side's (holy good, dark evil).
-fn own_face(content: &Content, faith: FaithId) -> Option<crate::content::Face> {
-    let def = content.faith(faith);
-    def.face
-        .or_else(|| content.altar_face(&Altar::of(def.side?)))
 }

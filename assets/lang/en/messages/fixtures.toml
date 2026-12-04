@@ -13,6 +13,9 @@
 # `character.talent_chosen`); `verb` a damage type's verb ("burns"), text until those words are
 # converted. `level` is a number.
 
+# Pray at a living altar by a faithless player whose race or class its faith will not take
+# (`world/faith/convert.rs`, #2810): refused, no time; also Pray's description beside one.
+altar_closed = "This god will not take you in."
 # An altar's fire, harming the player (`outcome.rs`).
 altar_fire_harmless = "The altar's fire washes over you harmlessly."
 # `verb`: the fire's damage type's verb ("burns"); `who`: the creature hit, by its type.
@@ -27,6 +30,8 @@ altar_not_yours = "This is not your god's altar."
 altar_slay = "You slay {who:the} on the altar."
 # Pray at a spent altar: refused, no time.
 altar_spent = "Whatever listened here has stopped."
+# Pray's description beside a living altar whose faith a faithless player may take up (#2810).
+altar_take_up = "To pray here is to take up this god's faith."
 # `talent`: the flaw the altar gave.
 bear_the_mark = "You bear the mark: {talent:bare}."
 blow_meets_glass = "Your blow meets only glass."

@@ -10,8 +10,10 @@ You fight with mace and buckler and heal yourself. Your
 [prayer](abilities.md#ability-pray) in the [abilities menu](abilities.md#the-abilities-menu)
 (`a`) is everyone's: it costs no [mana](mana.md) and answers the worst thing that ails you, and
 what it can mend follows your [standing](piety.md#your-standing) with your god, not your level
-(see [What it mends](prayer.md#what-it-mends)). You start a little in your god's favour, enough
-for one prayer. Every answer costs some of your god's regard (the
+(see [What it mends](prayer.md#what-it-mends)). You start with no
+[faith](character.md#your-faith): take one up at its [altar](altars-forges-springs.md#taking-up-a-faith)
+first, and until then your prayer, Consecrate, Defile, and Sanctuary wait. Your spells work from
+the start. Every answer costs some of your god's regard (the
 [price](prayer.md#the-price)), and a god asked too often grows wrathful. Save your mana for [Mend](magic.md#spell-mend) and, from level 3, [Cure wounds](#talent-cure-wounds) and [Blessing](#talent-blessing).
 
 ## Levels
@@ -25,8 +27,9 @@ no deeper. It costs no [mana](mana.md#spending-it), takes the time of a spell, a
 same [price](prayer.md#the-price) as anyone's. Your levels do not change it: your
 [standing](piety.md#your-standing) does. Heard, it closes your [wounds](prayer.md#prayer-wounds);
 the better your god thinks of you, the more it reaches, up to everything at once (see
-[What it mends](prayer.md#what-it-mends)). The priest starts at 20 piety, one prayer's head
-start.
+[What it mends](prayer.md#what-it-mends)). A priest starts with no faith, like everyone, and
+no head start in piety: take up a faith at its altar first (see
+[Taking up a faith](altars-forges-springs.md#taking-up-a-faith)).
 
 Prayers too close together bring your god's wrath (the [strain](prayer.md#strain)). A priest
 of a dark faith (the Dark, the Howl, the Weaver, and the rest; see [Your faith](character.md#your-faith)) is

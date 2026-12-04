@@ -54,7 +54,9 @@ your [faith](character.md#your-faith):
 - at any other faith's altar nothing happens ("This is not your god's altar."). It costs
   nothing. That is another church of your own side, a crude altar if your faith has a side, or
   any altar but your own if it has none;
-- an [old altar](#old-altars) is no living faith's: it is a gamble, for anyone.
+- an [old altar](#old-altars) is no living faith's: it is a gamble, for anyone;
+- with no faith yet, praying at a living altar is how you
+  [take up a faith](#taking-up-a-faith).
 
 Beside a living altar, Pray in the menu tells you which it is: "Your god is near here." at your
 own faith's, a warning at the other side's, and "This is not your god's altar." at any other.
@@ -189,8 +191,29 @@ The [Big Ones](character.md#faith-big-ones) and the [Frogs Beyond](character.md#
 have no side. A goblin of the Big Ones never commits heresy, and no crude altar is anyone's
 heresy: away from their own altar, nothing happens.
 
-If your faith has no god that answers at all (the Frogs Beyond), or you have no faith, no living
-altar will take your prayer.
+If your faith has no god that answers at all (the Frogs Beyond), no living altar will take your
+prayer.
+
+### Taking up a faith
+
+Every character starts with no faith. To take one up, stand on or beside a living altar of a
+faith open to you and [pray](abilities.md#ability-pray). The faith of your people is always
+open to you, and some peoples have others besides (see [Your faith](character.md#your-faith)).
+A [paladin](class-paladin.md) may take up only a faith of the Light. A
+[priest](class-priest.md) may take up any faith whose god answers, of the Light or of the dark.
+
+Beside a living altar, Pray in the menu tells you whether its god will take you: "To pray here
+is to take up this god's faith." or "This god will not take you in."
+
+- **If it will**, the prayer takes the time of a spell, and the faith is yours from then on
+  ("The Light takes you in. You are the Mynster's now."). It costs nothing else: no piety, no
+  [strain](prayer.md#strain), no [divine wrath](prayer.md#divine-wrath). It mends nothing.
+  Your new god's opinion of you, your [piety](piety.md#where-you-start), starts at 0.
+- **If it won't**, nothing happens and it costs nothing.
+
+Choose with care. Once you have a faith, you can change it only by
+[heresy](#heresy-the-other-sides-altar), and a faith with no side, such as the Big Ones', can
+never be left.
 
 ### Old altars
 

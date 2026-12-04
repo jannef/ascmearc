@@ -493,6 +493,11 @@ pub enum Action {
     /// favour in the abilities menu). Refused without a faith. Takes no game time; recorded in
     /// replays.
     SetPiety(i32),
+    /// Dev command: the player professes faith `ID` (an id in `data/faiths/`) from now on, as if
+    /// taken up at its altar, their score with it untouched (#2810: everyone starts faithless).
+    /// For tests, replays, and captures of a god's gifts. Takes no game time; recorded in
+    /// replays.
+    Profess(String),
     /// Dev command: the player's rank in weapon skill or fighting style `skill` (an id in
     /// `data/weapon_skills.toml`) becomes `rank` (0 to 10), its marks starting from 0, as a
     /// rank risen would (the skills it raises by default rise too, and what the ranks teach is

@@ -1,6 +1,9 @@
 # Prayer
 
-Everyone with a [faith](character.md#your-faith) can pray. **[Pray](abilities.md#ability-pray)**
+Everyone with a [faith](character.md#your-faith) can pray. You start with none: take one up
+at a god's altar (see [Taking up a faith](altars-forges-springs.md#taking-up-a-faith)). Until
+then, Pray away from an altar is refused ("You cannot: you have no god yet.") and costs
+nothing. **[Pray](abilities.md#ability-pray)**
 is in the Faith group of the [abilities menu](abilities.md#the-abilities-menu). It costs no
 [mana](mana.md#spending-it) and takes the [time of a spell](turns.md#what-actions-cost). It
 answers what ails you most, as far as your prayers reach. If your god hears you, the prayer is
@@ -72,10 +75,10 @@ So a character with no good [deeds](piety.md#what-pleases-your-god) to their nam
 prayer in hand, two at an altar of their side. After that, only deeds bring their god back:
 time mends nothing.
 
-> **Example: a priest's first prayers.** A priest starts at 20 piety. Her first prayer is
-> answered and costs 50, so she stands at −30: Unheard. Her next prayer goes unheard until her
-> deeds have raised her back to 0. Had she prayed at a hallowed altar instead, the first would
-> have cost 25, leaving her at −5.
+> **Example: a new convert's first prayers.** A priest takes up the Mynster's faith at 0 piety.
+> Her first prayer is answered and costs 50, so she stands at −50: Unheard. Her next prayer goes
+> unheard until her deeds have raised her back to 0. Had she prayed at a hallowed altar instead,
+> the first would have cost 25, leaving her at −25.
 
 ## Strain
 

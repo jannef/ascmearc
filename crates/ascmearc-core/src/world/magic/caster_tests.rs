@@ -58,6 +58,8 @@ pub(in crate::world) fn world_with(content: Arc<Content>, class: &str) -> World 
     w.player_mut().hp = max;
     w.player_mut().mana_base = 60;
     w.player_mut().mana = 40;
+    // Everyone starts faithless (#2810); the priest's rite is held for a faith's side.
+    crate::test_support::profess(&mut w, "mynster");
     w
 }
 

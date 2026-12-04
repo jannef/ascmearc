@@ -929,6 +929,7 @@ impl World {
                 | A::QuestRoll { .. }
                 | A::GrantXp(_)
                 | A::SetPiety(_)
+                | A::Profess(_)
                 | A::SetRank { .. }
                 | A::Effect { .. }
         );

@@ -3,8 +3,8 @@
 //! class, one screen each ([`ChoiceScreen`]), then the talents and a name (`name_screen`), then
 //! shows the character ([`SummaryScreen`]): the name, age, birthday,
 //! and birth sign, the final scores (the dice already rolled), the starting trained skills with
-//! their values, the starting kit in words, the alignment band they start in, the faith of their
-//! people (no step chooses it, #2566), and a way back to any step.
+//! their values, the starting kit in words, the alignment band they start in, and a way back to
+//! any step. No step chooses a faith and none is shown: everyone starts faithless (#2810).
 //!
 //! The steps are screens on the stack, in order (New run, race, the sign, gender, class,
 //! talents, name, summary), so
@@ -529,7 +529,7 @@ fn talent_names(content: &Content, spec: Option<&CharacterSpec>) -> String {
 
 /// The character before the run starts: name, race, gender, and class (each a way back to its
 /// step), age, birthday, and birth sign, the final scores, the starting trained skills, the
-/// starting kit, the alignment band, the faith, the eyes, and the scenario (and in developer builds the
+/// starting kit, the alignment band, the eyes, and the scenario (and in developer builds the
 /// seed).
 #[derive(Debug)]
 pub struct SummaryScreen {
@@ -541,8 +541,6 @@ pub struct SummaryScreen {
     start: Result<Start, String>,
     /// Race, gender, class, and name as shown, in step order.
     names: [String; 4],
-    /// The faith of their people, which they start with, as shown; empty without faiths.
-    faith: String,
     /// The birth sign as shown, with a lucky day's title: `Metal Manticore, the Iron Scourge`;
     /// empty without one.
     sign: String,
@@ -584,8 +582,6 @@ impl SummaryScreen {
             ],
             None => Default::default(),
         };
-        let faith = (start.as_ref().ok().and_then(|s| s.faith))
-            .map_or(String::new(), |f| label(content.faith_phrase(f)));
         let birth = (start.as_ref()).map_or(Vec::new(), |s| {
             birth_parts(&s.character, content, draft.start())
         });
@@ -616,7 +612,6 @@ impl SummaryScreen {
             name,
             start,
             names,
-            faith,
             sign,
             birth,
             skills,
@@ -722,8 +717,7 @@ impl SummaryScreen {
         };
         let kit = self.kit_lines(inner);
         let birth_rows = birth.len() as i32 + i32::from(!birth.is_empty());
-        let alignment_rows =
-            i32::from(!self.alignment.is_empty()) + i32::from(!self.faith.is_empty());
+        let alignment_rows = i32::from(!self.alignment.is_empty());
         let full = SUMMARY_ROWS.len() as i32
             + block
             + 9
@@ -833,12 +827,11 @@ impl SummaryScreen {
         });
         let rows = [
             (T::ALIGNMENT, &self.alignment),
-            (T::FAITH, &self.faith),
             (T::VISION_LABEL, &self.eyes),
             (T::SCENARIO, &scenario),
         ];
         for (label, value) in rows {
-            if matches!(label, T::ALIGNMENT | T::FAITH) && value.is_empty() {
+            if matches!(label, T::ALIGNMENT) && value.is_empty() {
                 continue;
             }
             if fits(y) {
@@ -1013,7 +1006,7 @@ mod tests {
 
     #[test]
     fn a_class_their_peoples_faith_fails_is_not_offered() {
-        // Everyone starts with the faith of their people (#2566): the Big Ones and the Frogs
+        // A class whose faith their people's own fails is closed to them: the Big Ones and the Frogs
         // have no face, so goblins and lizardfolk are offered no priest; the drow's Weaver is
         // dark, so no paladin.
         let ids =

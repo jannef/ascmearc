@@ -15,7 +15,7 @@ explanation is `wiki/src/piety.md`. Heresy is T4.
 | `content/offering.rs` | The offering and offence rows (`OfferingRow`, `OffenceRow`: one of `class`, `object`, `corpse`, `living`, a tag or `ANY`), merged by key into `Rows<V> { classes, objects, corpses, living }` (`Offerings` of percents, `Offences` of `Offence { strain, least }`), `for_stack(content, stack)` and `for_living(content, creature)` (a tag-keyed row: the greatest of the creature's tags and `"any"`), the loader's `check` (the living only on the wicked side) |
 | `content/faith.rs` | `FaithDef::piety` (`FaithPiety`: a faith file's `[faith.piety]`, its `deeds`, `kills`, and `words`, `PietyWords`) and `FaithDef::side` (the faith file's `side`, `docs/dev/faith.md`): whose base table it reads |
 | `content/class.rs` | `ClassDef::piety`: where the class's character's score with their own faith starts (plain data, not a drift target) |
-| `world/faith/piety.rs` | The rules: `World::please(deed)`, `please_kill(creature, deed)`, `piety_start(faith)`, `vow()`, `greet_dawn()` (the `dawn_sky` deed only), `piety_rows()` (dev); the free `standing_of` (the band of a score, what `World::standing` and `PerceptionView::own_standing` both read) and `pray_clause` |
+| `world/faith/piety.rs` | The rules: `World::please(deed)`, `please_kill(creature, deed)`, `piety_score(faith)`, `greet_dawn()` (the `dawn_sky` deed only), `piety_rows()` (dev); the free `standing_of` (the band of a score, what `World::standing` and `PerceptionView::own_standing` both read) and `pray_clause` |
 | `world/faith/standing.rs` | `World::standing(faith)`: `standing_of` over `Progress::piety`. Prayer answers at `heard` or better (`Standing::answers`, `docs/dev/prayer.md` "Who answers") and pays its price through `World::pay_piety` |
 | `world/faith/worship.rs` | Worship (`docs/dev/prayer.md` "Worship"): `[worship]`'s `piety` added through `please_god`, never past `cap`, `daily` times between dawns |
 | `world/faith/sacrifice.rs` | Sacrifice (`docs/dev/prayer.md` "Sacrifice"): the wanted things on the altar consumed, their worth's piety added through `please_god` |
@@ -23,11 +23,10 @@ explanation is `wiki/src/piety.md`. Heresy is T4.
 
 ## The rules
 
-- **The score**: one entry per god with an opinion. A god without an entry is where its score
-  starts: the class's `piety` for the player's own faith (`piety_start`; the priest's 20, the
-  paladin's 40), 0 for any other. `World::vow`, once at the start (`World::begin`), writes the
-  player's own faith's entry at a start other than 0; every other run writes none until a god
-  notices something.
+- **The score**: one entry per god with an opinion. A god without an entry is at 0, where
+  every score starts: no class starts with a vow (#2810 removed the class `piety`, the priest's
+  20 and the paladin's 40; a head start is #2811's to decide), and every run begins faithless,
+  so no entry is written until a god notices something or a faith is taken up.
 - **Deeds** (`please`): the player's own faith's table gives the deed's worth (its own key, else
   its side's base, else 0); a worth other than 0 moves the score by `PietyRules::moved`: whole, but never carried past
   ±`normal` (a score already beyond it, which nothing writes yet, moves only back toward it). Only the
@@ -64,7 +63,7 @@ explanation is `wiki/src/piety.md`. Heresy is T4.
 - **Heresy** (`world/faith/heresy.rs`): a prayer at a living altar of the other side takes
   `heresy` off the score with the player's god through `pay_piety`, never below 0 (a score at 0
   or below is untouched). At 0 or below, a named altar's church that may have them becomes
-  their faith; its entry is written as it stands (0 for a god never served, not `piety_start`),
+  their faith; its entry is written as it stands (0 for a god never served; `World::convert`, as when the faithless take up a faith),
   and the old god's stays where it ended. Deeds follow the faith on the actor, so the new god's
   table judges the next one.
 - **The standing** (`standing_of`): the band of the score (an entry, else 0); `heard` without

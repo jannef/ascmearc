@@ -152,26 +152,24 @@ fn a_home_altar_is_its_churchs_own_at_half_price() {
     pray(&mut sister);
     assert!(healed(&sister));
     assert_eq!((strain(&sister), piety(&sister, "mynster")), (100, -25));
-    // A priest pays as anyone: from the start of 20, half of 50.
+    // A priest pays as anyone, from 0 as anyone (#2810: no class starts with a vow): half of 50.
     let mut priest = at(&named("mynster", false), "priest", Some("mynster"));
     pray(&mut priest);
-    assert_eq!((strain(&priest), piety(&priest, "mynster")), (100, -5));
+    assert_eq!((strain(&priest), piety(&priest, "mynster")), (100, -25));
 }
 
 #[test]
-fn the_frogs_and_the_faithless_are_refused_at_a_living_altar_and_gamble_at_an_old_one() {
+fn the_frogs_are_refused_at_a_living_altar_and_they_and_the_faithless_gamble_at_an_old_one() {
+    // The Frogs refused at a living altar; the faithless take up its faith there instead
+    // (#2810, `convert_tests.rs`).
+    let mut w = at(&named("mynster", false), "warrior", Some("frogs"));
+    assert_eq!(pray(&mut w), 0, "refused, no time");
+    assert!(!healed(&w));
+    let why = (w.perception().abilities().into_iter())
+        .find(|o| o.ability == Ability::Pray)
+        .and_then(|o| o.unavailable);
+    assert_eq!(why, Some(Unavailable::Unanswered(faith(&w, "frogs"))));
     for faith in [Some("frogs"), None] {
-        let mut w = at(&named("mynster", false), "warrior", faith);
-        assert_eq!(pray(&mut w), 0, "{faith:?}: refused, no time");
-        assert!(!healed(&w));
-        let why = (w.perception().abilities().into_iter())
-            .find(|o| o.ability == Ability::Pray)
-            .and_then(|o| o.unavailable);
-        let want = match faith {
-            Some(f) => Unavailable::Unanswered(w.content.faiths().id(f).expect("faith")),
-            None => Unavailable::Faithless,
-        };
-        assert_eq!(why, Some(want));
         // An old altar's gamble is open to them: a minute's prayer.
         let mut w = at(&side("unaligned"), "warrior", faith);
         assert_eq!(pray(&mut w), 60);

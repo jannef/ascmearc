@@ -849,7 +849,8 @@ fn piety_a_priest_of_the_mynster() {
     let content = content();
     let block = example("piety.md", "a priest of the Mynster");
     let rules = content.piety().expect("piety.toml");
-    let start = content.class("priest").expect("the priest").piety;
+    // Every score starts at 0 (#2810: no class starts with a vow).
+    let start = 0;
     let favoured = rules.band(Standing::Favoured).from;
     let mynster = content.faiths().id("mynster").expect("the Mynster");
     let worth = (rules.table(mynster).expect("a table")).worth(Deed::Consecrated);
@@ -867,7 +868,7 @@ fn piety_a_warrior_who_sins() {
     let content = content();
     let block = example("piety.md", "a warrior who sins");
     let rules = content.piety().expect("piety.toml");
-    let start = content.class("warrior").expect("the warrior").piety;
+    let start = 0;
     let mynster = rules.table(content.faiths().id("mynster").expect("the Mynster"));
     let table = mynster.expect("a table");
     let sin = table.worth(Deed::AteSapient);
@@ -901,7 +902,7 @@ fn piety_a_warrior_who_worships() {
     let block = example("piety.md", "a warrior who worships");
     let rules = content.piety().expect("piety.toml");
     let worship = rules.worship.expect("[worship]");
-    let start = content.class("warrior").expect("the warrior").piety;
+    let start = 0;
     let mynster = rules.table(content.faiths().id("mynster").expect("the Mynster"));
     let sin = mynster.expect("a table").worth(Deed::AteSapient);
     let mut score = rules.moved(Piety::new(start), sin);
@@ -985,18 +986,19 @@ fn altars_the_howls_due() {
 }
 
 #[test]
-fn prayer_a_priests_first_prayers() {
+fn prayer_a_new_converts_first_prayers() {
     use ascmearc_core::content::Standing;
     let content = content();
-    let block = example("prayer.md", "a priest's first prayers");
+    let block = example("prayer.md", "a new convert's first prayers");
     let rules = content.prayer().expect("prayer.toml");
     let piety = content.piety().expect("piety.toml");
-    let start = content.class("priest").expect("the priest").piety;
+    // A convert's score starts at 0 (#2810: no class starts with a vow).
+    let start = 0;
     let price = rules.price.at(start);
     let after = start - price;
     assert_eq!(piety.standing(after), Standing::Unheard);
     let half = (price * i32::from(rules.place.own) + 99) / 100;
-    says(&block, &format!("starts at {start} piety"));
+    says(&block, &format!("faith at {start} piety"));
     says(
         &block,
         &format!("costs {price}, so she stands at {}", signed(after)),

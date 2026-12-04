@@ -198,6 +198,7 @@ pub(crate) use creatures::unseen::{
     Concealed, eyes_miss, fade_refused, invisible_to, unseen_by_player,
 };
 pub(crate) use faith::altar::living_refusal;
+pub(crate) use faith::convert::takes_in;
 pub use faith::piety::PietyRow;
 pub(crate) use faith::piety::{pray_clause, standing_of};
 pub use faith::pray::PrayerState;
@@ -892,8 +893,6 @@ impl World {
             Some(_) => crate::kit::known_types(&content, &pack.items).collect(),
             None => BTreeSet::new(),
         };
-        // The faith the character professes (none without a character or faiths).
-        let faith = start.as_ref().and_then(|s| s.faith);
         let (stats, vision, (hp_base, mana_base), skills, character, weapon_skills, alignment) =
             match start {
                 Some(s) => {
@@ -1027,7 +1026,8 @@ impl World {
             risen: None,
             alignment: content.alignment().map(|_| alignment),
             alignment_override: None,
-            faith,
+            // Everyone starts faithless (#2810): a faith is taken up at an altar (`faith/convert.rs`).
+            faith: None,
             npc: None,
             talk: Talk::default(),
             home: None,
@@ -1100,8 +1100,6 @@ impl World {
         world.bring_familiar();
         // Music's songs bring the pools they are paid in (Inspire's inspiration).
         world.hold_song_pools();
-        // A vowed class's god thinks a little well of them from the start (`faith/piety.rs`).
-        world.vow();
         world.settle_in();
         // The player's first look (`notice.rs`): who is in view when they arrive.
         world.look_round();
@@ -1782,6 +1780,7 @@ impl World {
             Action::LevelUpAuto => return self.level_up_auto(),
             Action::GrantXp(xp) => return self.grant_xp_dev(*xp),
             Action::SetPiety(score) => return self.set_piety_dev(*score),
+            Action::Profess(id) => return self.profess_dev(id),
             Action::SetRank { skill, rank } => return self.set_rank_dev(skill, *rank),
         };
         self.took(done, kind)

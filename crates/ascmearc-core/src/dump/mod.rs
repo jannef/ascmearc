@@ -346,7 +346,13 @@ mod tests {
 
     #[test]
     fn stats_show_the_players_scores_and_actors_show_everyones() {
-        let world = showcase();
+        let mut world = showcase();
+        // Everyone starts faithless (#2810): the faith's rows come with one taken up.
+        assert!(
+            !(layer_rows(&world, Layer::Stats).iter()).any(|r| r.starts_with("Faith")),
+            "no faith row"
+        );
+        run(&mut world, "profess:mynster");
         assert_eq!(
             layer_rows(&world, Layer::Stats),
             [
@@ -457,7 +463,7 @@ mod tests {
             layer_rows(&world, Layer::Abilities),
             [
                 "Transfixing stare (sign): a cell",
-                "Bede (faith): nothing",
+                "Pray (faith): you have no god yet",
                 "Disarm a trap (skill): no known trap beside you",
                 "Pick lock (skill): no lock beside you",
                 "Steal (skill): no one beside you to rob",

@@ -148,6 +148,7 @@ impl fmt::Display for Action {
             Action::LevelUpAuto => f.write_str("levelup:auto"),
             Action::GrantXp(xp) => write!(f, "xp:{xp}"),
             Action::SetPiety(score) => write!(f, "piety:{score}"),
+            Action::Profess(id) => write!(f, "profess:{id}"),
             Action::SetRank { skill, rank } => write!(f, "rank:{skill}:{rank}"),
             Action::SetVision(id) => write!(f, "vision:{id}"),
             Action::SkipTime(d) => write!(f, "skip:{d}"),
@@ -339,6 +340,7 @@ static VERBS: &[(&str, Shape)] = &[
     ("levelup", Shape::Own(level_up)),
     ("xp", Shape::Own(xp)),
     ("piety", Shape::Own(piety)),
+    ("profess", Shape::Id(Action::Profess, "a faith's id, e.g. `profess:mynster`")),
     ("rank", Shape::Own(rank)),
     ("freeze", Shape::Own(freeze)),
     ("thaw", Shape::Own(thaw)),
@@ -1392,6 +1394,7 @@ mod tests {
             Action::GrantXp(2500),
             Action::SetPiety(400),
             Action::SetPiety(-60),
+            Action::Profess("mynster".into()),
             Action::SetRank {
                 skill: "twin_blades".into(),
                 rank: 4,
@@ -1953,7 +1956,7 @@ mod tests {
             ];
             let by_positions: [fn(Positions) -> Action; 4] =
                 [Action::PickUp, Action::Drop, Action::Sell, Action::Identify];
-            let by_cased: [fn(String) -> Action; 14] = [
+            let by_cased: [fn(String) -> Action; 15] = [
                 Action::Remove,
                 Action::Advance,
                 Action::Sing,
@@ -1968,6 +1971,7 @@ mod tests {
                 Action::Travel,
                 Action::Profane,
                 Action::Rescind,
+                Action::Profess,
             ];
             let arms: Vec<BoxedStrategy<Action>> = vec![
                 bare.boxed(),

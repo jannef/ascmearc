@@ -304,7 +304,7 @@ fn a_replay_of_the_wrath_verifies() {
         .expect("world");
     let mut replay = Replay::new(&w);
     let actions =
-        "xp:90000000 levelup:auto use:banishing_smite:E move:E use:banishing_smite:E wait*3";
+        "profess:mynster xp:90000000 levelup:auto use:banishing_smite:E move:E use:banishing_smite:E wait*3";
     for action in parse_actions(actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
