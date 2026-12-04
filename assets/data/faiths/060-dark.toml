@@ -8,10 +8,10 @@ glow = "altar_dark"
 altar_description = "It is the Dark's: a sun half under water is carved on it."
 altar_weight = 1
 
-# The fiends its priests bargain with, and its rooms lifted, which it hates above all.
+# The fiends its priests bargain with (their deaths are nothing to it), and its rooms lifted,
+# which it hates above all.
 [faith.piety]
 deeds = { summon_fiend = 10, consecrate = -15, make_peace = 0 }
-kills = { tags = { fiend = -1 } }
 offerings = [{ class = "scrolls" }, { living = "sapient" }]
 offences = [{ corpse = "fiend", strain = 100 }]
 
