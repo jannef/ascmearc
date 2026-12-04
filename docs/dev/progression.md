@@ -62,7 +62,7 @@ investments, prices, gems, loot, what is handed down), `growth` (experience, pic
 skills), `craft` (trades, salvage, tempering, fletching, the craftsperson's actives), `sign`
 (the birth signs' actives), `faith` (altars, temples, smites, rites, prayer, Retribution),
 `martial` (the warrior's, berserker's, ascetic's, and ranger's actives), `resource`, `song`,
-`ally` (Beast-bond, the summon bias, Sic 'em: `AllyMods`, the sum an ally reads), `beast`
+`ally` (Beast-bond, the share of an ally's kill, the summon bias, Sic 'em: `AllyMods`, the sum an ally reads), `beast`
 (companion, familiar, taming, the bond, Beast-friend and `kin_to`), and `slots` (the equipment
 slots a body bars or opens, #1628).
 
@@ -122,6 +122,7 @@ wiki's effect text appends "while raging".
 | `sneak_reach` | `World::sneaks` (`world/combat/ambush.rs`): cells beyond `missile_reach` a missile or attack spell still sneak-attacks (Long reach) |
 | `ally_mod` (`to_hit`, `protection`) | `World::ally_blow` (`fight.rs::resolve`) and `World::ally_protection` (`World::protection_of`), through an ally's *master's* mods (`world/allies/ally.rs::ally_mods`; Beast-bond, docs/dev/allies.md) |
 | `ally_mod` (`count`, `duration_percent`, `lasting`, `most`) | `World::cast_summon` (`world/magic/summon_spell.rs`): more come, a longer `Ally::until`, none, each spell's `most` raised (docs/dev/allies.md "Summons") |
+| `ally_share` (`percent`) | `World::ally_share` (`world/allies/ally.rs`, from `fight.rs::dies`): the highest held, never below `[xp] ally_percent` (Beast-bond, Wild kinship; #2793) |
 | `summon_bias` (`tag`, `weight`) | `World::summon_draw` (`world/creatures/summon.rs`), from `cast_summon`: the pool's weights (no item or talent yet; the owner's Q9 of #828) |
 | `familiar` | `World::bring_familiar` (`world/allies/familiar.rs`, from `World::begin`): a familiar as the run begins; `has_active` for Call familiar, `World::start_calling` (`docs/dev/familiar.md`) |
 | `shared_sight` | `Perception::compute` (`perception/seeing.rs`): the companion's second viewpoint, its eyes and nose (Hunter's bond, `docs/dev/companion.md`) |

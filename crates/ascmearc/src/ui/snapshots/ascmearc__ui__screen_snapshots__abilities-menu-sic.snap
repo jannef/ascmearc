@@ -3,31 +3,30 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Your appraise improves. (×236) You learn Early mastery. You learn Far shot. You learn Steady hand.
- You learn Sworn foe┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐oe --more--
+ You learn Sworn foe┌─ Abilities ─────────────────────────────────── Page 2/2 ─┐oe --more--
                     │                                                          │
-                    │ Birth sign                                               │
-                    │ > a  Transfixing stare  at a place you see               │
-                    │ Class                                                    │
-                    │   b  Volley             at a place you see               │
-                    │   c  Sic 'em            at a place you see               │
-                    │ Faith                                                    │
-                    │   d  Bede                                                │
-                    │ Spells                                                   │
-                    │   e  Willow's sway      4 mana                           │
-                    │   f  Nightsight         4 mana                           │
-                    │   g  Water walking      5 mana                           │
-                    │ Skills                                                   │
-                    │   h  Decipher           no unknown scroll                │
-                    │   i  Tame               you already have a companion     │
-                    │   j  Forage             not usable here                  │
-                    │   k  Woodcraft…                                          │
-                    │   l  Salvage            on something you carry           │
-                    │                                                          │
-                    │ The basilisk's stare: a foe nearby that sees you slows   │
-                    │ to a crawl a moment; your eyes then rest two hours.      │
+                    │ Weapon skills                                            │
+                    │ > a  Shield bash        you hold no shield               │
+                    │ Allies                                                   │
+                    │   b  Sic 'em            at a place you see               │
+                    │   c  Come to heel                                        │
+                    │   d  Hold here                                           │
+                    │   e  Set on             at a place you see               │
+                    │   f  Give               on something you carry           │
                     │                                                          │
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-l or Enter use   > < page   Esc close                  │
+                    │                                                          │
+                    │                                                          │
+                    │                                                          │
+                    │                                                          │
+                    │                                                          │
+                    │ Strike someone next to you with the shield you hold.     │
+                    │                                                          │
+                    │                                                          │
+                    │                                                          │
+                    │                                                          │
+                    │                                                          │
+                    │ a-f or Enter use   > < page   Esc close                  │
                     └──────────────────────────────────────────────────────────┘

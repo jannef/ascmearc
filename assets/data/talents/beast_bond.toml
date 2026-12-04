@@ -1,11 +1,12 @@
-# Allies (docs/design/druid-and-summons.md §10, §14 Q10): the one pickable of
-# the `allies` system. Handle animal 20, not 40: the skill earns its marks from orders and allies'
-# kills, and 40 was too far to reach (the owner).
+# Allies (docs/design/druid-and-summons.md §10, §14 Q10): the `allies` system's pickable for
+# every ally. Handle animal 20, not 40: the skill earns its marks from orders and allies' kills,
+# and 40 was too far to reach (the owner). It pays an ally's kill in full too (`ally_share`,
+# #2793), as the ranger's and the druid's Wild kinship does.
 [[talent]]
 id = "beast_bond"
 name = "Beast-bond"
 tree = "wayfarer"
-description = "Those who fight beside you fight the better for it: your allies strike surer and take less harm."
+description = "Those who fight beside you fight the better for it: your allies strike surer and take less harm, and a kill one of them makes teaches you as much as one of your own."
 needs = { skills = { handle_animal = 20 } }
-effects = [{ kind = "ally_mod", to_hit = 1, protection = 1 }]
-systems = ["allies"]
+effects = [{ kind = "ally_mod", to_hit = 1, protection = 1 }, { kind = "ally_share", percent = 100 }]
+systems = ["allies", "experience"]

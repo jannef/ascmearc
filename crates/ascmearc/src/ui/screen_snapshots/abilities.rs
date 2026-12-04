@@ -72,13 +72,15 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A ranger at level 40 (#921): Sic 'em among the class abilities, asking for a cell.
+    // A ranger at level 40 (#921): Sic 'em with the allies' orders (#2793, the menu's second
+    // page), asking for a cell.
     abilities_menu_sic: Case {
         name: "abilities-menu-sic",
         character: Some("human,male,ranger"),
         kit: true,
         actions: "xp:60000000 levelup:auto",
         screen: Some("abilities"),
+        keys: Some(">"),
         ..BASE
     },
     // A merchant past level 12 (#816): Merchant's eye among the class abilities, asking for

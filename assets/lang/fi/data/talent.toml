@@ -30,7 +30,7 @@ description = { text = "Löydät salaovet ja kätketyt ansat helpommin, ja etsin
 description = { text = "Iskusi ja laukauksesi olentoon, joka ei ole nähnyt sinua, uppoavat syvemmälle.", of = "4584bb" }
 
 [animal_companion]
-description = { text = "Erämaan peto kiintyi sinuun kauan sitten eikä ole sen koommin poistunut viereltäsi: se taistelee puolestasi, kulkee kanssasi minne menetkin ja kasvaa niin kuin sinäkin. Toisen pedon kesyttäminen käy sinulta hieman helpommin.", of = "96d42f" }
+description = { text = "Erämaan peto kiintyi sinuun kauan sitten eikä ole sen koommin poistunut viereltäsi: se taistelee puolestasi, kulkee kanssasi minne menetkin ja kasvaa niin kuin sinäkin. Toisen pedon kesyttäminen käy sinulta hieman helpommin, ja teidän molempien vierellä seisovaa vihollista kumpikin teistä lyö hieman varmemmin.", of = "9210c0" }
 
 [another_head]
 description = { text = "Hydran päät kasvavat takaisin: osumapisteesi palaavat silloinkin, kun näet nälkää, ja lepo parantaa sinua kaksi kertaa nopeammin.", of = "388e89" }
@@ -84,7 +84,7 @@ description = { text = "Arpesi ovat opettaneet ruumiisi kestämään iskun: suoj
 description = { text = "Raivosi alkaa 6 korkeammalta ja palaa hitaammin loppuun.", of = "ae2bd0" }
 
 [beast_bond]
-description = { text = "Rinnallasi taistelevat taistelevat sen ansiosta paremmin: liittolaisesi lyövät varmemmin ja kärsivät vähemmän vahinkoa.", of = "9bb7aa" }
+description = { text = "Rinnallasi taistelevat taistelevat sen ansiosta paremmin: liittolaisesi lyövät varmemmin ja kärsivät vähemmän vahinkoa, ja liittolaisesi tekemä tappo opettaa sinulle yhtä paljon kuin omasi.", of = "77e8c8" }
 
 [beast_friend]
 description = { text = "Eläimet jättävät sinut rauhaan, niin rotat kuin peuratkin, kunnes käyt jonkin niiden lajisen kimppuun.", of = "1f8152" }
@@ -852,7 +852,7 @@ description = { text = "Erämaa seuraa sinua mielellään: jokainen kutsusi tuo 
 description = { text = "Kannat kymmenesosan enemmän, ja kuorma hidastaa sinua ja haittaa väistelyäsi vähemmän.", of = "351941" }
 
 [pack_tactics]
-description = { text = "Sinä ja toverisi metsästätte yhtenä: kaikki, mikä seisoo teidän molempien vierellä, joutuu ahdistetuksi kahdelta puolelta, ja kumpikin teistä lyö sitä varmemmin; toverisi tuntee mielisaaliisi yhtä hyvin kuin sinä.", of = "10d858" }
+description = { text = "Sinä ja toverisi metsästätte yhtenä: kaikki, mikä seisoo teidän molempien vierellä, joutuu ahdistetuksi kahdelta puolelta, ja kumpikin teistä lyö sitä varmemmin; toverisi tuntee mielisaaliisi, jos sinulla sellainen on, yhtä hyvin kuin sinä.", of = "122638" }
 
 [palsied]
 description = { text = "Kätesi vapisevat: olet kömpelömpi kuin ennen.", of = "ea854d" }
@@ -1056,7 +1056,7 @@ description = { text = "Pidät rivin kilven takana: kilpi +1 torjuntaasi, kun ta
 description = { text = "Kilven takana se, mikä pääsee sen ohi, osuu pehmeämmin: suojaus +1, kun pidät kilpeä.", of = "63d9be" }
 
 [sic]
-description = { text = "Usuta toverisi näkemääsi olentoon (kyky), suurella osalla keskittyneisyyttäsi: se ajaa olennon takaa raivoisaa vauhtia, ja sen muutama seuraava osuva puraisu on hirvittävä.", of = "61ec30" }
+description = { text = "Usuta toverisi näkemääsi olentoon (kyky), suurella osalla puhtiasi: se ajaa olennon takaa raivoisaa vauhtia, ja sen muutama seuraava osuva puraisu on hirvittävä.", of = "31780a" }
 
 [silence]
 description = { text = "Hiljaisuus laskeutuu sinne, minne tähtäät (loitsu, maksaa manaa): kukaan, johon se ulottuu, ei voi hetkeen loitsia, lukea eikä laulaa.", of = "02bad7" }
@@ -1357,6 +1357,9 @@ description = { text = "Rynnäkkösi raivaa kujan: jokainen vihollinen reittisi 
 
 [wild_guard]
 description = { text = "Raivosi hurmoksessakin puolustuksesi säilyttää puolet siitä, minkä se muuten luovuttaisi.", of = "198be7" }
+
+[wild_kinship]
+description = { text = "Rinnallasi taisteleva on sinulle sukua: liittolaisesi tekemä tappo opettaa sinulle yhtä paljon kuin omasi.", of = "37dd18" }
 
 [wildfire]
 description = { text = "Roihusi palaa kuumemmin ja ulottuu kauemmas.", of = "7d2287" }

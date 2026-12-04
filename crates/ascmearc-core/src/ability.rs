@@ -211,7 +211,7 @@ pub enum Source {
     /// feature offers next to it (Drink at a spring; Pray at an altar is the Faith
     /// group's).
     Place,
-    /// The character's allies: the orders given to them.
+    /// The character's allies: the orders given to them, and Sic 'em (#2793).
     Ally,
 }
 
@@ -881,6 +881,8 @@ impl Ability {
     pub const fn source(self) -> Source {
         match self {
             Ability::Sign(_) => Source::Sign,
+            // Sic 'em is an order to one's companion, anyone's with the talent (#2793).
+            Ability::Class(ClassActive::Sic) => Source::Ally,
             Ability::Class(_) => Source::Class,
             Ability::Spell(_) => Source::Spell,
             Ability::Skill(_)
@@ -1561,12 +1563,14 @@ mod tests {
             .expect("pray");
         assert_eq!(every[pray + 1].source(), Source::Spell);
         assert_eq!(every.iter().filter(|&&a| a == Ability::Pray).count(), 1);
-        let last: Vec<Ability> = every.iter().rev().take(6).rev().copied().collect();
+        // Sic 'em is the Allies group's (#2793), before the orders.
+        let last: Vec<Ability> = every.iter().rev().take(7).rev().copied().collect();
         assert_eq!(
             last,
             [
                 Ability::Drink,
                 Ability::Gather,
+                Ability::Class(ClassActive::Sic),
                 Ability::Heel,
                 Ability::Hold,
                 Ability::SetOn,

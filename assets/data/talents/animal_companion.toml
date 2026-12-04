@@ -1,11 +1,12 @@
 # The ranger's level 1 (#916; docs/design/ranger-companion.md §5.1): a beast of their race's
 # kind, or rarely a rarer one, at their side from the first turn (`companion`), and a small
-# edge at taming another (`tame`, read by the Tame skill ability).
+# edge at taming another (`tame`, read by the Tame skill ability). The ranger's stronger bond
+# (#2793): a flank with it from the first turn (`pack_tactics`, added to Pack tactics').
 [[talent]]
 id = "animal_companion"
 name = "Animal companion"
 tree = "class"
 granted = true
-description = "A beast of the wild took to you long ago and has not left your side since: it fights for you, comes wherever you go, and grows as you do. Taming another comes a little easier to you."
-effects = [{ kind = "companion" }, { kind = "tame", bonus = 2 }]
-systems = ["allies"]
+description = "A beast of the wild took to you long ago and has not left your side since: it fights for you, comes wherever you go, and grows as you do. Taming another comes a little easier to you, and a foe beside you both is the easier struck by each of you."
+effects = [{ kind = "companion" }, { kind = "tame", bonus = 2 }, { kind = "pack_tactics", to_hit = 1 }]
+systems = ["allies", "combat"]
