@@ -900,8 +900,9 @@ fn stream_port(ports: &[Port], side: Dir) -> Port {
 /// A stream followed from its spring down, square by square: its port on each edge the same on
 /// both sides (the edge test), and inside each square the water joined from where it comes in to
 /// where it goes out; without a river or lake beside the square, joined over shallow water (and
-/// a road's bridge over it) alone, with no running water anywhere: a stream is shallow along its
-/// whole length. It ends in the water, a swamp, or a pond.
+/// a road's bridge over it) alone, or through the pond of a filled hollow it runs on out of, with
+/// no running water anywhere: a stream is shallow along its whole length. It ends in the water, a
+/// swamp, or a pond.
 #[test]
 fn streams_run_on_from_spring_to_water() {
     let overworld = CONTENT.overworld_of("showcase").expect("an overworld");
@@ -948,7 +949,10 @@ fn streams_run_on_from_spring_to_water() {
                         seed,
                     );
                     if setting.rivers.is_empty() && setting.lakes.is_empty() {
-                        let joined = flood_over(&level, &into, &[shallow, bridge]);
+                        // A square in a filled hollow has a pond the stream runs through: its
+                        // still water joins the courses there (#2781).
+                        let still = if streams.pond { id("water") } else { shallow };
+                        let joined = flood_over(&level, &into, &[shallow, bridge, still]);
                         assert!(out.iter().all(|p| joined[*p]), "seed {seed}: {cell}");
                         let running = id("running_water");
                         assert!(!level.terrain.cells().contains(&running), "{cell}");

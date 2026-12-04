@@ -138,13 +138,20 @@ cell:
 Streams in the wild follow the lie of the land on the overworld map, and water always runs
 downhill. Rivers and lakes are the lowest ground, then swamps, plains and grassland, forests,
 hills, and highest of all the mountains and the volcano. Each land's cells stand at a height
-somewhere in its range, and a mountain stands higher the further into its range it lies (the
-table below).
+somewhere in its range (the table below), and a mountain stands higher the further into its range
+it lies.
+
+The land rises away from the water. Each area on the shortest way over land from a river or lake
+climbs between 2% and 10.4% of its land's range, gently in some stretches of the world and
+steeply in others, until the top of the range. So the ground rises smoothly from one area to the
+next.
 
 Water runs from every cell to its lowest neighbour, on its way to a river or lake. It runs over
 land, roads, and mountains, but never through a town, a dungeon's mouth, or any other location,
 nor across a bridge, a ford, or the pass. It never runs into higher ground: a hollow fills up
-until it spills over its lowest side, and the water runs on from there.
+until it spills over its lowest side, and the water runs on from there. Hollows form where a lower
+land, such as plains, is walled in by a higher one with no river or lake inside. A stream that
+crosses an area in a hollow runs through a pond there and on out of it.
 
 - A **spring** rises in some cells, more often in hills and mountains than on the plains (the table
   below). Its stream runs down from cell to cell until it reaches a river, a lake, a swamp, or a
@@ -156,8 +163,9 @@ until it spills over its lowest side, and the water runs on from there.
   most three.
 - A stream is always [shallow water](terrain.md#terrain-shallow-water), so you can wade it
   anywhere. A road crosses it on a bridge.
-- A swamp swallows every stream that reaches it. A valley walled in by mountains has no way out,
-  so its streams end in a pond.
+- A swamp swallows every stream that reaches it. A stream that finds no lower ground ends in a
+  pond: in a valley walled in by mountains, or in land walled in by towns, bridges, fords, and
+  other places water goes round.
 
 The height of each land's cells, and the chance of a spring in one cell of each land and of a
 pond or ruins in one of its areas (a pond of its own, besides any a stream ends in):

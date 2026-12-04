@@ -24,8 +24,9 @@
 #               (`mapgen/local/fall.rs`; a swamp ends every stream that reaches it)
 #   elevation   [lowest, highest] elevation of the land's overworld cells, above 0 (a river
 #               or a lake) and below the mountains: water runs downhill, from each cell to its
-#               lowest neighbor (`mapgen/local/fall.rs`). Where in the range a cell stands is
-#               world noise (the `height` field at the middle of its square)
+#               lowest neighbor (`mapgen/local/fall.rs`). Where in the range a cell stands
+#               rises with its way over the land to the water, steeper or gentler by world
+#               noise (the `elevation` field at the middle of its square)
 #   ruins       percent chance of ruins (an outdoor vault: vaults/ with `outdoor`)
 #   deer        [least, most] deer grazing, one draw
 #   beast       optional { creature = ID, count = [least, most] }: the land's wild beast
