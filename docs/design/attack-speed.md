@@ -165,8 +165,8 @@ because a thrusting blade is quick for its length. The staves are two-handed but
 staff is a quick weapon whose damage is low; Iron grip's gate still names them (§10).
 
 **The gap the owner asked for** ("long blades << great weapons"): 1000 → 1300–1400, 30–40 %
-slower, against today's 10–20 %. It is wider than 1500 would be fair to: §12 shows 1500 made
-the great weapons trail at value 0 and only tie at 100, so the band stops at 1400.
+slower, against today's 10–20 %. A first pass at 1450–1500 made the great weapons trail a long
+sword by a fifth to more than a quarter untrained (§12's model), so the band stops at 1400.
 
 **Uniques and material variants** carry their base's tier and cost unless their file says
 otherwise (a unique may set its own `attack_cost` outside the band: uniques follow no rules; the
@@ -181,8 +181,8 @@ band check skips `uniques/`).
   Marksman 40 %, Rapid reload). The heavy crossbow's reload becomes its own `reload_cost = 1500`
   on the object (a windlass), read before the eases: shot plus reload 2500 untrained against
   the crossbow's 2000, the eases cutting both alike.
-- **Throwing**: a weapon balanced for throwing (one with `range`: dagger, knife, javelin, hand
-  axe, rocks) is thrown at the `thrown` skill row's `attack_cost = 900`; anything else at
+- **Throwing**: a weapon balanced for throwing (one with `range`: dagger, hand axe, javelin,
+  spear, rocks) is thrown at the `thrown` skill row's `attack_cost = 900`; anything else at
   `actions.toml`'s `throw` 1000. Thrown speed comes from the thrown skill and Skirmisher, not the
   weapon's melee tier: a thrown dagger is not a stab. Creatures' `[throw] cost` (giants'
   boulders, 1500–2000) stays an override.
@@ -309,8 +309,9 @@ eased, about 70. A long sword and a dagger, damage per 6 s against Protection 0 
 | 100 | 0.60 | 29.51 | 18.66 |
 
 At 0.6 a master's pair does 1.6× a single weapon, today's ratio (the master's pair today: both
-blows for one main-hand price, also 1.6×). At 0.5 it would be 1.9× (35.4), and two weapons would
-beat a great weapon (29.8) outright at mastery, with the off hand's flat bonuses (Strength, skill
+blows for one main-hand price, also 1.6×). At 0.6 the master's pair is level with a master's great
+sword (29.5 against 29.8). At 0.5 it would be 1.9× (35.4), and two weapons would
+beat a great weapon outright at mastery, with the off hand's flat bonuses (Strength, skill
 damage, affixes, sneak) counted twice. (Owner question 1.)
 
 The early cost is the change players will feel: a fighter who picks up a second dagger at value
@@ -387,16 +388,19 @@ weapons with each other, not with monsters.
 
 (In brackets: today, where it differs.) What it says:
 
-- **Heavy is not strictly worse.** Untrained, a great weapon is within 15 % of a long sword
-  (the great sword level with it), and against Protection 4 it leads; from value 50 on the great
-  weapons lead every one-hander by 20–50 %, from their big damage lists (+12 at 100) and Great
-  Weapon's damage. At 1500 they trailed at value 0 by a quarter: hence the band's 1400 top.
+- **Heavy is not strictly worse.** Untrained, a great weapon does 78–99 % of a long sword's
+  damage per time (the great sword level with it), and against Protection 4 they are about level
+  (1.7–2.4 against 2.07). From value 50 the great weapons lead the long sword by 17–37 %, at 100
+  by 37–60 %, from their big damage lists (+12 at 100) and Great Weapon's damage. A first pass
+  at 1450–1500 left them a fifth to more than a quarter behind untrained: hence the band's 1400
+  top.
 - **Quick weapons pay at the armour.** Every flat bonus (Strength, skill damage, affixes) counts
   per blow, so a dagger gains most from speed against Protection 0, and loses most to Protection
   4 (soaked per blow). Daggers and fists are now worth carrying untrained; at mastery they trail
   the one-handers a little and keep their real edges (sneak attacks, threat, the off hand,
   throwing), which this table does not count.
-- **The one-handers sit close together** (15.9–20.3 at 100): tiers do not crowd them out.
+- **The one-handers sit close together** (15–20 at 100; the staves lower, 12–13, as their
+  damage lists are): tiers do not crowd them out.
 - **Found on the way, not this design's scope**: the axes skill's damage list (+12 at 100) was
   written for the great axe and also serves the hand axe, which is the strongest one-hander at
   mastery (20.3). Flagged for a content look (owner question 4).
@@ -464,7 +468,7 @@ wiki (§14), and `assets/lang/` (en and fi) for any new words.
 
 - **Tiers named for handling, not for skills** (§4): skills mix heft.
 - **Hand-set costs, banded**, not a weight formula (§4).
-- **Great band 1300–1400**, not 1500: §12's value-0 numbers.
+- **Great band 1300–1400**, not 1450–1500: §12's value-0 numbers.
 - **Launchers standard, throws 900, fists quick, kicks 1000** (§5).
 - **Additive pool capped at 50** replaces the multiplied Celerity cap (§7).
 - **Shield slow not on bashes or two shields** (§8): no double counting.
