@@ -172,9 +172,9 @@ pillar_every = 5
 # The dearness of a bend in a gallery (a cell of rock costs 3): galleries run straight.
 turn = 12
 # Cells of level per worked chamber tried for (more, less this per point of openness).
-chamber_area = 120
+chamber_area = 80
 # Cells of level per hollow at openness 100 (fewer, the less open).
-hollow_area = 500
+hollow_area = 300
 # Percent of cells that start as rock in a hollow's caverns, and the smoothing passes.
 hollow_rock = 44
 smoothing = 4

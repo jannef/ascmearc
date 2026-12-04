@@ -293,7 +293,12 @@ fn the_branches_say_their_arrival_lines_on_their_first_level() {
         assert_eq!(CONTENT.arrival(level), Some(line));
         let mut w = town();
         w.travel(level, None).expect("travels");
-        assert_eq!(texts(&w).last().map(String::as_str), Some(line));
+        // Said on arrival (a hint of the level's hidden wealth may follow it).
+        assert!(
+            texts(&w).iter().any(|t| t == line),
+            "{level}: {:?}",
+            texts(&w)
+        );
     }
     assert_eq!(CONTENT.arrival("cealdhlaw:2"), None, "the first level only");
     assert_eq!(

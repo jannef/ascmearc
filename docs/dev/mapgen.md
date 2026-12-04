@@ -381,12 +381,13 @@ station; the station's floor and the `<`; the haulage, one drive from the statio
 (`cheapest_path`, bends dear, `turn`), `haulage` cells wide (2 at openness 0 to 3 at 100); the
 stopes: along each lode the `worked` share of its line round where the haulage meets it is dug out,
 each edge cell of the band left as rock with `40 − 0.3 × openness` %, then rock beside the stope
-broken away with `openness / 3` %; cross-cuts between neighbouring lodes' stopes (`cross_cuts`, 1
-to 2 a pair, as wide as a gallery at half the openness); a tunnel from every vault entrance;
+broken away in two rings, with `openness / 2` % and `openness / 4` %; cross-cuts between
+neighbouring lodes' stopes (`cross_cuts`, 2 to 4 a pair, as wide as a gallery at half the openness); a tunnel from every vault entrance;
 dead-end headings off the haulage and galleries (rubble at the face, one in two); walled chambers
-beside the galleries (not the stopes), one way in each (a doorway, or with `40 − 0.3 × openness` %
-a door); hollows (cellular automata, 44 % rock, four passes, inside `openness × area / 80 000`
-ellipses), never into a chamber's box, a vault, or a lode; every cut-off part tunnelled to the
+beside the galleries and the stopes (one per `chamber_area + 3 × openness` cells of level, 3 to
+40), one way in each (a doorway, or with `40 − 0.3 × openness` %
+a door); hollows (cellular automata, 44 % rock, four passes, inside `openness × area / 30 000`
+(`hollow_area`, 300) ellipses), never into a chamber's box, a vault, or a lode; every cut-off part tunnelled to the
 shaft (under 8 cells, filled in); pillars, a rock cell about every `pillar_every` (5) cells of a
 lode's line where the stope is floor all round it, through `place::blocking`; the `>` in a stope
 among the farthest 30 % by walking (a roomy spot of a stope, else any free cell of one, else any

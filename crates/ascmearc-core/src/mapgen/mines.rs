@@ -5,8 +5,8 @@
 //! much of each lode is dug out).
 //!
 //! 1. The site (`site.rs`), the same on every floor of the branch: the shaft and its station (the
-//!    `<` stands in its middle), two to four lodes (bent bands through the rock, leaning a few
-//!    cells a floor), and the plot. The branch level's named vaults are stamped in the plot (else
+//!    `<` stands in its middle), two to five lodes (bent bands through the rock, leaning up to
+//!    a cell a floor), and the plot. The branch level's named vaults are stamped in the plot (else
 //!    the attempt fails), then perhaps one or two others into untouched rock off the lodes and
 //!    the station.
 //! 2. The haulage: from the station one wide drive to each lode, the cheapest way, bends dear, so

@@ -297,8 +297,9 @@ fn every_stope_is_joined_to_the_shaft_and_the_way_down_is_in_one() {
                 .find(|s| s.dir == StairsDir::Down)
                 .expect("a way down")
                 .pos;
+            // A stope is the lode's band and the two rings of rock broken away beside it.
             let by_a_lode =
-                (site.lodes.iter()).any(|l| l.line.iter().any(|c| c.chebyshev(down) <= l.half + 1));
+                (site.lodes.iter()).any(|l| l.line.iter().any(|c| c.chebyshev(down) <= l.half + 2));
             assert!(by_a_lode, "seed {seed} depth {depth}: {down:?}");
         }
     }
@@ -354,4 +355,34 @@ fn a_named_vault_too_big_for_the_plot_is_refused() {
         "{err}"
     );
     assert!(err.contains("too big for the plot"), "{err}");
+}
+
+/// Named vaults that each fit the plot but not side by side are refused at load too: the cabin
+/// (11x5), the delving, and the hoard on Fyrdelf's first floor with a plot of 35 %.
+#[test]
+fn named_vaults_too_big_together_for_the_plot_are_refused() {
+    let path = "campaigns/ascmearc/data/dungeons/fyrdelf.toml";
+    let mut files = ContentFiles::builtin();
+    let text = include_str!("../../../../assets/campaigns/ascmearc/data/dungeons/fyrdelf.toml")
+        .replace(
+            "generator = { kind = \"mines\" }",
+            "generator = { kind = \"mines\", plot = 35 }",
+        )
+        .replace(
+            "vaults = [\"foremans_cabin\"]",
+            "vaults = [\"foremans_cabin\", \"alberichs_delving\", \"drakes_hoard\"]",
+        );
+    files.insert(path, &text);
+    let err = Content::load(&files).expect_err("refused").message;
+    assert!(
+        err.contains("fyrdelf") && err.contains("too big together"),
+        "{err}"
+    );
+    // Each alone fits a plot of 35 %.
+    let alone = text.replace(
+        "vaults = [\"foremans_cabin\", \"alberichs_delving\", \"drakes_hoard\"]",
+        "vaults = [\"drakes_hoard\"]",
+    );
+    files.insert(path, &alone);
+    Content::load(&files).expect("one fits");
 }
