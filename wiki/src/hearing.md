@@ -15,8 +15,8 @@ around you hear too.
 - **Stealth.** The [stealth](skill-benefits.md) skill does not make your steps any quieter.
   It makes them harder to hear: it counts against everyone's [hearing
   check](#the-hearing-check) for your footsteps and the doors you open and close. Your attacks
-  are as loud as ever. Talents work the same way: [Light step](talents-body.md#talent-light-step)
-  and [Silent tread](class-thief.md#talent-silent-tread) make your steps and doors harder to hear,
+  are as loud as ever. Talents work the same way: [Light step](talents-body.md#talent-light-step),
+  [Skulk](class-thief.md#talent-skulk), and [Silent tread](class-thief.md#talent-silent-tread) make your steps and doors harder to hear,
   and [Heavy-footed](horoscope.md#talent-heavy-footed) easier (see
   [Hide, Quiet, Notice, Listen](skill-uses.md#hide-quiet-notice-listen)).
 - **Fighting.** Attacks are noisy. You may hear fighting, a
