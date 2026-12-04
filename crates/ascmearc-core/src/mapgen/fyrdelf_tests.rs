@@ -175,8 +175,8 @@ fn the_floors_start_full_of_the_delf_wave() {
     }
     // The drake is the hoard's alone.
     assert!(!lives.contains(&"fire_drake"));
-    // The density's floor of 25, and 35 a thousand of the fifth floor's 1 600 or so cells.
-    for (depth, least) in [(1, 25), (5, 50)] {
+    // The density's floor of 25, and 35 a thousand of the fifth floor's 1 300 or so cells.
+    for (depth, least) in [(1, 25), (5, 40)] {
         let floor = level(1, depth);
         let drawn = (floor.creatures.iter())
             .filter(|c| {

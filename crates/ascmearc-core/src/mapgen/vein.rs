@@ -15,6 +15,10 @@
 //! edge, a secret door (which looks like the wall it was hidden in, and was a door before: so the
 //! veins are the same with the secret doors or without them), or the ring round a special room
 //! (a sealed room's breach is one of its walls).
+//!
+//! A mines floor (`mines.rs`, #2689) lays its veins along its lodes, where they are left in the
+//! rock: a vein starts on a wall of a lode and grows only through the lode's cells, so the ore
+//! lies at the ends and the sides of the stopes, where a miner would look. The draws are the same.
 
 use super::{CARDINALS, Palette};
 use crate::content::{Content, LevelPlan, LevelTemplate, MaterialId};
@@ -32,7 +36,7 @@ pub(super) fn lay(
     content: &Content,
     (seed, pal): (u64, Palette),
     (plan, danger): (&LevelPlan, u32),
-    stamped: &Grid<bool>,
+    (stamped, lodes): (&Grid<bool>, &[Pos]),
 ) {
     let Some(rules) = content.mining() else {
         return;
@@ -56,8 +60,14 @@ pub(super) fn lay(
             p.x >= r.min.x - 1 && p.x <= r.max.x + 1 && p.y >= r.min.y - 1 && p.y <= r.max.y + 1
         })
     };
+    // On a mines floor, only its lodes.
+    let mut lode = Grid::new(w, h, lodes.is_empty());
+    for p in lodes {
+        lode.set(*p, true);
+    }
     let rock = |terrain: &Grid<_>, p: Pos| {
-        p.x > 0
+        lode.get(p).copied().unwrap_or(false)
+            && p.x > 0
             && p.y > 0
             && p.x < w - 1
             && p.y < h - 1

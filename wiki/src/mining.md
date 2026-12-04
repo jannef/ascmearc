@@ -47,6 +47,9 @@ Now and then a dungeon floor has **veins**: a few wall cells of one ore, drawn i
 against the grey stone. Look at one and the game names it: "a vein of copper ore". A vein runs on
 into the rock behind the wall, so digging into it may bare more of it.
 
+In [Fyrdelf](dungeon-guide.md#fyrdelf) the veins lie only in what is left of the mine's lodes:
+at the ends and the sides of the long worked-out chambers, where the miners stopped.
+
 **A vein always gives its ore.** There is no chance that it holds nothing, and no draw of what
 it holds: dig through a cell of copper vein and you break out copper ore. You still make the
 check above, but it only sets how much: fail it and you get one lump, succeed and you get one

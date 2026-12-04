@@ -494,6 +494,18 @@ impl Content {
                         "vault `{name}` has a `danger`: one a level names is stamped there for certain"
                     ));
                 }
+                // A mines floor stamps its named vaults in its site's plot (`mapgen/site.rs`),
+                // which may take only so much of the floor: one no plot holds fits no seed.
+                if let Some(plan) = def.plan(depth)
+                    && let super::Generator::Mines(p) = &plan.generator
+                    && !p.plot_holds((vault.width(), vault.height()), (plan.width, plan.height))
+                {
+                    return Err(format!(
+                        "vault `{name}` is too big for the plot a mines floor of {}x{} keeps for \
+                         named vaults (at most {} % of its width and height, its ring of rock counted)",
+                        plan.width, plan.height, p.plot
+                    ));
+                }
                 vault.pinned = true;
             }
         }
