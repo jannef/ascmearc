@@ -69,13 +69,13 @@ fn each_standing_names_the_prayer_for_both_faces_the_same_for_every_class() {
         w.player_mut().faith = w.content().faiths().id(faith);
         let dark = faith == "dark";
         for (piety, holy, dark_name) in [
-            (-300, "Bede", "Mutter"),
+            (-60, "Bede", "Mutter"),
             (-1, "Bede", "Mutter"),
             (0, "Bede", "Mutter"),
-            (50, "Orison", "Whisper"),
-            (150, "Prayer", "Invocation"),
-            (350, "Litany", "Rite"),
-            (650, "Miracle", "Miracle"),
+            (250, "Orison", "Whisper"),
+            (750, "Prayer", "Invocation"),
+            (1750, "Litany", "Rite"),
+            (3250, "Miracle", "Miracle"),
         ] {
             devout(&mut w, piety);
             let name = if dark { dark_name } else { holy };
@@ -92,7 +92,7 @@ fn each_standing_names_the_prayer_for_both_faces_the_same_for_every_class() {
 fn a_use_above_the_standing_is_refused_free() {
     // Webbed at Favoured: release is Blessed's.
     let mut w = priest(1);
-    devout(&mut w, 149);
+    devout(&mut w, 749);
     run(&mut w, "afflict:webbed");
     let (turn, time) = (w.state.turn, w.state.time);
     run(&mut w, "pray");
@@ -101,18 +101,18 @@ fn a_use_above_the_standing_is_refused_free() {
         Some("You have nothing to pray for.")
     );
     assert_eq!((w.state.turn, w.state.time), (turn, time));
-    assert_eq!(super::pray_tests::piety(&w), 149, "nothing taken");
+    assert_eq!(super::pray_tests::piety(&w), 749, "nothing taken");
     // A cursed thing worn at Favoured: the curse is Blessed's too.
     let mut w = priest(1);
     bound(&mut w);
-    devout(&mut w, 100);
+    devout(&mut w, 500);
     let turn = w.state.turn;
     run(&mut w, "pray");
     assert_eq!(w.state.turn, turn);
     assert_eq!(w.cursed_worn(), 2);
     // Blessed, the web is released.
     let mut w = priest(1);
-    devout(&mut w, 200);
+    devout(&mut w, 1000);
     run(&mut w, "afflict:webbed pray");
     assert_eq!(
         said(&w).last().map(String::as_str),
@@ -124,7 +124,7 @@ fn a_use_above_the_standing_is_refused_free() {
 fn the_curse_use_drops_exactly_what_the_temple_drops_and_leaves_the_pack() {
     let mut w = priest(1);
     bound(&mut w);
-    devout(&mut w, 200);
+    devout(&mut w, 1000);
     let mut temple = w.clone();
     run(&mut w, "pray");
     temple.decurse();
@@ -155,7 +155,7 @@ fn the_curse_use_drops_exactly_what_the_temple_drops_and_leaves_the_pack() {
         ]
     );
     // Paid for like any prayer.
-    assert_eq!(super::pray_tests::piety(&w), 150);
+    assert_eq!(super::pray_tests::piety(&w), 950);
 }
 
 #[test]
@@ -166,11 +166,11 @@ fn the_identify_use_names_what_the_temples_service_names() {
     let sword = magic(&w, "short_sword", "plodding", 10);
     carry(&mut w, sword);
     // Blessed: nothing to pray for (identify is Exalted's).
-    devout(&mut w, 349);
+    devout(&mut w, 1749);
     let turn = w.state.turn;
     run(&mut w, "pray");
     assert_eq!(w.state.turn, turn);
-    devout(&mut w, 400);
+    devout(&mut w, 2000);
     let unknown = w.unidentified();
     assert!(unknown.len() >= 2, "{unknown:?}");
     let mut temple = w.clone();
@@ -195,7 +195,7 @@ fn the_curse_and_identify_uses_come_last() {
     // Exalted, hurt, bound, and carrying the unknown: two answers, the wounds and the curse.
     let mut w = priest(1);
     bound(&mut w);
-    devout(&mut w, 400);
+    devout(&mut w, 2000);
     hurt(&mut w);
     run(&mut w, "pray");
     assert!(full_hp(&w));
@@ -204,7 +204,7 @@ fn the_curse_and_identify_uses_come_last() {
     // Blessed, hurt and bound: one answer, the wounds; the blade stays in the hand.
     let mut w = priest(1);
     bound(&mut w);
-    devout(&mut w, 200);
+    devout(&mut w, 1000);
     hurt(&mut w);
     run(&mut w, "pray");
     assert!(full_hp(&w));

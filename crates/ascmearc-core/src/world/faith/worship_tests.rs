@@ -200,9 +200,9 @@ fn a_god_that_does_not_hear_you_takes_your_worship_at_its_altar() {
     );
     assert!(said(&w, "The Light hears you."), "the band's note");
     // From the bottom: Shunned, the same, a day at a time.
-    let mut w = at(&own("mynster"), "mynster", -1000);
+    let mut w = at(&own("mynster"), "mynster", -200);
     pray(&mut w);
-    assert_eq!(piety(&w), -1000 + worship.piety);
+    assert_eq!(piety(&w), -200 + worship.piety);
 }
 
 #[test]

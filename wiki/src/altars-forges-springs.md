@@ -111,7 +111,7 @@ What the offering buys:
 
 {{#include generated/offerings-rates.md}}
 
-The piety is rounded down, and never goes past 1000. The strain eased never goes below 0. A big
+The piety is rounded down, and never goes past 5000. The strain eased never goes below 0. A big
 enough offering is taken gladly ("Your offering is taken, gladly."). An offering takes the time
 of a prayer. It costs nothing, adds no [strain](prayer.md#strain), and never brings
 [divine wrath](prayer.md#divine-wrath).

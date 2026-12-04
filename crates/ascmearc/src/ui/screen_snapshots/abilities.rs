@@ -238,7 +238,7 @@ cases! {
         character: Some("human,male,priest"),
         kit: true,
         actions: "profess:mynster piety:1000 afflict:poisoned pray afflict:poisoned pray afflict:poisoned pray \
-                  piety:400 move:W*9 move:N open:N move:N*3",
+                  piety:2000 move:W*9 move:N open:N move:N*3",
         screen: Some("abilities"),
         keys: Some("Down"),
         ..BASE

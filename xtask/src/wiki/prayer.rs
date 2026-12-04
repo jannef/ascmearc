@@ -39,11 +39,18 @@ pub(super) fn prayer_price(content: &Content) -> String {
         "| The price of an answered prayer | {} [piety](piety.md#your-standing), or {} % of your piety as the prayer finds it, whichever is more (rounded down) |",
         price.least, price.percent
     );
-    if let Some(normal) = content.piety().map(|p| p.normal) {
+    if let Some((least, most)) = content.piety().map(|p| (p.least, p.most)) {
+        // The highest piety the least price still covers, then the price at the top.
+        let flat = (0..=most)
+            .rev()
+            .find(|&v| price.at(v) == price.at(0))
+            .unwrap_or(0);
         let _ = writeln!(
             out,
-            "| Within the usual range (−{normal} to {normal}) | {} at any piety from 0 to {normal} |",
-            price.at(normal).max(price.at(0))
+            "| Within the usual range (\u{2212}{} to {most}) | {} at any piety from 0 to {flat}; {} at {most} |",
+            least.unsigned_abs(),
+            price.at(0),
+            price.at(most)
         );
     }
     let _ = writeln!(
@@ -243,7 +250,7 @@ pub(super) fn prayer_favour(content: &Content) -> String {
          |---|:---:|---|:---:|---|\n",
     );
     let piety = content.piety();
-    let mut top = piety.map_or(0, |p| p.normal);
+    let mut top = piety.map_or(0, |p| p.most);
     let mut rows = Vec::new();
     for band in rules.favour.iter().rev() {
         let from = piety.map_or(0, |p| p.band(band.standing).from);

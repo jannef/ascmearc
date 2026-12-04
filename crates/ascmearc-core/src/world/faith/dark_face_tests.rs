@@ -28,7 +28,7 @@ const EAST: Pos = Pos::new(18, 1);
 
 /// The fixture: [`HALL`], its east part a special room of effect `room` (if any), the player a
 /// priest with Communion, Callous (the dark answers), with full hit points and some mana, and
-/// Blessed (a piety of 300: release, the hunger use, one answer a prayer).
+/// Blessed (a piety of 1500: release, the hunger use, one answer a prayer).
 fn world(room: Option<&str>) -> World {
     let mut files = ContentFiles::builtin();
     let room = room.map_or_else(String::new, |effect| {
@@ -61,7 +61,7 @@ fn world(room: Option<&str>) -> World {
     me.mana = 20;
     let dark = content.faiths().id("dark").expect("the Dark");
     // Blessed: every prayer of a test is answered, one thing at a time, and may release.
-    (w.state.progress.piety).insert(dark, crate::piety::Piety::new(300));
+    (w.state.progress.piety).insert(dark, crate::piety::Piety::new(1500));
     w
 }
 
@@ -69,7 +69,7 @@ fn world(room: Option<&str>) -> World {
 fn holy(w: &mut World) {
     let mynster = w.content().faiths().id("mynster").expect("the Mynster");
     w.player_mut().faith = Some(mynster);
-    (w.state.progress.piety).insert(mynster, crate::piety::Piety::new(300));
+    (w.state.progress.piety).insert(mynster, crate::piety::Piety::new(1500));
 }
 
 fn at(w: &World, p: Pos) -> ActorId {
@@ -269,7 +269,11 @@ fn communion_asks_the_face_not_the_band() {
     w.state.actors.get_mut(&player).expect("player").pos = EAST;
     assert!(w.communes(player));
     run(&mut w, "pray");
-    assert_eq!(w.piety_score(w.state.player().faith.expect("a faith")), 275);
+    // From 1500: the price 75 (5 %), halved and rounded up, 38.
+    assert_eq!(
+        w.piety_score(w.state.player().faith.expect("a faith")),
+        1462
+    );
 }
 
 #[test]
