@@ -48,11 +48,11 @@ pub(super) fn prayer_price(content: &Content) -> String {
     }
     let _ = writeln!(
         out,
-        "| At a living [altar](altars-forges-springs.md#praying-at-an-altar) of your side | {own} % of the price, rounded up: {} |",
+        "| At a living [altar](altars-forges-springs.md#praying-at-an-altar) of your own faith | {own} % of the price, rounded up: {} |",
         (i64::from(price.at(0)) * i64::from(own) + 99) / 100
     );
     out.push_str(
-        "| In an unholy place, for a priest who [communes with the dark](class-priest.md#talent-communion) | the same as at an altar of your side |\n\
+        "| In an unholy place, for a priest who [communes with the dark](class-priest.md#talent-communion) | the same as at an altar of your own faith |\n\
          | When a prayer is answered | at a piety of 0 or more (Heard or better); the price is taken whole, even below 0 |\n\
          | Below 0 (Unheard, Shunned) | not heard: the prayer takes its time, answers nothing, and takes nothing |\n\
          | Nothing to answer | refused: no time, nothing taken |\n",
@@ -306,7 +306,7 @@ pub(super) fn prayer_rites(content: &Content) -> String {
                     ),
                     TalentEffect::Faith(FaithEffect::Communion) => (
                         super::talents::talent_link(content, &def.id, &def.name),
-                        "a passive: standing in a [cursed](special-rooms.md#room-cursed), [draining](special-rooms.md#room-draining), or [haunted](special-rooms.md#room-haunted) room, or on a level such a curse lies over, your prayers cost half the price, as at an altar of your side, and the place's [Ebbing](status-list.md#status-ebbing) never touches you; only while the dark powers answer you".into(),
+                        "a passive: standing in a [cursed](special-rooms.md#room-cursed), [draining](special-rooms.md#room-draining), or [haunted](special-rooms.md#room-haunted) room, or on a level such a curse lies over, your prayers cost half the price, as at an altar of your own faith, and the place's [Ebbing](status-list.md#status-ebbing) never touches you; only while the dark powers answer you".into(),
                     ),
                     TalentEffect::Faith(FaithEffect::Sanctuary {
                         mana,
@@ -373,7 +373,7 @@ pub(super) fn rite_price(content: &Content) -> String {
     let rite = rules.rite;
     let mut out =
         String::from("| The altar | Chance | Strain added | Then |\n|---|---:|---:|---|\n");
-    out.push_str("| Spent, or of your own side | always | 0 | nothing |\n");
+    out.push_str("| Spent, or another church's of your own side | always | 0 | nothing |\n");
     let _ = writeln!(
         out,
         "| Old, still answering | always | {} | one roll of [divine wrath](prayer.md#divine-wrath) |",

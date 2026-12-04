@@ -138,7 +138,7 @@ pub struct FaceWords {
     pub heresy: String,
     /// Said when a heretic is taken in, by the new god.
     pub taken: String,
-    /// Pray's clause beside a living altar of the player's side.
+    /// Pray's clause beside a living altar of the player's own faith.
     pub near: String,
     /// Pray's clause beside a living altar of the other side: the warning.
     pub forsake: String,
@@ -150,8 +150,8 @@ pub struct FaceWords {
     pub worship_full: String,
     /// Said after `worship` when the day's worships are done.
     pub worship_today: String,
-    /// Pray's clause beside a living altar of the player's side, in place of `near`, while their
-    /// god does not hear them: a prayer there is worship.
+    /// Pray's clause beside a living altar of the player's own faith, in place of `near`, while
+    /// their god does not hear them: a prayer there is worship.
     pub worship_here: String,
     /// Said for an offering taken (`world/faith/sacrifice.rs`).
     pub sacrifice: String,
@@ -161,7 +161,7 @@ pub struct FaceWords {
     pub spurned: String,
     /// Said for an offering that offends the god, before its wrath's own line.
     pub offended: String,
-    /// Pray's clause beside a living altar of the player's side, in place of `near` and
+    /// Pray's clause beside a living altar of the player's own faith, in place of `near` and
     /// `worship_here`, while something their god takes lies on it: a prayer there is a sacrifice.
     pub offerings_here: String,
 }

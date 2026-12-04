@@ -51,7 +51,7 @@
 #                      or a beast tamed (Handle animal); once per act; default 0
 #   prayed_good        a heretic prayer at a hallowed altar (a wicked faith's follower, prayer.toml),
 #   prayed_evil        and at an unhallowed one (a goodly faith's); an old altar's gamble and a
-#                      prayer at an altar of your own side move nothing
+#                      prayer at an altar of your own faith move nothing
 #
 # [shops]  favour: how much better a good shopkeeper's prices are for a customer of each band,
 #          in percent (negative: worse), added to what Presence and Negotiation give (shops.toml);
