@@ -75,7 +75,7 @@ status that lends something (a positive `penalty`, a `combat` bonus, a `cost` un
 `vision`, a `resist`, or a `light`) shows on creatures: `hasted` "quickened", `barkskin`
 "swaying", the potions' boosts, visions, and resistances by their names, `spell_ward`
 "warded", `light_footed` "light-footed". Not buffs, never shown: `disguised` (a mimic's disguise),
-`lurking`, the cooldowns, and harms. **Glowing statuses**: `data/spell_glow.toml` (`content/spell_glow.rs`, `SpellGlow`,
+the cooldowns, and harms. **Glowing statuses**: `data/spell_glow.toml` (`content/spell_glow.rs`, `SpellGlow`,
 `Content::spell_glow()`; presentation only, not fingerprinted) gives each buff and hex spell's
 status a school, whose colour its bearer's glyph glows in (docs/dev/rendering.md "Spell glow"):
 `lit` (evocation), `hasted`, `barkskin`, `branded_blade`, `water_borne` (transmutation),

@@ -1372,7 +1372,7 @@ fn class_cooldown(actor: &Actor, content: &Content, active: ClassActive) -> Opti
             .collect(),
         // Volley costs Focus, Stunning strike and Quivering
         // palm Ki, and the smites and Lay on hands Zeal instead
-        // (their talents' `resource`, [`short_of`]), as War cry Rage; Lurk only its time.
+        // (their talents' `resource`, [`short_of`]), as War cry Rage.
         ClassActive::LayOnHands
         | ClassActive::Smite
         | ClassActive::BrandingSmite
@@ -1385,7 +1385,6 @@ fn class_cooldown(actor: &Actor, content: &Content, active: ClassActive) -> Opti
         | ClassActive::QuiveringPalm
         | ClassActive::StepOfTheWind
         | ClassActive::Stillness
-        | ClassActive::Lurk
         | ClassActive::Consecrate
         | ClassActive::Defile
         | ClassActive::Sanctuary

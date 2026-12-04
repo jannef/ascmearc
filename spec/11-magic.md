@@ -14,7 +14,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Fear has one rule for every source but Hound's bay, whoever it falls on, the player included: a war cry, Intimidate, a roar, Wrathful smite, a creature's blow, gaze, or aura, the Fear spell (cast, read, or a vial of nightmares thrown), Rebuke, a rod of terror, a vial of nightmares drunk, and a miscast's flinch. The mindless, those immune to it, and the warded pay it no heed; anyone else makes a Willpower check against the source's difficulty and, failing, is Frightened. The sources keep their own reach, difficulty, and degrees; a spell's, a rod's, a drink's, and a miscast's difficulty is fixed in its data, and a threat's (a war cry, Intimidate) adds the threatener's Strength modifier and Intimidate. Rebuke is the one exception: the mindless dead take its fear with no check. Hound's bay, a birth sign's gift, is outside the rule: every lesser hostile that hears it flees with no check, the mindless too, unless immune or warded.
 - A status that kills at its maximum by turning to stone leaves a statue.
 - Cooldowns are statuses that only time lifts: a visible limit; nothing counts uses.
-- Every buff shows, whatever its source; every hex shows on creatures. The player sees statuses by name, never a severity or a timer. A mimic's disguise and the thief's lurking are not buffs and never show.
+- Every buff shows, whatever its source; every hex shows on creatures. The player sees statuses by name, never a severity or a timer. A mimic's disguise is not a buff and never shows.
 - A buff or hex makes its bearer's glyph glow in its school's colour. The glow is only drawn: it sheds no light.
 
 ## Healing

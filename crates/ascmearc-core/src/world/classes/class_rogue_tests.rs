@@ -13,7 +13,6 @@ use crate::noise::{self, Act};
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::draws;
-use crate::test_support::spoken;
 use crate::test_support::{CONTENT as BUILTIN, last, run, said};
 use crate::world::*;
 
@@ -503,91 +502,6 @@ fn a_save_holding_a_talent_the_content_no_longer_has_is_refused() {
     );
 }
 
-/// Moves creature `id` to `to` as a step and lets whoever it steps up beside answer
-/// ([`World::step_up`]); what the step brought.
-fn step_to(w: &mut World, id: ActorId, to: Pos) -> Vec<Event> {
-    let from = w.state.actors[&id].pos;
-    w.state.actors.get_mut(&id).expect("the creature").pos = to;
-    let mut events = Vec::new();
-    w.step_up(id, from, &mut events);
-    events
-}
-
-fn struck(events: &[Event], by: ActorId, at: ActorId) -> bool {
-    (events.iter()).any(|e| {
-        matches!(e, Event::Attacked { attacker, target, .. } if (*attacker, *target) == (by, at))
-    })
-}
-
-#[test]
-fn lurking_a_hostile_stepping_up_takes_the_thiefs_blow_unawares_unless_it_hunts_them() {
-    let mut w = world("thief");
-    let player = w.state.player;
-    let lurk = Ability::Class(ClassActive::Lurk);
-    assert_eq!(own(&w, lurk), None, "from level 6");
-    reach(&mut w, 6);
-    assert_eq!(own(&w, lurk), Some(None));
-    let here = w.player_pos();
-    let far = here.step(Dir::E).step(Dir::E);
-    let kobold = beside(&mut w, "kobold", 500, Dir::E);
-    w.state.actors.get_mut(&kobold).expect("kobold").pos = far;
-    // Nothing without the lurk: the thief is no gatekeeper.
-    assert!(!struck(
-        &step_to(&mut w, kobold, here.step(Dir::E)),
-        player,
-        kobold
-    ));
-    // Too late with a hostile beside: refused, no time.
-    let turn = w.state.turn;
-    run(&mut w, "use:lurk");
-    assert_eq!(last(&w), "Too late to lurk.");
-    assert_eq!(w.state.turn, turn);
-    assert!(!suffers(&w, "lurking"));
-    // From two cells off: a wait in ambush (the kobold comes on meanwhile; it is put back).
-    let ready = |w: &mut World, hunting: bool| {
-        let at = w.player_pos();
-        let k = w.state.actors.get_mut(&kobold).expect("kobold");
-        k.pos = far;
-        k.effects = Default::default();
-        k.mind = Default::default();
-        k.mind.last_seen = hunting.then_some(at);
-        // Hunting them, it has noticed them; else not (`notice.rs`).
-        k.noticed.clear();
-        if hunting {
-            k.noticed.insert(PLAYER_KEY.to_string(), 0);
-        }
-        w.news.clear();
-    };
-    ready(&mut w, false);
-    run(&mut w, "use:lurk");
-    assert_eq!(w.state.turn, turn + 1, "a wait's time");
-    assert!(said(&w).contains(&"You wait in ambush.".to_string()));
-    assert!(suffers(&w, "lurking"));
-    // A kobold that sees the thief but hunts nobody steps up: struck at once, unawares.
-    ready(&mut w, false);
-    let events = step_to(&mut w, kobold, here.step(Dir::E));
-    assert!(struck(&events, player, kobold));
-    let caught = |w: &World| {
-        (spoken(w, &w.news).iter())
-            .any(|m| m.contains("unsuspecting") || m.contains("whirls to face you"))
-    };
-    assert!(caught(&w), "{:?}", w.news);
-    // One that hunts them is struck, but not caught unawares.
-    ready(&mut w, true);
-    let events = step_to(&mut w, kobold, here.step(Dir::E));
-    assert!(struck(&events, player, kobold));
-    assert!(!caught(&w), "{:?}", w.news);
-    assert_eq!(
-        w.technique,
-        crate::world::combat::weapon_active::Technique::default()
-    );
-    // The next action ends it.
-    ready(&mut w, false);
-    w.state.actors.get_mut(&kobold).expect("kobold").pos = far.step(Dir::E);
-    run(&mut w, "wait");
-    assert!(!suffers(&w, "lurking"));
-}
-
 #[test]
 fn vanishing_act_a_sneak_attack_that_kills_leaves_the_thief_light_footed() {
     let mut w = world("thief");
@@ -836,37 +750,6 @@ fn the_new_actives_replay_and_parse() {
         parse_actions("sing:inspire").expect("parses"),
         [Action::Sing("inspire".into())]
     );
-}
-
-#[test]
-fn the_thiefs_actives_replay_and_parse() {
-    let spec: CharacterSpec = "human,male,thief".parse().expect("a character");
-    let mut w = World::start_run(
-        BUILTIN.clone(),
-        "showcase",
-        Some(7),
-        Some(&spec),
-        None,
-        true,
-    )
-    .expect("world");
-    let mut replay = Replay::new(&w);
-    let text = "xp:100000 levelup:auto use:lurk wait";
-    for action in parse_actions(text).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(BUILTIN.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
-    let action = Action::Use(ClassActive::Lurk, None);
-    assert_eq!(
-        parse_actions("use:lurk").expect("parses"),
-        std::slice::from_ref(&action)
-    );
-    assert_eq!(action.to_string(), "use:lurk");
 }
 
 #[test]

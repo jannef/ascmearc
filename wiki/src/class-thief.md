@@ -26,8 +26,10 @@ After the first blow the foe knows you. To strike unseen again:
 - **Vanish and come back.** Break its line of sight or step into the dark. Once it has lost you,
   your next blow is a sneak attack again. [Vanishing act](#talent-vanishing-act) makes the step
   away easier after a sneak attack that kills.
-- **Wait for it.** [Lurk](#talent-lurk) waits in ambush: a foe that steps up beside you takes your
-  blow at once.
+- **Wait for it.** With [Lurk](#talent-lurk), waiting makes you harder to notice, and a foe that
+  steps up beside you without having noticed you takes your blow at once, a sneak attack.
+
+In short: keep to the dark, carry no light, and strike the busy; or wait still and let them come.
 
 ## Levels
 

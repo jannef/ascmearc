@@ -66,11 +66,12 @@ pub(super) fn text(content: &Content, effect: &StealthEffect) -> String {
             "attacks on a creature that has not seen you threaten a critical {value} lower \
              (never below 3)"
         ),
-        StealthEffect::Lurk { status: id } => format!(
-            "active (the time of a wait): you are {} until your next action; a hostile that steps \
-             up beside you meanwhile takes your blow at once (a free blow), caught unawares \
-             unless it was already hunting you; refused with a hostile you see beside you",
-            status(&id)
+        StealthEffect::Lurk { hide } => format!(
+            "passive: while you wait (a wait, each turn of a search or a rest), \
+             [Hide](skill-uses.md#hide-quiet-notice-listen) {} on top of stillness's; a hostile \
+             that steps up beside you then without having noticed you takes your blow at once, \
+             a sneak attack; at most one such blow a turn",
+            signed(hide)
         ),
     }
 }

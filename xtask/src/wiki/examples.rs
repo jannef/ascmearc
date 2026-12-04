@@ -560,6 +560,80 @@ fn skills_a_thief_creeps_up_on_a_goblin() {
 }
 
 #[test]
+fn sneak_attacks_an_ambush_from_waiting() {
+    let content = content();
+    let block = example("sneak-attacks.md", "an ambush from waiting");
+    let rules = (content.surprise())
+        .and_then(|r| r.notice)
+        .expect("noticing");
+    let (dexterity, stealth) = (12, 17);
+    says(
+        &block,
+        &format!("Dexterity {dexterity} and Stealth {stealth}"),
+    );
+    let lurk: i32 = (content
+        .talents()
+        .id("lurk")
+        .map(|id| content.talents().get(id)))
+    .into_iter()
+    .flat_map(|def| def.effects.iter())
+    .filter_map(|e| match e {
+        ascmearc_core::content::TalentEffect::Stealth(
+            ascmearc_core::talent::StealthEffect::Lurk { hide },
+        ) => Some(*hide),
+        _ => None,
+    })
+    .sum();
+    let dx = stats::modifier(dexterity);
+    let hide = skill_gives(&content, "stealth", Effect::Hide, stealth);
+    let dark = rules.light(0, 40, false);
+    let passive = |cells: i32| dx + hide + rules.distance(cells, false) + dark + rules.still + lurk;
+    says(
+        &block,
+        &format!(
+            "{} for Dexterity, {} for Stealth, {} for the distance, {} for the dark, {} for \
+             stillness, and {} for Lurk: {}",
+            signed(dx),
+            signed(hide),
+            signed(rules.distance(2, false)),
+            signed(dark),
+            signed(rules.still),
+            signed(lurk),
+            signed(passive(2))
+        ),
+    );
+    let goblin = content.creature(content.creature_id("goblin").expect("goblin"));
+    let willpower = goblin.stats.score(Stat::Willpower);
+    let modifier = stats::modifier(i32::from(willpower));
+    says(
+        &block,
+        &format!("Willpower {willpower}, a {} modifier", signed(modifier)),
+    );
+    let dice = rules.base + passive(2) - modifier;
+    says(
+        &block,
+        &format!(
+            "{} + {} + {} = {dice} or more",
+            rules.base,
+            passive(2),
+            -modifier
+        ),
+    );
+    let made = check::ways(modifier, rules.base + passive(2));
+    let plural = if made == 1 { "" } else { "s" };
+    says(&block, &format!("{made} of the 144 roll{plural}"));
+    // Its looks from 3 to 5 cells (darkvision's reach) cannot notice her.
+    for cells in 3..=5 {
+        assert_eq!(
+            check::ways(modifier, rules.base + passive(cells)),
+            0,
+            "{cells}"
+        );
+    }
+    says(&block, &format!("**{}**", pct(144 - made)));
+}
+
+#[test]
 fn hearing_a_goblin_hears_a_step() {
     let content = content();
     let block = example("hearing.md", "a goblin hears a step");

@@ -612,9 +612,11 @@
 #                                 Practised feint)
 #   ambush_threat { value }       its attacks on a creature that has not seen it threaten a
 #                                 critical that many points lower (1 to 5)
-#   lurk { status }               the active Lurk (`use:lurk`, a wait): that status (Lurking)
-#                                 until its next action; a hostile stepping up beside it takes
-#                                 its blow at once, caught unawares unless it was hunting it
+#   lurk { hide }                 Lurk, a passive: on a wait turn (its last action a wait, each
+#                                 turn of a search or a rest) that much more Hide on top of
+#                                 stillness; a hostile stepping up beside it then without having
+#                                 noticed it takes its free blow at once (a sneak attack), at
+#                                 most one such blow a turn
 #   trained_skills { value }      every skill it is trained in counts that much higher
 #   grants_resource { resource }  it holds that alternative resource (data/resources.toml) from
 #                                 the moment it has the talent, at its start, for good

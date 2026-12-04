@@ -50,9 +50,6 @@ pub(in crate::world) struct Technique {
     /// The next shot the player looses flies on past the first it hits (Piercing shot): taken
     /// by that shot.
     pub(super) pierce: bool,
-    /// The free blow the player is about to strike from a lurk, at this creature stepping up
-    /// beside them (`thief.rs`): taken by that blow.
-    pub(in crate::world) lurk: Option<ActorId>,
 }
 
 /// What a weapon active was aimed at, as the action text gives it.

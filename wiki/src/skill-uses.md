@@ -30,7 +30,8 @@ what its [Spot](skills.md#skill-spot) gives, and notices you if the total reache
 - **a busy watcher**: one that has seen another foe it noticed in the last few turns is easier to
   creep past;
 - **stillness**: if your last action was a wait (`s`, and every turn of searching `S` or
-  [resting](resting.md) `b`), you are harder to notice.
+  [resting](resting.md) `b`), you are harder to notice; the thief's
+  [Lurk](class-thief.md#talent-lurk) adds more.
 
 {{#include generated/noticing.md}}
 
