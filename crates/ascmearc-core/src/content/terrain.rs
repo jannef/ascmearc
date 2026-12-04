@@ -84,6 +84,10 @@ pub(super) struct TerrainSpec {
     /// Overworld terrain: what its land is like in local areas (the generator of its own local
     /// areas, or what it adds to its neighbors').
     pub landscape: Option<Landscape>,
+    /// Overworld terrain with no local area that rises beside them (mountains, a volcano): the
+    /// world-field levels a neighbouring local area blends towards on that side, as it does
+    /// towards a neighbouring land's (`data/lands.toml`).
+    pub levels: Option<super::FieldLevels>,
     /// For a closed door: the terrain it becomes when opened.
     pub opens_to: Option<String>,
     /// For an open door: the terrain it becomes when closed.
@@ -344,6 +348,10 @@ pub struct TerrainDef {
     /// Overworld terrain: what its land is like in local areas. Every terrain with a `local`
     /// ground has a land or road landscape.
     pub landscape: Option<Landscape>,
+    /// Overworld terrain with no local area: the world-field levels a neighbouring local area
+    /// blends towards on the side facing it (mountains: a low rock level, so crags close most of
+    /// that side; `mapgen/local/fields.rs`).
+    pub levels: Option<super::FieldLevels>,
     pub opens_to: Option<TerrainId>,
     pub closes_to: Option<TerrainId>,
     /// Gameplay: a closed door a kick can break, its sturdiness: a kick breaks it with a chance

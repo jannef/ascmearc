@@ -3,14 +3,15 @@
 //! levels (`data/lands.toml`). A tree line, a crag line, or a pool's shore is where a field
 //! crosses a level, so it runs across an edge without anyone placing it there.
 //!
-//! Near a side the levels blend towards the neighboring cell's land and meet halfway at the edge,
-//! over the third of the square nearest it (corners count half), so both squares read their
-//! facing rims with the same levels and the class of a rim cell carries on across a border
-//! between two lands.
+//! Near a side the levels blend towards the neighboring cell's land (or a mountain's levels,
+//! terrain's `levels`) and meet halfway at the edge, over the third of the square nearest it, so
+//! both squares read their facing rims with the same levels and the class of a rim cell carries
+//! on across a border between two lands; at a corner the four squares there meet at a quarter
+//! each ([`levels_at`], the corner rule).
 
 use super::Setting;
 use super::land::Land;
-use crate::content::{Content, FieldLevels, Landscape};
+use crate::content::FieldLevels;
 use crate::geom::Pos;
 use crate::grid::Grid;
 
@@ -34,9 +35,11 @@ impl Fields {
     pub fn new(land: &Land, setting: &Setting) -> Self {
         let (w, h) = (land.width(), land.height());
         let world = land.world;
+        let own = (land.content.lands().get(setting.landscape))
+            .map_or_else(Default::default, |d| d.levels);
         let mut levels = Grid::new(w, h, FieldLevels::default());
         for p in land.cells() {
-            levels[p] = levels_at(land.content, setting, (w, h), p);
+            levels[p] = levels_at(setting, own, (w, h), p);
         }
         Self {
             canopy: world.field("canopy", w, h, CANOPY),
@@ -68,85 +71,168 @@ impl Fields {
     }
 }
 
-/// The levels of `landscape` (none for a road or water: never the case for a neighbor's land).
-fn levels_of(content: &Content, landscape: Landscape) -> Option<FieldLevels> {
-    content.lands().get(landscape).map(|def| def.levels)
+/// How far the levels at a cell `t` permille of the way across a square (0 and 1000: its two
+/// sides) are drawn towards each side's neighbour: `(own, west or north, east or south)`, the
+/// three adding to 1000. The neighbour's share is half at the side and nothing a third of the
+/// way in, so both squares of an edge read their facing rims with the same levels.
+fn shares(t: i64) -> (i64, i64, i64) {
+    // As a neighbour weighing `f` (0 a third of the way in, 1 at the side) beside the square's
+    // own 1: `f / (1 + f)`.
+    let near = |d: i64| {
+        let f = (d - 667).max(0) * 1000 / 333;
+        f * 1000 / (1000 + f)
+    };
+    let (before, after) = (near(1000 - t), near(t));
+    (1000 - before - after, before, after)
 }
 
-/// The levels at `p` of a `w`×`h` square: the land's own, drawn towards each land neighbor's
-/// within the third of the square nearest it (halfway at the edge; corners count half).
+/// The levels at `p` of a `w`×`h` square: the land's own, drawn towards each neighbour's within
+/// the third of the square nearest it, halfway at the edge. The **corner rule**: a neighbour's
+/// weight is its share across the columns times its share across the rows (the square's own
+/// column or row for a side neighbour's other axis), so at a corner the square and its three
+/// neighbours there each weigh a quarter, and the four squares meeting at that corner read it
+/// alike. A neighbour with no levels (water, the map's rim) drops out, for every square around it
+/// alike.
 pub(super) fn levels_at(
-    content: &Content,
     setting: &Setting,
+    own: FieldLevels,
     (w, h): (i32, i32),
     p: Pos,
 ) -> FieldLevels {
-    let own = levels_of(content, setting.landscape).unwrap_or_default();
-    let (w, h) = (w - 1, h - 1);
-    let u = p.x * 1000 / w.max(1);
-    let v = p.y * 1000 / h.max(1);
-    let mut total = own.zip(own, |a, _| 1000 * a);
-    let mut weight = 1000;
-    for &(dir, landscape) in &setting.neighbors {
-        let Some(theirs) = levels_of(content, landscape) else {
-            continue;
-        };
+    let (w, h) = (i64::from(w - 1).max(1), i64::from(h - 1).max(1));
+    let across = shares(i64::from(p.x) * 1000 / w);
+    let down = shares(i64::from(p.y) * 1000 / h);
+    let share = |(own, before, after): (i64, i64, i64), d: i32| match d {
+        -1 => before,
+        1 => after,
+        _ => own,
+    };
+    let field = |l: FieldLevels| [l.canopy, l.age, l.height, l.wetness].map(i64::from);
+    let mut weight = across.0 * down.0;
+    let mut total = field(own).map(|l| l * weight);
+    for &(dir, theirs) in &setting.neighbors {
         let (dx, dy) = dir.delta();
-        let near_x = match dx {
-            -1 => 1000 - u,
-            1 => u,
-            _ => 1000,
-        };
-        let near_y = match dy {
-            -1 => 1000 - v,
-            1 => v,
-            _ => 1000,
-        };
-        // 1000 at the side (or corner), 0 a third of the way in.
-        let near = (near_x.min(near_y) - 667).max(0) * 3;
-        let near = if dx != 0 && dy != 0 { near / 2 } else { near };
-        total = total.zip(theirs, |t, l| t + near * l);
-        weight += near;
+        let wt = share(across, dx) * share(down, dy);
+        for (t, l) in total.iter_mut().zip(field(theirs)) {
+            *t += wt * l;
+        }
+        weight += wt;
     }
-    total.zip(total, |t, _| t / weight)
+    let [canopy, age, height, wetness] = total.map(|t| (t / weight.max(1)) as i32);
+    FieldLevels {
+        canopy,
+        age,
+        height,
+        wetness,
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::content::Landscape;
     use crate::geom::Dir;
 
-    #[test]
-    fn levels_blend_towards_the_neighbors_at_the_sides() {
+    fn levels(landscape: Landscape) -> FieldLevels {
+        let content = crate::test_support::builtin();
+        content.lands().get(landscape).expect("a land").levels
+    }
+
+    /// A setting of `neighbors`' lands, for `levels_at`.
+    fn setting(neighbors: &[(Dir, Landscape)]) -> Setting {
         let content = crate::test_support::builtin();
         let kit = super::super::Kit::resolve(&content).expect("kit");
-        let setting = Setting {
+        Setting {
             landscape: Landscape::Forest,
             ground: kit.grass,
             roads: Vec::new(),
             rivers: Vec::new(),
             lakes: Vec::new(),
-            neighbors: vec![(Dir::E, Landscape::Plains), (Dir::SE, Landscape::Plains)],
+            neighbors: (neighbors.iter()).map(|(d, l)| (*d, levels(*l))).collect(),
+            crossings: Vec::new(),
             world: super::super::noise::World {
                 seed: 1,
                 origin: Pos::new(0, 0),
             },
-        };
-        let at = |x, y| levels_at(&content, &setting, (80, 40), Pos::new(x, y)).canopy;
-        let level = |l| levels_of(&content, l).expect("a land").canopy;
-        let (own, plains) = (level(Landscape::Forest), level(Landscape::Plains));
+        }
+    }
+
+    #[test]
+    fn levels_blend_towards_the_neighbors_at_the_sides() {
+        let own = levels(Landscape::Forest);
+        let setting = setting(&[(Dir::E, Landscape::Plains), (Dir::SE, Landscape::Plains)]);
+        let at = |x, y| levels_at(&setting, own, (80, 40), Pos::new(x, y)).canopy;
+        let (own, plains) = (own.canopy, levels(Landscape::Plains).canopy);
         // The area's own level in the middle and away from the plains.
         assert_eq!(at(40, 20), own);
         assert_eq!(at(0, 39), own);
-        // Halfway at the side, a little more open still in the corner (the corner counts half).
+        // Halfway at the side, more open still in the corner (two of the three squares there
+        // are plains).
         assert!(
             (at(79, 20) - (own + plains) / 2).abs() <= 1,
             "{}",
             at(79, 20)
         );
-        assert!(at(79, 39) > at(79, 20));
+        assert!(
+            (at(79, 39) - (own + 2 * plains) / 3).abs() <= 1,
+            "{}",
+            at(79, 39)
+        );
         // Rising towards the plains' level (thinning out).
         let row: Vec<i32> = (40..80).map(|x| at(x, 20)).collect();
         assert!(row.windows(2).all(|w| w[1] >= w[0]), "{row:?}");
+    }
+
+    /// The corner rule: the four squares meeting at a corner, each of another land, read their
+    /// corner cells, and the rim cells facing each other beside them, with the same levels.
+    #[test]
+    fn four_squares_meet_alike_at_a_corner() {
+        use Landscape::*;
+        // The squares around one corner point, by their offset on the overworld.
+        let lands = [
+            ((0, 0), Forest),
+            ((1, 0), Hills),
+            ((0, 1), Plains),
+            ((1, 1), DenseForest),
+        ];
+        let land = |x: i32, y: i32| lands.iter().find(|(at, _)| *at == (x, y)).map(|(_, l)| *l);
+        let read = |(x, y): (i32, i32), p: Pos| {
+            let neighbors: Vec<(Dir, Landscape)> = (Dir::ALL.iter())
+                .filter_map(|d| land(x + d.delta().0, y + d.delta().1).map(|l| (*d, l)))
+                .collect();
+            let own = levels(land(x, y).expect("a square"));
+            levels_at(&setting(&neighbors), own, (80, 40), p)
+        };
+        let corner = [
+            read((0, 0), Pos::new(79, 39)),
+            read((1, 0), Pos::new(0, 39)),
+            read((0, 1), Pos::new(79, 0)),
+            read((1, 1), Pos::new(0, 0)),
+        ];
+        let close = |a: FieldLevels, b: FieldLevels| {
+            [
+                (a.canopy, b.canopy),
+                (a.age, b.age),
+                (a.height, b.height),
+                (a.wetness, b.wetness),
+            ]
+            .iter()
+            .all(|(x, y)| (x - y).abs() <= 1)
+        };
+        for c in &corner[1..] {
+            assert!(close(corner[0], *c), "{corner:?}");
+        }
+        // A quarter each.
+        let mean = (lands.iter()).map(|(_, l)| levels(*l).canopy).sum::<i32>() / 4;
+        assert!((corner[0].canopy - mean).abs() <= 1, "{corner:?}");
+        // Beside the corner, the facing rims.
+        for i in 1..20 {
+            let a = read((0, 0), Pos::new(79 - i, 39));
+            let b = read((0, 1), Pos::new(79 - i, 0));
+            assert!(close(a, b), "{i}: {a:?} {b:?}");
+            let a = read((0, 0), Pos::new(79, 39 - i / 2));
+            let b = read((1, 0), Pos::new(0, 39 - i / 2));
+            assert!(close(a, b), "{i}: {a:?} {b:?}");
+        }
     }
 }
