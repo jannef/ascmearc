@@ -227,7 +227,8 @@ fn the_departed_stand_oldest_first_on_the_plinths_and_the_dead_lie_in_the_graves
     );
     assert_eq!(
         words[&second],
-        "Cyn the human warrior, who left the showcase by the cart road, empty-handed."
+        "Cyn the human warrior, who left the showcase by the cart road, empty-handed. The stone, \
+         at least, will stay."
     );
     assert!(!words.contains_key(&third), "{words:?}");
     // The dead in the graves, never on a plinth; the petrified in neither.

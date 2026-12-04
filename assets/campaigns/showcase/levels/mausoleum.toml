@@ -24,7 +24,7 @@ depth = 0
 epitaph = "Here lies {name}, {death}."
 departed_epitaphs = [
     "Here stands {name}, firm as stone at last, which they were not on the cart road.",
-    "{name}, who {ending}",
+    "{name}, who {ending} The stone, at least, will stay.",
     "Raised by the quarrymen: {name}, who feared the dagger more than the shame.",
 ]
 
