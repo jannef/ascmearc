@@ -70,7 +70,10 @@ decides:
 - If you fail, it snaps at you and backs away. A beast that was your foe has seen you now.
 
 Try again as often as you like. While you have a companion you cannot tame
-another. The ranger's Animal companion makes them a little better at it. The exact check and the
+another. The ranger's Animal companion makes them a little better at it.
+
+Three talents work with your companion. Anyone with enough Handle animal may take them as
+[Wayfarer](talents-exploring.md) talents: see [Hunting with your companion](#hunting-with-your-companion). The exact check and the
 chances:
 
 {{#include generated/companion-taming.md}}
@@ -89,15 +92,28 @@ the game computes it:
 
 {{#include generated/companion-growth.md}}
 
-From level 18 the ranger's **[Pack tactics](class-ranger.md#talent-pack-tactics)** makes the two of you
-hunt as one. A creature beside you both is flanked: your melee attacks and your companion's at it
-get +2 [to hit](combat.md#hitting), and your companion shares your
-[favoured prey](class-ranger.md) bonus.
+## Hunting with your companion
+
+These three talents are open to anyone who keeps a companion. Each asks for some
+[Handle animal](skills.md#skill-handle-animal) and a character level. The
+[ranger](class-ranger.md) is given each at that level for free, whatever their Handle animal.
+
+| Talent | Handle animal | Level |
+|---|---|---|
+| [Pack tactics](talents-exploring.md#talent-pack-tactics) | 20 | 18 |
+| [Hunter's bond](talents-exploring.md#talent-hunters-bond) | 25 | 25 |
+| [Sic 'em](talents-exploring.md#talent-sic) | 30 | 40 |
+
+**Pack tactics** makes the two of you hunt as one. A
+creature beside you both is flanked: your melee attacks and your companion's at it get +2
+[to hit](combat.md#hitting), and your companion shares your
+[favoured prey](class-ranger.md) bonus, if you have one. The ranger's Animal companion adds +1 more
+from the first turn, so a ranger with Pack tactics gets +3.
 
 ## Hunter's bond
 
-From level 25 the ranger's **[Hunter's bond](class-ranger.md#talent-hunters-bond)** lets them share what
-their companion has. It works while the companion stands on the same level, not while it rides with
+**[Hunter's bond](talents-exploring.md#talent-hunters-bond)** lets you share what your companion
+has. It works while the companion stands on the same level, not while it rides with
 you across the overworld.
 
 - **Shared sight.** You see every cell it sees, by its own eyes: as far as its kind sees, in the
@@ -113,9 +129,11 @@ you across the overworld.
   whatever laid it ("Snel is swaying too."). It reaches your companion on the overworld too. A
   hex, a harm, or a cooldown never crosses.
 
-From level 40, **[Sic 'em](abilities.md#ability-sic)** sets your companion on a
+**[Sic 'em](abilities.md#ability-sic)** sets your companion on a
 [hostile](creatures.md) creature you see within 10 cells. It costs 5
-[focus](resources.md#resource-focus) and the [time](turns.md#what-actions-cost) of a wait. Your
+[stamina](resources.md#resource-stamina) and the [time](turns.md#what-actions-cost) of a wait. You
+find it with your allies' orders in the [abilities menu](abilities.md). The talent gives you stamina
+if you had none. Your
 companion goes for that creature before any other, and follows it as long as it sees or smells it.
 
 It is also [Savage](status-list.md#status-savage): half again as fast, and each of its next three

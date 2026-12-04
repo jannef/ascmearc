@@ -19,8 +19,8 @@ read their `CompanionData`.
 A familiar and a companion may be had at once (the owner, §16 Q8): each is at most one of its
 source. `World::familiar()` is derived from the actors, on any level or in the retinue; the only
 familiar state outside them is `Character::familiar`, the one she remembers (Call familiar,
-below). A familiar's kill pays as any ally's (`[xp] ally_percent`): the witch has no
-`ally_share`.
+below). A familiar's kill pays as any ally's (`[xp] ally_percent`, or a talent's `ally_share`:
+Beast-bond's): the witch is given none.
 
 ## The data
 

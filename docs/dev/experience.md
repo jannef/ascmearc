@@ -45,7 +45,7 @@ scaling and the first-kill bonus from it (`Experience::kill_xp` and `first_kill_
 `WorldState::experience` and `progress` (the level follows from the total and the character);
 the UI reads `PerceptionView::own_experience()`. Other kills (traps, creatures) give nothing, with
 one exception: a kill by an ally of the player's pays the player through `earn_kill_at` at
-`World::ally_share()` (their class's `ally_share`, else the allies' `ally_percent`;
+`World::ally_share()` (their talents' highest `ally_share`, never below the allies' `ally_percent`;
 `docs/dev/allies.md`; `fight.rs::dies`), as the owner decided. A creature made of another
 (`Actor::split_from`, `world/creatures/split.rs::offspring_share`; docs/design/monster-dread.md §5.5) pays
 less, after any ally's share: a half cut off a splitting creature `content::HALF_SHARE` (25 %),

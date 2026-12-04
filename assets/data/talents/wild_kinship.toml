@@ -1,0 +1,11 @@
+# Wild kinship (#2793): what the ranger's and the druid's `ally_share = 100` was, a class field
+# read by the class's id, now a talent their tables give at level 1. Beast-bond gives anyone the
+# same (`ally_share`, `World::ally_share`).
+[[talent]]
+id = "wild_kinship"
+name = "Wild kinship"
+tree = "class"
+granted = true
+description = "What fights at your side is kin to you: a kill one of your allies makes teaches you as much as one of your own."
+effects = [{ kind = "ally_share", percent = 100 }]
+systems = ["allies", "experience"]

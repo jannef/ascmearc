@@ -175,9 +175,10 @@ fn every_caster_has_its_table_by_level_sixty() {
         ),
         (
             "druid",
-            2,
+            3,
             vec![
                 "Beast-friend",
+                "Wild kinship",
                 "Spark",
                 "Willow's sway",
                 "Call of the wild",

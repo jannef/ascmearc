@@ -1,11 +1,12 @@
-# Sic 'em, the ranger's level 40 (#921; docs/design/ranger-companion.md §11.3): the companion set
-# on a creature, on the Focus Rapid shot gives. `world/allies/sic.rs`.
+# Sic 'em (#921; docs/design/ranger-companion.md §11.3): anyone's with a companion and the Handle
+# animal for it (#2793); the ranger is given it at level 40 without asking. The companion set on a
+# creature, paid in stamina, which the talent grants (`world/allies/sic.rs`).
 [[talent]]
 id = "sic"
 name = "Sic 'em"
-tree = "class"
-granted = true
-description = "Set your companion on a creature you see (an ability), for much of your focus: it runs that creature down at a savage pace, and its next few bites that land are terrible."
-effects = [{ kind = "sic", status = "savage", blows = 3, range = 10 }]
-resource = { id = "focus", cost = 5 }
-systems = ["combat", "resources", "allies"]
+tree = "wayfarer"
+description = "Set your companion on a creature you see (an ability), for much of your stamina: it runs that creature down at a savage pace, and its next few bites that land are terrible."
+needs = { skills = { handle_animal = 30 }, level = 40 }
+effects = [{ kind = "grants_resource", resource = "stamina" }, { kind = "sic", status = "savage", blows = 3, range = 10 }]
+resource = { id = "stamina", cost = 5 }
+systems = ["combat", "stamina", "allies"]

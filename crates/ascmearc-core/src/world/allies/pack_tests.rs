@@ -1,4 +1,5 @@
-//! Pack tactics (`pack.rs`): the ranger's level 18, flanking for the
+//! Pack tactics (`pack.rs`): the ranger's level 18 (and anyone's pick, #2793; Animal companion's
+//! +1 added from level 1), flanking for the
 //! ranger's melee and the companion's blows, never for a shot; the companion's share of the
 //! favoured prey; the table's row.
 
@@ -101,7 +102,8 @@ fn the_ranger_gains_pack_tactics_at_level_18() {
     );
     grant(&mut w, "pack_tactics");
     let mods = w.state.player().talent_mods(w.content());
-    assert_eq!(mods.beast.pack_tactics, 2);
+    // Pack tactics' +2 on Animal companion's +1 (#2793).
+    assert_eq!(mods.beast.pack_tactics, 3);
     assert!(mods.beast.shares_favoured_prey);
 }
 
@@ -111,12 +113,12 @@ fn a_creature_beside_both_is_flanked_for_the_rangers_melee_and_the_companions() 
     let me = w.state.player().pos;
     let (pet, foe) = stand(&mut w, me, at(me, 2, 0), at(me, 1, 0));
     let player = w.state.player;
-    // Before level 18, nothing.
-    assert_eq!(added(&w, player, foe, AttackKind::Melee), (0, 0));
-    assert_eq!(added(&w, pet, foe, AttackKind::Melee), (0, 0));
+    // Before level 18, Animal companion's own +1 (the ranger's stronger bond, #2793).
+    assert_eq!(added(&w, player, foe, AttackKind::Melee), (1, 0));
+    assert_eq!(added(&w, pet, foe, AttackKind::Melee), (1, 0));
     grant(&mut w, "pack_tactics");
-    assert_eq!(added(&w, player, foe, AttackKind::Melee), (2, 0));
-    assert_eq!(added(&w, pet, foe, AttackKind::Melee), (2, 0));
+    assert_eq!(added(&w, player, foe, AttackKind::Melee), (3, 0));
+    assert_eq!(added(&w, pet, foe, AttackKind::Melee), (3, 0));
     // A shot, a throw, a spell: flanking is about footing.
     for kind in [AttackKind::Ranged, AttackKind::Thrown, AttackKind::Spell] {
         assert_eq!(added(&w, player, foe, kind), (0, 0), "{kind:?}");
@@ -126,7 +128,7 @@ fn a_creature_beside_both_is_flanked_for_the_rangers_melee_and_the_companions() 
     assert_eq!(added(&w, foe, pet, AttackKind::Melee), (0, 0));
     // Diagonals count: the companion at the kobold's corner.
     w.state.actors.get_mut(&pet).unwrap().pos = at(me, 2, 1);
-    assert_eq!(added(&w, player, foe, AttackKind::Melee), (2, 0));
+    assert_eq!(added(&w, player, foe, AttackKind::Melee), (3, 0));
 }
 
 #[test]
@@ -140,7 +142,7 @@ fn a_creature_beside_only_one_of_them_is_not_flanked() {
     assert_eq!(added(&w, pet, foe, AttackKind::Melee), (0, 0));
     // The companion in the retinue stands nowhere.
     w.state.actors.get_mut(&pet).unwrap().pos = at(me, 2, 0);
-    assert_eq!(added(&w, player, foe, AttackKind::Melee), (2, 0));
+    assert_eq!(added(&w, player, foe, AttackKind::Melee), (3, 0));
     let ally = w.state.actors.get_mut(&pet).unwrap().ally.as_mut().unwrap();
     ally.retinue = true;
     assert_eq!(added(&w, player, foe, AttackKind::Melee), (0, 0));
@@ -164,9 +166,9 @@ fn the_companion_shares_the_rangers_favoured_prey() {
     // Master hunter's half comes along.
     grant(&mut w, "master_hunter");
     assert_eq!(added(&w, pet, foe, AttackKind::Melee), (2, 4));
-    // Flanked too: both.
+    // Flanked too: both (Pack tactics' +2 and Animal companion's +1).
     w.state.actors.get_mut(&pet).unwrap().pos = at(me, 2, 0);
-    assert_eq!(added(&w, pet, foe, AttackKind::Melee), (4, 4));
+    assert_eq!(added(&w, pet, foe, AttackKind::Melee), (5, 4));
     // Another type is not the prey.
     let other = kobold_at(&mut w, at(me, 9, 9));
     let rat = w.content().creature_id("rat").expect("rat");

@@ -91,6 +91,9 @@
 #                                 lasts `duration_percent` (0 to 500) longer, `lasting = true`
 #                                 calls stay until slain, `most` (0 to 6) more of each spell's
 #                                 kept at once; any may be left out, not all
+#   ally_share { percent }        what an ally's kill pays the holder, in percent of their own kill
+#                                 (the highest held; never below allies.toml's
+#                                 `[xp] ally_percent`)
 #   summon_bias { tag, weight }   a creature of a summon spell's pool carrying the tag is that
 #                                 many times as likely to come (0: never while another may; 2 to
 #                                 100 otherwise)

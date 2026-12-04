@@ -124,7 +124,12 @@ fn the_three_tables_come_with_the_levels() {
     let mut w = world("ranger");
     assert_eq!(
         class_rows(&w),
-        ["Fletcher", "Animal companion", "Favoured prey"]
+        [
+            "Fletcher",
+            "Animal companion",
+            "Wild kinship",
+            "Favoured prey"
+        ]
     );
     reach(&mut w, 60);
     assert_eq!(
@@ -132,6 +137,7 @@ fn the_three_tables_come_with_the_levels() {
         [
             "Fletcher",
             "Animal companion",
+            "Wild kinship",
             "Favoured prey",
             "Stalker's eye",
             "Tracker",

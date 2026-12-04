@@ -1,13 +1,13 @@
-//! Sic 'em, the ranger's level 40 (docs/design/ranger-companion.md
-//! §11.3; `docs/dev/companion.md`): a class active aimed at a creature the player sees
-//! ([`crate::action::Action::UseAt`], `use:sic:12,5`), for Focus and the time of a wait.
+//! Sic 'em, a Wayfarer pick for anyone with a companion and the Handle animal (#2793; the ranger's,
+//! given, at level 40; docs/design/ranger-companion.md §11.3; `docs/dev/companion.md`): an active
+//! aimed at a creature the player sees ([`crate::action::Action::UseAt`], `use:sic:12,5`), listed
+//! with the allies' orders, for stamina (the talent's `resource`) and the time of a wait.
 //!
 //! - **The hunt**: the companion takes `Hunt` at the creature's cell, with the creature as its
 //!   [`CompanionData::quarry`](super::companion::CompanionData). While the beast senses it
 //!   (sight, then the nose), it goes for that creature before any other, and the hunt's cell
 //!   follows it where the player sees that cell (the cell shows in the dumps, so it never tells
-//!   of what the player cannot see; Hunter's bond, which every ranger of this level has, shows
-//!   them what the beast senses). Lost, it is the ordinary hunt to the last cell. Any new order
+//!   of what the player cannot see; Hunter's bond shows them what the beast senses). Lost, it is the ordinary hunt to the last cell. Any new order
 //!   ends it (`World::set_order`).
 //! - **Savage** (`data/status/`): the talent's `blows` degrees of a status with
 //!   `auto_critical`. While the attacker suffers one, its blows are
@@ -15,7 +15,7 @@
 //!   has for Vital strike's sure critical, so a critical comes with no confirmation roll; a target with no
 //!   vitals still takes a plain hit. Each blow that hits spends a degree. The status's `cost`
 //!   makes the beast half again as fast. It is no buff spell's and no potion's status, so
-//!   Hunter's bond never carries it to the ranger.
+//!   Hunter's bond never carries it to the master.
 //!
 //! Refused, taking no time and spending nothing, with no companion on the level, or at a cell
 //! with no creature the player sees, out of reach, or not hostile to them. Nothing is drawn.
@@ -33,7 +33,7 @@ use crate::world::{Actor, Order, WorldState, stance_between};
 use crate::world::{ActorId, Spent, World};
 
 impl World {
-    /// Sic 'em at `at` (the module docs); `use_class_at` has checked the ability and its focus.
+    /// Sic 'em at `at` (the module docs); `use_class_at` has checked the ability and its stamina.
     pub(in crate::world) fn sic(&mut self, at: Pos, events: &mut Vec<Event>) -> Spent {
         let content = self.content.clone();
         let player = self.state.player;

@@ -1,5 +1,5 @@
 //! The ally talents (#1495): what a talent does for the holder's allies:
-//! Beast-bond's edge, the summon draw's bias, and Sic 'em. [`AllyEffect`] is the data (a talent's
+//! Beast-bond's edge, the share of an ally's kill, the summon draw's bias, and Sic 'em. [`AllyEffect`] is the data (a talent's
 //! `[[effect]]` of one of [`AllyEffect::KINDS`]), [`AllyMods`] the sum every rule reads
 //! (`TalentMods::ally`). A new effect of the area is a variant here, its field and its arm in
 //! [`AllyMods::add`] here, its wiki text in `xtask/src/wiki/talents/ally.rs`, and its one read.
@@ -30,10 +30,13 @@ pub enum AllyEffect {
         #[serde(default)]
         most: i32,
     },
+    /// What an ally's kill pays the holder, in percent of their own kill (Beast-bond, Wild
+    /// kinship; #2793): the highest held, never below `[xp] ally_percent` (`World::ally_share`).
+    AllyShare { percent: u8 },
     /// The summon draw's bias (the owner's Q9 of #828): a creature of a summon spell's pool that
     /// carries `tag` is `weight` times as likely to come (0: it never comes while another may).
     SummonBias { tag: String, weight: u32 },
-    /// The class active Sic 'em (`world/allies/sic.rs`): the companion is set on a creature the player
+    /// The active Sic 'em (`world/allies/sic.rs`): the companion is set on a creature the player
     /// sees within `range`, and suffers `blows` degrees of `status`, one that makes its hits
     /// criticals (`auto_critical`; what it costs is the talent's `resource`).
     Sic {
@@ -46,7 +49,7 @@ pub enum AllyEffect {
 impl AllyEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`AllyEffect`]).
-    pub const KINDS: [&'static str; 3] = ["ally_mod", "sic", "summon_bias"];
+    pub const KINDS: [&'static str; 4] = ["ally_mod", "ally_share", "sic", "summon_bias"];
 }
 
 /// What a talent gives the holder's allies: read where an ally strikes and
@@ -65,6 +68,9 @@ pub struct AllyMods {
     pub lasting: bool,
     /// More of each summon spell's calls kept at once (on its `most`).
     pub most: i32,
+    /// What an ally's kill pays, in percent of the holder's own kill, if a talent says (the
+    /// highest held).
+    pub share: Option<u8>,
     /// The summon draw's bias: a pool creature carrying the tag weighs this many times as much
     /// (`world/magic/summon_spell.rs`), in the order taken.
     pub summon_bias: Vec<(String, u32)>,
@@ -90,6 +96,9 @@ impl AllyMods {
                 self.duration_percent += duration_percent;
                 self.lasting |= lasting;
                 self.most += most;
+            }
+            AllyEffect::AllyShare { percent } => {
+                self.share = Some(self.share.map_or(percent, |p| p.max(percent)));
             }
             AllyEffect::SummonBias { tag, weight } => self.summon_bias.push((tag, weight)),
             AllyEffect::Sic {

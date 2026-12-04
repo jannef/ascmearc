@@ -45,10 +45,12 @@ find their places first.
 ## Experience
 
 An ally's kill is yours. It counts in full for your [quests](quests.md), and builds what a kill of
-yours builds. It pays you **half** the experience your own blow would. The classes that live with
-beasts, the [ranger](class-ranger.md) and the [druid](class-druid.md), are paid in full (see
-[The rules](#the-rules)). The share goes by your class, whatever brought the ally. The ally itself
-gains nothing.
+yours builds. It pays you **half** the experience your own blow would. Two talents pay it in full
+(see [The rules](#the-rules)): [Beast-bond](talents-exploring.md#talent-beast-bond), which anyone with
+some [Handle animal](skills.md#skill-handle-animal) may take, and
+[Wild kinship](class-druid.md#talent-wild-kinship), which the [ranger](class-ranger.md) and the
+[druid](class-druid.md) have from level 1. The share goes by your talents, whatever brought the
+ally. The ally itself gains nothing.
 
 If you are trained in [Heal](skills.md#skill-heal), you can tend an ally beside you as you tend
 yourself (see [Treating yourself](skill-uses.md#treating-yourself)).
@@ -154,7 +156,7 @@ minute, and again each minute after, for as long as it stands by you.
 
 [Beast-bond](talents-exploring.md#talent-beast-bond), a Wayfarer talent for those with some
 [Handle animal](skills.md#skill-handle-animal), makes every ally of yours strike surer and take less
-harm.
+harm, and pays you their kills in full.
 
 ## The rules
 

@@ -4,7 +4,8 @@
 
 use super::spells::grows_with;
 use super::util::{Term, capital, link};
-use ascmearc_core::content::{Content, SpellData, SpellPurpose};
+use ascmearc_core::content::{Content, SpellData, SpellPurpose, TalentEffect};
+use ascmearc_core::talent::AllyEffect;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -70,8 +71,8 @@ pub(super) fn rules(content: &Content) -> String {
         (
             "Experience",
             format!(
-                "an ally's kill pays you {} % of what your own blow would, unless your class has \
-                 a share of its own (below)",
+                "an ally's kill pays you {} % of what your own blow would, unless a talent of \
+                 yours pays more (below)",
                 r.ally_percent
             ),
         ),
@@ -80,18 +81,22 @@ pub(super) fn rules(content: &Content) -> String {
     for (name, text) in rows {
         let _ = writeln!(out, "| {name} | {text} |");
     }
-    // The classes with a share of their own (`ally_share`: the pet classes), by name.
-    let mut shares: Vec<(&str, &str, u8)> = (content.classes().iter())
-        .filter_map(|c| Some((c.name.as_str(), c.id.as_str(), c.ally_share?)))
+    // The talents that pay more (`ally_share`: Beast-bond, Wild kinship), by name.
+    let mut shares: Vec<(&str, &str, u8)> = (content.talents().iter())
+        .filter_map(|(_, t)| {
+            let share = t.effects.iter().find_map(|e| match e {
+                TalentEffect::Ally(AllyEffect::AllyShare { percent }) => Some(*percent),
+                _ => None,
+            })?;
+            Some((t.name.as_str(), t.id.as_str(), share))
+        })
         .collect();
     shares.sort();
     for (name, id, share) in shares {
         let _ = writeln!(
             out,
-            "| Experience: [{name}]({}) | an ally's kill pays a {} {share} % of what \
-             their own blow would |",
-            super::character::class_page(id),
-            name.to_lowercase()
+            "| Experience: {} | an ally's kill pays you {share} % of what your own blow would |",
+            super::talents::talent_link(content, id, name),
         );
     }
     out

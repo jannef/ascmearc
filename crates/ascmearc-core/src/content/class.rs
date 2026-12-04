@@ -92,7 +92,6 @@ struct ClassSpec {
     #[serde(default)]
     abilities: Vec<AbilitySpec>,
     bonus_talents: Option<BonusSpec>,
-    ally_share: Option<u8>,
     #[serde(default)]
     races_not: Vec<String>,
     #[serde(default)]
@@ -280,10 +279,6 @@ pub struct ClassDef {
     pub abilities: Vec<(u8, String)>,
     /// Its bonus talent picks.
     pub bonus_talents: BonusTalents,
-    /// What an ally's kill pays a character of the class, in percent of their own kill: the pet
-    /// classes' 100 (the ranger, the druid); `None` for `[xp] ally_percent` of `data/allies.toml`,
-    /// everyone else's.
-    pub ally_share: Option<u8>,
     /// The races that may not take it, by id (no goblin paladin).
     pub races_not: Vec<String>,
     /// The races that may take it only with some genders (a drow priest is a woman).
@@ -451,7 +446,6 @@ impl ClassDef {
             random_scrolls: None,
             abilities,
             bonus_talents,
-            ally_share: spec.ally_share,
             races_not: spec.races_not,
             only: spec.only,
             hidden: spec.hidden,
