@@ -69,8 +69,10 @@ Keep it current with the code, as CLAUDE.md says.
 - `world/combat/ambush.rs`, the sneak attack: `World::sneaks(attacker, target, unaware,
   missile)` (unaware or `off_guard`: Surprised, Stunned; a missile within `missile_reach` +
   `sneak_reach`, Chebyshev; never without the rules; no draw, vitals not asked),
-  `sneak_multiplier` (`[sneak] multiplier` + the talents' `sneak_step`, saturating, no cap; 1
-  without the rules), `sneak_profile` (sets `Profile::sneak` and Master thief's
+  `sneak_multiplier(id, skill)` (`[sneak] multiplier` + the talents' `sneak_step` + the
+  creature type's `sneak` + the attack's weapon skill's `Benefit::sneak` at its rank as
+  `Actor::benefit` reads it (`weapon_skills.toml`'s `sneak`: daggers at 3 and 8, short blades at
+  6; a thrown dagger's skill is Thrown), saturating, no cap; 1 without the rules), `sneak_profile` (sets `Profile::sneak` and Master thief's
   `sneak_threat`, never raising a threat an exploit lowered), `ambushed` (after the strike, no
   draw: a hit builds `Build::SneakAttack`, a marked pool only on the attacker's mark,
   `mark.rs::builds_on`; the player's `Use::SneakAttack`, Dexterity, training stream),
@@ -103,7 +105,8 @@ Keep it current with the code, as CLAUDE.md says.
 - `xtask/src/wiki/surprise.rs`, the player wiki's tables (#688; `wiki/src/sneak-attacks.md`,
   under Combat): `surprise-rules.md` (`difficulty`, `multiplier`, `no_vitals_less`,
   `missile_reach` with Long reach, `memory_turns`, `slip_turns`, Surprised's `cost`, Lurking),
-  `sneak-sources.md` (everyone's multiplier and each talent's `sneak_step`),
+  `sneak-sources.md` (everyone's multiplier, each weapon skill's steps by rank, each talent's
+  `sneak_step`, and each creature's `sneak`),
   `surprise-ladders.md` (Initiative's and Stealth's slip benefits by value through
   `Benefit::at`, and what the Surprised action costs after the ease, as `World::status_cost`
   prices it),
@@ -115,10 +118,10 @@ Keep it current with the code, as CLAUDE.md says.
 
 | Where | What |
 |---|---|
-| `fight.rs::resolve` | `unaware` asked of every attack with a profile (no draw), once a multi-attack (`sequence_unaware`, `hold_sequence`; later blows `startle` no one); `sneaks` (`ambush.rs`) decides on unaware **or flat-footed** (`off_guard`: Surprised, Stunned) and a missile within reach; `startle` before the mimic is found out and before the strike's draws; `sneak_profile` (the multiplier, Master thief's threat) and `flat_footed` before the strike; `ambushed` after |
+| `fight.rs::resolve` | `unaware` asked of every attack with a profile (no draw), once a multi-attack (`sequence_unaware`, `hold_sequence`; later blows `startle` no one); `sneaks` (`ambush.rs`) decides on unaware **or flat-footed** (`off_guard`: Surprised, Stunned) and a missile within reach; `startle` before the mimic is found out and before the strike's draws; `sneak_profile` (the multiplier with the attack's `skills.skill`, Master thief's threat) and `flat_footed` before the strike; `ambushed` after |
 | `fight.rs::attack` (melee), `player_attacks` | `open_sequence` before the first blow, `close_sequence` after the last of the action's (before the free blows of its end) |
 | `fight.rs::target_of`, `Actor::target` | `vitals_less` from `Content::vitals_less` |
-| `cast.rs::spell_attack` | a spell that rolls to hit (an own cast, a scroll's, a wand's, a reflected one), exactly as a shot: `unaware`, `sneaks` (a missile unless a touch), `startle`, `flat_footed`, `sneak_profile` before its roll; `ambushed` after |
+| `cast.rs::spell_attack` | a spell that rolls to hit (an own cast, a scroll's, a wand's, a reflected one), exactly as a shot: `unaware`, `sneaks` (a missile unless a touch), `startle`, `flat_footed`, `sneak_profile` (no weapon skill: no step) before its roll; `ambushed` after |
 | `fight.rs::resolve`, `cast.rs::spell_attack` | `sneak_trigger` (`ambush.rs`) after `resolve_triggers` (`spell_practised`): a sneak attack that hit, anyone's, fires the `sneak_attack` weapon abilities of the attack's skills (#685; docs/dev/weapon-abilities.md) |
 | `weapon_active.rs::active_blow`, `openings.rs::exploit` | `no_vital_spot_for` before, `no_vital_spot` after a sure critical's blow (or an exploit's) |
 | `trap.rs::step_onto_trap` | a hidden trap (any trap for a creature, an unknown one for the player) that sprang (`World::sprung` moved) `startle`s its victim, after the trap's own draws; nobody beside |

@@ -572,7 +572,8 @@ the mind: the fear rule (`World::fearless`, `world/health/fear.rs`: every source
 and its target filter (`beside.rs` `Target::Fool`), `charm.rs::uncharmable` (beside a risen
 berserk). Readers of the eyes: `gaze.rs::has_eyes`, `spell_rule.rs::sees_flash` (Flare's
 `only_sighted`), `unseen.rs::invisible_to`. Vitals (`Content::has_vitals`, `docs/dev/surprise.md`)
-are criticals and sneak attacks only. Wiki: `creature_minds` (`creature-minds.md`, "Minds and
+are criticals and sneak attacks only. A creature's `sneak` (`CreatureDef::sneak`, default 0) adds to its sneak
+multiplier (`ambush.rs::sneak_multiplier`); the wiki's `creature_surprise` and `surprise::sneak_sources` list it. Wiki: `creature_minds` (`creature-minds.md`, "Minds and
 eyes" in `creature-bodies.md`). Tests: `content/mind_and_eyes.rs`, `intimidate_tests.rs`,
 `gaze_tests.rs`.
 

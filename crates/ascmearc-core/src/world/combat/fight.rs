@@ -1036,7 +1036,7 @@ impl World {
             );
         }
         // A sneak attack's multiplier, and Master thief's threat (`ambush.rs`).
-        let profile = profile.map(|p| self.sneak_profile(attacker, unseen, p));
+        let profile = profile.map(|p| self.sneak_profile(attacker, (skills.skill, unseen), p));
         // A blow at the unseen (`unseen.rs`).
         let profile = profile.map(|p| self.at_the_unseen(attacker, target, p));
         let close = kind == AttackKind::Ranged && from.chebyshev(to) <= 1;

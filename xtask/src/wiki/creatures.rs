@@ -1460,9 +1460,11 @@ pub(super) fn creature_size(content: &Content) -> String {
 pub(super) fn creature_surprise(content: &Content) -> String {
     let mut out = String::from(
         "| Creature | Initiative | To keep wits | Extra time spared | Spot | Against slipping \
-         past | Lurks |\n\
-         |---|---:|---:|---:|---:|---:|:---:|\n",
+         past | Lurks | Sneak attack |\n\
+         |---|---:|---:|---:|---:|---:|:---:|:---:|\n",
     );
+    // Everyone's sneak multiplier, which a creature's own `sneak` adds to.
+    let everyone = content.surprise().map_or(1, |r| r.multiplier);
     let value = |c: &CreatureDef, skill: &str| {
         (content.skill_id(skill)).map_or(0, |s| c.skills.value(s).unwrap_or(0))
     };
@@ -1472,7 +1474,7 @@ pub(super) fn creature_surprise(content: &Content) -> String {
     };
     for (id, c) in listed(content) {
         let (initiative, spot) = (value(c, "initiative"), value(c, "spot"));
-        if initiative == 0 && spot == 0 && !c.lurks {
+        if initiative == 0 && spot == 0 && !c.lurks && c.sneak == 0 {
             continue;
         }
         let actor = bare(content, id);
@@ -1485,9 +1487,13 @@ pub(super) fn creature_surprise(content: &Content) -> String {
             0 => "-".to_string(),
             v => v.to_string(),
         };
+        let sneak = match c.sneak {
+            0 => "-".to_string(),
+            n => format!("×{}", everyone.saturating_add(n)),
+        };
         let _ = writeln!(
             out,
-            "| {} | {} | {} | {spared} | {} | {} | {} |",
+            "| {} | {} | {} | {spared} | {} | {} | {} | {sneak} |",
             link(Term::Creature, &c.id, &capital(&c.name)),
             shown(initiative),
             points(effect(Effect::Initiative)),

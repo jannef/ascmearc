@@ -49,7 +49,8 @@ What it does:
 
 ## Growing the multiplier
 
-Everyone starts at ×2. Each of these adds one more roll, for good:
+Everyone starts at ×2. Each of these adds more rolls, for good. A weapon skill's step counts
+only for attacks made with that skill: a dagger you throw is a throw, and gets no dagger step.
 
 {{#include generated/sneak-sources.md}}
 

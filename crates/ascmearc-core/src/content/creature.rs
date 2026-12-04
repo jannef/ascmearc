@@ -337,11 +337,14 @@ pub(super) struct CreatureSpec {
     pub natural: Option<Hide>,
     /// Whether it passes through solid terrain, and its Defence inside it.
     pub incorporeal: Option<Incorporeal>,
-    /// Whether it has vitals to find; `vitals = false`:
-    /// immune to criticals and sneak attacks, as the incorporeal, the animated, and the types
-    /// `surprise.toml`'s `no_vitals` tags name are by rule.
+    /// Whether it has vitals to find; `vitals = false`: the critical and sneak multipliers
+    /// against it are less, as against the incorporeal, the animated, and the types
+    /// `surprise.toml`'s `no_vitals` tags name by rule.
     #[serde(default = "yes")]
     pub vitals: bool,
+    /// Added to its sneak multiplier (`sneak = 1`; default 0; thief design §8.4).
+    #[serde(default)]
+    pub sneak: u32,
     /// Whether it has a mind (fear, feints, charms), whatever its tags say; left out, the rules
     /// decide (`data/rules/mind_and_eyes.toml`, [`super::Content::has_mind`]).
     #[serde(default)]
@@ -494,6 +497,7 @@ impl Default for CreatureSpec {
             natural: None,
             incorporeal: None,
             vitals: true,
+            sneak: 0,
             mind: None,
             eyes: None,
             resist: BTreeMap::new(),
@@ -918,6 +922,7 @@ impl CreatureSpec {
             natural: self.natural,
             incorporeal: self.incorporeal,
             vitals: self.vitals,
+            sneak: self.sneak,
             mind: self.mind,
             eyes: self.eyes,
             resist: r.resist,
@@ -1180,6 +1185,9 @@ pub struct CreatureDef {
     /// has them is [`super::Content::has_vitals`], which adds the rules' kinds. Rules only (the
     /// wiki states it).
     pub vitals: bool,
+    /// Gameplay: what it adds to its sneak multiplier (`sneak`; `world/combat/ambush.rs`).
+    /// Rules only (the wiki states it).
+    pub sneak: u32,
     /// Gameplay: whether its type says it has a mind (`mind`), else `None`; whether it has one
     /// is [`super::Content::has_mind`], which adds the rules' tags. Rules only (the wiki states
     /// it).

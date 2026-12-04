@@ -111,9 +111,12 @@ These are the creatures with a craft for [surprise](status-list.md#status-surpri
   [slip past](skill-uses.md#slipping-past) them in the dark.
 - A creature that **lurks** waits where it stands for you to come beside it, until it is hurt (see
   [How creatures behave](creature-behaviour.md#what-they-do)).
+- A few creatures hit harder than anyone when they catch you unawares: their **sneak attack**
+  rolls the damage that many times (see
+  [Growing the multiplier](sneak-attacks.md#growing-the-multiplier)). A weapon skill can add more.
 
-Every other creature has none of this. Its initiative check is its Dexterity alone, and it strikes
-the unwary with no extra dice.
+Every other creature has none of this. Its initiative check is its Dexterity alone, and its sneak
+attack is everyone's.
 
 {{#include generated/creature-surprise.md}}
 
