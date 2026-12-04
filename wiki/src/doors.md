@@ -167,6 +167,9 @@ struck once; striking it again does nothing.
 staircase and it opens for good, to you or anyone. However you come to be past a gate, by a fall
 or a way up from below, you can always walk back out to the stairs.
 
+The fifth floor of Grundlēas is a puzzle of such gates
+([The fifth floor](dungeon-guide.md#the-fifth-floor-a-seal-puzzle)).
+
 These are the signs, in the order a level gives them out. Each has a colour of its own, and its
 gates and stones are drawn in it.
 
@@ -179,7 +182,7 @@ On some levels the air lies heavy and still, and you are told so as you arrive. 
 [potion of blinking](potions.md#utility-potions), the Blink spell, a spell or lesson gone wrong, an
 [unstable room](special-rooms.md#the-rooms), and the rod of teleport other. Nothing moves, and you
 are told it failed. The Blink spell is not cast at all and costs nothing. No teleport traps are laid
-on such a level. A creature that blinks to your side, such as a blink dog, still does: that is a
+on such a level, and no unstable room is made there. A creature that blinks to your side, such as a blink dog, still does: that is a
 hop, not a teleport.
 
 ## Trapped doors

@@ -160,10 +160,13 @@ impl World {
                 &waiting_spawn(creature, cell),
             ),
         };
+        let turn = self.state.turn;
         if let Some(a) = self.state.actors.get_mut(&lured) {
             a.patrol = None;
             a.mind.post = None;
             a.mind.last_seen = Some(at);
+            // It has noticed the player, so it follows them (`notice.rs`).
+            a.noticed.insert(crate::world::PLAYER_KEY.to_string(), turn);
         }
         let name = Phrase::id(format!("creature:{}", content.creature(creature).id));
         self.say(Msg::new(msg::people::LURE_DEV).role("who", name));

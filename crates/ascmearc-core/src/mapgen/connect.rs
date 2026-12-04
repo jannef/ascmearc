@@ -217,6 +217,9 @@ pub(super) enum Invalid {
     NoBreach(Pos),
     /// A sealed room's breach that does not open it ([`breach_fault`]).
     BadBreach(Pos),
+    /// Seal gates and stones that do not open in order or leave a cell no way out
+    /// (`seals.rs`).
+    Seal(super::seals::Fault),
 }
 
 /// Checks a generated level: it has an up staircase (the arrival point and player start), and
@@ -227,7 +230,9 @@ pub(super) enum Invalid {
 /// and at least one cell emits light. The one exception to reaching every cell: a sealed room (a
 /// greater treasure room, `sealed = "dig"`), whose cells are reached by breaking its breach,
 /// provided the breach opens it ([`breach_fault`]); nothing the level needs (stairs, a key, a
-/// creature) is ever inside one; a mimic in a chest's place may be, and a hidden cave's dead.
+/// creature) is ever inside one; a mimic in a chest's place may be, and a hidden cave's dead. A
+/// seal gate counts as a way here; on a level with seals, `seals::validate` checks that they open
+/// in order and that every cell has a way out.
 pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), Invalid> {
     let terrain = &level.terrain;
     let up = level
@@ -237,8 +242,10 @@ pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), I
         .map(|s| s.pos)
         .filter(|p| level.player_start == Some(*p))
         .ok_or(Invalid::NoUpStairs)?;
+    // A seal gate is a way: the order it opens in is `seals.rs`'s to check.
     let passable = |p: Pos| {
         level.secrets.contains_key(&p)
+            || level.seals.gates.contains_key(&p)
             || terrain.get(p).is_some_and(|t| {
                 let def = content.terrain(*t);
                 def.walkable || def.is_closed_door()
@@ -311,6 +318,9 @@ pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), I
         .any(|t| content.terrain(*t).light.is_some());
     if level.lights.is_empty() && !emits {
         return Err(Invalid::Dark);
+    }
+    if !level.seals.is_empty() {
+        super::seals::validate(level, content).map_err(Invalid::Seal)?;
     }
     Ok(())
 }

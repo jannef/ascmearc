@@ -1484,12 +1484,12 @@ pub(super) fn creature_initiative(content: &Content) -> String {
 }
 
 /// The creatures with a craft for surprise besides Initiative ([`creature_initiative`]), by
-/// name: their Spot against slipping past (read through `Actor::skill_effect`), whether they
+/// name: their Spot on their noticing check (read through `Actor::skill_effect`), whether they
 /// lurk, and their sneak multiplier when their own `sneak` raises it. Every creature
 /// sneak-attacks as the player does (`surprise::surprise_rules`).
 pub(super) fn creature_surprise(content: &Content) -> String {
     let mut out = String::from(
-        "| Creature | Spot | Against slipping past | Lurks | Sneak attack |\n\
+        "| Creature | Spot | To notice | Lurks | Sneak attack |\n\
          |---|---:|---:|:---:|:---:|\n",
     );
     // Everyone's sneak multiplier, which a creature's own `sneak` adds to.

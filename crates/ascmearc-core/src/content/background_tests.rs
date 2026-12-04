@@ -133,7 +133,7 @@ fn texts_hide_the_numbers() {
         "rolled",
         "generated",
     ];
-    for line in b.chapters.iter().flat_map(|c| &c.lines) {
+    for line in b.chapters.iter().chain(&b.epilogue).flat_map(|c| &c.lines) {
         let text = line.text.to_lowercase();
         let words: Vec<&str> = text.split(|c: char| !c.is_alphanumeric()).collect();
         for stat in Stat::ALL {
@@ -224,6 +224,24 @@ fn bad_lines_are_refused() {
             "tier = \"common\"\nset = { uncle = \"Bob\" }",
             "not a slot a line sets",
         ),
+        ("only = false", "`tier` is missing"),
+        // The epilogue's keys (design §7.2) are refused in an opening chapter.
+        (
+            "tier = \"common\"\nwhen = { ending = [\"the_cart_road\"] }",
+            "`when.ending` is the epilogue's",
+        ),
+        (
+            "tier = \"common\"\nwhen = { outcome = \"victory\" }",
+            "`when.outcome` is the epilogue's",
+        ),
+        (
+            "tier = \"common\"\nwhen = { slain = [\"quarrel_maker\"] }",
+            "`when.slain` is the epilogue's",
+        ),
+        (
+            "tier = \"common\"\nwhen = { faith = [\"mynster\"] }",
+            "`when.faith` is the epilogue's",
+        ),
     ] {
         let err = refused(&line(body));
         assert!(err.contains(why), "{body}: {err}");
@@ -270,4 +288,93 @@ fn worth_follows_the_points() {
     assert_eq!(b.tiers.of(5), Tier::Rare);
     assert_eq!(b.tiers.of(35), Tier::Uncommon);
     assert_eq!(b.tiers.of(155), Tier::Common);
+}
+
+/// The error an epilogue chapter of the showcase with a plain line and `lines` gives, or the
+/// content.
+fn with_epilogue(head: &str, lines: &str) -> Result<Content, String> {
+    let text = format!(
+        "[chapter]\nid = \"test\"\nname = \"Test\"\nparagraph = 3\n{head}\n\n\
+         [[line]]\nid = \"plain\"\nweight = 1\ntext = \"Nothing.\"\n\n{lines}"
+    );
+    with(&[("campaigns/showcase/data/epilogue/99-test.toml", &text)])
+}
+
+#[test]
+fn the_epilogue_is_a_second_chapter_list() {
+    let b = CONTENT.background().expect("stories");
+    let ids: Vec<&str> = b.epilogue_for("showcase").map(|c| c.id.as_str()).collect();
+    assert_eq!(ids, ["crossing", "remembered"]);
+    assert_eq!(
+        b.epilogue_for("ascmearc").count(),
+        0,
+        "V6 writes the Ascmearc's"
+    );
+    assert!(b.chapters_for("showcase").all(|c| !c.epilogue));
+    let crossing = b
+        .epilogue_chapter("showcase", "crossing")
+        .expect("crossing");
+    assert!(crossing.epilogue && b.chapter("showcase", "crossing").is_none());
+    assert_eq!(
+        crossing.line_key("empty_handed"),
+        "epilogue:showcase.crossing.empty_handed"
+    );
+    // Its lines are drawn by weight alone, and ask what the end did.
+    let line = crossing.line("with_stonebiter").expect("a line");
+    assert_eq!(line.tier, Tier::Common);
+    assert_eq!(line.when.deeds.ending, ["stonebiters_road"]);
+    let english = CONTENT.english().data_lines();
+    assert!(english.get("epilogue:showcase.remembered.plain").is_some());
+}
+
+#[test]
+fn epilogue_lines_are_refused_what_the_opening_has() {
+    for (body, why) in [
+        ("tier = \"common\"", "has no `tier`"),
+        ("effects = [{ gold = 5 }]", "has no `effects`"),
+        ("set = { home = \"the hills\" }", "sets no words"),
+        (
+            "when = { ending = [\"no_such\"] }",
+            "unknown ending `no_such`",
+        ),
+        (
+            "when = { slain = [\"goblin\"] }",
+            "`goblin` is no unique creature type",
+        ),
+        (
+            "when = { faith = [\"no_such\"] }",
+            "unknown faith `no_such`",
+        ),
+        ("when = { outcome = \"draw\" }", "unknown variant"),
+    ] {
+        let err = with_epilogue("", &line(body)).expect_err(body);
+        assert!(err.contains(why), "{body}: {err}");
+    }
+    let err = with_epilogue("defaults = { home = \"home\" }", "").expect_err("defaults");
+    assert!(err.contains("has no `defaults`"), "{err}");
+    let err = with_epilogue("when = { slain = [\"goblin\"] }", "").expect_err("chapter");
+    assert!(err.contains("chapter `test`: `when.slain`"), "{err}");
+    // A chapter's `when` may ask the end's keys too; the opening story's may not.
+    let deeds = "when = { outcome = \"victory\", ending = [\"stonebiters_road\"], \
+                 slain = [\"quarrel_maker\"], faith = [\"mynster\"] }";
+    let content = with_epilogue(deeds, &line("when = { outcome = \"loss\" }")).expect("valid");
+    let b = content.background().expect("stories");
+    let test = b.epilogue_chapter("showcase", "test").expect("the chapter");
+    assert_eq!(test.when.deeds.faith, ["mynster"]);
+    let head = format!("[chapter]\nid = \"t\"\nname = \"T\"\nparagraph = 4\n{deeds}\n");
+    let err = with(&[("data/background/99-t.toml", &head)]).expect_err("opening");
+    assert!(err.contains("`when.ending` is the epilogue's"), "{err}");
+    // Two epilogue chapters of one id are refused, as the opening story's.
+    let err = with(&[
+        (
+            "data/epilogue/01-a.toml",
+            "[chapter]\nid = \"a\"\nname = \"A\"\nparagraph = 1\n",
+        ),
+        (
+            "campaigns/showcase/data/epilogue/09-a.toml",
+            "[chapter]\nid = \"a\"\nname = \"A\"\nparagraph = 1\n",
+        ),
+    ])
+    .expect_err("twice");
+    assert!(err.contains("used twice"), "{err}");
 }

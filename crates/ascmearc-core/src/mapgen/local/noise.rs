@@ -1,6 +1,12 @@
 //! Smooth integer value noise for the outdoor generators: random values on a coarse lattice,
 //! eased between lattice points, so woods, meadows, and pools come in natural blobs rather than
 //! speckle. Integer-only, like all generation.
+//!
+//! A **world field** ([`World::field`]) takes its lattice values from a hash of the run seed, the
+//! field's name, and the lattice point's world coordinates ([`crate::rng::lattice`]), never from
+//! a square's stream: a cell `(x, y)` of the square of overworld cell `(cx, cy)` samples at `(cx ×
+//! 80 + x, cy × 40 + y)`, so two squares side by side read one unbroken field (a tree line or a
+//! crag line runs across their edge by itself; docs/design/level-generators.md §7.2).
 
 use crate::geom::Pos;
 use crate::grid::Grid;
@@ -13,29 +19,57 @@ pub(super) const MAX: i32 = 1000;
 const ONE: i32 = 1024;
 
 /// One octave: lattice values every `step` rows and `2 · step` columns (a cell is about twice as
-/// tall as it is wide on screen, so blobs come out round).
+/// tall as it is wide on screen, so blobs come out round), from `base` (the lattice point of the
+/// map's top-left cell) on.
 struct Octave {
     step: i32,
+    base: (i32, i32),
     cols: i32,
     values: Vec<i32>,
 }
 
 impl Octave {
     fn new(rng: &mut Rng, width: i32, height: i32, step: i32) -> Self {
-        let step = step.max(1);
-        let cols = width / (2 * step) + 2;
-        let rows = height / step + 2;
-        let values = (0..cols * rows)
-            .map(|_| rng.below(MAX as u32 + 1) as i32)
-            .collect();
-        Self { step, cols, values }
+        Self::with(Pos::new(0, 0), width, height, step, |_, _| {
+            rng.below(MAX as u32 + 1) as i32
+        })
     }
 
+    /// The octave of a map whose top-left cell lies at `origin`, each lattice value `value(x,
+    /// y)` of the lattice point `(x, y)`, row by row.
+    fn with(
+        origin: Pos,
+        width: i32,
+        height: i32,
+        step: i32,
+        mut value: impl FnMut(i32, i32) -> i32,
+    ) -> Self {
+        let step = step.max(1);
+        let (sx, sy) = (2 * step, step);
+        let base = (origin.x.div_euclid(sx), origin.y.div_euclid(sy));
+        let cols = (origin.x + width).div_euclid(sx) - base.0 + 2;
+        let rows = (origin.y + height).div_euclid(sy) - base.1 + 2;
+        let mut values = Vec::with_capacity((cols * rows) as usize);
+        for y in 0..rows {
+            for x in 0..cols {
+                values.push(value(base.0 + x, base.1 + y));
+            }
+        }
+        Self {
+            step,
+            base,
+            cols,
+            values,
+        }
+    }
+
+    /// The value at `p`, in the coordinates the lattice was made in.
     fn at(&self, p: Pos) -> i32 {
         let (sx, sy) = (2 * self.step, self.step);
-        let (gx, gy) = (p.x.max(0) / sx, p.y.max(0) / sy);
-        let ex = ease(p.x.max(0) % sx, sx);
-        let ey = ease(p.y.max(0) % sy, sy);
+        let (gx, gy) = (p.x.div_euclid(sx), p.y.div_euclid(sy));
+        let ex = ease(p.x.rem_euclid(sx), sx);
+        let ey = ease(p.y.rem_euclid(sy), sy);
+        let (gx, gy) = (gx - self.base.0, gy - self.base.1);
         let v = |x: i32, y: i32| self.values[(y * self.cols + x) as usize];
         let top = lerp(v(gx, gy), v(gx + 1, gy), ex);
         let bottom = lerp(v(gx, gy + 1), v(gx + 1, gy + 1), ex);
@@ -60,16 +94,69 @@ pub(super) fn field(rng: &mut Rng, width: i32, height: i32, octaves: &[(i32, i32
         .iter()
         .map(|&(step, weight)| (Octave::new(rng, width, height, step), weight))
         .collect();
+    sum(&layers, Pos::new(0, 0), width, height)
+}
+
+/// The octaves summed over the map whose top-left cell lies at `origin`.
+fn sum(layers: &[(Octave, i32)], origin: Pos, width: i32, height: i32) -> Grid<i32> {
     let total: i32 = layers.iter().map(|(_, w)| w).sum::<i32>().max(1);
     let mut grid = Grid::new(width, height, 0);
     for y in 0..height {
         for x in 0..width {
-            let p = Pos::new(x, y);
-            let sum: i32 = layers.iter().map(|(o, w)| o.at(p) * w).sum();
-            grid[p] = sum / total;
+            let at = Pos::new(origin.x + x, origin.y + y);
+            let sum: i32 = layers.iter().map(|(o, w)| o.at(at) * w).sum();
+            grid[Pos::new(x, y)] = sum / total;
         }
     }
     grid
+}
+
+/// Where a square lies in the world: the run seed and the world coordinates of its top-left
+/// cell (the overworld cell `(cx, cy)`'s square starts at `(cx × 80, cy × 40)`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::mapgen) struct World {
+    pub seed: u64,
+    pub origin: Pos,
+}
+
+impl World {
+    /// The world cell of the square's cell `p`.
+    pub fn cell(self, p: Pos) -> (i32, i32) {
+        (self.origin.x + p.x, self.origin.y + p.y)
+    }
+
+    /// A hash of the world cell of `p` for the rule `name`, from 0 to `n - 1`: a rim cell's tree,
+    /// a tree's jitter, never a draw of the square's stream.
+    pub fn hash(self, name: &str, p: Pos, n: u32) -> i32 {
+        (crate::rng::lattice(self.seed, name, 0, self.cell(p)) % u64::from(n.max(1))) as i32
+    }
+
+    /// A line of world noise `name` at `t` along it, from 0 to [`MAX`]: lattice values every
+    /// `span`, eased between (a band's width along a side).
+    pub fn along(self, name: &str, t: i32, span: i32) -> i32 {
+        let span = span.max(1);
+        let (g, e) = (t.div_euclid(span), ease(t.rem_euclid(span), span));
+        let value = |g| (crate::rng::lattice(self.seed, name, 0, (g, 0)) % (MAX as u64 + 1)) as i32;
+        lerp(value(g), value(g + 1), e)
+    }
+
+    /// The world field `name` over a `width`×`height` square: as [`field`], each octave's lattice
+    /// values a hash of the seed, the name, the octave, and the lattice point.
+    pub fn field(self, name: &str, width: i32, height: i32, octaves: &[(i32, i32)]) -> Grid<i32> {
+        let layers: Vec<(Octave, i32)> = (octaves.iter().enumerate())
+            .map(|(i, &(step, weight))| {
+                let value = |x, y| {
+                    let h = crate::rng::lattice(self.seed, name, i as u32 + 1, (x, y));
+                    (h % (MAX as u64 + 1)) as i32
+                };
+                (
+                    Octave::with(self.origin, width, height, step, value),
+                    weight,
+                )
+            })
+            .collect();
+        sum(&layers, self.origin, width, height)
+    }
 }
 
 /// The values of a field in ascending order, to turn a share of the map into a threshold.
@@ -111,6 +198,30 @@ mod tests {
                 assert!((v - r).abs() <= 300, "{p}: jump from {v} to {r}");
             }
         }
+    }
+
+    #[test]
+    fn world_fields_run_on_across_squares() {
+        // Two squares side by side and one square spanning both read the same values.
+        let world = |x| World {
+            seed: 9,
+            origin: Pos::new(x, 40),
+        };
+        let octaves = [(7, 3), (3, 1)];
+        let west = world(80).field("canopy", 80, 40, &octaves);
+        let east = world(160).field("canopy", 80, 40, &octaves);
+        let both = world(80).field("canopy", 160, 40, &octaves);
+        for y in 0..40 {
+            for x in 0..80 {
+                assert_eq!(west[Pos::new(x, y)], both[Pos::new(x, y)]);
+                assert_eq!(east[Pos::new(x, y)], both[Pos::new(x + 80, y)]);
+            }
+            let jump = (west[Pos::new(79, y)] - east[Pos::new(0, y)]).abs();
+            assert!(jump <= 300, "row {y}: {jump}");
+        }
+        // Another name is another field.
+        assert_ne!(west, world(80).field("age", 80, 40, &octaves));
+        assert!(west.cells().iter().all(|v| (0..=MAX).contains(v)));
     }
 
     #[test]

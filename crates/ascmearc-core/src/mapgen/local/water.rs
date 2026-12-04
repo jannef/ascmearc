@@ -64,15 +64,33 @@ fn river_way(side: Dir, flow: Dir, all: (i32, i32)) -> Dir {
     if key(b) > key(a) { b } else { a }
 }
 
+/// How far along side `side` the world cell of `p` lies, in columns (a row counts as two): what
+/// a band's width is a function of, so the band along one square's side meets the next one's.
+fn along_side(land: &Land, p: Pos, side: Dir) -> i32 {
+    let (x, y) = land.world.cell(p);
+    match side {
+        Dir::E | Dir::W => 2 * y,
+        _ => x,
+    }
+}
+
+/// A band's width at `p` along `side`: from `lo` to `hi` columns, wandering slowly along it.
+fn band_width(land: &Land, name: &str, p: Pos, side: Dir, (lo, hi): (i32, i32)) -> i32 {
+    let v = land.world.along(name, along_side(land, p, side), 48);
+    (lo + v * (hi - lo + 1) / (noise::MAX + 1)).min(hi)
+}
+
 /// Rivers and lake shores along the sides the overworld puts them on. Banks are kept clear.
-pub(super) fn sides(land: &mut Land, setting: &Setting, rng: &mut Rng) {
+///
+/// A band is a course of the world: its bank wanders by a world field and its width by the
+/// world position along the side, never by a draw of the square's stream, so it is the same in
+/// every attempt and meets the band along the same side of the next square.
+pub(super) fn sides(land: &mut Land, setting: &Setting) {
     if setting.rivers.is_empty() && setting.lakes.is_empty() {
         return;
     }
     let (w, h) = (land.width(), land.height());
-    let meander = noise::field(rng, w, h, &[(8, 2), (3, 1)]);
-    let river_width = rng.range(11, 15);
-    let lake_width = rng.range(16, 22);
+    let meander = land.world.field("bank", w, h, &[(8, 2), (3, 1)]);
     let all = setting.rivers.iter().fold((0, 0), |(x, y), (_, f)| {
         let (dx, dy) = f.delta();
         (x + dx, y + dy)
@@ -84,13 +102,15 @@ pub(super) fn sides(land: &mut Land, setting: &Setting, rng: &mut Rng) {
         // How deep into the water `p` lies (positive: in it), and the flow if running.
         let mut best: Option<(i32, Option<Dir>)> = None;
         for &(side, flow) in &setting.rivers {
-            let depth = river_width + bend - from_side(land, p, side);
+            let width = band_width(land, "river_width", p, side, (11, 15));
+            let depth = width + bend - from_side(land, p, side);
             if best.is_none_or(|(d, _)| depth > d) {
                 best = Some((depth, Some(river_way(side, flow, all))));
             }
         }
         for &side in &setting.lakes {
-            let depth = lake_width + bend - from_side(land, p, side);
+            let width = band_width(land, "lake_width", p, side, (16, 22));
+            let depth = width + bend - from_side(land, p, side);
             if best.is_none_or(|(d, _)| depth > d) {
                 best = Some((depth, None));
             }
@@ -120,6 +140,38 @@ pub(super) fn sides(land: &mut Land, setting: &Setting, rng: &mut Rng) {
     for p in deep {
         land.set(p, land.kit.deep_water);
     }
+    // Shallows the deep water closes off (the banks wander along the side and across it) are
+    // deep too: every still water left is waded to from the shore.
+    if !middle.is_empty() {
+        let shore = shore_reach(land);
+        let cut_off: Vec<Pos> = (land.cells())
+            .filter(|p| wet(land, *p) && !shore[*p] && !land.on_edge(*p))
+            .collect();
+        for p in cut_off {
+            land.set(p, land.kit.deep_water);
+        }
+    }
+}
+
+/// The walkable cells reached (4-connected) from walkable ground that is not water.
+fn shore_reach(land: &Land) -> crate::grid::Grid<bool> {
+    let mut reached = crate::grid::Grid::new(land.width(), land.height(), false);
+    let mut queue: std::collections::VecDeque<Pos> = (land.cells())
+        .filter(|p| land.is_walkable(*p) && !land.is_water(*p))
+        .collect();
+    for p in &queue {
+        reached[*p] = true;
+    }
+    while let Some(p) = queue.pop_front() {
+        for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
+            let q = p.step(d);
+            if land.in_bounds(q) && !reached[q] && land.is_walkable(q) {
+                reached[q] = true;
+                queue.push_back(q);
+            }
+        }
+    }
+    reached
 }
 
 /// A pond of still water away from the middle of the area, if one fits on open land.

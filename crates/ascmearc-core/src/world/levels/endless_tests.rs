@@ -18,7 +18,7 @@ fn floor(depth: u32) -> String {
 }
 
 fn start(seed: u64) -> World {
-    World::new(CONTENT.clone(), BRANCH, Some(seed)).expect("world")
+    crate::test_support::noticing(World::new(CONTENT.clone(), BRANCH, Some(seed)).expect("world"))
 }
 
 /// A ranger of `race`: they come with a companion.
@@ -26,7 +26,10 @@ fn ranger(seed: u64) -> World {
     let picks = vec!["keen_ears".into(), "lean".into(), "healthy".into()];
     let spec: CharacterSpec = "human,male,ranger".parse().expect("a character");
     let spec = spec.with_talents(picks);
-    World::start_run(CONTENT.clone(), BRANCH, Some(seed), Some(&spec), None, true).expect("world")
+    crate::test_support::noticing(
+        World::start_run(CONTENT.clone(), BRANCH, Some(seed), Some(&spec), None, true)
+            .expect("world"),
+    )
 }
 
 /// The way `dir` off the current level.
@@ -471,6 +474,7 @@ fn follower_on(w: &mut World, dir: StairsDir) -> ActorId {
         let k = put_beside(w, "kobold");
         let me = w.player_pos();
         w.state.actors.get_mut(&k).expect("kobold").mind.last_seen = Some(me);
+        crate::test_support::noticed(w);
         id = Some(k);
     });
     id.expect("placed")
@@ -531,6 +535,7 @@ fn a_vault_monster_that_follows_leaves_nothing_behind() {
         let id = put_beside(w, "kobold");
         let me = w.player_pos();
         w.state.actors.get_mut(&id).expect("kobold").mind.last_seen = Some(me);
+        crate::test_support::noticed(w);
         let here = w.state.current_level.clone();
         let level = w.state.levels.get_mut(&here).expect("level");
         let spawner = level.spawner.as_mut().expect("a spawner on a danger floor");

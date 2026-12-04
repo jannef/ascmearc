@@ -62,6 +62,7 @@ fn hall(seed: u64) -> World {
     let mut state = w.state().clone();
     state.character.as_mut().expect("a character").sign = None;
     let mut w = World::from_state(content, state).expect("restores");
+    crate::test_support::noticed(&mut w);
     // Below every rung of Chain lightning's ladders.
     w.player_mut().stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
     for spell in [

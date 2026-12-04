@@ -367,6 +367,9 @@ The Ascmearc (`assets/campaigns/ascmearc/`):
 - `grundleas`: on the first floor of Grundlēas, the endless branch that forgets each floor left.
 - `rat_king`: on its tenth floor, kept by its first layer boss, Gnægan the Rat King, whose death
   opens the way down (a level-1 warrior: give levels with `xp:` and `levelup:auto`).
+- `seal_puzzle`: on its fifth floor, the seal puzzle (#2692): walls nothing breaks, no teleport,
+  and two or three seal gates on the way down, each opened by a stone behind it (`gen --level
+  grundleas:5 --campaign ascmearc` prints where).
 - `utgang`: on the top floor of Ūtgang, the way up from Fyrdelf's bottom (its `<` climbs out and
   reveals its hidden way in).
 - `drake`: in a lava hall eleven cells from the fire drake, a dragon (a level-1 warrior: give
@@ -612,7 +615,11 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
 - `gen` prints ground truth: `*` = light placed on floor, `&` = locked door, `S` = secret door;
   `^` = a trap, hidden ones too; a layer boss's lair and a hidden way's far end print a `hidden stairs` line; `⊟` = a
   chest, locked or trapped or not; `V` = an ore vein, hidden in the rock too; a special room's
-  floor by its effect's letter. It previews local areas of a campaign's overworld too, `--level
+  floor by its effect's letter. A `rooms` floor prints its room graph (`room graph:`, then each
+  room's role, first cell, size, and region on a floor with seals, and each link's rooms, cell,
+  and opening), and a floor with seals one `seal N:` line per gate in the order they open: its
+  mark, its cell with the side it opens from, and its stone (`--level grundleas:5 --campaign
+  ascmearc`). It previews local areas of a campaign's overworld too, `--level
   local:49,23`, `--campaign showcase` the default.
 - **Probes** (#2274): `content`, `sweep`, and `loot` print stable text (ground truth, dev
   only) to diff between `main` and a branch instead of writing a throwaway test; the same
@@ -749,7 +756,8 @@ and are **dev-only**.
   (`docs/dev/localization.md` "The log"): a wording change there moves no state hash, only these
   lines and their snapshots.
 - `story`: the player's background story, a paragraph a line as the story screen tells it, `no
-  story` without one.
+  story` without one; once the run has ended by an ending with an epilogue, a blank line,
+  `epilogue`, a blank line, and the epilogue's paragraphs likewise (`PerceptionView::epilogue`).
 - `companion`: the player's animal companion as they know it, `Snel, a hound (grade 12) at (12,
   5): unhurt, order follow`, the cell only where they see it, `Snel, a hound (grade 12): with
   you` in the retinue, `no companion` without one (docs/dev/companion.md).
@@ -846,7 +854,8 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
   joining one), `hunger` (`bloated` … `starving`, or null when nobody hungers), `stance` (the
   combat stance's id), `dazzled`.
 - `parting`: a quarrel's parting pending: `who` (the wizard), `text`, `choices` (the ids), or null.
-- `ending`: how the run ended by an ending, `{id, outcome, turn, time, place}`, or null (`death`
+- `ending`: how the run ended by an ending, `{id, outcome, turn, time, place, told}` (`told`: the
+  epilogue's ids, `crossing/empty_handed`), or null (`death`
   is the other way it ends); `departure`: the ending offered where the player stands,
   `{id, outcome, title}`, or null (`docs/dev/campaign.md` "Endings").
 - `encounter`: the overworld encounter pending: `entry`, `name`, `outcome`, `text`, `choices`
@@ -880,7 +889,8 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
   `completed`, `giver` (null for the errand), `target` (what a rolled quest drew, else null),
   `objective`, `status`.
 - `story`: the background story's lines: `chapter`, `line`, `text`; `character.story` the ids,
-  `parents/plain_folk`.
+  `parents/plain_folk`. `epilogue`: the epilogue's lines the same way once the run has ended by
+  an ending (empty before), `ending.told` their ids.
 - `allies`: the player's allies wherever they are: `id`, `creature`, `name`, `health`, `order`,
   `at`, `source`, `lasts` (minutes, or null), `retinue`, `here`.
 - `companion`: the player's companion: `id`, `name`, `creature`, `grade`, `health`, `order`,

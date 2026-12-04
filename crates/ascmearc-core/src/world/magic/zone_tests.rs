@@ -263,8 +263,15 @@ fn eyes_that_need_light_lose_sight_of_who_stands_in_the_mirk_and_darkvision_does
     let me = w.player_pos();
     run(&mut w, &format!("zone:dark@{},{},0", me.x, me.y));
     assert!(!sees(&mut w, far), "blind to one in the dark");
-    // Hunting the player already: no slipping past it in the dark (`slip.rs`).
-    w.state.actors.get_mut(&near).expect("there").mind.last_seen = Some(me);
+    // Noticed already: seen within its darkvision whatever the dark (`notice.rs`).
+    let player = w.state.actors[&w.state.player].key.clone();
+    let turn = w.state.turn;
+    w.state
+        .actors
+        .get_mut(&near)
+        .expect("there")
+        .noticed
+        .insert(player, turn);
     assert!(sees(&mut w, near), "within its darkvision");
 }
 

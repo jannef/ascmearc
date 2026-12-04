@@ -223,6 +223,8 @@ fn a_blow_does_the_kind_that_is_better_and_is_said_with_its_verb() {
     let mut w = world();
     let frostling = actor_of(&w, "frostling");
     let salamander = actor_of(&w, "salamander");
+    // They have noticed the player: no surprise (`notice.rs`).
+    crate::test_support::noticed(&mut w);
     wear(&mut w, &[(one("long_sword"), "main_hand")]);
     // The frostling resists slashing: the sword stabs it. The salamander resists neither: the
     // sword's first kind, slashing.

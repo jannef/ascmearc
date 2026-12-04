@@ -13,7 +13,15 @@
 //! line without a bane; an `only` line common; a plain line (common, no conditions, no effects)
 //! in every chapter; paragraphs non-decreasing in chapter order. Content without
 //! `data/background.toml` tells no story.
+//!
+//! The epilogue (docs/design/first-victory.md §7) is chapters of the same format in
+//! `data/epilogue/` and `campaigns/<id>/data/epilogue/`, told as the run ends by an ending: kept
+//! as a second list ([`Background::epilogue`]), read after the endings, its lines without `tier`,
+//! `effects`, or `set` and its chapters without `defaults` (the run is over; the words are the
+//! opening story's). Its `when` may ask what the end did ([`DeedsWhen`]: the ending, its outcome,
+//! the uniques slain, the faith), which an opening chapter may not.
 
+use super::ending::EndingOutcome;
 use super::kit::{self, KitLineSpec};
 use super::{Content, ContentError, CreatureId, KitItem, WeaponSkillId, campaign};
 use crate::alignment::Requirement;
@@ -27,6 +35,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// The settings file.
 pub const SETTINGS: &str = "data/background.toml";
+
+/// The content table of the epilogue's chapters (`data/epilogue/`, a campaign's own).
+pub const EPILOGUE: &str = "epilogue";
 
 /// How rare a line is: drawn first for every chapter ([`Tiers`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
@@ -208,23 +219,64 @@ struct WhenSpec {
     campaign: Vec<String>,
     companion: Vec<String>,
     familiar: Vec<String>,
+    ending: Vec<String>,
+    outcome: Option<EndingOutcome>,
+    slain: Vec<String>,
+    faith: Vec<String>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct ChapterWhenSpec {
+    companion: Option<bool>,
+    ending: Vec<String>,
+    outcome: Option<EndingOutcome>,
+    slain: Vec<String>,
+    faith: Vec<String>,
+}
+
+/// What the end of the run did, as an epilogue's `when` asks it (design §7.2): refused in an
+/// opening chapter. [`crate::background::Witness::deeds`] answers it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DeedsWhen {
+    /// The ending row taken (any of them).
+    pub ending: Vec<String>,
+    /// The row's outcome.
+    pub outcome: Option<EndingOutcome>,
+    /// Unique creature types slain, at any hand (every one).
+    pub slain: Vec<String>,
+    /// The faith followed as the run ends (any of them).
+    pub faith: Vec<String>,
+}
+
+impl DeedsWhen {
+    /// Whether it asks for nothing.
+    pub fn is_empty(&self) -> bool {
+        *self == DeedsWhen::default()
+    }
+
+    /// The first key it names, for an opening chapter's refusal.
+    fn first_key(&self) -> Option<&'static str> {
+        [
+            ("ending", !self.ending.is_empty()),
+            ("outcome", self.outcome.is_some()),
+            ("slain", !self.slain.is_empty()),
+            ("faith", !self.faith.is_empty()),
+        ]
+        .into_iter()
+        .find_map(|(key, named)| named.then_some(key))
+    }
 }
 
 /// What must hold of the witness for a whole chapter to be told (`[chapter] when`): a chapter
 /// whose `when` does not fit is skipped before its stream is drawn.
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
-#[serde(default, deny_unknown_fields)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ChapterWhen {
     /// With a kept beast, a companion or a familiar, as the run begins (`true`), or without one
     /// (`false`).
     pub companion: Option<bool>,
-}
-
-impl ChapterWhen {
-    /// Whether the chapter is told to a witness with (`has`) a kept beast or without.
-    pub fn fits(&self, has_kept: bool) -> bool {
-        self.companion.is_none_or(|c| c == has_kept)
-    }
+    /// What the end did: an epilogue chapter's only.
+    pub deeds: DeedsWhen,
 }
 
 /// What must hold for a line to be told: every field given (a list: any of its ids; `talents`,
@@ -257,6 +309,8 @@ pub struct When {
     pub companion: Vec<CreatureId>,
     /// A familiar of one of these types as the run begins (any of them; the witch's).
     pub familiar: Vec<CreatureId>,
+    /// What the end did: an epilogue line's only.
+    pub deeds: DeedsWhen,
 }
 
 impl When {
@@ -347,7 +401,9 @@ struct EffectSpec {
 #[serde(deny_unknown_fields)]
 struct LineSpec {
     id: String,
-    tier: Tier,
+    /// Required in an opening chapter, refused in an epilogue's (its lines are drawn by weight).
+    #[serde(default)]
+    tier: Option<Tier>,
     weight: u32,
     text: String,
     #[serde(default)]
@@ -371,7 +427,7 @@ struct ChapterHead {
     #[serde(default)]
     defaults: BTreeMap<String, String>,
     #[serde(default)]
-    when: ChapterWhen,
+    when: ChapterWhenSpec,
 }
 
 #[derive(Deserialize)]
@@ -425,6 +481,8 @@ pub struct Chapter {
     pub campaign: Option<String>,
     /// What must hold of the witness for the chapter to be told at all.
     pub when: ChapterWhen,
+    /// An epilogue's chapter (told as the run ends), not the opening story's.
+    pub epilogue: bool,
     pub lines: Vec<Line>,
 }
 
@@ -439,9 +497,11 @@ impl Chapter {
         format!("{}.{}", self.campaign.as_deref().unwrap_or("data"), self.id)
     }
 
-    /// The key of line `line`'s text, a line of data: `story:<scope>.<line>`.
+    /// The key of line `line`'s text, a line of data: `story:<scope>.<line>`, an epilogue's
+    /// `epilogue:<scope>.<line>`.
     pub fn line_key(&self, line: &str) -> String {
-        format!("story:{}.{line}", self.scope())
+        let kind = if self.epilogue { EPILOGUE } else { "story" };
+        format!("{kind}:{}.{line}", self.scope())
     }
 
     /// The lexicon id of the word slot `slot` reads when line `line` set it, or with `None` the
@@ -472,10 +532,10 @@ impl Background {
         .map(String::as_str)
     }
 
-    /// The text of the line at key `story:<key>`'s data, as the data writes it, with its slots
-    /// made the line's roles ([`story_template`]).
+    /// The text of the line at key `story:<key>`'s data (and the epilogue's, `epilogue:<key>`),
+    /// as the data writes it, with its slots made the line's roles ([`story_template`]).
     pub fn lines(&self) -> impl Iterator<Item = (String, String)> + '_ {
-        (self.chapters.iter()).flat_map(|c| {
+        (self.chapters.iter().chain(&self.epilogue)).flat_map(|c| {
             (c.lines.iter()).map(move |l| (c.line_key(&l.id), story_template(&l.text)))
         })
     }
@@ -506,6 +566,8 @@ pub struct Background {
     pub points: Points,
     /// The shared chapters in file order, then each campaign's.
     pub chapters: Vec<Chapter>,
+    /// The epilogue's chapters likewise (`data/epilogue/`): told as the run ends.
+    pub epilogue: Vec<Chapter>,
 }
 
 impl Background {
@@ -517,6 +579,16 @@ impl Background {
     /// Chapter `id` of a story told in `campaign`.
     pub fn chapter<'a>(&'a self, campaign: &'a str, id: &str) -> Option<&'a Chapter> {
         self.chapters_for(campaign).find(|c| c.id == id)
+    }
+
+    /// The epilogue's chapters told in `campaign`, in order: the shared ones, then its own.
+    pub fn epilogue_for<'a>(&'a self, campaign: &'a str) -> impl Iterator<Item = &'a Chapter> {
+        (self.epilogue.iter()).filter(move |c| c.campaign.as_deref().is_none_or(|o| o == campaign))
+    }
+
+    /// The epilogue's chapter `id` told in `campaign`.
+    pub fn epilogue_chapter<'a>(&'a self, campaign: &'a str, id: &str) -> Option<&'a Chapter> {
+        self.epilogue_for(campaign).find(|c| c.id == id)
     }
 }
 
@@ -537,6 +609,7 @@ impl Content {
             // Without the settings the chapters are switched off, not misplaced: counted as
             // read (`ContentFiles::check_all_read`), never parsed.
             files.table("background").for_each(drop);
+            files.table(EPILOGUE).for_each(drop);
             return Ok(());
         };
         let settings: SettingsFile =
@@ -555,7 +628,7 @@ impl Content {
                 toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
             let owner = campaign::of_path(path).map(str::to_string);
             let chapter = self
-                .story_chapter(file, owner)
+                .story_chapter(file, owner, false)
                 .map_err(|m| ContentError::new(path, m))?;
             chapters.push((path, chapter));
         }
@@ -564,17 +637,66 @@ impl Content {
             tiers: settings.tiers,
             points: settings.points,
             chapters: chapters.into_iter().map(|(_, c)| c).collect(),
+            epilogue: Vec::new(),
         });
         Ok(())
     }
 
-    /// One chapter resolved: its lines' ids against the content.
+    /// Loads the epilogue's chapters (`data/epilogue/`) once the endings, the creatures, and the
+    /// faiths they name are known; nothing without the background's settings.
+    pub(super) fn load_epilogue(
+        &mut self,
+        files: &super::ContentFiles,
+    ) -> Result<(), ContentError> {
+        if self.background.is_none() {
+            files.table(EPILOGUE).for_each(drop);
+            return Ok(());
+        }
+        let mut chapters = Vec::new();
+        for (path, text) in files.table(EPILOGUE) {
+            let file: ChapterFile =
+                toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
+            let owner = campaign::of_path(path).map(str::to_string);
+            let chapter = self
+                .story_chapter(file, owner, true)
+                .map_err(|m| ContentError::new(path, m))?;
+            chapters.push((path, chapter));
+        }
+        check_ids(&chapters)?;
+        if let Some(b) = self.background.as_mut() {
+            b.epilogue = chapters.into_iter().map(|(_, c)| c).collect();
+        }
+        Ok(())
+    }
+
+    /// One chapter resolved: its lines' ids against the content; an `epilogue`'s refuses what
+    /// only the opening story has, an opening one's what only the epilogue may ask.
     fn story_chapter(
         &self,
         file: ChapterFile,
         campaign: Option<String>,
+        epilogue: bool,
     ) -> Result<Chapter, String> {
         let head = file.chapter;
+        if epilogue && !head.defaults.is_empty() {
+            return Err(format!(
+                "chapter `{}`: an epilogue's chapter has no `defaults` (its words are the \
+                 opening story's)",
+                head.id
+            ));
+        }
+        let when = ChapterWhen {
+            companion: head.when.companion,
+            deeds: self
+                .deeds_when(
+                    head.when.ending,
+                    head.when.outcome,
+                    head.when.slain,
+                    head.when.faith,
+                    epilogue,
+                )
+                .map_err(|m| format!("chapter `{}`: {m}", head.id))?,
+        };
         if let Some(slot) = head
             .defaults
             .keys()
@@ -592,7 +714,7 @@ impl Content {
             if lines.iter().any(|l| l.id == spec.id) {
                 return Err(at("the id is used twice in the chapter".into()));
             }
-            let line = self.story_line(spec, &head.id).map_err(|m| m.to_string());
+            let line = self.story_line(spec, &head.id, epilogue);
             lines.push(line?);
         }
         // A draw sums the weights of lines of the chapter.
@@ -606,29 +728,50 @@ impl Content {
             paragraph: head.paragraph,
             defaults: head.defaults,
             campaign,
-            when: head.when,
+            when,
+            epilogue,
             lines,
         })
     }
 
     /// One line resolved.
-    fn story_line(&self, spec: LineSpec, chapter: &str) -> Result<Line, String> {
+    fn story_line(&self, spec: LineSpec, chapter: &str, epilogue: bool) -> Result<Line, String> {
         let at = |m: String| format!("chapter `{chapter}`, line `{}`: {m}", spec.id);
         slots_of(&spec.text).map_err(at)?;
+        let tier = match (spec.tier, epilogue) {
+            (Some(tier), false) => tier,
+            (None, false) => return Err(at("`tier` is missing".into())),
+            (None, true) => Tier::Common,
+            (Some(_), true) => {
+                return Err(at(
+                    "an epilogue's line has no `tier` (it is drawn by weight alone)".into(),
+                ));
+            }
+        };
+        if epilogue && !spec.effects.is_empty() {
+            return Err(at(
+                "an epilogue's line has no `effects` (the run is over)".into()
+            ));
+        }
+        if epilogue && !spec.set.is_empty() {
+            return Err(at(
+                "an epilogue's line sets no words (its words are the opening story's)".into(),
+            ));
+        }
         if let Some(slot) = spec.set.keys().find(|k| !SET_SLOTS.contains(&k.as_str())) {
             return Err(at(format!(
                 "`set`: `{slot}` is not a slot a line sets ({})",
                 SET_SLOTS.join(", ")
             )));
         }
-        let when = self.story_when(spec.when).map_err(at)?;
+        let when = self.story_when(spec.when, epilogue).map_err(at)?;
         let mut effects = Vec::new();
         for effect in spec.effects {
             effects.extend(self.story_effect(effect).map_err(at)?);
         }
         Ok(Line {
             id: spec.id,
-            tier: spec.tier,
+            tier,
             weight: spec.weight,
             text: spec.text,
             when,
@@ -639,8 +782,45 @@ impl Content {
         })
     }
 
-    /// A line's `when`, its ids checked.
-    fn story_when(&self, spec: WhenSpec) -> Result<When, String> {
+    /// What an epilogue's `when` asks of the end, its ids checked; refused outside an
+    /// `epilogue`.
+    fn deeds_when(
+        &self,
+        ending: Vec<String>,
+        outcome: Option<EndingOutcome>,
+        slain: Vec<String>,
+        faith: Vec<String>,
+        epilogue: bool,
+    ) -> Result<DeedsWhen, String> {
+        let deeds = DeedsWhen {
+            ending,
+            outcome,
+            slain,
+            faith,
+        };
+        if !epilogue && let Some(key) = deeds.first_key() {
+            return Err(format!(
+                "`when.{key}` is the epilogue's: an opening chapter cannot ask it"
+            ));
+        }
+        if let Some(e) = deeds.ending.iter().find(|e| self.ending(e).is_none()) {
+            return Err(format!("`when.ending`: unknown ending `{e}`"));
+        }
+        let unique = |name: &String| {
+            (self.creature_id(name)).is_some_and(|c| name != "player" && self.creature(c).unique)
+        };
+        if let Some(c) = deeds.slain.iter().find(|c| !unique(c)) {
+            return Err(format!("`when.slain`: `{c}` is no unique creature type"));
+        }
+        if let Some(f) = deeds.faith.iter().find(|f| self.faiths().id(f).is_none()) {
+            return Err(format!("`when.faith`: unknown faith `{f}`"));
+        }
+        Ok(deeds)
+    }
+
+    /// A line's `when`, its ids checked (the end's keys only in an `epilogue`).
+    fn story_when(&self, spec: WhenSpec, epilogue: bool) -> Result<When, String> {
+        let deeds = self.deeds_when(spec.ending, spec.outcome, spec.slain, spec.faith, epilogue)?;
         for race in &spec.race {
             self.race(race)
                 .ok_or_else(|| format!("`when.race`: unknown race `{race}`"))?;
@@ -712,6 +892,7 @@ impl Content {
             campaign: spec.campaign,
             companion,
             familiar,
+            deeds,
         })
     }
 

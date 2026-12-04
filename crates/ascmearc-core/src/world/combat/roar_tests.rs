@@ -42,6 +42,7 @@ fn world() -> World {
     );
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
     let mut w = World::new(content, "hall", Some(3)).expect("world");
+    crate::test_support::noticed(&mut w);
     let content = w.content().clone();
     let stack = content.unique(AXE).expect(AXE).stack.clone();
     let me = w.player_mut();

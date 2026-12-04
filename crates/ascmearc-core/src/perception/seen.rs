@@ -53,8 +53,8 @@ pub struct SeenActor {
     /// anyone sees.
     #[serde(skip)]
     pub shape: Option<Shape>,
-    /// It has not noticed the player (`World::unaware`: asleep, disguised, slipped past, or
-    /// hunting no one and not seeing them), told only to a player with Stalker's eye; false
+    /// It does not see the player (`World::unaware`: asleep, disguised, not noticed them, or
+    /// not seeing them), told only to a player with Stalker's eye; false
     /// for everyone otherwise (the unaware mark).
     #[serde(skip)]
     pub unaware: bool,

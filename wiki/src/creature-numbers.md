@@ -107,8 +107,7 @@ These are the creatures with a craft for [surprise](status-list.md#status-surpri
 - Every creature makes [sneak attacks](sneak-attacks.md) as you do: it needs no skill for them.
 - Their **initiative** helps them keep their wits when you catch them unawares, and saves them
   time if they do not.
-- Their **[spot](skills.md#skill-spot)** counts against you when you
-  [slip past](skill-uses.md#slipping-past) them in the dark.
+- Their **[spot](skills.md#skill-spot)** helps them [notice](skill-uses.md#being-noticed) you.
 - A creature that **lurks** waits where it stands for you to come beside it, until it is hurt (see
   [How creatures behave](creature-behaviour.md#what-they-do)).
 - A few creatures hit harder than anyone when they catch you unawares: their **sneak attack**

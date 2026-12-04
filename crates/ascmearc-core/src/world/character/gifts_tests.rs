@@ -77,6 +77,8 @@ fn foe_at(w: &mut World, at: Pos) -> ActorId {
         ..template
     };
     w.state.actors.insert(id, actor);
+    // It has looked and noticed the player (`notice.rs`).
+    crate::test_support::noticed(w);
     id
 }
 

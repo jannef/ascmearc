@@ -24,7 +24,7 @@ proptest! {
         let odds = depths.room_odds(1).expect("odds");
         let size = (plan.width, plan.height);
         let mut canvas = Canvas::new(&CONTENT, pal, (odds, None), Vec::new(), size);
-        let needs = Needs { down: true, creatures: &[], key: None, vaults: &[] };
+        let needs = Needs { down: true, creatures: &[], key: None, vaults: &[], seals: [0, 0] };
         let mut rng = crate::rng::Rng::map(seed, "depths:1", 0);
         // A layout that fails is made again from the next stream: nothing to check.
         let Some(rooms) = lay_out(&mut canvas, &mut rng, needs, p) else {

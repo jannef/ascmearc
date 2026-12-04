@@ -397,8 +397,9 @@ fn replay_command(content: Arc<Content>, args: ReplayArgs) -> Result<(), String>
 /// walkable cells of a special room show its effect's letter). On a branch's first level the up staircase leads nowhere here: it
 /// depends on where the player came from.
 fn gen_command(content: &Content, args: &GenArgs) -> Result<(), String> {
-    let level = mapgen::generate(content, (&args.campaign, args.seed), &args.level, None)
-        .map_err(|e| format!("cannot generate `{}`: {e}", args.level))?;
+    let at = (args.campaign.as_str(), args.seed);
+    let (made, effort) = mapgen::generate_measured(content, at, &args.level, Finder::NONE);
+    let level = made.map_err(|e| format!("cannot generate `{}`: {e}", args.level))?;
     println!(
         "{} ({}, {}x{}, seed {})",
         level.name,
@@ -441,8 +442,71 @@ fn gen_command(content: &Content, args: &GenArgs) -> Result<(), String> {
     for (p, secret) in &level.secrets {
         println!("secret door at {p} (difficulty {})", secret.difficulty);
     }
+    if let Some(plan) = &effort.plan {
+        print_graph(plan);
+    }
+    print_seals(content, &level);
     print!("{}", mapgen::ascii_with_rooms(&level, content));
     Ok(())
+}
+
+/// A generated level's room graph (`mapgen/graph.rs`): each room's role, its first cell, its
+/// size, and its region on a floor with seals, then its links.
+fn print_graph(plan: &mapgen::graph::Plan) {
+    println!(
+        "room graph: {} rooms, {} links",
+        plan.rooms.len(),
+        plan.links.len()
+    );
+    for (i, room) in plan.rooms.iter().enumerate() {
+        let first = room
+            .cells
+            .first()
+            .map_or("-".to_string(), |p| p.to_string());
+        let region = room
+            .region
+            .map_or(String::new(), |r| format!(", region {r}"));
+        let size = room.cells.len();
+        println!(
+            "  room {i}: {:?} at {first}, {size} cells{region}",
+            room.role
+        );
+    }
+    for link in &plan.links {
+        println!(
+            "  link {} - {} at {} ({:?})",
+            link.room, link.corridor, link.at, link.opening
+        );
+    }
+}
+
+/// A generated level's seals in the order they open: each gate's mark, cell, and inner side,
+/// and its stone's cell.
+fn print_seals(content: &Content, level: &ascmearc_core::content::LevelTemplate) {
+    let Some(rules) = content.seals() else {
+        return;
+    };
+    let seals = &level.seals;
+    for (n, mark) in rules.marks.iter().enumerate() {
+        let gates: Vec<String> = (seals.gates.iter())
+            .filter(|(_, g)| g.mark == mark.id)
+            .map(|(p, g)| format!("{p} (opens from {:?})", g.inner))
+            .collect();
+        let stones: Vec<String> = (seals.stones.iter())
+            .filter(|(_, s)| s.mark == mark.id)
+            .map(|(p, _)| p.to_string())
+            .collect();
+        if gates.is_empty() && stones.is_empty() {
+            continue;
+        }
+        println!(
+            "seal {}: {}, gate {}, stone {}",
+            n + 1,
+            mark.id,
+            gates.join(", "),
+            stones.join(", ")
+        );
+    }
 }
 
 /// What a finder with `talents` (ids, a choice after a colon ignored) brings to their finds.
