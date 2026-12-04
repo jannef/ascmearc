@@ -1460,11 +1460,11 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The line Pray's description ends with beside a living altar, saying what a prayer there
-    /// is, which the player sees by its glow and knows by their faith: at one of their side
+    /// is, which the player sees by its glow and knows by their faith: at their own faith's
     /// "Your god is near here.", at one of the other side the warning ("This is not your god's
     /// altar. To pray here is to forsake your god.", `world/faith/heresy.rs`), at another
     /// faith's that it is not theirs ("This is not your god's altar.", #2808); their faith's own
-    /// words, else its face's; at one of their side, while their god does not hear them, what a
+    /// words, else its face's; at their own, while their god does not hear them, what a
     /// prayer there is ("You may worship here.", `worship_here`), and before that, while they
     /// know something their god takes or is offended by to lie on it, or see an ally of theirs
     /// (not a summoned one) such a god takes stand on it, that a prayer there is a sacrifice
@@ -1497,7 +1497,7 @@ impl<'a> PerceptionView<'a> {
         }))
     }
 
-    /// Whether a prayer at an altar of the player's side is worship whatever ails them
+    /// Whether a prayer at an altar of the player's own faith is worship whatever ails them
     /// (`world/faith/worship.rs`): their god, which keeps an opinion, does not hear them, which
     /// they feel. Whether something ails them that a prayer could mend is not asked: a curse
     /// they have not found is not theirs to know.

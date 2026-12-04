@@ -222,7 +222,7 @@ fn communion_prays_at_half_price_in_an_unholy_place() {
     // Outside the room the whole price, and the strain.
     assert_eq!(paid(&mut w), 50);
     assert_eq!(w.state.progress.prayer.map(|s| s.value), Some(100));
-    // Inside, half the price, as at an altar of its side; the strain all the same.
+    // Inside, half the price, as at its own faith's altar; the strain all the same.
     w.state.progress.prayer = None;
     w.state.actors.get_mut(&player).expect("player").pos = EAST;
     assert_eq!(paid(&mut w), 25);

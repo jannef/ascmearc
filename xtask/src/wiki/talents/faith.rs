@@ -91,7 +91,7 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
         FaithEffect::Communion => {
             "while the dark answers your prayers (Callous or worse), standing in an unholy place \
              (a cursed, draining, or haunted room, or a level such a curse covers): your prayers \
-             cost half the price, as at an altar of your side, and the place's status (Ebbing) never touches you"
+             cost half the price, as at an altar of your own faith, and the place's status (Ebbing) never touches you"
                 .to_string()
         }
         FaithEffect::Retribution { resource, cost } => format!(
