@@ -53,12 +53,6 @@ you never choose them, they work by themselves as you fight. They have their own
   someone talking, and it is made there, not where you stand. So [creatures](creatures.md) that hear it and cannot
   see that spot go to have a look (see [Hearing](hearing.md#throwing-your-voice)). It takes a normal action. [Bards](class-bard.md) learn it
   at level 16 (see [Classes](classes.md)).
-- **Lurk**: the [thief](class-thief.md)'s, from level 6. You wait in ambush, in the time of a wait, and are
-  [Lurking](status-list.md#status-lurking) until your next action. A hostile that steps up beside you meanwhile takes
-  your blow at once, as a [free blow](stances.md#free-blows). Unless it was already hunting you, it is caught unawares:
-  the blow is a [sneak attack](sneak-attacks.md), struck without its Dexterity
-  and Dodge, and it is aware of you after it. You cannot lurk with a hostile you see already beside you ("Too late to lurk.", no
-  time). It costs nothing and has no cooldown.
 - **[Pray](abilities.md#ability-pray)**, under Faith: everyone with a [faith](character.md#your-faith)
   has it. You pray to your god in the time of a spell, and what ails you is mended. The menu
   names it by your [standing](piety.md#your-standing) with your god, which decides how much a

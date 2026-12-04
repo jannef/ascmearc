@@ -151,7 +151,7 @@ fn notices(
 /// The hider `other`'s passive against watcher `id` (with `eye`), standing on `p`: what the
 /// watcher's roll must beat beyond `base` (the design's §4.2): its Dexterity modifier and Hide,
 /// the distance, the light on its cell but its own, its own light as a beacon, a busy watcher,
-/// and stillness.
+/// and stillness (with Lurk's Hide more, `thief.rs`).
 pub(in crate::world) fn passive(
     state: &WorldState,
     content: &Content,
@@ -181,7 +181,11 @@ pub(in crate::world) fn passive(
         + rules.light(brightness, i32::from(eye.threshold), beacon.is_some())
         - beacon.unwrap_or(0)
         + if busy { rules.busy } else { 0 }
-        + if them.waited { rules.still } else { 0 }
+        + if them.waited {
+            rules.still + crate::world::classes::thief::lurk_hide(content, them)
+        } else {
+            0
+        }
 }
 
 /// Whether watcher `me` is busy: it saw a hostile it noticed, other than `but`, within

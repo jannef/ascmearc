@@ -165,11 +165,6 @@ impl World {
         let blows = (actor.free_blows)
             .either(actor.talent_mods(&self.content).offence.free_blows)
             .either(self.ability_switches(actor).free_blows);
-        // Lurking, a hostile stepping up beside it takes its blow (`thief.rs`).
-        let blows = FreeBlows {
-            gatekeeper: blows.gatekeeper || self.lurking(actor),
-            ..blows
-        };
         // Averted (`avert.rs`), the player strikes no free blow at all.
         if self.averted(actor.id) {
             return FreeBlows::default();
@@ -254,7 +249,9 @@ impl World {
     }
 
     /// Actor `id` has just stepped from `from` up beside a hostile gatekeeper (Gatekeeper): each
-    /// one it was not beside before strikes it as it comes, in actor order, while it stands.
+    /// one it was not beside before strikes it as it comes, in actor order, while it stands. The
+    /// player lying in wait for it (Lurk, `thief.rs`) strikes it with no draw, the turn's one
+    /// lurk blow.
     pub(in crate::world) fn step_up(&mut self, id: ActorId, from: Pos, events: &mut Vec<Event>) {
         let Some(me) = self.state.actors.get(&id) else {
             return;
@@ -262,17 +259,28 @@ impl World {
         let keepers: Vec<ActorId> = (self.state.actors.on_level(&me.level))
             .filter(|other| other.id != id)
             .filter(|other| other.pos.chebyshev(me.pos) == 1 && other.pos.chebyshev(from) > 1)
-            .filter(|other| self.gatekeeper_odds(other).is_some())
+            .filter(|other| self.gatekeeper_odds(other).is_some() || self.lies_in_wait(other, me))
             .filter(|other| self.stance(id, other.id) == Stance::Hostile)
             .map(|other| other.id)
             .collect();
         for keeper in keepers {
-            if let Some(blow) = self.second_blow(keeper, id, Cue::Approaches, events)
-                && self.gatekeeper_draw(keeper, id)
-            {
-                self.lie_in_wait(keeper, id);
+            let lurk = (self
+                .state
+                .actors
+                .get(&keeper)
+                .zip(self.state.actors.get(&id)))
+            .is_some_and(|(k, m)| self.lies_in_wait(k, m));
+            let blow = if lurk {
+                self.gatekeeper_blow(keeper, id)
+            } else {
+                self.second_blow(keeper, id, Cue::Approaches, events)
+                    .filter(|_| self.gatekeeper_draw(keeper, id))
+            };
+            if let Some(blow) = blow {
+                if lurk {
+                    self.lurk_turn = Some(self.state.turn);
+                }
                 let struck = self.strike_free(blow, events);
-                self.technique.lurk = None;
                 // Brace of steel: a braced foe the blow hits staggers.
                 let hit = struck.is_some_and(|b| b.strike.is_hit());
                 if let Some((_, status)) = self.brace_of(keeper).filter(|_| hit) {
@@ -287,6 +295,14 @@ impl World {
     /// Actor `striker`'s blow at `mover`, which stepped up beside it ([`World::step_up`]): a
     /// blow with what it wields, if it is a gatekeeper.
     pub(super) fn gatekeeper(&self, striker: ActorId, mover: ActorId) -> Option<FreeBlow> {
+        let me = self.state.actors.get(&striker)?;
+        self.gatekeeper_odds(me).is_some().then_some(())?;
+        self.gatekeeper_blow(striker, mover)
+    }
+
+    /// Actor `striker`'s blow at `mover`, which stepped up beside it, whatever its odds: a
+    /// gatekeeper's ([`World::gatekeeper`]) or a lurk's (`thief.rs`).
+    fn gatekeeper_blow(&self, striker: ActorId, mover: ActorId) -> Option<FreeBlow> {
         if !self.stands(striker) || !self.stands(mover) {
             return None;
         }
@@ -296,7 +312,7 @@ impl World {
         if let Some((to_hit, _)) = self.brace_of(striker) {
             profile.to_hit += to_hit;
         }
-        self.gatekeeper_odds(me).is_some().then_some(FreeBlow {
+        Some(FreeBlow {
             by: striker,
             at: mover,
             kind: Free::Gatekeeper,
@@ -307,7 +323,7 @@ impl World {
 
     /// The odds of actor `actor`'s gatekeeper's blow at a hostile stepping up beside it, as
     /// (in, of); `None` without one. Every time, `(1, 1)`, for the switch (a class ability, a
-    /// weapon ability's Brace, lurking); by the Gatekeeper gift's chance otherwise, one in its
+    /// weapon ability's Brace); by the Gatekeeper gift's chance otherwise, one in its
     /// `one_in` scaled by the stance's `gatekeeper` percent, at most always. Flat-footed, none.
     pub(super) fn gatekeeper_odds(&self, actor: &Actor) -> Option<(u32, u32)> {
         if self.free_blows_of(actor).gatekeeper {

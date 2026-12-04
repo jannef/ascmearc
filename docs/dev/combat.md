@@ -180,10 +180,11 @@ cleave's next), `Leaves` (`World::opportunist`), `Approaches` (`World::gatekeepe
 hostile that steps up beside a gatekeeper, from `World::step_up(id, from)` at the end of
 `ai.rs::creature_steps`, after the trap; each gatekeeper it was not beside before strikes;
 `World::gatekeeper_odds` decides who is one and how often: `FreeBlows::gatekeeper` (a class
-switch, Brace, a lurk) every time, the Gatekeeper gift's `OffenceMods::gatekeeper_one_in` scaled by
+switch, Brace) every time, the Gatekeeper gift's `OffenceMods::gatekeeper_one_in` scaled by
 `StanceDef::gatekeeper` percent, capped at always, #1094; `gatekeeper_draw` draws once the blow
 would be struck, from the stream `gatekeeper/<keeper>/<mover>/<second>` derived on demand, so no
-other stream moves).
+other stream moves). The player lying in wait with Lurk (`thief.rs::lies_in_wait`: waiting, the
+mover has not noticed them, one a turn) strikes the mover as a gatekeeper does, with no draw.
 Callers: `World::attack` (creatures) and
 `player_attacks` run the first and second blows, then `World::after_attack(attacker, target,
 parried)`, which strikes the cleave or riposte and follows cleaves while `Cleaved` gives more;

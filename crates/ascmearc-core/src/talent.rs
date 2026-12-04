@@ -419,7 +419,6 @@ impl TalentMods {
             A::Stillness => self.martial.stillness.is_some(),
             A::Volley => self.martial.volley.is_some(),
             A::Sic => self.ally.sic.is_some(),
-            A::Lurk => self.stealth.lurk.is_some(),
             A::MerchantsEye => self.fortune.merchants_eye,
             A::FieldForge => self.craft.field_forge.is_some(),
             A::MakeDo => self.craft.make_do.is_some(),
