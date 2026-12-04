@@ -126,10 +126,10 @@ http://localhost:8080 in a WebGPU browser. CI builds it on pushes to `main` (art
 runner's Google Chrome, WebGPU on SwiftShader (the runner has no GPU), the same command
 `cargo xtask web-smoke` runs (the script serves the build itself, `node:http`), without building xtask. It is
 non-blocking for now (`continue-on-error`, not a required check; never on PRs) and uploads the
-screenshot, the browser's log, and the script's output as the artifact `web-smoke`. The same
-job then builds and drives the engine's web host (`cargo xtask engine-web`, then
-`xtask/engine-web-smoke.mjs`; docs/dev/cli.md), whether or not the game's run passed, and
-uploads its files in the same artifact. There is no command line on the web, so `cli.rs` uses the defaults.
+screenshot, the browser's log, and the script's output as the artifact `web-smoke`. The
+`engine-web-smoke` job, beside the web build (it needs nothing of it), builds and drives the
+engine's web host (`cargo xtask engine-web`, then `xtask/engine-web-smoke.mjs`; docs/dev/cli.md),
+non-blocking too, and uploads its files as the artifact `engine-web-smoke`. There is no command line on the web, so `cli.rs` uses the defaults.
 
 **The web build is the client on the engine's web host** (docs/dev/client.md "The crates",
 with its sizes: 18.1 MB, 5.8 MB gzipped; the sizes above, up to v0.25, are of the build on the

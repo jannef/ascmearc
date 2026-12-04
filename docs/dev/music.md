@@ -1270,8 +1270,8 @@ of its rears beside each lowest-tier one, its front's lines being what they are 
 ("The hall"),
 with its loudness and peak beside each hash (the peak the loudest sample, written as the exact `f32`: no platform's logarithm, #2451), so a changed hash comes with a readable reason.
 `--bless` writes them, deliberately: a PR that moves one says why and posts the WAV. A
-release build; about a minute. CI runs it in its second Linux job (`Linux (wiki, smoke,
-golden)`, design §15.6) whenever xtask is among the crates a pull request reaches, and on every
+release build; about a minute (about four on CI's runners). CI runs it in a test shard of its
+own (`Linux test (music)`, under the required `Linux (fmt, clippy, test)`; design §15.6) whenever xtask is among the crates a pull request reaches, and on every
 push: the hashes made on macOS must come out the same there.
 
 **What it costs.** Loading the built-in content with the two pieces took 7 to 40 ms more than

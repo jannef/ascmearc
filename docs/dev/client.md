@@ -1039,7 +1039,7 @@ The set-up thread, the callback's state, and the host's handle, behind the engin
 the tests run it on a fake device), and cpal's devices behind `audio-device` (cpal, and on
 macOS `objc2-core-audio`; on Linux it needs ALSA's headers, `libasound2-dev`). The game's
 desktop build turns `audio-device` on (`crates/ascmearc/Cargo.toml`), so every Linux job that
-builds the game installs the headers: CI's `Linux (fmt, clippy, test)`, `Linux (wiki, smoke,
+builds the game installs the headers: CI's `Linux test` shards, `Linux (wiki, smoke,
 golden)`, and the release configuration, and the release workflow's Linux build. The design is `docs/design/audio.md` §2.3, §2.6, and §6.5;
 this is what is built. **Nothing audio runs on the game's thread**: it forwards, and that is
 all.
