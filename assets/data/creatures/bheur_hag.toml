@@ -29,7 +29,7 @@ weight = 60000
 stats = { strength = 25, dexterity = 20, toughness = 29, intelligence = 31, willpower = 35, presence = 31 }
 base_hp = 52
 skills = { concentration = 136, spellcraft = 141 }
-natural = { defence = 3, protection = 2, name = "frost-hard skin", body = "armoured" }
+natural = { defence = 3, protection = 2, name = "frost-hard skin", body = "hide" }
 resist = { fire = -25 }
 immune = ["cold"]
 on_eat = { message = "Cold as a grave in winter.", vomit = 60, harm = "1d4", skills = { decipher_script = { gives = 12, up_to = 95 } } }
