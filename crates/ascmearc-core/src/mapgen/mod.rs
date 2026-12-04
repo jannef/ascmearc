@@ -37,6 +37,7 @@
 //! Generation is integer-only and never iterates a hash map. Seeds are stable within a game
 //! version; the snapshot tests in this module flag any change in generator output.
 
+mod castle;
 mod caves;
 mod chest;
 mod connect;
@@ -683,6 +684,10 @@ fn generate_counting(
         }
         _ => None,
     };
+    let castle_site = match &plan.generator {
+        Generator::Castle(_) => castle::site::castle_site(content, seed, def),
+        _ => None,
+    };
     for attempt in 0..MAX_ATTEMPTS {
         effort.attempts = attempt + 1;
         let mut rng = Rng::map(seed, id, attempt);
@@ -707,6 +712,8 @@ fn generate_counting(
                 .and_then(|site| mines::build(&mut canvas, &mut rng, (needs, site), p)),
             Generator::Tower(p) => (def.tower.as_ref())
                 .and_then(|t| tower::build(&mut canvas, &mut rng, (t, p), depth)),
+            Generator::Castle(p) => (castle_site.as_ref())
+                .and_then(|site| castle::build(&mut canvas, &mut rng, (needs, site, depth), p)),
         };
         if built.is_none() {
             continue;

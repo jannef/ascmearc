@@ -550,8 +550,9 @@ fn gen_command(content: &Content, args: &GenArgs) -> Result<(), String> {
     Ok(())
 }
 
-/// A generated level's room graph (`mapgen/graph.rs`): each room's role, its first cell, its
-/// size, and its region on a floor with seals, then its links.
+/// A generated level's room graph (`mapgen/graph.rs`): each room's role (and the kind's own name
+/// for it, a castle room's role), its first cell, its size, the depth the kind counted it at (a
+/// castle's), and its region on a floor with seals, then its links.
 fn print_graph(plan: &mapgen::graph::Plan) {
     println!(
         "room graph: {} rooms, {} links",
@@ -567,8 +568,10 @@ fn print_graph(plan: &mapgen::graph::Plan) {
             .region
             .map_or(String::new(), |r| format!(", region {r}"));
         let size = room.cells.len();
+        let label = (room.label.as_ref()).map_or(String::new(), |l| format!(" ({l})"));
+        let depth = (room.depth).map_or(String::new(), |d| format!(", depth {d}"));
         println!(
-            "  room {i}: {:?} at {first}, {size} cells{region}",
+            "  room {i}: {:?}{label} at {first}, {size} cells{depth}{region}",
             room.role
         );
     }

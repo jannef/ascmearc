@@ -362,6 +362,7 @@ impl Content {
                     .and_then(|()| self.check_cave_dead(&def))
                     .and_then(|()| self.fit_tower(&mut def))
                     .and_then(|()| self.pin_vaults(&def))
+                    .and_then(|()| self.check_castle(&def))
                     .and_then(|()| self.pin_lairs(&def))
                     .map_err(|m| ContentError::new(path, format!("dungeon `{}`: {m}", def.id)))?;
                 self.dungeons.insert(def.id.clone(), def);
@@ -487,6 +488,63 @@ impl Content {
         for (name, _) in dead {
             if self.creature_id(name).is_none() {
                 return Err(format!("`hidden_caves.dead`: unknown creature `{name}`"));
+            }
+        }
+        Ok(())
+    }
+
+    /// Checks a castle branch (`mapgen/castle/`): its castle floors of one size (the curtain is
+    /// the branch's), each floor's named vaults within the plot side by side, and its roles'
+    /// room effects and furniture known.
+    fn check_castle(&self, def: &DungeonDef) -> Result<(), String> {
+        let mut size = None;
+        for depth in 1..=def.depth {
+            let Some(plan) = def.plan(depth) else {
+                continue;
+            };
+            let super::Generator::Castle(p) = &plan.generator else {
+                continue;
+            };
+            let here = (plan.width, plan.height);
+            if size.is_some_and(|s| s != here) {
+                return Err(format!(
+                    "floor {depth} is {}x{}: every castle floor of a branch has one size",
+                    here.0, here.1
+                ));
+            }
+            size = Some(here);
+            let names = (def.vaults(depth).iter()).chain(def.boss_at(depth).map(|b| &b.vault));
+            let sizes: Vec<(i32, i32)> = (names
+                .filter_map(|n| self.vaults.iter().find(|v| v.id() == n)))
+            .map(|v| (v.width(), v.height()))
+            .collect();
+            let wide = sizes.iter().map(|v| v.0).sum::<i32>() + sizes.len() as i32 - 1;
+            let tall = sizes.iter().map(|v| v.1).max().unwrap_or(0);
+            if !sizes.is_empty() && !p.plot_holds((wide, tall), here) {
+                return Err(format!(
+                    "the vaults floor {depth} names are too big for the plot a castle floor of \
+                     {}x{} keeps for them (a third of its width; rows left for a range and the \
+                     great spaces)",
+                    here.0, here.1
+                ));
+            }
+            for role in &p.spec.roles {
+                if let Some(e) = &role.effect
+                    && self.room_effects.id(e).is_none()
+                {
+                    return Err(format!(
+                        "castle role `{}`: unknown room effect `{e}`",
+                        role.id
+                    ));
+                }
+                if let Some(f) = &role.furniture
+                    && self.terrain_id(&f.terrain).is_none()
+                {
+                    return Err(format!(
+                        "castle role `{}`: unknown terrain `{}`",
+                        role.id, f.terrain
+                    ));
+                }
             }
         }
         Ok(())

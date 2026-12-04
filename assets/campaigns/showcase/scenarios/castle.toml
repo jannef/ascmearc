@@ -1,0 +1,6 @@
+name = "Castle"
+description = "Straight into the test castle: four generated floors of one curtain, its towers, and its gatehouse."
+start_level = "castle:1"
+seed = 1
+character = { race = "human", gender = "female", class = "warrior", name = "Hild" }
+wield = ["lantern"]

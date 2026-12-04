@@ -393,6 +393,9 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
 - `traps`: in the trap hall.
 - `tower_climb`: in the meadow before the test tower's door: its ground floor, two generated trap
   floors above (`kind = "tower"`, `docs/dev/mapgen.md` "Towers"), and its top.
+- `castle`: in the gatehouse of the test castle: four generated floors of one curtain, its
+  towers, and its gatehouse (`kind = "castle"`, `docs/dev/mapgen.md` "The castle"; `gen --level
+  castle:1` prints each room's role and depth).
 - `summoners`: in the summoning hall's south hall (three summoners behind doors).
 - `thieves`: in the thieves' hall (a pixie, a nymph, and an imp that rob you as they fight,
   behind doors; a blink dog past statues).
