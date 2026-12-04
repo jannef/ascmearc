@@ -562,17 +562,12 @@ fn mutters_heard_at(stage: &str) -> Vec<String> {
         _ => (-2000, -1000),
     };
     let mut files = files();
-    files.insert(
-        "data/surprise.toml",
-        &format!(
-            "[surprise]\nmemory_turns = 20\nno_vitals = []\n\
-             [sneak]\nmultiplier = 2\nno_vitals_less = 1\nmissile_reach = 6\n\
-             [notice]\nbase = -100\nneutral = 3\nper_cell = 2\nleast = -4\nmost = 6\ndark = 2\n\
-             light_step = 20\nlight_most = 10\nbeacon = 4\nbusy = 4\nbusy_turns = 5\nstill = 2\n\
-             memory_turns = 20\n\
-             [heard]\nclear = {clear}\nloud = {loud}\nreference = 60\nper_loudness = 10\n"
-        ),
-    );
+    // The built-in rules, a check always made (`base` far down), every margin at `stage`.
+    let rules = include_str!("../../../../../assets/data/surprise.toml")
+        .replace("base = 4", "base = -100")
+        .replace("clear = 5", &format!("clear = {clear}"))
+        .replace("loud = 10", &format!("loud = {loud}"));
+    files.insert("data/surprise.toml", &rules);
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
     assert!(content.surprise().and_then(|s| s.heard).is_some());
     let mut w = World::new(content, "faint", None).expect("world");
