@@ -169,7 +169,9 @@ through. No creature picks locks, and none kicks a door unless it is wedged (see
 
 - In a [generated dungeon](dungeons.md), a few rooms with a single door are locked. The level's
   [rusty key](#keys) always lies somewhere you can reach without opening a locked door, and you
-  never need a key to find the [stairs](terrain.md#stairs).
+  never need a key to find the [stairs](terrain.md#stairs). The key is never close to the doors
+  it opens: it lies at least a third of the level's longest walk from each of them, counted in
+  steps round the walls.
 - A guard post in a dungeon, with its guard and company, keeps its store room locked. The
   [kobold](creatures.md#creature-kobold) on guard carries the brass key, and a
   [skeleton key](#keys) lies in the store room.

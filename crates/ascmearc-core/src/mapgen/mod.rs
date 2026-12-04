@@ -1240,4 +1240,6 @@ mod vault_turn_tests;
 #[cfg(test)]
 mod vein_tests;
 #[cfg(test)]
+mod walk_distance_tests;
+#[cfg(test)]
 mod way_up_tests;
