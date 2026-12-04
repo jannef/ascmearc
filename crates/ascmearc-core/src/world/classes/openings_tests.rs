@@ -149,13 +149,13 @@ fn a_sneak_attack_that_hits_builds_an_opening_up_to_five() {
         damage: 2,
         kind: None,
     };
-    w.ambushed((player, player), false, hit);
+    w.ambushed((player, player), false, Some(hit));
     assert_eq!(held(&w), Some(0), "a seen blow builds nothing");
     let missed = Blow::missed(None);
-    w.ambushed((player, player), true, missed);
+    w.ambushed((player, player), true, Some(missed));
     assert_eq!(held(&w), Some(0), "a miss builds nothing");
     for n in 1..=7u16 {
-        w.ambushed((player, player), true, hit);
+        w.ambushed((player, player), true, Some(hit));
         assert_eq!(held(&w), Some(n.min(5)));
     }
 }
@@ -262,7 +262,7 @@ fn exploit_spends_every_opening_on_a_sneak_attack_whatever_the_foe_knows() {
             "{words}"
         );
         if hit_on(&w, &events, kobold) {
-            // The plain blow, the sneak dice, and n of the ladder's 1d6.
+            // The blow (a sneak attack, multiplied), and n of the ladder's 1d6.
             let done = before - w.state.actors[&kobold].hp;
             assert!(done >= i32::from(n), "{done} for {n}");
             hit = true;

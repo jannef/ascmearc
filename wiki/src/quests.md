@@ -20,7 +20,7 @@ of its kind, from then on. Some gifts come only once, with the first of several 
 given. The Reward column of the [quest table](#who-gives-quests) says what each quest gives this
 way ("as given").
 
-Some quests are offered only once you have done another one for the same person, and some only to
+Some quests are offered only once you have done (or failed) another one for the same person, and some only to
 someone of the right [alignment](alignment.md). Good folk who greet an
 [Evil or Wicked](alignment.md) character coldly still offer them their quests. Helping someone is
 a little good.
@@ -69,7 +69,7 @@ their thanks, and they stay. The one who sent you thanks and pays you if they ar
 the one you brought home pays.
 
 If they die, whether they had joined you or not, the quest **fails**. The log says so, and it is
-never offered again.
+never offered again. Whatever the one who sent you would have asked of you next, they still ask.
 
 ### Lures
 
@@ -153,6 +153,22 @@ lies.
 
 When something you do moves a quest along, the message line says so: "Quest updated: 2 / 5 giant
 rats." When it is done: "Quest updated: 5 / 5 giant rats. Return to Reeve Leofric."
+
+## Nothing takes a quest's item
+
+What a quest asks you to bring or deliver can never be taken from you. A
+[thief](creature-tricks.md#thieves) picks something else from your pack, or nothing.
+[Divine wrath](prayer.md#divine-wrath) and an [altar](altars-forges-springs.md)'s curse that
+take your most precious thing take the next most precious instead. No harm reaches such an item
+either (see [Protected items](materials.md#protected-items)). Food a quest asks for never
+[rots](food.md#food-spoils) away in your pack, though it does go rotten, and a beast you
+[tame](companions.md#taming) is never fed it.
+
+Nor can you lose it by a slip of the keys. A [shop](shops.md#selling) will not buy it or make an
+offer for it, and you cannot throw it, [shoot](ranged.md#shooting-and-throwing) it, or hand it to
+anyone: "You keep a silver chalice for a quest." You can still drop it, and pick it up again.
+
+This holds until the quest is done for good.
 
 ## Handing in
 

@@ -197,11 +197,11 @@ impl SaveStore {
         }
     }
 
-    /// Writes character `id`'s save and its summary. A run that has ended in death is never
-    /// saved: that character's files are deleted instead (permadeath), whatever asks to save it
+    /// Writes character `id`'s save and its summary. A run that is over (in death, or by an
+    /// ending) is never saved: that character's files are deleted instead (permadeath), whatever asks to save it
     /// (autosave, quitting, closing the window).
     pub fn save_run(&self, id: &str, world: &World) -> Result<(), String> {
-        if world.death().is_some() {
+        if world.run_over() {
             return self.delete_character(id);
         }
         self.write(&save_file(id), world)?;
@@ -390,8 +390,8 @@ impl Saving {
         let Some(parked) = &mut self.parks else {
             return;
         };
-        // No run, or one that ended in death (never saved again): nothing to save on hiding.
-        let Some(game) = game.filter(|g| g.world.death().is_none()) else {
+        // No run, or one that is over (never saved again): nothing to save on hiding.
+        let Some(game) = game.filter(|g| !g.world.run_over()) else {
             if parked.take().is_some() {
                 web::set_pending(None);
             }

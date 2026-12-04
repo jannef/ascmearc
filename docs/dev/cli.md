@@ -254,6 +254,11 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   the workspace unifies them, so nothing else builds them apart), and with all of them. It needs
   rustup and the toolchains (`rustup toolchain install 1.88 --profile minimal`); `--install` installs a missing
   one. Not in CI: `docs/dev/releases.md` "Minimum Rust versions" says when to run it.
+- **The libraries without the standard library**, `cargo xtask no-std [--install]`
+  (`xtask/src/no_std.rs`, #2445): builds each `MIT OR Apache-2.0` crate with no default features
+  (its `std` off), and with every feature but `std`, for `thumbv7em-none-eabihf` (`docs/dev/releases.md`
+  "Without the standard library"). It needs rustup and the target (`rustup target add
+  thumbv7em-none-eabihf`); `--install` adds it.
 - **The app icon**, `cargo xtask icon [--out DIR]` (`xtask/src/icon.rs`, `docs/dev/icon.md`):
   draws the icon from `assets/icon.toml` into `target/icon/` (or DIR): `icon-<size>.png` for
   1024 down to 16 px, `sheet.png` (all of them on one picture, to look at), `AppIcon.icns`,
@@ -489,7 +494,7 @@ On the main menu:
   repository's).
 - Character creation over New run and the steps before them, each on its preselection (the
   first scenario's character, the Ascmearc's, an empty name): `race`, `sign` (the birth sign's
-  reveal), `gender`, `class`, `faith`, `chargen-talents` (the creation picks), `name`, and
+  reveal), `gender`, `class`, `chargen-talents` (the creation picks), `name`, and
   `summary`.
 
 Over a run (e.g. after a `--replay` that walks onto a pile):
@@ -591,7 +596,8 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
 | Verify a replay | `... replay --verify runs/x.json` (exit 1 and first diverging step on mismatch) |
 | Preview a generated level | `... gen --level depths:3 --seed ascmearc` |
 | Dump the whole content | `... content > content.txt` |
-| One line per generated level | `... sweep [--seeds 3] [--branches depths,fyrdelf] [--endless-depth 6] [--talents treasure_hunter]` |
+| One line per generated level | `... sweep [--seeds 3] [--branches depths,fyrdelf] [--endless-depth 6] [--areas 0] [--talents treasure_hunter]` |
+| How long generation takes | `... sweep --time [--seeds 3] [--areas 300]` (build with `--release` for the targets' numbers) |
 | What a loot source finds | `... loot --level 12 [--source chest] [--rolls 1000] [--seed 1] [--talents treasure_hunter]` |
 
 - `dump` and `replay --create` take `--character dwarf,female,warrior` (starts as that
@@ -616,7 +622,16 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
   Pits its first Pit's) for seeds 1 to `--seeds` and prints one line each: size, creatures,
   stacks on the floor (magic, rare, unique), chests and what they hold, traps, lights, secret
   doors, special rooms, and an FNV-1a hash of the whole level's `Debug`, which moves with
-  anything on it; `--talents` gives the finder whose loot the levels roll. `loot` rolls one
+  anything on it; `--areas N` adds N local areas of each campaign's overworld, spread evenly
+  over its explorable cells in row order; `--talents` gives the finder whose loot the levels
+  roll. `sweep --time` prints, instead of the lines, a Markdown table of how long the same
+  generations took, one row per generator kind (`local area` for an overworld's square) and
+  size: how many levels were made, the median and the worst time of the whole generation
+  (every attempt, the loot, the population), and the attempts used, mean and most (16 is every
+  attempt; a row says how many failed, and the levels that could not be made are listed below
+  it). Its first line says whether it is a release build. Times vary from run to run and
+  machine to machine: compare a branch with `main` on one machine, a release build each; the
+  targets and the weekly report are in docs/dev/mapgen.md ("Generation time"). `loot` rolls one
   source of `data/loot_sources.toml` (`chest`: a whole chest, its items and purse, as
   `chest::roll_contents` fills it; any other: one find, `loot::finds`, without a creature's
   drop chance) `--rolls` times at item level `--level`, each roll on its own stream and with
@@ -800,7 +815,9 @@ On a level with a danger, `truth` and `actors` start with `danger 3 population 2
 ### The ASCII header line
 
 The turn, the time (`0001-01-01 08:00:00`), level, viewer, the player's `hp 17/17` and `mp 3/3`,
-each resource they hold (`rage 11/20`), `dead` once the run has ended, `hunger hungry` unless Not
+each resource they hold (`rage 11/20`), `dead` once the player has died, `ended ID` once the run
+ended by an ending (its row's id), else `departure ID` where the player stands on an ending's place
+(the row `depart` would take), `hunger hungry` unless Not
 hungry, `dazzled` while strong light dazzles light-blind eyes, `allies 2` while the player has
 allies on the level or in their retinue, `encounter pending: a band of kobolds (ambush, evade,
 fight)` while an overworld encounter waits for an answer, the weather under the open sky
@@ -828,6 +845,9 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
   joining one), `hunger` (`bloated` … `starving`, or null when nobody hungers), `stance` (the
   combat stance's id), `dazzled`.
 - `parting`: a quarrel's parting pending: `who` (the wizard), `text`, `choices` (the ids), or null.
+- `ending`: how the run ended by an ending, `{id, outcome, turn, time, place}`, or null (`death`
+  is the other way it ends); `departure`: the ending offered where the player stands,
+  `{id, outcome, title}`, or null (`docs/dev/campaign.md` "Endings").
 - `encounter`: the overworld encounter pending: `entry`, `name`, `outcome`, `text`, `choices`
   (`id`), or null; with `--state` also the dev `encounter_tables`, those
   matching the player's cell.
@@ -876,7 +896,7 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
 
 Actions are whitespace-separated words; `ACTION*N` repeats one, e.g. `wait*10` (N at most 100,000, `action::MOST_REPEATS`; more is a parse error). The verbs:
 
-`move:DIR run:DIR run:< run:> wait open:DIR close:DIR kick:DIR pick:DIR ascend descend use_tool
+`move:DIR run:DIR run:< run:> wait open:DIR close:DIR kick:DIR pick:DIR ascend descend depart use_tool
 pickup[:LETTERS] drop[:LETTERS] sell[:LETTERS] pay[:DIR] equip:SLOT:LETTER remove:SLOT bash:DIR
 fire:X,Y throw:LETTER:X,Y eat:LETTER eat:floor:LETTER craft:ID[:POS,...] give:LETTER[:DIR]
 read:LETTER[:X,Y|:LETTER] scribe:SPELL dig:DIR search search:N disarm:DIR listen:DIR gather:DIR
@@ -936,6 +956,10 @@ thaw:X,Y,R web:X,Y,R`
   Listen's `hearing` and 2; every sound of the turn is told, or that none was; marks Listen;
   refused, with no time, without the skill or a closed door that way; `docs/dev/hearing.md`).
 - `ascend`, `descend` take the stairs.
+- `depart` leaves the campaign on an ending's place: the run ends there with the best ending met
+  (the dump's `ended ID`); refused, with no time, anywhere else (the showcase's: the quarry's cart
+  road, `--scenario quarry --actions "move:W pickup move:W*4 depart"`; `docs/dev/campaign.md`
+  "Endings").
 - `dig:E` digs into the wall east with the tool in the Tool slot, turn after turn until it gives
   way or something interrupts (refused, with no time, untrained in Mining: a teacher sells it,
   `train_skill`, docs/dev/digging.md).
@@ -1138,7 +1162,7 @@ All in docs/dev/crafting.md unless named.
   do and mend").
 - `use:thrown_exploit:c:12,5` one that throws one of inventory stack `c` at a cell (the thief's
   Thrown exploit, from 18: Exploit's blow as a throw at the creature there, within the throw's
-  range and the sneak dice's reach, `docs/dev/openings.md`).
+  range and a missile sneak attack's reach, `docs/dev/openings.md`).
 - A birth sign's active the same way, `use:horns_grace`, `use:blaze`, `use:hounds_bay`, or aimed
   at a cell, `use:transfixing_stare:12,5`, `use:fire_breath:12,5`; a profane gift's breath likewise,
   `use:frost_breath:12,5`, `use:bile_spit:12,5`, `use:rot_breath:12,5`, `use:thunder_breath:12,5`.

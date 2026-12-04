@@ -115,7 +115,9 @@ named by it (`steal`, `feint`, `patron`, `stipend`, `decipher`, `salvage`, `sear
 keeps them together while two PRs adding a system still touch different files, and a mod may
 override one file. A new one goes there; a rules file that is a table (`data/status/`) or that
 several systems read (`data/actions.toml`, `data/traps.toml`), or a list of entities others name
-(`data/seals.toml`'s marks, `content/seal.rs`), stays where it is.
+(`data/seals.toml`'s marks, `content/seal.rs`), stays where it is. So does
+`data/lands.toml` (the lands of the local areas, `content/lands.rs`; docs/dev/overworld.md), a
+rules file of the generators beside `data/generators.toml`.
 
 **Tuning numbers live in data** (the owner, #1541): a number a designer would tune (a check's
 difficulty, a range or reach, a chance, a duration, a to-hit penalty, a multiplier, a floor or

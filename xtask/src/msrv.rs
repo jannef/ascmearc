@@ -22,11 +22,11 @@ use std::process::Command;
 
 /// A library crate to check: its name, directory, declared version, and features.
 #[derive(Debug)]
-struct Library {
-    name: String,
-    dir: String,
-    rust_version: String,
-    features: Vec<String>,
+pub(crate) struct Library {
+    pub(crate) name: String,
+    pub(crate) dir: String,
+    pub(crate) rust_version: String,
+    pub(crate) features: Vec<String>,
 }
 
 pub fn run(args: &[String]) -> Result<(), String> {
@@ -77,7 +77,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
 }
 
 /// The permissive members, from `cargo metadata`.
-fn libraries() -> Result<Vec<Library>, String> {
+pub(crate) fn libraries() -> Result<Vec<Library>, String> {
     let output = Command::new(env!("CARGO"))
         .current_dir(workspace_root())
         .args(["metadata", "--format-version", "1", "--no-deps"])

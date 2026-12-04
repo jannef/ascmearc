@@ -50,7 +50,7 @@ pub(crate) mod proptests;
 #[cfg(all(test, feature = "serde"))]
 mod tests;
 
-use std::ops::Range;
+use core::ops::Range;
 
 use self::file::{Defaults, Performance, VoiceList};
 use self::settings::Settings;
@@ -62,6 +62,8 @@ use crate::fixed::Fixed;
 use crate::report::{Compiled, Expression, Report};
 use crate::score::{Channel, Score};
 
+use alloc::string::String;
+use alloc::vec::Vec;
 pub(crate) use position::name as position_name;
 
 /// The texts of a piece, which the diagnostics' places are counted in: the score's ABC, its

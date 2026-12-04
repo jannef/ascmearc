@@ -68,8 +68,16 @@ you owe anything and a small window asks first:
   way: "Ælfric steps into your way: you haven't paid." You are pushed back one step into the
   shop.
 - If you do not have the gold, the window says what you owe and how much you have. **Go back**
-  is the only answer, and you are pushed back the same way. Put something back, or bring more
-  gold.
+  is the only answer, and you are pushed back the same way. Put something back, or sell the
+  shopkeeper something.
+- The first time you try the door without the gold, the shopkeeper also warns you: "Ælfric
+  steps into your way: \"Pay or put it back. Walk out again and you're a thief!\"" After that
+  warning, the door no longer holds you. Step toward it again and the window asks as it does
+  for any other way out (see [Theft](#theft)): leave without paying, or stay. So a debt for
+  something you have already eaten never shuts you in a shop.
+
+Dropping what you have not paid for puts it back and takes it off what you owe. Once you owe
+nothing, the warning is forgotten.
 
 Being turned back takes as long as a step. If you are holding a movement key, you stop at the
 shop's edge instead of being asked.
@@ -80,7 +88,8 @@ Drop something in a shop, and if the shop buys that kind of thing, its keeper ma
 `Ælfric offers 15 gold for a scroll of light.` Choose **Sell for 15 gold** (`y`) to be paid
 from the keeper's purse. The thing stays on the shop floor, for sale. Choose **Keep it** (`n`
 or `Esc`) to keep it. A shop has no use for what it does not buy, and you cannot leave such
-things lying there. A shop pays only part of what a thing is worth, and always less than it
+things lying there. A shop never buys what a [quest](quests.md#nothing-takes-a-quests-item) asks
+for: you keep it. A shop pays only part of what a thing is worth, and always less than it
 asks for it.
 
 An item worked at an [anvil](altars-forges-springs.md#forges) is worth more for each
@@ -166,8 +175,9 @@ times, and talk of better times once trade picks up, and sometimes say why.
 
 ## Theft
 
-Walking out of the door can never be theft. Leaving a shop owing anything any other way is, for
-example through a wall you have [dug](digging.md#digging) open. You are asked first: pay and
+Leaving a shop owing anything by any way but the door is theft, for example through a wall you
+have [dug](digging.md#digging) open. The door becomes theft only after the shopkeeper has warned
+you that you cannot pay (see [Leaving](#leaving)). You are asked first: pay and
 leave, leave without paying, or stay. If you leave without paying, the shopkeeper shouts "Stop,
 thief!", turns [hostile](creatures.md#factions), and comes after you. The goods you took are
 yours, stolen.

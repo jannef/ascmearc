@@ -13,7 +13,7 @@
 mod bars;
 mod notes;
 
-use std::collections::BTreeMap;
+use alloc::collections::BTreeMap;
 
 use super::Problem;
 use super::key::{self, BarAccidentals, Shift, Signature};
@@ -23,6 +23,9 @@ use crate::abc::ast::{
     TempoRate, Tune,
 };
 use crate::time::Time;
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 use notes::factor;
 
 type R<T> = Result<T, Problem>;
@@ -486,7 +489,7 @@ impl Walker {
 
     fn element(&mut self, element: &Element) -> R<()> {
         match element {
-            Element::Note(n) => self.item(Some(std::slice::from_ref(n)), None, None, n.span),
+            Element::Note(n) => self.item(Some(core::slice::from_ref(n)), None, None, n.span),
             Element::Chord(c) => self.item(None, Some(c), None, c.span),
             Element::Rest(r) => {
                 let f = factor(&r.length).ok_or_else(|| overflow(r.span))?;
@@ -577,11 +580,11 @@ impl Walker {
                 continue;
             }
             out.push(WVoice {
-                id: std::mem::take(&mut v.id),
-                name: std::mem::take(&mut v.name),
+                id: core::mem::take(&mut v.id),
+                name: core::mem::take(&mut v.name),
                 span: v.named.unwrap_or(v.bars[0].span),
-                bars: std::mem::take(&mut v.bars),
-                parts: std::mem::take(&mut v.parts),
+                bars: core::mem::take(&mut v.bars),
+                parts: core::mem::take(&mut v.parts),
             });
         }
         Ok((out, self.ignored))

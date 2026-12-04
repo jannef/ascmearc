@@ -1174,7 +1174,7 @@ mod tests {
             "{skills}"
         );
         assert!(skills.contains("| Swim | read by rules |"));
-        assert_eq!(skills.matches("\n| ").count(), 1 + 34, "{skills}");
+        assert_eq!(skills.matches("\n| ").count(), 1 + 33, "{skills}");
         // Checked by skill, benefit, and value column, so a row added elsewhere changes nothing.
         let benefits = text("skill-benefits.md");
         let benefit = |value: &str, column: &str| -> String {
@@ -1225,7 +1225,6 @@ mod tests {
         assert_eq!(benefit("100", "Bluff: feint's difficulty"), "+8");
         assert_eq!(benefit("100", "Concentration: mana pool"), "+5 mana");
         assert_eq!(benefit("100", "Decipher script: reading scrolls"), "+8");
-        assert_eq!(benefit("100", "Sneak attack: sneak attack dice"), "5d6");
         assert_eq!(benefit("100", "Negotiation: prices"), "20% better");
         assert_eq!(benefit("100", "Decipher script: learning"), "30");
         assert_eq!(benefit("100", "Swim: wading's extra cost"), "\u{2212}60%");
@@ -1237,7 +1236,6 @@ mod tests {
         );
         assert_eq!(benefit("200", "Bluff: feint's difficulty"), "+12");
         assert_eq!(benefit("200", "Decipher script: reading scrolls"), "+12");
-        assert_eq!(benefit("200", "Sneak attack: sneak attack dice"), "7d6");
         assert_eq!(benefit("200", "Tumble: Dodge"), "+9");
         // Treating oneself: the difficulty and odds of each ailment.
         let heal = text("heal-targets.md");
@@ -1313,9 +1311,7 @@ mod tests {
         assert!(
             grants.contains("| Human | one of the class's skills `+2d4+4`, picked at random | - |")
         );
-        assert!(
-            grants.contains("| Drow | Spot `1d6+4`, Stealth `1d4+2` | Sneak attack `2d4` (40 %) |")
-        );
+        assert!(grants.contains("| Drow | Spot `1d6+4`, Stealth `1d4+2` | - |"));
         assert!(grants.contains(
             "| Commoner | Athletics `2d4+4`, Handle animal `2d4+4`; one of Alchemy, Jewelcraft, \
              Metalcraft, Woodcraft `2d4+4`, picked at random | Heal `2d4` (15 %), \
@@ -1581,7 +1577,7 @@ mod tests {
         // Each rider status's check (#2581): its stat and its difficulty by level.
         let checks = text("rider-checks.md");
         assert!(
-            checks.contains("| Staggered | Strength | 16 | 20 | 25 |"),
+            checks.contains("| Staggered | Strength (+1 every 6 levels) | 16 | 20 | 25 |"),
             "{checks}"
         );
         let diseases = text("diseases.md");

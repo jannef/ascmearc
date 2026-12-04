@@ -2,9 +2,12 @@
 //! the format (`Template`'s `Deserialize`). The shape rules are the template module's; this is
 //! only the tree they read, so no format's own value type is in the crate's API.
 
+use alloc::collections::BTreeMap;
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
+use core::fmt;
 use serde::de::{self, Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
-use std::collections::BTreeMap;
-use std::fmt;
 
 /// One value of a template entry.
 #[derive(Clone, Debug, PartialEq)]

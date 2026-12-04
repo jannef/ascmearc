@@ -26,13 +26,17 @@ const HALL: &str = "\
 /// The hall's player, a craftsperson trained in Metalcraft and Mining, with Field forge (when
 /// `talent`) and nothing carried; a kobold at (6, 2) with `kobold`.
 fn world(talent: bool, kobold: bool) -> World {
-    let mut files = ContentFiles::builtin();
     let k = if kobold {
         "{ terrain = \"floor\", creature = \"kobold\" }"
     } else {
         "\"floor\""
     };
-    let map = HALL.replacen("#.@.....#", "#.@...k.#", 1);
+    world_on(&HALL.replacen("#.@.....#", "#.@...k.#", 1), k, talent)
+}
+
+/// The player of [`world`] on `map` (`@` the player, `+` a closed door, `k` as `k` says).
+fn world_on(map: &str, k: &str, talent: bool) -> World {
+    let mut files = ContentFiles::builtin();
     files.insert(
         "levels/test_hall.toml",
         &format!(
@@ -248,4 +252,74 @@ fn a_pick_clears_it_to_floor_with_nothing_mined() {
         w.state.current().objects_at(Pos::new(3, 2)).is_empty(),
         "nothing mined"
     );
+}
+
+/// The ways of a level stay whole (#2671): an anvil never walls a corridor, a doorway, or the
+/// way to a door shut, but open ground, and a cell with a way round it, take one.
+#[test]
+fn it_is_refused_where_it_would_block_the_way_through() {
+    let blocks = "An anvil there would block the way through.";
+    let refused_on = |map: &str, dir: &str| {
+        let mut w = world_on(map, "\"floor\"", true);
+        ingots(&mut w, 1);
+        refused(&mut w, &format!("use:field_forge:{dir}"), blocks);
+        assert_eq!(carried(&w), 1, "nothing spent");
+    };
+    // The mouth of a dead-end corridor.
+    refused_on(
+        "\
+#######
+#.....#
+#..@..#
+###.###
+###.###
+#######
+",
+        "S",
+    );
+    // A doorway in a wall between two rooms.
+    refused_on(
+        "\
+#######
+#.....#
+#..@..#
+###.###
+#.....#
+#######
+",
+        "S",
+    );
+    // The one cell before a door.
+    refused_on(
+        "\
+#######
+#..@..#
+###.###
+###+###
+###.###
+#######
+",
+        "S",
+    );
+    // A way round: the cell south is no corridor of its own.
+    let mut w = world_on(
+        "\
+#########
+#...@...#
+#.##.##.#
+#.......#
+#########
+",
+        "\"floor\"",
+        true,
+    );
+    ingots(&mut w, 1);
+    let out = run(&mut w, "use:field_forge:S");
+    assert!(out[0].took_turn);
+    assert_eq!(terrain_at(&w, Pos::new(4, 2)), "makeshift_anvil");
+    // Open ground in the hall.
+    let mut w = world(true, false);
+    ingots(&mut w, 1);
+    run(&mut w, "use:field_forge:SE");
+    assert_eq!(terrain_at(&w, Pos::new(3, 3)), "makeshift_anvil");
 }

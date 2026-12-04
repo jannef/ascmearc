@@ -20,7 +20,7 @@
 //! one sample, the least the correction band-limits with; and no correction reaches past half a
 //! cycle, so a high pitch on a fast device is smoothed as at that limit.
 
-use std::f64::consts::{FRAC_1_SQRT_2, TAU};
+use core::f64::consts::{FRAC_1_SQRT_2, TAU};
 
 /// The rate whose one sample a step's correction and the drive's mean (`rough.rs`) span, at every
 /// rate: the rate sounds are judged at.

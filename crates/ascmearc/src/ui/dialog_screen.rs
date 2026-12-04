@@ -243,6 +243,7 @@ impl DialogScreen {
             .unwrap_or(24) as i32;
         let h = lines.len() as i32 + rows.len() as i32 + 6;
         let panel = Panel::new(console, &title, inner + 4, h);
+        panel.glaze(console);
         let center = |len: usize| panel.x + (panel.w - len as i32) / 2;
         for (i, line) in lines.iter().enumerate() {
             console.print(center(width(line)), panel.y + 2 + i as i32, line, TEXT);

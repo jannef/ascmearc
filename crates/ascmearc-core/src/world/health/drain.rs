@@ -8,7 +8,8 @@
 //!   modifier, what its talents add to every check of that stat (Iron will), and its talents'
 //!   `drain_checks` (Unbroken soul, Divine grace)), and for the player against a creature's
 //!   drain what Knowledge gives (`knowledge.rs`), against the drain's `difficulty`. Made, nothing
-//!   is lost, and it trains the stat as a disease resisted does.
+//!   is lost, and it trains the stat as a disease resisted does, and for the player Willpower
+//!   for holding out (`held_out`, a drain's alone).
 //! - **The loss**: failed, the drain's `points` come off the stat's **score**
 //!   ([`crate::stats::Stats::drain`]), one of the six drawn for a `random` drain. The potential
 //!   stays, so lost points may be won back the slow way (training, corpses), and
@@ -71,9 +72,6 @@ impl World {
         let made = check(rng, modifier, difficulty);
         if made {
             self.train_resisting(target, stat);
-            if target == self.state.player {
-                self.train_stat(crate::content::StatUse::HeldOut);
-            }
         }
         made
     }
@@ -100,6 +98,10 @@ impl World {
         };
         let extra = actor.talent_mods(&content).vigour.drain_checks;
         if self.resists(target, by, drain.check, drain.difficulty, extra) {
+            // Holding out is a drain's alone (not a rider's, `resists_on`'s other callers).
+            if target == self.state.player {
+                self.train_stat(crate::content::StatUse::HeldOut);
+            }
             events.push(Event::Drained {
                 actor: target,
                 stat: None,

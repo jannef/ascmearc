@@ -21,7 +21,9 @@
 //!   says `done` and pays the reward; the escort is no ally any more (its faction and stance put
 //!   back, its post where it stands).
 //! - **Death** ([`World::escort_dies`], from `fight.rs::creature_dies`): an escort quest whose
-//!   escort dies, joined or not, fails ([`crate::world::Stage::Failed`]). Nothing else is locked out.
+//!   escort dies, joined or not, fails ([`crate::world::Stage::Failed`]). A failed quest counts
+//!   as done for the quests whose `requires` names it (`quest.rs`), so a chain goes on past it
+//!   (#2666).
 //!
 //! Nothing here draws from any stream.
 
@@ -66,7 +68,7 @@ impl Actor {
 
 impl World {
     /// The active escort quest whose escort speaks dialogue `dialogue`.
-    fn escort_quest(&self, dialogue: DialogueId) -> Option<QuestId> {
+    pub(in crate::world) fn escort_quest(&self, dialogue: DialogueId) -> Option<QuestId> {
         (self.content.quests().iter().enumerate())
             .find(|(_, def)| def.escort() == Some(dialogue) && self.state.quests.is_active(def))
             .map(|(i, _)| QuestId(i as u16))

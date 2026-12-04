@@ -303,6 +303,65 @@ fn what_it_took_falls_where_it_dies() {
     );
 }
 
+/// #2672: a quest's object is never stolen; the thief picks among the rest, or takes nothing.
+#[test]
+fn never_a_quests_object() {
+    let mut w = arena();
+    let me = w.player_pos();
+    let nymph = put(&mut w, "nymph", me.step(Dir::E));
+    w.perceive(&mut Vec::new());
+    let player = w.state.player;
+    // The showcase's apples quest asks for apples.
+    let apple = w.content().object_id("apple").expect("apple");
+    assert!(w.quest_objects().contains(&apple), "a quest asks for them");
+    give(&mut w, "apple", 5);
+    for _ in 0..200 {
+        w.snatch(nymph, player, AttackKind::Melee, &mut Vec::new());
+    }
+    assert_eq!(carries(&w, player, "apple"), 5);
+    assert!(w.state.actors[&nymph].inventory.is_empty());
+    assert!(
+        !has_status(&w, nymph, "theft"),
+        "nothing taken, no cooldown"
+    );
+    // With a loaf beside them, the loaf goes.
+    give(&mut w, "bread", 1);
+    snatch_until(&mut w, nymph, 100).expect("the loaf");
+    assert_eq!(carries(&w, nymph, "bread"), 1);
+    assert_eq!(carries(&w, player, "apple"), 5);
+}
+
+/// #2672: a thief that leaves nothing where it dies (risen, summoned) never steals, nor strikes
+/// to steal.
+#[test]
+fn a_risen_or_summoned_thief_never_steals() {
+    for summoned in [false, true] {
+        let mut w = arena();
+        let me = w.player_pos();
+        let nymph = put(&mut w, "nymph", me.step(Dir::E));
+        let (now, player) = (w.state.time, w.state.player);
+        let them = w.state.actors.get_mut(&nymph).expect("nymph");
+        match summoned {
+            false => them.risen = Some(now),
+            true => {
+                them.ally = Some(Ally {
+                    master: player,
+                    source: AllySource::Summoned { spell: None },
+                    order: Default::default(),
+                    retinue: false,
+                    until: None,
+                    rooted: false,
+                })
+            }
+        }
+        w.perceive(&mut Vec::new());
+        give(&mut w, "bread", 1);
+        assert!(!w.snatches_at(nymph, player));
+        assert_eq!(snatch_until(&mut w, nymph, 200), None);
+        assert_eq!(carries(&w, player, "bread"), 1);
+    }
+}
+
 #[test]
 fn it_never_steals_from_a_creature() {
     let mut w = arena();

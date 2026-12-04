@@ -66,10 +66,11 @@ enumeration for hit chances, criticals, miss attribution), `world/combat/fight_t
 Surprise (`docs/dev/surprise.md`): `resolve` asks `World::unaware` of every attack, `startle`s an
 unaware target before the strike's draws, and rolls against `World::flat_footed` (Dexterity and
 Dodge stripped by `Target::without`, Feint's strip) for an unaware or Surprised target.
-Critical immunity (#682): `combat::Target::no_criticals`, set by `World::target_of` (and
-`Actor::target`) from `Content::has_vitals` and in `resolve` and `cast.rs::spell_attack` by
-`ambush.rs::vitals`; `combat::strike_with` then treats a
-threat (and a sure critical) as a plain hit and draws no confirmation.
+A sneak attack (`ambush.rs`) sets `Profile::sneak`, the multiplier `combat::strike_with`
+multiplies the critical's by: the damage rolled crit × sneak times, the soak once.
+No vitals (#682): `combat::Target::vitals_less`, set by `World::target_of` (and
+`Actor::target`) from `Content::vitals_less`; `combat::strike_with` takes it off the critical's
+and the sneak multiplier, each never below 1, and confirms a threat all the same.
 
 Creatures' natural Protection follows a rule by body and level (#563): data only (the body table by
 the hide's `body`, the peoples and armed types at 0, the exceptions list); `docs/dev/creatures.md`.

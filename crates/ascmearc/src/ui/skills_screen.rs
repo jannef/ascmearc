@@ -179,17 +179,16 @@ mod tests {
             "> Appraise           11  ────",
             "  Detect traps       14  ────",
             "  Disable device     14  ────",
-            "  Escape artist      10  ────",
+            "  Escape artist      19  ────",
             "  Initiative          9  ────",
             "  Listen              6  ────",
             "  Negotiation        10  ────",
             "  Open lock          17  ────",
             "  Search             10  ────",
-            "  Sneak attack       25  ────",
             "  Spot                9  ────",
-            "  Steal              12  ────",
-            "  Stealth            16  ────",
-            "  Tumble             15  ────",
+            "  Steal              17  ────",
+            "  Stealth            12  ────",
+            "  Tumble             16  ────",
             "Judging what a thing is worth and what it is",
             "made of.",
             "↑↓ choose   A or Esc close",
@@ -216,7 +215,7 @@ mod tests {
         let b = Bindings::default();
         let mut screen = SkillsScreen::new(Some(&world.perception()));
         assert_eq!(screen.handle(&Press::nav(Nav::Up), &b), ScreenAction::Stay);
-        assert_eq!(screen.selected, 13, "the list wraps");
+        assert_eq!(screen.selected, 12, "the list wraps");
         let text = drawn(&screen, 80, 30).join("\n");
         assert!(text.contains("> Tumble"), "{text}");
         assert!(text.contains("Rolling, diving, and twisting out of harm's way."));
@@ -250,7 +249,7 @@ mod tests {
         }
         // In a short console the list scrolls to keep the selection in view.
         let b = Bindings::default();
-        for _ in 0..13 {
+        for _ in 0..12 {
             screen.handle(&Press::nav(Nav::Down), &b);
         }
         let text = drawn(&screen, 60, 13).join("\n");

@@ -73,7 +73,7 @@
   - [Stances, free blows, and stamina](stances.md)
   - [Ranged combat](ranged.md)
     - [Ammunition](ammunition.md)
-  - [Surprise and sneak attacks](surprise.md)
+  - [Sneak attacks](sneak-attacks.md)
   - [Damage types](damage-types.md)
 - [Healing](healing.md)
 - [Resting](resting.md)

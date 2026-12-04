@@ -7,7 +7,9 @@
 //! - **The cell**: the one the way named, beside the player: open ground ([`open_ground`]:
 //!   walkable floor that is no door, chest, stairs, grave, water, ice, glowing fungus, or shop
 //!   floor), with nobody on it, no trap the player knows of, and nothing lying there; a cell of
-//!   a level, never the overworld. Refused with the reason, taking no time.
+//!   a level, never the overworld; and no cell whose blocking would cut the level's ways apart
+//!   ([`cuts_the_way`]: a 1-wide corridor, a doorway, the one way to the stairs), since the anvil
+//!   stands in the way for good (#2671). Refused with the reason, taking no time.
 //! - **The work**: the talent's `seconds` (an hour) in turns of the `craft` action
 //!   ([`World::work`], the rest's machinery; the last turn cut short to end on time); a
 //!   creature coming into view, a message, or a blow stops it, and nothing is made (the time is
@@ -25,6 +27,7 @@ use super::work::{Job, Task};
 use crate::action::Event;
 use crate::content::{Content, LevelKind, TerrainId};
 use crate::geom::{Dir, Pos};
+use crate::grid::Grid;
 use crate::lang::MessageId;
 use crate::msg;
 use crate::object::Stack;
@@ -77,6 +80,36 @@ pub(crate) fn open_ground(
         && !level.shops().iter().any(|s| s.contains(p))
 }
 
+/// Whether an anvil at `at` on `level` would cut the level's ways apart (#2671): a cell beside
+/// it that one may walk on or open (a door, closed or locked as well) can no longer be reached
+/// from `from`, the player's cell, round it. Ways are the eight steps over the level's terrain as
+/// it is (ground truth: the anvil must never wall anyone in, nor the stairs off). If every such
+/// neighbour is still reached, so is everything that was reached through `at`.
+pub(crate) fn cuts_the_way(content: &Content, level: &LevelState, from: Pos, at: Pos) -> bool {
+    let open = |q: Pos| q != at && (level.is_walkable(content, q) || level.is_door(content, q));
+    let mut ways: Vec<Pos> = (Dir::ALL.iter())
+        .map(|&d| at.step(d))
+        .filter(|&q| open(q))
+        .collect();
+    let mut seen = Grid::new(level.terrain.width(), level.terrain.height(), false);
+    seen.set(from, true);
+    let mut queue = std::collections::VecDeque::from([from]);
+    while let Some(p) = queue.pop_front() {
+        ways.retain(|&q| q != p);
+        if ways.is_empty() {
+            return false;
+        }
+        for d in Dir::ALL {
+            let q = p.step(d);
+            if seen.get(q) == Some(&false) && open(q) {
+                seen.set(q, true);
+                queue.push_back(q);
+            }
+        }
+    }
+    true
+}
+
 /// Whether `stack` is an ingot: a piece of a material of the `metal` group.
 fn is_ingot(content: &Content, stack: &Stack) -> bool {
     content.object(stack.object).id == crate::piece::ID
@@ -112,6 +145,9 @@ impl World {
         }
         if !level.objects_at(at).is_empty() {
             return Some(msg::crafting::CLEAR_THE_GROUND);
+        }
+        if cuts_the_way(&self.content, level, self.player_pos(), at) {
+            return Some(msg::crafting::ANVIL_WOULD_BLOCK_THE_WAY);
         }
         None
     }

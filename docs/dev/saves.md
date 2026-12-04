@@ -141,7 +141,10 @@ of ungraded creatures saves and hashes as before.
 other character's (`SaveStore::delete_character(&game.save_id)`: its save, summary, and snapshot)
 and opens the death screen; `SaveStore::save_run` never writes a dead run (it deletes instead), so
 autosave, quitting, and closing the window cannot bring it back, and the web build parks no state
-for the page being hidden.
+for the page being hidden. A run that ended by an ending (`WorldState::ending`, an
+`Ending { turn, time, place, id }` beside `death`, saved and hashed, left out while none;
+`docs/dev/campaign.md` "Endings") is over the same way: these seams read `World::run_over()`
+(death or ending), never `death()` alone.
 
 **The graveyard** (#1137, `crates/ascmearc/src/graveyard.rs`, design `monster-dread.md` §9.5):
 `on_death` also appends the character to `graveyard.toml` beside `settings.toml` (the config

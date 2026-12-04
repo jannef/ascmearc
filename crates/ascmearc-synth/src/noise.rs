@@ -8,7 +8,7 @@
 //! the same 24 kHz. A clocked noise and the shift register have a sine's and a square's RMS at
 //! every clock.
 
-use std::f64::consts::{FRAC_1_SQRT_2, TAU};
+use core::f64::consts::{FRAC_1_SQRT_2, TAU};
 
 use crate::sound::Wave;
 

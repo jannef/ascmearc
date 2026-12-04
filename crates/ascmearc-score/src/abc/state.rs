@@ -1,9 +1,11 @@
 //! What the parser carries from line to line: the definitions and dialect switches in force.
 
-use std::rc::Rc;
+use alloc::rc::Rc;
 
 use super::ast::{MacroDef, Reading, UserDefinition};
 use super::decoration::DEFAULT_SYMBOLS;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 /// Where a field or directive stands (§3's table: which fields are allowed where).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

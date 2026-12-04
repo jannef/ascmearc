@@ -29,7 +29,7 @@
 //!
 //! **No subnormal numbers** are left to slow the processor: a state under 10⁻²⁰ is set to zero.
 
-use std::f64::consts::{FRAC_1_SQRT_2, PI};
+use core::f64::consts::{FRAC_1_SQRT_2, PI};
 
 use crate::control::Sweep;
 use crate::sound::{Layer, Move};

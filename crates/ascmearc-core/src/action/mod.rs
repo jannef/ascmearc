@@ -55,6 +55,10 @@ pub enum Action {
     Ascend,
     /// Take stairs down.
     Descend,
+    /// Leave the campaign where an ending's place is the player's cell: the run ends there with
+    /// the best ending met (`world/levels/depart.rs`), no time passing. Refused, taking none,
+    /// anywhere else. Blocked as taking stairs is.
+    Depart,
     /// Use the tool ready in the Tool slot without a direction (`u`):
     /// a light there (a lantern) turns from unlit to lit, lit to hooded, and hooded to unlit
     /// (`world/items/lamp.rs`). Takes the time of `light` (lowering a hood: `hood`); refused, no time,

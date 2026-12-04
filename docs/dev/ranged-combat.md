@@ -45,7 +45,7 @@ exploit") is a throw through the same path: `World::thrown_exploit` hands its `L
 `player_looses`, with `Technique::at` naming the creature aimed at so that `resolve` gives the
 exploit's parts to that creature alone. Its aim is `Aim::Throw` (the item list
 `ObjectList::ThrownExploit`, the throw list less flasks), then `AimKind::ThrownExploit(item)` at
-`Actor::exploit_throw_range` (the throw range capped at the sneak dice's reach), the cursor on
+`Actor::exploit_throw_range` (the throw range capped at a missile sneak attack's reach), the cursor on
 the mark when seen; its line is the throw's (`line_of`, creatures block).
 
 A target dummy (`world/combat/dummy.rs`, docs/dev/weapon-skills.md "Target dummies") stops a missile in

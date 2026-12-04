@@ -5,8 +5,10 @@
 
 use crate::phrase::Phrase;
 use crate::plural::PluralRules;
-use std::borrow::Cow;
-use std::collections::BTreeMap;
+use alloc::borrow::Cow;
+use alloc::collections::BTreeMap;
+use alloc::string::String;
+use alloc::vec::Vec;
 
 /// A template's id, `"<file>.<entry>"` (`combat.hit`). A program may generate its constants from
 /// its template files at build time, so a typo is a compile error; a loaded save gives an owned
@@ -63,7 +65,7 @@ impl From<&'static str> for Role {
 }
 
 /// A `BTreeMap<Role, _>` is looked up by `&str` (the role's order is its text's).
-impl std::borrow::Borrow<str> for Role {
+impl alloc::borrow::Borrow<str> for Role {
     fn borrow(&self) -> &str {
         &self.0
     }

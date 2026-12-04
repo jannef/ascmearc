@@ -2,7 +2,7 @@
 //! bit, at 1, 2, and many threads, from its start and from a mark, at every tier, over a
 //! loop's turn, at the rates the goldens are held at and one that is held.
 
-use std::sync::Arc;
+use alloc::sync::Arc;
 
 use crate::band::Band;
 use crate::cursor::{Mark, Part};
@@ -162,7 +162,7 @@ fn a_build_counts_the_budgets_its_piece_costs() {
 /// #2468: each helper calls the band's `start` once, first (the host raises its priority).
 #[test]
 fn each_helper_calls_start_first() {
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use core::sync::atomic::{AtomicUsize, Ordering};
     static STARTED: AtomicUsize = AtomicUsize::new(0);
     let band = Band::<Vec<u8>>::with_start(4, || {
         STARTED.fetch_add(1, Ordering::SeqCst);

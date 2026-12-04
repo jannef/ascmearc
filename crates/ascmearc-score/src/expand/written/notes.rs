@@ -11,6 +11,8 @@ use crate::expand::Problem;
 use crate::expand::key::{self, Shift};
 use crate::expand::timeline::{Grace, GraceNote, Mark, Pitch};
 use crate::time::Time;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 impl Walker {
     pub(super) fn decoration(&mut self, d: &Decoration) -> R<()> {
@@ -339,7 +341,7 @@ impl Walker {
         }
         // Marks: on a rest, only what a rest can carry.
         let mut marks = Vec::new();
-        let pending = std::mem::take(&mut v.marks);
+        let pending = core::mem::take(&mut v.marks);
         let is_rest = rest.is_some();
         let mut dropped = Vec::new();
         for (m, at) in pending {
@@ -366,7 +368,7 @@ impl Walker {
                 dropped.push(name);
             }
         }
-        let graces = std::mem::take(&mut v.graces);
+        let graces = core::mem::take(&mut v.graces);
         let offset = v.now_in_bar();
         let bar = v.overlay.as_ref().map_or(v.bars.len() - 1, |o| o.bar);
         let item = WItem {

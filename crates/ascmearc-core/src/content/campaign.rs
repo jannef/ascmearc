@@ -44,6 +44,19 @@ pub struct CampaignDef {
     pub start: String,
     #[serde(default)]
     pub kind: CampaignKind,
+    /// Where what a quest still needs turns up once a forgotten floor drops it
+    /// (`world/levels/forgotten.rs`); `None`: at the player's feet.
+    #[serde(default)]
+    pub lost_and_found: Option<LostAndFound>,
+}
+
+/// A campaign's `lost_and_found`: the named place `at` (a legend's `name`) of hand-made level
+/// `level`.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LostAndFound {
+    pub level: String,
+    pub at: String,
 }
 
 /// The campaign a content path belongs to: `campaigns/showcase/levels/hub.toml` → `showcase`;
@@ -179,6 +192,20 @@ impl Content {
                     &file,
                     format!("start scenario `{}` is not the campaign's own", start.id),
                 ));
+            }
+            if let Some(lost) = &campaign.lost_and_found {
+                let named = (self.level(&lost.level))
+                    .is_some_and(|l| l.places.values().any(|p| p.name == lost.at));
+                if !named {
+                    return Err(ContentError::new(
+                        &file,
+                        format!(
+                            "`lost_and_found`: no place `{}` on level `{}`",
+                            lost.at, lost.level
+                        ),
+                    ));
+                }
+                self.check_level(&file, &campaign.id, &lost.level)?;
             }
         }
         // Levels: their stairs and their creatures.
@@ -598,6 +625,40 @@ mod tests {
             "id = \"ashland\"\nname = \"A\"\nstart = \"showcase\"\n",
             "start scenario `showcase` is not the campaign's own",
         );
+    }
+
+    #[test]
+    fn a_lost_and_found_names_a_place_on_a_level_of_the_campaigns_own() {
+        let campaign = |level: &str, at: &str| {
+            format!(
+                "id = \"ashland\"\nname = \"A\"\nstart = \"ashland\"\n\
+                 lost_and_found = {{ level = \"{level}\", at = \"{at}\" }}\n"
+            )
+        };
+        let mut files = with_ashland();
+        // The villager's cell named instead: the step.
+        let town = town("").replace("creature = \"villager\"", "name = \"the step\"");
+        files.insert(&format!("{ASH}/levels/town.toml"), &town);
+        files.insert(
+            &format!("{ASH}/campaign.toml"),
+            &campaign("town", "the step"),
+        );
+        load(&files).expect("a place of the campaign's own");
+        files.insert(
+            &format!("{ASH}/campaign.toml"),
+            &campaign("town", "the well"),
+        );
+        let err = load(&files).expect_err("no such place");
+        assert!(err.contains("no place `the well` on level `town`"), "{err}");
+        // The showcase's yard has a place of that name too: another campaign's level.
+        let yard = town.replace("name = \"Town\"", "name = \"Yard\"");
+        files.insert("campaigns/showcase/levels/yard.toml", &yard);
+        files.insert(
+            &format!("{ASH}/campaign.toml"),
+            &campaign("yard", "the step"),
+        );
+        let err = load(&files).expect_err("another campaign's level");
+        assert!(err.contains("`yard`"), "{err}");
     }
 
     #[test]

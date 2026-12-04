@@ -7,9 +7,12 @@
 //! One thing it cannot give back: a line that used a macro (§9) is printed as its expansion,
 //! with the `m:` field still above it, so reading it again may expand it a second time.
 
-use std::fmt::Write;
+use core::fmt::Write;
 
 use super::ast::*;
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
 
 /// The dialect switches the text depends on (§12.1.2): which character delimits a decoration.
 #[derive(Clone, Copy)]

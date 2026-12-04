@@ -1140,7 +1140,7 @@ pub(crate) fn on_run_start(screens: &mut Screens, watch: &mut Seen) {
     if !new_run || !game.story_due || !screens.stack.is_empty() {
         return;
     }
-    if game.world.death().is_none() && !game.world.perception().story().is_empty() {
+    if !game.world.run_over() && !game.world.perception().story().is_empty() {
         screens.open_story();
     }
 }
@@ -1191,7 +1191,7 @@ pub(crate) fn on_death(screens: &mut Screens, watch: &mut Seen) {
 pub(crate) fn on_level_up(screens: &mut Screens, watch: &mut Seen) {
     let Some(game) = screens.game() else { return };
     let run_changed = watch.changed(game.revision());
-    if !run_changed || game.world.death().is_some() || screens.stack.shows_death() {
+    if !run_changed || game.world.run_over() || screens.stack.shows_death() {
         return;
     }
     if game.world.due().is_none() {

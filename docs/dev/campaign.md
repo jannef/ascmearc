@@ -22,7 +22,10 @@ builds' New run lists only its start, and the player wiki describes only it.
 
 `campaign.toml` (`content/campaign.rs::CampaignDef`): `id` (the directory's name, else a
 content error), `name` (New run's heading), `description`, `start` (the scenario a new run
-starts, one of the campaign's own), and `kind`, `campaign` (default) or `test`.
+starts, one of the campaign's own), `kind`, `campaign` (default) or `test`, and
+`lost_and_found` (optional, `{ level, at }`: the named place `at` of hand-made level `level` where
+what a quest still needs turns up once a forgotten floor drops it, `world/levels/forgotten.rs`,
+#2667; the Ascmearc's is the altar step in Cēaptūn's Mynster; without one, at the player's feet).
 
 ## Loading (`content/campaign.rs`, `content/files.rs`, `content/mod.rs`)
 
@@ -72,6 +75,7 @@ starts, one of the campaign's own), and `kind`, `campaign` (default) or `test`.
   reads no top-level `levels/` or `scenarios/`). A scenario there plays in its start level's campaign.
 - At most one level of kind `overworld` a campaign (and one outside every campaign).
 - `start` is a scenario of the campaign's own.
+- `lost_and_found` names a place of a level of the campaign's own.
 
 ## A run's campaign
 
@@ -311,6 +315,36 @@ nine one-liners and five mutters ("grumbles") in the commoner register, no topic
 quest. No dev scenario: tests and captures walk from the Ascmearc's start (`move:E*6 move:S*4
 move:E descend`). Tests: `world/campaigns/lictun_tests.rs` (`docs/dev/graves.md` "Tests"), `ui/look.rs`
 (`a_gravestone_reads_its_inscription`).
+
+## Endings (`content/ending.rs`, `world/levels/depart.rs`; design `first-victory.md` §5, §6)
+
+A run ends by death or by an **ending**: a row of a campaign's `data/endings/` (one file a
+place; the field reference is `assets/data/endings.toml`, which holds no entry), read through
+`ContentFiles::table("endings")` into `Content::endings` (`EndingDef`; `Content::ending(id)`).
+A row has an `id`, a `rank`, an `outcome` (`victory`, `loss`), its place (`level`, a hand-made
+level of the campaign, and `at`, a legend's `name` there, resolved to `EndingDef::pos`), its
+words (`title`, `ask`, `record`, optional `coda`), and its conditions: `carries` (a `unique:ID`
+in the pack or worn), `slain` and `lives` (unique creature types in `Quests::slain`, or not).
+**The load checks**: the level is the campaign's and holds exactly one place of that name;
+`carries` names a unique item; `slain`/`lives` name unique creatures; ids are unique and
+id-shaped; every text is there; a row is a campaign's; at every place the lowest-ranked rows have
+no condition, so leaving there always ends the run. No Rust names an ending.
+
+- `World::ending_here()`: the rows of the run's campaign at the player's cell whose conditions
+  hold, the highest `rank` first. `PerceptionView::departure` is its first while the run goes
+  on: the row the client offers (the client names no ending).
+- `Action::Depart` (`depart`; blocked as stairs are, `ActionKind::Stairs`): where
+  `ending_here()` is empty, refused with no time ("You see no way up here."), as it is while
+  the player is too loaded to move (`can_move`, as stairs); otherwise sets
+  `WorldState::ending` (`world::Ending { turn, time, place, id }`, shaped like `Death`) and the
+  run is over there, no time passing and no creature acting.
+- `World::run_over()` (death or ending) is the one test of "is the run still going": `apply`'s
+  refusal, the dumps, and the client's seams (`save.rs::save_run` and `park`,
+  `ui/parting.rs`, `ui/encounter.rs`, `screens::on_run_start` and `on_level_up`). What means the
+  death itself (the death screen, the graveyard, `on_death`) reads `death()`.
+- The showcase's place is the quarry's cart road (`campaigns/showcase/data/endings/quarry.toml`,
+  `O` in `levels/quarry.toml`): a loss, and a victory carrying Stonebiter. Tests:
+  `content/ending_tests.rs` (the load checks), `world/levels/depart_tests.rs`.
 
 ## The wiki (`xtask/src/wiki/order.rs::campaigns`)
 

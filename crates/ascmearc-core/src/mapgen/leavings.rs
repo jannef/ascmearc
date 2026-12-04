@@ -8,7 +8,8 @@
 //! claims: no creature or the walk it keeps, no object, trap, light, lock, chest, shop, or room
 //! kept clear of the population. A statue (solid) stands only where all eight cells about it are
 //! open ground, so it never cuts a way; it is a nobody of the floor's own population (not unique,
-//! not dread, with a body), holding nothing. Torn cloth lies on its cell.
+//! not dread, with a body), holding nothing, and through the placement step (`place.rs`). Torn
+//! cloth lies on its cell.
 
 use super::Palette;
 use crate::content::{Content, CreatureId, CreatureSpawn, Laid, Leaving, LevelTemplate, Spawning};
@@ -63,7 +64,22 @@ pub(super) fn lay(
                 if cells.is_empty() {
                     break;
                 }
-                let p = cells.swap_remove(rng.index(cells.len()));
+                let mut p = cells.swap_remove(rng.index(cells.len()));
+                // A statue stands through the placement step (`place.rs`).
+                if leaving == Leaving::Statue {
+                    let level = super::place::Level {
+                        level: template,
+                        content,
+                    };
+                    let may = |q: Pos| {
+                        cells.contains(&q) && fits(template, content, pal, &claimed, leaving, q)
+                    };
+                    let Some(at) = super::place::blocking(&level, p, may) else {
+                        continue;
+                    };
+                    cells.retain(|&q| q != at);
+                    p = at;
+                }
                 match laid {
                     Laid::Terrain(t) => {
                         if leaving == Leaving::Statue {

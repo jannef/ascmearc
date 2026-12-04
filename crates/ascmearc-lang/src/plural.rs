@@ -28,8 +28,11 @@
 //! Without rules of its own a language has [`PluralRules::default`]: `one` for 1, `other` for
 //! every other count, as English and Finnish say it.
 
-use std::collections::BTreeMap;
-use std::fmt;
+use alloc::collections::BTreeMap;
+use alloc::string::String;
+use alloc::string::ToString;
+use alloc::vec::Vec;
+use core::fmt;
 
 /// A plural category: the names CLDR gives the forms a count can take.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -115,7 +118,7 @@ impl fmt::Display for PluralRuleError {
     }
 }
 
-impl std::error::Error for PluralRuleError {}
+impl core::error::Error for PluralRuleError {}
 
 /// A language's plural rules: a condition per category but `other`, tried in CLDR's order; the
 /// first that holds names the count's category, and a count none holds is `other`.

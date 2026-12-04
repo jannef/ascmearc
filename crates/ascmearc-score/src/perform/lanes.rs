@@ -13,6 +13,7 @@ use crate::expand::Timeline;
 use crate::fixed::Fixed;
 use crate::score::{ChanParam, Channel, ChannelRamp};
 use crate::time::Time;
+use alloc::vec::Vec;
 
 /// A lane's points, rising: (position, value in raw fixed point as a fraction).
 type Knots = Vec<(Time, Time)>;
@@ -41,7 +42,7 @@ fn value(knots: &Knots, t: Time, right: bool) -> Option<Time> {
 /// refusal: a ramp sums lanes, and has no one place).
 pub(crate) struct Lanes {
     pub ramps: Vec<ChannelRamp>,
-    pub points: Vec<(Time, std::ops::Range<usize>)>,
+    pub points: Vec<(Time, core::ops::Range<usize>)>,
 }
 
 pub(crate) fn build(
@@ -51,7 +52,7 @@ pub(crate) fn build(
 ) -> Result<Lanes, Fault> {
     let mut points = Vec::new();
     // (channel, param) → the lanes on it, each with its span.
-    let mut on: Vec<((usize, ChanParam), Knots, std::ops::Range<usize>)> = Vec::new();
+    let mut on: Vec<((usize, ChanParam), Knots, core::ops::Range<usize>)> = Vec::new();
     for lane in &perf.lane {
         let l = lane.get_ref();
         let voices = voice_list(timeline, &l.voices)?;

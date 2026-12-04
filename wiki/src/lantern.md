@@ -27,6 +27,9 @@ lantern shows you to every creature that has a clear line to you and is near eno
 eyes need light. With the lantern out, standing in the dark hides you from such eyes, and you can
 watch creatures that carry their own light without being seen. See [Creatures](creatures.md).
 
+While you are [invisible](creature-tricks.md#when-you-are-invisible), the lantern gives no light,
+open or hooded. It shines again as soon as you can be seen.
+
 ## The hood
 
 Your lantern has a hood. `u` on a lit lantern lowers it, and `u` again puts the lantern out. Lit

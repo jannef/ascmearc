@@ -4,6 +4,9 @@
 //! [`crate::Morphology`] orders and inflects it.
 
 use crate::plural::PluralRules;
+use alloc::boxed::Box;
+use alloc::string::String;
+use alloc::vec::Vec;
 
 /// A thing or a creature, as the reader is to hear of it.
 ///
@@ -46,7 +49,7 @@ pub struct Phrase {
     /// Said without an article, capitalized as written.
     #[cfg_attr(
         feature = "serde",
-        serde(default, skip_serializing_if = "std::ops::Not::not")
+        serde(default, skip_serializing_if = "core::ops::Not::not")
     )]
     pub proper: bool,
     /// A proper name of one thing that takes the definite article where a sentence needs an
@@ -55,7 +58,7 @@ pub struct Phrase {
     /// articles says it as any proper name.
     #[cfg_attr(
         feature = "serde",
-        serde(default, skip_serializing_if = "std::ops::Not::not")
+        serde(default, skip_serializing_if = "core::ops::Not::not")
     )]
     pub definite: bool,
     /// The reader ("you") or anyone else: pronouns and verb agreement follow it.

@@ -39,6 +39,9 @@ fire_burns = "{fire:The} {verb:bare} {who:a}."
 fire_burns_you = "{fire:The} {verb:bare} you!"
 fire_harmless = "{fire:The} flare{fire:s} about you harmlessly."
 foot_finds_no_bottom = "Your foot finds no bottom: deep water lies ahead."
+# `what`: an object a quest still needs, one stack, come off a forgotten floor of an endless
+# branch to the player (`world/levels/forgotten.rs`).
+found_at_your_feet = "You find {what:a} at your feet."
 # A dev action's: `x`, `y` the centre, `cells` how many froze.
 frost_dev = "Frost seizes the water around {x:bare},{y:bare} ({cells:bare} cells, dev)."
 go_after = "You go after {party:bare}."
@@ -56,6 +59,9 @@ lose_them_grass = "You lose them in the long grass."
 lose_them_hills = "You lose them in the hills."
 lose_them_marsh = "You lose them in the marsh."
 lose_them_woods = "You lose them in the woods."
+# `what`: an object a quest still needs, one stack, come off a forgotten floor of an endless
+# branch and on its way to the campaign's lost and found (`world/levels/forgotten.rs`).
+lost_turns_up_holy = "You have a feeling {what:the} will turn up again, somewhere holy."
 # `place`: the hidden location found on the way out.
 mark_found = "You mark {place:bare} on your map."
 # A dev action's: `place`, the hidden location.
@@ -139,6 +145,12 @@ would_sink = "You would sink."
 # `who`: the one in the way, as the player calls it, or "something".
 wriggle_past = "You wriggle past {who:the}."
 wriggle_stuck = "You try to wriggle past {who:the}, but it is in the way."
+
+# `pack`: the escorts left on a forgotten floor of an endless branch, who come to the player.
+[catch_up]
+by = "pack.number"
+one = "{pack:The} catches up with you."
+other = "{pack:The} catch up with you."
 
 # `who`: the creatures that followed, all of one type ("the kobold", "three kobolds").
 [follow_down]

@@ -2,7 +2,7 @@
 //! clock, the rounding, and the drive's curve, its antiderivative, and what the two together
 //! do to aliasing.
 
-use std::f64::consts::TAU;
+use core::f64::consts::TAU;
 
 use crate::control::Sweep;
 use crate::osc_tests::{RATE, aliasing};
@@ -160,7 +160,7 @@ fn a_driven_layers_top_is_the_same_at_every_rate() {
     ] {
         for freq in [7000.0, 12000.0, 14000.0, 16000.0] {
             let measured = down(rate, freq);
-            let wanted = -20.0 * (std::f64::consts::PI * freq / 48000.0).cos().log10();
+            let wanted = -20.0 * (core::f64::consts::PI * freq / 48000.0).cos().log10();
             assert!(
                 (measured - wanted).abs() < slack,
                 "{freq} Hz at {rate}: {measured:.3} dB down, not {wanted:.3}"

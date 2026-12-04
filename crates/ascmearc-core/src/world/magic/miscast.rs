@@ -209,8 +209,14 @@ impl World {
         let protected = (content.miscast_rules()).is_some_and(|r| r.protects(entry));
         match entry.effect {
             MishapEffect::Nothing | MishapEffect::Learn => {}
-            MishapEffect::Status { status, severity } => {
-                self.afflict(caster, status, severity, None, events);
+            MishapEffect::Status {
+                status,
+                severity,
+                difficulty,
+            } => {
+                // Fear (a flinch) by the fear rule (`fear.rs`).
+                let fear = self.fear_of("miscast", (status, severity), difficulty, false);
+                self.lay_status(None, caster, (status, severity), fear, events);
             }
             MishapEffect::Backfire { full } => self.miscast_backfire(caster, cast, full, events),
             MishapEffect::Mana { percent } => {

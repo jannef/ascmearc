@@ -16,9 +16,9 @@
 //!   panicked comes back as it is, so the caller never waits for ever.
 //! - The helpers end when the last handle goes; that handle's drop waits for them.
 
-use std::fmt;
+use core::fmt;
+use core::sync::atomic::{AtomicBool, Ordering};
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, SendError, SyncSender, TryRecvError, sync_channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
@@ -157,7 +157,7 @@ fn take<T>(inbox: &Receiver<T>, resting: &AtomicBool) -> Option<T> {
             Err(TryRecvError::Empty)
                 if start.elapsed() < SPIN && !resting.load(Ordering::Relaxed) =>
             {
-                std::hint::spin_loop();
+                core::hint::spin_loop();
             }
             Err(TryRecvError::Empty) => return inbox.recv().ok(),
         }

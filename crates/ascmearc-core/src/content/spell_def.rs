@@ -485,6 +485,11 @@ struct EffectSpec {
     heal: Option<String>,
     status: Option<String>,
     severity: Option<u16>,
+    /// Fear's (a status that flees): the Willpower check's difficulty (the fear rule).
+    difficulty: Option<i32>,
+    /// Fear's: the mindless take it with no check (Rebuke).
+    #[serde(default)]
+    takes_mindless: bool,
     #[serde(default)]
     cures: Vec<String>,
     #[serde(default)]
@@ -653,6 +658,12 @@ pub struct SpellEffect {
     /// A `buff`'s status on the caster, a `hex`'s on its target, with its severity (its base
     /// degrees).
     pub status: Option<(StatusId, u16)>,
+    /// Fear's (a `status` that flees): the Willpower check's difficulty by the fear rule
+    /// (`world/health/fear.rs`), the same from every caster, scroll, or flask.
+    pub difficulty: Option<i32>,
+    /// Fear's: the mindless take it with no check, where the fear rule passes them by (Rebuke's
+    /// hold on the mindless dead).
+    pub takes_mindless: bool,
     /// The statuses a `cleanse` ends.
     pub cures: Vec<StatusId>,
     /// Whether a `cleanse` ends every disease.
@@ -1518,6 +1529,16 @@ fn effect(
         }
         None => None,
     };
+    // Fear is the fear rule's: it asks a Willpower difficulty, and only fear has one.
+    let fear = marked.is_some_and(|(id, _)| kind != SpellPurpose::Buff && content.status(id).flees);
+    match (fear, e.difficulty) {
+        (true, None) => return Err("its status is fear: it takes a Willpower `difficulty`".into()),
+        (false, Some(_)) => return Err("only fear (a status that flees) has a `difficulty`".into()),
+        _ => {}
+    }
+    if e.takes_mindless && !fear {
+        return Err("only fear has `takes_mindless`".into());
+    }
     let cures = (e.cures.iter())
         .map(|name| status(name))
         .collect::<Result<Vec<_>, _>>()?;
@@ -1537,6 +1558,8 @@ fn effect(
     Ok(SpellEffect {
         heal,
         status: marked,
+        difficulty: e.difficulty,
+        takes_mindless: e.takes_mindless,
         cures,
         diseases: e.diseases,
         identify: e.identify,

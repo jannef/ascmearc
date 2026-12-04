@@ -269,6 +269,15 @@ jobs:
       # The engine's web-host example builds only for wasm32, so nothing else compiles it (#2547).
       - name: Clippy (the engine's web host)
         run: cargo clippy --package ascmearc-engine --features host --example web-host --target wasm32-unknown-unknown --locked -- -D warnings
+      # The five libraries without the standard library (#2445; docs/dev/releases.md "Without
+      # the standard library"): `cargo xtask no-std`'s two passes, with no default features and
+      # with every feature but `std`, for a target that has no `std` at all. Keep the crates and
+      # features in step with xtask/src/no_std.rs (here without building xtask).
+      - name: Clippy (the libraries without std)
+        run: |
+          rustup target add thumbv7em-none-eabihf
+          cargo clippy --target thumbv7em-none-eabihf --locked --no-default-features --package ascmearc-fi --package ascmearc-lang --package ascmearc-score --package ascmearc-music --package ascmearc-synth -- -D warnings
+          cargo clippy --target thumbv7em-none-eabihf --locked --no-default-features --package ascmearc-lang --package ascmearc-score --package ascmearc-music --package ascmearc-synth --features ascmearc-lang/serde,ascmearc-lang/toml,ascmearc-score/serde,ascmearc-music/serde,ascmearc-synth/serde -- -D warnings
 
   # The abcjs oracle's committed notes are current (docs/design/music.md §15.2; docs/dev/music.md
   # "The abcjs oracle"): `npm ci` fetches the pinned abcjs over the network, so this job is

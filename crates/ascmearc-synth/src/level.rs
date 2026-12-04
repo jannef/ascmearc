@@ -17,6 +17,7 @@ use crate::note::tail_samples;
 use crate::player::{LEVEL, NoTables, Patch, Player, STEAL_FADE, Setup};
 use crate::section::Players;
 use crate::sound::Sound;
+use alloc::vec::Vec;
 
 /// The rate a patch's level is measured at, whatever the device's.
 pub const LEVEL_RATE: u32 = 48_000;

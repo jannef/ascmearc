@@ -384,8 +384,8 @@ fn also(content: &Content, def: &StatusDef) -> Vec<String> {
     if def.flat_footed {
         parts.push(
             "flat-footed: Dexterity and Dodge count nothing toward your Defence; no free blow \
-             out of your turn (riposte, opportunist, gatekeeper, a point-blank shot); sneak \
-             dice land on you"
+             out of your turn (riposte, opportunist, gatekeeper, a point-blank shot); every \
+             attack on you is a sneak attack"
                 .to_string(),
         );
     }
@@ -829,7 +829,8 @@ pub(super) fn status_causes(content: &Content) -> String {
 const RIDER_LEVELS: [u8; 3] = [10, 30, 60];
 
 /// How a creature's attack that carries a status is resisted (#2581): each status's
-/// `rider_check`, its stat, and its difficulty at a few creature levels. A creature whose rider
+/// `rider_check`, its stat, how many creature levels raise its difficulty by a point, and the
+/// difficulty at a few creature levels. A creature whose rider
 /// names its own check is in the Who causes it table.
 pub(super) fn rider_checks(content: &Content) -> String {
     let levels: String = RIDER_LEVELS
@@ -849,9 +850,10 @@ pub(super) fn rider_checks(content: &Content) -> String {
             .collect();
         let _ = writeln!(
             out,
-            "| {} | {} |{at}",
+            "| {} | {} (+1 every {} levels) |{at}",
             link(Term::Status, &def.id, &def.name),
             stat_link(r.check),
+            r.levels.max(1),
         );
     }
     out

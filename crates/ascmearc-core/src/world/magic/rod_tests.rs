@@ -175,7 +175,8 @@ fn leveled(id: &str, level: u8) -> (&'static str, String) {
     };
     let text = format!(
         "[[creature]]\nid = \"{id}\"\nname = \"{id}\"\nglyph = \"b\"\nfg = \"#ffffff\"\n\
-         level = {level}\nweight = 30000\nfaction = \"vermin\"\n"
+         level = {level}\nweight = 30000\nfaction = \"vermin\"\n\
+         stats = {{ willpower = 1 }}\n"
     );
     (path, text)
 }
@@ -252,24 +253,41 @@ fn a_rod_of_terror_frightens_and_a_rod_of_teleport_other_sends_away() {
     run(&mut w, "equip:missile_weapon:d");
     run(&mut w, "fire:6,4");
     let frightened = w.content.status_id("frightened").expect("a status");
-    assert!(
-        w.state.actors[&rat]
-            .effects
-            .iter()
-            .any(|e| e.status == frightened)
-    );
+    let afraid = |w: &World, id: ActorId| {
+        (w.state.actors[&id].effects.iter()).any(|e| e.status == frightened)
+    };
+    // Terror is the fear rule's (#2633): a rat (vermin) has no mind to frighten; a kobold of
+    // feeble will (-5) fails its check against 17 but on a natural 22 or better (1 in 24): of
+    // three bursts one takes it, whatever the dice (1 in 13,824 not).
+    assert!(!afraid(&w, rat), "no mind");
+    let kobold = w.content.creature_id("kobold").expect("kobolds");
+    let them = w.state.actors.get_mut(&rat).expect("there");
+    them.creature = kobold;
+    them.stats = Stats::new(PerStat::splat(1), PerStat::splat(1));
+    for _ in 0..3 {
+        if afraid(&w, rat) {
+            break;
+        }
+        place(&mut w, rat, 6, 4);
+        run(&mut w, "fire:6,4");
+    }
+    assert!(afraid(&w, rat), "{}", said(&w));
     run(&mut w, "remove:missile_weapon equip:missile_weapon:c");
     place(&mut w, rat, 5, 3);
     let out = run(&mut w, "fire:5,3").remove(0);
     assert!(out.took_turn);
     assert_ne!(w.state.actors[&rat].pos, Pos::new(5, 3), "sent elsewhere");
-    assert!(said(&w).contains("The giant rat vanishes!"), "{}", said(&w));
+    assert!(said(&w).contains("The kobold vanishes!"), "{}", said(&w));
     // A bolt that meets no one still costs its mana and time.
     let mana = w.state.player().mana;
     let out = run(&mut w, "fire:3,1").remove(0);
     assert!(out.took_turn);
     assert_eq!(w.state.player().mana, mana - 12);
-    assert!(said(&w).ends_with("The bolt strikes nothing."));
+    assert!(
+        said(&w).contains("The bolt strikes nothing."),
+        "{}",
+        said(&w)
+    );
 }
 
 #[test]

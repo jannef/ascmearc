@@ -3,7 +3,7 @@
 //! into blocks gives the same bits; every pass computes the same numbers; the sum's order; the
 //! pan; the stealing rule; and every sample finite and never subnormal.
 
-use std::fmt::Write;
+use core::fmt::Write;
 
 use super::*;
 use crate::note::NoteVoice;
