@@ -3,24 +3,31 @@
 # south-east corner (`K` on the overworld, levels/ascmearc.toml), reached by the causeway. The last
 # duke keeps his hall on its eighth floor with the ducal ring on him. Open from the start.
 #
-# Eight floors, danger 26 at the gate to 40 in the hall (the level-generators design's numbers,
-# #2642 §3.1). Until the castle kind (#2694) and its floors (#2695) are built, its floors are
-# plain rooms: #2695 replaces the `[dungeon.level]` below and keeps the hall.
+# A castle (#2695; the `castle` generator, docs/dev/mapgen.md "The castle"): eight floors of
+# 120×48 under one curtain, its towers and gatehouse the same on every floor. It climbs (`climbs`,
+# the owner on #2695): the gate floor is entered at the gatehouse, each floor's way up stands in a
+# tower a long walk round the curtain, and the eighth floor is the roof, under the open sky, in
+# heavy rain whatever the day's weather, the duke's hall standing on it. Ruin the kind's ramp,
+# low at the gate. Danger 26 at the gate to 40 on the roof (the level-generators design's numbers,
+# #2642 §3.1).
 
 [[dungeon]]
 id = "heretogaburg"
 name = "Heretogaburg"
 arrival = "Cold air in the gate, and a smell of old ash. Somewhere above, a door closes."
 depth = 8
+climbs = true
+roof_weather = "heavy_rain"
 
 [dungeon.level]
-generator = { kind = "rooms" }
-size = [80, 21]
+generator = { kind = "castle" }
+size = [120, 48]
 traps = ["arrow", "spear", "alarm"]
 secret_doors = [0, 1]
 hidden_danger_percent = 25
 locks_danger_percent = 25
-loot = [3, 5]
+# A big floor's share of finds, as the minster's.
+loot = [5, 10]
 purse = { gems = { chance = 25 } }
 key = "iron_key"
 danger = { base = 26, per_depth = 2 }
@@ -29,11 +36,15 @@ population = [
     "ghoul_lord", "greater_shadow", "rotting_drake", "draugr_lord", "black_shuck", "nosferatu",
     "mummy_lord", "screaming_skull", "church_grim", "white_lady", "bone_colossus", "wraith_lord",
 ]
+# As thick as the minster's, a built place of as many rooms (Fennmynster).
+population_count = { per_1000 = 20, least = 25, most = 80 }
 stray_pool = "populations"
 # No one trades in the dead duke's castle.
 shops = { chance = 0 }
 
-# The top: the duke's hall.
+# The roof: the duke's hall, in the castle's plot, open to the sky; no way on.
 [[dungeon.levels]]
 from = 8
 vaults = ["dukes_hall"]
+# One open roof, where everything on it can see you: fewer than a floor of rooms holds.
+population_count = { per_1000 = 8, least = 12, most = 30 }

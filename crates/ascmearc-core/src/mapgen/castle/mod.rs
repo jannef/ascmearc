@@ -38,6 +38,7 @@
 mod doors;
 mod finish;
 mod roles;
+pub(super) mod roof;
 pub(super) mod site;
 
 use super::graph::{self, Link, Opening, Plan, Role};
@@ -263,7 +264,7 @@ type Entrances = Vec<(Pos, Dir)>;
 
 /// The floor's named vaults side by side in the plot (step 1), at a drawn place in its slack;
 /// their entrances, and the box they hold with the plot's side. `None` when one does not fit.
-fn stamp_vaults(
+pub(super) fn stamp_vaults(
     canvas: &mut Canvas,
     rng: &mut Rng,
     site: &CastleSite,
@@ -628,5 +629,7 @@ fn fall(
     }
 }
 
+#[cfg(test)]
+mod heretogaburg_tests;
 #[cfg(test)]
 mod tests;

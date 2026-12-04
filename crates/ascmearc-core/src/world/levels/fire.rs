@@ -184,8 +184,8 @@ impl World {
 
     /// The weather under the open sky at `at` (the dev override while it lasts).
     fn weather_at(&self, at: GameTime) -> Weather {
-        let over = self.state.weather_override.as_ref();
-        weather::weather_at(self.state.seed, at, self.content.climate(), over)
+        let over = (self.state).weather_over(&self.content, &self.state.current_level);
+        weather::weather_at(self.state.seed, at, self.content.climate(), over.as_ref())
     }
 
     /// The weather a fire on cell `p` of the current level catches by now (module docs): the

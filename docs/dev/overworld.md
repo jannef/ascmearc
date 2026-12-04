@@ -65,8 +65,10 @@ deer, its wild beast (`beast = { creature, count }`: a forest's boar, a dense fo
 hills' badger, none or one, grazed as the deer after them so the land and herd are unchanged), and
 its glade. Every land (plains, grassland, forest, dense forest, hills, swamp) needs a table and a
 road, river, or lake may have none (a road cell is made as the land of most of its neighbors);
-the loader refuses either, naming the table; one more table, `[mountains]`, holds only the springs
-of the cells neither walkable nor water (mountains, the volcano); without the file the lands are
+the loader refuses either, naming the table; each land has an `elevation` range,
+above 0 and below the mountains', which the loader checks; one more table, `[mountains]`, holds the
+springs and the elevation (at the foot, and the `rise` per cell further in) of the cells neither
+walkable nor water (mountains, the volcano); without the file the lands are
 `Lands::default`, the file's numbers. `mod.rs` (`Setting`: the cell's
 landscape and its neighbors' roads, rivers, lakes, and land, read from the overworld; the attempt
 loop, glade, ruins, deer, and the beast), `kit.rs` (the terrain and creature ids it
@@ -87,7 +89,7 @@ streams and road from the area's `courses/<id>` stream, the same in every attemp
 every other rim cell `Rim` and `Land::set` leaves the whole rim alone, so only the field passes,
 `set_by_field`, write it, from world fields and hashes of the world cell: a retry never changes
 an edge, and the join and trails never reach it), `water.rs` (river and lake
-bands, ponds, streams, winding courses; a lake's still water more than 3 columns in is `deep_water` where all eight neighbours are still water, so never on the map's edge and the shore stays wadeable; ponds, rivers and streams have none; #1020; `water::streams` lays each stream port's stream, its rim cells and a stub three cells straight in, winding to a meeting place in the middle half, as wide as at its port, `shallow_water` laid `Fixed` and never over a band, so a stream never blocks a way and a road over it is a bridge; a spring rises at the meeting place, and a stream with nowhere lower ends there in a pond of still water), `fall.rs` (the **fall** router, #2699, design §7.4: every overworld cell's steps to the nearest river or lake, a breadth-first walk over the cells that carry water, land, roads, and mountains, not locations, bridges, fords, or the pass, made again for every square since generation keeps no cache; a cell's down is the orthogonal neighbour one step lower, ties by an `rng::lattice` hash; a spring where a hash of the cell is under its land's `springs`, a road cell's land the one it is made as; a stream's width on an edge is the springs above it, one to three; a swamp ends every stream that reaches it, and a cell with nowhere lower ends it in a pond; `Fall::at` gives a square its streams in and out, its spring, and its pond), `road.rs`, `cover.rs` (one function per generator kind on the fields: pools and crags, then the land's
+bands, ponds, streams, winding courses; a lake's still water more than 3 columns in is `deep_water` where all eight neighbours are still water, so never on the map's edge and the shore stays wadeable; ponds, rivers and streams have none; #1020; `water::streams` lays each stream port's stream, its rim cells and a stub three cells straight in, winding to a meeting place in the middle half, as wide as at its port, `shallow_water` laid `Fixed` and never over a band, so a stream never blocks a way and a road over it is a bridge; a spring rises at the meeting place, and a stream with nowhere lower ends there in a pond of still water), `fall.rs` (the **fall** router, #2699, #2781, design §7.4: water runs downhill; every overworld cell carrying water has an integer elevation, water 0, a land cell in its land's `elevation` range, its place there a slope summed along its breadth-first way over the land to the water (20 to 104 thousandths of the range per square, by the world `elevation` field, octaves of 6 and 3 squares, at its square's middle; a cell the way never reaches at the top), so the land rises smoothly away from the water and only a lower land walled in by a higher one makes a hollow, a mountain or the volcano the `[mountains]` elevation plus `rise` per step into its range, so above every land; land, roads, and mountains carry water, not locations, bridges, fords, or the pass; a priority flood from the water, lowest first, ties by an `rng::lattice` hash, reaches each cell from its lowest neighbour, its water level the higher of its elevation and that neighbour's level (a dip filled to where it spills; a square whose level stands above its elevation, carrying a stream, gets `pond` with its stream out as well, so the stream runs through standing water and is never seen to climb); a cell's down is that neighbour, so no stream ever runs to a higher level, except from land into a mountain, which is none: a valley walled in by mountains ends its streams in a pond, as does a cell the flood never reaches; so mountain water comes down onto the land and never goes back up; made again for every square since generation keeps no cache; a spring where a hash of the cell is under its land's `springs`, a road cell's land the one it is made as; a stream's width on an edge is the springs above it, one to three; a swamp ends every stream that reaches it, and a cell with nowhere lower ends it in a pond; `Fall::at` gives a square its streams in and out, its spring, and its pond), `road.rs`, `cover.rs` (one function per generator kind on the fields: pools and crags, then the land's
 patches of ground cover from world fields, its woods clumped by a fine world field with a hashed
 jitter, then its own scattered trees, bushes, and boulders, and trails, inside the rim only), and
 `reach.rs` (trails; `close_corners`, which closes a corner nothing could join; joining
@@ -102,7 +104,8 @@ every other side one of whose corner neighbours is walkable, at that corner's en
 of the side there, kept 4 cells from the side's other ports); else one side by an `rng::lattice`
 hash of the cell; a way with no square across it is plain open ground on the rim; the map's rim
 gets no port; the **fall** router a stream port, one to three cells, on every side a stream
-crosses, also towards the mountain it comes out of or the river or lake it runs into; kinds
+crosses, also towards the mountain it comes out of or the river or lake it runs into (never
+towards a mountain it would run into: water runs downhill); kinds
 placed in the order road, way, stream, each by an `rng::lattice` hash of the seed and the edge
 among the offsets no band covers (a stream's among all of them: it runs into a band), 3 cells
 from the side's ends and 4 from the ports before it, a road in the middle half where it can;
@@ -119,10 +122,12 @@ class, open, wood, rock, water, no more than the lines next to them inside; acro
 between two lands at most 115% of that; every port on both facing rims at the same offset, kind,
 and width, a road or a way never on water: `ports_meet_across_edges` over random cells;
 `streams_run_on_from_spring_to_water` follows streams down square by square, their ports meeting
-and their water joined inside, shallow all the way) and the retry test (attempts 0 to 2 lay the
-same rim); `mapgen/local/ways_tests.rs` the ways out (the Ascmearc's four cells reached only
-diagonally, the map's rim, diagonal roads at the corners, mountains, and streams that run off
-towards a mountain, whose rim there is crags), and `mapgen/seeds_tests.rs`'s ignored
+and their water joined inside, shallow all the way, or through a filled hollow's pond;
+`no_stream_leaves_a_square_towards_a_mountain` over both campaigns; `fall.rs`'s
+`no_stream_climbs_but_out_of_a_pond`: a land-to-land step onto higher ground leaves only a square
+that shows a pond, and under a tenth of the steps climb at all), the retry test (attempts 0 to 2 lay the same rim); `mapgen/local/ways_tests.rs`
+the ways out (the Ascmearc's four cells reached only diagonally, the map's rim, diagonal roads at
+the corners, mountains), and `mapgen/seeds_tests.rs`'s ignored
 `every_local_area_generates_with_a_way_out` sweeps every local area of every overworld for three
 seeds. Overworld terrain picks its land with `landscape` in
 `data/terrain/`; outdoor vaults are vault files with `kind = "outdoor"` (nine: Burnt Steading,
