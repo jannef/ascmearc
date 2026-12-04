@@ -378,7 +378,7 @@ pub use gem::{
 };
 pub use generator::{
     Bore, CavesParams, Curve, Generator, GeneratorDefaults, GeneratorKind, Growth, HiddenCaves,
-    MinesParams, MinesSpec, MinsterParams, MinsterSpec, ParamRamp, PassageParams, RampCurve,
+    Loops, MinesParams, MinesSpec, MinsterParams, MinsterSpec, ParamRamp, PassageParams, RampCurve,
     RoomsParams, TowerParams, TunnelsParams,
 };
 pub use guild::{GuildDef, RankBy, RankDef};

@@ -50,6 +50,7 @@ mod hidden_cave;
 mod hoard;
 mod leavings;
 pub mod local;
+mod loops;
 pub(crate) mod loot_cell;
 mod mines;
 mod minster;

@@ -122,9 +122,9 @@ fn caves_snapshot() {
 /// drawn as the effect's mark.
 #[test]
 fn special_room_snapshots() {
-    let flooded = level(29, 2);
+    let flooded = level(3, 2);
     assert_eq!(flooded.rooms.len(), 1);
-    insta::assert_snapshot!("rooms_seed_29_depth_2_flooded", describe(&flooded));
+    insta::assert_snapshot!("rooms_seed_3_depth_2_flooded", describe(&flooded));
     let shadowed = level(18, 4);
     assert_eq!(shadowed.rooms.len(), 1);
     insta::assert_snapshot!("caves_seed_18_depth_4_shadowed", describe(&shadowed));

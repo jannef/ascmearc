@@ -22,6 +22,11 @@ max_locked = 2
 vault_chance = 20
 # Chance that a room other than the arrival room has torches.
 lit_chance = 80
+# Doors cut after the corridors where they save a long walk (`mapgen/loops.rs`): at most `most`,
+# each only where the walk between its two sides is at least `min_detour` percent of the floor's
+# longest walk more than through it, at least `gap` steps from the one cut before, and through
+# at most `reach` cells of rock in a straight line (a door in each room's wall it crosses).
+loops = { most = 4, min_detour = 15, gap = 10, reach = 10 }
 # On a floor with seals (a level's `seals`, `mapgen/seals.rs`): the chance that a gate's stone
 # stands in an earlier region than the one just before its gate, so the player walks back for it.
 backtrack = 25
@@ -86,12 +91,9 @@ min_cavern = 8
 carve_tries = 3
 # Fewest caverns a level needs.
 min_caverns = 3
-# Chance that a pair of caverns not on the spanning tree is linked too, if near: at most this
-# percent of the longest spanning-tree link apart, and at most one loop per `caverns_per_loop`
-# caverns (and one at least).
-loop_chance = 45
-loop_reach = 110
-caverns_per_loop = 3
+# Squeezes bored after the `<` where they save a long walk (as the rooms' `loops`), each through
+# at most `reach` cells of rock: the caverns lie farther apart than rooms do.
+loops = { most = 2, min_detour = 20, gap = 10, reach = 12 }
 # How far (percent of a stretch's length) a tunnel's midpoint is pushed aside; stretches no
 # longer than `bend_segment` are not bent further.
 bend = 50

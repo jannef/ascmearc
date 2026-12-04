@@ -376,6 +376,8 @@ params! {
         vault_chance: u32,
         /// Chance (percent) that a room other than the arrival room has torches.
         lit_chance: u32,
+        /// Doors cut where they save a long walk (`mapgen/loops.rs`).
+        loops: Loops,
         /// On a floor with seals, the chance (percent) that a gate's stone stands in an earlier
         /// region than the one just before the gate (`mapgen/seals.rs`).
         backtrack: u32,
@@ -485,6 +487,22 @@ pub struct Bore {
     pub nibble: u32,
 }
 
+/// Loops that cut a detour (`mapgen/loops.rs`, docs/design/level-generators.md §2.5): a wall is
+/// opened where two places are close through it and far apart on foot.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Loops {
+    /// The most loops a floor opens.
+    pub most: u32,
+    /// A loop opens only where it cuts at least this percent of the floor's longest walk from a
+    /// walk between its two sides.
+    pub min_detour: u32,
+    /// Steps on foot at least from the loop opened before.
+    pub gap: u32,
+    /// The most rock cells in a row an opening crosses (room walls included).
+    pub reach: u32,
+}
+
 params! {
     /// The tunnels generator's (`mapgen/tunnels/mod.rs`). A range is `[least, most]`, inclusive.
     TunnelsParams / TunnelsOver {
@@ -516,14 +534,8 @@ params! {
         carve_tries: usize,
         /// Fewest caverns a level needs.
         min_caverns: usize,
-        /// Chance (percent) that a pair of caverns not on the spanning tree is linked too, if
-        /// near.
-        loop_chance: u32,
-        /// A pair is near enough for a loop when its distance is at most this percent of the
-        /// longest spanning-tree link.
-        loop_reach: i32,
-        /// At most one loop per this many caverns (and one at least).
-        caverns_per_loop: usize,
+        /// Squeezes bored where they save a long walk (`mapgen/loops.rs`).
+        loops: Loops,
         /// How far (percent of a stretch's length) a tunnel's midpoint is pushed aside.
         bend: i32,
         /// Stretches no longer than this are not bent further.
