@@ -4,6 +4,7 @@
 
 [big_ones]
 description = { text = "Hiisillä ei ole omaa jumalaa: ne pelkäävät sitä, mikä on suurinta, ja rukoilevat sitä, joka sattuu kuuntelemaan.", of = "1bffd8" }
+altar_description = { text = "Se on Isojen: polven korkuinen kivikasa, ja päällimmäisenä suurin kallo, jonka sen kasaajat löysivät.", of = "3dc979" }
 
 [big_ones.words]
 silent = { text = "mikään iso ei kuuntele", of = "20ed1e" }
@@ -35,6 +36,7 @@ unheard = { text = "Katsot ylös, eivätkä tähdet katso takaisin.", of = "7517
 
 [frogs]
 description = { text = "Liskoihmisten usko: tähdet ovat taivaan takaisten suurten sammakoiden silmiä. Sammakot eivät huomaa ketään.", of = "f1b39c" }
+altar_description = { text = "Se on Taivaan Sammakoiden: siihen on raapittu pyöreitä silmiä kuin tähtiä.", of = "0a1479" }
 
 [frogs.words]
 silent = { text = "Taivaan Sammakot eivät vastaa", of = "17dafe" }

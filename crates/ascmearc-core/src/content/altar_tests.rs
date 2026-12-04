@@ -2,7 +2,7 @@
 //! each altar its record (side, church, home) and its glow, and the loader refuses what does not
 //! hold together, a bare altar in shipped content among it.
 
-use super::{Altar, AltarWeights, Content, ContentFiles};
+use super::{Altar, AltarKindId, AltarWeights, Content, ContentFiles, pick_altar, table_total};
 use crate::alignment::Alignment;
 use crate::geom::Pos;
 use crate::test_support::builtin;
@@ -13,31 +13,86 @@ fn the_kinds_and_weights_load() {
     let altars = content.altars();
     assert_eq!(altars.terrain, content.terrain_id("altar"));
     assert_eq!(altars.spent, content.terrain_id("spent_altar"));
-    assert_eq!(altars.weights, AltarWeights::default());
-    let names: Vec<&str> = (Alignment::ALL.iter())
-        .map(|&s| altars.kind(s).name.as_str())
+    // Five hallowed to six unhallowed to two crude, no old: the faiths of each kind.
+    let w = altars.weights;
+    assert_eq!((w.good, w.evil, w.crude, w.unaligned), (5, 6, 2, 0));
+    let names: Vec<&str> = (AltarKindId::ALL.iter())
+        .map(|&k| altars.kind(k).name.as_str())
         .collect();
-    assert_eq!(names, ["hallowed altar", "old altar", "unhallowed altar"]);
     assert_eq!(
-        altars.kind(Alignment::Good).glow,
+        names,
+        [
+            "hallowed altar",
+            "old altar",
+            "unhallowed altar",
+            "crude altar"
+        ]
+    );
+    assert_eq!(
+        altars.kind(AltarKindId::Good).glow,
         content.light_id("altar_good")
     );
     assert_eq!(
-        altars.kind(Alignment::Evil).glow,
+        altars.kind(AltarKindId::Evil).glow,
         content.light_id("altar_evil")
     );
-    // One good to two unaligned to one evil: a roll of four read in that order.
-    let w = AltarWeights::default();
-    let sides: Vec<Alignment> = (0..4).map(|r| w.pick(r)).collect();
-    use Alignment::*;
-    assert_eq!(sides, [Good, Neutral, Neutral, Evil]);
-    assert_eq!(w.only(), None);
-    let old = AltarWeights {
+    use crate::content::Face;
+    let faces: Vec<Option<Face>> = (AltarKindId::ALL.iter())
+        .map(|&k| altars.kind(k).face)
+        .collect();
+    assert_eq!(
+        faces,
+        [Some(Face::Holy), None, Some(Face::Dark), Some(Face::Dark)]
+    );
+}
+
+/// The table a generated altar is drawn from: every faith once by default, each as likely; a
+/// dungeon level's `altar_faith` alone in its kind; an old altar its kind's only entry; one roll
+/// read in the table's order.
+#[test]
+fn the_altar_table_draws_a_kind_then_a_faith() {
+    let content = builtin();
+    let defaults = content.altar_table(&content.altars().weights, None);
+    assert_eq!(defaults.len(), 13);
+    assert!(
+        defaults.iter().all(|&(_, w)| w == defaults[0].1),
+        "{defaults:?}"
+    );
+    for (id, _) in content.faiths().list() {
+        assert!(defaults.iter().any(|(a, _)| *a == content.faith_altar(id)));
+    }
+    let faith = |id: &str| content.faiths().id(id).expect("faith");
+    // Half old, half the six wicked faiths; the Dark alone where it is fixed.
+    let half = AltarWeights {
         good: 0,
         unaligned: 1,
-        evil: 0,
+        evil: 1,
+        crude: 0,
     };
-    assert_eq!(old.only(), Some(Neutral));
+    let table = content.altar_table(&half, None);
+    assert_eq!(table.len(), 7);
+    let old = table[0];
+    assert_eq!(old.0, Altar::of(Alignment::Neutral));
+    assert_eq!(old.1 * 2, table_total(&table));
+    let table = content.altar_table(&half, Some(faith("dark")));
+    assert_eq!(
+        table,
+        vec![
+            (Altar::of(Alignment::Neutral), 1),
+            (content.faith_altar(faith("dark")), 1)
+        ]
+    );
+    assert_eq!(pick_altar(&table, 0), Some(Altar::of(Alignment::Neutral)));
+    assert_eq!(
+        pick_altar(&table, 1),
+        Some(content.faith_altar(faith("dark")))
+    );
+    // A crude altar is the Big Ones' or the Frogs', of no side.
+    let big = content.faith_altar(faith("big_ones"));
+    assert_eq!(
+        (big.side, big.kind()),
+        (Alignment::Neutral, AltarKindId::Crude)
+    );
 }
 
 /// The built-in content with a level `t` of `legend` lines over a row of three altars and a
@@ -58,7 +113,7 @@ fn a_legend_and_an_altar_room_give_each_altar_its_record_and_glow() {
         "\"A\" = { terrain = \"altar\", faith = \"mynster\", home = true }\n\
          \"B\" = { terrain = \"spent_altar\", faith = \"dark\" }\n\
          \"C\" = \"altar\"",
-        "[[room]]\neffect = \"altar\"\narea = [3, 0, 6, 3]\nside = \"evil\"\n",
+        "[[room]]\neffect = \"altar\"\narea = [3, 0, 6, 3]\nfaith = \"howl\"\n",
     )
     .expect("loads");
     let level = content.level("t").expect("t");
@@ -80,10 +135,10 @@ fn a_legend_and_an_altar_room_give_each_altar_its_record_and_glow() {
             home: false
         })
     );
-    // The room's altar takes the room's side; the room keeps none.
-    assert_eq!(at(3), Some(Altar::of(Alignment::Evil)));
+    // The room's altar takes the room's faith; the room keeps no side.
+    assert_eq!(at(3), faith("howl").map(|f| content.faith_altar(f)));
     assert!(level.rooms.iter().all(|r| r.side.is_none()));
-    // The Mynster's glow on its altar, none on the spent one, the unhallowed red on the room's.
+    // The Mynster's glow on its altar, none on the spent one, the Howl's red on the room's.
     assert_eq!(
         level.lights.get(&Pos::new(1, 1)).copied(),
         content.light_id("altar_good")
@@ -136,9 +191,19 @@ fn altars_that_do_not_hold_together_are_refused() {
     let floor = "\"B\" = \"floor\"\n\"C\" = \"floor\"";
     let cases = [
         (
-            "\"A\" = { terrain = \"altar\", faith = \"frogs\" }",
+            "\"A\" = { terrain = \"altar\", side = \"good\" }",
             "",
-            "has no side",
+            "names its `faith`",
+        ),
+        (
+            "\"A\" = \"altar\"",
+            "[[room]]\neffect = \"altar\"\narea = [0, 0, 6, 3]\nside = \"evil\"\n",
+            "names its `faith`",
+        ),
+        (
+            "\"A\" = { terrain = \"altar\", faith = \"frogs\", side = \"good\" }",
+            "",
+            "is not of the `side` given",
         ),
         (
             "\"A\" = { terrain = \"altar\", faith = \"dark\", side = \"good\" }",
@@ -184,7 +249,7 @@ fn altars_that_do_not_hold_together_are_refused() {
 }
 
 #[test]
-fn a_dungeons_altar_church_must_be_of_a_side_it_draws() {
+fn a_dungeons_altar_faith_must_be_of_a_kind_it_draws() {
     let mut files = ContentFiles::builtin();
     let path = "campaigns/ascmearc/data/dungeons/fennmynster.toml";
     let text = include_str!("../../../../assets/campaigns/ascmearc/data/dungeons/fennmynster.toml");
@@ -192,5 +257,5 @@ fn a_dungeons_altar_church_must_be_of_a_side_it_draws() {
     assert_ne!(edited, text);
     files.insert(path, &edited);
     let err = Content::load(&files).expect_err("refused").to_string();
-    assert!(err.contains("no altar of its side is drawn here"), "{err}");
+    assert!(err.contains("no altar of its kind is drawn here"), "{err}");
 }

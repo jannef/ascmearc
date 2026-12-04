@@ -1,7 +1,7 @@
 //! Praying at an altar (`docs/dev/faith.md` "Praying at an altar"; the design
-//! `docs/design/prayer-streamlined.md` §2.2, §2.4): the Faith group's Pray on or beside an altar
-//! prays at it. What happens is the **relation** between the player's faith's side and the
-//! altar's ([`Content::altar_relation`]):
+//! `docs/design/prayer-streamlined.md` §2.2, §2.4, narrowed by #2808): the Faith group's Pray on
+//! or beside an altar prays at it. What happens is the **relation** between the player's faith
+//! and the altar's ([`Content::altar_relation`]):
 //!
 //! - **Where**: the altar with a record the player stands on, else the first around them in
 //!   [`Dir::ALL`] order, living or spent ([`World::prayer_altar`]). An altar with no record (a
@@ -9,16 +9,18 @@
 //! - **Spent**: refused, taking no time ("Whatever listened here has stopped.").
 //! - **Old** (the gamble, `world/fixtures/pray.rs`): open to everyone, faith or none.
 //! - **Every living altar** asks a faith whose god answers: refused without one, or with one
-//!   that answers nothing (the Frogs Beyond), and while a status blocks casting.
-//! - **Own** (an altar of the player's side, their church's home altar no different): the plain
-//!   prayer (`pray.rs`) to their own god, in their faith's words and face, its standing asked,
-//!   at the place's share of the price (`prayer.toml`'s `[place] own`, [`Content::altar_price`]).
-//! - **Plain** (a faith of no side, the Big Ones, at any living altar): the prayer to their own
-//!   god in the altar's face, its standing asked, at the whole price.
-//! - **Sacrifice** (`sacrifice.rs`): at an own or a plain altar, first of all, while something
-//!   the god takes lies on the altar: the offering, not the prayer.
-//! - **Worship** (`worship.rs`): at an own or a plain altar, a prayer with nothing to answer, or
-//!   one the god does not hear, is worship.
+//!   that answers nothing (the Frogs Beyond, at their own altar too), and while a status blocks
+//!   casting.
+//! - **Own** (an altar of the player's own faith, their church's home altar no different): the
+//!   plain prayer (`pray.rs`) to their own god, in their faith's words and face (a faith with no
+//!   face, the Big Ones: the altar kind's), its standing asked, at the place's share of the price
+//!   ([`Content::altar_price`]: `prayer.toml`'s `[place] own`, the whole for the Big Ones).
+//! - **Other** (another faith's living altar that is not heresy): refused, no time ("This is not
+//!   your god's altar.").
+//! - **Sacrifice** (`sacrifice.rs`): at their own altar, first of all, while something the god
+//!   takes lies on the altar: the offering, not the prayer.
+//! - **Worship** (`worship.rs`): at their own altar, a prayer with nothing to answer, or one the
+//!   god does not hear, is worship.
 //! - **Heresy** (an altar of the other side): `heresy.rs`, whatever the standing and whatever
 //!   ails the player.
 //!
@@ -76,27 +78,21 @@ impl World {
         };
         let hearer = match relation {
             Relation::Heresy => return self.heresy(faith, altar, events),
-            Relation::Own => {
-                let Some(face) = self.state.player().prayer_face(&content) else {
-                    return Spent::Nothing;
-                };
-                Hearer {
-                    words: Some(faith),
-                    face,
-                    asks: Some(faith),
-                    percent: content.altar_price(relation),
-                    worships: true,
-                }
+            Relation::Other => {
+                self.say(msg::fixtures::ALTAR_NOT_YOURS);
+                return Spent::Nothing;
             }
-            Relation::Plain => {
-                let Some(face) = content.altar_face(&altar) else {
+            Relation::Own => {
+                let face = (self.state.player().prayer_face(&content))
+                    .or_else(|| content.altar_face(&altar));
+                let Some(face) = face else {
                     return Spent::Nothing;
                 };
                 Hearer {
                     words: Some(faith),
                     face,
                     asks: Some(faith),
-                    percent: content.altar_price(relation),
+                    percent: content.altar_price(faith, relation),
                     worships: true,
                 }
             }

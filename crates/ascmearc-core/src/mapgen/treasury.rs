@@ -218,7 +218,7 @@ pub(super) fn stamp(canvas: &mut Canvas, rng: &mut Rng, effect: RoomEffectId) ->
     if reached.is_some() {
         room.breach = Some(door);
     }
-    if !super::special::make(canvas, room) {
+    if !super::special::make(canvas, room, None) {
         return false;
     }
     for y in at.y..at.y + h {

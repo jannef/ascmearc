@@ -6,6 +6,7 @@ description = "The humans' church of the Light: mercy, burial, and the sick, and
 face = "holy"
 glow = "altar_good"
 altar_description = "It is the Mynster's: a lamp burns before it."
+altar_weight = 1
 
 [faith.words]
 unheard = "You pray, but the Light does not know you."

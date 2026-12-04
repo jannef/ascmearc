@@ -103,8 +103,9 @@ Each people's own faith, and the other churches that may take one of them in:
 
 {{#include generated/race-faiths.md}}
 
-The faiths, who answers each, and which [altars](altars-forges-springs.md#altars) are its own:
-a goodly faith's are the hallowed altars, a wicked faith's the unhallowed ones.
+The faiths, who answers each, and the kind of its [altars](altars-forges-springs.md#altars):
+a goodly faith's are hallowed, a wicked faith's unhallowed, and a faith of no side's crude. You
+pray only at your own faith's altars.
 
 {{#include generated/faiths.md}}
 

@@ -61,9 +61,14 @@ pub(super) fn at(altar: &str, faith: &str, piety: i32) -> World {
     world_of(ContentFiles::builtin(), altar, faith, piety)
 }
 
-/// An altar of `side`, unnamed.
+/// An altar of `side`, unnamed (`unaligned`: an old altar).
 pub(super) fn side(side: &str) -> String {
     format!("{{ terrain = \"altar\", side = \"{side}\" }}")
+}
+
+/// An altar of faith `faith` (#2808: a prayer is answered only at one's own faith's).
+pub(super) fn own(faith: &str) -> String {
+    format!("{{ terrain = \"altar\", faith = \"{faith}\" }}")
 }
 
 pub(super) fn piety(w: &World) -> i32 {
@@ -125,7 +130,7 @@ pub(super) fn strain(w: &mut World, value: u16) {
 
 #[test]
 fn coin_on_your_altar_is_taken_and_buys_piety_at_face_value() {
-    let mut w = at(&side("good"), "mynster", 0);
+    let mut w = at(&own("mynster"), "mynster", 0);
     let gold = rules(&w).gold as i32;
     assert_eq!(gold, 10, "from the file");
     lay(&mut w, &[("gold_coin", 500)]);
@@ -137,7 +142,7 @@ fn coin_on_your_altar_is_taken_and_buys_piety_at_face_value() {
     assert_eq!(w.state.progress.worship, None);
     assert_eq!(w.state.progress.prayer, None, "no strain added");
     // A smaller one, in the dark's words: 49 gold buys 4.
-    let mut w = at(&side("evil"), "howl", 0);
+    let mut w = at(&own("howl"), "howl", 0);
     lay(&mut w, &[("gold_coin", 49)]);
     pray(&mut w);
     assert!(said(&w, "The dark takes what you brought."));
@@ -147,7 +152,7 @@ fn coin_on_your_altar_is_taken_and_buys_piety_at_face_value() {
 
 #[test]
 fn copper_counts_at_its_rate_not_its_shop_value() {
-    let mut w = at(&side("good"), "mynster", 0);
+    let mut w = at(&own("mynster"), "mynster", 0);
     let copper = stack(&w, "copper_coin", 100);
     assert_eq!(copper.value(&w.content), 0, "worth nothing to a shop");
     let per = rules(&w).coins[&copper.object];
@@ -157,7 +162,7 @@ fn copper_counts_at_its_rate_not_its_shop_value() {
     assert!(on_altar(&w).is_empty());
     assert_eq!(piety(&w), 1, "100 copper is 10 gold, a point");
     // 99 copper and 1 gold: 10.9 gold, still a point.
-    let mut w = at(&side("good"), "mynster", 0);
+    let mut w = at(&own("mynster"), "mynster", 0);
     lay(&mut w, &[("copper_coin", 99), ("gold_coin", 1)]);
     pray(&mut w);
     assert_eq!(piety(&w), 1);
@@ -165,7 +170,7 @@ fn copper_counts_at_its_rate_not_its_shop_value() {
 
 #[test]
 fn an_offering_comes_before_the_prayer_and_the_worship() {
-    let mut w = at(&side("good"), "mynster", 0);
+    let mut w = at(&own("mynster"), "mynster", 0);
     hurt(&mut w);
     lay(&mut w, &[("gold_coin", 100)]);
     pray(&mut w);
@@ -180,7 +185,7 @@ fn an_offering_comes_before_the_prayer_and_the_worship() {
 #[test]
 fn a_thing_by_its_class_at_its_value_and_a_faiths_row_over_its_sides() {
     // The Spark takes worked steel: a long sword at its value.
-    let mut w = at(&side("good"), "spark", 0);
+    let mut w = at(&own("spark"), "spark", 0);
     let sword = stack(&w, "long_sword", 1);
     let value = sword.value(&w.content) as i32;
     lay_stacks(&mut w, vec![sword]);
@@ -188,14 +193,14 @@ fn a_thing_by_its_class_at_its_value_and_a_faiths_row_over_its_sides() {
     assert!(on_altar(&w).is_empty());
     assert_eq!(piety(&w), value / 10);
     // The Hearth takes food at 200 percent.
-    let mut w = at(&side("good"), "hearth", 0);
+    let mut w = at(&own("hearth"), "hearth", 0);
     let apples = stack(&w, "apple", 50);
     let value = apples.value(&w.content) as i32;
     lay_stacks(&mut w, vec![apples]);
     pray(&mut w);
     assert_eq!(piety(&w), value * 2 / 10);
     // The Reckoner's coin row, 200, over the wicked base's 100.
-    let mut w = at(&side("evil"), "reckoner", 0);
+    let mut w = at(&own("reckoner"), "reckoner", 0);
     lay(&mut w, &[("gold_coin", 100)]);
     pray(&mut w);
     assert_eq!(piety(&w), 20);
@@ -210,14 +215,14 @@ fn a_thing_by_its_class_at_its_value_and_a_faiths_row_over_its_sides() {
 #[test]
 fn what_your_god_does_not_want_stays_where_it_lies() {
     // Gold and a sword at the Mynster's: the gold taken, the sword left, with a line.
-    let mut w = at(&side("good"), "mynster", 0);
+    let mut w = at(&own("mynster"), "mynster", 0);
     lay(&mut w, &[("long_sword", 1), ("gold_coin", 100)]);
     pray(&mut w);
     assert_eq!(on_altar(&w), ["long_sword"]);
     assert!(said(&w, "Some of it lies untouched."));
     assert_eq!(piety(&w), 10);
     // Only the sword: no offering, the worship goes ahead, the sword untouched.
-    let mut w = at(&side("good"), "mynster", 0);
+    let mut w = at(&own("mynster"), "mynster", 0);
     lay(&mut w, &[("long_sword", 1)]);
     pray(&mut w);
     assert_eq!(on_altar(&w), ["long_sword"]);
@@ -228,7 +233,7 @@ fn what_your_god_does_not_want_stays_where_it_lies() {
 #[test]
 fn a_unique_and_a_quests_thing_are_never_taken() {
     // A unique sword at the Spark's, beside gold.
-    let mut w = at(&side("good"), "spark", 0);
+    let mut w = at(&own("spark"), "spark", 0);
     let unique = w
         .content
         .unique("widowmaker")
@@ -242,7 +247,7 @@ fn a_unique_and_a_quests_thing_are_never_taken() {
     assert!(w.state.current().objects_at(ALTAR)[0].is_unique());
     assert_eq!(piety(&w), 10, "the gold alone");
     // A thing a quest asks for, at a god that takes its kind of thing.
-    let probe = at(&side("good"), "mynster", 0);
+    let probe = at(&own("mynster"), "mynster", 0);
     let quest = *probe
         .quest_objects()
         .iter()
@@ -255,7 +260,7 @@ fn a_unique_and_a_quests_thing_are_never_taken() {
         "offerings = [{ class = \"potions\" }, { class = \"light_sources\" }]",
         &format!("offerings = [{{ object = \"{id}\" }}]"),
     );
-    let mut w = world_of(files, &side("good"), "mynster", 0);
+    let mut w = world_of(files, &own("mynster"), "mynster", 0);
     assert!(w.quest_objects().contains(&quest));
     lay_stacks(&mut w, vec![Stack::new(quest, 1)]);
     pray(&mut w);
@@ -266,20 +271,20 @@ fn a_unique_and_a_quests_thing_are_never_taken() {
 #[test]
 fn an_offering_eases_the_strain_and_stops_at_the_ends() {
     // 1000 gold: 100 piety, 100 strain eased.
-    let mut w = at(&side("good"), "mynster", 0);
+    let mut w = at(&own("mynster"), "mynster", 0);
     strain(&mut w, 300);
     lay(&mut w, &[("gold_coin", 1000)]);
     pray(&mut w);
     assert_eq!(piety(&w), 100);
     assert_eq!(w.strain_now(), 200);
     // Never below 0.
-    let mut w = at(&side("good"), "mynster", 0);
+    let mut w = at(&own("mynster"), "mynster", 0);
     strain(&mut w, 50);
     lay(&mut w, &[("gold_coin", 1000)]);
     pray(&mut w);
     assert_eq!(w.strain_now(), 0);
     // Piety never past the normal range.
-    let mut w = at(&side("good"), "mynster", 990);
+    let mut w = at(&own("mynster"), "mynster", 990);
     lay(&mut w, &[("gold_coin", 1000)]);
     pray(&mut w);
     assert_eq!(piety(&w), 1000);
@@ -287,7 +292,7 @@ fn an_offering_eases_the_strain_and_stops_at_the_ends() {
 
 #[test]
 fn a_god_that_does_not_hear_you_still_takes_your_offering() {
-    let mut w = at(&side("good"), "mynster", -400);
+    let mut w = at(&own("mynster"), "mynster", -400);
     lay(&mut w, &[("gold_coin", 200)]);
     pray(&mut w);
     assert!(on_altar(&w).is_empty());
@@ -297,7 +302,7 @@ fn a_god_that_does_not_hear_you_still_takes_your_offering() {
 
 #[test]
 fn nothing_is_taken_at_the_other_sides_altar_or_an_old_one() {
-    let mut w = at(&side("evil"), "mynster", 400);
+    let mut w = at(&own("dark"), "mynster", 400);
     lay(&mut w, &[("gold_coin", 100)]);
     pray(&mut w);
     assert!(said(&w, "Your god sees where you kneel."), "heresy");
@@ -310,24 +315,27 @@ fn nothing_is_taken_at_the_other_sides_altar_or_an_old_one() {
 }
 
 #[test]
-fn the_big_ones_take_coin_and_food_at_either_sides_altar() {
-    for (altar, line) in [
-        ("good", "Your offering is taken."),
-        ("evil", "The dark takes what you brought."),
-    ] {
-        let mut w = at(&side(altar), "big_ones", 0);
-        lay(&mut w, &[("gold_coin", 100), ("long_sword", 1)]);
-        pray(&mut w);
-        assert!(said(&w, line), "{altar}");
-        assert_eq!(piety(&w), 10, "{altar}");
-        assert_eq!(on_altar(&w), ["long_sword"], "{altar}: no base, no steel");
-    }
+fn the_big_ones_take_coin_and_food_only_at_their_own_altar() {
+    // Their own crude altar answers in its kind's face, the dark (data/altars.toml).
+    let mut w = at(&own("big_ones"), "big_ones", 0);
+    lay(&mut w, &[("gold_coin", 100), ("long_sword", 1)]);
+    pray(&mut w);
+    assert!(said(&w, "The dark takes what you brought."));
+    assert_eq!(piety(&w), 10);
+    assert_eq!(on_altar(&w), ["long_sword"], "no base, no steel");
+    // Any other faith's altar is not theirs (#2808): nothing taken.
+    let mut w = at(&own("mynster"), "big_ones", 0);
+    lay(&mut w, &[("gold_coin", 100)]);
+    pray(&mut w);
+    assert!(said(&w, "This is not your god's altar."));
+    assert_eq!(piety(&w), 0);
+    assert_eq!(on_altar(&w), ["gold_coin"]);
 }
 
 #[test]
 fn pray_says_offerings_lie_on_the_altar() {
     let text = |w: &World| (w.perception().pray_place()).map(|m| english_of(w.content(), &m));
-    let mut w = at(&side("good"), "mynster", -15);
+    let mut w = at(&own("mynster"), "mynster", -15);
     lay(&mut w, &[("gold_coin", 5)]);
     assert_eq!(text(&w).as_deref(), Some("Offerings lie on the altar."));
     // Only what it does not take: the clause as before.
@@ -337,7 +345,7 @@ fn pray_says_offerings_lie_on_the_altar() {
 
 #[test]
 fn a_run_that_offers_saves_and_loads_the_same() {
-    let mut w = at(&side("good"), "mynster", 0);
+    let mut w = at(&own("mynster"), "mynster", 0);
     lay(&mut w, &[("gold_coin", 100), ("long_sword", 1)]);
     pray(&mut w);
     let json = serde_json::to_string(w.state()).expect("serializes");

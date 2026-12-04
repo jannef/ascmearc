@@ -203,8 +203,8 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    cloak's, is separate), and it is not in the content fingerprint.
 
    **Altar halo** (#2194; `docs/design/prayer.md` §6.1): a living altar's glyph has the same
-   halo, in its glow light's colour, so its side (hallowed gold, old grey, unhallowed red) or its
-   church reads at a glance up close, where the cast light is drowned by the player's lantern and
+   halo, in its glow light's colour, so its faith (each its own colour) or an old altar's grey
+   reads at a glance up close, where the cast light is drowned by the player's lantern and
    the terrain's own `glow` blooms every altar gold alike. `ui/altar_halo.rs::emit` (after
    `spell_glow::emit`) takes, when `Game` changes, `PerceptionView::altar_glows` (the altars in
    sight with a record, each with `Content::altar_glow`: its church's light, else its kind's),

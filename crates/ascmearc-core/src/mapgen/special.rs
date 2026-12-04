@@ -112,8 +112,8 @@ pub(super) fn suits(canvas: &Canvas, e: &RoomEffectDef, cells: usize) -> bool {
 
 /// Makes `room` special as [`pick`] decided: it covers the level when `whole`, else it is
 /// [`make`], with its side drawn first if its effect has `sides` (one more draw, only for such an
-/// effect: an altar room's by the level's altar weights, `Canvas::altar_odds`, one good to two
-/// unaligned to one evil by default; a shrine's good or evil, one to one), and
+/// effect: an altar room's altar, its kind and faith, by the level's altar weights,
+/// `Canvas::altar_odds` ([`roll_altar`]); a shrine's good or evil, one to one), and
 /// its dressing stood along its walls after if it has `dressing` (`dress.rs`; more draws, only for
 /// such an effect).
 pub(super) fn place(
@@ -133,12 +133,12 @@ pub(super) fn place(
             0 => Alignment::Good,
             _ => Alignment::Evil,
         });
-    } else if effect.sides.is_some() {
-        let (weights, _) = canvas.altar_odds;
-        room.side = Some(weights.pick(rng.below(weights.total())));
     }
+    // An altar room's altar: its kind and faith in one draw (`Content::altar_table`).
+    let altar =
+        (effect.sides.is_some() && effect.shrine.is_none()).then(|| roll_altar(canvas, rng));
     let dressing = canvas.content.room_effect(room.effect).dressing;
-    if !make(canvas, room) {
+    if !make(canvas, room, altar) {
         return false;
     }
     if let Some(dressing) = dressing
@@ -151,8 +151,9 @@ pub(super) fn place(
 
 /// Makes `room` special, laying its effect's floor over the plain floor in it: unless it
 /// overlaps another special room, or creatures shun it (or it is a teeming den, a tempting hoard,
-/// or a room with secret doors) and one patrols through it. Returns whether it did.
-pub(super) fn make(canvas: &mut Canvas, mut room: SpecialRoom) -> bool {
+/// or a room with secret doors) and one patrols through it. Its altar, if its feature is one, is
+/// `altar` (an old altar without one). Returns whether it did.
+pub(super) fn make(canvas: &mut Canvas, room: SpecialRoom, altar: Option<Altar>) -> bool {
     let effect = canvas.content.room_effect(room.effect);
     let patrolled = || {
         canvas.creatures.iter().any(|c| {
@@ -198,7 +199,7 @@ pub(super) fn make(canvas: &mut Canvas, mut room: SpecialRoom) -> bool {
         canvas.set(at, terrain);
         // An altar's side is its record's, not the room's.
         let light = if Some(terrain) == canvas.content.altars().terrain {
-            let altar = generated_altar(canvas, room.side.take().unwrap_or_default());
+            let altar = altar.unwrap_or(Altar::of(Alignment::Neutral));
             canvas.altars.insert(at, altar);
             canvas.content.altar_glow(&altar)
         } else {
@@ -212,15 +213,13 @@ pub(super) fn make(canvas: &mut Canvas, mut room: SpecialRoom) -> bool {
     true
 }
 
-/// A generated altar of `side`: named for the level's `altar_faith` when that church is of its
-/// side, else unnamed.
-pub(super) fn generated_altar(canvas: &Canvas, side: Alignment) -> Altar {
-    let (_, faith) = canvas.altar_odds;
-    Altar {
-        side,
-        faith: faith.filter(|&f| canvas.content.faith(f).side == Some(side)),
-        home: false,
-    }
+/// A generated altar: its kind and faith drawn by the level's weights and `altar_faith`
+/// (`Canvas::altar_odds`, [`Content::altar_table`]), one `below(total)` from `rng`.
+pub(super) fn roll_altar(canvas: &Canvas, rng: &mut Rng) -> Altar {
+    let (weights, faith) = canvas.altar_odds;
+    let table = canvas.content.altar_table(&weights, faith);
+    let roll = rng.below(crate::content::table_total(&table));
+    crate::content::pick_altar(&table, roll).unwrap_or(Altar::of(Alignment::Neutral))
 }
 
 /// Where a room's feature goes: the cell of plain floor nearest the

@@ -228,8 +228,8 @@ ruin = [5, 70]
 vault_chance = 20
 # Chance of a door between two neighbouring rooms that have none, for loops.
 loop_chance = 20
-# Chance that the central room holds the floor's altar; its side and church are the dungeon
-# level's `altars` and `altar_faith` (dungeons.toml).
+# Chance that the central room holds the floor's altar; its kind and faith are drawn by the
+# dungeon level's `altars` and `altar_faith` (dungeons.toml).
 altar_chance = 100
 # The central room's half-height in rows, least and most (its half-width is twice that and one
 # more), and how far it may lie from the middle, in columns and rows.

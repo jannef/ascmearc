@@ -7,7 +7,7 @@
 //! gives, never below the offence's least; what Pray says.
 
 use super::sacrifice_tests::{
-    ALTAR, at, lay, lay_stacks, on_altar, piety, pray, rules, side, stack, strain, world_of,
+    ALTAR, at, lay, lay_stacks, on_altar, own, piety, pray, rules, stack, strain, world_of,
 };
 use crate::content::{ContentFiles, CreatureSpawn, OutcomeDef, OutcomeTier};
 use crate::object::Stack;
@@ -84,7 +84,7 @@ fn befell(w: &World, outcome: &OutcomeDef) -> bool {
 #[test]
 fn a_corpse_counts_by_its_creatures_level_and_a_faiths_zero_cancels_its_sides() {
     // Five kobold corpses (level 2) to the Never-Full, who takes any corpse at 200 percent.
-    let mut w = at(&side("evil"), "never_full", 0);
+    let mut w = at(&own("never_full"), "never_full", 0);
     let per = rules(&w).corpse;
     assert_eq!(per, 10, "from the file");
     let level = w
@@ -98,7 +98,7 @@ fn a_corpse_counts_by_its_creatures_level_and_a_faiths_zero_cancels_its_sides() 
     let gold = 5 * per as i32 * i32::from(level) * 2;
     assert_eq!(piety(&w), gold / 10);
     // The wicked side takes a sapient's corpse; the Reckoner's own row of 0 cancels it.
-    let mut w = at(&side("evil"), "reckoner", 0);
+    let mut w = at(&own("reckoner"), "reckoner", 0);
     let one = corpses(&w, "kobold", 1);
     lay_stacks(&mut w, one);
     pray(&mut w);
@@ -108,7 +108,7 @@ fn a_corpse_counts_by_its_creatures_level_and_a_faiths_zero_cancels_its_sides() 
         "the worship goes ahead"
     );
     // The Howl, of the same side, takes it.
-    let mut w = at(&side("evil"), "howl", 0);
+    let mut w = at(&own("howl"), "howl", 0);
     let one = corpses(&w, "kobold", 1);
     lay_stacks(&mut w, one);
     pray(&mut w);
@@ -118,7 +118,7 @@ fn a_corpse_counts_by_its_creatures_level_and_a_faiths_zero_cancels_its_sides() 
 #[test]
 fn an_ally_on_the_altar_is_slain_by_your_hand_and_leaves_no_corpse() {
     // The Howl takes any living creature at 150 percent.
-    let mut w = at(&side("evil"), "howl", 0);
+    let mut w = at(&own("howl"), "howl", 0);
     hurt_player(&mut w);
     let kobold = ally_on_the_altar(&mut w, "kobold");
     let gold_id = w.content.object_id("gold_coin").unwrap();
@@ -153,7 +153,7 @@ fn hurt_player(w: &mut World) {
 #[test]
 fn a_helpless_foe_is_taken_and_an_awake_one_is_not() {
     // The Dark takes a living sapient: a sleeping kobold.
-    let mut w = at(&side("evil"), "dark", 0);
+    let mut w = at(&own("dark"), "dark", 0);
     let kobold = on_the_altar(&mut w, "kobold");
     sleep(&mut w, kobold);
     pray(&mut w);
@@ -164,7 +164,7 @@ fn a_helpless_foe_is_taken_and_an_awake_one_is_not() {
         "no corpse"
     );
     // Awake, it is no offering: the worship goes ahead.
-    let mut w = at(&side("evil"), "dark", 0);
+    let mut w = at(&own("dark"), "dark", 0);
     let kobold = on_the_altar(&mut w, "kobold");
     pray(&mut w);
     assert!(alive(&w, kobold));
@@ -174,7 +174,7 @@ fn a_helpless_foe_is_taken_and_an_awake_one_is_not() {
 #[test]
 fn the_summoned_the_unique_and_a_god_of_the_light_leave_a_creature_be() {
     // A summoned ally is worth nothing and not taken.
-    let mut w = at(&side("evil"), "howl", 0);
+    let mut w = at(&own("howl"), "howl", 0);
     let creature = w.content.creature_id("kobold").unwrap();
     let summoned = AllySource::Summoned { spell: None };
     let kobold = w.make_ally(creature, ALTAR, summoned, None);
@@ -182,14 +182,14 @@ fn the_summoned_the_unique_and_a_god_of_the_light_leave_a_creature_be() {
     assert!(alive(&w, kobold));
     assert!(said_text(&w, "You bow to the dark."));
     // A unique, helpless, is never taken.
-    let mut w = at(&side("evil"), "howl", 0);
+    let mut w = at(&own("howl"), "howl", 0);
     let matron = on_the_altar(&mut w, "drow_matron");
     assert!(w.content.creature(w.state.actors[&matron].creature).unique);
     sleep(&mut w, matron);
     pray(&mut w);
     assert!(alive(&w, matron));
     // The Mynster takes no living thing.
-    let mut w = at(&side("good"), "mynster", 0);
+    let mut w = at(&own("mynster"), "mynster", 0);
     let kobold = ally_on_the_altar(&mut w, "kobold");
     pray(&mut w);
     assert!(alive(&w, kobold));
@@ -199,7 +199,7 @@ fn the_summoned_the_unique_and_a_god_of_the_light_leave_a_creature_be() {
 #[test]
 fn an_offence_spoils_the_offering_adds_its_strain_and_brings_wrath_once() {
     // A kobold's corpse at the Mynster's (the goodly side's offence) beside 1000 gold.
-    let mut w = at(&side("good"), "mynster", 0);
+    let mut w = at(&own("mynster"), "mynster", 0);
     let mut pile = corpses(&w, "kobold", 1);
     pile.push(stack(&w, "gold_coin", 1000));
     pile.push(stack(&w, "long_sword", 1));
@@ -218,7 +218,7 @@ fn an_offence_spoils_the_offering_adds_its_strain_and_brings_wrath_once() {
     assert!(!said_text(&w, "Your offering is taken."));
     assert!(befell(&w, &outcome), "minor at 200 strain");
     // Two offences: the gravest's strain, once.
-    let mut w = at(&side("good"), "elder_light", 0);
+    let mut w = at(&own("elder_light"), "elder_light", 0);
     let mut pile = corpses(&w, "kobold", 1);
     pile.extend(corpses(&w, "large_spider", 1));
     lay_stacks(&mut w, pile);
@@ -231,7 +231,7 @@ fn an_offence_spoils_the_offering_adds_its_strain_and_brings_wrath_once() {
 #[test]
 fn the_wraths_tier_is_the_strains_and_never_below_the_offences_least() {
     // A dragon's corpse at the Old Scales': 500 strain on 0, moderate.
-    let mut w = at(&side("evil"), "old_scales", 0);
+    let mut w = at(&own("old_scales"), "old_scales", 0);
     let gorgon = corpses(&w, "gorgon", 1);
     lay_stacks(&mut w, gorgon);
     let outcome = next_wrath(&w, OutcomeTier::Moderate);
@@ -239,7 +239,7 @@ fn the_wraths_tier_is_the_strains_and_never_below_the_offences_least() {
     assert_eq!(w.strain_now(), 500);
     assert!(befell(&w, &outcome));
     // Strain already high: the tier the strain gives, great.
-    let mut w = at(&side("evil"), "old_scales", 0);
+    let mut w = at(&own("old_scales"), "old_scales", 0);
     strain(&mut w, 200);
     let gorgon = corpses(&w, "gorgon", 1);
     lay_stacks(&mut w, gorgon);
@@ -253,7 +253,7 @@ fn the_wraths_tier_is_the_strains_and_never_below_the_offences_least() {
         "{ corpse = \"dragon\", strain = 500, least_wrath = \"moderate\" }",
         "{ corpse = \"dragon\", strain = 10, least_wrath = \"great\" }",
     );
-    let mut w = world_of(files, &side("evil"), "old_scales", 0);
+    let mut w = world_of(files, &own("old_scales"), "old_scales", 0);
     let gorgon = corpses(&w, "gorgon", 1);
     lay_stacks(&mut w, gorgon);
     let outcome = next_wrath(&w, OutcomeTier::Great);
@@ -264,7 +264,7 @@ fn the_wraths_tier_is_the_strains_and_never_below_the_offences_least() {
 
 #[test]
 fn a_living_spider_offends_the_weaver_and_its_death_counts_against_you() {
-    let mut w = at(&side("evil"), "weaver", 0);
+    let mut w = at(&own("weaver"), "weaver", 0);
     let spider = on_the_altar(&mut w, "large_spider");
     sleep(&mut w, spider);
     pray(&mut w);
@@ -278,12 +278,12 @@ fn a_living_spider_offends_the_weaver_and_its_death_counts_against_you() {
 fn pray_says_offerings_lie_for_an_offence_and_an_ally_the_god_takes() {
     let text = |w: &World| (w.perception().pray_place()).map(|m| english_of(w.content(), &m));
     // An offence reads as an offering: Pray does not tell.
-    let mut w = at(&side("evil"), "weaver", 0);
+    let mut w = at(&own("weaver"), "weaver", 0);
     let spider = corpses(&w, "large_spider", 1);
     lay_stacks(&mut w, spider);
     assert_eq!(text(&w).as_deref(), Some("Offerings lie on the altar."));
     // An ally on the Howl's altar.
-    let mut w = at(&side("evil"), "howl", 0);
+    let mut w = at(&own("howl"), "howl", 0);
     lay(&mut w, &[]);
     let before = text(&w);
     ally_on_the_altar(&mut w, "kobold");
