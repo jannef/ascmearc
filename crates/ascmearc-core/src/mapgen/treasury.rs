@@ -284,7 +284,8 @@ pub(super) fn seal(template: &mut LevelTemplate, content: &Content, pal: Palette
 
 /// Lays what every treasure room of generated level `template` of plan `plan` holds (see the
 /// module docs), the finder `visit` describes reaching its chests (none of what they hold a
-/// unique of the drop pool among `taken`).
+/// unique of the drop pool among `taken`). A hidden cave's treasure is its own step's
+/// (`hidden_cave.rs`), in its last pocket.
 pub(super) fn fill(
     template: &mut LevelTemplate,
     content: &Content,
@@ -292,59 +293,82 @@ pub(super) fn fill(
     (pal, plan): (Palette, &LevelPlan),
 ) {
     let rooms: Vec<(usize, crate::content::Treasury)> = (template.rooms.iter().enumerate())
+        .filter(|(_, r)| content.room_effect(r.effect).cave.is_none())
         .filter_map(|(i, r)| Some((i, content.room_effect(r.effect).treasure?)))
         .collect();
     if rooms.is_empty() {
         return;
     }
     let mut rng = Rng::treasure(seed, &template.id);
-    let traps: Vec<_> = (plan.traps.iter().copied())
-        .filter(|&t| content.trap(t).effect.fits_fixture())
-        .collect();
-    let shut = content.chest_terrain(ChestState::Shut);
-    let level = template.item_level;
+    let traps = fixture_traps(content, plan);
     for (i, treasure) in rooms {
         let room = template.rooms[i].clone();
-        let mut free = floor(template, &room, pal);
-        for _ in 0..treasure.chests.roll(&mut rng).max(0) {
-            let Some(shut) = shut else { break };
-            let walkable: Vec<Pos> = (room.cells().into_iter())
-                .filter(|&p| content.terrain(template.terrain[p]).walkable)
-                .collect();
-            // A chest never goes where something already lies (the level's loot): its terrain
-            // is not walkable, so the pile would lie on a wall.
-            let fits: Vec<Pos> = (free.iter().copied())
-                .filter(|p| !template.objects.contains_key(p))
-                .filter(|&p| !by_door(template, content, &room, p))
-                .filter(|&p| super::special::joined(&walkable, p))
-                .collect();
-            let Some(&at) = rng.pick(&fits) else { break };
-            let level = super::place::Level {
-                level: template,
-                content,
-            };
-            let Some(at) = super::place::blocking(&level, at, |q| fits.contains(&q)) else {
-                continue;
-            };
-            free.retain(|&p| p != at);
-            let chest = (&traps[..], visit, &mut *taken);
-            super::chest::lay(template, content, &mut rng, (at, shut), chest);
-        }
-        // Its purse, after its chests, on a fork of the stream: each heap's and each gem's cell
-        // drawn before it, on its kind's generator.
-        let spec = PurseSpec::of(content, Source::Treasury, level, Some(&treasure.purse));
-        let laid = wealth::purse_placed(content, &spec, &visit.finder, rng.fork(), |rng| {
-            rng.pick(&free).copied()
-        });
-        for (at, stack) in laid {
-            add_to_pile(template.objects.entry(at).or_default(), &[stack], content);
-        }
+        let free = floor(template, &room, pal);
+        let hoard = (&traps[..], visit, &mut *taken);
+        lay(template, content, &mut rng, (&room, free, treasure), hoard);
+    }
+}
+
+/// The branch's traps that may trap a chest.
+pub(super) fn fixture_traps(content: &Content, plan: &LevelPlan) -> Vec<crate::content::TrapId> {
+    (plan.traps.iter().copied())
+        .filter(|&t| content.trap(t).effect.fits_fixture())
+        .collect()
+}
+
+/// Lays `treasure` in `room` on the cells of `free` (the module docs' draws, from `rng`): its
+/// chests, then its purse.
+pub(super) fn lay(
+    template: &mut LevelTemplate,
+    content: &Content,
+    rng: &mut Rng,
+    (room, mut free, treasure): (&SpecialRoom, Vec<Pos>, crate::content::Treasury),
+    (traps, visit, taken): (
+        &[crate::content::TrapId],
+        &super::Visit,
+        &mut BTreeSet<String>,
+    ),
+) {
+    let shut = content.chest_terrain(ChestState::Shut);
+    let level = template.item_level;
+    for _ in 0..treasure.chests.roll(rng).max(0) {
+        let Some(shut) = shut else { break };
+        let walkable: Vec<Pos> = (room.cells().into_iter())
+            .filter(|&p| content.terrain(template.terrain[p]).walkable)
+            .collect();
+        // A chest never goes where something already lies (the level's loot): its terrain
+        // is not walkable, so the pile would lie on a wall.
+        let fits: Vec<Pos> = (free.iter().copied())
+            .filter(|p| !template.objects.contains_key(p))
+            .filter(|&p| !by_door(template, content, room, p))
+            .filter(|&p| super::special::joined(&walkable, p))
+            .collect();
+        let Some(&at) = rng.pick(&fits) else { break };
+        let level = super::place::Level {
+            level: template,
+            content,
+        };
+        let Some(at) = super::place::blocking(&level, at, |q| fits.contains(&q)) else {
+            continue;
+        };
+        free.retain(|&p| p != at);
+        let chest = (traps, visit, &mut *taken);
+        super::chest::lay(template, content, rng, (at, shut), chest);
+    }
+    // Its purse, after its chests, on a fork of the stream: each heap's and each gem's cell
+    // drawn before it, on its kind's generator.
+    let spec = PurseSpec::of(content, Source::Treasury, level, Some(&treasure.purse));
+    let laid = wealth::purse_placed(content, &spec, &visit.finder, rng.fork(), |rng| {
+        rng.pick(&free).copied()
+    });
+    for (at, stack) in laid {
+        add_to_pile(template.objects.entry(at).or_default(), &[stack], content);
     }
 }
 
 /// The plain floor cells of `room` where treasure may lie: no stairs, light, trap, lock, chest,
 /// or creature (a floor chest's mimic). In row order.
-fn floor(template: &LevelTemplate, room: &SpecialRoom, pal: Palette) -> Vec<Pos> {
+pub(super) fn floor(template: &LevelTemplate, room: &SpecialRoom, pal: Palette) -> Vec<Pos> {
     (room.cells().into_iter())
         .filter(|&p| template.terrain.get(p) == Some(&pal.floor))
         .filter(|&p| !template.stairs.iter().any(|s| s.pos == p))

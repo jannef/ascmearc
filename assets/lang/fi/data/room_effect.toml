@@ -56,6 +56,9 @@ enter = { text = "Hiilipannut pitävät nämä huoneet lämpiminä.", of = "bc00
 [heavy]
 enter = { text = "Reppusi painaa, kuin kivet vetäisivät sitä alas.", of = "3a0b65" }
 
+[hidden_cave]
+enter = { text = "Ilma ei ole täällä liikahtanut pitkiin aikoihin. Muut löysivät tämän paikan ennen sinua.", of = "2f69ff" }
+
 [hoard]
 enter = { text = "Täällä lojuu aarre vartioimatta.", of = "f5402a" }
 near = { text = "Jokin kimaltelee edessäpäin.", of = "3ab6ca" }

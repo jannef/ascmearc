@@ -36,7 +36,7 @@ branch's traps (`mapgen::hide_traps`, from the stream `traps/<level id>`, so the
 with or without them; on a plan with `no_teleport` it draws among the plan's traps without the
 teleport ones and drops any a vault laid, the level then `no_teleport` too, `world/fixtures/seal.rs`), then a few of its doors (`mapgen::hide_secrets`, secret doors, from the
 stream `secrets/<level id>`, only where `connect::validate` still reaches the stairs and every key
-without them; `docs/dev/searching.md`). On about one `caves` floor in six a pool has a deep middle (`mapgen/deep.rs`, #1020: stream `deep_water/<level id>`, `Rng::deep_water`, drawn once the cave is built and before `build_walls`, so a floor without it is exactly its old self; a blob of 40 to 70 free floor cells becomes water, those with all eight neighbours in it `deep_water`; kept off creature routes and special rooms, and undone if it would cut any walkable cell off). Rooms floors, vaults, special rooms and hand-made levels never have it. A plan's **`walls`** (a terrain id, `content/dungeon.rs::DungeonDef::check_walls` at load: solid, opaque, never breaking or burning; refused beside `ores` or a favoured sealed room, and every sealed room is added to its `banned`) replaces the palette's `wall` in `generate_for`, as `tower::palette` replaces a tower's (and, once the walls are built, every cell of the plain `wall` a vault stamped), and such a floor gets no veins (docs/design/level-generators.md §5.1; tests `content/seal_tests.rs`). Last of all, after `animated::arm`, a branch floor may get **ore veins** (`mapgen/vein.rs`, #1390; tests `mapgen/vein_tests.rs`): stream `veins/<level id>` (`Rng::veins`), so every other step draws as before; draws: `[veins] chance` of `data/mining.toml`, the count, then per vein its ore (`MiningRules::vein_table` at `Content::floor_danger(id, visit.player_level)` with the branch's `ores`, `pick_weighted`), a start among the `pal.wall` cells, its size, and its growth (a random cell of it, a random cardinal) over `wall` and `void` cells alike, never a stamped cell, the edge, a secret door's cell, or a special room's box grown by one. Only rock changes (`veins_change_only_rock`); veins are the same with secret doors or without (a secret door is no rock either way). The vein terrains are made at load (`content/mining.rs::add_vein_terrain`, `docs/dev/digging.md`); `ascii` draws them `V`. The insta snapshots in
+without them; `docs/dev/searching.md`). On about one `caves` floor in six a pool has a deep middle (`mapgen/deep.rs`, #1020: stream `deep_water/<level id>`, `Rng::deep_water`, drawn once the cave is built and before `build_walls`, so a floor without it is exactly its old self; a blob of 40 to 70 free floor cells becomes water, those with all eight neighbours in it `deep_water`; kept off creature routes and special rooms, and undone if it would cut any walkable cell off). Rooms floors, vaults, special rooms and hand-made levels never have it. A plan's **`walls`** (a terrain id, `content/dungeon.rs::DungeonDef::check_walls` at load: solid, opaque, never breaking or burning; refused beside `ores` or a favoured sealed room, and every sealed room is added to its `banned`) replaces the palette's `wall` in `generate_for`, as `tower::palette` replaces a tower's (and, once the walls are built, every cell of the plain `wall` a vault stamped), and such a floor gets no veins (docs/design/level-generators.md §5.1; tests `content/seal_tests.rs`). Last of all, after `animated::arm`, a branch floor may get **ore veins** (`mapgen/vein.rs`, #1390; tests `mapgen/vein_tests.rs`): stream `veins/<level id>` (`Rng::veins`), so every other step draws as before; draws: `[veins] chance` of `data/mining.toml`, the count, then per vein its ore (`MiningRules::vein_table` at `Content::floor_danger(id, visit.player_level)` with the branch's `ores`, `pick_weighted`), a start among the `pal.wall` cells, its size, and its growth (a random cell of it, a random cardinal) over `wall` and `void` cells alike, never a stamped cell, the edge, a secret door's cell, or a special room's box grown by one (a hidden cave's breach only: its walls may hold ore, and after the floor's own veins each hidden cave gets one vein led along the main cave's wall beside its breach and its own richer veins in its walls; "Hidden caves" below). Only rock changes (`veins_change_only_rock`); veins are the same with secret doors or without (a secret door is no rock either way). The vein terrains are made at load (`content/mining.rs::add_vein_terrain`, `docs/dev/digging.md`); `ascii` draws them `V`. The insta snapshots in
 `src/mapgen/snapshots/` and `src/mapgen/local/snapshots/` flag any change in the generator's
 layout: review the maps in the diff, then accept them deliberately. They hold the terrain and
 stairs (with locks, secret doors, veins, special rooms, shops, and named places; a local area its
@@ -221,8 +221,42 @@ update cost a logarithm of the area). Every piece is then joined to the largest 
 `connect::cheapest_path` (`caves::join_pieces`, no draws), and the steps after are the
 automata's, but that the stairs go on dead ends (a free floor cell with one passable neighbour
 of eight) where the automata want a roomy 3×3 (`caves::place_stairs` takes the spot test; the
-tunnels pass `is_open_area`). The grid is the growth's own, so D2's hidden-cave pockets can grow
-with it. Shown on the showcase's Depths 5; no branch of the game uses it yet.
+tunnels pass `is_open_area`). The grid is the growth's own, so the hidden caves' pockets grow
+with it on a small grid round their start. Shown on the showcase's Depths 5; no branch of the
+game uses it yet.
+
+**Hidden caves** (#2688, D2 of docs/design/level-generators.md §4; `mapgen/hidden_cave.rs`, tests
+`mapgen/hidden_cave_tests.rs`): small caves sealed in the rock of a `caves`, `tunnels`, or `mines`
+floor, each a sealed special room of the effect with a `cave` (`hidden_cave`,
+`room_effects/300-hidden_cave.toml`, `sealed = "dig"`, never drawn for a room: `special::draw`
+skips it) whose cells are its floor and the walls round it, its `breach` the one thin wall. The
+kind's `hidden_caves = { chance, count, size, system, tip_weight, dead }` (`content::HiddenCaves`,
+in `data/generators.toml`; a branch that gives the table gives it whole; none on a floor with
+`walls`). Placed right after `connect::validate` (and the hidden location) from the stream
+`hidden_caves/<level id>`, so a floor without them is exactly its old self: the chance, the count,
+then per cave up to six starts, each a draw among the deep rock (`depth`: Chebyshev distance by a
+flood from every cell that is not the palette's rock or wall, the edge, a stamped cell, a special
+room's or shop's cell, a hidden way; at least 3, in a stretch of such rock as big as the least
+size), the size, and a pocket grown by `growth::grow` through deep rock (two cells of rock kept
+from open ground); then the arm, a breadth-first walk (no draw) from the pocket through rock at
+least 2 deep to the nearest cell with, straight on, one rock cell (the breach) and a cell
+reached from the `<` (walkable, no staircase, hidden way, vault, room, or shop), at most 24
+steps; with `system` percent one to three more pockets, each from the deepest rock two beyond the
+last pocket (a draw), joined by the one-cell squeeze between and kept a cell from the rest. A
+start that fails is given up; one too short ends a chain. Carving lays the floor, walls the rock
+round it, lays `cave.fungus` percent of its floor as glowing fungus and `cave.crystals` light
+crystals on dead ends that cut nothing; then the floor is validated again (a failure keeps none).
+Later steps: `population.rs` leaves the caves' floor out of its count and every sealed room out of
+its cells; `place_loot`'s floor loot keeps out; `hidden_cave::fill_loot` (the loot stream, after
+`room_loot::fill`: per pocket `cave.finds` vault-cell finds, the first pocket's `magic`, the
+further ones' `rare`); `fill_dead` (this step's stream, after the population: per cave
+`dwellers.count`, each by weight among the effect's `dwellers.types`, or the branch's
+`hidden_caves.dead`, at or under `Content::floor_danger`, no uniques, on a free floor cell, no
+route); `treasury::fill` skips them and `fill_treasure` (this step's stream, after it) lays the
+effect's `treasure` in the last pocket of a chain only (`treasury::lay`); the veins (`vein.rs`,
+above). `connect::validate` lets the effect's dwellers go unreached as it lets a sealed room's
+mimic. Fyrdelf's hidden caves hold duergar skeletons (`dead`). A snapshot of a chain:
+`mapgen/snapshots/ascmearc_core__mapgen__hidden_cave_tests__hidden_cave_100x40.snap`.
 
 **Tunnels** (#1835; `mapgen/tunnels/mod.rs`, `GeneratorKind::Tunnels`): caverns joined by narrow
 tunnels, between `rooms` and `caves`, for floors where open caves would give archers too long a

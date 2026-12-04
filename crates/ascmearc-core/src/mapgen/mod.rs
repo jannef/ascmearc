@@ -45,6 +45,7 @@ mod den;
 mod dress;
 mod growth;
 mod hidden;
+mod hidden_cave;
 mod hoard;
 mod leavings;
 pub mod local;
@@ -781,6 +782,9 @@ fn generate_counting(
                 .is_none_or(|h| hidden::place(t, content, (seed, pal), h, &canvas.stamped))
         };
         if connect::validate(&template, content).is_ok() && hides(&mut template) {
+            // From its own stream, so a floor without them is exactly its old self.
+            let mut hollows =
+                hidden_cave::place(&mut template, content, (seed, pal), plan, &canvas.stamped);
             treasury::seal(&mut template, content, pal);
             hide_traps(&mut template, content, pal, seed, plan);
             hide_secrets(&mut template, content, seed, plan, &canvas.stamped);
@@ -819,6 +823,11 @@ fn generate_counting(
             }
             population::leave_unborne(&mut template, content, &monsters);
             room_loot::fill(&mut template, content, pal, &mut loot);
+            if let Some(hollows) = &mut hollows {
+                hidden_cave::fill_loot(&mut template, content, hollows, (&mut loot, visit));
+                let danger = content.floor_danger(id, visit.player_level);
+                hidden_cave::fill_dead(&mut template, content, hollows, danger);
+            }
             let taken = &mut loot.taken;
             chest::fill_vaults(&mut template, content, (seed, visit), taken);
             chest::fill(
@@ -829,6 +838,10 @@ fn generate_counting(
                 &canvas.stamped,
             );
             treasury::fill(&mut template, content, (seed, visit, taken), (pal, plan));
+            if let Some(hollows) = &mut hollows {
+                let fill = (visit, &mut *taken);
+                hidden_cave::fill_treasure(&mut template, content, hollows, fill, (pal, plan));
+            }
             crate::gear::arm(&mut template, content, seed);
             crate::animated::arm(&mut template, content, seed);
             // Last, from its own stream: only walls change (`vein.rs`).
@@ -838,7 +851,7 @@ fn generate_counting(
                 content,
                 (seed, pal),
                 (plan, danger),
-                &canvas.stamped,
+                (&canvas.stamped, hollows.as_ref()),
             );
             return Ok(template);
         }
@@ -1092,10 +1105,15 @@ pub(crate) fn place_loot(
     let spec =
         Spec::new(Origin::Floor, level).count(u32::try_from(rng.range(fewest, most)).unwrap_or(0));
     let count = loot::count(content, &spec, &visit.finder, rng);
+    // A hidden cave's floor holds its own finds (`hidden_cave.rs`).
+    let hidden: Vec<&SpecialRoom> = (template.rooms.iter())
+        .filter(|r| content.room_effect(r.effect).cave.is_some())
+        .collect();
     let mut free: Vec<Pos> = (template.terrain.iter())
         .map(|(p, _)| p)
         .filter(|&p| {
             template.terrain[p] == floor.terrain
+                && !hidden.iter().any(|r| r.contains(p))
                 && !template.objects.contains_key(&p)
                 && !template.lights.contains_key(&p)
                 && !template.stairs.iter().any(|s| s.pos == p)
@@ -1225,6 +1243,10 @@ mod fyrdelf_tests;
 mod growth_tests;
 #[cfg(test)]
 mod hellegeat_tests;
+#[cfg(test)]
+mod hidden_cave_tests;
+#[cfg(test)]
+pub(crate) use hidden_cave_tests::fixture as hidden_cave_fixture;
 #[cfg(test)]
 mod homes_tests;
 #[cfg(test)]
