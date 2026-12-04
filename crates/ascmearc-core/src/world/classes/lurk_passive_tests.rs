@@ -251,3 +251,49 @@ fn lurk_is_no_ability_no_action_and_no_status() {
         .collect();
     assert!(!names.iter().any(|n| n.contains("Lurk")), "{names:?}");
 }
+
+/// The turn of the last lurk blow is not saved (`World::lurk_turn`): a save falls between two
+/// of the thief's actions, so a run saved and loaded after every action, the lurk blow among
+/// them, is the run played straight through.
+#[test]
+fn a_run_saved_and_loaded_after_every_action_keeps_step_with_one_played_through() {
+    let spec: crate::character::CharacterSpec = "human,male,thief".parse().expect("a character");
+    let start = || {
+        World::start_run(
+            crate::test_support::CONTENT.clone(),
+            "arena",
+            Some(1),
+            Some(&spec),
+            None,
+            true,
+        )
+        .expect("world")
+    };
+    let (mut straight, mut saved) = (start(), start());
+    let player = straight.state.player;
+    let actions =
+        parse_actions("xp:20000 levelup:auto move:NE*8 wait*17 search:3").expect("actions");
+    for action in &actions {
+        straight.apply(action);
+        saved.apply(action);
+        let content = saved.content.clone();
+        saved = crate::save::decode(&crate::save::encode(&saved), content).expect("loads");
+        assert_eq!(saved.state_hash(), straight.state_hash(), "after {action}");
+    }
+    assert!(
+        (straight.sneak_log.iter()).any(|&(by, _, sneak)| by == player && sneak),
+        "a lurk blow was struck"
+    );
+}
+
+#[test]
+fn none_while_the_thief_is_stunned() {
+    // Flat-footed (Stunned), the thief strikes nothing out of their turn (`surprise.rs`).
+    let mut w = world(true);
+    let player = w.state.player;
+    let a = kobolds(&w)[0];
+    run_and_reset(&mut w, "wait");
+    let stunned = w.content.status_id("stunned").expect("stunned");
+    w.afflict(player, stunned, 1, None, &mut Vec::new());
+    assert!(!struck(&step_to(&mut w, a, Pos::new(2, 1)), player, a));
+}
