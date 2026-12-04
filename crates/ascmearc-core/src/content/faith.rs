@@ -37,6 +37,8 @@ enum FaceSpec {
     Holy,
     /// The Dark and the powers under the hills.
     Dark,
+    /// The thing that hums at a crude altar (#2887): of no side.
+    Alien,
     /// Nothing that answers as a god does (the Frogs Beyond, the Big Ones).
     None,
 }
@@ -46,6 +48,7 @@ impl FaceSpec {
         match self {
             FaceSpec::Holy => Some(Face::Holy),
             FaceSpec::Dark => Some(Face::Dark),
+            FaceSpec::Alien => Some(Face::Alien),
             FaceSpec::None => None,
         }
     }
@@ -68,7 +71,8 @@ pub enum Listens {
 pub enum NeedsFace {
     /// A holy one (the paladin: a Light church's knight).
     Holy,
-    /// Any face but none (the priest serves a god).
+    /// A god's face, holy or dark (the priest serves a god); never none, and never the alien
+    /// face of a crude altar, which is no god a priest serves (#2887).
     Any,
 }
 
@@ -77,7 +81,7 @@ impl NeedsFace {
     pub fn allows(self, face: Option<Face>) -> bool {
         match self {
             NeedsFace::Holy => face == Some(Face::Holy),
-            NeedsFace::Any => face.is_some(),
+            NeedsFace::Any => matches!(face, Some(Face::Holy | Face::Dark)),
         }
     }
 }
@@ -369,7 +373,7 @@ impl Faiths {
                 (Some(side), _) => Some(side.side()),
                 (None, Some(Face::Holy)) => Some(Alignment::Good),
                 (None, Some(Face::Dark)) => Some(Alignment::Evil),
-                (None, None) => None,
+                (None, Some(Face::Alien) | None) => None,
             };
             defs.push(FaithDef {
                 id: spec.id,
