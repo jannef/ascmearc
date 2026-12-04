@@ -3,10 +3,10 @@
 use super::{
     AllyRules, BloodRules, CharRules, CompanionRules, Content, CravingRules, EncounterRules,
     FamiliarRules, FeintRules, FireRules, FletchRules, ForageRules, GearConditions, HerbRules,
-    HungerDef, IntimidateRules, InvestRules, LawRules, MagicWorth, MindEyesRules, MiningRules,
-    OathRules, OutcomeTable, PatronRules, PrayerRules, RangedRules, RequiredIds, RestockRules,
-    RigRules, RuinRules, SalvageRules, SearchRules, SmiteRules, StatTraining, StealRules,
-    StipendRules, SurpriseRules, SwimRules, TagDrops, TemperRules, Tuning, WebRules,
+    HungerDef, IntimidateRules, InvestRules, Lands, LawRules, MagicWorth, MindEyesRules,
+    MiningRules, OathRules, OutcomeTable, PatronRules, PrayerRules, RangedRules, RequiredIds,
+    RestockRules, RigRules, RuinRules, SalvageRules, SearchRules, SmiteRules, StatTraining,
+    StealRules, StipendRules, SurpriseRules, SwimRules, TagDrops, TemperRules, Tuning, WebRules,
 };
 
 impl Content {
@@ -78,6 +78,12 @@ impl Content {
     /// the file, when nobody forages.
     pub fn forage(&self) -> Option<&ForageRules> {
         self.forage.as_ref()
+    }
+
+    /// The lands of the local areas: each land's generator and numbers (`data/lands.toml`, else
+    /// [`Lands::default`]).
+    pub fn lands(&self) -> &Lands {
+        &self.lands
     }
 
     /// What the glowing fungus gives a gatherer (Herbalism; `data/herbs.toml`);

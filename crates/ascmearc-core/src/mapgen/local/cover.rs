@@ -10,22 +10,14 @@ use super::Setting;
 use super::land::{Claim, Land};
 use super::noise::{self, Quantiles};
 use super::reach;
-use crate::content::{Landscape, TerrainId};
+use crate::content::{LandKind, Landscape, TerrainId};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
 
-/// Permille of the land under woods, by landscape.
-pub(super) fn wood_share(landscape: Landscape) -> i32 {
-    match landscape {
-        Landscape::Plains => 30,
-        Landscape::Grassland => 110,
-        Landscape::Forest => 700,
-        Landscape::DenseForest => 840,
-        Landscape::Hills => 60,
-        Landscape::Swamp => 90,
-        Landscape::Road | Landscape::River | Landscape::Lake => 0,
-    }
+/// Permille of the land under woods, by landscape (`data/lands.toml`; none on a road or water).
+pub(super) fn wood_share(land: &Land, landscape: Landscape) -> i32 {
+    (land.content.lands().get(landscape)).map_or(0, |def| def.wood_share)
 }
 
 /// The wooded share around `p`: the area's own, drawn towards each land neighbor's within the
@@ -34,7 +26,7 @@ fn wood_share_at(land: &Land, setting: &Setting, p: Pos) -> i32 {
     let (w, h) = (land.width() - 1, land.height() - 1);
     let u = p.x * 1000 / w.max(1);
     let v = p.y * 1000 / h.max(1);
-    let mut total = 1000 * wood_share(setting.landscape);
+    let mut total = 1000 * wood_share(land, setting.landscape);
     let mut weight = 1000;
     for &(dir, landscape) in &setting.neighbors {
         let (dx, dy) = dir.delta();
@@ -51,7 +43,7 @@ fn wood_share_at(land: &Land, setting: &Setting, p: Pos) -> i32 {
         // 1000 at the side (or corner), 0 a third of the way in.
         let near = (near_x.min(near_y) - 667).max(0) * 3;
         let near = if dx != 0 && dy != 0 { near / 2 } else { near };
-        total += near * wood_share(landscape);
+        total += near * wood_share(land, landscape);
         weight += near;
     }
     total / weight
@@ -176,19 +168,17 @@ fn scatter(land: &mut Land, rng: &mut Rng, count: i32, gap: i32, t: TerrainId) {
     }
 }
 
-/// Grows the land of the area's landscape, and reeds along the shores of still water.
-pub(super) fn grow(land: &mut Land, setting: &Setting, rng: &mut Rng) {
-    match setting.landscape {
-        Landscape::Plains | Landscape::Road | Landscape::River | Landscape::Lake => {
-            plains(land, setting, rng);
-        }
-        Landscape::Grassland => grassland(land, setting, rng),
-        Landscape::Forest => forest(land, setting, rng),
-        Landscape::DenseForest => dense_forest(land, setting, rng),
-        Landscape::Hills => hills(land, setting, rng),
-        Landscape::Swamp => swamp(land, setting, rng),
+/// Grows the land the way of its generator `kind`, and reeds along the shores of still water.
+pub(super) fn grow(land: &mut Land, setting: &Setting, kind: LandKind, rng: &mut Rng) {
+    match kind {
+        LandKind::Plains => plains(land, setting, rng),
+        LandKind::Grassland => grassland(land, setting, rng),
+        LandKind::Forest => forest(land, setting, rng),
+        LandKind::DenseForest => dense_forest(land, setting, rng),
+        LandKind::Hills => hills(land, setting, rng),
+        LandKind::Swamp => swamp(land, setting, rng),
     }
-    if setting.landscape != Landscape::Swamp {
+    if kind != LandKind::Swamp {
         shores(land, rng);
     }
 }
@@ -422,7 +412,10 @@ mod tests {
             neighbors: vec![(Dir::E, Landscape::Plains), (Dir::SE, Landscape::Plains)],
         };
         let at = |x, y| wood_share_at(&land, &setting, Pos::new(x, y));
-        let (own, plains) = (wood_share(Landscape::Forest), wood_share(Landscape::Plains));
+        let (own, plains) = (
+            wood_share(&land, Landscape::Forest),
+            wood_share(&land, Landscape::Plains),
+        );
         // The area's own share in the middle and away from the plains.
         assert_eq!(at(40, 20), own);
         assert_eq!(at(0, 39), own);
