@@ -76,7 +76,8 @@ them more affixes; the capacity and the trim are unchanged, and everything still
 - **The make**: `data/gear_condition.toml`'s `[[item_level]]` rows (`content::ItemLevelRow`, by rising item
   level; `GearConditions::at_item_level`) give per mille of Fine, Marvellous, and Masterwork. Loot
   (every find `make_unfinished` makes for a row with a make: floor loot, chests, hoards, dens, room loot,
-  vault loot) draws its make with `magic/make.rs::make` after the wand's rung and
+  vault loot; at the find's item level, which may have rolled higher: docs/dev/magic-items.md
+  "The exploding item level") draws its make with `magic/make.rs::make` after the wand's rung and
   before the trim, from the loot stream: one draw, then one per improvement's aspect; none where
   the row gives nothing (item levels 1 and 2 have no row) or for what takes no make (not single
   arms or armour with an aspect). A stack of ammunition takes the same one draw and no more, its

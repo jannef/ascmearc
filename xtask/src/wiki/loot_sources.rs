@@ -14,6 +14,7 @@ use std::fmt::Write as _;
 pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("loot-sources.md", loot_sources),
     ("loot-odds.md", loot_odds),
+    ("loot-higher.md", loot_higher),
 ];
 
 /// Where `origin`'s items are found, in a player's words, linked to where the wiki tells of it.
@@ -189,9 +190,70 @@ pub(super) fn loot_odds(content: &Content) -> String {
     out
 }
 
+/// How many steps of the exploding item-level roll the table lists one by one; the rest share
+/// a last row.
+const HIGHER_ROWS: usize = 5;
+
+/// The exploding item-level roll (`[item] explode`, #2784): which places' finds take it, then
+/// how likely a find is to be made as if 0, 1, 2, ... danger levels higher, exactly (of the
+/// 2^32 values of the one draw).
+pub(super) fn loot_higher(content: &Content) -> String {
+    let sources = content.loot_sources();
+    let explode = &sources.explode;
+    let (rolled, never): (Vec<Origin>, Vec<Origin>) =
+        (Origin::ALL.into_iter()).partition(|&o| sources.rule(o).explode);
+    let mut out = format!(
+        "An item found {} may be made higher. One {} never is.\n\n",
+        listed(&rolled),
+        listed(&never),
+    );
+    out.push_str("| Made as if the danger were | Chance |\n|---|:---:|\n");
+    let whole = (1u64 << 32) as f64;
+    let share = |k: usize| explode.reach(k) as f64 * 100.0 / whole;
+    for k in 0..HIGHER_ROWS {
+        let what = match k {
+            0 => "as it is".to_string(),
+            1 => "1 level higher".to_string(),
+            k => format!("{k} levels higher"),
+        };
+        let _ = writeln!(
+            out,
+            "| {what} | {} |",
+            super::util::percent(share(k) - share(k + 1))
+        );
+    }
+    let _ = writeln!(
+        out,
+        "| {HIGHER_ROWS} or more levels higher | {} |",
+        super::util::percent(share(HIGHER_ROWS))
+    );
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_higher_table_is_the_data() {
+        let content = ascmearc_assets::content().expect("content loads");
+        let text = loot_higher(&content);
+        assert!(text.contains("| as it is | 75% |"), "{text}");
+        assert!(text.contains("| 1 level higher | 18.8% |"), "{text}");
+        assert!(text.contains("| 2 levels higher | 4.7% |"), "{text}");
+        assert!(
+            text.contains("| 5 or more levels higher | 0.098% |"),
+            "{text}"
+        );
+        assert!(
+            text.contains("dropped by a creature, or left by a feature may be made"),
+            "{text}"
+        );
+        assert!(
+            text.contains("One of the stipend, of the quarrel's hoard,"),
+            "{text}"
+        );
+    }
 
     #[test]
     fn every_source_has_a_row_and_the_numbers_are_the_data() {

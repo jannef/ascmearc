@@ -314,6 +314,8 @@ mod cell_tests;
 #[cfg(test)]
 pub(crate) mod drop_pool_tests;
 #[cfg(test)]
+mod explode_tests;
+#[cfg(test)]
 mod finder_tests;
 #[cfg(test)]
 mod shares_tests;

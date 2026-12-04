@@ -6,8 +6,10 @@ use crate::object::Stack;
 use crate::rng::Rng;
 use std::collections::BTreeSet;
 
-fn content() -> Content {
-    Content::builtin().expect("built-in content")
+/// The built-in content without the exploding item level (#2784): these tests state what a
+/// find is made of at the item level they name.
+fn content() -> std::sync::Arc<Content> {
+    crate::test_support::UNEXPLODED.clone()
 }
 
 fn object(c: &Content, id: &str) -> ObjectId {
