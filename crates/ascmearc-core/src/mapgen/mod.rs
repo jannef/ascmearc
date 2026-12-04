@@ -555,6 +555,20 @@ pub fn generate_measured(
     (made, effort)
 }
 
+/// [`generate_measured`] for a local area whose sides have the ports `edges` names instead of
+/// the routers' (`ascmearc-cli gen --edge`; the sides it does not name keep theirs).
+pub fn generate_local_with_ports(
+    content: &Content,
+    (campaign, seed): (&str, u64),
+    id: &str,
+    edges: &[local::Port],
+) -> (Result<LevelTemplate, GenError>, Effort) {
+    let visit = Visit::default();
+    let mut effort = Effort::default();
+    let made = local::generate(content, (campaign, seed), id, (&visit, &mut effort), edges);
+    (made, effort)
+}
+
 /// [`generate_with`] for the player `visit` describes.
 pub fn generate_for(
     content: &Content,
@@ -582,7 +596,7 @@ fn generate_counting(
     (visit, effort): (&Visit, &mut Effort),
 ) -> Result<LevelTemplate, GenError> {
     if content.local_area(campaign, id).is_some() {
-        return local::generate(content, (campaign, seed), id, (visit, effort));
+        return local::generate(content, (campaign, seed), id, (visit, effort), &[]);
     }
     let (def, depth) = content
         .branch_level(id)

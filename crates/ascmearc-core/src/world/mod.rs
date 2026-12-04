@@ -334,6 +334,12 @@ pub struct WorldState {
     /// then arrives on the side of the local area they came from. Cleared on any level change.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) overworld_step: Option<Dir>,
+    /// The side of an outdoor area the player last walked off (N, E, S, or W) and how far along
+    /// it (from its west or north end), kept while their next action is a step that way on the
+    /// overworld: `>` in the cell stepped into then arrives at the same place on the opposite
+    /// side (`world/levels/travel.rs`). Any other action drops it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) edge_exit: Option<(Dir, i32)>,
     /// The closed door the player listens at during the turn being taken, and how much fainter
     /// a sound they hear through it (`world/skills/listen.rs`). Set by the action, cleared as it ends:
     /// never in a save.
@@ -925,6 +931,7 @@ impl World {
             character,
             kit: with_kit,
             overworld_step: None,
+            edge_exit: None,
             listening: None,
             encounters: None,
             encounter: None,
@@ -1431,6 +1438,7 @@ impl World {
         // A spell's flash lasts until the player's next action (`world/magic/flash.rs`).
         let flashes = self.take_flashes();
         let spent = self.player_acts(action, &mut events);
+        self.drop_edge_exit_after(action, &spent);
         // A wait, a search, or a rest is still (`notice.rs`): every turn of it, until the next
         // action that takes time.
         if !matches!(spent, Spent::Nothing | Spent::NoTime) {

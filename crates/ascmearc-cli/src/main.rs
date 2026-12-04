@@ -10,6 +10,7 @@
 //! ascmearc-cli replay --create --scenario showcase --actions "move:N wait" -o run.json
 //! ascmearc-cli replay --verify run.json
 //! ascmearc-cli gen --level depths:3 --seed ascmearc
+//! ascmearc-cli gen --level local:25,20 --edge "E:way@17,W:road@30"
 //! ascmearc-cli dump --mod mods/pride_month --scenario ceaptun --layers view
 //! ascmearc-cli content > content.txt
 //! ascmearc-cli sweep --seeds 3 --branches depths,fyrdelf
@@ -28,6 +29,7 @@ use ascmearc_core::action::parse_actions;
 use ascmearc_core::character::CharacterSpec;
 use ascmearc_core::content::Content;
 use ascmearc_core::dump;
+use ascmearc_core::geom::Dir;
 use ascmearc_core::magic::loot::Finder;
 use ascmearc_core::mapgen;
 use ascmearc_core::probe;
@@ -202,6 +204,30 @@ struct GenArgs {
     /// The campaign whose overworld a local area is of.
     #[arg(long, default_value = "showcase")]
     campaign: String,
+    /// A local area's ports instead of the routers' on the sides named, e.g.
+    /// `E:way@17,W:road@30`: a side (N, E, S, W), a kind (`road`, `way`), and the offset of its
+    /// first cell along the side (from its west or north end).
+    #[arg(long)]
+    edge: Option<String>,
+}
+
+/// Parses `gen --edge`: comma-separated `SIDE:KIND@OFFSET`.
+fn parse_edges(text: &str) -> Result<Vec<mapgen::local::Port>, String> {
+    let mut ports = Vec::new();
+    for item in text.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+        let bad = || format!("bad port `{item}`: want SIDE:KIND@OFFSET, e.g. E:way@17");
+        let (side, rest) = item.split_once(':').ok_or_else(bad)?;
+        let (kind, at) = rest.split_once('@').ok_or_else(bad)?;
+        let side: Dir = side.parse().map_err(|_| bad())?;
+        if !matches!(side, Dir::N | Dir::E | Dir::S | Dir::W) {
+            return Err(format!("bad port `{item}`: a side is N, E, S, or W"));
+        }
+        let kind = mapgen::local::PortKind::parse(kind)
+            .ok_or_else(|| format!("bad port `{item}`: a kind is `road` or `way`"))?;
+        let at = at.parse().map_err(|_| bad())?;
+        ports.push(mapgen::local::Port { side, kind, at });
+    }
+    Ok(ports)
 }
 
 fn main() -> ExitCode {
@@ -398,7 +424,13 @@ fn replay_command(content: Arc<Content>, args: ReplayArgs) -> Result<(), String>
 /// depends on where the player came from.
 fn gen_command(content: &Content, args: &GenArgs) -> Result<(), String> {
     let at = (args.campaign.as_str(), args.seed);
-    let (made, effort) = mapgen::generate_measured(content, at, &args.level, Finder::NONE);
+    let (made, effort) = match &args.edge {
+        Some(edges) => {
+            let edges = parse_edges(edges)?;
+            mapgen::generate_local_with_ports(content, at, &args.level, &edges)
+        }
+        None => mapgen::generate_measured(content, at, &args.level, Finder::NONE),
+    };
     let level = made.map_err(|e| format!("cannot generate `{}`: {e}", args.level))?;
     println!(
         "{} ({}, {}x{}, seed {})",
@@ -424,6 +456,20 @@ fn gen_command(content: &Content, args: &GenArgs) -> Result<(), String> {
     }
     if let Some(exit) = &level.exit {
         println!("edges -> {} at {}", exit.to, exit.pos);
+    }
+    let ports = match &args.edge {
+        Some(edges) => {
+            let asked = parse_edges(edges)?;
+            let routed = mapgen::local::ports(content, at, &args.level);
+            let named = |side: Dir| asked.iter().any(|p| p.side == side);
+            let mut all: Vec<_> = routed.into_iter().filter(|p| !named(p.side)).collect();
+            all.extend(asked);
+            all
+        }
+        None => mapgen::local::ports(content, at, &args.level),
+    };
+    for port in ports {
+        println!("port {} {} at {}", port.side, port.kind.id(), port.at);
     }
     if let Some(id) = level.pervading {
         println!("pervading {}", content.room_effect(id).name);
@@ -665,6 +711,7 @@ mod tests {
             level: "depths:2".into(),
             seed: 1,
             campaign: "showcase".into(),
+            edge: None,
         };
         assert!(gen_command(&content, &args).is_ok());
         let local = GenArgs {
@@ -672,6 +719,18 @@ mod tests {
             ..args
         };
         assert!(gen_command(&content, &local).is_ok());
+        let asked = GenArgs {
+            edge: Some("E:way@17,W:road@20".into()),
+            ..local
+        };
+        assert!(gen_command(&content, &asked).is_ok());
+        for bad in ["E:way", "Q:way@3", "NE:way@3", "E:river@3"] {
+            assert!(parse_edges(bad).is_err(), "{bad}");
+        }
+        let local = GenArgs {
+            edge: None,
+            ..asked
+        };
         let bad = GenArgs {
             level: "hub".into(),
             ..local

@@ -598,6 +598,7 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
 | Create a replay | `... replay --create --scenario showcase --actions "move:N wait" -o runs/x.json` |
 | Verify a replay | `... replay --verify runs/x.json` (exit 1 and first diverging step on mismatch) |
 | Preview a generated level | `... gen --level depths:3 --seed ascmearc` |
+| A local area with ports of your own | `... gen --level local:25,20 --edge "E:way@17,W:road@30"` |
 | Dump the whole content | `... content > content.txt` |
 | One line per generated level | `... sweep [--seeds 3] [--branches depths,fyrdelf] [--endless-depth 6] [--areas 0] [--talents treasure_hunter]` |
 | How long generation takes | `... sweep --time [--seeds 3] [--areas 300]` (build with `--release` for the targets' numbers) |
@@ -620,7 +621,14 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
   and opening), and a floor with seals one `seal N:` line per gate in the order they open: its
   mark, its cell with the side it opens from, and its stone (`--level grundleas:5 --campaign
   ascmearc`). It previews local areas of a campaign's overworld too, `--level
-  local:49,23`, `--campaign showcase` the default.
+  local:49,23`, `--campaign showcase` the default, with a `port SIDE KIND at OFFSET` line per
+  port (`mapgen/local/ports.rs`: where a road or a way crosses that side, the offset of its first
+  cell from the side's west or north end). `--edge "E:way@17,W:road@30"` replaces the routers'
+  ports on the sides it names (comma-separated `SIDE:KIND@OFFSET`; a side N, E, S, or W, a kind
+  `road` or `way`; the other sides keep theirs), to see how a square joins ports it is given.
+  Squares side by side, as one map: `ASCMEARC_AROUND=25,20 cargo test -p ascmearc-core --lib
+  print_areas -- --ignored --nocapture` prints the 3×3 block of squares around a cell
+  (docs/dev/overworld.md "Tune by eye").
 - **Probes** (#2274): `content`, `sweep`, and `loot` print stable text (ground truth, dev
   only) to diff between `main` and a branch instead of writing a throwaway test; the same
   content and arguments always print the same bytes. `content` prints the loaded content's
