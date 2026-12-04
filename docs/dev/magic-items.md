@@ -596,8 +596,8 @@ id on another rarity than unique, and a unique without its id.
   in the shared `data/uniques/`, each `pool = true`, placed nowhere but the quarry. **The
   Fambles** (`fambles`, leather gloves, item level 24): of the Cutpurse 6, of the Picklock 4,
   Accurate 3, Supple 2 (as the design writes it: Supple is a Dexterity limit, which gloves do
-  not have); the Pilfer power with the Steal contest, the Daggers and knives skill, and an
-  opening. **The Stampers** (`stampers`, leather boots, item level 28): of Stealth 30, of the
+  not have); the Pilfer power with the Steal contest, and the Daggers and knives
+  skill. **The Stampers** (`stampers`, leather boots, item level 28): of Stealth 30, of the
   Hare 10, Nimble 2, and of the Hare 4 (the design's "supple=4 (Tumble)": Supple is no Tumble,
   of the Hare is); the Approach power. **Snaffle** (`snaffle`, a dagger, item level 30): Sharp
   4, of Celerity 22, of the Lynx 4, of the Cutpurse 40 (off its bases by a unique's hand); the
@@ -972,7 +972,7 @@ id on another rarity than unique, and a unique without its id.
   shoves; `steal.rs`, a try) refuses it for good; `parley_put_on` (`equip.rs`) refuses every
   creature already aware of the player as it is put on.
   `Power::Pilfer(Pilfer)` (`{ pilfer = 30, disarm = 10 }`, Snaffle's, #2138, on a weapon; `{
-  pilfer = 100, contest = true, skill = "daggers", opening = true }`, the Fambles', #2119, on a
+  pilfer = 100, contest = true, skill = "daggers" }`, the Fambles', #2119, on a
   worn piece that is no weapon, which a `skill` needs): read once in `World::resolve`, for the
   player's melee blow that hit, before its damage is dealt (so a killing blow takes before the
   carry falls), in `world/combat/pilfer.rs` (its module docs). A weapon's applies to the blows

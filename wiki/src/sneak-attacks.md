@@ -65,8 +65,8 @@ sooner.
 Some things have no vitals to find. Against them the sneak multiplier is one less, and so is the
 [critical](combat.md#criticals)'s, each never below ×1. So a ×2 sneak attack and a ×2 critical do
 nothing extra to a skeleton, but a ×3 critical is ×2 there. A threat on them is still confirmed.
-[Vital strike](weapon-skills.md#weapon-ability-vital-strike), or a master thief's sure critical,
-that comes to ×1 there is a plain blow ("It has no vital spot."). They are still struck
+[Vital strike](weapon-skills.md#weapon-ability-vital-strike), a sure critical, that comes to ×1
+there is a plain blow ("It has no vital spot."). They are still struck
 flat-footed like anyone. The fleshy undead (draugr, ghouls, the drowned,
 vampires, mummies) do have vitals.
 
