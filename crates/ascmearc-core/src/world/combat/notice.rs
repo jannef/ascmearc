@@ -264,6 +264,22 @@ impl World {
         !self.state.player().noticed.keys().eq(before.iter())
     }
 
+    /// A loaded save's `player_missed` (not saved): the save was made after the turn's look, so
+    /// the hostiles their eyes reach and their set lacks are those it missed this turn; a
+    /// no-time action after the load makes no second check for them, as it would have made none
+    /// unsaved. Draws nothing.
+    pub(in crate::world) fn player_missed_as_saved(&mut self) {
+        let (state, content) = (&self.state, &self.content);
+        let me = state.player();
+        let missed = (self.perception.reached().iter())
+            .filter(|id| {
+                (state.actors.get(id)).is_some_and(|them| !knows(state, content, me, them))
+            })
+            .copied()
+            .collect();
+        self.player_missed = (state.turn, missed);
+    }
+
     /// `attacker` attacked `target` (a blow, a shot, a throw, a spell that rolls to hit): the
     /// target notices it, and so does every creature hostile to it whose sight reaches it now,
     /// with no check, and the player whose eyes reached it at their last look; the player

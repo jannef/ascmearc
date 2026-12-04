@@ -411,3 +411,23 @@ fn walking_into_a_lit_hall_with_a_lurker_replays() {
     let replayed = replay.run(w.content.clone()).expect("the replay verifies");
     assert_eq!(replayed.state_hash(), w.state_hash());
 }
+
+#[test]
+fn a_reload_makes_no_second_check_in_the_turn() {
+    let mut w = world(100);
+    let k = kobold(&w);
+    put(&mut w, k, 7);
+    unnoticed(&mut w, k, false);
+    w.look_round();
+    let before = draws(&w);
+    // Unsaved, an action that takes no time makes no second check; nor after a load: a reload
+    // is no second chance, and the loaded run goes on as the unsaved one.
+    let mut loaded =
+        crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
+    for w in [&mut w, &mut loaded] {
+        w.look_round();
+        assert_eq!(draws(w), before);
+        assert!(!shown(w, k));
+    }
+    assert_eq!(loaded.state_hash(), w.state_hash());
+}

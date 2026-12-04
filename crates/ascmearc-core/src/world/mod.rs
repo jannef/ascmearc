@@ -1206,6 +1206,8 @@ impl World {
         }
         let mut world = Self::assemble(content, state);
         world.grant_class(world.player_level(), false);
+        // The save was made after this turn's look: whom it missed stays missed (`notice.rs`).
+        world.player_missed_as_saved();
         Ok(world)
     }
 
