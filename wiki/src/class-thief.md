@@ -10,6 +10,9 @@ dodge it. Anyone can do that; you get the most chances. Your blades are light an
 few, so sneak ([Stealth](skills.md#skill-stealth)) and strike first. Your
 [Spot](skills.md#skill-spot) and [Listen](skills.md#skill-listen) are sharp from the start, so you
 are the one who sees and [hears](hearing.md#the-hearing-check) what hides.
+[Skulk](#talent-skulk), yours from level 1, adds 2 to your
+[Hide and Quiet](skill-uses.md#hide-quiet-notice-listen): foes notice you and hear your steps
+less often.
 
 Your sneak attacks grow: a [dagger](weapon-skills.md#weapon-skill-daggers) adds a roll at 30 and another at 80,
 [Improved sneak attack](#talent-improved-sneak-attack) adds one at level 32, and

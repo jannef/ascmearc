@@ -153,9 +153,9 @@ fn the_three_tables_come_with_the_levels() {
             "Master hunter"
         ]
     );
-    // The thief: nothing of its class at 1, and no stamina until a weapon rank grants it.
+    // The thief: Skulk alone of its class at 1, and no stamina until a weapon rank grants it.
     let mut t = world("thief");
-    assert!(class_rows(&t).is_empty());
+    assert_eq!(class_rows(&t), ["Skulk"]);
     let stamina = t.content().resource_id("stamina").expect("stamina");
     assert!(
         t.state.player().resources.get(stamina).is_none(),
@@ -373,6 +373,24 @@ fn rapid_shot_grants_focus() {
 }
 
 #[test]
+fn a_new_thief_skulks_hide_and_quiet_two_each() {
+    // Skulk (thief design §4.1): from the first level, +2 Hide and +2 Quiet past what Stealth
+    // gives; a class that is not the thief has neither.
+    let talents = |w: &World| {
+        let (me, content) = (w.state.player(), w.content());
+        let skill = |effect| me.skill_effect(content, effect);
+        (
+            me.hiding(content) - skill(crate::skills::Effect::Hide),
+            me.quiet(content) - skill(crate::skills::Effect::Quiet),
+        )
+    };
+    let thief = world("thief");
+    assert_eq!(class_rows(&thief), ["Skulk"]);
+    assert_eq!(talents(&thief), (2, 2));
+    assert_eq!(talents(&world("ranger")), (0, 0));
+}
+
+#[test]
 fn silent_tread_quiets_the_steps() {
     let step = |w: &World, burden| {
         let to = w.player_pos().step(Dir::E);
@@ -471,6 +489,7 @@ fn the_thiefs_skills_give_disarm_pick_lock_and_steal_from_the_first_level() {
     assert_eq!(
         class_rows(&w),
         [
+            "Skulk",
             "Lurk",
             "Practised feint",
             "Evasion",

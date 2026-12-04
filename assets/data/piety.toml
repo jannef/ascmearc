@@ -20,7 +20,7 @@ normal = 1000
 heresy = 300
 
 # Worship (world/faith/worship.rs, the design docs/design/sacrifice.md §2.5): a prayer at a living
-# altar of the player's side (or in communion with the dark) when nothing ails them that their
+# altar of the player's own faith (or in communion with the dark) when nothing ails them that their
 # standing can mend, or when their god does not hear them. It takes a prayer's time and costs
 # nothing: no piety, no strain, never wrath. It adds `piety` to the score with their god, never
 # past `cap`, for the first `daily` worships since the last dawn (06:00); from any depth below, so
@@ -32,7 +32,7 @@ cap = 100
 daily = 1
 
 # Sacrifice (world/faith/sacrifice.rs, the design docs/design/sacrifice.md §2.2): a prayer at a
-# living altar of the player's side (any living altar for a faith of no side) while anything on
+# living altar of the player's own faith (the Big Ones' crude altar for them) while anything on
 # the altar's cell is wanted by their god, or offends it, comes before the prayer and the worship.
 # Each thing their god takes (its `offerings` rows: its side's base below with its own over it,
 # faiths/) is consumed; everything else, and always a unique or a thing a quest asks for, is left

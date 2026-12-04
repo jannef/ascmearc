@@ -74,7 +74,9 @@ impl Rite {
 pub(crate) enum Row {
     /// A spent altar: woken, free.
     Spent,
-    /// A living altar of the player's side that is not their church's: a flip, free, no deed.
+    /// A living altar of another church of the player's side: a flip, free, no risk, no deed;
+    /// the deliberate way to make it their own, since a prayer there is refused (the owner,
+    /// 2026-12-04: so for now).
     Own,
     /// An old altar that still answers: taken, then a wrath roll.
     Old,

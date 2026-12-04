@@ -33,9 +33,11 @@ bonus_talents = { levels = [4, 10, 16, 22, 28, 34, 46, 58], trees = ["shadow", "
 # The level table. Evasion is the Finesse talent, given. Every sneak attack is everyone's
 # (`data/surprise.toml`); the thief's are many because it is unseen often, and Improved sneak
 # attack and Master thief raise their multiplier. Practised feint (the bard's too) helps the
-# feint every thief makes with Bluff. Lurk and Vanishing act hold the slots of Trapfinding and
+# feint every thief makes with Bluff. Skulk (+2 Hide, +2 Quiet) keeps it unseen and unheard
+# more often from the first level. Lurk and Vanishing act hold the slots of Trapfinding and
 # Light fingers, which only gave what the class's skills give (#684).
 abilities = [
+    { level = 1, talent = "skulk" },
     { level = 6, talent = "lurk" },
     { level = 12, talent = "practised_feint" },
     { level = 18, talent = "evasion" },

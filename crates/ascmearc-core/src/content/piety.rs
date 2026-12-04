@@ -212,7 +212,7 @@ impl SacrificeRules {
 }
 
 /// Worship (`[worship]`, `world/faith/worship.rs`; the design `docs/design/sacrifice.md` §2.5):
-/// a prayer at a living altar of the player's side with nothing to mend, or to a god that does
+/// a prayer at a living altar of the player's own faith with nothing to mend, or to a god that does
 /// not hear them, adds `piety` to their score with their god, never past `cap`, for the first
 /// `daily` worships since the last dawn; it costs nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]

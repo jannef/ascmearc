@@ -81,7 +81,7 @@ cases! {
         scenario: "arena",
         // Seed 142 gives Pip a lucky day, the Iron Scourge (#269), and the fight his death.
         seed: Some(142),
-        actions: "use_tool wait*20",
+        actions: "use_tool wait*60",
         ..BASE
     },
     // Leaving by an ending (docs/design/first-victory.md §5.3): `<` on the quarry's cart road
