@@ -102,7 +102,7 @@ pub(super) fn rules(content: &Content) -> String {
         (
             "Her familiar's nose",
             format!(
-                "with [Familiar's sight](#familiars-sight), it finds foes for her within {} cells, \
+                "with [Familiar's senses](#familiars-senses), it finds foes for her within {} cells, \
                  or its kind's Nose where that is farther",
                 r.nose
             ),

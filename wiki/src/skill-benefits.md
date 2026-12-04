@@ -6,7 +6,8 @@ The passive skills help you more the higher they are:
   bonuses add up.
 - **[Stealth](skills.md#skill-stealth)** gives your Quiet, which makes your [footsteps](hearing.md#what-makes-noise), and the [doors](doors.md) you open and close, harder to [hear](hearing.md#the-hearing-check).
   They are as loud as ever, and so are your attacks. It also gives your Hide, which helps you stay [unnoticed](skill-uses.md#being-noticed) by a [creature](creatures.md).
-  Both are +12 at 15, +16 at 100, +20 at 200.
+  Both are +12 at 15, +16 at 100, +20 at 200. Talents add to both: see
+  [Hide, Quiet, Notice, Listen](skill-uses.md#hide-quiet-notice-listen).
 - **[Listen](skills.md#skill-listen)** adds to your Listen on every [hearing check](hearing.md#the-hearing-check): +8 at 100, +12 at 200.
 - **[Balance](skills.md#skill-balance)** takes away some of the slowdown of a heavy load (see [Burden](burden.md)). A [burdened](burden.md#burden-levels) master
   is slowed by a tenth, not a quarter. It also saves part of the time rough ground adds to a step

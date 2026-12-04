@@ -1,5 +1,5 @@
-//! The senses talents (#1495): what a talent does to the holder's senses: hearing, sight,
-//! darkvision, scent, and the lights it sheds. [`SensesEffect`] is the data (a talent's
+//! The senses talents (#1495): what a talent does to the holder's senses: Notice, Listen,
+//! sight, darkvision, scent, and the lights it sheds. [`SensesEffect`] is the data (a talent's
 //! `[[effect]]` of one of [`SensesEffect::KINDS`]), [`SensesMods`] the sum every rule reads
 //! (`TalentMods::senses`). A new effect of the area is a variant here, its field and its arm in
 //! [`SensesMods::add`] here, its wiki text in `xtask/src/wiki/talents/senses.rs`, and its one read.
@@ -11,9 +11,12 @@ use serde::Deserialize;
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum SensesEffect {
-    /// Points added to the actor's Listen, on its side of every hearing check
-    /// (`world/turn/hearing.rs`).
-    Hearing { value: i32 },
+    /// Points added to its Notice, on its side of every noticing check it makes (Sharp-eyed,
+    /// Tracker; `Actor::notice`, `world/combat/notice.rs`).
+    Notice { value: i32 },
+    /// Points added to its Listen, on its side of every hearing check it makes (Keen ears,
+    /// Tracker; `Actor::listen`, `world/turn/hearing.rs`).
+    Listen { value: i32 },
     /// Its eyes need this percent more light to see by (negative: less; Night eyes), on the
     /// vision profile's threshold ([`crate::world::WorldState::eyes`]).
     ThresholdPercent { value: i32 },
@@ -40,13 +43,14 @@ pub enum SensesEffect {
 impl SensesEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`SensesEffect`]).
-    pub const KINDS: [&'static str; 9] = [
+    pub const KINDS: [&'static str; 10] = [
         "darkvision",
         "day_sight",
-        "hearing",
         "inner_light",
         "lantern_light",
+        "listen",
         "night_sight",
+        "notice",
         "scent",
         "threshold_percent",
         "vision",
@@ -57,8 +61,10 @@ impl SensesEffect {
 /// rule each.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SensesMods {
+    /// Points added to its Notice.
+    pub notice: i32,
     /// Points added to its Listen.
-    pub hearing: i32,
+    pub listen: i32,
     /// Percent more light its eyes need (negative: less).
     pub threshold_percent: i32,
     /// Cells farther its darkvision reaches.
@@ -83,7 +89,8 @@ impl SensesMods {
     /// Adds what `effect` does.
     pub(crate) fn add(&mut self, content: &Content, effect: SensesEffect) {
         match effect {
-            SensesEffect::Hearing { value } => self.hearing += value,
+            SensesEffect::Notice { value } => self.notice += value,
+            SensesEffect::Listen { value } => self.listen += value,
             SensesEffect::ThresholdPercent { value } => self.threshold_percent += value,
             SensesEffect::Darkvision { value } => self.darkvision += value,
             SensesEffect::Scent { status, radius } => {

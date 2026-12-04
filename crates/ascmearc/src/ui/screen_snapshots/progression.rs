@@ -62,7 +62,7 @@ cases! {
         character: Some("human,male,warrior"),
         actions: "xp:461 advance:athletics*6",
         // Skill focus's letter on the talent list.
-        keys: Some("p"),
+        keys: Some("r"),
         size: (100, 40),
         ..BASE
     },
@@ -89,7 +89,7 @@ cases! {
     talents_screen_spellcraft: Case {
         name: "talents-screen-spellcraft",
         character: Some("human,male,wizard"),
-        actions: "xp:587 talent:school_focus:evocation advance:spellcraft*8",
+        actions: "xp:587 talent:school_focus:evocation advance:spellcraft*10",
         screen: Some("talents"),
         size: (100, 40),
         ..BASE

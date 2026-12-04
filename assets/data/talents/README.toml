@@ -122,9 +122,14 @@
 #                                 Channeler), before mana_cost_percent
 #   blood_magic { hp, mana }      the Blood magic ability: hp hit points (never the last) given
 #                                 for mana mana, for the time of a wait
-#   footsteps_percent { value }   footsteps that percent louder (negative: quieter)
-#   silent_doors                  the doors it opens and closes make no sound
-#   hearing { value }             that much Listen on its hearing checks
+#   footsteps_percent { value }   footsteps that percent louder (negative: quieter): the noise
+#                                 itself, which every listener hears alike (the profane feet)
+#   hide { value }                that much Hide: on its side of every noticing check against it
+#                                 (Shadow-wise)
+#   quiet { value }               that much Quiet: on its side of the hearing checks of its
+#                                 steps and doors (Light step, Silent tread; Heavy-footed −)
+#   notice { value }              that much Notice: added to its noticing checks (Sharp-eyed)
+#   listen { value }              that much Listen: added to its hearing checks (Keen ears)
 #   threshold_percent { value }   its eyes need that percent more light (negative: less)
 #   darkvision { value }          its darkvision reaches that many cells farther (from none:
 #                                 that far)
@@ -288,7 +293,7 @@
 #   gem_find_percent { value }    loose gems it finds that percent more (the finder's `gems`;
 #                                 the one rule, wealth/mod.rs `scale`: a purse's gems that
 #                                 percent more often, and what is past certain more gems)
-#   notice { value }              notices hidden things in passing as if trained in Spot and
+#   notice_hidden { value }       notices hidden things in passing as if trained in Spot and
 #                                 Detect traps, with that much added
 #   spawn_every_percent { value } the time between attempts to bring creatures to its level
 #                                 that percent longer
@@ -648,8 +653,8 @@
 #   familiar                      a familiar from the first turn (Familiar, the witch's level 1): a
 #                                 small beast of its race's list (../familiars.toml), or rarely a
 #                                 rare one, whose touch is her evil eye
-#   familiar_sight                it sees what its familiar sees, by the familiar's eyes and nose
-#                                 (Familiar's sight; familiars.toml's `nose` at the least); no buff
+#   familiar_senses               it sees what its familiar sees, by the familiar's eyes and nose
+#                                 (Familiar's senses; familiars.toml's `nose` at the least); no buff
 #                                 crosses
 #   song { id, on, status, severity, resource, cost, mana, check, difficulty }   a song (the bard's songs): the class active `id`
 #                                 (`use:inspire`, `use:lullaby`; an active that sings), sung aloud (heard as a

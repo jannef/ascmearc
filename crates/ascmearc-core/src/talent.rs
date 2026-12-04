@@ -812,8 +812,10 @@ mod tests {
                 TalentEffect::Defence(DefenceEffect::Dodge { value: 1 }),
                 TalentEffect::Defence(DefenceEffect::Dodge { value: 2 }),
                 TalentEffect::Stealth(StealthEffect::FootstepsPercent { value: -20 }),
-                TalentEffect::Stealth(StealthEffect::SilentDoors),
-                TalentEffect::Delving(DelvingEffect::Notice { value: 2 }),
+                TalentEffect::Stealth(StealthEffect::Quiet { value: 2 }),
+                TalentEffect::Stealth(StealthEffect::Quiet { value: -2 }),
+                TalentEffect::Senses(SensesEffect::Notice { value: 2 }),
+                TalentEffect::Delving(DelvingEffect::NoticeHidden { value: 2 }),
                 TalentEffect::Offence(OffenceEffect::FreeBlow {
                     trigger: crate::content::FreeBlowTrigger::Riposte,
                     one_in: None,
@@ -822,8 +824,9 @@ mod tests {
         );
         assert_eq!(mods.defence.dodge, 3);
         assert_eq!(mods.stealth.footsteps_percent, -20);
-        assert!(mods.stealth.silent_doors);
-        assert_eq!(mods.delving.notice, Some(2));
+        assert_eq!(mods.stealth.quiet, 0);
+        assert_eq!(mods.senses.notice, 2);
+        assert_eq!(mods.delving.notice_hidden, Some(2));
         assert!(mods.offence.free_blows.riposte && !mods.offence.free_blows.cleave);
         assert!(!mods.is_empty());
         assert!(TalentMods::default().is_empty());

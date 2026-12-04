@@ -397,7 +397,7 @@ pub struct Recent {
 /// ([`crate::burden::Load::penalty`]), in the special room where it is made, if any
 /// ([`plain_noise`]): the one place an action's noise is decided. The stealth affixes of what it
 /// wears take their part off its steps, rounded down; then its talents' percents (attacks too:
-/// Hide in plain sight). Its Stealth is no part of it: Quiet is a term of the listener's
+/// Silent tread). Its Stealth is no part of it: Quiet is a term of the listener's
 /// hearing check (`world/turn/hearing.rs`). `None` if it is silent.
 pub fn noise(
     content: &Content,
@@ -408,7 +408,7 @@ pub fn noise(
 ) -> Option<Noise> {
     let plain = plain_noise(content, level, actor, burden, act)?;
     if let Act::Attack(_) = act {
-        // The thief's Hide in plain sight: quieter attacks.
+        // The thief's Silent tread: quieter attacks.
         if actor.talents.is_empty() {
             return Some(plain);
         }
@@ -430,11 +430,10 @@ pub fn noise(
         return Some(plain);
     }
     let loudness = u32::from(plain.loudness);
-    // Then its talents (Light step's quieter steps and silent doors,
-    // Lockbreaker's quieter kicks).
+    // Then its talents (the profane feet's footsteps percent, Lockbreaker's quieter kicks).
     let talents = actor.talent_mods(content);
     let loudness = match act {
-        // Hide in plain sight: no footsteps at all while Unburdened.
+        // Silent tread: no footsteps at all while Unburdened.
         Act::Step(_) if talents.stealth.silent_unburdened && burden == Burden::Unburdened => 0,
         // So are a unique's with the Approach power (the Stampers, #2120).
         Act::Step(_) if burden == Burden::Unburdened && actor.approach(content).is_some() => 0,
@@ -446,7 +445,6 @@ pub fn noise(
             let bare = actor.barefoot(content).map_or(100, |b| u64::from(b.noise));
             (loudness * bare / 100) as u32
         }
-        Act::OpenDoor(_) | Act::CloseDoor(_) if talents.stealth.silent_doors => 0,
         Act::Kick(_) => {
             TalentMods::scaled(u64::from(loudness), talents.delving.kick_noise_percent) as u32
         }

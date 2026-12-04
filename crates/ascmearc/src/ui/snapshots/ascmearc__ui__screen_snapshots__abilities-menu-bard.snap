@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You learn Sworn foe (hag).
+ You learn Sworn foe (orc).
  You spend┌─ Abilities ────────────────────────────────────────────────────── Page 1/2 ─┐
           │                                                                             │
           │ Birth sign                                                                  │
@@ -14,11 +14,11 @@ expression: shown
           │ Faith                                                                       │
           │   e  Bede                                                                   │
           │ Spells                                                                      │
-          │   f  Mend               1d3 healed, 3 mana, aimed                           │
-          │   g  Mesmerise          5 mana: you have 3                                  │
-          │   h  Sense the quick    5 mana: you have 3                                  │
-          │   i  Thunderclap        4d6 force, shoves on a big hit, 13 mana: you have 3 │
-          │   j  Bind               9 mana: you have 3                                  │
+          │   f  Mend               1d3 healed, 2 mana, aimed                           │
+          │   g  Mesmerise          5 mana: you have 4                                  │
+          │   h  Sense the quick    5 mana: you have 4                                  │
+          │   i  Thunderclap        4d6 force, shoves on a big hit, 13 mana: you have 4 │
+          │   j  Bind               9 mana: you have 4                                  │
           │ Skills                                                                      │
           │   k  Alchemy…                                                               │
           │   l  Decipher           no unknown scroll                                   │

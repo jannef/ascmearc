@@ -44,7 +44,7 @@ abilities = [
     { level = 18, talent = "charnel_burst" },
     { level = 24, talent = "leech" },
     { level = 25, talent = "second_sight" },
-    { level = 25, talent = "familiars_sight" },
+    { level = 25, talent = "familiars_senses" },
     { level = 28, talent = "rouse_the_dead" },
     { level = 32, talent = "curse_of_sloth" },
     { level = 36, talent = "fear" },

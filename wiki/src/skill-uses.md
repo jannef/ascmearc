@@ -67,6 +67,22 @@ The two drow also have a sharp eye for anyone creeping up on them. Each creature
 > 4 + 11 + 1 = 16 or more on 2d12: 45 of the 144 rolls, so it notices her **31.2%** of the
 > time, at each of its looks.
 
+### Hide, Quiet, Notice, Listen
+
+Four numbers decide the noticing and hearing checks. Each is a flat bonus to one side of one roll:
+
+| Number | Whose side | Made of |
+|---|---|---|
+| **Hide** | yours, when someone tries to notice you | what [Stealth](skills.md#skill-stealth) gives, plus [Shadow-wise](talents-exploring.md#talent-shadow-wise) (+2) |
+| **Quiet** | yours, when someone tries to hear your steps or the doors you open and close | what Stealth gives, plus [Light step](talents-body.md#talent-light-step) (+2) and [Silent tread](class-thief.md#talent-silent-tread) (+4), minus [Heavy-footed](horoscope.md#talent-heavy-footed) (−2) |
+| **Notice** | yours, when you try to notice someone | what [Spot](skills.md#skill-spot) gives, plus [Sharp-eyed](talents-exploring.md#talent-sharp-eyed), [Tracker](class-ranger.md#talent-tracker), and the profane gift [Many-eyed](profane-gifts.md#talent-many-eyed) (+2 each) |
+| **Listen** | yours, when you try to hear a sound | what [Listen](skills.md#skill-listen) gives, your ears, plus [Keen ears](talents-exploring.md#talent-keen-ears), Tracker, and the profane gift [Predator's senses](profane-gifts.md#talent-predators-senses) (+2 each) |
+
+A talent named for one sense moves only that sense: a sight talent changes Hide or Notice, a
+hearing talent Quiet or Listen. Tracker is a hunter's whole set of senses, so it gives both.
+Creatures have no talents: their numbers are their skills and their ears.
+Silent tread's +4 counts only while you are burdened: unburdened, your steps make no sound at all.
+
 ## Stealing
 
 If you are trained in **[Steal](skills.md#skill-steal)** ([thieves](class-thief.md) are), **[Steal](abilities.md#ability-steal)** is in your [abilities menu](abilities.md). Choose it, then a

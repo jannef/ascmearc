@@ -110,8 +110,9 @@ wiki's effect text appends "while raging".
 | `mana_resting_percent` | `World::mana_rate`, on resting's pace (Meditation) |
 | `mana_cost_percent` | `World::spend_mana` through `Actor::mana_cost` (`MagicMods::mana_cost`: rounded to the nearest, at least 1; Frugal caster) |
 | `blood_magic` | `world/magic/mana.rs::blood_magic` (`Action::UseTalent`, `use:blood_magic`, `Ability::BloodMagic` under `Source::Talent`): hit points for mana, no cooldown |
-| `footsteps_percent`, `silent_doors` | `noise::noise` (after the stealth affixes; a silent door is no noise at all) |
-| `hearing` | `Actor::listen`: flat Listen points on the hearing check, with the listen skill and the type's `ears` |
+| `footsteps_percent` | `noise::noise` (after the stealth affixes): the noise itself, which every listener hears alike |
+| `hide`, `quiet`, `notice` | `Actor::hiding`, `Actor::quiet`, `Actor::notice`: flat points on top of Stealth's `hide` and `quiet` and Spot's `spot`, read by the noticing check (`world/combat/notice.rs`: Hide on the hider's side, Notice on the watcher's) and the hearing check (`world/turn/hearing.rs`: Quiet on a step's or a door's passive) |
+| `listen` | `Actor::listen`: flat Listen points on the hearing check, with the listen skill and the type's `ears` |
 | `vision` | `WorldState::base_vision` (`world/turn/eyes.rs`): the first such talent's profile in place of the race's `WorldState::vision`, for `eyes`, the glare of light-blind eyes, and an overworld encounter's dark; the dev `vision:` override still wins (Deep-eyed) |
 | `threshold_percent`, `darkvision` | `WorldState::eyes` (`world/turn/eyes.rs`, the design's B4): the base profile (`WorldState::vision`) as the talents change it; `Perception::compute` reads it, so the view's `vision()` is the effective eye (id and name the base's). Creatures keep their types' profiles |
 | `scent` | `Perception::compute`: a creature suffering the status, in line of sight within the radius (not on the overworld), has its cell seen as darkvision would |
@@ -124,7 +125,7 @@ wiki's effect text appends "while raging".
 | `summon_bias` (`tag`, `weight`) | `World::summon_draw` (`world/creatures/summon.rs`), from `cast_summon`: the pool's weights (no item or talent yet; the owner's Q9 of #828) |
 | `familiar` | `World::bring_familiar` (`world/allies/familiar.rs`, from `World::begin`): a familiar as the run begins; `has_active` for Call familiar, `World::start_calling` (`docs/dev/familiar.md`) |
 | `shared_sight` | `Perception::compute` (`perception/seeing.rs`): the companion's second viewpoint, its eyes and nose (Hunter's bond, `docs/dev/companion.md`) |
-| `familiar_sight` | `Perception::compute` (`perception/seeing.rs`): the same viewpoint on the familiar, its nose at least `familiars.toml`'s `nose`; no buffs (Familiar's sight, `docs/dev/familiar.md`) |
+| `familiar_senses` | `Perception::compute` (`perception/seeing.rs`): the same viewpoint on the familiar, its nose at least `familiars.toml`'s `nose`; no buffs (Familiar's senses, `docs/dev/familiar.md`) |
 | `shared_buffs` | `World::afflict` → `World::share_buff` (`world/allies/bond.rs`): a buff lands on the player and their companion both (Hunter's bond) |
 | `fletcher` | `world/crafting/fletch.rs`: a `count = "fletch"` recipe's time, its check, and its count after the margin (Fletcher, the ranger's at level 1, #1021; "never brittle" gone with #1336) |
 | `sees_unaware` | `Perception::compute` (`perception/actors.rs`): `SeenActor::unaware` from `surprise::creature_unaware` for each creature in view, false for all without it; read by look mode ("unaware of you") and `ui/glyphs.rs` (the unaware mark) (Stalker's eye, the ranger's at level 2) |

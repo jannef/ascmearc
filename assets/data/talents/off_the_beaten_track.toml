@@ -1,0 +1,7 @@
+[[talent]]
+id = "off_the_beaten_track"
+name = "Off the beaten track"
+tree = "delver"
+description = "You keep to the dungeon's byways, so what lives there finds its way to you only half as often."
+effects = [{ kind = "spawn_every_percent", value = 100 }]
+systems = ["danger"]

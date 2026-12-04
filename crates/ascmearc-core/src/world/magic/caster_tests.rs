@@ -214,7 +214,7 @@ fn every_caster_has_its_table_by_level_sixty() {
                 "Charnel burst",
                 "Leech",
                 "Second sight",
-                "Familiar's sight",
+                "Familiar's senses",
                 "Rouse the dead",
                 "Curse of sloth",
                 "Fear",

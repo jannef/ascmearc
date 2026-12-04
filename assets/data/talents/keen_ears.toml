@@ -3,5 +3,5 @@ id = "keen_ears"
 name = "Keen ears"
 tree = "shadow"
 description = "You hear fainter sounds."
-effects = [{ kind = "hearing", value = 2 }]
+effects = [{ kind = "listen", value = 2 }]
 systems = ["hearing"]

@@ -61,7 +61,10 @@ Two things count, apart:
 {{#include generated/light-beacons.md}}
 
 A hooded lantern is the least bad: it shows the way and leaves your own cell dark. A creature's
-own light counts too: a kobold's torch lights up whoever creeps toward it.
+own light counts too: a kobold's torch lights up whoever creeps toward it. The Phoenix's
+[Inner light](horoscope.md#talent-inner-light) and the profane gift
+[Ember-veined](profane-gifts.md#talent-ember-veined) are faint glows, but glows all the same: their
+bearer is always a beacon, if only a dim one.
 
 ## Bounce
 

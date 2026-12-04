@@ -12,7 +12,7 @@ pub(super) fn text(content: &Content, effect: &DelvingEffect) -> String {
         (content.status_id(id)).map_or_else(|| id.to_string(), |s| content.status(s).name.clone())
     };
     match effect.clone() {
-        DelvingEffect::Notice { value } => {
+        DelvingEffect::NoticeHidden { value } => {
             format!(
                 "notices hidden things in passing, {} to the check",
                 signed(value)

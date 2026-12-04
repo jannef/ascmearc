@@ -336,9 +336,9 @@ fn floors_the_player_left_stay_frozen() {
 }
 
 #[test]
-fn quiet_delver_puts_attempts_off() {
+fn off_the_beaten_track_puts_attempts_off() {
     let mut w = haunt(4);
-    w.player_mut().talents.take("quiet_delver", None);
+    w.player_mut().talents.take("off_the_beaten_track", None);
     // The first attempt was due when the hall was made; from then on, every 20 minutes.
     run(&mut w, "wait*101");
     assert_eq!(others(&w).len(), 1);

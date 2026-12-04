@@ -16,9 +16,6 @@ line = { text = "Sydämesi hidastuu, eikä se välitä.", of = "7fba1f" }
 [bile_spitting]
 line = { text = "Jotain hapanta kumpuaa kurkkuusi ja jää sinne.", of = "99c06f" }
 
-[blood_nosed]
-line = { text = "Haistat veren salin toiselta laidalta.", of = "937466" }
-
 [choosers_quickness]
 line = { text = "Laihaa ja kitkerää. Sydämesi lyö nopeammin ja pitää tahtinsa.", of = "f824e6" }
 
@@ -114,6 +111,9 @@ line = { text = "Kätesi vapisevat, eivätkä lakkaa.", of = "a6ef3e" }
 
 [paper_skinned]
 line = { text = "Ihosi ohenee paperinohueksi.", of = "4f3fd2" }
+
+[predators_senses]
+line = { text = "Haistat veren salin toiselta laidalta.", of = "937466" }
 
 [prehensile_tail]
 line = { text = "Takanasi kiertyy auki häntä, joka tarttuu tyhjään, ja taas tyhjään.", of = "520666" }

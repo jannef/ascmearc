@@ -37,6 +37,6 @@ abilities = [
     { level = 25, talent = "porter" },
     { level = 32, talent = "improved_sneak_attack" },
     { level = 40, talent = "vanishing_act" },
-    { level = 50, talent = "hide_in_plain_sight" },
+    { level = 50, talent = "silent_tread" },
     { level = 60, talent = "master_thief" },
 ]

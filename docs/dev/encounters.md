@@ -132,7 +132,7 @@ The design's §14 Q3 default, which the owner widened to foraging (§15 Q3).
   `meet`'s), the side the opposite of the last overworld step, as ever.
 - **The sleeper's lookout** (`World::sleepers_lookout`, a hostile entry met during a rest): one
   check, Willpower modifier + talents' Willpower checks + the player's Listen (`Actor::listen`:
-  their ears, Listen's `listen`, and Keen ears' `hearing`, at most `MAX_ENCOUNTER_BONUS`; 0 for a
+  their ears, Listen's `listen`, and Keen ears' and Tracker's `listen`, at most `MAX_ENCOUNTER_BONUS`; 0 for a
   deaf player) + Alert's
   `notice`, against `difficulty` + the lead's `stalk` + the rain (no cover, no dark: those hide
   from eyes). The party always finds the camp: made, **met** (woken in time); failed,

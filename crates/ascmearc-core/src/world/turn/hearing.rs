@@ -24,7 +24,7 @@ use crate::combat;
 use crate::content::{HeardRules, NoticeRules};
 use crate::geom::Pos;
 use crate::noise::{self, Act, Heard, Noise, Reached, SoundKind, Volume};
-use crate::skills::{Effect, Use};
+use crate::skills::Use;
 use crate::stats::Stat;
 use crate::world::combat::notice;
 use crate::world::{ActorId, World};
@@ -192,11 +192,7 @@ impl World {
         );
         let mover = maker.map_or(0, |m| {
             m.effective_stats(content).modifier(Stat::Dexterity)
-                + if quiet {
-                    m.skill_effect(content, Effect::Quiet)
-                } else {
-                    0
-                }
+                + if quiet { m.quiet(content) } else { 0 }
         });
         let cells = i32::from(noise.loudness.saturating_sub(r.loudness) / noise::STEP_LOSS);
         let busy = (self.state.actors.get(&r.id)).is_some_and(|me| {

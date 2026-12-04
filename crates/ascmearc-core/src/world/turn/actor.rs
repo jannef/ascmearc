@@ -1077,12 +1077,32 @@ impl Actor {
         }
     }
 
+    /// Its Hide, on the hider's side of every noticing check against it
+    /// (`world/combat/notice.rs`): its Stealth's `hide` and its talents' `hide` (Shadow-wise).
+    /// A creature has no talents: its skill's alone.
+    pub fn hiding(&self, content: &Content) -> i32 {
+        self.skill_effect(content, Effect::Hide) + self.talent_mods(content).stealth.hide
+    }
+
+    /// Its Quiet, on the mover's side of the hearing checks of its steps and doors
+    /// (`world/turn/hearing.rs`): its Stealth's `quiet` and its talents' `quiet` (Light step,
+    /// Silent tread, Heavy-footed).
+    pub fn quiet(&self, content: &Content) -> i32 {
+        self.skill_effect(content, Effect::Quiet) + self.talent_mods(content).stealth.quiet
+    }
+
+    /// Its Notice, added to its noticing checks (`world/combat/notice.rs`): its Spot's `spot`
+    /// and its talents' `notice` (Sharp-eyed, Tracker).
+    pub fn notice(&self, content: &Content) -> i32 {
+        self.skill_effect(content, Effect::Spot) + self.talent_mods(content).senses.notice
+    }
+
     /// Its Listen, added to its hearing checks (`world/turn/hearing.rs`): its Listen skill's
-    /// `listen`, its creature type's `ears`, and its talents' `hearing` (Keen ears); `None`:
-    /// deaf.
+    /// `listen`, its creature type's `ears`, and its talents' `listen` (Keen ears, Tracker);
+    /// `None`: deaf.
     pub fn listen(&self, content: &Content) -> Option<i32> {
         let ears = content.creature(self.creature).ears?;
-        let talents = self.talent_mods(content).senses.hearing;
+        let talents = self.talent_mods(content).senses.listen;
         Some(ears + self.skill_effect(content, Effect::Listen) + talents)
     }
 

@@ -207,6 +207,35 @@ fn the_designs_two_examples_exactly() {
 }
 
 #[test]
+fn shadow_wise_adds_to_hide_and_a_creatures_hide_is_its_skill() {
+    // §9.3: the level-1 thief beside a goblin in the dark needs 15 against −1 (45 ways in 144 a
+    // look); with Shadow-wise (+2 Hide) 17, 28 ways.
+    let mut w = world(0);
+    let (player, k) = (w.state.player, kobold(&w));
+    score(&mut w, player, Stat::Dexterity, AVERAGE + 2);
+    train(&mut w, player, "stealth", 17);
+    score(&mut w, k, Stat::Willpower, AVERAGE - 1);
+    put(&mut w, player, 11);
+    assert_eq!(rules(&w).base + passive(&mut w, k, player), 15);
+    w.player_mut().talents.take("shadow_wise", None);
+    let needed = rules(&w).base + passive(&mut w, k, player);
+    assert_eq!(needed, 17);
+    assert_eq!(check::ways(-1, needed), 28);
+    // A creature's Hide is its Stealth's alone (it has no talents): the kobold trained as the
+    // thief is hides 2 worse than the thief with the talent.
+    train(&mut w, k, "stealth", 17);
+    let me = &w.state.actors[&k];
+    assert_eq!(
+        me.hiding(&w.content),
+        me.skill_effect(&w.content, crate::skills::Effect::Hide)
+    );
+    assert_eq!(
+        me.hiding(&w.content),
+        w.state.actors[&player].hiding(&w.content) - 2
+    );
+}
+
+#[test]
 fn no_automatic_results() {
     // A natural 2 notices when the watcher's side is far enough ahead...
     let mut w = world(0);
@@ -297,6 +326,25 @@ fn a_beacon_loses_its_bonuses_and_its_own_light_is_counted_once() {
         ]
         .map(beacon),
         [Some(2), Some(6), Some(7), Some(2), Some(8)]
+    );
+}
+
+#[test]
+fn inner_light_is_a_faint_beacon() {
+    // The Phoenix's Inner light (§9.6, 5): the ember is a beacon of 1, so its bearer gets neither
+    // the dark bonus nor the distance's and takes 1 off; under a full moon and Ember-veined, 2.
+    let mut w = world(0);
+    let (player, k) = (w.state.player, kobold(&w));
+    put(&mut w, player, 8);
+    w.player_mut().talents.take("inner_light", None);
+    assert_eq!(passive(&mut w, k, player), -1);
+    let beacon = |id: &str| {
+        let light = w.content.light_id(id).expect("light");
+        w.content.light(light).beacon
+    };
+    assert_eq!(
+        ["ember", "ember_full", "ember_glow"].map(beacon),
+        [Some(1), Some(2), Some(2)]
     );
 }
 

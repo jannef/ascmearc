@@ -1,0 +1,12 @@
+[[talent]]
+id = "silent_tread"
+name = "Silent tread"
+tree = "class"
+granted = true
+description = "Your steps are hard to hear, and unburdened they make no sound at all; your attacks are quieter too."
+effects = [
+    { kind = "silent_unburdened" },
+    { kind = "quiet", value = 4 },
+    { kind = "attack_noise_percent", value = -50 },
+]
+systems = ["stealth", "burden"]

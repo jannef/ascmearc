@@ -7,34 +7,34 @@ expression: shown
               │ Chance                                                               │
               │   a  Random                                                          │
               │ Heritage                                                             │
-              │ > b *Family wealth    You were born to money: you set out with far … │
-              │   c  Father's sword   Your family's weapon, the one your people fav… │
+              │ > b *Family wealth         You were born to money: you set out with… │
+              │   c  Father's sword        Your family's weapon, the one your peopl… │
               │ Vigour                                                               │
-              │   d  Deep lungs       Your stamina holds a good deal more.           │
-              │   e  Healthy          Your hit points come back a quarter faster.    │
+              │   d  Deep lungs            Your stamina holds a good deal more.      │
+              │   e  Healthy               Your hit points come back a quarter fast… │
               │ Might                                                                │
-              │   f  Mighty kick      Your kicks land like hammers: they hurt creat… │
+              │   f  Mighty kick           Your kicks land like hammers: they hurt … │
               │ Finesse                                                              │
-              │   g  Dodge            You slip aside from blows: Dodge +1 to your D… │
-              │   h  Light step       You tread lightly: a trap you step onto may n… │
-              │   i  Opportunist      A foe that turns from you pays for it: one th… │
+              │   g  Dodge                 You slip aside from blows: Dodge +1 to y… │
+              │   h  Light step            You tread lightly: a trap you step onto … │
+              │   i  Opportunist           A foe that turns from you pays for it: o… │
               │ Weaponcraft                                                          │
-              │   j  Far shot         Your shots fly 2 cells farther, and what you … │
-              │   k  Sworn foe        You have sworn yourself against one kind of c… │
-              │   l  Wand mastery     You draw more from a wand than its maker put … │
-              │   m  Weapon focus     You have drilled with one kind of weapon unti… │
+              │   j  Far shot              Your shots fly 2 cells farther, and what… │
+              │   k  Sworn foe             You have sworn yourself against one kind… │
+              │   l  Wand mastery          You draw more from a wand than its maker… │
+              │   m  Weapon focus          You have drilled with one kind of weapon… │
               │ Guard                                                                │
-              │   n  Armour training  You move freely in armour: it hampers your De… │
+              │   n  Armour training       You move freely in armour: it hampers yo… │
               │ Shadow                                                               │
-              │   o  Keen ears        You hear fainter sounds.                       │
-              │   p  Lamplighter      You tend your lantern well: it burns brighter… │
-              │   q  Night eyes       Your eyes grow used to the dark: you see by h… │
+              │   o  Keen ears             You hear fainter sounds.                  │
+              │   p  Lamplighter           You tend your lantern well: it burns bri… │
+              │   q  Night eyes            Your eyes grow used to the dark: you see… │
+              │   r  Shadow-wise           You know how to keep to the shadows: eye… │
+              │   s  Sharp-eyed            Little escapes your eye: you notice thos… │
               │ Wayfarer                                                             │
-              │   r  Pious            You keep the old observances: a temple's cure… │
+              │   t  Pious                 You keep the old observances: a temple's… │
               │ Scholar                                                              │
-              │   s  Clear mind       A mind at peace gathers its strength quickly:… │
-              │   t  Deep well        Your power runs deep: more mana, and more as … │
-              │   u  Skill focus      You have a knack for one trade you know: your… │
+              │   u  Clear mind            A mind at peace gathers its strength qui… │
               │                                                                      │
               │ You were born to money: you set out with far more gold than most,    │
               │ and a few gems besides.                                              │

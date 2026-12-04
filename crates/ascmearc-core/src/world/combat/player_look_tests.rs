@@ -312,7 +312,7 @@ fn through_the_familiars_eyes_she_sees_what_it_has_noticed() {
     (w.state.actors.get_mut(&cat).and_then(|a| a.ally.as_mut()))
         .expect("an ally")
         .source = AllySource::Familiar(data);
-    w.player_mut().talents.take("familiars_sight", None);
+    w.player_mut().talents.take("familiars_senses", None);
     w.state.actors.get_mut(&cat).expect("cat").pos = Pos::new(12, 1);
     let k = (w.state.actors.values())
         .find(|a| w.content.creature(a.creature).id == "kobold")
@@ -334,6 +334,32 @@ fn through_the_familiars_eyes_she_sees_what_it_has_noticed() {
         w.unaware(w.state.player, k),
         "and has not noticed it herself"
     );
+}
+
+#[test]
+fn sharp_eyed_adds_its_notice_to_the_players_roll() {
+    // A lurker 6 cells off in a lit hall needs 26: out of reach of an even player's 2d12, so
+    // never noticed and never rolled; with Sharp-eyed (+2 Notice) a 24 makes it.
+    let mut w = world(100);
+    let k = kobold(&w);
+    lurker(&mut w, k);
+    put(&mut w, k, 7);
+    let needed = needed(&mut w, k);
+    assert_eq!(needed, 26);
+    w.player_mut().noticed.clear();
+    w.player_missed.1.clear();
+    let before = draws(&w);
+    w.look_round();
+    assert!(!shown(&w, k));
+    assert_eq!(draws(&w), before, "no throw makes it: not rolled");
+    w.player_mut().talents.take("sharp_eyed", None);
+    assert_eq!(w.state.player().notice(&w.content), 2);
+    w.player_mut().noticed.clear();
+    w.player_missed.1.clear();
+    let label = format!("notice/{PLAYER_KEY}/{}", w.state.actors.key(k));
+    crate::test_support::rig(&mut w, &label, |rng| check::check(rng, 2, needed));
+    w.look_round();
+    assert!(shown(&w, k), "made with the +2");
 }
 
 #[test]

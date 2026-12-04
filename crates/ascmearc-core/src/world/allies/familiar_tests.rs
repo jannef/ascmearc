@@ -59,7 +59,8 @@ fn spec(text: &str) -> CharacterSpec {
 
 /// A kitted run of `spec` on the Ascmearc's start, as New run makes one.
 fn kitted(spec: &str, seed: u64) -> World {
-    let picks = vec!["keen_ears".into(), "lean".into(), "healthy".into()];
+    // Not Keen ears: a Griffin (some seeds' sign) holds it from birth.
+    let picks = vec!["deep_lungs".into(), "lean".into(), "healthy".into()];
     let spec = self::spec(spec).with_talents(picks);
     World::start_run(
         BUILTIN.clone(),
