@@ -16,8 +16,6 @@ use crate::world;
 pub enum ItemList {
     /// The throwing weapons and flasks carried (the throw list).
     Throw,
-    /// The throwing weapons carried, but flasks (the thief's Thrown exploit).
-    ThrownExploit,
     /// Food, potions, and magic crystals: lying here first, then carried.
     Eat,
     /// The scrolls and grimoires carried.
@@ -66,9 +64,6 @@ impl PerceptionView<'_> {
         let def = content.object(stack.object);
         match list {
             ItemList::Throw => self.is_throwing_weapon(i),
-            ItemList::ThrownExploit => {
-                self.is_throwing_weapon(i) && self.exploit_throw_range(i).is_some()
-            }
             ItemList::Eat => self.edible(stack),
             ItemList::Read => def.read.is_some() || def.grimoire.is_some(),
             ItemList::Identify => !self.lore().knows(stack),

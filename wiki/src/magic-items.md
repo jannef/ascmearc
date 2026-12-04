@@ -561,13 +561,13 @@ Its power works while it is worn or wielded, identified or not:
   the body's loot falls. Snaffle takes 30% of the time with no roll, or 10% of the time knocks
   the weapon from their hand instead, which falls at their feet; they fight on without it. The
   Fambles take with every blow you land with a dagger or a knife, but each try is the
-  [Stealing](skill-uses.md#stealing) contest (a killing blow needs none). A take gives you an
-  [opening](openings.md), as a feint does. A failed try is nothing more: you are fighting already.
+  [Stealing](skill-uses.md#stealing) contest (a killing blow needs none). A failed try is nothing
+  more: you are fighting already.
   An animated thing or a mimic has nothing to take.
 - **Approach**: take 3 steps in a row that no hostile creature sees (one asleep, or whose eyes
-  do not reach you, sees nothing). Your next melee blow is then a
-  sneak attack, even on a foe that hunts you or sees you now, and
-  if it lands it gives two openings, not one. Any attack you make uses up the
+  do not reach you, sees nothing). Your next melee blow then counts as unaware: a
+  [sneak attack](sneak-attacks.md), even on a foe that hunts you or sees you now. Any attack you
+  make uses up the
   steps; standing still neither adds nor loses any. Your footsteps
   make no sound while you are [Unburdened](burden.md#burden-levels).
 - **Tally** (Wergild): while you rage, every hit point a creature's attack takes from

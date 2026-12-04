@@ -40,14 +40,6 @@ Every arrow of a stack shares the stack's magic (docs/dev/magic-items.md "Magica
 ammunition"), and a bane on the launcher and one on the ammunition both ride the shot
 (`Profile::banes`), each counting against its own creatures (`world/combat/bane.rs`).
 
-The thief's Thrown exploit (#1465, `world/classes/openings.rs`, docs/dev/openings.md "The thrown
-exploit") is a throw through the same path: `World::thrown_exploit` hands its `Loose` to
-`player_looses`, with `Technique::at` naming the creature aimed at so that `resolve` gives the
-exploit's parts to that creature alone. Its aim is `Aim::Throw` (the item list
-`ObjectList::ThrownExploit`, the throw list less flasks), then `AimKind::ThrownExploit(item)` at
-`Actor::exploit_throw_range` (the throw range capped at a missile sneak attack's reach), the cursor on
-the mark when seen; its line is the throw's (`line_of`, creatures block).
-
 A target dummy (`world/combat/dummy.rs`, docs/dev/weapon-skills.md "Target dummies") stops a missile in
 `World::fly`, hit or miss (pierce or not): the flight ends on its cell and
 `World::dummy_catches` takes the place of `breaks` and `come_down`: destroyed by the dummy's

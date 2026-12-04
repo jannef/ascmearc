@@ -78,7 +78,11 @@
 # local areas: "plains", "grassland", "forest", "dense_forest", "hills", or "swamp" pick the
 # generator of its own local areas; "road" runs a road through them towards the neighboring
 # roads and locations, amid the neighbors' land; "river" and "lake" put running or still water
-# along that side of the neighboring areas; required with `local`).
+# along that side of the neighboring areas; required with `local`), and levels (for a cell
+# with no local area of its own that rises beside one, the mountains and the volcano: `{ canopy,
+# age, height, wetness }`, 0 to 1000, the world-field levels a neighbouring local area blends
+# towards on the side facing it, as towards a neighbouring land's in lands.toml; a low height
+# raises crags along that side).
 # Presentation-only effects: glow (0-1, the glyph blooms), haze (0-1, heat haze rises
 # above the cell), and [[terrain.particles]] placements of a particle kind (the kinds and every
 # field are in particles/README.toml):

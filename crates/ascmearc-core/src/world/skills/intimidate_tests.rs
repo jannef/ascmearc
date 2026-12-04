@@ -39,7 +39,6 @@ pub(in crate::world) fn foe_at(w: &mut World, creature: &str, at: Pos, score: u8
         summoner: None,
         ally: None,
         risen: None,
-        mark: None,
         alignment_override: None,
         faith: None,
         inventory: Vec::new(),

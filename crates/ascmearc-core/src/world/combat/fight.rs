@@ -956,8 +956,6 @@ impl World {
             (profile.as_ref()).map_or((false, false, false), |p| (p.silent, p.bloodless, p.devour));
         // A unique weapon's Grows (`grows.rs`) and FirstBlood (`first_blood.rs`).
         let profile = profile.map(|p| self.first_blood(target, self.grown_blow(attacker, p)));
-        // A thrown exploit's ladder, on the creature it is aimed at only (`openings.rs`).
-        let profile = profile.map(|p| self.thrown_exploit_profile(attacker, target, p));
         let profile = profile.map(|p| self.glared(attacker, p));
         // Averted eyes (`avert.rs`): a fight half-blind.
         let profile = profile.map(|p| self.averted_blow(attacker, p));
@@ -986,10 +984,9 @@ impl World {
         let fair = profile.is_some() && !dummy;
         // Caught unawares (`surprise.rs`): a sneak attack, and the target aware after it.
         let missile = matches!(kind, AttackKind::Ranged | AttackKind::Thrown);
-        // A lurk's blow finds a creature not hunting the player unawares (`thief.rs`); an
-        // exploit is a sneak attack whatever the target knows (`openings.rs`). A blow after the
-        // first of a multi-attack keeps what its first found (`ambush.rs`), and catches no one
-        // again.
+        // A lurk's blow finds a creature not hunting the player unawares (`thief.rs`). A blow
+        // after the first of a multi-attack keeps what its first found (`ambush.rs`), and catches
+        // no one again.
         let held = self.sequence_unaware(attacker, target);
         let unaware = match held {
             Some(unaware) => fair && unaware,
@@ -1000,10 +997,8 @@ impl World {
                 unaware
             }
         };
-        let low = profile.is_some() && self.sneak_taken(attacker, target) && !dummy;
-        // An approach unseen in a unique's boots is one too (`approach.rs`).
+        // An approach unseen in a unique's boots counts as unaware (`approach.rs`).
         let approach = profile.is_some() && self.approach_struck(attacker, kind) && !dummy;
-        let low = low || approach;
         // From the dark at the lit (a Nightside unique, `nightside.rs`): surer, and flat-footed.
         let dark = fair
             .then(|| self.out_of_the_dark(attacker, target))
@@ -1012,8 +1007,13 @@ impl World {
             p.to_hit += dark.unwrap_or(0);
             p
         });
-        let unseen =
-            fair && self.sneaks(attacker, target, unaware || low || dark.is_some(), missile);
+        let unseen = fair
+            && self.sneaks(
+                attacker,
+                target,
+                unaware || approach || dark.is_some(),
+                missile,
+            );
         #[cfg(test)]
         if profile.is_some() {
             self.sneak_log.push((attacker, target, unseen));
@@ -1076,8 +1076,6 @@ impl World {
             combat::strike_with(&profile, &struck, &mut rng, lucky)
         });
         self.ambushed((attacker, target), unseen, blow);
-        self.approach_opening((attacker, target), (approach, unseen), blow);
-        let blow = blow.map(|b| self.exploited((attacker, target), unseen, b));
         let blow = blow.map(|b| self.lore_blow(attacker, target, b));
         // Holy wrath's die (`smite.rs`).
         let blow = blow.map(|b| self.holy_wrathed(attacker, target, b));
@@ -1491,8 +1489,6 @@ impl World {
             if let Some(by) = master.or(by) {
                 self.gain_resource(by, Build::Kill);
             }
-            // The mark's death: its killer's own kill builds `mark_kill`; cleared (`mark.rs`).
-            self.mark_dies(id, by);
             if credited {
                 let percent = match master {
                     Some(_) if !glory => self.ally_share(),
@@ -1617,7 +1613,6 @@ impl World {
         events: &mut Vec<Event>,
     ) -> bool {
         let player = self.state.player;
-        self.choose_mark(target);
         // Every blow of the attack is one sequence: unaware is asked once (`ambush.rs`).
         self.open_sequence(player, target, true);
         let first = self.player_blow(target, seen, None, events);
@@ -1672,8 +1667,7 @@ impl World {
     }
 
     /// The player strikes `target` in melee with what they wield, as `profile` says (a class
-    /// active's blow: Smite's dice, Quivering palm's bare hand), its noise made: an attack they
-    /// chose at it (the mark rule, `mark.rs`).
+    /// active's blow: Smite's dice, Quivering palm's bare hand), its noise made.
     pub(in crate::world) fn player_blow_with(
         &mut self,
         target: ActorId,
@@ -1681,7 +1675,6 @@ impl World {
         profile: Profile,
         events: &mut Vec<Event>,
     ) -> Option<Blow> {
-        self.choose_mark(target);
         let skills = (self.state.player()).attack_skills(&self.content, AttackKind::Melee, None);
         let words = |me: &Actor, content: &Content, damage| {
             Words::of(me, AttackKind::Melee, None, damage, content)
@@ -1706,7 +1699,6 @@ impl World {
         seen: bool,
         events: &mut Vec<Event>,
     ) {
-        self.choose_mark(target);
         let profile = self.state.player().kick(&self.content);
         let skills = AttackSkills::only(self.content.weapon_skills().of_role(Role::Unarmed));
         let blow = (None, profile, skills);
@@ -1769,7 +1761,6 @@ impl World {
         let words = |me: &Actor, content: &Content, damage| {
             Words::of(me, AttackKind::Melee, Some(shield), damage, content)
         };
-        self.choose_mark(target);
         let struck = self.player_strikes(target, seen, blow, (&words, true), events);
         self.after_attack(player, target, free_blow::parried(struck), events);
         self.feint_rider(player, target, events);

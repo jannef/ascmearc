@@ -95,7 +95,7 @@ fn cell(a: u32, b: u32) -> String {
     }
 }
 
-const ABILITIES: [&str; 24] = [
+const ABILITIES: [&str; 22] = [
     "rage",
     "second_wind",
     "blood_magic",
@@ -104,7 +104,6 @@ const ABILITIES: [&str; 24] = [
     "smite",
     "holy_radiance",
     "quivering_palm",
-    "exploit",
     "inspire",
     "lullaby",
     "cackle",
@@ -116,7 +115,6 @@ const ABILITIES: [&str; 24] = [
     "sic",
     "charge",
     "make_do_and_mend",
-    "thrown_exploit",
     "lunge",
     "shield_wall",
     "piercing_shot",
@@ -267,7 +265,7 @@ fn text(vocab: &Vocab, (v, a, b, c): (usize, u32, u32, u32)) -> String {
         63 => format!("identify:{s}"),
         64 => format!("afflict:{}", one(&vocab.statuses, c)),
         65 => format!("drain:{}", 1 + c % 20),
-        66 => format!("resource:{}", one(&["rage", "openings", "stamina"], c)),
+        66 => format!("resource:{}", one(&["rage", "ki", "stamina"], c)),
         67 => format!("infect:{}", one(&["the_shakes", "filth_fever"], c)),
         68 => format!("freeze:{at},{}", c % 25),
         69 => format!("thaw:{at},{}", c % 25),

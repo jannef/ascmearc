@@ -112,7 +112,7 @@ const GUIDES: &[Guide] = &[
         kind: Kind::Skulker,
         role: "Sneak",
         difficulty: "Hard",
-        plays: "Strikes from hiding and builds openings on one foe, then spends them on one deep blow.",
+        plays: "Strikes from hiding, then slips out of sight to strike unseen again.",
     },
     Guide {
         id: "aristocrat",

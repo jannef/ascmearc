@@ -37,7 +37,6 @@
     - [Bard](class-bard.md)
       - [Inspiration](inspiration.md)
     - [Thief](class-thief.md)
-      - [Openings](openings.md)
     - [Aristocrat](class-aristocrat.md)
     - [Commoner](class-commoner.md)
     - [Craftsperson](class-craftsperson.md)

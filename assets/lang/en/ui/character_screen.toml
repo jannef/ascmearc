@@ -110,13 +110,6 @@ text = "Race"
 [resistance_kinds]
 text = "{first:bare}, {rest:bare}"
 
-# A resource that is held in the guard of the player's mark: `mark`, the creature.
-[resource_marked]
-text = "{value:bare}/{max:bare}, in {mark:poss} guard"
-
-[resource_marked_unseen]
-text = "{value:bare}/{max:bare}, in an unseen foe's guard"
-
 # The footer's second part: `own`, the Skills key, as bound.
 [skills]
 text = "{own:bare} skills"

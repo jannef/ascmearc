@@ -431,10 +431,6 @@ impl Gameplay<'_> {
                     self.actions.write(PlayerAction(action));
                 }
             }
-            // The throw list less flasks asks what, then the aiming mode where (Thrown exploit).
-            (true, ability::Aim::Throw) => {
-                return Some(ScreenAction::Open(ScreenName::ThrownExploit));
-            }
             // The rig list asks which trap, then the way (the craftsperson's Trapwright).
             (true, ability::Aim::Rig) => return Some(ScreenAction::Open(ScreenName::Rig)),
             // The scribe list asks which spell (the wizard's Scribe).
@@ -468,8 +464,7 @@ impl Gameplay<'_> {
                 let here = view.viewer();
                 let action = (ability.action(&content, Some(view.blank_way())))
                     .or_else(|| ability.action_at(&content, here))
-                    .or_else(|| ability.action_on(&content, 0))
-                    .or_else(|| ability.action_throw(0, here));
+                    .or_else(|| ability.action_on(&content, 0));
                 if let Some(action) = action {
                     self.actions.write(PlayerAction(action));
                 }

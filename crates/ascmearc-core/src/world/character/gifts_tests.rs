@@ -62,7 +62,6 @@ fn foe_at(w: &mut World, at: Pos) -> ActorId {
         summoner: None,
         ally: None,
         risen: None,
-        mark: None,
         alignment_override: None,
         faith: None,
         inventory: Vec::new(),

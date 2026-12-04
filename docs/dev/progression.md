@@ -56,7 +56,7 @@ criticals, weapon skills, free blows, kicks, favoured prey), `defence` (Defence,
 stances, pain, resistances), `vigour` (hit points, healing, stats and checks, statuses,
 diseases, the escapes from death), `hunger`, `magic` (mana, spells and their hooks, hexes,
 scrolls, potions, Knock, Scribe), `senses`, `stealth` (noise, surprise, sneak attacks, the
-thief's exploits, Pick lock, Steal, Throw your voice), `movement` (burden, travel, terrain,
+Pick lock, Steal, Throw your voice), `movement` (burden, travel, terrain,
 speed), `delving` (searching, traps, chests, rooms, doors, digging), `fortune` (stipend,
 investments, prices, gems, loot, what is handed down), `growth` (experience, picks, ranks,
 skills), `craft` (trades, salvage, tempering, fletching, the craftsperson's actives), `sign`
@@ -185,7 +185,7 @@ wiki's effect text appends "while raging".
 | `flurry_cost` | `World::flurry`: the second blow spends its cost (Ki) first, else none (`MartialMods::flurry_cost`; `docs/dev/resources.md`) |
 | `retribution { resource, cost }` (the paladin's at 25, #912; band-gated) | `World::retribution` (`world/classes/smite.rs`), from `World::second_blow`'s `Cue::Attacked { hit }` arm before the riposte: a hostile beside the player whose melee attack hit them takes their smite (`smite_profile`) as `Free::Retribution`, its cost (zeal) spent first, else none (`FaithMods::retribution`; `docs/dev/combat.md`, `docs/dev/resources.md`) |
 | `hardened` | `World::level_up`, as the level comes (a level's hit points again, and `bonus` more, past `hp_level`) |
-| `resource_build` (Blood frenzy, Patient blade, Zealot, Battle rhythm: `melee_hit` and `melee_kill`, raised in `fight.rs::resolve` for a melee blow), `resource_max` (Mighty rage, Inner calm), `resource_start` (Battle trance), `resource_rate` (Battle trance, Inner calm, Steady hand, Patient blade) | `World::gain_resource` (beside the resource's own `builds`), `Actor::resource_max`, `Actor::resource_start` (`World::grant_resource`, `focus::hold`), `World::resource_rate` |
+| `resource_build` (Blood frenzy, Zealot, Battle rhythm: `melee_hit` and `melee_kill`, raised in `fight.rs::resolve` for a melee blow), `resource_max` (Mighty rage, Inner calm), `resource_start` (Battle trance), `resource_rate` (Battle trance, Inner calm, Steady hand) | `World::gain_resource` (beside the resource's own `builds`), `Actor::resource_max`, `Actor::resource_start` (`World::grant_resource`, `focus::hold`), `World::resource_rate` |
 | `unstoppable` | `World::unstoppable` (`hurt`, `Harm::Actor`: `cost` of the rage via `spend_resource`), `World::live` (the numb statuses tick nothing while Raging lasts) |
 | `radiance` | `LightCache::sources` (a carried source, `RADIANCE` tag, while its status lasts) |
 | `inner_light` | `LightCache::sources` (a carried source, `INNER` tag, always: the player and the creatures see by it alike) |
@@ -221,9 +221,6 @@ wiki's effect text appends "while raging".
 | `lurk` | `world/classes/thief.rs` (`World::lurk`, `use_class`; `thief_may` refuses "Too late to lurk."); the status switches the gatekeeper's free blow on in `World::free_blows_of`; `World::step_up` → `lie_in_wait` flags the blow (`Technique::lurk`), `resolve` → `lurked` makes its target unaware unless `Mind::last_seen` is set |
 | `stillness { name, statuses }` (Stillness, on the ascetic's Still mind at 25, #850) | `World::stillness` (`world/classes/ascetic.rs`, its own section), from `use_class`: every listed status the player suffers is removed and `World::ended` says its `end` words, `Spent::NoTime`, two ki its talent's `resource`; `MartialMods::stillness: Option<Vec<StatusId>>`; `Unavailable::Still` (`ability.rs::still`) greys it and refuses it before the spend with none of them to end; `name` is the menu's (`TalentEffect::active_name`), as the talent's own is Still mind; each status id is checked at load |
 | `stunning_strike`, `quivering_palm` | `world/classes/ascetic.rs` (`World::stunning_strike`; `World::palm_blow`, the one body of both blows, Quivering palm's caller in `class_ability.rs`); `use_class` refuses either with a weapon in hand (`ClassActive::bare_handed`) or nobody hostile there before the ki is spent; `MartialMods::stunning_strike`/`quivering_palm: Option<PalmBlow>` |
-| `exploit` | `world/classes/openings.rs` (`World::exploit`, `use_class`; `thief_may` → `exploit_may` refuses "There is no one there.", off the mark, and "It has no vital spot." at a seen foe without vitals; `ability::class_cost` makes its cost every opening held); `Technique::sneak`, taken in `resolve` by `sneak_taken`, passes `sneaks` as unaware (no `caught_by`, no flat-footed); `docs/dev/openings.md` |
-| `thrown_exploit` | `world/classes/openings.rs` (`World::use_class_throw`, `Action::UseThrow`, `use:thrown_exploit:c:12,5`; the thief's at 18): Exploit's blow as a throw, its ladder on the creature aimed at only (`Technique::at`); `docs/dev/openings.md` "The thrown exploit" |
-| `exploit_dice`, `exploit_to_hit`, `exploit_status` | `StealthMods::exploit: ExploitMods` (dice summed by `Dice::and`): `World::exploit` adds n × `to_hit` to the profile and leaves the foe a degree of `status` on a hit; `openings.rs::land_exploit` rolls n × `dice` after the strike (Exploit 1d6; Low blow +1 and Stunned) |
 | `sneak_kill_status` | `World::resolve` → `World::vanishing_act` (`world/classes/thief.rs`), where a sneak attack's blow kills |
 | `trained_skills` | `Actor::skill_effect` (a bonus for every trained skill, as `skill`'s) |
 | `missile_dodge` | `World::target_against` (from `resolve` for shots and throws, `trap_strikes` for trap missiles) |
@@ -524,7 +521,7 @@ craftsperson's table is its design's (#1415: Time served and Eye for the make at
 warrior, berserker, paladin, and ascetic (I1) have theirs, in `world/classes/class_active_tests.rs`; the
 ranger, thief, and bard (I2, #244) theirs, in `world/classes/class_rogue_tests.rs` (the kill tally and
 Favoured prey, every passive, Volley and Inspire, the abilities the thief's skills give, Lurk,
-Vanishing act (#684), the thief's table without Trained wind (#1463; Exploit is `world/classes/openings_tests.rs`'s), and a save holding a talent the content dropped); the priest, druid, wizard, and witch (I3, #245) theirs, in `world/magic/caster_tests.rs`. The I2 tables hand out two ordinary talents (Evasion,
+Vanishing act (#684), the thief's table without Trained wind (#1463), and a save holding a talent the content dropped); the priest, druid, wizard, and witch (I3, #245) theirs, in `world/magic/caster_tests.rs`. The I2 tables hand out two ordinary talents (Evasion,
 Lore; and the bard's Fast healer and the druid's Beast-friend, #790), so a creation pick
 or a bonus pick may already have taken one; the table then gives a talent pick in its place at
 that level instead (`class::held_already`, counted into the
@@ -581,11 +578,10 @@ systems are held to the bar. The dump's `talents` layer marks it `(race)`, the T
 "race", and the character screen's birth-sign list leaves it out (`OwnTalent::race`).
 `racial_tests.rs` covers each rule, the prerequisites, the picks, and a replay.
 
-The `resources` system (#225, `docs/dev/resources.md`) is in the list: its five talents (R5,
+The `resources` system (#225, `docs/dev/resources.md`) is in the list: its four talents (R5,
 #253; Zealot, #914) are Battle trance (Might, berserker 6: rage starts 6 higher, decays at 67 %), Inner calm
 (Finesse, ascetic 18: ki +2 at most, back at 150 %), Steady hand (Weaponcraft, ranger 12: focus back
-at 150 %), and Patient blade (Shadow, thief 32: openings decay at 50 %, and the thief's kill of
-their mark builds one more, the `mark_kill` event, docs/dev/openings.md), and Zealot (Grit, who holds Smite from level 6: a
+at 150 %), and Zealot (Grit, who holds Smite from level 6: a
 blow taken builds a second zeal); the only class-limited picks (`needs = { class, level }`, Zealot's
 by `needs = { talents = { smite = 1 }, level = 6 }`, the paladin alone holding Smite, #891). `world/character/resource_talent_tests.rs` covers each rule and the
 prerequisites. A talent of a resource the class has not been granted yet holds the change until
@@ -601,8 +597,7 @@ the bar. The witch's Blight (#245) needs no read of its own for its type: its bu
 resistance.
 
 Shadow and Wayfarer (#239) ship whole but for Hooded light (it waited for the lantern's hood,
-#235; the hood is now a lantern's mode, `u`, #643, so the talent needs a new rule) and Patient blade (the thief's openings,
-#225); `land_talent_tests.rs` covers each one's rule. `data/lights.toml` has the Lamplighter's
+#235; the hood is now a lantern's mode, `u`, #643, so the talent needs a new rule); `land_talent_tests.rs` covers each one's rule. `data/lights.toml` has the Lamplighter's
 `lantern_bright`; `data/factions/` marks the vermin and the wildlife `animal`. Blood scent's
 radius is 9 (the design's "4 cells" read as four beyond darkvision's five, which it needs: at 4 it
 would see nothing darkvision does not). The design's B5 (Defence by attack kind) is

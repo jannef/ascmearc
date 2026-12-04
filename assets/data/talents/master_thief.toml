@@ -3,9 +3,6 @@ id = "master_thief"
 name = "Master thief"
 tree = "class"
 granted = true
-description = "Your sneak attacks find the telling spot far more often, and your exploits the more often the more openings they spend; spend five or more and an exploit that hits always finds it."
-effects = [
-    { kind = "ambush_threat", value = 2 },
-    { kind = "exploit_threat", value = 4, sure_at = 5 },
-]
-systems = ["combat", "stealth", "resources", "sneak_attack"]
+description = "Your sneak attacks find the telling spot far more often."
+effects = [{ kind = "ambush_threat", value = 2 }]
+systems = ["combat", "stealth", "sneak_attack"]

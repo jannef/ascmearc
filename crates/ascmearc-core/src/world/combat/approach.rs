@@ -7,18 +7,17 @@
 //!   (`surprise.rs`'s `sees_now`) and that is not unaware of them (asleep, disguised, or slipped
 //!   past). An unseen step adds one to `WorldState::unseen_steps` (up to the power's count; saved,
 //!   left out while 0); a seen one sets it to 0. Turns spent standing count nothing either way.
-//! - **The blow** ([`World::approach_struck`], asked in `World::resolve` beside an exploit's
-//!   `sneak_taken`): the player's melee blow after that many unseen steps is a sneak attack
-//!   whatever its target knows, hunting them or not (`ambush.rs::sneaks`). Any attack of the player's spends the count. A sneak attack that lands
-//!   this way builds its openings twice ([`World::approach_opening`]).
+//! - **The blow** ([`World::approach_struck`], asked in `World::resolve`): the player's melee
+//!   blow after that many unseen steps counts as unaware, a sneak attack whatever its target
+//!   knows, hunting them or not (`ambush.rs::sneaks`). Any attack of the player's spends the
+//!   count.
 //! - **Silent steps**: the wearer's steps make no sound while Unburdened (`noise::noise`, as
 //!   Hide in plain sight's).
 //!
 //! Nothing here draws.
 
 use crate::action::AttackKind;
-use crate::combat::Blow;
-use crate::content::{Build, Content, Power, Stance};
+use crate::content::{Content, Power, Stance};
 use crate::world::{Actor, ActorId, World};
 
 impl Actor {
@@ -67,21 +66,5 @@ impl World {
         let count = std::mem::take(&mut self.state.unseen_steps);
         let steps = self.state.player().approach(&self.content);
         kind == AttackKind::Melee && steps.is_some_and(|s| count >= s)
-    }
-
-    /// `blow`, an approach's sneak attack (`approach` and `unseen`), landed: its openings build
-    /// once more (the first time in `ambush.rs::ambushed`), on the mark or with none standing.
-    pub(in crate::world) fn approach_opening(
-        &mut self,
-        (attacker, target): (ActorId, ActorId),
-        (approach, unseen): (bool, bool),
-        blow: Option<Blow>,
-    ) {
-        let landed = blow.is_some_and(|b| b.strike.is_hit());
-        if !(approach && unseen && landed) || self.exploiting(attacker) {
-            return;
-        }
-        let marked = self.builds_on(attacker, target);
-        self.build_resources(attacker, Build::SneakAttack, marked);
     }
 }

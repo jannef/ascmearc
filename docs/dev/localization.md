@@ -694,11 +694,10 @@ saved by their keys; its quest-log view (`patron.rs::commission`) is named `comm
 dialog's plan (`CraftPlan`) and a recipe's row's `takes` (#2028).
 
 `world/classes/`'s first half (`messages/classes.toml`, L4c: `ascetic`, `charge`,
-`class_ability`, `class`, `consecrate`, `invest`, `mark`) says the lines its data writes as
+`class_ability`, `class`, `consecrate`, `invest`) says the lines its data writes as
 lines of data: a talent's handed-out `news` and a resource's `lacking`
 (`{words:Bare}.`). A missile caught is its object (`object:<id>`) or a trap's noun or "missile"
-(`word:`); a shopkeeper in the way a literal phrase of their name; the mark the player cannot
-see is a line of its own (`openings_lost_unseen`, "an unseen foe"), not a phrase. A status, a
+(`word:`); a shopkeeper in the way a literal phrase of their name. A status, a
 resource, and a talent are their lexicon ids.
 
 `world/turn/` (`messages/turn.toml`, L4o) and the two lines of `world/mod.rs` (`world.toml`)
@@ -717,10 +716,9 @@ the dev actions' weather and vision names. A sound heard is `noise.toml`'s (#199
 core composes"), a room entered its effect's line of data (`fixtures/shrine.rs::enter_line`),
 and the draught of an unseen shadow `creatures.cold_draught`.
 
-Its second half (L4d: `merchants_eye`, `openings`, `orison`, `rage`, `sanctuary`, `smite`,
+Its second half (L4d: `merchants_eye`, `orison`, `rage`, `sanctuary`, `smite`,
 `song`, `stipend`, `thief`, `volley`, `war_cry`, `witch`) says the prayer's
-words as lines of data (`prayer:words.<face>.<field>`, `prayer:use.<id>.<face>`). A line that
-differs by how many openings an exploit spends is an entry per band. Stacks handed over or set
+words as lines of data (`prayer:words.<face>.<field>`, `prayer:use.<id>.<face>`). Stacks handed over or set
 down are a list of their phrases (`stipend.rs::listed_arg`, `{what:a}`). A song is `song:<id>`. Text roles until their words are converted
 (#1949): the ids typed in a dev-style refusal (`id`).
 

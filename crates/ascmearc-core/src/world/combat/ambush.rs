@@ -17,7 +17,7 @@
 use super::weapon_ability::Fired;
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Profile};
-use crate::content::{Build, Trigger, WeaponSkillId};
+use crate::content::{Trigger, WeaponSkillId};
 use crate::skills::Use;
 use crate::world::{ActorId, AttackSkills, World};
 
@@ -145,21 +145,13 @@ impl World {
         self.sneak_threat(attacker, unseen, profile)
     }
 
-    /// Whether actor `target` has vitals to find (`Content::has_vitals`).
-    pub(in crate::world) fn has_vitals(&self, target: ActorId) -> bool {
-        let Some(t) = self.state.actors.get(&target) else {
-            return true;
-        };
-        self.content.has_vitals(t.creature)
-    }
-
     /// Whether actor `target` has a mind to fear, fool, or charm (`Content::has_mind`); gone:
     /// yes.
     pub(in crate::world) fn has_mind(&self, target: ActorId) -> bool {
         (self.state.actors.get(&target)).is_none_or(|t| self.content.has_mind(t.creature))
     }
 
-    /// Whether a sure critical of `crit` (Vital strike, an exploit) at `target` comes to ×1, the
+    /// Whether a sure critical of `crit` (Vital strike) at `target` comes to ×1, the
     /// target having no vitals to find (asked before the blow): a ×2 weapon's, one less.
     pub(in crate::world) fn no_vital_spot_for(&self, target: ActorId, crit: u8) -> bool {
         let less =
@@ -167,8 +159,8 @@ impl World {
         less > 0 && u32::from(crit).saturating_sub(less) <= 1
     }
 
-    /// A blow of the player's that would be a critical whenever it hits (Vital strike, an
-    /// exploit) hit a target whose missing vitals brought it to ×1 (`plain`,
+    /// A blow of the player's that would be a critical whenever it hits (Vital strike) hit a
+    /// target whose missing vitals brought it to ×1 (`plain`,
     /// [`World::no_vital_spot_for`], asked before the blow): it was a plain blow, and the player
     /// is told so after its line.
     pub(in crate::world) fn no_vital_spot(&mut self, plain: bool, blow: Option<Blow>) {
@@ -190,8 +182,7 @@ impl World {
         }
         if let Some(a) = self.state.actors.get(&attacker) {
             let lower = a.talent_mods(&self.content).stealth.ambush_threat;
-            // Never below 3, nor above what it was (an exploit's ladder may have brought it
-            // to 2 already, `openings.rs::exploit_profile`).
+            // Never below 3, nor above what it was.
             let lowered = profile.threat.saturating_sub(lower).max(3);
             profile.threat = lowered.min(profile.threat);
         }
@@ -199,7 +190,7 @@ impl World {
     }
 
     /// `blow` by `attacker` at `target` was `unseen` (it is [`World::sneaks`], its damage
-    /// already multiplied): a hit builds the attacker's resources, loses what the target's
+    /// already multiplied): a hit loses what the target's
     /// boots gathered (Fǣgerfōt, `gather.rs`, a sneak spell's too), and marks the player's
     /// Dexterity (training stream). No draw of its own.
     pub(in crate::world) fn ambushed(
@@ -210,13 +201,6 @@ impl World {
     ) {
         if !unseen || !blow.is_some_and(|b| b.strike.is_hit()) {
             return;
-        }
-        // A sneak attack that hits builds the attacker's resources; its
-        // openings only on its mark, or with none standing (`mark.rs`); an exploit's, spending
-        // them, builds none (`openings.rs`).
-        if !self.exploiting(attacker) {
-            let marked = self.builds_on(attacker, target);
-            self.build_resources(attacker, Build::SneakAttack, marked);
         }
         self.lose_gathering(target);
         if attacker == self.state.player && self.trains(Use::SneakAttack) {

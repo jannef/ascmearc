@@ -311,14 +311,14 @@ cases! {
     set_on_aim: Case {
         name: "set-on-aim",
         actions: "ally:dire_warg:2",
-        keys: Some("a k"),
+        keys: Some("a j"),
         ..BASE
     },
     // Come to heel chosen from the menu: the order's words, no time.
     come_to_heel: Case {
         name: "come-to-heel",
         actions: "ally:dire_warg:2",
-        keys: Some("a i"),
+        keys: Some("a h"),
         ..BASE
     },
     // A paladin of some level: the Class group, Lay on hands refused and greyed out short of
@@ -332,33 +332,14 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A thief of level 12 (#684, #1463): Lurk ready, Exploit greyed out with no opening; Disarm,
-    // Pick lock, and Steal from the class's skills.
+    // A thief of level 12 (#684): Lurk ready; Disarm, Pick lock, and Steal from the class's
+    // skills.
     abilities_menu_thief: Case {
         name: "abilities-menu-thief",
         character: Some("human,female,thief"),
         kit: true,
         actions: "xp:66667 levelup:auto",
         screen: Some("abilities"),
-        ..BASE
-    },
-    // A thief past level 18 (#1465): Thrown exploit beside Exploit, both greyed out with no
-    // opening.
-    abilities_menu_thief_18: Case {
-        name: "abilities-menu-thief-18",
-        character: Some("human,female,thief"),
-        kit: true,
-        actions: "xp:150000 levelup:auto",
-        screen: Some("abilities"),
-        ..BASE
-    },
-    // The thrown exploit's list (#1465): the throw list less flasks, the kit's dagger.
-    thrown_exploit_list: Case {
-        name: "thrown-exploit-list",
-        character: Some("human,female,thief"),
-        kit: true,
-        actions: "xp:150000 levelup:auto",
-        screen: Some("thrown-exploit"),
         ..BASE
     },
     // A priest blessed and drained to their last mana: the spells in their Spells group with

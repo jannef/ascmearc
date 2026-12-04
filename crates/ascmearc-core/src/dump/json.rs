@@ -59,10 +59,6 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
             if a.unaware {
                 seen["unaware"] = json!(true);
             }
-            // The player's mark (`world/classes/mark.rs`).
-            if a.marked {
-                seen["marked"] = json!(true);
-            }
             // An ally of the player's.
             if a.ally {
                 seen["ally"] = json!(true);
@@ -296,7 +292,6 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
                 "id": content.resource(r.resource).id,
                 "current": r.value,
                 "max": r.max,
-                "on": view.own_mark().filter(|_| r.marked),
             }))
             .collect::<Vec<_>>(),
         "experience": view.own_experience(),

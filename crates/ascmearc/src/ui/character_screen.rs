@@ -285,15 +285,7 @@ impl CharacterScreen {
                 .map(|r| {
                     let name = label(content.resource_phrase(r.resource));
                     let [value, max] = value_max(r.value, r.max);
-                    // Whose guard the openings are in: "3/5, in the kobold's guard".
-                    let held = match view.own_mark_phrase().filter(|_| r.marked) {
-                        Some(Some(mark)) => {
-                            ui_with(T::RESOURCE_MARKED, &[value, max, ("mark", mark.into())])
-                        }
-                        Some(None) => ui_with(T::RESOURCE_MARKED_UNSEEN, &[value, max]),
-                        None => ui_with(T::VALUE_MAX, &[value, max]),
-                    };
-                    (name, held)
+                    (name, ui_with(T::VALUE_MAX, &[value, max]))
                 })
                 .collect(),
             talents: view.own_talents().iter().filter(|t| !t.class).count(),
@@ -854,8 +846,7 @@ mod tests {
         }
         assert!(row("Stance").contains("Neutral"));
         world.apply(&Action::SetStance(CombatStance::Aggressive));
-        // A row taller: the thief holds openings from level 1, one more for the standing, and two
-        // for the faith's description.
+        // Rows taller: one for the standing, and two for the faith's description.
         let text = drawn(&world, 80, 34);
         assert!(
             (text.iter()).any(|l| l.contains("Stance") && l.contains("Aggressive")),
@@ -1203,16 +1194,6 @@ mod tests {
             screen.handle(&s, &b),
             ScreenAction::Open(ScreenName::Skills)
         );
-    }
-
-    #[test]
-    fn a_resource_held_in_the_marks_guard_names_it() {
-        let [value, max] = value_max(3, 5);
-        let mark = ("mark", Phrase::id("creature:kobold").into());
-        let marked = ui_with(T::RESOURCE_MARKED, &[value.clone(), max.clone(), mark]);
-        assert_eq!(marked, "3/5, in the kobold's guard");
-        let unseen = ui_with(T::RESOURCE_MARKED_UNSEEN, &[value, max]);
-        assert_eq!(unseen, "3/5, in an unseen foe's guard");
     }
 
     #[test]

@@ -100,7 +100,6 @@ fn beside(world: &mut World, creature: &str, hp: i32, dir: Dir) -> ActorId {
         summoner: None,
         ally: None,
         risen: None,
-        mark: None,
         alignment_override: None,
         faith: None,
         inventory: Vec::new(),
@@ -148,9 +147,9 @@ fn the_three_tables_come_with_the_levels() {
             "Master hunter"
         ]
     );
-    // The thief: Exploit at 1 and no stamina until a weapon rank grants it.
+    // The thief: nothing of its class at 1, and no stamina until a weapon rank grants it.
     let mut t = world("thief");
-    assert_eq!(class_rows(&t), ["Sneak attack", "Exploit"]);
+    assert!(class_rows(&t).is_empty());
     let stamina = t.content().resource_id("stamina").expect("stamina");
     assert!(
         t.state.player().resources.get(stamina).is_none(),
@@ -448,12 +447,8 @@ fn the_thiefs_skills_give_disarm_pick_lock_and_steal_from_the_first_level() {
     assert_eq!(
         class_rows(&w),
         [
-            "Sneak attack",
-            "Exploit",
             "Lurk",
-            "Low blow",
             "Evasion",
-            "Thrown exploit",
             "Pack mule",
             "Porter",
             "Improved sneak attack",
@@ -577,33 +572,30 @@ fn lurking_a_hostile_stepping_up_takes_the_thiefs_blow_unawares_unless_it_hunts_
 fn vanishing_act_a_sneak_attack_that_kills_leaves_the_thief_light_footed() {
     let mut w = world("thief");
     let content = w.content().clone();
-    let openings = content.resource_id("openings").expect("openings");
     reach(&mut w, 40);
-    // The picks may have taken Patient blade (the mark's kill gives two).
-    w.player_mut().talents.forget("patient_blade");
     let mods = w.state.player().talent_mods(&content);
     assert_eq!(
         mods.stealth.sneak_kill_status,
         content.status_id("light_footed")
     );
     let kobold = beside(&mut w, "kobold", 1, Dir::E);
+    // Asleep, it is unaware of the thief: every blow at it is a sneak attack.
+    let asleep = content.sleep_status().expect("asleep");
+    let def = content.status(asleep).clone();
+    let them = w.state.actors.get_mut(&kobold).expect("kobold");
+    them.effects.add(asleep, &def, 1, None);
     for _ in 0..30 {
         assert!(!suffers(&w, "light_footed"));
-        w.player_mut().resources.set(openings, 3);
-        run(&mut w, "use:exploit:E");
+        run(&mut w, "move:E");
         if !w.state.actors.contains_key(&kobold) {
             assert!(
                 suffers(&w, "light_footed"),
                 "the kill leaves them light-footed"
             );
-            // Three spent, the mark's kill gave one back, and no mark stands.
-            let held = w.state.player().resources.get(openings).map(|p| p.value);
-            assert_eq!(held, Some(1));
-            assert_eq!(w.state.player().mark, None);
             return;
         }
     }
-    panic!("no exploit killed the kobold");
+    panic!("no sneak attack killed the kobold");
 }
 
 #[test]
@@ -870,7 +862,7 @@ fn the_thiefs_actives_replay_and_parse() {
     )
     .expect("world");
     let mut replay = Replay::new(&w);
-    let text = "xp:100000 levelup:auto use:lurk wait resource:openings use:exploit:E wait";
+    let text = "xp:100000 levelup:auto use:lurk wait";
     for action in parse_actions(text).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
@@ -880,17 +872,10 @@ fn the_thiefs_actives_replay_and_parse() {
         .run(BUILTIN.clone())
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
-    for (text, action) in [
-        ("use:lurk", Action::Use(ClassActive::Lurk, None)),
-        (
-            "use:exploit:E",
-            Action::Use(ClassActive::Exploit, Some(Dir::E)),
-        ),
-    ] {
-        assert_eq!(
-            parse_actions(text).expect("parses"),
-            std::slice::from_ref(&action)
-        );
-        assert_eq!(action.to_string(), text);
-    }
+    let action = Action::Use(ClassActive::Lurk, None);
+    assert_eq!(
+        parse_actions("use:lurk").expect("parses"),
+        std::slice::from_ref(&action)
+    );
+    assert_eq!(action.to_string(), "use:lurk");
 }

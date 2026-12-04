@@ -136,14 +136,6 @@ impl fmt::Display for Action {
             Action::CastOn(spell, on) => write!(f, "use:{spell}:{}", position_text(*on)),
             Action::UseAt(active, at) => write!(f, "use:{}:{},{}", active.id(), at.x, at.y),
             Action::UseOn(active, on) => write!(f, "use:{}:{}", active.id(), position_text(*on)),
-            Action::UseThrow(active, item, at) => write!(
-                f,
-                "use:{}:{}:{},{}",
-                active.id(),
-                position_text(*item),
-                at.x,
-                at.y
-            ),
             Action::Gift(active, None) => write!(f, "use:{}", active.id()),
             Action::Gift(active, Some(at)) => write!(f, "use:{}:{},{}", active.id(), at.x, at.y),
             Action::Talent { id, choice: None } => write!(f, "talent:{id}"),
@@ -747,14 +739,6 @@ fn use_ability(words: &Words) -> Result<Action, String> {
     if active.aims_cell() {
         let at = aim.ok_or_else(|| format!("`use:{id}` needs a cell, e.g. `use:{id}:12,5`"))?;
         return Ok(Action::UseAt(active, parse_cell(at)?));
-    }
-    // One that throws a stack at a cell, `use:thrown_exploit:c:12,5` (bare, the rules ask for
-    // both).
-    if let Some(aim) = aim.filter(|_| active.aims_throw()) {
-        let usage = || format!("`use:{id}` needs a stack and a cell, e.g. `use:{id}:c:12,5`");
-        let (item, at) = aim.split_once(':').ok_or_else(usage)?;
-        let item = parse_position(item).ok_or_else(usage)?;
-        return Ok(Action::UseThrow(active, item, parse_cell(at)?));
     }
     // One that works on a stack the player carries, `use:merchants_eye:c` (bare, the rules ask
     // for the stack).
@@ -1393,8 +1377,6 @@ mod tests {
             Action::Use(ClassActive::Smite, Some(Dir::SW)),
             Action::UseAt(ClassActive::Volley, Pos::new(12, 5)),
             Action::UseOn(ClassActive::MerchantsEye, 2),
-            Action::UseThrow(ClassActive::ThrownExploit, 2, Pos::new(12, 5)),
-            Action::UseThrow(ClassActive::ThrownExploit, 30, Pos::new(3, 4)),
             Action::UseOn(ClassActive::MerchantsEye, 30),
             Action::Gift(SignActive::Blaze, None),
             Action::Cast("blessing".into(), None),
@@ -1900,11 +1882,7 @@ mod tests {
                         return cell().prop_map(move |at| Action::UseAt(active, at)).boxed();
                     }
                     let bare = Just(Action::Use(active, None)).boxed();
-                    let aimed = if active.aims_throw() {
-                        (item(), cell())
-                            .prop_map(move |(i, at)| Action::UseThrow(active, i, at))
-                            .boxed()
-                    } else if active.aims_item() {
+                    let aimed = if active.aims_item() {
                         item().prop_map(move |i| Action::UseOn(active, i)).boxed()
                     } else {
                         dir()

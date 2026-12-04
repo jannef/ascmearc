@@ -22,9 +22,6 @@ text = "Out of range."
 [prompt_ability]
 text = "{ready:bare}: {next:bare} or direction keys aim, {loose:bare} or {confirm:bare} uses it, Esc cancels."
 
-[prompt_exploit]
-text = "Exploit an opening with {ready:counted}: {next:bare} or direction keys aim, {loose:bare} or {confirm:bare} throws, Esc cancels."
-
 [prompt_fire]
 text = "Fire {ready:counted}: {next:bare} or direction keys aim, {loose:bare} or {confirm:bare} fires, Esc cancels."
 

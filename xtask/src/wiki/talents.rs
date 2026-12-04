@@ -6,7 +6,7 @@ use ascmearc_core::content::{
     ClassDef, Content, Keep, KitLineSpec, Need, SignActive, SpellData, SpellModSpec, StatusId,
     TalentDef, TalentEffect, TreeId,
 };
-use ascmearc_core::talent::{CraftEffect, FortuneEffect, MagicEffect, SignEffect, StealthEffect};
+use ascmearc_core::talent::{CraftEffect, FortuneEffect, MagicEffect, SignEffect};
 use std::fmt::Write as _;
 
 mod ally;
@@ -514,21 +514,7 @@ pub(super) fn effects_text(content: &Content, def: &TalentDef) -> String {
     let mut parts: Vec<String> = plain.chain(def.effects_while.iter().map(under)).collect();
     if let Some(cost) = def.resource {
         let name = content.resource(cost.resource).name.to_lowercase();
-        // Exploit spends every one held; its cost is the least it needs.
-        if (def.effects.iter()).any(|e| {
-            matches!(
-                e,
-                TalentEffect::Stealth(StealthEffect::Exploit)
-                    | TalentEffect::Stealth(StealthEffect::ThrownExploit)
-            )
-        }) {
-            parts.push(format!(
-                "spends all the {name} held (at least {})",
-                cost.amount
-            ));
-        } else {
-            parts.push(format!("costs {} {name}", cost.amount));
-        }
+        parts.push(format!("costs {} {name}", cost.amount));
     }
     parts.join("; ")
 }

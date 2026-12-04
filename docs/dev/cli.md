@@ -516,8 +516,7 @@ Over a run (e.g. after a `--replay` that walks onto a pile):
 - `describe` (what one carried stack is: the first, over the inventory).
 - `equip-item` (the choice for the first slot, Head) over the equipment screen.
 - `pick-up` (the pile on the player's cell), `drop` (the inventory in its drop mode, as `d` opens
-  it), `throw` (what to throw, as `t` asks with no throwing weapon readied), `thrown-exploit`
-  (what to throw in the thief's Thrown exploit), `eat`, `read` (the scrolls and grimoires
+  it), `throw` (what to throw, as `t` asks with no throwing weapon readied), `eat`, `read` (the scrolls and grimoires
   carried), `identify` (for the first stack's scroll), `decipher` (the scrolls of a type not yet
   identified, as the Decipher ability asks).
 - `temper` (the metal arms and armour carried that can be made finer, as the Temper ability
@@ -726,8 +725,7 @@ and are **dev-only**.
   faith they profess, `Faith the Mynster`, then where they stand with its god, `Standing heard`
   (never the score; `docs/dev/piety.md`), then their combat stance when it is not neutral, `Stance Frenzy`, then each guild they belong to with
   their rank, `Guild Weyfarers' Gilde, Tin`, then `Effects Bleeding, Diseased` when they suffer
-  any, then `Mark the kobold`, the creature their openings are in (docs/dev/openings.md), then
-  `Diseases filth fever`, the diseases they know they have, then what they resist in words,
+  any, then `Diseases filth fever`, the diseases they know they have, then what they resist in words,
   `Resistant to cold`, `Vulnerable to fire`, `Immune to poison`.
 - `skills`: the player's trained skills in skill order, `Stealth 17`.
 - `weapon_skills`: the player's weapon skills and fighting styles in file order with their rank
@@ -795,7 +793,7 @@ On a level with a danger, `truth` and `actors` start with `danger 3 population 2
 - `actors`: every actor on the level with its hit points, mana, its resources with their
   progress (`resources rage 11/20 (0)`), and Defence and Protection (`hp 8/12 mp 0/0 dv 13`), its
   alignment (`alignment evil`; the player's score and band, `alignment 450 (good)`), its court
-  (`court seelie`, a fey's), the player's mark (`mark #12`, docs/dev/openings.md), whether it is
+  (`court seelie`, a fey's), whether it is
   unseen (`invisible`, by its kind or a status now, or `shadowy`), whether it is `rooted`, its
   weight, base plus carried, what it carries and of that wears and wields (`equipped main_hand a
   spear`; magic items as they truly are, `an iron ring of the Bear (unidentified)`, a wand's rung
@@ -861,10 +859,10 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
 - Seen actors, each with its `health` (`unhurt`, `lightly_wounded`, `wounded`, `badly_wounded`,
   `nearly_dead`) and `effects` (those that show, by id), `known` (what the player's Knowledge
   tells of its kind, by damage type id, the word; left out while it tells nothing), `ally` (true
-  for an ally of the player's), `marked` (true for the player's mark), and a composite animated
+  for an ally of the player's), and a composite animated
   thing's `bands` (its colours, top first).
 - `hp` (`{current, max}`), `mana` (`current`, `max`), `resources` (the ones held, in resource
-  order: `id`, `current`, `max`, and `on`, the mark a marked pool's points are in, else null),
+  order: `id`, `current`, and `max`),
   `defence` (the total), `protection`, `resistances` (by damage type id, the word: `{"cold":
   "resistant"}`), `weight`, `burden` (`level`, `limit`, the limit in grams), `alignment` (the
   band's id, or null without alignment rules), `faith` (the faith's id, or null for none), `standing` (the player's standing with it: `heard`, or null without a god that keeps an opinion),
@@ -1167,9 +1165,7 @@ All in docs/dev/crafting.md unless named.
   active; `use:fade` the duergar's racial Invisibility (Invisible, then Invisibility spent; no
   time).
 - `use:rage` uses a class ability (`use:smite:E` one aimed in a
-  direction): rage, veterans_wind, lay_on_hands, smite, holy_radiance, quivering_palm, exploit
-  (`use:exploit:E`, the thief's: every opening held spent on one sneak attack,
-  `docs/dev/openings.md`), inspire, lullaby (the bard's song over every hostile that hears it,
+  direction): rage, veterans_wind, lay_on_hands, smite, holy_radiance, quivering_palm, inspire, lullaby (the bard's song over every hostile that hears it,
   docs/dev/hearing.md), cackle (the witch's: her hexes in sight a degree longer), knock
   (`use:knock:E`, a lock), field_forge (`use:field_forge:E`, the craftsperson's: an ingot carried
   set on open ground there in an hour, a makeshift anvil for good, `docs/dev/crafting.md`),
@@ -1184,9 +1180,6 @@ All in docs/dev/crafting.md unless named.
   damaged thing mended anywhere, ten minutes, then a check that destroys nothing; refused, no
   time, for one worn or wielded or of a material no profession works; docs/dev/crafting.md "Make
   do and mend").
-- `use:thrown_exploit:c:12,5` one that throws one of inventory stack `c` at a cell (the thief's
-  Thrown exploit, from 18: Exploit's blow as a throw at the creature there, within the throw's
-  range and a missile sneak attack's reach, `docs/dev/openings.md`).
 - A birth sign's active the same way, `use:horns_grace`, `use:blaze`, `use:hounds_bay`, or aimed
   at a cell, `use:transfixing_stare:12,5`, `use:fire_breath:12,5`; a profane gift's breath likewise,
   `use:frost_breath:12,5`, `use:bile_spit:12,5`, `use:rot_breath:12,5`, `use:thunder_breath:12,5`.

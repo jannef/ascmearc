@@ -338,10 +338,6 @@ pub enum Action {
     /// eye (`use:merchants_eye:c`). Takes the time of its cost's action; refused (no time) without
     /// the ability, or for a stack it may not work on.
     UseOn(ClassActive, usize),
-    /// Use a class active that throws a stack the player carries, by its position, at a cell: the
-    /// thief's Thrown exploit (`use:thrown_exploit:c:12,5`). Takes the time of a throw; refused (no
-    /// time) without the ability, without an opening, or for a throw it may not make.
-    UseThrow(ClassActive, usize, Pos),
     /// Use a birth sign's active gift (the abilities menu's Birth sign
     /// group): Horn's grace, Blaze, and, aimed at a cell, the Transfixing stare
     /// (`use:horns_grace`, `use:blaze`, `use:transfixing_stare:12,5`). Takes the time of its
