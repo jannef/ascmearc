@@ -622,7 +622,8 @@ impl Growth {
                         let ((x0, y0), (x1, y1)) = (points[i - 1], points[i]);
                         let (x0, y0, x1, y1) =
                             (i64::from(x0), i64::from(y0), i64::from(x1), i64::from(y1));
-                        let y = y0 + (y1 - y0) * (i64::from(value) - x0) / (x1 - x0);
+                        // Rounded down, also where the curve falls or is below 0.
+                        let y = y0 + ((y1 - y0) * (i64::from(value) - x0)).div_euclid(x1 - x0);
                         // Between two `i32`s, so within them.
                         i32::try_from(y).unwrap_or_default()
                     }

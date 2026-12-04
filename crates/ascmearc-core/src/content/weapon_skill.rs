@@ -1517,6 +1517,23 @@ mod tests {
         assert_eq!(table.skill(a).points(), [0, 24, 25, 80]);
     }
 
+    /// A curve that falls, or goes below 0, still rounds down between its points (#2839): a
+    /// `to_hit` of 0 at 0 and -3 at 10 gives -2 at 5, not -1.
+    #[test]
+    fn a_falling_curve_rounds_down() {
+        let text = format!(
+            "{MARKS}{}",
+            skill("a", "melee", "to_hit = [[0, 0], [10, -3], [20, 1]]")
+        );
+        let table = parse(&text).expect("valid");
+        let a = table.id("a").expect("a");
+        let to_hit = |v| table.benefit(a, v).to_hit;
+        assert_eq!(
+            [to_hit(5), to_hit(9), to_hit(10), to_hit(15)],
+            [-2, -3, -3, -1]
+        );
+    }
+
     #[test]
     fn bad_tables_are_refused() {
         let ok = skill("a", "melee", "");

@@ -186,7 +186,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 - ADOM-like categories of weapons. A weapon skill has a value 0 to 999 on the regular skills' scale (100 a master; docs/design/skill-scale.md); training goes by steps of 10, and each benefit is a curve over value, straight between its points (a benefit that rises by 1 still steps at the ten). A value comes only from the skill's own training, starting values, and talents: no skill raises another.
 - Only the player trains. Every attack on someone trains its skill, a hit more. Marks shrink against weaker foes and as the value rises; nothing rolls for marks. Bonuses to marks (the stance, Weapon drill, Forge-born) round to the nearest mark.
-- Values 10 to 50 grow slowly and 60 to 100 much faster in benefit (to-hit, damage, threat, speed, Parry); a value reads its step's benefits (37 as 30), past 100 the last. 70 to 100 take most of a career.
+- Values 10 to 50 grow slowly and 60 to 100 much faster in benefit (to-hit, damage, threat, speed, Parry); a benefit that rises by 1 a step reads its step's (37 as 30), one that jumps by more grows between, and past 100 the last. 70 to 100 take most of a career.
 - Target dummies train only the first values (20, shots 40), at half pace, and never die. No daily cap.
 - A step gained is said in words; benefits are never shown, though the character screen's attack line shows the totals.
 
