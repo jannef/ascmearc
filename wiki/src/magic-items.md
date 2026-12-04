@@ -146,6 +146,15 @@ item level, mostly 1. What a creature
 drops has the creature's level as its item level when that is higher, so a creature [out of its
 depth](dungeons.md#out-of-depth) drops a better item. The game never shows an item's level.
 
+A find can also be made **higher**, as if the floor were more dangerous. One find in four is made
+one item level higher. From there it has another one in four to go one level higher again, and
+so on, with no limit. A find made higher can even pass item level 40. Its affix tiers and its
+[make](#better-made-finds) are then those of item level 40, the highest those tables name, but
+larger gems and the finest [materials](materials.md) keep growing a little more common with each level. Each find rolls this for
+itself, before anything else about it is decided. Not every place does:
+
+{{#include generated/loot-higher.md}}
+
 The item level decides which base items can turn up and which **tiers** of each affix. Low tiers
 are found from the start, and the strongest only at the highest item levels, which the most
 dangerous places give. An item rolls any tier its level reaches, each as likely: a find of item

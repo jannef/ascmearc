@@ -662,8 +662,9 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
   source of `data/loot_sources.toml` (`chest`: a whole chest, its items and purse, as
   `chest::roll_contents` fills it; any other: one find, `loot::finds`, without a creature's
   drop chance) `--rolls` times at item level `--level`, each roll on its own stream and with
-  no unique found yet, and counts the bases (stacks and items), rarities, affixes by tier, and
-  uniques; `--talents` are the finder's. The code is `ascmearc_core::probe`
+  no unique found yet, and counts the bases (stacks and items), rarities, the item levels the
+  magic and rare finds were made at (a row that says `explode` makes some higher, #2784),
+  affixes by tier, and uniques; `--talents` are the finder's. The code is `ascmearc_core::probe`
   (`crates/ascmearc-core/src/probe.rs`).
 
 ## Replay files

@@ -31,7 +31,8 @@ fn chances<'c>(c: &'c Content, def: &ObjectDef, level: u8, kind: AffixKind) -> V
 
 #[test]
 fn shares_follow_the_weights_and_tiers_roll_flat() {
-    let c = builtin();
+    // Without the exploding item level (#2784): the shares are of the level named.
+    let c = crate::test_support::UNEXPLODED.clone();
     // Past the last tier the roll is the same flat one over the whole ladder.
     for level in LEVELS.into_iter().chain([60]) {
         let mut rng = Rng::stream(11, "shares");

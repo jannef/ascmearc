@@ -98,6 +98,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - A stack of ammunition is magic as a whole: every missile shares its affixes, stacks of different magic never join, and it takes only what betters a shot (to hit, damage, typed damage, criticals, banes), never a stat. A shot adds the ammunition's magic to the launcher's.
 - Banes: one suffix per kind of creature (a creature tag), adding to hit and damage against that kind only, on weapons, missile weapons, and ammunition; each rare, together about as likely as one ordinary affix.
 - Finds of a higher item level are better made.
+- A random find (on a floor, in a vault, a chest, a hoard, or a den, a room's own loot, a creature's drop, what a feature leaves) may be made as if from a more dangerous place (#2784): by a chance in data (1 in 4) one item level higher, and from there by the same chance one more, and so on, with no cap; shops, rewards, kits, and what a creature wears never are.
 - Found unidentified: rarity shows, affixes and rare names do not, but magic works all the same while worn or wielded. Wearing never identifies.
 - Presentation reaches affixes only once identified; nothing can leak them.
 - Effects apply only while worn or wielded, never while carried. Attack effects are local on weapons, global elsewhere.

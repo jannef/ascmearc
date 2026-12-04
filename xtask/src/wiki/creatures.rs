@@ -1453,26 +1453,30 @@ pub(super) fn creature_size(content: &Content) -> String {
     by_family(content, &out)
 }
 
-/// The creatures with a craft for surprise, by name: their Spot on their noticing check (read
-/// through `Actor::skill_effect`), whether they lurk, and their sneak multiplier when their own
-/// `sneak` raises it. Every creature sneak-attacks as the player does
-/// (`surprise::surprise_rules`).
+/// The creatures with a craft for surprise, by name: their Stealth with the Hide (and Quiet) it
+/// gives, their Spot with the Notice it gives on their noticing check (both read through
+/// `Actor::skill_effect`), whether they lurk, and their sneak multiplier when their own `sneak`
+/// raises it. Every creature sneak-attacks as the player does (`surprise::surprise_rules`).
 pub(super) fn creature_surprise(content: &Content) -> String {
     let mut out = String::from(
-        "| Creature | Spot | To notice | Lurks | Sneak attack |\n\
-         |---|---:|---:|:---:|:---:|\n",
+        "| Creature | Stealth | Spot | Lurks | Sneak attack |\n\
+         |---|:---:|:---:|:---:|:---:|\n",
     );
     // Everyone's sneak multiplier, which a creature's own `sneak` adds to.
     let everyone = content.surprise().map_or(1, |r| r.multiplier);
     for (id, c) in listed(content) {
-        let spot = skill_value(content, c, "spot");
-        if spot == 0 && !c.lurks && c.sneak == 0 {
+        let (stealth, spot) = (
+            skill_value(content, c, "stealth"),
+            skill_value(content, c, "spot"),
+        );
+        if stealth == 0 && spot == 0 && !c.lurks && c.sneak == 0 {
             continue;
         }
         let actor = bare(content, id);
-        let shown = match spot {
+        // A value and, in brackets, what it gives.
+        let cell = |value: u16, effect: Effect| match value {
             0 => "-".to_string(),
-            v => v.to_string(),
+            v => format!("{v} ({})", points(actor.skill_effect(content, effect))),
         };
         let sneak = match c.sneak {
             0 => "-".to_string(),
@@ -1480,9 +1484,10 @@ pub(super) fn creature_surprise(content: &Content) -> String {
         };
         let _ = writeln!(
             out,
-            "| {} | {shown} | {} | {} | {sneak} |",
+            "| {} | {} | {} | {} | {sneak} |",
             link(Term::Creature, &c.id, &capital(&c.name)),
-            points(actor.skill_effect(content, Effect::Spot)),
+            cell(stealth, Effect::Hide),
+            cell(spot, Effect::Spot),
             yes(c.lurks),
         );
     }

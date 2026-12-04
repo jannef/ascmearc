@@ -15,6 +15,60 @@ pub struct LootSources {
     rules: [Rule; Origin::ALL.len()],
     /// How many a stack of ammunition found holds, least and most, each as likely.
     pub ammo: [i32; 2],
+    /// The exploding item-level roll of a row that says `explode` (`[item] explode`).
+    pub explode: Explode,
+}
+
+/// The exploding item-level roll (#2784): a find is made one item level higher by a chance, and
+/// from there one more by the same chance, and so on, with no cap. Built at load from the per
+/// mille chance into the share of the 2^32 values of one `u32` draw that reaches each step, as
+/// far as a step's share is above 0 (integers only: exact for a chance of 1 in 4, the shares
+/// `2^32 / 4^k`, sixteen steps).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Explode {
+    /// The chance of each step, per mille (below 1000).
+    pub per_mille: u16,
+    /// `reach[k - 1]`: how many of the 2^32 values of the draw reach step `k` or more, falling
+    /// with `k`, down to the last step whose share is above 0.
+    reach: Vec<u32>,
+}
+
+impl Explode {
+    /// The roll at `per_mille` per step (below 1000). Each step's share is the last one's times
+    /// the chance, carried at 2^96 so the rounding stays far below one part in 2^32.
+    pub fn new(per_mille: u16) -> Self {
+        let mut reach = Vec::new();
+        let mut share: u128 = 1 << 96;
+        if per_mille < 1000 {
+            loop {
+                share = share * u128::from(per_mille) / 1000;
+                let part = u32::try_from(share >> 64).unwrap_or(u32::MAX);
+                if part == 0 {
+                    break;
+                }
+                reach.push(part);
+            }
+        }
+        Self { per_mille, reach }
+    }
+
+    /// The steps one draw `draw` (a whole `u32`) reaches: how many shares it falls under.
+    pub fn steps(&self, draw: u32) -> u32 {
+        self.reach.partition_point(|&part| draw < part) as u32
+    }
+
+    /// How many of the 2^32 values of the draw reach `steps` or more (2^32 for none).
+    pub fn reach(&self, steps: usize) -> u64 {
+        match steps {
+            0 => 1 << 32,
+            k => self.reach.get(k - 1).map_or(0, |&part| u64::from(part)),
+        }
+    }
+
+    /// The deepest step a draw can reach.
+    pub fn deepest(&self) -> usize {
+        self.reach.len()
+    }
 }
 
 impl Default for LootSources {
@@ -23,6 +77,7 @@ impl Default for LootSources {
         Self {
             rules: [Rule::PLAIN; Origin::ALL.len()],
             ammo: [1, 1],
+            explode: Explode::default(),
         }
     }
 }
@@ -45,6 +100,7 @@ struct File {
 #[serde(deny_unknown_fields)]
 struct ItemSpec {
     ammo: [i32; 2],
+    explode: u16,
 }
 
 #[derive(Deserialize)]
@@ -56,6 +112,7 @@ struct RowSpec {
     curses: bool,
     material: Material,
     make: bool,
+    explode: bool,
 }
 
 impl RowSpec {
@@ -85,6 +142,7 @@ impl RowSpec {
             curses: self.curses,
             material: self.material,
             make: self.make,
+            explode: self.explode,
         })
     }
 }
@@ -113,9 +171,16 @@ impl super::RulesFile for LootSources {
                 "`item.ammo`: at least 1, the most no less than the least, not [{least}, {most}]"
             )));
         }
+        if file.item.explode >= 1000 {
+            return Err(err(format!(
+                "`item.explode`: per mille, below 1000, not {}",
+                file.item.explode
+            )));
+        }
         Ok(Self {
             rules,
             ammo: file.item.ammo,
+            explode: Explode::new(file.item.explode),
         })
     }
 }
@@ -170,7 +235,7 @@ mod tests {
         );
         let unknown = load(|t| {
             format!(
-                "{t}\nmimic = {{ grade = \"any\", finder = true, pool = true, curses = true, material = \"loot\", make = true }}\n"
+                "{t}\nmimic = {{ grade = \"any\", finder = true, pool = true, curses = true, material = \"loot\", make = true, explode = true }}\n"
             )
         });
         assert!(

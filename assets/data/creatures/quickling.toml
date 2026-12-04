@@ -20,6 +20,7 @@ ears = -2
 weight = 3000
 size = "small"
 stats = { strength = 13, dexterity = 16, toughness = 13, intelligence = 12, willpower = 12, presence = 14 }
+skills = { stealth = 60 }
 base_hp = 8
 # Cutting before it is seen: it strikes the unwary.
 attack = { damage = "1d10", damage_type = "slashing", name = "knife", verb = "cuts", to_hit = 1, threat = 19 }

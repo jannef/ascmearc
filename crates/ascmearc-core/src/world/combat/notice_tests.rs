@@ -643,3 +643,68 @@ fn the_sets_survive_saves_and_replays() {
         assert_eq!(replayed.state_hash(), w.state_hash());
     }
 }
+
+/// The built-in content with [`CORRIDOR`] in a lit room (100), creature `creature` (as its type
+/// makes it, ungraded) at the east end, and a level-1 player with every score average (Willpower
+/// modifier 0) and no skill (Spot 0).
+fn lit_room_with(creature: &str) -> (World, ActorId) {
+    let mut files = ContentFiles::builtin();
+    files.insert(
+        "levels/test_notice.toml",
+        &format!(
+            "name = \"Test\"\nambient = [100, 100, 100, 0]\nmap = '''\n{CORRIDOR}'''\n\
+             [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
+             \"k\" = {{ terrain = \"floor\", creature = \"{creature}\" }}\n"
+        ),
+    );
+    files.insert(
+        "scenarios/test_notice.toml",
+        "name = \"T\"\nstart_level = \"test_notice\"\n",
+    );
+    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
+    let mut w = World::new(content, "test_notice", None).expect("world");
+    ungrade(&mut w);
+    let player = w.state.player;
+    let me = w.state.actors.get_mut(&player).expect("player");
+    me.stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
+    me.skills = Default::default();
+    let it = kobold(&w);
+    (w, it)
+}
+
+#[test]
+fn the_player_notices_creatures_by_their_stealth_as_the_design_gives() {
+    // The design's §4.7, last table: a level-1 player (Willpower and Spot 0, normal eyes) in a
+    // lit room (100: −3 on normal eyes), at 6, 3, and 1 cells. The barrow spider: Dexterity +3,
+    // Stealth 50 (Hide +13), passive +16; the cat: +4, Stealth 60 (+14), +18.
+    for (creature, passive, odds) in [
+        ("barrow_spider", 16, [(6, 23, 3), (3, 17, 36), (1, 13, 78)]),
+        ("cat", 18, [(6, 25, 0), (3, 19, 21), (1, 15, 55)]),
+    ] {
+        let (mut w, it) = lit_room_with(creature);
+        let player = w.state.player;
+        let them = &w.state.actors[&it];
+        let before = them.effective_stats(&w.content).modifier(Stat::Dexterity)
+            + them.skill_effect(&w.content, crate::skills::Effect::Hide);
+        assert_eq!(
+            before, passive,
+            "{creature}'s passive before distance and light"
+        );
+        let rules = rules(&w);
+        let eye = w.state.eyes(&w.content);
+        for (cells, needed, ways) in odds {
+            put(&mut w, player, 12 - cells);
+            let World {
+                state,
+                content,
+                lights,
+                ..
+            } = &mut w;
+            let at = state.actors[&it].pos;
+            let got = rules.base
+                + notice::passive(state, content, lights, &rules, (player, &eye), it, at);
+            assert_eq!(got, needed, "{creature} at {cells} cells");
+            assert_eq!(check::ways(0, got), ways, "{creature} at {cells} cells");
+        }
+    }
+}

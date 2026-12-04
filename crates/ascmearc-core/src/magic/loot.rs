@@ -20,6 +20,11 @@
 //! level's `loot/<level id>` while it is generated, of `drop/<actor id>` for what a creature
 //! drops, ...):
 //!
+//! 0. **the item level** ([`item_level`], #2784), for a row that says `explode`: one whole `u32`
+//!    draw against `[item] explode`'s shares ([`crate::content::Explode`]); each step it reaches
+//!    makes the find one item level higher, with no cap but [`crate::content::MAX_ITEM_LEVEL`]
+//!    (past the highest level a table names, its readers take their top row). Every later step
+//!    reads that level. No draw for any other row, or with a chance of 0;
 //! 1. **the base item** ([`base`]): one draw among the objects that are loot (base items, with a
 //!    `kind`, and scrolls, which are never magic and so left out when the grade asks for magic or
 //!    better) of the spec's classes (any when it names none) whose `level` is at most the item
@@ -217,6 +222,8 @@ pub struct Rule {
     pub material: Material,
     /// Whether it gets a make and the make row's ornament percent (steps 7 and 9).
     pub make: bool,
+    /// Whether a find's item level explodes (step 0, [`item_level`]).
+    pub explode: bool,
 }
 
 impl Rule {
@@ -229,6 +236,7 @@ impl Rule {
         curses: false,
         material: Material::Own,
         make: false,
+        explode: false,
     };
 }
 
@@ -381,6 +389,11 @@ pub fn find(
     found: &mut BTreeSet<String>,
     rng: &mut Rng,
 ) -> Option<Stack> {
+    // Step 0: the item level, perhaps higher.
+    let spec = &Spec {
+        level: item_level(content, spec, rng),
+        ..*spec
+    };
     let object = base(content, spec, rng)?;
     // A spell scroll may be its grimoire: one draw, a scroll's.
     let object = content.grimoire_or(rng, object);
@@ -401,6 +414,25 @@ pub fn find(
     }
     let made = made(content, spec, (object, count), rarity, rng);
     Some(finished(content, rng, made))
+}
+
+/// Step 0 of [`find`]: the item level a find of `spec` is made at. For a row that says
+/// `explode` (`data/loot_sources.toml`), one whole `u32` draw against [`Explode`]'s shares: each
+/// step it reaches makes it one item level higher (no cap but the item level's range,
+/// [`MAX_ITEM_LEVEL`]: past the highest item level a table names, its readers take their top
+/// row). Any other row, or a chance of 0, draws nothing and keeps the spec's level.
+///
+/// [`Explode`]: crate::content::Explode
+/// [`MAX_ITEM_LEVEL`]: crate::content::MAX_ITEM_LEVEL
+pub fn item_level(content: &Content, spec: &Spec, rng: &mut Rng) -> u8 {
+    let explode = &content.loot_sources().explode;
+    if !spec.origin.rule(content).explode || explode.per_mille == 0 {
+        return spec.level;
+    }
+    let steps = explode.steps(rng.next_u32());
+    let raised = u32::from(spec.level).saturating_add(steps);
+    let most = crate::content::MAX_ITEM_LEVEL.max(spec.level);
+    u8::try_from(raised.min(u32::from(most))).unwrap_or(most)
 }
 
 /// The spec's items: [`count`] of them ([`find`] each, those found, `found` as [`find`] keeps

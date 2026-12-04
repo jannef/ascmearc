@@ -2,7 +2,8 @@
 //! `ascmearc-cli` (`docs/dev/cli.md`) so a branch can be diffed against `main` instead of writing
 //! a throwaway test. Ground truth: dev tools only, never presentation.
 //!
-//! - [`loot`]: a histogram of what one loot source finds, over many rolls.
+//! - [`loot`]: a histogram of what one loot source finds, over many rolls (the item levels its
+//!   magic and rare finds were made at among it).
 //! - [`level`]: one line per generated level: its size, what stands and lies on it, and a hash
 //!   of the whole template.
 
@@ -40,6 +41,7 @@ pub fn loot(
     let mut rarities = [0u32; 4];
     let mut affixes: BTreeMap<(String, u8), u32> = BTreeMap::new();
     let mut uniques: BTreeMap<String, u32> = BTreeMap::new();
+    let mut levels: BTreeMap<u8, u32> = BTreeMap::new();
     let mut stacks = 0u32;
     for i in 0..rolls {
         let mut rng = Rng::stream(seed, &format!("probe/loot/{i}"));
@@ -60,6 +62,9 @@ pub fn loot(
             base.0 += 1;
             base.1 += u64::from(stack.count);
             rarities[stack.rarity() as usize] += 1;
+            if let Some(magic) = stack.magic().filter(|m| m.unique.is_none()) {
+                *levels.entry(magic.level).or_default() += 1;
+            }
             tally_magic(stack, &mut affixes, &mut uniques);
         }
     }
@@ -76,6 +81,11 @@ pub fn loot(
         .map(|(n, c)| format!("{n} {c}"))
         .collect();
     let _ = writeln!(out, "rarity: {}", rarity.join(", "));
+    // The item levels magic and rare finds were made at (the exploding roll's, #2784).
+    let levels: Vec<String> = (levels.iter())
+        .map(|(level, n)| format!("{level} {n}"))
+        .collect();
+    let _ = writeln!(out, "item level (magic and rare): {}", levels.join(", "));
     let _ = writeln!(out, "\nbases (stacks, items):");
     let mut bases: Vec<_> = bases.into_iter().collect();
     bases.sort_by(|a, b| b.1.0.cmp(&a.1.0).then(a.0.cmp(b.0)));
@@ -165,6 +175,12 @@ mod tests {
             "{a}"
         );
         assert!(a.contains("rarity: normal "), "{a}");
+        // A chest's band raises its item level; the exploding roll (#2784) makes some higher
+        // still: more than one level among them.
+        let levels = (a.lines())
+            .find_map(|l| l.strip_prefix("item level (magic and rare): "))
+            .expect("the item levels line");
+        assert!(levels.contains(", "), "{levels}");
         let lucky = Finder {
             rarity: 200,
             ..Finder::NONE

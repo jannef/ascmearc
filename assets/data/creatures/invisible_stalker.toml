@@ -25,6 +25,7 @@ footsteps = 40
 ears = 0
 weight = 50000
 stats = { strength = 20, dexterity = 21, toughness = 20, intelligence = 12, willpower = 22, presence = 4 }
+skills = { stealth = 100, listen = 40 }
 base_hp = 27
 natural = { defence = 4, protection = 0, name = "rushing wind", body = "none" }
 resist = { piercing = 50, electricity = 50 }

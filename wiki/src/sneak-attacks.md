@@ -159,13 +159,15 @@ This table shows what [Stealth](skills.md#skill-stealth)'s Hide gives at each va
 ## Creatures
 
 Creatures make sneak attacks by the same rules: a barrow spider biting you before you have
-noticed it does twice the harm. Some have a sharp eye for noticing you.
+noticed it does twice the harm. Some are sneaky, and you may not
+[notice](skill-uses.md#being-noticed) them until they are beside you. Some have a sharp eye for
+noticing you.
 
 A few creatures **lurk**. One that sees you waits where it stands instead of coming at you, and
 attacks once you come beside it. If it can shoot or cast, it does that from where it stands. Once
 it is hurt, it hunts like any other.
 
-The creatures with a sharp eye, those that lurk, and those whose sneak attack is more than everyone's:
+The sneaky creatures, those with a sharp eye, those that lurk, and those whose sneak attack is more than everyone's:
 
 {{#include generated/creature-surprise.md}}
 
