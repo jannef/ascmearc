@@ -49,7 +49,8 @@ inside a region; a test checks).
 
 Local areas are generated in `mapgen/local/`, each land by its table in `assets/data/lands.toml`
 (`content/lands.rs`, `Content::lands`, #2686): its `generator = { kind = ... }` (which of
-`cover.rs`'s functions grows it), its wood share, its chances of a pond, a brook, and ruins, its
+`cover.rs`'s functions grows it), its `levels` of the world fields (canopy, age, height, wetness),
+its chances of a pond, a brook, and ruins, its
 deer, its wild beast (`beast = { creature, count }`: a forest's boar, a dense forest's lynx, the
 hills' badger, none or one, grazed as the deer after them so the land and herd are unchanged), and
 its glade. Every land (plains, grassland, forest, dense forest, hills, swamp) needs a table and a
@@ -59,11 +60,28 @@ file's numbers. `mod.rs` (`Setting`: the cell's
 landscape and its neighbors' roads, rivers, lakes, and land, read from the overworld; the attempt
 loop, glade, ruins, deer, and the beast), `kit.rs` (the terrain and creature ids it
 builds with, checked when content with an overworld loads), `noise.rs` (integer value noise and
-quantiles: "this share of the area"), `land.rs` (the canvas with per-cell `Claim`s: `Fixed` water,
-roads, ruins; `Clear` glade, banks, roadsides, no obstacles; `Free`), `water.rs` (river and lake
-bands, ponds, brooks, winding courses; a lake's still water more than 3 columns in is `deep_water` where all eight neighbours are still water, so never on the map's edge and the shore stays wadeable; ponds, rivers and brooks have none; #1020), `road.rs`, `cover.rs` (one function per generator kind; the wood
-share blends towards the neighbors'), and `reach.rs` (trails, joining pockets, ways out,
-validation, `arrival`). Overworld terrain picks its land with `landscape` in
+quantiles: "this share of the area"; **world fields**, `World::field`, whose lattice values are
+`rng::lattice` hashes of the seed, the field's name, and the lattice point's world coordinates, a
+cell `(x, y)` of overworld cell `(cx, cy)`'s square sampling at `(cx × 80 + x, cy × 40 + y)`, so
+squares side by side read one unbroken field), `fields.rs` (the canopy, age, height, and wetness
+fields against the land's levels, blended halfway towards each land neighbour's over the nearest
+third, a road neighbour counting as the land it is made as: woods, pines, crags, pools), `land.rs`
+(the canvas with per-cell `Claim`s: `Rim` the rim, `Fixed` water, roads, ruins; `Clear` glade,
+banks, roadsides, no obstacles; `Free`; and **the rim rule**, #2697: the courses, the river and
+lake bands, the brook, and the road, are laid first, the bands as world functions and the brook
+and road from the area's `courses/<id>` stream, the same in every attempt; then `seal_rim` claims
+every other rim cell `Rim` and `Land::set` leaves the whole rim alone, so only the field passes,
+`set_by_field`, write it, from world fields and hashes of the world cell: a retry never changes
+an edge, and the join and trails never reach it), `water.rs` (river and lake
+bands, ponds, brooks, winding courses; a lake's still water more than 3 columns in is `deep_water` where all eight neighbours are still water, so never on the map's edge and the shore stays wadeable; ponds, rivers and brooks have none; #1020), `road.rs`, `cover.rs` (one function per generator kind on the fields: pools and crags, then the land's
+patches of ground cover from world fields, its woods clumped by a fine world field with a hashed
+jitter, then its own scattered trees, bushes, and boulders, and trails, inside the rim only), and
+`reach.rs` (trails; `open_rim`, which gives every side's rim three walkable cells besides the
+corners by the lowest hashes of their world cells and closes a corner nothing could join; joining
+pockets, a pocket on the rim always joined rather than grown over; validation, `arrival`).
+`mapgen/local/tests.rs` holds the edge test (the facing rims of neighbouring squares differ in
+class, open, wood, rock, water, no more than the lines next to them inside; across a border
+between two lands at most 115% of that) and the retry test (attempts 0 to 2 lay the same rim). Overworld terrain picks its land with `landscape` in
 `data/terrain/`; outdoor vaults are vault files with `kind = "outdoor"` (nine: Burnt Steading,
 Drowned Mill, Fairy Ring, Hermit's Hut, Hoar-stone, Old Battle, Ruined chapel, Ruined tower, Stone
 circle; `docs/design/generic-vaults.md` §4). The generator joins what it cannot walk to, so a ruin

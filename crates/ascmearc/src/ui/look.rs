@@ -38,6 +38,9 @@ pub const CURSOR_BG: Rgb = Rgb::new(0xe0, 0xc0, 0x70);
 /// gravestone's inscription.
 pub fn describe(view: &PerceptionView<'_>, p: Pos, blood: bool) -> String {
     let mut lines = vec![describe_cell(view, p, blood)];
+    // A seal's sign next, before any long description: the line is clipped at the console's
+    // edge, and the sign is what the player looks for (#2692).
+    lines.extend(view.seal_sign(p));
     if let Some(below) = view.below(p) {
         lines.push(clause(T::FAR_BELOW, [("below", far_below(view, below))]));
     }
@@ -63,7 +66,6 @@ pub fn describe(view: &PerceptionView<'_>, p: Pos, blood: bool) -> String {
     };
     lines.extend(described.map(Arg::said));
     lines.extend(view.epitaph(p).cloned());
-    lines.extend(view.seal_sign(p));
     // The run's content renders it: the names nested in it are its lines of data.
     let msg = Msg::new(MessageId::new(T::LINES.id)).role("lines", Arg::List(lines));
     ui_msg_in(view.content(), msg)

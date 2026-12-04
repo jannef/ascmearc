@@ -13,11 +13,19 @@ fn levels(bottom: bool) -> Vec<(String, String)> {
         .flat_map(|def| {
             let campaign = def.campaign.clone().unwrap_or_else(|| "showcase".into());
             let first = if bottom { def.depth } else { 1 };
+            // An endless branch's floors with a row of their own (Grundlēas's fifth) too.
+            let pinned = if bottom {
+                Vec::new()
+            } else {
+                def.pinned_floors()
+            };
             // A portal branch's floors are a Pit's: the first's stand for them all.
-            (first..=def.depth).map(move |depth| match def.portal {
-                Some(_) => (campaign.clone(), def.pit_level_id(1, depth)),
-                None => (campaign.clone(), def.level_id(depth)),
-            })
+            (first..=def.depth)
+                .chain(pinned)
+                .map(move |depth| match def.portal {
+                    Some(_) => (campaign.clone(), def.pit_level_id(1, depth)),
+                    None => (campaign.clone(), def.level_id(depth)),
+                })
         })
         .collect()
 }

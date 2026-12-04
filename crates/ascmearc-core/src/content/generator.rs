@@ -368,6 +368,9 @@ params! {
         lit_chance: u32,
         /// Doors cut where they save a long walk (`mapgen/loops.rs`).
         loops: Loops,
+        /// On a floor with seals, the chance (percent) that a gate's stone stands in an earlier
+        /// region than the one just before the gate (`mapgen/seals.rs`).
+        backtrack: u32,
     }
 }
 

@@ -320,7 +320,7 @@ proptest! {
             let size = (plan.width, plan.height);
             let odds = (&plan.room_odds, None);
             let mut canvas = Canvas::new(&FIXTURE, pal, odds, Vec::new(), size);
-            let needs = Needs { down: true, creatures: &[], key: None, vaults: &[] };
+            let needs = Needs { down: true, creatures: &[], key: None, vaults: &[], seals: [0, 0] };
             let mut rng = crate::rng::Rng::map(seed, id, 0);
             let Some(up) = tunnels::cave(&mut canvas, &mut rng, needs, p) else {
                 continue;

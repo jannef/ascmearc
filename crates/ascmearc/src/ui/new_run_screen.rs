@@ -212,6 +212,13 @@ impl NewRunScreen {
             }
             y += 1;
         }
+        // Rows above or below the ones shown, marked as the character lists mark theirs.
+        if first > 0 {
+            console.print(panel.x + panel.w - 3, panel.y + 1, "↑", TEXT_DIM);
+        }
+        if first + shown < self.rows.len() {
+            console.print(panel.x + panel.w - 3, y, "↓", TEXT_DIM);
+        }
         y += 1;
         if let Some(info) = self.scenarios.get(self.selected) {
             for line in wrap(&info.description, panel.inner_w() - 2) {
@@ -399,6 +406,19 @@ mod tests {
         assert!(text.contains(&format!("> {last}")), "{text}");
         assert!(text.contains("Type a number or a word"), "{text}");
         assert!(!text.contains(&format!("> {first}")), "{text}");
+        // The rows scrolled off the top are marked, and none below.
+        let marked = |arrow: char| {
+            text.lines()
+                .any(|l| l.trim_end().ends_with(&format!("{arrow} │")))
+        };
+        assert!(marked('↑') && !marked('↓'), "{text}");
+        // The first scenario selected: the rows cut off below are marked instead.
+        let top = drawn(&screen());
+        let marked = |arrow: char| {
+            top.lines()
+                .any(|l| l.trim_end().ends_with(&format!("{arrow} │")))
+        };
+        assert!(marked('↓') && !marked('↑'), "{top}");
     }
 
     #[test]

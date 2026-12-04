@@ -27,6 +27,9 @@ lit_chance = 80
 # longest walk more than through it, at least `gap` steps from the one cut before, and through
 # at most `reach` cells of rock in a straight line (a door in each room's wall it crosses).
 loops = { most = 4, min_detour = 15, gap = 10, reach = 10 }
+# On a floor with seals (a level's `seals`, `mapgen/seals.rs`): the chance that a gate's stone
+# stands in an earlier region than the one just before its gate, so the player walks back for it.
+backtrack = 25
 
 # Caverns (`mapgen/caves.rs`).
 [caves]

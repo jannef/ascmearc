@@ -36,6 +36,7 @@ fn laid_out(seed: u64, key: Option<ObjectId>) -> Option<LaidOut> {
         creatures: &[],
         key,
         vaults: &[],
+        seals: [0, 0],
     };
     let mut rng = crate::rng::Rng::map(seed, "depths:1", 0);
     let rooms = lay_out(&mut canvas, &mut rng, needs, p)?;
