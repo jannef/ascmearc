@@ -168,6 +168,10 @@ fn in_fires_season_a_blaze_burns_a_die_hotter() {
         let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
         let (mut least, mut most) = (i32::MAX, 0);
         for _ in 0..20 {
+            // Whole each time: the kobolds' blows on a player who has not noticed them are sneak
+            // attacks.
+            let max = w.state.player().max_hp(w.content());
+            w.player_mut().hp = max;
             let kobold = beside(&mut w, Dir::E, 500);
             assert!(w.apply(&BLAZE).took_turn, "{:?}", said(&w));
             let lost = 500 - w.state.actors[&kobold].hp;

@@ -74,7 +74,7 @@ do nothing else, except pick what a new level brings or change your
 - **Lie in wait** (when you have the drop). You take cover for ten minutes and let them walk into
   you. They come on unaware of you, like a creature you
   [slipped past](skill-uses.md#slipping-past), and a step behind, so your first blows are
-  [sneak attacks](surprise.md#sneak-attacks).
+  [sneak attacks](sneak-attacks.md).
 - **Slip past** (when you have the drop) or **Give them the slip** (when you met). This is a check
   of your [Dexterity](stats.md#stat-dexterity) [modifier](stats.md#modifiers) plus what
   [Survival](skills.md#skill-survival) gives slipping away, plus your stalk if they have not seen
@@ -88,9 +88,9 @@ do nothing else, except pick what a new level brings or change your
   cultists on the fen road. The tables below mark them "talked past".
 
   Their leader rolls 2d12 plus its [Willpower](stats.md#stat-willpower)
-  [modifier](stats.md#modifiers). It must reach the difficulty a [feint](skill-uses.md#feinting)
-  asks, plus your [Presence](stats.md#stat-presence) modifier, plus what your talents add to
-  Presence checks, plus what your Bluff adds to a feint. If it falls short, "You talk your way
+  [modifier](stats.md#modifiers). It must reach 10, plus your [Presence](stats.md#stat-presence)
+  modifier, plus what your talents add to Presence checks, plus what your Bluff adds to talking
+  past (the [benefits table](skill-benefits.md)). If it falls short, "You talk your way
   past.": they let you go, and it took as long as a word with someone. Otherwise "They are not
   fooled.", and the fight starts as if you had stood to fight. Every try trains Bluff.
 - **Stand and fight.** You go to meet them in the cell's [local area](overworld.md#local-areas).
@@ -111,7 +111,7 @@ you, the nearer you are to the edge you came from.
 
 {{#include generated/encounter-positions.md}}
 
-Ambushed, you are [caught unawares](surprise.md#caught-unawares) unless you keep your wits about
+Ambushed, you are [caught unawares](sneak-attacks.md#caught-unawares) unless you keep your wits about
 you. To get away, [leave the area](overworld.md#leaving-an-area) as you would any other, which
 needs no enemy within three cells of you.
 
@@ -158,4 +158,4 @@ then.
 "Drawn from the folk" of a [dungeon](dungeons.md#who-lives-there-and-how-many) means whoever you
 would meet on its floors at that danger, strays included.
 
-See also: [Surprise and sneak attacks](surprise.md) and [Using your skills](skill-uses.md).
+See also: [Sneak attacks](sneak-attacks.md) and [Using your skills](skill-uses.md).

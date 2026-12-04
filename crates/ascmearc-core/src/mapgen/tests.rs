@@ -122,9 +122,9 @@ fn caves_snapshot() {
 /// drawn as the effect's mark.
 #[test]
 fn special_room_snapshots() {
-    let flooded = level(24, 2);
+    let flooded = level(29, 2);
     assert_eq!(flooded.rooms.len(), 1);
-    insta::assert_snapshot!("rooms_seed_24_depth_2_flooded", describe(&flooded));
+    insta::assert_snapshot!("rooms_seed_29_depth_2_flooded", describe(&flooded));
     let shadowed = level(18, 4);
     assert_eq!(shadowed.rooms.len(), 1);
     insta::assert_snapshot!("caves_seed_18_depth_4_shadowed", describe(&shadowed));
@@ -882,26 +882,30 @@ fn vaults_are_stamped_whole_some_way_round_with_their_lights_and_creatures() {
 
 /// A treasure room's chest never goes on loot already lying there (a gem under a chest was a
 /// pile on a wall: the proptest's seed 3114281943497575297, depth 7, once C4's mimic draw moved
-/// the treasure stream).
+/// the treasure stream). The levels are searched, as a change to the generators moves a seed.
 #[test]
 fn a_treasure_room_s_chest_never_covers_loot() {
-    let a = level(3114281943497575297, 7);
     let effect = CONTENT.room_effects().id("treasury").expect("treasury");
-    let room = a
-        .rooms
-        .iter()
-        .find(|r| r.effect == effect)
-        .expect("a treasure room");
-    assert!(
-        room.cells().iter().any(|p| a.chests.contains_key(p)),
-        "a chest"
-    );
-    for p in a.objects.keys() {
-        assert!(
-            CONTENT.terrain(a.terrain[*p]).walkable,
-            "objects on a wall at {p}"
-        );
+    let mut rooms = 0;
+    for seed in 0..140 {
+        for depth in 1..=8 {
+            let a = level(seed, depth);
+            for room in a.rooms.iter().filter(|r| r.effect == effect) {
+                rooms += 1;
+                assert!(
+                    room.cells().iter().any(|p| a.chests.contains_key(p)),
+                    "a chest: seed {seed} depth {depth}"
+                );
+                for p in a.objects.keys() {
+                    assert!(
+                        CONTENT.terrain(a.terrain[*p]).walkable,
+                        "objects on a wall at {p}: seed {seed} depth {depth}"
+                    );
+                }
+            }
+        }
     }
+    assert!(rooms > 0, "no treasure room in the levels searched");
 }
 
 /// A floor chest in a sanctuary stays a chest: its mimic draw never puts a creature in a room

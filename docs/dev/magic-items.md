@@ -566,7 +566,7 @@ id on another rarity than unique, and a unique without its id.
   is no rule of the item: the steps are as loud as anyone's. **The Dierne** (`dierne`, a mace,
   item level 40): Sharp 5, Heavy 2d8, of Precision 4, of the Sage 4 (Willpower), Featherweight
   40; its Silent power. The design's sneak dice "as a knife does" need nothing: sneak attacks
-  add their dice with any weapon (`ambush.rs`), and no creature cries out when hurt or killed,
+  multiply with any weapon (`ambush.rs`), and no creature cries out when hurt or killed,
   so its silence is the blow's own noise. **Gorb** (`gorb`, a dagger, item level 40): Sharp 5,
   of Celerity 22, of the Lynx 4, of Sustenance 25 (on a weapon by a unique's hand); its Devour
   power. Tests: `world/items/fyrwit_tests.rs`, `world/levels/firewalk_tests.rs`,
@@ -954,7 +954,7 @@ id on another rarity than unique, and a unique without its id.
   `parley_turn` as a creature's turn begins (`ai.rs::creature_turn`, before `decide`) checks a
   hostile creature of the tag and none of the exceptions that is aware of the player wearing it
   (`World::unaware`): Willpower against `difficulty` + the player's stat modifier + Bluff's
-  `Effect::Feint` (`unique/parley/<creature>`); failed, it holds (`uniques.holds_back` if seen,
+  `Effect::TalkPast` (`unique/parley/<creature>`); failed, it holds (`uniques.holds_back` if seen,
   `Deed::MadePeace`, `[shift] make_peace`). `holds_hand` makes it neutral to the player and their
   allies in `world::stance_between` and `ai.rs::nearest_hostile_in_sight`. `break_truce`
   (`resolve`, for the player or an ally striking; `shop.rs::provoke`, the player's spells and

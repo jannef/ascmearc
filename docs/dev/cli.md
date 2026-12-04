@@ -494,7 +494,7 @@ On the main menu:
   repository's).
 - Character creation over New run and the steps before them, each on its preselection (the
   first scenario's character, the Ascmearc's, an empty name): `race`, `sign` (the birth sign's
-  reveal), `gender`, `class`, `faith`, `chargen-talents` (the creation picks), `name`, and
+  reveal), `gender`, `class`, `chargen-talents` (the creation picks), `name`, and
   `summary`.
 
 Over a run (e.g. after a `--replay` that walks onto a pile):
@@ -596,7 +596,8 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
 | Verify a replay | `... replay --verify runs/x.json` (exit 1 and first diverging step on mismatch) |
 | Preview a generated level | `... gen --level depths:3 --seed ascmearc` |
 | Dump the whole content | `... content > content.txt` |
-| One line per generated level | `... sweep [--seeds 3] [--branches depths,fyrdelf] [--endless-depth 6] [--talents treasure_hunter]` |
+| One line per generated level | `... sweep [--seeds 3] [--branches depths,fyrdelf] [--endless-depth 6] [--areas 0] [--talents treasure_hunter]` |
+| How long generation takes | `... sweep --time [--seeds 3] [--areas 300]` (build with `--release` for the targets' numbers) |
 | What a loot source finds | `... loot --level 12 [--source chest] [--rolls 1000] [--seed 1] [--talents treasure_hunter]` |
 
 - `dump` and `replay --create` take `--character dwarf,female,warrior` (starts as that
@@ -621,7 +622,16 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
   Pits its first Pit's) for seeds 1 to `--seeds` and prints one line each: size, creatures,
   stacks on the floor (magic, rare, unique), chests and what they hold, traps, lights, secret
   doors, special rooms, and an FNV-1a hash of the whole level's `Debug`, which moves with
-  anything on it; `--talents` gives the finder whose loot the levels roll. `loot` rolls one
+  anything on it; `--areas N` adds N local areas of each campaign's overworld, spread evenly
+  over its explorable cells in row order; `--talents` gives the finder whose loot the levels
+  roll. `sweep --time` prints, instead of the lines, a Markdown table of how long the same
+  generations took, one row per generator kind (`local area` for an overworld's square) and
+  size: how many levels were made, the median and the worst time of the whole generation
+  (every attempt, the loot, the population), and the attempts used, mean and most (16 is every
+  attempt; a row says how many failed, and the levels that could not be made are listed below
+  it). Its first line says whether it is a release build. Times vary from run to run and
+  machine to machine: compare a branch with `main` on one machine, a release build each; the
+  targets and the weekly report are in docs/dev/mapgen.md ("Generation time"). `loot` rolls one
   source of `data/loot_sources.toml` (`chest`: a whole chest, its items and purse, as
   `chest::roll_contents` fills it; any other: one find, `loot::finds`, without a creature's
   drop chance) `--rolls` times at item level `--level`, each roll on its own stream and with
@@ -728,10 +738,11 @@ and are **dev-only**.
   `(13, 5) grass catches in 60 s`; never a fire out of sight or remembered; `no fire in sight`.
 - `locations`: the overworld locations the player knows, one a line, `(45, 23) The Hall`, a
   hidden one only once revealed; `no known locations`, also on any other level.
-- `quests`: the quest log, active first: name, stage, giver, objective, and status, `Rats in the
-  arena (active, from the old hermit): Kill 3 giant rats in the Arena. 0 / 3 killed.`; a
-  quarrel's wizards met and where each stands after it, `[Mistress Stormwell allied, Master
-  Bookhold hostile, Master Brasswright turned]`.
+- `quests`: the quest log, the campaign's errand first (`Your errand (errand): …`, no giver;
+  `docs/dev/quests.md` "The errand"), then the active quests: name, stage, giver, objective, and
+  status, `Rats in the arena (active, from the old hermit): Kill 3 giant rats in the Arena. 0 / 3
+  killed.`; a quarrel's wizards met and where each stands after it, `[Mistress Stormwell allied,
+  Master Bookhold hostile, Master Brasswright turned]`.
 - `messages`: the last ten messages of the log, oldest first, a line each with its repeats
   (`You open the door. (×2)`), keys written as their command (`{key:help}`); in `--lang`'s
   language. The log holds entries, so the words are the language's data under `assets/lang/`
@@ -867,8 +878,9 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
   or null.
 - `due`: the level-up choices due: `level`, `talents`, `rolls`, `bonus`, or null.
 - `abilities` (in menu order: `id`, `source`, `aim`, and `unavailable`, the reason's id or null).
-- `quests`: the log: `id`, `name`, `kind`, `active`, `completed`, `giver`, `target` (what a
-  rolled quest drew, else null), `objective`, `status`.
+- `quests`: the log: `id`, `name`, `kind` (a quest's type, `commission`, or `errand`), `active`,
+  `completed`, `giver` (null for the errand), `target` (what a rolled quest drew, else null),
+  `objective`, `status`.
 - `story`: the background story's lines: `chapter`, `line`, `text`; `character.story` the ids,
   `parents/plain_folk`. `epilogue`: the epilogue's lines the same way once the run has ended by
   an ending (empty before), `ending.told` their ids.
@@ -893,7 +905,7 @@ Actions are whitespace-separated words; `ACTION*N` repeats one, e.g. `wait*10` (
 pickup[:LETTERS] drop[:LETTERS] sell[:LETTERS] pay[:DIR] equip:SLOT:LETTER remove:SLOT bash:DIR
 fire:X,Y throw:LETTER:X,Y eat:LETTER eat:floor:LETTER craft:ID[:POS,...] give:LETTER[:DIR]
 read:LETTER[:X,Y|:LETTER] scribe:SPELL dig:DIR search search:N disarm:DIR listen:DIR gather:DIR
-wedge:DIR heal[:ID[:DIR]] feint:DIR intimidate:X,Y pray forage temper:LETTER whittle:LETTER
+wedge:DIR heal[:ID[:DIR]] intimidate:X,Y pray forage temper:LETTER whittle:LETTER
 salvage:LETTER rig:ID:DIR decipher:LETTER drink use:ID[:DIR|:X,Y] chat:DIR ask:DIR:TOPIC
 steal:DIR tame:DIR throw_voice:X,Y order:follow|stay|hunt:X,Y rest:GOAL encounter:CHOICE
 parting:CHOICE stance:NAME vision:PROFILE talent:ID[:CHOICE] advance:SKILL levelup:auto xp:N piety:N
@@ -998,12 +1010,6 @@ thaw:X,Y,R web:X,Y,R`
 - `fire:X,Y` shoots the readied missile weapon at level cell (X, Y); `throw:c:X,Y` throws one of
   inventory stack `c` there (any weapon is thrown whole, badly: `t` in the game sends `fire` for
   a launcher, else `throw` for what the Missile weapon slot holds; docs/dev/ranged-combat.md).
-- `feint:E` feints at the hostile creature east of the player (the Feint ability, Bluff's use,
-  for those trained in it: a turn, the foe's Willpower check against `data/rules/feint.toml`'s
-  difficulty + their Presence modifier + Bluff; failed, it is Surprised, and the player's next
-  blow finds it flat-footed; refused, with no time, without the skill, a foe there, or one with
-  no mind (`Content::has_mind`); `use:false_lead:E` is the Duelist's weapon active, False lead;
-  docs/dev/skills.md).
 - `intimidate:X,Y` threatens the hostile creature on level cell (X, Y), one the player sees
   within 6 (the Intimidate ability, for those trained in it: War cry's check at one foe,
   Frightened for more degrees the better their Intimidate; refused, with no time, without the
@@ -1155,7 +1161,7 @@ All in docs/dev/crafting.md unless named.
   do and mend").
 - `use:thrown_exploit:c:12,5` one that throws one of inventory stack `c` at a cell (the thief's
   Thrown exploit, from 18: Exploit's blow as a throw at the creature there, within the throw's
-  range and the sneak dice's reach, `docs/dev/openings.md`).
+  range and a missile sneak attack's reach, `docs/dev/openings.md`).
 - A birth sign's active the same way, `use:horns_grace`, `use:blaze`, `use:hounds_bay`, or aimed
   at a cell, `use:transfixing_stare:12,5`, `use:fire_breath:12,5`; a profane gift's breath likewise,
   `use:frost_breath:12,5`, `use:bile_spit:12,5`, `use:rot_breath:12,5`, `use:thunder_breath:12,5`.

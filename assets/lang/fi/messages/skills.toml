@@ -13,7 +13,6 @@ disarm_untrained = { text = "Et osaa purkaa ansoja.", of = "d528bf" }
 disarmed = { text = "Purat {trap:acc}.", of = "c5b0ce" }
 door_not_locked = { text = "Ovi ei ole lukossa.", of = "ab4bbc" }
 falls_for_it = { text = "{who:Nom} menee lankaan.", of = "5a903f" }
-feint_untrained = { text = "Et osaa harhauttaa.", of = "7dda8b" }
 forage_broken_by = { text = "{came:bare}; lopetat ruoan etsimisen.", of = "f0fcd2" }
 forage_start = { text = "Etsit ympäröivästä maastosta jotain syötävää.", of = "24ae6f" }
 forage_untrained = { text = "Et osaa elää luonnon antimilla.", of = "47b79a" }
@@ -35,12 +34,9 @@ no_heart = { text = "{who:Nom} ei tunne pelkoa.", of = "6f0da8" }
 no_heed = { text = "{who:Nom} ei välitä sinusta.", of = "736f57" }
 no_known_trap = { text = "Et tiedä siellä olevan ansaa.", of = "e67a0e" }
 no_lock = { text = "Siinä ei ole lukkoa.", of = "7ad431" }
-no_mind = { text = "{who:Ade} ei ole mieltä, jota harhauttaa.", of = "59e81b" }
-no_one_to_feint_at = { text = "Et näe siellä ketään harhautettavaa.", of = "846d5e" }
 no_one_to_intimidate = { text = "Et näe siellä ketään peloteltavaa.", of = "074431" }
 no_one_to_steal_from = { text = "Et näe siellä ketään, jolta varastaa.", of = "9beaaa" }
 no_pockets = { text = "Sillä ei ole taskuja.", of = "08e672" }
-not_fooled = { text = "{who:Nom} ei mene lankaan.", of = "4ce703" }
 nothing_to_eat = { text = "Et löydä mitään syömisen arvoista.", of = "33fd23" }
 nothing_to_forage = { text = "Täältä ei löydy mitään syötävää.", of = "d93141" }
 nothing_to_gather = { text = "Täällä ei ole mitään kerättävää.", of = "ac772a" }

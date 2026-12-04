@@ -32,7 +32,6 @@ names there:
 - [Disable device](skills.md#skill-disable-device): **[Disarm a trap](abilities.md#ability-disarm)**
 - [Open lock](skills.md#skill-open-lock): **[Pick lock](abilities.md#ability-pick-lock)**
 - [Steal](skills.md#skill-steal): **[Steal](abilities.md#ability-steal)**
-- [Bluff](skills.md#skill-bluff): **[Feint](abilities.md#ability-feint)**
 - [Heal](skills.md#skill-heal): **[Heal](abilities.md#ability-heal)**
 - [Decipher script](skills.md#skill-decipher-script): **[Decipher](abilities.md#ability-decipher)** (see [Deciphering a scroll unread](scrolls.md#deciphering-a-scroll-unread))
 - [Survival](skills.md#skill-survival), though it is a passive skill: **[Forage](abilities.md#ability-forage)**
@@ -83,8 +82,8 @@ class can begin with different skills. The game shows only the skills you have, 
 
 Your race's skill and the human's extra class skill add to one of these as to any other. But a
 level-up roll on one of them is an ordinary roll: the class's +1 is only for the skills in its Trains
-column, and the same goes for the commoner's trade. A race may have such a skill too: a [drow](races.md#race-drow) may start with [Sneak attack](skills.md#skill-sneak-attack), whatever their class
-(rolled after the class's own).
+column, and the same goes for the commoner's trade. A race may have such a skill too, whatever
+the class (rolled after the class's own).
 
 {{#include generated/skill-grants.md}}
 
@@ -121,7 +120,7 @@ mark**. The chance is in the table of skills above. Skills you use all the time,
 - **[Swim](skills.md#skill-swim)**: a step wading through [water](terrain.md#water) or [marsh](terrain.md#terrain-marsh) now and then (10 %), every [plunge through the ice](temperature.md#falling-in), and a
   quarter of the checks in [deep water](terrain.md#deep-water) (one every turn you spend there), made or not.
 - **[Steal](skills.md#skill-steal)**: every attempt to steal, whatever comes of it.
-- **[Bluff](skills.md#skill-bluff)**: half of your feints, and every try at [talking your way past](encounters.md#talking-past) a party, whatever comes of
+- **[Bluff](skills.md#skill-bluff)**: one [feint](skill-uses.md#feinting) in ten, and every try at [talking your way past](encounters.md#talking-past) a party, whatever comes of
   them.
 - **[Open lock](skills.md#skill-open-lock)**: a try at picking a lock, whether it works or not.
 - **[Heal](skills.md#skill-heal)**: a try at treating yourself, whether it works or not.

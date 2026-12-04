@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  The old hermit says: "Here we don't fight. Down in the arena, you may. The rats have the run of
  the pit again, and their squeaking comes up the stairs all night. Kill three of them for --more--
@@ -9,10 +9,10 @@ expression: "render(case, content.clone())"
 
 
 
-
 ┌─ Quests ─────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                  │
 │ Active                                                                                           │
+│   Your errand                                                                                    │
 │ > Rats in the arena                                                                              │
 │                                                                                                  │
 │ The old hermit wants you to kill 3 giant rats in the Arena.                                      │

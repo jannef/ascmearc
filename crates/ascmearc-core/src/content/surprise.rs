@@ -2,8 +2,9 @@
 //! being caught unawares.
 //!
 //! The rule itself lives in `world/combat/surprise.rs`: who is unaware of whom, the initiative check,
-//! and the status a failed check brings. The file is optional: without it nobody is surprised
-//! (fixtures).
+//! and the status a failed check brings; the sneak attack's multiplier (`[sneak]`) in
+//! `world/combat/ambush.rs`. The file is optional: without it nobody is surprised and nothing is a
+//! sneak attack (fixtures).
 
 use super::{Content, ContentError, CreatureId, StatusId};
 use serde::Deserialize;
@@ -17,12 +18,18 @@ pub struct SurpriseRules {
     /// The initiative check's difficulty before the attacker's craft.
     pub difficulty: i32,
     /// How far a shot, a throw, or an attack spell is still a sneak attack, in cells
-    /// (`World::sneaks`).
+    /// (`[sneak]`, `World::sneaks`).
     pub missile_reach: i32,
+    /// How many times a sneak attack rolls its damage before the attacker's steps (`[sneak]`,
+    /// `World::sneak_multiplier`).
+    pub multiplier: u32,
+    /// How much less the sneak multiplier and the critical multiplier are against a target
+    /// with no vitals, each never below ×1 (`[sneak]`, `combat::Target::vitals_less`).
+    pub no_vitals_less: u32,
     /// How many turns the player stays aware of a creature they have seen.
     pub memory_turns: u64,
-    /// The tags of what has no vitals to find: immune to criticals and sneak attacks
-    /// ([`Content::has_vitals`]).
+    /// The tags of what has no vitals to find: its sneak and critical multipliers are
+    /// `no_vitals_less` lower ([`Content::has_vitals`]).
     pub no_vitals: Vec<String>,
     /// Slipping past (`[slip]`, `world/combat/slip.rs`): how many turns a creature the player slipped
     /// past stays blind to them; `None` when nobody slips past anyone (no table, or `enabled =
@@ -34,6 +41,7 @@ pub struct SurpriseRules {
 #[serde(deny_unknown_fields)]
 struct SurpriseFile {
     surprise: SurpriseTable,
+    sneak: SneakTable,
     #[serde(default)]
     slip: Option<SlipTable>,
 }
@@ -47,10 +55,17 @@ struct SlipTable {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct SneakTable {
+    multiplier: u32,
+    no_vitals_less: u32,
+    missile_reach: i32,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct SurpriseTable {
     status: String,
     difficulty: i32,
-    missile_reach: i32,
     memory_turns: u64,
     #[serde(default)]
     no_vitals: Vec<String>,
@@ -70,7 +85,9 @@ impl SurpriseRules {
         Ok(Self {
             status,
             difficulty: table.difficulty,
-            missile_reach: table.missile_reach,
+            missile_reach: parsed.sneak.missile_reach,
+            multiplier: parsed.sneak.multiplier,
+            no_vitals_less: parsed.sneak.no_vitals_less,
             memory_turns: table.memory_turns,
             no_vitals: table.no_vitals.clone(),
             slip_turns: (parsed.slip).filter(|s| s.enabled).map(|s| s.lasts_turns),
@@ -88,7 +105,8 @@ impl super::RulesFile for SurpriseRules {
 
 impl Content {
     /// Whether creature type `id` has vitals to find: the one reader of what has none. Without
-    /// vitals it is immune to criticals and to sneak attacks: an incorporeal type; one that says
+    /// vitals its sneak and critical multipliers are lower ([`Content::vitals_less`]): an
+    /// incorporeal type; one that says
     /// `vitals = false`; an animated object or a type carrying a `no_vitals` tag. Everything has
     /// vitals without the surprise rules (fixtures).
     pub fn has_vitals(&self, id: CreatureId) -> bool {
@@ -100,6 +118,15 @@ impl Content {
             return false;
         }
         def.animated.is_none() && !rules.no_vitals.iter().any(|t| self.has_tag(id, t))
+    }
+
+    /// How much less the sneak and critical multipliers are against creature type `id`: the
+    /// rules' `no_vitals_less` when it has no vitals ([`Content::has_vitals`]), else 0.
+    pub fn vitals_less(&self, id: CreatureId) -> u32 {
+        match self.surprise() {
+            Some(rules) if !self.has_vitals(id) => rules.no_vitals_less,
+            _ => 0,
+        }
     }
 }
 
@@ -116,6 +143,7 @@ mod tests {
         assert_eq!(content.status(rules.status).id, "surprised");
         assert_eq!(rules.difficulty, 13);
         assert_eq!(rules.missile_reach, 6);
+        assert_eq!((rules.multiplier, rules.no_vitals_less), (2, 1));
         assert_eq!(rules.memory_turns, 20);
         assert!(rules.no_vitals.iter().any(|t| t == "skeleton"));
         assert_eq!(rules.slip_turns, Some(60));

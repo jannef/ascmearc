@@ -18,6 +18,7 @@ pub(crate) mod mirrors;
 pub(in crate::world) mod outcome;
 pub(in crate::world) mod pray;
 pub(in crate::world) mod rooms;
+pub(in crate::world) mod seal;
 pub(in crate::world) mod shrine;
 mod trap;
 pub(in crate::world) mod treasury;
@@ -40,6 +41,7 @@ cfg_if! {
         mod mirrors_tests;
         mod outcome_tests;
         mod room_tests;
+        mod seal_tests;
         mod shrine_tests;
         mod spring_tests;
         mod trap_rung_tests;

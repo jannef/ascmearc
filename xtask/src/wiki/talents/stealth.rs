@@ -14,9 +14,10 @@ pub(super) fn text(content: &Content, effect: &StealthEffect) -> String {
     match effect.clone() {
         StealthEffect::FootstepsPercent { value } => format!("footsteps {}", percent(value)),
         StealthEffect::SilentDoors => "the doors you open and close are silent".to_string(),
-        StealthEffect::Ambush { dice } => format!(
-            "+{dice} damage, after Protection, on a hit at a creature that has not seen you \
-             (it hunts no one it has seen, and does not see you now)"
+        StealthEffect::SneakStep { value } => format!(
+            "+{value} to your sneak multiplier: a sneak attack's damage is rolled {value} time{} \
+             more",
+            if value == 1 { "" } else { "s" }
         ),
         StealthEffect::InitiativeBonus { value } => format!(
             "{} to the initiative check when something catches you unawares (see Status effects: \
@@ -61,6 +62,9 @@ pub(super) fn text(content: &Content, effect: &StealthEffect) -> String {
         StealthEffect::PickLock => "the Pick lock ability without Open lock".to_string(),
         StealthEffect::Steal => "the Steal ability without the Steal skill".to_string(),
         StealthEffect::ThrowVoice => "the Throw your voice ability".to_string(),
+        StealthEffect::Feint { value } => {
+            format!("+{value} to your feint roll as you attack (Bluff)")
+        }
         StealthEffect::AmbushThreat { value } => format!(
             "attacks on a creature that has not seen you threaten a critical {value} lower \
              (never below 3)"
@@ -73,7 +77,7 @@ pub(super) fn text(content: &Content, effect: &StealthEffect) -> String {
         ),
         StealthEffect::Exploit => "active (the time of a melee attack), in a direction: every \
                                   opening you hold spent on one blow that is a sneak attack \
-                                  whatever the foe knows (the sneak attack dice on a hit; the foe \
+                                  whatever the foe knows (its damage multiplied; the foe \
                                   is not surprised and keeps its Defence); refused with no \
                                   opening, at another than the creature your openings are in, \
                                   and at a thing you see without vitals"

@@ -10,7 +10,8 @@ replaces the game's file whole; a new path adds one. There is no per-field merge
 delete a game file. A dungeon file is replaced whole too: a mod that changes one branch field
 ships the whole file in the `[[dungeon]]` / `[dungeon.level]` shape of `data/dungeons.toml`, and
 one that tunes a generator ships `data/generators.toml` whole (every kind, every parameter) or
-overrides the parameters it wants in the branch's `generator` table instead. Particles are files like any other (`data/particles/`, docs/dev/rendering.md "Particles"): a
+overrides the parameters it wants in the branch's `generator` table instead. One that grows a land's local
+areas another way ships `data/lands.toml` whole (every land's table). Particles are files like any other (`data/particles/`, docs/dev/rendering.md "Particles"): a
 mod replaces one family's file, adds a file of its own kinds, or replaces `limits.toml`. Sounds
 are the same (`data/sounds/`, docs/dev/audio.md): a mod replaces a family of sounds, adds one, or
 replaces `limits.toml`, `mix.toml`, or the event map `map.toml`; like any content file they make it a content mod. Music

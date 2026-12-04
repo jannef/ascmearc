@@ -3,12 +3,12 @@
 //!
 //! Offered ([`offered`]) only for an entry flagged `talk_past` (a hostile entry with a `group`,
 //! `content/encounter.rs`), only when the party met the player face to face
-//! ([`Outcome::Met`]), and only to a player trained in a skill with the `feint` benefit (Bluff:
-//! [`crate::ability::Ability::Feint`]'s test). It sits between Evade and Fight.
+//! ([`Outcome::Met`]), and only to a player trained in a skill with the `talk_past` benefit
+//! (Bluff), while `data/rules/feint.toml` exists. It sits between Evade and Fight.
 //!
 //! The party's lead type ([`World::lead_of`]) checks its Willpower modifier, two gameplay draws,
-//! against `data/rules/feint.toml`'s `difficulty` + the player's Presence modifier + their talents'
-//! Presence checks + Bluff's `feint` points: a feint's contest, at the party's lead. The lead
+//! against `data/rules/feint.toml`'s `talk_past_difficulty` + the player's Presence modifier + their
+//! talents' Presence checks + Bluff's `talk_past` points, at the party's lead. The lead
 //! failed, "You talk your way past.": the party lets the player go, as [`Choice::Pass`] does, and
 //! the try took a `chat` action's time. Made, "They are not fooled.": the fight opens as
 //! [`Choice::Fight`] opens it, at its price. Marks [`Use::Bluffed`] whatever comes of it. This is
@@ -36,7 +36,7 @@ pub(crate) fn offered(
     let talks = entry.talk_past
         && pending.outcome == Outcome::Met
         && content.feint().is_some()
-        && crate::ability::Ability::Feint.had_by(player, content);
+        && player.skills.trains_effect(content, Effect::TalkPast);
     if talks {
         let at = (choices.iter())
             .position(|&c| c == Choice::Fight)
@@ -51,11 +51,11 @@ impl World {
     pub(super) fn talk_past(&mut self, entry: &EncounterEntry, pending: Pending) -> Spent {
         let content = self.content.clone();
         let player = self.state.player;
-        let difficulty = content.feint().map_or(0, |f| f.difficulty);
+        let difficulty = content.feint().map_or(0, |f| f.talk_past_difficulty);
         let me = self.state.player();
         let difficulty = difficulty
             + me.check_modifier(&content, Stat::Presence)
-            + me.skill_effect(&content, Effect::Feint);
+            + me.skill_effect(&content, Effect::TalkPast);
         let lead = self.lead_of(entry, &pending.members, pending.cell);
         let nerve = lead.map_or(0, |c| content.creature(c).stats.modifier(Stat::Willpower));
         let fooled = !check::check(&mut draw!(self, "talk_past/player"), nerve, difficulty);

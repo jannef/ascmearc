@@ -58,7 +58,8 @@ Only some kinds can be tamed: see the Tameable column of
 foe (wildlife, or an animal a [Beast-friend](talents-exploring.md#talent-beast-friend) has calmed), or must
 not have seen you (asleep, say).
 
-You crouch beside it for a while, holding out food if you carry any. If you are hurt, or it leaves
+You crouch beside it for a while, holding out food if you carry any
+(never food a [quest](quests.md#nothing-takes-a-quests-item) asks for). If you are hurt, or it leaves
 your side, or someone comes into view, you stop, and nothing is lost but the time. Then one check
 decides:
 

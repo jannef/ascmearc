@@ -43,6 +43,7 @@ mod connect;
 mod deep;
 mod den;
 mod dress;
+mod growth;
 mod hidden;
 mod hoard;
 mod leavings;
@@ -68,7 +69,7 @@ use crate::content::{
     Altar, AltarWeights, Content, CreatureId, CreatureSpawn, DungeonDef, FaithId, Flow, Generator,
     GeneratorKind, LevelKind, LevelPlan, LevelTemplate, LightId, ObjectId, Place, RoomEffectId,
     RoomOdds, Secret, ShopOdds, ShopPlan, Spawning, SpecialRoom, StairsDir, StairsLink, TerrainId,
-    Trap, Vault, VaultMonsters, secret_look, sibling,
+    Trap, TrapEffect, TrapId, Vault, VaultMonsters, secret_look, sibling,
 };
 use crate::door::Lock;
 use crate::geom::{Dir, Pos};
@@ -514,6 +515,33 @@ pub struct Visit<'a> {
     pub dropped: Option<&'a std::collections::BTreeSet<String>>,
 }
 
+/// What making a level took, for the timing report (`ascmearc-cli sweep --time`,
+/// docs/dev/mapgen.md "Generation time"): the generator that made it (none for a local area of
+/// an overworld), the size it was asked for, and the attempts used, the failed ones included.
+/// Core counts; only the CLI reads the clock.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Effort {
+    pub kind: Option<GeneratorKind>,
+    pub size: (i32, i32),
+    pub attempts: u32,
+}
+
+/// [`generate_with`], with what it took ([`Effort`]): the same level from the same draws.
+pub fn generate_measured(
+    content: &Content,
+    (campaign, seed): (&str, u64),
+    id: &str,
+    finder: Finder,
+) -> (Result<LevelTemplate, GenError>, Effort) {
+    let visit = Visit {
+        finder,
+        ..Visit::default()
+    };
+    let mut effort = Effort::default();
+    let made = generate_counting(content, (campaign, seed), id, None, (&visit, &mut effort));
+    (made, effort)
+}
+
 /// [`generate_with`] for the player `visit` describes.
 pub fn generate_for(
     content: &Content,
@@ -522,8 +550,26 @@ pub fn generate_for(
     entered_from: Option<&str>,
     visit: &Visit,
 ) -> Result<LevelTemplate, GenError> {
+    let mut effort = Effort::default();
+    generate_counting(
+        content,
+        (campaign, seed),
+        id,
+        entered_from,
+        (visit, &mut effort),
+    )
+}
+
+/// [`generate_for`], counting into `effort` what it takes.
+fn generate_counting(
+    content: &Content,
+    (campaign, seed): (&str, u64),
+    id: &str,
+    entered_from: Option<&str>,
+    (visit, effort): (&Visit, &mut Effort),
+) -> Result<LevelTemplate, GenError> {
     if content.local_area(campaign, id).is_some() {
-        return local::generate(content, (campaign, seed), id, visit);
+        return local::generate(content, (campaign, seed), id, (visit, effort));
     }
     let (def, depth) = content
         .branch_level(id)
@@ -532,10 +578,20 @@ pub fn generate_for(
         .plan(depth)
         .ok_or_else(|| GenError::NotAGeneratedLevel(id.to_string()))?;
     let plan = endless_plan(def, plan, seed, id);
+    effort.kind = Some(plan.generator.kind());
+    effort.size = (plan.width, plan.height);
     let pal = Palette::resolve(content).map_err(GenError::Content)?;
     // A tower is built of its own terrain (`tower.rs`).
     let pal = match def.tower {
         Some(_) => tower::palette(content, pal).map_err(GenError::Content)?,
+        None => pal,
+    };
+    // A puzzle floor's walls nothing breaks (`walls`, checked at load): the palette's, and a
+    // vault's stamped walls of the plain wall too (below).
+    let plain_wall = pal.wall;
+    let walls = plan.walls.as_deref().and_then(|w| content.terrain_id(w));
+    let pal = match walls {
+        Some(wall) => Palette { wall, ..pal },
         None => pal,
     };
     let odds = (&plan.room_odds, plan.shop_odds.as_ref());
@@ -585,6 +641,7 @@ pub fn generate_for(
     // The danger the floor's pools draw at, which a vault's `danger` asks (`Vault::suits`).
     let danger = (content.spawning(id)).map_or(0, |(rule, at, _)| rule.at(at, visit.player_level));
     for attempt in 0..MAX_ATTEMPTS {
+        effort.attempts = attempt + 1;
         let mut rng = Rng::map(seed, id, attempt);
         let vaults = spaced_vaults(content, seed, (def, depth), danger);
         let size = (plan.width, plan.height);
@@ -618,6 +675,13 @@ pub fn generate_for(
         // A tower's walls are built, and its outside is no rock to wall in.
         if plan.generator.kind() != GeneratorKind::Tower {
             canvas.build_walls();
+        }
+        if let Some(wall) = walls {
+            let plain: Vec<Pos> = (canvas.terrain.iter())
+                .filter(|(_, t)| **t == plain_wall)
+                .map(|(p, _)| p)
+                .collect();
+            plain.into_iter().for_each(|p| canvas.terrain[p] = wall);
         }
         let (Some(up), down) = (canvas.up, canvas.down) else {
             continue;
@@ -708,6 +772,8 @@ pub fn generate_for(
                 Some(_) => u8::try_from(depth).unwrap_or(u8::MAX),
                 None => 0,
             },
+            seals: Default::default(),
+            no_teleport: plan.no_teleport,
         };
         // A level that keeps a hidden way's far end picks its cell now (`hidden.rs`).
         let hides = |t: &mut LevelTemplate| {
@@ -834,7 +900,15 @@ fn hide_traps(
     seed: u64,
     plan: &LevelPlan,
 ) {
-    if plan.traps.is_empty() {
+    // No teleport trap where teleports fail (`no_teleport`), a vault's neither.
+    let teleport = |t: TrapId| content.trap(t).effect == TrapEffect::Teleport;
+    if plan.no_teleport {
+        template.traps.retain(|_, trap| !teleport(trap.kind));
+    }
+    let kinds: Vec<TrapId> = (plan.traps.iter().copied())
+        .filter(|&t| !(plan.no_teleport && teleport(t)))
+        .collect();
+    if kinds.is_empty() {
         return;
     }
     let mut rng = Rng::traps(seed, &template.id);
@@ -870,7 +944,7 @@ fn hide_traps(
             break;
         }
         let at = free.swap_remove(rng.index(free.len()));
-        let kind = plan.traps[rng.index(plan.traps.len())];
+        let kind = kinds[rng.index(kinds.len())];
         (template.traps).insert(at, Trap::new(kind, content.trap(kind), false, None));
     }
 }
@@ -1148,6 +1222,8 @@ mod fennmynster_tests;
 #[cfg(test)]
 mod fyrdelf_tests;
 #[cfg(test)]
+mod growth_tests;
+#[cfg(test)]
 mod hellegeat_tests;
 #[cfg(test)]
 mod homes_tests;
@@ -1191,5 +1267,7 @@ mod vault_stamp_tests;
 mod vault_turn_tests;
 #[cfg(test)]
 mod vein_tests;
+#[cfg(test)]
+mod walk_distance_tests;
 #[cfg(test)]
 mod way_up_tests;

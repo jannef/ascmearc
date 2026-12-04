@@ -12,7 +12,7 @@
 //! - **The strike**: the spell's own single-target strike ([`World::spell_attack`]) from the
 //!   first's cell, with the shot as the caster cast it (its dice, to-hit, threat, rerolls), its
 //!   own attack roll where the spell rolls to hit, for the power's percent of the harm it rolls
-//!   (the sneak dice whole), practised by no one (no marks, no triggers). Its events join the
+//!   (a sneak attack's multiplied harm too), practised by no one (no marks, no triggers). Its events join the
 //!   cast's, so the spell's status, the caster's riders, its type's rule, and its words fall on
 //!   the second as on the first, each once ([`World::spell_lands`]).
 //!

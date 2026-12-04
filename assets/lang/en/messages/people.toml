@@ -30,6 +30,8 @@ drink_and_buy = "You drink it, you buy it: {price:bare} gold for {what:the}."
 drunk_or_not = "Drunk or not, {what:the} is still {price:bare} gold."
 eat_and_buy = "You eat it, you buy it: {price:bare} gold for {what:the}."
 eaten_or_not = "Eaten or not, {what:the} is still {price:bare} gold."
+# The errand's name in the quest log (`world/people/errand.rs`): why the player came, no quest.
+errand_name = "Your errand"
 # An escort given something: `who` the escort, `what` what it took off for it.
 escort_drops = "{who:The} drop{who:s} {what:the}."
 escort_follows = "{who:The} follow{who:s} you."

@@ -1,4 +1,5 @@
-//! The menu's window as frosted glass over the title scene (#2299; `assets/data/title.toml`'s
+//! The menu's window, and every screen the title opens (#2473), as frosted glass over the
+//! title scene (#2299; `assets/data/title.toml`'s
 //! `[frost]`, docs/dev/rendering.md "The title scene"), and the death screen's over the world
 //! where the run ended (#2391): the UI's glass panels
 //! ([`Console::glaze`]) are packed with clear backgrounds, and under each the engine blurs the
@@ -100,5 +101,44 @@ mod tests {
         assert_eq!(f.clip.min, [63.0, 41.0]);
         assert_eq!(f.clip.max, [113.0, 121.0]);
         assert_eq!((f.sigma, f.tint), (0.5, [1.0, 1.0, 1.0, 0.25]));
+    }
+
+    /// Every screen the title opens is glass over its scene (#2473): the menu, the screens it
+    /// opens and theirs, and the one dialog (Quit's, the menu's last row).
+    #[test]
+    fn every_screen_the_title_opens_is_glass() {
+        use crate::ui::screen_snapshots::{BASE, Case, press_keys, start, text};
+        let content = content().0;
+        let screens = [
+            "main",
+            "characters",
+            "graveyard",
+            "credits",
+            "mods",
+            "new-run",
+            "race",
+            "sign",
+            "gender",
+            "class",
+            "chargen-talents",
+            "name",
+            "summary",
+            "settings",
+            "files",
+            "controls",
+        ];
+        for screen in screens {
+            let case = Case {
+                screen: Some(screen),
+                ..BASE
+            };
+            let app = start(&case, content.clone());
+            assert_eq!(app.console().glass().count(), 1, "{screen}");
+        }
+        let mut app = start(&BASE, content);
+        press_keys(&mut app, "Up Enter");
+        let drawn = text(app.console());
+        assert!(drawn.contains("Quit"), "the quit dialog: {drawn}");
+        assert_eq!(app.console().glass().count(), 1, "the quit dialog: {drawn}");
     }
 }

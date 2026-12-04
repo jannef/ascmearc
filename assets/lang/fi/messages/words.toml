@@ -52,7 +52,6 @@ doing_disarm = { text = "purkaa ansoja", of = "68977c" }
 doing_drink = { text = "juoda", of = "743f84" }
 doing_drop = { text = "pudottaa mitään", of = "ed3d14" }
 doing_eat = { text = "syödä", of = "6e2549" }
-doing_feint = { text = "harhauttaa", of = "ffc20f" }
 doing_forage = { text = "etsiä syötävää", of = "338610" }
 doing_gather = { text = "kerätä", of = "855957" }
 doing_heal = { text = "hoitaa haavojasi", of = "4240dd" }

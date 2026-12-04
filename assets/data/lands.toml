@@ -1,0 +1,78 @@
+# The lands of the overworld's local areas (#2686; `content/lands.rs`, docs/dev/overworld.md):
+# how the local area behind an overworld cell is grown, by the cell's landscape (terrain/'s
+# `landscape`). One table per land, each required: plains, grassland, forest, dense_forest,
+# hills, swamp. A road, a river, or a lake gets none, and the loader refuses one: a road cell is
+# made as the land of most of its neighbors with the road through it, and river and lake cells
+# have no local area of their own (they lie along the sides of their neighbors').
+#
+# Fields:
+#   generator   { kind = ID }: how the land grows (`mapgen/local/cover.rs`, one way per land:
+#               plains, grassland, forest, dense_forest, hills, swamp). A campaign that wants
+#               its plains grown another way changes this line
+#   wood_share  permille of the land under woods, 0 to 1000; near a side it blends halfway
+#               towards the neighboring cell's land
+#   pond        percent chance of a pond
+#   brook       percent chance of a brook, where no river runs beside the area
+#   ruins       percent chance of ruins (an outdoor vault: vaults/ with `outdoor`)
+#   deer        [least, most] deer grazing, one draw
+#   beast       optional { creature = ID, count = [least, most] }: the land's wild beast
+#               (creatures/), grazing as the deer do, after them
+#   glade       [least, most] half-width in columns of the glade kept clear around the middle
+#               (the arrival when the player did not come from a side), one draw
+
+[plains]
+generator = { kind = "plains" }
+wood_share = 30
+pond = 25
+brook = 10
+ruins = 15
+deer = [0, 1]
+glade = [4, 6]
+
+[grassland]
+generator = { kind = "grassland" }
+wood_share = 110
+pond = 45
+brook = 25
+ruins = 15
+deer = [1, 2]
+glade = [4, 6]
+
+[forest]
+generator = { kind = "forest" }
+wood_share = 700
+pond = 25
+brook = 35
+ruins = 15
+deer = [0, 2]
+beast = { creature = "boar", count = [0, 1] }
+glade = [7, 10]
+
+[dense_forest]
+generator = { kind = "dense_forest" }
+wood_share = 840
+pond = 15
+brook = 25
+ruins = 10
+deer = [0, 1]
+beast = { creature = "lynx", count = [0, 1] }
+glade = [6, 8]
+
+[hills]
+generator = { kind = "hills" }
+wood_share = 60
+pond = 15
+brook = 25
+ruins = 30
+deer = [0, 0]
+beast = { creature = "badger", count = [0, 1] }
+glade = [4, 6]
+
+[swamp]
+generator = { kind = "swamp" }
+wood_share = 90
+pond = 0
+brook = 0
+ruins = 10
+deer = [0, 0]
+glade = [4, 6]

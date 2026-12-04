@@ -56,11 +56,10 @@ Decipher script learned at `gives` or raised by it up to `up_to`; docs/dev/hunge
 class's are rolled first, then the race's, so no class's draws move and a race without any
 draws nothing more. Tests: `content/class.rs`, `content/race.rs` (parsing, refusals),
 `character.rs` (`optional_skills_come_by_chance_and_never_move_another_roll`,
-`a_drow_may_start_with_sneak_attack_and_no_other_characters_skills_move`).
-Sneak attack's `sneak_dice` is read in `World::sneak_dice` and `surprise` (the craft) in
-`World::startle`'s `craft`; Initiative's `initiative` in `World::startle` and `surprise_ease` in
+`a_dwarf_may_start_with_jewelcraft_and_no_other_characters_skills_move`).
+Initiative's `initiative` in `World::startle` and `surprise_ease` in
 `World::status_cost` (`world/combat/ambush.rs`, `world/combat/surprise.rs`; `docs/dev/surprise.md`). Their uses:
-`sneak_attack` (in `ambushed`, where the dice land; shared with the stats as
+`sneak_attack` (in `ambushed`, a sneak attack that hit; only the stats train on it, as
 `StatUse::SneakAttack`, a Dexterity mark) and `surprise` (in `startle`, the player's check made,
 whatever came of it). Intimidate's `intimidate` (#844) is read in `World::war_cry`
 (`world/classes/war_cry.rs`), added to the difficulty of the Willpower check the cry asks of every hostile
@@ -79,23 +78,23 @@ points rising (the one load check beside resolution), read by `IntimidateRules::
 marked once a threat, refused or not reached (no hearing, no sight) aside. Tests:
 `world/skills/intimidate_tests.rs` (the menu row, refusals with no time and no draw, the turn and the
 voice and the mark, the check, the ladder), `content/intimidate.rs` (parsing, refusals). Bluff's
-`feint` (#1016; `docs/design/skill-uses.md` §6.2 B1) is read in `World::feint` (`world/skills/feint.rs`),
-Bluff's use: `Action::Feint(Dir)` (replay text `feint:DIR`, cost `feint`, `ActionKind::Feint`),
-`Ability::Feint`, data `data/rules/feint.toml` (`content/feint.rs`, `FeintRules`: `difficulty`, `status`,
-Surprised, `flat_footed` and `per_action` with `max = 1`; the loader only resolves it). The foe's nerve (its Willpower modifier
-and talents' checks, two keyed draws, `check::check`) against `difficulty` + the player's Presence
-modifier + the points; failed, Surprised, caused by the player. No noise, no need of being heard
-or seen. Marked by `Use::Feint` at 50 %, on the training stream, whatever came of it. Surprised
-would end with the foe's next action, which falls between the feint and the blow, so `World::feint`
-puts it on `World::fresh` (`weapon_ability.rs::spend_actions`): the foe's first action in the
-feint's turn does not ease it. `fresh` is emptied as a turn ends, so it is never saved across
-one. The foe's second action ends it; both cost it dear. A feint is a chosen attack
-(`docs/dev/openings.md`; #1462): `World::choose_mark(foe)` after the refusals and before the
-check (a feint at a new foe empties the pool, and a failed one still moves the mark); made, it
-builds `Build::Feint` (`feint`: Openings one). The ability's id is `feint`, as the
-Duelist's weapon active, False lead, is (`Ability::Weapon`, `use:false_lead:E`): the two rows are told apart by
-`Source`, and nothing looks an ability up by id. No caught-out check: `World::steal`
-and the shops read nothing of Bluff. Tests: `world/skills/feint_tests.rs`, `content/feint.rs`. Music's
+`feint` (the thief design §4.2, #2648) is the **feint rider**, `World::feint_rider`
+(`world/skills/feint.rs`): no ability, no action, no verb. It runs once at the end of each weapon
+attack action, after the blows and the free blows they bring: `World::player_attacks` (a bump or
+a reach blow, bare hands too, Charge's), `player_kicks`, `bash`, and a creature's melee
+`World::attack` (`world/combat/fight.rs`); never a shot, throw, spell, class or weapon active, or a
+free blow on its own. An attacker trained in a skill with the `feint` benefit, at a hostile with a
+mind (`World::has_mind`), rolls `check::check` (two keyed draws, `feint/<attacker>/<target>`; no
+sure ends, #2578) with Bluff's `feint` points + `TalentMods::stealth.feint` (Practised feint,
+talent kind `feint`) against `data/rules/feint.toml`'s `difficulty` (23) + the target's Willpower
+`check_modifier`. Made: `afflict(target, status)` (Staggered) and "falls for it" if the player sees
+the target; failed: nothing said. The player's roll marks `Use::Feint` (10 %, the training stream),
+made or not. It builds no openings (`Build::Feint` stays for the Fambles' take, `pilfer.rs`, until
+the openings go). Bluff is a `rules` skill now: no row in the abilities menu. Its other benefit,
+`talk_past` (`Effect::TalkPast`, the old curve), is read by talking past
+(`world/levels/talk_past.rs`, with `FeintRules::talk_past_difficulty`, 10) and the Parley
+(`world/creatures/parley.rs`). No caught-out check: `World::steal` and the shops read nothing of
+Bluff. Tests: `world/skills/feint_tests.rs`, `content/feint.rs`. Music's
 `song_degrees` (#870) is read in `World::sing` (`world/classes/song.rs`): the degrees a song adds to its
 status, capped by the status's `max`; `song_craft`, the difficulty a song on its hearers adds to
 their check, is read there too (the Lullaby's, #873). Its use `song` is marked once a song,
@@ -228,8 +227,7 @@ there (`ascmearc_core::ability`), unavailable ("not usable yet") until its use e
 becomes an ability of its own in the skill's place (`Ability::use_of`): Disable device is
 `Ability::Disarm` (`docs/dev/traps.md`), Open lock `Ability::PickLock` (`docs/dev/doors.md`),
 Steal `Ability::Steal` (`docs/dev/stealing.md`), Heal `Ability::Heal` (`docs/dev/status-effects.md`),
-Intimidate `Ability::Intimidate` (above; aimed at a cell, `Ability::reach` from the data),
-Bluff `Ability::Feint` (above; in a direction).
+Intimidate `Ability::Intimidate` (above; aimed at a cell, `Ability::reach` from the data).
 A passive skill with a use of its own is listed as that use too (`Ability::every` asks
 `Ability::use_of` of every skill): Survival is `Ability::Forage` (below). A skill with a recipe
 directory is `Ability::Profession` instead, before any use (Metalcraft, Woodcraft:

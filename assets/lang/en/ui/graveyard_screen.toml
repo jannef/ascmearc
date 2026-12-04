@@ -76,6 +76,16 @@ text = "Esc back"
 [footer_pages]
 text = "{up_down:bare} {next:bare} {prev:bare} page   Esc back"
 
+# One who left by an ending (a loss), when and how old: `when`, the date; `age`.
+[left_aged]
+text = "Left aged {age:bare}."
+
+[left_when]
+text = "Left {when:bare}."
+
+[left_when_aged]
+text = "Left {when:bare}, aged {age:bare}."
+
 # `n`, the level.
 [level]
 text = "level {n:bare}"

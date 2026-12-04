@@ -151,6 +151,37 @@ you find them by [searching](searching.md#how-to-search) or
 never [locked](#locked-doors). Once found, it is a closed door like any other, and you
 [remember](sight.md#memory) it.
 
+## Seal gates
+
+A **seal gate** is a grille of iron bars across a way. You see through it, but nothing gets it
+open from the front: it has no lock to [pick](#picking-locks) or spring with
+[Knock](abilities.md#ability-knock), it does not [break](#kicking-a-door-open) when kicked, and no
+[digging](digging.md#digging) or [blast](digging.md#explosions) harms it. Walk into it and you are
+told the sign it bears ("It bears the sign of the hand."). Look at it to read the sign from afar.
+
+Each gate has a **seal-stone** with the same sign somewhere on its level. Walk into the stone to
+strike it: every shut gate with that sign on the level opens at once, and stays open. A stone is
+struck once; striking it again does nothing.
+
+**A gate always opens from its far side.** Walk into it from the side away from the level's up
+staircase and it opens for good, to you or anyone. However you come to be past a gate, by a fall
+or a way up from below, you can always walk back out to the stairs.
+
+These are the signs, in the order a level gives them out. Each has a colour of its own, and its
+gates and stones are drawn in it.
+
+{{#include generated/seal-marks.md}}
+
+### Levels where teleports fail
+
+On some levels the air lies heavy and still, and you are told so as you arrive. There every
+[teleport](traps.md#trap-teleport) fails: a teleport trap, a
+[potion of blinking](potions.md#utility-potions), the Blink spell, a spell or lesson gone wrong, an
+[unstable room](special-rooms.md#the-rooms), and the rod of teleport other. Nothing moves, and you
+are told it failed. The Blink spell is not cast at all and costs nothing. No teleport traps are laid
+on such a level. A creature that blinks to your side, such as a blink dog, still does: that is a
+hop, not a teleport.
+
 ## Trapped doors
 
 Some doors are **trapped**. Opening or kicking one sets off the [trap](traps.md) on it; walking
@@ -169,7 +200,9 @@ through. No creature picks locks, and none kicks a door unless it is wedged (see
 
 - In a [generated dungeon](dungeons.md), a few rooms with a single door are locked. The level's
   [rusty key](#keys) always lies somewhere you can reach without opening a locked door, and you
-  never need a key to find the [stairs](terrain.md#stairs).
+  never need a key to find the [stairs](terrain.md#stairs). The key is never close to the doors
+  it opens: it lies at least a third of the level's longest walk from each of them, counted in
+  steps round the walls.
 - A guard post in a dungeon, with its guard and company, keeps its store room locked. The
   [kobold](creatures.md#creature-kobold) on guard carries the brass key, and a
   [skeleton key](#keys) lies in the store room.

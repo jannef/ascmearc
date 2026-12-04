@@ -106,19 +106,17 @@ fn creatures_beside_the_player_are_what_chat_and_the_blows_act_on() {
     let none = [
         Beside::Chat,
         Beside::Use(Ability::ShieldBash),
-        Beside::Use(Ability::Feint),
         Beside::Use(Ability::Steal),
         Beside::Use(Ability::Tame),
     ];
     for what in none {
         assert_eq!(ways(&w, what), [], "{what:?}");
     }
-    // A kobold east: someone to talk to, a foe to bash and fool, no one to rob or tame.
+    // A kobold east: someone to talk to, a foe to bash, no one to rob or tame.
     foe_at(&mut w, "kobold", here.step(Dir::E), 10);
     w.perceive(&mut Vec::new());
     assert_eq!(way(&w, Beside::Chat), Way::Act(Dir::E));
     assert_eq!(ways(&w, Beside::Use(Ability::ShieldBash)), [Dir::E]);
-    assert_eq!(ways(&w, Beside::Use(Ability::Feint)), [Dir::E]);
     let palm = Ability::Class(crate::content::ClassActive::QuiveringPalm);
     assert_eq!(ways(&w, Beside::Use(palm)), [Dir::E]);
     assert_eq!(ways(&w, Beside::Use(Ability::Steal)), []);

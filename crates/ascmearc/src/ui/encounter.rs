@@ -53,7 +53,7 @@ fn label(outcome: Outcome, choice: Choice) -> UiText {
 pub(crate) fn on_encounter(screens: &mut Screens, watch: &mut Seen) {
     let Some(game) = screens.game() else { return };
     let run_changed = watch.changed(game.revision());
-    if !run_changed || game.world.run_over() || screens.stack.shows_death() {
+    if !run_changed || game.world.run_over() || screens.stack.shows_end() {
         return;
     }
     if screens.stack.asks_required() {

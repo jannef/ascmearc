@@ -31,6 +31,7 @@
 //!   and so does a keeper the player attacks ([`ShopStatus::Outraged`]): it trades no more. A
 //!   keeper's death leaves its goods free to take ([`ShopStatus::Abandoned`]). Unpaid goods
 //!   cannot be shot or thrown in the shop.
+//! - **A quest's object** is never sold nor offered for: the player keeps it (`untakeable.rs`).
 //!
 //! Prices follow the player's favour ([`favour`]): their Presence and their Negotiation skill,
 //! never shown but as gold. A deal made (goods paid for, the player's own sold) may train
@@ -301,6 +302,8 @@ struct Deal {
     refused: Vec<Stack>,
     /// The player's own food the shop would buy but for its being rotten.
     spoilt: Vec<Stack>,
+    /// The player's own things kept for a quest (`untakeable.rs`): neither offered for nor sold.
+    kept: Vec<Stack>,
     /// How many of each inventory stack leave the player's pack.
     leaving: Vec<u32>,
 }
@@ -549,6 +552,10 @@ impl World {
                 .role("who", name.clone())
                 .role("what", stacks_arg(stacks, world.lore()))
         };
+        if !deal.kept.is_empty() {
+            let what = stacks_arg(&deal.kept, self.lore());
+            self.say(Msg::new(msg::items::KEPT_FOR_QUEST).role("what", what));
+        }
         if !deal.refused.is_empty() {
             self.say(about(msg::people::NO_USE_FOR, &deal.refused, self));
         }
@@ -624,6 +631,10 @@ impl World {
             if own.count == 0 {
                 continue;
             }
+            if self.untakeable(&own) {
+                deal.kept.push(own);
+                continue;
+            }
             let offer = shops.offer(&content, shop.kind, &own, favour);
             if offer == 0 {
                 deal.refused.push(own);
@@ -660,9 +671,13 @@ impl World {
         deal
     }
 
-    /// Whether the player may shoot or throw inventory stack `item` here: not unpaid goods in the
-    /// shop they stand in. Says why not.
+    /// Whether the player may shoot, throw, or hand over inventory stack `item` here: not a
+    /// quest's object (`untakeable.rs`), anywhere, and not unpaid goods in the shop they stand
+    /// in. Says why not.
     pub(in crate::world) fn may_loose(&mut self, item: usize) -> bool {
+        if self.keeps_for_quest(item) {
+            return false;
+        }
         let Some(i) = self.shop_here() else {
             return true;
         };

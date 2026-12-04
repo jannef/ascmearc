@@ -66,7 +66,7 @@ cannot be stacked. While you are light-footed already it is refused and costs no
 
 **[Stunning strike](abilities.md#ability-stunning-strike)** (level 12) costs 1 ki. It is a blow of
 your bare hand that leaves a foe it wounds [stunned](status-list.md#status-stunned): caught
-[flat-footed](surprise.md#stunned) and slow to act. It cannot be used with a weapon in hand.
+[flat-footed](sneak-attacks.md#stunned) and slow to act. It cannot be used with a weapon in hand.
 
 **[Roundhouse](abilities.md#ability-roundhouse)** (level 18) costs 2 ki and the
 [time](turns.md#what-actions-cost) of one kick. You kick every hostile creature beside you once,

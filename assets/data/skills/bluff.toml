@@ -2,12 +2,16 @@
 id = "bluff"
 name = "Bluff"
 description = "Lying with a straight face, feinting, and talking your way past."
-kind = "action"
-# Marked by "feint" (a feint at a foe, rules/feint.toml, the skill's use, whatever comes of it) and by
-# "talk_past" (a try at talking past a party met on the overworld, an encounter entry flagged
-# `talk_past`, whatever comes of it). Effect "feint": points added to the difficulty of the
-# Willpower check a feint asks, and of the one a party's leader makes when you talk past them,
-# +8 at 100, +12 at 200, at most 20. Being trained in it gives the Feint ability and the choice
-# to talk past.
-mark = [{ on = "feint", chance = 50 }, { on = "talk_past", chance = 100 }]
-benefit = [{ effect = "feint", curve = [[0, 0], [100, 8], [200, 12]] }]
+kind = "rules"
+# Marked by "feint" (each roll of the feint rider, rules/feint.toml, made or not: one in ten, as
+# it comes with every weapon attack) and by "talk_past" (a try at talking past a party met on the
+# overworld, an encounter entry flagged `talk_past`, whatever comes of it). Effect "feint": points
+# added to the feint rider's roll, +3 at 100, +5 at 200; being trained in it is what lets you feint
+# as you attack at all. Effect "talk_past": points added to the difficulty of the Willpower check a
+# party's leader makes when you talk past them, +8 at 100, +12 at 200, at most 20. The rules read
+# it (an attack, an encounter): it has no ability of its own in the abilities menu.
+mark = [{ on = "feint", chance = 10 }, { on = "talk_past", chance = 100 }]
+benefit = [
+    { effect = "feint", curve = [[0, 0], [100, 3], [200, 5]] },
+    { effect = "talk_past", curve = [[0, 0], [100, 8], [200, 12]] },
+]

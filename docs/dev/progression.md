@@ -117,7 +117,7 @@ wiki's effect text appends "while raging".
 | `scent` | `Perception::compute`: a creature suffering the status, in line of sight within the radius (not on the overworld), has its cell seen as darkvision would |
 | `night_sight` | `Perception::compute`: the overworld's sight radius at night (`daylight::phase`) |
 | `lantern_light` | `WorldState::carried_light` (`world/items/lamp.rs`, read by `LightCache::sources`): the preset of a lit (not hooded) lantern ready in the Tool slot (gameplay light: creatures see it too) |
-| `ambush` | `World::sneak_dice` (`world/combat/ambush.rs`): added to the Sneak attack skill's dice; `World::resolve` → `World::ambushed` rolls them after the strike when it hit a target that `World::unaware` (`world/combat/surprise.rs`) says has not seen the attacker, or one that is Surprised; drawn only then |
+| `sneak_step` | `World::sneak_multiplier` (`world/combat/ambush.rs`): added to the rules' `[sneak] multiplier`; `World::resolve` → `World::sneak_profile` sets `Profile::sneak` before the strike of a sneak attack (`docs/dev/surprise.md`) |
 | `initiative_bonus` | `World::startle` (`world/combat/surprise.rs`): added to the initiative check (Wary) |
 | `surprise_ease` | `World::status_cost` (`world/combat/surprise.rs`): the percent of Surprised's extra cost spared, with Initiative's capped at 100 (Cool head) |
 | `surprise_difficulty` | `World::startle`'s `craft` (`world/combat/surprise.rs`): added to the difficulty of the check of those the holder catches unawares (the thief's Sneak attack) |
@@ -218,7 +218,7 @@ wiki's effect text appends "while raging".
 | `scribe` | `world/magic/scribe.rs` (`Action::Scribe`, `World::start_scribe`; `ClassActive::aims_spell`, `Aim::Spell`; the UI opens the scribe list, `ui/scribe_screen.rs`, from `PerceptionView::scribes` and `blank_scrolls`); `Ability::unavailable` (a status blocking `cast` greys it) |
 | `merchants_eye` | `world/classes/merchants_eye.rs` (`Action::UseOn`, `World::use_class_on`; `ClassActive::aims_item`, `Aim::Item`, `Ability::action_on`; the UI opens the identify list, `IdentifyBy::Class`) |
 | `favoured_prey` | `World::resolve` → `World::favoured` (`world/combat/ambush.rs`), against `Quests::prey` |
-| `ambush` (summed), `ambush_threat` | `World::resolve` → `World::sneaks` (before the strike), `sneak_threat`, `ambushed`; `Dice::and` adds the dice of the same sides |
+| `sneak_step` (summed), `ambush_threat` | `World::resolve` → `World::sneaks` (before the strike), `sneak_profile` (`sneak_multiplier`, `sneak_threat`) |
 | `exact_sounds` | `Perception::compute` → `noise::perceive` (`noise::Exact::All`) |
 | `silent_unburdened`, `attack_noise_percent` | `noise::noise` (steps while Unburdened; attacks) |
 | `trap_ease` | `search.rs::finding` (searching and in passing; `difficulty_of`, which disarming reads, is unchanged) |
@@ -228,7 +228,7 @@ wiki's effect text appends "while raging".
 | `stunning_strike`, `quivering_palm` | `world/classes/ascetic.rs` (`World::stunning_strike`; `World::palm_blow`, the one body of both blows, Quivering palm's caller in `class_ability.rs`); `use_class` refuses either with a weapon in hand (`ClassActive::bare_handed`) or nobody hostile there before the ki is spent; `MartialMods::stunning_strike`/`quivering_palm: Option<PalmBlow>` |
 | `exploit` | `world/classes/openings.rs` (`World::exploit`, `use_class`; `thief_may` → `exploit_may` refuses "There is no one there.", off the mark, and "It has no vital spot." at a seen foe without vitals; `ability::class_cost` makes its cost every opening held); `Technique::sneak`, taken in `resolve` by `sneak_taken`, passes `sneaks` as unaware (no `startle`, no flat-footed); `docs/dev/openings.md` |
 | `thrown_exploit` | `world/classes/openings.rs` (`World::use_class_throw`, `Action::UseThrow`, `use:thrown_exploit:c:12,5`; the thief's at 18): Exploit's blow as a throw, its ladder on the creature aimed at only (`Technique::at`); `docs/dev/openings.md` "The thrown exploit" |
-| `exploit_dice`, `exploit_to_hit`, `exploit_status` | `StealthMods::exploit: ExploitMods` (dice summed by `Dice::and`): `World::exploit` adds n × `to_hit` to the profile and leaves the foe a degree of `status` on a hit; `openings.rs::land_exploit` rolls n × `dice` after the sneak dice (Exploit 1d6; Low blow +1 and Stunned) |
+| `exploit_dice`, `exploit_to_hit`, `exploit_status` | `StealthMods::exploit: ExploitMods` (dice summed by `Dice::and`): `World::exploit` adds n × `to_hit` to the profile and leaves the foe a degree of `status` on a hit; `openings.rs::land_exploit` rolls n × `dice` after the strike (Exploit 1d6; Low blow +1 and Stunned) |
 | `sneak_kill_status` | `World::resolve` → `World::vanishing_act` (`world/classes/thief.rs`), where a sneak attack's blow kills |
 | `trained_skills` | `Actor::skill_effect` (a bonus for every trained skill, as `skill`'s) |
 | `missile_dodge` | `World::target_against` (from `resolve` for shots and throws, `trap_strikes` for trap missiles) |

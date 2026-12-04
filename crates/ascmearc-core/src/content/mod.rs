@@ -73,6 +73,7 @@ mod ending;
 #[cfg(test)]
 mod ending_tests;
 mod english;
+mod errand;
 mod experience;
 mod faction;
 mod faith;
@@ -116,6 +117,7 @@ mod item_class;
 #[cfg(test)]
 mod item_level_tests;
 mod kit;
+mod lands;
 mod languages;
 mod laws;
 mod layer_boss;
@@ -215,6 +217,9 @@ mod scenario;
 mod scorch;
 mod scroll;
 mod scroll_label;
+mod seal;
+#[cfg(test)]
+mod seal_tests;
 mod search;
 #[cfg(test)]
 mod second_wave_roster_tests;
@@ -349,6 +354,7 @@ pub use encounter::{
     Evade, Meetings, PhaseRates, PlayerPlaces, Positions, When as EncounterWhen,
 };
 pub use ending::{EndingDef, EndingOutcome};
+pub use errand::{ERRAND_TEXTS, ErrandDef};
 pub use experience::{
     Discovery, Experience, FACTORS, Factor, Guideline, Kills, Levels, MAX_LEVEL, MAX_XP, Pace, pace,
 };
@@ -370,9 +376,9 @@ pub use gem::{
     Cut, CutId, Cutting, GemDef, GemSize, GemSizeId, Gems, Ornament, ROUGH_SATURATION, dull,
 };
 pub use generator::{
-    Bore, CavesParams, Curve, Generator, GeneratorDefaults, GeneratorKind, MinesParams, MinesSpec,
-    MinsterParams, MinsterSpec, ParamRamp, PassageParams, RampCurve, RoomsParams, TowerParams,
-    TunnelsParams,
+    Bore, CavesParams, Curve, Generator, GeneratorDefaults, GeneratorKind, Growth, MinesParams,
+    MinesSpec, MinsterParams, MinsterSpec, ParamRamp, PassageParams, RampCurve, RoomsParams,
+    TowerParams, TunnelsParams,
 };
 pub use guild::{GuildDef, RankBy, RankDef};
 pub use herbs::{Herb, HerbRules};
@@ -388,6 +394,7 @@ pub use invest::InvestRules;
 pub(crate) use item_class::BUILTIN as BUILTIN_ITEM_CLASSES;
 pub use item_class::{ItemClassDef, ItemClassId, MAX_ITEM_CLASSES};
 pub use kit::{Keep, Kit, KitItem, KitLineSpec, RandomScrolls};
+pub use lands::{Beast, LandDef, LandKind, Lands};
 pub use laws::{Law, LawRules};
 pub use learning::{Band, Mishap, MishapEffect, StudyRules, drawn_among};
 pub use leaving::{Laid, Leaving};
@@ -476,6 +483,7 @@ pub use scenario::ScenarioDef;
 pub use scorch::CharRules;
 pub use scroll::{Cleansing, Reading, SpellScroll};
 pub use scroll_label::ScrollLabelDef;
+pub use seal::{SealGate, SealMark, SealRules, SealScope, SealStone, Seals};
 pub use search::{PassiveSearch, SEARCH_TURNS, SearchRules, Secret, secret_look};
 pub use shape_light::ShapeLight;
 pub use shop::{Keeper, MAX_FAVOUR, MAX_SHOPS, MOST_FAVOUR, ShopDef, ShopId, ShopPlan, Shops};
@@ -749,9 +757,14 @@ pub struct Content {
     /// The traps the craftsperson's Trapwright rigs (`data/rigs.toml`); none
     /// without the file, when Trapwright is not usable yet.
     rigs: Option<RigRules>,
+    /// The seals' marks and terrains (`data/seals.toml`); none without the file, when no level
+    /// has a seal.
+    seals: Option<SealRules>,
     /// What foraging in the wild gives (`data/forage.toml`); none without
     /// the file.
     forage: Option<ForageRules>,
+    /// The lands of the local areas (`data/lands.toml`), else [`Lands::default`].
+    lands: Lands,
     /// What the glowing fungus gives a gatherer (`data/herbs.toml`: Herbalism);
     /// none without the file, when nobody gathers.
     herbs: Option<HerbRules>,
@@ -987,6 +1000,8 @@ pub struct Content {
     guilds: Vec<GuildDef>,
     /// Towns and the goodwill their quests earn (each campaign's `data/towns/`), in table order.
     towns: Vec<TownDef>,
+    /// Each campaign's errand, the quest log's first entry (its `data/endings/`), in table order.
+    errands: Vec<ErrandDef>,
     /// Shops (`data/shops.toml`); none without the file.
     shops: Option<Shops>,
     /// The ids the engine names in code, resolved at load (`content/required.rs`).
@@ -1314,6 +1329,7 @@ impl Content {
         content.salvage = content.load_optional(files)?;
         content.rigs = content.load_optional(files)?;
         content.forage = content.load_optional(files)?;
+        content.lands = content.load_or_default(files)?;
         content.herbs = content.load_optional(files)?;
         content.feint = content.load_optional(files)?;
         content.pipe = content.load_optional(files)?;
@@ -1489,6 +1505,7 @@ impl Content {
             content.vaults.push(vault);
         }
         content.load_dungeons(files)?;
+        content.seals = content.load_optional(files)?;
         // After the branches: their `ores` are checked against the table.
         let path = "data/mining.toml";
         if let Some(text) = files.get_optional(path) {
@@ -1514,7 +1531,7 @@ impl Content {
         content.quests = quest::parse(files.table("quests"), &content)?;
         content.guilds = guild::parse(files.table("guilds"), &content)?;
         content.towns = town::parse(files.table("towns"), &content)?;
-        content.endings = ending::parse(files.table("endings"), &content)?;
+        (content.endings, content.errands) = ending::parse(files.table("endings"), &content)?;
         // The epilogue's chapters name endings, unique creatures, and faiths.
         content.load_epilogue(files)?;
 

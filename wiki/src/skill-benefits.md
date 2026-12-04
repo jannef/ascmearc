@@ -75,10 +75,10 @@ The passive skills help you more the higher they are:
   often a try works (see [Doors](doors.md#picking-locks)).
 - **[Steal](skills.md#skill-steal)** lets you steal at all. The higher it is, the likelier your hand goes unnoticed (see
   [Stealing](skill-uses.md#stealing)).
-- **[Bluff](skills.md#skill-bluff)** lets you feint at all ([Feint](abilities.md#ability-feint) in the abilities menu; see [Feinting](skill-uses.md#feinting)), and lets you
-  [talk your way past](encounters.md#talking-past) some parties met on the overworld. The higher it is, the harder your lies
-  are to see through: the [Willpower](stats.md#stat-willpower) check they ask is 8 harder at 100 and 12 at 200 (at most
-  20).
+- **[Bluff](skills.md#skill-bluff)** lets you feint as you attack (see [Feinting](skill-uses.md#feinting)): it adds
+  3 to your feint roll at 100 and 5 at 200. It also lets you [talk your way past](encounters.md#talking-past) some
+  parties met on the overworld: the [Willpower](stats.md#stat-willpower) check their leader makes is 8 harder at 100
+  and 12 at 200 (at most 20).
 - **[Heal](skills.md#skill-heal)** lets you bind your [bleeding](status-effects.md#bleeding) and tend your [poisons](status-effects.md#poisoned) and [diseases](diseases.md#how-a-disease-goes) at all. The higher it is,
   the more often a try works (see [Treating yourself](skill-uses.md#treating-yourself)).
 - **[Knowledge](skills.md#skill-knowledge)** is knowing your enemy.
@@ -91,20 +91,6 @@ The passive skills help you more the higher they are:
   - It earns marks whenever you gain [discovery experience](experience.md#experience-for-something-new) (a first kill of a kind, a new place
     that pays), and now and then whenever you roll to resist such a power, whatever comes of it.
   - A creature's level is in its table.
-- **[Sneak attack](skills.md#skill-sneak-attack)** adds d6s to a hit on a foe that has not seen you, or is [surprised](status-list.md#status-surprised).
-  - You get 1d6 once you are trained at all, one more at 25, 50, 75, and 100, then one more every
-    50 (5d6 at 100, 7d6 at 200). The dice come after [Protection](combat.md#protection), a [critical](combat.md#criticals) never doubles them,
-    and they add to the dice of talents such as [Ambusher](talents-exploring.md#talent-ambusher).
-  - A blow counts at any reach. A shot, a throw, or a [spell](magic.md) that rolls to hit counts only within
-    6 cells ([Long reach](talents-fighting.md#talent-long-reach): 9). Nothing without vitals takes the dice.
-  - It also makes those you catch unawares slower to gather their wits: their initiative check is
-    8 harder at 100, 12 at 200.
-  - Each sneak attack that hits trains it half the time.
-  - Two weapon abilities trigger on a sneak attack that hits: [Knife in the dark](weapon-skills.md#weapon-ability-knife-in-the-dark) ([Daggers](weapon-skills.md#weapon-skill-daggers) 5) leaves
-    the foe bleeding, and [Hunter's shot](fighting-styles.md#style-ability-hunters-shot) ([Marksman](fighting-styles.md#style-marksman) 6) pins it for one or two actions. Neither
-    triggers without the dice.
-
-  The whole rule is under [Surprise and sneak attacks](surprise.md).
 - **[Initiative](skills.md#skill-initiative)** helps you keep your wits when something falls on you unseen: +8 to the initiative
   check at 100, +12 at 200. When you are surprised all the same, your next action loses less time:
   half the extra at 100, three quarters at 200. Every such check trains it.

@@ -139,13 +139,12 @@
 #                                 as that light preset (../lights.toml), not while hooded
 #   inner_light { light }         it always sheds that light preset where it stands; everyone
 #                                 sees by it
-#   ambush { dice }               its hits on a creature that has not seen it do that many dice
-#                                 more damage, after Protection ("1d6"), on top of the Sneak
-#                                 attack skill's
 #   surprise_difficulty { value } those it catches unawares make their initiative check that
 #                                 much harder (-20 to 20, not 0)
 #   sneak_reach { value }         its shots, throws, and attack spells sneak-attack that many
 #                                 cells beyond surprise.toml's missile_reach
+#   sneak_step { value }          that much added to its sneak multiplier (surprise.toml's
+#                                 [sneak] multiplier; Ambusher, Improved sneak attack); no cap
 #   sneak_kill_status { status }  a sneak attack of its that kills leaves it a degree of that
 #                                 status (../status/; Vanishing act: light_footed)
 #   sees_unaware                  it sees which creatures in view have not noticed it: look
@@ -612,9 +611,10 @@
 #   trap_ease { value }           hidden traps that much easier for it to find (not to disarm)
 #   pick_lock, steal, throw_voice the Pick lock ability without Open lock, the Steal ability
 #                                 without the Steal skill, the Throw your voice ability
+#   feint { value }               that much added to its feint rider's roll (../rules/feint.toml;
+#                                 Practised feint)
 #   ambush_threat { value }       its attacks on a creature that has not seen it threaten a
-#                                 critical that many points lower (1 to 5; ambush dice of the
-#                                 same sides add up: 1d6 and 2d6 are 3d6)
+#                                 critical that many points lower (1 to 5)
 #   lurk { status }               the active Lurk (`use:lurk`, a wait): that status (Lurking)
 #                                 until its next action; a hostile stepping up beside it takes
 #                                 its blow at once, caught unawares unless it was hunting it

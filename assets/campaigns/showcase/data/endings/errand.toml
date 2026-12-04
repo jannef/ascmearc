@@ -1,0 +1,11 @@
+# The showcase's errand: the quest log's first entry, so the errand's log entry (no quest: no
+# giver, nothing tallies it) has a case to test, dump, and show (docs/dev/quests.md "The errand").
+# It is after the quarry's unique dagger, the one Stonebiter's road (quarry.toml) asks for. The
+# field reference is assets/data/endings.toml.
+
+[errand]
+carries = "unique:stonebiter"
+objective = "Find Stonebiter, the quarry's notched dagger, and carry it out by the cart road."
+where = "It lies in the quarry, beside the pick-axe."
+seeking = "You have not found Stonebiter."
+bearing = "You carry Stonebiter. The cart road lies open."
