@@ -194,7 +194,9 @@ pub use crafting::temper::{temperable, whittleable, workable, workable_wood};
 pub use creatures::parley::Truce;
 pub use creatures::statue::Statue;
 pub use creatures::summon_dev::MAX_DEV_SUMMONS;
-pub(crate) use creatures::unseen::{Concealed, fade_refused, unseen_by_player};
+pub(crate) use creatures::unseen::{
+    Concealed, eyes_miss, fade_refused, invisible_to, unseen_by_player,
+};
 pub(crate) use faith::altar::living_refusal;
 pub use faith::piety::PietyRow;
 pub(crate) use faith::piety::{pray_clause, standing_of};
@@ -443,6 +445,10 @@ pub struct WorldState {
     /// overworld as it is made, if it was not yet when they were revealed.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) revealed: BTreeSet<String>,
+    /// The marks of the run struck so far, by id (`world/fixtures/seal.rs`): a shut seal gate of
+    /// one opens as the player arrives on its level. Left out while empty.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub(crate) seals_struck: BTreeSet<String>,
     /// The scroll types the player has identified ([`crate::scroll_label`]):
     /// they show by their names, the rest by their labels.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
@@ -611,6 +617,14 @@ pub struct World {
     /// The sleeper the player's attack now under way found asleep (not saved; `surprise.rs`):
     /// its waking is said after the attack's own line ("You hit the sleeping goblin.").
     sleeper_struck: Option<ActorId>,
+    /// The attackers the player noticed by being struck since they last perceived (not saved;
+    /// `notice.rs`): their blows are told as by something unseen ("Something hits you.").
+    /// Cleared as the player perceives.
+    struck_unnoticed: Vec<ActorId>,
+    /// The hostiles the player's look failed to notice this turn, and the turn (not saved;
+    /// `notice.rs`): a second perception in the same turn (an action that takes no time) makes
+    /// no second check for them.
+    player_missed: (u64, Vec<ActorId>),
     /// The (watcher, hider) pairs whose noticing check the current creature action has failed
     /// (not saved; `notice.rs`): a second look in the same action (an ally's or a familiar's
     /// several, `ally.rs`, `familiar.rs`) makes no second check. Cleared as each creature acts.
@@ -961,6 +975,7 @@ impl World {
             progress: Progress::default(),
             quests: Quests::default(),
             revealed: BTreeSet::new(),
+            seals_struck: BTreeSet::new(),
             known_scrolls,
             graveyard: Graveyard::default(),
             lost: Vec::new(),
@@ -1069,7 +1084,6 @@ impl World {
             .flat_map(|&id| content.talents().get(id).effects.iter().cloned())
             .filter(TalentEffect::is_handed_down)
             .collect();
-        let inherits = !handed.is_empty();
         world.hand_down(handed.into_iter());
         // Animal companion's beast and the witch's familiar (`companion.rs`,
         // `familiar.rs`), before the story knows them.
@@ -1077,11 +1091,9 @@ impl World {
         world.bring_familiar();
         // A vowed class's god thinks a little well of them from the start (`faith/piety.rs`).
         world.vow();
-        let kept = world.companion().is_some() || world.familiar().is_some();
-        if world.settle_in() || kept || inherits {
-            *world.perception =
-                Perception::compute(&world.state, &world.content, &mut world.lights);
-        }
+        world.settle_in();
+        // The player's first look (`notice.rs`): who is in view when they arrive.
+        world.look_round();
         if let Some(text) = world.birthday_welcome() {
             world.state.messages.push(0, text);
         }
@@ -1206,6 +1218,8 @@ impl World {
         }
         let mut world = Self::assemble(content, state);
         world.grant_class(world.player_level(), false);
+        // The save was made after this turn's look: whom it missed stays missed (`notice.rs`).
+        world.player_missed_as_saved();
         Ok(world)
     }
 
@@ -1231,6 +1245,8 @@ impl World {
             notes: Vec::new(),
             held: None,
             sleeper_struck: None,
+            struck_unnoticed: Vec::new(),
+            player_missed: (0, Vec::new()),
             missed_looks: Vec::new(),
             caught: false,
             glassing: None,

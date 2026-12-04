@@ -175,7 +175,7 @@ fn the_floors_start_full_of_the_delf_wave() {
     }
     // The drake is the hoard's alone.
     assert!(!lives.contains(&"fire_drake"));
-    // The density's floor of 25, and 35 a thousand of the fifth floor's 1 600 or so cells.
+    // The density's floor of 25, and 35 a thousand of the fifth floor's 1 450 or so cells.
     for (depth, least) in [(1, 25), (5, 50)] {
         let floor = level(1, depth);
         let drawn = (floor.creatures.iter())
@@ -351,13 +351,13 @@ fn a_branch_level_names_vaults_of_its_own_campaign() {
     let showcase =
         include_str!("../../../../assets/campaigns/showcase/data/dungeons/showcase.toml");
     let mut files = ContentFiles::builtin();
-    let text = showcase.replace("from = 6\n", "from = 6\nvaults = [\"foremans_cabin\"]\n");
+    let text = showcase.replace("from = 8\n", "from = 8\nvaults = [\"foremans_cabin\"]\n");
     files.insert(depths, &text);
     let err = Content::load(&files).expect_err("another campaign's vault");
     assert!(err.message.contains("is ascmearc's"), "{}", err.message);
     // A shared one is anyone's.
     let mut files = ContentFiles::builtin();
-    let text = showcase.replace("from = 6\n", "from = 6\nvaults = [\"shrine\"]\n");
+    let text = showcase.replace("from = 8\n", "from = 8\nvaults = [\"shrine\"]\n");
     files.insert(depths, &text);
     let content = Content::load(&files).expect("a shared vault");
     let shrine = (content.vaults().iter()).find(|v| v.id() == "shrine");

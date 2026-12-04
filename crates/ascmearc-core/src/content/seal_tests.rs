@@ -28,8 +28,12 @@ fn the_marks_and_the_three_terrains_load() {
     let content = Content::builtin().expect("content");
     let seals = content.seals().expect("data/seals.toml");
     let ids: Vec<&str> = seals.marks.iter().map(|m| m.id.as_str()).collect();
-    assert_eq!(ids, ["hand", "eye", "wheel", "tree", "serpent"]);
-    assert!(seals.marks.iter().all(|m| m.scope == SealScope::Level));
+    assert_eq!(ids, ["hand", "eye", "wheel", "tree", "serpent", "crown"]);
+    let run: Vec<&str> = (seals.marks.iter())
+        .filter(|m| m.scope == SealScope::Run)
+        .map(|m| m.id.as_str())
+        .collect();
+    assert_eq!(run, ["crown"], "the showcase's pair's");
     let gate = content.terrain(seals.gate);
     assert!(!gate.walkable && gate.transparent, "a grille, seen through");
     for t in [seals.gate, seals.gate_open, seals.stone] {

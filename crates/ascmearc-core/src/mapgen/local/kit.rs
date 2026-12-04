@@ -25,8 +25,10 @@ pub(crate) struct Kit {
     pub water: TerrainId,
     /// Deep water: the middle of a lake, where only a swimmer goes.
     pub deep_water: TerrainId,
-    /// Running water: rivers and brooks.
+    /// Running water: rivers.
     pub running_water: TerrainId,
+    /// Shallow water: streams.
+    pub shallow_water: TerrainId,
     pub road: TerrainId,
     /// Where a road crosses water.
     pub bridge: TerrainId,
@@ -64,6 +66,7 @@ impl Kit {
             water: terrain("water")?,
             deep_water: terrain("deep_water")?,
             running_water: terrain("running_water")?,
+            shallow_water: terrain("shallow_water")?,
             road: terrain("dirt_road")?,
             bridge: terrain("bridge")?,
             deer: creature("deer")?,
@@ -79,6 +82,7 @@ impl Kit {
             kit.reeds,
             kit.water,
             kit.running_water,
+            kit.shallow_water,
             kit.road,
             kit.bridge,
         ];

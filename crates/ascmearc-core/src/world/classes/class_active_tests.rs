@@ -125,6 +125,8 @@ pub(in crate::world) fn beside(world: &mut World, creature: &str, hp: i32) -> Ac
         ..template
     };
     world.state.actors.insert(id, actor);
+    // The player knows it is there (`notice.rs`).
+    crate::test_support::known(world, id);
     id
 }
 

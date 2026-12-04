@@ -65,7 +65,7 @@ leaves nothing. Tests: `door_tests.rs`, `world/levels/ground_tests.rs`
 (`a_broken_door_is_gone_to_its_ground_and_leaves_its_wood`), `spell_type_force_tests.rs`. The AI (`world/creatures/ai.rs`) paths through a locked door, and opens it, only
 with a key (`Stepped::Unlocked`); `go_look` stops next to a spot no one can stand on (a door kicked
 at). Generated levels: `Needs::key` (the level plan's `key` in `dungeons.toml`) makes `rooms.rs`'s
-`lock_rooms` lock up to two single-door rooms and drop the key in an unlocked room;
+`lock_rooms` lock up to two single-door rooms (a loop's door counted, `mapgen/loops.rs`) and drop the key in an unlocked room;
 `connect::validate` checks locks sit on closed doors and that the stairs and a key to each lock
 (`LevelTemplate::has_key_for`, lying or carried) are reachable without unlocking anything; vaults
 must hold their own keys (`content/vault.rs`, `check_keys`). The app binds `k` (`KeyCommand::Kick`,
@@ -112,5 +112,34 @@ is paid) and a miscast's swap ask it too; a creature's blink (`creatures/blink.r
 The arrival line is `seal.rs::arrive_line` (`fixtures.no_teleport_here`, `travel.rs`). The
 planner that places marks of the level on a `rooms` floor and the validator are
 `mapgen/seals.rs` (#2692, `docs/dev/mapgen.md` "The room graph and the seals"; Grundlēas 5);
-marks of the run are D9 (#2693). Tests: `world/fixtures/seal_tests.rs`,
-`content/seal_tests.rs`, `mapgen/seals_tests.rs`.
+**Marks of the run** (#2693, §5.5; `scope = "run"` in `data/seals.toml`) are placed by content,
+never planned: a legend's `mark` on `seal_gate` or `seal_stone` in a vault file or a hand-made
+level (`content/seal_run.rs`; a level's or vault's legend may place only marks of the run, and a
+seal terrain placed by hand needs one). The loader finds each gate's `inner` side (of the two open
+cells across it, the one whose 8-way flood through anything walkable, a door, anything that breaks,
+burns, or swims, and other seal gates never leads out: in a vault to its edge, in a level to its
+edge, a stair, a hidden way, or the start; the other side must lead out), so the walls round what
+a gate keeps are terrain nothing breaks; then, once the branches are loaded (`seal_run::check`),
+every mark with a gate needs a stone in its campaign where every run has and keeps it (a hand-made
+level, or a vault a bounded branch's level names in `vaults`; a stone anywhere else, or a seal of
+the run outside every campaign, is refused) and reaches it. A walk over the ways every run has
+(`content/seal_reach.rs`: a hand-made level's stairs, a branch's floors, its `above`, `below`, and
+`bottom`, the way up a `below` gives, a tower's clearing and top; never a hidden location, a
+branch's hidden way, burial stairs, or a portal) must reach each stone's level from the campaign's
+`start` scenario's level, and any scenario of the campaign that reaches a level a gate may be on
+(a vault drawn at random: any floor it may be drawn on) must reach a stone of its mark too. A stone
+behind a gate waits on that gate's mark:
+a stone behind its own gate, or a ring, is refused. A vault turns its gates' `inner` with it
+(`vault_turn.rs`) and the stamp copies them (`mapgen/vault.rs`); the validator's check 4 keeps
+such a gate shut (`docs/dev/mapgen.md`). Striking a stone of the run also adds its mark to
+`WorldState::seals_struck` (a sorted set, saved and hashed, left out while empty); with no gate of
+it on the level the line is `fixtures.seal_stone_far` ("Far off, stone grinds on stone", the place
+unnamed). `World::open_struck_gates` runs in `travel.rs::travel` as the player arrives on any level:
+each shut gate whose mark is struck opens, with no word. Generation never reads the run's state,
+so a level made before the strike and one made after are the same once entered. The showcase's
+pair: the crown, its gate in `campaigns/showcase/vaults/crown_cell.toml` (stamped on the Depths'
+sixth floor), its stone in the Frost Grotto (`frost_grotto`, down from the hub; scenario
+`far_seal`), and a second stone on the Depths' seventh floor (`crown_stone.toml`) for the
+scenario `depths`, which starts in them and never leaves. Tests:
+`world/fixtures/seal_tests.rs`, `world/fixtures/seal_run_tests.rs`, `content/seal_tests.rs`,
+`content/seal_run_tests.rs`, `mapgen/seals_tests.rs`.

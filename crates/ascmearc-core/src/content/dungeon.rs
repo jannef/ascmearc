@@ -1406,13 +1406,14 @@ impl DungeonFile {
                 Some(_) => u32::MAX,
                 None => depth_of,
             };
+            let range = match spec.endless {
+                Some(_) => "1..".to_string(),
+                None => format!("1..={depth_of}"),
+            };
             for l in &spec.levels {
                 let to = l.to.unwrap_or(l.from);
                 if l.from < 1 || to < l.from || to > last {
-                    return Err(at(format!(
-                        "levels {}..={to} are outside 1..={depth_of}",
-                        l.from
-                    )));
+                    return Err(at(format!("levels {}..={to} are outside {range}", l.from)));
                 }
             }
             // Each depth's fields: its row's over the template's. An endless branch's: the
@@ -1454,6 +1455,19 @@ impl DungeonFile {
                 let last = (1..=depth_of).rev().find(mine).unwrap_or(depth);
                 (depth - first, last - first)
             };
+            // Which floors plan `i` is, for an error: an endless branch's plans are its template
+            // and then its rows.
+            let floors = |i: usize| match (spec.endless.is_some(), i.checked_sub(1)) {
+                (false, _) => format!("depth {}", i + 1),
+                (true, None) => "the template".to_string(),
+                (true, Some(r)) => {
+                    let row = &spec.levels[r];
+                    match row.to.filter(|to| *to != row.from) {
+                        Some(to) => format!("depths {}..={to}", row.from),
+                        None => format!("depth {}", row.from),
+                    }
+                }
+            };
             let mut plans = Vec::new();
             for (i, level) in layered.iter().enumerate() {
                 let depth = i as u32 + 1;
@@ -1463,11 +1477,12 @@ impl DungeonFile {
                 };
                 let plan = level
                     .resolve(where_, look)
-                    .map_err(|m| at(format!("depth {depth}: {m}")))?;
+                    .map_err(|m| at(format!("{}: {m}", floors(i))))?;
                 // A floor's danger is its loot's item level, which never falls back to the depth.
                 if plan.danger.is_none() {
                     return Err(at(format!(
-                        "depth {depth}: needs a `danger` (it is the item level of its loot)"
+                        "{}: needs a `danger` (it is the item level of its loot)",
+                        floors(i)
                     )));
                 }
                 plans.push(plan);

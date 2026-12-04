@@ -88,6 +88,14 @@ arrival = { text = "Līctūn, Cēaptūnin kirkkomaa: hautarivejä nurmessa ja pi
 
 [lictun.burial]
 epitaph = { text = "Tässä lepää {name:bare}, {death:bare}.", of = "3bcf2d" }
+departed_epitaphs = [
+    { text = "Tässä seisoo {name:bare}, kivenä rohkeampi kuin koskaan eläessään.", of = "63286b" },
+    { text = "{name:bare}, joka {ending:bare} Kaupunki pystytti tämän kiven. Kivi ei juokse karkuun.", of = "4d797c" },
+    { text = "{name:bare}, joka oli varma tiestä kotiin, jos ei muusta.", of = "b9eb34" },
+    { text = "Cēaptūn pystytti tämän kiven: {name:bare}, joka tuli hakemaan herttuan sormusta ja vei kotiin vain ehjän nahkansa.", of = "fb16a3" },
+    { text = "{name:bare} katsoi rajamaata silmiin ja sitten kotitietä.", of = "8ee956" },
+    { text = "{name:bare}, joka ei pitänyt pintaansa rajamaalla. Kivenä hän pitää pintansa, tahtoi tai ei.", of = "db7d6b" },
+]
 
 [lictun.legend.1]
 epitaph = { text = "Tässä lepää Ælfric atte Welle, Cēaptūnin vouti, 1361–1419. Hän piti yllä sekä rauhaa että tilejä.", of = "5e2505" }
@@ -118,6 +126,9 @@ epitaph = { text = "Tässä lepää Dunstan Swān, tämän kirkkomaan haudankaiv
 
 [lictun.legend.0]
 epitaph = { text = "Hereward Langin, sotilaan, muistolle, 1395–1439. Mennyt kukkulan alle.", of = "bc6eeb" }
+
+[lictun.legend.D]
+note = { text = "Täällä ovat ne, jotka tulivat sormuksen perään ja palasivat kotiin ilman sitä. Kaupunki pitää heidät täällä, missä se voi katsella heitä.", of = "9acea5" }
 
 [lictun_crypt_01]
 arrival = { text = "Holvikellari Līctūnin kappelin alla: pölyinen keskilaiva, ja sen sivuilla sukuholveja.", of = "277e37" }

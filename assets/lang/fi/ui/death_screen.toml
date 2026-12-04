@@ -29,7 +29,7 @@ of = "260c2c"
 text = "Olit ehtinyt tasolle {level:bare}."
 
 [epitaph_place]
-of = "eff1ae"
+of = "213a85"
 text = "{place:ine},"
 
 [epitaph_turns]

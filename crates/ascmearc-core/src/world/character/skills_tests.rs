@@ -566,26 +566,6 @@ fn disarming_and_searching_train_detect_traps_and_searching_trains_spot() {
 }
 
 #[test]
-fn first_sighting_of_an_unaware_creature_trains_spot_once() {
-    let mut w = eager("yard");
-    set(&mut w, "spot", Some(0));
-    let rat = *w
-        .state
-        .actors
-        .iter()
-        .find(|(id, _)| **id != w.state.player)
-        .expect("rat")
-        .0;
-    let asleep = w.content.sleep_status().expect("asleep");
-    let def = w.content.status(asleep).clone();
-    (w.state.actors.get_mut(&rat).expect("rat").effects).add(asleep, &def, 1, None);
-    w.apply(&turn_of_rest());
-    assert_eq!(marks(&w, "spot"), Some(1), "seen, and asleep");
-    w.apply(&turn_of_rest());
-    assert_eq!(marks(&w, "spot"), Some(1), "once, not each turn");
-}
-
-#[test]
 fn dodging_attacks_trains_tumble() {
     let mut w = eager("pit");
     // Defence 31 against a giant rat: it misses but for a natural 24, and the misses that would

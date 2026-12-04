@@ -64,7 +64,7 @@
 //! | Gravestones (and which fallen they name) | `graves/<level id>`, `graves/<level id>/fallen` |
 //! | Which petrified dead name its statues | `statue-names/<level id>` |
 //! | A Pit's seed | `pit/<integer>` (a seed, not a stream) |
-//! | A local area's road and brook (the same for every attempt, so a retry never moves its rim) | `courses/<level id>` |
+//! | A local area's streams and road (the same for every attempt, so a retry never moves its rim) | `courses/<level id>` |
 //! | A world field's lattice value, a rim cell's tree or boulder (a hash, not a stream: [`lattice`]) | the field's or the rule's name and the world cell |
 //!
 //! Per actor or object (derived on demand, never kept; `<actor key>` as above):
@@ -177,6 +177,13 @@ impl Rng {
         } else {
             Self::stream(run_seed, &format!("map/{level}/{attempt}"))
         }
+    }
+
+    /// The site stream of branch `branch` (`mapgen/site.rs`): what every floor of the branch
+    /// shares, drawn the `n`th time (the first `n` whose site passes its check is kept), apart
+    /// from every floor's streams, so it is the same for every floor and attempt.
+    pub fn site(run_seed: u64, branch: &str, n: u32) -> Self {
+        Self::stream(run_seed, &format!("site/{branch}/{n}"))
     }
 
     /// The deep water stream of generated level `level` (`mapgen/deep.rs`): whether a cave floor

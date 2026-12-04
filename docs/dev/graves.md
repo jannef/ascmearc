@@ -88,7 +88,7 @@ shrine). Ids `lictun_crypt_NN`, two digits.
 `chain`, orders them by `depth`, checks the depths run 0, 1, 2, ... without a gap, and points
 each way down at the next level (`BurialStairs::to`); the deepest's leads nowhere and never
 opens, so the dead past its last place are not shown. Līctūn's chain: `lictun` (40 plots, ten
-fixed graves by the chapel), `lictun_crypt_01` (family vaults, 26 places), `lictun_crypt_02`
+fixed graves by the chapel, 19 plinths in its mausoleum), `lictun_crypt_01` (family vaults, 26 places), `lictun_crypt_02`
 (the bone-house, 30), `_03` (the priests' crypt, 30), `_04` (the chapmen's
 vault, 26), `_05` (the sexton's store, 26), `_06` (flooded, 25),
 `_07` (the children's, 24), `_08` (its roof fallen in, 31), `_09`
@@ -139,7 +139,10 @@ hash; a save. `content/burial_tests.rs`: the plinths' load checks.
 oldest first without the petrified, the way down opening when full (not one short), the crypts
 filled in turn down to the deepest (whose way down stays shut), the hash under any graveyard, a
 graveyard given late and taken away, a save, the view snapshot `lictun_arrival`, and a replay
-verified without the graveyard. `content/tests.rs`: the loader's refusals. `ui/look.rs`:
+verified without the graveyard. `world/campaigns/lictun_mausoleum_tests.rs`: Līctūn's nineteen
+plinths under the roof and the named door, the departed oldest first and never the dead, no
+victory or unknown row, the six lines cycling and those past the last plinth unshown, the hash, a
+save, and the departed given late and taken away. `content/tests.rs`: the loader's refusals. `ui/look.rs`:
 `a_gravestone_reads_its_inscription`.
 
 Dev: `cargo dev-cli dump --fallen Name:race:class,...` (docs/dev/cli.md) lays a long list, and

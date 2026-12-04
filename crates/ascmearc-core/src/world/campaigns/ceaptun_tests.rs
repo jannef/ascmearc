@@ -81,7 +81,7 @@ fn the_town_is_entered_from_its_overworld_cell_and_left_by_its_edge() {
     act(&mut w, "move:W");
     assert_eq!(w.state.current_level, "ascmearc");
     assert_eq!(w.player_pos(), TOWN_CELL);
-    assert_eq!(texts(&w).last().unwrap(), "You return to The Ascmearc.");
+    assert_eq!(texts(&w).last().unwrap(), "You return to the Ascmearc.");
 }
 
 #[test]
@@ -514,7 +514,10 @@ fn godgifu_tells_of_the_march_but_reveals_nothing() {
     let mut w = town();
     let godgifu = who(&w, GODGIFU);
     let topics: Vec<String> = (w.topics(godgifu).into_iter()).map(|t| t.id).collect();
-    assert_eq!(topics, ["barrows", "marsh", "mines", "volcano", "pass"]);
+    assert_eq!(
+        topics,
+        ["barrows", "marsh", "mines", "volcano", "pass", "seat"]
+    );
     put_player(&mut w, GODGIFU.step(Dir::W));
     act(&mut w, "chat:E");
     for topic in &topics {

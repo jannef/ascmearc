@@ -130,7 +130,7 @@ ally that swims follows you in. Deep water never freezes.
 
 Deep water is rarer than pools of shallow water. About one cave floor in six has a pool with a
 deep middle (its shore stays shallow), and the middle of a lake beside a wilderness area is deep.
-Ponds, rivers, and brooks can always be waded, and no hand-made level, vault, or special room has
+Ponds, rivers, and streams can always be waded, and no hand-made level, vault, or special room has
 deep water.
 
 ## Ice

@@ -16,6 +16,7 @@ cfg_if! {
         mod hellegeat_tests;
         mod hild_welcome_tests;
         mod holtwic_tests;
+        mod lictun_mausoleum_tests;
         mod lictun_tests;
         mod organist_tests;
         mod pit_warden_tests;

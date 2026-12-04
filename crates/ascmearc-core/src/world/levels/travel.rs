@@ -451,6 +451,8 @@ impl World {
         }
         self.state.current_level = to.to_string();
         self.state.overworld_step = None;
+        // The gates of the marks of the run struck elsewhere open (`seal.rs`).
+        self.open_struck_gates();
         self.state.edge_exit = None;
         self.let_go(player, None);
         // The openings stay, the mark is left behind (`mark.rs`).

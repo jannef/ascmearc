@@ -3,8 +3,8 @@
 //! player sees through and no one kicks, picks, knocks open, or digs; a **seal-stone**
 //! (`seal_stone`) is struck by walking into it, for good, and opens every gate of its **mark** on
 //! the level. The marks are this file's rows: an id, the sign's name (a lexicon word,
-//! `seal_mark:<id>`) and colour, and a scope (`level`; `run` loads, and is the marks of the run's,
-//! #2693).
+//! `seal_mark:<id>`) and colour, and a scope (`level`, placed by the planner; `run`, placed by
+//! content and kept for the run: `seal_run.rs`, #2693).
 //!
 //! The rules are `world/fixtures/seal.rs`; a level keeps its gates and stones as [`Seals`]
 //! (`LevelTemplate::seals`, `LevelState::seals`). The file is optional: without it no level has a
@@ -30,7 +30,8 @@ pub const STONE: &str = "seal_stone";
 pub enum SealScope {
     /// On one level: the strike is kept in the level's [`Seals`].
     Level,
-    /// Anywhere in the world (#2693): loaded, not yet acted on.
+    /// Anywhere in the world (#2693): placed by content (`seal_run.rs`), the strike kept in
+    /// `WorldState::seals_struck`.
     Run,
 }
 
@@ -134,8 +135,9 @@ impl RulesFile for SealRules {
     }
 }
 
-/// A level's seals: its gates and its stones, by cell. Placed by hand in a test today; the
-/// planner (#2692) and vault files (#2693) place them. Saved, left out when empty.
+/// A level's seals: its gates and its stones, by cell. The planner (#2692) places those of the
+/// level, vault files and hand-made levels those of the run (`seal_run.rs`, #2693). Saved, left
+/// out when empty.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Seals {
     /// Every gate, shut or open, with its mark and its inner side.

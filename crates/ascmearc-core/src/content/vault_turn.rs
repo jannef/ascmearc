@@ -3,9 +3,9 @@
 //! direction; one that opts out (`turns = false`) or is named by a branch level never turns
 //! ([`Vault::may_turn`]).
 
-use super::Flow;
 use super::level::{LevelTemplate, Region};
 use super::vault::Vault;
+use super::{Flow, SealGate, Seals};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use std::collections::BTreeMap;
@@ -155,7 +155,7 @@ fn turned_template(template: &LevelTemplate, turn: Turn) -> LevelTemplate {
         burial: _,
         below: _,
         storey: _,
-        seals: _,
+        seals,
         no_teleport: _,
     } = template;
     let (w, h) = (terrain.width(), terrain.height());
@@ -233,8 +233,17 @@ fn turned_template(template: &LevelTemplate, turn: Turn) -> LevelTemplate {
         burial: None,
         below: None,
         storey: 0,
-        // A vault holds no seal yet (#2693), nor says how teleports fare on its floor.
-        seals: Default::default(),
+        // Its seals of the run, each gate's inner side turned with it (`seal_run.rs`); it says
+        // nothing of how teleports fare on its floor.
+        seals: Seals {
+            gates: (seals.gates.iter())
+                .map(|(p, g)| {
+                    let inner = turn.dir(g.inner);
+                    (at(*p), SealGate { inner, ..g.clone() })
+                })
+                .collect(),
+            stones: moved(&seals.stones, at),
+        },
         no_teleport: false,
     }
 }

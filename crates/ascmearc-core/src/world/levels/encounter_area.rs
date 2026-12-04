@@ -266,9 +266,11 @@ impl World {
                 }
                 How::Hail | How::Hunt => {}
             }
-            // The player knows they are there, seen or not; ambushed, not until they strike.
+            // The player knows they are there, seen or not (their noticed set, `notice.rs`);
+            // ambushed, not until they strike.
             if how != How::Ambushed {
-                x.mind.noticed = Some(turn);
+                let key = x.key.clone();
+                self.player_mut().noticed.insert(key, turn);
             }
         }
         // Ambushed, the player owes `owed_turns` turns, which the party takes before the player
@@ -284,9 +286,10 @@ impl World {
             // Struck, the player knows they are all there, seen or not.
             let turn = self.state.turn;
             for m in &members {
-                if let Some(x) = self.state.actors.get_mut(m) {
-                    x.mind.noticed = Some(turn);
-                }
+                let Some(key) = self.state.actors.get(m).map(|x| x.key.clone()) else {
+                    continue;
+                };
+                self.player_mut().noticed.insert(key, turn);
             }
         }
         self.perceive(events);

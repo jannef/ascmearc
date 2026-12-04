@@ -1,5 +1,6 @@
 # A seal's mark (`seal_mark:<id>`, `data/seals.toml`): the sign on a seal gate and a seal-stone,
 # a noun ("Siinä on käden merkki.").
+crown = "kruunu/1"
 eye = "silmä/10"
 hand = "käsi/27"
 serpent = "käärme/48"

@@ -286,7 +286,8 @@ always ends the run, but how it ends depends on what you carry:
 - **With the ring, the last duke slain**: a victory. It does not matter who killed him.
 - **With the ring, the last duke still alive**: a victory too, but a lesser one. You got away
   with it, and his servants will hunt you.
-- **Without the ring**: a loss. Your character lives on, but the errand has failed.
+- **Without the ring**: a loss. Your character lives on, but the errand has failed. The town
+  raises a statue of them in [Līctūn's mausoleum](lictun.md#the-mausoleum).
 
 Your story then ends with an [epilogue](background.md#the-epilogue), told for how you left.
 

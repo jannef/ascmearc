@@ -381,7 +381,7 @@ fn travel_moves_the_player_to_a_level() {
         (w.perception().level_id(), w.player_pos(), w.time()),
         ("steorratorr_top", TOP_STAIR, now)
     );
-    assert!(heard(&w, "You are on The Top of Steorratorr (dev)."));
+    assert!(heard(&w, "You are on the Top of Steorratorr (dev)."));
     act(&mut w, "travel:steorratorr_top travel:no_such_level");
     assert!(heard(&w, "You are on `steorratorr_top` already."));
     assert!(heard(

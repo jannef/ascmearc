@@ -136,7 +136,10 @@ tree `class`, `granted`, systems `vision`, `allies`). Its one effect, `BeastEffe
 (`perception/seeing.rs::bond_view`; the viewpoint's rules, `docs/dev/companion.md` "Hunter's bond", stand
 unchanged: creature sight's rule by its own eyes, cells lit as the player's eyes perceive them, the
 nose shows only the foe's cell, no hidden trap or secret door, a dazzled player keeps it, nothing
-from the retinue). Each talent reads its own beast: a witch's tamed companion lends no eyes, and
+from the retinue). Under noticing (#2657) the eyes are an ally's: through them the player sees the
+hostiles the familiar has noticed (its own set, its own checks), not more, while its nose shows
+what it smells, noticed or not (`Seeing::bond_known`; the companion's eyes the same); neither
+notices for the player. Each talent reads its own beast: a witch's tamed companion lends no eyes, and
 no ranger's bond reads a familiar. No `shared_buffs`: no buff crosses.
 
 **The nose.** Of the beasts a familiar may be only `rat`, `polecat`, and `black_hound` have a

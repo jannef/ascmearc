@@ -205,7 +205,7 @@ lay out `[[pile]]`s of goods each kind buys; the Forge also has an `anvil` (lege
 are campaign creature types (`data/creatures/{villager,sister,innkeeper,reeve,mine_factor,guildmaster}.toml`)
 and their words are `data/dialogue/ceaptun.toml`: the `villager` type's one-liners and mutters,
 and the npcs `hild` (Sister Hild: two topics, the `cure` 60 and `mend` 40 services), `godgifu`
-(five rumour topics, each with a `route` from the town, `docs/dev/npcs.md` "Rumoured ways"; never a reveal), `leofric`, `wulfrun`, and `wat` (Wat One-Eye, the
+(six rumour topics, each with a `route` from the town, the sixth to Heretogaburg, `docs/dev/npcs.md` "Rumoured ways"; never a reveal), `leofric`, `wulfrun`, and `wat` (Wat One-Eye, the
 guildmaster, in the Gildhalle of the south-east corner, `[77, 22, 85, 28]`, its door north on the
 lane and the bounty board, a named place on the wall beside it: `docs/dev/guild.md`), each with a proper `name`
 (`Dialogue::name`: `World::called`, `Content::speaker_name`/`speaker_called`, look mode and the
@@ -305,15 +305,20 @@ past, not walked through) with a `gate_open` lych-gate on the road; forty `grave
 rows of ten and ten fixed `gravestone`s by the chapel (each its own legend entry with its
 `epitaph`: Cēaptūn's own dead, world-building material); yews (`tree`) in the corners; a little
 stone chapel in the middle (a door between two sconces, stools for pews, the altar between two
-lamps, a back door onto a flagged path whose end, `v`, is the way down to the crypts). The
+lamps, a back door onto a flagged path whose end, `v`, is the way down to the crypts), and east of it, against the yard wall, the **mausoleum** (#2759,
+`first-victory.md` §5.6): a stone house roofed by its `flagged_floor` (`data/terrain/515-flagged_floor.toml`,
+stone flags under a roof), its `door_open` the named place "the mausoleum" with its `note`, a
+`wall_sconce` in each corner of its side walls, and nineteen `empty_plinth`s in five rows (4, 4, 3,
+4, 4) where those who left by `the_road_home` stand as statues under six mocking
+`departed_epitaphs` (en and fi). The
 burial ground and its crypts (`lictun_crypt_01` and `lictun_crypt_02`, named "Līctūn crypt 1" and "Līctūn crypt 2"; on to
 `lictun_crypt_20`) are
 `docs/dev/graves.md`'s. The keeper is the campaign creature type `sexton`
 (`data/creatures/sexton.toml`), npc `dudda`, **Old Dudda**, on a `route` round the chapel
-(`E36 S10 W36 N10`, clear of every plot); his words are `data/dialogue/lictun.toml`: greetings,
+(`E32 S10 W32 N10`, clear of every plot, past the mausoleum's door); his words are `data/dialogue/lictun.toml`: greetings,
 nine one-liners and five mutters ("grumbles") in the commoner register, no topic, no service, no
 quest. No dev scenario: tests and captures walk from the Ascmearc's start (`move:E*6 move:S*4
-move:E descend`). Tests: `world/campaigns/lictun_tests.rs` (`docs/dev/graves.md` "Tests"), `ui/look.rs`
+move:E descend`). Tests: `world/campaigns/lictun_tests.rs` and `lictun_mausoleum_tests.rs` (`docs/dev/graves.md` "Tests"), `ui/look.rs`
 (`a_gravestone_reads_its_inscription`).
 
 ## Endings (`content/ending.rs`, `world/levels/depart.rs`; design `first-victory.md` §5, §6)

@@ -299,6 +299,8 @@ fn a_rod_of_teleport_other_fails_where_teleports_do() {
     w.state.current_mut().no_teleport = true;
     run(&mut w, "equip:missile_weapon:c");
     place(&mut w, rat, 5, 3);
+    crate::test_support::known(&mut w, rat);
+    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
     run(&mut w, "fire:5,3");
     // Not sent away: it is at most a step from where the bolt met it.
     let pos = w.state.actors[&rat].pos;

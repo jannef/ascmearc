@@ -10,13 +10,16 @@
 //!   numbers; a road cell takes the land of most of its neighbors;
 //! - a **river** or **lake** next to the cell runs or lies along that side (or corner) of the
 //!   area (`water.rs`), the river flowing the way the overworld's does;
+//! - a **stream** of shallow water crosses the sides the overworld's drainage sends one across
+//!   (`fall.rs`: from springs down to the nearest river or lake), one to three cells wide;
 //! - on a road cell the **road** runs from near the middle out to its port on every side with a
 //!   neighboring road, bridge, or location, and to the corner of every diagonal one (`road.rs`);
 //! - every side between two walkable cells has a **way**, two cells of open ground on the rim;
-//!   a road's or a way's place on a side is its **port** (`ports.rs`), a function of the world
-//!   both squares of the edge compute alike, so the road and the way meet across it. A side
-//!   whose neighbour cannot be walked (mountains, water, the map's rim) has none, unless a
-//!   walkable corner neighbour asks for one at that end, or the square would have no way out;
+//!   a road's, a way's, or a stream's place on a side is its **port** (`ports.rs`), a function of
+//!   the world both squares of the edge compute alike, so the road, the way, and the stream meet
+//!   across it. A side whose neighbour cannot be walked (mountains, water, the map's rim) has no
+//!   way, unless a walkable corner neighbour asks for one at that end, or the square would have
+//!   no way out;
 //! - a diagonal road crosses at the corner, whose three rim cells every square meeting there
 //!   opens alike (the corner rule, `road.rs`); at a corner the four squares' levels meet at a
 //!   quarter each (`fields.rs`); mountains raise the rock towards their side;
@@ -25,9 +28,9 @@
 //!   land's levels, which blend towards the neighbors' near each side, so a tree line or a crag
 //!   line runs on into the next square.
 //!
-//! Each attempt lays the courses first: the river and lake bands (world functions), the brook and
-//! the road (from the area's `courses/<id>` stream, the same in every attempt), and the ways, the
-//! road's and the ways' rim cells at their ports. Then the rim is
+//! Each attempt lays the courses first: the river and lake bands (world functions), the streams
+//! and the road (from the area's `courses/<id>` stream, the same in every attempt), and the ways,
+//! the streams', the road's, and the ways' rim cells at their ports. Then the rim is
 //! sealed (`land.rs`, the rim rule: the outermost row and column come only from fields and
 //! courses, so a retry never changes an edge). Then it keeps a glade clear around the middle (the
 //! arrival when the player did not come from a side), adds a pond and sometimes ruins (outdoor
@@ -37,6 +40,7 @@
 //! discarded and the next attempt's stream used. Integer-only; no hash-map iteration.
 
 mod cover;
+mod fall;
 mod fields;
 mod kit;
 mod land;
@@ -231,7 +235,10 @@ pub(super) fn generate(
         .ok_or_else(|| GenError::NotAGeneratedLevel(id.to_string()))?;
     let kit = Kit::resolve(content).map_err(GenError::Content)?;
     let setting = Setting::read(content, &area, seed);
-    let ports = ports::overridden(ports::route(content, &area, &setting), requested);
+    let streams = fall::Fall::of(content, area.overworld, seed).at(area.pos);
+    let routed = ports::route(content, &area, &setting, &streams);
+    let ports = ports::overridden(routed, requested);
+    let streams = (streams.spring, streams.pond);
     let def = (content.lands().get(setting.landscape))
         .ok_or_else(|| GenError::Content(format!("no land `{}`", setting.landscape.id())))?;
     let beast = match &def.beast {
@@ -245,9 +252,9 @@ pub(super) fn generate(
     for attempt in 0..MAX_ATTEMPTS {
         effort.attempts = attempt + 1;
         let mut rng = Rng::map(seed, id, attempt);
-        let streams = (&mut courses(seed, id), &mut rng);
-        let Some((land, start)) = build(content, kit, (&setting, def, beast), &ports, streams)
-        else {
+        let draws = (&mut courses(seed, id), &mut rng);
+        let course = (&ports[..], streams);
+        let Some((land, start)) = build(content, kit, (&setting, def, beast), course, draws) else {
             continue;
         };
         let mut template = LevelTemplate {
@@ -316,11 +323,12 @@ pub fn ports(content: &Content, (campaign, seed): (&str, u64), id: &str) -> Vec<
         return Vec::new();
     };
     let setting = Setting::read(content, &area, seed);
-    ports::route(content, &area, &setting)
+    let streams = fall::Fall::of(content, area.overworld, seed).at(area.pos);
+    ports::route(content, &area, &setting, &streams)
 }
 
-/// The stream of the area's courses (its brook and road): the same in every attempt, since they
-/// reach the rim.
+/// The stream of the area's courses (its streams and road): the same in every attempt, since
+/// they reach the rim.
 fn courses(seed: u64, id: &str) -> Rng {
     Rng::stream(seed, &format!("courses/{id}"))
 }
@@ -329,20 +337,19 @@ fn courses(seed: u64, id: &str) -> Rng {
 type Roaming = (CreatureId, (i32, i32));
 
 /// One attempt, its courses drawn from `courses` (the same stream in every attempt) and the rest
-/// from `rng` (the attempt's), its road and ways crossing the sides at `ports`: the land and its
+/// from `rng` (the attempt's), its streams, road, and ways crossing the sides at `ports`, a
+/// spring rising in it and its streams ending in a pond as `(spring, pond)` say: the land and its
 /// start (the middle, for arrivals not from a side).
 fn build<'c>(
     content: &'c Content,
     kit: Kit,
     (setting, features, beast): (&Setting, &LandDef, Option<Roaming>),
-    ports: &[Port],
+    (ports, streams): (&[Port], (bool, bool)),
     (courses, rng): (&mut Rng, &mut Rng),
 ) -> Option<(Land<'c>, Pos)> {
     let mut land = Land::new(content, kit, setting.world, setting.ground, SIZE);
     water::sides(&mut land, setting);
-    if setting.rivers.is_empty() && courses.chance(features.brook) {
-        water::brook(&mut land, courses, &setting.roads);
-    }
+    water::streams(&mut land, courses, ports, streams);
     let junction = road::lay(&mut land, courses, &setting.roads, ports);
     road::open_corners(&mut land, &setting.crossings);
     ports::lay(&mut land, ports);

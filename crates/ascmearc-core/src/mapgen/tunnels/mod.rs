@@ -6,16 +6,16 @@
 //!    halls), the boxes kept apart; inside each one to four overlapping ellipses of noise, rock
 //!    thinning towards their middles, smoothed with the 4-5 rule, of which the largest piece is
 //!    kept (rock islands stay as pillars). Too small a piece is drawn again, then dropped.
-//! 2. Links: a spanning tree over the caverns' middles (nearest first), then some of the shorter
-//!    other pairs too, so the caverns form loops.
+//! 2. Links: a spanning tree over the caverns' middles (nearest first); the loops come in step 4.
 //! 3. Each link is a tunnel from the one cavern's rim to the other's along a line bent by
 //!    midpoint displacement, bored (`Bore`) with a width that changes every few cells: mostly 2,
 //!    now and then 3, now and then a 1-wide squeeze (for certain after a few stretches without
 //!    one); the wider stretches' sides are nibbled for a rougher wall. A few dead-end spurs end
 //!    in a small pocket.
 //! 4. Keep the largest 4-connected cave (too small fails the attempt), then as `caves.rs`: the
-//!    named vaults, perhaps a random one, pools, the stairs, lamps and fungus, patrols, and now
-//!    and then a special chamber.
+//!    named vaults, perhaps a random one, pools, and the `<`; then loops measured from it
+//!    (`loops.rs`): a squeeze bored through the rock (up to `loops.reach` cells) where it saves a
+//!    long walk; then the `>`, lamps and fungus, patrols, and now and then a special chamber.
 //!
 //! The tunables are [`TunnelsParams`] (`content/generator.rs`, `data/generators.toml`, #1834).
 
@@ -24,7 +24,7 @@ mod passage;
 pub(super) use passage::build as build_passage;
 
 use super::connect::flood;
-use super::{CARDINALS, Canvas, Needs, caves, special, vault};
+use super::{CARDINALS, Canvas, Needs, caves, loops, special, vault};
 use crate::content::{Bore, TunnelsParams};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
@@ -43,11 +43,35 @@ pub(super) fn build(
     needs: Needs,
     p: &TunnelsParams,
 ) -> Option<()> {
+    let up = cave(canvas, rng, needs, p)?;
+    cut_loops(canvas, up, p);
+    if needs.down {
+        caves::place_down(canvas, rng, up, roomy)?;
+    }
+    caves::light(canvas, rng, up, p.lamp_block);
+    caves::patrols(canvas, rng, up, needs);
+    special::cave_rooms(canvas, rng, up);
+    Some(())
+}
+
+/// Where the stairs may stand: a roomy spot.
+fn roomy(canvas: &Canvas, q: Pos) -> bool {
+    canvas.is_open_area(q)
+}
+
+/// Steps 1 to 3 and the `<` of step 4: the caverns, the tunnels, the kept cave, its vaults and
+/// pools, and the up staircase, which it returns.
+pub(super) fn cave(
+    canvas: &mut Canvas,
+    rng: &mut Rng,
+    needs: Needs,
+    p: &TunnelsParams,
+) -> Option<Pos> {
     let caverns = caverns(canvas, rng, p);
     if caverns.len() < p.min_caverns {
         return None;
     }
-    for (a, b) in links(&caverns, rng, p) {
+    for (a, b) in links(&caverns) {
         let from = nearest(&caverns[a].cells, caverns[b].middle);
         let to = nearest(&caverns[b].cells, from);
         tunnel(canvas, rng, from, to, p);
@@ -70,11 +94,18 @@ pub(super) fn build(
     let shuffled = vault::shuffled(canvas, rng);
     caves::place_vaults(canvas, rng, &shuffled, vaults, p.max_tunnel);
     caves::pools(canvas, rng);
-    let up = caves::place_stairs(canvas, rng, needs, |c, q| c.is_open_area(q))?;
-    caves::light(canvas, rng, up, p.lamp_block);
-    caves::patrols(canvas, rng, up, needs);
-    special::cave_rooms(canvas, rng, up);
-    Some(())
+    caves::place_up(canvas, rng, roomy)
+}
+
+/// Loops measured from the `<` at `up` (`loops.rs`): a squeeze one wide bored through the rock
+/// (up to `loops.reach` cells) where it saves a long walk. The openings, in the order bored.
+pub(super) fn cut_loops(canvas: &mut Canvas, up: Pos, p: &TunnelsParams) -> Vec<loops::Opening> {
+    let squeeze = |c: &mut Canvas, o: &loops::Opening| {
+        for &q in &o.cells {
+            c.set(q, c.pal.floor);
+        }
+    };
+    loops::open(canvas, up, &p.loops, |_, _| true, squeeze)
 }
 
 /// Spreads caverns of drawn sizes over the map, one tried for in each zone (most of them), then
@@ -245,8 +276,8 @@ fn carve_cavern(
 }
 
 /// The pairs of caverns to join: a spanning tree, nearest first (Prim's, ties to the lower
-/// index), then some near pairs off it for loops.
-fn links(caverns: &[Cavern], rng: &mut Rng, p: &TunnelsParams) -> Vec<(usize, usize)> {
+/// index). Loops come after the `<` (`loops.rs`).
+fn links(caverns: &[Cavern]) -> Vec<(usize, usize)> {
     let n = caverns.len();
     let dist = |a: usize, b: usize| caverns[a].middle.dist2(caverns[b].middle);
     let mut joined = vec![false; n];
@@ -265,27 +296,6 @@ fn links(caverns: &[Cavern], rng: &mut Rng, p: &TunnelsParams) -> Vec<(usize, us
         let Some((_, a, b)) = best else { break };
         joined[b] = true;
         tree.push((a, b));
-    }
-    let longest = tree.iter().map(|&(a, b)| dist(a, b)).max().unwrap_or(0);
-    // Squared distances: the reach's percent squared.
-    let reach = i64::from(longest) * i64::from(p.loop_reach * p.loop_reach) / 10000;
-    let mut others: Vec<(i32, usize, usize)> = (0..n)
-        .flat_map(|a| (a + 1..n).map(move |b| (a, b)))
-        .filter(|&(a, b)| !tree.contains(&(a, b)) && !tree.contains(&(b, a)))
-        .map(|(a, b)| (dist(a, b), a, b))
-        .filter(|&(d, _, _)| i64::from(d) <= reach)
-        .collect();
-    others.sort_unstable();
-    let most = (n / p.caverns_per_loop).max(1);
-    let mut loops = 0;
-    for (_, a, b) in others {
-        if loops == most {
-            break;
-        }
-        if rng.chance(p.loop_chance) {
-            tree.push((a, b));
-            loops += 1;
-        }
     }
     tree
 }

@@ -122,9 +122,9 @@ fn caves_snapshot() {
 /// drawn as the effect's mark.
 #[test]
 fn special_room_snapshots() {
-    let flooded = level(29, 2);
+    let flooded = level(3, 2);
     assert_eq!(flooded.rooms.len(), 1);
-    insta::assert_snapshot!("rooms_seed_29_depth_2_flooded", describe(&flooded));
+    insta::assert_snapshot!("rooms_seed_3_depth_2_flooded", describe(&flooded));
     let shadowed = level(18, 4);
     assert_eq!(shadowed.rooms.len(), 1);
     insta::assert_snapshot!("caves_seed_18_depth_4_shadowed", describe(&shadowed));
@@ -204,9 +204,14 @@ fn check(level: &LevelTemplate, depth: u32) -> Result<(), TestCaseError> {
         (level.rooms.iter())
             .any(|r| content.room_effect(r.effect).sealed.is_some() && r.contains(p))
     };
+    // Nor what a seal gate of the run keeps, an extra the floor never needs (`seals.rs`).
+    let kept: Vec<Grid<bool>> = (level.seals.gates.iter())
+        .map(|(g, gate)| player_reach(level, g.step(gate.inner)))
+        .collect();
+    let behind_gate = |p: Pos| kept.iter().any(|k| k[p]);
     for (p, t) in terrain.iter() {
         let def = content.terrain(*t);
-        if (def.walkable || def.is_closed_door()) && !sealed(p) {
+        if (def.walkable || def.is_closed_door()) && !sealed(p) && !behind_gate(p) {
             prop_assert!(reach[p], "{} unreachable in {}", p, level.id);
         }
         let edge =

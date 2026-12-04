@@ -82,9 +82,11 @@
 #              "minster" (a drowned church's cellars and crypts, flooding and falling deeper down
 #              the branch, at least 90x36; docs/dev/mapgen.md "The minster"), "mines" (a worked
 #              mine that opens up and grows lava from the branch's first mines floor to its last,
-#              `mapgen/mines.rs`), or a tower's "tower". The mines' `openness` and `lava` and the
-#              minster's `flood` and `ruin` are ramps over the branch's floors of that kind
-#              (generators.toml); a row pins one with a number (`{ kind = "mines", lava = 0 }`)
+#              `mapgen/mines.rs`), or a tower's "tower". The mines' `openness`, `lava`, and
+#              `worked` and the minster's `flood` and `ruin` are ramps over the branch's floors of
+#              that kind (generators.toml); a row pins one with a number (`{ kind = "mines", lava
+#              = 0 }`). A mines floor's named vaults stand in its branch's plot: one larger than
+#              the mines' `plot` share of the floor is refused
 #   size      [width, height]
 #   creatures  creature ids generators may place on patrol (default none)
 #   traps      trap ids (data/traps.toml) generators hide on each level, all hidden, never on or

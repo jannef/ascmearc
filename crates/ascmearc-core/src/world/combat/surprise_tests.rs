@@ -27,8 +27,6 @@ const HALL: &str = "\
 pub(super) enum Rules {
     /// The shipped file.
     Shipped,
-    /// The shipped file, nobody slipping past anyone: a creature in the dark sees.
-    NoSlip,
     /// No file: the player is never unaware.
     Without,
 }
@@ -39,11 +37,6 @@ pub(super) fn world(ambient: u8, rules: Rules) -> World {
     let path = "data/surprise.toml";
     match rules {
         Rules::Shipped => {}
-        Rules::NoSlip => {
-            let text = include_str!("../../../../../assets/data/surprise.toml");
-            // Nobody slips past anyone here (`slip_tests.rs`).
-            files.insert(path, &text.replacen("enabled = true", "enabled = false", 1));
-        }
         Rules::Without => {
             files.remove(path);
         }
@@ -102,39 +95,45 @@ fn strike(w: &mut World, id: ActorId) -> Vec<Event> {
 }
 
 #[test]
-fn the_player_is_unaware_of_what_they_have_not_seen_lately() {
+fn the_player_is_unaware_of_what_they_have_not_noticed() {
     let mut w = world(120, Rules::Shipped);
     let player = w.state.player;
     let far = goblin(&w, 8);
     for id in [goblin(&w, 2), far] {
         lull(&mut w, id);
     }
+    let key = w.state.actors[&far].key.clone();
     assert!(w.unaware(player, far), "behind the wall, never seen");
-    assert!(!w.unaware(player, goblin(&w, 2)), "in plain sight");
-    // Brought into view, it is noticed this turn.
+    assert!(
+        !w.unaware(player, goblin(&w, 2)),
+        "beside them in the light: noticed at their first look"
+    );
+    // Brought into view in the light, 2 cells off, it is noticed this turn: needed 4 + 1 − 2 − 4
+    // (Dexterity, distance, light 120), under the least throw.
     w.state.actors.get_mut(&far).expect("goblin").pos = Pos::new(3, 1);
     w.apply(&Action::Wait);
     let turn = w.state.turn;
-    assert_eq!(w.state.actors[&far].mind.noticed, Some(turn));
-    // Out of sight again, it is remembered for `memory_turns` turns, and no longer.
+    assert_eq!(w.state.player().noticed.get(&key), Some(&turn));
+    // Out of sight again, it is kept for `memory_turns` turns, and forgotten at the next look.
     w.state.actors.get_mut(&far).expect("goblin").pos = Pos::new(8, 2);
     w.apply(&Action::Wait);
     assert_eq!(
-        w.state.actors[&far].mind.noticed,
-        Some(turn),
+        w.state.player().noticed.get(&key),
+        Some(&turn),
         "not seen again"
     );
-    assert!(!w.unaware(player, far), "seen a turn ago");
-    w.state.turn = turn + 20;
+    assert!(!w.unaware(player, far), "noticed a turn ago");
+    w.state.turn = turn + 19;
+    w.apply(&Action::Wait);
     assert!(!w.unaware(player, far), "twenty turns ago");
-    w.state.turn = turn + 21;
+    w.apply(&Action::Wait);
     assert!(w.unaware(player, far), "forgotten");
     // Without the rules the player is never unaware, and notices nothing.
     let mut w = world(120, Rules::Without);
     let far = goblin(&w, 8);
     assert!(!w.unaware(player, far));
     w.apply(&Action::Wait);
-    assert!(w.state.actors.values().all(|a| a.mind.noticed.is_none()));
+    assert!(w.state.player().noticed.is_empty());
 }
 
 #[test]
@@ -206,7 +205,7 @@ fn a_sneak_attack_leaves_its_target_aware_with_no_draw_of_its_own() {
 #[test]
 fn a_creature_out_of_the_dark_strikes_unseen_and_says_no_surprise() {
     // In the dark the goblin sees the player (darkvision) and the player sees nothing.
-    let mut w = world(0, Rules::NoSlip);
+    let mut w = world(0, Rules::Shipped);
     let (player, id) = (w.state.player, goblin(&w, 2));
     assert!(w.unaware(player, id));
     w.apply(&Action::Wait);
@@ -293,7 +292,7 @@ fn a_hidden_trap_springs_and_surprises_nobody() {
 fn an_unseen_archer_sneak_attacks_once_until_the_memory_lapses() {
     // In the dark the player never sees the goblin (asleep: it takes no turn of its own); its
     // shots are struck at them straight.
-    let mut w = world(0, Rules::NoSlip);
+    let mut w = world(0, Rules::Shipped);
     let (player, archer) = (w.state.player, goblin(&w, 2));
     lull(&mut w, archer);
     // Whether the shot found the player unaware.
@@ -314,15 +313,19 @@ fn an_unseen_archer_sneak_attacks_once_until_the_memory_lapses() {
     };
     assert!(shoot(&mut w), "the first shot out of the dark");
     let turn = w.state.turn;
+    let key = w.state.actors[&archer].key.clone();
     assert_eq!(
-        w.state.actors[&archer].mind.noticed,
-        Some(turn),
+        w.state.player().noticed.get(&key),
+        Some(&turn),
         "struck, they know"
     );
     assert!(!shoot(&mut w), "the next shot finds them aware");
-    w.state.turn = turn + 20;
-    assert!(!shoot(&mut w), "twenty turns on, still");
-    w.state.turn = turn + 21;
+    // Unseen in the dark, it lapses at the look `memory_turns` turns on.
+    w.state.turn = turn + 19;
+    w.apply(&Action::Wait);
+    assert!(!w.unaware(player, archer), "twenty turns on, still");
+    w.apply(&Action::Wait);
+    assert!(w.unaware(player, archer), "forgotten");
     assert!(shoot(&mut w), "forgotten: a sneak attack again");
 }
 
@@ -350,7 +353,6 @@ fn no_draws_while_nothing_is_unaware() {
     // Only what the player noticed differs.
     let mut state = with.state.clone();
     for actor in state.actors.values_mut() {
-        actor.mind.noticed = None;
         actor.noticed.clear();
     }
     assert_eq!(state.hash(), without.state.hash());
