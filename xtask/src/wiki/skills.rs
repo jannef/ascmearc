@@ -2,12 +2,13 @@
 //! it, the provisional increase curve, the odds of stealing, how long an
 //! intimidated foe flees (Intimidate), and what foraging finds.
 
-use super::util::{Term, anchored, capital, factor, link, percent, percent_of};
+use super::util::{Term, anchored, capital, factor, link, percent, percent_of, signed_or_zero};
 use ascmearc_core::burden::Burden;
 use ascmearc_core::check::{CONTEST_WAYS, contest_ways, ways};
 use ascmearc_core::content::{Content, OptionalSkill, RecipeCount, TalentEffect};
 use ascmearc_core::dice::Dice;
 use ascmearc_core::skills::{Effect, SkillId};
+use ascmearc_core::stats::Stat;
 use ascmearc_core::talent::{CraftEffect, StealthEffect};
 use std::fmt::Write as _;
 
@@ -636,37 +637,57 @@ pub(super) fn noticing(content: &Content) -> String {
             let _ = writeln!(out, "| {name} | {} |", cells.join(" | "));
         }
     }
-    // The other way round (the design's §4.7, last table): a creature walking straight at a
-    // level-1 player (Willpower and Spot 0, normal eyes) from 6 cells in a lit room, one look a
-    // turn at 6, 5, ..., 1 cells.
-    let lit = n.light(100, 40, false);
+    // The other way round (the design's §4.7, last table): each sneaky creature (and, to compare,
+    // the goblin and the kobold, untrained) walking straight at a level-1 player (Willpower and
+    // Spot 0, normal eyes) from 6 cells in a lit room, one look a turn at 6, 5, ..., 1 cells; its
+    // passive from its type's Dexterity and Stealth, and the light it carries as a beacon.
     out.push_str(
         "
 A creature walking straight at you from 6 cells in a lit room (100), you with \
          Willpower and Spot 0 and normal eyes: your chance to notice it at one look, and its \
          chance to arrive beside you still unnoticed (one look a turn, at 6, 5, 4, 3, 2, and 1 \
-         cells).
+         cells). In brackets, its passive before distance and light: its Dexterity modifier and \
+         what its Stealth gives. The goblin and the kobold are untrained, and the kobold's torch \
+         gives it away.
 
 \
          | The creature | 6 cells | 3 cells | 1 cell | Arrives unnoticed |\n\
          |---|:---:|:---:|:---:|:---:|\n",
     );
-    for (name, dexterity, stealth) in [
-        ("Untrained, Dexterity +1 (a goblin, a kobold)", 1, 0),
-        ("Dexterity +3, Stealth 50", 3, 50),
-        ("Dexterity +4, Stealth 60", 4, 60),
-        ("Dexterity +3, Stealth 100", 3, 100),
-        ("Dexterity +7, Stealth 160", 7, 160),
-    ] {
-        let needed =
-            |cells: i32| n.base + dexterity + hide(stealth) + n.distance(cells, false) + lit;
+    let mut sneaky: Vec<_> = (super::order::creatures(content).into_iter())
+        .map(|(id, c)| (c, super::creatures::bare(content, id)))
+        .filter(|(c, a)| {
+            ["goblin", "kobold"].contains(&c.id.as_str())
+                || a.skill_effect(content, Effect::Hide) > 0
+        })
+        .collect();
+    sneaky.sort_by_key(|(c, _)| (c.level, c.name.to_lowercase()));
+    for (c, actor) in sneaky {
+        let passive = actor.effective_stats(content).modifier(Stat::Dexterity)
+            + actor.skill_effect(content, Effect::Hide);
+        let beacon = (c.light).map(|l| content.light(l).beacon.unwrap_or(n.beacon));
+        let needed = |cells: i32| {
+            n.base
+                + passive
+                + n.distance(cells, beacon.is_some())
+                + n.light(100, 40, beacon.is_some())
+                - beacon.unwrap_or(0)
+        };
         let look = |cells: i32| percent_of(ways(0, needed(cells)), 144);
         let missed: f64 = (1..=6)
             .map(|c| f64::from(144 - ways(0, needed(c))) / 144.0)
             .product();
         let _ = writeln!(
             out,
-            "| {name} | {} | {} | {} | {} |",
+            "| {} ({}){} | {} | {} | {} | {} |",
+            link(Term::Creature, &c.id, &capital(&c.name)),
+            signed_or_zero(passive),
+            // The invisible are seen only by those who see the invisible.
+            if c.invisible.is_some() {
+                ", if you see the invisible"
+            } else {
+                ""
+            },
             look(6),
             look(3),
             look(1),

@@ -1278,6 +1278,16 @@ mod tests {
             noticing.contains("| dark | 31.2% | 10.4% | not seen |"),
             "{noticing}"
         );
+        // A creature walking at the player in a lit room, its passive from its data (§4.7's last
+        // table): the barrow spider (Dexterity +3, Stealth 50) and the drow assassin.
+        assert!(
+            noticing.contains("| Barrow spider (+16) | 2.1% | 25% | 54.2% | 16.5% |"),
+            "{noticing}"
+        );
+        assert!(
+            noticing.contains("| Drow assassin (+25) | 0% | 0% | 4.2% | 95.2% |"),
+            "{noticing}"
+        );
         let stealing = text("stealing.md");
         assert!(stealing.contains("| +0 | 52.8% | 47.2% |"), "{stealing}");
         assert!(stealing.contains("| \u{2212}6 | 22% | 78% |"), "{stealing}");

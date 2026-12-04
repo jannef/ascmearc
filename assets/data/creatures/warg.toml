@@ -18,6 +18,7 @@ footsteps = 50
 ears = -3
 weight = 60000
 stats = { strength = 15, dexterity = 17, toughness = 14, intelligence = 4, willpower = 11, presence = 4 }
+skills = { spot = 20, listen = 40 }
 base_hp = 9
 # A warg caught unaware may be tamed; its nose is a wolf's.
 tameable = true

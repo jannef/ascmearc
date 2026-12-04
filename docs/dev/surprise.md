@@ -131,9 +131,10 @@ Keep it current with the code, as CLAUDE.md says.
   multiplier, each weapon skill's steps by rank, each talent's `sneak_step`, and each creature's
   `sneak`), `surprise-ladders.md` (Stealth's hide benefit by value through `Benefit::at`),
   `surprise-vitals.md` (every type `Content::has_vitals` refuses, and why). The page also
-  includes `creature-surprise.md` (`creatures.rs`: Spot, To notice, Lurks, and the creatures'
-  `sneak`); `skill-uses.md` "Being noticed" includes `noticing.md` (`skills.rs`: the terms, the
-  distance and light by number, and the per-look odds by `check::ways`), and `light.md`
+  includes `creature-surprise.md` (`creatures.rs`: Stealth with its Hide, Spot with its Notice,
+  Lurks, and the creatures' `sneak`); `skill-uses.md` "Being noticed" includes `noticing.md`
+  (`skills.rs`: the terms, the distance and light by number, the per-look odds by `check::ways`,
+  and each type with Hide walking at the player, its passive from its data), and `light.md`
   `light-beacons.md` (`sight.rs`).
 
 ## The hooks (one line each)

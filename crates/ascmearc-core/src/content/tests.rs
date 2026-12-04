@@ -500,6 +500,51 @@ fn builtin_skills_and_who_trains_them() {
 }
 
 #[test]
+fn creatures_stealth_spot_and_listen_as_the_design_gives() {
+    // The stealth design's §4.6: each type's Stealth, Spot, and Listen (0 when not given), and
+    // what they give: Hide and Quiet (Stealth), Notice (Spot), Listen (the skill, before ears).
+    use crate::skills::Effect;
+    let content = builtin();
+    let value = |c: &CreatureDef, skill: &str| {
+        c.skills
+            .value(content.skill_id(skill).expect("skill"))
+            .unwrap_or(0)
+    };
+    for (id, (stealth, spot, listen), (hide, notice, hears)) in [
+        ("cat", (60, 0, 20), (14, 0, 1)),
+        ("barrow_spider", (50, 0, 0), (13, 0, 0)),
+        ("wolf", (0, 20, 40), (0, 1, 3)),
+        ("panther", (80, 0, 30), (15, 0, 2)),
+        ("quickling", (60, 0, 0), (14, 0, 0)),
+        ("warg", (0, 20, 40), (0, 1, 3)),
+        ("darkling", (100, 0, 0), (16, 0, 0)),
+        ("meenlock", (100, 0, 0), (16, 0, 0)),
+        ("drow_stalker", (120, 50, 40), (16, 4, 3)),
+        ("invisible_stalker", (100, 0, 40), (16, 0, 3)),
+        ("drow_assassin", (160, 40, 40), (18, 3, 3)),
+        ("gatewarden", (0, 40, 0), (0, 3, 0)),
+        ("deer", (0, 0, 30), (0, 0, 2)),
+        ("kobold", (0, 0, 0), (0, 0, 0)),
+        ("goblin", (0, 0, 0), (0, 0, 0)),
+        ("orc_warrior", (0, 0, 0), (0, 0, 0)),
+        ("skeleton", (0, 0, 0), (0, 0, 0)),
+    ] {
+        let c = content.creature(content.creature_id(id).expect(id));
+        let skills = (value(c, "stealth"), value(c, "spot"), value(c, "listen"));
+        assert_eq!(
+            skills,
+            (stealth, spot, listen),
+            "{id}: Stealth, Spot, Listen"
+        );
+        let gives = |effect| c.skills.effect(&content, effect);
+        assert_eq!(gives(Effect::Hide), hide, "{id}: Hide");
+        assert_eq!(gives(Effect::Quiet), hide, "{id}: Quiet");
+        assert_eq!(gives(Effect::Spot), notice, "{id}: Notice");
+        assert_eq!(gives(Effect::Listen), hears, "{id}: Listen");
+    }
+}
+
+#[test]
 fn creature_skills_must_exist_and_the_player_lists_none() {
     // The built-in creature table as one text, for the checks that an edit applies.
     let creatures: String = (ContentFiles::builtin().table("creatures"))
