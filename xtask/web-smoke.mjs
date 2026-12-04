@@ -32,11 +32,6 @@ if (!profile) {
 }
 const { url, logs, send, evaluate, key, screenshot, finish, fail, LOAD_MS } = await open({
   chrome, dir, out, profile, ok: 'no errors logged; reload and Save and quit to menu both resumed the run' });
-// PROBE (temporary, #web-smoke-resume): the page's animation-frame gaps, logged.
-const T0 = Date.now(); const ts = () => ((Date.now() - T0) / 1000).toFixed(1) + 's';
-const probe = "window.__gaps=[];window.__all=[];(function f(t){if(window.__last){window.__gaps.push(Math.round(t-window.__last));window.__all.push(Math.round(t-window.__last));}window.__last=t;requestAnimationFrame(f);})(performance.now())";
-await send('Page.addScriptToEvaluateOnNewDocument', { source: probe });
-const gaps = async (v) => (g => `n=${g.length} max=${Math.max(...g)} over1500=[${g.filter((x) => x > 1500)}]`)(await evaluate(v));
 await send('Page.navigate', { url });
 await sleep(LOAD_MS);
 if (lang) {
@@ -113,12 +108,8 @@ if (!(await resumes(1))) failures.push('Continue did not resume at turn 5');
 await key('Escape', 'Escape', 27);
 await key('ArrowUp', 'ArrowUp', 38);
 await enter();
-await evaluate('window.__gaps=[]');
-console.log(ts(), 'y');
 await key('y', 'KeyY', 89);
 await sleep(1000);
-console.log(ts(), 'Enter; frame gaps since y (ms):', await gaps('window.__gaps'));
 if (!(await resumes(2))) failures.push('Continue after Save and quit to menu did not resume at turn 5');
-console.log(ts(), 'all frame gaps since the reload (ms):', await gaps('window.__all'));
 await screenshot();
 finish(failures.length ? [...failures, 'logs: ' + logs.join(' | ')] : []);
