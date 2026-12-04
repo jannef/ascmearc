@@ -8,6 +8,8 @@ fg = "#d4553a"
 bg = "#2a0e08"
 walkable = false
 transparent = false
+# The local areas beside it rise towards it: crags close most of that side (README.toml).
+levels = { canopy = 600, age = 300, height = 0, wetness = 1000 }
 glow = 0.35
 
 [[terrain.particles]]

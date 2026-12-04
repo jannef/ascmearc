@@ -239,8 +239,13 @@ fn check(level: &LevelTemplate, cell: Pos) -> Result<(), TestCaseError> {
         );
     }
 
-    // Every way in: an arrival on that side (or corner), reachable, on the edge.
-    for side in Dir::ALL {
+    // Every way in (from a walkable cell beside it): an arrival on that side (or corner),
+    // reachable, on the edge.
+    let overworld = content.overworld_of("showcase").expect("an overworld");
+    let walkable = |d: Dir| {
+        (overworld.terrain.get(cell.step(d))).is_some_and(|t| content.terrain(*t).walkable)
+    };
+    for side in Dir::ALL.into_iter().filter(|d| walkable(*d)) {
         let p = arrival(terrain, content, side).expect("an arrival");
         prop_assert!(reach[p], "arrival {} from {}", p, side);
         let (dx, dy) = side.delta();

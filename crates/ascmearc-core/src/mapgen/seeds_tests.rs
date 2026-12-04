@@ -79,3 +79,33 @@ fn every_floor_generates_for_many_seeds() {
     let failed = failures(&levels(false), 20..100);
     assert!(failed.is_empty(), "{}", failed.join("\n"));
 }
+
+/// Every local area of every campaign's overworld (about 5,000), each with its campaign.
+fn local_areas() -> Vec<(String, String)> {
+    let mut all = Vec::new();
+    for campaign in CONTENT.campaigns() {
+        let Some(map) = CONTENT.overworld_of(&campaign.id) else {
+            continue;
+        };
+        for y in 0..map.terrain.height() {
+            for x in 0..map.terrain.width() {
+                let id = crate::content::local_area_id(crate::geom::Pos { x, y });
+                if CONTENT.local_area(&campaign.id, &id).is_some() {
+                    all.push((campaign.id.clone(), id));
+                }
+            }
+        }
+    }
+    all
+}
+
+/// The sweep over every local area (docs/design/level-generators.md §9): each generates, which
+/// its validation makes a way out (a walkable rim cell joined to every arrival, §7.5).
+#[test]
+#[ignore = "the long sweep: run weekly and by hand (#1514)"]
+fn every_local_area_generates_with_a_way_out() {
+    let areas = local_areas();
+    assert!(areas.len() > 1000, "{}", areas.len());
+    let failed = failures(&areas, 1..4);
+    assert!(failed.is_empty(), "{}", failed.join("\n"));
+}
