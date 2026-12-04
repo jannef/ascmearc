@@ -39,6 +39,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Lines may give stat points, gold, items, skill starts, weapon-skill marks, alignment, a talent, or a flaw. A talent already held is never given twice.
 - Nothing is counted across chapters; only a line's own worth is checked against its tier.
 - The story is told in words only, never a number or a stat's name. No talent changes its odds.
+- A run that ends by leaving (an ending, not death) is told an epilogue the same way: chapters of lines drawn by weight, giving nothing, which may also ask the ending taken, its outcome, the uniques slain, and the faith followed at the end. The story's tags and words carry into it.
 
 ## Alignment
 

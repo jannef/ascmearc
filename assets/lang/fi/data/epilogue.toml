@@ -1,0 +1,5 @@
+# Lines of data: the epilogue, told as a run ends by an ending (`epilogue:<scope>.<chapter>.<line>`;
+# `data` for the shared chapters, a campaign's id for its own). `guardian`, `home`, and `trade` are
+# the opening story's slot words (`lexicon/story_word.toml`), said in any case; `who` is the
+# character (unused here: Finnish has one "hän" for every gender). The Ascmearc's chapters come
+# with its epilogue pools (#2645's V6); the test world's stay English.

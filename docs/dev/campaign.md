@@ -336,8 +336,9 @@ no condition, so leaving there always ends the run. No Rust names an ending.
 - `Action::Depart` (`depart`; blocked as stairs are, `ActionKind::Stairs`): where
   `ending_here()` is empty, refused with no time ("You see no way up here."), as it is while
   the player is too loaded to move (`can_move`, as stairs); otherwise sets
-  `WorldState::ending` (`world::Ending { turn, time, place, id }`, shaped like `Death`) and the
-  run is over there, no time passing and no creature acting.
+  `WorldState::ending` (`world::Ending { turn, time, place, id, told }`, shaped like `Death`;
+  `told` is the epilogue, `docs/dev/background.md` "The epilogue") and the run is over there, no
+  time passing and no creature acting.
 - `World::run_over()` (death or ending) is the one test of "is the run still going": `apply`'s
   refusal, the dumps, and the client's seams (`save.rs::save_run` and `park`,
   `ui/parting.rs`, `ui/encounter.rs`, `screens::on_run_start` and `on_level_up`). What means the

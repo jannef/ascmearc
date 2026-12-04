@@ -738,7 +738,8 @@ and are **dev-only**.
   (`docs/dev/localization.md` "The log"): a wording change there moves no state hash, only these
   lines and their snapshots.
 - `story`: the player's background story, a paragraph a line as the story screen tells it, `no
-  story` without one.
+  story` without one; once the run has ended by an ending with an epilogue, a blank line,
+  `epilogue`, a blank line, and the epilogue's paragraphs likewise (`PerceptionView::epilogue`).
 - `companion`: the player's animal companion as they know it, `Snel, a hound (grade 12) at (12,
   5): unhurt, order follow`, the cell only where they see it, `Snel, a hound (grade 12): with
   you` in the retinue, `no companion` without one (docs/dev/companion.md).
@@ -835,7 +836,8 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
   joining one), `hunger` (`bloated` … `starving`, or null when nobody hungers), `stance` (the
   combat stance's id), `dazzled`.
 - `parting`: a quarrel's parting pending: `who` (the wizard), `text`, `choices` (the ids), or null.
-- `ending`: how the run ended by an ending, `{id, outcome, turn, time, place}`, or null (`death`
+- `ending`: how the run ended by an ending, `{id, outcome, turn, time, place, told}` (`told`: the
+  epilogue's ids, `crossing/empty_handed`), or null (`death`
   is the other way it ends); `departure`: the ending offered where the player stands,
   `{id, outcome, title}`, or null (`docs/dev/campaign.md` "Endings").
 - `encounter`: the overworld encounter pending: `entry`, `name`, `outcome`, `text`, `choices`
@@ -868,7 +870,8 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
 - `quests`: the log: `id`, `name`, `kind`, `active`, `completed`, `giver`, `target` (what a
   rolled quest drew, else null), `objective`, `status`.
 - `story`: the background story's lines: `chapter`, `line`, `text`; `character.story` the ids,
-  `parents/plain_folk`.
+  `parents/plain_folk`. `epilogue`: the epilogue's lines the same way once the run has ended by
+  an ending (empty before), `ending.told` their ids.
 - `allies`: the player's allies wherever they are: `id`, `creature`, `name`, `health`, `order`,
   `at`, `source`, `lasts` (minutes, or null), `retinue`, `here`.
 - `companion`: the player's companion: `id`, `name`, `creature`, `grade`, `health`, `order`,
