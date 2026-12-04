@@ -1,18 +1,21 @@
 //! Surprise and sneak attacks (`data/surprise.toml`): the
-//! rules' numbers and the Lurking status, the sneak multiplier's sources, Stealth's Hide ladder,
+//! rules' numbers, Lurk's ambush odds, the sneak multiplier's sources, Stealth's Hide ladder,
 //! and what has no vitals. The noticing check's odds are `skills::noticing`, the creatures' craft
 //! `creatures::creature_surprise`.
 
-use super::util::{Term, capital, link};
+use super::util::{Term, capital, link, percent};
+use ascmearc_core::check::ways;
 use ascmearc_core::content::MAX_RANK;
 use ascmearc_core::content::{Content, CreatureDef, CreatureId, TalentEffect};
 use ascmearc_core::skills::Effect;
+use ascmearc_core::stats::Stat;
 use ascmearc_core::talent::StealthEffect;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
 pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("surprise-rules.md", surprise_rules),
+    ("lurk-ambush.md", lurk_ambush),
     ("sneak-sources.md", sneak_sources),
     ("surprise-ladders.md", surprise_ladders),
     ("surprise-vitals.md", no_vitals),
@@ -47,8 +50,8 @@ fn talents_with(content: &Content, pick: impl Fn(&TalentEffect) -> Option<i32>) 
 }
 
 /// The rules' numbers: how much a sneak attack multiplies, how far a missile still
-/// sneak-attacks, how long the player stays aware of a creature and a creature keeps them
-/// noticed, and Lurking.
+/// sneak-attacks, and how long the player stays aware of a creature and a creature keeps them
+/// noticed.
 pub(super) fn surprise_rules(content: &Content) -> String {
     let Some(rules) = content.surprise() else {
         return "Nothing is a sneak attack.\n".into();
@@ -85,12 +88,91 @@ pub(super) fn surprise_rules(content: &Content) -> String {
             notice.memory_turns
         );
     }
-    if let Some(lurking) = content.status_id("lurking").map(|id| content.status(id)) {
-        let _ = writeln!(
-            out,
-            "| {}: lasts | until your next action |",
-            link(Term::Status, &lurking.id, &lurking.name)
-        );
+    out
+}
+
+/// Lurk's ambush (the stealth design §9.4): the chance a creature walking straight up to a
+/// waiting thief (Dexterity +1) reaches the cell beside them unnoticed, so takes Lurk's free
+/// blow; moving, still, and still with Lurk. Its looks on the way decide it: one a cell from 5
+/// cells in the dark (darkvision's reach), 6 in light, to 2 (the step beside comes before its
+/// look there). The watcher rolls 2d12 + its Willpower modifier + its Notice, its eyes' threshold
+/// taken as normal eyes' 40, from the dice exactly (`check::ways`).
+pub(super) fn lurk_ambush(content: &Content) -> String {
+    let Some(n) = content.surprise().and_then(|r| r.notice) else {
+        return "Nobody hides from anyone.\n".into();
+    };
+    let lurk: i32 = (content
+        .talents()
+        .id("lurk")
+        .map(|id| content.talents().get(id)))
+    .into_iter()
+    .flat_map(|def| def.effects.iter())
+    .filter_map(|e| match e {
+        TalentEffect::Stealth(StealthEffect::Lurk { hide }) => Some(*hide),
+        _ => None,
+    })
+    .sum();
+    let hide = |value: u16| -> i32 {
+        (content.skills().iter())
+            .flat_map(|s| s.benefits.iter())
+            .filter(|b| b.effect == Effect::Hide)
+            .map(|b| b.at(value))
+            .sum()
+    };
+    let watchers: Vec<(String, i32)> = ["goblin", "orc_warrior", "skeleton"]
+        .iter()
+        .filter_map(|&id| content.creature_id(id))
+        .map(|id| {
+            let c = content.creature(id);
+            let actor = super::creatures::bare(content, id);
+            let modifier =
+                actor.effective_stats(content).modifier(Stat::Willpower) + actor.notice(content);
+            (link(Term::Creature, &c.id, &capital(&c.name)), modifier)
+        })
+        .collect();
+    let mut out = String::from("| Thief, the room |");
+    for (name, _) in &watchers {
+        let _ = write!(out, " {name}: moving / still / Lurk |");
+    }
+    out.push_str("\n|---|");
+    out.push_str(&":---:|".repeat(watchers.len()));
+    out.push('\n');
+    // Each row: its name, the thief's Stealth, the light on their cell.
+    let rows: [(&str, u16, i32); 6] = [
+        ("Level 1 (Stealth 17), dark", 17, 0),
+        ("Level 1, dim (50)", 17, 50),
+        ("Level 1, lit (100)", 17, 100),
+        ("Stealth 100, dark", 100, 0),
+        ("Stealth 100, lit", 100, 100),
+        ("Stealth 200, lit", 200, 100),
+    ];
+    for (name, stealth, light) in rows {
+        let farthest = if light == 0 { 5 } else { 6 };
+        let _ = write!(out, "| {name} |");
+        for &(_, watcher) in &watchers {
+            let arrives = |more: i32| {
+                let missed: f64 = (2..=farthest)
+                    .map(|cells| {
+                        let needed = n.base
+                            + 1
+                            + hide(stealth)
+                            + n.distance(cells, false)
+                            + n.light(light, 40, false)
+                            + more;
+                        f64::from(144 - ways(watcher, needed)) / 144.0
+                    })
+                    .product();
+                percent(missed * 100.0)
+            };
+            let _ = write!(
+                out,
+                " {} / {} / {} |",
+                arrives(0),
+                arrives(n.still),
+                arrives(n.still + lurk)
+            );
+        }
+        out.push('\n');
     }
     out
 }
@@ -237,5 +319,27 @@ mod tests {
         assert!(vitals.contains("`skeleton`"), "{vitals}");
         let rules = surprise_rules(&content);
         assert!(rules.contains("| 20 turns |"), "{rules}");
+    }
+
+    #[test]
+    fn lurks_ambush_table_is_the_designs_from_the_dice() {
+        // The stealth design §9.4: a goblin walking up to a waiting level-1 thief in the dark
+        // arrives unnoticed 69 % / 85 % / 99 % of the time (moving, still, Lurk).
+        let content = ascmearc_assets::content().expect("content");
+        let table = lurk_ambush(&content);
+        let row = (table.lines())
+            .find(|l| l.starts_with("| Level 1 (Stealth 17), dark |"))
+            .expect("the row");
+        let goblin = row.split(" |").nth(1).expect("the goblin's cell");
+        let rounded: Vec<i64> = (goblin.split(" / "))
+            .map(|p| {
+                p.trim()
+                    .trim_end_matches('%')
+                    .parse::<f64>()
+                    .expect("a percent")
+            })
+            .map(|p| p.round() as i64)
+            .collect();
+        assert_eq!(rounded, [69, 85, 99], "{table}");
     }
 }

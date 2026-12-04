@@ -56,11 +56,7 @@ impl World {
             (_, dir) => dir,
         };
         // An aimed blow with nobody hostile there is refused before anything is spent, and so is
-        // a blow of the bare hand (Stunning strike, Quivering palm) with a weapon in hand, and
-        // a lurk too late (`thief.rs`).
-        if !self.thief_may(active) {
-            return Spent::Nothing;
-        }
+        // a blow of the bare hand (Stunning strike, Quivering palm) with a weapon in hand.
         if active == ClassActive::StepOfTheWind && !self.may_wind_step() {
             return Spent::Nothing;
         }
@@ -96,7 +92,6 @@ impl World {
             (ClassActive::LayOnHands, _) => self.lay_on_hands(events),
             (ClassActive::HolyRadiance, _) => self.holy_radiance(events),
             (ClassActive::Roundhouse, _) => self.roundhouse(events),
-            (ClassActive::Lurk, _) => self.lurk(events),
             (ClassActive::StepOfTheWind, _) => self.wind_step(events),
             (ClassActive::Stillness, _) => self.stillness(events),
             (ClassActive::Consecrate, _) => self.begin_consecrate(),
