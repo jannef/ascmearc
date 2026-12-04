@@ -261,7 +261,7 @@ the dark court of the fey.
 
 In the south-east corner, on an island in the grey lake of Grægsæ, stands
 **[Heretogaburg](#leaving-the-march)**, the castle of the dukes of Ascmearc. A causeway of road
-runs out to it from the lake's east shore. It is not hidden. It has eight floors, [danger](dungeons.md#who-lives-there-and-how-many) 26
+runs out to it from the lake's west shore. It is not hidden. It has eight floors, [danger](dungeons.md#who-lives-there-and-how-many) 26
 on the first and 2 more on every floor, 40 on the eighth (see
 [Heretogaburg](dungeon-guide.md#heretogaburg)).
 

@@ -38,7 +38,7 @@ const DEOPGANG: Pos = Pos::new(18, 57);
 const FENNMYNSTER: Pos = Pos::new(70, 48);
 /// Heretogaburg, the last duke's seat (#2715): on its island in Grægsæ, the south-east corner.
 const CASTLE: Pos = Pos::new(113, 56);
-/// Where the causeway to it leaves the lake's east shore.
+/// Where the causeway to it leaves the lake's west shore.
 const SHORE: Pos = Pos::new(99, 51);
 const FYRDELF: Pos = Pos::new(97, 21);
 /// The four lairs of the wanted (the guild design §8), hidden on reserved sites.

@@ -275,7 +275,7 @@ stairs down lead to [Gimmwīc](ascmearc.md#gimmwīc), the deep gnomes' town.
 ## Heretogaburg
 
 **Heretogaburg**, the castle of the dukes of Ascmearc, stands on an island in Grægsæ in the
-south-east corner, at the end of a causeway from the lake's east shore. It is open from the start.
+south-east corner, at the end of a causeway from the lake's west shore. It is open from the start.
 Its eight floors are the most dangerous the march has outside the endless deep:
 [danger](dungeons.md#who-lives-there-and-how-many) 26 on the first floor and 2 more on each, 40
 on the eighth. The dead live there: ghoul lords, draugr lords, mummy lords, wraith lords, white

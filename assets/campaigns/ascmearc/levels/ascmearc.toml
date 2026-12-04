@@ -29,7 +29,7 @@
 # the way up from the drake's deep at the bottom of Fyrdelf, found only by climbing out of it.
 #
 # Heretogaburg (K, "the duke's fort"; #2715), the seat of the last duke, stands on an island in
-# Grægsæ in the south-east corner, reached by a causeway of road from the lake's east shore.
+# Grægsæ in the south-east corner, reached by a causeway of road from the lake's west shore.
 #
 # Grundlēas (9, "the groundless"; #1010) is open to anyone who walks there: bare steps going down
 # in the empty grass south of the Beorhtburna road, forty cells from Beorggeat. No road leads to
@@ -174,7 +174,7 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
 "6" = { terrain = "hills", hidden = { id = "banfeld", terrain = "barrow", to = "banfeld:1", name = "Bānfeld" } }
 "7" = { terrain = "forest", hidden = { id = "brocenburg", terrain = "dungeon_entrance", to = "brocenburg:1", name = "Brocenburg" } }
 # Heretogaburg, the seat of the dukes of Ascmearc (docs/design/first-victory.md §8.2, #2715): on an
-# island in Grægsæ in the march's south-east corner, reached by a causeway of road from the east
+# island in Grægsæ in the march's south-east corner, reached by a causeway of road from the west
 # shore at (99, 51). Open from the start; the last duke keeps his hall at its top with the ducal
 # ring, which the run's errand is after.
 "K" = { terrain = "dungeon_entrance", name = "Heretogaburg", to = "heretogaburg:1", note = "The seat of the dukes of Ascmearc. No banner has flown on it in living memory." }
