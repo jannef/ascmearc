@@ -1098,9 +1098,7 @@ fn a_reflection_spends_no_more_mana() {
     });
     let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
     assert_eq!(turned_back(&blows, kobold), 1);
-    // Paid once (a turn's regeneration may come back already).
-    let mana = w.state.player().mana;
-    assert!(mana >= 40 - cost && mana < 40, "paid once: {mana}");
+    assert_eq!(w.state.player().mana, 40 - cost, "paid once");
 }
 
 #[test]

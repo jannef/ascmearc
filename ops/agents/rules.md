@@ -159,8 +159,8 @@ Every test:
 4. **Is deterministic**: no wall clock, thread timing, or unordered iteration decides it.
 
 A property that holds for every input (a proptest that it never panics or round-trips, every
-hand-made level loading) is by construction; keep its case count modest. A short suite is a
-consequence of these, not the goal.
+hand-made level loading) is by construction. A short suite is a consequence of these, not the
+goal.
 
 ## Building a PR (feature agents and the engineer's BUILD)
 
