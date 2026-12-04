@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You learn Petrifying gaze.
+ You learn Mighty kick.
  The si┌─ Abilities ───────────────────────────────────────────────────────────── Page 1/2 ─┐
        │                                                                                    │
        │ Birth sign                                                                         │
@@ -19,15 +19,15 @@ expression: shown
        │   h  Cause wounds VS     4d7 necrotic, bites the wounded, 3 mana: you are silenced │
        │   i  Grave feast VSM     2d6 healed, 4 mana: you are silenced                      │
        │   j  Flay VS             2d5 necrotic, bites the wounded, 8 mana: you are silenced │
-       │ Talents                                                                            │
-       │   k  Blood magic                                                                   │
        │ Skills                                                                             │
-       │   l  Alchemy…                                                                      │
-       │   m  Decipher            no unknown scroll                                         │
+       │   k  Alchemy…                                                                      │
+       │   l  Decipher            no unknown scroll                                         │
+       │   m  Heal                nothing to treat                                          │
+       │   n  Intimidate          at a place you see                                        │
        │                                                                                    │
        │ The basilisk's stare: a foe nearby that sees you slows to a crawl a moment; your   │
        │ eyes then rest two hours.                                                          │
        │                                                                                    │
        │                                                                                    │
-       │ a-m or Enter use   > < page   Esc close                                            │
+       │ a-n or Enter use   > < page   Esc close                                            │
        └────────────────────────────────────────────────────────────────────────────────────┘

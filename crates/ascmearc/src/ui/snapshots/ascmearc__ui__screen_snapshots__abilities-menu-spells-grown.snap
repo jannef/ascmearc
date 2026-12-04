@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You learn Dragon's hoard.
+ You learn Sworn foe (construct).
  Your tho┌─ Abilities ───────────────────────────────────────────────────────── Page 1/2 ─┐
          │                                                                                │
          │ Class                                                                          │
@@ -11,14 +11,14 @@ expression: shown
          │ Faith                                                                          │
          │   c  Bede                                                                      │
          │ Spells                                                                         │
-         │   d  Burning hands VS    4d4+2 fire, burns one in four, 4 mana, aimed          │
-         │   e  Ray of frost VS     2d8 cold, numbs, 2 mana, aimed                        │
-         │ > f  Magic missile VS    6d4+1 force, 2 mana, aimed                            │
-         │   g  Arcane bolt VS      6d6+4 force, shoves on a big hit, 7 mana, aimed       │
-         │   h  Blink S             4 mana                                                │
-         │   i  Glamour VS          6 mana                                                │
-         │   j  Shatter VS          6d6+4 force, shoves on a big hit, 10 mana, aimed      │
-         │   k  Chain lightning VS  12d6+3 electricity, may arc, conducts, 14 mana, aimed │
+         │   d  Burning hands VS    4d4+2 fire, burns one in four, 5 mana, aimed          │
+         │   e  Ray of frost VS     2d8 cold, numbs, 3 mana, aimed                        │
+         │ > f  Magic missile VS    6d4+1 force, 3 mana, aimed                            │
+         │   g  Arcane bolt VS      6d6+4 force, shoves on a big hit, 9 mana, aimed       │
+         │   h  Blink S             5 mana                                                │
+         │   i  Glamour VS          7 mana                                                │
+         │   j  Shatter VS          6d6+4 force, shoves on a big hit, 12 mana, aimed      │
+         │   k  Chain lightning VS  12d6+3 electricity, may arc, conducts, 18 mana, aimed │
          │ Skills                                                                         │
          │   l  Decipher            no unknown scroll                                     │
          │   m  Heal                nothing to treat                                      │
