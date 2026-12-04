@@ -214,8 +214,9 @@ fn a_pick_nothing_can_be_spent_on_is_dropped() {
     // elf's, and Skill focus's tree waits for a free talent; Salvager, Unbinder, Overreach, Wand
     // mastery, Channeler, Appraiser's eye, Deep lungs, Second breath,
     // Quick study of the body, Early mastery, Gifted (six stats), Sure hand,
-    // and Brimming are held back the same way so the picks fit in
-    // the levels there are.
+    // Brimming, Shadow-wise, and Sharp-eyed are held back the same way so the picks fit in
+    // the levels there are (the warrior's bonus picks, gone since #2807, used to spend more of
+    // them).
     let mut files = ContentFiles::builtin();
     files.edit_table("talents", |text| {
         text.replace(
@@ -270,6 +271,14 @@ fn a_pick_nothing_can_be_spent_on_is_dropped() {
         .replace(
             "needs = { level = 12 }\neffects = [{ kind = \"spell_mod\"",
             "needs = { level = 12, race = \"elf\" }\neffects = [{ kind = \"spell_mod\"",
+        )
+        .replace(
+            "tree = \"shadow\"\ndescription = \"You know how to keep to the shadows",
+            "tree = \"shadow\"\nneeds = { race = \"elf\" }\ndescription = \"You know how to keep to the shadows",
+        )
+        .replace(
+            "tree = \"shadow\"\ndescription = \"Little escapes your eye",
+            "tree = \"shadow\"\nneeds = { race = \"elf\" }\ndescription = \"Little escapes your eye",
         )
         .replace(
             "needs = { level = 25 }\neffects = [\n    { kind = \"spell_mod\"",
