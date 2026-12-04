@@ -89,6 +89,18 @@ text = "Esc takaisin"
 of = "878458"
 text = "{up_down:bare} {next:bare} {prev:bare} sivu   Esc takaisin"
 
+[left_aged]
+of = "075c2f"
+text = "Lähti {age:bare}-vuotiaana."
+
+[left_when]
+of = "b7dad9"
+text = "Lähti {when:bare}."
+
+[left_when_aged]
+of = "649866"
+text = "Lähti {when:bare} {age:bare}-vuotiaana."
+
 [level]
 of = "e4d3bf"
 text = "taso {n:bare}"

@@ -19,6 +19,7 @@ pub(super) struct Follow {
     refresh: [Seen; 2],
     run_start: Seen,
     death: Seen,
+    ending: Seen,
     encounter: Seen,
     parting: [Seen; 2],
     level_up: Seen,
@@ -128,7 +129,7 @@ impl Client {
 
     /// The screens follow the run as the frame's actions left it, in this order: the open ones
     /// read it again, then what it opens (the story as a run begins, the dialogue, what was
-    /// identified, the death screen, an encounter's question, a parting's, the level-up
+    /// identified, the death screen, the end screen, an encounter's question, a parting's, the level-up
     /// screen), and the message line waits at `--more--` (`cols` is the UI console's width).
     /// Nothing without a run.
     pub(crate) fn follow(&mut self, cols: u32) {
@@ -140,6 +141,7 @@ impl Client {
         self.converse();
         self.show_identified();
         self.on_death();
+        self.on_ending();
         self.on_encounter();
         self.on_parting();
         self.on_level_up();
@@ -167,6 +169,10 @@ impl Client {
 
     pub(crate) fn on_death(&mut self) {
         screens::on_death(&mut screens!(self), &mut self.follow.death);
+    }
+
+    pub(crate) fn on_ending(&mut self) {
+        screens::on_ending(&mut screens!(self), &mut self.follow.ending);
     }
 
     fn on_encounter(&mut self) {
