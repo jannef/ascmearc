@@ -103,3 +103,27 @@ proptest! {
         prop_assert_eq!(describe_in(&FIXTURE, &level), describe_in(&FIXTURE, &floor(&id, seed)));
     }
 }
+
+/// A branching cave's `cover` above five ninths is refused at load (#2749): no 3×3 square holds
+/// more than five cells of the grown cave, so away from the edges the growth never covers more;
+/// five ninths is not refused.
+#[test]
+fn a_branching_cover_the_growth_cannot_reach_is_refused() {
+    let with = |cover: i32| {
+        let mut files = ContentFiles::builtin();
+        let fixture = format!(
+            "\n[[dungeon]]\nid = \"fixture_cover\"\ndepth = 1\n[dungeon.level]\n\
+             generator = {{ kind = \"caves\", growth = \"branching\", cover = {cover} }}\n\
+             size = [60, 30]\ndanger = 1\npopulation = [\"rat\"]\npopulation_count = 0\n\
+             spawn = {{ chance = 0 }}\n"
+        );
+        let mut once = Some(fixture);
+        files.edit_table("dungeons", |text| {
+            format!("{text}{}", once.take().unwrap_or_default())
+        });
+        Content::load(&files).map(|_| ())
+    };
+    assert!(with(55).is_ok(), "{:?}", with(55).err());
+    let err = with(56).expect_err("a cover of 56 is refused").to_string();
+    assert!(err.contains("cover"), "{err}");
+}
