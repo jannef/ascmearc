@@ -20,7 +20,9 @@ edge_reach = 3
 # `difficulty` + the party's stalk (its lead's Stealth) + the land's cover + the dark + the rain;
 # the party's (its lead's Willpower modifier + its `lookout`, Spot's) against `difficulty` + the
 # player's stalk (Stealth) + the cover + the dark (only for a lead without darkvision) + the rain
-# - `light` (a light the player carries lit at night or twilight). The player made it and the
+# - `light` (a light the player carries lit at night or twilight); an invisible player sheds no
+# light, and a lead with eyes then keeps watch by ear alone (Willpower + Listen against
+# `difficulty` + stalk + rain). The player made it and the
 # party failed: the drop (lie in wait, slip past, or fight); both made it: met (slip away or
 # fight); the party made it alone: ambushed; neither: they pass each other by and nothing happens.
 

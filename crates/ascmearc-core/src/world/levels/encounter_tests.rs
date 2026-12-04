@@ -676,3 +676,40 @@ fn talking_past_replays_exactly() {
         assert_eq!(verified.state_hash(), w.state_hash(), "seed {seed}");
     }
 }
+
+/// The player's lantern lit at night, and their party lookout against a kobold lead, the
+/// player visible or invisible (#2729).
+#[test]
+fn an_invisible_players_lantern_gives_them_away_to_no_party() {
+    let mut w = world(false);
+    while crate::daylight::phase(w.state.time) != crate::daylight::DayPhase::Night {
+        w.state.time += crate::time::Duration::seconds(3600);
+    }
+    let kobold = w.content.creature_id("kobold").expect("kobold");
+    assert!(w.content.has_eyes(kobold));
+    let checks = w.content.meetings().expect("rules").checks.clone();
+    let unlit = w.their_lookout(kobold).expect("a local area here");
+    w.apply(&Action::UseTool);
+    assert!(w.state.carried_light(w.content()).is_some(), "lit");
+    let lit = w.their_lookout(kobold).expect("a local area here");
+    // Visible: the lantern takes `light` off what the party needs, by eye.
+    assert_eq!(lit, (unlit.0, unlit.1 - checks.light));
+    // Invisible: the lantern sheds no light, and the kobold's eyes miss the player: the party
+    // keeps watch by ear alone (Willpower + Listen against the difficulty + stalk + rain).
+    let invisible = w.content.status_id("invisible").expect("invisible");
+    let def = w.content.status(invisible).clone();
+    w.player_mut().effects.add(invisible, &def, 50, None);
+    let lead = w.content.creature(kobold);
+    let ears = lead
+        .skills
+        .effect(&w.content, crate::skills::Effect::Hearing);
+    let edge = lead.stats.modifier(crate::stats::Stat::Willpower) + ears;
+    let stalk = (w.state.player()).skill_effect(&w.content, crate::skills::Effect::Stalk);
+    let by_ear = (edge, checks.difficulty + stalk);
+    assert_eq!(w.their_lookout(kobold), Some(by_ear));
+    // Lantern out too: the same.
+    w.apply(&Action::UseTool);
+    w.apply(&Action::UseTool);
+    assert_eq!(w.state.carried_light(w.content()), None, "out");
+    assert_eq!(w.their_lookout(kobold), Some(by_ear));
+}

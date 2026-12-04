@@ -42,6 +42,11 @@ against the number it needs, as in [hitting](combat.md#hitting).
   difficulty, plus your stalk ([Stealth](skills.md#skill-stealth)), plus the cover, plus the rain,
   plus the dark unless the leader sees in the dark. A lit [lantern](lantern.md) at night or in
   twilight takes a good deal off what they need.
+- **If you are [invisible](creature-tricks.md#when-you-are-invisible),** your lantern gives no
+  light, and a leader with eyes cannot see you. They can only hear you: their edge is the
+  leader's Willpower modifier plus what its [Listen](skills.md#skill-listen) gives, and they need
+  the difficulty plus your stalk plus the rain. Cover and the dark do not hide a sound. A leader
+  without eyes keeps its usual lookout.
 
 What comes of it:
 

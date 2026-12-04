@@ -770,6 +770,9 @@ impl World {
         let Some(here) = self.here(cell) else {
             return (false, false);
         };
+        let Some((theirs, theirs_against)) = self.their_lookout(lead) else {
+            return (false, false);
+        };
         let c = &rules.checks;
         let lead = content.creature(lead);
         let player = self.state.player();
@@ -785,35 +788,15 @@ impl World {
             _ => 0,
         };
         let cover = rules.cover_of(here.landscape);
-        let seeing = |profile: Option<&crate::content::VisionProfile>| {
-            profile.is_some_and(|v| v.darkvision > 0)
-        };
-        let mine_dark = match seeing(
-            content
-                .vision_profiles()
-                .get(self.state.base_vision(&content)),
-        ) {
-            true => dark / 2,
-            false => dark,
-        };
-        let theirs_dark = match seeing(content.vision_profiles().get(lead.vision)) {
-            true => 0,
-            false => dark,
-        };
-        let lit = here.phase != DayPhase::Day && self.state.carried_light(&content).is_some();
+        let darkvision = (content.vision_profiles())
+            .get(self.state.base_vision(&content))
+            .is_some_and(|v| v.darkvision > 0);
+        let mine_dark = if darkvision { dark / 2 } else { dark };
         let mine = player.check_modifier(&content, Stat::Willpower)
             + player.skill_effect(&content, Effect::Lookout)
             + talents.delving.notice.unwrap_or(0);
         let mine_against =
             c.difficulty + lead.skills.effect(&content, Effect::Stalk) + cover + mine_dark + rain;
-        let theirs =
-            lead.stats.modifier(Stat::Willpower) + lead.skills.effect(&content, Effect::Lookout);
-        let theirs_against = c.difficulty
-            + player.skill_effect(&content, Effect::Stalk)
-            + cover
-            + theirs_dark
-            + rain
-            - if lit { c.light } else { 0 };
         let mut rng = draw!(self, "encounter/lookouts/player");
         let saw = check::check(&mut rng, mine, mine_against);
         let seen = check::check(&mut rng, theirs, theirs_against);
@@ -824,6 +807,58 @@ impl World {
             self.train(Use::Sneak);
         }
         (saw, seen)
+    }
+
+    /// The party's lookout, as its edge and the number it needs (`None` off a cell with a local
+    /// area or without meeting rules): by eye, the lead type's Willpower modifier + its `lookout`
+    /// (Spot's), against `difficulty` + the player's `stalk` + cover + the dark (only for a lead
+    /// without darkvision) + rain − `light` while the player's lantern burns at night or twilight.
+    ///
+    /// **The invisible player** (docs/design/stealth.md §7.1; #2729), by the rule sight has in a
+    /// dungeon: their lantern sheds no light, so no `light` (`light/cache.rs`); and the eyes of a
+    /// lead that has them miss them (`unseen.rs::invisible_to`; nobody on the road is Seeing), so
+    /// the party keeps watch by ear alone, as the resting player does
+    /// ([`World::sleepers_lookout`], the sides swapped): the lead's Willpower modifier + its
+    /// Listen's `hearing` (at most [`crate::skills::MAX_ENCOUNTER_BONUS`]; none for a deaf type)
+    /// against `difficulty` + the player's `stalk` + rain. An eyeless lead watches as ever.
+    pub(in crate::world) fn their_lookout(&self, lead: CreatureId) -> Option<(i32, i32)> {
+        let content = &self.content;
+        let rules = content.meetings()?;
+        let here = self.here(self.player_pos())?;
+        let c = &rules.checks;
+        let player = self.state.player();
+        let def = content.creature(lead);
+        let rain = match here.weather {
+            Weather::Rain => c.rain,
+            Weather::HeavyRain => c.heavy_rain,
+            _ => 0,
+        };
+        let stalk = player.skill_effect(content, Effect::Stalk);
+        let willpower = def.stats.modifier(Stat::Willpower);
+        let invisible = player.invisible(content);
+        if invisible && content.has_eyes(lead) {
+            let ears = match def.hearing {
+                Some(_) => (def.skills.effect(content, Effect::Hearing))
+                    .clamp(0, crate::skills::MAX_ENCOUNTER_BONUS),
+                None => 0,
+            };
+            return Some((willpower + ears, c.difficulty + stalk + rain));
+        }
+        let darkvision =
+            (content.vision_profiles().get(def.vision)).is_some_and(|v| v.darkvision > 0);
+        let dark = match here.phase {
+            _ if darkvision => 0,
+            DayPhase::Day => 0,
+            DayPhase::Twilight => c.twilight,
+            DayPhase::Night => c.night,
+        };
+        let lit = here.phase != DayPhase::Day
+            && !invisible
+            && self.state.carried_light(content).is_some();
+        let edge = willpower + def.skills.effect(content, Effect::Lookout);
+        let needed = c.difficulty + stalk + rules.cover_of(here.landscape) + dark + rain
+            - if lit { c.light } else { 0 };
+        Some((edge, needed))
     }
 
     /// The resting player's lookout (gameplay stream, two draws; #807): whether they wake in

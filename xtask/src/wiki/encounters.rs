@@ -137,7 +137,7 @@ pub(super) fn checks(content: &Content) -> String {
             ),
         ),
         (
-            "A lit light you carry at night or in twilight, off the party's difficulty".into(),
+            "A lit light you carry at night or in twilight (none while you are invisible), off the party's difficulty".into(),
             format!("\u{2212}{}", c.light),
         ),
         (
