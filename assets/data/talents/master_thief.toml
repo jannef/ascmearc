@@ -3,6 +3,6 @@ id = "master_thief"
 name = "Master thief"
 tree = "class"
 granted = true
-description = "Your sneak attacks find the telling spot far more often."
-effects = [{ kind = "ambush_threat", value = 2 }]
+description = "Your blows on the unwary cut deeper yet, and find the telling spot more often."
+effects = [{ kind = "sneak_step", value = 1 }, { kind = "ambush_threat", value = 2 }]
 systems = ["combat", "stealth", "sneak_attack"]

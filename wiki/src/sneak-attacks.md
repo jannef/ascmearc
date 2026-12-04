@@ -57,8 +57,8 @@ only for attacks made with that skill: a dagger you throw is a throw, and gets n
 [Ambusher](talents-exploring.md#talent-ambusher) is open to any class, once your
 [Stealth](skills.md#skill-stealth) reaches 50. The thief's
 [Improved sneak attack](class-thief.md#talent-improved-sneak-attack) comes at level 32.
-[Master thief](class-thief.md#talent-master-thief) makes a sneak attack threaten a critical 2
-sooner.
+[Master thief](class-thief.md#talent-master-thief), at level 60, adds one more and makes a sneak
+attack threaten a critical 2 sooner.
 
 ## No vitals
 

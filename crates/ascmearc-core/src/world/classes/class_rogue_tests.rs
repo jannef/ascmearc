@@ -448,6 +448,7 @@ fn the_thiefs_skills_give_disarm_pick_lock_and_steal_from_the_first_level() {
         class_rows(&w),
         [
             "Lurk",
+            "Practised feint",
             "Evasion",
             "Pack mule",
             "Porter",
@@ -878,4 +879,63 @@ fn the_thiefs_actives_replay_and_parse() {
         std::slice::from_ref(&action)
     );
     assert_eq!(action.to_string(), "use:lurk");
+}
+
+#[test]
+fn a_master_thief_with_daggers_and_ambusher_sneaks_at_seven() {
+    // Thief design §4.3: ×2 everyone's, +2 daggers at rank 8, +1 Ambusher, +1 Improved sneak
+    // attack, +1 Master thief: ×7, and a ×2 dagger's sneak critical rolls 14 times.
+    let mut w = world("thief");
+    let content = w.content().clone();
+    let player = w.state.player;
+    let daggers = content.weapon_skills().id("daggers").expect("daggers");
+    w.player_mut().weapon_skills.raise(daggers, 8);
+    reach(&mut w, 59);
+    if !w.state.player().talents.has("ambusher") {
+        w.player_mut().talents.take("ambusher", None);
+    }
+    assert_eq!(w.sneak_multiplier(player, Some(daggers)), 6);
+    reach(&mut w, 60);
+    assert_eq!(w.sneak_multiplier(player, Some(daggers)), 7);
+    let profile = w.state.player().melee(&content);
+    assert_eq!(profile.crit, 2, "the dagger's ×2");
+    let sneaking = w.sneak_profile(player, (Some(daggers), true), profile.clone());
+    assert_eq!(u32::from(sneaking.crit) * sneaking.sneak, 14);
+    assert_eq!(sneaking.threat, profile.threat - 2);
+}
+
+#[test]
+fn the_thief_has_practised_feint_at_twelve() {
+    let mut w = world("thief");
+    let content = w.content().clone();
+    assert_eq!(w.state.player().talent_mods(&content).stealth.feint, 0);
+    reach(&mut w, 12);
+    assert!(class_rows(&w).iter().any(|row| row == "Practised feint"));
+    assert_eq!(w.state.player().talent_mods(&content).stealth.feint, 4);
+}
+
+#[test]
+fn a_new_thief_spots_known_for_and_listens() {
+    // Thief design §4.4: Spot 2d6+10 and known for, Listen 2d4+4 trained, Balance the one
+    // optional skill.
+    let w = world("thief");
+    let content = w.content().clone();
+    let thief = content.class("thief").expect("the thief");
+    let skill = |name: &str| content.skill_id(name).expect(name);
+    let dice = |name: &str| {
+        (thief.skills.iter())
+            .find(|(id, _)| *id == skill(name))
+            .map(|(_, d)| d.to_string())
+    };
+    assert_eq!(dice("spot").as_deref(), Some("2d6+10"));
+    assert_eq!(dice("listen").as_deref(), Some("2d4+4"));
+    assert!(thief.known_for.contains(&skill("spot")));
+    let optional: Vec<_> = thief.optional_skills.iter().map(|o| o.skill).collect();
+    assert_eq!(optional, [skill("balance")]);
+    for name in ["spot", "listen"] {
+        assert!(
+            w.state.player().skills.value(skill(name)).is_some(),
+            "{name} trained"
+        );
+    }
 }

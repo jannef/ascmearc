@@ -449,6 +449,7 @@ fn builtin_skills_and_who_trains_them() {
             "detect_traps",
             "disable_device",
             "escape_artist",
+            "listen",
             "negotiation",
             "open_lock",
             "search",

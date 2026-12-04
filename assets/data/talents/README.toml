@@ -142,7 +142,7 @@
 #   sneak_reach { value }         its shots, throws, and attack spells sneak-attack that many
 #                                 cells beyond surprise.toml's missile_reach
 #   sneak_step { value }          that much added to its sneak multiplier (surprise.toml's
-#                                 [sneak] multiplier; Ambusher, Improved sneak attack); no cap
+#                                 [sneak] multiplier; Ambusher, Improved sneak attack, Master thief); no cap
 #   sneak_kill_status { status }  a sneak attack of its that kills leaves it a degree of that
 #                                 status (../status/; Vanishing act: light_footed)
 #   sees_unaware                  it sees which creatures in view have not noticed it: look
