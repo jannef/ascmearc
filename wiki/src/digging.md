@@ -109,7 +109,7 @@ in is through a wall. They are there for whoever digs.
 **Where.** On cavern, tunnel, and mine floors of a [dungeon](dungeons.md) only. A cavern or tunnel
 floor has them 30% of the time, a mine floor 35%. A floor that has them tries for one or two. Each
 cave is 12 to 60 cells of thin, twisting passage, at least two cells of solid rock from anything you
-can walk to, except at one wall.
+can walk to. Only the short passage out to its thin wall comes closer: one cell of rock.
 
 **Chains.** One cave in four (25%) is a chain: one to three more caves lie behind the first, deeper
 in the rock, each joined to the one before by a gap one cell wide.
