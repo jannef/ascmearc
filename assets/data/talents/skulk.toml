@@ -1,0 +1,11 @@
+[[talent]]
+id = "skulk"
+name = "Skulk"
+tree = "class"
+granted = true
+description = "You keep to the edges of things, where eyes slide past you and your steps go unheard."
+effects = [
+    { kind = "hide", value = 2 },
+    { kind = "quiet", value = 2 },
+]
+systems = ["stealth"]

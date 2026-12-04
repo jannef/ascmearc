@@ -1066,6 +1066,9 @@ description = { text = "Askeliasi on vaikea kuulla, ja kuormattomana ne eivät p
 [skill_focus]
 description = { text = "Sinulla on erityinen lahja yhteen osaamaasi ammattiin: valitsemasi taito lasketaan korkeammaksi kuin pelkkä harjoitus antaisi, vaikka harjoitus ulottuisi kuinka pitkälle.", of = "4a72ea" }
 
+[skulk]
+description = { text = "Pysyttelet asioiden laidoilla, missä katseet liukuvat ohitsesi eivätkä askeleesi kuulu.", of = "fa415d" }
+
 [slayers_oath]
 description = { text = "Olet vannonut jahtaavasi olentolajia, jota vastaan olet vannoutunut: hyökkäyksesi niitä vastaan ovat yhä varmempia ja tappavampia, ja jokainen surmaamasi lasketaan valojesi hyväksi.", of = "926502" }
 

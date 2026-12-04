@@ -29,7 +29,7 @@
 #   altar_weight  how often a generated altar of its kind is its, beside the kind's other
 #                 faiths (default 1; 0 never; data/altars.toml)
 #   answers       false: it never answers a prayer (the Frogs Beyond; default true)
-#   listens       "anywhere" (the default) or "altar": heard only beside a living altar, at
+#   listens       "anywhere" (the default) or "altar": heard only at its own living altar, at
 #                 the plain price (the Big Ones)
 #
 # [faith.words]   its own words for its prayers, each optional (the face's in prayer.toml's

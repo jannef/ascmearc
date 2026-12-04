@@ -223,8 +223,8 @@ communes). Two reads, each where an unholy effect (`RoomEffectDef::unholy`: curs
 haunted; a room's or the level's) lies at the actor's cell:
 
 - The prayer: `communing_here()` → the price at no more than `[place] own` percent, as at an
-  altar of the player's side (step 7); the strain as anywhere; and worship (above), as at an
-  altar of the player's side.
+  altar of the player's own faith (step 7); the strain as anywhere; and worship (above), as at an
+  altar of the player's own faith.
 - `World::dwell`: an unholy effect's `status` (the draining room's Ebbing) is not laid on one that
   communes; a holy effect's status still is.
 

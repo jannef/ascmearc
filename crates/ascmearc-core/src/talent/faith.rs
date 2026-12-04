@@ -74,7 +74,7 @@ pub enum FaithEffect {
     /// to the player's wicked faith.
     Defile { mana: i32, time: String },
     /// Communion with the dark (the priest design §6.3, `world/faith/dark_face.rs`): standing in an
-    /// unholy place, its prayers cost half (an altar of its side's share) and the place's status
+    /// unholy place, its prayers cost half (its own faith's altar's share) and the place's status
     /// never touches it. A
     /// band-gated passive: outside its talent's `alignment` it does nothing.
     Communion,

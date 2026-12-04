@@ -685,7 +685,7 @@
 #   communion                     Communion with the dark (a band-gated passive: give it an
 #                                 `alignment`): standing in an unholy special room (or on a
 #                                 level an unholy effect covers), its prayers cost half (as at an
-#                                 altar of its side) and the place's status never touches it, while the dark answers
+#                                 altar of its own faith) and the place's status never touches it, while the dark answers
 #                                 its prayers (docs/dev/prayer.md)
 #   sanctuary { mana, time, radius, lasts, regen }   the active Sanctuary (`use:sanctuary`;
 #                                 world/classes/sanctuary.rs): kneels `time` (10s to 1h) for that mana
