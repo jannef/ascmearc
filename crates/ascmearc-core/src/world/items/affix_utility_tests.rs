@@ -230,10 +230,15 @@ fn a_ring_of_sustenance_slows_hunger_and_keeps_the_pace_above_zero() {
     assert_eq!(w.hunger_percent(), 1, "the pace stays at least 1");
 }
 
-/// What a trap's 20 piercing damage takes from `who`.
+/// What a trap's 20 piercing damage takes from `who`, given hit points enough that nothing of it
+/// is cut short by dying (a human's own are fewer since #2807).
 fn trapped(w: &mut World, who: ActorId) -> i32 {
     let trap = w.content().trap_id("arrow").expect("a trap");
     let kind = w.content().damage_type_id("piercing");
+    if let Some(actor) = w.state.actors.get_mut(&who) {
+        actor.hp_base += 100;
+        actor.hp += 100;
+    }
     let hp = w.state.actors[&who].hp;
     let at = w.state.actors[&who].pos;
     w.trap_hurts(

@@ -1,7 +1,7 @@
 //! Mana in the world: the second pool beside hit points, built the same way;
 //! the pure rules are [`crate::mana`].
 //!
-//! - **The maximum** ([`crate::world::Actor::max_mana`]): what race and class (a creature type, a
+//! - **The maximum** ([`crate::world::Actor::max_mana`]): what the race (a creature type, a
 //!   scenario without a character) give, what levels up to `mana_level` added
 //!   ([`World::level_up_mana`]), what magic items add, and the mental stats' modifiers. When it
 //!   falls, mana follows it as hit points follow theirs: down to the lasting maximum when the
@@ -144,20 +144,20 @@ impl World {
         }
     }
 
-    /// What a level adds to the player's mana: half the mana of their class (the scenario's
-    /// `mana` without a character)
+    /// What a level adds to the player's mana: half the mana of their race (the scenario's
+    /// `mana` without a character; a class adds none, #2807)
     /// plus the best of the mental stats' modifiers, at least 0 (the progression
     /// design, `docs/design/progression.md` §3.7). The stats as what the player wears raises
     /// them, not as a status lowers them: the penalty passes, this mana stays.
     pub(in crate::world) fn level_mana(&self, content: &Content) -> i32 {
-        let class_mana = match &self.state.character {
-            Some(c) => c.spec.class(content).map_or(0, |class| class.mana),
+        let race_mana = match &self.state.character {
+            Some(c) => c.spec.race(content).map_or(0, |race| race.mana),
             None => content
                 .scenario(&self.state.scenario)
                 .map_or(0, |s| i32::from(s.mana)),
         };
         let mind = mana::level_modifier(&self.state.player().raised_stats(content));
-        (class_mana / 2 + mind).max(0)
+        (race_mana / 2 + mind).max(0)
     }
 
     /// The dev action `drain:N` ([`crate::action::Action::Drain`]): the player spends what

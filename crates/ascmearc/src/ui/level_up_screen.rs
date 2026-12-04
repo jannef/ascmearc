@@ -457,7 +457,7 @@ impl LevelUpScreen {
     }
 }
 
-/// The line naming where a level's skill rolls come from: "3 skill rolls a level: class 2,
+/// The line naming where a level's skill rolls come from: "3 skill rolls a level: base 2,
 /// Intelligence 1"; `None` when a level gives none.
 fn roll_sources(count: RollCount) -> Option<String> {
     let total = count.total();
@@ -465,7 +465,7 @@ fn roll_sources(count: RollCount) -> Option<String> {
         return None;
     }
     let parts: Vec<String> = [
-        (T::SOURCE_CLASS, count.class),
+        (T::SOURCE_BASE, count.base),
         (T::SOURCE_RACE, count.race),
         (T::SOURCE_INTELLIGENCE, count.intelligence),
         (T::SOURCE_TALENTS, count.talents),

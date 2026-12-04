@@ -6,7 +6,9 @@ things:
 - It changes your starting [stats](stats.md).
 - It gives you your eyes: the [vision type](vision.md#the-four-types) you start with.
 - It sets how old you can be when you start.
-- It adds to your [hit points](hit-points.md#hit-points).
+- It sets your [hit points](hit-points.md#hit-points) and your [mana](mana.md#how-much-mana-you-have):
+  your class adds to neither.
+- It sets how much [experience](experience.md#levels) each level needs.
 - It trains you in a [skill](skills.md) or two. [Humans](races.md#race-human) instead get a little
   more in one of their class's skills (see [Skills](skills.md#which-skills-you-start-with)).
 - It may give you a value in a [weapon skill](weapon-skills.md) or two, on top of your class's.

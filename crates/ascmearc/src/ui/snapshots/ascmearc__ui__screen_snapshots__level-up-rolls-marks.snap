@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Y┌─ Level 2 · Skill rolls 4 ───────────────────────────────────── Page 1/2 ─┐
+ Y┌─ Level 2 · Skill rolls 3 ───────────────────────────────────── Page 1/2 ─┐
  Y│                                                                          │
   │ Skills                                                                   │
   │ > a  Appraise         11  ────  1d2+1                                    │
@@ -18,7 +18,7 @@ expression: shown
   │   k  Spot             12  ━───  1d5                                      │
   │   l  Steal            16  ────  1d3                                      │
   │                                                                          │
-  │ 4 skill rolls a level: class 3, race 1                                   │
+  │ 3 skill rolls a level: base 2, race 1                                    │
   │                                                                          │
   │ Rolls 1d2+1: practice (no marks) gives 1d2, +1 as your class trains it.  │
   │ Judging what a thing is worth and what it is made of.                    │

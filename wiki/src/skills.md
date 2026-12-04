@@ -159,12 +159,12 @@ Both stack: a [halfling](races.md#race-halfling) [thief](class-thief.md)'s steal
 The level-up screen shows these numbers before you choose. Beside each skill it shows the dice a
 roll on it adds (`1d3`, `1d2+1`, `1d5+1`; `(1d3)/2` past 100). For the selected skill it explains how
 they came about (`Rolls 1d5+1: practice (20 marks) gives 1d5, +1 as your class trains it.`), with a
-line saying where your rolls come from (`4 skill rolls a level: class 3, race 1`). The roll itself
+line saying where your rolls come from (`3 skill rolls a level: base 2, race 1`). The roll itself
 is thrown only when you choose.
 
 {{#include generated/skill-ladder.md}}
 
-How many rolls a level gives: your class's, plus your race's, plus your [Intelligence](stats.md#stat-intelligence)'s.
+How many rolls a level gives: two for everyone, whatever the class, plus your race's, plus your [Intelligence](stats.md#stat-intelligence)'s.
 
 {{#include generated/skill-rolls.md}}
 

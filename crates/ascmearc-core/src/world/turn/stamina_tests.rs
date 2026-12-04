@@ -102,6 +102,9 @@ fn the_maximum_grows_with_toughness_and_the_level_and_never_falls_below_five() {
     scores(&mut w, 14);
     reach(&mut w, 20);
     scores(&mut w, 14);
+    // `levelup:auto` takes Deep lungs on the way since its picks are no longer bound to the
+    // warrior's bonus trees (#2807); its own test is `deep_lungs_raises_the_maximum`.
+    w.player_mut().talents.forget("deep_lungs");
     assert_eq!(max(&w), 14, "a point per 10 levels");
     // Toughness damage lowers it, as it lowers hit points.
     let full = max(&w);

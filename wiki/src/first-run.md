@@ -15,15 +15,15 @@ first run. Your class matters more.
 ## Choosing a class
 
 The [warrior](class-warrior.md), the [berserker](class-berserker.md), and the
-[paladin](class-paladin.md) are the best first picks. They have the most hit points, they start
-with good arms, and they fight by walking into the enemy. Casters and the thief are harder: they
-have few hit points and need to keep their distance or stay unseen. The everyday folk are hardest
+[paladin](class-paladin.md) are the best first picks. They start with good arms and armour, and
+they fight by walking into the enemy. Casters and the thief are harder: they wear little armour and
+need to keep their distance or stay unseen. The everyday folk are hardest
 of all, and two of them are a joke.
 
 {{#include generated/classes-glance.md}}
 
-The key stats are the ones the class rolls dice to raise. Hit points and mana are what the class
-adds to yours. Each class's page says how to play it (see [Classes](classes.md)).
+The key stats are the ones the class rolls dice to raise. Your hit points and mana come from your
+[race](races.md), not your class. Each class's page says how to play it (see [Classes](classes.md)).
 
 ## The keys you need first
 

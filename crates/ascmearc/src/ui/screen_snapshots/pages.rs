@@ -226,7 +226,7 @@ cases! {
     magic_screen_trained: Case {
         name: "magic-screen-trained",
         character: Some("human,female,wizard"),
-        actions: "xp:133334 levelup:auto weapon:sniper:50 weapon:toucher:30",
+        actions: "xp:105209 levelup:auto weapon:sniper:50 weapon:toucher:30",
         screen: Some("magic"),
         size: (112, 40),
         ..BASE
@@ -255,7 +255,7 @@ cases! {
     magic_screen_short: Case {
         name: "magic-screen-short",
         character: Some("human,female,wizard"),
-        actions: "xp:133334 levelup:auto",
+        actions: "xp:105209 levelup:auto",
         screen: Some("magic"),
         size: (80, 14),
         ..BASE

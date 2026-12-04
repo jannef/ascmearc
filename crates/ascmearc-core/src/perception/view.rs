@@ -282,10 +282,11 @@ impl<'a> PerceptionView<'a> {
         &self.progress.due
     }
 
-    /// The trees the bonus pick due now is of (the class's `bonus_talents`); `None`: any.
+    /// The trees the bonus pick due now is of: the class's `creation_bonus` trees, the only
+    /// bonus picks there are (level 1's, #2807); `None` without one.
     pub fn bonus_trees(&self) -> Option<Vec<TreeId>> {
         let class = self.character?.spec.class(self.content).ok()?;
-        class.bonus_trees(self.content.talents())
+        class.creation_trees(self.content.talents())
     }
 
     /// The player's oath kills (the dwarves' oath table, `docs/dev/oaths.md`), once they hold an

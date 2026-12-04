@@ -1,5 +1,5 @@
 //! Skill rolls at level-up: every level gives the player a number
-//! of rolls ([`roll_count`]: the class's, the race's, one more for every `intelligence_every`
+//! of rolls ([`roll_count`]: everyone's base (`[rolls] base`), the race's, one more for every `intelligence_every`
 //! points of Intelligence from `intelligence_from`, and the talents'), kept in the level's `Due`
 //! until spent. Each is spent with `advance:SKILL` ([`crate::action::Action::Advance`]) on a
 //! trained skill of the player's choice, any number on one skill: the dice are [`skill_roll`]'s,
@@ -34,8 +34,9 @@ use crate::world::{Actor, Spent, World};
 /// Where a level's skill rolls come from ([`roll_count`]): what the level-up screen names.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RollCount {
-    /// The class's `rolls`.
-    pub class: u8,
+    /// Everyone's base rolls (`[rolls] base` in `data/skills.toml`): the same for every
+    /// class (#2807).
+    pub base: u8,
     /// The race's `rolls`.
     pub race: u8,
     /// Intelligence's: one from `intelligence_from`, one more every `intelligence_every` points.
@@ -47,31 +48,30 @@ pub struct RollCount {
 impl RollCount {
     /// The rolls a level gives.
     pub fn total(&self) -> u8 {
-        (self.class)
+        (self.base)
             .saturating_add(self.race)
             .saturating_add(self.intelligence)
             .saturating_add(self.talents)
     }
 }
 
-/// The skill rolls a level gives `player` (of `character`): the `rolls` of their class, their
-/// race's, Intelligence's (the
+/// The skill rolls a level gives `player` (of `character`): everyone's base, their race's, Intelligence's (the
 /// score as the character screen shows it without status effects), and their talents' (Quick
 /// learner); none while they are trained in no skill.
 pub fn roll_count(content: &Content, player: &Actor, character: Option<&Character>) -> RollCount {
     if player.skills.is_empty() {
         return RollCount::default();
     }
-    let (class, race) = match character {
+    let (base, race) = match character {
         Some(c) => (
-            c.spec.class(content).map_or(0, |class| class.rolls),
+            content.skill_rolls().base,
             c.spec.race(content).map_or(0, |race| race.rolls),
         ),
         None => (0, 0),
     };
     let score = player.raised_stats(content).score(Stat::Intelligence);
     RollCount {
-        class,
+        base,
         race,
         intelligence: content.skill_rolls().for_intelligence(score),
         talents: u8::try_from(player.talent_mods(content).growth.skill_rolls.max(0)).unwrap_or(0),

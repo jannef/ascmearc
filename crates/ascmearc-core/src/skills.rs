@@ -877,11 +877,13 @@ impl Ladder {
     }
 }
 
-/// How many skill rolls a level gives beyond the class's and the race's, and what a roll costs
-/// (`[rolls]` in `data/skills.toml`).
+/// How many skill rolls a level gives (everyone's base, and Intelligence's; the race's are its
+/// own), and what a roll costs (`[rolls]` in `data/skills.toml`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct RollRules {
+    /// The rolls every level gives every character, whatever the class (#2807).
+    pub base: u8,
     /// One more roll for an Intelligence score of this or more…
     pub intelligence_from: u8,
     /// …and one more for every this many points above it.
@@ -896,10 +898,11 @@ pub struct RollRules {
 }
 
 impl Default for RollRules {
-    /// +1 at Intelligence 14, +2 at 18, …; a roll spends half the marks; halved from 100; a
-    /// skill rolls by itself at 100 marks.
+    /// 2 for everyone; +1 at Intelligence 14, +2 at 18, …; a roll spends half the marks;
+    /// halved from 100; a skill rolls by itself at 100 marks.
     fn default() -> Self {
         Self {
+            base: 2,
             intelligence_from: 14,
             intelligence_every: 4,
             spend: 50,

@@ -1,15 +1,13 @@
 //! Classes (`assets/data/classes/`, one file per class): the third
-//! choice of a new run. A class adjusts the starting scores, by fixed numbers or dice, adds hit
-//! points and mana, sets how much experience its levels need, trains the character in skills, by
-//! dice, names the skills it is known for and how many skill rolls each level gives, and gives starting ranks in weapon skills
+//! choice of a new run. A class adjusts the starting scores, by fixed numbers or dice, trains the
+//! character in skills, by dice, names the skills it is known for, and gives starting ranks in weapon skills
 //! and fighting styles: some always, and perhaps one set of a
 //! choice, rolled when the character is made. Its `kit` is what the character starts with
 //! ([`super::kit`]).
 //!
 //! Its level table names the **class abilities** each level gives,
 //! talents of the class tree (`data/talents/`, given, never picked) or ordinary talents the class
-//! hands out, and the levels that bring a **bonus talent pick** from the trees the class names
-//! (any tree when it names none). The talents it names are checked once the talents are loaded
+//! hands out. The talents it names are checked once the talents are loaded
 //! ([`ClassDef::check_table`]).
 //!
 //! The classes are offered in path order: the files are named `NN-id.toml`, so the number keeps
@@ -20,8 +18,8 @@ use super::race::RaceDef;
 use super::skill::{OptionalSkill, OptionalSpec};
 use super::weapon_skill::Ranked;
 use super::{
-    ActionKind, ContentError, FACTORS, TalentBook, TalentId, TreeId, WeaponSkillId,
-    WeaponSkillTable, duplicate_id,
+    ActionKind, ContentError, TalentBook, TalentId, TreeId, WeaponSkillId, WeaponSkillTable,
+    duplicate_id,
 };
 use crate::character::Gender;
 use crate::dice::Dice;
@@ -30,14 +28,6 @@ use crate::stats::{PerStat, Stat, adjustments};
 use crate::text::article;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-
-fn normal_experience() -> u16 {
-    100
-}
-
-fn two_rolls() -> u8 {
-    2
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -55,13 +45,7 @@ struct ClassSpec {
     #[serde(default)]
     stats: BTreeMap<Stat, Dice>,
     #[serde(default)]
-    hp: u16,
-    #[serde(default = "normal_experience")]
-    experience: u16,
-    #[serde(default)]
     alignment: i32,
-    #[serde(default)]
-    mana: u16,
     #[serde(default)]
     affinity: BTreeMap<super::spell_def::School, i8>,
     #[serde(default)]
@@ -71,8 +55,6 @@ struct ClassSpec {
     #[serde(default)]
     optional_skills: BTreeMap<String, OptionalSpec>,
     skill_choice: Option<SkillChoiceSpec>,
-    #[serde(default = "two_rolls")]
-    rolls: u8,
     #[serde(default)]
     creation_talents: u8,
     creation_bonus: Option<CreationBonus>,
@@ -89,7 +71,6 @@ struct ClassSpec {
     random_scrolls: Option<RandomScrollsSpec>,
     #[serde(default)]
     abilities: Vec<AbilitySpec>,
-    bonus_talents: Option<BonusSpec>,
     #[serde(default)]
     races_not: Vec<String>,
     #[serde(default)]
@@ -146,16 +127,6 @@ pub struct CreationBonus {
     pub trees: Vec<String>,
 }
 
-/// `{ levels = [10, 20], trees = ["guard"] }`: a bonus talent pick at each of those levels,
-/// from those trees (none: any).
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct BonusSpec {
-    levels: Vec<u8>,
-    #[serde(default)]
-    trees: Vec<String>,
-}
-
 /// The `abilities` rows of a class, by level, lowest first (stable: a level's
 /// rows keep their order), as `abilities_to` reads them.
 fn table_rows(rows: Vec<AbilitySpec>) -> Vec<(u8, String)> {
@@ -164,21 +135,12 @@ fn table_rows(rows: Vec<AbilitySpec>) -> Vec<(u8, String)> {
     abilities
 }
 
-/// The `bonus_talents` of a class.
-fn bonus_rows(spec: Option<BonusSpec>) -> BonusTalents {
-    spec.map_or_else(BonusTalents::default, |b| BonusTalents {
-        levels: b.levels,
-        trees: b.trees,
-    })
-}
-
-/// Checks a level table (`abilities` and `bonus_talents`) against `book` once the talents are
-/// loaded (nothing to check against a book without a class tree, whose tables give nothing):
-/// every talent and bonus tree named is in the book.
+/// Checks a level table (`abilities`) against `book` once the talents are loaded (nothing to
+/// check against a book without a class tree, whose tables give nothing): every talent named is
+/// in the book.
 fn check_rows(
     err: &impl Fn(String) -> ContentError,
     abilities: &[(u8, String)],
-    bonus: &BonusTalents,
     book: &TalentBook,
 ) -> Result<(), ContentError> {
     if !book.has_class_tree() {
@@ -189,21 +151,7 @@ fn check_rows(
             return Err(err(format!("abilities: unknown talent `{talent}`")));
         }
     }
-    for tree in &bonus.trees {
-        if book.tree_id(tree).is_none() {
-            return Err(err(format!("bonus_talents: unknown tree `{tree}`")));
-        }
-    }
     Ok(())
-}
-
-/// A class's bonus talent picks.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct BonusTalents {
-    /// The levels that bring one, ascending.
-    pub levels: Vec<u8>,
-    /// The trees it comes from, by id; empty: any tree (the commoner).
-    pub trees: Vec<String>,
 }
 
 /// A class, in the order offered.
@@ -215,16 +163,9 @@ pub struct ClassDef {
     pub description: String,
     /// Adjustments to the starting scores.
     pub stats: PerStat<Dice>,
-    /// What the class adds to the hit points.
-    pub hp: i32,
-    /// What the class adds to the mana; half of it comes with each level.
-    pub mana: i32,
     /// Its affinity with the schools of magic: points off the difficulty of
     /// studying a spell of the school (a malus when negative); a school it leaves out, 0.
     pub affinity: BTreeMap<super::spell_def::School, i8>,
-    /// How much experience a level needs, in percent: multiplied with
-    /// the race's onto every threshold. Patient classes pay more (a wizard, 125).
-    pub experience: u16,
     /// Its part of a new character's alignment score, added to the
     /// race's: a paladin starts Good.
     pub alignment: i32,
@@ -240,9 +181,6 @@ pub struct ClassDef {
     /// One skill picked at random that a new character always starts with, by its dice (the
     /// commoner's profession); none for most classes.
     pub skill_choice: Option<SkillChoice>,
-    /// The skill rolls each level gives, before the race's and
-    /// Intelligence's.
-    pub rolls: u8,
     /// Talent picks at creation beyond everyone's (the bard's one more).
     pub creation_talents: u8,
     /// Bonus talent picks at creation, from its own trees (the craftsperson's two trades):
@@ -272,8 +210,6 @@ pub struct ClassDef {
     /// Its class abilities: at each level, the talent it gives, by
     /// id, ascending by level.
     pub abilities: Vec<(u8, String)>,
-    /// Its bonus talent picks.
-    pub bonus_talents: BonusTalents,
     /// The races that may not take it, by id (no goblin paladin).
     pub races_not: Vec<String>,
     /// The races that may take it only with some genders (a drow priest is a woman).
@@ -331,14 +267,6 @@ impl ClassDef {
         let err = |m: String| ContentError::new(file, m);
         let id = &spec.id;
         let stats = adjustments(&spec.stats);
-        // The top keeps every level's threshold within the experience counter.
-        if spec.experience > *FACTORS.end() {
-            return Err(err(format!(
-                "class `{id}`: experience {} is more than {} percent",
-                spec.experience,
-                FACTORS.end()
-            )));
-        }
         let skills = skills::grants(&spec.skills, skill_id)
             .map_err(|m| err(format!("class `{id}`: skills: {m}")))?;
         let mut known_for = Vec::with_capacity(spec.known_for.len());
@@ -393,7 +321,6 @@ impl ClassDef {
         let styles = ranks(&spec.styles, Ranked::Styles)?;
         let style_choice = choice(&spec.style_choice, Ranked::Styles)?;
         let abilities = table_rows(spec.abilities);
-        let bonus_talents = bonus_rows(spec.bonus_talents);
         if let Some(b) = &spec.creation_bonus {
             if !(1..=8).contains(&b.count) {
                 return Err(err(format!(
@@ -418,16 +345,12 @@ impl ClassDef {
             name: spec.name,
             description: spec.description,
             stats,
-            hp: i32::from(spec.hp),
-            mana: i32::from(spec.mana),
             affinity: spec.affinity,
-            experience: spec.experience,
             alignment: spec.alignment,
             skills,
             known_for,
             optional_skills,
             skill_choice,
-            rolls: spec.rolls,
             creation_talents: spec.creation_talents,
             creation_bonus: spec.creation_bonus,
             weapon_skills,
@@ -439,7 +362,6 @@ impl ClassDef {
             random_scrolls_spec: spec.random_scrolls,
             random_scrolls: None,
             abilities,
-            bonus_talents,
             races_not: spec.races_not,
             only: spec.only,
             hidden: spec.hidden,
@@ -517,23 +439,6 @@ impl ClassDef {
             .collect()
     }
 
-    /// The bonus talent picks level `level` brings (0 or 1).
-    pub fn bonus_at(&self, level: u8) -> u8 {
-        u8::from(self.bonus_talents.levels.contains(&level))
-    }
-
-    /// The trees of `book` its bonus picks come from, in display order; `None`: any.
-    pub fn bonus_trees(&self, book: &TalentBook) -> Option<Vec<TreeId>> {
-        if self.bonus_talents.trees.is_empty() {
-            return None;
-        }
-        let mut trees: Vec<TreeId> = (self.bonus_talents.trees.iter())
-            .filter_map(|t| book.tree_id(t))
-            .collect();
-        trees.sort();
-        Some(trees)
-    }
-
     /// The trees of `book` its creation bonus picks come from, in display order; `None` for a
     /// class without them.
     pub fn creation_trees(&self, book: &TalentBook) -> Option<Vec<TreeId>> {
@@ -547,11 +452,10 @@ impl ClassDef {
 
     /// Checks its level table against `book` (once the talents are loaded; nothing to check
     /// against a book without a class tree, whose class tables give nothing): every talent it
-    /// names is in the book, and every bonus tree, its creation bonus's too, is a tree that is no
-    /// class tree.
+    /// names is in the book, and every tree of its creation bonus is a tree that is no class tree.
     pub(super) fn check_table(&self, book: &TalentBook) -> Result<(), ContentError> {
         let err = |m: String| ContentError::new(&self.file, format!("class `{}`: {m}", self.id));
-        check_rows(&err, &self.abilities, &self.bonus_talents, book)?;
+        check_rows(&err, &self.abilities, book)?;
         if !book.has_class_tree() {
             return Ok(());
         }
@@ -848,8 +752,8 @@ impl ClassActive {
     }
 }
 
-/// The built-in class files of `files` without their level tables and bonus picks (for tests
-/// of talents, which those would put picks and abilities in the way of).
+/// The built-in class files of `files` without their level tables (for tests of talents, which
+/// those would put abilities in the way of).
 #[cfg(test)]
 pub fn strip_tables(files: &mut super::ContentFiles) {
     let classes: Vec<(String, String)> = (files.table("classes"))
@@ -860,7 +764,7 @@ pub fn strip_tables(files: &mut super::ContentFiles) {
                 if line.starts_with("abilities = [") {
                     skipping = true;
                 }
-                if !skipping && !line.starts_with("bonus_talents") {
+                if !skipping {
                     kept.push_str(line);
                     kept.push('\n');
                 }
@@ -900,25 +804,15 @@ mod tests {
         );
         let classes = parse(&text).expect("valid");
         assert!(classes[0].skills.is_empty());
-        assert_eq!(classes[0].experience, 100, "unless named");
-        assert_eq!(
-            (classes[0].rolls, classes[0].known_for.len()),
-            (2, 0),
-            "unless named"
-        );
+        assert!(classes[0].known_for.is_empty(), "unless named");
         let text = format!(
             "{ONE}skills = {{ spellcraft = \"2d6+10\", knowledge = 5 }}\n\
-             known_for = [\"spellcraft\"]\nrolls = 3\n"
+             known_for = [\"spellcraft\"]\n"
         );
         let wizard = &parse(&text).expect("valid")[0];
-        assert_eq!(
-            (wizard.rolls, wizard.known_for.as_slice()),
-            (3, &[SkillId(0)][..])
-        );
+        assert_eq!(wizard.known_for.as_slice(), &[SkillId(0)][..]);
         assert!(wizard.is_known_for(SkillId(0)) && !wizard.is_known_for(SkillId(1)));
         assert!(wizard.trains(SkillId(1)));
-        let text = format!("{ONE}experience = 125\n");
-        assert_eq!(parse(&text).expect("valid")[0].experience, 125);
         assert!(classes[0].optional_skills.is_empty(), "unless named");
         let text = format!(
             "{ONE}skills = {{ spellcraft = \"2d6+10\" }}\n\
@@ -965,10 +859,6 @@ mod tests {
                 "unknown stat `cunning`",
             ),
             (format!("{ONE}{ONE}"), "duplicate class id `wizard`"),
-            (
-                format!("{ONE}experience = 300\n"),
-                "class `wizard`: experience 300 is more than 200 percent",
-            ),
             ("class = []\n".into(), "at least one class"),
             (
                 format!("{ONE}known_for = [\"necromancy\"]\n"),
@@ -1000,13 +890,27 @@ mod tests {
         }
     }
 
+    /// A class adds no hit points, mana, experience cost, skill rolls, or bonus talent picks
+    /// (#2807): the race carries hit points, mana, and the experience cost, every level gives
+    /// everyone the same base rolls and picks, and a class file naming one is refused.
     #[test]
-    fn classes_give_mana() {
-        assert_eq!(
-            parse(&format!("{ONE}mana = 8\n")).expect("valid")[0].mana,
-            8
-        );
-        assert_eq!(parse(ONE).expect("valid")[0].mana, 0, "none unless named");
+    fn classes_refuse_hp_mana_experience_rolls_and_bonus_talents() {
+        for (field, line) in [
+            ("hp", "hp = 4"),
+            ("mana", "mana = 8"),
+            ("experience", "experience = 125"),
+            ("rolls", "rolls = 3"),
+            ("bonus_talents", "bonus_talents = { levels = [10] }"),
+        ] {
+            let err = match parse(&format!("{ONE}{line}\n")) {
+                Ok(_) => panic!("`{line}` is accepted"),
+                Err(e) => e.to_string(),
+            };
+            assert!(
+                err.contains(&format!("unknown field `{field}`")),
+                "{line}: {err}"
+            );
+        }
     }
 
     /// No built-in class lowers a stat (#1800): every adjustment rolls 0 or more.
@@ -1037,7 +941,7 @@ mod tests {
     }
 
     #[test]
-    fn level_tables_name_known_talents_and_trees_in_order() {
+    fn level_tables_name_known_talents_in_order() {
         let content = with_aristocrat(|t| t.to_string()).expect("built-in");
         let aristocrat = content.class("aristocrat").expect("aristocrat");
         let book = content.talents();
@@ -1051,22 +955,9 @@ mod tests {
         assert_eq!(at(18), ["family_wealth", "stipend", "fencing", "riposte"]);
         assert!(at(60).contains(&"peerless") && !at(60).contains(&"iron_will"));
         assert_eq!(at(60).len(), 5);
-        assert_eq!((aristocrat.bonus_at(10), aristocrat.bonus_at(11)), (1, 0));
-        let trees = aristocrat.bonus_trees(book).expect("named trees");
-        let names: Vec<&str> = trees.iter().map(|&t| book.tree(t).id.as_str()).collect();
-        assert_eq!(names, ["weaponcraft", "delver"]);
-        let commoner = content.class("commoner").expect("commoner");
-        assert_eq!(commoner.bonus_trees(book), None, "any tree");
-        for (edit, why) in [
-            (
-                ("\"fencing\"", "\"fencin\""),
-                "abilities: unknown talent `fencin`",
-            ),
-            (("\"delver\"]", "\"nonesuch\"]"), "unknown tree `nonesuch`"),
-        ] {
-            let e = with_aristocrat(|t| t.replacen(edit.0, edit.1, 1)).unwrap_err();
-            assert!(e.message.contains(why), "{why}: {}", e.message);
-        }
+        let e = with_aristocrat(|t| t.replacen("\"fencing\"", "\"fencin\"", 1)).unwrap_err();
+        let why = "abilities: unknown talent `fencin`";
+        assert!(e.message.contains(why), "{why}: {}", e.message);
         // Rows out of order are read by level, lowest first.
         let content = with_aristocrat(|t| t.replacen("level = 50,", "level = 2,", 1))
             .expect("rows in any order");

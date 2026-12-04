@@ -1569,7 +1569,7 @@ mod tests {
         let line = fit_segments(&segments, 120);
         assert!(line.contains(time.as_str()), "{line}");
         // Narrow: the time gives way first, as in 24-hour form.
-        assert_eq!(fit_segments(&segments, 20), "The Hub  HP 18/18");
+        assert_eq!(fit_segments(&segments, 20), "The Hub  HP 15/15");
     }
 
     #[test]
@@ -1577,12 +1577,12 @@ mod tests {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         let world = World::new(content, "showcase", None).expect("starts");
         let segments = status_segments(&world.perception(), Clock::H24, true);
-        assert_eq!(segments[1].text, "HP 18/18", "right after the level");
+        assert_eq!(segments[1].text, "HP 15/15", "right after the level");
         // Narrow: everything but the level gives way first, the time included.
         let line = fit_segments(&segments, 25);
-        assert!(line.starts_with("The Hub  HP 18/18"), "{line}");
+        assert!(line.starts_with("The Hub  HP 15/15"), "{line}");
         assert!(!line.contains(':'), "{line}");
-        assert_eq!(fit_segments(&segments, 20), "The Hub  HP 18/18");
+        assert_eq!(fit_segments(&segments, 20), "The Hub  HP 15/15");
     }
 
     #[test]

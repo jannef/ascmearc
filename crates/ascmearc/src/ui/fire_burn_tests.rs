@@ -309,6 +309,9 @@ fn a_fire_through_trees_leaves_no_front_behind() {
     let mut fire = Fire::default();
     let mut now = 0.0;
     fire.update(&game, &at(now), &effects());
+    // Fire-proof, so the ranger outlives the blaze around them (their hit points are their
+    // race's alone since #2807, too few to walk through it).
+    game.apply(&"afflict:warmed".parse().expect("an action"));
     game.apply(&"zone:fire@30,21,0".parse().expect("an action"));
     let (mut trees, mut by_trees) = (0, 0);
     for _ in 0..40 {

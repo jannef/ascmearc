@@ -11,14 +11,14 @@ hit points a level gives) is `docs/dev/experience.md`.
 |---|---|
 | `content/talent.rs` | `TalentBook` from `data/talents/trees/` and `data/talents/systems/` (one `[[tree]]` or `[[system]]` a file, `NNN-<id>.toml`, the number keeping their order) and `data/talents/*.toml` (one `[[talent]]` a file, `ContentFiles::table("talents")` order; `TalentId` an index, saves name talents by id so it is **not** in the content fingerprint). `TalentDef` (tree, `needs`, `effects`, `choice`, `systems`, `granted`), `Needs`/`Need` (the prerequisite kinds and their words: talents, stat scores, skill values, weapon-skill ranks, any skill of a role (`any_weapon_skill`), `chosen`, level, race, class, eyes (never an alignment band: alignment bars nothing, `docs/dev/alignment.md`), and `either`, any one of several, `Need::Either`), `TalentEffect` (the typed effects: one wrapper per area, its deserializer, `check`), `Choice::options`/`name` (`school`: a spell school or a non-physical damage type, #400). The load checks only that the table is well formed ("Loading" below). |
 | `talent.rs` | The runtime: `Talents` (`Vec<Taken { id, choice }>` on `Actor::talents`, `holds(id, choice)`, `has(id)`, saved and hashed, left out of the JSON while empty), `TalentMods` (every effect summed; `Talents::mods(content, effects)`, the effects under a status counted while the holder suffers it, / `Actor::talent_mods`, the sum kept on `Talents` until they change (`mods_cached`, a `SharedMods`; "The kept sum" below), one shared empty sum for an actor without talents; a field per area, each area in `talent/<area>.rs`, "Areas" below), `Candidate` (what prerequisites read: `Candidate::player`), `unmet`, `may_take` → `Refusal` (in words; `Held`, "You have Hardy already."; `Stripped`, a talent the ratfolk craving took for good, `Candidate::stripped` from `Progress::stripped`, docs/dev/craving.md), `openings`, `offers` (the pick list, tree by tree). |
-| `world/character/talent.rs` | `Due { level, talents }` in `Progress::due` (lowest level first); `World::level_up(from, to)` from `grant_xp` (a pick every `Experience::talent_every` levels, and the per-level hit points of talents held); `refuse_due` (the first line of `player_acts`: everything but `Talent`, `Advance`, `LevelUpAuto` is refused with "You have skill rolls to spend." or "You must choose a talent first."); `take_talent` (the first due with a pick, so a talent may come before the rolls), `level_up_auto` (dev); `settle_due` drops talent picks nothing can be spent on (`offers` empty and no roll left) and rolls when no skill is trained, asked again after each pick. `Due { level, talents, rolls, bonus, free }`: a level with rolls but no pick is due too; `free` are a talent's `free_pick`s (the dwarves' Sworn foe, spent before a bonus pick, docs/dev/oaths.md); `bonus` are the class's bonus picks (a talent of the class's trees spends one before an ordinary pick; "You must choose a talent of Weaponcraft or Delver."), dropped like the others when nothing fits. |
+| `world/character/talent.rs` | `Due { level, talents }` in `Progress::due` (lowest level first); `World::level_up(from, to)` from `grant_xp` (a pick every `Experience::talent_every` levels, and the per-level hit points of talents held); `refuse_due` (the first line of `player_acts`: everything but `Talent`, `Advance`, `LevelUpAuto` is refused with "You have skill rolls to spend." or "You must choose a talent first."); `take_talent` (the first due with a pick, so a talent may come before the rolls), `level_up_auto` (dev); `settle_due` drops talent picks nothing can be spent on (`offers` empty and no roll left) and rolls when no skill is trained, asked again after each pick. `Due { level, talents, rolls, bonus, free }`: a level with rolls but no pick is due too; `free` are a talent's `free_pick`s (the dwarves' Sworn foe, spent before a bonus pick, docs/dev/oaths.md); `bonus` are level 1's bonus picks, the class's `creation_bonus` (the craftsperson's trades: a talent of its trees spends one before an ordinary pick; "You must choose a talent of ..."), dropped like the others when nothing fits; no later level brings one (#2807: classes have no `bonus_talents`). |
 | `world/character/creation.rs` | Creation picks (#236; below): `creation_count`, `World::open_creation` (a level 1 `Due` from `begin`, for a run with the kit), `take_creation` (from `start_run`: the spec's picks, else `take_random` on the `character/talents/<spec>` stream; recorded in `CharacterSpec::talents`), `World::draft` / `creation_offers` / `random_creation` (character creation's Talents step), `chosen_with_talents` and `parse_talents` (`--talents`). `World::learn` (`world/character/talent.rs`) is `take_talent` without its words. |
-| `world/classes/class.rs` | Class abilities (#246): `grant` gives the talents a class's level table names up to a level that the player lacks (`hand_out` for hit points by level, stat gifts, and `weapon_ranks`), at creation (`start_run`, level 1), as each level comes (`level_up`, with the news "You gain Fencing."), and on `from_state` (a grown table reaches saves; nothing is taken away); `bonus_trees`; `appraise_carried` (Lore, Arcane lore, Old lore, from `World::live` for the player). |
-| `content/class.rs` | `ClassDef::abilities` (`[(level, talent id)]`), `bonus_talents` (`levels`, `trees`; none: any), `abilities_to`, `bonus_at`, `bonus_trees`, `check_table` (after the talents load, from `Content::check_class_tables`: the talents and trees named resolve). Rows are read by level, lowest first (`table_rows` sorts them; `abilities_to` takes them while their level is reached). A book without a class tree (fixtures) gives nothing and checks nothing. |
+| `world/classes/class.rs` | Class abilities (#246): `grant` gives the talents a class's level table names up to a level that the player lacks (`hand_out` for hit points by level, stat gifts, and `weapon_ranks`), at creation (`start_run`, level 1), as each level comes (`level_up`, with the news "You gain Fencing."), and on `from_state` (a grown table reaches saves; nothing is taken away); `bonus_trees_at` (level 1's creation trees); `appraise_carried` (Lore, Arcane lore, Old lore, from `World::live` for the player). |
+| `content/class.rs` | `ClassDef::abilities` (`[(level, talent id)]`), `abilities_to`, `creation_trees`, `check_table` (after the talents load, from `Content::check_class_tables`: the talents and creation trees named resolve). A class file naming `hp`, `mana`, `experience`, `rolls`, or `bonus_talents` is refused (#2807). Rows are read by level, lowest first (`table_rows` sorts them; `abilities_to` takes them while their level is reached). A book without a class tree (fixtures) gives nothing and checks nothing. |
 | `world/character/skill_roll.rs` | The skill rolls (#230, `docs/dev/skills.md`): `roll_count`/`skill_roll` (the count's parts and a roll's dice, shared with the level-up screen, #543), `level_rolls`, `advance_skill` (`advance:SKILL`), `advance_auto` (`levelup:auto`'s rolls), `roll_skill` (the one roll both use), `mark_skill` (every mark added; the automatic roll at `[rolls] auto_at`, #1328, outside any `Due`). `World::due()` and `candidate()`. |
 | `world/character/experience.rs` | `grant_xp` scales every gain by `GrowthMods::xp_percent` and calls `level_up`; the dev `xp:N` (`grant_xp_dev`). |
 | `perception/view.rs`, `perception/truth.rs` | `due()`, `dues()` (every level's, for the level-up screen's sequence), `roll_count()`, `skill_roll(skill)` (the skill-roll step's numbers, #543), `bonus_trees()`, `own_talents()` (`OwnTalent`), `talents()` (`TalentView`: `held`, the needs with `met`, `openings`): what the level-up screen (`ui/level_up_screen.rs`), the Talents page (`ui/talents_screen.rs`), and the creation step (`ui/chargen_talents_screen.rs`) read (`docs/dev/screens.md`). |
-| `dump/` | layers `talents` (held, `Skill focus (stealth)`) and `progress` (dev: dues, `due level 3: 3 skill rolls, 1 talent`, `rolls a level 3 (class 2, race 1, intelligence 0, talents 0)`, `roll dice athletics 1d3, balance +2`, takeable ids with choices, discovered kills, `empathy broken rat`); JSON `talents`, `due` (`level`, `talents`, `rolls`) |
+| `dump/` | layers `talents` (held, `Skill focus (stealth)`) and `progress` (dev: dues, `due level 3: 3 skill rolls, 1 talent`, `rolls a level 3 (base 2, race 1, intelligence 0, talents 0)`, `roll dice athletics 1d3, balance +2`, takeable ids with choices, discovered kills, `empathy broken rat`); JSON `talents`, `due` (`level`, `talents`, `rolls`) |
 | `action/mod.rs` | `Talent { id, choice }` (`talent:hardy`, `talent:weapon_focus:long_blades`; ids keep their case), `Advance(skill)`, dev `LevelUpAuto` (`levelup:auto`), `GrantXp` (`xp:N`); all `Spent::NoTime` or refused. |
 | `rng.rs` | `Rng::levels(seed)`, the `levels` stream, kept in `WorldState::levels_rng: Option<Rng>` **from the first draw** (the stat checks of each level, `world/character/stat_training.rs`; skill rolls, `world/character/skill_roll.rs`), so runs that never drew hash as before. |
 | `xtask/src/wiki/talents.rs` | `talents-origins.md`, `talents-body.md`, `talents-fighting.md`, `talents-exploring.md`, `talents-mind.md` (the trees with the rules, by tree group: `PAGES`, each the table of a wiki page under Talents, #1668), `talents-by-system.md` (each system's talents, class abilities beside them); `effect_text`, the rule of one effect, shared with the class tables. |
@@ -436,7 +436,7 @@ class's; never two steps). Tests: `world/crafting/trade_tests.rs`,
 count = 2, trees = ["crafts"] }` (`ClassDef::creation_bonus`, `creation_trees`;
 `world/character/creation.rs::creation_bonus`) opens level 1's `Due` with `bonus: 2` beside
 `talents: creation_count` (`open_creation`), and `World::bonus_trees_at(1)` answers the class's
-creation trees (the level table's for every other level). The bonus machinery does the rest: a
+creation trees (no other level has bonus picks, #2807). The bonus machinery does the rest: a
 Crafts talent spends a bonus pick before an ordinary one (`learn`), `settle_due` drops a bonus
 pick no trade fits. `creation_offers` counts the bonus picks in what is left and offers the
 creation trees' talents alone while one is due (`creation_choices`, also what `take_random`
@@ -473,7 +473,7 @@ light ids after it). A run without talents content (fixtures) never has a pick d
 
 ## Tests
 
-`world/classes/class_active_tests.rs` (the adventurers' tables: abilities by level, bonus picks, every
+`world/classes/class_active_tests.rs` (the adventurers' tables: abilities by level, every
 passive's rule, the actives and their cooldowns, the holy gifts unanswered outside their bands, replays);
 `content/talent.rs` (loading, the well-formedness refusals, choices' options), `talent.rs`
 (summing, ranks per choice, serialization), `world/character/talent_arms_tests.rs` (the Weaponcraft and Guard hooks, the role need's words), `world/character/damage_talent_tests.rs` (Elemental ward and Crusher), `world/character/land_talent_tests.rs` (the Shadow and Wayfarer hooks), `world/character/talent_tests.rs` (dues and refusals,
@@ -518,20 +518,20 @@ Tests: `talent_wits_tests.rs` (each step's limit, penalty, price, and Defence; t
 
 The everyday folk (#246: aristocrat, commoner, craftsperson, merchant) have their tables: nine
 abilities each at 1, 6, 12, 18, 25, 32, 40, 50, 60 (34 class-tree talents, plus Riposte and
-Second wind, which their tables hand out), and bonus picks at 10, 20, 30, 45, 55; the
+Second wind, which their tables hand out); the
 craftsperson's table is its design's (#1415: Time served and Eye for the make at 1). The
 warrior, berserker, paladin, and ascetic (I1) have theirs, in `world/classes/class_active_tests.rs`; the
 ranger, thief, and bard (I2, #244) theirs, in `world/classes/class_rogue_tests.rs` (the kill tally and
 Favoured prey, every passive, Volley and Inspire, the abilities the thief's skills give,
 Vanishing act (#684), the thief's table without Trained wind (#1463), its Practised feint at 12, Spot and Listen, and ×7 at 60 (#2652), and a save holding a talent the content dropped); the priest, druid, wizard, and witch (I3, #245) theirs, in `world/magic/caster_tests.rs`. The I2 tables hand out two ordinary talents (Evasion,
 Lore; and the bard's Fast healer and the druid's Beast-friend, #790), so a creation pick
-or a bonus pick may already have taken one; the table then gives a talent pick in its place at
+or an ordinary pick may already have taken one; the table then gives a talent pick in its place at
 that level instead (`class::held_already`, counted into the
 level's `Due` by `level_up`, with the news "You know Second wind already: choose a talent in its
 place."; not on a restore, where a grown table only gives what is missing).
 `class_tests.rs::a_talent_already_picked_is_not_given_again_but_brings_a_pick_in_its_place`. The showcase's and the arena's own
 characters are thieves, the forest's and the world's rangers: their runs start with Sneak attack
-or Favoured prey. `world/classes/class_tests.rs` covers the grants, bonus picks,
+or Favoured prey. `world/classes/class_tests.rs` covers the grants, the same picks for every class to level 60 (#2807),
 restores, replays, and every hook; `content::class::tests` the table checks.
 
 A table row is `{ level = 25, talent = "x" }` (`ClassDef::abilities` holds `(level, talent)`;
@@ -543,8 +543,10 @@ pickable held. `class_rogue_tests.rs` covers the bard's Jack of all trades and M
 both, and a skill the content adds being taken up.
 
 Every class's table ends at 60, the curve's top (`data/experience.toml` `max_level`; the
-prestige classes that went past it were removed, #2174), and the bonus pick of a level and each
-`Due`'s bonus trees are the class's (`World::bonus_trees_at`).
+prestige classes that went past it were removed, #2174). No class brings picks of its own past
+creation (#2807: `bonus_talents`, the extra picks at 10, 20, 30, 45, 55 and the warrior's and
+thief's every sixth level, were removed with the classes' hit points, mana, experience, and
+rolls): every character gets the same picks, every `talent_every` levels and at creation.
 
 ## The trees so far
 

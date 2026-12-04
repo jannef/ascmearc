@@ -3,13 +3,9 @@ id = "warrior"
 name = "Warrior"
 description = "A trained fighter of the shield wall and the dueling ground: strong, steady, and well drilled."
 stats = { strength = "1d3+1", dexterity = 1, toughness = "1d3" }
-hp = 7
-mana = 1
-experience = 100
 skills = { athletics = "2d6+10", balance = "2d4+4", intimidate = "2d4+4", swim = "2d4+4" }
 known_for = ["athletics"]
 optional_skills = { heal = { chance = 15, dice = "2d4" }, metalcraft = { chance = 15, dice = "2d4" }, survival = { chance = 30, dice = "2d4" } }
-rolls = 2
 weapon_skills = { long_blades = 20 }
 styles = { sword_and_board = 10 }
 # Sword and shield, a jerkin of hardened leather and an iron helm, rations, and a soldier's pay.
@@ -21,8 +17,6 @@ kit = [
     "ration*2",
     "gold_coin*20",
 ]
-# Bonus talents from Weaponcraft and Guard, every sixth level from 4.
-bonus_talents = { levels = [4, 10, 16, 22, 28, 34, 46, 58], trees = ["weaponcraft", "guard"] }
 # The level table.
 abilities = [
     { level = 1, talent = "weapon_drill" },

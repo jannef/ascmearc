@@ -13,7 +13,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Adjustments are fixed numbers or dice. Races are mostly fixed numbers (their identity); classes roll their key stats and never lower one (#1800: no negative adjustment, no dice that can roll below zero). The player sees only the final scores; the creation screens and the wiki show the adjustments as written.
 - Potentials are hidden: a base plus the race's adjustment, never below the starting score. Classes, genders, and signs do not change them.
 - The race sets the player's eyes, size, hit points, mana, hunger, experience pace, starting skills and weapon skill values, and any racial gifts (natural armour, resistances, disease checks, eating rotten food, noticing in passing, light-blindness).
-- The class adjusts scores, gives hit points and mana, sets the experience pace, trains skills, gives weapon skill values and fighting styles, gives a starting kit, adds to the starting alignment, and through a level table gives class abilities and bonus talent picks.
+- The class adjusts scores, trains skills, gives weapon skill values and fighting styles, gives a starting kit, adds to the starting alignment, and through a level table gives class abilities. It gives no hit points, mana, experience pace, skill rolls, or talent picks past creation: those are the race's or everyone's alike (#2807).
 - Every roll of character creation draws from its own stream keyed by the choices, so one choice never moves another's rolls. The same seed, choices, name, and start date always make the same character.
 - **Balance is deliberately not a goal.** Some combinations are poor (a halfling commoner). Kits are unfair on purpose: the aristocrat sets out rich, the commoner with a stick, two turnips, and bread.
 - The starting kit is the class's kit, then the race's items (a lantern for races without darkvision; a race's everyday clothes where the class gave none), then a caster's few random spell scrolls.
@@ -109,7 +109,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Items and talents add to what a skill gives, never to its trained value. Concentration gives nothing untrained, whatever raises it.
 - Race and class train skills by dice at creation. Some class skills come only by chance, never re-rolled. Humans add one more class skill.
 - Marks: a meaningful use of a trained skill may earn a mark, from the training stream. Marks are a silent reservoir; they raise nothing by themselves.
-- Rolls: a value grows only by skill rolls. Each level gives rolls (by class, race, and Intelligence), spent on trained skills of the player's choice. Every other action is refused while rolls are unspent.
+- Rolls: a value grows only by skill rolls. Each level gives rolls (two for everyone, more by race and Intelligence), spent on trained skills of the player's choice. Every other action is refused while rolls are unspent.
 - A roll throws the die set by the skill's marks on the ladder, a step up for a skill the class is known for, +1 for any other class or race skill, then spends half the marks.
 - When a skill's marks pile high, it rolls by itself at once.
 - The level-up screen shows each skill's die and where it comes from. A roll is said in words ("Your stealth improves."), never the number.
@@ -168,7 +168,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Classes and their tables
 
-- Each class has a level table of class abilities (granted talents) and bonus picks from named trees.
+- Each class has a level table of class abilities (granted talents); its only bonus picks are at creation (the craftsperson's two trades).
 - Class abilities are given as the level comes and topped up on load, so a grown table reaches old saves. Nothing is ever taken away.
 - Everyday folk (aristocrat, commoner, craftsperson, merchant) have tables too, built around their trade: the aristocrat's Stipend (gold and finds put by each level, handed over by a servant in town), the merchant's Invest (a stake that grows or shrinks weekly with a business partner), the craftsperson's Patron (who commissions graded work and pays for it) and Maker's mark.
 - If the town helper dies, their service is lost for good.
