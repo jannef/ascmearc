@@ -467,7 +467,7 @@ Its power works while it is worn or wielded, identified or not:
   [Protection](combat.md#protection), with no limit. Any step, or anything else that moves you,
   takes it all away. While it adds at least 1, nothing pushes you from your cell: no knockback,
   no shove, no spell's push. You are told "You stand fast." And you are never caught
-  [flat-footed](sneak-attacks.md#caught-unawares) because you did not see the attacker coming:
+  [flat-footed](sneak-attacks.md#what-makes-a-sneak-attack) because you did not see the attacker coming:
   a sneak attack on you still multiplies its damage, but you keep your Dexterity and Dodge.
 - **Zone**: a missile weapon whose every shot, hit or miss, leaves the
   [Fume](magic.md#spell-fume) spell's smoke around the cell where the missile stops, for the
@@ -523,8 +523,8 @@ Its power works while it is worn or wielded, identified or not:
 - **Gather**: boots that get harder to hit the more you are missed. Every blow, shot, or thrown
   thing that misses you gives +1 Dodge, with no limit. The first one that hits, even one your
   armour soaks whole, loses it all. Spells, breath, blasts, and traps neither add to it nor
-  break it. It lasts between fights, but taking the boots off or being caught
-  [Surprised](status-list.md#status-surprised) loses it. The status bar shows "Gathered" and the
+  break it. It lasts between fights, but taking the boots off or a
+  [sneak attack](sneak-attacks.md) that lands on you loses it. The status bar shows "Gathered" and the
   count.
 - **Parley**: an amulet that lets you speak before the first blow. When a hostile thinking
   creature first notices you, it makes a [Willpower](stats.md#stat-willpower) check against 10 +

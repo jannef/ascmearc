@@ -24,9 +24,9 @@ and the words `start`/`end`/`dies`/`death`; `Healing { resting }`; `OnHit` on a 
 natural attack, `NaturalAttack::on_hit`; `Content::status`/`status_id`/`status_ids`/`healing`;
 optional file; `StatusId` is an index, in the fingerprint; `per_action` statuses, Staggered,
 Pinned, and Light-footed, ease by their sufferer's actions instead of time,
-`World::spend_actions`, docs/dev/weapon-abilities.md; Surprised too, docs/dev/surprise.md, whose
-`cost` is read through `World::status_cost`, and Stunned, the ascetic's Stunning strike's (#848);
-one that ends there pushes its `Event::Status` end). `flat_footed` (Surprised, Stunned) leaves
+`World::spend_actions`, docs/dev/weapon-abilities.md; Stunned too, the ascetic's Stunning
+strike's (#848); a `cost` is read through `World::status_cost`, `world/levels/footing.rs`;
+one that ends there pushes its `Event::Status` end). `flat_footed` (Stunned) leaves
 its sufferer flat-footed, read by the field through `Effects::flat_footed` and
 `World::off_guard` (docs/dev/surprise.md). `crate::status` holds one actor's
 effects (`Actor::effects: Effects`, at most one `Effect { status, severity, tick, wear, by }` per

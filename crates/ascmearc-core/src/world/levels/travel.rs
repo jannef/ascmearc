@@ -124,10 +124,12 @@ impl World {
         let level = self.state.current();
         let Some(&terrain) = level.terrain.get(to) else {
             if let Some(exit) = level.exit.clone() {
+                let size = (level.terrain.width(), level.terrain.height());
+                let left = super::edge_exit::side_left(size, to);
                 if !self.can_move() || self.held_at_edge() {
                     return Spent::Nothing;
                 }
-                return self.leave_by_edge(exit, events);
+                return self.leave_by_edge(exit, left, events);
             }
             self.say(msg::levels::CANNOT_GO_THAT_WAY);
             return Spent::Nothing;
@@ -229,6 +231,7 @@ impl World {
         // Slip away: a step out of reach, cheaper.
         let step = self.slipped(player, to, step) + self.tread_price(player, footing);
         let overworld = self.state.current().kind == LevelKind::Overworld;
+        self.step_keeps_edge_exit(dir, overworld);
         self.state.overworld_step = overworld.then_some(dir);
         if to == from {
             // Turned back with nowhere to go: the step's time, spent at the door.
@@ -281,13 +284,21 @@ impl World {
 
     /// Walks off the edge of an outdoor area (a local area, or a hand-made one an overworld
     /// location leads into), back to its overworld cell: like taking stairs. The quick leave
-    /// (`quick_leave.rs`) goes the same way.
-    pub(super) fn leave_by_edge(&mut self, exit: EdgeExit, events: &mut Vec<Event>) -> Spent {
+    /// (`quick_leave.rs`) goes the same way. `left` is the side walked off and the offset along
+    /// it, kept for arriving opposite (`edge_exit.rs`); none for the quick leave or a corner.
+    pub(super) fn leave_by_edge(
+        &mut self,
+        exit: EdgeExit,
+        left: Option<(Dir, i32)>,
+        events: &mut Vec<Event>,
+    ) -> Spent {
         let from = self.state.current_level.clone();
         if let Err(err) = self.travel(&exit.to, Some(exit.pos)) {
             self.say(Msg::new(msg::levels::CANNOT_LEAVE).role("error", Arg::text(err.to_string())) /* lang: error */);
             return Spent::Nothing;
         }
+        // After the level change's clear.
+        self.state.edge_exit = left;
         events.push(Event::LevelChanged { from, to: exit.to });
         let place = self.level_name(&self.state.current_level);
         self.say(Msg::new(msg::levels::RETURN_TO).role("place", place));
@@ -308,10 +319,13 @@ impl World {
             return false;
         }
         let from = self.state.current_level.clone();
-        let side = self.state.overworld_step.map(Dir::opposite);
+        let step = self.state.overworld_step;
+        let side = step.map(Dir::opposite);
+        let exit = self.state.edge_exit.take();
         let content = self.content.clone();
         let arrival = match self.visit(&id, Some(&from)) {
-            Ok(level) => side.and_then(|s| arrival(&level.terrain, &content, s)),
+            Ok(level) => (super::edge_exit::arrival_across(&content, level, exit, step))
+                .or_else(|| side.and_then(|s| arrival(&level.terrain, &content, s))),
             Err(err) => {
                 self.say(Msg::new(msg::levels::CANNOT_GO).role("error", Arg::text(err.to_string())) /* lang: error */);
                 return false;
@@ -439,6 +453,7 @@ impl World {
         self.state.overworld_step = None;
         // The gates of the marks of the run struck elsewhere open (`seal.rs`).
         self.open_struck_gates();
+        self.state.edge_exit = None;
         self.let_go(player, None);
         // The openings stay, the mark is left behind (`mark.rs`).
         self.unmark_on_travel();

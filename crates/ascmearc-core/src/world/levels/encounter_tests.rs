@@ -270,7 +270,7 @@ fn an_ambushing_party_is_unaware_and_owes_an_action() {
 }
 
 #[test]
-fn an_ambushed_player_is_surprised_at_most_once() {
+fn an_ambushed_player_is_struck_before_noticing_them_with_no_check() {
     let mut w = world(false);
     let turn = w.turn();
     let out = w.apply(&"meet:kobolds:ambushed".parse::<Action>().unwrap());
@@ -280,19 +280,24 @@ fn an_ambushed_player_is_surprised_at_most_once() {
         last(&w)
     );
     assert_eq!(w.state.current().kind, LevelKind::Outdoor);
+    let owed = w.content().meetings().expect("meetings").owed_turns;
     assert_eq!(
         w.turn(),
-        turn + 1,
-        "the party took the player's lost action"
+        turn + u64::from(owed),
+        "the party took the player's owed turns"
     );
-    let surprised = w.content.surprise().unwrap().status;
-    let begun = (out.events.iter())
-        .filter(|e| {
-            matches!(e, crate::action::Event::Status { actor, status, began: true }
-            if *actor == w.state.player && *status == surprised)
-        })
-        .count();
-    assert!(begun <= 1);
+    // No check and no status: what the party's attacks did aside, nothing begins on the player.
+    let flat = (out.events.iter()).any(|e| {
+        matches!(e, crate::action::Event::Status { actor, status, began: true }
+            if *actor == w.state.player && w.content.status(*status).flat_footed)
+    });
+    assert!(!flat);
+    let said = crate::test_support::texts(&w);
+    assert!(
+        said.iter()
+            .all(|t| !t.contains("surprise") && !t.contains("wits")),
+        "{said:?}"
+    );
     let player = w.state.player;
     for m in party(&w) {
         assert!(!w.unaware(player, m), "the player knows them all");
@@ -670,4 +675,41 @@ fn talking_past_replays_exactly() {
             .expect("the replay verifies");
         assert_eq!(verified.state_hash(), w.state_hash(), "seed {seed}");
     }
+}
+
+/// The player's lantern lit at night, and their party lookout against a kobold lead, the
+/// player visible or invisible (#2729).
+#[test]
+fn an_invisible_players_lantern_gives_them_away_to_no_party() {
+    let mut w = world(false);
+    while crate::daylight::phase(w.state.time) != crate::daylight::DayPhase::Night {
+        w.state.time += crate::time::Duration::seconds(3600);
+    }
+    let kobold = w.content.creature_id("kobold").expect("kobold");
+    assert!(w.content.has_eyes(kobold));
+    let checks = w.content.meetings().expect("rules").checks.clone();
+    let unlit = w.their_lookout(kobold).expect("a local area here");
+    w.apply(&Action::UseTool);
+    assert!(w.state.carried_light(w.content()).is_some(), "lit");
+    let lit = w.their_lookout(kobold).expect("a local area here");
+    // Visible: the lantern takes `light` off what the party needs, by eye.
+    assert_eq!(lit, (unlit.0, unlit.1 - checks.light));
+    // Invisible: the lantern sheds no light, and the kobold's eyes miss the player: the party
+    // keeps watch by ear alone (Willpower + Listen against the difficulty + stalk + rain).
+    let invisible = w.content.status_id("invisible").expect("invisible");
+    let def = w.content.status(invisible).clone();
+    w.player_mut().effects.add(invisible, &def, 50, None);
+    let lead = w.content.creature(kobold);
+    let ears = lead
+        .skills
+        .effect(&w.content, crate::skills::Effect::Hearing);
+    let edge = lead.stats.modifier(crate::stats::Stat::Willpower) + ears;
+    let stalk = (w.state.player()).skill_effect(&w.content, crate::skills::Effect::Stalk);
+    let by_ear = (edge, checks.difficulty + stalk);
+    assert_eq!(w.their_lookout(kobold), Some(by_ear));
+    // Lantern out too: the same.
+    w.apply(&Action::UseTool);
+    w.apply(&Action::UseTool);
+    assert_eq!(w.state.carried_light(w.content()), None, "out");
+    assert_eq!(w.their_lookout(kobold), Some(by_ear));
 }

@@ -27,7 +27,10 @@ impl World {
         if !self.can_move() {
             return Some(false);
         }
-        Some(!matches!(self.leave_by_edge(exit, events), Spent::Nothing))
+        Some(!matches!(
+            self.leave_by_edge(exit, None, events),
+            Spent::Nothing
+        ))
     }
 
     /// Whether a creature hostile to the player is on their level where they see it, or unseen

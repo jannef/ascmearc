@@ -409,7 +409,6 @@ fn builtin_skills_and_who_trains_them() {
             "handle_animal",
             "heal",
             "herbalism",
-            "initiative",
             "intimidate",
             "jewelcraft",
             "knowledge",
@@ -450,7 +449,6 @@ fn builtin_skills_and_who_trains_them() {
             "detect_traps",
             "disable_device",
             "escape_artist",
-            "initiative",
             "negotiation",
             "open_lock",
             "search",
@@ -466,7 +464,6 @@ fn builtin_skills_and_who_trains_them() {
             "athletics",
             "decipher_script",
             "handle_animal",
-            "initiative",
             "listen",
             "spellcraft",
             "spot",
@@ -1142,6 +1139,7 @@ fn vaults_are_validated() {
             "crystal_garden",
             "crystal_hollow",
             "drakes_hoard",
+            "dukes_hall",
             "foremans_cabin",
             "gnaegans_midden",
             "grundwyrgens_mere",
@@ -1732,4 +1730,26 @@ fn the_hub_has_still_ponds_and_running_rills() {
     assert!(rill.iter().all(|p| hub.flow.contains_key(p)));
     assert_eq!(hub.flow.len(), rill.len());
     assert!(hub.flow.values().any(|f| f.speed > 100), "a fast spring");
+}
+
+#[test]
+fn nothing_is_left_of_the_initiative_check_or_surprised() {
+    // The thief design's slice 2 (#2650): the check, its skill, its status, and its talents are
+    // gone, and no shipped file names them.
+    let content = builtin();
+    assert!(content.skill_id("initiative").is_none());
+    assert!(content.status_id("surprised").is_none());
+    for gone in ["wary", "cool_head", "hair_trigger"] {
+        assert!(
+            content.talents().iter().all(|(_, t)| t.id != gone),
+            "{gone}"
+        );
+    }
+    let files = ContentFiles::builtin();
+    for path in files.paths() {
+        let text = files.get(path).expect("listed");
+        for word in ["initiative", "surprised", "kept_wits", "startled_blow"] {
+            assert!(!text.contains(word), "{path} names {word}");
+        }
+    }
 }

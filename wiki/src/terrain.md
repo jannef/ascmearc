@@ -39,7 +39,7 @@ not come if it is:
 
 - [asleep](status-list.md#status-asleep), [held](status-list.md#status-held),
   [webbed](status-list.md#status-webbed), [pinned](status-list.md#status-pinned),
-  [stunned](status-list.md#status-stunned), [surprised](status-list.md#status-surprised), or
+  [stunned](status-list.md#status-stunned), or
   [frightened](status-list.md#status-frightened);
 - one that has not [noticed](skill-uses.md#being-noticed) you, or is otherwise unaware of you;
 - a [mimic](mimics.md), a creature that [lurks](creature-behaviour.md#what-they-do) and has not been hurt,

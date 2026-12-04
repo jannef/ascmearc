@@ -258,7 +258,11 @@ fn check(level: &LevelTemplate, depth: u32) -> Result<(), TestCaseError> {
     // player arrives; a room's floor is its effect's floor, and creatures do not patrol through
     // one they shun.
     let effects = content.room_effects();
-    prop_assert!(level.rooms.len() <= usize::from(effects.per_level));
+    // A hidden cave is made by its own step (`hidden_cave.rs`), not drawn.
+    let drawn = (level.rooms.iter())
+        .filter(|r| effects.get(r.effect).cave.is_none())
+        .count();
+    prop_assert!(drawn <= usize::from(effects.per_level));
     for (i, room) in level.rooms.iter().enumerate() {
         prop_assert!(room.is_valid_within(terrain.width(), terrain.height()));
         prop_assert!(level.rooms[..i].iter().all(|o| !o.overlaps(room)));
@@ -584,6 +588,9 @@ fn a_branch_with_flooded_rooms_only_makes_flooded_rooms_and_no_shops() {
             let id = format!("fixture_flooded:{depth}");
             let level = generate(&FIXTURE, ("showcase", seed), &id, None).expect("generates");
             assert!(level.shops.is_empty(), "seed {seed}: {id} has a shop");
+            // A hidden cave is made by its own step (`hidden_cave.rs`), not drawn.
+            let mut level = level;
+            (level.rooms).retain(|r| FIXTURE.room_effect(r.effect).cave.is_none());
             assert!(level.rooms.iter().all(|r| r.effect == flooded), "{id}");
             assert!(level.rooms.len() <= 3, "{id}: per_level");
             if !level.rooms.is_empty() {

@@ -240,9 +240,7 @@ fn exploit_comes_at_level_one_and_its_refusals_take_no_time_and_spend_nothing() 
 #[test]
 fn exploit_spends_every_opening_on_a_sneak_attack_whatever_the_foe_knows() {
     let mut w = thief();
-    let content = w.content().clone();
     let kobold = beside(&mut w, "kobold", 5000, Dir::E);
-    let surprised = content.status_id("surprised").expect("surprised");
     let mut hit = false;
     for n in (1..=5u16).cycle().take(40) {
         set(&mut w, n);
@@ -251,7 +249,6 @@ fn exploit_spends_every_opening_on_a_sneak_attack_whatever_the_foe_knows() {
         assert!(matches!(spent, Spent::Turn(_)), "used");
         assert_eq!(held(&w), Some(0), "every one spent, none built back");
         assert_eq!(w.state.player().mark, None, "the mark goes with the pool");
-        assert!(!w.state.actors[&kobold].effects.has(surprised));
         let words = match n {
             1 => "You strike at the opening.",
             2..=4 => "You press your openings.",

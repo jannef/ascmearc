@@ -1,0 +1,32 @@
+# Vault of the Ascmearc (docs/design/first-victory.md §8; #2715): the duke's hall at the top of
+# Heretogaburg, the seat of the dukes of Ascmearc. The great hall: his high seat on the dais under
+# the cold braziers, the long table of his household before it, and the dead of that household
+# still about him: two of his housecarls at the dais, a pale lady by the hearth. The last duke
+# sits in his seat with the ducal ring on him (data/creatures/last_duke.toml). Heretogaburg names
+# it for its last floor (`vaults` in its `[[dungeon.levels]]`), so it is stamped there and
+# nowhere else, and he (unique) is met only there.
+name = "Duke's hall"
+map = '''
+#####################
+#b.......aDa.......b#
+#...................#
+#...h...........h...#
+#...................#
+#...TTTTTTTTTTTTT...#
+#...................#
+#b........l........b#
+##########+##########
+'''
+
+[legend]
+# The last duke in his high seat: he wakes to what he sees or hears.
+"D" = { terrain = "floor", creature = "last_duke" }
+# His housecarls, risen with him.
+"h" = { terrain = "floor", creature = "draugr_lord" }
+# The pale lady by the hearth.
+"l" = { terrain = "floor", creature = "white_lady" }
+# The cold braziers in the hall's corners, and the two by his seat.
+"b" = "brazier"
+"a" = "brazier"
+# The household's long table.
+"T" = "table"

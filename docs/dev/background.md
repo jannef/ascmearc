@@ -234,8 +234,9 @@ epilogue: the same machinery a second time.
 - **Retold** by `background::epilogue_lines` (and `retold_epilogue`, `retell_epilogue`): each a
   line of data `epilogue:<scope>.<line>`, its slot words the opening story's as its last chapter
   left them (`Words`, the walk `lines` makes). Finnish in `assets/lang/fi/data/epilogue.toml`.
-- **Shown**: `PerceptionView::epilogue()` (paragraphs, as `story()`), for the end screen (#2711)
-  to set as the story screen does; the `story` dump layer after the story, JSON `epilogue` and
+- **Shown**: `PerceptionView::epilogue()` (paragraphs, as `story()`), on the end screen
+  (`ui/ending_screen.rs`, `docs/dev/screens.md` "Leaving by an ending"), set as the story screen
+  sets them; the `story` dump layer after the story, JSON `epilogue` and
   `ending.told`.
 - **Content**: the showcase's `crossing` (a line per cart-road ending) and `remembered` (Master
   Brasswright slain, the Mynster's tithe, an orphan's, and a plain line with `{home}`); the

@@ -8,7 +8,15 @@
 //! the oldest death first: the churchyard's places in row order, then the first crypt's, the
 //! second's, and so on down the chain. A place filled becomes its grave terrain, cut with the
 //! level's `epitaph`; a level whose places are all filled opens its way down to the next. The
-//! fixed graves (the legend's `epitaph`) are cut whatever the graveyard holds. No draw: the
+//! fixed graves (the legend's `epitaph`) are cut whatever the graveyard holds.
+//!
+//! The departed (those who left by an ending that was a loss, `graveyard.rs`) stand on the
+//! plinths (the places whose terrain `holds = "departed"`) as the dead lie in the graves: the
+//! oldest first, in row order, down the chain; those past the last plinth are not shown. A
+//! plinth filled becomes its statue terrain, cut with one of the level's `departed_epitaphs`
+//! (the n-th over the chain, the oldest first, takes line n modulo their count). A plinth never
+//! opens the way down: only the dead do. A departed whose row this content lacks, or whose row
+//! is a victory, stands nowhere. No draw: the
 //! same graveyard always lays the same dead in the same places. What is cut is kept by its key,
 //! a line of data (`data_line::grave`, `burial_epitaph`) or `fixtures.epitaph`, so a save's
 //! graves read in any language; who the dead were and how they died are the graveyard's text.
@@ -18,16 +26,16 @@
 //! ([`LevelState::unburied`]): the places empty, the way down closed. So a replay verifies under
 //! any graveyard, unless it steps on or takes an opened way down. Saves keep them.
 
-use crate::content::{Burial, Content, data_line};
+use crate::content::{Burial, Content, EndingDef, EndingOutcome, data_line};
 use crate::lang::{Arg, Msg};
 use crate::msg;
-use crate::world::{Fallen, LevelState, WorldState};
+use crate::world::{Departed, Fallen, LevelState, WorldState};
 use std::borrow::Cow;
 
-/// Lays the run's dead in level `id`'s burial ground, as the module docs say; a level without
+/// Lays the run's dead and the departed in level `id`'s burial ground, as the module docs say; a level without
 /// one is left as it is.
 pub(in crate::world) fn bury(state: &mut WorldState, content: &Content, id: &str) {
-    let Some((above, burial)) = content.burial_of(id) else {
+    let Some(((above, departed_above), burial)) = content.burial_of(id) else {
         return;
     };
     let Some(level) = state.levels.get_mut(id) else {
@@ -37,7 +45,7 @@ pub(in crate::world) fn bury(state: &mut WorldState, content: &Content, id: &str
     level.graves = (burial.epitaphs.iter())
         .map(|(&p, (glyph, _))| (p, Arg::said(data_line::grave(id, *glyph))))
         .collect();
-    let dead: Vec<&Fallen> = (state.graveyard.iter().rev())
+    let dead: Vec<&Fallen> = (state.graveyard.fallen.iter().rev())
         .filter(|f| !f.petrified)
         .collect();
     let theirs = dead.iter().skip(above).take(burial.places.len());
@@ -48,6 +56,21 @@ pub(in crate::world) fn bury(state: &mut WorldState, content: &Content, id: &str
         };
         change(level, p, grave);
         level.graves.insert(p, words(content, id, burial, fallen));
+    }
+    let departed: Vec<(&Departed, &EndingDef)> = (state.graveyard.departed.iter().rev())
+        .filter_map(|d| Some((d, content.ending(&d.ending)?)))
+        .filter(|(_, row)| row.outcome == EndingOutcome::Loss)
+        .collect();
+    let theirs = (departed.iter().enumerate())
+        .skip(departed_above)
+        .take(burial.plinths.len());
+    for (&p, (n, &(departed, row))) in burial.plinths.iter().zip(theirs) {
+        let Some(statue) = content.terrain(level.terrain[p]).burial else {
+            continue;
+        };
+        change(level, p, statue);
+        let words = departed_words(content, (id, burial), n, departed, row);
+        level.graves.insert(p, words);
     }
     if dead.len() >= above + burial.places.len()
         && let Some(link) = burial.opened()
@@ -91,6 +114,29 @@ impl LevelState {
         unbury(&mut level);
         Cow::Owned(level)
     }
+}
+
+/// The `n`-th of the departed over the chain (the oldest first) in the words of level `id`'s
+/// `burial`: "Here stands Brakka the dwarf warrior, who left the showcase by the cart road,
+/// empty-handed."
+fn departed_words(
+    content: &Content,
+    (id, burial): (&str, &Burial),
+    n: usize,
+    departed: &Departed,
+    row: &EndingDef,
+) -> Arg {
+    let line = n % burial.departed_epitaphs.len().max(1);
+    let mut chars = departed.record.chars();
+    let ending: Arg = match chars.next() {
+        // lang: record the ending's record as the app rendered it in the language shown
+        // (`GraveyardStore::departed`), its first letter lower-cased for the middle of a sentence
+        Some(first) => Arg::text(first.to_lowercase().chain(chars).collect::<String>()),
+        None => Arg::said(row.line("record")),
+    };
+    Arg::said(data_line::departed_epitaph(id, line))
+        .with("name", departed.grave_name(content))
+        .with("ending", ending)
 }
 
 /// One of the run's dead in the words of level `id`'s `burial`: "Here lies Brakka the dwarf

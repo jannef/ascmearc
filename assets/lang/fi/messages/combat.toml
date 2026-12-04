@@ -59,7 +59,6 @@ frenzy_needs_rage = { text = "Vain raivo tuo hurmoksen.", of = "259871" }
 heat_leaves_unmarked = { text = "Kuumuus ei jätä jälkeä {what:ill}.", of = "49fb36" }
 heat_scorches = { text = "Kuumuus kärventää {what:par}.", of = "e0ec8c" }
 in_the_way = { text = "Jokin on tiellä.", of = "ce360b" }
-keep_wits = { text = "Pidät pääsi kylmänä.", of = "2dc11a" }
 # `what`: the player's weapon, knocked away by `who`, a total object (`acc`: "tikarin", "nuolet").
 knocked_from_hand = { text = "{who:Nom} lyö {what:acc} kädestäsi!", of = "39bd8a" }
 lands_beside_you = { text = "Se putoaa viereesi.", of = "b4044b" }
@@ -117,7 +116,6 @@ verb_shoot = { text = "ammut", of = "1596c4" }
 verb_shoots = { text = "ampuu", of = "fb2639" }
 where = { text = "Mihin?", of = "76a927" }
 which_way = { text = "Mihin suuntaan?", of = "bd07cf" }
-whirls = { text = "{who:Nom} pyörähtää sinua kohti.", of = "1ec9f2" }
 you_die = { text = "Kuolet...", of = "d1e389" }
 
 [attacks]

@@ -40,9 +40,6 @@ pub enum OffenceEffect {
     /// Its attacks with its best weapon skill (the highest rank it holds, ties all counting)
     /// threaten a critical this many natural points lower (Tempered).
     BestSkillThreat { value: i32 },
-    /// An initiative check it makes against a hostile attacker beside it is answered with a
-    /// free blow at once (Hair trigger; `Cue::Startled`, `world/combat/free_blow.rs`).
-    StartledBlow,
     /// A free blow the actor is given; `one_in` (the gatekeeper's only)
     /// makes it a chance: one in that many, scaled by the stance's `gatekeeper` percent.
     FreeBlow {
@@ -221,7 +218,7 @@ impl WayAttacks {
 impl OffenceEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`OffenceEffect`]).
-    pub const KINDS: [&'static str; 34] = [
+    pub const KINDS: [&'static str; 33] = [
         "ability_ranks",
         "attack_price_percent",
         "best_skill_threat",
@@ -240,7 +237,6 @@ impl OffenceEffect {
         "off_hand_damage",
         "penetration",
         "reroll_fumble",
-        "startled_blow",
         "status_damage",
         "streak",
         "sworn_foe",
@@ -280,9 +276,6 @@ pub struct OffenceMods {
     /// How many natural points lower its attacks with its best weapon skill threaten a
     /// critical (Tempered).
     pub best_skill_threat: i32,
-    /// An initiative check it makes against a hostile attacker beside it strikes back (Hair
-    /// trigger).
-    pub startled_blow: bool,
     /// The free blows its talents switch on.
     pub free_blows: FreeBlows,
     /// The gatekeeper's blow by chance, one in this many (Gatekeeper; the stance scales it,
@@ -368,7 +361,6 @@ impl OffenceMods {
             }
             OffenceEffect::OffHandDamage { value } => self.off_hand_damage += value,
             OffenceEffect::BestSkillThreat { value } => self.best_skill_threat += value,
-            OffenceEffect::StartledBlow => self.startled_blow = true,
             OffenceEffect::FreeBlow { trigger, one_in } => {
                 use crate::content::FreeBlowTrigger as T;
                 match trigger {

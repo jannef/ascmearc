@@ -28,8 +28,11 @@ note = { text = "Paljaaseen kallioon hakatut portaat vievät alas. Kulunutta tek
 [ascmearc.legend.D]
 note = { text = "Vuoren juureen hakatut pienet, siistit portaat vievät alas. Ovenpalkkiin on upotettu jalokivi, liian korkealle, jotta siihen ulottuisi.", of = "c8c50e" }
 
+[ascmearc.legend.K]
+note = { text = "Ascmearcin herttuoiden linna. Yksikään lippu ei ole liehunut sen yllä miesmuistiin.", of = "903e10" }
+
 [ascmearc.legend.P]
-note = { text = "Tie, jota tulit; lumi on sulkenut sen takanasi.", of = "8a352d" }
+note = { text = "Tie, jota tulit, ja tie pois. Sillä on lunta, mutta sen yli pääsee.", of = "440dec" }
 
 # Holtwīc.
 [holtwic]

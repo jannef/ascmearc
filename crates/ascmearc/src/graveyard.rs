@@ -371,6 +371,23 @@ impl GraveyardStore {
             .collect()
     }
 
+    /// The departed whose ending was a loss ([`losses`]), the most recent first, as the core
+    /// stands them on a burial ground's plinths (`World::set_graveyard`), each with the row's
+    /// `record` in the language shown.
+    pub fn departed(&self, content: &Content) -> Vec<ascmearc_core::world::Departed> {
+        (losses(self.read_departed(), content).into_iter())
+            .map(|d| ascmearc_core::world::Departed {
+                record: (content.ending(&d.ending))
+                    .map(|row| crate::ui::text::data_line(row.line("record")))
+                    .unwrap_or_default(),
+                name: d.name,
+                race: d.race,
+                class: d.class,
+                ending: d.ending,
+            })
+            .collect()
+    }
+
     /// Appends `fallen` to the file (module docs). `Ok(false)` where there is no graveyard.
     pub fn remember(&self, fallen: &Fallen) -> Result<bool, String> {
         self.append(&fallen.to_text())

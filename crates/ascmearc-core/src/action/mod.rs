@@ -884,10 +884,10 @@ pub enum Event {
 pub enum Caught {
     /// Asleep: "the sleeping kobold".
     Asleep,
-    /// Awake but unaware of the player, and Surprised by it (it failed its initiative check),
-    /// or a disguised mimic: "the unsuspecting kobold".
+    /// Awake but unaware of the player (aware of them after it), or a disguised mimic: "the
+    /// unsuspecting kobold".
     Unaware,
-    /// Already suffering this flat-footed status (Surprised, Stunned), said by the status's
+    /// Already suffering this flat-footed status (Stunned), said by the status's
     /// `seen` word: "the stunned kobold".
     OffGuard(StatusId),
 }

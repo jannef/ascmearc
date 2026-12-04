@@ -79,7 +79,9 @@ fn spread(i: usize) -> i32 {
 
 impl World {
     /// Opens the area `opening` names and places everyone (module docs), then perceives; an
-    /// ambushed player is startled by the lead and owes one action, which the party takes.
+    /// ambushed player owes `[ambush] owed_turns` turns, which the party takes before the player
+    /// has noticed them: each member's first attack in them finds the player unaware, a sneak
+    /// attack with no check, and makes the player aware of that member (`surprise.rs`).
     pub(super) fn open_encounter(&mut self, opening: Opening, events: &mut Vec<Event>) {
         let content = self.content.clone();
         let Some(rules) = content.meetings() else {
@@ -264,19 +266,29 @@ impl World {
                 }
                 How::Hail | How::Hunt => {}
             }
-            // The player knows they are there, seen or not.
-            x.mind.noticed = Some(turn);
+            // The player knows they are there, seen or not; ambushed, not until they strike.
+            if how != How::Ambushed {
+                x.mind.noticed = Some(turn);
+            }
+        }
+        // Ambushed, the player owes `owed_turns` turns, which the party takes before the player
+        // has looked about (`surprise.rs::player_unaware`): long enough for every member to close
+        // and strike once, each first attack a sneak attack.
+        if how == How::Ambushed {
+            for _ in 0..rules.owed_turns {
+                if self.state.death.is_some() {
+                    break;
+                }
+                self.run_turn(debt, events);
+            }
+            // Struck, the player knows they are all there, seen or not.
+            let turn = self.state.turn;
+            for m in &members {
+                if let Some(x) = self.state.actors.get_mut(m) {
+                    x.mind.noticed = Some(turn);
+                }
+            }
         }
         self.perceive(events);
-        if how == How::Ambushed {
-            if let Some(&lead) = members.first() {
-                self.startle(self.state.player, Some(lead), events);
-            }
-            // The player owes one action: the party takes it.
-            if self.state.death.is_none() {
-                self.run_turn(debt, events);
-                self.perceive(events);
-            }
-        }
     }
 }

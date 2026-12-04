@@ -25,7 +25,7 @@ expression: shown
 │ Lv  Level         1                                                                              │
 │ XP  Experience    0 / 147                                                                        │
 │     Talents       9                                                                              │
-│ HP  Hit points    14/14   MP  Mana       13/13                                                   │
+│ HP  Hit points    14/14   MP  Mana       14/14                                                   │
 │ Dv  Defence       11      Pv  Protection  0                                                      │
 │     Stance        Neutral                                                                        │
 │     Alignment     Callous                                                                        │
@@ -41,4 +41,4 @@ expression: shown
 │ @ or Esc close   A skills                                                                        │
 └─ 1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Weap · 6 Mag · 7 Qst · 8 Tal · 9 Story ──────────────────────┘
 
- The Hub  HP 14/14  MP 13/13  Lv 1  Dandy: unhurt  08:00                                 ? controls
+ The Hub  HP 14/14  MP 14/14  Lv 1  Dandy: unhurt  08:00                                 ? controls

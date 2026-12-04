@@ -407,6 +407,9 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
   opens (its record made at the start: its `<` climbs out to the hub).
 - `shrine`: before three altars, hallowed, old, and unhallowed, to pray at; south, three named
   for the Mynster, the Hearth, and the Howl, between a good and an evil shrine.
+- `mausoleum`: in a stone house of twelve plinths and four grave plots (its own burial chain):
+  the departed of `--departed` stand on the plinths, the dead of `--fallen` lie in the plots
+  (docs/dev/graves.md).
 - `forge`: beside a forge's anvil with arms and armour to temper.
 - `spring`: below a cave room with a healing spring to drink at.
 - `glow`: in a hall of peaceful kobolds already buffed and hexed, knowing every buff and hex
@@ -601,6 +604,7 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
 | Create a replay | `... replay --create --scenario showcase --actions "move:N wait" -o runs/x.json` |
 | Verify a replay | `... replay --verify runs/x.json` (exit 1 and first diverging step on mismatch) |
 | Preview a generated level | `... gen --level depths:3 --seed ascmearc` |
+| A local area with ports of your own | `... gen --level local:25,20 --edge "E:way@17,W:road@30"` |
 | Dump the whole content | `... content > content.txt` |
 | One line per generated level | `... sweep [--seeds 3] [--branches depths,fyrdelf] [--endless-depth 6] [--areas 0] [--talents treasure_hunter]` |
 | How long generation takes | `... sweep --time [--seeds 3] [--areas 300]` (build with `--release` for the targets' numbers) |
@@ -611,7 +615,10 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
   talents; a dwarf names their free Sworn foe among them), and `--fallen Brakka:dwarf:stone,Tamsin:elf:bard` (gives the run the graveyard's
   dead, the most recent first, `NAME:RACE[:CLASS][:stone]`, `:stone` the petrified: statues are
   named from the petrified, the rest laid in Līctūn's graves and crypts; out of the state hash;
-  docs/dev/saves.md "The graveyard", docs/dev/graves.md).
+  docs/dev/saves.md "The graveyard", docs/dev/graves.md), and `--departed
+  Osk:halfling:rogue:the_cart_road` (those who left by an ending, the most recent first,
+  `NAME:RACE:CLASS:ENDING`: those whose row is a loss stand on burial grounds' plinths, with the
+  row's `record` in English; out of the state hash).
 - `dump --lang CODE` says the logged words (the `messages` layer, the `quests` layer, and the
   JSON's `messages`, `quests`, and `parting`'s `who`) in that language, English for what it
   lacks; English by default, so the snapshots are English. A code the content lacks is an error.
@@ -623,7 +630,14 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
   and opening), and a floor with seals one `seal N:` line per gate in the order they open: its
   mark, its cell with the side it opens from, and its stone (`--level grundleas:5 --campaign
   ascmearc`). It previews local areas of a campaign's overworld too, `--level
-  local:49,23`, `--campaign showcase` the default.
+  local:49,23`, `--campaign showcase` the default, with a `port SIDE KIND at OFFSET` line per
+  port (`mapgen/local/ports.rs`: where a road or a way crosses that side, the offset of its first
+  cell from the side's west or north end). `--edge "E:way@17,W:road@30"` replaces the routers'
+  ports on the sides it names (comma-separated `SIDE:KIND@OFFSET`; a side N, E, S, or W, a kind
+  `road` or `way`; the other sides keep theirs), to see how a square joins ports it is given.
+  Squares side by side, as one map: `ASCMEARC_AROUND=25,20 cargo test -p ascmearc-core --lib
+  print_areas -- --ignored --nocapture` prints the 3×3 block of squares around a cell
+  (docs/dev/overworld.md "Tune by eye").
 - **Probes** (#2274): `content`, `sweep`, and `loot` print stable text (ground truth, dev
   only) to diff between `main` and a branch instead of writing a throwaway test; the same
   content and arguments always print the same bytes. `content` prints the loaded content's

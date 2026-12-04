@@ -10,6 +10,7 @@ cfg_if! {
         mod deep_gnome_tests;
         mod drytorr_folk_tests;
         mod drytorr_tests;
+        mod ducal_ring_tests;
         mod druid_quest_tests;
         mod gnome_letter_tests;
         mod hellegeat_tests;

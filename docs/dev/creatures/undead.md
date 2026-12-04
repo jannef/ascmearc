@@ -72,7 +72,7 @@ toughness); the spirits' wall Defence is 2 + level ÷ 10 (6 to 7). The ghoul kin
 and the hound's are written in their files.
 
 The sluagh, the host falling out of the night on the unwary, sneak-attacks as everyone does
-(#686), with `initiative = 60`. It has no vitals (incorporeal), so a sneak attack on it is one
+(#686). It has no vitals (incorporeal), so a sneak attack on it is one
 less. `bestiary_tests::the_surprise_creatures_carry_their_craft_and_some_lurk` checks the numbers.
 
 ## Batch 6 (#389, levels 56–70)

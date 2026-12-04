@@ -101,7 +101,7 @@ cases! {
         keys: Some("<"),
         ..BASE
     },
-    // The end screen of a victory, with its coda (§5.5).
+    // The end screen of a victory, with its epilogue (§7) and its coda (§5.5).
     ending_screen: Case {
         name: "ending-screen",
         scenario: "quarry",
@@ -115,6 +115,15 @@ cases! {
         scenario: "quarry",
         actions: "move:W move:W*4 depart",
         graveyard: Some(""),
+        ..BASE
+    },
+    // At the smallest console the rows under the heading scroll (#2744).
+    ending_screen_short: Case {
+        name: "ending-screen-short",
+        scenario: "quarry",
+        actions: "move:W pickup move:W*4 depart",
+        graveyard: Some(""),
+        size: (80, 25),
         ..BASE
     },
 }

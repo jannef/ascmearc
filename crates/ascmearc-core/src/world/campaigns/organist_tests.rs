@@ -203,13 +203,13 @@ fn the_organ_stops_when_the_organist_leaves_his_post_or_his_routine() {
 
 #[test]
 fn the_organ_stops_while_the_organist_cannot_act() {
-    // Asleep, flat-footed (Stunned, Surprised), or held where he stands (Held, Webbed,
+    // Asleep, flat-footed (Stunned), or held where he stands (Held, Webbed,
     // Pinned): he cannot play (#2489). Free of it, he plays again.
     let mut world = town();
     put_player(&mut world, INSIDE);
     let id = organist(&world);
     let content = world.content().clone();
-    for name in ["asleep", "stunned", "surprised", "held", "webbed", "pinned"] {
+    for name in ["asleep", "stunned", "held", "webbed", "pinned"] {
         let status = content.status_id(name).expect("a status");
         let actor = world.state.actors.get_mut(&id).expect("organist");
         actor.effects.add(status, content.status(status), 1, None);
