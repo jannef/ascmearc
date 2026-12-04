@@ -18,9 +18,9 @@ pub const MAX_XP: u32 = 100_000;
 const MAX_PARAM: u32 = 100_000;
 /// What a race's `experience` may be, in percent of the XP a level needs.
 pub const FACTORS: RangeInclusive<u16> = 50..=200;
-/// The most a character's factor can scale a threshold: both factors at their highest, 400 %.
-/// The curve's last threshold must fit a `u32` this many times over.
-const MAX_SCALE: u64 = 4;
+/// The most a character's factor can scale a threshold: the race's at its highest, 200 % (a
+/// class has none, #2807). The curve's last threshold must fit a `u32` this many times over.
+const MAX_SCALE: u64 = (*FACTORS.end() as u64).div_ceil(100);
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -769,10 +769,15 @@ mod tests {
             assert_ne!(text, SHIPPED, "{from} is in the file");
             assert!(Experience::parse("x", &text).is_err(), "{to}");
         }
-        // A curve too steep to count at the top is refused, not wrapped.
+        // A curve too steep to count at the top is refused, not wrapped (scaled by 2, not 2/3:
+        // at 2/3 it fits the half of the counter a race's 200 % leaves since #2807).
         let steep = SHIPPED
             .replace("max_level = 60", "max_level = 100")
-            .replace("plateau = 213", "plateau = 100000");
+            .replace("plateau = 213", "plateau = 100000")
+            .replace(
+                "scale = { times = 2, over = 3 }",
+                "scale = { times = 2, over = 1 }",
+            );
         assert!(Experience::parse("x", &steep).is_err());
         // Without a scale the curve is unscaled: level 2 at the discount, 38.35 × 20 × 25 %.
         let unscaled = SHIPPED.replace("scale = { times = 2, over = 3 }\n", "");
@@ -781,6 +786,27 @@ mod tests {
         assert_eq!(
             (unscaled.threshold(2), unscaled.threshold(60)),
             (192, 2_845_856)
+        );
+    }
+
+    /// The load check leaves room for the steepest factor, a race's 200 % (#2807: a class has
+    /// none), and no more: a curve whose top is above a quarter of what the counter holds but
+    /// within half of it is accepted, and the steepest character still counts it.
+    #[test]
+    fn a_curve_is_checked_against_the_races_steepest_factor_alone() {
+        let text = SHIPPED.replace(
+            "scale = { times = 2, over = 3 }",
+            "scale = { times = 500, over = 1 }",
+        );
+        assert_ne!(text, SHIPPED, "the scale is in the file");
+        let steep = Experience::parse("x", &text).expect("fits the steepest factor");
+        let top = steep.threshold(60);
+        assert!(top > u32::MAX / 4 && top <= u32::MAX / 2, "{top}");
+        let steepest = factor(*FACTORS.end());
+        assert_eq!(steep.level_for(u32::MAX, steepest), 60);
+        assert_eq!(
+            u64::from(steep.threshold_for(60, steepest)),
+            2 * u64::from(top)
         );
     }
 
