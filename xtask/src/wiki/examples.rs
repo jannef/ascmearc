@@ -107,13 +107,13 @@ fn combat_a_dwarf_warrior_against_a_kobold() {
     let st_mod = stats::modifier(i32::from(strength));
     let skills = content.weapon_skills();
     let blades = skills.id("long_blades").expect("long blades");
-    let rank = view.own_weapon_skills().rank(blades);
-    let benefit = skills.benefit(blades, rank);
+    let value = view.own_weapon_skills().value(blades);
+    let benefit = skills.benefit(blades, value);
     let sword = content.object(content.object_id("long_sword").expect("long sword"));
     let weapon = sword.attack.as_ref().expect("a weapon");
     says(
         &block,
-        &format!("has Strength {strength} and rank {rank} in Long blades"),
+        &format!("has Strength {strength} and {value} in Long blades"),
     );
     says(
         &block,
@@ -140,7 +140,7 @@ fn combat_a_dwarf_warrior_against_a_kobold() {
     );
     says(
         &block,
-        &format!("{} for rank {rank} in Long blades", signed(benefit.to_hit)),
+        &format!("{} for {value} in Long blades", signed(benefit.to_hit)),
     );
     says(&block, &format!("**{}**", signed(blow.to_hit)));
     says(
@@ -201,7 +201,7 @@ fn combat_a_dwarf_warrior_against_a_kobold() {
     says(
         &block,
         &format!(
-            "{weapon_dice}, {} for Strength, {} for her rank: **{} to {}**",
+            "{weapon_dice}, {} for Strength, {} for her skill: **{} to {}**",
             signed(st_mod),
             signed(benefit.damage),
             damage.min(),

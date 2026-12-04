@@ -24,7 +24,7 @@ weight = 28000
 size = "small"
 stats = { strength = 10, dexterity = 14, toughness = 7, intelligence = 8, willpower = 8, presence = 6 }
 on_eat = { message = "This goblin meat is rank!", vomit = 40 }
-weapon_skills = { bows = 1, maces = 1 }
+weapon_skills = { bows = 10, maces = 10 }
 racial_weapon = "short_bow"
 [[creature.gear]]
 chance = 95

@@ -5,6 +5,6 @@ id = "tempered"
 name = "Tempered"
 tree = "stars"
 description = "Tempered like good steel: with the weapon skill you know best, criticals come more often."
-needs = { element = "metal", any_weapon_skill = { roles = ["melee", "unarmed", "launcher", "thrown"], rank = 5 } }
+needs = { element = "metal", any_weapon_skill = { roles = ["melee", "unarmed", "launcher", "thrown"], value = 50 } }
 effects = [{ kind = "best_skill_threat", value = 1 }]
 systems = ["combat", "weapon_skills"]

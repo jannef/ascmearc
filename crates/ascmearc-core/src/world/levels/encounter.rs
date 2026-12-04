@@ -930,7 +930,7 @@ impl World {
                 | A::GrantXp(_)
                 | A::SetPiety(_)
                 | A::Profess(_)
-                | A::SetRank { .. }
+                | A::SetWeaponValue { .. }
                 | A::Effect { .. }
         );
         if free {

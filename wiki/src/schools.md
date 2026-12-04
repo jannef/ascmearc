@@ -29,7 +29,7 @@ Open any info page and press `6`, or `Tab` to it. It has no key of its own in pl
 column, which scrolls (↑↓) when the window is too small for it. From the top, it shows:
 
 - your [mana](mana.md#how-much-mana-you-have), as the status bar does;
-- the [caster styles](#caster-styles), each with your rank and a faint bar of your marks toward the
+- the [caster styles](#caster-styles), each with your value and a faint bar of your marks toward the
   next, with a `•` on Battle caster while your armour hinders casting ("• the style you cast in
   now"). They are shown to anyone who knows a spell or has trained a caster style;
 - every spell you know, by level then name, with its [rank](learning-spells.md#spell-ranks) and the roll it
@@ -56,8 +56,8 @@ of its own:
 
 Every spell you cast with your own [mana](mana.md#how-much-mana-you-have) trains the style it was cast in,
 whether it lands or not, just as every blow trains its style. It earns **marks** toward the next
-rank: more when it lands, more against a strong foe, and fewer as your rank rises. When you have
-enough marks you gain a rank.
+rise: more when it lands, more against a strong foe, and fewer as your value rises. When you have
+enough marks the value rises by 10.
 
 A spell **lands** when it does what it is for: harm to someone, a hex that takes hold, a heal of a
 hit point or more, a buff on you, a cure, an item identified.
@@ -76,15 +76,15 @@ is the item's.
 
 - **[Sniper](#style-sniper)**: a ray or a bolt that rolls to hit, out of such armour. It hits more
   often, and better still against a target five cells away or more, where its
-  [critical range](combat.md#criticals) is wider too. From rank 5 these spells reach a cell
-  farther, and from rank 9 two.
+  [critical range](combat.md#criticals) is wider too. From 50 these spells reach a cell
+  farther, and from 90 two.
 - **[Toucher](#style-toucher)**: a touch that rolls to hit, out of such armour. It hits more often,
-  its critical range is wider, and its criticals roll the damage up to twice more. From rank 4 it
-  does a point more harm, pressed home; from rank 7 two, and at rank 10 three.
+  its critical range is wider, and its criticals roll the damage up to twice more. From 40 it
+  does a point more harm, pressed home; from 70 two, and at 100 three.
 - **[Battle caster](#style-battle-caster)**: any spell cast while you wear armour that makes spells
   cost more (mail, plate, a great helm, a large shield), a buff on yourself as much as a bolt at a
   foe. Its spells that roll to hit hit more often, and it shrinks your armour's extra mana cost for
-  **every** spell you cast. From rank 4, a spell that lands wards you with a point of
+  **every** spell you cast. From 40, a spell that lands wards you with a point of
   [Defence](combat.md#defence) until your next action
   (*[Spell guard](#style-ability-spell-guard)*). A *Mage-wrought* piece eased so far that it makes
   spells cost no more does not count as such armour: in it you cast as a Sniper or a Toucher.
@@ -100,13 +100,13 @@ that way.
 The [Magic page](#the-magic-page) marks Battle caster as the style you cast in while you wear
 such armour. Sniper and Toucher depend on the spell, so it never marks them.
 
-What each rank gives, exactly: *To hit far away* and *Critical range far away* count from five
+What each value gives, exactly: *To hit far away* and *Critical range far away* count from five
 cells. *Reach* is cells farther (a range). *Every roll* is a point on the roll. *Armour's extra mana cost* is the percent taken off what your armour
 adds.
 
 {{#include generated/caster-style-benefits.md}}
 
-What a rank teaches, as with a weapon style ([What a rank teaches](fighting-styles.md#what-a-rank-teaches)).
+What a value teaches, as with a weapon style ([What a value teaches](fighting-styles.md#what-a-value-teaches)).
 Only Battle caster teaches an ability:
 
 {{#include generated/caster-style-abilities.md}}

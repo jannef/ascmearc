@@ -301,7 +301,7 @@ fn read_more(content: &Content, a: Ability) -> String {
         Ability::Gather => page("Gathering", "herbs.md#gathering"),
         Ability::Heel | Ability::Hold | Ability::SetOn => page("Orders", "allies.md#orders"),
         Ability::Give => page("The collar", "companions.md#the-collar"),
-        Ability::Weapon(..) => page("Weapon skills", "weapon-skills.md#what-a-rank-teaches"),
+        Ability::Weapon(..) => page("Weapon skills", "weapon-skills.md#what-a-value-teaches"),
     }
 }
 

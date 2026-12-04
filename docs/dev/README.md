@@ -52,8 +52,8 @@ here, in its group.
 
 - [combat.md](combat.md): the 2d12 rules, Defence, strikes, hit points and death
 - [ranged-combat.md](ranged-combat.md): firing and throwing, missiles, the aiming mode
-- [weapon-skills.md](weapon-skills.md): ranks, marks, benefits, styles
-- [weapon-abilities.md](weapon-abilities.md): what weapon ranks teach
+- [weapon-skills.md](weapon-skills.md): values, marks, benefits, styles
+- [weapon-abilities.md](weapon-abilities.md): what weapon skill values teach
 - [blood.md](blood.md): wounds, stains, bleeding, char
 
 ## The character

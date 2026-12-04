@@ -216,7 +216,7 @@ fn make_replay(
                 | Action::Zone { .. }
                 | Action::GrantXp(_)
                 | Action::SetPiety(_)
-                | Action::SetRank { .. }
+                | Action::SetWeaponValue { .. }
                 | Action::LevelUpAuto
                 | Action::Talent { .. }
                 | Action::Advance(_)

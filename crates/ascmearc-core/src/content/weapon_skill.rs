@@ -4,29 +4,39 @@
 //! Handbook*: skills of how weapons are held and used.
 //!
 //! - **Skills** come in file order, each with an `id`, a `name` for the weapon skills screen, a
-//!   `phrase` for the message of a rank gained ("You feel more skilled *with long blades*."), a
-//!   [`Role`] (what uses it), the need `curve` it trains along, and its benefits per rank, 0 to
-//!   [`MAX_RANK`] ([`Benefit`]). Rank 0 is untrained: no benefits.
-//! - **Fighting styles** are skills of role [`Role::Style`]: the same ranks, marks, curve, and
+//!   `phrase` for the message of a value gained ("You feel more skilled *with long blades*."),
+//!   a [`Role`] (what uses it), the need `curve` it trains along, and its benefits per step of
+//!   [`STEP`] value, value 0 to 100 ([`Benefit`]; a value reads its step's, `value / STEP`, and
+//!   past 100 the last). Value 0 is untrained: no benefits.
+//! - **Fighting styles** are skills of role [`Role::Style`]: the same values, marks, curve, and
 //!   benefits, and a [`Style`]: the [`Grip`] they are fought in (what the hands hold for a blow,
 //!   or the kind of attack) and the weapon skills they are fought with. Fighting with two
 //!   weapons has its penalties here too ([`TwoWeapons`]), and so has fighting with two shields
 //!   ([`TwoShields`]).
 //! - **Marks** ([`MarkRules`]): every attempt earns some, a success more, scaled by how the
-//!   opponent's level compares with the rank. A rank is gained when its marks reach the need of
-//!   the next rank, which grows along an exponential **curve** (`curves.melee`: 15, 30, 60, ...).
+//!   opponent's level compares with the value (`level_value` of it a level). A step is gained
+//!   when its marks reach the need of the next, which grows along an exponential **curve**
+//!   (`curves.melee`: 15, 45, 190, ...).
 //!
-//! The numbers are rules, never shown in the game: the player sees ranks, and a marks bar.
+//! The numbers are rules, never shown in the game: the player sees values, and a marks bar.
 
 use super::{ContentError, SpellMods};
 use crate::dice::Dice;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// The highest rank; rank 0 is untrained.
-pub const MAX_RANK: u8 = 10;
-/// How many ranks there are, 0 to [`MAX_RANK`].
-pub const RANKS: usize = MAX_RANK as usize + 1;
+/// The value of one step of the benefit lists and need curves (what was a rank, #2828): value
+/// 10·r reads step r. Training gains a step at a time.
+pub const STEP: u16 = 10;
+/// The last step (value 100, a master's); past it the benefits are level and training stops.
+const LAST_STEP: usize = 10;
+/// How many steps the benefit lists have, 0 to [`LAST_STEP`].
+pub const STEPS: usize = LAST_STEP + 1;
+
+/// The step a value reads: `value / STEP`, at most [`LAST_STEP`].
+fn step(value: u16) -> usize {
+    usize::from(value / STEP).min(LAST_STEP)
+}
 
 /// Index of a skill in [`WeaponSkillTable::skills`], in file order.
 ///
@@ -309,7 +319,7 @@ impl Default for SpellAttacks {
     }
 }
 
-/// What a rank in a skill gives (rules only, never shown). Benefits of several skills add up
+/// What a value in a skill gives (rules only, never shown). Benefits of several skills add up
 /// ([`Benefit::plus`]): a fighting style's stack on a weapon's.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Benefit {
@@ -416,33 +426,36 @@ impl Benefit {
 }
 
 /// How marks are earned (ADOM-like): `attempt` for every use, `hit` more for a success (a hit, a
-/// blow blocked), scaled by `100 + per_level × (opponent's level − rank)` percent, kept within 0
-/// and 100 ([`MOST_PERCENT`]), rounded to the nearest mark (halves up): fewer against weak
-/// opponents and as the rank rises, never more than the full marks against strong ones (#1095).
+/// blow blocked), scaled by `100 + per_level × (opponent's level − value ÷ level_value)` percent
+/// (the division rounded down), kept within 0 and 100 ([`MOST_PERCENT`]), rounded to the nearest
+/// mark (halves up): fewer against weak opponents and as the value rises, never more than the
+/// full marks against strong ones (#1095).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MarkRules {
     pub attempt: u32,
     pub hit: u32,
     pub per_level: u32,
+    /// The value that weighs as one level against the opponent's (10: what was a rank).
+    pub level_value: u16,
 }
 
 /// The most percent of its base marks a use earns, however strong the opponent (#1095).
 pub const MOST_PERCENT: u32 = 100;
 
 impl MarkRules {
-    /// The percent of the base marks a use earns against an opponent of `level` at `rank`.
-    pub fn percent(&self, level: u32, rank: u8) -> u32 {
-        let difference = i64::from(level) - i64::from(rank);
+    /// The percent of the base marks a use earns against an opponent of `level` at `value`.
+    pub fn percent(&self, level: u32, value: u16) -> u32 {
+        let difference = i64::from(level) - i64::from(value / self.level_value.max(1));
         let percent = 100 + i64::from(self.per_level) * difference;
         percent.clamp(0, i64::from(MOST_PERCENT)) as u32
     }
 
-    /// Marks for one use at `rank` against an opponent of `level`: a `success` (a hit, a blow
+    /// Marks for one use at `value` against an opponent of `level`: a `success` (a hit, a blow
     /// blocked) or not.
-    pub fn earned(&self, success: bool, level: u32, rank: u8) -> u32 {
+    pub fn earned(&self, success: bool, level: u32, value: u16) -> u32 {
         let base = self.attempt + if success { self.hit } else { 0 };
-        (base * self.percent(level, rank) + 50) / 100
+        (base * self.percent(level, value) + 50) / 100
     }
 }
 
@@ -459,12 +472,12 @@ pub struct WeaponSkillDef {
     pub style: Option<Style>,
     /// The curve it trains along (a key of the file's `curves`).
     pub curve: String,
-    /// Marks to go from each rank to the next: `need[r]` takes rank `r` to `r + 1`.
-    pub need: [u32; MAX_RANK as usize],
-    /// What each rank gives, 0 (nothing) to [`MAX_RANK`].
-    pub benefits: [Benefit; RANKS],
+    /// Marks to go from each step to the next: `need[r]` takes value `STEP·r` to `STEP·(r + 1)`.
+    pub need: [u32; LAST_STEP],
+    /// What each step gives, 0 (nothing) to [`LAST_STEP`] (value 100).
+    pub benefits: [Benefit; STEPS],
     /// Listed (the weapon skills screen, the dumps, the talents that ask for it) only once its
-    /// owner has marks or a rank in it (`hidden = true`: Two Shields, #611).
+    /// owner has marks or a value in it (`hidden = true`: Two Shields, #611).
     pub hidden: bool,
 }
 
@@ -475,7 +488,7 @@ impl WeaponSkillDef {
     }
 }
 
-/// Which skills starting ranks may name: weapon skills (races, classes), fighting styles
+/// Which skills starting values may name: weapon skills (races, classes), fighting styles
 /// (classes' `styles`), or either (creatures).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Ranked {
@@ -490,7 +503,7 @@ pub struct WeaponSkillTable {
     skills: Vec<WeaponSkillDef>,
     marks: Option<MarkRules>,
     /// The curves by name, as the file gives them.
-    curves: BTreeMap<String, [u32; MAX_RANK as usize]>,
+    curves: BTreeMap<String, [u32; LAST_STEP]>,
     two_weapons: TwoWeapons,
     two_shields: TwoShields,
     spell_attacks: SpellAttacks,
@@ -544,34 +557,34 @@ struct SkillSpec {
     hidden: bool,
 }
 
-/// One benefit's ranks as the file gives them: [`RANKS`] numbers, one per rank 0 to
-/// [`MAX_RANK`].
-fn ranks(field: &str, given: &Option<Vec<i32>>) -> Result<[i32; RANKS], String> {
+/// One benefit's steps as the file gives them: [`STEPS`] numbers, one per step 0 to
+/// [`LAST_STEP`] (value 0, 10, ..., 100).
+fn ranks(field: &str, given: &Option<Vec<i32>>) -> Result<[i32; STEPS], String> {
     let Some(values) = given else {
-        return Ok([0; RANKS]);
+        return Ok([0; STEPS]);
     };
     values.clone().try_into().map_err(|v: Vec<i32>| {
         format!(
-            "`{field}` needs {RANKS} numbers, one per rank 0 to {MAX_RANK}, not {}",
+            "`{field}` needs {STEPS} numbers, one per value 0, 10, ..., 100, not {}",
             v.len()
         )
     })
 }
 
 /// [`ranks`] of a benefit held in a `u8` (a percent, a roll, points): each 0 to 255.
-fn small_ranks(field: &str, given: &Option<Vec<i32>>) -> Result<[u8; RANKS], String> {
+fn small_ranks(field: &str, given: &Option<Vec<i32>>) -> Result<[u8; STEPS], String> {
     let values = ranks(field, given)?;
-    let mut small = [0; RANKS];
+    let mut small = [0; STEPS];
     for (to, &v) in small.iter_mut().zip(&values) {
-        *to = u8::try_from(v).map_err(|_| format!("`{field}`: each rank's value is 0 to 255"))?;
+        *to = u8::try_from(v).map_err(|_| format!("`{field}`: each step's number is 0 to 255"))?;
     }
     Ok(small)
 }
 
 impl SkillSpec {
-    /// The benefits per rank of a skill of `role`; a benefit the role (a style: its grip) does
+    /// The benefits per step of a skill of `role`; a benefit the role (a style: its grip) does
     /// not use is refused.
-    fn benefits(&self, role: Role) -> Result<[Benefit; RANKS], String> {
+    fn benefits(&self, role: Role) -> Result<[Benefit; STEPS], String> {
         let to_hit = ranks("to_hit", &self.to_hit)?;
         let damage = ranks("damage", &self.damage)?;
         let parry = ranks("parry", &self.parry)?;
@@ -683,21 +696,24 @@ impl WeaponSkillTable {
                 "marks: `attempt` and `hit` together must be at most {most}"
             )));
         }
+        if marks.level_value == 0 {
+            return Err(err("marks: `level_value` must be 1 or more".into()));
+        }
         let two = parsed.two_weapons;
         let shields = parsed.two_shields;
         let mut curves = BTreeMap::new();
         for (name, need) in parsed.curves {
-            let need: [u32; MAX_RANK as usize] = need.try_into().map_err(|v: Vec<u32>| {
+            let need: [u32; LAST_STEP] = need.try_into().map_err(|v: Vec<u32>| {
                 err(format!(
-                    "curve `{name}` needs {MAX_RANK} numbers, the marks for ranks 1 to \
-                     {MAX_RANK}, not {}",
+                    "curve `{name}` needs {LAST_STEP} numbers, the marks for values 10, 20, \
+                     ..., 100, not {}",
                     v.len()
                 ))
             })?;
-            // `WeaponSkills::train` keeps the marks left over below the next rank's need.
+            // `WeaponSkills::train` keeps the marks left over below the next step's need.
             if need.contains(&0) {
                 return Err(err(format!(
-                    "curve `{name}`: each rank needs 1 mark or more"
+                    "curve `{name}`: each step needs 1 mark or more"
                 )));
             }
             curves.insert(name, need);
@@ -890,29 +906,29 @@ impl WeaponSkillTable {
     }
 
     /// The curves by name.
-    pub fn curves(&self) -> &BTreeMap<String, [u32; MAX_RANK as usize]> {
+    pub fn curves(&self) -> &BTreeMap<String, [u32; LAST_STEP]> {
         &self.curves
     }
 
-    /// What rank `rank` (capped at [`MAX_RANK`]) of skill `id` gives.
-    pub fn benefit(&self, id: WeaponSkillId, rank: u8) -> Benefit {
+    /// What value `value` of skill `id` gives: its step's benefits (`value / STEP`, the last
+    /// past 100).
+    pub fn benefit(&self, id: WeaponSkillId, value: u16) -> Benefit {
         self.skills
             .get(usize::from(id.0))
-            .map_or_else(Benefit::default, |s| {
-                s.benefits[usize::from(rank.min(MAX_RANK))]
-            })
+            .map_or_else(Benefit::default, |s| s.benefits[step(value)])
     }
 
-    /// The marks skill `id` needs to go from `rank` to the next; `None` at [`MAX_RANK`].
-    pub fn need(&self, id: WeaponSkillId, rank: u8) -> Option<u32> {
+    /// The marks skill `id` needs to go from `value`'s step to the next; `None` from value 100.
+    pub fn need(&self, id: WeaponSkillId, value: u16) -> Option<u32> {
         let skill = self.skills.get(usize::from(id.0))?;
-        skill.need.get(usize::from(rank)).copied()
+        skill.need.get(usize::from(value / STEP)).copied()
     }
 
-    /// Starting ranks as a race, a class, or a creature gives them (`{ long_blades = 2,
-    /// shield_bash = "1d2" }`), in skill order: every skill known and of the kind `ranked`
-    /// allows (a roll is kept within 0 to [`MAX_RANK`] where it is used).
-    pub(super) fn starting_ranks(
+    /// Starting values as a race, a class, or a creature gives them (`{ long_blades = 20,
+    /// shield_bash = "1d11+9" }`), in skill order: every skill known and of the kind `ranked`
+    /// allows (a roll is kept within 0 to [`MAX_VALUE`](crate::skills::MAX_VALUE) where it is
+    /// used).
+    pub(super) fn starting_values(
         &self,
         data: &BTreeMap<String, Dice>,
         ranked: Ranked,
@@ -956,7 +972,7 @@ mod tests {
     use super::*;
     use crate::combat::CRITS;
 
-    const MARKS: &str = "[marks]\nattempt = 1\nhit = 2\nper_level = 20\n\
+    const MARKS: &str = "[marks]\nattempt = 1\nhit = 2\nper_level = 20\nlevel_value = 10\n\
                          [curves]\nmelee = [15, 30, 60, 120, 240, 480, 960, 1920, 3840, 7680]\n";
 
     fn skill(id: &str, role: &str, extra: &str) -> String {
@@ -982,8 +998,8 @@ mod tests {
             assert!(table.of_role(role).is_some(), "{role:?}");
         }
         assert_eq!(table.need(id("long_blades"), 0), Some(15));
-        assert_eq!(table.need(id("long_blades"), 9), Some(88000));
-        assert_eq!(table.need(id("long_blades"), 10), None);
+        assert_eq!(table.need(id("long_blades"), 90), Some(88000));
+        assert_eq!(table.need(id("long_blades"), 100), None);
         assert!(table.need(id("bows"), 0) < table.need(id("long_blades"), 0));
         for (skill, _) in table.ids() {
             assert_eq!(table.benefit(skill, 0), Benefit::default());
@@ -1018,7 +1034,7 @@ mod tests {
         assert_eq!(style(Grip::Thrown, &["daggers"]), Some("skirmisher"));
         assert_eq!(table.two_weapons(), TwoWeapons { main: -4, off: -8 });
         // Twin Blades 10 eases both penalties away: a full attack with each hand.
-        let twin = table.benefit(id("twin_blades"), MAX_RANK);
+        let twin = table.benefit(id("twin_blades"), 100);
         assert_eq!(TwoWeapons::eased(-4, twin.ease_main), 0);
         assert_eq!(TwoWeapons::eased(-8, twin.ease_off), 0);
     }
@@ -1057,7 +1073,7 @@ mod tests {
         ];
         for (name, to_hit, damage, threat, speed, parry, shield, reload) in skills {
             let id = table.id(name).expect(name);
-            let b = table.benefit(id, MAX_RANK);
+            let b = table.benefit(id, 100);
             assert_eq!(
                 (
                     b.to_hit, b.damage, b.threat, b.speed, b.parry, b.shield, b.reload
@@ -1066,12 +1082,12 @@ mod tests {
                 "{name}"
             );
         }
-        let style = |name: &str| table.benefit(table.id(name).expect(name), MAX_RANK);
+        let style = |name: &str| table.benefit(table.id(name).expect(name), 100);
         assert_eq!((style("duelist").to_hit, style("duelist").parry), (5, 7));
         let twin = style("twin_blades");
         assert_eq!((twin.to_hit, twin.ease_main, twin.ease_off), (2, 4, 8));
         // Twin Blades is penalty-free a rank early, at 9.
-        let twin9 = table.benefit(table.id("twin_blades").unwrap(), MAX_RANK - 1);
+        let twin9 = table.benefit(table.id("twin_blades").unwrap(), 90);
         assert_eq!(TwoWeapons::eased(-4, twin9.ease_main), 0);
         assert_eq!(TwoWeapons::eased(-8, twin9.ease_off), 0);
         let great = style("great_weapon");
@@ -1083,7 +1099,7 @@ mod tests {
         // Two Shields (#611): its banes are gone at rank 9, a rank before mastery.
         let shields = style("two_shields");
         assert_eq!((shields.shield, shields.damage, shields.bash), (7, 5, 40));
-        let nine = table.benefit(table.id("two_shields").unwrap(), MAX_RANK - 1);
+        let nine = table.benefit(table.id("two_shields").unwrap(), 90);
         let banes = table.two_shields();
         assert_eq!(banes.to_hit + i32::from(nine.ease_bash), 0);
         assert_eq!(TwoShields::eased(banes.slow, nine.ease_slow.into()), 0);
@@ -1091,7 +1107,7 @@ mod tests {
             TwoShields::eased(banes.spell_failure, nine.ease_spell.into()),
             0
         );
-        let eight = table.benefit(table.id("two_shields").unwrap(), MAX_RANK - 2);
+        let eight = table.benefit(table.id("two_shields").unwrap(), 80);
         assert!(TwoShields::eased(banes.spell_failure, eight.ease_spell.into()) > 0);
         let marksman = style("marksman");
         assert_eq!(
@@ -1254,34 +1270,35 @@ mod tests {
     }
 
     #[test]
-    fn marks_scale_with_the_opponent_against_the_rank() {
+    fn marks_scale_with_the_opponent_against_the_value() {
         let rules = MarkRules {
             attempt: 1,
             hit: 2,
             per_level: 20,
+            level_value: 10,
         };
-        assert_eq!(rules.percent(3, 3), 100);
-        assert_eq!(rules.percent(2, 3), 80);
+        assert_eq!(rules.percent(3, 30), 100);
+        assert_eq!(rules.percent(2, 30), 80);
         // A stronger opponent never speeds training (#1095): the full marks at most.
-        assert_eq!(rules.percent(5, 3), 100);
+        assert_eq!(rules.percent(5, 30), 100);
         assert_eq!(rules.percent(50, 0), 100);
-        assert_eq!(rules.percent(70, 10), 100);
-        assert_eq!(rules.percent(1, 6), 0, "nothing to learn from the weak");
-        assert_eq!(rules.percent(1, 10), 0);
+        assert_eq!(rules.percent(70, 100), 100);
+        assert_eq!(rules.percent(1, 60), 0, "nothing to learn from the weak");
+        assert_eq!(rules.percent(1, 100), 0);
         // A miss earns `attempt`, a hit `attempt + hit`, scaled and rounded halves up.
-        assert_eq!(rules.earned(false, 1, 1), 1);
-        assert_eq!(rules.earned(true, 1, 1), 3);
+        assert_eq!(rules.earned(false, 1, 10), 1);
+        assert_eq!(rules.earned(true, 1, 10), 3);
         assert_eq!(rules.earned(true, 1, 0), 3, "3 × 100 %, not 120 %");
-        assert_eq!(rules.earned(true, 1, 3), 2, "3 × 60 % = 1.8");
-        assert_eq!(rules.earned(false, 1, 3), 1, "1 × 60 % = 0.6");
-        assert_eq!(rules.earned(false, 1, 4), 0, "1 × 40 % = 0.4");
-        assert_eq!(rules.earned(true, 1, 6), 0);
-        assert_eq!(rules.earned(true, 9, 2), 3, "3 × 100 %, the most");
+        assert_eq!(rules.earned(true, 1, 30), 2, "3 × 60 % = 1.8");
+        assert_eq!(rules.earned(false, 1, 30), 1, "1 × 60 % = 0.6");
+        assert_eq!(rules.earned(false, 1, 40), 0, "1 × 40 % = 0.4");
+        assert_eq!(rules.earned(true, 1, 60), 0);
+        assert_eq!(rules.earned(true, 9, 20), 3, "3 × 100 %, the most");
         // Never above the base marks, whatever the levels.
         for level in 0..=80 {
-            for rank in 0..=MAX_RANK {
-                assert!(rules.percent(level, rank) <= MOST_PERCENT);
-                assert!(rules.earned(true, level, rank) <= rules.attempt + rules.hit);
+            for value in (0..=100).step_by(10) {
+                assert!(rules.percent(level, value) <= MOST_PERCENT);
+                assert!(rules.earned(true, level, value) <= rules.attempt + rules.hit);
             }
         }
     }
@@ -1324,8 +1341,9 @@ mod tests {
         let table = WeaponSkillTable::parse("weapon_skills.toml", text).expect("valid");
         let steps = |name: &str| {
             let id = table.id(name).expect(name);
-            (0..=MAX_RANK)
-                .map(|r| table.benefit(id, r).sneak)
+            (0..=100)
+                .step_by(10)
+                .map(|v| table.benefit(id, v).sneak)
                 .collect::<Vec<_>>()
         };
         assert_eq!(steps("daggers"), [0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2]);
@@ -1380,7 +1398,7 @@ mod tests {
             ),
             (
                 MARKS.replace("15, 30", "0, 30") + &ok,
-                "each rank needs 1 mark or more",
+                "each step needs 1 mark or more",
             ),
             (
                 format!(
@@ -1391,7 +1409,7 @@ mod tests {
                         "reload = [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 256]"
                     )
                 ),
-                "`reload`: each rank's value is 0 to 255",
+                "`reload`: each step's number is 0 to 255",
             ),
             (
                 MARKS.replace("attempt = 1", "attempt = 4294967295") + &ok,
@@ -1400,6 +1418,10 @@ mod tests {
             (
                 MARKS.replace("per_level = 20", "per_level = 20\nmost = 200") + &ok,
                 "unknown field `most`",
+            ),
+            (
+                MARKS.replace("level_value = 10", "level_value = 0") + &ok,
+                "`level_value` must be 1 or more",
             ),
         ] {
             let e = parse(&text).unwrap_err();
@@ -1422,13 +1444,13 @@ mod tests {
         assert_eq!(style(Grip::TouchSpell), Some("toucher"));
         assert_eq!(style(Grip::ArmouredSpell), Some("battle_caster"));
         // Sniper's far benefits join at `far` cells and more.
-        let sniper = table.benefit(id("sniper"), MAX_RANK);
+        let sniper = table.benefit(id("sniper"), 100);
         let far = table.spell_attacks();
         assert_eq!(far.far, 5);
         assert_eq!(sniper.at_distance(4, far), sniper);
         let away = sniper.at_distance(5, far);
         assert_eq!((away.to_hit, away.threat), (7, 2));
-        assert_eq!(table.benefit(id("battle_caster"), MAX_RANK).armour, 50);
+        assert_eq!(table.benefit(id("battle_caster"), 100).armour, 50);
         let caster = |id: &str, grip: &str, extra: &str| {
             format!(
                 "[[skill]]\nid = \"{id}\"\nname = \"{id}\"\nphrase = \"at {id}\"\nrole = \

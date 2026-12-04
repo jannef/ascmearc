@@ -1,7 +1,8 @@
 //! The weapon skills screen (`W`): the player's weapon skills and fighting styles, ADOM-like: by
-//! section (melee, missile and thrown, shields, fighting styles), each with its rank, 0 to 10, and
-//! a faint bar of their marks toward the next rank; the styles the player fights in now are marked.
-//! Never what a rank gives: perception has none of it, and the wiki documents the rules. The caster
+//! section (melee, missile and thrown, shields, fighting styles), each with its value, 0 to 999
+//! (100 a master), and a faint bar of their marks toward the next step; the styles the player
+//! fights in now are marked. Never what a value gives: perception has none of it, and the wiki
+//! documents the rules. The caster
 //! styles are on the Magic page (`magic_screen`), which the hint line names.
 //!
 //! Two columns where the console is wide enough (the weapons on the left, shields and styles on
@@ -41,7 +42,7 @@ pub const IN_USE: char = '•';
 
 /// Width of the name column.
 const NAME_W: i32 = 24;
-/// Width of a column of skills: indent, name, rank, bar.
+/// Width of a column of skills: indent, name, value, bar.
 const COLUMN_W: i32 = 2 + NAME_W + 4 + BAR as i32;
 /// Cells between the two columns.
 const GUTTER: i32 = 4;
@@ -55,11 +56,11 @@ enum Row {
     /// A section's heading (`Melee`), and the legend of the in-use mark for the styles' while
     /// one is in use.
     Section { name: String, legend: bool },
-    /// A skill: its name, its rank, how many of the bar's cells its marks fill (`None` at the
-    /// last rank: nothing more to earn), and whether it is a fighting style in use.
+    /// A skill: its name, its value, how many of the bar's cells its marks fill (`None` past
+    /// the last step: nothing more to earn), and whether it is a fighting style in use.
     Skill {
         name: String,
-        rank: u8,
+        value: u16,
         filled: Option<u32>,
         in_use: bool,
     },
@@ -101,7 +102,7 @@ impl WeaponSkillsScreen {
         }
     }
 
-    /// The screen for ranks and marks `own` in the skills of `content`'s table, the styles `in_use`
+    /// The screen for values and marks `own` in the skills of `content`'s table, the styles `in_use`
     /// marked.
     fn of(content: &Content, own: &WeaponSkills, in_use: &[WeaponSkillId]) -> Self {
         let table = content.weapon_skills();
@@ -115,7 +116,7 @@ impl WeaponSkillsScreen {
                 })
                 .map(|(id, _)| Row::Skill {
                     name: label(content.weapon_skill_phrase(id)),
-                    rank: own.rank(id),
+                    value: own.value(id),
                     filled: (own.progress(table, id))
                         .map(|(marks, need)| marks * BAR / need.max(1)),
                     in_use: in_use.contains(&id),
@@ -238,17 +239,17 @@ fn draw_row(console: &mut Console, x: i32, y: i32, row: &Row) {
         }
         Row::Skill {
             name,
-            rank,
+            value,
             filled,
             in_use,
         } => {
             // Untrained skills read dimmer, so what the player knows stands out.
-            let fg = if *rank == 0 { TEXT_DIM } else { TEXT };
+            let fg = if *value == 0 { TEXT_DIM } else { TEXT };
             if *in_use {
                 console.print(x, y, &IN_USE.to_string(), ACCENT);
             }
             console.print_in(x + 2, y, name, fg, NAME_W - 1);
-            console.print(x + 2 + NAME_W, y, &format!("{rank:>2}"), fg);
+            console.print(x + 1 + NAME_W, y, &format!("{value:>3}"), fg);
             if let Some(filled) = filled {
                 draw_bar(console, x + NAME_W + 6, y, *filled);
             }
@@ -274,7 +275,6 @@ mod tests {
     use super::*;
     use crate::input::KeyBinding;
     use ascmearc_core::World;
-    use ascmearc_core::content::MAX_RANK;
     use std::sync::Arc;
 
     fn showcase() -> World {
@@ -307,8 +307,8 @@ mod tests {
     }
 
     #[test]
-    fn lists_every_skill_by_section_with_its_rank_and_a_bar() {
-        // The showcase thief: daggers 2 and thrown 1, and Duelist 1. In one column (80 wide).
+    fn lists_every_skill_by_section_with_its_value_and_a_bar() {
+        // The showcase thief: daggers 20 and thrown 10, and Duelist 10. In one column (80 wide).
         let world = showcase();
         let screen = WeaponSkillsScreen::new(Some(&world.perception()));
         let text = drawn(&screen, 80, 40);
@@ -322,10 +322,10 @@ mod tests {
         for heading in ["Melee", "Missile and thrown", "Shields", "Fighting styles"] {
             row(heading);
         }
-        assert!(row("Duelist").contains("Duelist                  1"));
+        assert!(row("Duelist").contains("Duelist                 10"));
         let daggers = row("Daggers and knives");
-        assert!(daggers.contains("Daggers and knives       2"), "{daggers}");
-        assert!(row("Thrown weapons").contains(" 1 "));
+        assert!(daggers.contains("Daggers and knives      20"), "{daggers}");
+        assert!(row("Thrown weapons").contains(" 10 "));
         assert!(row("Long blades").contains(" 0 "));
         // No marks yet: an empty bar of ten.
         assert!(daggers.contains(&BAR_LEFT.to_string().repeat(BAR as usize)));
@@ -370,15 +370,15 @@ mod tests {
     }
 
     #[test]
-    fn the_bar_fills_with_marks_and_is_gone_at_the_last_rank() {
+    fn the_bar_fills_with_marks_and_is_gone_at_the_last_step() {
         let content = ascmearc_assets::content().expect("content");
         let table = content.weapon_skills();
         let (daggers, bows) = (
             table.id("daggers").expect("daggers"),
             table.id("bows").expect("bows"),
         );
-        let mut skills = WeaponSkills::from_ranks([(daggers, 2), (bows, MAX_RANK)]);
-        // Daggers 2 needs 190 for rank 3: 76 marks fill four cells of ten.
+        let mut skills = WeaponSkills::from_values([(daggers, 20), (bows, 100)]);
+        // Daggers 20 needs 190 for 30: 76 marks fill four cells of ten.
         skills.train(table, daggers, 76);
         let screen = WeaponSkillsScreen::of(&content, &skills, &[]);
         let text = drawn(&screen, 80, 40).join("\n");
@@ -387,13 +387,13 @@ mod tests {
         assert!(text.contains(&format!("{done}{left}")), "{text}");
         let bows_row = text.lines().find(|l| l.contains("Bows")).expect("bows");
         assert!(
-            bows_row.contains("10") && !bows_row.contains(BAR_LEFT),
+            bows_row.contains("100") && !bows_row.contains(BAR_LEFT),
             "{bows_row}"
         );
     }
 
     #[test]
-    fn never_shows_what_a_rank_gives() {
+    fn never_shows_what_a_value_gives() {
         let text = drawn(
             &WeaponSkillsScreen::new(Some(&showcase().perception())),
             80,

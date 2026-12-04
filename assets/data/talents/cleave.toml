@@ -3,6 +3,6 @@ id = "cleave"
 name = "Cleave"
 tree = "might"
 description = "A blow that fells a foe carries on: when your blow kills, you strike at once at another foe beside you."
-needs = { stats = { strength = 13 }, any_weapon_skill = { roles = ["melee", "unarmed"], rank = 3 } }
+needs = { stats = { strength = 13 }, any_weapon_skill = { roles = ["melee", "unarmed"], value = 30 } }
 effects = [{ kind = "free_blow", trigger = "cleave" }]
 systems = ["free_blows"]

@@ -22,7 +22,7 @@ size = "small"
 stats = { strength = 9, dexterity = 15, toughness = 6, intelligence = 8, willpower = 10, presence = 7 }
 base_hp = 3
 on_eat = { message = "This orc meat is rank!", vomit = 30 }
-weapon_skills = { daggers = 1 }
+weapon_skills = { daggers = 10 }
 racial_weapon = "dagger"
 [[creature.gear]]
 chance = 20

@@ -179,14 +179,14 @@ to open, read keys for, or draw one:
   (reached by its number or Tab; the weapon skills screen's footer names it with
   `info_tabs::hint`). One column of rows built once when it opens (`rows`): `Mana a/b`, the
   caster styles (the styles whose `Grip::casts`; only for a player who
-  knows a spell or has a rank or marks in one), and the spells, filtered from
+  knows a spell or has a value or marks in one), and the spells, filtered from
   `PerceptionView::abilities` in its order, each with its rank (`PerceptionView::own_spell_rank`,
   `rank 3` in a column of `RANK_W`; #1264) and
   `abilities_screen::spell_head` (the menu's row,
   "2d4 force, 4 mana", plus ", aimed" where `needs(aim)` says anything). Scrolls as the weapon
   skills screen does (gaps give way, then ↑↓, `most` stored at draw). The weapon skills screen
   leaves the caster styles out. Snapshots `magic-screen` (the showcase wizard at level 1),
-  `-trained` (level 18, `rank:sniper:5 rank:toucher:3`), `-armoured` (a paladin in the
+  `-trained` (level 18, `weapon:sniper:50 weapon:toucher:30`), `-armoured` (a paladin in the
   forge's chain mail: Battle caster marked), `-none` (a warrior), `-short` (80 × 20: the scroll).
 - **The story** (`ui/story_screen.rs`, `StoryScreen`, `ScreenName::Story`;
   #703; `docs/dev/background.md` "Shown"): the paragraphs of `PerceptionView::story`, wrapped,
@@ -317,7 +317,7 @@ to open, read keys for, or draw one:
   condition the status bar can show, from the same `ui::conditions` it draws, wrapped, never
   dropped, #1695), weight and burden thresholds; the attacks beside the stats (`draw_attacks`, from `PerceptionView::own_attacks`:
   two rows each, label and name, then `OwnAttack::summary` under the name); 80 wide),
-  `ui/weapon_skills_screen.rs` (an info page: sections, ranks, and a faint ten-cell marks bar,
+  `ui/weapon_skills_screen.rs` (an info page: sections, values, and a faint ten-cell marks bar,
   the fighting styles in use marked `•`; two columns from 88 wide, else one that drops its gaps
   and margins and then scrolls with ↑↓; never a benefit), `ui/chargen_screen.rs` (character creation: `ChoiceScreen` per
   step with a Random row rolled from the seed, `SummaryScreen` (with the starting kit,
@@ -495,7 +495,7 @@ asking in the one dialog before its `Action::Read`; there is no Study command of
   opens the menu when there is none.
 - **Keys**: an ability with an action of its own may have a rebindable `KeyCommand`, left unbound
   by default (`settings/keys.rs::UNBOUND`); never a default key. Shield bash is the first, Steal
-  the second, the ascetic's Roundhouse (#1733) the only class active among them; a style's rank 10 abilities (later) go there too. They stay (the owner, #644), and
+  the second, the ascetic's Roundhouse (#1733) the only class active among them; a style's value-100 abilities (later) go there too. They stay (the owner, #644), and
   `settings/keys.rs::ABILITY_KEYS` lists them: Controls and the `?` help show them last, below
   every context's group, under "Ability keys" (`controls_screen::Row::AbilityKeys`; text
   snapshot `controls-screen-bottom`).

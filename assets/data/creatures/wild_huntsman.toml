@@ -26,7 +26,7 @@ base_hp = 142
 natural = { defence = 4, protection = 5, name = "dead flesh" }
 resist = { cold = 50 }
 immune = ["poison"]
-weapon_skills = { spears = 10, polearms = 10, duelist = 10 }
+weapon_skills = { spears = 100, polearms = 100, duelist = 100 }
 on_eat = { message = "Grave-cold meat that never has stopped running.", vomit = 80, harm = "1d4" }
 blood = "#1a2a24"
 [creature.attack]

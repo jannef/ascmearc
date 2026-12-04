@@ -402,9 +402,9 @@ pub(super) struct CreatureSpec {
     /// The words for its lesser and its greater grade, in that order (`["scrawny", "big"]`);
     /// none: its tags' ([`crate::grade::TAG_WORDS`]), else "small" and "big".
     pub grade_words: Option<[String; 2]>,
-    /// Its ranks in weapon skills, by skill id.
+    /// Its values in weapon skills, by skill id.
     #[serde(default)]
-    pub weapon_skills: BTreeMap<String, u8>,
+    pub weapon_skills: BTreeMap<String, u16>,
     /// The weapon its kind favours: it carries one by a high chance.
     pub racial_weapon: Option<String>,
     /// What it may spawn with, line by line.
@@ -1254,7 +1254,7 @@ pub struct CreatureDef {
     /// Gameplay: what makes it a mimic, for a type generated from
     /// `data/mimics.toml`; `None` for every other.
     pub mimic: Option<super::mimic::MimicDef>,
-    /// Gameplay: the ranks in weapon skills a creature of this type has. Rules only: never shown.
+    /// Gameplay: the values in weapon skills a creature of this type has. Rules only: never shown.
     /// The player's come from their race and class.
     pub weapon_skills: WeaponSkills,
     /// Gameplay: what a creature of this type may spawn carrying, wielding, and wearing, unless a

@@ -198,7 +198,7 @@ fn forbidden(effect: &TalentEffect) -> bool {
             effect,
             TalentEffect::Vigour(VigourEffect::MaxHpPerLevels { .. })
                 | TalentEffect::Magic(MagicEffect::MaxManaPerLevels { .. })
-                | TalentEffect::Growth(GrowthEffect::WeaponRanks { .. })
+                | TalentEffect::Growth(GrowthEffect::WeaponValues { .. })
                 | TalentEffect::Offence(OffenceEffect::WeaponMarks { .. })
                 | TalentEffect::Growth(GrowthEffect::ExtraPick { .. })
                 | TalentEffect::Growth(GrowthEffect::FreePick { .. })

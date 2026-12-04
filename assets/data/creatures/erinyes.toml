@@ -25,7 +25,7 @@ base_hp = 95
 natural = { defence = 2, protection = 0, name = "hide" }
 resist = { poison = 50, cold = 50 }
 immune = ["fire"]
-weapon_skills = { long_blades = 9, duelist = 7 }
+weapon_skills = { long_blades = 90, duelist = 70 }
 loot = 6
 corpse = false
 blood = "#4a1010"

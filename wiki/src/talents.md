@@ -81,8 +81,8 @@ A prerequisite may be:
 - a [stat](stats.md) score: the score itself, as the [character screen](character.md) shows it,
   never what items or a sickness do to it;
 - a [skill](skills.md) at a value;
-- a [weapon skill](weapon-skills.md) or style at a rank, or any of a kind: "a missile weapon skill
-  3" is [bows](weapon-skills.md#weapon-skill-bows), [crossbows](weapon-skills.md#weapon-skill-crossbows),
+- a [weapon skill](weapon-skills.md) or style at a value, or any of a kind: "a missile weapon
+  skill 30" is [bows](weapon-skills.md#weapon-skill-bows), [crossbows](weapon-skills.md#weapon-skill-crossbows),
   or [slings](weapon-skills.md#weapon-skill-slings);
 - a character level;
 - your [race](races.md), your [class](classes.md), or your eyes (your race's [vision](vision.md));

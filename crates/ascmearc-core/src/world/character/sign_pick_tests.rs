@@ -125,13 +125,13 @@ fn foe_at(w: &mut World, at: Pos, hp: i32) -> ActorId {
     id
 }
 
-/// The player's weapon skill or style `name` raised to `rank`.
-fn raise(w: &mut World, name: &str, rank: u8) {
+/// The player's weapon skill or style `name` raised to `value`.
+fn raise(w: &mut World, name: &str, value: u16) {
     let table = w.content.weapon_skills().clone();
     let skill = table.id(name).expect(name);
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("the player");
-    me.weapon_skills.raise(skill, rank);
+    me.weapon_skills.raise(skill, value);
 }
 
 /// Whether the player of `w` at character level `level` may take `id` now.
@@ -166,8 +166,8 @@ fn every_pick_is_offered_only_under_its_sign() {
         let mut no = no;
         // Every other prerequisite met: high level, and the weapon skills they ask.
         for w in [&mut yes, &mut no] {
-            raise(w, "twin_blades", 5);
-            raise(w, "long_blades", 5);
+            raise(w, "twin_blades", 50);
+            raise(w, "long_blades", 50);
         }
         assert_eq!(may(&yes, id, 30), Ok(()), "{id} under its sign");
         assert!(
@@ -532,8 +532,8 @@ fn tempered_threatens_lower_with_the_best_skill_only() {
     let table = content.weapon_skills();
     let long = table.id("long_blades").expect("long blades");
     let axes = table.id("axes").expect("axes");
-    raise(&mut w, "long_blades", 5);
-    raise(&mut w, "axes", 3);
+    raise(&mut w, "long_blades", 50);
+    raise(&mut w, "axes", 30);
     let before = w.state.player().benefit(&content, Some(long)).threat;
     let axes_before = w.state.player().benefit(&content, Some(axes)).threat;
     w.player_mut().talents.take("tempered", None);

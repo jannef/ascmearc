@@ -137,7 +137,7 @@ The character screen (`@`) shows:
 - what you weigh and carry, against what you can carry (see [Burden](burden.md)).
 
 `A`, there or anywhere in play, shows your [skills](skills.md). `W` shows your
-[ranks](weapon-skills.md#raising-a-weapon-skill) in each [weapon skill](weapon-skills.md), which your race
+[values](weapon-skills.md#raising-a-weapon-skill) in each [weapon skill](weapon-skills.md), which your race
 and class start you with, and in each [fighting style](fighting-styles.md), which your class
 starts you with.
 

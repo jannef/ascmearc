@@ -24,10 +24,10 @@ pub enum GrowthEffect {
     FreePick { talent: String, levels: Vec<u8> },
     /// Handed out once, as the talent is taken or given: every weapon skill and style of
     /// `skills` (none named: every row of `weapon_skills.toml` but the
-    /// hidden styles, whatever the content holds) held below rank `to` rises to it (Travelled
+    /// hidden styles, whatever the content holds) held below value `to` rises to it (Travelled
     /// hands; `WeaponSkills::raise_to`). `news` is said when a class table gives it.
-    WeaponRanks {
-        to: u8,
+    WeaponValues {
+        to: u16,
         #[serde(default)]
         skills: Vec<String>,
         #[serde(default)]
@@ -65,7 +65,7 @@ impl GrowthEffect {
         "skill_rolls",
         "take_up_skills",
         "trained_skills",
-        "weapon_ranks",
+        "weapon_values",
         "xp_percent",
     ];
 }
@@ -99,7 +99,7 @@ impl GrowthMods {
                 (self.free_picks).extend(levels.into_iter().map(|l| (talent.clone(), l)));
             }
             // Handed out as the talent is taken (`World::take_talent`), never read after.
-            GrowthEffect::WeaponRanks { .. } | GrowthEffect::TakeUpSkills { .. } => {}
+            GrowthEffect::WeaponValues { .. } | GrowthEffect::TakeUpSkills { .. } => {}
             GrowthEffect::Skill { skill, value } => {
                 if let Some(id) = skill
                     .as_deref()

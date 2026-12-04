@@ -12,7 +12,7 @@
 #   description   what it does, in the game's words (the Talents page): never a hidden number
 #   line          said as it takes, before "You are <name>."
 #   effects       talent effects (../talents/README.toml), never one handed out once that could
-#                 not be taken back cleanly (`max_hp_per_levels`, `weapon_ranks`, `extra_pick`,
+#                 not be taken back cleanly (`max_hp_per_levels`, `weapon_values`, `extra_pick`,
 #                 `starting_gold`, `companion`, ...): `stat` is the one hand-out allowed
 # and may define:
 #   undone        said when another gift's `replaces` or `undoes` takes it (required then)

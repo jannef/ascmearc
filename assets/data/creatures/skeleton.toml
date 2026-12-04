@@ -22,7 +22,7 @@ base_hp = 3
 attack = { damage = "1d4", damage_type = "slashing", name = "claw", verb = "claws" }
 resist = { piercing = 50, bludgeoning = -50 }
 immune = ["poison"]
-weapon_skills = { short_blades = 1, spears = 1 }
+weapon_skills = { short_blades = 10, spears = 10 }
 corpse = false
 blood = "none"
 [[creature.gear]]

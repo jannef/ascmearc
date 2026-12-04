@@ -52,11 +52,11 @@ impl World {
             AttackKind::Ranged => training.ranged,
             _ => training.melee,
         };
-        if self.state.player().weapon_skills.rank(skill) >= most {
+        if self.state.player().weapon_skills.value(skill) >= most {
             return;
         }
         if self.practise_at(skill, success, level, training.percent)
-            && self.state.player().weapon_skills.rank(skill) >= most
+            && self.state.player().weapon_skills.value(skill) >= most
         {
             self.news.push(crate::msg::combat::DUMMY_LEARNED_ALL.into());
         }

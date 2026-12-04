@@ -25,7 +25,7 @@ stats = { strength = 23, dexterity = 17, toughness = 24, intelligence = 22, will
 base_hp = 72
 natural = { defence = 1, protection = 2, name = "dead flesh" }
 immune = ["poison"]
-weapon_skills = { long_blades = 8, polearms = 8, duelist = 4 }
+weapon_skills = { long_blades = 80, polearms = 80, duelist = 40 }
 on_eat = { message = "Cold meat, and no head to it.", vomit = 80, harm = "1d4" }
 blood = "#2a2428"
 [creature.attack]

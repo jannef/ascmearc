@@ -1,5 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
+assertion_line: 212
 expression: shown
 ---
 ┌─ Talents ────────────────────────────────────────────────────────────────────────────────────────┐
@@ -26,7 +27,7 @@ expression: shown
 │ Other talents                                                                                    │
 │   Stars                                                                                          │
 │     Tentacles                                                                                    │
-│         Needs: Twin Blades 3, to be born in the year of the Kraken                               │
+│         Needs: Twin Blades 30, to be born in the year of the Kraken                              │
 │     Wildfire                                                                                     │
 │         Needs: level 15, to be Fire-born                                                         │
 │   Heritage                                                                                       │

@@ -11,8 +11,8 @@ skills = { concentration = "2d6+10", knowledge = "2d6+10", spellcraft = "2d6+10"
 known_for = ["concentration", "decipher_script", "knowledge", "spellcraft"]
 optional_skills = { alchemy = { chance = 25, dice = "2d4" }, appraise = { chance = 20, dice = "2d4" }, enchanting = { chance = 30, dice = "2d4+4" }, search = { chance = 15, dice = "2d4" } }
 rolls = 2
-weapon_skills = { staves = 1 }
-styles = { sniper = 1 }
+weapon_skills = { staves = 10 }
+styles = { sniper = 10 }
 # A staff, candles for the long nights, and three scrolls: light, identify, and one spell to
 # be reckoned with.
 kit = [

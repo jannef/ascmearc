@@ -182,7 +182,7 @@ slot (docs/dev/equipment.md). The dwarf's and duergar's steel and iron (gauntlet
 jerkin, crossbow and bolts) are `fill` lines too, so a dwarven paladin wears the order's
 gauntlets and a dwarven ranger keeps the ranger's bow; `Pack::put` joins stackables,
 `Pack::equip` uses `equipment::free_slot`. `CharacterSpec::start` returns it as `Start::kit`
-(`weapon_skills` now also returns the class-trained set: its fixed ranks and the picked
+(`weapon_skills` now also returns the class-trained set: its fixed values and the picked
 choice sets). **Who gets it**: `World::start_run(content, scenario, seed, character, name,
 kit)` is the full constructor; `kit` is true for a run whose character the player chose:
 `Game::new_run` (New run's character creation), the game and `ascmearc-cli` when `--character` or
@@ -225,7 +225,7 @@ or frail race's warrior or paladin (#695: their armour; #1173: frail is a Toughn
 elves and drow, whose shoes tipped them over; a player may toss it), magic unidentified, who
 gets the kit and the scenario's pack, the gender and sign hooks, a replay with and without the
 flag). Since #695 the martial classes start armoured, the elven races with a bow (the drow a
-crossbow) of the weapon skill their race gives a rank in (the half-elf's `bows` is a fixed 1),
+crossbow) of the weapon skill their race gives a value in (the half-elf's `bows` is a fixed 10),
 the halfling with a sling, and the dwarf in steel; materials are named as placements name them
 (`"long_bow:hardwood"`, `"bolt:steel*12"`).
 The wiki's tables are `xtask/src/wiki/kits.rs` (`class-kits.md`, `race-kits.md`). The screen

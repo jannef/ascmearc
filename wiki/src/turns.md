@@ -133,8 +133,8 @@ quicker:
 - Magic [boots](objects.md#class-boots) and [cloaks](objects.md#class-cloaks) take a share off the
   cost of your steps, and magic [gloves](objects.md#class-gloves), [rings](objects.md#class-rings),
   and weapons off the cost of your attacks ([Magic items](magic-items.md)).
-- Your rank in a [weapon skill](weapon-skills.md) or [fighting style](fighting-styles.md) takes some
-  off your attacks with it ([Weapon skills](weapon-skills.md#what-a-rank-gives)).
+- Your value in a [weapon skill](weapon-skills.md) or [fighting style](fighting-styles.md) takes some
+  off your attacks with it ([Weapon skills](weapon-skills.md#what-a-value-gives)).
 - A [lizardfolk](races.md#race-lizardfolk) is up to a fifth quicker in the heat, and up to a
   quarter slower in the cold ([Cold-blooded](temperature.md#cold-blooded)).
 

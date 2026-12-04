@@ -733,17 +733,17 @@ and are **dev-only**.
   any, then `Diseases filth fever`, the diseases they know they have, then what they resist in words,
   `Resistant to cold`, `Vulnerable to fire`, `Immune to poison`.
 - `skills`: the player's trained skills in skill order, `Stealth 17`.
-- `weapon_skills`: the player's weapon skills and fighting styles in file order with their rank
-  and progress toward the next, `Long blades 2 (40%)` (at rank 10 the rank alone), the caster
-  styles among them, `Sniper 2 (10%)` (JSON `caster_styles` has those alone), those in use
-  marked `Duelist 1 (0%), in use`.
+- `weapon_skills`: the player's weapon skills and fighting styles in file order with their value
+  and progress toward the next step, `Long blades 20 (40%)` (from 100 the value alone), the caster
+  styles among them, `Sniper 20 (10%)` (JSON `caster_styles` has those alone), those in use
+  marked `Duelist 10 (0%), in use`.
 - `attacks`: the player's ready attacks as the character screen shows them: `Main hand long
   sword: +4 to hit, 1d9+2 slashing`, `Off hand dagger: ...`, `Missile short bow: +3 to hit, 1d6
   piercing, range 10`; unidentified magic left out.
 - `talents`: the player's talents in the order taken, `Hardy`, `Skill focus (stealth)`, `Weapon
   focus (long blades)`, a birth sign's gifts first, `Brisk (sign)`, `Slight (sign,
   flaw)`, those their class gives marked `Haggler (class)`, a profane gift `Oak-hearted
-  (profane)`, a profane bane `Withered (profane, bane)`; never what a rank gives.
+  (profane)`, a profane bane `Withered (profane, bane)`; never what a value gives.
 - `spells`: the spells the player knows with spell level, rank, and cost and what each does now,
   its roll and reach as they would cast it, `Fireball (level 11, rank 1, 26 mana): 4d6 fire,
   burns one in four, range 11, radius 2`.
@@ -804,7 +804,7 @@ On a level with a danger, `truth` and `actors` start with `danger 3 population 2
   spear`; magic items as they truly are, `an iron ring of the Bear (unidentified)`, a wand's rung
   `(rung 2)`, an anvil's work `(attempts 2: die to_hit)`), what its magic items do to it by
   effect id (`magic strength +1 light item_glow`), its burden and carrying limit (`unburdened
-  (limit 31.5 kg)`), its weapon skills with rank and marks (`weapon skills spears 1 (0/30)`), its
+  (limit 31.5 kg)`), its weapon skills with value and marks (`weapon skills spears 10 (0/45)`), its
   stats as score/potential (`St 12/15`), its trained skills with their marks toward the next
   point (`skills stealth 17 (2/5)`), its status effects with severities (`effects bleeding 2`),
   its diseases (progressions, checks won in a row, or `incubating`, and time to their next turn,
@@ -896,7 +896,7 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
   `known_locations` (`[{pos, name}]`), `chests` (seen or remembered: `pos`, `band`, `state`,
   `locked` with Chest-wise, else null).
 - `stats` (scores by stat id), `skills` (trained skills by skill id with their values),
-  `weapon_skills` (by skill id: `rank`, `progress`, the progress a percent or null at rank 10),
+  `weapon_skills` (by skill id: `value`, `progress`, the progress a percent or null from 100),
   `caster_styles` (the caster styles alone), `styles_in_use` (style ids), `attacks` (`source`,
   `kind`, `name`, `to_hit`, `damage` (the text), `range`).
 - `talents` (in the order taken: `id`, `name`, `choice`, `class`, `granted`, `flaw`, and
@@ -937,7 +937,7 @@ wedge:DIR heal[:ID[:DIR]] intimidate:X,Y pray forage temper:LETTER whittle:LETTE
 salvage:LETTER rig:ID:DIR decipher:LETTER drink use:ID[:DIR|:X,Y] chat:DIR ask:DIR:TOPIC
 steal:DIR tame:DIR sing:ID throw_voice:X,Y order:follow|stay|hunt:X,Y rest:GOAL encounter:CHOICE
 parting:CHOICE stance:NAME vision:PROFILE talent:ID[:CHOICE] advance:SKILL levelup:auto xp:N piety:N
-profess:ID call:ID rank:SKILL:N skip:DURATION weather:KIND spawn ally:CREATURE[:N[:DURATION]]
+profess:ID call:ID weapon:SKILL:N skip:DURATION weather:KIND spawn ally:CREATURE[:N[:DURATION]]
 summon:CREATURE[@X,Y][:N] wish:ITEM[:N] meet:ENTRY[:OUTCOME]
 effect:ID@X,Y[>X,Y] zone:KIND@X,Y,R identify[:LETTERS] afflict:STATUS drain:N resource:ID
 infect:DISEASE reveal:ID lure:ID quest_done:ID quest_given:ID travel:LEVEL gift:ID rescind:ID quest_roll:ID:TARGET freeze:X,Y,R
@@ -1243,8 +1243,8 @@ None takes game time unless said.
   as if taken up at its altar (#2810: everyone starts faithless), their score with it untouched;
   refused for an unknown faith. For a test, replay, or capture of prayer or a god's gifts without
   walking to an altar.
-- `rank:long_blades:5`: a weapon skill or style at that rank, 0 to 10, and saying what it
-  teaches, as a rank risen would (docs/dev/weapon-abilities.md).
+- `weapon:long_blades:50`: a weapon skill or style at that value, 0 to 999, and saying what it
+  teaches, as a step risen would (docs/dev/weapon-abilities.md).
 - `skip:DURATION` skips hours of game time (the dev hour skip; F6 records `skip:1h`).
 - `weather:KIND` is the weather override, `KIND` = `clear`, `overcast`, `rain`, `heavy`, for
   three hours of game time.

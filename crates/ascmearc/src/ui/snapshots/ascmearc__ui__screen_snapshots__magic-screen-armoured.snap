@@ -1,5 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
+assertion_line: 212
 expression: shown
 ---
  You are burdened.
@@ -22,7 +23,7 @@ expression: shown
 │ Caster styles                              • the style you cast in now                                      │
 │   Sniper                   0  ──────────                                                                    │
 │   Toucher                  0  ──────────                                                                    │
-│ • Battle caster            1  ──────────                                                                    │
+│ • Battle caster           10  ──────────                                                                    │
 │                                                                                                             │
 │ Spells                                                                                                      │
 │   You know no spells.                                                                                       │

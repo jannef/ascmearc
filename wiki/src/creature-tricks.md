@@ -39,11 +39,12 @@ Each time one of their blows [hits](combat.md#hitting) you up close and leaves y
 weapon in your main hand, the chance below decides whether it tries to knock the weapon away. If
 it tries, you make a [Dexterity](stats.md#stat-dexterity) check against the difficulty below: 2d12
 plus your Dexterity [modifier](stats.md#modifiers) and your [talents](talents.md) for Dexterity
-checks. To that you add your rank in the weapon's [skill](weapon-skills.md) and your grip:
+checks. To that you add a tenth of your value in the weapon's [skill](weapon-skills.md) (rounded
+down: 37 adds 3) and your grip:
 
 - +2 with both hands on a two-handed weapon;
 - +1 with a shield on the other arm;
-- your rank in [Duelist](fighting-styles.md#style-duelist) with the weapon alone in your hands.
+- a tenth of your value in [Duelist](fighting-styles.md#style-duelist) with the weapon alone in your hands.
 
 Fail, and the weapon flies from your hand to a random open cell beside you: floor, no deep water,
 no closed door, no one standing there. [Pick it up](equipment.md#what-fits-where) and wield it

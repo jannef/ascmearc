@@ -29,7 +29,7 @@ disarms = { chance = 15, difficulty = 21 }
 natural = { defence = 3, protection = 0, name = "dead flesh" }
 resist = { cold = 50 }
 immune = ["poison"]
-weapon_skills = { long_blades = 6, great_blades = 10 }
+weapon_skills = { long_blades = 60, great_blades = 100 }
 on_eat = { message = "Grave-cold meat, kept in black iron.", vomit = 80, harm = "1d4" }
 blood = "#202838"
 [creature.attack]

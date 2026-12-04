@@ -95,12 +95,12 @@ fn hold(w: &mut World, held: &[(&str, &str)]) {
     }
 }
 
-/// The player's ranks are exactly `ranks`.
-fn ranks(w: &mut World, ranks: &[(&str, u8)]) {
+/// The player's values are exactly `values`.
+fn values(w: &mut World, values: &[(&str, u16)]) {
     let content = w.content.clone();
     let table = content.weapon_skills();
-    let ranks = ranks.iter().map(|&(s, r)| (table.id(s).expect(s), r));
-    w.player_mut().weapon_skills = WeaponSkills::from_ranks(ranks);
+    let values = values.iter().map(|&(s, v)| (table.id(s).expect(s), v));
+    w.player_mut().weapon_skills = WeaponSkills::from_values(values);
 }
 
 /// Bumps into the rat `times` times (kept alive), and how many of the player's melee attacks
@@ -237,9 +237,9 @@ fn two_weapons_and_a_shield_fight_in_twin_blades_and_guard_in_sword_and_board() 
     assert_eq!(styles(&w), both);
     // Sword and Board's shield benefit guards the third hand's shield.
     let player = w.player_id();
-    ranks(&mut w, &[]);
+    values(&mut w, &[]);
     let plain = w.defence_of(player).bonus(Category::Shield);
-    ranks(&mut w, &[("sword_and_board", 10)]);
+    values(&mut w, &[("sword_and_board", 100)]);
     let trained = w.defence_of(player).bonus(Category::Shield);
     assert_eq!(trained - plain, 6, "rank 10's shield");
     // The two weapons strike every time; the shield bashes after a hit, by chance, and trains
@@ -275,7 +275,7 @@ fn a_weapon_and_two_shields_fight_in_sword_and_board_with_two_bashes() {
         w.defence_of(player).bonus(Category::Shield),
         best("small_shield").max(best("buckler")) + block
     );
-    ranks(&mut w, &[("sword_and_board", 10)]);
+    values(&mut w, &[("sword_and_board", 100)]);
     let made = bump(&mut w, 60);
     assert!(made.get("small_shield").is_some_and(|&n| n > 0), "{made:?}");
     assert!(made.get("buckler").is_some_and(|&n| n > 0), "{made:?}");

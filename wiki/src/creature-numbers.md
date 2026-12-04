@@ -38,7 +38,7 @@ while you are at that level. You get less when your level is higher (see
 The second gives the six [stats](stats.md), each with its [modifier](stats.md#modifiers) in
 brackets. Where a score could grow further, its [potential](stats.md#potentials) follows it, but
 creatures do not train or grow yet. Skill values are on the scale of the [Skills](skills.md) page, and weapon
-skill ranks on the scale of [Weapon skills](weapon-skills.md).
+skill values on the scale of [Weapon skills](weapon-skills.md).
 
 ## Hit points, Defence, and resistances
 
@@ -59,7 +59,7 @@ after Protection (see [Damage types](damage-types.md)).
 ## Attacks
 
 This table shows what each creature does with nothing in its hands: its natural attack (a bite, a
-hoof) or its fists. The numbers count its Strength modifier and its ranks, and give how long a
+hoof) or its fists. The numbers count its Strength modifier and its weapon skills, and give how long a
 blow takes it.
 
 A creature placed with a weapon fights with that instead, by the same rules as you

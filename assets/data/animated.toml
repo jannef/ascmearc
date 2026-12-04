@@ -113,7 +113,7 @@ resist = { piercing = 50, bludgeoning = -25 }
 slots = [{ slot = "main_hand", classes = ["melee_weapons"], chance = 100 }]
 magic = { base = 0, per_level = 0.5, most = 10 }
 rare = { from = 15, base = 0.25, per_level = 0.25, most = 1.25 }
-weapon_rank = { base = 1, per_level = 0.35, most = 10 }   # ranks in its weapon's skill: 1 + 0.35 L (#1169)
+weapon_value = { base = 10, per_level = 3.5, most = 100 }   # value in its weapon's skill: 10 + 3.5 L (#1169)
 # Graded, as other creatures are: one in six notched, one in six keen. The
 # other tiers name no words and are never graded.
 grade_words = ["notched", "keen"]
@@ -186,5 +186,5 @@ slots = [
 ]
 magic = { base = 5, per_level = 0.25, most = 20 }
 rare = { from = 20, base = 0.25, per_level = 0.125, most = 7.5 }
-weapon_rank = { base = 1, per_level = 0.35, most = 10 }   # 1 + 0.35 L, at most 10 (#1169)
-shield_rank = { per_level = 0.0667 }                    # L/15 in Sword and board, beside a shield
+weapon_value = { base = 10, per_level = 3.5, most = 100 }   # 10 + 3.5 L, at most 100 (#1169)
+shield_value = { per_level = 0.667 }                    # 10 L/15 in Sword and board, beside a shield

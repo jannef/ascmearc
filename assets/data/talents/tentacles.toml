@@ -5,6 +5,6 @@ id = "tentacles"
 name = "Tentacles"
 tree = "stars"
 description = "A weapon in each hand, your off hand's blows strike harder."
-needs = { animal = "kraken", weapon_skills = { twin_blades = 3 } }
+needs = { animal = "kraken", weapon_skills = { twin_blades = 30 } }
 effects = [{ kind = "off_hand_damage", value = 2 }]
 systems = ["styles", "combat"]

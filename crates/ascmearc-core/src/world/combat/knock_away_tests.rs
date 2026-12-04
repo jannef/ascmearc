@@ -215,7 +215,10 @@ fn a_two_handed_grip_holds_better_than_one_hand() {
     let content = &*BUILTIN;
     let mut w = arena(7);
     let rank = |w: &World, skill: Option<_>| {
-        skill.map_or(0, |s| i32::from(w.state.player().weapon_skills.rank(s)))
+        let per = w.content().tuning().knock_away.skill_per;
+        skill.map_or(0, |s| {
+            i32::from(w.state.player().weapon_skills.value(s)) / per
+        })
     };
     let sword = object(&w, "long_sword");
     let me = w.state.player();

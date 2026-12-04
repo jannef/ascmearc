@@ -144,7 +144,7 @@ impl World {
             | Action::GrantXp(_)
             | Action::SetPiety(_)
             | Action::Profess(_)
-            | Action::SetRank { .. }
+            | Action::SetWeaponValue { .. }
             | Action::Freeze { .. }
             | Action::Thaw { .. }
             | Action::Web { .. }

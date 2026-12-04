@@ -147,8 +147,8 @@ fn each_effect_lands_where_it_should() {
     assert!((2..=8).contains(&gained), "{gained}");
     let spears = BUILTIN.weapon_skills().id("spears").expect("spears");
     assert_eq!(
-        is.weapon_skills.rank(spears),
-        was.weapon_skills.rank(spears),
+        is.weapon_skills.value(spears),
+        was.weapon_skills.value(spears),
         "never a rank"
     );
     assert_eq!(

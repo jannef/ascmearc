@@ -2,7 +2,7 @@
 id = "early_mastery"
 name = "Early mastery"
 tree = "weaponcraft"
-description = "What your weapon skills and fighting styles teach comes to you a rank sooner."
+description = "What your weapon skills and fighting styles teach comes to you ten points sooner."
 needs = { level = 9 }
-effects = [{ kind = "ability_ranks", value = 1 }]
+effects = [{ kind = "ability_value", value = 10 }]
 systems = ["weapon_abilities"]

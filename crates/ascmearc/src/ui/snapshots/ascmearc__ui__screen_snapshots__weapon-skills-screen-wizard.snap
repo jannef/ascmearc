@@ -1,6 +1,7 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+assertion_line: 212
+expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
 
@@ -17,7 +18,7 @@ expression: "render(case, content.clone())"
 │   Maces and clubs          0  ──────────      Great Weapon             0  ──────────             │
 │   Spears                   0  ──────────      Sword and Board          0  ──────────             │
 │   Polearms                 0  ──────────      Marksman                 0  ──────────             │
-│   Staves                   1  ──────────      Skirmisher               0  ──────────             │
+│   Staves                  10  ──────────      Skirmisher               0  ──────────             │
 │   Unarmed                  0  ──────────      Brawler                  0  ──────────             │
 │                                             • Staff Fighter            0  ──────────             │
 │ Missile and thrown                                                                               │

@@ -83,9 +83,9 @@
 #                 percent (at
 #                 most 200, default 100): multiplied with the class's onto every threshold in
 #                 experience.toml. Long-lived races pay more, short-lived ones less
-#   weapon_skills starting ranks in weapon skills, by skill id in
-#                 weapon_skills.toml: a number or dice, every result within 0 to 10; added to
-#                 the class's (at most 10)
+#   weapon_skills starting values in weapon skills, by skill id in
+#                 weapon_skills.toml: a number or dice, every result within 0 to 999 (100 a
+#                 master); added to the class's (at most 999)
 #   kit           a few racial items for the starting kit, after
 #                 the class's: lines as in classes/README.toml's `kit` (a string is carried; `wield`,
 #                 `wear`, `trained`, `gender`, `magic`, and `"a|b"` work the same, `trained`
@@ -135,7 +135,7 @@ passive_search = "all"
 search = 2
 hunger = 80
 experience = 140
-weapon_skills = { long_blades = 1, bows = 1 }
+weapon_skills = { long_blades = 10, bows = 10 }
 # An elven long bow of hardwood and a quiver of arrows, and elven waybread: light, filling, and
 # slow to go stale.
 kit = [
@@ -168,7 +168,7 @@ skills = { spot = "1d4+2" }
 optional_skills = { bluff = { chance = 40, dice = "1d4+2" } }
 hunger = 90
 experience = 105
-weapon_skills = { bows = 1 }
+weapon_skills = { bows = 10 }
 # From the elven side: a short bow of hardwood and arrows, a keepsake silver ring, and waybread.
 kit = [
     { wield = "short_bow:hardwood" },
@@ -229,7 +229,7 @@ hp = 6
 size = "medium"
 skills = { metalcraft = "1d6+4", mining = "1d6+4", search = "1d6+4" }
 optional_skills = { jewelcraft = { chance = 20, dice = "2d4" } }
-weapon_skills = { axes = 1, crossbows = 1 }
+weapon_skills = { axes = 10, crossbows = 10 }
 # Dwarves carry loads all their lives: being Burdened costs them nothing.
 ignores_burdened = true
 # They know stonework: they notice what is hidden in stone in passing (most of a dungeon).
@@ -274,7 +274,7 @@ skills = { herbalism = "1d4+2", listen = "1d6+4", stealth = "1d6+4" }
 talents = ["second_breakfast"]
 hunger = 125
 experience = 95
-weapon_skills = { slings = 1 }
+weapon_skills = { slings = 10 }
 # A sling and a pouch of stones, a pipe, and a lantern (no apples: a small character with a heavy
 # class kit would start burdened).
 kit = [
@@ -305,7 +305,7 @@ skills = { appraise = "1d6+4", jewelcraft = "1d6+4", listen = "1d6+4" }
 talents = ["gnomish_glamour"]
 hunger = 90
 experience = 120
-weapon_skills = { crossbows = 1 }
+weapon_skills = { crossbows = 10 }
 # A tinkerer's pockets: a scroll of light, a candle stub, and a curious stone.
 kit = [
     { wield = "lantern" },
@@ -337,7 +337,7 @@ size = "medium"
 skills = { intimidate = "1d6+4" }
 hunger = 120
 experience = 90
-weapon_skills = { axes = 1 }
+weapon_skills = { axes = 10 }
 # A hand axe at the belt, and meat for the road.
 kit = [
     "hand_axe",
@@ -369,7 +369,7 @@ size = "small"
 skills = { listen = "1d4+2", stealth = "1d6+6" }
 hunger = 80
 experience = 80
-weapon_skills = { short_blades = 1, slings = 1 }
+weapon_skills = { short_blades = 10, slings = 10 }
 # A sneaky knife, and scraps enough for a few days.
 kit = [
     "stiletto",
@@ -401,7 +401,7 @@ talents = ["drow_fume"]
 passive_search = "all"
 hunger = 80
 experience = 130
-weapon_skills = { short_blades = 1, crossbows = 1 }
+weapon_skills = { short_blades = 10, crossbows = 10 }
 
 # The weakest of all, with huge families: the cheapest experience of any race.
 # A crossbow and steel-headed bolts, waybread from the deep, and a scroll of light for the surface.
@@ -436,7 +436,7 @@ passive_search = "traps"
 search = 2
 hunger = 80
 experience = 75
-weapon_skills = { slings = 1, spears = 1 }
+weapon_skills = { slings = 10, spears = 10 }
 # Trap-makers from the cradle: the craftsperson's Trapwright (talents/trapwright.toml) at level 1,
 # whatever the class; a kobold craftsperson holds it once.
 talents = ["trapwright"]
@@ -468,7 +468,7 @@ size = "medium"
 skills = { survival = "1d4+2", swim = "4d6+26" }
 hunger = 90
 experience = 95
-weapon_skills = { spears = 1, thrown = 1 }
+weapon_skills = { spears = 10, thrown = 10 }
 # Cold-blooded (talents/cold_blooded.toml): slower in the cold and quicker in the heat, and they
 # wade water quietly and as quickly as they walk.
 talents = ["cold_blooded"]
@@ -493,7 +493,7 @@ hp = 6
 alignment = -450
 size = "medium"
 skills = { metalcraft = "1d6+4", mining = "1d6+4", stealth = "1d4+2" }
-weapon_skills = { crossbows = 1, maces = 1 }
+weapon_skills = { crossbows = 10, maces = 10 }
 # They fade from sight as the duergar monsters do (talents/duergar_invisibility.toml).
 talents = ["duergar_invisibility"]
 # Like dwarves, they carry loads all their lives and know stonework.
@@ -529,7 +529,7 @@ disease_check = 4
 eats_rotten = true
 hunger = 110
 experience = 85
-weapon_skills = { daggers = 1 }
+weapon_skills = { daggers = 10 }
 # Whatever was lying about.
 kit = [
     { wield = "lantern" },
