@@ -1662,8 +1662,7 @@ impl World {
     }
 
     /// The player strikes `target` in melee with what they wield, as `profile` says (a class
-    /// active's blow: Smite's dice, Quivering palm's bare hand), its noise made: an attack they
-    /// chose at it (the mark rule, `mark.rs`).
+    /// active's blow: Smite's dice, Quivering palm's bare hand), its noise made.
     pub(in crate::world) fn player_blow_with(
         &mut self,
         target: ActorId,

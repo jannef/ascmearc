@@ -54,7 +54,6 @@ here, in its group.
 - [ranged-combat.md](ranged-combat.md): firing and throwing, missiles, the aiming mode
 - [weapon-skills.md](weapon-skills.md): ranks, marks, benefits, styles
 - [weapon-abilities.md](weapon-abilities.md): what weapon ranks teach
-- [openings.md](openings.md): the thief's mark, openings and free blows
 - [blood.md](blood.md): wounds, stains, bleeding, char
 
 ## The character

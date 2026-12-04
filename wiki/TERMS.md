@@ -42,9 +42,7 @@ table on its page, or grep the built page: `grep -o 'id="status-[a-z-]*"' wiki/b
 | An ability in the abilities menu (class abilities, sign actives, spells, skill uses) | `abilities.md#ability-ID` | `abilities.md#ability-lay-on-hands` |
 | A spell | `magic.md#spell-ID` | `magic.md#spell-fireball` |
 | A damage type (fire, slashing, …) | `damage-types.md#damage-ID` | `damage-types.md#damage-fire` |
-| A resource (Rage, Stamina, Ki, Focus, Inspiration, Openings, Zeal) | `resources.md#resource-ID`; a class's own pool has a page beside its class: `rage.md`, `focus.md`, `openings.md`, `ki.md`, `inspiration.md`, `zeal.md` | `resources.md#resource-ki`, `ki.md` |
-| The thief's mark; Exploit and what the class talents add to it | `openings.md#the-mark`, `openings.md#exploit` | |
-| Thrown exploit (the thief's, from 18) | `openings.md#thrown-exploit` | |
+| A resource (Rage, Stamina, Ki, Focus, Inspiration, Zeal) | `resources.md#resource-ID`; a class's own pool has a page beside its class: `rage.md`, `focus.md`, `ki.md`, `inspiration.md`, `zeal.md` | `resources.md#resource-ki`, `ki.md` |
 | The unholy (what holy wrath falls hardest on) | `class-paladin.md` | |
 | A stance | `stances.md#stance-NAME` | `stances.md#stance-frenzy` |
 | A stat | `stats.md#stat-NAME` | `stats.md#stat-toughness` |

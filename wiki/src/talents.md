@@ -120,10 +120,10 @@ in the [abilities menu](abilities.md) under Talents. After use it leaves a statu
 
 Some talents need a word more:
 
-- Five talents work on a [class](classes.md)'s [resources](resources.md#talents-on-resources), and
+- Four talents work on a [class](classes.md)'s [resources](resources.md#talents-on-resources), and
   only that class can take them: [Battle trance](talents-body.md#talent-battle-trance),
   [Inner calm](talents-body.md#talent-inner-calm), [Steady hand](talents-fighting.md#talent-steady-hand),
-  [Patient blade](talents-exploring.md#talent-patient-blade), and [Zealot](talents-body.md#talent-zealot). One that
+  and [Zealot](talents-body.md#talent-zealot). One that
   needs the [lantern's hood](lantern.md#the-hood) (Hooded light) is still to come.
 - [Skill focus](talents-mind.md#talent-skill-focus) adds 25 to the [skill](skills.md) you choose for
   [what it gives](skill-benefits.md), past 100 too. The value you trained stays as it was.

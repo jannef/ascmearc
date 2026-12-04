@@ -140,7 +140,7 @@ each in its own PR (A1 spells, B1 resources, D1 utility, E1 on a kill, E2 potion
 tested on fixture affixes; **the shipped files** came after (P1, #635), one under
 `data/affixes/` each, on the ladder: of Thrift, Mage-wrought, of the Magus,
 Baleful, Potent, of Farcasting, of Lingering, of Siphoning, of Wands, Tireless, of Breath, of
-Ease, of the Hunt, the five pool maxima (of Fury, of Steadiness, of Stillness, of Guile, of the
+Ease, of the Hunt, the four pool maxima (of Fury, of Steadiness, of Stillness, of the
 Muse: dead loot on a character without the pool, by the owner's choice), Hobnailed, Delving, of
 Sustenance, of Wariness, of Health, and of the Alchemist; Mystic gained `weapon`, Featherweight
 and of the Bear `tool`. `magic/tests.rs`, `every_shipped_affix_effect_is_read_by_its_hook`,
@@ -742,7 +742,7 @@ id on another rarity than unique, and a unique without its id.
   `Actor::rage_sleeps` (saved, left out while `None`), the status's `follows` (Exhausted) is
   taken off through `World::ended`, then `grant_resource_with_status` grants the pool and
   Raging, free; one whose own Rage it is (`martial.rage`) has it set to `resource_max`, anyone
-  else holds it at its `start` (12), and `World::build_resources` never builds such a lent pool
+  else holds it at its `start` (12), and `World::gain_resource` never builds such a lent pool
   (`Actor::lent_pool`), while frenzy and Headlong read the actor's own Rage and so never come of
   it. `rage_sleeps` is set to `every` base turns on; `PerceptionView::describe_item` adds
   `uniques.rage_sleeps` after the identified power while it sleeps on its wearer
@@ -984,16 +984,15 @@ id on another rarity than unique, and a unique without its id.
   `wealth::currency`, first, the owner's rule, else every loose stack, one drawn), with
   `contest` first `World::steal_contest` (not on a blow whose damage reaches the target's hit
   points), into the player's pack through `World::take_from` (`uniques.pilfered` for a worn
-  power, `uniques.snaffled` for a weapon's); with `opening`, `Build::Feint` on the mark. Never
+  power, `uniques.snaffled` for a weapon's). Never
   an animated thing or a mimic; no `Deed::Theft`, no training. `Power::Approach(steps)` (`{
   approach = 3 }`, the Stampers', #2120, worn armour only): `world/combat/approach.rs` (its
   module docs). `World::count_unseen_step` (from `enter.rs::enter_cell`, after the step's
   noise) counts the player's steps no hostile on the level sees (`sees_now` and not `unaware`)
   in `WorldState::unseen_steps` (saved, left out while 0) up to `steps`, a seen step setting it
-  to 0; `World::approach_struck`, asked in `World::resolve` beside `sneak_taken`, takes the
-  count on any attack of the player's and makes a melee blow after a full count a sneak attack
-  whatever the target knows; `World::approach_opening` builds `Build::SneakAttack` once more
-  when that blow lands (so two openings). Its steps are silent while Unburdened (`noise::noise`,
+  to 0; `World::approach_struck`, asked in `World::resolve`, takes the count on any attack of
+  the player's and makes a melee blow after a full count count as unaware, a sneak attack
+  whatever the target knows (×M). Its steps are silent while Unburdened (`noise::noise`,
   as Hide in plain sight's).
 - **Rules beside the power** (#2095, #2097), fields of the unique's table read where the rule
   is, never affixes (so no pool can roll them; `unique_spell_tests.rs::nothing_unique_only_is_ever_rolled`):
@@ -1014,7 +1013,7 @@ id on another rarity than unique, and a unique without its id.
   creature's summoning go on); `strain_decay` (percent, default 100: docs/dev/prayer.md
   "What items do to the strain"); and `resource_build` (`{ resource, on, amount
   }`, a weapon's, #2117: a talent's `resource_build` while it is wielded, added to the talents'
-  in `World::build_resources` through `Actor::worn_uniques`).
+  in `World::gain_resource` through `Actor::worn_uniques`).
 - **Description**: `describe::lines` adds `LineKind::Power` (the `phrase`) and
   `LineKind::Lore` after the affixes, only through `known_magic`; the UI labels the first
   "Power" and dims the lore in a section of its own.

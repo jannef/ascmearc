@@ -153,8 +153,7 @@ Some things have **no vitals** to find. Against them a critical's multiplier is 
 below ×1: a ×2 critical is a plain hit, a ×3 one rolls the damage twice. A
 sneak attack's multiplier is one less too. A threat on them is still
 confirmed. A sure critical that comes to ×1 there, from
-[Vital strike](weapon-skills.md#weapon-ability-vital-strike) or an
-[exploit](openings.md#exploit) of five at level 60, is only a plain blow ("It has no vital
+[Vital strike](weapon-skills.md#weapon-ability-vital-strike), is only a plain blow ("It has no vital
 spot."). These are the [incorporeal](creature-bodies.md#incorporeal-creatures) (ghosts and wraiths),
 [animated objects](animated.md), and every [creature](creatures.md) tagged elemental, skeleton,
 spirit, or construct (the mud golem; [elementals](creature-bodies.md#elementals)). The fleshy undead

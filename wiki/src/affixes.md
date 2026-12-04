@@ -47,12 +47,12 @@ utility, and [skills](skills.md).
   [wands](wands-and-rods.md#wands) you use cast a rung or two higher.
 - **Stamina**: *of Breath*, *of Ease*, and *of the Hunt* help
   [stamina](resources.md#resource-stamina).
-- **Class resources**: *of Fury*, *of Steadiness*, *of Stillness*, *of Guile*, and *of the Muse*
+- **Class resources**: *of Fury*, *of Steadiness*, *of Stillness*, and *of the Muse*
   raise the most [rage](rage.md), [focus](resources.md#resource-focus),
-  [ki](resources.md#resource-ki), [openings](resources.md#resource-openings), or
+  [ki](resources.md#resource-ki), or
   [inspiration](resources.md#resource-inspiration) you can hold. Only
   [berserkers](class-berserker.md), [rangers](class-ranger.md),
-  [ascetics](class-ascetic.md), [thieves](class-thief.md), and [bards](class-bard.md) hold
+  [ascetics](class-ascetic.md), and [bards](class-bard.md) hold
   those (see [Resources](resources.md)), so to anyone else they are no use.
 - *Of Siphoning* and *of the Hunt* give their [mana](mana.md#mana-on-a-kill) or
   [stamina](resources.md#resource-stamina) only for a kill made by your own blow, shot, or spell,

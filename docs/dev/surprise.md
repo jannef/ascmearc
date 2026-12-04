@@ -83,12 +83,11 @@ Keep it current with the code, as CLAUDE.md says.
   creature type's `sneak` + the attack's weapon skill's `Benefit::sneak` at its rank as
   `Actor::benefit` reads it (`weapon_skills.toml`'s `sneak`: daggers at 3 and 8, short blades at
   6; a thrown dagger's skill is Thrown), saturating, no cap; 1 without the rules), `sneak_profile` (sets `Profile::sneak` and Master thief's
-  `sneak_threat`, never raising a threat an exploit lowered), `ambushed` (after the strike, no
-  draw: a hit builds `Build::SneakAttack`, a marked pool only on the attacker's mark,
-  `mark.rs::builds_on`; it loses what the target's boots gathered, `gather.rs::lose_gathering`,
-  Fǣgerfōt; the player's `Use::SneakAttack`, Dexterity, training stream),
-  `has_vitals`, `no_vital_spot_for` (a sure critical that `vitals_less` brings to ×1) and
-  `no_vital_spot` (Vital strike's and an exploit's "It has no vital spot.", a `news` line after
+  `sneak_threat`, never raising a threat), `ambushed` (after the strike, no draw: a hit loses
+  what the target's boots gathered, `gather.rs::lose_gathering`, Fǣgerfōt; the player's
+  `Use::SneakAttack`, Dexterity, training stream; it builds no resource),
+  `no_vital_spot_for` (a sure critical that `vitals_less` brings to ×1) and
+  `no_vital_spot` (Vital strike's "It has no vital spot.", a `news` line after
   the blow's). The multi-attack sequence: `open_sequence` / `close_sequence` around
   `fight.rs::attack` (melee) and `player_attacks`, `sequence_unaware` / `hold_sequence` in
   `resolve` (`World::sequence`, not saved): the first blow asks `unaware` and holds it, the later
@@ -97,9 +96,7 @@ Keep it current with the code, as CLAUDE.md says.
   did, so it is aware after the whole sequence.
 - `world/classes/thief.rs`, the thief's actives and passive on surprise (#684): Lurk (`lurking` in
   `status/`: `per_action`, `max = 1`, `refresh`, "You wait in ambush.",
-  no `end`), Vanishing act (`sneak_kill_status`); Exploit (`Technique::sneak`) is
-  `world/classes/openings.rs`'s (`docs/dev/openings.md`). The hooks are
-  the rows marked #684 below.
+  no `end`), Vanishing act (`sneak_kill_status`). The hooks are the rows marked #684 below.
 - `world/combat/lurk.rs`, lurking (#686): `World::lurker_waits` turns the step of `ai.rs::fight`'s plan
   into a wait for a type with `lurks = true` (`CreatureDef::lurks`) while its hit points are at
   their maximum; an attack (a blow beside it, a shot or cast from where it stands) and a summons
@@ -133,14 +130,12 @@ Keep it current with the code, as CLAUDE.md says.
 | `fight.rs::target_of`, `Actor::target` | `vitals_less` from `Content::vitals_less` |
 | `cast.rs::spell_attack` | a spell that rolls to hit (an own cast, a scroll's, a wand's, a reflected one), exactly as a shot: `unaware`, `sneaks` (a missile unless a touch), `caught_by`, `flat_footed`, `sneak_profile` (no weapon skill: no step) before its roll; `ambushed` after |
 | `fight.rs::resolve`, `cast.rs::spell_attack` | `sneak_trigger` (`ambush.rs`) after `resolve_triggers` (`spell_practised`): a sneak attack that hit, anyone's, fires the `sneak_attack` weapon abilities of the attack's skills (#685; docs/dev/weapon-abilities.md) |
-| `weapon_active.rs::active_blow`, `openings.rs::exploit` | `no_vital_spot_for` before, `no_vital_spot` after a sure critical's blow (or an exploit's) |
+| `weapon_active.rs::active_blow` | `no_vital_spot_for` before, `no_vital_spot` after a sure critical's blow |
 | `free_blow.rs::free_blows_of` | flat-footed (`off_guard`: Stunned): no riposte, opportunist, gatekeeper (its own attack's cleave, flurry, and second blow stay) |
 | `weapon_ability.rs::approached` | a flat-footed keeper fires no Point-blank shot |
 | `schedule.rs::burdened` | `Effects::slow_with(price, status_cost)`: the dear action |
 | `weapon_ability.rs::spend_actions` | a `per_action` status that ends pushes `Event::Status { began: false }` (its `end` line: Staggered's "You find your feet again.", Pinned's) |
-| `fight.rs::resolve` (#684) | `lurked` (a lurk's blow on a creature not hunting the player is unaware: a sneak attack, flat-footed, aware after it) and `sneak_taken` (an exploit passes `sneaks` as unaware: dice only; its ladder's dice after them, `openings.rs::exploited`); `vanishing_act` on a sneak attack's blow that kills |
-| the player's chosen attacks (#1461): `fight.rs::player_attacks`, `player_blow_with`, `player_kicks`, `bash`; `weapon_active.rs::rush`, `sweep` (the aimed one); `shoot.rs::fire`, `throw`, `weapon_active.rs::active_shot`, `volley.rs` (`choose_at_cell`); `cast.rs::cast_single` (the player's spell that rolls to hit) | `choose_mark` (`mark.rs`) before the attack: the mark rule, so its sneak attack builds in the new mark's pool (docs/dev/openings.md) |
-| `free_blow.rs::strike_free`, `weapon_ability.rs` (a free shot) (#1461) | `free_blow_at` (`mark.rs`): sets a mark when none stands, never moves one |
+| `fight.rs::resolve` (#684) | `lurked` (a lurk's blow on a creature not hunting the player is unaware: a sneak attack, flat-footed, aware after it) and `approach_struck` (the Stampers' approach passes `sneaks` as unaware, `approach.rs`); `vanishing_act` on a sneak attack's blow that kills |
 | `free_blow.rs::free_blows_of`, `step_up` (#684) | Lurking switches the gatekeeper's blow on; `lie_in_wait` flags the player's blow from a lurk (`Technique::lurk`, cleared after) |
 | `perceive.rs::perceive` | `mark_noticed` |
 | `perception/actors.rs::seen` (#687) | `SeenActor::unaware` from `creature_unaware` for each creature in view, only with `sees_unaware` (Stalker's eye); false for all otherwise |
@@ -261,8 +256,7 @@ thing without vitals, a thief, or a drow hash differently from the step it shows
 ## Hashes that move (#682)
 
 A run with a thief, ranger, ascetic, bard, warrior, or berserker (their new class skills move the
-later skill rolls of creation) or a drow (its optional roll) starts with other skills; a thief
-holds Openings from level 1; a thief's surprises are 2 harder to shrug off and a trained
+later skill rolls of creation) or a drow (its optional roll) starts with other skills; a thief's surprises are 2 harder to shrug off and a trained
 character's dear action is eased; a threat on a thing without vitals draws one fewer (no
 confirmation), and a sure critical on one is a plain hit. Replays of such runs hash differently
 from the step it shows.

@@ -56,7 +56,7 @@ pub struct ResourceMods {
     /// How much more of a resource it holds when granted: `(resource, more)` (Battle trance).
     pub resource_start: Vec<(ResourceId, u16)>,
     /// How much faster a resource changes over time, in percent: `(resource, percent)` (Steady
-    /// hand's +50, Patient blade's -50).
+    /// hand's +50).
     pub resource_rate: Vec<(ResourceId, i32)>,
     /// The alternative resources its talents grant it, in the order first named (Rapid shot's
     /// Focus, Martial arts' Ki).

@@ -59,19 +59,6 @@ you never choose them, they work by themselves as you fight. They have their own
   the blow is a [sneak attack](sneak-attacks.md), struck without its Dexterity
   and Dodge, and it is aware of you after it. You cannot lurk with a hostile you see already beside you ("Too late to lurk.", no
   time). It costs nothing and has no cooldown.
-- **Exploit**: the [thief](class-thief.md)'s, from level 1. It spends every [opening](resources.md#resource-openings) you hold on a melee blow, in the time of
-  one, at the hostile in the direction you choose. It is a [sneak attack](sneak-attacks.md) whatever the foe knows: the
-  dice land if it hits, and 1d6 more for each opening spent. The foe keeps its whole Defence.
-  [Low blow](class-thief.md#talent-low-blow) (level 12) adds +1 to hit per opening and stuns the foe it hits. It is refused, costing nothing, with no
-  opening, nobody hostile there, a creature other than your [mark](openings.md#the-mark), or one you see without vitals (see [Exploit](openings.md#exploit)).
-- **Thrown exploit**: the [thief](class-thief.md)'s, from level 18. The same blow as Exploit,
-  made by throwing a weapon at a hostile you see, in the time of a throw. Pick what to throw
-  (a dagger, say; never a flask), then the target. It spends every opening you hold, and the
-  weapon lands by the foe. It reaches as far as you can throw the weapon, but never more than 6
-  cells, the farthest a [sneak attack](sneak-attacks.md) lands from a throw
-  ([Long reach](talents-fighting.md#talent-long-reach) adds to that). It is refused, costing nothing, for
-  Exploit's reasons, a target out of reach, or a wall or creature you see in the way (see
-  [Thrown exploit](openings.md#thrown-exploit)).
 - **[Pray](abilities.md#ability-pray)**, under Faith: everyone with a [faith](character.md#your-faith)
   has it. You pray to your god in the time of a spell, and what ails you is mended. The menu
   names it by your [standing](piety.md#your-standing) with your god, which decides how much a
