@@ -208,9 +208,9 @@ impl World {
     }
 
     /// `blow` by `attacker` on `target` with Holy wrath's die added when it hit and its holder's
-    /// wrath falls there (the unholy; with Avatar, any target), while its holder has a faith: of
-    /// the blow's kind, resisted but
-    /// never soaked, as an `extra_damage`'s, and no zeal.
+    /// wrath falls there (the unholy; with Avatar, any target), while its holder leans good (its
+    /// talent's `side`, [`Actor::leans`]): of the blow's kind, resisted but never soaked, as an
+    /// `extra_damage`'s, and no zeal.
     pub(in crate::world) fn holy_wrathed(
         &mut self,
         attacker: ActorId,
