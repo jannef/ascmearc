@@ -310,7 +310,11 @@ proptest! {
         // seeds. Some crags are always there.
         let crags = share(&area(seed, 20, 40), &["crag"]);
         prop_assert!(crags > 5, "{}", crags);
-        prop_assert!(share(&area(seed, 60, 44), &["water"]) > 100);
+        // Pools are where the world's wetness field rises above the swamp's water level, so a
+        // square in a dry stretch of it has fewer: 26.5% water on average, but down to 8.1% over
+        // 200,000 seeds (1 in 7,700 at 10% or less). Some pools are always there.
+        let pools = share(&area(seed, 60, 44), &["water"]);
+        prop_assert!(pools > 50, "{}", pools);
         prop_assert!(share(&area(seed, 40, 23), &["dirt_road"]) > 30);
         let road = area(seed, 10, 25);
         prop_assert!(share(&road, &trees) > 150, "a road through the woods");
