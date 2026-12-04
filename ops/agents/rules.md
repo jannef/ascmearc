@@ -126,13 +126,29 @@ URLs use the `refs/heads/` form). Before and after are made at the same settings
 moves (effects, animation, timing) gets a short GIF besides still crops. **Look at every PNG and
 GIF frame you post**: a successful command verifies nothing visual.
 
+## Test first (anyone who changes behaviour)
+
+Develop test-first (the owner, 2026-12-04): for a bug fix, a rules or simulation change, a new
+mechanic, a generator property, a load check, or a determinism guarantee, first write the test
+that states the wanted behaviour, run it and **see it fail**, then write the code until it
+passes. A bug fix's test reproduces the bug.
+
+- The PR names the test and how it failed before the fix ("red: `mapgen::tests::x` failed with
+  …"). A finisher or reviewer fixing a finding does the same for the finding.
+- A test is never loosened, re-seeded, or given a wider bound to fit new code. If its premise was
+  wrong, the PR says exactly why.
+- Not test-first: visuals and FX (the owner: "testing visuals is not worth"; captures and goldens
+  show them), content and text-only data, docs and the wiki, and pure refactors, which keep the
+  existing tests green and unchanged.
+
 ## Building a PR (feature agents and the engineer's BUILD)
 
 1. Read every issue in full with its comments (`gh issue view N --comments`): the issue bodies
    are the approved plan. Where one leaves a detail open, decide it the way the issue's intent
    and the existing code suggest, and say so in the PR. Start from `origin/main`, unless the
    integrator has you continue an existing branch.
-2. Verify per CLAUDE.md "Verification": `cargo fmt --all`, `cargo clippy --workspace
+2. Write the failing tests first ("Test first"), then the code.
+3. Verify per CLAUDE.md "Verification": `cargo fmt --all`, `cargo clippy --workspace
    --all-targets -- -D warnings`, `cargo test --workspace`, `cargo xtask docs-check`, `cargo
    xtask hygiene`, `cargo xtask wiki` (then read the pages you changed; `--check-links` when the
    wiki changed), `cargo xtask lang --check --strict fi` when language files changed; core tests
@@ -140,10 +156,10 @@ GIF frame you post**: a successful command verifies nothing visual.
    that exercises the feature, created and verified with `cargo dev-cli replay --create/--verify`,
    and a `dump` that shows it; for anything visible, captures at `--scale 1`, and **look at the
    PNGs**.
-3. Commit, push, and open the PR with `gh pr create`: `Closes #N` per issue, what you verified and
-   how, the golden entries your change alters, and, when the change is visible, its pictures
+4. Commit, push, and open the PR with `gh pr create`: `Closes #N` per issue, the tests written
+   first and how they failed, what you verified and how, the golden entries your change alters, and, when the change is visible, its pictures
    ("Pictures on a PR"), ending with "🤖 Generated with [Claude Code](https://claude.com/claude-code)".
-4. **Stop when the PR is open**: never wait for CI (`gh pr checks --watch` is out), never fix CI
+5. **Stop when the PR is open**: never wait for CI (`gh pr checks --watch` is out), never fix CI
    in this session, and never merge the PR. Don't merge main into the branch again unless the
    integrator asks.
 
@@ -212,7 +228,9 @@ its code part can be wrong.
    rules above and the owner's standing directions (numbers in data, group hostility through
    factions, no save shims); needless complexity, bespoke code where an existing system
    (factions, data, the ability registry, one parameterized dialog) already does the job; missing
-   tests for new rules. Check what the PR claims (numbers, "matches X", test coverage) against
+   tests for new rules; a behaviour change with no test named as seen failing first ("Test
+   first"); an existing test loosened, re-seeded, or given a wider bound in the same PR without a
+   stated reason that holds. Check what the PR claims (numbers, "matches X", test coverage) against
    an independent computation where you can. Style nits are out of scope.
 3. Verify each finding before reporting it (read the code, run a test, a `dev-cli dump`, a
    capture, or a script of your own). Report only what survives, ranked most severe first; an
