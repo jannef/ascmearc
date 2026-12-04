@@ -22,6 +22,10 @@
 #   springs     springs per thousand cells: a stream rises in that many of the land's squares
 #               and runs down, square to square, to the nearest river or lake
 #               (`mapgen/local/fall.rs`; a swamp ends every stream that reaches it)
+#   elevation   [lowest, highest] elevation of the land's overworld cells, above 0 (a river
+#               or a lake) and below the mountains: water runs downhill, from each cell to its
+#               lowest neighbor (`mapgen/local/fall.rs`). Where in the range a cell stands is
+#               world noise (the `height` field at the middle of its square)
 #   ruins       percent chance of ruins (an outdoor vault: vaults/ with `outdoor`)
 #   deer        [least, most] deer grazing, one draw
 #   beast       optional { creature = ID, count = [least, most] }: the land's wild beast
@@ -29,15 +33,20 @@
 #   glade       [least, most] half-width in columns of the glade kept clear around the middle
 #               (the arrival when the player did not come from a side), one draw
 #
-# And one table that is not a land: `[mountains]`, only `springs`, for the overworld cells that
-# are neither walkable nor water (mountains, the volcano). They have no local area, but streams
-# rise in them and come down out of them into the land.
+# And one table that is not a land: `[mountains]`, for the overworld cells that are neither
+# walkable nor water (mountains, the volcano). They have no local area, but streams rise in them
+# and come down out of them into the land, never back up into them:
+#   springs     springs per thousand cells
+#   elevation   the elevation of a cell at the foot of a range (beside land or water), above
+#               every land's highest
+#   rise        how much higher each cell further into the range stands, 1 or more
 
 [plains]
 generator = { kind = "plains" }
 levels = { canopy = 810, age = 675, height = 880, wetness = 1000 }
 pond = 25
 springs = 8
+elevation = [200, 260]
 ruins = 15
 deer = [0, 1]
 glade = [4, 6]
@@ -47,6 +56,7 @@ generator = { kind = "grassland" }
 levels = { canopy = 720, age = 715, height = 920, wetness = 1000 }
 pond = 45
 springs = 12
+elevation = [220, 280]
 ruins = 15
 deer = [1, 2]
 glade = [4, 6]
@@ -56,6 +66,7 @@ generator = { kind = "forest" }
 levels = { canopy = 405, age = 590, height = 900, wetness = 1000 }
 pond = 25
 springs = 15
+elevation = [260, 330]
 ruins = 15
 deer = [0, 2]
 beast = { creature = "boar", count = [0, 1] }
@@ -66,6 +77,7 @@ generator = { kind = "dense_forest" }
 levels = { canopy = 320, age = 445, height = 900, wetness = 1000 }
 pond = 15
 springs = 15
+elevation = [300, 370]
 ruins = 10
 deer = [0, 1]
 beast = { creature = "lynx", count = [0, 1] }
@@ -76,6 +88,7 @@ generator = { kind = "hills" }
 levels = { canopy = 770, age = 410, height = 730, wetness = 1000 }
 pond = 15
 springs = 30
+elevation = [380, 480]
 ruins = 30
 deer = [0, 0]
 beast = { creature = "badger", count = [0, 1] }
@@ -86,9 +99,12 @@ generator = { kind = "swamp" }
 levels = { canopy = 740, age = 1000, height = 1000, wetness = 605 }
 pond = 0
 springs = 0
+elevation = [100, 140]
 ruins = 10
 deer = [0, 0]
 glade = [4, 6]
 
 [mountains]
 springs = 40
+elevation = 600
+rise = 50

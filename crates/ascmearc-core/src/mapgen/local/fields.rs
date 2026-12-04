@@ -18,7 +18,7 @@ use crate::grid::Grid;
 /// world, so it is one field across every land.
 const CANOPY: &[(i32, i32)] = &[(7, 3), (3, 1)];
 const AGE: &[(i32, i32)] = &[(5, 2), (2, 1)];
-const HEIGHT: &[(i32, i32)] = &[(4, 2), (2, 1)];
+pub(super) const HEIGHT: &[(i32, i32)] = &[(4, 2), (2, 1)];
 const WETNESS: &[(i32, i32)] = &[(5, 2), (2, 1)];
 
 /// The fields over one square and the levels each cell reads them against.

@@ -961,3 +961,37 @@ fn streams_run_on_from_spring_to_water() {
     }
     assert!(squares > 15, "{squares} squares followed");
 }
+
+/// Water runs downhill (#2781): a stream that leaves a square never goes out on a side facing a
+/// mountain or the volcano, the highest ground, in either campaign. Streams may come down out of
+/// the mountains into a square; they never run back up into them.
+#[test]
+fn no_stream_leaves_a_square_towards_a_mountain() {
+    let mut out = 0;
+    for campaign in ["showcase", "ascmearc"] {
+        let overworld = CONTENT.overworld_of(campaign).expect("an overworld");
+        for seed in 0..4 {
+            let fall = fall::Fall::of(&CONTENT, overworld, seed);
+            for (cell, _) in overworld.terrain.iter() {
+                let Some(area) = CONTENT.local_area_at(overworld, cell) else {
+                    continue;
+                };
+                let streams = fall.at(cell);
+                let Some((side, _)) = streams.out else {
+                    continue;
+                };
+                let setting = Setting::read(&CONTENT, &area, seed);
+                let ports = ports::route(&CONTENT, &area, &setting, &streams);
+                stream_port(&ports, side);
+                out += 1;
+                let next = CONTENT.terrain(overworld.terrain[cell.step(side)]);
+                assert!(
+                    !["mountains", "volcano"].contains(&next.id.as_str()),
+                    "{campaign} seed {seed}: the stream of {cell} leaves {side} into {}",
+                    next.id
+                );
+            }
+        }
+    }
+    assert!(out > 200, "{out} streams leaving a square");
+}

@@ -6,8 +6,8 @@
 //!
 //! Every land has a table, and only lands: a road cell is made as the land of most of its
 //! neighbors, and river and lake cells have no local area. One more table, `[mountains]`, holds
-//! only the springs of the cells that are neither walkable nor water (mountains, the volcano),
-//! which have no local area but where streams rise (`mapgen/local/fall.rs`). Without the file the lands are
+//! the springs and the elevation of the cells that are neither walkable nor water (mountains, the
+//! volcano), which have no local area but where streams rise (`mapgen/local/fall.rs`). Without the file the lands are
 //! [`Lands::default`], the numbers the file held when it was made.
 
 use super::{ContentError, Landscape};
@@ -24,8 +24,12 @@ const LANDS: [Landscape; 6] = [
     Landscape::Swamp,
 ];
 
-/// Springs per thousand mountain cells without the file.
-const MOUNTAIN_SPRINGS: u32 = 40;
+/// The mountains without the file.
+const MOUNTAINS: Mountains = Mountains {
+    springs: 40,
+    elevation: 600,
+    rise: 50,
+};
 
 /// The landscapes that are not land: they get no table.
 const NOT_LANDS: [Landscape; 3] = [Landscape::Road, Landscape::River, Landscape::Lake];
@@ -96,6 +100,9 @@ pub struct LandDef {
     /// Springs per thousand cells (`mapgen/local/fall.rs`): each a stream that runs down to the
     /// water.
     pub springs: u32,
+    /// The elevation of its overworld cells, lowest and highest (`mapgen/local/fall.rs`): water
+    /// runs downhill. A river or a lake is 0.
+    pub elevation: (i32, i32),
     /// Percent chance of ruins (an outdoor vault).
     pub ruins: u32,
     /// How many deer graze, least and most.
@@ -109,8 +116,20 @@ pub struct LandDef {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Lands {
     lands: BTreeMap<Landscape, LandDef>,
-    /// Springs per thousand cells of mountains and the volcano.
-    mountains: u32,
+    mountains: Mountains,
+}
+
+/// The cells that are neither walkable nor water (mountains, the volcano): their springs and
+/// their elevation, above every land's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Mountains {
+    /// Springs per thousand cells.
+    pub springs: u32,
+    /// The elevation of a cell at the foot (beside land or water).
+    pub elevation: i32,
+    /// How much higher each cell further in stands.
+    pub rise: i32,
 }
 
 impl Lands {
@@ -119,9 +138,9 @@ impl Lands {
         self.lands.get(&landscape)
     }
 
-    /// Springs per thousand cells that are neither walkable nor water (mountains, the volcano).
-    pub fn mountain_springs(&self) -> u32 {
-        self.mountains
+    /// The cells that are neither walkable nor water (mountains, the volcano).
+    pub fn mountains(&self) -> &Mountains {
+        &self.mountains
     }
 }
 
@@ -130,6 +149,7 @@ impl Default for Lands {
         let land = |kind,
                     [canopy, age, height, wetness]: [i32; 4],
                     (pond, springs, ruins),
+                    elevation,
                     deer,
                     glade| {
             LandDef {
@@ -142,6 +162,7 @@ impl Default for Lands {
                 },
                 pond,
                 springs,
+                elevation,
                 ruins,
                 deer,
                 beast: None,
@@ -159,6 +180,7 @@ impl Default for Lands {
                 LandKind::Plains,
                 [810, 675, 880, 1000],
                 (25, 8, 15),
+                (200, 260),
                 (0, 1),
                 (4, 6),
             ),
@@ -166,6 +188,7 @@ impl Default for Lands {
                 LandKind::Grassland,
                 [720, 715, 920, 1000],
                 (45, 12, 15),
+                (220, 280),
                 (1, 2),
                 (4, 6),
             ),
@@ -175,6 +198,7 @@ impl Default for Lands {
                     LandKind::Forest,
                     [405, 590, 900, 1000],
                     (25, 15, 15),
+                    (260, 330),
                     (0, 2),
                     (7, 10),
                 )
@@ -185,6 +209,7 @@ impl Default for Lands {
                     LandKind::DenseForest,
                     [320, 445, 900, 1000],
                     (15, 15, 10),
+                    (300, 370),
                     (0, 1),
                     (6, 8),
                 )
@@ -195,6 +220,7 @@ impl Default for Lands {
                     LandKind::Hills,
                     [770, 410, 730, 1000],
                     (15, 30, 30),
+                    (380, 480),
                     (0, 0),
                     (4, 6),
                 )
@@ -203,13 +229,14 @@ impl Default for Lands {
                 LandKind::Swamp,
                 [740, 1000, 1000, 605],
                 (0, 0, 10),
+                (100, 140),
                 (0, 0),
                 (4, 6),
             ),
         ];
         Self {
             lands: LANDS.into_iter().zip(lands).collect(),
-            mountains: MOUNTAIN_SPRINGS,
+            mountains: MOUNTAINS,
         }
     }
 }
@@ -221,18 +248,12 @@ struct LandSpec {
     levels: FieldLevels,
     pond: u32,
     springs: u32,
+    elevation: (i32, i32),
     ruins: u32,
     deer: (i32, i32),
     #[serde(default)]
     beast: Option<BeastSpec>,
     glade: (i32, i32),
-}
-
-/// The `[mountains]` table: only their springs.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct MountainSpec {
-    springs: u32,
 }
 
 #[derive(Deserialize)]
@@ -258,7 +279,7 @@ impl Lands {
             toml::from_str(text).map_err(|e| err(e.to_string()))?;
         let mountains = match parsed.remove("mountains") {
             Some(table) => {
-                let spec = MountainSpec::deserialize(table)
+                let spec = Mountains::deserialize(table)
                     .map_err(|e| err(format!("`[mountains]`: {e}")))?;
                 if spec.springs > 1000 {
                     let n = spec.springs;
@@ -266,9 +287,15 @@ impl Lands {
                         "`mountains.springs`: {n} is over 1000 per thousand"
                     )));
                 }
-                spec.springs
+                if spec.rise < 1 {
+                    let n = spec.rise;
+                    return Err(err(format!(
+                        "`mountains.rise`: {n} must be 1 or more: a range rises inwards"
+                    )));
+                }
+                spec
             }
-            None => MOUNTAIN_SPRINGS,
+            None => MOUNTAINS,
         };
         let mut lands = BTreeMap::new();
         for (id, spec) in parsed {
@@ -335,6 +362,12 @@ impl Lands {
                 levels: spec.levels,
                 pond: percent("pond", spec.pond)?,
                 springs: permille("springs", spec.springs)?,
+                elevation: range("elevation", spec.elevation).and_then(|e| match e {
+                    (0, _) => Err(err(format!(
+                        "`{id}.elevation`: 0 is water's; land stands higher"
+                    ))),
+                    _ => Ok(e),
+                })?,
                 ruins: percent("ruins", spec.ruins)?,
                 deer: range("deer", spec.deer)?,
                 beast,
@@ -346,6 +379,14 @@ impl Lands {
             let id = missing.id();
             return Err(err(format!(
                 "`[{id}]` is missing: every land needs a table"
+            )));
+        }
+        let foot = mountains.elevation;
+        if let Some((l, d)) = lands.iter().find(|(_, d)| d.elevation.1 >= foot) {
+            let (id, top) = (l.id(), d.elevation.1);
+            return Err(err(format!(
+                "`{id}.elevation`: {top} is not below the mountains' {foot}: water would run up \
+                 into them"
             )));
         }
         Ok(Self { lands, mountains })
@@ -389,7 +430,7 @@ mod tests {
             .expect("lands.toml")
             .to_string();
         let road = "[road]\ngenerator = { kind = \"plains\" }\npond = 0\n\
-                    springs = 0\nruins = 0\ndeer = [0, 0]\nglade = [4, 6]\n\
+                    springs = 0\nelevation = [1, 2]\nruins = 0\ndeer = [0, 0]\nglade = [4, 6]\n\
                     levels = { canopy = 0, age = 0, height = 0, wetness = 0 }\n";
         let cut = |land: &str| {
             let start = text.find(&format!("\n[{land}]\n")).expect(land);
@@ -427,6 +468,22 @@ mod tests {
             (
                 text.replacen("springs = 40", "springs = 4000", 1),
                 "`mountains.springs`: 4000 is over 1000",
+            ),
+            (
+                text.replacen("rise = 50", "rise = 0", 1),
+                "`mountains.rise`: 0 must be 1 or more",
+            ),
+            (
+                text.replacen("elevation = [380, 480]", "elevation = [380, 600]", 1),
+                "`hills.elevation`: 600 is not below the mountains' 600",
+            ),
+            (
+                text.replacen("elevation = [100, 140]", "elevation = [0, 140]", 1),
+                "`swamp.elevation`: 0 is water's",
+            ),
+            (
+                text.replacen("elevation = [100, 140]", "elevation = [140, 100]", 1),
+                "`swamp.elevation`: [140, 100] must be least then most",
             ),
             (
                 text.replacen("springs = 40", "springs = 4\nwells = 1", 1),
