@@ -5,7 +5,7 @@
 use super::drop_pool::{member, open};
 use super::loot::{self, Finder, Origin, Spec};
 use super::{LootGrade, Rarity};
-use crate::content::{Content, ContentFiles, MAX_ITEM_LEVEL};
+use crate::content::{Content, MAX_ITEM_LEVEL};
 use crate::object::Stack;
 use crate::rng::Rng;
 use crate::test_support::CONTENT;
@@ -74,7 +74,9 @@ const POOL: &[&str] = &[
 
 /// The built-in content with its every rare find a unique of the pool (`rare.unique` 10,000).
 pub(crate) fn sure() -> Content {
-    let mut files = ContentFiles::builtin();
+    // Without the exploding item level (#2784): a find stays at the level a test names, and
+    // draws as the step list says from step 1.
+    let mut files = crate::test_support::unexploded_files();
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../assets/data/affixes.toml"
@@ -207,8 +209,9 @@ fn a_hit_draws_the_base_the_rarity_and_the_pool_and_never_an_affix() {
 #[test]
 fn only_a_rare_find_of_a_pool_row_draws_and_never_for_a_unique_found() {
     let c = sure();
-    // The stipend's row is the floor's but for the pool: what is not rare, a rare find with
-    // every unique found, and any find of a row without the pool draw the same.
+    // The stipend's row is the floor's but for the pool (and the exploding item level, which
+    // `sure` leaves out): what is not rare, a rare find with every unique found, and any find
+    // of a row without the pool draw the same.
     let all = pool_ids(&c);
     for seed in 0..400 {
         for grade in [LootGrade::Any, LootGrade::Magic] {

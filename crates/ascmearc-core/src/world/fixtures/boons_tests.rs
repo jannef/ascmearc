@@ -304,8 +304,9 @@ fn a_relic_is_rare_and_lies_at_the_altars_foot() {
         let (at, pile) = piles[0];
         assert!(at.chebyshev(ALTAR) == 1);
         let rarity = pile[0].magic().map(|m| m.rarity);
+        // A rare find of the feature row may be a unique of the drop pool (its `pool`).
         assert!(
-            matches!(rarity, Some(Rarity::Rare) | None),
+            matches!(rarity, Some(Rarity::Rare | Rarity::Unique) | None),
             "rare, unless no affix fits: {rarity:?}"
         );
     }

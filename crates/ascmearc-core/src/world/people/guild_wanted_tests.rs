@@ -4,7 +4,7 @@
 //! High Toby where he fell, and hands the quest in is made an Iron, the same every time.
 
 use crate::action::{Action, parse_actions};
-use crate::content::{ContentFiles, StairsDir};
+use crate::content::StairsDir;
 use crate::grid::Grid;
 use crate::test_support::{run as act, texts};
 use crate::world::*;
@@ -51,7 +51,9 @@ const CHAIN: [&str; 3] = ["guild_quarry", "guild_score", "guild_scroll"];
 
 /// Built-in content with nobody hungering (the lairs are days away).
 static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
+    // No find made higher (#2784): the scripted hunt's walk and fights stay those it was
+    // written for, whatever the loot.
+    let mut files = crate::test_support::unexploded_files();
     files.remove("data/hunger.toml");
     // Nobody met on the way: the walks test the lairs (`ascmearc_encounter_tests`).
     files.remove_encounter_tables();

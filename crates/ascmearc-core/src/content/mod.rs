@@ -410,7 +410,7 @@ pub use level::{
     parse_route,
 };
 pub use light::{Dips, Drift, HueDrift, LightId, LightPreset, Stability};
-pub use loot_source::LootSources;
+pub use loot_source::{Explode, LootSources};
 pub use magic_worth::{AffixWorth, MagicWorth, RarityWorth};
 pub use material::{
     ANY, Fit, Fits, Found, ItemHarm, MaterialDef, MaterialId, ODD, POOR, Resists, VERY_RARE,

@@ -25,6 +25,22 @@ pub(crate) fn builtin() -> Arc<Content> {
     CONTENT.clone()
 }
 
+/// The built-in content without the exploding item level (`[item] explode = 0` in
+/// `data/loot_sources.toml`, #2784), loaded once: for a test of what a find is made of at a
+/// stated item level (`magic/loot.rs`'s steps 1 to 10), which the roll would otherwise raise
+/// one find in four. With the chance 0 nothing is drawn: the streams are as they were before
+/// the roll. The roll itself is
+/// `magic/explode_tests.rs`'s.
+pub(crate) static UNEXPLODED: LazyLock<Arc<Content>> =
+    LazyLock::new(|| Arc::new(Content::load(&unexploded_files()).expect("content")));
+
+/// The built-in files with [`UNEXPLODED`]'s chance, for a test that edits more.
+pub(crate) fn unexploded_files() -> crate::content::ContentFiles {
+    let mut files = crate::content::ContentFiles::builtin();
+    files.replace_in_table("loot_sources", "explode = 250", "explode = 0");
+    files
+}
+
 /// Scenario `scenario` of the built-in content, at its own seed.
 pub(crate) fn world(scenario: &str) -> World {
     World::new(builtin(), scenario, None).expect("world")

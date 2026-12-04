@@ -54,11 +54,23 @@ classes, the count) for a `Finder`, with the drop pool's uniques found so far an
 a wand's rung and the make, the trim), is the module docs of `magic/loot.rs`, its one home.
 **The source table** is `data/loot_sources.toml` (`Content::loot_sources`, `Origin::rule`; the
 wiki's table is generated from it, `xtask/src/wiki/loot_sources.rs`), one row a source; its
-columns (`grade`, `finder`, `pool`, `curses`, `material`, `make`) are explained in the file's
+columns (`grade`, `finder`, `pool`, `curses`, `material`, `make`, `explode`) are explained in the file's
 header, their one home (`material = "gear"` draws at the creature's level, `Spec::wearer`; a
 drop's item level is `world/items/loot.rs::drop_level`'s, below). The loader refuses a missing
 row, a row of no source, and a grade a source cannot take; without the file every row is
-`Rule::PLAIN`. Its `[item] ammo` is the size of a stack of ammunition found. **The finder**
+`Rule::PLAIN`. Its `[item] ammo` is the size of a stack of ammunition found. **The exploding
+item level** (#2784): `[item] explode` (per mille) is built at load into `content::Explode`, the
+share of a `u32` draw's 2^32 values that reaches each step, down to the last step whose share is
+above 0 (integers only; 16 steps at 1 in 4); `loot::item_level`, step 0 of `loot::find`, draws
+one `next_u32` for a row that says `explode` (floor, vault cells, chests, hoards, dens, room
+loot, drops, features; not the stipend, the quarrel's hoard, creature gear, goods, kits, or
+animated pieces, nor `loot::make`, whose bases a source chose) and adds the steps it reaches,
+with no cap but `MAX_ITEM_LEVEL` (99, the range a saved item's level is checked in). Above the
+highest item level a table names (40), the readers take their top row: the make
+(`GearConditions::at_item_level`, the last row at or below), the affix tiers (`tiers_rolled`:
+every tier), the base items (any whose `level` it reaches), and the drop pool (any unique it
+reaches); the per-level lines go on (materials' `Found::at`, kept within 0 and `MAX_FOUND`; gem
+sizes and cuts, `Gems::size_weights`). Tested in `magic/explode_tests.rs`. **The finder**
 (`magic/finder.rs`, `Finder::of(talents)`): `quantity` read at the count (`loot::count`),
 `rarity` at the rarity draw, `unique` at step 3b, each only there; its wealth fields `coins` and
 `gems` read only by wealth (`wealth::scale`, the one modifier rule: the chance raised first, the

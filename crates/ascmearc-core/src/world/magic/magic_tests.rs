@@ -607,8 +607,9 @@ fn creatures_drop_loot_deterministically() {
     // From its own stream: the same actor drops the same thing.
     assert_eq!(w.loot_of(&kobold), w.loot_of(&kobold));
     // Over many actors about 6 % drop something, always magic or rare, at the level's item
-    // level (3), or now and then a loose gem.
-    let mut drops = 0;
+    // level (3) or, by the exploding roll (#2784), now and then higher, or now and then a loose
+    // gem.
+    let (mut drops, mut at_three) = (0, 0);
     for id in 1..400 {
         let mut a = kobold.clone();
         a.id = ActorId(id);
@@ -619,10 +620,15 @@ fn creatures_drop_loot_deterministically() {
             }
             let magic = stack.magic().expect("magic or rare");
             assert!(magic.rarity >= Rarity::Magic && !magic.identified);
-            assert_eq!(magic.level, 3);
+            assert!(magic.level >= 3, "{}", magic.level);
+            at_three += usize::from(magic.level == 3);
         }
     }
     assert!((10..45).contains(&drops), "{drops} of 399");
+    assert!(
+        at_three * 2 > drops,
+        "most at the floor's: {at_three} of {drops}"
+    );
 }
 
 /// A drop's item level is the dropping creature's, at least the floor's
@@ -650,7 +656,8 @@ fn a_drop_rolls_at_the_creatures_level_at_least_the_floors() {
     a.creature = crate::content::CreatureId(u16::try_from(deep).unwrap());
     let level = content.creature(a.creature).level;
     assert_eq!(crate::world::items::loot::drop_level(content, &a), level);
-    let mut seen = 0;
+    // Made at it, or by the exploding roll (#2784) now and then higher; never at the floor's.
+    let (mut seen, mut at_its_own) = (0, 0);
     for id in 1..400 {
         a.id = ActorId(id);
         if let Some(magic) = w
@@ -659,11 +666,12 @@ fn a_drop_rolls_at_the_creatures_level_at_least_the_floors() {
             .as_ref()
             .and_then(|s| s.magic().cloned())
         {
-            assert_eq!(magic.level, level, "above the floor's 3");
+            assert!(magic.level >= level, "above the floor's 3: {}", magic.level);
+            at_its_own += usize::from(magic.level == level);
             seen += 1;
         }
     }
-    assert!(seen > 0);
+    assert!(seen > 0 && at_its_own * 2 > seen, "{at_its_own} of {seen}");
 }
 
 #[test]
@@ -688,9 +696,10 @@ fn generated_levels_hold_floor_and_vault_loot() {
                 (e.hoard.is_some() || e.swarm.is_some()) && r.contains(*p)
             }) || a.shops.iter().any(|s| s.contains(*p))
         };
+        // A find may be made higher by the exploding roll (#2784), never lower.
         let floor = loot.iter().filter(|(p, _)| !hoard(p));
         for s in floor.filter_map(|(_, s)| s.magic()) {
-            assert_eq!(u32::from(s.level), depth);
+            assert!(u32::from(s.level) >= depth, "depth {depth}: {}", s.level);
         }
     }
     // The showcase's magic items load as written.

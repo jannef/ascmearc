@@ -149,11 +149,10 @@ fn treasure_hunter_finds_magic_more_often_from_the_same_draws() {
         },
     )
     .expect("level");
+    // Not where the floor's finds lie: each one's cell is drawn on the generator its find
+    // draws from (`mapgen::place_loot`), so a find made otherwise moves the cells after it.
     assert_eq!(plain.terrain, lucky.terrain);
-    assert_eq!(
-        plain.objects.keys().collect::<Vec<_>>(),
-        lucky.objects.keys().collect::<Vec<_>>()
-    );
+    assert_eq!(plain.creatures, lucky.creatures);
 }
 
 #[test]

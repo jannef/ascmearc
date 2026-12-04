@@ -176,7 +176,7 @@ above.
 | The equipment screen | `equipment.md#the-equipment-screen` |
 | Barred and opened slots (a gift that bars or opens an equipment slot) | `equipment.md#barred-and-opened-slots` |
 | Magic item, rarity | `magic-items.md`, `magic-items.md#rarity` |
-| Loot, item level | `magic-items.md#finding-them` |
+| Loot, item level, a find made higher | `magic-items.md#finding-them` |
 | Looking at an item, its description | `magic-items.md#looking-at-an-item` |
 | Unidentified, identify | `magic-items.md#unidentified-items` |
 | Cursed item, curse, of Hunger, Leaden, Plodding | `magic-items.md#cursed-items` |
