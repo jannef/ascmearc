@@ -522,16 +522,17 @@ mod tests {
         let stare = Ability::Sign(ascmearc_core::content::SignActive::TransfixingStare);
         assert_eq!(screen.selected(), Some(stare));
         assert_eq!(screen.selected().map(|a| a.source()), Some(Source::Sign));
-        // Below the hall's door, Pick lock may be used (and Listen, for one trained in it: not
-        // this thief).
+        // Below the hall's door, Pick lock may be used, and Listen: every thief is trained in
+        // it (the thief design §4.4).
         let world = thief_after("move:N*3");
         let screen = AbilitiesScreen::new(Some(&world.perception()), None);
         let text = drawn(&screen, 80, 30).join("\n");
-        assert!(
-            text.contains("  d  Pick lock          in a direction"),
-            "{text}"
-        );
-        assert!(!text.contains("Listen at a door"), "{text}");
+        for expected in [
+            "  d  Listen at a door   in a direction",
+            "  e  Pick lock          in a direction",
+        ] {
+            assert!(text.contains(expected), "{expected:?} in\n{text}");
+        }
     }
 
     #[test]

@@ -2595,10 +2595,10 @@ mod tests {
     fn picking_a_lock_acts_at_once_on_the_one_door_beside() {
         let mode = |app: &App| *app.mode();
         // Below the hall's door, the showcase's thief (trained in Open lock): `a` `d` (Pick
-        // lock, after their birth sign's stare, Bede, and Disarm) picks it at once, with no
-        // prompt (#1327).
+        // lock, after their birth sign's stare, Bede, Disarm, and Listen) picks it at once, with
+        // no prompt (#1327).
         let mut app = thief_after("move:N*3");
-        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyD, "d")]);
+        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyE, "e")]);
         assert!(names(&app).is_empty());
         assert_eq!(mode(&app), InputMode::Normal);
         assert_eq!(actions(&app), [Action::PickLock(Dir::N)]);

@@ -741,7 +741,7 @@ description = { text = "Jousesi ja varsijousesi löytävät ratkaisevan kohdan u
 description = { text = "Ei minkään mestari, mutta jokainen osaamasi ammatti käy hieman helpommin: jokainen taito, johon olet koulutettu, lasketaan korkeammaksi.", of = "720f89" }
 
 [master_thief]
-description = { text = "Salahyökkäyksesi löytävät ratkaisevan kohdan paljon useammin.", of = "303ec0" }
+description = { text = "Iskusi pahaa-aavistamattomiin uppoavat yhä syvemmälle ja osuvat useammin arkaan kohtaan.", of = "e6310b" }
 
 [masters_hand]
 description = { text = "Mestarin käsi: jokainen laatuaste ja jokainen hionta tulee aiemmin.", of = "baa63b" }

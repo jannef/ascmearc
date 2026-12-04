@@ -6,21 +6,21 @@ expression: shown
 
 
 
-
 ┌─ Skills ─────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                  │
 │ > Appraise           11  ────                                                                    │
 │   Bluff               7  ────                                                                    │
 │   Detect traps       14  ────                                                                    │
-│   Disable device     27  ────                                                                    │
+│   Disable device     18  ────                                                                    │
 │   Escape artist       9  ────                                                                    │
-│   Negotiation        10  ────                                                                    │
-│   Open lock          17  ────                                                                    │
-│   Search             10  ────                                                                    │
-│   Spot                9  ────                                                                    │
-│   Steal              17  ────                                                                    │
-│   Stealth            12  ────                                                                    │
-│   Tumble             16  ────                                                                    │
+│   Listen             10  ────                                                                    │
+│   Negotiation         9  ────                                                                    │
+│   Open lock          16  ────                                                                    │
+│   Search             19  ────                                                                    │
+│   Spot               17  ────                                                                    │
+│   Steal              12  ────                                                                    │
+│   Stealth            16  ────                                                                    │
+│   Tumble             15  ────                                                                    │
 │                                                                                                  │
 │ Judging what a thing is worth and what it is made of.                                            │
 │                                                                                                  │
