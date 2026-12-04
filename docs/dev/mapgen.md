@@ -605,7 +605,10 @@ depth; the parameters' line), `mapgen/fennmynster_tests.rs`.
 **The castle** (#2694, D3 of docs/design/level-generators.md §3.1; `mapgen/castle/` (`mod.rs`
 the floor, `site.rs` its site, `roles.rs` the roles), tests `mapgen/castle/tests.rs`; the
 showcase's test castle `campaigns/showcase/data/dungeons/castle.toml`, four floors of 120×48, its strong-room `campaigns/showcase/vaults/castle_strongroom.toml` on the last, scenario
-`castle`; the last duke's seat, D4 #2695, takes it next): a built place laid from the outside in,
+`castle`; the last duke's seat, Heretogaburg (#2695,
+`campaigns/ascmearc/data/dungeons/heretogaburg.toml`): eight floors of 120×48, danger 26 to 40,
+the duke's hall, `campaigns/ascmearc/vaults/dukes_hall.toml`, in the plot on the eighth, counted
+down as every branch but a tower's, tests `mapgen/castle/heretogaburg_tests.rs`): a built place laid from the outside in,
 rooms opening into rooms, no corridors. Sizes from 100×40 to 200×100 (never taller than wide, so
 the long axis runs east and west); every castle floor of a branch has one size, which the load
 checks (`check_castle`, `content/load_world.rs`, with the plot's room for the named vaults,

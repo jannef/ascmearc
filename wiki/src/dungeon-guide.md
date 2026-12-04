@@ -321,6 +321,17 @@ Its eight floors are the most dangerous the march has outside the endless deep:
 on the eighth. The dead live there: ghoul lords, draugr lords, mummy lords, wraith lords, white
 ladies, and worse, and no one keeps a shop.
 
+Every floor is the same castle, 120 by 48, inside one thick curtain wall. A narrow passage runs
+inside that wall all the way round, through a tower at each corner and more along the long sides.
+You come in at the gatehouse on the first floor. Each floor's stairs down stand in a tower, a
+long walk round the walls from where you came in, and arrive in the same tower on the floor below.
+Inside the walls are the great hall, the largest room, and a wide flagged ward, pillared below the
+first floor, with ranges of rooms around them. There are no corridors: rooms open into rooms. The
+further a room is from the floor's stairs up, the more private it is: guardrooms and stores near
+them, the kitchen beside the hall, the chapel, armoury, smithy, and library in the middle, the lord's
+chambers and the strongroom deepest. The castle is more broken the deeper you go, with fallen
+walls, heaps of rubble, and the wall passage blocked in places.
+
 The eighth floor holds the duke's hall: the last duke in his high seat, two of his housecarls at
 the dais, and a pale lady by the hearth. He carries the
 [ducal ring of Ascmearc](ascmearc.md#leaving-the-march), and he never leaves that floor. He is

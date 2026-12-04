@@ -629,4 +629,6 @@ fn fall(
 }
 
 #[cfg(test)]
+mod heretogaburg_tests;
+#[cfg(test)]
 mod tests;
