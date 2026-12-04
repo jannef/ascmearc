@@ -59,6 +59,12 @@ fn veins_are_of_the_branch_s_ores_at_their_dangers() {
                 let found = veins(&CONTENT, &level);
                 floors += 1;
                 with += usize::from(!found.is_empty());
+                // A hidden cave's own veins are richer (`cave.richer`, `vein.rs`).
+                let richer = (level.rooms.iter())
+                    .filter_map(|r| CONTENT.room_effect(r.effect).cave)
+                    .map(|c| u32::from(c.richer))
+                    .max()
+                    .unwrap_or(0);
                 for (p, metal, first) in found {
                     assert!(
                         def.plan(depth)
@@ -68,7 +74,10 @@ fn veins_are_of_the_branch_s_ores_at_their_dangers() {
                             .is_none_or(|o| o.contains(&metal)),
                         "{id} seed {seed} {p}: {metal} is not of its ores"
                     );
-                    assert!(first <= danger, "{id} seed {seed} {p}: {metal} at {danger}");
+                    assert!(
+                        first <= danger + richer,
+                        "{id} seed {seed} {p}: {metal} at {danger}"
+                    );
                     assert!(p.x > 0 && p.y > 0, "{id}: on the edge");
                 }
             }

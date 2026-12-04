@@ -359,6 +359,7 @@ impl Content {
                 }
                 def.campaign = campaign::of_path(path).map(str::to_string);
                 def.check_walls(self)
+                    .and_then(|()| self.check_cave_dead(&def))
                     .and_then(|()| self.fit_tower(&mut def))
                     .and_then(|()| self.pin_vaults(&def))
                     .and_then(|()| self.pin_lairs(&def))
@@ -475,6 +476,20 @@ impl Content {
                 e.roster_depth = top;
             }
         }
+    }
+
+    /// Checks the creatures branch `def`'s hidden caves hold in place of the effect's own
+    /// (`hidden_caves.dead`): each a creature type.
+    fn check_cave_dead(&self, def: &DungeonDef) -> Result<(), String> {
+        let dead = (def.plans())
+            .filter_map(|p| p.generator.hidden_caves())
+            .flat_map(|h| h.dead.iter());
+        for (name, _) in dead {
+            if self.creature_id(name).is_none() {
+                return Err(format!("`hidden_caves.dead`: unknown creature `{name}`"));
+            }
+        }
+        Ok(())
     }
 
     /// Checks the vaults branch `def`'s levels name (dungeon vaults, shared or of its campaign)
