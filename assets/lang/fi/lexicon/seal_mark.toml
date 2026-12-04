@@ -1,0 +1,7 @@
+# A seal's mark (`seal_mark:<id>`, `data/seals.toml`): the sign on a seal gate and a seal-stone,
+# a noun ("Siinä on käden merkki.").
+eye = "silmä/10"
+hand = "käsi/27"
+serpent = "käärme/48"
+tree = "puu/18"
+wheel = "pyörä/10"

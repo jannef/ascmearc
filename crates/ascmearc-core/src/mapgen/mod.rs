@@ -69,7 +69,7 @@ use crate::content::{
     Altar, AltarWeights, Content, CreatureId, CreatureSpawn, DungeonDef, FaithId, Flow, Generator,
     GeneratorKind, LevelKind, LevelPlan, LevelTemplate, LightId, ObjectId, Place, RoomEffectId,
     RoomOdds, Secret, ShopOdds, ShopPlan, Spawning, SpecialRoom, StairsDir, StairsLink, TerrainId,
-    Trap, Vault, VaultMonsters, secret_look, sibling,
+    Trap, TrapEffect, TrapId, Vault, VaultMonsters, secret_look, sibling,
 };
 use crate::door::Lock;
 use crate::geom::{Dir, Pos};
@@ -586,6 +586,14 @@ fn generate_counting(
         Some(_) => tower::palette(content, pal).map_err(GenError::Content)?,
         None => pal,
     };
+    // A puzzle floor's walls nothing breaks (`walls`, checked at load): the palette's, and a
+    // vault's stamped walls of the plain wall too (below).
+    let plain_wall = pal.wall;
+    let walls = plan.walls.as_deref().and_then(|w| content.terrain_id(w));
+    let pal = match walls {
+        Some(wall) => Palette { wall, ..pal },
+        None => pal,
+    };
     let odds = (&plan.room_odds, plan.shop_odds.as_ref());
     // A layer boss not yet slain keeps its lair here, with the floor's way down hidden in it
     // (`world/levels/layer_boss.rs`).
@@ -667,6 +675,13 @@ fn generate_counting(
         // A tower's walls are built, and its outside is no rock to wall in.
         if plan.generator.kind() != GeneratorKind::Tower {
             canvas.build_walls();
+        }
+        if let Some(wall) = walls {
+            let plain: Vec<Pos> = (canvas.terrain.iter())
+                .filter(|(_, t)| **t == plain_wall)
+                .map(|(p, _)| p)
+                .collect();
+            plain.into_iter().for_each(|p| canvas.terrain[p] = wall);
         }
         let (Some(up), down) = (canvas.up, canvas.down) else {
             continue;
@@ -757,6 +772,8 @@ fn generate_counting(
                 Some(_) => u8::try_from(depth).unwrap_or(u8::MAX),
                 None => 0,
             },
+            seals: Default::default(),
+            no_teleport: plan.no_teleport,
         };
         // A level that keeps a hidden way's far end picks its cell now (`hidden.rs`).
         let hides = |t: &mut LevelTemplate| {
@@ -883,7 +900,15 @@ fn hide_traps(
     seed: u64,
     plan: &LevelPlan,
 ) {
-    if plan.traps.is_empty() {
+    // No teleport trap where teleports fail (`no_teleport`), a vault's neither.
+    let teleport = |t: TrapId| content.trap(t).effect == TrapEffect::Teleport;
+    if plan.no_teleport {
+        template.traps.retain(|_, trap| !teleport(trap.kind));
+    }
+    let kinds: Vec<TrapId> = (plan.traps.iter().copied())
+        .filter(|&t| !(plan.no_teleport && teleport(t)))
+        .collect();
+    if kinds.is_empty() {
         return;
     }
     let mut rng = Rng::traps(seed, &template.id);
@@ -919,7 +944,7 @@ fn hide_traps(
             break;
         }
         let at = free.swap_remove(rng.index(free.len()));
-        let kind = plan.traps[rng.index(plan.traps.len())];
+        let kind = kinds[rng.index(kinds.len())];
         (template.traps).insert(at, Trap::new(kind, content.trap(kind), false, None));
     }
 }

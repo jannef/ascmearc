@@ -85,3 +85,30 @@ The player's `kick_door` adds the points to the sturdiness; `open_door` pulls th
 opens (set_terrain drops it).
 Chests (`docs/dev/chests.md`) are opened, unlocked, picked, kicked, and knocked through the
 same functions, one arm each for a shut chest's terrain.
+
+## Seal gates
+
+Seal gates and seal-stones (#2691; design `docs/design/level-generators.md` §5.1, §5.2; rules in
+spec/07-generation.md "Seals") are `world/fixtures/seal.rs`, dispatched by one line at the top of
+`travel.rs::player_moves` (`World::bump_seal`). The marks and the three terrains are
+`data/seals.toml` (`content/seal.rs`, `SealRules`, `Content::seals`; the loader requires
+`seal_gate`, `seal_gate_open`, and `seal_stone`, the gates solid and transparent, the open one
+walkable, none a door or breaking). A level keeps them as `Seals` (`LevelTemplate::seals`,
+`LevelState::seals`, by cell: a gate's mark and `inner` side, a stone's mark and `struck`; saved,
+left out when empty; hashed through the state). A gate is no door, so `open_door`, `kick`
+(`doors.kick_hurts`), `pick_lock`, Knock, `blast_doors`, and digging refuse it as any wall;
+walking into it from the front says its sign and costs nothing; from a cell across its line on
+the `inner` side (`SealGate::from_inside`, a diagonal from that side counts) it becomes
+`seal_gate_open` for good at `ActionKind::OpenDoor`'s price, pushing `Event::DoorOpened`. A stone
+walked into is struck: every shut gate of its mark on the level opens there and then, the stone
+keeps `struck`, and a second blow says so with no time. Creatures never open a gate. The map
+draws a gate and a stone in its mark's `fg` (`PerceptionView::seal_mark`, `ui/mod.rs`), and look
+mode adds its sign (`PerceptionView::seal_sign`, `fixtures.seal_sign`); the mark's name is the
+lexicon word `seal_mark:<id>`. **`no_teleport`** (a level plan's field, copied to the template
+and the state): `World::teleport` (`fixtures/trap.rs`) asks `World::teleport_barred` first and
+returns `false`, said (`fixtures.teleport_fails`, or `teleport_fails_who` for a creature in
+sight), for every random landing; the Blink spell (`spell_rule.rs::cast_blink`, refused before it
+is paid) and a miscast's swap ask it too; a creature's blink (`creatures/blink.rs`) does not.
+The arrival line is `seal.rs::arrive_line` (`fixtures.no_teleport_here`, `travel.rs`). The
+planner that places them is D8 (#2692), marks of the run D9 (#2693). Tests:
+`world/fixtures/seal_tests.rs`, `content/seal_tests.rs`.

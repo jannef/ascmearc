@@ -55,6 +55,7 @@ wall_sconce = "seinä|soihtu/1*F"
 water = { word = "seisova/10 vesi/27", forms = { loc = "ine" } }
 # The rest of the game: the overworld, the dungeons' fixtures, and the towers.
 acid_pit = "hapon syövyttämä/10 lattia/12"
+adamant = "adamantti|muuri/5"
 air = { word = "tyhjä/10 ilma/9", forms = { loc = "ine" } }
 barrow = "hauta|kumpu/1*H"
 bluebells = { word = "sini|kello/2", many = true }
@@ -108,6 +109,9 @@ reeds = { word = "kaislikko/4*A", forms = { loc = "ine" } }
 river = { word = "joki/7*D", forms = { loc = "ine" } }
 road = "tie/19"
 sarcophagus = { word = "sarkofagi/5", forms = { loc = "ine" } }
+seal_gate = "sinetti|portti/5*C"
+seal_gate_open = "avoin/33 sinetti|portti/5*C"
+seal_stone = "sinetti|kivi/7"
 sealed_niche = { word = "umpeen muurattu/1*C syvennys/39", forms = { loc = "ine" } }
 shelves = { word = "hylly/1", many = true }
 shrine_stone = "pyhä|kivi/7"
