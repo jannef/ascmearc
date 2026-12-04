@@ -5,7 +5,7 @@
 
 use crate::alignment::Score;
 use crate::content::ContentFiles;
-use crate::test_support::{builtin, run, said_text as said};
+use crate::test_support::{run, said_text as said};
 use crate::world::*;
 
 /// A lit hall: the player at (1, 1), a peaceful kobold beside them at `k` (2, 1), another at `j`
@@ -257,10 +257,6 @@ fn communion_keeps_a_draining_room_off() {
 
 #[test]
 fn communion_asks_the_face_not_the_band() {
-    let content = builtin();
-    let book = content.talents();
-    let def = book.get(book.id("communion").expect("communion"));
-    assert!(def.alignment.is_none(), "no band of its own");
     // A Kind priest of the Dark communes, and prays at half price in the cursed room.
     let mut w = world(Some("cursed"));
     let player = w.state.player;

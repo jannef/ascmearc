@@ -13,11 +13,9 @@ Spend it from the [abilities menu](abilities.md#the-abilities-menu) (`a`) on
 [Lay on hands](#talent-lay-on-hands), hit points back at once. Your few spells come from level 6.
 A deed that moves you toward evil empties your zeal (see [Alignment](alignment.md)).
 
-You start with no [faith](character.md#your-faith), and your god's gifts wait for one. Until you
-take up a faith of the Light at its [altar](altars-forges-springs.md#taking-up-a-faith), the
-smites, Lay on hands, and Holy radiance cannot be used ("You cannot: you have no god yet."),
-Retribution and Holy wrath do nothing, and [Consecrate](abilities.md#ability-consecrate) is not
-even listed. Your spells and the rest of your gifts work from the start.
+You start with no [faith](character.md#your-faith), and none of your powers waits for one. Your
+holy powers work while your [alignment](alignment.md#what-it-changes) is good, which it is from
+the start (see [Which side you are on](#abilities)).
 
 ## Levels
 
@@ -79,12 +77,11 @@ kind. It is [resisted](damage-types.md#armour-and-resistance) but never soaked b
 **[Zealot](talents-body.md#talent-zealot)** is the one talent pick on the pool, from level 6. Every blow
 that hits you builds 2 zeal instead of 1, for a paladin who stands in the doorway and takes them.
 
-**Which side you are on.** [Lay on hands](abilities.md#ability-lay-on-hands), the smites, and
-[Holy radiance](abilities.md#ability-holy-radiance) work only while you are Kind or better (see
-[Alignment](alignment.md)). [Consecrate](abilities.md#ability-consecrate) does not care about
-your alignment; it works while your god hears you (see
-[Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith)).
-Otherwise you can still use them, but nothing happens and no zeal is
-spent. A smite says "You call for holy wrath, but none answers." The abilities that work by
-themselves do not care, except Retribution, which answers no blow while you are outside them. Your
+**Which side you are on.** [Lay on hands](abilities.md#ability-lay-on-hands), the smites,
+[Holy radiance](abilities.md#ability-holy-radiance), Retribution, Holy wrath, and
+[Consecrate](abilities.md#ability-consecrate) are yours only while your alignment score is 1 or
+more (see [Powers of a side](alignment.md#what-it-changes)). Your faith does not matter. At
+exactly 0, or below it, they are gone from the menu, and Retribution and Holy wrath do nothing.
+Lean good again and they come back. Consecrate also needs a god who hears you (see
+[Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith)). Your
 zeal builds whichever side you are on.

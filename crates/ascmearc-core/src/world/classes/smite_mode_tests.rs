@@ -205,7 +205,7 @@ fn a_wrathful_smite_passes_the_mindless_by_in_silence() {
 }
 
 #[test]
-fn the_modes_spend_their_zeal_only_when_answered() {
+fn the_modes_spend_their_zeal_only_when_used() {
     let mut w = world("paladin");
     reach(&mut w, 32);
     at_normal_speed(&mut w);
@@ -221,15 +221,12 @@ fn the_modes_spend_their_zeal_only_when_answered() {
     run(&mut w, "use:wrathful_smite:E");
     assert_eq!(last(&w), "Your zeal is not enough.");
     assert_eq!((w.state.turn, held(&w)), (turn, Some(3)));
-    // Neutral: none answers, a cast's time, nothing spent.
+    // Exactly 0: not held, refused free.
     w.player_mut().alignment = Some(crate::alignment::Score::new(0));
     set(&mut w, 4);
-    let from = w.messages().len();
     run(&mut w, "use:wrathful_smite:E");
-    let said = said_since(&w, from);
-    assert_eq!(said[0], "You call for holy wrath, but none answers.");
-    assert_eq!(w.state.turn, turn + 1);
-    assert!(held(&w) >= Some(4), "nothing spent");
+    assert_eq!(last(&w), "You have no such ability.");
+    assert_eq!((w.state.turn, held(&w)), (turn, Some(4)));
     // Good again: four spent (a blow given or taken and a minute's trickle may each build one
     // back, never all four).
     w.player_mut().alignment = Some(crate::alignment::Score::new(550));

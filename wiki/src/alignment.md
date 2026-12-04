@@ -92,12 +92,12 @@ prices you see already include it:
 
 {{#include generated/alignment-shops.md}}
 
-**Holy gifts.** No class, talent, or ability is barred by your alignment, and nothing you have is
-taken away when it sinks. But the holy gifts work only for the good side. Used by anyone else, they
-are still used and take the time of a cast, but do nothing: no healing, no blow, no light,
-and no cooldown, [zeal](resources.md#resource-zeal), or [mana](mana.md#spending-it) spent.
-Putting your holy light out always works. Consecrate is not one of them: it answers to your god,
-not your alignment (see [Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith)).
+**Powers of a side.** Your band bars nothing. But a few powers belong to one side, and only the
+sign of your score counts: 1 or more is good, −1 or less is evil, and exactly 0 is neither. Your
+faith plays no part. While you lean the other way (or sit at 0), such a power is not yours: it is
+gone from the [abilities menu](abilities.md#the-abilities-menu) and your talents, and a passive
+one does nothing. Lean back and it returns. The paladin's holy powers and Consecrate are good,
+Defile is evil. The table below lists them all.
 
 **Your god.** Alignment is not [piety](piety.md), what your god thinks of you. Your band never
 moves your god's opinion by itself: only your deeds do (see

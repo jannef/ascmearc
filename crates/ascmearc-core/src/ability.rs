@@ -15,9 +15,9 @@
 //! (Winded, with `eases` and no tick) given as it is used: while it lasts the ability is
 //! [`Unavailable::While`] it, and so is one whose kind of action a status `blocks`; nothing counts uses.
 //!
-//! Alignment never makes an ability unavailable: a holy gift whose band
-//! the user is outside of is listed and used like any other, and does nothing
-//! (`World::unanswered`).
+//! Alignment never makes an ability unavailable: a power held for a side (a talent's `side`:
+//! the paladin's holy powers, the rite) is not had at all while the user leans elsewhere by the
+//! sign of their alignment ([`crate::content::TalentDef::held_for`]), so it is not listed.
 //!
 //! [`PerceptionView::abilities`]: crate::perception::PerceptionView::abilities
 
@@ -360,7 +360,7 @@ pub enum Unavailable {
     /// One aimed in a direction with nothing beside the player it may act on, as they know it
     /// (#1327, [`crate::beside`]): "no lock beside you".
     NoTarget(crate::beside::Target),
-    /// Pray, or a god's gift ([`crate::content::ClassActive::faith_bound`]), without a faith.
+    /// Pray without a faith.
     Faithless,
     /// Pray with a faith whose god answers nothing here: the Frogs Beyond anywhere, the Big Ones
     /// away from an altar.
@@ -667,11 +667,10 @@ impl Ability {
     pub(crate) fn had_by(self, actor: &Actor, content: &Content) -> bool {
         match self {
             Ability::Sign(active) => actor.talent_mods(content).sign.has_sign_active(active),
-            // A rite held for a side is had only while the faith is of it (Defile, Consecrate).
+            // A power held for a side is had only while the user leans to it (Smite, Defile).
             Ability::Class(active) => {
                 actor.talent_mods(content).has_active(active)
-                    && (content.class_active(active))
-                        .is_none_or(|def| def.held_for(actor.faith_side(content)))
+                    && (content.class_active(active)).is_none_or(|def| def.held_for(actor))
             }
             Ability::Spell(spell) => actor.knows_spell(content, spell),
             Ability::Skill(id) => actor.skills.get(id).is_some(),
@@ -1229,10 +1228,6 @@ impl Ability {
     /// status of the actor's that blocks the kind of action it costs ([`Unavailable::While`]).
     pub(crate) fn unavailable(self, actor: &Actor, content: &Content) -> Option<Unavailable> {
         let own = match self {
-            // A god's gift waits for a faith (#2810).
-            Ability::Class(active) if active.faith_bound() && actor.faith.is_none() => {
-                Some(Unavailable::Faithless)
-            }
             Ability::Class(active) => {
                 (class_cooldown(actor, content, active).map(Unavailable::While))
                     .or_else(|| class_short(actor, content, class_cost(actor, content, active)?))

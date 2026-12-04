@@ -72,9 +72,14 @@ fn priest_with(
     let mut w = World::new(content, "test_defile", None).expect("world");
     let faith = w.content.faiths().id(faith).expect("a faith");
     w.state.progress.piety.insert(faith, Piety::new(0));
+    // Leaning one point to the faith's side: the rite is held by the sign of the alignment.
+    let lean = match w.content.faith(faith).side {
+        Some(crate::alignment::Alignment::Evil) => -1,
+        _ => 1,
+    };
     let me = w.player_mut();
     me.faith = Some(faith);
-    me.alignment = Some(Score::new(0));
+    me.alignment = Some(Score::new(lean));
     me.talents.take("consecrate", None);
     me.talents.take("defile", None);
     me.mana_base = 60;
@@ -86,8 +91,14 @@ fn priest(header: &str) -> World {
     priest_with(header, "", "dark", |_| {})
 }
 
+/// How far the score has moved from the priest's start, a point to their faith's side.
 fn score(w: &World) -> i32 {
-    w.state.player().alignment.map_or(0, i32::from)
+    let me = w.state.player();
+    let lean = match me.faith.and_then(|f| w.content.faith(f).side) {
+        Some(crate::alignment::Alignment::Evil) => -1,
+        _ => 1,
+    };
+    me.alignment.map_or(0, i32::from) - lean
 }
 
 fn dark_piety(w: &World) -> i32 {
@@ -147,8 +158,9 @@ fn defile_curses_the_ground_up_to_a_wall_and_a_door() {
 fn cursed_again_inside_it_the_whole_level_is_cursed_and_the_deed_counts_once() {
     let mut w = priest("");
     run(&mut w, "use:defile");
-    // The first curse on the level: alignment's `desecrate` and the Dark's +8.
-    assert_eq!(score(&w), -50);
+    // The first curse on the level: alignment's `desecrate` and the Dark's +8 (-50 from the
+    // priest's -1, diminished by a thousandth and rounded toward 0: -49).
+    assert_eq!(score(&w), -49);
     assert_eq!(dark_piety(&w), 8);
     assert!(w.state.current().desecrated);
     run(&mut w, "use:defile");
@@ -159,7 +171,7 @@ fn cursed_again_inside_it_the_whole_level_is_cursed_and_the_deed_counts_once() {
     );
     assert_eq!(w.state.current().pervading, Some(cursed(&w)));
     assert_eq!(w.state.current().rooms.len(), 1, "the room stays");
-    assert_eq!((score(&w), dark_piety(&w)), (-50, 8), "once a level");
+    assert_eq!((score(&w), dark_piety(&w)), (-49, 8), "once a level");
     // A level a whole curse covers is refused.
     refused(&mut w);
 }
@@ -236,10 +248,11 @@ fn the_dead_rise_on_defiled_ground_and_consecrate_lifts_it() {
     let (now, mut events) = (w.state.time, Vec::new());
     w.dies(rat, None, None, now, &mut events);
     assert_eq!(w.risings().len(), 1);
-    // A priestess of the Mynster consecrates it: the room is gone, nothing rises.
+    // A priestess of the Mynster, leaning good, consecrates it: the room is gone, nothing rises.
     let mynster = w.content.faiths().id("mynster").expect("the Mynster");
     w.state.progress.piety.insert(mynster, Piety::new(0));
     w.player_mut().faith = Some(mynster);
+    w.player_mut().alignment = Some(Score::new(1));
     run(&mut w, "use:consecrate");
     assert!(said(
         &w,

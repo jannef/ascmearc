@@ -133,10 +133,7 @@ too_little_mana = "You have too little mana."
 too_little_resource = "You have too little {name:bare}."
 too_little_to_sing = "You have too little to sing it."
 # A holy gift used outside its alignment bands.
-unanswered_hands = "You lay on your hands, but no warmth flows from them."
 unanswered_prayer = "You kneel and pray, but no holy power answers you."
-unanswered_radiance = "You will a holy light, but none comes."
-unanswered_smite = "You call for holy wrath, but none answers."
 # `who`: the summoned creature the banishing smite unmade.
 unmade = "{who:The} {who:is} unmade!"
 use_it_on_what = "Use it on what?"

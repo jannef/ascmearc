@@ -10,4 +10,4 @@ effects = [
 ]
 resource = { id = "zeal", cost = 3 }
 systems = ["combat", "resources"]
-alignment = { min = "kind" }
+side = "good"

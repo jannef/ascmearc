@@ -334,31 +334,30 @@ fn characters_start_in_their_race_class_and_sign_band() {
 }
 
 #[test]
-fn a_paladin_of_a_race_not_evil_starts_where_their_gifts_work_under_any_star() {
-    // The paladin's holy gifts work for the bands their data names (Kind or better): no birth
-    // animal starts a paladin outside them, whatever their race, unless the race itself starts
-    // on the evil side. (Nothing bars the gifts below it: they just do nothing.)
+fn a_paladin_of_a_race_not_evil_starts_good_under_any_star() {
+    // The paladin's holy powers are held by the good (`side = "good"`: a score of 1 or more):
+    // no birth animal starts a paladin outside them, whatever their race, unless the race itself
+    // starts on the evil side.
     let content = builtin();
     let rules = content.alignment().expect("alignment rules");
     let paladin = content.class("paladin").expect("paladin").alignment;
     let horoscope = content.horoscope().expect("a horoscope");
     let worst = horoscope.animals.iter().map(|a| a.alignment).min();
     let worst = worst.expect("animals");
+    for active in [
+        ClassActive::LayOnHands,
+        ClassActive::Smite,
+        ClassActive::HolyRadiance,
+    ] {
+        let def = content.class_active(active).expect("a paladin's power");
+        assert_eq!(def.side, Some(Alignment::Good), "{active:?}");
+    }
     for race in &content.races().list {
         if rules.band(Score::new(race.alignment)) < Band::Neutral {
             continue;
         }
-        let start = Score::new(race.alignment + paladin + worst);
-        let band = rules.band(start);
-        for active in [
-            ClassActive::LayOnHands,
-            ClassActive::Smite,
-            ClassActive::HolyRadiance,
-        ] {
-            let def = content.class_active(active).expect("a paladin's gift");
-            let bands = def.alignment.expect("its bands");
-            assert!(bands.allows(band), "{} paladin starts {band:?}", race.id);
-        }
+        let start = race.alignment + paladin + worst;
+        assert!(start >= 1, "{} paladin starts at {start}", race.id);
     }
 }
 

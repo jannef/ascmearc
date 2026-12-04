@@ -7,4 +7,4 @@ description = "A smite that leaves holy light clinging to the foe (an ability, p
 effects = [{ kind = "smite_mode", mode = "brand", status = "branded", severity = 1 }]
 resource = { id = "zeal", cost = 3 }
 systems = ["combat", "resources", "status", "light"]
-alignment = { min = "kind" }
+side = "good"

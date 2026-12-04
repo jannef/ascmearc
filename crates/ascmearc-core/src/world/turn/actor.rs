@@ -380,6 +380,17 @@ impl Actor {
         }
     }
 
+    /// Whether it leans to `side` (`docs/design/faithless-priest-paladin.md`): a score of 1 or
+    /// more is good, −1 or less evil, exactly 0 neither. Without a score (no alignment rules)
+    /// it leans every way: a sided power is held then ([`crate::content::TalentDef::held_for`]).
+    pub fn leans(&self, side: Alignment) -> bool {
+        self.alignment.is_none_or(|score| match side {
+            Alignment::Good => score.value() >= 1,
+            Alignment::Evil => score.value() <= -1,
+            Alignment::Neutral => score.value() == 0,
+        })
+    }
+
     /// Its alignment band: its score's, or for a creature, which has
     /// none, the band its nature counts as ([`Alignment::band`]). Neutral without alignment
     /// rules.
