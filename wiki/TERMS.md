@@ -267,7 +267,7 @@ above.
 | Skills, trained and untrained | `skills.md` (a skill: its row); what each gives: `skill-benefits.md` |
 | Skill rolls, skill marks | `skills.md#improving-a-skill` |
 | A skill's ladder (what it gives by value: Music's song degrees and difficulty, …) | `skill-benefits.md` |
-| Noticing, being noticed, Hide, stillness, a busy watcher | `skill-uses.md#being-noticed` |
+| Noticing (by creatures and by you), being noticed, Hide, stillness, a busy watcher | `skill-uses.md#being-noticed` |
 | Beacon (the light you give off, against noticing) | `light.md#your-light-gives-you-away` |
 | Stealing | `skill-uses.md#stealing` |
 | Feinting (a lie in combat, Bluff's use) | `skill-uses.md#feinting` |

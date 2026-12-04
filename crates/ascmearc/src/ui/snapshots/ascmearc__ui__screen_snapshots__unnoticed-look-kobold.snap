@@ -1,0 +1,8 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ A stone floor.
+ Looking: direction keys move, Esc or l to stop.
+
+           .

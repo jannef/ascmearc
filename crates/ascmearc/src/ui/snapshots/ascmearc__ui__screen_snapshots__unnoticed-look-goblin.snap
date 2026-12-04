@@ -1,0 +1,8 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ A goblin (hostile, unhurt), wielding a damaged club, wearing a leather cap, on stone floor.
+ Looking: direction keys move, Esc or l to stop.
+
+   g

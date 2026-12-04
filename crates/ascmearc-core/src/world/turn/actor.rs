@@ -73,11 +73,6 @@ pub struct Mind {
     /// it walks back there once nothing is about, then carries on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub post: Option<Pos>,
-    /// The turn the player last saw it (`WorldState::turn`), the player's half of being aware
-    /// of it (`world/combat/surprise.rs`): set by perception in
-    /// the turn pipeline, and by an attack that caught the player unawares (never on load). Not part of its routine: [`Mind::is_calm`] ignores it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub noticed: Option<u64>,
     /// The turn a blow of the player's found it while it was unseen (`world/creatures/unseen.rs`): the
     /// player sees it for that turn. Not part of its routine: [`Mind::is_calm`] ignores it.
     #[serde(default, skip_serializing_if = "Option::is_none")]

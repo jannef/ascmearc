@@ -4,19 +4,29 @@
 //! - **The sets**: each actor keeps the actors it has noticed ([`crate::world::Actor::noticed`],
 //!   by key, with the turn it last saw each). A creature **sees** another when the rules of
 //!   sight let it **and** it has noticed it, or the other is not hostile to it ([`knows`]; asked
-//!   by `surprise.rs::sees_now` for every rule that asks).
-//! - **The look** ([`looks_at`], a creature's at each of its actions, `ai.rs::nearest_in_sight`):
-//!   for each hostile its sight reaches, noticed already, the entry's turn is refreshed; not, the
-//!   watcher makes the **noticing check**: 2d12 + its Willpower modifier + Notice (Spot's `spot`)
-//!   against `[notice] base` + the hider's passive ([`passive`]), no automatic results, one keyed
-//!   draw pair `notice/<watcher>/<hider>`. Made, it notices the hider; failed, the hider stays
-//!   unnoticed for this look (the player's Stealth marks a `sneak` use).
-//! - **Without a check** ([`World::attack_noticed`]): an attacker is noticed by its target and by
-//!   every hostile creature whose sight reaches it. Being hurt by anything else reveals no one.
+//!   by `surprise.rs::sees_now` for every rule that asks). The player is unaware of a creature
+//!   exactly when their set lacks it (`surprise.rs`), and the snapshot leaves out every hostile
+//!   their set lacks (`unseen.rs::unseen_by_player`).
+//! - **The look** ([`looks_at`], a creature's at each of its actions, `ai.rs::nearest_in_sight`;
+//!   [`World::player_looks`], the player's at each turn's perception, `perceive.rs`, at the
+//!   actors their own eyes reach, `Perception::reached`, the not hostile put in their set with no
+//!   check, so one that turns on them stays in view): for each hostile its sight reaches,
+//!   noticed already, the entry's turn is refreshed; not, the watcher makes the **noticing
+//!   check** ([`notices`]): 2d12 + its Willpower modifier + Notice (Spot's `spot`) against
+//!   `[notice] base` + the hider's passive ([`passive`]), no automatic results, one keyed draw
+//!   pair `notice/<watcher>/<hider>` (none when every throw, or none, makes it: the outcome is
+//!   the same). Made, it notices the hider (the player's Spot marks a
+//!   `sight` use); failed, the hider stays unnoticed for this look (the player's Stealth marks a
+//!   `sneak` use). The player checks once a turn for each hider: a second perception in the same
+//!   turn (an action that takes no time) makes no second check for one missed (`player_missed`).
+//! - **Without a check** ([`World::attack_noticed`]): an attacker is noticed by its target, by
+//!   every hostile creature whose sight reaches it, and by the player when their eyes reached it
+//!   at their last look; the player notices whatever they attack (a blow at the unseen, hit or
+//!   miss). An attacker the player noticed only by its blow on them is told as unseen for that
+//!   turn ("Something hits you.", `perceive.rs`). Being hurt by anything else reveals no one.
 //! - **Forgetting** ([`forget`], at the start of each look): an entry not refreshed for
 //!   `memory_turns` turns lapses, as does one for an actor dead or on another level.
 //!
-//! The player's own look and set are the next slice's (S3): here the player is only a hider.
 //! Without the surprise rules or with `[notice] enabled = false`, nobody hides and nothing here
 //! draws.
 
@@ -25,7 +35,7 @@ use crate::content::{Content, NoticeRules, Stance, VisionProfile};
 use crate::geom::Pos;
 use crate::light::{Light, LightCache};
 use crate::sight::{self, LineOfSight};
-use crate::skills::Effect;
+use crate::skills::{Effect, Use};
 use crate::stats::Stat;
 use crate::world::allies::beast_friend;
 use crate::world::creatures::parley;
@@ -38,12 +48,7 @@ pub(in crate::world) fn rules(content: &Content) -> Option<NoticeRules> {
 
 /// Whether `other` is hostile to watcher `me`: an enemy by faction stance, not befriended (Beast
 /// friend), not held back by a Parley. The look's test, and so the noticing's.
-pub(in crate::world) fn hostile(
-    state: &WorldState,
-    content: &Content,
-    me: &Actor,
-    other: &Actor,
-) -> bool {
+pub(crate) fn hostile(state: &WorldState, content: &Content, me: &Actor, other: &Actor) -> bool {
     (state.progress).stance_of(content, me.faction(content), other.faction(content))
         == Stance::Hostile
         && !beast_friend::befriended(state, content, me, other)
@@ -102,25 +107,46 @@ pub(in crate::world) fn looks_at(
     if !hostile(state, content, me, them) {
         return Look::Seen;
     }
-    let needed = rules.base + passive(state, content, lights, &rules, (id, eye), other, p);
+    let key = them.key.clone();
+    if !notices(state, content, lights, &rules, (id, eye), other, p) {
+        return Look::Missed;
+    }
+    if let Some(me) = state.actors.get_mut(&id) {
+        me.noticed.insert(key, turn);
+    }
+    Look::Seen
+}
+
+/// The noticing check (module docs): watcher `id` (with `eye`) rolls to notice hider `other`
+/// standing on `p`; whether it made it.
+fn notices(
+    state: &mut WorldState,
+    content: &Content,
+    lights: &mut LightCache,
+    rules: &NoticeRules,
+    (id, eye): (ActorId, &VisionProfile),
+    other: ActorId,
+    p: Pos,
+) -> bool {
+    let needed = rules.base + passive(state, content, lights, rules, (id, eye), other, p);
     let (Some(me), Some(them)) = (state.actors.get(&id), state.actors.get(&other)) else {
-        return Look::Seen;
+        return false;
     };
     let modifier = me.effective_stats(content).modifier(Stat::Willpower)
         + me.skill_effect(content, Effect::Spot);
+    // An outcome every throw gives (all 144 of 2d12 make it, or none) is not rolled: the same
+    // outcome, no draw.
+    match check::ways(modifier, needed) {
+        0 => return false,
+        144 => return true,
+        _ => {}
+    }
     let mut rng = state.draws.keyed(
         state.seed,
         state.time.seconds(),
         format_args!("notice/{}/{}", me.key, them.key),
     );
-    if !check::check(&mut rng, modifier, needed) {
-        return Look::Missed;
-    }
-    let key = them.key.clone();
-    if let Some(me) = state.actors.get_mut(&id) {
-        me.noticed.insert(key, turn);
-    }
-    Look::Seen
+    check::check(&mut rng, modifier, needed)
 }
 
 /// The hider `other`'s passive against watcher `id` (with `eye`), standing on `p`: what the
@@ -149,8 +175,13 @@ pub(in crate::world) fn passive(
         sight::light_but(state, content, lights, p, eye, true, Some(other))
     };
     let brightness = i32::from(eye.perceive(cell).brightness());
+    // Another hostile it saw lately (the player's set holds the not hostile too).
     let busy = (me.noticed.iter()).any(|(key, &seen)| {
-        *key != them.key && state.turn.saturating_sub(seen) <= rules.busy_turns
+        *key != them.key
+            && state.turn.saturating_sub(seen) <= rules.busy_turns
+            && (state.actors.on_level(&me.level))
+                .find(|a| a.key == *key)
+                .is_none_or(|a| hostile(state, content, me, a))
     });
     them.effective_stats(content).modifier(Stat::Dexterity)
         + them.skill_effect(content, Effect::Hide)
@@ -161,7 +192,7 @@ pub(in crate::world) fn passive(
         + if them.waited { rules.still } else { 0 }
 }
 
-/// At the start of creature `id`'s look: the entries of its set not refreshed for
+/// At the start of actor `id`'s look: the entries of its set not refreshed for
 /// `memory_turns` turns lapse, and those for actors dead or on another level go.
 pub(in crate::world) fn forget(state: &mut WorldState, content: &Content, id: ActorId) {
     let Some(rules) = rules(content) else {
@@ -184,14 +215,80 @@ pub(in crate::world) fn forget(state: &mut WorldState, content: &Content, id: Ac
 }
 
 impl World {
+    /// The player's look (module docs), from `perceive` once the snapshot is computed: their
+    /// lapsed entries go, then each actor their own eyes reach (`Perception::reached`) is
+    /// refreshed if noticed or not hostile (noticed with no check), else checked for (once a
+    /// turn for each), and each noticed by the check marks
+    /// Spot's `sight` use. Returns whether the set now holds other actors than before, so the
+    /// snapshot, which leaves out the unnoticed, must be computed again.
+    pub(in crate::world) fn player_looks(&mut self) -> bool {
+        let Some(rules) = rules(&self.content) else {
+            return false;
+        };
+        let player = self.state.player;
+        let before: Vec<String> = self.state.player().noticed.keys().cloned().collect();
+        forget(&mut self.state, &self.content, player);
+        let (turn, eye) = (self.state.turn, self.state.eyes(&self.content));
+        if self.player_missed.0 != turn {
+            self.player_missed = (turn, Vec::new());
+        }
+        for other in self.perception.reached().to_vec() {
+            let World {
+                state,
+                content,
+                lights,
+                ..
+            } = self;
+            let Some(them) = state.actors.get(&other) else {
+                continue;
+            };
+            let (key, p) = (them.key.clone(), them.pos);
+            // One not hostile is noticed with no check: should it turn on them, it is in view.
+            let foe = hostile(state, content, state.player(), them);
+            if foe && !state.player().noticed.contains_key(&key) {
+                let missed = &mut self.player_missed.1;
+                if missed.contains(&other)
+                    || !notices(state, content, lights, &rules, (player, &eye), other, p)
+                {
+                    if !missed.contains(&other) {
+                        missed.push(other);
+                    }
+                    continue;
+                }
+                if self.trains(Use::Sight) {
+                    self.train(Use::Sight);
+                }
+            }
+            self.player_mut().noticed.insert(key, turn);
+        }
+        !self.state.player().noticed.keys().eq(before.iter())
+    }
+
+    /// A loaded save's `player_missed` (not saved): the save was made after the turn's look, so
+    /// the hostiles their eyes reach and their set lacks are those it missed this turn; a
+    /// no-time action after the load makes no second check for them, as it would have made none
+    /// unsaved. Draws nothing.
+    pub(in crate::world) fn player_missed_as_saved(&mut self) {
+        let (state, content) = (&self.state, &self.content);
+        let me = state.player();
+        let missed = (self.perception.reached().iter())
+            .filter(|id| {
+                (state.actors.get(id)).is_some_and(|them| !knows(state, content, me, them))
+            })
+            .copied()
+            .collect();
+        self.player_missed = (state.turn, missed);
+    }
+
     /// `attacker` attacked `target` (a blow, a shot, a throw, a spell that rolls to hit): the
     /// target notices it, and so does every creature hostile to it whose sight reaches it now,
-    /// with no check (module docs). Nothing without the rules; the player's set is the next
-    /// slice's.
+    /// with no check, and the player whose eyes reached it at their last look; the player
+    /// notices whatever they attack (module docs). Nothing without the rules.
     pub(in crate::world) fn attack_noticed(&mut self, attacker: ActorId, target: ActorId) {
         if rules(&self.content).is_none() {
             return;
         }
+        self.player_notices_attack(attacker, target);
         let Some(them) = self.state.actors.get(&attacker) else {
             return;
         };
@@ -211,6 +308,32 @@ impl World {
             {
                 me.noticed.insert(key.clone(), turn);
             }
+        }
+    }
+
+    /// The player's half of [`World::attack_noticed`]: they notice the one they attack, the one
+    /// that attacks them (told as unseen this turn if they had not noticed it), and one their
+    /// eyes reached at their last look that attacks anyone. Only hostiles go in their set.
+    fn player_notices_attack(&mut self, attacker: ActorId, target: ActorId) {
+        let player = self.state.player;
+        let other = if attacker == player {
+            target
+        } else if target == player || self.perception.reached().contains(&attacker) {
+            attacker
+        } else {
+            return;
+        };
+        let (state, content) = (&self.state, &self.content);
+        let Some(them) = state.actors.get(&other) else {
+            return;
+        };
+        if other == player || !hostile(state, content, state.player(), them) {
+            return;
+        }
+        let (key, turn) = (them.key.clone(), state.turn);
+        let fresh = self.player_mut().noticed.insert(key, turn).is_none();
+        if fresh && target == player {
+            self.struck_unnoticed.push(attacker);
         }
     }
 

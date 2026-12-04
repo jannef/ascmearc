@@ -283,7 +283,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
                 let (said, muttered) = (a.talk.said, a.talk.muttered);
                 format!("; talk said {said}, muttered {muttered}{met}")
             };
-            // Whether it has seen the player, and when the player last saw it (`surprise.rs`).
+            // Whether it has seen the player (`surprise.rs`); the player's own set is theirs, below.
             let talk = if a.id == player {
                 talk
             } else {
@@ -292,10 +292,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
                 } else {
                     "aware"
                 };
-                let aware = match a.mind.noticed {
-                    Some(turn) => format!("{aware}, noticed turn {turn}"),
-                    None => aware.to_string(),
-                };
+                let aware = aware.to_string();
                 // A lurker waits for its prey (`lurk.rs`).
                 let aware = if content.creature(a.creature).lurks {
                     format!("{aware}, lurks")

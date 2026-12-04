@@ -541,7 +541,7 @@ impl Use {
             Use::Judged => "eating food whose freshness you could tell",
             Use::Discover => "gaining discovery experience (a first kill of a kind, a new place)",
             Use::Resist => "resisting a creature's ability (a drain, a disease, a hold)",
-            Use::Sight => "first seeing a creature that has not noticed you",
+            Use::Sight => "noticing a creature by the noticing check",
             Use::Sprung => "a hidden trap going off under you, or under a creature you see",
             Use::Overhear => "hearing a sound that is no news while resting or waiting",
             Use::Listen => "a turn spent listening at a closed door",

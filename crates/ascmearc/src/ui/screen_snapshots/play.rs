@@ -1,5 +1,6 @@
 //! Screen snapshot cases (`super`): the map view: look mode, the questions a step asks, hunger's
-//! stops, overworld encounters, and the message line after long work.
+//! stops, overworld encounters, the message line after long work, and a creature unnoticed in
+//! view.
 
 use super::*;
 
@@ -29,6 +30,54 @@ fn looking_with_knowledge() {
             name,
             scenario: "look_lore",
             character: Some("human,male,wizard"),
+            run: true,
+            keys: Some(keys),
+            ..BASE
+        };
+        check_with(&case, content.clone());
+    }
+}
+
+/// #2657: a creature in plain sight that the player has not noticed draws nothing: no glyph, no
+/// mark, no message, and look mode on its cell finds only the floor. The goblin two cells off in the bright hall is noticed at once; the kobold at
+/// the far end, a master lurker here (Dexterity 25, Stealth 200), can never be noticed from there.
+#[test]
+fn an_unnoticed_creature_in_view_draws_nothing() {
+    let mut files = ascmearc_assets::files();
+    let kobold = include_str!("../../../../../assets/data/creatures/kobold.toml")
+        .replacen("light = \"torch\"\n", "", 1)
+        .replacen("dexterity = 13", "dexterity = 25", 1)
+        .replacen(
+            "weapon_skills = { spears = 1 }",
+            "skills = { stealth = 200 }\nweapon_skills = { spears = 1 }",
+            1,
+        );
+    files.insert("data/creatures/kobold.toml", &kobold);
+    files.insert(
+        "levels/unnoticed.toml",
+        "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n\
+         #############\n#@.g.......k#\n#...........#\n#############\n'''\n[legend]\n\
+         \".\" = \"floor\"\n\"#\" = \"wall\"\n\
+         \"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
+         \"g\" = { terrain = \"floor\", creature = \"goblin\" }\n\
+         \"k\" = { terrain = \"floor\", creature = \"kobold\" }\n",
+    );
+    files.insert(
+        "scenarios/unnoticed.toml",
+        "name = \"U\"\nstart_level = \"unnoticed\"\nseed = 7\n",
+    );
+    let content = Arc::new(Content::load(&files).expect("content"));
+    // Look mode on each one's cell: the goblin is there; on the kobold's, only the floor.
+    for (name, keys) in [
+        ("unnoticed-look-goblin", "l Right Right"),
+        (
+            "unnoticed-look-kobold",
+            "l Right Right Right Right Right Right Right Right Right Right",
+        ),
+    ] {
+        let case = Case {
+            name,
+            scenario: "unnoticed",
             run: true,
             keys: Some(keys),
             ..BASE

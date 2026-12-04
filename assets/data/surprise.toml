@@ -2,12 +2,11 @@
 #
 # Unaware: a creature that does not see the attacker now, by its sight and its noticing
 # (`[notice]` below), whatever it hunts (asleep, or a mimic in disguise, whatever it sees); the
-# player, of a creature they do not see now and have not seen within `memory_turns` turns. An
+# player, of a creature they have not noticed (`[notice]`: their own look each turn). An
 # attack that finds its target unaware is a sneak attack (`[sneak]` below) and is rolled without
 # the target's Dexterity and Dodge; afterwards the target is aware of the attacker (the thief
 # design, #2562): no check of its own, no status.
 [surprise]
-memory_turns = 20         # how many turns the player stays aware of a creature they have seen
 # What has no vitals to find (#682): an incorporeal creature, an animated object, a type carrying
 # one of these tags, or one that says `vitals = false`. Against it the sneak multiplier and the
 # critical multiplier are each `[sneak] no_vitals_less` lower, never below ×1.
