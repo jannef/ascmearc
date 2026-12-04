@@ -37,7 +37,7 @@ pub enum GeneratorKind {
     /// One long hewn way from the stairs up at one end to the stairs down at the other, with no
     /// second route: the tunnels' linear mode, for shortcuts (`mapgen/tunnels/passage.rs`).
     Passage,
-    /// The cellars and crypts under a great church, drowning deeper (`mapgen/minster.rs`).
+    /// Cellars and crypts built round a central room, drowning deeper (`mapgen/minster.rs`).
     Minster,
     /// A worked mine that opens up and grows lava the deeper it lies (`mapgen/mines.rs`).
     Mines,
@@ -115,7 +115,17 @@ impl Generator {
             Generator::Caves(p) if p.seeds == 0 || p.tip_weight == 0 => {
                 Err("`seeds` and `tip_weight` are at least 1".into())
             }
-            _ => Ok(()),
+            _ => self.hidden_caves().map_or(Ok(()), HiddenCaves::check),
+        }
+    }
+
+    /// Its hidden caves' parameters, on a kind that has them (caves, tunnels, mines).
+    pub fn hidden_caves(&self) -> Option<&HiddenCaves> {
+        match self {
+            Generator::Caves(p) => Some(&p.hidden_caves),
+            Generator::Tunnels(p) => Some(&p.hidden_caves),
+            Generator::Mines(p) => Some(&p.hidden_caves),
+            _ => None,
         }
     }
 
@@ -401,6 +411,8 @@ params! {
         second_vault_chance: u32,
         /// Longest tunnel from a vault entrance to the cave.
         max_tunnel: usize,
+        /// Its hidden caves (`mapgen/hidden_cave.rs`).
+        hidden_caves: HiddenCaves,
     }
 }
 
@@ -413,6 +425,49 @@ pub enum Growth {
     /// A few seeds grown one cell at a time, tips before flanks (`mapgen/growth.rs`): thin,
     /// forking passages with many dead ends (#2687).
     Branching,
+}
+
+/// A floor's hidden caves (docs/design/level-generators.md §4, `mapgen/hidden_cave.rs`): small
+/// caves sealed in the rock, made after the floor is valid. `hidden_caves = { chance = 30, count
+/// = [1, 2], size = [12, 60], system = 25, tip_weight = 3 }`; a branch that gives the table gives
+/// all of it.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HiddenCaves {
+    /// Chance (percent) that a floor has any.
+    pub chance: u32,
+    /// How many a floor that has them tries for, `[least, most]`.
+    pub count: (i32, i32),
+    /// The cells a pocket grows to, `[least, most]`: one that cannot grow to the least is not
+    /// placed.
+    pub size: (i32, i32),
+    /// Chance (percent) that a cave is a system: one to three more pockets behind the first.
+    pub system: u32,
+    /// The weight of the cell straight ahead of a pocket's branch tip, against 1 where it turns
+    /// or forks (as the caves' branching growth, `mapgen/growth.rs`).
+    pub tip_weight: u32,
+    /// The dead it holds, `[[creature, weight], ...]`, in place of the hidden cave effect's own
+    /// `dwellers` list (a dwarven branch's skeletons); empty: the effect's.
+    #[serde(default)]
+    pub dead: Vec<(String, u32)>,
+}
+
+impl HiddenCaves {
+    /// What its numbers must agree on.
+    fn check(&self) -> Result<(), String> {
+        let (least, most) = self.size;
+        if self.chance > 100 || self.system > 100 {
+            Err("`hidden_caves`: `chance` and `system` are percents".into())
+        } else if self.count.0 > self.count.1 || self.count.0 < 0 {
+            Err("`hidden_caves`: `count` is [least, most]".into())
+        } else if least > most || least < 4 {
+            Err("`hidden_caves`: `size` is [least, most], 4 cells at least".into())
+        } else if self.tip_weight == 0 {
+            Err("`hidden_caves`: `tip_weight` is at least 1".into())
+        } else {
+            Ok(())
+        }
+    }
 }
 
 /// How a tunnel is carved along its line (`mapgen/tunnels/`).
@@ -501,6 +556,8 @@ params! {
         max_tunnel: usize,
         /// Side of the blocks lamps are scattered over (as the caves').
         lamp_block: i32,
+        /// Its hidden caves (`mapgen/hidden_cave.rs`).
+        hidden_caves: HiddenCaves,
     }
 }
 
@@ -580,6 +637,8 @@ params! {
         lava_stairs: i32,
         /// Features of lava a level tries.
         lava_tries: usize,
+        /// Its hidden caves, in the rock round its hollows (`mapgen/hidden_cave.rs`).
+        hidden_caves: HiddenCaves,
     }
 }
 
@@ -606,6 +665,7 @@ pub struct MinesParams {
     pub min_pool: i32,
     pub lava_stairs: i32,
     pub lava_tries: usize,
+    pub hidden_caves: HiddenCaves,
 }
 
 impl MinesSpec {
@@ -630,6 +690,7 @@ impl MinesSpec {
             min_pool: self.min_pool,
             lava_stairs: self.lava_stairs,
             lava_tries: self.lava_tries,
+            hidden_caves: self.hidden_caves.clone(),
         }
     }
 }
@@ -645,27 +706,38 @@ params! {
     /// [`MinsterParams`].
     MinsterSpec / MinsterOver {
         /// How high the water stands, 0 to 100: low, only the low points hold shallow water;
-        /// high, whole aisles stand in it, with deep water in the sunk end and its drains.
+        /// high, whole rooms stand in it, with deep water in the low chapels and tombs and the
+        /// drains.
         flood: ParamRamp,
         /// How far the plan has fallen, 0 to 100: rubble, fallen pillars and walls, the fen
-        /// pushing in.
+        /// pushing in (`mapgen/ruin.rs`).
         ruin: ParamRamp,
         /// Chance (percent) that a floor gets a random vault, as on a rooms floor.
         vault_chance: u32,
         /// Chance (percent) of a door between two neighbouring rooms that have none, for loops.
         loop_chance: u32,
-        /// Chance (percent) that a south nave chapel is of its northern mirror's kind.
-        mirror_chance: u32,
-        /// Chance (percent) that a floor has an old altar (in a chapel or the apse).
+        /// Chance (percent) that the central room holds the floor's altar (its side and church
+        /// the level's `altars` and `altar_faith`).
         altar_chance: u32,
+        /// The central room's half-height in rows, least and most; its half-width is twice
+        /// that and one more.
+        centre: [i32; 2],
+        /// How far the central room may lie from the middle: columns, rows.
+        centre_offset: [i32; 2],
+        /// The quarters' grains: the least and most width of a room, in columns (heights are
+        /// about half, at least three rows). Each quarter draws one.
+        grains: Vec<[i32; 2]>,
+        /// Chance (percent) that a quarter large enough has a garth: an open court with a
+        /// cloister walk round it.
+        garth_chance: u32,
         /// Chance (percent) that a side room is lit, less a third of the flood.
         lit_chance: i32,
         /// The most stores and tombs a floor locks (with the branch's key).
         max_locked: usize,
         /// Water stands deep where the floor lies this much lower than where it stands shallow.
         deep_margin: i32,
-        /// The hall's culvert runs from this flood up; the sunk drain at its end and the broken
-        /// drains from `drain_flood`.
+        /// The culvert down the east–west corridor runs from this flood up; the sunk drain at
+        /// its end and the broken drains from `drain_flood`.
         culvert_flood: i32,
         drain_flood: i32,
     }
@@ -680,8 +752,11 @@ pub struct MinsterParams {
     pub ruin: i32,
     pub vault_chance: u32,
     pub loop_chance: u32,
-    pub mirror_chance: u32,
     pub altar_chance: u32,
+    pub centre: [i32; 2],
+    pub centre_offset: [i32; 2],
+    pub grains: Vec<[i32; 2]>,
+    pub garth_chance: u32,
     pub lit_chance: i32,
     pub max_locked: usize,
     pub deep_margin: i32,
@@ -697,8 +772,11 @@ impl MinsterSpec {
             ruin: self.ruin.at(place).clamp(0, 100),
             vault_chance: self.vault_chance,
             loop_chance: self.loop_chance,
-            mirror_chance: self.mirror_chance,
             altar_chance: self.altar_chance,
+            centre: self.centre,
+            centre_offset: self.centre_offset,
+            grains: self.grains.clone(),
+            garth_chance: self.garth_chance,
             lit_chance: self.lit_chance,
             max_locked: self.max_locked,
             deep_margin: self.deep_margin,

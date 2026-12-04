@@ -81,7 +81,10 @@ fn every_floor_is_whole_with_its_stairs_clear_of_lava_and_more_lava_deeper() {
                         def.walkable || def.is_closed_door()
                     })
             };
-            let sealed = |p: Pos| floor.rooms.iter().any(|r| r.sealed && r.contains(p));
+            let sealed = |p: Pos| {
+                (floor.rooms.iter())
+                    .any(|r| CONTENT.room_effect(r.effect).sealed.is_some() && r.contains(p))
+            };
             let up = floor.player_start.expect("an arrival");
             let reached = flood(w, h, up, open);
             for (p, _) in floor.terrain.iter() {

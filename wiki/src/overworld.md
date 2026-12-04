@@ -104,12 +104,21 @@ cell:
   next. Near a border between two lands the woods thin out or thicken halfway, and a riverbank or
   lake shore runs on from one area into the next at the same width. The very edge of an area never
   changes once the world is made.
+- Roads and paths meet across the edge. A road that leaves one area by its east side enters the
+  next area's west side at the same place. Every side that borders another walkable cell has a
+  gap of open ground two cells wide, and the next area has its gap at the same place. Neither
+  lies under a river or a lake.
 - A wood may hide a [boar](creatures.md#creature-boar), a deep wood a
   [lynx](creatures.md#creature-lynx), and the hills a [badger](creatures.md#creature-badger). These
   wild beasts leave you be unless you fall on them, and they are the kinds a ranger may keep as a
   [companion](companions.md#companions).
 - You arrive on the side you walked onto the cell from (on the road if you came along one), or in a
   clearing in the middle if you did not walk there.
+- **You arrive opposite where you left.** Walk off an area by its north, east, south, or west
+  side, take one step the same way on the overworld, and press `>`: you arrive on the facing side
+  of the next area at the same place along it. If that cell is blocked, you arrive at the nearest
+  open cell of that side. Doing anything else first (waiting, a step another way, a second step)
+  forgets where you left, and you arrive as usual.
 - Walk off any edge to return to the overworld cell. This takes 6 seconds, like taking
   [stairs](terrain.md#stairs). See [Leaving an area](#leaving-an-area) for the quicker way.
 - Inside, a step is a pace again, not a journey: 6 seconds on open ground. By day the

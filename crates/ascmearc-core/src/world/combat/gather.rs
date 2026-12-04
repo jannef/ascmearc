@@ -16,8 +16,8 @@
 //! - **Gather** (Fǣgerfōt, #2128, [`Power::Gather`]): every melee or missile attack that misses
 //!   the wearer (rolled against Defence: never a spell, breath, blast, or trap) adds a point,
 //!   without a cap; the first that lands (a hit, soaked or resisted to nothing too) empties it
-//!   ([`World::gather_on`], `World::resolve`), and so does a failed initiative check
-//!   ([`World::lose_gathering`], `surprise.rs::startle`). Each point is +1 Dodge
+//!   ([`World::gather_on`], `World::resolve`), and so does a sneak attack that lands, a spell's
+//!   too ([`World::lose_gathering`], `ambush.rs::ambushed`). Each point is +1 Dodge
 //!   ([`Actor::gathered_dodge`], read in `Actor::defence`), the kind that stacks; flat-footed,
 //!   Dodge counts nothing anyway. It lasts between fights.
 //!
@@ -223,7 +223,7 @@ impl World {
         };
     }
 
-    /// Actor `id` was caught flat-footed (Surprised): what its boots gathered is lost.
+    /// A sneak attack landed on actor `id`: what its boots gathered is lost.
     pub(in crate::world) fn lose_gathering(&mut self, id: ActorId) {
         if let Some(actor) = self.state.actors.get_mut(&id) {
             actor.gathered = None;

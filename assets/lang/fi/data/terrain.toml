@@ -48,6 +48,9 @@ description = { text = "Laastitta ladottua peltokiveä, noin vyötärön korkuin
 [empty_niche]
 description = { text = "Seinään hakattu syvennys, ruumiin mittainen. Se on tyhjä.", of = "54ac0d" }
 
+[empty_plinth]
+description = { text = "Vyötärön korkuinen hakattu kivilohkare, yläpinta paljas ja lakaistu. Se odottaa patsasta.", of = "96b583" }
+
 [fence]
 description = { text = "Paaluihin sidottuja halkaistuja riukuja, noin vyötärön korkuinen.", of = "90cc78" }
 

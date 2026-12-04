@@ -40,7 +40,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Free blows
 
-- Free blows are blows beyond an attack's first, all decided in one place: cleave, great cleave, riposte, opportunist, gatekeeper, the startled blow, and Retribution.
+- Free blows are blows beyond an attack's first, all decided in one place: cleave, great cleave, riposte, opportunist, gatekeeper, and Retribution.
 - A free blow is a real blow (it trains and kills) but costs no time. Deciding one draws nothing.
 - Free blows never chain. Only a cleave may follow a cleave.
 - A blow struck in another's turn is told after what it answers.
@@ -56,11 +56,11 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## Surprise
 
 - "Unaware" has one definition and is asked of every attack.
-- An attack on an unaware target forces an initiative check. A sleeper or a disguised mimic gets no check and is simply surprised.
-- Surprised is flat-footed: no Dexterity or Dodge in Defence, no free blows, and a slower next action.
-- A creature is unaware of an attacker it does not see now: not noticed, or out of its sight (the dark beyond its darkvision, invisible), whatever it hunts. So an invisible player surprises a creature with every blow. A creature that had noticed the attacker and only lost sight of it makes no initiative check: the blow is flat-footed and a sneak attack, but leaves it unsurprised.
+- Then aware: the target of a sneak attack is aware of its attacker afterwards (being struck reveals the attacker); a multi-attack, after its last blow. There is no initiative check and no Surprised status, and a hidden trap surprises nobody.
+- An ambushing party on the overworld acts before the player has noticed it, for turns enough (in data) that each member closes and strikes: each member's first attack is a sneak attack, with no check; its later ones are not.
+- A creature is unaware of an attacker it does not see now: not noticed, or out of its sight (the dark beyond its darkvision, invisible), whatever it hunts. So an invisible player sneak-attacks a creature with every blow, and so does one in the dark beyond a creature's darkvision that had noticed them and lost sight of them.
 - Noticing: every actor notices every other by one check, per pair, every look. The watcher rolls 2d12 + Willpower + Notice against a base plus the hider's passive: Dexterity, Hide, distance, the light on its cell but its own, its own light as a beacon, a busy watcher, stillness after a wait. No automatic results. A non-hostile is noticed with no check; an attacker is noticed by its target and by every hostile in sight of it. A noticed actor unseen for some turns is forgotten.
-- Surprise is told after the fact, in words, never as a roll.
+- How an attack found its target is told after the fact, in the attack's own words, never as a roll.
 - Stalker's eye shows which creatures are unaware. That is computed only for a player who has it, so nothing leaks.
 
 ## Ranged combat

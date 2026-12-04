@@ -87,8 +87,7 @@ else under the birth sign.
 **The table** (P6, #1629; design §6.1–§6.3): forty drawn gifts, 14 lesser, 12 greater, 14 dire
 (by weight 45/27/27 % boons, mixed, banes in the lesser tier, 45/28/26 in the greater, 37/25/38 in
 the dire). Every effect is an existing talent effect; a gift may carry a negative `natural`
-(Glass-boned), `skill` (Reeking, Stone-eyed), `checks` (Craven-hearted), `initiative_bonus`
-(Palsied), or `resist`. The relations of P6, each written once: `scaled` excludes
+(Glass-boned), `skill` (Reeking, Stone-eyed), `checks` (Craven-hearted), or `resist`. The relations of P6, each written once: `scaled` excludes
 `paper_skinned`, `glass_boned`, and `hollowed`; `glass_boned` excludes `thick_blooded`;
 `wyrm_blooded` replaces `ember_veined`; `palsied` undoes `adder_quick` (its `instead`: "The palsy
 takes your quick hands, and nothing more."). `hill_thewed` has no undoer. Ember-veined sheds the
@@ -131,13 +130,13 @@ to a body). How the limbs fight: `docs/dev/weapon-skills.md` "Extra limbs".
 
 **Eight more** (#1828, the owner: "two more per tier, a breath weapon among them"), every effect
 an existing one: lesser `quick_knit` (Quick-knit, boon, 10: healing +25 %), `owl_eyed` (Owl-eyed,
-mixed, 6: `night_sight` +3, `day_sight` −1), `lead_footed` (Lead-footed, bane, 8: footsteps +50 %,
-initiative −2; excludes `soft_footed`); greater `frost_breathed` (Frost-breathed, boon, 8: Frost
+mixed, 6: `night_sight` +3, `day_sight` −1), `lead_footed` (Lead-footed, bane, 8: footsteps +50 %;
+excludes `soft_footed`); greater `frost_breathed` (Frost-breathed, boon, 8: Frost
 breath 3d6 over 4 cells, 2 degrees of `drained`, cold resistance 25; excludes `ember_veined`),
 `bile_spitting` (Bile-spitting, mixed, 6: Bile spit 4d6 acid over 2 cells, range 4, 1 degree;
 hunger +25 %); dire `rot_breathed` (Rot-breathed, mixed, 6: Rot breath 5d8 necrotic over 6 cells,
 2 degrees; necrotic resistance 50, healing −25 %; excludes `quick_knit`), `many_eyed` (Many-eyed,
-mixed, 6: `sees_unaware`, initiative +2, Presence −2, `distrusted`; excludes `dim_eyed`),
+mixed, 6: `sees_unaware`, Presence −2, `distrusted`; excludes `dim_eyed`),
 `thunder_throated` (Thunder-throated, boon, 6: Thunder breath 6d8 electricity over 8 cells, 2
 degrees; electricity resistance 50). The breaths' looks are `data/effects.toml`'s `frost_breath`,
 `bile_spit`, `rot_breath` (Fire breath's gout in their colours, dimmer) and Thunder breath's

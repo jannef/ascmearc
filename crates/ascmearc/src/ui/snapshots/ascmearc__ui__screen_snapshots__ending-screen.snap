@@ -3,15 +3,19 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
 
-
-
-
                         ┌──────────────────────────────────────────────────┐
                         │                                                  │
                         │                     Victory                      │
                         │                     ═══════                      │
                         │                                                  │
                         │                Stonebiter's road                 │
+                        │                                                  │
+                        │   You walked out of the quarry by the cart       │
+                        │   road with Stonebiter on your shoulder, and     │
+                        │   the carters stood aside.                       │
+                        │                                                  │
+                        │   Of home you said little, and of the quarry     │
+                        │   less.                                          │
                         │                                                  │
                         │   The quarry walls stay notched; someone else    │
                         │              will have to cut them.              │

@@ -216,7 +216,31 @@ pub(super) fn special_rooms(content: &Content) -> String {
                     .into(),
             );
         }
-        if e.sealed.is_some() {
+        if let (Some(cave), Some(dead)) = (e.cave, e.dwellers.as_ref()) {
+            let total: u32 = dead.types.iter().map(|(_, w)| w).sum();
+            let types: Vec<String> = (dead.types.iter())
+                .map(|(c, w)| format!("{} ({})", content.creature(*c).name, share(*w, total)))
+                .collect();
+            does.push(format!(
+                "A small cave sealed in the rock, its one thin wall found by searching as a \
+                 greater treasure room's, and a vein of ore along the cave's wall leading to it. \
+                 {} to {} of the dead wait inside, drawn among {} (those at or under the level's \
+                 danger). {} to {} finds a pocket, magic or better in the first, rare in each \
+                 further one; a chain's last pocket holds {} chest. See Digging.",
+                dead.count[0],
+                dead.count[1],
+                types.join(", "),
+                cave.finds[0],
+                cave.finds[1],
+                e.treasure
+                    .map_or("no".into(), |t| match (t.chests.min(), t.chests.max()) {
+                        (1, 1) => "a".into(),
+                        (least, most) if least == most => least.to_string(),
+                        (least, most) => format!("{least} to {most}"),
+                    }),
+            ));
+        }
+        if e.sealed.is_some() && e.cave.is_none() {
             does.push(
                 "It has no door and no corridor: a box walled up in the rock, on any level. One \
                  of its walls (beside a passage you can reach) is guaranteed to open it; \
@@ -227,7 +251,7 @@ pub(super) fn special_rooms(content: &Content) -> String {
                     .into(),
             );
         }
-        if let Some(t) = e.treasure
+        if let Some(t) = e.treasure.filter(|_| e.cave.is_none())
             && let (Some(coins), Some(gems)) = (t.purse.coins, t.purse.gems)
         {
             does.push(format!(
@@ -281,7 +305,9 @@ pub(super) fn special_rooms(content: &Content) -> String {
             "never".into()
         };
         let mut only: Vec<String> = Vec::new();
-        if e.weight == 0 {
+        if e.cave.is_some() {
+            only.push("dug into the rock of cavern, tunnel, and mine floors by its own step, never drawn for a room".into());
+        } else if e.weight == 0 {
             only.push("in places made by hand, never in a new floor".into());
         }
         if e.needs_below {

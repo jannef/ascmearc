@@ -5,6 +5,9 @@
 //! - its **places**: every cell of a terrain with `burial` (an empty plot, an empty niche, an open
 //!   sarcophagus), in row order, which becomes that terrain (a gravestone, a sealed niche, a
 //!   lidded sarcophagus) when one of the run's dead is laid there (`world/fixtures/graves.rs`);
+//!   a place whose terrain `holds = "departed"` (an empty plinth) is instead for one who left
+//!   by an ending that was a loss, and becomes their statue, cut with one of the level's
+//!   `departed_epitaphs`;
 //! - its fixed graves: a `grave` terrain cell with an `epitaph` (one of the town's own dead);
 //! - its **way down**: one cell with `burial_stairs = "stairs_down"`, its own terrain until the
 //!   level is full, then those stairs to the next level of the chain;
@@ -24,6 +27,21 @@ use std::collections::BTreeMap;
 /// The roles a level's `epitaph` may name: `name` (who they were) and `death` (how they died).
 pub const EPITAPH_ROLES: [&str; 2] = ["name", "death"];
 
+/// The roles a level's `departed_epitaphs` may name: `name` (who they were) and `ending` (the
+/// ending's `record`, its first letter in lower case).
+pub const DEPARTED_EPITAPH_ROLES: [&str; 2] = ["name", "ending"];
+
+/// Who a burial place (a terrain with `burial`) is for: its terrain's `holds`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Holds {
+    /// The run's dead (but the petrified): a grave.
+    #[default]
+    Fallen,
+    /// Those who left by an ending that was a loss: a statue.
+    Departed,
+}
+
 /// A level file's `[burial]` table.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -36,6 +54,10 @@ pub(super) struct BurialSpec {
     /// warrior") and `{death}` ("killed by a kobold in Fyrdelf 3, The Ascmearc"); default
     /// the message `fixtures.epitaph`.
     epitaph: Option<String>,
+    /// The words for those who left (`departed` places): `{name}` and optionally `{ending}`;
+    /// the n-th of them over the chain (the oldest first) takes line n modulo their count.
+    #[serde(default)]
+    departed_epitaphs: Vec<String>,
 }
 
 /// What a level's legend marks for its burial ground, gathered cell by cell.
@@ -61,6 +83,12 @@ pub struct Burial {
     pub epitaph: Option<String>,
     /// The places for the dead, in row order: the order they are filled in.
     pub places: Vec<Pos>,
+    /// The places for the departed (`Holds::Departed`), in row order: the order they are
+    /// filled in. They never open the way down.
+    pub plinths: Vec<Pos>,
+    /// The words for the departed (`{name}`, `{ending}`), each said by its key
+    /// (`data_line::departed_epitaph`); not empty where there are plinths.
+    pub departed_epitaphs: Vec<String>,
     /// The fixed graves (the town's own dead), by cell: no place for the run's. Each is its
     /// legend character, which keys its words (`data_line::grave`), and the words.
     pub epitaphs: BTreeMap<Pos, (char, String)>,
@@ -101,12 +129,15 @@ pub(super) fn resolve(
     content: &Content,
 ) -> Result<Option<Burial>, String> {
     let def = |p: Pos| content.terrain(terrain[p]);
-    let mut places = Vec::new();
+    let (mut places, mut plinths) = (Vec::new(), Vec::new());
     for y in 0..terrain.height() {
         for x in 0..terrain.width() {
             let p = Pos::new(x, y);
             if def(p).burial.is_some() {
-                places.push(p);
+                match def(p).holds {
+                    Holds::Fallen => places.push(p),
+                    Holds::Departed => plinths.push(p),
+                }
             } else if def(p).grave && !marks.epitaphs.contains_key(&p) {
                 return Err(format!(
                     "the grave at {p} has no `epitaph`: a stone for the run's dead is a place \
@@ -119,7 +150,8 @@ pub(super) fn resolve(
         let marked = !marks.epitaphs.is_empty()
             || !marks.statue_places.is_empty()
             || !marks.stairs.is_empty()
-            || !places.is_empty();
+            || !places.is_empty()
+            || !plinths.is_empty();
         if marked {
             return Err(
                 "places, `epitaph`, `statue_place`, and `burial_stairs` need a \
@@ -129,20 +161,20 @@ pub(super) fn resolve(
         }
         return Ok(None);
     };
-    if places.is_empty() {
+    if places.is_empty() && plinths.is_empty() {
         return Err("`[burial]`: no place for the dead (a terrain with `burial`)".into());
     }
     if let Some(epitaph) = &spec.epitaph {
-        let line = crate::lang::Line::parse(epitaph);
-        let roles = line.roles();
-        if !roles.contains(&"name") {
-            return Err("`[burial]`: the `epitaph` names no one (`{name}`)".into());
-        }
-        if let Some(role) = roles.iter().find(|r| !EPITAPH_ROLES.contains(r)) {
-            return Err(format!(
-                "`[burial]`: the `epitaph` names `{role}`: only `name` and `death`"
-            ));
-        }
+        check_line("epitaph", epitaph, &EPITAPH_ROLES)?;
+    }
+    if !plinths.is_empty() && spec.departed_epitaphs.is_empty() {
+        return Err(format!(
+            "`[burial]`: a place for the departed at {} but no `departed_epitaphs`",
+            plinths[0]
+        ));
+    }
+    for line in &spec.departed_epitaphs {
+        check_line("departed_epitaphs", line, &DEPARTED_EPITAPH_ROLES)?;
     }
     if let Some(p) = (marks.epitaphs.keys()).find(|p| !def(**p).grave) {
         return Err(format!(
@@ -186,10 +218,30 @@ pub(super) fn resolve(
         depth: spec.depth,
         epitaph: spec.epitaph,
         places,
+        plinths,
+        departed_epitaphs: spec.departed_epitaphs,
         epitaphs: marks.epitaphs,
         statue_places: marks.statue_places,
         stairs,
     }))
+}
+
+/// Checks one of `[burial]`'s lines, `field`: it names someone (`{name}`), and only `roles`.
+fn check_line(field: &str, text: &str, roles: &[&str]) -> Result<(), String> {
+    let line = crate::lang::Line::parse(text);
+    let named = line.roles();
+    if !named.contains(&"name") {
+        return Err(format!("`[burial]`: `{field}` names no one (`{{name}}`)"));
+    }
+    if let Some(role) = named.iter().find(|r| !roles.contains(r)) {
+        return Err(format!(
+            "`[burial]`: `{field}` names `{role}`: only {}",
+            (roles.iter().map(|r| format!("`{r}`")))
+                .collect::<Vec<_>>()
+                .join(" and ")
+        ));
+    }
+    Ok(())
 }
 
 /// Ground one walks on that is nothing else: no stairs, door, chest, or light.
@@ -318,15 +370,17 @@ impl Content {
         self.burial_chains.get(chain).map_or(&[], Vec::as_slice)
     }
 
-    /// How many of the run's dead lie on the levels of level `id`'s chain above it (the places
-    /// filled before its own), and its own burial ground; `None` for a level with none.
-    pub fn burial_of(&self, id: &str) -> Option<(usize, &Burial)> {
+    /// How many of the run's dead, and of the departed, lie on the levels of level `id`'s
+    /// chain above it (the places and plinths filled before its own), and its own burial
+    /// ground; `None` for a level with none.
+    pub fn burial_of(&self, id: &str) -> Option<((usize, usize), &Burial)> {
         let burial = self.level(id)?.burial.as_ref()?;
-        let above = (self.burial_chain(&burial.chain).iter())
+        let above: Vec<&Burial> = (self.burial_chain(&burial.chain).iter())
             .take(usize::from(burial.depth))
             .filter_map(|l| self.level(l)?.burial.as_ref())
-            .map(|b| b.places.len())
-            .sum();
-        Some((above, burial))
+            .collect();
+        let fallen = above.iter().map(|b| b.places.len()).sum();
+        let departed = above.iter().map(|b| b.plinths.len()).sum();
+        Some(((fallen, departed), burial))
     }
 }

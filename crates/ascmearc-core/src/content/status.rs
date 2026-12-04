@@ -667,7 +667,7 @@ pub struct StatusDef {
     pub unseen: bool,
     /// Its bearer, the player, sees the unseen and the shadowy while it lasts (Seeing).
     pub sees_unseen: bool,
-    /// Its sufferer is flat-footed while it lasts (Surprised, Stunned): its Dexterity and Dodge
+    /// Its sufferer is flat-footed while it lasts (Stunned): its Dexterity and Dodge
     /// count nothing toward its Defence, it makes no free blow out of its turn, and an attack
     /// on it is a sneak attack (`world/combat/surprise.rs`).
     pub flat_footed: bool,

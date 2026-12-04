@@ -2,8 +2,8 @@
 # scale, 120x60. A step is a journey of the terrain's `travel_minutes` (road 20, plains 45,
 # grassland 50, forest 90, hills 120, swamp and dense forest 150, a ford 30).
 #
-# The player comes in by Beorggeat (P), the pass in Grægweall, the western wall: a closed way back,
-# with no level behind it. Two cells from it, in the foot of the wall, is Lytelscræf (8, the little
+# The player comes in by Beorggeat (P), the pass in Grægweall, the western wall, with no level
+# behind it: crossing it back ends the run (data/endings/beorggeat.toml). Two cells from it, in the foot of the wall, is Lytelscræf (8, the little
 # cave), the starter dungeon, in sight from the start: the one place closer than six cells to
 # another, on purpose (#792). The road runs five cells east to Cēaptūn (T), the market town at the
 # crossroads, then on east over Hlāwdūn, the barrow downs, past Cealdhlāw (1, the cold barrow), to
@@ -27,6 +27,9 @@
 # Micelfenn; Wulfeshol (5), a cave in Deorcholt; Bānfeld (6), a barrow field on Hlāwdūn; and
 # Brocenburg (7), the ruined fort in Holegnwudu. Ūtgang (0), a cave on the volcano's south foot, is
 # the way up from the drake's deep at the bottom of Fyrdelf, found only by climbing out of it.
+#
+# Heretogaburg (K, "the duke's fort"; #2715), the seat of the last duke, stands on an island in
+# Grægsæ in the south-east corner, reached by a causeway of road from the lake's west shore.
 #
 # Grundlēas (9, "the groundless"; #1010) is open to anyone who walks there: bare steps going down
 # in the empty grass south of the Beorhtburna road, forty cells from Beorggeat. No road leads to
@@ -98,13 +101,13 @@ MMMMMMMMMMFFFFFFFFFFFFFFFFFFffffffffff......"..".."...."""..""""ssssssssssssssss
 MMMMMMMMMMFFFFFFFFFFFFFFFFFFFFfffffff.ff...""""""""""""".""""""""sssss2sssssssssssss↘↘sssssssssss...wwwwwwwwwwwwwwwwwwww
 MMMMMMMMMMFFFFFFFF5FFFFFFFFFFFfffffffff."."""""""""""""""""""""""s"ssssssssssssssssss↘↘sssssssss.....wwwwwwwwwwwwwwwwwww
 MMMMMMMMMMMFFFFFFFFFFFFFFFFFfffffffff"""""""""""""""""""""""""""""""ssssssssssssssssss↘↘ssssss..s...wwwwwwwwwwwwwwwwwwww
-MMMMMMMMMMFMFFFFFFFFFFFFFFFFffffffffff"""""""""""""""""""""""""""""""sssssssssssssssssss↘↘ssss......wwwwwwwwwwwwwwwwwwww
-MMMMMMMMMMMMMMMMMFFFFFFFFFfffffffffff"""""""""""""""9""""""""""""""""ssssssssssssssssssss↘↘wwwwwwwwwwwwwwwwwwwwwwwwwwwww
-MMMMMMMMMMMMMMMMMMMFFFFFFFFfffffffffff.""""""""""""""""""""""""""""""""sssss.sssssssssssss↓↓wwwwwwwwwwwwwwwwwwwwwwwwwwww
-MMMMMMMMMMMMMMMMMFFFfffffFffffffffff.."""""""""""""""""""""""""""""""s""""s"s...ss....s...wwwwwwwwwwwwwwwwwwwwwwwwwwwwww
-MMMMMMMMMMMMMMMMMMFFfffffffffffffffff.""."""""""""""""""""""""""""""""""""""....ss........wwwwwwwwwwwwwwwwwwwwwwwwwwwwww
-MMMMMMMMMMMMMMMMMMffFfffffffffff.........."""""""""""""""""""""""""""""...................wwwwwwwwwwwwwwwwwwwwwwwwwwwwww
-MMMMMMMMMMMMMMMMMMDfffffff.f.ff...........""""""""""."""""."""".""""""""..................wwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+MMMMMMMMMMFMFFFFFFFFFFFFFFFFffffffffff"""""""""""""""""""""""""""""""sssssssssssssssssss↘↘ssss......=========wwwwwwwwwww
+MMMMMMMMMMMMMMMMMFFFFFFFFFfffffffffff"""""""""""""""9""""""""""""""""ssssssssssssssssssss↘↘wwwwwwwwwwwwwwwwww=wwwwwwwwww
+MMMMMMMMMMMMMMMMMMMFFFFFFFFfffffffffff.""""""""""""""""""""""""""""""""sssss.sssssssssssss↓↓wwwwwwwwwwwwwwwwww=wwwwwwwww
+MMMMMMMMMMMMMMMMMFFFfffffFffffffffff.."""""""""""""""""""""""""""""""s""""s"s...ss....s...wwwwwwwwwwwwwwwwwwwww=wwwwwwww
+MMMMMMMMMMMMMMMMMMFFfffffffffffffffff.""."""""""""""""""""""""""""""""""""""....ss........wwwwwwwwwwwwwwwwwwwwww=hhwwwww
+MMMMMMMMMMMMMMMMMMffFfffffffffff.........."""""""""""""""""""""""""""""...................wwwwwwwwwwwwwwwwwwwwwwhKhwwwww
+MMMMMMMMMMMMMMMMMMDfffffff.f.ff...........""""""""""."""""."""".""""""""..................wwwwwwwwwwwwwwwwwwwwwwhhhwwwww
 MMMMMMMMMMMMMMMMMMf.ff....f...f.f................."......"..."."..".......................wwwwwwwwwwwwwwwwwwwwwwwwwwwwww
 MMMMMMMMMMMMMMMMMMM.ff..................................."................................wwwwwwwwwwwwwwwwwwwwwwwwwwwwww
 '''
@@ -128,7 +131,9 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
 "↓" = { terrain = "river", flow = "S" }
 "↙" = { terrain = "river", flow = "SW" }
 "^" = { terrain = "volcano", name = "Fyrbeorg" }
-"P" = { terrain = "mountain_pass", spawn = "player", name = "Beorggeat", note = "The way you came; snow has closed it behind you." }
+# The pass is open (docs/design/first-victory.md §5): `<` on it leaves the march, which ends the
+# run by one of its endings (data/endings/beorggeat.toml).
+"P" = { terrain = "mountain_pass", spawn = "player", name = "Beorggeat", note = "The way you came, and the way out. Snow lies on it, but it can be crossed." }
 "T" = { terrain = "town", name = "Cēaptūn", to = "ceaptun" }
 # Cēaptūn's churchyard beside the south road, four cells out of town (#1258): the one place
 # besides the starter cave closer than six cells to another, on purpose.
@@ -168,6 +173,11 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
 "5" = { terrain = "dense_forest", hidden = { id = "wulfeshol", terrain = "cave_mouth", to = "wulfeshol:1", name = "Wulfeshol" } }
 "6" = { terrain = "hills", hidden = { id = "banfeld", terrain = "barrow", to = "banfeld:1", name = "Bānfeld" } }
 "7" = { terrain = "forest", hidden = { id = "brocenburg", terrain = "dungeon_entrance", to = "brocenburg:1", name = "Brocenburg" } }
+# Heretogaburg, the seat of the dukes of Ascmearc (docs/design/first-victory.md §8.2, #2715): on an
+# island in Grægsæ in the march's south-east corner, reached by a causeway of road from the west
+# shore at (99, 51). Open from the start; the last duke keeps his hall at its top with the ducal
+# ring, which the run's errand is after.
+"K" = { terrain = "dungeon_entrance", name = "Heretogaburg", to = "heretogaburg:1", note = "The seat of the dukes of Ascmearc. No banner has flown on it in living memory." }
 
 # Named regions, shown in the status bar: `area = [x0, y0, x1, y1]`, inclusive, first match wins
 # (the forests' deep hearts before the forests, the downs before the vale around them).

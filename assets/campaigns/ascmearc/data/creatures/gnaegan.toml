@@ -30,7 +30,7 @@ weight = 60000
 stats = { strength = 14, dexterity = 16, toughness = 16, intelligence = 6, willpower = 14, presence = 8 }
 base_hp = 64
 mana = 60
-skills = { initiative = 30, spot = 30 }
+skills = { spot = 30 }
 natural = { defence = 2, protection = 0, name = "hairy hide" }
 resist = { poison = 50 }
 everlasting = true

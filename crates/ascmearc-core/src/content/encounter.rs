@@ -62,6 +62,9 @@ pub struct Meetings {
     pub evade: Evade,
     /// How long lying in wait takes, in seconds (`encounter:ambush`).
     pub ambush_wait: u32,
+    /// Ambushed, the turns the player owes before they notice the party: each member's first
+    /// attack in them is a sneak attack (`world/levels/encounter_area.rs`).
+    pub owed_turns: u32,
     /// Percent of the landscape's rate an hour of rest on the overworld rolls (#807).
     pub rest_percent: u32,
 }
@@ -172,6 +175,7 @@ struct RulesFile {
 #[serde(deny_unknown_fields)]
 struct AmbushSpec {
     wait_seconds: u32,
+    owed_turns: u32,
 }
 
 #[derive(Deserialize)]
@@ -296,6 +300,7 @@ impl Meetings {
             positions: pos,
             evade: e,
             ambush_wait: parsed.ambush.wait_seconds,
+            owed_turns: parsed.ambush.owed_turns,
             rest_percent: parsed.rest.rate_percent,
         })
     }

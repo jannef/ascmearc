@@ -1005,7 +1005,7 @@ mod tests {
         // Burdened in the hoard, with five statuses: more than a narrow bar holds (#1695).
         let mut world = crate::ui::hoard();
         world.apply(&Action::PickUp(Positions::default()));
-        for status in ["bleeding", "poisoned", "fortified", "owl_eyed", "surprised"] {
+        for status in ["bleeding", "poisoned", "fortified", "owl_eyed", "staggered"] {
             world.apply(&Action::Afflict(status.into()));
         }
         let view = world.perception();

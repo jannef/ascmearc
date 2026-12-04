@@ -516,11 +516,15 @@ record (`docs/dev/saves.md` "The graveyard"), and opens the end screen (`ui/endi
 in place of everything open: the death screen's frame (a frosted panel, `ScreenStack::shows_end`
 keeping the message line and status bar off and the glass on) over the world as the player left
 it, with no burning (`present_death` is the death's alone); a heading by the row's `outcome`
-("Victory", "Your road ends"), the row's `title`, its `coda` if any (the epilogue goes before
-it, V3), and the epitaph's facts in the death screen's form (name, race and class, age, the
-date, the turns, the level). Enter or Esc (fixed) is `MenuChoice::LeaveRun`; there is no "keep
-playing". Text snapshots: `depart-dialog-loss`, `depart-dialog`, `ending-screen`,
-`ending-screen-loss`, `graveyard-screen-departed`.
+("Victory", "Your road ends"), the row's `title`, the epilogue's paragraphs
+(`PerceptionView::epilogue`, wrapped and set from the left as the story screen sets them, a blank
+row between), its `coda` if any, and the epitaph's facts in the death screen's form (name, race
+and class, age, the date, the turns, the level). The heading stays; when the console is too short
+for the rest (an epilogue at the smallest window), it scrolls under it with up and down, arrows
+beside it and `↑↓ scroll` in the footer (the story screen's way). Enter or Esc (fixed) is
+`MenuChoice::LeaveRun`; there is no "keep playing". Text snapshots: `depart-dialog-loss`,
+`depart-dialog`, `ending-screen`, `ending-screen-loss`, `ending-screen-short`,
+`graveyard-screen-departed`.
 
 **Text snapshots** (#301): `ui/screen_snapshots.rs` (test only) checks the screens as text, in
 place of golden screenshots. Each `Case` starts a run the way a golden entry does (scenario,

@@ -1,8 +1,9 @@
 # Fennmynster, "the fen minster" (docs/design/campaign.md §7.1; the fields: data/dungeons.toml):
 # the cellars and crypts of the drowned minster in Micelfenn, the second of the Ascmearc's first
 # dungeons. Its way in on the overworld is hidden until a quest reveals it. Eight levels of
-# cellars and crypts built to a church's plan (the minster generator, docs/dev/mapgen.md "The
-# minster"), drowning and falling to ruin deeper down, and the sunken crypt at the bottom.
+# cellars and crypts built round a central room that holds the floor's altar, four corridors
+# from it and four quarters of rooms between them (the minster generator, docs/dev/mapgen.md
+# "The minster"), drowning and falling to ruin deeper down, and the sunken crypt at the bottom.
 
 [[dungeon]]
 id = "fennmynster"
@@ -14,8 +15,8 @@ depth = 8
 generator = { kind = "minster" }
 size = [100, 40]
 traps = ["pit", "frost", "alarm", "teleport"]
-# The mother house's own chapels: its altars hallowed, the Mynster's (the cult keeps the
-# drowned floors from the fifth down, below).
+# The mother house's own altar, in each floor's central room: hallowed, the Mynster's (the cult
+# keeps the drowned floors from the fifth down, below).
 altars = { good = 1 }
 altar_faith = "mynster"
 # The monks hid their stores: more secret doors than the other dungeons, and hidden things and
@@ -55,7 +56,7 @@ population = [
 ]
 # How many: 20 a thousand walkable cells, 25 to 80. A minster floor has about 2,000 walkable
 # cells (the old rooms floors 350 to 700, which got the least, 25): the default 35 would put 70
-# on it, and its long open hall would bring them all at once; 20 puts about 40.
+# on it, and its long corridors would bring them all at once; 20 puts about 40.
 population_count = { per_1000 = 20, least = 25, most = 80 }
 
 # The fen seeps in: a room is special one time in four, at most two a
@@ -65,7 +66,7 @@ room_effects = { chance = 25, per_level = 2, favoured = { flooded = 35, cursed =
 # No one trades in the drowned minster.
 shops = { chance = 0 }
 
-# The drowned floors: the cult keeps the chapels, their altars unhallowed and the Dark's.
+# The drowned floors: the cult keeps them, their altars unhallowed and the Dark's.
 [[dungeon.levels]]
 from = 5
 altars = { evil = 1 }

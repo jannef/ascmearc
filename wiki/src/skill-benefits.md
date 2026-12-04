@@ -91,9 +91,6 @@ The passive skills help you more the higher they are:
   - It earns marks whenever you gain [discovery experience](experience.md#experience-for-something-new) (a first kill of a kind, a new place
     that pays), and now and then whenever you roll to resist such a power, whatever comes of it.
   - A creature's level is in its table.
-- **[Initiative](skills.md#skill-initiative)** helps you keep your wits when something falls on you unseen: +8 to the initiative
-  check at 100, +12 at 200. When you are surprised all the same, your next action loses less time:
-  half the extra at 100, three quarters at 200. Every such check trains it.
 - **[Intimidate](skills.md#skill-intimidate)** lets you threaten one foe ([Intimidate](abilities.md#ability-intimidate) in the abilities menu; see
   [Intimidating](skill-uses.md#intimidating)). It makes your threats and your [War cry](abilities.md#ability-war-cry) (the [berserker](class-berserker.md)'s) harder to stand
   against: the Willpower check they ask is 8 harder at 100 and 12 at 200 (at most 20). A threat

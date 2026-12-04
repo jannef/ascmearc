@@ -46,7 +46,7 @@ impl Content {
     }
 
     /// The rules of surprise that live in data (`data/surprise.toml`); `None` without the file,
-    /// when nobody is surprised.
+    /// when nothing is a sneak attack.
     pub fn surprise(&self) -> Option<&SurpriseRules> {
         self.surprise.as_ref()
     }

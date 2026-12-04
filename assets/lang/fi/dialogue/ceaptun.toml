@@ -143,7 +143,7 @@ barrows = { text = "Itään päin tietä nummet on niitä täynnä: Hlāwdūn, h
 marsh = { text = "Etelään ja itään maa pehmenee: Micelfenn, suuri suo, mistä Blæcwæter valuu mereen. Kuumetta lähinnä, ja pahempia otuksia kaislikoissa. Siellä oli kerran luostari. Sisar Hild osais kertoo lisää, jos sitä huvittaa.", of = "120a99" }
 mines = { text = "Cēaptūn rikastu Fyrbeorgin alla olevien kukkuloiden malmilla mun mummon aikaan. Sit kaivokset hiljeni, ja ne kundit, jotka meni tsiigaamaan miks, ei koskaan tullu takas. Wulfrun pitää yhä tilikirjoja. Kysy siltä, mut älä silloin ku se laskee.", of = "bbd937" }
 volcano = { text = "Fyrbeorg, tulivuori, savuttaa rajamaan koillisosan yllä, ja on savuttanu niin kauan ku kukaan muistaa. Sieltä se tuhka tulee: harmaata lumella, harmaata joessa. Vanhat sanoo, et kukkuloiden alla olevat jutut tottelee sitä. Mä sanon: pistä ikkuna kiinni.", of = "17b95f" }
-pass = { text = "Beorggeat, vuoriportti. Sä tulit sitä alas, veikkaan, niinku kaikki. Se menee kiinni ekan lumen kans eikä aukee ennen suojasäitä, ja tänä vuonna lumi tuli aikasin. Sä oot nyt yks meistä, ainakin talven yli. Tervetuloa.", of = "e51263" }
+pass = { text = "Beorggeat, vuoriportti. Sä tulit sitä alas, veikkaan, niinku kaikki. Siel on lunta melkein ympäri vuoden, mut yli pääsee, jos on asiaa. Harva menee takas, kyllä. Mikä niit tänne toi, se niit myös täällä pitää. Tervetuloa.", of = "ef4057" }
 
 # Reeve Leofric: kirjakieli.
 [ascmearc.leofric]
@@ -155,7 +155,7 @@ greet_evil = [
 lines = [
     { text = "Kaupunki tulee toimeen omillaan. Kummut tosin, valitettavasti, vaativat veronsa.", of = "99fdda" },
     { text = "Pidä miekkasi tupessa torilla, ole hyvä. Niin laki määrää.", of = "6341a3" },
-    { text = "Sola on suljettu kevääseen asti. Joka on täällä, myös jää tänne.", of = "e77542" },
+    { text = "Sola on auki jokaiselle, joka haluaa lähteä. Harva lähtee, kun asiat ovat kesken.", of = "b32421" },
     { text = "Meillä oli ennen enemmän työkäsiä. Kummut veivät osan. Kaivokset veivät enemmän.", of = "1bc1b4" },
     { text = "Markkinapäivä on ainoa päivä, jolloin kaupunki on oma itsensä.", of = "37e815" },
 ]
@@ -182,7 +182,7 @@ mutter = [
 
 [ascmearc.wulfrun.topic]
 diggings = { text = "Kaivokset sijaitsivat Fyrbeorgin alla olevilla kukkuloilla, itään kahlaamon takana. Syviä käytäviä, hyvää rautaa ja toisinaan hopeaa. Sitten kuilut hiljenivät. Miehet, jotka lähtivät katsomaan, mitä oli tapahtunut, eivät koskaan palanneet, eikä sen jälkeen ole lähtenyt kukaan.", of = "99438e" }
-trade = { text = "Kaupunki elää tiestä: siitä, mitä tulee solan yli, mitä tulee jokea ylös ja mitä kaivamme. Nyt kun sola on suljettu ja kaivokset kuolleet, jäljellä on vain joki. Myykää tavaranne torin kauppiaille. He maksavat huonosti, mutta maksavat kuitenkin.", of = "dbe98d" }
+trade = { text = "Kaupunki elää tiestä: siitä, mitä tulee solan yli, mitä tulee jokea ylös ja mitä kaivamme. Nyt kun sola on puoli vuotta lumen alla ja kaivokset kuolleet, jäljellä on lähinnä joki. Myykää tavaranne torin kauppiaille. He maksavat huonosti, mutta maksavat kuitenkin.", of = "75cf03" }
 appraisal = { text = "Erotan lumotun terän tavallisesta ja luen kääröjen kiemurat. Sata kultaa jokaisesta esineestä, jota ette tunne; nippu samaa tavaraa lasketaan yhdeksi, oli siinä kuinka monta tahansa. Ja katson kaiken, mitä kannatte mukananne, tai en mitään. Puolinaisia töitä en tee.", of = "59d4d2" }
 
 [ascmearc.wulfrun.service.identify]

@@ -1,0 +1,14 @@
+# A plinth standing bare (#2712, a mausoleum's): a block of dressed stone, solid, seen past, kept
+# for a statue. One who left the campaign by an ending that was a loss stands there (`burial`,
+# `holds = "departed"`), the same in every rule (`content/burial.rs`).
+[[terrain]]
+id = "empty_plinth"
+name = "empty plinth"
+description = "A block of dressed stone, waist high, its top bare and swept. It waits for a statue."
+stone = true
+walkable = false
+glyph = "▫"
+fg = "#8e887c"
+ground = "floor"
+burial = "departed_statue"
+holds = "departed"

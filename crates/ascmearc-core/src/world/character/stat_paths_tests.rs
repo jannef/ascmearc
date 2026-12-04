@@ -125,7 +125,6 @@ fn every_new_use_has_its_rules_by_stat_in_the_data() {
         (StatUse::Picked, vec![Dexterity]),
         (StatUse::Disarmed, vec![Dexterity, Intelligence]),
         (StatUse::Stole, vec![Dexterity]),
-        (StatUse::KeptWits, vec![Dexterity]),
         (StatUse::Aimed, vec![Dexterity]),
         (StatUse::Marched, vec![Toughness]),
         (StatUse::HungryStep, vec![Toughness]),
@@ -140,7 +139,6 @@ fn every_new_use_has_its_rules_by_stat_in_the_data() {
         (StatUse::Prayed, vec![Willpower]),
         (StatUse::Consumed, vec![Willpower]),
         (StatUse::HeldOut, vec![Willpower]),
-        (StatUse::Steadied, vec![Willpower]),
         (StatUse::Inspired, vec![Presence]),
         (StatUse::Promoted, vec![Presence]),
         (StatUse::Bargained, vec![Presence]),
@@ -443,30 +441,6 @@ fn a_willpower_drain_held_out_trains_willpower_twice() {
     let player = w.state.player;
     let got = earned(&mut w, |w| w.drain(player, drain, None, &mut Vec::new()));
     assert_eq!(got, only(&[Stat::Willpower], 2));
-}
-
-#[test]
-fn keeping_ones_wits_and_recovering_them_train_dexterity_and_willpower() {
-    let mut w = yard();
-    let player = w.state.player;
-    let surprised = SURE.surprise().expect("surprise rules").status;
-    let (mut made, mut dex) = (0, 0);
-    for _ in 0..40 {
-        let got = earned(&mut w, |w| {
-            w.startle(player, None, &mut Vec::new());
-        });
-        let caught = w.state.player().effects.has(surprised);
-        made += i32::from(!caught);
-        dex += got[Stat::Dexterity];
-        if caught {
-            // An action ends it (not one it was given during): the wits recovered.
-            let got = earned(&mut w, |w| run(w, "wait wait"));
-            assert_eq!(got[Stat::Willpower], 1);
-            assert!(!w.state.player().effects.has(surprised));
-        }
-    }
-    assert!(made > 0 && made < 40, "{made}");
-    assert_eq!(dex, made);
 }
 
 #[test]

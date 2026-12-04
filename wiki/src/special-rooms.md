@@ -173,6 +173,11 @@ where a dungeon favours or bans nothing. "Only" says where it can come at all.
   Nothing the level needs is ever inside, no [trap](traps.md#finding-traps) is hidden in it, and
   no creature wanders in. Each time you arrive on its level until you have been inside,
   *something tells you a fortune lies walled up on this level*.
+- **Hidden cave.** A small cave sealed in the rock of a cavern, tunnel, or mine floor, sometimes
+  a chain of them, made apart from the other special rooms. Like a greater treasure room it has
+  one thin wall that sounds hollow to a search, but nothing tells you it is there, and the dead
+  wait inside. How often, what it holds, and who waits there: see
+  [Hidden caves](digging.md#hidden-caves).
 - **Tempting hoard.** Three items lie on its floor, better than the level's own (three item levels above it), and no one guards them. Now and then a loose [gem](gems.md) lies there too (see [Coins and gems](wealth.md)).
 
   The moment you pick anything up inside, the room seals. Every door of it slams shut and locks
