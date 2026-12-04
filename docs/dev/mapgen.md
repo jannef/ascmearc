@@ -553,8 +553,11 @@ cells either way stays rock. Then a random vault one floor in five (`vault_chanc
 cells off the core (the central room, the corridors, the cloisters), the rooms within two cells
 of it left out. **Doors** (`join_plan`): a spanning tree over the rooms of a quarter that share a
 wall (union–find over the pairs in a drawn order), one to three doors from each quarter onto each
-corridor beside it, a door onto the core for a part a vault or the central room cut off (a part
-with none is left as rock, with a cloister's arcade and garth), and a door between neighbours without one `loop_chance` % of the
+corridor beside it, a door onto the core for a part a vault, a garth, or the central room cut
+off (a part with none, such as a cloister a cell or two off a cut, is joined by the cheapest
+passage through the rock into the nearest room joined to the core, as a vault entrance is, its
+ends doors of the rooms it joins (#2757); one shut in by vaults and the edge is left as rock, with
+a cloister's arcade and garth), and a door between neighbours without one `loop_chance` % of the
 time. A room with a door onto a corridor is a chapel 9 in 20, else tombs 6, a store 3, an ossuary
 2; an inner one a store 6 in 10, tombs 3, an ossuary 1; the largest inner room of a quarter (at
 least 7×5) a chapter house one time in two. A door is of the room it leads into from the core
