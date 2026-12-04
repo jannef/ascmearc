@@ -22,7 +22,7 @@
 //! 7. A few creatures patrolling out and back along random walks.
 //! 8. Now and then a chamber away from the arrival is special (`special.rs`): a blob of floor.
 
-use super::connect::{cheapest_path, distances, flood};
+use super::connect::{cheapest_path, distances, flood, walks};
 use super::growth::{self, Branching};
 use super::{Canvas, Needs, out_and_back, special, vault};
 use crate::content::{CavesParams, Growth, StairsDir, Vault};
@@ -372,15 +372,15 @@ pub(super) fn place_up(
     Some(up)
 }
 
-/// The down staircase in a spot `spot` accepts among the farthest from the `<` at `up` (at least
-/// seven tenths of the farthest such spot's distance).
+/// The down staircase in a spot `spot` accepts among the farthest to walk from the `<` at `up`
+/// (eight ways, [`walks`]: at least seven tenths of the farthest such spot's walk).
 pub(super) fn place_down(
     canvas: &mut Canvas,
     rng: &mut Rng,
     up: Pos,
     spot: impl Fn(&Canvas, Pos) -> bool,
 ) -> Option<()> {
-    let dist = distances(canvas.width(), canvas.height(), up, |p| {
+    let dist = walks(canvas.width(), canvas.height(), up, |p| {
         canvas.is_passable(p)
     });
     let roomy: Vec<(Pos, u32)> = canvas
@@ -469,3 +469,7 @@ pub(super) fn patrols(canvas: &mut Canvas, rng: &mut Rng, up: Pos, needs: Needs)
         }
     }
 }
+
+#[cfg(test)]
+#[path = "caves_tests.rs"]
+mod tests;

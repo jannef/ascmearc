@@ -123,6 +123,13 @@ impl Generator {
             Generator::Caves(p) if p.seeds == 0 || p.tip_weight == 0 => {
                 Err("`seeds` and `tip_weight` are at least 1".into())
             }
+            Generator::Caves(p)
+                if p.growth == Growth::Branching && p.cover > MAX_BRANCHING_COVER =>
+            {
+                Err(format!(
+                    "a branching cave's `cover` is at most {MAX_BRANCHING_COVER}: the growth never fills more"
+                ))
+            }
             Generator::Castle(p) => p.spec.check(),
             _ => self.hidden_caves().map_or(Ok(()), HiddenCaves::check),
         }
@@ -428,7 +435,8 @@ params! {
         smoothing: usize,
         /// The kept cave must cover at least this percent of the inner area (automata).
         min_cave: i32,
-        /// The percent of the inner area a branching cave grows to.
+        /// The percent of the inner area a branching cave grows to, at most
+        /// [`MAX_BRANCHING_COVER`].
         cover: i32,
         /// The cells a branching cave starts from.
         seeds: usize,
@@ -448,6 +456,13 @@ params! {
         hidden_caves: HiddenCaves,
     }
 }
+
+/// The most a branching cave's `cover` may be (#2749), five ninths of the inner area rounded
+/// down: no 3×3 square holds more than five grown cells, as the last of them to grow saw at most
+/// four others in its 5×5 block (`mapgen/growth.rs`), so the growth never covers more (its few
+/// seeds and the tunnels joining its pieces add next to nothing). In practice it stalls nearer a
+/// third.
+pub const MAX_BRANCHING_COVER: i32 = 55;
 
 /// How a cave grows (`mapgen/caves.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]

@@ -44,6 +44,9 @@ smoothing = 5
 min_cave = 30
 # Branching: the percent of the inner area the cave grows to, the cells it starts from, and how
 # many times the cell straight ahead of a branch's tip weighs one where it turns or forks.
+# `cover` is at most 55, refused at load above: no 3x3 square holds more than five grown cells
+# (the last of them to grow saw at most four others within two steps), so the growth never fills
+# more than five ninths; in practice it stalls nearer a third, so keep well below.
 cover = 20
 seeds = 4
 tip_weight = 3
