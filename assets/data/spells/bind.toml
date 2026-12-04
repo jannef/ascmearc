@@ -9,6 +9,7 @@ school = "enchantment"
 kind = "hex"
 shape = "ray"
 resolution = "auto"
+components = ["verbal", "somatic"]
 range = 6
 effect = { status = "pinned", severity = 2 }
 

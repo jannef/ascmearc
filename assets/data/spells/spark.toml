@@ -9,6 +9,7 @@ school = "evocation"
 kind = "damage"
 shape = "bolt"
 resolution = "auto"
+components = ["verbal", "somatic"]
 damage_type = "electricity"
 range = 5
 damage = "2d4"

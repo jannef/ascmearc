@@ -184,7 +184,9 @@ impl World {
         }
         if let Some(why) = ability.unavailable(me, &content) {
             self.say(match why {
+                // Said of the spell: a status may deny only some (Silenced the spoken ones).
                 Unavailable::While(status) => Msg::new(msg::magic::CANNOT_CAST_WHILE)
+                    .role("spell", content.spell_phrase(def))
                     .role("status", content.status_phrase(status)),
                 other => Msg::new(msg::magic::CANNOT_REASON).role("reason", other.reason(&content)),
             });

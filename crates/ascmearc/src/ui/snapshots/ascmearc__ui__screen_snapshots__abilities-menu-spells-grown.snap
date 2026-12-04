@@ -3,31 +3,31 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You learn Dragon's hoard.
- Your thou┌─ Abilities ────────────────────────────────────────────────────── Page 1/2 ─┐
-          │                                                                             │
-          │ Class                                                                       │
-          │   a  Knock            no lock beside you                                    │
-          │   b  Scribe           a scroll of a spell you know                          │
-          │ Faith                                                                       │
-          │   c  Bede                                                                   │
-          │ Spells                                                                      │
-          │   d  Burning hands    4d4+2 fire, burns one in four, 4 mana, aimed          │
-          │   e  Ray of frost     2d8 cold, numbs, 2 mana, aimed                        │
-          │ > f  Magic missile    6d4+1 force, 2 mana, aimed                            │
-          │   g  Arcane bolt      6d6+4 force, shoves on a big hit, 7 mana, aimed       │
-          │   h  Blink            4 mana                                                │
-          │   i  Glamour          6 mana                                                │
-          │   j  Shatter          6d6+4 force, shoves on a big hit, 10 mana, aimed      │
-          │   k  Chain lightning  12d6+3 electricity, may arc, conducts, 14 mana, aimed │
-          │ Skills                                                                      │
-          │   l  Decipher         no unknown scroll                                     │
-          │   m  Heal             nothing to treat                                      │
-          │   n  Jewelcraft…                                                            │
-          │                                                                             │
-          │ A dart of force that weaves past everyone in its way to strike the creature │
-          │ you aim at, and never misses. Range 8.                                      │
-          │                                                                             │
-          │                                                                             │
-          │                                                                             │
-          │ a-n or Enter use   > < page   Esc close                                     │
-          └─────────────────────────────────────────────────────────────────────────────┘
+ Your tho┌─ Abilities ───────────────────────────────────────────────────────── Page 1/2 ─┐
+         │                                                                                │
+         │ Class                                                                          │
+         │   a  Knock               no lock beside you                                    │
+         │   b  Scribe              a scroll of a spell you know                          │
+         │ Faith                                                                          │
+         │   c  Bede                                                                      │
+         │ Spells                                                                         │
+         │   d  Burning hands VS    4d4+2 fire, burns one in four, 4 mana, aimed          │
+         │   e  Ray of frost VS     2d8 cold, numbs, 2 mana, aimed                        │
+         │ > f  Magic missile VS    6d4+1 force, 2 mana, aimed                            │
+         │   g  Arcane bolt VS      6d6+4 force, shoves on a big hit, 7 mana, aimed       │
+         │   h  Blink S             4 mana                                                │
+         │   i  Glamour VS          6 mana                                                │
+         │   j  Shatter VS          6d6+4 force, shoves on a big hit, 10 mana, aimed      │
+         │   k  Chain lightning VS  12d6+3 electricity, may arc, conducts, 14 mana, aimed │
+         │ Skills                                                                         │
+         │   l  Decipher            no unknown scroll                                     │
+         │   m  Heal                nothing to treat                                      │
+         │   n  Jewelcraft…                                                               │
+         │   o  Salvage             on something you carry                                │
+         │                                                                                │
+         │ A dart of force that weaves past everyone in its way to strike the creature    │
+         │ you aim at, and never misses. Range 8.                                         │
+         │                                                                                │
+         │                                                                                │
+         │ a-o or Enter use   > < page   Esc close                                        │
+         └────────────────────────────────────────────────────────────────────────────────┘

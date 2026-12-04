@@ -10,6 +10,7 @@ school = "evocation"
 kind = "hex"
 shape = "line"
 resolution = "area"
+components = ["verbal", "somatic"]
 length = 6
 effect = { push = 1, douses = true, clears = ["fire", "fouled", "dark", "smoke"] }
 

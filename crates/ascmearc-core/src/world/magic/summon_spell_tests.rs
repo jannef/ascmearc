@@ -11,6 +11,7 @@ use crate::world::*;
 /// Two rats for five minutes, three of them at once.
 const RATS: &str = r#"
 [[spell]]
+components = ["verbal", "somatic"]
 id = "zz_call_rats"
 name = "Call rats"
 description = "x"
@@ -29,6 +30,7 @@ noise = { sound = "chanting", loudness = 20 }
 /// One rat for a minute, one at once.
 const ONE: &str = r#"
 [[spell]]
+components = ["verbal", "somatic"]
 id = "zz_call_one"
 name = "Call one"
 description = "x"
@@ -43,6 +45,7 @@ effect = { summon = { creatures = ["rat"], count = "1", most = 1, minutes = 1 } 
 /// A rat (tagged `vermin`) or a bat, one at a time, twelve kept.
 const MIXED: &str = r#"
 [[spell]]
+components = ["verbal", "somatic"]
 id = "zz_call_mixed"
 name = "Call mixed"
 description = "x"
@@ -57,6 +60,7 @@ effect = { summon = { creatures = ["rat", "bat"], count = "1", most = 12, minute
 /// A buff made very hard to learn.
 const HARD: &str = r#"
 [[spell]]
+components = ["verbal", "somatic"]
 id = "zz_hard"
 name = "Hard"
 description = "x"
@@ -323,7 +327,7 @@ fn a_summon_spell_is_checked_as_it_loads() {
     };
     let call = |effect: &str, more: &str| {
         format!(
-            "[[spell]]\nid = \"zz_bad\"\nname = \"Bad\"\ndescription = \"x\"\nlevel = 1\n\
+            "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"zz_bad\"\nname = \"Bad\"\ndescription = \"x\"\nlevel = 1\n\
              school = \"enchantment\"\nkind = \"summon\"\nshape = \"self\"\n\
              resolution = \"auto\"\neffect = {{ summon = {{ {effect} }} }}\n{more}"
         )

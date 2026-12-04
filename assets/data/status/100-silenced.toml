@@ -1,5 +1,6 @@
-# Silenced, a silent vault's: no spell is cast, no scroll read, and no voice thrown while it
-# lasts, creatures' spells too; ten seconds after leaving.
+# Silenced, a silent vault's: no spoken spell is cast (a spell of signs alone still goes: the
+# spell components design §4), no scroll read, no song sung, and no voice thrown while it lasts,
+# creatures' spells too; ten seconds after leaving.
 [[status]]
 id = "silenced"
 name = "Silenced"
@@ -7,6 +8,7 @@ seen = "silenced"
 max = 1
 stacking = "refresh"
 eases = 10
-blocks = ["cast", "read", "song", "throw_voice"]
+blocks = ["read", "song", "throw_voice"]
+denies = ["verbal"]
 start = "The silence closes around you."
 end = "Sound returns."

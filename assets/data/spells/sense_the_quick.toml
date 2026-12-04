@@ -9,6 +9,7 @@ school = "divination"
 kind = "buff"
 shape = "self"
 resolution = "auto"
+components = ["verbal", "somatic"]
 effect = { status = "quick_sensed" }
 
 [spell.grows]

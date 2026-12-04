@@ -293,6 +293,47 @@ fn silenced_it_casts_nothing() {
     assert!(!attacks_by(&outs, shaman).contains(&AttackKind::Spell));
 }
 
+/// A silenced nymph (Mesmerise a sign, Magic missile spoken) still mesmerises, and casts no
+/// Magic missile; webbed, it casts neither (the spell components design §11).
+#[test]
+fn a_silenced_caster_casts_only_its_silent_spells() {
+    let mut w = world(HALL, "nymph", "kobold");
+    let nymph = of(&w, "nymph");
+    let (player, at) = (w.state.player, w.player_pos());
+    let (mesmerise, missile) = (spell(&w, "mesmerise"), spell(&w, "magic_missile"));
+    assert_eq!(
+        w.creature_spell(nymph, player, at),
+        Some((mesmerise, player))
+    );
+    let mut events = Vec::new();
+    w.afflict(nymph, status(&w, "silenced"), 50, None, &mut events);
+    assert_eq!(
+        w.creature_spell(nymph, player, at),
+        Some((mesmerise, player))
+    );
+    // Already transfixed, the player is no hex's target: spoken, the missile stays unsaid.
+    w.afflict(player, status(&w, "transfixed"), 2, None, &mut events);
+    assert_eq!(w.creature_spell(nymph, player, at), None);
+    let silenced = status(&w, "silenced");
+    w.state
+        .actors
+        .get_mut(&nymph)
+        .expect("nymph")
+        .effects
+        .remove(silenced);
+    assert_eq!(w.creature_spell(nymph, player, at), Some((missile, player)));
+    // Webbed, its arms are bound: neither goes, and it closes on no spell's reach.
+    w.afflict(nymph, status(&w, "webbed"), 6, None, &mut events);
+    let transfixed = status(&w, "transfixed");
+    w.player_mut().effects.remove(transfixed);
+    assert_eq!(w.creature_spell(nymph, player, at), None);
+    assert_eq!(w.spell_reach_at(nymph, player), None);
+}
+
+fn spell(w: &World, id: &str) -> crate::content::SpellId {
+    w.content.spell_id(id).expect("a spell")
+}
+
 #[test]
 fn a_fight_with_casters_saves_and_replays() {
     let mut w = fresh(HALL, "dark_wizard", "kobold");

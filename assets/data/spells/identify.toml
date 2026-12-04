@@ -11,6 +11,7 @@ school = "divination"
 kind = "utility"
 shape = "self"
 resolution = "auto"
+components = ["verbal", "somatic"]
 mana = 60
 effect = { identify = true }
 

@@ -398,6 +398,10 @@ fn held(content: &Content, status: StatusId) -> String {
         };
         what.push(format!("unable to {}", list.replace("your ", "their ")));
     }
+    if !def.denies.is_empty() {
+        let needs = super::spells::needs(&def.denies, "or");
+        what.push(format!("unable to cast a spell that needs {needs}"));
+    }
     let who = if def.touches_only_mana() {
         "Everyone inside with mana"
     } else {

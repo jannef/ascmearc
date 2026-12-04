@@ -394,7 +394,7 @@ fn a_spell_that_rolls_to_hit_sneak_attacks_as_a_shot_does() {
     let mut files = ContentFiles::builtin();
     files.insert(
         "data/spells/arcane_bolt.toml",
-        "[[spell]]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
+        "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
          level = 6\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n\
          shape = \"ray\"\nresolution = \"attack\"\nrange = 10\ndamage = \"3d6\"\n",
     );

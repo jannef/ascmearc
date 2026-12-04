@@ -13,13 +13,13 @@ expression: shown
               │ Faith                                                               │
               │ > d  Bede                                                           │
               │ Spells                                                              │
-              │   e  Mend               1d4 healed, 3 mana, aimed                   │
-              │   f  Blessing           4 mana                                      │
-              │   g  Cure wounds        3d6 healed, 3 mana, aimed                   │
-              │   h  Renewal            10 mana                                     │
-              │   i  Silence            20 mana, aimed                              │
-              │   j  Benison            3d6 healed, 22 mana                         │
-              │   k  Rebuke             8d6 fire, burns one in four, 34 mana, aimed │
+              │   e  Mend VS            1d4 healed, 3 mana, aimed                   │
+              │   f  Blessing V         4 mana                                      │
+              │   g  Cure wounds VS     3d6 healed, 3 mana, aimed                   │
+              │   h  Renewal VS         10 mana                                     │
+              │   i  Silence S          20 mana, aimed                              │
+              │   j  Benison V          3d6 healed, 22 mana                         │
+              │   k  Rebuke VS          8d6 fire, burns one in four, 34 mana, aimed │
               │ Skills                                                              │
               │   l  Decipher           no unknown scroll                           │
               │                                                                     │

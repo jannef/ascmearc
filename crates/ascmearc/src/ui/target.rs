@@ -856,7 +856,7 @@ mod tests {
         let mut files = ascmearc_assets::files();
         files.insert(
             "data/spells/arcane_bolt.toml",
-            "[[spell]]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
+            "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
              level = 6\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n\
              shape = \"cone\"\nresolution = \"area\"\nlength = 3\ndamage = \"2d6\"\n",
         );

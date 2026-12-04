@@ -1,14 +1,16 @@
-# Silence (the spell types design §7 entry 17): a burst of Silenced, no spell, scroll, or song
-# for a moment; short by its status's own easing.
+# Silence (the spell types design §7 entry 17): a burst of Silenced, no spoken spell, scroll, or
+# song for a moment; short by its status's own easing. Cast with a gesture alone (the spell
+# components design §3.1): it cannot be a spoken spell.
 [[spell]]
 id = "silence"
 name = "Silence"
-description = "Silence falls where you aim it: everyone it reaches can neither cast nor read nor sing for a moment."
+description = "Silence falls where you aim it: everyone it reaches can neither cast a spoken spell nor read nor sing for a moment."
 level = 11
 school = "abjuration"
 kind = "hex"
 shape = "burst"
 resolution = "area"
+components = ["somatic"]
 range = 8
 radius = 1
 effect = { status = "silenced", severity = 1 }

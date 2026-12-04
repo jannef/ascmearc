@@ -9,6 +9,7 @@ school = "transmutation"
 kind = "utility"
 shape = "self"
 resolution = "auto"
+components = ["verbal", "somatic"]
 open_sky = true
 effect = { weather = { kind = "rain", hours = 1 } }
 

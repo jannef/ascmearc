@@ -13,8 +13,7 @@ god. The better your god thinks of you, the more it mends (see [What it mends](#
 Your class and level do not matter. A [priest](class-priest.md) prays as everyone does, and pays
 the same price.
 
-You cannot pray while [raging](status-list.md#status-raging) or
-[silenced](status-list.md#status-silenced). A prayer with nothing to answer is refused ("You
+You cannot pray while [raging](status-list.md#status-raging). A prayer with nothing to answer is refused ("You
 have nothing to pray for.") and costs nothing: no time and no regard. At an altar of your own
 kind you [worship](piety.md#worship) instead. A [disease](diseases.md)
 still brewing in you does not count yet, so a prayer tells you nothing of one.
