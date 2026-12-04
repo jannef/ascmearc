@@ -182,7 +182,8 @@ draws only above 0), `wand_rungs` (of Wands) in `Actor::spell_mods` (beside Wand
 (`ContentFiles::insert("data/affixes/zz_fixture.toml", ...)`, as `magic/tests.rs` does).
 `spell_ease` is an item effect (local: whole points off the piece's own hindrance share, its
 weight's, `world/magic/hindrance.rs`), allowed on body armour, helmets, and shields, and
-`may_roll` keeps it to objects with a weight (every one of those hinders, #2820).
+`may_roll` keeps it to objects of a `[somatic]` armour class with a weight (every one of those
+hinders; clothing and a pipe do not, #2820).
 **Pooled effects** (`Effect::is_pooled`: the four resource ones) name their pool in data
 (`resource = "stamina"`, `AffixDef::resource`), refused without one or with an unknown one, and
 left out when content has no resources (as skill affixes without skills; `content::affix::Lookups`

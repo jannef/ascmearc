@@ -95,7 +95,7 @@ fn ammunition_never_rolls_a_stat_affix() {
     for id in ["arrow", "bolt", "sling_stone"] {
         let def = CONTENT.object(object(id));
         let pool: Vec<_> = (CONTENT.affixes().all().iter())
-            .filter(|a| may_roll(a, ItemKind::Ammo, def))
+            .filter(|a| may_roll(&CONTENT, a, ItemKind::Ammo, def))
             .collect();
         for a in &pool {
             assert!(a.effect.betters_a_shot(), "{} on {id}", a.id);

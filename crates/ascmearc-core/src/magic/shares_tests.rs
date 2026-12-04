@@ -1,8 +1,11 @@
 //! The balance pass of the ladders to item level 40 (docs/design/item-level-40.md §12): 10 000
 //! magic items rolled at item levels 1, 8, 16, 24, 32, and 40. No affix takes more than its
-//! weight's share of the picks it could have been, none is starved below it, every rolled tier
-//! is one the item level reaches, and each tier reached is picked about as often as the others
-//! (the flat roll, §4). `cargo test -p ascmearc-core shares -- --nocapture` prints the shares.
+//! weight's share of the picks it could have been, none is starved below it, and every rolled
+//! tier is one the item level reaches. That the tiers reached roll flat (§4) is checked exactly,
+//! on what they are drawn from (`loot::tiers_rolled`, one even draw among them), by
+//! `magic::tests::tiers_roll_flat_over_every_tier_the_item_level_reaches`: a count of picks per
+//! tier here was a statistical bound over hundreds of small cells, which a change to the loot
+//! stream tripped by chance (#2820). `cargo test -p ascmearc-core shares -- --nocapture` prints the shares.
 
 use super::*;
 use crate::rng::Rng;
@@ -21,7 +24,7 @@ fn chances<'c>(c: &'c Content, def: &ObjectDef, level: u8, kind: AffixKind) -> V
     };
     let open: Vec<&AffixDef> = (c.affixes().all().iter())
         .filter(|a| a.kind == kind && a.weight > 0 && a.tiers_at(level) > 0)
-        .filter(|a| may_roll(a, item, def))
+        .filter(|a| may_roll(c, a, item, def))
         .collect();
     let total: u32 = open.iter().map(|a| a.weight).sum();
     (open.iter())
@@ -30,16 +33,14 @@ fn chances<'c>(c: &'c Content, def: &ObjectDef, level: u8, kind: AffixKind) -> V
 }
 
 #[test]
-fn shares_follow_the_weights_and_tiers_roll_flat() {
+fn shares_follow_the_weights_and_tiers_stay_reached() {
     // Without the exploding item level (#2784): the shares are of the level named.
     let c = crate::test_support::UNEXPLODED.clone();
-    // Past the last tier the roll is the same flat one over the whole ladder.
+    // Past the last tier too: the whole ladder is reached.
     for level in LEVELS.into_iter().chain([60]) {
         let mut rng = Rng::stream(11, "shares");
         // By affix id: (picks seen, picks its weight's share expects).
         let mut seen: BTreeMap<&str, (u32, f64)> = BTreeMap::new();
-        // By affix id: the picks of each tier reached.
-        let mut tiers: BTreeMap<&str, Vec<u32>> = BTreeMap::new();
         let mut items = 0;
         while items < ITEMS {
             let Some(stack) = crate::test_support::found(&c, &mut rng, level, LootGrade::Magic)
@@ -64,10 +65,6 @@ fn shares_follow_the_weights_and_tiers_roll_flat() {
                     rolled.def.id,
                     rolled.tier
                 );
-                let reached = rolled.def.tiers_at(level);
-                let picks =
-                    (tiers.entry(rolled.def.id.as_str())).or_insert_with(|| vec![0; reached]);
-                picks[usize::from(rolled.tier - 1)] += 1;
             }
         }
         println!("item level {level}: affix, picks, expected by weight");
@@ -81,28 +78,6 @@ fn shares_follow_the_weights_and_tiers_roll_flat() {
             let slack = 4.0 * expected.sqrt() + expected / 10.0;
             if (got - expected).abs() > slack {
                 bad.push(format!("{id} took {got}, its weight's share {expected:.1}"));
-            }
-        }
-        // The flat roll: each tier reached within four standard deviations of an even share of
-        // the affix's picks (binomial, one in the number reached). The normal bound holds only
-        // where a tier expects at least 5 picks: below that (a bane's tier 6 of 11 picks at
-        // level 32) the binomial's tail is far wider than four deviations, and any change to the
-        // loot stream could trip it by chance alone (#2820).
-        for (id, picks) in &tiers {
-            let n = f64::from(picks.iter().sum::<u32>());
-            let p = 1.0 / picks.len() as f64;
-            let expected = n * p;
-            if expected < 5.0 {
-                continue;
-            }
-            let slack = 4.0 * (n * p * (1.0 - p)).sqrt() + 1.0;
-            for (i, got) in picks.iter().enumerate() {
-                if (f64::from(*got) - expected).abs() > slack {
-                    bad.push(format!(
-                        "{id} tier {}: {got} picks of {n}, {expected:.1} expected",
-                        i + 1
-                    ));
-                }
             }
         }
         assert!(bad.is_empty(), "level {level}: {bad:#?}");
