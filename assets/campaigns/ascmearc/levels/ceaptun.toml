@@ -69,7 +69,7 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 ......#.""""""""...#ppppppppppppp#.O..W♫opppppppppppW...WpppppppW...WpppppppWWpppppppW↓↓..
 ......#.""""""""...#pplppppppplpp#....WpsΠΠsppppsΠspW...WpppppppW...WpppppppWWplpppplW↓↓..
 ....T.#.""""""""T..#pppppppHppppp#.**.WBplppppΠΠΠlppW.T.WplpppppW.T.WppppplpWWpppppppW↓↓..
-......#.""""""""...#ppppppppppppp#.*..WpppppppGpppppW...WpppLpppW...WpppFpppWWpppppppW↓↓..
+......#.""""""""...#ppppppfpppppp#.*..WpppppppGpppppW...WpppLpppW...WpppFpppWWpppppppW↓↓..
 ......#.""""""""...#pplppp_ppplpp#....WpppppppppsΠspW...WpppppppW...WpppppppWWpppMpppW↓↓T.
 .T....#.""""""""T..#ppppppppppppp#....WpsΠspp○○○ppppW...WWWWWWWWW...WWWWWWWWWWWWWWWWWW↓↓..
 ......#.""""""""...###############..T.WWWWWWWWWWWWWWW..T..............................↓↓..
@@ -135,6 +135,9 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 # Ceolred, the smith's apprentice, beside the smithy's fire: a villager, not a keeper (#1443).
 "P" = { terrain = "plank_floor", creature = "villager", npc = "ceolred", faction = "ceaptun" }
 # The Gildhalle's bounty board, nailed up beside its door (a named place: look mode reads it).
+# Before the Mynster's altar, where what a quest still needs turns up once the endless deep
+# forgets the floor it was left on (world/levels/forgotten.rs; campaign.toml's `lost_and_found`).
+"f" = { terrain = "plank_floor", name = "the altar step", note = "Sister Hild says lost things find their way here, and no one asks how." }
 "N" = { terrain = "timber_wall", name = "the bounty board", note = "Bills nailed up three deep, most of them years old." }
 # The Gilde's yard across the lane: beaten earth, a
 # dummy at the west end of the shooting lane (the top row), three to strike below it.

@@ -1,17 +1,21 @@
-# Feinting (#1016; Bluff): a lie in combat, Bluff's use, chosen from the
-# abilities menu (`a`, then a direction).
+# Feinting (Bluff; the thief design §4.2): a free rider on weapon attacks.
 #
-# Whoever is trained in Bluff (skills/: the skill with the `feint` benefit) can feint at a
-# hostile creature they see next to them, one with a mind to fool (rules/mind_and_eyes.toml).
-# It takes a turn (actions.toml `feint`) and may train Bluff, whatever comes of it: the foe rolls
-# 2d12 + its Willpower modifier against `difficulty` + your Presence modifier + what your Bluff
-# adds (skills/: +8 at 100). Short of it, it suffers `status`, so your next blow
-# finds it flat-footed; else the turn is spent, and you may try again.
+# Whoever is trained in Bluff (skills/: the skill with the `feint` benefit) feints once with
+# each weapon attack action they make: a blow at any reach, with a weapon or bare-handed (two
+# weapons or a flurry feint once), hit or miss, at no cost in time. Shots, throws, and spells do
+# not feint. The target must be hostile and have a mind to fool (rules/mind_and_eyes.toml): the
+# mindless are immune, and nothing is rolled or said.
 #
-# Refused, taking no time: untrained, at nobody you see, at someone not hostile to you, or at
-# something with no mind to fool.
+# The attacker rolls 2d12 + what their Bluff adds (skills/: +3 at 100, +5 at 200) + their feint
+# talents (Practised feint: +4) against `difficulty` + the target's Willpower modifier. Made, the
+# target suffers `status` after the action's blows ("The kobold falls for it."); failed, nothing,
+# and nothing is said. Each roll may train Bluff (skills/bluff.toml: one in ten).
 
-# The check's base difficulty (Intimidate's).
-difficulty = 10
-# What a foe that fails suffers: flat-footed, easing by its actions, one degree.
-status = "surprised"
+# The base the attacker's roll must reach, before the target's Willpower.
+difficulty = 23
+# What a foe that falls for it suffers: its next action costs half again as much.
+status = "staggered"
+# Talking past a party met on the overworld (Bluff's other use, world/levels/talk_past.rs): the
+# base difficulty of the party's lead's Willpower check, before your Presence and what your Bluff
+# adds there (skills/: the `talk_past` benefit).
+talk_past_difficulty = 10

@@ -105,7 +105,7 @@ pub enum Power {
     /// nightside = 12, lit_from = 250, to_hit = 3 }`, the Sonneles', #2140): while the light on
     /// its wearer's cell is below `dark_below`, every attack they make that rolls to hit (a blow,
     /// a shot, a throw, a spell) on a creature whose cell's light is `lit_from` or more gets
-    /// `to_hit` and finds it flat-footed (no Dexterity or Dodge; sneak dice). Read where an
+    /// `to_hit` and finds it flat-footed (no Dexterity or Dodge; a sneak attack). Read where an
     /// attack meets its target (`world/combat/nightside.rs`), where light-blindness is asked
     /// (`WorldState::light_blind`), and where a Flare's flash is seen (`World::sees_flash`).
     Nightside {

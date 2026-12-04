@@ -82,13 +82,13 @@ pub const MAX_SLIP_BONUS: i32 = 20;
 pub const MAX_ENCOUNTER_BONUS: i32 = 20;
 /// The most a skill adds to stealing from someone.
 pub const MAX_STEAL_BONUS: i32 = 20;
-/// The most d6 a skill adds to a sneak attack.
-pub const MAX_SNEAK_DICE: i32 = 25;
-/// The most a skill adds to the initiative check, or to its difficulty for those its holder
-/// catches unawares.
+/// The most a skill adds to the initiative check.
 pub const MAX_SURPRISE_BONUS: i32 = 20;
-/// The most a skill adds to the difficulty of the check a feint asks of a foe (Bluff).
+/// The most a skill adds to the feint rider's roll (Bluff).
 pub const MAX_FEINT_BONUS: i32 = 20;
+/// The most a skill adds to the difficulty of the check a party's lead makes when the player
+/// talks past it (Bluff).
+pub const MAX_TALK_PAST_BONUS: i32 = 20;
 /// The most a skill adds to the difficulty of the check a war cry asks of those who hear it
 /// (Intimidate).
 pub const MAX_INTIMIDATE_BONUS: i32 = 20;
@@ -237,20 +237,16 @@ pub enum Effect {
     Stalk,
     /// Points added to slipping away from a party on the overworld (`world/levels/encounter.rs`).
     Evade,
-    /// Points added to the difficulty of the Willpower check a feint asks (Bluff;
-    /// `world/skills/feint.rs`); a skill with it, trained, lets the actor feint at all (the
-    /// abilities menu's Feint).
+    /// Points added to the feint rider's roll (Bluff; `world/skills/feint.rs`); a skill with
+    /// it, trained, lets the actor feint as it attacks at all.
     Feint,
+    /// Points added to the difficulty of the Willpower check a party's lead makes when the
+    /// player talks past it (Bluff; `world/levels/talk_past.rs`), and of a Parley's
+    /// (`world/creatures/parley.rs`); a skill with it, trained, offers talking past at all.
+    TalkPast,
     /// Points added to stealing from someone (`world/skills/steal.rs`); a skill
     /// with it, trained, lets the actor steal at all (the abilities menu's Steal).
     Steal,
-    /// How many d6 a sneak attack adds, after Protection, to a hit on a target unaware of the
-    /// actor or Surprised (`World::sneak_dice`,
-    /// `world/combat/ambush.rs`).
-    SneakDice,
-    /// Points added to the difficulty of the initiative check of those the actor catches
-    /// unawares: its craft (`World::startle`, `world/combat/surprise.rs`).
-    Surprise,
     /// Points added to the actor's own initiative check (`World::startle`).
     Initiative,
     /// Percent of the extra cost of the action the actor takes Surprised that is spared
@@ -346,8 +342,7 @@ impl Effect {
             | Effect::Herbs
             | Effect::Dig
             | Effect::SurpriseEase => 100,
-            Effect::SneakDice => MAX_SNEAK_DICE,
-            Effect::Surprise | Effect::Initiative => MAX_SURPRISE_BONUS,
+            Effect::Initiative => MAX_SURPRISE_BONUS,
             Effect::Kick => *crate::stats::SCORES.end() as i32,
             Effect::Search | Effect::Spot | Effect::DetectTraps => MAX_SEARCH_BONUS,
             Effect::Study => MAX_STUDY_BONUS,
@@ -359,6 +354,7 @@ impl Effect {
             Effect::Lookout | Effect::Stalk | Effect::Evade => MAX_ENCOUNTER_BONUS,
             Effect::Steal => MAX_STEAL_BONUS,
             Effect::Feint => MAX_FEINT_BONUS,
+            Effect::TalkPast => MAX_TALK_PAST_BONUS,
             Effect::Heal => MAX_HEAL_BONUS,
             Effect::Intimidate => MAX_INTIMIDATE_BONUS,
             Effect::Tame => MAX_TAME_BONUS,
@@ -425,13 +421,13 @@ pub enum Use {
     Gather,
     /// An attempt to steal from someone, whatever comes of it.
     Steal,
-    /// A feint at a foe (Bluff), whatever comes of it.
+    /// A roll of the feint rider as the actor attacks (Bluff), made or not.
     Feint,
     /// A try at talking past a party on the overworld (Bluff),
     /// whatever comes of it. Named `talk_past` in the data.
     #[serde(rename = "talk_past")]
     Bluffed,
-    /// A sneak attack that hit: its dice landed.
+    /// A sneak attack that hit.
     SneakAttack,
     /// An initiative check made on being caught unawares, whatever comes of it.
     Surprise,
@@ -524,7 +520,7 @@ impl Use {
             Use::Forage => "foraging in the wild",
             Use::Gather => "gathering herbs from the glowing fungus",
             Use::Steal => "trying to steal from someone",
-            Use::Feint => "feinting at a foe",
+            Use::Feint => "a feint as you attack, made or not",
             Use::Bluffed => "trying to talk your way past a party met on the way",
             Use::SneakAttack => "a sneak attack that hits",
             Use::Surprise => "being caught unawares (the initiative check, whatever comes of it)",
@@ -740,8 +736,7 @@ impl Effect {
             Effect::Evade => "evade",
             Effect::Steal => "steal",
             Effect::Feint => "feint",
-            Effect::SneakDice => "sneak_dice",
-            Effect::Surprise => "surprise",
+            Effect::TalkPast => "talk_past",
             Effect::Initiative => "initiative",
             Effect::SurpriseEase => "surprise_ease",
             Effect::Heal => "heal",

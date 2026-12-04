@@ -32,7 +32,7 @@
 //!   class's (each in skill order), then the race's extra class skill (`class_skill`, humans):
 //!   one of the class's skills picked uniformly, then its dice. A skill both train sums the two.
 //!   Every other skill is untrained, but for the class's and then the race's **optional skills**
-//!   (ADOM-like; the drow's Sneak attack): each comes with its chance, then its dice, in skill
+//!   (ADOM-like; the half-elf's Bluff): each comes with its chance, then its dice, in skill
 //!   order, from their own stream, `character/optional-skills/<race>,<gender>,<class>`, the
 //!   class's first, so no other roll moves (a race's draws come after every class's); a skill
 //!   the race or the class trains too sums the two. The race's extra class skill picks among
@@ -1608,14 +1608,14 @@ mod tests {
     }
 
     #[test]
-    fn a_drow_may_start_with_sneak_attack_and_no_other_characters_skills_move() {
+    fn a_dwarf_may_start_with_jewelcraft_and_no_other_characters_skills_move() {
         let content = content();
         let classes_only = without_optional(&["races"]);
-        let drow = content.race("drow").expect("drow");
-        let sneak = content.skill_id("sneak_attack").expect("the skill");
-        assert_eq!(drow.optional_skills.len(), 1);
-        assert_eq!(drow.optional_skills[0].skill, sneak);
-        assert_eq!(drow.optional_skills[0].chance, 40);
+        let dwarf = content.race("dwarf").expect("dwarf");
+        let jewelcraft = content.skill_id("jewelcraft").expect("the skill");
+        assert_eq!(dwarf.optional_skills.len(), 1);
+        assert_eq!(dwarf.optional_skills[0].skill, jewelcraft);
+        let chance = u32::from(dwarf.optional_skills[0].chance);
         let mut came = 0;
         for race in &content.races().list {
             for class in content.classes() {
@@ -1631,12 +1631,10 @@ mod tests {
                         assert_eq!(with.skills, before.skills, "{spec} seed {seed}");
                         continue;
                     }
-                    if race.id != "drow" {
-                        continue; // the dwarf's Jewelcraft (#1343)
-                    }
+                    assert_eq!(race.id, "dwarf", "the one race with an optional skill");
                     for (id, t) in with.skills.iter() {
                         let was = before.skills.value(id).unwrap_or(0);
-                        if id != sneak {
+                        if id != jewelcraft {
                             assert_eq!(t.value, was, "{spec} seed {seed} {id}");
                         } else if t.value > was {
                             assert!((2..=8).contains(&(t.value - was)), "{spec} seed {seed}");
@@ -1646,10 +1644,13 @@ mod tests {
                 }
             }
         }
-        // About 40 % of the drow, whatever their class (the thief's own sums with it).
-        let drawn = content.classes().len() * 20;
+        // About its chance of the dwarves, whatever their class.
+        let drawn = u32::try_from(content.classes().len() * 20).expect("small");
         let share = came * 100 / drawn;
-        assert!((28..=52).contains(&share), "{share}% of drow");
+        assert!(
+            share.abs_diff(chance) <= 12,
+            "{share}% of dwarves, {chance}%"
+        );
     }
 
     #[test]

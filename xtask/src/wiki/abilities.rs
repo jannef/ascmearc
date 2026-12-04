@@ -64,7 +64,6 @@ pub(super) fn abilities(content: &Content) -> String {
             Ability::PickLock => "everyone trained in Open lock".into(),
             Ability::Steal => "everyone trained in Steal".into(),
             Ability::Wedge => "everyone trained in Woodcraft".into(),
-            Ability::Feint => "everyone trained in Bluff".into(),
             Ability::Tame => {
                 "everyone trained in Handle animal, at any level (not while they have a companion; \
                  see [Taming](companions.md#taming))"
@@ -276,7 +275,6 @@ fn read_more(content: &Content, a: Ability) -> String {
         Ability::PickLock => page("Picking locks", "doors.md#picking-locks"),
         Ability::Steal => page("Stealing", "skill-uses.md#stealing"),
         Ability::Wedge => page("Wedging a door", "doors.md#wedging-a-door"),
-        Ability::Feint => page("Feinting", "skill-uses.md#feinting"),
         Ability::Tame => page("Taming", "companions.md#taming"),
         Ability::Intimidate => page("Intimidating", "skill-uses.md#intimidating"),
         Ability::Decipher => page("Making out a scroll", "scrolls.md#making-out-a-scroll"),

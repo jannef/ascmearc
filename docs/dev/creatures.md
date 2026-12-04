@@ -80,7 +80,8 @@ not, unless beside them), `invisible` (`invisible = true`, innate: the invisible
 and the `invisibility` cooldown, a degree per 6 s as a breath's), and `hunts` (with no hostile in
 sight it goes to the player's cell as to a noise: `World::hunted`, one line in `ai.rs::decide`).
 The status flags are `unseen` (Invisible: `Effects::unseen`, read by `Actor::invisible`, and by
-`light/cache.rs` so a creature's own light goes out with it) and `sees_unseen` (Seeing: See
+`light/cache.rs`, which skips every light of an invisible actor's: its type's, the player's
+lantern, glowing gear, Holy radiance, Inner light, and a status's; `unseen_light_tests.rs`) and `sees_unseen` (Seeing: See
 invisible's and the potion of seeing's). **Perception**: `Perception::compute` asks
 `world::unseen_by_player` once its light is final, with the dim test and Blood scent's finds; the
 answer (`Concealed`, by id and cell) is left out of the actors, `sees_actors_at` is false on
@@ -567,8 +568,7 @@ are the one readers: the type's own `mind`/`eyes` (`CreatureDef::mind`, `eyes`: 
 wins either way; else a listed tag takes it away; an animated object never has a mind. The
 undead that think (casters, vampires, the spirits that are persons, the dead lords and knights)
 carry `mind = true` over their `undead` tag; the bestial and the animated corpses do not. Readers of
-the mind: the fear rule (`World::fearless`, `world/health/fear.rs`: every source of fear), `intimidate.rs`'s refusal (`World::has_mind`, `ambush.rs`), `feint.rs`
-and its target filter (`beside.rs` `Target::Fool`), `charm.rs::uncharmable` (beside a risen
+the mind: the fear rule (`World::fearless`, `world/health/fear.rs`: every source of fear), `intimidate.rs`'s refusal (`World::has_mind`, `ambush.rs`), `feint.rs::feint_rider`, `charm.rs::uncharmable` (beside a risen
 berserk). Readers of the eyes: `gaze.rs::has_eyes`, `spell_rule.rs::sees_flash` (Flare's
 `only_sighted`), `unseen.rs::invisible_to`. Vitals (`Content::has_vitals`, `docs/dev/surprise.md`)
 are criticals and sneak attacks only. Wiki: `creature_minds` (`creature-minds.md`, "Minds and

@@ -7,7 +7,9 @@
 //! or object) with a wall (any cell that is not walkable) beside it, never beside a door or a
 //! way out of the room (a cave chamber's floor running on), and never where it would cut the
 //! room's walkable cells apart; the cells are drawn among those
-//! left, one after another, until the room has its [`Dressing::pieces`] or none is left.
+//! left, one after another, until the room has its [`Dressing::pieces`] or none is left. Each
+//! piece stands through the placement step (`place.rs`), which nudges one that would cut a way
+//! to the nearest such cell that cuts none.
 
 use super::Canvas;
 use crate::content::{Dressing, SpecialRoom};
@@ -26,6 +28,11 @@ pub(super) fn dress(canvas: &mut Canvas, rng: &mut Rng, room: &SpecialRoom, dres
         if !super::special::joined(&walkable, at) {
             continue;
         }
+        let fits = |q: Pos| free.contains(&q) && super::special::joined(&walkable, q);
+        let Some(at) = super::place::blocking(&*canvas, at, fits) else {
+            continue;
+        };
+        free.retain(|&q| q != at);
         canvas.set(at, dressing.terrain);
         walkable.retain(|&p| p != at);
         left -= 1;

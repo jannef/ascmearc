@@ -44,8 +44,8 @@ pub enum Build {
     /// A sneak attack of the holder's hit: a blow at a creature unaware of it (the thief's sneak
     /// attack).
     SneakAttack,
-    /// A feint of the holder's fooled its foe (`world/skills/feint.rs`: it falls for it). A chosen
-    /// attack under the mark rule (`world/classes/mark.rs`), made before the check.
+    /// A take of the holder's that gives an opening (a unique's `opening`, `world/combat/pilfer.rs`).
+    /// The feint rider builds nothing (#2648); the id stays `feint` until the openings go.
     Feint,
     /// The holder killed its mark, the creature its openings are in (`world/classes/mark.rs`; a wound
     /// it dealt bleeding the mark to death counts). Raised beside `Kill`, before the mark is
@@ -92,7 +92,7 @@ impl Build {
             Build::Critical => "a critical",
             Build::Struck => "being hit",
             Build::SneakAttack => "a sneak attack that hits",
-            Build::Feint => "a feint the foe falls for",
+            Build::Feint => "a take that gives an opening",
             Build::MarkKill => "a kill of the creature the openings are in",
         }
     }

@@ -7,7 +7,7 @@
 //!   constructs), and that is aware of the player (`World::unaware`, the surprise rules' one
 //!   definition), while the player wears the power. Its Willpower check (two draws,
 //!   `unique/parley/<creature>`) against the power's `difficulty` + the player's Presence
-//!   modifier + Bluff's points (`Effect::Feint`, as a feint adds them). Made, it is
+//!   modifier + Bluff's points (`Effect::TalkPast`, as talking past a party adds them). Made, it is
 //!   [`Truce::Refused`] and fights as ever; failed, [`Truce::Holds`]: the player is told if they
 //!   see it, and the peace is a little good (`Deed::MadePeace`).
 //! - **The truce** ([`holds_hand`], read in `world::stance_between`, so by the AI's choice of foes,
@@ -94,7 +94,7 @@ impl World {
         let me = self.state.player();
         let difficulty = parley.difficulty
             + me.effective_stats(content).modifier(parley.stat)
-            + me.skill_effect(content, Effect::Feint);
+            + me.skill_effect(content, Effect::TalkPast);
         let them = &self.state.actors[&id];
         let nerve = them.check_modifier(content, Stat::Willpower);
         let made = check::check(

@@ -1,5 +1,8 @@
-# Fear (the spell types design §7 entry 13): dread over a burst, Intimidate's Frightened with no
-# check, on everyone it reaches but the caster.
+# Fear (the spell types design §7 entry 13): dread over a burst, Intimidate's Frightened, on
+# everyone it reaches but the caster, by the fear rule (#2633): the mindless pay it no heed, and
+# everyone else makes a Willpower check against `difficulty`, the same from a caster, a scroll,
+# or a vial of nightmares thrown. 17 frightens a creature of Willpower 10 three times in four,
+# one of 18 (a level-15 foe's) about one in two, and one of 24 (level 30) one in four.
 [[spell]]
 id = "fear"
 name = "Fear"
@@ -11,7 +14,7 @@ shape = "burst"
 resolution = "area"
 range = 8
 radius = 1
-effect = { status = "frightened", severity = 2 }
+effect = { status = "frightened", severity = 2, difficulty = 17 }
 
 [spell.cast]
 noise = { sound = "chanting", loudness = 30 }

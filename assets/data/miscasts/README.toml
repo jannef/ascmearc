@@ -16,7 +16,9 @@
 #             docs/dev/localization.md "Lines of data")
 #   effect    what it does, by `kind` (the mishaps' kinds, mishaps/README.toml, and these):
 #             nothing
-#             status     `status` (an id of status/) on the caster at `severity` (default 1)
+#             status     `status` (an id of status/) on the caster at `severity` (default 1);
+#                        fear (a status that flees) by the fear rule, a Willpower check against
+#                        `difficulty` (required with fear, refused on anything else)
 #             backfire   the spell goes off on its caster: a damage spell as a burst around them
 #                        (its radius, else 1), a hex on them; a heal mends the nearest hostile the
 #                        caster sees, a buff falls on it, a summon's creatures come not as allies;

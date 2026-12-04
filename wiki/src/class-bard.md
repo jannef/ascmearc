@@ -10,7 +10,9 @@ You can do a little of everything, and nothing best. You start with a blade, a l
 [Mend](#talent-mend), and four
 [skill rolls](skills.md#improving-a-skill) a level. Your hit points are few, so pick your fights.
 [Travelled hands](#talent-travelled-hands) at level 6 makes you a beginner with every weapon, and
-your [songs](abilities.md#songs) come at 18 and 40.
+your [songs](abilities.md#songs) come at 18 and 40. Your Bluff lets you
+[feint](skill-uses.md#feinting) with every attack, and
+[Practised feint](#talent-practised-feint) at level 12 fools foes more often.
 
 ## Levels
 

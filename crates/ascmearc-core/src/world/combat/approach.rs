@@ -9,8 +9,7 @@
 //!   left out while 0); a seen one sets it to 0. Turns spent standing count nothing either way.
 //! - **The blow** ([`World::approach_struck`], asked in `World::resolve` beside an exploit's
 //!   `sneak_taken`): the player's melee blow after that many unseen steps is a sneak attack
-//!   whatever its target knows, hunting them or not (it still needs the sneak dice and vitals,
-//!   `ambush.rs::sneaks`). Any attack of the player's spends the count. A sneak attack that lands
+//!   whatever its target knows, hunting them or not (`ambush.rs::sneaks`). Any attack of the player's spends the count. A sneak attack that lands
 //!   this way builds its openings twice ([`World::approach_opening`]).
 //! - **Silent steps**: the wearer's steps make no sound while Unburdened (`noise::noise`, as
 //!   Hide in plain sight's).

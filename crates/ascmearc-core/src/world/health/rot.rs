@@ -4,7 +4,8 @@
 //!   carrier lives through the time ([`World::rot_pack`], called by `World::live` in
 //!   `status.rs`, which ends a step at [`until_rots`]), so it makes no difference how the time is
 //!   cut up. The player is told ("Your loaf of bread has rotted away."), which does not stop a
-//!   rest; the equipment follows the letters. Creatures on other levels are frozen, as with
+//!   rest; the equipment follows the letters. A quest's object never rots away from the player's
+//!   pack (`untakeable.rs`): it stays, rotten. Creatures on other levels are frozen, as with
 //!   everything else; their food goes as they first live through time again.
 //! - **In piles**: decided from the age alone, so nothing needs doing until it matters: food
 //!   that has rotted away leaves the piles of the level the player is on as perception runs
@@ -12,12 +13,14 @@
 //!   arrives there.
 
 use crate::action::Positions;
+use crate::content::ObjectId;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::object::Stack;
 use crate::rot::{self, Stage};
 use crate::time::GameTime;
 use crate::world::{ActorId, World};
+use std::collections::BTreeSet;
 
 impl World {
     /// How `stack` is by its age now: `None` for anything that is no food (or without hunger).
@@ -29,11 +32,14 @@ impl World {
     /// positions; the player is told of each ("Your loaf of bread has rotted away.", logged without
     /// stopping a rest).
     pub(in crate::world) fn rot_pack(&mut self, id: ActorId, now: GameTime) {
+        let kept = self.untakeable_of(id);
         let content = &self.content;
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
-        let gone = |s: &Stack| rot::stage(content, s, now) == Some(Stage::Gone);
+        let gone = |s: &Stack| {
+            rot::stage(content, s, now) == Some(Stage::Gone) && !kept.contains(&s.object)
+        };
         let rotted = Positions::of(
             (actor.inventory.iter().enumerate()).filter_map(|(i, s)| gone(s).then_some(i)),
         );
@@ -87,13 +93,15 @@ impl World {
 }
 
 /// How long from `now`, in seconds, until the first food in `inventory` rots away (0 when some
-/// already has); `None` when none will.
+/// already has), but the objects `kept` ([`World::untakeable_of`]); `None` when none will.
 pub(in crate::world) fn until_rots(
     inventory: &[Stack],
     content: &crate::content::Content,
     now: GameTime,
+    kept: &BTreeSet<ObjectId>,
 ) -> Option<u64> {
     (inventory.iter())
+        .filter(|s| !kept.contains(&s.object))
         .filter_map(|s| rot::gone_at(content, s))
         .map(|at| at.since(now).as_seconds())
         .min()

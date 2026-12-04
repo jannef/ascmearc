@@ -22,7 +22,9 @@
 //! **Hound's bay** is a howl ([`Act::Howl`], [`crate::noise::HOWL_NOISE`]): every hostile that
 //! hears it (the hearing rules of every noise, its threshold and the walls between) and whose
 //! creature level is below the player's suffers its status (Frightened, one that `flees`),
-//! caused by the player; then its cooldown. No draw: no check (the owner's "unfair"). Refused,
+//! caused by the player; then its cooldown. No draw: no check (the owner's "unfair"; the
+//! horoscope design), so it is not the fear rule's (`fear.rs`): the mindless flee too, and only
+//! immunity and wards (`afflict`) keep it off; one it did not take is not said to flee. Refused,
 //! taking no time, on the overworld, which is silent.
 //!
 //! **Frightened**: a creature suffering a status that `flees` steps away from the one who gave
@@ -123,10 +125,15 @@ impl World {
             {
                 continue;
             }
-            if self.perception.sees_actors_at(them.pos) {
-                fled.push(self.called_phrase(them));
-            }
+            let seen = self
+                .perception
+                .sees_actors_at(them.pos)
+                .then(|| self.called_phrase(them));
             self.afflict(id, bay.status, bay.severity, Some(player), events);
+            // Told only of one it took: the immune and the warded do not flee.
+            let took =
+                (self.state.actors.get(&id)).is_some_and(|a| a.effects.get(bay.status).is_some());
+            fled.extend(seen.filter(|_| took));
         }
         for who in fled {
             self.say(Msg::new(msg::character::FLEES_FROM_YOU).role("who", who));

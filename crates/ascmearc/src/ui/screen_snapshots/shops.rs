@@ -34,6 +34,16 @@ cases! {
         keys: Some("Left"),
         ..BASE
     },
+    // Owing for a root eaten, with 1 gold: warned once at the door, the next step asks the
+    // theft question (#2669).
+    shop_leaving_warned: Case {
+        name: "shop-leaving-warned",
+        scenario: "courtyard",
+        actions: "move:E*44 move:SE move:SE move:S move:S move:S open:E move:E move:E move:E*7 \
+                  move:SE eat:floor:a move:NW move:W*7 sell:a pay move:W*2",
+        keys: Some("Left"),
+        ..BASE
+    },
     // The one trap known beside the player: `a e` (Disarm a trap, after the thief's birth
     // sign's stare, Exploit, Bede, and Feint, #266) disarms it at once, with no prompt (#1327).
     trap_disarm_at_once: Case {

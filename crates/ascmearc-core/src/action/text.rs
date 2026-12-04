@@ -45,6 +45,7 @@ impl fmt::Display for Action {
             Action::PickLock(d) => write!(f, "pick:{d}"),
             Action::Ascend => f.write_str("ascend"),
             Action::Descend => f.write_str("descend"),
+            Action::Depart => f.write_str("depart"),
             Action::UseTool => f.write_str("use_tool"),
             Action::PickUp(l) if l.is_empty() => f.write_str("pickup"),
             Action::PickUp(l) => write!(f, "pickup:{l}"),
@@ -80,7 +81,6 @@ impl fmt::Display for Action {
             Action::Chat(d) => write!(f, "chat:{d}"),
             Action::Ask { dir, topic } => write!(f, "ask:{dir}:{topic}"),
             Action::Steal(d) => write!(f, "steal:{d}"),
-            Action::Feint(d) => write!(f, "feint:{d}"),
             Action::Tame(d) => write!(f, "tame:{d}"),
             Action::Intimidate(at) => write!(f, "intimidate:{},{}", at.x, at.y),
             Action::ThrowVoice(at) => write!(f, "throw_voice:{},{}", at.x, at.y),
@@ -275,6 +275,7 @@ static VERBS: &[(&str, Shape)] = &[
     ("pick", Shape::Dir(Action::PickLock)),
     ("ascend", Shape::Bare(|| Action::Ascend)),
     ("descend", Shape::Bare(|| Action::Descend)),
+    ("depart", Shape::Bare(|| Action::Depart)),
     ("use_tool", Shape::Bare(|| Action::UseTool)),
     ("pickup", Shape::Positions(Action::PickUp)),
     ("drop", Shape::Positions(Action::Drop)),
@@ -291,7 +292,6 @@ static VERBS: &[(&str, Shape)] = &[
     ("chat", Shape::Dir(Action::Chat)),
     ("ask", Shape::Own(ask)),
     ("steal", Shape::Dir(Action::Steal)),
-    ("feint", Shape::Dir(Action::Feint)),
     ("tame", Shape::Dir(Action::Tame)),
     ("intimidate", Shape::Cell(Action::Intimidate)),
     ("throw_voice", Shape::Cell(Action::ThrowVoice)),
@@ -1173,6 +1173,7 @@ mod tests {
             Action::Wait,
             Action::Ascend,
             Action::Descend,
+            Action::Depart,
             Action::RunToStairs(StairsDir::Up),
             Action::RunToStairs(StairsDir::Down),
             Action::UseTool,
@@ -1465,7 +1466,6 @@ mod tests {
                 Action::Close(d),
                 Action::Chat(d),
                 Action::Steal(d),
-                Action::Feint(d),
                 Action::Tame(d),
                 Action::Kick(d),
                 Action::PickLock(d),
@@ -1517,8 +1517,6 @@ mod tests {
         assert_eq!(parse_actions("BASH:sw"), Ok(vec![Action::Bash(Dir::SW)]));
         assert!(parse_actions("bash").is_err());
         assert_eq!(parse_actions("Steal:N"), Ok(vec![Action::Steal(Dir::N)]));
-        assert_eq!(parse_actions("feint:E"), Ok(vec![Action::Feint(Dir::E)]));
-        assert!(parse_actions("feint").is_err());
         assert!(parse_actions("steal").is_err());
         assert_eq!(parse_actions("TAME:sw"), Ok(vec![Action::Tame(Dir::SW)]));
         assert!(parse_actions("tame").is_err());
@@ -1925,6 +1923,7 @@ mod tests {
                 Action::Wait,
                 Action::Ascend,
                 Action::Descend,
+                Action::Depart,
                 Action::RunToStairs(StairsDir::Up),
                 Action::RunToStairs(StairsDir::Down),
                 Action::UseTool,
@@ -1942,7 +1941,7 @@ mod tests {
                     ally: None,
                 },
             ]);
-            let by_dir: [fn(Dir) -> Action; 16] = [
+            let by_dir: [fn(Dir) -> Action; 15] = [
                 Action::Move,
                 Action::Run,
                 Action::Open,
@@ -1952,7 +1951,6 @@ mod tests {
                 Action::Bash,
                 Action::Chat,
                 Action::Steal,
-                Action::Feint,
                 Action::Tame,
                 Action::Dig,
                 Action::Disarm,

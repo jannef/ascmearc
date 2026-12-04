@@ -216,8 +216,15 @@ fn percent_in(content: &Content, band: Band, weight: u16) -> String {
 fn effect_text(content: &Content, effect: MishapEffect) -> String {
     match effect {
         MishapEffect::Nothing => "nothing more".into(),
-        MishapEffect::Status { status, severity } => {
-            format!("{} ×{severity}", content.status(status).name)
+        MishapEffect::Status {
+            status,
+            severity,
+            difficulty,
+        } => {
+            let check = difficulty.map_or_else(String::new, |d| {
+                format!(", unless you pass a Willpower check against {d}")
+            });
+            format!("{} ×{severity}{check}", content.status(status).name)
         }
         MishapEffect::Backfire { .. } => {
             "the scroll's own spell goes off on you (its burst around you, its bolt through you), \

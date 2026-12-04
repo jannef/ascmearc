@@ -34,7 +34,7 @@ here, in its group.
 - [time.md](time.md): game time, the calendar, action costs, the scheduler, rest
 - [hearing.md](hearing.md): noise, propagation, who hears what
 - [temperature.md](temperature.md): air temperature, freezing water, ice
-- [surprise.md](surprise.md): unaware creatures, initiative, the Surprised status
+- [surprise.md](surprise.md): unaware creatures, initiative, the Surprised status, the sneak multiplier
 - [searching.md](searching.md): secret doors and noticing them
 
 ## Items

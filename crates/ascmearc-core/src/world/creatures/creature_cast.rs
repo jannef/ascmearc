@@ -55,6 +55,7 @@ use crate::msg;
 use crate::noise::Act;
 use crate::rng::draw;
 use crate::world::combat::fight;
+use crate::world::health::fear::Fright;
 use crate::world::magic::cast::Cast;
 use crate::world::magic::spell::{Caster, burst_cells, cone_cells};
 use crate::world::{ActorId, AttackSkills, World};
@@ -436,12 +437,23 @@ impl World {
             if !self.state.actors.contains_key(&target) || self.state.death.is_some() {
                 continue;
             }
-            self.afflict(target, status, severity, Some(id), events);
+            let fear = self.spell_fear(def, (status, severity));
+            let fright = self.lay_status(Some(id), target, (status, severity), fear, events);
             let them = &self.state.actors[&target];
             if target != self.state.player && self.perception.sees_actors_at(them.pos) {
-                let line =
-                    Msg::new(msg::creatures::IS_STATUS).role("who", self.called_phrase(them));
-                self.say(line.role("status", word.clone()));
+                let who = self.called_phrase(them);
+                // A fear that did not take is told as the player's own hex's is (`cast.rs`).
+                let line = match fright {
+                    None | Some(Fright::Quails) => Some(
+                        Msg::new(msg::creatures::IS_STATUS)
+                            .role("who", who)
+                            .role("status", word.clone()),
+                    ),
+                    Some(_) => self.hex_words(who, status, fright),
+                };
+                if let Some(line) = line {
+                    self.say(line);
+                }
             }
         }
     }

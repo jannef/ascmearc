@@ -7,3 +7,7 @@ id = "ascmearc"
 name = "The Ascmearc"
 description = "Through Beorggeat into the Ascmearc, where the ash falls and no road leads home."
 start = "ascmearc"
+# Where what a quest still needs turns up once the endless deep forgets the floor it was left on
+# (world/levels/forgotten.rs, #2667; the owner: "make everything lost this way magically appear
+# in sister Hild's temple in a pile"): the step before the Mynster's altar in Cēaptūn.
+lost_and_found = { level = "ceaptun", at = "the altar step" }

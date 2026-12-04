@@ -19,7 +19,8 @@
 //! chest never stands in a doorway or a corridor and never cuts a room apart; at least
 //! [`AWAY`] from every staircase (the arrival room keeps clear), never in a vault, a shop, or a
 //! special room with a feature, sleepers, or a hoard, and nowhere anything lies, stands,
-//! shines, patrols, or is trapped. Two chests never touch.
+//! shines, patrols, or is trapped. Two chests never touch. Each stands through the placement
+//! step (`place.rs`), which nudges one that would cut a way to the nearest such cell.
 //!
 //! A vault's chests are stamped with it, of the floor's level, locked and trapped as its legend
 //! says; [`fill_vaults`] rolls what the empty ones hold, from a stream of their own.
@@ -68,6 +69,13 @@ pub(super) fn fill(
             break;
         }
         let at = free.swap_remove(rng.index(free.len()));
+        let level = super::place::Level {
+            level: template,
+            content,
+        };
+        let Some(at) = super::place::blocking(&level, at, |q| free.contains(&q)) else {
+            continue;
+        };
         free.retain(|p| p.chebyshev(at) > 1);
         lay(
             template,

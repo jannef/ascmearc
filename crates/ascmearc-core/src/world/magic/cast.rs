@@ -82,6 +82,7 @@ use crate::msg;
 use crate::rng::draw;
 use crate::world::combat::fight;
 use crate::world::combat::reflect::{Shot, Turned};
+use crate::world::health::fear::Fright;
 use crate::world::{Actor, ActorId, AttackSkills, Cause, Spent, World};
 use std::cell::Cell;
 
@@ -650,9 +651,12 @@ impl World {
         if !self.pay_cast(cast) {
             return true;
         }
-        self.afflict(target, status, severity, Some(player), events);
+        let fear = self.spell_fear(cast.def, (status, severity));
+        let fright = self.lay_status(Some(player), target, (status, severity), fear, events);
         let who = self.called_phrase(&self.state.actors[&target]);
-        self.say(self.hexed(who, status));
+        if let Some(line) = self.hex_words(who, status, fright) {
+            self.say(line);
+        }
         self.spell_landed(cast, target, self.suffers(target, status));
         true
     }
@@ -705,29 +709,59 @@ impl World {
             .filter(|a| self.sees_flash(a, cast.def.effect.only_sighted))
             .map(|a| a.id)
             .collect();
+        let fear = |w: &World| w.spell_fear(cast.def, (status, severity));
         for id in caught {
-            self.afflict(id, status, severity, Some(player), events);
+            let fright = self.lay_status(Some(player), id, (status, severity), fear(self), events);
             let pos = self.state.actors[&id].pos;
             if self.perception.sees_actors_at(pos) {
                 let who = self.called_phrase(&self.state.actors[&id]);
-                self.say(self.hexed(who, status));
+                if let Some(line) = self.hex_words(who, status, fright) {
+                    self.say(line);
+                }
             }
             self.spell_landed(cast, id, self.suffers(id, status));
         }
         true
     }
 
-    /// `who` is now under hex `status`, as the player is told it: "The kobold is asleep." (its
-    /// `seen` word, else "hexed").
-    fn hexed(&self, who: crate::lang::Phrase, status: StatusId) -> Msg {
-        let word = (self.content.seen_phrase(status)).unwrap_or_else(|| fight::word("hexed"));
-        Msg::new(msg::magic::IS_STATUS)
-            .role("who", who)
-            .role("status", word)
+    /// The fear spell `def` lays as `status` at `degrees`, by the fear rule (`fear.rs`): its
+    /// `difficulty` and `takes_mindless`, whoever casts it (a caster, a scroll, a flask). `None`:
+    /// no fear.
+    pub(in crate::world) fn spell_fear(
+        &self,
+        def: &SpellData,
+        laid: (StatusId, u16),
+    ) -> Option<crate::world::health::fear::Fear> {
+        let e = &def.effect;
+        self.fear_of("spell", laid, e.difficulty, e.takes_mindless)
+    }
+
+    /// What the player is told of hex `status` laid on `who` (`fright`: how its fear took):
+    /// "The kobold is asleep." (its `seen` word, else "hexed"); a fear its will held off, "The
+    /// kobold's will holds."; nothing of one paid no heed.
+    pub(in crate::world) fn hex_words(
+        &self,
+        who: crate::lang::Phrase,
+        status: StatusId,
+        fright: Option<Fright>,
+    ) -> Option<Msg> {
+        match fright {
+            Some(Fright::NoHeed) => None,
+            Some(Fright::Stands) => Some(Msg::new(msg::classes::WILL_HOLDS).role("who", who)),
+            None | Some(Fright::Quails) => {
+                let word =
+                    (self.content.seen_phrase(status)).unwrap_or_else(|| fight::word("hexed"));
+                Some(
+                    Msg::new(msg::magic::IS_STATUS)
+                        .role("who", who)
+                        .role("status", word),
+                )
+            }
+        }
     }
 
     /// Whether actor `id` suffers status `status` now (a hex that took on it).
-    fn suffers(&self, id: ActorId, status: StatusId) -> bool {
+    pub(in crate::world) fn suffers(&self, id: ActorId, status: StatusId) -> bool {
         (self.state.actors.get(&id)).is_some_and(|a| a.effects.get(status).is_some())
     }
 
@@ -937,7 +971,9 @@ impl World {
         for id in reached {
             for &(status, severity) in &laid {
                 if self.state.actors.contains_key(&id) && self.state.death.is_none() {
-                    self.afflict(id, status, severity, Some(by), events);
+                    // Fear by the fear rule (Rebuke's): its own difficulty, a rider's too.
+                    let fear = self.spell_fear(def, (status, severity));
+                    self.lay_status(Some(by), id, (status, severity), fear, events);
                 }
             }
         }
@@ -1068,7 +1104,7 @@ impl World {
         made: &mut Vec<Event>,
     ) -> (Strike, i32) {
         let def = shot.def;
-        let (amount, strike, sneak, caught) = match def.resolution {
+        let (amount, strike, caught) = match def.resolution {
             Resolution::Attack | Resolution::Touch => {
                 // From the dark at the lit (a Nightside unique, `nightside.rs`).
                 let dark = self.out_of_the_dark(by, target);
@@ -1105,7 +1141,7 @@ impl World {
                     .unwrap_or_default()
                     .at_distance(here.chebyshev(to), spells);
                 // Caught unawares (`surprise.rs`): the initiative check, before the roll; a
-                // sneak attack within reach (`ambush.rs`), its dice after it.
+                // sneak attack within reach exactly as a shot's (`ambush.rs`): its multiplier.
                 let unaware = self.unaware(target, by);
                 let unseen = self.sneaks(by, target, unaware || dark.is_some(), missile);
                 // Hair trigger's blow may cut the caster down before the spell lands; how the
@@ -1115,18 +1151,17 @@ impl World {
                 };
                 self.attacked_near(by, target);
                 let struck = self.target_against(target, missile);
-                let struck = self.vitals(target, struck);
                 let struck = self.flat_footed(target, unaware, struck);
                 let struck = World::caught_in_light(dark, struck);
                 let against = combat::Target {
-                    no_criticals: struck.no_criticals,
+                    vitals_less: struck.vitals_less,
                     ..combat::Target::bare(struck.defence)
                 };
                 let profile = Profile {
                     reroll: shot.reroll,
                     ..Profile::bare(&attack).with(&benefit)
                 };
-                let profile = self.sneak_threat(by, unseen, profile);
+                let profile = self.sneak_profile(by, unseen, profile);
                 let mut rng = draw!(
                     self,
                     "cast/strike/{}/{}",
@@ -1134,12 +1169,11 @@ impl World {
                     self.state.actors.key(target)
                 );
                 let blow = combat::strike(&profile, &against, &mut rng);
-                // The sneak dice come on top, as after Protection.
-                let sneak = self.ambushed((by, target), unseen, blow).damage - blow.damage;
+                self.ambushed((by, target), unseen, Some(blow));
                 self.spell_practised(target, skills, blow, made);
                 let spell = (AttackKind::Spell, skills);
                 self.sneak_trigger((by, target), spell, (unseen, Some(blow)), made);
-                (blow.damage, blow.strike, sneak, caught)
+                (blow.damage, blow.strike, caught)
             }
             Resolution::Auto | Resolution::Area => (
                 shot.dice
@@ -1154,13 +1188,12 @@ impl World {
                     )
                     .max(0),
                 Strike::Hit { critical: false },
-                0,
                 None,
             ),
         };
-        // A fork's share of the harm (`fork.rs`): the dice's, the sneak dice whole.
+        // A fork's share of the harm (`fork.rs`).
         let amount = amount * i32::from(shot.share) / 100;
-        let damage = Damage::new(amount + sneak, def.damage_type);
+        let damage = Damage::new(amount, def.damage_type);
         let start = made.len();
         // Soulglass: a kill of this blow leaves crystals (`crystal.rs`).
         self.glassing = def.effect.crystal.then_some(target);
@@ -1168,7 +1201,7 @@ impl World {
         self.glassing = None;
         crate::world::combat::surprise::mark_caught(&mut made[start..], (by, target), caught);
         self.leech(by, def, harm, made);
-        (strike, amount + sneak)
+        (strike, amount)
     }
 }
 

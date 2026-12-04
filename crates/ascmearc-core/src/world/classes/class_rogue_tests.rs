@@ -11,7 +11,6 @@ use crate::content::{ClassActive, ContentFiles, Factor};
 use crate::dump::{self, Layer};
 use crate::noise::{self, Act};
 use crate::replay::Replay;
-use crate::skills::Effect;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::draws;
 use crate::test_support::spoken;
@@ -385,46 +384,37 @@ fn hide_in_plain_sight_quiets_the_steps() {
 }
 
 #[test]
-fn sneak_attacks_add_up_and_master_thief_threatens_sooner() {
+fn sneak_attacks_step_up_and_master_thief_threatens_sooner() {
     let mut w = world("thief");
     let content = w.content().clone();
     let player = w.state.player;
-    // At level 1 the dice are the Sneak attack skill's alone (the class passive has none).
+    // At level 1 the thief's multiplier is everyone's (the class passive has no step).
     let mods = w.state.player().talent_mods(&content);
-    assert_eq!(mods.stealth.ambush, None);
+    assert_eq!(mods.stealth.sneak_step, 0);
     assert_eq!(mods.stealth.surprise_difficulty, 2);
-    let skill = |w: &World| (w.state.player()).skill_effect(w.content(), Effect::SneakDice);
-    assert!(skill(&w) >= 1, "the thief is trained");
-    let dice = w.sneak_dice(player).map(|d| d.to_string());
-    assert_eq!(dice, Some(format!("{}d6", skill(&w))));
-    // Improved sneak attack's 2d6 add to the skill's.
+    assert_eq!(w.sneak_multiplier(player), 2);
+    // Improved sneak attack's step adds to it.
     reach(&mut w, 32);
-    let mods = w.state.player().talent_mods(&content);
-    assert_eq!(
-        mods.stealth.ambush.map(|d| d.to_string()),
-        Some("2d6".into())
-    );
-    let dice = w.sneak_dice(player).map(|d| d.to_string());
-    assert_eq!(dice, Some(format!("{}d6", skill(&w) + 2)));
+    assert_eq!(w.sneak_multiplier(player), 3);
     let profile = w.state.player().melee(&content);
     assert_eq!(w.sneak_threat(player, true, profile.clone()), profile);
+    assert_eq!(w.sneak_profile(player, true, profile.clone()).sneak, 3);
     reach(&mut w, 60);
     let profile = w.state.player().melee(&content);
     let sneaking = w.sneak_threat(player, true, profile.clone());
     assert_eq!(sneaking.threat, profile.threat - 2);
     assert_eq!(w.sneak_threat(player, false, profile.clone()), profile);
-    // An unseen hit draws the dice; a seen one does not.
-    let hit = Blow {
+    assert_eq!(w.sneak_profile(player, false, profile.clone()), profile);
+    // A hit, unseen or not, draws nothing of its own.
+    let hit = Some(Blow {
         strike: Strike::Hit { critical: false },
         damage: 2,
         kind: None,
-    };
+    });
     let rng = draws(&w);
-    assert_eq!(w.ambushed((player, player), false, hit), hit);
+    w.ambushed((player, player), false, hit);
+    w.ambushed((player, player), true, hit);
     assert_eq!(draws(&w), rng);
-    let n = skill(&w) + 2;
-    let damage = w.ambushed((player, player), true, hit).damage;
-    assert!((2 + n..=2 + 6 * n).contains(&damage), "{damage} for {n}d6");
 }
 
 #[test]

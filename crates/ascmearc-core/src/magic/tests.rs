@@ -1016,6 +1016,10 @@ fn skill_reader(effect: crate::skills::Effect) -> (&'static str, &'static str) {
             "world/skills/feint.rs",
             include_str!("../world/skills/feint.rs"),
         ),
+        S::TalkPast => (
+            "world/levels/talk_past.rs",
+            include_str!("../world/levels/talk_past.rs"),
+        ),
         S::Heal => (
             "world/health/heal.rs",
             include_str!("../world/health/heal.rs"),
@@ -1057,11 +1061,7 @@ fn skill_reader(effect: crate::skills::Effect) -> (&'static str, &'static str) {
             "world/skills/knowledge.rs",
             include_str!("../world/skills/knowledge.rs"),
         ),
-        S::SneakDice => (
-            "world/combat/ambush.rs",
-            include_str!("../world/combat/ambush.rs"),
-        ),
-        S::Surprise | S::Initiative | S::SurpriseEase | S::SteadyEase => (
+        S::Initiative | S::SurpriseEase | S::SteadyEase => (
             "world/combat/surprise.rs",
             include_str!("../world/combat/surprise.rs"),
         ),

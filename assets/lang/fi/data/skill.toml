@@ -76,9 +76,6 @@ description = { text = "Lukkojen tiirikointi ilman avainta.", of = "c985d2" }
 [search]
 description = { text = "Kätketyn löytäminen: salaovet, ontot seinät ja kätköt.", of = "78d171" }
 
-[sneak_attack]
-description = { text = "Arimman kohdan löytäminen viholliselta, joka ei ole nähnyt sinun tulevan.", of = "9f2b87" }
-
 [spellcraft]
 description = { text = "Loitsujen ymmärtäminen: miten ne on kudottu ja mitä ne tekevät.", of = "c33720" }
 

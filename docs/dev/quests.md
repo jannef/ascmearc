@@ -47,7 +47,11 @@ heat, and a failed temper alike (`world/combat/item_damage.rs`, #1170; docs/dev/
 "Protection"); a quest's reward is an ordinary item unless another quest's `hand_in` names it.
 Nothing takes such an object from the player against their will either (#2672,
 `World::untakeable` in `world/items/untakeable.rs`, the one check every taking makes: a thief's
-snatch, an outcome's tithe and lost coins).
+snatch, an outcome's tithe and lost coins, food rotting away in the pack, the food a beast is
+fed as it is tamed), nor does the player part with it by their own hand (#2708, the same check:
+`shop.rs::deal` neither offers for nor sells it, `World::may_loose` refuses a throw, a shot, a
+collar, an escort's gift, or a craft's use of it, each with "You keep … for a quest."; the
+module docs list the paths).
 A reward's `skills` (#1329, `Reward::skills`, a `SkillReward` each: Grave goods teaches Heal)
 are applied in `complete_saying` after the items, by `World::teach_skills`: a skill the player is
 untrained in is trained at `start` (`Skills::add`, rolled on `levels_rng`, the stream background
@@ -160,6 +164,13 @@ finished ones, the `quests` dump's `(failed, ...)` with the status, JSON `failed
 status reads `PerceptionView::escorting(quest)` from the snapshot's allies: "Eadgyth follows
 you." / "Eadgyth is not with you.". Tests: `world/people/escort_tests.rs` (a fixture hamlet and cave on
 the built-in content).
+**A forgotten floor** (`world/levels/forgotten.rs`, #2667) never takes what a quest needs: before
+`World::forget_floor` drops a floor of an endless branch or a Pit, its quest objects of loot
+`frequency` 0 (from every pile, chest, statue, and pack on it) go to the campaign's
+`lost_and_found` (`docs/dev/campaign.md`; `WorldState::lost` while its level is not made), an
+active escort quest's escort on it crosses to the player (`Order::Follow`), and a unique a kill
+quest names (`forgotten::wanted`) is `Quests::slay`ed and stays in `progress.uniques`. Tests:
+`world/levels/forgotten_tests.rs`, `world/campaigns/gnome_letter_tests.rs`.
 **A quest's escort** (`world/people/escort_waits.rs`, #1141): `waits = { creature, level, at }`
 (`content::Waits` in `Goal::Escort`; checked at load: a creature type, a level of the campaign,
 and exactly one place named `at` on it, a hand-made level's `places` or those of the vaults

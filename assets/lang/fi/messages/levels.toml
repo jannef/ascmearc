@@ -36,6 +36,9 @@ fire_burns = { text = "{fire:Nom} {verb:bare} {who:counted_par}.", of = "d75721"
 fire_burns_you = { text = "{fire:Nom} {verb:bare} sinua!", of = "1bc04c" }
 fire_harmless = { by = "fire.number", one = "{fire:Nom} leimahtaa ympärilläsi vahingoittamatta sinua.", other = "{fire:Nom} leimahtavat ympärilläsi vahingoittamatta sinua.", of = "d26338" }
 foot_finds_no_bottom = { text = "Jalkasi ei tavoita pohjaa: edessä on syvää vettä.", of = "6fe33c" }
+# `what`: an object a quest still needs, one stack, come off a forgotten floor of an endless
+# branch to the player (`world/levels/forgotten.rs`).
+found_at_your_feet = { text = "Jalkojesi juuressa on {what:counted_nom}.", of = "090268" }
 # A dev action's: `x`, `y` the centre, `cells` how many froze.
 frost_dev = { text = "Pakkanen jäädyttää veden kohdan {x:bare},{y:bare} ympäriltä ({cells:bare} ruutua, dev).", of = "bf08fb" }
 go_after = { text = "Lähdet {party:gen} perään.", of = "675406" }
@@ -53,6 +56,9 @@ lose_them_grass = { text = "Karistat takaa-ajajat kannoiltasi korkeassa heinikos
 lose_them_hills = { text = "Karistat takaa-ajajat kannoiltasi kukkuloilla.", of = "9c58bd" }
 lose_them_marsh = { text = "Karistat takaa-ajajat kannoiltasi suolla.", of = "f34f20" }
 lose_them_woods = { text = "Karistat takaa-ajajat kannoiltasi metsässä.", of = "bbc6f9" }
+# `what`: an object a quest still needs, one stack, come off a forgotten floor of an endless
+# branch and on its way to the campaign's lost and found (`world/levels/forgotten.rs`).
+lost_turns_up_holy = { text = "Sinusta tuntuu, että {what:counted_nom} löytyy vielä jostakin pyhästä paikasta.", of = "fb235b" }
 # `place`: the hidden location found on the way out.
 mark_found = { text = "Merkitset karttaasi {place:acc}.", of = "d75c81" }
 # A dev action's: `place`, the hidden location.
@@ -152,6 +158,13 @@ ade = "{branch:gen} kerroksella {floor:bare}"
 abl = "{branch:gen} kerrokselta {floor:bare}"
 all = "{branch:gen} kerrokselle {floor:bare}"
 else = "{branch:nom} {floor:bare}"
+
+# `pack`: the escorts left on a forgotten floor of an endless branch, who come to the player.
+[catch_up]
+of = "52f474"
+by = "pack.number"
+one = "{pack:Nom} ehtii perääsi."
+other = "{pack:Nom} ehtivät perääsi."
 
 # `who`: the creatures that followed, all of one type ("kärmäläinen", "kolme kärmäläista"; a numeral
 # subject takes a singular verb).

@@ -85,7 +85,7 @@
 #              (Seeing)
 #   flat_footed true: its sufferer is flat-footed while it lasts (Surprised, Stunned): its
 #              Dexterity and Dodge count nothing toward its Defence, it makes no free blow out
-#              of its turn, and an attacker's sneak dice land on it
+#              of its turn, and an attack on it is a sneak attack
 #   auto_critical  true: its sufferer's blows that hit are criticals without the confirmation
 #              roll, and each such hit spends a degree (Savage, Sic 'em's)
 #   sleeps     true: a creature suffering it sleeps: it takes no turn and has seen no one (a

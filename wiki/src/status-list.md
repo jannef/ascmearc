@@ -38,9 +38,10 @@ When a creature's attack, throw, gaze, or breath carries a status effect, you ge
 shake it off. First the attack's chance decides whether it carries the effect at all. Then you
 make a [check](stats.md#checks-and-contests) of the stat in this table, and the effect only takes hold if
 the check fails. A grab, a fold, or a maw is slipped the same way, with [Dexterity](stats.md#stat-dexterity).
+Shaking an effect off [trains](stats.md#raising-your-stats) the stat you checked.
 
-The difficulty grows with the creature's level: a point for every 6 levels (every 5 for
-[stiffening](#status-stiffening)). The table gives it at three levels. A few creatures have a difficulty of their own,
+The difficulty grows with the creature's level, a point for every so many levels, as the table
+says. It also gives the difficulty at three levels. A few creatures have a difficulty of their own,
 named in [Who causes it](#who-causes-it). Creatures resist the effects of other creatures' attacks
 the same way.
 

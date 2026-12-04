@@ -416,8 +416,7 @@ asking in the one dialog before its `Action::Read`; there is no Study command of
   variant of its own, listed in its skill's place (`Ability::use_of`: the skill's benefit effect
   names it, so `had_by` asks `Skills::trains_effect`): `Ability::Disarm`, Disable device's
   (`docs/dev/traps.md`), `Ability::PickLock`, Open lock's (`docs/dev/doors.md`), and
-  `Ability::Steal`, the `steal` benefit's (`docs/dev/stealing.md`), `Ability::Feint`, the `feint`
-  benefit's, in a direction, and `Ability::Intimidate`, the `intimidate` benefit's, aimed at a cell
+  `Ability::Steal`, the `steal` benefit's (`docs/dev/stealing.md`), and `Ability::Intimidate`, the `intimidate` benefit's, aimed at a cell
   (`docs/dev/skills.md`).
   `Ability::SecondWind` (`Source::Talent`, the menu's Talents group between Class and Skills) is
   the first active talent's (`docs/dev/progression.md`): listed while the content has a talent

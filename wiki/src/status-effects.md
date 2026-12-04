@@ -47,10 +47,10 @@ paces and the creatures that cause it.
 These four come up in most fights. None of them costs hit points; each costs you time or aim.
 
 - **Stunned.** A heavy blow rings your head. Your next action takes half again as long, and until
-  then you are [flat-footed](surprise.md#caught-unawares): your Dexterity and Dodge do not help
+  then you are [flat-footed](sneak-attacks.md#caught-unawares): your Dexterity and Dodge do not help
   your [Defence](combat.md#defence), you make no free blow, and a
-  [sneak attack](surprise.md#sneak-attacks)'s extra dice land. A creature's blow or an ascetic's
-  [Stunning strike](class-ascetic.md#talent-stunning-strike) can do it (see [Surprise](surprise.md#stunned)).
+  blow on you is a [sneak attack](sneak-attacks.md). A creature's blow or an ascetic's
+  [Stunning strike](class-ascetic.md#talent-stunning-strike) can do it (see [Stunned](sneak-attacks.md#stunned)).
 - **Frightened.** You hit less often (−3 [to hit](combat.md#hitting)). A frightened creature runs
   from you while it can, and fights only when cornered. Fear wears off a degree every 6 seconds.
 - **Drowsy.** Everything you do takes three times as long. The bard's
@@ -59,17 +59,29 @@ These four come up in most fights. None of them costs hit points; each costs you
 - **Surprised.** You were caught unawares and failed the initiative
   check. You are flat-footed, and your next action takes half again as long.
 
-**Resisting fear:** fear from a threat, a blow, a gaze, or an aura works the same way whoever
-causes it and whoever it falls on, you included. A creature with no [mind](creature-bodies.md#minds-and-eyes) pays it no heed, and so
+**Resisting fear:** all fear works the same way, whoever causes it and whoever it falls on, you
+included. A creature with no [mind](creature-bodies.md#minds-and-eyes) pays it no heed, and so
 does anyone who cannot be frightened (some creatures, a Grim oath) or wears something that wards
 fear off. Everyone else makes a [Willpower](stats.md#stat-willpower)
 [check](diseases.md#checks) against the difficulty of what frightens them, and is frightened if
-it fails. That goes for your [War cry](abilities.md#ability-war-cry),
-[intimidating](skill-uses.md#intimidating), and [Wrathful smite](abilities.md#ability-wrathful-smite),
-and for a creature's blow, gaze, or aura that frightens. A creature's difficulty is on
-[Creatures in numbers](creature-numbers.md). Fear from a spell or an item (the Fear spell,
-Rebuke, a rod of terror, a vial of nightmares) and Hound's bay take no Willpower check: each
-frightens whom it reaches by its own limits, the mindless too, unless they cannot be frightened.
+it fails.
+
+The difficulties:
+
+- Your [War cry](abilities.md#ability-war-cry) and [intimidating](skill-uses.md#intimidating): 10,
+  plus your Strength modifier and what your Intimidate adds.
+- [Wrathful smite](abilities.md#ability-wrathful-smite): its own, on its page.
+- The [Fear](magic.md#spell-fear) spell, cast, read from a scroll, or thrown in a
+  [vial of nightmares](potions.md#potion-vial-of-nightmares): 17. Drinking the vial: 17 too.
+- A [rod](wands-and-rods.md#rods) of terror: 17.
+- The flinch, a [miscast](miscasts.md#the-miscast-table): 14.
+- A creature's blow, gaze, or aura: on [Creatures in numbers](creature-numbers.md).
+
+**One exception:** [Rebuke](magic.md#spell-rebuke) frightens the mindless undead (skeletons,
+zombies, and the like) with no check. The undead that think make the check against 18.
+
+**Outside the rule:** [Hound's bay](abilities.md#ability-hounds-bay) takes no check at all. Every
+hostile of a lower level that hears it flees, the mindless too, unless it cannot be frightened.
 
 **Getting rid of them:** they wear off by themselves, most within a few turns. Sooner:
 
@@ -182,7 +194,7 @@ keeps it from ever taking you.
 
 The creatures of a [teeming den](special-rooms.md#room-teeming) lie **asleep** ("asleep" in look
 mode). A sleeper does nothing at all and has seen no one, so a
-[sneak attack](class-thief.md#talent-sneak-attack) on it always lands. Time never wakes it. A loud
+blow on it is always a [sneak attack](sneak-attacks.md). Time never wakes it. A loud
 enough noise does, as does any harm or a waking neighbour's cry.
 
 ## Silenced

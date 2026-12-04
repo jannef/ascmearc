@@ -47,17 +47,23 @@ files, `LevelTemplate::region_at`, `PerceptionView::region`) show in the status 
 `vast.toml`, the overworld map is hand-authored: edit the file directly (keep every walkable cell
 inside a region; a test checks).
 
-Local areas are generated in `mapgen/local/`: `mod.rs` (`Setting`: the cell's
-landscape and its neighbors' roads, rivers, lakes, and land, read from the overworld; per-landscape
-feature chances; the attempt loop, glade, ruins, deer, and each land's wild beast, `Features::beast`:
-a forest's boar, a dense forest's lynx, the hills' badger, none or one, grazed as the deer after
-them so the land and herd are unchanged), `kit.rs` (the terrain and creature ids it
+Local areas are generated in `mapgen/local/`, each land by its table in `assets/data/lands.toml`
+(`content/lands.rs`, `Content::lands`, #2686): its `generator = { kind = ... }` (which of
+`cover.rs`'s functions grows it), its wood share, its chances of a pond, a brook, and ruins, its
+deer, its wild beast (`beast = { creature, count }`: a forest's boar, a dense forest's lynx, the
+hills' badger, none or one, grazed as the deer after them so the land and herd are unchanged), and
+its glade. Every land (plains, grassland, forest, dense forest, hills, swamp) needs a table and a
+road, river, or lake may have none (a road cell is made as the land of most of its neighbors);
+the loader refuses either, naming the table; without the file the lands are `Lands::default`, the
+file's numbers. `mod.rs` (`Setting`: the cell's
+landscape and its neighbors' roads, rivers, lakes, and land, read from the overworld; the attempt
+loop, glade, ruins, deer, and the beast), `kit.rs` (the terrain and creature ids it
 builds with, checked when content with an overworld loads), `noise.rs` (integer value noise and
 quantiles: "this share of the area"), `land.rs` (the canvas with per-cell `Claim`s: `Fixed` water,
 roads, ruins; `Clear` glade, banks, roadsides, no obstacles; `Free`), `water.rs` (river and lake
-bands, ponds, brooks, winding courses; a lake's still water more than 3 columns in is `deep_water` where all eight neighbours are still water, so never on the map's edge and the shore stays wadeable; ponds, rivers and brooks have none; #1020), `road.rs`, `cover.rs` (one function per landscape; wood
-share blends towards the neighbors), and `reach.rs` (trails, joining pockets, ways out,
-validation, `arrival`). Overworld terrain picks its generator with `landscape` in
+bands, ponds, brooks, winding courses; a lake's still water more than 3 columns in is `deep_water` where all eight neighbours are still water, so never on the map's edge and the shore stays wadeable; ponds, rivers and brooks have none; #1020), `road.rs`, `cover.rs` (one function per generator kind; the wood
+share blends towards the neighbors'), and `reach.rs` (trails, joining pockets, ways out,
+validation, `arrival`). Overworld terrain picks its land with `landscape` in
 `data/terrain/`; outdoor vaults are vault files with `kind = "outdoor"` (nine: Burnt Steading,
 Drowned Mill, Fairy Ring, Hermit's Hut, Hoar-stone, Old Battle, Ruined chapel, Ruined tower, Stone
 circle; `docs/design/generic-vaults.md` §4). The generator joins what it cannot walk to, so a ruin

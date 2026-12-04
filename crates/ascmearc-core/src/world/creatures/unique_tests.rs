@@ -703,6 +703,41 @@ fn the_turncoat_wards_off_fear() {
     assert_eq!(w.messages().len(), said);
 }
 
+/// An aura of fear that a warded player fails to resist is told of the ward, as a blow's fear is
+/// (#2633): the ward is `afflict`'s, after the aura's own Willpower check.
+#[test]
+fn the_turncoat_wards_off_an_aura_of_fear_and_says_so() {
+    let mut w = world();
+    let (player, foe) = (w.player_id(), foe(&w));
+    let banshee = w.content().creature_id("banshee").expect("a banshee");
+    let beside = w.state.actors[&player].pos.step(Dir::E);
+    let them = w.state.actors.get_mut(&foe).expect("the rat");
+    them.creature = banshee;
+    them.pos = beside;
+    // A feeble will (-5) fails the aura's check but on a natural 20 or better.
+    w.player_mut().stats = crate::stats::Stats::new(
+        crate::stats::PerStat::splat(1),
+        crate::stats::PerStat::splat(1),
+    );
+    wear(&mut w, player, "body", "turncoat");
+    let cooldown = w
+        .content()
+        .creature(banshee)
+        .aura
+        .as_ref()
+        .expect("an aura")
+        .cooldown;
+    for _ in 0..10 {
+        w.aura_turn(foe, &mut Vec::new());
+        assert_eq!(severity(&w, player, "frightened"), None, "warded");
+        (w.state.actors.get_mut(&foe).expect("there").effects).remove(cooldown);
+    }
+    // A line said again runs together with the last in the log ("(×10)"): told each time the
+    // check failed, at least once.
+    let told = (w.messages().iter()).any(|m| m.display().starts_with("Fear finds no hold on you."));
+    assert!(told, "told of the ward");
+}
+
 /// The Light power (#1976): the Radiant lights its bearer's surroundings while wielded.
 #[test]
 fn the_radiant_lights_the_dark_while_wielded_and_not_after() {

@@ -488,8 +488,8 @@ fn own_power(content: &Content, u: &UniqueDef) -> String {
             "its wearer is never dazzled by strong light and never stunned by a Flare's flash. \
              While the light on their own cell is below {dark_below}, every attack they make that \
              rolls to hit (a blow, a shot, a throw, a spell) on a creature whose cell's light is \
-             {lit_from} or more gets {to_hit:+} to hit and finds it flat-footed: no Dexterity or \
-             Dodge counts, and sneak attack dice apply"
+             {lit_from} or more gets {to_hit:+} to hit and counts as unaware: no Dexterity or \
+             Dodge counts, and it is a sneak attack"
         ),
         Some(Power::Barefoot(bare)) => {
             let slot = content.slot(bare.slot).name.to_lowercase();
@@ -623,8 +623,9 @@ fn own_power(content: &Content, u: &UniqueDef) -> String {
             format!(
                 "a hostile {} creature (never one tagged {unless}) that first notices its \
                  wearer makes a Willpower check against {} + the wearer's {} modifier + what \
-                 their Bluff adds to a feint. Failing, it holds back: it is neutral to the \
-                 wearer and their allies until one of them attacks it, casts at it, or tries \
+                 their Bluff adds to talking past a party. Failing, it holds back: it is \
+                 neutral to the wearer and their allies until one of them attacks it, casts at \
+                 it, or tries \
                  to steal from it, and then never checks again. Making peace this way moves \
                  alignment toward good. Creatures already hunting the wearer when it is put \
                  on never check",

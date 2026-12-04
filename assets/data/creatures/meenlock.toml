@@ -25,7 +25,7 @@ size = "small"
 stats = { strength = 17, dexterity = 14, toughness = 18, intelligence = 16, willpower = 16, presence = 18 }
 base_hp = 40
 # It strikes the unwary from where it lurks.
-skills = { sneak_attack = 30, initiative = 30 }
+skills = { initiative = 30 }
 blood = "#3a4a1a"
 [creature.attack]
 damage = "3d6"

@@ -407,6 +407,7 @@ impl ChoiceScreen {
         // lines), the details (up to three), a gap, the footer, the frame.
         let rows = self.choices.len() as i32 + 1;
         let panel = Panel::new(console, &self.step.title(), WIDTH, rows + 12);
+        panel.glaze(console);
         let x = panel.inner_x();
         let visible = (panel.h - 12).clamp(1, rows);
         let first = (self.selected as i32 - visible + 1).clamp(0, rows - visible);
@@ -735,6 +736,7 @@ impl SummaryScreen {
         let gap = |n: i32| i32::from(squeeze < n);
         let h = full - squeeze;
         let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), width, h);
+        panel.glaze(console);
         let x = panel.inner_x();
         let fits = |y: i32| y < panel.y + panel.h - 2;
         let mut y = panel.y + 2;

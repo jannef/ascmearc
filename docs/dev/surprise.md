@@ -1,25 +1,28 @@
 # Surprise
 
 Developer notes for working on this part of Ascmearc; the rules it implements are in
-spec/10-combat.md ("Surprise and sneak attacks"), the design in
-`docs/design/surprise-and-sneak-attacks.md` (its slices: #681 S1, then #682–#688, all landed).
+spec/10-combat.md ("Sneak attacks", "Surprise"), the designs in
+`docs/design/surprise-and-sneak-attacks.md` (its slices: #681 S1, then #682–#688, all landed)
+and `docs/design/thief.md` (the multiplier, #2653).
 Keep it current with the code, as CLAUDE.md says.
 
 ## Modules and data
 
-- `assets/data/surprise.toml`, `content/surprise.rs`: `SurpriseRules` (`status`, `difficulty`,
-  `missile_reach`, `memory_turns`, `no_vitals`), `Content::surprise()`. Optional: without it
-  nobody is surprised, no Defence is stripped, and the player is never unaware (fixtures). Load
+- `assets/data/surprise.toml`, `content/surprise.rs`: `SurpriseRules` (`[surprise]`'s `status`,
+  `difficulty`, `memory_turns`, `no_vitals`; `[sneak]`'s `multiplier`, `no_vitals_less`,
+  `missile_reach`), `Content::surprise()`. Optional: without it nobody is surprised, nothing is
+  a sneak attack, no Defence is stripped, and the player is never unaware (fixtures). Load
   checks (well-formedness only, #1205): the status exists; each `no_vitals` tag has the tag
   form (`tag::check`). `Content::has_vitals(creature)` (#682) is the
   one reader of what has no vitals: incorporeal, `vitals = false` (`CreatureDef::vitals`,
   default true), an animated object, or a `no_vitals` tag (Anatomist, which found vitals in
-  some, was cut in #787); everything has vitals without the file.
-  Vitals gate criticals and sneak attacks only: a mind (fear, feints, charms) and eyes (gazes,
+  some, was cut in #787); everything has vitals without the file. `Content::vitals_less(creature)`
+  is `no_vitals_less` for what has none, else 0: `combat::Target::vitals_less`.
+  Vitals lower the critical and sneak multipliers only: a mind (fear, feints, charms) and eyes (gazes,
   flashes, invisibility) are their own facts (#2580; `docs/dev/creatures.md` "Minds and eyes").
-- `assets/data/skills/`: `sneak_attack` (after Search; `sneak_dice`, `surprise`; marks on
-  `sneak_attack`) and `initiative` (after Heal; `initiative`, `surprise_ease`; marks on
-  `surprise`). The classes' lines and the drow's `optional_skills` (#682).
+- `assets/data/skills/`: `initiative` (after Heal; `initiative`, `surprise_ease`; marks on
+  `surprise`), on the classes' lines. A sneak attack needs no skill; Dexterity's `sneak_attack`
+  use (`stats.toml`) marks on one that hits.
 - `assets/data/status/`: `surprised` (after Light-footed; `per_action`, `max = 1`, `refresh`,
   `cost = 150`, `seen = "surprised"`, its `start` and `end` lines).
 - `world/combat/surprise.rs`, every rule of it:
@@ -38,7 +41,7 @@ Keep it current with the code, as CLAUDE.md says.
     disguised mimic: `afflict(surprised)` with no check and no word. Else the initiative check
     (`check::check`: Dexterity modifier + `talents.check(Dexterity)` + `initiative_bonus` + the
     Initiative skill's `initiative` against `difficulty` + `World::craft(by)`, the attacker's
-    Sneak attack `surprise` and talents' `surprise_difficulty`); failed, `afflict(surprised, 1,
+    talents' `surprise_difficulty`); failed, `afflict(surprised, 1,
     by)`. The player's check marks `Use::Surprise`. Made against an attacker, it ends with
     Hair trigger (`World::hair_trigger`, `free_blow.rs`, #687): `Cue::Startled`'s blow if the
     target holds `startled_blow` and the attacker is a hostile beside it; `startle` returns
@@ -63,15 +66,21 @@ Keep it current with the code, as CLAUDE.md says.
   `slip_lapses`, `attacked_near`. `SurpriseRules::slip_turns` (`[slip]`; `None` when off) and
   Stealth's `slip` benefit (`Effect::Slip`, read here only); the creature's side is its Willpower
   and its skills' `spot`.
-- `world/combat/ambush.rs`, the sneak attack (#682): `World::sneak_dice(id)` (the Sneak attack skill's
-  `sneak_dice` d6s `and` the talents' `ambush`), `World::sneaks(attacker, target, unaware,
-  missile)` (dice, unaware or `off_guard`: Surprised, Stunned; vitals for the attacker, a missile within
-  `missile_reach` + `sneak_reach`, Chebyshev; no draw), `sneak_threat` (Master thief; never raises a threat an exploit lowered),
-  `ambushed` (the dice on a hit, keyed stream; `Build::SneakAttack`, a marked pool only on
-  the attacker's mark, `mark.rs::builds_on`; the player's
-  `Use::SneakAttack`, training stream), `has_vitals` and `vitals` (the struck side's
-  `no_criticals`), `no_vital_spot` (Vital strike's and an
-  exploit's "It has no vital spot.", a `news` line after the blow's).
+- `world/combat/ambush.rs`, the sneak attack: `World::sneaks(attacker, target, unaware,
+  missile)` (unaware or `off_guard`: Surprised, Stunned; a missile within `missile_reach` +
+  `sneak_reach`, Chebyshev; never without the rules; no draw, vitals not asked),
+  `sneak_multiplier` (`[sneak] multiplier` + the talents' `sneak_step`, saturating, no cap; 1
+  without the rules), `sneak_profile` (sets `Profile::sneak` and Master thief's
+  `sneak_threat`, never raising a threat an exploit lowered), `ambushed` (after the strike, no
+  draw: a hit builds `Build::SneakAttack`, a marked pool only on the attacker's mark,
+  `mark.rs::builds_on`; the player's `Use::SneakAttack`, Dexterity, training stream),
+  `has_vitals`, `no_vital_spot_for` (a sure critical that `vitals_less` brings to ×1) and
+  `no_vital_spot` (Vital strike's and an exploit's "It has no vital spot.", a `news` line after
+  the blow's). The multi-attack sequence: `open_sequence` / `close_sequence` around
+  `fight.rs::attack` (melee) and `player_attacks`, `sequence_unaware` / `hold_sequence` in
+  `resolve` (`World::sequence`, not saved): the first blow asks `unaware` and holds it, the later
+  blows (the off hand, a bash, a flurry, grown hands, more natural attacks) take it and do not
+  `startle` again.
 - `world/classes/thief.rs`, the thief's actives and passive on surprise (#684): Lurk (`lurking` in
   `status/`, after Surprised: `per_action`, `max = 1`, `refresh`, "You wait in ambush.",
   no `end`), Vanishing act (`sneak_kill_status`); Exploit (`Technique::sneak`) is
@@ -84,16 +93,20 @@ Keep it current with the code, as CLAUDE.md says.
   `initiative`, `spot`) on eight types, read through the same `Actor::skill_effect` as the
   player's (the roster notes: `docs/dev/creatures/drow.md`, `fey.md`, `undead.md`,
   `campaign-waves.md`).
-- `combat::Target::no_criticals`: `strike_with` makes a threat a plain hit with no confirmation
-  draw, and a sure critical a plain hit.
+- `combat::strike_with`: a confirmed critical's multiplier and `Profile::sneak` each less
+  `Target::vitals_less`, never below 1, multiplied: the damage is rolled that many times, the soak
+  once. A threat is confirmed whatever the target; `Strike::Hit { critical }` only when the
+  critical's multiplier stays above 1.
 - `combat::Target::without(categories)`: the strip of positive Defence bonuses, shared with
   False lead (`weapon_active.rs::misled`).
 
-- `xtask/src/wiki/surprise.rs`, the player wiki's tables (#688; `wiki/src/surprise.md`, under
-  Combat): `surprise-rules.md` (`difficulty`, `missile_reach` with Long reach, `memory_turns`,
-  `slip_turns`, Surprised's `cost`, Lurking), `surprise-ladders.md` (Sneak attack's,
-  Initiative's, and Stealth's slip benefits by value through `Benefit::at`, and what the
-  Surprised action costs after the ease, as `World::status_cost` prices it),
+- `xtask/src/wiki/surprise.rs`, the player wiki's tables (#688; `wiki/src/sneak-attacks.md`,
+  under Combat): `surprise-rules.md` (`difficulty`, `multiplier`, `no_vitals_less`,
+  `missile_reach` with Long reach, `memory_turns`, `slip_turns`, Surprised's `cost`, Lurking),
+  `sneak-sources.md` (everyone's multiplier and each talent's `sneak_step`),
+  `surprise-ladders.md` (Initiative's and Stealth's slip benefits by value through
+  `Benefit::at`, and what the Surprised action costs after the ease, as `World::status_cost`
+  prices it),
   `surprise-check.md` (`check::ways` by edge and craft), `surprise-vitals.md` (every type
   `Content::has_vitals` refuses, and why). The page
   also includes `slipping-past.md` (`skills.rs`) and `creature-surprise.md` (`creatures.rs`).
@@ -102,11 +115,12 @@ Keep it current with the code, as CLAUDE.md says.
 
 | Where | What |
 |---|---|
-| `fight.rs::resolve` | `unaware` asked of every attack with a profile (no draw); `sneaks` (`ambush.rs`) decides the sneak dice on unaware **or flat-footed** (`off_guard`: Surprised, Stunned), a missile within reach, a target with vitals; `startle` before the mimic is found out and before the strike's draws; `vitals` and `flat_footed` after `target_against` |
-| `fight.rs::target_of`, `Actor::target` | `no_criticals` from `Content::has_vitals` |
-| `cast.rs::spell_attack` | a spell that rolls to hit (an own cast, a scroll's, a wand's, a reflected one): `unaware`, `sneaks` (a missile unless a touch), `startle`, `vitals`, `flat_footed`, `sneak_threat` before its roll; `ambushed` after, its dice on top of the spell's cap |
-| `fight.rs::resolve`, `cast.rs::spell_attack` | `sneak_trigger` (`ambush.rs`) after `resolve_triggers` (`spell_practised`): a sneak attack that hit (its dice landed) fires the `sneak_attack` weapon abilities of the attack's skills (#685; docs/dev/weapon-abilities.md) |
-| `weapon_active.rs::active_blow`, `openings.rs::exploit` | `no_vital_spot` after a sure critical's blow (or an exploit's) |
+| `fight.rs::resolve` | `unaware` asked of every attack with a profile (no draw), once a multi-attack (`sequence_unaware`, `hold_sequence`; later blows `startle` no one); `sneaks` (`ambush.rs`) decides on unaware **or flat-footed** (`off_guard`: Surprised, Stunned) and a missile within reach; `startle` before the mimic is found out and before the strike's draws; `sneak_profile` (the multiplier, Master thief's threat) and `flat_footed` before the strike; `ambushed` after |
+| `fight.rs::attack` (melee), `player_attacks` | `open_sequence` before the first blow, `close_sequence` after the last of the action's (before the free blows of its end) |
+| `fight.rs::target_of`, `Actor::target` | `vitals_less` from `Content::vitals_less` |
+| `cast.rs::spell_attack` | a spell that rolls to hit (an own cast, a scroll's, a wand's, a reflected one), exactly as a shot: `unaware`, `sneaks` (a missile unless a touch), `startle`, `flat_footed`, `sneak_profile` before its roll; `ambushed` after |
+| `fight.rs::resolve`, `cast.rs::spell_attack` | `sneak_trigger` (`ambush.rs`) after `resolve_triggers` (`spell_practised`): a sneak attack that hit, anyone's, fires the `sneak_attack` weapon abilities of the attack's skills (#685; docs/dev/weapon-abilities.md) |
+| `weapon_active.rs::active_blow`, `openings.rs::exploit` | `no_vital_spot_for` before, `no_vital_spot` after a sure critical's blow (or an exploit's) |
 | `trap.rs::step_onto_trap` | a hidden trap (any trap for a creature, an unknown one for the player) that sprang (`World::sprung` moved) `startle`s its victim, after the trap's own draws; nobody beside |
 | `free_blow.rs::free_blows_of` | flat-footed (`off_guard`: Surprised, Stunned): no riposte, opportunist, gatekeeper (its own attack's cleave, flurry, and second blow stay) |
 | `weapon_ability.rs::approached` | a flat-footed keeper fires no Point-blank shot |
@@ -116,7 +130,6 @@ Keep it current with the code, as CLAUDE.md says.
 | the player's chosen attacks (#1461): `fight.rs::player_attacks`, `player_blow_with`, `player_kicks`, `bash`; `weapon_active.rs::rush`, `sweep` (the aimed one); `shoot.rs::fire`, `throw`, `weapon_active.rs::active_shot`, `volley.rs` (`choose_at_cell`); `cast.rs::cast_single` (the player's spell that rolls to hit) | `choose_mark` (`mark.rs`) before the attack: the mark rule, so its sneak attack builds in the new mark's pool (docs/dev/openings.md) |
 | `free_blow.rs::strike_free`, `weapon_ability.rs` (a free shot) (#1461) | `free_blow_at` (`mark.rs`): sets a mark when none stands, never moves one |
 | `free_blow.rs::free_blows_of`, `step_up` (#684) | Lurking switches the gatekeeper's blow on; `lie_in_wait` flags the player's blow from a lurk (`Technique::lurk`, cleared after) |
-| `feint.rs::feint` (#1016) | Bluff's use: a failed Willpower check is `afflict(surprised)` with no initiative check, and on `World::fresh`, so the foe's first action in that turn does not ease it (`docs/dev/skills.md`) |
 | `perceive.rs::perceive` | `mark_noticed` |
 | `perception/actors.rs::seen` (#687) | `SeenActor::unaware` from `creature_unaware` for each creature in view, only with `sees_unaware` (Stalker's eye); false for all otherwise |
 | `ui/look.rs`, `ui/glyphs.rs` (#687) | "unaware of you" after the seen statuses; the unaware mark (`unaware_tint`, `unaware_mix`; docs/dev/rendering.md) |
@@ -194,17 +207,26 @@ hunting them is unaware of them and their blow may surprise it.
 `world/combat/surprise_tests.rs` (both ways round, memory, the check's outcomes and draws, sleepers and
 mimics, the messages, flat-footed, free blows, the dear action and Cool head, Wary, traps and
 bystanders, the hash test, saves and replays, Hair trigger's blow, its one per surprise and the
-attacker it fells, Stalker's eye's gate); `world/combat/ambush_tests.rs` (the ladder, the sum with
-the talents, the reach and Long reach, Surprised as the second door, the marks, the spell path,
-the craft and Initiative in the check); `world/combat/vitals_tests.rs` (what has none, no critical, no
-dice, still surprised); `world/classes/class_rogue_tests.rs`
+attacker it fells, Stalker's eye's gate); `world/combat/ambush_tests.rs` (×2 for anyone with
+Protection once, crit × sneak and no clamp, the steps, no vitals one less, flat-footed, Stunned
+and not Staggered, a creature on the stunned player, the sequence and both hands, the reach and
+Long reach, Surprised as the second door, the marks, the spell path, Initiative in the check);
+`world/combat/vitals_tests.rs` (what has none, the critical one less, still sneak-attacked and
+surprised); `world/classes/class_rogue_tests.rs`
 (`a_ranger_gains_stalkers_eye_at_level_two`); `weapon_active_tests` (Vital strike's line);
-`combat.rs` (no confirmation drawn); `content/surprise.rs` (parse and refusals, optional file,
+`combat.rs` (each multiplier one less without vitals, crit × sneak rolls, the soak once); `content/surprise.rs` (parse and refusals, optional file,
 `[slip]` off); `world/combat/slip_tests.rs` (the moment, made and lost, no second roll, each ending, the
 creature that came to look caught unawares, another hostile, the no-draw test, saves and replays,
 the unaware mark on a creature slipped past); `ui/look.rs` (`stalkers_eye_tells_a_creature_unaware_of_you`),
 `ui/glyphs.rs` (the tint at both ends of the breath and under reduced effects);
 the screen snapshot `status-surprised`; `xtask/src/wiki/surprise.rs` (the tables read the data).
+
+## Hashes that move (#2653)
+
+Every sneak attack now rolls its damage the multiplier times (more draws on its stream), a threat
+on a thing without vitals draws its confirmation, and a thief's or drow's creation rolls one
+skill fewer (Sneak attack left the class and the race). Replays with a sneak attack, a blow at a
+thing without vitals, a thief, or a drow hash differently from the step it shows.
 
 ## Hashes that move (#683)
 

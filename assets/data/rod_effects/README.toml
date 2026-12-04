@@ -24,4 +24,6 @@
 #                 status    (a burst) everyone in it but the user suffers `status` (an id of
 #                           status/) at `severity` (default 1; past its max, its max); with
 #                           `up_to_level = N` only creatures whose level is at most
-#                           N, the others shrug it off
+#                           N, the others shrug it off; fear (a status that flees) takes
+#                           them by the fear rule, a Willpower check against `difficulty`
+#                           (required with fear, refused on anything else)

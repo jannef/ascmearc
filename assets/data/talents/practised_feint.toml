@@ -1,0 +1,8 @@
+[[talent]]
+id = "practised_feint"
+name = "Practised feint"
+tree = "class"
+granted = true
+description = "Your feints are well-practised lies: foes fall for them more often."
+effects = [{ kind = "feint", value = 4 }]
+systems = ["combat", "skills"]

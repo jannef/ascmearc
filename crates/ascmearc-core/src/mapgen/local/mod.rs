@@ -5,8 +5,9 @@
 //! depends only on the run seed and its overworld position, never on when it is first visited.
 //! What it looks like follows the overworld around its cell ([`Setting`]):
 //!
-//! - the cell's **landscape** picks how the land is grown (`cover.rs`): plains, grassland,
-//!   forest, dense forest, hills, or swamp; a road cell takes the land of most of its neighbors;
+//! - the cell's **landscape** picks its land in `data/lands.toml` (`content/lands.rs`): how it
+//!   is grown (`cover.rs`: plains, grassland, forest, dense forest, hills, or swamp) and its
+//!   numbers; a road cell takes the land of most of its neighbors;
 //! - a **river** or **lake** next to the cell runs or lies along that side (or corner) of the
 //!   area (`water.rs`), the river flowing the way the overworld's does;
 //! - on a road cell the **road** runs from near the middle out towards every neighboring road,
@@ -33,8 +34,8 @@ pub use reach::arrival;
 
 use super::{GenError, MAX_ATTEMPTS, out_and_back};
 use crate::content::{
-    Content, CreatureId, CreatureSpawn, EdgeExit, Landscape, LevelKind, LevelTemplate, LocalArea,
-    TerrainId,
+    Content, CreatureId, CreatureSpawn, EdgeExit, LandDef, LandKind, Landscape, LevelKind,
+    LevelTemplate, LocalArea, TerrainId,
 };
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
@@ -128,49 +129,6 @@ impl Setting {
     }
 }
 
-/// Chances (percent) and counts of the features of a landscape.
-#[allow(clippy::type_complexity)]
-struct Features {
-    pond: u32,
-    brook: u32,
-    ruins: u32,
-    deer: (i32, i32),
-    /// The land's wild beast and how many roam (as the deer graze), if it has one.
-    beast: Option<(fn(&Kit) -> CreatureId, (i32, i32))>,
-    /// Half-width of the glade kept clear around the middle, in columns.
-    glade: (i32, i32),
-}
-
-fn features(landscape: Landscape) -> Features {
-    let f = |pond, brook, ruins, deer, glade| Features {
-        pond,
-        brook,
-        ruins,
-        deer,
-        beast: None,
-        glade,
-    };
-    match landscape {
-        Landscape::Grassland => f(45, 25, 15, (1, 2), (4, 6)),
-        Landscape::Forest => Features {
-            beast: Some((|k| k.boar, (0, 1))),
-            ..f(25, 35, 15, (0, 2), (7, 10))
-        },
-        Landscape::DenseForest => Features {
-            beast: Some((|k| k.lynx, (0, 1))),
-            ..f(15, 25, 10, (0, 1), (6, 8))
-        },
-        Landscape::Hills => Features {
-            beast: Some((|k| k.badger, (0, 1))),
-            ..f(15, 25, 30, (0, 0), (4, 6))
-        },
-        Landscape::Swamp => f(0, 0, 10, (0, 0), (4, 6)),
-        Landscape::Plains | Landscape::Road | Landscape::River | Landscape::Lake => {
-            f(25, 10, 15, (0, 1), (4, 6))
-        }
-    }
-}
-
 /// Generates the local area `id` (`local:x,y`) for the run with `seed`, its loot rolled with the
 /// finder's talents (Treasure hunter, Hoard sense) and the drop pool's uniques found, as `visit` has
 /// them.
@@ -178,16 +136,28 @@ pub(super) fn generate(
     content: &Content,
     (campaign, seed): (&str, u64),
     id: &str,
-    visit: &super::Visit,
+    (visit, effort): (&super::Visit, &mut super::Effort),
 ) -> Result<LevelTemplate, GenError> {
+    effort.size = SIZE;
     let area = content
         .local_area(campaign, id)
         .ok_or_else(|| GenError::NotAGeneratedLevel(id.to_string()))?;
     let kit = Kit::resolve(content).map_err(GenError::Content)?;
     let setting = Setting::read(content, &area);
+    let def = (content.lands().get(setting.landscape))
+        .ok_or_else(|| GenError::Content(format!("no land `{}`", setting.landscape.id())))?;
+    let beast = match &def.beast {
+        Some(b) => Some((
+            (content.creature_id(&b.creature))
+                .ok_or_else(|| GenError::Content(format!("no creature `{}`", b.creature)))?,
+            b.count,
+        )),
+        None => None,
+    };
     for attempt in 0..MAX_ATTEMPTS {
+        effort.attempts = attempt + 1;
         let mut rng = Rng::map(seed, id, attempt);
-        let Some((land, start)) = build(content, kit, &setting, &mut rng) else {
+        let Some((land, start)) = build(content, kit, (&setting, def, beast), &mut rng) else {
             continue;
         };
         let mut template = LevelTemplate {
@@ -246,47 +216,49 @@ pub(super) fn generate(
     Err(GenError::Exhausted(MAX_ATTEMPTS))
 }
 
+/// A land's wild beast, its creature looked up, and how many roam (least, most).
+type Roaming = (CreatureId, (i32, i32));
+
 /// One attempt: the land and its start (the middle, for arrivals not from a side).
 fn build<'c>(
     content: &'c Content,
     kit: Kit,
-    setting: &Setting,
+    (setting, features, beast): (&Setting, &LandDef, Option<Roaming>),
     rng: &mut Rng,
 ) -> Option<(Land<'c>, Pos)> {
     let (width, height) = SIZE;
-    let features = features(setting.landscape);
     let mut land = Land::new(content, kit, setting.ground, width, height);
     water::sides(&mut land, setting, rng);
     if setting.rivers.is_empty() && rng.chance(features.brook) {
         water::brook(&mut land, rng, &setting.roads);
     }
     road::lay(&mut land, rng, &setting.roads);
-    glade(&mut land, rng, setting.landscape, features.glade);
+    glade(&mut land, rng, features.kind, features.glade);
     if rng.chance(features.pond) {
         water::pond(&mut land, rng, (4, 8));
     }
     if rng.chance(features.ruins) {
         ruins(&mut land, rng);
     }
-    cover::grow(&mut land, setting, rng);
+    cover::grow(&mut land, setting, features.kind, rng);
     let start = reach::start(&land)?;
     reach::join(&mut land, start)?;
     let deer = rng.range(features.deer.0, features.deer.1);
     graze(&mut land, rng, kit.deer, deer, start);
     // After the deer, so an area's land and herd are what they were before the beasts came.
-    if let Some((beast, (lo, hi))) = features.beast {
+    if let Some((beast, (lo, hi))) = beast {
         let count = rng.range(lo, hi);
-        graze(&mut land, rng, beast(&kit), count, start);
+        graze(&mut land, rng, beast, count, start);
     }
     Some((land, start))
 }
 
 /// Keeps a glade clear around the middle; in the woods it is grassy, in a swamp a dry hummock.
-fn glade(land: &mut Land, rng: &mut Rng, landscape: Landscape, size: (i32, i32)) {
+fn glade(land: &mut Land, rng: &mut Rng, kind: LandKind, size: (i32, i32)) {
     let rx = rng.range(size.0, size.1);
     let grassy = matches!(
-        landscape,
-        Landscape::Forest | Landscape::DenseForest | Landscape::Swamp
+        kind,
+        LandKind::Forest | LandKind::DenseForest | LandKind::Swamp
     );
     for p in land.blob(rng, land.center(), rx, rx / 2, 350) {
         land.claim_at_least(p, Claim::Clear);

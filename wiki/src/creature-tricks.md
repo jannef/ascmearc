@@ -91,7 +91,8 @@ within two cells.
 is always invisible. The rest are invisible while they are
 [Invisible](status-list.md#status-invisible). They give themselves that status at the start of
 their turn whenever the time below has passed since the last time, at no cost, and then go on
-with their turn. While invisible a creature sheds no light of its own.
+with their turn. While invisible a creature sheds no light at all: neither its own nor any it
+carries.
 
 What shows them after all:
 
@@ -115,11 +116,18 @@ it. No creature sees you then, however near and however bright the light, unless
 [Seeing](status-list.md#status-seeing) or has no [eyes](creature-bodies.md#minds-and-eyes) at all (oozes, worms, and the like). The
 same goes for an invisible creature and your allies: they do not see it either.
 
+Every light of yours goes out while you are invisible: your [lantern](lantern.md), open or
+hooded, a glowing item you wear or wield, [Holy radiance](class-paladin.md#talent-holy-radiance),
+[Inner light](horoscope.md#talent-inner-light), and the light of a status such as
+[Lit](status-list.md#status-lit) or [Burning](status-list.md#status-burning). They shine again
+the moment you can be seen. Until then you see only by the light around you and by your
+[darkvision](vision.md#the-four-types), if you have it.
+
 A creature that does not see you:
 
 - does not come after you or shoot at you;
-- is [unaware](surprise.md#unaware) of you, if it was not already after you, so your blow may
-  [surprise](surprise.md#caught-unawares) it;
+- is [unaware](sneak-attacks.md#unaware) of you, if it was not already after you, so your blow may
+  [surprise](sneak-attacks.md#caught-unawares) it;
 - is not frightened by your [War cry](abilities.md#ability-war-cry) or by
   [intimidating](skill-uses.md#intimidating), which need it to see you.
 
