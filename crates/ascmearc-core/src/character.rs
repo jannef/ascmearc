@@ -60,9 +60,7 @@
 //! (and its replay) is reproduced by its scenario, seed, and character.
 
 use crate::alignment::Score;
-use crate::content::{
-    ClassDef, Content, CreatureId, RaceDef, ScenarioDef, Sign, WeaponSkillId,
-};
+use crate::content::{ClassDef, Content, CreatureId, RaceDef, ScenarioDef, Sign, WeaponSkillId};
 use crate::kit::{self, Pack};
 use crate::lang::Arg;
 use crate::rng::Rng;

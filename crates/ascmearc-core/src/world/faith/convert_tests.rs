@@ -4,9 +4,9 @@
 //! a faith: refused free while they have none.
 
 use crate::ability::{Ability, Unavailable};
+use crate::action::parse_actions;
 use crate::alignment::Score;
 use crate::content::{ClassActive, ContentFiles};
-use crate::action::parse_actions;
 use crate::replay::Replay;
 use crate::test_support::{CONTENT, english_of, said_text as said};
 use crate::world::*;
@@ -114,7 +114,10 @@ fn praying_at_an_altar_of_a_faith_open_to_them_takes_it_up() {
     assert!(pray(&mut w) > 0);
     let mynster = faith(&w, "mynster");
     assert_eq!(w.state.player().faith, Some(mynster));
-    assert!(said(&w, "The Light takes you in. You are the Mynster's now."));
+    assert!(said(
+        &w,
+        "The Light takes you in. You are the Mynster's now."
+    ));
     assert!(!healed(&w));
     assert_eq!(w.state.progress.prayer, None, "no strain");
     assert_eq!(w.state.player().alignment, Some(Score::new(0)), "no deed");
@@ -192,8 +195,8 @@ fn a_replay_of_converting_then_praying_verifies() {
     // The showcase's shrine: a faithless priestess opens the door beside the Hearth's altar, prays there
     // to take up its faith, and prays again as its faithful.
     let content = CONTENT.clone();
-    let mut w = World::start_run(content.clone(), "shrine", Some(1), None, None, true)
-        .expect("world");
+    let mut w =
+        World::start_run(content.clone(), "shrine", Some(1), None, None, true).expect("world");
     assert_eq!(w.state.player().faith, None);
     let mut replay = Replay::new(&w);
     for action in parse_actions("move:S move:S pray pray").expect("actions") {

@@ -12,10 +12,6 @@ text = "Esc takaisin"
 of = "c8f3e3"
 text = "{keys:bare} valitse"
 
-[faith]
-of = "b93fb7"
-text = "Usko"
-
 [confirm_next]
 of = "5fde38"
 text = "{confirm:bare} seuraava"

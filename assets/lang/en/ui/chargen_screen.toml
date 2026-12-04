@@ -18,10 +18,6 @@ text = "Esc back"
 [choose]
 text = "{keys:bare} choose"
 
-# The summary's line of the faith of the character's people, which they start with, the label.
-[faith]
-text = "Faith"
-
 # The footer's hint to go on: `confirm`, the key.
 [confirm_next]
 text = "{confirm:bare} next"

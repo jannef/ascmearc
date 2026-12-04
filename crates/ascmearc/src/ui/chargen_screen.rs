@@ -1027,9 +1027,9 @@ mod tests {
                 assert!(listed.iter().any(|l| l == open), "{listed:?}");
             }
         }
-        // A human priest's summary names the Mynster, their people's.
+        // A human priest's summary names no faith: everyone starts faithless (#2810).
         let text = drawn(&summary("human,male,priest", 3));
-        assert!(text.contains("Faith     the Mynster"), "{text}");
+        assert!(!text.contains("Faith"), "{text}");
     }
 
     #[test]

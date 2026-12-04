@@ -19,7 +19,14 @@ fn world_of(who: &str) -> World {
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     w.player_mut().alignment = Some(Score::new(0));
     // Everyone starts faithless (#2810): of the faith of their people, as if taken up.
-    let race = w.state.character.as_ref().expect("a character").spec.race.clone();
+    let race = w
+        .state
+        .character
+        .as_ref()
+        .expect("a character")
+        .spec
+        .race
+        .clone();
     let own = w.content().race(&race).and_then(|r| r.faith);
     w.player_mut().faith = own;
     w
@@ -65,7 +72,11 @@ fn creature(w: &World, id: &str) -> crate::content::CreatureId {
 fn no_class_starts_with_a_vow() {
     // #2810 removed the class `piety` (the priest's 20, the paladin's 40): every score starts at
     // 0, nothing written, the priest's and the paladin's too.
-    for who in ["human,female,priest", "human,male,paladin", "human,male,warrior"] {
+    for who in [
+        "human,female,priest",
+        "human,male,paladin",
+        "human,male,warrior",
+    ] {
         let w = world_of(who);
         assert!(w.state.progress.piety.is_empty(), "{who}: nothing written");
         assert_eq!(standing(&w, "mynster"), Standing::Heard, "{who}");
@@ -432,9 +443,7 @@ fn the_player_sees_a_word_and_pray_says_why_it_will_fail() {
     set(&mut w, "dark", -6);
     let progress = crate::dump::layer_rows(&w, crate::dump::Layer::Progress);
     assert!(
-        progress
-            .iter()
-            .any(|r| r == "piety dark -6 (unheard)"),
+        progress.iter().any(|r| r == "piety dark -6 (unheard)"),
         "{progress:?}"
     );
 }

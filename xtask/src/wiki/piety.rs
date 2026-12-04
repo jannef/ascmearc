@@ -281,7 +281,10 @@ mod tests {
             "{kills}"
         );
         let start = piety_start(&content);
-        assert!(start.contains("starts at 0, whatever your class"), "{start}");
+        assert!(
+            start.contains("starts at 0, whatever your class"),
+            "{start}"
+        );
         assert!(start.contains("above 1000"), "{start}");
     }
 }

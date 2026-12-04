@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Tervetuloa Showcaseen! Paina ? nähdäksesi ohjaimet.
-
+ Olet nyt Mynsterin (dev).
 
 ┌─ Hahmo ──────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                  │
