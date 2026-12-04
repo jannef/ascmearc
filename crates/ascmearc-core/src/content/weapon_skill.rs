@@ -5,9 +5,10 @@
 //!
 //! - **Skills** come in file order, each with an `id`, a `name` for the weapon skills screen, a
 //!   `phrase` for the message of a value gained ("You feel more skilled *with long blades*."),
-//!   a [`Role`] (what uses it), the need `curve` it trains along, and its benefits per step of
-//!   [`STEP`] value, value 0 to 100 ([`Benefit`]; a value reads its step's, `value / STEP`, and
-//!   past 100 the last). Value 0 is untrained: no benefits.
+//!   a [`Role`] (what uses it), the need `curve` it trains along, and its benefits ([`Benefit`]),
+//!   each a curve over value (#2839): 11 numbers are the points at value 0, 10, ..., 100, or
+//!   `[value, amount]` pairs; straight between points, rounded down, level after the last (the
+//!   regular skills' [`Growth::Curve`]). Value 0 is untrained: no benefits.
 //! - **Fighting styles** are skills of role [`Role::Style`]: the same values, marks, curve, and
 //!   benefits, and a [`Style`]: the [`Grip`] they are fought in (what the hands hold for a blow,
 //!   or the kind of attack) and the weapon skills they are fought with. Fighting with two
@@ -22,21 +23,18 @@
 
 use super::{ContentError, SpellMods};
 use crate::dice::Dice;
+use crate::skills::Growth;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// The value of one step of the benefit lists and need curves (what was a rank, #2828): value
-/// 10·r reads step r. Training gains a step at a time.
+/// The value of one step of the need curves and of the benefits' 11-number shorthand (what was a
+/// rank, #2828): its numbers are the points at value 0, `STEP`, ..., 100. Training gains a step
+/// at a time.
 pub const STEP: u16 = 10;
-/// The last step (value 100, a master's); past it the benefits are level and training stops.
+/// The last step (value 100, a master's); training stops there.
 const LAST_STEP: usize = 10;
-/// How many steps the benefit lists have, 0 to [`LAST_STEP`].
+/// How many numbers a benefit's shorthand has, one per step 0 to [`LAST_STEP`].
 pub const STEPS: usize = LAST_STEP + 1;
-
-/// The step a value reads: `value / STEP`, at most [`LAST_STEP`].
-fn step(value: u16) -> usize {
-    usize::from(value / STEP).min(LAST_STEP)
-}
 
 /// Index of a skill in [`WeaponSkillTable::skills`], in file order.
 ///
@@ -474,8 +472,9 @@ pub struct WeaponSkillDef {
     pub curve: String,
     /// Marks to go from each step to the next: `need[r]` takes value `STEP·r` to `STEP·(r + 1)`.
     pub need: [u32; LAST_STEP],
-    /// What each step gives, 0 (nothing) to [`LAST_STEP`] (value 100).
-    pub benefits: [Benefit; STEPS],
+    /// Its benefits: each a field of [`Benefit`] (an index in [`FIELDS`]) and its curve over
+    /// value; a field left out gives 0.
+    benefits: Vec<(u8, Growth)>,
     /// Listed (the weapon skills screen, the dumps, the talents that ask for it) only once its
     /// owner has marks or a value in it (`hidden = true`: Two Shields, #611).
     pub hidden: bool,
@@ -485,6 +484,29 @@ impl WeaponSkillDef {
     /// Whether it is a fighting style.
     pub fn is_style(&self) -> bool {
         self.role == Role::Style
+    }
+
+    /// The values its benefits' curves have a point at, ascending, each once: 0, 10, ..., 100
+    /// for the shorthand, and any pair's value (what the wiki's tables have a row for).
+    pub fn points(&self) -> Vec<u16> {
+        let mut points: Vec<u16> = (self.benefits.iter())
+            .flat_map(|(_, growth)| match growth {
+                Growth::Curve(points) => points.iter().map(|&(x, _)| x).collect(),
+                Growth::Steps { at, .. } => at.clone(),
+            })
+            .collect();
+        points.sort_unstable();
+        points.dedup();
+        points
+    }
+
+    /// What value `value` gives: each benefit's curve read there.
+    pub fn benefit(&self, value: u16) -> Benefit {
+        let mut benefit = Benefit::default();
+        for (field, growth) in &self.benefits {
+            (FIELDS[usize::from(*field)].set)(&mut benefit, growth.at(value));
+        }
+        benefit
     }
 }
 
@@ -533,149 +555,252 @@ struct SkillSpec {
     grip: Option<Grip>,
     weapons: Option<Vec<String>>,
     curve: String,
-    to_hit: Option<Vec<i32>>,
-    damage: Option<Vec<i32>>,
-    parry: Option<Vec<i32>>,
-    shield: Option<Vec<i32>>,
-    threat: Option<Vec<i32>>,
-    crit: Option<Vec<i32>>,
-    speed: Option<Vec<i32>>,
-    reload: Option<Vec<i32>>,
-    ease_main: Option<Vec<i32>>,
-    ease_off: Option<Vec<i32>>,
-    bash: Option<Vec<i32>>,
-    ease_bash: Option<Vec<i32>>,
-    ease_slow: Option<Vec<i32>>,
-    ease_spell: Option<Vec<i32>>,
-    far_to_hit: Option<Vec<i32>>,
-    far_threat: Option<Vec<i32>>,
-    armour: Option<Vec<i32>>,
-    bonus: Option<Vec<i32>>,
-    cells: Option<Vec<i32>>,
-    sneak: Option<Vec<i32>>,
+    to_hit: Option<ListSpec>,
+    damage: Option<ListSpec>,
+    parry: Option<ListSpec>,
+    shield: Option<ListSpec>,
+    threat: Option<ListSpec>,
+    crit: Option<ListSpec>,
+    speed: Option<ListSpec>,
+    reload: Option<ListSpec>,
+    ease_main: Option<ListSpec>,
+    ease_off: Option<ListSpec>,
+    bash: Option<ListSpec>,
+    ease_bash: Option<ListSpec>,
+    ease_slow: Option<ListSpec>,
+    ease_spell: Option<ListSpec>,
+    far_to_hit: Option<ListSpec>,
+    far_threat: Option<ListSpec>,
+    armour: Option<ListSpec>,
+    bonus: Option<ListSpec>,
+    cells: Option<ListSpec>,
+    sneak: Option<ListSpec>,
     #[serde(default)]
     hidden: bool,
 }
 
-/// One benefit's steps as the file gives them: [`STEPS`] numbers, one per step 0 to
-/// [`LAST_STEP`] (value 0, 10, ..., 100).
-fn ranks(field: &str, given: &Option<Vec<i32>>) -> Result<[i32; STEPS], String> {
-    let Some(values) = given else {
-        return Ok([0; STEPS]);
-    };
-    values.clone().try_into().map_err(|v: Vec<i32>| {
-        format!(
-            "`{field}` needs {STEPS} numbers, one per value 0, 10, ..., 100, not {}",
-            v.len()
-        )
-    })
+/// One benefit as the file gives it: the 11-number shorthand, the points at value 0, 10, ...,
+/// 100, or `[value, amount]` pairs, the first at 0 (#2839).
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum ListSpec {
+    Shorthand(Vec<i32>),
+    Pairs(Vec<(u16, i32)>),
 }
 
-/// [`ranks`] of a benefit held in a `u8` (a percent, a roll, points): each 0 to 255.
-fn small_ranks(field: &str, given: &Option<Vec<i32>>) -> Result<[u8; STEPS], String> {
-    let values = ranks(field, given)?;
-    let mut small = [0; STEPS];
-    for (to, &v) in small.iter_mut().zip(&values) {
-        *to = u8::try_from(v).map_err(|_| format!("`{field}`: each step's number is 0 to 255"))?;
+impl ListSpec {
+    /// Its curve over value, checked: a shorthand of [`STEPS`] numbers; pairs as
+    /// [`Growth::curve`] asks; each amount 0 to 255 where the field is `small`.
+    fn growth(&self, field: &str, small: bool) -> Result<Growth, String> {
+        let points: Vec<(u16, i32)> = match self {
+            ListSpec::Shorthand(numbers) => {
+                if numbers.len() != STEPS {
+                    return Err(format!(
+                        "`{field}` needs {STEPS} numbers, one per value 0, 10, ..., 100, or \
+                         `[value, amount]` pairs, not {}",
+                        numbers.len()
+                    ));
+                }
+                (0..)
+                    .step_by(usize::from(STEP))
+                    .zip(numbers.iter().copied())
+                    .collect()
+            }
+            ListSpec::Pairs(pairs) => pairs.clone(),
+        };
+        // Read straight between points, so within the points' amounts.
+        if small && points.iter().any(|&(_, a)| u8::try_from(a).is_err()) {
+            return Err(format!("`{field}`: each step's number is 0 to 255"));
+        }
+        Growth::curve(points).map_err(|e| format!("`{field}`: a list of pairs {e}"))
     }
-    Ok(small)
 }
+
+/// A field of [`Benefit`]: its name in the file, whether it is held in a `u8` (a percent, a
+/// roll, points: 0 to 255), its list in a [`SkillSpec`], and how an amount is written into it.
+struct Field {
+    id: &'static str,
+    small: bool,
+    given: fn(&SkillSpec) -> &Option<ListSpec>,
+    set: fn(&mut Benefit, i32),
+}
+
+/// A `small` field's amount, which the loader keeps within 0 to 255.
+fn small(amount: i32) -> u8 {
+    u8::try_from(amount).unwrap_or_default()
+}
+
+/// Every field of [`Benefit`], in the order a skill's benefits are kept.
+const FIELDS: [Field; 20] = [
+    Field {
+        id: "to_hit",
+        small: false,
+        given: |s| &s.to_hit,
+        set: |b, a| b.to_hit = a,
+    },
+    Field {
+        id: "damage",
+        small: false,
+        given: |s| &s.damage,
+        set: |b, a| b.damage = a,
+    },
+    Field {
+        id: "parry",
+        small: false,
+        given: |s| &s.parry,
+        set: |b, a| b.parry = a,
+    },
+    Field {
+        id: "shield",
+        small: false,
+        given: |s| &s.shield,
+        set: |b, a| b.shield = a,
+    },
+    Field {
+        id: "threat",
+        small: true,
+        given: |s| &s.threat,
+        set: |b, a| b.threat = small(a),
+    },
+    Field {
+        id: "crit",
+        small: true,
+        given: |s| &s.crit,
+        set: |b, a| b.crit = small(a),
+    },
+    Field {
+        id: "speed",
+        small: true,
+        given: |s| &s.speed,
+        set: |b, a| b.speed = small(a),
+    },
+    Field {
+        id: "reload",
+        small: true,
+        given: |s| &s.reload,
+        set: |b, a| b.reload = small(a),
+    },
+    Field {
+        id: "ease_main",
+        small: true,
+        given: |s| &s.ease_main,
+        set: |b, a| b.ease_main = small(a),
+    },
+    Field {
+        id: "ease_off",
+        small: true,
+        given: |s| &s.ease_off,
+        set: |b, a| b.ease_off = small(a),
+    },
+    Field {
+        id: "bash",
+        small: true,
+        given: |s| &s.bash,
+        set: |b, a| b.bash = small(a),
+    },
+    Field {
+        id: "ease_bash",
+        small: true,
+        given: |s| &s.ease_bash,
+        set: |b, a| b.ease_bash = small(a),
+    },
+    Field {
+        id: "ease_slow",
+        small: true,
+        given: |s| &s.ease_slow,
+        set: |b, a| b.ease_slow = small(a),
+    },
+    Field {
+        id: "ease_spell",
+        small: true,
+        given: |s| &s.ease_spell,
+        set: |b, a| b.ease_spell = small(a),
+    },
+    Field {
+        id: "far_to_hit",
+        small: false,
+        given: |s| &s.far_to_hit,
+        set: |b, a| b.far_to_hit = a,
+    },
+    Field {
+        id: "far_threat",
+        small: true,
+        given: |s| &s.far_threat,
+        set: |b, a| b.far_threat = small(a),
+    },
+    Field {
+        id: "armour",
+        small: true,
+        given: |s| &s.armour,
+        set: |b, a| b.armour = small(a),
+    },
+    Field {
+        id: "bonus",
+        small: false,
+        given: |s| &s.bonus,
+        set: |b, a| b.bonus = a,
+    },
+    Field {
+        id: "cells",
+        small: false,
+        given: |s| &s.cells,
+        set: |b, a| b.cells = a,
+    },
+    Field {
+        id: "sneak",
+        small: true,
+        given: |s| &s.sneak,
+        set: |b, a| b.sneak = small(a),
+    },
+];
 
 impl SkillSpec {
-    /// The benefits per step of a skill of `role`; a benefit the role (a style: its grip) does
-    /// not use is refused.
-    fn benefits(&self, role: Role) -> Result<[Benefit; STEPS], String> {
-        let to_hit = ranks("to_hit", &self.to_hit)?;
-        let damage = ranks("damage", &self.damage)?;
-        let parry = ranks("parry", &self.parry)?;
-        let shield = ranks("shield", &self.shield)?;
-        let threat = small_ranks("threat", &self.threat)?;
-        let crit = small_ranks("crit", &self.crit)?;
-        let speed = small_ranks("speed", &self.speed)?;
-        let reload = small_ranks("reload", &self.reload)?;
-        let ease_main = small_ranks("ease_main", &self.ease_main)?;
-        let ease_off = small_ranks("ease_off", &self.ease_off)?;
-        let bash = small_ranks("bash", &self.bash)?;
-        let ease_bash = small_ranks("ease_bash", &self.ease_bash)?;
-        let ease_slow = small_ranks("ease_slow", &self.ease_slow)?;
-        let ease_spell = small_ranks("ease_spell", &self.ease_spell)?;
-        let far_to_hit = ranks("far_to_hit", &self.far_to_hit)?;
-        let far_threat = small_ranks("far_threat", &self.far_threat)?;
-        let armour = small_ranks("armour", &self.armour)?;
-        let spell_bonus = ranks("bonus", &self.bonus)?;
-        let cells = ranks("cells", &self.cells)?;
-        let sneak = small_ranks("sneak", &self.sneak)?;
+    /// The benefits of a skill of `role`, each given field's index in [`FIELDS`] and its curve;
+    /// a benefit the role (a style: its grip) does not use is refused.
+    fn benefits(&self, role: Role) -> Result<Vec<(u8, Growth)>, String> {
         let grip = self.grip;
         let is = |g: Grip| grip == Some(g);
         // A caster style never quickens a cast (a caster grip).
         let casts = grip.is_some_and(Grip::casts);
-        let unused = [
-            ("speed", &self.speed, !casts),
-            (
-                "parry",
-                &self.parry,
-                role == Role::Melee || grip.is_some_and(Grip::wields),
-            ),
-            (
-                "shield",
-                &self.shield,
-                is(Grip::WeaponAndShield) || is(Grip::TwoShields),
-            ),
-            (
-                "reload",
-                &self.reload,
-                role == Role::Launcher || is(Grip::Launcher),
-            ),
-            ("ease_main", &self.ease_main, is(Grip::TwoWeapons)),
-            ("ease_off", &self.ease_off, is(Grip::TwoWeapons)),
-            (
-                "bash",
-                &self.bash,
-                is(Grip::WeaponAndShield) || is(Grip::TwoShields),
-            ),
-            ("ease_bash", &self.ease_bash, is(Grip::TwoShields)),
-            ("ease_slow", &self.ease_slow, is(Grip::TwoShields)),
-            ("ease_spell", &self.ease_spell, is(Grip::TwoShields)),
-            ("far_to_hit", &self.far_to_hit, is(Grip::RangedSpell)),
-            ("far_threat", &self.far_threat, is(Grip::RangedSpell)),
-            ("armour", &self.armour, is(Grip::ArmouredSpell)),
+        let used = |field: &str| match field {
+            "speed" => !casts,
+            "parry" => role == Role::Melee || grip.is_some_and(Grip::wields),
+            "shield" | "bash" => is(Grip::WeaponAndShield) || is(Grip::TwoShields),
+            "reload" => role == Role::Launcher || is(Grip::Launcher),
+            "ease_main" | "ease_off" => is(Grip::TwoWeapons),
+            "ease_bash" | "ease_slow" | "ease_spell" => is(Grip::TwoShields),
+            "far_to_hit" | "far_threat" => is(Grip::RangedSpell),
+            "armour" => is(Grip::ArmouredSpell),
             // The caster styles: a ray's or a bolt's reach (Sniper), a touch's roll (Toucher).
-            ("bonus", &self.bonus, is(Grip::TouchSpell)),
-            ("cells", &self.cells, is(Grip::RangedSpell)),
+            "bonus" => is(Grip::TouchSpell),
+            "cells" => is(Grip::RangedSpell),
             // The attack's weapon skill steps the sneak multiplier, never its style.
-            ("sneak", &self.sneak, role != Role::Style),
-        ];
-        if let Some((field, ..)) = unused
-            .iter()
-            .find(|(_, given, used)| given.is_some() && !used)
-        {
-            return Err(match grip {
-                Some(grip) => format!("`{field}` does nothing for a style of grip `{}`", grip.id()),
-                None => format!("`{field}` does nothing for a skill of role `{}`", role.id()),
-            });
+            "sneak" => role != Role::Style,
+            _ => true,
+        };
+        let mut benefits = Vec::new();
+        for (i, field) in FIELDS.iter().enumerate() {
+            let Some(list) = (field.given)(self) else {
+                continue;
+            };
+            let growth = list.growth(field.id, field.small)?;
+            if !used(field.id) {
+                return Err(match grip {
+                    Some(grip) => format!(
+                        "`{}` does nothing for a style of grip `{}`",
+                        field.id,
+                        grip.id()
+                    ),
+                    None => format!(
+                        "`{}` does nothing for a skill of role `{}`",
+                        field.id,
+                        role.id()
+                    ),
+                });
+            }
+            benefits.push((i as u8, growth));
         }
-        Ok(std::array::from_fn(|r| Benefit {
-            to_hit: to_hit[r],
-            damage: damage[r],
-            parry: parry[r],
-            shield: shield[r],
-            threat: threat[r],
-            crit: crit[r],
-            speed: speed[r],
-            reload: reload[r],
-            ease_main: ease_main[r],
-            ease_off: ease_off[r],
-            bash: bash[r],
-            ease_bash: ease_bash[r],
-            ease_slow: ease_slow[r],
-            ease_spell: ease_spell[r],
-            far_to_hit: far_to_hit[r],
-            far_threat: far_threat[r],
-            armour: armour[r],
-            bonus: spell_bonus[r],
-            cells: cells[r],
-            sneak: sneak[r],
-        }))
+        Ok(benefits)
     }
 }
 
@@ -910,12 +1035,12 @@ impl WeaponSkillTable {
         &self.curves
     }
 
-    /// What value `value` of skill `id` gives: its step's benefits (`value / STEP`, the last
-    /// past 100).
+    /// What value `value` of skill `id` gives: each benefit's curve read there
+    /// ([`WeaponSkillDef::benefit`]).
     pub fn benefit(&self, id: WeaponSkillId, value: u16) -> Benefit {
         self.skills
             .get(usize::from(id.0))
-            .map_or_else(Benefit::default, |s| s.benefits[step(value)])
+            .map_or_else(Benefit::default, |s| s.benefit(value))
     }
 
     /// The marks skill `id` needs to go from `value`'s step to the next; `None` from value 100.
@@ -1350,9 +1475,46 @@ mod tests {
         assert_eq!(steps("short_blades"), [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1]);
         for (_, def) in table.ids() {
             if !matches!(def.id.as_str(), "daggers" | "short_blades") {
-                assert!(def.benefits.iter().all(|b| b.sneak == 0), "{}", def.id);
+                assert!((0..=100).all(|v| def.benefit(v).sneak == 0), "{}", def.id);
             }
         }
+    }
+
+    /// Skill scale slice 2 (#2839): a benefit list is a curve over value, straight between its
+    /// points and rounded down, so a list that jumps by more than 1 between the tens spreads
+    /// finer: great blades' damage 9 at 90 and 12 at 100 gives 10 at 94.
+    #[test]
+    fn great_blades_at_value_94_adds_damage_10() {
+        let text = include_str!("../../../../assets/data/weapon_skills.toml");
+        let table = parse(text).expect("valid");
+        let great = table.id("great_blades").expect("great_blades");
+        assert_eq!(table.benefit(great, 90).damage, 9);
+        assert_eq!(table.benefit(great, 94).damage, 10);
+        assert_eq!(table.benefit(great, 100).damage, 12);
+        // A list that rises by 1 keeps its step at the ten.
+        assert_eq!(table.benefit(great, 94).to_hit, 4);
+        assert_eq!(table.benefit(great, 79).threat, 0);
+        // Level after the last point.
+        assert_eq!(table.benefit(great, 400), table.benefit(great, 100));
+    }
+
+    /// Skill scale slice 2 (#2839): the pair form `[[value, amount], ...]` puts a step off the
+    /// tens: a `sneak` step at 25.
+    #[test]
+    fn a_pair_form_sneak_step_at_25() {
+        let text = format!(
+            "{MARKS}{}",
+            skill("a", "melee", "sneak = [[0, 0], [24, 0], [25, 1], [80, 2]]")
+        );
+        let table = parse(&text).expect("valid");
+        let a = table.id("a").expect("a");
+        let sneak = |v| table.benefit(a, v).sneak;
+        assert_eq!([sneak(0), sneak(24), sneak(25), sneak(79)], [0, 0, 1, 1]);
+        assert_eq!([sneak(80), sneak(999)], [2, 2]);
+        // Every other benefit is 0.
+        let b = table.benefit(a, 80);
+        assert_eq!(Benefit { sneak: 0, ..b }, Benefit::default());
+        assert_eq!(table.skill(a).points(), [0, 24, 25, 80]);
     }
 
     #[test]
@@ -1410,6 +1572,38 @@ mod tests {
                     )
                 ),
                 "`reload`: each step's number is 0 to 255",
+            ),
+            (
+                format!(
+                    "{MARKS}{}",
+                    skill("a", "launcher", "reload = [[0, 0], [50, 300]]")
+                ),
+                "`reload`: each step's number is 0 to 255",
+            ),
+            (
+                format!(
+                    "{MARKS}{}",
+                    skill("a", "melee", "to_hit = [[10, 1], [20, 2]]")
+                ),
+                "`to_hit`: a list of pairs needs at least two points, the first at value 0",
+            ),
+            (
+                format!("{MARKS}{}", skill("a", "melee", "to_hit = [[0, 1]]")),
+                "`to_hit`: a list of pairs needs at least two points, the first at value 0",
+            ),
+            (
+                format!(
+                    "{MARKS}{}",
+                    skill("a", "melee", "to_hit = [[0, 0], [30, 1], [30, 2]]")
+                ),
+                "`to_hit`: a list of pairs has values that must rise from point to point",
+            ),
+            (
+                format!(
+                    "{MARKS}{}",
+                    skill("a", "melee", "to_hit = [[0, 0], [30, 1, 2]]")
+                ),
+                "did not match any variant",
             ),
             (
                 MARKS.replace("attempt = 1", "attempt = 4294967295") + &ok,

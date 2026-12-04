@@ -242,9 +242,14 @@ fn penalty(p: i32) -> String {
     }
 }
 
-/// The values a benefit table has a row for: 10, 20, ..., 100 (each step of [`STEP`]).
-fn values() -> impl Iterator<Item = u16> {
-    (1..=10).map(|step| step * STEP)
+/// The values a benefit table of skill `id` has a row for: 10, 20, ..., 100 (each step of
+/// [`STEP`]), and any other value one of its curves has a point at (a pair off the tens).
+fn values(table: &WeaponSkillTable, id: WeaponSkillId) -> Vec<u16> {
+    let mut values: Vec<u16> = (1..=10).map(|step| step * STEP).collect();
+    values.extend(table.skill(id).points().into_iter().filter(|&v| v > 0));
+    values.sort_unstable();
+    values.dedup();
+    values
 }
 
 /// How many steps a need curve has (all curves have as many).
@@ -252,10 +257,11 @@ fn need_steps(curves: &std::collections::BTreeMap<String, [u32; 10]>) -> usize {
     curves.values().next().map_or(0, |need| need.len())
 }
 
-/// A table of values 10 to 100 of skill `id`: the [`COLUMNS`] it has, and for a style that eases
-/// the two-weapon penalties the penalty of each hand at each value.
+/// A table of values 10 to 100 of skill `id` ([`values`]): the [`COLUMNS`] it has, and for a
+/// style that eases the two-weapon penalties the penalty of each hand at each value.
 pub(super) fn rank_table(table: &WeaponSkillTable, id: WeaponSkillId) -> String {
-    let ranks: Vec<Benefit> = values().map(|v| table.benefit(id, v)).collect();
+    let values = values(table, id);
+    let ranks: Vec<Benefit> = values.iter().map(|&v| table.benefit(id, v)).collect();
     let mut columns: Vec<(&str, Vec<String>)> = (COLUMNS.iter())
         .filter(|(_, get, _)| ranks.iter().any(|b| get(b) != 0))
         .map(|(name, get, show)| {
@@ -313,7 +319,7 @@ pub(super) fn rank_table(table: &WeaponSkillTable, id: WeaponSkillId) -> String 
     out.push_str("\n|:---:|");
     out.push_str(&":---:|".repeat(columns.len()));
     out.push('\n');
-    for (r, value) in values().enumerate() {
+    for (r, value) in values.iter().enumerate() {
         let _ = write!(out, "| {value} |");
         for (_, cells) in &columns {
             let _ = write!(out, " {} |", cells[r]);
