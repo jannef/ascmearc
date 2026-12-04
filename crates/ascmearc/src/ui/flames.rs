@@ -27,7 +27,7 @@ use glam::{IVec2, UVec2, Vec2};
 const FLAME_KEY: u64 = 1 << 59;
 /// The flames' heat: around this, flickering by [`FLICKER`] either way.
 pub(super) const HEAT: f32 = 0.62;
-const FLICKER: f32 = 0.3;
+pub(super) const FLICKER: f32 = 0.3;
 
 /// The visible cells with flames, as last read: an index into `Content::effects` each.
 #[derive(Default)]

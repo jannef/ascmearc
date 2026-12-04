@@ -98,7 +98,7 @@ tier = "common"
 weight = 2
 text = "You ran errands for the wrong people, and learned which purses were worth the trouble and which lies would hold."
 when = { tags = ["poor"] }
-effects = [{ skill = { bluff = "1d4" } }, { alignment = -25 }]
+effects = [{ skill = { appraise = "1d4" } }, { alignment = -25 }]
 tags = ["light_fingers"]
 
 [[line]]

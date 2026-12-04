@@ -66,7 +66,7 @@
 #              its `>` goes down (the first's to the clearing's `<`); the traps, danger,
 #              population, loot, and chests as any level's. Refused beside it: the branch
 #              fields depth, below, bottom, endless, portal, and in the template or any row the
-#              level fields size, secret_doors, key, ores (nothing is mined: a tower has none),
+#              level fields size, secret_doors, key, ores (nothing is mined: a tower has none), walls,
 #              temperature, vaults, hidden, and a generator of any other kind
 #
 # Level fields ([dungeon.level], and each optional in a [[dungeon.levels]] row):
@@ -104,6 +104,12 @@
 #   ores       the only ores (metal ids, each with an ore row in data/mining.toml) its walls give
 #              a miner; `[]` none; stone and gems are found anyway (default:
 #              every ore of the table)
+#   walls      a wall terrain nothing breaks (solid, opaque, with no hardness and no burn:
+#              "adamant") the floor is built with in place of the generators' wall; such a
+#              floor has no veins and no sealed rooms (refused beside `ores`, or beside a
+#              favoured sealed room; default none). Refused in a tower
+#   no_teleport  true: every teleport that starts or would end on the floor fails, said, and
+#              no teleport trap is laid there; the player is told on arrival (default false)
 #   loot       [fewest, most] items of loot on the floor of each level, rolled at the floor's
 #              item level (its danger) (default none)
 #   purse      its floor's coins and loose gems, one purse a level rolled after the floor

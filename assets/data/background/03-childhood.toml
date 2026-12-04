@@ -80,7 +80,7 @@ tier = "common"
 weight = 3
 text = "You learned the house's games young: whom to bow to, whom to watch, and whom never to turn your back on."
 when = { race = ["drow"] }
-effects = [{ skill = { bluff = "2d4" } }]
+effects = [{ skill = { spot = "2d4" } }]
 tags = ["schemer"]
 
 [[line]]

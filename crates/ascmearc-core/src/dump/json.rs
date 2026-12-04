@@ -356,6 +356,8 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
             "turn": e.turn,
             "time": e.time.to_string(),
             "place": crate::messages::english_arg(content, &e.place, crate::lang::LABEL_FORM),
+            // The epilogue's lines by id (its text in `epilogue`).
+            "told": e.told.iter().map(|t| t.id()).collect::<Vec<_>>(),
         })),
         // The ending offered where the player stands, or null: what `depart` would take.
         "departure": view.departure().map(|e| json!({
@@ -370,6 +372,8 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
     };
     out.as_object_mut().expect("an object").extend(rest);
     out["leavings"] = json!(leavings);
+    // The epilogue told as the run ended by an ending, beside `story` (empty before one).
+    out["epilogue"] = json!(epilogue_json(world));
     // The guilds they belong to and their ranks (left out before joining one).
     let guilds = view.own_guilds();
     if !guilds.is_empty() {

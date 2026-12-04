@@ -45,7 +45,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Names show the notable parts (gems, precious metals): "ruby-pommelled long sword", "gold and ruby amulet".
 - A material's properties are measured against steel's: weight, weapon and armour modifiers, worth, how often it is found, how hard it is to work, how well it holds magic, and how it stands up to acid, rust, and fire. A proof material is never damaged.
 - Uniques, items of proof, and objects a quest asks for are never damaged.
-- An object a quest asks for is never lost while the quest stands: nothing takes it, it never rots away, and the player never sells, throws, shoots, or hands it over (they are told they keep it). Dropped, it lies there to be picked up again.
+- An object a quest asks for is never lost while the quest stands: nothing takes it, it never rots away (in the pack or dropped), and the player never sells, throws, shoots, hands it over, or uses it up in crafting (they are told they keep it). Dropped, it lies there to be picked up again.
 - An item may be made of another material from its part's list. That changes its weight, combat numbers, Protection, worth, colour, and name. The base material dominates; another is rare, weighted by how well it suits the item. A faction may favour materials for its gear.
 - Shop stock is always of its base material. A hand-made level keeps its legend's gear as written unless a placement names a material.
 - Gems are materials. A loose gem has a size and a cut that set its worth. A gem set in an item adds only worth, no rules effect.
@@ -82,8 +82,9 @@ Part of the design document; the index is [`specification.md`](../specification.
 - **A save is pinned to the game version that wrote it.** It is never migrated, and no old ids are mapped. The owner: "we do not need to preserve saves". Another version's save is listed but cannot be continued.
 - A save that cannot be read is kept aside, never deleted.
 - **Permadeath**: on death the character's save is deleted, and a run that has ended is never saved again by any trigger.
-- An ending ends the run as death does: the run is over, nothing more is done in it, and it is never saved again.
-- The graveyard records every dead character, appended at death. It is the one file not pinned to the version: it is read leniently and never rewritten.
+- An ending ends the run as death does: the run is over, nothing more is done in it, its save is deleted, and it is never saved again. Leaving asks first; the end screen says how it ended, and there is no going on.
+- The graveyard records every dead character, appended at death, and every character who left by an ending, appended as they leave. The departed are recorded, never buried; the Graveyard screen lists those whose ending was a loss among the dead, and not the winners.
+- The graveyard file is the one file not pinned to the version: it is read leniently and never rewritten.
 - Statues and graves in the world are named from the graveyard.
 - Replays are not pinned: they play in any version, and their per-turn state hashes are the check.
 - Files go to an explicit folder, else a portable folder beside the game, else the platform's standard folders. The web build keeps the same bytes in browser storage.

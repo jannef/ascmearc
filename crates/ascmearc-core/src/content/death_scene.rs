@@ -96,6 +96,9 @@ pub struct DeathScene {
     /// A burning cell's glyph, hot to cooling.
     pub flame: Vec<Rgb>,
     pub flame_glyphs: String,
+    /// How many flames' dabs to a dab of the paper (1 to 4, on average): past 1, dabs that
+    /// show only as flames, between the others (#2606).
+    pub flame_dabs: f32,
     /// A burning cell's glow (1: the most a cell glows).
     pub glow: f32,
     /// The light a burning cell throws on the paper about it.
@@ -169,6 +172,7 @@ pub(super) fn check(
     c.within("death.smoulder", death.smoulder, 0.0, 1.0)?;
     c.colors("death.flame", &death.flame, 4)?;
     c.glyphs("death.flame_glyphs", &death.flame_glyphs, 16)?;
+    c.within("death.flame_dabs", death.flame_dabs, 1.0, 4.0)?;
     c.within("death.glow", death.glow, 0.0, 1.0)?;
     c.within("death.embers_share", death.embers_share, 0.0, 1.0)?;
     death.embers = c.kind(content, &death.embers_name)?;

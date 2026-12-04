@@ -17,6 +17,7 @@ use super::level::Place;
 use super::unique::UNIQUE;
 use super::{Content, ContentError, ErrandDef};
 use crate::geom::Pos;
+use crate::lang::Phrase;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -52,6 +53,9 @@ pub struct EndingDef {
     /// The named place it is at (a legend's `name`), and the cell it names.
     pub at: String,
     pub pos: Pos,
+    /// The place's name as a word (`place:<key>`, `place_word::of_place`): what the dialog
+    /// before leaving is titled, in the language shown.
+    pub place: Phrase,
     /// Its name ("The road home").
     pub title: String,
     /// What the player is asked before leaving.
@@ -72,6 +76,12 @@ impl EndingDef {
     /// Whether it has no condition, so it is met whenever the player stands at its place.
     pub fn unconditional(&self) -> bool {
         self.carries.is_none() && self.slain.is_empty() && self.lives.is_empty()
+    }
+
+    /// The line of data of one of its words (`title`, `ask`, `coda`, `record`), said in the
+    /// language shown: `ending:<id>.<field>` (`data_line::ending`).
+    pub fn line(&self, field: &str) -> String {
+        super::data_line::ending(&self.id, field)
     }
 }
 
@@ -191,7 +201,7 @@ fn resolve(
     let named: Vec<(&Pos, &Place)> = (template.places.iter())
         .filter(|(_, p)| p.name == spec.at)
         .collect();
-    let [(&pos, _)] = named[..] else {
+    let [(&pos, place)] = named[..] else {
         return Err(format!(
             "`at`: level `{}` has {} places named `{}`, not one",
             spec.level,
@@ -237,6 +247,7 @@ fn resolve(
         level: spec.level,
         at: spec.at,
         pos,
+        place: super::place_word::of_place(place),
         title: spec.title,
         ask: spec.ask,
         coda: spec.coda,

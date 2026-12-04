@@ -220,6 +220,10 @@ impl World {
             return false;
         };
         let player = self.state.player;
+        // Where teleports fail, it is refused, said, with nothing spent (`fixtures/seal.rs`).
+        if self.teleport_barred(player) {
+            return false;
+        }
         let here = self.player_pos();
         let cells = self.blink_cells(here, i32::from(blink.cells));
         if cells.is_empty() {

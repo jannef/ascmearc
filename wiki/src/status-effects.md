@@ -197,6 +197,12 @@ mode). A sleeper does nothing at all and has seen no one, so a
 blow on it is always a [sneak attack](sneak-attacks.md). Time never wakes it. A loud
 enough noise does, as does any harm or a waking neighbour's cry.
 
+You can fall asleep too: when your own sleep spell turns back on you, when a cloud of sleep
+catches you, or when a night hag or a ghost lord casts [Slumber](magic.md#spell-slumber) on you
+(`You fall asleep.`). You are as helpless as any sleeper. You can still take one action, but
+then you sleep on for **3 more turns**, as long as 3 waits, before you wake (`You wake up.`). Any harm wakes you at once, and you get back the turns
+you had not yet slept.
+
 ## Silenced
 
 A [silent vault](special-rooms.md#room-silent) swallows every sound. While you stand in one, and

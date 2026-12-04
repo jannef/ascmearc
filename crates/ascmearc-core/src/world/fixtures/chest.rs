@@ -10,16 +10,19 @@
 //! - **Kicking** a shut chest (`kick:DIR`, priced as a door kick, banging as one): one gameplay
 //!   draw, `1d(sturdiness) ≤ Strength` + athletics + Lockbreaker's `door_kick` + Hobnailed's
 //!   (`World::kick_force`), against its band's sturdiness. It holds ("You kick the coffer. It holds.") or bursts apart: smashed,
-//!   each stack inside destroyed with `[smash] destroyed` percent (Lockbreaker's cut), coins and
-//!   loose gems spared, the rest spilled on its cell.
+//!   each stack inside destroyed with `[smash] destroyed` percent (Lockbreaker's cut), coins,
+//!   loose gems, and what no harm reaches spared (`World::item_protected`, and adamantium), the
+//!   rest spilled on its cell.
 //! - **A blast** (`World::blast`) reaching a shut chest whose band's hardness is below it blows
-//!   it apart: every stack is rolled at the same percent, nothing spared. Its trap, if any, is
-//!   dropped with the lid and springs at no one (a trap needs a victim).
+//!   it apart: every stack is rolled at the same percent, nothing spared but what no harm
+//!   reaches. Its trap, if any, is dropped with the lid and springs at no one (a trap needs a
+//!   victim).
 //! - **Trapped chests**: a trap on a shut chest (any trap a door may have) goes off at whoever
 //!   opens it (with a key, without, or after Pick lock), smashes it with a kick that breaks it
 //!   (a kick that holds springs nothing), or fails badly to disarm it ([`World::spring_trap`],
 //!   aimed from the chest: a shot out of the box itself). A burst goes off inside the box and
-//!   blows it apart, nothing spared, however it was sprung; the other traps leave it as it was.
+//!   blows it apart, sparing only what a blast spares, however it was sprung; the other traps
+//!   leave it as it was.
 //!
 //! A chest's entry stays on its cell once it is open or broken (empty), so it is still named by
 //! its band; nothing closes it again.
@@ -30,6 +33,7 @@ use crate::content::ActionKind;
 use crate::door::kick_breaks;
 use crate::geom::Pos;
 use crate::lang::{Msg, Phrase};
+use crate::magic::worked::{proof, protected};
 use crate::msg;
 use crate::noise::Act;
 use crate::object::{Stack, add_to_pile};
@@ -179,9 +183,9 @@ impl World {
 
     /// The shut chest at `p` breaks open `how`: each stack it holds is destroyed with `[smash]
     /// destroyed` percent (a smash spares coins and loose gems, and Lockbreaker cuts the
-    /// chance; a blast spares nothing), the rest spills on its cell, and the terrain becomes the
-    /// smashed chest. It is said (a kicked chest always, a blast's if the player sees it), then
-    /// what broke and what is left.
+    /// chance; a blast spares neither; neither destroys a protected item or adamantium), the
+    /// rest spills on its cell, and the terrain becomes the smashed chest. It is said (a kicked
+    /// chest always, a blast's if the player sees it), then what broke and what is left.
     pub(in crate::world) fn break_chest(&mut self, p: Pos, how: Breaking, events: &mut Vec<Event>) {
         let chest = self.chest_phrase(p);
         let seen = how == Breaking::Smashed || self.perception.is_visible(p);
@@ -201,9 +205,13 @@ impl World {
             let class = content.item_class(content.object(s.object).class);
             class.id == "coins" || class.id == "gems"
         };
+        // What no harm reaches is never destroyed (`item_damage.rs`: a unique, of Proof, a
+        // quest's, so the victory stays reachable, #2674; and adamantium, as ruin spares it).
+        let quest = self.quest_objects();
+        let unharmed = |s: &Stack| protected(&content, &quest, s) || proof(&content, s);
         let percent = percent.clamp(0, 100) as u32;
         let mut rng = draw!(self, "chest/destroyed/{},{}", p.x, p.y);
-        let (kept, lost) = destroyed(holds, how, percent, spared, &mut rng);
+        let (kept, lost) = destroyed(holds, how, percent, (spared, unharmed), &mut rng);
         if let Some(smashed) = self.content.chest_terrain(ChestState::Smashed) {
             self.set_terrain(p, smashed);
         }

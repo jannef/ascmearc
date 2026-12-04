@@ -10,7 +10,8 @@
 //!   ([`World::rig_refusal`]: not walkable floor, someone seen there, a known trap, a chest, a
 //!   door, stairs, a shop's floor, water, ice, the glowing fungus), a tripwire with no wall near
 //!   ([`RigDef::wall`]: a shot comes from a slit in the nearest wall, `trap.rs`), and what the
-//!   rig takes not carried ([`lack`]).
+//!   rig takes not carried ([`lack`]), or a quest's object ("You keep 20 arrows for a quest.",
+//!   `untakeable.rs`).
 //! - **The work**: the rig's `seconds` (Quick hands' share of them, `mastery::craft_seconds`;
 //!   the rig list shows the same), in turns of the `craft` action ([`World::work`], as a
 //!   temper): a creature coming into view, a message, or a blow stops it, and then nothing is
@@ -360,8 +361,15 @@ impl World {
             self.say(msg::crafting::NO_WALL_NEAR);
             return Spent::Nothing;
         }
-        if let Err(why) = inputs(self.state.player(), &content, def) {
-            self.say(why.refusal());
+        let spent = match inputs(self.state.player(), &content, def) {
+            Ok(inputs) => inputs.spent,
+            Err(why) => {
+                self.say(why.refusal());
+                return Spent::Nothing;
+            }
+        };
+        // A quest's object is never used up (`untakeable.rs`): "You keep … for a quest."
+        if spent.is_some_and(|(item, _)| self.keeps_for_quest(item)) {
             return Spent::Nothing;
         }
         let name = content.rig_phrase(&def.id);

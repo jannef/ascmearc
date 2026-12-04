@@ -142,16 +142,18 @@ fn the_player_is_unaware_of_what_they_have_not_seen_lately() {
 #[test]
 fn a_creature_is_unaware_of_what_its_eyes_miss() {
     let mut w = world(120, Rules::Shipped);
+    // Every goblin has noticed the player: only its eyes decide (`notice.rs`).
+    crate::test_support::noticed(&mut w);
     let player = w.state.player;
     assert!(w.unaware(goblin(&w, 8), player), "the wall between");
     assert!(
         !w.unaware(goblin(&w, 2), player),
         "beside them in the light"
     );
-    // Hunting someone, it is aware whatever it sees.
+    // Hunting the player, it is unaware of them all the same while it does not see them (#2656).
     let far = goblin(&w, 8);
     w.state.actors.get_mut(&far).expect("goblin").mind.last_seen = Some(Pos::new(1, 2));
-    assert!(!w.unaware(far, player));
+    assert!(w.unaware(far, player));
 }
 
 #[test]
@@ -412,6 +414,8 @@ fn no_draws_while_nothing_is_unaware() {
     let actions = parse_actions("move:E*6 wait*4").expect("actions");
     let mut with = world(120, Rules::Shipped);
     let mut without = world(120, Rules::Without);
+    // Noticed already, nobody makes a noticing check (`notice.rs`).
+    crate::test_support::noticed(&mut with);
     for action in &actions {
         with.apply(action);
         without.apply(action);
@@ -429,6 +433,7 @@ fn no_draws_while_nothing_is_unaware() {
     let mut state = with.state.clone();
     for actor in state.actors.values_mut() {
         actor.mind.noticed = None;
+        actor.noticed.clear();
     }
     assert_eq!(state.hash(), without.state.hash());
 }
@@ -568,7 +573,8 @@ fn stalkers_eye_tells_who_is_unaware_and_nothing_leaks_without_it() {
     };
     let mut w = world(120, Rules::Shipped);
     let id = goblin(&w, 2);
-    // Beside the player in the light, it sees them.
+    crate::test_support::noticed(&mut w);
+    // Beside the player in the light, having noticed them, it sees them.
     w.player_mut().talents.take("stalkers_eye", None);
     assert!(!unaware(&mut w, id));
     // Asleep, it has noticed no one.

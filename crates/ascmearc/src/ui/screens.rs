@@ -40,6 +40,7 @@ use super::death_screen::DeathScreen;
 use super::describe_screen::DescribeScreen;
 use super::dialog_screen::{Dialog, DialogScreen};
 use super::dialogue_screen::{DialogueScreen, last_talk};
+use super::ending_screen::EndingScreen;
 use super::equipment_screen::{EquipmentScreen, ItemScreen};
 use super::files_screen::FilesScreen;
 use super::graveyard_screen::GraveyardScreen;
@@ -225,6 +226,10 @@ pub enum ScreenName {
     /// dies, so it is no `--screen`.
     #[value(skip)]
     Death,
+    /// The run is over by an ending (victory or loss): its heading, title, and the epitaph's
+    /// facts. It opens by itself when the player leaves by one, so it is no `--screen`.
+    #[value(skip)]
+    Ending,
     /// A level's choices: skill rolls, then talents. It opens by itself while any are due and
     /// cannot be left until they are made, so it is no `--screen` (a replay that ends with a
     /// choice due opens it).
@@ -340,6 +345,9 @@ struct Launch {
     /// experienced first; only read for the screens that show them (the main menu offers the
     /// Graveyard with any, the Characters screen counts them).
     fallen: Vec<graveyard::Fallen>,
+    /// The departed whose ending was a loss (`graveyard::losses`), the most recent first,
+    /// which the Graveyard lists among the fallen; read as the fallen are.
+    departed: Vec<graveyard::Departed>,
     /// A developer build or `--dev`: the developer keys work (the controls and the help list
     /// them), and New run has a seed field.
     dev: bool,
@@ -403,6 +411,7 @@ enum Screen {
     CraftPick(CraftPickScreen),
     Dialogue(DialogueScreen),
     Death(DeathScreen),
+    Ending(EndingScreen),
     LevelUp(LevelUpScreen),
     /// The dialog.
     Dialog(DialogScreen),
@@ -445,7 +454,8 @@ impl Screen {
                     .find(|c| c.playable())
                     .map(|c| c.name().to_string());
                 let saved = !launch.characters.is_empty();
-                Screen::Menu(MainMenu::main(last, saved).graveyard(!launch.fallen.is_empty()))
+                let listed = !(launch.fallen.is_empty() && launch.departed.is_empty());
+                Screen::Menu(MainMenu::main(last, saved).graveyard(listed))
             }
             ScreenName::Characters => {
                 let campaigns = content.campaigns().len() > 1;
@@ -455,7 +465,8 @@ impl Screen {
                 Screen::Characters(screen.died(died))
             }
             ScreenName::Graveyard => {
-                Screen::Graveyard(GraveyardScreen::new(&launch.fallen, content))
+                let (fallen, departed) = (&launch.fallen, &launch.departed);
+                Screen::Graveyard(GraveyardScreen::new(fallen, departed, content))
             }
             ScreenName::Credits => Screen::Credits(CreditsScreen::new()),
             ScreenName::Pause => Screen::Menu(MainMenu::pause(run.map(Almanac::of))),
@@ -516,6 +527,7 @@ impl Screen {
             }
             ScreenName::Dialogue => Screen::Dialogue(DialogueScreen::new(talk, run)),
             ScreenName::Death => Screen::Death(DeathScreen::new(run)),
+            ScreenName::Ending => Screen::Ending(EndingScreen::new(run)),
             ScreenName::LevelUp => Screen::LevelUp(LevelUpScreen::new(run)),
             ScreenName::Dialog => Screen::Dialog(DialogScreen::new(quit_dialog(run.is_some()))),
             // Every other name is an item list's, one entry of its table (`ObjectList::spec`).
@@ -585,6 +597,7 @@ dispatch!(
     CraftPick,
     Dialogue,
     Death,
+    Ending,
     LevelUp,
     Dialog,
 );
@@ -877,6 +890,12 @@ impl ScreenStack {
         (self.screens.iter()).any(|s| matches!(s, Screen::Death(_)))
     }
 
+    /// Whether a screen of the run's end is open: the death screen or the end screen (no
+    /// message line or status bar behind it, the panel frosted).
+    pub(crate) fn shows_end(&self) -> bool {
+        (self.screens.iter()).any(|s| matches!(s, Screen::Death(_) | Screen::Ending(_)))
+    }
+
     /// Whether a dialog that must be answered is open (an overworld encounter's).
     pub(super) fn asks_required(&self) -> bool {
         (self.screens.iter()).any(|s| matches!(s, Screen::Dialog(d) if d.must_answer()))
@@ -953,11 +972,12 @@ impl<'a> Screens<'a> {
             ScreenName::Main | ScreenName::Characters => self.store.characters(),
             _ => Vec::new(),
         };
-        let fallen = match name {
-            ScreenName::Main | ScreenName::Characters | ScreenName::Graveyard => {
-                graveyard::by_experience(self.graveyard.read())
-            }
-            _ => Vec::new(),
+        let (fallen, departed) = match name {
+            ScreenName::Main | ScreenName::Characters | ScreenName::Graveyard => (
+                graveyard::by_experience(self.graveyard.read()),
+                graveyard::losses(self.graveyard.read_departed(), &self.content.0),
+            ),
+            _ => (Vec::new(), Vec::new()),
         };
         #[cfg(not(target_arch = "wasm32"))]
         let mods = match name {
@@ -969,6 +989,7 @@ impl<'a> Screens<'a> {
         let launch = Launch {
             characters,
             fallen,
+            departed,
             dev: dev_keys(self.args),
             keymap: self.settings.keymap(),
             mods,
@@ -1185,13 +1206,47 @@ pub(crate) fn on_death(screens: &mut Screens, watch: &mut Seen) {
     }
 }
 
+/// When the run has ended by an ending (`World::ending`, docs/design/first-victory.md §5.4): as
+/// on death, that character's save, summary, and snapshot are deleted, and no other
+/// character's; the character goes into the graveyard as one departed (`graveyard.rs`'s
+/// `[[departed]]`, never buried); and the end screen opens over the run as it ended, in place of
+/// whatever screen was open. Once. There is no "keep playing".
+pub(crate) fn on_ending(screens: &mut Screens, watch: &mut Seen) {
+    let Some(game) = screens.game() else { return };
+    let run_changed = watch.changed(game.revision());
+    if !run_changed || game.world.ending().is_none() || screens.stack.shows_end() {
+        return;
+    }
+    if let Err(e) = screens.store.delete_character(&game.save_id) {
+        tracing::warn!("{e}");
+    }
+    let content = game.world.content();
+    let recorded = graveyard::Departed::of_ending(&game.world, crate::save::now());
+    let remembered = match recorded {
+        Some(departed) => {
+            let written = screens.graveyard.remember_departed(&departed);
+            // Only a loss is listed in the Graveyard; a victory is kept for its own gallery.
+            written.unwrap_or_else(|e| {
+                tracing::warn!("{e}");
+                false
+            }) && departed.loss(content)
+        }
+        None => false,
+    };
+    screens.stack.clear();
+    screens.open(ScreenName::Ending);
+    if let Some(Screen::Ending(end)) = screens.stack.screens.last_mut() {
+        end.remembered = remembered;
+    }
+}
+
 /// When a level's choices are due (a level just came, or a run was resumed with them due): the
 /// level-up screen opens on top, afresh on what is left (its choices close it to be applied).
 /// Nothing is banked, so it opens whenever choices are due; the death screen wins.
 pub(crate) fn on_level_up(screens: &mut Screens, watch: &mut Seen) {
     let Some(game) = screens.game() else { return };
     let run_changed = watch.changed(game.revision());
-    if !run_changed || game.world.run_over() || screens.stack.shows_death() {
+    if !run_changed || game.world.run_over() || screens.stack.shows_end() {
         return;
     }
     if game.world.due().is_none() {
@@ -1348,6 +1403,7 @@ mod tests {
             let launch = Launch {
                 characters: has_save.then_some(saved).into_iter().collect(),
                 fallen: Vec::new(),
+                departed: Vec::new(),
                 dev: true,
                 keymap: KeymapFile::Nowhere,
                 mods: (None, Vec::new()),
@@ -2538,11 +2594,11 @@ mod tests {
     #[test]
     fn picking_a_lock_acts_at_once_on_the_one_door_beside() {
         let mode = |app: &App| *app.mode();
-        // Below the hall's door, the showcase's thief (trained in Open lock): `a` `f` (Pick
-        // lock, after their birth sign's stare, Exploit, Bede, Disarm, and Listen) picks it at
-        // once, with no prompt (#1327).
+        // Below the hall's door, the showcase's thief (trained in Open lock): `a` `e` (Pick
+        // lock, after their birth sign's stare, Exploit, Bede, and Disarm) picks it at once,
+        // with no prompt (#1327).
         let mut app = thief_after("move:N*3");
-        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyF, "f")]);
+        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyE, "e")]);
         assert!(names(&app).is_empty());
         assert_eq!(mode(&app), InputMode::Normal);
         assert_eq!(actions(&app), [Action::PickLock(Dir::N)]);
@@ -2858,6 +2914,76 @@ mod tests {
         assert!(!app.client.run().is_some());
         assert_eq!(names(&app), [ScreenName::Main]);
         assert_eq!(saved(&store), ["tamsin-1"]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn leaving_by_an_ending_asks_deletes_the_save_records_the_departed_and_ends_the_run() {
+        let content = content();
+        let dir = std::env::temp_dir().join(format!("ascmearc-ending-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let args = Args::parse_from(["ascmearc", "--save-dir", dir.to_str().expect("utf-8")]);
+        let store = SaveStore::from_args(&args);
+        let graves = crate::graveyard::GraveyardStore::at(dir.join("config"));
+        std::fs::create_dir_all(dir.join("config")).expect("config");
+        let saved = |store: &SaveStore| -> Vec<String> {
+            store.characters().into_iter().map(|c| c.id).collect()
+        };
+        // The quarry's player walks onto the cart road, the showcase's ending place.
+        let mut world = ascmearc_core::World::new(content.clone(), "quarry", None).expect("run");
+        for action in ascmearc_core::action::parse_actions("move:W move:W*4").expect("actions") {
+            world.apply(&action);
+        }
+        assert!(world.perception().departure().is_some());
+        store.save_run("bram-1", &world).expect("saved");
+        let game = Game::from_world(world, "bram-1".into());
+        let client = Client::for_test(&args, content.clone(), Some(game))
+            .with_saves(store.clone())
+            .with_graveyard(graves.clone());
+        let mut app = App::new(client);
+        // The frame's actions applied while the run lasts (Enter leaves it).
+        fn apply_while_run(client: &mut Client) {
+            if client.run().is_some() {
+                apply_each(client);
+            }
+        }
+        app.then.push(apply_while_run);
+        app.then.push(Client::on_ending);
+        // `<` asks first, in the one dialog; Esc stays, and nothing was sent.
+        frame(&mut app, &[(KeyCode::Comma, "<")]);
+        assert_eq!(names(&app), [ScreenName::Dialog]);
+        frame(&mut app, &[ESC]);
+        assert!(names(&app).is_empty());
+        assert!(actions(&app).is_empty());
+        assert!(!app.game().world.run_over());
+        // `<` again, and `y` leaves: the run is over, its save gone, the end screen open.
+        frame(&mut app, &[(KeyCode::Comma, "<")]);
+        frame(&mut app, &[(KeyCode::KeyY, "y")]);
+        assert_eq!(actions(&app), [Action::Depart]);
+        assert_eq!(names(&app), [ScreenName::Ending]);
+        assert!(saved(&store).is_empty(), "the character's save is deleted");
+        // Saving the ended run again writes nothing: it deletes instead.
+        store
+            .save_run("bram-1", &app.game().world)
+            .expect("nothing to save");
+        assert!(saved(&store).is_empty(), "an ended run is never written");
+        // The graveyard keeps one departed, a loss, and none of the fallen.
+        let text = std::fs::read_to_string(dir.join("config").join(crate::graveyard::FILE_NAME))
+            .expect("the graveyard");
+        let departed = crate::graveyard::parse_departed(&text);
+        assert_eq!(departed.len(), 1, "{text}");
+        assert_eq!(departed[0].ending, "the_cart_road");
+        assert!(departed[0].loss(&content));
+        assert!(
+            crate::graveyard::parse(&text).is_empty(),
+            "never buried: {text}"
+        );
+        // It takes every key; gameplay sees none; Enter leaves for the main menu.
+        frame(&mut app, &[WAIT, HELP]);
+        assert_eq!(names(&app), [ScreenName::Ending]);
+        frame(&mut app, &[ENTER]);
+        assert!(app.client.run().is_none());
+        assert_eq!(names(&app), [ScreenName::Main]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

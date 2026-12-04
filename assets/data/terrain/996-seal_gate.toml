@@ -1,0 +1,13 @@
+# A seal gate, shut (`world/fixtures/seal.rs`, docs/dev/doors.md "Seal gates"): a grille the
+# player sees through, opened for good by striking a seal-stone of its mark (data/seals.toml) or
+# by walking into it from its inner side. No door: nothing kicks, picks, or knocks it open; no
+# `hardness`: nothing digs or blasts it. Drawn in its mark's colour. (After the air, so the ids
+# before stay put.)
+[[terrain]]
+id = "seal_gate"
+name = "seal gate"
+description = "A grille of black iron bars set deep in the stone above and below. It has no lock, no hinge, and no handle."
+glyph = "║"
+fg = "#8c8c94"
+ground = "floor"
+walkable = false

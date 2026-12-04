@@ -216,3 +216,27 @@ fn a_run_records_and_replays() {
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
 }
+
+/// A ring of corridor with no way off it: the run goes round once and stops where it comes back
+/// to a cell it has run over (#2674), never on for ever.
+#[test]
+fn a_run_round_a_ring_stops_where_it_began() {
+    let mut w = world(
+        "\
+#######
+#@....#
+#.###.#
+#.###.#
+#.....#
+#######
+",
+    );
+    let turn = w.state.turn;
+    run(&mut w, Dir::E);
+    assert_eq!(
+        w.player_pos(),
+        Pos::new(1, 1),
+        "round once, back at the start"
+    );
+    assert_eq!(w.state.turn - turn, 14, "the ring's fourteen steps");
+}

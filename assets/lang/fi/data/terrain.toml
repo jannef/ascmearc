@@ -3,6 +3,9 @@
 [acid_pit]
 description = { text = "Kivi on syöpynyt täyteen pieniä kuoppia, ja se haisee happamalta.", of = "46d41b" }
 
+[adamant]
+description = { text = "Tummaa, tiivissyistä kiveä ilman saumaa tai halkeamaa. Mikään työkalu ei ole siihen jälkeä jättänyt.", of = "710972" }
+
 [anvil]
 description = { text = "Vanha alasin, pinta kuoppainen ja tumma, vasara kahlittuna sen viereen. Ahjo sen takana on ollut kylmänä vuosia, mutta rauta soi yhä lyötäessä.", of = "13aa87" }
 
@@ -68,6 +71,12 @@ description = { text = "Paljaita sienenvarsia, joista hehkuvat lakit on poimittu
 
 [portative_organ]
 description = { text = "Pienet urut, tinapillit tammiarkun päällä, palkeet takana ja rivi kuluneita koskettimia edessä.", of = "016fd3" }
+
+[seal_gate]
+description = { text = "Mustista rautatangoista taottu ristikko, upotettu syvälle kiveen ylhäällä ja alhaalla. Siinä ei ole lukkoa, saranaa eikä kahvaa.", of = "b5ca7d" }
+
+[seal_stone]
+description = { text = "Vyötärön korkuinen sileä kivilohkare, jonka kylkeen on hakattu syvä merkki.", of = "178483" }
 
 [shelves]
 description = { text = "Hyllyjä täynnä lahoavia kääröjä, notkollaan vanhan kirjoituksen painosta. Suurin osa on murentunut tomuksi; jotain voi vielä lukea.", of = "3f0fc3" }

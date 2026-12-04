@@ -139,7 +139,7 @@ abilities menu opens `ui/rig_screen.rs` (`ScreenName::Rig`, `--screen rig`; rows
 the direction prompt, whose answer sends `rig:ID:DIR`. The rules: `World::start_rig` (refusals,
 no time: the ability, the rig, a direction, the overworld, afloat, `World::rig_refusal` on the
 cell as the player knows it, the wall in a straight line within `wall` cells, the inputs by
-`rig::lack`) → `Spent::Rig(Rigging)` → `World::rig` (`keep_at` in `craft` turns, the last cut
+`rig::lack`, a quest's object among them by `World::keeps_for_quest`, #2739) → `Spent::Rig(Rigging)` → `World::rig` (`keep_at` in `craft` turns, the last cut
 to the rig's time) → `World::rigged` (a hidden trap there is found, someone there blocks, the
 inputs found again, `combat::roll_natural` + `World::craft_check(stat, skill)` (the stat's
 modifier, `VigourMods::check(stat)`, `skill_effect_of(skill, Craft)`) against

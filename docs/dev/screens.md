@@ -26,9 +26,12 @@ a cast of Identify (a cast or the scroll of identify) just told something of, fr
 `Event::Talked`; asking is `ScreenAction::Act(Action::Ask)`, which closes it, and the answer
 reopens it on the topic asked, also when no topics are left), and the death screen (opened by
 `screens::on_death` when `World::death` is set; Enter/Esc is `MenuChoice::LeaveRun`, back to the
-main menu without saving; no `--screen`: capture a dead replay instead), the level-up screen (opened by
+main menu without saving; no `--screen`: capture a dead replay instead), the end screen
+(`ui/ending_screen.rs`, `EndingScreen`, `ScreenName::Ending`; opened by `screens::on_ending` when
+`World::ending` is set, after the dialog `<` asks on an ending's place; design
+`first-victory.md` §5.3 to §5.5; "Leaving by an ending" below), the level-up screen (opened by
 `screens::on_level_up` whenever `World::due` is set and the game changed, over whatever is open, the
-death screen winning; its choices are `ScreenAction::Act`, which closes it, and it opens again on
+death and end screens winning; its choices are `ScreenAction::Act`, which closes it, and it opens again on
 what is left; no `--screen`: a replay that ends with choices due opens it), the Talents page
 (page 8, `KeyCommand::Talents`, `G`), the Magic page (page 6, `ui/magic_screen.rs`, below), and the story screen (`ScreenName::Story`,
 `ui/story_screen.rs`, below) — are one
@@ -333,8 +336,11 @@ to open, read keys for, or draw one:
   details the graveyard's count, "Twelve characters have died.", while any has (`Launch::fallen`,
   read as the screen opens; `CharactersScreen::died`), `ui/graveyard_screen.rs` (`GraveyardScreen`,
   `ScreenName::Graveyard`, `--screen graveyard`, reading the graveyard from `--config-dir` under
-  `--capture`: the fallen, `graveyard::by_experience`, offered on the main menu after Characters
-  only while `Launch::fallen` has any (`MainMenu::graveyard`); a few lines each, the cause in words
+  `--capture`: the fallen, `graveyard::by_experience`, and among them the departed whose ending
+  was a loss (`Launch::departed`, `graveyard::losses`; the row's `record` line in place of a
+  death, "Left ..." for "Died ..."; winners are not listed, #2678), offered on the main menu after
+  Characters only while either has any (`MainMenu::graveyard`; the Characters screen counts only
+  the fallen); a few lines each, the cause in words
   from the content's ids with the entry's `killer` or "Died" for ids it lacks; read-only, paged by
   what fits the console, the pages counted as last drawn; Up/Down and the list page keys turn the
   page, Esc or Enter closes; "No one lies here yet." with none); the death screen's "Remembered in the
@@ -497,6 +503,24 @@ asking in the one dialog before its `Action::Read`; there is no Study command of
 **Fletching** (#1021) is Woodcraft's arrows and bolts recipes (#1336), for the trained on
 Woodcraft's screen (#1387), greyed "no knife", "no bow ready", or "no wood to hand"
 (`profession-woodcraft-no-knife`, `-no-launcher`; `docs/dev/crafting.md` "Arrows and bolts").
+
+**Leaving by an ending** (design `first-victory.md` §5.3 to §5.5; the rows are
+`docs/dev/campaign.md` "Endings"): `<` (`KeyCommand::Ascend`) where
+`PerceptionView::departure` offers a row asks the one dialog first
+(`step_dialogs::depart_dialog`, `Dialog::yes_no`): titled by the place's name (the row's
+`EndingDef::place`, a `place:` word in the language shown), the row's `ask` as its text (a line of
+data, `ending:<id>.ask`), and the options "Leave the Ascmearc" (`y`; the level's name, sends
+`Action::Depart`) and "Stay" (`n`, Esc; selected first; not `required`). Elsewhere `<` climbs.
+Once the run has ended so, `screens::on_ending` deletes the save, appends the `[[departed]]`
+record (`docs/dev/saves.md` "The graveyard"), and opens the end screen (`ui/ending_screen.rs`)
+in place of everything open: the death screen's frame (a frosted panel, `ScreenStack::shows_end`
+keeping the message line and status bar off and the glass on) over the world as the player left
+it, with no burning (`present_death` is the death's alone); a heading by the row's `outcome`
+("Victory", "Your road ends"), the row's `title`, its `coda` if any (the epilogue goes before
+it, V3), and the epitaph's facts in the death screen's form (name, race and class, age, the
+date, the turns, the level). Enter or Esc (fixed) is `MenuChoice::LeaveRun`; there is no "keep
+playing". Text snapshots: `depart-dialog-loss`, `depart-dialog`, `ending-screen`,
+`ending-screen-loss`, `graveyard-screen-departed`.
 
 **Text snapshots** (#301): `ui/screen_snapshots.rs` (test only) checks the screens as text, in
 place of golden screenshots. Each `Case` starts a run the way a golden entry does (scenario,

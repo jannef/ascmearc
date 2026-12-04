@@ -117,6 +117,10 @@ impl World {
     pub(in crate::world) fn player_moves(&mut self, dir: Dir, events: &mut Vec<Event>) -> Spent {
         let from = self.player_pos();
         let mut to = from.step(dir);
+        // A seal gate or seal-stone (`seal.rs`).
+        if let Some(spent) = self.bump_seal((from, to), events) {
+            return spent;
+        }
         let level = self.state.current();
         let Some(&terrain) = level.terrain.get(to) else {
             if let Some(exit) = level.exit.clone() {
@@ -462,6 +466,9 @@ impl World {
         for line in crate::world::fixtures::treasury::arrive_lines(&self.state, &self.content) {
             self.say(line);
         }
+        if let Some(line) = crate::world::fixtures::seal::arrive_line(&self.state) {
+            self.say(line);
+        }
         let _ = self.settle_in();
         Ok(())
     }
@@ -741,6 +748,8 @@ pub(in crate::world) fn make_creature(
         energy: 0,
         heard: Vec::new(),
         mind: Mind::default(),
+        noticed: Default::default(),
+        waited: false,
         inventory: carry,
         equipment,
         stats: def.stats,

@@ -6,17 +6,17 @@ expression: shown
  Y│                                                                          │
   │ Skills                                                                   │
   │ > a  Appraise         11  ────  1d2+1                                    │
-  │   b  Detect traps     14  ━───  1d5                                      │
-  │   c  Disable device   14  ────  1d3                                      │
-  │   d  Escape artist    19  ────  1d2+1                                    │
-  │   e  Initiative        9  ────  1d2+1                                    │
-  │   f  Listen            6  ────  1d2                                      │
-  │   g  Negotiation      10  ────  1d2+1                                    │
-  │   h  Open lock        21  ────  1d3                                      │
-  │   i  Search           10  ━━──  2d4+1                                    │
+  │   b  Bluff             7  ────  1d2+1                                    │
+  │   c  Detect traps     14  ━───  1d5                                      │
+  │   d  Disable device   18  ────  1d3                                      │
+  │   e  Escape artist     9  ────  1d2+1                                    │
+  │   f  Initiative       10  ────  1d2+1                                    │
+  │   g  Negotiation       9  ────  1d2+1                                    │
+  │   h  Open lock        20  ────  1d3                                      │
+  │   i  Search           19  ━━──  2d4+1                                    │
   │   j  Spot              9  ━───  1d3+1                                    │
-  │   k  Steal            17  ────  1d3                                      │
-  │   l  Stealth          12  ────  1d3                                      │
+  │   k  Steal            12  ────  1d3                                      │
+  │   l  Stealth          16  ────  1d3                                      │
   │                                                                          │
   │ 4 skill rolls a level: class 3, race 1                                   │
   │                                                                          │

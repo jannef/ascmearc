@@ -111,18 +111,19 @@ pub enum Breaking {
 /// Splits `holds` into what survives and what is destroyed as a chest breaks `how`: each stack
 /// in order is destroyed with `percent`, one draw of `rng` per stack rolled; on a smash, the
 /// stacks `spared` says are coins or gems are never rolled. Returns (kept, destroyed), each in
-/// the order they were held. A unique is always kept, never rolled (#1975).
+/// the order they were held. A unique is always kept, never rolled (#1975), and so is what
+/// `protected` says is (a quest's object, #2674), however the chest breaks.
 pub fn destroyed(
     holds: Vec<Stack>,
     how: Breaking,
     percent: u32,
-    spared: impl Fn(&Stack) -> bool,
+    (spared, protected): (impl Fn(&Stack) -> bool, impl Fn(&Stack) -> bool),
     rng: &mut Rng,
 ) -> (Vec<Stack>, Vec<Stack>) {
     let mut kept = Vec::new();
     let mut lost = Vec::new();
     for stack in holds {
-        if stack.is_unique() || (how == Breaking::Smashed && spared(&stack)) {
+        if stack.is_unique() || protected(&stack) || (how == Breaking::Smashed && spared(&stack)) {
             kept.push(stack);
         } else if rng.chance(percent) {
             lost.push(stack);

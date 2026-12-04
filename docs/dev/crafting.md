@@ -435,7 +435,7 @@ direction (`Aim::Direction`; the abilities menu's way is `beside::Target::Ground
 player knows: `world::open_ground` on the known terrain, nobody seen, no known trap, nothing
 lying there). The rules: the overworld refused (the menu: `Unavailable::NotHere`); the first
 stack of ingots carried (a `piece` of a `metal`-group material, not unpaid goods) else "You
-have no ingot to set."; the cell open ground (`open_ground`: walkable, no door, chest, stairs,
+have no ingot to set.", and not a quest's object (`World::keeps_for_quest`, #2739); the cell open ground (`open_ground`: walkable, no door, chest, stairs,
 grave, freezing water, ice, swim water, glowing fungus, or shop floor), nobody on it (ground
 truth), no known trap, nothing lying there, and no cell whose blocking would cut the level's ways
 apart (`cuts_the_way`, #2671: a breadth-first walk from the player over walkable and door cells,
@@ -564,7 +564,8 @@ below). Its turns are `ActionKind::Craft` (`data/actions.toml` `craft = 1000`;
   (docs/dev/localization.md "Reasons core composes").
 - **Start** (`World::start_making`): refused with no time by the row's `lack` (beyond skill: "That
   is beyond your skill."; no station: "There is no anvil here."; no knife; no launcher: "You
-  have no bow ready."), then by the plan's reason. Then "You set to work on the long sword at the anvil." and the work driver's
+  have no bow ready."), then by the plan's reason, then by a quest's object among what it spends
+  (`World::keeps_for_quest`: "You keep 2 moonwort for a quest.", #2739). Then "You set to work on the long sword at the anvil." and the work driver's
   `Task::Craft(Crafting)` (`Copy`: the picks in a `[Option<usize>; MAX_PICKS]`).
 - **The work** (`world/crafting/work.rs`, "The work driver" below): `keep_at` for the recipe's `seconds` (`fletch::fletcher_seconds`:
   Fletcher's share for the arrows) in `ActionKind::Craft` turns, watched on the overworld as a

@@ -20,10 +20,15 @@
 //!   a restored run puts it back (the roll never draws a line giving what is held).
 //!
 //! Then hit points and mana to their maxima. A run that nobody chose (no kit) has no story.
+//!
+//! [`World::tell_epilogue`] tells the epilogue as the run ends by an ending (`Action::Depart`):
+//! the same witness, read as the character is at the end, with the end's deeds
+//! ([`background::Deeds`]); it gives nothing, and its ids are saved on the ending.
 
 use crate::action::Positions;
 use crate::alignment::Score;
-use crate::background::{self, Rolled, Witness};
+use crate::background::{self, Deeds, Rolled, Told, Witness};
+use crate::character::Character;
 use crate::content::{Content, GOLD, Keep, Marks, WeaponSkillId};
 use crate::kit::Pack;
 use crate::object::Stack;
@@ -39,29 +44,8 @@ impl World {
         if content.background().is_none() {
             return;
         }
-        let companion = (self.companion()).map(|id| self.state.actors[&id].creature);
-        let familiar = (self.familiar()).map(|id| self.state.actors[&id].creature);
-        let player = self.state.player();
-        let band = (content.alignment())
-            .zip(player.alignment)
-            .map(|(rules, score)| rules.band(score));
-        let trained: Vec<WeaponSkillId> = (player.weapon_skills.trained())
-            .filter(|(_, t)| t.rank > 0)
-            .map(|(id, _)| id)
-            .collect();
-        let witness = Witness {
-            character: &character,
-            age: character.age_on(self.state.time),
-            lucky: character.lucky(&content).is_some(),
-            band,
-            skills: &player.skills,
-            talents: &player.talents,
-            trained: &trained,
-            campaign: &self.state.campaign,
-            companion,
-            familiar,
-            kept: companion.is_some() || familiar.is_some(),
-        };
+        let trained = self.trained_weapon_skills();
+        let witness = self.witness(&content, &character, &trained, None);
         let story = background::tell(&content, self.state.seed, &witness);
         for effect in story.effects {
             self.apply_story(&content, effect);
@@ -72,6 +56,68 @@ impl World {
         let player = self.player_mut();
         player.hp = player.max_hp(&content);
         player.mana = player.max_mana(&content);
+    }
+
+    /// Tells the epilogue of a run ending by ending `id` (`Action::Depart`, before the ending is
+    /// kept): the witness is the character as the run ends, with the end's deeds. Nothing without a
+    /// character or epilogue chapters.
+    pub(in crate::world) fn tell_epilogue(&self, id: &str) -> Vec<Told> {
+        let content = self.content.clone();
+        let (Some(character), Some(def)) = (self.state.character.as_ref(), content.ending(id))
+        else {
+            return Vec::new();
+        };
+        let player = self.state.player();
+        let faith = player.faith.map(|f| content.faith(f).id.as_str());
+        let deeds = Deeds {
+            ending: id,
+            outcome: def.outcome,
+            slain: self.state.quests.slain_set(),
+            faith,
+        };
+        let trained = self.trained_weapon_skills();
+        let witness = self.witness(&content, character, &trained, Some(deeds));
+        background::tell_epilogue(&content, self.state.seed, &witness, &character.story)
+    }
+
+    /// What a story's conditions read of `character`, the player as they are now (the age by
+    /// the clock, the band, skills, talents, and kept beasts), with `deeds` for the epilogue.
+    fn witness<'a>(
+        &'a self,
+        content: &Content,
+        character: &'a Character,
+        trained: &'a [WeaponSkillId],
+        deeds: Option<Deeds<'a>>,
+    ) -> Witness<'a> {
+        let companion = (self.companion()).map(|id| self.state.actors[&id].creature);
+        let familiar = (self.familiar()).map(|id| self.state.actors[&id].creature);
+        let player = self.state.player();
+        let band = (content.alignment())
+            .zip(player.alignment)
+            .map(|(rules, score)| rules.band(score));
+        Witness {
+            character,
+            age: character.age_on(self.state.time),
+            lucky: character.lucky(content).is_some(),
+            band,
+            skills: &player.skills,
+            talents: &player.talents,
+            trained,
+            campaign: &self.state.campaign,
+            companion,
+            familiar,
+            kept: companion.is_some() || familiar.is_some(),
+            deeds,
+        }
+    }
+
+    /// The player's weapon skills and styles with a rank: what an item line's `prefer_trained`
+    /// prefers.
+    fn trained_weapon_skills(&self) -> Vec<WeaponSkillId> {
+        (self.state.player().weapon_skills.trained())
+            .filter(|(_, t)| t.rank > 0)
+            .map(|(id, _)| id)
+            .collect()
     }
 
     /// Applies one rolled effect of the story to the player.

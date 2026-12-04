@@ -27,6 +27,9 @@ closed.
 Stairs (`>` down, `<` up) join levels. Step onto them, then press `>` or `<` to use them. Using
 stairs is a normal action (6 seconds). [Dungeon](dungeons.md) levels are made on your first visit,
 and each level you visit is kept as you left it. When you return, it is exactly as it was.
+On a level of rooms and corridors, the way down is in a room far from where you arrive: it is at
+least two thirds as far to walk from the `<` as the farthest spot in any other room, counted in
+steps round the walls.
 
 Stairs are no free escape. A [hostile](creatures.md#factions) creature right beside you that knows
 you are there comes along. It arrives beside you and goes on hunting you, with the
@@ -38,7 +41,7 @@ not come if it is:
   [webbed](status-list.md#status-webbed), [pinned](status-list.md#status-pinned),
   [stunned](status-list.md#status-stunned), [surprised](status-list.md#status-surprised), or
   [frightened](status-list.md#status-frightened);
-- [slipped past](skill-uses.md#slipping-past) or otherwise unaware of you;
+- one that has not [noticed](skill-uses.md#being-noticed) you, or is otherwise unaware of you;
 - a [mimic](mimics.md), a creature that [lurks](creature-behaviour.md#what-they-do) and has not been hurt,
   one rooted to its place, a [shopkeeper](shops.md), or someone you can [talk](npcs.md) to by name;
 - out of room. Only the cells right beside where you arrive will do, your

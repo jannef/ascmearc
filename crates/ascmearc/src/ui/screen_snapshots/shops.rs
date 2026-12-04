@@ -1,4 +1,4 @@
-//! Screen snapshot cases (`super`): shops, traps, and death.
+//! Screen snapshot cases (`super`): shops, traps, death, and leaving by an ending.
 
 use super::*;
 
@@ -64,7 +64,7 @@ cases! {
         scenario: "arena",
         // Pip's birth sign has gifts (#265): seed 3 is one where the fight still ends in his death.
         seed: Some(3),
-        actions: "use_tool wait*27",
+        actions: "use_tool wait*60",
         ..BASE
     },
     // The death remembered in the graveyard (#1137).
@@ -72,7 +72,7 @@ cases! {
         name: "death-screen-graveyard",
         scenario: "arena",
         seed: Some(3),
-        actions: "use_tool wait*27",
+        actions: "use_tool wait*60",
         graveyard: Some(GRAVEYARD),
         ..BASE
     },
@@ -82,6 +82,39 @@ cases! {
         // Seed 142 gives Pip a lucky day, the Iron Scourge (#269), and the fight his death.
         seed: Some(142),
         actions: "use_tool wait*20",
+        ..BASE
+    },
+    // Leaving by an ending (docs/design/first-victory.md §5.3): `<` on the quarry's cart road
+    // asks the one dialog, titled by the place, in the row's words; without Stonebiter it is
+    // the loss.
+    depart_dialog_loss: Case {
+        name: "depart-dialog-loss",
+        scenario: "quarry",
+        actions: "move:W move:W*4",
+        keys: Some("<"),
+        ..BASE
+    },
+    depart_dialog: Case {
+        name: "depart-dialog",
+        scenario: "quarry",
+        actions: "move:W pickup move:W*4",
+        keys: Some("<"),
+        ..BASE
+    },
+    // The end screen of a victory, with its coda (§5.5).
+    ending_screen: Case {
+        name: "ending-screen",
+        scenario: "quarry",
+        actions: "move:W pickup move:W*4 depart",
+        graveyard: Some(""),
+        ..BASE
+    },
+    // A loss, remembered in the graveyard's list.
+    ending_screen_loss: Case {
+        name: "ending-screen-loss",
+        scenario: "quarry",
+        actions: "move:W move:W*4 depart",
+        graveyard: Some(""),
         ..BASE
     },
 }

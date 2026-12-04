@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::character::{CharacterSpec, Gender, Start};
-use crate::content::{ContentFiles, StoryTier, When};
+use crate::content::{ContentFiles, DeedsWhen, EndingOutcome, StoryTier, When};
 use crate::test_support::CONTENT;
 use std::collections::BTreeMap;
 
@@ -53,6 +53,7 @@ impl Seen {
             companion: None,
             familiar: None,
             kept: false,
+            deeds: None,
         }
     }
 }
@@ -585,4 +586,172 @@ fn find_samples() {
             println!("{character} {seed}: {}", lines.join(" "));
         }
     }
+}
+
+/// The lines `ids` (`chapter/line`) as told.
+fn lines_told(ids: &[&str]) -> Vec<Told> {
+    (ids.iter())
+        .map(|id| {
+            let (chapter, line) = id.split_once('/').expect("chapter/line");
+            Told {
+                chapter: chapter.into(),
+                line: line.into(),
+            }
+        })
+        .collect()
+}
+
+/// The end of a run by `ending` (of `outcome`), with `slain` dead and following `faith`.
+fn deeds<'a>(
+    ending: &'a str,
+    outcome: EndingOutcome,
+    slain: &'a BTreeSet<String>,
+    faith: Option<&'a str>,
+) -> Deeds<'a> {
+    Deeds {
+        ending,
+        outcome,
+        slain,
+        faith,
+    }
+}
+
+#[test]
+fn the_epilogue_reads_what_the_end_did() {
+    let seen = Seen::new(&CONTENT, "dwarf,female,warrior", 1, &[]);
+    let slain: BTreeSet<String> = ["quarrel_maker".to_string()].into();
+    let mut w = seen.witness(&CONTENT, "showcase");
+    let no_tags = BTreeSet::new();
+    let ids = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let asks = [
+        DeedsWhen {
+            ending: ids(&["stonebiters_road", "the_cart_road"]),
+            ..DeedsWhen::default()
+        },
+        DeedsWhen {
+            outcome: Some(EndingOutcome::Victory),
+            ..DeedsWhen::default()
+        },
+        DeedsWhen {
+            slain: ids(&["quarrel_maker"]),
+            ..DeedsWhen::default()
+        },
+        DeedsWhen {
+            faith: ids(&["hearth", "mynster"]),
+            ..DeedsWhen::default()
+        },
+    ];
+    let fits = |w: &Witness, deeds: &DeedsWhen| {
+        let line = w.fits(
+            &asking(When {
+                deeds: deeds.clone(),
+                ..When::default()
+            }),
+            &no_tags,
+        );
+        let chapter = w.fits_chapter(&crate::content::ChapterWhen {
+            companion: None,
+            deeds: deeds.clone(),
+        });
+        assert_eq!(line, chapter, "a chapter's `when` reads them as a line's");
+        line
+    };
+    // While the opening story is told, nothing of the end holds.
+    assert!(asks.iter().all(|a| !fits(&w, a)));
+    assert!(fits(&w, &DeedsWhen::default()));
+    w.deeds = Some(deeds(
+        "stonebiters_road",
+        EndingOutcome::Victory,
+        &slain,
+        Some("mynster"),
+    ));
+    assert!(asks.iter().all(|a| fits(&w, a)));
+    let empty = BTreeSet::new();
+    w.deeds = Some(deeds("the_cart_road", EndingOutcome::Loss, &empty, None));
+    assert_eq!(
+        asks.iter().map(|a| fits(&w, a)).collect::<Vec<_>>(),
+        [true, false, false, false]
+    );
+    // `slain` holds when every one is slain.
+    let both = DeedsWhen {
+        slain: ids(&["quarrel_maker", "attorcoppe"]),
+        ..DeedsWhen::default()
+    };
+    w.deeds = Some(deeds("the_cart_road", EndingOutcome::Loss, &slain, None));
+    assert!(!fits(&w, &both));
+}
+
+/// The built-in content with a third showcase epilogue chapter, `test`: its plain line, and a
+/// forced one after the opening story's `orphan`; and a fourth, `won`, told only for a victory.
+fn with_test_epilogue() -> Content {
+    let mut files = ContentFiles::builtin();
+    files.insert(
+        "campaigns/showcase/data/epilogue/03-test.toml",
+        "[chapter]\nid = \"test\"\nname = \"Test\"\nparagraph = 3\n\n\
+         [[line]]\nid = \"plain\"\nweight = 1\ntext = \"You went on.\"\n\n\
+         [[line]]\nid = \"orphaned\"\nweight = 1\nonly = true\n\
+         text = \"You never went back to {home}.\"\nwhen = { tags = [\"orphan\"] }\n",
+    );
+    files.insert(
+        "campaigns/showcase/data/epilogue/04-won.toml",
+        "[chapter]\nid = \"won\"\nname = \"Won\"\nparagraph = 3\nwhen = { outcome = \"victory\" }\n\n\
+         [[line]]\nid = \"plain\"\nweight = 1\ntext = \"You had won.\"\n",
+    );
+    Content::load(&files).expect("valid stories")
+}
+
+#[test]
+fn the_epilogue_starts_from_the_opening_story() {
+    let content = with_test_epilogue();
+    let seen = Seen::new(&content, "dwarf,female,warrior", 1, &[]);
+    let empty = BTreeSet::new();
+    let mut w = seen.witness(&content, "showcase");
+    w.deeds = Some(deeds("the_cart_road", EndingOutcome::Loss, &empty, None));
+    let foundling = lines_told(&["parents/foundling"]);
+    let told = |w: &Witness, opening: &[Told]| -> Vec<String> {
+        (tell_epilogue(&content, 5, w, opening).iter())
+            .map(Told::id)
+            .collect()
+    };
+    // The opening's tags hold from the start: the foundling's `orphan` forces its line.
+    let after_foundling = told(&w, &foundling);
+    assert!(
+        after_foundling.contains(&"test/orphaned".to_string()),
+        "{after_foundling:?}"
+    );
+    assert!(told(&w, &[]).contains(&"test/plain".to_string()));
+    assert_eq!(after_foundling, told(&w, &foundling), "the same each time");
+    // A chapter whose `when` asks a victory is skipped for a loss, told for a victory.
+    assert!(!after_foundling.iter().any(|t| t.starts_with("won/")));
+    w.deeds = Some(deeds(
+        "stonebiters_road",
+        EndingOutcome::Victory,
+        &empty,
+        None,
+    ));
+    let won = told(&w, &foundling);
+    assert!(won.contains(&"won/plain".to_string()), "{won:?}");
+    assert!(
+        won.contains(&"crossing/with_stonebiter".to_string()),
+        "{won:?}"
+    );
+    // Its words are the opening story's: the foundling's `home` is the minster.
+    let mut c = seen.start.character.clone();
+    c.story = foundling.clone();
+    let told: Vec<Told> = tell_epilogue(&content, 5, &w, &foundling);
+    let text = retell_epilogue(&content, "showcase", &c, &told);
+    assert!(
+        text.iter()
+            .any(|p| p.contains("You never went back to the minster.")),
+        "{text:?}"
+    );
+    // Nothing without the stories.
+    let none = crate::background::storyless();
+    assert!(tell_epilogue(&none, 5, &w, &foundling).is_empty());
+    assert_eq!(unknown_epilogue_line(&content, "showcase", &told), None);
+    let lost = lines_told(&["crossing/no_such"]);
+    assert_eq!(
+        unknown_epilogue_line(&content, "showcase", &lost).as_deref(),
+        Some("crossing/no_such")
+    );
 }

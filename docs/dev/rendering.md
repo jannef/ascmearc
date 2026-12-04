@@ -415,7 +415,9 @@ feature is the map console's burn mask (`Frame::burn`, below).
   coming in at its own share of the band, browner and denser as the flames near, `heat` at
   the very front); a flame (`flame_glyphs` changing `flicker` times a second, each at its own
   beat, `flame` hot to cooling, brighter than its colour by `glow` so bloom takes it, leaping
-  a little above its place); char (`char_glyphs`, `smoulder` of them still glowing); and, for
+  a little above its place; `flame_dabs` of them to a dab of the lattice, on average: past
+  one, more dabs set about each lattice point, its own place and moment, that show only as
+  flames, so the flames are denser than the paper's other dabs, #2606); char (`char_glyphs`, `smoulder` of them still glowing); and, for
   `ash_dabs` of them, a flake of ash (`ash_glyphs`, `ash_color`) fading and drifting up.
 - **A moment** (`Sheet::look`): the light's saturation falls over `drain`; the cell eases to
   its paper and its light to its tone over `paper`. The fire on it is the burn mask's, pixel
@@ -512,10 +514,10 @@ perception only: core's fire is unchanged and no rule reads any of it.
   `scorch` before it catches its colours are drawn toward the fire damage type's char (light,
   then heavy) before the light, the glyph sinking in, the front giving off `warmth` of the
   burning terrain's glyph colour (fading over `flare` behind it); caught, it is painted the
-  burning terrain's background, lit as its cell, giving off `flame` of its flames' colour (mottled
-  by a still noise, so a painted body reads as fire), until the hold, then thinning to `body` (the burning terrain shows through: no standing
+  burning terrain's background, lit as its cell, its flames drawn over it as dabs (below; the
+  look's flame is left black, so the mask paints none, #2604), until the hold, then thinning to `body` (the burning terrain shows through: no standing
   flames on a cell in the field, whose glyphs would show the cells); painted again from
-  `settle` before the release, its flame giving way to `embers` of the glyph colour over the
+  `settle` before the release, giving off `embers` of the glyph colour over the
   `settle` before its own burn-out, then cooling over `cooling` (over the paint, dark, until
   its cell's release, then over what the fire left). Soot scorches to its share and stops. Where the fire meets a cell beside it that
   does not burn (or soot), the edge wanders either side of the cells' line by up to `edge`
@@ -538,22 +540,41 @@ perception only: core's fire is unchanged and no rule reads any of it.
   is thinned, so on the line both sides are mostly painted alike (`burn_painted`).
   The looks (`Fire::table`, through the palette): a table of eight, one per burning terrain
   (six shipped) and soot's two.
+- **The flames' dabs** (`ui/fire_dabs.rs`, #2604): the flames are small flame glyphs
+  (`dab_glyphs`, `dab_size` of a cell), `dabs` to a burning cell on average (about 1.5 times the
+  death scene's flames' at a window about 100 cells across), each at its own place in the cell
+  (fixed to the level), drawn as free glyphs over the paint, under the spells, as the death
+  scene draws its fire's flames. Each reads the field and the clock as the mask's pixel at its
+  place does (`Fire::flaming`, `Fire::texel`, `Fire::now`): its moments between the cells'
+  middles (a neighbour that is not fire burning out with the cell, none read more than `apart`
+  later), frayed by up to `fray` (a noise of pieces `grain` cells across); it comes in as its
+  place catches, at `flame` opacity, thins to `body` from its cell's hold and comes back from
+  `settle` before its release (each dab at its own moment within `settle`), and dies down over
+  the `settle` before its own burn-out. Its colour is the burning terrain's flames' effect's at
+  the standing flames' heat, flickering (`flames.rs`), blooming by the effect's `glow`; it
+  changes its glyph, leap, and sway `dab_flicker` times a second, each at its own beat.
 - **Switches**: `motion` off, or no file: no field and no clock, cells change whole at the
-  turn's end as before. `glow` off: no heat at the front and no embers (the colours stay).
-  `flicker` leaves it alone.
+  turn's end as before (and the standing flames show). `glow` off: no heat at the front, no
+  embers, and the dabs do not bloom (the colours stay). `flicker` off stills the dabs (the mask
+  never flickers).
 - **Cost**: the field is made once a turn and laid on the grid's cells when it or the view
   changes (a texel a console cell); the mask is off with no fire in the field, and a pixel far
   from it costs one texture load. A caught pixel skips the burn-out's warp and noises while
   none of the nine texels about its cell can burn out within `settle` and `fray`
   (`burn_out_at`), and the overhang's noise while no neighbour is more painted
   (`burn_painted`): `BURN_SKIP`, which changes no pixel (#2507; `burn_tests.rs` draws a burn
-  with it and without).
+  with it and without). The dabs are worked out on the CPU every frame, only for the burning cells
+  in the field on the grid (about 0.2 to 0.5 ms a frame more than the painted flame for the
+  benchmark's radius-8 grass fire at 1280x720 on Mac, measured offscreen; `cargo xtask
+  bench-frames`' `fire` row).
 - Tune with `cargo xtask clip --scenario courtyard --actions "zone:fire@14,5,0" --to 5 --
   --keys "s s s s s s s s" --keys-after-frames 15 --keys-every-frames 15` (a wait every half
   second; no rebuild for a data edit with `--content-dir assets`). Tests: `ui/fire_burn_tests.rs`
   (the field from a blaze, the hand-off, the clock and its jump, the texels, off without
   motion, a burnt-out cell cooling and staying while a neighbour burns, no standing flames in
-  the field), `content/fire_look.rs`, and the mask on
+  the field), `ui/fire_dabs_tests.rs` (the dabs of a caught cell, the same each time and still
+  without flicker, none without motion, each only between its moments),
+  `content/fire_look.rs`, and the mask on
   a GPU in the engine's `renderer/burn_tests.rs`.
 
 **The font** (`render/atlas.rs`): JuliaMono Medium (`assets/fonts/JuliaMono-Medium.ttf`, 3.3 MB,

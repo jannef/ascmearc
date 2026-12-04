@@ -373,6 +373,7 @@ impl Content {
         let effects = self.effects.iter().flat_map(EffectDef::glyphs);
         let traps = self.traps.iter().map(|t| t.glyph);
         let title = self.title.iter().flat_map(|t| t.glyphs());
+        let fire = self.fire_look.iter().flat_map(|f| f.dab_glyphs.chars());
         terrain
             .chain(creatures)
             .chain(objects)
@@ -380,6 +381,7 @@ impl Content {
             .chain(effects)
             .chain(traps)
             .chain(title)
+            .chain(fire)
             .collect()
     }
 }

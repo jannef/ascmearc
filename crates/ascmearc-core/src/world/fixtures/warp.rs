@@ -31,7 +31,9 @@ impl World {
         }
         let seen = self.perception.sees_actors_at(at);
         let who_phrase = self.called_phrase(&self.state.actors[&who]);
-        self.teleport(who, at, events);
+        if !self.teleport(who, at, events) {
+            return;
+        }
         if who == self.state.player {
             self.say(msg::fixtures::WRENCHED_ELSEWHERE);
         } else if seen {

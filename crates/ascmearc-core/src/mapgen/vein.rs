@@ -38,7 +38,8 @@ pub(super) fn lay(
     (plan, danger): (&LevelPlan, u32),
     (stamped, lodes): (&Grid<bool>, &[Pos]),
 ) {
-    let Some(rules) = content.mining() else {
+    // A floor of walls nothing breaks has none (`walls`, docs/design/level-generators.md §5.1).
+    let Some(rules) = content.mining().filter(|_| plan.walls.is_none()) else {
         return;
     };
     let Some(veins) = rules.veins else {

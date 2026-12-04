@@ -71,13 +71,31 @@ level_again = "You are level {level:bare} again."
 lock_springs = "The lock springs open with a click."
 no_lock_to_spring = "There is no lock there to spring."
 no_spring = "There is no spring here to drink from."
+# On arrival on a level where teleports fail (`no_teleport`, `seal.rs`).
+no_teleport_here = "The air here lies heavy and still, as if it would hold anything where it stands."
 pray = "You kneel before the altar and pray."
 prayer_broken = "Your prayer is broken."
 prayer_broken_by = "{came:bare}; your prayer is broken."
 prayer_unheard = "Your prayer goes unheard."
+# A seal gate walked into from the front (`seal.rs`): `mark`, its sign's name ("hand").
+seal_gate_holds = "The gate does not move. It bears the sign of {mark:the}."
+# The same, a gate with no mark.
+seal_gate_holds_bare = "The gate does not move."
+# A seal gate walked into from its inner side: it opens for good.
+seal_gate_opens = "From this side the gate swings open, and stays open."
+# Look mode on a seal gate or seal-stone: `mark`, its sign's name.
+seal_sign = "It bears the sign of {mark:the}."
+# A seal-stone already struck, walked into again.
+seal_stone_spent = "The stone has been struck; nothing more stirs."
+# A seal-stone struck: `mark`, its sign's name. Its gates open, near or far.
+seal_stone_struck = "You strike the stone with the sign of {mark:the}. Stone grinds on stone."
 # `trap`: the trap stepped off.
 step_lightly_off = "You step lightly off {trap:a}."
 stop_drinking = "You stop drinking."
+# A teleport of the player on a level where teleports fail.
+teleport_fails = "Something in the air here holds you where you are."
+# `who`: a creature the player sees whose teleport failed.
+teleport_fails_who = "{who:The} flickers, and stays put."
 too_little_mana = "You have too little mana."
 # A grave's `death` for one of the dead whose death the graveyard does not tell (`graves.rs`).
 untold_death = "taken before their time"

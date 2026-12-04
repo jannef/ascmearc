@@ -1022,8 +1022,9 @@ impl World {
             Some(_) => self.caught_by(attacker, target, unaware && held.is_none(), events)?,
             None => None,
         };
+        // The blow is noticed by its target and by every hostile in sight of it (`notice.rs`).
         if !dummy {
-            self.attacked_near(attacker, target);
+            self.attack_noticed(attacker, target);
         }
         // A blow of the player's side breaks a Parley's truce (`parley.rs`).
         self.break_truce(attacker, target);
@@ -1041,7 +1042,7 @@ impl World {
             );
         }
         // A sneak attack's multiplier, and Master thief's threat (`ambush.rs`).
-        let profile = profile.map(|p| self.sneak_profile(attacker, unseen, p));
+        let profile = profile.map(|p| self.sneak_profile(attacker, (skills.skill, unseen), p));
         // A blow at the unseen (`unseen.rs`).
         let profile = profile.map(|p| self.at_the_unseen(attacker, target, p));
         let close = kind == AttackKind::Ranged && from.chebyshev(to) <= 1;
@@ -1350,11 +1351,10 @@ impl World {
         if self.dummy(id).is_some() {
             return false;
         }
-        // Any harm finds a disguised mimic out (`mimic.rs`), and ends a slip past (`slip.rs`).
+        // Any harm finds a disguised mimic out (`mimic.rs`).
         if self.disguised(id) {
             self.reveal_mimic(id, crate::world::creatures::mimic::Reveal::Struck, events);
         }
-        self.end_slip(id);
         // Talents (Immune to pain): a hit does less after the soak, never
         // below 1; what is not a hit (a status, starving) is not eased.
         let damage = match harm {
