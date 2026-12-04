@@ -17,7 +17,10 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Lock-and-key goes only where walls cannot be broken (the owner). A floor may be built of walls nothing breaks (`walls`), with no veins and no sealed rooms.
 - A seal gate is a grille: seen through, never opened by a hand, a kick, a pick, Knock, digging, or a blast. Its key is a seal-stone of the same sign on the level, struck by walking into it, which opens every gate of its sign for good. The key is never an object.
 - A gate always opens from its far side, away from the level's `<`, to anyone. From any cell one can walk out to the `<`.
-- On a level marked `no_teleport` every teleport fails and says so (traps, potions, mishaps, warps, rods, the Blink spell), and no teleport trap is laid. A creature's blink to its target is no teleport. The player is told on arrival.
+- On a level marked `no_teleport` every teleport fails and says so (traps, potions, mishaps, warps, rods, the Blink spell), and no teleport trap or room that warps is laid. A creature's blink to its target is no teleport. The player is told on arrival.
+- A `rooms` floor may ask for seals (`seals = [fewest, most]`, only beside `walls` and `no_teleport`): gates stand on the way from the arrival room to the room of the `>`, where the fewest other ways cross, spread along it; those other ways are walled up. The gates cut the floor into regions in order, the `>` in the last; each gate's stone stands in a room of the region before it (now and then an earlier one), the farthest from the gate, so the player meets the gate first, sees through it, and goes looking. No two gates of a floor share a sign.
+- A floor with seals is checked on its finished map, not trusted to its plan: from the `<`, striking every stone reached opens the gates one after another until every one is open and every stair, creature, and walkable cell is reached, the same with locked and secret doors shut; no gate's far side is reached before it opens; and from every walkable cell, with gates passable from their far side only, the `<` is reached. A floor that fails is made again. Nothing on such a floor can be dug: every wall that would break is the floor's unbreakable wall.
+- Grundlēas's fifth floor is a seal puzzle: two or three gates, made anew at every visit.
 
 ## Vaults
 
