@@ -157,39 +157,45 @@ fn a_creature_is_unaware_of_what_its_eyes_miss() {
 #[test]
 fn a_sneak_attack_leaves_its_target_aware_with_no_draw_of_its_own() {
     let mut w = world(120, Rules::Shipped);
-    let (player, far) = (w.state.player, goblin(&w, 8));
-    w.state.actors.get_mut(&far).expect("goblin").hp = 1000;
-    // The same blow at the goblin already hunting the player: the draws it makes.
+    let (player, near) = (w.state.player, goblin(&w, 2));
+    w.state.actors.get_mut(&near).expect("goblin").hp = 1000;
+    // The same blow at the goblin that has noticed the player: the draws it makes.
     let mut aware = w.clone();
-    let me = w.player_pos();
-    aware
-        .state
-        .actors
-        .get_mut(&far)
-        .expect("goblin")
-        .mind
-        .last_seen = Some(me);
-    assert!(!aware.unaware(far, player));
+    crate::test_support::noticed(&mut aware);
+    assert!(!aware.unaware(near, player));
     let rng = draws(&aware);
-    strike(&mut aware, far);
+    strike(&mut aware, near);
     let plain = draws(&aware) - rng;
-    // Behind the wall, it has not seen the player: a sneak attack, and no check.
-    assert!(w.unaware(far, player));
+    // Beside the player in the light but not noticing them yet (`notice.rs`): a sneak attack,
+    // and no check.
+    assert!(w.unaware(near, player));
     let rng = draws(&w);
-    strike(&mut w, far);
+    strike(&mut w, near);
     assert_eq!(draws(&w) - rng, plain, "no draw for a check");
-    assert!(!w.unaware(far, player), "aware after it");
+    assert!(!w.unaware(near, player), "aware after it");
+    let me = w.player_pos();
     assert_eq!(
-        w.state.actors[&far].mind.last_seen,
+        w.state.actors[&near].mind.last_seen,
         Some(me),
         "it hunts the player"
     );
-    assert!(!w.off_guard(far), "no status");
-    assert!(w.state.actors[&far].effects.is_empty(), "nothing put on it");
+    assert!(!w.off_guard(near), "no status");
+    assert!(
+        w.state.actors[&near].effects.is_empty(),
+        "nothing put on it"
+    );
     // The next blow finds it aware: plain, no longer flat-footed.
-    let unaware = w.unaware(far, player);
-    assert!(!w.sneaks(player, far, unaware, false), "a plain blow");
-    // An intent rolls nothing and leaves it unaware.
+    let unaware = w.unaware(near, player);
+    assert!(!w.sneaks(player, near, unaware, false), "a plain blow");
+    // Behind the wall, struck all the same, it notices and hunts the player but still does not
+    // see them: unaware, so the next blow is a sneak attack too (the stealth design's §7.2).
+    let mut w = world(120, Rules::Shipped);
+    let far = goblin(&w, 8);
+    w.state.actors.get_mut(&far).expect("goblin").hp = 1000;
+    strike(&mut w, far);
+    assert_eq!(w.state.actors[&far].mind.last_seen, Some(me));
+    assert!(w.unaware(far, player));
+    // An intent rolls nothing, and the one behind the wall stays unaware.
     let mut w = world(120, Rules::Shipped);
     let rng = draws(&w);
     w.attack_with(player, far, AttackKind::Melee, None, &mut Vec::new());

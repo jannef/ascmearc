@@ -73,6 +73,8 @@ fn a_blow_that_catches_the_awake_unawares_says_so_in_its_own_line() {
 #[test]
 fn a_blow_on_the_stunned_says_so() {
     let mut w = world(120, Rules::Shipped);
+    // It has noticed the player (`notice.rs`): only the status makes it flat-footed.
+    crate::test_support::noticed(&mut w);
     let id = goblin(&w, 2);
     let status = w.content.status_id("stunned").expect("the status");
     w.afflict(id, status, 1, None, &mut Vec::new());
@@ -120,6 +122,7 @@ fn a_shot_from_out_of_sight_finds_it_unaware_and_a_creatures_attack_is_not_marke
 #[test]
 fn nothing_is_told_of_an_aware_target_or_one_unseen() {
     let mut w = world(120, Rules::Shipped);
+    crate::test_support::noticed(&mut w);
     let said = strike(&mut w);
     assert!(!told(&said), "aware: {said:?}");
     // In the dark the player sees nothing of the sleeper they strike.
