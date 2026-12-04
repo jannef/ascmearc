@@ -47,11 +47,13 @@ heat, and a failed temper alike (`world/combat/item_damage.rs`, #1170; docs/dev/
 "Protection"); a quest's reward is an ordinary item unless another quest's `hand_in` names it.
 Nothing takes such an object from the player against their will either (#2672,
 `World::untakeable` in `world/items/untakeable.rs`, the one check every taking makes: a thief's
-snatch, an outcome's tithe and lost coins, food rotting away in the pack, the food a beast is
-fed as it is tamed), nor does the player part with it by their own hand (#2708, the same check:
-`shop.rs::deal` neither offers for nor sells it, `World::may_loose` refuses a throw, a shot, a
-collar, an escort's gift, or a craft's use of it, each with "You keep … for a quest."; the
-module docs list the paths).
+snatch, an outcome's tithe and lost coins, food rotting away in the pack or on the floor where
+it was dropped (`rot.rs::rot_away`), the food a beast is fed as it is tamed), nor does the player
+part with it by their own hand (#2708, the same check: `shop.rs::deal` neither offers for nor
+sells it, `World::may_loose` refuses a throw, a shot, a collar, an escort's gift, and the item
+an enchanting, salvage, cut, set, or mending works on, and `World::keeps_for_quest` refuses a
+recipe's inputs, a rig's, and the field forge's ingot (#2739), each with "You keep … for a
+quest."; the module docs list the paths).
 A reward's `skills` (#1329, `Reward::skills`, a `SkillReward` each: Grave goods teaches Heal)
 are applied in `complete_saying` after the items, by `World::teach_skills`: a skill the player is
 untrained in is trained at `start` (`Skills::add`, rolled on `levels_rng`, the stream background

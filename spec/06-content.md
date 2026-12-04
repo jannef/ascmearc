@@ -45,7 +45,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Names show the notable parts (gems, precious metals): "ruby-pommelled long sword", "gold and ruby amulet".
 - A material's properties are measured against steel's: weight, weapon and armour modifiers, worth, how often it is found, how hard it is to work, how well it holds magic, and how it stands up to acid, rust, and fire. A proof material is never damaged.
 - Uniques, items of proof, and objects a quest asks for are never damaged.
-- An object a quest asks for is never lost while the quest stands: nothing takes it, it never rots away, and the player never sells, throws, shoots, or hands it over (they are told they keep it). Dropped, it lies there to be picked up again.
+- An object a quest asks for is never lost while the quest stands: nothing takes it, it never rots away (in the pack or dropped), and the player never sells, throws, shoots, hands it over, or uses it up in crafting (they are told they keep it). Dropped, it lies there to be picked up again.
 - An item may be made of another material from its part's list. That changes its weight, combat numbers, Protection, worth, colour, and name. The base material dominates; another is rare, weighted by how well it suits the item. A faction may favour materials for its gear.
 - Shop stock is always of its base material. A hand-made level keeps its legend's gear as written unless a placement names a material.
 - Gems are materials. A loose gem has a size and a cut that set its worth. A gem set in an item adds only worth, no rules effect.

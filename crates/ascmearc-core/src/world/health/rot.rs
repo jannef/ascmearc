@@ -10,7 +10,7 @@
 //! - **In piles**: decided from the age alone, so nothing needs doing until it matters: food
 //!   that has rotted away leaves the piles of the level the player is on as perception runs
 //!   ([`World::rot_away`], like burnt-out fires), and those of another level when the player
-//!   arrives there.
+//!   arrives there. A quest's object stays there too, rotten, to be picked up again.
 
 use crate::action::Positions;
 use crate::content::ObjectId;
@@ -68,7 +68,8 @@ impl World {
         }
     }
 
-    /// Food that has rotted away leaves the piles of the level the player is on. Checked as
+    /// Food that has rotted away leaves the piles of the level the player is on, but a quest's
+    /// object (`untakeable.rs`): dropped, it stays, rotten, to be picked up again. Checked as
     /// perception runs; food lying elsewhere goes when the player comes there.
     pub(in crate::world) fn rot_away(&mut self) {
         let content = self.content.clone();
@@ -76,7 +77,10 @@ impl World {
         if content.hunger().is_none() {
             return;
         }
-        let gone = |s: &Stack| rot::stage(&content, s, now) == Some(Stage::Gone);
+        let kept = self.untakeable_of(self.state.player);
+        let gone = |s: &Stack| {
+            rot::stage(&content, s, now) == Some(Stage::Gone) && !kept.contains(&s.object)
+        };
         let level = self.state.current_mut();
         let cells: Vec<_> = (level.objects.iter())
             .filter(|(_, pile)| pile.iter().any(gone))
