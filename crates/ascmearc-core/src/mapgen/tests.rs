@@ -375,7 +375,7 @@ fn check(level: &LevelTemplate, depth: u32) -> Result<(), TestCaseError> {
 /// secret doors opened, a level is the one generated without any, and every one of them hides a
 /// way the level can do without (`check`). A treasure room's doors are hidden either way (its
 /// effect's `secret_doors`, `treasury.rs`), not by the stream: the level generated without the
-/// stream has them too, the same.
+/// stream has them too, the same, and has no other.
 #[test]
 fn rooms_levels_hide_a_few_doors_of_their_own() {
     let text = include_str!("../../../../assets/campaigns/showcase/data/dungeons/showcase.toml");
@@ -397,6 +397,12 @@ fn rooms_levels_hide_a_few_doors_of_their_own() {
             let id = format!("depths:{depth}");
             let bare = generate(&plain, ("showcase", seed), &id, Some("vast")).expect("generates");
             for (p, secret) in &bare.secrets {
+                let treasury = (bare.rooms.iter())
+                    .any(|r| r.contains(*p) && plain.room_effect(r.effect).secret_doors.is_some());
+                assert!(
+                    treasury,
+                    "{id}, seed {seed}: {p:?} hidden without the stream"
+                );
                 assert_eq!(level.secrets.get(p), Some(secret), "{id}, seed {seed}");
             }
             let hidden: Vec<_> = (level.secrets.iter())
