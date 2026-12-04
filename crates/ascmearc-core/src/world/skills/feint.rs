@@ -1,90 +1,85 @@
-//! Feinting (Bluff; #1016): Bluff's use, [`crate::Action::Feint`]
-//! (`feint:DIR`), chosen from the abilities menu ([`crate::ability::Ability::Feint`]).
+//! The feint rider (Bluff; the thief design §4.2, #2648): a free feint with each weapon attack
+//! action of anyone trained in Bluff. There is no feint action: the rider is all of it.
 //!
-//! The player, trained in a skill with the `feint` benefit (`data/skills/`: Bluff), lies with
-//! their body to a hostile creature they see next to them. It takes the `feint` action's time and
-//! may mark Bluff ([`Use::Feint`], the training stream), whatever comes of it.
-//!
-//! The foe checks its Willpower, two gameplay draws, as a threat's nerve check is made
-//! (`war_cry.rs`, [`World::cow`]): its Willpower modifier and its talents' Willpower checks
-//! against the file's `difficulty` + the player's Presence modifier + Bluff's points
-//! ([`Effect::Feint`], read here and nowhere else). Failed, it suffers the file's status
-//! (Surprised), so the player's next blow finds it flat-footed ([`World::flat_footed`], and the
-//! a sneak attack, `ambush.rs::sneaks`). Made, the turn is spent: "The kobold is not fooled."
-//!
-//! **Openings** (`docs/dev/openings.md`; #1462): a feint is a chosen attack, so the mark rule
-//! ([`World::choose_mark`]) runs after the refusals and before the check: a feint at a new foe
-//! empties the pool first, and a feint that fails still moves the mark. Fooled, the foe gives
-//! the feinter's pools [`Build::Feint`] (Openings: one).
-//!
-//! **The next blow**: Surprised eases with its sufferer's next action
-//! ([`World::spend_actions`]), and a foe of the same speed acts between the feint and the blow.
-//! So the feint's status goes on [`World::fresh`], as one given during the sufferer's own action
-//! does: the first action it takes in this turn does not ease it. It costs that action dear all
-//! the same, and the one after, which ends it. A foe quick enough to act twice before the player
-//! does has recovered by the blow.
-//!
-//! Refused, taking no time and no draw: untrained ("You do not know how to feint."), with no one
-//! seen there, at one not hostile to them, or at one without a mind (`Content::has_mind`: the mindless
-//! undead, constructs, vermin, the animated). Nothing limits trying again.
+//! - **Who**: an actor trained in a skill with the `feint` benefit (`data/skills/`: Bluff).
+//!   Untrained, nothing is rolled or said. Creatures have no Bluff today, so it is in practice
+//!   the player's.
+//! - **When**: once per weapon attack action, at its target, after the action's blows, hit or
+//!   miss, at no cost in time ([`World::feint_rider`]): the player's melee attack at any reach,
+//!   bare hands included ([`World::player_attacks`]), a kick, a shield bash, and a creature's
+//!   melee attack ([`World::attack`]). Two weapons or a flurry feint once. Shots, throws, and
+//!   spells never feint, and neither do the free blows outside an attack action (a riposte, an
+//!   opportunist's).
+//! - **At whom**: a hostile target still standing, with a mind (`Content::has_mind`: the mindless
+//!   are immune, no roll and no word).
+//! - **The roll**: the attacker's check ([`check::check`], two gameplay draws keyed
+//!   `feint/<attacker>/<target>`): 2d12 + Bluff's `feint` points ([`Effect::Feint`]) + its feint
+//!   talents (Practised feint, `TalentMods::stealth.feint`) against `data/rules/feint.toml`'s
+//!   `difficulty` + the target's Willpower check modifier. A check has no sure ends (#2578).
+//! - **Made**: the target suffers the file's status (Staggered: its next action costs half again
+//!   as much), and "The kobold falls for it." is said if the player sees it. **Failed**: nothing,
+//!   and nothing is said. Staggered gives nothing else: not unaware, not flat-footed.
+//! - **Training**: each roll of the player's, made or not, may mark Bluff ([`Use::Feint`]: one in
+//!   ten, `skills/bluff.toml`).
 
 use crate::action::Event;
 use crate::check;
-use crate::content::{ActionKind, Build, Stance};
-use crate::geom::Dir;
+use crate::content::Stance;
 use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
-use crate::world::{Spent, World};
+use crate::world::{ActorId, World};
 
 impl World {
-    /// [`crate::Action::Feint`]: the player feints at the creature in `dir` (see the module docs).
-    pub(in crate::world) fn feint(&mut self, dir: Dir, events: &mut Vec<Event>) -> Spent {
+    /// `attacker`'s weapon attack action at `target` is over: its feint, if it feints (the
+    /// module docs). Takes no time; draws only when there is a roll to make.
+    pub(in crate::world) fn feint_rider(
+        &mut self,
+        attacker: ActorId,
+        target: ActorId,
+        events: &mut Vec<Event>,
+    ) {
         let content = self.content.clone();
-        let player = self.state.player;
-        let trained = crate::ability::Ability::Feint.had_by(self.state.player(), &content);
-        let Some(rules) = content.feint().copied().filter(|_| trained) else {
-            self.say(msg::skills::FEINT_UNTRAINED);
-            return Spent::Nothing;
+        let Some(rules) = content.feint().copied() else {
+            return;
         };
-        let at = self.player_pos().step(dir);
-        let Some(foe) = self.seen_creature_at(at) else {
-            self.say(msg::skills::NO_ONE_TO_FEINT_AT);
-            return Spent::Nothing;
+        if self.state.death.is_some() {
+            return;
+        }
+        let (Some(me), Some(them)) = (
+            self.state.actors.get(&attacker),
+            self.state.actors.get(&target),
+        ) else {
+            return;
         };
-        let who = self.called_phrase(&self.state.actors[&foe]);
-        let about = |id| Msg::new(id).role("who", who.clone());
-        if self.stance(player, foe) != Stance::Hostile {
-            self.say(about(msg::skills::NO_FOE));
-            return Spent::Nothing;
+        if !me.skills.trains_effect(&content, Effect::Feint)
+            || self.stance(attacker, target) != Stance::Hostile
+            || !self.has_mind(target)
+        {
+            return;
         }
-        if !self.has_mind(foe) {
-            self.say(about(msg::skills::NO_MIND));
-            return Spent::Nothing;
+        let bonus =
+            me.skill_effect(&content, Effect::Feint) + me.talent_mods(&content).stealth.feint;
+        let difficulty = rules.difficulty + them.check_modifier(&content, Stat::Willpower);
+        let (mine, theirs) = (me.key.clone(), them.key.clone());
+        let made = check::check(
+            &mut draw!(self, "feint/{}/{}", mine, theirs),
+            bonus,
+            difficulty,
+        );
+        if made {
+            let them = &self.state.actors[&target];
+            let (pos, called) = (them.pos, self.called_phrase(them));
+            self.afflict(target, rules.status, 1, Some(attacker), events);
+            let seen = target != self.state.player && self.perception.sees_actors_at(pos);
+            if seen {
+                self.say(Msg::new(msg::skills::FALLS_FOR_IT).role("who", called));
+            }
         }
-        // A chosen attack: the mark rule before the check (`mark.rs`).
-        self.choose_mark(foe);
-        let price = self.price_of(player, ActionKind::Feint);
-        let me = self.state.player();
-        let difficulty = rules.difficulty
-            + me.effective_stats(&content).modifier(Stat::Presence)
-            + me.skill_effect(&content, Effect::Feint);
-        let them = &self.state.actors[&foe];
-        let nerve = them.check_modifier(&content, Stat::Willpower);
-        if check::check(&mut draw!(self, "feint/{}", them.key), nerve, difficulty) {
-            self.say(about(msg::skills::NOT_FOOLED));
-        } else {
-            self.afflict(foe, rules.status, 1, Some(player), events);
-            // Its next action does not ease it (the module docs).
-            self.fresh.push((foe, rules.status));
-            self.say(about(msg::skills::FALLS_FOR_IT));
-            self.gain_resource(player, Build::Feint);
-        }
-        if self.trains(Use::Feint) {
+        if attacker == self.state.player && self.trains(Use::Feint) {
             self.train(Use::Feint);
         }
-        Spent::Turn(price)
     }
 }

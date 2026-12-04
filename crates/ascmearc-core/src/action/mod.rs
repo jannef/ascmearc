@@ -132,12 +132,6 @@ pub enum Action {
     /// Willpower; caught, it turns on them. Takes the time of `steal`; refused (no time) when the
     /// player sees no one there, or someone hostile.
     Steal(Dir),
-    /// Feint at the creature in a direction (Bluff; `world/skills/feint.rs`): a
-    /// hostile one the player sees, with a mind to fool, checks its Willpower against
-    /// `data/rules/feint.toml`'s difficulty + the player's Presence modifier + Bluff's `feint`
-    /// points, and is Surprised if it fails. Takes the time of `feint`, whatever comes of it;
-    /// refused (no time) untrained, at no one seen, at one not hostile, or at one without a mind.
-    Feint(Dir),
     /// Tame the beast in a direction (Tame; `world/allies/tame.rs`): `[tame] turns`
     /// actions beside it (`data/companions.toml`), each the time of `tame`, then a Willpower
     /// check; made, it is the player's companion. Refused (no time) untrained, with a companion

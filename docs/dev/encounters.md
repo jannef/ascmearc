@@ -101,11 +101,11 @@ no talking out of being caught anywhere (B2), and "be careful what to flag".
   `answer_encounter` all read; `Outcome::choices` stays the constant list for anyone):
   `Choice::Bluff`, id `bluff`, "Talk your way past", between Evade and Fight, only for an entry
   with `talk_past = true`, only in `Outcome::Met` (face to face: never the drop, a known party
-  met is as any party of the entry), and only to a player trained in a skill with the `feint`
-  benefit (Bluff; `Ability::Feint`'s test) while `data/rules/feint.toml` loads.
+  met is as any party of the entry), and only to a player trained in a skill with the `talk_past`
+  benefit (Bluff) while `data/rules/feint.toml` loads.
 - **The check** (a keyed stream of its own, two draws): the lead type's (`World::lead_of`) Willpower
-  modifier against `rules/feint.toml`'s `difficulty` + the player's Presence modifier + their talents'
-  Presence checks + Bluff's `feint` points (a feint's contest, at the party's lead). The lead
+  modifier against `rules/feint.toml`'s `talk_past_difficulty` + the player's Presence modifier + their
+  talents' Presence checks + Bluff's `talk_past` points (`Effect::TalkPast`). The lead
   failed: "You talk your way past.", the party lets the player go as `pass` does (nothing made),
   and the try takes a `chat` action's price. Made: "They are not fooled.", the fight opens as
   `fight` opens it (`How::Fight`, the `stairs` price, the same positions).

@@ -84,8 +84,11 @@ pub const MAX_ENCOUNTER_BONUS: i32 = 20;
 pub const MAX_STEAL_BONUS: i32 = 20;
 /// The most a skill adds to the initiative check.
 pub const MAX_SURPRISE_BONUS: i32 = 20;
-/// The most a skill adds to the difficulty of the check a feint asks of a foe (Bluff).
+/// The most a skill adds to the feint rider's roll (Bluff).
 pub const MAX_FEINT_BONUS: i32 = 20;
+/// The most a skill adds to the difficulty of the check a party's lead makes when the player
+/// talks past it (Bluff).
+pub const MAX_TALK_PAST_BONUS: i32 = 20;
 /// The most a skill adds to the difficulty of the check a war cry asks of those who hear it
 /// (Intimidate).
 pub const MAX_INTIMIDATE_BONUS: i32 = 20;
@@ -234,10 +237,13 @@ pub enum Effect {
     Stalk,
     /// Points added to slipping away from a party on the overworld (`world/levels/encounter.rs`).
     Evade,
-    /// Points added to the difficulty of the Willpower check a feint asks (Bluff;
-    /// `world/skills/feint.rs`); a skill with it, trained, lets the actor feint at all (the
-    /// abilities menu's Feint).
+    /// Points added to the feint rider's roll (Bluff; `world/skills/feint.rs`); a skill with
+    /// it, trained, lets the actor feint as it attacks at all.
     Feint,
+    /// Points added to the difficulty of the Willpower check a party's lead makes when the
+    /// player talks past it (Bluff; `world/levels/talk_past.rs`), and of a Parley's
+    /// (`world/creatures/parley.rs`); a skill with it, trained, offers talking past at all.
+    TalkPast,
     /// Points added to stealing from someone (`world/skills/steal.rs`); a skill
     /// with it, trained, lets the actor steal at all (the abilities menu's Steal).
     Steal,
@@ -348,6 +354,7 @@ impl Effect {
             Effect::Lookout | Effect::Stalk | Effect::Evade => MAX_ENCOUNTER_BONUS,
             Effect::Steal => MAX_STEAL_BONUS,
             Effect::Feint => MAX_FEINT_BONUS,
+            Effect::TalkPast => MAX_TALK_PAST_BONUS,
             Effect::Heal => MAX_HEAL_BONUS,
             Effect::Intimidate => MAX_INTIMIDATE_BONUS,
             Effect::Tame => MAX_TAME_BONUS,
@@ -414,7 +421,7 @@ pub enum Use {
     Gather,
     /// An attempt to steal from someone, whatever comes of it.
     Steal,
-    /// A feint at a foe (Bluff), whatever comes of it.
+    /// A roll of the feint rider as the actor attacks (Bluff), made or not.
     Feint,
     /// A try at talking past a party on the overworld (Bluff),
     /// whatever comes of it. Named `talk_past` in the data.
@@ -513,7 +520,7 @@ impl Use {
             Use::Forage => "foraging in the wild",
             Use::Gather => "gathering herbs from the glowing fungus",
             Use::Steal => "trying to steal from someone",
-            Use::Feint => "feinting at a foe",
+            Use::Feint => "a feint as you attack, made or not",
             Use::Bluffed => "trying to talk your way past a party met on the way",
             Use::SneakAttack => "a sneak attack that hits",
             Use::Surprise => "being caught unawares (the initiative check, whatever comes of it)",
@@ -729,6 +736,7 @@ impl Effect {
             Effect::Evade => "evade",
             Effect::Steal => "steal",
             Effect::Feint => "feint",
+            Effect::TalkPast => "talk_past",
             Effect::Initiative => "initiative",
             Effect::SurpriseEase => "surprise_ease",
             Effect::Heal => "heal",

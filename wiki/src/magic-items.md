@@ -528,9 +528,9 @@ Its power works while it is worn or wielded, identified or not:
   count.
 - **Parley**: an amulet that lets you speak before the first blow. When a hostile thinking
   creature first notices you, it makes a [Willpower](stats.md#stat-willpower) check against 10 +
-  your [Presence](stats.md#stat-presence) modifier + what your Bluff adds to a
-  [feint](skill-uses.md#feinting). If it fails, it holds back: it is neutral to you and your
-  allies, as a townsperson is, and you are told so. Fiends, the undead, constructs, beasts, and
+  your [Presence](stats.md#stat-presence) modifier + what your Bluff adds to
+  [talking your way past](encounters.md#talking-past) a party. If it fails, it holds back: it is
+  neutral to you and your allies, as a townsperson is, and you are told so. Fiends, the undead, constructs, beasts, and
   anything else that does not think never check. Attack it, cast at it, or try to steal from it
   (you or an ally), and it is hostile again for good. Each creature checks once, on its own. Ones
   already hunting you when you put the amulet on never check. Making peace this way is a little

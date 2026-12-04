@@ -122,9 +122,6 @@ song = 500
 # Trying to steal from someone next to you (the abilities menu's Steal),
 # whether it works or you are caught.
 steal = 1000
-# Feinting at a foe next to you (the abilities menu's Feint; Bluff), whether it
-# is fooled or not.
-feint = 1000
 # One turn of taming a beast beside you (the abilities menu's Tame): a try
 # takes companions.toml's [tame] turns of them.
 tame = 1000

@@ -23,7 +23,6 @@ disarmed = "You disarm {trap:the}."
 door_not_locked = "That door is not locked."
 # `who`: the foe fooled.
 falls_for_it = "{who:The} falls for it."
-feint_untrained = "You do not know how to feint."
 # `came`: what came, as a line told it.
 forage_broken_by = "{came:bare}; you stop foraging."
 forage_start = "You search the land about you for something to eat."
@@ -46,7 +45,7 @@ listen = "You press your ear to the door and listen."
 listen_untrained = "You do not know how to listen so."
 no_door_to_listen_at = "There is no closed door there to listen at."
 no_door_to_wedge = "There is no closed door there to wedge."
-# `who`: the creature threatened or feinted at.
+# `who`: the creature threatened.
 no_foe = "{who:The} is no foe of yours."
 # `who`: the creature threatened.
 no_heart = "{who:The} has no heart to quail."
@@ -54,14 +53,9 @@ no_heart = "{who:The} has no heart to quail."
 no_heed = "{who:The} pays you no heed."
 no_known_trap = "You know of no trap there."
 no_lock = "There is no lock there."
-# `who`: the creature feinted at.
-no_mind = "{who:The} has no mind to fool."
-no_one_to_feint_at = "You see no one there to feint at."
 no_one_to_intimidate = "You see no one there to intimidate."
 no_one_to_steal_from = "You see no one there to steal from."
 no_pockets = "It has no pockets."
-# `who`: the foe that saw through the feint.
-not_fooled = "{who:The} is not fooled."
 nothing_to_eat = "You find nothing worth eating."
 nothing_to_forage = "There is nothing to forage here."
 nothing_to_gather = "There is nothing here to gather."

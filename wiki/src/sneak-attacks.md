@@ -116,8 +116,7 @@ trap springing beside you does not.
   you, you strike it at once, before its attack is rolled.
 - **Failed**: "You are taken by surprise!" (or, for your attack, "You hit the unsuspecting
   kobold."). The target is
-  [Surprised](status-list.md#status-surprised) until it next acts (after a
-  [feint](skill-uses.md#feinting), for one action more). While Surprised:
+  [Surprised](status-list.md#status-surprised) until it next acts. While Surprised:
   - it stays flat-footed, with no Dexterity and no Dodge in its Defence;
   - it makes no free blow: no riposte, no blow at a foe stepping up or away, no
     [Point-blank shot](weapon-skills.md#weapon-ability-point-blank);

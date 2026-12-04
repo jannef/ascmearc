@@ -54,7 +54,6 @@ can see. What each one looks for:
 | [Listen at a door](abilities.md#ability-listen) | a closed door |
 | [Wedge a door](abilities.md#ability-wedge) | a closed door not wedged already |
 | [Steal](abilities.md#ability-steal) | a creature that is not hostile |
-| [Feint](abilities.md#ability-feint) | a hostile creature with a mind to fool |
 | [Tame](abilities.md#ability-tame) | a beast that can be tamed and is no ally |
 | [Gather](abilities.md#ability-gather) | the glowing fungus |
 | [Shield bash](abilities.md#ability-shield-bash), the smites and other class blows, weapon blows aimed in a direction | a hostile creature (a lunge reaches one two paces off) |
