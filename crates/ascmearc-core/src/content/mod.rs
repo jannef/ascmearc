@@ -366,9 +366,9 @@ pub use gem::{
     Cut, CutId, Cutting, GemDef, GemSize, GemSizeId, Gems, Ornament, ROUGH_SATURATION, dull,
 };
 pub use generator::{
-    Bore, CavesParams, Curve, Generator, GeneratorDefaults, GeneratorKind, MinesParams, MinesSpec,
-    MinsterParams, MinsterSpec, ParamRamp, PassageParams, RampCurve, RoomsParams, TowerParams,
-    TunnelsParams,
+    Bore, CavesParams, Curve, Generator, GeneratorDefaults, GeneratorKind, Growth, MinesParams,
+    MinesSpec, MinsterParams, MinsterSpec, ParamRamp, PassageParams, RampCurve, RoomsParams,
+    TowerParams, TunnelsParams,
 };
 pub use guild::{GuildDef, RankBy, RankDef};
 pub use herbs::{Herb, HerbRules};

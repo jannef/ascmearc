@@ -43,6 +43,7 @@ mod connect;
 mod deep;
 mod den;
 mod dress;
+mod growth;
 mod hidden;
 mod hoard;
 mod leavings;
@@ -1147,6 +1148,8 @@ mod deep_tests;
 mod fennmynster_tests;
 #[cfg(test)]
 mod fyrdelf_tests;
+#[cfg(test)]
+mod growth_tests;
 #[cfg(test)]
 mod hellegeat_tests;
 #[cfg(test)]

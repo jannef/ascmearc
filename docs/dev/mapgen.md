@@ -172,6 +172,25 @@ snapshots). `content/dungeon.rs` finds each depth's place among the branch's flo
 generator's kind before resolving. Changing a default in `generators.toml` changes every branch
 of that kind; the snapshots in `src/mapgen/snapshots/` and `cargo xtask gen-vast --check` catch it.
 
+**Branching caves** (#2687, D1 of docs/design/level-generators.md §3.5; `mapgen/growth.rs`, tests
+`mapgen/growth_tests.rs`): `generator = { kind = "caves", growth = "branching" }` (default
+`"automata"`, unchanged) grows the cave instead of smoothing noise. `growth::seed` opens `seeds`
+cells (each one draw over the closed inner cells in row order), then `growth::grow` adds one
+frontier cell (closed, 4-adjacent to an open one) a draw until the cave covers `cover` percent
+of the inner area (rounded up). A cell's weight reads the open cells of its 5×5 block: two at
+most (straight ahead of a tip) weighs `tip_weight`, three or four (a turn or a fork at a tip) 1,
+more (beside a passage, near another branch) nothing, as does a cell with more than two open
+cells among its eight neighbours; so passages stay one wide, branches keep rock between them, and
+they fork only at their tips. If the frontier runs out first the cave is too small and the attempt
+fails, as an automata cave below `min_cave` does. Exactly one draw per
+cell added, no rejection loop; the weights sit in a Fenwick tree in row order (a draw and its
+update cost a logarithm of the area). Every piece is then joined to the largest by
+`connect::cheapest_path` (`caves::join_pieces`, no draws), and the steps after are the
+automata's, but that the stairs go on dead ends (a free floor cell with one passable neighbour
+of eight) where the automata want a roomy 3×3 (`caves::place_stairs` takes the spot test; the
+tunnels pass `is_open_area`). The grid is the growth's own, so D2's hidden-cave pockets can grow
+with it. Shown on the showcase's Depths 5; no branch of the game uses it yet.
+
 **Tunnels** (#1835; `mapgen/tunnels/mod.rs`, `GeneratorKind::Tunnels`): caverns joined by narrow
 tunnels, between `rooms` and `caves`, for floors where open caves would give archers too long a
 line of fire (Cealdhlāw 3 to 6, 84×34: tunnels leave more rock than caves, about 750 walkable
