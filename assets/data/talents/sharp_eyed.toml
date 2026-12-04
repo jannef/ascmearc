@@ -1,0 +1,7 @@
+[[talent]]
+id = "sharp_eyed"
+name = "Sharp-eyed"
+tree = "shadow"
+description = "Little escapes your eye: you notice those who would stay out of sight sooner."
+effects = [{ kind = "notice", value = 2 }]
+systems = ["awareness"]

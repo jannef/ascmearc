@@ -993,7 +993,7 @@ id on another rarity than unique, and a unique without its id.
   to 0; `World::approach_struck`, asked in `World::resolve`, takes the count on any attack of
   the player's and makes a melee blow after a full count count as unaware, a sneak attack
   whatever the target knows (×M). Its steps are silent while Unburdened (`noise::noise`,
-  as Hide in plain sight's).
+  as Silent tread's).
 - **Rules beside the power** (#2095, #2097), fields of the unique's table read where the rule
   is, never affixes (so no pool can roll them; `unique_spell_tests.rs::nothing_unique_only_is_ever_rolled`):
   `immune` (kinds; `Actor::resistances` adds them to the immunities) and `resist` (kind to

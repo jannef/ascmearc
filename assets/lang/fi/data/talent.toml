@@ -128,11 +128,8 @@ description = { text = "Raivotessasi taistelet verihurmassa: iskusi tulevat viid
 [blood_magic]
 description = { text = "Veresi on voimaa: anna osumapisteitäsi, et koskaan viimeistä, ja saat manaa saman tien (kyky).", of = "9b760d" }
 
-[blood_nosed]
-description = { text = "Haistat veren kaukaa, missä se valuukin, ja kuulet tarkemmin.", of = "55e273" }
-
 [blood_scent]
-description = { text = "Aistit verta vuotavat olennot pimeässä kuin näkisit ne, paljon kauempaa kuin pimeänäkösi ulottuu.", of = "00d104" }
+description = { text = "Haistat verta vuotavat olennot pimeässä paljon kauempaa kuin pimeänäkösi ulottuu, ja tiedät, missä kukin on.", of = "f3c76f" }
 
 [brace_of_steel]
 description = { text = "Vastaanottava asentosi kohtaa vihollisen varmemmin, ja isku jättää sen horjumaan, hitaaksi toimimaan seuraavaksi.", of = "f08aa9" }
@@ -398,7 +395,7 @@ description = { text = "Näet kauemmas avoimen maan yli, päivällä ja yöllä.
 [familiar]
 description = { text = "Vanhan taidon pieni peto pysyttelee kintereilläsi. Sen kosketus on pahan silmäsi kosketus, ja se käy sen kimppuun, minkä olet noitunut. Jos menetät sen, kutsut sen takaisin tunnin istunnolla.", of = "d9882f" }
 
-[familiars_sight]
+[familiars_senses]
 description = { text = "Katsot apurieläimesi silmin ja haistat sen sieraimin, mikä väijyy pimeässä tai oven takana.", of = "d03c99" }
 
 [family_wealth]
@@ -545,9 +542,6 @@ description = { text = "Tiedät, mikä on hyvää syötäväksi: pilaantunut ruo
 [hex_of_weakness]
 description = { text = "Noidu lähellä näkemäsi vihollinen (loitsu, maksaa manaa): kaksi minuuttia heikentyneenä se on heikompi ja kömpelömpi.", of = "470163" }
 
-[hide_in_plain_sight]
-description = { text = "Kuormattomana askeleesi eivät päästä ääntäkään, ja hyökkäyksesi ovat hiljaisempia.", of = "2ff222" }
-
 [hill_thewed]
 description = { text = "Leveät hartiat: olet vahvempi kuin ennen.", of = "e5511e" }
 
@@ -678,7 +672,7 @@ description = { text = "Nälkä tulee sinulle hitaammin, eikä ponnistelu maksa 
 description = { text = "Nälän säde (maksaa manaa): puolet siitä, mitä se vie, korjaa sinua.", of = "3929ac" }
 
 [light_step]
-description = { text = "Astut kevyesti: ansa, jolle astut, ei ehkä laukea allasi, ja löydät sen, eikä kuoppa koskaan nappaa sinua. Askeleesi ovat kaksi viidesosaa hiljaisempia, eivätkä avaamasi ja sulkemasi ovet päästä ääntä.", of = "6181ab" }
+description = { text = "Astut kevyesti: ansa, jolle astut, ei ehkä laukea allasi, ja löydät sen, eikä kuoppa koskaan nappaa sinua. Askeliasi on vaikeampi kuulla.", of = "72ee0a" }
 
 [little_loved]
 description = { text = "Kauppiaat ajattelevat sinusta huonommin: hinnat liikkuvat 10 % sinua vastaan.", of = "7480d5" }
@@ -720,7 +714,7 @@ description = { text = "Tekemäsi kantaa merkkiäsi: tekemäsi aseet, haarniskat
 description = { text = "Noitumasi olento kärsii enemmän iskuistasi ja loitsuistasi, ja kun se kuolee noituutesi alla, noituus palaa sinulle manana.", of = "f2d2b5" }
 
 [many_eyed]
-description = { text = "Silmiä aukeaa kaikkialle ihollesi: näet ne, jotka eivät ole nähneet sinua, mutta kukaan ei kestä katsoa sinua, eikä kukaan väisty tieltäsi.", of = "f3481d" }
+description = { text = "Silmiä aukeaa kaikkialle ihollesi: näet ne, jotka eivät ole nähneet sinua, eikä juuri mikään jää sinulta huomaamatta, mutta kukaan ei kestä katsoa sinua, eikä kukaan väisty tieltäsi.", of = "a3e0dd" }
 
 [many_fingered]
 description = { text = "Kuudes sormi kummassakin kädessä: tilaa yhdelle sormukselle lisää, vaikka kätesi ovat kömpelömmät.", of = "d9a558" }
@@ -824,6 +818,9 @@ description = { text = "Olet seissyt niitä vastaan sata kertaa ja enemmänkin: 
 [of_the_deep]
 description = { text = "Jää kantaa sinua kuin et kantaisi mitään, sen läpi pulahtaminen ei koskaan satuta sinua, ja kiipeät helposti sen päälle; kylmä puree sinua vähemmän.", of = "e2f816" }
 
+[off_the_beaten_track]
+description = { text = "Kuljet luolaston syrjäpolkuja, joten siellä asuvat löytävät tiensä luoksesi vain puolet niin usein.", of = "fe2319" }
+
 [old_delver]
 description = { text = "Oudoilla paikoilla on vain vähän temppuja, joita et ole kohdannut: halkeillut lattia ei koskaan petä allasi, imevä huone ei voi vetää manaasi, eikä mikään tappamasi nouse kirotussa paikassa.", of = "6f48c7" }
 
@@ -899,6 +896,9 @@ description = { text = "Harhautuksesi ovat hyvin harjoiteltuja valheita: viholli
 [practised_technique]
 description = { text = "Asetemppusi ovat käyneet sinulle toiseksi luonnoksi: ne vievät sinulta vähemmän aikaa.", of = "df3010" }
 
+[predators_senses]
+description = { text = "Haistat veren kaukaa, missä se valuukin, ja kuulet tarkemmin.", of = "55e273" }
+
 [prehensile_tail]
 description = { text = "Pitkä, tarttuva häntä: se pitää kevyttä asetta, tikaria tai veistä, ja lyö sillä käsiesi rinnalla. Mielesi harhailee sen perässä.", of = "47badc" }
 
@@ -922,9 +922,6 @@ description = { text = "Jokainen taso tuo sinulle yhden taitoheiton enemmän.", 
 
 [quick_study]
 description = { text = "Loitsut tulevat sinulle helposti: opit ne loitsukirjoista puolessa ajassa, eikä taitosi ylittävä loitsu ole yhtä suuri uhkapeli.", of = "81f3fd" }
-
-[quiet_delver]
-description = { text = "Kuljet luolastossa niin hiljaa, että siellä asuvat löytävät tiensä luoksesi vain puolet niin usein.", of = "4efa1e" }
 
 [quivering_palm]
 description = { text = "Paljain käsin lyöty isku (kyky), joka jättää haavoittuneen vihollisen vuotamaan pahasti verta, viiden ki-pisteen hinnalla.", of = "f1407b" }
@@ -1040,6 +1037,12 @@ description = { text = "Tunnet elävät ympärilläsi hetken (maksaa manaa): nii
 [set_in_ways]
 description = { text = "Taisteluasennon vaihtaminen vie sinulta hetken.", of = "96cf2b" }
 
+[shadow_wise]
+description = { text = "Osaat pysytellä varjoissa: katseet liukuvat ohitsesi helpommin.", of = "1f41d0" }
+
+[sharp_eyed]
+description = { text = "Harva asia jää silmältäsi huomaamatta: huomaat näkyvistä pysyttelevät aiemmin.", of = "ba8033" }
+
 [shatter]
 description = { text = "Voiman jysähdys sinne, minne tähtäät (maksaa manaa): se rikkoo seiniä, jäätä, suljettuja ovia ja suljettuja arkkuja.", of = "ed2758" }
 
@@ -1057,6 +1060,9 @@ description = { text = "Usuta toverisi näkemääsi olentoon (kyky), suurella os
 
 [silence]
 description = { text = "Hiljaisuus laskeutuu sinne, minne tähtäät (loitsu, maksaa manaa): kukaan, johon se ulottuu, ei voi hetkeen loitsia, lukea eikä laulaa.", of = "02bad7" }
+
+[silent_tread]
+description = { text = "Askeliasi on vaikea kuulla, ja kuormattomana ne eivät päästä ääntäkään; hyökkäyksesikin ovat hiljaisempia.", of = "627b8d" }
 
 [skill_focus]
 description = { text = "Sinulla on erityinen lahja yhteen osaamaasi ammattiin: valitsemasi taito lasketaan korkeammaksi kuin pelkkä harjoitus antaisi, vaikka harjoitus ulottuisi kuinka pitkälle.", of = "4a72ea" }
@@ -1227,7 +1233,7 @@ description = { text = "Palvelit kisälliaikasi ammatissa: jokainen ammatti, jon
 description = { text = "Maahisen näppärät sormet: voit purkaa tietämiäsi ansoja (kyky), koulutettuna tai ilman.", of = "00e752" }
 
 [tracker]
-description = { text = "Korvasi ovat metsästäjän: kuulet sen, minkä muut ohittavat.", of = "3423fc" }
+description = { text = "Aistisi ovat metsästäjän: kuulet ja näet sen, minkä muut ohittavat.", of = "9b0795" }
 
 [trailblazer]
 description = { text = "Matkasi maailmankartalla taittuvat nopeammin, eivätkä metsät, kukkulat ja suot hidasta sinua enempää kuin tasangot.", of = "20db84" }
@@ -1318,9 +1324,6 @@ description = { text = "Kukaan ei poistu viereltäsi rankaisematta: vihollinen, 
 
 [waste_not]
 description = { text = "Käsissäsi ei mene hukkaan mitään paitsi aika: purkamasi antaa enemmän takaisin, epäonnistunut työ ei menetä aineksiaan, eikä epäonnistunut karkaisu pilaa mitään.", of = "4d9445" }
-
-[watchful]
-description = { text = "Korvasi ovat tarkat: kuulet sen, minkä muut ohittavat.", of = "842356" }
 
 [water_walking]
 description = { text = "Vesi kantaa sinua hetken (loitsu, maksaa manaa): kahlaaminen ei maksa sinulle enempää kuin askel kuivalla maalla, eikä jää koskaan petä allasi.", of = "cd1418" }

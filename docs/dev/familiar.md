@@ -128,11 +128,11 @@ the way (`InputMode::GiveWay`). A witch trained in Handle animal has both once s
 (`collar_tests::a_witch_who_tames_a_beast_names_the_way_to_each_and_it_replays`, the screen case
 `giving_with_two_kept_beasts_beside`).
 
-## Familiar's sight (#932)
+## Familiar's senses (#932)
 
-The witch's level 25, beside Second sight (design §16 Q3; `assets/data/talents/familiars_sight.toml`:
-tree `class`, `granted`, systems `vision`, `allies`). Its one effect, `BeastEffect::FamiliarSight`
-→ `BeastMods::familiar_sight`, opens Hunter's bond's second viewpoint on the familiar
+The witch's level 25, beside Second sight (design §16 Q3; `assets/data/talents/familiars_senses.toml`:
+tree `class`, `granted`, systems `vision`, `allies`). Its one effect, `BeastEffect::FamiliarSenses`
+→ `BeastMods::familiar_senses`, opens Hunter's bond's second viewpoint on the familiar
 (`perception/seeing.rs::bond_view`; the viewpoint's rules, `docs/dev/companion.md` "Hunter's bond", stand
 unchanged: creature sight's rule by its own eyes, cells lit as the player's eyes perceive them, the
 nose shows only the foe's cell, no hidden trap or secret door, a dazzled player keeps it, nothing
@@ -171,7 +171,7 @@ new creatures and the new action change the content fingerprint: development sav
 touch (giver, degrees, the other hexes kept going), a summoned cat, the harrying, growth and always
 along, both kept beasts at once, the save round trip. `world/allies/familiar_call_tests.rs`: the refusals
 and the menu's reasons, the hour, the interruption, no free cell, the overworld, the draw's odds with
-and without the imp, an imp as a familiar, determinism, the lost familiar back the same (kind, name, grade now, no draw), a first call that draws and is remembered, the memory through a save. `world/allies/bond_tests.rs`, Familiar's sight: the
+and without the imp, an imp as a familiar, determinism, the lost familiar back the same (kind, name, grade now, no draw), a first call that draws and is remembered, the memory through a save. `world/allies/bond_tests.rs`, Familiar's senses: the
 talent at 25, its eyes, the nose through a door and not a wall, its reach by the rules or the kind,
 the retinue, each talent its own beast, no buff. `content/familiar.rs`'s load checks.
 `caster_tests`'s witch table. `input.rs::tend_way`. The screen snapshots `abilities-menu-witch` (the

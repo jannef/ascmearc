@@ -368,23 +368,115 @@ fn each_talent_changes_the_rule_it_names() {
         passive + 2
     );
 
-    // Light step: steps two fifths quieter, and silent doors.
+    // Light step: Quiet +2 on the listener's check; the step itself as loud as anyone's
+    // (docs/design/stealth.md §9.2: talents add flat points, never a percent).
     let level = w.state.current().clone();
     let step = Act::Step(w.player_pos());
     let loud = |w: &World| {
         noise::noise(&content, &level, player(w), Burden::Unburdened, step).map(|n| n.loudness)
     };
-    let plain = loud(&w).expect("a step is heard");
+    let plain = loud(&w);
+    assert!(plain.is_some(), "a step is heard");
+    let quiet = player(&w).quiet(&content);
     take(&mut w, 30, "light_step");
-    assert_eq!(loud(&w), Some(plain * 60 / 100));
-    let door = Act::OpenDoor(w.player_pos());
-    let mods = player(&w).talent_mods(&content);
-    assert!(mods.stealth.silent_doors);
-    assert_eq!(
-        noise::noise(&content, &level, player(&w), Burden::Unburdened, door),
-        None,
-        "a silent door"
-    );
+    assert_eq!(player(&w).quiet(&content), quiet + 2);
+    assert_eq!(loud(&w), plain);
+}
+
+#[test]
+fn the_four_stats_sum_skills_and_talents_each_to_its_own_sense() {
+    // Hide, Quiet, Notice, Listen (docs/design/stealth.md §9.1): each a flat sum, a talent
+    // named for one sense moving only that sense's stats (§9.2).
+    let content = BUILTIN.clone();
+    let stats = |w: &World| {
+        let p = player(w);
+        [
+            p.hiding(&content),
+            p.quiet(&content),
+            p.notice(&content),
+            p.listen(&content).expect("the player hears"),
+        ]
+    };
+    let base = stats(&world());
+    let rows: [(&str, [i32; 4]); 9] = [
+        ("shadow_wise", [2, 0, 0, 0]),
+        ("light_step", [0, 2, 0, 0]),
+        ("sharp_eyed", [0, 0, 2, 0]),
+        ("keen_ears", [0, 0, 0, 2]),
+        ("tracker", [0, 0, 2, 2]),
+        ("heavy_footed", [0, -2, 0, 0]),
+        ("silent_tread", [0, 4, 0, 0]),
+        ("predators_senses", [0, 0, 0, 2]),
+        ("many_eyed", [0, 0, 2, 0]),
+    ];
+    for (id, moves) in rows {
+        let mut w = world();
+        w.player_mut().talents.take(id, None);
+        let held = stats(&w);
+        let moved: Vec<i32> = (0..4).map(|i| held[i] - base[i]).collect();
+        assert_eq!(moved, moves, "{id}");
+    }
+    // The six of §9.2's test together.
+    let mut w = world();
+    for id in [
+        "shadow_wise",
+        "light_step",
+        "sharp_eyed",
+        "keen_ears",
+        "tracker",
+        "heavy_footed",
+    ] {
+        w.player_mut().talents.take(id, None);
+    }
+    assert_eq!(stats(&w), [base[0] + 2, base[1], base[2] + 4, base[3] + 4]);
+    // Stealth and Spot make Hide, Quiet, and Notice; a talent adds to the skill's.
+    let trained = crate::skills::Trained {
+        value: 17,
+        marks: 0,
+    };
+    let stealth = content.skill_id("stealth").expect("stealth");
+    let spot = content.skill_id("spot").expect("spot");
+    w.player_mut().skills = [(stealth, trained), (spot, trained)].into_iter().collect();
+    let p = player(&w);
+    let skill = |effect| p.skill_effect(&content, effect);
+    assert!(skill(crate::skills::Effect::Hide) > 0);
+    assert_eq!(p.hiding(&content), skill(crate::skills::Effect::Hide) + 2);
+    assert_eq!(p.quiet(&content), skill(crate::skills::Effect::Quiet));
+    assert_eq!(p.notice(&content), skill(crate::skills::Effect::Spot) + 4);
+}
+
+#[test]
+fn the_renamed_talents_load_and_the_old_ids_do_not() {
+    let book = BUILTIN.talents();
+    for id in [
+        "silent_tread",
+        "off_the_beaten_track",
+        "familiars_senses",
+        "predators_senses",
+        "shadow_wise",
+        "sharp_eyed",
+    ] {
+        assert!(book.id(id).is_some(), "{id} loads");
+    }
+    for id in [
+        "hide_in_plain_sight",
+        "quiet_delver",
+        "familiars_sight",
+        "blood_nosed",
+        "watchful",
+    ] {
+        assert!(book.id(id).is_none(), "{id} is gone");
+    }
+    // Predator's senses (Blood-nosed renamed): the scent of blood and +2 Listen.
+    let mut w = world();
+    w.player_mut().talents.take("predators_senses", None);
+    let mods = player(&w).talent_mods(&BUILTIN);
+    let bleeding = BUILTIN.status_id("bleeding").expect("bleeding");
+    assert_eq!(mods.senses.scent, [(bleeding, 8)]);
+    assert_eq!(mods.senses.listen, 2);
+    // Familiar's senses (Familiar's sight renamed): the familiar's eyes and nose.
+    w.player_mut().talents.take("familiars_senses", None);
+    assert!(player(&w).talent_mods(&BUILTIN).beast.familiar_senses);
 }
 
 #[test]

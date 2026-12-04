@@ -178,7 +178,7 @@ impl World {
             Look::Passive => {
                 player.check_modifier(content, Stat::Willpower)
                     + skill(player.skill_effect(content, Effect::Spot))
-                    + talents.delving.notice.unwrap_or(0)
+                    + talents.delving.notice_hidden.unwrap_or(0)
                     - content.search().passive_penalty
             }
         };
@@ -200,7 +200,7 @@ impl World {
             Hidden::Trap(_) => Effect::DetectTraps,
             Hidden::Door(_) | Hidden::Mimic(_) | Hidden::Hollow => Effect::Spot,
         };
-        if player.skills.trains_effect(content, skill) || talents.delving.notice.is_some() {
+        if player.skills.trains_effect(content, skill) || talents.delving.notice_hidden.is_some() {
             return true;
         }
         let race = self.player_race().and_then(|r| r.passive_search);

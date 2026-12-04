@@ -1,12 +1,12 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Welcome to ┌─ Level 3 · Talent 1 ────────────────────────────────────────── Page 1/2 ─┐
  Your athlet│                                                                          │
             │ Vigour                                                                   │
             │ > a  Deep lungs                  Your stamina holds a good deal more.    │
-            │   b  Healthy                     Your hit points come back a quarter fa… │
+            │   b  Hardy                       Tougher than most: more hit points, an… │
             │ Might                                                                    │
             │   c  Brawn                       Your blows up close hit harder: 1 more… │
             │   d  Mighty kick                 Your kicks land like hammers: they hur… │
@@ -21,24 +21,23 @@ expression: "render(case, content.clone())"
             │   j  Armour training             You move freely in armour: it hampers … │
             │ Shadow                                                                   │
             │   k  Lamplighter                 You tend your lantern well: it burns b… │
+            │   l  Night eyes                  Your eyes grow used to the dark: you s… │
+            │   m  Sharp-eyed                  Little escapes your eye: you notice th… │
             │ Wayfarer                                                                 │
-            │   l  Pious                       You keep the old observances: a temple… │
-            │   m  Swimmer                     Water does not slow you: you wade as q… │
+            │   n  Pious                       You keep the old observances: a temple… │
+            │   o  Swimmer                     Water does not slow you: you wade as q… │
             │ Scholar                                                                  │
-            │   n  Clear mind                  A mind at peace gathers its strength q… │
-            │   o  Deep well                   Your power runs deep: more mana, and m… │
-            │   p  Skill focus                 You have a knack for one trade you kno… │
+            │   p  Clear mind                  A mind at peace gathers its strength q… │
+            │   q  Deep well                   Your power runs deep: more mana, and m… │
+            │   r  Skill focus                 You have a knack for one trade you kno… │
             │ Spellcraft                                                               │
-            │   q  Keen mind                   One school of magic, or one element, a… │
-            │   r  Quick study                 Spells come easily to you: you learn t… │
-            │   s  School focus                You have made one school of magic, or … │
-            │ Grit                                                                     │
-            │   t  Lean                        You go hungry more slowly, and exertin… │
-            │   u  Pack mule                   You carry a tenth more, and a load slo… │
+            │   s  Keen mind                   One school of magic, or one element, a… │
+            │   t  Quick study                 Spells come easily to you: you learn t… │
+            │   u  School focus                You have made one school of magic, or … │
             │                                                                          │
             │ Your stamina holds a good deal more.                                     │
             │                                                                          │
             │                                                                          │
             │                                                                          │
             │ a-u or Enter choose   > < page                                           │
- The Hub  HP└──────────────────────────────────────────────────────────────────────────┘ ? controls
+            └──────────────────────────────────────────────────────────────────────────┘

@@ -105,7 +105,7 @@ impl World {
         u32::try_from(n).unwrap_or(u32::MAX)
     }
 
-    /// The end of a turn: every attempt due on the current level is made. Quiet delver puts each
+    /// The end of a turn: every attempt due on the current level is made. Off the beaten track puts each
     /// next attempt off longer.
     pub(in crate::world) fn spawn_tick(&mut self) {
         let id = self.state.current_level.clone();
@@ -126,7 +126,7 @@ impl World {
         }
     }
 
-    /// The time between attempts on a level for the player as they are (Quiet delver: longer).
+    /// The time between attempts on a level for the player as they are (Off the beaten track: longer).
     fn spawn_every(&self, spawning: &Spawning) -> Duration {
         let slower = self
             .state

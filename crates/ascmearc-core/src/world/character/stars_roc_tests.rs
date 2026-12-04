@@ -73,10 +73,8 @@ fn the_animals_from_the_roc_to_the_barghest_grant_their_gifts_and_flaws() {
         animal("roc"),
         ["rocs_strength", "eyes_of_the_heights", "heedless"]
     );
-    assert_eq!(
-        animal("griffin"),
-        ["hoard_sense", "watchful", "set_in_ways"]
-    );
+    // The Griffin's Keen ears is a Shadow pick, so held as one (`the_griffin_is_born_with_keen_ears`).
+    assert_eq!(animal("griffin"), ["hoard_sense", "set_in_ways"]);
     assert_eq!(animal("sphinx"), ["riddlers_mind", "old_lore", "ponderous"]);
     assert_eq!(
         animal("phoenix"),
@@ -164,11 +162,14 @@ fn hoard_sense_finds_magic_and_gems_more_often_from_the_same_draws() {
 }
 
 #[test]
-fn watchful_listens_keener() {
+fn the_griffin_is_born_with_keen_ears() {
+    // Watchful is cut: the Griffin's gift is Keen ears, +2 Listen (docs/design/stealth.md §9.6).
     let w = born_under("griffin", "fire");
-    assert_eq!(mods(&w).senses.hearing, 3);
+    assert_eq!(mods(&w).senses.listen, 2);
     let listen = |w: &World| w.state.player().listen(w.content()).expect("hears");
-    assert_eq!(listen(&w), listen(&unborn()) + 3);
+    assert_eq!(listen(&w), listen(&unborn()) + 2);
+    assert!(w.state.player().talents.holds("keen_ears", None));
+    assert!(w.content().talents().id("watchful").is_none());
 }
 
 #[test]

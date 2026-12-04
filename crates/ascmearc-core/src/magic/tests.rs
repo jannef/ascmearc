@@ -948,11 +948,7 @@ fn skill_reader(effect: crate::skills::Effect) -> (&'static str, &'static str) {
         include_str!("../world/turn/schedule.rs"),
     );
     match effect {
-        S::Dodge | S::Listen | S::Speed => ACTOR,
-        S::Quiet => (
-            "world/turn/hearing.rs",
-            include_str!("../world/turn/hearing.rs"),
-        ),
+        S::Dodge | S::Listen | S::Speed | S::Quiet | S::Hide => ACTOR,
         S::Search | S::SearchReach | S::Spot | S::DetectTraps => SEARCH,
         S::Study | S::Learn => (
             "world/magic/learn.rs",
@@ -1002,10 +998,6 @@ fn skill_reader(effect: crate::skills::Effect) -> (&'static str, &'static str) {
         S::Kick => (
             "world/fixtures/door.rs",
             include_str!("../world/fixtures/door.rs"),
-        ),
-        S::Hide => (
-            "world/combat/notice.rs",
-            include_str!("../world/combat/notice.rs"),
         ),
         S::Lookout | S::Stalk | S::Evade => (
             "world/levels/encounter.rs",

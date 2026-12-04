@@ -23,9 +23,9 @@ pub enum BeastEffect {
     /// It sees what its companion sees, by its companion's eyes and nose (Hunter's bond; the
     /// second viewpoint in `Perception::compute`).
     SharedSight,
-    /// It sees what its familiar sees, by its familiar's eyes and nose (Familiar's sight; the same
+    /// It sees what its familiar sees, by its familiar's eyes and nose (Familiar's senses; the same
     /// second viewpoint, `familiars.toml`'s `nose` at the least); no buff crosses.
-    FamiliarSight,
+    FamiliarSenses,
     /// A buff status that lands on it or its companion lands on the other too (Hunter's bond;
     /// `world/allies/bond.rs`); never a hex.
     SharedBuffs,
@@ -50,7 +50,7 @@ impl BeastEffect {
         "beast_friend",
         "companion",
         "familiar",
-        "familiar_sight",
+        "familiar_senses",
         "kin_to",
         "pack_tactics",
         "shared_buffs",
@@ -71,8 +71,8 @@ pub struct BeastMods {
     pub tame: i32,
     /// It sees what its companion sees (Hunter's bond; `Perception::compute`).
     pub shared_sight: bool,
-    /// It sees what its familiar sees (Familiar's sight; `Perception::compute`).
-    pub familiar_sight: bool,
+    /// It sees what its familiar sees (Familiar's senses; `Perception::compute`).
+    pub familiar_senses: bool,
     /// Its buffs and its companion's are shared (Hunter's bond; `world/allies/bond.rs`).
     pub shared_buffs: bool,
     /// To hit on its melee blows and its companion's at a creature beside them both (Pack
@@ -94,7 +94,7 @@ impl BeastMods {
             BeastEffect::Familiar => self.familiar = true,
             BeastEffect::Tame { bonus } => self.tame += *bonus,
             BeastEffect::SharedSight => self.shared_sight = true,
-            BeastEffect::FamiliarSight => self.familiar_sight = true,
+            BeastEffect::FamiliarSenses => self.familiar_senses = true,
             BeastEffect::SharedBuffs => self.shared_buffs = true,
             BeastEffect::PackTactics { to_hit } => self.pack_tactics += *to_hit,
             BeastEffect::SharesFavouredPrey => self.shares_favoured_prey = true,
@@ -134,7 +134,7 @@ mod tests {
                 | BeastEffect::Familiar
                 | BeastEffect::Tame { .. }
                 | BeastEffect::SharedSight
-                | BeastEffect::FamiliarSight
+                | BeastEffect::FamiliarSenses
                 | BeastEffect::SharedBuffs
                 | BeastEffect::PackTactics { .. }
                 | BeastEffect::SharesFavouredPrey

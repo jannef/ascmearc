@@ -5,5 +5,5 @@ tree = "stars"
 granted = true
 flaw = true
 description = "You are clumsy on the ground: your footsteps are louder."
-effects = [{ kind = "footsteps_percent", value = 25 }]
+effects = [{ kind = "quiet", value = -2 }]
 systems = ["stealth"]

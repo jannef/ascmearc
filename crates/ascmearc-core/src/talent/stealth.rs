@@ -12,10 +12,15 @@ use serde::Deserialize;
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum StealthEffect {
-    /// Footsteps this percent louder (negative: quieter).
+    /// Footsteps this percent louder (negative: quieter): the noise itself, which every listener
+    /// hears alike (the profane feet, the of Stealth affix).
     FootstepsPercent { value: i32 },
-    /// The doors the actor opens and closes make no noise.
-    SilentDoors,
+    /// Points added to its Hide, on its side of every noticing check against it (Shadow-wise;
+    /// `Actor::hiding`, `world/combat/notice.rs`).
+    Hide { value: i32 },
+    /// Points added to its Quiet, on its side of the hearing checks of its steps and doors
+    /// (Light step, Silent tread, Heavy-footed; `Actor::quiet`, `world/turn/hearing.rs`).
+    Quiet { value: i32 },
     /// This much added to its sneak multiplier (Ambusher, Improved sneak attack;
     /// `World::sneak_multiplier`, `world/combat/ambush.rs`).
     SneakStep { value: u32 },
@@ -28,7 +33,7 @@ pub enum StealthEffect {
     /// The perception snapshot tells which creatures in view have not noticed it, and they are
     /// drawn with the unaware mark (Stalker's eye; `SeenActor::unaware`).
     SeesUnaware,
-    /// Its steps make no sound while it is Unburdened (Hide in plain sight).
+    /// Its steps make no sound while it is Unburdened (Silent tread).
     SilentUnburdened,
     /// Its attacks are this percent louder (negative: quieter).
     AttackNoisePercent { value: i32 },
@@ -56,16 +61,17 @@ pub enum StealthEffect {
 impl StealthEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`StealthEffect`]).
-    pub const KINDS: [&'static str; 15] = [
+    pub const KINDS: [&'static str; 16] = [
         "ambush_threat",
         "attack_noise_percent",
         "fade",
         "feint",
         "footsteps_percent",
+        "hide",
         "lurk",
         "pick_lock",
+        "quiet",
         "sees_unaware",
-        "silent_doors",
         "silent_unburdened",
         "sneak_kill_status",
         "sneak_reach",
@@ -81,8 +87,10 @@ impl StealthEffect {
 pub struct StealthMods {
     /// Percent louder footsteps (negative: quieter).
     pub footsteps_percent: i32,
-    /// The doors it opens and closes make no noise.
-    pub silent_doors: bool,
+    /// Points added to its Hide (Shadow-wise).
+    pub hide: i32,
+    /// Points added to its Quiet (Light step, Silent tread; negative: Heavy-footed).
+    pub quiet: i32,
     /// Added to its sneak multiplier (Ambusher, Improved sneak attack).
     pub sneak_step: u32,
     /// Cells farther its shots, throws, and attack spells sneak-attack (Long reach).
@@ -91,7 +99,7 @@ pub struct StealthMods {
     pub sneak_kill_status: Option<StatusId>,
     /// It sees which creatures in view have not noticed it (Stalker's eye).
     pub sees_unaware: bool,
-    /// Its steps are silent while it is Unburdened (Hide in plain sight).
+    /// Its steps are silent while it is Unburdened (Silent tread).
     pub silent_unburdened: bool,
     /// Percent more loudness of its attacks.
     pub attack_noise_percent: i32,
@@ -116,7 +124,8 @@ impl StealthMods {
     pub(crate) fn add(&mut self, content: &Content, effect: StealthEffect) {
         match effect {
             StealthEffect::FootstepsPercent { value } => self.footsteps_percent += value,
-            StealthEffect::SilentDoors => self.silent_doors = true,
+            StealthEffect::Hide { value } => self.hide += value,
+            StealthEffect::Quiet { value } => self.quiet += value,
             StealthEffect::SneakStep { value } => self.sneak_step += value,
             StealthEffect::SneakReach { value } => self.sneak_reach += value,
             StealthEffect::SeesUnaware => self.sees_unaware = true,

@@ -169,6 +169,49 @@ fn the_passive_counts_distance_and_dexterity_and_no_dexterity_for_a_trap() {
 }
 
 #[test]
+fn quiet_talents_count_on_steps_and_doors_as_the_design_s_table() {
+    // §9.3: a level-1 thief's step beside a goblin, 14 needed on the dice (heard 46 %); Light
+    // step +2 (31 %), Silent tread (burdened) +4 (19 %), both +6 (10 %); Heavy-footed −2.
+    let mut w = world();
+    let (player, g) = (w.state.player, goblin(&w));
+    score(&mut w, g, Stat::Willpower, 8);
+    score(&mut w, player, Stat::Dexterity, 12);
+    train(&mut w, player, "stealth", 17);
+    put(&mut w, player, Pos::new(7, 1));
+    let dice = |w: &World, kind| {
+        let (step, r) = step(w, Some(w.state.player), Pos::new(7, 1), 60);
+        let noise = Noise { kind, ..step };
+        let (modifier, needed) = w.hearing_odds(r, noise).expect("on");
+        needed - modifier
+    };
+    let heard = |w: &World| check::ways(0, dice(w, SoundKind::Footsteps));
+    assert_eq!(heard(&w), 66);
+    let talents = |ids: &[&str]| {
+        let mut w = w.clone();
+        for id in ids {
+            w.player_mut().talents.take(id, None);
+        }
+        w
+    };
+    let light = talents(&["light_step"]);
+    assert_eq!(dice(&light, SoundKind::Footsteps), 16);
+    assert_eq!(heard(&light), 45, "31 %");
+    let tread = talents(&["silent_tread"]);
+    assert_eq!(heard(&tread), 28, "19 %");
+    let both = talents(&["light_step", "silent_tread"]);
+    assert_eq!(heard(&both), 15, "10 %");
+    let heavy = talents(&["heavy_footed"]);
+    assert_eq!(dice(&heavy, SoundKind::Footsteps), 12);
+    // Doors as steps; never another noise (an attack's, a voice).
+    for kind in [SoundKind::DoorOpened, SoundKind::DoorClosed] {
+        assert_eq!(dice(&both, kind), dice(&w, kind) + 6);
+    }
+    for kind in [SoundKind::Fighting, SoundKind::Voice] {
+        assert_eq!(dice(&both, kind), dice(&w, kind));
+    }
+}
+
+#[test]
 fn a_closed_door_s_muffle_counts_as_cells() {
     let mut w = world();
     let (player, g) = (w.state.player, goblin(&w));

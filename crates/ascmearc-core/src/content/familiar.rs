@@ -17,7 +17,7 @@ pub struct FamiliarRules {
     pub start: RaceBeasts,
     /// The hex spell whose status a familiar's blow lays (`kind = "hex"`, with a status).
     pub touch: SpellId,
-    /// How far its nose reaches for a master with Familiar's sight, at the least.
+    /// How far its nose reaches for a master with Familiar's senses, at the least.
     pub nose: i32,
     /// What a familiar may be called.
     pub names: Vec<String>,

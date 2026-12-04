@@ -794,7 +794,7 @@ impl World {
         let mine_dark = if darkvision { dark / 2 } else { dark };
         let mine = player.check_modifier(&content, Stat::Willpower)
             + player.skill_effect(&content, Effect::Lookout)
-            + talents.delving.notice.unwrap_or(0);
+            + talents.delving.notice_hidden.unwrap_or(0);
         let mine_against =
             c.difficulty + lead.skills.effect(&content, Effect::Stalk) + cover + mine_dark + rain;
         let mut rng = draw!(self, "encounter/lookouts/player");
@@ -888,7 +888,7 @@ impl World {
         };
         let mine = player.check_modifier(&content, Stat::Willpower)
             + ears
-            + talents.delving.notice.unwrap_or(0);
+            + talents.delving.notice_hidden.unwrap_or(0);
         let against = c.difficulty + lead.skills.effect(&content, Effect::Stalk) + rain;
         let woke = check::check(&mut draw!(self, "encounter/sleepers/player"), mine, against);
         if self.trains(Use::Hear) {

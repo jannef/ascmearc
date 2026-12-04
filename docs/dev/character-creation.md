@@ -288,7 +288,8 @@ Water Basilisks, so their runs now notice in passing (Unblinking draws a check a
 hidden things), list the stare first in the abilities menu, and are made way for by no one.
 Tests: `world/character/gifts_tests.rs`.
 
-The Roc to the Barghest (#267) add Eyes of the heights, Hoard sense, Watchful, Set in your ways,
+The Roc to the Barghest (#267) add Eyes of the heights, Hoard sense, Keen ears (a Shadow pick, given
+as a gift: `stars::grant` takes a gift of a tree others pick from once, as a pick, unless held), Set in your ways,
 Old lore, Rise from the ashes, Inner light, Frail, Grasping arms, Of the deep, Ungainly ashore,
 Hound's nose, and Gatekeeper (their effect kinds and hooks: `docs/dev/progression.md`). Rise from
 the ashes is the one gift with state: `Progress::once` keeps `risen` (`stars::RISEN`); the rising

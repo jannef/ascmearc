@@ -2,7 +2,7 @@
 id = "blood_scent"
 name = "Blood scent"
 tree = "shadow"
-description = "You sense bleeding creatures in the dark, as if you saw them, well beyond your darkvision."
+description = "You smell bleeding creatures in the dark from well beyond your darkvision, and know where each one is."
 needs = { eyes = "darkvision" }
 # Four cells beyond the darkvision profile's five (vision.toml).
 effects = [{ kind = "scent", status = "bleeding", radius = 9 }]

@@ -193,6 +193,7 @@ Some gifts change more than your numbers:
 - **Light.** [Ember-veined](#talent-ember-veined) makes you shed a dim red light at all times,
   enough to see the cells beside you, and enough for everything about to see you by. Under a full
   moon it burns as brightly as the Phoenix's [Inner light](horoscope.md#talent-inner-light).
+  Either way you are a [beacon](light.md#your-light-gives-you-away), a dim one.
   [Wyrm-blooded](#talent-wyrm-blooded) puts it out.
 - **Breaths.** [Frost-breathed](#talent-frost-breathed), [Bile-spitting](#talent-bile-spitting),
   [Rot-breathed](#talent-rot-breathed), and [Thunder-throated](#talent-thunder-throated) each give

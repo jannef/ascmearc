@@ -131,7 +131,7 @@ id = "griffin"
 name = "Griffin"
 description = "Landed on every hilltop on the way to watch over its gold: noble and watchful, and stiff in its ways."
 stats = { willpower = 1, presence = 1, dexterity = -1 }
-grants = ["hoard_sense", "watchful", "set_in_ways"]
+grants = ["hoard_sense", "keen_ears", "set_in_ways"]
 alignment = 50
 
 [[animal]]

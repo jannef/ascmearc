@@ -13,7 +13,15 @@ pub(super) fn text(content: &Content, effect: &StealthEffect) -> String {
     };
     match effect.clone() {
         StealthEffect::FootstepsPercent { value } => format!("footsteps {}", percent(value)),
-        StealthEffect::SilentDoors => "the doors you open and close are silent".to_string(),
+        StealthEffect::Hide { value } => format!(
+            "[Hide](skill-uses.md#hide-quiet-notice-listen) {}: harder to notice",
+            signed(value)
+        ),
+        StealthEffect::Quiet { value } => format!(
+            "[Quiet](skill-uses.md#hide-quiet-notice-listen) {}: your steps and doors harder \
+             to hear",
+            signed(value)
+        ),
         StealthEffect::SneakStep { value } => format!(
             "+{value} to your sneak multiplier: a sneak attack's damage is rolled {value} time{} \
              more",

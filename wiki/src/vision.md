@@ -38,9 +38,10 @@ Your vision type comes from your race: the table on [Races](races.md) lists each
 - **[Dark adaptation](talents-exploring.md#talent-dark-adaptation)** (darkvision or low-light) adds 2 cells of
   darkvision. Darkvision reaches 2 cells farther, and low-light eyes see 2 cells around them
   however dark it is.
-- **[Blood scent](talents-exploring.md#talent-blood-scent)** (darkvision) sees a
-  [bleeding](status-effects.md#bleeding) [creature](creatures.md) in your line of sight within 9
-  cells, however dark it is.
+- **[Blood scent](talents-exploring.md#talent-blood-scent)** (darkvision) is a nose, not an eye:
+  you smell a [bleeding](status-effects.md#bleeding) [creature](creatures.md) in your line of
+  sight within 9 cells, however dark it is, and its cell is shown. Smelling it is not
+  [noticing](skill-uses.md#being-noticed) it: it can still be unaware of you, or you of it.
 
 Your eyes keep their type's name; the talents only change what it does.
 

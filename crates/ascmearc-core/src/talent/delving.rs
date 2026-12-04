@@ -18,7 +18,7 @@ pub enum DelvingEffect {
     TrapDamagePercent { value: i32 },
     /// The actor notices hidden things in passing as if trained in Spot and Detect traps, with
     /// this much added.
-    Notice { value: i32 },
+    NoticeHidden { value: i32 },
     /// The actor notices hidden things on stone in passing, as a dwarf does.
     StoneSense,
     /// Added to its checks to find what is hidden on stone, searching and in passing (Stone
@@ -27,7 +27,7 @@ pub enum DelvingEffect {
     /// Added to every check to find hidden things, searching and in passing.
     Search { value: i32 },
     /// The creatures that come to a level the actor is on come this percent less often (the
-    /// time between attempts this percent longer; Quiet delver).
+    /// time between attempts this percent longer; Off the beaten track).
     SpawnEveryPercent { value: i32 },
     /// It tells a locked chest from an unlocked one at a glance (Chest-wise;
     /// [`crate::perception::PerceptionView::chest_at`]), and a shut chest's trap in its sight
@@ -85,7 +85,7 @@ impl DelvingEffect {
         "grave_warden",
         "hoard_grace",
         "kick_noise_percent",
-        "notice",
+        "notice_hidden",
         "pit_proof",
         "room_pace_percent",
         "room_status_immune",
@@ -114,14 +114,14 @@ pub struct DelvingMods {
     pub trap_damage_percent: i32,
     /// It notices hidden things in passing, with this much added; `None`: only as its skills
     /// and race allow.
-    pub notice: Option<i32>,
+    pub notice_hidden: Option<i32>,
     /// It notices hidden things on stone in passing.
     pub stone_sense: bool,
     /// Added to its checks to find what is hidden on stone.
     pub stone_find: i32,
     /// Added to every check to find hidden things.
     pub search: i32,
-    /// Percent longer between the attempts to bring creatures to its level (Quiet delver).
+    /// Percent longer between the attempts to bring creatures to its level (Off the beaten track).
     pub spawn_every_percent: i32,
     /// It tells a locked chest from an unlocked one at a glance, and a shut chest's trap in its
     /// sight is known to it (Chest-wise).
@@ -167,8 +167,8 @@ impl DelvingMods {
         match effect {
             DelvingEffect::Searching { value } => self.searching += value,
             DelvingEffect::TrapDamagePercent { value } => self.trap_damage_percent += value,
-            DelvingEffect::Notice { value } => {
-                self.notice = Some(self.notice.unwrap_or(0) + value);
+            DelvingEffect::NoticeHidden { value } => {
+                self.notice_hidden = Some(self.notice_hidden.unwrap_or(0) + value);
             }
             DelvingEffect::StoneSense => self.stone_sense = true,
             DelvingEffect::StoneFind { value } => self.stone_find += value,

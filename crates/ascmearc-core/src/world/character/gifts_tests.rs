@@ -147,10 +147,10 @@ fn many_minds_divides_the_will_and_heavy_feet_and_keen_eyes_are_data() {
     assert_eq!(mods.vigour.checks[Stat::Willpower], -2);
     let wyvern = born("showcase", Some(("wood", "wyvern")));
     let mods = wyvern.state.player().talent_mods(wyvern.content());
-    assert_eq!(mods.stealth.footsteps_percent, 25);
+    assert_eq!(mods.stealth.quiet, -2, "Heavy-footed");
     let basilisk = born("showcase", Some(("wood", "basilisk")));
     let mods = basilisk.state.player().talent_mods(basilisk.content());
-    assert_eq!(mods.delving.notice, Some(2));
+    assert_eq!(mods.delving.notice_hidden, Some(2));
     assert!(mods.fortune.distrusted);
 }
 
