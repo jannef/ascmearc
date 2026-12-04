@@ -401,6 +401,9 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
   opens (its record made at the start: its `<` climbs out to the hub).
 - `shrine`: before three altars, hallowed, old, and unhallowed, to pray at; south, three named
   for the Mynster, the Hearth, and the Howl, between a good and an evil shrine.
+- `mausoleum`: in a stone house of twelve plinths and four grave plots (its own burial chain):
+  the departed of `--departed` stand on the plinths, the dead of `--fallen` lie in the plots
+  (docs/dev/graves.md).
 - `forge`: beside a forge's anvil with arms and armour to temper.
 - `spring`: below a cave room with a healing spring to drink at.
 - `glow`: in a hall of peaceful kobolds already buffed and hexed, knowing every buff and hex
@@ -605,7 +608,10 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
   talents; a dwarf names their free Sworn foe among them), and `--fallen Brakka:dwarf:stone,Tamsin:elf:bard` (gives the run the graveyard's
   dead, the most recent first, `NAME:RACE[:CLASS][:stone]`, `:stone` the petrified: statues are
   named from the petrified, the rest laid in Līctūn's graves and crypts; out of the state hash;
-  docs/dev/saves.md "The graveyard", docs/dev/graves.md).
+  docs/dev/saves.md "The graveyard", docs/dev/graves.md), and `--departed
+  Osk:halfling:rogue:the_cart_road` (those who left by an ending, the most recent first,
+  `NAME:RACE:CLASS:ENDING`: those whose row is a loss stand on burial grounds' plinths, with the
+  row's `record` in English; out of the state hash).
 - `dump --lang CODE` says the logged words (the `messages` layer, the `quests` layer, and the
   JSON's `messages`, `quests`, and `parting`'s `who`) in that language, English for what it
   lacks; English by default, so the snapshots are English. A code the content lacks is an error.

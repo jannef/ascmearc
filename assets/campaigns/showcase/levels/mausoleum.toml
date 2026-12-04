@@ -1,0 +1,36 @@
+# The mausoleum (#2712): a stone house of plinths, where those who left the showcase by an ending
+# that was a loss (its cart road without Stonebiter, data/endings/quarry.toml) stand as statues,
+# the oldest first, row by row; and a row of grave plots for the dead, who never stand on a
+# plinth (docs/dev/graves.md). Its own burial chain, one level deep: its way down (`v`) leads
+# nowhere and never opens; a test hangs a crypt below it.
+arrival = "Plinths stand in rows down a cold stone house, and grave plots wait along its south wall."
+name = "The Mausoleum"
+ambient = [6, 6, 8, 0]
+map = '''
+###############
+#t...........t#
+#.P.P.P.P.P.P.#
+#.............#
+#.P.P.P.P.P.P.#
+#.............#
+#.G.G.G.G....v#
+#......@......#
+###############
+'''
+
+[burial]
+chain = "mausoleum"
+depth = 0
+epitaph = "Here lies {name}, {death}."
+departed_epitaphs = [
+    "Here stands {name}, firm as stone at last, which they were not on the cart road.",
+    "{name}, who {ending}",
+    "Raised by the quarrymen: {name}, who feared the dagger more than the shame.",
+]
+
+[legend]
+"@" = { terrain = "floor", spawn = "player" }
+"P" = "empty_plinth"
+"G" = "grave_plot"
+"t" = "sconce"
+"v" = { terrain = "floor", burial_stairs = "stairs_down" }

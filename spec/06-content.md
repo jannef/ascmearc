@@ -84,6 +84,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - **Permadeath**: on death the character's save is deleted, and a run that has ended is never saved again by any trigger.
 - An ending ends the run as death does: the run is over, nothing more is done in it, its save is deleted, and it is never saved again. Leaving asks first; the end screen says how it ended, and there is no going on.
 - The graveyard records every dead character, appended at death, and every character who left by an ending, appended as they leave. The departed are recorded, never buried; the Graveyard screen lists those whose ending was a loss among the dead, and not the winners.
+- Who left by an ending that was a loss stands as a statue on a burial ground's plinth, the oldest first, with words cut beneath that may mock them; the dead are never on a plinth, and the departed never in a grave nor among the petrified statues. A plinth never opens a burial ground's way down. Winners are not shown there.
 - The graveyard file is the one file not pinned to the version: it is read leniently and never rewritten.
 - Statues and graves in the world are named from the graveyard.
 - Replays are not pinned: they play in any version, and their per-turn state hashes are the check.

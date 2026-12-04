@@ -202,7 +202,7 @@ pub use faith::pray::PrayerState;
 pub(crate) use faith::pray::prayer_title;
 pub(crate) use faith::sacrifice::offerings_lie;
 pub use fixtures::curse::{Rising, rise_candidates, rises_as};
-pub use fixtures::graveyard::Fallen;
+pub use fixtures::graveyard::{Departed, Fallen, Graveyard};
 pub use fixtures::mirrors::Image;
 pub(crate) use health::heal::allies_beside;
 pub(crate) use items::body_slots::has_slot;
@@ -441,10 +441,11 @@ pub struct WorldState {
     /// they show by their names, the rest by their labels.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) known_scrolls: BTreeSet<ObjectId>,
-    /// The petrified dead of past runs, the most recent first, as the app gave them when the run
-    /// began (`world/fixtures/graveyard.rs`): statues' names, decoration out of the state hash.
-    #[serde(default, skip_serializing_if = "turn::hash::unhashed_vec")]
-    pub(crate) graveyard: Vec<Fallen>,
+    /// The dead and the departed of past runs, the most recent first, as the app gave them when
+    /// the run began (`world/fixtures/graveyard.rs`): statues' names, graves, and the departed's
+    /// statues, decoration out of the state hash.
+    #[serde(default, skip_serializing_if = "Graveyard::unhashed")]
+    pub(crate) graveyard: Graveyard,
     /// What a quest still needs, come off a forgotten floor, waiting for the campaign's lost and
     /// found level to be made (`world/levels/forgotten.rs`), top first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -946,7 +947,7 @@ impl World {
             quests: Quests::default(),
             revealed: BTreeSet::new(),
             known_scrolls,
-            graveyard: Vec::new(),
+            graveyard: Graveyard::default(),
             lost: Vec::new(),
         };
         let mut player = Actor {

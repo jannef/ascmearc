@@ -13,6 +13,8 @@ struct Below {
     up: String,
     /// The places on the chain's levels, all of them.
     places: usize,
+    /// The places for the departed on the chain's levels, all of them.
+    plinths: usize,
 }
 
 static BELOW: std::sync::LazyLock<Below> = std::sync::LazyLock::new(|| {
@@ -23,6 +25,10 @@ static BELOW: std::sync::LazyLock<Below> = std::sync::LazyLock::new(|| {
         .filter_map(|id| content.level(id)?.burial.as_ref())
         .map(|b| b.places.len())
         .sum();
+    let plinths = (chain.iter())
+        .filter_map(|id| content.level(id)?.burial.as_ref())
+        .map(|b| b.plinths.len())
+        .sum();
     Below {
         file: format!(
             "campaigns/ascmearc/levels/lictun_crypt_{:02}.toml",
@@ -31,6 +37,7 @@ static BELOW: std::sync::LazyLock<Below> = std::sync::LazyLock::new(|| {
         depth: u8::try_from(chain.len()).expect("a short chain"),
         up,
         places,
+        plinths,
     }
 });
 
@@ -84,8 +91,9 @@ fn a_new_crypt_is_one_file_and_the_one_above_leads_down_to_it() {
     let above = content.level(&BELOW.up).and_then(|l| l.burial.as_ref());
     let way = above.and_then(|b| b.stairs.as_ref()).expect("a way down");
     assert_eq!(way.to.as_deref(), Some(id.as_str()));
-    let (before, burial) = content.burial_of(&id).expect("a burial ground");
+    let ((before, departed), burial) = content.burial_of(&id).expect("a burial ground");
     assert_eq!(before, BELOW.places);
+    assert_eq!(departed, BELOW.plinths);
     assert_eq!(burial.places.len(), 2);
     assert_eq!(burial.epitaph, None);
     // The deepest's way down leads nowhere.
@@ -154,4 +162,48 @@ fn a_place_and_its_grave_are_the_same_in_every_rule() {
         "burial = \"flagstones\"",
     ));
     assert!(err.contains("must be a grave"), "{err}");
+}
+
+#[test]
+fn a_place_for_the_departed_needs_their_words_and_each_names_them() {
+    const MAUSOLEUM: &str = "campaigns/showcase/levels/mausoleum.toml";
+    let content = Content::load(&ContentFiles::builtin()).expect("builtin content");
+    let burial = (content.level("mausoleum").and_then(|l| l.burial.as_ref())).expect("burial");
+    assert_eq!(burial.plinths.len(), 12);
+    assert_eq!(burial.departed_epitaphs.len(), 3);
+    let files = ContentFiles::builtin();
+    let text = files.get(MAUSOLEUM).expect("builtin");
+    let start = text.find("departed_epitaphs = [").expect("the lines");
+    let end = start + text[start..].find("]\n").expect("their end") + 2;
+    let without = refused(&with(
+        MAUSOLEUM,
+        &format!("{}{}", &text[..start], &text[end..]),
+    ));
+    assert!(without.starts_with(MAUSOLEUM), "{without}");
+    assert!(without.contains("no `departed_epitaphs`"), "{without}");
+    let lines = |line: &str| {
+        let lines = format!("departed_epitaphs = [\"{line}\"]\n");
+        with(
+            MAUSOLEUM,
+            &format!("{}{lines}{}", &text[..start], &text[end..]),
+        )
+    };
+    let nobody = refused(&lines("Here stands someone."));
+    assert!(
+        nobody.contains("`departed_epitaphs` names no one"),
+        "{nobody}"
+    );
+    let death = refused(&lines("Here stands {name}, {death}."));
+    assert!(death.contains("names `death`"), "{death}");
+    Content::load(&lines("{name}, who {ending}")).expect("`ending` is theirs");
+}
+
+#[test]
+fn only_a_place_says_whom_it_holds() {
+    let err = refused(&edited(
+        "data/terrain/339-departed_statue.toml",
+        "grave = true\n",
+        "grave = true\nholds = \"departed\"\n",
+    ));
+    assert!(err.contains("`holds` is for a place"), "{err}");
 }

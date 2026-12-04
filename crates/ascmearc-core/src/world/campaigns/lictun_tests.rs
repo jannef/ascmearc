@@ -56,7 +56,7 @@ static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
 /// A run of the Ascmearc in the yard, given `graveyard` as the run begins.
 fn yard(graveyard: Vec<Fallen>) -> World {
     let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
-    w.set_graveyard(graveyard);
+    w.set_graveyard(graveyard, Vec::new());
     act(&mut w, WALK);
     act(&mut w, "descend");
     assert_eq!(w.state.current_level, "lictun");
@@ -394,13 +394,13 @@ fn the_dead_are_out_of_the_hash_the_same_every_time_and_a_save_keeps_them() {
     let mut late = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
     act(&mut late, WALK);
     act(&mut late, "descend");
-    late.set_graveyard(many(45));
+    late.set_graveyard(many(45), Vec::new());
     assert_eq!(graves(&late, "lictun"), graves(&full, "lictun"));
     assert_eq!(late.state.levels["lictun"], full.state.levels["lictun"]);
     let loaded = crate::save::decode(&crate::save::encode(&late), CONTENT.clone()).expect("loads");
     assert_eq!(loaded.state.levels["lictun"], late.state.levels["lictun"]);
     assert_eq!(loaded.state_hash(), late.state_hash());
-    late.set_graveyard(Vec::new());
+    late.set_graveyard(Vec::new(), Vec::new());
     assert!(!open(&late, "lictun"));
     assert_eq!(
         late.state.levels["lictun"],
@@ -420,7 +420,7 @@ fn the_yard_on_arrival() {
 #[test]
 fn a_run_to_the_yard_replays_exactly_under_any_graveyard() {
     let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
-    w.set_graveyard(many(50));
+    w.set_graveyard(many(50), Vec::new());
     let mut replay = Replay::new(&w);
     let actions = format!("{WALK} descend move:E*3 wait*5 move:E*12");
     for action in parse_actions(&actions).expect("actions") {

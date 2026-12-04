@@ -1318,9 +1318,12 @@ pub(crate) fn apply_choice(
                 let (character, name) = (character.as_ref(), name.as_deref());
                 match Game::new_run(content, screens.store, scenario, *seed, character, name) {
                     Ok(mut game) => {
-                        // The dead name its statues and gravestones (`graveyard.rs`).
-                        let dead = screens.graveyard.dead(game.world.content());
-                        game.world.set_graveyard(dead);
+                        // The dead name its statues and gravestones, and the departed stand
+                        // on its plinths (`graveyard.rs`).
+                        let content = game.world.content();
+                        let dead = screens.graveyard.dead(content);
+                        let departed = screens.graveyard.departed(content);
+                        game.world.set_graveyard(dead, departed);
                         chosen.run = Some(game);
                         screens.stack.clear();
                     }
