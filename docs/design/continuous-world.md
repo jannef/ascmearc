@@ -1,7 +1,7 @@
 # Ascmearc — A seamless world in chunks: the overworld and the underground
 
-**Fourth draft**: the third (rewritten after the owner's direction of 2026-12-05 and the first
-design review) revised for the second review on the PR. Written against `origin/main` at
+**Approved by the owner, 2026-12-05** ("approve with these and start cracking"), with the six
+answers of "The owner's decisions" below written in. Written against `origin/main` at
 3ce4b3787; timings measured on Linux at cb0e90b69.
 Nothing here is built; §13 cuts it into PRs. Every statement about today's game names the file
 it was read from.
@@ -35,6 +35,18 @@ The owner's earlier answers (2026-12-03) stand: walking and map travel take roug
 time, the map a little slower; passages are spatial, and a staircase may span several depths;
 tunnelling into a hidden dungeon marks it on the map; ore in open rock is unlimited.
 
+**The owner's decisions (2026-12-05), approving this design**, each written into the section it
+touches:
+
+| # | Question | The owner | Decided | Where |
+|---|---|---|---|---|
+| 1 | Grundlēas | "Grundleas is outside the world. make that entire z-slice surrounded by undiggable rock" | outside the world; the column of chunks under its entrance is undiggable rock at every depth | §10.4, §10.7 |
+| 2 | Towers and Heretogaburg | "towers: sure, door" | outside the world, entered by the door or gate | §10.5 |
+| 3 | The map's pace | "map travel: ok not important" | 125 % of the walk | §9.7 |
+| 4 | Where the run starts | "scenario decides. it can be identical to what it is now, it can start on the map." | the scenario's choice: on the map as today, or on the walk | §9.6 |
+| 5 | Mountains | "mountain is diggable sure. that means z=0 mountain tiles are just surface level underground chunks dwarf fortress style i guess" | a mountain or volcano square is a rock chunk at z = 0: underground at surface level | §4, §9.2 |
+| 6 | Lakes and rivers | "sure, but trying to do that is probably death." | deep water, swimmable under today's swim rules, deadly in practice | §9.2 |
+
 ## Contents
 
 1. Summary
@@ -50,7 +62,6 @@ tunnelling into a hidden dungeon marks it on the map; ore in open rock is unlimi
 11. Risks and the lasting cost
 12. Not in this design
 13. Build slices
-14. Open questions for the owner
 
 Appendix: the two reviews' findings and where each is answered.
 
@@ -59,7 +70,8 @@ Appendix: the two reviews' findings and where each is answered.
 - **The world is a grid of square chunks of 120 × 120 cells, addressed (x, y, z).** (x, y) is
   the overworld square above (120 × 60 of them: 14,400 × 7,200 cells a depth); z is depth: 0 the
   surface (`world:0`), 1 and down the underground. Nothing is above the ground: towers and
-  Heretogaburg stay outside the world (§10.5). 120 is the widest level the Ascmearc has (Fyrdelf's and Dēopgang's deep floors,
+  Heretogaburg stay outside the world (§10.5). A mountain square is a rock chunk at z = 0,
+  underground at surface level (§9.2). 120 is the widest level the Ascmearc has (Fyrdelf's and Dēopgang's deep floors,
   Heretogaburg, the Skeul Hir), so **no level shrinks** and 120 × 120 is the largest any
   generator is asked for in a world.
 - **Each depth is one level in world coordinates**, stored per chunk. Sight, light, noise,
@@ -207,7 +219,8 @@ level fits one chunk" would change.
 | Level | Size | Chunk | Notes |
 |---|---|---|---|
 | An outdoor square (plains, grassland, road, forest, dense forest, hills, swamp) | 80 × 40 → 120 × 120 | (x, y, 0) | §3.1 |
-| Mountains, volcano, lake, river | none | (x, y, 0) | the fill (§9.2) |
+| Mountains, volcano | none | (x, y, 0) | **a rock chunk at surface level** (§9.2), as in the underground (§10.1) |
+| Lake, river | none | (x, y, 0) | the fill: deep water (§9.2) |
 | Bridge, ford, the pass | none | (x, y, 0) | §9.2 |
 | A location's square (cave mouth, barrow, mine, entrance; hidden ones too) | none | (x, y, 0) | land with the entrance in it (§9.3) |
 | Cēaptūn, Holtwīc, Līctūn, three tower clearings | 90 × 32 at most | their square, z = 0 | stamped, the rest land (§9.4) |
@@ -217,7 +230,7 @@ level fits one chunk" would change.
 | Ūtgang's three floors | 80 × 21 | (103, 18, 3), (101, 19, 6), (99, 20, 9) | data overrides (§10.3) |
 | The Skeul Hir | 120 × 30 | (18, 56, 11) | beside Dēopgang 11; its top a portal (§10.4) |
 | Tower floors; Heretogaburg's eight | clearing size; 120 × 48 | **outside the world**, entered by the door | §10.5 |
-| Meyn Bew, Hellegeat's Pits, Grundlēas | — | **outside the world** | dense levels as today (§10.4) |
+| Meyn Bew, Hellegeat's Pits, Grundlēas | — | **outside the world** | dense levels as today (§10.4); under Grundlēas's entrance, (52, 52, z ≥ 1) is undiggable rock (§10.7) |
 | Dev and scenario levels (`drakes_lair`, the showcase's arenas, `vast`) | up to 420 × 300 | outside the world | the 400 × 300 kind limits stay for them |
 
 **Load checks**: every world level fits its chunk; one level per chunk; every stair within reach
@@ -619,16 +632,38 @@ transitions.
 
 ### 9.2 Squares with no local area today
 
-- **The fill** (new, the simplest generator there is): a mountain or volcano square is solid rock
-  (`void`, showing `wall` when opened, so it can be dug like the underground); a lake or river
-  square is deep water. Its neighbours already raise their height toward a mountain and lay a
-  band along a river or lake side (`level-generators.md` §7.5), so the shore wanders inside the
-  neighbour and meets the fill's face at the border. 2,161 squares, one PR.
-- **What the fill changes for the player** (for the owner: questions 5 and 6): mountains become
-  diggable rock (120 cells at about 6 minutes each: about 12 hours a square with a pick-axe), and
-  lakes and rivers become deep water, which the player can swim (`world/levels/swim.rs`). Both
-  barriers of today's map become crossable, and the western rim and the volcano can be reached
-  by tunnel. The world's outer edge stays unbreakable.
+- **Mountains are underground at surface level** (the owner: "mountain is diggable sure. that
+  means z=0 mountain tiles are just surface level underground chunks dwarf fortress style i
+  guess"). A mountain or volcano square is a **rock chunk** (§10.1) at z = 0, the same kind as
+  one in the depths, made by the same rock generator from `"rock:x,y,0"`:
+  - its terrain is `void` and veins (`mapgen/vein.rs`), showing `wall` when opened, dug as the
+    underground is, ore unlimited, at the danger of its square;
+  - its **chunk record says underground**: the record's level id is `rock`, its kind and ambient
+    those of a rock chunk below, not of the surface. A tunnel dug into a mountain is under a
+    roof: no sky, no sun or moon light, no weather, the underground's temperature. The cells of
+    the land beside it keep the surface's, cell by cell, because the record is read per chunk at
+    the cell (§3.2, S3);
+  - it is on `world:0` with the land, so focus, sight, noise, and paths cross its border as any
+    line (§6); a dug mouth on a mountain's face opens from the field straight into the tunnel,
+    with no stair.
+  The neighbours already raise their height toward a mountain (`level-generators.md` §7.5), so
+  the slope meets the rock's face at the border. 1,474 squares (mountains and the volcano).
+- **Lakes and rivers are deep water** (the fill, the simplest generator there is): every cell of
+  the square is `water`; its neighbours lay a band along a river or lake side, so the shore
+  wanders inside the neighbour and meets the water at the border. 687 squares. The fill and the
+  rock chunk at z = 0 are one PR (O14).
+- **Swimming them is allowed and is probably death** (the owner: "sure, but trying to do that is
+  probably death."). No new rule: today's swimming (`world/levels/swim.rs`) applies unchanged:
+  the dive asked first, the Strained refused, a swim check every turn in the water against
+  Toughness and Swim, raised by burden and gear, each failure `Harm::Drowning` by how far it
+  missed, paper soaked. A lake or river square is 120 cells of deep water across, so a crossing
+  is up to 120 checks in a row with nowhere to rest: that, not a rule of its own, is what makes
+  it deadly for nearly anyone. Water walking crosses as it does any water. The wiki's swimming
+  page says so plainly.
+- **What changes on the map's barriers**: mountains become diggable (120 cells at about 6
+  minutes each: about 12 hours a square with a pick-axe), so the western rim and the volcano can
+  be reached by tunnel; lakes and rivers can be swum by the reckless. The world's outer edge
+  stays unbreakable.
 - **Crossings**: a bridge square is the river with the road on a bridge; a ford, shallow water;
   the road's ports come from O2's router.
 - **The pass, Beorggeat** (12, 28): a cut through rock from the western rim to the road's port on
@@ -658,9 +693,22 @@ square above.
 
 Today `depart` on the map's `P` cell offers Beorggeat's endings with their `ask`; nothing fires
 on arrival. On the walk, `at = "Beorggeat"` resolves to the place cells at the pass's west end,
-and `depart` there asks the same question. **The run starts at the pass's east end**, facing the
-march (the legend's `spawn = "player"` on `P` places the player in its chunk): leaving is a
-deliberate walk west and a confirmed question. `depart` on `P` on the map stays.
+and `depart` there asks the same question. `depart` on `P` on the map stays.
+
+**Where the run starts is the scenario's choice** (the owner: "scenario decides. it can be
+identical to what it is now, it can start on the map."). A scenario names its start as today
+(`start_level`, `assets/campaigns/ascmearc/scenarios/*.toml`), and the world adds one more
+choice:
+
+- **On the map**, as today: `start_level = "ascmearc"`, the legend's `spawn = "player"` on `P`.
+  The campaign's `ascmearc` scenario may stay exactly as it is; its first `>` is an arrival on
+  the walk (§9.1).
+- **On the walk**: `start_level = "world:0"` with a `start_place` (a place on the walk, such as one
+  at the pass's east end); the start is an arrival (§8.3).
+- **On a level**, as the dungeon scenarios do today (`start_level = "cealdhlaw:1"`); a world
+  level's floor starts at its chunk once the underground is live (U3).
+
+Which one the campaign uses is a content choice in its scenario file, not a rule of this design.
 
 ### 9.7 The clock
 
@@ -713,7 +761,8 @@ walk at the square as `>` does and places as today.
 ### 10.1 Depths and rock
 
 Depth z ≥ 1 is `world:z`. A chunk with no level in it is **rock**: `void` and veins
-(`mapgen/vein.rs`), from `"rock:x,y,z"`, no retries. Its danger is the danger rule of the square
+(`mapgen/vein.rs`), from `"rock:x,y,z"`, no retries: the same rock chunk as a mountain square
+at z = 0 (§9.2), made by O14 and reused here. Its danger is the danger rule of the square
 above (danger, not depth). No caves or creatures in open rock (§12).
 
 ### 10.2 Floors in their chunks
@@ -752,7 +801,7 @@ owner allowed stairs spanning depths, 2026-12-03). The depths between are rock.
 | **The Skeul Hir** | Lytelscræf 2's hidden stairs down → one floor (`passage`, 120 × 30) → Gimmwīc; both ends hidden until Peran's answer | **the owner's portal**: a short tunnel at (18, 56, 11) beside Gimmwīc, its top a portal whose other end appears in Lytelscræf 2 (the starter cave, `lytelscraef.toml`), on the cell where the hidden stair is today (`crystal_portal`, the terrain of Meyn Bew's). Gimmwīc's `H` stays its stairs up; both ends hidden until the same reveal |
 | Meyn Bew (`gimmwic.toml:106`) | Ysella's portal to "a pocket of the elemental plane of earth" | unchanged: a portal to another plane; its four floors are outside the world |
 | Hellegeat's Pits | opened by a miscast | unchanged, outside the world |
-| Grundlēas (52, 52) | every stair makes a new floor | outside the world (question 1) |
+| Grundlēas (52, 52) | every stair makes a new floor | **outside the world**, its z-slice walled in undiggable rock (the owner, §10.7) |
 
 **The portal rule**: a portal is the only link that ignores distance. Each end is a place, in
 the world (the Skeul Hir's two ends) or on a level outside it (Meyn Bew, the Pits, Grundlēas).
@@ -768,7 +817,8 @@ Finnish.
 ### 10.5 Above the ground
 
 Towers' floors and Heretogaburg's eight **stay outside the world**, dense levels entered by the
-door or gate, a link as today (question 2). Nothing exists above the ground in the world.
+door or gate, a link as today (the owner: "towers: sure, door"). Nothing exists above the ground
+in the world.
 
 **The below view** (`perception/below.rs`): a tower's top shows, through its open air, the level
 named by `below` (its clearing) at the same coordinates, and writes that level's memory. In the
@@ -791,6 +841,21 @@ Sideways only, across chunks: rock is rock everywhere, so a player can dig from 
 (14, 27, 3) to under the volcano at depth 3 (100, 15, 3): 86 squares east, 10,320 cells at six
 minutes each (hardness 600, Strength 10, a pick-axe), about **43 days**. Mining in open rock uses
 today's table at the rock's danger, without limit (the owner). No digging down or up (§12).
+
+### 10.7 Grundlēas's z-slice
+
+The owner: "Grundleas is outside the world. make that entire z-slice surrounded by undiggable
+rock". Its floors are remade on every stair, so they cannot be a place in the world; its stairs
+are a magic way like a portal (§10.4), and its floors stay dense levels outside the world, their
+edges unbreakable as today's are.
+
+In the world, the column of chunks under its entrance, **(52, 52, z) for every z ≥ 1**, is a
+rock chunk of **undiggable rock**: a terrain with no `hardness`, which never breaks
+(`assets/data/terrain/README.toml` "Breaking walls"), and which no explosion breaks either. A
+tunnel from any side meets a wall that does not give, so nobody digs to where Grundlēas would
+lie or finds a floor that later changes. Its record names `grundleas` as the level the column
+belongs to; the column has no veins and no mining. A load check refuses a world level placed in
+the column. It is part of U5.
 
 ## 11. Risks and the lasting cost
 
@@ -818,7 +883,7 @@ today's table at the rock's danger, without limit (the owner). No digging down o
 | Catch-up of any kind | the owner: freeze |
 | Relaying the Skeul Hir at 1,240 cells | the owner's portal |
 | Stairs with a run in cells, a stair's time by length, generators placing stairs at given cells | a stair is a chunk-to-chunk link; nothing measures its cells |
-| Shells, a deepest depth | Grundlēas is outside the world; nobody digs down |
+| Shells, a deepest depth | Grundlēas is outside the world, its column undiggable (§10.7); nobody digs down |
 | Digging down and up | sideways digging already makes each depth one place; a later design if wanted |
 | Caves and creatures in open rock | not needed to be seamless |
 | A 3 × 5 window | square chunks make 3 × 3 enough |
@@ -873,11 +938,11 @@ time (O11) without a live run ever seeing a fire expire by the unshifted clock.
 | O12 | Creatures across lines: into the ring, frozen and resumed | §7.6's four tests |
 | O13a | Saves of stored chunks with memory (§3.3), the web budget | a chunk changed while unseen, stored and loaded, remembers it as it was; a walked, unchanged chunk stores under 1 KB; the round trip covers memory |
 | O13b | Actor bytes measured after 2,000 squares; the fallback of §7.1 if over budget | a quest target in a stored chunk survives save and load with its id |
-| O14 | The fill | a mountain square's rim is all rock, its plains neighbour's facing rim as the rim rule says |
+| O14 | The fill and the rock chunk at z = 0 (§9.2): mountains and the volcano as rock chunks with an underground record, lakes and rivers as deep water | a mountain square's rim is all rock, its plains neighbour's facing rim as the rim rule says; a cell dug into a mountain reads the underground's ambient and no weather while the plains cell beside it reads the surface's |
 | O15 | Crossings and the pass | the road crosses a bridge square from port to port on foot |
 | O16 | Location squares and hand-made levels stamped (one or two PRs) | Cēaptūn's chunk: its border joins the land on all four sides |
 | O17a | The map and the walk: `<` freezes and stores `world:0`, `>` is an arrival | after `<` and three map steps, `>` makes focus at once and the chunks left are frozen with their `frozen_at` |
-| O17b | The walk goes live: `world:0` for the campaign, `SIZE` 120 × 120, marking, the start in the pass, Beorggeat's ending; the edge rule, `edge_exit`, `arrival_opposite` removed (one or two PRs) | a step east off a square lands in the next with no level change; `depart` at the pass's west end offers `the_road_home` |
+| O17b | The walk goes live: `world:0` for the campaign, `SIZE` 120 × 120, marking, the scenario's start (on the map or the walk, §9.6), Beorggeat's ending; the edge rule, `edge_exit`, `arrival_opposite` removed (one or two PRs) | a step east off a square lands in the next with no level change; `depart` at the pass's west end offers `the_road_home`; a scenario with `start_level = "world:0"` and a `start_place` starts on the walk at that place, and the `ascmearc` scenario still starts on the map's `P` |
 | O18 | The clock | a plains map step costs 15 minutes |
 | O19 | Encounters on the walk, per step (one or two PRs) | a rigged roll places an ambushing party around the player; 240 steps back and forth over a line roll 240 times at `per_square / 120`, as 240 steps forward do; a rest's chance an hour is today's |
 
@@ -885,11 +950,11 @@ time (O11) without a live run ever seeing a fire expire by the unshifted clock.
 
 | | PR | Red test |
 |---|---|---|
-| U1 | Depths and rock: `world:z`, the rock chunk, its danger (behind `underground = false`) | a cell under an empty square at depth 3 is rock and mines at that square's danger |
+| U1 | Depths and rock: `world:z`, the rock chunk (O14's, at every depth), its danger (behind `underground = false`) | a cell under an empty square at depth 3 is rock and mines at that square's danger |
 | U2 | Floors placed in their chunks, edges breakable, arrival by any way with the reveal (two PRs: every generator's edge, then arrival) | digging into Fyrdelf 1 from the rock marks Fyrdelf on the map |
 | U3 | Stairs between chunks, the reach check, Ūtgang's overrides; **the underground goes live** | Ūtgang's last floor leads to Fyrdelf 12 and passes; a stair three chunks off over one depth is refused |
 | U4 | The Skeul Hir's portal, its lines in English and Finnish | after Peran's answer, the portal on Lytelscræf 2 leads to the Skeul Hir |
-| U5 | Outside the world (Meyn Bew, the Pits, Grundlēas, towers, Heretogaburg); the below view over a frozen read-only chunk | Meyn Bew's floors have no chunk; from Wedertorr's top, the air shows the clearing's cell in its surface chunk, and the chunk does not tick |
+| U5 | Outside the world (Meyn Bew, the Pits, Grundlēas, towers, Heretogaburg); Grundlēas's undiggable column (§10.7); the below view over a frozen read-only chunk | Meyn Bew's floors have no chunk; digging into (52, 52, 4) from its neighbour is refused at every cell of the border, by pick and by blast; from Wedertorr's top, the air shows the clearing's cell in its surface chunk, and the chunk does not tick |
 | U6 | The fall and the teleports on world levels | a fall from Ūtgang 3 lands on Ūtgang 6 at the landing cell nearest the corresponding cell, not in the rock below |
 | U7 | (if U2 runs long) the wiki and docs for the underground | — |
 
@@ -900,27 +965,6 @@ for the generator pin. Still cut against the first review's 37 to 45: square chu
 3 × 5 window and the overhang; perception, noise, and paths are already bounded; the portal
 drops the relay; freezing drops catch-up; digging down, shells, a deepest depth, cell-aligned
 stairs, caves in rock, and floors above the ground are cut.
-
-## 14. Open questions for the owner
-
-1. **Grundlēas outside the world?** Its floors are remade each time, so a tunnel could meet a
-   floor that later changes. *Recommended*: yes; its steps are a magic way like a portal.
-2. **Towers and Heretogaburg outside the world, through the door as a link?** Walking in through
-   the castle's gate on one level would put the gate floor in the surface chunk and make the
-   castle generator meet the island, and floors above the ground would need focus across
-   depths for the below view. *Recommended*: outside, by the door, now (§10.5); the walk-in
-   later if wanted.
-3. **The map at 125 % of the walk** (15 minutes a plains square; the pass to Cēaptūn 90 against 72
-   on foot). *Recommended*: yes.
-4. **Where the run starts**: at the pass's east end on the walk, or on the map's `P` as today?
-   *Recommended*: the pass (§9.6).
-5. **Mountains become diggable** (§9.2): the fill makes them rock, about 12 hours a square with a
-   pick-axe, so the western rim and the volcano can be reached by tunnel. *Recommended*: yes; it
-   is the same rock as the underground, the cost is real, and a harder "mountain rock" would be
-   a rule with no other use. The world's outer edge stays unbreakable.
-6. **Lakes and rivers become swimmable** (§9.2): deep water, with today's swimming
-   (`world/levels/swim.rs`: the Strained refused, the dive asked first). *Recommended*: yes; it is
-   the rule for deep water everywhere else, and the risk stays the swimmer's.
 
 ## Appendix A: the first review's findings
 
@@ -949,7 +993,7 @@ stairs, caves in rock, and floors above the ground are cut.
 | 4 | O8 first, on harder terms | §8.1, §8.6 (O8's terms: a last attempt that cannot fail, every square, 2 × the median, 25 ms with the reason, the web measured), §13 (O8 first, live `SIZE` kept) |
 | 5 | Light scans the whole level | §2, §6.1, §8.2, S1c |
 | 6 | Teleports and landings break the proof | §5.2 (moves that are not steps keep the margin), §8.3 (the proof in cells and chunks), S1b |
-| 7 | The below view crosses depths | §10.5, §12, U5, question 2 |
+| 7 | The below view crosses depths | §10.5, §12, U5; the owner's decision 2 |
 | 8 | Encounters farmable at a line | §9.8 (per step at `per_square / 120`), O19 |
 | 9 | Falls under Ūtgang | §7.4, §10.4, U6 |
 | 10 | Nothing pins the generator | §3.3 (`MAPGEN_VERSION`, golden chunk hashes), §11, G2 |
@@ -961,5 +1005,5 @@ stairs, caves in rock, and floors above the ground are cut.
 | 13 | The Skeul Hir beside Dēopgang 11 | §4, §10.3 (the dig around the reveal, allowed) |
 | 13 | The gate's rows | §8.6: `world`, `long`, the rest, a quiet baseline |
 | 13 | The freeze test's reach | §5.3 (exhaustive destructure), §11 |
-| 13 | Mountains and water become crossable | §9.2; questions 5 and 6 |
+| 13 | Mountains and water become crossable | §9.2; the owner's decisions 5 and 6 |
 | — | The anchor's update point | §5.2: after the player's action, before creatures act |
