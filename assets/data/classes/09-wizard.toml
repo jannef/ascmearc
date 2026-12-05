@@ -3,8 +3,7 @@ id = "wizard"
 name = "Wizard"
 description = "A scholar of the arcane who traded sunlight for candlelight: brilliant of mind, frail of body."
 stats = { intelligence = "2d2+1", willpower = 1 }
-affinity = { evocation = 2, abjuration = 1, transmutation = 1, enchantment = 1, divination = 1, illusion = 1, necromancy = 1, restoration = -2 }
-skills = { concentration = "2d6+10", knowledge = "2d6+10", spellcraft = "2d6+10", decipher_script = "2d6+10" }
+skills = { concentration = "2d6+10", knowledge = "2d6+10", spellcraft = "2d6+10", decipher_script = "2d6+10", evocation = "2d6+10", abjuration = "2d4+4", divination = "2d4+4", enchantment = "2d4+4", illusion = "2d4+4", necromancy = "2d4+4", transmutation = "2d4+4" }
 known_for = ["concentration", "decipher_script", "knowledge", "spellcraft"]
 optional_skills = { alchemy = { chance = 25, dice = "2d4" }, appraise = { chance = 20, dice = "2d4" }, enchanting = { chance = 30, dice = "2d4+4" }, search = { chance = 15, dice = "2d4" } }
 weapon_skills = { staves = 10 }

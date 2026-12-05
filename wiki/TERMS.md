@@ -268,6 +268,7 @@ above.
 | Drained stats, stat damage | `stats.md#drained-stats`, `diseases.md#stat-damage` |
 | Skills, trained and untrained | `skills.md` (a skill: its row); what each gives: `skill-benefits.md` |
 | Skill rolls, skill marks | `skills.md#improving-a-skill` |
+| School skills (Evocation, Necromancy, … as skills) | `schools.md#school-skills` |
 | A skill's ladder (what it gives by value: Music's song degrees and difficulty, …) | `skill-benefits.md` |
 | Noticing (by creatures and by you), being noticed, stillness, a busy watcher | `skill-uses.md#being-noticed` |
 | Hide, Quiet, Notice, Listen (the four stealth and senses numbers) | `skill-uses.md#hide-quiet-notice-listen` |

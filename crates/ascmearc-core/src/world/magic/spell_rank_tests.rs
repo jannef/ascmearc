@@ -34,7 +34,7 @@ fn a_deepening_is_the_learning_check_harder_per_rank() {
             None => w.player_mut().spells.remove(&sp("frost")),
         };
         let me = w.state.player();
-        study_odds(me, &w.content, None, sp("frost")).expect("odds")
+        study_odds(me, &w.content, sp("frost")).expect("odds")
     };
     let rules = w.content.study_rules().expect("the study rules");
     let (bonus, difficulty) = odds(None).check;
@@ -50,7 +50,7 @@ fn a_deepening_is_the_learning_check_harder_per_rank() {
 fn at_the_last_rank_there_is_nothing_to_read_for() {
     let w = knowing_frost(40, MAX_SPELL_RANK);
     let me = w.state.player();
-    assert_eq!(study_odds(me, &w.content, None, sp("frost")), None);
+    assert_eq!(study_odds(me, &w.content, sp("frost")), None);
     assert!(
         w.perception()
             .studies()

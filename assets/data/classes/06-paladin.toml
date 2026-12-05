@@ -6,9 +6,8 @@ description = "A holy knight sworn to an oath: strong and commanding, steadfast 
 # ratfolk.
 races_not = ["goblin", "drow", "kobold", "lizardfolk", "duergar", "ratfolk"]
 stats = { strength = "1d3", willpower = 1, presence = "1d3" }
-affinity = { restoration = 2, abjuration = 1, necromancy = -3 }
 alignment = 550
-skills = { intimidate = "2d6+10", concentration = "2d4+4", decipher_script = "2d4+4", handle_animal = "2d4+4", heal = "2d4+4", spellcraft = "2d4+4" }
+skills = { intimidate = "2d6+10", concentration = "2d4+4", decipher_script = "2d4+4", handle_animal = "2d4+4", heal = "2d4+4", spellcraft = "2d4+4", restoration = "2d4+4", abjuration = "2d4+4" }
 known_for = ["intimidate"]
 optional_skills = { athletics = { chance = 25, dice = "2d4" }, knowledge = { chance = 25, dice = "2d4" } }
 weapon_skills = { long_blades = 20, shield_bash = 10, light_armour = 10, heavy_armour = 10 }

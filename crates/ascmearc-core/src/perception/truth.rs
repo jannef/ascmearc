@@ -1052,8 +1052,7 @@ impl<'a> PerceptionView<'a> {
         (self.player.inventory.iter().enumerate())
             .filter_map(|(item, stack)| {
                 let spell = self.content.object(stack.object).grimoire?;
-                let odds =
-                    crate::world::study_odds(self.player, self.content, self.character, spell)?;
+                let odds = crate::world::study_odds(self.player, self.content, spell)?;
                 Some(OwnStudy {
                     item,
                     spell,

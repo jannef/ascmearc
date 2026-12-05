@@ -198,6 +198,7 @@ impl World {
             // Its Spellcraft check was made as it was paid (`pay_cast`): a fizzle stopped it.
             if !cast.fizzled() {
                 self.train_spell(def);
+                self.train_school(crate::skills::Use::Cast, def.school);
                 self.practise_cast(&cast);
             }
             // The miscast it drew, if any: in its place, or after it (`miscast.rs`).

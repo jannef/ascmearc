@@ -50,7 +50,8 @@ Learning a spell is one check:
 - You roll 2d12 plus your bonus, and must reach the spell's [difficulty](magic.md#spell-difficulty).
 - Your bonus is your [Intelligence](stats.md#stat-intelligence) [modifier](stats.md#modifiers),
   the study points of your *[Decipher script](skills.md#skill-decipher-script)* (+3 at 27, +8 at
-  60, +14 at 100, +22 at 200, at most +40), your class's affinity with the spell's school, and
+  60, +14 at 100, +22 at 200, at most +40), the points of the spell's
+  [school skill](schools.md#school-skills) if you have it, and
   *[Quick study](talents-mind.md#talent-quick-study)*'s +2.
 - Only the total counts (see [Checks and contests](stats.md#checks-and-contests)): a spell whose
   difficulty is at most 2 above your bonus is learned for certain, and one more than 24 above it
@@ -58,10 +59,11 @@ Learning a spell is one check:
 
 The spells you already know never make the next one harder.
 
-A starting [wizard](class-wizard.md) with Intelligence 14 (+2) and Decipher script 17
-(*[Arcane training](class-wizard.md#talent-arcane-training)* reads it as 27: +3), whose class adds
-2 for evocation, has a bonus of 7. Magic missile, difficulty 11, is learned unless the dice show 2
-or 3: 141 ways in 144.
+A starting [wizard](class-wizard.md) with Intelligence 14 (+2), Decipher script 17
+(*[Arcane training](class-wizard.md#talent-arcane-training)* reads it as 27: +3), and Evocation 17
+(+4) has a bonus of 9 for an evocation spell. Fireball, difficulty 19, is learned when the dice
+show 10 or more: 108 ways in 144. Without Evocation the bonus is 5, and the dice must show 14 or
+more: 66 ways in 144.
 
 The game tells you the chance in words: *certain*, *easy*, *a struggle*, or *far beyond you*.
 
@@ -74,8 +76,6 @@ gives the chances by how far the spell's difficulty is above your bonus:
 
 {{#include generated/study-crumble.md}}
 
-{{#include generated/study-affinities.md}}
-
 {{#include generated/mishaps.md}}
 
 All reading trains *[Decipher script](skills.md#skill-decipher-script)*. Reading a grimoire to its end
@@ -85,6 +85,9 @@ always does.
 
 Casting trains *[Spellcraft](skills.md#skill-spellcraft)*: spending [mana](mana.md) on a spell
 trains it one time in four. Spellcraft does nothing else for now.
+
+A [school skill](schools.md#school-skills) trains on its own school's spells only: one time in
+four when you cast one, and every time you read a grimoire of one to the end.
 
 ## Who can learn
 
