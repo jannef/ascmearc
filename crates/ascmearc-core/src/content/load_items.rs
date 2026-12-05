@@ -396,3 +396,74 @@ struct ObjectFile {
     #[serde(default)]
     object: Vec<object::ObjectSpec>,
 }
+
+impl Content {
+    /// Every object of an armour class (`[somatic] classes` of `data/spells.toml`) names an
+    /// armour skill (`armour_skill`), and nothing else names one (the spell components design
+    /// §7.1, #2821). Content without the armour classes or without an armour skill asks nothing.
+    pub(super) fn check_armour_skills(&self) -> Result<(), ContentError> {
+        let Some(somatic) = self.spell_rules().and_then(|r| r.somatic.as_ref()) else {
+            return Ok(());
+        };
+        if !self.weapon_skills.skills().iter().any(|s| s.is_armour()) {
+            return Ok(());
+        }
+        for def in &self.objects {
+            let armour = somatic.hinders(def);
+            let message = match (armour, def.armour_skill) {
+                (true, None) => "a piece of armour names its `armour_skill`",
+                (false, Some(_)) => "`armour_skill` is for pieces of armour (`[somatic] classes`)",
+                _ => continue,
+            };
+            return Err(ContentError::new(
+                "data/objects/",
+                format!("object `{}`: {message}", def.id),
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod armour_skill_tests {
+    use super::*;
+
+    /// The built-in content with the object file holding `id = "<object>"` edited by `edit`:
+    /// the load's error message.
+    fn refused(object: &str, edit: impl Fn(&str) -> String) -> String {
+        let mut files = ContentFiles::builtin();
+        let marker = format!("id = \"{object}\"\n");
+        files.edit_table("objects", |text| match text.contains(&marker) {
+            true => edit(text),
+            false => text.to_string(),
+        });
+        Content::load(&files).expect_err("refused").message
+    }
+
+    #[test]
+    fn a_piece_of_armour_without_its_armour_skill_is_refused() {
+        let message = refused("chain_mail", |t| {
+            t.replace("armour_skill = \"heavy_armour\"\n", "")
+        });
+        assert!(message.contains("names its `armour_skill`"), "{message}");
+    }
+
+    #[test]
+    fn an_armour_skill_on_a_weapon_is_refused() {
+        let message = refused("dagger", |t| {
+            t.replace("slot = ", "armour_skill = \"light_armour\"\nslot = ")
+        });
+        assert!(message.contains("is for pieces of armour"), "{message}");
+    }
+
+    #[test]
+    fn an_armour_skill_that_is_a_weapon_skill_is_refused() {
+        let message = refused("chain_mail", |t| {
+            t.replace(
+                "armour_skill = \"heavy_armour\"",
+                "armour_skill = \"maces\"",
+            )
+        });
+        assert!(message.contains("`maces` is no armour skill"), "{message}");
+    }
+}

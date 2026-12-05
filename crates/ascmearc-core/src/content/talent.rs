@@ -114,9 +114,9 @@ impl Choice {
     }
 
     /// Whether a weapon skill of `role` may be chosen as a weapon skill: one that attacks (a
-    /// style is chosen as a style).
+    /// style is chosen as a style; an armour skill is no weapon's).
     fn attacks(role: Role) -> bool {
-        role != Role::Style
+        role.attacks()
     }
 
     /// Whether it chooses a row of the weapon skill table: a weapon skill or a style.

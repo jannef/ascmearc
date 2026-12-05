@@ -346,28 +346,6 @@ fn weapons_and_styles_read_the_talents_benefits() {
 }
 
 #[test]
-fn armour_talents_add_protection() {
-    let mut w = world("warrior");
-    // Leather armour and a cap: two pieces with Protection of their own.
-    let jerkin = w.content().object_id("leather_jerkin").expect("jerkin");
-    let cap = w.content().object_id("leather_cap").expect("cap");
-    {
-        let p = w.player_mut();
-        p.inventory.push(Stack::one(jerkin));
-        p.inventory.push(Stack::one(cap));
-    }
-    let n = w.state.player().inventory.len();
-    run(
-        &mut w,
-        &format!("equip:body:{} equip:head:{}", n - 2, n - 1),
-    );
-    let worn = w.state.player().protection(w.content(), None).base;
-    give(&mut w, "armour_drill");
-    let more = w.state.player().protection(w.content(), None).base;
-    assert_eq!(more, worn + 1, "Armour drill, in body armour");
-}
-
-#[test]
 fn burden_and_coins_follow_the_talents() {
     let mut w = world("merchant");
     let gold = w.content().object_id("gold_coin").expect("gold");

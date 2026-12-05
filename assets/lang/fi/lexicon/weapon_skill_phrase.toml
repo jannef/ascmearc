@@ -9,6 +9,8 @@ daggers = { word = "tikareiden ja veitsien käyttö/1*C", forms = { bare = "tika
 duelist = { word = "kaksin|taistelu/2", forms = { bare = "kaksintaistelussa" } }
 great_blades = { word = "suurten terien käyttö/1*C", forms = { bare = "suurten terien käytössä" } }
 great_weapon = { word = "raskaiden aseiden käyttö/1*C", forms = { bare = "raskaiden aseiden käytössä" } }
+heavy_armour = { word = "raskaan panssarin kantaminen/38", forms = { bare = "raskaan panssarin kantamisessa" } }
+light_armour = { word = "kevyen panssarin kantaminen/38", forms = { bare = "kevyen panssarin kantamisessa" } }
 long_blades = { word = "pitkien terien käyttö/1*C", forms = { bare = "pitkien terien käytössä" } }
 maces = { word = "nuijien ja kurikoiden käyttö/1*C", forms = { bare = "nuijien ja kurikoiden käytössä" } }
 marksman = { word = "tarkka-ammunta/9*J", forms = { bare = "tarkka-ammunnassa" } }

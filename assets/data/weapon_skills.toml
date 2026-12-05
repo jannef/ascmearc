@@ -19,6 +19,11 @@
 # within 0 and 100, and rounded to the nearest mark (halves up): fewer against weak opponents and
 # as the value rises, never more than the full marks against strong ones (#1095).
 #
+# An armour skill (role `armour`) is marked by the attacks aimed at its wearer, scaled by the
+# attacker's level, and by the wearer's own casts of a spell with a gesture: `attempt` only, the
+# spell's difficulty less `spell_from` (never below 0) read as the opponent's level (the spell
+# components design §7.2).
+#
 # Growth is the regular skills' (skills.toml, #2840): the marks gather, a level-up roll may be
 # spent on a skill or style the player holds (`advance:long_blades`), and a skill whose marks reach
 # its `auto_at` rolls by itself. The roll throws the ladder's die (skills.toml `[ladder]`, its
@@ -30,6 +35,7 @@ attempt = 1
 hit = 2
 per_level = 20
 level_value = 10
+spell_from = 8
 
 # The marks at which a skill of each curve (a skill's `curve`) rolls by itself, by its value: 11
 # numbers, the points at value 0, 10, ..., 100 (or [value, marks] pairs), straight between, level
@@ -38,9 +44,11 @@ level_value = 10
 # monsters of their level, fighting alone reaches about 44 / 59 / 72 by levels 10 / 25 / 45, and a
 # roll a level spent on it about 55 / 76 / 96 (60 / 80 / 100 before; docs/design/skill-scale.md
 # §6, #2840). Missile weapons ask two thirds of the melee marks; the
-# caster styles, trained by far fewer casts than blows, a gentle curve of their own (#1251).
+# caster styles, trained by far fewer casts than blows, a gentle curve of their own (#1251). The
+# armour skills start on the melee points, under a name of their own to be tuned alone (#2821).
 [auto_at]
 melee = [45, 135, 570, 1500, 5250, 12000, 52500, 114000, 204000, 264000, 528000]
+armour = [45, 135, 570, 1500, 5250, 12000, 52500, 114000, 204000, 264000, 528000]
 missile = [30, 90, 375, 990, 3510, 8010, 35100, 75900, 135900, 176100, 352200]
 caster = [90, 180, 360, 720, 1440, 2880, 5760, 10800, 18000, 27000, 54000]
 
@@ -87,6 +95,9 @@ far = 5
 #             thrown       every throw trains it (things only thrown, a rock, name it too)
 #             unarmed      bare hands and natural attacks
 #             shield_bash  bashing with a held shield (an ability)
+#             armour       an armour skill: worn pieces name it (`armour_skill`, objects/);
+#                          the attacks aimed at its wearer and the wearer's gestured casts
+#                          train it ([marks]); it gives only `max_dex` and `protection`
 #             style        a fighting style (below)
 #           unarmed, thrown, and shield_bash may have one skill each
 #   curve   its `auto_at` curve above
@@ -109,6 +120,9 @@ far = 5
 #   sneak   not a style: added to the sneak multiplier (surprise.toml's `[sneak]`) of attacks
 #           made with this skill, the attack's own (a thrown dagger is a Thrown attack, and gets
 #           no dagger step); thief design §3
+#   max_dex armour only: added to the Dexterity cap (`max_dex`) of each worn piece that names
+#           it and has a cap
+#   protection  armour only: Protection while the body armour worn names it
 # 100 is where later active or triggered abilities will hang.
 
 # Melee
@@ -283,6 +297,29 @@ attack_cost = 1000
 to_hit = [0, 1, 1, 2, 2, 2, 3, 4, 4, 5, 6]
 damage = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5]
 threat = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]
+
+# Armour (the spell components design §7, #2821): how well one wears armour, light (padded and
+# leather, buckler and small shield, cap and iron helm, gloves, boots) or heavy (mail and plate,
+# large and tower shield, great helm, gauntlets, iron-shod boots). Every armour piece names one
+# (`armour_skill`); every attack aimed at its wearer marks each skill of which a piece is worn,
+# once, and so does every spell with a gesture cast in it.
+[[skill]]
+id = "light_armour"
+name = "Light armour"
+phrase = "at wearing light armour"
+role = "armour"
+curve = "armour"
+max_dex = [0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3]
+protection = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]
+
+[[skill]]
+id = "heavy_armour"
+name = "Heavy armour"
+phrase = "at wearing heavy armour"
+role = "armour"
+curve = "armour"
+max_dex = [0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3]
+protection = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2]
 
 # Fighting styles, after AD&D 2e's Complete Fighter's Handbook: skills
 # of how weapons are held and used, with the same values, marks, curves, and benefits as weapon

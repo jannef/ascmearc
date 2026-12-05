@@ -5,6 +5,7 @@ plural = "suits of banded mail"
 glyph = "["
 fg = "#a4acb4"
 class = "body_armour"
+armour_skill = "heavy_armour"
 materials = ["steel"]
 made_of = ["metal"]
 weight = 17000

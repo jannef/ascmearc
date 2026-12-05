@@ -9,6 +9,8 @@ daggers = { word = "tikari/6 ja veitsi/30", many = true }
 duelist = "kaksin|taistelija/12"
 great_blades = { word = "suuri/26 terä/10", many = true }
 great_weapon = { word = "raskas/41 ase/48", many = true }
+heavy_armour = "raskas/41 panssari/6"
+light_armour = "kevyt/43 panssari/6"
 long_blades = { word = "pitkä/10 terä/10", many = true }
 maces = { word = "nuija/10 ja kurikka/14*A", many = true }
 marksman = "tarkka-ampuja/10"

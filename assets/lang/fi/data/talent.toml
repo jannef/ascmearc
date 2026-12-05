@@ -51,10 +51,7 @@ description = { text = "Loitsusi ovat kaksi askelmaa ylempänä tikapuillaan, ja
 description = { text = "Parhaat iskusi löytävät raot: kriittinen osumasi tunkeutuu paremmin nahan, kuoren ja levyhaarniskan läpi, ja haarniskan halkaiseminen tai sen rakojen etsiminen vie sinulta vähemmän puhtia.", of = "7ae79c" }
 
 [armour_drill]
-description = { text = "Liikut vapaasti haarniskassa, ja se istuu oikein: haarniska haittaa väistelyäsi vähemmän, ja suojaus +1, kun sinulla on yllä mikä tahansa haarniska.", of = "5ba4e1" }
-
-[armour_training]
-description = { text = "Liikut vapaasti haarniskassa: se vähentää ketteryytesi osuutta torjunnassa vähemmän.", of = "d0fcda" }
+description = { text = "Vuosia valjaissa: kannat kevyttä ja raskasta panssaria kuin kokenut sotilas.", of = "9264c3" }
 
 [avatar]
 description = { text = "Kosketuksesi parantaa haavat kokonaan ja poistaa myrkyn, verenvuodon ja taudin, puolella innosta; ja vihasi lankeaa jokaisen vihollisen ylle.", of = "90a509" }
@@ -523,9 +520,6 @@ description = { text = "Raivotessasi syöksyt suin päin: askeleesi maksavat vii
 
 [healthy]
 description = { text = "Osumapisteesi palaavat neljänneksen nopeammin.", of = "9e639a" }
-
-[heavy_armour_mastery]
-description = { text = "Raskaassa haarniskassa (suojaus 3 tai enemmän) otat iskut sen vahvimmille kohdille: suojaus +1.", of = "ce559b" }
 
 [heavy_footed]
 description = { text = "Olet kömpelö jaloistasi: askeleesi kuuluvat kovempaa.", of = "739ca7" }

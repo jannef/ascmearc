@@ -45,8 +45,8 @@ pub const STEPS: usize = LAST_STEP + 1;
 pub struct WeaponSkillId(pub u8);
 
 /// What uses a skill: a weapon that names it (`melee`, `launcher`, `thrown`), an attack or a
-/// a defence that implies it (`unarmed`, `thrown`, `shield_bash`; at most one skill each), or a
-/// way of fighting (`style`).
+/// a defence that implies it (`unarmed`, `thrown`, `shield_bash`; at most one skill each), a way
+/// of fighting (`style`), or the armour worn (`armour`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Role {
@@ -64,16 +64,21 @@ pub enum Role {
     /// A fighting style: every attack made in its configuration
     /// ([`Style`]) trains it, and its benefits add to the weapon skill's.
     Style,
+    /// An armour skill (the spell components design §7): pieces of armour name it
+    /// (`armour_skill`); the attacks aimed at its wearer and the wearer's gestured casts train it
+    /// (`world/combat/armour_skill.rs`), and it gives only `max_dex` and `protection`.
+    Armour,
 }
 
 impl Role {
-    pub const ALL: [Role; 6] = [
+    pub const ALL: [Role; 7] = [
         Role::Melee,
         Role::Launcher,
         Role::Thrown,
         Role::Unarmed,
         Role::ShieldBash,
         Role::Style,
+        Role::Armour,
     ];
 
     /// Its id in the data file: `shield_bash`.
@@ -85,6 +90,7 @@ impl Role {
             Role::Unarmed => "unarmed",
             Role::ShieldBash => "shield_bash",
             Role::Style => "style",
+            Role::Armour => "armour",
         }
     }
 
@@ -96,7 +102,15 @@ impl Role {
     /// Whether no weapon names it and it is used by an attack or a defence of its own, so there
     /// is at most one skill of it.
     pub const fn is_implicit(self) -> bool {
-        !matches!(self, Role::Melee | Role::Launcher | Role::Style)
+        !matches!(
+            self,
+            Role::Melee | Role::Launcher | Role::Style | Role::Armour
+        )
+    }
+
+    /// Whether it is a weapon's skill: one an attack draws on (no style, no armour skill).
+    pub const fn attacks(self) -> bool {
+        !matches!(self, Role::Style | Role::Armour)
     }
 
     /// The section of the Skills screen it is listed in (#2841).
@@ -105,6 +119,7 @@ impl Role {
             Role::Melee | Role::Unarmed | Role::Launcher | Role::Thrown | Role::ShieldBash => {
                 Section::Weapons
             }
+            Role::Armour => Section::Armour,
             Role::Style => Section::Styles,
         }
     }
@@ -116,6 +131,8 @@ impl Role {
 pub enum Section {
     /// The weapon skills: melee, missile and thrown, shield bashing.
     Weapons,
+    /// The armour skills (#2821).
+    Armour,
     /// The fighting styles, the caster styles among them.
     Styles,
 }
@@ -345,6 +362,10 @@ pub struct Benefit {
     /// Added to the sneak multiplier of attacks with it (a weapon skill's, never a style's;
     /// `World::sneak_multiplier`).
     pub sneak: u8,
+    /// An armour skill's: added to the Dexterity cap of each worn piece that names it.
+    pub max_dex: u8,
+    /// An armour skill's: Protection while the body armour worn names it.
+    pub protection: i32,
 }
 
 impl Benefit {
@@ -371,6 +392,8 @@ impl Benefit {
             bonus: self.bonus + other.bonus,
             cells: self.cells + other.cells,
             sneak: self.sneak.saturating_add(other.sneak),
+            max_dex: self.max_dex.saturating_add(other.max_dex),
+            protection: self.protection + other.protection,
         }
     }
 
@@ -418,6 +441,9 @@ pub struct MarkRules {
     pub per_level: u32,
     /// The value that weighs as one level against the opponent's (10: what was a rank).
     pub level_value: u16,
+    /// An armour skill's marks from a gestured cast weigh the spell's difficulty less this as
+    /// the opponent's level (never below 0; the spell components design §7.2).
+    pub spell_from: u8,
 }
 
 /// The most percent of its base marks a use earns, however strong the opponent (#1095).
@@ -429,6 +455,12 @@ impl MarkRules {
         let difference = i64::from(level) - i64::from(value / self.level_value.max(1));
         let percent = 100 + i64::from(self.per_level) * difference;
         percent.clamp(0, i64::from(MOST_PERCENT)) as u32
+    }
+
+    /// The opponent's level a cast of a spell of `difficulty` weighs as, for an armour skill's
+    /// marks: the difficulty less `spell_from`, never below 0.
+    pub fn spell_level(&self, difficulty: u8) -> u32 {
+        u32::from(difficulty.saturating_sub(self.spell_from))
     }
 
     /// Marks for one use at `value` against an opponent of `level`: a `success` (a hit, a blow
@@ -469,6 +501,11 @@ impl WeaponSkillDef {
     /// Whether it is a fighting style.
     pub fn is_style(&self) -> bool {
         self.role == Role::Style
+    }
+
+    /// Whether it is an armour skill.
+    pub fn is_armour(&self) -> bool {
+        self.role == Role::Armour
     }
 
     /// The values its benefits' curves have a point at, ascending, each once: 0, 10, ..., 100
@@ -564,6 +601,8 @@ struct SkillSpec {
     bonus: Option<ListSpec>,
     cells: Option<ListSpec>,
     sneak: Option<ListSpec>,
+    max_dex: Option<ListSpec>,
+    protection: Option<ListSpec>,
     #[serde(default)]
     hidden: bool,
     attack_cost: Option<u32>,
@@ -629,7 +668,7 @@ fn small(amount: i32) -> u8 {
 }
 
 /// Every field of [`Benefit`], in the order a skill's benefits are kept.
-const FIELDS: [Field; 20] = [
+const FIELDS: [Field; 22] = [
     Field {
         id: "to_hit",
         small: false,
@@ -750,6 +789,18 @@ const FIELDS: [Field; 20] = [
         given: |s| &s.sneak,
         set: |b, a| b.sneak = small(a),
     },
+    Field {
+        id: "max_dex",
+        small: true,
+        given: |s| &s.max_dex,
+        set: |b, a| b.max_dex = small(a),
+    },
+    Field {
+        id: "protection",
+        small: false,
+        given: |s| &s.protection,
+        set: |b, a| b.protection = a,
+    },
 ];
 
 impl SkillSpec {
@@ -760,7 +811,11 @@ impl SkillSpec {
         let is = |g: Grip| grip == Some(g);
         // A caster style never quickens a cast (a caster grip).
         let casts = grip.is_some_and(Grip::casts);
+        let armour = role == Role::Armour;
         let used = |field: &str| match field {
+            // An armour skill gives what armour does, and nothing else does.
+            "max_dex" | "protection" => armour,
+            _ if armour => false,
             "speed" => !casts,
             "parry" => role == Role::Melee || grip.is_some_and(Grip::wields),
             "shield" | "bash" => is(Grip::WeaponAndShield) || is(Grip::TwoShields),
@@ -1115,6 +1170,7 @@ mod tests {
     use super::*;
 
     const MARKS: &str = "[marks]\nattempt = 1\nhit = 2\nper_level = 20\nlevel_value = 10\n\
+                         spell_from = 8\n\
                          [auto_at]\nmelee = [15, 30, 60, 120, 240, 480, 960, 1920, 3840, 7680, 9000]\n";
 
     fn skill(id: &str, role: &str, extra: &str) -> String {
@@ -1367,6 +1423,7 @@ mod tests {
             hit: 2,
             per_level: 20,
             level_value: 10,
+            spell_from: 8,
         };
         assert_eq!(rules.percent(3, 30), 100);
         assert_eq!(rules.percent(2, 30), 80);
@@ -1504,6 +1561,20 @@ mod tests {
                     skill("a", "melee", &format!("shield = {eleven}"))
                 ),
                 "`shield` does nothing for a skill of role `melee`",
+            ),
+            (
+                format!(
+                    "{MARKS}{}",
+                    skill("a", "melee", &format!("max_dex = {eleven}"))
+                ),
+                "`max_dex` does nothing for a skill of role `melee`",
+            ),
+            (
+                format!(
+                    "{MARKS}{}",
+                    skill("a", "armour", &format!("to_hit = {eleven}"))
+                ),
+                "`to_hit` does nothing for a skill of role `armour`",
             ),
             (
                 format!(

@@ -1130,6 +1130,8 @@ impl World {
         }
         if let Some(blow) = blow.as_ref().filter(|_| !dummy) {
             self.train_fight((attacker, target), kind, blow);
+            // The armour worn learns from every attack aimed at it (`armour_skill.rs`).
+            self.armour_struck((attacker, target), blow.strike);
         }
         if let Some(blow) = blow
             && attacker == self.state.player

@@ -84,8 +84,12 @@ the choice of what goes in a slot is a row taller to cover it).
 Digging reads it too: `Actor::dig_tool` (the first equipped thing with `dig` power: the Tool slot's
 pick-axe). Combat reads equipment (`docs/dev/combat.md`): `Actor::weapon` (the first hand holding a weapon),
 `launcher` and `ammunition` (the `ready` slots), and `defence(content, burden)` (armour, shield,
-parry, Dexterity capped by worn `max_dex` and the burden's `max_dex`, the lower winning; the rules
-ask `World::defence_of(id)`, which passes the actor's `Load::penalty`). Spells read it too:
+parry, Dexterity capped by worn `max_dex` (each piece's raised by its armour skill's,
+`Actor::armour_max_dex`) and the burden's `max_dex`, the lower winning; the rules
+ask `World::defence_of(id)`, which passes the actor's `Load::penalty`). Every object of a
+`[somatic]` armour class names its armour skill (`armour_skill` → `ObjectDef::armour_skill`, an
+armour row of `data/weapon_skills.toml`; `Content::check_armour_skills` refuses a piece without
+one and anything else with one; `docs/dev/weapon-skills.md` "Armour skills"). Spells read it too:
 the armour hindrance (`world/magic/hindrance.rs`, #2820: every worn or held piece of a
 `[somatic]` armour class of `data/spells.toml` hinders by its real weight; the cost's and the
 miscast difficulty's armour term for a somatic spell, `docs/dev/spells.md`).

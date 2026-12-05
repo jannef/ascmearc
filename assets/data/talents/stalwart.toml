@@ -3,6 +3,6 @@ id = "stalwart"
 name = "Stalwart"
 tree = "guard"
 description = "Standing on the defensive costs your blows nothing of their aim."
-needs = { talents = ["armour_training"] }
+needs = { any_weapon_skill = { of = ["light_armour", "heavy_armour"], value = 20 } }
 effects = [{ kind = "stance_to_hit", stance = "defensive", percent = 100 }]
 systems = ["stances"]

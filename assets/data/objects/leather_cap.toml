@@ -4,6 +4,7 @@ name = "leather cap"
 glyph = "["
 fg = "#8e6640"
 class = "helmets"
+armour_skill = "light_armour"
 materials = ["leather"]
 made_of = ["hide", "bone"]
 weight = 600

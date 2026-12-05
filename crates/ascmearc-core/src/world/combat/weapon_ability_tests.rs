@@ -102,6 +102,7 @@ name = "test shield"
 glyph = "["
 fg = "#c0c0c0"
 class = "shields"
+armour_skill = "light_armour"
 materials = ["wood"]
 weight = 2500
 value = 0

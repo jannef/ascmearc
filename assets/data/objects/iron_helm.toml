@@ -4,6 +4,7 @@ name = "iron helm"
 glyph = "["
 fg = "#9ea4aa"
 class = "helmets"
+armour_skill = "light_armour"
 materials = ["iron"]
 made_of = ["metal", "hide", "bone"]
 weight = 1500

@@ -210,9 +210,10 @@
 #                                 `levels` (1: at creation), besides the level's other picks
 #                                 (the dwarves' Old grudges)
 #   weapon_values { to, skills, news }   handed out once, as the talent is taken or given:
-#                                 every weapon skill and style of `skills` (left out: every row
-#                                 of ../weapon_skills.toml but the hidden
-#                                 styles, whatever the content holds) held below value `to` rises
+#                                 every weapon skill, style, or armour skill of `skills` (left
+#                                 out: every weapon skill and style of ../weapon_skills.toml but
+#                                 the hidden styles, whatever the content holds) held below
+#                                 value `to` rises
 #                                 to it; `news`, if any, said when a class
 #                                 table gives it
 #   take_up_skills { dice, except, news }   handed out once, as the talent is taken or given:
@@ -341,12 +342,10 @@
 #   launcher_range { value, skill }   the readied missile weapon shoots that many cells
 #                                 farther; with `skill` (a weapon skill id), only a launcher of it
 #   throw_range { value }         throws reach that many cells farther
-#   max_dex { value }             worn armour's cap on Dexterity in Defence, that much higher
 #   deflection { value }          Defence in the Deflection category, on top of magic items'
-#   protection { value, body_armour, shield, per_piece }   Protection, only while the armour
-#                                 piece worn with the most Protection has body_armour at least
-#                                 (if set), only while holding a shield (if shield = true), and
-#                                 for every piece of armour worn (if per_piece = true, alone)
+#   protection { value, shield, per_piece }   Protection, only while holding a shield (if
+#                                 shield = true), and for every piece of armour worn (if
+#                                 per_piece = true, alone)
 #   stance_to_hit { stance, percent }   that combat stance's to-hit penalty, that percent
 #                                 smaller (100: none)
 #   slip_percent { value }        a step out of reach of every hostile beside it costs that

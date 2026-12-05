@@ -4,6 +4,7 @@ name = "studded leather jerkin"
 glyph = "["
 fg = "#8c6a48"
 class = "body_armour"
+armour_skill = "light_armour"
 materials = ["leather"]
 made_of = ["hide"]
 weight = 6500

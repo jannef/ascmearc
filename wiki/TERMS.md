@@ -329,6 +329,7 @@ above.
 | Where a missile goes, missiles in flight | `ranged.md#where-a-missile-goes` |
 | Flaming arrows | `ranged.md#flaming-arrows` |
 | Weapon skill, its value, marks, its own roll, a roll divided near mastery | `weapon-skills.md`, `weapon-skills.md#raising-a-weapon-skill` |
+| Armour skills, Light armour, Heavy armour, wearing armour well | `weapon-skills.md#armour-skills` (each: `weapon-skills.md#weapon-skill-light-armour`) |
 | Target dummy, training dummy, the Gilde's yard | `weapon-skills.md#target-dummies`, `guild.md#the-yard` |
 | Fighting style | `fighting-styles.md` (a style: its row) |
 | Two-weapon fighting, off hand | `fighting-styles.md#two-weapons` |

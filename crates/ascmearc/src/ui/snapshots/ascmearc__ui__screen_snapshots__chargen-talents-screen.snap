@@ -22,19 +22,19 @@ expression: shown
               │   j  Sworn foe             You have sworn yourself against one kind… │
               │   k  Wand mastery          You draw more from a wand than its maker… │
               │   l  Weapon focus          You have drilled with one kind of weapon… │
-              │ Guard                                                                │
-              │   m  Armour training       You move freely in armour: it hampers yo… │
               │ Shadow                                                               │
-              │   n  Keen ears             You hear fainter sounds.                  │
-              │   o  Lamplighter           You tend your lantern well: it burns bri… │
-              │   p  Night eyes            Your eyes grow used to the dark: you see… │
-              │   q  Shadow-wise           You know how to keep to the shadows: eye… │
-              │   r  Sharp-eyed            Little escapes your eye: you notice thos… │
+              │   m  Keen ears             You hear fainter sounds.                  │
+              │   n  Lamplighter           You tend your lantern well: it burns bri… │
+              │   o  Night eyes            Your eyes grow used to the dark: you see… │
+              │   p  Shadow-wise           You know how to keep to the shadows: eye… │
+              │   q  Sharp-eyed            Little escapes your eye: you notice thos… │
               │ Wayfarer                                                             │
-              │   s  Pious                 You keep the old observances: a temple's… │
+              │   r  Pious                 You keep the old observances: a temple's… │
               │ Scholar                                                              │
-              │   t  Clear mind            A mind at peace gathers its strength qui… │
-              │   u  Deep well             Your power runs deep: more mana, and mor… │
+              │   s  Clear mind            A mind at peace gathers its strength qui… │
+              │   t  Deep well             Your power runs deep: more mana, and mor… │
+              │   u  Skill focus           You have a knack for one trade you know:… │
+              │   v  Treasure hunter       The loot you find, and what creatures dr… │
               │                                                                      │
               │ Let chance pick your talents.                                        │
               │                                                                      │

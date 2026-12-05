@@ -17,13 +17,9 @@ pub(super) fn text(content: &Content, effect: &DefenceEffect) -> String {
         DefenceEffect::StanceCosts => {
             "changing your combat stance takes the time of a wait (it is free otherwise)".into()
         }
-        DefenceEffect::MaxDex { value } => {
-            format!("worn armour's Dexterity cap {}", signed(value))
-        }
         DefenceEffect::Deflection { value } => format!("Deflection {}", signed(value)),
         DefenceEffect::Protection {
             value,
-            body_armour,
             shield,
             per_piece,
         } => {
@@ -31,11 +27,6 @@ pub(super) fn text(content: &Content, effect: &DefenceEffect) -> String {
             if per_piece {
                 text +=
                     " for every piece of armour worn (anything worn with Protection of its own)";
-            }
-            if let Some(at) = body_armour {
-                text += &format!(
-                    " while the armour piece worn with the most Protection has {at} or more"
-                );
             }
             if shield {
                 text += " while holding a shield";
