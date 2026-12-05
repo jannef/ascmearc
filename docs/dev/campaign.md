@@ -366,7 +366,7 @@ into `Content::errands`): the quest log's first entry (`docs/dev/quests.md` "The
   `castle` floors of 120×48 that climb from the gate, danger `{ base = 26, per_depth = 2 }`, the
   eighth the roof under the open sky in heavy rain, the hall in the castle's plot, #2695; `docs/dev/mapgen.md` "The castle"), whose way in is `K` at (113, 56) on an island in Grægsæ, reached by a road causeway
   from (99, 51), open from the start. Tests: `world/campaigns/ascmearc_tests.rs` (the rows by
-  their conditions, the castle and causeway), `world/campaigns/ducal_ring_tests.rs`.
+  their conditions, the castle's way in and the duke's floor), `world/campaigns/ducal_ring_tests.rs`.
 - The showcase's place is the quarry's cart road (`campaigns/showcase/data/endings/quarry.toml`,
   `O` in `levels/quarry.toml`): a loss, and a victory carrying Stonebiter. Tests:
   `content/ending_tests.rs` (the load checks), `world/levels/depart_tests.rs`.

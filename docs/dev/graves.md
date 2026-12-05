@@ -134,12 +134,13 @@ it steps on an opened way down (the message log says so) or takes it. Saves keep
 the plinths, never the dead, the petrified, a victory, or a row this content lacks; the epitaphs
 cycling and those past the last plinth unshown; down the chain, never opening the way down; the
 hash; a save. `content/burial_tests.rs`: the plinths' load checks.
-`world/campaigns/lictun_tests.rs`: the way in and out, the sexton, the chain and the crypts' shape (quiet,
-10 to 40 places, statue places, stairs up), the ten fixed graves and forty plots, the dead laid
-oldest first without the petrified, the way down opening when full (not one short), the crypts
-filled in turn down to the deepest (whose way down stays shut), the hash under any graveyard, a
-graveyard given late and taken away, a save, the view snapshot `lictun_arrival`, and a replay
-verified without the graveyard. `world/campaigns/lictun_mausoleum_tests.rs`: Līctūn's nineteen
+`world/campaigns/lictun_tests.rs`: the way in and out (the player put on the yard's cell by
+`goto:`), the sexton, the chain and the crypts' shape (quiet, 10 to 40 places, statue places,
+stairs up), the ten fixed graves and forty plots, the dead laid oldest first without the
+petrified, the way down opening when full (not one short), each crypt filled in turn (reached by
+`travel`) down to the deepest (whose way down never opens), the hash under any graveyard, a
+graveyard given late and taken away, a save, each its own test, the view snapshot
+`lictun_arrival`, and a replay verified without the graveyard. `world/campaigns/lictun_mausoleum_tests.rs`: Līctūn's nineteen
 plinths under the roof and the named door, the departed oldest first and never the dead, no
 victory or unknown row, the six lines cycling and those past the last plinth unshown, the hash, a
 save, and the departed given late and taken away. `content/tests.rs`: the loader's refusals. `ui/look.rs`:

@@ -35,7 +35,7 @@ cfg_if! {
         mod service_haggle_tests;
         mod service_tests;
         mod shop_tests;
-        mod slain;
+        pub(in crate::world) mod slain;
         mod talk_tests;
         mod train_service_tests;
         mod wares_tests;

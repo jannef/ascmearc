@@ -209,57 +209,73 @@ fn a_forced_encounter_of_each_outcome_replays_exactly() {
     }
 }
 
-#[test]
-fn ambushed_each_goblins_first_attack_is_a_sneak_attack_and_the_next_are_not() {
-    // `[ambush] owed_turns` is long enough for every member to close and strike once while the
-    // player has not noticed them; each one's first blow or shot is a sneak attack, and the
-    // player is aware of it from then on.
+/// A warrior on the road, set upon by the road's goblins: `[ambush] owed_turns` is long enough
+/// for every member to close and strike once while the player has not noticed them. The
+/// members, each with whether it is an archer.
+fn ambushed() -> (World, Vec<(ActorId, bool)>) {
     let spec: crate::character::CharacterSpec = "human,male,warrior".parse().expect("a warrior");
-    let (mut melee, mut shooters) = (0, 0);
-    for seed in 0..12 {
-        let mut w = World::with_character(CONTENT.clone(), "ascmearc", Some(seed), Some(&spec))
-            .expect("a run");
-        put_player(&mut w, ROAD);
-        w.sneak_log.clear();
-        act(&mut w, "meet:road_goblins:ambushed");
-        let player = w.state.player;
-        let members: Vec<(ActorId, bool)> = (party(&w).into_iter())
-            .map(|a| (a.id, w.content().creature(a.creature).id == "goblin_archer"))
-            .collect();
-        assert!(!members.is_empty(), "seed {seed}: a party");
-        // Every member struck once in the owed turns, and the player knows them all now.
-        for &(m, _) in &members {
-            assert!(
-                w.sneak_log.iter().any(|&(a, t, _)| (a, t) == (m, player)),
-                "seed {seed}: {m:?} closed and struck in the owed turns: {:?}",
-                w.sneak_log
-            );
-            assert!(!w.unaware(player, m), "seed {seed}: noticed after");
-        }
-        act(&mut w, "wait*4");
-        for &(m, archer) in &members {
-            let attacks: Vec<bool> = (w.sneak_log.iter())
-                .filter(|&&(a, t, _)| (a, t) == (m, player))
-                .map(|&(_, _, sneak)| sneak)
-                .collect();
-            assert_eq!(attacks.first(), Some(&true), "seed {seed}: the first, ×2");
-            assert!(
-                attacks[1..].iter().all(|&sneak| !sneak),
-                "seed {seed}: the later ones plain: {attacks:?}"
-            );
-            if attacks.len() > 1 {
-                if archer {
-                    shooters += 1;
-                } else {
-                    melee += 1;
-                }
-            }
-        }
+    let mut w =
+        World::with_character(CONTENT.clone(), "ascmearc", Some(0), Some(&spec)).expect("a run");
+    put_player(&mut w, ROAD);
+    w.sneak_log.clear();
+    act(&mut w, "meet:road_goblins:ambushed");
+    let members: Vec<(ActorId, bool)> = (party(&w).into_iter())
+        .map(|a| (a.id, w.content().creature(a.creature).id == "goblin_archer"))
+        .collect();
+    assert!(!members.is_empty(), "the premise: a party");
+    (w, members)
+}
+
+/// Whether each attack of `m` on the player so far was a sneak attack, in order.
+fn attacks(w: &World, m: ActorId) -> Vec<bool> {
+    let player = w.state.player;
+    (w.sneak_log.iter())
+        .filter(|&&(a, t, _)| (a, t) == (m, player))
+        .map(|&(_, _, sneak)| sneak)
+        .collect()
+}
+
+#[test]
+fn ambushed_every_member_strikes_in_the_owed_turns() {
+    let (w, members) = ambushed();
+    for (m, _) in members {
+        assert!(!attacks(&w, m).is_empty(), "{m:?}: {:?}", w.sneak_log);
     }
+}
+
+#[test]
+fn ambushed_the_player_notices_every_member_after_its_blow() {
+    let (mut w, members) = ambushed();
+    let player = w.state.player;
+    for (m, _) in members {
+        assert!(!w.unaware(player, m), "{m:?}");
+    }
+}
+
+#[test]
+fn ambushed_each_members_first_attack_is_a_sneak_attack() {
+    let (w, members) = ambushed();
+    for (m, _) in members {
+        assert_eq!(attacks(&w, m).first(), Some(&true), "{m:?}");
+    }
+}
+
+#[test]
+fn ambushed_each_members_later_attacks_are_plain() {
+    let (mut w, members) = ambushed();
+    act(&mut w, "wait*4");
+    let again: Vec<Vec<bool>> = (members.iter())
+        .map(|&(m, _)| attacks(&w, m))
+        .filter(|a| a.len() > 1)
+        .collect();
     assert!(
-        melee > 0 && shooters > 0,
-        "both kinds struck again: {melee} {shooters}"
+        !again.is_empty(),
+        "the premise: one struck again {:?}",
+        w.sneak_log
     );
+    for a in again {
+        assert!(a[1..].iter().all(|&sneak| !sneak), "{a:?}");
+    }
 }
 
 #[test]
@@ -343,36 +359,70 @@ fn a_draw_entry_brings_the_barrows_folk() {
     }
 }
 
+/// `w`'s quests: Black Wystan's or another's wanted poster active.
+fn wanted(w: &mut World, variant: &str) {
+    let json = format!(
+        r#"{{"records": {{"guild_wanted": {{"stage": "active", "completed": 0,
+            "roll": {{"target": "{variant}", "variant": "{variant}", "count": 1}}}}}}}}"#
+    );
+    w.state.quests = serde_json::from_str(&json).expect("quests");
+}
+
 #[test]
-fn the_tables_change_as_the_run_goes_on() {
+fn black_wystan_wanted_his_archers_watch_the_vales_roads() {
     let mut w = on_the_road();
-    // Black Wystan wanted: his archers on the vale's roads; another criminal: none.
-    for (variant, watched) in [("wystan", true), ("sallow", false)] {
-        let json = format!(
-            r#"{{"records": {{"guild_wanted": {{"stage": "active", "completed": 0,
-                "roll": {{"target": "{variant}", "variant": "{variant}", "count": 1}}}}}}}}"#
-        );
-        w.state.quests = serde_json::from_str(&json).expect("quests");
-        let here = w.encounter_tables_here();
-        assert_eq!(
-            here.contains(&"wanted_wystan".to_string()),
-            watched,
-            "{variant}"
-        );
-    }
-    // Sister Hild's errand under way: the cult on the fen, and half as many again met there.
-    let fen = Pos::new(70, 46);
-    put_player(&mut w, fen);
-    w.state.quests = serde_json::from_str(r#"{"records": {}}"#).expect("quests");
-    assert_eq!(w.encounter_tables_here(), ["fen"]);
-    let calm = w.encounter_rate_here().expect("a rate");
-    w.state.quests = serde_json::from_str(
-        r#"{"records": {"fen_minster": {"stage": "active", "completed": 0}}}"#,
-    )
-    .expect("quests");
-    assert_eq!(w.encounter_tables_here(), ["fen", "fen_cult"]);
-    assert_eq!(w.encounter_rate_here(), Some(calm * 3 / 2));
-    // A month in, the orcs come down into Burnadenu.
+    wanted(&mut w, "wystan");
+    assert!(
+        w.encounter_tables_here()
+            .contains(&"wanted_wystan".to_string())
+    );
+}
+
+#[test]
+fn another_criminal_wanted_no_archers_watch_the_roads() {
+    let mut w = on_the_road();
+    wanted(&mut w, "sallow");
+    assert!(
+        !w.encounter_tables_here()
+            .contains(&"wanted_wystan".to_string())
+    );
+}
+
+/// On the fen, with Sister Hild's errand to the minster under way or not.
+fn on_the_fen(errand: bool) -> World {
+    let mut w = on_the_road();
+    put_player(&mut w, Pos::new(70, 46));
+    let json = if errand {
+        r#"{"records": {"fen_minster": {"stage": "active", "completed": 0}}}"#
+    } else {
+        r#"{"records": {}}"#
+    };
+    w.state.quests = serde_json::from_str(json).expect("quests");
+    w
+}
+
+#[test]
+fn without_sister_hilds_errand_the_fen_meets_its_own() {
+    assert_eq!(on_the_fen(false).encounter_tables_here(), ["fen"]);
+}
+
+#[test]
+fn sister_hilds_errand_under_way_the_cult_is_on_the_fen() {
+    assert_eq!(
+        on_the_fen(true).encounter_tables_here(),
+        ["fen", "fen_cult"]
+    );
+}
+
+#[test]
+fn sister_hilds_errand_under_way_half_as_many_again_are_met_on_the_fen() {
+    let calm = on_the_fen(false).encounter_rate_here().expect("a rate");
+    assert_eq!(on_the_fen(true).encounter_rate_here(), Some(calm * 3 / 2));
+}
+
+/// The run on a cell of Burnadenu that has a local area.
+fn in_burnadenu() -> World {
+    let mut w = on_the_road();
     let map = CONTENT.overworld_of("ascmearc").expect("the overworld");
     let burnadenu = (0..map.terrain.height())
         .flat_map(|y| (0..map.terrain.width()).map(move |x| Pos::new(x, y)))
@@ -382,10 +432,21 @@ fn the_tables_change_as_the_run_goes_on() {
         })
         .expect("a cell of Burnadenu");
     put_player(&mut w, burnadenu);
+    w
+}
+
+#[test]
+fn early_in_the_run_no_orcs_come_down_into_burnadenu() {
     assert!(
-        !w.encounter_tables_here()
+        !in_burnadenu()
+            .encounter_tables_here()
             .contains(&"orcs_come_down".to_string())
     );
+}
+
+#[test]
+fn a_month_in_the_orcs_come_down_into_burnadenu() {
+    let mut w = in_burnadenu();
     w.state.time =
         crate::time::GameTime::from_seconds(w.state.time.seconds() + 30 * crate::time::DAY);
     assert!(

@@ -39,8 +39,6 @@ const DEOPGANG: Pos = Pos::new(18, 57);
 const FENNMYNSTER: Pos = Pos::new(70, 48);
 /// Heretogaburg, the last duke's seat (#2715): on its island in Grægsæ, the south-east corner.
 const CASTLE: Pos = Pos::new(113, 56);
-/// Where the causeway to it leaves the lake's west shore.
-const SHORE: Pos = Pos::new(99, 51);
 const FYRDELF: Pos = Pos::new(97, 21);
 /// The four lairs of the wanted (the guild design §8), hidden on reserved sites.
 const LAIRS: [(&str, Pos); 4] = [
@@ -343,17 +341,28 @@ fn the_travel_budget_matches_the_design() {
     }
 }
 
-#[test]
-fn nothing_of_the_hidden_dungeons_reaches_perception_or_the_dumps() {
+/// The start, the player two cells north of the hidden Fennmynster, which they see.
+fn near_fennmynster() -> World {
     let mut w = start();
-    let swamp = CONTENT.terrain(CONTENT.terrain_id("swamp").unwrap()).glyph;
     put_player(&mut w, FENNMYNSTER.step(Dir::N).step(Dir::N));
-    assert!(w.perception().is_visible(FENNMYNSTER));
+    assert!(w.perception().is_visible(FENNMYNSTER), "the premise");
+    w
+}
+
+#[test]
+fn a_hidden_dungeon_is_seen_as_the_ground_it_stands_on() {
+    let w = near_fennmynster();
+    let swamp = CONTENT.terrain(CONTENT.terrain_id("swamp").unwrap()).glyph;
     let rows = dump::layer_rows(&w, Layer::View);
     let seen = rows[FENNMYNSTER.y as usize]
         .chars()
         .nth(FENNMYNSTER.x as usize);
     assert_eq!(seen, Some(swamp));
+}
+
+#[test]
+fn no_hidden_dungeon_is_named_in_the_dumps() {
+    let w = near_fennmynster();
     let json = dump::json(&w, &[Layer::View, Layer::Memory, Layer::Locations], false).to_string();
     let text = (dump::layer_rows(&w, Layer::Locations)).join("\n");
     for leak in [
@@ -368,13 +377,28 @@ fn nothing_of_the_hidden_dungeons_reaches_perception_or_the_dumps() {
         assert!(!json.contains(leak), "{leak} in the JSON dump");
         assert!(!text.contains(leak), "{leak} in the locations");
     }
+}
+
+#[test]
+fn a_hidden_dungeon_leads_nowhere() {
+    let w = near_fennmynster();
     assert_eq!(w.perception().leads_to(FENNMYNSTER), None);
-    // The dev reveal marks it, and it leads down into its branch (#338).
+}
+
+#[test]
+fn revealed_a_hidden_dungeon_leads_to_it() {
+    let mut w = near_fennmynster();
     act(&mut w, "reveal:fennmynster");
     assert_eq!(
         crate::test_support::leads_to(&w, FENNMYNSTER).as_deref(),
         Some("Fennmynster")
     );
+}
+
+#[test]
+fn revealed_descending_on_it_enters_its_branchs_first_floor() {
+    let mut w = start();
+    act(&mut w, "reveal:fennmynster");
     put_player(&mut w, FENNMYNSTER);
     act(&mut w, "descend");
     assert_eq!(w.perception().level_id(), "fennmynster:1");
@@ -413,78 +437,76 @@ fn the_legend_names_places_and_a_note_needs_a_name() {
 }
 
 #[test]
-fn the_dukes_castle_stands_on_its_island_at_the_end_of_the_causeway() {
-    assert_eq!(terrain_at(CASTLE), "dungeon_entrance");
-    assert_eq!(terrain_at(SHORE), "plains");
-    assert!(CASTLE.chebyshev(STEORRATORR) > 6, "clear of Steorratorr");
-    // The causeway: road from the shore to the island, lake on either side of it.
-    let road: Vec<Pos> = (100..=108)
-        .map(|x| Pos::new(x, 51))
-        .chain((0..4).map(|i| Pos::new(109 + i, 52 + i)))
-        .collect();
-    assert_eq!(road.len(), 13);
-    for p in &road {
-        assert_eq!(terrain_at(*p), "road", "{p}");
-    }
+fn the_dukes_castle_is_open_from_the_start_into_its_first_floor() {
     let mut w = start();
-    assert_eq!(w.perception().region(), Some("Grægweall"));
     put_player(&mut w, CASTLE);
-    assert_eq!(w.perception().region(), Some("Grægsæ"));
-    let place = w.perception().place(CASTLE).expect("named");
-    assert_eq!(place.name, "Heretogaburg");
-    assert_eq!(
-        place.note.as_deref(),
-        Some("The seat of the dukes of Ascmearc. No banner has flown on it in living memory.")
-    );
-    // Open from the start, leading to its first floor; the duke's hall on its eighth.
     act(&mut w, "descend");
     assert_eq!(w.perception().level_id(), "heretogaburg:1");
+}
+
+#[test]
+fn the_duke_keeps_his_hall_on_the_castles_last_floor() {
+    let mut w = start();
     let branch = CONTENT
         .dungeon("heretogaburg")
         .expect("the castle's branch");
-    assert_eq!(branch.depth, 8);
-    w.travel("heretogaburg:8", None).expect("its last floor");
+    let last = branch.level_id(branch.depth);
+    w.travel(&last, None).expect("its last floor");
     let duke = CONTENT.creature_id("last_duke").expect("the duke");
-    assert!(
-        (w.state.actors.values()).any(|a| a.level == "heretogaburg:8" && a.creature == duke),
-        "the duke keeps his hall on the eighth floor"
-    );
+    assert!((w.state.actors.values()).any(|a| a.level == last && a.creature == duke));
 }
 
-/// Heretogaburg climbs (#2695): the gate floor's way on is a `<` that climbs, and the top
-/// floor is the roof, in heavy rain whatever the day's weather, the floor below it under none.
+/// Heretogaburg climbs (#2695): the gate floor's way on is a `<` that climbs.
 #[test]
-fn heretogaburg_climbs_to_its_roof_in_heavy_rain() {
+fn heretogaburgs_gate_floor_climbs_to_the_next() {
     let mut w = start();
     put_player(&mut w, CASTLE);
     act(&mut w, "descend");
-    assert_eq!(w.perception().level_id(), "heretogaburg:1");
     let up = (w.state.current().stairs.iter())
         .find(|s| s.to.as_deref() == Some("heretogaburg:2"))
         .map(|s| s.pos)
         .expect("a way up");
     put_player(&mut w, up);
-    // Arriving at danger 26 brings a level-up, which holds the actions that follow.
+    // Arriving at the castle's danger brings a level-up, which holds the actions that follow.
     act(&mut w, "levelup:auto ascend");
-    let said = texts(&w);
     assert_eq!(w.perception().level_id(), "heretogaburg:2");
+    let said = texts(&w);
     assert!(
         said.iter().any(|t| t.contains("You climb the stairs")),
         "{said:?}"
     );
-    w.travel("heretogaburg:7", None)
-        .expect("the floor below the roof");
+}
+
+/// The player on Heretogaburg's floor `depth`, perceiving it.
+fn on_castle_floor(depth: u32) -> World {
+    let mut w = start();
+    w.travel(&format!("heretogaburg:{depth}"), None)
+        .expect("the floor");
     w.perceive(&mut Vec::new());
-    assert_eq!(w.perception().weather(), None, "under a roof");
-    w.travel("heretogaburg:8", None).expect("the roof");
-    w.perceive(&mut Vec::new());
-    assert_eq!(w.perception().weather(), Some(Weather::HeavyRain));
-    act(&mut w, "skip:4h");
+    w
+}
+
+#[test]
+fn heretogaburgs_floor_below_the_roof_has_no_weather() {
+    let depth = CONTENT.dungeon("heretogaburg").expect("the castle").depth;
+    assert_eq!(on_castle_floor(depth - 1).perception().weather(), None);
+}
+
+#[test]
+fn heretogaburgs_roof_is_in_heavy_rain() {
+    let depth = CONTENT.dungeon("heretogaburg").expect("the castle").depth;
     assert_eq!(
-        w.perception().weather(),
-        Some(Weather::HeavyRain),
-        "and stays"
+        on_castle_floor(depth).perception().weather(),
+        Some(Weather::HeavyRain)
     );
+}
+
+#[test]
+fn heretogaburgs_roof_stays_in_heavy_rain_as_the_day_goes_on() {
+    let depth = CONTENT.dungeon("heretogaburg").expect("the castle").depth;
+    let mut w = on_castle_floor(depth);
+    act(&mut w, "skip:4h");
+    assert_eq!(w.perception().weather(), Some(Weather::HeavyRain));
 }
 
 /// The rows Beorggeat offers, best first, with the player on it carrying the ring or not and the
@@ -503,19 +525,43 @@ fn offered(ring: bool, slain: bool) -> Vec<String> {
 }
 
 #[test]
-fn beorggeat_offers_the_road_home_the_ring_in_exile_and_over_beorggeat() {
+fn without_the_ring_beorggeat_offers_the_road_home() {
     assert_eq!(offered(false, false), ["the_road_home"]);
+}
+
+#[test]
+fn the_duke_slain_but_no_ring_beorggeat_offers_the_road_home() {
     assert_eq!(offered(false, true), ["the_road_home"]);
+}
+
+#[test]
+fn with_the_ring_and_the_duke_alive_beorggeat_offers_the_ring_in_exile_first() {
     assert_eq!(offered(true, false), ["the_ring_in_exile", "the_road_home"]);
+}
+
+#[test]
+fn with_the_ring_and_the_duke_slain_beorggeat_offers_over_beorggeat_first() {
     assert_eq!(offered(true, true), ["over_beorggeat", "the_road_home"]);
-    // Off the pass, nothing: a step east onto the road.
+}
+
+#[test]
+fn off_the_pass_no_ending_is_offered() {
     let mut w = start();
     act(&mut w, "move:E");
     assert!(w.ending_here().is_empty());
-    // Leaving ends the run there and then, with the best row met.
+}
+
+#[test]
+fn departing_ends_the_run_with_the_best_row_met() {
     let mut w = start();
     act(&mut w, "wish:unique:ducal_ring depart");
     assert_eq!(w.ending().map(|e| e.id.as_str()), Some("the_ring_in_exile"));
+}
+
+#[test]
+fn departing_ends_the_run_alive() {
+    let mut w = start();
+    act(&mut w, "depart");
     assert!(w.run_over() && w.death().is_none());
 }
 

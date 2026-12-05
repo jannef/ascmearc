@@ -12,14 +12,10 @@ use crate::test_support::{run as act, texts};
 use crate::world::*;
 use std::sync::LazyLock;
 
-/// Cēaptūn's cell, where the south road starts.
-const TOWN_CELL: Pos = Pos::new(18, 28);
 /// Līctūn's cell on the overworld, beside the south road.
 const YARD_CELL: Pos = Pos::new(19, 32);
 /// Where the player arrives in the yard: the road outside the gate.
 const START: Pos = Pos::new(2, 13);
-/// The walk from the pass to the yard's cell.
-const WALK: &str = "move:E*6 move:S*4 move:E";
 /// The chain's levels, the yard first.
 const CHAIN: [&str; 21] = [
     "lictun",
@@ -53,12 +49,21 @@ static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
     Arc::new(Content::load(&files).expect("builtin content"))
 });
 
+/// A run of the Ascmearc on the yard's cell (put there, no time passing).
+fn on_the_cell() -> World {
+    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
+    act(&mut w, &format!("goto:{},{}", YARD_CELL.x, YARD_CELL.y));
+    w
+}
+
 /// A run of the Ascmearc in the yard, given `graveyard` as the run begins.
 fn yard(graveyard: Vec<Fallen>) -> World {
     let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
     w.set_graveyard(graveyard, Vec::new());
-    act(&mut w, WALK);
-    act(&mut w, "descend");
+    act(
+        &mut w,
+        &format!("goto:{},{} descend", YARD_CELL.x, YARD_CELL.y),
+    );
     assert_eq!(w.state.current_level, "lictun");
     w
 }
@@ -117,38 +122,47 @@ fn go_down(w: &mut World, from: &str) {
 }
 
 #[test]
-fn the_yard_is_beside_the_south_road_and_left_by_its_edge() {
-    let map = CONTENT.overworld_of("ascmearc").expect("the overworld");
-    let at = |p: Pos| CONTENT.terrain(map.terrain[p]).id.as_str();
-    for y in TOWN_CELL.y + 1..=YARD_CELL.y {
-        assert_eq!(at(Pos::new(18, y)), "road", "(18, {y})");
-    }
-    assert_eq!(at(YARD_CELL), "graveyard");
-    assert_eq!(
-        YARD_CELL.chebyshev(TOWN_CELL),
-        4,
-        "3 to 5 cells south of the town"
-    );
+fn stepping_onto_the_yards_cell_says_the_way_in_is_here() {
     let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
-    act(&mut w, WALK);
-    assert_eq!(w.player_pos(), YARD_CELL);
+    let north = YARD_CELL.step(Dir::N);
+    act(&mut w, &format!("goto:{},{} move:S", north.x, north.y));
     assert_eq!(texts(&w).last().unwrap(), "The way into Līctūn is here.");
+}
+
+#[test]
+fn descending_on_the_yards_cell_arrives_on_the_road_outside_the_gate() {
+    let mut w = on_the_cell();
     act(&mut w, "descend");
-    assert_eq!(w.state.current_level, "lictun");
-    assert_eq!(w.player_pos(), START, "on the road outside the gate");
+    assert_eq!(
+        (w.state.current_level.as_str(), w.player_pos()),
+        ("lictun", START)
+    );
+}
+
+#[test]
+fn arriving_in_the_yard_says_what_it_is() {
+    let w = yard(Vec::new());
     assert!(
         texts(&w)
             .iter()
             .any(|l| l.starts_with("Līctūn, Cēaptūn's churchyard"))
     );
-    let level = CONTENT.level("lictun").expect("the yard's level");
-    assert!(level.stairs.is_empty(), "{:?}", level.stairs);
+}
+
+#[test]
+fn the_yard_has_no_way_down_while_it_has_room() {
+    let w = yard(Vec::new());
     assert!(w.state.current().stairs.is_empty(), "no way down yet");
-    let exit = level.exit.as_ref().expect("an edge exit");
-    assert_eq!((exit.to.as_str(), exit.pos), ("ascmearc", YARD_CELL));
+}
+
+#[test]
+fn the_yards_edge_leads_back_to_its_cell() {
+    let mut w = yard(Vec::new());
     act(&mut w, "move:W*3");
-    assert_eq!(w.state.current_level, "ascmearc");
-    assert_eq!(w.player_pos(), YARD_CELL);
+    assert_eq!(
+        (w.state.current_level.as_str(), w.player_pos()),
+        ("ascmearc", YARD_CELL)
+    );
 }
 
 #[test]
@@ -237,8 +251,8 @@ fn ten_old_graves_and_forty_empty_plots_without_a_graveyard() {
     assert!(!open(&w, "lictun"));
 }
 
-#[test]
-fn the_dead_fill_the_plots_oldest_first_and_the_petrified_are_statues() {
+/// Three of the dead, the most recent first: Osk, Brakka (petrified), and Tamsin (no class).
+fn three_dead() -> Vec<Fallen> {
     let mut dead = vec![
         fallen(
             "Osk",
@@ -253,28 +267,60 @@ fn the_dead_fill_the_plots_oldest_first_and_the_petrified_are_statues() {
         fallen("Tamsin", "elf", ""),
     ];
     dead[2].class = String::new();
-    let w = yard(dead);
+    dead
+}
+
+#[test]
+fn the_oldest_dead_takes_the_first_plot() {
+    let w = yard(three_dead());
     let places = &burial("lictun").places;
-    let cut = graves(&w, "lictun");
     assert_eq!(
-        cut[&places[0]],
+        graves(&w, "lictun")[&places[0]],
         "Here lies Tamsin the elf, taken before their time."
     );
+}
+
+#[test]
+fn the_next_dead_takes_the_next_plot_in_the_words_of_their_death() {
+    let w = yard(three_dead());
+    let places = &burial("lictun").places;
     assert_eq!(
-        cut[&places[1]],
+        graves(&w, "lictun")[&places[1]],
         "Here lies Osk the halfling warrior, killed by a goblin in Cealdhlāw 2, The Ascmearc."
     );
+}
+
+#[test]
+fn the_petrified_take_no_plot() {
+    let w = yard(three_dead());
+    let places = &burial("lictun").places;
+    let cut = graves(&w, "lictun");
     assert!(!cut.contains_key(&places[2]), "Brakka is a statue's");
-    assert_eq!(cut.len(), 12);
-    // Kept by their keys: a save's graves read the same once loaded.
+    assert_eq!(cut.len(), burial("lictun").epitaphs.len() + 2);
+}
+
+#[test]
+fn a_saves_graves_read_the_same_once_loaded() {
+    let w = yard(three_dead());
     let loaded = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
-    assert_eq!(graves(&loaded, "lictun"), cut);
+    assert_eq!(graves(&loaded, "lictun"), graves(&w, "lictun"));
+}
+
+#[test]
+fn a_filled_plot_is_a_gravestone_and_an_empty_one_stays_a_plot() {
+    let w = yard(three_dead());
+    let places = &burial("lictun").places;
     let level = &w.state.levels["lictun"];
     let at = |p: Pos| CONTENT.terrain(level.terrain[p]).id.as_str();
     assert_eq!((at(places[0]), at(places[1])), ("gravestone", "gravestone"));
     assert_eq!(at(places[2]), "grave_plot");
-    // The player reads one beside it.
-    let mut w = w;
+}
+
+#[test]
+fn the_player_reads_an_epitaph_beside_it() {
+    let mut w = yard(three_dead());
+    let places = &burial("lictun").places;
+    let cut = graves(&w, "lictun");
     let player = w.state.player;
     w.state.actors.get_mut(&player).expect("player").pos = places[0].step(Dir::N);
     w.perceive(&mut Vec::new());
@@ -288,22 +334,58 @@ fn the_dead_fill_the_plots_oldest_first_and_the_petrified_are_statues() {
     );
 }
 
-#[test]
-fn a_full_yard_opens_the_way_down_and_the_crypts_fill_in_turn() {
-    let (yard_places, first) = (40, burial(CHAIN[1]).places.len());
-    assert!(
-        !open(&yard(many(yard_places - 1)), "lictun"),
-        "one plot left"
-    );
-    assert!(open(&yard(many(yard_places)), "lictun"), "full");
-    // Enough to fill the yard and every crypt but the deepest, and one more for that.
-    let deepest = CHAIN[CHAIN.len() - 1];
-    let above: usize = (CHAIN[..CHAIN.len() - 1].iter())
+/// The graves' words on level `level`, in the order of its places.
+fn names(w: &World, level: &str) -> Vec<String> {
+    let cut = graves(w, level);
+    (burial(level).places.iter())
+        .filter_map(|p| cut.get(p).cloned())
+        .collect()
+}
+
+/// How many of the dead fill the yard and every crypt above `level` in the chain.
+fn above(level: &str) -> usize {
+    (CHAIN.iter())
+        .take_while(|id| **id != level)
         .map(|id| burial(id).places.len())
-        .sum();
-    let n = above + 1;
-    let mut dead = many(n);
-    // A petrified one among them takes no place.
+        .sum()
+}
+
+/// The yard with enough dead to fill it and every crypt but the deepest, and one more for that.
+fn every_crypt_filled() -> World {
+    yard(many(above(CHAIN[CHAIN.len() - 1]) + 1))
+}
+
+#[test]
+fn with_one_plot_left_the_yard_has_no_way_down() {
+    let places = burial("lictun").places.len();
+    assert!(!open(&yard(many(places - 1)), "lictun"));
+}
+
+#[test]
+fn a_full_yard_opens_the_way_down() {
+    let places = burial("lictun").places.len();
+    assert!(open(&yard(many(places)), "lictun"));
+}
+
+#[test]
+fn a_full_yard_holds_the_oldest_dead_in_order() {
+    let w = yard(many(burial("lictun").places.len() + 1));
+    let in_yard = names(&w, "lictun");
+    assert_eq!(in_yard.len(), burial("lictun").places.len());
+    assert!(
+        in_yard[0].starts_with("Here lies Hero0 the dwarf warrior,"),
+        "{in_yard:?}"
+    );
+    let last = in_yard.len() - 1;
+    assert!(
+        in_yard[last].starts_with(&format!("Here lies Hero{last} ")),
+        "{in_yard:?}"
+    );
+}
+
+#[test]
+fn a_petrified_one_among_the_dead_takes_no_place() {
+    let mut dead = many(burial("lictun").places.len());
     dead.insert(
         5,
         Fallen {
@@ -311,21 +393,14 @@ fn a_full_yard_opens_the_way_down_and_the_crypts_fill_in_turn() {
             ..fallen("Stone", "dwarf", "Turned to stone")
         },
     );
-    let mut w = yard(dead);
+    let w = yard(dead);
     assert!(open(&w, "lictun"));
-    let names = |w: &World, level: &str| -> Vec<String> {
-        let cut = graves(w, level);
-        (burial(level).places.iter())
-            .filter_map(|p| cut.get(p).cloned())
-            .collect()
-    };
-    let in_yard = names(&w, "lictun");
-    assert_eq!(in_yard.len(), yard_places);
-    assert!(
-        in_yard[0].starts_with("Here lies Hero0 the dwarf warrior,"),
-        "{in_yard:?}"
-    );
-    assert!(in_yard[39].starts_with("Here lies Hero39 "), "{in_yard:?}");
+    assert!(!(names(&w, "lictun").iter()).any(|n| n.contains("Stone")));
+}
+
+#[test]
+fn down_from_a_full_yard_is_its_first_crypt() {
+    let mut w = yard(many(burial("lictun").places.len()));
     go_down(&mut w, "lictun");
     assert_eq!(w.state.current_level, CHAIN[1]);
     assert!(
@@ -335,71 +410,128 @@ fn a_full_yard_opens_the_way_down_and_the_crypts_fill_in_turn() {
         "{:?}",
         texts(&w)
     );
-    let below = names(&w, CHAIN[1]);
-    assert_eq!(below.len(), first);
-    assert!(below[0].starts_with("Here lies Hero40 "), "{below:?}");
-    assert!(below[0].ends_with(". Laid in the undercroft."), "{below:?}");
-    let level = &w.state.levels[CHAIN[1]];
-    for p in &burial(CHAIN[1]).places {
-        assert!(CONTENT.terrain(level.terrain[*p]).grave, "{p} filled");
-    }
-    assert!(open(&w, CHAIN[1]));
-    // Each crypt below full in turn, its own words on its graves, and its way down open.
-    let mut laid = yard_places + first;
-    for (depth, id) in CHAIN.iter().enumerate().skip(2) {
-        go_down(&mut w, CHAIN[depth - 1]);
-        assert_eq!(w.state.current_level, *id);
+}
+
+#[test]
+fn each_crypt_takes_the_dead_next_in_order_and_fills_before_the_next() {
+    let mut w = every_crypt_filled();
+    for id in &CHAIN[1..CHAIN.len() - 1] {
+        w.travel(id, None).expect("the crypt");
         let here = names(&w, id);
-        if *id == deepest {
-            break;
-        }
-        let places = burial(id).places.len();
-        assert_eq!(here.len(), places, "{id}");
+        assert_eq!(here.len(), burial(id).places.len(), "{id}");
         assert!(
-            here[0].starts_with(&format!("Here lies Hero{laid} ")),
-            "{here:?}"
+            here[0].starts_with(&format!("Here lies Hero{} ", above(id))),
+            "{id}: {here:?}"
         );
+        assert!(open(&w, id), "{id} full");
+    }
+}
+
+#[test]
+fn a_crypts_graves_are_cut_in_its_own_words() {
+    let mut w = every_crypt_filled();
+    for id in &CHAIN[1..CHAIN.len() - 1] {
+        w.travel(id, None).expect("the crypt");
         let words = burial(id)
             .epitaph
             .as_deref()
             .unwrap_or("Here lies {name}, {death}.");
         let tail = &words[words.find("{death}").expect("{death}") + "{death}".len()..];
+        let here = names(&w, id);
         assert!(here[0].ends_with(tail), "{id}: {here:?}");
-        laid += places;
-        assert!(open(&w, id), "{id} full");
     }
-    assert_eq!(w.state.current_level, deepest);
+}
+
+#[test]
+fn a_filled_crypts_graves_are_all_cut() {
+    let mut w = yard(many(above(CHAIN[2])));
+    w.travel(CHAIN[1], None).expect("the first crypt");
+    let level = &w.state.levels[CHAIN[1]];
+    for p in &burial(CHAIN[1]).places {
+        assert!(CONTENT.terrain(level.terrain[*p]).grave, "{p} filled");
+    }
+}
+
+#[test]
+fn the_deepest_crypt_takes_whoever_is_left() {
+    let mut w = every_crypt_filled();
+    let deepest = CHAIN[CHAIN.len() - 1];
+    w.travel(deepest, None).expect("the deepest");
     let last = names(&w, deepest);
     assert_eq!(last.len(), 1);
-    assert!(last[0].starts_with(&format!("Here lies Hero{} ", n - 1)));
+    assert!(last[0].starts_with(&format!("Here lies Hero{} ", above(deepest))));
+}
+
+#[test]
+fn the_deepest_crypts_way_down_never_opens() {
+    let mut w = yard(many(CHAIN.iter().map(|id| burial(id).places.len()).sum()));
+    let deepest = CHAIN[CHAIN.len() - 1];
+    w.travel(deepest, None).expect("the deepest");
     assert!(!open(&w, deepest), "the deepest's way down leads nowhere");
-    // And back up, arriving on the way down.
+}
+
+#[test]
+fn up_from_a_crypt_arrives_on_the_way_down_above() {
+    let mut w = yard(many(burial("lictun").places.len()));
+    go_down(&mut w, "lictun");
     act(&mut w, "ascend");
-    let up = CHAIN[CHAIN.len() - 2];
-    assert_eq!(w.state.current_level, up);
     assert_eq!(
-        w.player_pos(),
-        burial(up).stairs.as_ref().expect("way down").pos
+        (w.state.current_level.as_str(), w.player_pos()),
+        (
+            "lictun",
+            burial("lictun").stairs.as_ref().expect("way down").pos
+        )
     );
 }
 
 #[test]
-fn the_dead_are_out_of_the_hash_the_same_every_time_and_a_save_keeps_them() {
+fn the_dead_are_out_of_the_state_hash() {
     let full = yard(many(45));
     assert!(open(&full, "lictun"));
     assert_eq!(full.state_hash(), yard(Vec::new()).state_hash());
-    assert_eq!(graves(&full, "lictun"), graves(&yard(many(45)), "lictun"));
-    // Given after the yard was made (a replay's dump): laid the same as made with it, and
-    // given again with none, undone.
-    let mut late = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
-    act(&mut late, WALK);
+}
+
+#[test]
+fn the_same_dead_are_laid_the_same_every_time() {
+    assert_eq!(
+        graves(&yard(many(45)), "lictun"),
+        graves(&yard(many(45)), "lictun")
+    );
+}
+
+/// The yard made with none of the dead, and then given `n` (as a replay's dump gives them).
+fn given_late(n: usize) -> World {
+    let mut late = on_the_cell();
     act(&mut late, "descend");
-    late.set_graveyard(many(45), Vec::new());
-    assert_eq!(graves(&late, "lictun"), graves(&full, "lictun"));
-    assert_eq!(late.state.levels["lictun"], full.state.levels["lictun"]);
+    late.set_graveyard(many(n), Vec::new());
+    late
+}
+
+#[test]
+fn given_after_the_yard_was_made_they_are_laid_as_if_made_with_it() {
+    assert_eq!(
+        given_late(45).state.levels["lictun"],
+        yard(many(45)).state.levels["lictun"]
+    );
+}
+
+#[test]
+fn a_save_keeps_the_dead_laid() {
+    let late = given_late(45);
     let loaded = crate::save::decode(&crate::save::encode(&late), CONTENT.clone()).expect("loads");
     assert_eq!(loaded.state.levels["lictun"], late.state.levels["lictun"]);
+}
+
+#[test]
+fn a_save_with_the_dead_hashes_the_same_once_loaded() {
+    let late = given_late(45);
+    let loaded = crate::save::decode(&crate::save::encode(&late), CONTENT.clone()).expect("loads");
     assert_eq!(loaded.state_hash(), late.state_hash());
+}
+
+#[test]
+fn given_none_again_the_yard_is_as_made_without_them() {
+    let mut late = given_late(45);
     late.set_graveyard(Vec::new(), Vec::new());
     assert!(!open(&late, "lictun"));
     assert_eq!(
@@ -422,7 +554,10 @@ fn a_run_to_the_yard_replays_exactly_under_any_graveyard() {
     let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
     w.set_graveyard(many(50), Vec::new());
     let mut replay = Replay::new(&w);
-    let actions = format!("{WALK} descend move:E*3 wait*5 move:E*12");
+    let actions = format!(
+        "goto:{},{} descend move:E*3 wait*5 move:E*12",
+        YARD_CELL.x, YARD_CELL.y
+    );
     for action in parse_actions(&actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);

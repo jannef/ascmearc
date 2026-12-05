@@ -7,7 +7,6 @@ description = "The down on Hlāwdūn where Mistress Ælfswīð's tower stands: i
 start_level = "wedertorr"
 seed = 1
 character = { race = "human", gender = "female", class = "warrior", name = "Ælfwynn" }
-# Ready for the climb (the replay up the tower: docs/dev/towers.md "Wedertorr"): a sword, a shield,
-# mail, and a lantern for the dark halls.
+# Ready for the climb: a sword, a shield, mail, and a lantern for the dark halls.
 wield = ["long_sword", "small_shield", "chain_mail", "lantern"]
 start_time = "10:00"
