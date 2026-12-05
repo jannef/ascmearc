@@ -17,7 +17,10 @@ between points, rounded down, level after the last). A list in data is the 11-nu
 (the points at value 0, 10, ..., 100) or `[value, amount]` pairs, the first at 0, for a step off
 the tens; at every ten the shorthand reads its number, so a list that rises by 1 keeps its step
 there and one that jumps by 2 or more spreads finer (great blades' damage 9 at 90, 12 at 100: 10
-at 94). **Growth is the regular skills' rolls** (worked example: `wiki/src/weapon-skills.md` "Raising a weapon skill", tested in `xtask/src/wiki/examples.rs`): `auto_at(id, value)` reads the
+at 94). Every `speed` (and Two Shields' `ease_slow`) is two points, `[[0, 0], [100, N]]`: a
+straight line, every point of value worth the same (#2834 §6, `docs/design/attack-speed.md`; the
+speed at 100 per skill and style is in `assets/data/weapon_skills.toml`; checked by
+`content::weapon_skill_speed_tests`). **Growth is the regular skills' rolls** (worked example: `wiki/src/weapon-skills.md` "Raising a weapon skill", tested in `xtask/src/wiki/examples.rs`): `auto_at(id, value)` reads the
 skill's `[auto_at]` curve (by its `curve` name, the same shorthand or pairs, each point 1 or
 more), `gain()` the divisor curve; no code divides by 10. Weapons
 name theirs (`category` → `ObjectDef::skill`, its role checked against what the weapon is),
@@ -127,8 +130,8 @@ attack `with` the off-hand weapon or the shield (`Actor::attack_skill` tells the
 
 Two shields (#611; `world/combat/two_shields.rs`, its module docs the summary): `Grip::TwoShields`
 (`Actor::grip`: two held objects with `bash`), the `two_shields` style (`hidden = true`, no class
-gives it), and `[two_shields]` (`TwoShields`: `to_hit`, `slow`,
-`spell_failure`) eased by `Benefit::ease_bash`/`ease_slow`/`ease_spell` (checked per grip like
+gives it), and `[two_shields]` (`TwoShields`: `to_hit`, `slow`) eased by `Benefit::ease_bash`/`ease_slow`
+(checked per grip like
 the others; `shield` and `bash` are allowed for the grip too), mirroring `[two_weapons]`. Shields
 fit every hand slot (`Content::fits_properly`, as light weapons; `equipment::free_slot` tries an
 object's own `slot` first, so spawn data and kits still put a shield in the off hand). One hook
@@ -137,8 +140,9 @@ each: `Actor::melee_skill` (shield bashing in the grip, so `attack_skills(Melee,
 `ai.rs`), `Actor::opening_bash` (the first blow: `fight.rs::player_blow` and `World::attack`),
 `World::other_shield` (the follow-up, from `off_hand_or_bash`), `Actor::bash_with` (the to-hit
 bane on every bash in the grip, `Actor::bash` too), `World::shields_slowed`
-(`World::attack_price`, after the stance), `World::shields_fumble` (`cast.rs::cast_spell`, own
-casts paid in mana only, before `perform`). Hidden: no choice until held, `WeaponSkillDef::hidden`
+(`World::attack_price`, after the stance). Two shields leave no free hand, so a spell with a
+gesture is refused (`world/magic/free_hand.rs`; the old spell-failure bane retired with the spell
+components design §8). Hidden: no choice until held, `WeaponSkillDef::hidden`
 read by `PerceptionView::talents` (a talent needing a hidden skill the player does not hold) and
 `talent::may_take` (a hidden choice is a bad choice); like every skill not held it is not listed
 (`WeaponSkills::holds`). No talent of its own: Anvil and hammer went in #965, and Loose straps
@@ -195,6 +199,28 @@ Toucher 10, paladin Battle caster 10. Talents: none new;
 Stylist (a chosen style) may choose a caster style, reading it 10 higher. Tests:
 `content/weapon_skill.rs` (`the_caster_ladder_loads_and_is_checked`),
 `world/magic/caster_style_tests.rs`.
+
+Armour skills (#2821, the spell components design §7; `world/combat/armour_skill.rs`, its
+module docs the summary): rows of `Role::Armour` (`light_armour`, `heavy_armour`, `curve =
+"armour"`, its own `[auto_at] armour`), listed in the Skills screen's Armour section
+(`Section::Armour`, between Weapons and the styles; the level-up screen's group likewise). Their
+only `Benefit` fields are `max_dex` and `protection` (the loader refuses any other on them, and
+those two on any other role). `Role::attacks` is false for them as for a style: no weapon names
+one (`Choice::WeaponSkill` options, the background's best weapon, Tempered, a `weapon_values`
+hand-out that names no `skills`, and the wiki's weapon tables leave them out). Pieces name theirs
+(`armour_skill`, `docs/dev/equipment.md`). One hook each: `World::armour_struck` (from
+`World::resolve`, after `train_fight`, and from `cast.rs::spell_attack`: an attack aimed at the
+player marks each skill of the pieces worn once, `World::practise` weighed by the attacker's
+level), `World::armour_gestured` (`cast.rs::cast_spell`, a spell paid in mana that went off,
+fizzled or not: a somatic spell marks the skills of the worn pieces that hinder casting, an
+attempt weighed by `MarkRules::spell_level`, the difficulty less `[marks] spell_from` 8),
+`Actor::armour_max_dex` (`Actor::defence`, each worn piece's cap), `Actor::armour_protection`
+(`Actor::protection_plus`, the body armour's skill's). Classes give starting values
+(`weapon_skills`); Armour drill is a `weapon_values` hand-out to 50 of both, and Stalwart's need is
+`any_weapon_skill` of both at 20. Creatures hold none unless their data gives values. The
+hindrance's ease by value (`hinder`) is #2822's. Tests: `world/combat/armour_skill_tests.rs`,
+`content/load_items.rs` (the pieces' check), `content/weapon_skill.rs` (the refusals); wiki:
+`armour-skills.md` (`xtask/src/wiki/weapon_skills.rs::armour`).
 
 The schools of magic are no rows here, with no benefits, talents, or abilities of their own
 (#1263): a spell's school is only its category (docs/dev/caster-styles.md).

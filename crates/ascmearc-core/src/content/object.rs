@@ -134,6 +134,10 @@ pub const WEAPON_NOUNS: [(&str, &str); 13] = [
     ("thrown", "thrown weapon"),
 ];
 
+/// The weapon skill whose every weapon must be a `spell_hand` (the staves: a staff is held to
+/// cast with; the spell components design §8).
+const SPELL_HAND_SKILL: &str = "staves";
+
 /// What one weapon of the weapon skill with id `id` is called: "long blade".
 pub fn category_name(id: &str) -> Option<&'static str> {
     (WEAPON_NOUNS.iter())
@@ -190,6 +194,9 @@ pub(super) struct ObjectSpec {
     /// A light one-handed weapon: it goes in any hand, the off hand too (two-weapon fighting).
     #[serde(default)]
     pub light_weapon: bool,
+    /// The hand holding it is still free to cast with: a staff (`world/magic/free_hand.rs`).
+    #[serde(default)]
+    pub spell_hand: bool,
     /// A finesse weapon: in melee, Dexterity adds to hit instead of Strength.
     #[serde(default)]
     pub finesse: bool,
@@ -246,6 +253,8 @@ pub(super) struct ObjectSpec {
     pub protects: BTreeMap<String, i32>,
     /// The weapon skill a weapon trains and draws on (`data/weapon_skills.toml`).
     pub category: Option<String>,
+    /// The armour skill a piece of armour names (an armour skill of `data/weapon_skills.toml`).
+    pub armour_skill: Option<String>,
     /// How far a missile weapon shoots, or a throwing weapon (anything else with a range) is
     /// thrown, in cells.
     pub range: Option<i32>,
@@ -352,6 +361,9 @@ pub struct ObjectDef {
     pub two_handed: bool,
     /// A light one-handed weapon: it goes in any hand slot (the off hand too), not only its own.
     pub light_weapon: bool,
+    /// The hand holding it is still free to cast with, as an empty one is: a staff (the spell
+    /// components design §8, `world/magic/free_hand.rs`).
+    pub spell_hand: bool,
     /// The kind of ammunition it is, if it is ammunition ("arrow").
     pub ammo: Option<String>,
     /// The kind of ammunition it shoots, if it is a missile weapon ("arrow").
@@ -388,6 +400,8 @@ pub struct ObjectDef {
     /// Its weapon skill: a weapon's `category` (`None` for anything else, and without
     /// `data/weapon_skills.toml`).
     pub skill: Option<WeaponSkillId>,
+    /// Its armour skill: a piece of armour's `armour_skill` (`None` for anything else; #2821).
+    pub armour_skill: Option<WeaponSkillId>,
     /// How far it shoots (a missile weapon) or is thrown (a throwing weapon), in cells.
     pub range: Option<i32>,
     /// A missile weapon reloaded after every shot: a shot also takes the `reload` action.
@@ -528,6 +542,7 @@ impl ObjectDef {
             slot: None,
             two_handed: false,
             light_weapon: false,
+            spell_hand: false,
             ammo: None,
             launches: None,
             attack: None,
@@ -543,6 +558,7 @@ impl ObjectDef {
             resist: Vec::new(),
             protects: Vec::new(),
             skill: None,
+            armour_skill: None,
             range: None,
             reloads: false,
             breaks: 0,
@@ -761,6 +777,8 @@ impl ObjectSpec {
         self.check_protection().map_err(err)?;
         self.check_ranged().map_err(err)?;
         let skill = self.skill(skills).map_err(err)?;
+        self.check_spell_hand(slots, skill, skills).map_err(err)?;
+        let armour_skill = self.armour_skill(skills).map_err(err)?;
         let bash = match (self.bash, self.shield) {
             (None, _) => None,
             (Some(damage), shield) if shield > 0 => Some(Attack {
@@ -886,6 +904,7 @@ impl ObjectSpec {
             slot: self.slot,
             two_handed: self.two_handed,
             light_weapon: self.light_weapon,
+            spell_hand: self.spell_hand,
             ammo: self.ammo,
             launches: self.launches,
             attack,
@@ -901,6 +920,7 @@ impl ObjectSpec {
             resist,
             protects,
             skill,
+            armour_skill,
             range: self.range,
             reloads: self.reloads,
             breaks: self.breaks,
@@ -1182,6 +1202,46 @@ impl ObjectSpec {
         Ok(Some(id))
     }
 
+    /// The armour skill a piece of armour names (`armour_skill`): one of role `armour`, on
+    /// something worn (which pieces must name one is checked once the armour classes are known,
+    /// `Content::check_armour_skills`).
+    fn armour_skill(&self, skills: &WeaponSkillTable) -> Result<Option<WeaponSkillId>, String> {
+        let Some(name) = &self.armour_skill else {
+            return Ok(None);
+        };
+        let id = (skills.id(name))
+            .filter(|&id| skills.skill(id).is_armour())
+            .ok_or_else(|| {
+                format!("`armour_skill`: `{name}` is no armour skill (data/weapon_skills.toml)")
+            })?;
+        if self.slot.is_none() {
+            return Err("`armour_skill` is for armour worn (`slot`)".into());
+        }
+        Ok(Some(id))
+    }
+
+    /// `spell_hand` is for things held in a hand, and every staff has it, so a new staff can't
+    /// forget it (the spell components design §8).
+    fn check_spell_hand(
+        &self,
+        slots: &[SlotDef],
+        skill: Option<WeaponSkillId>,
+        skills: &WeaponSkillTable,
+    ) -> Result<(), String> {
+        let in_hand = (slots.iter()).any(|s| s.hand && Some(&s.fits) == self.slot.as_ref());
+        if self.spell_hand && !in_hand {
+            return Err("`spell_hand` is for things held in a hand (a hand `slot`)".into());
+        }
+        let staff = skill.is_some_and(|s| skills.skill(s).id == SPELL_HAND_SKILL);
+        if staff && !self.spell_hand {
+            return Err(format!(
+                "a weapon of `{SPELL_HAND_SKILL}` leaves its hand free to cast with: \
+                 `spell_hand = true`"
+            ));
+        }
+        Ok(())
+    }
+
     /// Defence bonuses are for things worn or wielded.
     fn check_defence(&self) -> Result<(), String> {
         let bonuses = [self.parry, self.armour, self.shield];
@@ -1339,6 +1399,7 @@ mod tests {
             slot: None,
             two_handed: false,
             light_weapon: false,
+            spell_hand: false,
             ammo: None,
             launches: None,
             attack: None,
@@ -1354,6 +1415,7 @@ mod tests {
             resist: Vec::new(),
             protects: Vec::new(),
             skill: None,
+            armour_skill: None,
             range: None,
             reloads: false,
             breaks: 0,

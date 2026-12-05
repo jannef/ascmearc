@@ -108,6 +108,10 @@ text = "a-{last:bare} tai {confirm:bare} heitä"
 of = "cd7d12"
 text = "a tai {confirm:bare} heitä"
 
+[armour]
+of = "f0ec53"
+text = "Panssarit"
+
 [skills]
 of = "ecba07"
 text = "Taidot"

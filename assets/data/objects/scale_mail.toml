@@ -5,6 +5,7 @@ plural = "suits of scale mail"
 glyph = "["
 fg = "#a0a8a4"
 class = "body_armour"
+armour_skill = "heavy_armour"
 materials = ["iron"]
 made_of = ["metal", "bone", "dragonscale"]
 weight = 14000

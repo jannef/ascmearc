@@ -2,9 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You gain 400000 experience (dev). You feel more experienced. Welcome to level
- 3┌─ Level 24 · Skill rolls 3 · Talent 1 ────────────────────────────────────┐
-  │                                                                          │
+ Y┌─ Level 24 · Skill rolls 3 · Talent 1 ───────────────────────── Page 1/2 ─┐
+ 3│                                                                          │
   │ Skills                                                                   │
   │ > a  Athletics        139  ────  (1d3)/2                                 │
   │   b  Balance            9  ────  1d2+1                                   │
@@ -14,8 +13,9 @@ expression: shown
   │   f  Swim              18  ────  1d2+1                                   │
   │ Weapons                                                                  │
   │   g  Long blades       20  ────  1d2+1                                   │
-  │ Fighting styles                                                          │
-  │   h  Sword and Board   10  ────  1d2+1                                   │
+  │ Armour                                                                   │
+  │   h  Light armour      50  ────  (1d2+1)/2                               │
+  │   i  Heavy armour      50  ────  (1d2+1)/2                               │
   │                                                                          │
   │ 3 skill rolls a level: base 2, race 1                                    │
   │                                                                          │
@@ -24,5 +24,5 @@ expression: shown
   │ Running, jumping, climbing, and kicking: strength put to use.            │
   │                                                                          │
   │                                                                          │
-  │ a-h or Enter roll   Levels 25 to 37 next                                 │
+  │ a-i or Enter roll   > < page   Levels 25 to 37 next                      │
   └──────────────────────────────────────────────────────────────────────────┘

@@ -945,10 +945,10 @@ mod tests {
         // Fighting styles: their configurations, values, and the classes' starting ones.
         let styles = text("styles.md");
         for row in [
-            "| Duelist | A one-handed weapon, the other hand empty | any | melee |",
-            "| Great Weapon | A two-handed weapon | any but staves | melee |",
-            "| Staff Fighter | A two-handed weapon | Staves | melee |",
-            "| Marksman | Shooting a missile weapon | Bows, Crossbows, Slings | missile |",
+            "| Duelist | A one-handed weapon, the other hand empty | any | melee | 0 / 5 / 10% |",
+            "| Great Weapon | A two-handed weapon | any but staves | melee | 0 / 5 / 10% |",
+            "| Staff Fighter | A two-handed weapon | Staves | melee | 0 / 5 / 10% |",
+            "| Marksman | Shooting a missile weapon | Bows, Crossbows, Slings | missile | 0 / 7 / 15% |",
         ] {
             assert!(styles.contains(row), "{row}\n{styles}");
         }
@@ -959,7 +959,7 @@ mod tests {
                 && benefits.contains("| 90 | +2 | none | none |")
         );
         assert!(
-            benefits.contains("| 80 | +6 | +1 roll | 15% less |"),
+            benefits.contains("| 80 | +6 | +1 roll | 8% less |"),
             "{benefits}"
         );
         assert!(text("classes.md").contains("| Twin Blades 10 or Duelist 10 |"));

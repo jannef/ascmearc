@@ -5,6 +5,7 @@ plural = "pairs of leather gloves"
 glyph = "["
 fg = "#8a6040"
 class = "gloves"
+armour_skill = "light_armour"
 materials = ["leather"]
 made_of = ["hide"]
 weight = 250

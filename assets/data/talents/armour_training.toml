@@ -1,7 +1,0 @@
-[[talent]]
-id = "armour_training"
-name = "Armour training"
-tree = "guard"
-description = "You move freely in armour: it hampers your Dexterity in Defence less."
-effects = [{ kind = "max_dex", value = 2 }]
-systems = ["defence"]

@@ -4,6 +4,7 @@ name = "small shield"
 glyph = "["
 fg = "#a07a4a"
 class = "shields"
+armour_skill = "light_armour"
 materials = ["wood"]
 made_of = ["wood", "metal", "hide", "chitin", "dragonscale"]
 weight = 2500

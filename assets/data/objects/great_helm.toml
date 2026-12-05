@@ -4,6 +4,7 @@ name = "great helm"
 glyph = "["
 fg = "#b4bac0"
 class = "helmets"
+armour_skill = "heavy_armour"
 materials = ["steel"]
 made_of = ["metal", "hide", "bone"]
 weight = 3000

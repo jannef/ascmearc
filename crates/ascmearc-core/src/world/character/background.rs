@@ -197,8 +197,8 @@ impl World {
     }
 }
 
-/// The weapon skill (not a style) held at the highest value, ties by data order; `None` when no
-/// weapon skill has a value.
+/// The weapon skill (not a style, nor an armour skill) held at the highest value, ties by data
+/// order; `None` when no weapon skill has a value.
 fn best_weapon_skill(
     content: &Content,
     skills: &crate::weapon_skills::WeaponSkills,
@@ -206,7 +206,7 @@ fn best_weapon_skill(
     let table = content.weapon_skills();
     let mut best: Option<(WeaponSkillId, u16)> = None;
     for (id, t) in skills.trained() {
-        if table.skill(id).is_style() || t.value == 0 {
+        if !table.skill(id).role.attacks() || t.value == 0 {
             continue;
         }
         if best.is_none_or(|(_, value)| t.value > value) {

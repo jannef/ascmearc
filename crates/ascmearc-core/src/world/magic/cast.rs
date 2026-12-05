@@ -157,6 +157,10 @@ impl World {
                 Unavailable::While(status) => Msg::new(msg::magic::CANNOT_CAST_WHILE)
                     .role("spell", content.spell_phrase(def))
                     .role("status", content.status_phrase(status)),
+                // Said of the spell: only a gestured one needs the hand (`free_hand.rs`).
+                Unavailable::NoFreeHand => {
+                    Msg::new(msg::magic::HANDS_FULL).role("spell", content.spell_phrase(def))
+                }
                 other => Msg::new(msg::magic::CANNOT_REASON).role("reason", other.reason(&content)),
             });
             return Spent::Nothing;
@@ -177,12 +181,6 @@ impl World {
             Pay::Mana(me.spell_base(&content, def)),
         );
         let price = self.cast_price(player, def);
-        // Hands full of shields may spoil it (`two_shields.rs`): the mana and the time spent.
-        if let Pay::Mana(mana) = cast.pay
-            && self.shields_fumble(mana)
-        {
-            return Spent::Turn(price);
-        }
         let (here, from) = (self.player_pos(), events.len());
         let done = self.perform(&cast, target, events);
         let by = crate::action::SpellCast {
@@ -191,6 +189,8 @@ impl World {
         };
         super::spell::mark_cast(&mut events[from..], here, by);
         if done {
+            // A gesture made in armour teaches the armour, fizzled or not (`armour_skill.rs`).
+            self.armour_gestured(def);
             // Its Spellcraft check was made as it was paid (`pay_cast`): a fizzle stopped it.
             if !cast.fizzled() {
                 self.train_spell(def);
@@ -1143,6 +1143,7 @@ impl World {
                 );
                 let blow = combat::strike(&profile, &against, &mut rng);
                 self.ambushed((by, target), unseen, Some(blow));
+                self.armour_struck((by, target), blow.strike);
                 self.spell_practised(target, skills, blow, made);
                 let spell = (AttackKind::Spell, skills);
                 self.sneak_trigger((by, target), spell, (unseen, Some(blow)), made);

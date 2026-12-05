@@ -1,6 +1,7 @@
 //! The weapon skills tables, from `data/weapon_skills.toml`: the
 //! skills and what trains them, the marks at which each rolls by itself and what a roll adds, and
 //! what each value gives;
+//! the armour skills: the pieces that name each, and what each value gives;
 //! the fighting styles: their configurations and what each value gives (two-weapon penalties
 //! included); and the starting values of races and classes, as data writes them.
 
@@ -19,6 +20,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("weapon-marks.md", marks),
     ("target-dummies.md", dummies),
     ("weapon-benefits.md", benefits),
+    ("armour-skills.md", armour),
     ("styles.md", styles),
     ("style-benefits.md", style_benefits),
 ];
@@ -32,12 +34,13 @@ fn trained_by(role: Role) -> &'static str {
         Role::Unarmed => "blows with bare hands",
         Role::ShieldBash => "bashing with a shield",
         Role::Style => "every attack in its configuration",
+        Role::Armour => "every attack aimed at you, and every spell with a gesture you cast",
     }
 }
 
-/// The weapon skills, in file order, without the fighting styles.
+/// The weapon skills, in file order, without the fighting styles and the armour skills.
 fn weapons(table: &WeaponSkillTable) -> impl Iterator<Item = (WeaponSkillId, &WeaponSkillDef)> {
-    table.ids().filter(|(_, s)| !s.is_style())
+    table.ids().filter(|(_, s)| s.role.attacks())
 }
 
 /// The objects that draw on skill `id`: the weapons that name it, or for shield bashing the
@@ -47,6 +50,7 @@ fn weapons_of(content: &Content, id: WeaponSkillId, role: Role) -> String {
         .map(|(_, o)| o)
         .filter(|o| match role {
             Role::ShieldBash => o.bash.is_some(),
+            Role::Armour => o.armour_skill == Some(id),
             _ => o.skill == Some(id),
         })
         .map(|o| capital(&o.name))
@@ -67,19 +71,32 @@ fn weapons_of(content: &Content, id: WeaponSkillId, role: Role) -> String {
     if text.is_empty() { "-".into() } else { text }
 }
 
-/// The skills in file order: what trains each, the weapons that draw on it, and the curve it
-/// trains along.
+/// The time skill or style `id` takes off an attack at values 0, 50, and 100 (#2834 §6):
+/// `0 / 7 / 15%`, or `-` for none.
+fn speed_steps(table: &WeaponSkillTable, id: WeaponSkillId) -> String {
+    let [none, half, most] = [0, 50, 100].map(|v| table.benefit(id, v).speed);
+    if most == 0 {
+        return "-".into();
+    }
+    format!("{none} / {half} / {most}%")
+}
+
+/// The skills in file order: what trains each, the weapons that draw on it, the curve it trains
+/// along, and the time it takes off an attack at 0, 50, and 100.
 pub fn skills(content: &Content) -> String {
     let table = content.weapon_skills();
-    let mut out = String::from("| Skill | Trained by | Weapons | Marks |\n|---|---|---|---|\n");
+    let mut out = String::from(
+        "| Skill | Trained by | Weapons | Marks | Time off at 0 / 50 / 100 |\n|---|---|---|---|:---:|\n",
+    );
     for (id, s) in weapons(table) {
         let _ = writeln!(
             out,
-            "| {} | {} | {} | {} |",
+            "| {} | {} | {} | {} | {} |",
             anchored(Term::WeaponSkill, &s.id, &s.name),
             trained_by(s.role),
             weapons_of(content, id, s.role),
-            s.curve
+            s.curve,
+            speed_steps(table, id)
         );
     }
     out
@@ -229,7 +246,7 @@ fn cells(v: i32) -> String {
     format!("+{v} {}", if v == 1 { "cell" } else { "cells" })
 }
 
-const COLUMNS: [Column; 15] = [
+const COLUMNS: [Column; 17] = [
     ("To hit", |b| b.to_hit, plus),
     ("Damage", |b| b.damage, plus),
     ("Critical range", |b| i32::from(b.threat), wider),
@@ -251,6 +268,13 @@ const COLUMNS: [Column; 15] = [
     // A caster style's, on the spells cast in it.
     ("Every roll", |b| b.bonus, plus),
     ("Reach", |b| b.cells, cells),
+    // An armour skill's, on its pieces and its body armour.
+    (
+        "Dexterity cap of its pieces",
+        |b| i32::from(b.max_dex),
+        plus,
+    ),
+    ("Protection in its body armour", |b| b.protection, plus),
 ];
 
 /// A two-weapon penalty as it reads: `−4`, or `none`.
@@ -311,21 +335,16 @@ pub(super) fn rank_table(table: &WeaponSkillTable, id: WeaponSkillId) -> String 
             .collect();
         columns.push(("Bash penalty", cells));
     }
-    #[allow(clippy::type_complexity)]
-    let banes: [(&str, u8, fn(&Benefit) -> u8); 2] = [
-        ("Slower attacks", shields.slow, |b| b.ease_slow),
-        ("Spell failure", shields.spell_failure, |b| b.ease_spell),
-    ];
-    for (name, base, ease) in banes {
-        if ranks.iter().any(|b| ease(b) != 0) {
-            let cells = (ranks.iter())
-                .map(|b| match TwoShields::eased(base, u32::from(ease(b))) {
+    if ranks.iter().any(|b| b.ease_slow != 0) {
+        let cells = (ranks.iter())
+            .map(
+                |b| match TwoShields::eased(shields.slow, u32::from(b.ease_slow)) {
                     0 => "none".to_string(),
                     v => format!("{v}%"),
-                })
-                .collect();
-            columns.push((name, cells));
-        }
+                },
+            )
+            .collect();
+        columns.push(("Slower attacks", cells));
     }
     let mut out = String::from("| Value |");
     for (name, _) in &columns {
@@ -357,6 +376,28 @@ pub fn benefits(content: &Content) -> String {
     out
 }
 
+/// The armour skills: the pieces of armour that name each and what trains it, then what each
+/// value gives, a table per skill.
+pub fn armour(content: &Content) -> String {
+    let table = content.weapon_skills();
+    let skills: Vec<_> = table.ids().filter(|(_, s)| s.is_armour()).collect();
+    let mut out = String::from("| Skill | Pieces | Marks |\n|---|---|---|\n");
+    for &(id, s) in &skills {
+        let _ = writeln!(
+            out,
+            "| {} | {} | {} |",
+            anchored(Term::WeaponSkill, &s.id, &s.name),
+            weapons_of(content, id, s.role),
+            s.curve
+        );
+    }
+    for (id, s) in skills {
+        let _ = writeln!(out, "\n**{}**\n", s.name);
+        out.push_str(&rank_table(table, id));
+    }
+    out
+}
+
 /// A grip in words: `a one-handed weapon and a shield`.
 pub(super) fn grip_text(grip: Grip) -> &'static str {
     match grip {
@@ -376,11 +417,14 @@ pub(super) fn grip_text(grip: Grip) -> &'static str {
 
 /// The fighting styles in file order but the caster styles (the schools page's,
 /// `schools::caster_style_benefits`): the configuration each is fought in, the weapon skills it
-/// is fought with, and the curve it trains along.
+/// is fought with, the curve it trains along, and the time it takes off an attack at 0, 50, and
+/// 100.
 pub fn styles(content: &Content) -> String {
     let table = content.weapon_skills();
-    let mut out = String::from("| Style | Fought with | Weapons | Marks |\n|---|---|---|---|\n");
-    for (_, s, style) in table.styles().filter(|(_, _, s)| !s.grip.casts()) {
+    let mut out = String::from(
+        "| Style | Fought with | Weapons | Marks | Time off at 0 / 50 / 100 |\n|---|---|---|---|:---:|\n",
+    );
+    for (id, s, style) in table.styles().filter(|(_, _, s)| !s.grip.casts()) {
         let names = |ids: &[WeaponSkillId]| -> Vec<String> {
             ids.iter().map(|&w| table.skill(w).name.clone()).collect()
         };
@@ -397,10 +441,11 @@ pub fn styles(content: &Content) -> String {
         };
         let _ = writeln!(
             out,
-            "| {} | {} | {weapons} | {} |",
+            "| {} | {} | {weapons} | {} | {} |",
             anchored(Term::Style, &s.id, &s.name),
             capital(grip_text(style.grip)),
-            s.curve
+            s.curve,
+            speed_steps(table, id)
         );
     }
     out
@@ -415,13 +460,13 @@ pub fn style_benefits(content: &Content) -> String {
     let mut out = format!(
         "With a weapon in each hand and no value in Twin Blades, the main hand strikes at **{}** \
          to hit and the off hand at **{}**. With a shield in each hand and no value in Two \
-         Shields, every bash is at **{}** to hit, every attack takes **{}%** longer, and a \
-         spell you cast fails **{}%** of the time.\n\n",
+         Shields, every bash is at **{}** to hit and every attack takes **{}%** longer. Two \
+         shields leave no [free hand](spellcasting.md#the-free-hand): a spell with a gesture \
+         can't be cast, a spoken one can.\n\n",
         penalty(two.main),
         penalty(two.off),
         penalty(shields.to_hit),
         shields.slow,
-        shields.spell_failure,
     );
     for (id, s, _) in table.styles().filter(|(_, _, s)| !s.grip.casts()) {
         let _ = writeln!(out, "**{}**\n", s.name);

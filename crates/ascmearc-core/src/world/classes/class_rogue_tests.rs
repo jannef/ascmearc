@@ -200,9 +200,9 @@ fn travelled_hands_raises_every_weapon_skill_and_style_held_at_nothing_to_one() 
     reach(&mut b, 6);
     for ((id, skill), was) in table.ids().zip(&before) {
         let now = b.state.player().weapon_skills.value(id);
-        let left = skill.hidden;
+        let left = skill.hidden || skill.is_armour();
         match left {
-            // Hidden styles (Two Shields) are left out.
+            // Hidden styles (Two Shields) and the armour skills (no weapon's) are left out.
             true => assert_eq!(now, *was, "{} untouched", skill.id),
             // Every other row at 10 at least; a value held already is untouched.
             false => assert_eq!(now, (*was).max(10), "{}", skill.id),

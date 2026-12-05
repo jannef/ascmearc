@@ -183,8 +183,8 @@ mod tests {
     }
 
     /// Skill scale (#2838): a weapon skill holds a value 0 to 999.
-    /// Its benefits are curves over value (#2839): long blades' lists rise by at most 1 from 30
-    /// to 40, so 37 reads what 30 does.
+    /// Its benefits are curves over value (#2839): long blades' to-hit rises by at most 1 from
+    /// 30 to 40, so 37 reads what 30 does (its speed, a straight line since #2834, does not).
     #[test]
     fn long_blades_at_value_37_gives_rank_3s_to_hit() {
         let t = table();
@@ -192,7 +192,7 @@ mod tests {
         let skills = WeaponSkills::from_values([(long, 37)]);
         assert_eq!(skills.value(long), 37);
         let at = t.benefit(long, skills.value(long));
-        assert_eq!(at, t.benefit(long, 30), "30's benefits");
+        assert_eq!(at.to_hit, t.benefit(long, 30).to_hit, "30's to-hit");
     }
 
     /// Skill scale slice 3 (#2840): a roll's result is divided by `gain`'s divisor at the value,

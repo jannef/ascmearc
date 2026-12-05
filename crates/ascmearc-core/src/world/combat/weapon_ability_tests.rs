@@ -94,6 +94,7 @@ damage = "1d2"
 to_hit = 20
 threat = 2
 category = "staves"
+spell_hand = true
 damage_type = "bludgeoning"
 
 [[object]]
@@ -102,6 +103,7 @@ name = "test shield"
 glyph = "["
 fg = "#c0c0c0"
 class = "shields"
+armour_skill = "light_armour"
 materials = ["wood"]
 weight = 2500
 value = 0
@@ -826,8 +828,10 @@ fn the_menu_lists_what_ranks_teach_greyed_as_firing_by_itself() {
 fn spell_content(bolt: &str, abilities: bool) -> Arc<Content> {
     let mut files = crate::world::magic::caster_tests::files();
     files.insert("data/objects/zz_wa_test.toml", OBJECTS);
+    // Spoken only, so a caster with a weapon and a shield in hand still casts it (a gesture
+    // would need a free hand: the spell components design §8).
     let text = format!(
-        "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
+        "[[spell]]\ncomponents = [\"verbal\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
          difficulty = 14\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n{bolt}\n"
     );
     files.insert("data/spells/arcane_bolt.toml", &text);

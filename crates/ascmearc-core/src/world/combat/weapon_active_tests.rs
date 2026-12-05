@@ -91,6 +91,7 @@ two_handed = true
 damage = "1d2"
 to_hit = 20
 category = "staves"
+spell_hand = true
 damage_type = "bludgeoning"
 
 [[object]]
@@ -99,6 +100,7 @@ name = "test shield"
 glyph = "["
 fg = "#c0c0c0"
 class = "shields"
+armour_skill = "light_armour"
 materials = ["wood"]
 weight = 2500
 value = 0
@@ -112,6 +114,7 @@ name = "test tower"
 glyph = "["
 fg = "#c0c0c0"
 class = "shields"
+armour_skill = "light_armour"
 materials = ["wood"]
 weight = 2500
 value = 0

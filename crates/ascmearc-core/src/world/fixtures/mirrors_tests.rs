@@ -171,20 +171,25 @@ fn the_player_sees_their_own_reflection() {
     assert_eq!(real.len(), 2);
 }
 
-/// Waits until the player sees an image `near` them that `fits`; panics after 200 turns.
-fn wait_for_image(w: &mut World, fits: impl Fn(&World, Pos) -> bool) -> Pos {
-    for _ in 0..200 {
-        let view = w.perception();
-        let found = (view.actors().iter())
-            .filter(|a| !w.state.actors.contains_key(&a.id))
-            .map(|a| a.pos)
-            .find(|&p| fits(w, p));
+/// Sets the clock's turn to the first one from now under which the player's level shows an image
+/// where `fits` (where the images stand is a hash of the turn, `mirrors.rs`), and perceives it:
+/// where that image is. No time passes in the game.
+fn turn_to_an_image(w: &mut World, fits: impl Fn(&World, Pos) -> bool) -> Pos {
+    let now = w.state.turn;
+    for turn in now..now + 1000 {
+        w.state.turn = turn;
+        let found = (w.images().iter()).map(|i| i.pos).find(|&p| fits(w, p));
         if let Some(p) = found {
+            w.perceive(&mut Vec::new());
+            assert!(
+                (w.perception().actors().iter())
+                    .any(|a| a.pos == p && !w.state.actors.contains_key(&a.id)),
+                "the image at {p:?} is seen"
+            );
             return p;
         }
-        w.apply(&Action::Wait);
     }
-    panic!("no image came where it was wanted");
+    panic!("no turn shows an image where it was wanted");
 }
 
 #[test]
@@ -192,7 +197,7 @@ fn a_step_into_an_image_meets_only_glass() {
     let mut w = world();
     put_player(&mut w, Pos::new(18, 3));
     let me = w.player_pos();
-    let image = wait_for_image(&mut w, |w, p| p.chebyshev(w.player_pos()) == 1);
+    let image = turn_to_an_image(&mut w, |w, p| p.chebyshev(w.player_pos()) == 1);
     assert_eq!(w.player_pos(), me);
     let dir = Dir::ALL
         .into_iter()
@@ -213,7 +218,7 @@ fn a_missile_aimed_at_an_image_flies_on_through_it() {
     let letter = w.state.player().inventory.len() - 1;
     put_player(&mut w, Pos::new(16, 3));
     // An image a few cells off, with open floor beyond it on the dagger's line.
-    let image = wait_for_image(&mut w, |w, p| {
+    let image = turn_to_an_image(&mut w, |w, p| {
         let me = w.player_pos();
         let far = p.chebyshev(me);
         let beyond = me.ray(p).nth(usize::try_from(far).unwrap_or(0));
@@ -234,35 +239,59 @@ fn a_missile_aimed_at_an_image_flies_on_through_it() {
     assert_ne!(path.last(), Some(&image), "it flew on: {path:?}");
 }
 
-#[test]
-fn creatures_outside_aim_at_the_player_or_an_image() {
+/// The player inside the hall at (16, 3): the world, the player, where they stand, their images
+/// in the order the aim draws among them, and the kobolds outside (`j`) and inside (`k`).
+fn aimed_at() -> (World, ActorId, Pos, Vec<Pos>, ActorId, ActorId) {
     let mut w = world();
     put_player(&mut w, Pos::new(16, 3));
     let (player, me) = (w.state.player, w.player_pos());
     let (j, k) = (kobold(&w, 10), kobold(&w, 19));
     assert!(!in_hall(w.state.actors[&j].pos) && in_hall(w.state.actors[&k].pos));
-    let mine: BTreeSet<Pos> = (w.images().iter())
+    let mine: Vec<Pos> = (w.images().iter())
         .filter(|i| i.of == player)
         .map(|i| i.pos)
         .collect();
     assert_eq!(mine.len(), 2);
-    let mut counts = std::collections::BTreeMap::new();
-    for _ in 0..300 {
-        *counts.entry(w.aim_at(j, player, me)).or_insert(0) += 1;
+    (w, player, me, mine, j, k)
+}
+
+/// Where the kobold outside aims at the player, the aim's draw (`mirrors/player`, its
+/// `below(images + 1)`) rigged to `drawn`.
+fn aim_from_outside(drawn: u32) -> (Pos, Pos, Vec<Pos>) {
+    let (mut w, player, me, mine, j, _) = aimed_at();
+    let of = mine.len() as u32 + 1;
+    crate::test_support::rig(&mut w, "mirrors/player", |r| r.below(of) == drawn);
+    (w.aim_at(j, player, me), me, mine)
+}
+
+#[test]
+fn a_creature_outside_aims_at_the_player_on_the_first_share_of_its_draw() {
+    let (aim, me, _) = aim_from_outside(0);
+    assert_eq!(aim, me);
+}
+
+#[test]
+fn a_creature_outside_aims_at_each_image_on_its_share_of_the_draw() {
+    for (i, drawn) in [1, 2].into_iter().enumerate() {
+        let (aim, _, mine) = aim_from_outside(drawn);
+        assert_eq!(aim, mine[i], "drawn {drawn}");
     }
-    let mut cells: BTreeSet<Pos> = mine.clone();
-    cells.insert(me);
-    assert_eq!(counts.keys().copied().collect::<BTreeSet<_>>(), cells);
-    assert!(
-        counts.values().all(|&n| n > 60),
-        "about a third each: {counts:?}"
-    );
-    // From inside the hall, a creature is not fooled; nor is anyone aiming at a creature.
-    for _ in 0..50 {
-        assert_eq!(w.aim_at(k, player, me), me);
-        let at = w.state.actors[&k].pos;
-        assert_eq!(w.aim_at(j, k, at), at);
-    }
+}
+
+#[test]
+fn a_creature_inside_the_hall_aims_at_the_player() {
+    let (mut w, player, me, _, _, k) = aimed_at();
+    // Whatever the draw would be: the first seed's draw that would pick an image.
+    crate::test_support::rig(&mut w, "mirrors/player", |r| r.below(3) == 1);
+    assert_eq!(w.aim_at(k, player, me), me);
+}
+
+#[test]
+fn a_creature_aiming_at_a_creature_is_not_fooled() {
+    let (mut w, _, _, _, j, k) = aimed_at();
+    let at = w.state.actors[&k].pos;
+    crate::test_support::rig(&mut w, "mirrors/player", |r| r.below(3) == 1);
+    assert_eq!(w.aim_at(j, k, at), at);
 }
 
 #[test]

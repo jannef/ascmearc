@@ -1,7 +1,7 @@
 //! The Skills screen (`A`, or `S` on the character screen; `W` opens it at its Weapons section):
 //! every skill the player has, in one list of sections (the skill scale design §11, #2841): the
-//! regular skills in skill order, then the weapon skills, then the fighting styles, the caster
-//! styles among them (`docs/design/skill-scale.md`). Each row is a value and, dimmer, a short
+//! regular skills in skill order, then the weapon skills, the armour skills (#2821), then the
+//! fighting styles, the caster styles among them (`docs/design/skill-scale.md`). Each row is a value and, dimmer, a short
 //! meter of how practised it is (its training marks' step on the skill ladder, in quarters,
 //! read in percent of the skill's `auto_at`: `━━──`): how big its next level-up roll is. The
 //! fighting styles the player fights or casts in now are marked `•` after the meter, and their
@@ -66,6 +66,7 @@ enum Line {
 enum Part {
     Skills,
     Weapons,
+    Armour,
     Styles,
 }
 
@@ -245,6 +246,7 @@ fn heading(part: Part) -> String {
     ui(match part {
         Part::Skills => T::SKILLS,
         Part::Weapons => T::WEAPONS,
+        Part::Armour => T::ARMOUR,
         Part::Styles => T::STYLES,
     })
 }
@@ -267,9 +269,9 @@ fn lines(view: &PerceptionView<'_>) -> Vec<Line> {
         })
         .collect();
     let held = view.own_weapon_skills_held();
-    let weapons = |styles: bool| -> Vec<Skill> {
+    let weapons = |section: Section| -> Vec<Skill> {
         (held.iter())
-            .filter(|s| (table.skill(s.skill).role.section() == Section::Styles) == styles)
+            .filter(|s| table.skill(s.skill).role.section() == section)
             .map(|s| Skill {
                 name: label(content.weapon_skill_phrase(s.skill)),
                 value: s.value,
@@ -282,8 +284,9 @@ fn lines(view: &PerceptionView<'_>) -> Vec<Line> {
     let mut lines = Vec::new();
     for (part, rows) in [
         (Part::Skills, skills),
-        (Part::Weapons, weapons(false)),
-        (Part::Styles, weapons(true)),
+        (Part::Weapons, weapons(Section::Weapons)),
+        (Part::Armour, weapons(Section::Armour)),
+        (Part::Styles, weapons(Section::Styles)),
     ] {
         if rows.is_empty() {
             continue;

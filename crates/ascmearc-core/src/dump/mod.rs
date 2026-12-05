@@ -407,8 +407,8 @@ mod tests {
 
     #[test]
     fn weapon_skills_show_the_players_values_and_progress_and_actors_show_everyones() {
-        // The showcase thief: daggers 20 and thrown 10 from the class, and (the seed's pick)
-        // Duelist 10. With nothing in their hands they fight as a brawler, a style they do not
+        // The showcase thief: daggers 20, thrown 10, and light armour 10 from the class, and (the
+        // seed's pick) Duelist 10. With nothing in their hands they fight as a brawler, a style they do not
         // hold yet: not listed (#2840).
         let mut world = showcase();
         let rows = layer_rows(&world, Layer::WeaponSkills);
@@ -417,14 +417,15 @@ mod tests {
             [
                 "Daggers and knives 20 (0%)",
                 "Thrown weapons 10 (0%)",
+                "Light armour 10 (0%)",
                 "Duelist 10 (0%)"
             ]
         );
         let actors = layer_rows(&world, Layer::Actors);
         assert!(
             actors[0].contains(
-                "; weapon skills daggers 20 (marks 0/570), thrown 10 (marks 0/90), duelist 10 (marks \
-                 0/135); stats"
+                "; weapon skills daggers 20 (marks 0/570), thrown 10 (marks 0/90), light_armour 10 \
+                 (marks 0/135), duelist 10 (marks 0/135); stats"
             ),
             "{}",
             actors[0]

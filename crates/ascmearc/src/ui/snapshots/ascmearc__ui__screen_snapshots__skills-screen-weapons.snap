@@ -4,10 +4,7 @@ expression: shown
 ---
 ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
-│   Detect traps        16  ────                                                                  ↑
-│   Disable device      20  ────                                                                  │
-│   Dodging             21  ────                                                                  │
-│   Escape artist       10  ────                                                                  │
+│   Escape artist       10  ────                                                                  ↑
 │   Herbalism            6  ────                                                                  │
 │   Listen              16  ────                                                                  │
 │   Negotiation          8  ────                                                                  │
@@ -22,6 +19,9 @@ expression: shown
 │   Bows                 1  ────                                                                  │
 │   Slings              10  ────                                                                  │
 │   Thrown weapons      10  ────                                                                  │
+│                                                                                                 │
+│ Armour                                                                                          │
+│   Light armour        10  ────                                                                  │
 │                                                                                                 │
 │ Fighting styles                 • in use                                                        │
 │   Twin Blades         10  ────                                                                  │

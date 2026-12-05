@@ -3,9 +3,8 @@ id = "armour_drill"
 name = "Armour drill"
 tree = "class"
 granted = true
-description = "You move freely in armour, and it sits right: your armour hampers your dodging less, and Protection +1 while you wear any."
+description = "Years in harness: you wear light and heavy armour as a seasoned hand does."
 effects = [
-    { kind = "max_dex", value = 1 },
-    { kind = "protection", value = 1, body_armour = 1 },
+    { kind = "weapon_values", to = 50, skills = ["light_armour", "heavy_armour"] },
 ]
 systems = ["protection", "defence"]

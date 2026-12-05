@@ -5,6 +5,7 @@ plural = "suits of full plate"
 glyph = "["
 fg = "#c4ccd4"
 class = "body_armour"
+armour_skill = "heavy_armour"
 materials = ["steel"]
 made_of = ["metal", "chitin", "dragonbone"]
 weight = 25000

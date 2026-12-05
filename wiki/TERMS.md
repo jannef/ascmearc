@@ -330,6 +330,7 @@ above.
 | Where a missile goes, missiles in flight | `ranged.md#where-a-missile-goes` |
 | Flaming arrows | `ranged.md#flaming-arrows` |
 | Weapon skill, its value, marks, its own roll, a roll divided near mastery | `weapon-skills.md`, `weapon-skills.md#raising-a-weapon-skill` |
+| Armour skills, Light armour, Heavy armour, wearing armour well | `weapon-skills.md#armour-skills` (each: `weapon-skills.md#weapon-skill-light-armour`) |
 | Target dummy, training dummy, the Gilde's yard | `weapon-skills.md#target-dummies`, `guild.md#the-yard` |
 | Fighting style | `fighting-styles.md` (a style: its row) |
 | Two-weapon fighting, off hand | `fighting-styles.md#two-weapons` |
@@ -354,6 +355,7 @@ above.
 | Spell shape (bolt, burst, cone, …) | `spellcasting.md#shapes` |
 | Spell components (verbal, somatic, material; words, a gesture), what stops each | `spellcasting.md#components` |
 | Hindrance, armour that hinders casting, the armoured grip | `spellcasting.md#armour-and-gestures` |
+| Free hand, a spell's gesture and what you hold, a staff to cast with | `spellcasting.md#the-free-hand` |
 | Spell type, what a spell of a damage type does beyond its damage | `spell-types.md` |
 | Arc, conducting through water, what an electricity spell does | `spell-types.md` |
 | Burning | `status-effects.md#burning` |

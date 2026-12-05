@@ -3,6 +3,7 @@
 
 mod ambush;
 mod approach;
+mod armour_skill;
 pub(in crate::world) mod attacks;
 mod bane;
 mod bleed;
@@ -46,6 +47,7 @@ cfg_if! {
     if #[cfg(test)] {
         mod ambush_tests;
         mod approach_tests;
+        mod armour_skill_tests;
         mod attacks_tests;
         mod bane_tests;
         mod blood_tests;

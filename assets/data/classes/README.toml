@@ -65,7 +65,8 @@
 #                 craftsperson's two trades; default none)
 #   weapon_skills starting values in weapon skills, by skill id in
 #                 weapon_skills.toml, a number or dice (every result within 0 to 999, 100 a
-#                 master), added to the race's (at most 999)
+#                 master), added to the race's (at most 999); the armour skills
+#                 (`light_armour`, `heavy_armour`) too
 #   weapon_skill_choice  two or more such sets, of which one is picked at random when the
 #                 character is made (the berserker's axes or great blades)
 #   styles, style_choice  the same for fighting styles (the styles in

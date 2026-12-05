@@ -45,8 +45,8 @@ pub const STEPS: usize = LAST_STEP + 1;
 pub struct WeaponSkillId(pub u8);
 
 /// What uses a skill: a weapon that names it (`melee`, `launcher`, `thrown`), an attack or a
-/// a defence that implies it (`unarmed`, `thrown`, `shield_bash`; at most one skill each), or a
-/// way of fighting (`style`).
+/// a defence that implies it (`unarmed`, `thrown`, `shield_bash`; at most one skill each), a way
+/// of fighting (`style`), or the armour worn (`armour`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Role {
@@ -64,16 +64,21 @@ pub enum Role {
     /// A fighting style: every attack made in its configuration
     /// ([`Style`]) trains it, and its benefits add to the weapon skill's.
     Style,
+    /// An armour skill (the spell components design §7): pieces of armour name it
+    /// (`armour_skill`); the attacks aimed at its wearer and the wearer's gestured casts train it
+    /// (`world/combat/armour_skill.rs`), and it gives only `max_dex` and `protection`.
+    Armour,
 }
 
 impl Role {
-    pub const ALL: [Role; 6] = [
+    pub const ALL: [Role; 7] = [
         Role::Melee,
         Role::Launcher,
         Role::Thrown,
         Role::Unarmed,
         Role::ShieldBash,
         Role::Style,
+        Role::Armour,
     ];
 
     /// Its id in the data file: `shield_bash`.
@@ -85,6 +90,7 @@ impl Role {
             Role::Unarmed => "unarmed",
             Role::ShieldBash => "shield_bash",
             Role::Style => "style",
+            Role::Armour => "armour",
         }
     }
 
@@ -96,7 +102,15 @@ impl Role {
     /// Whether no weapon names it and it is used by an attack or a defence of its own, so there
     /// is at most one skill of it.
     pub const fn is_implicit(self) -> bool {
-        !matches!(self, Role::Melee | Role::Launcher | Role::Style)
+        !matches!(
+            self,
+            Role::Melee | Role::Launcher | Role::Style | Role::Armour
+        )
+    }
+
+    /// Whether it is a weapon's skill: one an attack draws on (no style, no armour skill).
+    pub const fn attacks(self) -> bool {
+        !matches!(self, Role::Style | Role::Armour)
     }
 
     /// The section of the Skills screen it is listed in (#2841).
@@ -105,6 +119,7 @@ impl Role {
             Role::Melee | Role::Unarmed | Role::Launcher | Role::Thrown | Role::ShieldBash => {
                 Section::Weapons
             }
+            Role::Armour => Section::Armour,
             Role::Style => Section::Styles,
         }
     }
@@ -116,6 +131,8 @@ impl Role {
 pub enum Section {
     /// The weapon skills: melee, missile and thrown, shield bashing.
     Weapons,
+    /// The armour skills (#2821).
+    Armour,
     /// The fighting styles, the caster styles among them.
     Styles,
 }
@@ -250,25 +267,22 @@ impl Default for TwoWeapons {
 }
 
 /// Fighting with a shield in each hand (#611): every blow is a
-/// shield bash, at `to_hit` (a penalty), each attack `slow` percent dearer, and a spell cast
-/// fails by a chance of `spell_failure` percent. The style eases each (`ease_bash`,
-/// `ease_slow`, `ease_spell`), never past nothing.
+/// shield bash, at `to_hit` (a penalty), and each attack `slow` percent dearer. The style eases
+/// each (`ease_bash`, `ease_slow`), never past nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TwoShields {
     pub to_hit: i32,
     pub slow: u8,
-    pub spell_failure: u8,
 }
 
 impl TwoShields {
     pub const DEFAULT: TwoShields = TwoShields {
         to_hit: -6,
         slow: 50,
-        spell_failure: 75,
     };
 
-    /// A percent bane (`slow`, `spell_failure`) eased by `ease` points, never below 0.
+    /// A percent bane (`slow`) eased by `ease` points, never below 0.
     pub fn eased(bane: u8, ease: u32) -> u32 {
         u32::from(bane).saturating_sub(ease)
     }
@@ -330,8 +344,6 @@ pub struct Benefit {
     pub ease_bash: u8,
     /// Percent points off the slowness of fighting with two shields.
     pub ease_slow: u8,
-    /// Percent points off the chance a spell fails with two shields held.
-    pub ease_spell: u8,
     /// Added to the to-hit of a ranged spell at a target [`SpellAttacks::far`] or more away.
     pub far_to_hit: i32,
     /// Added to the threat widening of a ranged spell at such a target.
@@ -345,6 +357,10 @@ pub struct Benefit {
     /// Added to the sneak multiplier of attacks with it (a weapon skill's, never a style's;
     /// `World::sneak_multiplier`).
     pub sneak: u8,
+    /// An armour skill's: added to the Dexterity cap of each worn piece that names it.
+    pub max_dex: u8,
+    /// An armour skill's: Protection while the body armour worn names it.
+    pub protection: i32,
 }
 
 impl Benefit {
@@ -364,13 +380,14 @@ impl Benefit {
             bash: self.bash.saturating_add(other.bash).min(100),
             ease_bash: self.ease_bash.saturating_add(other.ease_bash),
             ease_slow: self.ease_slow.saturating_add(other.ease_slow),
-            ease_spell: self.ease_spell.saturating_add(other.ease_spell),
             far_to_hit: self.far_to_hit + other.far_to_hit,
             far_threat: self.far_threat.saturating_add(other.far_threat),
             armour: self.armour.saturating_add(other.armour).min(100),
             bonus: self.bonus + other.bonus,
             cells: self.cells + other.cells,
             sneak: self.sneak.saturating_add(other.sneak),
+            max_dex: self.max_dex.saturating_add(other.max_dex),
+            protection: self.protection + other.protection,
         }
     }
 
@@ -418,6 +435,9 @@ pub struct MarkRules {
     pub per_level: u32,
     /// The value that weighs as one level against the opponent's (10: what was a rank).
     pub level_value: u16,
+    /// An armour skill's marks from a gestured cast weigh the spell's difficulty less this as
+    /// the opponent's level (never below 0; the spell components design §7.2).
+    pub spell_from: u8,
 }
 
 /// The most percent of its base marks a use earns, however strong the opponent (#1095).
@@ -429,6 +449,12 @@ impl MarkRules {
         let difference = i64::from(level) - i64::from(value / self.level_value.max(1));
         let percent = 100 + i64::from(self.per_level) * difference;
         percent.clamp(0, i64::from(MOST_PERCENT)) as u32
+    }
+
+    /// The opponent's level a cast of a spell of `difficulty` weighs as, for an armour skill's
+    /// marks: the difficulty less `spell_from`, never below 0.
+    pub fn spell_level(&self, difficulty: u8) -> u32 {
+        u32::from(difficulty.saturating_sub(self.spell_from))
     }
 
     /// Marks for one use at `value` against an opponent of `level`: a `success` (a hit, a blow
@@ -469,6 +495,11 @@ impl WeaponSkillDef {
     /// Whether it is a fighting style.
     pub fn is_style(&self) -> bool {
         self.role == Role::Style
+    }
+
+    /// Whether it is an armour skill.
+    pub fn is_armour(&self) -> bool {
+        self.role == Role::Armour
     }
 
     /// The values its benefits' curves have a point at, ascending, each once: 0, 10, ..., 100
@@ -557,13 +588,14 @@ struct SkillSpec {
     bash: Option<ListSpec>,
     ease_bash: Option<ListSpec>,
     ease_slow: Option<ListSpec>,
-    ease_spell: Option<ListSpec>,
     far_to_hit: Option<ListSpec>,
     far_threat: Option<ListSpec>,
     armour: Option<ListSpec>,
     bonus: Option<ListSpec>,
     cells: Option<ListSpec>,
     sneak: Option<ListSpec>,
+    max_dex: Option<ListSpec>,
+    protection: Option<ListSpec>,
     #[serde(default)]
     hidden: bool,
     attack_cost: Option<u32>,
@@ -629,7 +661,7 @@ fn small(amount: i32) -> u8 {
 }
 
 /// Every field of [`Benefit`], in the order a skill's benefits are kept.
-const FIELDS: [Field; 20] = [
+const FIELDS: [Field; 21] = [
     Field {
         id: "to_hit",
         small: false,
@@ -709,12 +741,6 @@ const FIELDS: [Field; 20] = [
         set: |b, a| b.ease_slow = small(a),
     },
     Field {
-        id: "ease_spell",
-        small: true,
-        given: |s| &s.ease_spell,
-        set: |b, a| b.ease_spell = small(a),
-    },
-    Field {
         id: "far_to_hit",
         small: false,
         given: |s| &s.far_to_hit,
@@ -750,6 +776,18 @@ const FIELDS: [Field; 20] = [
         given: |s| &s.sneak,
         set: |b, a| b.sneak = small(a),
     },
+    Field {
+        id: "max_dex",
+        small: true,
+        given: |s| &s.max_dex,
+        set: |b, a| b.max_dex = small(a),
+    },
+    Field {
+        id: "protection",
+        small: false,
+        given: |s| &s.protection,
+        set: |b, a| b.protection = a,
+    },
 ];
 
 impl SkillSpec {
@@ -760,13 +798,17 @@ impl SkillSpec {
         let is = |g: Grip| grip == Some(g);
         // A caster style never quickens a cast (a caster grip).
         let casts = grip.is_some_and(Grip::casts);
+        let armour = role == Role::Armour;
         let used = |field: &str| match field {
+            // An armour skill gives what armour does, and nothing else does.
+            "max_dex" | "protection" => armour,
+            _ if armour => false,
             "speed" => !casts,
             "parry" => role == Role::Melee || grip.is_some_and(Grip::wields),
             "shield" | "bash" => is(Grip::WeaponAndShield) || is(Grip::TwoShields),
             "reload" => role == Role::Launcher || is(Grip::Launcher),
             "ease_main" | "ease_off" => is(Grip::TwoWeapons),
-            "ease_bash" | "ease_slow" | "ease_spell" => is(Grip::TwoShields),
+            "ease_bash" | "ease_slow" => is(Grip::TwoShields),
             "far_to_hit" | "far_threat" => is(Grip::RangedSpell),
             "armour" => is(Grip::ArmouredSpell),
             // The caster styles: a ray's or a bolt's reach (Sniper), a touch's roll (Toucher).
@@ -1115,6 +1157,7 @@ mod tests {
     use super::*;
 
     const MARKS: &str = "[marks]\nattempt = 1\nhit = 2\nper_level = 20\nlevel_value = 10\n\
+                         spell_from = 8\n\
                          [auto_at]\nmelee = [15, 30, 60, 120, 240, 480, 960, 1920, 3840, 7680, 9000]\n";
 
     fn skill(id: &str, role: &str, extra: &str) -> String {
@@ -1194,7 +1237,8 @@ mod tests {
         assert_eq!(TwoWeapons::eased(-8, twin.ease_off), 0);
     }
 
-    /// Twin Blades and Two Shields shed their banes at rank 9, a rank before mastery.
+    /// Twin Blades and Two Shields shed their banes at rank 9, a rank before mastery; Two
+    /// Shields' slowness eases evenly to 100 instead (#2834 §6).
     #[test]
     fn twin_blades_and_two_shields_ease_their_banes_at_rank_nine() {
         let text = include_str!("../../../../assets/data/weapon_skills.toml");
@@ -1206,13 +1250,6 @@ mod tests {
         let nine = table.benefit(table.id("two_shields").unwrap(), 90);
         let banes = table.two_shields();
         assert_eq!(banes.to_hit + i32::from(nine.ease_bash), 0);
-        assert_eq!(TwoShields::eased(banes.slow, nine.ease_slow.into()), 0);
-        assert_eq!(
-            TwoShields::eased(banes.spell_failure, nine.ease_spell.into()),
-            0
-        );
-        let eight = table.benefit(table.id("two_shields").unwrap(), 80);
-        assert!(TwoShields::eased(banes.spell_failure, eight.ease_spell.into()) > 0);
     }
 
     #[test]
@@ -1350,9 +1387,9 @@ mod tests {
             (
                 format!(
                     "{MARKS}{}",
-                    style("a", "weapon_and_shield", &format!("ease_spell = {eleven}"))
+                    style("a", "weapon_and_shield", &format!("ease_slow = {eleven}"))
                 ),
-                "`ease_spell` does nothing for a style of grip `weapon_and_shield`",
+                "`ease_slow` does nothing for a style of grip `weapon_and_shield`",
             ),
         ] {
             let e = parse(&text).unwrap_err();
@@ -1367,6 +1404,7 @@ mod tests {
             hit: 2,
             per_level: 20,
             level_value: 10,
+            spell_from: 8,
         };
         assert_eq!(rules.percent(3, 30), 100);
         assert_eq!(rules.percent(2, 30), 80);
@@ -1504,6 +1542,20 @@ mod tests {
                     skill("a", "melee", &format!("shield = {eleven}"))
                 ),
                 "`shield` does nothing for a skill of role `melee`",
+            ),
+            (
+                format!(
+                    "{MARKS}{}",
+                    skill("a", "melee", &format!("max_dex = {eleven}"))
+                ),
+                "`max_dex` does nothing for a skill of role `melee`",
+            ),
+            (
+                format!(
+                    "{MARKS}{}",
+                    skill("a", "armour", &format!("to_hit = {eleven}"))
+                ),
+                "`to_hit` does nothing for a skill of role `armour`",
             ),
             (
                 format!(

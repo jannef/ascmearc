@@ -10,6 +10,7 @@
 //! test is").
 
 mod fight;
+mod fixtures;
 mod rig;
 mod school;
 mod stealth;
@@ -55,6 +56,7 @@ struct Expected {
 fn all() -> Vec<Probe> {
     let mut all = stealth::probes();
     all.extend(fight::probes());
+    all.extend(fixtures::probes());
     all.extend(study::probes());
     all.extend(school::probes());
     all

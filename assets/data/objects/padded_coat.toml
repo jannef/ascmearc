@@ -4,6 +4,7 @@ name = "padded coat"
 glyph = "["
 fg = "#b0a080"
 class = "body_armour"
+armour_skill = "light_armour"
 materials = ["cloth"]
 made_of = ["cloth"]
 weight = 4000

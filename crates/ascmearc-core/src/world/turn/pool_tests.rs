@@ -116,8 +116,8 @@ fn the_pool_is_capped() {
     let blow = skills(&w, AttackKind::Melee, plain);
     let base = price(&w, ActionKind::Melee, plain, blow);
     train(&mut w, "daggers", 100);
-    let dagger = carry(&mut w, item("dagger", 30));
-    assert!(speed(&w, blow) + 30 > most(), "a pool over the cap");
+    let dagger = carry(&mut w, item("dagger", 40));
+    assert!(speed(&w, blow) + 40 > most(), "a pool over the cap");
     assert_eq!(
         price(&w, ActionKind::Melee, dagger, blow),
         off(base, most())
@@ -159,5 +159,22 @@ fn thrower_joins_the_pool() {
     assert_eq!(
         price(&w, ActionKind::Throw, dagger, throw),
         off(base, thrower + 10)
+    );
+}
+
+/// Speed curves (#2834 §6): a skill's speed rises straight from 0 to its speed at 100, so
+/// daggers at 50 take half their mastery's speed off (7 of 15, rounded down).
+#[test]
+fn daggers_at_50_take_half_their_speed_at_100_off() {
+    let mut w = world();
+    let dagger = carry(&mut w, item("dagger", 0));
+    let blow = skills(&w, AttackKind::Melee, dagger);
+    let base = price(&w, ActionKind::Melee, dagger, blow);
+    train(&mut w, "daggers", 100);
+    let mastery = speed(&w, blow);
+    train(&mut w, "daggers", 50);
+    assert_eq!(
+        price(&w, ActionKind::Melee, dagger, blow),
+        off(base, mastery * 50 / 100)
     );
 }

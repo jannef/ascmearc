@@ -64,6 +64,7 @@ enum Step {
 enum Group {
     Skills,
     Weapons,
+    Armour,
     Styles,
     Tree(TreeId),
 }
@@ -254,6 +255,7 @@ impl LevelUpScreen {
         screen.entries = PagedList::grouped(items, |group| match group {
             Group::Skills => ui(T::SKILLS),
             Group::Weapons => ui(T::WEAPONS),
+            Group::Armour => ui(T::ARMOUR),
             Group::Styles => ui(T::STYLES),
             Group::Tree(tree) => label(content.tree_phrase(tree)),
         });
@@ -475,7 +477,8 @@ fn weapon_rolls(view: &PerceptionView<'_>) -> Vec<(Group, Entry)> {
             let dice = roll.map_or_else(String::new, |r| roll_dice(&r));
             let group = match def.role.section() {
                 Section::Styles => Group::Styles,
-                _ => Group::Weapons,
+                Section::Armour => Group::Armour,
+                Section::Weapons => Group::Weapons,
             };
             let entry = Entry {
                 name: label(content.weapon_skill_phrase(s.skill)),

@@ -1,12 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
  You are burdened.
  You take off a hardened leather jerkin. You put on a chain mail shirt.
-
-
 
 
       ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
@@ -27,6 +24,10 @@ expression: shown
       │ Weapons                                                                                         │
       │   Long blades        20  ────                                                                   │
       │   Shield bashing     10  ────                                                                   │
+      │                                                                                                 │
+      │ Armour                                                                                          │
+      │   Light armour       10  ────                                                                   │
+      │   Heavy armour       10  ────                                                                   │
       │                                                                                                 │
       │ Fighting styles                • in use                                                         │
       │   Sword and Board    10  ────  •                                                                │

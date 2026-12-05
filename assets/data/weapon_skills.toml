@@ -19,6 +19,11 @@
 # within 0 and 100, and rounded to the nearest mark (halves up): fewer against weak opponents and
 # as the value rises, never more than the full marks against strong ones (#1095).
 #
+# An armour skill (role `armour`) is marked by the attacks aimed at its wearer, scaled by the
+# attacker's level, and by the wearer's own casts of a spell with a gesture: `attempt` only, the
+# spell's difficulty less `spell_from` (never below 0) read as the opponent's level (the spell
+# components design §7.2).
+#
 # Growth is the regular skills' (skills.toml, #2840): the marks gather, a level-up roll may be
 # spent on a skill or style the player holds (`advance:long_blades`), and a skill whose marks reach
 # its `auto_at` rolls by itself. The roll throws the ladder's die (skills.toml `[ladder]`, its
@@ -30,6 +35,7 @@ attempt = 1
 hit = 2
 per_level = 20
 level_value = 10
+spell_from = 8
 
 # The marks at which a skill of each curve (a skill's `curve`) rolls by itself, by its value: 11
 # numbers, the points at value 0, 10, ..., 100 (or [value, marks] pairs), straight between, level
@@ -38,9 +44,11 @@ level_value = 10
 # monsters of their level, fighting alone reaches about 44 / 59 / 72 by levels 10 / 25 / 45, and a
 # roll a level spent on it about 55 / 76 / 96 (60 / 80 / 100 before; docs/design/skill-scale.md
 # §6, #2840). Missile weapons ask two thirds of the melee marks; the
-# caster styles, trained by far fewer casts than blows, a gentle curve of their own (#1251).
+# caster styles, trained by far fewer casts than blows, a gentle curve of their own (#1251). The
+# armour skills start on the melee points, under a name of their own to be tuned alone (#2821).
 [auto_at]
 melee = [45, 135, 570, 1500, 5250, 12000, 52500, 114000, 204000, 264000, 528000]
+armour = [45, 135, 570, 1500, 5250, 12000, 52500, 114000, 204000, 264000, 528000]
 missile = [30, 90, 375, 990, 3510, 8010, 35100, 75900, 135900, 176100, 352200]
 caster = [90, 180, 360, 720, 1440, 2880, 5760, 10800, 18000, 27000, 54000]
 
@@ -59,14 +67,12 @@ main = -4
 off = -8
 
 # Fighting with a shield in each hand (two-shield fighting, #611; any shield fits either hand):
-# every blow is a shield bash, at `to_hit`, every attack `slow` percent dearer, and
-# every spell its bearer casts with their own mana fails by a chance of `spell_failure` percent
-# (the mana and the time are spent all the same). The Two Shields style eases each (`ease_bash`,
-# `ease_slow`, `ease_spell` below), never past nothing.
+# every blow is a shield bash, at `to_hit`, and every attack `slow` percent dearer. The Two
+# Shields style eases each (`ease_bash`, `ease_slow` below), never past nothing. Two shields leave
+# no free hand, so a spell with a gesture is refused (the spell components design §8).
 [two_shields]
 to_hit = -6
 slow = 50
-spell_failure = 75
 
 # Spells that roll to hit (a ray, a bolt, or a touch whose resolution is an attack roll; spells/)
 # aim with the caster style they are cast in (the caster styles below). A spell cast from afar is
@@ -87,6 +93,9 @@ far = 5
 #             thrown       every throw trains it (things only thrown, a rock, name it too)
 #             unarmed      bare hands and natural attacks
 #             shield_bash  bashing with a held shield (an ability)
+#             armour       an armour skill: worn pieces name it (`armour_skill`, objects/);
+#                          the attacks aimed at its wearer and the wearer's gestured casts
+#                          train it ([marks]); it gives only `max_dex` and `protection`
 #             style        a fighting style (below)
 #           unarmed, thrown, and shield_bash may have one skill each
 #   curve   its `auto_at` curve above
@@ -101,7 +110,8 @@ far = 5
 #   threat  how many natural rolls lower a critical threatens from (19-24 instead of 20-24)
 #   crit    added to a confirmed critical's damage multiplier (never past x5)
 #   speed   percent off the attack's cost (melee, shoot, throw; actions.toml; never a caster
-#           style's)
+#           style's), in the pool of "faster" (actions.toml `[attack_speed]`); always two points,
+#           `[[0, 0], [100, N]]`: every point of value worth the same (#2834 §6)
 #   parry   melee: added to the wielded weapon's Parry bonus to Defence
 #   reload  launcher: percent off the cost of reloading (a crossbow)
 #   shield  a shield style (sword_and_board, two_shields): added to the held shield's Shield
@@ -109,6 +119,9 @@ far = 5
 #   sneak   not a style: added to the sneak multiplier (surprise.toml's `[sneak]`) of attacks
 #           made with this skill, the attack's own (a thrown dagger is a Thrown attack, and gets
 #           no dagger step); thief design §3
+#   max_dex armour only: added to the Dexterity cap (`max_dex`) of each worn piece that names
+#           it and has a cap
+#   protection  armour only: Protection while the body armour worn names it
 # 100 is where later active or triggered abilities will hang.
 
 # Melee
@@ -121,7 +134,7 @@ curve = "melee"
 to_hit = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 damage = [0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 5]
 threat = [0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3]
-speed = [0, 0, 0, 0, 0, 5, 5, 10, 15, 20, 30]
+speed = [[0, 0], [100, 15]]
 parry = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4]
 sneak = [0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2]
 
@@ -134,7 +147,7 @@ curve = "melee"
 to_hit = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 damage = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5]
 threat = [0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 3]
-speed = [0, 0, 0, 0, 0, 0, 5, 10, 15, 20, 25]
+speed = [[0, 0], [100, 15]]
 parry = [0, 0, 1, 1, 1, 2, 2, 3, 4, 4, 5]
 sneak = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1]
 
@@ -147,6 +160,7 @@ curve = "melee"
 to_hit = [0, 1, 1, 2, 2, 2, 3, 4, 5, 6, 7]
 damage = [0, 0, 1, 1, 2, 2, 3, 4, 5, 6, 8]
 threat = [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2]
+speed = [[0, 0], [100, 15]]
 parry = [0, 0, 1, 1, 1, 2, 2, 3, 4, 5, 6]
 
 [[skill]]
@@ -158,6 +172,7 @@ curve = "melee"
 to_hit = [0, 1, 1, 1, 2, 2, 2, 3, 4, 4, 5]
 damage = [0, 1, 1, 2, 2, 3, 4, 5, 7, 9, 12]
 threat = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2]
+speed = [[0, 0], [100, 20]]
 parry = [0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 4]
 
 [[skill]]
@@ -169,6 +184,7 @@ curve = "melee"
 to_hit = [0, 1, 1, 1, 2, 2, 2, 3, 4, 4, 5]
 damage = [0, 1, 1, 2, 2, 3, 4, 5, 7, 9, 12]
 threat = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2]
+speed = [[0, 0], [100, 15]]
 
 [[skill]]
 id = "maces"
@@ -179,6 +195,7 @@ curve = "melee"
 to_hit = [0, 1, 1, 2, 2, 2, 3, 4, 5, 5, 6]
 damage = [0, 0, 1, 1, 2, 2, 3, 4, 5, 6, 8]
 threat = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]
+speed = [[0, 0], [100, 15]]
 
 [[skill]]
 id = "spears"
@@ -189,6 +206,7 @@ curve = "melee"
 to_hit = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 damage = [0, 0, 1, 1, 1, 2, 3, 4, 5, 6, 8]
 threat = [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2]
+speed = [[0, 0], [100, 15]]
 parry = [0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 4]
 
 [[skill]]
@@ -200,6 +218,7 @@ curve = "melee"
 to_hit = [0, 1, 1, 1, 2, 2, 2, 3, 4, 4, 5]
 damage = [0, 1, 1, 2, 2, 3, 4, 5, 7, 9, 12]
 threat = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2]
+speed = [[0, 0], [100, 20]]
 
 [[skill]]
 id = "staves"
@@ -210,6 +229,7 @@ curve = "melee"
 to_hit = [0, 1, 1, 2, 2, 2, 3, 3, 4, 5, 6]
 damage = [0, 0, 0, 1, 1, 1, 2, 3, 3, 4, 5]
 threat = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]
+speed = [[0, 0], [100, 15]]
 parry = [0, 1, 1, 1, 2, 2, 3, 4, 4, 5, 6]
 
 [[skill]]
@@ -223,7 +243,7 @@ attack_cost = 700
 to_hit = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 damage = [0, 0, 1, 1, 2, 2, 3, 4, 5, 6, 8]
 threat = [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2]
-speed = [0, 0, 0, 0, 0, 5, 10, 15, 20, 25, 30]
+speed = [[0, 0], [100, 20]]
 
 # Missile and thrown
 [[skill]]
@@ -235,7 +255,7 @@ curve = "missile"
 to_hit = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 damage = [0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 5]
 threat = [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2]
-speed = [0, 0, 0, 0, 0, 0, 5, 10, 15, 20, 25]
+speed = [[0, 0], [100, 20]]
 
 [[skill]]
 id = "crossbows"
@@ -257,7 +277,7 @@ curve = "missile"
 to_hit = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 damage = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5]
 threat = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]
-speed = [0, 0, 0, 0, 0, 5, 5, 10, 15, 20, 25]
+speed = [[0, 0], [100, 20]]
 
 [[skill]]
 id = "thrown"
@@ -270,7 +290,7 @@ attack_cost = 900
 to_hit = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 damage = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5]
 threat = [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2]
-speed = [0, 0, 0, 0, 0, 0, 5, 10, 15, 20, 30]
+speed = [[0, 0], [100, 20]]
 
 # Shields
 [[skill]]
@@ -283,6 +303,30 @@ attack_cost = 1000
 to_hit = [0, 1, 1, 2, 2, 2, 3, 4, 4, 5, 6]
 damage = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5]
 threat = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]
+speed = [[0, 0], [100, 10]]
+
+# Armour (the spell components design §7, #2821): how well one wears armour, light (padded and
+# leather, buckler and small shield, cap and iron helm, gloves, boots) or heavy (mail and plate,
+# large and tower shield, great helm, gauntlets, iron-shod boots). Every armour piece names one
+# (`armour_skill`); every attack aimed at its wearer marks each skill of which a piece is worn,
+# once, and so does every spell with a gesture cast in it.
+[[skill]]
+id = "light_armour"
+name = "Light armour"
+phrase = "at wearing light armour"
+role = "armour"
+curve = "armour"
+max_dex = [0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3]
+protection = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]
+
+[[skill]]
+id = "heavy_armour"
+name = "Heavy armour"
+phrase = "at wearing heavy armour"
+role = "armour"
+curve = "armour"
+max_dex = [0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3]
+protection = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2]
 
 # Fighting styles, after AD&D 2e's Complete Fighter's Handbook: skills
 # of how weapons are held and used, with the same values, marks, curves, and benefits as weapon
@@ -323,7 +367,6 @@ threat = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]
 #              other shield after a bash that hits
 #   ease_bash  two_shields: points off the to-hit penalty
 #   ease_slow  two_shields: percent points off the slowness
-#   ease_spell two_shields: percent points off the chance a spell fails
 #   far_to_hit ranged_spell: added to the to-hit at a target [spell_attacks] `far` or more away
 #   far_threat ranged_spell: added to the threat widening at such a target
 #   cells      ranged_spell: cells farther (a range, a length)
@@ -342,6 +385,7 @@ role = "style"
 grip = "one_weapon"
 curve = "melee"
 to_hit = [0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5]
+speed = [[0, 0], [100, 10]]
 parry = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 
 [[skill]]
@@ -365,7 +409,7 @@ grip = "two_handed"
 curve = "melee"
 damage = [0, 1, 1, 2, 2, 3, 4, 5, 6, 8, 10]
 crit = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2]
-speed = [0, 0, 0, 0, 5, 5, 5, 10, 15, 15, 20]
+speed = [[0, 0], [100, 10]]
 
 [[skill]]
 id = "sword_and_board"
@@ -378,8 +422,8 @@ shield = [0, 1, 1, 1, 2, 2, 2, 3, 4, 5, 6]
 bash = [0, 0, 0, 5, 5, 10, 10, 15, 20, 25, 35]
 
 # A shield on each arm (#611): every blow a bash, the other shield following up. Hidden until
-# the first marks, given by no class: found by fighting so. The banes ([two_shields])
-# are gone at 90: no penalty to hit, no slowness, and no spell that fails.
+# the first marks, given by no class: found by fighting so. Of the banes ([two_shields]), the
+# penalty to hit is gone at 90; the slowness eases evenly, gone at 100 (#2834 §6).
 [[skill]]
 id = "two_shields"
 name = "Two Shields"
@@ -392,8 +436,7 @@ damage = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5]
 shield = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 bash = [0, 0, 5, 5, 10, 10, 15, 20, 25, 30, 40]
 ease_bash = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 6]
-ease_slow = [0, 5, 10, 15, 20, 25, 30, 35, 40, 50, 50]
-ease_spell = [0, 5, 10, 15, 20, 30, 40, 50, 60, 75, 75]
+ease_slow = [[0, 0], [100, 50]]
 
 [[skill]]
 id = "marksman"
@@ -404,7 +447,7 @@ grip = "launcher"
 weapons = ["bows", "crossbows", "slings"]
 curve = "missile"
 to_hit = [0, 1, 1, 2, 2, 2, 3, 3, 4, 5, 6]
-speed = [0, 0, 0, 5, 5, 5, 10, 10, 15, 20, 25]
+speed = [[0, 0], [100, 15]]
 reload = [0, 0, 10, 10, 10, 20, 20, 30, 30, 40, 40]
 
 [[skill]]
@@ -416,7 +459,7 @@ grip = "thrown"
 curve = "missile"
 to_hit = [0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 4]
 damage = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5]
-speed = [0, 0, 0, 5, 5, 10, 10, 15, 15, 20, 30]
+speed = [[0, 0], [100, 15]]
 
 [[skill]]
 id = "brawler"
@@ -427,6 +470,7 @@ grip = "unarmed"
 curve = "melee"
 to_hit = [0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5]
 damage = [0, 1, 1, 2, 2, 3, 4, 5, 6, 8, 10]
+speed = [[0, 0], [100, 10]]
 
 [[skill]]
 id = "staff_fighter"
@@ -437,6 +481,7 @@ grip = "two_handed"
 weapons = ["staves"]
 curve = "melee"
 to_hit = [0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5]
+speed = [[0, 0], [100, 10]]
 parry = [0, 1, 1, 2, 2, 2, 3, 4, 5, 6, 7]
 
 # Caster styles (#571, #1251): how a spell is cast. In armour that hinders casting, every spell
