@@ -192,7 +192,7 @@ impl World {
         self.heal_player(back);
         self.say(msg::classes::DRAW_OLD_SOLDIERS_WIND);
         self.afflict(player, wind.cooldown, 1, None, events);
-        Spent::Turn(self.price_of(player, ActionKind::Wait))
+        Spent::Turn(self.price_of(player, ClassActive::VeteransWind.cost()))
     }
 
     /// Lay on hands: hit points back by the level, by magic ([`World::heal_by_magic`]: bleeding

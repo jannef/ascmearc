@@ -7,7 +7,7 @@ value = 90
 kind = "active"
 aim = "nothing"
 stamina = 5
-energy = { action = "wait", percent = 100 }
+energy = { action = "hold_back", percent = 100 }
 systems = ["weapon_abilities", "weapon_skills", "stamina", "defence", "status"]
 [weapon_ability.effect]
 kind = "buff"

@@ -531,7 +531,8 @@ impl World {
         Spent::Turn(self.active_price(id, base))
     }
 
-    /// Shield wall: `status` (`severity` degrees) on the player, for its percent of a wait.
+    /// Shield wall: `status` (`severity` degrees) on the player, for its percent of its action
+    /// (`hold_back`).
     fn active_buff(
         &mut self,
         id: WeaponAbilityId,
@@ -540,7 +541,9 @@ impl World {
         events: &mut Vec<Event>,
     ) -> Spent {
         let player = self.state.player;
-        let base = self.price_of(player, ActionKind::Wait);
+        let action =
+            (self.content.weapon_ability(id).active).map_or(ActionKind::Wait, |a| a.action);
+        let base = self.price_of(player, action);
         self.pay_active(id, events);
         self.afflict(player, status, severity, Some(player), events);
         Spent::Turn(self.active_price(id, base))

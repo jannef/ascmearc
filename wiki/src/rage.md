@@ -39,6 +39,19 @@ The berserker's later levels add to it (see [Talents](talents.md)):
   no hit points. A blow that would take your last [hit point](hit-points.md#hit-points) leaves it to
   you for 10 rage, as often as you have that much. Spending the last of the rage this way ends it.
 
+## No holding back
+
+While [Raging](status-list.md#status-raging) you cannot hold back. A fighting ability that strikes
+no foe and is only for your own sake is greyed out with "you are raging", and trying it anyway is
+refused, taking no time. These are [Shield wall](fighting-styles.md#style-ability-shield-wall),
+[Second wind](abilities.md#ability-second-wind),
+[Veteran's wind](abilities.md#ability-veterans-wind),
+[Step of the wind](abilities.md#ability-step-of-the-wind), and
+[Stillness](abilities.md#ability-stillness). Everything that strikes or frightens a foe stays
+yours: [Lunge](weapon-skills.md#weapon-ability-lunge),
+[Shield bash](abilities.md#ability-shield-bash), [War cry](abilities.md#ability-war-cry), and the
+rest.
+
 ## The talent on it
 
 **[Battle trance](talents-body.md#talent-battle-trance)** (Might; [berserker](class-berserker.md),

@@ -9,7 +9,7 @@ seen = "raging"
 max = 1
 stacking = "refresh"
 penalty = { from = 1, strength = 2, toughness = 2, intelligence = -2 }
-blocks = ["read", "study", "cast"]
+blocks = ["read", "study", "cast", "hold_back"]
 follows = "exhausted"
 start = "You fly into a rage!"
 end = "Your rage subsides."

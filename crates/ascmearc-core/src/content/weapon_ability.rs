@@ -632,7 +632,8 @@ fn active(
         ),
         WeaponDoes::Sweep { .. } => (&[ActiveAim::Nothing], &[ActionKind::Melee]),
         WeaponDoes::PierceShot => (&[ActiveAim::Cell], &[ActionKind::Shoot]),
-        WeaponDoes::Buff { .. } => (&[ActiveAim::Nothing], &[ActionKind::Wait]),
+        // A buff is for one's own sake: holding back (Raging refuses it).
+        WeaponDoes::Buff { .. } => (&[ActiveAim::Nothing], &[ActionKind::HoldBack]),
         _ => (&[], &[]),
     };
     if !aims.contains(&aim) || !actions.contains(&action) {
@@ -895,7 +896,7 @@ mod tests {
             ),
             (
                 "skills = [\"spears\"]\nvalue = 90\nkind = \"active\"\naim = \"nothing\"\n\
-                 stamina = 3\nenergy = { action = \"wait\", percent = 100 }\n\
+                 stamina = 3\nenergy = { action = \"hold_back\", percent = 100 }\n\
                  [weapon_ability.effect]\nkind = \"buff\"\nstatus = \"blessed\"\nreach = 2",
                 "a `buff` effect has no `reach`",
             ),
@@ -959,7 +960,7 @@ mod tests {
         let err = load_with(
             "[[weapon_ability]]\nid = \"blessing\"\nname = \"X\"\ndescription = \"x\"\n\
              skills = [\"spears\"]\nvalue = 90\nkind = \"active\"\naim = \"nothing\"\n\
-             stamina = 3\nenergy = { action = \"wait\", percent = 100 }\n\
+             stamina = 3\nenergy = { action = \"hold_back\", percent = 100 }\n\
              [weapon_ability.effect]\nkind = \"buff\"\nstatus = \"blessed\"\n",
         )
         .expect_err("a spell's id")

@@ -38,6 +38,9 @@ pub enum ActionKind {
     /// `move_cost` percent; on the overworld it costs this over the terrain's `travel_minutes`.
     Step,
     Wait,
+    /// Holding back for one's own sake in a fight: a fighting ability that strikes no foe (Shield
+    /// wall, Veteran's wind, Second wind, Step of the wind, Stillness). Raging blocks it.
+    HoldBack,
     OpenDoor,
     CloseDoor,
     /// Lifting the lid of a shut chest; a locked one's key costs `unlock` on
@@ -148,6 +151,7 @@ impl ActionKind {
     pub const ALL: &[ActionKind] = &[
         ActionKind::Step,
         ActionKind::Wait,
+        ActionKind::HoldBack,
         ActionKind::OpenDoor,
         ActionKind::CloseDoor,
         ActionKind::OpenChest,
@@ -200,6 +204,7 @@ impl ActionKind {
         match self {
             ActionKind::Step => "step",
             ActionKind::Wait => "wait",
+            ActionKind::HoldBack => "hold_back",
             ActionKind::OpenDoor => "open_door",
             ActionKind::CloseDoor => "close_door",
             ActionKind::OpenChest => "open_chest",
@@ -271,6 +276,7 @@ impl ActionKind {
         match self {
             ActionKind::Step => crate::msg::words::DOING_STEP,
             ActionKind::Wait => crate::msg::words::DOING_WAIT,
+            ActionKind::HoldBack => crate::msg::words::DOING_HOLD_BACK,
             ActionKind::OpenDoor => crate::msg::words::DOING_OPEN_DOOR,
             ActionKind::CloseDoor => crate::msg::words::DOING_CLOSE_DOOR,
             ActionKind::OpenChest => crate::msg::words::DOING_OPEN_CHEST,

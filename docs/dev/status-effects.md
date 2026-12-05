@@ -230,7 +230,11 @@ Silenced blocks no `cast` (#2818): it denies `verbal`, so only spoken spells are
 what else is paid in mana goes on while silenced (the dev drain, Knock, Sanctuary, Consecrate and
 Defile, Scribe, Call familiar, the class actives priced as a cast (Lay on hands,
 Cackle), the sign breaths and Blaze, Pray and an altar's prayer, a rod, Fade, and a creature's
-summons and fading). Silenced blocks `song` (Music's songs, `world/skills/song.rs`, #870). A song's statuses
+summons and fading). Silenced blocks `song` (Music's songs, `world/skills/song.rs`, #870). Raging blocks `hold_back`
+(#2997, `docs/design/rage.md` §3.2): the fighting abilities that strike no foe are priced as it,
+not as a wait (Shield wall's `energy.action`, `ClassActive::cost` for Veteran's wind, Step of the
+wind and Stillness, `Ability::cost` and `kind_of` for Second wind), so the rage refuses and greys
+them out while every striking active, War cry, resting, and the Rage ability itself go on. A song's statuses
 (`inspired`, `inspired_greatly`) are `max = 3`, `stacking = "refresh"`: Music adds degrees, and
 degrees are time, the combat bonus stays. The Lullaby (#873) gives `drowsy` (`max = 3`,
 `stacking = "refresh"`) to the hostile hearers who fail its check, caused by the singer.
