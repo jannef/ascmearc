@@ -374,15 +374,15 @@ pub struct TalentMods {
     pub ally: AllyMods,
 }
 
-/// The active Second wind: hit points back at once, then a cooldown.
+/// The active Vigour: hit points back at once, then a cooldown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SecondWind {
+pub struct Vigour {
     pub per_level: u8,
     pub at_least: i32,
     pub cooldown: StatusId,
 }
 
-impl SecondWind {
+impl Vigour {
     /// The hit points it gives back at character `level`.
     pub fn hp_at(self, level: u8) -> i32 {
         (i32::from(self.per_level) * i32::from(level)).max(self.at_least)
@@ -402,7 +402,6 @@ impl TalentMods {
             A::Rage => self.martial.rage.is_some(),
             A::WarCry => self.martial.war_cry.is_some(),
             A::Cackle => self.magic.cackle.is_some(),
-            A::VeteransWind => self.martial.veterans_wind.is_some(),
             A::Charge => self.martial.charge.is_some(),
             A::LayOnHands => self.faith.lay_on_hands.is_some(),
             A::Smite => self.faith.smite.is_some(),

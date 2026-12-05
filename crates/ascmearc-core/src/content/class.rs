@@ -490,8 +490,6 @@ pub enum ClassActive {
     /// A roar, for rage, that frightens the hostiles who hear and see you unless they keep
     /// their nerve (the berserker's War cry, `world/classes/war_cry.rs`).
     WarCry,
-    /// Hit points back at once, then a cooldown (the warrior's Veteran's wind).
-    VeteransWind,
     /// Hit points back by the level, then a cooldown (the paladin's Lay on hands).
     LayOnHands,
     /// A blow of holy wrath in a direction with dice more damage, for zeal (`world/classes/smite.rs`).
@@ -566,7 +564,6 @@ impl ClassActive {
         ClassActive::Rage,
         ClassActive::WarCry,
         ClassActive::Charge,
-        ClassActive::VeteransWind,
         ClassActive::LayOnHands,
         ClassActive::Smite,
         ClassActive::BrandingSmite,
@@ -598,7 +595,6 @@ impl ClassActive {
             ClassActive::Rage => "rage",
             ClassActive::WarCry => "war_cry",
             ClassActive::Charge => "charge",
-            ClassActive::VeteransWind => "veterans_wind",
             ClassActive::LayOnHands => "lay_on_hands",
             ClassActive::Smite => "smite",
             ClassActive::BrandingSmite => "branding_smite",
@@ -698,10 +694,8 @@ impl ClassActive {
         match self {
             ClassActive::Rage | ClassActive::WarCry | ClassActive::Sic => ActionKind::Wait,
             // For one's own sake, striking no foe: what blocks holding back blocks them (Raging).
-            // The last two take no time (`takes_no_time`).
-            ClassActive::VeteransWind | ClassActive::StepOfTheWind | ClassActive::Stillness => {
-                ActionKind::HoldBack
-            }
+            // Both take no time (`takes_no_time`).
+            ClassActive::StepOfTheWind | ClassActive::Stillness => ActionKind::HoldBack,
             ClassActive::Smite
             | ClassActive::BrandingSmite
             | ClassActive::WrathfulSmite

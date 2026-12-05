@@ -126,10 +126,10 @@ pub enum Ability {
     /// ([`Unavailable::NoUnknownScroll`], the perception knows) while the pack holds none. It
     /// asks which scroll ([`Aim::Item`]).
     Decipher,
-    /// Catch a second wind: [`Action::UseTalent`], the active of the
-    /// Second wind talent (a talent with the `second_wind` effect). Had by whoever holds it;
+    /// Catch one's breath: [`Action::UseTalent`], the active of the
+    /// Vigour talent (a talent with the `vigour` effect). Had by whoever holds it;
     /// unavailable while its cooldown (Winded) lasts.
-    SecondWind,
+    Vigour,
     /// Invisibility, the duergar's racial active: [`Action::UseTalent`] (`use:fade`), the
     /// active of a talent with the `fade` effect (`world/character/racial.rs`): the player fades
     /// from sight as the duergar monsters do. Had by whoever holds it; unavailable while
@@ -529,14 +529,14 @@ impl Ability {
         // Talents: the active ones the talent table has.
         let wind = (content.talents().iter())
             .flat_map(|(_, def)| &def.effects)
-            .any(|e| matches!(e, TalentEffect::Vigour(VigourEffect::SecondWind { .. })));
+            .any(|e| matches!(e, TalentEffect::Vigour(VigourEffect::Vigour { .. })));
         let blood = (content.talents().iter())
             .flat_map(|(_, def)| &def.effects)
             .any(|e| matches!(e, TalentEffect::Magic(MagicEffect::BloodMagic { .. })));
         let fade = (content.talents().iter())
             .flat_map(|(_, def)| &def.effects)
             .any(|e| matches!(e, TalentEffect::Stealth(StealthEffect::Fade { .. })));
-        let talents = (wind.then_some(Ability::SecondWind))
+        let talents = (wind.then_some(Ability::Vigour))
             .into_iter()
             .chain(blood.then_some(Ability::BloodMagic))
             .chain(fade.then_some(Ability::Fade));
@@ -683,7 +683,7 @@ impl Ability {
     /// stealing, if they are trained in a skill with the `steal` benefit or a talent lets them
     /// (the `steal` effect; it is listed only when stealing is in the game); treating
     /// oneself, if they are trained in a skill with the `heal` effect; foraging, if they are
-    /// trained in Survival (the forage benefit's); second wind,
+    /// trained in Survival (the forage benefit's); Vigour,
     /// if they hold the talent; throwing one's voice, if a talent gives it (the bard's); a
     /// profession, if they are trained in its skill; the
     /// shield bash, everyone.
@@ -729,7 +729,7 @@ impl Ability {
             }
             Ability::Heal => actor.skills.trains_effect(content, Effect::Heal),
             Ability::Intimidate => actor.skills.trains_effect(content, Effect::Intimidate),
-            Ability::SecondWind => actor.talent_mods(content).vigour.second_wind.is_some(),
+            Ability::Vigour => actor.talent_mods(content).vigour.vigour.is_some(),
             Ability::BloodMagic => actor.talent_mods(content).magic.blood_magic.is_some(),
             Ability::Fade => actor.talent_mods(content).stealth.fade.is_some(),
             Ability::ThrowVoice => actor.talent_mods(content).stealth.throw_voice,
@@ -769,7 +769,7 @@ impl Ability {
             Ability::Salvage => "salvage",
             Ability::Decipher => "decipher",
             Ability::Heal => "heal",
-            Ability::SecondWind => "second_wind",
+            Ability::Vigour => "vigour",
             Ability::BloodMagic => "blood_magic",
             Ability::Fade => "fade",
             Ability::ShieldBash => "shield_bash",
@@ -817,7 +817,7 @@ impl Ability {
             Ability::Salvage => "Salvage",
             Ability::Decipher => "Decipher",
             Ability::Heal => "Heal",
-            Ability::SecondWind => "Second wind",
+            Ability::Vigour => "Vigour",
             Ability::BloodMagic => "Blood magic",
             Ability::Fade => "Invisibility",
             Ability::ShieldBash => "Shield bash",
@@ -889,7 +889,7 @@ impl Ability {
                 "Tend your own hurts or an ally's beside you: bind a bleeding wound, or try to \
                  ease a poison or a disease (once each)."
             }
-            Ability::SecondWind => {
+            Ability::Vigour => {
                 "Catch your breath in the thick of it: some of your hit points come back at \
                  once, and then you are winded for a while."
             }
@@ -959,7 +959,7 @@ impl Ability {
             | Ability::Decipher
             | Ability::Heal => Source::Skill,
             Ability::ThrowVoice => Source::Class,
-            Ability::SecondWind | Ability::BloodMagic => Source::Talent,
+            Ability::Vigour | Ability::BloodMagic => Source::Talent,
             Ability::Fade => Source::Race,
             Ability::ShieldBash | Ability::Weapon(..) => Source::WeaponSkill,
             Ability::Pray => Source::Faith,
@@ -1019,7 +1019,7 @@ impl Ability {
             Ability::Class(_)
             | Ability::Song(_)
             | Ability::Skill(_)
-            | Ability::SecondWind
+            | Ability::Vigour
             | Ability::BloodMagic
             | Ability::Fade
             | Ability::Forage
@@ -1068,7 +1068,7 @@ impl Ability {
             Ability::Salvage => Some(ActionKind::Salvage),
             Ability::Decipher => Some(ActionKind::Decipher),
             Ability::Heal => Some(ActionKind::Heal),
-            Ability::SecondWind => Some(ActionKind::HoldBack),
+            Ability::Vigour => Some(ActionKind::HoldBack),
             Ability::BloodMagic => Some(ActionKind::Wait),
             Ability::ShieldBash => Some(ActionKind::Melee),
             // The prayer is a cast's time (an altar's its own, `world/fixtures/pray.rs`).
@@ -1152,7 +1152,7 @@ impl Ability {
                 what: None,
                 ally: None,
             }),
-            (Ability::SecondWind, _) => Some(Action::UseTalent(TalentActive::SecondWind)),
+            (Ability::Vigour, _) => Some(Action::UseTalent(TalentActive::Vigour)),
             (Ability::BloodMagic, _) => Some(Action::UseTalent(TalentActive::BloodMagic)),
             (Ability::Fade, _) => Some(Action::UseTalent(TalentActive::Fade)),
             (Ability::Disarm, Some(dir)) => Some(Action::Disarm(dir)),
@@ -1235,7 +1235,7 @@ impl Ability {
             | Ability::Salvage
             | Ability::Decipher
             | Ability::Heal
-            | Ability::SecondWind
+            | Ability::Vigour
             | Ability::BloodMagic
             | Ability::Fade
             | Ability::ShieldBash
@@ -1343,7 +1343,7 @@ impl Ability {
             | Ability::Hold
             | Ability::SetOn
             | Ability::Give => None,
-            Ability::SecondWind => (actor.talent_mods(content).vigour.second_wind)
+            Ability::Vigour => (actor.talent_mods(content).vigour.vigour)
                 .map(|w| w.cooldown)
                 .filter(|&cooldown| actor.effects.has(cooldown))
                 .map(Unavailable::While),
@@ -1403,12 +1403,6 @@ pub(crate) fn class_cooldown(
         ClassActive::Rage => (mods.martial.rage_status(content).into_iter())
             .flat_map(|s| [Some(s), content.status(s).follows])
             .flatten()
-            .collect(),
-        ClassActive::VeteransWind => mods
-            .martial
-            .veterans_wind
-            .map(|w| w.cooldown)
-            .into_iter()
             .collect(),
         // Volley costs Focus, Stunning strike and Quivering
         // palm Ki, and the smites and Lay on hands Zeal instead

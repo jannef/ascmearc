@@ -15,7 +15,7 @@ abilities = [
     { level = 1, talent = "pack_mule" },
     { level = 12, talent = "stubborn" },
     { level = 18, talent = "big_hands" },
-    { level = 32, talent = "second_wind" },
+    { level = 32, talent = "vigour" },
     { level = 40, talent = "salt_of_the_earth" },
     { level = 60, talent = "unlikely_hero" },
 ]

@@ -39,7 +39,7 @@ pub enum ActionKind {
     Step,
     Wait,
     /// Holding back for one's own sake in a fight: a fighting ability that strikes no foe (Shield
-    /// wall, Veteran's wind, Second wind, Step of the wind, Stillness). Raging blocks it.
+    /// wall, Vigour, Step of the wind, Stillness). Raging blocks it.
     HoldBack,
     OpenDoor,
     CloseDoor,

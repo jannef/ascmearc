@@ -142,11 +142,9 @@ fn a_level_brings_its_abilities_and_says_so() {
     assert_eq!(class_rows(&w), ["Weapon drill", "Charge"]);
     reach(&mut w, 6);
     assert!(said(&w).contains(&"You gain Shield line.".to_string()));
-    assert_eq!(class_rows(&w), ["Weapon drill", "Charge", "Shield line"]);
-    reach(&mut w, 12);
     assert_eq!(
         class_rows(&w),
-        ["Weapon drill", "Charge", "Shield line", "Veteran's wind"]
+        ["Weapon drill", "Charge", "Shield line", "Vigour"]
     );
     // A restored world has them too.
     let restored = World::from_state(w.content().clone(), w.state().clone()).expect("restored");
@@ -218,28 +216,6 @@ fn armour_drill_raises_both_armour_skills_to_its_value() {
         let skill = table.id(id).expect(id);
         assert_eq!(w.state.player().weapon_skills.value(skill), to, "{id}");
     }
-}
-
-#[test]
-fn veterans_wind_heals_by_the_level_then_winds() {
-    let mut w = world("warrior");
-    run(&mut w, "use:veterans_wind");
-    assert_eq!(last(&w), "You have no such ability.");
-    reach(&mut w, 12);
-    assert_eq!(own(&w, ClassActive::VeteransWind), Some(None));
-    w.player_mut().hp = 1;
-    let turn = w.state.turn;
-    run(&mut w, "use:veterans_wind");
-    assert_eq!(w.state.player().hp, 13, "12 at level 12 (at least 10)");
-    assert_eq!(w.state.turn, turn + 1);
-    let winded = status(&w, "winded");
-    assert_eq!(
-        own(&w, ClassActive::VeteransWind),
-        Some(Some(Unavailable::While(winded)))
-    );
-    run(&mut w, "use:veterans_wind");
-    assert_eq!(last(&w), "You are still winded.");
-    assert_eq!(w.state.turn, turn + 1, "refused: no time");
 }
 
 /// The player's effective Strength.

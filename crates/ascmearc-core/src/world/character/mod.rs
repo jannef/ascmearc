@@ -19,7 +19,6 @@ mod profane;
 mod profane_taken;
 mod racial;
 pub(in crate::world) mod resource;
-mod second_wind;
 mod sign_picks;
 pub(in crate::world) mod skill_roll;
 pub(in crate::world) mod stars;
@@ -27,6 +26,7 @@ pub(in crate::world) mod stat_deeds;
 pub(in crate::world) mod stat_training;
 pub(in crate::world) mod talent;
 mod train;
+mod vigour;
 cfg_if! {
     if #[cfg(test)] {
         mod alignment_tests;

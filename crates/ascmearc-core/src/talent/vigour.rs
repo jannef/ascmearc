@@ -5,7 +5,7 @@
 //! and its arm in [`VigourMods::add`] here, its wiki text in `xtask/src/wiki/talents/vigour.rs`,
 //! and its one read.
 
-use super::{SecondWind, per_levels_at};
+use super::{Vigour, per_levels_at};
 use crate::content::{Content, DamageTypeId, StatusId};
 use crate::dice::Dice;
 use crate::stats::{PerStat, Stat};
@@ -28,10 +28,10 @@ pub enum VigourEffect {
     HealingPercent { value: i32 },
     /// Resting heals this percent faster on top of resting's own pace (Fast healer).
     RestingPercent { value: i32 },
-    /// The active Second wind: `per_level` hit points per character level back at once, at
+    /// The active Vigour: `per_level` hit points per character level back at once, at
     /// least `at_least`, then the `cooldown` status (an id in `data/status/`), while which
     /// it cannot be used again.
-    SecondWind {
+    Vigour {
         per_level: u8,
         at_least: i32,
         cooldown: String,
@@ -134,11 +134,11 @@ impl VigourEffect {
         "resting_percent",
         "rise_from_ashes",
         "second_rising",
-        "second_wind",
         "starving_heals",
         "stat",
         "status_eases",
         "status_lasts",
+        "vigour",
         "wound_more",
     ];
 }
@@ -157,8 +157,8 @@ pub struct VigourMods {
     pub healing_percent: i32,
     /// Percent faster resting heals, on top of resting's own pace.
     pub resting_percent: i32,
-    /// The active Second wind, if it has it.
-    pub second_wind: Option<SecondWind>,
+    /// The active Vigour, if it has it.
+    pub vigour: Option<Vigour>,
     /// Statuses that ease faster, by the percent: `(status, percent)`, one entry per effect.
     pub status_eases: Vec<(StatusId, i32)>,
     /// Statuses that last longer, by the percent: `(status, percent)`, one entry per effect.
@@ -220,13 +220,13 @@ impl VigourMods {
             VigourEffect::Stat { stat, value } => self.stats[stat] += value,
             VigourEffect::HealingPercent { value } => self.healing_percent += value,
             VigourEffect::RestingPercent { value } => self.resting_percent += value,
-            VigourEffect::SecondWind {
+            VigourEffect::Vigour {
                 per_level,
                 at_least,
                 cooldown,
             } => {
                 if let Some(cooldown) = content.status_id(&cooldown) {
-                    self.second_wind = Some(SecondWind {
+                    self.vigour = Some(Vigour {
                         per_level,
                         at_least,
                         cooldown,

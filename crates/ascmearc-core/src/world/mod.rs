@@ -1711,7 +1711,7 @@ impl World {
             Action::Salvage { item } => return self.start_salvage(*item),
             Action::Rig { rig, dir } => return self.start_rig(rig, *dir),
             Action::Give { item, ally } => return self.give_collar(*item, *ally),
-            Action::UseTalent(TalentActive::SecondWind) => return self.second_wind(events),
+            Action::UseTalent(TalentActive::Vigour) => return self.vigour(events),
             Action::UseTalent(TalentActive::BloodMagic) => return self.blood_magic(),
             Action::UseTalent(TalentActive::Fade) => return self.fade_from_sight(events),
             Action::Use(active, dir) => return self.use_class(*active, *dir, events),

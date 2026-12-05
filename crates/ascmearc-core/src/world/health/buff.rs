@@ -55,7 +55,7 @@ impl World {
             Action::RunToStairs(_) => ActionKind::Step,
             // Fading from sight is a casting, as the duergar monsters' is (Silenced stops it).
             Action::UseTalent(TalentActive::Fade) => ActionKind::Cast,
-            Action::UseTalent(TalentActive::SecondWind) => ActionKind::HoldBack,
+            Action::UseTalent(TalentActive::Vigour) => ActionKind::HoldBack,
             Action::Rest(_) | Action::UseTalent(_) => ActionKind::Wait,
             Action::Open(_) => ActionKind::OpenDoor,
             Action::Close(_) => ActionKind::CloseDoor,

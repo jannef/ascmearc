@@ -57,7 +57,7 @@ its levels come (see [Classes](classes.md#levels)); you never pick them. If your
 already learned, it is not given again, and that level gives you a talent pick in its place. Some are
 talents anyone may pick (the [aristocrat](class-aristocrat.md)'s
 [Riposte](talents-body.md#talent-riposte), the [commoner](class-commoner.md)'s
-[Second wind](talents-body.md#talent-second-wind)).
+[Vigour](talents-body.md#talent-vigour)).
 
 ## Choices and prerequisites
 
@@ -110,7 +110,7 @@ exactly. Most talents
 simply change a rule for good. Where a talent scales ("one hit point per four levels"), what it gave
 earlier grows as you level: a talent taken at level 3 still matters at level 50.
 
-An **active** talent ([Second wind](talents-body.md#talent-second-wind)) is something you do. It appears
+An **active** talent ([Vigour](talents-body.md#talent-vigour)) is something you do. It appears
 in the [abilities menu](abilities.md) under Talents. After use it leaves a status
 ([Winded](status-list.md#status-winded)) during which it cannot be used again.
 [Blood magic](talents-mind.md#talent-blood-magic) is active too, with no waiting time: it costs

@@ -33,7 +33,7 @@ cannot_bring_yourself_to_hold_back = { text = "Et saa itseäsi pidättäytymää
 cannot_fade_while = { text = "Et voi kadota näkyvistä, kun olet {status:nom}.", of = "7de23e" }
 # `reason`: why the ability cannot be used, in words.
 cannot_reason = { text = "Et voi: {reason:bare}.", of = "a58460" }
-catch_second_wind = { text = "Saat uutta puhtia.", of = "cd5bda" }
+catch_vigour = { text = "Uusi tarmo täyttää sinut.", of = "285130" }
 # `who`: the creature the player's grip caught.
 caught_in_grip = { text = "{who:Nom} jää otteeseesi.", of = "1cf7a4" }
 choose_talent_first = { text = "Sinun on ensin valittava kyky.", of = "0f436c" }
@@ -89,12 +89,12 @@ no_one_to_stare_at = { text = "Et näe siellä ketään, jota tuijottaa.", of = 
 no_profane_gift = { text = "Epäpyhää lahjaa `{id:bare}` ei ole.", of = "68f33a" }
 # A dev action's.
 no_resource = { text = "Voimavaraa `{id:bare}` ei ole.", of = "1d254f" }
-no_second_wind = { text = "Sinusta ei löydy enää uutta puhtia.", of = "08fc46" }
 no_skill = { text = "Taitoa `{id:bare}` ei ole.", of = "6516a8" }
 no_skill_rolls = { text = "Sinulla ei ole taitoheittoja käytettävänä.", of = "02bf52" }
 no_such_gift = { text = "Sinulla ei ole sellaista lahjaa.", of = "538d5f" }
 no_talent = { text = "Kykyä `{id:bare}` ei ole.", of = "8257a6" }
 no_talent_to_choose = { text = "Sinulla ei ole nyt kykyä valittavana.", of = "67b18d" }
+no_vigour = { text = "Sinulla ei ole tarmoa, josta ammentaa.", of = "e2d88e" }
 no_way_to_fade = { text = "Sinulla ei ole keinoa kadota näkyvistä.", of = "e14c7e" }
 # `skill`: the skill.
 not_trained_in = { text = "Et ole harjoitellut {skill:par}.", of = "5324cf" }
