@@ -7,6 +7,9 @@
 #
 # The stealth probes: arriving beside the watcher unnoticed, % (docs/design/stealth.md §8, a thief
 # without Skulk as its figures are).
+# TODO(#2957): that PR restates §8's targets for moderate Dexterity growth (Dexterity +1, +2, +8
+# at the three columns); when it merges, give the thief that Dexterity in `stealth.rs` and move
+# these ranges to the restated targets.
 
 [stealth_dark_goblin_l1]
 range = [25, 55]

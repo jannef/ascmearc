@@ -43,7 +43,9 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
   it unnoticed. The rows are §8's situations (dark, busy, dim, lit, hooded and open lantern, a
   kobold's torch, a skeleton), each at §8's three columns (the level-1 thief as rolled, Stealth
   100, Stealth 200), and the lit room with three gear kits (mid, late, and the item-level-40
-  ceiling). The thief has no Skulk, as §8's figures don't, so §8's targets are the ranges.
+  ceiling). In the busy row a goblin on the player's side fights the watcher, both with hit
+  points past any blow, so it holds the watcher's attention and neither dies. The thief has no
+  Skulk, as §8's figures don't, so §8's targets are the ranges.
 - **Fights** (`fight.rs`): a kobold against a giant rat of the arena's pack (the player walled
   off), a level-5 warrior against an orc warrior, and a level-1 ranger shooting at a goblin
   coming from 8 cells: who wins, and the turns a win takes.

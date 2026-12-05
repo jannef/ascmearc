@@ -25,6 +25,10 @@ use std::sync::Arc;
 /// Where the watcher stands: 8 cells east of the thief.
 const POST: Pos = Pos::new(START.x + 8, START.y);
 
+/// The busy row's watcher and helper's hit points: far past any blow of the fight between them,
+/// so the helper holds the watcher's attention and neither dies of it.
+const UNHURT: i32 = 1_000_000;
+
 /// A situation of §8.
 #[derive(Clone, Copy)]
 struct Row {
@@ -179,6 +183,11 @@ fn approach(content: &Arc<Content>, row: Row, kit: Kit, seed: u64) -> Option<f64
         actors.get_mut(&watcher).expect("the watcher").mind.post = Some(POST);
         if let Some(side) = side.and_then(|id| actors.get_mut(&id)) {
             side.faction_override = c.factions().id("player");
+            side.hp = UNHURT;
+        }
+        if side.is_some() {
+            // The two keep each other busy and neither dies of it, as §8's busy watcher.
+            actors.get_mut(&watcher).expect("the watcher").hp = UNHURT;
         }
         let me = actors.get_mut(&player).expect("the player");
         equip_kit(&c, me, kit);
