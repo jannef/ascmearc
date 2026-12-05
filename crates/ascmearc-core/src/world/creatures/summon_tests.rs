@@ -318,41 +318,30 @@ fn summoning_is_deterministic() {
 
 /// The shipped summoners, in the showcase's summoning hall: the goblin wizard calls forth its
 /// kind, and a kill of what it called pays experience.
-#[test]
-fn the_goblin_wizard_calls_forth_goblins_that_pay_when_killed() {
-    let content = builtin();
-    let mut w = World::new(content, "summoners", None).expect("the summoning hall");
-    run(&mut w, "move:W*13 move:NW open:N wait");
+/// The summoning hall with its goblin wizard having summoned once, put to it directly; the
+/// wizard.
+fn the_wizard_summoned() -> (World, ActorId) {
+    let mut w = World::new(builtin(), "summoners", None).expect("the summoning hall");
     let wizard = first_of(&w, "goblin_wizard").id;
+    w.creature_summons(wizard, &mut Vec::new());
+    (w, wizard)
+}
+
+#[test]
+fn the_goblin_wizard_calls_forth_goblins() {
+    let (w, wizard) = the_wizard_summoned();
     let came = summoned_by(&w, wizard);
-    assert!(!came.is_empty(), "it summoned");
     let goblins = w.content().factions().id("goblins");
-    assert!(came.iter().all(|a| a.faction(w.content()) == goblins));
-    // One of them, set down beside the player, frail and stripped of its gear (deeper gear is
-    // often finer, #1436, and a blow that glances off leaves it to the wizard's spark): struck
-    // until it dies.
-    let victim = came[0].id;
-    let player = w.player_pos();
-    let beside = Pos::new(player.x + 1, player.y);
-    if let Some(a) = w.state.actors.get_mut(&victim) {
-        a.pos = beside;
-        a.hp = 1;
-        a.inventory.clear();
-        a.equipment = Default::default();
-    }
-    let xp = w.state.experience;
-    for _ in 0..50 {
-        if !w.state.actors.contains_key(&victim) {
-            break;
-        }
-        if let Some(a) = w.state.actors.get_mut(&victim) {
-            a.pos = beside;
-            a.hp = 1;
-        }
-        run(&mut w, "move:E");
-    }
-    assert!(!w.state.actors.contains_key(&victim), "it died");
-    assert!(w.state.experience > xp, "its kill paid");
+    assert!(!came.is_empty() && came.iter().all(|a| a.faction(w.content()) == goblins));
+}
+
+#[test]
+fn a_summoned_goblin_the_player_kills_pays_its_experience() {
+    let (mut w, wizard) = the_wizard_summoned();
+    let victim = summoned_by(&w, wizard)[0].id;
+    let (player, now, xp) = (w.state.player, w.state.time, w.state.experience);
+    w.dies(victim, Some(player), None, now, &mut Vec::new());
+    assert!(w.state.experience > xp);
 }
 
 /// Creatures that came (`summon.rs::counted_arg`) read as the strings did, their verb agreeing

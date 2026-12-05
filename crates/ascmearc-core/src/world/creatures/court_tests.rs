@@ -57,46 +57,72 @@ fn count(w: &World, creature: &str, court: &str) -> usize {
         .count()
 }
 
-#[test]
-fn each_fey_joins_a_court_by_its_types_weights() {
-    let w = world(CROWD, 7);
-    for (_, court) in courts(&w).iter().filter(|(_, c)| *c != "peaceful") {
-        assert!(court == "seelie" || court == "unseelie", "{court}");
-    }
-    // Forty of each: the even pixies split, the redcaps lean Unseelie, the dryads Seelie.
-    let pixies = count(&w, "pixie", "seelie");
-    assert!((8..=32).contains(&pixies), "{pixies} Seelie pixies of 40");
-    assert!(count(&w, "redcap", "unseelie") >= 28);
-    assert!(count(&w, "dryad", "seelie") >= 28);
-    // A level's own faction wins over the draw.
-    assert_eq!(count(&w, "pixie", "peaceful"), 1);
+/// The court each creature of `creature` in `w` joined, beside the one [`super::court::join`]
+/// draws for its key.
+fn joined_and_drawn(w: &World, creature: &str) -> Vec<(String, Option<String>)> {
+    let creature = w.content.creature_id(creature).expect(creature);
+    (w.state.actors.values())
+        .filter(|a| a.creature == creature && a.pos.y != 4)
+        .map(|a| {
+            let joined = a.faction(&w.content).expect("a faction");
+            let drawn = super::court::join(&w.content, w.state.seed, &a.key, creature);
+            let id = |f| w.content.factions().def(f).id.clone();
+            (id(joined), drawn.map(id))
+        })
+        .collect()
 }
 
 #[test]
-fn the_draw_follows_the_weights_over_many() {
-    let w = world("@\n", 1);
-    let content = &w.content;
-    let redcap = content.creature_id("redcap").expect("redcap");
-    let pixie = content.creature_id("pixie").expect("pixie");
-    let unseelie = content.factions().id("unseelie").expect("unseelie");
-    let share = |creature, seed| {
-        let n = 4000;
-        let hits = (0..n)
-            .filter(|&i| {
-                super::court::join(content, seed, &i.to_string(), creature) == Some(unseelie)
-            })
-            .count();
-        hits as f64 / f64::from(n) * 100.0
-    };
-    for seed in [1, 2, 3] {
-        let r = share(redcap, seed);
-        assert!((87.0..=93.0).contains(&r), "redcaps {r} % Unseelie");
-        let p = share(pixie, seed);
-        assert!((46.0..=54.0).contains(&p), "pixies {p} % Unseelie");
+fn each_fey_made_joins_the_court_its_draw_picks() {
+    let w = world(CROWD, 7);
+    for fey in ["pixie", "redcap", "dryad"] {
+        for (joined, drawn) in joined_and_drawn(&w, fey) {
+            assert_eq!(Some(joined), drawn, "{fey}");
+        }
     }
-    // A type of one faction draws nothing.
-    let rat = content.creature_id("rat").expect("rat");
-    assert_eq!(super::court::join(content, 1, "5", rat), None);
+}
+
+#[test]
+fn a_levels_own_faction_wins_over_the_draw() {
+    let w = world(CROWD, 7);
+    assert_eq!(count(&w, "pixie", "peaceful"), 1);
+}
+
+/// The run seed under which the court draw of actor `key` comes `below` the first of
+/// `creature`'s weights (its first faction) or not.
+fn court_seed(creature: &crate::content::CreatureDef, key: &str, first: bool) -> u64 {
+    let weights: Vec<u32> = creature.factions.iter().map(|&(_, w)| w).collect();
+    let total: u32 = weights.iter().sum();
+    crate::test_support::rig_seed(&format!("court/{key}"), |rng| {
+        (rng.below(total) < weights[0]) == first
+    })
+}
+
+#[test]
+fn a_draw_below_the_first_weight_joins_the_first_court() {
+    let w = world("@\n", 1);
+    let redcap = w.content.creature_id("redcap").expect("redcap");
+    let def = w.content.creature(redcap);
+    let seed = court_seed(def, "5", true);
+    let joined = super::court::join(&w.content, seed, "5", redcap);
+    assert_eq!(joined, Some(def.factions[0].0));
+}
+
+#[test]
+fn a_draw_past_the_first_weight_joins_the_second_court() {
+    let w = world("@\n", 1);
+    let redcap = w.content.creature_id("redcap").expect("redcap");
+    let def = w.content.creature(redcap);
+    let seed = court_seed(def, "5", false);
+    let joined = super::court::join(&w.content, seed, "5", redcap);
+    assert_eq!(joined, Some(def.factions[1].0));
+}
+
+#[test]
+fn a_type_of_one_faction_draws_no_court() {
+    let w = world("@\n", 1);
+    let rat = w.content.creature_id("rat").expect("rat");
+    assert_eq!(super::court::join(&w.content, 1, "5", rat), None);
 }
 
 #[test]

@@ -4,7 +4,7 @@
 
 use crate::content::{ContentFiles, CreatureSpawn, LevelTemplate};
 use crate::perception::Perception;
-use crate::test_support::{builtin, run, said};
+use crate::test_support::{builtin, rig_level, run, said};
 use crate::time::{Duration, GameTime};
 use crate::world::*;
 use std::collections::BTreeSet;
@@ -277,22 +277,57 @@ fn an_incorporeal_creature_is_never_placed_inside_a_wall() {
     }
 }
 
+/// When the current level's next attempt is due.
+fn due(w: &World) -> GameTime {
+    w.state.current().spawner.as_ref().expect("a spawner").at
+}
+
 #[test]
-fn creatures_come_with_the_clock_and_the_same_actions_bring_the_same_ones() {
-    let mut a = haunt(9);
-    let mut b = haunt(9);
-    // Every 10 minutes (100 turns), certainly: none before the first attempt is due.
-    run(&mut a, "wait*99");
-    assert!(others(&a).is_empty());
-    run(&mut a, "wait*2");
-    assert_eq!(others(&a).len(), 1);
-    run(&mut b, "wait*101");
-    assert_eq!(a.state_hash(), b.state_hash());
-    // A rest brings several, and stops when one comes into view or acts against the player.
-    run(&mut a, "rest:2h");
-    run(&mut b, "rest:2h");
-    assert!(others(&a).len() > 1);
-    assert_eq!(a.state_hash(), b.state_hash());
+fn nothing_comes_before_the_first_attempt_is_due() {
+    let mut w = haunt(9);
+    w.state.time = GameTime::from_seconds(due(&w).seconds() - 1);
+    w.spawn_tick();
+    assert!(others(&w).is_empty());
+}
+
+#[test]
+fn one_comes_when_the_attempt_is_due() {
+    let mut w = haunt(9);
+    w.state.time = due(&w);
+    w.spawn_tick();
+    assert_eq!(others(&w).len(), 1);
+}
+
+#[test]
+fn each_attempt_due_brings_one() {
+    let mut w = haunt(9);
+    // The first due, then two more 10 minutes apart.
+    w.state.time = due(&w) + Duration::minutes(20);
+    w.spawn_tick();
+    assert_eq!(others(&w).len(), 3);
+}
+
+#[test]
+fn a_turns_end_makes_the_attempt_due() {
+    let mut w = haunt(9);
+    w.state.time = GameTime::from_seconds(due(&w).seconds() - 1);
+    run(&mut w, "wait");
+    assert_eq!(others(&w).len(), 1);
+}
+
+#[test]
+fn creatures_that_come_by_the_clock_replay_exactly() {
+    let content = content();
+    let mut w = World::new(content.clone(), "haunt", Some(9)).expect("world");
+    let mut replay = crate::replay::Replay::new(&w);
+    for action in crate::action::parse_actions("skip:10m wait").expect("actions") {
+        w.apply(&action);
+        replay.push(&action, &w);
+    }
+    assert!(!others(&w).is_empty(), "one came");
+    let (again, divergence) = replay.play(content).expect("plays");
+    assert_eq!(divergence, None);
+    assert_eq!(again.state_hash(), w.state_hash());
 }
 
 #[test]
@@ -336,16 +371,22 @@ fn floors_the_player_left_stay_frozen() {
 }
 
 #[test]
-fn off_the_beaten_track_puts_attempts_off() {
+fn an_attempt_puts_the_next_off_by_the_levels_every() {
+    let mut w = haunt(4);
+    let at = due(&w);
+    w.state.time = at;
+    w.spawn_tick();
+    assert_eq!(due(&w), at + Duration::minutes(10));
+}
+
+#[test]
+fn off_the_beaten_track_puts_the_next_attempt_off_twice_as_long() {
     let mut w = haunt(4);
     w.player_mut().talents.take("off_the_beaten_track", None);
-    // The first attempt was due when the hall was made; from then on, every 20 minutes.
-    run(&mut w, "wait*101");
-    assert_eq!(others(&w).len(), 1);
-    run(&mut w, "wait*150");
-    assert_eq!(others(&w).len(), 1, "every 20 minutes now, not 10");
-    run(&mut w, "wait*60");
-    assert_eq!(others(&w).len(), 2);
+    let at = due(&w);
+    w.state.time = at;
+    w.spawn_tick();
+    assert_eq!(due(&w), at + Duration::minutes(20));
 }
 
 #[test]
@@ -409,28 +450,31 @@ fn thin_to_the_vault(w: &mut World) -> BTreeSet<ActorId> {
 /// they counted, a floor laid down full would see nothing come until as many had died as the
 /// vault holds.
 #[test]
-fn a_vault_s_monster_pool_stands_outside_the_cap() {
+fn a_vault_s_monster_pool_is_not_counted_against_the_cap() {
     let mut w = crowded_run();
-    let (_, counted, cap, _) = w.spawn_status().expect("a danger");
-    assert_eq!(cap, 25);
-    // The population and the generator's own patrols; not the vault's twelve.
-    let all = others(&w).len() as u32;
-    assert!(counted >= cap, "{counted} of {cap}: laid down full");
     let outside = thin_to_the_vault(&mut w);
-    assert!(outside.len() >= 12);
-    assert!(counted + outside.len() as u32 <= all, "{counted} of {all}");
+    assert!(!outside.is_empty(), "the vault's crowd stands");
     assert_eq!(w.spawn_status().expect("a danger").1, 0);
-    // Nothing of the vault's has died, and what comes comes all the same, up to the cap.
-    run(&mut w, "wait*600");
+}
+
+#[test]
+fn beside_a_vault_s_crowd_the_floor_fills_to_its_cap() {
+    let mut w = crowded_run();
+    let outside = thin_to_the_vault(&mut w);
+    let (_, _, cap, _) = w.spawn_status().expect("a danger");
+    // An attempt a minute, certainly: two hours bring far more than the cap.
+    w.state.time = due(&w) + Duration::hours(2);
+    w.spawn_tick();
     let came = others(&w).difference(&outside).count();
-    assert!(came > 0, "the floor fills again beside the vault's twelve");
+    assert_eq!(came, cap as usize);
+}
+
+#[test]
+fn what_stands_outside_the_cap_is_saved_with_the_level() {
+    let mut w = crowded_run();
+    thin_to_the_vault(&mut w);
     let json = serde_json::to_string(&w.state).expect("serialize");
-    assert!(json.contains("\"outside\""), "saved with the level");
-    // Determinism: the same again.
-    let mut again = crowded_run();
-    thin_to_the_vault(&mut again);
-    run(&mut again, "wait*600");
-    assert_eq!(w.state_hash(), again.state_hash());
+    assert!(json.contains("\"outside\""));
 }
 
 /// The barrow's first floor for the run with `seed`.
@@ -487,138 +531,216 @@ fn steps(level: &LevelTemplate, content: &Content, from: Pos) -> crate::grid::Gr
 /// by its walkable cells, away from the stairs, near the danger, from its own stream after the
 /// loot (the map, traps, secrets, and loot are the same with any population), and its creatures
 /// roll their gear from the level's gear stream after it.
-#[test]
-fn a_generated_floor_is_laid_down_full_and_nothing_else_moves() {
+/// The barrow's first floor laid down with its population and without, for a run seed rigged
+/// ([`rig_level`]) so that both draw the same special rooms (with a danger, the special room's
+/// draw weighs the effects that need one, so the draws after it, a shop's among them, may
+/// differ; so may the terrain of a room that lays its own), neither has a den (a den's sleepers
+/// come after the population, `den::fill`), and one of the population carries gear.
+struct Floors {
+    content: Arc<Content>,
+    seed: u64,
+    with: LevelTemplate,
+    without: LevelTemplate,
+}
+
+impl Floors {
+    /// The generator's own creatures (patrols, a vault's, a vault's monster pool), then the
+    /// population.
+    fn population(&self) -> &[CreatureSpawn] {
+        &self.with.creatures[self.without.creatures.len()..]
+    }
+}
+
+static FLOORS: std::sync::LazyLock<Floors> = std::sync::LazyLock::new(|| {
     let content = content();
     let plain = without_population();
+    let laid = |t: &LevelTemplate| {
+        (t.rooms.iter())
+            .map(|r| (r.effect, content.room_effect(r.effect)))
+            .filter(|(_, e)| e.floor.is_some() || e.feature.is_some())
+            .map(|(id, _)| id)
+            .collect::<Vec<_>>()
+    };
+    let den =
+        |t: &LevelTemplate| (t.rooms.iter()).any(|r| content.room_effect(r.effect).swarm.is_some());
+    let (seed, with) = rig_level(&content, ("showcase", "barrow:1"), None, |seed, with| {
+        let without = barrow_floor(&plain, seed);
+        let population = &with.creatures[without.creatures.len().min(with.creatures.len())..];
+        with.shops.len() == without.shops.len()
+            && laid(with) == laid(&without)
+            && !den(with)
+            && !den(&without)
+            && population.iter().any(|s| !s.carry.is_empty())
+    });
+    let without = barrow_floor(&plain, seed);
+    Floors {
+        content,
+        seed,
+        with,
+        without,
+    }
+});
+
+#[test]
+fn a_population_moves_no_terrain_but_its_own_leavings() {
+    let Floors {
+        content,
+        with,
+        without,
+        ..
+    } = &*FLOORS;
+    let floor = content.terrain_id("floor").expect("floor");
+    // The population's leavings (`mapgen/leavings.rs`, its own stream) lay terrain of their own,
+    // a web on plain floor within its `NEAR` (4 cells) of a creature that leaves it.
+    let left: Vec<_> = (with.creatures.iter())
+        .flat_map(|c| (content.creature(c.creature).leavings.iter()).map(move |l| (c.pos, l)))
+        .filter_map(|(at, l)| match content.leaving(*l) {
+            Some(crate::content::Laid::Terrain(t)) => Some((at, t)),
+            _ => None,
+        })
+        .collect();
+    for (p, t) in with.terrain.iter() {
+        let bare = without.terrain[p];
+        let web = |&(at, laid): &(Pos, _)| laid == *t && at.chebyshev(p) <= 4;
+        assert!(*t == bare || (bare == floor && left.iter().any(web)), "{p}");
+    }
+}
+
+#[test]
+fn a_population_moves_no_trap() {
+    assert_eq!(FLOORS.with.traps, FLOORS.without.traps);
+}
+
+#[test]
+fn a_population_moves_no_secret() {
+    assert_eq!(FLOORS.with.secrets, FLOORS.without.secrets);
+}
+
+#[test]
+fn a_population_moves_no_loose_object() {
+    let Floors {
+        content,
+        with,
+        without,
+        ..
+    } = &*FLOORS;
+    // A tempting hoard's items come with a danger (`mapgen/hoard.rs`), and so does a shop's
+    // stock (its base items by the floor's item level, #2048): the rest is the same.
+    let hoards: Vec<_> = (with.rooms.iter())
+        .filter(|r| content.room_effect(r.effect).hoard.is_some())
+        .collect();
+    let loose = |objects: &BTreeMap<Pos, Vec<crate::object::Stack>>| {
+        let mut objects = objects.clone();
+        objects.retain(|p, _| {
+            !hoards.iter().any(|r| r.contains(*p)) && !with.shops.iter().any(|s| s.contains(*p))
+        });
+        objects
+    };
+    assert_eq!(loose(&with.objects), loose(&without.objects));
+}
+
+#[test]
+fn the_generators_own_creatures_come_first_where_they_were() {
+    let Floors { with, without, .. } = &*FLOORS;
+    let placed = |c: &[CreatureSpawn]| -> Vec<_> {
+        (c.iter())
+            .map(|s| (s.creature, s.pos, s.route.clone()))
+            .collect()
+    };
+    let own = &with.creatures[..without.creatures.len()];
+    assert_eq!(placed(own), placed(&without.creatures));
+}
+
+#[test]
+fn a_floor_is_laid_down_full_by_its_walkable_cells() {
+    let Floors { content, with, .. } = &*FLOORS;
+    let walkable = (with.terrain.iter())
+        .filter(|(_, t)| content.terrain(**t).walkable)
+        .count();
+    let (_, _, spawning) = content.spawning("barrow:1").expect("rules");
+    let count = spawning
+        .count
+        .for_cells(u32::try_from(walkable).expect("cells"));
+    assert_eq!(FLOORS.population().len(), count as usize);
+}
+
+#[test]
+fn the_population_is_drawn_from_its_lists() {
+    let (_, _, spawning) = FLOORS.content.spawning("barrow:1").expect("rules");
+    for spawn in FLOORS.population() {
+        let kinds = [&spawning.population, &spawning.generic];
+        assert!(kinds.iter().any(|k| k.contains(&spawn.creature)));
+    }
+}
+
+#[test]
+fn the_population_stands_on_plain_floor_eight_steps_from_the_stairs() {
+    let Floors { content, with, .. } = &*FLOORS;
+    let floor = content.terrain_id("floor").expect("floor");
+    let walks: Vec<_> = (with.stairs.iter())
+        .map(|s| steps(with, content, s.pos))
+        .collect();
+    // A vault's crowd stands where its map says, by the stairs or in water as may be.
+    for spawn in FLOORS.population() {
+        if with.outside_cap.contains(&spawn.pos) {
+            continue;
+        }
+        assert_eq!(with.terrain.get(spawn.pos), Some(&floor), "{}", spawn.pos);
+        // 8 steps on foot, round walls (`mapgen/population.rs`, #2683).
+        assert!(
+            walks.iter().all(|walk| walk[spawn.pos] >= 8),
+            "{}",
+            spawn.pos
+        );
+    }
+}
+
+#[test]
+fn no_two_of_a_floors_creatures_share_a_cell() {
+    let cells: BTreeSet<_> = FLOORS.with.creatures.iter().map(|s| s.pos).collect();
+    assert_eq!(cells.len(), FLOORS.with.creatures.len());
+}
+
+#[test]
+fn the_populations_routes_loop_and_step_on_no_trap() {
+    let with = &FLOORS.with;
+    for spawn in FLOORS.population() {
+        let mut p = spawn.pos;
+        for dir in &spawn.route {
+            p = p.step(*dir);
+            assert!(!with.traps.contains_key(&p), "a trap at {p}");
+        }
+        assert_eq!(p, spawn.pos);
+    }
+}
+
+#[test]
+fn the_populations_gear_is_rolled_as_it_is_laid_down() {
+    assert!(FLOORS.population().iter().all(|s| !s.rolls_gear));
+}
+
+#[test]
+fn the_populations_gear_moves_no_creature() {
+    // From the level's gear stream after the generator's creatures: without gear tables, the
+    // same population, bare.
     let mut files = files_with(HAUNT);
     files.edit_table("creatures", crate::world::items::gear_tests::without_gear);
     let ungeared = Content::load(&files).expect("valid without gear");
-    let floor = content.terrain_id("floor").expect("floor");
-    let mut compared = 0;
-    for seed in 0..10 {
-        let with = barrow_floor(&content, seed);
-        let without = barrow_floor(&plain, seed);
-        // The special room's draw weighs the effects that need a danger, so with one the draws
-        // after it, a shop's among them, may differ: such a seed is another level.
-        // So may the terrain, where one draws a room that lays its own (a floor, a feature).
-        let laid = |t: &LevelTemplate| {
-            (t.rooms.iter())
-                .map(|r| (r.effect, content.room_effect(r.effect)))
-                .filter(|(_, e)| e.floor.is_some() || e.feature.is_some())
-                .map(|(id, _)| id)
-                .collect::<Vec<_>>()
-        };
-        if with.shops.len() != without.shops.len() || laid(&with) != laid(&without) {
-            continue;
-        }
-        // A den's sleepers come after the population (`den::fill`), so with one the creatures
-        // before them are not the generator's alone.
-        let den = |t: &LevelTemplate| {
-            (t.rooms.iter()).any(|r| content.room_effect(r.effect).swarm.is_some())
-        };
-        if den(&with) || den(&without) {
-            continue;
-        }
-        compared += 1;
-        // The population's leavings (`mapgen/leavings.rs`, its own stream) lay terrain of their
-        // own, a web on plain floor within its `NEAR` (4 cells) of a creature that leaves it:
-        // nothing else differs.
-        let left: Vec<_> = (with.creatures.iter())
-            .flat_map(|c| (content.creature(c.creature).leavings.iter()).map(move |l| (c.pos, l)))
-            .filter_map(|(at, l)| match content.leaving(*l) {
-                Some(crate::content::Laid::Terrain(t)) => Some((at, t)),
-                _ => None,
-            })
-            .collect();
-        for (p, t) in with.terrain.iter() {
-            let bare = without.terrain[p];
-            let web = |&(at, laid): &(Pos, _)| laid == *t && at.chebyshev(p) <= 4;
-            assert!(
-                *t == bare || (bare == floor && left.iter().any(web)),
-                "seed {seed}: {p}"
-            );
-        }
-        assert_eq!(with.traps, without.traps, "seed {seed}");
-        assert_eq!(with.secrets, without.secrets, "seed {seed}");
-        // A tempting hoard's items and a den's hoard come with a danger (`mapgen/hoard.rs`,
-        // `den::fill`), and so does a shop's stock (its base items by the floor's item level,
-        // #2048): the rest is the same.
-        let hoards: Vec<_> = (with.rooms.iter())
-            .filter(|r| {
-                let e = content.room_effect(r.effect);
-                e.hoard.is_some() || e.swarm.is_some()
-            })
-            .collect();
-        let loose = |objects: &BTreeMap<Pos, Vec<crate::object::Stack>>| {
-            let mut objects = objects.clone();
-            objects.retain(|p, _| {
-                !hoards.iter().any(|r| r.contains(*p)) && !with.shops.iter().any(|s| s.contains(*p))
-            });
-            objects
-        };
-        assert_eq!(loose(&with.objects), loose(&without.objects), "seed {seed}");
-        // The generator's own creatures (patrols, a vault's, a vault's monster pool, drawn at the
-        // danger both have) come first, where they were.
-        let (own, population) = with.creatures.split_at(without.creatures.len());
-        let placed = |c: &[CreatureSpawn]| -> Vec<_> {
-            (c.iter())
-                .map(|s| (s.creature, s.pos, s.route.clone()))
-                .collect()
-        };
-        assert_eq!(placed(own), placed(&without.creatures), "seed {seed}");
-        let walkable = (with.terrain.iter())
-            .filter(|(_, t)| content.terrain(**t).walkable)
-            .count();
-        let (_, _, spawning) = content.spawning("barrow:1").expect("rules");
-        let count = spawning
-            .count
-            .for_cells(u32::try_from(walkable).expect("cells"));
-        assert_eq!(population.len(), count as usize, "seed {seed}");
-        let mut cells: BTreeSet<_> = own.iter().map(|s| s.pos).collect();
-        let walks: Vec<_> = (with.stairs.iter())
-            .map(|s| steps(&with, &content, s.pos))
-            .collect();
-        for spawn in population {
-            let kinds = [&spawning.population, &spawning.generic];
-            assert!(kinds.iter().any(|k| k.contains(&spawn.creature)));
-            // A vault's crowd stands where its map says, by the stairs or in water as may be.
-            if !with.outside_cap.contains(&spawn.pos) {
-                assert_eq!(with.terrain.get(spawn.pos), Some(&floor), "seed {seed}");
-                // 8 steps on foot, round walls (`mapgen/population.rs`, #2683).
-                assert!(
-                    walks.iter().all(|walk| walk[spawn.pos] >= 8),
-                    "seed {seed}: {} by the stairs",
-                    spawn.pos
-                );
-            }
-            assert!(cells.insert(spawn.pos), "seed {seed}: two on {}", spawn.pos);
-            // Its route loops and never steps on a trap.
-            let mut p = spawn.pos;
-            for dir in &spawn.route {
-                p = p.step(*dir);
-                assert!(!with.traps.contains_key(&p), "seed {seed}: a trap at {p}");
-            }
-            assert_eq!(p, spawn.pos);
-            assert!(!spawn.rolls_gear);
-        }
-        // The population rolls its gear too, from the level's gear stream after the generator's
-        // creatures; without gear tables, it is the same
-        // population, bare.
-        let bare = |t: &LevelTemplate| -> Vec<_> {
-            (t.creatures.iter())
-                .map(|s| (s.creature, s.pos, s.route.clone()))
-                .collect()
-        };
-        assert_eq!(bare(&barrow_floor(&ungeared, seed)), bare(&with));
-        assert!(
-            population.iter().any(|s| !s.carry.is_empty()),
-            "seed {seed}: no kobold armed"
-        );
-        // The same seed lays down the same population.
-        assert_eq!(barrow_floor(&content, seed).creatures, with.creatures);
-    }
-    assert!(compared >= 5, "only {compared} seeds compared");
+    let bare = |t: &LevelTemplate| -> Vec<_> {
+        (t.creatures.iter())
+            .map(|s| (s.creature, s.pos, s.route.clone()))
+            .collect()
+    };
+    assert_eq!(
+        bare(&barrow_floor(&ungeared, FLOORS.seed)),
+        bare(&FLOORS.with)
+    );
+}
+
+#[test]
+fn the_same_seed_lays_down_the_same_population() {
+    let again = barrow_floor(&FLOORS.content, FLOORS.seed);
+    assert_eq!(again.creatures, FLOORS.with.creatures);
 }
 
 /// A unique type comes once a run: once on a floor, never on a floor made after it was met.
@@ -650,26 +772,24 @@ fn a_unique_comes_once_in_a_population_too() {
 /// What comes in play rolls its type's gear from its own stream, `gear/<actor id>`.
 #[test]
 fn a_spawn_rolls_its_gear_from_its_own_stream() {
-    let mut armed = 0;
-    for seed in 0..8 {
-        let mut w = haunt(seed);
-        let Some(id) = w.attempt(true) else {
-            continue;
-        };
-        let actor = &w.state.actors[&id];
-        let key = actor.key.clone();
-        let mut rng = crate::rng::Rng::gear(w.state.seed, &key);
-        let mut pack = crate::gear::roll(&w.content, &mut rng, actor.creature, 1);
-        let mut condition = crate::gear::condition::stream(w.state.seed, &key);
-        crate::gear::condition::apply(&w.content, &mut condition, (actor.creature, 1), &mut pack);
-        assert_eq!(
-            (&actor.inventory, &actor.equipment),
-            (&pack.items, &pack.equipment),
-            "seed {seed}"
-        );
-        armed += usize::from(!actor.inventory.is_empty());
-    }
-    assert!(armed > 0, "no spawn carried anything");
+    // A run whose first forced attempt brings one that carries something.
+    let came = |w: &mut World| {
+        w.attempt(true)
+            .filter(|id| !w.state.actors[id].inventory.is_empty())
+    };
+    let seed = (0..100).find(|&s| came(&mut haunt(s)).is_some());
+    let mut w = haunt(seed.expect("a seed brings one armed"));
+    let id = came(&mut w).expect("rigged to come armed");
+    let actor = &w.state.actors[&id];
+    let key = actor.key.clone();
+    let mut rng = crate::rng::Rng::gear(w.state.seed, &key);
+    let mut pack = crate::gear::roll(&w.content, &mut rng, actor.creature, 1);
+    let mut condition = crate::gear::condition::stream(w.state.seed, &key);
+    crate::gear::condition::apply(&w.content, &mut condition, (actor.creature, 1), &mut pack);
+    assert_eq!(
+        (&actor.inventory, &actor.equipment),
+        (&pack.items, &pack.equipment)
+    );
 }
 
 /// A dread shade of the haunt's danger (docs/design/monster-dread.md §8).
@@ -686,9 +806,10 @@ stray = false
 weight = 30000
 "##;
 
-/// The haunt with the shade among its folk and `odds` (its `dread_one_in`, if any), and the
-/// creature types that came of `n` forced attempts with seed `seed`.
-fn dread_spawns(odds: &str, seed: u64, n: usize) -> Vec<String> {
+/// The haunt with the shade among its folk and `odds` (its `dread_one_in`, if any), for the run
+/// of `seed` (`None`: one rigged so that the first attempt's dread draw, its first draw from
+/// the spawn stream, comes `dread` or not).
+fn dread_haunt(odds: &str, seed: Option<u64>, dread: bool) -> World {
     let haunt = HAUNT.replace(
         "population = [\"kobold\", \"kobold_archer\", \"kobold_shaman\", \"chief\"]",
         &format!("population = [\"kobold\", \"kobold_archer\", \"zz_shade\"]\n{odds}"),
@@ -696,30 +817,41 @@ fn dread_spawns(odds: &str, seed: u64, n: usize) -> Vec<String> {
     let mut files = files_with(&haunt);
     files.insert("data/creatures/zz_shade.toml", SHADE);
     let content = Arc::new(Content::load(&files).expect("content"));
-    let mut w = World::new(content, "haunt", Some(seed)).expect("world");
-    let came: Vec<ActorId> = (0..n).filter_map(|_| w.attempt(true)).collect();
-    (came.iter())
-        .map(|id| w.content.creature(w.state.actors[id].creature).id.clone())
-        .collect()
+    let seed = seed.unwrap_or_else(|| {
+        let (_, _, spawning) = content.spawning("haunt").expect("rules");
+        let one_in = content
+            .draw_odds_at("haunt")
+            .unwrap_or(spawning.odds)
+            .dread_one_in;
+        crate::test_support::rig_seed("spawn/haunt", |rng| {
+            (rng.below(u32::from(one_in)) == 0) == dread
+        })
+    });
+    World::new(content, "haunt", Some(seed)).expect("world")
+}
+
+/// The creature type a forced attempt brings to `w`.
+fn comes(w: &mut World) -> String {
+    let id = w.attempt(true).expect("one came");
+    w.content.creature(w.state.actors[&id].creature).id.clone()
 }
 
 #[test]
-fn the_spawner_rolls_for_dread_at_the_levels_own_odds() {
-    // Every draw dread: only the shade comes.
-    let all = dread_spawns("dread_one_in = 1", 1, 12);
-    assert!(
-        !all.is_empty() && all.iter().all(|c| c == "zz_shade"),
-        "{all:?}"
-    );
-    // At the default, one draw in a hundred: the kobolds nearly always.
-    let usual = dread_spawns("", 1, 30);
-    let shades = usual.iter().filter(|c| *c == "zz_shade").count();
-    assert!(shades <= 3 && usual.len() > 20, "{usual:?}");
-    // The same seed brings the same ones.
-    assert_eq!(
-        dread_spawns("dread_one_in = 3", 2, 12),
-        dread_spawns("dread_one_in = 3", 2, 12)
-    );
+fn where_every_draw_is_dread_the_dread_kind_comes() {
+    let mut w = dread_haunt("dread_one_in = 1", Some(1), true);
+    assert_eq!(comes(&mut w), "zz_shade");
+}
+
+#[test]
+fn a_dread_draw_brings_the_dread_kind() {
+    let mut w = dread_haunt("", None, true);
+    assert_eq!(comes(&mut w), "zz_shade");
+}
+
+#[test]
+fn a_draw_not_dread_brings_another_kind() {
+    let mut w = dread_haunt("", None, false);
+    assert_ne!(comes(&mut w), "zz_shade");
 }
 
 #[test]

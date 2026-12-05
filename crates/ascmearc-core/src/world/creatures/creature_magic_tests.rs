@@ -3,7 +3,6 @@
 //! player's (`Mods::worn`: `Actor::max_mana`, `World::mana_rate`), and a
 //! summoner spends from the larger pool. A creature without them is unchanged.
 
-use crate::action::parse_actions;
 use crate::equipment::Equipment;
 use crate::test_support::builtin as content;
 use crate::world::*;
@@ -101,40 +100,58 @@ fn a_creature_wearing_mana_affixes_has_more_mana_sooner() {
     assert!(fast > slow);
 }
 
-#[test]
-fn a_summoner_short_of_mana_summons_with_a_mystic_ring() {
-    let content = content();
-    let summon = content
+/// The goblin wizard's summoning's mana cost.
+fn summoning_cost(content: &Content) -> i32 {
+    content
         .creature(content.creature_id("goblin_wizard").expect("type"))
         .summon
         .as_ref()
         .expect("a summoner")
-        .mana;
-    // Its own pool one short of a summoning's cost.
-    let short = |w: &mut World, id: ActorId| {
-        let me = w.state.actors.get_mut(&id).expect("the wizard");
-        me.mana_base -= me.max_mana(&content) - (summon - 1);
-        me.mana = me.max_mana(&content);
-    };
-    let (mut plain, id) = hall(&content);
-    short(&mut plain, id);
-    let (mut ringed, _) = hall(&content);
-    short(&mut ringed, id);
-    wear(&mut ringed, id, ("gold_ring", "left_ring"), ("mystic", 5));
-    // Made with it on, as its gear would be: it starts with all of the larger pool.
-    let me = ringed.state.actors.get_mut(&id).expect("the wizard");
-    me.mana = me.max_mana(&content);
-    let full = me.mana;
+        .mana
+}
 
-    let walk = "move:W*13 move:NW open:N wait";
-    for w in [&mut plain, &mut ringed] {
-        for action in parse_actions(walk).expect("actions") {
-            w.apply(&action);
-        }
+/// The hall's goblin wizard, its own pool one short of a summoning's cost and full; with a
+/// mystic ring on when `ringed`, made with it on as its gear would be, so it starts with all
+/// of the larger pool.
+fn wizard_short_of_mana(content: &Arc<Content>, ringed: bool) -> (World, ActorId) {
+    let (mut w, id) = hall(content);
+    let cost = summoning_cost(content);
+    let me = w.state.actors.get_mut(&id).expect("the wizard");
+    me.mana_base -= me.max_mana(content) - (cost - 1);
+    me.mana = me.max_mana(content);
+    if ringed {
+        wear(&mut w, id, ("gold_ring", "left_ring"), ("mystic", 5));
+        let me = w.state.actors.get_mut(&id).expect("the wizard");
+        me.mana = me.max_mana(content);
     }
-    let called = |w: &World| (w.state.actors.values()).any(|a| a.summoner == Some(id));
-    assert!(!called(&plain), "one short, it calls nobody");
-    assert!(called(&ringed), "the ring's mana pays for it");
-    let left = ringed.state.actors[&id].mana;
-    assert!(left <= full - summon, "it paid from the larger pool");
+    (w, id)
+}
+
+/// A foe's cell within any summoning's range of `id`: the one beside it, east.
+fn beside(w: &World, id: ActorId) -> Pos {
+    let at = w.state.actors[&id].pos;
+    Pos::new(at.x + 1, at.y)
+}
+
+#[test]
+fn a_summoner_one_short_of_mana_summons_nobody() {
+    let content = content();
+    let (w, id) = wizard_short_of_mana(&content, false);
+    assert!(!w.summons_at(id, beside(&w, id)));
+}
+
+#[test]
+fn a_mystic_rings_mana_lets_it_summon() {
+    let content = content();
+    let (w, id) = wizard_short_of_mana(&content, true);
+    assert!(w.summons_at(id, beside(&w, id)));
+}
+
+#[test]
+fn the_summoning_is_paid_from_the_rings_larger_pool() {
+    let content = content();
+    let (mut w, id) = wizard_short_of_mana(&content, true);
+    let full = w.state.actors[&id].mana;
+    w.creature_summons(id, &mut Vec::new());
+    assert_eq!(w.state.actors[&id].mana, full - summoning_cost(&content));
 }

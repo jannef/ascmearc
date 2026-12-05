@@ -31,7 +31,7 @@ Two small extensions of what D1–D9 built, each for one of these types:
   optional `riders` list (`on_hit` entries, statuses and drains as a gaze's), each falling by its
   chance on everyone the cone harmed and still alive (`World::rider`). The gorgon's. The wiki's
   breaths table has a *Then* column. Test: `world/creatures/statue_tests.rs`
-  (`the_gorgons_breath_stiffens_...`).
+  (`the_gorgons_breath_stiffens_one_who_fails_the_check`, the check rigged).
 - **`corrodes` both ways** (`CorrodesWhat::Both`, `CorrodesWhat::eats`): the armour and the
   weapon forms at the one chance. The rust monster's and the black pudding's. Tests:
   `world/combat/corrode_tests.rs::the_rust_monsters_hit_rusts_worn_mail_and_never_the_wielded_sword`,
