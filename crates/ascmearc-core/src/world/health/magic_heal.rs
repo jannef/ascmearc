@@ -8,7 +8,7 @@
 //! priest's prayer for wounds ends Bleeding itself (`pray.rs`).
 //!
 //! Mundane healing is not magic and stays as it was: the Heal skill's bandaging, resting and
-//! natural healing, a creature's own regeneration, Second wind and Veteran's wind, and what
+//! natural healing, a creature's own regeneration, Vigour, and what
 //! eating gives back.
 //!
 //! The player is told a status ended by its `end` line ("The bleeding stops."), as any cure

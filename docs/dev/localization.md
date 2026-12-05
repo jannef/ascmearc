@@ -1897,7 +1897,7 @@ writes its backward gradation (`Hautaamaton/34*C`, "Hautaamattoman Wēalāfin");
 7 (*sormea*, never *sormta*), *elämä* class 10 (*elämiä*); and a participle before a classed
 head is classed too, so it agrees (`sinut ottanut/47 nainen/38`, "sinut ottaneen naisen").
 **Words**: a command of the abilities menu is a verb, so Scribe is "Kirjoita käärö" (the talent
-stays "Kirjuri"); "Second wind" is *Hengähdys*, not the calque "Toinen tuuli"; water walking is
+stays "Kirjuri"); the talent Vigour (once "Second wind") is *Hengähdys*, not the calque "Toinen tuuli"; water walking is
 *vetten päällä kävely* (a *käynti* with a genitive is a visit); holly is *orjanlaurus*, not the
 buckthorn *paatsama*; "light fingers" is plural, "kevyet sormet"; and the last "Verb: object"
 colon, inside `recipe:unbind`'s `nom`, is gone. **Lines of data** (`data/`): calques read back

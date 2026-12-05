@@ -1179,12 +1179,12 @@ All in docs/dev/crafting.md unless named.
 
 ### Abilities and spells: `use:ID`
 
-- `use:second_wind` uses the Second wind talent (hit points back at once, then Winded) and
+- `use:vigour` uses the Vigour talent (hit points back at once, then Winded) and
   `use:blood_magic` the Blood magic talent (hit points for mana, never the last), a talent's own
   active; `use:fade` the duergar's racial Invisibility (Invisible, then Invisibility spent; no
   time).
 - `use:rage` uses a class ability (`use:smite:E` one aimed in a
-  direction): rage, veterans_wind, lay_on_hands, smite, quivering_palm, inspire, lullaby (the bard's song over every hostile that hears it,
+  direction): rage, lay_on_hands, smite, quivering_palm, inspire, lullaby (the bard's song over every hostile that hears it,
   docs/dev/hearing.md), cackle (the witch's: her hexes in sight a degree longer), knock
   (`use:knock:E`, a lock), field_forge (`use:field_forge:E`, the craftsperson's: an ingot carried
   set on open ground there in an hour, a makeshift anvil for good, `docs/dev/crafting.md`),

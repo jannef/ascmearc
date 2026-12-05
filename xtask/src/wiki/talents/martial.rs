@@ -11,15 +11,6 @@ pub(super) fn text(content: &Content, effect: &MartialEffect) -> String {
         (content.status_id(id)).map_or_else(|| id.to_string(), |s| content.status(s).name.clone())
     };
     match effect.clone() {
-        MartialEffect::VeteransWind {
-            per_level,
-            at_least,
-            cooldown,
-        } => format!(
-            "active (the time of a wait): {per_level} hit point per level back at once, at \
-             least {at_least}; then {}",
-            status(&cooldown)
-        ),
         MartialEffect::Rage { resource: id } => {
             let rage = content.resource_id(&id).map(|r| content.resource(r));
             let gain = rage.map_or(id.clone(), |r| {

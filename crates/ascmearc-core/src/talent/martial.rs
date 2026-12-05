@@ -1,12 +1,11 @@
 //! The martial talents (#1495): the warrior's, berserker's, ascetic's, and ranger's class actives
-//! and what changes them: Veteran's wind, Rage, War cry, Charge, the ascetic's strikes and steps,
+//! and what changes them: Rage, War cry, Charge, the ascetic's strikes and steps,
 //! Rapid shot, and Volley. [`MartialEffect`] is the data (a talent's
 //! `[[effect]]` of one of [`MartialEffect::KINDS`]), [`MartialMods`] the sum every rule reads
 //! (`TalentMods::martial`). A new effect of the area is a variant here, its field and its arm in
 //! [`MartialMods::add`] here, its wiki text in `xtask/src/wiki/talents/martial.rs`, and its one
 //! read.
 
-use super::SecondWind;
 use crate::content::{Content, ResourceCost, ResourceId, StatusId};
 use serde::Deserialize;
 
@@ -14,12 +13,6 @@ use serde::Deserialize;
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum MartialEffect {
-    /// The class active Veteran's wind ([`ClassActive::VeteransWind`]): as Second wind.
-    VeteransWind {
-        per_level: u8,
-        at_least: i32,
-        cooldown: String,
-    },
     /// The class active Rage: the player is granted `resource` (Rage) and
     /// suffers its status (Raging) while it lasts; no rage while that or the status it `follows`
     /// into lasts.
@@ -86,7 +79,7 @@ pub enum MartialEffect {
 impl MartialEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`MartialEffect`]).
-    pub const KINDS: [&'static str; 15] = [
+    pub const KINDS: [&'static str; 14] = [
         "catch_missiles",
         "charge",
         "flurry_cost",
@@ -97,7 +90,6 @@ impl MartialEffect {
         "stillness",
         "stunning_strike",
         "unstoppable",
-        "veterans_wind",
         "volley",
         "war_cry",
         "whirling_charge",
@@ -109,8 +101,6 @@ impl MartialEffect {
 /// rule each.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MartialMods {
-    /// The active Veteran's wind, if it has it.
-    pub veterans_wind: Option<SecondWind>,
     /// The active Rage: the resource it grants (Rage, which brings the Raging status), if it
     /// has it.
     pub rage: Option<ResourceId>,
@@ -149,19 +139,6 @@ impl MartialMods {
     /// Adds what `effect` does.
     pub(crate) fn add(&mut self, content: &Content, effect: MartialEffect) {
         match effect {
-            MartialEffect::VeteransWind {
-                per_level,
-                at_least,
-                cooldown,
-            } => {
-                if let Some(cooldown) = content.status_id(&cooldown) {
-                    self.veterans_wind = Some(SecondWind {
-                        per_level,
-                        at_least,
-                        cooldown,
-                    });
-                }
-            }
             MartialEffect::Rage { resource } => {
                 self.rage = content.resource_id(&resource).or(self.rage);
             }

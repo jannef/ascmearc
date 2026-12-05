@@ -1,6 +1,6 @@
 //! The class actives in the world: what a class's level table gives
 //! that is used from the abilities menu ([`crate::ability::Ability::Class`]) as [`Action::Use`]
-//! (`use:rage`, `use:smite:E`): Rage, War cry (for rage, `world/classes/war_cry.rs`), Veteran's wind, Lay on hands, Smite (for zeal, `world/classes/smite.rs`),
+//! (`use:rage`, `use:smite:E`): Rage, War cry (for rage, `world/classes/war_cry.rs`), Lay on hands, Smite (for zeal, `world/classes/smite.rs`),
 //! Roundhouse, Stunning strike, Quivering palm and Step of the wind (for ki, `world/classes/ascetic.rs`; the last takes no time), the thief's
 //! Lurk (`world/classes/thief.rs`; the ranger's Volley, aimed at a cell, is
 //! `world/classes/volley.rs`, and the warrior's Charge, aimed at a creature, `world/classes/charge.rs`). The
@@ -83,7 +83,6 @@ impl World {
         let done = match (active, dir) {
             (ClassActive::Rage, _) => self.rage(events),
             (ClassActive::WarCry, _) => self.war_cry(events),
-            (ClassActive::VeteransWind, _) => self.veterans_wind(events),
             (ClassActive::LayOnHands, _) => self.lay_on_hands(events),
             (ClassActive::Roundhouse, _) => self.roundhouse(events),
             (ClassActive::StepOfTheWind, _) => self.wind_step(events),
@@ -174,27 +173,6 @@ impl World {
         }
     }
 
-    /// Veteran's wind: hit points back at once (one a level, at least its floor), then its
-    /// cooldown, for the time of a wait.
-    fn veterans_wind(&mut self, events: &mut Vec<Event>) -> Spent {
-        let content = self.content.clone();
-        let player = self.state.player;
-        let Some(wind) = self
-            .state
-            .player()
-            .talent_mods(&content)
-            .martial
-            .veterans_wind
-        else {
-            return Spent::Nothing;
-        };
-        let back = wind.hp_at(self.player_level());
-        self.heal_player(back);
-        self.say(msg::classes::DRAW_OLD_SOLDIERS_WIND);
-        self.afflict(player, wind.cooldown, 1, None, events);
-        Spent::Turn(self.price_of(player, ClassActive::VeteransWind.cost()))
-    }
-
     /// Lay on hands: hit points back by the level, by magic ([`World::heal_by_magic`]: bleeding
     /// stops); with Avatar every hit point, every status
     /// that harms as it ticks and every disease cured. Its zeal (Avatar's share of it) was spent
@@ -283,7 +261,7 @@ impl World {
     }
 
     /// The player gets `back` hit points, never past their maximum (nor fewer than they have):
-    /// a mundane heal (Veteran's wind); a heal by magic is [`World::heal_by_magic`].
+    /// a mundane heal (Vigour); a heal by magic is [`World::heal_by_magic`].
     pub(in crate::world) fn heal_player(&mut self, back: i32) {
         let max = self.state.player().max_hp(&self.content);
         let me = self.player_mut();

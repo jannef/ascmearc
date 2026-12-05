@@ -81,7 +81,7 @@ an effect is kept apart from the plain ones (`TalentDef::effects_while`) and onl
 adds the effect while `effects` (the holder's statuses; `Actor::talent_mods` passes
 `&self.effects`) has the status, so no rule below knows the condition exists. `TalentDef::effects` and
 every reader of a talent's effects other than the sum see only the plain ones, so a kind they
-read is refused a condition (`TalentEffect::may_be_conditional`: actives, Second wind, Blood
+read is refused a condition (`TalentEffect::may_be_conditional`: actives, Vigour, Blood
 magic, `spell`, `spell_mod`, `weapon_stamina`, what is rolled or handed down when taken,
 `terrain_as`, and the gifts' `scent` and `night_sight`). Battle-scarred (`protection 2`), Headlong
 (`step_percent −20`), and Blood frenzy (`attack_price_percent −20`) use it with `raging`; the
@@ -155,7 +155,7 @@ wiki's effect text appends "while raging".
 | `barbs` | `World::resolve` → `World::barbed` (`world/character/gifts.rs`) after a melee blow that hurt and left the target alive: `hurt(attacker, barbs, Harm::Barbs)`, no roll, no noise, a death of it earns nothing |
 | `resist` | `Actor::resistances`, as gear (`Resistances::sum` caps it); `damage` names the kind (Flame-hardened's and Kindled's fire, Of the deep's cold), else the choice |
 | `resting_percent` | `World::healing_rate`, on resting's pace (Fast healer) |
-| `second_wind` | `world/character/second_wind.rs` (`Action::UseTalent`, `use:second_wind`, `Ability::SecondWind` under `Source::Talent`): hit points back, then its `cooldown` status |
+| `vigour` | `world/character/vigour.rs` (`Action::UseTalent`, `use:vigour`, `Ability::Vigour` under `Source::Talent`): hit points back, then its `cooldown` status |
 | `horns_grace`, `stare` | `world/character/gifts.rs` (`Action::Gift`, `Ability::Sign(SignActive)` under `Source::Sign`): the birth sign's actives, then their `cooldown` statuses (`SignMods::sign_cooldown`) |
 | `iron_stomach` | `eat.rs`: `eat_rotten` (no vomiting, no draw for it; sickness halved) and `feed` (overeating never vomits) |
 | `status_eases` | `World::live`: the sufferer's easing pace, `VigourMods::eases_every` into `Effect::until_eases_every`/`advance_every` |
@@ -191,7 +191,7 @@ wiki's effect text appends "while raging".
 | `unstoppable` | `World::unstoppable` (`hurt`, `Harm::Actor`: `cost` of the rage via `spend_resource`), `World::live` (the numb statuses tick nothing while Raging lasts) |
 | `inner_light` | `LightCache::sources` (a carried source, `INNER` tag, always: the player and the creatures see by it alike) |
 | `roundhouse` (Roundhouse, the ascetic's at 18, #1733) | `World::roundhouse` (`world/classes/ascetic.rs`), from `use_class`: `World::player_kicks` at each of `World::hostiles_beside` (clockwise from the north; neutral and peaceful ones left out) for one kick's price (`ClassActive::cost`: `Kick`), the ki its talent's `resource`; `World::may_roundhouse` refuses it, no time and no ki, with none beside. Its own unbound key, `KeyCommand::Roundhouse` (`ABILITY_KEYS`) |
-| the actives (`rage`, `veterans_wind`, `lay_on_hands`, `avatar`, `smite`, `quivering_palm`) | `world/classes/class_ability.rs` (Rage: `world/classes/rage.rs`; `rage { resource }`, `MartialMods::rage_status`); `Ability::Class` in `ability.rs` (`class_cooldown`: Rage's status and what it `follows`; `class_cost`: a talent's `resource`, Avatar's `hands_cost_percent` of Lay on hands') |
+| the actives (`rage`, `lay_on_hands`, `avatar`, `smite`, `quivering_palm`) | `world/classes/class_ability.rs` (Rage: `world/classes/rage.rs`; `rage { resource }`, `MartialMods::rage_status`); `Ability::Class` in `ability.rs` (`class_cooldown`: Rage's status and what it `follows`; `class_cost`: a talent's `resource`, Avatar's `hands_cost_percent` of Lay on hands') |
 | `smite { per_levels, sides, aim, unholy }` (the paladin's at 1, #910) | `world/classes/smite.rs`: `World::smite(SmiteMode, dir)` (the one smite code: `SmiteMode::Plain`, `Branding`, `Wrathful`, `Banishing`; the rider by `World::smite_rider`) and `World::smite_profile` (the melee profile, `Smite::dice_at(level, unholy)` as its extra dice, `Content::unholy` reading `data/rules/smite.toml`'s tags, the `aim` stat's modifier to hit); paid in zeal (its talent's `resource`), no cooldown |
 | `smite_mode { mode, status, severity, turns, difficulty }` (the paladin's Branding smite at 12 and Wrathful smite at 32, #911; Banishing smite at 50, #913) | `FaithMods::smite_modes` (`SmiteRider::Brand`, `SmiteRider::Fear`, `SmiteRider::Banish`; `FaithMods::smite_mode(active)`), each its own `ClassActive` (`BrandingSmite`, `WrathfulSmite`, `BanishingSmite`: aimed, `strikes`, `holy`); `world/classes/smite.rs`: Smite's blow (the mode needs the Smite talent's `smite`), then `World::smite_rider` on a hit that did damage: `brand` afflicts its status (Branded, which sheds `item_glow` by its `light`: no new reader); `fear` frightens the foe by the fear rule (`World::frighten`, `docs/dev/status-effects.md`: the fearless pay no heed and nothing is said) against `difficulty` + the smiter's Smite `aim` modifier, and failing it suffers its status (one that `flees`, checked on load) at `turns` degrees, `by` the player; `banish` takes nothing more: `World::mode_profile` doubles the extra dice on an unholy foe with no `Actor::summoner` (no line unless it wounds and leaves it alive: "reels under holy wrath"), and on one with a summoner the rider says "is unmade" and `World::unmake` kills it (`World::dies`, then what `resolve` does for a kill: `train_kill`, `siphon`, `Trigger::Kill`), past `unstoppable` and whatever its hit points; paid in zeal (its talent's `resource`), spent by `use_class` after the refusals and the bands |
 | `holy_wrath { dice }` (Holy wrath, the paladin's at 40, #913; no bands) | `FaithMods::holy_wrath`; `World::holy_wrathed` (`world/classes/smite.rs`), one line in `World::resolve` after `lore_blow`, so every melee blow, shot, throw, and free blow: on a hit, when `Content::unholy` says so of the target or the holder has `avatar` (`FaithMods::avatar`, read there too: Avatar alone is no wrath), one draw of the dice, `World::resisted` by the blow's kind, added to the blow's damage after its soak. No line |
@@ -298,7 +298,7 @@ Sign-limited picks (#270; `world/character/sign_picks.rs`), and their hooks:
 The rest (Dragon's hoard, Deep roots' Dodge, Bedrock, Undertow's plunge) are
 existing kinds.
 
-Effects that name a status (`second_wind`'s `cooldown`, `status_eases`, `no_penalty`,
+Effects that name a status (`vigour`'s `cooldown`, `status_eases`, `no_penalty`,
 `critical_status`) or a damage type (`penetration`) are checked at load (statuses load before
 talents) and resolved by `TalentMods::of(content, ...)`; `TalentEffect` is `Clone`, not `Copy`.
 The `any_weapon_skill` need (`Need::AnyWeaponSkill`: `roles` and `of`, resolved to skill ids
@@ -310,7 +310,7 @@ The warrior, berserker, paladin, and ascetic (#243) have their tables the way th
 class-tree talents (`data/talents/`, `granted`) named by their class files' `abilities`, so
 they are held like any talent, saved with them, and read through `TalentMods`. Their effects are
 the talents' kinds and the class's own (the README of `data/talents/` lists them). The first
-actives (`rage`, `veterans_wind`, `lay_on_hands`, `smite`, `quivering_palm`; since then the others in `ClassActive::ALL`, among them the berserker's
+actives (`rage`, `lay_on_hands`, `smite`, `quivering_palm`; since then the others in `ClassActive::ALL`, among them the berserker's
 `war_cry { status, severity, difficulty }`, #844, `world/classes/war_cry.rs`, paid in rage by its
 talent's `resource`) are effects that `TalentEffect::active` maps to a `ClassActive`;
 `Content::class_active` finds the talent that has one, whose name and description the abilities
@@ -323,7 +323,7 @@ ordinary Finesse talent, not on the ascetic's table (Stunning strike is its 12, 
 renamed, or merged into another needs nothing for saves: saves are pinned to the version that
 wrote them (#840, docs/dev/saves.md), and `World::from_state` refuses a state holding a talent
 the content does not have (`Talents::unknown_to`; `class_rogue_tests.rs`
-`a_save_holding_a_talent_the_content_no_longer_has_is_refused`). Keys: the actives have none of their own (as Second wind; the abilities menu
+`a_save_holding_a_talent_the_content_no_longer_has_is_refused`). Keys: the actives have none of their own (as Vigour; the abilities menu
 and its repeat key use them).
 
 ## Caster spells
@@ -517,7 +517,7 @@ Tests: `talent_wits_tests.rs` (each step's limit, penalty, price, and Defence; t
 
 The everyday folk (#246: aristocrat, commoner, craftsperson, merchant) have their tables: nine
 abilities each at 1, 6, 12, 18, 25, 32, 40, 50, 60 (34 class-tree talents, plus Riposte and
-Second wind, which their tables hand out); the
+Vigour, which their tables hand out; the warrior's gives Vigour at 6, #3007); the
 craftsperson's table is its design's (#1415: Time served and Eye for the make at 1). The
 warrior, berserker, paladin, and ascetic (I1) have theirs, in `world/classes/class_active_tests.rs`; the
 ranger, thief, and bard (I2, #244) theirs, in `world/classes/class_rogue_tests.rs` (the kill tally and
@@ -526,7 +526,7 @@ Vanishing act (#684), the thief's table without Trained wind (#1463), its Practi
 Lore; and the bard's Fast healer and the druid's Beast-friend, #790), so a creation pick
 or an ordinary pick may already have taken one; the table then gives a talent pick in its place at
 that level instead (`class::held_already`, counted into the
-level's `Due` by `level_up`, with the news "You know Second wind already: choose a talent in its
+level's `Due` by `level_up`, with the news "You know Vigour already: choose a talent in its
 place."; not on a restore, where a grown table only gives what is missing).
 `class_tests.rs::a_talent_already_picked_brings_a_pick_in_its_place`. The showcase's and the arena's own
 characters are thieves, the forest's and the world's rangers: their runs start with Sneak attack
@@ -551,7 +551,7 @@ rolls): every character gets the same picks, every `talent_every` levels and at 
 
 Vigour, Might, and Finesse (#237) ship whole; Battle trance and Inner calm (the class
 resources) came with R5 (#253); `body_talent_tests.rs` covers each one's rule, `hunger_tests.rs` Iron stomach.
-The statuses Winded (Second wind's cooldown) and Staggered (`cost = 150`, until the next action:
+The statuses Winded (Vigour's cooldown) and Staggered (`cost = 150`, until the next action:
 `per_action`, docs/dev/weapon-abilities.md) are in `data/status/`.
 
 Scholar, Grit, and Delver (#240) ship whole; their five mana talents (Deep well, Clear mind,

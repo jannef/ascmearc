@@ -370,7 +370,7 @@
 #   starving_heals                its hit points come back while it is Starving too
 #   eats_rotten                   rotten food never harms it, as a race that eats rotten food
 #   wades_free                    wading costs it a plain step (it may still catch a disease)
-#   second_wind { per_level, at_least, cooldown }   the Second wind ability: per_level hit points
+#   vigour { per_level, at_least, cooldown }   the Vigour ability: per_level hit points
 #                                 per character level back at once (at least at_least), then the
 #                                 cooldown status (an id in ../status/)
 #   fade { cooldown }             the racial active Invisibility (the duergar's, `use:fade`): it
@@ -495,7 +495,6 @@
 #   unstoppable { statuses, cost }   while raging those statuses tick nothing, and a blow that
 #                                 would take the last hit point leaves it for `cost` of the rage
 #                                 (when that much is held; spent to nothing, the rage ends)
-#   veterans_wind { per_level, at_least, cooldown }   the active Veteran's wind (as second_wind)
 #   charge { per_cell }           the active Charge (`use:charge:12,5`): a rush along the line to a
 #                                 hostile the player sees, ending beside it with a blow, provoking
 #                                 no free blows on the way; it costs the talent's `resource`

@@ -19,7 +19,7 @@ and disease is in the second section.
 - **Pray.** A [priest](class-priest.md)'s prayer mends [wounds](prayer.md#prayer-wounds) (see
   [Prayer](prayer.md)), and a [paladin](class-paladin.md)'s
   [Lay on hands](abilities.md#ability-lay-on-hands) heals with zeal.
-- **Catch your breath.** The [Second wind](abilities.md#ability-second-wind) talent gives hit
+- **Catch your breath.** The [Vigour](abilities.md#ability-vigour) talent gives hit
   points back at once.
 - **Find a place that heals.** A [healing spring](altars-forges-springs.md#healing-springs) may
   heal you when you drink at it, and in a [sanctuary](special-rooms.md#room-sanctuary) wounds heal
@@ -49,7 +49,7 @@ It works on others too. A heal you lay on an ally, or one a creature casts on it
 their bleeding as well, and you see it: "The kobold is no longer bleeding."
 
 Healing that is not magic leaves bleeding as it is: resting, waiting,
-[Second wind](abilities.md#ability-second-wind) and Veteran's wind, and what eating gives back.
+[Vigour](abilities.md#ability-vigour), and what eating gives back.
 Binding the wound with the [Heal](skill-uses.md#treating-yourself) skill still stops it, as before.
 
 ## Curing bleeding, poison, and disease

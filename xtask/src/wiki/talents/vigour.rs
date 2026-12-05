@@ -82,13 +82,13 @@ pub(super) fn text(content: &Content, effect: &VigourEffect) -> String {
         VigourEffect::StarvingHeals => {
             "hit points come back while you are Starving too (at your usual pace)".to_string()
         }
-        VigourEffect::SecondWind {
+        VigourEffect::Vigour {
             per_level,
             at_least,
             cooldown,
         } => format!(
             "active (the time of a wait): {per_level} hit point per level back at once, at \
-             least {at_least}; then {} (no second wind while it lasts)",
+             least {at_least}; then {} (no Vigour while it lasts)",
             status(&cooldown)
         ),
         VigourEffect::StatusEases { status: id, value } => {
