@@ -49,6 +49,10 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
 - **Fights** (`fight.rs`): a kobold against a giant rat of the arena's pack (the player walled
   off), a level-5 warrior against an orc warrior, and a level-1 ranger shooting at a goblin
   coming from 8 cells: who wins, and the turns a win takes.
+- **Fixtures** (`fixtures.rs`): a level-1 human warrior one step from a fixture, each on a small
+  lit level of its own: how often a step onto a collapsed floor's cracks gives way, a step into
+  an unstable room warps them, a kick breaks a closed door, and a prayer at an old altar spends
+  it (a prayer that blew it apart, or cut short, does not count).
 - **Learning** (`study.rs`): a level-1 wizard studies the grimoire of Sleep (level 6): how often
   they learn it.
 
