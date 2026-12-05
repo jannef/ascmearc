@@ -279,7 +279,7 @@ fn own_grip_edge(made: bool) -> i32 {
     let w = world();
     let hold = (w.content().status(held(&w)).hold).expect("held is a hold");
     let modifier = w.state.player().check_modifier(w.content(), hold.check);
-    super::rigged::edge(made, modifier, hold.difficulty)
+    crate::test_support::edge(made, modifier, hold.difficulty)
 }
 
 #[test]

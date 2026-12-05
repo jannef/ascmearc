@@ -135,7 +135,7 @@ fn heal_in_menu(w: &World) -> Option<Option<Unavailable>> {
 /// `made` at its edge or failed by one, with what the player adds now ([`modifier`]).
 fn rig_try(w: &mut World, difficulty: i32, made: bool) {
     let plus = modifier(w);
-    super::rigged::rig_check(w, "heal/player", plus, difficulty, made);
+    crate::test_support::rig_check(w, "heal/player", plus, difficulty, made);
 }
 
 #[test]

@@ -455,7 +455,7 @@ fn rotten_bread_exposes(caught: bool) -> bool {
     meal.apply(&Action::Eat(Meal::Floor(0)));
     let ends = meal.time().seconds();
     let label = "disease/expose/player";
-    super::rigged::rig_check_at(&mut w, ends, label, (modifier, def.difficulty), !caught);
+    crate::test_support::rig_check_at(&mut w, ends, label, (modifier, def.difficulty), !caught);
     w.apply(&Action::Eat(Meal::Floor(0)));
     w.state.player().diseases.has(rot)
 }

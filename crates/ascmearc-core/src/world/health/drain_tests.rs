@@ -139,7 +139,7 @@ fn drain_of(content: &Content, id: &str) -> Drain {
 /// check rigged to be `made` at its edge or failed by one: the events and the draws it made.
 fn touched(made: bool) -> (World, Vec<Event>, u64) {
     let mut w = world_on(BESIDE, VICTIM, 1);
-    super::rigged::rig_check(
+    crate::test_support::rig_check(
         &mut w,
         "drain/resist/player",
         crate::stats::modifier(1),
@@ -433,7 +433,7 @@ fn unbroken_soul_adds_four_to_a_drains_check() {
 /// The roll that holds at the edge with Unbroken soul's four fails without it.
 #[test]
 fn the_roll_unbroken_soul_holds_on_fails_without_it() {
-    let natural = super::rigged::edge(true, 4, 14);
+    let natural = crate::test_support::edge(true, 4, 14);
     assert!(holds_with(&["unbroken_soul"], natural));
     assert!(!holds_with(&[], natural));
 }
@@ -445,7 +445,7 @@ fn iron_will_adds_to_a_drains_check_on_top_of_unbroken_soul() {
     let both = ["unbroken_soul", "iron_will"];
     let bonus = talent_bonus(&both);
     assert!(bonus > talent_bonus(&["unbroken_soul"]), "{bonus}");
-    let natural = super::rigged::edge(true, bonus, 14);
+    let natural = crate::test_support::edge(true, bonus, 14);
     assert!(holds_with(&both, natural));
     assert!(!holds_with(&["unbroken_soul"], natural));
 }

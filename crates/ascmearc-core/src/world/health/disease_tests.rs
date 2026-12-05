@@ -579,7 +579,7 @@ fn bitten_rigged(made: bool) -> (World, u64) {
     let def = w.content().disease(fever);
     let (stat, difficulty) = (def.check, def.difficulty);
     let modifier = w.disease_modifier(w.state.player(), stat);
-    super::rigged::rig_check(&mut w, "disease/expose/player", modifier, difficulty, made);
+    crate::test_support::rig_check(&mut w, "disease/expose/player", modifier, difficulty, made);
     let before = draws(&w);
     bitten(&mut w);
     let drawn = draws(&w) - before;

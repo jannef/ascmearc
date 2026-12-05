@@ -57,7 +57,6 @@ cfg_if! {
         mod potion_tests;
         mod potion_utility_tests;
         mod restore_tests;
-        mod rigged;
         mod wakes_tests;
         mod rot_tests;
         mod second_breakfast_tests;

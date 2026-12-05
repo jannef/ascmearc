@@ -248,6 +248,42 @@ pub(crate) fn rig_each(world: &mut World, wanted: &[Wanted<'_>]) {
     });
 }
 
+/// The natural roll a check (`check::check`: two draws, its natural roll) with `modifier`
+/// against `difficulty` is made on at its edge (`made`) or failed by one on (`check::margin` 0
+/// or -1): rigged there, a rig flipped flips what comes of it and a modifier left out of the
+/// rule shows (#2931). Panics when no roll of two dice does.
+pub(crate) fn edge(made: bool, modifier: i32, difficulty: i32) -> i32 {
+    let natural = difficulty - modifier - i32::from(!made);
+    assert!(
+        (2..=24).contains(&natural),
+        "no natural roll {} a check of {modifier} against {difficulty}: {natural}",
+        if made { "makes" } else { "fails" },
+    );
+    natural
+}
+
+/// Rigs the next check drawn from `label` at the world's clock, with `modifier` against
+/// `difficulty`, to be `made` at its [`edge`] or failed by one.
+pub(crate) fn rig_check(w: &mut World, label: &str, modifier: i32, difficulty: i32, made: bool) {
+    let natural = edge(made, modifier, difficulty);
+    rig(w, label, |rng| crate::combat::roll_natural(rng) == natural);
+}
+
+/// [`rig_check`] for a check drawn at `second` of the clock, not now: one made as a meal or a
+/// turn ends.
+pub(crate) fn rig_check_at(
+    w: &mut World,
+    second: u64,
+    label: &str,
+    (modifier, difficulty): (i32, i32),
+    made: bool,
+) {
+    let natural = edge(made, modifier, difficulty);
+    rig_all_at(w, second, [label], |[mut rng]| {
+        crate::combat::roll_natural(&mut rng) == natural
+    });
+}
+
 /// What a rigged attack roll comes to (`combat::strike_with`, whatever the attack and its target):
 /// a miss (a natural 2), a hit that is no critical (a sure hit, its confirmation, if any, a
 /// natural 2), or a confirmed critical (a natural 24, confirmed by a sure hit).

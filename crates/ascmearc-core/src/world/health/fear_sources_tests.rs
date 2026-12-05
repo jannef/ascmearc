@@ -108,7 +108,7 @@ fn rebuked_thinking_dead(made: bool) -> Fright {
     let f = spell_fear(&w, "rebuke");
     let modifier = w.state.actors[&spawn].check_modifier(w.content(), Stat::Willpower);
     let label = format!("fear/{}/{}", f.source, w.state.actors.key(spawn));
-    super::rigged::rig_check(&mut w, &label, modifier, f.difficulty, made);
+    crate::test_support::rig_check(&mut w, &label, modifier, f.difficulty, made);
     w.frighten(Some(player), spawn, f, &mut Vec::new())
 }
 
