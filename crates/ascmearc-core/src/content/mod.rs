@@ -294,10 +294,14 @@ pub use walk::is_content_file;
 mod wand;
 mod weapon_ability;
 mod weapon_skill;
+#[cfg(test)]
+mod weapon_tier_tests;
 mod weather;
 mod webs;
 
-pub use action::{ActionCosts, ActionKind, BASE_TURN, COSTS, NORMAL_COST, price};
+pub use action::{
+    ActionCosts, ActionKind, BASE_TURN, COSTS, NORMAL_COST, WeaponTier, WeaponTiers, price,
+};
 pub use affix::{
     AffixDef, AffixKind, Affixes, Effect, Group, ItemKind, MAX_HINDRANCE, MAX_ITEM_LEVEL,
     MAX_SPEED, Rarity, Tier,

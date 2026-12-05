@@ -15,4 +15,6 @@ damage = "1d6"
 category = "short_blades"
 damage_type = ["slashing", "piercing"]
 threat = 20
+tier = "light"
+attack_cost = 800
 kind = "weapon"

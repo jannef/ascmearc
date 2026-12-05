@@ -13,6 +13,8 @@ slot = "main_hand"
 damage = "1d6"
 category = "spears"
 damage_type = "piercing"
+tier = "standard"
+attack_cost = 950
 kind = "weapon"
 # Made to be thrown.
 range = 8

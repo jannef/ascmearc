@@ -12,5 +12,7 @@ slot = "main_hand"
 damage = "2d4"
 category = "maces"
 damage_type = ["bludgeoning", "piercing"]
+tier = "standard"
+attack_cost = 1050
 kind = "weapon"
 level = 3

@@ -14,9 +14,11 @@ walkable (`missile_ends`: over a tower's open air it falls far below, lost, with
 `Event::FellBelow` and a line when seen, `docs/dev/towers.md` "Polish"). What is `lit` flies as its burning object and
 starts a fire (`LevelState::fires`, saved): a light source in `LightCache::sources` while the clock
 is before its end, cleaned up by `World::burn_out` at the start of `perceive`. Prices go through
-`attack_price` (shoot with the missile weapon, throw with nothing; priced as the shot begins, so
-the missile leaving and the marks it earns change only the next) plus `reload_price` for a
-launcher that `reloads`, so the stance and burden change them too. `Event::Missile` carries the path; `perceive_events` cuts it to what the player
+`attack_price` (shoot with the missile weapon at its own `attack_cost`, throw with what is thrown:
+a throwing weapon at the `thrown` skill's `attack_cost`, anything else at `throw`; priced as the
+shot begins, so the missile leaving and the marks it earns change only the next) plus
+`reload_price` for a launcher that `reloads` (its `reload_cost`, else `reload`), so the stance and
+burden change them too. `Event::Missile` carries the path; `perceive_events` cuts it to what the player
 saw (a burning missile: everything in their line of sight). A wand in the missile weapon slot is not
 loosed: `fire` hands it to `World::zap` (`world/magic/zap.rs`, docs/dev/spells.md "Wands"), which
 casts its spell for a charge; a rod there goes to `World::use_rod` (`world/magic/rod.rs`, "Rods"), which does its effect for the user's mana. In the app, `ui/target.rs` is the

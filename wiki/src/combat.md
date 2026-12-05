@@ -174,8 +174,22 @@ A hit does the weapon's damage dice, at least 1:
 - Creatures without a weapon bite, claw, or kick, each in its own way.
 - Your [value](weapon-skills.md#raising-a-weapon-skill) in the weapon's [skill](weapon-skills.md) adds to the damage, and at higher values widens the
   [critical range](combat.md#criticals).
-- A **[shield bash](abilities.md#ability-shield-bash)** does the shield's own damage (below) plus your Strength. It takes the time of a
-  plain blow. Neither a slow great weapon's time nor a quick one's (nor its magic) changes that.
+- A **[shield bash](abilities.md#ability-shield-bash)** does the shield's own damage (below) plus your Strength. It takes its own
+  time, given below the table. Neither a slow great weapon's time nor a quick one's (nor its magic) changes that.
+
+Each weapon has a **tier**: how quick it is in the hand. Knives and daggers are quick, short
+blades and the hand axe light, most weapons and every missile weapon standard, and the great
+weapons and polearms great. The table gives how long one blow or shot takes at a normal
+[pace](turns.md#what-actions-cost), before any [weapon skill](weapon-skills.md) speeds it up. In
+the game a weapon's description says "Quick to strike" for the quick and light tiers and "Slow to
+strike" for the great one.
+
+A weapon made of another [material](materials.md#materials) than usual swings faster when it is
+lighter and slower when it is heavier: by 30% of the change in its weight, at most 15% either
+way. A mithril great sword weighs half what a steel one does and swings 15% faster (7.8 seconds
+become 6.6). Its description says "Light in the hand" when it is 10% quicker or more, and "Heavy
+in the hand" when it is 10% slower or more. The last column shows the quickest and slowest
+material each weapon can be found in.
 
 {{#include generated/weapons.md}}
 

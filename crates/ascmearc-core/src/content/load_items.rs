@@ -173,6 +173,24 @@ impl Content {
                 &self.weapon_skills,
             )?;
             def.ornament = ornament;
+            // A base weapon's cost lies in its tier's band (`[weapon_tiers]`, actions.toml).
+            if let (Some(tiers), Some(tier), Some(cost)) =
+                (self.actions.weapon_tiers(), def.tier, def.attack_cost)
+                && !tiers.band(tier).contains(&cost)
+            {
+                let band = tiers.band(tier);
+                return Err(ContentError::new(
+                    path,
+                    format!(
+                        "object `{}`: `attack_cost = {cost}` is outside the `{}` tier's band, {} to \
+                         {} (`[weapon_tiers]` in data/actions.toml)",
+                        def.id,
+                        tier.id(),
+                        band.start(),
+                        band.end()
+                    ),
+                ));
+            }
             def.construction = part::construction(
                 &entries,
                 made_of.as_deref(),

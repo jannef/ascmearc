@@ -69,6 +69,8 @@ fg = "#c08040"
 weight = 25000
 faction = "vermin"
 base_hp = 1000
+# A blow a turn: bare hands are quicker than a turn (#2845), and the riposte tests count one.
+attack_cost = 1000
 
 [[creature]]
 id = "stand_in"

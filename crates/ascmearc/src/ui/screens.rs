@@ -3490,8 +3490,12 @@ mod tests {
         assert!(names(&app).is_empty(), "nothing to tell");
     }
 
+    /// The arena app's console width: narrow, so that a turn of the fight says more than its
+    /// message line holds whoever happens to strike whom (#2845 moved the fight's timing).
+    const ARENA_COLS: u32 = 40;
+
     /// An app in the arena while its fight goes on (ten turns in, everything said so far read),
-    /// applying actions and waiting at `--more--` like the game, its console 80 by 24.
+    /// applying actions and waiting at `--more--` like the game, its console [`ARENA_COLS`] by 24.
     fn arena_app() -> App {
         let content = content();
         let mut world = ascmearc_core::World::new(content.clone(), "arena", None).expect("run");
@@ -3499,9 +3503,10 @@ mod tests {
             world.apply(&Action::Wait);
         }
         let mut app = app_with(content, Some(Game::from_world(world, "pip-1".into())));
-        app.console = Some((80, 24));
-        app.then
-            .extend([apply_each, |client: &mut Client| client.wait_at_more(80)]);
+        app.console = Some((ARENA_COLS, 24));
+        app.then.extend([apply_each, |client: &mut Client| {
+            client.wait_at_more(ARENA_COLS)
+        }]);
         app
     }
 
@@ -3521,7 +3526,7 @@ mod tests {
         assert_eq!(mode(&app), InputMode::More(0));
         let stops = {
             let (game, bindings) = (app.game(), Bindings::default());
-            super::super::more::stops(game, 80, &bindings)
+            super::super::more::stops(game, ARENA_COLS, &bindings)
         };
         assert!(stops >= 1, "{stops} stops");
         // Other keys do nothing: no move, no wait, no screen.

@@ -15,8 +15,9 @@ damage = "1d10"
 threat = 20
 category = "polearms"
 damage_type = "slashing"
-attack_cost = 1100
 # Its long haft keeps foes at bay.
 parry = 1
+tier = "great"
+attack_cost = 1300
 kind = "weapon"
 level = 5

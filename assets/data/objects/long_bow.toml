@@ -16,5 +16,7 @@ damage_type = "piercing"
 crit = 3
 strength = 14
 range = 15
+tier = "standard"
+attack_cost = 1100
 kind = "launcher"
 level = 3

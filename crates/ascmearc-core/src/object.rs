@@ -458,6 +458,16 @@ impl Stack {
         }
     }
 
+    /// What an attack with it costs: its object's `attack_cost`, moved by another material's
+    /// weight ([`variant::attack_cost`]); `None` for what has no cost of its own.
+    pub fn attack_cost(&self, content: &Content) -> Option<u32> {
+        let def = content.object(self.object);
+        match self.parts {
+            Some(_) => variant::attack_cost(def, &self.parts(content), content),
+            None => def.attack_cost,
+        }
+    }
+
     /// How its Protection stands against each physical kind, more or less than its total
     /// (its object's `protects`).
     pub(crate) fn protects<'c>(&self, content: &'c Content) -> &'c [(DamageTypeId, i32)] {

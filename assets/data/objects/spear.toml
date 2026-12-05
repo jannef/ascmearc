@@ -14,6 +14,8 @@ damage = "1d8"
 category = "spears"
 damage_type = "piercing"
 crit = 3
+tier = "standard"
+attack_cost = 1000
 kind = "weapon"
 # Thrown point first.
 range = 6

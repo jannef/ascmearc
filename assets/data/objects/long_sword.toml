@@ -16,4 +16,6 @@ damage = "1d9"
 threat = 20
 category = "long_blades"
 damage_type = ["slashing", "piercing"]
+tier = "standard"
+attack_cost = 1000
 kind = "weapon"

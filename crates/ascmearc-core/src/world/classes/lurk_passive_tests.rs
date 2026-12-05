@@ -270,9 +270,11 @@ fn a_run_saved_and_loaded_after_every_action_keeps_step_with_one_played_through(
         .expect("world")
     };
     let (mut straight, mut saved) = (start(), start());
+    // Seven steps in, the arena's fight comes to the thief: a lurk blow within the waits (eight
+    // before #2845's weapon tiers moved the fight's timing).
     let player = straight.state.player;
     let actions =
-        parse_actions("xp:20000 levelup:auto move:NE*8 wait*17 search:3").expect("actions");
+        parse_actions("xp:20000 levelup:auto move:NE*7 wait*17 search:3").expect("actions");
     for action in &actions {
         straight.apply(action);
         saved.apply(action);

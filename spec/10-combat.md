@@ -14,6 +14,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Penetration ignores some Protection.
 - Damage has types. A weapon with two types uses whichever is better against its target. A weapon's type has no rule beyond its damage; the elemental rules belong to spells.
 - Added elemental damage is never soaked.
+- Every weapon has a tier by how it handles (quick, light, standard, great) and its own attack cost within the tier's band; a weapon of a lighter material swings faster, a heavier one slower, by its weight, within a bound. Bare hands are quick, a throwing weapon thrown and a shield bash have costs of their own, and a creature type's own attack cost overrides its weapon's. Descriptions say the tier in words, never the numbers.
 - Resistance from every source adds up; at most 75 % counts. Immunity comes only from a creature type, never from gear.
 - A miss says why it missed (dodged, blocked, parried, glanced off), chosen by the bonus that made it miss.
 - Hit points rise linearly with Toughness, plus the race (or the creature type); a class adds none. Rising hit points never run away.

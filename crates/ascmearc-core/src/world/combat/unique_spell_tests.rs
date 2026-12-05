@@ -207,8 +207,9 @@ fn a_block_from_range_or_a_hit_casts_nothing() {
 }
 
 /// The bearer of the sure-fire shield beside the kobold, and the outcome of the first turn,
-/// over run seeds from 0, in which the kobold's blow comes out as `wanted` says; and the kobold.
-fn the_turn_where(wanted: impl Fn(Option<Strike>) -> bool) -> (World, Outcome, ActorId) {
+/// over run seeds from 0, in which the kobold's blows (a quick weapon strikes more than once a
+/// wait) come out as `wanted` says; and the kobold.
+fn the_turn_where(wanted: impl Fn(&[Option<Strike>]) -> bool) -> (World, Outcome, ActorId) {
     let mut base = world();
     wear(&mut base, "off_hand", "test_sure_fire");
     let kobold = kobold_at(&base, Pos::new(3, 2));
@@ -217,13 +218,15 @@ fn the_turn_where(wanted: impl Fn(Option<Strike>) -> bool) -> (World, Outcome, A
             let mut w = base.clone();
             w.state.seed = seed;
             let outcome = w.apply(&Action::Wait);
-            let strike = (outcome.events.iter()).find_map(|e| match *e {
-                Event::Attacked {
-                    attacker, strike, ..
-                } if attacker == kobold => Some(strike),
-                _ => None,
-            });
-            strike.filter(|&s| wanted(s)).map(|_| (w, outcome, kobold))
+            let strikes: Vec<Option<Strike>> = (outcome.events.iter())
+                .filter_map(|e| match *e {
+                    Event::Attacked {
+                        attacker, strike, ..
+                    } if attacker == kobold => Some(strike),
+                    _ => None,
+                })
+                .collect();
+            (!strikes.is_empty() && wanted(&strikes)).then_some((w, outcome, kobold))
         })
         .expect("such a turn")
 }
@@ -233,7 +236,7 @@ fn a_creatures_blocked_blow_brings_the_fire_in_play() {
     let blocked = Strike::Missed {
         by: Some(Category::Shield),
     };
-    let (w, outcome, kobold) = the_turn_where(|s| s == Some(blocked));
+    let (w, outcome, kobold) = the_turn_where(|s| s.contains(&Some(blocked)));
     assert!(spell_blows(&outcome.events, w.player_id()).contains(&kobold));
 }
 
@@ -242,7 +245,7 @@ fn a_creatures_blow_the_shield_did_not_block_brings_nothing() {
     let blocked = Strike::Missed {
         by: Some(Category::Shield),
     };
-    let (w, outcome, _) = the_turn_where(|s| s != Some(blocked));
+    let (w, outcome, _) = the_turn_where(|s| !s.contains(&Some(blocked)));
     assert!(spell_blows(&outcome.events, w.player_id()).is_empty());
 }
 

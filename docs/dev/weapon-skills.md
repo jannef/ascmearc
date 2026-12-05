@@ -54,7 +54,9 @@ parry, and the style's `shield` (Sword and Board, Two Shields) to a held shield'
 shield blocking skill, #1093); `World::attack_price` takes `speed` off the cost and
 `World::reload_price` `reload`; `World::sneak_multiplier` (`ambush.rs`) adds the attack's weapon skill's `sneak` (never a
 style's: the loader refuses it on one; `docs/dev/surprise.md`) (`World::attack_cost`: with the weapon's `attack_cost` and magic
-items' speed; a shield bash costs a blow with the shield, never the wielded weapon's cost);
+items' speed; a shield bash costs the `shield_bash` skill's `attack_cost`, never the wielded
+weapon's; bare hands and a throwing weapon thrown the `unarmed` and `thrown` skills' own,
+`docs/dev/time.md`);
 `World::resolve` (`fight.rs`) earns the player's marks (`practise`, through `practise_at`: the
 earned marks, a dummy's share, the stance's `weapon_mark` (`StanceDef::marks`, rounded to the
 nearest: a hit's 3 marks are 4 aggressive or in a frenzy), then Weapon drill's talents, then

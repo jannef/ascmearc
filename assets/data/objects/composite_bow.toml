@@ -16,5 +16,7 @@ strength = 12
 range = 13
 category = "bows"
 damage_type = "piercing"
+tier = "standard"
+attack_cost = 1000
 kind = "launcher"
 level = 5
