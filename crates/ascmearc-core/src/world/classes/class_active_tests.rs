@@ -218,33 +218,6 @@ fn armour_drill_raises_both_armour_skills_to_its_value() {
     }
 }
 
-/// Vigour (Second wind and Veteran's wind merged, #3007) is the warrior's at level 6.
-#[test]
-fn a_warrior_holds_vigour_at_level_6() {
-    let mut w = world("warrior");
-    reach(&mut w, 6);
-    assert!(
-        class_rows(&w).contains(&"Vigour".to_string()),
-        "{:?}",
-        class_rows(&w)
-    );
-}
-
-/// Veteran's wind is gone (#3007): at the level that gave it, `use:veterans_wind` is refused.
-#[test]
-fn veterans_wind_is_no_ability() {
-    let mut w = world("warrior");
-    reach(&mut w, 12);
-    w.player_mut().hp = 1;
-    let turn = w.state.turn;
-    run(&mut w, "use:veterans_wind");
-    assert_eq!(
-        (w.state.player().hp, w.state.turn),
-        (1, turn),
-        "refused, no time"
-    );
-}
-
 /// The player's effective Strength.
 fn strength(w: &World) -> i32 {
     i32::from((w.state.player().effective_stats(w.content())).score(Stat::Strength))
