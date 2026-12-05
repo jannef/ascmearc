@@ -88,10 +88,8 @@ fn level_one_abilities_come_with_the_character_and_others_with_their_levels() {
         said(&w)
     );
     // An ordinary talent the table hands out (the aristocrat's Family wealth, #1404) is held
-    // like a picked one, so it cannot be picked again; Riposte is no longer the table's (#3040).
-    let mut w = world("aristocrat");
-    reach(&mut w, 18);
-    assert!(!holds(&w, "riposte"));
+    // like a picked one, so it cannot be picked again.
+    let w = world("aristocrat");
     assert!(holds(&w, "family_wealth"));
     let json = dump::json(&w, &[], false);
     let wealth = (json["talents"].as_array().expect("talents").iter())

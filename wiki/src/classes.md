@@ -72,7 +72,7 @@ Each class's level table gives an ability at levels 1, 6, 12, 18, 25, 32, 40, 50
 gives a bonus [talent](talents.md) at a few levels in between, from the trees it names. Every
 class ends at level 60.
 
-An ability comes the moment you reach its level ("You gain Deep pockets.") and works from then on. The
+An ability comes the moment you reach its level ("You gain Pack mule.") and works from then on. The
 game describes each in words; the class's page gives the exact numbers. A stat an ability raises rises
 for good, both score and potential. Some abilities are used from the
 [abilities menu](abilities.md); the rest simply work.
