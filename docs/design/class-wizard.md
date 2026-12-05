@@ -1,237 +1,112 @@
 # The Wizard enhances shared systems (#2801)
 
-Part of #2791. The thief is the model (`docs/design/thief.md`); the method is the Berserker's
-(#2973), the Warrior's (#2974) and the Ascetic's (#2977): a class thing that is already a talent,
-read by the talent and not by the class, becomes a pickable talent in data, and the class table
-still grants it early. Written against `origin/main` at 7f04cf8a0, with spell difficulty, school
-skills and spell components on it. Nothing here is built.
+Part of #2791. Merges round 1 (talent gates) and round 2 (a fresh design) into one; the
+evaluation is on the PR. Written against `origin/main` 33418b3af. Nothing here is built.
 
-**Machinery added: one code line**, the abilities menu's group arm for Knock and Scribe
-(`ability.rs:944-945`, as #2973 adds one for Rage). The rest is three talent files' `tree`,
-`granted` and `needs`, with docs, wiki and tests. **Removed:** nothing.
+**Summary.** The wizard's one real system is **scribing**: writing a scroll of a spell you know.
+It becomes a common craft, open to anyone who knows a spell, with one check: the study check
+that learning a spell already uses. Decipher script then governs all written magic: reading,
+learning and writing. The other two class-only things become ordinary spells with grimoires and
+scrolls: **Knock** (Transmutation) and **Mage armour** (Abjuration, a buff). Arcane mastery is
+parked. What is left of the wizard is a scholar's starting package and three enhancers: the
+best reader and writer of scrolls (Scroll adept, Arcane training) with the strongest spells
+(Empower, Archmage).
+
+| | |
+|---|---|
+| **Added** | 1 check (scribing; the study check's terms, no new curve), 1 spell effect (`unlock`) with a lock aim, 1 status `combat` field (`deflection`) |
+| **Removed** | `ClassActive::Knock` and `::Scribe` (`content/class.rs:543,546`); talent effects `knock`, `scribe`, `deflection_unarmoured` and their reads (`fixtures/knock.rs:17`, `magic/scribe.rs:74`, `turn/actor.rs:837-842`); the Scribe talent; Arcane mastery's row |
+| **Not needed** | round 1's menu arm (`ability.rs:944-945`): no wizard class active is left |
+| **Separate** | the mana-cut cap (Archmage's −50 % outside the cap) is filed apart; Archmage is unchanged here |
 
 ## 1. What is exclusive today
 
-The wizard's table (`classes/09-wizard.toml:30-47`) has 16 rows. After spell difficulty, school
-skills and components, 13 of them already sit on shared systems:
+The table (`classes/09-wizard.toml:30-47`) has 16 rows. Thirteen sit on shared systems: eight
+spells, each with a scroll and so a grimoire (`grimoires.toml:1-12`), and five rows of shared
+effect kinds (`read_percent`, `skill`, `spell_mod`, `spell_mana_percent`, `mana_regen_percent`,
+also used by Scroll savant, School focus, Brimming and Clear mind). Three are the wizard's alone:
 
-| Rows | Shared system | Why it is an enhancer, not a lock |
-|---|---|---|
-| Ray of frost, Burning hands, Magic missile, Blink, Shatter, Arcane bolt, Chain lightning, Sunfire (`kind = "spell"`) | spells | each has a scroll and so a grimoire (`objects/scroll_of_*.toml`, `grimoires.toml:1-12`); the row is the spell known free |
-| Arcane training (`skill`, Decipher script +10) | skills | a deeper start in a skill seven classes train |
-| Scroll adept (`read_percent` −50, `spell_mod scroll_rungs` 1) | scrolls | Scroll savant's speed plus a rung (`talents/scroll_savant.toml:7`: `read_percent` −50 with `spares_self`, Scholar, Intelligence 13) |
-| Empower, Archmage (`spell_mod rungs`, `spell_mana_percent`) | spell hooks | stronger School focus and Brimming (`talents/school_focus.toml`, `brimming.toml`, same kinds) |
-| Arcane mastery (`mana_regen_percent` 100) | mana | the stronger Clear mind (25, `talents/clear_mind.toml`, a Scholar pick; Tidal, the same 25, is a birth sign's grant, `horoscope.toml:202`) |
+| Mechanic | Today |
+|---|---|
+| **Scribe** (12) | `ClassActive::Scribe`, gated by `may_use_class` (`magic/scribe.rs:74`); price `mana_times` 3 (`scribe.rs:16`); no check, draws nothing (`scribe.rs:26`) |
+| **Knock** (4) | `ClassActive::Knock`, `use:knock:DIR`, reads `magic.knock` (`fixtures/knock.rs:15-17`) |
+| **Mage armour** (25) | `deflection_unarmoured` 2, read only at `turn/actor.rs:837-842,857` |
 
-Three rows are the wizard's alone. Each is a talent (`tree = "class"`, `granted = true`), and no
-one else can take it:
+## 2. The common system: scribing
 
-| Mechanic | Data | Code, keyed to the talent |
-|---|---|---|
-| **Knock** (level 4): 5 mana, the lock beside you springs | `talents/knock.toml:4-7` (`knock { mana = 5 }`) | `world/fixtures/knock.rs:17` reads `talent_mods(..).magic.knock`; listed by `TalentMods::has_active` (`talent.rs:427`) through `Ability::had_by` (`ability.rs:690-695`); its price `ability.rs:1272-1276` |
-| **Scribe** (level 12): a scroll of a spell you know, for three casts' mana | `talents/scribe.toml:4-7` (`scribe { mana_times = 3 }`) | `world/magic/scribe.rs:56` (`magic.scribe`), `:74` (`may_use_class`, which asks `had_by`, `world/classes/class_ability.rs:138-152`); `talent.rs:428` |
-| **Mage armour** (level 25): Deflection +2 with no body armour on | `talents/mage_armour.toml:4-7` (`deflection_unarmoured` 2) | `world/turn/actor.rs:837-842,857` reads `talents.defence.deflection_unarmoured` |
+Small enough to settle here: the code exists (`magic/scribe.rs`), and the check is the spec's
+study check (`spec/11-magic.md:55`, `world/magic/learn.rs:136-155`). **No clean-slate issue
+needed.**
 
-`git grep '"wizard"' crates/*/src` finds no rule, only tests, a lexicon test and UI tests.
-`Content::class_active` finds an active's talent by its effect in any tree
-(`content/access_character.rs:74-78`).
+| Rule | Value |
+|---|---|
+| Who | anyone who **knows** the spell (a grimoire, or a class row: "a way to meet a spell", `spec/11-magic.md:54`), if a scroll of it exists. No talent |
+| Needs | one blank scroll (`objects/blank_scroll.toml`, loot at frequency 30, `:15`) |
+| Time and price | as today: a study's turns (`scribe_turns`), the spell's base mana × 3 at the end; the 3 moves to `data/study.toml` (a `scribe` table), out of the talent |
+| **Check (new)** | at the end, 2d12 + the study terms with no rank: Intelligence, Decipher's `study` curve, the school's skill, `study_bonus` (`learn.rs:146-149`), against the spell's difficulty + `scribe.offset` (data) |
+| Failure | the mana spent, the blank kept. Failed by `scribe.spoil_by` (data) or more: the blank is spoiled too. Never a harm, always retried |
+| Training | Decipher's `study` mark (`skills/decipher_script.toml:11`), and the Intelligence mark as now |
+| Menu | an `Ability::Scribe` row in the Skill group beside Pick lock (`ability.rs:947-956`), shown to anyone who knows a spell a scroll holds; the cast block stays (`ability.rs:1289-1295`) |
 
-## 2. The change
+Round 2 proposed a new Decipher `craft` curve and `craft_check` (`crafting/craft.rs:555`). The
+study terms already say "skill at written magic" and already reward the wizard's head start
+(Decipher 2d6+10, Arcane training, the school skills), so no curve is added.
 
-### 2.1 Three pickable talents
+**What players gain.** A druid writes Willow's sway scrolls; a priest who learned a spell from a
+grimoire stocks it; blank scrolls are worth carrying for every caster. Scrolls stay rung-fixed
+items, read by anyone by the shared Decipher rule (`spec/11-magic.md:134`).
 
-| Talent | `tree` | `needs` | The table grants it at |
+## 3. Knock and Mage armour become spells
+
+| Spell | School, kind, shape | Data | Code |
 |---|---|---|---|
-| Knock | `delver` (doors and chests, beside Lockbreaker and Chest-wise) | `skills = { spellcraft = 20 }, level = 4` | 4 |
-| Scribe | `scholar` (scrolls, beside Scroll savant) | `skills = { decipher_script = 40 }, level = 12` | 12 |
-| Mage armour | `guard` (beside Deflection) | `skills = { spellcraft = 40 }, level = 25` | 25 |
+| **Knock** | Transmutation, `utility`, `touch`, verbal; difficulty ~12 | `spells/knock.toml`, `objects/scroll_of_knock.toml` (a grimoire by `grimoires.toml`), `talents/knock.toml` → `kind = "spell"` | `[spell.effect] unlock = true` beside `identify`/`blink`/`weather` (`content/spell_def.rs:692-728`); aimed at an adjacent lock as Charnel burst aims at a corpse (`spell_def.rs:935`, `ui/target.rs:272-276`); the cast runs `knock.rs`'s body (lock gone, mimic found out, no trap) |
+| **Mage armour** | Abjuration, `buff`, `self`, verbal + somatic; difficulty ~10 | `spells/mage_armour.toml`, a `status/` file with `combat = { deflection = 2 }`, ranks for time, a scroll, talent → `kind = "spell"` | status `combat` gains `deflection` (today `to_hit, damage, dodge, parry, shield`, `status/README.toml:28-31`), summed at `actor.rs:856-857` |
 
-Each drops `granted`. The table keeps its rows. A granted talent skips `needs` (`class::grant`,
-`world/classes/class.rs:64-84`), so the wizard still has each at its level, with no pick and no
-skill value. Each level gate equals its table level, so the wizard is granted the talent before
-it could pick it, and `held_already` (`class.rs:90`) never fires. The syntax exists:
-`skills = { x = N }, level = L` (`talents/ambusher.toml:6`, `pack_tactics.toml:10`). The closest
-precedent is Sic 'em: a class active in the Wayfarer tree, gated by
-`skills = { handle_animal = 30 }, level = 40` (`talents/sic.toml:7,9`), exactly this shape.
+Mage armour drops its "no body armour" clause: armour already taxes every gestured spell
+(`docs/design/spell-components.md:40,42`), and Deflection differs from the Dodge buffs (Willow's
+sway, `status/510-barkskin.toml:8`). Price, miscast and components come from the one cast path.
 
-**Why these skills.** Knock and Mage armour are magic paid for or worn by a caster, so they ask
-for Spellcraft, the casting skill. Seven classes train it: priest, druid, wizard and witch at
-`2d6+10`, bard, paladin and ranger at `2d4+4` (`classes/*.toml`, `skills`). No race gives it
-(`races.toml`), but the tower wizards' quest teaches it (`spec/09-creatures.md:90`). A school
-would shut out most of them: only the priest, paladin and wizard train Abjuration. Scribe writes
-only spells you know, and spells are learned by Decipher script (`talents/arcane_training.toml:1-3`).
-The same seven classes train it, and literate casters' corpses teach it (e.g.
-`creatures/drow_mage.toml:30`, up to 55).
+**Locks for everyone:** Pick lock, kicking, and now a Knock scroll or a Knock learned from its
+grimoire.
 
-**The values.** Picks come every third level (`experience.toml:74`), so the first chances are at
-6, 12 and 27. Skills grow only by rolls, two a level plus Intelligence's (`skills.toml` `[rolls]`),
-each die set by the marks on the ladder (`[ladder]`). So:
+## 4. The thinner wizard
 
-- Spellcraft 20 at level 4: one full caster in six starts there (`2d6+10`, mean 17), and the
-  rest get there within a roll or two. In practice it means "trains Spellcraft".
-- Decipher script 40 at level 12: a caster who studies grimoires and spends some rolls on it.
-- Spellcraft 40 at level 25: any caster who casts; the level binds, not the skill. It is cheap
-  on purpose: Mage armour gives nothing in body armour (`actor.rs:840`), so going unarmoured is
-  its real cost. The starting robes and gowns are no body armour (`actor.rs:926-938`); the
-  paladin's and ranger's jerkins are.
+| Level | Row | Change |
+|---|---|---|
+| 1 | Scroll adept, Arcane training | **enhancers, kept**: faster, stronger scroll reading; +10 Decipher, so better learning *and* scribing |
+| 1 | Ray of frost, Burning hands, **Mage armour** | spells; Mage armour moves from 25 to 1 (a frail body needs it early; a cast ward is weaker than the passive) |
+| 3–36 | Magic missile, **Knock** (4), Blink, Shatter, Arcane bolt, Chain lightning, Sunfire | spells |
+| 12 | Scribe | **removed**: scribing is everyone's (§2) |
+| 32, 60 | Empower, Archmage | **enhancers, kept** unchanged |
+| 50 | Arcane mastery | **parked**: no row; the talent stays in data, unpickable, for a later source (as the warrior's Champion) (Q3) |
 
-No pick is dead: Knock needs only mana, which comes from race and mental stats, not class
-(`docs/dev/mana.md`); Scribe needs a spell known, which Decipher 40 all but promises; Mage armour
-works whenever no body armour is worn. None needs a chain.
+The starting package (`09-wizard.toml:5-28`: skills, staff, robe, scrolls) is unchanged.
 
-### 2.2 The menu group (the one code line)
+## 5. Slices (each test-first; saves pinned, no shims)
 
-`Ability::source` puts every class active under **Class** (`ability.rs:945`). A priest who picks
-Knock would see it there, under a heading that says it comes from her class. The fix is one arm,
-as Sic 'em has (`ability.rs:944`) and #2973 adds for Rage:
+1. **Scribing for all.** Red: a character with no Scribe talent who knows Blink and carries a
+   blank scroll is refused (`start_scribe`); a rigged failed check keeps the blank. Add the
+   check and `study.toml`'s `scribe` table, `Ability::Scribe`; remove the talent, its row,
+   `ClassActive::Scribe`. Docs: `spec/11-magic.md:135`, `docs/dev/scrolls.md`, `docs/dev/cli.md`
+   (`scribe:`), `docs/dev/screens.md`; wiki `scrolls.md`, `class-wizard.md`; en + fi lines.
+2. **Knock spell.** Red: `use:knock:DIR` gone, a learned Knock cast at a locked door unlocks it
+   with no class. Add the spell, scroll, `unlock`, the lock aim; remove the active and `knock`
+   effect. Docs: `docs/dev/spells.md`, `docs/dev/chests.md:95`; wiki `chests.md`, the spell
+   table (generated); en + fi.
+3. **Mage armour, Arcane mastery.** Red: a status with `combat.deflection` raises Deflection.
+   Add the spell, status and scroll; remove `deflection_unarmoured`; move the row to 1, drop
+   Arcane mastery's row. Wiki `equipment.md`, `magic-items.md:608` (anchor), class tables
+   (generated); en + fi.
 
-```rust
-Ability::Class(ClassActive::Knock | ClassActive::Scribe) => Source::Talent,
-```
+Snapshots to read: `abilities-menu-knock`, `-blood-magic`, `-spells-grown`
+(`crates/ascmearc/src/ui/snapshots/`): Knock moves to Spells, Scribe to Skills.
 
-The wizard's two move to Talents too. Kobolds' Trapwright shows that leaving them under Class is
-possible (`docs/dev/traps.md:126`), but the heading would then be false for everyone else.
-Mage armour has no active, so no arm.
+## 6. Owner questions
 
-**One arm, shared.** #2973 adds `Rage => Source::Talent` and #2979 adds `Cackle => Source::Talent`
-(and widens Sic's Ally arm with Call familiar). Whichever lands later widens the one Talent arm,
-ending as `Ability::Class(ClassActive::Rage | ClassActive::Cackle | ClassActive::Knock |
-ClassActive::Scribe) => Source::Talent`, below the Ally arm. An option for the integrator, not
-needed here: one rule in `Ability::source_for` (`ability.rs:974`, which the menu groups by,
-`perception/truth.rs:856,864`) putting any class active whose talent (`Content::class_active`)
-is outside a class tree under Talent, the test `xtask/src/wiki/talents.rs:398` uses. That is about
-four lines once, against a line per class PR; worth it only if more of #2791's designs open
-class actives.
-
-### 2.3 Unchanged: the wizard's enhancers
-
-The eight free spells, Arcane training, Scroll adept, Empower, Archmage and Arcane mastery stay
-rows of the table (§1). Each is a better start in, or a stronger version of, a shared system,
-which is #2801's "a cheaper/stronger version". The thief keeps its two in the same way
-(`classes/08-thief.toml:40,43`). The `spell_mod` fields only the wizard uses (`rungs`,
-`scroll_rungs`) are hooks of a shared kind, like the thief's multiplier steps, not a system of
-their own.
-
-## 3. What each player gains
-
-- **Any Spellcraft caster, from level 4:** Knock, a quiet way through locks that is not Pick lock
-  and not Shatter (which breaks the door or chest, `talents/shatter.toml:6`).
-- **Any Spellcraft caster, from level 25:** Mage armour, for one who goes unarmoured (a druid, a
-  witch, a bard).
-- **Any reader of grimoires, from level 12:** Scribe, and with it a use for blank scrolls
-  (`objects/blank_scroll.toml`).
-- **The wizard's edge:** all three earlier than the skills would allow, with no pick spent, plus
-  the enhancers in §2.3.
-
-## 4. Owner choices
-
-**Q1. Knock: a talent or a spell.**
-- **A. A Delver talent by Spellcraft (recommended).** Data, plus the one menu line.
-- B. A spell with a scroll and a grimoire (the issue's idea), so it has a difficulty, a school,
-  components and ranks. Machinery: a utility effect `unlock` beside `identify`, `blink` and
-  `weather` (`content/spell_def.rs:692-728`) with its loader check; a cast arm that runs today's
-  `knock.rs`; aiming at a lock (a touch spell aims at a creature, `ui/target.rs:279-281`); a
-  scroll object and its en and fi lines. `ClassActive::Knock`, `MagicEffect::Knock` and their
-  arms in `content/class.rs`, `talent.rs`, `beside.rs` and `ability.rs` go. The wizard gets the
-  spell as a `spell` row at 4.
-
-**Q2. Mage armour: a talent or a spell.**
-- **A. A Guard talent by Spellcraft (recommended).** Data only.
-- B. An abjuration buff spell (the issue's idea). **Data only** if the ward is Dodge, as the
-  buffs already are: Willow's sway (`status/510-barkskin.toml:8`, `dodge = 2`), Glamour
-  (`520-glamoured.toml:10`), Spell ward (`690-spell_ward.toml:10`). A spell, a status and a
-  scroll with their en and fi lines; only removing the `deflection_unarmoured` kind is code.
-  What changes: Dodge in place of Deflection, a ward cast and renewed rather than always on, and
-  the unarmoured caster's niche lost. A is smaller still and keeps the niche.
-
-**Decided, not asked:** Scribe as a Scholar talent. The issue's other idea, Scribe as a
-Decipher script use, would move `ClassActive::Scribe` to an `Ability::Skill` row and give the
-same reach for more code.
-
-## 5. Build slice (one PR, under A and A)
-
-**Data:** `talents/{knock,scribe,mage_armour}.toml` (`tree`, `granted`, `needs`).
-
-**Code:** the arm at `ability.rs:944-945`. Comment fix: `content/access_character.rs:72`
-("the talent of the class tree": any tree).
-
-**Red tests first** (core; `talent::may_take` on a built `Candidate` for the skill value and the
-level, as `handle_animal_tests.rs:115-124` does; one behaviour each, no number restated from
-data):
-
-- `knock_is_offered_to_a_priest_at_its_spellcraft` (red: `Refusal::Granted` today) and
-  `knock_is_not_offered_below_its_spellcraft`, asserting `Err(Refusal::Unmet(_))` as
-  `handle_animal_tests.rs:118-125` does (red too: `Granted` today);
-- the same pair for Scribe (Decipher script) and Mage armour (Spellcraft), the same way;
-- `knock_and_scribe_are_listed_as_talents` (`Ability::source`; red: `Source::Class`).
-
-Knocking, writing and deflecting need no new test: `knock.rs:17`, `scribe.rs:56` and
-`actor.rs:838` read the talents, and `fixtures/chest_tests.rs:251,266`,
-`creatures/mimic_tests.rs:210`, `magic/scribe_tests.rs` and `magic/caster_tests.rs:754` cover
-them. `chest_tests.rs:284` and `scribe_tests.rs:215` (the wizard's levels) still pass.
-
-**Snapshots** (read each diff):
-
-- `abilities-menu-knock`, `abilities-menu-blood-magic` and `abilities-menu-spells-grown`
-  (`crates/ascmearc/src/ui/snapshots/`): Knock, and Scribe in the last two, move from Class to
-  Talents; the Class heading goes.
-- `levelup:auto` takes the first offer tree by tree in file order
-  (`world/character/talent.rs:392-420`), and Guard (`080`) comes early, so a high-level
-  non-wizard Spellcraft caster in a test or scenario may now auto-pick Mage armour. Read every
-  snapshot or test that moves, not only the three named here.
-- `talents-screen-spellcraft` (a level-3 wizard) is not expected to move: its Other talents stop
-  at Heritage, above Guard, Delver and Scholar.
-- A wizard's Talents page shows the three under Delver, Scholar and Guard from their levels,
-  not under Class abilities. No snapshot shows it past level 3.
-- The generated wiki tables: `talents-exploring.md`, `talents-mind.md`, `talents-fighting.md`
-  (the three rows) and `class-levels.md` (the wizard's three rows link out,
-  `xtask/src/wiki/talents.rs:395-404`).
-
-**Language:** no description changes; all three read for anyone. No en or fi line moves;
-`cargo xtask lang --check --strict fi`.
-
-**Spec, docs and data comments** (from `git grep -n -i -E "wizard's (knock|scribe|mage
-armour)|knock|scribe|deflection_unarmoured"`):
-
-- `spec/11-magic.md:135` ("blank scrolls for the wizard's Scribe");
-- `docs/dev/chests.md:95`, `docs/dev/scrolls.md:116-117`, `docs/dev/cli.md:1035` (who has Knock
-  and Scribe);
-- `docs/dev/screens.md:434` (Knock and Scribe under `Source::Talent`, beside Second wind);
-- `docs/dev/progression.md:308-318` ("Class actives": some are picks now);
-- `talents/systems/330-chests.toml:1-4`, `actions.toml:70`, `objects/blank_scroll.toml:1-2`.
-
-- `world/magic/scribe.rs:2-3` ("from the abilities menu's Class group": false once the arm
-  lands); worth a look while there: `world/fixtures/knock.rs:1-2` ("the wizard's class active")
-  and `action/mod.rs:314` ("the abilities menu's Class group", already loose because of Sic).
-
-Other code comments that call them "the wizard's" stay true and are left alone.
-
-**Wiki** (`cargo xtask wiki`, then `--check-links`):
-
-- `class-wizard.md:22-31` ("The wizard's Knock", "The wizard's Scribe": the class gets them
-  early; anyone may pick them);
-- `chests.md:92-93`, `scrolls.md:200`, `miscasts.md:14`, `equipment.md:123`: not the wizard's
-  alone;
-- `abilities.md:73-75` (Knock leaves the Class abilities list);
-- `magic-items.md:608`: the `class-wizard.md#talent-mage-armour` anchor moves to
-  `talents-fighting.md`.
-
-## 6. Overlaps
-
-**With the Witch (#2802).** This design changes no shared caster talent: School focus, Keen
-mind, Brimming, Sure hand, Clear mind, Tidal and Scroll savant are untouched. Places both slices
-may edit:
-
-- the menu arm at `ability.rs:944-945`, which #2973 (Rage) and #2979 (Cackle, Call familiar)
-  also edit: it ends as one shared `Source::Talent` arm (§2.2);
-- `ability.rs:1289-1295` (`Scribe | CallFamiliar` blocked while casting is): this design leaves
-  it as it is;
-- `wiki/src/abilities.md:73-75` (Cackle and Knock in one list) and `talents-mind.md` (if her
-  talents go to Spellcraft or Scholar);
-- `world/magic/scribe.rs:1` and `scribe_tests.rs:1` cite "the witch and wizard design §6.1"; no
-  change here.
-
-**With #2973 and #2977:** `docs/dev/progression.md:308-318` and `wiki/src/abilities.md:73-75`;
-the second slice to merge rebases its sentence.
-
-Saves are pinned per version: no shim. A saved wizard keeps its talents by id.
+1. **Does scribing get a check?** *Recommend yes, the study check* (§2). Without it, a commoner
+   who learned one spell writes exactly as well as the wizard, and Decipher has no part in it.
+2. **Mage armour: a spell at level 1, or removed?** *Recommend a spell*: one status field, and a
+   Deflection ward is not Willow's sway. Removed would leave the frail wizard nothing early.
+3. **Park Arcane mastery?** *Recommend park*: mana regen is shared (Clear mind, Tidal, rest,
+   items), and a level-50 grant of +100 % is a class-only number, not an enhancer of a pick.
