@@ -1,9 +1,9 @@
 [[talent]]
 id = "natures_ward"
 name = "Nature's ward"
-tree = "class"
-granted = true
+tree = "wayfarer"
 description = "Nature keeps you: wading never gives you a disease, and poison leaves you twice as fast."
+needs = { skills = { survival = 20 } }
 effects = [
     { kind = "wading_proof" },
     { kind = "status_eases", status = "poisoned", value = 100 },

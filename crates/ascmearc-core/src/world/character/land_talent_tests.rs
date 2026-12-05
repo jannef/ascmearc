@@ -5,6 +5,8 @@
 use crate::action::AttackKind;
 use crate::content::{ContentFiles, Stance};
 use crate::light::Light;
+use crate::skills::{SkillId, Trained};
+use crate::talent::{Candidate, Refusal, may_take};
 use crate::test_support::draws;
 use crate::test_support::run;
 use crate::world::*;
@@ -56,6 +58,12 @@ static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
             ),
         );
     }
+    // A warrior in the den, for the Wayfarer picks a class does not give.
+    files.insert(
+        "scenarios/warrior.toml",
+        "name = \"warrior\"\nstart_level = \"den\"\n\
+         character = { race = \"human\", gender = \"male\", class = \"warrior\" }\n",
+    );
     Arc::new(Content::load(&files).expect("test content is valid"))
 });
 
@@ -317,6 +325,39 @@ fn natures_ward_never_catches_a_disease_wading() {
     let mut other = world("fen");
     other.wade(marsh, 360_000);
     assert_ne!(draws(&other), rng, "exposed, they check");
+}
+
+/// Whether a level-1 warrior with Survival trained at `survival` may pick Nature's ward.
+fn warrior_may_take_natures_ward(survival: u16) -> Result<(), Refusal> {
+    let mut w = world("warrior");
+    let skill = CONTENT.skill_id("survival").expect("Survival");
+    let me = w.player_mut();
+    let mut all: Vec<(SkillId, Trained)> = me.skills.iter().filter(|(s, _)| *s != skill).collect();
+    all.push((
+        skill,
+        Trained {
+            value: survival,
+            marks: 0,
+        },
+    ));
+    me.skills = all.into_iter().collect();
+    let book = CONTENT.talents();
+    let def = book.get(book.id("natures_ward").expect("shipped"));
+    let who = Candidate::player(&CONTENT, w.state.player(), w.state.character.as_ref(), 1);
+    may_take(&CONTENT, &who, def, None)
+}
+
+#[test]
+fn natures_ward_is_taken_by_a_warrior_with_survival_20() {
+    assert_eq!(warrior_may_take_natures_ward(20), Ok(()));
+}
+
+#[test]
+fn natures_ward_is_unmet_below_survival_20() {
+    assert!(matches!(
+        warrior_may_take_natures_ward(19),
+        Err(Refusal::Unmet(_))
+    ));
 }
 
 #[test]
