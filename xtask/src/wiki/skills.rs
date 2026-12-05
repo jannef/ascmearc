@@ -75,7 +75,7 @@ pub(super) fn gated_effect(effect: Effect) -> bool {
     matches!(
         effect,
         Effect::Spot
-            | Effect::Learn
+            | Effect::Study
             | Effect::Freshness
             | Effect::Identify
             | Effect::IdentifyPotion
@@ -117,7 +117,6 @@ fn effect_name(effect: Effect) -> &'static str {
         Effect::Study => "learning spells from grimoires",
         Effect::Cast => "the Spellcraft check every cast makes: fewer miscasts",
         Effect::Ward => "milder miscasts",
-        Effect::Learn => "what a scroll teaches for certain, and reads for certain",
         Effect::Decipher => "reading a scroll you cannot simply read",
         Effect::Disarm => "disarming traps",
         Effect::Burden => "less slowdown from your load",
@@ -238,7 +237,6 @@ fn benefit_words(effect: Effect) -> &'static str {
         Effect::Study => "study check",
         Effect::Cast => "casting check",
         Effect::Ward => "off a miscast's total",
-        Effect::Learn => "learning",
         Effect::Decipher => "reading scrolls",
         Effect::Disarm => "disarming traps",
         Effect::Burden => "Burdened / Strained",
@@ -336,7 +334,6 @@ fn benefit_cell(b: &ascmearc_core::skills::Benefit, value: u16) -> String {
         Effect::Dig => format!("+{n}%"),
         Effect::Speed | Effect::ManaRegen => format!("+{n}%"),
         Effect::MaxMana => format!("+{n} mana"),
-        Effect::Learn => n.to_string(),
         Effect::EnchantLevel => format!("item level {n}"),
         Effect::Burden => {
             let slowed = |b: Burden| factor(b.slow_eased(100, n));

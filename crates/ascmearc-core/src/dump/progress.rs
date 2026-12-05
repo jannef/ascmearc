@@ -220,20 +220,21 @@ pub(super) fn progress_rows(world: &World) -> Vec<String> {
             why.join("; ")
         ));
     }
-    // What a grimoire teaches for certain.
+    // What the study check adds, from the skill that lets one study.
     let trained = (player.skills.iter()).find(|&(id, _)| {
         let benefits = &world.content().skill(id).benefits;
         benefits
             .iter()
-            .any(|b| b.effect == crate::skills::Effect::Learn)
+            .any(|b| b.effect == crate::skills::Effect::Study)
     });
-    rows.push(match (player.learning(world.content()), trained) {
-        (Some(learning), Some((id, skill))) => format!(
-            "learning {learning} ({} {})",
+    rows.push(match trained {
+        Some((id, skill)) => format!(
+            "study {:+} ({} {})",
+            player.skill_effect(world.content(), crate::skills::Effect::Study),
             world.content().skill(id).name,
             skill.value
         ),
-        _ => "cannot learn: not trained in Decipher script".to_string(),
+        None => "cannot learn: not trained in Decipher script".to_string(),
     });
     rows
 }

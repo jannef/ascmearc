@@ -42,7 +42,6 @@ pub(super) fn text(content: &Content, effect: &MagicEffect) -> String {
         MagicEffect::Study {
             bonus,
             percent: time,
-            overreach_percent,
         } => {
             let mut parts = Vec::new();
             if bonus != 0 {
@@ -50,14 +49,6 @@ pub(super) fn text(content: &Content, effect: &MagicEffect) -> String {
             }
             if time != 0 {
                 parts.push(format!("study time {}", percent(time)));
-            }
-            if overreach_percent != 0 {
-                parts.push(format!(
-                    "the levels a spell is above your learning count {} in the study \
-                     check, rounded down (a spell beyond your learning is that much less beyond \
-                     you)",
-                    percent(overreach_percent)
-                ));
             }
             parts.join(", ")
         }

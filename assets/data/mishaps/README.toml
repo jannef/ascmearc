@@ -3,8 +3,8 @@
 #
 # Fields:
 #   id        the mishap's id
-#   band      slight (a failure at overreach 1), bad (2 and 3), terrible (4 and more; study.toml's
-#             bad_from and terrible_from), or lucky: drawn beside any band
+#   band      slight (a narrow miss), bad, terrible (by how far the study check missed:
+#             study.toml's bad_from and terrible_from), or lucky: drawn beside any band
 #   weight    its share of the draw among its band's and the lucky ones
 #   message   said as it happens, after "The words twist away from you." (then the grimoire
 #             may crumble: study.toml's `crumble`); a line of data, `mishap:<id>.message`

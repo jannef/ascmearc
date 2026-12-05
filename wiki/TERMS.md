@@ -346,13 +346,14 @@ above.
 | Mana on a kill | `mana.md#mana-on-a-kill` |
 | Spending mana | `mana.md#spending-it` |
 | Magic, spells, casting | `magic.md`, `magic.md#the-spells` |
-| Learning (what a grimoire teaches for certain, Decipher script's curve) | `learning-spells.md#your-learning` |
+| Who can learn (trained in Decipher script) | `learning-spells.md#who-can-learn` |
 | Spell difficulty, cantrip | `magic.md#spell-difficulty` |
 | Ladder, rung, base | `magic.md#the-spells`, `spellcasting.md#how-a-spell-grows` |
 | What talents and items do to a spell (a rung, bigger dice, a bonus, a reroll, a rider) | `spellcasting.md#how-a-spell-grows` |
 | Spell shape (bolt, burst, cone, …) | `spellcasting.md#shapes` |
 | Spell components (verbal, somatic, material; words, a gesture), what stops each | `spellcasting.md#components` |
 | Hindrance, armour that hinders casting, the armoured grip | `spellcasting.md#armour-and-gestures` |
+| Free hand, a spell's gesture and what you hold, a staff to cast with | `spellcasting.md#the-free-hand` |
 | Spell type, what a spell of a damage type does beyond its damage | `spell-types.md` |
 | Arc, conducting through water, what an electricity spell does | `spell-types.md` |
 | Burning | `status-effects.md#burning` |
@@ -365,7 +366,7 @@ above.
 | Fizzle (a miscast that stops the spell) | `miscasts.md#fizzles` |
 | Gate (a miscast's: rift, hellmouth, ... lords' gate), the loosed | `miscasts.md#gates` (a gate: `creatures.md#creature-ID`) |
 | A miscast's Pit stair | `miscasts.md#pits` |
-| Learning a spell from a grimoire, overreach | `learning-spells.md#learning-a-spell` |
+| Learning a spell from a grimoire, the study check | `learning-spells.md#learning-a-spell` |
 | Spell rank, deepening a spell, rereading a grimoire | `learning-spells.md#spell-ranks` |
 | Forgetting a spell, a forgotten spell, ranks lost to a miscast | `miscasts.md#forgotten-spells` |
 | Wand, rod, charges | `wands-and-rods.md#wands`, `wands-and-rods.md#rods` |

@@ -35,17 +35,13 @@ pub enum MagicEffect {
     BloodMagic { hp: i32, mana: i32 },
     /// Reading a scroll takes this percent more time (negative: less; Scroll savant).
     ReadPercent { value: i32 },
-    /// Studying a spell: `bonus` points off the check's difficulty, it
-    /// takes `percent` more time (negative: less; Quick study), and its overreach counts
-    /// `overreach_percent` more in the check (negative: less, rounded down; Overreach, the
-    /// spell scaling design §7.2). Each defaults to 0.
+    /// Studying a spell: `bonus` points on the check, and it takes `percent` more time
+    /// (negative: less; Quick study). Each defaults to 0.
     Study {
         #[serde(default)]
         bonus: i32,
         #[serde(default)]
         percent: i32,
-        #[serde(default)]
-        overreach_percent: i32,
     },
     /// A scroll it reads is not used up, by this chance in percent (one gameplay draw a read;
     /// Scroll savant).
@@ -146,12 +142,10 @@ pub struct MagicMods {
     pub potion_kept: u8,
     /// Its own bursts never catch it.
     pub spares_self: bool,
-    /// Points off the difficulty of its studies, and percent more time they take (negative:
-    /// less; Quick study).
+    /// Points on the check of its studies, and percent more time they take (negative: less;
+    /// Quick study).
     pub study_bonus: i32,
     pub study_percent: i32,
-    /// Percent more a study's overreach counts in its check (negative: less; Overreach).
-    pub study_overreach_percent: i32,
     /// The active Cackle, if it has it.
     pub cackle: Option<Cackle>,
     /// The caster's spells it has (design §4.1 B2), in the order taken.
@@ -184,14 +178,9 @@ impl MagicMods {
                 self.blood_magic = Some(BloodMagic { hp, mana });
             }
             MagicEffect::ReadPercent { value } => self.read_percent += value,
-            MagicEffect::Study {
-                bonus,
-                percent,
-                overreach_percent,
-            } => {
+            MagicEffect::Study { bonus, percent } => {
                 self.study_bonus += bonus;
                 self.study_percent += percent;
-                self.study_overreach_percent += overreach_percent;
             }
             MagicEffect::ScrollKept { chance } => self.scroll_kept = self.scroll_kept.max(chance),
             MagicEffect::PotionKept { chance } => self.potion_kept = self.potion_kept.max(chance),

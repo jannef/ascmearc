@@ -75,11 +75,12 @@ your shields turn [staggers](status-list.md#status-staggered) its striker (*[Sta
 
 - every bash is at a penalty to hit;
 - every attack takes longer;
-- a spell you cast with your own [mana](mana.md#how-much-mana-you-have) may fail, because your hands are full of shields. The
-  mana and the time are spent all the same.
+- your hands are full: you can't cast a spell with a gesture, only one of words (see
+  [The free hand](spellcasting.md#the-free-hand)).
 
-The style eases all three. From 90 the penalty to hit and the spell failure are gone; the slowness eases evenly and is gone at 100. A [scroll](scrolls.md) you read or a [wand](wands-and-rods.md#wands) you use never
-fails this way.
+The style eases the first two: from 90 the penalty to hit is gone, and the slowness eases evenly
+until it is gone at 100. It never frees a hand. A [scroll](scrolls.md) you read or a
+[wand](wands-and-rods.md#wands) you use needs no free hand.
 
 ## More than two hands
 
@@ -131,9 +132,8 @@ benefits add to those of the weapon skill you fight with:
 - **Shield bash after a hit**: the chance that a blow that hits is followed by a free bash with your
   shield. With two shields, it is the chance that a bash that hits is followed by one with the
   other.
-- **Bash penalty**, **Slower attacks**, and **Spell failure**: with two shields, the penalty to hit
-  of every bash, how much longer every attack takes, and the chance that a spell you cast with your
-  own [mana](mana.md#how-much-mana-you-have) fails.
+- **Bash penalty** and **Slower attacks**: with two shields, the penalty to hit of every bash and
+  how much longer every attack takes.
 
 {{#include generated/style-benefits.md}}
 

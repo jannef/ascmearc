@@ -59,14 +59,12 @@ main = -4
 off = -8
 
 # Fighting with a shield in each hand (two-shield fighting, #611; any shield fits either hand):
-# every blow is a shield bash, at `to_hit`, every attack `slow` percent dearer, and
-# every spell its bearer casts with their own mana fails by a chance of `spell_failure` percent
-# (the mana and the time are spent all the same). The Two Shields style eases each (`ease_bash`,
-# `ease_slow`, `ease_spell` below), never past nothing.
+# every blow is a shield bash, at `to_hit`, and every attack `slow` percent dearer. The Two
+# Shields style eases each (`ease_bash`, `ease_slow` below), never past nothing. Two shields leave
+# no free hand, so a spell with a gesture is refused (the spell components design §8).
 [two_shields]
 to_hit = -6
 slow = 50
-spell_failure = 75
 
 # Spells that roll to hit (a ray, a bolt, or a touch whose resolution is an attack roll; spells/)
 # aim with the caster style they are cast in (the caster styles below). A spell cast from afar is
@@ -332,7 +330,6 @@ speed = [[0, 0], [100, 10]]
 #              other shield after a bash that hits
 #   ease_bash  two_shields: points off the to-hit penalty
 #   ease_slow  two_shields: percent points off the slowness
-#   ease_spell two_shields: percent points off the chance a spell fails
 #   far_to_hit ranged_spell: added to the to-hit at a target [spell_attacks] `far` or more away
 #   far_threat ranged_spell: added to the threat widening at such a target
 #   cells      ranged_spell: cells farther (a range, a length)
@@ -388,9 +385,8 @@ shield = [0, 1, 1, 1, 2, 2, 2, 3, 4, 5, 6]
 bash = [0, 0, 0, 5, 5, 10, 10, 15, 20, 25, 35]
 
 # A shield on each arm (#611): every blow a bash, the other shield following up. Hidden until
-# the first marks, given by no class: found by fighting so. The banes ([two_shields])
-# are gone at 90: no penalty to hit and no spell that fails; the slowness eases evenly, gone at
-# 100 (#2834 §6).
+# the first marks, given by no class: found by fighting so. Of the banes ([two_shields]), the
+# penalty to hit is gone at 90; the slowness eases evenly, gone at 100 (#2834 §6).
 [[skill]]
 id = "two_shields"
 name = "Two Shields"
@@ -404,7 +400,6 @@ shield = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 bash = [0, 0, 5, 5, 10, 10, 15, 20, 25, 30, 40]
 ease_bash = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 6]
 ease_slow = [[0, 0], [100, 50]]
-ease_spell = [0, 5, 10, 15, 20, 30, 40, 50, 60, 75, 75]
 
 [[skill]]
 id = "marksman"

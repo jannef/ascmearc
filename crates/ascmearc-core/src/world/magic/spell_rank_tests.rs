@@ -25,33 +25,30 @@ fn knowing_frost(decipher: u16, rank: u8) -> World {
 }
 
 #[test]
-fn a_deepening_is_a_check_harder_per_rank_and_never_certain() {
+fn a_deepening_is_the_learning_check_harder_per_rank() {
     let w = knowing_frost(40, 1);
-    let odds = |rank: u8| {
+    let odds = |rank: Option<u8>| {
         let mut w = w.clone();
-        w.player_mut().spells.insert(sp("frost"), rank);
+        match rank {
+            Some(rank) => w.player_mut().spells.insert(sp("frost"), rank),
+            None => w.player_mut().spells.remove(&sp("frost")),
+        };
         let me = w.state.player();
         study_odds(me, &w.content, None, sp("frost")).expect("odds")
     };
-    // Learning 6 reaches Frost (level 6): a learning would be certain, a deepening is a check.
-    let unknown = {
-        let mut w = w.clone();
-        w.player_mut().spells.remove(&sp("frost"));
-        let me = w.state.player();
-        study_odds(me, &w.content, None, sp("frost")).expect("odds")
-    };
-    assert_eq!((unknown.rank, unknown.check), (None, None));
-    let second = odds(1);
-    assert_eq!(second.rank, Some(2));
-    let (bonus, difficulty) = second.check.expect("a check");
-    // Frost's 6 known levels: 6 / 20 = 0 points; `per_rank` 2 for the one rank held.
-    assert_eq!(difficulty, 12 + 2);
-    assert_eq!(odds(4).check, Some((bonus, 12 + 2 * 4)));
-    assert_eq!(odds(9).check, Some((bonus, 12 + 2 * 9)));
-    assert_eq!(odds(9).rank, Some(10));
-    // At the last rank there is nothing to read for.
-    let mut w = w.clone();
-    w.player_mut().spells.insert(sp("frost"), MAX_SPELL_RANK);
+    let rules = w.content.study_rules().expect("the study rules");
+    let (bonus, difficulty) = odds(None).check;
+    for held in [1, 4, 9] {
+        let deeper = odds(Some(held));
+        assert_eq!(deeper.rank, Some(held + 1));
+        let harder = difficulty + rules.rank_difficulty(held + 1);
+        assert_eq!(deeper.check, (bonus, harder), "rank {held} held");
+    }
+}
+
+#[test]
+fn at_the_last_rank_there_is_nothing_to_read_for() {
+    let w = knowing_frost(40, MAX_SPELL_RANK);
     let me = w.state.player();
     assert_eq!(study_odds(me, &w.content, None, sp("frost")), None);
     assert!(
@@ -62,8 +59,8 @@ fn a_deepening_is_a_check_harder_per_rank_and_never_certain() {
     );
 }
 
-/// A reader at Decipher script 200 (`study` +20: the check is lost on a natural 2 alone) who
-/// knows Frost at rank 1, with two grimoires of it.
+/// A reader at Decipher script 200 (`study` +22: the check of rank 2 cannot fail) who knows
+/// Frost at rank 1, with two grimoires of it.
 fn deepening_frost() -> World {
     let mut w = identified(seeded(HALL, 10, Some(1)));
     set_decipher(&mut w, 200);
@@ -131,7 +128,7 @@ fn a_rank_gained_uses_the_grimoire_up() {
 
 #[test]
 fn a_failed_deepening_costs_the_time_and_the_grimoire_by_chance() {
-    // Learning 1 against Frost's level 6, at rank 9: difficulty 12 + 5 + 18 = 35, past the dice.
+    // No points on the check against Frost at rank 9: its difficulty and 16 more, past the dice.
     // A failure that never crumbles its grimoire (#1742; one that always does below).
     let mut w = identified(crumbling(HALL, 10, None, Some(0)));
     w.player_mut().spells.insert(sp("frost"), 9);

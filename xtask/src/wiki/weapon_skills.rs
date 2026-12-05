@@ -324,21 +324,16 @@ pub(super) fn rank_table(table: &WeaponSkillTable, id: WeaponSkillId) -> String 
             .collect();
         columns.push(("Bash penalty", cells));
     }
-    #[allow(clippy::type_complexity)]
-    let banes: [(&str, u8, fn(&Benefit) -> u8); 2] = [
-        ("Slower attacks", shields.slow, |b| b.ease_slow),
-        ("Spell failure", shields.spell_failure, |b| b.ease_spell),
-    ];
-    for (name, base, ease) in banes {
-        if ranks.iter().any(|b| ease(b) != 0) {
-            let cells = (ranks.iter())
-                .map(|b| match TwoShields::eased(base, u32::from(ease(b))) {
+    if ranks.iter().any(|b| b.ease_slow != 0) {
+        let cells = (ranks.iter())
+            .map(
+                |b| match TwoShields::eased(shields.slow, u32::from(b.ease_slow)) {
                     0 => "none".to_string(),
                     v => format!("{v}%"),
-                })
-                .collect();
-            columns.push((name, cells));
-        }
+                },
+            )
+            .collect();
+        columns.push(("Slower attacks", cells));
     }
     let mut out = String::from("| Value |");
     for (name, _) in &columns {
@@ -432,13 +427,13 @@ pub fn style_benefits(content: &Content) -> String {
     let mut out = format!(
         "With a weapon in each hand and no value in Twin Blades, the main hand strikes at **{}** \
          to hit and the off hand at **{}**. With a shield in each hand and no value in Two \
-         Shields, every bash is at **{}** to hit, every attack takes **{}%** longer, and a \
-         spell you cast fails **{}%** of the time.\n\n",
+         Shields, every bash is at **{}** to hit and every attack takes **{}%** longer. Two \
+         shields leave no [free hand](spellcasting.md#the-free-hand): a spell with a gesture \
+         can't be cast, a spoken one can.\n\n",
         penalty(two.main),
         penalty(two.off),
         penalty(shields.to_hit),
         shields.slow,
-        shields.spell_failure,
     );
     for (id, s, _) in table.styles().filter(|(_, _, s)| !s.grip.casts()) {
         let _ = writeln!(out, "**{}**\n", s.name);

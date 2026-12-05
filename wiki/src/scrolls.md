@@ -11,25 +11,20 @@ can [make it out](#making-out-a-scroll).
 
 Some reads are refused before anything else happens: a scroll with no target, nothing to
 identify, or nothing to restore. Those take no time. Otherwise, whether you can make out the
-writing depends on one of three things:
+writing depends on one of two things:
 
 - **A spell you know.** If the scroll holds a spell you already know (including one you wrote
   yourself), you simply read it. It still counts as a use of [Decipher
   script](skills.md#skill-decipher-script) if you are trained in it.
-- **Enough learning.** If you are trained in [Decipher
-  script](skills.md#skill-decipher-script) and your
-  [learning](learning-spells.md#your-learning) + 8 is at least the scroll's spell's
-  [difficulty](magic.md#spell-difficulty), you simply read it. What you could learn for certain,
-  you can read for certain. A scroll with no spell behind it
-  ([restoration](#the-scroll-of-restoration)) counts as difficulty 8, so any training in Decipher
-  script will do.
-- **Everyone else makes a check.** Roll 2d12 and add your
+- **Every other scroll is a check.** Roll 2d12 and add your
   [Intelligence](stats.md#stat-intelligence) [modifier](stats.md#modifiers), whatever your
   [talents](talents.md) add to its checks, and your points of [Decipher
   script](skills.md#skill-decipher-script). You need 9 + the spell's difficulty ÷ 5, rounded down
   (10 for a scroll with no spell behind it).
   Nobody is refused outright: without the skill it is your Intelligence and talents alone, and
-  nothing that raises the skill helps.
+  nothing that raises the skill helps. With enough points the check cannot fail: a starting
+  wizard reads the scroll of light 134 times in 144, and a reader with Intelligence +3 and
+  Decipher script 90 (+7) reads every scroll of difficulty 19 or less for certain.
 
 If you make it, the scroll works as described below. If you fail, you are told "The writing
 swims before your eyes.". The [turn](time.md#what-takes-time) is spent, you keep the scroll, a
@@ -50,7 +45,7 @@ have not [identified](#unknown-scrolls) its kind yet. It takes ten minutes. A cr
 into view, or a blow, stops it, and then nothing comes of it.
 
 After the ten minutes you make the same check as for reading, with the same rules: a scroll of a
-spell you know, or one within your [learning](learning-spells.md#your-learning), is made out at once. If you make it,
+spell you know is made out at once. If you make it,
 you learn the kind: every scroll of that kind shows by its name from now on, and you keep this
 one, unread. If you fail, the ten minutes are gone and the scroll stays a label. You may try
 again. Every check earns a [training mark](skills.md#improving-a-skill) in Decipher script, just as
@@ -222,7 +217,7 @@ Choose one, and you write its scroll on the first blank scroll you carry.
   you found would be, and you know what it is. It reads and sells like any other (a
   shop buys it at its usual offer). [Scroll adept](class-wizard.md#talent-scroll-adept) adds its rung
   when you read it. Neither writing nor reading it asks a [check](#making-out-a-scroll): you know the
-  spell, so you read it at once, even one you learned beyond your [learning](learning-spells.md#your-learning).
+  spell, so you read it at once.
 - **Scribe is refused**, with no time or mana spent, for a spell you do not know, with no blank
   scroll ("You have nothing to write on."), while raging, or with too little mana ("You lack the
   mana to write it."). Light and place do not matter.

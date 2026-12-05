@@ -1,14 +1,14 @@
 //! Two-shield fighting (#611): a shield fits either hand, a plain
 //! attack with two is a bash that trains shield bashing and Two Shields, the other shield
-//! follows up by the style's chance, the banes (to hit, slowness, spell failure) shrink with
-//! the rank to nothing at 9, the style stays hidden until its first marks, and its talents.
+//! follows up by the style's chance, the banes shrink with the rank (to hit to nothing at 9, the
+//! slowness evenly to nothing at 100), the style stays hidden until its first marks, and its talents.
 
 use crate::action::{AttackKind, Event};
 use crate::content::{Grip, ObjectId};
 use crate::dump::{self, Layer};
 use crate::equipment::{self, Equipment};
 use crate::test_support::said;
-use crate::test_support::{Rolled, draws, rig_each};
+use crate::test_support::{Rolled, rig_each};
 use crate::weapon_skills::WeaponSkills;
 use crate::world::magic::caster_tests::{kobold, reach, world_with};
 use crate::world::*;
@@ -181,13 +181,14 @@ fn the_banes_shrink_with_the_rank_to_nothing_at_nine() {
             .expect("two shields")
     };
     let raw = banes(&w);
-    assert_eq!((raw.to_hit, raw.slow, raw.spell_failure), (-6, 50, 75));
+    let base = w.content().weapon_skills().two_shields();
+    assert_eq!((raw.to_hit, raw.slow), (base.to_hit, u32::from(base.slow)));
     values(&mut w, &[("two_shields", 50)]);
     let mid = banes(&w);
-    assert!(mid.to_hit > raw.to_hit && mid.slow < raw.slow && mid.spell_failure < 75);
+    assert!(mid.to_hit > raw.to_hit && mid.slow < raw.slow);
     values(&mut w, &[("two_shields", 90)]);
     let top = banes(&w);
-    assert_eq!((top.to_hit, top.spell_failure), (0, 0));
+    assert_eq!(top.to_hit, 0);
     // The slowness eases evenly, gone only at 100 (#2834 §6).
     values(&mut w, &[("two_shields", 100)]);
     assert_eq!(banes(&w).slow, 0);
@@ -212,70 +213,6 @@ fn the_slowness_makes_every_attack_dearer_until_the_rank_eases_it() {
     values(&mut w, &[("two_shields", 100)]);
     let eased = price(&w);
     assert_eq!(slow, eased * 3 / 2, "50 % dearer untrained");
-}
-
-/// A priest at Two Shields `value`, 40 mana, casts Blessing, the shields' spoiling of it
-/// (`two_shields/fumble/player`) rigged to be made or not: the world and what the cast spent.
-fn bless(value: u16, spoiled: bool) -> (World, Spent) {
-    let mut w = priest();
-    values(&mut w, &[("two_shields", value)]);
-    w.player_mut().mana = 40;
-    let banes = w
-        .state
-        .player()
-        .shield_banes(w.content())
-        .expect("two shields");
-    let rolled = |rng: &mut crate::rng::Rng| rng.chance(banes.spell_failure) == spoiled;
-    rig_each(&mut w, &[("two_shields/fumble/player", &rolled)]);
-    let spent = w.cast_spell("blessing", None, &mut Vec::new());
-    (w, spent)
-}
-
-fn fumbled(w: &World) -> bool {
-    (w.messages().iter()).any(|m| m.text == super::two_shields::FUMBLED)
-}
-
-#[test]
-fn untrained_two_shields_spoil_three_spells_in_four() {
-    let w = priest();
-    let banes = w.state.player().shield_banes(w.content());
-    assert_eq!(banes.map(|b| b.spell_failure), Some(75));
-}
-
-#[test]
-fn a_spell_the_shields_spoil_costs_its_mana_and_time_and_is_said() {
-    let (w, spent) = bless(0, true);
-    assert!(matches!(spent, Spent::Turn(_)), "a cast takes its time");
-    assert!(fumbled(&w));
-    assert!(w.state.player().mana < 40, "the mana is spent");
-}
-
-#[test]
-fn a_spell_the_shields_do_not_spoil_is_not_said_to_be_spoiled() {
-    let (w, spent) = bless(0, false);
-    assert!(matches!(spent, Spent::Turn(_)));
-    assert!(!fumbled(&w));
-}
-
-#[test]
-fn from_value_90_the_shields_spoil_no_spell() {
-    let mut w = priest();
-    values(&mut w, &[("two_shields", 90)]);
-    let banes = w.state.player().shield_banes(w.content());
-    assert_eq!(banes.map(|b| b.spell_failure), Some(0));
-    w.player_mut().mana = 40;
-    w.cast_spell("blessing", None, &mut Vec::new());
-    assert!(!fumbled(&w));
-}
-
-#[test]
-fn a_spell_without_two_shields_draws_nothing_more() {
-    let mut w = world_with(builtin(), "priest");
-    reach(&mut w, 3);
-    let rng = draws(&w);
-    let mut events = Vec::new();
-    w.cast_spell("blessing", None, &mut events);
-    assert_eq!(draws(&w), rng);
 }
 
 #[test]

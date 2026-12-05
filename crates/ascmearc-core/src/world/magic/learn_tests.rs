@@ -1,13 +1,15 @@
-//! Learning spells from grimoires: refusals, the check by
-//! overreach and known levels, the time, interruption, the grimoire crumbling (#1742), mishaps by
+//! Learning spells from grimoires: refusals, the one check against the spell's difficulty, the
+//! time, interruption, the grimoire crumbling (#1742), mishaps by
 //! band, saves and replays. Deepening a known spell by reading its grimoire again ("Ranks", #1264) is
 //! `spell_rank_tests.rs`.
 
 use super::caster_tests::sp;
 use super::learn::Lesson;
 use crate::action::parse_actions;
-use crate::content::{Band, ContentFiles, drawn_among};
+use crate::content::{Band, ContentFiles, SpellId, drawn_among};
 use crate::replay::Replay;
+use crate::skills::Effect;
+use crate::stats::Stat;
 use crate::test_support::{builtin, english_of, last, run};
 use crate::world::*;
 
@@ -48,7 +50,7 @@ pub(super) fn crumbling(map: &str, mana: u16, seed: Option<u64>, crumble: Option
     );
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
     let mut w = World::new(content, "hall", seed).expect("world");
-    // Trained in Decipher script, at nothing: learning's floor of 1.
+    // Trained in Decipher script, at nothing: allowed to study, with no points on the check.
     set_decipher(&mut w, 0);
     w
 }
@@ -115,77 +117,30 @@ fn refusals_take_no_time_and_keep_the_grimoire() {
 }
 
 #[test]
-fn the_check_grows_with_overreach_and_the_levels_known() {
-    let w = world();
+fn quick_study_adds_its_bonus_to_the_check() {
+    let mut w = world();
     let content = w.content.clone();
-    let me = w.state.player().clone();
-    let odds = |me: &Actor, value: u16, spell| {
-        let mut me = me.clone();
-        let decipher = content.skill_id("decipher_script").expect("skill");
-        me.skills.add(decipher, i32::from(value));
-        study_odds(&me, &content, None, spell).expect("odds")
+    let bonus = |w: &World| {
+        let me = w.state.player();
+        study_odds(me, &content, None, sp("frost"))
+            .expect("odds")
+            .check
+            .0
     };
-    let int = me
-        .effective_stats(&content)
-        .modifier(crate::stats::Stat::Intelligence);
-    // (Decipher script, spell): overreach in spell levels and difficulty (12 and a point a level
-    // over), nothing known. Learning: 1 at 15, 2 at 20, 3 at 25, 6 at 40, 12 at 64.
-    let table = [
-        (15, sp("evil_eye"), -1, None),
-        (15, sp("spark"), 0, None),
-        (40, sp("frost"), 0, None),
-        (64, sp("frost"), -6, None),
-        (15, sp("blessing"), 2, Some(14)),
-        (15, sp("frost"), 5, Some(17)),
-        (15, sp("fireball"), 10, Some(22)),
-        (25, sp("lightning_bolt"), 8, Some(20)),
-        (20, sp("haste"), 9, Some(21)),
-    ];
-    for (value, spell, overreach, difficulty) in table {
-        let o = odds(&me, value, spell);
-        assert_eq!(o.overreach, overreach, "{spell:?} at {value}");
-        assert_eq!(o.check.map(|c| c.1), difficulty, "{spell:?} at {value}");
-        if let Some((bonus, _)) = o.check {
-            let tenth = i32::from(value) / 10;
-            assert_eq!(
-                bonus,
-                int + tenth,
-                "Intelligence and Decipher script's tenth"
-            );
-        } else {
-            assert_eq!(o.ways(), 144, "certain");
-        }
-    }
-    // Twenty levels known make it a point harder; harder is less likely.
-    let mut learned = me.clone();
-    learned
-        .spells
-        .extend([sp("call_lightning"), sp("fireball"), sp("frost")].map(|s| (s, 1)));
-    learned
-        .spells
-        .extend([sp("blessing"), sp("mend")].map(|s| (s, 1)));
-    let (before, after) = (
-        odds(&me, 0, sp("hex_of_weakness")),
-        odds(&learned, 0, sp("hex_of_weakness")),
-    );
-    assert_eq!(
-        after.check.map(|c| c.1),
-        Some(15),
-        "11 + 11 + 6 + 3 + 1 = 32 levels: a point"
-    );
-    assert!(after.ways() < before.ways());
-    // Quick study's bonus and Decipher script's tenth count.
-    let mut studious = me.clone();
-    studious.talents.take("quick_study", None);
-    let o = odds(&studious, 59, sp("call_lightning"));
-    assert_eq!(o.check.map(|c| c.0), Some(int + 2 + 5));
+    let before = bonus(&w);
+    w.player_mut().talents.take("quick_study", None);
+    let added = w.state.player().talent_mods(&content).magic.study_bonus;
+    assert_eq!(bonus(&w), before + added);
 }
+
+/// Decipher script whose `study` points (+22) make Frost's and Fireball's checks certain.
+const CERTAIN: u16 = 200;
 
 #[test]
 fn a_spell_within_reach_is_learned_for_certain_in_its_time() {
     let mut w = identified(world());
-    // Learning 6: Frost's level.
-    set_decipher(&mut w, 40);
+    set_decipher(&mut w, CERTAIN);
+    assert_eq!(w.player_study_odds(sp("frost")).expect("odds").ways(), 144);
     assert!(w.state.player().max_mana(&w.content) > 0);
     let hash = w.state_hash();
     let out = run(&mut w, "read:c").remove(0);
@@ -220,14 +175,18 @@ fn a_spell_within_reach_is_learned_for_certain_in_its_time() {
     let again = run(&mut w, "read:c").remove(0);
     assert!(again.took_turn);
     assert_eq!(again.elapsed, crate::time::Duration::minutes(44));
-    // A scroll of a known spell still reads.
-    assert!(run(&mut w, "read:f:3,1")[0].took_turn);
+    // A scroll of a known spell still reads (wherever the grimoires crumbled have left it).
+    let scroll = w.content.object_id("scroll_of_frost").expect("object");
+    let at = (w.state.player().inventory.iter())
+        .position(|s| s.object == scroll)
+        .expect("carried");
+    assert!(run(&mut w, &format!("read:{at}:3,1"))[0].took_turn);
 }
 
 #[test]
 fn quick_study_halves_the_time() {
     let mut w = identified(world());
-    set_decipher(&mut w, 40);
+    set_decipher(&mut w, CERTAIN);
     w.player_mut().talents.take("quick_study", None);
     let out = run(&mut w, "read:c").remove(0);
     assert_eq!(out.elapsed, crate::time::Duration::minutes(11));
@@ -261,20 +220,19 @@ fn failing_lightning(mut w: World) -> World {
 }
 
 #[test]
-fn far_beyond_the_reader_a_study_is_in_a_bad_mishaps_band() {
-    // Lightning bolt at learning 1: overreach 10 against level 11.
-    let w = identified(seeded(HALL, 10, Some(1)));
-    let odds = w.player_study_odds(sp("lightning_bolt")).expect("odds");
-    assert_eq!(odds.overreach, 10);
+fn a_study_missed_by_terrible_from_or_more_draws_a_terrible_or_a_lucky_mishap() {
+    // Sunfire, with no points on the check: even the best roll misses by terrible_from or more.
+    let mut w = identified(seeded(HALL, 10, Some(1)));
+    let at = given(&mut w, "grimoire_of_sunfire");
+    let (bonus, difficulty) = w.player_study_odds(sp("sunfire")).expect("odds").check;
     let rules = w.content.study_rules().expect("the study rules");
-    assert_eq!(rules.band(odds.overreach), Band::Bad);
-}
-
-#[test]
-fn a_failed_study_far_beyond_the_reader_draws_a_bad_or_a_lucky_mishap() {
-    let mut w = failing_lightning(identified(seeded(HALL, 10, Some(1))));
-    run(&mut w, "read:b");
-    let messages: Vec<&str> = drawn_among(w.content.mishaps(), Band::Bad)
+    let best = crate::combat::HIGHEST;
+    assert!(
+        difficulty - bonus - best >= rules.terrible_from,
+        "every miss is terrible"
+    );
+    run(&mut w, &format!("read:{at}"));
+    let messages: Vec<&str> = drawn_among(w.content.mishaps(), Band::Terrible)
         .map(|m| m.message.as_str())
         .collect();
     let said = said(&w);
@@ -411,7 +369,7 @@ fn each_mishap_does_what_it_says() {
 #[test]
 fn learned_spells_survive_saves_and_replays() {
     let mut w = identified(world());
-    set_decipher(&mut w, 40);
+    set_decipher(&mut w, CERTAIN);
     let empty = serde_json::to_string(w.state.player()).expect("json");
     assert!(!empty.contains("spells"), "left out while empty");
     run(&mut w, "read:c");
@@ -436,7 +394,7 @@ fn learned_spells_survive_saves_and_replays() {
 }
 
 #[test]
-fn the_dumps_say_the_spells_known_and_the_learning() {
+fn the_dumps_say_the_spells_known_and_the_study_points() {
     use crate::dump::{json, layer_rows, parse_layers};
     let spells = parse_layers("spells").expect("layer")[0];
     let progress = parse_layers("progress").expect("layer")[0];
@@ -452,7 +410,7 @@ fn the_dumps_say_the_spells_known_and_the_learning() {
     assert!(rows[0].starts_with("Blessing (difficulty 11, "), "{rows:?}");
     let dev = layer_rows(&w, progress);
     assert!(
-        dev.iter().any(|r| r == "learning 1 (Decipher script 0)"),
+        dev.iter().any(|r| r == "study +0 (Decipher script 0)"),
         "{dev:?}"
     );
     let value = json(&w, &[spells], false);
@@ -511,58 +469,6 @@ fn wear_scholar(w: &mut World, value: i32) {
     me.equipment.put(&[slot], me.inventory.len() - 1);
 }
 
-#[test]
-fn learning_is_decipher_scripts_curve_at_least_one_for_the_trained() {
-    let mut w = world();
-    let learning = |w: &World| w.state.player().learning(&w.content);
-    // The design's table: 0 below 10, 10 at 60, 30 at 100, 70 from 150; 0 is floored to 1.
-    let table = [
-        (0, 1),
-        (9, 1),
-        (10, 1),
-        (17, 1),
-        (22, 2),
-        (27, 3),
-        (35, 5),
-        (50, 8),
-        (60, 10),
-        (75, 17),
-        (90, 25),
-        (100, 30),
-        (108, 36),
-        (110, 38),
-        (125, 50),
-        (140, 62),
-        (150, 70),
-        (999, 70),
-    ];
-    for (value, reach) in table {
-        set_decipher(&mut w, value);
-        assert_eq!(learning(&w), Some(reach), "Decipher script {value}");
-    }
-    // Not trained: none at all, which is not the floor.
-    w.player_mut().skills = crate::skills::Skills::default();
-    assert_eq!(learning(&w), None);
-}
-
-#[test]
-fn study_odds_read_decipher_script_a_priest_at_17_a_wizard_at_108() {
-    let mut w = world();
-    let content = w.content.clone();
-    let odds = |w: &World, spell| study_odds(w.state.player(), &content, None, spell);
-    set_decipher(&mut w, 17);
-    assert_eq!(
-        odds(&w, sp("spark")).expect("odds").check,
-        None,
-        "a cantrip"
-    );
-    assert_eq!(odds(&w, sp("fireball")).expect("odds").overreach, 10);
-    set_decipher(&mut w, 108);
-    let far = odds(&w, sp("fireball")).expect("odds");
-    assert_eq!((far.overreach, far.check), (-25, None), "learning 36");
-    assert_eq!(odds(&w, sp("call_lightning")).expect("odds").overreach, -25);
-}
-
 /// A reader trained in nothing, the grimoires and scrolls identified.
 fn untrained() -> World {
     let mut w = identified(world());
@@ -606,15 +512,20 @@ fn a_bonus_alone_opens_nothing_and_counts_for_the_trained() {
     let mut w = identified(world());
     w.player_mut().skills = crate::skills::Skills::default();
     wear_scholar(&mut w, 50);
-    assert_eq!(w.state.player().learning(&w.content), None);
+    assert!(!w.state.player().can_study(&w.content));
     assert!(!run(&mut w, "read:c")[0].took_turn);
     assert_eq!(last(&w), english_of(w.content(), &UNTRAINED.into()));
     // Skill-raising talents do not train it either.
     let decipher = decipher(&w);
     assert_eq!(w.state.player().skills.value(decipher), None);
-    // Once trained, the ring counts: 0 + 50 is learning 8.
+    // Once trained, the ring counts: 0 + 50 on the study curve.
     set_decipher(&mut w, 0);
-    assert_eq!(w.state.player().learning(&w.content), Some(8));
+    let curve = (w.content.skill(decipher).benefits.iter())
+        .find(|b| b.effect == Effect::Study)
+        .expect("the study benefit")
+        .clone();
+    let study = w.state.player().skill_effect(&w.content, Effect::Study);
+    assert_eq!(study, curve.at(50));
 }
 
 #[test]
@@ -677,12 +588,20 @@ pub(super) fn given(w: &mut World, object: &str) -> usize {
 
 #[test]
 fn level_one_casters_learn_cantrips_and_keep_their_granted_spells() {
-    // A cantrip's grimoire is certain for the two classes whose kit carries its scroll.
+    // The two classes whose kit carries a cantrip's scroll may learn it (the check made).
     for class in ["priest", "wizard"] {
         let mut w = kitted(class);
-        assert!(w.state.player().learning(&w.content).is_some(), "{class}");
+        assert!(w.state.player().can_study(&w.content), "{class}");
         let at = given(&mut w, "grimoire_of_light");
-        assert!(run(&mut w, &format!("read:{at}"))[0].took_turn, "{class}");
+        let read = format!("read:{at}");
+        crate::test_support::rig_trial(
+            &mut w,
+            |w| {
+                run(w, &read);
+            },
+            |w, ()| w.state.player().spells.contains_key(&sp("light")),
+        );
+        assert!(run(&mut w, &read)[0].took_turn, "{class}");
         assert!(
             w.state.player().spells.contains_key(&sp("light")),
             "{class}"
@@ -694,7 +613,7 @@ fn level_one_casters_learn_cantrips_and_keep_their_granted_spells() {
     assert!(w.state.player().knows_spell(&w.content, sp("ray_of_frost")));
     // And a class without Decipher script is refused.
     let mut w = kitted("warrior");
-    assert_eq!(w.state.player().learning(&w.content), None);
+    assert!(!w.state.player().can_study(&w.content));
     let at = given(&mut w, "grimoire_of_identify");
     assert!(!run(&mut w, &format!("read:{at}"))[0].took_turn);
     assert_eq!(last(&w), english_of(w.content(), &UNTRAINED.into()));
@@ -703,7 +622,7 @@ fn level_one_casters_learn_cantrips_and_keep_their_granted_spells() {
 #[test]
 fn learning_a_spell_from_a_grimoire_pays_five_experience_a_point_of_difficulty_over_8_once() {
     let mut w = identified(world());
-    set_decipher(&mut w, 40);
+    set_decipher(&mut w, CERTAIN);
     let before = w.state.experience;
     // Frost is difficulty 14.
     run(&mut w, "read:c");
@@ -724,4 +643,54 @@ fn learning_a_spell_from_a_grimoire_pays_five_experience_a_point_of_difficulty_o
     let before = w.state.experience;
     w.learn_spell(sp("fireball"));
     assert_eq!(w.state.experience, before);
+}
+
+#[test]
+fn a_level_1_wizards_study_of_magic_missile_is_a_check_against_its_difficulty() {
+    // The design's starting wizard (spell difficulty §9, A): Decipher script 17, and Arcane
+    // training's 10 on it. Magic missile comes to the class at level 3.
+    let mut w = kitted("wizard");
+    set_decipher(&mut w, 17);
+    let content = w.content.clone();
+    let me = w.state.player();
+    let character = w.state.character.as_ref();
+    let missile = content.spell(sp("magic_missile"));
+    let class = (character.expect("a wizard").spec.class(&content)).expect("a class");
+    let bonus = me.effective_stats(&content).modifier(Stat::Intelligence)
+        + me.skill_effect(&content, Effect::Study)
+        + class
+            .affinity
+            .get(&missile.school)
+            .map_or(0, |&a| i32::from(a));
+    let odds = study_odds(me, &content, character, sp("magic_missile")).expect("odds");
+    assert_eq!(odds.check, (bonus, i32::from(missile.difficulty)));
+}
+
+#[test]
+fn knowing_other_spells_does_not_raise_the_difficulty_of_frost() {
+    let mut w = world();
+    let content = w.content.clone();
+    let frost = |w: &World| study_odds(w.state.player(), &content, None, sp("frost"));
+    let before = frost(&w).expect("odds");
+    let others: Vec<SpellId> = (content.spells_by_difficulty().into_iter())
+        .filter(|&s| s != sp("frost"))
+        .collect();
+    w.player_mut()
+        .spells
+        .extend(others.into_iter().map(|s| (s, 1)));
+    assert_eq!(frost(&w), Some(before));
+}
+
+#[test]
+fn a_study_missed_by_terrible_from_draws_a_terrible_mishap() {
+    let w = world();
+    let rules = w.content.study_rules().expect("the study rules");
+    assert_eq!(rules.band(-rules.terrible_from), Band::Terrible);
+}
+
+#[test]
+fn a_study_missed_by_one_less_than_terrible_from_draws_a_bad_mishap() {
+    let w = world();
+    let rules = w.content.study_rules().expect("the study rules");
+    assert_eq!(rules.band(1 - rules.terrible_from), Band::Bad);
 }

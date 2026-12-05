@@ -355,6 +355,16 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
+    // A priest past level 3 who took up the buckler from the pack (the spell components design
+    // §8, §12): mace and buckler leave no free hand, so Mend and Cure wounds, with gestures, are
+    // greyed out ("your hands are full"), and Blessing, words alone, still goes.
+    abilities_menu_hands_full: Case {
+        name: "abilities-menu-hands-full",
+        character: Some("human,female,priest"),
+        actions: "xp:2000 levelup:auto equip:off_hand:b",
+        screen: Some("abilities"),
+        ..BASE
+    },
     // A bard past level 40 with too little mana (#244): Throw your voice aimed at a place; the
     // songs are under Skills in Music's place (#2792), on the second page
     // (`abilities-menu-bard-songs`).

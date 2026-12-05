@@ -10,6 +10,7 @@ pub(in crate::world) mod decipher;
 pub(in crate::world) mod flash;
 mod forget;
 mod fork;
+mod free_hand;
 mod hindrance;
 mod hush;
 pub(in crate::world) mod learn;
@@ -47,6 +48,7 @@ cfg_if! {
         mod flash_tests;
         mod forget_tests;
         mod fork_tests;
+        mod free_hand_tests;
         mod hindrance_tests;
         mod hush_tests;
         mod identify_spell_tests;
