@@ -420,7 +420,7 @@ crystallises too: the effect is the spell's.
 
 ## Tests
 
-`world/crafting/seal_tests.rs` (a seal shuts its family on many fates; each costs a crystal of the colour
+`world/crafting/seal_tests.rs` (a seal shuts its family out of every draw; each costs a crystal of the colour
 and half an hour; every seal refusal with no time; the seal steps narrowed by the crystal, the item,
 and the seals before; a rare's Quicken with and without a heart-crystal, made, failed, and at
 capacity; Recast keeping an affix with a soul-fetter, its refusals, the affix step and the plan's
@@ -433,10 +433,11 @@ replay). `content/crystal_tests.rs` (the owner's order and two rules, the yield,
 word, every creature's colour by its first tags, the loader's refusals), `world/crafting/crystal_tests.rs`
 (consuming through `eat`: mana to the maximum, the marks, the step and its diminishing, from the
 floor, the rare materials refused with no time, a replay; salvage: a crystal per affix by its
-check, unidentified magic's the same by the same fate with nothing named, Enchanting's mark, the rare materials' chance at item level 10 and none
-below), `world/crafting/soulglass_tests.rs` (a kobold's green crystal and nothing else, Leech's corpse,
+check, each check rigged at its edge, unidentified magic's the same with nothing named, Enchanting's mark, a rare
+material at the salvage level when its chance draw comes up and none when it fails, none below), `world/crafting/soulglass_tests.rs` (a kobold's green crystal and nothing else, Leech's corpse,
 the yield by level and the gorgon's heart-crystal, a creature of no colour dying as ever, the rare
-material's chance from level 15 and none below, the witch's grant at 16).
+material from level 15 when its chance draw comes up and none when it fails, none below, the
+witch's grant at 16; each kill a cast whose fate is rigged to kill, `test_support::rig_trial`).
 
 `magic/capacity_tests.rs`: the design's examples (the silver ring's clamp among them), a damaged
 and repaired Masterwork, `binding` from a variant's part, the trim's sequence on 2+2, 3+3, 3+1,

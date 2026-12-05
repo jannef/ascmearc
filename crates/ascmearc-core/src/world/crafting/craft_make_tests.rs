@@ -335,29 +335,61 @@ fn forging_takes_its_time_spends_the_stock_at_the_end_and_may_mark_metalcraft() 
 }
 
 #[test]
-fn forging_trains_strength_at_the_end_of_the_work_and_nothing_when_interrupted() {
-    use crate::stats::Stat;
+fn forging_is_made_with_strength() {
     let mut w = world(false);
     ingots(&mut w, "steel", 1);
     let spent = w.start_craft("ring", &[Some(0)]);
-    assert_eq!(super::work::stat_of(&w, spent), Some(Stat::Strength));
-    // End to end: forging after forging, Strength earns marks (40 % a time), Dexterity none.
-    let marks = |w: &World| w.state.player().stat_marks;
-    let before = marks(&w);
-    for _ in 0..6 {
-        w.player_mut().inventory.clear();
-        ingots(&mut w, "steel", 1);
-        apply(&mut w, "craft:ring:a");
-    }
-    assert!(marks(&w)[Stat::Strength] > before[Stat::Strength]);
-    assert_eq!(marks(&w)[Stat::Dexterity], before[Stat::Dexterity]);
-    // Cut short, the work trains nothing.
+    assert_eq!(
+        super::work::stat_of(&w, spent),
+        Some(crate::stats::Stat::Strength)
+    );
+}
+
+/// The first training stream under which a ring forged to its end, from a steel ingot, gives
+/// Strength its mark (40 % a time): the stream for a test of whether the mark is given.
+fn marking_stream() -> crate::rng::Rng {
+    use crate::stats::Stat;
+    (0..1000u64)
+        .map(crate::rng::Rng::training)
+        .find(|training| {
+            let mut w = world(false);
+            ingots(&mut w, "steel", 1);
+            w.state.training = training.clone();
+            let before = w.state.player().stat_marks[Stat::Strength];
+            apply(&mut w, "craft:ring:a");
+            w.state.player().stat_marks[Stat::Strength] > before
+        })
+        .expect("a stream under which the forging marks Strength")
+}
+
+/// The end of the work trains the stat it is made with, and no other.
+#[test]
+fn forging_done_trains_strength_and_not_dexterity() {
+    use crate::stats::Stat;
+    let mut w = world(false);
+    ingots(&mut w, "steel", 1);
+    w.state.training = marking_stream();
+    let before = w.state.player().stat_marks;
+    apply(&mut w, "craft:ring:a");
+    let after = w.state.player().stat_marks;
+    assert!(after[Stat::Strength] > before[Stat::Strength]);
+    assert_eq!(after[Stat::Dexterity], before[Stat::Dexterity]);
+}
+
+/// Cut short, the work trains nothing, on the stream under which its end would.
+#[test]
+fn forging_cut_short_trains_nothing() {
+    use crate::stats::Stat;
     let mut w = world(true);
     ingots(&mut w, "steel", 1);
-    let before = marks(&w);
+    w.state.training = marking_stream();
+    let before = w.state.player().stat_marks;
     apply(&mut w, "craft:ring:a");
     assert!(said(&w).contains("put down your work"), "{}", said(&w));
-    assert_eq!(marks(&w)[Stat::Strength], before[Stat::Strength]);
+    assert_eq!(
+        w.state.player().stat_marks[Stat::Strength],
+        before[Stat::Strength]
+    );
 }
 
 #[test]

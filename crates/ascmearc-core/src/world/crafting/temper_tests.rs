@@ -3,6 +3,8 @@
 //! spoils, every row of the one action's table, the rising difficulty, the numbers, the names and
 //! the worth of a worked item, identification, the mark, and an anvil that is never spent.
 
+use super::rigged::{rig_naturals, rig_temper};
+use super::temper::Craft;
 use crate::ability::Ability;
 use crate::content::ContentFiles;
 use crate::magic::{Affix, Aspect, Effect, Magic, Mods, Numbers, Rarity, Worked, may_roll};
@@ -88,14 +90,8 @@ fn a_failed_attempt_never_harms_a_sword_of_proof() {
         unique: None,
     };
     (w.player_mut().inventory).insert(0, Stack::with_magic(id, 1, magic));
-    let saved = w.state.clone();
-    let failed = (0..200).find(|&n| {
-        w.state = saved.clone();
-        w.state.seed = n;
-        w.apply(&Action::Temper { item: 0 });
-        said(&w, "The work goes wrong, but no harm is done.")
-    });
-    assert!(failed.is_some(), "some attempt fails");
+    attempt(&mut w, Came::Failed);
+    assert!(said(&w, "The work goes wrong, but no harm is done."));
     let after = first(&w).worked().cloned().expect("worked");
     assert_eq!((after.damaged, after.attempts), (false, 1));
 }
@@ -108,14 +104,8 @@ fn a_failed_attempt_never_harms_adamantium_but_it_may_fail_to_improve() {
     let m = w.content.material_id("adamantium").expect("adamantium");
     let part = crate::item_parts::ItemPart::material(&w.content, None, m);
     (w.player_mut().inventory).insert(0, Stack::one(id).with_parts(vec![part]));
-    let saved = w.state.clone();
-    let failed = (0..500).find(|&n| {
-        w.state = saved.clone();
-        w.state.seed = n;
-        w.apply(&Action::Temper { item: 0 });
-        said(&w, "The work goes wrong, but no harm is done.")
-    });
-    assert!(failed.is_some(), "some attempt fails");
+    attempt(&mut w, Came::Failed);
+    assert!(said(&w, "The work goes wrong, but no harm is done."));
     let after = first(&w).worked().cloned().expect("worked");
     assert_eq!((after.damaged, after.attempts), (false, 1));
     assert!(after.improved.is_empty(), "nor is it improved");
@@ -167,26 +157,11 @@ enum Came {
     Failed,
 }
 
-/// Attempts stack 0 until it comes out as `came`: what fate decides is tried over, from the same
-/// state, on other draws. Each row of the table is reached this way by seed.
+/// Attempts stack 0, its check rigged to come out as `came`: made at its edge, or failed by
+/// one. Each row of the table is reached this way.
 fn attempt(w: &mut World, came: Came) {
-    let saved = w.state.clone();
-    let before = w.state.player().inventory[0].worked().cloned();
-    for n in 0..500 {
-        w.state = saved.clone();
-        w.state.seed = n;
-        w.apply(&Action::Temper { item: 0 });
-        let made = match (before.as_ref().is_some_and(|b| b.damaged), worked_after(w)) {
-            // Damaged: gone, or the damage gone.
-            (true, None) => false,
-            (true, Some(after)) => !after.damaged,
-            (false, after) => !after.expect("it survives").damaged,
-        };
-        if made == (came == Came::Made) {
-            return;
-        }
-    }
-    panic!("no draw came out {came:?}");
+    rig_temper(w, Craft::Temper, 0, came == Came::Made);
+    w.apply(&Action::Temper { item: 0 });
 }
 
 /// The state of the stack in the pack's first place, if there is one worked.
@@ -417,22 +392,16 @@ fn every_attempt_counts_through_damage_and_repair() {
     assert_eq!(worked_after(&w).expect("worked").attempts, 4);
 }
 
+/// No sure ends (#2578): with 200 attempts behind it, even a natural 24 fails.
 #[test]
-fn many_attempts_behind_it_only_a_natural_24_will_do() {
+fn many_attempts_behind_it_even_a_natural_24_fails() {
     let mut w = world(false);
     give(&mut w, "long_sword");
     set_worked(&mut w, Vec::new(), 200, false);
-    let saved = w.state.clone();
-    let mut made = 0;
-    for n in 0..40 {
-        w.state = saved.clone();
-        w.state.seed = n;
-        w.apply(&Action::Temper { item: 0 });
-        let after = worked_after(&w).expect("worked");
-        assert_eq!(after.attempts, 201);
-        made += i32::from(!after.damaged);
-    }
-    assert!(made <= 2, "{made} of 40");
+    rig_naturals(&mut w, 600, "temper/check/player", [24]);
+    w.apply(&Action::Temper { item: 0 });
+    let after = worked_after(&w).expect("worked");
+    assert_eq!((after.attempts, after.damaged), (201, true));
 }
 
 #[test]
@@ -502,52 +471,73 @@ fn the_actors_dump_reads_the_attempts_and_the_improvements() {
     assert!(!text.contains("attempts 3:"), "{text}");
 }
 
-#[test]
-fn damaged_it_is_repaired_or_destroyed() {
+/// A damaged long sword with two attempts behind it, in the pack's first place.
+fn damaged_sword() -> World {
     let mut w = world(false);
     give(&mut w, "long_sword");
     set_worked(&mut w, Vec::new(), 2, true);
-    let saved = w.state.clone();
+    w
+}
+
+#[test]
+fn damaged_a_made_attempt_repairs_it() {
+    let mut w = damaged_sword();
     attempt(&mut w, Came::Made);
     let after = worked_after(&w).expect("worked");
     assert_eq!((after.damaged, after.attempts), (false, 3));
     assert_eq!(w.lore().describe(first(&w)), "a long sword");
-    w.state = saved;
+}
+
+#[test]
+fn damaged_a_failed_attempt_destroys_it() {
+    let mut w = damaged_sword();
     attempt(&mut w, Came::Failed);
     assert!(w.state.player().inventory.is_empty(), "gone");
     assert!(said(&w, "It shatters under the hammer!"));
 }
 
-/// Item damage of `harm` on stack 0 until it takes (fate tried over on other draws): what came.
+/// Item damage of `harm` on stack 0, its material's chance to withstand it rigged to fail:
+/// what came.
 fn harmed(
     w: &mut World,
     harm: crate::content::ItemHarm,
 ) -> crate::world::combat::item_damage::Harmed {
-    let saved = w.state.clone();
-    for n in 0..500 {
-        w.state = saved.clone();
-        w.state.seed = n;
-        let came = w.harm_item(0, harm);
-        if came != crate::world::combat::item_damage::Harmed::Withstood {
-            return came;
-        }
-    }
-    panic!("the item never took {harm:?}");
+    let c = w.content.clone();
+    let main = first(w).parts(&c).first().map(|p| p.material);
+    let chance = main.map_or(0, |m| c.material(m).resists().of(harm));
+    crate::test_support::rig(w, "item_damage/withstands/player", |r| {
+        !r.chance(u32::from(chance))
+    });
+    w.harm_item(0, harm)
 }
 
-#[test]
-fn acid_and_a_failed_attempt_leave_the_one_state_the_anvil_mends() {
-    use crate::content::ItemHarm;
-    use crate::world::combat::item_damage::Harmed;
-    // #1168: acid damages a fine sword exactly as a failure does, but for its word.
+/// A Fine long sword (one attempt behind it), in the pack's first place.
+fn fine_sword() -> World {
     let mut w = world(false);
     give(&mut w, "long_sword");
     set_worked(&mut w, vec![Aspect::Die], 1, false);
-    let saved = w.state.clone();
+    w
+}
+
+/// A long sword corroded by acid, in the pack's first place.
+fn corroded_sword() -> World {
+    use crate::world::combat::item_damage::Harmed;
+    let mut w = fine_sword();
+    assert_eq!(
+        harmed(&mut w, crate::content::ItemHarm::Acid),
+        Harmed::Damaged
+    );
+    w
+}
+
+/// #1168: acid damages a fine sword exactly as a failure does, but for its word.
+#[test]
+fn acid_leaves_the_state_a_failed_attempt_does() {
+    use crate::content::ItemHarm;
+    let mut w = fine_sword();
     attempt(&mut w, Came::Failed);
     let failed = worked_after(&w).expect("worked");
-    w.state = saved;
-    assert_eq!(harmed(&mut w, ItemHarm::Acid), Harmed::Damaged);
+    let w = corroded_sword();
     let corroded = worked_after(&w).expect("worked");
     assert_eq!(corroded.by, Some(ItemHarm::Acid));
     assert_eq!(
@@ -562,17 +552,30 @@ fn acid_and_a_failed_attempt_leave_the_one_state_the_anvil_mends() {
         "the same state"
     );
     assert_eq!(w.lore().describe(first(&w)), "a corroded long sword");
-    // The anvil mends it as any damage.
-    let saved = w.state.clone();
+}
+
+/// The anvil mends a corroded item as any damage.
+#[test]
+fn the_anvil_mends_a_corroded_item() {
+    let mut w = corroded_sword();
     attempt(&mut w, Came::Made);
     let mended = worked_after(&w).expect("worked");
     assert_eq!((mended.damaged, mended.by), (false, None));
     assert_eq!(w.lore().describe(first(&w)), "a long sword");
-    // A failure on it, or rust on it, destroys it.
-    w.state = saved.clone();
+}
+
+#[test]
+fn a_failed_attempt_on_a_corroded_item_destroys_it() {
+    let mut w = corroded_sword();
     attempt(&mut w, Came::Failed);
     assert!(w.state.player().inventory.is_empty(), "shattered");
-    w.state = saved;
+}
+
+#[test]
+fn rust_on_a_corroded_item_destroys_it() {
+    use crate::content::ItemHarm;
+    use crate::world::combat::item_damage::Harmed;
+    let mut w = corroded_sword();
     assert_eq!(harmed(&mut w, ItemHarm::Rust), Harmed::Destroyed);
     assert!(w.state.player().inventory.is_empty(), "rusted away");
 }

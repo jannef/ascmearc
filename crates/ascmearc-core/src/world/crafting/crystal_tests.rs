@@ -15,6 +15,7 @@ use crate::skills::{SkillId, Trained};
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::plain_marks;
 use crate::test_support::{said_text as said, texts};
+use crate::world::crafting::rigged::{natural_for, rig_naturals};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -231,9 +232,16 @@ fn sword(w: &World, rarity: Rarity, level: u8, affixes: &[(&str, u8)], known: bo
     Stack::with_magic(object(w, "long_sword"), 1, magic)
 }
 
-/// Salvages `stack` with fate `seed` and Enchanting at `skill`: the world after, done.
-fn salvage(seed: u64, skill: Option<u16>, make: impl Fn(&World) -> Stack) -> World {
+/// Salvages what `make` makes with fate `seed`, Enchanting at `skill`, and `rig` rigging the
+/// draws it makes (handed the stack): the world after, done.
+fn salvage(
+    seed: u64,
+    skill: Option<u16>,
+    make: impl Fn(&World) -> Stack,
+    rig: impl FnOnce(&mut World, &Stack),
+) -> World {
     let mut w = world(seed);
+    plain_marks(&mut w);
     if let Some(value) = skill {
         let s = enchanting(&w);
         let mut all: Vec<(SkillId, Trained)> = w.state.player().skills.iter().collect();
@@ -241,109 +249,163 @@ fn salvage(seed: u64, skill: Option<u16>, make: impl Fn(&World) -> Stack) -> Wor
         w.player_mut().skills = all.into_iter().collect();
     }
     let stack = make(&w);
-    w.player_mut().inventory.push(stack);
+    w.player_mut().inventory.push(stack.clone());
+    rig(&mut w, &stack);
     w.apply(&Action::Salvage { item: 0 });
     w
 }
 
-#[test]
-fn each_affix_of_identified_magic_is_a_crystal_of_its_colour_by_its_check() {
-    let (mut caught, mut lost) = (0, 0);
-    for seed in 0..60 {
-        let w = salvage(seed, None, |w| {
-            sword(
-                w,
-                Rarity::Magic,
-                5,
-                &[("flaming", 2), ("of_the_bear", 1)],
-                true,
-            )
-        });
-        let all = texts(&w);
-        assert!(
-            said(&w, "You take the Flaming long sword of the Bear apart."),
-            "{all:?}"
-        );
-        let fire = said(&w, "You catch its Flaming magic in a red crystal.");
-        let bear = said(&w, "You catch its magic of the Bear in a red crystal.");
-        assert_eq!(
-            fire,
-            !said(&w, "Its Flaming magic goes out unread."),
-            "{all:?}"
-        );
-        assert_eq!(bear, !said(&w, "Its magic of the Bear goes out unread."));
-        assert_eq!(count(&w, "crystal_red"), u32::from(fire) + u32::from(bear));
-        caught += u32::from(fire) + u32::from(bear);
-        lost += u32::from(!fire) + u32::from(!bear);
-    }
-    assert!(
-        caught > 0 && lost > 0,
-        "both come of some fate: {caught} {lost}"
-    );
+/// The seconds a salvage takes: its draws are made as they are up.
+fn salvage_seconds(w: &World) -> u64 {
+    u64::from(w.craft_seconds(w.content.salvage().expect("salvage").seconds))
 }
 
-#[test]
-fn unidentified_magic_gives_its_crystals_by_the_same_checks_unnamed() {
-    let (mut caught, mut lost) = (0, 0);
-    for seed in 0..60 {
-        let affixes = [("flaming", 2), ("of_the_bear", 1)];
-        let w = salvage(seed, None, |w| sword(w, Rarity::Magic, 5, &affixes, false));
-        let known = salvage(seed, None, |w| sword(w, Rarity::Magic, 5, &affixes, true));
-        let all = texts(&w);
-        // The log folds a line said twice in a row into one, so the lines are seen, not counted.
-        let made = count(&w, "crystal_red");
-        let caught_line = "You catch some of its magic in a red crystal.";
-        let lost_line = "Some of its magic goes out unread.";
-        assert_eq!(said(&w, caught_line), made > 0, "{all:?}");
-        assert_eq!(said(&w, lost_line), made < 2, "{all:?}");
-        assert!(
-            !all.iter()
-                .any(|t| t.contains("Flaming") || t.contains("Bear")),
-            "nothing named: {all:?}"
-        );
-        // The same fate catches the same crystals, known or not.
-        assert_eq!(made, count(&known, "crystal_red"));
-        let failed = 2 - made;
-        caught += made;
-        lost += failed;
-    }
-    assert!(
-        caught > 0 && lost > 0,
-        "both come of some fate: {caught} {lost}"
-    );
-}
-
-#[test]
-fn the_trained_enchanter_is_marked_and_a_high_rare_sometimes_leaves_a_rare_material() {
-    let w = salvage(9, Some(10), |w| {
-        sword(w, Rarity::Magic, 5, &[("flaming", 2)], true)
+/// Rigs salvage's affix checks on `stack`'s affixes to come to `margins`, in affix order.
+fn rig_affixes<const N: usize>(w: &mut World, stack: &Stack, margins: [i32; N]) {
+    let c = w.content.clone();
+    let rules = c.enchanting().expect("enchanting");
+    let modifier = w.craft_check(rules.stat, rules.skill);
+    let affixes = &stack.magic().expect("magic").affixes;
+    let naturals: [i32; N] = std::array::from_fn(|i| {
+        natural_for(margins[i], modifier, rules.salvage_against(&affixes[i]))
     });
+    let seconds = salvage_seconds(w);
+    rig_naturals(w, seconds, "crystal/salvage/player", naturals);
+}
+
+/// A Flaming long sword of the Bear, of item level 5, `known` or not, salvaged untrained with its
+/// two affix checks rigged to `margins`.
+fn salvage_flaming_bear(known: bool, margins: [i32; 2]) -> World {
+    let affixes = [("flaming", 2), ("of_the_bear", 1)];
+    salvage(
+        0,
+        None,
+        |w| sword(w, Rarity::Magic, 5, &affixes, known),
+        |w, s| rig_affixes(w, s, margins),
+    )
+}
+
+#[test]
+fn an_affix_whose_check_is_made_is_a_crystal_of_its_colour() {
+    let w = salvage_flaming_bear(true, [0, -1]);
+    let all = texts(&w);
+    assert!(
+        said(&w, "You take the Flaming long sword of the Bear apart."),
+        "{all:?}"
+    );
+    assert!(
+        said(&w, "You catch its Flaming magic in a red crystal."),
+        "{all:?}"
+    );
+    assert!(
+        said(&w, "Its magic of the Bear goes out unread."),
+        "{all:?}"
+    );
+    assert_eq!(count(&w, "crystal_red"), 1);
+}
+
+#[test]
+fn an_affix_whose_check_fails_goes_out_unread() {
+    let w = salvage_flaming_bear(true, [-1, 0]);
+    let all = texts(&w);
+    assert!(said(&w, "Its Flaming magic goes out unread."), "{all:?}");
+    assert!(
+        said(&w, "You catch its magic of the Bear in a red crystal."),
+        "{all:?}"
+    );
+    assert_eq!(count(&w, "crystal_red"), 1);
+}
+
+/// Unidentified, the same checks catch the same crystals, and the lines name nothing.
+#[test]
+fn unidentified_magic_caught_gives_its_crystals_unnamed() {
+    let w = salvage_flaming_bear(false, [0, 0]);
+    let all = texts(&w);
+    assert!(
+        said(&w, "You catch some of its magic in a red crystal."),
+        "{all:?}"
+    );
+    assert!(!said(&w, "Some of its magic goes out unread."), "{all:?}");
+    assert!(
+        !all.iter()
+            .any(|t| t.contains("Flaming") || t.contains("Bear")),
+        "nothing named: {all:?}"
+    );
+    assert_eq!(count(&w, "crystal_red"), 2);
+}
+
+#[test]
+fn unidentified_magic_lost_goes_out_unnamed() {
+    let w = salvage_flaming_bear(false, [-1, -1]);
+    let all = texts(&w);
+    assert!(said(&w, "Some of its magic goes out unread."), "{all:?}");
+    assert!(
+        !said(&w, "You catch some of its magic in a red crystal."),
+        "{all:?}"
+    );
+    assert!(
+        !all.iter()
+            .any(|t| t.contains("Flaming") || t.contains("Bear")),
+        "nothing named: {all:?}"
+    );
+    assert_eq!(count(&w, "crystal_red"), 0);
+}
+
+#[test]
+fn a_salvage_with_affix_checks_marks_the_trained_enchanter() {
+    let w = salvage(
+        9,
+        Some(10),
+        |w| sword(w, Rarity::Magic, 5, &[("flaming", 2)], true),
+        |_, _| {},
+    );
     let s = enchanting(&w);
     assert_eq!(w.state.player().skills.get(s).map(|t| t.marks), Some(1));
-    let (mut found, mut lower) = (0, 0);
-    for seed in 0..400 {
-        let high = salvage(seed, None, |w| {
-            sword(
-                w,
-                Rarity::Rare,
-                20,
-                &[("flaming", 2), ("of_the_bear", 1)],
-                true,
-            )
-        });
-        found += count(&high, "heart_crystal") + count(&high, "soul_fetter");
-        let low = salvage(seed, None, |w| {
-            sword(
-                w,
-                Rarity::Rare,
-                19,
-                &[("flaming", 2), ("of_the_bear", 1)],
-                true,
-            )
-        });
-        lower += count(&low, "heart_crystal") + count(&low, "soul_fetter");
-    }
-    // 3 % of 400: about 12.
-    assert!((2..40).contains(&found), "{found}");
-    assert_eq!(lower, 0, "below item level 20, never");
+}
+
+/// A Rare long sword of item level `level`, salvaged untrained, its rare material's chance
+/// draw rigged to come up (`comes`) or not, and its pick to name the first material.
+fn salvage_rare(level: u8, comes: bool) -> World {
+    let affixes = [("flaming", 2), ("of_the_bear", 1)];
+    salvage(
+        0,
+        None,
+        |w| sword(w, Rarity::Rare, level, &affixes, true),
+        |w, _| {
+            let rare = w.content.crystals().expect("crystals").rare.clone();
+            let label = "crystal/rare_salvage/player";
+            let at = w.state.time.seconds() + salvage_seconds(w);
+            crate::test_support::rig_all_at(w, at, [label, label], |[mut c, mut pick]| {
+                c.chance(u32::from(rare.salvage_chance)) == comes
+                    && pick.index(rare.materials.len()) == 0
+            });
+        },
+    )
+}
+
+/// The rare materials left, counted.
+fn rare_left(w: &World) -> u32 {
+    count(w, "heart_crystal") + count(w, "soul_fetter")
+}
+
+#[test]
+fn a_rare_of_the_salvage_level_leaves_a_rare_material_when_its_chance_comes_up() {
+    let level = FIXTURE.crystals().expect("crystals").rare.salvage_level;
+    assert_eq!(level, 20);
+    let w = salvage_rare(level, true);
+    let first = FIXTURE.crystals().expect("crystals").rare.materials[0];
+    assert_eq!(count(&w, &FIXTURE.object(first).id), 1);
+    assert_eq!(rare_left(&w), 1);
+}
+
+#[test]
+fn a_rare_whose_chance_fails_leaves_no_rare_material() {
+    let w = salvage_rare(20, false);
+    assert_eq!(rare_left(&w), 0);
+}
+
+#[test]
+fn below_the_salvage_level_a_rare_never_leaves_a_rare_material() {
+    let w = salvage_rare(19, true);
+    assert_eq!(rare_left(&w), 0);
 }

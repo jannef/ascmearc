@@ -3,16 +3,19 @@
 //! reach and the item level; a whole stack of arrows at once; the wizard's steps, the plan, and
 //! the rows' lacks; every refusal with no time; the hour and the mark; and a replay.
 
+use super::enchant::enchant_difficulty;
 use super::enchant::{EnchantBand, crystal_object, enchant_band, enchant_out_for_test};
+use super::rigged::{natural_for, rig_naturals};
 use crate::action::parse_actions;
 use crate::content::{AffixKind, ContentFiles, Rarity, RecipeId};
+use crate::magic::loot::pick_weighted;
 use crate::magic::{Affix, Magic, Quality, capacity};
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
 use crate::stats::{PerStat, Stats};
-use crate::test_support::plain_marks;
 use crate::test_support::{last_text as last, run as apply, said_text as said, texts};
+use crate::test_support::{plain_marks, rig};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -651,30 +654,56 @@ fn a_colour_with_nothing_left_to_bind_is_refused() {
     assert_eq!(w.state.time, before);
 }
 
+/// Untrained in Enchanting (a reach of item level 1: every tier rolled is of a level that adds
+/// nothing to the difficulty), each mark counted once, a long sword (a) and a red crystal (b),
+/// Kindle's check rigged to come to `margin`, then worked: the world after.
+fn kindled(margin: i32) -> World {
+    let mut w = world(1);
+    plain_marks(&mut w);
+    train(&mut w, 0);
+    item(&mut w, "long_sword", 1);
+    crystal(&mut w, "red");
+    let content = w.content.clone();
+    let kindle = content.recipe(recipe(&w, "kindle"));
+    let against = enchant_difficulty(&content, kindle, 1);
+    assert_eq!(against, kindle.difficulty);
+    let rules = content.enchanting().expect("rules");
+    let natural = natural_for(margin, w.craft_check(rules.stat, kindle.skill), against);
+    let seconds = u64::from(w.craft_seconds(kindle.seconds));
+    rig_naturals(&mut w, seconds, "enchant/check/player", [natural]);
+    apply(&mut w, "craft:kindle:a,b");
+    w
+}
+
 #[test]
-fn the_work_takes_its_hour_and_marks_enchanting() {
-    let (mut made, mut failed) = (false, false);
-    for seed in 1..40 {
-        let mut w = world(seed);
-        plain_marks(&mut w);
-        train(&mut w, 0);
-        item(&mut w, "long_sword", 1);
-        crystal(&mut w, "red");
-        let start = w.state.time;
-        apply(&mut w, "craft:kindle:a,b");
-        assert!(said(&w, "You take the long sword in your lap and begin."));
-        assert_eq!(w.state.time.since(start).as_seconds(), 3600);
-        assert_eq!(marks(&w), Some(1));
-        assert_eq!(w.state.player().inventory.len(), 1, "{:?}", texts(&w));
-        match w.state.player().inventory[0].magic() {
-            Some(_) => {
-                checked(&w, 0);
-                made = true;
-            }
-            None => failed = true,
-        }
-    }
-    assert!(made && failed);
+fn the_work_takes_its_hour_and_spends_the_crystal() {
+    let mut w = world(1);
+    item(&mut w, "long_sword", 1);
+    crystal(&mut w, "red");
+    let start = w.state.time;
+    apply(&mut w, "craft:kindle:a,b");
+    assert!(said(&w, "You take the long sword in your lap and begin."));
+    assert_eq!(w.state.time.since(start).as_seconds(), 3600);
+    assert_eq!(w.state.player().inventory.len(), 1, "{:?}", texts(&w));
+}
+
+/// Every work done to its end marks Enchanting, a failed one too.
+#[test]
+fn a_failed_work_marks_enchanting() {
+    let w = kindled(-1);
+    assert_eq!(marks(&w), Some(1));
+}
+
+#[test]
+fn a_kindle_made_at_its_edge_makes_the_item_magic() {
+    let w = kindled(0);
+    checked(&w, 0);
+}
+
+#[test]
+fn a_kindle_failed_by_one_leaves_the_item_plain() {
+    let w = kindled(-1);
+    assert_eq!(w.state.player().inventory[0].magic(), None);
 }
 
 #[test]
@@ -783,63 +812,105 @@ fn recast_rolls_as_many_affixes_of_the_same_kinds_anew() {
     assert_eq!(w.state.player().inventory.len(), 1);
 }
 
+/// A Marvellous long sword (a: it holds three) and a red, a blue, and a white crystal, imbued as
+/// a made check: the world after.
+fn imbued_marvellous() -> World {
+    let mut w = world(1);
+    item(&mut w, "long_sword", 1);
+    worked_as(&mut w, Quality::Marvellous);
+    assert_eq!(capacity(&w.state.player().inventory[0], &w.content), 3);
+    crystal(&mut w, "red");
+    crystal(&mut w, "blue");
+    crystal(&mut w, "white");
+    let picks = [Some(0), Some(1), Some(2), Some(3)];
+    enchant_out_for_test(&mut w, "imbue", &picks, EnchantBand::Made);
+    w
+}
+
+/// A Marvellous steel sword holds three: always three affixes, a rare, identified, at the
+/// reach's level, and the crystals spent.
 #[test]
 fn imbue_makes_a_plain_item_rare_within_its_capacity() {
+    let w = imbued_marvellous();
+    let magic = checked(&w, 0);
+    assert_eq!(magic.rarity, Rarity::Rare);
+    assert!(magic.identified);
+    assert_eq!(magic.affixes.len(), 3, "{:?}", magic.affixes);
+    assert_eq!(magic.level, 21);
+    assert_eq!(
+        w.state.player().inventory.len(),
+        1,
+        "the crystals are spent"
+    );
+}
+
+/// Prefixes before suffixes, each affix of one crystal's colour, whatever is drawn.
+#[test]
+fn imbues_affixes_come_prefixes_first_each_of_a_crystals_colour() {
     for seed in 1..16 {
-        // A Marvellous steel sword holds three: always three affixes.
         let mut w = world(seed);
         item(&mut w, "long_sword", 1);
         worked_as(&mut w, Quality::Marvellous);
-        assert_eq!(capacity(&w.state.player().inventory[0], &w.content), 3);
         crystal(&mut w, "red");
         crystal(&mut w, "blue");
         crystal(&mut w, "white");
         let picks = [Some(0), Some(1), Some(2), Some(3)];
         enchant_out_for_test(&mut w, "imbue", &picks, EnchantBand::Made);
         let magic = checked(&w, 0);
-        assert_eq!(magic.rarity, Rarity::Rare);
-        assert!(magic.identified);
-        assert_eq!(magic.affixes.len(), 3, "{:?}", magic.affixes);
-        assert_eq!(magic.level, 21);
-        // Prefixes before suffixes, each affix of one crystal's colour.
         let k = kinds(&w, &magic);
         assert!(k.windows(2).all(|p| p[0] <= p[1]), "{k:?}");
         let colours = ["red", "blue", "white"].map(|c| families(&w, c));
         for a in &magic.affixes {
             assert!(colours.iter().any(|f| f.contains(&category(&w, a))));
         }
-        assert_eq!(
-            w.state.player().inventory.len(),
-            1,
-            "the crystals are spent"
-        );
-        let name = magic.name.clone().expect("a name");
-        let line =
-            format!("The Marvellous long sword drinks the three crystals and wakes as the {name}.");
-        assert!(said(&w, &line), "{:?}", texts(&w));
     }
-    // Three red crystals from one stack: every affix red; a Masterwork sword holds four.
-    let mut seen = Vec::new();
-    for seed in 1..24 {
-        let mut w = world(seed);
-        item(&mut w, "long_sword", 1);
-        worked_as(&mut w, Quality::Masterwork);
-        crystal(&mut w, "red");
-        w.player_mut().inventory[1].count = 4;
-        let picks = [Some(0), Some(1), Some(1), Some(1)];
-        enchant_out_for_test(&mut w, "imbue", &picks, EnchantBand::Made);
-        let magic = checked(&w, 0);
-        let red = families(&w, "red");
-        assert!(magic.affixes.iter().all(|a| red.contains(&category(&w, a))));
-        assert!((3..=4).contains(&magic.affixes.len()));
-        seen.push(magic.affixes.len());
-        assert_eq!(
-            w.state.player().inventory[1].count,
-            1,
-            "three of four spent"
-        );
-    }
-    assert!(seen.contains(&4), "{seen:?}");
+}
+
+#[test]
+fn imbue_says_the_items_new_name() {
+    let w = imbued_marvellous();
+    let name = checked(&w, 0).name.clone().expect("a name");
+    let line =
+        format!("The Marvellous long sword drinks the three crystals and wakes as the {name}.");
+    assert!(said(&w, &line), "{:?}", texts(&w));
+}
+
+/// A Masterwork sword (a: it holds four) and four red crystals in one stack (b), imbued as a
+/// made check with the three picked from it, the count of affixes drawn rigged to `count`.
+fn imbued_from_one_stack(count: u8) -> World {
+    let mut w = world(1);
+    item(&mut w, "long_sword", 1);
+    worked_as(&mut w, Quality::Masterwork);
+    crystal(&mut w, "red");
+    w.player_mut().inventory[1].count = 4;
+    let counts = w.content.affixes().rare_counts.clone();
+    rig(&mut w, "enchant/affixes/player", |r| {
+        pick_weighted(r, &counts) == Some(&count)
+    });
+    let picks = [Some(0), Some(1), Some(1), Some(1)];
+    enchant_out_for_test(&mut w, "imbue", &picks, EnchantBand::Made);
+    w
+}
+
+/// Three red crystals from one stack: every affix red, three of the four spent.
+#[test]
+fn three_crystals_of_one_stack_give_affixes_of_its_colour_and_three_are_spent() {
+    let w = imbued_from_one_stack(3);
+    let magic = checked(&w, 0);
+    let red = families(&w, "red");
+    assert!(magic.affixes.iter().all(|a| red.contains(&category(&w, a))));
+    assert_eq!(
+        w.state.player().inventory[1].count,
+        1,
+        "three of four spent"
+    );
+}
+
+/// The count of affixes is the one drawn, within the capacity: a Masterwork sword holds four.
+#[test]
+fn imbue_rolls_the_count_drawn_up_to_the_capacity() {
+    assert_eq!(checked(&imbued_from_one_stack(3), 0).affixes.len(), 3);
+    assert_eq!(checked(&imbued_from_one_stack(4), 0).affixes.len(), 4);
 }
 
 #[test]
@@ -886,34 +957,59 @@ fn a_failed_imbue_spends_all_three_crystals() {
     assert_eq!(pack(&w), ["a warped long sword"], "{:?}", texts(&w));
 }
 
+/// A Marvellous magic long sword of Sharp (a) and a red crystal (b), ennobled as a made check,
+/// its even draw of the kinds with room rigged to the `index`th.
+fn ennobled(index: usize) -> (World, String) {
+    let mut w = world(1);
+    magic_sword(&mut w, &["sharp"], false, true);
+    worked_as(&mut w, Quality::Marvellous);
+    crystal(&mut w, "red");
+    let thing = format!("The {}", w.lore().title(&w.state.player().inventory[0]));
+    rig(&mut w, "enchant/affixes/player", |r| r.index(2) == index);
+    enchant_out_for_test(&mut w, "ennoble", &[Some(0), Some(1)], EnchantBand::Made);
+    (w, thing)
+}
+
 #[test]
-fn ennoble_makes_a_magic_item_rare_with_one_affix_more_and_a_name() {
-    let mut drew = Vec::new();
-    for seed in 1..16 {
-        let mut w = world(seed);
-        magic_sword(&mut w, &["sharp"], false, true);
-        worked_as(&mut w, Quality::Marvellous);
-        crystal(&mut w, "red");
-        let thing = format!("The {}", w.lore().title(&w.state.player().inventory[0]));
-        enchant_out_for_test(&mut w, "ennoble", &[Some(0), Some(1)], EnchantBand::Made);
+fn ennoble_makes_a_magic_item_rare_with_one_affix_more_of_the_crystals_colour() {
+    let (w, _) = ennobled(0);
+    let magic = checked(&w, 0);
+    assert_eq!(magic.rarity, Rarity::Rare);
+    assert_eq!(magic.affixes.len(), 2);
+    let k = kinds(&w, &magic);
+    assert!(k.windows(2).all(|p| p[0] <= p[1]), "{k:?}");
+    let added = (magic.affixes.iter())
+        .find(|a| a.id != "sharp")
+        .expect("added");
+    assert!(families(&w, "red").contains(&category(&w, added)));
+}
+
+#[test]
+fn ennoble_names_the_item_and_says_so() {
+    let (w, thing) = ennobled(0);
+    let name = checked(&w, 0).name.clone().expect("a name");
+    let line = format!("{thing} takes the red crystal's glow and wakes as the {name}.");
+    assert!(said(&w, &line), "{:?}", texts(&w));
+}
+
+/// Both kinds have room on a magic item: the even draw names the kind added.
+#[test]
+fn ennoble_adds_the_kind_its_even_draw_names() {
+    let added = |index| {
+        let (w, _) = ennobled(index);
         let magic = checked(&w, 0);
-        assert_eq!(magic.rarity, Rarity::Rare);
-        assert_eq!(magic.affixes.len(), 2);
-        let k = kinds(&w, &magic);
-        assert!(k.windows(2).all(|p| p[0] <= p[1]), "{k:?}");
-        let added = (magic.affixes.iter())
+        let a = (magic.affixes.iter())
             .find(|a| a.id != "sharp")
             .expect("added");
-        assert!(families(&w, "red").contains(&category(&w, added)));
-        drew.push(k);
-        let name = magic.name.clone().expect("a name");
-        let line = format!("{thing} takes the red crystal's glow and wakes as the {name}.");
-        assert!(said(&w, &line), "{:?}", texts(&w));
-    }
-    // Both kinds have room on a magic item: either may be drawn.
-    assert!(drew.iter().any(|k| k[1] == AffixKind::Suffix), "{drew:?}");
-    assert!(drew.iter().any(|k| k[1] == AffixKind::Prefix), "{drew:?}");
-    // A Fine sword holds two, too few for a rare; a Marvellous one of two affixes takes a third.
+        w.content.affixes().get(&a.id).expect("an affix").kind
+    };
+    assert_eq!(added(0), AffixKind::Prefix);
+    assert_eq!(added(1), AffixKind::Suffix);
+}
+
+/// A Fine sword holds two, too few for a rare; a Marvellous one of two affixes takes a third.
+#[test]
+fn ennoble_asks_room_for_one_affix_more() {
     let mut w = world(1);
     magic_sword(&mut w, &["sharp", "of_the_bear"], false, true);
     worked_as(&mut w, Quality::Fine);
@@ -1063,7 +1159,7 @@ fn a_pipe_is_enchanted_as_armour_and_its_magic_works_in_the_tool_slot() {
 /// first tiers adds little, a stronger tier its item level ÷ `level_step`; Unbind reads the
 /// tiers it takes off. So skill makes every tier below the reach easier.
 #[test]
-fn the_check_is_against_the_tier_rolled_not_the_reach() {
+fn the_difficulty_adds_one_for_every_level_step_of_the_tier() {
     let content = FIXTURE.clone();
     let rules = content.enchanting().expect("rules");
     let step = rules.level_step;
@@ -1074,22 +1170,25 @@ fn the_check_is_against_the_tier_rolled_not_the_reach() {
         enchant_difficulty(&content, kindle, 40),
         kindle.difficulty + i32::from(40 / step)
     );
-    // Kindle at the highest reach rolls tiers of many levels, each at most the reach.
-    let mut seen = std::collections::BTreeSet::new();
-    for seed in 0..40 {
+}
+
+/// Kindle at the highest reach rolls tiers each at most the reach.
+#[test]
+fn kindle_rolls_tiers_within_the_reach() {
+    for seed in 0..8 {
         let mut w = world(seed);
         train(&mut w, 200);
         item(&mut w, "long_sword", 1);
         crystal(&mut w, "red");
         let level = super::enchant::rolled_level_for_test(&mut w, "kindle", &[Some(0), Some(1)]);
         assert!((1..=40).contains(&level), "seed {seed}: {level}");
-        seen.insert(level);
     }
-    assert!(
-        seen.len() > 1,
-        "the tiers vary, and so the difficulty: {seen:?}"
-    );
-    // Unbind rolls nothing: the level of the strongest tier it takes off.
+}
+
+/// Unbind rolls nothing: its check is against the strongest tier it takes off.
+#[test]
+fn unbind_is_against_the_strongest_tier_it_takes_off() {
+    let content = FIXTURE.clone();
     let mut w = world(1);
     magic_sword(&mut w, &["sharp"], false, true);
     let first = content.affixes().get("sharp").expect("sharp").tiers[0].level;

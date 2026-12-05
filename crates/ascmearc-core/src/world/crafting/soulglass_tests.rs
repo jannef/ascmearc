@@ -51,15 +51,15 @@ fn world(seed: u64) -> World {
     w
 }
 
-/// Casts `spell` at a fresh `creature` of one hit point beside the player until it dies; the
-/// pile left on its cell, as object ids.
+/// Casts `spell` at a fresh `creature` of one hit point beside the player, its fate rigged so
+/// that the cast kills it; the pile left on its cell, as object ids.
 fn kill(w: &mut World, creature: &str, spell: &str) -> Vec<String> {
     kill_with(w, creature, &|_, at| {
         format!("use:{spell}:{},{}", at.x, at.y)
     })
 }
 
-/// [`kill`] by the action `action` makes for the creature's cell, each try.
+/// [`kill`] by the action `action` makes for the creature's cell.
 fn kill_with(
     w: &mut World,
     creature: &str,
@@ -68,31 +68,29 @@ fn kill_with(
     let id = beside(w, creature, 1);
     let at = w.state.actors[&id].pos;
     *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
-    for _ in 0..200 {
-        let me = w.player_mut();
-        (me.mana_base, me.mana, me.hp_base, me.hp) = (400, 400, 1000, 1000);
-        // Nothing it does to the player (a gaze, a hex) stops the next try.
-        me.effects = Default::default();
+    let me = w.player_mut();
+    (me.mana_base, me.mana, me.hp_base, me.hp) = (400, 400, 1000, 1000);
+    let act = |w: &mut World| {
         let text = action(w, at);
         for a in &parse_actions(&text).expect("an action") {
             w.apply(a);
         }
-        if !w.state.actors.contains_key(&id) {
-            let pile = w.state.current().objects_at(at);
-            return (pile.iter())
-                .flat_map(|s| {
-                    let name = w.content().object(s.object).id.clone();
-                    std::iter::repeat_n(name, s.count as usize)
-                })
-                .collect();
-        }
-    }
-    let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
-    panic!(
-        "{} never killed the {creature}: {:?}",
-        action(w, at),
-        &said[said.len().saturating_sub(8)..]
-    );
+    };
+    crate::test_support::rig_trial(w, act, |w, ()| !w.state.actors.contains_key(&id));
+    act(w);
+    assert!(!w.state.actors.contains_key(&id), "the {creature} dies");
+    pile_at(w, at)
+}
+
+/// The pile on `at`, as object ids.
+fn pile_at(w: &World, at: Pos) -> Vec<String> {
+    let pile = w.state.current().objects_at(at);
+    (pile.iter())
+        .flat_map(|s| {
+            let name = w.content().object(s.object).id.clone();
+            std::iter::repeat_n(name, s.count as usize)
+        })
+        .collect()
 }
 
 fn count(pile: &[String], id: &str) -> usize {
@@ -202,30 +200,64 @@ fn a_keeper_of_grundleas_leaves_its_corpse_never_glass() {
     }
 }
 
-#[test]
-fn the_powerful_sometimes_leave_a_rare_material() {
+/// What a fresh `creature` beside the player, struck by Soulglass, leaves as it dies, its rare
+/// material's chance draw rigged to come up (`comes`) or not and its pick to name the first.
+fn glassed(creature: &str, comes: bool) -> Vec<String> {
+    let mut w = world(1);
+    let id = beside(&mut w, creature, 1);
+    let rare = w.content().crystals().expect("crystals").rare.clone();
+    let label = "crystal/rare_unbind/player";
+    crate::test_support::rig_all(&mut w, [label, label], |[mut c, mut pick]| {
+        c.chance(u32::from(rare.chance)) == comes && pick.index(rare.materials.len()) == 0
+    });
+    w.glassing = Some(id);
+    let actor = w.state.actors[&id].clone();
+    let (left, _) = w.crystallise(&actor).expect("glass");
+    (left.iter())
+        .map(|s| w.content().object(s.object).id.clone())
+        .collect()
+}
+
+/// A coloured creature, no dragon, of `rare.level` or more, or below 10.
+fn coloured(strong: bool) -> String {
     let content = content();
     let crystals = content.crystals().expect("crystals");
     let rare = &crystals.rare;
     let dragon = |c: CreatureId| content.creature(c).tags.iter().any(|t| t == "dragon");
     let coloured = |c| crystals.colour_of(&content, c).is_some() && !dragon(c);
-    let strong = a_creature(&content, |c| {
-        let def = content.creature(c);
-        coloured(c) && def.level >= rare.level && def.natural.is_none()
-    });
-    let weak = a_creature(&content, |c| coloured(c) && content.creature(c).level < 10);
-    let rares = |creature: &str| {
-        (0..80)
-            .filter(|&seed| {
-                let pile = kill(&mut world(seed), creature, "soulglass");
-                pile.iter()
-                    .any(|o| o == "heart_crystal" || o == "soul_fetter")
-            })
-            .count()
-    };
-    let found = rares(&strong);
-    assert!((1..30).contains(&found), "{strong}: {found} of 80");
-    assert_eq!(rares(&weak), 0, "{weak}");
+    match strong {
+        true => a_creature(&content, |c| {
+            let def = content.creature(c);
+            coloured(c) && def.level >= rare.level && def.natural.is_none()
+        }),
+        false => a_creature(&content, |c| coloured(c) && content.creature(c).level < 10),
+    }
+}
+
+/// The rare materials among `pile`.
+fn rares(pile: &[String]) -> usize {
+    count(pile, "heart_crystal") + count(pile, "soul_fetter")
+}
+
+#[test]
+fn the_powerful_leave_a_rare_material_when_its_chance_comes_up() {
+    let content = content();
+    let rare = &content.crystals().expect("crystals").rare;
+    let first = &content.object(rare.materials[0]).id;
+    let pile = glassed(&coloured(true), true);
+    assert_eq!((count(&pile, first), rares(&pile)), (1, 1), "{pile:?}");
+}
+
+#[test]
+fn the_powerful_leave_no_rare_material_when_its_chance_fails() {
+    let pile = glassed(&coloured(true), false);
+    assert_eq!(rares(&pile), 0, "{pile:?}");
+}
+
+#[test]
+fn the_weak_never_leave_a_rare_material() {
+    let pile = glassed(&coloured(false), true);
+    assert_eq!(rares(&pile), 0, "{pile:?}");
 }
 
 #[test]

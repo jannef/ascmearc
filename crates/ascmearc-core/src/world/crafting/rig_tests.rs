@@ -3,12 +3,13 @@
 //! the wall rule, the check and its failure by `snaps_by`, the kill credited, the sidestep of one's own
 //! trap, the menu, saves and replays.
 
+use super::rigged::{natural_for, rig_naturals};
 use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
 use crate::content::{ClassActive, ContentFiles, Trap};
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::test_support::{builtin, run, said as texts};
+use crate::test_support::{Rolled, builtin, rig, run, said as texts};
 use crate::world::*;
 
 /// A lit hall on the built-in content, the player at `@` as a human craftsperson with
@@ -106,34 +107,68 @@ fn count_of(world: &World, object: &str) -> u32 {
         .sum()
 }
 
-/// The world after `action`, its gameplay stream set to the first whose rig comes out with
-/// `said` among what was said.
-fn fated(world: &World, action: &str, said: &str) -> World {
-    for seed in 0..2_000 {
-        let mut w = world.clone();
-        w.state.seed = seed;
-        run(&mut w, action);
-        if texts(&w).iter().any(|t| t.contains(said)) {
-            return w;
-        }
-    }
-    panic!("no stream rigs `{action}` with `{said}`");
+/// Rigs the check of `rig`, drawn as its listed time is up, to come to `margin` (0: made at
+/// the edge, -1: failed at it, `-snaps_by`: sprung on the rigger).
+fn rig_check(w: &mut World, rig: &str, margin: i32) {
+    let content = w.content.clone();
+    let rules = content.rigs().expect("rigs.toml");
+    let def = rules.rig(rules.id(rig).expect(rig));
+    let time = (w.perception().rigs().into_iter())
+        .find(|r| r.id == rig)
+        .expect(rig)
+        .time;
+    let modifier = w.craft_check(rules.stat, rules.skill);
+    let natural = natural_for(margin, modifier, rules.difficulty(def));
+    rig_naturals(w, time.as_seconds(), "rig/player", [natural]);
+}
+
+/// `rig` (`rig:<rig>:<dir>`) rigged with its check made at the edge.
+fn rigged(w: &mut World, rig: &str, dir: &str) {
+    rig_check(w, rig, 0);
+    run(w, &format!("rig:{rig}:{dir}"));
+}
+
+/// [`HALL`] with five arrows carried and a tripwire rigged east, made.
+fn tripwire() -> World {
+    let mut w = world(HALL);
+    carry(&mut w, "arrow", 5);
+    rigged(&mut w, "tripwire", "E");
+    w
 }
 
 #[test]
-fn a_tripwire_takes_up_to_three_arrows_and_is_known_and_rigged() {
-    let mut w = world(HALL);
-    carry(&mut w, "arrow", 5);
-    let start = w.state.time;
-    let w = fated(&w, "rig:tripwire:E", "You rig a tripwire across the way.");
+fn a_tripwire_takes_up_to_three_arrows_as_its_charges() {
+    let w = tripwire();
+    assert!(said_line(&w, "You rig a tripwire across the way."));
     let trap = w.state.current().traps[&EAST];
-    assert!(trap.known && trap.rigged);
     assert_eq!(trap.charges, Some(3));
     assert_eq!(w.content.trap(trap.kind).id, "rigged_arrows");
     assert_eq!(count_of(&w, "arrow"), 2);
-    assert!(w.state.time.since(start) >= crate::time::Duration::seconds(300));
+}
+
+#[test]
+fn a_rigged_trap_is_known_and_rigged() {
+    let w = tripwire();
+    let trap = w.state.current().traps[&EAST];
+    assert!(trap.known && trap.rigged);
     assert_eq!(w.perception().known_traps(), vec![(EAST, trap.kind)]);
     assert!(w.perception().rigged(EAST));
+}
+
+#[test]
+fn a_rig_takes_its_listed_time() {
+    let mut w = world(HALL);
+    carry(&mut w, "arrow", 3);
+    let listed = w.perception().rigs()[0].time;
+    assert_eq!(listed, crate::time::Duration::seconds(300));
+    let start = w.state.time;
+    rigged(&mut w, "tripwire", "E");
+    assert_eq!(w.state.time.since(start), listed);
+}
+
+#[test]
+fn the_truth_dump_names_a_rigged_trap_and_its_charges() {
+    let w = tripwire();
     let truth = crate::dump::layer_rows(&w, crate::dump::Layer::Truth).join("\n");
     assert!(
         truth.contains("trap rigged_arrows at (3, 2): 3 charges (rigged)"),
@@ -141,14 +176,23 @@ fn a_tripwire_takes_up_to_three_arrows_and_is_known_and_rigged() {
     );
 }
 
-/// A kobold of any class rigs from level 1, by the Trapwright their race grants; a human
-/// warrior has none.
+/// Whether a line said contains `text`.
+fn said_line(w: &World, text: &str) -> bool {
+    texts(w).iter().any(|t| t.contains(text))
+}
+
+/// A kobold of any class rigs from level 1, by the Trapwright their race grants.
 #[test]
-fn a_kobold_warrior_rigs_a_tripwire_and_a_human_warrior_cannot() {
+fn a_kobold_warrior_rigs_a_tripwire() {
     let mut w = world_as(HALL, false, "kobold", "warrior");
     carry(&mut w, "arrow", 3);
-    let w = fated(&w, "rig:tripwire:E", "You rig a tripwire across the way.");
+    rigged(&mut w, "tripwire", "E");
     assert!(w.state.current().traps[&EAST].rigged);
+}
+
+/// A human warrior has no Trapwright: no rig is listed, and none is rigged.
+#[test]
+fn a_human_warrior_cannot_rig() {
     let mut human = world_as(HALL, false, "human", "warrior");
     carry(&mut human, "arrow", 3);
     assert!(human.perception().rigs().is_empty());
@@ -177,7 +221,8 @@ fn quick_hands_rigs_in_half_the_time() {
         carry(&mut w, "arrow", 3);
         let listed = w.perception().rigs()[0].time;
         let start = w.state.time;
-        let w = fated(&w, "rig:tripwire:E", "You rig a tripwire");
+        rigged(&mut w, "tripwire", "E");
+        assert!(said_line(&w, "You rig a tripwire"));
         (listed, w.state.time.since(start))
     };
     let (plain_listed, plain) = took(false);
@@ -190,16 +235,18 @@ fn quick_hands_rigs_in_half_the_time() {
 fn two_arrows_give_two_charges() {
     let mut w = world(HALL);
     carry(&mut w, "arrow", 2);
-    let w = fated(&w, "rig:tripwire:E", "You rig a tripwire");
+    rigged(&mut w, "tripwire", "E");
     assert_eq!(w.state.current().traps[&EAST].charges, Some(2));
     assert_eq!(count_of(&w, "arrow"), 0);
 }
 
 #[test]
-fn stakes_take_a_billet_and_a_knife_and_a_pitfall_a_digging_tool() {
+fn stakes_take_a_billet_and_keep_the_knife() {
     let mut w = world(HALL);
     billet(&mut w);
-    let w2 = fated(&w, "rig:stakes:E", "You set sharpened stakes");
+    rigged(&mut w, "stakes", "E");
+    let w2 = w;
+    assert!(said_line(&w2, "You set sharpened stakes"));
     let trap = w2.state.current().traps[&EAST];
     assert_eq!(w2.content.trap(trap.kind).id, "rigged_stakes");
     assert_eq!(trap.charges, Some(2));
@@ -210,14 +257,20 @@ fn stakes_take_a_billet_and_a_knife_and_a_pitfall_a_digging_tool() {
             .iter()
             .all(|s| { w2.content.object(s.object).id != crate::piece::ID })
     );
-    // A pitfall: the pick-axe ready in the Tool slot, kept.
+    assert_eq!(count_of(&w2, "knife"), 1);
+}
+
+/// A pitfall: the pick-axe ready in the Tool slot, kept.
+#[test]
+fn a_pitfall_takes_a_digging_tool_ready_and_keeps_it() {
     let mut w = world(HALL);
     carry(&mut w, "pick_axe", 1);
     let pick = (w.state.player().inventory.iter())
         .position(|s| w.content.object(s.object).id == "pick_axe")
         .expect("the pick");
     run(&mut w, &format!("equip:tool:{pick}"));
-    let w = fated(&w, "rig:pitfall:W", "You dig a pit");
+    rigged(&mut w, "pitfall", "W");
+    assert!(said_line(&w, "You dig a pit"));
     let west = Pos::new(1, 2);
     let trap = w.state.current().traps[&west];
     assert_eq!(w.content.trap(trap.kind).id, "rigged_pit");
@@ -229,7 +282,9 @@ fn stakes_take_a_billet_and_a_knife_and_a_pitfall_a_digging_tool() {
 fn a_failed_check_rigs_nothing_and_keeps_the_arrows() {
     let mut w = world(HALL);
     carry(&mut w, "arrow", 3);
-    let w = fated(&w, "rig:tripwire:E", "The rig will not hold.");
+    rig_check(&mut w, "tripwire", -1);
+    run(&mut w, "rig:tripwire:E");
+    assert!(said_line(&w, "The rig will not hold."));
     assert!(!w.state.current().traps.contains_key(&EAST));
     assert_eq!(count_of(&w, "arrow"), 3);
 }
@@ -244,7 +299,10 @@ fn a_check_failed_by_snaps_by_springs_it_on_the_rigger_and_leaves_it_a_charge_le
     billet(&mut w);
     let max = w.state.player().max_hp(&w.content);
     w.player_mut().hp = max;
-    let w = fated(&w, "rig:stakes:E", "A stake springs loose as you set it!");
+    let snaps_by = w.content.rigs().expect("rigs").snaps_by;
+    rig_check(&mut w, "stakes", -snaps_by);
+    run(&mut w, "rig:stakes:E");
+    assert!(said_line(&w, "A stake springs loose as you set it!"));
     let trap = w.state.current().traps[&EAST];
     assert_eq!(trap.charges, Some(1));
     assert!(trap.rigged && trap.known);
@@ -321,7 +379,17 @@ fn refusals_take_no_time() {
     // A known trap there already.
     let mut w = world(HALL);
     carry(&mut w, "arrow", 6);
-    let mut w = fated(&w, "rig:tripwire:E", "You rig a tripwire");
+    let kind = w.content.trap_id("rigged_arrows").expect("arrows");
+    w.state.current_mut().traps.insert(
+        EAST,
+        Trap {
+            kind,
+            known: true,
+            charges: Some(3),
+            dir: None,
+            rigged: true,
+        },
+    );
     let before = w.state.time;
     run(&mut w, "rig:tripwire:E");
     assert_eq!(w.state.time, before);
@@ -390,48 +458,45 @@ fn the_menu_and_the_rig_list_say_what_is_lacking() {
     assert_eq!(w.perception().rigs()[0].lacking, None);
 }
 
+/// The experience before and after stakes, `rigged` or not, spring on a rat of 1 hit point
+/// with a blow rigged to land.
+fn stakes_kill_a_rat(rigged: bool) -> (u32, u32) {
+    let mut w = world("#######\n#.@.r.#\n#######\n");
+    let rat = (w.state.actors.values())
+        .find(|a| a.id != w.state.player)
+        .map(|a| a.id)
+        .expect("the rat");
+    w.state.actors.get_mut(&rat).expect("the rat").hp = 1;
+    let at = Pos::new(4, 1);
+    let kind = w.content.trap_id("rigged_stakes").expect("stakes");
+    w.state.current_mut().traps.insert(
+        at,
+        Trap {
+            kind,
+            known: true,
+            charges: Some(2),
+            dir: None,
+            rigged,
+        },
+    );
+    let label = format!("trap/strike/{}", w.state.actors.key(rat));
+    rig(&mut w, &label, |r| Rolled::Hit.rolls(r));
+    let before = w.state.experience;
+    w.spring_trap(at, rat, &mut Vec::new());
+    assert!(!w.state.actors.contains_key(&rat), "the rat dies");
+    (before, w.state.experience)
+}
+
 #[test]
-fn a_rigged_traps_kill_is_the_players_and_a_plain_ones_is_not() {
-    for rigged in [true, false] {
-        let mut w = world("#######\n#.@.r.#\n#######\n");
-        let rat = (w.state.actors.values())
-            .find(|a| a.id != w.state.player)
-            .map(|a| a.id)
-            .expect("the rat");
-        let at = Pos::new(4, 1);
-        let kind = w.content.trap_id("rigged_stakes").expect("stakes");
-        w.state.current_mut().traps.insert(
-            at,
-            Trap {
-                kind,
-                known: true,
-                charges: Some(2),
-                dir: None,
-                rigged,
-            },
-        );
-        let before = w.state.experience;
-        // Spring it until the rat is dead (its blows may miss).
-        for seed in 0..200 {
-            if !w.state.actors.contains_key(&rat) {
-                break;
-            }
-            if let Some(a) = w.state.actors.get_mut(&rat) {
-                a.hp = 1;
-            }
-            w.state.seed = seed;
-            w.state.current_mut().traps.entry(at).or_insert(Trap {
-                kind,
-                known: true,
-                charges: Some(2),
-                dir: None,
-                rigged,
-            });
-            w.spring_trap(at, rat, &mut Vec::new());
-        }
-        assert!(!w.state.actors.contains_key(&rat), "the rat dies");
-        assert_eq!(w.state.experience > before, rigged, "rigged {rigged}");
-    }
+fn a_rigged_traps_kill_is_the_players() {
+    let (before, after) = stakes_kill_a_rat(true);
+    assert!(after > before);
+}
+
+#[test]
+fn a_plain_traps_kill_is_no_ones() {
+    let (before, after) = stakes_kill_a_rat(false);
+    assert_eq!(after, before);
 }
 
 #[test]
@@ -452,20 +517,9 @@ fn ones_own_trap_springs_on_the_rigger_as_a_trap() {
     let player = w.state.player;
     w.player_mut().hp = 1;
     let before = w.state.experience;
-    for seed in 0..200 {
-        if w.death().is_some() {
-            break;
-        }
-        w.state.seed = seed;
-        w.state.current_mut().traps.entry(here).or_insert(Trap {
-            kind,
-            known: true,
-            charges: Some(2),
-            dir: None,
-            rigged: true,
-        });
-        w.spring_trap(here, player, &mut Vec::new());
-    }
+    let label = format!("trap/strike/{}", w.state.actors.key(player));
+    rig(&mut w, &label, |r| Rolled::Hit.rolls(r));
+    w.spring_trap(here, player, &mut Vec::new());
     let death = w.death().expect("the rigger dies of it");
     assert_eq!(death.cause, Some(crate::world::Cause::Trap(kind)));
     assert_eq!(w.state.experience, before);
@@ -504,10 +558,10 @@ fn rigging_replays() {
     assert_eq!(played.state_hash(), w.state_hash());
 }
 
-/// Rigging is a craft like the others (#2593): its stat in data, a rig's own `difficulty` over
-/// the file's, and a mark on the rigs' skill for every attempt, a failed one too.
+/// Rigging is a craft like the others (#2593): its stat in data, and a rig's own `difficulty`
+/// over the file's.
 #[test]
-fn a_rigs_own_difficulty_its_stat_in_data_and_a_mark_on_every_attempt() {
+fn a_rigs_own_difficulty_overrides_the_files_and_its_stat_is_in_data() {
     let content = builtin();
     let rules = content.rigs().expect("rigs.toml");
     assert_eq!(rules.stat, crate::stats::Stat::Dexterity);
@@ -516,7 +570,11 @@ fn a_rigs_own_difficulty_its_stat_in_data_and_a_mark_on_every_attempt() {
     let mut own = tripwire.clone();
     own.difficulty = Some(rules.difficulty + 5);
     assert_eq!(rules.difficulty(&own), rules.difficulty + 5);
-    // A failed attempt still marks Woodcraft.
+}
+
+/// A mark on the rigs' skill for every attempt, a failed one too.
+#[test]
+fn a_failed_rig_marks_woodcraft() {
     let mut w = world(HALL);
     carry(&mut w, "arrow", 3);
     let woodcraft = w.content.skill_id("woodcraft").expect("woodcraft");
@@ -529,7 +587,9 @@ fn a_rigs_own_difficulty_its_stat_in_data_and_a_mark_on_every_attempt() {
             .map_or(0, |t| t.marks)
     };
     let before = marks(&w);
-    let w = fated(&w, "rig:tripwire:E", "The rig will not hold.");
+    rig_check(&mut w, "tripwire", -1);
+    run(&mut w, "rig:tripwire:E");
+    assert!(said_line(&w, "The rig will not hold."));
     assert!(marks(&w) > before, "a failed rig marks Woodcraft");
 }
 

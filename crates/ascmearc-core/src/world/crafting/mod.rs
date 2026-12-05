@@ -42,6 +42,7 @@ cfg_if! {
         mod mine_tests;
         mod patron_tests;
         mod rig_tests;
+        mod rigged;
         mod salvage_tests;
         mod set_tests;
         mod temper_tests;

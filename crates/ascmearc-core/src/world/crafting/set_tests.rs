@@ -5,6 +5,7 @@
 //! graded, the gold amulet's required gem, the bone amulet by Woodcraft, and a replay.
 
 use super::craft_make::make_out_for_test;
+use super::rigged::{natural_for, rig_naturals};
 use super::set::set_out_for_test;
 use crate::action::parse_actions;
 use crate::content::{ContentFiles, RecipeId};
@@ -291,34 +292,77 @@ fn every_refusal_takes_no_time() {
     assert_eq!(w.state.time, before);
 }
 
+/// A long sword (a) and a medium fine ruby (b), each mark counted once, Dexterity 1 (so clumsy
+/// a setter can fail by `set_shatters_by`), the setting's check rigged to come to `margin`, then
+/// worked: the world after.
+fn set_ruby(margin: i32) -> World {
+    let mut w = world(false, 1);
+    plain_marks(&mut w);
+    let mut scores = PerStat::splat(10);
+    scores[crate::stats::Stat::Dexterity] = 1;
+    w.player_mut().stats = Stats::new(scores, PerStat::splat(10));
+    item(&mut w, "long_sword");
+    gem(&mut w, "ruby", "medium", "fine");
+    let content = w.content.clone();
+    let def = content.recipe(content.recipes().id("set").expect("set"));
+    let ruby = content.material_id("ruby").expect("ruby");
+    let (modifier, against) = w.gem_check(def, ruby);
+    let natural = natural_for(margin, modifier, against);
+    let seconds = u64::from(w.craft_seconds(def.seconds));
+    rig_naturals(&mut w, seconds, "set/player", [natural]);
+    apply(&mut w, "craft:set:a,b");
+    w
+}
+
 #[test]
-fn a_setting_takes_twenty_minutes_and_marks_jewelcraft() {
-    let (mut set, mut chipped) = (false, false);
-    for seed in 1..40 {
-        let mut w = world(false, seed);
-        plain_marks(&mut w);
-        item(&mut w, "long_sword");
-        gem(&mut w, "ruby", "medium", "fine");
-        let start = w.state.time;
-        apply(&mut w, "craft:set:a,b");
-        assert!(said(
-            &w,
-            "You begin to set the medium fine ruby in the long sword."
-        ));
-        assert_eq!(w.state.time.since(start).as_seconds(), 1200);
-        assert_eq!(marks(&w, "jewelcraft"), Some(1));
-        let p = pack(&w);
-        if said(&w, "The ruby slips and chips.") {
-            assert_eq!(p, ["a long sword", "a medium ruby"]);
-            chipped = true;
-        } else if said(&w, "The ruby shatters.") {
-            assert_eq!(p, ["a long sword"]);
-        } else {
-            assert_eq!(p, ["a ruby-pommelled long sword"], "{:?}", texts(&w));
-            set = true;
-        }
+fn a_setting_takes_twenty_minutes() {
+    let mut w = world(false, 1);
+    item(&mut w, "long_sword");
+    gem(&mut w, "ruby", "medium", "fine");
+    let start = w.state.time;
+    apply(&mut w, "craft:set:a,b");
+    assert!(said(
+        &w,
+        "You begin to set the medium fine ruby in the long sword."
+    ));
+    assert_eq!(w.state.time.since(start).as_seconds(), 1200);
+}
+
+/// Jewelcraft is marked whatever came of the setting.
+#[test]
+fn a_failed_setting_marks_jewelcraft() {
+    let w = set_ruby(-1);
+    assert_eq!(marks(&w, "jewelcraft"), Some(1));
+}
+
+#[test]
+fn a_setting_made_sets_the_gem() {
+    let w = set_ruby(0);
+    assert_eq!(pack(&w), ["a ruby-pommelled long sword"], "{:?}", texts(&w));
+}
+
+#[test]
+fn a_setting_failed_by_less_than_shatters_by_chips_the_gem() {
+    let shatters_by = crate::test_support::CONTENT
+        .recipes()
+        .settings()
+        .set_shatters_by;
+    for margin in [-1, 1 - shatters_by] {
+        let w = set_ruby(margin);
+        assert!(said(&w, "The ruby slips and chips."), "{margin}");
+        assert_eq!(pack(&w), ["a long sword", "a medium ruby"]);
     }
-    assert!(set && chipped);
+}
+
+#[test]
+fn a_setting_failed_by_shatters_by_shatters_the_gem() {
+    let shatters_by = crate::test_support::CONTENT
+        .recipes()
+        .settings()
+        .set_shatters_by;
+    let w = set_ruby(-shatters_by);
+    assert!(said(&w, "The ruby shatters."));
+    assert_eq!(pack(&w), ["a long sword"]);
 }
 
 #[test]
