@@ -200,13 +200,20 @@ fn the_check_is_willpower_skill_food_and_the_rangers_bonus_against_the_beasts_le
     assert_eq!(w.state.player().talent_mods(&content).beast.tame, 2);
 }
 
-/// The nook's bear, the player at Handle animal 0, after a try whose check is rigged to fail;
-/// and the bear.
+/// Whether the try at `bear` fails on any roll: its modifier and the most of 2d12 (24) fall
+/// short of its difficulty (at Handle animal 0 and unfed, 0 against 10 + 2 × 12).
+fn beyond_reach(w: &World, bear: ActorId) {
+    let (modifier, difficulty) = w.tame_odds(bear, false);
+    assert!(modifier + 24 < difficulty, "{modifier} {difficulty}");
+}
+
+/// The nook's bear, the player at Handle animal 0, after a try that no roll makes; and the
+/// bear.
 fn failed_at_the_bear() -> (World, ActorId, Outcome) {
     let mut w = world("bear");
     train(&mut w, Some(0));
     let bear = beast(&w);
-    crate::test_support::rig_trial(&mut w, tame, |c, _| c.companion().is_none());
+    beyond_reach(&w, bear);
     let out = tame(&mut w);
     (w, bear, out)
 }
@@ -423,7 +430,7 @@ fn a_failed_try_is_no_peace() {
     let mut w = world("bear");
     train(&mut w, Some(0));
     let read = hearths(&mut w);
-    crate::test_support::rig_trial(&mut w, tame, |c, _| c.companion().is_none());
+    beyond_reach(&w, beast(&w));
     tame(&mut w);
     assert_eq!(last(&w), "The bear snaps at you and backs away.");
     assert_eq!(read(&w), (None, 0), "a failed try is no peace");

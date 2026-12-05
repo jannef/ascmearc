@@ -438,9 +438,23 @@ fn a_druid_is_paid_a_wolfs_kill_in_full() {
 
 #[test]
 fn a_commoner_is_paid_half_a_wolfs_kill_and_tallies_it_in_full() {
-    // Half, give or take the rounding of what talents add to experience after it.
+    // The kill's worth (the first-kill bonus too) at the share, rounded down, then what the
+    // talents add to experience (`grant_xp`), as for the player's own kill at the full worth.
+    let w = built_in_as("human,female,commoner");
+    let content = w.content().clone();
+    let kobold = content.creature(first_of(&w, "kobold").expect("a kobold").creature);
+    let rules = content.experience();
+    let worth = rules.kill_xp(kobold.kill_xp(), kobold.level, w.player_level())
+        + rules.first_kill_xp(kobold.kill_xp());
+    let talents = w.state.player().talent_mods(&content).growth.xp_percent;
+    let paid = |xp: u32| {
+        i64::try_from(crate::talent::TalentMods::scaled(u64::from(xp), talents).max(1))
+            .expect("fits")
+    };
+    assert_eq!(w.ally_share(), 50);
     let (own, ally, tally) = shares_of("human,female,commoner");
-    assert!((own / 2).abs_diff(ally) <= 1, "{own} {ally}");
+    assert_eq!(own, paid(worth));
+    assert_eq!(ally, paid(worth * 50 / 100));
     assert_eq!(tally, 1);
 }
 

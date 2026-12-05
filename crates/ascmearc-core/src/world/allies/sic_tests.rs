@@ -310,13 +310,7 @@ fn under_savage_a_hit_is_a_critical() {
     // A hit rigged short of a critical (its confirmation a natural 2).
     let (mut w, id, foe) = savage_set();
     let s = bite(&mut w, (id, foe), crate::test_support::Rolled::Hit);
-    assert!(
-        matches!(
-            s,
-            Strike::Hit { critical: true } | Strike::Soaked | Strike::Resisted
-        ),
-        "{s:?} under Savage"
-    );
+    assert_eq!(s, Strike::Hit { critical: true }, "under Savage");
 }
 
 #[test]
