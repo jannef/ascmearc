@@ -176,7 +176,7 @@ cast path shares.
     `Actor::armour_spell_cost`, else 0; `world/magic/hindrance.rs`, #2820: each worn or held
     piece of a `[somatic] classes` item class hinders `per_kg` tenths of a percent a kilogram
     of its real weight, less its own Mage-wrought `spell_ease` in whole points, never below 0,
-    summed and rounded down once, `Actor::worn_spell_cost`, then Battle caster's ease) / 100³,
+    less its armour skill's `hinder` percent, #2822, summed and rounded down once) / 100³,
     rounded to the nearest once, at least 1), then `MagicMods::spell_mana_with`:
     `spell_mana_percent` (Archmage −50, Empower −10) plus School focus's cost for a spell of
     its tag (`MagicMods::spell_mods(tags)`) and the rank's `mana_off` (the `cost` field of

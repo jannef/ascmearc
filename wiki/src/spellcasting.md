@@ -74,10 +74,17 @@ as steel, so it hinders two fifths as much. A piece made lighter by magic hinder
 *Mage-wrought* piece hinders less by its own number of points, never below nothing, and only
 for itself.
 
+Wearing armour well eases it. Every piece is light or heavy, and your
+[armour skill](weapon-skills.md#armour-skills) of its kind takes a percent off that piece's
+share: Light armour **10 %** for every 10 of value, so at 100 light armour no longer hinders at
+all; Heavy armour **5 %** for every 10, half at 100. A *Mage-wrought* piece's points come off
+first, then the skill's percent.
+
 > **Example: a paladin's kit.** A paladin starts in a hardened leather jerkin (4.5 kg), an iron
 > helm (1.5 kg), gauntlets (1 kg), and a small shield (2.5 kg): 9.5 kg, a hindrance of 19 %.
-> Every spell with a gesture costs up to 19 % more (Battle caster takes its share off) and is 1
-> harder to cast cleanly. Blessing, words alone, costs the same as without armour. At 19 %,
+> His Light armour and Heavy armour at 10 take 10 % off the light pieces and 5 % off the
+> gauntlets: 17 %. Every spell with a gesture costs 17 % more and is 1 harder to cast cleanly.
+> Blessing, words alone, costs the same as without armour. At 19 %, counted before the ease,
 > every spell the paladin casts is a Battle caster's.
 
 From a hindrance of **10 %**, counted before any ease, every spell you cast, words or gesture,

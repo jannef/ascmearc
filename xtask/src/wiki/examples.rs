@@ -1120,8 +1120,11 @@ fn spellcasting_a_paladins_kit() {
     let world = run(&content, "human,male,paladin");
     let view = world.perception();
     let rules = (content.spell_rules().and_then(|r| r.somatic.as_ref())).expect("[somatic]");
+    let table = content.weapon_skills();
     let mut tenths = 0;
+    let mut eased = 0;
     let mut grams = 0;
+    let mut hinders = Vec::new();
     for (object, said) in [
         ("leather_jerkin", "hardened leather jerkin"),
         ("iron_helm", "iron helm"),
@@ -1137,6 +1140,13 @@ fn spellcasting_a_paladins_kit() {
         let weight = worn.weight(&content);
         grams += weight;
         tenths += rules.share(weight);
+        // Its armour skill's ease at the paladin's start (`world/magic/hindrance.rs`).
+        let skill = content.object(id).armour_skill.expect("an armour skill");
+        let hinder = table
+            .benefit(skill, view.own_weapon_skills().value(skill))
+            .hinder;
+        eased += rules.share(weight) * u64::from(100 - hinder);
+        hinders.push((table.skill(skill).id.clone(), hinder));
         says(&block, &format!("{said} ({})", format_weight(weight)));
     }
     let hindrance = u32::try_from(tenths / 10).expect("a percent");
@@ -1144,12 +1154,21 @@ fn spellcasting_a_paladins_kit() {
         &block,
         &format!("{}, a hindrance of {hindrance} %", format_weight(grams)),
     );
-    says(&block, &format!("costs up to {hindrance} % more"));
-    // Battle caster's ease at the paladin's start (value 10, a few percent off) leaves 10 to 19.
+    let percent = |skill: &str| {
+        let found = hinders.iter().find(|(id, _)| id == skill);
+        found.map(|h| h.1).expect(skill)
+    };
+    let (light, heavy) = (percent("light_armour"), percent("heavy_armour"));
+    let eased = u32::try_from(eased / 1000).expect("a percent");
+    says(
+        &block,
+        &format!("take {light} % off the light pieces and {heavy} % off the gauntlets: {eased} %"),
+    );
+    says(&block, &format!("costs {eased} % more"));
     let spark = content.spell(content.spell_id("spark").expect("spark"));
     let miscast = content.miscast_rules().expect("miscast.toml");
-    let harder = miscast.difficulty(spark.difficulty, hindrance, 1)
-        - miscast.difficulty(spark.difficulty, 0, 1);
+    let harder =
+        miscast.difficulty(spark.difficulty, eased, 1) - miscast.difficulty(spark.difficulty, 0, 1);
     says(&block, &format!("is {harder} harder to cast cleanly"));
     let blessing = content.spell(content.spell_id("blessing").expect("blessing"));
     assert!(
@@ -1158,6 +1177,10 @@ fn spellcasting_a_paladins_kit() {
     );
     says(&block, "Blessing, words alone, costs the same");
     assert!(hindrance >= rules.grip_at);
+    says(
+        &block,
+        &format!("At {hindrance} %, counted before the ease"),
+    );
     let battle = (content.weapon_skills().id("battle_caster")).expect("Battle caster");
     assert!(view.own_styles_in_use().contains(&battle));
     says(&block, "is a Battle caster's");

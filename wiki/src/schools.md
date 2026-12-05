@@ -81,8 +81,8 @@ is the item's.
   does a point more harm, pressed home; from 70 two, and at 100 three.
 - **[Battle caster](#style-battle-caster)**: any spell cast while your armour hinders casting by
   10 % or more (about 5 kg: studded leather, mail, plate, a large shield), a buff on yourself as
-  much as a bolt at a foe. Its spells that roll to hit hit more often, and it shrinks your
-  armour's hindrance for **every** spell with a gesture. From 40, a spell that lands wards you
+  much as a bolt at a foe. Its spells that roll to hit hit more often. It does not ease the
+  hindrance: your [armour skills](weapon-skills.md#armour-skills) do. From 40, a spell that lands wards you
   with a point of [Defence](combat.md#defence) until your next action
   (*[Spell guard](#style-ability-spell-guard)*). The armour counts before any ease: a
   *Mage-wrought* piece still puts you in this style.
@@ -100,8 +100,7 @@ and marks Battle caster with a `•` as the style you cast in while you wear
 such armour. Sniper and Toucher depend on the spell, so it never marks them.
 
 What each value gives, exactly: *To hit far away* and *Critical range far away* count from five
-cells. *Reach* is cells farther (a range). *Every roll* is a point on the roll. *Armour's extra mana cost* is the percent taken off your armour's
-hindrance.
+cells. *Reach* is cells farther (a range). *Every roll* is a point on the roll.
 
 {{#include generated/caster-style-benefits.md}}
 

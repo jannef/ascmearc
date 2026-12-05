@@ -264,7 +264,6 @@ const COLUMNS: [Column; 17] = [
         |b| i32::from(b.far_threat),
         wider,
     ),
-    ("Armour's extra mana cost", |b| i32::from(b.armour), faster),
     // A caster style's, on the spells cast in it.
     ("Every roll", |b| b.bonus, plus),
     ("Reach", |b| b.cells, cells),
@@ -275,6 +274,11 @@ const COLUMNS: [Column; 17] = [
         plus,
     ),
     ("Protection in its body armour", |b| b.protection, plus),
+    (
+        "Casting hindrance of its pieces",
+        |b| i32::from(b.hinder),
+        faster,
+    ),
 ];
 
 /// A two-weapon penalty as it reads: `−4`, or `none`.
