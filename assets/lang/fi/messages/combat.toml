@@ -84,7 +84,6 @@ reflected_at_you = { by = "weapon.number", one = "{weapon:Nom} kääntyy takaisi
 rust_spreads = { text = "Ruoste leviää {what:ill}.", of = "657a46" }
 rusts_away = { by = "what.number", one = "{what:Nom} ruostuu olemattomiin.", other = "{what:Nom} ruostuvat olemattomiin.", of = "192c24" }
 shield_wrath = { text = "Vastaat iskuun pyhällä vihalla!", of = "9a6276" }
-shields_fumble = { text = "Kilpesi ovat tiellä, ja loitsu lipeää otteestasi.", of = "48fc89" }
 # `verb` ("ampua", "heittää") is not said: the missile flies, said alone.
 shot = { text = "{what:Counted_nom} lentää.", of = "0c868a" }
 skill_risen = { text = "Tunnet olevasi taitavampi {how:bare}.", of = "be8e74" }

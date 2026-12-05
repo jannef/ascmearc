@@ -61,6 +61,12 @@ cast path shares.
     `World::cast_spell` refuses it at no time, "You cannot cast Spark while silenced.", and the
     menu greys it), and `World::affords` skips it for a creature (its AI never picks it, nor
     closes to its reach). `blocks = ["cast"]` still refuses every spell (Raging, Swallowed).
+    **The free hand** (#2823, §8; `world/magic/free_hand.rs`, tests `free_hand_tests.rs`): a
+    `somatic` spell needs a free hand (`Actor::hands_full_for`, docs/dev/equipment.md "The free
+    hand"); after a denying status `Ability::unavailable` gives `Unavailable::NoFreeHand` ("your
+    hands are full"; `World::cast_spell` says "Your hands are full: Spark needs a free hand.",
+    no time, no mana), and `World::affords` skips it for a creature. Two shields' old
+    spell-failure chance retired with it (docs/dev/weapon-skills.md).
     Scrolls, wands, and rods have none. A spell with `corpse` shows M (its corpse the material).
   - Arcane training, the wizard's, is `skill { decipher_script, 10 }` (#988, #1270).
   - `mana_level = 60` in `data/experience.toml` (the last level), and the

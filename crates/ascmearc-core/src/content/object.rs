@@ -131,6 +131,10 @@ pub const WEAPON_NOUNS: [(&str, &str); 13] = [
     ("thrown", "thrown weapon"),
 ];
 
+/// The weapon skill whose every weapon must be a `spell_hand` (the staves: a staff is held to
+/// cast with; the spell components design §8).
+const SPELL_HAND_SKILL: &str = "staves";
+
 /// What one weapon of the weapon skill with id `id` is called: "long blade".
 pub fn category_name(id: &str) -> Option<&'static str> {
     (WEAPON_NOUNS.iter())
@@ -187,6 +191,9 @@ pub(super) struct ObjectSpec {
     /// A light one-handed weapon: it goes in any hand, the off hand too (two-weapon fighting).
     #[serde(default)]
     pub light_weapon: bool,
+    /// The hand holding it is still free to cast with: a staff (`world/magic/free_hand.rs`).
+    #[serde(default)]
+    pub spell_hand: bool,
     /// A finesse weapon: in melee, Dexterity adds to hit instead of Strength.
     #[serde(default)]
     pub finesse: bool,
@@ -343,6 +350,9 @@ pub struct ObjectDef {
     pub two_handed: bool,
     /// A light one-handed weapon: it goes in any hand slot (the off hand too), not only its own.
     pub light_weapon: bool,
+    /// The hand holding it is still free to cast with, as an empty one is: a staff (the spell
+    /// components design §8, `world/magic/free_hand.rs`).
+    pub spell_hand: bool,
     /// The kind of ammunition it is, if it is ammunition ("arrow").
     pub ammo: Option<String>,
     /// The kind of ammunition it shoots, if it is a missile weapon ("arrow").
@@ -515,6 +525,7 @@ impl ObjectDef {
             slot: None,
             two_handed: false,
             light_weapon: false,
+            spell_hand: false,
             ammo: None,
             launches: None,
             attack: None,
@@ -746,6 +757,7 @@ impl ObjectSpec {
         self.check_protection().map_err(err)?;
         self.check_ranged().map_err(err)?;
         let skill = self.skill(skills).map_err(err)?;
+        self.check_spell_hand(slots, skill, skills).map_err(err)?;
         let bash = match (self.bash, self.shield) {
             (None, _) => None,
             (Some(damage), shield) if shield > 0 => Some(Attack {
@@ -871,6 +883,7 @@ impl ObjectSpec {
             slot: self.slot,
             two_handed: self.two_handed,
             light_weapon: self.light_weapon,
+            spell_hand: self.spell_hand,
             ammo: self.ammo,
             launches: self.launches,
             attack,
@@ -1138,6 +1151,28 @@ impl ObjectSpec {
         Ok(Some(id))
     }
 
+    /// `spell_hand` is for things held in a hand, and every staff has it, so a new staff can't
+    /// forget it (the spell components design §8).
+    fn check_spell_hand(
+        &self,
+        slots: &[SlotDef],
+        skill: Option<WeaponSkillId>,
+        skills: &WeaponSkillTable,
+    ) -> Result<(), String> {
+        let in_hand = (slots.iter()).any(|s| s.hand && Some(&s.fits) == self.slot.as_ref());
+        if self.spell_hand && !in_hand {
+            return Err("`spell_hand` is for things held in a hand (a hand `slot`)".into());
+        }
+        let staff = skill.is_some_and(|s| skills.skill(s).id == SPELL_HAND_SKILL);
+        if staff && !self.spell_hand {
+            return Err(format!(
+                "a weapon of `{SPELL_HAND_SKILL}` leaves its hand free to cast with: \
+                 `spell_hand = true`"
+            ));
+        }
+        Ok(())
+    }
+
     /// Defence bonuses are for things worn or wielded.
     fn check_defence(&self) -> Result<(), String> {
         let bonuses = [self.parry, self.armour, self.shield];
@@ -1295,6 +1330,7 @@ mod tests {
             slot: None,
             two_handed: false,
             light_weapon: false,
+            spell_hand: false,
             ammo: None,
             launches: None,
             attack: None,

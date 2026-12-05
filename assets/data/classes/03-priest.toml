@@ -11,10 +11,12 @@ known_for = ["heal", "knowledge"]
 optional_skills = { listen = { chance = 15, dice = "2d4" } }
 weapon_skills = { maces = 20 }
 styles = { sword_and_board = 10, toucher = 10 }
-# Mace and buckler, the holy symbol, and candles for the rites.
+# A mace in hand, the off hand free for a spell's gestures (Mend and Cure wounds need one), and
+# a buckler in the pack to take up for a fight in the front rank, where Blessing, words alone,
+# still goes (the spell components design §8); the holy symbol, and candles for the rites.
 kit = [
     { wield = "mace" },
-    { wield = "buckler" },
+    "buckler",
     { wear = "wool_cloak" },
     { wear = "habit" },
     { wear = "sandals" },

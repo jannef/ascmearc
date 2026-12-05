@@ -68,6 +68,9 @@
 #              a second one in the off hand fights with two weapons;
 #              default false. Only the off hand's own things (a shield) and light weapons go
 #              there
+#   spell_hand the hand holding it is still free to cast with, as an empty one is (a spell's
+#              gestures need a free hand: the spell components design §8); every staff (`category
+#              = "staves"`) says so, and the loader refuses one that doesn't; default false
 #   ammo       the kind of ammunition it is (`ammo = "arrow"`)
 #   launches   the kind of ammunition a missile weapon shoots (`launches = "arrow"`); launchers
 #              and ammunition pair by that kind
