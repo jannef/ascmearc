@@ -206,7 +206,9 @@ fn cealdhlaw_hollows_are_tunnels_and_utgang_a_passage() {
     }
 }
 
-/// Ūtgang's shaft narrows to a chokepoint (a cell that parts the stairs) on nearly every floor.
+/// The Skeul Hir (#1840): one floor between Lytelscræf 2 and Gimmwīc, whichever way it is
+/// entered, with the stair-cutters' waystation on it every time (its statue's named place), and
+/// rich: two chests at least (the waystation's and the floor's, or a mimic in its place) and its random vaults' finds.
 #[test]
 fn the_skeul_hir_always_keeps_its_waystation() {
     for seed in 0..12 {

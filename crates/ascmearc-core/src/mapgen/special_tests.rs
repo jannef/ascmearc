@@ -333,5 +333,6 @@ fn a_room_is_tried_special_when_its_draw_falls_under_the_chance() {
 #[test]
 fn no_room_is_tried_special_once_the_level_has_its_per_level() {
     let per_level = usize::from(RoomOdds::shared(CONTENT.room_effects()).per_level);
+    assert!(rolled(per_level - 1, 0));
     assert!(!rolled(per_level, 0));
 }
