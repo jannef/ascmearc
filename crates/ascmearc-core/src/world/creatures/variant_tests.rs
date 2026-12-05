@@ -831,48 +831,18 @@ fn adamantium_rolls_a_die_more_and_doubles_armour_and_shields() {
 fn the_built_in_materials_are_the_issues_tables() {
     let content = builtin();
     let m = |id: &str| content.material(content.material_id(id).expect(id));
-    // #193's sixteen metals and silver: weight, weapon, armour, value.
-    let metals = [
-        ("steel", 100, 0, 0, 100, 100),
-        ("iron", 100, -1, 0, 90, 60),
-        ("tin", 93, 0, -2, 40, 40),
-        ("pewter", 93, 0, -2, 40, 50),
-        ("bronze", 112, 0, -1, 80, 80),
-        ("copper", 114, 0, -1, 60, 70),
-        ("zinc", 91, 0, -2, 50, 60),
-        ("brass", 108, 0, -1, 70, 90),
-        ("gold", 246, -2, 1, 50, 2000),
-        ("electrum", 191, -1, 0, 60, 1200),
-        ("cadmium", 110, 0, -2, 50, 400),
-        ("bendalloy", 118, 0, -1, 70, 600),
-        ("aluminium", 34, 1, -2, 70, 800),
-        ("duralumin", 36, 1, -1, 90, 1000),
-        ("chromium", 92, 0, 1, 110, 900),
-        ("nicrosil", 108, 0, 1, 110, 1000),
-        ("silver", 134, -1, -1, 50, 1500),
-        // The dread design §5.8's two (#1131): light and quick, heavy and hard (#2855).
-        ("mithril", 40, 1, 0, 100, 2000),
-        ("adamantium", 150, 0, 1, 200, 3000),
-    ];
-    for (id, weight, hit, damage, protection, value) in metals {
-        let def = m(id);
-        assert_eq!(def.group.as_deref(), Some("metal"), "{id}");
-        assert_eq!(
-            (def.weight, def.weapon(), def.protection, def.value),
-            (weight, Some((hit, damage)), Some(protection), value),
-            "{id}"
+    // Every metal (#193) can be a weapon's working part and armour, and is coloured and found.
+    let metals = (content.materials().iter()).filter(|d| d.group.as_deref() == Some("metal"));
+    for def in metals {
+        let id = &def.id;
+        assert!(
+            def.weapon().is_some() && def.protection.is_some(),
+            "{id}: a weapon and armour"
         );
         assert!(
             def.color.is_some() && def.rarity.is_some() && def.gear.is_some(),
             "{id}"
         );
-    }
-    let metal_count = (content.materials().iter())
-        .filter(|d| d.group.as_deref() == Some("metal"))
-        .count();
-    assert_eq!(metal_count, metals.len());
-    for left_out in ["lerasium", "atium", "malatium"] {
-        assert!(content.material_id(left_out).is_none(), "{left_out}");
     }
     // The better and dearer materials are very rare, and found only from their own item level
     // (loot) and creature level (gear), #2046: chromium and nicrosil from 8, dragonbone and

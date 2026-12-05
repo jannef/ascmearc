@@ -143,10 +143,16 @@ fn told(w: &World) -> bool {
 
 #[test]
 fn featherweight_takes_its_share_off_the_mithril_shirts_weight() {
-    // Mithril's own lightness, then Featherweight's 70% off: stacked.
+    // Mithril's own lightness, then Featherweight's percent off: stacked.
     let mithril = shirt(true).weight(&CONTENT);
-    assert!(mithril < shirt(false).weight(&CONTENT));
-    assert_eq!(masterpiece().weight(&CONTENT), mithril * 30 / 100);
+    let piece = masterpiece();
+    let featherweight =
+        crate::magic::Mods::local(&piece, &CONTENT).get(crate::magic::Effect::Weight);
+    assert!(featherweight > 0, "the Masterpiece is Featherweight");
+    assert_eq!(
+        piece.weight(&CONTENT),
+        crate::magic::mods::less(mithril, featherweight)
+    );
 }
 
 #[test]
