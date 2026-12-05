@@ -135,6 +135,8 @@ impl World {
             | Action::QuestDone(_)
             | Action::QuestGiven(_)
             | Action::Travel(_)
+            | Action::Goto(_)
+            | Action::Blood(_)
             | Action::Profane(_)
             | Action::Rescind(_)
             | Action::QuestRoll { .. }

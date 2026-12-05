@@ -210,12 +210,12 @@ mod tests {
     use ascmearc_core::action::parse_actions;
     use std::sync::Arc;
 
-    /// The showcase beside the old hermit, with the rats taken up and the apples' quest done.
+    /// The showcase beside the old hermit (put there, #2931), with the rats taken up and the
+    /// apples' quest done.
     fn with_quests() -> World {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         let mut world = World::new(content, "showcase", None).expect("run");
-        let walk = "move:N*3 open:N move:N*2 move:E*67 open:S move:S*4 move:SE*3 \
-                    ask:SE:quest-rats";
+        let walk = "goto:77,17 ask:SE:quest-rats";
         for action in parse_actions(walk).expect("actions") {
             world.apply(&action);
         }

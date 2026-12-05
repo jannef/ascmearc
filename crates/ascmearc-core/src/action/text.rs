@@ -207,6 +207,8 @@ impl fmt::Display for Action {
             Action::QuestDone(id) => write!(f, "quest_done:{id}"),
             Action::QuestGiven(id) => write!(f, "quest_given:{id}"),
             Action::Travel(id) => write!(f, "travel:{id}"),
+            Action::Goto(at) => write!(f, "goto:{},{}", at.x, at.y),
+            Action::Blood(at) => write!(f, "blood:{},{}", at.x, at.y),
             Action::Profane(id) => write!(f, "gift:{id}"),
             Action::Rescind(id) => write!(f, "rescind:{id}"),
             Action::QuestRoll { quest, target } => write!(f, "quest_roll:{quest}:{target}"),
@@ -334,6 +336,8 @@ static VERBS: &[(&str, Shape)] = &[
     ("quest_done", Shape::Id(Action::QuestDone, "a quest's id, e.g. `quest_done:barrow_rats`")),
     ("quest_given", Shape::Id(Action::QuestGiven, "a quest's id, e.g. `quest_given:barrow_rats`")),
     ("travel", Shape::Own(travel)),
+    ("goto", Shape::Cell(Action::Goto)),
+    ("blood", Shape::Cell(Action::Blood)),
     ("gift", Shape::Id(Action::Profane, "a profane gift's id, e.g. `gift:oak_hearted`")),
     ("rescind", Shape::Id(Action::Rescind, "a profane gift's id, e.g. `rescind:oak_hearted`")),
     ("quest_roll", Shape::Own(quest_roll)),
@@ -1168,6 +1172,8 @@ mod tests {
             Action::ThrowVoice(Pos::new(12, 5)),
             Action::ThrowVoice(Pos::new(0, 40)),
             Action::Intimidate(Pos::new(12, 5)),
+            Action::Goto(Pos::new(12, 5)),
+            Action::Blood(Pos::new(12, 5)),
             Action::SetStance(CombatStance::Aggressive),
             Action::SetStance(CombatStance::Coward),
             Action::SetVision("low_light".into()),
@@ -1942,10 +1948,14 @@ mod tests {
                 Action::Wedge,
                 Action::Gather,
             ];
-            let by_cell: [fn(Pos) -> Action; 4] =
-                [Action::Fire, Action::Intimidate, Action::ThrowVoice, |at| {
-                    Action::Order(Command::SetOn(at))
-                }];
+            let by_cell: [fn(Pos) -> Action; 6] = [
+                Action::Fire,
+                Action::Intimidate,
+                Action::ThrowVoice,
+                Action::Goto,
+                Action::Blood,
+                |at| Action::Order(Command::SetOn(at)),
+            ];
             let by_item: [fn(usize) -> Action; 6] = [
                 |item| Action::Decipher { item },
                 |item| Action::Temper { item },

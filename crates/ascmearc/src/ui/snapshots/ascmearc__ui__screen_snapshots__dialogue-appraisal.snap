@@ -1,8 +1,8 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
- You open the door.
+ Welcome to Cēaptūn. Press ? for controls.
  Factor Wulfrun says: "Yes? I am frightfully busy. Well, no, but I like to look it."
 
 

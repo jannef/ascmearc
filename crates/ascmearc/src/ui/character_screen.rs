@@ -874,8 +874,9 @@ mod tests {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         let mut world = World::new(content.clone(), "ceaptun", None).expect("Cēaptūn");
         assert!(!drawn(&world, 80, 30).join("\n").contains("Guild"));
-        // To Wat One-Eye in the Gildhalle, and the first link of his chain.
-        let walk = "move:E*26 move:S*4 move:E*9 open:S move:S*5 ask:S:quest-guild_quarry";
+        // Beside Wat One-Eye in the Gildhalle (put there, #2931), and the first link of his
+        // chain.
+        let walk = "goto:81,26 ask:S:quest-guild_quarry";
         for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
             world.apply(&action);
         }

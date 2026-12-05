@@ -1,9 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
- Welcome to level 2.
- Your athletics improves. (×3)
+ Master Bookhold says: "Two of us, and I am still talking. The grammar, as promised." Quest
+ complete: The test quarrel. Master Bookhold gives you 10 gold coins. Master Bookhold --more--
 
 
 

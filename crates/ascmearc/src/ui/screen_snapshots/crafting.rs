@@ -3,16 +3,15 @@
 
 use super::*;
 
-/// The hub's secret closet found and its gems picked up (a medium fine sapphire, an uncut tiny
+/// The hub's secret closet's gems picked up where they lie (#2931: put there, past the secret
+/// door, with no search) (a medium fine sapphire, an uncut tiny
 /// garnet).
-const GEM_CLOSET: &str = "move:N*3 open:N move:N*2 move:E*16 open:S move:S*6 move:SW move:W*3 \
-    search:50 move:S open:W move:W*2 pickup";
+const GEM_CLOSET: &str = "goto:17,18 pickup";
 /// A craftsperson's creation picks with Gemcutter first: Jewelcraft their trade.
 const GEMCUTTER: &str = "gemcutter,smith,hardy,healthy,lean";
 /// [`GEM_CLOSET`] by a [`GEMCUTTER`] craftsperson (Jewelcraft 16 at fate 8: Set's 10 and more),
 /// the hand axe out of the hand: ready to Set.
-const SET_READY: &str = "move:N*3 open:N move:N*2 move:E*16 open:S move:S*6 move:SW move:W*3 \
-    search:50 move:S open:W move:W*2 pickup remove:main_hand";
+const SET_READY: &str = "goto:17,18 pickup remove:main_hand";
 /// A wizard's creation picks with Father's sword (an identified Masterwork rare, carried).
 const ENCHANTER: &str = "family_wealth,fathers_sword,hardy";
 
@@ -144,8 +143,7 @@ cases! {
         seed: Some(8),
         character: Some("human,male,craftsperson"),
         talents: Some(GEMCUTTER),
-        actions: "move:N*3 open:N move:N*2 move:E*16 open:S move:S*6 move:SW move:W*3 \
-                  search:50 move:S open:W move:W*2 pickup craft:cut:n craft:cut:m",
+        actions: "goto:17,18 pickup craft:cut:n craft:cut:m",
         screen: Some("cut"),
         ..BASE
     },
@@ -316,12 +314,13 @@ cases! {
         ..BASE
     },
     // A witch's Alchemy (#1357; `--screen profession`, the first profession she has recipes of)
-    // after two gathers at the hub's fungus (each picks its cell over): the brews, those from a higher Alchemy greyed
-    // "beyond your skill", those short of herbs "not enough".
+    // with the herbs two gathers at the hub's fungus give (#2931: wished for, as a gather's draw
+    // would not give them for certain): the brews, those from a higher Alchemy greyed "beyond
+    // your skill", those short of herbs "not enough".
     profession_alchemy_herbs: Case {
         name: "profession-alchemy-herbs",
         character: Some("human,female,witch"),
-        actions: "move:N*6 move:E*30 move:N*3 move:W*6 gather:W move:W gather:W",
+        actions: "wish:moonwort:2 wish:glowcap:2",
         screen: Some("profession"),
         ..BASE
     },
@@ -329,7 +328,7 @@ cases! {
     brew_dialog: Case {
         name: "brew-dialog",
         character: Some("human,female,witch"),
-        actions: "move:N*6 move:E*30 move:N*3 move:W*6 gather:W move:W gather:W",
+        actions: "wish:moonwort:2 wish:glowcap:2",
         screen: Some("profession"),
         keys: Some("> b"),
         ..BASE

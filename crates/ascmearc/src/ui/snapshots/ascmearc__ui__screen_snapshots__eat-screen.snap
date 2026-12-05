@@ -1,9 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
+ Welcome to Showcase. Press ? for controls.
  You pick up 6 strips of dried meat.
- You see here 4 food rations.
 
 
 

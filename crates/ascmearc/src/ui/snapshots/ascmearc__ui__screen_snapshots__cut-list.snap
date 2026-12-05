@@ -1,8 +1,8 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
- There are several objects here.
+ Welcome to Showcase. Press ? for controls.
  You pick up a medium fine sapphire, an uncut tiny garnet, and 25 gold coins.
 
 

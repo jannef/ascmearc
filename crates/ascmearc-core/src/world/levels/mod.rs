@@ -1,6 +1,7 @@
 //! Travel, levels, and the overworld (docs/dev/overworld.md, encounters.md, mapgen.md,
 //! temperature.md, fire.md, webs.md).
 
+mod blood_dev;
 pub(in crate::world) mod depart;
 mod edge_exit;
 mod edge_leave;
@@ -12,6 +13,7 @@ pub(in crate::world) mod fire;
 mod firewalk;
 mod footing;
 pub(in crate::world) mod forgotten;
+mod goto_dev;
 pub(in crate::world) mod ice;
 mod layer_boss;
 pub(in crate::world) mod pit;
@@ -27,6 +29,7 @@ mod wriggle;
 cfg_if! {
     if #[cfg(test)] {
         mod beside_tests;
+        mod blood_dev_tests;
         mod branch_tests;
         mod depart_tests;
         mod edge_exit_tests;
@@ -41,6 +44,7 @@ cfg_if! {
         mod firewalk_tests;
         mod footing_tests;
         mod gate_tests;
+        mod goto_dev_tests;
         mod ground_tests;
         mod ice_tests;
         mod layer_boss_tests;

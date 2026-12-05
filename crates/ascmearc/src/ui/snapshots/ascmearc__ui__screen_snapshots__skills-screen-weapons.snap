@@ -13,19 +13,19 @@ expression: shown
 │   Negotiation          8  ────                                                                  │
 │   Open lock           15  ────                                                                  │
 │   Search              11  ────                                                                  │
-│   Spot                22  ━───                                                                  │
+│   Spot                22  ────                                                                  │
 │   Steal               15  ────                                                                  │
 │   Stealth             27  ────                                                                  │
 │                                                                                                 │
 │ Weapons                                                                                         │
 │ > Daggers and knives  20  ────                                                                  │
-│   Bows                 1  ━───                                                                  │
+│   Bows                 1  ────                                                                  │
 │   Slings              10  ────                                                                  │
 │   Thrown weapons      10  ────                                                                  │
 │                                                                                                 │
 │ Fighting styles                 • in use                                                        │
 │   Twin Blades         10  ────                                                                  │
-│   Marksman             1  ━───  •                                                               │
+│   Marksman             1  ────  •                                                               │
 │                                                                                                 │
 │                                                                                                 │
 │                                                                                                 │

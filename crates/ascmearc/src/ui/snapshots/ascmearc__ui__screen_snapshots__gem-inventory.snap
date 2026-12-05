@@ -2,8 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- There are several objects here.
- You pick up a medium fine sapphire, an uncut tiny garnet, and 25 gold coins.
+ You pick up a medium fine sapphire, an uncut tiny garnet, and 25 gold coins. You find a secret
+ door!
 
 
 

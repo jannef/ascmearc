@@ -314,7 +314,7 @@ fn diving_into_deep_water_as_text() {
         name: "deep-water-dialog",
         scenario: "quarry",
         character: Some("lizardfolk,female,warrior"),
-        actions: "move:E*27 move:S",
+        actions: "goto:35,9",
         keys: Some("Right"),
         ..BASE
     };

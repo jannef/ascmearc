@@ -1,9 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
- You search the glowing fungus for herbs. You gather a sprig of moonwort and a glowcap. The fungus
- is picked bare.
+ Wished for: 2 sprigs of moonwort (dev).
+ Wished for: 2 glowcaps (dev).
 
 
 

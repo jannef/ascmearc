@@ -728,17 +728,22 @@ mod tests {
         World::new(content, "showcase", None).expect("world")
     }
 
+    /// Applies action text (`goto:74,15 move:S`) to `w`.
+    fn run(w: &mut World, actions: &str) {
+        for action in ascmearc_core::action::parse_actions(actions).expect("actions") {
+            w.apply(&action);
+        }
+    }
+
     #[test]
     fn a_companion_is_seen_wearing_its_collar() {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         let spec = "human,male,ranger".parse().expect("a character");
         let mut w = World::start_run(content, "showcase", None, Some(&spec), None, true)
             .expect("a ranger's run");
-        // To the darkness chamber's amulet and out to the hound, in the light of the lantern.
-        let walk = "move:N*3 open:N move:N*2 move:E*30 open:N move:N*3 move:W*6 move:N*5 move:E*6 move:S*2 move:W*2 pickup move:E*2 move:N*2 wait*2 move:W use_tool";
-        for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
-            w.apply(&action);
-        }
+        // A bone amulet, the darkness chamber's (#2931: wished for, not fetched), with the hound
+        // beside from the start, in the light of the lantern.
+        run(&mut w, "wish:bone_amulet use_tool");
         // The amulet picked up, wherever the kit left room for it (a ranger's random scrolls).
         let amulet = (w.perception().inventory().iter())
             .position(|s| w.content().object(s.object).id == "bone_amulet")
@@ -987,11 +992,8 @@ mod tests {
     fn people_are_named_with_the_services_they_sell() {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         let mut w = World::new(content, "ceaptun", None).expect("Cēaptūn");
-        let walk = "move:SW*4 move:W*15 open:SW move:SW move:S*2";
-        for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
-            w.apply(&action);
-        }
-        assert_eq!(w.player_pos(), Pos::new(26, 24), "inside the Mynster");
+        // Inside the Mynster, beside Sister Hild (put there, #2931).
+        run(&mut w, "goto:26,24");
         assert_eq!(
             describe(&w.perception(), Pos::new(27, 25), true),
             "Sister Hild (unhurt), who cures, mends, and frees the cursed for gold, on plank floor in a \
@@ -1045,47 +1047,58 @@ mod tests {
     }
 
     #[test]
-    fn describes_the_player_terrain_memory_and_the_unknown() {
-        let mut w = world();
+    fn the_player_is_described_on_their_ground() {
+        let w = world();
         let me = w.player_pos();
         assert_eq!(describe(&w.perception(), me, true), "You, on stone floor.");
-        let wall = Pos::new(0, me.y);
+    }
+
+    #[test]
+    fn a_wall_is_named() {
+        let w = world();
+        let wall = Pos::new(0, w.player_pos().y);
         assert_eq!(describe(&w.perception(), wall, true), "A stone wall.");
+    }
+
+    #[test]
+    fn a_closed_door_is_named() {
+        let w = world();
+        let me = w.player_pos();
         let door = Pos::new(me.x, me.y - 4);
         assert_eq!(describe(&w.perception(), door, true), "A closed door.");
+    }
+
+    #[test]
+    fn a_cell_never_seen_is_unknown() {
+        let w = world();
         assert_eq!(
             describe(&w.perception(), Pos::new(70, 3), true),
             "You don't know what is there."
         );
-        // Walk out of the start room: the room's floor is remembered, not seen.
-        for _ in 0..3 {
-            w.apply(&Action::Move(Dir::N));
-        }
-        for _ in 0..3 {
-            w.apply(&Action::Move(Dir::N));
-        }
-        for _ in 0..8 {
-            w.apply(&Action::Move(Dir::E));
-        }
+    }
+
+    /// Out of the start room, behind its closed door (put there, #2931): its floor is remembered,
+    /// not seen.
+    #[test]
+    fn a_cell_out_of_sight_is_remembered() {
+        let mut w = world();
+        let me = w.player_pos();
+        run(&mut w, "goto:15,10");
         let text = describe(&w.perception(), me, true);
         assert!(text.starts_with("You remember"), "{text}");
     }
 
+    /// In the stairs nook (put there, #2931), which is a sanctuary: the player knows it once in
+    /// it.
+    fn in_the_nook() -> World {
+        let mut w = world();
+        run(&mut w, "goto:74,15");
+        w
+    }
+
     #[test]
     fn stairs_name_where_they_lead() {
-        let mut w = world();
-        // Walk to the stairs nook (see the golden manifest's `stairs-nook` walk).
-        let steps = |dir, n| std::iter::repeat_n(Action::Move(dir), n);
-        let walk: Vec<Action> = steps(Dir::N, 3)
-            .chain([Action::Open(Dir::N)])
-            .chain(steps(Dir::N, 2))
-            .chain(steps(Dir::E, 67))
-            .chain([Action::Open(Dir::S)])
-            .chain(steps(Dir::S, 4))
-            .collect();
-        for action in &walk {
-            w.apply(action);
-        }
+        let w = in_the_nook();
         let view = w.perception();
         let (level, _) = w.ground_truth();
         let down = (0..level.height())
@@ -1095,57 +1108,61 @@ mod tests {
                 to.is_some_and(|to| english_arg(view.content(), &to, "bare") == "The Vast Caverns")
             })
             .expect("the staircase to the vast level is in view");
-        let text = describe(&view, down, true);
-        // The stairs nook is a sanctuary, which the player knows once they have been in it.
         assert_eq!(
-            text,
+            describe(&view, down, true),
             "A staircase down, leading to the Vast Caverns, in a sanctuary."
         );
-        let here = describe(&view, w.player_pos(), true);
-        assert_eq!(here, "You, on stone floor in a sanctuary.");
-        let wall = Pos::new(79, 15);
-        assert_eq!(
-            describe(&view, wall, true),
-            "A stone wall.",
-            "walls name no room"
-        );
-        // Walking back out, the nook is remembered as a sanctuary.
-        for action in [Action::Move(Dir::N), Action::Move(Dir::N)] {
-            w.apply(&action);
-        }
-        w.apply(&Action::Move(Dir::N));
-        w.apply(&Action::Move(Dir::N));
-        w.apply(&Action::Move(Dir::W));
-        w.apply(&Action::Move(Dir::W));
-        w.apply(&Action::Move(Dir::W));
-        let view = w.perception();
-        let floor = Pos::new(76, 18);
-        let text = describe(&view, floor, true);
-        assert_eq!(text, "You remember a stone floor here, in a sanctuary.");
     }
 
     #[test]
-    fn special_rooms_are_named_only_once_entered() {
+    fn the_player_in_a_known_room_is_described_in_it() {
+        let w = in_the_nook();
+        let here = describe(&w.perception(), w.player_pos(), true);
+        assert_eq!(here, "You, on stone floor in a sanctuary.");
+    }
+
+    #[test]
+    fn walls_name_no_room() {
+        let w = in_the_nook();
+        let wall = Pos::new(79, 15);
+        assert_eq!(describe(&w.perception(), wall, true), "A stone wall.");
+    }
+
+    /// Out of it again, behind its closed door: the nook is remembered as a sanctuary.
+    #[test]
+    fn a_known_room_is_remembered_by_its_name() {
+        let mut w = in_the_nook();
+        run(&mut w, "goto:74,10");
+        let floor = Pos::new(76, 18);
+        let text = describe(&w.perception(), floor, true);
+        assert_eq!(text, "You remember a stone floor here, in a sanctuary.");
+    }
+
+    /// At the stairs nook's door, opened (put there, #2931): the nook is seen, but not entered.
+    fn at_the_nook_door() -> World {
         let mut w = world();
-        // Up the corridor to the stairs nook's door: the nook is seen, but not yet known.
-        let steps = |dir, n| std::iter::repeat_n(Action::Move(dir), n);
-        let walk: Vec<Action> = steps(Dir::N, 3)
-            .chain([Action::Open(Dir::N)])
-            .chain(steps(Dir::N, 2))
-            .chain(steps(Dir::E, 67))
-            .chain([Action::Open(Dir::S)])
-            .collect();
-        for action in &walk {
-            w.apply(action);
-        }
-        let inside = Pos::new(74, 13);
+        run(&mut w, "goto:74,10 open:S");
+        w
+    }
+
+    /// A cell inside the nook, seen from its door.
+    const INSIDE: Pos = Pos::new(74, 13);
+
+    #[test]
+    fn a_special_room_seen_but_not_entered_is_not_named() {
+        let w = at_the_nook_door();
         let view = w.perception();
-        assert!(view.is_visible(inside));
-        assert_eq!(describe(&view, inside, true), "A stone floor.");
-        w.apply(&Action::Move(Dir::S));
-        w.apply(&Action::Move(Dir::S));
+        assert!(view.is_visible(INSIDE));
+        assert_eq!(describe(&view, INSIDE, true), "A stone floor.");
+    }
+
+    /// Two steps in: entering it is the subject.
+    #[test]
+    fn a_special_room_once_entered_is_named() {
+        let mut w = at_the_nook_door();
+        run(&mut w, "move:S*2");
         assert_eq!(
-            describe(&w.perception(), inside, true),
+            describe(&w.perception(), INSIDE, true),
             "A stone floor in a sanctuary."
         );
     }
@@ -1153,16 +1170,9 @@ mod tests {
     #[test]
     fn heard_sounds_are_described_where_they_were_heard() {
         let mut w = world();
-        // Along the corridor to the patrol gallery's closed door: the kobold is heard behind it.
-        let steps = |dir, n| std::iter::repeat_n(Action::Move(dir), n);
-        let walk: Vec<Action> = steps(Dir::N, 3)
-            .chain([Action::Open(Dir::N)])
-            .chain(steps(Dir::N, 2))
-            .chain(steps(Dir::E, 36))
-            .collect();
-        for action in &walk {
-            w.apply(action);
-        }
+        // At the patrol gallery's closed door (put there, #2931): the kobold on its round is
+        // heard behind it; waiting for its round to come by is the subject.
+        run(&mut w, "goto:43,10");
         while w.perception().sounds().is_empty() && w.turn() < 200 {
             w.apply(&Action::Wait);
         }
@@ -1248,84 +1258,167 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_greater_or_lesser_creature_is_named_with_its_grade() {
+    /// The arena after a turn, its creatures in view (the player's own cell left out), each with
+    /// its grade's word if it has one.
+    fn arena_creatures() -> (World, Vec<(Pos, Option<String>)>) {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         let mut w = World::new(content, "arena", None).expect("arena");
         w.apply(&Action::Wait);
         let view = w.perception();
         let content = view.content();
-        let mut graded = 0;
-        for a in view.actors().iter().filter(|a| a.pos != view.viewer()) {
-            let def = content.creature(a.creature);
-            let text = describe(&view, a.pos, true);
-            match ascmearc_core::grade::word(def, a.grade) {
-                Some(word) => {
-                    graded += 1;
-                    let named = format!("{word} {} (", def.name);
-                    assert!(text.contains(&named), "{text}");
-                }
-                None => assert!(text.contains(&format!(" {} (", def.name)), "{text}"),
-            }
-        }
-        assert!(graded > 0, "some creature in view is graded");
+        let seen = (view.actors().iter())
+            .filter(|a| a.pos != view.viewer())
+            .map(|a| {
+                let def = content.creature(a.creature);
+                let word = ascmearc_core::grade::word(def, a.grade).map(str::to_string);
+                (a.pos, word)
+            })
+            .collect();
+        (w, seen)
+    }
+
+    /// The name before the parenthesis of `text`'s creature: `kobold`, `greater kobold`.
+    fn named(w: &World, p: Pos) -> (String, String) {
+        let view = w.perception();
+        let actor = view.actor_at(p).expect("a creature");
+        let name = view.content().creature(actor.creature).name.clone();
+        (describe(&view, p, true), name)
+    }
+
+    /// The arena's fixed draws give one of the creatures in view a grade: that one is named
+    /// with its word (#2931: one creature, not "some of those in view").
+    #[test]
+    fn a_greater_or_lesser_creature_is_named_with_its_grade() {
+        let (w, seen) = arena_creatures();
+        let (at, word) = (seen.iter())
+            .find_map(|(p, word)| word.clone().map(|w| (*p, w)))
+            .expect("a graded creature in view at the arena's seed");
+        let (text, name) = named(&w, at);
+        assert!(text.contains(&format!("{word} {name} (")), "{text}");
     }
 
     #[test]
-    fn creatures_look_as_hurt_as_they_are_in_words() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
-        let mut w = World::new(content, "arena", None).expect("arena");
-        // The brawl at the fire pit goes on until someone in view is hurt.
-        let hurt = (0..60).find_map(|_| {
+    fn a_creature_with_no_grade_is_named_plainly() {
+        let (w, seen) = arena_creatures();
+        let at = (seen.iter())
+            .find_map(|(p, word)| word.is_none().then_some(*p))
+            .expect("an ungraded creature in view at the arena's seed");
+        let (text, name) = named(&w, at);
+        assert!(text.contains(&format!(" {name} (")), "{text}");
+    }
+
+    /// A kobold placed with `status` beside the player, in a lit cell of its own (#2931: placed
+    /// so, no brawl waited out).
+    fn kobold_with(status: &str) -> World {
+        let cell = r##"
+name = "Cell"
+ambient = [255, 255, 255, 0]
+map = '''
+#####
+#@k.#
+#####
+'''
+[legend]
+"@" = { terrain = "floor", spawn = "player" }
+"k" = { terrain = "floor", creature = "kobold", status = [STATUS] }
+"##
+        .replace("STATUS", status);
+        let mut files = ascmearc_assets::files();
+        files.insert("levels/cell.toml", &cell);
+        files.insert(
+            "scenarios/cell.toml",
+            "name = \"Cell\"\nstart_level = \"cell\"\n",
+        );
+        let content = Arc::new(Content::load(&files).expect("content"));
+        World::new(content, "cell", None).expect("cell")
+    }
+
+    /// A kobold asleep (so it stays beside the player) and bleeding, once its bleeding has
+    /// ticked (every 40 seconds, a hit point: the time passing is what hurts it).
+    fn bled_kobold() -> World {
+        let mut w = kobold_with("\"asleep\", \"bleeding\"");
+        let tick = w.time() + ascmearc_core::time::Duration::seconds(40);
+        while w.time() < tick {
             w.apply(&Action::Wait);
-            let view = w.perception();
-            let actor = view.actors().iter().find(|a| {
-                a.pos != view.viewer() && a.health != ascmearc_core::combat::Health::Unhurt
-            })?;
-            Some((actor.health, describe(&view, actor.pos, true)))
-        });
-        let (health, text) = hurt.expect("someone in view was hurt");
-        // The health word, then what shows of its statuses (", bleeding") if any.
+        }
+        w
+    }
+
+    /// The health word, then what shows of its statuses.
+    #[test]
+    fn creatures_look_as_hurt_as_they_are_in_words() {
+        let w = bled_kobold();
+        let view = w.perception();
+        let kobold = Pos::new(2, 1);
+        let health = view.actor_at(kobold).expect("the kobold").health;
+        assert_ne!(health, ascmearc_core::combat::Health::Unhurt);
+        let text = describe(&view, kobold, true);
         let word = crate::ui::text::word(health.word(), "bare");
         let named = [format!(", {word})"), format!(", {word}, ")];
         assert!(named.iter().any(|n| text.contains(n)), "{text}");
-        // Never a number of hit points.
+    }
+
+    /// Never a number of hit points.
+    #[test]
+    fn a_hurt_creature_shows_no_number() {
+        let w = bled_kobold();
+        let view = w.perception();
+        let health = view.actor_at(Pos::new(2, 1)).expect("the kobold").health;
+        assert_ne!(health, ascmearc_core::combat::Health::Unhurt, "the premise");
+        let text = describe(&view, Pos::new(2, 1), true);
         assert!(!text.chars().any(|c| c.is_ascii_digit()), "{text}");
+    }
+
+    /// The other side: a kobold placed with no bleeding, and no time passed, looks unhurt.
+    #[test]
+    fn an_unhurt_creature_looks_unhurt() {
+        let w = kobold_with("\"asleep\"");
+        let text = describe(&w.perception(), Pos::new(2, 1), true);
+        assert!(text.contains("unhurt"), "{text}");
+    }
+
+    #[test]
+    fn a_creature_not_bleeding_does_not_look_it() {
+        let w = kobold_with("\"asleep\"");
+        let text = describe(&w.perception(), Pos::new(2, 1), true);
+        assert!(!text.contains("bleeding"), "{text}");
     }
 
     #[test]
     fn a_bleeding_creature_looks_it() {
+        let w = kobold_with("\"bleeding\"");
+        let text = describe(&w.perception(), Pos::new(2, 1), true);
+        assert!(text.contains(", bleeding)"), "{text}");
+    }
+
+    /// The arena with blood put on a cell of its torchlit floor in the player's view, at `30,12`
+    /// (#2931: no brawl waited out for a blow to spill it).
+    fn blood_beside() -> (World, Pos) {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         let mut w = World::new(content, "arena", None).expect("arena");
-        // The brawl at the fire pit wounds someone in view before long.
-        let bleeding = (0..60).find_map(|_| {
-            w.apply(&Action::Wait);
-            let view = w.perception();
-            let actor = (view.actors().iter()).find(|a| view.effects_of(a.id).next().is_some())?;
-            Some(describe(&view, actor.pos, true))
-        });
-        let text = bleeding.expect("someone in view bled");
-        assert!(text.contains(", bleeding)"), "{text}");
-        assert!(!text.chars().any(|c| c.is_ascii_digit()), "{text}");
+        for action in ascmearc_core::action::parse_actions("blood:30,12").expect("actions") {
+            w.apply(&action);
+        }
+        (w, Pos::new(30, 12))
     }
 
     #[test]
-    fn blood_is_named_before_the_terrain_unless_hidden() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
-        let mut w = World::new(content, "arena", None).expect("arena");
-        for _ in 0..40 {
-            w.apply(&Action::Wait);
-        }
+    fn blood_is_named_before_the_terrain() {
+        let (w, stained) = blood_beside();
         let view = w.perception();
-        let stained = (0..view.height())
-            .flat_map(|y| (0..view.width()).map(move |x| Pos::new(x, y)))
-            .find(|&p| {
-                view.blood(p).is_some() && view.actor_at(p).is_none() && view.objects(p).is_empty()
-            })
-            .expect("the brawl left blood in view");
-        let text = describe(&view, stained, true);
-        let word = view.blood(stained).expect("blood").word(false);
-        assert_eq!(text, format!("A {word} stone floor."));
+        let word = view.blood(stained).expect("the blood in view").word(false);
+        assert_eq!(
+            describe(&view, stained, true),
+            format!("A {word} stone floor.")
+        );
+    }
+
+    /// The other side: with blood not shown (blood off in the effects settings), the floor is plain.
+    #[test]
+    fn hidden_blood_is_not_named() {
+        let (w, stained) = blood_beside();
+        let view = w.perception();
+        assert!(view.blood(stained).is_some(), "the premise: blood in view");
         assert_eq!(describe(&view, stained, false), "A stone floor.");
     }
 
@@ -1383,25 +1476,38 @@ mod tests {
         assert!(rat.starts_with("A giant rat (hostile, ") && !rat.contains("wield"));
     }
 
-    #[test]
-    fn known_traps_are_named_as_part_of_the_ground() {
+    /// The trap hall.
+    fn trap_hall() -> World {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
-        let mut w = World::new(content, "traps", None).expect("the trap hall");
-        // A hidden trap (the fireball in the crossing) is just floor.
+        World::new(content, "traps", None).expect("the trap hall")
+    }
+
+    /// A hidden trap (the fireball in the crossing) is just floor.
+    #[test]
+    fn a_hidden_trap_is_just_floor() {
+        let w = trap_hall();
         assert_eq!(
             describe(&w.perception(), Pos::new(27, 11), true),
             "A stone floor."
         );
-        let actions = ascmearc_core::action::parse_actions("move:NW*14 move:W*7 move:N*2").unwrap();
-        for action in actions {
-            w.apply(&action);
-        }
+    }
+
+    /// Below the proving row's arrow trap (put there, #2931).
+    #[test]
+    fn a_known_trap_is_named_on_its_ground() {
+        let mut w = trap_hall();
+        run(&mut w, "goto:16,3");
         assert_eq!(
             describe(&w.perception(), Pos::new(16, 2), true),
             "An arrow trap, on stone floor."
         );
-        // On the trap with the player: part of the ground they stand on.
-        w.apply(&Action::Move(Dir::N));
+    }
+
+    /// On the trap with the player (put there, #2931): part of the ground they stand on.
+    #[test]
+    fn a_known_trap_underfoot_is_part_of_the_ground() {
+        let mut w = trap_hall();
+        run(&mut w, "goto:16,2");
         let view = w.perception();
         let here = view.viewer();
         assert!(describe(&view, here, true).starts_with("You, on an arrow trap on stone floor"));
@@ -1478,8 +1584,10 @@ map = '''
         );
     }
 
-    #[test]
-    fn a_wall_found_to_sound_hollow_says_so() {
+    /// A hall beside a greater treasure room's breach, at `3,1`, the player a step from it.
+    /// Finding a breach is made certain (#2931: its difficulty, the secret doors', at 0, which
+    /// every check makes), so one turn of searching finds it.
+    fn beside_a_breach() -> World {
         let hall = r##"
 name = "Hall"
 ambient = [255, 255, 255, 0]
@@ -1496,27 +1604,36 @@ breach = [3, 1]
 [legend]
 "@" = { terrain = "floor", spawn = "player" }
 "##;
+        let search = include_str!("../../../../assets/data/rules/search.toml");
+        let certain = search.replacen("secret_door = 14", "secret_door = 0", 1);
+        assert_ne!(certain, search, "a breach is found as a secret door");
         let mut files = ascmearc_assets::files();
         files.insert("levels/hall.toml", hall);
         files.insert(
             "scenarios/hall.toml",
             "name = \"Hall\"\nstart_level = \"hall\"\n",
         );
+        files.insert("data/rules/search.toml", &certain);
         let content = Arc::new(Content::load(&files).expect("content"));
         let mut w = World::new(content, "hall", None).expect("hall");
-        let breach = Pos::new(3, 1);
-        assert_eq!(describe(&w.perception(), breach, true), "A stone wall.");
         w.apply(&Action::Move(Dir::E));
-        for _ in 0..20 {
-            if w.perception().hollow(breach) {
-                break;
-            }
-            for action in ascmearc_core::action::parse_actions("search:100").unwrap() {
-                w.apply(&action);
-            }
-        }
+        w
+    }
+
+    const BREACH: Pos = Pos::new(3, 1);
+
+    #[test]
+    fn a_breach_not_yet_found_is_a_wall() {
+        let w = beside_a_breach();
+        assert_eq!(describe(&w.perception(), BREACH, true), "A stone wall.");
+    }
+
+    #[test]
+    fn a_wall_found_to_sound_hollow_says_so() {
+        let mut w = beside_a_breach();
+        run(&mut w, "search:1");
         assert_eq!(
-            describe(&w.perception(), breach, true),
+            describe(&w.perception(), BREACH, true),
             "A hollow stone wall."
         );
     }

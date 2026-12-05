@@ -55,7 +55,7 @@ cases! {
     character_guild: Case {
         name: "character-guild",
         scenario: "ceaptun",
-        actions: "move:E*26 move:S*4 move:E*9 open:S move:S*5 ask:S:quest-guild_quarry",
+        actions: "goto:81,26 ask:S:quest-guild_quarry",
         screen: Some("character"),
         size: (100, 40),
         ..BASE
@@ -124,6 +124,8 @@ cases! {
         size: (100, 40),
         ..BASE
     },
+    // The shakes caught and rested on until it has progressed once, which names it: the days
+    // passing are the subject (no dev action moves a disease on; hunger cuts the rests short).
     diseased: Case {
         name: "diseased",
         actions: "infect:the_shakes rest:24h*3",
@@ -159,8 +161,7 @@ cases! {
         scenario: "courtyard",
         character: Some("human,male,warrior"),
         seed: Some(9),
-        actions: "move:E*36 move:S pickup move:NE move:NE pickup:b move:SE move:E*5 move:S*5 \
-            move:E*5 kick:N",
+        actions: "goto:54,14 kick:N",
         screen: Some("character"),
         size: (100, 40),
         ..BASE
@@ -188,13 +189,13 @@ cases! {
         screen: Some("skills"),
         ..BASE
     },
-    // `W` opens the Skills screen at its Weapons section (#2841). Bows and Marksman appear at 1
-    // with their first shot's marks (#2840); Brawler, in use before the bow is drawn, is not
-    // held. Marksman, in use, is marked.
+    // `W` opens the Skills screen at its Weapons section (#2841). Bows and Marksman held at 1
+    // (#2931: set, not shot up to), marked by a shot (#2840); Brawler, in use before the bow is
+    // drawn, is not held. Marksman, in use, is marked.
     skills_screen_weapons: Case {
         name: "skills-screen-weapons",
         scenario: "arena",
-        actions: "move:E pickup equip:missile_weapon:b fire:30,16*12",
+        actions: "move:E pickup equip:missile_weapon:b weapon:bows:1 weapon:marksman:1 fire:30,16",
         screen: Some("weapon-skills"),
         ..BASE
     },
@@ -257,8 +258,7 @@ cases! {
     },
     abilities_menu: Case {
         name: "abilities-menu",
-        actions: "move:N*3 open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*2 move:N \
-            pickup:a equip:off_hand:b",
+        actions: "goto:23,14 open:W goto:21,13 pickup:a equip:off_hand:b",
         screen: Some("abilities"),
         ..BASE
     },
