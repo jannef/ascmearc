@@ -42,7 +42,10 @@ The rules are `spec/11-magic.md` "Potions and flasks"; the combat progression de
   hands a stack with a `drink` table to `World::drink_potion` before any hunger check
   (`world/health/eat.rs`). What is neither food nor a potion is refused with no time ("You cannot
   consume a dagger."). `world/fixtures/drink.rs` is the healing spring's Drink ability, a different thing;
-  the two share only the `drink` action price (`data/actions.toml`, one turn).
+  the two share only the `drink` action price (`data/actions.toml`, one turn). Though it comes
+  through `Action::Eat`, a potion is a `drink` to a status's `blocks` (`World::eat_kind`, read by
+  `World::kind_of` in `world/health/buff.rs`, as `read_kind` makes a grimoire `study`): Raging,
+  which blocks both, says "You cannot drink while raging."
 - Order: priced at the start; one taken (`take_draught`: pack or floor; the keep
   (`Actor::potion_kept`: Thrifty drinker, worn affixes) is one keyed draw, only above 0); "You drink the {title}." by the name the player
   knew; `learn_scroll` and "It is a potion of healing." for news; in a shop `drank_goods`

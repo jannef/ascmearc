@@ -908,7 +908,7 @@ description = { text = "Loitsut tulevat sinulle helposti: opit ne loitsukirjoist
 description = { text = "Paljain käsin lyöty isku (kyky), joka jättää haavoittuneen vihollisen vuotamaan pahasti verta, viiden ki-pisteen hinnalla.", of = "f1407b" }
 
 [rage]
-description = { text = "Raivostu (kyky): vahvempi ja sitkeämpi, liian hurja lukemaan tai loitsimaan, ja taistelu pitää tulen yllä; sen jälkeen uupunut, eikä raivoa ennen kuin uupumus on ohi.", of = "8fd3ca" }
+description = { text = "Raivostu (kyky): vahvempi ja sitkeämpi, liian hurja lukemaan, syömään, juomaan, ampumaan tai loitsimaan (heittää voi), ja taistelu pitää tulen yllä; sen jälkeen uupunut, eikä raivoa ennen kuin uupumus on ohi.", of = "ad0dc4" }
 
 [rapid_reload]
 description = { text = "Lataat varsijousen nopeammin.", of = "92d8bc" }

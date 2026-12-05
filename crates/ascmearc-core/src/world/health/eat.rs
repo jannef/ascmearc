@@ -79,6 +79,19 @@ fn gift_news(stat: Stat) -> Msg {
 const LOUD_MARKS: u32 = 30;
 
 impl World {
+    /// The kind of action consuming `meal` is, as a status's `blocks` names it: a potion is a
+    /// `drink` (it is drunk, though through the meal action), anything else `eat`.
+    pub(in crate::world) fn eat_kind(&self, meal: Meal) -> ActionKind {
+        let stack = match meal {
+            Meal::Pack(i) => self.state.player().inventory.get(i),
+            Meal::Floor(i) => self.state.current().objects_at(self.player_pos()).get(i),
+        };
+        match stack {
+            Some(s) if self.content.object(s.object).drink.is_some() => ActionKind::Drink,
+            _ => ActionKind::Eat,
+        }
+    }
+
     /// The player sets out to consume `meal`: a potion is drunk at once ([`World::drink_potion`]),
     /// a magic crystal consumed at once ([`World::consume_crystal`]), food is a meal. Refused,
     /// taking no time, when there is no such stack, or it is none of those, or it is food and

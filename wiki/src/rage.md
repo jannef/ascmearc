@@ -4,8 +4,24 @@ A [berserker](class-berserker.md)'s **Rage** [ability](abilities.md#ability-rage
 abilities menu, taking a wait's time) gives them 12 rage. They are
 **[Raging](status-list.md#status-raging)** (see [Status effects](status-effects.md)) for as long
 as they hold any: [Strength](stats.md#stat-strength) +2 and [Toughness](stats.md#stat-toughness)
-+2, [Intelligence](stats.md#stat-intelligence) −2, and they can neither read nor spend
-[mana](mana.md#spending-it).
++2, [Intelligence](stats.md#stat-intelligence) −2, and some things are beyond them (below).
+
+## What you cannot do while raging
+
+While you are Raging you cannot:
+
+- read a [scroll](scrolls.md), [make one out](scrolls.md#making-out-a-scroll), or study a
+  [grimoire](learning-spells.md#learning-a-spell);
+- [eat](food.md#eating) anything, or drink a [potion](potions.md) or from a
+  [healing spring](altars-forges-springs.md#healing-springs);
+- [shoot](ranged.md#shooting-and-throwing) a missile weapon or a
+  [wand](wands-and-rods.md#wands), or use a [rod](wands-and-rods.md#rods);
+- cast a spell, or do anything else that spends [mana](mana.md#spending-it).
+
+Trying takes no time: you are told you cannot. Throwing is still fine, whatever you throw, a
+[flask](potions.md#flasks) too. A rage cannot be ended early: it lasts until it burns out.
+
+## How long it lasts
 
 Rage wears off a point every base turn (6 seconds), starting with the turn of the rage itself,
 and while resting too. Fighting feeds it:
@@ -22,6 +38,8 @@ long fight does not store up a long rage after it.
 When rage reaches 0, the rage ends, its bar with it. The berserker is then
 [Exhausted](status-list.md#status-exhausted) for two and a half minutes (150 seconds), and can
 have no rage until that passes. Anything else that ends being Raging ends the rage too.
+
+## What the berserker's levels add
 
 The berserker's later levels add to it (see [Talents](talents.md)):
 
