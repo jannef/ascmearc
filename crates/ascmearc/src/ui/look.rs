@@ -1391,23 +1391,34 @@ map = '''
         assert!(text.contains(", bleeding)"), "{text}");
     }
 
-    #[test]
-    fn blood_is_named_before_the_terrain_unless_hidden() {
+    /// The arena with blood put on a cell of its torchlit floor in the player's view, at `30,12`
+    /// (#2931: no brawl waited out for a blow to spill it).
+    fn blood_beside() -> (World, Pos) {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         let mut w = World::new(content, "arena", None).expect("arena");
-        for _ in 0..40 {
-            w.apply(&Action::Wait);
+        for action in ascmearc_core::action::parse_actions("blood:30,12").expect("actions") {
+            w.apply(&action);
         }
+        (w, Pos::new(30, 12))
+    }
+
+    #[test]
+    fn blood_is_named_before_the_terrain() {
+        let (w, stained) = blood_beside();
         let view = w.perception();
-        let stained = (0..view.height())
-            .flat_map(|y| (0..view.width()).map(move |x| Pos::new(x, y)))
-            .find(|&p| {
-                view.blood(p).is_some() && view.actor_at(p).is_none() && view.objects(p).is_empty()
-            })
-            .expect("the brawl left blood in view");
-        let text = describe(&view, stained, true);
-        let word = view.blood(stained).expect("blood").word(false);
-        assert_eq!(text, format!("A {word} stone floor."));
+        let word = view.blood(stained).expect("the blood in view").word(false);
+        assert_eq!(
+            describe(&view, stained, true),
+            format!("A {word} stone floor.")
+        );
+    }
+
+    /// The other side: with blood not shown (blood off in the effects settings), the floor is plain.
+    #[test]
+    fn hidden_blood_is_not_named() {
+        let (w, stained) = blood_beside();
+        let view = w.perception();
+        assert!(view.blood(stained).is_some(), "the premise: blood in view");
         assert_eq!(describe(&view, stained, false), "A stone floor.");
     }
 

@@ -945,7 +945,7 @@ parting:CHOICE stance:NAME vision:PROFILE talent:ID[:CHOICE] advance:SKILL level
 profess:ID call:ID weapon:SKILL:N skip:DURATION weather:KIND spawn ally:CREATURE[:N[:DURATION]]
 summon:CREATURE[@X,Y][:N] wish:ITEM[:N] meet:ENTRY[:OUTCOME]
 effect:ID@X,Y[>X,Y] zone:KIND@X,Y,R identify[:LETTERS] afflict:STATUS drain:N resource:ID
-infect:DISEASE reveal:ID lure:ID quest_done:ID quest_given:ID travel:LEVEL goto:X,Y gift:ID rescind:ID quest_roll:ID:TARGET freeze:X,Y,R
+infect:DISEASE reveal:ID lure:ID quest_done:ID quest_given:ID travel:LEVEL goto:X,Y blood:X,Y gift:ID rescind:ID quest_roll:ID:TARGET freeze:X,Y,R
 thaw:X,Y,R web:X,Y,R`
 
 ### Arguments
@@ -1319,6 +1319,11 @@ None takes game time unless said.
   door), or one someone stands on. Nothing on the way is met or remembered. A test, replay, or
   capture that starts beside a person, in a shop, or on a pile, e.g. `goto:77,17 chat:SE` for
   the showcase's hermit (`world/levels/goto_dev.rs`; #2931).
+- `blood:X,Y` a stain's worth of dark red blood ("blood-stained" on a floor) is put on cell X,Y
+  of the player's level at once, as a blow's would land, saying nothing; a terrain that holds no
+  stain (water, lava) takes none, and a cell off the level is refused (with a dev message). A
+  test or capture of a stain without a fight waited out, e.g. `blood:30,12` on the arena's
+  torchlit floor (`world/levels/blood_dev.rs`; #2931).
 - `gift:ID` the player is given profane gift `ID`, an id in `assets/data/profane/`, as a meal's
   draw would give it, its relations applied (`replaces`, `undoes`); refused for one ever had (held,
   or lost since: #1805), one a gift held excludes, or one barred to the race. `rescind:ID` takes a gift held away again, its

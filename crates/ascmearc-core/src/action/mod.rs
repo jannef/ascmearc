@@ -471,6 +471,10 @@ pub enum Action {
     /// captures that start beside a person, in a shop, or on a pile (`world/levels/goto_dev.rs`).
     /// Takes no game time; recorded in replays.
     Goto(Pos),
+    /// Dev command: blood (a stain's worth, dark red) is put on cell (X, Y) of the player's level
+    /// at once, as a blow's would land, for tests and captures of a stain without a fight waited
+    /// out (`world/levels/blood_dev.rs`). Takes no game time; recorded in replays.
+    Blood(Pos),
     /// Dev command: the player is given profane gift `ID` (an id in `data/profane/`) as a draw
     /// would give it, its relations applied (`world/character/profane.rs`); refused for one a draw would
     /// not offer. For tests and captures. Takes no game time; recorded in replays.

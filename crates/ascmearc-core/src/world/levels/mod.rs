@@ -1,6 +1,7 @@
 //! Travel, levels, and the overworld (docs/dev/overworld.md, encounters.md, mapgen.md,
 //! temperature.md, fire.md, webs.md).
 
+mod blood_dev;
 pub(in crate::world) mod depart;
 mod edge_exit;
 mod edge_leave;
@@ -28,6 +29,7 @@ mod wriggle;
 cfg_if! {
     if #[cfg(test)] {
         mod beside_tests;
+        mod blood_dev_tests;
         mod branch_tests;
         mod depart_tests;
         mod edge_exit_tests;
