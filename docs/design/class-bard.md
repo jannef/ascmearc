@@ -5,11 +5,13 @@ Berserker (#2973), Warrior (#2974), Ascetic (#2977), Witch (#2979) and Wizard (#
 a class thing that is already a talent, read by the talent and not by the class, becomes a
 pickable talent in data, and the class table still grants it early. Written against `origin/main`
 at 83fd07586, after the songs moved to the Music skill (#2792, merged as #2837). Nothing here is
-built. Paths are under `assets/data/` and `crates/ascmearc-core/src/` unless given in full.
+built. Revised after the design review on PR #2984: Jack excepts the two spell-learning skills
+too, the bard trains Evocation, and Throw your voice's gate is level 32. Paths are under `assets/data/` and `crates/ascmearc-core/src/` unless given in full.
 
 **Machinery added: one menu arm** (Throw your voice joins the Talent group, `ability.rs:961`), and
 one test line that names that group's first entry (`ability.rs:1578`). Everything else is four
-talent files' `tree`, `granted` and `needs`, Jack of all trades' `except`, and the docs, wiki and
+talent files' `tree`, `granted` and `needs`, Jack of all trades' `except`, one skill on the
+bard's table (Evocation, §2.2), and the docs, wiki and
 tests that go with them. **Removed:** nothing.
 
 ## 1. What is exclusive today
@@ -46,10 +48,12 @@ through the class:
 | Travelled hands | `weaponcraft` | `level = 6` | 6 |
 | Jack of all trades | `scholar` (learning, beside Skill focus and Quick learner) | `level = 25` | 25 |
 | Master of none | `scholar` | `talents = ["jack_of_all_trades"], level = 50` | 50 |
-| Throw your voice | `shadow` (stealth and hearing; its `systems` are `hearing`, `stealth`) | `skills = { bluff = 30 }, level = 12` | 32 |
+| Throw your voice | `shadow` (stealth and hearing; its `systems` are `hearing`, `stealth`) | `skills = { bluff = 30 }, level = 32` | 32 |
 
 Each one drops `granted`, and the table keeps its rows. A granted talent skips `needs`
-(`class.rs:64-84`), so the bard keeps each one at its level, with no pick spent. The syntax
+(`class.rs:64-84`), so the bard keeps each one at its level, with no pick spent. Each level gate
+equals its table level, as in the siblings and Sic 'em (`talents/sic.toml:9`), so the bard is
+granted each one before it could pick it, and `held_already` (`class.rs:90-108`) never fires. The syntax
 already exists: `needs = { level = N }` (`talents/conductor.toml:9`), `talents = [..]` with
 `level` (`beast_of_burden.toml:7`), and `skills = { x = N }, level = L` (`ambusher.toml:6`,
 `sic.toml`).
@@ -69,27 +73,46 @@ already exists: `needs = { level = N }` (`talents/conductor.toml:9`), `talents =
     (`10-witch.toml:11`, `15-merchant.toml:8`), and so may one race (40 %, `races.toml:169`);
   - anyone gets it from Jack of all trades.
 
-  Value 30 at level 12 is a Bluff-trained character who spends a few rolls on it. At creation
-  nobody reaches 30: the bard's best is 22, plus a race's 6. A bard that picks it before 32 gets
-  the pick back at 32 (`held_already`, `class.rs:90-108`, #790), as the warrior design's Whirling
-  charge does.
+  Bluff 30 by level 32 asks a thief or an aristocrat (starting at 6 to 12) to spend some of
+  their rolls on Bluff over the run. Its marks come only from feints, one attack in ten
+  (`skills/bluff.toml:13`), so the die stays small. For the witch's and merchant's optional
+  `2d4`, and for Jack's 2 to 5, it takes more. At creation nobody reaches 30: the bard's best is
+  22, plus a race's 6.
 
-### 2.2 Jack of all trades never takes up a school (decided, not asked)
+### 2.2 Jack of all trades opens no magic (decided, not asked)
 
-Today Jack takes up every skill you lack (`jack.rs:27-36`), the schools included. For the bard
-those are Abjuration, Evocation, Necromancy and Transmutation (it trains the other four,
-`02-bard.toml:6`). The rule is that each school is "trained only … a casting class starts with its
-schools … classes only add" (`spec/11-magic.md:57`). So a pickable Jack would hand eight schools
-to a warrior.
+Today Jack takes up every skill you lack (`jack.rs:27-36`). A pickable Jack would break two
+rules of the owner's:
 
-- **The change, data only:** `except = ["abjuration", "divination", "enchantment", "evocation",
-  "illusion", "necromancy", "restoration", "transmutation"]`. The field exists for this, and the
-  loader checks each id (`content/talent.rs:659-661`). A slice test (§5) fails if a school is
-  ever added without being excepted.
-- **What the bard loses:** four schools it never trained, each at 2 to 5. That is less than the
-  +2 the school curve gives at 9 (`skills/evocation.toml:10-12`).
-- **The other way** is a one-line rule in `jack.rs` that skips any skill with the `school`
-  benefit. It needs no list, but it is code, and the data way works.
+- **Schools are trained only.** "A casting class starts with its schools … classes only add"
+  (`spec/11-magic.md:57`). A pickable Jack would hand all eight schools to a warrior.
+- **Non-casters learn no spells.** `docs/design/no-caster-level.md` §3.2 decided this for the
+  warrior, thief, berserker, commoner, craftsperson and merchant ("No spell craft skill, no
+  learning spells"). Study needs Decipher script trained at all
+  (`skills/decipher_script.toml:15-17`, `spec/11-magic.md:54`), and outside creation only Jack
+  trains a skill. Jack is the one way through, and it was unchecked only because the bard alone
+  had it.
+
+**The change, data only:** `except = ["abjuration", "decipher_script", "divination",
+"enchantment", "evocation", "illusion", "necromancy", "restoration", "spellcraft",
+"transmutation"]`. The field exists for this, and the loader checks each id
+(`content/talent.rs:659-661`).
+
+**What the bard loses, and the one data line that keeps it whole:**
+- Decipher script and Spellcraft: nothing. The bard trains both from creation (`02-bard.toml:6`).
+- Abjuration, Necromancy and Transmutation: no bard spell is of these schools, so it loses
+  three skills at 2 to 5 that it never uses. That is below the +2 the school curve gives at 9
+  (`skills/evocation.toml:10-12`).
+- **Evocation is a real loss**, and the slice prevents it. The bard's own Thunderclap, granted
+  at 25 beside Jack, is an evocation (`spells/thunderclap.toml:8`). Today Jack takes Evocation
+  up at that level, and Thunderclap's casts then mark it and grow it. Excepted, it would stay
+  untrained, and an untrained skill takes no marks (`spec/12-character.md:108`). Thunderclap
+  would then never get a school bonus. **So the bard's `skills` gain `evocation = "2d4"`**,
+  beside its other "step lower" schools (`02-bard.toml:6`, `spec/11-magic.md:57`). The bard
+  then holds Evocation from creation, rather than from 25 as Jack gives it today.
+
+**The other way** is a rule in `jack.rs` that skips any skill with the `school` benefit. It needs
+no list, but it is code, it doesn't cover Decipher script and Spellcraft, and the data way works.
 
 ### 2.3 The menu group (the one code line)
 
@@ -111,21 +134,22 @@ joins it. That arm must stay above `Class(_)`. A bare `Ability::ThrowVoice` may 
 
 ## 3. What each player gains
 
-- **Any Bluff liar, from level 12** (a thief, an aristocrat, a merchant): Throw your voice, to
+- **Any Bluff liar, from level 32** (a thief, an aristocrat, a merchant): Throw your voice, to
   draw a guard round a corner.
 - **Anyone, from level 6:** Travelled hands, a beginner's 10 in every weapon and style.
 - **Anyone, from level 25:** Jack of all trades. Every non-school skill they lack is trained
   a little, and with it come that skill's uses: Music's songs, Handle animal's Tame, Steal,
-  Pick lock, Heal, and the crafts.
+  Pick lock, Heal, a feint on every blow (Bluff), and the crafts' lowest recipes. No school of
+  magic, no Decipher script and no Spellcraft, so no spells (§2.2).
 - **Anyone with Jack, from level 50:** Master of none.
-- **The bard's edge:** it gets all four free and sooner (Throw your voice needs no Bluff 30), it
-  starts with Bluff and Music high, and it keeps its own enhancers: Rousing song, Virtuoso,
+- **The bard's edge:** it gets all four free and at their gates' levels, with no pick and no
+  Bluff 30 asked. It starts with Bluff, Music and now Evocation trained, and it keeps its own enhancers: Rousing song, Virtuoso,
   Practised feint, and its five free spells (§1).
 
 ## 4. Owner choice
 
 **Q1. Throw your voice: a talent or a Bluff use.**
-- **A. A Shadow talent gated by Bluff 30 at level 12 (recommended).** Data, plus the one menu
+- **A. A Shadow talent gated by Bluff 30 at level 32 (recommended).** Data, plus the one menu
   arm.
 - B. Bluff's use, as Tame is Handle animal's (#2795's idea): everyone trained in Bluff has it, at
   some value. The machinery:
@@ -143,22 +167,29 @@ joins it. That arm must stay above `Class(_)`. A bare `Ability::ThrowVoice` may 
 **Decided, not asked:**
 - Travelled hands, Jack of all trades and Master of none become pickable. #2795 lists them as
   exclusive, and the bard keeps its song and feint enhancers.
-- Jack excepts the schools (§2.2).
+- Jack excepts the schools, Decipher script and Spellcraft, and the bard trains Evocation (§2.2).
 
 ## 5. Build slice (one PR, under Q1 A)
 
 **Data:** `talents/{travelled_hands,jack_of_all_trades,master_of_none,throw_voice}.toml` (`tree`,
-`granted`, `needs`, and Jack's `except`). Comments: `classes/02-bard.toml:24-32` (the four are
+`granted`, `needs`, and Jack's `except`); `classes/02-bard.toml:6` gains `evocation = "2d4"`
+(§2.2). Comments: `classes/02-bard.toml:24-32` (the four are
 pickable too), `talents/jack_of_all_trades.toml:1`.
 
 **Code:** the arm and the slot (§2.3). The test line `ability.rs:1578` asserts that the first Class
 entry is an `Ability::Class(_)`, so it no longer names one. Comments:
 - `ability.rs:41-43` ("the bard's (design §4.8, at level 16)");
 - `ability.rs:201-202` (`Source::Class`: "and throwing one's voice");
-- `world/classes/jack.rs:1-3` ("Sneak attack, the thief's": no such skill now; say the schools).
+- `ability.rs:687` ("(the bard's)");
+- `talent/stealth.rs:44` ("the bard's");
+- `world/turn/voice.rs:17-18` ("the bard's Throw your voice");
+- `content/stat_training.rs:157` (Throw your voice called "a class active");
+- `world/classes/jack.rs:1-3` ("Sneak attack, the thief's": no such skill now; say the schools
+  and the two spell-learning skills);
+- `talent/growth.rs:54,87` and `world/turn/actor.rs:614` call `trained_skills` "Jack of all
+  trades". It is Master of none.
 
-Worth a look while there: `talent/growth.rs:54` and `world/turn/actor.rs:614` call
-`trained_skills` "Jack of all trades". It is Master of none.
+Data comment: `rules/tuning.toml:22` ("Throwing one's voice (the bard's)").
 
 **Red tests first.** Core, one behaviour each, no number restated from data. They use
 `talent::may_take` on a built `Candidate`, as `world/allies/handle_animal_tests.rs:112-125` does:
@@ -167,22 +198,29 @@ Worth a look while there: `talent/growth.rs:54` and `world/turn/actor.rs:614` ca
   `Granted` today);
 - the same pair for Travelled hands and Jack of all trades (the level);
 - `master_of_none_is_not_offered_without_jack` (`Unmet`; red: `Granted`);
-- `jack_of_all_trades_takes_up_no_school`: no skill with the `school` benefit that the bard lacked
-  at 24 is trained at 25. This is a rule over the content, so a new school without its `except`
-  fails it (red: Abjuration is taken up today);
+- the edited `class_rogue_tests.rs:643` (below) is the red test for the `except`: it already
+  loops over every skill of a bard from 24 to 25, and its new arm (a school, Decipher script or
+  Spellcraft the bard lacked stays untrained) is red today, when Abjuration is taken up. It is a
+  rule over the content, so a school added later without its `except` fails it. No new test
+  duplicates it;
 - `throw_voice_is_listed_as_a_talent` (`Ability::source`; red: `Source::Class`).
 
 Taking up skills, raising weapon values, the +5 and the voice need no new test. They read the
 talent (§1), and the pick path calls the same hand-outs (`talent.rs:375-376`).
 
 **Tests that move:** each of these changes because its premise changes, and the PR says so.
-- In `world/classes/class_rogue_tests.rs`:
-  - `:173` (`class_rows` lists "Travelled hands" as a class row; it becomes Weaponcraft's);
-  - `:643` (`jack_of_all_trades_takes_up_every_skill_but_sneak_attack_…`): its "every other is
-    taken up" arm now skips the schools, and its "(class)" row becomes Scholar's;
-  - `:719` (`throw_your_voice_is_the_bards_alone`): a warrior without the talent is still
-    refused, and the bard still has it at 32. Rename it.
-- The Ranger design (#2800) may edit `the_three_tables_come_with_the_levels` (`:122`) too.
+In `world/classes/class_rogue_tests.rs`:
+- `:643` (`jack_of_all_trades_takes_up_every_skill_but_sneak_attack_…`):
+  - its "every other is taken up" arm skips the excepted skills (the red arm above);
+  - its `sneak_attack` arm is dead already (there is no such skill in `skills/`), so it goes,
+    and the test is renamed;
+  - its comment at `:660-661` changes: `levelup:auto` rolls on the first trained skill in file
+    order, Abjuration today, Alchemy after.
+- `:719` (`throw_your_voice_is_the_bards_alone`): a warrior without the talent is still
+  refused, and the bard still has it at 32. Rename it.
+
+`:173` and `:669` do not move. The `(class)` label comes from the class's table, not the tree
+(`perception/truth.rs:1367-1371,1417`), as Fast healer's already does.
 
 **Snapshots** (read each diff):
 - `crates/ascmearc/src/ui/snapshots/…abilities-menu-bard.snap`: Throw your voice moves from Class
@@ -191,6 +229,12 @@ talent (§1), and the pick path calls the same hand-outs (`talent.rs:375-376`).
 - `levelup:auto` takes the first offer tree by tree in file order
   (`world/character/talent.rs:392-420`), so a scripted non-bard could now auto-pick one of the
   four. Read every snapshot or test that moves, not only the ones named here.
+- **The levels stream shifts for every bard past 25.** Jack rolls each skill it takes up from
+  `levels_rng` (`jack.rs:32-34`). Four fewer are taken up: Abjuration, Necromancy and
+  Transmutation are excepted, and Evocation is trained from creation. So every later draw on that
+  stream moves. So does the first skill `levelup:auto` rolls on. A test or snapshot that shows a
+  bard past 25 with exact values may move for this reason alone. That is the expected cause, and
+  the PR says so. `abilities-menu-bard.snap` shows no values.
 - No chargen snapshot moves: every gate has a level of 6 or more.
 - Generated wiki tables: `talents-fighting.md`, `talents-exploring.md` and `talents-mind.md` (the
   four rows), `class-levels.md` (the bard's four rows link out, `xtask/src/wiki/talents.rs:395-404`),
@@ -208,11 +252,14 @@ trades|master of none|travelled hands"`):
 - `docs/dev/screens.md:469` (`Ability::ThrowVoice`, now Talent);
 - `docs/dev/progression.md:491` (Master of none: a Scholar pick after Jack; it already
   wrongly says "granted at 25") and `:540-542` (what `class_rogue_tests.rs` covers);
-- `docs/dev/progression.md:244` (`take_up_skills`: the bard's `except` holds the schools).
+- `docs/dev/progression.md:243` ("Travelled hands, the bard's"; the row also names `weapon_ranks`
+  and `raise_ranks`, which are now `weapon_values` and `raise_values`) and `:244`
+  (`take_up_skills`: the bard's `except` holds the schools, Decipher script and Spellcraft).
 
 **Wiki** (`cargo xtask wiki`, then `--check-links`):
 - `class-bard.md:12,40-50`: anyone may pick the three; the bard gets them free. Drop "except
-  Sneak attack, the thief's", and say Jack never takes up a school of magic.
+  Sneak attack, the thief's", and say Jack never takes up a school of magic, Decipher script or
+  Spellcraft. The bard's class card (generated) shows Evocation.
 - `abilities.md:51-55`: "Bards learn it at level 16" is wrong already. Say: a Shadow talent, for
   anyone with Bluff, and the bard's at 32.
 - `hearing.md:198`: who can throw their voice (the talent).
@@ -228,7 +275,8 @@ trades|master of none|travelled hands"`):
   Throw your voice has its own variant, so its edit is one word in the existing Talent arm.
 - **`wiki/src/abilities.md`:** #2973, #2974, #2979 and #2980 edit its class-abilities list
   (`:73-75`). This design edits only the Throw your voice line (`:51-55`).
-- **`class_rogue_tests.rs`:** shared with the Ranger (#2800).
+- **`class_rogue_tests.rs`:** the Ranger (#2800) edits only `:338-340`, and this design edits
+  `:643-679` and `:719-728`, so the hunks are separate.
 - **`docs/dev/progression.md`:** each slice rebases its sentence.
 - **The Warrior (#2974)** keeps Armour drill, the other `weapon_values` talent. This design
   doesn't touch it.
