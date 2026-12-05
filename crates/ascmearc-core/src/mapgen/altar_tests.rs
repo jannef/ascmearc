@@ -5,7 +5,8 @@
 
 use super::*;
 use crate::alignment::Alignment;
-use crate::content::ContentFiles;
+use crate::content::{ContentFiles, SpecialRoom};
+use crate::test_support::{CONTENT, rig_level, rigged_stream};
 
 /// The built-in content with every room of a generated level special and altars drawn often.
 fn content() -> Content {
@@ -21,59 +22,103 @@ fn content() -> Content {
     Content::load(&files).expect("fixture content")
 }
 
-#[test]
-fn altars_stand_inside_their_rooms_with_their_faiths_lights() {
-    let content = content();
-    let altar = content.terrain_id("altar").expect("altar");
+/// depths:2 of the fixture, from the first seed that makes an altar room.
+fn with_an_altar_room(content: &Content) -> (LevelTemplate, Vec<SpecialRoom>) {
     let effect = content.room_effects().id("altar").expect("altar room");
-    let mut kinds = [0u32; 4];
-    for seed in 0..160 {
-        let level = generate(&content, ("showcase", seed), "depths:2", None).expect("level");
-        for room in level.rooms.iter().filter(|r| r.effect == effect) {
-            let cells = room.cells();
-            let feature: Vec<Pos> = (cells.iter().copied())
-                .filter(|&p| level.terrain.get(p) == Some(&altar))
-                .collect();
-            assert_eq!(feature.len(), 1, "seed {seed}: one altar a room");
-            let at = feature[0];
-            for d in Dir::ALL {
-                let t = level.terrain.get(at.step(d)).copied().expect("inside");
-                assert!(
-                    !content.terrain(t).is_door(),
-                    "seed {seed}: no door beside it"
-                );
-            }
-            // The side is the altar's record's, not the room's; a faith's, never a home.
-            assert_eq!(room.side, None, "seed {seed}");
-            let record = level.altars.get(&at).copied().expect("a record");
-            assert!(record.faith.is_some() && !record.home, "seed {seed}");
-            kinds[record.kind() as usize] += 1;
+    let (_, level) = rig_level(content, ("showcase", "depths:2"), None, |_, l| {
+        l.rooms.iter().any(|r| r.effect == effect)
+    });
+    let rooms = (level.rooms.iter().filter(|r| r.effect == effect).cloned()).collect();
+    (level, rooms)
+}
+
+/// The altar cells of `room`.
+fn altars_in(content: &Content, level: &LevelTemplate, room: &SpecialRoom) -> Vec<Pos> {
+    let altar = content.terrain_id("altar").expect("altar");
+    (room.cells().into_iter())
+        .filter(|&p| level.terrain.get(p) == Some(&altar))
+        .collect()
+}
+
+#[test]
+fn an_altar_room_stands_one_altar_never_beside_a_door() {
+    let content = content();
+    let (level, rooms) = with_an_altar_room(&content);
+    for room in rooms {
+        let at = altars_in(&content, &level, &room);
+        assert_eq!(at.len(), 1, "one altar a room");
+        for d in Dir::ALL {
+            let t = level.terrain.get(at[0].step(d)).copied().expect("inside");
+            assert!(!content.terrain(t).is_door(), "no door beside it");
+        }
+    }
+}
+
+#[test]
+fn an_altar_rooms_altar_is_a_faiths_lit_by_its_glow_and_the_room_has_no_side() {
+    let content = content();
+    let (level, rooms) = with_an_altar_room(&content);
+    for room in rooms {
+        // The side is the altar's record's, not the room's; a faith's, never a home.
+        assert_eq!(room.side, None);
+        let at = altars_in(&content, &level, &room)[0];
+        let record = level.altars.get(&at).copied().expect("a record");
+        assert!(record.faith.is_some() && !record.home);
+        assert_eq!(level.lights.get(&at).copied(), content.altar_glow(&record));
+    }
+}
+
+/// The altar table of depths:2's plan.
+fn depths_table(content: &Content) -> Vec<(Altar, u32)> {
+    let plan = content
+        .dungeon("depths")
+        .and_then(|d| d.plan(2))
+        .expect("plan");
+    content.altar_table(&plan.altars, plan.altar_faith)
+}
+
+#[test]
+fn a_generated_altar_is_the_table_entry_its_draw_falls_in() {
+    let content = content();
+    let plan = content
+        .dungeon("depths")
+        .and_then(|d| d.plan(2))
+        .expect("plan");
+    let pal = Palette::resolve(&content).expect("palette");
+    let odds = RoomOdds::shared(content.room_effects());
+    let mut canvas = Canvas::new(&content, pal, (&odds, None), Vec::new(), (10, 10));
+    canvas.altar_odds = (plan.altars, plan.altar_faith);
+    let table = depths_table(&content);
+    let total = crate::content::table_total(&table);
+    let mut lo = 0;
+    for &(altar, weight) in &table {
+        for at in [lo, lo + weight - 1] {
+            let mut rng = rigged_stream("altar_tests", |r| r.below(total) == at);
             assert_eq!(
-                level.lights.get(&at).copied(),
-                content.altar_glow(&record),
-                "seed {seed}"
+                special::roll_altar(&canvas, &mut rng),
+                altar,
+                "{at} of {total}"
             );
         }
-        assert!(connect::validate(&level, &content).is_ok(), "seed {seed}");
+        lo += weight;
     }
-    let total: u32 = kinds.iter().sum();
-    assert!(total >= 60, "{kinds:?}");
-    // Five hallowed to six unhallowed to two crude, no old.
-    let share = |n: u32| n * 100 / total;
+}
+
+#[test]
+fn the_depths_altars_are_five_hallowed_to_six_unhallowed_to_two_crude_and_no_old() {
     use crate::content::AltarKindId as K;
-    assert_eq!(kinds[K::Old as usize], 0, "{kinds:?}");
-    assert!(
-        share(kinds[K::Good as usize]).abs_diff(38) <= 12,
-        "{kinds:?}"
-    );
-    assert!(
-        share(kinds[K::Evil as usize]).abs_diff(46) <= 12,
-        "{kinds:?}"
-    );
-    assert!(
-        share(kinds[K::Crude as usize]).abs_diff(15) <= 10,
-        "{kinds:?}"
-    );
+    let content = content();
+    let table = depths_table(&content);
+    let total = crate::content::table_total(&table);
+    let of = |kind: K| -> u32 {
+        (table.iter().filter(|(a, _)| a.kind() == kind))
+            .map(|(_, w)| w)
+            .sum()
+    };
+    assert_eq!(of(K::Old), 0);
+    assert_eq!(13 * of(K::Good), 5 * total);
+    assert_eq!(13 * of(K::Evil), 6 * total);
+    assert_eq!(13 * of(K::Crude), 2 * total);
 }
 
 /// A dungeon level's own weights draw only the sides they give, and its `altar_faith` names the
@@ -82,7 +127,32 @@ fn altars_stand_inside_their_rooms_with_their_faiths_lights() {
 /// The vaults that bring an altar of their own church are left out: a random one may fall on any
 /// floor.
 #[test]
-fn a_dungeons_weights_and_church_name_its_altars() {
+fn a_dungeons_weights_and_church_give_its_altar_table() {
+    let content = &*CONTENT;
+    let faith = |id: &str| content.faiths().id(id);
+    for (depth, side, church) in [
+        (2, Alignment::Good, "mynster"),
+        (6, Alignment::Evil, "dark"),
+    ] {
+        let plan = content
+            .dungeon("fennmynster")
+            .and_then(|d| d.plan(depth))
+            .expect("plan");
+        let table = content.altar_table(&plan.altars, plan.altar_faith);
+        assert!(!table.is_empty());
+        for (altar, _) in table {
+            assert_eq!(
+                (altar.side, altar.faith),
+                (side, faith(church)),
+                "fennmynster:{depth}"
+            );
+        }
+    }
+}
+
+/// The vaults that bring an altar of their own church are left out: a random one may fall on any
+/// floor.
+fn without_altar_vaults() -> Content {
     let mut files = ContentFiles::builtin();
     for vault in [
         "conventicle",
@@ -94,52 +164,56 @@ fn a_dungeons_weights_and_church_name_its_altars() {
     ] {
         files.remove(&format!("vaults/{vault}.toml"));
     }
-    let content = Content::load(&files).expect("content without the altar vaults");
+    Content::load(&files).expect("content without the altar vaults")
+}
+
+/// Fennmynster's upper floors' altars hallowed and the Mynster's, the drowned ones' unhallowed
+/// and the Dark's: its minster generator's altar and its altar rooms both draw from its table.
+#[test]
+fn fennmynsters_floors_stand_altars_of_their_church() {
+    let content = without_altar_vaults();
     let faith = |id: &str| content.faiths().id(id);
-    let mut seen = [0u32; 2];
-    for seed in 0..40 {
-        for (depth, side, church) in [
-            (2, Alignment::Good, "mynster"),
-            (6, Alignment::Evil, "dark"),
-        ] {
-            let id = format!("fennmynster:{depth}");
-            let level = generate(&content, ("ascmearc", seed), &id, None).expect("level");
-            for altar in level.altars.values() {
-                assert_eq!(altar.side, side, "seed {seed}, {id}");
-                assert_eq!(altar.faith, faith(church), "seed {seed}, {id}");
-                seen[usize::from(depth > 4)] += 1;
-            }
+    for (depth, side, church) in [
+        (2, Alignment::Good, "mynster"),
+        (6, Alignment::Evil, "dark"),
+    ] {
+        let id = format!("fennmynster:{depth}");
+        let (_, level) = rig_level(&content, ("ascmearc", &id), None, |_, l| {
+            !l.altars.is_empty()
+        });
+        for altar in level.altars.values() {
+            assert_eq!((altar.side, altar.faith), (side, faith(church)), "{id}");
         }
     }
-    assert!(seen.iter().all(|&n| n > 0), "{seen:?}");
-    // Cealdhlāw's are old altars only.
-    let plan = content
-        .dungeon("cealdhlaw")
-        .and_then(|d| d.plan(3))
-        .expect("plan");
+}
+
+#[test]
+fn cealdhlaws_altars_are_old_only() {
+    let plan = (CONTENT.dungeon("cealdhlaw").and_then(|d| d.plan(3))).expect("plan");
     assert_eq!(
-        content.altar_table(&plan.altars, plan.altar_faith),
+        CONTENT.altar_table(&plan.altars, plan.altar_faith),
         vec![(Altar::of(Alignment::Neutral), 1)]
     );
 }
 
-/// Every generated altar anywhere a dungeon draws by default belongs to a faith, and over the
-/// seeds every one of the thirteen faiths has some, of its own kind (#2808).
+/// Every faith's altar is in the table a dungeon draws by default, of its own side (#2808).
 #[test]
-fn generated_altars_belong_to_every_faith() {
+fn the_default_table_holds_an_altar_of_every_faith_of_its_side() {
     let content = content();
-    let mut seen = std::collections::BTreeSet::new();
-    for seed in 0..400 {
-        let level = generate(&content, ("showcase", seed), "depths:2", None).expect("level");
-        for altar in level.altars.values() {
-            let faith = altar.faith.expect("every free altar is a faith's");
-            let side = content.faith(faith).side.unwrap_or(Alignment::Neutral);
-            assert_eq!(altar.side, side, "seed {seed}");
-            seen.insert(faith);
-        }
-        if seen.len() == content.faiths().list().count() {
-            return;
-        }
+    let table = content.altar_table(&content.altars().weights, None);
+    let living = || {
+        table
+            .iter()
+            .filter(|(a, _)| a.kind() != crate::content::AltarKindId::Old)
+    };
+    for (altar, weight) in living() {
+        assert!(*weight > 0);
+        let faith = altar.faith.expect("every free altar is a faith's");
+        assert_eq!(
+            altar.side,
+            content.faith(faith).side.unwrap_or(Alignment::Neutral)
+        );
     }
-    panic!("only {} faiths seen", seen.len());
+    let faiths: std::collections::BTreeSet<_> = living().filter_map(|(a, _)| a.faith).collect();
+    assert_eq!(faiths.len(), content.faiths().list().count());
 }

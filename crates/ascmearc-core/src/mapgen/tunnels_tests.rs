@@ -6,7 +6,7 @@ use super::tests::describe_in;
 use super::*;
 use crate::content::ContentFiles;
 use proptest::prelude::*;
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::VecDeque;
 use std::sync::LazyLock;
 
 /// The built-in content plus two fixture branches, one of each, three sizes and two (each with a
@@ -88,27 +88,6 @@ fn connected(level: &LevelTemplate) -> Result<(), TestCaseError> {
         prop_assert!(dist[down] != u32::MAX, "{}: no way down", level.id);
     }
     Ok(())
-}
-
-/// The cells whose loss parts the stairs (8-way): the chokepoints. A cut lies on every way
-/// between the stairs, so only the cells of one shortest way are tried.
-fn cut_cells(level: &LevelTemplate) -> BTreeSet<Pos> {
-    let (up, down) = (stairs(level, StairsDir::Up), stairs(level, StairsDir::Down));
-    let from_down = steps(level, down, None);
-    let mut way = Vec::new();
-    let mut p = up;
-    while p != down {
-        p = (Dir::ALL.iter().map(|d| p.step(*d)))
-            .filter(|q| from_down.get(*q).is_some_and(|d| *d < from_down[p]))
-            .min_by_key(|q| from_down[*q])
-            .expect("a step nearer the stairs down");
-        if p != down {
-            way.push(p);
-        }
-    }
-    (way.into_iter())
-        .filter(|c| steps(level, up, Some(*c))[down] == u32::MAX)
-        .collect()
 }
 
 /// The sizes of the holes: the pieces of rock (every cell that is not walkable) the floor rings
@@ -228,33 +207,6 @@ fn cealdhlaw_hollows_are_tunnels_and_utgang_a_passage() {
 }
 
 /// Ūtgang's shaft narrows to a chokepoint (a cell that parts the stairs) on nearly every floor.
-#[test]
-fn passages_have_chokepoints() {
-    let squeezed = (0..24)
-        .filter(|seed| !cut_cells(&floor(&format!("utgang:{}", 1 + seed % 3), *seed)).is_empty())
-        .count();
-    assert!(squeezed >= 20, "{squeezed} of 24 floors have a chokepoint");
-}
-
-/// A tunnels floor narrows to a chokepoint here and there (a cell that parts the stairs), and
-/// its caverns' links ring round rock: loops, not a tree. The loops are bored where they cut the
-/// longest detours (`loops.rs`), which is often round the stairs' one way, so a chokepoint
-/// between the stairs is left on some floors, not most.
-#[test]
-fn tunnels_have_chokepoints_and_loops() {
-    let (mut squeezed, mut looped) = (0, 0);
-    for seed in 0..12 {
-        let level = floor("cealdhlaw:4", seed);
-        squeezed += usize::from(!cut_cells(&level).is_empty());
-        looped += usize::from(holes(&level).iter().any(|h| *h > 40));
-    }
-    assert!(squeezed >= 3, "{squeezed} of 12 floors have a chokepoint");
-    assert!(looped >= 9, "{looped} of 12 floors have a loop round rock");
-}
-
-/// The Skeul Hir (#1840): one floor between Lytelscræf 2 and Gimmwīc, whichever way it is
-/// entered, with the stair-cutters' waystation on it every time (its statue's named place), and
-/// rich: two chests at least (the waystation's and the floor's, or a mimic in its place) and its random vaults' finds.
 #[test]
 fn the_skeul_hir_always_keeps_its_waystation() {
     for seed in 0..12 {

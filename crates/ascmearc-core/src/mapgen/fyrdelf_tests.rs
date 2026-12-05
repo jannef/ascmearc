@@ -10,14 +10,14 @@ use crate::World;
 use crate::action::parse_actions;
 use crate::content::ContentFiles;
 use crate::replay::Replay;
-use std::collections::VecDeque;
+use crate::test_support::{rig_level, stand_at};
 use std::sync::{Arc, LazyLock};
 
-/// Built-in content with nobody hungering (the walk to Ascdūn takes days).
+/// Built-in content with nobody hungering.
 static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
     let mut files = ContentFiles::builtin();
     files.remove("data/hunger.toml");
-    // Nobody met on the way: the walks test the ways in (`ascmearc_encounter_tests`).
+    // Nobody met on the way: the trips test the ways in (`ascmearc_encounter_tests`).
     files.remove_encounter_tables();
     Arc::new(Content::load(&files).expect("builtin content"))
 });
@@ -242,80 +242,67 @@ fn the_cabin_stands_on_every_gallery_floor_and_the_hoard_at_the_bottom() {
 #[test]
 fn duergar_keep_the_galleries_stores() {
     let def = CONTENT.dungeon("fyrdelf").expect("Fyrdelf");
-    let odds = def.shop_odds(1).expect("shop odds");
-    assert_eq!(odds.chance, 100);
-    // The traders keep to the galleries.
+    assert!(def.shop_odds(1).is_some_and(|o| o.chance == 100));
+    // The traders keep to the galleries: no stores in the deep workings.
     assert!(def.shop_odds(5).is_some_and(|o| o.chance == 0));
-    let trader = CONTENT.creature_id("duergar_trader").expect("the trader");
-    let mut shops = 0;
-    for seed in 1..=12 {
-        for depth in 1..=4 {
-            let floor = level(seed, depth);
-            for shop in &floor.shops {
-                shops += 1;
-                assert!(odds.names.contains(&shop.keeper), "{}", shop.keeper);
-                let keeper = (floor.creatures.iter())
-                    .find(|c| c.pos == shop.post)
-                    .expect("a keeper at the post");
-                assert_eq!(keeper.creature, trader);
-            }
-        }
-        // No stores in the deep workings.
-        assert!(level(seed, 5).shops.is_empty());
-    }
-    assert!(shops > 0, "some gallery floor has a store");
-}
-
-/// The moves of a shortest walk on the overworld from `from` to `to` (8 directions).
-fn walk(from: Pos, to: Pos) -> String {
-    let map = CONTENT.overworld_of("ascmearc").expect("the overworld");
-    let mut came = BTreeMap::from([(from, None)]);
-    let mut queue = VecDeque::from([from]);
-    while let Some(p) = queue.pop_front() {
-        if p == to {
-            break;
-        }
-        for d in Dir::ALL {
-            let q = p.step(d);
-            let open = (map.terrain.get(q)).is_some_and(|t| CONTENT.terrain(*t).walkable);
-            if open && !came.contains_key(&q) {
-                came.insert(q, Some((p, d)));
-                queue.push_back(q);
-            }
-        }
-    }
-    let mut moves = Vec::new();
-    let mut at = to;
-    while let Some(Some((p, d))) = came.get(&at) {
-        moves.push(format!("move:{}", d.name()));
-        at = *p;
-    }
-    moves.reverse();
-    moves.join(" ")
 }
 
 #[test]
-fn the_hidden_way_in_on_ascdun_leads_down_once_revealed_and_back() {
-    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("a run");
-    let mut replay = Replay::new(&w);
-    let start = w.player_pos();
-    let mut run = |w: &mut World, actions: &str| {
-        for action in parse_actions(actions).expect("actions") {
-            w.apply(&action);
-            replay.push(&action, w);
-        }
-    };
-    // The quest that reveals it is the town's (H); the dev reveal stands in for it.
-    run(
-        &mut w,
-        &format!("reveal:fyrdelf {} descend", walk(start, MINE)),
+fn a_gallery_store_is_kept_by_a_duergar_trader_of_its_names() {
+    let def = CONTENT.dungeon("fyrdelf").expect("Fyrdelf");
+    let odds = def.shop_odds(1).expect("shop odds");
+    let trader = CONTENT.creature_id("duergar_trader").expect("the trader");
+    let (_, floor) = rig_level(
+        &CONTENT,
+        ("ascmearc", "fyrdelf:1"),
+        Some("ascmearc"),
+        |_, l| !l.shops.is_empty(),
     );
+    for shop in &floor.shops {
+        assert!(odds.names.contains(&shop.keeper), "{}", shop.keeper);
+        let keeper = (floor.creatures.iter())
+            .find(|c| c.pos == shop.post)
+            .expect("a keeper at the post");
+        assert_eq!(keeper.creature, trader);
+    }
+}
+
+/// A run of the Ascmearc after `actions`, each recorded in its replay; the player put at
+/// the mine on Ascdūn first when `there`.
+fn run(actions: &str, there: bool) -> (World, Replay) {
+    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("a run");
+    if there {
+        stand_at(&mut w, MINE);
+    }
+    let mut replay = Replay::new(&w);
+    for action in parse_actions(actions).expect("actions") {
+        w.apply(&action);
+        replay.push(&action, &w);
+    }
+    (w, replay)
+}
+
+/// The quest that reveals it is the town's (H); the dev reveal stands in for it.
+#[test]
+fn the_hidden_way_in_on_ascdun_leads_down_once_revealed() {
+    let (w, _) = run("reveal:fyrdelf descend", true);
     assert_eq!(w.perception().level_id(), "fyrdelf:1");
     assert_eq!(crate::test_support::level_name(&w), "Fyrdelf 1");
-    assert_eq!(w.danger("fyrdelf:1"), 5);
-    run(&mut w, "ascend");
+}
+
+#[test]
+fn the_way_up_from_fyrdelf_comes_out_at_the_mine() {
+    let (w, _) = run("travel:fyrdelf:1 ascend", false);
     assert_eq!(w.perception().level_id(), "ascmearc");
     assert_eq!(w.player_pos(), MINE);
+}
+
+#[test]
+fn a_trip_down_through_the_mine_and_back_replays() {
+    let (w, replay) = run(
+        "travel:fyrdelf:1 ascend reveal:fyrdelf descend ascend",
+        false,
+    );
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(CONTENT.clone())

@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::content::{ContentFiles, Laid, Leaving};
+use crate::test_support::rig_level;
 
 /// A webbing test type in the barrow spider's body, tagged `webber` for a vault's pool.
 fn webber() -> String {
@@ -43,41 +44,69 @@ fn terrain_is(content: &Content, level: &LevelTemplate, p: Pos, leaving: Leaving
     content.leaving(leaving) == Some(Laid::Terrain(level.terrain[p]))
 }
 
-#[test]
-fn a_basilisk_drawn_stands_among_statues_of_the_floor_s_nobodies() {
-    // Every draw dread: the basilisks, with kobolds for the statues to be of.
-    let content = content("\"basilisk\", \"kobold\"", 16, 1, None);
+/// Every draw dread: the basilisks, with kobolds for the statues to be of.
+fn basilisks() -> Content {
+    content("\"basilisk\", \"kobold\"", 16, 1, None)
+}
+
+/// The basilisks' floor from the first seed that lays statues.
+fn with_statues(content: &Content) -> LevelTemplate {
+    rig_level(content, ("showcase", "lair:1"), None, |_, l| {
+        !l.statues.is_empty()
+    })
+    .1
+}
+
+fn basilisks_on(content: &Content, level: &LevelTemplate) -> Vec<Pos> {
     let basilisk = content.creature_id("basilisk").expect("basilisk");
+    (level.creatures.iter())
+        .filter(|c| c.creature == basilisk)
+        .map(|c| c.pos)
+        .collect()
+}
+
+#[test]
+fn with_every_draw_dread_basilisks_are_drawn() {
+    let content = basilisks();
+    assert!(!basilisks_on(&content, &floor(&content, 1)).is_empty());
+}
+
+#[test]
+fn a_statue_is_of_a_nobody_of_the_floor_s_holding_nothing() {
+    let content = basilisks();
     let kobold = content.creature_id("kobold").expect("kobold");
-    let mut laid = 0;
-    for seed in 1..=4 {
-        let level = floor(&content, seed);
-        let basilisks: Vec<Pos> = (level.creatures.iter())
-            .filter(|c| c.creature == basilisk)
-            .map(|c| c.pos)
-            .collect();
-        assert!(!basilisks.is_empty(), "seed {seed}: basilisks drawn");
-        for (&p, statue) in &level.statues {
-            assert!(terrain_is(&content, &level, p, Leaving::Statue), "{p}");
-            assert_eq!(statue.of, kobold, "a nobody of the floor's");
-            assert!(statue.holds.is_empty(), "holding nothing");
-            let near = basilisks.iter().any(|b| b.chebyshev(p) <= leavings::NEAR);
-            assert!(near, "seed {seed}: the statue at {p} is near a basilisk");
-            // It cuts no way: open ground all about it.
-            for d in Dir::ALL {
-                let def = content.terrain(level.terrain[p.step(d)]);
-                assert!(def.walkable, "seed {seed}: beside the statue at {p}");
-            }
-            assert!(!level.creatures.iter().any(|c| c.pos == p));
-        }
-        laid += level.statues.len();
-        assert_eq!(
-            level,
-            floor(&content, seed),
-            "seed {seed}: the same every time"
-        );
+    let level = with_statues(&content);
+    for (&p, statue) in &level.statues {
+        assert!(terrain_is(&content, &level, p, Leaving::Statue), "{p}");
+        assert_eq!(statue.of, kobold, "a nobody of the floor's");
+        assert!(statue.holds.is_empty(), "holding nothing");
     }
-    assert!(laid > 0, "statues were laid");
+}
+
+#[test]
+fn a_statue_stands_near_a_basilisk_where_it_cuts_no_way() {
+    let content = basilisks();
+    let level = with_statues(&content);
+    let basilisks = basilisks_on(&content, &level);
+    for &p in level.statues.keys() {
+        let near = basilisks.iter().any(|b| b.chebyshev(p) <= leavings::NEAR);
+        assert!(near, "the statue at {p} is near a basilisk");
+        // It cuts no way: open ground all about it.
+        for d in Dir::ALL {
+            let def = content.terrain(level.terrain[p.step(d)]);
+            assert!(def.walkable, "beside the statue at {p}");
+        }
+        assert!(!level.creatures.iter().any(|c| c.pos == p));
+    }
+}
+
+#[test]
+fn a_floor_with_leavings_is_the_same_every_time() {
+    let content = basilisks();
+    let (seed, level) = rig_level(&content, ("showcase", "lair:1"), None, |_, l| {
+        !l.statues.is_empty()
+    });
+    assert_eq!(level, floor(&content, seed));
 }
 
 /// Whether a creature on `level` whose type leaves `leaving` stands within reach of `p`.
@@ -111,19 +140,26 @@ fn a_vault_s_pool_leaves_its_webs_about_it() {
                  { pool = \"webber\", count = 3 } }\n";
     let content = content("\"kobold\"", 3, 100, Some(vault));
     let webber = content.creature_id("webber").expect("webber");
-    let mut webs = 0;
-    for seed in 1..=8 {
-        let level = floor(&content, seed);
-        let webbers: Vec<Pos> = (level.creatures.iter())
+    let webbers = |l: &LevelTemplate| -> Vec<Pos> {
+        (l.creatures.iter())
             .filter(|c| c.creature == webber)
             .map(|c| c.pos)
-            .collect();
-        for (p, _) in level.terrain.iter() {
-            if terrain_is(&content, &level, p, Leaving::Web) {
-                assert!(left_by_one_near(&content, &level, p, Leaving::Web), "{p}");
-                webs += usize::from(webbers.iter().any(|w| w.chebyshev(p) <= leavings::NEAR));
-            }
-        }
+            .collect()
+    };
+    // The kobolds leave nothing: every web is the pool's.
+    let (_, level) = rig_level(&content, ("showcase", "lair:1"), None, |_, l| {
+        !webbers(l).is_empty()
+    });
+    let webs: Vec<Pos> = (level.terrain.iter())
+        .filter(|(p, _)| terrain_is(&content, &level, *p, Leaving::Web))
+        .map(|(p, _)| p)
+        .collect();
+    // Two to four about each webber.
+    assert!(webs.len() >= 2, "{webs:?}");
+    for p in webs {
+        let near = webbers(&level)
+            .iter()
+            .any(|w| w.chebyshev(p) <= leavings::NEAR);
+        assert!(near, "{p}");
     }
-    assert!(webs > 0, "the vault's webbers left webs");
 }

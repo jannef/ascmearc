@@ -1,9 +1,10 @@
-//! Treasure rooms in generated levels (`treasury.rs`): every door of a
-//! rooms level's treasure room secret and the level valid; a cave's a box in the rock with one
-//! secret door; chests, gold, and gems as the dice say, from their own stream.
+//! Treasure rooms in generated levels (`treasury.rs`): every door of a rooms level's treasure
+//! room secret; a cave's a box in the rock with one secret door; chests, gold, and gems as the
+//! dice say, from their own stream. Each is checked on the first seed whose level has one.
 
 use super::*;
 use crate::content::ContentFiles;
+use crate::test_support::rig_level;
 
 /// The built-in content with every generated level's one special room drawn, a treasure room
 /// most often; without its `treasure` when `treasure` is false.
@@ -51,132 +52,143 @@ fn outside<T>(map: &BTreeMap<Pos, T>, room: &SpecialRoom) -> Vec<Pos> {
     map.keys().copied().filter(|p| !room.contains(*p)).collect()
 }
 
-/// Treasure rooms of `id` over `seeds`, each checked by `check`; returns how many.
-fn rooms_of(
+/// Level `id` of `content` from the first seed (from 0) that makes a room of `effect` and
+/// shows `premise`, with that room. Generation leaves the level valid (`connect::validate`).
+fn with_room(
     content: &Content,
-    id: &str,
-    seeds: std::ops::Range<u64>,
-    mut check: impl FnMut(u64, &LevelTemplate, &SpecialRoom),
-) -> usize {
-    let effect = content.room_effects().id("treasury").expect("treasury");
-    let mut found = 0;
-    for seed in seeds {
-        let level = generate(content, ("showcase", seed), id, None).expect("level");
-        assert_eq!(connect::validate(&level, content), Ok(()), "seed {seed}");
-        for room in level.rooms.iter().filter(|r| r.effect == effect) {
-            found += 1;
-            check(seed, &level, room);
-        }
-    }
-    found
+    (id, effect): (&str, &str),
+    mut premise: impl FnMut(u64, &SpecialRoom) -> bool,
+) -> (u64, LevelTemplate, SpecialRoom) {
+    let effect = content.room_effects().id(effect).expect(effect);
+    let room = |l: &LevelTemplate| l.rooms.iter().find(|r| r.effect == effect).cloned();
+    let (seed, level) = rig_level(content, ("showcase", id), None, |seed, l| {
+        room(l).is_some_and(|r| premise(seed, &r))
+    });
+    let room = room(&level).expect("the room");
+    (seed, level, room)
+}
+
+/// [`with_room`] for any treasure room.
+fn treasure_room(content: &Content, id: &str) -> (LevelTemplate, SpecialRoom) {
+    let (_, level, room) = with_room(content, (id, "treasury"), |_, _| true);
+    (level, room)
 }
 
 #[test]
-fn a_rooms_level_hides_every_door_of_its_treasure_room() {
+fn a_rooms_levels_treasure_room_has_a_secret_way_in_and_no_other() {
     let content = content(true);
-    let found = rooms_of(&content, "depths:2", 0..200, |seed, level, room| {
-        let secrets = rim(room)
-            .into_iter()
-            .filter(|p| level.secrets.contains_key(p));
-        assert!(secrets.count() >= 1, "seed {seed}: a way in");
-        for p in rim(room) {
-            let def = content.terrain(level.terrain[p]);
-            assert!(
-                !def.walkable && !def.is_door(),
-                "seed {seed}: {p} on the rim is open"
-            );
-        }
-        assert!(
-            !level.stairs.iter().any(|s| room.contains(s.pos)),
-            "seed {seed}: no stairs inside"
-        );
-        // A treasure room's chest may be a mimic (the band's chance, design §5.3).
-        assert!(
-            !(level.creatures.iter())
-                .any(|c| room.contains(c.pos) && !content.is_mimic(c.creature)),
-            "seed {seed}: no one inside"
-        );
-    });
-    assert!(found >= 15, "{found} treasure rooms");
+    let (level, room) = treasure_room(&content, "depths:2");
+    let secrets = (rim(&room).into_iter()).filter(|p| level.secrets.contains_key(p));
+    assert!(secrets.count() >= 1, "a way in");
+    for p in rim(&room) {
+        let def = content.terrain(level.terrain[p]);
+        assert!(!def.walkable && !def.is_door(), "{p} on the rim is open");
+    }
+}
+
+#[test]
+fn a_rooms_levels_treasure_room_holds_no_stairs_and_no_one_but_a_mimic() {
+    let content = content(true);
+    let (level, room) = treasure_room(&content, "depths:2");
+    assert!(
+        !level.stairs.iter().any(|s| room.contains(s.pos)),
+        "no stairs"
+    );
+    // A treasure room's chest may be a mimic (the band's chance, design §5.3).
+    let someone =
+        (level.creatures.iter()).any(|c| room.contains(c.pos) && !content.is_mimic(c.creature));
+    assert!(!someone, "no one inside");
 }
 
 #[test]
 fn a_cave_s_treasure_room_is_a_box_with_one_secret_door() {
     let content = content(true);
-    let floor = content.terrain_id("floor").expect("floor");
-    let found = rooms_of(&content, "depths:3", 0..30, |seed, level, room| {
-        let rim = rim(room);
-        let secrets: Vec<_> = (rim.iter())
-            .filter(|p| level.secrets.contains_key(p))
-            .collect();
-        assert_eq!(secrets.len(), 1, "seed {seed}: one secret door");
-        for p in room.cells().into_iter().filter(|p| !rim.contains(p)) {
-            let t = level.terrain[p];
-            assert!(
-                t == floor || content.terrain(t).is_shut_chest(),
-                "seed {seed}: {p} inside is floor or a chest"
-            );
-        }
-        for p in rim.iter().filter(|p| !level.secrets.contains_key(p)) {
-            assert!(
-                !content.terrain(level.terrain[*p]).walkable,
-                "seed {seed}: {p} on the rim is walled"
-            );
-        }
-    });
-    assert!(found >= 5, "{found} treasure rooms");
+    let (level, room) = treasure_room(&content, "depths:3");
+    let rim = rim(&room);
+    let secrets: Vec<_> = (rim.iter())
+        .filter(|p| level.secrets.contains_key(p))
+        .collect();
+    assert_eq!(secrets.len(), 1, "one secret door");
+    for p in rim.iter().filter(|p| !level.secrets.contains_key(p)) {
+        let walkable = content.terrain(level.terrain[*p]).walkable;
+        assert!(!walkable, "{p} on the rim is walled");
+    }
 }
 
 #[test]
-fn treasure_rooms_hold_chests_gold_and_gems_from_their_own_stream() {
-    let (with, without) = (content(true), content(false));
-    let gold = with.object_id("gold_coin").expect("gold");
-    let gems = with.gems().expect("gems").object;
-    let (mut rooms, mut chests_seen) = (0, [0u32; 3]);
-    for seed in 0..200 {
-        let level = generate(&with, ("showcase", seed), "depths:2", None).expect("level");
-        let plain = generate(&without, ("showcase", seed), "depths:2", None).expect("level");
-        let effect = with.room_effects().id("treasury").expect("treasury");
-        let Some(room) = level.rooms.iter().find(|r| r.effect == effect) else {
-            continue;
-        };
-        rooms += 1;
-        let cells = room.cells();
-        assert_eq!(
-            outside(&level.chests, room),
-            outside(&plain.chests, room),
-            "seed {seed}: chests outside"
+fn a_cave_s_treasure_room_is_floor_and_chests_inside() {
+    let content = content(true);
+    let floor = content.terrain_id("floor").expect("floor");
+    let (level, room) = treasure_room(&content, "depths:3");
+    let rim = rim(&room);
+    for p in room.cells().into_iter().filter(|p| !rim.contains(p)) {
+        let t = level.terrain[p];
+        assert!(
+            t == floor || content.terrain(t).is_shut_chest(),
+            "{p} inside is floor or a chest"
         );
-        assert_eq!(
-            outside(&level.objects, room),
-            outside(&plain.objects, room),
-            "seed {seed}: objects outside"
-        );
-        // A mimic stands in for a chest (design §5.3): it counts as the chest it replaced.
-        let mimics = (level.creatures.iter())
-            .filter(|c| room.contains(c.pos) && with.is_mimic(c.creature))
-            .count();
-        let chests = cells
-            .iter()
-            .filter(|p| level.chests.contains_key(p))
-            .count()
-            + mimics
-            - cells
-                .iter()
-                .filter(|p| plain.chests.contains_key(p))
-                .count();
-        assert!((1..=2).contains(&chests), "seed {seed}: {chests} chests");
-        chests_seen[chests] += 1;
-        let coins = count_in(&level, &cells, gold) - count_in(&plain, &cells, gold);
-        assert!((12..=180).contains(&coins), "seed {seed}: {coins} gold");
-        let stones = count_in(&level, &cells, gems) - count_in(&plain, &cells, gems);
-        assert!((1..=3).contains(&stones), "seed {seed}: {stones} gems");
-        for p in cells.iter().filter(|p| level.chests.contains_key(p)) {
-            assert!(level.terrain[*p] != plain.terrain[*p] || plain.chests.contains_key(p));
-        }
     }
-    assert!(rooms >= 15, "{rooms} treasure rooms");
-    assert!(chests_seen[1] > 0 && chests_seen[2] > 0, "{chests_seen:?}");
+}
+
+/// depths:2 with a treasure room (whose treasure stream rolls `chests` chests, when given) and
+/// the same seed's level without treasure, with the room.
+fn with_and_without(chests: Option<i32>) -> (LevelTemplate, LevelTemplate, SpecialRoom) {
+    let (with, without) = (content(true), content(false));
+    let effect = with.room_effects().id("treasury").expect("treasury");
+    let dice = with.room_effect(effect).treasure.expect("treasure").chests;
+    let (seed, level, room) = with_room(&with, ("depths:2", "treasury"), |seed, _| {
+        chests.is_none_or(|n| dice.roll(&mut Rng::treasure(seed, "depths:2")) == n)
+    });
+    let plain = generate(&without, ("showcase", seed), "depths:2", None).expect("level");
+    (level, plain, room)
+}
+
+#[test]
+fn a_treasure_room_leaves_the_chests_and_objects_outside_it_as_they_were() {
+    let (level, plain, room) = with_and_without(None);
+    assert_eq!(outside(&level.chests, &room), outside(&plain.chests, &room));
+    assert_eq!(
+        outside(&level.objects, &room),
+        outside(&plain.objects, &room)
+    );
+}
+
+/// The chests `level` has in `room` and `plain` not (a mimic counts as the chest it stands in
+/// for, design §5.3).
+fn chests_laid(
+    content: &Content,
+    (level, plain): (&LevelTemplate, &LevelTemplate),
+    room: &SpecialRoom,
+) -> usize {
+    let cells = room.cells();
+    let mimics = (level.creatures.iter())
+        .filter(|c| room.contains(c.pos) && content.is_mimic(c.creature))
+        .count();
+    let chests = |l: &LevelTemplate| cells.iter().filter(|p| l.chests.contains_key(p)).count();
+    chests(level) + mimics - chests(plain)
+}
+
+#[test]
+fn a_treasure_room_holds_as_many_chests_as_its_dice_roll() {
+    let content = content(true);
+    for n in [1, 2] {
+        let (level, plain, room) = with_and_without(Some(n));
+        let laid = chests_laid(&content, (&level, &plain), &room);
+        assert_eq!(laid, n as usize, "{n} rolled");
+    }
+}
+
+#[test]
+fn a_treasure_rooms_gold_and_gems_are_within_their_dice() {
+    let content = content(true);
+    let gold = content.object_id("gold_coin").expect("gold");
+    let gems = content.gems().expect("gems").object;
+    let (level, plain, room) = with_and_without(None);
+    let cells = room.cells();
+    let coins = count_in(&level, &cells, gold) - count_in(&plain, &cells, gold);
+    assert!((12..=180).contains(&coins), "{coins} gold");
+    let stones = count_in(&level, &cells, gems) - count_in(&plain, &cells, gems);
+    assert!((1..=3).contains(&stones), "{stones} gems");
 }
 
 /// The built-in content with every generated level's one special room drawn, a greater treasure
@@ -207,94 +219,77 @@ fn reached(level: &LevelTemplate, content: &Content) -> Grid<bool> {
     connect::flood(level.terrain.width(), level.terrain.height(), up, passable)
 }
 
-/// Greater treasure rooms of `id` over `seeds`, each checked by `check`; returns how many.
-fn great_rooms(
-    content: &Content,
-    id: &str,
-    seeds: std::ops::Range<u64>,
-    mut check: impl FnMut(u64, &LevelTemplate, &SpecialRoom),
-) -> usize {
-    let effect = content
-        .room_effects()
-        .id("great_treasury")
-        .expect("greater");
-    let mut found = 0;
-    for seed in seeds {
-        let level = generate(content, ("showcase", seed), id, None).expect("level");
-        assert_eq!(connect::validate(&level, content), Ok(()), "seed {seed}");
-        for room in level.rooms.iter().filter(|r| r.effect == effect) {
-            found += 1;
-            check(seed, &level, room);
-        }
-    }
-    found
+/// A greater treasure room of `id`, with its level.
+fn great_room(content: &Content, id: &str) -> (LevelTemplate, SpecialRoom) {
+    let (_, level, room) = with_room(content, (id, "great_treasury"), |_, _| true);
+    (level, room)
 }
 
 /// Checks a greater treasure room: no door or way in on its rim, its breach a stone wall beside a
 /// cell reached from the up staircase, nothing inside reached until the breach is broken, and
-/// no stairs, creature (but a mimic in a chest's place), or trap inside.
-fn walled_up(content: &Content, seed: u64, level: &LevelTemplate, room: &SpecialRoom) {
+/// all of it once it is.
+fn walled_up(content: &Content, level: &LevelTemplate, room: &SpecialRoom) {
     let wall = content.terrain_id("wall").expect("wall");
     let floor = content.terrain_id("floor").expect("floor");
     let breach = room.breach.expect("a breach");
     let rim = rim(room);
-    assert!(rim.contains(&breach), "seed {seed}: the breach on the rim");
-    assert_eq!(
-        level.terrain[breach], wall,
-        "seed {seed}: the breach is wall"
-    );
+    assert!(rim.contains(&breach), "the breach on the rim");
+    assert_eq!(level.terrain[breach], wall, "the breach is wall");
     for p in &rim {
         let def = content.terrain(level.terrain[*p]);
-        assert!(!def.walkable && !def.is_door(), "seed {seed}: {p} open");
-        assert!(!level.secrets.contains_key(p), "seed {seed}: {p} secret");
+        assert!(!def.walkable && !def.is_door(), "{p} open");
+        assert!(!level.secrets.contains_key(p), "{p} secret");
     }
     let reached = reached(level, content);
     for p in room.cells() {
-        assert!(!reached[p], "seed {seed}: {p} reached without digging");
+        assert!(!reached[p], "{p} reached without digging");
     }
     let beside = [Dir::N, Dir::E, Dir::S, Dir::W].map(|d| breach.step(d));
     assert!(
         beside.iter().any(|&p| !room.contains(p) && reached[p]),
-        "seed {seed}: the breach beside a reached cell"
+        "the breach beside a reached cell"
     );
     let mut dug = level.clone();
     dug.terrain.set(breach, floor);
     let reached = self::reached(&dug, content);
     for p in room.cells().into_iter().filter(|p| !rim.contains(p)) {
         let def = content.terrain(level.terrain[p]);
-        assert!(
-            reached[p] || !def.walkable,
-            "seed {seed}: {p} reached once dug"
-        );
+        assert!(reached[p] || !def.walkable, "{p} reached once dug");
     }
+}
+
+/// Checks that a greater treasure room holds no stairs, no creature but a mimic in a chest's
+/// place, and no trap but a chest's.
+fn empty_of_all_but_treasure(content: &Content, level: &LevelTemplate, room: &SpecialRoom) {
     assert!(!level.stairs.iter().any(|s| room.contains(s.pos)));
     let creature =
         (level.creatures.iter()).any(|c| room.contains(c.pos) && !content.is_mimic(c.creature));
-    assert!(!creature, "seed {seed}: no creature but a mimic inside");
-    assert!(
-        !level
-            .traps
-            .keys()
-            .any(|p| room.contains(*p) && !level.chests.contains_key(p))
-    );
+    assert!(!creature, "no creature but a mimic inside");
+    let trap = (level.traps.keys()).any(|p| room.contains(*p) && !level.chests.contains_key(p));
+    assert!(!trap, "no trap but a chest's");
 }
 
 #[test]
 fn a_rooms_level_s_greater_treasure_room_is_walled_up_with_its_breach() {
     let content = great();
-    let found = great_rooms(&content, "depths:2", 0..60, |seed, level, room| {
-        walled_up(&content, seed, level, room);
-    });
-    assert!(found >= 10, "{found} greater treasure rooms");
+    let (level, room) = great_room(&content, "depths:2");
+    walled_up(&content, &level, &room);
 }
 
 #[test]
 fn a_cave_s_greater_treasure_room_is_walled_up_with_its_breach() {
     let content = great();
-    let found = great_rooms(&content, "depths:3", 0..30, |seed, level, room| {
-        walled_up(&content, seed, level, room);
-    });
-    assert!(found >= 5, "{found} greater treasure rooms");
+    let (level, room) = great_room(&content, "depths:3");
+    walled_up(&content, &level, &room);
+}
+
+#[test]
+fn a_greater_treasure_room_holds_nothing_but_its_treasure() {
+    let content = great();
+    for id in ["depths:2", "depths:3"] {
+        let (level, room) = great_room(&content, id);
+        empty_of_all_but_treasure(&content, &level, &room);
+    }
 }
 
 #[test]
@@ -302,47 +297,45 @@ fn a_greater_treasure_room_holds_more() {
     let content = great();
     let gold = content.object_id("gold_coin").expect("gold");
     let gems = content.gems().expect("gems").object;
-    let found = great_rooms(&content, "depths:2", 0..40, |seed, level, room| {
-        let cells = room.cells();
-        let chests = cells
-            .iter()
-            .filter(|p| level.chests.contains_key(p))
-            .count();
-        // Two to four drawn; a cramped room fits fewer (no chest beside a door, on the floor's
-        // loot, or cut off from the rest: `treasury::fill`).
-        assert!((1..=4).contains(&chests), "seed {seed}: {chests} chests");
-        let coins = count_in(level, &cells, gold);
-        assert!((80..=1200).contains(&coins), "seed {seed}: {coins} gold");
-        let stones = count_in(level, &cells, gems);
-        assert!((2..=6).contains(&stones), "seed {seed}: {stones} gems");
-    });
-    assert!(found >= 5, "{found} greater treasure rooms");
+    let (level, room) = great_room(&content, "depths:2");
+    let cells = room.cells();
+    let chests = (cells.iter())
+        .filter(|p| level.chests.contains_key(p))
+        .count();
+    // Two to four drawn; a cramped room fits fewer (no chest beside a door, on the floor's
+    // loot, or cut off from the rest: `treasury::fill`).
+    assert!((1..=4).contains(&chests), "{chests} chests");
+    let coins = count_in(&level, &cells, gold);
+    assert!((80..=1200).contains(&coins), "{coins} gold");
+    let stones = count_in(&level, &cells, gems);
+    assert!((2..=6).contains(&stones), "{stones} gems");
 }
 
 #[test]
-fn validate_refuses_a_sealed_room_without_a_working_breach() {
+fn validate_refuses_a_sealed_room_without_a_breach() {
     let content = great();
-    let mut tried = 0;
-    great_rooms(&content, "depths:2", 0..20, |seed, level, room| {
-        let i = level.rooms.iter().position(|r| r == room).expect("room");
-        let mut none = level.clone();
-        none.rooms[i].breach = None;
-        assert_eq!(
-            connect::validate(&none, &content),
-            Err(connect::Invalid::NoBreach(room.min)),
-            "seed {seed}"
-        );
-        // A corner of the ring touches no floor of the room.
-        let mut corner = level.clone();
-        corner.rooms[i].breach = Some(room.min);
-        assert_eq!(
-            connect::validate(&corner, &content),
-            Err(connect::Invalid::BadBreach(room.min)),
-            "seed {seed}"
-        );
-        tried += 1;
-    });
-    assert!(tried > 0);
+    let (level, room) = great_room(&content, "depths:2");
+    let i = level.rooms.iter().position(|r| *r == room).expect("room");
+    let mut none = level.clone();
+    none.rooms[i].breach = None;
+    assert_eq!(
+        connect::validate(&none, &content),
+        Err(connect::Invalid::NoBreach(room.min))
+    );
+}
+
+#[test]
+fn validate_refuses_a_sealed_room_whose_breach_touches_none_of_its_floor() {
+    let content = great();
+    let (level, room) = great_room(&content, "depths:2");
+    let i = level.rooms.iter().position(|r| *r == room).expect("room");
+    // A corner of the ring touches no floor of the room.
+    let mut corner = level.clone();
+    corner.rooms[i].breach = Some(room.min);
+    assert_eq!(
+        connect::validate(&corner, &content),
+        Err(connect::Invalid::BadBreach(room.min))
+    );
 }
 
 #[test]

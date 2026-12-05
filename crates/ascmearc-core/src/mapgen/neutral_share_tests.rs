@@ -87,12 +87,6 @@ fn percent([n, all]: Share) -> f64 {
     f64::from(n) * 100.0 / f64::from(all.max(1))
 }
 
-/// Whether `after` is a fifth of `before` or less, as shares (two creatures' slack for the
-/// branches with hardly any).
-fn a_fifth(after: Share, before: Share) -> bool {
-    percent([after[0].saturating_sub(2), after[1]]) * 5.0 <= percent(before)
-}
-
 /// The branches whose odds scale the neutral (Ælfhām's fey keep their weight) and whose floors
 /// draw a population ([`floors`]).
 fn scaled() -> Vec<String> {
@@ -112,31 +106,40 @@ fn scaled() -> Vec<String> {
         .collect()
 }
 
+/// A draw's neutral animals (`draw_candidates`, which a floor's population and its timed spawns
+/// draw from) weigh a tenth of what they did, at least 1; the hostile keep their weight.
 #[test]
-fn neutral_animals_are_a_fifth_or_less_of_what_they_were() {
-    let (after, before) = (shares(&CONTENT, 4, 400), shares(&BEFORE, 4, 400));
+fn neutral_animals_weigh_a_tenth_of_what_they_did_in_a_draw() {
     let scaled = scaled();
     assert!(scaled.iter().any(|b| b == "cealdhlaw"), "{scaled:?}");
-    let (mut all_after, mut all_before) = ([0; 2], [0; 2]);
-    for branch in &scaled {
-        let (a, b) = (after[branch], before[branch]);
-        assert!(a_fifth(a.0, b.0), "{branch} floors: {a:?} against {b:?}");
-        assert!(a_fifth(a.1, b.1), "{branch} spawns: {a:?} against {b:?}");
-        for (sum, s) in [(&mut all_after, a.0), (&mut all_before, b.0)] {
-            sum[0] += s[0];
-            sum[1] += s[1];
+    let none = Default::default();
+    let mut neutrals = 0;
+    for id in floors(&CONTENT)
+        .iter()
+        .filter(|id| scaled.iter().any(|b| id.starts_with(&format!("{b}:"))))
+    {
+        let (_, _, spawning) = CONTENT.spawning(id).expect("spawning");
+        let odds = CONTENT.draw_odds_at(id).expect("odds");
+        assert_eq!(odds.neutral, 10, "{id}: the shipped default");
+        let kinds = [spawning.population.as_slice(), spawning.generic.as_slice()].concat();
+        let whole = CONTENT.candidates(&kinds, &none);
+        let drawn = CONTENT.draw_candidates(&kinds, &none, &odds);
+        for (was, now) in whole.iter().zip(&drawn) {
+            let want = if neutral(&CONTENT, was.0) {
+                neutrals += 1;
+                (u32::from(was.2) / 10).max(1)
+            } else {
+                u32::from(was.2)
+            };
+            assert_eq!(
+                u32::from(now.2),
+                want,
+                "{id}: {}",
+                CONTENT.creature(was.0).id
+            );
         }
     }
-    // Over 4 %: the deep branches with next to no animals (Dēopgang's eleven floors, #1434)
-    // thin the whole.
-    assert!(
-        percent(all_before) > 4.0,
-        "there were neutral animals: {all_before:?}"
-    );
-    assert!(
-        percent(all_after) * 5.0 <= percent(all_before),
-        "{all_after:?} {all_before:?}"
-    );
+    assert!(neutrals > 0, "there are neutral animals to scale");
 }
 
 #[test]

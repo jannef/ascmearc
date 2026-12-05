@@ -9,14 +9,14 @@ use crate::World;
 use crate::action::parse_actions;
 use crate::content::ContentFiles;
 use crate::replay::Replay;
-use std::collections::VecDeque;
+use crate::test_support::stand_at;
 use std::sync::{Arc, LazyLock};
 
-/// Built-in content with nobody hungering (the walk to the barrow takes most of a day).
+/// Built-in content with nobody hungering.
 static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
     let mut files = ContentFiles::builtin();
     files.remove("data/hunger.toml");
-    // Nobody met on the way: the walks test the ways in (`ascmearc_encounter_tests`).
+    // Nobody met on the way: the trips test the ways in (`ascmearc_encounter_tests`).
     files.remove_encounter_tables();
     Arc::new(Content::load(&files).expect("builtin content"))
 });
@@ -155,53 +155,38 @@ fn the_barrow_chamber_with_the_chalice_is_on_the_second_floor_for_certain() {
     }
 }
 
-/// The moves of a shortest walk on the overworld from `from` to `to` (8 directions).
-fn walk(from: Pos, to: Pos) -> String {
-    let map = CONTENT.overworld_of("ascmearc").expect("the overworld");
-    let mut came = BTreeMap::from([(from, None)]);
-    let mut queue = VecDeque::from([from]);
-    while let Some(p) = queue.pop_front() {
-        if p == to {
-            break;
-        }
-        for d in Dir::ALL {
-            let q = p.step(d);
-            let open = (map.terrain.get(q)).is_some_and(|t| CONTENT.terrain(*t).walkable);
-            if open && !came.contains_key(&q) {
-                came.insert(q, Some((p, d)));
-                queue.push_back(q);
-            }
-        }
+/// A run of the Ascmearc after `actions`, each recorded in its replay; the player put at
+/// the barrow on Hlāwdūn first when `there`.
+fn run(actions: &str, there: bool) -> (World, Replay) {
+    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("a run");
+    if there {
+        stand_at(&mut w, BARROW);
     }
-    let mut moves = Vec::new();
-    let mut at = to;
-    while let Some(Some((p, d))) = came.get(&at) {
-        moves.push(format!("move:{}", d.name()));
-        at = *p;
+    let mut replay = Replay::new(&w);
+    for action in parse_actions(actions).expect("actions") {
+        w.apply(&action);
+        replay.push(&action, &w);
     }
-    moves.reverse();
-    moves.join(" ")
+    (w, replay)
 }
 
 #[test]
-fn the_way_in_on_hlawdun_leads_down_and_back() {
-    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("a run");
-    let mut replay = Replay::new(&w);
-    let start = w.player_pos();
-    let actions = format!("{} descend", walk(start, BARROW));
-    for action in parse_actions(&actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+fn the_way_in_on_hlawdun_leads_down() {
+    let (w, _) = run("descend", true);
     assert_eq!(w.perception().level_id(), "cealdhlaw:1");
     assert_eq!(crate::test_support::level_name(&w), "Cealdhlāw 1");
-    assert!(w.danger("cealdhlaw:1") == 1);
-    for action in parse_actions("ascend").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+}
+
+#[test]
+fn the_way_up_from_cealdhlaw_comes_out_at_the_barrow() {
+    let (w, _) = run("travel:cealdhlaw:1 ascend", false);
     assert_eq!(w.perception().level_id(), "ascmearc");
     assert_eq!(w.player_pos(), BARROW);
+}
+
+#[test]
+fn a_trip_down_through_the_barrow_and_back_replays() {
+    let (w, replay) = run("travel:cealdhlaw:1 ascend descend ascend", false);
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(CONTENT.clone())

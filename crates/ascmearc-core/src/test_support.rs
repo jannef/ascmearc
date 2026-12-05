@@ -9,7 +9,7 @@
 //! [`Message::display`]: crate::messages::Message::display
 
 use crate::action::{Outcome, parse_actions};
-use crate::content::Content;
+use crate::content::{Content, LevelTemplate};
 use crate::lang::{Entry, Msg, written_key};
 use crate::messages::english;
 use crate::rng::Rng;
@@ -306,6 +306,49 @@ pub(crate) fn rig_trial<T>(
         })
         .unwrap_or_else(|| panic!("no seed shows the premise"));
     world.state_mut().seed = seed;
+}
+
+/// [`rig`] for a stream made from the run seed alone (`Rng::stream(seed, label)`: a level's
+/// chest stream `chests/<level>`, say): the first run seed (from 0) under which stream `label`
+/// satisfies `wanted`. A test generates with that seed, or hands the stream to the rule
+/// ([`rigged_stream`]). Panics after a million seeds.
+pub(crate) fn rig_seed(label: &str, mut wanted: impl FnMut(&mut Rng) -> bool) -> u64 {
+    first_seed(1_000_000, |seed| wanted(&mut Rng::stream(seed, label)))
+}
+
+/// The stream `label` of the run seed [`rig_seed`] finds: for a rule handed its stream
+/// (`mapgen/special.rs`'s `draw`, `mapgen/chest.rs`'s `lay`).
+pub(crate) fn rigged_stream(label: &str, wanted: impl FnMut(&mut Rng) -> bool) -> Rng {
+    Rng::stream(rig_seed(label, wanted), label)
+}
+
+/// [`rig_trial`] for a generated level: the first run seed (from 0) under which level `id` of
+/// `campaign`, made from `content` and entered from `entered_from`, shows `premise` (of the seed
+/// and the level: a stream of the seed may be asked too), and that level. A test rigs what a
+/// generator decides over a whole floor's draws (a room it locks, a door it hides), then checks
+/// what comes of it. Panics after 500 seeds.
+pub(crate) fn rig_level(
+    content: &Content,
+    (campaign, id): (&str, &str),
+    entered_from: Option<&str>,
+    mut premise: impl FnMut(u64, &LevelTemplate) -> bool,
+) -> (u64, LevelTemplate) {
+    (0..500u64)
+        .find_map(|seed| {
+            let made = crate::mapgen::generate(content, (campaign, seed), id, entered_from);
+            let level = made.unwrap_or_else(|e| panic!("{id}, seed {seed}: {e:?}"));
+            premise(seed, &level).then_some((seed, level))
+        })
+        .unwrap_or_else(|| panic!("no seed below 500 makes {id} show the premise"))
+}
+
+/// The player of `world` stands on `p` of the level they are on, put there (no time passes,
+/// nothing is met on the way): a test of what a place does (stairs, a way in) starts there
+/// instead of walking. Code outside `world` reaches no other way to move the player.
+pub(crate) fn stand_at(world: &mut World, p: crate::geom::Pos) {
+    let state = world.state_mut();
+    let me = state.player;
+    state.actors.get_mut(&me).expect("the player").pos = p;
 }
 
 /// `world`, every other actor in it having noticed the player ([`noticed`]).

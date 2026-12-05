@@ -1,15 +1,21 @@
-//! The special-room draw (`special.rs`): the features' shares by their
-//! weights, a dungeon's favoured and banned features, a feature added to the data turning up
-//! where no dungeon names it, the whole-level version, and eligibility.
+//! The special-room draw (`special.rs`): the features' slices of a draw by their weights, a
+//! dungeon's favoured and banned features, a feature added to the data turning up where no
+//! dungeon names it, the whole-level version, and eligibility. Each draw is rigged
+//! ([`rigged_stream`]) at the edges of the slice it should land in.
 
-use super::special::draw;
+use super::special::{self, draw, pick};
 use super::*;
-use crate::content::ContentFiles;
-use crate::test_support::CONTENT;
+use crate::content::{ContentFiles, RoomEffectDef, SpecialRoom};
+use crate::test_support::{CONTENT, rig_level, rigged_stream};
 
 /// The built-in content with one more feature, `extra` (an `[[effect]]` body after its id, name,
 /// mark, and enter line), at the end of `room_effects.toml`, and the shared `chance` at `chance`.
 fn with_feature(extra: &str, chance: u8) -> Content {
+    Content::load(&feature_files(extra, chance)).expect("fixture content")
+}
+
+/// [`with_feature`]'s files.
+fn feature_files(extra: &str, chance: u8) -> ContentFiles {
     let mut files = ContentFiles::builtin();
     files.flatten_table("room_effects");
     files.edit_table("room_effects", |text| {
@@ -19,161 +25,313 @@ fn with_feature(extra: &str, chance: u8) -> Content {
              enter = \"It glitters.\"\n{extra}"
         )
     });
-    Content::load(&files).expect("fixture content")
+    files
 }
 
-/// How often each feature is drawn in `n` draws with `odds`, every feature eligible.
-fn tally(content: &Content, odds: &RoomOdds, n: u32) -> Vec<u32> {
+/// Each of `pool` with the slice of `0..total` a draw of its weights gives it: its first and
+/// its last value, in the pool's order (`Rng::weighted`).
+fn slices(pool: &[(RoomEffectId, u32)]) -> Vec<(RoomEffectId, u32, u32)> {
+    let mut sum = 0;
+    let mut out = Vec::new();
+    for &(id, w) in pool {
+        if w > 0 {
+            out.push((id, sum, sum + w - 1));
+        }
+        sum += w;
+    }
+    out
+}
+
+/// The features a draw by weight walks when nothing is favoured: every one not banned nor a
+/// hidden cave (made by its own step), in effect order, with its weight.
+fn by_weight(content: &Content, odds: &RoomOdds) -> Vec<(RoomEffectId, u32)> {
     let effects = content.room_effects();
-    let mut rng = Rng::stream(7, "special_tests");
-    let mut by = vec![0; effects.defs().len()];
-    for _ in 0..n {
-        let id = draw(effects, odds, &mut rng, |_| true).expect("an effect");
-        by[usize::from(id.0)] += 1;
-    }
-    by
+    (0..effects.defs().len())
+        .map(|i| RoomEffectId(i as u8))
+        .filter(|&id| effects.get(id).cave.is_none() && !odds.bans(id))
+        .filter(|&id| odds.share(id).is_none())
+        .map(|id| (id, u32::from(effects.get(id).weight)))
+        .collect()
 }
 
-#[test]
-fn features_are_drawn_by_their_weights() {
-    let effects = CONTENT.room_effects();
-    let total: u32 = effects.defs().iter().map(|e| u32::from(e.weight)).sum();
-    let n = 60_000;
-    let by = tally(&CONTENT, &RoomOdds::shared(effects), n);
-    for (e, got) in effects.defs().iter().zip(&by) {
-        let want = n * u32::from(e.weight) / total;
-        // Weight 0 (a hearth): only a hand-made level places it, never a draw.
-        assert!(
-            got.abs_diff(want) * 100 < want * 8 || (want, *got) == (0, 0),
-            "{}: {got} of {want}",
-            e.id
-        );
-    }
+/// A stream whose first draw below `n` is `at`.
+fn first_below(n: u32, at: u32) -> Rng {
+    rigged_stream("special_tests", |r| r.below(n) == at)
 }
 
-#[test]
-fn favoured_features_keep_their_shares_and_banned_ones_never_come() {
-    let effects = CONTENT.room_effects();
-    let id = |name: &str| effects.id(name).expect(name);
-    let odds = RoomOdds {
+/// A stream whose draw below 100 is `share` and whose next below `n` is `at`.
+fn past_shares(share: u32, (n, at): (u32, u32)) -> Rng {
+    rigged_stream("special_tests", |r| {
+        r.below(100) == share && r.below(n) == at
+    })
+}
+
+fn id(name: &str) -> RoomEffectId {
+    CONTENT.room_effects().id(name).expect(name)
+}
+
+/// Odds favouring hushed with 15 and flooded with 35, and banning sanctuary.
+fn odds() -> RoomOdds {
+    RoomOdds {
         chance: 25,
         per_level: 2,
         favoured: vec![(id("hushed"), 15), (id("flooded"), 35)],
         banned: vec![id("sanctuary")],
-    };
-    let n = 20_000;
-    let by = tally(&CONTENT, &odds, n);
-    let percent = |name: &str| by[usize::from(id(name).0)] * 100 / n;
-    assert!((33..=37).contains(&percent("flooded")), "{by:?}");
-    assert!((13..=17).contains(&percent("hushed")), "{by:?}");
-    assert_eq!(by[usize::from(id("sanctuary").0)], 0, "banned");
-    // The other half by weight: shadowed 10 of the weights of every feature neither favoured
-    // nor banned (computed, so a feature added later keeps this test true).
-    let left: u32 = (effects.defs().iter())
-        .filter(|e| !["hushed", "flooded", "sanctuary"].contains(&e.id.as_str()))
-        .map(|e| u32::from(e.weight))
-        .sum();
-    let shadowed = 50 * u32::from(effects.get(id("shadowed")).weight) / left;
-    assert!(percent("shadowed").abs_diff(shadowed) <= 2, "{by:?}");
-    // Every eligible feature favoured: by their shares alone.
-    let all = RoomOdds {
-        favoured: vec![(id("hushed"), 10), (id("flooded"), 30)],
-        ..odds
-    };
-    let mut rng = Rng::stream(7, "favoured");
-    let only = |e: &crate::content::RoomEffectDef| ["hushed", "flooded"].contains(&e.id.as_str());
-    let mut hushed = 0;
-    for _ in 0..4000 {
-        let e = draw(effects, &all, &mut rng, only).expect("an effect");
-        hushed += u32::from(e == id("hushed"));
     }
-    assert!((900..=1100).contains(&hushed), "{hushed} of 4000 hushed");
-    // Nothing eligible: nothing drawn.
-    assert_eq!(draw(effects, &all, &mut rng, |_| false), None);
 }
 
 #[test]
-fn a_new_feature_turns_up_in_a_dungeon_that_never_names_it() {
-    let content = with_feature("weight = 30\n", 12);
-    let fen = content.dungeon("fennmynster").expect("Fennmynster");
-    let odds = fen.room_odds(1).expect("odds");
-    let glittering = content
-        .room_effects()
-        .id("glittering")
-        .expect("the new feature");
-    let flooded = content.room_effects().id("flooded").expect("flooded");
-    let n = 20_000;
-    let by = tally(&content, odds, n);
-    let new = by[usize::from(glittering.0)];
-    assert!(new > 0, "drawn in the fen");
-    // The fen's own shares hold however many features are added.
-    let floods = by[usize::from(flooded.0)] * 100 / n;
-    assert!((33..=37).contains(&floods), "{floods} % flooded");
-}
-
-#[test]
-fn a_feature_with_a_level_chance_sometimes_covers_the_whole_level() {
-    let content = with_feature(
-        "weight = 100\nlevel_chance = 40\npervade = \"Everything glitters.\"\nlight = 80\n",
-        100,
-    );
-    let glittering = content
-        .room_effects()
-        .id("glittering")
-        .expect("the new feature");
-    let (mut whole, mut rooms) = (0, 0);
-    for seed in 0..160 {
-        let level =
-            generate(&content, ("showcase", seed), "depths:1", Some("hub")).expect("generates");
-        let in_room = level.rooms.iter().any(|r| r.effect == glittering);
-        if level.pervading == Some(glittering) {
-            whole += 1;
-            assert!(!in_room, "seed {seed}: the room stays plain, one a level");
+fn each_feature_is_drawn_by_the_slice_its_weight_takes() {
+    let effects = CONTENT.room_effects();
+    let odds = RoomOdds::shared(effects);
+    let pool = by_weight(&CONTENT, &odds);
+    let total: u32 = pool.iter().map(|(_, w)| w).sum();
+    for (want, lo, hi) in slices(&pool) {
+        for at in [lo, hi] {
+            let got = draw(effects, &odds, &mut first_below(total, at), |_| true);
+            assert_eq!(got, Some(want), "{} at {at}", effects.get(want).id);
         }
-        rooms += usize::from(in_room);
-        assert!(
-            level
-                .pervading
-                .is_none_or(|e| content.room_effect(e).level_chance > 0)
+    }
+}
+
+#[test]
+fn a_feature_of_weight_nothing_is_never_drawn() {
+    // A hearth: only a hand-made level places it.
+    let effects = CONTENT.room_effects();
+    let hearth = effects.id("hearth").expect("hearth");
+    assert_eq!(effects.get(hearth).weight, 0);
+    let odds = RoomOdds::shared(effects);
+    let only = |e: &RoomEffectDef| e.id == "hearth";
+    let mut rng = Rng::stream(0, "special_tests");
+    assert_eq!(draw(effects, &odds, &mut rng, only), None);
+}
+
+#[test]
+fn a_favoured_feature_takes_its_share_of_the_first_draw_in_effect_order() {
+    let effects = CONTENT.room_effects();
+    let odds = odds();
+    // In effect order: hushed (030) before flooded (050).
+    assert!(id("hushed").0 < id("flooded").0);
+    for (at, want) in [
+        (0, "hushed"),
+        (14, "hushed"),
+        (15, "flooded"),
+        (49, "flooded"),
+    ] {
+        let got = draw(effects, &odds, &mut first_below(100, at), |_| true);
+        assert_eq!(got, Some(id(want)), "at {at}");
+    }
+}
+
+#[test]
+fn past_the_favoured_shares_the_others_are_drawn_by_their_weights() {
+    let effects = CONTENT.room_effects();
+    let odds = odds();
+    let pool = by_weight(&CONTENT, &odds);
+    let total: u32 = pool.iter().map(|(_, w)| w).sum();
+    let (_, lo, hi) = (slices(&pool).into_iter())
+        .find(|(e, _, _)| *e == id("shadowed"))
+        .expect("shadowed is drawn by weight");
+    for (share, at) in [(50, lo), (99, hi)] {
+        let mut rng = past_shares(share, (total, at));
+        assert_eq!(
+            draw(effects, &odds, &mut rng, |_| true),
+            Some(id("shadowed"))
         );
     }
-    // Most draws are the glittering hall, 40 % of those the whole level.
-    assert!((20..=90).contains(&whole), "{whole} of 160 levels covered");
-    assert!(rooms > 15, "{rooms} levels with a glittering room");
-    // Without a level chance nothing ever covers a level.
-    for seed in 0..40 {
-        let level =
-            generate(&CONTENT, ("showcase", seed), "depths:2", Some("hub")).expect("generates");
-        let pervades = |e| CONTENT.room_effect(e).level_chance > 0;
-        assert!(level.pervading.is_none_or(pervades), "seed {seed}");
+}
+
+#[test]
+fn a_banned_feature_is_never_drawn() {
+    let effects = CONTENT.room_effects();
+    let only = |e: &RoomEffectDef| e.id == "sanctuary";
+    let mut rng = Rng::stream(0, "special_tests");
+    assert_eq!(draw(effects, &odds(), &mut rng, only), None);
+    let shared = RoomOdds::shared(effects);
+    assert_eq!(
+        draw(effects, &shared, &mut rng, only),
+        Some(id("sanctuary"))
+    );
+}
+
+#[test]
+fn when_every_eligible_feature_is_favoured_their_shares_alone_decide() {
+    // Hushed 10 and flooded 30: a first draw past 40 draws again by those shares, out of 40.
+    let effects = CONTENT.room_effects();
+    let all = RoomOdds {
+        favoured: vec![(id("hushed"), 10), (id("flooded"), 30)],
+        ..odds()
+    };
+    let only = |e: &RoomEffectDef| ["hushed", "flooded"].contains(&e.id.as_str());
+    for ((share, at), want) in [
+        ((40, 0), "hushed"),
+        ((99, 9), "hushed"),
+        ((40, 10), "flooded"),
+    ] {
+        let mut rng = past_shares(share, (40, at));
+        assert_eq!(
+            draw(effects, &all, &mut rng, only),
+            Some(id(want)),
+            "{share} {at}"
+        );
     }
 }
 
 #[test]
-fn level_chance_comes_near_its_percent_over_many_draws() {
-    // The extra draw alone, as `pick` makes it: 5 % of the draws.
-    let mut rng = Rng::stream(3, "level_chance");
-    let hits = (0..40_000).filter(|_| rng.chance(5)).count();
-    assert!((1800..=2200).contains(&hits), "{hits} of 40 000");
+fn with_nothing_eligible_nothing_is_drawn() {
+    let mut rng = Rng::stream(0, "special_tests");
+    let before = rng.clone();
+    assert_eq!(
+        draw(CONTENT.room_effects(), &odds(), &mut rng, |_| false),
+        None
+    );
+    assert_eq!(rng, before, "no draw");
 }
 
 #[test]
-fn features_are_drawn_only_where_they_are_eligible() {
-    let only = |extra: &str, campaign: &str, id: &str| {
-        let content = with_feature(&format!("weight = 100\n{extra}"), 100);
-        let glittering = content.room_effects().id("glittering").expect("glittering");
-        (0..60)
-            .filter(|seed| {
-                let level = generate(&content, (campaign, *seed), id, None).expect("generates");
-                level.rooms.iter().any(|r| r.effect == glittering)
-            })
-            .count()
+fn a_new_feature_is_drawn_in_a_dungeon_that_never_names_it() {
+    let content = with_feature("weight = 30\n", 12);
+    let effects = content.room_effects();
+    let odds = (content.dungeon("fennmynster").expect("Fennmynster"))
+        .room_odds(1)
+        .expect("odds");
+    let glittering = effects.id("glittering").expect("the new feature");
+    let favoured: u32 = odds.favoured.iter().map(|(_, s)| u32::from(*s)).sum();
+    let pool = by_weight(&content, odds);
+    let total: u32 = pool.iter().map(|(_, w)| w).sum();
+    let (_, lo, _) = (slices(&pool).into_iter())
+        .find(|(e, _, _)| *e == glittering)
+        .expect("drawn by weight in the fen");
+    let mut rng = past_shares(favoured, (total, lo));
+    assert_eq!(draw(effects, odds, &mut rng, |_| true), Some(glittering));
+}
+
+#[test]
+fn a_dungeons_favoured_shares_stay_whatever_features_are_added() {
+    let content = with_feature("weight = 30\n", 12);
+    let shares = |content: &Content| {
+        let fen = content.dungeon("fennmynster").expect("Fennmynster");
+        let odds = fen.room_odds(1).expect("odds");
+        let named = |id: RoomEffectId| content.room_effect(id).id.clone();
+        (odds.favoured.iter())
+            .map(|(id, s)| (named(*id), *s))
+            .collect::<Vec<_>>()
     };
-    // The Depths' bottom, 8, has no level below.
-    assert_eq!(only("needs_below = true\n", "showcase", "depths:8"), 0);
-    assert!(only("needs_below = true\n", "showcase", "depths:7") > 10);
-    // No room is that large, nor that small.
-    assert_eq!(only("min_cells = 5000\n", "showcase", "depths:1"), 0);
-    assert_eq!(only("max_cells = 2\n", "showcase", "depths:1"), 0);
-    assert!(only("max_cells = 400\n", "showcase", "depths:1") > 10);
+    assert_eq!(shares(&content), shares(&CONTENT));
+    assert!(shares(&content).contains(&("flooded".to_string(), 35)));
+}
+
+/// A canvas of depths:1 whose odds favour `glittering` alone.
+fn glittering_pick(content: &Content, at: u32) -> Option<(RoomEffectId, bool)> {
+    let glittering = content.room_effects().id("glittering").expect("glittering");
+    let odds = RoomOdds {
+        chance: 100,
+        per_level: 1,
+        favoured: vec![(glittering, 100)],
+        banned: Vec::new(),
+    };
+    let pal = Palette::resolve(content).expect("palette");
+    let canvas = Canvas::new(content, pal, (&odds, None), Vec::new(), (40, 20));
+    // The favoured draw (any value: its share is all of it), then the level chance's.
+    let mut rng = rigged_stream("special_tests", |r| {
+        r.below(100);
+        r.below(100) == at
+    });
+    pick(&canvas, &mut rng, 40, |_| true)
+}
+
+#[test]
+fn a_feature_covers_the_whole_level_when_its_level_chance_comes_up() {
+    let content = with_feature(
+        "weight = 100\nlevel_chance = 40\npervade = \"Glitters.\"\nlight = 80\n",
+        100,
+    );
+    let glittering = content.room_effects().id("glittering").expect("glittering");
+    assert_eq!(glittering_pick(&content, 39), Some((glittering, true)));
+    assert_eq!(glittering_pick(&content, 40), Some((glittering, false)));
+}
+
+#[test]
+fn a_feature_without_a_level_chance_never_covers_the_level() {
+    let content = with_feature("weight = 100\n", 100);
+    let glittering = content.room_effects().id("glittering").expect("glittering");
+    assert_eq!(glittering_pick(&content, 0), Some((glittering, false)));
+}
+
+#[test]
+fn a_level_the_feature_covers_keeps_its_rooms_plain_of_it() {
+    let content = with_feature(
+        "weight = 100\nlevel_chance = 100\npervade = \"Everything glitters.\"\nlight = 80\n",
+        100,
+    );
+    let glittering = content.room_effects().id("glittering").expect("glittering");
+    let (_, level) = rig_level(&content, ("showcase", "depths:1"), Some("hub"), |_, l| {
+        l.pervading == Some(glittering)
+    });
+    assert!(level.rooms.iter().all(|r| r.effect != glittering));
+}
+
+#[test]
+fn eligibility_reads_the_level_below_and_the_rooms_size() {
+    let content = with_feature("weight = 100\nneeds_below = true\nmin_cells = 4\n", 100);
+    let effects = content.room_effects();
+    let e = effects.get(effects.id("glittering").expect("glittering"));
+    assert!(!e.eligible(40, false), "no level below");
+    assert!(e.eligible(40, true));
+    assert!(!e.eligible(3, true), "too small");
+    assert!(e.eligible(4, true));
+    let content = with_feature("weight = 100\nmax_cells = 400\n", 100);
+    let effects = content.room_effects();
+    let e = effects.get(effects.id("glittering").expect("glittering"));
+    assert!(e.eligible(400, false));
+    assert!(!e.eligible(401, false), "too large");
+}
+
+/// The Depths' bottom floor (8) has no level below: a feature that needs one never comes there,
+/// with every room tried special and the feature favoured with every share; the floor above
+/// it, the same way, has it.
+#[test]
+fn the_bottom_floor_has_no_level_below_for_a_feature_that_needs_one() {
+    let mut files = feature_files("weight = 100\nneeds_below = true\n", 100);
+    let path = "campaigns/showcase/data/dungeons/showcase.toml";
+    let text = include_str!("../../../../assets/campaigns/showcase/data/dungeons/showcase.toml");
+    let favoured = "danger = 1\nroom_effects = { chance = 100, per_level = 1, favoured = { glittering = 100 } }\n";
+    let edited = text.replacen("danger = 1\n", favoured, 1);
+    assert_ne!(edited, text);
+    files.insert(path, &edited);
+    let content = Content::load(&files).expect("fixture content");
+    let glittering = content.room_effects().id("glittering").expect("glittering");
+    let has = |id: &str| {
+        let level = generate(&content, ("showcase", 0), id, None).expect("generates");
+        level.rooms.iter().any(|r| r.effect == glittering)
+    };
+    assert!(!has("depths:8"));
+    assert!(has("depths:7"));
+}
+
+/// Whether the next room of a level with `taken` special rooms already is tried special
+/// (`special::roll`), the shared odds' chance and per level read from data, its draw `at`.
+fn rolled(taken: usize, at: u32) -> bool {
+    let odds = RoomOdds::shared(CONTENT.room_effects());
+    let pal = Palette::resolve(&CONTENT).expect("palette");
+    let mut canvas = Canvas::new(&CONTENT, pal, (&odds, None), Vec::new(), (40, 20));
+    for i in 0..taken {
+        let at = Pos::new(2 + 4 * i as i32, 2);
+        canvas.rooms.push(SpecialRoom::rect(id("hushed"), at, at));
+    }
+    let mut rng = rigged_stream("special_tests", |r| r.below(100) == at);
+    special::roll(&canvas, &mut rng)
+}
+
+#[test]
+fn a_room_is_tried_special_when_its_draw_falls_under_the_chance() {
+    let chance = u32::from(RoomOdds::shared(CONTENT.room_effects()).chance);
+    assert!(rolled(0, chance - 1));
+    assert!(!rolled(0, chance));
+}
+
+#[test]
+fn no_room_is_tried_special_once_the_level_has_its_per_level() {
+    let per_level = usize::from(RoomOdds::shared(CONTENT.room_effects()).per_level);
+    assert!(!rolled(per_level, 0));
 }

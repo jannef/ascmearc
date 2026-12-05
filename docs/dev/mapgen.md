@@ -385,10 +385,10 @@ constant at the top of their file (#1834 moves them into data). Tests: `mapgen/t
 (snapshots of both at a few seeds and sizes; proptests: every tunnels floor connected and
 deterministic, a passage's stairs more than half the width apart and its floor ringing round no
 more rock than a pillar, `holes`, and the Skeul Hir's too with its vaults, `way_holes`, the holes
-of the way between the stairs once every piece hanging off one cell is taken away; chokepoints,
-`cut_cells`, the cells whose loss parts the stairs, on most floors of both, loops round rock on
-most tunnels floors, the Skeul Hir's waystation on every floor, and its stairs far apart at
-the seed where room made for the waystation once cut the way, #1961).
+of the way between the stairs once every piece hanging off one cell is taken away; the Skeul
+Hir's waystation on every floor, and its stairs far apart at the seed where room made for the
+waystation once cut the way, #1961). How often a floor has a chokepoint or a loop round rock is
+not tested: no rule makes it certain (#2931); where a loop opens is `loops.rs`'s.
 
 **The Skeul Hir** (#1760, #1840; `campaigns/ascmearc/data/dungeons/skeul_hir.toml`), the deep
 gnomes' old long stair: a branch of one passage floor, 120×30, between Gimmwīc (its `bottom`)
@@ -791,7 +791,8 @@ turn holds. A new shared vault joins the test by being in `assets/vaults/`. Its
 (#1074): every type the `demon` pool may draw and every type of the `devil` pool are hostile
 both ways, since a faction's `hostile` list binds both sides, so no `demon` line on `devil` is
 needed. The test world's Depths have danger 1 to 8, one a floor (#2067), so a vault whose `danger` is past 8 never stamps
-there (`vaults_are_stamped_whole_some_way_round_with_their_lights_and_creatures` checks that). Test fixtures at peace
+there (`the_depths_are_offered_only_their_dungeon_vaults` checks the offer; that a stamp copies
+the whole vault, `a_vault_is_stamped_whole` and its neighbours in `mapgen/tests.rs`). Test fixtures at peace
 (`world/creatures/fixture_factions.rs::make_peace`) leave the shared vaults out: a tag pool holds only
 types hostile to the player.
 

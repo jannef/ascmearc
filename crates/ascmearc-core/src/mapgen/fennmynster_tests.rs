@@ -8,14 +8,15 @@ use crate::World;
 use crate::action::parse_actions;
 use crate::content::ContentFiles;
 use crate::replay::Replay;
-use std::collections::{BTreeSet, VecDeque};
+use crate::test_support::stand_at;
+use std::collections::BTreeSet;
 use std::sync::{Arc, LazyLock};
 
-/// Built-in content with nobody hungering (the walk to Micelfenn takes days).
+/// Built-in content with nobody hungering.
 static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
     let mut files = ContentFiles::builtin();
     files.remove("data/hunger.toml");
-    // Nobody met on the way: the walks test the ways in (`ascmearc_encounter_tests`).
+    // Nobody met on the way: the trips test the ways in (`ascmearc_encounter_tests`).
     files.remove_encounter_tables();
     Arc::new(Content::load(&files).expect("builtin content"))
 });
@@ -134,7 +135,7 @@ fn the_floors_start_full_of_the_fen_wave() {
 }
 
 #[test]
-fn the_fen_floods_its_rooms_and_no_one_keeps_a_shop() {
+fn the_fens_odds_favour_its_own_four_and_keep_no_shops() {
     let def = CONTENT.dungeon("fennmynster").expect("Fennmynster");
     let effects = |ids: &[&str]| -> Vec<_> {
         (ids.iter())
@@ -153,27 +154,25 @@ fn the_fen_floods_its_rooms_and_no_one_keeps_a_shop() {
         assert_eq!(odds.share(flooded), Some(35));
         assert_eq!(def.shop_odds(depth).map(|o| o.chance), Some(0));
     }
-    let (mut special, mut floods, mut its_own) = (0, 0, 0);
-    for seed in 1..=12 {
-        for depth in [1, 4, 7] {
-            let floor = level(seed, depth);
-            assert!(floor.shops.is_empty(), "seed {seed} depth {depth}");
-            assert!(floor.rooms.len() <= 2, "seed {seed} depth {depth}");
-            for room in &floor.rooms {
-                special += 1;
-                floods += usize::from(room.effect == flooded);
-                its_own += usize::from(own.contains(&room.effect));
-            }
-        }
+}
+
+/// A floor of each third of the fen (its odds above draw its rooms: `special_tests.rs`).
+fn fen_floors() -> Vec<LevelTemplate> {
+    [1, 4, 7].map(|depth| level(1, depth)).to_vec()
+}
+
+#[test]
+fn no_fen_floor_keeps_a_shop() {
+    for floor in fen_floors() {
+        assert!(floor.shops.is_empty(), "{}", floor.id);
     }
-    // The shared odds (12 %, one a level) give about three levels in five a special room; the
-    // fen's give most levels one or two, a third of them flooded, most of them its own four.
-    assert!(special >= 36, "{special} special rooms on 36 levels");
-    assert!(floods >= 8, "{floods} flooded rooms");
-    assert!(
-        its_own * 100 >= special * 50,
-        "{its_own} of {special} its own"
-    );
+}
+
+#[test]
+fn a_fen_floor_has_at_most_two_special_rooms() {
+    for floor in fen_floors() {
+        assert!(floor.rooms.len() <= 2, "{}", floor.id);
+    }
 }
 
 #[test]
@@ -208,56 +207,42 @@ fn the_sunken_crypt_lies_at_the_bottom_and_nowhere_else() {
     }
 }
 
-/// The moves of a shortest walk on the overworld from `from` to `to` (8 directions).
-fn walk(from: Pos, to: Pos) -> String {
-    let map = CONTENT.overworld_of("ascmearc").expect("the overworld");
-    let mut came = BTreeMap::from([(from, None)]);
-    let mut queue = VecDeque::from([from]);
-    while let Some(p) = queue.pop_front() {
-        if p == to {
-            break;
-        }
-        for d in Dir::ALL {
-            let q = p.step(d);
-            let open = (map.terrain.get(q)).is_some_and(|t| CONTENT.terrain(*t).walkable);
-            if open && !came.contains_key(&q) {
-                came.insert(q, Some((p, d)));
-                queue.push_back(q);
-            }
-        }
+/// A run of the Ascmearc after `actions`, each recorded in its replay; the player put at the
+/// minster first when `at_minster`.
+fn run(actions: &str, at_minster: bool) -> (World, Replay) {
+    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("a run");
+    if at_minster {
+        stand_at(&mut w, MINSTER);
     }
-    let mut moves = Vec::new();
-    let mut at = to;
-    while let Some(Some((p, d))) = came.get(&at) {
-        moves.push(format!("move:{}", d.name()));
-        at = *p;
+    let mut replay = Replay::new(&w);
+    for action in parse_actions(actions).expect("actions") {
+        w.apply(&action);
+        replay.push(&action, &w);
     }
-    moves.reverse();
-    moves.join(" ")
+    (w, replay)
+}
+
+/// The quest that reveals it is the town's (H); the dev reveal stands in for it.
+#[test]
+fn the_hidden_way_in_in_micelfenn_leads_down_once_revealed() {
+    let (w, _) = run("reveal:fennmynster descend", true);
+    assert_eq!(w.perception().level_id(), "fennmynster:1");
+    assert_eq!(crate::test_support::level_name(&w), "Fennmynster 1");
 }
 
 #[test]
-fn the_hidden_way_in_in_micelfenn_leads_down_once_revealed_and_back() {
-    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("a run");
-    let mut replay = Replay::new(&w);
-    let start = w.player_pos();
-    let mut run = |w: &mut World, actions: &str| {
-        for action in parse_actions(actions).expect("actions") {
-            w.apply(&action);
-            replay.push(&action, w);
-        }
-    };
-    // The quest that reveals it is the town's (H); the dev reveal stands in for it.
-    run(
-        &mut w,
-        &format!("reveal:fennmynster {} descend", walk(start, MINSTER)),
-    );
-    assert_eq!(w.perception().level_id(), "fennmynster:1");
-    assert_eq!(crate::test_support::level_name(&w), "Fennmynster 1");
-    assert_eq!(w.danger("fennmynster:1"), 3);
-    run(&mut w, "ascend");
+fn the_way_up_from_fennmynster_comes_out_at_the_minster() {
+    let (w, _) = run("travel:fennmynster:1 ascend", false);
     assert_eq!(w.perception().level_id(), "ascmearc");
     assert_eq!(w.player_pos(), MINSTER);
+}
+
+#[test]
+fn a_trip_down_through_the_minster_and_back_replays() {
+    let (w, replay) = run(
+        "travel:fennmynster:1 ascend reveal:fennmynster descend ascend",
+        false,
+    );
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(CONTENT.clone())

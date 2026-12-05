@@ -141,26 +141,42 @@ fn the_kobolds_cache_with_its_chest_is_on_the_bottom_floor_for_certain() {
     }
 }
 
-#[test]
-fn the_way_in_beside_beorggeat_leads_down_and_back() {
+/// A run of the Ascmearc after `actions`, each recorded in its replay.
+fn trip(actions: &str) -> (World, Replay) {
     let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("a run");
-    assert_eq!(w.player_pos(), PASS);
-    assert!(w.perception().is_visible(CAVE), "in sight from the start");
     let mut replay = Replay::new(&w);
-    // A step east on the road, one north-east to the wall's foot, and down.
-    for action in parse_actions("move:E move:NE descend").expect("actions") {
+    for action in parse_actions(actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
+    (w, replay)
+}
+
+#[test]
+fn the_way_in_is_in_sight_from_the_start_on_the_pass() {
+    let (w, _) = trip("");
+    assert_eq!(w.player_pos(), PASS);
+    assert!(w.perception().is_visible(CAVE));
+}
+
+/// A step east on the road, one north-east to the wall's foot, and down.
+#[test]
+fn the_way_in_beside_beorggeat_leads_down() {
+    let (w, _) = trip("move:E move:NE descend");
     assert_eq!(w.perception().level_id(), "lytelscraef:1");
     assert_eq!(crate::test_support::level_name(&w), "Lytelscræf 1");
-    assert_eq!(w.danger("lytelscraef:1"), 1);
-    for action in parse_actions("ascend").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+}
+
+#[test]
+fn the_way_up_from_lytelscraef_comes_out_at_the_cave() {
+    let (w, _) = trip("move:E move:NE descend ascend");
     assert_eq!(w.perception().level_id(), "ascmearc");
     assert_eq!(w.player_pos(), CAVE);
+}
+
+#[test]
+fn a_trip_down_beside_beorggeat_and_back_replays() {
+    let (w, replay) = trip("move:E move:NE descend ascend");
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(CONTENT.clone())

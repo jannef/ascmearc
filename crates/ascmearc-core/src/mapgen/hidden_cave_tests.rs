@@ -6,6 +6,7 @@
 use super::tests::describe_in;
 use super::*;
 use crate::content::{ContentFiles, breach_fault};
+use crate::test_support::rig_level;
 use proptest::prelude::*;
 use std::sync::LazyLock;
 
@@ -137,16 +138,19 @@ fn check(content: &Content, level: &LevelTemplate) -> usize {
     caves.len()
 }
 
+/// (Every rule of them on every such floor: `every_floor_with_hidden_caves_keeps_their_rules`.)
 #[test]
-fn caves_and_tunnels_floors_get_them_by_their_chance() {
-    let mut found = 0;
-    for seed in 0..12 {
-        for id in ["fixture_hollow:1", "fixture_hollow:2"] {
-            found += check(&HOLLOW, &floor(&HOLLOW, id, seed));
-            assert_eq!(check(&SOLID, &floor(&SOLID, id, seed)), 0);
-        }
+fn caves_and_tunnels_floors_with_a_chance_of_a_hundred_get_them() {
+    for id in ["fixture_hollow:1", "fixture_hollow:2"] {
+        assert!(!caves(&HOLLOW, &floor(&HOLLOW, id, 0)).is_empty(), "{id}");
     }
-    assert!(found >= 12, "{found} caves on 24 floors");
+}
+
+#[test]
+fn caves_and_tunnels_floors_with_a_chance_of_nought_get_none() {
+    for id in ["fixture_hollow:1", "fixture_hollow:2"] {
+        assert!(caves(&SOLID, &floor(&SOLID, id, 0)).is_empty(), "{id}");
+    }
 }
 
 #[test]
@@ -181,47 +185,111 @@ fn the_floor_is_its_own_self_without_them() {
     }
 }
 
-#[test]
-fn a_vein_leads_to_the_breach() {
-    let mining = HOLLOW.mining().expect("mining rules");
-    let mut led = 0;
-    for seed in 0..12 {
-        let level = floor(&HOLLOW, "fixture_hollow:1", seed);
-        for room in caves(&HOLLOW, &level) {
-            let breach = room.breach.expect("a breach");
-            let ore = |p: Pos| mining.vein_of(level.terrain[p]).is_some();
-            assert!(!ore(breach), "the breach never holds ore");
-            if CARDINALS.iter().any(|d| ore(breach.step(*d))) {
-                led += 1;
-            }
-        }
-    }
-    assert!(led > 0, "no vein beside a breach");
+/// Whether ore lies on `p` of `level`.
+fn ore(level: &LevelTemplate, p: Pos) -> bool {
+    HOLLOW
+        .mining()
+        .expect("mining rules")
+        .vein_of(level.terrain[p])
+        .is_some()
 }
 
 #[test]
-fn chains_hold_a_chest_in_their_last_pocket_and_finds_inside() {
-    let chained = fixture(100, 100);
-    let shut = chained
-        .chest_terrain(crate::chest::ChestState::Shut)
-        .expect("chests");
-    let (mut chests, mut finds) = (0, 0);
-    for seed in 0..8 {
-        let level = floor(&chained, "fixture_hollow:1", seed);
-        check(&chained, &level);
-        for room in caves(&chained, &level) {
-            let cells = room.cells();
-            chests += cells.iter().filter(|p| level.terrain[**p] == shut).count();
-            chests += (level.creatures.iter())
-                .filter(|c| room.contains(c.pos) && chained.is_mimic(c.creature))
-                .count();
-            finds += cells
-                .iter()
-                .filter(|p| level.objects.contains_key(p))
-                .count();
+fn the_breach_never_holds_ore() {
+    let (_, level) = rig_level(&HOLLOW, ("showcase", "fixture_hollow:1"), None, |_, l| {
+        !caves(&HOLLOW, l).is_empty()
+    });
+    for room in caves(&HOLLOW, &level) {
+        assert!(!ore(&level, room.breach.expect("a breach")));
+    }
+}
+
+/// Where a wall beside the breach faces the main cave (`vein.rs`'s `lead`: the starts of the
+/// vein that leads there), a vein starts on one of them.
+#[test]
+fn a_vein_leads_to_the_breach() {
+    let walkable = |l: &LevelTemplate, p: Pos| HOLLOW.terrain(l.terrain[p]).walkable;
+    let faces = |l: &LevelTemplate, room: &SpecialRoom, p: Pos| {
+        (l.terrain[p] == HOLLOW.terrain_id("wall").expect("wall") || ore(l, p))
+            && (Dir::ALL.iter().map(|d| p.step(*d))).any(|q| !room.contains(q) && walkable(l, q))
+    };
+    let starts = |l: &LevelTemplate, room: &SpecialRoom| -> Vec<Pos> {
+        let breach = room.breach.expect("a breach");
+        (CARDINALS.iter().map(|d| breach.step(*d)))
+            .filter(|&p| faces(l, room, p))
+            .collect()
+    };
+    let (_, level) = rig_level(&HOLLOW, ("showcase", "fixture_hollow:1"), None, |_, l| {
+        caves(&HOLLOW, l).iter().any(|r| !starts(l, r).is_empty())
+    });
+    for room in caves(&HOLLOW, &level) {
+        let starts = starts(&level, room);
+        if !starts.is_empty() {
+            assert!(starts.iter().any(|&p| ore(&level, p)), "{starts:?}");
         }
     }
-    assert!(chests > 0 && finds > 0, "{chests} chests, {finds} finds");
+}
+
+/// How many chests `room` of `level` holds, a mimic standing in for one counted.
+fn chests_in(content: &Content, level: &LevelTemplate, room: &SpecialRoom) -> usize {
+    let shut = (content.chest_terrain(crate::chest::ChestState::Shut)).expect("chests");
+    let chests = room
+        .cells()
+        .iter()
+        .filter(|p| level.terrain[**p] == shut)
+        .count();
+    let mimics = (level.creatures.iter())
+        .filter(|c| room.contains(c.pos) && content.is_mimic(c.creature))
+        .count();
+    chests + mimics
+}
+
+/// The walkable cells of `room`.
+fn floor_of(content: &Content, level: &LevelTemplate, room: &SpecialRoom) -> usize {
+    (room.cells().iter())
+        .filter(|p| content.terrain(level.terrain[**p]).walkable)
+        .count()
+}
+
+#[test]
+fn every_hidden_cave_holds_finds() {
+    let (_, level) = rig_level(&HOLLOW, ("showcase", "fixture_hollow:1"), None, |_, l| {
+        !caves(&HOLLOW, l).is_empty()
+    });
+    for room in caves(&HOLLOW, &level) {
+        let finds = (room.cells().iter())
+            .filter(|p| level.objects.contains_key(p))
+            .count();
+        assert!(finds > 0, "a pocket's finds are one or two");
+    }
+}
+
+#[test]
+fn a_lone_cave_holds_no_chest() {
+    let lone = fixture(100, 0);
+    let (_, level) = rig_level(&lone, ("showcase", "fixture_hollow:1"), None, |_, l| {
+        !caves(&lone, l).is_empty()
+    });
+    for room in caves(&lone, &level) {
+        assert_eq!(chests_in(&lone, &level, room), 0);
+    }
+}
+
+/// A cave whose floor is more than one pocket and its arm grow (60 and 24 cells) is a chain: its
+/// last pocket holds the effect's chest.
+#[test]
+fn a_chain_holds_a_chest() {
+    let chained = fixture(100, 100);
+    let chain = |l: &LevelTemplate, r: &SpecialRoom| floor_of(&chained, l, r) > 60 + 24;
+    let (_, level) = rig_level(&chained, ("showcase", "fixture_hollow:1"), None, |_, l| {
+        caves(&chained, l).iter().any(|r| chain(l, r))
+    });
+    for room in caves(&chained, &level)
+        .into_iter()
+        .filter(|r| chain(&level, r))
+    {
+        assert_eq!(chests_in(&chained, &level, room), 1, "chests = \"1\"");
+    }
 }
 
 #[test]
