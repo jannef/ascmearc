@@ -23,12 +23,13 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 
 // Serves `dir`, starts `chrome` on the profile directory `profile`, and connects to its page.
 // `out` is the screenshot's path (the log goes beside it), `ok` what a clean run prints, and
-// `expected` the logged lines that would read as errors and are none, `flags` more of Chromium's.
+// `expected` the logged lines that would read as errors and are none, `flags` more of Chromium's,
+// and `page` the page the site must have (`index.html`, or a test's own).
 // Returns the site's `url`, the console's `logs` so far (it grows), `send` (a CDP command),
 // `evaluate` (an expression in the page), `key` (a key pressed and released, then a frame's
 // wait), `screenshot` (the page into `out`), `finish(failures)` and `fail(why)` (both end the
 // process), and the waits: `soft` (software rendering), `LOAD_MS`, `KEY_MS`.
-export async function open({ chrome, dir, out, profile, ok, expected = [], flags = [] }) {
+export async function open({ chrome, dir, out, profile, ok, expected = [], flags = [], page = 'index.html' }) {
   try {
     await fetch(`${DEBUG}/json/version`, { signal: AbortSignal.timeout(1000) });
     console.error(`something already answers on ${DEBUG} (a Chromium left by an earlier run?); `
@@ -38,8 +39,8 @@ export async function open({ chrome, dir, out, profile, ok, expected = [], flags
   // The build, served as a static site. No page there is a build that failed or never ran:
   // said as that, not as a page that never answered (#2547).
   const root = resolve(dir);
-  if (!existsSync(join(root, 'index.html'))) {
-    console.error(`${root} has no index.html: the build failed or was not run`);
+  if (!existsSync(join(root, page))) {
+    console.error(`${root} has no ${page}: the build failed or was not run`);
     process.exit(1);
   }
   const server = createServer((req, res) => {

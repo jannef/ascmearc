@@ -24,9 +24,10 @@ if (!profile) {
   process.exit(2);
 }
 const spec = JSON.parse(readFileSync(join(dir, 'audio-test.json'), 'utf8'));
+const page = 'web-audio-test.html';
 const { url, send, evaluate, key, finish, fail } = await open({
-  chrome, dir, out, profile, ok: 'audio: the worklet mixes as the desktop does, music too; the context runs on a gesture; a blocked page plays whole' });
-await send('Page.navigate', { url: url + 'web-audio-test.html' });
+  chrome, dir, out, profile, page, ok: 'audio: the worklet mixes as the desktop does, music too; the context runs on a gesture; a blocked page plays whole' });
+await send('Page.navigate', { url: url + page });
 const waitFor = async (expression, what, ms = 60000) => {
   for (let t = 0; t < ms; t += 100) {
     if (await evaluate(expression)) return;
