@@ -1,5 +1,7 @@
 # The Merchant enhances shared systems (#2806)
 
+**Approved by the owner, 2026-12-06.**
+
 Part of #2791. The final design, merged from round 1 (a Delver pick for Invest) and round 2
 (investing for everyone). Written against `origin/main` 3ce4b3787. Nothing here is built. Paths are
 under `assets/data/` and `crates/ascmearc-core/src/` unless given in full; `ceaptun.toml` is
@@ -20,7 +22,7 @@ under `assets/data/` and `crates/ascmearc-core/src/` unless given in full; `ceap
   that is about 5 % a year for anyone, about 11 % for a merchant.
 - **Haggler and Merchant's eye stay**, unchanged: they already enhance shared systems (shop favour,
   identification), and both are owner rulings.
-- **Deep pockets is removed** (Q2). Pack mule stays.
+- **Deep pockets is removed** (decision 2). Pack mule stays.
 - **Machinery: negative.** Gone: the invest `[[town.servant]]`, `business_partner.toml`,
   `partners.toml` en and fi (127 + 122 lines), the talent check in `invests()`, the
   `weightless_coins` effect. Added: Wulfrun's `[dialogue.partner]` words (en, fi) and a value on
@@ -32,7 +34,7 @@ under `assets/data/` and `crates/ascmearc-core/src/` unless given in full; `ceap
 |---|---|---|
 | Haggler (1) | `talents/haggler.toml:5-8`; favour is everyone's (Negotiation's bargain, `world/people/shop.rs:254-258`; Diplomat) | **stays**, an enhancer; owner #787 |
 | Invest (1) | `talents/invest.toml`; gate `invests()` `world/classes/invest.rs:126-134`; town found by the talent `:138-149` | **becomes Shrewd investor**; investing opens to all |
-| Deep pockets (6) | `talents/deep_pockets.toml`; `burden.rs:244-251` | **removed** (Q2) |
+| Deep pockets (6) | `talents/deep_pockets.toml`; `burden.rs:244-251` | **removed** (decision 2) |
 | Pack mule (6) | a Grit pick already (`talents/pack_mule.toml`) | stays |
 | Merchant's eye (12) | `world/classes/merchants_eye.rs`; Appraise, the scroll, the spell and Wulfrun's paid appraisal (`dialogue/ceaptun.toml:252-268`) identify for everyone | **stays**, an enhancer; owner #816 |
 
@@ -77,7 +79,7 @@ starting package is to start rich and trained in the two economic skills.
 - #816 (2026-11-02): "get rid of identification talents. give item identification as an ability to
   merchant class". Merchant's eye stays.
 - #1407 (2026-11-13): "re-enable the merchant class, with a business partner in Cēaptūn and the
-  Invest ability". Moving the partner to Wulfrun changes this: Q3.
+  Invest ability". Moving the partner to Wulfrun changes this: decision 3.
 
 ## Slices (test first)
 
@@ -97,12 +99,10 @@ starting package is to start rich and trained in the two economic skills.
 2. **Remove Deep pockets** (data, `burden.rs:244-251` and the effect kind, wiki, lang). A removal:
    the existing burden tests stay green.
 
-## Questions for the owner
+## Decisions (the owner, 2026-12-06)
 
-1. **The merchant's enhancer: a better return, or no fees?** *Recommend +10 bp a week*, felt every
-   week; waiving 2 % fees is barely noticed.
-2. **Remove Deep pockets?** *Recommend yes*: class-only, and coin can now be left with Wulfrun.
-   Keeping it costs no new code if you like the flavour.
-3. **The partner of the player's race (#1407) becomes Wulfrun for everyone?** *Recommend yes*: one
-   desk, one place, about 250 lines of dialogue gone. The alternative keeps the merchant's own
-   partner as flavour beside Wulfrun, the same fund.
+1. **The merchant's enhancer is a better return**: +10 basis points on every week's return, not
+   waived fees.
+2. **Deep pockets is removed.**
+3. **The partner of the player's race (#1407) becomes Wulfrun for everyone**: one desk, one place;
+   the merchant keeps no partner of their own.
