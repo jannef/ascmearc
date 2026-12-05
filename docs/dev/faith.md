@@ -244,11 +244,12 @@ serves no god: no faith, standing, strain, draw, or wrath enters it.
   other rite over with nothing written. The paladin's table names only Consecrate.
 - **The altar half** (`rite::altar_for`, shared by `World::rite_altar` and the question: on the
   player's cell, else the first beside them in `Dir::ALL` order) makes an altar faithless: any
-  altar that is not already old (a spent one, whatever its record; a living hallowed,
-  unhallowed, or crude one, a home altar and the player's own church's too) becomes an **old
-  altar** (`World::make_old`: `Altar::of(Neutral)`, `home` gone, the `altar` terrain, the old
-  altar's glow, `classes.altar_made_old`). An old altar has no work for the rite. Both rites do
-  the same at an altar.
+  living altar that is not already old (a hallowed, unhallowed, or crude one, a home altar and
+  the player's own church's too) becomes an **old altar** (`World::make_old`:
+  `Altar::of(Neutral)`, `home` gone, the `altar` terrain, the old altar's glow,
+  `classes.altar_made_old`). An old altar and a spent one have no work for the rite: a spent one
+  made old would offer the gamble again, and loot sources deplete. Both rites do the same at an
+  altar.
 - **The deed**: every use, ground or altar, is `Deed::Consecrated` (Consecrate; `consecrate`,
   alignment +50) or `Deed::Desecrated` (Defile; `desecrate`, alignment −50), `docs/dev/piety.md`.
 - **The question** (`PerceptionView::rite_turns_town` in `rite.rs`): whether the rite would turn

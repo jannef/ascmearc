@@ -5,9 +5,10 @@
 //! [`crate::world::Actor::leans`]), the altars they make old, the deed, and the minute's work.
 //!
 //! **The altar half** makes an altar faithless: the altar on the player's cell, else the first
-//! beside them in [`Dir::ALL`] order, that is not already old ([`altar_for`]): a spent one, or a
-//! living one of any faith (hallowed, unhallowed, crude, a home altar, the player's own
-//! church's). It becomes an old altar (no faith, its home mark gone): the living altar terrain,
+//! beside them in [`Dir::ALL`] order, that is a living one of any faith ([`altar_for`]:
+//! hallowed, unhallowed, crude, a home altar, the player's own church's). An old altar and a
+//! spent one have no work for it: a spent one made old would offer the dead gods' gamble again,
+//! and loot sources deplete. It becomes an old altar (no faith, its home mark gone): the living altar terrain,
 //! the old altar's glow. It serves no god, so no faith or standing is asked, nothing is drawn,
 //! and no wrath falls. On a town's level the town turns on the player
 //! (`world/people/town_outrage.rs`), and the rite asks first
@@ -59,13 +60,8 @@ pub(crate) fn altar_for(level: &LevelState, content: &Content, here: Pos) -> Opt
     let altars = content.altars();
     let takes = |at: Pos| {
         let terrain = level.terrain_at(at);
-        if terrain.is_none() {
-            return false;
-        }
-        if terrain == altars.spent {
-            return true;
-        }
-        terrain == altars.terrain
+        terrain.is_some()
+            && terrain == altars.terrain
             && (level.altar_at(at)).is_some_and(|a| a.kind() != AltarKindId::Old)
     };
     (std::iter::once(here).chain(Dir::ALL.iter().map(|&d| here.step(d)))).find(|&at| takes(at))

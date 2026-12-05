@@ -249,7 +249,12 @@ fn the_dead_rise_on_defiled_ground_and_consecrate_lifts_it() {
 
 #[test]
 fn an_altar_is_taken_before_the_ground() {
-    let mut w = priest_with("", "{ terrain = \"spent_altar\" }", "dark", |_| {});
+    let mut w = priest_with(
+        "",
+        "{ terrain = \"altar\", faith = \"mynster\" }",
+        "dark",
+        |_| {},
+    );
     run(&mut w, "use:defile");
     assert!(
         said(&w, "The altar's light changes. No god holds it now."),

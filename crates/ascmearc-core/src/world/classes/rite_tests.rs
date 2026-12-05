@@ -117,12 +117,6 @@ fn consecrating_an_altar_makes_it_old() {
 fn every_altar_but_an_old_one_is_made_old_by_either_rite() {
     for (record, faith, lean, rite) in [
         (
-            "{ terrain = \"spent_altar\", faith = \"spark\" }",
-            "mynster",
-            1,
-            "consecrate",
-        ),
-        (
             "{ terrain = \"altar\", faith = \"spark\" }",
             "mynster",
             1,
@@ -200,6 +194,15 @@ fn an_old_altar_has_no_work_for_the_rite() {
 }
 
 #[test]
+fn a_spent_altar_has_no_work_for_the_rite() {
+    // Made old, it would offer the dead gods' gamble again: loot sources deplete.
+    let mut w = priest("{ terrain = \"spent_altar\" }", Some("mynster"), 1);
+    let (turn, mana) = (w.state.turn, w.state.player().mana);
+    run(&mut w, "use:consecrate");
+    assert_eq!((w.state.turn, w.state.player().mana), (turn, mana), "free");
+}
+
+#[test]
 fn bare_ground_is_refused_free_to_consecrate() {
     // Defile curses it (`defile_ground_tests.rs`).
     let mut w = priest("{ terrain = \"floor\" }", Some("mynster"), 1);
@@ -211,7 +214,12 @@ fn bare_ground_is_refused_free_to_consecrate() {
 
 #[test]
 fn an_interrupted_defile_takes_nothing() {
-    let mut w = priest("{ terrain = \"spent_altar\" }", Some("dark"), -1);
+    let mut w = priest(
+        "{ terrain = \"altar\", faith = \"mynster\" }",
+        Some("dark"),
+        -1,
+    );
+    let before = altar(&w);
     let start = w.state.time;
     // A rat comes into view twenty seconds into the rite.
     let rat = w.content.creature_id("rat").expect("rat");
@@ -230,12 +238,16 @@ fn an_interrupted_defile_takes_nothing() {
         "{:?}",
         w.messages()
     );
-    assert_eq!(altar(&w), None, "still spent, no record");
+    assert_eq!(altar(&w), before, "still the Mynster's");
 }
 
 #[test]
 fn an_altar_made_old_is_saved() {
-    let mut w = priest("{ terrain = \"spent_altar\" }", Some("dark"), -1);
+    let mut w = priest(
+        "{ terrain = \"altar\", faith = \"mynster\" }",
+        Some("dark"),
+        -1,
+    );
     run(&mut w, "use:defile");
     let json = serde_json::to_string(&w.state).expect("saves");
     let back: WorldState = serde_json::from_str(&json).expect("loads");

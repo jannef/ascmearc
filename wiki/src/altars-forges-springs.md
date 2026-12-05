@@ -278,9 +278,9 @@ Stand on an altar or beside it and use the rite: a minute's work for 15
 [old altar](#old-altars), and no god holds it ("The altar's light changes. No god holds it
 now."). Both rites do the same here.
 
-Every altar but an old one works this way: a spent one, a hallowed, unhallowed, or crude one, a
-church's home altar, and your own god's too. An old altar has nothing for the rite: it is refused
-there, and costs nothing.
+Every living altar but an old one works this way: a hallowed, unhallowed, or crude one, a
+church's home altar, and your own god's too. An old altar and a spent one have nothing for the
+rite: it is refused there, and costs nothing.
 
 Every use of a rite is a deed: good for Consecrate, evil for Defile (see
 [What moves you](alignment.md#what-moves-you)). Some gods are pleased by it and some are not

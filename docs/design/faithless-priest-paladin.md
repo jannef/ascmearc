@@ -102,8 +102,9 @@ There is no "Smite of the Dark": a paladin who is not good holds no Smite.
 - **The altar half makes an altar faithless.**
   - Any altar on or beside the player that is not already old becomes an **old altar** (`Altar`
     of side Neutral with no faith, `AltarKindId::Old`, "unaligned" in the data, `altars.toml`
-    `[unaligned]`). That covers a hallowed, unhallowed or crude one, a home altar or a spent one.
-  - An old altar has no work for the rite.
+    `[unaligned]`). That covers a hallowed, unhallowed or crude one, and a home altar.
+  - An old altar and a spent one have no work for the rite. A spent one made old would offer the
+    gamble again, and loot sources deplete (the integrator, #2940).
   - Making an altar faithless serves no god, so these go: the standing gate, the strain, the
     wrath, the won-or-lost draw, and the priced rows. Concretely:
     - `rite_heard` and `rite_unheard`;
