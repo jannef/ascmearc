@@ -146,7 +146,7 @@ the class table test (`content/class.rs:972-973`), the balance probes `stipend_f
 row closes Heritage, later letters shift), `talents-screen`, `talents-screen-story`
 (`screen_snapshots/progression.rs:70,107`: a Stipend row; Landed noble's "Needs: to be an
 aristocrat" becomes "Needs: Stipend"). **May move**: any kitted start that names no picks, since
-Random draws among one more offer (`world/character/creation.rs:181-187`), as #697 noted when
+Random draws among one more offer (`world/character/creation.rs:181-187,298`), as #697 noted when
 Heritage grew; replays record their picks and stay. No golden.
 
 **Data**: `talents/stipend.toml`, `talents/landed_noble.toml` (fields and comments `:1-3`).
