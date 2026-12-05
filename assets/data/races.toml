@@ -81,6 +81,8 @@
 #                 A `granted` talent of a class tree may be named too (the kobolds' Trapwright,
 #                 the craftsperson's own: held once, never given twice).
 #                 The race's other talents are picks that ask for the race
+#   tags          tags the race's body adds to its creature type's (default none): what a
+#                 template needs (docs/design/polymorph.md §3); each a word, as a creature's
 #   hunger       how much the character needs to eat, in percent of a human (default 100): game time
 #                 burns their nutrition this much faster
 #   experience    how much experience a level needs, in percent (at most 200, default 100),

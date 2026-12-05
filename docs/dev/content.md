@@ -111,7 +111,7 @@ takes its type's impl, a `Content` field, an accessor, and one line in `Content:
 
 The small rules files of one system each live in **`assets/data/rules/`**, one file per system,
 named by it (`steal`, `feint`, `patron`, `stipend`, `decipher`, `salvage`, `search`, `smite`,
-`enchanting`, `intimidate`, `invest`, `laws`, `magic_worth`, `swim`, `temper`, `tuning`; the owner, #1541): one folder
+`enchanting`, `intimidate`, `invest`, `laws`, `magic_worth`, `polymorph`, `swim`, `temper`, `tuning`; the owner, #1541): one folder
 keeps them together while two PRs adding a system still touch different files, and a mod may
 override one file. A new one goes there; a rules file that is a table (`data/status/`) or that
 several systems read (`data/actions.toml`, `data/traps.toml`), or a list of entities others name
@@ -135,6 +135,13 @@ value, so they cannot drift. What stays in Rust is structural: units and scales 
 and the dev actions' own numbers. A rules file's `Default`
 (for bare test content without the file) repeats the numbers the file held when it was made;
 the file is what the game plays by.
+
+**Species tables** (`content/species.rs`, docs/design/polymorph.md §1): `Content::species`
+takes a `Species`, a race by id or a creature type, and returns a `RaceDef`: a race's as written,
+a type's derived once at load, after the creatures and the talents, from `data/rules/polymorph.toml`
+`[derive]` (the percents and the kin talent of each tag), in creature order. A type with a `race`
+returns that race's. Without the file a type of no race has no table. The derivation reads only the
+type's own fields, so a new creature field a table should carry is one more line there.
 
 Creature types made in code (the animated objects, the mimics) are `CreatureSpec` values built
 with `..CreatureSpec::default()` (#1552), whose `Default` is serde's field defaults (a test in

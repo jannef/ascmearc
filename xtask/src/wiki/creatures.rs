@@ -15,7 +15,7 @@ use ascmearc_core::combat::Category;
 use ascmearc_core::content::{
     ActionKind, Affliction, BASE_TURN, Benefit, BurstWhen, Combat, Content, CorrodesWhat,
     CreatureDef, CreatureId, DEFAULT_AREA_COOLDOWN, FactionId, Invisible, Leaving, NORMAL_COST,
-    NaturalAttack, OnHit, Stance, Takes, harms_an_area, price, spoken,
+    NaturalAttack, OnHit, Species, Stance, Takes, harms_an_area, price, spoken,
 };
 use ascmearc_core::geom::Pos;
 use ascmearc_core::object::format_weight;
@@ -53,6 +53,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("creature-surprise.md", creature_surprise),
     ("creature-senses.md", creature_senses),
     ("creature-size.md", creature_size),
+    ("creature-species.md", creature_species),
     ("creature-grades.md", creature_grades),
     ("creature-grade-words.md", creature_grade_words),
 ];
@@ -1448,6 +1449,52 @@ pub(super) fn creature_size(content: &Content) -> String {
             format_weight(u64::from(c.weight)),
             size.name,
             format_weight(limit)
+        );
+    }
+    by_family(content, &out)
+}
+
+/// Each creature's species table (docs/design/polymorph.md §1): its six stat adjustments, its hit
+/// points (and mana, where it has any), and its kin talents; a type of a race shows the race's
+/// and names it.
+pub(super) fn creature_species(content: &Content) -> String {
+    let stats: String = Stat::ALL
+        .iter()
+        .map(|s| format!(" {} |", stat_abbrev(s)))
+        .collect();
+    let mut out = format!(
+        "{}| Creature |{stats} Hit points | Kin |\n|---|{}:---:|---|\n",
+        super::util::stat_key(),
+        ":---:|".repeat(Stat::COUNT)
+    );
+    for (id, c) in listed(content) {
+        let Some(table) = content.species(Species::Type(id)) else {
+            continue;
+        };
+        let adjustments: String = (table.stats.iter())
+            .map(|(_, v)| format!(" {} |", super::character::adjustment(v)))
+            .collect();
+        let hp = match table.mana {
+            0 => table.hp.to_string(),
+            mana => format!("{}, mana {mana}", table.hp),
+        };
+        let kin = match &c.race {
+            Some(race) => format!("{} race", link(Term::Race, race, &table.name)),
+            None => {
+                let talents: Vec<String> = (table.talents.iter())
+                    .filter_map(|t| content.talents().id(t))
+                    .map(|t| {
+                        let def = content.talents().get(t);
+                        super::talents::talent_link(content, &def.id, &def.name)
+                    })
+                    .collect();
+                dash(&talents)
+            }
+        };
+        let _ = writeln!(
+            out,
+            "| {} |{adjustments} {hp} | {kin} |",
+            link(Term::Creature, &c.id, &capital(&c.name)),
         );
     }
     by_family(content, &out)

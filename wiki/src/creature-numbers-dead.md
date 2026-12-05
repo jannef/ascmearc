@@ -25,5 +25,9 @@ numbers](creature-numbers.md), and how each creature behaves on
 
 {{#include generated/creature-size.md:dead}}
 
+## As a species
+
+{{#include generated/creature-species.md:dead}}
+
 See also: [Cursed and hallowed rooms](cursed-and-hallowed.md) and
 [Spells with a rule of their own](spell-rules.md).
